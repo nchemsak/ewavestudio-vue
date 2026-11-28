@@ -3,8 +3,16 @@
 		 16 pads in two rows of 8, Play and tempo, four big knobs; Sound and Pattern steppers in the
 		 top bar), and Sound, FX and Key a swipe or a tab away. DrumSequencer.vue passes the state
 		 in `ctx` and the desktop's own panels for the other pages as slots. -->
-	<div class="phone-layout" @pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="swipe = null">
+	<div class="phone-layout" :class="m22 ? `m22-${m22}` : undefined" @pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="swipe = null">
+		<!-- MOCKUP (item 22, B): the tabs as a rail down the left edge, ☰ on top -->
+		<nav v-if="m22 === 'b'" class="m22-rail" aria-label="Pages">
+			<button type="button" class="pl-icon m22-burger" aria-label="Menu" @click="menuOpen = !menuOpen">☰</button>
+			<button v-for="p in PAGES" :key="p.id" type="button" class="m22-rtab" :class="{ on: page === p.id }"
+				@click="page = p.id"><b>{{ RAIL_ICONS[p.id] }}</b><span>{{ p.label }}</span></button>
+		</nav>
 		<header class="pl-top">
+			<!-- MOCKUP (item 22, A and C): ☰ at the left end -->
+			<button v-if="m22 === 'a' || m22 === 'c'" type="button" class="pl-icon" aria-label="Menu" @click="menuOpen = !menuOpen">☰</button>
 			<!-- A tiny oscilloscope of what's playing, on every page -->
 			<canvas ref="scopeEl" class="pl-scope" aria-hidden="true"></canvas>
 			<!-- A tiny copy of the 16 pads, on every page (PR 73): the steps that are on, in their
@@ -20,7 +28,7 @@
 					:class="{ on: ctx.machine === m.id }" :aria-checked="ctx.machine === m.id ? 'true' : 'false'"
 					:aria-label="m.name" @click="ctx.machine = m.id"><i class="pl-mled" aria-hidden="true"></i>{{ m.short }}</button>
 			</div>
-			<div class="pl-tabs" role="tablist" aria-label="Pages">
+			<div v-if="m22 !== 'b'" class="pl-tabs" role="tablist" aria-label="Pages">
 				<button v-for="p in PAGES" :key="p.id" type="button" role="tab" class="pl-tab"
 					:class="{ on: page === p.id }" :aria-selected="page === p.id" :aria-label="p.label" @click="page = p.id"><span
 						class="pl-tl">{{ p.label }}</span><span class="pl-ts" aria-hidden="true">{{ p.label[0] }}</span></button>
@@ -34,7 +42,7 @@
 			</button>
 			<button type="button" class="pl-icon" aria-label="Undo" title="Undo" :disabled="!ctx.canUndo" @click="ctx.undo()">↶</button>
 			<button type="button" class="pl-icon" aria-label="Redo" title="Redo" :disabled="!ctx.canRedo" @click="ctx.redo()">↷</button>
-			<button type="button" class="pl-icon" aria-label="Menu" title="Menu" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">☰</button>
+			<button v-if="!m22" type="button" class="pl-icon" aria-label="Menu" title="Menu" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">☰</button>
 		</header>
 
 		<div class="pl-pages">
@@ -292,8 +300,9 @@
 		<!-- The menu, a panel from the left (PR 72's layout): a header with ✕; Project, the File bar
 			 itself (moved here by DrumSequencer; its Undo and Redo hidden, they're in the top bar);
 			 Theme; and at the bottom Desktop View and Reset… side by side -->
-		<div v-show="menuOpen" class="pl-scrim" @click="menuOpen = false"></div>
-		<div v-show="menuOpen" class="pl-menu" role="dialog" aria-label="Menu">
+		<PhoneMenuMock v-if="m22 && menuOpen" :variant="m22" :open-page="m22Open" />
+		<div v-show="menuOpen && !m22" class="pl-scrim" @click="menuOpen = false"></div>
+		<div v-show="menuOpen && !m22" class="pl-menu" role="dialog" aria-label="Menu">
 			<div class="pl-menu-head">
 				<span class="pl-menu-title">Menu</span>
 				<button type="button" class="pl-icon" aria-label="Close menu" title="Close" @click="menuOpen = false">✕</button>
@@ -328,6 +337,7 @@
 import { ref, computed, provide, watch, onMounted, onBeforeUnmount } from 'vue';
 import Knob from './Knob.vue';
 import ThemeToggle from './ThemeToggle.vue';
+import PhoneMenuMock from './PhoneMenuMock.vue';
 import DriftPhonePads from './DriftPhonePads.vue';
 import DriftXYPad from './DriftXYPad.vue';
 import { SCALES, NOTE_TO_SEMITONE, midiToFreq, freqToMidiExact } from '../lib/melody/theory';
@@ -410,7 +420,12 @@ const PAGES = [
 ] as const;
 type PageId = typeof PAGES[number]['id'];
 const page = ref<PageId>('play');
-const menuOpen = ref(false);
+// MOCKUP (item 22): ?m22=a|b|c, &menu=1 opens the menu, &open=1 shows its Open page
+const m22q = new URLSearchParams(location.search);
+const m22 = ['a', 'b', 'c'].includes(m22q.get('m22') ?? '') ? m22q.get('m22')! : '';
+const m22Open = m22q.get('open') === '1';
+const RAIL_ICONS: Record<string, string> = { play: '▦', sound: '∿', mod: '≈', fx: '◉', key: '♪' };
+const menuOpen = ref(!!m22 && m22q.get('menu') === '1');
 // The menu's Reset: asked first, then pads only or pads and sound
 const resetAsk = ref(false);
 // Closing the menu drops a question left open, so it opens on Desktop View and Reset… again
@@ -1632,6 +1647,75 @@ function hzText(hz: number) {
 	max-height: calc(100vh - 16px);
 	overflow-y: auto;
 	z-index: 70;
+}
+
+/* MOCKUP (item 22) */
+.phone-layout.m22-b {
+	padding-left: calc(max(10px, env(safe-area-inset-left, 0px)) + 56px);
+}
+
+.m22-rail {
+	position: fixed;
+	z-index: 62;
+	left: max(6px, env(safe-area-inset-left, 0px));
+	top: 6px;
+	bottom: 8px;
+	width: 50px;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 4px;
+	border-radius: 12px;
+	background: var(--pt-inset);
+	box-shadow: inset 0 0 0 1px var(--pt-hairline);
+}
+
+.m22-burger {
+	width: 42px;
+	height: 34px;
+}
+
+.m22-rtab {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 1px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--pt-header-fg);
+	opacity: .75;
+	font: inherit;
+	font-size: 9px;
+	letter-spacing: .06em;
+	text-transform: uppercase;
+}
+
+.m22-rtab b {
+	font-size: 16px;
+	font-weight: 400;
+	line-height: 1;
+}
+
+.m22-rtab.on {
+	opacity: 1;
+	font-weight: 700;
+	background: hsl(var(--pt-accent) 70% 50% / .28);
+	color: var(--pt-text);
+	box-shadow: inset 0 0 0 1px hsl(var(--pt-accent) 75% 60% / .8);
+}
+
+/* B frees the top bar: the machine keys keep their names' room */
+.m22-b .pl-machines {
+	flex: 1 1 auto;
+}
+
+.m22-b .pl-mkey {
+	flex: 1;
+	justify-content: center;
 }
 
 /* Small phones (an iPhone SE is 667 px wide sideways; the first one 568). Last in the file, so
