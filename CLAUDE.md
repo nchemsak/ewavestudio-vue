@@ -203,6 +203,7 @@ src/components/
                          `compact` on the phone's Sound page
   DriftXYPad.vue         Drift's X/Y pad (Filter across, Spread up): DriftSound's and the phone's
   DriftPhonePads.vue     Phone mode's Pads page for Drift: the plates 3 × 2 over its bars
+  DriftModPage.vue       Phone mode's Mod page for Drift: Motion and Pulse beside its X/Y pad
   DrumPads.vue, DrumSound.vue  The Drums machine's pads (a row per slot) and Sound section
                          (the slot cards and the Sounds shelf; see "The Drums machine")
   BassPads.vue, BassSound.vue  The Bass machine's pads (Accent, Slide and Tie rows) and Sound
@@ -1294,8 +1295,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   - **Sound**: `BassSound compact` (Saw | Square one over the other, Sub, the screen, and the
     six knobs) with a **Mix** group in its knob card (its `mix` slot): the meter
     (`LevelMeter.vue`, Bass's `machineLevel()`), **Level** and **Pedals** (Bass's lane's).
-  - **Key**: the Melody Maker edits Bass's pads, as on the desktop. **Mod** (the LFO and Noise)
-    stays Rhythm's, **FX** is everyone's.
+  - **Key**: the Melody Maker edits Bass's pads, as on the desktop. **Mod** is greyed out
+    (item 24; Rhythm's LFO and Noise until then), **FX** is everyone's.
   Nothing scrolls at 568 × 320 or 844 × 390 (a browser test checks). The hit behind the Envelope
   card stays Rhythm's (Bass's screen draws its own note).
 
@@ -1428,8 +1429,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
     tiny pads in the top bar show each step's first unmuted row that's on, in its colour.
   - **Sound**: `DrumSound compact` (the four slot cards across, their pictures playing their
     hits while stopped, no Sounds shelf), with a **Mix** card (the meter, Level, Pedals).
-  - **Key**: the Melody Maker dimmed with its note, as on the desktop. **Mod** stays Rhythm's,
-    **FX** is everyone's.
+  - **Key** and **Mod** are greyed out (item 24; until then Key had the Melody Maker dimmed with
+    its note and Mod Rhythm's LFO and Noise), **FX** is everyone's.
   Nothing scrolls at 568 × 320 or 844 × 390 (a browser test checks).
 - Unit tests: `drums.test.ts` (the hit's timing, a bar's hits), `machines/drums.test.ts` (the
   kit in the slots, stepping, keeping, the shelf full, deleting, saving, `hitToSound`),
@@ -1555,8 +1556,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   otherwise the sound it was), in half the rolls (any shape, 2–16 bars, Depth 15–50 %); with Depth 0
   the shape and Rate don't count when a sound is matched. **Export**: a seamless loop that isn't a
   whole number of cycles gets a note, "Drift's Motion takes 8 bars a cycle…", with **Use 8 bars**
-  (none fits 16: With tail), and the dialog opens on a length that fits. **Not on the phone yet**:
-  phone mode plays it and its X/Y pad draws it, but its controls come with item 24 (the Mod page).
+  (none fits 16: With tail), and the dialog opens on a length that fits. **On the phone**:
+  the Mod page (item 24, see "The Drift machine", On the phone).
   Browser tests: the controls, saved, one undo step, the dot moving (the filter only for Sweep) and
   going home after Stop, the dialog's note; exports measured for Sweep (brightest a quarter into
   each cycle) and Swell (darker after each new chord, against the same chords without it).
@@ -1580,8 +1581,7 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   Drift's knob card (`DriftSound.vue`, a group "Drift pulse"): five keys, **Off 1/4 1/8 1/16 Duck**
   (`.sp-key`), and the **Depth** mini knob (`drift.pulseDepth`, "Drift pulse depth",
   MIDI-learnable: 69 knobs; default 70 %, greyed out while Off). The card is the size it was at
-  1600 px; under 1200 px the Sound tab is 54 px taller. Not on the phone's Sound page yet (phone
-  mode plays it). Saved in `drift.sound` as `pulseMode` and `pulseDepth` (a sound saved before:
+  1600 px; under 1200 px the Sound tab is 54 px taller. On the phone: the Mod page (item 24). Saved in `drift.sound` as `pulseMode` and `pulseDepth` (a sound saved before:
   Off). Part of a Drift sound: the six presets have it Off; the dice draws it after Motion, a gate
   or Duck in a quarter of the rolls at Depth 40–90 %; Off counts as Off whatever its Depth when a
   sound is matched. Browser tests: the controls, saved, one undo step each; an export with a 1/8
@@ -1669,7 +1669,10 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
     Drift, Wave), **Tone** (Filter, Spread: the X/Y pad is the Pads page's), In bars (Attack,
     Release) and a **Mix** group (the meter, Level, **Reverb**: the rail's Pedals, its send).
   - **Key**: the Melody Maker live (its key and scale move the plates), Generate dimmed, as on the
-    desktop. **Mod** stays Rhythm's, **FX** is everyone's.
+    desktop. **Mod** (item 24; Rhythm's LFO and Noise until then): **Motion** and **Pulse**
+    (`DriftModPage.vue`), the desktop's controls with keys 40 px tall (36 on a phone 320 px
+    tall) and their Depth knobs, beside the **X/Y pad**, which draws Motion's path and, while
+    playing, the moving dot, and can be dragged as on the Pads page. **FX** is everyone's.
   Nothing scrolls at 568 × 320 or 844 × 390 (a browser test checks). A stepper's "Random" no longer
   carries over to the next machine shown.
 - Unit tests: `drift.test.ts` (the plates, their spelling, chord names, the runs, a loop's carried
@@ -1977,11 +1980,15 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
     tones name themselves: Chord, 7th chord, Whole scale.
   - A wide card (a tablet's Compose tab, from 640 px): the screen beside the keyboard, Scale
     and the makers. Under 1200 px the screen is at least 110 px tall.
-  - **Compact** (PR 106, the `compact` prop; phone mode's Key page): the keyboard (60 px white
-    keys, 84 px from 370 px tall), Scale and the maker's settings in a column, beside the
-    screen with Generate under it (the `.mm-group` is `display: contents` there), a tighter
-    Scale row (so the arpeggio's Octaves 1 | 2 | 3 fit) and the Scale list in two columns:
-    nothing scrolls at 568 × 320, the list open or not. Until PR 106 the phone's card was the
+  - **Compact** (PR 106, the `compact` prop; phone mode's Key page): the keyboard, Scale and
+    the maker's settings in a column, beside the screen with Generate under it (the `.mm-group`
+    is `display: contents` there), a tighter Scale row (so the arpeggio's Octaves 1 | 2 | 3
+    fit) and the Scale list in two columns, opening upwards over the keys: nothing scrolls at
+    568 × 320, the list open or not. **The keyboard takes the height left** (the plan's item
+    24: white keys about 117 px tall at 331 and 160 at 390; 60 and 84 px before), Melody's note
+    left out on the phone (Generate's title says what it does) and, for a melody, Scale level
+    with Generate (`:has(.mm-mode-body.is-melody)`); an arpeggio's settings still sit under
+    Scale, so its keys are shorter. Until PR 106 the phone's card was the
     wide one at 844 px (14 px too tall) and one column at 568 px (203 px too tall).
 - Clicking a key on its keyboard moves the whole pattern to that key, every pad (on or off)
   by the same interval, the shorter way round (`shortestInterval()`: C → D up 2, C → A down 3,
@@ -2191,13 +2198,15 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
     knob, slider or the pads), **Play / Stop** (on every page, PR 48), Undo and Redo (PR 72). It fits on one line from 568 px (the first iPhone SE) up (Play's word hidden under
     640 px; the scope's narrower widths under 720 and 640 px went in item 23). **The tabs take the room the bar has left** (PR 134,
     the plan's item 16: `.pl-tabs` is `flex: 1` and a container, its tabs share it). **Their
-    full names at every width** since item 22 (the maintainer: first letters told a newcomer
-    nothing): one small screen instead of two, and 4 px of padding a side instead of 12 (the
-    tabs still share all the room, so they're no smaller to tap), so the names need about
-    180 px and get 185 at 568 px wide; **an icon beside each name** where the tabs have 300 px
-    or more (`TAB_ICONS`: four squares, a sine, a triangle wave, a pedal, keys; a container
-    query, so on the larger phones), and the icon alone under 180 px, which the bar never comes
-    to. From PR 134 to item 22 they read P S M F K under 270 px. Until PR 134 the names came back at 720 px,
+    **icons alone** since item 24 (the maintainer's call: skimmed faster than words; `TAB_ICONS`,
+    20 px: four squares for Pads, a sine for Sound, a **patch cable** for Mod (option A of three:
+    B was a fast wave over a slow one, C a knob with an arrow round it), the letters **FX**, keys
+    for Key), each tab a share of the bar's room (34 × 34 px at 568 px wide, 43 at 683, 53 at
+    731, 75 at 844), named for screen readers. **A page with nothing for the machine shown is
+    greyed out** (`pageOn()`, `disabled`), not hidden, so the tabs never move: Mod on Bass and
+    Drums, Key on Drums; a swipe skips it, and picking a machine while it's showing goes to
+    Sound. Item 22 gave them their full names at every width (an icon beside each on the
+    larger phones); from PR 134 to item 22 they read P S M F K under 270 px. Until PR 134 the names came back at 720 px,
     where they didn't fit: from 720 to 834 px wide the bar ran off the screen, Undo, Redo and ☰
     with it (at 731 px, a Pixel XL held sideways with gesture navigation, ☰ was 96 px past the
     edge), and 600–640 px were a few px over too (the tighter machine keys and scope apply under
@@ -2218,7 +2227,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
       and **FM over Unison**, the desktop's cards `compact` (the ribbon, the ratio or voices
       keys, the mini knobs; no screen). Until PR 106: SAMPLE and REC buttons, and FM and Unison
       as a button and one knob each (no ratio, Detune or Spread).
-    - **Mod** (PR 73): the desktop's **LFO card** (ribbon, screen, patch bay, RETRIG) and
+    - **Mod** (PR 73): Drift's Motion and Pulse while Drift is shown (item 24, see "The Drift
+      machine"); greyed out on Bass and Drums; else the desktop's **LFO card** (ribbon, screen, patch bay, RETRIG) and
       **Noise card** with its ribbon (`noise-tv-bg`), side by side from 700 px, one over the
       other below (at 568 px side by side squeezed the LFO's screen and bay). Until PR 106 the
       classic LFO card (the power tile, its five targets on a line) and Noise with an ON pill.
@@ -2981,16 +2991,10 @@ Attack. Its first items were 15 (Drift's gap at the bar line, and the line of te
 bars), PR 133, 16 (the pads' wave icon on the pad, and the phone's top bar fitting), PR 134,
 17 (the drum sounds and kits), PR 135, 18 ("Synth", and Keys and Pizz), PR 136, 19 (Drift's
 Motion), PR 137, 20 (Drift's Pulse), PR 138, 21 (Drift's Octave and Voicing), PR 139, and 22
-(the phone's menu and its tabs' names), PR 140, and 23 (the Pads page's bigger controls and
-channel strip), PR 141.
+(the phone's menu and its tabs' names), PR 140, 23 (the Pads page's bigger controls and
+channel strip), PR 141, and 24 (pages that follow the machine, icon tabs, the Key page's
+keyboard), PR 142.
 
-24. **Phone: pages that follow the machine, and the Key page's keyboard.** The Mod tab shows
-    Rhythm's LFO and Noise whatever machine is shown (the desktop hides them for the others): a
-    tab with nothing for the machine shown is greyed out, not hidden (the tabs never move), and
-    swipes skip it; switching machines on it goes to Sound. Mod: Rhythm's LFO and Noise, Drift's
-    Motion (item 19), greyed out on Bass and Drums; Key greyed out on Drums. The Key page's
-    white keys are about 46 × 59 px, nearly square: without the Melody note's three lines on the
-    phone they can be about 120 px tall.
 25. **Phone: the Sound page.** Envelope, Pitch and Filter leave much empty space while FM,
     Unison and the Sample strip are tiny. Mockups: Envelope, Pitch and Filter as the desktop's
     touch screens (PR 107 made them safe for a finger), or bigger knobs under smaller titles,
@@ -3306,6 +3310,7 @@ Done:
 | 136 | "Synth", and two new sounds (the plan's item 18): the Rhythm machine reads **Synth** on screen (the rail, the headers, its switches' names, the phone's **SYN**, MIDI learn's names, the `_synth.wav` stem; the code, the saved names and the MIDI ids stay `rhythm` and `synth.*`); the Sound presets **Kick and Snare** became **Keys** (an FM electric piano) and **Pizz** (a plucked string), picked by ear from five candidates on an audition page (Mallet third, then Stab and Chip). |
 | 137 | Drift's Motion (the plan's item 19): the X/Y pad's dot moves by itself while playing, a shape (Circle: the filter and the spread together; Sweep: the filter; Wander: both, smoothly at random; Swell: the filter shut at each new chord, open again over Attack), a Rate of 1–16 bars and a Depth (0: off), from Play's bar 1 as the LFO; both engines follow the same points (the filter's detune, a spread signal every voice follows), so exports match; drawn on the pad in the LFO's amber (its path, and the dot while playing); the keys and Depth (MIDI-learnable, 68 knobs) under the pad's mini knobs; saved with Drift's sound (older projects: off); Strings, Haze, Tide and Dust move, the dice draws it last; the Export dialog fits a loop to its cycle. The phone's controls come with item 24. |
 | 138 | Drift's Pulse (the plan's item 20): rhythm for the held chords, a gain after Drift's level that both engines move step by step: a gate (1/4, 1/8, 1/16, open for the first half of each, swing included) or **Duck**, a dip at every hit of the Drums machine's slot 1, heard or muted (a ghost kick), back up by the next hit, planned from the hits so it's on time and the same live and exported; a Depth (MIDI-learnable, 69 knobs). Its keys and Depth are a row at the bottom of Drift's knob card; saved with Drift's sound (older projects: Off); the dice draws it last. The stems still add up. |
+| 142 | The phone's pages follow the machine (the plan's item 24, and the tabs as icons, the maintainer's call): the tabs are icons alone (four squares, a sine, a patch cable for Mod, option A of three, the letters FX, keys); a page with nothing for the machine shown is greyed out, not hidden, and swipes skip it (Mod on Bass and Drums, Key on Drums); Drift's Mod page has **Motion** and **Pulse** beside its X/Y pad (not on the phone before); the Key page's keyboard takes the Melody note's lines (white keys about 117 px tall at 331, 59 before). |
 | 141 | The phone's Pads page (the plan's item 23; option B of three mockups): its right-hand column's controls 44 px tall (40 on a phone 320 px tall; 19 to 28 px buttons before), the steppers' arrows on every phone; a **channel strip** at its top, the same on every machine: the LED and name (on / off), a Level slider, the meter; Oct, Shift, Reverse and Humanize (Drift: Bars and Copy) in an **Edit** sheet with big named buttons. The top bar no longer moves when the page changes: the scope and the tiny pads are both 70 px wide (the maintainer's catch). |
 | 140 | The phone's menu and tabs (the plan's item 22; option C of three mockups, the tabs the maintainer's idea): ☰ at the top bar's left end opens the menu as the whole screen: the name, Save and ✕ on top, eight big tiles (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view, Reset…) over the theme, and the saved projects beside them, always shown (a tap opens one, 🗑 deletes); no more File menu inside a drawer. The scope shows on the Pads page only and the tiny pads on the others, and the tabs are tighter, so they read Pads, Sound, Mod, FX, Key at every width (P S M F K on smaller phones before), with an icon beside each on the larger phones. |
 | 139 | Drift's Octave and Voicing (the plan's item 21): Octave −1 / 0 / +1 moves the chord; Voicing Close (as the plates stack, as before), Open (every other note an octave up) or Low root (the chord's root doubled an octave down); both engines, the previews and the MIDI file, by runs of pitches so a shared note still carries on; keys in a "Chord" group beside In bars; saved with Drift's sound (older projects: 0, Close), drawn last by the dice. |

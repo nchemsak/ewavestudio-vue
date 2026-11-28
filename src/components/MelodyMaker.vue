@@ -114,7 +114,7 @@
                  hidden, so the card is as tall in both modes. Then Generate, the width of the
                  card (PR 82). -->
             <div class="mm-group">
-                <div class="mm-mode-body">
+                <div class="mm-mode-body" :class="{ 'is-melody': mode !== 'arp' }">
                     <!-- Melody: what it does (it fills the pads that are on; PR 98 removed its
                          Active Pads Only toggle) -->
                     <div class="mm-mode-panel" :class="{ 'is-hidden': mode !== 'random' }">
@@ -1104,11 +1104,14 @@ defineExpose({ getUi, setUi, generate });
     height: 100%;
 }
 
+/* The keyboard takes the height left (the plan's item 24: about 120 px tall white keys at
+   844 × 390, 59 before), the Melody note's three lines left out on the phone (Generate's title says
+   what it does); an arpeggio's settings still sit under Scale */
 .melody-maker.is-compact>.mm-card {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr auto;
-    grid-template-areas: "kb screen" "scale screen" "body screen" "body gen";
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-areas: "kb screen" "scale screen" "body gen";
     column-gap: 12px;
     row-gap: 6px;
     height: 100%;
@@ -1119,6 +1122,30 @@ defineExpose({ getUi, setUi, generate });
     width: 100%;
     max-width: none;
     margin: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.melody-maker.is-compact .mm-kb-wrap .mm-field {
+    flex: 1;
+    min-height: 0;
+}
+
+.melody-maker.is-compact .mm-mode-body.is-melody {
+    display: none;
+}
+
+/* A melody: Scale level with Generate, the keyboard down to it */
+.melody-maker.is-compact>.mm-card:has(.mm-mode-body.is-melody) {
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "kb screen" "scale gen";
+    align-items: end;
+}
+
+.melody-maker.is-compact>.mm-card:has(.mm-mode-body.is-melody) > .mm-kb-wrap,
+.melody-maker.is-compact>.mm-card:has(.mm-mode-body.is-melody) > .mm-screen {
+    align-self: stretch;
 }
 
 .melody-maker.is-compact .mm-scale-row {
@@ -1162,8 +1189,11 @@ defineExpose({ getUi, setUi, generate });
 }
 
 .melody-maker.is-compact .mm-kb {
-    --whiteH: var(--mm-compact-white, 60px);
-    --blackH: calc(var(--whiteH) * 0.6);
+    --whiteH: 100%;
+    --blackH: 60%;
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
     padding-bottom: 2px;
 }
 
@@ -1190,7 +1220,10 @@ defineExpose({ getUi, setUi, generate });
 }
 
 /* The scale list in two columns, so it stays on the page */
+/* (Opening upwards over the keyboard since item 24: Scale's row sits near the card's foot) */
 .melody-maker.is-compact .mm-scale-row .mm-list {
+    top: auto;
+    bottom: calc(100% + 4px);
     display: grid;
     grid-template-columns: auto auto;
     max-height: 96px;
