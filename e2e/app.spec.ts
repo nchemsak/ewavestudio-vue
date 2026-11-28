@@ -6297,32 +6297,33 @@ test.describe('Phone mode', () => {
 		const left = pedals[0].x - frame.x, right = frame.x + frame.width - (pedals[3].x + pedals[3].width);
 		expect(Math.abs(left - right)).toBeLessThan(2);
 
-		// The menu: a header with ✕ (no Close button), File · name · Save without Undo and Redo
-		// (in the top bar) over the name, and Desktop View and Reset… the same size at the bottom
-		await page.getByRole('button', { name: 'Menu' }).click();
+		// The menu (the plan's item 22, option C): the whole screen; the name, Save and ✕ on top, no
+		// File menu, Undo or Redo (in the top bar); the actions as tiles, Reset… asking first
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
 		const menu = page.getByRole('dialog', { name: 'Menu' });
 		await expect(menu.getByRole('button', { name: 'Close', exact: true })).toHaveCount(0);
-		await expect(menu.getByRole('button', { name: 'Undo' })).toBeHidden();
-		await expect(menu.getByRole('button', { name: 'Redo' })).toBeHidden();
-		const [file, name, save] = await Promise.all([
-			menu.getByRole('button', { name: 'File ▾' }).boundingBox(),
+		await expect(menu.getByRole('button', { name: 'File ▾' })).toHaveCount(0);
+		await expect(menu.getByRole('button', { name: 'Undo' })).toHaveCount(0);
+		const [box, name, save, close] = await Promise.all([
+			menu.boundingBox(),
 			menu.getByRole('textbox', { name: 'Project name' }).boundingBox(),
 			menu.locator('.pc-primary').boundingBox(),
+			menu.getByRole('button', { name: 'Close menu' }).boundingBox(),
 		]);
-		expect(file!.x + file!.width).toBeLessThanOrEqual(name!.x);
+		expect(box!.width).toBe(844);
 		expect(name!.x + name!.width).toBeLessThanOrEqual(save!.x);
-		const desk = (await menu.getByRole('button', { name: 'Desktop View' }).boundingBox())!;
-		const reset = (await menu.getByRole('button', { name: 'Reset…' }).boundingBox())!;
-		expect(Math.abs(desk.width - reset.width)).toBeLessThan(1);
-		expect(desk.y).toBe(reset.y);
-		const box = (await menu.boundingBox())!;
-		expect(box.y + box.height - (desk.y + desk.height)).toBeLessThan(24); // at the bottom
+		expect(save!.x + save!.width).toBeLessThanOrEqual(close!.x);
+		for (const t of ['New', 'Save as…', 'Share link…', 'Export audio…', 'Export file', 'Import file', 'Desktop View', 'Reset…']) {
+			const b = (await menu.getByRole('button', { name: t, exact: true }).boundingBox())!;
+			expect(b.height, t).toBeGreaterThanOrEqual(44);
+		}
+		expect(await menu.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
 		// A question left open is gone when the menu opens again
 		await menu.getByRole('button', { name: 'Reset…' }).click();
 		await expect(menu.getByRole('button', { name: 'Reset pads' })).toBeVisible();
 		await menu.getByRole('button', { name: 'Close menu' }).click();
 		await expect(menu).toBeHidden();
-		await page.getByRole('button', { name: 'Menu' }).click();
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
 		await expect(menu.getByRole('button', { name: 'Reset…' })).toBeVisible();
 		await menu.getByRole('button', { name: 'Close menu' }).click();
 
@@ -6340,10 +6341,9 @@ test.describe('Phone mode', () => {
 
 	test('PR 73: tiny pads in the top bar, Swing and Humanize on Pads, the LFO and Noise cards on Mod', async ({ page }) => {
 		const saved = async () => {
-			await page.getByRole('button', { name: 'Menu' }).click();
+			await page.getByRole('button', { name: 'Menu', exact: true }).click();
 			const menu = page.getByRole('dialog', { name: 'Menu' });
-			await menu.getByRole('button', { name: 'File ▾' }).click();
-			const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'Export file' }).click()]);
+			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Export file' }).click()]);
 			if (await menu.isVisible()) await menu.getByRole('button', { name: 'Close menu' }).click();
 			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		};
@@ -6402,7 +6402,7 @@ test.describe('Phone mode', () => {
 		await page.setViewportSize({ width: 568, height: 320 });
 		const bar = page.locator('.pl-top');
 		expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-		const last = (await bar.getByRole('button', { name: 'Menu' }).boundingBox())!;
+		const last = (await bar.getByRole('button', { name: 'Redo' }).boundingBox())!;
 		expect(last.x + last.width).toBeLessThanOrEqual(568);
 		// Every page fits without scrolling (the Key page too since PR 106)
 		for (const tab of ['Pads', 'Sound', 'Mod', 'FX', 'Key']) {
@@ -6423,16 +6423,24 @@ test.describe('Phone mode', () => {
 				const bar = page.locator('.pl-top'), tabs = page.locator('.pl-tabs');
 				expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), `top bar at ${width}`).toBe(true);
 				expect(await tabs.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), `tabs at ${width}`).toBe(true);
-				const menu = (await bar.getByRole('button', { name: 'Menu' }).boundingBox())!;
-				expect(menu.x + menu.width, `☰ at ${width}`).toBeLessThanOrEqual(width);
+				const redo = (await bar.getByRole('button', { name: 'Redo' }).boundingBox())!;
+				expect(redo.x + redo.width, `Redo at ${width}`).toBeLessThanOrEqual(width);
+				const menu = (await bar.getByRole('button', { name: 'Menu', exact: true }).boundingBox())!;
+				expect(menu.x, `☰ at the left end at ${width}`).toBeLessThan(20);
+				// Item 22: every tab's whole name at every width (first letters before), not cut short
+				const names = page.locator('.pl-tab .pl-tl');
+				await expect(names).toHaveCount(5);
+				for (let i = 0; i < 5; i++) {
+					await expect(names.nth(i), `tab names at ${width}`).toBeVisible();
+					expect(await names.nth(i).evaluate((el) => el.scrollWidth <= (el.parentElement as HTMLElement).clientWidth)).toBe(true);
+				}
 			}
 		}
-		// The full names where there's room, the first letters where there isn't
+		// The icons beside them where there's room, on the larger phones
 		await page.setViewportSize({ width: 844, height: 390 });
-		await expect(page.locator('.pl-tab .pl-tl').first()).toBeVisible();
-		await page.setViewportSize({ width: 731, height: 331 });
-		await expect(page.locator('.pl-tab .pl-tl').first()).toBeHidden();
-		await expect(page.locator('.pl-tab .pl-ts').first()).toBeVisible();
+		await expect(page.locator('.pl-tab .pl-ti').first()).toBeVisible();
+		await page.setViewportSize({ width: 568, height: 320 });
+		await expect(page.locator('.pl-tab .pl-ti').first()).toBeHidden();
 	});
 
 	test('PR 88: the Pads page rotates and reverses the pattern', async ({ page }) => {
@@ -6450,10 +6458,9 @@ test.describe('Phone mode', () => {
 	test('PR 106: every page fits at 568 × 320 and 844 × 390; the pedals, Sound and Mod in the desktop\'s looks; Sample on Sound', async ({ page }) => {
 		await page.evaluate(fakeMicrophone);
 		const saved = async () => {
-			await page.getByRole('button', { name: 'Menu' }).click();
+			await page.getByRole('button', { name: 'Menu', exact: true }).click();
 			const menu = page.getByRole('dialog', { name: 'Menu' });
-			await menu.getByRole('button', { name: 'File ▾' }).click();
-			const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'Export file' }).click()]);
+			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Export file' }).click()]);
 			if (await menu.isVisible()) await menu.getByRole('button', { name: 'Close menu' }).click();
 			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		};
@@ -6559,7 +6566,7 @@ test.describe('Phone mode', () => {
 		for (const i of [0, 4, 8]) await phonePads(page).nth(i).click();
 		await page.getByRole('button', { name: 'Octave up' }).click();
 		await page.waitForTimeout(700);
-		await page.getByRole('button', { name: 'Menu' }).click();
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
 		const menu = page.getByRole('dialog', { name: 'Menu' });
 		await menu.getByRole('button', { name: 'Reset…' }).click();
 		// Nothing changed yet
@@ -6572,7 +6579,7 @@ test.describe('Phone mode', () => {
 		// The sound stayed
 		await expect(page.getByRole('button', { name: 'All sounds' })).toContainText(PRESETS[0].label);
 		// Pads and sound: the sound goes back to the factory one too
-		await page.getByRole('button', { name: 'Menu' }).click();
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
 		await menu.getByRole('button', { name: 'Reset…' }).click();
 		await menu.getByRole('button', { name: 'Pads and sound' }).click();
 		await expect(page.getByRole('button', { name: 'All sounds' })).not.toContainText(PRESETS[0].label);
@@ -6581,10 +6588,9 @@ test.describe('Phone mode', () => {
 
 	test('PR 118: Bass on the phone: RHY | BASS, its pads and marks, the hold sheet, four macros, Sound with Mix', async ({ page }) => {
 		const saved = async () => {
-			await page.getByRole('button', { name: 'Menu' }).click();
+			await page.getByRole('button', { name: 'Menu', exact: true }).click();
 			const menu = page.getByRole('dialog', { name: 'Menu' });
-			await menu.getByRole('button', { name: 'File ▾' }).click();
-			const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'Export file' }).click()]);
+			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Export file' }).click()]);
 			if (await menu.isVisible()) await menu.getByRole('button', { name: 'Close menu' }).click();
 			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		};
@@ -6669,10 +6675,9 @@ test.describe('Phone mode', () => {
 
 	test('PR 121: Drums on the phone: DRUM, its rows (tap, paint, hold), the picked row\'s knobs and Humanize, kits and patterns, Sound with Mix, halves on a small phone', async ({ page }) => {
 		const saved = async () => {
-			await page.getByRole('button', { name: 'Menu' }).click();
+			await page.getByRole('button', { name: 'Menu', exact: true }).click();
 			const menu = page.getByRole('dialog', { name: 'Menu' });
-			await menu.getByRole('button', { name: 'File ▾' }).click();
-			const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'Export file' }).click()]);
+			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Export file' }).click()]);
 			if (await menu.isVisible()) await menu.getByRole('button', { name: 'Close menu' }).click();
 			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		};
@@ -6792,10 +6797,9 @@ test.describe('Phone mode', () => {
 
 	test('Drift on the phone (option C): the plates 3 × 2 over its bars, Copy, Bars, the X/Y pad, its sounds and progressions, Sound with Mix', async ({ page }) => {
 		const saved = async () => {
-			await page.getByRole('button', { name: 'Menu' }).click();
+			await page.getByRole('button', { name: 'Menu', exact: true }).click();
 			const menu = page.getByRole('dialog', { name: 'Menu' });
-			await menu.getByRole('button', { name: 'File ▾' }).click();
-			const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'Export file' }).click()]);
+			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Export file' }).click()]);
 			if (await menu.isVisible()) await menu.getByRole('button', { name: 'Close menu' }).click();
 			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		};
@@ -6874,10 +6878,16 @@ test.describe('Phone mode', () => {
 		await expect(bar(1)).toHaveAttribute('aria-checked', 'true');
 		await page.getByRole('button', { name: 'Next sound' }).click();
 		await expect(page.getByRole('button', { name: 'All sounds' })).toContainText('Strings');
-		// It plays, and the tiny pads outline the bar playing
+		// It plays, and the tiny pads outline the bar playing (on the other pages: the Pads page
+		// shows the scope in their place since item 22)
 		await page.getByRole('button', { name: 'Play', exact: true }).click();
 		expect(await page.evaluate(() => (window as any).__peakOver(2500) as Promise<number>)).toBeGreaterThan(0.02);
+		await expect(page.locator('.pl-minipads')).toBeHidden();
+		await expect(page.locator('.pl-scope')).toBeVisible();
+		await page.getByRole('tab', { name: 'Sound' }).click();
 		await expect(page.locator('.pl-mp.now').first()).toBeVisible();
+		await expect(page.locator('.pl-scope')).toBeHidden();
+		await page.getByRole('tab', { name: 'Pads' }).click();
 		await page.getByRole('button', { name: 'Stop', exact: true }).click();
 
 		// Sound: the swarm and its knobs with Filter and Spread (no second X/Y pad), and Mix
@@ -6917,9 +6927,8 @@ test.describe('Phone mode', () => {
 
 	test('Export audio on a phone: bars and ending only, one normalized mix', async ({ page }) => {
 		await phonePads(page).nth(0).click();
-		await page.getByRole('button', { name: 'Menu' }).click();
-		await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'File ▾' }).click();
-		await page.getByRole('menuitem', { name: 'Export audio…' }).click();
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
+		await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Export audio…' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Export audio' });
 		await expect(dialog.getByRole('group', { name: 'Bars' })).toBeVisible();
 		await expect(dialog.getByRole('group', { name: 'Ending' })).toBeVisible();
@@ -7070,22 +7079,43 @@ test.describe('Phone mode', () => {
 		await page.getByRole('button', { name: 'Stop', exact: true }).click();
 	});
 
-	test('the menu has the File bar and themes; Desktop View is remembered, and Phone view comes back', async ({ page }) => {
-		await page.getByRole('button', { name: 'Menu' }).click();
+	// The plan's item 22 (option C of three mockups): the menu is the whole screen, the File menu's
+	// items as tiles and the saved projects always shown beside them
+	test('the menu: projects beside the tiles, Save, Save as, Open, delete, Export audio; Desktop View is remembered, and Phone view comes back', async ({ page }) => {
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
 		const menu = page.getByRole('dialog', { name: 'Menu' });
-		await expect(menu.getByRole('button', { name: 'File ▾' })).toBeVisible();
 		await expect(menu.getByRole('button', { name: 'Analog', exact: true })).toBeVisible();
-		// The File menu opens there without scrolling, and works (Export audio… opens its dialog
-		// over the phone layout)
-		await menu.getByRole('button', { name: 'File ▾' }).click();
+		const open = menu.getByRole('group', { name: 'Open' });
+		await expect(open).toContainText('No saved projects yet');
+		// Named and saved: it's listed, marked as the open one
+		await menu.getByRole('textbox', { name: 'Project name' }).fill('First');
+		await menu.getByRole('textbox', { name: 'Project name' }).press('Enter');
+		await menu.locator('.pc-primary').click();
+		await expect(menu.locator('.pc-primary')).toHaveText(/Saved/);
+		await expect(open.getByRole('button', { name: /^Open First, saved Today/ })).toHaveAttribute('aria-current', 'true');
+		// Save as… a copy, which becomes the open one; the menu stays open
+		page.once('dialog', (d) => d.accept('Second'));
+		await menu.getByRole('button', { name: 'Save as…' }).click();
+		await expect(open.getByRole('button', { name: /^Open Second/ })).toHaveAttribute('aria-current', 'true');
+		await expect(open.getByRole('button', { name: /^Open / })).toHaveCount(2);
+		// A tap opens another, and closes the menu
+		await open.getByRole('button', { name: /^Open First/ }).click();
+		await expect(menu).toBeHidden();
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
+		await expect(menu.getByRole('textbox', { name: 'Project name' })).toHaveValue('First');
+		// 🗑 deletes, after asking
+		page.once('dialog', (d) => d.accept());
+		await open.getByRole('button', { name: 'Delete Second' }).click();
+		await expect(open.getByRole('button', { name: /^Open / })).toHaveCount(1);
+		// Nothing scrolls, and Export audio… opens its dialog over the phone layout
 		expect(await menu.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
-		await expect(page.getByRole('menuitem', { name: 'Export audio…' })).toBeInViewport({ ratio: 1 });
-		await page.getByRole('menuitem', { name: 'Export audio…' }).click();
+		await menu.getByRole('button', { name: 'Export audio…' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Export audio' });
 		await expect(dialog).toBeVisible();
+		await expect(menu).toBeHidden();
 		await dialog.getByRole('button', { name: 'Close' }).click();
 		await expect(dialog).toBeHidden();
-		if (!(await menu.isVisible())) await page.getByRole('button', { name: 'Menu' }).click();
+		if (!(await menu.isVisible())) await page.getByRole('button', { name: 'Menu', exact: true }).click();
 		await expect(menu.getByText('The whole synth')).toHaveCount(0);
 		await menu.getByRole('button', { name: 'Desktop View' }).click();
 		await expect(page.locator('.phone-layout')).toHaveCount(0);

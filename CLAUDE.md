@@ -187,7 +187,8 @@ src/components/
                          reverse (see "Tap tempo and Move")
   ProjectControls.vue    The top bar: the logo (its `brand` slot), File menu (new, open, Save as…,
                          delete, import/export JSON, Share link…, Export audio…), the name box
-                         (rename), Save, Undo/Redo buttons
+                         (rename), Save, Undo/Redo buttons; in phone mode the ☰ menu (`menu`,
+                         see "Phone mode")
   ShareNotice.vue        "Shared pattern: press Play", once a share link's project has opened
   ExportDialog.vue       The Export audio dialog (see "Export audio")
   PresetButtons.vue      A box of preset buttons and a dice, used twice in the transport card:
@@ -1280,8 +1281,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
 - **On the phone** (PR 118, part 3, which finishes item 4; option P of the mockups): a
   **RHY | BASS** switch in phone mode's top bar (`.pl-machines`, a radiogroup "Machine",
   before the tabs; it sets `machine`, as the rail's rows do). The tabs read P S M F K when
-  there's no room for their names (`.pl-ts`; named Pads, Sound... as before; under 720 px until
-  PR 134, see "Phone mode"), so the bar still fits at 568 px. While
+  there's no room for their names (under 720 px until PR 134; their full names at every width
+  since item 22, see "Phone mode"), so the bar still fits at 568 px. While
   Bass is chosen (`phoneCtx.lane` is Bass's lane, `PhoneLayout`'s `lane`):
   - **Pads**: Bass's pads, the tiny pads too, an **ACC** badge on an accented step and a mark
     in the corner for what it does to the next step, **⤳** (slides into it) or **═** (tied
@@ -2163,25 +2164,32 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
     **Decay** (`ampEnvDecayMs`, 50–2000 ms, log), **Tone** (`filterCutoff`, 100 Hz–10 kHz, log;
     turns the filter on), **Sweep** (the pitch envelope's amount, −48…+48, as the Pitch card's
     knob) and **Space** (`reverbMix`, turning the reverb on above 0 and off at 0, and the delay's
-    mix at 0.6 times it while the delay is on). The top bar: a tiny oscilloscope of the output
-    (on every page; the analyser's waveform from a rising zero crossing, in each theme's screen
-    colours), **tiny pads** beside it (PR 73: the 16 pads in two rows of 8 on the same screen,
-    only to look at: the steps that are on in their notes' colours, each beat's first step a
-    little brighter, the playing step outlined; on every page), the tabs as one segmented bar
+    mix at 0.6 times it while the delay is on). The top bar: **☰** at its left end (the
+    plan's item 22; its right end until then), a tiny oscilloscope of the output (the
+    analyser's waveform from a rising zero crossing, in each theme's screen colours) **on the
+    Pads page only**, and in its place on the other pages **tiny pads** (PR 73: the 16 pads in
+    two rows of 8 on the same screen, only to look at: the steps that are on in their notes'
+    colours, each beat's first step a little brighter, the playing step outlined; Drift's bars).
+    One at a time since item 22 (the maintainer's idea; both on every page before): the Pads
+    page has the pads themselves to see, and the room went to the tabs. Then the tabs as one segmented bar
     (Pads, Sound, Mod, FX, Key; the chosen one filled and
     outlined in the accent; a horizontal swipe of 70 px moves between them too, not from a
-    knob, slider or the pads), **Play / Stop** (on every page, PR 48), Undo, Redo (PR 72) and
-    ☰. It fits on one line from 568 px (the first iPhone SE) up (Play's word hidden under
+    knob, slider or the pads), **Play / Stop** (on every page, PR 48), Undo and Redo (PR 72). It fits on one line from 568 px (the first iPhone SE) up (Play's word hidden under
     640 px; under 720 px the scope is 48 px wide; those rules came before the ones they change
     until PR 73, so they never applied). **The tabs take the room the bar has left** (PR 134,
-    the plan's item 16: `.pl-tabs` is `flex: 1` and a container, its tabs share it) and read
-    P S M F K when it's under 270 px (a container query; the full names need 266), whatever the
-    screen's width; full names from about 790 px. Until then the names came back at 720 px,
+    the plan's item 16: `.pl-tabs` is `flex: 1` and a container, its tabs share it). **Their
+    full names at every width** since item 22 (the maintainer: first letters told a newcomer
+    nothing): one small screen instead of two, and 4 px of padding a side instead of 12 (the
+    tabs still share all the room, so they're no smaller to tap), so the names need about
+    180 px and get 185 at 568 px wide; **an icon beside each name** where the tabs have 300 px
+    or more (`TAB_ICONS`: four squares, a sine, a triangle wave, a pedal, keys; a container
+    query, so on the larger phones), and the icon alone under 180 px, which the bar never comes
+    to. From PR 134 to item 22 they read P S M F K under 270 px. Until PR 134 the names came back at 720 px,
     where they didn't fit: from 720 to 834 px wide the bar ran off the screen, Undo, Redo and ☰
     with it (at 731 px, a Pixel XL held sideways with gesture navigation, ☰ was 96 px past the
     edge), and 600–640 px were a few px over too (the tighter machine keys and scope apply under
-    640 now, 600 before). A browser test checks the bar, the tabs and ☰ at fourteen widths from
-    568 to 915 px, on Rhythm and on Drift.
+    640 now, 600 before). A browser test checks the bar, the tabs' whole names, ☰ at the left
+    and Redo on the screen at fourteen widths from 568 to 915 px, on Rhythm and on Drift.
   - **RHY | BASS | DRUM | DRIFT** (PR 118, DRUM since PR 121, DRIFT since PR 124) in the top bar picks the machine the
     Pads, Sound and Key pages show (see "The Bass machine" and "The Drums machine", On the
     phone).
@@ -2213,17 +2221,28 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
     Their knobs don't take MIDI learn's links: `PhoneLayout` provides
     `noMidiLearn`, which `Knob.vue` checks (a second registration would steal the desktop
     knob's link). MIDI isn't offered in phone mode.
-  - ☰ opens a menu (laid out in PR 72: before, its buttons sat about haphazardly and the File
-    bar's Undo and Redo landed on the name box): a header ("Menu" and a ✕; no Close button),
-    **Project**, the File bar itself (`ProjectControls`, moved there by a `Teleport` whose `to`
-    changes with the mode, since a Teleport looks its target up again only when `to` changes;
-    File, the name, Save, its Undo and Redo hidden as they're in the top bar), **Theme** (the
-    theme buttons), and at the bottom **Desktop View** and **Reset…** side by side, the same
-    size. Closing the menu drops a Reset question left open. Reset asks first, then
-    offers **Reset pads** (the Step Sequencer's Reset: every pad off, full velocity, on A,
-    one hit, sine) or **Pads and sound** (also `resetSoundToFactoryDefaults()`); one undo
-    step, so Undo brings it back. Two taps in a menu, so it isn't hit by accident.
-  - File → Export audio… in phone mode is shorter (`ExportDialog`'s `simple`): Bars and
+  - **☰ opens the menu** (the plan's item 22, option C of three mockups: A was a drawer of
+    big rows with Open as a page inside it, B the tabs as a rail down the left edge, which took
+    56 px from every page). **The whole screen** (`.pl-menu`, a dialog "Menu"; Esc closes it),
+    laid out by `ProjectControls` itself (its `menu` prop, the `PHONE MENU` section; it's moved
+    there by a `Teleport` whose `to` changes with the mode, since a Teleport looks its target
+    up again only when `to` changes), so Save, Open, Share and Import are the desktop's own code.
+    `phoneCtx.menuOpen` opens it. On top the **name** (rename), **Save** with its dot (Saved
+    while nothing's changed) and **✕** ("Close menu"); then, on the left, **eight tiles** with
+    line icons (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view,
+    Reset…; at least 44 px tall, about 76 × 103 at 568 × 320) over the **theme** buttons (and
+    Install app… while the browser offers it); on the right **Open**: the saved projects, always
+    shown (newest first, each its name and a short date, "Today 14:02", "Yesterday", "Nov 24",
+    the open one with an edge in the LEDs' colour, a tap opens it, 🗑 deletes it after asking),
+    and Clear all saves…; only the list scrolls, past about five projects. An action that's done
+    with the menu closes it (New, Open, Export audio, Export file, Import, Desktop view, Reset);
+    Save, Save as… and Share link leave it open. **Reset…** asks first, in the tiles' place:
+    **Reset pads** (the Step Sequencer's Reset: every pad off, full velocity, on A, one hit,
+    sine), **Pads and sound** (also `resetSoundToFactoryDefaults()`) or Cancel; one undo step,
+    so Undo brings it back; closing the menu drops the question. Until item 22 the menu was a
+    panel from the left with the File bar in it (PR 72), whose File dropdown was a menu in a
+    menu, cut off at 331 px tall.
+  - Export audio… in phone mode is shorter (`ExportDialog`'s `simple`): Bars and
     Ending only, and it exports one normalized mix; stems, MIDI, the one-shot and Normalize
     stay in the desktop view, whose remembered choices it doesn't change (only bars and
     ending).
@@ -2232,8 +2251,6 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   above everything: z-index 2500, over the pad numbers' 1000) (`App.vue`, on a phone only, while it shows
   the desktop view) brings phone mode back, and so does File → Phone view (PR 46: the
   maintainer didn't find the File item alone).
-- ☰'s menu is a panel from the left as tall as the screen, so the File menu opens in it
-  without scrolling (tighter rows there; Open's list of projects beside the panel).
 - A phone held upright shows "Turn your phone" (`App.vue`), with "Use the desktop view
   instead". The app is hidden under it (`v-show`) and the page can't scroll (`html.phone-mode`
   in `_general.scss`, as in phone mode), and it sits above everything (the desktop's pad
@@ -2950,22 +2967,15 @@ one after another) went to the Maybes: with Drift's slow fade-ins it would sound
 Attack. Its first items were 15 (Drift's gap at the bar line, and the line of text under its
 bars), PR 133, 16 (the pads' wave icon on the pad, and the phone's top bar fitting), PR 134,
 17 (the drum sounds and kits), PR 135, 18 ("Synth", and Keys and Pizz), PR 136, 19 (Drift's
-Motion), PR 137, 20 (Drift's Pulse), PR 138, and 21 (Drift's Octave and Voicing), PR 139.
+Motion), PR 137, 20 (Drift's Pulse), PR 138, 21 (Drift's Octave and Voicing), PR 139, and 22
+(the phone's menu and its tabs' names), PR 140.
 
-22. **Phone: ☰ on the left, and a new menu.** The drawer opens from the left, so its button
-    goes to the top bar's left end (the scope and the tiny pads move right). The menu is the
-    desktop's File dropdown inside a drawer, a menu in a menu, cut off at 331 px tall; instead
-    one flat list of big rows (Save, Save as…, New, Open, Share link…, Export audio…, Export
-    and Import file, Theme, Desktop View, Reset…), **Open as a page inside the drawer** with a
-    ← back (each project with its date, and delete), two columns held sideways so nothing
-    scrolls. A mockup also tries the tabs as a **vertical rail** down the left edge with ☰ on
-    top (newer Material guidance prefers a rail to a drawer), which frees the top bar.
 23. **Phone: the Pads page, bigger controls and a channel strip.** The right-hand column's
     controls are small (683 × 331: the Sound and Pattern arrows 19 × 30 px, Tempo, Swing and
     Octave − / + 28 × 27, Shift and Reverse 22 × 27; a finger wants about 44–48 px); the pads
     (45 × 128) can give up some width. And on every machine, in the same place, an on/off LED
     and its Level (maybe its meter), so a machine can be turned down or off without hunting
-    through pages; in the top bar instead if the rail (item 22) frees it.
+    through pages.
 24. **Phone: pages that follow the machine, and the Key page's keyboard.** The Mod tab shows
     Rhythm's LFO and Noise whatever machine is shown (the desktop hides them for the others): a
     tab with nothing for the machine shown is greyed out, not hidden (the tabs never move), and
@@ -3288,6 +3298,7 @@ Done:
 | 136 | "Synth", and two new sounds (the plan's item 18): the Rhythm machine reads **Synth** on screen (the rail, the headers, its switches' names, the phone's **SYN**, MIDI learn's names, the `_synth.wav` stem; the code, the saved names and the MIDI ids stay `rhythm` and `synth.*`); the Sound presets **Kick and Snare** became **Keys** (an FM electric piano) and **Pizz** (a plucked string), picked by ear from five candidates on an audition page (Mallet third, then Stab and Chip). |
 | 137 | Drift's Motion (the plan's item 19): the X/Y pad's dot moves by itself while playing, a shape (Circle: the filter and the spread together; Sweep: the filter; Wander: both, smoothly at random; Swell: the filter shut at each new chord, open again over Attack), a Rate of 1–16 bars and a Depth (0: off), from Play's bar 1 as the LFO; both engines follow the same points (the filter's detune, a spread signal every voice follows), so exports match; drawn on the pad in the LFO's amber (its path, and the dot while playing); the keys and Depth (MIDI-learnable, 68 knobs) under the pad's mini knobs; saved with Drift's sound (older projects: off); Strings, Haze, Tide and Dust move, the dice draws it last; the Export dialog fits a loop to its cycle. The phone's controls come with item 24. |
 | 138 | Drift's Pulse (the plan's item 20): rhythm for the held chords, a gain after Drift's level that both engines move step by step: a gate (1/4, 1/8, 1/16, open for the first half of each, swing included) or **Duck**, a dip at every hit of the Drums machine's slot 1, heard or muted (a ghost kick), back up by the next hit, planned from the hits so it's on time and the same live and exported; a Depth (MIDI-learnable, 69 knobs). Its keys and Depth are a row at the bottom of Drift's knob card; saved with Drift's sound (older projects: Off); the dice draws it last. The stems still add up. |
+| 140 | The phone's menu and tabs (the plan's item 22; option C of three mockups, the tabs the maintainer's idea): ☰ at the top bar's left end opens the menu as the whole screen: the name, Save and ✕ on top, eight big tiles (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view, Reset…) over the theme, and the saved projects beside them, always shown (a tap opens one, 🗑 deletes); no more File menu inside a drawer. The scope shows on the Pads page only and the tiny pads on the others, and the tabs are tighter, so they read Pads, Sound, Mod, FX, Key at every width (P S M F K on smaller phones before), with an icon beside each on the larger phones. |
 | 139 | Drift's Octave and Voicing (the plan's item 21): Octave −1 / 0 / +1 moves the chord; Voicing Close (as the plates stack, as before), Open (every other note an octave up) or Low root (the chord's root doubled an octave down); both engines, the previews and the MIDI file, by runs of pitches so a shared note still carries on; keys in a "Chord" group beside In bars; saved with Drift's sound (older projects: 0, Close), drawn last by the dice. |
 
 ## Testing a PR

@@ -5,11 +5,16 @@
 		 in `ctx` and the desktop's own panels for the other pages as slots. -->
 	<div class="phone-layout" @pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="swipe = null">
 		<header class="pl-top">
-			<!-- A tiny oscilloscope of what's playing, on every page -->
-			<canvas ref="scopeEl" class="pl-scope" aria-hidden="true"></canvas>
-			<!-- A tiny copy of the 16 pads, on every page (PR 73): the steps that are on, in their
-				 notes' colours, the beats marked and the playing step outlined. Only to look at -->
-			<div class="pl-minipads" aria-hidden="true">
+			<!-- ☰ at the left end (the plan's item 22): its menu comes in from the left -->
+			<button type="button" class="pl-icon" aria-label="Menu" title="Menu" :aria-expanded="ctx.menuOpen ? 'true' : 'false'"
+				@click="ctx.menuOpen = !ctx.menuOpen">☰</button>
+			<!-- One of two small screens (item 22, the maintainer's idea, so the tabs have room for
+				 their names): on the Pads page a tiny oscilloscope of what's playing, since the pads
+				 are there to see; on the other pages a tiny copy of the pads (PR 73): the steps that
+				 are on, in their notes' colours, the beats marked and the playing step outlined
+				 (Drift's bars). Only to look at -->
+			<canvas v-show="page === 'play'" ref="scopeEl" class="pl-scope" aria-hidden="true"></canvas>
+			<div v-show="page !== 'play'" class="pl-minipads" aria-hidden="true">
 				<span v-for="(h, i) in minis" :key="i" class="pl-mp"
 					:class="{ on: h !== null, beat: i % 4 === 0, now: drift ? Math.floor(i / (16 / ctx.drift.length)) === ctx.driftPlaying : ctx.isPlaying && i === ctx.currentStep }"
 					:style="h !== null ? { '--h': h } : undefined"></span>
@@ -22,8 +27,9 @@
 			</div>
 			<div class="pl-tabs" role="tablist" aria-label="Pages">
 				<button v-for="p in PAGES" :key="p.id" type="button" role="tab" class="pl-tab"
-					:class="{ on: page === p.id }" :aria-selected="page === p.id" :aria-label="p.label" @click="page = p.id"><span
-						class="pl-tl">{{ p.label }}</span><span class="pl-ts" aria-hidden="true">{{ p.label[0] }}</span></button>
+					:class="{ on: page === p.id }" :aria-selected="page === p.id" :aria-label="p.label" @click="page = p.id"><svg
+						class="pl-ti" viewBox="0 0 24 24" aria-hidden="true"><path :d="TAB_ICONS[p.id]" /></svg><span
+						class="pl-tl">{{ p.label }}</span></button>
 			</div>
 			<!-- Play / Stop, on every page -->
 			<button type="button" class="pl-go" :class="{ playing: ctx.isPlaying }" :aria-label="ctx.isPlaying ? 'Stop' : 'Play'"
@@ -34,7 +40,6 @@
 			</button>
 			<button type="button" class="pl-icon" aria-label="Undo" title="Undo" :disabled="!ctx.canUndo" @click="ctx.undo()">↶</button>
 			<button type="button" class="pl-icon" aria-label="Redo" title="Redo" :disabled="!ctx.canRedo" @click="ctx.redo()">↷</button>
-			<button type="button" class="pl-icon" aria-label="Menu" title="Menu" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">☰</button>
 		</header>
 
 		<div class="pl-pages">
@@ -289,37 +294,11 @@
 			</div>
 		</div>
 
-		<!-- The menu, a panel from the left (PR 72's layout): a header with ✕; Project, the File bar
-			 itself (moved here by DrumSequencer; its Undo and Redo hidden, they're in the top bar);
-			 Theme; and at the bottom Desktop View and Reset… side by side -->
-		<div v-show="menuOpen" class="pl-scrim" @click="menuOpen = false"></div>
-		<div v-show="menuOpen" class="pl-menu" role="dialog" aria-label="Menu">
-			<div class="pl-menu-head">
-				<span class="pl-menu-title">Menu</span>
-				<button type="button" class="pl-icon" aria-label="Close menu" title="Close" @click="menuOpen = false">✕</button>
-			</div>
-			<div class="pl-menu-sec">
-				<span class="pl-cap">Project</span>
-				<div id="phone-menu-slot"></div>
-			</div>
-			<div class="pl-menu-sec">
-				<span class="pl-cap">Theme</span>
-				<ThemeToggle />
-			</div>
-			<!-- Start over: two taps (Reset…, then what to reset), and Undo brings it all back -->
-			<div class="pl-menu-foot">
-				<template v-if="!resetAsk">
-					<button type="button" class="pt-btn" @click="menuOpen = false; ctx.fullLayout()">Desktop View</button>
-					<button type="button" class="pt-btn pt-danger" title="Start over with blank pads (Undo brings them back)"
-						@click="resetAsk = true">Reset…</button>
-				</template>
-				<template v-else>
-					<span class="pl-reset-q">Start over? Every pad off, at full velocity, on A, one hit each.</span>
-					<button type="button" class="pt-btn pt-danger" @click="doReset(false)">Reset pads</button>
-					<button type="button" class="pt-btn pt-danger" @click="doReset(true)">Pads and sound</button>
-					<button type="button" class="pt-btn" @click="resetAsk = false">Cancel</button>
-				</template>
-			</div>
+		<!-- The menu (the plan's item 22, option C of three mockups): the whole screen, laid out by
+			 ProjectControls, which DrumSequencer moves in here (its `menu` prop): the name, Save and
+			 ✕; the actions as tiles over the theme; the saved projects beside them -->
+		<div v-show="ctx.menuOpen" class="pl-menu" role="dialog" aria-label="Menu" @keydown.escape="ctx.menuOpen = false">
+			<div id="phone-menu-slot"></div>
 		</div>
 	</div>
 </template>
@@ -327,7 +306,6 @@
 <script setup lang="ts">
 import { ref, computed, provide, watch, onMounted, onBeforeUnmount } from 'vue';
 import Knob from './Knob.vue';
-import ThemeToggle from './ThemeToggle.vue';
 import DriftPhonePads from './DriftPhonePads.vue';
 import DriftXYPad from './DriftXYPad.vue';
 import { SCALES, NOTE_TO_SEMITONE, midiToFreq, freqToMidiExact } from '../lib/melody/theory';
@@ -410,16 +388,16 @@ const PAGES = [
 ] as const;
 type PageId = typeof PAGES[number]['id'];
 const page = ref<PageId>('play');
-const menuOpen = ref(false);
-// The menu's Reset: asked first, then pads only or pads and sound
-const resetAsk = ref(false);
-// Closing the menu drops a question left open, so it opens on Desktop View and Reset… again
-watch(menuOpen, (open) => { if (!open) resetAsk.value = false; });
-function doReset(sound: boolean) {
-	ctx.reset(sound);
-	resetAsk.value = false;
-	menuOpen.value = false;
-}
+// The tabs' icons (the plan's item 22), beside their names where the tabs have room
+const TAB_ICONS: Record<PageId, string> = {
+	play: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+	sound: 'M2 12c3-8 6-8 10 0s7 8 10 0',
+	mod: 'M2 17l5-10 5 10 5-10 5 10',
+	fx: 'M6 3h12v18H6zM9.5 17h5M12 6.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5',
+	key: 'M3 5h18v14H3zM7.5 12v7M12 12v7M16.5 12v7M6 5v7h3V5M10.5 5v7h3V5M15 5v7h3V5',
+};
+// Leaving phone mode closes the menu, so it's shut when phone mode comes back
+onBeforeUnmount(() => { ctx.menuOpen = false; });
 const list = ref<null | 'sound' | 'pattern' | 'humanize'>(null);
 // Humanize: a velocity shape for all 16 steps, one undo step
 function humanize(id: VelocityShapeId) { lane.value.velocities = velocityShape(id, lane.value.velocities.length); }
@@ -696,22 +674,42 @@ function hzText(hz: number) {
 	box-shadow: 0 0 5px var(--hw-led, #5dffb0);
 }
 
-/* A tab's short name (its first letter) on a narrow phone, so the machine switch fits */
-.pl-ts {
-	display: none;
+/* A tab's icon (the plan's item 22): beside its name where the tabs have room for both (on the
+   larger phones), alone where they haven't room even for the names, which the top bar's room
+   never comes to (the names need about 180 px; 185 at 568 px wide). First letters, before item
+   22, told a newcomer nothing */
+.pl-tab {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
 }
 
-@container pl-tabs (max-width: 269.98px) {
-	.pl-tl {
-		display: none;
-	}
+.pl-ti {
+	display: none;
+	flex: none;
+	width: 15px;
+	height: 15px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
 
-	.pl-ts {
+@container pl-tabs (min-width: 300px) {
+	.pl-ti {
+		display: inline;
+	}
+}
+
+@container pl-tabs (max-width: 179.98px) {
+	.pl-ti {
 		display: inline;
 	}
 
-	.pl-tab {
-		padding: 7px 4px;
+	.pl-tl {
+		display: none;
 	}
 }
 
@@ -1064,9 +1062,11 @@ function hzText(hz: number) {
 	opacity: .75;
 	font: inherit;
 	font-size: 11px;
-	letter-spacing: .08em;
+	letter-spacing: .04em;
 	text-transform: uppercase;
-	padding: 7px 12px;
+	/* 4 px a side (12 until item 22): the tabs share whatever room there is, so they're no
+	   smaller to tap, and the names fit on every phone */
+	padding: 7px 4px;
 	flex: 1 1 auto;
 	min-width: 0;
 	border-radius: 8px;
@@ -1513,125 +1513,26 @@ function hzText(hz: number) {
 	accent-color: hsl(var(--pt-accent) 75% 55%);
 }
 
-/* The menu: a panel from the left, as tall as the screen, so the File menu opens in it without
-   scrolling (its rows tighter than on a computer; Open's list of projects beside the panel) */
+/* The menu (the plan's item 22, option C): the whole screen, over the top bar; ProjectControls
+   lays it out (its PHONE MENU). Until then a panel from the left with the File bar in it, whose
+   File menu was a menu in a menu */
 .pl-menu {
-	--pl-menu-w: min(400px, 62vw);
 	position: fixed;
 	z-index: 61;
-	left: 0;
-	top: 0;
-	bottom: 0;
-	width: var(--pl-menu-w);
-	overflow-y: auto;
-	padding: 10px max(10px, env(safe-area-inset-left, 0px)) 10px 10px;
-	padding-left: max(10px, env(safe-area-inset-left, 0px));
-	border-radius: 0 14px 14px 0;
+	inset: 0;
+	padding: 8px max(12px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
 	background: var(--pt-panel);
 	color: var(--pt-text);
-	border-right: 1px solid color-mix(in oklab, var(--pt-btn-border), transparent 40%);
-	box-shadow: 10px 0 30px rgba(0, 0, 0, .5);
-	display: flex;
-	flex-direction: column;
-	gap: 10px;
 }
 
-.pl-menu-head {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-}
-
-.pl-menu-title {
-	font-size: 12px;
-	font-weight: 700;
-	letter-spacing: .14em;
-	text-transform: uppercase;
-}
-
-.pl-menu-sec {
-	display: flex;
-	flex-direction: column;
-	gap: 5px;
-}
-
-/* At the bottom: Desktop View and Reset…, the same size; Reset's question wraps over its
-   buttons */
-.pl-menu-foot {
-	margin-top: auto;
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	padding-top: 10px;
-	border-top: 1px solid color-mix(in oklab, var(--pt-btn-border), transparent 60%);
-}
-
-.pl-menu-foot .pt-btn {
-	flex: 1 1 0;
-	min-height: 32px;
-	padding: 4px 8px;
-	white-space: nowrap;
-}
-
-.pl-reset-q {
-	flex: 1 0 100%;
-	font-size: 12px;
-	color: var(--pt-muted);
-}
-
-.pl-menu :deep(.pt-card) {
+#phone-menu-slot,
+.pl-menu :deep(.ds-topbar) {
+	height: 100%;
 	margin: 0;
-	padding: 6px;
-}
-
-/* The File bar: File, the name, Save. Its Undo and Redo are in the top bar (here they landed on
-   the name box), and the name takes the room between */
-.pl-menu :deep(.pc-history) {
-	display: none;
-}
-
-.pl-menu :deep(.pc-toolbar) {
-	grid-template-columns: auto minmax(0, 1fr) auto;
-	gap: 8px;
-	padding: 6px 8px;
-}
-
-.pl-menu :deep(.pc-center) {
-	justify-self: stretch;
-}
-
-.pl-menu :deep(.pc-name) {
-	width: 100%;
-	max-width: none;
-	min-width: 0;
-}
-
-.pl-menu :deep(.topbar-home) {
-	display: none;
-}
-
-.pl-menu :deep(.pc-file-menu) {
-	inline-size: 230px;
-	padding: 4px;
-}
-
-.pl-menu :deep(.pc-file-menu > .pc-menu-row),
-.pl-menu :deep(.pc-file-menu .pc-sub-btn) {
-	padding: .38rem .6rem;
-	font-size: 13px;
-}
-
-.pl-menu :deep(.pc-open-submenu) {
-	position: fixed;
-	top: 8px;
-	bottom: auto;
-	left: calc(var(--pl-menu-w) + 8px);
-	right: 8px;
-	transform: none;
-	inline-size: auto;
-	max-height: calc(100vh - 16px);
-	overflow-y: auto;
-	z-index: 70;
+	padding: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
 }
 
 /* Small phones (an iPhone SE is 667 px wide sideways; the first one 568). Last in the file, so
