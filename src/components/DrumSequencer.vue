@@ -56,6 +56,121 @@
 						</template>
 					</BassSound>
 				</div>
+				<!-- MOCKUP item 25 (?m25=a|b|c) -->
+				<div v-else-if="m25 === 'a'" class="pl-sound m25 m25-a">
+					<div class="m25-row1"><div class="module envelope"><EnvelopeModule :color="'#4CAF50'" :showToggle="false" v-model:enabled="envelopeEnabled"
+							v-model:attackMs="ampEnvAttackMs" v-model:decayMs="ampEnvDecayMs" /></div>
+						<div class="module pitch-env"><PitchEnvModule :enabled="pitchEnvEnabled" v-model:semitones="pitchEnvSemitones"
+							v-model:decayMs="pitchEnvDecayMs" v-model:mode="pitchMode" /></div>
+						<div class="module filter"><FilterModule :color="'#FF5722'" :showToggle="false" v-model:enabled="filterEnabled"
+							v-model:cutoff="filterCutoff" v-model:resonance="filterResonance"
+							v-model:envAmount="filterEnvAmount" v-model:envDecayMs="filterEnvDecayMs" :lfoView="lfoView" :spectrum="viewSource">
+							<template #tools><VelSwitch v-model="velocityRouting.cutoff.value" :name="VEL_SWITCHES.cutoff.label" :tip="VEL_SWITCHES.cutoff.tip" :disabled="!filterEnabled" /></template>
+						</FilterModule></div></div>
+					<div class="m25-row2"><section class="pt-card pl-waves" aria-label="Wave">
+							<div class="pl-wave-grid">
+								<button v-for="t in WAVE_TILES" :key="t.value" type="button" class="pt-btn"
+									:aria-pressed="litWave === t.value" :aria-label="t.label" @click="applyWaveToAll(t.value)">{{ t.value === 'triangle' ? 'TRI' : t.label }}</button>
+								<button type="button" class="hw-cap pl-random" :disabled="!randomPoolArray.length" :title="randomTooltip"
+									:aria-label="wavesMixed ? 'Random waves: the pads play a mix, roll again' : 'Random waves'"
+									@click="applyRandomWaves()">
+									<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+										<circle cx="8" cy="8" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="16" cy="16" r="1.6" /></svg>
+									<span>RANDOM</span>
+								</button>
+							</div>
+							<div class="st-strip pl-sample">
+								<SampleTile :sample="sample" :state="recorder.state.value" :level="recorder.level.value"
+									:lit="litWave === 'sample'" v-model:length="sampleLength"
+									:randomIncluded="randomPool.sample" @toggle-random="onToggleRandom"
+									@pick="applyWaveToAll('sample')" @record="recordSample()" />
+							</div>
+						</section><div class="pl-gens"><div class="module fm"><FMModule compact :color="'#3F51B5'" :showToggle="false" :lfoView="lfoView" v-model:enabled="fmEnabled"
+							v-model:modFreq="fmModFreq" v-model:index="fmIndex" v-model:ratio="fmRatio" /></div>
+						<div class="module unison"><UnisonEffect compact :showToggle="false" v-model:enabled="unisonEnabled" v-model:voices="unisonVoices"
+							v-model:detune="detuneCents" v-model:spread="stereoSpread" /></div></div></div>
+				</div>
+				<div v-else-if="m25 === 'b'" class="pl-sound m25 m25-b">
+					<div class="m25-row1">
+						<div class="module envelope">
+							<SectionWrap id="pl-envelope" title="Envelope" :modelValue="true">
+								<EnvelopeModule classic :color="'#4CAF50'" :showToggle="false" v-model:enabled="envelopeEnabled"
+									v-model:attackMs="ampEnvAttackMs" v-model:decayMs="ampEnvDecayMs" />
+							</SectionWrap>
+						</div>
+						<div class="module pitch-env">
+							<PitchEnvModule classic :enabled="pitchEnvEnabled" v-model:semitones="pitchEnvSemitones"
+								v-model:decayMs="pitchEnvDecayMs" v-model:mode="pitchMode" />
+						</div>
+						<div class="module filter">
+							<SectionWrap class="filter-card" id="pl-filter" title="Filter" :modelValue="true">
+								<template #tools><VelSwitch v-model="velocityRouting.cutoff.value" :name="VEL_SWITCHES.cutoff.label" :tip="VEL_SWITCHES.cutoff.tip" :disabled="!filterEnabled" /></template>
+								<FilterModule classic :color="'#FF5722'" :showToggle="false" v-model:enabled="filterEnabled"
+									v-model:cutoff="filterCutoff" v-model:resonance="filterResonance"
+									v-model:envAmount="filterEnvAmount" v-model:envDecayMs="filterEnvDecayMs" :lfoView="lfoView" />
+							</SectionWrap>
+						</div>
+					</div>
+					<div class="m25-row2"><section class="pt-card pl-waves" aria-label="Wave">
+							<div class="pl-wave-grid">
+								<button v-for="t in WAVE_TILES" :key="t.value" type="button" class="pt-btn"
+									:aria-pressed="litWave === t.value" :aria-label="t.label" @click="applyWaveToAll(t.value)">{{ t.value === 'triangle' ? 'TRI' : t.label }}</button>
+								<button type="button" class="hw-cap pl-random" :disabled="!randomPoolArray.length" :title="randomTooltip"
+									:aria-label="wavesMixed ? 'Random waves: the pads play a mix, roll again' : 'Random waves'"
+									@click="applyRandomWaves()">
+									<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+										<circle cx="8" cy="8" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="16" cy="16" r="1.6" /></svg>
+									<span>RANDOM</span>
+								</button>
+							</div>
+							<div class="st-strip pl-sample">
+								<SampleTile :sample="sample" :state="recorder.state.value" :level="recorder.level.value"
+									:lit="litWave === 'sample'" v-model:length="sampleLength"
+									:randomIncluded="randomPool.sample" @toggle-random="onToggleRandom"
+									@pick="applyWaveToAll('sample')" @record="recordSample()" />
+							</div>
+						</section><div class="pl-gens"><div class="module fm"><FMModule compact :color="'#3F51B5'" :showToggle="false" :lfoView="lfoView" v-model:enabled="fmEnabled"
+							v-model:modFreq="fmModFreq" v-model:index="fmIndex" v-model:ratio="fmRatio" /></div>
+						<div class="module unison"><UnisonEffect compact :showToggle="false" v-model:enabled="unisonEnabled" v-model:voices="unisonVoices"
+							v-model:detune="detuneCents" v-model:spread="stereoSpread" /></div></div></div>
+				</div>
+				<div v-else-if="m25 === 'c'" class="pl-sound m25 m25-c">
+					<div class="m25-half" role="radiogroup" aria-label="Sound page half">
+						<button type="button" class="m25-hk" role="radio" :aria-checked="m25Half === 'shape'" @click="m25Half = 'shape'">Shape</button>
+						<button type="button" class="m25-hk" role="radio" :aria-checked="m25Half === 'source'" @click="m25Half = 'source'">Source</button>
+					</div>
+					<div v-if="m25Half === 'shape'" class="m25-shape"><div class="module envelope"><EnvelopeModule :color="'#4CAF50'" :showToggle="false" v-model:enabled="envelopeEnabled"
+							v-model:attackMs="ampEnvAttackMs" v-model:decayMs="ampEnvDecayMs" /></div>
+						<div class="module pitch-env"><PitchEnvModule :enabled="pitchEnvEnabled" v-model:semitones="pitchEnvSemitones"
+							v-model:decayMs="pitchEnvDecayMs" v-model:mode="pitchMode" /></div>
+						<div class="module filter"><FilterModule :color="'#FF5722'" :showToggle="false" v-model:enabled="filterEnabled"
+							v-model:cutoff="filterCutoff" v-model:resonance="filterResonance"
+							v-model:envAmount="filterEnvAmount" v-model:envDecayMs="filterEnvDecayMs" :lfoView="lfoView" :spectrum="viewSource">
+							<template #tools><VelSwitch v-model="velocityRouting.cutoff.value" :name="VEL_SWITCHES.cutoff.label" :tip="VEL_SWITCHES.cutoff.tip" :disabled="!filterEnabled" /></template>
+						</FilterModule></div></div>
+					<div v-else class="m25-source"><section class="pt-card pl-waves" aria-label="Wave">
+							<div class="pl-wave-grid">
+								<button v-for="t in WAVE_TILES" :key="t.value" type="button" class="pt-btn"
+									:aria-pressed="litWave === t.value" :aria-label="t.label" @click="applyWaveToAll(t.value)">{{ t.value === 'triangle' ? 'TRI' : t.label }}</button>
+								<button type="button" class="hw-cap pl-random" :disabled="!randomPoolArray.length" :title="randomTooltip"
+									:aria-label="wavesMixed ? 'Random waves: the pads play a mix, roll again' : 'Random waves'"
+									@click="applyRandomWaves()">
+									<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+										<circle cx="8" cy="8" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="16" cy="16" r="1.6" /></svg>
+									<span>RANDOM</span>
+								</button>
+							</div>
+							<div class="st-strip pl-sample">
+								<SampleTile :sample="sample" :state="recorder.state.value" :level="recorder.level.value"
+									:lit="litWave === 'sample'" v-model:length="sampleLength"
+									:randomIncluded="randomPool.sample" @toggle-random="onToggleRandom"
+									@pick="applyWaveToAll('sample')" @record="recordSample()" />
+							</div>
+						</section><div class="m25-gens"><div class="module fm"><FMModule :color="'#3F51B5'" :showToggle="false" :lfoView="lfoView" v-model:enabled="fmEnabled"
+							v-model:modFreq="fmModFreq" v-model:index="fmIndex" v-model:ratio="fmRatio" /></div>
+						<div class="module unison"><UnisonEffect :showToggle="false" v-model:enabled="unisonEnabled" v-model:voices="unisonVoices"
+							v-model:detune="detuneCents" v-model:spread="stereoSpread" /></div></div></div>
+				</div>
 				<div v-else class="pl-sound">
 					<div class="pl-sound-row">
 						<div class="module envelope">
@@ -3251,6 +3366,9 @@ function toggleChain() {
 // both ways, like the Pitch card's knob) and Space (the reverb's mix, which turns the reverb on
 // above 0 and off at 0, and the delay's mix at 0.6 times it while the delay is on).
 const { active: phoneActive, setFull: setPhoneFull } = usePhoneMode();
+// MOCKUP item 25
+const m25 = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('m25') : null;
+const m25Half = ref<'shape' | 'source'>('shape');
 const SCALE_LABELS: Record<string, string> = {
 	none: '(no scale)', major: 'major', naturalMinor: 'minor', pentMajor: 'pentatonic major',
 	pentMinor: 'pentatonic minor', dorian: 'dorian', lydian: 'lydian', mixolydian: 'mixolydian',
@@ -4262,6 +4380,63 @@ async function recordSample() {
 .pl-melody :deep(.pt-title) {
 	font-size: 1rem;
 }
+
+/* MOCKUP item 25 */
+.pl-sound.m25 { align-content: stretch; min-height: 0; gap: 6px; }
+.m25 .module { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.m25 .module > :deep(.pt-card) { flex: 1; min-height: 0 !important; margin: 0; }
+.m25 :deep(.sp-card) { display: flex; flex-direction: column; }
+.m25 :deep(.sp-mini .knob-wrapper) { zoom: 1.45; }
+.m25 :deep(.sp-mini > span:not(.custom-tooltip)) { font-size: 10px; }
+.m25 .pl-waves { display: grid; align-content: center; gap: 6px; padding: 6px 8px; min-width: 0; }
+.m25 .pl-wave-grid { gap: 5px; }
+.m25 .pl-wave-grid .pt-btn, .m25 .pl-random { min-height: 36px; font-size: 10px; padding: 0; letter-spacing: 0; }
+.m25 .st-strip.pl-sample { height: 44px; }
+.m25 :deep(.sp-ribbon) { width: 30px; }
+.m25 :deep(.sp-pad) { min-height: 0; }
+.m25 .pl-gens { min-height: 0; gap: 6px; }
+.m25 :deep(.sp-compact .sp-key) { height: 36px; font-size: 9px; letter-spacing: 0; }
+.m25 :deep(.sp-compact .sp-face) { padding: 4px 8px 4px 7px; gap: 8px; }
+.m25 :deep(.sp-compact .sp-minis) { gap: 0 4px; }
+.m25-row1, .m25-row2 { display: grid; gap: 6px; min-height: 0; }
+.m25-a, .m25-b { grid-template-rows: minmax(0, 1fr) minmax(0, 1.2fr); }
+.m25-a .m25-row1, .m25-b .m25-row1 { grid-template-columns: 1fr 1fr 1.5fr; }
+.m25-a .m25-row2, .m25-b .m25-row2 { grid-template-columns: 1.25fr 1fr; }
+/* A: the screens, a finger on a grip */
+.m25-a .m25-row1 :deep(.sp-card) { padding: 6px 8px; }
+.m25-a .m25-row1 :deep(.sp-mini .knob-wrapper) { zoom: 1.3; }
+.m25-a .m25-row1 :deep(.sp-minis) { gap: 0 6px; }
+.m25-a .m25-row1 :deep(.sp-title) { font-size: 9px; }
+.m25-a .m25-row1 :deep(.sp-title small) { font-size: 8px; }
+.m25-a .m25-row1 :deep(.sp-handle) { width: 16px; height: 16px; }
+/* B: small titles, bigger knobs */
+.m25-b .m25-row1 :deep(.pt-title), .m25-b .m25-row1 :deep(.pt-card-title), .m25-b .m25-row1 :deep(h3) { font-size: 11px !important; letter-spacing: .14em; text-transform: uppercase; }
+.m25-b .m25-row1 :deep(.knob-wrapper) { zoom: 1.3; }
+.m25-b .m25-row1 :deep(.knob-label) { font-size: 8px; letter-spacing: 0; }
+.m25-b .m25-row1 :deep(.pt-knob-row) { gap: 4px; justify-content: space-evenly; }
+.m25-b .m25-row1 :deep(.pt-card) { padding: 6px 8px; display: flex; flex-direction: column; justify-content: center; }
+.m25 :deep(.sp-unit) { display: flex; flex-direction: column; }
+.m25 :deep(.sp-unit > .sp-body) { flex: 1; }
+/* C: two halves */
+.m25-c { grid-template-columns: 56px minmax(0, 1fr); }
+.m25-half { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+.m25-hk { flex: 1; max-height: 96px; border: 0; border-radius: 10px; background: var(--cap-lo, #1b1530); color: var(--pt-text-dim, #b9a8d8);
+	font: 700 10px Cousine, ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; writing-mode: vertical-rl; transform: rotate(180deg);
+	box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 rgba(0,0,0,.45); }
+.m25-hk[aria-checked="true"] { color: var(--hw-led, #5dffb0); background: color-mix(in oklab, var(--cap-lo, #1b1530), #000 30%); box-shadow: inset 0 2px 3px rgba(0,0,0,.5); }
+.m25-shape { display: grid; grid-template-columns: 1fr 1fr 1.35fr; gap: 8px; min-height: 0; }
+.m25-shape :deep(.sp-card) { padding: 6px 8px; }
+.m25-shape :deep(.sp-body) { flex-direction: column; }
+.m25-shape :deep(.sp-minis) { display: flex; flex-wrap: wrap; justify-content: space-evenly; align-items: center; gap: 2px 4px; }
+.m25-shape :deep(.sp-minis .sp-wide) { flex-basis: auto; }
+.m25-shape :deep(.sp-handle) { width: 16px; height: 16px; }
+.m25-source { display: grid; grid-template-columns: 1.1fr 1fr; gap: 8px; min-height: 0; }
+.m25-source .pl-waves { align-content: stretch; grid-template-rows: minmax(0, 1fr) auto; }
+.m25-source .pl-wave-grid { grid-template-rows: 1fr 1fr; }
+.m25-source .pl-wave-grid .pt-btn, .m25-source .pl-random { min-height: 42px; height: 100%; }
+.m25-gens { display: grid; grid-template-rows: 1fr 1fr; gap: 8px; min-height: 0; }
+.m25-source :deep(.sp-unit .sp-face) { padding: 6px 8px; gap: 6px; }
+.m25-source :deep(.sp-key) { height: 30px; font-size: 9px; }
 
 /* PHONE END */
 
