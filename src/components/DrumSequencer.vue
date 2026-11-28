@@ -3323,6 +3323,13 @@ const phoneCtx = reactive({
 	fullLayout: () => setPhoneFull(true),
 	// ☰'s menu (the plan's item 22): PhoneLayout opens it, ProjectControls is it
 	menuOpen: false,
+	// The machine shown's channel strip (the plan's item 23): its rail row (name, mute, level),
+	// its LED and Level, and its meter
+	strip: computed(() => railMachines.value.find((m) => m.id === machine.value) ?? railMachines.value[0]),
+	toggleStrip: () => onRailMute(machine.value),
+	setStripLevel: (v: number) => onRailLevel(machine.value, v),
+	stripMeter: () => machineLevel(machine.value as any),
+	viewActive: () => viewSource.active(),
 	// Every pad an octave up or down (Pattern Tools' octave arrows)
 	octave: (delta: number) => onEditOctaveShift(delta),
 	// Shift or reverse the pattern (Pattern Tools' Move), the machine shown's

@@ -3,7 +3,7 @@
 		 16 pads in two rows of 8, Play and tempo, four big knobs; Sound and Pattern steppers in the
 		 top bar), and Sound, FX and Key a swipe or a tab away. DrumSequencer.vue passes the state
 		 in `ctx` and the desktop's own panels for the other pages as slots. -->
-	<div class="phone-layout" @pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="swipe = null">
+	<div class="phone-layout" :class="m23 ? `m23 m23-${m23}` : undefined" @pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="swipe = null">
 		<header class="pl-top">
 			<!-- ☰ at the left end (the plan's item 22): its menu comes in from the left -->
 			<button type="button" class="pl-icon" aria-label="Menu" title="Menu" :aria-expanded="ctx.menuOpen ? 'true' : 'false'"
@@ -93,8 +93,18 @@
 					</button>
 				</div>
 				<div class="pl-side">
+					<!-- MOCKUP (item 23): the machine shown's channel strip: its LED (on / off), Level and meter -->
+					<div v-if="m23" class="m23-strip" role="group" :aria-label="`${ctx.strip.name} channel`">
+						<button type="button" class="m23-led" role="switch" :class="{ lit: !ctx.strip.muted }"
+							:aria-checked="!ctx.strip.muted ? 'true' : 'false'" :aria-label="`${ctx.strip.name} on`"
+							@click="ctx.toggleStrip()"><i aria-hidden="true"></i><span>{{ ctx.strip.name }}</span></button>
+						<input type="range" class="m23-fader" min="0" max="1" step="0.01" :value="ctx.strip.level"
+							:aria-label="`${ctx.strip.name} level`" @input="ctx.setStripLevel(+($event.target as HTMLInputElement).value)" />
+						<LevelMeter class="m23-meter" :read="ctx.stripMeter" :active="ctx.viewActive" :label="`${ctx.strip.name} level meter`" />
+						<span class="m23-lv">{{ Math.round(ctx.strip.level * 100) }}</span>
+					</div>
 					<!-- Sound and Pattern: step through the six, a tap on the name lists them, a dice -->
-					<div class="pl-pick">
+					<div class="pl-pick pl-p-sound">
 						<div class="pl-stepper" role="group" aria-label="Sound">
 							<button type="button" class="pl-arr" aria-label="Previous sound" @click="stepSound(-1)">◂</button>
 							<button type="button" class="pl-val" aria-label="All sounds" @click="list = 'sound'"><span class="pl-cap" aria-hidden="true">{{ drums ? 'Kit' : 'Sound' }}</span>{{ soundName }}</button>
@@ -104,7 +114,7 @@
 							<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" /><circle cx="5" cy="5" r="1.2" /><circle cx="8" cy="8" r="1.2" /><circle cx="11" cy="11" r="1.2" /></svg>
 						</button>
 					</div>
-					<div class="pl-pick">
+					<div class="pl-pick pl-p-pattern">
 						<div class="pl-stepper" role="group" aria-label="Pattern">
 							<button type="button" class="pl-arr" aria-label="Previous pattern" @click="stepPattern(-1)">◂</button>
 							<button type="button" class="pl-val" aria-label="All patterns" @click="list = 'pattern'"><span class="pl-cap" aria-hidden="true">{{ drift ? 'Chords' : 'Pattern' }}</span>{{ patternName }}</button>
@@ -114,7 +124,7 @@
 							<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" /><circle cx="5" cy="5" r="1.2" /><circle cx="8" cy="8" r="1.2" /><circle cx="11" cy="11" r="1.2" /></svg>
 						</button>
 					</div>
-					<div class="pl-pick">
+					<div class="pl-pick pl-p-time">
 						<div class="pl-mini" role="group" aria-label="Tempo">
 							<button type="button" aria-label="Tempo −1" @click="ctx.tempo = Math.max(20, ctx.tempo - 1)">−</button>
 							<span><b>{{ ctx.tempo }}</b> BPM</span>
@@ -126,10 +136,13 @@
 							<span :title="ctx.swing === TRIPLET_SWING ? 'Triplet swing' : undefined"><b>{{ Math.round(ctx.swing * 100) }}%</b> Swing</span>
 							<button type="button" aria-label="More swing" @click="ctx.swing = nextStop(ctx.swing, SWING_STOPS, 1)">+</button>
 						</div>
+						<!-- MOCKUP (item 23, B): Oct, Shift, Reverse and Humanize in a sheet -->
+						<button v-if="m23 === 'b'" type="button" class="pl-mini m23-tools" aria-haspopup="dialog"
+							@click="list = 'tools'">Edit</button>
 					</div>
 					<!-- Drift: how many bars, and Copy (the picked bar into the next, which it picks), in
 						 the place of Oct, Move and Humanize (no steps) -->
-					<div v-if="drift" class="pl-pick">
+					<div v-if="drift" class="pl-pick pl-p-tools">
 						<div class="pl-mini pl-bars" role="radiogroup" aria-label="Drift bars">
 							<span>Bars</span>
 							<button v-for="n in [4, 8]" :key="n" type="button" role="radio" :class="{ on: ctx.drift.length === n }"
@@ -141,7 +154,7 @@
 								: `Bar ${ctx.driftPick + 1}'s chord into bar ${ctx.driftPick + 2}, then edit that one`"
 							@click="ctx.copyDriftBar()">Copy → {{ Math.min(ctx.driftPick + 2, ctx.drift.length) }}</button>
 					</div>
-					<div v-else class="pl-pick">
+					<div v-else class="pl-pick pl-p-tools">
 						<div class="pl-mini" role="group" aria-label="Octave">
 							<button type="button" aria-label="Octave down" title="Every pad an octave down" :disabled="drums" @click="ctx.octave(-1)">↓</button>
 							<span>Oct</span>
@@ -154,9 +167,9 @@
 							<button type="button" aria-label="Shift later" title="Shift later: every step one to the right" @click="ctx.move('right')">▸</button>
 						</div>
 						<!-- Humanize (PR 73): Pattern Tools' velocity shapes, in a list like the steppers' -->
-						<button type="button" class="pl-mini pl-hum" aria-haspopup="dialog"
+						<button type="button" class="pl-mini pl-hum" aria-haspopup="dialog" aria-label="Humanize"
 							title="Shape the steps' velocities (the Filter's VEL switch needs softer steps)"
-							@click="list = 'humanize'">Humanize</button>
+							@click="list = 'humanize'"><span class="pl-hum-t">Humanize</span><svg class="m23-humi" viewBox="0 0 20 16" aria-hidden="true"><rect x="1" y="6" width="3" height="9" /><rect x="6" y="2" width="3" height="13" /><rect x="11" y="9" width="3" height="6" /><rect x="16" y="4" width="3" height="11" /></svg></button>
 					</div>
 					<!-- Drums (PR 121): the picked row's name, then its slot's Tune, Decay and Level -->
 					<!-- Drift: the X/Y pad in the knobs' place (the filter across, the spread up), as the
@@ -236,11 +249,25 @@
 
 		<!-- All six sounds or patterns (a tap on the stepper's name), or Humanize's shapes -->
 		<div v-if="list" class="pl-scrim" @click="list = null"></div>
+		<div v-if="list === 'tools' && drift" class="pl-sheet m23-sheet" role="dialog" aria-label="Edit the bars">
+			<span class="pl-cap">Bars</span>
+			<div class="m23-row"><button v-for="n in [4, 8]" :key="n" type="button" class="pt-btn" :aria-pressed="ctx.drift.length === n ? 'true' : 'false'" @click="ctx.drift.length = n">{{ n }} bars</button></div>
+			<span class="pl-cap">Copy</span>
+			<div class="m23-row"><button type="button" class="pt-btn" :disabled="ctx.driftPick + 1 >= ctx.drift.length" @click="ctx.copyDriftBar()">Bar {{ ctx.driftPick + 1 }} → bar {{ Math.min(ctx.driftPick + 2, ctx.drift.length) }}</button></div>
+		</div>
+		<div v-if="list === 'tools' && !drift" class="pl-sheet m23-sheet" role="dialog" aria-label="Edit the pattern">
+			<span class="pl-cap">Octave</span>
+			<div class="m23-row"><button type="button" class="pt-btn" :disabled="drums" @click="ctx.octave(-1)">↓ Oct</button><button type="button" class="pt-btn" :disabled="drums" @click="ctx.octave(1)">Oct ↑</button></div>
+			<span class="pl-cap">Move</span>
+			<div class="m23-row"><button type="button" class="pt-btn" @click="ctx.move('left')">◂ Shift</button><button type="button" class="pt-btn" @click="ctx.move('reverse')">⇄ Reverse</button><button type="button" class="pt-btn" @click="ctx.move('right')">Shift ▸</button></div>
+			<span class="pl-cap">Humanize</span>
+			<div class="m23-row m23-hum"><button v-for="v in VELOCITY_SHAPES" :key="v.id" type="button" class="pt-btn" :class="{ 'pt-danger': v.id === 'reset' }" @click="humanize(v.id)">{{ v.label }}</button></div>
+		</div>
 		<div v-if="list === 'humanize'" class="pl-sheet pl-list" role="dialog" aria-label="Humanize">
 			<button v-for="v in VELOCITY_SHAPES" :key="v.id" type="button" class="pt-btn" :class="{ 'pt-danger': v.id === 'reset' }"
 				@click="humanize(v.id); list = null">{{ v.label }}</button>
 		</div>
-		<div v-else-if="list" class="pl-sheet pl-list" role="dialog" :aria-label="list === 'sound' ? 'Sounds' : 'Patterns'">
+		<div v-else-if="list === 'sound' || list === 'pattern'" class="pl-sheet pl-list" role="dialog" :aria-label="list === 'sound' ? 'Sounds' : 'Patterns'">
 			<button v-for="p in (list === 'sound' ? ctx.presets : ctx.patterns)" :key="p.id" type="button" class="pt-btn"
 				:aria-pressed="(list === 'sound' ? ctx.activePresetId : ctx.activePatternId) === p.id"
 				@click="list === 'sound' ? chooseSound(p.id) : choosePattern(p.id); list = null">{{ p.label }}</button>
@@ -308,6 +335,7 @@ import { ref, computed, provide, watch, onMounted, onBeforeUnmount } from 'vue';
 import Knob from './Knob.vue';
 import DriftPhonePads from './DriftPhonePads.vue';
 import DriftXYPad from './DriftXYPad.vue';
+import LevelMeter from './LevelMeter.vue';
 import { SCALES, NOTE_TO_SEMITONE, midiToFreq, freqToMidiExact } from '../lib/melody/theory';
 import { VELOCITY_SHAPES, velocityShape, type VelocityShapeId } from '../lib/patterns/velocityShapes';
 import { SWING_STOPS, TRIPLET_SWING, nextStop } from '../lib/knobDetents';
@@ -388,6 +416,8 @@ const PAGES = [
 ] as const;
 type PageId = typeof PAGES[number]['id'];
 const page = ref<PageId>('play');
+// MOCKUP (item 23): ?m23=a|b|c
+const m23 = (() => { const v = new URLSearchParams(location.search).get('m23') ?? ''; return ['a', 'b', 'c'].includes(v) ? v : ''; })();
 // The tabs' icons (the plan's item 22), beside their names where the tabs have room
 const TAB_ICONS: Record<PageId, string> = {
 	play: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
@@ -398,7 +428,7 @@ const TAB_ICONS: Record<PageId, string> = {
 };
 // Leaving phone mode closes the menu, so it's shut when phone mode comes back
 onBeforeUnmount(() => { ctx.menuOpen = false; });
-const list = ref<null | 'sound' | 'pattern' | 'humanize'>(null);
+const list = ref<null | 'sound' | 'pattern' | 'humanize' | 'tools'>(null);
 // Humanize: a velocity shape for all 16 steps, one undo step
 function humanize(id: VelocityShapeId) { lane.value.velocities = velocityShape(id, lane.value.velocities.length); }
 
@@ -1534,6 +1564,179 @@ function hzText(hz: number) {
 	background: none;
 	box-shadow: none;
 }
+
+
+/* MOCKUP (item 23): bigger controls (44 px tall, 40 px arrows) and the machine shown's channel
+   strip. A: the strip a column beside the pads; B: the strip on top of the side, Oct, Move and
+   Humanize in an Edit sheet; C: the strip a console under the pads */
+.m23 .pl-play {
+	--row: 44px;
+	grid-template-columns: minmax(0, 1fr) 260px;
+	grid-template-rows: repeat(4, var(--row)) minmax(0, 1fr);
+	grid-template-areas: "pads sound" "pads pattern" "pads time" "pads tools" "pads macros";
+	row-gap: 6px;
+}
+
+@media (max-height: 325px) {
+	.m23 .pl-play { --row: 40px; }
+}
+
+.m23 .pl-side { display: contents; }
+.m23 .pl-play > :first-child { grid-area: pads; min-height: 0; }
+.m23 .pl-p-sound { grid-area: sound; }
+.m23 .pl-p-pattern { grid-area: pattern; }
+.m23 .pl-p-time { grid-area: time; }
+.m23 .pl-p-tools { grid-area: tools; }
+.m23 .pl-macros { grid-area: macros; }
+.m23 .m23-strip { grid-area: strip; }
+
+.m23 .pl-pick { height: var(--row); }
+.m23 .pl-stepper,
+.m23 .pl-mini,
+.m23 .pl-mini button,
+.m23 .pl-hum { height: var(--row); }
+.m23 .pl-dice { width: var(--row); height: var(--row); }
+.m23 .pl-arr { display: block; width: 40px; font-size: 16px; padding: 0; }
+.m23 .pl-val { flex: 1; width: auto; min-width: 0; }
+.m23 .pl-mini { grid-template-columns: 40px minmax(0, 1fr) 40px; font-size: 9px; line-height: 1.1; white-space: normal; }
+.m23 .pl-mini > span b { display: block; font-size: 14px; color: var(--pt-text); }
+.m23 .pl-mini button { font-size: 18px; }
+.m23 .pl-move { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.m23 .pl-p-tools > .pl-mini:first-child { flex: 0 0 96px; grid-template-columns: 36px 1fr 36px; }
+.m23 .pl-p-tools > .pl-move { flex: 1 1 auto; }
+.m23 .pl-hum { flex: 0 0 46px; display: grid; place-items: center; padding: 0; }
+.m23 .pl-hum-t { display: none; }
+.m23-humi { display: none; width: 20px; height: 16px; fill: currentColor; }
+.m23 .m23-humi { display: block; }
+.pl-copy .m23-humi { display: none; }
+.m23 .pl-copy { flex: 1 1 auto; white-space: nowrap; font-size: 12px; }
+.m23 .pl-copy .pl-hum-t { display: inline; }
+.m23 .pl-bars { flex: 0 0 118px; }
+.m23 .pl-bars button { height: 36px; }
+/* The four knobs in what's left: smaller, captions above, values under */
+.m23 .pl-macros { padding: 2px 4px; overflow: hidden; }
+.m23 .pl-macro { gap: 0; font-size: 10px; }
+.m23 .pl-macro :deep(.knob-wrapper),
+.m23 .pl-macro :deep(.knob-container) { transform: scale(var(--ks, 1)); transform-origin: center; }
+@media (max-height: 360px) {
+	.m23 .pl-macros { --ks: .82; }
+	.m23 .pl-mv { font-size: 9px; margin-top: -4px; }
+}
+
+/* The strip */
+.m23-strip {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 0 6px 0 0;
+	border-radius: 10px;
+	background: var(--pt-inset);
+	box-shadow: inset 0 0 0 1px var(--pt-hairline);
+	min-width: 0;
+}
+
+.m23-led {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 100%;
+	min-height: 40px;
+	padding: 0 10px;
+	border: 0;
+	border-radius: 10px;
+	background: var(--pt-panel);
+	color: var(--pt-text);
+	font: 700 11px monospace;
+	letter-spacing: .06em;
+	text-transform: uppercase;
+}
+
+.m23-led i {
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	background: var(--hw-led-off, #233);
+	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .4);
+}
+
+.m23-led.lit i {
+	background: var(--hw-led, #6fe3b4);
+	box-shadow: 0 0 6px var(--hw-led, #6fe3b4);
+}
+
+.m23-fader {
+	flex: 1 1 auto;
+	min-width: 40px;
+	height: 40px;
+	accent-color: hsl(var(--pt-accent) 75% 60%);
+}
+
+.m23-meter { flex: none; }
+
+.m23-lv {
+	flex: none;
+	width: 24px;
+	font: 700 11px monospace;
+	text-align: right;
+	color: var(--pt-muted);
+}
+
+/* A: a column beside the pads, the fader upright */
+.m23-a .pl-play {
+	grid-template-columns: 52px minmax(0, 1fr) 260px;
+	grid-template-areas: "strip pads sound" "strip pads pattern" "strip pads time" "strip pads tools" "strip pads macros";
+}
+
+.m23-a .m23-strip {
+	flex-direction: column;
+	padding: 4px 0 6px;
+	gap: 6px;
+}
+
+.m23-a .m23-led {
+	flex-direction: column;
+	height: auto;
+	width: 46px;
+	padding: 8px 0 6px;
+	font-size: 9px;
+	letter-spacing: 0;
+}
+
+.m23-a .m23-fader {
+	writing-mode: vertical-lr;
+	direction: rtl;
+	width: 40px;
+	height: auto;
+	min-height: 0;
+}
+
+.m23-a .m23-meter { transform: rotate(-90deg); margin: 14px 0; }
+.m23-a .m23-lv { width: auto; text-align: center; }
+
+/* B: the strip on top of the side, Oct, Move and Humanize in the Edit sheet */
+.m23-b .pl-play {
+	grid-template-areas: "pads strip" "pads sound" "pads pattern" "pads time" "pads macros";
+}
+
+.m23-b .pl-p-tools { display: none; }
+.m23-b .pl-p-time > .pl-mini { flex: 1 1 0; grid-template-columns: 34px minmax(0, 1fr) 34px; }
+.m23-tools { flex: 0 0 48px !important; display: grid; place-items: center; font: 700 11px monospace; color: var(--pt-text); border: 0; }
+.m23-tools:disabled { opacity: .35; }
+
+.m23-sheet { width: min(520px, calc(100vw - 40px)); }
+.m23-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.m23-row .pt-btn { min-height: 44px; }
+.m23-hum { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); }
+
+/* C: a console under the pads, as wide as them */
+.m23-c .pl-play {
+	grid-template-rows: repeat(4, var(--row)) minmax(0, 1fr) 48px;
+	grid-template-areas: "pads sound" "pads pattern" "pads time" "pads tools" "pads macros" "strip macros";
+}
+
+.m23-c .m23-strip { padding-right: 10px; }
+.m23-c .m23-fader { max-width: none; }
 
 /* Small phones (an iPhone SE is 667 px wide sideways; the first one 568). Last in the file, so
    they win over the rules they change (until PR 73 they came first, and the 720 px ones never
