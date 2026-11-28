@@ -6434,20 +6434,16 @@ test.describe('Phone mode', () => {
 				expect(redo.x + redo.width, `Redo at ${width}`).toBeLessThanOrEqual(width);
 				const menu = (await bar.getByRole('button', { name: 'Menu', exact: true }).boundingBox())!;
 				expect(menu.x, `☰ at the left end at ${width}`).toBeLessThan(20);
-				// Item 22: every tab's whole name at every width (first letters before), not cut short
-				const names = page.locator('.pl-tab .pl-tl');
-				await expect(names).toHaveCount(5);
-				for (let i = 0; i < 5; i++) {
-					await expect(names.nth(i), `tab names at ${width}`).toBeVisible();
-					expect(await names.nth(i).evaluate((el) => el.scrollWidth <= (el.parentElement as HTMLElement).clientWidth)).toBe(true);
+				// Item 24: icons alone (FX its letters), every tab at least 32 × 32 px
+				for (const name of ['Pads', 'Sound', 'Mod', 'FX', 'Key']) {
+					const t = page.getByRole('tab', { name, exact: true });
+					const b = (await t.boundingBox())!;
+					expect(b.width, `${name} at ${width}`).toBeGreaterThanOrEqual(32);
+					expect(b.height, `${name} at ${width}`).toBeGreaterThanOrEqual(32);
+					await expect(t.locator(name === 'FX' ? '.pl-tfx' : '.pl-ti')).toBeVisible();
 				}
 			}
 		}
-		// The icons beside them where there's room, on the larger phones
-		await page.setViewportSize({ width: 844, height: 390 });
-		await expect(page.locator('.pl-tab .pl-ti').first()).toBeVisible();
-		await page.setViewportSize({ width: 568, height: 320 });
-		await expect(page.locator('.pl-tab .pl-ti').first()).toBeHidden();
 	});
 
 	// The plan's item 23 (option B of three mockups): the Pads page's controls 44 px tall (40 on a
@@ -6513,6 +6509,63 @@ test.describe('Phone mode', () => {
 			expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 		}
 		await closeEdit(page);
+	});
+
+	// The plan's item 24: pages that follow the machine shown (Mod: the Synth's LFO and Noise or
+	// Drift's Motion and Pulse; Key: not Drums), greyed out rather than hidden, skipped by a swipe;
+	// and the Key page's keyboard taller
+	test('item 24: greyed-out pages, Drift\'s Mod page, swipes skip, taller keys', async ({ page }) => {
+		const tab = (name: string) => page.getByRole('tab', { name, exact: true });
+		const pick = (m: string) => page.locator('.pl-machines').getByRole('radio', { name: m }).click();
+		// Synth: every page
+		for (const t of ['Pads', 'Sound', 'Mod', 'FX', 'Key']) await expect(tab(t)).toBeEnabled();
+		// The Key page's white keys: about 120 px at 844 × 390 (they were 84)
+		await tab('Key').click();
+		const white = (await page.locator('section[aria-label="Key"] .kb-white').first().boundingBox())!;
+		expect(white.height).toBeGreaterThan(140);
+		// On Mod, picking Bass (nothing on Mod) goes to Sound
+		await tab('Mod').click();
+		await pick('Bass');
+		await expect(tab('Mod')).toBeDisabled();
+		await expect(tab('Sound')).toHaveAttribute('aria-selected', 'true');
+		// A swipe from Sound to the left skips Mod: FX
+		const frame = (await page.locator('section[aria-label="Sound"]').boundingBox())!;
+		const swipeLeft = async () => {
+			await page.mouse.move(frame.x + frame.width * 0.8, frame.y + 10);
+			await page.mouse.down();
+			await page.mouse.move(frame.x + frame.width * 0.2, frame.y + 12, { steps: 4 });
+			await page.mouse.up();
+		};
+		await swipeLeft();
+		await expect(tab('FX')).toHaveAttribute('aria-selected', 'true');
+		// Drift's Mod page: Motion and Pulse beside the X/Y pad, saved
+		await pick('Drift');
+		await tab('Mod').click();
+		const mod = page.locator('section[aria-label="Mod"]');
+		await expect(mod.locator('.df-xy')).toBeVisible();
+		await expect(mod.locator('.lv-screen')).toHaveCount(0);
+		await mod.getByRole('radiogroup', { name: 'Motion shape' }).getByRole('radio', { name: 'Sweep' }).click();
+		await mod.getByRole('radiogroup', { name: 'Pulse' }).getByRole('radio', { name: '1/8' }).click();
+		const depth = mod.getByRole('slider', { name: 'Motion depth' });
+		await depth.focus();
+		await page.keyboard.press('End');
+		for (const k of await mod.locator('.dm-key').all()) expect((await k.boundingBox())!.height).toBeGreaterThanOrEqual(36);
+		await page.waitForTimeout(600);
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
+		const menu = page.getByRole('dialog', { name: 'Menu' });
+		const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Export file' }).click()]);
+		const d = JSON.parse(readFileSync((await download.path())!).toString('utf8')).data.drift.sound;
+		expect([d.motionShape, d.motionDepth, d.pulseMode]).toEqual(['sweep', 1, '1/8']);
+		// Nothing scrolls on Drift's Mod page, nor on Key, at the first iPhone SE's size
+		await page.setViewportSize({ width: 568, height: 320 });
+		expect(await mod.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+		await tab('Key').click();
+		const key = page.locator('section[aria-label="Key"]');
+		expect(await key.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+		// Drums: Mod and Key greyed out
+		await pick('Drums');
+		await expect(tab('Key')).toBeDisabled();
+		await expect(tab('Sound')).toHaveAttribute('aria-selected', 'true');
 	});
 
 	test('PR 88: the Pads page rotates and reverses the pattern', async ({ page }) => {
@@ -6835,9 +6888,10 @@ test.describe('Phone mode', () => {
 		await page.getByRole('button', { name: 'Play', exact: true }).click();
 		await expect.poll(async () => Number(await mix.getByRole('meter', { name: 'Drums level meter' }).getAttribute('aria-valuenow')), { timeout: 5000 }).toBeGreaterThan(0);
 		await page.getByRole('button', { name: 'Stop', exact: true }).click();
-		// Key: the Melody Maker dimmed, with the note
-		await page.getByRole('tab', { name: 'Key' }).click();
-		await expect(page.locator('section[aria-label="Key"]').getByText('The Melody Maker works on Synth and Bass')).toBeVisible();
+		// Key and Mod: nothing for Drums, so greyed out (item 24; the Melody Maker dimmed with a note
+		// on its Key page before)
+		await expect(page.getByRole('tab', { name: 'Key' })).toBeDisabled();
+		await expect(page.getByRole('tab', { name: 'Mod' })).toBeDisabled();
 
 		// A small phone: eight steps at a time, 1–8 | 9–16; the machine keys without LEDs; nothing scrolls
 		await page.setViewportSize({ width: 568, height: 320 });
@@ -6850,7 +6904,7 @@ test.describe('Phone mode', () => {
 		await expect(machine.locator('.pl-mled').first()).toBeHidden();
 		for (const size of [{ width: 568, height: 320 }, { width: 844, height: 390 }]) {
 			await page.setViewportSize(size);
-			for (const [tab, label] of [['Pads', 'Play'], ['Sound', 'Sound'], ['Key', 'Key']]) {
+			for (const [tab, label] of [['Pads', 'Play'], ['Sound', 'Sound']]) {
 				await page.getByRole('tab', { name: tab }).click();
 				const s = page.locator(`section[aria-label="${label}"]`);
 				expect(await s.evaluate((el) => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1), `${tab} at ${size.width}`).toBe(true);

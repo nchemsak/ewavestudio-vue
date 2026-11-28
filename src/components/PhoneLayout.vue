@@ -411,25 +411,16 @@ const PAGES = [
 ] as const;
 type PageId = typeof PAGES[number]['id'];
 const page = ref<PageId>('play');
-// The tabs' icons (the plan's item 22; alone since item 24): four squares, a sine, Mod's, keys
+// The tabs' icons (the plan's item 22; alone since item 24): four squares, a sine, a patch cable
+// (Mod: option A of three, the LFO card's patch bay; a triangle wave until then), keys
 const TAB_ICONS: Record<PageId, string> = {
 	play: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
 	sound: 'M2 12c3-8 6-8 10 0s7 8 10 0',
-	mod: 'M2 17l5-10 5 10 5-10 5 10',
+	mod: 'M4 3v3M8 3v3M3 6h6v4H3zM6 10c0 6 12 0 12 7M15 17h6v4h-6z',
 	fx: '',
 	key: 'M3 5h18v14H3zM7.5 12v7M12 12v7M16.5 12v7M6 5v7h3V5M10.5 5v7h3V5M15 5v7h3V5',
 };
-// MOCKUP (item 24): Mod's icon candidates, ?m24=a|b|c
-const MOD_ICONS: Record<string, string> = {
-	// A: a patch cable, a plug at each end (the LFO card's patch bay)
-	a: 'M4 3v3M8 3v3M3 6h6v4H3zM6 10c0 6 12 0 12 7M15 17h6v4h-6z',
-	// B: a slow wave under a fast one (one shaping the other)
-	b: 'M2 8l2-2.5 2 2.5 2-2.5 2 2.5 2-2.5 2 2.5 2-2.5 2 2.5 2-2.5 2 2.5M2 18c3-6 7-6 10 0s7 6 10 0',
-	// C: a knob with an arrow over it (a setting turned by itself)
-	c: 'M7 15a5 5 0 1 0 10 0a5 5 0 1 0-10 0M12 15v-4M4.5 9.5a9 9 0 0 1 15 0M19.5 9.5l.3-3.4M19.5 9.5l-3.4-.6',
-};
-const m24 = new URLSearchParams(location.search).get('m24') ?? '';
-const tabIcon = (id: PageId) => (id === 'mod' && MOD_ICONS[m24] ? MOD_ICONS[m24] : TAB_ICONS[id]);
+const tabIcon = (id: PageId) => TAB_ICONS[id];
 // Which pages have something for the machine shown (the plan's item 24): Mod, the Synth's LFO and
 // Noise, or Drift's Motion and Pulse (nothing for Bass or Drums); Key, every machine but Drums
 const pageOn = (id: PageId) => (id === 'mod' ? ctx.machine === 'rhythm' || ctx.machine === 'drift' : id === 'key' ? ctx.machine !== 'drums' : true);
@@ -724,6 +715,7 @@ function hzText(hz: number) {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
+	flex: 1 1 0 !important;
 }
 
 .pl-ti {

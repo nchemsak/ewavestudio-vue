@@ -1220,7 +1220,10 @@ defineExpose({ getUi, setUi, generate });
 }
 
 /* The scale list in two columns, so it stays on the page */
+/* (Opening upwards over the keyboard since item 24: Scale's row sits near the card's foot) */
 .melody-maker.is-compact .mm-scale-row .mm-list {
+    top: auto;
+    bottom: calc(100% + 4px);
     display: grid;
     grid-template-columns: auto auto;
     max-height: 96px;
