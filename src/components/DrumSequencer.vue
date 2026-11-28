@@ -122,9 +122,12 @@
 			<!-- Mod (PR 73): the LFO and the Noise card, which didn't fit on Sound (one screen, no
 				 scrolling, from 568 × 320) -->
 			<template #mod>
-				<!-- The desktop's cards since PR 106: the LFO's ribbon, screen and patch bay, and
-					 Noise's ribbon (the classic LFO card and Noise's ON pill before) -->
-				<div class="pl-mod">
+				<!-- Drift's (the plan's item 24): Motion and Pulse beside its X/Y pad. Bass and Drums have
+					 nothing here, so their Mod tab is greyed out (PhoneLayout's pageOn) -->
+				<DriftModPage v-if="driftChosen" :drift="drift" :motionView="driftMotionView" />
+				<!-- The Synth's: the desktop's cards since PR 106: the LFO's ribbon, screen and patch
+					 bay, and Noise's ribbon (the classic LFO card and Noise's ON pill before) -->
+				<div v-else class="pl-mod">
 					<div class="module mod lfo-card">
 						<SectionWrap id="pl-lfo" title="LFO" :modelValue="true">
 							<LFOGroup :showToggle="false" :pulseInUse="pulseInUse" :fmInUse="fmInUse" v-model="lfoEnabled"
@@ -781,6 +784,7 @@ import { DRUM_KITS, DRUM_PATTERNS, drumKitKey, drumRowsFrom, drumRowsKey, kitSlo
 import { loadDrumKit } from '../audio/drumKit';
 import type { DrumRow, KitId } from '../audio/drums';
 import LevelMeter from './LevelMeter.vue';
+import DriftModPage from './DriftModPage.vue';
 import ExportDialog from './ExportDialog.vue';
 import ShareNotice from './ShareNotice.vue';
 import { buildExportFiles, renderHit, DEFAULT_EXPORT_OPTIONS, type ExportOptions } from '../audio/export/exportFiles';
@@ -4259,16 +4263,6 @@ async function recordSample() {
 	font-size: 1rem;
 }
 
-/* Taller keys where the phone has the height (844 × 390) */
-.pl-melody {
-	--mm-compact-white: 60px;
-}
-
-@media (min-height: 370px) {
-	.pl-melody {
-		--mm-compact-white: 84px;
-	}
-}
 /* PHONE END */
 
 .gen-toolbar {

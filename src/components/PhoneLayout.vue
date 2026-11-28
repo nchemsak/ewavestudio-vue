@@ -26,10 +26,13 @@
 					:aria-label="m.name" @click="ctx.machine = m.id"><i class="pl-mled" aria-hidden="true"></i>{{ m.short }}</button>
 			</div>
 			<div class="pl-tabs" role="tablist" aria-label="Pages">
+				<!-- Icons (FX as its letters), the maintainer's call in item 24; a page with nothing for
+					 the machine shown is greyed out, not hidden, so the tabs never move -->
 				<button v-for="p in PAGES" :key="p.id" type="button" role="tab" class="pl-tab"
-					:class="{ on: page === p.id }" :aria-selected="page === p.id" :aria-label="p.label" @click="page = p.id"><svg
-						class="pl-ti" viewBox="0 0 24 24" aria-hidden="true"><path :d="TAB_ICONS[p.id]" /></svg><span
-						class="pl-tl">{{ p.label }}</span></button>
+					:class="{ on: page === p.id }" :aria-selected="page === p.id" :aria-label="p.label"
+					:disabled="!pageOn(p.id)" :title="pageOn(p.id) ? p.label : `${p.label}: nothing for ${machineName} here`"
+					@click="page = p.id"><span v-if="p.id === 'fx'" class="pl-tfx" aria-hidden="true">FX</span><svg v-else
+						class="pl-ti" viewBox="0 0 24 24" aria-hidden="true"><path :d="tabIcon(p.id)" /></svg></button>
 			</div>
 			<!-- Play / Stop, on every page -->
 			<button type="button" class="pl-go" :class="{ playing: ctx.isPlaying }" :aria-label="ctx.isPlaying ? 'Stop' : 'Play'"
@@ -408,14 +411,31 @@ const PAGES = [
 ] as const;
 type PageId = typeof PAGES[number]['id'];
 const page = ref<PageId>('play');
-// The tabs' icons (the plan's item 22), beside their names where the tabs have room
+// The tabs' icons (the plan's item 22; alone since item 24): four squares, a sine, Mod's, keys
 const TAB_ICONS: Record<PageId, string> = {
 	play: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
 	sound: 'M2 12c3-8 6-8 10 0s7 8 10 0',
 	mod: 'M2 17l5-10 5 10 5-10 5 10',
-	fx: 'M6 3h12v18H6zM9.5 17h5M12 6.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5',
+	fx: '',
 	key: 'M3 5h18v14H3zM7.5 12v7M12 12v7M16.5 12v7M6 5v7h3V5M10.5 5v7h3V5M15 5v7h3V5',
 };
+// MOCKUP (item 24): Mod's icon candidates, ?m24=a|b|c
+const MOD_ICONS: Record<string, string> = {
+	// A: a patch cable, a plug at each end (the LFO card's patch bay)
+	a: 'M4 3v3M8 3v3M3 6h6v4H3zM6 10c0 6 12 0 12 7M15 17h6v4h-6z',
+	// B: a slow wave under a fast one (one shaping the other)
+	b: 'M2 8l2-2.5 2 2.5 2-2.5 2 2.5 2-2.5 2 2.5 2-2.5 2 2.5 2-2.5 2 2.5M2 18c3-6 7-6 10 0s7 6 10 0',
+	// C: a knob with an arrow over it (a setting turned by itself)
+	c: 'M7 15a5 5 0 1 0 10 0a5 5 0 1 0-10 0M12 15v-4M4.5 9.5a9 9 0 0 1 15 0M19.5 9.5l.3-3.4M19.5 9.5l-3.4-.6',
+};
+const m24 = new URLSearchParams(location.search).get('m24') ?? '';
+const tabIcon = (id: PageId) => (id === 'mod' && MOD_ICONS[m24] ? MOD_ICONS[m24] : TAB_ICONS[id]);
+// Which pages have something for the machine shown (the plan's item 24): Mod, the Synth's LFO and
+// Noise, or Drift's Motion and Pulse (nothing for Bass or Drums); Key, every machine but Drums
+const pageOn = (id: PageId) => (id === 'mod' ? ctx.machine === 'rhythm' || ctx.machine === 'drift' : id === 'key' ? ctx.machine !== 'drums' : true);
+const machineName = computed(() => ({ rhythm: 'Synth', bass: 'Bass', drums: 'Drums', drift: 'Drift' } as Record<string, string>)[ctx.machine] ?? '');
+// A machine picked while its page is greyed out goes to Sound
+watch(() => ctx.machine, () => { if (!pageOn(page.value)) page.value = 'sound'; });
 // Leaving phone mode closes the menu, so it's shut when phone mode comes back
 onBeforeUnmount(() => { ctx.menuOpen = false; });
 const list = ref<null | 'sound' | 'pattern' | 'edit'>(null);
@@ -433,8 +453,11 @@ function swipeEnd(e: PointerEvent) {
 	const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
 	swipe = null;
 	if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) / 2) return;
-	const i = PAGES.findIndex((p) => p.id === page.value) + (dx < 0 ? 1 : -1);
-	if (i >= 0 && i < PAGES.length) page.value = PAGES[i].id;
+	// The next page that has something for the machine shown (a greyed-out tab is skipped)
+	const step = dx < 0 ? 1 : -1;
+	for (let i = PAGES.findIndex((p) => p.id === page.value) + step; i >= 0 && i < PAGES.length; i += step) {
+		if (pageOn(PAGES[i].id)) { page.value = PAGES[i].id; break; }
+	}
 }
 
 // Sounds and Patterns: step through the six, or a dice
@@ -694,22 +717,19 @@ function hzText(hz: number) {
 	box-shadow: 0 0 5px var(--hw-led, #5dffb0);
 }
 
-/* A tab's icon (the plan's item 22): beside its name where the tabs have room for both (on the
-   larger phones), alone where they haven't room even for the names, which the top bar's room
-   never comes to (the names need about 172 px of the tabs' inside; 179 at 568 px wide). First
-   letters, before item 22, told a newcomer nothing */
+/* A tab's icon, alone since item 24 (the maintainer's call; its name beside it on larger phones
+   from item 22, first letters before that, which told a newcomer nothing): 20 px, the tabs sharing
+   the bar's room (about 36 × 34 px each at 568 px wide, 78 at 844); FX its letters */
 .pl-tab {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: 5px;
 }
 
 .pl-ti {
-	display: none;
 	flex: none;
-	width: 15px;
-	height: 15px;
+	width: 20px;
+	height: 20px;
 	fill: none;
 	stroke: currentColor;
 	stroke-width: 1.8;
@@ -717,20 +737,14 @@ function hzText(hz: number) {
 	stroke-linejoin: round;
 }
 
-@container pl-tabs (min-width: 300px) {
-	.pl-ti {
-		display: inline;
-	}
+.pl-tfx {
+	font: 800 14px/1 monospace;
+	letter-spacing: .04em;
 }
 
-@container pl-tabs (max-width: 171.98px) {
-	.pl-ti {
-		display: inline;
-	}
-
-	.pl-tl {
-		display: none;
-	}
+/* Nothing for the machine shown */
+.pl-tab:disabled {
+	opacity: .28;
 }
 
 /* Bass's marks on its pads: ACC on an accented step; ⤳ a slide into the next, ═ a tie */

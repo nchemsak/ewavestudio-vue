@@ -1,0 +1,178 @@
+<!-- src/components/DriftModPage.vue -->
+<!-- Phone mode's Mod page for Drift (the plan's item 24): what moves the held chords, Motion (the
+     X/Y pad's dot moving by itself: the plan's item 19) and Pulse (a gate or Duck on the level:
+     item 20), the desktop's controls (DriftSound.vue) with keys big enough for a finger. The X/Y
+     pad beside them draws Motion's path and, while playing, where the dot is; it can be dragged as
+     on the Pads page. No midi-id: phone mode takes no MIDI links. -->
+<template>
+    <div class="dm-page">
+        <div class="dm-xy"><DriftXYPad :drift="drift" :motionView="motionView" /></div>
+        <div class="dm-side">
+            <section class="dm-card" :class="{ 'is-off': drift.motionDepth <= 0 }" role="group" aria-label="Drift motion">
+                <div class="dm-head">
+                    <span class="dm-cap">Motion</span>
+                    <span class="dm-depth">
+                        <Knob v-model="drift.motionDepth" label="Motion depth" :value-text="drift.motionDepth > 0 ? pct(drift.motionDepth) : 'Off'"
+                            :min="0" :max="1" :step="0.01" size="small" hideLabel :useThemeArc="true" />
+                        <i>{{ drift.motionDepth > 0 ? `Depth ${pct(drift.motionDepth)}` : 'Depth: off' }}</i>
+                    </span>
+                </div>
+                <div class="dm-keys" role="radiogroup" aria-label="Motion shape">
+                    <button v-for="sh in MOTION_SHAPES" :key="sh" type="button" class="dm-key" :class="{ on: drift.motionShape === sh }" role="radio"
+                        :aria-checked="drift.motionShape === sh" @click="drift.motionShape = sh">{{ MOTION_NAMES[sh] }}</button>
+                </div>
+                <div class="dm-keys dm-rate" :class="{ 'is-swell': drift.motionShape === 'swell' }" role="radiogroup" aria-label="Motion rate, in bars">
+                    <button v-for="r in MOTION_RATES" :key="r" type="button" class="dm-key" :class="{ on: drift.motionRate === r }" role="radio"
+                        :aria-checked="drift.motionRate === r" :aria-label="`${r}-bar cycle`" @click="drift.motionRate = r">{{ r }}</button>
+                    <span class="dm-unit" aria-hidden="true">bars</span>
+                </div>
+            </section>
+            <section class="dm-card" :class="{ 'is-off': drift.pulseMode === 'off' }" role="group" aria-label="Drift pulse">
+                <div class="dm-head">
+                    <span class="dm-cap">Pulse</span>
+                    <span class="dm-depth">
+                        <Knob v-model="drift.pulseDepth" label="Pulse depth" :value-text="pct(drift.pulseDepth)"
+                            :min="0" :max="1" :step="0.01" size="small" hideLabel :useThemeArc="true" :disabled="drift.pulseMode === 'off'" />
+                        <i>Depth {{ pct(drift.pulseDepth) }}</i>
+                    </span>
+                </div>
+                <div class="dm-keys" role="radiogroup" aria-label="Pulse">
+                    <button v-for="m in PULSE_MODES" :key="m" type="button" class="dm-key" :class="{ on: drift.pulseMode === m }" role="radio"
+                        :aria-checked="drift.pulseMode === m" @click="drift.pulseMode = m">{{ PULSE_NAMES[m] }}</button>
+                </div>
+            </section>
+        </div>
+    </div>
+</template>
+
+<script setup lang="ts">
+import Knob from './Knob.vue';
+import DriftXYPad from './DriftXYPad.vue';
+import { MOTION_NAMES, MOTION_RATES, MOTION_SHAPES } from '../audio/driftMotion';
+import { PULSE_MODES, PULSE_NAMES } from '../audio/driftPulse';
+import type { DriftMotionView } from '../composables/useDriftMotion';
+import type { Drift } from '../lib/machines/drift';
+
+defineProps<{ drift: Drift; motionView?: DriftMotionView | null }>();
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+</script>
+
+<style scoped>
+/* The X/Y pad on the left, as tall as the page; Motion over Pulse on the right */
+.dm-page {
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 10px;
+    min-height: 0;
+}
+
+.dm-xy {
+    min-height: 0;
+    display: flex;
+}
+
+.dm-xy :deep(.df-xy) {
+    flex: 1;
+    height: 100%;
+    max-height: none;
+}
+
+.dm-side {
+    display: grid;
+    grid-template-rows: auto auto;
+    align-content: space-between;
+    gap: 8px;
+    min-height: 0;
+}
+
+.dm-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 8px 8px;
+    border-radius: 12px;
+    background: var(--pt-inset);
+    box-shadow: inset 0 0 0 1px var(--pt-hairline);
+}
+
+.dm-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 30px;
+}
+
+.dm-cap {
+    font: 700 11px Cousine, ui-monospace, monospace;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--pt-text);
+}
+
+.dm-depth {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.dm-depth :deep(.knob-wrapper),
+.dm-depth :deep(.knob-container) {
+    transform: scale(.8);
+    margin: -6px -4px;
+}
+
+.dm-depth i {
+    font: 700 10px Cousine, ui-monospace, monospace;
+    font-style: normal;
+    color: var(--pt-text-dim, #b9a8d8);
+    white-space: nowrap;
+}
+
+/* Keys a finger can hit: 40 px tall (36 on a phone 320 px tall), sharing the card's width */
+.dm-keys {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.dm-key {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 40px;
+    padding: 0 2px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--cap-lo, #1b1530);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 2px 0 rgba(0, 0, 0, .45);
+    color: var(--pt-text-dim, #b9a8d8);
+    font: 700 11px Cousine, ui-monospace, monospace;
+    letter-spacing: .02em;
+    white-space: nowrap;
+}
+
+@media (max-height: 325px) {
+    .dm-key { height: 36px; }
+}
+
+.dm-key.on {
+    color: var(--hw-led, #5dffb0);
+    background: color-mix(in oklab, var(--cap-lo, #1b1530), #000 30%);
+    box-shadow: inset 0 2px 3px rgba(0, 0, 0, .5);
+    transform: translateY(1px);
+}
+
+.dm-unit {
+    flex: none;
+    font: 700 9px Cousine, ui-monospace, monospace;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--pt-text-dim, #b9a8d8);
+}
+
+/* Depth 0 moves nothing, Off pulses nothing; Rate is no Swell's */
+.dm-card.is-off .dm-keys,
+.dm-rate.is-swell .dm-key {
+    opacity: .5;
+}
+</style>
