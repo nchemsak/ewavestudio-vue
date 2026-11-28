@@ -6229,6 +6229,12 @@ test.describe('Phone mode', () => {
 	test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
 
 	const phonePads = (page: Page) => page.locator('.pl-pad');
+	// The Pads page's Edit sheet (the plan's item 23): Oct, Shift, Reverse, Humanize (Drift: Bars, Copy)
+	const edit = async (page: Page) => {
+		await page.getByRole('button', { name: 'Edit', exact: true }).click();
+		return page.getByRole('dialog', { name: /^Edit the / });
+	};
+	const closeEdit = (page: Page) => page.getByRole('dialog', { name: /^Edit the / }).getByRole('button', { name: 'Close' }).click();
 	async function holdPad(page: Page, i: number) {
 		const box = (await phonePads(page).nth(i).boundingBox())!;
 		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -6373,11 +6379,12 @@ test.describe('Phone mode', () => {
 		await swing.getByRole('button', { name: 'Less swing' }).click();
 		await expect(swing).toContainText('24% Swing');
 
-		// Humanize: the velocity shapes in a list; Peaks makes the 2nd step of each beat softer
-		await page.getByRole('button', { name: 'Humanize' }).click();
-		const shapes = page.getByRole('dialog', { name: 'Humanize' });
+		// Humanize: the velocity shapes in the Edit sheet (item 23); Peaks makes the 2nd step of
+		// each beat softer
+		const shapes = (await edit(page)).getByRole('group', { name: 'Humanize' });
 		await expect(shapes.getByRole('button')).toHaveText(['Peaks', 'Stairs', 'Ramp', 'dNb', 'Random', 'Reset']);
 		await shapes.getByRole('button', { name: 'Peaks' }).click();
+		await closeEdit(page);
 		await expect(shapes).toBeHidden();
 
 		// Mod: the LFO card (Rate, Depth, the five targets, RETRIG) and the Noise card (its pad
@@ -6443,16 +6450,85 @@ test.describe('Phone mode', () => {
 		await expect(page.locator('.pl-tab .pl-ti').first()).toBeHidden();
 	});
 
+	// The plan's item 23 (option B of three mockups): the Pads page's controls 44 px tall (40 on a
+	// phone 320 px tall), a channel strip for the machine shown, Oct, Shift, Reverse and Humanize
+	// in the Edit sheet; and the top bar doesn't move when the page changes
+	test('item 23: bigger controls, a channel strip per machine, the Edit sheet; the top bar stays put', async ({ page }) => {
+		const side = ['Previous sound', 'Next sound', 'Random sound', 'Previous pattern', 'Next pattern', 'Random pattern',
+			'Tempo −1', 'Tempo +1', 'Less swing', 'More swing', 'Edit'];
+		// (the steppers' arrows are inside a 1 px border: 2 px less)
+		for (const [w, h, min] of [[568, 320, 38], [683, 331, 42], [844, 390, 42]]) {
+			await page.setViewportSize({ width: w, height: h });
+			for (const name of side) {
+				const b = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
+				expect(b.height, `${name} at ${w}`).toBeGreaterThanOrEqual(min);
+				expect(b.width, `${name} at ${w}`).toBeGreaterThanOrEqual(34);
+			}
+			// Nothing on the page scrolls
+			const play = page.locator('section[aria-label="Play"]');
+			expect(await play.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+			// The top bar: the scope on Pads, the tiny pads elsewhere, as wide as each other
+			const at = () => page.locator('.pl-top > *').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().width).map((e) => Math.round(e.getBoundingClientRect().x)));
+			const onPads = await at();
+			await expect(page.locator('.pl-scope')).toBeVisible();
+			await page.getByRole('tab', { name: 'Sound' }).click();
+			await expect(page.locator('.pl-minipads')).toBeVisible();
+			expect(await at(), `top bar at ${w}`).toEqual(onPads);
+			await page.getByRole('tab', { name: 'Pads' }).click();
+		}
+
+		// The strip follows the machine shown: its LED is the rail's mute, its fader the rail's Level
+		const saved = async () => {
+			await page.getByRole('button', { name: 'Menu', exact: true }).click();
+			const menu = page.getByRole('dialog', { name: 'Menu' });
+			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Export file' }).click()]);
+			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
+		};
+		const strip = (n: string) => page.getByRole('group', { name: `${n} channel` });
+		await expect(strip('Synth')).toBeVisible();
+		await strip('Synth').getByRole('switch', { name: 'Synth on' }).click();
+		await expect(strip('Synth').getByRole('switch', { name: 'Synth on' })).toHaveAttribute('aria-checked', 'false');
+		await page.locator('.pl-machines').getByRole('radio', { name: 'Bass' }).click();
+		await expect(strip('Bass')).toBeVisible();
+		await strip('Bass').getByRole('slider', { name: 'Bass level' }).fill('0.3');
+		await page.locator('.pl-machines').getByRole('radio', { name: 'Drift' }).click();
+		await strip('Drift').getByRole('switch', { name: 'Drift on' }).click();
+		await page.waitForTimeout(600);
+		const data = await saved();
+		expect(data.instruments.find((l: any) => l.name === 'synth-voice').muted).toBe(true);
+		expect(data.bass.level).toBeCloseTo(0.3, 5);
+		expect(data.drift.muted).toBe(true);
+		// One undo step each
+		await page.getByRole('button', { name: 'Undo' }).click();
+		await expect(strip('Drift').getByRole('switch', { name: 'Drift on' })).toHaveAttribute('aria-checked', 'true');
+
+		// Drift's Edit: Bars and Copy; the others': Oct, Move and Humanize, 44 px buttons
+		const driftEdit = await edit(page);
+		await expect(driftEdit.getByRole('radiogroup', { name: 'Drift bars' })).toBeVisible();
+		await closeEdit(page);
+		await page.locator('.pl-machines').getByRole('radio', { name: 'Synth' }).click();
+		const sheet = await edit(page);
+		for (const b of await sheet.getByRole('button').all()) {
+			if ((await b.getAttribute('aria-label')) === 'Close') continue;
+			expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+		}
+		await closeEdit(page);
+	});
+
 	test('PR 88: the Pads page rotates and reverses the pattern', async ({ page }) => {
 		await phonePads(page).nth(0).click();
 		await expect(phonePads(page).nth(0)).toHaveAttribute('aria-pressed', 'true');
-		await page.getByRole('button', { name: 'Shift later' }).click();
+		// In the Edit sheet since item 23, which stays open for a few presses
+		const sheet = await edit(page);
+		await sheet.getByRole('button', { name: 'Shift later' }).click();
 		await expect(phonePads(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
 		await expect(phonePads(page).nth(0)).toHaveAttribute('aria-pressed', 'false');
-		await page.getByRole('button', { name: 'Reverse', exact: true }).click();
+		await sheet.getByRole('button', { name: 'Reverse', exact: true }).click();
 		await expect(phonePads(page).nth(14)).toHaveAttribute('aria-pressed', 'true');
-		await page.getByRole('button', { name: 'Shift earlier' }).click();
+		await sheet.getByRole('button', { name: 'Shift earlier' }).click();
 		await expect(phonePads(page).nth(13)).toHaveAttribute('aria-pressed', 'true');
+		await closeEdit(page);
+		await expect(sheet).toBeHidden();
 	});
 
 	test('PR 106: every page fits at 568 × 320 and 844 × 390; the pedals, Sound and Mod in the desktop\'s looks; Sample on Sound', async ({ page }) => {
@@ -6564,7 +6640,8 @@ test.describe('Phone mode', () => {
 		await page.getByRole('button', { name: 'Next sound' }).click();
 		await expect(page.getByRole('button', { name: 'All sounds' })).toContainText(PRESETS[0].label);
 		for (const i of [0, 4, 8]) await phonePads(page).nth(i).click();
-		await page.getByRole('button', { name: 'Octave up' }).click();
+		await (await edit(page)).getByRole('button', { name: 'Octave up' }).click();
+		await closeEdit(page);
 		await page.waitForTimeout(700);
 		await page.getByRole('button', { name: 'Menu', exact: true }).click();
 		const menu = page.getByRole('dialog', { name: 'Menu' });
@@ -6690,7 +6767,8 @@ test.describe('Phone mode', () => {
 		for (const n of ['Kick', 'Snare', 'Tom', 'Hat']) await expect(row(n).locator('.pl-dcell')).toHaveCount(16);
 		await expect(page.locator('.pl-pad')).toHaveCount(0);
 		// A drum has no note: the octave arrows are greyed out
-		await expect(play.getByRole('button', { name: 'Octave up' })).toBeDisabled();
+		await expect((await edit(page)).getByRole('button', { name: 'Octave up' })).toBeDisabled();
+		await closeEdit(page);
 
 		// The steppers are Drums' kits and patterns
 		await expect(page.getByRole('button', { name: 'All sounds' })).toContainText('Kit');
@@ -6738,8 +6816,8 @@ test.describe('Phone mode', () => {
 		await tune.focus();
 		await page.keyboard.press('End');
 		await expect(tune).toHaveAttribute('aria-valuenow', '12');
-		await page.getByRole('button', { name: 'Humanize' }).click();
-		await page.getByRole('dialog', { name: 'Humanize' }).getByRole('button', { name: 'Ramp' }).click();
+		await (await edit(page)).getByRole('group', { name: 'Humanize' }).getByRole('button', { name: 'Ramp' }).click();
+		await closeEdit(page);
 		// The row's LED mutes its slot
 		await play.getByRole('switch', { name: 'Tom on' }).click();
 		await expect(play.getByRole('switch', { name: 'Tom on' })).toHaveAttribute('aria-checked', 'false');
@@ -6816,7 +6894,7 @@ test.describe('Phone mode', () => {
 		expect(box.width).toBeGreaterThanOrEqual(120);
 		expect(box.height).toBeGreaterThanOrEqual(100);
 		await expect(play.locator('.df-xy')).toBeVisible();
-		await expect(play.getByRole('slider')).toHaveCount(0);
+		await expect(play.locator('.pl-macros').getByRole('slider')).toHaveCount(0);
 		await expect(page.getByRole('button', { name: 'All patterns' })).toContainText('None');
 		await expect(bar(1)).toContainText('tap a plate');
 
@@ -6825,8 +6903,9 @@ test.describe('Phone mode', () => {
 		await expect(bar(1)).toHaveAccessibleName('Bar 1: Am');
 		await expect(page.getByRole('button', { name: 'All patterns' })).toContainText('Own');
 		await page.waitForTimeout(600);
-		const copy = play.getByRole('button', { name: 'Copy → 2' });
+		const copy = (await edit(page)).getByRole('button', { name: 'Copy → 2' });
 		await copy.click();
+		await closeEdit(page);
 		await expect(bar(2)).toHaveAccessibleName('Bar 2: Am');
 		await expect(bar(2)).toHaveAttribute('aria-checked', 'true');
 		await expect(plate('C')).toHaveAttribute('aria-pressed', 'true');
@@ -6845,12 +6924,14 @@ test.describe('Phone mode', () => {
 		await expect(bar(1).locator('.pdr-dots i.carry')).toHaveCount(2);
 		// Nothing after the last bar to copy into
 		await bar(4).click();
-		await expect(play.getByRole('button', { name: /^Copy/ })).toBeDisabled();
+		const sheet = await edit(page);
+		await expect(sheet.getByRole('button', { name: /^Copy/ })).toBeDisabled();
 
-		// Bars 4 | 8
-		await play.getByRole('radio', { name: '8 bars' }).click();
+		// Bars 4 | 8 (in the Edit sheet since item 23)
+		await sheet.getByRole('radio', { name: '8 bars' }).click();
 		await expect(play.locator('.pdr-bar')).toHaveCount(8);
-		await expect(play.getByRole('button', { name: 'Copy → 5' })).toBeEnabled();
+		await expect(sheet.getByRole('button', { name: 'Copy → 5' })).toBeEnabled();
+		await closeEdit(page);
 		await page.waitForTimeout(600);
 
 		// The X/Y pad: the filter across, the spread up; a drag is one undo step
@@ -6905,7 +6986,8 @@ test.describe('Phone mode', () => {
 		// the plates still a good size; nothing scrolls, the top bar's four machines fit
 		await page.setViewportSize({ width: 568, height: 320 });
 		await page.getByRole('tab', { name: 'Pads' }).click();
-		await play.getByRole('radio', { name: '8 bars' }).click();
+		await (await edit(page)).getByRole('radio', { name: '8 bars' }).click();
+		await closeEdit(page);
 		await expect(play.locator('.pdr-bar')).toHaveCount(4);
 		await play.getByRole('radio', { name: '5–8' }).click();
 		await expect(bar(5)).toBeVisible();
@@ -7051,11 +7133,13 @@ test.describe('Phone mode', () => {
 	test('octave buttons move every pad; the tiny scope draws while it plays; the playing pad stands out', async ({ page }) => {
 		await phonePads(page).nth(0).click();
 		await expect(phonePads(page).nth(0)).toHaveAccessibleName('Step 1, A3');
-		await page.getByRole('button', { name: 'Octave up' }).click();
+		const sheet = await edit(page);
+		await sheet.getByRole('button', { name: 'Octave up' }).click();
 		await expect(phonePads(page).nth(0)).toHaveAccessibleName('Step 1, A4');
-		await page.getByRole('button', { name: 'Octave down' }).click();
-		await page.getByRole('button', { name: 'Octave down' }).click();
+		await sheet.getByRole('button', { name: 'Octave down' }).click();
+		await sheet.getByRole('button', { name: 'Octave down' }).click();
 		await expect(phonePads(page).nth(0)).toHaveAccessibleName('Step 1, A2');
+		await closeEdit(page);
 
 		await page.getByRole('button', { name: 'Play', exact: true }).click();
 		await page.waitForTimeout(600);

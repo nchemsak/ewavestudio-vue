@@ -1289,7 +1289,7 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
     through it). A hold opens the note sheet with notes in Bass's range (30–250 Hz), Velocity,
     and **Accent**, **Slide** and **Tie** (one or the other of the last two) in Repeats' place.
     The Sound and Pattern steppers and their dice are Bass's presets (`chooseBassSound()`...);
-    Octave, Shift, Reverse and Humanize move Bass's pads (`onEditOctaveShift`, `onEditMove`).
+    Octave, Shift, Reverse and Humanize (the Edit sheet) move Bass's pads (`onEditOctaveShift`, `onEditMove`).
     The four macros are **Cutoff, Reso, Env, Decay** (Bass's own settings).
   - **Sound**: `BassSound compact` (Saw | Square one over the other, Sub, the screen, and the
     six knobs) with a **Mix** group in its knob card (its `mix` slot): the meter
@@ -1658,8 +1658,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
     **four at a time, 1–4 | 5–8**, the half following the picked bar, so the plates keep their
     size; under 700 px a bar's number is tucked into its corner so "Cmaj7" fits. The steppers are
     **Drift sounds** and **Chords** (the Progressions; it reads "Own" for bars that aren't one,
-    "None" with nothing held), with their dice. In the place of Oct, Move and Humanize: **Bars
-    4 | 8** and **Copy → N** (the picked bar's plates into the next bar, which it picks and plays
+    "None" with nothing held), with their dice. Its Edit sheet ("Edit the bars", item 23; a row
+    of its own until then): **Bars 4 | 8** and **Copy → N** (the picked bar's plates into the next bar, which it picks and plays
     while stopped; `copyToNextBar()`; disabled on the last bar; one undo step; phone only for
     now). In the knobs' place, the **X/Y pad** (`DriftXYPad.vue`, the desktop's, moved out of
     DriftSound: the filter across, the spread up; one undo step a drag; the dot grows under a
@@ -2065,8 +2065,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   unit-tested; `movePattern()` in `DrumSequencer.vue`; the code still says left / right);
   one undo step. The octave caps move every pad, as the phone's do (PR 98: their **Active
   Pads Only** toggle moved only the pads that are on, and read as if it applied to the others
-  too; it went). The phone's Pads page has ◂ ⇄ ▸ too, between Oct and Humanize, named Shift
-  earlier, Reverse and Shift later. Analytics `pattern_move` (with `kind`).
+  too; it went). The phone's Pads page has them too, in its Edit sheet since item 23, named
+  Shift earlier, Reverse and Shift later. Analytics `pattern_move` (with `kind`).
 - A browser test taps four times, moves an imported pattern whose every list differs from step
   to step (checking all of them, and one Undo), and moves the phone's pads; another checks
   the caps' labels, their rows level with Step Fills' at 1600 px and on one row at 390 px.
@@ -2152,15 +2152,27 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
     Maker's key and scale around the pad's own, every semitone with no scale, within
     100–2000 Hz, plus Off, velocity and repeats; picking a note turns the step on and plays
     it; the playing step has a thick outline, a glowing bar along its top and a brighter
-    colour); beside them the Sound and Pattern steppers (◂ name ▸ steps through the six, the
+    colour); beside them, **the right-hand column** (the plan's item 23, option B of three
+    mockups: A put the strip in a column beside the pads, which took their width, C under them,
+    which took their height): its rows are **44 px tall** (40 on a phone 320 px tall; until
+    item 23 30 and 27 px, with 19 to 28 px buttons; a finger wants about 44), the steppers'
+    arrows 40 px wide and shown at every width (they were hidden under 600 px), the − / + 34 px.
+    At its top **the machine's channel strip**, the same on every machine (`.pl-strip`; the
+    rail's row, `phoneCtx.strip`): its name with an LED, a tap turning it on or off ("Synth
+    on", as the rail's), a **Level** slider ("Bass level", the rail's Level) and its meter
+    (`LevelMeter`) and the level as a number; one undo step each. Then the Sound and Pattern steppers (◂ name ▸ steps through the six, the
     caption small above the name, a tap on the name lists them, a dice beside each; the name
     reads Random after a roll; the two rows alike since PR 72, which removed Pattern's Clear:
     ☰ → Reset… clears the pads), the tempo (− / +) beside **Swing** (PR 73: − / + by the Swing
     knob's notches, 0, 8, 16, 24, 33, 42, 50 %, `SWING_STOPS` and `nextStop()` in
-    `knobDetents.ts`), Octave (↓ / ↑: every pad, as Pattern Tools' arrows) beside **Humanize**
-    (PR 73: a list of Pattern Tools' velocity shapes, Peaks … Reset, from
-    `src/lib/patterns/velocityShapes.ts`, which Pattern Tools uses too; one undo step), and four
-    knobs on one line (small, so they fit under the rest on a 320 px tall screen):
+    `knobDetents.ts`) and **Edit**: a sheet ("Edit the pattern", `.pl-editsheet`; item 23)
+    with **Octave** ↓ / ↑ (every pad, as Pattern Tools' arrows), **Move** (◂ Shift, ⇄ Reverse,
+    Shift ▸) and **Humanize** (PR 73: Pattern Tools' velocity shapes, Peaks … Reset, from
+    `src/lib/patterns/velocityShapes.ts`, which Pattern Tools uses too; one undo step), 44 px
+    buttons with their names; it stays open for a few presses, ✕ or a tap outside closes it
+    (until item 23 the three were a row of small buttons of their own and Humanize a list).
+    Then four knobs on one line in what's left (scaled to 0.82 on a phone under 360 px tall,
+    about 60 px; 119 before item 23):
     **Decay** (`ampEnvDecayMs`, 50–2000 ms, log), **Tone** (`filterCutoff`, 100 Hz–10 kHz, log;
     turns the filter on), **Sweep** (the pitch envelope's amount, −48…+48, as the Pitch card's
     knob) and **Space** (`reverbMix`, turning the reverb on above 0 and off at 0, and the delay's
@@ -2171,12 +2183,13 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
     two rows of 8 on the same screen, only to look at: the steps that are on in their notes'
     colours, each beat's first step a little brighter, the playing step outlined; Drift's bars).
     One at a time since item 22 (the maintainer's idea; both on every page before): the Pads
-    page has the pads themselves to see, and the room went to the tabs. Then the tabs as one segmented bar
+    page has the pads themselves to see, and the room went to the tabs. **Both 70 px wide**
+    (item 23, the maintainer's catch: the scope was 64, 48 or 32 px, so the whole bar moved
+    when the page changed; a browser test checks it doesn't). Then the tabs as one segmented bar
     (Pads, Sound, Mod, FX, Key; the chosen one filled and
     outlined in the accent; a horizontal swipe of 70 px moves between them too, not from a
     knob, slider or the pads), **Play / Stop** (on every page, PR 48), Undo and Redo (PR 72). It fits on one line from 568 px (the first iPhone SE) up (Play's word hidden under
-    640 px; under 720 px the scope is 48 px wide; those rules came before the ones they change
-    until PR 73, so they never applied). **The tabs take the room the bar has left** (PR 134,
+    640 px; the scope's narrower widths under 720 and 640 px went in item 23). **The tabs take the room the bar has left** (PR 134,
     the plan's item 16: `.pl-tabs` is `flex: 1` and a container, its tabs share it). **Their
     full names at every width** since item 22 (the maintainer: first letters told a newcomer
     nothing): one small screen instead of two, and 4 px of padding a side instead of 12 (the
@@ -2968,14 +2981,9 @@ Attack. Its first items were 15 (Drift's gap at the bar line, and the line of te
 bars), PR 133, 16 (the pads' wave icon on the pad, and the phone's top bar fitting), PR 134,
 17 (the drum sounds and kits), PR 135, 18 ("Synth", and Keys and Pizz), PR 136, 19 (Drift's
 Motion), PR 137, 20 (Drift's Pulse), PR 138, 21 (Drift's Octave and Voicing), PR 139, and 22
-(the phone's menu and its tabs' names), PR 140.
+(the phone's menu and its tabs' names), PR 140, and 23 (the Pads page's bigger controls and
+channel strip), PR 141.
 
-23. **Phone: the Pads page, bigger controls and a channel strip.** The right-hand column's
-    controls are small (683 × 331: the Sound and Pattern arrows 19 × 30 px, Tempo, Swing and
-    Octave − / + 28 × 27, Shift and Reverse 22 × 27; a finger wants about 44–48 px); the pads
-    (45 × 128) can give up some width. And on every machine, in the same place, an on/off LED
-    and its Level (maybe its meter), so a machine can be turned down or off without hunting
-    through pages.
 24. **Phone: pages that follow the machine, and the Key page's keyboard.** The Mod tab shows
     Rhythm's LFO and Noise whatever machine is shown (the desktop hides them for the others): a
     tab with nothing for the machine shown is greyed out, not hidden (the tabs never move), and
@@ -3298,6 +3306,7 @@ Done:
 | 136 | "Synth", and two new sounds (the plan's item 18): the Rhythm machine reads **Synth** on screen (the rail, the headers, its switches' names, the phone's **SYN**, MIDI learn's names, the `_synth.wav` stem; the code, the saved names and the MIDI ids stay `rhythm` and `synth.*`); the Sound presets **Kick and Snare** became **Keys** (an FM electric piano) and **Pizz** (a plucked string), picked by ear from five candidates on an audition page (Mallet third, then Stab and Chip). |
 | 137 | Drift's Motion (the plan's item 19): the X/Y pad's dot moves by itself while playing, a shape (Circle: the filter and the spread together; Sweep: the filter; Wander: both, smoothly at random; Swell: the filter shut at each new chord, open again over Attack), a Rate of 1–16 bars and a Depth (0: off), from Play's bar 1 as the LFO; both engines follow the same points (the filter's detune, a spread signal every voice follows), so exports match; drawn on the pad in the LFO's amber (its path, and the dot while playing); the keys and Depth (MIDI-learnable, 68 knobs) under the pad's mini knobs; saved with Drift's sound (older projects: off); Strings, Haze, Tide and Dust move, the dice draws it last; the Export dialog fits a loop to its cycle. The phone's controls come with item 24. |
 | 138 | Drift's Pulse (the plan's item 20): rhythm for the held chords, a gain after Drift's level that both engines move step by step: a gate (1/4, 1/8, 1/16, open for the first half of each, swing included) or **Duck**, a dip at every hit of the Drums machine's slot 1, heard or muted (a ghost kick), back up by the next hit, planned from the hits so it's on time and the same live and exported; a Depth (MIDI-learnable, 69 knobs). Its keys and Depth are a row at the bottom of Drift's knob card; saved with Drift's sound (older projects: Off); the dice draws it last. The stems still add up. |
+| 141 | The phone's Pads page (the plan's item 23; option B of three mockups): its right-hand column's controls 44 px tall (40 on a phone 320 px tall; 19 to 28 px buttons before), the steppers' arrows on every phone; a **channel strip** at its top, the same on every machine: the LED and name (on / off), a Level slider, the meter; Oct, Shift, Reverse and Humanize (Drift: Bars and Copy) in an **Edit** sheet with big named buttons. The top bar no longer moves when the page changes: the scope and the tiny pads are both 70 px wide (the maintainer's catch). |
 | 140 | The phone's menu and tabs (the plan's item 22; option C of three mockups, the tabs the maintainer's idea): ☰ at the top bar's left end opens the menu as the whole screen: the name, Save and ✕ on top, eight big tiles (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view, Reset…) over the theme, and the saved projects beside them, always shown (a tap opens one, 🗑 deletes); no more File menu inside a drawer. The scope shows on the Pads page only and the tiny pads on the others, and the tabs are tighter, so they read Pads, Sound, Mod, FX, Key at every width (P S M F K on smaller phones before), with an icon beside each on the larger phones. |
 | 139 | Drift's Octave and Voicing (the plan's item 21): Octave −1 / 0 / +1 moves the chord; Voicing Close (as the plates stack, as before), Open (every other note an octave up) or Low root (the chord's root doubled an octave down); both engines, the previews and the MIDI file, by runs of pitches so a shared note still carries on; keys in a "Chord" group beside In bars; saved with Drift's sound (older projects: 0, Close), drawn last by the dice. |
 
