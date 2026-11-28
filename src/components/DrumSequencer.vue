@@ -219,7 +219,10 @@
 			 Teleport looks its target up again only then (not when `disabled` changes). -->
 		<Teleport defer :to="phoneActive ? '#phone-menu-slot' : 'body'" :disabled="!phoneActive">
 			<section class="pt-card ds-topbar">
+				<!-- In phone mode it's the ☰ menu itself (`menu`, the plan's item 22, option C) -->
 				<ProjectControls :exporting="isExporting" :can-undo="canUndo" :can-redo="canRedo"
+					:menu="phoneActive" :menu-open="phoneCtx.menuOpen" @close="phoneCtx.menuOpen = false"
+					@desktop="phoneCtx.menuOpen = false; phoneCtx.fullLayout()" @reset="(sound: boolean) => { phoneCtx.reset(sound); phoneCtx.menuOpen = false; }"
 					@export-audio="openExportDialog" @undo="undo" @redo="redo">
 					<!-- The logo is the link back to the main site (PR 92; it was a link under the frame).
 						 In the installed app it opens in the browser, not in the app's window. -->
@@ -3318,6 +3321,8 @@ const phoneCtx = reactive({
 	// The pads' colour of a note: Bass's drawn two octaves up, as on the desktop
 	hue: (hz: number) => padHue(bassChosen.value ? hz * 4 : hz),
 	fullLayout: () => setPhoneFull(true),
+	// ☰'s menu (the plan's item 22): PhoneLayout opens it, ProjectControls is it
+	menuOpen: false,
 	// Every pad an octave up or down (Pattern Tools' octave arrows)
 	octave: (delta: number) => onEditOctaveShift(delta),
 	// Shift or reverse the pattern (Pattern Tools' Move), the machine shown's

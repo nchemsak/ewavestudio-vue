@@ -1,6 +1,81 @@
 <!-- src/components/ProjectControls.vue -->
 <template>
-    <div class="pc-toolbar" role="region" aria-label="Project controls">
+    <!-- PHONE MENU START
+         Phone mode's ☰ menu (the plan's item 22, option C of three mockups): the whole screen.
+         At the top the name (rename), Save with its dot, and ✕; on the left the actions as big
+         tiles over the theme; on the right the saved projects, always shown (Open needs no page of
+         its own), each with its date and a delete. The same component as the desktop's top bar,
+         so both use the same Save, Open, Share and Import (PhoneLayout opens it; `menu`). -->
+    <div v-if="props.menu" class="pc-pm" role="region" aria-label="Project controls">
+        <div class="pc-pm-head">
+            <input v-model="nameDraft" class="pc-name" :disabled="!store.loaded" @change="rename"
+                @keydown.enter.prevent="rename" aria-label="Project name" placeholder="Name this project" />
+            <button class="pc-pm-save pc-primary" :disabled="!store.loaded || !dirty || status === 'saving'" @click="saveNow">
+                <span v-if="status === 'saving'">Saving…</span>
+                <span v-else-if="dirty">Save</span>
+                <span v-else>Saved</span>
+                <span class="pc-dot" :class="dotClass" aria-hidden="true"></span>
+            </button>
+            <button class="pc-pm-x" aria-label="Close menu" title="Close" @click="emit('close')">✕</button>
+        </div>
+
+        <div class="pc-pm-body">
+            <div class="pc-pm-left">
+                <!-- The actions; Reset… asks first, in their place (two taps, and Undo brings it back) -->
+                <div v-if="!resetAsk" class="pc-pm-tiles">
+                    <button class="pc-pm-tile" @click="newProject()">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M12 10v7M8.5 13.5h7" /></svg>New</button>
+                    <button class="pc-pm-tile" :disabled="!store.loaded" @click="saveAs">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h8l3 3v11H8z" /><path d="M5 17V4h8" /></svg>Save as…</button>
+                    <button class="pc-pm-tile" :disabled="!store.loaded" aria-label="Share link…" @click="shareLink">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="17" cy="5.5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="17" cy="18.5" r="2.5" /><path d="m8.2 10.8 6.6-4M8.2 13.2l6.6 4" /></svg>Share link</button>
+                    <button class="pc-pm-tile" :disabled="!store.loaded || props.exporting" aria-label="Export audio…" @click="exportAudioFromMenu">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2" /></svg>{{ props.exporting ? 'Exporting…' : 'Export audio' }}</button>
+                    <button class="pc-pm-tile" :disabled="!store.loaded" @click="exportJson">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5" /><path d="M4 16v4h16v-4" /></svg>Export file</button>
+                    <button class="pc-pm-tile" @click="triggerImport">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5" /><path d="M4 16v4h16v-4" /></svg>Import file</button>
+                    <button class="pc-pm-tile" aria-label="Desktop View" title="The whole synth, as on a computer" @click="emit('desktop')">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5" /><path d="M9 20h6M12 16v4" /></svg>Desktop view</button>
+                    <button class="pc-pm-tile pc-pm-danger" title="Start over with blank pads (Undo brings them back)" @click="resetAsk = true">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" /><path d="M4 4v4.5h4.5" /></svg>Reset…</button>
+                </div>
+                <div v-else class="pc-pm-reset">
+                    <p>Start over? Every pad off, at full velocity, on A, one hit each.</p>
+                    <button class="pc-pm-tile pc-pm-danger" @click="resetAsk = false; emit('reset', false)">Reset pads</button>
+                    <button class="pc-pm-tile pc-pm-danger" @click="resetAsk = false; emit('reset', true)">Pads and sound</button>
+                    <button class="pc-pm-tile" @click="resetAsk = false">Cancel</button>
+                </div>
+                <div class="pc-pm-foot">
+                    <ThemeToggle />
+                    <!-- Only while the browser offers it -->
+                    <button v-if="pwa.state.canInstall" class="pc-pm-install" @click="installApp">Install app…</button>
+                </div>
+            </div>
+
+            <!-- The saved projects: a tap opens one (the open one marked), 🗑 deletes -->
+            <div class="pc-pm-side" role="group" aria-label="Open">
+                <span class="pc-pm-cap">Open</span>
+                <div class="pc-pm-list">
+                    <p v-if="projects.length === 0" class="pc-pm-empty">No saved projects yet. Save keeps this one here.</p>
+                    <div v-for="p in projects" :key="p.projectId" class="pc-pm-proj" :class="{ cur: p.projectId === store.projectId }">
+                        <button class="pc-pm-pname" :aria-current="p.projectId === store.projectId ? 'true' : undefined"
+                            :aria-label="`Open ${p.meta?.name || 'Untitled'}, saved ${shortDate(p.meta?.updatedAt)}`"
+                            @click="openProject(p.projectId)"><span>{{ p.meta?.name || 'Untitled' }}</span><small>{{ shortDate(p.meta?.updatedAt) }}</small></button>
+                        <button class="pc-pm-del" :aria-label="`Delete ${p.meta?.name || 'Untitled'}`"
+                            @click.stop="deleteOne(p.projectId, p.meta?.name)">🗑</button>
+                    </div>
+                    <button v-if="projects.length" class="pc-pm-clear" @click="clearAll">Clear all saves…</button>
+                </div>
+            </div>
+        </div>
+
+        <input ref="fileInput" type="file" accept="application/json" class="pc-hidden" @change="onImport" />
+        <div v-if="shareToast" class="pc-toast" role="status">{{ shareToast }}</div>
+    </div>
+    <!-- PHONE MENU END -->
+
+    <div v-else class="pc-toolbar" role="region" aria-label="Project controls">
         <div class="pc-left">
             <!-- The logo (DrumSequencer passes it), at the top bar's left end -->
             <slot name="brand" />
@@ -171,6 +246,7 @@ import { usePwa } from '../composables/usePwa';
 import { usePhoneMode } from '../composables/usePhoneMode';
 import { comparableProject } from '../lib/patterns/slots';
 import { headingFor } from '../lib/menuAim';
+import ThemeToggle from './ThemeToggle.vue';
 
 const TITLE_MAX_CHARS = 28;
 const store = useProjectStore();
@@ -191,8 +267,28 @@ const isNewUnsaved = ref<boolean>(false);
 const lastSavedHash = ref<string>('');
 const lastSavedName = ref<string>('');
 
-const props = defineProps<{ exporting?: boolean; canUndo?: boolean; canRedo?: boolean }>();
-const emit = defineEmits<{ (e: 'export-audio'): void; (e: 'undo'): void; (e: 'redo'): void }>();
+// `menu`: phone mode's ☰ menu instead of the top bar (the plan's item 22), open while `menuOpen`
+const props = defineProps<{ exporting?: boolean; canUndo?: boolean; canRedo?: boolean; menu?: boolean; menuOpen?: boolean }>();
+const emit = defineEmits<{
+    (e: 'export-audio'): void; (e: 'undo'): void; (e: 'redo'): void;
+    (e: 'close'): void; (e: 'desktop'): void; (e: 'reset', sound: boolean): void;
+}>();
+
+// The phone's menu: the list of projects fresh each time it opens, and Reset's question gone
+const resetAsk = ref(false);
+watch(() => props.menuOpen, (open) => { resetAsk.value = false; if (open) refreshList(); });
+// Closes the File menu, and the phone's menu with it (after an action that's done with it)
+function done() { closeAllMenus(); if (props.menu) emit('close'); }
+
+// A saved project's date in the phone's list: "Today 14:02", "Yesterday", "Nov 24"
+function shortDate(ms?: number) {
+    if (!ms || Number.isNaN(ms)) return '';
+    const d = new Date(ms), now = new Date();
+    const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
+    if (d.toDateString() === now.toDateString()) return `Today ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
+    return d.toLocaleDateString([], d.getFullYear() === now.getFullYear() ? { month: 'short', day: 'numeric' } : { year: 'numeric', month: 'short', day: 'numeric' });
+}
 
 // GOOGLE ANALYTICS
 function trackEvent(event: string, params: Record<string, any> = {}) {
@@ -207,7 +303,7 @@ function trackEvent(event: string, params: Record<string, any> = {}) {
 const pwa = usePwa();
 const phone = usePhoneMode();
 async function installApp() {
-    closeAllMenus();
+    done();
     const outcome = await pwa.install();
     if (outcome) trackEvent('pwa_install', { outcome });
 }
@@ -220,7 +316,7 @@ function exportAudioFromMenu() {
         project_name: store.name || '(unnamed)',
     });
 
-    closeAllMenus();
+    done();
     emit('export-audio');
 }
 
@@ -312,7 +408,7 @@ async function openProject(id: string) {
         return;
     }
     isNewUnsaved.value = false;
-    closeAllMenus();
+    done();
     nextTick(() => {
         lastSavedHash.value = hashOf(store.data);
         lastSavedName.value = store.name || '';
@@ -399,7 +495,7 @@ async function newProject(evt?: MouseEvent) {
         });
     }
 
-    closeAllMenus();
+    done();
 }
 
 async function rename() {
@@ -465,7 +561,7 @@ async function saveNow() {
         isNewUnsaved.value = false;
         status.value = 'saved';
         pwa.keepProjects(); // ask the browser to keep saved projects when the disk runs low
-        if (showOpen.value || showFile.value) await refreshList();
+        if (showOpen.value || showFile.value || props.menuOpen) await refreshList();
     } catch (err) {
         console.error('Save failed:', err);
         alert('Save failed. See console for details.');
@@ -510,6 +606,7 @@ async function saveAs() {
         isNewUnsaved.value = false;
         status.value = 'saved';
         pwa.keepProjects();
+        if (props.menuOpen) await refreshList();
         trackEvent('project_save_as', { replaced: !!clash });
     } catch (err) {
         console.error('Save as failed:', err);
@@ -542,7 +639,7 @@ function exportJson() {
     store.flushPending();
     const file = buildExportFile({ projectId: store.projectId, name: store.name, data: store.data });
     downloadJson(file, `${store.name || 'project'}.json`);
-    closeAllMenus(); // as every other File item does: the menu doesn't stay open over the page
+    done(); // as every other File item does: the menu doesn't stay open over the page
 }
 function triggerImport() { fileInput.value?.click(); }
 
@@ -610,6 +707,7 @@ async function onImport(e: Event) {
                 lastSavedName.value = store.name || '';
             });
         }
+        done();
     } catch (err) {
         console.error('Import failed:', err);
         alert('Import failed: invalid or unsupported file.');
@@ -628,6 +726,283 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
 </script>
 
 <style scoped>
+/* PHONE MENU: the whole screen (PhoneLayout's .pl-menu holds it). A head, then the tiles and
+   theme beside the projects, three fifths to two; nothing scrolls but a long list of projects */
+.pc-pm {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: var(--pt-text);
+    font-family: monospace;
+}
+
+.pc-pm-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pc-pm .pc-name {
+    flex: 1;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid color-mix(in oklab, var(--pt-btn-border), transparent 40%);
+    background: var(--pt-inset);
+    color: var(--pt-text);
+    font: inherit;
+    font-size: 15px;
+}
+
+.pc-pm-save {
+    position: relative;
+    flex: none;
+    height: 38px;
+    min-width: 92px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    background: hsl(var(--pt-accent) 70% 50%);
+}
+
+.pc-pm-save:disabled {
+    background: var(--pt-inset);
+    color: var(--pt-muted);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--pt-btn-border), transparent 55%);
+}
+
+.pc-pm-save .pc-dot {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+}
+
+.pc-pm-x {
+    flex: none;
+    width: 40px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--pt-inset);
+    color: var(--pt-text);
+    border: 1px solid color-mix(in oklab, var(--pt-btn-border), transparent 55%);
+    font: inherit;
+    font-size: 15px;
+}
+
+.pc-pm-body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 12px;
+}
+
+.pc-pm-left {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pc-pm-tiles {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.pc-pm-tile {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 4px;
+    border-radius: 11px;
+    border: 1px solid color-mix(in oklab, var(--pt-btn-border), transparent 60%);
+    background: var(--pt-inset);
+    color: var(--pt-text);
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.15;
+    text-align: center;
+}
+
+.pc-pm-tile:active:not(:disabled) {
+    transform: translateY(1px);
+    background: color-mix(in oklab, var(--pt-inset), var(--pt-text) 8%);
+}
+
+.pc-pm-tile:disabled {
+    opacity: .45;
+}
+
+.pc-pm-tile svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: .85;
+}
+
+.pc-pm-danger {
+    color: #ff8080;
+}
+
+/* Reset's question, in the tiles' place */
+.pc-pm-reset {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 6px;
+}
+
+.pc-pm-reset p {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 13px;
+    color: var(--pt-muted);
+}
+
+.pc-pm-reset .pc-pm-tile {
+    font-size: 13px;
+}
+
+.pc-pm-foot {
+    flex: none;
+    display: flex;
+    gap: 6px;
+}
+
+.pc-pm-foot :deep(.pt-btn-group) {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+.pc-pm-foot :deep(.pt-btn) {
+    min-height: 36px;
+}
+
+.pc-pm-install {
+    flex: none;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid color-mix(in oklab, var(--pt-btn-border), transparent 55%);
+    background: var(--pt-inset);
+    color: var(--pt-text);
+    font: inherit;
+    font-size: 12px;
+}
+
+.pc-pm-side {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.pc-pm-cap {
+    flex: none;
+    font-size: 10px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--pt-muted);
+}
+
+.pc-pm-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pc-pm-empty {
+    margin: 0;
+    font-size: 12px;
+    color: var(--pt-muted);
+}
+
+.pc-pm-proj {
+    flex: none;
+    display: flex;
+    min-height: 44px;
+    border-radius: 10px;
+    background: var(--pt-inset);
+    border: 1px solid color-mix(in oklab, var(--pt-btn-border), transparent 60%);
+}
+
+/* The open project: an edge in the LEDs' colour */
+.pc-pm-proj.cur {
+    box-shadow: inset 3px 0 0 var(--hw-led, #6fe3b4);
+}
+
+.pc-pm-pname {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 2px 10px;
+    border: 0;
+    background: transparent;
+    color: var(--pt-text);
+    font: inherit;
+    text-align: left;
+}
+
+.pc-pm-pname span {
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pc-pm-pname small {
+    font-size: 10px;
+    color: var(--pt-muted);
+}
+
+.pc-pm-del {
+    flex: none;
+    width: 44px;
+    border: 0;
+    background: transparent;
+    font-size: 15px;
+}
+
+.pc-pm-clear {
+    flex: none;
+    align-self: flex-start;
+    padding: 8px 4px;
+    border: 0;
+    background: transparent;
+    color: #ff8080;
+    font: inherit;
+    font-size: 12px;
+}
+
 .pc-toolbar {
     --pc-text: var(--pt-text, #e9e9ef);
     --pc-panel: var(--pt-panel, #171a21);
