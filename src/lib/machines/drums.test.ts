@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
 	applyDrums, createDrums, deleteKept, drumsSnapshot, hitToSound, keepSound, KEPT_MAX, nextKept, resetDrums,
-	slotData, slotSound, soundName, soundsOffered, stepSound,
+	slotData, slotSound, soundExists, soundName, soundsOffered, stepSound,
 } from './drums';
+import { OFFERED_KIT } from '../../audio/drums';
 import { decodeSample } from '../../audio/sample';
 
 const sound = (n = 1) => ({ data: 'AAAAAA'.repeat(n), sampleRate: 44100 });
@@ -21,13 +22,18 @@ describe('the Drums machine', () => {
 		const d = createDrums(16);
 		keepSound(d, 3, sound());
 		const offered = soundsOffered(d.kept);
-		expect(offered).toHaveLength(16);
+		expect(offered).toHaveLength(OFFERED_KIT.length + 1);
 		expect(offered.slice(0, 2)).toEqual(['kit:kick', 'kit:sub']);
-		// The first kit's Metal and Hat are still offered (saved projects play them), last
-		expect(offered.slice(-3)).toEqual(['kit:metal', 'kit:hat', 'kept:1']);
+		// Metal and Tin hat aren't offered since item 29, but still play in a project that has them
+		expect(offered).not.toContain('kit:metal');
+		expect(offered).not.toContain('kit:hat');
+		expect(soundExists('kit:metal', d.kept)).toBe(true);
 		expect(soundName('kit:hat', d.kept)).toBe('Tin hat');
 		expect(soundName('kit:closed', d.kept)).toBe('Hat');
-		expect(stepSound('kit:hat', d.kept, 1)).toBe('kept:1');
+		const lastKit = offered[offered.length - 2];
+		expect(stepSound(lastKit, d.kept, 1)).toBe('kept:1');
+		// A slot on Metal steps on from the first offered sound
+		expect(stepSound('kit:metal', d.kept, 1)).toBe('kit:sub');
 		expect(stepSound('kept:1', d.kept, 1)).toBe('kit:kick');
 		expect(stepSound('kit:kick', d.kept, -1)).toBe('kept:1');
 	});

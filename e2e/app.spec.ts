@@ -8173,6 +8173,29 @@ test('PR 135: the new kit sounds, Tom and Hat in a fresh kit, the Sub and Dub ki
 	expect([ons(56), ons(42)]).toEqual([1, 1]);
 	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
 	expect(data.drums.slots.slice(2).map((sl: any) => sl.sound)).toEqual(['kit:metal', 'kit:hat']);
+
+	// The plan's item 29: Metal and Tin hat are no longer offered (not on the shelf, not in a slot's
+	// list), the shelf is a row per kind, and a click on a slot's name opens the list
+	await expect(page.getByRole('button', { name: 'Hear Metal', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Hear Tin hat', exact: true })).toHaveCount(0);
+	const chipX = async (n: string) => (await page.getByRole('button', { name: `Hear ${n}`, exact: true }).boundingBox())!;
+	for (const first of ['Kick', 'Snare', 'Tom', 'Hat']) expect(Math.abs((await chipX(first)).x - (await chipX('Kick')).x), first).toBeLessThan(1);
+	expect((await chipX('Snare')).y).toBeGreaterThan((await chipX('Round')).y + 10);
+	const name3 = page.getByRole('button', { name: 'Slot 3 sound: Metal' });
+	await name3.click();
+	const list = page.getByRole('listbox', { name: 'Slot 3 sound' });
+	await expect(list).toBeVisible();
+	await expect(list.getByRole('option', { name: 'Metal', exact: true })).toHaveCount(0);
+	await expect(list.getByRole('option', { name: 'Conga', exact: true })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(list).toHaveCount(0);
+	await name3.click();
+	await list.getByRole('option', { name: 'Conga', exact: true }).click();
+	await expect(list).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Hear slot 3: Conga' })).toBeVisible();
+	await page.waitForTimeout(SETTLED);
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Hear slot 3: Metal' })).toBeVisible();
 });
 
 test('Keep as drum: a hit of Rhythm\'s sound on the shelf and in a slot, one undo step; deleted; saved. Bass\'s screen plays its note', async ({ page }) => {

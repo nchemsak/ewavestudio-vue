@@ -17,8 +17,19 @@
                     <span class="dsl-n">{{ k + 1 }}</span>
                     <div class="dsl-stepper">
                         <button type="button" class="dsl-arr" :aria-label="`Slot ${k + 1}: previous sound`" @click="step(k, -1)">◂</button>
-                        <span class="dsl-val" :title="`Slot ${k + 1} plays ${names[k]}`">{{ names[k] }}</span>
+                        <!-- A click on the name opens the list (the plan's item 29), as Scale's stepper does -->
+                        <button type="button" class="dsl-val" :aria-label="`Slot ${k + 1} sound: ${names[k]}`" aria-haspopup="listbox"
+                            :aria-expanded="openList === k" :title="`Slot ${k + 1} plays ${names[k]}: click for the list`"
+                            @click.stop="openList = openList === k ? null : k">{{ names[k] }}<span class="dsl-caret" aria-hidden="true">▾</span></button>
                         <button type="button" class="dsl-arr" :aria-label="`Slot ${k + 1}: next sound`" @click="step(k, 1)">▸</button>
+                        <div v-if="openList === k" class="dsl-list" :class="{ right: k >= 2 }" role="listbox" :aria-label="`Slot ${k + 1} sound`" @click.stop>
+                            <template v-for="g in listGroups" :key="g.kind">
+                                <span class="dsl-kind" aria-hidden="true">{{ g.kind }}</span>
+                                <button v-for="c in g.items" :key="c.ref" type="button" role="option" class="dsl-opt"
+                                    :class="{ on: c.ref === refs[k] }" :aria-selected="c.ref === refs[k] ? 'true' : 'false'"
+                                    :style="{ '--h': c.hue }" @click="choose(k, c.ref)">{{ c.name }}</button>
+                            </template>
+                        </div>
                     </div>
                 </div>
                 <button type="button" class="dsl-screen" :aria-label="`Hear slot ${k + 1}: ${names[k]}`"
@@ -58,8 +69,9 @@
             <div class="ds-shelf-head"><h3 class="pt-title">Sounds</h3><span>Click to hear one. A slot's ◂ ▸ steps through them.</span></div>
             <div class="ds-group">
                 <span class="ds-cap">Kit</span>
+                <!-- A row per kind (KIT_ROWS): kicks, snares, percussion, cymbals -->
                 <div class="ds-chips">
-                    <button v-for="c in kitChips" :key="c.ref" type="button" class="ds-chip" :class="{ used: c.used }" :style="{ '--h': c.hue }"
+                    <button v-for="c in kitChips" :key="c.ref" type="button" class="ds-chip" :class="{ used: c.used, 'row-start': c.rowStart }" :style="{ '--h': c.hue }"
                         :aria-label="`Hear ${c.name}`" :title="c.used ? `${c.name}: in a slot` : c.name" @click="emit('preview-sound', c.ref)">
                         <svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path :d="c.picture" /></svg>{{ c.name }}</button>
                 </div>
@@ -83,9 +95,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import Knob from './Knob.vue';
-import { drumHitShape, DRUM_RANGES, KIT_IDS, type KitId } from '../audio/drums';
+import { drumHitShape, DRUM_RANGES, KIT_ROWS, type KitId } from '../audio/drums';
 import { decodeSample, type SampleData } from '../audio/sample';
 import { deleteKept, KEPT_MAX, kitRef, slotData, slotSound, soundName, stepSound, type Drums } from '../lib/machines/drums';
 import { soundHue } from '../lib/machines/drumColours';
@@ -119,11 +131,29 @@ const lengths = computed(() => datas.value.map((d, k) => {
     return `${Math.round(drumHitShape(seconds(d), s.tune, s.decay).seconds * 1000)} MS`;
 }));
 
-function step(k: number, by: 1 | -1) {
+function setSound(k: number, sound: string) {
     const d = props.drums;
-    const next = stepSound(refs.value[k], d.kept, by);
-    d.slots = d.slots.map((s, j) => (j === k ? { ...s, sound: next } : s));
+    d.slots = d.slots.map((s, j) => (j === k ? { ...s, sound } : s));
 }
+function step(k: number, by: 1 | -1) {
+    setSound(k, stepSound(refs.value[k], props.drums.kept, by));
+}
+
+// The list a slot's name opens (the plan's item 29): the kit by kind, then the kept sounds; Esc or
+// a click elsewhere closes it
+const openList = ref<number | null>(null);
+const listGroups = computed(() => [
+    ...KIT_ROWS.map((r) => ({ kind: r.kind, items: r.ids.map((id) => ({ ref: kitRef(id), name: soundName(kitRef(id), []), hue: soundHue(kitRef(id)) })) })),
+    ...(props.drums.kept.length ? [{ kind: 'Kept', items: props.drums.kept.map((k) => ({ ref: k.id, name: k.name, hue: soundHue(k.id) })) }] : []),
+]);
+function choose(k: number, sound: string) {
+    setSound(k, sound);
+    openList.value = null;
+}
+const closeList = () => { openList.value = null; };
+const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && openList.value != null) openList.value = null; };
+onMounted(() => { document.addEventListener('click', closeList); document.addEventListener('keydown', onKey); });
+onBeforeUnmount(() => { document.removeEventListener('click', closeList); document.removeEventListener('keydown', onKey); });
 
 // The pictures START
 const seconds = (d: SampleData) => decodedOf(d).length / d.sampleRate;
@@ -161,10 +191,10 @@ const pictures = computed(() => props.drums.slots.map((s, k) => picture(datas.va
 // The pictures END
 
 const used = computed(() => new Set(refs.value));
-const kitChips = computed(() => KIT_IDS.map((id) => {
+const kitChips = computed(() => KIT_ROWS.flatMap((r) => r.ids.map((id, i) => {
     const ref = kitRef(id);
-    return { ref, name: soundName(ref, []), hue: soundHue(ref), used: used.value.has(ref), picture: picture(props.kit?.[id] ?? null, 0, 1, 60) };
-}));
+    return { ref, name: soundName(ref, []), hue: soundHue(ref), used: used.value.has(ref), rowStart: i === 0, picture: picture(props.kit?.[id] ?? null, 0, 1, 60) };
+})));
 const keptChips = computed(() => props.drums.kept.map((k) => ({
     ref: k.id, name: k.name, hue: soundHue(k.id), used: used.value.has(k.id), picture: picture(k, 0, 1, 60),
 })));
@@ -242,6 +272,10 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
     cursor: pointer;
 }
 
+.dsl-stepper {
+    position: relative;
+}
+
 .dsl-val {
     flex: 1;
     min-width: 0;
@@ -249,8 +283,75 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
     text-overflow: ellipsis;
     white-space: nowrap;
     text-align: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
     font: 700 11px Cousine, ui-monospace, monospace;
     color: hsl(var(--h) 85% 72%);
+}
+
+.dsl-caret {
+    margin-left: 3px;
+    font-size: 8px;
+    opacity: .7;
+}
+
+/* The list a slot's name opens: over the card, the kit by kind in two columns, then the kept */
+.dsl-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: max(100%, 176px);
+    z-index: 20;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px;
+    padding: 6px;
+    max-height: 260px;
+    overflow-y: auto;
+    border-radius: 8px;
+    background: var(--pt-surface-2, #1c1530);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 255, 255, .08);
+}
+
+/* The right-hand slots' lists open leftwards, so they stay on the screen */
+.dsl-list.right {
+    left: auto;
+    right: 0;
+}
+
+.dsl-kind {
+    grid-column: 1 / -1;
+    margin-top: 2px;
+    font: 700 8px Cousine, ui-monospace, monospace;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--pt-text-dim, #b9a8d8);
+}
+
+.dsl-opt {
+    padding: 4px 6px;
+    border: 0;
+    border-radius: 5px;
+    background: var(--pt-inset, rgba(0, 0, 0, .3));
+    text-align: left;
+    font: 700 10px Cousine, ui-monospace, monospace;
+    color: var(--pt-text, #fff);
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dsl-opt:hover,
+.dsl-opt:focus-visible {
+    color: hsl(var(--h) 85% 72%);
+}
+
+.dsl-opt.on {
+    color: hsl(var(--h) 85% 72%);
+    box-shadow: inset 0 0 0 1px hsl(var(--h) 80% 60% / .7);
 }
 
 .dsl-screen {
@@ -376,6 +477,11 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
+}
+
+/* Each kind starts a row of the shelf (KIT_ROWS), so a kind with three leaves a gap */
+.ds-chip.row-start {
+    grid-column-start: 1;
 }
 
 .ds-chipwrap {
