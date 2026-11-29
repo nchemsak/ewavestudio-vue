@@ -3129,7 +3129,7 @@ test('the tape pedal: on the panel, saved, one undo step a change, reset by File
 	expect(await saved()).toEqual({ enabled: true, age: 1, wobble: 0, mode: 'vinyl', phone: false });
 
 	// The lever between the two words flips it
-	await tape.locator('.ms-slot').click();
+	await tape.locator('.mode-switch:not(.phone-switch) .ms-slot').click();
 	await expect(mode('Tape')).toHaveAttribute('aria-checked', 'true');
 	await page.waitForTimeout(SETTLED);
 
