@@ -56,28 +56,29 @@
 						</template>
 					</BassSound>
 				</div>
+				<!-- The Synth's Sound page (the plan's item 25, option A of three mockups): Envelope, Pitch and
+					 Filter are the desktop's screens, a finger dragging a grip (PR 107), their mini knobs larger
+					 beside them; under them the waves, the Sample strip, and FM over Unison, at a finger's size -->
 				<div v-else class="pl-sound">
-					<div class="pl-sound-row">
+					<div class="pl-sound-row pl-shapes">
 						<div class="module envelope">
-							<SectionWrap id="pl-envelope" title="Envelope" :modelValue="true">
-								<EnvelopeModule classic :color="'#4CAF50'" :showToggle="false" v-model:enabled="envelopeEnabled"
-									v-model:attackMs="ampEnvAttackMs" v-model:decayMs="ampEnvDecayMs" />
-							</SectionWrap>
+							<EnvelopeModule :color="'#4CAF50'" :showToggle="false" v-model:enabled="envelopeEnabled"
+								v-model:attackMs="ampEnvAttackMs" v-model:decayMs="ampEnvDecayMs" />
 						</div>
 						<div class="module pitch-env">
-							<PitchEnvModule classic :enabled="pitchEnvEnabled" v-model:semitones="pitchEnvSemitones"
-								v-model:decayMs="pitchEnvDecayMs" v-model:mode="pitchMode"" />
+							<PitchEnvModule :enabled="pitchEnvEnabled" v-model:semitones="pitchEnvSemitones"
+								v-model:decayMs="pitchEnvDecayMs" v-model:mode="pitchMode" />
 						</div>
 						<div class="module filter">
-							<SectionWrap class="filter-card" id="pl-filter" title="Filter" :modelValue="true">
+							<FilterModule :color="'#FF5722'" :showToggle="false" v-model:enabled="filterEnabled"
+								v-model:cutoff="filterCutoff" v-model:resonance="filterResonance"
+								v-model:envAmount="filterEnvAmount" v-model:envDecayMs="filterEnvDecayMs"
+								:lfoView="lfoView" :spectrum="viewSource">
 								<template #tools>
 									<VelSwitch v-model="velocityRouting.cutoff.value" :name="VEL_SWITCHES.cutoff.label" :tip="VEL_SWITCHES.cutoff.tip" :disabled="!filterEnabled"
 									:note="velNote.key === 'cutoff' ? velNote.text : ''" @switched-on="onVelSwitchedOn('cutoff')" />
 								</template>
-								<FilterModule classic :color="'#FF5722'" :showToggle="false" v-model:enabled="filterEnabled"
-									v-model:cutoff="filterCutoff" v-model:resonance="filterResonance"
-									v-model:envAmount="filterEnvAmount" v-model:envDecayMs="filterEnvDecayMs" :lfoView="lfoView" />
-							</SectionWrap>
+							</FilterModule>
 						</div>
 					</div>
 					<div class="pl-sound-row">
@@ -3357,8 +3358,8 @@ const phoneCtx = reactive({
 // Envelope card's curve, EnvelopeModule): the one-shot the Export dialog would make
 // (renderHit() in exportFiles.ts), rendered offline again whenever the sound changes, one render
 // at a time (a change during one renders once more after it), once the settings have been
-// still for HIT_SETTLE_MS. Not in phone mode, whose Sound
-// page has the classic Envelope card; it renders on leaving phone mode.
+// still for HIT_SETTLE_MS. Not in phone mode (its Envelope screen has none, to spare a
+// phone the renders); it renders on leaving phone mode.
 
 // The hit: the one-shot's note (the key's root in the pads' octave) on the main wave
 const hitHz = computed(() => midiToHz(midiNoteOf(currentDefaultHz.value)));
@@ -4065,11 +4066,14 @@ async function recordSample() {
 .pl-bass-sound .pl-mix { display: flex; flex-direction: column; gap: 2px; }
 .pl-bass-sound .pl-mix .bs-kcap { display: flex; align-items: center; gap: 6px; font: 700 9px Cousine, ui-monospace, monospace;
 	letter-spacing: .1em; text-transform: uppercase; color: var(--pt-text-dim, #b9a8d8); }
+/* The Synth's Sound page (item 25, option A): the screens over the waves and FM | Unison,
+   filling the page (nothing scrolls at 568 × 320) */
 .pl-sound {
 	display: grid;
-	gap: 8px;
+	grid-template-rows: minmax(0, 1fr) minmax(0, 1.2fr);
+	gap: 6px;
 	height: 100%;
-	align-content: center;
+	min-height: 0;
 }
 /* Drums' Sound page (PR 121): the four slot cards and Mix in one row */
 .pl-drum-sound { height: 100%; min-height: 0; }
@@ -4084,39 +4088,95 @@ async function recordSample() {
 	color: var(--pt-text-dim, #b9a8d8); }
 
 .pl-sound-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+	gap: 6px;
+	min-height: 0;
+}
+
+.pl-sound-row.pl-shapes {
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr);
+}
+
+.pl-sound .module {
 	display: flex;
-	gap: 8px;
-	align-items: stretch;
-}
-
-.pl-sound-row > * {
-	flex: 1 1 0;
+	flex-direction: column;
 	min-width: 0;
+	min-height: 0;
 }
 
-.pl-sound-row > .filter {
-	flex-grow: 1.6;
+.pl-sound .module> :deep(.pt-card) {
+	flex: 1;
+	min-height: 0;
+	margin: 0;
+	display: flex;
+	flex-direction: column;
 }
 
-.pl-sound-row > .pl-waves {
-	flex-grow: 1.35;
+/* The screens: smaller titles, grips a finger can see, mini knobs at 34 px (26 on the desktop) */
+.pl-shapes :deep(.sp-card) {
+	padding: 6px 8px;
+}
+
+.pl-shapes :deep(.sp-pad) {
+	min-height: 0;
+}
+
+.pl-shapes :deep(.sp-title) {
+	font-size: 9px;
+	letter-spacing: 0.06em;
+}
+
+.pl-shapes :deep(.sp-title small) {
+	font-size: 8px;
+	letter-spacing: 0;
+}
+
+/* A narrow screen's readout wraps rather than running off its left edge */
+.pl-shapes :deep(.sp-title.right) {
+	left: 4px;
+	right: 4px;
+	white-space: normal;
+}
+
+.pl-shapes :deep(.sp-handle) {
+	width: 16px;
+	height: 16px;
+	margin: -8px 0 0 -8px;
+}
+
+.pl-shapes :deep(.sp-minis) {
+	gap: 0 6px;
+}
+
+.pl-shapes :deep(.sp-mini .knob-wrapper) {
+	zoom: 1.3;
+}
+
+.pl-sound :deep(.sp-mini > span:not(.custom-tooltip)) {
+	font-size: 10px;
+}
+
+.pl-sound-row> .pl-waves {
 	display: grid;
 	align-content: center;
 	gap: 6px;
-	padding: 8px;
+	padding: 6px 8px;
+	min-width: 0;
 }
 
 /* The eight waves and Random (two keys wide), five across */
 .pl-wave-grid {
 	display: grid;
 	grid-template-columns: repeat(5, minmax(0, 1fr));
-	gap: 6px;
+	gap: 5px;
 }
 
 .pl-wave-grid .pt-btn {
-	min-height: 28px;
-	font-size: 10.5px;
-	padding: 3px 2px;
+	min-height: 36px;
+	font-size: 10px;
+	letter-spacing: 0;
+	padding: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
@@ -4137,11 +4197,11 @@ async function recordSample() {
 	align-items: center;
 	justify-content: center;
 	gap: 5px;
-	min-height: 28px;
+	min-height: 36px;
 	border: 0;
 	border-radius: 8px;
 	font: inherit;
-	font-size: 10.5px;
+	font-size: 10px;
 	font-weight: 700;
 	letter-spacing: 0.04em;
 }
@@ -4163,29 +4223,64 @@ async function recordSample() {
 	opacity: 0.5;
 }
 
-/* The desktop's Sample strip, a little lower */
+/* The desktop's Sample strip, a little taller (44 px; 40 on the desktop) */
 .st-strip.pl-sample {
-	height: 36px;
+	height: 44px;
 	margin-top: 0;
 }
 
-/* FM over Unison, the desktop's cards without their screens */
+/* FM over Unison, the desktop's cards without their screens: keys 36 px tall, knobs 38 px */
 .pl-gens {
 	display: flex;
 	flex-direction: column;
-	justify-content: center;
+	gap: 6px;
+	min-height: 0;
+	container: pl-gens / inline-size;
+}
+
+
+.pl-gens> .module {
+	flex: 1 1 0;
+}
+
+.pl-gens :deep(.sp-unit > .sp-body) {
+	flex: 1;
+}
+
+.pl-gens :deep(.sp-compact .sp-face) {
+	padding: 4px 8px 4px 7px;
 	gap: 8px;
 }
 
-.pl-gens > .module {
-	flex: 1 1 0;
-	display: flex;
-	flex-direction: column;
-	min-height: 0;
+.pl-gens :deep(.sp-compact .sp-key) {
+	height: 36px;
+	font-size: 9px;
+	letter-spacing: 0;
 }
 
-.pl-gens > .module > :deep(.pt-card) {
-	flex: 1;
+.pl-gens :deep(.sp-compact .sp-ribbon) {
+	width: 30px;
+}
+
+.pl-gens :deep(.sp-compact .sp-minis) {
+	gap: 0 4px;
+}
+
+.pl-gens :deep(.sp-mini .knob-wrapper) {
+	zoom: 1.45;
+}
+
+/* A narrow phone (568 px): FM's four keys in a row would be 25 px wide, so two by two */
+@container pl-gens (max-width: 270px) {
+	.pl-gens :deep(.fm-unit .sp-keys) {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 3px;
+	}
+
+	.pl-gens :deep(.fm-unit.sp-compact .sp-key) {
+		height: 26px;
+	}
 }
 
 /* Mod: the desktop's LFO and Noise cards (PR 106) side by side, or one over the other on a

@@ -71,7 +71,11 @@ function nearGrip(e: PointerEvent): boolean {
 function onDown(e: PointerEvent) {
     if (props.disabled || e.button > 0) return;
     if (e.pointerType === 'touch' && !nearGrip(e)) return;
-    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    const el = e.currentTarget as HTMLElement;
+    el.setPointerCapture?.(e.pointerId);
+    // Marked at once (the class follows a tick later), so phone mode's swipe between pages,
+    // which hears this press next, leaves a drag on the screen alone
+    el.dataset.held = '';
     dragging.value = true;
     const p = point(e);
     emit('start', p);
@@ -88,7 +92,8 @@ function noop() {}
 function onTouchMove(e: TouchEvent) {
     if (dragging.value && e.cancelable) e.preventDefault();
 }
-function onUp() {
+function onUp(e: PointerEvent) {
+    delete (e.currentTarget as HTMLElement).dataset.held;
     if (!dragging.value) return;
     dragging.value = false;
     emit('end');

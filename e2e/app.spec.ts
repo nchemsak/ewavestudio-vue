@@ -6568,6 +6568,47 @@ test.describe('Phone mode', () => {
 		await expect(tab('Sound')).toHaveAttribute('aria-selected', 'true');
 	});
 
+	// The plan's item 25 (option A of three mockups): the Synth's Sound page has the desktop's
+	// Envelope, Pitch and Filter screens (a grip dragged), their mini knobs larger; the waves, the
+	// Sample strip, FM and Unison at a finger's size; nothing scrolls at the four sizes
+	test('item 25: the Sound page\'s screens and bigger controls', async ({ page }) => {
+		await page.getByRole('tab', { name: 'Sound', exact: true }).click();
+		const sound = page.locator('section[aria-label="Sound"]');
+		await expect(sound.locator('.sp-pad')).toHaveCount(3); // Envelope, Pitch, Filter; FM and Unison compact
+		const h = async (loc: import('@playwright/test').Locator) => {
+			const hs: number[] = [];
+			for (const el of await loc.all()) hs.push((await el.boundingBox())!.height);
+			return Math.min(...hs);
+		};
+		for (const [w, ht] of [[568, 320], [683, 331], [731, 331], [844, 390]]) {
+			await page.setViewportSize({ width: w, height: ht });
+			await page.waitForTimeout(150);
+			expect(await sound.evaluate((el) => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1), `fits at ${w}`).toBe(true);
+			expect(await h(sound.locator('.pl-wave-grid > button')), `wave keys at ${w}`).toBeGreaterThanOrEqual(35);
+			expect(await h(sound.locator('.pl-sample')), `sample strip at ${w}`).toBeGreaterThanOrEqual(43);
+			// FM's keys two by two on the first iPhone SE (26 px tall, twice as wide), else 36 px
+			expect(await h(sound.locator('.fm-unit .sp-key')), `FM keys at ${w}`).toBeGreaterThanOrEqual(w < 600 ? 25 : 35);
+			expect((await sound.locator('.fm-unit .sp-key').first().boundingBox())!.width, `FM key width at ${w}`).toBeGreaterThanOrEqual(34);
+			expect(await h(sound.locator('.uni-unit .sp-key')), `Unison keys at ${w}`).toBeGreaterThanOrEqual(35);
+			// The mini knobs: 34 px beside the screens, 38 under FM and Unison (26 on the desktop)
+			expect((await sound.getByRole('slider', { name: 'Attack' }).boundingBox())!.width, `Attack at ${w}`).toBeGreaterThanOrEqual(32);
+			expect((await sound.getByRole('slider', { name: 'Detune' }).boundingBox())!.width, `Detune at ${w}`).toBeGreaterThanOrEqual(36);
+		}
+		// The Filter screen's grip dragged left lowers the cutoff (a mouse; a finger takes it at the grip)
+		const cutoff = sound.getByRole('slider', { name: 'Cutoff' });
+		const before = Number(await cutoff.getAttribute('aria-valuenow'));
+		const pad = (await sound.locator('.module.filter .sp-pad').boundingBox())!;
+		const grip = (await sound.locator('.module.filter .sp-handle').first().boundingBox())!;
+		const [gx, gy] = [grip.x + grip.width / 2, grip.y + grip.height / 2];
+		await page.mouse.move(gx, gy);
+		await page.mouse.down();
+		await page.mouse.move(pad.x + pad.width * 0.2, gy, { steps: 5 });
+		await page.mouse.up();
+		// A sideways drag on a screen is the screen's, not a swipe to the next page
+		await expect(page.getByRole('tab', { name: 'Sound', exact: true })).toHaveAttribute('aria-selected', 'true');
+		expect(Number(await cutoff.getAttribute('aria-valuenow'))).toBeLessThan(before);
+	});
+
 	test('PR 88: the Pads page rotates and reverses the pattern', async ({ page }) => {
 		await phonePads(page).nth(0).click();
 		await expect(phonePads(page).nth(0)).toHaveAttribute('aria-pressed', 'true');
@@ -6649,7 +6690,9 @@ test.describe('Phone mode', () => {
 		// Sound: FM's and Unison's ribbons, keys and mini knobs (no screens)
 		await page.getByRole('tab', { name: 'Sound' }).click();
 		const sound = page.locator('section[aria-label="Sound"]');
-		await expect(sound.locator('.sp-pad')).toHaveCount(0);
+		// No screen on FM and Unison (compact); Envelope, Pitch and Filter have theirs since item 25
+		await expect(sound.locator('.sp-unit .sp-pad')).toHaveCount(0);
+		await expect(sound.locator('.sp-pad')).toHaveCount(3);
 		await sound.getByRole('switch', { name: 'FM' }).click();
 		await sound.getByRole('button', { name: 'Metal', exact: true }).click();
 		await expect(sound.getByRole('button', { name: 'Metal', exact: true })).toHaveAttribute('aria-pressed', 'true');

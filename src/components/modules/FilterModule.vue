@@ -2,54 +2,10 @@
 <!-- The Filter card (PR 77): a screen that draws the filter's response and can be dragged (the
      point sideways for Cutoff, up and down for Resonance; ShapePad.vue), dashed where the
      filter's envelope starts each note, with a mini knob for each of the four settings and
-     the VEL switch (the `tools` slot) beside it. `classic` is the card as it was, four knobs,
-     which the phone's Sound page keeps (inside its own SectionWrap). -->
+     the VEL switch (the `tools` slot) beside it. The phone's Sound page has it too since the
+     plan's item 25 (its `classic` card, four knobs, until then). -->
 <template>
-    <div v-if="classic" class="pt-subblock">
-        <div class="pt-knob-row">
-            <!-- Cutoff -->
-            <div class="position-relative text-center">
-                <Knob :value-text="`${Math.round(localCutoff)} Hz`" v-model="localCutoff" label="Cutoff" size="small" :min="minCutoff" :max="maxCutoff"
-                    :step="cutoffStep" :disabled="!localEnabled" :color="color"
-                    :modValue="lfoView?.cutoff ?? null" :modRange="lfoView?.cutoffRange ?? null"
-                    @knobStart="onKnobStart('cutoff')" @knobEnd="onKnobEnd" />
-                <span v-if="activeKnob === 'cutoff'" class="custom-tooltip">
-                    {{ Math.round(localCutoff) }} Hz
-                </span>
-            </div>
-
-            <!-- Resonance -->
-            <div class="position-relative text-center">
-                <Knob :value-text="`Q ${localResonance.toFixed(1)}`" v-model="localResonance" label="Resonance" size="small" :min="minResonance" :max="maxResonance"
-                    :step="resonanceStep" :disabled="!localEnabled" :color="color" @knobStart="onKnobStart('res')"
-                    @knobEnd="onKnobEnd" />
-                <span v-if="activeKnob === 'res'" class="custom-tooltip">
-                    Q: {{ localResonance.toFixed(1) }}
-                </span>
-            </div>
-
-            <!-- A hairline between the filter and its envelope -->
-            <div class="filter-divider" aria-hidden="true"></div>
-
-            <!-- Filter envelope: how far the cutoff jumps at each note (octaves, either way), and
-                 how fast it comes back -->
-            <div class="position-relative text-center">
-                <Knob v-model="envAmountModel" bipolar label="Env Amt" size="small" :min="-ENV_OCTAVES" :max="ENV_OCTAVES"
-                    :step="0.1" :value-text="envAmountText" :disabled="!localEnabled" :color="color"
-                    @knobStart="onKnobStart('envAmt')" @knobEnd="onKnobEnd" />
-                <span v-if="activeKnob === 'envAmt'" class="custom-tooltip">{{ envAmountTip }}</span>
-            </div>
-
-            <div class="position-relative text-center">
-                <Knob v-model="envDecayModel" label="Decay" size="small" :min="5" :max="2000" :step="1" taper="log"
-                    :value-text="`${Math.round(envDecayMs)} ms`" :disabled="!localEnabled" :color="color"
-                    @knobStart="onKnobStart('envDecay')" @knobEnd="onKnobEnd" />
-                <span v-if="activeKnob === 'envDecay'" class="custom-tooltip">{{ Math.round(envDecayMs) }} ms</span>
-            </div>
-        </div>
-    </div>
-
-    <section v-else class="pt-card sp-card filter-card" aria-label="Filter">
+    <section class="pt-card sp-card filter-card" aria-label="Filter">
         <div class="sp-body">
             <ShapePad :w="PAD_W" :h="PAD_H" title="Filter" :readout="`${Math.round(localCutoff)} Hz · Q ${localResonance.toFixed(1)}`"
                 :handles="handles" active="cutoff" :disabled="!localEnabled" @start="onKnobStart('cutoff')" @move="onPadMove" @end="onKnobEnd">
@@ -125,8 +81,7 @@ const props = withDefaults(
         // The LFO visualizer: when the LFO moves the cutoff, a dot on the Cutoff knob shows where
         // it has it now, over an arc for its whole swing (the knob itself stays where it's set)
         lfoView?: LfoView | null;
-        classic?: boolean;
-        // What sounds, drawn behind the curve (cardViews.ts); none on the phone's classic card
+        // What sounds, drawn behind the curve (cardViews.ts)
         spectrum?: ViewSource | null;
     }>(),
     {
@@ -138,8 +93,7 @@ const props = withDefaults(
         cutoffStep: 1,
         minResonance: 0.1,
         maxResonance: 20,
-        resonanceStep: 0.1,
-        classic: false
+        resonanceStep: 0.1
     }
 );
 
@@ -255,12 +209,3 @@ const lfoSpan = computed(() => {
 });
 const lfoX = computed(() => (props.lfoView?.cutoff != null && localEnabled.value ? freqX(props.lfoView.cutoff, PAD_W) : null));
 </script>
-
-<style scoped>
-.filter-divider {
-    align-self: stretch;
-    width: 1px;
-    margin: 4px 0;
-    background: var(--pt-hairline);
-}
-</style>

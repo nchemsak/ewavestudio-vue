@@ -433,11 +433,12 @@ const list = ref<null | 'sound' | 'pattern' | 'edit'>(null);
 // Humanize: a velocity shape for all 16 steps, one undo step
 function humanize(id: VelocityShapeId) { lane.value.velocities = velocityShape(id, lane.value.velocities.length); }
 
-// Swipe left or right between pages (not from a knob, a slider or an open sheet)
+// Swipe left or right between pages (not from a knob, a slider, an open sheet or a card's screen
+// that took the drag: item 25's Sound page)
 let swipe: null | { x: number; y: number } = null;
 function swipeStart(e: PointerEvent) {
 	const t = e.target as HTMLElement;
-	swipe = t.closest('[role="slider"], input, .pl-sheet, .pl-menu, .pl-pads, .pl-drums, .pl-drift, .df-xy') ? null : { x: e.clientX, y: e.clientY };
+	swipe = t.closest('[role="slider"], input, .pl-sheet, .pl-menu, .pl-pads, .pl-drums, .pl-drift, .df-xy, .sp-pad[data-held]') ? null : { x: e.clientX, y: e.clientY };
 }
 function swipeEnd(e: PointerEvent) {
 	if (!swipe) return;
