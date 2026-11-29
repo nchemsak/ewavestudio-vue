@@ -13,10 +13,14 @@
 <template>
     <aside class="pt-card machine-rail" aria-label="Machines">
         <div class="mr-monitor">
-            <div class="mr-screen">
+            <!-- A click switches the scope between the wave and XY (the plan's item 31): the left
+                 channel across, the right up -->
+            <button type="button" class="mr-screen mr-scope" role="switch" :aria-checked="scopeMode === 'xy'"
+                aria-label="XY scope" :title="scopeMode === 'xy' ? 'XY: left across, right up (click: wave)' : 'Wave (click: XY)'"
+                @click="toggleScope">
                 <canvas ref="scopeEl" aria-hidden="true"></canvas>
-                <span class="mr-label" aria-hidden="true">Scope</span>
-            </div>
+                <span class="mr-label" aria-hidden="true">{{ scopeMode === 'xy' ? 'XY · L → R ↑' : 'Scope' }}</span>
+            </button>
             <div class="mr-screen">
                 <canvas ref="specEl" aria-hidden="true"></canvas>
                 <span class="mr-label" aria-hidden="true">Spectrogram</span>
@@ -136,7 +140,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Knob from './Knob.vue';
 import { padHue } from '../lib/padColour';
-import { startScope, startSpectrogram } from './monitorViews';
+import { startScope, startSpectrogram, type ScopeMode, type StereoScope } from './monitorViews';
+import { storageKey } from '../lib/storage/namespace';
 import { meterLeds } from '../lib/meter';
 
 export type RailMachine = {
@@ -154,6 +159,7 @@ export type RailMachine = {
 
 const props = defineProps<{
     analyser: AnalyserNode;
+    stereo?: StereoScope;   // the output's left and right, for the XY scope
     sampleRate: number;
     active: () => boolean;  // whether anything sounds (the screens rest otherwise)
     // One row per machine: its steps, their pitches (in the pads' colours: Bass's are drawn two
@@ -248,11 +254,22 @@ function meterLoop() {
 onMounted(() => { meterFrame = requestAnimationFrame(meterLoop); });
 onBeforeUnmount(() => cancelAnimationFrame(meterFrame));
 
+// Wave or XY: this browser's choice, remembered (not a project's)
+const SCOPE_KEY = storageKey('scope-mode');
+function savedScope(): ScopeMode {
+    try { return localStorage.getItem(SCOPE_KEY) === 'xy' ? 'xy' : 'wave'; } catch { return 'wave'; }
+}
+const scopeMode = ref<ScopeMode>(savedScope());
+function toggleScope() {
+    scopeMode.value = scopeMode.value === 'xy' ? 'wave' : 'xy';
+    try { localStorage.setItem(SCOPE_KEY, scopeMode.value); } catch { /* not kept */ }
+}
+
 const scopeEl = ref<HTMLCanvasElement | null>(null);
 const specEl = ref<HTMLCanvasElement | null>(null);
 const stops: (() => void)[] = [];
 onMounted(() => {
-    if (scopeEl.value) stops.push(startScope(scopeEl.value, props.analyser, props.active));
+    if (scopeEl.value) stops.push(startScope(scopeEl.value, props.analyser, props.active, () => scopeMode.value, props.stereo));
     if (specEl.value) stops.push(startSpectrogram(specEl.value, props.analyser, props.sampleRate, props.active));
 });
 onBeforeUnmount(() => stops.forEach((s) => s()));
@@ -296,6 +313,21 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     background: var(--mr-lcd-bg);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 2px 10px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(0, 0, 0, 0.45);
     overflow: hidden;
+}
+
+.mr-scope {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+}
+
+.mr-scope:focus-visible {
+    outline: 2px solid var(--pt-accent, #ff4fd8);
+    outline-offset: 2px;
 }
 
 .mr-screen canvas {

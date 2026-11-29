@@ -224,7 +224,7 @@ src/components/
                          those cards' shared styles (see "The shape cards")
   cardViews.ts           The views in the cards: the spectrum behind Filter's curve, the hit
                          behind Envelope's (pure helpers and drawing)
-  monitorViews.ts        The rail's scope and spectrogram (pure helpers and drawing loops)
+  monitorViews.ts        The rail's scope (Wave or XY) and spectrogram (pure helpers and drawing loops)
   spectrumView.ts        Reading the spectrum: a band's level, peak hold
   hitView.ts             The hit: how long to render it, its columns, its length and peak
   LfoModKnob.vue         A Knob that draws the LFO visualizer's dot and arc itself (the Volume knob)
@@ -1136,6 +1136,20 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   squeezed the low notes into its bottom rows), each frequency in its pad's colour (see below).
   They draw only while something sounds (playing, or a note in the last 1.5 s:
   `viewSource.active`); at rest the scope is a flat line and the spectrogram keeps its picture.
+- **The XY scope** (PR 148, the plan's item 31): a click on the scope (a `role="switch"` button,
+  "XY scope") switches it between the wave and **XY**: the left channel across, the right up
+  (`xyPoint()` in `monitorViews.ts`, unit-tested), each to its own half of the screen through one
+  soft curve (`tanh`, `XY_GAIN` 2.5), so a quiet sound fills it and a loud one stays inside it.
+  A mono sound is a line on the rising diagonal (drawn faintly as a guide, with the centre
+  lines), a wide one (Unison, ping-pong, Drift's spread) a shape round it, a reverb a ball; a
+  line on the falling diagonal would cancel summed to mono. Each frame fades the last (a
+  phosphor's trail); at rest a dot in the middle. Its label reads "XY · L → R ↑". The engine
+  splits the view tap into two analysers for it (`stereoScope` in `liveEngine.ts`; the others
+  sum the channels). Which view is this browser's (`localStorage` `scope-mode`), not a
+  project's; phone mode's tiny scope stays a wave. The screen is a wide strip, so shapes are
+  stretched, and under 1200 px (the scope 26 px tall) flat; still mono or not at a glance. A
+  browser test checks the switch, a mono sound on the diagonal and Unison off it, and that it's
+  remembered.
 - **The spectrum behind the Filter card's curve** (`startSpectrumUnderlay()` in `cardViews.ts`,
   FilterModule's `spectrum` prop, ShapePad's `under` slot): the live spectrum, faint, on the
   card's own 20 Hz–20 kHz log axis (`spectrumColumns()`, each column the loudest bin in its
@@ -2648,7 +2662,7 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   has been opened in this browser: no starter beat), `reset-ui-next`
   (one-shot flag that ProjectControls sets to reset the UI on New Project), `seqOpen`, `ui-theme`,
   `midi-map` (MIDI learn's links, see "MIDI learn"), `mm-generated` (Generate has been
-  pressed: no more hint, see "Melody Maker").
+  pressed: no more hint, see "Melody Maker"), `scope-mode` (the rail's scope: `wave` or `xy`).
 - `instruments[]` holds only the synth lane (`synth-voice`) since PR 120, which removed the
   hidden kick, snare, hihat and custom sample lanes. An older project's lanes of those names
   aren't loaded: if it has no `drums` group, their steps, velocities and mutes go into the Drums
@@ -3049,11 +3063,9 @@ keyboard), PR 142, and 25 (the phone's Sound page), PR 143.
 was kept below) and a list of the maintainer's own. The physics words name features, never
 existing controls (plain names, as RND → Random), and each feature goes where it acts, not into
 a Quantum section. Its first items were 27 (phone fixes), PR 144, 28 (desktop polish),
-PR 145, 29 (the drum kit), PR 146, and 30 (patterns without Gallop), PR 147.
+PR 145, 29 (the drum kit), PR 146, 30 (patterns without Gallop), PR 147, and 31 (the XY scope),
+PR 148.
 
-31. **XY scope:** a click on the rail's scope switches Wave | XY (left channel across, right up:
-    a line for mono, shapes for Unison, ping-pong, Drift's spread, a ball for reverb; a line
-    tilted the other way means it would cancel in mono). Wave first; the spectrogram stays.
 32. **Play and REC** (mockups for both: a ring of 16 LEDs round Play following the step, a window
     with the live wave, or the logo's sun pulsing on the beat; Play keeps its size and gradient),
     then **Record a take**: REC arms, recording starts with Play (or at the next bar while
@@ -3421,6 +3433,7 @@ Done:
 | 145 | Desktop polish (the plan's item 28): the lo-fi pedal's PHONE is the same slide switch as TAPE \| VINYL (PHONE over the lever over OFF), level with it, on the deck and the stomp box (it was the pedals' small toggle, smaller and higher), both standing upright on the deck at every width; the rail's tooltips are short ("Mute Bass", "FX on", "Solo", "Pedals 100%", "Chain on"), and its Level and Pedals knobs pop up their percentage while turned, as the pedals' do. |
 | 146 | The drum kit (the plan's item 29): three new sounds picked by ear from an audition page of three crashes and three chinas, a **Crash** (a slower, darker bloom) and a **China** (trashy) with the hats and a **Pang** (a sharp china hit) ending the snares; Metal and Tin hat no longer offered (a project that uses them still plays them); the Sounds shelf a row per kind (kicks, snares, percussion, cymbals); a click on a slot's sound name opens the list, by kind. The kit's download is 726 kB (377 before). |
 | 147 | Patterns without Gallop (the plan's item 30), picked by ear from an audition page of the app's own exports: the Synth's Gallop became **Bounce** (octave stabs on the off-beats over the root on the beats; over Stutter), Bass's **Rolling** (three of every four 16ths, leaving the beat to the kick; over 808), and the Drums' **Follow**, a beat worked out from the Bass machine's pattern when pressed: the kick with its notes on 1 and 3 (four on the floor under a rolling or off-beat bass), the snare on 2 and 4, the hats in the gaps, a loud hat where an accented note pushes off the beat. |
+| 148 | The XY scope (the plan's item 31): a click on the rail's scope switches it between the wave and XY, the left channel across and the right up (a mono sound a line on the rising diagonal, a wide one a shape round it, a reverb a ball, a line on the falling diagonal one that would cancel in mono), each frame fading behind the next; remembered in this browser. The engine taps the output's two channels for it. |
 | 141 | The phone's Pads page (the plan's item 23; option B of three mockups): its right-hand column's controls 44 px tall (40 on a phone 320 px tall; 19 to 28 px buttons before), the steppers' arrows on every phone; a **channel strip** at its top, the same on every machine: the LED and name (on / off), a Level slider, the meter; Oct, Shift, Reverse and Humanize (Drift: Bars and Copy) in an **Edit** sheet with big named buttons. The top bar no longer moves when the page changes: the scope and the tiny pads are both 70 px wide (the maintainer's catch). |
 | 140 | The phone's menu and tabs (the plan's item 22; option C of three mockups, the tabs the maintainer's idea): ☰ at the top bar's left end opens the menu as the whole screen: the name, Save and ✕ on top, eight big tiles (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view, Reset…) over the theme, and the saved projects beside them, always shown (a tap opens one, 🗑 deletes); no more File menu inside a drawer. The scope shows on the Pads page only and the tiny pads on the others, and the tabs are tighter, so they read Pads, Sound, Mod, FX, Key at every width (P S M F K on smaller phones before), with an icon beside each on the larger phones. |
 | 139 | Drift's Octave and Voicing (the plan's item 21): Octave −1 / 0 / +1 moves the chord; Voicing Close (as the plates stack, as before), Open (every other note an octave up) or Low root (the chord's root doubled an octave down); both engines, the previews and the MIDI file, by runs of pitches so a shared note still carries on; keys in a "Chord" group beside In bars; saved with Drift's sound (older projects: 0, Close), drawn last by the dice. |

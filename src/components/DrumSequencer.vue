@@ -256,7 +256,7 @@
 			<!-- The machine rail (PR 108, where the big screen was): the scope and the spectrogram,
 				 then a row per machine (only Rhythm, the synth lane, so far: its LED mutes it, its
 				 level is the lane's volume, its steps in their colours) -->
-			<MachineRail v-if="synthInstrument" class="ds-rail" :analyser="analyser" :sampleRate="audioCtx.sampleRate"
+			<MachineRail v-if="synthInstrument" class="ds-rail" :analyser="analyser" :stereo="stereoScope" :sampleRate="audioCtx.sampleRate"
 				:active="viewSource.active" :machines="railMachines" :chosen="machine"
 				:currentStep="currentStep" :playing="isPlaying" @toggle-mute="onRailMute" @update:level="onRailLevel"
 				@update:pedals="(id: string, v: number) => { if (id === 'drift') drift.pedals = v; else if (id === 'drums') drums.pedals = v; else if (id === 'bass') bassLane.pedals = v; else rhythmPedals = v; }" :meter="machineLevel"
@@ -2464,6 +2464,7 @@ const {
 	audioCtx,
 	analyser,
 	fineAnalyser,
+	stereoScope,
 	isPlaying,
 	currentStep,
 	playSynthNote,

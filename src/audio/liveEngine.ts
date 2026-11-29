@@ -162,6 +162,17 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// A finer one for the spectrum behind the Filter card's curve and the Melody Maker's tuner:
 	// 8192 points, about 6 Hz a bin at 48 kHz, so the low end is drawn and not a wall of empty
 	// columns (PR 108; the big screen's Spectrum read the 2048-point one, about 23 Hz a bin)
+	// The XY scope's two channels (the plan's item 31): the tap split, an analyser per side
+	// (the analysers above sum them to one)
+	const scopeSplit = audioCtx.createChannelSplitter(2);
+	viewTap.connect(scopeSplit);
+	const scopeLeft = audioCtx.createAnalyser();
+	const scopeRight = audioCtx.createAnalyser();
+	scopeLeft.fftSize = scopeRight.fftSize = 2048;
+	scopeSplit.connect(scopeLeft, 0);
+	scopeSplit.connect(scopeRight, 1);
+	const stereoScope = { left: scopeLeft, right: scopeRight };
+
 	const fineAnalyser = audioCtx.createAnalyser();
 	fineAnalyser.fftSize = 8192;
 	viewTap.connect(fineAnalyser);
@@ -1419,6 +1430,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		audioCtx,
 		analyser,
 		fineAnalyser,
+		stereoScope,
 		isPlaying,
 		currentStep,
 		playSynthNote,

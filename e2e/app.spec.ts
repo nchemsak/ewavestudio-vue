@@ -345,6 +345,63 @@ test('the machine rail: its screens draw while something plays, and Rhythm mutes
 	await expect(level).toHaveAttribute('data-midi-id', 'synth.volume');
 });
 
+test('the XY scope (item 31): a click on the rail\'s scope switches Wave | XY, remembered; a mono sound on the diagonal, unison off it', async ({ page }) => {
+	const xy = rail(page).getByRole('switch', { name: 'XY scope' });
+	await expect(xy).toHaveAttribute('aria-checked', 'false');
+	await expect(xy.locator('.mr-label')).toHaveText('Scope');
+	await xy.click();
+	await expect(xy).toHaveAttribute('aria-checked', 'true');
+	await expect(xy.locator('.mr-label')).toHaveText('XY · L → R ↑');
+	// The share of the lit pixels (well over the screen's own background, so not the faint guides) that
+	// sit on the rising diagonal, where left = right
+	// Ten frames 100 ms apart, the middle left out (a quiet moment's dot is on every line)
+	const frame = () => xy.locator('canvas').evaluate((el: HTMLCanvasElement) => {
+		const ctx = el.getContext('2d')!;
+		const W = el.width, H = el.height;
+		const { data } = ctx.getImageData(0, 0, W, H);
+		const bg = [data[0], data[1], data[2]];
+		const pad = 3 * (window.devicePixelRatio || 1);
+		let lit = 0, near = 0;
+		for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+			const i = (y * W + x) * 4;
+			if (Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]) <= 180) continue;
+			const u = (x - W / 2) / (W / 2 - pad), v = -(y - H / 2) / (H / 2 - pad);
+			if (Math.abs(u) < 0.1 && Math.abs(v) < 0.2) continue;
+			lit++;
+			if (Math.abs(u - v) < 0.12) near++;
+		}
+		return { lit, near };
+	});
+	const onDiagonal = async () => {
+		let lit = 0, near = 0;
+		for (let k = 0; k < 10; k++) {
+			const f = await frame();
+			lit += f.lit; near += f.near;
+			await page.waitForTimeout(100);
+		}
+		return { lit, share: lit ? near / lit : 0 };
+	};
+	await turnOnPads(page, [0, 2, 4, 6, 8, 10, 12, 14]);
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await page.waitForTimeout(1200);
+	const mono = await onDiagonal();
+	expect(mono.lit, 'the XY view draws while playing').toBeGreaterThan(30);
+	expect(mono.share, 'a mono sound is the rising diagonal').toBeGreaterThan(0.9);
+	// Unison spreads the voices left to right: the shape leaves the diagonal
+	await page.getByRole('switch', { name: 'Unison' }).click();
+	await page.waitForTimeout(1200);
+	const wide = await onDiagonal();
+	expect(wide.share, 'a wide sound leaves the diagonal').toBeLessThan(mono.share - 0.2);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+
+	// Remembered in this browser, and back to the wave with another click
+	await page.reload();
+	await expect(rail(page).getByRole('switch', { name: 'XY scope' })).toHaveAttribute('aria-checked', 'true');
+	await rail(page).getByRole('switch', { name: 'XY scope' }).click();
+	await expect(rail(page).getByRole('switch', { name: 'XY scope' })).toHaveAttribute('aria-checked', 'false');
+	await expect(rail(page).locator('.mr-scope .mr-label')).toHaveText('Scope');
+});
+
 test('the hit is drawn behind the Envelope card\'s curve, redrawn as the sound changes', async ({ page }) => {
 	const caption = hitCaption(page);
 	const drawn = () => hitCanvas(page).evaluate((c: HTMLCanvasElement) => c.toDataURL());
