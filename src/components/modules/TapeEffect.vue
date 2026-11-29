@@ -28,8 +28,16 @@
                     <span class="ms-slot" aria-hidden="true" @click="flipMode"><span class="ms-lever"></span></span>
                 </div>
 
-                <PedalSwitch v-model="localPhone" label="PHONE" aria-label="Phone line"
-                    title="Phone: only the band a telephone carries, 300 Hz–3.4 kHz, in mono" :disabled="!localEnabled" />
+                <!-- PHONE: the same slide switch as TAPE | VINYL (the plan's item 28; the pedals' small
+                     toggle until then, smaller and higher), PHONE over the lever over OFF: up is on -->
+                <button type="button" role="switch" class="mode-switch phone-switch" :class="{ disabled: !localEnabled, on: localPhone }"
+                    :aria-checked="localPhone ? 'true' : 'false'" aria-label="Phone line"
+                    title="Phone: only the band a telephone carries, 300 Hz–3.4 kHz, in mono"
+                    :disabled="!localEnabled" @click="localPhone = !localPhone">
+                    <span class="ms-word ms-on" :class="{ lit: localPhone }" aria-hidden="true">PHONE</span>
+                    <span class="ms-slot" aria-hidden="true"><span class="ms-lever"></span></span>
+                    <span class="ms-word ms-off" :class="{ lit: !localPhone }" aria-hidden="true">OFF</span>
+                </button>
             </div>
 
             <div class="panel-seam" aria-hidden="true">
@@ -65,7 +73,6 @@
 import { ref, watch } from 'vue';
 import Knob from '../Knob.vue';
 import KnobGroup from '../KnobGroup.vue';
-import PedalSwitch from './PedalSwitch.vue';
 import { TAPE_DEFAULTS, TAPE_MODES, clampTapeMode, type TapeMode } from '../../audio/tape';
 
 const props = withDefaults(
@@ -282,7 +289,7 @@ watch(() => props.phone, (v) => { localPhone.value = !!v; });
     transition: left 0.08s ease-out;
 }
 
-.mode-vinyl .ms-lever {
+.mode-vinyl .mode-switch:not(.phone-switch) .ms-lever {
     left: 13px;
 }
 
@@ -306,17 +313,49 @@ watch(() => props.phone, (v) => { localPhone.value = !!v; });
     border-radius: 4px;
 }
 
-/* PHONE: in the corner beside TAPE | VINYL, as CRUSH sits beside the overdrive's TONE */
-.pedal-switch {
-    position: static;
+/* PHONE (the plan's item 28): the same slide switch as TAPE | VINYL, in the cell beside it, at
+   the same height. Its words: PHONE where TAPE is, OFF where VINYL is; the lever up while on */
+.phone-switch {
     grid-area: sw;
-    justify-self: center;
-    align-self: end;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
 }
 
-.is-deck .pedal-switch {
-    align-self: center;
+.phone-switch .ms-on {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: end;
+}
+
+.phone-switch .ms-off {
+    grid-column: 3;
+    grid-row: 1;
     justify-self: start;
+}
+
+.phone-switch .ms-word {
+    pointer-events: none;
+}
+
+.phone-switch .ms-word.lit {
+    opacity: 1;
+}
+
+/* Off: the lever on OFF's side (right on the deck, down on the stomp box) */
+.phone-switch:not(.on) .ms-lever {
+    left: 13px;
+}
+
+.phone-switch.disabled {
+    cursor: default;
+}
+
+.phone-switch:focus-visible {
+    outline: 2px solid hsl(var(--pt-accent) 80% 60%);
+    outline-offset: 1px;
+    border-radius: 4px;
 }
 
 /* On the stomp box TAPE | VINYL shares its row with PHONE, so it stands upright: TAPE over
@@ -334,6 +373,24 @@ watch(() => props.phone, (v) => { localPhone.value = !!v; });
     grid-column: 1;
     justify-self: center;
 }
+
+.is-pedal .phone-switch {
+    grid-template-columns: auto;
+    justify-items: center;
+    row-gap: 3px;
+    width: auto;
+    padding: 6px 0 0;
+}
+
+.is-pedal .phone-switch .ms-on,
+.is-pedal .phone-switch .ms-off {
+    grid-column: 1;
+    justify-self: center;
+}
+
+.is-pedal .phone-switch .ms-on { grid-row: 1; }
+.is-pedal .phone-switch .ms-slot { grid-column: 1; grid-row: 2; transform: rotate(90deg); margin: 4px 0; }
+.is-pedal .phone-switch .ms-off { grid-row: 3; }
 
 .is-pedal .ms-tape { grid-row: 1; }
 .is-pedal .ms-slot { grid-column: 1; grid-row: 2; transform: rotate(90deg); margin: 4px 0; }
@@ -617,6 +674,11 @@ watch(() => props.phone, (v) => { localPhone.value = !!v; });
     align-self: center;
     min-height: 0;
     padding: 0;
+}
+
+.is-deck .phone-switch {
+    justify-self: start;
+    width: auto;
 }
 
 /* A narrow deck (a phone held upright: about 336 px) makes room for PHONE: a smaller window,

@@ -29,55 +29,67 @@
             <div v-for="m in rows" :key="m.id" class="mr-row" :class="{ 'is-chosen': m.id === chosen, 'is-soloed-out': m.soloedOut }" role="listitem"
                 @click="onRowClick(m.id, $event)">
                 <button type="button" class="mr-led" :class="{ lit: !m.muted }" role="switch" :aria-checked="!m.muted"
-                    :aria-label="`${m.name} on`" :title="m.muted ? `${m.name} is muted: click to hear it` : `Mute ${m.name}`"
+                    :aria-label="`${m.name} on`" :title="m.muted ? `Unmute ${m.name}` : `Mute ${m.name}`"
                     @click="emit('toggle-mute', m.id)"></button>
                 <button type="button" class="mr-name" :aria-pressed="m.id === chosen ? 'true' : 'false'"
-                    :aria-label="`Show ${m.name}`" :title="m.id === chosen ? `The pads and Sound show ${m.name}` : `Show ${m.name} on the pads and in Sound`"
+                    :aria-label="`Show ${m.name}`" :title="`Show ${m.name}`"
                     @click="emit('choose', m.id)">{{ m.name }}</button>
                 <!-- Its level as it plays: eight LEDs, the last two amber (meterLeds) -->
                 <span class="mr-meter" role="meter" :aria-label="`${m.name} level meter`" aria-valuemin="0" aria-valuemax="8"
                     :aria-valuenow="lit[m.id] ?? 0"><b v-for="n in 8" :key="n" :class="{ on: n <= (lit[m.id] ?? 0), hot: n >= 7 }"></b></span>
-                <div class="mr-level">
+                <!-- Level and Pedals (the plan's item 28): a short title, and while turned the value pops
+                     up over the knob, as on the pedals -->
+                <div class="mr-level" :title="`Level ${pct(m.level)}`">
+                    <span v-if="turning === `${m.id}:level`" class="mr-pop">{{ pct(m.level) }}</span>
                     <!-- One knob per machine in the source: MIDI learn's ids must each be on one knob -->
                     <Knob v-if="m.id === 'rhythm'" midi-id="synth.volume" :modelValue="m.level" @update:modelValue="(v: number) => emit('update:level', m.id, v)"
                         :label="`${m.name} level`" hideLabel size="mini"
-                        :value-text="`${Math.round(m.level * 100)}%`" :min="0" :max="1" :step="0.01" :useThemeArc="true" />
+                        :value-text="`${Math.round(m.level * 100)}%`" :min="0" :max="1" :step="0.01" :useThemeArc="true"
+                        @knobStart="turning = `${m.id}:level`" @knobEnd="turning = null" />
                     <Knob v-else-if="m.id === 'drift'" midi-id="drift.level" :modelValue="m.level" @update:modelValue="(v: number) => emit('update:level', m.id, v)"
                         :label="`${m.name} level`" hideLabel size="mini"
-                        :value-text="`${Math.round(m.level * 100)}%`" :min="0" :max="1" :step="0.01" :useThemeArc="true" />
+                        :value-text="`${Math.round(m.level * 100)}%`" :min="0" :max="1" :step="0.01" :useThemeArc="true"
+                        @knobStart="turning = `${m.id}:level`" @knobEnd="turning = null" />
                     <Knob v-else-if="m.id === 'drums'" midi-id="drums.level" :modelValue="m.level" @update:modelValue="(v: number) => emit('update:level', m.id, v)"
                         :label="`${m.name} level`" hideLabel size="mini"
-                        :value-text="`${Math.round(m.level * 100)}%`" :min="0" :max="1" :step="0.01" :useThemeArc="true" />
+                        :value-text="`${Math.round(m.level * 100)}%`" :min="0" :max="1" :step="0.01" :useThemeArc="true"
+                        @knobStart="turning = `${m.id}:level`" @knobEnd="turning = null" />
                     <Knob v-else midi-id="bass.level" :modelValue="m.level" @update:modelValue="(v: number) => emit('update:level', m.id, v)"
                         :label="`${m.name} level`" hideLabel size="mini"
-                        :value-text="`${Math.round(m.level * 100)}%`" :min="0" :max="1" :step="0.01" :useThemeArc="true" />
+                        :value-text="`${Math.round(m.level * 100)}%`" :min="0" :max="1" :step="0.01" :useThemeArc="true"
+                        @knobStart="turning = `${m.id}:level`" @knobEnd="turning = null" />
                 </div>
                 <!-- Pedals: how much of it goes through the pedals; the rest skips them -->
-                <div class="mr-level" :title="m.id === 'drift' ? `Drift into the reverb: ${Math.round(m.pedals * 100)}% (Drift skips the overdrive and delay)` : `${m.name} into the pedals: ${Math.round(m.pedals * 100)}% (the rest skips the overdrive, delay and reverb)`">
+                <div class="mr-level" :title="m.id === 'drift' ? `Reverb ${pct(m.pedals)}` : `Pedals ${pct(m.pedals)}`">
+                    <span v-if="turning === `${m.id}:pedals`" class="mr-pop">{{ pct(m.pedals) }}</span>
                     <!-- Drift goes straight to the reverb: its Pedals is its reverb send -->
                     <Knob v-if="m.id === 'drift'" midi-id="drift.pedals" :modelValue="m.pedals" @update:modelValue="(v: number) => emit('update:pedals', m.id, v)"
                         label="Drift into the reverb" hideLabel size="mini"
-                        :value-text="`${Math.round(m.pedals * 100)}%`" :min="0" :max="1" :step="0.01" :useThemeArc="true" />
+                        :value-text="`${Math.round(m.pedals * 100)}%`" :min="0" :max="1" :step="0.01" :useThemeArc="true"
+                        @knobStart="turning = `${m.id}:pedals`" @knobEnd="turning = null" />
                     <Knob v-else-if="m.id === 'rhythm'" midi-id="synth.pedals" :modelValue="m.pedals" @update:modelValue="(v: number) => emit('update:pedals', m.id, v)"
                         :label="`${m.name} into the pedals`" hideLabel size="mini"
-                        :value-text="`${Math.round(m.pedals * 100)}%`" :min="0" :max="1" :step="0.01" :useThemeArc="true" />
+                        :value-text="`${Math.round(m.pedals * 100)}%`" :min="0" :max="1" :step="0.01" :useThemeArc="true"
+                        @knobStart="turning = `${m.id}:pedals`" @knobEnd="turning = null" />
                     <Knob v-else-if="m.id === 'drums'" midi-id="drums.pedals" :modelValue="m.pedals" @update:modelValue="(v: number) => emit('update:pedals', m.id, v)"
                         :label="`${m.name} into the pedals`" hideLabel size="mini"
-                        :value-text="`${Math.round(m.pedals * 100)}%`" :min="0" :max="1" :step="0.01" :useThemeArc="true" />
+                        :value-text="`${Math.round(m.pedals * 100)}%`" :min="0" :max="1" :step="0.01" :useThemeArc="true"
+                        @knobStart="turning = `${m.id}:pedals`" @knobEnd="turning = null" />
                     <Knob v-else midi-id="bass.pedals" :modelValue="m.pedals" @update:modelValue="(v: number) => emit('update:pedals', m.id, v)"
                         :label="`${m.name} into the pedals`" hideLabel size="mini"
-                        :value-text="`${Math.round(m.pedals * 100)}%`" :min="0" :max="1" :step="0.01" :useThemeArc="true" />
+                        :value-text="`${Math.round(m.pedals * 100)}%`" :min="0" :max="1" :step="0.01" :useThemeArc="true"
+                        @knobStart="turning = `${m.id}:pedals`" @knobEnd="turning = null" />
                 </div>
                 <!-- FX and Solo (the plan's item 12, option A of three mockups): FX down (lit) while
                      the machine goes through the pedals as Pedals says; up, it plays dry, round every
                      pedal. S down: only the soloed machines are heard -->
                 <button type="button" class="hw-cap hw-cap-sm hw-led-mini mr-fx" :class="{ 'hw-down': m.fx }" role="switch"
                     :aria-checked="m.fx ? 'true' : 'false'" :aria-label="`${m.name} FX`"
-                    :title="m.fx ? `${m.name} goes through the pedals (as Pedals says): click to play it dry, round every pedal` : `${m.name} plays dry, round every pedal: click to put it back through them`"
+                    :title="m.fx ? 'FX on' : 'FX off'"
                     @click="emit('toggle-fx', m.id)">FX</button>
                 <button type="button" class="hw-cap hw-cap-sm mr-solo" :class="{ 'hw-down': m.soloed }" role="switch"
                     :aria-checked="m.soloed ? 'true' : 'false'" :aria-label="`Solo ${m.name}`"
-                    :title="m.soloed ? `${m.name} is soloed: click to hear the others too` : m.soloedOut ? `Another machine is soloed: click to hear ${m.name} with it` : `Solo ${m.name}: hear it alone`"
+                    :title="m.soloed ? 'Solo on' : 'Solo'"
                     @click="emit('toggle-solo', m.id)">S</button>
                 <div class="mr-cells" aria-hidden="true" :class="{ 'mr-barcells': m.bars }"
                     :style="m.bars ? { gridTemplateColumns: `repeat(${m.bars.length}, minmax(0, 1fr))` } : undefined">
@@ -102,18 +114,18 @@
                 :aria-pressed="i === currentSlot ? 'true' : 'false'" :aria-label="`Pattern ${s.name}`" :title="slotTitle(i)"
                 @click="emit('choose-slot', i, $event.shiftKey)">{{ s.name }}</button>
             <button type="button" class="hw-cap hw-cap-sm mr-copy" :class="{ 'hw-down': copyArmed }" :aria-pressed="copyArmed ? 'true' : 'false'"
-                :title="copyArmed ? 'Click a pattern to copy into it (Esc: cancel)' : `Copy pattern ${slots[currentSlot]?.name} into another`"
+                :title="copyArmed ? 'Copy to… (Esc: cancel)' : `Copy ${slots[currentSlot]?.name}`"
                 @click="emit('update:copyArmed', !copyArmed)">Copy</button>
         </div>
         <div class="mr-chain" role="group" aria-label="Chain">
             <button type="button" class="hw-cap hw-cap-sm hw-led-left mr-chain-on" :class="{ 'hw-down': chainOn }"
                 role="switch" :aria-checked="chainOn ? 'true' : 'false'" aria-label="Chain" :disabled="!chainUsable"
-                :title="!chainUsable ? 'Fill a cell to chain patterns' : chainOn ? 'Playing follows the chain: click to stop following it' : 'Play the cells in order, a bar each'"
+                :title="!chainUsable ? 'Chain (fill a cell first)' : chainOn ? 'Chain on' : 'Chain off'"
                 @click="emit('toggle-chain')">Chain</button>
             <button v-for="(c, i) in chain" :key="i" type="button" class="mr-cell"
                 :class="{ filled: c != null, now: i === chainPlaying }"
                 :aria-label="`Chain cell ${i + 1}: ${c == null ? 'empty' : `pattern ${slots[c]?.name}`}`"
-                :title="`Cell ${i + 1}: click for the next pattern, Shift+click for the one before`"
+                :title="`Cell ${i + 1}: ${c == null ? 'empty' : slots[c]?.name} (Shift+click: back)`"
                 @click="emit('chain-cell', i, $event.shiftKey)">{{ c == null ? '' : slots[c]?.name }}</button>
         </div>
         <p v-if="queuedSlot != null" class="visually-hidden" role="status">Pattern {{ slots[queuedSlot]?.name }} at the next bar</p>
@@ -173,13 +185,17 @@ const emit = defineEmits<{
     (e: 'toggle-solo', id: string): void;
 }>();
 
+// Short titles (the plan's item 28): the knob's or switch's state, no instructions
 function slotTitle(i: number) {
     const s = props.slots[i];
-    if (props.copyArmed && i !== props.currentSlot) return `Copy pattern ${props.slots[props.currentSlot]?.name} into ${s.name}`;
-    if (i === props.currentSlot) return `Pattern ${s.name} is playing`;
-    if (i === props.queuedSlot) return `Pattern ${s.name} at the next bar (Shift+click: now)`;
-    return `Pattern ${s.name}${s.filled ? '' : ' (empty)'}${props.playing ? ': at the next bar (Shift+click: now)' : ''}`;
+    if (props.copyArmed && i !== props.currentSlot) return `Copy to ${s.name}`;
+    if (i === props.queuedSlot) return `Pattern ${s.name}: next bar (Shift+click: now)`;
+    return `Pattern ${s.name}${s.filled ? '' : ' (empty)'}`;
 }
+
+// Level and Pedals: the knob being turned ('bass:level'), for its pop-up
+const turning = ref<string | null>(null);
+const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 // While Copy is down, Esc or a click anywhere but the patterns puts it back up
 const slotsEl = ref<HTMLElement | null>(null);
@@ -472,8 +488,27 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 }
 
 .mr-level {
+    position: relative;
     display: flex;
     justify-content: center;
+}
+
+/* The value while a Level or Pedals knob turns, as the pedals' pop-up (.custom-tooltip) */
+.mr-pop {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 3px);
+    transform: translateX(-50%);
+    padding: 2px 6px;
+    font-size: 12px;
+    line-height: 1.2;
+    background: rgba(0, 0, 0, 0.85);
+    color: #fff;
+    border-radius: 4px;
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+    z-index: 5;
 }
 
 .mr-cells {
