@@ -240,6 +240,10 @@
 					<!-- The gear: Theme and MIDI (SettingsMenu.vue; PR 92, option A of three mockups).
 						 Not in phone mode, where themes are in the ☰ menu and MIDI isn't offered. -->
 					<template v-if="!phoneActive" #tools-right>
+						<!-- MOCKUP (item 32, option C): REC in the top bar -->
+						<button v-if="playMock === 'c'" type="button" class="pm-toprec hw-cap" :class="'is-' + recMock" aria-label="REC">
+							<span class="pm-rec-dot"></span><span>REC</span><span class="pm-strip-time">{{ recText }}</span>
+						</button>
 						<SettingsMenu :midi="midi" />
 					</template>
 				</ProjectControls>
@@ -348,7 +352,28 @@
 					</div>
 
 					<!-- Play (+ the MIDI fallback) -->
-					<div class="transport-right">
+					<div class="transport-right" :class="playMock ? 'pm-' + playMock : ''">
+						<!-- MOCKUP (item 32; ?mock=a|b|c&rec=off|armed|on): kept on the branch, not for a PR -->
+						<div v-if="playMock === 'a'" class="pm-rec-col">
+							<button type="button" class="pm-rec" :class="'is-' + recMock" aria-label="REC"><span class="pm-rec-dot"></span></button>
+							<span class="pm-rec-time" :class="'is-' + recMock">{{ recText }}</span>
+						</div>
+						<div v-if="playMock === 'b'" class="pm-window"><canvas ref="pmScope" aria-hidden="true"></canvas></div>
+						<div class="pm-hold" :class="{ pulse: playMock === 'c' && isPlaying && currentStep % 4 === 0, bar: playMock === 'c' && isPlaying && currentStep === 0 }">
+							<template v-if="playMock === 'a'">
+								<i v-for="(pos, i) in RING" :key="i" class="pm-led" :style="pos"
+									:class="{ beat: i % 4 === 0, on: steps[i], now: isPlaying && currentStep === i }"></i>
+							</template>
+							<svg v-if="playMock === 'c'" class="pm-sun" viewBox="0 0 40 40" aria-hidden="true">
+								<defs>
+									<linearGradient id="pmSunG" x1="0" y1="0" x2="0" y2="1">
+										<stop offset="0" stop-color="#ffe066" /><stop offset="0.55" stop-color="#ff8a3d" /><stop offset="1" stop-color="#ff3fa4" />
+									</linearGradient>
+									<mask id="pmSunM"><rect width="40" height="40" fill="#fff" />
+										<rect x="0" y="23.5" width="40" height="1.4" fill="#000" /><rect x="0" y="27.5" width="40" height="2" fill="#000" /><rect x="0" y="32" width="40" height="2.6" fill="#000" /></mask>
+								</defs>
+								<circle cx="20" cy="20" r="17" fill="url(#pmSunG)" mask="url(#pmSunM)" />
+							</svg>
 						<button type="button" class="pt-btn btn-lg btn3d" data-keeps-pad-settings data-keeps-brush @click="onPlayClick"
 							:aria-label="isPlaying ? 'Stop' : 'Play'" :title="isPlaying ? 'Stop' : 'Play'"
 							:aria-pressed="isPlaying">
@@ -361,6 +386,10 @@
 								</svg>
 							</span>
 							<span class="visually-hidden">{{ isPlaying ? 'Stop' : 'Play' }}</span>
+						</button>
+						</div>
+						<button v-if="playMock === 'b'" type="button" class="pm-strip" :class="'is-' + recMock" aria-label="REC">
+							<span class="pm-rec-dot"></span><span>REC</span><span class="pm-strip-time">{{ recText }}</span>
 						</button>
 					</div>
 				</div>
@@ -703,6 +732,7 @@ import DriveEffect from './modules/DriveEffect.vue';
 import UnisonEffect from './modules/UnisonEffect.vue';
 import LFOGroup from './modules/LFOGroup.vue';
 import MachineRail from './MachineRail.vue';
+import { startScope } from './monitorViews';
 import type { ViewSource } from './cardViews';
 import PitchEnvModule from './modules/PitchEnvModule.vue';
 import PhoneLayout from './PhoneLayout.vue';
@@ -2500,11 +2530,30 @@ const {
 
 // What the views in the cards read (cardViews.ts): the fine analyser, while anything sounds
 // (playing, or a note in the last 1.5 s: MIDI, a preview)
+// MOCKUP START (the plan's item 32: Play and REC, three options; ?mock=a|b|c&rec=off|armed|on)
+const mockParams = new URLSearchParams(window.location.search);
+const playMock = (['a', 'b', 'c'] as const).find((m) => m === mockParams.get('mock')) ?? null;
+const recMock = (['off', 'armed', 'on'] as const).find((m) => m === mockParams.get('rec')) ?? 'off';
+const recText = recMock === 'on' ? '0:42' : recMock === 'armed' ? 'ARMED' : '0:00';
+// 16 LEDs round Play, step 1 at the top-left corner, clockwise
+const RING = (() => {
+	const W = 96, H = 76, out: { left: string; top: string }[] = [];
+	const at = (x: number, y: number) => out.push({ left: `${x}px`, top: `${y}px` });
+	for (let k = 0; k < 5; k++) at(10 + k * 19, 3);
+	for (let k = 1; k <= 3; k++) at(W - 3, H * k / 4);
+	for (let k = 0; k < 5; k++) at(W - 10 - k * 19, H - 3);
+	for (let k = 3; k >= 1; k--) at(3, H * k / 4);
+	return out;
+})();
+const pmScope = ref<HTMLCanvasElement | null>(null);
+// MOCKUP END
+
 const viewSource: ViewSource = markRaw({
 	analyser: fineAnalyser,
 	sampleRate: audioCtx.sampleRate,
 	active: () => isPlaying.value || soundingRecently(1500),
 });
+onMounted(() => { if (pmScope.value) startScope(pmScope.value, analyser, viewSource.active); });
 
 // Live sound engine END
 
@@ -5412,4 +5461,43 @@ async function recordSample() {
 
 /* EFFECTS PEDALS END */
 
+
+/* MOCKUP START (item 32) */
+.pm-hold { position: relative; display: inline-flex; }
+.pm-a .pm-hold { padding: 9px; }
+.pm-led { position: absolute; width: 5px; height: 5px; border-radius: 50%; transform: translate(-50%, -50%);
+	background: var(--hw-led-off, #233); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .5); }
+.pm-led.beat { width: 6px; height: 6px; }
+.pm-led.on { background: color-mix(in oklab, var(--hw-led, #5effc4) 35%, #123); }
+.pm-led.now { background: var(--hw-led, #5effc4); box-shadow: 0 0 6px 1px var(--hw-led, #5effc4); }
+.pm-rec-col { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.pm-rec { width: 32px; height: 32px; border-radius: 50%; border: 0; display: grid; place-items: center; padding: 0;
+	background: radial-gradient(circle at 35% 30%, #4a4a55, #1d1d24); box-shadow: 0 2px 0 #000, inset 0 1px 0 rgb(255 255 255 / .15); cursor: pointer; }
+.pm-rec-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: #7a2230; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .4); }
+.is-armed .pm-rec-dot { background: #ff3b4e; animation: pm-blink 0.8s steps(1) infinite; }
+.is-on .pm-rec-dot { background: #ff3b4e; box-shadow: 0 0 8px 2px #ff3b4e; }
+.is-on.pm-rec { box-shadow: 0 0 0 2px #ff3b4e, 0 2px 0 #000; }
+@keyframes pm-blink { 50% { background: #7a2230; } }
+.pm-rec-time { font: 700 10px Cousine, ui-monospace, monospace; letter-spacing: .06em; color: var(--pt-text-muted, #b9addb); }
+.pm-rec-time.is-on { color: #ff6b7a; }
+.pm-b.transport-right { flex-direction: column; gap: 3px; }
+.pm-window { width: 78px; height: 16px; border-radius: 4px; position: relative; overflow: hidden;
+	--mr-lcd-bg: #2a0f52; --mr-ink: #e8dcff; background: var(--mr-lcd-bg); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08), inset 0 2px 6px rgb(0 0 0 / .6); }
+.theme-analog .pm-window { --mr-lcd-bg: #1a1208; --mr-ink: #ffb547; }
+.theme-dark .pm-window { --mr-lcd-bg: #0f141b; --mr-ink: #c7d6ff; }
+.pm-window canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pm-strip, .pm-toprec { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 16px; width: 78px; padding: 0 6px;
+	border: 0; border-radius: 4px; background: #1d1d24; color: #ddd; font: 700 9px Cousine, ui-monospace, monospace; letter-spacing: .08em;
+	box-shadow: 0 1px 0 #000, inset 0 1px 0 rgb(255 255 255 / .1); cursor: pointer; }
+.pm-strip .pm-rec-dot, .pm-toprec .pm-rec-dot { width: 7px; height: 7px; }
+.pm-strip-time { margin-left: auto; opacity: .8; }
+.pm-strip.is-on, .pm-toprec.is-on { box-shadow: 0 0 0 1px #ff3b4e, 0 0 8px rgb(255 59 78 / .5); color: #ff8c97; }
+.pm-toprec { width: auto; height: 32px; padding: 0 12px; font-size: 11px; margin-right: 8px; }
+.pm-toprec .pm-strip-time { margin-left: 4px; }
+.pm-sun { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; transform: translate(-50%, -50%); z-index: 2; pointer-events: none;
+	opacity: .7; transition: transform .25s ease-out, opacity .25s ease-out, filter .25s; }
+.pm-hold.pulse .pm-sun { transform: translate(-50%, -50%) scale(1.14); opacity: .95; filter: drop-shadow(0 0 6px #ffb347); transition: none; }
+.pm-hold.bar .pm-sun { transform: translate(-50%, -50%) scale(1.22); filter: drop-shadow(0 0 10px #ff8a3d); }
+.pm-c .btn3d svg:not(.pm-sun) { position: relative; z-index: 3; }
+/* MOCKUP END */
 </style>
