@@ -2837,6 +2837,49 @@ test('the tape pedal: its noise is a stem of its own and the stems still add up;
 	expect(wavWindow(shot, frames / rate - 0.2, frames / rate - 0.06).rms).toBeGreaterThan(1e-3);
 });
 
+// The plan's item 28: PHONE is the same slide switch as TAPE | VINYL, level with it; the rail's
+// titles are short, and its Level and Pedals knobs pop up their value while turned
+test("item 28: PHONE matches TAPE | VINYL; the rail's short titles and Level pop-up", async ({ page }) => {
+	const sameSwitch = async (scope: Locator, what: string) => {
+		const tapeLever = (await scope.locator('.mode-switch:not(.phone-switch) .ms-slot').boundingBox())!;
+		const phoneLever = (await scope.locator('.phone-switch .ms-slot').boundingBox())!;
+		expect(Math.abs(phoneLever.width - tapeLever.width), what).toBeLessThan(1);
+		expect(Math.abs(phoneLever.height - tapeLever.height), what).toBeLessThan(1);
+		expect(Math.abs(phoneLever.y - tapeLever.y), what).toBeLessThan(2);
+		const tape = (await scope.getByRole('radio', { name: 'Tape' }).boundingBox())!;
+		const word = (await scope.locator('.phone-switch .ms-on').boundingBox())!;
+		expect(Math.abs(word.y - tape.y), what).toBeLessThan(2);
+	};
+	await page.getByRole('button', { name: 'Lo-fi pedal' }).first().click();
+	const deck = page.locator('.ds-grid .tape-pedal.is-deck');
+	await sameSwitch(deck, 'deck at 1600');
+	const phone = deck.getByRole('switch', { name: 'Phone line' });
+	await phone.click();
+	await expect(phone).toHaveAttribute('aria-checked', 'true');
+	await page.setViewportSize({ width: 1024, height: 900 });
+	await page.getByRole('tab', { name: 'Effects' }).click();
+	await sameSwitch(deck, 'deck at 1024');
+	const box = (await deck.boundingBox())!;
+	const sw = (await phone.boundingBox())!;
+	expect(sw.x + sw.width).toBeLessThanOrEqual(box.x + box.width);
+	await page.setViewportSize({ width: 1600, height: 1000 });
+
+	// The rail: short titles
+	const rail = page.locator('.machine-rail');
+	await expect(rail.getByRole('switch', { name: 'Bass on' })).toHaveAttribute('title', 'Mute Bass');
+	await expect(rail.getByRole('switch', { name: 'Bass FX' })).toHaveAttribute('title', 'FX on');
+	await expect(rail.getByRole('switch', { name: 'Solo Bass' })).toHaveAttribute('title', 'Solo');
+	// The Level knob shows its value while turned, and not after
+	const level = rail.getByRole('slider', { name: 'Bass level' });
+	const k = (await level.boundingBox())!;
+	await page.mouse.move(k.x + k.width / 2, k.y + k.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(k.x + k.width / 2, k.y - 20, { steps: 5 });
+	await expect(rail.locator('.mr-pop')).toHaveText(/^\d+%$/);
+	await page.mouse.up();
+	await expect(rail.locator('.mr-pop')).toHaveCount(0);
+});
+
 test("the lo-fi pedal's PHONE switch: 300 Hz–3.4 kHz in mono, in the export, its stems still adding up; saved, undone", async ({ page }) => {
 	// The switch: beside TAPE | VINYL on the deck, greyed out while the pedal is off
 	const deck = page.locator('.ds-grid .tape-pedal.is-deck');
@@ -3086,7 +3129,7 @@ test('the tape pedal: on the panel, saved, one undo step a change, reset by File
 	expect(await saved()).toEqual({ enabled: true, age: 1, wobble: 0, mode: 'vinyl', phone: false });
 
 	// The lever between the two words flips it
-	await tape.locator('.ms-slot').click();
+	await tape.locator('.mode-switch:not(.phone-switch) .ms-slot').click();
 	await expect(mode('Tape')).toHaveAttribute('aria-checked', 'true');
 	await page.waitForTimeout(SETTLED);
 
@@ -4080,8 +4123,9 @@ test('hardware buttons: a push button sinks and springs back; a chosen option an
 	expect((await capState(play)).down).toBe(4);
 	await play.click();
 
-	// The pedals' CRUSH, PING PONG, REV and PHONE switches are not caps (they stay as they were)
-	await expect(page.locator('.pedal-switch')).toHaveCount(4);
+	// The pedals' CRUSH, PING PONG and REV switches are not caps (they stay as they were; PHONE is
+	// a slide switch like TAPE | VINYL since item 28)
+	await expect(page.locator('.pedal-switch')).toHaveCount(3);
 	await expect(page.locator('.pedal-switch.hw-cap')).toHaveCount(0);
 });
 

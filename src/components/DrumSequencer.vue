@@ -5314,39 +5314,35 @@ async function recordSample() {
 	z-index: 1;
 }
 
-/* A narrow deck (under 400 px: the desktop's, and phones'): TAPE over the lever over VINYL,
-   the lever upright, so VINYL no longer runs off the deck's edge at phone width */
-.fx-pair.pedalboard :deep(.tape-pedal.is-deck) {
-	container-type: inline-size;
+/* The deck's two slide switches stand upright at every width: TAPE over the lever over VINYL,
+   PHONE over its lever over OFF (the plan's item 28; until then TAPE | VINYL lay flat on a deck
+   over 400 px wide, the tablet's Effects tab, and stood up under it, so VINYL didn't run off the
+   deck's edge at phone width; PHONE, as wide, needs it everywhere) */
+.fx-pair.pedalboard :deep(.is-deck .mode-switch) {
+	grid-template-columns: auto;
+	grid-template-rows: auto auto auto;
+	justify-items: center;
+	row-gap: 3px;
+	width: auto;
 }
 
-@container (max-width: 400px) {
-	.fx-pair.pedalboard :deep(.is-deck .mode-switch) {
-		grid-template-columns: auto;
-		grid-template-rows: auto auto auto;
-		justify-items: center;
-		row-gap: 3px;
-		width: auto;
-	}
+.fx-pair.pedalboard :deep(.is-deck :is(.ms-tape, .ms-on)) {
+	grid-column: 1;
+	grid-row: 1;
+	justify-self: center;
+}
 
-	.fx-pair.pedalboard :deep(.is-deck .ms-tape) {
-		grid-column: 1;
-		grid-row: 1;
-		justify-self: center;
-	}
+.fx-pair.pedalboard :deep(.is-deck .ms-slot) {
+	grid-column: 1;
+	grid-row: 2;
+	transform: rotate(90deg);
+	margin: 4px 0;
+}
 
-	.fx-pair.pedalboard :deep(.is-deck .ms-slot) {
-		grid-column: 1;
-		grid-row: 2;
-		transform: rotate(90deg);
-		margin: 4px 0;
-	}
-
-	.fx-pair.pedalboard :deep(.is-deck .ms-vinyl) {
-		grid-column: 1;
-		grid-row: 3;
-		justify-self: center;
-	}
+.fx-pair.pedalboard :deep(.is-deck :is(.ms-vinyl, .ms-off)) {
+	grid-column: 1;
+	grid-row: 3;
+	justify-self: center;
 }
 
 /* The phone's FX page (PR 106): the same pedals, kept tall (236 px; it has the height to

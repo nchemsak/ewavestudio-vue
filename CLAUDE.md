@@ -790,8 +790,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
 
 ### Effect switches
 - Two pedals have a mini toggle (`PedalSwitch.vue`, `role="switch"`, in the corner right of
-  the TONE knob; greyed out while its pedal is off, like the knobs); the reverb's REV and the
-  lo-fi pedal's PHONE (see "The tape pedal") are the same switch. Saved as
+  the TONE knob; greyed out while its pedal is off, like the knobs); the reverb's REV is the
+  same switch (the lo-fi pedal's PHONE was until item 28, see "The tape pedal"). Saved as
   `fx.drive.crush` and `fx.delay.pingPong` (default off; a project saved before them gets off,
   not the current value). Sound settings, so presets reset them (`resetSoundToFactoryDefaults`)
   and the Sounds dice turns them on sometimes (ping-pong in 40 % of rolls with the delay, crush
@@ -917,11 +917,15 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   them). No makeup gain: a kick loses most of itself, as on a phone. `phoneGainAt(hz)` is the
   band's response (unit-tested). Saved as `fx.tape.phone` (older projects off); a sound
   setting, so presets and File → New put it off; **not rolled by the Sounds dice** (every
-  seeded roll stays the sound it was). Not MIDI-learnable (a switch). Where it sits: on the
-  stomp box (the phone's FX page) two by two with TAPE | VINYL, which stands upright there
-  (`'mode sw'`, as the other pedals' `'tone sw'`); on the deck after TAPE | VINYL
-  (`'age wobble mode sw'`), the deck's window and gaps narrower under 360 px (a phone held
-  upright) so it fits. A browser test checks the switch (greyed out while off, beside VINYL,
+  seeded roll stays the sound it was). Not MIDI-learnable (a switch). **The switch** (the plan's
+  item 28; the pedals' small toggle, `PedalSwitch`, until then, smaller and higher than TAPE |
+  VINYL): the same slide switch as TAPE | VINYL (`.mode-switch.phone-switch`, one `role="switch"`
+  button), PHONE over the lever over OFF, the lever up while on, the word that's set full ink.
+  Where it sits: on the stomp box (the phone's FX page) beside TAPE | VINYL (`'mode sw'`, as the
+  other pedals' `'tone sw'`), both upright, level; on the deck after TAPE | VINYL
+  (`'age wobble mode sw'`), both upright at every width (TAPE | VINYL lay flat on a deck over
+  400 px until item 28, where PHONE, as wide, ran off the deck), the deck's window and gaps
+  narrower under 360 px (a phone held upright) so it fits. A browser test checks the switch (greyed out while off, beside VINYL,
   saved, undone) and an export: 110 Hz all but gone, 880 Hz kept, left and right the same, the
   stems adding up.
 - **Live** (`liveEngine.ts`, the `Tape` section): the switch crossfades between round the
@@ -971,9 +975,9 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   across the foot of the face. The three footswitches have names now ("Delay pedal",
   "Overdrive pedal", "Reverb pedal"). The **deck** has the same: a painted stripe across its
   left end with its LED, name and treadle, screws and a bevel. Its TAPE | VINYL switch stands
-  upright, TAPE over the lever over VINYL, while the deck is under 400 px wide (a container
-  query; the desktop's deck is 363–377 px), so VINYL no longer runs off the deck at phone
-  width (it did at 390 px). A browser test checks the captions, the ribbon, the treadles and
+  upright, TAPE over the lever over VINYL, at every width since item 28 (until then only while
+  the deck was under 400 px wide, a container query; the desktop's deck is 363–377 px), so VINYL
+  doesn't run off the deck at phone width (it did at 390 px), and PHONE stands beside it. A browser test checks the captions, the ribbon, the treadles and
   the deck at 1600, 1024 and 390 px.
 - **The overdrive and stems** (found while testing this, on `main` too): with the overdrive
   on, the stems don't reliably add up to the mix. Its curve turns silence into a small steady
@@ -1710,8 +1714,14 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   every frame (`meterLoop`) while something sounds (`active()`), the lit count falling back
   12 % a frame, and only re-renders when a count changes.
 - **Pedals** (a mini knob per row, "Rhythm into the pedals" / "Bass into the pedals",
-  `synth.pedals` / `bass.pedals`, MIDI-learnable: 45 knobs; its title says what the rest
-  skips). Saved as `mixer.rhythm.pedals` and `bass.pedals` (0..1; a project from before: 1);
+  `synth.pedals` / `bass.pedals`, MIDI-learnable: 45 knobs).
+- **Short titles** (the plan's item 28; they were sentences, "Drums goes through the pedals (as
+  Pedals says): click to play it dry, round every pedal"): "Mute Bass" / "Unmute Bass", "Show
+  Bass", "Level 60%", "Pedals 100%" (Drift's "Reverb 60%"), "FX on" / "FX off", "Solo" /
+  "Solo on", "Pattern B", "Copy A", "Chain on" / "Chain off", "Cell 3: B (Shift+click: back)";
+  the screen readers' names stay descriptive ("Bass into the pedals"). The Level and Pedals
+  knobs pop up their value over the knob while turned (`.mr-pop`, as the pedals'
+  `.custom-tooltip`; `turning` in `MachineRail.vue`). Saved as `mixer.rhythm.pedals` and `bass.pedals` (0..1; a project from before: 1);
   File → New: 1. Not part of a sound, so presets leave it.
 - **Machine stems** (the Export dialog's "Machine stems", `machineStems`): `_rhythm.wav` and
   `_bass.wav` (while Bass plays: unmuted, a step on; `_drums.wav` and `_drift.wav` likewise,
@@ -3008,13 +3018,9 @@ keyboard), PR 142, and 25 (the phone's Sound page), PR 143.
 (Claude's review of the maintainer's physics words as synth and sequencer features, with what
 was kept below) and a list of the maintainer's own. The physics words name features, never
 existing controls (plain names, as RND → Random), and each feature goes where it acts, not into
-a Quantum section. Its first item was 27 (phone fixes), PR 144.
+a Quantum section. Its first items were 27 (phone fixes), PR 144, and 28 (desktop polish),
+PR 145.
 
-28. **Desktop polish:** the lo-fi pedal's PHONE as the same slide switch as TAPE | VINYL, level
-    with it (it's the pedals' small toggle now, smaller and higher), on the deck and the stomp
-    box; the rail's tooltips short ("Mute Drums", "FX on" / "FX off", "Solo" / "Solo on",
-    "Pedals 100%", "Chain on"), screen readers' names still descriptive; the rail's Level and
-    Pedals knobs show the pedals' percentage pop-up while turned.
 29. **The drum kit:** Metal and Tin hat out of the ◂ ▸, the list and the shelf (kept in the code,
     so a project that uses them plays as saved), a **Crash** in (the kit has no cymbal; picked by
     ear from candidates on an audition page, as PR 135's sounds were; about 200 kB more), so 14
@@ -3394,6 +3400,7 @@ Done:
 | 142 | The phone's pages follow the machine (the plan's item 24, and the tabs as icons, the maintainer's call): the tabs are icons alone (four squares, a sine, a patch cable for Mod, option A of three, the letters FX, keys); a page with nothing for the machine shown is greyed out, not hidden, and swipes skip it (Mod on Bass and Drums, Key on Drums); Drift's Mod page has **Motion** and **Pulse** beside its X/Y pad (not on the phone before); the Key page's keyboard takes the Melody note's lines (white keys about 117 px tall at 331, 59 before). |
 | 143 | The phone's Sound page (the plan's item 25; option A of three mockups): Envelope, Pitch and Filter are the desktop's screens (a finger drags a grip; their mini knobs 34 px) instead of knobs under big titles; the wave keys 36 px tall (28 before), the Sample strip 44 px (36), FM's and Unison's keys 36 px (24) and knobs 38 px (26), FM's four two by two on the smallest phones; nothing scrolls at 568 × 320, 683 × 331, 731 × 331 or 844 × 390. The `classic` Envelope, Pitch and Filter cards went. |
 | 144 | The phone's fixes (the plan's item 27, the first of the maintainer's brainstorm after PR 143, whose plan it also records: polish, the drum kit, patterns without Gallop, the XY scope, Play and Record a take, the pad pop-up, drum variations, the song dice, and an audition of quantum sounds): the channel strip's Level slider has its own track and dot (an iPhone drew the browser's dot above the track) and stays put from machine to machine (the name before it is as wide as the longest); the Key page's keyboard and screen are the same size for a melody and an arpeggio, Melody's note back under Scale; each pad's wave printed on it, as on the desktop. |
+| 145 | Desktop polish (the plan's item 28): the lo-fi pedal's PHONE is the same slide switch as TAPE \| VINYL (PHONE over the lever over OFF), level with it, on the deck and the stomp box (it was the pedals' small toggle, smaller and higher), both standing upright on the deck at every width; the rail's tooltips are short ("Mute Bass", "FX on", "Solo", "Pedals 100%", "Chain on"), and its Level and Pedals knobs pop up their percentage while turned, as the pedals' do. |
 | 141 | The phone's Pads page (the plan's item 23; option B of three mockups): its right-hand column's controls 44 px tall (40 on a phone 320 px tall; 19 to 28 px buttons before), the steppers' arrows on every phone; a **channel strip** at its top, the same on every machine: the LED and name (on / off), a Level slider, the meter; Oct, Shift, Reverse and Humanize (Drift: Bars and Copy) in an **Edit** sheet with big named buttons. The top bar no longer moves when the page changes: the scope and the tiny pads are both 70 px wide (the maintainer's catch). |
 | 140 | The phone's menu and tabs (the plan's item 22; option C of three mockups, the tabs the maintainer's idea): ☰ at the top bar's left end opens the menu as the whole screen: the name, Save and ✕ on top, eight big tiles (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view, Reset…) over the theme, and the saved projects beside them, always shown (a tap opens one, 🗑 deletes); no more File menu inside a drawer. The scope shows on the Pads page only and the tiny pads on the others, and the tabs are tighter, so they read Pads, Sound, Mod, FX, Key at every width (P S M F K on smaller phones before), with an icon beside each on the larger phones. |
 | 139 | Drift's Octave and Voicing (the plan's item 21): Octave −1 / 0 / +1 moves the chord; Voicing Close (as the plates stack, as before), Open (every other note an octave up) or Low root (the chord's root doubled an octave down); both engines, the previews and the MIDI file, by runs of pitches so a shared note still carries on; keys in a "Chord" group beside In bars; saved with Drift's sound (older projects: 0, Close), drawn last by the dice. |
