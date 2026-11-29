@@ -1991,10 +1991,11 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
     is `display: contents` there), a tighter Scale row (so the arpeggio's Octaves 1 | 2 | 3
     fit) and the Scale list in two columns, opening upwards over the keys: nothing scrolls at
     568 × 320, the list open or not. **The keyboard takes the height left** (the plan's item
-    24: white keys about 117 px tall at 331 and 160 at 390; 60 and 84 px before), Melody's note
-    left out on the phone (Generate's title says what it does) and, for a melody, Scale level
-    with Generate (`:has(.mm-mode-body.is-melody)`); an arpeggio's settings still sit under
-    Scale, so its keys are shorter. Until PR 106 the phone's card was the
+    24), **as tall in both modes** (the plan's item 27: from item 24 a melody's keys were taller,
+    Melody's note left out and Scale level with Generate, and an arpeggio's screen shorter):
+    under Scale the maker's settings, Melody's note or the arpeggio's, in one cell as tall as the
+    arpeggio's, and the screen down to Generate on the right in both modes (white keys about
+    140 px tall at 390, 70 at 320). Until PR 106 the phone's card was the
     wide one at 844 px (14 px too tall) and one column at 568 px (203 px too tall).
 - Clicking a key on its keyboard moves the whole pattern to that key, every pad (on or off)
   by the same interval, the shorter way round (`shortestInterval()`: C → D up 2, C → A down 3,
@@ -3003,6 +3004,74 @@ Motion), PR 137, 20 (Drift's Pulse), PR 138, 21 (Drift's Octave and Voicing), PR
 channel strip), PR 141, 24 (pages that follow the machine, icon tabs, the Key page's
 keyboard), PR 142, and 25 (the phone's Sound page), PR 143.
 
+**The maintainer's brainstorm after PR 143** (agreed in PR 144's chat): a "quantum" brainstorm
+(Claude's review of the maintainer's physics words as synth and sequencer features, with what
+was kept below) and a list of the maintainer's own. The physics words name features, never
+existing controls (plain names, as RND → Random), and each feature goes where it acts, not into
+a Quantum section. Its first item was 27 (phone fixes), PR 144.
+
+28. **Desktop polish:** the lo-fi pedal's PHONE as the same slide switch as TAPE | VINYL, level
+    with it (it's the pedals' small toggle now, smaller and higher), on the deck and the stomp
+    box; the rail's tooltips short ("Mute Drums", "FX on" / "FX off", "Solo" / "Solo on",
+    "Pedals 100%", "Chain on"), screen readers' names still descriptive; the rail's Level and
+    Pedals knobs show the pedals' percentage pop-up while turned.
+29. **The drum kit:** Metal and Tin hat out of the ◂ ▸, the list and the shelf (kept in the code,
+    so a project that uses them plays as saved), a **Crash** in (the kit has no cymbal; picked by
+    ear from candidates on an audition page, as PR 135's sounds were; about 200 kB more), so 14
+    sounds, the Sounds shelf one row per kind (kicks: Kick, Sub, Sub click, Round; snares: Snare,
+    Clap, Rim; percussion: Tom, Conga, Wood, Shaker; cymbals: Hat, Open hat, Crash). A click on a
+    slot's sound name opens the list (as Scale's stepper and the phone's do).
+30. **Patterns without Gallop:** the Synth's and Bass's Gallop replaced by something more modern
+    (candidates to hear on the branch: Synth "Bounce", off-beat octave stabs, or "Stutter", ×2 on
+    the off-16ths; Bass "808", long tied notes sliding to the root and octave, or "Rolling", three
+    of every four 16ths); the Drums' Gallop becomes **Follow**: a drum pattern from the Bass's
+    (the kick on its notes, the snare on 2 and 4, hats in the gaps, an accent where the bass
+    pushes off the beat), worked out when pressed.
+31. **XY scope:** a click on the rail's scope switches Wave | XY (left channel across, right up:
+    a line for mono, shapes for Unison, ping-pong, Drift's spread, a ball for reverb; a line
+    tilted the other way means it would cancel in mono). Wave first; the spectrogram stays.
+32. **Play and REC** (mockups for both: a ring of 16 LEDs round Play following the step, a window
+    with the live wave, or the logo's sun pulsing on the beat; Play keeps its size and gradient),
+    then **Record a take**: REC arms, recording starts with Play (or at the next bar while
+    playing), Stop ends it once the tail has faded; the output after the limiter, in a worklet,
+    32-bit float WAV, everything heard (knob moves, mutes, solos, slots, the chain, MIDI notes,
+    presets clicked); a timer, a cap of about 20 minutes (23 MB a minute in memory). Desktop
+    first. (Export renders from the settings as they are when it's pressed, so it can't replay a
+    sweep that was performed; a take records the sound itself.)
+33. **The pad settings pop-up redesigned** (mockups; it's a heap of buttons now: wave, noise,
+    Repeats, Notes, the keyboard and octaves, Fine, Hz), before item 34, whose drum steps get a
+    pop-up in the same design.
+34. **Drum variations** (the brainstorm's "Superposition", scaled back to the drums): **Repeats**
+    on the Drums machine, the Synth's ×1–×4 brush painting the row it's dragged along, a ×3 badge
+    (trap hat rolls, snare rolls); **Chance** (100, 75, 50, 25 %; a step with a chance glows as a
+    speckled cloud, ψ); **Every 2nd or 4th bar** (fills, a crash on a phrase's bar); a **Ghost**
+    brush on any row, snares too (a soft hit, about 30 %, that plays half the time). In a drum
+    step's pop-up and the phone's hold sheet; seeded, so exports, stems and the MIDI file match;
+    saved per pattern slot.
+35. **Song dice:** a dice beside the rail's Copy makes a short song from the pattern showing (A
+    kept): B, C, D and the chain, one undo step, the caption naming what it made. A roll picks a
+    form, a chord and an energy per slot and a chain: Four chords (I–V–vi–IV; minor i–VI–III–VII;
+    ABCD), Two chords with a breakdown (I, IV full; I, IV quiet; ABAB CDCD, the drop when A
+    comes round), Blues (a 12-bar in 8 cells), Build and drop (one chord: main, variation,
+    breakdown, build; AB AB CC DD). Only what slots hold: the Synth and Bass moved by steps of the
+    scale (the nearer way, in range); energy from the drums (the kick or all out in a breakdown,
+    a snare roll getting louder in a build, open hats or a fill), the bass (out or one held note;
+    eighths on the root in a build), the Synth (an answer phrase, an octave up for the drop, every
+    other note and softer in a breakdown, a softer wave; a build's crescendo opens the filter
+    while VEL is on), Drift's bars lined up with the chain's cells (chords it can't spell, IV
+    and vi, held as the notes they share). An empty A is rolled first. Desktop only (no slots on
+    the phone yet). Sound moves per pattern (PHONE on, any knob's sweep) are a Maybe below.
+36. **Sound audition page** for the quantum sounds, then a PR for each one picked: **Spiral** (a
+    frequency shift of a fraction of a Hz mixed with the sound: notches drifting up or down
+    forever, a barber pole; one bipolar knob, left falls (red), right rises (blue), the middle
+    off, maybe Depth; where it sits by mockups: the lo-fi deck, a small pedal, or the delay),
+    **Wave ↔ particle** on Drift (each voice broken into short grains towards Particle, seeded;
+    the swarm's lines into dots), **ψ** (a Schrödinger wave: a packet bouncing in a potential,
+    each cycle of the sound ψ at a moment; in a double well it tunnels back and forth; rendered
+    once and played like the Sample wave; where it sits on the full Waveforms card to decide),
+    **Collider** (one machine ring-modulating another: heard only where both sound) and
+    **Chirp** (a kit sound shaped like a gravitational wave: rising ever faster, then ringing).
+
 26. **Major-version upgrades** (Vite 8, Pinia 4, Vitest 5; Playwright too, see "Commands"), each as
     its own PR, last, or sooner if Vite 7 stops getting fixes or `npm audit` needs a new major.
     TypeScript 7 waits until `vue-tsc` supports it.
@@ -3024,11 +3093,6 @@ Put off after PR 93 (the maintainer's call: back to them after some of the items
     synth people gather and to the sites that cover free browser instruments. Claude's part: a
     Support link in the gear menu, an analytics event for a visitor who comes back within a
     week, and a first free pack of one-shots made with the app. Nothing is charged for.
-- **Record a take** (put off after PR 93, for now). A REC cap beside Play records what's heard,
-  knob moves included, to a WAV (the output captured without loss, in a worklet), and stops
-  with Stop. Export renders the pattern as set; it can't capture a filter sweep that's
-  performed.
-
 Maybe (the maintainer's answer in the review, or earlier; ask before starting one):
 - **Kit export:** in Export audio, every lit pad as its own one-shot, and sixteen rolls of the
   Sounds dice as sixteen one-shots.
@@ -3046,6 +3110,19 @@ Maybe (the maintainer's answer in the review, or earlier; ask before starting on
 - **Strum** (Drift; after PR 132): a new chord's notes enter one after another, low to high,
   over up to a beat. With Drift's slow fade-ins it would sound much like Attack.
 - **Tilt and shake** on the phone: tilt to sweep Tone, shake to roll the dice.
+- **From the quantum brainstorm (after PR 143):** sound moves per pattern for the Song dice (a
+  pattern turning PHONE on, sweeping a knob: a new kind of setting, in both engines and saving);
+  chance on the Synth's and Bass's steps; a gravity groove (the bar as a rubber-sheet grid,
+  masses making nearby steps late; swing one case of it); Orbital (a pattern maker from
+  hydrogen's orbitals, a cloud of dots measured into 16 pads); a Universe view (a full-screen
+  visualiser for a launch video: the chain folded into a square by a Moore curve, whose
+  quadrants are bars, beats and steps); Horizon (hold a button and the mix slows, drops and
+  freezes; live only, so with Record a take); half-life repeats (a roll speeding up like a
+  bouncing ball). Dropped: fractal melodies (Nørgård's series: no tonal goal), Coherence and
+  Collapse, entangled steps, interference between two patterns, Doppler, Singularity, Geodesic,
+  a Quantum section or fifth machine, a quantum theme, renaming controls, real quantum
+  hardware. Names not to use for a feature: Blackhole (Eventide), Entanglement (Dillon
+  Bastan's synth), Particle (Red Panda), Quantum (Waldorf).
 - **Octave arrows at the edges** (the maintainer isn't sure). `octaveShiftAllSkip()` moves each
   pad on its own and skips those that would leave 100–2000 Hz, so a pattern near an edge gets
   squashed (its intervals change); it also moves `globalOctaveOffset` when pads were skipped.
@@ -3316,6 +3393,7 @@ Done:
 | 138 | Drift's Pulse (the plan's item 20): rhythm for the held chords, a gain after Drift's level that both engines move step by step: a gate (1/4, 1/8, 1/16, open for the first half of each, swing included) or **Duck**, a dip at every hit of the Drums machine's slot 1, heard or muted (a ghost kick), back up by the next hit, planned from the hits so it's on time and the same live and exported; a Depth (MIDI-learnable, 69 knobs). Its keys and Depth are a row at the bottom of Drift's knob card; saved with Drift's sound (older projects: Off); the dice draws it last. The stems still add up. |
 | 142 | The phone's pages follow the machine (the plan's item 24, and the tabs as icons, the maintainer's call): the tabs are icons alone (four squares, a sine, a patch cable for Mod, option A of three, the letters FX, keys); a page with nothing for the machine shown is greyed out, not hidden, and swipes skip it (Mod on Bass and Drums, Key on Drums); Drift's Mod page has **Motion** and **Pulse** beside its X/Y pad (not on the phone before); the Key page's keyboard takes the Melody note's lines (white keys about 117 px tall at 331, 59 before). |
 | 143 | The phone's Sound page (the plan's item 25; option A of three mockups): Envelope, Pitch and Filter are the desktop's screens (a finger drags a grip; their mini knobs 34 px) instead of knobs under big titles; the wave keys 36 px tall (28 before), the Sample strip 44 px (36), FM's and Unison's keys 36 px (24) and knobs 38 px (26), FM's four two by two on the smallest phones; nothing scrolls at 568 × 320, 683 × 331, 731 × 331 or 844 × 390. The `classic` Envelope, Pitch and Filter cards went. |
+| 144 | The phone's fixes (the plan's item 27, the first of the maintainer's brainstorm after PR 143, whose plan it also records: polish, the drum kit, patterns without Gallop, the XY scope, Play and Record a take, the pad pop-up, drum variations, the song dice, and an audition of quantum sounds): the channel strip's Level slider has its own track and dot (an iPhone drew the browser's dot above the track) and stays put from machine to machine (the name before it is as wide as the longest); the Key page's keyboard and screen are the same size for a melody and an arpeggio, Melody's note back under Scale; each pad's wave printed on it, as on the desktop. |
 | 141 | The phone's Pads page (the plan's item 23; option B of three mockups): its right-hand column's controls 44 px tall (40 on a phone 320 px tall; 19 to 28 px buttons before), the steppers' arrows on every phone; a **channel strip** at its top, the same on every machine: the LED and name (on / off), a Level slider, the meter; Oct, Shift, Reverse and Humanize (Drift: Bars and Copy) in an **Edit** sheet with big named buttons. The top bar no longer moves when the page changes: the scope and the tiny pads are both 70 px wide (the maintainer's catch). |
 | 140 | The phone's menu and tabs (the plan's item 22; option C of three mockups, the tabs the maintainer's idea): ☰ at the top bar's left end opens the menu as the whole screen: the name, Save and ✕ on top, eight big tiles (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view, Reset…) over the theme, and the saved projects beside them, always shown (a tap opens one, 🗑 deletes); no more File menu inside a drawer. The scope shows on the Pads page only and the tiny pads on the others, and the tabs are tighter, so they read Pads, Sound, Mod, FX, Key at every width (P S M F K on smaller phones before), with an icon beside each on the larger phones. |
 | 139 | Drift's Octave and Voicing (the plan's item 21): Octave −1 / 0 / +1 moves the chord; Voicing Close (as the plates stack, as before), Open (every other note an octave up) or Low root (the chord's root doubled an octave down); both engines, the previews and the MIDI file, by runs of pitches so a shared note still carries on; keys in a "Chord" group beside In bars; saved with Drift's sound (older projects: 0, Close), drawn last by the dice. |
