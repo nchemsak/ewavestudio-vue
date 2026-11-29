@@ -26,6 +26,22 @@ export function risingZero(samples: ArrayLike<number>): number {
 	return 0;
 }
 
+// The XY scope (the plan's item 31): the left channel across, the right up, each scaled to its
+// own half of the screen (the screen is a wide strip, so a shape is stretched, but a mono sound,
+// left = right, is still the rising diagonal and one in opposite phase, which would cancel summed
+// to mono, the falling one). Both through one soft curve (tanh), so a quiet sound fills the screen
+// and a loud one stays inside it without being clipped flat; the same curve on both axes keeps
+// the diagonals where they are.
+export const XY_GAIN = 2.5;
+const xyCurve = (v: number) => Math.tanh(v * XY_GAIN) / Math.tanh(XY_GAIN);
+export function xyPoint(l: number, r: number, W: number, H: number, pad = 3): [number, number] {
+	const c = (v: number) => Math.max(-1, Math.min(1, xyCurve(v)));
+	return [W / 2 + c(l) * (W / 2 - pad), H / 2 - c(r) * (H / 2 - pad)];
+}
+
+export type ScopeMode = 'wave' | 'xy';
+export type StereoScope = { left: AnalyserNode; right: AnalyserNode };
+
 // Helpers END
 
 function fit(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, keep = false): boolean {
@@ -46,12 +62,16 @@ const cssVar = (el: Element, name: string, fallback: string) =>
 	(getComputedStyle(el).getPropertyValue(name) || fallback).trim();
 
 // The scope: the output's waveform, about 21 ms of it (1024 samples at 48 kHz) from a rising
-// zero crossing. Returns a function that stops it.
-export function startScope(canvas: HTMLCanvasElement, analyser: AnalyserNode, active: () => boolean): () => void {
+// zero crossing; or, while `mode()` is 'xy', the left channel against the right (`stereo`), the
+// last few frames fading behind the newest. Returns a function that stops it.
+export function startScope(canvas: HTMLCanvasElement, analyser: AnalyserNode, active: () => boolean,
+	mode: () => ScopeMode = () => 'wave', stereo?: StereoScope): () => void {
 	const ctx = canvas.getContext('2d');
 	if (!ctx) return () => { };
 	let frame = 0;
 	let data: Float32Array<ArrayBuffer> | null = null;
+	let left: Float32Array<ArrayBuffer> | null = null;
+	let right: Float32Array<ArrayBuffer> | null = null;
 	let flat = '';
 	function draw() {
 		frame = requestAnimationFrame(draw);
@@ -59,10 +79,17 @@ export function startScope(canvas: HTMLCanvasElement, analyser: AnalyserNode, ac
 		const W = canvas.clientWidth, H = canvas.clientHeight;
 		const bg = cssVar(canvas, '--mr-lcd-bg', '#0f141b');
 		const ink = cssVar(canvas, '--mr-ink', '#c7d6ff');
-		// At rest: one flat line, drawn again only when the size or the theme changes
-		const key = `${W}x${H}|${bg}|${ink}|${window.devicePixelRatio}`;
+		const xy = mode() === 'xy' && !!stereo;
+		// At rest: one flat line (the XY view: its guides and a dot), drawn again only when the
+		// size, the theme or the view changes
+		const key = `${W}x${H}|${bg}|${ink}|${window.devicePixelRatio}|${xy}`;
 		if (!on && flat === key) return;
 		if (!fit(canvas, ctx!)) return;
+		if (xy) {
+			drawXY(on, W, H, bg, ink);
+			flat = on ? '' : key;
+			return;
+		}
 		ctx!.fillStyle = bg;
 		ctx!.fillRect(0, 0, W, H);
 		ctx!.strokeStyle = ink;
@@ -88,6 +115,48 @@ export function startScope(canvas: HTMLCanvasElement, analyser: AnalyserNode, ac
 			i ? ctx!.lineTo(x, y) : ctx!.moveTo(x, y);
 		}
 		ctx!.stroke();
+	}
+	function drawXY(on: boolean, W: number, H: number, bg: string, ink: string) {
+		const c = ctx!;
+		// The last frames fade rather than vanish, so a shape builds up as a phosphor screen's does
+		c.globalAlpha = on ? 0.45 : 1;
+		c.fillStyle = bg;
+		c.fillRect(0, 0, W, H);
+		c.globalAlpha = 1;
+		// The guides: the mono diagonal (rising) and the centre lines, faint
+		c.strokeStyle = ink;
+		c.lineWidth = 1;
+		c.globalAlpha = 0.16;
+		c.setLineDash([3, 3]);
+		c.beginPath();
+		c.moveTo(0, H); c.lineTo(W, 0);
+		c.moveTo(W / 2, 0); c.lineTo(W / 2, H);
+		c.moveTo(0, H / 2); c.lineTo(W, H / 2);
+		c.stroke();
+		c.setLineDash([]);
+		if (!on) {
+			c.globalAlpha = 0.5;
+			c.fillStyle = ink;
+			c.fillRect(W / 2 - 1.5, H / 2 - 1.5, 3, 3);
+			c.globalAlpha = 1;
+			return;
+		}
+		const a = stereo!.left, b = stereo!.right;
+		if (!left || left.length !== a.fftSize) left = new Float32Array(a.fftSize);
+		if (!right || right.length !== b.fftSize) right = new Float32Array(b.fftSize);
+		a.getFloatTimeDomainData(left);
+		b.getFloatTimeDomainData(right);
+		c.globalAlpha = 0.85;
+		c.lineWidth = 1;
+		c.lineJoin = 'round';
+		c.beginPath();
+		const n = Math.min(1024, left.length, right.length);
+		for (let i = 0; i < n; i++) {
+			const [x, y] = xyPoint(left[i], right[i], W, H);
+			i ? c.lineTo(x, y) : c.moveTo(x, y);
+		}
+		c.stroke();
+		c.globalAlpha = 1;
 	}
 	frame = requestAnimationFrame(draw);
 	return () => cancelAnimationFrame(frame);
