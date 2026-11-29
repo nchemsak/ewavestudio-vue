@@ -8354,6 +8354,51 @@ test('Drum kits and Drum patterns: the transport\'s boxes while Drums is shown; 
 	await expect(page.getByRole('group', { name: 'Sound presets' })).toBeVisible();
 });
 
+test('Gallop replaced (item 30): Bounce, Rolling, and Follow, a drum pattern from the Bass machine\'s', async ({ page }) => {
+	// The Synth's and Bass's Gallop are gone: Bounce and Rolling in their place
+	const synthPatterns = page.getByRole('group', { name: 'Pattern presets' });
+	await expect(synthPatterns.locator('.pt-btn')).toHaveText(['Tresillo', 'Halftime', 'Bounce', 'Rolls', 'Bassline', 'Breaks']);
+	await synthPatterns.getByRole('button', { name: 'Bounce', exact: true }).click();
+	await expect(railRow(page, 'Synth').locator('.mr-cells i.on')).toHaveCount(8);
+	await page.getByRole('button', { name: 'Show Bass' }).click();
+	const bassPatterns = page.getByRole('group', { name: 'Bass patterns' });
+	await expect(bassPatterns.locator('.pt-btn')).toHaveText(['Root', 'Octaves', 'Offbeat', 'Rolling', 'Walk', 'Squelch']);
+	await bassPatterns.getByRole('button', { name: 'Rolling', exact: true }).click();
+	await page.waitForTimeout(SETTLED);
+
+	// Follow: four on the floor under a rolling bass, the snare on 2 and 4, the hats between
+	await page.getByRole('button', { name: 'Show Drums' }).click();
+	const patterns = page.getByRole('group', { name: 'Drum patterns' });
+	await expect(patterns.locator('.pt-btn')).toHaveText(['Four', 'Backbeat', 'Halftime', 'Breaks', 'Electro', 'Follow']);
+	const follow = patterns.getByRole('button', { name: 'Follow', exact: true });
+	await expect(follow).toHaveAttribute('aria-pressed', 'false');
+	await follow.click();
+	await expect(follow).toHaveAttribute('aria-pressed', 'true');
+	const lit = async (row: string) => {
+		const cells = page.getByRole('group', { name: `${row} steps` }).locator('.dp-cell');
+		const out: number[] = [];
+		for (let i = 0; i < 16; i++) if ((await cells.nth(i).getAttribute('aria-pressed')) === 'true') out.push(i + 1);
+		return out;
+	};
+	expect(await lit('Kick')).toEqual([1, 5, 9, 13]);
+	expect(await lit('Snare')).toEqual([5, 13]);
+	expect(await lit('Hat')).toEqual([3, 7, 11, 15]);
+	await page.waitForTimeout(SETTLED);
+
+	// A new bassline: Follow no longer matches until pressed again, then follows it
+	await page.getByRole('button', { name: 'Show Bass' }).click();
+	await bassPatterns.getByRole('button', { name: 'Root', exact: true }).click();
+	await page.waitForTimeout(SETTLED);
+	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await expect(follow).toHaveAttribute('aria-pressed', 'false');
+	await follow.click();
+	expect(await lit('Kick')).toEqual([1, 9]);
+	await page.waitForTimeout(SETTLED);
+	// One undo step: the rolling bass's beat again
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect.poll(() => lit('Kick')).toEqual([1, 5, 9, 13]);
+});
+
 test('the old hidden drum lanes: a project from before the Drums machine gets their steps in its rows', async ({ page }) => {
 	await importChanged(page, 'Old lanes', (d) => {
 		delete d.drums;

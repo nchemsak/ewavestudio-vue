@@ -46,11 +46,8 @@ export const BASS_PATTERNS: readonly BassPatternPreset[] = [
 		steps: [n(0, 1, A), _, n(12, 0.8), _, n(0, 0.9), _, n(12, 0.8), _, n(0, 1, A), _, n(12, 0.8), _, n(0, 0.9), _, n(12, 0.8), _] },
 	{ id: 'offbeat', label: 'Offbeat', description: 'Offbeat: between the beats, as in house, the last up a fifth.',
 		steps: [_, _, n(0, 0.9), _, _, _, n(0, 1, A), _, _, _, n(0, 0.9), _, _, _, n(7, 1, A), _] },
-	{ id: 'gallop', label: 'Gallop', description: 'Gallop: one and two-and on every beat, driving.',
-		steps: [n(0, 1, A), _, n(0, 0.7), n(0, 0.8), n(0, 0.95), _, n(0, 0.7), n(0, 0.8), n(0, 1, A), _, n(0, 0.7), n(0, 0.8), n(7, 0.95), _, n(7, 0.7), n(7, 0.8)] },
-	{ id: '808', label: '808', description: '808: long held notes that slide up to the octave and back to the root.',
-		steps: [n(0, 1, { acc: true, tie: true }), n(0, 1, T), n(0, 1, T), n(0, 1, T), n(0, 1, T), n(0, 1, S), n(12, 1, T), n(12, 1), _, _,
-			n(0, 0.95, { acc: true, tie: true }), n(0, 1, T), n(0, 1, S), n(-5, 1, T), n(-5, 1, S), n(0, 1)] },
+	// Rolling (PR 147) replaced Gallop, one and two-and on every beat; picked by ear over "808",
+	// long tied notes sliding to the octave
 	{ id: 'rolling', label: 'Rolling', description: 'Rolling: three of every four sixteenths, leaving the beat to the kick.',
 		steps: [_, n(0, 0.8), n(0, 0.7), n(0, 0.85), _, n(0, 0.8), n(0, 0.7), n(0, 0.85), _, n(0, 0.8), n(0, 0.7), n(0, 0.85), _, n(0, 0.8), n(12, 0.7), n(0, 0.85)] },
 	{ id: 'walk', label: 'Walk', description: 'Walk: root, fifth, octave, fifth, the last note sliding back down.',

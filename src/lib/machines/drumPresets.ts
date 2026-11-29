@@ -60,10 +60,8 @@ export const DRUM_PATTERNS: readonly DrumPatternPreset[] = [
 			[0, 2, 3, 4, 6, 8, 10, 11, 12, 14].map((s) => [s, s % 4 === 0 ? 0.9 : s % 2 ? 0.45 : 0.65])] },
 	{ id: 'electro', label: 'Electro', description: 'Electro: a syncopated kick, the metal on the off-beats, a steady hat.',
 		rows: [at([0, 6, 10]), at([4, 12]), [[3, 0.7], [11, 0.7], [14, 0.6]], [0, 2, 4, 6, 8, 10, 12, 14].map((s) => [s, 0.7])] },
-	{ id: 'gallop', label: 'Gallop', description: 'Gallop: one-and-a, one-and-a: the kick and hat galloping, the snare on 2 and 4.',
-		rows: [at([0, 3, 8, 11]), at([4, 12]), [], [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15].map((s) => [s, s % 4 === 0 ? 0.9 : 0.55])] },
 	// Worked out from the Bass machine's pattern when pressed (followBass()): its rows here are
-	// only what an empty Bass gives
+	// only what an empty Bass gives. It replaced Gallop (PR 147)
 	{ id: 'follow', label: 'Follow', description: 'Follow: a beat from the Bass machine\'s pattern: the kick on its notes, the snare on 2 and 4, hats in the gaps.',
 		rows: [at([0, 8]), at([4, 12]), [], EIGHTHS] },
 ];

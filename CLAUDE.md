@@ -1266,7 +1266,9 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
 - **Bass's Sounds and Patterns** (PR 117, part 2b; `src/lib/machines/bassPresets.ts`,
   unit-tested): while Bass is chosen the transport's boxes are **Bass sounds** (Sub, Acid,
   Rubber, Pluck, Growl, Hollow, and a dice "Random bass sound") and **Bass patterns** (Root,
-  Octaves, Offbeat, Gallop, Walk, Squelch, and "Random bass pattern"). A sound sets Bass's
+  Octaves, Offbeat, Rolling, Walk, Squelch, and "Random bass pattern"; **Rolling**, three of
+  every four 16ths, leaving each beat to the kick, replaced Gallop in PR 147, picked by ear over
+  "808", long tied notes sliding to the octave). A sound sets Bass's
   sound from its factory sound up (`bassSoundOf()`); a pattern Bass's pattern only, its notes
   semitones from the key's root in Bass's octave folded into 30–250 Hz (`bassPatternFrom()`;
   only the root, fifth and octaves, so in every scale), off steps on the root. One undo step
@@ -1404,7 +1406,7 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
 - **Drum kits and Drum patterns** (PR 120, part 2; `src/lib/machines/drumPresets.ts`,
   unit-tested): while Drums is shown the transport's boxes are **Drum kits** (Kit, Sub, Deep,
   Tin, Boom, Dub, and a dice "Random kit") and **Drum patterns** (Four, Backbeat, Halftime,
-  Breaks, Electro, Gallop, and "Random drum pattern"). A kit sets the four slots' sounds (the
+  Breaks, Electro, Follow, and "Random drum pattern"). A kit sets the four slots' sounds (the
   frozen kit's only), Tune, Decay and Level, never the slots' mutes, the kept sounds or the
   rows (`kitSlots()`); **Kit** is the factory kit, so a fresh page lights it. A pattern sets the
   four rows only (`drumRowsFrom()`: per row its hits, a step and a velocity). One undo step
@@ -1413,7 +1415,17 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   **Sub** (in Tight's place: Sub, Clap, Open hat, Hat) and **Dub** (in Click's: Round, Rim, a low
   Tom, Shaker) are new; Deep keeps its kick and snare and has a deep Tom and the Hat; Tin a Wood
   block and the Hat, tuned up; Boom a low Conga and the Hat (their Metal and old Hat went, the
-  maintainer's call). The dice: a kit (each slot its factory sound half the time, else one of its
+  maintainer's call). **Follow** (PR 147, in Gallop's place; `followBass()` in `drumPresets.ts`,
+  unit-tested): a beat from the Bass machine's pattern as it is when pressed (`drumPatternRows()`
+  in `DrumSequencer.vue`; lit while the rows are what Follow would make now, so a new bassline
+  unlights it until pressed again). From `bassPlan()`'s notes: the kick with the bass's notes on
+  beats 1 and 3 (2 and 4 are the snare's), on a downbeat a rolling or off-beat bass leaves empty
+  (two notes or more in the beat, or one short note on its off-beat eighth: four on the floor),
+  on an off-beat eighth whose note is accented or held while the beat before has no kick, and on
+  an accented 16th with no kick beside it; always on step 1. The snare on 2 and 4, the hat on
+  the eighths the kick leaves and at full velocity wherever an accented note is off the beat;
+  slot 3 empty. An empty Bass gives its rows in the library (kick on 1 and 3, snare on 2 and 4,
+  eighths). The dice: a kit (each slot its factory sound half the time, else one of its
   kind, `DICE_POOLS`: kicks; snare, clap, rim; tom, conga, wood, rim, open hat; hat, open hat,
   shaker; never Metal or Tin hat (80 % its own of the first four until PR 135); Tune within a
   fifth, the kick a little lower, Decay 25–100 %, Level kept heard; on the knobs' steps) and a
@@ -2390,7 +2402,9 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
 - Two boxes side by side in the transport card (`PresetButtons.vue`, used twice), each six
   buttons three across with a dice in its top-right corner: **Sound presets** (Keys, Pizz,
   Metal / Pluck, Acid, Bell; the presets below; Kick and Snare until PR 136) and **Pattern presets** (Tresillo, Halftime,
-  Gallop / Rolls, Bassline, Breaks). Their captions were "Sounds" and "Patterns" until PR 51,
+  Bounce / Rolls, Bassline, Breaks; **Bounce**, octave stabs on the off-beats over the root on
+  the beats, replaced Gallop, da-da-dum on every beat, in PR 147, picked by ear over Stutter, a
+  ×2 on the off-16ths). Their captions were "Sounds" and "Patterns" until PR 51,
   which didn't say they were presets. From 1200 px they sit between Swing and Play without making the card
   taller; narrower, they share a row of their own under the knobs; on phones one is under the
   other. Sounds were called Presets until PR 41; the code still calls them presets.
@@ -3035,14 +3049,8 @@ keyboard), PR 142, and 25 (the phone's Sound page), PR 143.
 was kept below) and a list of the maintainer's own. The physics words name features, never
 existing controls (plain names, as RND → Random), and each feature goes where it acts, not into
 a Quantum section. Its first items were 27 (phone fixes), PR 144, 28 (desktop polish),
-PR 145, and 29 (the drum kit), PR 146.
+PR 145, 29 (the drum kit), PR 146, and 30 (patterns without Gallop), PR 147.
 
-30. **Patterns without Gallop:** the Synth's and Bass's Gallop replaced by something more modern
-    (candidates to hear on the branch: Synth "Bounce", off-beat octave stabs, or "Stutter", ×2 on
-    the off-16ths; Bass "808", long tied notes sliding to the root and octave, or "Rolling", three
-    of every four 16ths); the Drums' Gallop becomes **Follow**: a drum pattern from the Bass's
-    (the kick on its notes, the snare on 2 and 4, hats in the gaps, an accent where the bass
-    pushes off the beat), worked out when pressed.
 31. **XY scope:** a click on the rail's scope switches Wave | XY (left channel across, right up:
     a line for mono, shapes for Unison, ping-pong, Drift's spread, a ball for reverb; a line
     tilted the other way means it would cancel in mono). Wave first; the spectrogram stays.
@@ -3412,6 +3420,7 @@ Done:
 | 144 | The phone's fixes (the plan's item 27, the first of the maintainer's brainstorm after PR 143, whose plan it also records: polish, the drum kit, patterns without Gallop, the XY scope, Play and Record a take, the pad pop-up, drum variations, the song dice, and an audition of quantum sounds): the channel strip's Level slider has its own track and dot (an iPhone drew the browser's dot above the track) and stays put from machine to machine (the name before it is as wide as the longest); the Key page's keyboard and screen are the same size for a melody and an arpeggio, Melody's note back under Scale; each pad's wave printed on it, as on the desktop. |
 | 145 | Desktop polish (the plan's item 28): the lo-fi pedal's PHONE is the same slide switch as TAPE \| VINYL (PHONE over the lever over OFF), level with it, on the deck and the stomp box (it was the pedals' small toggle, smaller and higher), both standing upright on the deck at every width; the rail's tooltips are short ("Mute Bass", "FX on", "Solo", "Pedals 100%", "Chain on"), and its Level and Pedals knobs pop up their percentage while turned, as the pedals' do. |
 | 146 | The drum kit (the plan's item 29): three new sounds picked by ear from an audition page of three crashes and three chinas, a **Crash** (a slower, darker bloom) and a **China** (trashy) with the hats and a **Pang** (a sharp china hit) ending the snares; Metal and Tin hat no longer offered (a project that uses them still plays them); the Sounds shelf a row per kind (kicks, snares, percussion, cymbals); a click on a slot's sound name opens the list, by kind. The kit's download is 726 kB (377 before). |
+| 147 | Patterns without Gallop (the plan's item 30), picked by ear from an audition page of the app's own exports: the Synth's Gallop became **Bounce** (octave stabs on the off-beats over the root on the beats; over Stutter), Bass's **Rolling** (three of every four 16ths, leaving the beat to the kick; over 808), and the Drums' **Follow**, a beat worked out from the Bass machine's pattern when pressed: the kick with its notes on 1 and 3 (four on the floor under a rolling or off-beat bass), the snare on 2 and 4, the hats in the gaps, a loud hat where an accented note pushes off the beat. |
 | 141 | The phone's Pads page (the plan's item 23; option B of three mockups): its right-hand column's controls 44 px tall (40 on a phone 320 px tall; 19 to 28 px buttons before), the steppers' arrows on every phone; a **channel strip** at its top, the same on every machine: the LED and name (on / off), a Level slider, the meter; Oct, Shift, Reverse and Humanize (Drift: Bars and Copy) in an **Edit** sheet with big named buttons. The top bar no longer moves when the page changes: the scope and the tiny pads are both 70 px wide (the maintainer's catch). |
 | 140 | The phone's menu and tabs (the plan's item 22; option C of three mockups, the tabs the maintainer's idea): ☰ at the top bar's left end opens the menu as the whole screen: the name, Save and ✕ on top, eight big tiles (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view, Reset…) over the theme, and the saved projects beside them, always shown (a tap opens one, 🗑 deletes); no more File menu inside a drawer. The scope shows on the Pads page only and the tiny pads on the others, and the tabs are tighter, so they read Pads, Sound, Mod, FX, Key at every width (P S M F K on smaller phones before), with an icon beside each on the larger phones. |
 | 139 | Drift's Octave and Voicing (the plan's item 21): Octave −1 / 0 / +1 moves the chord; Voicing Close (as the plates stack, as before), Open (every other note an octave up) or Low root (the chord's root doubled an octave down); both engines, the previews and the MIDI file, by runs of pitches so a shared note still carries on; keys in a "Chord" group beside In bars; saved with Drift's sound (older projects: 0, Close), drawn last by the dice. |
