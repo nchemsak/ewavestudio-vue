@@ -266,14 +266,17 @@
 				@choose-slot="chooseSlot"
 				:chain="chain" :chainOn="chainOn" :chainUsable="chainUsable" :chainPlaying="chainPlaying"
 				@chain-cell="setChainCell" @toggle-chain="toggleChain">
-				<!-- MOCKUP (item 32, round 3): Play and REC under the chain from 1200 px -->
-				<template v-if="playMock && wide" #transport>
-					<TransportKeys long :playing="isPlaying" :step="currentStep" :rec="recMock" :rec-text="recText" @play="onPlayClick" />
+				<!-- Play and REC from 1200 px (the plan's item 32): a long key under the chain -->
+				<template v-if="wideLayout" #transport>
+					<TransportKeys long :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
+						:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" />
 				</template>
 			</MachineRail>
 
-			<!-- Transport: Volume, Tempo, Swing, then Sounds and Patterns side by side, then Play -->
-			<section class="pt-card transport-card ds-transport" :class="{ 'pm-free': playMock && wide }">
+			<p class="visually-hidden" role="status">{{ takeStatus }}</p>
+
+			<!-- Transport: Volume, Tempo, Swing, then Sounds and Patterns side by side, then Play (under 1200 px) -->
+			<section class="pt-card transport-card ds-transport">
 				<div class="transport-row">
 					<div class="transport-knobs">
 						<!-- Volume -->
@@ -352,24 +355,11 @@
 						</template>
 					</div>
 
-					<!-- Play (+ the MIDI fallback) -->
-					<div v-if="!(playMock && wide)" class="transport-right">
-						<!-- MOCKUP (item 32, round 3; ?mock=h&rec=off|armed|on): kept on the branch, not for a PR -->
-						<TransportKeys v-if="playMock" :playing="isPlaying" :step="currentStep" :rec="recMock" :rec-text="recText"
-							wide-label @play="onPlayClick" />
-						<button v-else type="button" class="pt-btn btn-lg btn3d" data-keeps-pad-settings data-keeps-brush @click="onPlayClick"
-							:aria-label="isPlaying ? 'Stop' : 'Play'" :title="isPlaying ? 'Stop' : 'Play'"
-							:aria-pressed="isPlaying">
-							<span class="btn-face">
-								<svg v-if="!isPlaying" viewBox="0 0 24 24" aria-hidden="true">
-									<path d="M8 6v12l10-6-10-6z" />
-								</svg>
-								<svg v-else viewBox="0 0 24 24" aria-hidden="true">
-									<rect x="7" y="7" width="10" height="10" rx="1.5" />
-								</svg>
-							</span>
-							<span class="visually-hidden">{{ isPlaying ? 'Stop' : 'Play' }}</span>
-						</button>
+					<!-- Play and REC (TransportKeys.vue, the plan's item 32) under 1200 px; from 1200 px they're
+						 a long key under the rail's chain, and the preset boxes get their room -->
+					<div v-if="!wideLayout" class="transport-right">
+						<TransportKeys wide-label :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
+							:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" />
 					</div>
 				</div>
 			</section>
@@ -712,6 +702,8 @@ import UnisonEffect from './modules/UnisonEffect.vue';
 import LFOGroup from './modules/LFOGroup.vue';
 import MachineRail from './MachineRail.vue';
 import TransportKeys from './TransportKeys.vue';
+import { useTakeRecorder } from '../composables/useTakeRecorder';
+import { useMediaQuery } from '../composables/useMediaQuery';
 import type { ViewSource } from './cardViews';
 import PitchEnvModule from './modules/PitchEnvModule.vue';
 import PhoneLayout from './PhoneLayout.vue';
@@ -801,7 +793,7 @@ import { buildExportFiles, renderHit, DEFAULT_EXPORT_OPTIONS, type ExportOptions
 import { hitSeconds, formatLength, formatPeak, type HitPicture } from './hitView';
 import { peakOf } from '../lib/export/audio';
 import { drumNote, midiNoteOf, midiToHz, notesInRange } from '../lib/export/midi';
-import { exportNames, keyLabel } from '../lib/export/names';
+import { exportNames, keyLabel, takeName } from '../lib/export/names';
 import { zipFiles } from '../lib/export/zip';
 import { PRESETS } from '../lib/presets/library';
 import { applyPreset, soundKey } from '../lib/presets/presets';
@@ -2474,6 +2466,8 @@ const {
 	analyser,
 	fineAnalyser,
 	stereoScope,
+	output,
+	outputDelay,
 	isPlaying,
 	currentStep,
 	playSynthNote,
@@ -2504,31 +2498,11 @@ const {
 	drive: projectState.fx.drive,
 	reverb: projectState.fx.reverb,
 	tape: projectState.fx.tape,
-	onBarStart: () => { chainBar(); runQueued(); },
+	onBarStart: (time: number) => { chainBar(); runQueued(); take.barStart(time); },
 });
 
 // What the views in the cards read (cardViews.ts): the fine analyser, while anything sounds
 // (playing, or a note in the last 1.5 s: MIDI, a preview)
-// MOCKUP START (the plan's item 32, round 3: option E's keys, long under the rail's chain from 1200 px;
-// ?mock=h&rec=off|armed|on)
-const mockParams = new URLSearchParams(window.location.search);
-const playMock = mockParams.get('mock') === 'h';
-const recMock = (['off', 'armed', 'on'] as const).find((m) => m === mockParams.get('rec')) ?? 'off';
-const wideQuery = window.matchMedia('(min-width: 1200px)');
-const wide = ref(wideQuery.matches);
-wideQuery.addEventListener('change', (e) => { wide.value = e.matches; });
-const recStart = ref(0);
-const recClock = ref(0);
-watch(isPlaying, (on) => { if (on) recStart.value = Date.now(); });
-if (playMock) setInterval(() => { recClock.value = Date.now(); }, 250);
-const recText = computed(() => {
-	if (recMock === 'on' && isPlaying.value) {
-		const s = Math.max(0, Math.floor((recClock.value - recStart.value) / 1000));
-		return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-	}
-	return recMock === 'off' ? 'REC' : 'ARMED';
-});
-// MOCKUP END
 
 const viewSource: ViewSource = markRaw({
 	analyser: fineAnalyser,
@@ -2736,6 +2710,32 @@ function onSharePlay() {
 	if (!isPlaying.value) onPlayClick();
 }
 // GOOGLE ANALYTICS END
+// RECORD A TAKE START
+
+// REC (TransportKeys.vue) arms a take; it starts with Play, or at the next bar while playing
+// (onBarStart), and Stop ends it once the tail has faded (src/composables/useTakeRecorder.ts,
+// src/audio/take.ts). The take is what was heard, as a 32-bit float WAV, downloaded as
+// "Project_120bpm_Amin_take1.wav". Play and REC sit in the rail from 1200 px, in the transport
+// card under it.
+const wideLayout = useMediaQuery('(min-width: 1200px)');
+let takeCount = 0;
+const takeSaved = ref('');
+const take = useTakeRecorder({
+	audioCtx, output, outputDelay, isPlaying,
+	onTake: (wav, seconds) => {
+		takeCount++;
+		const name = takeName({ project: project.name || 'Untitled', bpm: tempo.value, key: keyLabel(melodyUi.keyRoot, melodyUi.keyScale) }, takeCount);
+		downloadFile(name, wav, 'audio/wav');
+		takeSaved.value = `Take saved: ${name}`;
+		setTimeout(() => { takeSaved.value = ''; }, 4000);
+		trackEvent('take_record', { seconds: Math.round(seconds) });
+	},
+});
+// For screen readers: what the take is doing
+const takeStatus = computed(() => takeSaved.value || ({ off: '', armed: 'Recording armed', recording: 'Recording', finishing: 'Finishing the take' } as const)[take.state.value]);
+
+// RECORD A TAKE END
+
 // EXPORT AUDIO START
 
 // File → Export audio…: the dialog (ExportDialog.vue) picks the files, exportFiles.ts renders
@@ -2803,7 +2803,7 @@ function openExportDialog() {
 	exportOpen.value = true;
 }
 
-function downloadFile(name: string, data: Uint8Array, type: string) {
+function downloadFile(name: string, data: Uint8Array | Blob, type: string) {
 	const url = URL.createObjectURL(new Blob([data as BlobPart], { type }));
 	const a = document.createElement('a');
 	a.href = url;
@@ -4918,67 +4918,6 @@ async function recordSample() {
 	position: relative;
 }
 
-/* PLAY BUTTON BEGIN */
-
-/* A big cap in the accent's colours (_hardware.scss has the cap itself): it sinks when
-   pressed, and stays down while playing */
-.pt-btn.btn3d {
-	--cap-travel: 4px;
-	--btn3d-h: var(--pt-accent, 210);
-	--btn3d-h2: var(--pt-accent-2, var(--btn3d-h));
-	--btn3d-top: hsl(var(--btn3d-h) 78% 66%);
-	--btn3d-mid: hsl(var(--btn3d-h2) 82% 58%);
-	--btn3d-bot: hsl(var(--btn3d-h2) 90% 46%);
-	--cap-edge: color-mix(in oklab, var(--btn3d-bot), black 62%);
-
-	position: relative;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	min-width: 78px;
-	min-height: 58px;
-	padding: 0;
-	border: 0;
-	border-radius: 12px;
-	color: #fff;
-	background: radial-gradient(circle at 30% 20%,
-			color-mix(in oklab, var(--btn3d-top), white 16%) 0,
-			var(--btn3d-top) 38%,
-			var(--btn3d-mid) 80%,
-			var(--btn3d-bot) 100%);
-}
-
-.pt-btn.btn3d .btn-face {
-	position: relative;
-	z-index: 1;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	padding: 14px 20px;
-	line-height: 1;
-}
-
-.pt-btn.btn3d svg {
-	width: 2.2em;
-	height: 2.2em;
-	fill: currentColor;
-}
-
-.pt-btn.btn3d:focus-visible {
-	outline: 2px solid #fff;
-	outline-offset: 3px;
-}
-
-/* Playing: down, a little darker */
-.pt-btn.btn3d[aria-pressed="true"] {
-	background: radial-gradient(circle at 30% 20%,
-			var(--btn3d-top) 0,
-			var(--btn3d-mid) 60%,
-			var(--btn3d-bot) 100%);
-	box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.55);
-}
-
-/* PLAY BUTTON END */
 
 .tempo-wrap {
 	display: inline-flex;
@@ -5443,9 +5382,10 @@ async function recordSample() {
 /* EFFECTS PEDALS END */
 
 
-/* MOCKUP START (item 32, round 3): with Play in the rail, the preset buttons get its room */
-.pm-free .transport-presets :deep(.preset-grid) {
-	grid-template-columns: repeat(3, minmax(70px, 1fr));
+/* Play and REC are in the rail from 1200 px (the plan's item 32): the preset buttons get their room */
+@media (min-width: 1200px) {
+	.transport-presets :deep(.preset-grid) {
+		grid-template-columns: repeat(3, minmax(70px, 1fr));
+	}
 }
-/* MOCKUP END */
 </style>

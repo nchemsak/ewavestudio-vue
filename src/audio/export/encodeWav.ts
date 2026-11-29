@@ -12,24 +12,20 @@ export function audioBufferToWavFloat32(buffer: AudioBuffer): ArrayBuffer {
     return encodeWavFloat32(channels, buffer.sampleRate);
 }
 
-// The same from plain channels (one Float32Array each, all the same length)
-export function encodeWavFloat32(channels: Float32Array[], sampleRate: number): ArrayBuffer {
-    const numChannels = channels.length || 2;
-    const frames = channels[0]?.length ?? 0;
+// A 32-bit float WAV's 44-byte header, for `frames` frames of `numChannels` channels. A take
+// (Record a take) is written as this header followed by its interleaved chunks, so its samples
+// are never copied into one buffer.
+export function wavHeaderFloat32(frames: number, numChannels: number, sampleRate: number): ArrayBuffer {
     const bytesPerSample = 4; // Float32
     const blockAlign = numChannels * bytesPerSample;
     const byteRate = sampleRate * blockAlign;
     const dataSize = frames * blockAlign;
-
-    const headerSize = 44;
-    const totalSize = headerSize + dataSize;
-
-    const out = new ArrayBuffer(totalSize);
+    const out = new ArrayBuffer(44);
     const view = new DataView(out);
 
     // RIFF header
     writeString(view, 0, "RIFF");
-    view.setUint32(4, totalSize - 8, true);
+    view.setUint32(4, 36 + dataSize, true);
     writeString(view, 8, "WAVE");
 
     // fmt chunk (IEEE float)
@@ -45,6 +41,16 @@ export function encodeWavFloat32(channels: Float32Array[], sampleRate: number): 
     // data chunk
     writeString(view, 36, "data");
     view.setUint32(40, dataSize, true);
+    return out;
+}
+
+// The same from plain channels (one Float32Array each, all the same length)
+export function encodeWavFloat32(channels: Float32Array[], sampleRate: number): ArrayBuffer {
+    const numChannels = channels.length || 2;
+    const frames = channels[0]?.length ?? 0;
+    const out = new ArrayBuffer(44 + frames * numChannels * 4);
+    new Uint8Array(out).set(new Uint8Array(wavHeaderFloat32(frames, numChannels, sampleRate)));
+    const view = new DataView(out);
 
     // Interleave
     let offset = 44;

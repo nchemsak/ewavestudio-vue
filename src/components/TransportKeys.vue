@@ -1,11 +1,16 @@
 <!-- src/components/TransportKeys.vue -->
-<!-- MOCKUP (the plan's item 32, round 3: option E as a long key). Play and REC as rubber keys, the
-     pads' material: from 1200 px a long Play key across the bottom of the machine rail with REC
-     beside it (`long`); narrower, the two keys in the transport card. Play's LED blinks on every
-     beat; while recording the sun pulses in the middle of the key. -->
+<!-- Play and REC (the plan's item 32; option E of round 2, the long key of round 3): rubber keys
+     in the pads' material, on a lip, sinking while held; Play stays down while playing. From
+     1200 px a long Play key reading PLAY / STOP across the bottom of the machine rail, REC beside
+     it (`long`); narrower, both keys in the transport card. Play's green LED blinks on every
+     beat; REC's red LED blinks while armed and stays lit while recording, and REC reads REC,
+     ARMED or the take's time. While recording, the Play key glows from inside and the sun sits
+     in its middle, Stop on it, swelling on every beat (a little more on the bar's first). The
+     take itself is useTakeRecorder.ts's. -->
 <template>
-    <div class="tk" :class="{ long, playing, rec: recOn, armed: recArmed, beat, bar, worded: long || wideLabel }">
-        <button type="button" class="tk-key tk-rec" aria-label="Record a take" @click="emit('rec')">
+    <div class="tk" :class="{ long, playing, rec: recLit, sun: recOn, armed: rec === 'armed', beat, bar, worded: long || wideLabel }">
+        <button type="button" class="tk-key tk-rec" aria-label="Record a take" :aria-pressed="rec !== 'off'" :title="recTitle"
+            :disabled="recDisabled" @click="emit('rec')">
             <i class="tk-led tk-led-red"></i>
             <span class="tk-dot"></span>
             <span class="tk-rec-text">{{ recText }}</span>
@@ -40,18 +45,27 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
+import type { TakeState } from '../composables/useTakeRecorder';
+
 const props = defineProps<{
     playing: boolean;
-    step: number;
-    rec: 'off' | 'armed' | 'on';
-    recText: string;
-    long?: boolean;
-    wideLabel?: boolean;
+    step: number;           // the step playing (the LED blinks on each beat's)
+    rec: TakeState;
+    recText: string;        // REC, ARMED or the take's time
+    recDisabled?: boolean;  // no AudioWorklet: no takes
+    long?: boolean;         // the rail's long key
+    wideLabel?: boolean;    // PLAY / STOP printed beside the icon
 }>();
 const emit = defineEmits<{ play: []; rec: [] }>();
 
-const recOn = computed(() => props.rec === 'on' && props.playing);
-const recArmed = computed(() => props.rec === 'armed' || (props.rec === 'on' && !props.playing));
+// The sun while recording and playing; REC lit red while recording or finishing the tail
+const recOn = computed(() => props.rec === 'recording' && props.playing);
+const recLit = computed(() => props.rec === 'recording' || props.rec === 'finishing');
+const recTitle = computed(() => props.recDisabled ? 'Recording needs a newer browser'
+    : props.rec === 'off' ? 'Record a take: it starts with Play, or at the next bar while playing'
+        : props.rec === 'armed' ? 'Armed: recording starts with Play, or at the next bar (click: disarm)'
+            : props.rec === 'recording' ? 'Recording (click: end the take now; Stop: end it once the sound has faded)'
+                : 'Finishing the take as the sound fades');
 const beat = computed(() => props.playing && props.step % 4 === 0);
 const bar = computed(() => props.playing && props.step === 0);
 </script>
@@ -83,6 +97,11 @@ const bar = computed(() => props.playing && props.step === 0);
 .playing .tk-play {
     translate: 0 3px;
     box-shadow: 0 2px 0 #121016, 0 3px 6px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .08);
+}
+
+.tk-key:disabled {
+    cursor: default;
+    opacity: .45;
 }
 
 .tk-key:focus-visible {
@@ -241,13 +260,13 @@ const bar = computed(() => props.playing && props.step === 0);
     height: 36px;
 }
 
-.rec.beat .tk-sun {
+.sun.beat .tk-sun {
     scale: 1.12;
     filter: drop-shadow(0 0 5px #ffb347);
     transition: none;
 }
 
-.rec.bar .tk-sun {
+.sun.bar .tk-sun {
     scale: 1.2;
     filter: drop-shadow(0 0 9px #ff8a3d);
 }
@@ -257,8 +276,14 @@ const bar = computed(() => props.playing && props.step === 0);
         transition: none;
     }
 
-    .rec.beat .tk-sun,
-    .rec.bar .tk-sun {
+    .armed .tk-led-red,
+    .armed .tk-dot,
+    .armed .tk-rec-text {
+        animation: none;
+    }
+
+    .sun.beat .tk-sun,
+    .sun.bar .tk-sun {
         scale: 1;
     }
 }
