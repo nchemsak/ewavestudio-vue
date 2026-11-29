@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
-	DRUM_KITS, DRUM_PATTERNS, drumKitKey, drumRowsFrom, drumRowsKey, kitSlots, randomDrumKit, randomDrumPattern,
+	DRUM_KITS, DRUM_PATTERNS, drumKitKey, drumRowsFrom, drumRowsKey, followBass, kitSlots, randomDrumKit, randomDrumPattern,
 } from './drumPresets';
+import { BASS_PATTERNS, bassPatternFrom } from './bassPresets';
 import { createDrums } from './drums';
 import { DRUM_RANGES, FACTORY_KIT, KIT_IDS } from '../../audio/drums';
 import { seededRandom } from '../random';
@@ -61,6 +62,41 @@ describe('the Drums machine\'s patterns', () => {
 		const other = drumRowsFrom([[[0, 0.5]], [], [], []]);
 		other[0].velocities[5] = 0.2; // a step that's off: not part of the pattern
 		expect(drumRowsKey(other)).toBe(drumRowsKey(rows));
+	});
+});
+
+describe('Follow (a beat from the Bass machine\'s pattern)', () => {
+	const follow = (id: string) => followBass(bassPatternFrom(BASS_PATTERNS.find((b) => b.id === id)!.steps, 55));
+	const on = (row: [number, number][]) => row.map(([s]) => s);
+
+	it('puts the kick with the bass on 1 and 3, the snare on 2 and 4, the hat in the gaps', () => {
+		const rows = follow('root');
+		expect(on(rows[0])).toEqual([0, 8]);
+		expect(on(rows[1])).toEqual([4, 12]);
+		expect(rows[2]).toEqual([]);
+		// The hat on every eighth the kick leaves
+		expect(on(rows[3])).toEqual([2, 4, 6, 10, 12, 14]);
+	});
+
+	it('plays four on the floor under a bass that leaves the beats empty', () => {
+		expect(on(follow('rolling')[0])).toEqual([0, 4, 8, 12]);
+		expect(on(follow('offbeat')[0])).toEqual([0, 4, 8, 12]);
+		// A loud hat where an accented note pushes off the beat
+		expect(follow('offbeat')[3].filter(([, v]) => v === 1).map(([s]) => s)).toEqual([6, 14]);
+	});
+
+	it('follows a held note off the beat, and keeps a busy line from filling every step', () => {
+		expect(on(follow('walk')[0])).toEqual([0, 8, 14]);
+		const squelch = follow('squelch')[0];
+		expect(squelch.length).toBeLessThanOrEqual(5);
+		expect(on(squelch)[0]).toBe(0);
+	});
+
+	it('gives every bass pattern a beat with the kick on step 1, and an empty Bass the preset\'s rows', () => {
+		for (const b of BASS_PATTERNS) expect(follow(b.id)[0][0][0]).toBe(0);
+		const empty = bassPatternFrom([], 55);
+		empty.steps = empty.steps.map(() => false);
+		expect(followBass(empty)).toEqual(DRUM_PATTERNS.find((p) => p.id === 'follow')!.rows);
 	});
 });
 

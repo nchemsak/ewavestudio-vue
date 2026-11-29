@@ -42,15 +42,16 @@ export const PATTERNS: readonly StepPattern[] = [
 		],
 	},
 	{
-		// Da-da-dum on every beat, the first hit of each accented, an octave up at the end
-		id: 'gallop',
-		label: 'Gallop',
-		description: 'Gallop: three hits to every beat, the first accented.',
+		// Off-beat octave stabs over the root on the beats (PR 147, replacing Gallop, da-da-dum on
+		// every beat, which sounded dated; picked by ear over Stutter, a ×2 on the off-16ths)
+		id: 'bounce',
+		label: 'Bounce',
+		description: 'Bounce: the root on the beat, octave stabs on the off-beats.',
 		steps: [
-			n(0, 1), _, n(0, 0.6), n(0, 0.65),
-			n(0, 1), _, n(0, 0.6), n(0, 0.65),
-			n(0, 1), _, n(0, 0.6), n(0, 0.65),
-			n(0, 1), _, n(0, 0.6), n(12, 0.65),
+			n(0, 1), _, n(12, 0.85), _,
+			_, _, n(12, 0.9), n(0, 0.45),
+			n(0, 0.95), _, n(12, 0.85), _,
+			_, _, n(12, 0.9), n(7, 0.55),
 		],
 	},
 	{

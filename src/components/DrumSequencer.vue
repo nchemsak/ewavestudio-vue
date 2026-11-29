@@ -781,7 +781,7 @@ import type { DriftVoice } from '../audio/drift';
 import { chordLabel, driftHasNotes, heldInBar, voicedBar, plateHz as driftPlateHzOf, platePitchClasses, plateSemitones, plateSpelling, driftRootMidi } from '../audio/drift';
 import { createDrums, hitToSound, keepSound, slotData, slotSound, soundName, type Drums } from '../lib/machines/drums';
 import { soundHue } from '../lib/machines/drumColours';
-import { DRUM_KITS, DRUM_PATTERNS, drumKitKey, drumRowsFrom, drumRowsKey, kitSlots, randomDrumKit, randomDrumPattern } from '../lib/machines/drumPresets';
+import { DRUM_KITS, DRUM_PATTERNS, drumKitKey, followBass, drumRowsFrom, drumRowsKey, kitSlots, randomDrumKit, randomDrumPattern } from '../lib/machines/drumPresets';
 import { loadDrumKit } from '../audio/drumKit';
 import type { DrumRow, KitId } from '../audio/drums';
 import LevelMeter from './LevelMeter.vue';
@@ -3019,8 +3019,12 @@ const activeDrumKitId = computed<string | null>(() => {
 });
 const activeDrumPatternId = computed<string | null>(() => {
 	const key = drumRowsKey(drums.rows);
-	return DRUM_PATTERNS.find((p) => drumRowsKey(drumRowsFrom(p.rows, stepLength.value)) === key)?.id ?? null;
+	return DRUM_PATTERNS.find((p) => drumRowsKey(drumRowsFrom(drumPatternRows(p.id, p.rows), stepLength.value)) === key)?.id ?? null;
 });
+// A pattern's rows; Follow's from Bass's pattern as it is now (followBass())
+function drumPatternRows(id: string, rows: [number, number][][]) {
+	return id === 'follow' ? followBass(bassLane, stepLength.value) : rows;
+}
 function chooseDrumKit(id: string) {
 	const p = DRUM_KITS.find((x) => x.id === id);
 	if (!p) return;
@@ -3034,7 +3038,7 @@ function rollDrumKit() {
 function chooseDrumPattern(id: string) {
 	const p = DRUM_PATTERNS.find((x) => x.id === id);
 	if (!p) return;
-	drums.rows = drumRowsFrom(p.rows, stepLength.value);
+	drums.rows = drumRowsFrom(drumPatternRows(p.id, p.rows), stepLength.value);
 	trackEvent('drums_pattern_select', { pattern: id });
 }
 function rollDrumPattern() {

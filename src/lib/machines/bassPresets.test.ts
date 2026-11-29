@@ -34,11 +34,11 @@ describe('Bass sounds', () => {
 });
 
 describe('Bass patterns', () => {
-	it('six of them, step 1 on (but Offbeat\'s), every note in Bass\'s range, from the key\'s root', () => {
+	it('six of them, step 1 on (but Offbeat\'s and Rolling\'s), every note in Bass\'s range, from the key\'s root', () => {
 		expect(BASS_PATTERNS).toHaveLength(6);
 		for (const p of BASS_PATTERNS) {
 			const lane = bassPatternFrom(p.steps, 55);
-			expect(lane.steps[0], p.id).toBe(p.id !== 'offbeat');
+			expect(lane.steps[0], p.id).toBe(p.id !== 'offbeat' && p.id !== 'rolling');
 			for (const hz of lane.pitches) {
 				expect(hz).toBeGreaterThanOrEqual(BASS_MIN_HZ);
 				expect(hz).toBeLessThanOrEqual(BASS_MAX_HZ);
