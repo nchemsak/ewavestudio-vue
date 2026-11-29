@@ -265,10 +265,15 @@
 				:slots="slotView" :currentSlot="currentSlot" :queuedSlot="queuedSlot" v-model:copyArmed="copyArmed"
 				@choose-slot="chooseSlot"
 				:chain="chain" :chainOn="chainOn" :chainUsable="chainUsable" :chainPlaying="chainPlaying"
-				@chain-cell="setChainCell" @toggle-chain="toggleChain" />
+				@chain-cell="setChainCell" @toggle-chain="toggleChain">
+				<!-- MOCKUP (item 32, round 3): Play and REC under the chain from 1200 px -->
+				<template v-if="playMock && wide" #transport>
+					<TransportKeys long :playing="isPlaying" :step="currentStep" :rec="recMock" :rec-text="recText" @play="onPlayClick" />
+				</template>
+			</MachineRail>
 
 			<!-- Transport: Volume, Tempo, Swing, then Sounds and Patterns side by side, then Play -->
-			<section class="pt-card transport-card ds-transport">
+			<section class="pt-card transport-card ds-transport" :class="{ 'pm-free': playMock && wide }">
 				<div class="transport-row">
 					<div class="transport-knobs">
 						<!-- Volume -->
@@ -348,42 +353,10 @@
 					</div>
 
 					<!-- Play (+ the MIDI fallback) -->
-					<div class="transport-right">
-						<!-- MOCKUP (item 32, round 2; ?mock=d|e|f|g&rec=off|armed|on): kept on the branch, not for a PR -->
-						<div v-if="playMock" class="pmx" :class="['pmx-' + playMock, { playing: isPlaying, rec: recOn, armed: recArmed, beat: beatNow, bar: barNow }]">
-							<div class="pmx-reccol">
-								<button type="button" class="pmx-rec" aria-label="REC">
-									<span class="pmx-dot"></span><i v-if="playMock === 'e'" class="pmx-led pmx-led-red"></i>
-								</button>
-								<span class="pmx-time">{{ recText }}</span>
-							</div>
-							<div class="pmx-playcol">
-								<button type="button" class="pmx-play" data-keeps-pad-settings data-keeps-brush @click="onPlayClick"
-									:aria-label="isPlaying ? 'Stop' : 'Play'" :aria-pressed="isPlaying">
-									<span class="pmx-face">
-										<svg v-if="recOn" class="pmx-sun" viewBox="0 0 40 40" aria-hidden="true">
-											<defs>
-												<linearGradient id="pmxSunG" x1="0" y1="0" x2="0" y2="1">
-													<stop offset="0" stop-color="#ffe680" /><stop offset="0.5" stop-color="#ff9a3d" /><stop offset="1" stop-color="#ff3f9a" />
-												</linearGradient>
-												<mask id="pmxSunM"><rect width="40" height="40" fill="#fff" />
-													<rect x="0" y="24" width="40" height="1.5" fill="#000" /><rect x="0" y="28.2" width="40" height="2.1" fill="#000" />
-													<rect x="0" y="32.8" width="40" height="2.8" fill="#000" /></mask>
-											</defs>
-											<circle cx="20" cy="20" r="18" fill="url(#pmxSunG)" mask="url(#pmxSunM)" />
-										</svg>
-										<svg class="pmx-icon" viewBox="0 0 24 24" aria-hidden="true">
-											<path v-if="!isPlaying" d="M8.5 5.5v13l10.5-6.5z" />
-											<rect v-else x="6.5" y="6.5" width="11" height="11" rx="2" />
-										</svg>
-										<i v-if="playMock === 'e'" class="pmx-led"></i>
-									</span>
-								</button>
-								<div v-if="playMock === 'd' || playMock === 'g'" class="pmx-beats" aria-hidden="true">
-									<i v-for="b in 4" :key="b" :class="{ now: isPlaying && Math.floor(currentStep / 4) === b - 1 }"></i>
-								</div>
-							</div>
-						</div>
+					<div v-if="!(playMock && wide)" class="transport-right">
+						<!-- MOCKUP (item 32, round 3; ?mock=h&rec=off|armed|on): kept on the branch, not for a PR -->
+						<TransportKeys v-if="playMock" :playing="isPlaying" :step="currentStep" :rec="recMock" :rec-text="recText"
+							wide-label @play="onPlayClick" />
 						<button v-else type="button" class="pt-btn btn-lg btn3d" data-keeps-pad-settings data-keeps-brush @click="onPlayClick"
 							:aria-label="isPlaying ? 'Stop' : 'Play'" :title="isPlaying ? 'Stop' : 'Play'"
 							:aria-pressed="isPlaying">
@@ -738,6 +711,7 @@ import DriveEffect from './modules/DriveEffect.vue';
 import UnisonEffect from './modules/UnisonEffect.vue';
 import LFOGroup from './modules/LFOGroup.vue';
 import MachineRail from './MachineRail.vue';
+import TransportKeys from './TransportKeys.vue';
 import type { ViewSource } from './cardViews';
 import PitchEnvModule from './modules/PitchEnvModule.vue';
 import PhoneLayout from './PhoneLayout.vue';
@@ -2535,24 +2509,24 @@ const {
 
 // What the views in the cards read (cardViews.ts): the fine analyser, while anything sounds
 // (playing, or a note in the last 1.5 s: MIDI, a preview)
-// MOCKUP START (the plan's item 32, round 2: a new Play and REC beside it; ?mock=d|e|f|g&rec=off|armed|on)
+// MOCKUP START (the plan's item 32, round 3: option E's keys, long under the rail's chain from 1200 px;
+// ?mock=h&rec=off|armed|on)
 const mockParams = new URLSearchParams(window.location.search);
-const playMock = (['d', 'e', 'f', 'g'] as const).find((m) => m === mockParams.get('mock')) ?? null;
+const playMock = mockParams.get('mock') === 'h';
 const recMock = (['off', 'armed', 'on'] as const).find((m) => m === mockParams.get('rec')) ?? 'off';
-const recOn = computed(() => recMock === 'on' && isPlaying.value);
-const recArmed = computed(() => recMock === 'armed' || (recMock === 'on' && !isPlaying.value));
-const beatNow = computed(() => isPlaying.value && currentStep.value % 4 === 0);
-const barNow = computed(() => isPlaying.value && currentStep.value === 0);
+const wideQuery = window.matchMedia('(min-width: 1200px)');
+const wide = ref(wideQuery.matches);
+wideQuery.addEventListener('change', (e) => { wide.value = e.matches; });
 const recStart = ref(0);
 const recClock = ref(0);
 watch(isPlaying, (on) => { if (on) recStart.value = Date.now(); });
 if (playMock) setInterval(() => { recClock.value = Date.now(); }, 250);
 const recText = computed(() => {
-	if (recOn.value) {
+	if (recMock === 'on' && isPlaying.value) {
 		const s = Math.max(0, Math.floor((recClock.value - recStart.value) / 1000));
 		return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 	}
-	return recArmed.value ? 'ARMED' : 'REC';
+	return recMock === 'off' ? 'REC' : 'ARMED';
 });
 // MOCKUP END
 
@@ -5469,98 +5443,9 @@ async function recordSample() {
 /* EFFECTS PEDALS END */
 
 
-/* MOCKUP START (item 32, round 2) */
-.pmx { display: flex; align-items: center; gap: 10px; }
-.pmx-reccol, .pmx-playcol { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.pmx-rec { display: grid; place-items: center; }
-.pmx button { border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; position: relative; }
-.pmx-time { font: 700 9px Cousine, ui-monospace, monospace; letter-spacing: .1em; color: var(--pt-text-muted, #b9addb); min-width: 5ch; text-align: center; }
-.pmx.rec .pmx-time { color: #ff7a88; }
-.pmx.armed .pmx-time { color: #ff7a88; animation: pmx-blink .8s steps(1) infinite; }
-@keyframes pmx-blink { 50% { opacity: .25; } }
-.pmx-dot { display: block; width: 12px; height: 12px; border-radius: 50%; background: #6e1f2b; box-shadow: inset 0 1px 2px rgb(0 0 0 / .6); }
-.pmx.armed .pmx-dot { background: #ff3b4e; animation: pmx-blink .8s steps(1) infinite; }
-.pmx.rec .pmx-dot { background: #ff3b4e; box-shadow: 0 0 8px 2px rgb(255 59 78 / .75); }
-.pmx-face { position: relative; display: grid; place-items: center; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; }
-.pmx-icon { position: relative; z-index: 2; width: 26px; height: 26px; fill: #fff; }
-.pmx-sun { position: absolute; left: 50%; top: 50%; z-index: 1; width: var(--sun, 46px); height: var(--sun, 46px); translate: -50% -50%;
-	transition: scale .3s ease-out, filter .3s ease-out; }
-.pmx.rec.beat .pmx-sun { scale: 1.12; filter: drop-shadow(0 0 5px #ffb347); transition: none; }
-.pmx.rec.bar .pmx-sun { scale: 1.2; filter: drop-shadow(0 0 9px #ff8a3d); }
-.pmx.rec .pmx-icon { fill: #2a0b4a; width: 22px; height: 22px; }
-.pmx-beats { display: flex; gap: 8px; }
-.pmx-beats i { width: 6px; height: 6px; border-radius: 50%; background: var(--hw-led-off, #1f2a2a); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .5); }
-.pmx-beats i.now { background: var(--hw-led, #5effb0); box-shadow: 0 0 6px var(--hw-led, #5effb0); }
-.pmx.rec .pmx-beats i.now { background: #ff3b4e; box-shadow: 0 0 6px #ff3b4e; }
-
-/* D: a disc in a bezel, the theme's gradient; it glows on the beat */
-.pmx-d .pmx-play { width: 68px; height: 68px; border-radius: 50%; padding: 5px;
-	background: conic-gradient(from 210deg, #74747f, #2a2a33, #5a5a64, #1c1c22, #74747f);
-	box-shadow: 0 3px 0 #0b0b10, 0 6px 14px rgb(0 0 0 / .5); transition: box-shadow .35s ease-out; }
-.pmx-d .pmx-face { background: radial-gradient(circle at 32% 26%, hsl(var(--pt-accent) 85% 74%), hsl(var(--pt-accent) 80% 60%) 42%, hsl(var(--pt-accent-2, var(--pt-accent)) 85% 50%) 100%);
-	box-shadow: inset 0 2px 3px rgb(255 255 255 / .35), inset 0 -4px 8px rgb(0 0 0 / .35); }
-.pmx-d.playing .pmx-face { translate: 0 1px; box-shadow: inset 0 3px 9px rgb(0 0 0 / .55); }
-.pmx-d.playing.beat .pmx-play { box-shadow: 0 3px 0 #0b0b10, 0 0 18px 3px hsl(var(--pt-accent) 90% 62% / .6); transition: none; }
-.pmx-d.rec .pmx-face { background: radial-gradient(circle at 50% 40%, #3d1568, #16072a); }
-.pmx-d.rec.beat .pmx-play { box-shadow: 0 3px 0 #0b0b10, 0 0 18px 3px rgb(255 150 60 / .55); }
-.pmx-d { --sun: 46px; }
-.pmx-d .pmx-rec { width: 34px; height: 34px; border-radius: 50%; padding: 4px;
-	background: conic-gradient(from 210deg, #74747f, #2a2a33, #5a5a64, #1c1c22, #74747f); box-shadow: 0 2px 0 #0b0b10; }
-.pmx-d .pmx-rec .pmx-dot { width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #8a2a38, #4a1019); }
-.pmx-d.armed .pmx-rec .pmx-dot { background: radial-gradient(circle at 35% 30%, #ff7080, #d61f35); }
-.pmx-d.rec .pmx-rec .pmx-dot { background: radial-gradient(circle at 35% 30%, #ff8a96, #ff2a42); box-shadow: 0 0 10px 2px rgb(255 59 78 / .7); }
-
-/* E: rubber keys, as the pads: a key on a lip, its LED blinking on the beat */
-.pmx-e .pmx-play, .pmx-e .pmx-rec { border-radius: 11px; background: linear-gradient(#3a3842, #2a2831 60%, #24222a);
-	box-shadow: 0 5px 0 #121016, 0 6px 10px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .12); transition: translate .06s, box-shadow .06s; }
-.pmx-e .pmx-play { width: 68px; height: 58px; }
-.pmx-e .pmx-rec { width: 40px; height: 40px; border-radius: 9px; }
-.pmx-e .pmx-face { background: radial-gradient(circle at 50% 30%, rgb(255 255 255 / .05), transparent 65%); }
-.pmx-e .pmx-icon { fill: #cfc9da; filter: drop-shadow(0 1px 0 rgb(0 0 0 / .6)); }
-.pmx-e.playing .pmx-play { translate: 0 3px; box-shadow: 0 2px 0 #121016, 0 3px 6px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .08); }
-.pmx-e .pmx-led { position: absolute; left: 8px; top: 7px; z-index: 3; width: 6px; height: 6px; border-radius: 50%; background: #1d3a2c; box-shadow: inset 0 1px 1px rgb(0 0 0 / .6); }
-.pmx-e.playing .pmx-play .pmx-led { background: #2f7a54; }
-.pmx-e.playing.beat .pmx-play .pmx-led { background: var(--hw-led, #5effb0); box-shadow: 0 0 6px 1px var(--hw-led, #5effb0); }
-.pmx-e .pmx-led-red { background: #4a1820; }
-.pmx-e.armed .pmx-led-red { background: #ff3b4e; animation: pmx-blink .8s steps(1) infinite; }
-.pmx-e.rec .pmx-led-red { background: #ff3b4e; box-shadow: 0 0 6px 1px #ff3b4e; }
-.pmx-e .pmx-rec .pmx-dot { background: #8a2a38; box-shadow: inset 0 1px 1px rgb(0 0 0 / .6), 0 1px 0 rgb(255 255 255 / .08); }
-.pmx-e.rec .pmx-rec { background: radial-gradient(circle at 50% 55%, #6a2430, #3a2028 70%, #2a2229); }
-.pmx-e.rec .pmx-face { background: radial-gradient(circle at 50% 50%, rgb(255 150 70 / .32), rgb(255 60 150 / .12) 55%, transparent 75%); }
-.pmx-e { --sun: 40px; }
-.pmx-e .pmx-sun { opacity: .92; }
-
-/* F: a neon ring round a dark glass disc */
-.pmx-f .pmx-play { width: 68px; height: 68px; border-radius: 50%; padding: 4px;
-	background: conic-gradient(from 0deg, hsl(var(--pt-accent) 95% 64%), hsl(var(--pt-accent-2, var(--pt-accent)) 95% 56%), hsl(var(--pt-accent) 95% 64%));
-	box-shadow: 0 0 10px hsl(var(--pt-accent) 90% 60% / .45), 0 0 22px hsl(var(--pt-accent-2, var(--pt-accent)) 90% 55% / .2); transition: box-shadow .35s ease-out; }
-.pmx-f .pmx-face { background: radial-gradient(circle at 50% 32%, #2c1652, #0d0619 75%); box-shadow: inset 0 0 12px rgb(0 0 0 / .85); }
-.pmx-f .pmx-icon { filter: drop-shadow(0 0 3px hsl(var(--pt-accent) 95% 70%)) drop-shadow(0 0 7px hsl(var(--pt-accent-2, var(--pt-accent)) 95% 60%)); }
-.pmx-f.playing.beat .pmx-play { box-shadow: 0 0 16px 3px hsl(var(--pt-accent) 95% 62% / .75), 0 0 30px hsl(var(--pt-accent-2, var(--pt-accent)) 95% 56% / .4); transition: none; }
-.pmx-f.rec .pmx-play { background: conic-gradient(from 0deg, #ffd166, #ff7a3d, #ff3f9a, #ff7a3d, #ffd166); box-shadow: 0 0 12px rgb(255 140 60 / .5); }
-.pmx-f.rec.beat .pmx-play { box-shadow: 0 0 18px 4px rgb(255 140 60 / .75); }
-.pmx-f.rec .pmx-icon { filter: none; }
-.pmx-f { --sun: 48px; }
-.pmx-f .pmx-rec { width: 34px; height: 34px; border-radius: 50%; padding: 3px; background: #ff3b4e; box-shadow: 0 0 6px rgb(255 59 78 / .35); }
-.pmx-f .pmx-rec .pmx-dot { width: 100%; height: 100%; display: grid; place-items: center; background: radial-gradient(circle at 50% 35%, #2a0f20, #12060d); }
-.pmx-f .pmx-rec .pmx-dot::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #7a2230; }
-.pmx-f.armed .pmx-rec .pmx-dot { animation: none; background: radial-gradient(circle at 50% 35%, #2a0f20, #12060d); }
-.pmx-f.armed .pmx-rec .pmx-dot::after { background: #ff3b4e; animation: pmx-blink .8s steps(1) infinite; }
-.pmx-f.rec .pmx-rec { box-shadow: 0 0 14px 3px rgb(255 59 78 / .7); }
-.pmx-f.rec .pmx-rec .pmx-dot { box-shadow: none; background: radial-gradient(circle at 50% 35%, #2a0f20, #12060d); }
-.pmx-f.rec .pmx-rec .pmx-dot::after { background: #ff5566; box-shadow: 0 0 8px #ff3b4e; }
-
-/* G: a recessed capsule holding REC and Play, the beat's LEDs under Play */
-.pmx-g { gap: 10px; padding: 8px 12px 8px 9px; border-radius: 46px; background: linear-gradient(#0d0917, #1a1330);
-	box-shadow: inset 0 2px 7px rgb(0 0 0 / .75), inset 0 -1px 0 rgb(255 255 255 / .06); }
-.pmx-g .pmx-play { width: 60px; height: 60px; border-radius: 50%;
-	background: radial-gradient(circle at 30% 22%, hsl(var(--pt-accent) 85% 74%), hsl(var(--pt-accent) 80% 60%) 40%, hsl(var(--pt-accent-2, var(--pt-accent)) 88% 50%) 100%);
-	box-shadow: 0 3px 0 hsl(var(--pt-accent-2, var(--pt-accent)) 80% 22%), 0 5px 10px rgb(0 0 0 / .5); transition: translate .06s, box-shadow .06s; }
-.pmx-g.playing .pmx-play { translate: 0 2px; box-shadow: 0 1px 0 hsl(var(--pt-accent-2, var(--pt-accent)) 80% 22%), inset 0 3px 8px rgb(0 0 0 / .45); }
-.pmx-g.rec .pmx-play { background: radial-gradient(circle at 50% 40%, #3d1568, #16072a); }
-.pmx-g { --sun: 44px; }
-.pmx-g .pmx-rec { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
-	background: radial-gradient(circle at 35% 28%, #4a4656, #1e1b26); box-shadow: 0 2px 0 #08060c, inset 0 1px 0 rgb(255 255 255 / .12); }
-.pmx-g.rec .pmx-rec { box-shadow: 0 2px 0 #08060c, 0 0 0 2px #ff3b4e; }
+/* MOCKUP START (item 32, round 3): with Play in the rail, the preset buttons get its room */
+.pm-free .transport-presets :deep(.preset-grid) {
+	grid-template-columns: repeat(3, minmax(70px, 1fr));
+}
 /* MOCKUP END */
 </style>

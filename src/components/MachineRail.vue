@@ -133,6 +133,8 @@
                 @click="emit('chain-cell', i, $event.shiftKey)">{{ c == null ? '' : slots[c]?.name }}</button>
         </div>
         <p v-if="queuedSlot != null" class="visually-hidden" role="status">Pattern {{ slots[queuedSlot]?.name }} at the next bar</p>
+        <!-- Play and REC from 1200 px (the plan's item 32; mockup round 3) -->
+        <div v-if="$slots.transport" class="mr-transport"><slot name="transport" /></div>
     </aside>
 </template>
 
@@ -678,6 +680,10 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 }
 
 /* The chain (PR 110): Chain (a toggle) and eight cells */
+.mr-transport {
+    padding-top: 4px;
+}
+
 .mr-chain {
     display: flex;
     align-items: center;
