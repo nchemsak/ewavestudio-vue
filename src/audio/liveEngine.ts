@@ -37,7 +37,7 @@ import { generateReverbIR } from './reverb/generateIr';
 import { nextHitGaps, pedalHitSteps, revIrSeconds, revKey, reverseIrChannels, swellSeconds } from './reverb/reverse';
 import { ratchetHits, ratchetPitches, stepSpan } from './ratchet';
 import { createCrusher, loadCrusher, setCrusher } from './crusher';
-import { createLimiter, loadLimiter } from './limiter';
+import { createLimiter, loadLimiter, LOOKAHEAD_S } from './limiter';
 import { createPingPong } from './pingPong';
 import { createTape, tapeSettings, type TapeMode } from './tape';
 import { dry, heard, type MachineId, type MachineMix } from '../lib/machines/mix';
@@ -107,7 +107,7 @@ export type LiveEngineSettings = {
 	tape: { enabled: R<boolean>; age: R<number>; wobble: R<number>; mode: R<TapeMode>; phone: R<boolean> };
 	// Called just before a bar's first step is built (about 100 ms before it sounds), so a
 	// change waiting for the bar (DrumSequencer's BAR QUEUE) is applied in time for it
-	onBarStart?: () => void;
+	onBarStart?: (time: number) => void; // just before a bar's step 1 is built; `time` is when it sounds
 };
 
 export function useLiveEngine(s: LiveEngineSettings) {
@@ -134,13 +134,18 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	const output = audioCtx.createGain();
 	output.connect(audioCtx.destination);
 	masterGain.connect(output);
+	let limiterOn = false;
 	loadLimiter(audioCtx).then(ok => {
 		const limiter = ok ? createLimiter(audioCtx) : null;
 		if (!limiter) return;
 		limiter.connect(output);
 		masterGain.connect(limiter);
 		masterGain.disconnect(output);
+		limiterOn = true;
 	});
+	// How much later than scheduled the sound reaches `output`: the limiter's look-ahead (Record
+	// a take starts its WAV on a bar's first step)
+	const outputDelay = () => (limiterOn ? LOOKAHEAD_S : 0);
 
 	// The views' tap (PR 108): a 10 Hz high-pass first, so the drive's DC offset (see "Dropped
 	// after PR 30" in CLAUDE.md) doesn't show as a block at the bottom of the spectrum. Only the
@@ -1322,7 +1327,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 
 		while (startTime < now + SCHEDULE_AHEAD_S) {
 			if (stepIndex === 0) {
-				s.onBarStart?.();
+				s.onBarStart?.(startTime);
 				// The LFO starts its cycle on bar 1 and again on each bar line where a cycle
 				// begins (every 4 bars for a 4-bar rate, every bar for 1/8), so it moves with
 				// the pattern (and comes back into step after a tempo change)
@@ -1431,6 +1436,8 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		analyser,
 		fineAnalyser,
 		stereoScope,
+		output,
+		outputDelay,
 		isPlaying,
 		currentStep,
 		playSynthNote,

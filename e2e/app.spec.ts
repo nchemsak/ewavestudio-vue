@@ -402,6 +402,83 @@ test('the XY scope (item 31): a click on the rail\'s scope switches Wave | XY, r
 	await expect(rail(page).locator('.mr-scope .mr-label')).toHaveText('Scope');
 });
 
+test('Play and REC (item 32): rubber keys in the rail from 1200 px, in the transport under it; Record a take', async ({ page }) => {
+	// Where they sit: a long Play key under the rail's chain from 1200 px (the rail as tall as
+	// before: its bottom level with the pads'), both keys in the transport card under 1200 px
+	const keys = () => page.locator('.tk');
+	await expect(rail(page).locator('.tk.long')).toHaveCount(1);
+	await expect(page.locator('.ds-transport .tk')).toHaveCount(0);
+	await expect(rail(page).locator('.tk-word')).toHaveText('PLAY');
+	const bottoms = await page.evaluate(() => [document.querySelector('.ds-rail')!, document.querySelector('.ds-steps')!].map((e) => Math.round(e.getBoundingClientRect().bottom)));
+	expect(bottoms[0]).toBe(bottoms[1]);
+	await page.setViewportSize({ width: 1024, height: 900 });
+	await expect(page.locator('.ds-transport .tk')).toHaveCount(1);
+	await expect(rail(page).locator('.tk')).toHaveCount(0);
+	await page.setViewportSize({ width: 1600, height: 900 });
+	await expect(keys()).toHaveCount(1);
+
+	const rec = page.getByRole('button', { name: 'Record a take', exact: true });
+	const recText = rec.locator('.tk-rec-text');
+	await expect(recText).toHaveText('REC');
+	await expect(rec).toHaveAttribute('aria-pressed', 'false');
+	await turnOnPads(page, [0]);
+
+	// The onset of the first hit after `fromS` seconds, in a WAV's left channel
+	const onset = (bytes: Buffer, fromS = 0) => {
+		const { rate, samples } = wavSamples(bytes);
+		for (let i = Math.round(fromS * rate); i < samples.length; i++) if (Math.abs(samples[i]) > 0.01) return i / rate;
+		return -1;
+	};
+
+	// Armed, then Play: the take starts with the first step; the sun on Play while recording
+	await rec.click();
+	await expect(recText).toHaveText('ARMED');
+	await expect(rec).toHaveAttribute('aria-pressed', 'true');
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect(recText).toHaveText(/^0:0\d$/);
+	await expect(page.locator('.tk-sun')).toBeVisible();
+	await page.waitForTimeout(2600); // a bar (2 s at 120 BPM) and the next bar's first hit
+	// Stop: the take ends once the hit has faded
+	const [first] = await Promise.all([
+		page.waitForEvent('download', { timeout: 20000 }),
+		page.getByRole('button', { name: 'Stop', exact: true }).click(),
+	]);
+	await expect(page.locator('.tk-sun')).toHaveCount(0);
+	expect(first.suggestedFilename()).toBe('Untitled_120bpm_Amin_take1.wav');
+	const wav = readFileSync((await first.path())!);
+	expect(wav.readUInt16LE(20)).toBe(3);  // 32-bit float
+	expect(wav.readUInt16LE(22)).toBe(2);  // stereo
+	const rate = wav.readUInt32LE(24);
+	expect(rate).toBe(await page.evaluate(() => (window as any).__ctx.sampleRate));
+	const { samples } = wavSamples(wav);
+	// The first hit at the very start; the next bar's 2 s later, to the ms
+	expect(onset(wav)).toBeLessThan(0.025);
+	expect(Math.abs(onset(wav, 1) - 2 - onset(wav))).toBeLessThan(0.003);
+	// It ends once the tail has faded: not long after the last hit, faded to silence
+	expect(samples.length / rate).toBeGreaterThan(2.6);
+	expect(samples.length / rate).toBeLessThan(4.6);
+	expect(Math.abs(samples[samples.length - 1])).toBeLessThan(1e-4);
+	await expect(recText).toHaveText('REC');
+	await expect(rec).toHaveAttribute('aria-pressed', 'false');
+
+	// While playing, an armed take waits for the next bar; REC ends it at once, playing on
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await page.waitForTimeout(700);
+	await rec.click();
+	await expect(recText).toHaveText('ARMED');
+	await expect(recText).toHaveText(/^0:0\d$/, { timeout: 3000 });
+	await page.waitForTimeout(1000);
+	const [second] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), rec.click()]);
+	await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
+	expect(second.suggestedFilename()).toBe('Untitled_120bpm_Amin_take2.wav');
+	const wav2 = readFileSync((await second.path())!);
+	expect(onset(wav2), 'it starts on the bar\'s first hit, not mid-bar').toBeLessThan(0.025);
+	const len2 = wavSamples(wav2).samples.length / rate;
+	expect(len2).toBeGreaterThan(0.8);
+	expect(len2).toBeLessThan(1.5);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+});
+
 test('the hit is drawn behind the Envelope card\'s curve, redrawn as the sound changes', async ({ page }) => {
 	const caption = hitCaption(page);
 	const drawn = () => hitCanvas(page).evaluate((c: HTMLCanvasElement) => c.toDataURL());
@@ -3787,7 +3864,7 @@ test('presets set the sound but not the pattern, light up, and are one undo step
 	await expect(lit).toHaveText(['Bell']);
 });
 
-test('Sounds and Patterns sit side by side between Swing and Play, or on a row of their own', async ({ page }) => {
+test('Sounds and Patterns sit side by side after Swing (Play is in the rail from 1200 px), or on a row of their own', async ({ page }) => {
 	for (const width of [1600, 1280, 1100, 900, 390]) {
 		await page.setViewportSize({ width, height: 900 });
 		const m = await page.evaluate(() => {
@@ -3810,7 +3887,7 @@ test('Sounds and Patterns sit side by side between Swing and Play, or on a row o
 				boxes,
 				card: rect(document.querySelector('.ds-transport')!),
 				swing: rect(document.querySelector('.transport-knobs')!.children[2]),
-				play: rect(document.querySelector('.ds-transport .btn3d')!),
+				play: document.querySelector('.ds-transport .tk') ? rect(document.querySelector('.ds-transport .tk')!) : null,
 				logo: logo && getComputedStyle(logo).display !== 'none' ? rect(logo) : null,
 				file: rect([...document.querySelectorAll('.pc-btn')].find((b) => b.textContent!.includes('File'))!),
 				pageScrolls: document.documentElement.scrollWidth > window.innerWidth,
@@ -3843,9 +3920,11 @@ test('Sounds and Patterns sit side by side between Swing and Play, or on a row o
 			expect(patterns.top, `${at}: one under the other`).toBeGreaterThan(sounds.bottom);
 		}
 		if (width >= 1200) {
-			// Between Swing and Play, and the card is no taller than the knobs need
+			// After Swing, Play and REC in the rail (the plan's item 32), so the buttons are wider;
+			// the card no taller than the knobs need
 			expect(sounds.left, at).toBeGreaterThan(m.swing.right);
-			expect(patterns.right, at).toBeLessThan(m.play.left);
+			expect(m.play, at).toBeNull();
+			for (const b of m.boxes) expect(Math.round(b.buttons[0].right - b.buttons[0].left), at).toBeGreaterThanOrEqual(70);
 			expect(m.card.height, at).toBeLessThan(130);
 		} else {
 			// A row of their own below the knobs
@@ -4172,13 +4251,15 @@ test('hardware buttons: a push button sinks and springs back; a chosen option an
 	expect((await capState(saw)).down).toBe(2);
 	expect((await capState(page.getByRole('radio', { name: 'Sine' }).first())).down).toBe(0);
 	await expect(saw.locator('.dice-badge')).toBeVisible();
-	const play = page.locator('.ds-transport .btn3d');
-	expect((await capState(play)).down).toBe(0);
+	// Play (a rubber key since the plan's item 32) stays 3 px down while playing
+	const play = page.getByRole('button', { name: 'Play', exact: true });
+	const playTop = async () => (await play.boundingBox())!.y;
+	const upTop = await playTop();
 	await play.click();
 	await page.mouse.move(0, 0);
 	await settle();
-	expect((await capState(play)).down).toBe(4);
-	await play.click();
+	expect(Math.round((await page.getByRole('button', { name: 'Stop', exact: true }).boundingBox())!.y - upTop)).toBe(3);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 
 	// The pedals' CRUSH, PING PONG and REV switches are not caps (they stay as they were; PHONE is
 	// a slide switch like TAPE | VINYL since item 28)

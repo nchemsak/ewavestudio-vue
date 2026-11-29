@@ -19,7 +19,7 @@ arpeggio in a key and scale; a new key or scale moves the pattern with it); four
 project (A–D, with Copy) and a chain that plays them in order; a machine rail (a small scope and
 spectrogram, and a row per machine: Synth (the Rhythm machine), Bass, Drums and Drift), the live spectrum behind the Filter card's
 curve, one hit of the sound behind the Envelope card's, and the note playing in the Melody Maker; six built-in sounds that set the sound (not the pattern) and six built-in patterns
-that set the pattern (not the sound), each with a dice for a random one; audio export (seamless N-bar loops, effects stems, a MIDI file and a one-shot); projects
+that set the pattern (not the sound), each with a dice for a random one; audio export (seamless N-bar loops, effects stems, a MIDI file and a one-shot), and Record a take (what's heard, to a WAV); projects
 saved in IndexedDB with JSON import and export, and share links (the project in the URL); undo/redo; it installs as an app that
 works offline (a PWA); and a phone held sideways gets a layout of its own (phone mode).
 Earlier versions also had sample drum lanes (kick, snare, hihat and user-loaded samples),
@@ -210,7 +210,10 @@ src/components/
                          section (see "The Bass machine"); `compact` on the phone's Sound page
   LevelMeter.vue         Eight LEDs for a machine's level (the phone's Bass Mix group)
   MachineRail.vue        The machine rail, where the big screen was (PR 108): the scope and the
-                         spectrogram (monitorViews.ts), a row per machine (see "The machine rail")
+                         spectrogram (monitorViews.ts), a row per machine (see "The machine rail"),
+                         and from 1200 px Play and REC under the chain (its `transport` slot)
+  TransportKeys.vue      Play and REC, rubber keys: long in the rail from 1200 px, in the transport
+                         card under it (see "Play and REC, Record a take")
   NoteBadge.vue          The note playing (or Drift's chord) in the Melody Maker screen's corner
   WaveButton.vue, WaveIcon.vue  A wave's big tile (Waveforms panel) and small line icon (pads)
   RandomWaveTile.vue     The Waveforms card's Random: a tall tile that rolls the pads' waves and
@@ -267,6 +270,8 @@ src/audio/
                          (Accent, Slide, Tie), for both engines (see "The Bass machine")
   sample.ts              The recorded sound, the 'sample' wave: kept as base64 PCM, trimmed, and
                          played at a note's pitch (see "Sample a sound")
+  take.ts                Record a take: the worklet that reads the output, the tail's end, the
+                         take's time and fade (see "Play and REC, Record a take")
   reverb/generateIr.ts   Algorithmic impulse response for the ConvolverNode
   reverb/reverse.ts      REV, the reverb backwards: SWELL's lengths, the gap to the next hit,
                          every machine's hits through the pedals (pedalHitSteps), the reversed
@@ -274,7 +279,8 @@ src/audio/
   export/scheduleStepSequencer.ts  Separate offline engine used for audio export
   export/exportFiles.ts  The Export audio dialog's files: renders, loops, stems, one-shot; and
                          renderHit(), the hit behind the Envelope card
-  export/encodeWav.ts    AudioBuffer (or plain channels) → 32-bit float WAV
+  export/encodeWav.ts    AudioBuffer (or plain channels) → 32-bit float WAV; its header alone
+                         (`wavHeaderFloat32()`, a take's)
 src/stores/projectStore.ts  Pinia store: current projectId, name, data snapshot
 src/lib/project/snapshot.ts  Settings ↔ project snapshot, and factory defaults (see "Saving")
 src/lib/project/history.ts   Undo/redo history of snapshots (pure; see "Undo / redo")
@@ -342,6 +348,8 @@ src/composables/useDriftMotion.ts  Where Drift's Motion has the X/Y pad's dot, e
 src/composables/useFirstGenerate.ts  Whether Generate has been pressed in this browser (the hint)
 src/composables/usePlayhead.ts  The Melody Maker screen's playhead: where the bar is, each frame
 src/composables/useSampleRecorder.ts  Recording from the microphone (see "Sample a sound")
+src/composables/useTakeRecorder.ts  Record a take: arming, the bar it starts on, Stop's tail, the WAV
+src/composables/useMediaQuery.ts  A media query as a ref (Play and REC in the rail from 1200 px)
 src/assets/styles/       _bootstrap-custom.scss (the Bootstrap parts in use, then main.scss),
                          and all global SCSS (themes are in _themes.scss, the buttons' look in
                          _hardware.scss: see "Buttons" under Conventions). _sequencer.scss and
@@ -364,8 +372,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   "Saving / projects"), plus the pattern lanes. The engine only reads them, and follows
   changes with watchers. It returns `audioCtx`, `analyser`, `isPlaying`,
   `currentStep`, `playSynthNote`, `startLfoIfNeeded`, `togglePlay`, `hardStopSequencer`,
-  `loadSample`, for the LFO visualizer `lfoNow` and `soundingRecently`, and for the Melody
-  Maker's playhead `barPosition`. A new sound setting is passed in here (see "If you add a parameter").
+  `loadSample`, for the LFO visualizer `lfoNow` and `soundingRecently`, for the Melody
+  Maker's playhead `barPosition`, and for Record a take `output` and `outputDelay` (PR 149). A new sound setting is passed in here (see "If you add a parameter").
 - One `AudioContext` is created when `useLiveEngine` runs. It is resumed on the first Play
   click.
 - Graph: per-note synth voices → drive (dry + shaper → tone → [bit crusher] → `driveSum`).
@@ -384,7 +392,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   the next 100 ms (`SCHEDULE_AHEAD_S`), using `audioCtx.currentTime`. If the clock falls more
   than a step behind (computer asleep, page busy), it skips ahead instead of playing every
   missed step at once. Swing delays every second step (steps 2, 4, 6, ... counting from 1).
-  Just before it builds a bar's step 1 it calls `onBarStart` (see "Changes at the bar").
+  Just before it builds a bar's step 1 it calls `onBarStart(time)`, with the time it sounds
+  (see "Changes at the bar"; a take starts there).
 - `playSynthNote()` builds a new set of nodes for every note (oscillator per unison voice,
   biquad filter, panner, FM modulator, noise buffer sources, envelope gain). Pitch envelope and
   FM come from `src/audio/pitchEnv.ts` and `src/audio/fm.ts`.
@@ -1208,7 +1217,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   the chosen row has a mint edge. The rows come from `railMachines` (`RailMachine`: steps,
   pitches, velocities, mute, level; Bass's pitches drawn two octaves up, `hueScale` 4). Each
   machine's level knob is written out once in the source (MIDI learn's ids). Drums and Drift
-  add a row each (items 5–6). Patterns A–D (with Copy) and the chain's eight cells are under
+  add a row each (items 5–6). From 1200 px Play and REC are the rail's last row, under the chain
+  (PR 149, see "Play and REC, Record a take"). Patterns A–D (with Copy) and the chain's eight cells are under
   the rows. The screens shrink to a strip as they come (the mockups: a 46 px strip). Drift's
   row shows its chords per bar.
 
@@ -1735,6 +1745,59 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   lasts its bar heard all through it), live (plays, muted from the rail, Stop fades it, the screen
   plays the chord, no dip at a bar line); the reverb send (no echoes, the
   stems adding up); a project from before; the dialog fitting a loop to its bars.
+
+### Play and REC, Record a take
+- PR 149, the plan's item 32: three rounds of mockups. Round 1: a ring of 16 LEDs round Play, a
+  window with the live wave, the logo's sun pulsing on the beat, with REC beside, under or in the
+  top bar. Round 2, after the maintainer's notes: a disc in a bezel, rubber keys, a neon ring, a
+  capsule; **E, the rubber keys**, was picked as the most like the rest of the app. Round 3: E
+  with Play as a long key under the rail's chain.
+- **The keys** (`TransportKeys.vue`): Play and REC are rubber keys in the pads' material, on a
+  5 px lip, sinking while held; Play stays down while playing (3 px). From 1200 px
+  (`useMediaQuery('(min-width: 1200px)')`, so the keys are rendered in one place only) they're
+  the rail's last row (MachineRail's `transport` slot): REC 56 × 46 px, then a long Play key
+  across the rest reading ▶ PLAY / ■ STOP. The rail stays as tall as the transport and the pads
+  (its scope and spectrogram 62 px each, 91 before), and the transport card's preset buttons get
+  Play's room (70 px wide, 56 before). Under 1200 px both keys are in the transport card, where
+  Play was (REC 50 × 58, Play 128 × 58 with its word; the rail beside the transport has its
+  screens at their 26 px minimum already, so a row there would have pushed the pads down).
+  Nothing else on the page moves at any width (a browser test checks). Play's green LED (top
+  left) blinks on each beat's step (`currentStep % 4 === 0`, as the pads light: up to 100 ms
+  early); REC's red LED blinks while armed (steady with `prefers-reduced-motion`) and stays lit
+  while recording, and REC reads **REC**, **ARMED** or the take's time (`0:42`). While
+  recording, the Play key glows from inside and the **sun** (the logo's, a striped disc) sits in
+  its middle with a dark Stop square on it, swelling on each beat and a little more on the bar's
+  first (not with reduced motion). REC's accessible name stays "Record a take" (`aria-pressed`
+  while armed or recording); a hidden `role="status"` says "Recording armed", "Recording",
+  "Finishing the take", "Take saved: …". Phone mode keeps its own Play in its top bar and has no
+  REC yet (desktop first).
+- **Record a take** (`useTakeRecorder.ts`, `src/audio/take.ts`, unit-tested): REC arms; the
+  take starts on the next bar's first step: at Play (whose first bar starts at once) or, while
+  playing, at the next bar line (`onBarStart(time)`, the engine's bar time, which it now passes;
+  `take.barStart()` after the chain and the bar queue). REC while armed disarms; REC while
+  recording ends the take at once, playing on. **Stop** ends it once the tail has faded: after
+  the last chunk over −80 dBFS, 0.4 s under it (`tailEnd()`; a chunk's level is half its peak to
+  peak, so the overdrive's steady DC offset counts as silence), at most 12 s; Play again before
+  then ends it at once. It follows `isPlaying` (a `sync` watch), so every way of stopping (Space,
+  File → New) counts. About **20 minutes** at most (`TAKE_MAX_S`, about 460 MB of samples at
+  48 kHz): the take ends itself, playing on. **What it records**: the engine's `output` (after
+  the limiter, what the speakers get), both channels, through a tiny AudioWorklet
+  (`takeProcessorSource()`, from a Blob URL as the bit crusher's) that starts on the frame it's
+  given (the bar's time plus the limiter's look-ahead, `outputDelay()`), interleaves and posts
+  chunks of 4096 frames with their level; its output goes to a silent gain so it's pulled. So
+  everything heard is in it: knob moves, mutes, solos, slots, the chain, MIDI notes, previews,
+  presets clicked. Not saved, not undone, not in the project. **The file**: 32-bit float stereo
+  WAV at the context's rate, its last 10 ms faded, written as `wavHeaderFloat32()` and the
+  chunks (never copied into one buffer), downloaded as `Project_120bpm_Amin_take1.wav`
+  (`takeName()` in `names.ts`, numbered from 1 each visit). Without AudioWorklet, REC is greyed
+  out. Analytics `take_record` (with `seconds`). Unlike Export audio, which renders the settings
+  as they are when it's pressed, a take is the sound as it was played.
+- Unit tests (`take.test.ts`: the worklet's own source run in a fake worklet scope, starting on
+  its frame, its chunks and their level; the tail's end; the time; the fade across chunks; the
+  header; the name). A browser test: the keys' places at 1600 and 1024 px; armed then Play, a
+  take whose first hit is at its start and the next bar's 2 s later to 3 ms, ending once the
+  hit has faded; armed mid-bar while playing, starting on the next bar's first hit, and REC
+  ending it while playing goes on.
 
 ### The rail's mixer
 - PR 116 (the plan's item 4, part 2a). Each machine's row in the rail is a channel strip: its
@@ -2419,8 +2482,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   Bounce / Rolls, Bassline, Breaks; **Bounce**, octave stabs on the off-beats over the root on
   the beats, replaced Gallop, da-da-dum on every beat, in PR 147, picked by ear over Stutter, a
   ×2 on the off-16ths). Their captions were "Sounds" and "Patterns" until PR 51,
-  which didn't say they were presets. From 1200 px they sit between Swing and Play without making the card
-  taller; narrower, they share a row of their own under the knobs; on phones one is under the
+  which didn't say they were presets. From 1200 px they sit after Swing without making the card
+  taller, their buttons 70 px wide (56 until PR 149 moved Play into the rail); narrower, they share a row of their own under the knobs; on phones one is under the
   other. Sounds were called Presets until PR 41; the code still calls them presets.
 - A pattern sets the synth lane's pattern only: which steps are on, their velocities, pitches
   and repeats (ratchets). Never the sound, the pads' waves, which steps get noise, the key,
@@ -2718,7 +2781,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
     then it shared Synthwave's pink-to-violet ones, so it wasn't really dark.
   - **One accent, one job** (PR 93, option A of two mockups; B removed only the gradients):
     the theme's accent is for what you press to make something: Generate, Save and the Random
-    wave tile; the pink-to-cyan gradient is on Play only. What's lit or chosen is in the LEDs'
+    wave tile; the pink-to-cyan gradient was on Play only (until PR 149 made Play a rubber key,
+    see "Play and REC, Record a take"). What's lit or chosen is in the LEDs'
     colour (`--hw-led`, mint; also the knobs' notches): FM's, Unison's and the LFO's keys, the
     chosen wave tile's ring, the dice badges, the scale's dots and the chosen piano key, the
     Step Sequencer's dot, and the FM and Unison ribbons, which are dark with their LED lit, as
@@ -2768,10 +2832,11 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   hardware kinds, and their look is in one place, `src/assets/styles/_hardware.scss`.
   - A **push button** is a raised cap that sinks while pressed and springs back: every
     `.pt-btn` and `.pt-seg-btn`, and anything with the class `hw-cap` (File, Undo, Redo, Save,
-    the tempo's − and +, the preset boxes' dice, Generate, Play). `hw-cap-sm` is a small cap
-    (1 px of travel instead of 2). Generate, Save and Play are caps in the accent's colours
-    (they set `--cap-hi`, `--cap-lo`, `--cap-edge`, `--cap-ink`); Play stays down while playing.
-    Only Play has the pink-to-cyan gradient; Generate and Save are one hue (see "One accent").
+    the tempo's − and +, the preset boxes' dice, Generate). `hw-cap-sm` is a small cap
+    (1 px of travel instead of 2). Generate and Save are caps in the accent's colours
+    (they set `--cap-hi`, `--cap-lo`, `--cap-edge`, `--cap-ink`), one hue each (see "One accent").
+    Play was one too, in a pink-to-cyan gradient, until PR 149 made Play and REC rubber keys in
+    the pads' material (`TransportKeys.vue`; see "Play and REC, Record a take").
   - A **switch** is a row of caps; the chosen one stays down with its LED lit. `hw-led-top`
     puts the LED over the label (Melody | Arpeggio, FM's ratios, the LFO's Wave and Target, the
     pad settings, the Export dialog); `hw-led-mini` is a slim LED bar at the cap's top edge
@@ -3063,17 +3128,9 @@ keyboard), PR 142, and 25 (the phone's Sound page), PR 143.
 was kept below) and a list of the maintainer's own. The physics words name features, never
 existing controls (plain names, as RND → Random), and each feature goes where it acts, not into
 a Quantum section. Its first items were 27 (phone fixes), PR 144, 28 (desktop polish),
-PR 145, 29 (the drum kit), PR 146, 30 (patterns without Gallop), PR 147, and 31 (the XY scope),
-PR 148.
+PR 145, 29 (the drum kit), PR 146, 30 (patterns without Gallop), PR 147, 31 (the XY scope),
+PR 148, and 32 (Play and REC, Record a take), PR 149.
 
-32. **Play and REC** (mockups for both: a ring of 16 LEDs round Play following the step, a window
-    with the live wave, or the logo's sun pulsing on the beat; Play keeps its size and gradient),
-    then **Record a take**: REC arms, recording starts with Play (or at the next bar while
-    playing), Stop ends it once the tail has faded; the output after the limiter, in a worklet,
-    32-bit float WAV, everything heard (knob moves, mutes, solos, slots, the chain, MIDI notes,
-    presets clicked); a timer, a cap of about 20 minutes (23 MB a minute in memory). Desktop
-    first. (Export renders from the settings as they are when it's pressed, so it can't replay a
-    sweep that was performed; a take records the sound itself.)
 33. **The pad settings pop-up redesigned** (mockups; it's a heap of buttons now: wave, noise,
     Repeats, Notes, the keyboard and octaves, Fine, Hz), before item 34, whose drum steps get a
     pop-up in the same design.
@@ -3434,6 +3491,7 @@ Done:
 | 146 | The drum kit (the plan's item 29): three new sounds picked by ear from an audition page of three crashes and three chinas, a **Crash** (a slower, darker bloom) and a **China** (trashy) with the hats and a **Pang** (a sharp china hit) ending the snares; Metal and Tin hat no longer offered (a project that uses them still plays them); the Sounds shelf a row per kind (kicks, snares, percussion, cymbals); a click on a slot's sound name opens the list, by kind. The kit's download is 726 kB (377 before). |
 | 147 | Patterns without Gallop (the plan's item 30), picked by ear from an audition page of the app's own exports: the Synth's Gallop became **Bounce** (octave stabs on the off-beats over the root on the beats; over Stutter), Bass's **Rolling** (three of every four 16ths, leaving the beat to the kick; over 808), and the Drums' **Follow**, a beat worked out from the Bass machine's pattern when pressed: the kick with its notes on 1 and 3 (four on the floor under a rolling or off-beat bass), the snare on 2 and 4, the hats in the gaps, a loud hat where an accented note pushes off the beat. |
 | 148 | The XY scope (the plan's item 31): a click on the rail's scope switches it between the wave and XY, the left channel across and the right up (a mono sound a line on the rising diagonal, a wide one a shape round it, a reverb a ball, a line on the falling diagonal one that would cancel in mono), each frame fading behind the next; remembered in this browser. The engine taps the output's two channels for it. |
+| 149 | Play and REC, and Record a take (the plan's item 32; three rounds of mockups, option E, the rubber keys): Play and REC are rubber keys in the pads' material; from 1200 px a long Play key (PLAY / STOP) and REC under the rail's chain, the preset buttons wider for the room (70 px), under 1200 px both in the transport card; Play's LED blinks on the beat, REC reads REC, ARMED or the time, and while recording the sun pulses in the middle of the Play key. REC arms a take that starts with Play or at the next bar, records what's heard after the limiter (an AudioWorklet) and ends once the tail has faded after Stop (or at once on REC), as a 32-bit float WAV, `Project_120bpm_Amin_take1.wav`. |
 | 141 | The phone's Pads page (the plan's item 23; option B of three mockups): its right-hand column's controls 44 px tall (40 on a phone 320 px tall; 19 to 28 px buttons before), the steppers' arrows on every phone; a **channel strip** at its top, the same on every machine: the LED and name (on / off), a Level slider, the meter; Oct, Shift, Reverse and Humanize (Drift: Bars and Copy) in an **Edit** sheet with big named buttons. The top bar no longer moves when the page changes: the scope and the tiny pads are both 70 px wide (the maintainer's catch). |
 | 140 | The phone's menu and tabs (the plan's item 22; option C of three mockups, the tabs the maintainer's idea): ☰ at the top bar's left end opens the menu as the whole screen: the name, Save and ✕ on top, eight big tiles (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view, Reset…) over the theme, and the saved projects beside them, always shown (a tap opens one, 🗑 deletes); no more File menu inside a drawer. The scope shows on the Pads page only and the tiny pads on the others, and the tabs are tighter, so they read Pads, Sound, Mod, FX, Key at every width (P S M F K on smaller phones before), with an icon beside each on the larger phones. |
 | 139 | Drift's Octave and Voicing (the plan's item 21): Octave −1 / 0 / +1 moves the chord; Voicing Close (as the plates stack, as before), Open (every other note an octave up) or Low root (the chord's root doubled an octave down); both engines, the previews and the MIDI file, by runs of pitches so a shared note still carries on; keys in a "Chord" group beside In bars; saved with Drift's sound (older projects: 0, Close), drawn last by the dice. |

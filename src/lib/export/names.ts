@@ -38,3 +38,8 @@ export function exportNames(o: { project: string; bpm: number; key: string; bars
 		oneShot: (note: string) => `${project}_oneshot_${note.replace(UNSAFE, '-')}.wav`,
 	};
 }
+
+// Record a take (the plan's item 32): "My Beat_120bpm_Amin_take3.wav", the third this visit
+export function takeName(o: { project: string; bpm: number; key: string }, n: number): string {
+	return [safeName(o.project), `${Math.round(o.bpm)}bpm`, o.key, `take${n}`].filter(Boolean).join('_') + '.wav';
+}
