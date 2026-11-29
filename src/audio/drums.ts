@@ -21,14 +21,27 @@ export const KIT_IDS = [
 	'tom', 'conga', 'wood', 'shaker',
 	'closed', 'open',
 	'metal', 'hat',
+	'crash', 'china', 'pang',
 ] as const;
 export type KitId = (typeof KIT_IDS)[number];
+// The kit's sounds by kind (the plan's item 29): the Sounds shelf shows a row per kind, and a
+// slot's ◂ ▸ and its list step through them in this order. Metal and Tin hat aren't offered (the
+// maintainer's call): they stay in KIT_IDS and the kit's data, so a project that uses them plays
+// as saved, and its slot names them until another sound is picked.
+export const KIT_ROWS: readonly { kind: string; ids: readonly KitId[] }[] = [
+	{ kind: 'Kicks', ids: ['kick', 'sub', 'subclick', 'round'] },
+	{ kind: 'Snares', ids: ['snare', 'clap', 'rim', 'pang'] },
+	{ kind: 'Percussion', ids: ['tom', 'conga', 'wood', 'shaker'] },
+	{ kind: 'Cymbals', ids: ['closed', 'open', 'crash', 'china'] },
+];
+export const OFFERED_KIT: readonly KitId[] = KIT_ROWS.flatMap((r) => r.ids);
 export const KIT_NAMES: Record<KitId, string> = {
 	kick: 'Kick', sub: 'Sub', subclick: 'Sub click', round: 'Round',
 	snare: 'Snare', clap: 'Clap', rim: 'Rim',
 	tom: 'Tom', conga: 'Conga', wood: 'Wood', shaker: 'Shaker',
 	closed: 'Hat', open: 'Open hat',
 	metal: 'Metal', hat: 'Tin hat',
+	crash: 'Crash', china: 'China', pang: 'Pang',
 };
 // The kit sound each slot starts with (a fresh page, File → New, the Kit button) and falls back
 // to (a kept sound deleted, or left out of a share link)

@@ -11,7 +11,7 @@
 // edited, as the synth lane is Rhythm's.
 
 import { reactive } from 'vue';
-import { DRUM_RANGES, DRUM_SLOTS, FACTORY_KIT, KIT_IDS, KIT_NAMES, type DrumRow, type KitId } from '../../audio/drums';
+import { DRUM_RANGES, DRUM_SLOTS, FACTORY_KIT, KIT_IDS, KIT_NAMES, OFFERED_KIT, type DrumRow, type KitId } from '../../audio/drums';
 import { encodeSample, sampleFrom, type SampleData } from '../../audio/sample';
 
 export type DrumSlot = { sound: string; tune: number; decay: number; level: number; muted: boolean };
@@ -86,9 +86,10 @@ export function soundName(ref: string, kept: KeptSound[]) {
 	return kept.find((k) => k.id === ref)?.name ?? '';
 }
 
-/** Every sound a slot can play, in order: the kit's, then the kept ones */
+/** Every sound a slot is offered, in order: the kit's (by kind, without Metal and Tin hat), then
+ *  the kept ones. A slot playing one that isn't offered steps on from the first. */
 export function soundsOffered(kept: KeptSound[]): string[] {
-	return [...KIT_IDS.map(kitRef), ...kept.map((k) => k.id)];
+	return [...OFFERED_KIT.map(kitRef), ...kept.map((k) => k.id)];
 }
 
 /** The next (or previous) sound for a slot's ◂ ▸, round the ends */

@@ -8,6 +8,7 @@ import { padHue } from '../padColour';
 const KIT_HZ: Record<string, number> = {
 	kick: 110, sub: 100, subclick: 130, round: 160, snare: 640, clap: 820, rim: 1250,
 	tom: 300, conga: 450, wood: 1050, shaker: 1750, closed: 1950, open: 1850, metal: 1600, hat: 2000,
+	crash: 1550, china: 1400, pang: 1300,
 };
 
 export function soundHue(ref: string): number {
