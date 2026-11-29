@@ -54,6 +54,30 @@ export const PATTERNS: readonly StepPattern[] = [
 		],
 	},
 	{
+		// AUDITION: off-beat octave stabs, the root on the beats under them
+		id: 'bounce',
+		label: 'Bounce',
+		description: 'Bounce: the root on the beat, octave stabs on the off-beats.',
+		steps: [
+			n(0, 1), _, n(12, 0.85), _,
+			_, _, n(12, 0.9), n(0, 0.45),
+			n(0, 0.95), _, n(12, 0.85), _,
+			_, _, n(12, 0.9), n(7, 0.55),
+		],
+	},
+	{
+		// AUDITION: a quick double hit on the off-16ths
+		id: 'stutter',
+		label: 'Stutter',
+		description: 'Stutter: a quick double hit just before each beat.',
+		steps: [
+			n(0, 1), _, _, n(0, 0.6, 2),
+			n(12, 0.9), _, _, n(0, 0.6, 2),
+			n(0, 1), _, n(7, 0.7), n(0, 0.6, 2),
+			n(12, 0.9), _, _, n(0, 0.65, 2),
+		],
+	},
+	{
 		// Sparse hits with rolls of quick repeats in between, the last one up a fifth
 		id: 'rolls',
 		label: 'Rolls',

@@ -7,6 +7,7 @@
 
 import { DRUM_RANGES, DRUM_SLOTS, FACTORY_KIT, type DrumRow, type KitId } from '../../audio/drums';
 import type { DrumSlot } from './drums';
+import { bassPlan, type BassPattern } from '../../audio/bass';
 
 // A kit: per slot, its kit sound, Tune (semitones), Decay and Level
 export type DrumKitSlot = { sound: KitId; tune: number; decay: number; level: number };
@@ -61,7 +62,52 @@ export const DRUM_PATTERNS: readonly DrumPatternPreset[] = [
 		rows: [at([0, 6, 10]), at([4, 12]), [[3, 0.7], [11, 0.7], [14, 0.6]], [0, 2, 4, 6, 8, 10, 12, 14].map((s) => [s, 0.7])] },
 	{ id: 'gallop', label: 'Gallop', description: 'Gallop: one-and-a, one-and-a: the kick and hat galloping, the snare on 2 and 4.',
 		rows: [at([0, 3, 8, 11]), at([4, 12]), [], [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15].map((s) => [s, s % 4 === 0 ? 0.9 : 0.55])] },
+	// Worked out from the Bass machine's pattern when pressed (followBass()): its rows here are
+	// only what an empty Bass gives
+	{ id: 'follow', label: 'Follow', description: 'Follow: a beat from the Bass machine\'s pattern: the kick on its notes, the snare on 2 and 4, hats in the gaps.',
+		rows: [at([0, 8]), at([4, 12]), [], EIGHTHS] },
 ];
+
+/**
+ * Follow (the plan's item 30): a drum pattern from Bass's. The kick plays with the bass's notes
+ * on beats 1 and 3 (on 2 and 4 the snare has them), and on any downbeat a rolling or off-beat
+ * bass leaves empty (four on the floor under it); off the beat, on an eighth whose note is accented or held when the beat before has no
+ * kick, and on an accented sixteenth with no kick beside it. Step 1 always has a kick. The snare
+ * on 2 and 4, the hat on the eighths the kick leaves, and a full hat wherever an accented bass
+ * note pushes off the beat. An empty Bass gives the preset's own rows (kick on 1 and 3, eighths).
+ */
+export function followBass(p: BassPattern, n = 16): [number, number][][] {
+	const plan = bassPlan(p, n);
+	const starts = plan.map((h) => h !== null);
+	if (!starts.some(Boolean)) return DRUM_PATTERNS.find((x) => x.id === 'follow')!.rows.map((r) => r.slice());
+	const kick = new Map<number, number>();
+	const pushes = new Set<number>();
+	const vel = (i: number) => (plan[i]!.accent ? 1 : Math.max(0.7, Math.min(1, plan[i]!.vel)));
+	for (let d = 0; d < n; d += 4) {
+		const later = [1, 2, 3].filter((k) => d + k < n && starts[d + k]);
+		// The bass leaves the downbeat to the kick: two notes or more in the beat (rolling), or
+		// one short note on its off-beat eighth (house)
+		const leaves = !starts[d] && (later.length >= 2 || (later.length === 1 && later[0] === 2 && plan[d + 2]!.steps === 1));
+		if (leaves) kick.set(d, 0.9);
+		// On 1 and 3 with the bass's note; on 2 and 4 the snare has it
+		else if (starts[d] && d % 8 === 0) kick.set(d, vel(d));
+	}
+	const has = (i: number) => kick.has((i + n) % n);
+	for (let i = 0; i < n; i++) {
+		const h = plan[i];
+		if (!h || i % 4 === 0) continue;
+		if (h.accent) pushes.add(i);
+		if (i % 2 === 1 ? h.accent && !has(i - 1) && !has(i + 1) : (h.accent || h.steps >= 2) && !has(i - 2)) kick.set(i, vel(i));
+	}
+	if (!kick.has(0)) kick.set(0, 1);
+	const snare: [number, number][] = [4, 12].filter((s) => s < n).map((s) => [s, 1]);
+	const hat: [number, number][] = [];
+	for (let i = 0; i < n; i++) {
+		if (pushes.has(i)) hat.push([i, 1]);
+		else if (i % 2 === 0 && !kick.has(i)) hat.push([i, i % 4 === 0 ? 0.9 : 0.6]);
+	}
+	return [[...kick].sort((a, b) => a[0] - b[0]), snare, [], hat];
+}
 
 /** A pattern's rows, n steps each */
 export function drumRowsFrom(rows: [number, number][][], n = 16): DrumRow[] {
