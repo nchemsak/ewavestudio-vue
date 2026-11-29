@@ -6598,10 +6598,14 @@ test.describe('Phone mode', () => {
 		const cutoff = sound.getByRole('slider', { name: 'Cutoff' });
 		const before = Number(await cutoff.getAttribute('aria-valuenow'));
 		const pad = (await sound.locator('.module.filter .sp-pad').boundingBox())!;
-		await page.mouse.move(pad.x + pad.width * 0.85, pad.y + pad.height * 0.5);
+		const grip = (await sound.locator('.module.filter .sp-handle').first().boundingBox())!;
+		const [gx, gy] = [grip.x + grip.width / 2, grip.y + grip.height / 2];
+		await page.mouse.move(gx, gy);
 		await page.mouse.down();
-		await page.mouse.move(pad.x + pad.width * 0.3, pad.y + pad.height * 0.5, { steps: 5 });
+		await page.mouse.move(pad.x + pad.width * 0.2, gy, { steps: 5 });
 		await page.mouse.up();
+		// A sideways drag on a screen is the screen's, not a swipe to the next page
+		await expect(page.getByRole('tab', { name: 'Sound', exact: true })).toHaveAttribute('aria-selected', 'true');
 		expect(Number(await cutoff.getAttribute('aria-valuenow'))).toBeLessThan(before);
 	});
 
