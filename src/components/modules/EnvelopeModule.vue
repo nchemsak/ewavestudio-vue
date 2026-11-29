@@ -1,29 +1,10 @@
 <!-- components/modules/EnvelopeModule.vue -->
 <!-- The Envelope card (PR 77): a screen that draws the amp envelope and can be dragged (the
      peak sideways for Attack, the end point for Decay; ShapePad.vue), with a mini knob for
-     each beside it. `classic` is the card as it was, two knobs, which the phone's Sound page
-     keeps (inside its own SectionWrap). -->
+     each beside it. The phone's Sound page has it too since the plan's item 25 (its `classic`
+     card, two knobs, until then). -->
 <template>
-	<div v-if="classic" class="pt-subblock">
-		<div class="pt-knob-row">
-			<div class="position-relative text-center">
-				<Knob :value-text="`${Math.round(attackMsLocal)} ms`" v-model="attackNorm" label="Attack" size="small" :min="0" :max="100" :step="1"
-					:disabled="!localEnabled" :color="color" @knobStart="onAttackStart" @knobEnd="onAttackEnd" />
-				<span v-if="activeKnob === 'attack'" class="custom-tooltip">
-					{{ Math.round(attackMsLocal) }} ms
-				</span>
-			</div>
-			<div class="position-relative text-center">
-				<Knob :value-text="`${Math.round(decayMsLocal)} ms`" v-model="decayNorm" label="Decay" size="small" :min="0" :max="100" :step="1"
-					:disabled="!localEnabled" :color="color" @knobStart="onDecayStart" @knobEnd="onDecayEnd" />
-				<span v-if="activeKnob === 'decay'" class="custom-tooltip">
-					{{ Math.round(decayMsLocal) }} ms
-				</span>
-			</div>
-		</div>
-	</div>
-
-	<section v-else class="pt-card sp-card" aria-label="Envelope">
+	<section class="pt-card sp-card" aria-label="Envelope">
 		<div class="sp-body">
 			<ShapePad :w="PAD_W" :h="PAD_H" title="Envelope" titleRight :readout="`${Math.round(attackMsLocal)} ms · ${Math.round(decayMsLocal)} ms`"
 				:handles="handles" :active="grip" :disabled="!localEnabled" @start="onPadStart" @move="onPadMove" @end="onPadEnd">
@@ -70,9 +51,8 @@ const props = withDefaults(
 		decayMaxMs?: number;
 		attackLog?: boolean;
 		decayLog?: boolean;
-		classic?: boolean;
 		// One hit of the sound, drawn behind the curve (null until rendered; undefined: none, as
-		// on the phone's classic card), and what it is for screen readers ("Hit: A3 Sine, 420 ms…")
+		// on the phone's card), and what it is for screen readers ("Hit: A3 Sine, 420 ms…")
 		hit?: HitPicture | null;
 		hitText?: string;
 	}>(),
@@ -85,8 +65,7 @@ const props = withDefaults(
 		decayMinMs: 50,
 		decayMaxMs: 2000,
 		attackLog: true,
-		decayLog: false,
-		classic: false
+		decayLog: false
 	}
 );
 

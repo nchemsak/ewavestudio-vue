@@ -681,13 +681,19 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   the LFO moves the cutoff, the Filter screen shows its swing as an amber band and where it is
   now as an amber line; on FM's Amount, the wave as the LFO has it now in amber (from
   `lfoView`; the mini knobs keep their dot and arc).
-- The phone's Sound page keeps Envelope, Pitch and Filter as they were: `classic` on
-  EnvelopeModule, PitchEnvModule and FilterModule (knobs with a title; no `midi-id`, since each
-  id must be on one knob in the source). FM and Unison are the desktop's cards there since
-  PR 106, `compact`: the ribbon, the keys and the mini knobs, no screen (`.sp-compact` in
-  ShapePad.vue; Unison's keys read 2, 3 there, named "2 voices"...); until then its own FM and
-  Unison buttons and knobs. The FM and Unison tiles (`FmTowerButton.vue`, `UnisonButton.vue`)
-  were deleted; they're in git history.
+- **The phone's Sound page** has the desktop's Envelope, Pitch and Filter cards since the plan's
+  item 25 (option A of three mockups: B was the old knobs bigger under small titles, C the page
+  split into Shape | Source halves); until then `classic` cards (knobs with a title), which went
+  with it. Their mini knobs are 34 px there (`zoom: 1.3` on the knob, 26 px on the desktop), the
+  grips 16 px, the readout wraps on a narrow screen, and the Envelope screen has no hit behind it
+  (not rendered in phone mode). The knobs have their `midi-id`s, but phone mode takes no MIDI
+  links (`noMidiLearn`). FM and Unison are the desktop's cards there since PR 106, `compact`: the
+  ribbon, the keys and the mini knobs, no screen (`.sp-compact` in ShapePad.vue; Unison's keys
+  read 2, 3 there, named "2 voices"...); since item 25 their keys are 36 px tall and their mini
+  knobs 38 px, FM's four keys two by two (26 px tall) where the column is under 270 px wide (a
+  container query; at 568 px a row of four was 25 px wide). Until PR 106 its own FM and Unison
+  buttons and knobs. The FM and Unison tiles (`FmTowerButton.vue`, `UnisonButton.vue`) were
+  deleted; they're in git history.
 - **On a touch screen** (PR 107): a finger that lands on a screen while scrolling no longer turns
   a setting. The screens are `touch-action: pan-y pinch-zoom`, and a touch takes hold only
   within 22 px of a grip (`TOUCH_REACH`, `nearGrip()` in `ShapePad.vue`); while one is held,
@@ -2220,13 +2226,15 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
     PR 106** (they had fallen behind the desktop's redesigns), and **nothing scrolls at
     568 × 320** (the first iPhone SE held sideways) or 844 × 390 (a browser test checks every
     page at both, the Key page in both modes and with the Scale list open):
-    - **Sound**: Envelope, Pitch and Filter as classic cards (knobs with a title; their
-      screens would be three more cards' worth of room); under them the wave keys (five
-      across, a Random key two wide in the accent, lit only while every pad plays that wave)
-      over the desktop's **Sample strip** (`SampleTile`: REC, the recording, its dice, Length),
-      and **FM over Unison**, the desktop's cards `compact` (the ribbon, the ratio or voices
-      keys, the mini knobs; no screen). Until PR 106: SAMPLE and REC buttons, and FM and Unison
-      as a button and one knob each (no ratio, Detune or Spread).
+    - **Sound** (the Synth's; item 25, option A): Envelope, Pitch and Filter as the desktop's
+      screens, a finger dragging a grip (PR 107), their mini knobs at 34 px; under them the wave
+      keys (five across, 36 px tall, a Random key two wide in the accent, lit only while every pad
+      plays that wave) over the desktop's **Sample strip** (`SampleTile`, 44 px: REC, the
+      recording, its dice, Length), and **FM over Unison**, the desktop's cards `compact` (the
+      ribbon, the ratio or voices keys, 36 px, the mini knobs, 38 px; no screen; see "The shape
+      cards"). Until item 25 classic cards with big titles and empty space, 28 px wave keys and
+      24 px FM and Unison keys. Until PR 106: SAMPLE and REC buttons, and FM and Unison as a
+      button and one knob each (no ratio, Detune or Spread).
     - **Mod** (PR 73): Drift's Motion and Pulse while Drift is shown (item 24, see "The Drift
       machine"); greyed out on Bass and Drums; else the desktop's **LFO card** (ribbon, screen, patch bay, RETRIG) and
       **Noise card** with its ribbon (`noise-tv-bg`), side by side from 700 px, one over the
@@ -2992,13 +3000,9 @@ bars), PR 133, 16 (the pads' wave icon on the pad, and the phone's top bar fitti
 17 (the drum sounds and kits), PR 135, 18 ("Synth", and Keys and Pizz), PR 136, 19 (Drift's
 Motion), PR 137, 20 (Drift's Pulse), PR 138, 21 (Drift's Octave and Voicing), PR 139, and 22
 (the phone's menu and its tabs' names), PR 140, 23 (the Pads page's bigger controls and
-channel strip), PR 141, and 24 (pages that follow the machine, icon tabs, the Key page's
-keyboard), PR 142.
+channel strip), PR 141, 24 (pages that follow the machine, icon tabs, the Key page's
+keyboard), PR 142, and 25 (the phone's Sound page), PR 143.
 
-25. **Phone: the Sound page.** Envelope, Pitch and Filter leave much empty space while FM,
-    Unison and the Sample strip are tiny. Mockups: Envelope, Pitch and Filter as the desktop's
-    touch screens (PR 107 made them safe for a finger), or bigger knobs under smaller titles,
-    with FM, Unison and the Sample strip at full size.
 26. **Major-version upgrades** (Vite 8, Pinia 4, Vitest 5; Playwright too, see "Commands"), each as
     its own PR, last, or sooner if Vite 7 stops getting fixes or `npm audit` needs a new major.
     TypeScript 7 waits until `vue-tsc` supports it.
@@ -3311,6 +3315,7 @@ Done:
 | 137 | Drift's Motion (the plan's item 19): the X/Y pad's dot moves by itself while playing, a shape (Circle: the filter and the spread together; Sweep: the filter; Wander: both, smoothly at random; Swell: the filter shut at each new chord, open again over Attack), a Rate of 1–16 bars and a Depth (0: off), from Play's bar 1 as the LFO; both engines follow the same points (the filter's detune, a spread signal every voice follows), so exports match; drawn on the pad in the LFO's amber (its path, and the dot while playing); the keys and Depth (MIDI-learnable, 68 knobs) under the pad's mini knobs; saved with Drift's sound (older projects: off); Strings, Haze, Tide and Dust move, the dice draws it last; the Export dialog fits a loop to its cycle. The phone's controls come with item 24. |
 | 138 | Drift's Pulse (the plan's item 20): rhythm for the held chords, a gain after Drift's level that both engines move step by step: a gate (1/4, 1/8, 1/16, open for the first half of each, swing included) or **Duck**, a dip at every hit of the Drums machine's slot 1, heard or muted (a ghost kick), back up by the next hit, planned from the hits so it's on time and the same live and exported; a Depth (MIDI-learnable, 69 knobs). Its keys and Depth are a row at the bottom of Drift's knob card; saved with Drift's sound (older projects: Off); the dice draws it last. The stems still add up. |
 | 142 | The phone's pages follow the machine (the plan's item 24, and the tabs as icons, the maintainer's call): the tabs are icons alone (four squares, a sine, a patch cable for Mod, option A of three, the letters FX, keys); a page with nothing for the machine shown is greyed out, not hidden, and swipes skip it (Mod on Bass and Drums, Key on Drums); Drift's Mod page has **Motion** and **Pulse** beside its X/Y pad (not on the phone before); the Key page's keyboard takes the Melody note's lines (white keys about 117 px tall at 331, 59 before). |
+| 143 | The phone's Sound page (the plan's item 25; option A of three mockups): Envelope, Pitch and Filter are the desktop's screens (a finger drags a grip; their mini knobs 34 px) instead of knobs under big titles; the wave keys 36 px tall (28 before), the Sample strip 44 px (36), FM's and Unison's keys 36 px (24) and knobs 38 px (26), FM's four two by two on the smallest phones; nothing scrolls at 568 × 320, 683 × 331, 731 × 331 or 844 × 390. The `classic` Envelope, Pitch and Filter cards went. |
 | 141 | The phone's Pads page (the plan's item 23; option B of three mockups): its right-hand column's controls 44 px tall (40 on a phone 320 px tall; 19 to 28 px buttons before), the steppers' arrows on every phone; a **channel strip** at its top, the same on every machine: the LED and name (on / off), a Level slider, the meter; Oct, Shift, Reverse and Humanize (Drift: Bars and Copy) in an **Edit** sheet with big named buttons. The top bar no longer moves when the page changes: the scope and the tiny pads are both 70 px wide (the maintainer's catch). |
 | 140 | The phone's menu and tabs (the plan's item 22; option C of three mockups, the tabs the maintainer's idea): ☰ at the top bar's left end opens the menu as the whole screen: the name, Save and ✕ on top, eight big tiles (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view, Reset…) over the theme, and the saved projects beside them, always shown (a tap opens one, 🗑 deletes); no more File menu inside a drawer. The scope shows on the Pads page only and the tiny pads on the others, and the tabs are tighter, so they read Pads, Sound, Mod, FX, Key at every width (P S M F K on smaller phones before), with an icon beside each on the larger phones. |
 | 139 | Drift's Octave and Voicing (the plan's item 21): Octave −1 / 0 / +1 moves the chord; Voicing Close (as the plates stack, as before), Open (every other note an octave up) or Low root (the chord's root doubled an octave down); both engines, the previews and the MIDI file, by runs of pitches so a shared note still carries on; keys in a "Chord" group beside In bars; saved with Drift's sound (older projects: 0, Close), drawn last by the dice. |

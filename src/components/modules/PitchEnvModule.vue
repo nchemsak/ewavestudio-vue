@@ -1,40 +1,13 @@
 <!-- components/modules/PitchEnvModule.vue -->
 <!-- Pitch envelope card ("Pitch"), in the Envelope / Filter row. Since PR 77 a screen that draws
      the sweep and can be dragged (ShapePad.vue), with mini knobs and the Random toggle beside
-     it; `classic` is the card as it was, which the phone keeps: a short
-     title, two knobs and a small Random toggle (labelled RND until PR 74, which could be read as "Round"; its VEL switch went in PR 67). Amount is one bipolar knob: right of
+     it, the phone's Sound page's too since the plan's item 25 (until then a `classic` card: a short
+     title, two knobs and a small Random toggle). Random was labelled RND until PR 74, which could be read as "Round"; its VEL switch went in PR 67. Amount is one bipolar knob: right of
      centre the note starts above its pitch and drops into it (mode 'up'), left of centre it
      starts below and rises (mode 'down'). Random (mode 'random') gives each note its own offset
      within ±Amount. The saved settings stay `semitones` (0–48) and `mode`. -->
 <template>
-    <SectionWrap v-if="classic" id="pitch-env" title="Pitch" aria-label="Pitch envelope">
-        <template #tools>
-            <button type="button" class="pe-rnd hw-cap hw-cap-sm hw-led-left" :class="{ on: isRandom }" :aria-pressed="isRandom"
-                :disabled="!enabled" aria-label="Random sweep"
-                title="Random: each note starts at its own offset within ±Amount"
-                @click="toggleRandom">Random</button>
-        </template>
-
-        <div class="pt-subblock">
-            <div class="pt-knob-row">
-                <div class="position-relative text-center">
-                    <Knob v-model="signedAmount" bipolar label="Amount" size="small" :min="-AMOUNT_MAX" :max="AMOUNT_MAX"
-                        :step="1" :value-text="amountText" :disabled="!enabled" :color="color"
-                        @knobStart="knobStart('amt')" @knobEnd="knobEnd" />
-                    <span v-if="activeKnob === 'amt'" class="custom-tooltip">{{ amountTip }}</span>
-                </div>
-
-                <div class="position-relative text-center">
-                    <Knob v-model="decay" label="Decay" size="small" :min="5" :max="2000" :step="1" taper="log"
-                        :value-text="`${Math.round(decay)} ms`" :disabled="!enabled" :color="color"
-                        @knobStart="knobStart('decay')" @knobEnd="knobEnd" />
-                    <span v-if="activeKnob === 'decay'" class="custom-tooltip">{{ Math.round(decay) }} ms</span>
-                </div>
-            </div>
-        </div>
-    </SectionWrap>
-
-    <section v-else id="pitch-env" class="pt-card sp-card" aria-label="Pitch envelope">
+    <section id="pitch-env" class="pt-card sp-card" aria-label="Pitch envelope">
         <div class="sp-body">
             <ShapePad :w="PAD_W" :h="PAD_H" title="Pitch" titleRight :readout="readout" :handles="handles" :active="grip"
                 :disabled="!enabled" @start="onPadStart" @move="onPadMove" @end="knobEnd">
@@ -66,7 +39,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import Knob from '../Knob.vue'
-import SectionWrap from '../SectionWrap.vue'
 import ShapePad, { nearestHandle, type PadPoint } from '../ShapePad.vue'
 import { PITCH_MAX_MS, pitchPts, pitchY, timeX, toPath, xTime, yPitch } from '../../lib/shapeViews'
 
@@ -80,10 +52,8 @@ const props = withDefaults(defineProps<{
     decayMs: number
     mode: Mode
     color?: string
-    classic?: boolean  // the card as it was (a title, two knobs), which the phone keeps
 }>(), {
     color: '#3F51B5',
-    classic: false,
 })
 
 const emit = defineEmits<{
