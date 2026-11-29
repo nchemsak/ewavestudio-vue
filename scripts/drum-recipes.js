@@ -31,12 +31,32 @@ const DRUM_RECIPES = (() => {
 		g.gain.setTargetAtTime(0, t + attack, decay / 6.9);
 		return g;
 	}
-	function filter(ctx, type, f, q = 0.7) {
+	function filter(ctx, type, f, q = 0.7, gain = 0) {
 		const n = ctx.createBiquadFilter();
 		n.type = type;
 		n.frequency.value = f;
 		n.Q.value = q;
+		n.gain.value = gain;
 		return n;
+	}
+	// Square waves at `freqs`, summed at `level`, from `t` until `stop` (the 808's metal)
+	function squares(ctx, t, freqs, level, stop) {
+		const sum = ctx.createGain();
+		sum.gain.value = level;
+		for (const f of freqs) {
+			const o = ctx.createOscillator();
+			o.type = 'square';
+			o.frequency.value = f;
+			o.connect(sum);
+			o.start(t); o.stop(stop);
+		}
+		return sum;
+	}
+	// A soft clipper (tanh, drive k)
+	function shaper(ctx, k) {
+		const s = ctx.createWaveShaper();
+		s.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh(k * (i / 512 - 1)) / Math.tanh(k));
+		return s;
 	}
 	function chain(...nodes) {
 		for (let i = 0; i < nodes.length - 1; i++) nodes[i].connect(nodes[i + 1]);
@@ -52,6 +72,30 @@ const DRUM_RECIPES = (() => {
 	}
 
 	return {
+		// Cymbals (the plan's item 29; the audition's Crash C and China A, picked by ear)
+		crash: { name: 'Crash (a slower bloom, darker, long)', rate: 44100, play(ctx, out, r) {
+			const t = 0.002, d = 1.9, n = noise(ctx, 2, r);
+			chain(n, filter(ctx, 'highpass', 2200, 0.7), filter(ctx, 'peaking', 4200, 0.9, 5), filter(ctx, 'lowpass', 11000, 0.7), hit(ctx, t, 0.9, d, 0.02), out);
+			chain(squares(ctx, t, [205.3, 304.4, 369.6, 522.7, 540, 800].map((f) => f * 2.1), 0.08, t + 1.4), filter(ctx, 'highpass', 6000, 0.7), hit(ctx, t, 0.8, 1.2, 0.01), out);
+			n.start(t);
+			return d;
+		} },
+		china: { name: 'China (trashy, distorted noise band)', rate: 44100, play(ctx, out, r) {
+			const t = 0.002, d = 1.0, n = noise(ctx, 1.3, r);
+			chain(n, filter(ctx, 'bandpass', 2800, 1.5), shaper(ctx, 4), filter(ctx, 'highpass', 1500, 0.7), hit(ctx, t, 0.8, d, 0.002), out);
+			n.start(t);
+			return d;
+		} },
+		// The audition's China C, in the snares row's fourth place (the maintainer's call): a sharp
+		// accent rather than a cymbal to ride
+		pang: { name: 'Pang (a sharp china hit, a short tail)', rate: 44100, play(ctx, out, r) {
+			const t = 0.002, n = noise(ctx, 1.3, r);
+			const body = chain(n, filter(ctx, 'peaking', 1800, 6, 12), filter(ctx, 'peaking', 3200, 6, 12), filter(ctx, 'peaking', 5600, 6, 10), filter(ctx, 'highpass', 1200, 0.7));
+			body.connect(hit(ctx, t, 0.9, 0.15, 0.001)).connect(out);
+			body.connect(hit(ctx, t, 0.35, 1.1, 0.002)).connect(out);
+			n.start(t);
+			return 1.1;
+		} },
 		// Hats (the audition's Hat B and Open hat B)
 		closed: { name: 'Hat (noise, tight)', rate: 44100, play(ctx, out, r) {
 			const t = 0.005, d = 0.05, n = noise(ctx, 0.2, r);

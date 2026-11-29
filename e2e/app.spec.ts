@@ -8181,6 +8181,16 @@ test('PR 135: the new kit sounds, Tom and Hat in a fresh kit, the Sub and Dub ki
 	const chipX = async (n: string) => (await page.getByRole('button', { name: `Hear ${n}`, exact: true }).boundingBox())!;
 	for (const first of ['Kick', 'Snare', 'Tom', 'Hat']) expect(Math.abs((await chipX(first)).x - (await chipX('Kick')).x), first).toBeLessThan(1);
 	expect((await chipX('Snare')).y).toBeGreaterThan((await chipX('Round')).y + 10);
+	// The new sounds: the Pang ends the snares' row, Crash and China the cymbals'; each plays
+	expect(Math.abs((await chipX('Pang')).y - (await chipX('Snare')).y)).toBeLessThan(1);
+	for (const n of ['Open hat', 'Crash', 'China']) expect(Math.abs((await chipX(n)).y - (await chipX('Hat')).y), n).toBeLessThan(1);
+	for (const n of ['Crash', 'China', 'Pang']) {
+		await page.waitForTimeout(250);
+		await page.getByRole('button', { name: `Hear ${n}`, exact: true }).click();
+		expect(await page.evaluate(() => (window as any).__peakOver(300) as Promise<number>), n).toBeGreaterThan(0.02);
+	}
+	// The Sound section keeps its height with the shelf's 16 sounds
+	expect(Math.round((await page.locator('.ds-sound').boundingBox())!.height)).toBeLessThanOrEqual(764);
 	const name3 = page.getByRole('button', { name: 'Slot 3 sound: Metal' });
 	await name3.click();
 	const list = page.getByRole('listbox', { name: 'Slot 3 sound' });

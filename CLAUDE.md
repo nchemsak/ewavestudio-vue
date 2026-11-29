@@ -1346,8 +1346,19 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   Kick, Snare, Metal and the old Hat until PR 135). **A saved project keeps its sounds**: a slot
   names its recording (`'kit:metal'`, `'kit:hat'`), and the first four are still in the kit, so
   a project saved before PR 135 plays and exports as it did. Ids are saved: never rename one, and
-  add a changed sound under a new id. A slot's ◂ ▸ steps through the kicks, the snare, clap and
-  rim, the tom and percussion, the hats, then Metal and Tin hat, then the kept sounds.
+  add a changed sound under a new id. **Item 29** (the maintainer's picks by ear from an audition
+  page of three crashes and three chinas): **Crash** (a slower bloom, darker, about 1.5 s: noise
+  through a high-pass and a bump at 4.2 kHz, with the 808's six square waves an octave up, faint),
+  **China** (trashy: a band of noise at 2.8 kHz, clipped, about 0.8 s) and **Pang** (the audition's
+  China C, a sharp hit through three narrow peaks and a short tail, about 0.7 s), all at 44.1 kHz;
+  the kit is 726 kB now (377 before). **Metal and Tin hat aren't offered** any more (the
+  maintainer's call): not in a slot's ◂ ▸ or list, not on the shelf; they stay in `KIT_IDS` and the
+  data, so a project that uses them plays as saved and its slot names them. **The sounds by kind**
+  (`KIT_ROWS` in `drums.ts`; `OFFERED_KIT`, which `soundsOffered()` steps through): Kicks (Kick,
+  Sub, Sub click, Round), Snares (Snare, Clap, Rim, Pang), Percussion (Tom, Conga, Wood, Shaker),
+  Cymbals (Hat, Open hat, Crash, China); a slot's ◂ ▸ steps through them in that order, then the
+  kept sounds (a slot on Metal steps on from the first). Not in the dice's pools (a crash on every
+  hat step would be loud), nor in any kit preset.
 - **Keep as drum** (the maintainer's call: only on Rhythm's side, not a button per slot): caps
   **1 2 3 4** at the right of Rhythm's Sound title (`.keep-drum`, each underlined in its slot's
   colour): a click renders one hit of Rhythm's sound as it is now (`renderHit()`, the hit behind
@@ -1377,8 +1388,12 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
 - **The Sound section** (`DrumSound.vue`, `data-drums` on `.ds-sound`): a **card per slot**
   across (its colour along the top, its LED, ◂ name ▸ stepping through the kit's four then the
   kept ones, **a picture of its hit, which plays it when clicked while stopped** (the
-  maintainer's ask), Tune, Decay and Level, each MIDI-learnable: `drums.1.tune`…), then the
-  **Sounds shelf** beside the pedals: the kit's fifteen (4 × 4, PR 135; four until then) and the
+  maintainer's ask), Tune, Decay and Level, each MIDI-learnable: `drums.1.tune`…); **a click on
+  the sound's name opens the list** (item 29; as Scale's stepper does): the kit by kind under small
+  captions, then the kept sounds, two columns over the card (the right-hand slots' open leftwards),
+  Esc or a click elsewhere closes it. Then the
+  **Sounds shelf** beside the pedals: the kit's sixteen, a row per kind (item 29; the snares' row
+  ends on the Pang; 15 in 4 × 4 from PR 135, four until then), and the
   kept sounds (up to 8, `KEPT_MAX`, which still fit: the Sound section stays 763 px;
   a ninth drops the oldest that no slot plays), a click to hear one, ✕ to delete a kept one (a
   slot playing it goes back to its own kit sound). A lit sound is in a slot.
@@ -1418,7 +1433,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
 - **Export**: in the mix; the machine stems' `_drums.wav`; the chain (each cell's rows); the MIDI
   file's **channel 10** (General MIDI drums), each slot's note its sound's since PR 135
   (`drumNote()` in `midi.ts`: Kick and Sub click 36, Sub and Round 35, Snare 38, Clap 39, Rim 37,
-  Tom 45, Conga 64, Wood 76, Shaker 82, Hat 42, Open hat 46, Metal 56, Tin hat 42), a kept
+  Tom 45, Conga 64, Wood 76, Shaker 82, Hat 42, Open hat 46, Metal 56, Tin hat 42; item 29's
+  Crash 49, China 52, Pang 55, a splash), a kept
   sound's by its slot (`DRUM_NOTES`: 36, 38, 45, 42; until PR 135 every slot's, with Cowbell 56
   third), muted slots left out. Not in the one-shot.
 - **The rail**: a Drums row, its four rows stacked in each step (`stack` on `RailMachine`), its
@@ -3018,15 +3034,9 @@ keyboard), PR 142, and 25 (the phone's Sound page), PR 143.
 (Claude's review of the maintainer's physics words as synth and sequencer features, with what
 was kept below) and a list of the maintainer's own. The physics words name features, never
 existing controls (plain names, as RND → Random), and each feature goes where it acts, not into
-a Quantum section. Its first items were 27 (phone fixes), PR 144, and 28 (desktop polish),
-PR 145.
+a Quantum section. Its first items were 27 (phone fixes), PR 144, 28 (desktop polish),
+PR 145, and 29 (the drum kit), PR 146.
 
-29. **The drum kit:** Metal and Tin hat out of the ◂ ▸, the list and the shelf (kept in the code,
-    so a project that uses them plays as saved), a **Crash** in (the kit has no cymbal; picked by
-    ear from candidates on an audition page, as PR 135's sounds were; about 200 kB more), so 14
-    sounds, the Sounds shelf one row per kind (kicks: Kick, Sub, Sub click, Round; snares: Snare,
-    Clap, Rim; percussion: Tom, Conga, Wood, Shaker; cymbals: Hat, Open hat, Crash). A click on a
-    slot's sound name opens the list (as Scale's stepper and the phone's do).
 30. **Patterns without Gallop:** the Synth's and Bass's Gallop replaced by something more modern
     (candidates to hear on the branch: Synth "Bounce", off-beat octave stabs, or "Stutter", ×2 on
     the off-16ths; Bass "808", long tied notes sliding to the root and octave, or "Rolling", three
@@ -3401,6 +3411,7 @@ Done:
 | 143 | The phone's Sound page (the plan's item 25; option A of three mockups): Envelope, Pitch and Filter are the desktop's screens (a finger drags a grip; their mini knobs 34 px) instead of knobs under big titles; the wave keys 36 px tall (28 before), the Sample strip 44 px (36), FM's and Unison's keys 36 px (24) and knobs 38 px (26), FM's four two by two on the smallest phones; nothing scrolls at 568 × 320, 683 × 331, 731 × 331 or 844 × 390. The `classic` Envelope, Pitch and Filter cards went. |
 | 144 | The phone's fixes (the plan's item 27, the first of the maintainer's brainstorm after PR 143, whose plan it also records: polish, the drum kit, patterns without Gallop, the XY scope, Play and Record a take, the pad pop-up, drum variations, the song dice, and an audition of quantum sounds): the channel strip's Level slider has its own track and dot (an iPhone drew the browser's dot above the track) and stays put from machine to machine (the name before it is as wide as the longest); the Key page's keyboard and screen are the same size for a melody and an arpeggio, Melody's note back under Scale; each pad's wave printed on it, as on the desktop. |
 | 145 | Desktop polish (the plan's item 28): the lo-fi pedal's PHONE is the same slide switch as TAPE \| VINYL (PHONE over the lever over OFF), level with it, on the deck and the stomp box (it was the pedals' small toggle, smaller and higher), both standing upright on the deck at every width; the rail's tooltips are short ("Mute Bass", "FX on", "Solo", "Pedals 100%", "Chain on"), and its Level and Pedals knobs pop up their percentage while turned, as the pedals' do. |
+| 146 | The drum kit (the plan's item 29): three new sounds picked by ear from an audition page of three crashes and three chinas, a **Crash** (a slower, darker bloom) and a **China** (trashy) with the hats and a **Pang** (a sharp china hit) ending the snares; Metal and Tin hat no longer offered (a project that uses them still plays them); the Sounds shelf a row per kind (kicks, snares, percussion, cymbals); a click on a slot's sound name opens the list, by kind. The kit's download is 726 kB (377 before). |
 | 141 | The phone's Pads page (the plan's item 23; option B of three mockups): its right-hand column's controls 44 px tall (40 on a phone 320 px tall; 19 to 28 px buttons before), the steppers' arrows on every phone; a **channel strip** at its top, the same on every machine: the LED and name (on / off), a Level slider, the meter; Oct, Shift, Reverse and Humanize (Drift: Bars and Copy) in an **Edit** sheet with big named buttons. The top bar no longer moves when the page changes: the scope and the tiny pads are both 70 px wide (the maintainer's catch). |
 | 140 | The phone's menu and tabs (the plan's item 22; option C of three mockups, the tabs the maintainer's idea): ☰ at the top bar's left end opens the menu as the whole screen: the name, Save and ✕ on top, eight big tiles (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view, Reset…) over the theme, and the saved projects beside them, always shown (a tap opens one, 🗑 deletes); no more File menu inside a drawer. The scope shows on the Pads page only and the tiny pads on the others, and the tabs are tighter, so they read Pads, Sound, Mod, FX, Key at every width (P S M F K on smaller phones before), with an icon beside each on the larger phones. |
 | 139 | Drift's Octave and Voicing (the plan's item 21): Octave −1 / 0 / +1 moves the chord; Voicing Close (as the plates stack, as before), Open (every other note an octave up) or Low root (the chord's root doubled an octave down); both engines, the previews and the MIDI file, by runs of pitches so a shared note still carries on; keys in a "Chord" group beside In bars; saved with Drift's sound (older projects: 0, Close), drawn last by the dice. |

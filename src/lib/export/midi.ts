@@ -52,7 +52,7 @@ const DRIFT_CHANNEL = 2;
 export const DRUM_NOTES = [36, 38, 45, 42];
 const KIT_GM_NOTES: Record<string, number> = {
 	kick: 36, sub: 35, subclick: 36, round: 35, snare: 38, clap: 39, rim: 37,
-	tom: 45, conga: 64, wood: 76, shaker: 82, closed: 42, open: 46, metal: 56, hat: 42,
+	tom: 45, conga: 64, wood: 76, shaker: 82, closed: 42, open: 46, metal: 56, hat: 42, crash: 49, china: 52, pang: 55,
 };
 /** The General MIDI drum note for a slot's sound ('kit:tom'…), else its place's */
 export function drumNote(ref: string, slot: number): number {

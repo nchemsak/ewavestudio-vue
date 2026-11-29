@@ -91,8 +91,8 @@ describe('the Drums machine\'s dice', () => {
 		}
 		expect(own / 2000).toBeGreaterThan(0.5);
 		expect(own / 2000).toBeLessThan(0.75);
-		// Every new sound turns up
-		for (const id of KIT_IDS) if (id !== 'metal' && id !== 'hat') expect(seen).toContain(id);
+		// Every new sound turns up (not the cymbals of item 29: a crash on every hat step would be loud)
+		for (const id of KIT_IDS) if (!['metal', 'hat', 'crash', 'china', 'pang'].includes(id)) expect(seen).toContain(id);
 		expect(keys.size).toBeGreaterThan(450);
 	});
 
