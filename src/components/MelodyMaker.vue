@@ -1104,14 +1104,15 @@ defineExpose({ getUi, setUi, generate });
     height: 100%;
 }
 
-/* The keyboard takes the height left (the plan's item 24: about 120 px tall white keys at
-   844 × 390, 59 before), the Melody note's three lines left out on the phone (Generate's title says
-   what it does); an arpeggio's settings still sit under Scale */
+/* The keyboard takes the height left (the plan's item 24), as tall in both modes (the plan's
+   item 27: it was taller for a melody, whose Scale sat level with Generate): under Scale the
+   maker's settings, Melody's note or the arpeggio's, in one cell as tall as the arpeggio's; the
+   screen takes the right side down to Generate in both modes */
 .melody-maker.is-compact>.mm-card {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto auto;
-    grid-template-areas: "kb screen" "scale screen" "body gen";
+    grid-template-rows: minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "kb screen" "scale screen" "body screen" "body gen";
     column-gap: 12px;
     row-gap: 6px;
     height: 100%;
@@ -1130,22 +1131,6 @@ defineExpose({ getUi, setUi, generate });
 .melody-maker.is-compact .mm-kb-wrap .mm-field {
     flex: 1;
     min-height: 0;
-}
-
-.melody-maker.is-compact .mm-mode-body.is-melody {
-    display: none;
-}
-
-/* A melody: Scale level with Generate, the keyboard down to it */
-.melody-maker.is-compact>.mm-card:has(.mm-mode-body.is-melody) {
-    grid-template-rows: minmax(0, 1fr) auto;
-    grid-template-areas: "kb screen" "scale gen";
-    align-items: end;
-}
-
-.melody-maker.is-compact>.mm-card:has(.mm-mode-body.is-melody) > .mm-kb-wrap,
-.melody-maker.is-compact>.mm-card:has(.mm-mode-body.is-melody) > .mm-screen {
-    align-self: stretch;
 }
 
 .melody-maker.is-compact .mm-scale-row {
@@ -1180,6 +1165,7 @@ defineExpose({ getUi, setUi, generate });
 
 .melody-maker.is-compact .mm-gen-bar {
     grid-area: gen;
+    align-self: end;
     height: 30px;
 }
 

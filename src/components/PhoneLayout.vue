@@ -92,6 +92,7 @@
 						<span v-else-if="bass && lane.slides[i] && lane.steps[(i + 1) % lane.steps.length]" class="pl-link" title="Slides into the next note">⤳</span>
 						<span v-if="on && !bass && (ctx.inst.ratchets?.[i] ?? 1) > 1" class="pl-rat">×{{ ctx.inst.ratchets[i] }}{{ ctx.inst.repeatNotes?.[i] === 'up' ? '↑' : ctx.inst.repeatNotes?.[i] === 'down' ? '↓' : '' }}</span>
 						<span v-if="on" class="pl-fill"></span>
+						<span class="pl-wave" :class="{ off: !on }" :data-wave="padWave(i)"><WaveIcon :wave="padWave(i)" /></span>
 						<span v-if="on" class="pl-note">{{ ctx.noteName(lane.pitches[i]) }}</span>
 					</button>
 				</div>
@@ -331,6 +332,7 @@ import Knob from './Knob.vue';
 import DriftPhonePads from './DriftPhonePads.vue';
 import DriftXYPad from './DriftXYPad.vue';
 import LevelMeter from './LevelMeter.vue';
+import WaveIcon from './WaveIcon.vue';
 import { SCALES, NOTE_TO_SEMITONE, midiToFreq, freqToMidiExact } from '../lib/melody/theory';
 import { VELOCITY_SHAPES, velocityShape, type VelocityShapeId } from '../lib/patterns/velocityShapes';
 import { SWING_STOPS, TRIPLET_SWING, nextStop } from '../lib/knobDetents';
@@ -343,6 +345,12 @@ const ctx = props.ctx;
 const bass = computed(() => ctx.machine === 'bass');
 // Drums (PR 121): its rows instead of the pads; `lane` is then its picked row (Humanize)
 const drums = computed(() => ctx.machine === 'drums');
+// A pad's wave, printed on it as on the desktop's pads (the plan's item 27): Bass's pads all play its
+// wave, the Synth's each their own
+function padWave(i: number): string {
+	if (bass.value) return ctx.bass.wave === 'square' ? 'square' : 'sawtooth';
+	return ctx.inst.waveforms?.[i] ?? 'sine';
+}
 // Drift (part 3): its plates and bars instead of the pads, Bars and Copy, the X/Y pad
 const drift = computed(() => ctx.machine === 'drift');
 const lane = computed<any>(() => ctx.lane);
@@ -1338,6 +1346,33 @@ function hzText(hz: number) {
 	box-shadow: 0 -6px 10px hsl(var(--h) var(--pp-sat) var(--pp-lit) / .35); /* the light inside the rubber */
 }
 
+/* The pad's wave, printed on the rubber in its wave's colour (the desktop's .wave-badge), between the
+   number and the note's name; dimmer on a pad that's off */
+.pl-wave {
+	position: absolute;
+	top: 4px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 1;
+	line-height: 0;
+	color: #7bd0ff;
+	opacity: .9;
+	pointer-events: none;
+	filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .6));
+}
+
+.pl-wave :deep(.wave-ico) { width: 11px; height: 11px; display: block; }
+.pl-wave.off { opacity: .45; }
+.pl-pad.now .pl-wave { top: 9px; }
+.pl-wave[data-wave="triangle"] { color: #b47aff; }
+.pl-wave[data-wave="sawtooth"] { color: #ffd06b; }
+.pl-wave[data-wave="square"] { color: #a2f5a6; }
+.pl-wave[data-wave="pulse"] { color: #ff7eb3; }
+.pl-wave[data-wave="organ"] { color: #ffb86b; }
+.pl-wave[data-wave="hollow"] { color: #7cf3c9; }
+.pl-wave[data-wave="glass"] { color: #e6c6ff; }
+.pl-wave[data-wave="sample"] { color: #fff; }
+
 .pl-note {
 	position: relative;
 	z-index: 1;
@@ -1620,17 +1655,78 @@ function hzText(hz: number) {
 	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .4);
 }
 
+/* The name as wide as the longest (SYNTH, DRUMS, DRIFT), so the slider after it stays put when the
+   machine changes (BASS is a letter shorter) */
+.pl-sled span {
+	min-width: calc(5ch + 0.3em);
+	text-align: left;
+}
+
 .pl-sled.lit i {
 	background: var(--hw-led, #6fe3b4);
 	box-shadow: 0 0 6px var(--hw-led, #6fe3b4);
 }
 
+/* Its own track and dot: the browser's slider, stretched to the row's height, drew its dot above
+   the track on an iPhone */
 .pl-fader {
 	flex: 1 1 auto;
 	min-width: 40px;
 	height: 100%;
 	margin: 0;
-	accent-color: hsl(var(--pt-accent) 75% 60%);
+	padding: 0;
+	background: none;
+	-webkit-appearance: none;
+	appearance: none;
+	cursor: pointer;
+	--fill: hsl(var(--pt-accent) 75% 60%);
+}
+
+.pl-fader::-webkit-slider-runnable-track {
+	height: 6px;
+	border-radius: 3px;
+	background: var(--hw-led-off, #233);
+	box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6);
+}
+
+.pl-fader::-moz-range-track {
+	height: 6px;
+	border-radius: 3px;
+	background: var(--hw-led-off, #233);
+	box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6);
+}
+
+.pl-fader::-moz-range-progress {
+	height: 6px;
+	border-radius: 3px;
+	background: var(--fill);
+}
+
+.pl-fader::-webkit-slider-thumb {
+	-webkit-appearance: none;
+	appearance: none;
+	width: 20px;
+	height: 20px;
+	margin-top: -7px; /* (6 − 20) / 2: centred on the track */
+	border: 0;
+	border-radius: 50%;
+	background: radial-gradient(circle at 40% 35%, #f4f4f6, #b9b9c2 70%, #8d8d96);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(0, 0, 0, .25);
+}
+
+.pl-fader::-moz-range-thumb {
+	width: 20px;
+	height: 20px;
+	border: 0;
+	border-radius: 50%;
+	background: radial-gradient(circle at 40% 35%, #f4f4f6, #b9b9c2 70%, #8d8d96);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(0, 0, 0, .25);
+}
+
+.pl-fader:focus-visible {
+	outline: 2px solid hsl(var(--pt-accent) 80% 60%);
+	outline-offset: 2px;
+	border-radius: 6px;
 }
 
 .pl-smeter { flex: none; }

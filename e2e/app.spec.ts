@@ -6482,6 +6482,17 @@ test.describe('Phone mode', () => {
 		};
 		const strip = (n: string) => page.getByRole('group', { name: `${n} channel` });
 		await expect(strip('Synth')).toBeVisible();
+		// Its fader stays put from machine to machine (the plan's item 27: BASS, a letter shorter, moved it)
+		const faderAt = async (n: string) => {
+			await page.locator('.pl-machines').getByRole('radio', { name: n }).click();
+			const b = (await strip(n).getByRole('slider').boundingBox())!;
+			return [Math.round(b.x), Math.round(b.width)];
+		};
+		const synthFader = await faderAt('Synth');
+		for (const n of ['Bass', 'Drums', 'Drift']) expect(await faderAt(n), n).toEqual(synthFader);
+		await page.locator('.pl-machines').getByRole('radio', { name: 'Synth' }).click();
+		// Each pad's wave printed on it, as on the desktop's pads (item 27)
+		await expect(page.locator('.pl-pad .pl-wave[data-wave="sine"]')).toHaveCount(16);
 		await strip('Synth').getByRole('switch', { name: 'Synth on' }).click();
 		await expect(strip('Synth').getByRole('switch', { name: 'Synth on' })).toHaveAttribute('aria-checked', 'false');
 		await page.locator('.pl-machines').getByRole('radio', { name: 'Bass' }).click();
@@ -6519,10 +6530,11 @@ test.describe('Phone mode', () => {
 		const pick = (m: string) => page.locator('.pl-machines').getByRole('radio', { name: m }).click();
 		// Synth: every page
 		for (const t of ['Pads', 'Sound', 'Mod', 'FX', 'Key']) await expect(tab(t)).toBeEnabled();
-		// The Key page's white keys: about 120 px at 844 × 390 (they were 84)
+		// The Key page's white keys: about 120 px at 844 × 390 (they were 84; as tall as an arpeggio's
+		// since item 27)
 		await tab('Key').click();
 		const white = (await page.locator('section[aria-label="Key"] .kb-white').first().boundingBox())!;
-		expect(white.height).toBeGreaterThan(140);
+		expect(white.height).toBeGreaterThan(110);
 		// On Mod, picking Bass (nothing on Mod) goes to Sound
 		await tab('Mod').click();
 		await pick('Bass');
@@ -6649,8 +6661,16 @@ test.describe('Phone mode', () => {
 				await fits(label, `${tab} at ${size.width}`);
 			}
 			const key = page.locator('section[aria-label="Key"]');
+			// The keyboard and the screen the same size for a melody and an arpeggio (the plan's item
+			// 27: the keys were taller for a melody, the screen shorter for an arpeggio), Melody's note shown
+			const shape = async () => ({ kb: (await key.locator('.mm-kb').boundingBox())!, screen: (await key.locator('.mm-screen').boundingBox())! });
+			const melodyShape = await shape();
+			await expect(key.locator('.mm-mode-note')).toBeVisible();
 			await key.getByRole('button', { name: 'Arpeggio', exact: true }).click();
 			await fits('Key', `Arpeggio at ${size.width}`);
+			const arpShape = await shape();
+			expect(Math.abs(arpShape.kb.height - melodyShape.kb.height), `keys at ${size.width}`).toBeLessThan(1);
+			expect(Math.abs(arpShape.screen.height - melodyShape.screen.height), `screen at ${size.width}`).toBeLessThan(1);
 			// Octaves' three keys inside the card
 			const card = (await key.locator('.mm-card').boundingBox())!;
 			const three = (await key.getByRole('radio', { name: '3', exact: true }).boundingBox())!;
