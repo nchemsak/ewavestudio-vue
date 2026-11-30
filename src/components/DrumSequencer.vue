@@ -677,12 +677,12 @@
 		<ExportDialog :open="exportOpen" :options="exportOptions" :notes="oneShotNotes" :bpm="tempo"
 			:effectsOn="exportEffectsOn" :lfoBars="exportLfoBars" :chain="exportChain?.letters ?? null" :slotName="SLOT_NAMES[currentSlot]" :bassOn="!!exportState.bass" :machinesOn="exportMachines" :driftBars="exportState.drift ? drift.length : 0" :motionBars="exportState.drift ? motionLoopBars(driftMotion(drift)) : 0" :bending="driveEnabled || tapeEnabled" :busy="isExporting" :progress="exportProgress" :simple="phoneActive"
 			@export="runExport" @close="exportOpen = false" />
-		<PadSettingsPopover :key="padSettings.name ? `${padSettings.name}-${padSettings.index}` : 'pad-popover'"
+		<component :is="PadPop" v-bind="padMockProps" :key="padSettings.name ? `${padSettings.name}-${padSettings.index}` : 'pad-popover'"
 			v-model:open="padPopover.open" v-model:hz="currentPadHz" v-model:wave="currentPadWave" :hasSample="!!sample"
 			v-model:noiseEnabled="padNoiseEnabled" :noiseCardOff="!noiseEnabled" v-model:ratchet="currentPadRatchet" v-model:repeatNotes="currentPadRepeatNotes" :minHz="MIN_PAD_HZ" :maxHz="MAX_PAD_HZ"
 			:anchorRect="padPopover.anchorRect" :title="padPopover.title" @audition="hz => auditionPad(padSettings.index, hz)" />
 		<!-- A Bass pad's ⋮: its note only -->
-		<PadSettingsPopover :key="`bass-${bassPad.index}`" v-model:open="bassPad.open" v-model:hz="bassPadHz"
+		<component :is="PadPop" v-bind="padMockProps" :key="`bass-${bassPad.index}`" v-model:open="bassPad.open" v-model:hz="bassPadHz"
 			:minHz="BASS_MIN_HZ" :maxHz="BASS_MAX_HZ" :anchorRect="bassPad.anchorRect" :title="`Bass step ${bassPad.index + 1}`"
 			@audition="hz => auditionBass(hz)" />
 	</div>
@@ -713,6 +713,10 @@ import FilterModule from './modules/FilterModule.vue';
 import EnvelopeModule from './modules/EnvelopeModule.vue';
 import NoiseModule from './modules/NoiseModule.vue';
 import PadSettingsPopover from './PadSettingsPopover.vue';
+import PadPopMock from './PadPopMock.vue'; // MOCKUP ONLY (item 33)
+const padMock = (['A', 'B', 'C'] as const).find(v => new URLSearchParams(location.search).get('mock') === v) ?? null;
+const PadPop = padMock ? PadPopMock : PadSettingsPopover;
+const padMockProps = padMock ? { variant: padMock } : {};
 import PatternTools from './PatternTools.vue';
 import SynthStepGrid from './SynthStepGrid.vue'
 import SectionWrap from './SectionWrap.vue';
