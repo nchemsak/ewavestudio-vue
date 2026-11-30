@@ -1,138 +1,129 @@
+<!-- src/components/PadSettingsPopover.vue -->
+<!-- A pad's settings, opened by its ⋮ (the plan's item 33; option A of three mockups, "a screen
+     on top"). It opens under its pad, a nub pointing at it, so the pattern stays in view (above
+     the pad when there's no room below). A small screen draws what the pad plays: its note in
+     its pad's colour, the Hz, and a burst of its wave per hit (rising or falling for Up or
+     Down, specks for noise); a click on it plays the pad. Under it the waves as icon keys,
+     Noise, Repeats ×1–×4 and what they play (dot keys: level, rising, falling), and one octave
+     of keys with ◂ OCT ▸ at its ends. A Bass pad gets the screen and the keys only.
+     The note is picked from the keys: no Fine knob and no Hz box since item 33 (nothing used
+     them), so a pad sits on a note; a pad an older project tuned between notes keeps its
+     pitch until a key is clicked. -->
 <template>
     <teleport to="body">
-        <div v-if="openLocal" class="pt-popover pad-popover" :style="{ left: `${pos.x}px`, top: `${pos.y}px` }"
-            role="dialog" aria-modal="true" @click.stop ref="rootEl">
-            <div class="pt-subheader">
-                <strong class="pt-section-title">{{ title || 'Pad' }}</strong>
-                <button class="pt-btn pt-btn-sm" @click="close">Close</button>
+        <div v-if="openLocal" ref="rootEl" class="pad-popover" :class="{ 'is-above': place.above, 'is-bass': bass }"
+            :style="{ left: `${place.x}px`, top: `${place.y}px`, '--nub-x': `${place.nub}px`, '--note': noteColour }"
+            role="dialog" :aria-label="title" @click.stop>
+            <span class="pp-nub" aria-hidden="true"></span>
+            <div class="pp-head">
+                <span class="pp-title">{{ title }}</span>
+                <button type="button" class="hw-cap hw-cap-sm pp-x" aria-label="Close" title="Close (Esc)" @click="close">✕</button>
             </div>
 
-            <div v-if="showWaveRow" class="pad-row">
-                <div class="pad-label">Wave</div>
-                <div class="pt-seg pt-seg-sm wave-seg" role="group" aria-label="Waveform">
-                    <button v-for="w in waveChoices" :key="w" class="pt-seg-btn hw-led-top" :class="{ 'is-active': waveLocal === w }"
-                        :aria-pressed="waveLocal === w" @click="setWave(w)">
-                        {{ padWaveLabel(w) }}
+            <!-- The screen: what the pad plays; a click plays it (while stopped) -->
+            <button type="button" class="pp-screen" :aria-label="`Hear ${noteName}`" title="Hear the pad (while stopped)"
+                @click="emit('audition', props.hz)">
+                <span class="pp-read">
+                    <b class="pp-note">{{ noteName }}</b>
+                    <span class="pp-hz">{{ props.hz.toFixed(2) }} Hz<template v-if="offCents"> · {{ offCents > 0 ? '+' : '' }}{{ offCents }}¢</template></span>
+                </span>
+                <svg class="pp-plot" :viewBox="`0 0 ${PLOT_W} ${PLOT_H}`" preserveAspectRatio="none" aria-hidden="true">
+                    <line x1="0" :x2="PLOT_W" :y1="PLOT_H / 2" :y2="PLOT_H / 2" class="pp-mid" />
+                    <path v-for="(d, k) in hitPaths" :key="k" :d="d" class="pp-wave" />
+                    <g v-if="noiseHeard">
+                        <circle v-for="(p, k) in NOISE_SPECKS" :key="k" :cx="p[0]" :cy="p[1]" r="0.9" class="pp-speck" />
+                    </g>
+                </svg>
+                <span class="pp-tag">{{ tag }}</span>
+            </button>
+
+            <template v-if="!bass">
+                <div class="pp-waves" role="group" aria-label="Wave">
+                    <button v-for="w in waveChoices" :key="w" type="button" class="sp-key pp-wkey" :class="{ on: waveLocal === w }"
+                        :aria-pressed="waveLocal === w" :aria-label="padWaveLabel(w)" :title="padWaveLabel(w)" @click="setWave(w)">
+                        <WaveIcon :wave="w" />
                     </button>
                 </div>
-            </div>
-
-            <div v-if="showNoiseRow" class="pad-row">
-                <div class="pad-label">Noise</div>
-                <div class="noise-toggle-wrap">
-                    <button class="pt-dot" :class="{ 'is-on': noiseLocal }" :aria-pressed="noiseLocal"
-                        :aria-label="noiseCardOff ? 'Noise (the Noise card is off)' : 'Noise'"
-                        :title="noiseCardOff ? 'Noise: Off (the Noise card is off; turning it on turns the card on for this pad)' : (noiseLocal ? 'Noise: On' : 'Noise: Off')"
-                        @click="toggleNoise" />
-                    <span class="noise-state">{{ noiseLocal ? 'On' : 'Off' }}</span>
-                    <span v-if="noiseCardOff" class="noise-card-off">Noise card is off</span>
-                </div>
-            </div>
-            <!-- Ratchet: the step plays 1–4 quick hits within its time (src/audio/ratchet.ts) -->
-            <div v-if="showRatchetRow" class="pad-row">
-                <div class="pad-label">Repeats</div>
-                <div class="pt-seg pt-seg-sm" role="group" aria-label="Repeats"
-                    title="Quick hits within the step: a roll or stutter (a ratchet)">
-                    <button v-for="n in RATCHET_COUNTS" :key="n" class="pt-seg-btn hw-led-top"
-                        :class="{ 'is-active': ratchet === n }" :aria-pressed="ratchet === n"
-                        @click="emit('update:ratchet', n)">×{{ n }}</button>
-                </div>
-            </div>
-            <!-- What the repeats play: the pad's note each hit, or up or down the key's chord
-                 (src/audio/ratchet.ts, ratchetPitches). Only with 2 or more hits. -->
-            <div v-if="showRatchetRow && repeatNotes" class="pad-row">
-                <div class="pad-label">Notes</div>
-                <div class="pt-seg pt-seg-sm" role="group" aria-label="Repeat notes"
-                    :title="(ratchet ?? 1) > 1 ? 'What the repeats play: the pad\'s note each time, or up or down the key\'s chord' : 'Pick ×2–×4 above: then the repeats can step up or down the key\'s chord'">
-                    <button v-for="m in NOTE_CHOICES" :key="m.id" class="pt-seg-btn hw-led-top"
-                        :class="{ 'is-active': repeatNotes === m.id }" :aria-pressed="repeatNotes === m.id"
-                        :disabled="(ratchet ?? 1) < 2" @click="emit('update:repeatNotes', m.id)">{{ m.label }}</button>
-                </div>
-            </div>
-
-            <div class="kb" role="group" aria-label="Note selector">
-                <div v-for="(key, i) in NATURALS" :key="key.n" class="kb-cell" :class="{ 'has-sharp': key.hasSharp }">
-                    <button class="kb-white" :class="{ 'is-active': (baseMidi % 12) === key.idx }"
-                        :disabled="isNoteDisabled(key.idx, octave)"
-                        @click="!isNoteDisabled(key.idx, octave) && pickSemitone(key.idx)">{{ key.n }}</button>
-
-                    <button v-if="key.hasSharp" class="kb-black"
-                        :class="{ 'is-active': (baseMidi % 12) === key.sharpIdx }"
-                        :disabled="isNoteDisabled(key.sharpIdx, octave)"
-                        @click="!isNoteDisabled(key.sharpIdx, octave) && pickSemitone(key.sharpIdx)">{{ key.n
-                        }}#</button>
-                </div>
-            </div>
-
-            <div class="pad-row">
-                <div class="pad-label">Octave</div>
-                <div class="pt-seg pt-seg-sm octave-seg" role="group" aria-label="Octave">
-                    <button v-for="o in availableOctaves" :key="o" class="pt-seg-btn hw-led-top"
-                        :class="{ 'is-active': octave === o }" @click="pickOctave(o)">{{ o }}</button>
-                </div>
-            </div>
-
-            <div class="pad-row fine-row">
-                <div class="fine">
-                    <div class="fine-label">Fine (¢)</div>
-                    <div class="position-relative text-center">
-                        <Knob aria-label="Fine tune" :value-text="`${detuneCentsLocal} cents`" v-model="detuneCentsLocal" :min="-100" :max="100" :step="1" :detents="[0]" size="small" color="#3F51B5"
-                            @knobStart="activeKnob = 'fine'" @knobEnd="activeKnob = null" />
-                        <span v-if="activeKnob === 'fine'" class="custom-tooltip">{{ detuneCentsLocal }}¢</span>
+                <div class="pp-line">
+                    <button v-if="showNoise" type="button" class="hw-cap hw-cap-sm hw-led-left pp-noise" :class="{ on: noiseLocal }"
+                        :aria-pressed="noiseLocal" :aria-label="noiseCardOff ? 'Noise (the Noise card is off)' : 'Noise'"
+                        :title="noiseCardOff ? 'Noise: the Noise card is off (on turns it on, for this pad only)' : 'Noise on this pad'"
+                        @click="toggleNoise">Noise</button>
+                    <!-- Ratchet: the step plays 1–4 quick hits within its time (src/audio/ratchet.ts) -->
+                    <div v-if="showRepeats" class="pp-sw" role="group" aria-label="Repeats"
+                        title="Repeats: quick hits within the step (a roll or stutter)">
+                        <button v-for="n in RATCHET_COUNTS" :key="n" type="button" class="sp-key" :class="{ on: ratchet === n }"
+                            :aria-pressed="ratchet === n" @click="emit('update:ratchet', n)">×{{ n }}</button>
+                    </div>
+                    <!-- What the repeats play: the pad's note each hit, or up or down the key's chord
+                         (ratchetPitches). Only with 2 or more hits. -->
+                    <div v-if="showRepeats && repeatNotes" class="pp-sw pp-notes" role="group" aria-label="Repeat notes">
+                        <button v-for="m in NOTE_CHOICES" :key="m.id" type="button" class="sp-key pp-dots" :class="{ on: repeatNotes === m.id }"
+                            :aria-pressed="repeatNotes === m.id" :aria-label="m.label"
+                            :title="(ratchet ?? 1) > 1 ? m.long : 'Pick ×2–×4 first: then the repeats can step up or down the key\'s chord'"
+                            :disabled="(ratchet ?? 1) < 2" @click="emit('update:repeatNotes', m.id)">
+                            <svg viewBox="0 0 16 10" aria-hidden="true"><circle v-for="(y, k) in m.dots" :key="k" :cx="3 + k * 5" :cy="y" r="1.6" /></svg>
+                        </button>
                     </div>
                 </div>
+            </template>
 
-                <div class="hz">
-                    <label class="pt-label" for="pad-hz-input">Hz</label>
-                    <input id="pad-hz-input" type="number" class="pt-input" v-model.number="hzInput" :min="minHz"
-                        :max="maxHz" step="0.01" />
+            <div class="pp-keys">
+                <button type="button" class="hw-cap hw-cap-sm pp-oct" aria-label="Octave down" title="Octave down"
+                    :disabled="!canOctave(-1)" @click="stepOctave(-1)"><small>OCT</small>◂</button>
+                <div class="pp-kb" role="group" aria-label="Note">
+                    <div v-for="key in NATURALS" :key="key.n" class="pp-kb-cell">
+                        <button type="button" class="pp-white" :class="{ on: semitone === key.idx }" :aria-pressed="semitone === key.idx"
+                            :disabled="!inRange(octave, key.idx)" @click="pickNote(octave, key.idx)">{{ key.n }}</button>
+                        <button v-if="key.sharp >= 0" type="button" class="pp-black" :class="{ on: semitone === key.sharp }"
+                            :aria-pressed="semitone === key.sharp" :aria-label="`${key.n}#`" :disabled="!inRange(octave, key.sharp)"
+                            @click="pickNote(octave, key.sharp)"></button>
+                    </div>
                 </div>
+                <button type="button" class="hw-cap hw-cap-sm pp-oct" aria-label="Octave up" title="Octave up"
+                    :disabled="!canOctave(1)" @click="stepOctave(1)"><small>OCT</small>▸</button>
             </div>
         </div>
     </teleport>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
-import Knob from './Knob.vue';
-
-type AnchorRect = { left: number; top: number; right: number; bottom: number; width: number; height: number };
-import { WAVE_IDS, padWaveLabel, type PadWave } from '../audio/waves';
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
+import WaveIcon from './WaveIcon.vue';
+import { WAVE_IDS, padWaveLabel, HARMONICS, harmonicCycle, type PadWave } from '../audio/waves';
 import { SAMPLE_WAVE } from '../audio/sample';
 import { RATCHET_COUNTS, type RepeatNotes } from '../audio/ratchet';
+import { padHue } from '../lib/padColour';
 
-const NOTE_CHOICES: { id: RepeatNotes; label: string }[] = [
-    { id: 'same', label: 'Same' }, { id: 'up', label: 'Up ↑' }, { id: 'down', label: 'Down ↓' },
+type AnchorRect = { left: number; top: number; right: number; bottom: number; width: number; height: number };
+
+const NOTE_CHOICES: { id: RepeatNotes; label: string; long: string; dots: number[] }[] = [
+    { id: 'same', label: 'Same', long: 'Same: the pad\'s note each hit', dots: [5, 5, 5] },
+    { id: 'up', label: 'Up ↑', long: 'Up: each hit a step up the key\'s chord', dots: [8, 5, 2] },
+    { id: 'down', label: 'Down ↓', long: 'Down: each hit a step down the key\'s chord', dots: [2, 5, 8] },
 ];
-
-const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const;
 const NATURALS = [
-    { n: 'C', idx: 0, hasSharp: true, sharpIdx: 1 },
-    { n: 'D', idx: 2, hasSharp: true, sharpIdx: 3 },
-    { n: 'E', idx: 4, hasSharp: false, sharpIdx: -1 },
-    { n: 'F', idx: 5, hasSharp: true, sharpIdx: 6 },
-    { n: 'G', idx: 7, hasSharp: true, sharpIdx: 8 },
-    { n: 'A', idx: 9, hasSharp: true, sharpIdx: 10 },
-    { n: 'B', idx: 11, hasSharp: false, sharpIdx: -1 }
+    { n: 'C', idx: 0, sharp: 1 }, { n: 'D', idx: 2, sharp: 3 }, { n: 'E', idx: 4, sharp: -1 }, { n: 'F', idx: 5, sharp: 6 },
+    { n: 'G', idx: 7, sharp: 8 }, { n: 'A', idx: 9, sharp: 10 }, { n: 'B', idx: 11, sharp: -1 },
 ] as const;
-
-const A4 = 440;
 
 const props = withDefaults(defineProps<{
     open: boolean;
     hz: number;
     minHz: number;
     maxHz: number;
-    anchorRect?: AnchorRect;
+    anchorRect?: AnchorRect; // the pad and its ⋮
     title?: string;
-    wave?: PadWave;
+    nearestNote?: (hz: number) => string; // the key's spelling of a pitch (DrumSequencer's)
+    wave?: PadWave; // no wave keys when not given (a Bass pad)
+    screenWave?: string; // what the screen draws without a pad wave: the Bass machine's
     hasSample?: boolean; // a recording exists: Sample is one of the waves (sample.ts)
     noiseEnabled?: boolean;
     // The Noise card is off: no pad has noise, so the switch reads Off and says why
     noiseCardOff?: boolean;
-    ratchet?: number; // hits per step, 1–4; no Repeats row when not given
-    repeatNotes?: RepeatNotes; // what the repeats play; no Notes row when not given
-}>(), { title: 'Pad' });
+    ratchet?: number; // hits per step, 1–4; no Repeats when not given
+    repeatNotes?: RepeatNotes; // what the repeats play; none when not given
+}>(), { title: 'Step' });
 
 const emit = defineEmits<{
     (e: 'update:open', v: boolean): void;
@@ -142,10 +133,10 @@ const emit = defineEmits<{
     (e: 'update:ratchet', v: number): void;
     (e: 'update:repeatNotes', v: RepeatNotes): void;
     (e: 'close'): void;
-    (e: 'audition', hz: number): void; // a key or octave was clicked: play the pad's new note
+    (e: 'audition', hz: number): void; // a key or the screen was clicked: play the pad's note
 }>();
 
-// open/close 
+// Open / close
 const openLocal = ref(props.open);
 watch(() => props.open, v => (openLocal.value = v));
 watch(openLocal, v => emit('update:open', v));
@@ -153,16 +144,15 @@ function close(): void { openLocal.value = false; emit('close'); }
 
 const rootEl = ref<HTMLElement | null>(null);
 function onDocClick(e: MouseEvent): void {
-    const t = e.target as Node | null;
+    const t = e.target as Element | null;
     // A pad's ⋮ decides for itself (DrumSequencer's openPadSettings): its own pad's closes the
     // popover, another pad's moves it there. Closing here too would reopen it on the click.
-    if ((t as Element | null)?.closest?.('.pad-settings-dot')) return;
+    if (t?.closest?.('.pad-settings-dot')) return;
     // Play / Stop (data-keeps-pad-settings) works without closing it: hear the pad in the pattern
-    if ((t as Element | null)?.closest?.('[data-keeps-pad-settings]')) return;
+    if (t?.closest?.('[data-keeps-pad-settings]')) return;
     if (rootEl.value && t && !rootEl.value.contains(t)) close();
 }
 function onKey(e: KeyboardEvent): void { if (e.key === 'Escape') close(); }
-
 onMounted(() => {
     document.addEventListener('mousedown', onDocClick, true);
     document.addEventListener('keydown', onKey, true);
@@ -172,413 +162,487 @@ onBeforeUnmount(() => {
     document.removeEventListener('keydown', onKey, true);
 });
 
-// positioning
-// Its width, as its style sets it: clamp(320px, 48vw, 420px)
-const popWidth = () => Math.max(320, Math.min(420, window.innerWidth * 0.48));
-// About its real height (with the Repeats row, 450 px), so it opens above the pad when there
-// isn't room below, and stays on screen either way
-const EST_H = 460;
-const OFFSET_X = 40;
-
-const pos = computed(() => {
+// Where it opens: under the pad (anchorRect: its ⋮ to its bottom), the nub at the pad's middle;
+// above the ⋮ when there isn't room below; always inside the window. Its size is measured once
+// shown (a first guess until then).
+const size = ref({ w: 336, h: 262 });
+function measure(): void {
+    const el = rootEl.value;
+    if (el) size.value = { w: el.offsetWidth, h: el.offsetHeight };
+}
+watch(openLocal, (on) => { if (on) nextTick(measure); }, { immediate: true });
+watch(() => [props.ratchet, props.wave, props.hasSample], () => nextTick(measure));
+const GAP = 12, M = 8;
+const place = computed(() => {
     const r = props.anchorRect;
-    const m = 8;
-
-    // Fallback: center in viewport, slightly to the right
-    if (!r) {
-        let x = (window.innerWidth - popWidth()) / 2 + OFFSET_X;
-        x = Math.min(window.innerWidth - popWidth() - m, Math.max(m, x));
-
-        let y = Math.max(m, (window.innerHeight - EST_H) / 2);
-        return { x, y };
-    }
-
+    const { w, h } = size.value;
     // document.documentElement.clientWidth: the window less its scrollbar
-    const viewW = document.documentElement.clientWidth || window.innerWidth;
-    let x = r.left + OFFSET_X;
-    x = Math.min(viewW - popWidth() - m, Math.max(m, x));
-
-    let y = r.bottom + m;
-    if (y + EST_H > window.innerHeight) {
-        y = Math.max(m, r.top - EST_H - m);
-    }
-    y = Math.max(m, Math.min(y, window.innerHeight - EST_H - m));
-
-    return { x, y };
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+    const vh = window.innerHeight;
+    if (!r) return { x: Math.max(M, (vw - w) / 2), y: Math.max(M, (vh - h) / 2), nub: w / 2, above: false };
+    const cx = r.left + r.width / 2;
+    const x = Math.min(vw - w - M, Math.max(M, cx - w / 2));
+    let y = r.bottom + GAP, above = false;
+    if (y + h > vh - M && r.top - GAP - h >= M) { y = r.top - GAP - h; above = true; }
+    y = Math.max(M, Math.min(y, vh - h - M));
+    return { x, y, nub: Math.min(w - 16, Math.max(16, cx - x)), above };
 });
 
-function midiToFreq(m: number): number { return A4 * Math.pow(2, (m - 69) / 12); }
-function freqToMidi(f: number): number { return Math.round(69 + 12 * Math.log2(f / A4)); }
-function midiToName(m: number): string { const n = m % 12, o = Math.floor(m / 12) - 1; return `${NOTE_NAMES[n]}${o}`; }
-const clampHz = (hz: number) => Math.max(props.minHz, Math.min(props.maxHz, hz));
+// The note: picked from the keys (no Fine, no Hz box), so a pad sits on a note
+const A4 = 440;
+const midiToFreq = (m: number) => A4 * Math.pow(2, (m - 69) / 12);
+const freqToMidi = (f: number) => Math.round(69 + 12 * Math.log2(f / A4));
+const midi = computed(() => freqToMidi(Math.max(1, props.hz)));
+const octave = ref(Math.floor(midi.value / 12) - 1);
+watch(midi, (m) => { octave.value = Math.floor(m / 12) - 1; });
+const semitone = computed(() => (Math.floor(midi.value / 12) - 1 === octave.value ? midi.value % 12 : -1));
+// Cents off the note: only an older project's pad tuned between notes
+const offCents = computed(() => Math.round(1200 * Math.log2(props.hz / midiToFreq(midi.value))));
+const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const noteName = computed(() => props.nearestNote?.(props.hz) ?? `${NAMES[midi.value % 12]}${Math.floor(midi.value / 12) - 1}`);
+// The pad's colour, as the pads have it (padColour.ts; a Bass pad's range scales the same way)
+const noteColour = computed(() => `hsl(${padHue(props.hz, props.minHz, props.maxHz)} 90% 64%)`);
 
-const baseMidi = ref(0);
-const detuneCentsLocal = ref(0);
-const isFineAdjust = ref(false);
-const activeKnob = ref<null | 'fine'>(null);
+const inRange = (o: number, s: number) => { const f = midiToFreq((o + 1) * 12 + s); return f >= props.minHz - 1e-6 && f <= props.maxHz + 1e-6; };
+const octaveHasNotes = (o: number) => NAMES.some((_, s) => inRange(o, s));
+const canOctave = (d: number) => octaveHasNotes(octave.value + d);
+function pickNote(o: number, s: number): void {
+    if (!inRange(o, s)) return;
+    const hz = midiToFreq((o + 1) * 12 + s);
+    emit('update:hz', hz);
+    emit('audition', hz);
+}
+// ◂ OCT ▸: the same note an octave away, or the nearest one there that the pads can play
+function stepOctave(d: number): void {
+    const o = octave.value + d;
+    if (!octaveHasNotes(o)) return;
+    const from = semitone.value >= 0 ? semitone.value : midi.value % 12;
+    const s = [...NAMES.keys()].filter((k) => inRange(o, k)).sort((a, b) => Math.abs(a - from) - Math.abs(b - from))[0];
+    octave.value = o;
+    pickNote(o, s);
+}
 
-function syncFromHz(hz: number): void {
-    const c = clampHz(hz);
-    const m = freqToMidi(c);
-    baseMidi.value = m;
-    detuneCentsLocal.value = Math.round(1200 * Math.log2(c / midiToFreq(m)));
-}
-const currentHz = computed(() => clampHz(midiToFreq(baseMidi.value) * Math.pow(2, detuneCentsLocal.value / 1200)));
-watch([baseMidi, detuneCentsLocal], () => {
-    isFineAdjust.value = true;
-    emit('update:hz', currentHz.value);
-    queueMicrotask(() => { isFineAdjust.value = false; });
-});
-watch(() => props.hz, (hz) => {
-    if (isFineAdjust.value) return;
-    if (Number.isFinite(hz)) syncFromHz(hz);
-}, { immediate: true });
-watch(openLocal, (isOpen) => { if (isOpen) syncFromHz(props.hz); });
-
-const displayHz = computed(() => (Math.round(currentHz.value * 100) / 100).toFixed(2));
-const octave = computed({
-    get: () => Math.floor(baseMidi.value / 12) - 1,
-    set: (o: number) => { const s = baseMidi.value % 12; baseMidi.value = (o + 1) * 12 + s; detuneCentsLocal.value = 0; }
-});
-function isFreqInRange(f: number): boolean { return f >= props.minHz && f <= props.maxHz; }
-function midiOf(o: number, s: number): number { return (o + 1) * 12 + s; }
-function freqOf(o: number, s: number): number { return midiToFreq(midiOf(o, s)); }
-function isNoteInRange(o: number, s: number): boolean { return isFreqInRange(freqOf(o, s)); }
-const availableOctaves = computed(() => {
-    const out: number[] = [];
-    for (let o = 0; o <= 8; o++) { for (let s = 0; s < 12; s++) { if (isNoteInRange(o, s)) { out.push(o); break; } } }
-    return out;
-});
-function setSemitone(i: number): void {
-    const o = Math.floor(baseMidi.value / 12) - 1;
-    baseMidi.value = (o + 1) * 12 + i;
-    detuneCentsLocal.value = 0;
-}
-function setOctave(o: number): void {
-    const s = baseMidi.value % 12;
-    baseMidi.value = (o + 1) * 12 + s;
-    detuneCentsLocal.value = 0;
-}
-// A click on the keyboard or an octave: set the note, then play it, as the Melody Maker's keys do
-function pickSemitone(i: number): void {
-    setSemitone(i);
-    emit('audition', currentHz.value);
-}
-function pickOctave(o: number): void {
-    setOctave(o);
-    emit('audition', currentHz.value);
-}
-function isNoteDisabled(semi: number, o: number): boolean { return !isNoteInRange(o, semi); }
-function nearestNote(hz: number): string { return midiToName(freqToMidi(hz)); }
-
-const hzInput = computed({
-    get: () => +displayHz.value,
-    set: (v: number) => {
-        if (!Number.isFinite(v)) return;
-        const c = clampHz(v);
-        const m = freqToMidi(c);
-        baseMidi.value = m;
-        detuneCentsLocal.value = Math.round(1200 * Math.log2(c / midiToFreq(m)));
-    }
-});
-
-const showWaveRow = computed(() => props.wave !== undefined);
+// The wave and noise
+const bass = computed(() => props.wave === undefined);
 const waveLocal = ref<PadWave>(props.wave ?? 'sine');
+watch(() => props.wave, (v) => { if (v) waveLocal.value = v; });
 // The eight waves, and the recording when there is one (or this pad still plays it)
 const waveChoices = computed<PadWave[]>(() =>
     props.hasSample || props.wave === SAMPLE_WAVE ? [...WAVE_IDS, SAMPLE_WAVE] : [...WAVE_IDS]);
-watch(() => props.wave, (v) => { if (v) waveLocal.value = v; });
-watch(waveLocal, (v) => emit('update:wave', v));
-function setWave(w: PadWave): void { waveLocal.value = w; }
-
-const showNoiseRow = computed(() => typeof props.noiseEnabled === 'boolean');
-const showRatchetRow = computed(() => typeof props.ratchet === 'number');
+function setWave(w: PadWave): void { waveLocal.value = w; emit('update:wave', w); }
+const showNoise = computed(() => typeof props.noiseEnabled === 'boolean');
+const showRepeats = computed(() => typeof props.ratchet === 'number');
 // Shown from the prop, emitted only on a click: an echo from a watcher would write the pad's
 // mask whenever the Noise card is switched while this is open
 const noiseLocal = computed<boolean>(() => !!props.noiseEnabled);
-function toggleNoise(): void {
-    emit('update:noiseEnabled', !noiseLocal.value);
+function toggleNoise(): void { emit('update:noiseEnabled', !noiseLocal.value); }
+const noiseHeard = computed(() => !bass.value && noiseLocal.value);
+
+// The screen: a burst of the wave per hit, as many hits as Repeats, stepping up or down for Up
+// and Down; the tag names the wave, the hits and the noise
+const PLOT_W = 200, PLOT_H = 60;
+const cycles: Record<string, Float32Array> = {};
+function waveAt(w: string, t: number): number {
+    const p = t - Math.floor(t);
+    switch (w) {
+        case 'triangle': return 1 - 4 * Math.abs(p - 0.5);
+        case 'sawtooth': return 1 - 2 * p;
+        case 'square': return p < 0.5 ? 1 : -1;
+        case 'pulse': return p < 0.25 ? 1 : -1;
+        case 'organ': case 'hollow': case 'glass': {
+            const c = (cycles[w] ??= normalised(harmonicCycle(HARMONICS[w], 256)));
+            return c[Math.floor(p * 256) % 256];
+        }
+        // The recording: a jagged burst
+        case SAMPLE_WAVE: return Math.sin(2 * Math.PI * p * 3.1) * Math.cos(2 * Math.PI * p * 1.3);
+        default: return Math.sin(2 * Math.PI * p);
+    }
 }
+function normalised(c: Float32Array): Float32Array {
+    let mx = 0;
+    for (const v of c) mx = Math.max(mx, Math.abs(v));
+    return c.map((v) => v / (mx || 1));
+}
+const shownWave = computed(() => (bass.value ? props.screenWave ?? 'sawtooth' : waveLocal.value));
+const hitPaths = computed(() => {
+    const n = bass.value ? 1 : Math.max(1, props.ratchet ?? 1);
+    const way = n > 1 && !bass.value ? props.repeatNotes ?? 'same' : 'same';
+    const W = PLOT_W / n, mid = PLOT_H / 2;
+    // More cycles drawn for a higher note (an octave up, twice as many), within reason
+    const cyc = Math.max(bass.value ? 6 : 2, Math.min(14, (props.hz / props.minHz) * 1.6)) * (n > 1 ? 1.4 : 1);
+    const out: string[] = [];
+    for (let k = 0; k < n; k++) {
+        const lift = way === 'same' ? 0 : (way === 'up' ? -1 : 1) * (k - (n - 1) / 2) * 7;
+        const rate = 1 + (way === 'up' ? k : way === 'down' ? -k * 0.5 : 0) * 0.15;
+        let d = '';
+        for (let i = 0; i <= 120; i++) {
+            const t = i / 120;
+            const env = Math.exp(-t * 2.6) * Math.min(1, t * 30);
+            const x = k * W + 2 + t * (W - 4);
+            const y = mid + lift - waveAt(shownWave.value, t * cyc * rate) * 20 * env;
+            d += `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+        }
+        out.push(d);
+    }
+    return out;
+});
+// The noise's specks: fixed, thinning out as the hit fades
+const NOISE_SPECKS = (() => {
+    let s = 7;
+    const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    return Array.from({ length: 70 }, () => { const x = r(); return [x * PLOT_W, PLOT_H / 2 + (r() - 0.5) * 34 * (1 - x)]; });
+})();
+const tag = computed(() => {
+    if (bass.value) return padWaveLabel(shownWave.value);
+    const n = props.ratchet ?? 1;
+    const arrow = n > 1 && props.repeatNotes === 'up' ? ' ↑' : n > 1 && props.repeatNotes === 'down' ? ' ↓' : '';
+    return `${padWaveLabel(waveLocal.value)}${n > 1 ? ` · ×${n}${arrow}` : ''}${noiseHeard.value ? ' · noise' : ''}`;
+});
 </script>
 
 <style scoped>
 .pad-popover {
     position: fixed;
-    width: clamp(320px, 48vw, 420px);
-    padding: 12px 14px;
-    max-height: none;
-    overflow: visible;
-}
-
-.pad-row {
+    z-index: 1000;
+    width: 336px;
+    max-width: calc(100vw - 16px);
     display: grid;
-    grid-template-columns: 74px 1fr;
-    align-items: center;
-    gap: 8px 10px;
-    margin: 8px 0;
-}
-
-.pad-label {
-    color: var(--pt-muted);
-    font-size: var(--pt-label-size);
-}
-
-.octave-seg {
-    gap: 6px;
-}
-
-.fine-row {
-    grid-template-columns: 1fr 1fr;
-    grid-column: 1 / -1;
-}
-
-.fine {
-    display: grid;
-    grid-template-rows: auto 1fr;
-    gap: 6px;
-}
-
-.fine-label {
-    color: var(--pt-muted);
-    font-size: var(--pt-label-size);
-}
-
-.hz {
-    display: grid;
-    grid-template-rows: auto 1fr;
-    gap: 6px;
-}
-
-.pt-input {
-    width: 100%;
-    border: 1px solid transparent;
-    border-radius: var(--pt-radius-sm);
-    padding: 8px 10px;
+    gap: 8px;
+    padding: 10px 12px 12px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, color-mix(in oklab, var(--pt-panel), white 4%), var(--pt-panel));
+    box-shadow: 0 0 0 1px rgb(255 255 255 / .09), 0 0 0 2px rgb(0 0 0 / .5), 0 18px 40px rgb(0 0 0 / .55);
     color: var(--pt-text);
-    background: linear-gradient(145deg, var(--pt-surface-1), var(--pt-surface-2)) padding-box, linear-gradient(90deg, hsl(var(--pt-accent) 84% 64% / .95), hsl(calc(var(--pt-accent)+10) 84% 64% / .95)) border-box;
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .03), 0 2px 10px rgb(0 0 0 / .25);
-    line-height: 1.2;
+    font-family: Cousine, ui-monospace, monospace;
 }
 
-.pt-btn-sm {
-    padding: 4px 10px;
-    min-height: 28px;
-    font-size: .85rem;
+/* A window too short for it (a laptop's browser zoomed in): it scrolls, without its nub */
+@media (max-height: 300px) {
+    .pad-popover {
+        max-height: calc(100vh - 16px);
+        overflow-y: auto;
+    }
 }
 
-.wave-seg {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
+/* The nub, pointing at the pad (from the top edge; from the bottom when it opens above) */
+.pp-nub {
+    position: absolute;
+    left: calc(var(--nub-x) - 8px);
+    top: -8px;
+    width: 16px;
+    height: 8px;
+    background: color-mix(in oklab, var(--pt-panel), white 4%);
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
-.wave-seg .pt-seg-btn {
-    padding-inline: 4px;
+.is-above .pp-nub {
+    top: auto;
+    bottom: -8px;
+    background: var(--pt-panel);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
-.noise-toggle-wrap {
-    display: inline-flex;
+.pp-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 22px;
+}
+
+.pp-title {
+    flex: 1;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--pt-muted);
+}
+
+.pp-x {
+    width: 24px;
+    height: 22px;
+    padding: 0;
+    font-size: .75rem;
+    line-height: 1;
+}
+
+/* The screen, in each theme's screen colours (as the shape cards') */
+.pp-screen {
+    --sc-bg: #0c1118;
+    --sc-ink: #cfe0ff;
+    position: relative;
+    display: flex;
     align-items: center;
     gap: 10px;
-}
-
-.noise-card-off {
-    font-size: 0.78rem;
-    color: var(--pt-text);
-    opacity: 0.6;
-}
-
-.noise-state {
-    font-size: 0.9rem;
-    color: var(--pt-text);
-    opacity: 0.85;
-}
-
-.pt-dot {
-    width: 14px;
-    height: 14px;
-    border-radius: 999px;
-    border: 1px solid color-mix(in oklab, var(--pt-btn-border), transparent 45%);
-    background: var(--pt-surface-2);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05);
+    height: 70px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--sc-bg);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07), inset 0 2px 10px rgb(0 0 0 / .7), 0 0 0 2px rgb(0 0 0 / .45);
+    color: var(--sc-ink);
+    font: inherit;
+    text-align: left;
     cursor: pointer;
-    transition: transform .12s ease, filter .2s ease, box-shadow .25s ease;
 }
 
-.pt-dot:hover {
-    transform: scale(1.06);
+.theme-analog .pp-screen {
+    --sc-bg: #160f05;
+    --sc-ink: #ffcf8a;
 }
 
-.pt-dot.is-on {
-    background: hsl(var(--pt-accent) 80% 60%);
-    box-shadow:
-        0 0 0 3px hsl(var(--pt-accent) 90% 60% / .18),
-        0 0 12px var(--pt-btn-glow);
+.pp-screen:focus-visible {
+    outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+    outline-offset: 2px;
 }
 
-.kb {
+.pp-read {
+    flex: none;
+    display: grid;
+    gap: 2px;
+    width: 92px;
+}
+
+.pp-note {
+    font-size: 1.7rem;
+    line-height: 1;
+    color: var(--note);
+    text-shadow: 0 0 12px color-mix(in oklab, var(--note), transparent 55%);
+}
+
+.pp-hz {
+    font-size: .64rem;
+    opacity: .8;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.pp-plot {
+    flex: 1;
+    min-width: 0;
+    height: 54px;
+}
+
+.pp-mid {
+    stroke: var(--sc-ink);
+    stroke-opacity: .14;
+    stroke-dasharray: 2 3;
+    vector-effect: non-scaling-stroke;
+}
+
+.pp-wave {
+    fill: none;
+    stroke: var(--note);
+    stroke-width: 1.4;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.pp-speck {
+    fill: var(--sc-ink);
+    opacity: .55;
+}
+
+.pp-tag {
+    position: absolute;
+    right: 8px;
+    top: 5px;
+    font-size: .56rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    opacity: .7;
+}
+
+/* The waves: icon keys in one row (sp-key: the shape cards' keys, ShapePad.vue) */
+.pp-waves {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+}
+
+.pp-wkey {
+    height: 26px;
+    display: grid;
+    place-items: center;
+}
+
+.pp-wkey :deep(svg) {
+    width: 15px;
+    height: 15px;
+}
+
+.pp-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pp-sw {
+    display: flex;
+    gap: 3px;
+}
+
+.pp-sw .sp-key {
+    flex: none;
+    min-width: 26px;
+    height: 24px;
+    padding: 0 5px;
+    font-size: .66rem;
+}
+
+.pp-sw .sp-key:disabled {
+    opacity: .4;
+    cursor: default;
+}
+
+.pp-notes {
+    margin-left: auto;
+}
+
+.pp-dots svg {
+    width: 16px;
+    height: 10px;
+    fill: currentColor;
+}
+
+.pp-noise {
+    height: 24px;
+    padding-inline: 8px 9px;
+    font-size: .66rem;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+/* One octave of keys, ◂ OCT ▸ at its ends */
+.pp-keys {
+    display: flex;
+    align-items: stretch;
+    gap: 5px;
+}
+
+.pp-oct {
+    flex: none;
+    width: 26px;
+    padding: 0;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 2px;
+    font-size: .8rem;
+}
+
+.pp-oct small {
+    font-size: .45rem;
+    letter-spacing: .06em;
+    opacity: .75;
+}
+
+.pp-oct:disabled {
+    opacity: .35;
+}
+
+.pp-kb {
     --gap: 2px;
-    --whiteH: 108px;
-    --blackH: 66px;
-    --radius: 8px;
-
+    flex: 1;
+    min-width: 0;
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: var(--gap);
-    margin: 8px 0 16px;
-    padding: 8px 6px 10px;
-    border-radius: var(--pt-radius-md);
-    background: linear-gradient(180deg, transparent, rgb(0 0 0 / .06));
-    position: relative;
     --white1: color-mix(in oklab, white 94%, var(--pt-panel) 6%);
     --white2: color-mix(in oklab, white 82%, var(--pt-panel) 18%);
     --black1: color-mix(in oklab, #0b0f1a 90%, var(--pt-panel) 10%);
     --black2: color-mix(in oklab, #070a12 95%, var(--pt-panel) 5%);
 }
 
-@supports not (color: color-mix(in oklab, white, black)) {
-    .kb {
-        --white1: #eceff4;
-        --white2: #cfd6e1;
-        --black1: #0c111d;
-        --black2: #080b13;
-    }
-}
-
-.kb-cell {
+.pp-kb-cell {
     position: relative;
-    height: var(--whiteH);
+    height: 64px;
 }
 
-.kb :where(button) {
+.pp-kb :where(button) {
     all: unset;
-    line-height: 1;
     box-sizing: border-box;
     cursor: pointer;
+    line-height: 1;
 }
 
-.kb-white {
+.pp-white {
     width: 100%;
     height: 100%;
-    border-radius: 0 0 var(--radius) var(--radius);
-    box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / .06),
-        0 3px 0 rgb(0 0 0 / .55),
-        0 8px 18px rgb(0 0 0 / .25);
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    padding-bottom: 6px;
-    font-weight: 700;
-    color: #000;
-    cursor: pointer;
-    transition: transform .03s ease, box-shadow .12s ease, filter .12s ease;
-    background:
-        linear-gradient(180deg, var(--white1), var(--white2)) padding-box,
-        linear-gradient(145deg, rgb(0 0 0 / .22), rgb(255 255 255 / .06)) border-box;
+    padding-bottom: 5px;
     border: 1px solid rgb(0 0 0 / .55);
+    border-radius: 0 0 6px 6px;
+    background: linear-gradient(180deg, var(--white1), var(--white2));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), 0 2px 0 rgb(0 0 0 / .55);
+    color: #000;
+    font-size: .68rem;
+    font-weight: 700;
 }
 
-.kb-white:is(:hover, :focus-visible) {
-    filter: brightness(1.04);
-    outline: none;
-}
-
-.kb-white:active {
+/* The chosen key: in the note's pad colour, pressed down */
+.pp-white.on {
+    background: linear-gradient(180deg, color-mix(in oklab, var(--note), white 35%), var(--note));
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / .35), 0 1px 0 rgb(0 0 0 / .55);
     transform: translateY(1px);
-    box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / .04),
-        0 2px 0 rgb(0 0 0 / .55),
-        0 6px 14px rgb(0 0 0 / .25);
 }
 
-.kb-white.is-active {
-    box-shadow:
-        inset 0 0 0 2px hsl(var(--pt-accent) 90% 60% / .9),
-        inset 0 1px 0 rgb(255 255 255 / .05),
-        0 3px 0 rgb(0 0 0 / .55),
-        0 10px 20px rgb(0 0 0 / .3);
+.pp-white:active {
+    transform: translateY(1px);
 }
 
-.kb-white:disabled {
-    opacity: .35;
-    cursor: not-allowed;
-}
-
-.kb-black {
-    --whiteW: 100%;
-    width: calc(0.6 * var(--whiteW));
-    height: var(--blackH);
+.pp-black {
     position: absolute;
     top: 0;
-    right: calc(-0.3 * var(--whiteW) - var(--gap) / 2);
-    border-radius: 0 0 6px 6px;
-    box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / .05),
-        0 2px 0 rgb(0 0 0 / .8),
-        0 8px 14px rgb(0 0 0 / .35);
+    right: calc(-30% - var(--gap) / 2);
     z-index: 2;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    padding-bottom: 4px;
-    font-size: .75rem;
-    font-weight: 700;
-    color: #dfe7ff;
-    cursor: pointer;
-    transition: transform .03s ease, box-shadow .12s ease, filter .12s ease;
-    background:
-        linear-gradient(180deg, var(--black1), var(--black2)) padding-box,
-        linear-gradient(145deg, #1a2334, #0b0f1a) border-box;
+    width: 60%;
+    height: 38px;
     border: 1px solid rgb(0 0 0 / .7);
+    border-radius: 0 0 4px 4px;
+    background: linear-gradient(180deg, var(--black1), var(--black2));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .05), 0 2px 0 rgb(0 0 0 / .8);
 }
 
-.kb-black:is(:hover, :focus-visible) {
-    filter: brightness(1.08);
-    outline: none;
+.pp-black.on {
+    background: linear-gradient(180deg, color-mix(in oklab, var(--note), black 25%), color-mix(in oklab, var(--note), black 50%));
 }
 
-.kb-black:active {
-    transform: translateY(1px);
-    box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / .04),
-        0 1px 0 rgb(0 0 0 / .8),
-        0 6px 12px rgb(0 0 0 / .35);
+.pp-white:disabled,
+.pp-black:disabled {
+    opacity: .3;
+    cursor: default;
 }
 
-.kb-black.is-active {
-    box-shadow:
-        0 0 0 2px hsl(var(--pt-accent) 90% 60% / .9),
-        inset 0 1px 0 rgb(255 255 255 / .05),
-        0 2px 0 rgb(0 0 0 / .8),
-        0 10px 18px rgb(0 0 0 / .4);
+.pp-white:focus-visible,
+.pp-black:focus-visible {
+    outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+    outline-offset: 1px;
 }
 
-.kb-black:disabled {
-    opacity: .45;
-    cursor: not-allowed;
-}
+/* A touch screen (the desktop view on a phone or tablet): keys a finger can hit, as the caps
+   are on the panel there (PR 107) */
+@media (pointer: coarse) {
+    .pp-wkey,
+    .pp-sw .sp-key,
+    .pp-noise,
+    .pp-x {
+        height: 32px;
+    }
 
-.kb-cell.has-sharp {
-    padding-top: 0;
-}
+    .pp-x {
+        width: 32px;
+    }
 
-.pad-popover {
-    position: fixed;
-    width: clamp(320px, 48vw, 420px);
-    padding: 12px 14px;
-    max-height: none;
-    overflow: visible;
-}
+    .pp-kb-cell {
+        height: 76px;
+    }
 
-/* Mobile: center + prevent overflow */
-@media (max-width: 720px) {
-    .pad-popover {
-        left: 50% !important;
-        transform: translateX(-50%);
-        width: min(100vw - 24px, 420px);
-        max-height: calc(100vh - 32px);
-        overflow-y: auto;
+    .pp-black {
+        height: 46px;
     }
 }
 </style>

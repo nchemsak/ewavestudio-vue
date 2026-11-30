@@ -752,26 +752,54 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   4 px with a press.
 
 ### Pad settings (the ⋮ popover)
-- `PadSettingsPopover.vue`, opened by a pad's ⋮ (`openPadSettings()` in `DrumSequencer.vue`):
-  the pad's wave, noise, Repeats, note (a keyboard and octaves), Fine and Hz. The same ⋮ again
-  closes it, another pad's moves it there (the popover ignores mouse-downs on a ⋮ and leaves
-  that to `openPadSettings()`), and a click elsewhere or Esc closes it.
-- It's placed beside its pad and kept inside the window by its real width
-  (`clamp(320px, 48vw, 420px)`, the window less its scrollbar); under 720 px it's centred.
-  Before PR 50 it assumed 380 px and ran off the right edge for the last pads.
-- A click on a key or an octave sets the pad's note at once, playing or not, and previews it
+- `PadSettingsPopover.vue`, opened by a pad's ⋮ (`openPadSettings()` in `DrumSequencer.vue`;
+  a Bass pad's, `openBassPad()`). The same ⋮ again closes it, another pad's moves it there (the
+  popover ignores mouse-downs on a ⋮ and leaves that to `openPadSettings()`), and a click
+  elsewhere, its ✕ or Esc closes it. Its title is "Step 3" ("Bass step 3"; "Pad 3" until item 33).
+- **Redesigned in item 33** (PR 150; option A of three mockups, "a screen on top": B was a wide
+  pop-up with the note and the step side by side, C steppers with the keyboard behind a click).
+  Until then it was 420 × 486 px, a heap of buttons beside a label column, and it opened over the
+  pads to the right of its own. Now 336 × 260 px (a Bass pad's 194), the cards' look (a neutral
+  hairline, not the pink gradient border of `.pt-popover`):
+  - **Where**: under its pad, a nub pointing at the pad's middle, so the pattern stays in view
+    and the pad's colour changes as its note does; above the pad's ⋮ when there's no room below
+    (`is-above`, the nub at the bottom); kept inside the window. The anchor is the ⋮ and the pad
+    (`emitOpenSettings()` in `SynthStepGrid.vue`); its size is measured once shown.
+  - **The screen** (each theme's screen colours, as the shape cards'): the note in its pad's
+    colour (`padHue()`; the key's spelling, DrumSequencer's `nearestNote`), the Hz (and "+23¢"
+    for a pad an older project tuned between notes), and a burst of the pad's wave per hit, as
+    many as its Repeats, stepping up or down for Up or Down, with specks while it has noise; a
+    tag names the wave, the hits and the noise ("Saw · ×3 ↑ · noise"). A drawing of what the pad
+    plays, not a render. A click on it plays the pad, as a key does ("Hear A3").
+  - Under it **the waves** as icon keys in one row (`WaveIcon`, `.sp-key`; Sample's while
+    there's a recording), then **Noise** (a toggle with an LED), **×1–×4** and what the repeats
+    play as three dot keys (level, rising, falling: Same, Up ↑, Down ↓, greyed out at ×1), then
+    **one octave of keys** with **◂ OCT ▸** caps at its ends (the same note an octave away, or
+    the nearest one the pads can play there; greyed out at the range's ends). The chosen key is
+    lit in the note's pad colour.
+  - **No Fine knob and no Hz box** (the maintainer's call: nothing used them; a pad sits on a
+    note). A pad an older project tuned between notes keeps its pitch until a key is clicked:
+    the popover writes the pitch only when a key or an arrow is clicked, never as it opens.
+  - A **Bass pad** gets the screen (its wave drawn as Bass's Saw or Square, `screenWave`) and the
+    keys only. Item 34's drum step pop-up is to take the same design (the mockups had one).
+  - On a touch screen (the desktop view on a phone) its keys are 32 px tall, the piano keys 76.
+- A click on a key or an arrow sets the pad's note at once, playing or not, and previews it
   as the pad plays it (`auditionPad(index, hz)` → `auditionNote()`): its own wave, its noise
   switch (before PR 56 the preview always had noise) and its repeats (2–4 hits within a step
   at the tempo, Up or Down stepping through the chord). Only while stopped: while playing, the pattern plays it, and a preview on top
   clashed (PR 56). Not while the synth lane is muted. The phone's note picker does the same.
 - Its Noise switch shows what's heard (PR 64): Off while the Noise card is off, whatever the
-  pad's own mask says, with "Noise card is off" beside it. Turned on then, it turns the card on
+  pad's own mask says, its name and title saying why ("Noise (the Noise card is off)"; a line of
+  text beside it until item 33). Turned on then, it turns the card on
   with only that pad's noise on (`padNoiseEnabled` in `DrumSequencer.vue`; the mask before
   couldn't be heard); one undo step. It emits only on a click, never from a watcher, so the
   card switching while it's open can't write the mask. The phone's hold sheet has no noise
   switch.
 - Play / Stop (`data-keeps-pad-settings`) can be pressed without closing it, to hear the pad
   in the pattern; any other click outside closes it (PR 56).
+- A browser test (item 33) checks it opens under its pad with the nub at its middle, its size,
+  no slider or input, the screen's note and Hz, keys and arrows (up to E6, down to G#2), the tag,
+  a detuned pad not moved by opening it, opening above, and a Bass pad's.
 
 ### The Noise card's pad buttons
 - Every 2, **Backbeat**, **Offbeats**, **Accents**, Invert, All (`NoiseModule.vue`) set which
@@ -2010,8 +2038,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   (`localStorage` `midi-map`, `{ "1:21": "filter.cutoff" }`, channel 1–16 : controller), not
   in projects, and File → New doesn't clear them.
 - Learnable knobs: each `<Knob midi-id="...">` whose id is in `MIDI_KNOBS` (with the name the
-  bar uses). The ids are saved, so never rename one. The pop-up knobs (a pad's Fine) aren't
-  learnable: they'd only follow while open. A unit test checks every id is
+  bar uses). The ids are saved, so never rename one. A knob in a pop-up wouldn't be learnable (it
+  would only follow while open); there's none since item 33 took the pad's Fine away. A unit test checks every id is
   on exactly one knob.
 
 ### Melody Maker
@@ -2899,7 +2927,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   100, 120, 140, 160, 174 (`TEMPO_DETENTS`); Swing 8, 16, 24, 33, 42 % (`SWING_DETENTS`: the
   knob's 0–50 % moves every second step up to half a step, a drum machine's 75 %, so these are
   its usual 54, 58, 62, 66 and 71 %; 33 % is a triplet and reads "33% (triplet)"); every
-  bipolar knob's middle; a pad's Fine at 0; Noise Color's Pink, White and Blue. Knobs with
+  bipolar knob's middle; Noise Color's Pink, White and Blue (a pad's Fine at 0 until item 33
+  removed it). Knobs with
   hard stops (Delay Time, the LFO's Rate) have none.
   A drag follows the mouse on `window` until its `mouseup`; since PR 97 a move with no button
   held ends it too (`ev.buttons === 0`), for a release the page never heard (let go outside
@@ -3129,11 +3158,8 @@ was kept below) and a list of the maintainer's own. The physics words name featu
 existing controls (plain names, as RND → Random), and each feature goes where it acts, not into
 a Quantum section. Its first items were 27 (phone fixes), PR 144, 28 (desktop polish),
 PR 145, 29 (the drum kit), PR 146, 30 (patterns without Gallop), PR 147, 31 (the XY scope),
-PR 148, and 32 (Play and REC, Record a take), PR 149.
+PR 148, 32 (Play and REC, Record a take), PR 149, and 33 (the pad pop-up), PR 150.
 
-33. **The pad settings pop-up redesigned** (mockups; it's a heap of buttons now: wave, noise,
-    Repeats, Notes, the keyboard and octaves, Fine, Hz), before item 34, whose drum steps get a
-    pop-up in the same design.
 34. **Drum variations** (the brainstorm's "Superposition", scaled back to the drums): **Repeats**
     on the Drums machine, the Synth's ×1–×4 brush painting the row it's dragged along, a ×3 badge
     (trap hat rolls, snare rolls); **Chance** (100, 75, 50, 25 %; a step with a chance glows as a
@@ -3492,6 +3518,7 @@ Done:
 | 147 | Patterns without Gallop (the plan's item 30), picked by ear from an audition page of the app's own exports: the Synth's Gallop became **Bounce** (octave stabs on the off-beats over the root on the beats; over Stutter), Bass's **Rolling** (three of every four 16ths, leaving the beat to the kick; over 808), and the Drums' **Follow**, a beat worked out from the Bass machine's pattern when pressed: the kick with its notes on 1 and 3 (four on the floor under a rolling or off-beat bass), the snare on 2 and 4, the hats in the gaps, a loud hat where an accented note pushes off the beat. |
 | 148 | The XY scope (the plan's item 31): a click on the rail's scope switches it between the wave and XY, the left channel across and the right up (a mono sound a line on the rising diagonal, a wide one a shape round it, a reverb a ball, a line on the falling diagonal one that would cancel in mono), each frame fading behind the next; remembered in this browser. The engine taps the output's two channels for it. |
 | 149 | Play and REC, and Record a take (the plan's item 32; three rounds of mockups, option E, the rubber keys): Play and REC are rubber keys in the pads' material; from 1200 px a long Play key (PLAY / STOP) and REC under the rail's chain, the preset buttons wider for the room (70 px), under 1200 px both in the transport card; Play's LED blinks on the beat, REC reads REC, ARMED or the time, and while recording the sun pulses in the middle of the Play key. REC arms a take that starts with Play or at the next bar, records what's heard after the limiter (an AudioWorklet) and ends once the tail has faded after Stop (or at once on REC), as a 32-bit float WAV, `Project_120bpm_Amin_take1.wav`. |
+| 150 | The pad pop-up redesigned (the plan's item 33; option A of three mockups, "a screen on top"): a pad's ⋮ opens it under the pad, a nub pointing at it, so the pattern stays in view (it opened over the pads beside it), 336 × 260 px (420 × 486 before); a small screen draws what the pad plays (its note in its pad colour, the Hz, a burst of its wave per hit, rising or falling for Up or Down, specks for noise) and plays it when clicked; the waves as icon keys in one row, Noise as a toggle with an LED, ×1–×4 and three dot keys for Same, Up and Down, one octave of keys with ◂ OCT ▸; the Fine knob and the Hz box went (nothing used them; a pad sits on a note, an older project's detuned pad keeps its pitch until a key is clicked). A Bass pad gets the screen and the keys. |
 | 141 | The phone's Pads page (the plan's item 23; option B of three mockups): its right-hand column's controls 44 px tall (40 on a phone 320 px tall; 19 to 28 px buttons before), the steppers' arrows on every phone; a **channel strip** at its top, the same on every machine: the LED and name (on / off), a Level slider, the meter; Oct, Shift, Reverse and Humanize (Drift: Bars and Copy) in an **Edit** sheet with big named buttons. The top bar no longer moves when the page changes: the scope and the tiny pads are both 70 px wide (the maintainer's catch). |
 | 140 | The phone's menu and tabs (the plan's item 22; option C of three mockups, the tabs the maintainer's idea): ☰ at the top bar's left end opens the menu as the whole screen: the name, Save and ✕ on top, eight big tiles (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view, Reset…) over the theme, and the saved projects beside them, always shown (a tap opens one, 🗑 deletes); no more File menu inside a drawer. The scope shows on the Pads page only and the tiny pads on the others, and the tabs are tighter, so they read Pads, Sound, Mod, FX, Key at every width (P S M F K on smaller phones before), with an icon beside each on the larger phones. |
 | 139 | Drift's Octave and Voicing (the plan's item 21): Octave −1 / 0 / +1 moves the chord; Voicing Close (as the plates stack, as before), Open (every other note an octave up) or Low root (the chord's root doubled an octave down); both engines, the previews and the MIDI file, by runs of pitches so a shared note still carries on; keys in a "Chord" group beside In bars; saved with Drift's sound (older projects: 0, Close), drawn last by the dice. |

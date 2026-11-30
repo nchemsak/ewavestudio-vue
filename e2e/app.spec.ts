@@ -4690,12 +4690,12 @@ test("a pad's settings: its ⋮ closes them, they stay on screen, and a key play
 
 	// The same ⋮ again closes it; another pad's ⋮ moves it there
 	await dot(2).click();
-	await expect(popover).toContainText('Pad 3');
+	await expect(popover).toContainText('Step 3');
 	await dot(2).click();
 	await expect(popover).toHaveCount(0);
 	await dot(2).click();
 	await dot(5).click();
-	await expect(popover).toContainText('Pad 6');
+	await expect(popover).toContainText('Step 6');
 
 	// A key plays the pad's new note (and sets it), on the pad's own wave
 	await page.evaluate(() => { (window as any).__starts.length = 0; });
@@ -4716,6 +4716,100 @@ test("a pad's settings: its ⋮ closes them, they stay on screen, and a key play
 		await page.keyboard.press('Escape');
 		await expect(popover).toHaveCount(0);
 	}
+});
+
+test("item 33: a pad's settings open under it, a screen showing its note; the keys and ◂ OCT ▸ set it; no Fine, no Hz box", async ({ page }) => {
+	const popover = page.locator('.pad-popover');
+	const screen = popover.getByRole('button', { name: /^Hear / });
+	const hz = popover.locator('.pp-hz');
+	const projectData = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const synthLane = (d: any) => d.instruments.find((i: any) => i.name === 'synth-voice');
+	await turnOnPads(page, [2]);
+	await page.locator('.pad-settings-dot').nth(2).click();
+
+	// Under its pad, not over the pads beside it, its nub at the pad's middle; half today's size
+	const pad = (await pads(page).nth(2).boundingBox())!;
+	const box = (await popover.boundingBox())!;
+	expect(box.y).toBeGreaterThan(pad.y + pad.height);
+	const nub = (await popover.locator('.pp-nub').boundingBox())!;
+	expect(Math.abs(nub.x + nub.width / 2 - (pad.x + pad.width / 2))).toBeLessThan(2);
+	expect(box.width).toBeLessThanOrEqual(340);
+	expect(box.height).toBeLessThanOrEqual(270);
+	await expect(popover).toContainText('Step 3');
+
+	// No Fine knob, no Hz box: the note is picked from the keys
+	await expect(popover.getByRole('slider')).toHaveCount(0);
+	await expect(popover.locator('input')).toHaveCount(0);
+	await expect(screen).toHaveAccessibleName('Hear A3');
+	await expect(hz).toHaveText('220.00 Hz');
+	await expect(popover.getByRole('button', { name: 'A', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+	// A key: the pad's note, exactly on it; the screen and the pad follow
+	await popover.getByRole('button', { name: 'E', exact: true }).click();
+	await expect(screen).toHaveAccessibleName('Hear E3');
+	await expect(pads(page).nth(2)).toHaveAttribute('aria-label', /^Step 3, E3/);
+	await expect(popover.getByRole('button', { name: 'E', exact: true })).toHaveAttribute('aria-pressed', 'true');
+	// ◂ OCT ▸: the same note an octave away, up to the pads' top (2 kHz: B6)
+	const up = popover.getByRole('button', { name: 'Octave up' }), down = popover.getByRole('button', { name: 'Octave down' });
+	await up.click();
+	await expect(screen).toHaveAccessibleName('Hear E4');
+	await up.click();
+	await up.click();
+	await expect(screen).toHaveAccessibleName('Hear E6');
+	await expect(up).toBeDisabled();
+	// Down to the bottom octave: E2 is under the pads' 100 Hz, so the nearest note there, G#2
+	for (let i = 0; i < 4; i++) await down.click();
+	await expect(hz).toHaveText('103.83 Hz');
+	await expect(down).toBeDisabled();
+	// The screen's tag: the wave, the hits, the noise
+	await popover.getByRole('button', { name: 'Saw', exact: true }).click();
+	await popover.getByRole('group', { name: 'Repeats' }).getByRole('button', { name: '×3' }).click();
+	await popover.getByRole('button', { name: 'Up ↑' }).click();
+	await expect(popover.locator('.pp-tag')).toHaveText('Saw · ×3 ↑');
+	await expect(popover.locator('.pp-wave')).toHaveCount(3);
+	await page.keyboard.press('Escape');
+	expect(synthLane(await projectData()).pitches[2]).toBeCloseTo(220 * Math.pow(2, -13 / 12), 6);
+
+	// A pad an older project tuned between notes keeps its pitch: opening its settings doesn't
+	// move it, and the screen says how far off it is
+	const base = await projectData();
+	synthLane(base).pitches[0] = 223;
+	await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
+		name: 'Detuned.json', mimeType: 'application/json',
+		buffer: Buffer.from(JSON.stringify({ version: 2, projectId: 'detuned', meta: { name: 'Detuned' }, data: base })),
+	});
+	await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('Detuned');
+	await page.locator('.pad-settings-dot').nth(0).click();
+	await expect(hz).toHaveText('223.00 Hz · +23¢');
+	await expect(screen).toHaveAccessibleName('Hear A3');
+	await page.keyboard.press('Escape');
+	expect(synthLane(await projectData()).pitches[0]).toBe(223);
+
+	// Opens above its pad when there's no room below
+	await page.setViewportSize({ width: 1600, height: 600 });
+	await page.evaluate(() => {
+		const r = document.querySelectorAll('.pad-row .padTEST')[4].getBoundingClientRect();
+		window.scrollBy(0, r.bottom - (window.innerHeight - 30));
+	});
+	const dot = (await page.locator('.pad-settings-dot').nth(4).boundingBox())!;
+	await page.locator('.pad-settings-dot').nth(4).click();
+	await expect(popover).toHaveClass(/is-above/);
+	const above = (await popover.boundingBox())!;
+	expect(above.y + above.height).toBeLessThanOrEqual(dot.y);
+	expect(above.y).toBeGreaterThanOrEqual(0);
+	await page.keyboard.press('Escape');
+
+	// A Bass pad: the screen and the keys only
+	await page.setViewportSize({ width: 1600, height: 1000 });
+	await page.getByRole('button', { name: 'Show Bass' }).click();
+	await page.locator('.pad-settings-dot:visible').nth(2).click();
+	await expect(popover).toContainText('Bass step 3');
+	await expect(screen).toHaveAccessibleName('Hear A1');
+	await expect(popover.getByRole('group', { name: 'Wave' })).toHaveCount(0);
+	await expect(popover.getByRole('group', { name: 'Repeats' })).toHaveCount(0);
+	await expect(popover.locator('.pp-tag')).toHaveText('Saw');
+	await popover.getByRole('button', { name: 'Octave up' }).click();
+	await expect(screen).toHaveAccessibleName('Hear A2');
 });
 
 test('the wave tiles light the wave every pad plays; the Random tile never stays down, and shows the mix', async ({ page }) => {
@@ -4822,7 +4916,7 @@ test("the LFO's wave is two keys with the wave drawn on them, the chosen one lit
 test("a pad's noise reads Off while the Noise card is off; turning it on turns the card on for that pad only", async ({ page }) => {
 	const dot = (i: number) => page.locator('.pad-settings-dot').nth(i);
 	const popover = page.locator('.pad-popover');
-	const padNoise = popover.locator('.noise-toggle-wrap .pt-dot');
+	const padNoise = popover.getByRole('button', { name: /^Noise/ });
 	const card = page.getByRole('button', { name: 'Toggle noise' });
 	const undo = page.getByRole('button', { name: 'Undo', exact: true });
 	await expect(card).toHaveAttribute('aria-pressed', 'false');
@@ -4831,13 +4925,13 @@ test("a pad's noise reads Off while the Noise card is off; turning it on turns t
 	// The card is off: the pad says Off, and why
 	await dot(2).click();
 	await expect(padNoise).toHaveAttribute('aria-pressed', 'false');
-	await expect(popover).toContainText('Noise card is off');
+	await expect(padNoise).toHaveAccessibleName('Noise (the Noise card is off)');
 
 	// On from the pad: the card goes on, with this pad's noise only
 	await padNoise.click();
 	await expect(card).toHaveAttribute('aria-pressed', 'true');
 	await expect(padNoise).toHaveAttribute('aria-pressed', 'true');
-	await expect(popover).not.toContainText('Noise card is off');
+	await expect(padNoise).toHaveAccessibleName('Noise');
 	await page.keyboard.press('Escape');
 	await dot(0).click();
 	await expect(padNoise).toHaveAttribute('aria-pressed', 'false');
@@ -4882,7 +4976,7 @@ test("a pad's settings: a key previews the pad as it plays (its noise, its repea
 	await expect(page.getByRole('button', { name: 'Toggle noise' })).toHaveAttribute('aria-pressed', 'true');
 
 	await page.locator('.pad-settings-dot').nth(4).click();
-	await expect(popover).toContainText('Pad 5');
+	await expect(popover).toContainText('Step 5');
 
 	// Three repeats: a key plays three hits (one oscillator each), with noise
 	await popover.getByRole('button', { name: '×3', exact: true }).click();
@@ -4892,7 +4986,7 @@ test("a pad's settings: a key previews the pad as it plays (its noise, its repea
 	expect((await starts()).filter((s) => !s.osc).length).toBeGreaterThan(0);
 
 	// The pad's noise off: the preview has none
-	await popover.locator('.noise-toggle-wrap .pt-dot').click();
+	await popover.getByRole('button', { name: /^Noise/ }).click();
 	await page.waitForTimeout(300);
 	await clear();
 	await popover.getByRole('button', { name: 'G', exact: true }).click();
@@ -4901,7 +4995,7 @@ test("a pad's settings: a key previews the pad as it plays (its noise, its repea
 
 	// Play / Stop leave the settings open; while playing, a key sets the note without a preview
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
-	await expect(popover).toContainText('Pad 5');
+	await expect(popover).toContainText('Step 5');
 	await page.waitForTimeout(300);
 	const before = (await starts()).length;
 	const at = await page.evaluate(() => (window as any).__ctx.currentTime as number);
@@ -4911,7 +5005,7 @@ test("a pad's settings: a key previews the pad as it plays (its noise, its repea
 	const near = (await starts()).slice(before).filter((s) => s.osc && Math.abs(s.when - at) < 0.1);
 	expect(near).toEqual([]);
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
-	await expect(popover).toContainText('Pad 5');
+	await expect(popover).toContainText('Step 5');
 	// Anywhere else still closes them
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
 	await expect(popover).toHaveCount(0);
