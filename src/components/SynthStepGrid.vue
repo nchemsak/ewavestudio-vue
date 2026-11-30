@@ -354,8 +354,11 @@ function onPadKeydown(e: KeyboardEvent, index: number) {
     padEls[to]?.focus();
 }
 
+// The pad's settings open under it (PadSettingsPopover): their anchor is the ⋮ and the pad
 function emitOpenSettings(index: number, evt: MouseEvent) {
-    const r = (evt.currentTarget as HTMLElement).getBoundingClientRect();
+    const dot = (evt.currentTarget as HTMLElement).getBoundingClientRect();
+    const pad = padEls[index]?.getBoundingClientRect();
+    const r = pad ? new DOMRect(pad.left, dot.top, pad.width, Math.max(dot.bottom, pad.bottom) - dot.top) : dot;
     emit('open-pad-settings', { name: props.name, index, anchorRect: r });
 }
 
