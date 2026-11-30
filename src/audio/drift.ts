@@ -350,10 +350,10 @@ function grainBuffer(ctx: BaseAudioContext, shape: DriftGrain, index: number): A
 /**
  * Wave ↔ particle's gate, on the Drift machine's output (after its filter): the left and the
  * right each through a gain of 1 − particle plus particle times a grain stream of its own, so the
- * whole chord breaks into grains, each side in its own. Both shapes' streams run all the time,
- * so Fine | Drops and the amount follow at once; at 0 the gain is exactly 1. `start(at)` starts
- * the streams from their beginning (Play's bar 1 live, the render's start exported, so the grains
- * fall the same), stopping the ones before.
+ * whole chord breaks into grains, each side in its own. `start(at)` sets where the streams begin
+ * (Play's bar 1 live, the render's start exported, so the grains fall the same). The streams run
+ * only while particle is above 0 (started where they'd be by then, so still in step with Play);
+ * at 0 nothing runs and the gain is exactly 1.
  */
 export function createParticleGate(ctx: BaseAudioContext) {
 	const input = ctx.createChannelSplitter(2);
@@ -362,37 +362,54 @@ export function createParticleGate(ctx: BaseAudioContext) {
 		const g = ctx.createGain();
 		g.gain.value = 1;
 		input.connect(g, ch).connect(output, 0, ch);
-		const amounts = { fine: ctx.createGain(), drops: ctx.createGain() };
-		for (const a of Object.values(amounts)) { a.gain.value = 0; a.connect(g.gain); }
-		return { g, amounts };
+		return g;
 	});
-	let sources: AudioBufferSourceNode[] = [];
+	type Run = { src: AudioBufferSourceNode; amount: GainNode };
+	let running: Run[] = [];
+	let origin = 0;
 	let now = { particle: 0, grain: 'fine' as DriftGrain };
+	const stopRuns = (at: number) => {
+		for (const r of running) {
+			r.amount.gain.setTargetAtTime(0, at, 0.02);
+			r.src.stop(at + 0.15);
+			r.src.onended = () => { try { r.amount.disconnect(); } catch { /* gone */ } };
+		}
+		running = [];
+	};
+	const startRuns = (at: number, glide: boolean) => {
+		sides.forEach((g, ch) => {
+			const src = ctx.createBufferSource();
+			src.buffer = grainBuffer(ctx, now.grain, ch);
+			src.loop = true;
+			const amount = ctx.createGain();
+			amount.gain.value = 0;
+			if (glide) amount.gain.setTargetAtTime(now.particle, at, 0.02);
+			else amount.gain.setValueAtTime(now.particle, at);
+			src.connect(amount).connect(g.gain);
+			const into = Math.max(0, at - origin) % src.buffer.duration;
+			src.start(at, into);
+			running.push({ src, amount });
+		});
+	};
 	return {
 		input: input as AudioNode,
 		output: output as AudioNode,
+		/** The streams begin at `at` (those running start again from there) */
 		start(at: number) {
-			for (const src of sources) { try { src.stop(at); } catch { /* not started */ } }
-			sources = [];
-			sides.forEach((side, ch) => {
-				for (const shape of DRIFT_GRAINS) {
-					const src = ctx.createBufferSource();
-					src.buffer = grainBuffer(ctx, shape, ch);
-					src.loop = true;
-					src.connect(side.amounts[shape]);
-					src.start(at);
-					sources.push(src);
-				}
-			});
+			origin = at;
+			if (running.length) { stopRuns(at); startRuns(at, false); }
 		},
-		/** The amount and the grains: at `at` (a 20 ms glide; `glide` false: a step, for a render) */
+		/** The amount and the grains at `at` (a 20 ms glide; `glide` false: at once, for a render) */
 		set(v: Partial<Pick<DriftVoice, 'particle' | 'grain'>>, at: number, glide = true) {
+			const was = now;
 			now = { particle: clampParticle(v.particle ?? now.particle), grain: clampGrain(v.grain ?? now.grain) };
-			const to = (param: AudioParam, x: number) => (glide ? param.setTargetAtTime(x, at, 0.02) : param.setValueAtTime(x, at));
-			for (const side of sides) {
-				to(side.g.gain, 1 - now.particle);
-				for (const shape of DRIFT_GRAINS) to(side.amounts[shape].gain, shape === now.grain ? now.particle : 0);
+			for (const g of sides) {
+				if (glide) g.gain.setTargetAtTime(1 - now.particle, at, 0.02);
+				else g.gain.setValueAtTime(1 - now.particle, at);
 			}
+			if (now.particle <= 0) { stopRuns(at); return; }
+			if (!running.length || was.grain !== now.grain) { stopRuns(at); startRuns(at, glide); return; }
+			for (const r of running) r.amount.gain.setTargetAtTime(now.particle, at, 0.02);
 		},
 	};
 }

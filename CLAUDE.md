@@ -1775,10 +1775,13 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   8 kHz). **Fine**: 40 ms Hann grains about 30 a second; **Drops**: 90 ms grains that rise in 3 ms
   and fall away, about 6 a second. Each stream is scaled to the plain chord's average power, a
   grain at most 3 times the level (`GRAIN_MAKEUP_MAX`), so Fine is as loud on average and Drops
-  about 4 dB under. Both shapes' streams run all the time, so the knob and Fine | Drops follow at
-  once (a 20 ms glide); **at 0 the gain is exactly 1**, so a sound without it plays as before.
-  The streams start from their beginning at Play (`driftParticle.start()`) and at the export's
-  start, so the grains fall the same live and exported; linear, so the stems still add up. A
+  about 4 dB under. The knob and Fine | Drops follow at once (a 20 ms glide; a new shape
+  crossfades). The streams run only while Particle is above 0: **at 0 nothing runs and the gain
+  is exactly 1**, so a sound without it plays as before (and the browser tests' probes, which
+  count buffer sources as hits and nodes left on params, see nothing new). They count from Play
+  (`driftParticle.start()`; a stream started later begins where it would be by then) and from
+  the export's start, so the grains fall the same live and exported; linear, so the stems still
+  add up. A
   grain stream per voice was tried first: a chord's 15 or so voices smoothed each other out, and
   Fine sounded like the plain chord; the audition had gated the whole chord. **The controls**: a
   line under the swarm's screen ("Drift wave or particle"): **Wave ↔ particle** with a mini knob

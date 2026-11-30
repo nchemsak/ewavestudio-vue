@@ -622,8 +622,8 @@ export function scheduleStepSequencer(
 		const pulse = ctx.createGain();
 		// Wave ↔ particle (the plan's item 36), after the filter, from the render's start, as live from Play
 		const particle = createParticleGate(ctx);
-		particle.set({ particle: d.voice.particle ?? 0, grain: d.voice.grain ?? 'fine' }, 0, false);
 		particle.start(t0);
+		particle.set({ particle: d.voice.particle ?? 0, grain: d.voice.grain ?? 'fine' }, t0, false);
 		filter.connect(particle.input);
 		particle.output.connect(level).connect(pulse);
 		if (isDry('drift')) pulse.connect(dryAround);

@@ -558,8 +558,8 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	const driftPulse = audioCtx.createGain();
 	// Wave ↔ particle (the plan's item 36, drift.ts): the chord broken into grains, after the filter
 	const driftParticle = createParticleGate(audioCtx);
-	driftParticle.set({ particle: s.drift?.particle ?? 0, grain: s.drift?.grain ?? 'fine' }, audioCtx.currentTime, false);
 	driftParticle.start(audioCtx.currentTime);
+	driftParticle.set({ particle: s.drift?.particle ?? 0, grain: s.drift?.grain ?? 'fine' }, audioCtx.currentTime, false);
 	driftFilter.connect(driftParticle.input);
 	driftParticle.output.connect(driftGate).connect(driftPulse);
 	const driftBus = machineBus(() => 0, () => machineDry('drift'));
