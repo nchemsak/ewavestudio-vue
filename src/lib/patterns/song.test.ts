@@ -1,0 +1,296 @@
+import { describe, it, expect } from 'vitest';
+import {
+	chordName, chordPlates, drumKind, harmonyScale, isMinorScale, makeSong, moveToChord, nearestPcHz, rollSong,
+	songDriftChords, songNames, stepHz, SONG_FORMS, type SongContext, type SongPart, type SongPlan,
+} from './song';
+import { bassOf, drumRowsOf, rhythmOf, slotFromLane, type PatternSlot } from './slots';
+import { drumRow } from '../../audio/drums';
+import { bassPlan } from '../../audio/bass';
+import { seededRandom } from '../random';
+import { SCALES, freqToMidiExact, midiToFreq } from '../melody/theory';
+
+const N = 16;
+const A3 = 220, C4 = midiToFreq(60), D4 = midiToFreq(62), E3 = midiToFreq(52), A2 = 110;
+const near = (a: number, b: number) => Math.abs(freqToMidiExact(a) - freqToMidiExact(b)) < 1e-6;
+const on = (list: boolean[]) => list.flatMap((x, i) => (x ? [i] : []));
+
+// A pattern: the Synth on every beat (A3, C4, E4, A3), the bass on 1 and 3, a kick, a snare and
+// eighth-note hats
+function source(): PatternSlot {
+	const lane = {
+		steps: Array.from({ length: N }, (_, i) => i % 4 === 0),
+		velocities: Array(N).fill(1),
+		pitches: Array.from({ length: N }, (_, i) => [A3, C4, midiToFreq(64), A3][Math.floor(i / 4)]),
+		ratchets: Array(N).fill(1),
+		repeatNotes: Array(N).fill('same'),
+		waveforms: Array(N).fill('sawtooth'),
+	};
+	const bass = {
+		steps: Array.from({ length: N }, (_, i) => i === 0 || i === 8), velocities: Array(N).fill(0.9), pitches: Array(N).fill(55),
+		accents: Array(N).fill(false), slides: Array(N).fill(false), ties: Array(N).fill(false),
+	};
+	const rows = [
+		drumRow(N, Array.from({ length: N }, (_, i) => i === 0 || i === 8)),
+		drumRow(N, Array.from({ length: N }, (_, i) => i === 4 || i === 12)),
+		drumRow(N),
+		drumRow(N, Array.from({ length: N }, (_, i) => i % 2 === 0), Array(N).fill(0.6)),
+	];
+	return slotFromLane(lane, A3, bass, rows, Array(N).fill(true));
+}
+
+const ctx = (root = 'A', scale: any = 'naturalMinor'): SongContext => ({
+	root, scale, n: N, padRange: [100, 2000], drumKinds: ['kick', 'snare', 'perc', 'hat'],
+});
+
+function plan(parts: Partial<SongPart>[], chain = [0, 1, 2, 3]): SongPlan {
+	const base: SongPart = { degree: 0, energy: 'main', fill: 'none', openHats: false, drumsOut: 'kick', bassHold: false, answerStep: 1 };
+	return { form: 'four', minor: true, parts: parts.map((p) => ({ ...base, ...p })), chain: [...chain, ...Array(8 - chain.length).fill(null)] };
+}
+
+describe('the Song dice: notes', () => {
+	it('moves a note along the scale, keeping its fine tuning', () => {
+		const am = SCALES.naturalMinor;
+		expect(near(stepHz(A3, 2, 9, am), C4)).toBe(true);
+		expect(near(stepHz(A3, 3, 9, am), D4)).toBe(true);
+		expect(near(stepHz(A3, -3, 9, am), E3)).toBe(true);
+		expect(near(stepHz(A3, 7, 9, am), 440)).toBe(true);
+		const sharp = A3 * 2 ** (0.2 / 12);
+		expect(freqToMidiExact(stepHz(sharp, 2, 9, am)) - 60).toBeCloseTo(0.2, 6);
+		// A note off the scale keeps its offset: G#3 in A minor, a step up is A#3
+		expect(Math.round(freqToMidiExact(stepHz(midiToFreq(56), 1, 9, am)))).toBe(58);
+	});
+
+	it('moves a pattern the nearer way, or the other way when that stays in range', () => {
+		const am = SCALES.naturalMinor;
+		// V (4 steps up) goes 3 down: A3 → E3
+		expect(near(moveToChord([A3], 4, 9, am, 100, 2000)[0], E3)).toBe(true);
+		// IV (3 up): A3 → D4
+		expect(near(moveToChord([A3], 3, 9, am, 100, 2000)[0], D4)).toBe(true);
+		// Near the top, IV goes 4 down instead (A6 → D6: D7 is over 2 kHz)
+		expect(near(moveToChord([1760], 3, 9, am, 100, 2000)[0], midiToFreq(86))).toBe(true);
+		// Near the bottom, V goes 4 up (A2 → E3: E2 is under 100 Hz)
+		expect(near(moveToChord([A2], 4, 9, am, 100, 2000)[0], E3)).toBe(true);
+		expect(moveToChord([A3, 300], 0, 9, am, 100, 2000)).toEqual([A3, 300]);
+	});
+
+	it('finds a pitch class nearest a note', () => {
+		expect(near(nearestPcHz(0, A3, 100, 2000), C4)).toBe(true);    // C: C4 is 3 up, C3 9 down
+		expect(near(nearestPcHz(4, A3, 100, 2000), E3)).toBe(true);    // E: E3 is 5 down
+		expect(near(nearestPcHz(9, 60, 30, 250), A2 / 2)).toBe(true);  // A: A1 (55 Hz)
+	});
+
+	it('names the chords, spelled as the key', () => {
+		expect([0, 5, 2, 6].map((d) => chordName(d, 'A', 'naturalMinor'))).toEqual(['Am', 'F', 'C', 'G']);
+		expect([0, 4, 5, 3].map((d) => chordName(d, 'C', 'major'))).toEqual(['C', 'G', 'Am', 'F']);
+		expect(chordName(5, 'D', 'naturalMinor')).toBe('Bb');
+		expect(chordName(6, 'C', 'major')).toBe('B°');
+		// A pentatonic scale's chords are its parent scale's
+		expect(chordName(3, 'C', 'pentMajor')).toBe('F');
+		expect(isMinorScale('pentMinor')).toBe(true);
+		expect(isMinorScale('dorian')).toBe(true);
+		expect(isMinorScale('none')).toBe(false);
+		expect(harmonyScale('pentMinor')).toEqual(SCALES.naturalMinor);
+		expect(harmonyScale('lydian')).toEqual(SCALES.lydian);
+	});
+
+	it("holds Drift's chords as its plates can: IV and vi as the notes they share", () => {
+		// C major's plates: C E G B D F
+		expect(chordPlates(0, 'C', 'major')).toEqual([true, true, true, false, false, false]);
+		expect(chordPlates(4, 'C', 'major')).toEqual([false, false, true, true, true, false]); // G B D
+		expect(chordPlates(3, 'C', 'major')).toEqual([true, false, false, false, false, true]); // F A C: C and F
+		expect(chordPlates(5, 'C', 'major')).toEqual([true, true, false, false, false, false]); // A C E: C and E
+		// A minor's VI (F A C): A and C
+		expect(chordPlates(5, 'A', 'naturalMinor')).toEqual([true, true, false, false, false, false]);
+	});
+
+	it("knows a Drums slot's kind from its sound", () => {
+		expect(['kit:kick', 'kit:clap', 'kit:tom', 'kit:closed', 'kit:open', 'kit:crash', 'kept:1'].map(drumKind))
+			.toEqual(['kick', 'snare', 'perc', 'hat', 'open', 'crash', null]);
+	});
+});
+
+describe('the Song dice: a roll', () => {
+	it('picks every form, a chord and energy per slot, and a chain that starts on A', () => {
+		const forms = new Set<string>();
+		for (let seed = 1; seed <= 500; seed++) {
+			const minor = seed % 2 === 0;
+			const p = rollSong(minor ? 'naturalMinor' : 'major', seededRandom(seed));
+			forms.add(p.form);
+			expect(p.minor).toBe(minor);
+			expect(p.parts).toHaveLength(4);
+			expect(p.parts[0]).toMatchObject({ degree: 0, energy: 'main', fill: 'none' });
+			expect(p.chain).toHaveLength(8);
+			const cells = p.chain.filter((c) => c != null);
+			expect([4, 8]).toContain(cells.length);
+			expect(p.chain[0]).toBe(0);
+			expect(new Set(cells)).toEqual(new Set([0, 1, 2, 3])); // every slot is played
+			// The bar before A comes round leads into it: a fill, or a build
+			const last = p.parts[cells[cells.length - 1]!];
+			expect(last.fill !== 'none' || last.energy === 'build').toBe(true);
+			if (p.form === 'four') expect(p.parts.map((x) => x.degree)).toEqual(minor ? [0, 5, 2, 6] : [0, 4, 5, 3]);
+			if (p.form === 'two') expect(p.parts.map((x) => [x.degree, x.energy === 'breakdown'])).toEqual([[0, false], [3, false], [0, true], [3, true]]);
+			if (p.form === 'blues') {
+				expect(p.parts.map((x) => x.degree)).toEqual([0, 3, 4, 4]);
+				expect(p.chain).toEqual([0, 0, 1, 0, 2, 1, 0, 3]);
+			}
+			if (p.form === 'build') {
+				expect(p.parts.map((x) => x.energy).slice(2)).toEqual(['breakdown', 'build']);
+				expect(p.chain).toEqual([0, 1, 0, 1, 2, 2, 3, 3]);
+			}
+		}
+		expect([...forms].sort()).toEqual([...SONG_FORMS].sort());
+	});
+
+	it('the same seed rolls the same song', () => {
+		expect(rollSong('major', seededRandom(42))).toEqual(rollSong('major', seededRandom(42)));
+	});
+
+	it("names what it made, and lines Drift's bars up with the chain", () => {
+		const p = plan([{}, { degree: 5 }, { degree: 2 }, { degree: 6 }]);
+		expect(songNames(p, 'A', 'naturalMinor')).toEqual({ form: 'Four chords', chords: ['Am', 'F', 'C', 'G'], chain: 'A B C D' });
+		const d = songDriftChords(p, 'A', 'naturalMinor');
+		expect(d.length).toBe(4);
+		expect(d.chords[0]).toEqual([true, true, true, false, false, false]); // Am
+		expect(d.chords[2]).toEqual([false, true, true, true, false, false]); // C
+		expect(d.chords[3]).toEqual([false, false, false, true, true, true]); // G
+		expect(d.chords.slice(4).every((b) => b.every((x) => !x))).toBe(true);
+		const eight = songDriftChords(plan([{}, { degree: 3 }, {}, {}], [0, 1, 0, 1, 2, 3, 2, 3]), 'A', 'naturalMinor');
+		expect(eight.length).toBe(8);
+		expect(eight.chords[1]).toEqual(chordPlates(3, 'A', 'naturalMinor'));
+	});
+});
+
+describe('the Song dice: the slots', () => {
+	it('keeps A as it is, a copy', () => {
+		const a = source();
+		const song = makeSong(a, plan([{}, {}, {}, {}]), ctx());
+		expect(song).toHaveLength(4);
+		expect(song[0]).toEqual(a);
+		expect(song[0]).not.toBe(a);
+		expect(rhythmOf(song[0])!.steps).not.toBe(rhythmOf(a)!.steps);
+	});
+
+	it('moves the Synth and the Bass to each chord by steps of the scale', () => {
+		const song = makeSong(source(), plan([{}, { degree: 5 }, { degree: 4 }, { degree: 3 }]), ctx());
+		// VI: two steps down (A3 → F3); V: three down (A3 → E3); IV: three up (A3 → D4)
+		expect(near(rhythmOf(song[1])!.pitches[0], midiToFreq(53))).toBe(true);
+		expect(near(rhythmOf(song[2])!.pitches[0], E3)).toBe(true);
+		expect(near(rhythmOf(song[3])!.pitches[0], D4)).toBe(true);
+		// Bass: A1 → F1 (two down), E1... folded into 30–250 Hz
+		expect(near(bassOf(song[1])!.pitches[0], midiToFreq(29))).toBe(true);
+		expect(near(bassOf(song[3])!.pitches[0], midiToFreq(38))).toBe(true);
+		// The rhythm, the drums and the waves as A's
+		expect(rhythmOf(song[1])!.steps).toEqual(rhythmOf(source())!.steps);
+		expect(rhythmOf(song[1])!.waveforms).toEqual(Array(N).fill('sawtooth'));
+		expect(drumRowsOf(song[1], N)).toEqual(drumRowsOf(source(), N));
+	});
+
+	it("an answer: the second half a step away, ending on the chord's root", () => {
+		const song = makeSong(source(), plan([{}, { energy: 'answer', answerStep: 1 }, { energy: 'answer', answerStep: -1, degree: 3 }]), ctx());
+		const b = rhythmOf(song[1])!;
+		expect(b.pitches.slice(0, 8)).toEqual(rhythmOf(source())!.pitches.slice(0, 8));
+		expect(near(b.pitches[8], midiToFreq(65))).toBe(true); // E4 a step up: F4
+		expect(near(b.pitches[12], A3)).toBe(true);           // the last: the root (A)
+		const c = rhythmOf(song[2])!;
+		expect(Math.round(freqToMidiExact(c.pitches[12])) % 12).toBe(2); // IV's root: D
+		// A pattern with nothing in its second half gets its first half's rhythm there
+		const a = source();
+		const t = rhythmOf(a)!;
+		t.steps = t.steps.map((s, i) => s && i < 8);
+		const d = rhythmOf(makeSong(a, plan([{}, { energy: 'answer' }]), ctx())[1])!;
+		expect(on(d.steps)).toEqual([0, 4, 8, 12]);
+	});
+
+	it('a lift: the Synth an octave up, the hats on the off-beats, a crash on step 1', () => {
+		const c = { ...ctx(), drumKinds: ['kick', 'snare', 'crash', 'hat'] as any };
+		const song = makeSong(source(), plan([{}, { energy: 'lift' }]), c);
+		expect(rhythmOf(song[1])!.pitches[0]).toBeCloseTo(440, 6);
+		const rows = drumRowsOf(song[1], N);
+		expect(on(rows[3].steps)).toEqual([2, 6, 10, 14]);
+		expect(on(rows[2].steps)).toEqual([0]);
+		expect(on(rows[0].steps)).toEqual([0, 8]);
+		// With an Open hat slot, the open hat takes the off-beats
+		const o = makeSong(source(), plan([{}, { energy: 'main', openHats: true }]), { ...ctx(), drumKinds: ['kick', 'snare', 'open', 'hat'] });
+		const r2 = drumRowsOf(o[1], N);
+		expect(on(r2[2].steps)).toEqual([2, 6, 10, 14]);
+		expect(on(r2[3].steps)).toEqual([0, 4, 8, 12]);
+	});
+
+	it('a breakdown: the kick (or every drum) out, the bass out or held, the Synth thinner and softer', () => {
+		const song = makeSong(source(), plan([{}, { energy: 'breakdown', drumsOut: 'kick', bassHold: true },
+			{ energy: 'breakdown', drumsOut: 'all', bassHold: false, degree: 3 }]), ctx());
+		const b = drumRowsOf(song[1], N);
+		expect(b[0].steps.some(Boolean)).toBe(false);
+		expect(on(b[1].steps)).toEqual([4, 12]);
+		expect(drumRowsOf(song[2], N).every((r) => !r.steps.some(Boolean))).toBe(true);
+		const bass = bassOf(song[1])!;
+		const notes = bassPlan(bass, N).filter(Boolean);
+		expect(notes).toHaveLength(1);
+		expect(notes[0]!.steps).toBe(N); // held all bar
+		expect(near(notes[0]!.freq, 55)).toBe(true);
+		expect(notes[0]!.vel).toBeLessThan(0.5); // soft: held all bar it would be as loud as a full bass
+		expect(bassOf(song[2])!.steps.some(Boolean)).toBe(false);
+		const syn = rhythmOf(song[1])!;
+		expect(on(syn.steps)).toEqual([0, 8]);
+		expect(syn.velocities[0]).toBeCloseTo(0.6, 6);
+		expect(syn.waveforms!.every((w) => w === 'triangle')).toBe(true);
+	});
+
+	it('a build: a snare roll getting louder, eighths on the root, the Synth louder and louder', () => {
+		const song = makeSong(source(), plan([{}, {}, {}, { energy: 'build', degree: 0 }]), ctx());
+		const rows = drumRowsOf(song[3], N);
+		expect(rows[0].steps.some(Boolean)).toBe(false);
+		expect(rows[3].steps.some(Boolean)).toBe(false);
+		expect(on(rows[1].steps)).toEqual([0, 2, 4, 6, 8, 9, 10, 11, 12, 13, 14, 15]);
+		const vels = on(rows[1].steps).map((i) => rows[1].velocities[i]);
+		expect(vels).toEqual([...vels].sort((x, y) => x - y));
+		expect(vels[0]).toBeLessThan(0.4);
+		expect(vels[vels.length - 1]).toBe(1);
+		expect(rows[1].repeats[15]).toBe(2);
+		const bass = bassOf(song[3])!;
+		expect(on(bass.steps)).toEqual([0, 2, 4, 6, 8, 10, 12, 14]);
+		expect(bass.pitches.every((hz) => near(hz, 55))).toBe(true);
+		const v = on(bass.steps).map((i) => bass.velocities[i]);
+		expect(v).toEqual([...v].sort((x, y) => x - y));
+		const syn = rhythmOf(song[3])!;
+		expect(syn.velocities[0]).toBeLessThan(syn.velocities[12]);
+	});
+
+	it("a fill on the last beat: the snare in sixteenths, or two snares and two toms", () => {
+		const song = makeSong(source(), plan([{}, { fill: 'snare' }, { fill: 'toms' }]), ctx());
+		const s = drumRowsOf(song[1], N);
+		expect(on(s[1].steps)).toEqual([4, 12, 13, 14, 15]);
+		expect(s[1].repeats[15]).toBe(2);
+		expect(s[3].steps.slice(12).some(Boolean)).toBe(false);
+		const t = drumRowsOf(song[2], N);
+		expect(on(t[1].steps)).toEqual([4, 12, 13]);
+		expect(on(t[2].steps)).toEqual([14, 15]);
+	});
+
+	it('a machine with nothing on in A stays empty', () => {
+		const a = source();
+		const t = rhythmOf(a)!;
+		t.steps = Array(N).fill(false);
+		const b = bassOf(a)!;
+		b.steps = Array(N).fill(false);
+		const song = makeSong(a, plan([{}, { energy: 'build' }, { energy: 'breakdown', bassHold: true }, { energy: 'lift' }]), ctx());
+		for (const slot of song.slice(1)) {
+			expect(rhythmOf(slot)!.steps.some(Boolean)).toBe(false);
+			expect(bassOf(slot)!.steps.some(Boolean)).toBe(false);
+		}
+		// And a slot without drums: none in the song
+		const noDrums = { tracks: source().tracks.filter((x) => x.machine !== 'drums') };
+		expect(makeSong(noDrums, plan([{}, { energy: 'build' }]), ctx())[1].tracks.some((x) => x.machine === 'drums')).toBe(false);
+	});
+
+	it('every roll keeps the pads in range', () => {
+		for (let seed = 1; seed <= 200; seed++) {
+			const scale = (['major', 'naturalMinor', 'pentMajor', 'dorian', 'none'] as const)[seed % 5];
+			const p = rollSong(scale, seededRandom(seed));
+			for (const slot of makeSong(source(), p, ctx('E', scale))) {
+				expect(rhythmOf(slot)!.pitches.every((hz) => hz >= 100 - 1e-6 && hz <= 2000 + 1e-6)).toBe(true);
+				expect(bassOf(slot)!.pitches.every((hz) => hz >= 30 - 1e-6 && hz <= 250 + 1e-6)).toBe(true);
+			}
+		}
+	});
+});

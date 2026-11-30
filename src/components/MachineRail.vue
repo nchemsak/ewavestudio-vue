@@ -9,7 +9,9 @@
      Patterns A–D: a cap per slot (the current one down, a slot waiting for the bar pulsing, an
      empty slot's letter dim) and Copy (then a slot: it gets a copy of the current pattern).
      The chain (PR 110) under them: a Chain toggle and eight cells, each a slot or empty (a click
-     steps it through — A B C D, Shift+click back); while it plays, the cell playing is lit. -->
+     steps it through — A B C D, Shift+click back); while it plays, the cell playing is lit.
+     The Song dice (the plan's item 35) beside Copy: DrumSequencer makes B, C, D and the chain
+     from the pattern showing (src/lib/patterns/song.ts); the caption names what it made. -->
 <template>
     <aside class="pt-card machine-rail" aria-label="Machines">
         <div class="mr-monitor">
@@ -111,8 +113,13 @@
             </div>
         </div>
 
+        <!-- Patterns A–D and the chain; a container, so a narrow rail (beside the transport on a
+             tablet) tightens them -->
+        <div class="mr-patterns">
         <div ref="slotsEl" class="mr-slots" role="group" aria-label="Patterns">
-            <span class="mr-cap" aria-hidden="true">{{ copyArmed ? `Copy ${slots[currentSlot]?.name} to` : 'Pattern' }}</span>
+            <!-- The caption: Pattern, Copy A to, or for a few seconds what the Song dice made (a
+                 bubble over the row where the caption has no room) -->
+            <span class="mr-cap" :class="{ 'is-song': !!songNote && !copyArmed }" aria-hidden="true">{{ copyArmed ? `Copy ${slots[currentSlot]?.name} to` : songNote || 'Pattern' }}</span>
             <button v-for="(s, i) in slots" :key="s.name" type="button" class="hw-cap hw-cap-sm mr-slot"
                 :class="{ 'hw-down': i === currentSlot, 'is-queued': i === queuedSlot, empty: !s.filled, target: copyArmed && i !== currentSlot }"
                 :aria-pressed="i === currentSlot ? 'true' : 'false'" :aria-label="`Pattern ${s.name}`" :title="slotTitle(i)"
@@ -120,6 +127,17 @@
             <button type="button" class="hw-cap hw-cap-sm mr-copy" :class="{ 'hw-down': copyArmed }" :aria-pressed="copyArmed ? 'true' : 'false'"
                 :title="copyArmed ? 'Copy to… (Esc: cancel)' : `Copy ${slots[currentSlot]?.name}`"
                 @click="emit('update:copyArmed', !copyArmed)">Copy</button>
+            <!-- The Song dice (the plan's item 35): B, C, D and the chain from the pattern showing -->
+            <button type="button" class="hw-cap hw-cap-sm mr-dice" :class="{ rolling }" aria-label="Song dice"
+                title="Song dice: B, C, D and the chain from this pattern (Ctrl+Z goes back)"
+                @click="rollSong" @animationend="rolling = false">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+                    <circle cx="8" cy="8" r="1.6" />
+                    <circle cx="12" cy="12" r="1.6" />
+                    <circle cx="16" cy="16" r="1.6" />
+                </svg>
+            </button>
         </div>
         <div class="mr-chain" role="group" aria-label="Chain">
             <button type="button" class="hw-cap hw-cap-sm hw-led-left mr-chain-on" :class="{ 'hw-down': chainOn }"
@@ -132,7 +150,9 @@
                 :title="`Cell ${i + 1}: ${c == null ? 'empty' : slots[c]?.name} (Shift+click: back)`"
                 @click="emit('chain-cell', i, $event.shiftKey)">{{ c == null ? '' : slots[c]?.name }}</button>
         </div>
+        </div>
         <p v-if="queuedSlot != null" class="visually-hidden" role="status">Pattern {{ slots[queuedSlot]?.name }} at the next bar</p>
+        <p class="visually-hidden" role="status">{{ songNote ? songStatus : '' }}</p>
         <!-- Play and REC from 1200 px (the plan's item 32; mockup round 3) -->
         <div v-if="$slots.transport" class="mr-transport"><slot name="transport" /></div>
     </aside>
@@ -179,6 +199,8 @@ const props = defineProps<{
     chainOn: boolean;
     chainUsable: boolean;       // a cell is filled
     chainPlaying: number;       // the cell playing, −1 for none
+    songNote?: string;          // what the Song dice made, for a few seconds ("Song: Blues")
+    songStatus?: string;        // the same with its chords and chain, for screen readers
 }>();
 const emit = defineEmits<{
     (e: 'toggle-mute', id: string): void;
@@ -191,7 +213,16 @@ const emit = defineEmits<{
     (e: 'toggle-chain'): void;
     (e: 'toggle-fx', id: string): void;
     (e: 'toggle-solo', id: string): void;
+    (e: 'song'): void;
 }>();
+
+// The Song dice: a quick spin on each roll, as the preset boxes' dice
+const rolling = ref(false);
+function rollSong() {
+    rolling.value = false;
+    requestAnimationFrame(() => { rolling.value = true; });
+    emit('song');
+}
 
 // Short titles (the plan's item 28): the knob's or switch's state, no instructions
 function slotTitle(i: number) {
@@ -608,10 +639,20 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     outline-offset: 0;
 }
 
-/* Patterns A–D (PR 109; option A of PR 108's mockups): a caption, four caps and Copy */
+/* Patterns A–D and the chain: a container (the Song dice, item 35, needed the room) */
+.mr-patterns {
+    container: mr-patterns / inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: 8px; /* the rail's */
+}
+
+/* Patterns A–D (PR 109; option A of PR 108's mockups): a caption, four caps, Copy and the Song dice */
 .mr-slots {
+    position: relative;
     display: flex;
     align-items: center;
+    justify-content: flex-end; /* the caps stay put while the caption is a bubble */
     gap: 5px;
     padding: 4px 8px;
     border-radius: 6px;
@@ -646,6 +687,85 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     font: 700 10px Cousine, ui-monospace, monospace;
     letter-spacing: 0.04em;
     text-transform: uppercase;
+}
+
+/* The Song dice (the plan's item 35): the preset boxes' dice, as tall as the caps */
+.mr-dice {
+    width: 26px;
+    height: 24px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+}
+
+.mr-dice svg {
+    width: 18px;
+    height: 18px;
+}
+
+.mr-dice svg rect {
+    fill: none;
+    stroke: color-mix(in oklab, var(--cap-ink, #e8e2ff) 90%, transparent);
+    stroke-width: 1.6px;
+}
+
+.mr-dice svg circle {
+    fill: color-mix(in oklab, var(--cap-ink, #e8e2ff) 92%, transparent);
+}
+
+.mr-dice.rolling svg {
+    animation: mr-dice-roll .35s ease-out;
+}
+
+@keyframes mr-dice-roll {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* What the Song dice made, in the caption's place */
+.mr-cap.is-song {
+    opacity: 1;
+    color: var(--hw-led, #7dffb0);
+}
+
+/* Where the caption has no room (the rail beside the transport, and a phone held upright), it's
+   a bubble over the row, as a knob's value pops up */
+@container mr-patterns (max-width: 349px) {
+    .mr-cap.is-song {
+        position: absolute;
+        left: 50%;
+        bottom: calc(100% + 4px);
+        transform: translateX(-50%);
+        max-width: 100%;
+        padding: 3px 8px;
+        border-radius: 4px;
+        background: rgba(0, 0, 0, 0.85);
+        z-index: 5;
+        pointer-events: none;
+    }
+}
+
+/* A narrow rail (720–1023 px): no caption, the slots share what's left (the row ran over by
+   7 px before the dice) */
+@container mr-patterns (max-width: 259px) {
+    .mr-slots {
+        gap: 4px;
+    }
+
+    .mr-cap:not(.is-song) {
+        display: none;
+    }
+
+    .mr-slot {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .mr-copy {
+        padding: 0 6px;
+    }
 }
 
 /* An empty slot: its letter dim (until it's the one playing) */
@@ -747,6 +867,10 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     .mr-slot.is-queued::after {
         animation: none;
         opacity: 0.45;
+    }
+
+    .mr-dice.rolling svg {
+        animation: none;
     }
 }
 </style>
