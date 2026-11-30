@@ -283,6 +283,26 @@
 				<input id="pl-dvel" class="pl-vel" type="range" min="0.05" max="1" step="0.01"
 					:value="ctx.drumRows[heldRow].velocities[held]" @input="ctx.setDrumVelocity(heldRow, held, +($event.target as HTMLInputElement).value)">
 			</div>
+			<!-- MOCKUP (item 34): repeats, ghost, chance, every -->
+			<template v-if="ctx.mock34">
+				<div class="pl-row pl-dv">
+					<span class="pl-cap">Repeats</span>
+					<button v-for="n in [1, 2, 3, 4]" :key="n" type="button" class="sp-key pl-dk" :class="{ on: ctx.drumVar(heldRow, held).repeats === n }"
+						@click="ctx.setDrumVar(heldRow, held, { repeats: n })">×{{ n }}</button>
+					<button type="button" class="hw-cap hw-cap-sm hw-led-left pl-dghost" :class="{ on: ctx.drumVar(heldRow, held).ghost }"
+						@click="ctx.setDrumVar(heldRow, held, { ghost: !ctx.drumVar(heldRow, held).ghost })">Ghost</button>
+				</div>
+				<div class="pl-row pl-dv">
+					<span class="pl-cap">Chance</span>
+					<button v-for="c in [100, 75, 50, 25]" :key="c" type="button" class="sp-key pl-dk" :class="{ on: ctx.drumVar(heldRow, held).chance === c }"
+						@click="ctx.setDrumVar(heldRow, held, { chance: c })">{{ c }}%</button>
+				</div>
+				<div class="pl-row pl-dv">
+					<span class="pl-cap">Every</span>
+					<button v-for="e in DRUM_EVERY" :key="e.id" type="button" class="sp-key pl-dk pl-dbars" :class="{ on: ctx.drumVar(heldRow, held).every === e.id }"
+						:aria-label="e.long" @click="ctx.setDrumVar(heldRow, held, { every: e.id })"><i v-for="(lit, m) in e.dots" :key="m" :class="{ lit }"></i></button>
+				</div>
+			</template>
 		</div>
 		<div v-if="held !== null && heldRow < 0" class="pl-sheet pl-picker" role="dialog" :aria-label="`Step ${held + 1}`">
 			<div class="pl-row">
@@ -511,6 +531,14 @@ const HOLD_MS = 400;
 // A drum step is a row's (r ≥ 0); the other machines' pads have r = −1. Painting stays in its row.
 const held = ref<number | null>(null);
 const heldRow = ref(-1);
+// MOCKUP (item 34)
+const DRUM_EVERY = [
+	{ id: 'all', long: 'Every bar', dots: [true] },
+	{ id: '1/2', long: 'The 1st bar of every 2', dots: [true, false] },
+	{ id: '2/2', long: 'The 2nd bar of every 2', dots: [false, true] },
+	{ id: '1/4', long: 'The 1st bar of every 4', dots: [true, false, false, false] },
+	{ id: '4/4', long: 'The 4th bar of every 4', dots: [false, false, false, true] },
+];
 let holdTimer: ReturnType<typeof setTimeout> | null = null;
 let press: null | { r: number; i: number; x: number; y: number; held: boolean; paint: boolean | null; last: number } = null;
 const isOn = (r: number, i: number) => !!(r < 0 ? lane.value.steps[i] : ctx.drumRows[r].steps[i]);
@@ -1485,6 +1513,16 @@ function hzText(hz: number) {
 	display: grid;
 	gap: 8px;
 }
+
+/* MOCKUP (item 34) */
+.pl-dv { gap: 6px; }
+.pl-dv .pl-cap { width: 64px; flex: none; }
+.pl-dk { flex: 1; height: 40px !important; font-size: .8rem !important; }
+.pl-dghost { height: 40px; padding-inline: 12px; margin-left: 6px; text-transform: uppercase; font-size: .72rem; }
+.pl-dbars { display: flex; align-items: center; justify-content: center; gap: 3px; }
+.pl-dbars i { width: 7px; height: 7px; border-radius: 1px; box-shadow: inset 0 0 0 1px currentColor; opacity: .7; }
+.pl-dbars i.lit { background: currentColor; opacity: 1; }
+@media (max-height: 340px) { .pl-dk, .pl-dghost { height: 32px !important; } }
 
 .pl-list {
 	width: min(420px, calc(100vw - 40px));

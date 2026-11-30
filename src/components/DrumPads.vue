@@ -21,14 +21,28 @@
                     :title="k === picked ? `${names[k]}: Step Fills and Humanize work on this row` : `Pick ${names[k]} for Step Fills and Humanize`"
                     @click="emit('pick', k)">{{ names[k] }}<small>{{ sources[k] }}</small></button>
             </div>
-            <button v-for="(on, i) in row.steps" :key="i" type="button" class="dp-cell"
-                :class="{ on, beat: i % 4 === 0, now: i === currentStep, dim: slots[k].muted }"
-                :style="on ? { '--v': `${Math.round((row.velocities[i] ?? 1) * 100)}%` } : undefined"
+            <div v-for="(on, i) in row.steps" :key="i" class="dp-wrap">
+            <button type="button" class="dp-cell"
+                :class="{ on, beat: i % 4 === 0, now: i === currentStep, dim: slots[k].muted, ...varClass(k, i, on) }"
+                :style="on ? { '--v': `${Math.round((varOf(k, i)?.ghost ? 0.3 : (row.velocities[i] ?? 1)) * 100)}%` } : undefined"
                 :aria-pressed="on ? 'true' : 'false'" :aria-label="`${names[k]}, step ${i + 1}`"
                 :title="on ? `${names[k]}, step ${i + 1}: ${Math.round((row.velocities[i] ?? 1) * 100)}% (drag up or down)` : `${names[k]}, step ${i + 1}`"
-                @pointerdown="down(k, i, $event)" @keydown.enter.prevent="toggle(k, i)"
+                @pointerdown="down(k, i, $event)" @keydown.enter.prevent="toggle(k, i)" @contextmenu="look === 'b' ? openStep(k, i, $event) : undefined"
                 @keydown.up.prevent="nudge(k, i, $event.shiftKey ? 0.25 : 0.05)" @keydown.down.prevent="nudge(k, i, $event.shiftKey ? -0.25 : -0.05)" @keydown.space.stop
-                @click.prevent><span class="dp-fill"></span></button>
+                @click.prevent>
+                <template v-if="on && varOf(k, i) && look === 'b' && (varOf(k, i)?.repeats ?? 1) > 1">
+                    <span v-for="h in varOf(k, i)!.repeats" :key="h" class="dp-fill dp-slice" :style="{ left: `${((h - 1) / varOf(k, i)!.repeats) * 100}%`, width: `${100 / varOf(k, i)!.repeats}%` }"></span>
+                </template>
+                <span v-else class="dp-fill"></span>
+                <svg v-if="on && look === 'a' && speckled(k, i)" class="dp-specks" viewBox="0 0 40 52" preserveAspectRatio="none" aria-hidden="true">
+                    <circle v-for="(d, m) in specks(k, i)" :key="m" :cx="d[0]" :cy="d[1]" r="1.5" />
+                </svg>
+                <span v-if="on && look === 'a' && (varOf(k, i)?.repeats ?? 1) > 1" class="dp-x">×{{ varOf(k, i)!.repeats }}</span>
+                <span v-if="on && look === 'a' && everyDots(k, i)" class="dp-bars"><i v-for="(lit, m) in everyDots(k, i)!" :key="m" :class="{ lit }"></i></span>
+                <span v-if="on && look === 'b' && printed(k, i)" class="dp-print">{{ printed(k, i) }}</span>
+            </button>
+            <button v-if="look === 'a'" type="button" class="dp-more" :aria-label="`${names[k]}, step ${i + 1}: settings`" @pointerdown.stop @click.stop="openStep(k, i, $event)">⋮</button>
+            </div>
         </div>
     </div>
 </template>
@@ -38,7 +52,12 @@ import { computed } from 'vue';
 import type { DrumRow } from '../audio/drums';
 import type { DrumSlot } from '../lib/machines/drums';
 
+// MOCKUP (item 34): a step's variations, and the two looks
+type DrumVar = { repeats: number; chance: number; every: string; ghost: boolean };
 const props = defineProps<{
+    vars?: Record<string, DrumVar>;
+    look?: 'a' | 'b' | null;
+    brush?: number | 'ghost' | null;
     rows: DrumRow[];
     slots: DrumSlot[];
     names: string[];   // each slot's sound's name
@@ -51,7 +70,45 @@ const emit = defineEmits<{
     (e: 'update:rows', rows: DrumRow[]): void;
     (e: 'pick', slot: number): void;
     (e: 'toggle-mute', slot: number): void;
+    (e: 'open-step', p: { slot: number; step: number; rect: DOMRect }): void;
+    (e: 'brush-step', p: { slot: number; step: number }): void;
 }>();
+const varOf = (k: number, i: number) => props.vars?.[`${k}:${i}`];
+function varClass(k: number, i: number, on: boolean) {
+    const v = on ? varOf(k, i) : undefined;
+    return { ghost: !!v?.ghost, chancy: !!v && (v.chance < 100 || v.ghost), [`look-${props.look}`]: !!props.look };
+}
+const speckled = (k: number, i: number) => { const v = varOf(k, i); return !!v && (v.chance < 100 || v.ghost); };
+function specks(k: number, i: number) {
+    const v = varOf(k, i)!;
+    const chance = v.ghost ? 50 : v.chance;
+    const vel = v.ghost ? 0.3 : (props.rows[k].velocities[i] ?? 1);
+    let s = 11 + k * 31 + i * 7;
+    const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const out: number[][] = [];
+    for (let m = 0; m < Math.round(chance * 0.45); m++) out.push([3 + r() * 34, 52 - r() ** 1.4 * (52 * vel + 6)]);
+    return out;
+}
+function everyDots(k: number, i: number) {
+    const e = varOf(k, i)?.every;
+    if (!e || e === 'all') return null;
+    const [a, b] = e.split('/').map(Number);
+    return Array.from({ length: b }, (_, m) => m === a - 1);
+}
+function printed(k: number, i: number) {
+    const v = varOf(k, i);
+    if (!v) return '';
+    const bits: string[] = [];
+    if (v.ghost) bits.push('g');
+    else if (v.chance < 100) bits.push(`${v.chance}`);
+    if (v.every !== 'all') bits.push(v.every);
+    return bits.join(' ');
+}
+function openStep(k: number, i: number, e: MouseEvent) {
+    e.preventDefault();
+    const cell = (e.currentTarget as HTMLElement).closest('.dp-wrap')!.querySelector('.dp-cell')!;
+    emit('open-step', { slot: k, step: i, rect: cell.getBoundingClientRect() });
+}
 
 const n = computed(() => props.rows[0]?.steps.length ?? 16);
 
@@ -75,6 +132,7 @@ function nudge(k: number, i: number, d: number) {
 const DRAG_PX = 60;
 function down(k: number, i: number, e: PointerEvent) {
     if (e.button !== 0) return;
+    if (props.brush) { emit('brush-step', { slot: k, step: i }); return; }
     const row = props.rows[k];
     const lit = row.steps[i];
     const from = row.velocities[i] ?? 1;
@@ -104,7 +162,7 @@ function down(k: number, i: number, e: PointerEvent) {
             return;
         }
         // The step of this row under the pointer, by its column
-        const cells = el.parentElement?.querySelectorAll<HTMLElement>('.dp-cell');
+        const cells = el.closest('.dp-row')?.querySelectorAll<HTMLElement>('.dp-cell');
         if (!cells) return;
         let j = -1;
         cells.forEach((c, m) => {
@@ -276,6 +334,40 @@ function down(k: number, i: number, e: PointerEvent) {
 .dp-cell.on .dp-fill {
     opacity: 1;
 }
+
+/* MOCKUP (item 34) START */
+.dp-wrap { position: relative; min-width: 0; }
+.dp-wrap .dp-cell { width: 100%; }
+.dp-more {
+    position: absolute; top: 3px; right: 3px; z-index: 3;
+    width: 13px; height: 16px; padding: 0; border: 0; border-radius: 3px;
+    background: rgba(12, 10, 18, .82); color: #e8e2f5; font: 700 10px/16px Cousine, monospace;
+    opacity: 0; cursor: pointer; transition: opacity .12s;
+}
+.dp-wrap:hover .dp-more, .dp-more:focus-visible, .dp-wrap.hover .dp-more { opacity: 1; }
+.dp-cell.chancy .dp-fill { opacity: .28; }
+.dp-cell.ghost .dp-fill { opacity: .22; }
+.dp-specks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.dp-specks circle { fill: hsl(var(--h) 95% 74%); filter: drop-shadow(0 0 2px hsl(var(--h) 95% 60%)); }
+.dp-cell.ghost.look-a::after {
+    content: ""; position: absolute; inset: 4px; border-radius: 5px;
+    border: 1.5px dashed hsl(var(--h) 85% 70% / .8); pointer-events: none;
+}
+.dp-x {
+    position: absolute; left: 3px; top: 3px; z-index: 2; padding: 0 3px; border-radius: 3px;
+    background: rgba(10, 8, 16, .72); color: #fff; font: 700 8.5px/13px Cousine, monospace;
+}
+.dp-bars { position: absolute; left: 0; right: 0; bottom: 5px; display: flex; justify-content: center; gap: 2px; pointer-events: none; }
+.dp-bars i { width: 5px; height: 5px; border-radius: 1px; background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
+.dp-bars i.lit { background: #fff; box-shadow: 0 0 4px #fff; }
+.dp-slice { right: auto; transform: scaleX(.78); }
+.look-b.chancy .dp-fill { opacity: .45; }
+.look-b.ghost .dp-fill { opacity: 1; background: none; box-shadow: inset 0 0 0 2px hsl(var(--h) 85% 70%); border-radius: 50%; inset: auto 30% 6px; height: 12px; }
+.dp-print {
+    position: absolute; left: 0; right: 0; top: 4px; text-align: center; pointer-events: none;
+    font: 700 8.5px Cousine, monospace; color: #fff; text-shadow: 0 1px 2px #000;
+}
+/* MOCKUP (item 34) END */
 
 @media (prefers-reduced-motion: reduce) {
     .dp-cell {

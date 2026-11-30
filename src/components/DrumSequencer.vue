@@ -387,6 +387,14 @@
 								:class="{ on: repeatBrush === n }" :aria-pressed="repeatBrush === n"
 								:aria-label="`Repeats brush ×${n}`" @click="toggleRepeatBrush(n)">×{{ n }}</button>
 						</div>
+						<!-- MOCKUP (item 34): the Drums machine's brushes -->
+						<div v-if="drumsChosen && mock34" class="repeat-brush" role="group" aria-label="Drum brushes">
+							<span class="repeat-brush__label" aria-hidden="true">Repeats</span>
+							<button v-for="n in BRUSH_COUNTS" :key="n" type="button" class="vel-btn hw-cap hw-cap-sm hw-led-left"
+								:class="{ on: drumBrush === n }" :aria-pressed="drumBrush === n" @click="drumBrush = drumBrush === n ? null : n">×{{ n }}</button>
+							<button type="button" class="vel-btn hw-cap hw-cap-sm hw-led-left" :class="{ on: drumBrush === 'ghost' }" :aria-pressed="drumBrush === 'ghost'"
+								@click="drumBrush = drumBrush === 'ghost' ? null : 'ghost'">Ghost</button>
+						</div>
 					</div>
 
 					<!-- Reset Pads (PR 127: the ⋯ menu went): the machine shown's pads, one undo step -->
@@ -397,14 +405,17 @@
 
 				<!-- While the Repeats brush is picked: a dashed frame round the pads, and a tag on
 				     it saying so and how to finish (neither changes the layout) -->
-				<div class="step-card__grid" :class="{ 'is-brushing': !!repeatBrush }">
+				<div class="step-card__grid" :class="{ 'is-brushing': !!repeatBrush || !!drumBrush }">
+					<div v-if="drumBrush" class="brush-note" role="status">
+						{{ drumBrush === 'ghost' ? 'Painting ghost notes' : drumBrush === 1 ? 'Clearing repeats' : `Painting ×${drumBrush} repeats` }}<span class="brush-note__how"> · along a row · Esc or click elsewhere to finish</span>
+					</div>
 					<div v-if="repeatBrush" class="brush-note" role="status">
 						{{ repeatBrush === 1 ? 'Clearing repeats' : `Painting ×${repeatBrush} repeats` }}<span class="brush-note__how"> · Esc or click elsewhere to finish</span>
 					</div>
 					<DriftPads v-if="driftChosen" :plates="driftPlates" :chords="drift.chords" :length="drift.length" :labels="driftLabels"
 						:picked="driftPick" :playing="isPlaying ? driftBarNow : -1"
 						@toggle="toggleDriftPlate" @pick="pickDriftBar" @length="(n: number) => { drift.length = n; }" />
-					<DrumPads v-else-if="drumsChosen" :rows="drums.rows" :slots="drums.slots" :names="drumNames" :sources="drumSources"
+					<DrumPads v-else-if="drumsChosen" :vars="drumVars" :look="mock34" :brush="drumBrush" @open-step="openDrumStep" @brush-step="brushDrumStep" :rows="drums.rows" :slots="drums.slots" :names="drumNames" :sources="drumSources"
 						:hues="drumHues" :picked="drumPick" :current-step="currentStep" @update:rows="setDrumRows"
 						@pick="(k: number) => { drumPick = k; }" @toggle-mute="toggleDrumSlotMute" />
 					<BassPads v-else-if="bassChosen" :lane="bassLane" :wave="bass.wave.value" :current-step="currentStep"
@@ -681,6 +692,10 @@
 			v-model:open="padPopover.open" v-model:hz="currentPadHz" :nearestNote="nearestNote" v-model:wave="currentPadWave" :hasSample="!!sample"
 			v-model:noiseEnabled="padNoiseEnabled" :noiseCardOff="!noiseEnabled" v-model:ratchet="currentPadRatchet" v-model:repeatNotes="currentPadRepeatNotes" :minHz="MIN_PAD_HZ" :maxHz="MAX_PAD_HZ"
 			:anchorRect="padPopover.anchorRect" :title="padPopover.title" @audition="hz => auditionPad(padSettings.index, hz)" />
+		<!-- MOCKUP (item 34): a Drums step's settings -->
+		<PadSettingsPopover v-if="drumStepPop.open" :key="`drum-${drumStepPop.slot}-${drumStepPop.step}`" v-model:open="drumStepPop.open" :hz="220" :minHz="100" :maxHz="2000"
+			:anchorRect="drumStepPop.rect" :title="`${drumNames[drumStepPop.slot]} · step ${drumStepPop.step + 1}`" :drumStep="drumStepNow"
+			@update:drumStep="setDrumStepNow" :picture="drumPicture(drumStepPop.slot)" :colour="`hsl(${drumHues[drumStepPop.slot]} 85% 66%)`" />
 		<!-- A Bass pad's ⋮: its note only -->
 		<PadSettingsPopover :key="`bass-${bassPad.index}`" v-model:open="bassPad.open" v-model:hz="bassPadHz" :nearestNote="nearestNote"
 			:screenWave="bass.wave.value === 'square' ? 'square' : 'sawtooth'"
@@ -1570,6 +1585,50 @@ onBeforeUnmount(() => {
 // Window listeners END
 
 // -----------------------------------------------------------------------------------------------------------------------------------------
+
+// MOCKUP (item 34) START
+const mock34 = (['a', 'b'] as const).find((v) => new URLSearchParams(location.search).get('mock34') === v) ?? null;
+type DrumVar = { repeats: number; chance: number; every: string; ghost: boolean };
+const DRUM_VAR0: DrumVar = { repeats: 1, chance: 100, every: 'all', ghost: false };
+const drumVars = reactive<Record<string, DrumVar>>(mock34 ? {
+	'3:2': { ...DRUM_VAR0, repeats: 2 }, '3:10': { ...DRUM_VAR0, repeats: 2 }, '3:14': { ...DRUM_VAR0, repeats: 3 },
+	'3:6': { ...DRUM_VAR0, chance: 50 }, '0:10': { ...DRUM_VAR0, chance: 75 },
+	'1:7': { ...DRUM_VAR0, ghost: true }, '1:15': { ...DRUM_VAR0, ghost: true },
+	'2:12': { ...DRUM_VAR0, every: '4/4' }, '2:13': { ...DRUM_VAR0, every: '4/4' }, '2:14': { ...DRUM_VAR0, every: '4/4' },
+	'2:15': { ...DRUM_VAR0, repeats: 2, every: '4/4' }, '2:0': { ...DRUM_VAR0, every: '1/4' },
+} : {});
+const drumBrush = ref<number | 'ghost' | null>(null);
+function brushDrumStep({ slot, step }: { slot: number; step: number }) {
+	const key = `${slot}:${step}`, v = { ...DRUM_VAR0, ...(drumVars[key] ?? {}) };
+	if (drumBrush.value === 'ghost') v.ghost = !v.ghost; else v.repeats = v.repeats === drumBrush.value ? 1 : (drumBrush.value as number);
+	drumVars[key] = v;
+	if (!drums.rows[slot].steps[step]) setDrumCell(slot, step, { on: true, vel: drums.rows[slot].velocities[step] ?? 1 });
+}
+const drumStepPop = reactive({ open: false, slot: 0, step: 0, rect: { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 } });
+function openDrumStep({ slot, step, rect }: { slot: number; step: number; rect: DOMRect }) {
+	if (drumStepPop.open && drumStepPop.slot === slot && drumStepPop.step === step) { drumStepPop.open = false; return; }
+	Object.assign(drumStepPop, { open: true, slot, step, rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height } });
+}
+const drumStepNow = computed(() => ({ ...DRUM_VAR0, ...(drumVars[`${drumStepPop.slot}:${drumStepPop.step}`] ?? {}), velocity: drums.rows[drumStepPop.slot]?.velocities[drumStepPop.step] ?? 1 }));
+function setDrumStepNow(v: DrumVar & { velocity: number }) {
+	const { velocity: _v, ...rest } = v;
+	drumVars[`${drumStepPop.slot}:${drumStepPop.step}`] = rest;
+}
+function drumPicture(k: number): number[] {
+	const d = slotData(drums, k, drumKit.value);
+	if (!d) return [];
+	const x = decodeSample(d.data);
+	let peak = 0;
+	for (const v of x) peak = Math.max(peak, Math.abs(v));
+	const cols = 60, out: number[] = [];
+	for (let c = 0; c < cols; c++) {
+		let m = 0;
+		for (let i = Math.floor((c / cols) * x.length); i < Math.floor(((c + 1) / cols) * x.length); i++) m = Math.max(m, Math.abs(x[i]));
+		out.push(m / (peak || 1));
+	}
+	return out;
+}
+// MOCKUP (item 34) END
 
 // Pad settings popover BEGIN
 
@@ -3311,6 +3370,10 @@ const phoneCtx = reactive({
 	setDrumStep: (k: number, i: number, on: boolean) => setDrumCell(k, i, { on }),
 	// A held step's velocity turns it on too (as a held pad's note does)
 	setDrumVelocity: (k: number, i: number, v: number) => setDrumCell(k, i, { on: true, vel: v }),
+	// MOCKUP (item 34)
+	mock34: !!mock34,
+	drumVar: (k: number, i: number) => ({ ...DRUM_VAR0, ...(drumVars[`${k}:${i}`] ?? {}) }),
+	setDrumVar: (k: number, i: number, p: Partial<DrumVar>) => { drumVars[`${k}:${i}`] = { ...DRUM_VAR0, ...(drumVars[`${k}:${i}`] ?? {}), ...p }; },
 	toggleDrumMute: toggleDrumSlotMute,
 	// Drift (part 3 of the plan's item 6): its plates, bars, the bar the plates edit, the bar
 	// playing, and Copy (the picked bar into the next)

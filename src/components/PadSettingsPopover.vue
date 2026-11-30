@@ -21,15 +21,23 @@
             </div>
 
             <!-- The screen: what the pad plays; a click plays it (while stopped) -->
-            <button type="button" class="pp-screen" :aria-label="`Hear ${noteName}`" title="Hear the pad (while stopped)"
+            <button type="button" class="pp-screen" :aria-label="drum ? 'Hear the step' : `Hear ${noteName}`" :title="drum ? 'Hear the step (while stopped)' : 'Hear the pad (while stopped)'"
                 @click="emit('audition', props.hz)">
-                <span class="pp-read">
+                <span v-if="drum" class="pp-read">
+                    <b class="pp-note">{{ drumStep!.ghost ? 'Ghost' : `${Math.round(drumStep!.velocity * 100)}%` }}</b>
+                    <span class="pp-hz">{{ drumChanceText }}</span>
+                    <span class="pp-hz">{{ everyText }}</span>
+                </span>
+                <span v-else class="pp-read">
                     <b class="pp-note">{{ noteName }}</b>
                     <span class="pp-hz">{{ props.hz.toFixed(2) }} Hz<template v-if="offCents"> · {{ offCents > 0 ? '+' : '' }}{{ offCents }}¢</template></span>
                 </span>
                 <svg class="pp-plot" :viewBox="`0 0 ${PLOT_W} ${PLOT_H}`" preserveAspectRatio="none" aria-hidden="true">
                     <line x1="0" :x2="PLOT_W" :y1="PLOT_H / 2" :y2="PLOT_H / 2" class="pp-mid" />
-                    <path v-for="(d, k) in hitPaths" :key="k" :d="d" class="pp-wave" />
+                    <template v-if="drum">
+                        <path v-for="(d, k) in drumPaths" :key="k" :d="d" class="pp-hit" />
+                    </template>
+                    <path v-else v-for="(d, k) in hitPaths" :key="k" :d="d" class="pp-wave" />
                     <g v-if="noiseHeard">
                         <circle v-for="(p, k) in NOISE_SPECKS" :key="k" :cx="p[0]" :cy="p[1]" r="0.9" class="pp-speck" />
                     </g>
@@ -37,7 +45,33 @@
                 <span class="pp-tag">{{ tag }}</span>
             </button>
 
-            <template v-if="!bass">
+            <template v-if="drum">
+                <div class="pp-line">
+                    <div class="pp-sw" role="group" aria-label="Repeats" title="Repeats: quick hits within the step (a roll)">
+                        <button v-for="n in RATCHET_COUNTS" :key="n" type="button" class="sp-key" :class="{ on: drumStep!.repeats === n }"
+                            :aria-pressed="drumStep!.repeats === n" @click="setDrum({ repeats: n })">×{{ n }}</button>
+                    </div>
+                    <button type="button" class="hw-cap hw-cap-sm hw-led-left pp-noise pp-ghost" :class="{ on: drumStep!.ghost }" :aria-pressed="drumStep!.ghost"
+                        title="Ghost: a soft hit (30 %) that plays half the time" @click="setDrum({ ghost: !drumStep!.ghost })">Ghost</button>
+                </div>
+                <div class="pp-line">
+                    <span class="pp-cap">Chance</span>
+                    <div class="pp-sw pp-grow" role="group" aria-label="Chance">
+                        <button v-for="c in CHANCES" :key="c" type="button" class="sp-key" :class="{ on: drumStep!.chance === c }" :disabled="drumStep!.ghost"
+                            :aria-pressed="drumStep!.chance === c" @click="setDrum({ chance: c })">{{ c }}%</button>
+                    </div>
+                </div>
+                <div class="pp-line">
+                    <span class="pp-cap">Every</span>
+                    <div class="pp-sw pp-grow" role="group" aria-label="Every">
+                        <button v-for="e in EVERY" :key="e.id" type="button" class="sp-key pp-bars" :class="{ on: drumStep!.every === e.id }"
+                            :aria-pressed="drumStep!.every === e.id" :aria-label="e.long" :title="e.long" @click="setDrum({ every: e.id })">
+                            <i v-for="(lit, m) in e.dots" :key="m" :class="{ lit }"></i></button>
+                    </div>
+                </div>
+            </template>
+
+            <template v-else-if="!bass">
                 <div class="pp-waves" role="group" aria-label="Wave">
                     <button v-for="w in waveChoices" :key="w" type="button" class="sp-key pp-wkey" :class="{ on: waveLocal === w }"
                         :aria-pressed="waveLocal === w" :aria-label="padWaveLabel(w)" :title="padWaveLabel(w)" @click="setWave(w)">
@@ -68,7 +102,7 @@
                 </div>
             </template>
 
-            <div class="pp-keys">
+            <div v-if="!drum" class="pp-keys">
                 <button type="button" class="hw-cap hw-cap-sm pp-oct" aria-label="Octave down" title="Octave down"
                     :disabled="!canOctave(-1)" @click="stepOctave(-1)"><small>OCT</small>◂</button>
                 <div class="pp-kb" role="group" aria-label="Note">
@@ -123,6 +157,10 @@ const props = withDefaults(defineProps<{
     noiseCardOff?: boolean;
     ratchet?: number; // hits per step, 1–4; no Repeats when not given
     repeatNotes?: RepeatNotes; // what the repeats play; none when not given
+    // A Drums step (item 34): its variations, the hit's picture (peaks 0–1) and its row's colour
+    drumStep?: { repeats: number; chance: number; every: string; ghost: boolean; velocity: number };
+    picture?: number[];
+    colour?: string;
 }>(), { title: 'Step' });
 
 const emit = defineEmits<{
@@ -134,7 +172,28 @@ const emit = defineEmits<{
     (e: 'update:repeatNotes', v: RepeatNotes): void;
     (e: 'close'): void;
     (e: 'audition', hz: number): void; // a key or the screen was clicked: play the pad's note
+    (e: 'update:drumStep', v: { repeats: number; chance: number; every: string; ghost: boolean; velocity: number }): void;
 }>();
+
+// A Drums step (item 34)
+const CHANCES = [100, 75, 50, 25];
+const EVERY = [
+    { id: 'all', long: 'Every bar', dots: [true] },
+    { id: '1/2', long: 'The 1st bar of every 2', dots: [true, false] },
+    { id: '2/2', long: 'The 2nd bar of every 2', dots: [false, true] },
+    { id: '1/4', long: 'The 1st bar of every 4', dots: [true, false, false, false] },
+    { id: '4/4', long: 'The 4th bar of every 4', dots: [false, false, false, true] },
+];
+const drum = computed(() => !!props.drumStep);
+function setDrum(p: Partial<{ repeats: number; chance: number; every: string; ghost: boolean }>) {
+    emit('update:drumStep', { ...props.drumStep!, ...p });
+}
+const drumChanceText = computed(() => {
+    const d = props.drumStep!;
+    return d.ghost ? 'Half the time' : d.chance < 100 ? `${d.chance}% of the time` : 'Every time';
+});
+const EVERY_SHORT: Record<string, string> = { all: 'Every bar', '1/2': 'Bar 1 of 2', '2/2': 'Bar 2 of 2', '1/4': 'Bar 1 of 4', '4/4': 'Bar 4 of 4' };
+const everyText = computed(() => EVERY_SHORT[props.drumStep?.every ?? 'all'] ?? 'Every bar');
 
 // Open / close
 const openLocal = ref(props.open);
@@ -201,7 +260,7 @@ const offCents = computed(() => Math.round(1200 * Math.log2(props.hz / midiToFre
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const noteName = computed(() => props.nearestNote?.(props.hz) ?? `${NAMES[midi.value % 12]}${Math.floor(midi.value / 12) - 1}`);
 // The pad's colour, as the pads have it (padColour.ts; a Bass pad's range scales the same way)
-const noteColour = computed(() => `hsl(${padHue(props.hz, props.minHz, props.maxHz)} 90% 64%)`);
+const noteColour = computed(() => props.colour ?? `hsl(${padHue(props.hz, props.minHz, props.maxHz)} 90% 64%)`);
 
 const inRange = (o: number, s: number) => { const f = midiToFreq((o + 1) * 12 + s); return f >= props.minHz - 1e-6 && f <= props.maxHz + 1e-6; };
 const octaveHasNotes = (o: number) => NAMES.some((_, s) => inRange(o, s));
@@ -223,7 +282,7 @@ function stepOctave(d: number): void {
 }
 
 // The wave and noise
-const bass = computed(() => props.wave === undefined);
+const bass = computed(() => props.wave === undefined && !props.drumStep);
 const waveLocal = ref<PadWave>(props.wave ?? 'sine');
 watch(() => props.wave, (v) => { if (v) waveLocal.value = v; });
 // The eight waves, and the recording when there is one (or this pad still plays it)
@@ -236,7 +295,24 @@ const showRepeats = computed(() => typeof props.ratchet === 'number');
 // mask whenever the Noise card is switched while this is open
 const noiseLocal = computed<boolean>(() => !!props.noiseEnabled);
 function toggleNoise(): void { emit('update:noiseEnabled', !noiseLocal.value); }
-const noiseHeard = computed(() => !bass.value && noiseLocal.value);
+const noiseHeard = computed(() => (drum.value ? props.drumStep!.chance < 100 || props.drumStep!.ghost : !bass.value && noiseLocal.value));
+// A Drums step's hits: its picture once per repeat, as loud as the step (a ghost 30 %)
+const drumPaths = computed(() => {
+    const d = props.drumStep;
+    const pic = props.picture?.length ? props.picture : Array.from({ length: 60 }, (_, c) => Math.exp(-c / 9));
+    if (!d) return [];
+    const n = Math.max(1, d.repeats), W = PLOT_W / n, mid = PLOT_H / 2;
+    const amp = (d.ghost ? 0.3 : d.velocity) * 26;
+    const out: string[] = [];
+    for (let k = 0; k < n; k++) {
+        const x0 = k * W + 2, w = W - 4;
+        let top = `M${x0} ${mid}`, bottom = '';
+        pic.forEach((v, c) => { top += ` L${(x0 + (c / (pic.length - 1)) * w).toFixed(1)} ${(mid - v * amp).toFixed(1)}`; });
+        for (let c = pic.length - 1; c >= 0; c--) bottom += ` L${(x0 + (c / (pic.length - 1)) * w).toFixed(1)} ${(mid + pic[c] * amp).toFixed(1)}`;
+        out.push(`${top}${bottom} Z`);
+    }
+    return out;
+});
 
 // The screen: a burst of the wave per hit, as many hits as Repeats, stepping up or down for Up
 // and Down; the tag names the wave, the hits and the noise
@@ -293,6 +369,7 @@ const NOISE_SPECKS = (() => {
     return Array.from({ length: 70 }, () => { const x = r(); return [x * PLOT_W, PLOT_H / 2 + (r() - 0.5) * 34 * (1 - x)]; });
 })();
 const tag = computed(() => {
+    if (drum.value) return `×${props.drumStep!.repeats}`;
     if (bass.value) return padWaveLabel(shownWave.value);
     const n = props.ratchet ?? 1;
     const arrow = n > 1 && props.repeatNotes === 'up' ? ' ↑' : n > 1 && props.repeatNotes === 'down' ? ' ↓' : '';
@@ -436,6 +513,54 @@ const tag = computed(() => {
     stroke-width: 1.4;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
+}
+
+.pp-hit {
+    fill: color-mix(in oklab, var(--note), transparent 30%);
+    stroke: var(--note);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+
+.pp-cap {
+    flex: none;
+    width: 50px;
+    font-size: .62rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--pt-muted);
+}
+
+.pp-grow {
+    flex: 1;
+}
+
+.pp-grow .sp-key {
+    flex: 1;
+}
+
+.pp-ghost {
+    margin-left: auto;
+}
+
+.pp-bars {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+}
+
+.pp-bars i {
+    width: 5px;
+    height: 5px;
+    border-radius: 1px;
+    box-shadow: inset 0 0 0 1px currentColor;
+    opacity: .7;
+}
+
+.pp-bars i.lit {
+    background: currentColor;
+    opacity: 1;
 }
 
 .pp-speck {
