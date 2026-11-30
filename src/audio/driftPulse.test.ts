@@ -1,3 +1,4 @@
+import { drumRow } from './drums';
 import { describe, expect, it } from 'vitest';
 import { applyPulse, duckHits, pulseStepEvents, releasePulse, PULSE_EDGE_S, type PulseEvent } from './driftPulse';
 import { applyDrift, createDrift, driftSnapshot } from '../lib/machines/drift';
@@ -62,10 +63,14 @@ describe('Drift\'s Pulse', () => {
 	});
 
 	it('slot 1\'s hits: steps on at a velocity above 0, none while muted', () => {
-		const row = { steps: [true, false, true, true], velocities: [1, 1, 0, 0.5] };
+		const row = drumRow(4, [true, false, true, true], [1, 1, 0, 0.5]);
 		expect(duckHits(row, false, 4)).toEqual([true, false, false, true]);
 		expect(duckHits(row, true, 4)).toEqual([false, false, false, false]);
 		expect(duckHits(undefined, false, 2)).toEqual([false, false]);
+		// Item 34: the bar's real hits (a kick on bar 2 of 2 ducks every other bar)
+		const every = drumRow(4, [true, false, false, false]);
+		every.every[0] = '2/2';
+		expect([0, 1, 2, 3].map((b) => duckHits(every, false, 4, b)[0])).toEqual([false, true, false, true]);
 	});
 
 	it('applies events in time order, skipping ones before the last applied, and goes back to full', () => {

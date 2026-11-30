@@ -592,7 +592,7 @@ export function scheduleStepSequencer(
 		for (let bar = 0; bar < bars; bar++) {
 			const rows = d.barRows?.length ? d.barRows[bar % d.barRows.length] : d.rows;
 			const barStart = ctx.currentTime + offsetSeconds + bar * state.stepsCount * stepDuration;
-			for (const hit of drumHitsForBar(rows, muted, state.stepsCount, barStart, stepDuration, clamp01(state.swing))) {
+			for (const hit of drumHitsForBar(rows, muted, state.stepsCount, barStart, stepDuration, clamp01(state.swing), bar)) {
 				const sl = d.slots[hit.slot], buffer = buffers[hit.slot];
 				if (!sl || !buffer) continue;
 				sounding[hit.slot]?.cut(hit.time);
@@ -636,7 +636,7 @@ export function scheduleStepSequencer(
 			pulse.gain.setValueAtTime(1, t0);
 			for (let b = 0; b < total; b++) {
 				const duck = d.duck?.length ? d.duck[(b % bars) % d.duck.length] : undefined;
-				const hits = pulseMode === 'duck' ? duckHits(duck, false, n) : undefined;
+				const hits = pulseMode === 'duck' ? duckHits(duck, false, n, b % bars) : undefined;
 				for (let i = 0; i < n; i++) {
 					last = applyPulse(pulse.gain, t0 + b * barS + i * stepDuration,
 						pulseStepEvents(pulseMode, pulseDepth, i, n, stepDuration, swingNow, hits), last);
@@ -699,7 +699,7 @@ export function scheduleStepSequencer(
 			const hits = pedalHitSteps({
 				rhythm: { steps: pat.active.slice(0, n).map(Boolean), velocities: pat.velocities, pedals: isDry('rhythm') ? 0 : state.rhythmPedals },
 				bass: b ? { pattern: b.barPatterns?.length ? b.barPatterns[bar % b.barPatterns.length] : b.pattern, pedals: isDry('bass') ? 0 : b.pedals } : undefined,
-				drums: d ? { rows: d.barRows?.length ? d.barRows[bar % d.barRows.length] : d.rows, slotMuted: d.slots.map((sl) => sl.muted), pedals: isDry('drums') ? 0 : d.pedals } : undefined,
+				drums: d ? { rows: d.barRows?.length ? d.barRows[bar % d.barRows.length] : d.rows, slotMuted: d.slots.map((sl) => sl.muted), pedals: isDry('drums') ? 0 : d.pedals, bar } : undefined,
 			}, n);
 			const gaps = nextHitGaps(hits, stepDuration, swingNow);
 			const barStart = ctx.currentTime + offsetSeconds + bar * n * stepDuration;

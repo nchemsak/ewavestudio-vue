@@ -183,7 +183,12 @@ export function changeEverything(st: ProjectState) {
 	dr.kept = [{ id: 'kept:2', name: 'Kept 2', data: 'AAAAAAEAAgADAA==', sampleRate: 22050 }, { id: 'kept:5', name: 'Boom', data: 'AQACAAMA', sampleRate: 48000 }];
 	dr.slots = dr.slots.map((sl, i) => ({ sound: i === 3 ? 'kept:5' : i === 0 ? 'kit:hat' : sl.sound, tune: i - 3, decay: 0.3 + i / 10, level: 0.2 + i / 10, muted: i === 1 }));
 	dr.muted = true; dr.level = 0.33; dr.pedals = 0.4;
-	dr.rows = dr.rows.map((r, k) => ({ steps: r.steps.map((_, i) => (i + k) % 3 === 0), velocities: r.velocities.map((_, i) => 0.3 + (i + k) / 40) }));
+	// Every row's steps and velocities, and its steps' variations (item 34)
+	dr.rows = dr.rows.map((r, k) => ({
+		steps: r.steps.map((_, i) => (i + k) % 3 === 0), velocities: r.velocities.map((_, i) => 0.3 + (i + k) / 40),
+		repeats: r.repeats.map((_, i) => 1 + ((i + k) % 4)), chances: r.chances.map((_, i) => [100, 75, 50, 25][(i + 2 * k) % 4]),
+		every: r.every.map((_, i) => (['all', '1/2', '2/2', '1/4', '4/4'] as const)[(i + k) % 5]), ghosts: r.ghosts.map((_, i) => (i + k) % 7 === 2),
+	}));
 	// The Drift machine: every setting, and chords in all 8 bars
 	const df = st.drift;
 	df.voices = 3; df.drift = 0.9; df.wave = 0.1; df.spread = 0.2; df.cutoff = 600; df.attack = 2.5; df.release = 0.5;

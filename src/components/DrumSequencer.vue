@@ -387,6 +387,17 @@
 								:class="{ on: repeatBrush === n }" :aria-pressed="repeatBrush === n"
 								:aria-label="`Repeats brush ×${n}`" @click="toggleRepeatBrush(n)">×{{ n }}</button>
 						</div>
+						<!-- The Drums machine's brushes (the plan's item 34): ×1–×4 repeats or Ghost, painted
+						     along a row as the Synth's Repeats brush is across its pads -->
+						<div v-if="drumsChosen" class="repeat-brush" role="group" aria-label="Drum brushes"
+							title="Pick one, then click or drag along a row: its steps get that many quick hits, or become ghost notes (soft, half the time). A step that has it already takes it off. Esc, the lit button or a click elsewhere puts the brush down.">
+							<span class="repeat-brush__label" aria-hidden="true">Repeats</span>
+							<button v-for="n in BRUSH_COUNTS" :key="n" type="button" class="vel-btn hw-cap hw-cap-sm hw-led-left"
+								:class="{ on: drumBrush === n }" :aria-pressed="drumBrush === n" :aria-label="`Drum repeats brush ×${n}`"
+								@click="drumBrush = drumBrush === n ? null : n">×{{ n }}</button>
+							<button type="button" class="vel-btn hw-cap hw-cap-sm hw-led-left" :class="{ on: drumBrush === 'ghost' }" :aria-pressed="drumBrush === 'ghost'"
+								aria-label="Ghost brush" @click="drumBrush = drumBrush === 'ghost' ? null : 'ghost'">Ghost</button>
+						</div>
 					</div>
 
 					<!-- Reset Pads (PR 127: the ⋯ menu went): the machine shown's pads, one undo step -->
@@ -397,14 +408,18 @@
 
 				<!-- While the Repeats brush is picked: a dashed frame round the pads, and a tag on
 				     it saying so and how to finish (neither changes the layout) -->
-				<div class="step-card__grid" :class="{ 'is-brushing': !!repeatBrush }">
+				<div class="step-card__grid" :class="{ 'is-brushing': !!repeatBrush || !!drumBrush }">
+					<!-- The Drums' tag sits on the frame's bottom edge: its top is right under the header's brushes -->
+					<div v-if="drumBrush" class="brush-note brush-note--below" role="status">
+						{{ drumBrush === 'ghost' ? 'Painting ghost notes' : drumBrush === 1 ? 'Clearing repeats' : `Painting ×${drumBrush} repeats` }}<span class="brush-note__how"> · Esc or click elsewhere to finish</span>
+					</div>
 					<div v-if="repeatBrush" class="brush-note" role="status">
 						{{ repeatBrush === 1 ? 'Clearing repeats' : `Painting ×${repeatBrush} repeats` }}<span class="brush-note__how"> · Esc or click elsewhere to finish</span>
 					</div>
 					<DriftPads v-if="driftChosen" :plates="driftPlates" :chords="drift.chords" :length="drift.length" :labels="driftLabels"
 						:picked="driftPick" :playing="isPlaying ? driftBarNow : -1"
 						@toggle="toggleDriftPlate" @pick="pickDriftBar" @length="(n: number) => { drift.length = n; }" />
-					<DrumPads v-else-if="drumsChosen" :rows="drums.rows" :slots="drums.slots" :names="drumNames" :sources="drumSources"
+					<DrumPads v-else-if="drumsChosen" :brush="drumBrush" @open-step="openDrumStep" :rows="drums.rows" :slots="drums.slots" :names="drumNames" :sources="drumSources"
 						:hues="drumHues" :picked="drumPick" :current-step="currentStep" @update:rows="setDrumRows"
 						@pick="(k: number) => { drumPick = k; }" @toggle-mute="toggleDrumSlotMute" />
 					<BassPads v-else-if="bassChosen" :lane="bassLane" :wave="bass.wave.value" :current-step="currentStep"
@@ -681,6 +696,11 @@
 			v-model:open="padPopover.open" v-model:hz="currentPadHz" :nearestNote="nearestNote" v-model:wave="currentPadWave" :hasSample="!!sample"
 			v-model:noiseEnabled="padNoiseEnabled" :noiseCardOff="!noiseEnabled" v-model:ratchet="currentPadRatchet" v-model:repeatNotes="currentPadRepeatNotes" :minHz="MIN_PAD_HZ" :maxHz="MAX_PAD_HZ"
 			:anchorRect="padPopover.anchorRect" :title="padPopover.title" @audition="hz => auditionPad(padSettings.index, hz)" />
+		<!-- A Drums step's ⋮ (the plan's item 34): its repeats, chance, bars and ghost -->
+		<PadSettingsPopover v-if="drumStepPop.open && drumsChosen" :key="`drum-${drumStepPop.slot}-${drumStepPop.step}`" v-model:open="drumStepPop.open" :hz="220" :minHz="MIN_PAD_HZ" :maxHz="MAX_PAD_HZ"
+			:anchorRect="drumStepPop.rect" :title="`${drumNames[drumStepPop.slot]} · step ${drumStepPop.step + 1}`" :drumStep="drumStepNow"
+			@update:drumStep="setDrumStepNow" :picture="drumPicture(drumStepPop.slot)" :colour="`hsl(${drumHues[drumStepPop.slot]} 85% 66%)`"
+			@audition="auditionDrumStep(drumStepPop.slot, drumStepPop.step)" />
 		<!-- A Bass pad's ⋮: its note only -->
 		<PadSettingsPopover :key="`bass-${bassPad.index}`" v-model:open="bassPad.open" v-model:hz="bassPadHz" :nearestNote="nearestNote"
 			:screenWave="bass.wave.value === 'square' ? 'square' : 'sawtooth'"
@@ -723,7 +743,7 @@ import LfoModKnob from './LfoModKnob.vue';
 import SettingsMenu from './SettingsMenu.vue';
 import { usePwa } from '../composables/usePwa';
 import { LFO_DEPTH_MAX, LFO_DEFAULT_DEPTH, type LfoTarget } from '../audio/lfo';
-import { clampRatchet, ratchetHits, ratchetPitches, clampRepeatNotes, type RepeatNotes } from '../audio/ratchet';
+import { clampRatchet, ratchetHits, ratchetPitches, clampRepeatNotes, stepSpan, type RepeatNotes } from '../audio/ratchet';
 import { UNISON_VOICES_MAX, UNISON_VOICES_MIN } from '../audio/unison';
 import { PULSE_WIDTH_MIN, PULSE_WIDTH_MAX, RANDOM_WAVE_IDS, WAVE_IDS, WAVE_LABELS, padWaveLabel, type PadWave } from '../audio/waves';
 import { decodeSample, encodeSample, sampleSeconds, SAMPLE_LENGTH_DEFAULT, SAMPLE_ROOT_HZ, SAMPLE_WAVE, type SampleData } from '../audio/sample';
@@ -785,7 +805,8 @@ import { createDrums, hitToSound, keepSound, slotData, slotSound, soundName, typ
 import { soundHue } from '../lib/machines/drumColours';
 import { DRUM_KITS, DRUM_PATTERNS, drumKitKey, followBass, drumRowsFrom, drumRowsKey, kitSlots, randomDrumKit, randomDrumPattern } from '../lib/machines/drumPresets';
 import { loadDrumKit } from '../audio/drumKit';
-import type { DrumRow, KitId } from '../audio/drums';
+import { copyDrumRow, drumStepRepeats, hitPeaks, type DrumEvery, type DrumRow, type KitId } from '../audio/drums';
+import type { DrumBrush } from './DrumPads.vue';
 import LevelMeter from './LevelMeter.vue';
 import DriftModPage from './DriftModPage.vue';
 import ExportDialog from './ExportDialog.vue';
@@ -993,6 +1014,7 @@ function setDrumRows(rows: DrumRow[]) { drums.rows = rows; }
 // One step of a row on or off (and its velocity), a new row as the desktop's pads make one
 function setDrumCell(k: number, i: number, c: { on: boolean; vel?: number }) {
 	drums.rows = drums.rows.map((r, j) => (j !== k ? r : {
+		...r,
 		steps: r.steps.map((s, x) => (x === i ? c.on : s)),
 		velocities: c.vel == null ? r.velocities : r.velocities.map((v, x) => (x === i ? c.vel! : v)),
 	}));
@@ -1100,7 +1122,7 @@ function drumsExport(barRows?: DrumRow[][]) {
 	return {
 		slots: drums.slots.map((sl, k) => ({ data: slotData(drums, k, drumKit.value), tune: sl.tune, decay: sl.decay, level: sl.level, muted: sl.muted, note: drumNote(slotSound(drums, k), k) })),
 		level: drums.level, pedals: drums.pedals,
-		rows: (barRows?.[0] ?? drums.rows).map((r) => ({ steps: [...r.steps], velocities: [...r.velocities] })),
+		rows: (barRows?.[0] ?? drums.rows).map(copyDrumRow),
 		barRows,
 	};
 }
@@ -1159,7 +1181,7 @@ function driftExport(barRows?: DrumRow[][]) {
 	return {
 		voice: driftVoice(drift), level: drift.level, pedals: drift.pedals, length: drift.length,
 		chords: drift.chords.map((r) => [...r]), plateHz: [...driftPlateHz.value],
-		duck: (barRows ?? [drums.rows]).map((rows) => ({ steps: [...rows[0].steps], velocities: [...rows[0].velocities] })),
+		duck: (barRows ?? [drums.rows]).map((rows) => copyDrumRow(rows[0])),
 	};
 }
 // Drift's sounds and progressions (the plan's item 6, part 2; src/lib/machines/driftPresets.ts):
@@ -1285,6 +1307,7 @@ function onFxEsc(e: KeyboardEvent) {
 	if (e.key === 'Escape') {
 		// Esc puts the Repeats brush down, unless it's closing a pad's settings first
 		if (repeatBrush.value && !padPopover.value.open) repeatBrush.value = null;
+		if (drumBrush.value && !drumStepPop.open) drumBrush.value = null;
 		if (fxAdvanced.open) fxAdvanced.open = false;
 		if (stepsAdvanced.open) stepsAdvanced.open = false;
 	}
@@ -1333,11 +1356,12 @@ function toggleRepeatBrush(n: number) {
 // buttons, and what goes with painting (data-keeps-brush): Play / Stop, to hear it, and Undo /
 // Redo, to take a stroke back and carry on. The click still does its own job.
 function onBrushPointerDown(e: PointerEvent) {
-	if (!repeatBrush.value) return;
+	if (!repeatBrush.value && !drumBrush.value) return;
 	const t = e.target as Element | null;
 	if (!t?.closest || t === document.documentElement) return; // the page's scrollbar
 	if (t.closest('.step-card__grid, .repeat-brush, [data-keeps-brush]')) return;
 	repeatBrush.value = null;
+	drumBrush.value = null;
 }
 onMounted(() => document.addEventListener('pointerdown', onBrushPointerDown, true));
 onBeforeUnmount(() => document.removeEventListener('pointerdown', onBrushPointerDown, true));
@@ -1570,6 +1594,57 @@ onBeforeUnmount(() => {
 // Window listeners END
 
 // -----------------------------------------------------------------------------------------------------------------------------------------
+
+// DRUM STEPS START
+// A Drums step's variations (the plan's item 34; src/audio/drums.ts plays them): the brushes in
+// the header paint ×1–×4 repeats or Ghost along a row (DrumPads), and a step's ⋮ (or a
+// right-click) opens its pop-up (PadSettingsPopover's drum step): Repeats, Ghost, Chance and
+// Every. A change turns the step on, as the brushes do; one undo step each. The brushes aren't
+// saved; File → New, another machine, Esc or a click elsewhere puts them down.
+const drumBrush = ref<DrumBrush>(null);
+const drumStepPop = reactive({ open: false, slot: 0, step: 0, rect: { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 } });
+function openDrumStep({ slot, step, rect }: { slot: number; step: number; rect: DOMRect }) {
+	if (drumStepPop.open && drumStepPop.slot === slot && drumStepPop.step === step) { drumStepPop.open = false; return; }
+	Object.assign(drumStepPop, { open: true, slot, step, rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height } });
+}
+type DrumStepVars = { repeats: number; chance: number; every: DrumEvery; ghost: boolean };
+function drumStepVars(k: number, i: number): DrumStepVars & { velocity: number } {
+	const r = drums.rows[k];
+	return { repeats: r?.repeats[i] ?? 1, chance: r?.chances[i] ?? 100, every: r?.every[i] ?? 'all', ghost: !!r?.ghosts[i], velocity: r?.velocities[i] ?? 1 };
+}
+function setDrumStepVars(k: number, i: number, v: Partial<DrumStepVars>) {
+	drums.rows = drums.rows.map((r, j) => (j !== k ? r : {
+		...r,
+		steps: r.steps.map((x, m) => (m === i ? true : x)),
+		repeats: v.repeats == null ? r.repeats : r.repeats.map((x, m) => (m === i ? v.repeats! : x)),
+		chances: v.chance == null ? r.chances : r.chances.map((x, m) => (m === i ? v.chance! : x)),
+		every: v.every == null ? r.every : r.every.map((x, m) => (m === i ? v.every! : x)),
+		ghosts: v.ghost == null ? r.ghosts : r.ghosts.map((x, m) => (m === i ? v.ghost! : x)),
+	}));
+}
+const drumStepNow = computed(() => drumStepVars(drumStepPop.slot, drumStepPop.step));
+function setDrumStepNow(v: DrumStepVars) {
+	const was = drumStepNow.value;
+	setDrumStepVars(drumStepPop.slot, drumStepPop.step, {
+		...(v.repeats !== was.repeats ? { repeats: v.repeats } : {}), ...(v.chance !== was.chance ? { chance: v.chance } : {}),
+		...(v.every !== was.every ? { every: v.every } : {}), ...(v.ghost !== was.ghost ? { ghost: v.ghost } : {}),
+	});
+}
+// The step as it plays (its repeats at the tempo, its velocity or a ghost's), whatever its chance
+// and bars; only while stopped (playing, the pattern plays it), not while its slot is muted
+function auditionDrumStep(k: number, i: number) {
+	if (isPlaying.value || drums.muted || drums.slots[k]?.muted) return;
+	const stepS = 60 / tempo.value / 4;
+	const hits = drumStepRepeats(drums.rows[k], i, 0, stepSpan(i, stepLength.value, stepS, swing.value));
+	if (hits.length) playDrumNow(k, hits.map((h) => ({ at: h.time, vel: h.vel })));
+}
+// The slot's hit, the part it plays (its Tune and Decay), for the step's pop-up
+function drumPicture(k: number): number[] {
+	const d = slotData(drums, k, drumKit.value);
+	return d ? hitPeaks(decodeSample(d.data), d.sampleRate, drums.slots[k]?.tune ?? 0, drums.slots[k]?.decay ?? 1) : [];
+}
+watch(machine, () => { drumBrush.value = null; drumStepPop.open = false; });
+// DRUM STEPS END
 
 // Pad settings popover BEGIN
 
@@ -2790,7 +2865,7 @@ const exportChain = computed(() => {
 		};
 	});
 	const drumRows = cells.map((slotIdx) => (slotIdx === currentSlot.value
-		? drums.rows.map((r) => ({ steps: [...r.steps], velocities: [...r.velocities] }))
+		? drums.rows.map(copyDrumRow)
 		: drumRowsOf(patternSlots.value[slotIdx], n)));
 	return { patterns, bassPatterns, drumRows, letters: cells.map((c) => SLOT_NAMES[c]) };
 });
@@ -2887,10 +2962,12 @@ function resetUiToFactoryDefaults() {
 	resetToFactoryDefaults(projectState);
 
 
-	// Close any open menus/popovers, and put the Repeats brush down
+	// Close any open menus/popovers, and put the Repeats brush down (and the Drums' brushes)
 	fxAdvanced.open = false;
 	stepsAdvanced.open = false;
 	repeatBrush.value = null;
+	drumBrush.value = null;
+	drumStepPop.open = false;
 	closeOverlays?.();
 
 	// The Export audio dialog starts from its defaults again (it keeps the last export's
@@ -3115,7 +3192,11 @@ function onEditOctaveShift(delta: number) {
 }
 function onEditMove(kind: MoveKind) {
 	if (drumsChosen.value) {
-		drums.rows = drums.rows.map((r) => ({ steps: moveList(r.steps, kind)!, velocities: moveList(r.velocities, kind)! }));
+		// Every row's lists together, a step's variations with it (item 34)
+		drums.rows = drums.rows.map((r) => ({
+			steps: moveList(r.steps, kind)!, velocities: moveList(r.velocities, kind)!, repeats: moveList(r.repeats, kind)!,
+			chances: moveList(r.chances, kind)!, every: moveList(r.every, kind)!, ghosts: moveList(r.ghosts, kind)!,
+		}));
 		trackEvent('pattern_move', { kind, machine: 'drums' });
 		return;
 	}
@@ -3311,6 +3392,9 @@ const phoneCtx = reactive({
 	setDrumStep: (k: number, i: number, on: boolean) => setDrumCell(k, i, { on }),
 	// A held step's velocity turns it on too (as a held pad's note does)
 	setDrumVelocity: (k: number, i: number, v: number) => setDrumCell(k, i, { on: true, vel: v }),
+	// A held step's variations (item 34): setting one turns it on
+	drumVar: drumStepVars,
+	setDrumVar: setDrumStepVars,
 	toggleDrumMute: toggleDrumSlotMute,
 	// Drift (part 3 of the plan's item 6): its plates, bars, the bar the plates edit, the bar
 	// playing, and Copy (the picked bar into the next)
@@ -4874,6 +4958,12 @@ async function recordSample() {
 	letter-spacing: 0.04em;
 	white-space: nowrap;
 	pointer-events: none;
+}
+
+.brush-note--below {
+	top: auto;
+	bottom: -9px;
+	transform: translate(-50%, 50%);
 }
 
 /* A narrow screen: only what it's doing */

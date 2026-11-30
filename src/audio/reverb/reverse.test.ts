@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { drumRow } from '../drums';
 import {
 	FALLBACK_STEPS, isSwell, nextHitGaps, pedalHitSteps, revIrSeconds, revKey, reverseIrChannels, REV_FADE_S, REV_MAX_S, REV_MIN_S,
 	stepTime, swellLabel, swellSeconds, SWELLS,
@@ -47,7 +48,7 @@ describe('REV: the reversed reverb', () => {
 			steps, pitches: Array(16).fill(55), velocities: Array(16).fill(1),
 			accents: [...off], slides: extra.slides ?? [...off], ties: extra.ties ?? [...off],
 		});
-		const rows = (...each: boolean[][]) => [0, 1, 2, 3].map((k) => ({ steps: each[k] ?? [...off], velocities: Array(16).fill(1) }));
+		const rows = (...each: boolean[][]) => [0, 1, 2, 3].map((k) => drumRow(16, each[k] ?? [...off]));
 		const hitsAt = (h: boolean[]) => h.flatMap((v, i) => (v ? [i] : []));
 		// Rhythm alone: its steps (a step at velocity 0 isn't a hit)
 		expect(hitsAt(pedalHitSteps({ rhythm: { steps: on(0, 8), velocities: [1, 1, 1, 1, 1, 1, 1, 1, 0] } }, 16))).toEqual([0]);
@@ -65,6 +66,10 @@ describe('REV: the reversed reverb', () => {
 			drums: { rows: rows(on(0), on(4)), slotMuted: [true, false, false, false] },
 		}, 16))).toEqual([4]);
 		expect(hitsAt(pedalHitSteps({ drums: { rows: rows(on(4)), muted: true } }, 16))).toEqual([]);
+		// Item 34: a drum step that doesn't play this bar isn't a hit (its Every)
+		const fill = rows(on(4));
+		fill[0].every[4] = '4/4';
+		expect([0, 3].map((bar) => hitsAt(pedalHitSteps({ drums: { rows: fill, bar } }, 16)))).toEqual([[], [4]]);
 	});
 
 	it('keeps the impulse response within its limits', () => {

@@ -78,7 +78,7 @@ describe('the Drums machine', () => {
 		keepSound(d, 3, sound(2));
 		d.slots = d.slots.map((s, i) => ({ ...s, tune: i - 2, decay: 0.4, level: 0.3, muted: i === 0 }));
 		d.muted = true; d.level = 0.25; d.pedals = 0.5;
-		d.rows = d.rows.map((r, k) => ({ steps: r.steps.map((_, i) => i === k), velocities: r.velocities.map(() => 0.6) }));
+		d.rows = d.rows.map((r, k) => ({ ...r, steps: r.steps.map((_, i) => i === k), velocities: r.velocities.map(() => 0.6), repeats: r.repeats.map((_, i) => (i === k ? 3 : 1)) }));
 		const saved = JSON.parse(JSON.stringify(drumsSnapshot(d)));
 		const e = createDrums(16);
 		applyDrums(e, saved, 16);
