@@ -259,8 +259,8 @@ src/audio/
   unison.ts              Unison: 2–4 voices, where each sits and starts in its cycle (see
                          "Audio engine (live)")
   drift.ts               The Drift machine's voice (a held note's swarm), its plates in the key, a
-                         bar's chord's name and which notes a run of bars holds, for both engines
-                         (see "The Drift machine")
+                         bar's chord's name and which notes a run of bars holds, Wave ↔ particle's
+                         grain gate, for both engines (see "The Drift machine")
   driftMotion.ts         Drift's Motion: where its shapes move the X/Y pad's dot, the points both
                          engines follow, the path the pad draws (see "The Drift machine")
   driftPulse.ts          Drift's Pulse: a gate or Duck on its level, each step's events for both
@@ -366,6 +366,7 @@ public/manifest.json, public/icons/  The web app manifest and its icons (the sun
                          src/assets/eWaveLogo1.png: 192, 512, maskable 512, iPhone 180)
 scripts/render-drum-kit.mjs  Renders the Drums kit (run by hand; see "The Drums machine")
 scripts/drum-recipes.js  The recipes of the kit's sounds since PR 135, played in Chromium by it
+scripts/audition-quantum/  The quantum sounds' audition page (item 36): sources, the app's renders, candidates
 .github/workflows/deploy-studio2.yml  Builds `main` and uploads it to /studio2/ (see Deploy)
 .github/workflows/checks.yml  Type check, unit tests and browser tests (every PR, every deploy)
 src/**/*.test.ts         Unit tests (Vitest; vitest.config.js)
@@ -1764,6 +1765,32 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   preset. Browser tests: the keys, saved, one undo step each; exports whose MIDI notes are A3 C4
   E4 voiced (Open: A3 E4 C5; Low root: A2 under them; −1: an octave down), and A alone an octave
   up sounding at 440 Hz.
+- **Wave ↔ particle** (PR 154, the plan's item 36, from the quantum brainstorm; picked by ear from
+  an audition page, `scripts/audition-quantum/`: its A, "halfway, fine grains", and C, "particle,
+  drops", both kept): the held chord broken into short grains, a wave turning into particles.
+  `createParticleGate()` in `src/audio/drift.ts`, both engines: after Drift's filter (before its
+  level, Pulse and the reverb send), the left and the right each through a gain of 1 − Particle
+  plus Particle times a **grain stream** of its own (`grainEnvelope()`, unit-tested: grains at
+  random times from fixed seeds, looping 7.3 s left and 8.1 s right, made once per context at
+  8 kHz). **Fine**: 40 ms Hann grains about 30 a second; **Drops**: 90 ms grains that rise in 3 ms
+  and fall away, about 6 a second. Each stream is scaled to the plain chord's average power, a
+  grain at most 3 times the level (`GRAIN_MAKEUP_MAX`), so Fine is as loud on average and Drops
+  about 4 dB under. Both shapes' streams run all the time, so the knob and Fine | Drops follow at
+  once (a 20 ms glide); **at 0 the gain is exactly 1**, so a sound without it plays as before.
+  The streams start from their beginning at Play (`driftParticle.start()`) and at the export's
+  start, so the grains fall the same live and exported; linear, so the stems still add up. A
+  grain stream per voice was tried first: a chord's 15 or so voices smoothed each other out, and
+  Fine sounded like the plain chord; the audition had gated the whole chord. **The controls**: a
+  line under the swarm's screen ("Drift wave or particle"): **Wave ↔ particle** with a mini knob
+  (`drift.particle`, "Drift particle", MIDI-learnable: 70 knobs; Off at 0, a notch at 50 %) and
+  **Fine | Drops** keys (dimmed while 0). The screen draws each voice's line as dots
+  (`particleDash()` in `src/lib/driftView.ts`: Fine small and close, Drops streaks further apart).
+  The knob card is the size it was; the screen 30 px shorter. Not on the phone yet. Saved in
+  `drift.sound` as `particle` and `grain` (a sound saved before: 0, Fine); the six presets don't
+  use it; the dice draws it last, in a fifth of the rolls (Fine 30–70 %, Drops 60–100 %); 0
+  doesn't count when a sound is matched, whatever its grains. Browser tests: the controls, saved,
+  one undo step, the dots; exports (10 ms windows: the plain chord steady, a third of Fine's
+  silent, most of Drops', about as loud, the stems adding up).
 - **Pattern Tools** are dimmed on Drift (a note says why). **The Melody Maker stays live** (its
   key and scale move the plates), with only Generate dimmed.
 - **The rail**: a Drift row (its screens may shrink to 26 px and its gaps are 3 and 5 px, so it's
@@ -1771,7 +1798,7 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   Level and Pedals (the reverb send) and meter. MIDI learn: `drift.level`, `drift.pedals`,
   `drift.cutoff`, `drift.spread`, `drift.voices`, `drift.drift`, `drift.wave`, `drift.attack`,
   `drift.release` (68 knobs; 67 since PR 126 took PRE off the reverb; 68 again with Motion's
-  `drift.motionDepth`, PR 137; 69 with Pulse's `drift.pulseDepth`, PR 138).
+  `drift.motionDepth`, PR 137; 69 with Pulse's `drift.pulseDepth`, PR 138; 70 with Particle's `drift.particle`, PR 154).
 - **Saved** as the snapshot's `drift` { sound: { voices, drift, wave, spread, cutoff, attack,
   release }, muted, level, pedals, length, chords: 8 bars × 6 booleans } (`driftSnapshot()`,
   `applyDrift()`: values kept in their ranges, damaged chords nothing held). A project from
@@ -2155,7 +2182,7 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
 
 ### MIDI learn
 - A controller's knobs turn the app's knobs. Learn (in the MIDI toolbar, once an input is
-  chosen) starts learn mode: the 69 learnable knobs (Drift's Pulse depth since PR 138; Drift's Motion depth since PR 137; the reverb's PRE gone since PR 126; Drift's 9 since PR 122: the rail's Level and Pedals, the X/Y pad's Filter and Spread, Voices, Drift, Wave, Attack and Release; Drums' 14 since PR 119: each slot's Tune, Decay and Level, and the rail's Level and Pedals; the rail's two Pedals since PR 116, Bass's eight since PR 115; 31 after PR 77 made Unison's Voices keys, 33 with the tape pedal's two, 32 since PR 92 hid the Step Sequencer's Vol, 33 again with the sample's Length, PR 100, 34 with the reverb's PRE, PR 103, 35 with the rail's Rhythm level, PR 108, which is `synth.volume` again; the reverb's DECAY knob is SWELL while REV is on, PR 105) get a dashed outline and a badge ("CC 21",
+  chosen) starts learn mode: the 70 learnable knobs (Drift's Particle since PR 154; Drift's Pulse depth since PR 138; Drift's Motion depth since PR 137; the reverb's PRE gone since PR 126; Drift's 9 since PR 122: the rail's Level and Pedals, the X/Y pad's Filter and Spread, Voices, Drift, Wave, Attack and Release; Drums' 14 since PR 119: each slot's Tune, Decay and Level, and the rail's Level and Pedals; the rail's two Pedals since PR 116, Bass's eight since PR 115; 31 after PR 77 made Unison's Voices keys, 33 with the tape pedal's two, 32 since PR 92 hid the Step Sequencer's Vol, 33 again with the sample's Length, PR 100, 34 with the reverb's PRE, PR 103, 35 with the rail's Rhythm level, PR 108, which is `synth.volume` again; the reverb's DECAY knob is SWELL while REV is on, PR 105) get a dashed outline and a badge ("CC 21",
   or "CC 7 ch 3" off channel 1) for the controller knob they follow, and a bar at the bottom of
   the screen says what to do (with Clear all and Done; a spacer under the page lets the last
   knobs scroll clear of it). Click a knob (or Enter on it) to arm it, then turn a controller
@@ -3295,18 +3322,9 @@ existing controls (plain names, as RND → Random), and each feature goes where 
 a Quantum section. Its first items were 27 (phone fixes), PR 144, 28 (desktop polish),
 PR 145, 29 (the drum kit), PR 146, 30 (patterns without Gallop), PR 147, 31 (the XY scope),
 PR 148, 32 (Play and REC, Record a take), PR 149, 33 (the pad pop-up), PR 150, 34 (drum
-variations), PR 151, and 35 (the Song dice), PR 152.
-
-36. **Sound audition page** for the quantum sounds, then a PR for each one picked: **Spiral** (a
-    frequency shift of a fraction of a Hz mixed with the sound: notches drifting up or down
-    forever, a barber pole; one bipolar knob, left falls (red), right rises (blue), the middle
-    off, maybe Depth; where it sits by mockups: the lo-fi deck, a small pedal, or the delay),
-    **Wave ↔ particle** on Drift (each voice broken into short grains towards Particle, seeded;
-    the swarm's lines into dots), **ψ** (a Schrödinger wave: a packet bouncing in a potential,
-    each cycle of the sound ψ at a moment; in a double well it tunnels back and forth; rendered
-    once and played like the Sample wave; where it sits on the full Waveforms card to decide),
-    **Collider** (one machine ring-modulating another: heard only where both sound) and
-    **Chirp** (a kit sound shaped like a gravitational wave: rising ever faster, then ringing).
+variations), PR 151, 35 (the Song dice), PR 152, and 36 (an audition page of the quantum
+sounds: Wave ↔ particle on Drift was built, PR 154; Spiral, Collider and Chirp dropped, ψ a
+Maybe), PR 154.
 
 26. **Major-version upgrades** (Vite 8, Pinia 4, Vitest 5; Playwright too, see "Commands"), each as
     its own PR, last, or sooner if Vite 7 stops getting fixes or `npm audit` needs a new major.
@@ -3354,7 +3372,12 @@ Maybe (the maintainer's answer in the review, or earlier; ask before starting on
   visualiser for a launch video: the chain folded into a square by a Moore curve, whose
   quadrants are bars, beats and steps); Horizon (hold a button and the mix slows, drops and
   freezes; live only, so with Record a take); half-life repeats (a roll speeding up like a
-  bouncing ball). Dropped: fractal melodies (Nørgård's series: no tonal goal), Coherence and
+  bouncing ball); **ψ** (after the audition, the maintainer unsure: a Schrödinger packet in a
+  double well, tunnelling back and forth, as a wave shape; Claude's advice was to drop it, or at
+  most render it once and load it into the Sample strip as a recording, with no new wave tile).
+  Dropped after the audition (item 36, the maintainer's call): **Spiral** (a frequency shift:
+  heard as a phaser), **Collider** (a ring modulator between machines) and **Chirp** (a kit sound).
+  Dropped: fractal melodies (Nørgård's series: no tonal goal), Coherence and
   Collapse, entangled steps, interference between two patterns, Doppler, Singularity, Geodesic,
   a Quantum section or fifth machine, a quantum theme, renaming controls, real quantum
   hardware. Names not to use for a feature: Blackhole (Eventide), Entanglement (Dillon
@@ -3639,6 +3662,7 @@ Done:
 | 151 | Drum variations (the plan's item 34; option A of two mockups, "marks in the rubber"): each Drums step can have **Repeats** (×1–×4 quick hits), a **Chance** (100, 75, 50, 25 % of the bars), **Every** (every bar, bar 1 or 2 of every 2, bar 1 or 4 of every 4: a crash on a phrase's downbeat, a fill on its last bar) and **Ghost** (30 %, half the time), shown on its cell (×3, a speckled cloud, squares for its bar, a dashed outline); Repeats ×1–×4 and Ghost brushes paint them along a row; a step's ⋮ (on hover) or a right-click opens its pop-up in item 33's design; the phone's hold sheet has them too. A chance is a fixed roll per bar from Play, so every Play goes the same way and the export, its stems and its MIDI file play what was heard; REV and Drift's Duck follow the real hits; saved per pattern slot, each list only when used. |
 | 152 | The Song dice (the plan's item 35): a dice beside the rail's Copy makes a short song from the pattern showing, kept as A (an empty one rolled first): B, C and D and the chain, turned on, one undo step. A roll picks a form, Four chords (I–V–vi–IV, minor i–VI–III–VII), Two chords with a breakdown, Blues (the 12-bar in 8 cells) or Build & drop, and per slot a chord and an energy: the Synth and Bass moved to the chord by steps of the scale, then an answer (the second half ending on the chord's root), a lift (an octave up, open hats), a breakdown (the kick or every drum out, the bass out or one soft held note, the Synth thinner, softer, on a softer wave), a build (a snare roll and the bass's eighths getting louder) or a fill. Drift, while it holds a chord, follows the chain bar by bar (IV and vi as the notes its plates share). The caption names it for 4 s; while Chain is on a roll starts from the chain's first cell. |
 | 153 | Fix: PR 152's deploy stopped at its checks: item 34's phone test (a held drum step's sheet at 568 × 320) timed out. Right after the window was made 568 px wide it read the Hat cell's place while the rows still showed sixteen steps; a moment later they show eight (under 700 px), so the hold landed on step 2 and step 3's sheet never opened (4 runs in 10 here). The test waits for the 1–8 \| 9–16 switch, which comes with the eight-step rows, before holding (20 runs in 20). The app was fine. |
+| 154 | Wave ↔ particle on Drift (the plan's item 36; the audition page of the quantum sounds picked it, both its A, fine grains, and C, drops): the held chord broken into grains, after Drift's filter, the left and right each in a grain stream of its own (fixed seeds, so the same live and exported; linear, so the stems add up); a **Wave ↔ particle** mini knob (MIDI-learnable, 70 knobs) and **Fine \| Drops** keys under the swarm's screen, whose lines turn to dots; saved with Drift's sound (older sounds: 0), drawn last by the dice. Spiral, Collider and Chirp dropped, ψ a Maybe. |
 | 141 | The phone's Pads page (the plan's item 23; option B of three mockups): its right-hand column's controls 44 px tall (40 on a phone 320 px tall; 19 to 28 px buttons before), the steppers' arrows on every phone; a **channel strip** at its top, the same on every machine: the LED and name (on / off), a Level slider, the meter; Oct, Shift, Reverse and Humanize (Drift: Bars and Copy) in an **Edit** sheet with big named buttons. The top bar no longer moves when the page changes: the scope and the tiny pads are both 70 px wide (the maintainer's catch). |
 | 140 | The phone's menu and tabs (the plan's item 22; option C of three mockups, the tabs the maintainer's idea): ☰ at the top bar's left end opens the menu as the whole screen: the name, Save and ✕ on top, eight big tiles (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view, Reset…) over the theme, and the saved projects beside them, always shown (a tap opens one, 🗑 deletes); no more File menu inside a drawer. The scope shows on the Pads page only and the tiny pads on the others, and the tabs are tighter, so they read Pads, Sound, Mod, FX, Key at every width (P S M F K on smaller phones before), with an icon beside each on the larger phones. |
 | 139 | Drift's Octave and Voicing (the plan's item 21): Octave −1 / 0 / +1 moves the chord; Voicing Close (as the plates stack, as before), Open (every other note an octave up) or Low root (the chord's root doubled an octave down); both engines, the previews and the MIDI file, by runs of pitches so a shared note still carries on; keys in a "Chord" group beside In bars; saved with Drift's sound (older projects: 0, Close), drawn last by the dice. |

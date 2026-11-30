@@ -20,7 +20,7 @@ import { sampleBuffer, type SampleData } from "../sample";
 import { bassNotesForBar, playBassNote, type BassPattern, type BassSounding, type BassVoice } from "../bass";
 import { DRUM_SLOTS, drumHitsForBar, playDrumHit, type DrumRow, type DrumSounding } from "../drums";
 import { soundBuffer } from "../drumKit";
-import { createDriftFilter, driftNoteRuns, playDriftNote, type DriftVoice } from "../drift";
+import { createDriftFilter, createParticleGate, driftNoteRuns, playDriftNote, type DriftVoice } from "../drift";
 import { motionAt, motionOn, motionParams, MOTION_POINTS_PER_STEP, padX, rampTo, type DriftMotion } from "../driftMotion";
 import { applyPulse, duckHits, pulseOn, pulseStepEvents, releasePulse } from "../driftPulse";
 import { seededRandom } from "../../lib/random";
@@ -620,7 +620,12 @@ export function scheduleStepSequencer(
 		send.gain.value = clamp01(d.pedals);
 		// Pulse (the plan's item 20), after the level, as live
 		const pulse = ctx.createGain();
-		filter.connect(level).connect(pulse);
+		// Wave ↔ particle (the plan's item 36), after the filter, from the render's start, as live from Play
+		const particle = createParticleGate(ctx);
+		particle.set({ particle: d.voice.particle ?? 0, grain: d.voice.grain ?? 'fine' }, 0, false);
+		particle.start(t0);
+		filter.connect(particle.input);
+		particle.output.connect(level).connect(pulse);
 		if (isDry('drift')) pulse.connect(dryAround);
 		else {
 			pulse.connect(dryOut);

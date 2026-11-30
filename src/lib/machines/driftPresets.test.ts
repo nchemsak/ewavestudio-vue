@@ -93,6 +93,32 @@ describe('Drift sounds', () => {
 		expect(driftSoundKey(driftVoice(d))).not.toBe(base);
 	});
 
+	it('the dice draws Wave ↔ particle last: about a fifth of the rolls, Fine and Drops among them', () => {
+		const r = seededRandom(9);
+		const grains = new Set<string>();
+		let n = 0;
+		for (let i = 0; i < 800; i++) {
+			const v = randomDriftSound(r);
+			if (v.particle > 0) {
+				n++; grains.add(v.grain);
+				expect(v.particle).toBeGreaterThanOrEqual(v.grain === 'drops' ? 0.6 : 0.3);
+				expect(v.particle).toBeLessThanOrEqual(v.grain === 'drops' ? 1 : 0.7);
+			} else expect(v.grain).toBe('fine');
+		}
+		expect(n).toBeGreaterThan(110);
+		expect(n).toBeLessThan(210);
+		expect(grains.size).toBe(2);
+	});
+
+	it('Particle 0 doesn\'t count when matching a sound, whatever its grains', () => {
+		const d = createDrift();
+		const base = driftSoundKey(driftVoice(d));
+		d.grain = 'drops';
+		expect(driftSoundKey(driftVoice(d))).toBe(base);
+		d.particle = 0.5;
+		expect(driftSoundKey(driftVoice(d))).not.toBe(base);
+	});
+
 	it('Motion with Depth 0 doesn\'t count when matching a sound', () => {
 		const d = createDrift();
 		const base = driftSoundKey(driftVoice(d));

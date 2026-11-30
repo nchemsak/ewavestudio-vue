@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { chordLabel, driftHasNotes, driftRootMidi, driftRuns, heldInBar, plateHz, platePitchClasses, plateSemitones, plateSpelling, swarmLayout, waveHarmonics } from './drift';
+import { chordLabel, driftHasNotes, driftRootMidi, driftRuns, GRAIN_MAKEUP_MAX, grainEnvelope, heldInBar, plateHz, platePitchClasses, plateSemitones, plateSpelling, swarmLayout, waveHarmonics } from './drift';
+import { seededRandom } from '../lib/random';
 
 const H = (on: number[]) => Array.from({ length: 6 }, (_, k) => on.includes(k));
 const chords = (bars: number[][]) => Array.from({ length: 8 }, (_, b) => H(bars[b] ?? []));
@@ -89,4 +90,39 @@ describe('Drift: the swarm', () => {
 		expect(soft[3]).toBeCloseTo(1 / 27, 6);
 		expect(soft[0]).toBe(0);
 	});
+});
+
+describe('Drift: Wave ↔ particle\'s grains', () => {
+	const RATE = 8000, N = RATE * 8;
+	const stats = (e: Float32Array) => {
+		let p = 0, max = 0, zeros = 0;
+		for (const x of e) { p += x * x; max = Math.max(max, x); if (x === 0) zeros++; }
+		return { rms: Math.sqrt(p / e.length), max, gaps: zeros / e.length };
+	};
+	it('are the same for the same seed, different for another', () => {
+		const a = grainEnvelope('fine', N, RATE, seededRandom(3)), b = grainEnvelope('fine', N, RATE, seededRandom(3));
+		const c = grainEnvelope('fine', N, RATE, seededRandom(4));
+		expect(a).toEqual(b);
+		expect(a).not.toEqual(c);
+	});
+	it('Fine: as loud on average as the plain swarm, many short grains with gaps between', () => {
+		const s = stats(grainEnvelope('fine', N, RATE, seededRandom(1)));
+		expect(s.rms).toBeCloseTo(1, 2);
+		expect(s.max).toBeLessThanOrEqual(GRAIN_MAKEUP_MAX);
+		expect(s.gaps).toBeGreaterThan(0.15);
+		expect(s.gaps).toBeLessThan(0.7);
+	});
+	it('Drops: fewer grains, each rising at once and falling away, mostly silence, at most 3 times as loud', () => {
+		const e = grainEnvelope('drops', N, RATE, seededRandom(1));
+		const s = stats(e);
+		expect(s.max).toBeCloseTo(GRAIN_MAKEUP_MAX, 1);
+		expect(s.rms).toBeLessThan(1);
+		expect(s.rms).toBeGreaterThan(0.5);
+		// a drop's onset: from nothing to near its top within 3 ms
+		let onsets = 0;
+		for (let i = 1; i < e.length - 30; i++) if (e[i - 1] === 0 && e[i] > 0 && e[i + 24] > 0.8 * e.slice(i, i + 40).reduce((m, x) => Math.max(m, x), 0)) onsets++;
+		expect(onsets).toBeGreaterThan(20); // about 6 a second over 8 s, some overlapping
+		expect(onsets).toBeLessThan(60);
+	});
+
 });

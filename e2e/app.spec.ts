@@ -5311,7 +5311,7 @@ test("MIDI learn: a controller knob turns the knob it's linked to, along its ran
 	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeHidden();
 	await openSettings(page);
 	await expect(learn).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.locator('.knob-wrapper.midi-learnable')).toHaveCount(69); // Bass's eight since PR 115, the rail's Pedals since PR 116, Drums' 14 since PR 119, Drift's 9 since PR 122, less the reverb's PRE since PR 126, Drift's Motion depth since PR 137, its Pulse depth since PR 138
+	await expect(page.locator('.knob-wrapper.midi-learnable')).toHaveCount(70); // Bass's eight since PR 115, the rail's Pedals since PR 116, Drums' 14 since PR 119, Drift's 9 since PR 122, less the reverb's PRE since PR 126, Drift's Motion depth since PR 137, its Pulse depth since PR 138, its Particle since item 36
 	await cutoff.click();
 	await expect(cutoff).toHaveClass(/\bmidi-armed\b/);
 	await expect(bar).toContainText('Cutoff: turn a knob on your controller.');
@@ -9503,4 +9503,73 @@ test('Drift\'s Octave and Voicing: keys beside In bars, saved, one undo step; th
 	const one = await exportAudio(page, { bars: 1, ending: 'With tail', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: false });
 	expect(wavPitchHz(one.bytes, 0.8, 1.6)).toBeGreaterThan(428);
 	expect(wavPitchHz(one.bytes, 0.8, 1.6)).toBeLessThan(452);
+});
+
+test('Drift\'s Wave ↔ particle: a mini knob and Fine | Drops under the swarm\'s screen, saved, one undo step; the lines turn to dots', async ({ page }) => {
+	await page.getByRole('button', { name: 'Show Drift' }).click();
+	const group = page.getByRole('group', { name: 'Drift wave or particle' });
+	await expect(group.getByRole('radio')).toHaveText(['Fine', 'Drops']);
+	await expect(group.getByRole('radio', { name: 'Fine' })).toHaveAttribute('aria-checked', 'true');
+	const knob = page.getByRole('slider', { name: 'Particle' });
+	await expect(knob).toHaveAttribute('aria-valuetext', 'Off: a wave');
+	// The knob card is the size it was
+	const card = await page.locator('.df-knobcard').boundingBox();
+	await page.getByRole('button', { name: /Rise/ }).first().click();
+	await page.waitForTimeout(SETTLED);
+	await expect(page.locator('.df-line').first()).not.toHaveAttribute('style', /dasharray/);
+	await knob.focus();
+	for (let i = 0; i < 5; i++) await page.keyboard.press('Shift+ArrowUp');
+	await page.waitForTimeout(SETTLED);
+	await group.getByRole('radio', { name: 'Drops' }).click();
+	await page.waitForTimeout(SETTLED);
+	await expect(page.locator('.df-line').first()).toHaveAttribute('style', /dasharray/);
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	expect(data.drift.sound).toMatchObject({ particle: 0.5, grain: 'drops' });
+	expect(await page.locator('.df-knobcard').boundingBox()).toEqual(card);
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(group.getByRole('radio', { name: 'Fine' })).toHaveAttribute('aria-checked', 'true');
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(knob).toHaveAttribute('aria-valuetext', 'Off: a wave');
+});
+
+test('Drift\'s Wave ↔ particle in the export: 0 a steady chord, Fine and Drops break it into grains, about as loud; the stems still add up', async ({ page }) => {
+	await setTempo(page, 120);
+	const held = [[0, 2, 4], [0, 2, 4], [0, 2, 4], [0, 2, 4]];
+	const render = async () => unzip((await exportAudio(page, { bars: 4, ending: 'Loop', mix: true, stems: false, machineStems: true, midi: false, oneShot: false, normalize: false })).bytes);
+	const get = (files: Record<string, Buffer>, part: string) => files[Object.keys(files).find((k) => k.endsWith(`_${part}.wav`))!];
+	// 10 ms windows over bars 2–4 (bar 1 fades in): how loud on average, and the share of them
+	// under a tenth of that (the gaps between grains)
+	const grains = (wav: Buffer) => {
+		const rms: number[] = [];
+		for (let t = 2; t < 7.99; t += 0.01) rms.push(wavWindow(wav, t, t + 0.01).rms);
+		const mean = Math.sqrt(rms.reduce((a, x) => a + x * x, 0) / rms.length);
+		return { mean, gaps: rms.filter((x) => x < mean * 0.1).length / rms.length, swing: Math.max(...rms) / mean };
+	};
+	const setup = (particle: number, grain: string) => (d: any) => {
+		Object.assign(d.drift.sound, { attack: 0.25, release: 0.25, spread: 0.5, drift: 0.3, cutoff: 3000, particle, grain });
+		d.drift.pedals = 0;
+	};
+	await importDrift(page, 'Wave', held, setup(0, 'fine'));
+	const wave = grains(get(await render(), 'mix'));
+	await importDrift(page, 'Fine', held, setup(1, 'fine'));
+	const fine = grains(get(await render(), 'mix'));
+	await importDrift(page, 'Drops', held, setup(1, 'drops'));
+	const dropsFiles = await render();
+	const drops = grains(get(dropsFiles, 'mix'));
+	// The plain chord is steady; grains come and go; Drops more than Fine
+	expect(wave.gaps).toBe(0);
+	expect(wave.swing).toBeLessThan(2);
+	expect(fine.gaps).toBeGreaterThan(0.15);
+	expect(drops.gaps).toBeGreaterThan(fine.gaps + 0.2);
+	expect(drops.swing).toBeGreaterThan(fine.swing);
+	// About as loud on average (Fine as the plain chord, Drops about 4 dB under: its grains are capped at 3 times the level)
+	for (const g of [fine, drops]) {
+		expect(g.mean).toBeGreaterThan(wave.mean * 0.6);
+		expect(g.mean).toBeLessThan(wave.mean * 1.7);
+	}
+	// The machine stems add up (Drift's is all of it)
+	const d = wavSamples(get(dropsFiles, 'drift')).samples, m = wavSamples(get(dropsFiles, 'mix')).samples;
+	let worst = 0;
+	for (let i = 0; i < m.length; i++) worst = Math.max(worst, Math.abs(d[i] - m[i]));
+	expect(worst).toBeLessThan(1e-3);
 });

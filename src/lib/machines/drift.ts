@@ -9,7 +9,7 @@
 // key or scale moves them with it.
 
 import { reactive } from 'vue';
-import { clampOctave, clampVoicing, DRIFT_LENGTHS, DRIFT_MAX_BARS, DRIFT_PLATES, DRIFT_RANGES, type DriftVoice } from '../../audio/drift';
+import { clampGrain, clampOctave, clampVoicing, DRIFT_LENGTHS, DRIFT_MAX_BARS, DRIFT_PLATES, DRIFT_RANGES, type DriftVoice } from '../../audio/drift';
 import { clampRate, clampShape, type DriftMotion } from '../../audio/driftMotion';
 import { clampPulseMode } from '../../audio/driftPulse';
 
@@ -17,7 +17,7 @@ export type DriftSoundKey = keyof DriftVoice;
 // The knobs' numbers (kept within DRIFT_RANGES on load); Motion's three are loaded on their own
 type DriftNumberKey = 'voices' | 'drift' | 'wave' | 'spread' | 'cutoff' | 'attack' | 'release';
 const DRIFT_NUMBER_KEYS: readonly DriftNumberKey[] = ['voices', 'drift', 'wave', 'spread', 'cutoff', 'attack', 'release'];
-export const DRIFT_SOUND_KEYS: readonly DriftSoundKey[] = [...DRIFT_NUMBER_KEYS, 'motionShape', 'motionRate', 'motionDepth', 'pulseMode', 'pulseDepth', 'octave', 'voicing'];
+export const DRIFT_SOUND_KEYS: readonly DriftSoundKey[] = [...DRIFT_NUMBER_KEYS, 'motionShape', 'motionRate', 'motionDepth', 'pulseMode', 'pulseDepth', 'octave', 'voicing', 'particle', 'grain'];
 
 export type Drift = DriftVoice & {
 	muted: boolean;
@@ -33,6 +33,7 @@ export const DRIFT_DEFAULTS: DriftVoice = {
 	motionShape: 'circle', motionRate: 4, motionDepth: 0,
 	pulseMode: 'off', pulseDepth: 0.7,
 	octave: 0, voicing: 'close',
+	particle: 0, grain: 'fine',
 };
 export const DRIFT_LEVEL_DEFAULT = 0.6;
 export const DRIFT_PEDALS_DEFAULT = 0.6;
@@ -129,6 +130,9 @@ export function applyDrift(d: Drift, s: any) {
 		// Octave and Voicing (the plan's item 21): likewise, 0 and Close for a sound saved before
 		d.octave = clampOctave(snd.octave ?? DRIFT_DEFAULTS.octave);
 		d.voicing = clampVoicing(snd.voicing ?? DRIFT_DEFAULTS.voicing);
+		// Wave ↔ particle (the plan's item 36): likewise, the plain swarm (0, Fine) for a sound saved before
+		d.particle = num(snd.particle) ? clamp(snd.particle, 0, 1) : DRIFT_DEFAULTS.particle;
+		d.grain = clampGrain(snd.grain ?? DRIFT_DEFAULTS.grain);
 	}
 	if (typeof s.muted === 'boolean') d.muted = s.muted;
 	if (num(s.level)) d.level = clamp(s.level, 0, 1);
