@@ -38,9 +38,11 @@ describe('share links', () => {
         const busy = fresh();
         changeEverything(busy);
         const busyCode = await encodeShare(buildSharePayload('Busy', buildSnapshot(busy)));
-        // About 1.2 and 1.3 kB when written
+        // About 1.2 and 1.3 kB when written; the busy one about 2.6 kB since item 34, every
+        // Drums step's variations set (a factory project's link didn't grow: an unused
+        // variation isn't saved)
         expect(code.length).toBeLessThan(2000);
-        expect(busyCode.length).toBeLessThan(2500);
+        expect(busyCode.length).toBeLessThan(3000);
     });
 
     it('shares "Untitled" as no name, so the recipient\'s Save asks for one', async () => {

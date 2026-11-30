@@ -4,6 +4,7 @@ import { patternToMidi, midiNoteOf, notesInRange, midiToHz, PPQ, STEP_TICKS, dru
 import { zipFiles, crc32 } from './zip';
 import { safeName, keyLabel, exportNames } from './names';
 import { seededRandom } from '../random';
+import { drumRow } from '../../audio/drums';
 
 const ch = (...v: number[]) => Float32Array.from(v);
 
@@ -159,7 +160,7 @@ describe('the MIDI file', () => {
 	});
 
 	it('Drums on channel 10: General MIDI notes per sound (by place for a kept one), a 16th long, swung, muted slots left out, a row per bar with the chain', () => {
-		const row = (on: number[], v = 1) => ({ steps: steps(on), velocities: Array(16).fill(v) });
+		const row = (on: number[], v = 1) => drumRow(16, steps(on), Array(16).fill(v));
 		const rows = [row([0, 8]), row([4, 12], 0.5), row([2]), row([1, 3])];
 		const m = readMidi(patternToMidi({ ...base, active: steps([]), swing: 0.5, drums: { rows, muted: [false, false, false, true] } }));
 		const drums = m.notes.filter((n) => n.channel === 9).map((n) => [n.on, n.off - n.on + 1, n.note, n.velocity]);
@@ -173,6 +174,17 @@ describe('the MIDI file', () => {
 		// The chain: bar 2 plays the second set of rows
 		const m2 = readMidi(patternToMidi({ ...base, active: steps([]), bars: 2, drums: { rows, barRows: [[row([0]), row([]), row([]), row([])], [row([]), row([]), row([]), row([15])]] } }));
 		expect(m2.notes.filter((n) => n.channel === 9).map((n) => [n.on / T, n.note])).toEqual([[0, 36], [31, 42]]);
+		// Item 34: a step's repeats, each its share of the step; bar 2 of 2; a ghost at 30 %
+		const v = [row([0]), row([4]), row([]), row([8])];
+		v[0].every[0] = '2/2';
+		v[1].ghosts[4] = true;
+		v[3].repeats[8] = 4;
+		const m4 = readMidi(patternToMidi({ ...base, active: steps([]), bars: 2, drums: { rows: v } }));
+		const d4 = m4.notes.filter((n) => n.channel === 9);
+		expect(d4.filter((n) => n.note === 36).map((n) => n.on / T)).toEqual([16]);
+		expect(d4.filter((n) => n.note === 42).map((n) => [n.on, n.off - n.on + 1])).toEqual(
+			[0, 1].flatMap((b) => [0, 1, 2, 3].map((h) => [(b * 16 + 8) * T + h * T / 4, T / 4])));
+		expect(d4.filter((n) => n.note === 38).every((n) => n.velocity === Math.round(0.3 * 127))).toBe(true);
 	});
 
 	it('the chain: each bar plays its own pattern, round again', () => {

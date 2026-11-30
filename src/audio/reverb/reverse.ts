@@ -17,7 +17,7 @@
 // This file is pure (unit-tested): the lengths, the timing and the impulse response's samples.
 
 import { bassPlan, type BassPattern } from '../bass';
-import type { DrumRow } from '../drums';
+import { drumStepHits, type DrumRow } from '../drums';
 
 export type SwellOption = { id: string; label: string; steps: number | null }; // steps: 1/16 notes
 
@@ -81,7 +81,8 @@ export function revIrSeconds(swellS: number): number {
 export type RevMachines = {
 	rhythm?: { steps: readonly boolean[]; velocities?: readonly number[]; muted?: boolean; pedals?: number };
 	bass?: { pattern: BassPattern; muted?: boolean; pedals?: number };
-	drums?: { rows: readonly DrumRow[]; slotMuted?: readonly boolean[]; muted?: boolean; pedals?: number };
+	// `bar`: which bar (0 = the first), for the steps' Every and Chance (item 34)
+	drums?: { rows: readonly DrumRow[]; slotMuted?: readonly boolean[]; muted?: boolean; pedals?: number; bar?: number };
 };
 
 const throughPedals = (m: { muted?: boolean; pedals?: number } | undefined) =>
@@ -104,7 +105,7 @@ export function pedalHitSteps(m: RevMachines, n: number): boolean[] {
 	if (throughPedals(d)) {
 		d.rows.forEach((row, slot) => {
 			if (d.slotMuted?.[slot] || !row) return;
-			for (let i = 0; i < n; i++) if (row.steps[i] && (row.velocities[i] ?? 1) > 0) hits[i] = true;
+			for (let i = 0; i < n; i++) if (drumStepHits(row, i, slot, d.bar ?? 0, 0, 1).length) hits[i] = true;
 		});
 	}
 	return hits;

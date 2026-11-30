@@ -10,6 +10,7 @@
 //   curve: most of the way in the first 40 %) by the next hit or a beat, whichever is sooner.
 // Linear (a gain), so Drift's stems still add up. Pure, unit-tested.
 
+import { drumStepPlays, drumStepRepeats, type DrumRow } from './drums';
 import { stepSpan } from './ratchet';
 import { nextHitGaps, stepTime } from './reverb/reverse';
 
@@ -63,9 +64,10 @@ export function pulseStepEvents(mode: PulseMode, depth: number, i: number, len: 
 	];
 }
 
-/** Slot 1's hits that sound: its steps that are on, at a velocity above 0, while it's unmuted */
-export function duckHits(row: { steps: readonly boolean[]; velocities: readonly number[] } | undefined, muted: boolean, len: number): boolean[] {
-	return Array.from({ length: len }, (_, i) => !muted && !!row?.steps[i] && (row.velocities[i] ?? 1) > 0);
+/** Slot 1's hits in bar `bar` (0 = the first): its steps that are on and play that bar (their
+ * Every, Chance and Ghost: item 34), at a velocity above 0, while it's unmuted */
+export function duckHits(row: DrumRow | undefined, muted: boolean, len: number, bar = 0): boolean[] {
+	return Array.from({ length: len }, (_, i) => !muted && !!row?.steps[i] && drumStepRepeats(row, i, 0, 1).length > 0 && drumStepPlays(row, i, 0, bar));
 }
 
 /**

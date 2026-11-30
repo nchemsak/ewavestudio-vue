@@ -5,7 +5,7 @@
 // else (not the mutes, not the kept sounds); a pattern sets the four rows only. Pure (no Vue),
 // unit-tested.
 
-import { DRUM_RANGES, DRUM_SLOTS, FACTORY_KIT, type DrumRow, type KitId } from '../../audio/drums';
+import { DRUM_RANGES, DRUM_SLOTS, FACTORY_KIT, drumRow, hasVariation, type DrumRow, type KitId } from '../../audio/drums';
 import type { DrumSlot } from './drums';
 import { bassPlan, type BassPattern } from '../../audio/bass';
 
@@ -111,16 +111,16 @@ export function followBass(p: BassPattern, n = 16): [number, number][][] {
 export function drumRowsFrom(rows: [number, number][][], n = 16): DrumRow[] {
 	return Array.from({ length: DRUM_SLOTS }, (_, k) => {
 		const hits = new Map((rows[k] ?? []).filter(([s]) => s >= 0 && s < n));
-		return {
-			steps: Array.from({ length: n }, (_, i) => hits.has(i)),
-			velocities: Array.from({ length: n }, (_, i) => hits.get(i) ?? 1),
-		};
+		return drumRow(n, Array.from({ length: n }, (_, i) => hits.has(i)), Array.from({ length: n }, (_, i) => hits.get(i) ?? 1));
 	});
 }
 
-/** A key to compare rows by (rounded, so a saved pattern matches the one applied) */
+/** A key to compare rows by (rounded, so a saved pattern matches the one applied); a step's
+ * variations count (item 34), so a pattern with some isn't the preset any more */
 export function drumRowsKey(rows: DrumRow[]): string {
-	return JSON.stringify(rows.map((r) => r.steps.map((on, i) => (on ? Math.round((r.velocities[i] ?? 1) * 1000) : 0))));
+	return JSON.stringify(rows.map((r) => r.steps.map((on, i) => (!on ? 0
+		: hasVariation(r, i) ? `${Math.round((r.velocities[i] ?? 1) * 1000)}:${r.repeats[i]}:${r.chances[i]}:${r.every[i]}:${r.ghosts[i] ? 1 : 0}`
+			: Math.round((r.velocities[i] ?? 1) * 1000)))));
 }
 
 // The dice START

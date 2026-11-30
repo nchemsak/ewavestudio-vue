@@ -34,6 +34,7 @@ import { BASS_FIELDS, chainFrom, emptyChain, emptySlots, slotFromLane, slotIndex
 import { applyBassSound, bassSoundSnapshot, BASS_LEVEL_DEFAULT, resetBassSound, type BassLane, type BassSettings } from '../machines/bass';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../../audio/bass';
 import { applyDrums, drumsSnapshot, resetDrums, type Drums } from '../machines/drums';
+import { fitDrumRow } from '../../audio/drums';
 import { applyDrift, driftSnapshot, resetDrift, type Drift } from '../machines/drift';
 import { applyMix, mixSnapshot, resetMix, type MachineMix } from '../machines/mix';
 export type { Wave };
@@ -894,13 +895,7 @@ export function drumsFromOldLanes(drums: Drums, lanes: any[], n: number) {
 	for (const lane of lanes) {
 		const row = OLD_LANE_ROWS[lane?.name];
 		if (row === undefined || !Array.isArray(lane.steps) || !lane.steps.some(Boolean)) continue;
-		drums.rows[row] = {
-			steps: Array.from({ length: n }, (_, i) => lane.steps[i] === true),
-			velocities: Array.from({ length: n }, (_, i) => {
-				const v = lane.velocities?.[i];
-				return typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1;
-			}),
-		};
+		drums.rows[row] = fitDrumRow({ steps: lane.steps, velocities: lane.velocities }, n);
 		if (lane.muted === true) drums.slots[row].muted = true;
 	}
 }

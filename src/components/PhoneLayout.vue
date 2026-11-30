@@ -72,11 +72,13 @@
 								:aria-label="`Pick ${ctx.drumNames[k]}`" @click="ctx.drumPick = k">{{ ctx.drumNames[k] }}</button>
 						</div>
 						<button v-for="i in shownSteps" :key="i" type="button" class="pl-dcell"
-							:class="{ on: row.steps[i], beat: i % 4 === 0, now: ctx.isPlaying && i === ctx.currentStep, dim: ctx.drumSlots[k].muted }"
-							:style="row.steps[i] ? { '--v': `${Math.round((row.velocities[i] ?? 1) * 100)}%` } : undefined"
+							:class="{ on: row.steps[i], beat: i % 4 === 0, now: ctx.isPlaying && i === ctx.currentStep, dim: ctx.drumSlots[k].muted, chancy: row.steps[i] && (row.ghosts[i] || row.chances[i] < 100) }"
+							:style="row.steps[i] ? { '--v': `${Math.round((row.ghosts[i] ? GHOST_VEL : (row.velocities[i] ?? 1)) * 100)}%` } : undefined"
 							:aria-pressed="row.steps[i] ? 'true' : 'false'" :aria-label="`${ctx.drumNames[k]}, step ${i + 1}`"
 							:data-r="k" :data-i="i" @pointerdown="padDown(i, $event, +k)" @click.prevent @contextmenu.prevent
-							@keydown.enter.prevent="setOn(+k, i, !row.steps[i])"><span class="pl-dfill"></span><span class="pl-dnum">{{ i + 1 }}</span></button>
+							@keydown.enter.prevent="setOn(+k, i, !row.steps[i])"><span class="pl-dfill"></span><span class="pl-dnum">{{ i + 1 }}</span>
+							<DrumMarks v-if="row.steps[i]" :repeats="row.repeats[i]" :chance="row.chances[i]" :every="row.every[i]" :ghost="row.ghosts[i]"
+								:vel="row.velocities[i] ?? 1" :seed="+k * 31 + i" /></button>
 					</div>
 				</div>
 				<div v-else class="pl-pads" role="group" aria-label="Steps" @pointermove="padMove">
@@ -283,24 +285,25 @@
 				<input id="pl-dvel" class="pl-vel" type="range" min="0.05" max="1" step="0.01"
 					:value="ctx.drumRows[heldRow].velocities[held]" @input="ctx.setDrumVelocity(heldRow, held, +($event.target as HTMLInputElement).value)">
 			</div>
-			<!-- MOCKUP (item 34): repeats, ghost, chance, every -->
-			<template v-if="ctx.mock34">
-				<div class="pl-row pl-dv">
+			<!-- Its variations (the plan's item 34): repeats with Ghost, Chance (greyed out for a ghost,
+			     which plays half the time) and Every; each turns it on -->
+			<template v-if="ctx.drumVar">
+				<div class="pl-row pl-dv" role="group" aria-label="Repeats">
 					<span class="pl-cap">Repeats</span>
-					<button v-for="n in [1, 2, 3, 4]" :key="n" type="button" class="sp-key pl-dk" :class="{ on: ctx.drumVar(heldRow, held).repeats === n }"
-						@click="ctx.setDrumVar(heldRow, held, { repeats: n })">×{{ n }}</button>
-					<button type="button" class="hw-cap hw-cap-sm hw-led-left pl-dghost" :class="{ on: ctx.drumVar(heldRow, held).ghost }"
-						@click="ctx.setDrumVar(heldRow, held, { ghost: !ctx.drumVar(heldRow, held).ghost })">Ghost</button>
+					<button v-for="n in [1, 2, 3, 4]" :key="n" type="button" class="sp-key pl-dk" :class="{ on: heldVar.repeats === n }"
+						:aria-pressed="heldVar.repeats === n" @click="ctx.setDrumVar(heldRow, held, { repeats: n })">×{{ n }}</button>
+					<button type="button" class="hw-cap hw-cap-sm hw-led-left pl-dghost" :class="{ on: heldVar.ghost }" :aria-pressed="heldVar.ghost"
+						title="Ghost: a soft hit (30 %) that plays half the time" @click="ctx.setDrumVar(heldRow, held, { ghost: !heldVar.ghost })">Ghost</button>
 				</div>
-				<div class="pl-row pl-dv">
+				<div class="pl-row pl-dv" role="group" aria-label="Chance">
 					<span class="pl-cap">Chance</span>
-					<button v-for="c in [100, 75, 50, 25]" :key="c" type="button" class="sp-key pl-dk" :class="{ on: ctx.drumVar(heldRow, held).chance === c }"
-						@click="ctx.setDrumVar(heldRow, held, { chance: c })">{{ c }}%</button>
+					<button v-for="c in [100, 75, 50, 25]" :key="c" type="button" class="sp-key pl-dk" :class="{ on: heldVar.chance === c }"
+						:aria-pressed="heldVar.chance === c" :disabled="heldVar.ghost" @click="ctx.setDrumVar(heldRow, held, { chance: c })">{{ c }}%</button>
 				</div>
-				<div class="pl-row pl-dv">
+				<div class="pl-row pl-dv" role="group" aria-label="Every">
 					<span class="pl-cap">Every</span>
-					<button v-for="e in DRUM_EVERY" :key="e.id" type="button" class="sp-key pl-dk pl-dbars" :class="{ on: ctx.drumVar(heldRow, held).every === e.id }"
-						:aria-label="e.long" @click="ctx.setDrumVar(heldRow, held, { every: e.id })"><i v-for="(lit, m) in e.dots" :key="m" :class="{ lit }"></i></button>
+					<button v-for="e in DRUM_EVERY" :key="e.id" type="button" class="sp-key pl-dk pl-dbars" :class="{ on: heldVar.every === e.id }"
+						:aria-pressed="heldVar.every === e.id" :aria-label="e.long" @click="ctx.setDrumVar(heldRow, held, { every: e.id })"><i v-for="(lit, m) in e.dots" :key="m" :class="{ lit }"></i></button>
 				</div>
 			</template>
 		</div>
@@ -356,7 +359,8 @@ import WaveIcon from './WaveIcon.vue';
 import { SCALES, NOTE_TO_SEMITONE, midiToFreq, freqToMidiExact } from '../lib/melody/theory';
 import { VELOCITY_SHAPES, velocityShape, type VelocityShapeId } from '../lib/patterns/velocityShapes';
 import { SWING_STOPS, TRIPLET_SWING, nextStop } from '../lib/knobDetents';
-import { DRUM_RANGES } from '../audio/drums';
+import { DRUM_RANGES, GHOST_VEL } from '../audio/drums';
+import DrumMarks from './DrumMarks.vue';
 
 const props = defineProps<{ ctx: any }>();
 const ctx = props.ctx;
@@ -531,7 +535,8 @@ const HOLD_MS = 400;
 // A drum step is a row's (r ≥ 0); the other machines' pads have r = −1. Painting stays in its row.
 const held = ref<number | null>(null);
 const heldRow = ref(-1);
-// MOCKUP (item 34)
+// A held drum step's variations (item 34), and its Every as squares (which bar of 2 or 4)
+const heldVar = computed(() => (held.value !== null && heldRow.value >= 0 ? ctx.drumVar(heldRow.value, held.value) : { repeats: 1, chance: 100, every: 'all', ghost: false, velocity: 1 }));
 const DRUM_EVERY = [
 	{ id: 'all', long: 'Every bar', dots: [true] },
 	{ id: '1/2', long: 'The 1st bar of every 2', dots: [true, false] },
@@ -966,6 +971,18 @@ function hzText(hz: number) {
 	right: 0;
 	bottom: 0;
 	height: 0;
+}
+
+.pl-dcell.chancy .pl-dfill {
+	opacity: .3;
+}
+
+.pl-dcell :deep(.dm-x) {
+	left: auto;
+	right: 2px;
+	top: 2px;
+	font-size: 8px;
+	line-height: 11px;
 }
 
 .pl-dcell.on .pl-dfill {
@@ -1514,7 +1531,7 @@ function hzText(hz: number) {
 	gap: 8px;
 }
 
-/* MOCKUP (item 34) */
+/* A held drum step's variations (item 34): keys a finger can hit */
 .pl-dv { gap: 6px; }
 .pl-dv .pl-cap { width: 64px; flex: none; }
 .pl-dk { flex: 1; height: 40px !important; font-size: .8rem !important; }
@@ -1522,6 +1539,7 @@ function hzText(hz: number) {
 .pl-dbars { display: flex; align-items: center; justify-content: center; gap: 3px; }
 .pl-dbars i { width: 7px; height: 7px; border-radius: 1px; box-shadow: inset 0 0 0 1px currentColor; opacity: .7; }
 .pl-dbars i.lit { background: currentColor; opacity: 1; }
+.pl-dk:disabled { opacity: .4; }
 @media (max-height: 340px) { .pl-dk, .pl-dghost { height: 32px !important; } }
 
 .pl-list {

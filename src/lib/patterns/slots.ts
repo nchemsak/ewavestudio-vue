@@ -16,7 +16,7 @@
 
 import { clampRatchet, clampRepeatNotes, type RepeatNotes } from '../../audio/ratchet';
 import type { BassPattern } from '../../audio/bass';
-import { DRUM_SLOTS, type DrumRow } from '../../audio/drums';
+import { DRUM_SLOTS, drumRow, fitDrumRow, savedDrumRow, type DrumRow, type SavedDrumRow } from '../../audio/drums';
 
 export const SLOT_NAMES = ['A', 'B', 'C', 'D'] as const;
 export const SLOT_COUNT = SLOT_NAMES.length;
@@ -41,7 +41,7 @@ export type RhythmTrack = {
 export const BASS_FIELDS = ['steps', 'velocities', 'pitches', 'accents', 'slides', 'ties'] as const;
 export type BassTrack = BassPattern & { machine: 'bass' };
 // The Drums machine's track (the plan's item 5): a row per slot, its steps and velocities
-export type DrumsTrack = { machine: 'drums'; rows: DrumRow[] };
+export type DrumsTrack = { machine: 'drums'; rows: SavedDrumRow[] };
 export type PatternTrack = RhythmTrack | BassTrack | DrumsTrack; // more machines join this union
 export type PatternSlot = { tracks: PatternTrack[] };
 export type Slots = (PatternSlot | null)[];
@@ -82,9 +82,9 @@ export function bassTrackFrom(b: BassPattern): BassTrack {
 	};
 }
 
-/** The Drums rows as a track (copies) */
-export function drumsTrackFrom(rows: DrumRow[]): DrumsTrack {
-	return { machine: 'drums', rows: rows.map((r) => ({ steps: [...r.steps], velocities: [...r.velocities] })) };
+/** The Drums rows as a track (copies, as saved: a variation's list only when it's used) */
+export function drumsTrackFrom(rows: readonly SavedDrumRow[]): DrumsTrack {
+	return { machine: 'drums', rows: rows.map(savedDrumRow) };
 }
 
 /** The lane's pattern as a slot (copies, so editing the lane later doesn't change it), with
@@ -121,15 +121,15 @@ export function drumsOf(slot: PatternSlot | null | undefined): DrumsTrack | null
 	return (slot?.tracks.find((t) => t.machine === 'drums') as DrumsTrack | undefined) ?? null;
 }
 
-/** Empty Drums rows: every step off, at full velocity */
+/** Empty Drums rows: every step off, at full velocity, no variations */
 export function emptyDrumRows(n: number): DrumRow[] {
-	return Array.from({ length: DRUM_SLOTS }, () => ({ steps: Array(n).fill(false), velocities: Array(n).fill(1) }));
+	return Array.from({ length: DRUM_SLOTS }, () => drumRow(n));
 }
 
 /** A slot's Drums rows (copies; empty ones for a slot without them) */
 export function drumRowsOf(slot: PatternSlot | null | undefined, n: number): DrumRow[] {
 	const t = drumsOf(slot);
-	return t ? drumsTrackFrom(t.rows).rows : emptyDrumRows(n);
+	return t ? Array.from({ length: DRUM_SLOTS }, (_, i) => fitDrumRow(t.rows[i], n)) : emptyDrumRows(n);
 }
 
 /** An empty Bass track */
@@ -199,10 +199,8 @@ function trackFrom(t: any, n: number, hz: number, bassHz: number, shared?: Share
 		if (!Array.isArray(t.rows)) return null;
 		return {
 			machine: 'drums',
-			rows: Array.from({ length: DRUM_SLOTS }, (_, i) => ({
-				steps: list(t.rows[i]?.steps, n, false, (x) => x === true),
-				velocities: list(t.rows[i]?.velocities, n, 1, (x) => Math.min(1, Math.max(0, num(1)(x)))),
-			})),
+			// Each row's lists fitted to n steps, its variations too (item 34; none in an older slot)
+			rows: Array.from({ length: DRUM_SLOTS }, (_, i) => savedDrumRow(fitDrumRow(t.rows[i], n))),
 		};
 	}
 	if (!t || typeof t !== 'object' || !Array.isArray(t.steps)) return null;
@@ -308,7 +306,10 @@ function blankTrack(t: any): boolean {
 		&& (t.velocities ?? []).every((v: unknown) => v === 1)
 		&& (t.ratchets ?? []).every((r: unknown) => r === 1)
 		&& (t.repeatNotes ?? []).every((n: unknown) => n === 'same')
-		&& ['accents', 'slides', 'ties'].every((f) => (t[f] ?? []).every((x: unknown) => !x))
+		&& ['accents', 'slides', 'ties', 'ghosts'].every((f) => (t[f] ?? []).every((x: unknown) => !x))
+		&& (t.repeats ?? []).every((r: unknown) => r === 1)
+		&& (t.chances ?? []).every((c: unknown) => c === 100)
+		&& (t.every ?? []).every((e: unknown) => e === 'all')
 		&& new Set(t.pitches ?? []).size <= 1
 		&& new Set(t.waveforms ?? []).size <= 1
 		&& (t.noise ?? []).every((x: unknown) => x === true);

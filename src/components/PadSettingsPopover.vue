@@ -8,7 +8,11 @@
      of keys with ◂ OCT ▸ at its ends. A Bass pad gets the screen and the keys only.
      The note is picked from the keys: no Fine knob and no Hz box since item 33 (nothing used
      them), so a pad sits on a note; a pad an older project tuned between notes keeps its
-     pitch until a key is clicked. -->
+     pitch until a key is clicked.
+     A Drums step's (the plan's item 34, `drumStep`): the screen draws the slot's hit once per
+     repeat, as loud as the step (a ghost's 30 %), with specks for a chance or a ghost, beside
+     its velocity, chance and bars; under it ×1–×4 and Ghost, Chance (greyed out for a ghost)
+     and Every as keys showing which bar of 2 or 4 it plays on. No keys for a note. -->
 <template>
     <teleport to="body">
         <div v-if="openLocal" ref="rootEl" class="pad-popover" :class="{ 'is-above': place.above, 'is-bass': bass }"
@@ -24,7 +28,7 @@
             <button type="button" class="pp-screen" :aria-label="drum ? 'Hear the step' : `Hear ${noteName}`" :title="drum ? 'Hear the step (while stopped)' : 'Hear the pad (while stopped)'"
                 @click="emit('audition', props.hz)">
                 <span v-if="drum" class="pp-read">
-                    <b class="pp-note">{{ drumStep!.ghost ? 'Ghost' : `${Math.round(drumStep!.velocity * 100)}%` }}</b>
+                    <b class="pp-note">{{ drumStep!.ghost ? 'Ghost' : `${Math.round(drumStep!.velocity * 100)}%` }}<small v-if="!drumStep!.ghost" class="pp-unit">vel</small></b>
                     <span class="pp-hz">{{ drumChanceText }}</span>
                     <span class="pp-hz">{{ everyText }}</span>
                 </span>
@@ -128,6 +132,7 @@ import { WAVE_IDS, padWaveLabel, HARMONICS, harmonicCycle, type PadWave } from '
 import { SAMPLE_WAVE } from '../audio/sample';
 import { RATCHET_COUNTS, type RepeatNotes } from '../audio/ratchet';
 import { padHue } from '../lib/padColour';
+import { DRUM_CHANCES, type DrumEvery } from '../audio/drums';
 
 type AnchorRect = { left: number; top: number; right: number; bottom: number; width: number; height: number };
 
@@ -158,7 +163,7 @@ const props = withDefaults(defineProps<{
     ratchet?: number; // hits per step, 1–4; no Repeats when not given
     repeatNotes?: RepeatNotes; // what the repeats play; none when not given
     // A Drums step (item 34): its variations, the hit's picture (peaks 0–1) and its row's colour
-    drumStep?: { repeats: number; chance: number; every: string; ghost: boolean; velocity: number };
+    drumStep?: { repeats: number; chance: number; every: DrumEvery; ghost: boolean; velocity: number };
     picture?: number[];
     colour?: string;
 }>(), { title: 'Step' });
@@ -172,12 +177,13 @@ const emit = defineEmits<{
     (e: 'update:repeatNotes', v: RepeatNotes): void;
     (e: 'close'): void;
     (e: 'audition', hz: number): void; // a key or the screen was clicked: play the pad's note
-    (e: 'update:drumStep', v: { repeats: number; chance: number; every: string; ghost: boolean; velocity: number }): void;
+    (e: 'update:drumStep', v: { repeats: number; chance: number; every: DrumEvery; ghost: boolean; velocity: number }): void;
 }>();
 
-// A Drums step (item 34)
-const CHANCES = [100, 75, 50, 25];
-const EVERY = [
+// A Drums step (item 34; src/audio/drums.ts plays it): Repeats and Ghost, Chance, and Every as
+// keys showing which bar of 2 or 4 it plays on
+const CHANCES = DRUM_CHANCES;
+const EVERY: { id: DrumEvery; long: string; dots: boolean[] }[] = [
     { id: 'all', long: 'Every bar', dots: [true] },
     { id: '1/2', long: 'The 1st bar of every 2', dots: [true, false] },
     { id: '2/2', long: 'The 2nd bar of every 2', dots: [false, true] },
@@ -185,7 +191,7 @@ const EVERY = [
     { id: '4/4', long: 'The 4th bar of every 4', dots: [false, false, false, true] },
 ];
 const drum = computed(() => !!props.drumStep);
-function setDrum(p: Partial<{ repeats: number; chance: number; every: string; ghost: boolean }>) {
+function setDrum(p: Partial<{ repeats: number; chance: number; every: DrumEvery; ghost: boolean }>) {
     emit('update:drumStep', { ...props.drumStep!, ...p });
 }
 const drumChanceText = computed(() => {
@@ -485,6 +491,16 @@ const tag = computed(() => {
     line-height: 1;
     color: var(--note);
     text-shadow: 0 0 12px color-mix(in oklab, var(--note), transparent 55%);
+}
+
+.pp-unit {
+    margin-left: 3px;
+    font-size: .55rem;
+    font-weight: 400;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    opacity: .75;
+    text-shadow: none;
 }
 
 .pp-hz {

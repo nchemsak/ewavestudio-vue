@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { bassOf, emptyBass, loadBassIntoLane, chainCells, chainFrom, comparableProject, cycleCell, emptyChain, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainCell, rhythmOf, slotFromLane, slotHasSteps, slotIndexFrom, slotsFrom, setSlotWaves, SLOT_COUNT, drumRowsOf, emptyDrumRows, type RhythmTrack } from './slots';
+import { bassOf, emptyBass, loadBassIntoLane, chainCells, chainFrom, comparableProject, cycleCell, emptyChain, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainCell, rhythmOf, slotFromLane, slotHasSteps, slotIndexFrom, slotsFrom, setSlotWaves, SLOT_COUNT, drumRowsOf, drumsTrackFrom, emptyDrumRows, type RhythmTrack } from './slots';
 import { applySnapshot, buildSnapshot } from '../project/snapshot';
 import { STEPS, asSaved, changeEverything, fresh } from '../project/testState';
 
@@ -94,7 +94,7 @@ describe('pattern slots', () => {
 
 describe('pattern slots in a project', () => {
 	it('File → New: four empty slots, A playing', () => {
-		expect(asSaved(fresh()).patterns).toEqual({ current: 0, slots: [{ tracks: [emptyRhythm(STEPS, 220, 'sine'), emptyBass(STEPS, 55), { machine: 'drums', rows: emptyDrumRows(STEPS) }] }, null, null, null], chain: emptyChain(), chainOn: false });
+		expect(asSaved(fresh()).patterns).toEqual({ current: 0, slots: [{ tracks: [emptyRhythm(STEPS, 220, 'sine'), emptyBass(STEPS, 55), drumsTrackFrom(emptyDrumRows(STEPS))] }, null, null, null], chain: emptyChain(), chainOn: false });
 	});
 
 	it('the saved current slot is the lane as it is now', () => {
@@ -249,7 +249,7 @@ describe('the Bass machine in the slots', () => {
 });
 
 describe('the Drums machine in the slots', () => {
-	const rows = () => emptyDrumRows(STEPS).map((r, k) => ({ steps: r.steps.map((_, i) => i === k * 2), velocities: r.velocities.map(() => 0.7) }));
+	const rows = () => emptyDrumRows(STEPS).map((r, k) => ({ ...r, steps: r.steps.map((_, i) => i === k * 2), velocities: r.velocities.map(() => 0.7) }));
 	const lane = { steps: Array(STEPS).fill(false), velocities: Array(STEPS).fill(1) };
 
 	it('a slot keeps a Drums track: four rows, copied', () => {

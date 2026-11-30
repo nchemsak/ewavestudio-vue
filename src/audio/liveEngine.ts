@@ -24,7 +24,7 @@ import { playNote } from './note';
 import { rhythmVoice, type RhythmSettings } from '../lib/machines/rhythm';
 import { bassVoice, type BassLane, type BassSettings } from '../lib/machines/bass';
 import { bassNoteFromHit, bassPlan, playBassNote, type BassNote, type BassSounding } from './bass';
-import { DRUM_SLOTS, playDrumHit, type DrumSounding } from './drums';
+import { DRUM_SLOTS, drumStepHits, playDrumHit, type DrumSounding } from './drums';
 import { loadDrumKit, drumKitNow, soundBuffer } from './drumKit';
 import { slotData, type Drums } from '../lib/machines/drums';
 import { clampCutoff, createDriftFilter, FILTER_GLIDE_S, heldInBar, playDriftNote, voicedBar, type DriftSounding } from './drift';
@@ -771,7 +771,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		const hits = pedalHitSteps({
 			rhythm: inst ? { steps: inst.steps.slice(0, n).map(Boolean), velocities: inst.velocities, muted: !machineHeard('rhythm'), pedals: machineDry('rhythm') ? 0 : rhythmPedals() } : undefined,
 			bass: bl ? { pattern: bl, muted: !machineHeard('bass'), pedals: machineDry('bass') ? 0 : bassPedals() } : undefined,
-			drums: dr ? { rows: dr.rows, slotMuted: dr.slots.map(sl => sl.muted), muted: !machineHeard('drums'), pedals: machineDry('drums') ? 0 : drumsPedals() } : undefined,
+			drums: dr ? { rows: dr.rows, slotMuted: dr.slots.map(sl => sl.muted), muted: !machineHeard('drums'), pedals: machineDry('drums') ? 0 : drumsPedals(), bar: Math.max(0, barCount - 1) } : undefined,
 		}, n);
 		if (!hits[stepIdx]) return;
 		const gap = nextHitGaps(hits, revStepS(), swing.value)[stepIdx];
@@ -1028,10 +1028,13 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	}
 
 	/** A slot's hit now, at full velocity (a click on its picture) */
-	async function playDrumNow(slot: number) {
+	// A slot's hit now, or a step's hits (`hits`: seconds from now and velocities; a Drums step's
+	// pop-up plays its repeats, item 34)
+	async function playDrumNow(slot: number, hits: { at: number; vel: number }[] = [{ at: 0, vel: 1 }]) {
 		await loadDrumKit().catch(() => null);
 		if (audioCtx.state === 'suspended') await audioCtx.resume().catch(() => {});
-		playDrum(slot, audioCtx.currentTime + 0.003, 1);
+		const now = audioCtx.currentTime + 0.003;
+		for (const h of hits) playDrum(slot, now + h.at, h.vel);
 	}
 
 	/** Any recording now, as a slot would play it (the shelf's sounds): full velocity, at the machine's level */
@@ -1262,7 +1265,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		if (!d) return;
 		const dr = s.drums;
 		// Slot 1's steps, heard or not: a muted kick still pumps the pad (a "ghost kick")
-		const hits = d.pulseMode === 'duck' && dr ? duckHits(dr.rows[0], false, len) : undefined;
+		const hits = d.pulseMode === 'duck' && dr ? duckHits(dr.rows[0], false, len, Math.max(0, barCount - 1)) : undefined;
 		const events = pulseStepEvents(d.pulseMode, d.pulseDepth, step, len, stepS, swing.value, hits);
 		if (events.length) pulseLast = applyPulse(driftPulse.gain, time, events, pulseLast);
 		else if (d.pulseMode === 'off' || d.pulseDepth <= 0) pulseLast = releasePulse(driftPulse.gain, time, pulseLast);
@@ -1384,14 +1387,15 @@ export function useLiveEngine(s: LiveEngineSettings) {
 				}
 			}
 
-			// The Drums machine: each slot whose row has this step on
+			// The Drums machine: each slot whose row has this step on and plays it this bar (its
+			// Every, Chance and Ghost: item 34), its repeats spread over the step
 			const dr = s.drums;
 			if (dr && machineHeard('drums')) {
 				const t = startTime + (stepIndex % 2 === 1 ? stepDuration * swing.value : 0);
+				const span = stepSpan(stepIndex, stepLength.value, stepDuration, swing.value);
 				dr.rows.forEach((row, slot) => {
-					if (dr.slots[slot]?.muted || !row.steps[stepIndex]) return;
-					const vel = row.velocities[stepIndex] ?? 1;
-					if (vel > 0) playDrum(slot, t, vel);
+					if (dr.slots[slot]?.muted) return;
+					for (const h of drumStepHits(row, stepIndex, slot, barCount - 1, t, span)) playDrum(slot, h.time, h.vel);
 				});
 			}
 

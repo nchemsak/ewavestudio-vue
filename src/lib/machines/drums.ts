@@ -11,7 +11,7 @@
 // edited, as the synth lane is Rhythm's.
 
 import { reactive } from 'vue';
-import { DRUM_RANGES, DRUM_SLOTS, FACTORY_KIT, KIT_IDS, KIT_NAMES, OFFERED_KIT, type DrumRow, type KitId } from '../../audio/drums';
+import { DRUM_RANGES, DRUM_SLOTS, FACTORY_KIT, KIT_IDS, KIT_NAMES, OFFERED_KIT, drumRow, fitDrumRow, savedDrumRow, type DrumRow, type KitId } from '../../audio/drums';
 import { encodeSample, sampleFrom, type SampleData } from '../../audio/sample';
 
 export type DrumSlot = { sound: string; tune: number; decay: number; level: number; muted: boolean };
@@ -42,7 +42,7 @@ export const kitRef = (id: KitId) => `kit:${id}`;
 export const slotKitRef = (slot: number) => kitRef(FACTORY_KIT[slot] ?? 'kick');
 
 export function emptyRows(n: number): DrumRow[] {
-	return Array.from({ length: DRUM_SLOTS }, () => ({ steps: Array(n).fill(false), velocities: Array(n).fill(1) }));
+	return Array.from({ length: DRUM_SLOTS }, () => drumRow(n));
 }
 
 export function createDrums(n: number): Drums {
@@ -171,15 +171,8 @@ export function hitToSound(channels: Float32Array[], sampleRate: number): Sample
 const num = (x: unknown, [lo, hi]: readonly [number, number], d: number) =>
 	(typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d);
 
-/** A saved row, its lists fitted to n steps */
-export function rowFrom(r: any, n: number): DrumRow {
-	const steps = Array.isArray(r?.steps) ? r.steps : [];
-	const vel = Array.isArray(r?.velocities) ? r.velocities : [];
-	return {
-		steps: Array.from({ length: n }, (_, i) => steps[i] === true),
-		velocities: Array.from({ length: n }, (_, i) => num(vel[i], [0, 1], 1)),
-	};
-}
+/** A saved row, its lists fitted to n steps (its variations too: item 34) */
+export const rowFrom = (r: any, n: number): DrumRow => fitDrumRow(r, n);
 
 /** Saved rows: four, each fitted to n steps (missing ones empty) */
 export function rowsFrom(rows: unknown, n: number): DrumRow[] {
@@ -195,7 +188,7 @@ export function drumsSnapshot(d: Drums) {
 		muted: d.muted,
 		level: d.level,
 		pedals: d.pedals,
-		lane: { rows: d.rows.map((r) => ({ steps: [...r.steps], velocities: [...r.velocities] })) },
+		lane: { rows: d.rows.map(savedDrumRow) },
 	};
 }
 

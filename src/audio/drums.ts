@@ -8,6 +8,14 @@
 //
 // What a bar plays is worked out here too (`drumHitsForBar()`, pure, unit-tested), so both
 // engines read a pattern the same way.
+//
+// Each step can vary (the plan's item 34): Repeats (2–4 quick hits within the step, as the
+// Synth's ratchets), Chance (it plays 75, 50 or 25 % of the bars), Every (only on bar 1 or 2 of
+// every 2, or bar 1 or 4 of every 4: a crash on a phrase's downbeat, a fill on its last bar) and
+// Ghost (a soft hit, 30 %, that plays half the time; the step keeps its own velocity and chance
+// for when it's turned off). A chance is rolled from the bar (counted from Play across the
+// chain, or the export's bar), the slot and the step (`drumRoll()`), so every Play goes the same
+// way and an export, its stems and its MIDI file play what was heard from Play.
 
 // The slots, and the kit's sounds: their ids (saved in projects as 'kit:<id>', so never renamed)
 // in the order a slot's ◂ ▸ steps through them, and their names. Kick, Snare, Metal and Hat were
@@ -54,13 +62,123 @@ export const DRUM_DECAY_FADE = 0.35;
 const FULL_FADE_S = 0.005;
 const CUT_S = 0.005;
 
-/** One slot's pattern: its steps and their velocities */
-export type DrumRow = { steps: boolean[]; velocities: number[] };
+// A step's variations (item 34). The ids are saved: never rename one.
+export const DRUM_CHANCES = [100, 75, 50, 25] as const;
+export const DRUM_EVERY = ['all', '1/2', '2/2', '1/4', '4/4'] as const;
+export type DrumEvery = (typeof DRUM_EVERY)[number];
+export const GHOST_VEL = 0.3;
+export const GHOST_CHANCE = 50;
+
+/** One slot's pattern: per step whether it's on, its velocity, and its variations (item 34) */
+export type DrumRow = {
+	steps: boolean[];
+	velocities: number[];
+	repeats: number[];  // hits within the step, 1–4
+	chances: number[];  // % of bars it plays in: 100, 75, 50 or 25
+	every: DrumEvery[]; // which bars: every one, or one of every 2 or 4
+	ghosts: boolean[];  // a soft hit that plays half the time
+};
 
 // The pure parts START
 
-const clamp = (x: number, [lo, hi]: readonly [number, number], d: number) =>
+const clamp = (x: unknown, [lo, hi]: readonly [number, number], d: number) =>
 	(typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d);
+
+/** A row of n steps: the given steps and velocities (off, full velocity), no variations */
+export function drumRow(n: number, steps?: readonly boolean[], velocities?: readonly number[]): DrumRow {
+	return {
+		steps: Array.from({ length: n }, (_, i) => steps?.[i] === true),
+		velocities: Array.from({ length: n }, (_, i) => velocities?.[i] ?? 1),
+		repeats: Array(n).fill(1),
+		chances: Array(n).fill(100),
+		every: Array(n).fill('all'),
+		ghosts: Array(n).fill(false),
+	};
+}
+
+/** A chance as saved: the nearest of 100, 75, 50, 25 (anything else 100) */
+export function clampChance(x: unknown): number {
+	if (typeof x !== 'number' || !Number.isFinite(x)) return 100;
+	return DRUM_CHANCES.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a), 100 as number);
+}
+/** Which bars, as saved (anything unknown: every bar) */
+export const clampEvery = (x: unknown): DrumEvery => ((DRUM_EVERY as readonly unknown[]).includes(x) ? x as DrumEvery : 'all');
+const clampRepeats = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(1, Math.min(4, Math.round(x))) : 1);
+
+/** A saved row (or anything), its lists fitted to n steps and kept in range; an older project's
+ * row has no variations */
+export function fitDrumRow(r: any, n: number): DrumRow {
+	const at = (f: string, i: number) => (Array.isArray(r?.[f]) ? r[f][i] : undefined);
+	return {
+		steps: Array.from({ length: n }, (_, i) => at('steps', i) === true),
+		velocities: Array.from({ length: n }, (_, i) => clamp(at('velocities', i), [0, 1], 1)),
+		repeats: Array.from({ length: n }, (_, i) => clampRepeats(at('repeats', i))),
+		chances: Array.from({ length: n }, (_, i) => clampChance(at('chances', i))),
+		every: Array.from({ length: n }, (_, i) => clampEvery(at('every', i))),
+		ghosts: Array.from({ length: n }, (_, i) => at('ghosts', i) === true),
+	};
+}
+
+/** A row as saved: its steps and velocities, and a variation's list only when one of its steps
+ * has it (so a project, a slot and a share link stay as small as before item 34); a missing
+ * list is plain (`fitDrumRow()` fills it in) */
+export type SavedDrumRow = { steps: boolean[]; velocities: number[]; repeats?: number[]; chances?: number[]; every?: DrumEvery[]; ghosts?: boolean[] };
+export function savedDrumRow(r: { steps: readonly boolean[]; velocities: readonly number[] } & Partial<Omit<DrumRow, 'steps' | 'velocities'>>): SavedDrumRow {
+	const out: SavedDrumRow = { steps: [...r.steps], velocities: [...r.velocities] };
+	if (r.repeats?.some((x) => x !== 1)) out.repeats = [...r.repeats];
+	if (r.chances?.some((x) => x !== 100)) out.chances = [...r.chances];
+	if (r.every?.some((x) => x !== 'all')) out.every = [...r.every];
+	if (r.ghosts?.some(Boolean)) out.ghosts = [...r.ghosts];
+	return out;
+}
+
+/** A copy of a row */
+export const copyDrumRow = (r: DrumRow): DrumRow => ({
+	steps: [...r.steps], velocities: [...r.velocities], repeats: [...r.repeats],
+	chances: [...r.chances], every: [...r.every], ghosts: [...r.ghosts],
+});
+
+/** Whether a step has any variation (its repeats, chance, bars or ghost differ from plain) */
+export const hasVariation = (r: DrumRow, i: number) =>
+	(r.repeats[i] ?? 1) > 1 || (r.chances[i] ?? 100) < 100 || (r.every[i] ?? 'all') !== 'all' || !!r.ghosts[i];
+
+/** A step's roll for a bar, 0..1: fixed for the bar, the slot and the step */
+export function drumRoll(bar: number, slot: number, step: number): number {
+	let h = (Math.imul(bar + 1, 0x9e3779b1) ^ Math.imul(slot + 7, 0x85ebca6b) ^ Math.imul(step + 13, 0xc2b2ae35)) >>> 0;
+	h ^= h >>> 16; h = Math.imul(h, 0x7feb352d);
+	h ^= h >>> 15; h = Math.imul(h, 0x846ca68b);
+	h ^= h >>> 16;
+	return (h >>> 0) / 4294967296;
+}
+
+/** Whether a step plays in bar `bar` (0 = the first), by its Every alone */
+export function everyPlays(every: DrumEvery | undefined, bar: number): boolean {
+	if (!every || every === 'all') return true;
+	const [k, of] = every.split('/').map(Number);
+	return ((bar % of) + of) % of === k - 1;
+}
+
+/** Whether a step that's on plays in bar `bar`: its Every, then its chance (a ghost's: half) */
+export function drumStepPlays(r: DrumRow, i: number, slot: number, bar: number): boolean {
+	if (!everyPlays(r.every?.[i], bar)) return false;
+	const chance = r.ghosts?.[i] ? GHOST_CHANCE : (r.chances?.[i] ?? 100);
+	return chance >= 100 || drumRoll(bar, slot, i) < chance / 100;
+}
+
+/** A step's hits, whatever bar: its repeats spread evenly from `time` over `span` (to the next
+ * step, swing included), each as loud as the step (a ghost: GHOST_VEL), each lasting until the
+ * next (`len`); none at velocity 0 */
+export function drumStepRepeats(r: DrumRow, i: number, time: number, span: number): { time: number; vel: number; len: number }[] {
+	const vel = r.ghosts?.[i] ? GHOST_VEL : Math.max(0, Math.min(1, r.velocities[i] ?? 1));
+	if (!(vel > 0)) return [];
+	const n = clampRepeats(r.repeats?.[i]);
+	return Array.from({ length: n }, (_, h) => ({ time: time + (h * span) / n, vel, len: span / n }));
+}
+
+/** A step's hits in bar `bar`: none if it's off or doesn't play then */
+export function drumStepHits(r: DrumRow, i: number, slot: number, bar: number, time: number, span: number) {
+	return r?.steps[i] && drumStepPlays(r, i, slot, bar) ? drumStepRepeats(r, i, time, span) : [];
+}
 
 /** How a hit plays: its speed, how long it lasts and how long its fade is (seconds) */
 export function drumHitShape(bufferSeconds: number, tune: number, decay: number) {
@@ -72,25 +190,46 @@ export function drumHitShape(bufferSeconds: number, tune: number, decay: number)
 	return { rate, seconds, fade };
 }
 
-/** A hit of a bar: which slot, on which step, when, how loud (before the slot's and machine's level) */
-export type DrumHit = { slot: number; step: number; time: number; vel: number };
+/** A hit of a bar: which slot, on which step, when, how loud (before the slot's and machine's
+ * level), and how long until the step's next hit (its repeats) or the next step */
+export type DrumHit = { slot: number; step: number; time: number; vel: number; len: number };
+
+/** Seconds from a step's start to the next step's (swing delays every second step) */
+const span = (step: number, n: number, stepS: number, swing: number) =>
+	stepS + ((step + 1) % n % 2 === 1 ? stepS * swing : 0) - (step % 2 === 1 ? stepS * swing : 0);
 
 /**
- * Every hit of a bar on the context's clock, in time order: each row's steps that are on, at
- * their velocity, swing delaying every second step (as the other machines). `muted[slot]`
- * leaves a slot out.
+ * Every hit of bar `bar` (0 = the first) on the context's clock, in time order: each row's
+ * steps that are on and play this bar (Every, Chance, Ghost), each step's repeats, swing
+ * delaying every second step (as the other machines). `muted[slot]` leaves a slot out.
  */
-export function drumHitsForBar(rows: DrumRow[], muted: boolean[], n: number, barStart: number, stepS: number, swing: number): DrumHit[] {
+export function drumHitsForBar(rows: DrumRow[], muted: boolean[], n: number, barStart: number, stepS: number, swing: number, bar = 0): DrumHit[] {
 	const hits: DrumHit[] = [];
 	for (let step = 0; step < n; step++) {
 		const time = barStart + step * stepS + (step % 2 === 1 ? stepS * swing : 0);
 		rows.forEach((r, slot) => {
-			if (muted[slot] || !r?.steps[step]) return;
-			const vel = Math.max(0, Math.min(1, r.velocities[step] ?? 1));
-			if (vel > 0) hits.push({ slot, step, time, vel });
+			if (muted[slot] || !r) return;
+			for (const h of drumStepHits(r, step, slot, bar, time, span(step, n, stepS, swing))) hits.push({ slot, step, ...h });
 		});
 	}
-	return hits;
+	return hits.sort((a, b) => a.time - b.time);
+}
+
+/** A hit's picture (a Drums step's pop-up): its peaks, 0–1, in `cols` columns over the part a
+ * slot plays (its Tune and Decay), the fade drawn in */
+export function hitPeaks(x: ArrayLike<number>, sampleRate: number, tune = 0, decay = 1, cols = 60): number[] {
+	if (!x.length || !(sampleRate > 0)) return [];
+	const { rate, seconds, fade } = drumHitShape(x.length / sampleRate, tune, decay);
+	const n = Math.max(1, Math.min(x.length, Math.round(seconds * rate * sampleRate)));
+	let peak = 0;
+	for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(x[i]));
+	return Array.from({ length: cols }, (_, c) => {
+		let m = 0;
+		const a = Math.floor((c / cols) * n), b = Math.max(a + 1, Math.floor(((c + 1) / cols) * n));
+		for (let i = a; i < b && i < n; i++) m = Math.max(m, Math.abs(x[i]));
+		const t = (c / cols) * seconds;
+		return (m / (peak || 1)) * (t > seconds - fade ? Math.max(0, (seconds - t) / fade) : 1);
+	});
 }
 
 // The pure parts END

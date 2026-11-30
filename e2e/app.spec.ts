@@ -5,6 +5,7 @@ import { PRESETS } from '../src/lib/presets/library';
 import { PATTERNS } from '../src/lib/patterns/library';
 import { noteHz } from '../src/lib/patterns/patterns';
 import { padHue } from '../src/lib/padColour';
+import { drumRow, drumStepPlays } from '../src/audio/drums';
 import { DETENT_HOLD, SWING_DETENTS, TEMPO_DETENTS } from '../src/lib/knobDetents';
 import { waveSeries } from '../src/audio/waves';
 
@@ -7142,6 +7143,41 @@ test.describe('Phone mode', () => {
 		expect(data.bass.lane.steps.filter(Boolean)).toHaveLength(4);
 	});
 
+	test("item 34: a held drum step's sheet sets its repeats, chance, bars and ghost; its marks show; the sheet fits at 568 × 320", async ({ page }) => {
+		await page.getByRole('radiogroup', { name: 'Machine' }).getByRole('radio', { name: 'Drums' }).click();
+		const cell = (n: string, i: number) => page.locator('.pl-play').getByRole('button', { name: `${n}, step ${i}`, exact: true });
+		const hold = async (n: string, i: number) => {
+			const b = (await cell(n, i).boundingBox())!;
+			await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+			await page.mouse.down();
+			await page.waitForTimeout(600);
+			await page.mouse.up();
+		};
+		await hold('Hat', 3);
+		const sheet = page.getByRole('dialog', { name: 'Hat, step 3' });
+		await expect(sheet).toBeVisible();
+		await sheet.getByRole('group', { name: 'Repeats' }).getByRole('button', { name: '×2' }).click();
+		await sheet.getByRole('group', { name: 'Chance' }).getByRole('button', { name: '50%' }).click();
+		await sheet.getByRole('button', { name: 'The 2nd bar of every 2' }).click();
+		await expect(sheet.getByRole('button', { name: 'The 2nd bar of every 2' })).toHaveAttribute('aria-pressed', 'true');
+		// Ghost greys Chance out
+		await sheet.getByRole('button', { name: 'Ghost' }).click();
+		await expect(sheet.getByRole('group', { name: 'Chance' }).getByRole('button', { name: '75%' })).toBeDisabled();
+		await sheet.getByRole('button', { name: 'Ghost' }).click();
+		await sheet.getByRole('button', { name: 'Done' }).click();
+		await expect(cell('Hat', 3)).toHaveAttribute('aria-pressed', 'true');
+		await expect(cell('Hat', 3).locator('.dm-x')).toHaveText('×2');
+		await expect(cell('Hat', 3).locator('.dm-specks')).toHaveCount(1);
+		await expect(cell('Hat', 3).locator('.dm-bars i')).toHaveCount(2);
+		// The first iPhone SE: the sheet fits, nothing scrolls
+		await page.setViewportSize({ width: 568, height: 320 });
+		await hold('Hat', 3);
+		const box = (await sheet.boundingBox())!;
+		expect(box.y).toBeGreaterThanOrEqual(0);
+		expect(box.y + box.height).toBeLessThanOrEqual(320);
+		expect(await sheet.evaluate((e) => e.scrollHeight <= e.clientHeight + 1)).toBe(true);
+	});
+
 	test('PR 121: Drums on the phone: DRUM, its rows (tap, paint, hold), the picked row\'s knobs and Humanize, kits and patterns, Sound with Mix, halves on a small phone', async ({ page }) => {
 		const saved = async () => {
 			await page.getByRole('button', { name: 'Menu', exact: true }).click();
@@ -8244,7 +8280,8 @@ async function importDrums(page: Page, id: string, on: number[][], change: (d: a
 test('the Drums machine: four rows on the pads; steps, velocity by dragging, mutes, the picked row for Pattern Tools; saved, one undo step each', async ({ page }) => {
 	await page.getByRole('button', { name: 'Show Drums' }).click();
 	await expect(page.locator('.step-card .ds-which')).toHaveText(' · Drums');
-	for (const n of ['Kick', 'Snare', 'Tom', 'Hat']) await expect(page.getByRole('group', { name: `${n} steps` }).getByRole('button', { name: /, step / })).toHaveCount(16);
+	// (each step's ⋮ is named "Kick, step 3: settings", item 34)
+	for (const n of ['Kick', 'Snare', 'Tom', 'Hat']) await expect(page.getByRole('group', { name: `${n} steps` }).getByRole('button', { name: /, step \d+$/ })).toHaveCount(16);
 	await expect(page.getByRole('group', { name: 'Repeats brush' })).toHaveCount(0);
 	// The preset boxes are Drums' kits and patterns (the item's part 2)
 	await expect(page.getByRole('group', { name: 'Sound presets' })).toHaveCount(0);
@@ -8362,6 +8399,186 @@ test('the Drums machine plays: the kit at its steps in the export, its stem and 
 	await page.waitForTimeout(500);
 	await page.getByRole('button', { name: 'Hear Hat', exact: true }).click();
 	expect(await page.evaluate(() => (window as any).__peakOver(200) as Promise<number>)).toBeGreaterThan(0.02);
+});
+
+// --- Drum variations (the plan's item 34) ------------------------------------------------------
+
+test("item 34: a Drums step's variations: the brushes along a row, its pop-up (⋮ or right-click), saved per slot, an undo step", async ({ page }) => {
+	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await page.waitForTimeout(SETTLED);
+	const cell = (n: string, i: number) => page.getByRole('button', { name: `${n}, step ${i}`, exact: true });
+	const box = async (n: string, i: number) => (await cell(n, i).boundingBox())!;
+	// ×3 along the hat row: steps 5–7 get three hits each and come on
+	await page.getByRole('button', { name: 'Drum repeats brush ×3' }).click();
+	await expect(page.locator('.brush-note')).toContainText('Painting ×3 repeats');
+	const a = await box('Hat', 5), z = await box('Hat', 7);
+	await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(z.x + z.width / 2, z.y + z.height / 2, { steps: 8 });
+	await page.mouse.up();
+	for (const i of [5, 6, 7]) {
+		await expect(cell('Hat', i)).toHaveAttribute('aria-pressed', 'true');
+		await expect(cell('Hat', i).locator('.dm-x')).toHaveText('×3');
+	}
+	await expect(cell('Snare', 6).locator('.dm-x')).toHaveCount(0); // it stays in its row
+	// A step that has it already: the brush takes it off (and the step stays on)
+	await cell('Hat', 7).click();
+	await expect(cell('Hat', 7).locator('.dm-x')).toHaveCount(0);
+	await expect(cell('Hat', 7)).toHaveAttribute('aria-pressed', 'true');
+	// Ghost: a dashed outline and specks (it plays half the time)
+	await page.getByRole('button', { name: 'Ghost brush' }).click();
+	await expect(page.getByRole('button', { name: 'Drum repeats brush ×3' })).toHaveAttribute('aria-pressed', 'false');
+	await cell('Snare', 9).click();
+	await expect(cell('Snare', 9).locator('.dm-ghost')).toHaveCount(1);
+	await expect(cell('Snare', 9).locator('.dm-specks')).toHaveCount(1);
+	// Esc puts the brush down: a click toggles a step again
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('button', { name: 'Ghost brush' })).toHaveAttribute('aria-pressed', 'false');
+	await cell('Kick', 1).click();
+	await expect(cell('Kick', 1)).toHaveAttribute('aria-pressed', 'true');
+
+	// The step's ⋮, shown while the mouse is over it, opens its pop-up under the step
+	await page.mouse.move(5, 5);
+	await expect(page.getByRole('button', { name: 'Kick, step 1: settings' })).toHaveCSS('opacity', '0');
+	await cell('Kick', 1).hover();
+	await page.getByRole('button', { name: 'Kick, step 1: settings' }).click();
+	const pop = page.locator('.pad-popover');
+	await expect(pop).toContainText('Kick · step 1');
+	expect((await pop.boundingBox())!.y).toBeGreaterThan((await box('Kick', 1)).y + (await box('Kick', 1)).height);
+	await expect(pop.getByRole('button', { name: 'Hear the step' })).toBeVisible();
+	await pop.getByRole('button', { name: 'The 1st bar of every 4' }).click();
+	await expect(cell('Kick', 1).locator('.dm-bars i')).toHaveCount(4);
+	await expect(cell('Kick', 1).locator('.dm-bars i.lit')).toHaveCount(1);
+	await pop.getByRole('group', { name: 'Chance' }).getByRole('button', { name: '75%' }).click();
+	await expect(cell('Kick', 1).locator('.dm-specks')).toHaveCount(1);
+	await expect(pop).toContainText('75% of the time');
+	// Ghost greys Chance out (a ghost plays half the time)
+	await pop.getByRole('button', { name: 'Ghost', exact: true }).click();
+	await expect(pop.getByRole('group', { name: 'Chance' }).getByRole('button', { name: '50%' })).toBeDisabled();
+	await pop.getByRole('button', { name: 'Ghost', exact: true }).click();
+	await page.keyboard.press('Escape');
+	await expect(pop).toHaveCount(0);
+	await page.waitForTimeout(SETTLED);
+
+	// A right-click on a step that's off opens it too; a change turns it on
+	await cell('Tom', 3).click({ button: 'right' });
+	await expect(pop).toContainText('Tom · step 3');
+	await pop.getByRole('group', { name: 'Repeats' }).getByRole('button', { name: '×2' }).click();
+	await expect(cell('Tom', 3)).toHaveAttribute('aria-pressed', 'true');
+	await expect(cell('Tom', 3).locator('.dm-x')).toHaveText('×2');
+	await page.keyboard.press('Escape');
+	await page.waitForTimeout(SETTLED);
+
+	// Saved with the rows, and in the pattern slot; a list that nothing uses isn't saved
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const rows = data.drums.lane.rows;
+	expect(rows[3].repeats.slice(4, 7)).toEqual([3, 3, 1]);
+	expect(rows[1].ghosts[8]).toBe(true);
+	expect([rows[0].every[0], rows[0].chances[0], rows[0].ghosts]).toEqual(['1/4', 75, undefined]);
+	expect([rows[2].repeats[2], rows[2].chances]).toEqual([2, undefined]);
+	const track = data.patterns.slots[data.patterns.current].tracks.find((t: any) => t.machine === 'drums');
+	expect(track.rows[0].every[0]).toBe('1/4');
+
+	// One undo step: Tom's ×2 goes, and its step with it
+	await page.keyboard.press('Control+z');
+	await expect(cell('Tom', 3)).toHaveAttribute('aria-pressed', 'false');
+	await expect(cell('Kick', 1).locator('.dm-bars i')).toHaveCount(4);
+
+	// Another pattern slot: its own rows, without them; back to A, they're there
+	await page.getByRole('button', { name: 'Pattern B' }).click();
+	await expect(page.locator('.drum-pads .dm-x, .drum-pads .dm-ghost')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Pattern A' }).click();
+	await expect(cell('Hat', 5).locator('.dm-x')).toHaveText('×3');
+
+	// Shift moves a step's variations with it
+	await page.getByRole('button', { name: 'Shift later' }).click();
+	await expect(cell('Hat', 6).locator('.dm-x')).toHaveText('×3');
+	await expect(cell('Kick', 2).locator('.dm-bars i')).toHaveCount(4);
+});
+
+test('item 34: drum variations in the export and live: repeats, the 4th bar of 4, a chance and a ghost, the same in the mix, the stem and the MIDI file', async ({ page }) => {
+	await setTempo(page, 120); // a step is 0.125 s, a bar 2 s
+	// Kick: step 1 on the 4th bar of every 4; Snare: step 5 half the time; Tom: step 9 a ghost; Hat: step 13 ×3
+	await importDrums(page, 'Drum variations', [[0], [4], [8], [12]], (d) => {
+		const r = d.drums.lane.rows;
+		r[0].every = Array(16).fill('all'); r[0].every[0] = '4/4';
+		r[1].chances = Array(16).fill(100); r[1].chances[4] = 50;
+		r[2].ghosts = Array(16).fill(false); r[2].ghosts[8] = true;
+		r[3].repeats = Array(16).fill(1); r[3].repeats[12] = 3;
+	});
+	const zip = await exportAudio(page, { bars: 4, ending: 'Loop', mix: true, stems: false, machineStems: true, midi: true, oneShot: false, normalize: false });
+	const files = unzip(zip.bytes);
+	const f = (part: string) => files[Object.keys(files).find((k) => k.endsWith(`_${part}.wav`))!];
+	const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
+	// The MIDI file's drum notes: [note, tick, velocity]
+	const notes: [number, number, number][] = [];
+	{
+		let i = 14 + 8, tick = 0, status = 0;
+		const vlq = () => { let v = 0, b = 0; do { b = midi[i++]; v = (v << 7) | (b & 0x7f); } while (b & 0x80); return v; };
+		while (i < midi.length) {
+			tick += vlq();
+			if (midi[i] & 0x80) status = midi[i++];
+			if (status === 0xff) { i++; const len = vlq(); i += len; continue; }
+			const a = midi[i++], b = (status & 0xf0) === 0xc0 || (status & 0xf0) === 0xd0 ? 0 : midi[i++];
+			if (status === 0x99 && b > 0) notes.push([a, tick, b]);
+		}
+	}
+	const T = 120; // ticks a step (480 a quarter)
+	const of = (note: number) => notes.filter((n) => n[0] === note);
+	// The kick only on bar 4's first step
+	expect(of(36).map((n) => n[1])).toEqual([3 * 16 * T]);
+	// The hat's three hits a step, every bar
+	expect(of(42).map((n) => n[1])).toEqual([0, 1, 2, 3].flatMap((b) => [0, 40, 80].map((t) => (b * 16 + 12) * T + t)));
+	// The snare half the time and the ghost (at 30 %) half the time: the bars the rolls give
+	const snareBars = [0, 1, 2, 3].filter((b) => drumStepPlays({ ...drumRow(16), chances: Object.assign(Array(16).fill(100), { 4: 50 }) } as any, 4, 1, b));
+	const ghostBars = [0, 1, 2, 3].filter((b) => drumStepPlays({ ...drumRow(16), ghosts: Object.assign(Array(16).fill(false), { 8: true }) } as any, 8, 2, b));
+	expect(of(38).map((n) => n[1])).toEqual(snareBars.map((b) => (b * 16 + 4) * T));
+	expect(of(45).map((n) => [n[1], n[2]])).toEqual(ghostBars.map((b) => [(b * 16 + 8) * T, 38]));
+	expect(snareBars.length).toBeGreaterThan(0);
+	expect(snareBars.length).toBeLessThan(4); // (the rolls of these four bars, fixed)
+
+	// The mix plays the same: the kick at 6 s only, the snare in its bars only
+	const mix = f('mix');
+	for (const b of [0, 1, 2]) expect(wavWindow(mix, b * 2, b * 2 + 0.04).peak, `bar ${b + 1}'s step 1`).toBeLessThan(0.02);
+	expect(wavWindow(mix, 6, 6.04).peak).toBeGreaterThan(0.2);
+	for (const b of [0, 1, 2, 3]) {
+		const p = wavWindow(mix, b * 2 + 0.5, b * 2 + 0.54).peak;
+		if (snareBars.includes(b)) expect(p, `the snare in bar ${b + 1}`).toBeGreaterThan(0.05);
+		else expect(p, `no snare in bar ${b + 1}`).toBeLessThan(0.02);
+	}
+	// The drums stem is all of it (nothing else plays), so it plays the same rolls
+	const d = wavSamples(f('drums')).samples, m = wavSamples(mix).samples;
+	let worst = 0;
+	for (let i = 0; i < m.length; i++) worst = Math.max(worst, Math.abs(d[i] - m[i]));
+	expect(worst).toBeLessThan(1e-3);
+
+	// Live: the hat's three hits a step, the kick only in bar 4 (bars counted from Play)
+	await page.evaluate(() => {
+		const w = window as any;
+		w.__drumHits = [];
+		const orig = AudioBufferSourceNode.prototype.start;
+		AudioBufferSourceNode.prototype.start = function (this: AudioBufferSourceNode, when = 0, ...rest: any[]) {
+			if (this.context instanceof AudioContext && this.buffer) w.__drumHits.push({ when, dur: this.buffer.duration });
+			return (orig as any).call(this, when, ...rest);
+		};
+	});
+	await setTempo(page, 300); // a bar 0.8 s
+	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await page.waitForTimeout(3600); // four bars and a bit
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	const hits = (await page.evaluate(() => (window as any).__drumHits as { when: number; dur: number }[])).sort((a, b) => a.when - b.when);
+	// The hat's three hits, 1/60 s apart (the only ×3), are on bar 1's step 13: they time the rest
+	const k = hits.findIndex((h, i) => i + 2 < hits.length && Math.abs(hits[i + 1].when - h.when - 0.05 / 3) < 0.001 && Math.abs(hits[i + 2].when - hits[i + 1].when - 0.05 / 3) < 0.001);
+	expect(k).toBeGreaterThanOrEqual(0);
+	const t0 = hits[k].when - 12 * 0.05;
+	const at = (bar: number, step: number) => hits.filter((h) => Math.abs(h.when - t0 - (bar * 16 + step) * 0.05) < 0.002).length;
+	// Step 1: nothing until bar 4 (the kick is the only hit on a step 1); the hat's three every bar
+	expect([0, 1, 2, 3].map((b) => at(b, 0))).toEqual([0, 0, 0, 1]);
+	expect([0, 1, 2, 3].map((b) => at(b, 12))).toEqual([1, 1, 1, 1]);
+	// The snare and the ghost in the bars their rolls give, as exported
+	expect([0, 1, 2, 3].filter((b) => at(b, 4))).toEqual(snareBars);
+	expect([0, 1, 2, 3].filter((b) => at(b, 8))).toEqual(ghostBars);
 });
 
 // PR 135 (the plan's item 17): the kit's new sounds (recipes of their own, picked by ear), Tom

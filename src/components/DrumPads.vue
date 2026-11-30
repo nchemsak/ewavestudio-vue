@@ -4,9 +4,16 @@
      Humanize, and the slot's card, work on it) and its 16 steps. A click turns a step on or off;
      a lit step dragged up or down sets its velocity, its fill showing how loud; a drag sideways
      paints the row's steps on or off (PR 127). Each change is
-     one undo step (a drag too: the pointer is held). Under 640 px a row's steps are two rows of 8. -->
+     one undo step (a drag too: the pointer is held). Under 640 px a row's steps are two rows of 8.
+     A step's variations (the plan's item 34; option A of two mockups) show on it (DrumMarks.vue):
+     ×3 for its repeats, a speckled cloud for a chance or a ghost, squares for the bar it plays on,
+     a dashed outline for a ghost. Its ⋮ (in its corner while the mouse is over it; on a touch
+     screen on a lit step), a right-click or the context-menu key opens its pop-up (DrumSequencer's
+     PadSettingsPopover). With a brush picked (`brush`: ×1–×4 repeats, or Ghost), a press paints
+     it on the steps of the row the pointer crosses, the first step deciding (one that has it
+     already takes it off, as the Synth's Repeats brush), turning them on. -->
 <template>
-    <div class="drum-pads">
+    <div class="drum-pads" :class="{ brushing: !!brush }" :data-brush="brush ?? undefined">
         <div class="dp-numbers" aria-hidden="true">
             <span class="dp-head"></span>
             <span v-for="i in n" :key="i" class="dp-num" :class="{ beat: (i - 1) % 4 === 0 }">{{ i }}</span>
@@ -21,27 +28,19 @@
                     :title="k === picked ? `${names[k]}: Step Fills and Humanize work on this row` : `Pick ${names[k]} for Step Fills and Humanize`"
                     @click="emit('pick', k)">{{ names[k] }}<small>{{ sources[k] }}</small></button>
             </div>
-            <div v-for="(on, i) in row.steps" :key="i" class="dp-wrap">
-            <button type="button" class="dp-cell"
-                :class="{ on, beat: i % 4 === 0, now: i === currentStep, dim: slots[k].muted, ...varClass(k, i, on) }"
-                :style="on ? { '--v': `${Math.round((varOf(k, i)?.ghost ? 0.3 : (row.velocities[i] ?? 1)) * 100)}%` } : undefined"
-                :aria-pressed="on ? 'true' : 'false'" :aria-label="`${names[k]}, step ${i + 1}`"
-                :title="on ? `${names[k]}, step ${i + 1}: ${Math.round((row.velocities[i] ?? 1) * 100)}% (drag up or down)` : `${names[k]}, step ${i + 1}`"
-                @pointerdown="down(k, i, $event)" @keydown.enter.prevent="toggle(k, i)" @contextmenu="look === 'b' ? openStep(k, i, $event) : undefined"
-                @keydown.up.prevent="nudge(k, i, $event.shiftKey ? 0.25 : 0.05)" @keydown.down.prevent="nudge(k, i, $event.shiftKey ? -0.25 : -0.05)" @keydown.space.stop
-                @click.prevent>
-                <template v-if="on && varOf(k, i) && look === 'b' && (varOf(k, i)?.repeats ?? 1) > 1">
-                    <span v-for="h in varOf(k, i)!.repeats" :key="h" class="dp-fill dp-slice" :style="{ left: `${((h - 1) / varOf(k, i)!.repeats) * 100}%`, width: `${100 / varOf(k, i)!.repeats}%` }"></span>
-                </template>
-                <span v-else class="dp-fill"></span>
-                <svg v-if="on && look === 'a' && speckled(k, i)" class="dp-specks" viewBox="0 0 40 52" preserveAspectRatio="none" aria-hidden="true">
-                    <circle v-for="(d, m) in specks(k, i)" :key="m" :cx="d[0]" :cy="d[1]" r="1.5" />
-                </svg>
-                <span v-if="on && look === 'a' && (varOf(k, i)?.repeats ?? 1) > 1" class="dp-x">×{{ varOf(k, i)!.repeats }}</span>
-                <span v-if="on && look === 'a' && everyDots(k, i)" class="dp-bars"><i v-for="(lit, m) in everyDots(k, i)!" :key="m" :class="{ lit }"></i></span>
-                <span v-if="on && look === 'b' && printed(k, i)" class="dp-print">{{ printed(k, i) }}</span>
-            </button>
-            <button v-if="look === 'a'" type="button" class="dp-more" :aria-label="`${names[k]}, step ${i + 1}: settings`" @pointerdown.stop @click.stop="openStep(k, i, $event)">⋮</button>
+            <div v-for="(on, i) in row.steps" :key="i" class="dp-wrap" :class="{ on }">
+                <button type="button" class="dp-cell"
+                    :class="{ on, beat: i % 4 === 0, now: i === currentStep, dim: slots[k].muted, ghost: on && row.ghosts[i], chancy: on && (row.ghosts[i] || row.chances[i] < 100) }"
+                    :style="on ? { '--v': `${Math.round((row.ghosts[i] ? GHOST_VEL : (row.velocities[i] ?? 1)) * 100)}%` } : undefined"
+                    :aria-pressed="on ? 'true' : 'false'" :aria-label="`${names[k]}, step ${i + 1}`" :title="cellTitle(k, i)"
+                    @pointerdown="down(k, i, $event)" @keydown.enter.prevent="toggle(k, i)" @contextmenu.prevent="openStep(k, i, $event)"
+                    @keydown.up.prevent="nudge(k, i, $event.shiftKey ? 0.25 : 0.05)" @keydown.down.prevent="nudge(k, i, $event.shiftKey ? -0.25 : -0.05)" @keydown.space.stop
+                    @click.prevent><span class="dp-fill"></span>
+                    <DrumMarks v-if="on" :repeats="row.repeats[i]" :chance="row.chances[i]" :every="row.every[i]" :ghost="row.ghosts[i]"
+                        :vel="row.velocities[i] ?? 1" :seed="k * 31 + i" />
+                </button>
+                <button type="button" class="dp-more" tabindex="-1" :aria-label="`${names[k]}, step ${i + 1}: settings`"
+                    :title="`${names[k]}, step ${i + 1}: repeats, chance, which bars, ghost`" @pointerdown.stop @click.stop="openStep(k, i, $event)">⋮</button>
             </div>
         </div>
     </div>
@@ -49,15 +48,13 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { DrumRow } from '../audio/drums';
+import DrumMarks from './DrumMarks.vue';
+import { GHOST_VEL, hasVariation, type DrumRow } from '../audio/drums';
 import type { DrumSlot } from '../lib/machines/drums';
 
-// MOCKUP (item 34): a step's variations, and the two looks
-type DrumVar = { repeats: number; chance: number; every: string; ghost: boolean };
+export type DrumBrush = number | 'ghost' | null;
+
 const props = defineProps<{
-    vars?: Record<string, DrumVar>;
-    look?: 'a' | 'b' | null;
-    brush?: number | 'ghost' | null;
     rows: DrumRow[];
     slots: DrumSlot[];
     names: string[];   // each slot's sound's name
@@ -65,52 +62,33 @@ const props = defineProps<{
     hues: number[];    // each slot's colour
     picked: number;
     currentStep: number;
+    brush?: DrumBrush; // ×1–×4 repeats or Ghost, picked in the header
 }>();
 const emit = defineEmits<{
     (e: 'update:rows', rows: DrumRow[]): void;
     (e: 'pick', slot: number): void;
     (e: 'toggle-mute', slot: number): void;
     (e: 'open-step', p: { slot: number; step: number; rect: DOMRect }): void;
-    (e: 'brush-step', p: { slot: number; step: number }): void;
 }>();
-const varOf = (k: number, i: number) => props.vars?.[`${k}:${i}`];
-function varClass(k: number, i: number, on: boolean) {
-    const v = on ? varOf(k, i) : undefined;
-    return { ghost: !!v?.ghost, chancy: !!v && (v.chance < 100 || v.ghost), [`look-${props.look}`]: !!props.look };
-}
-const speckled = (k: number, i: number) => { const v = varOf(k, i); return !!v && (v.chance < 100 || v.ghost); };
-function specks(k: number, i: number) {
-    const v = varOf(k, i)!;
-    const chance = v.ghost ? 50 : v.chance;
-    const vel = v.ghost ? 0.3 : (props.rows[k].velocities[i] ?? 1);
-    let s = 11 + k * 31 + i * 7;
-    const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    const out: number[][] = [];
-    for (let m = 0; m < Math.round(chance * 0.45); m++) out.push([3 + r() * 34, 52 - r() ** 1.4 * (52 * vel + 6)]);
-    return out;
-}
-function everyDots(k: number, i: number) {
-    const e = varOf(k, i)?.every;
-    if (!e || e === 'all') return null;
-    const [a, b] = e.split('/').map(Number);
-    return Array.from({ length: b }, (_, m) => m === a - 1);
-}
-function printed(k: number, i: number) {
-    const v = varOf(k, i);
-    if (!v) return '';
-    const bits: string[] = [];
-    if (v.ghost) bits.push('g');
-    else if (v.chance < 100) bits.push(`${v.chance}`);
-    if (v.every !== 'all') bits.push(v.every);
-    return bits.join(' ');
-}
-function openStep(k: number, i: number, e: MouseEvent) {
-    e.preventDefault();
-    const cell = (e.currentTarget as HTMLElement).closest('.dp-wrap')!.querySelector('.dp-cell')!;
-    emit('open-step', { slot: k, step: i, rect: cell.getBoundingClientRect() });
-}
 
 const n = computed(() => props.rows[0]?.steps.length ?? 16);
+
+const EVERY_TEXT: Record<string, string> = { '1/2': 'bar 1 of 2', '2/2': 'bar 2 of 2', '1/4': 'bar 1 of 4', '4/4': 'bar 4 of 4' };
+function cellTitle(k: number, i: number) {
+    const r = props.rows[k], name = `${props.names[k]}, step ${i + 1}`;
+    if (!r.steps[i]) return name;
+    const bits = [r.ghosts[i] ? 'ghost' : `${Math.round((r.velocities[i] ?? 1) * 100)}%`];
+    if (r.repeats[i] > 1) bits.push(`×${r.repeats[i]}`);
+    if (!r.ghosts[i] && r.chances[i] < 100) bits.push(`${r.chances[i]}% of the time`);
+    if (r.every[i] !== 'all') bits.push(EVERY_TEXT[r.every[i]]);
+    return `${name}: ${bits.join(', ')} (drag up or down${hasVariation(r, i) ? '' : '; ⋮ or right-click for more'})`;
+}
+
+// Its pop-up, under the step
+function openStep(k: number, i: number, e: Event) {
+    const cell = (e.currentTarget as HTMLElement).closest('.dp-wrap')?.querySelector('.dp-cell');
+    if (cell) emit('open-step', { slot: k, step: i, rect: cell.getBoundingClientRect() });
+}
 
 function setRow(k: number, f: (r: DrumRow) => DrumRow) {
     emit('update:rows', props.rows.map((r, j) => (j === k ? f(r) : r)));
@@ -126,26 +104,72 @@ function nudge(k: number, i: number, d: number) {
     setRow(k, (r) => ({ ...r, velocities: r.velocities.map((x, j) => (j === i ? v : x)) }));
 }
 
+// The brush on step j: on it goes (or off, `set` false), and the step is turned on
+function brushStep(k: number, j: number, set: boolean) {
+    const b = props.brush;
+    setRow(k, (r) => ({
+        ...r,
+        steps: r.steps.map((s, m) => (m === j ? true : s)),
+        repeats: b === 'ghost' ? r.repeats : r.repeats.map((x, m) => (m === j ? (set ? (b as number) : 1) : x)),
+        ghosts: b === 'ghost' ? r.ghosts.map((x, m) => (m === j ? set : x)) : r.ghosts,
+    }));
+}
+const hasBrush = (r: DrumRow, j: number) => (props.brush === 'ghost' ? r.ghosts[j] : r.repeats[j] === props.brush);
+
+// The step of a row under the pointer, by its column
+function stepUnder(el: HTMLElement, x: number) {
+    let j = -1;
+    el.closest('.dp-row')?.querySelectorAll<HTMLElement>('.dp-cell').forEach((c, m) => {
+        const r = c.getBoundingClientRect();
+        if (x >= r.left - 2 && x <= r.right + 2) j = m;
+    });
+    return j;
+}
+
 // A press on a step (PR 127): the first move decides. Up or down on a lit step sets its velocity
 // (60 px: the whole range); sideways paints the steps of its row the pointer crosses the way the
 // first one went, on or off (it stays in its row); no move at all is a click, which toggles.
+// With a brush, a press paints it at once, along the row as the pointer goes.
 const DRAG_PX = 60;
 function down(k: number, i: number, e: PointerEvent) {
     if (e.button !== 0) return;
-    if (props.brush) { emit('brush-step', { slot: k, step: i }); return; }
     const row = props.rows[k];
+    const el = e.currentTarget as HTMLElement;
+    try { el.setPointerCapture(e.pointerId); } catch { /* */ }
+    const listen = (move: (ev: PointerEvent) => void, end?: (ev: PointerEvent) => void) => {
+        const up = (ev: PointerEvent) => {
+            el.removeEventListener('pointermove', move);
+            el.removeEventListener('pointerup', up);
+            el.removeEventListener('pointercancel', up);
+            end?.(ev);
+        };
+        el.addEventListener('pointermove', move);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+    };
+    if (props.brush) {
+        // The first step decides: one that has the brush already takes it off
+        const set = !(row.steps[i] && hasBrush(row, i));
+        brushStep(k, i, set);
+        let last = i;
+        listen((ev) => {
+            const j = stepUnder(el, ev.clientX);
+            if (j < 0 || j === last) return;
+            last = j;
+            brushStep(k, j, set);
+        });
+        return;
+    }
     const lit = row.steps[i];
     const from = row.velocities[i] ?? 1;
     const x0 = e.clientX, y0 = e.clientY;
     let mode: 'vel' | 'paint' | null = null;
     let paintOn = false;
     let last = i;
-    const el = e.currentTarget as HTMLElement;
-    try { el.setPointerCapture(e.pointerId); } catch { /* */ }
     const setStep = (j: number, on: boolean) => {
         if (props.rows[k].steps[j] !== on) setRow(k, (r) => ({ ...r, steps: r.steps.map((s, m) => (m === j ? on : s)) }));
     };
-    const move = (ev: PointerEvent) => {
+    listen((ev) => {
         const dx = ev.clientX - x0, dy = y0 - ev.clientY;
         if (!mode) {
             if (Math.max(Math.abs(dx), Math.abs(dy)) < 4) return;
@@ -161,27 +185,11 @@ function down(k: number, i: number, e: PointerEvent) {
             if (v !== props.rows[k].velocities[i]) setRow(k, (r) => ({ ...r, velocities: r.velocities.map((x, j) => (j === i ? v : x)) }));
             return;
         }
-        // The step of this row under the pointer, by its column
-        const cells = el.closest('.dp-row')?.querySelectorAll<HTMLElement>('.dp-cell');
-        if (!cells) return;
-        let j = -1;
-        cells.forEach((c, m) => {
-            const r = c.getBoundingClientRect();
-            if (ev.clientX >= r.left - 2 && ev.clientX <= r.right + 2) j = m;
-        });
+        const j = stepUnder(el, ev.clientX);
         if (j < 0 || j === last) return;
         last = j;
         setStep(j, paintOn);
-    };
-    const up = (ev: PointerEvent) => {
-        el.removeEventListener('pointermove', move);
-        el.removeEventListener('pointerup', up);
-        el.removeEventListener('pointercancel', up);
-        if (!mode && ev.type === 'pointerup') toggle(k, i);
-    };
-    el.addEventListener('pointermove', move);
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', up);
+    }, (ev) => { if (!mode && ev.type === 'pointerup') toggle(k, i); });
 }
 </script>
 
@@ -335,39 +343,80 @@ function down(k: number, i: number, e: PointerEvent) {
     opacity: 1;
 }
 
-/* MOCKUP (item 34) START */
-.dp-wrap { position: relative; min-width: 0; }
-.dp-wrap .dp-cell { width: 100%; }
+/* A step's variations (item 34): its wrapper holds the ⋮ beside the cell (a button can't hold
+   one); a chance or a ghost dims the glow, its specks show it instead (DrumMarks.vue) */
+.dp-wrap {
+    position: relative;
+    min-width: 0;
+}
+
+.dp-wrap .dp-cell {
+    width: 100%;
+}
+
+.dp-cell.chancy .dp-fill {
+    opacity: .28;
+}
+
+.dp-cell.ghost .dp-fill {
+    opacity: .22;
+}
+
+/* The ⋮: in the step's corner while the mouse is over it (it opens the step's pop-up); on a
+   touch screen, on a lit step */
 .dp-more {
-    position: absolute; top: 3px; right: 3px; z-index: 3;
-    width: 13px; height: 16px; padding: 0; border: 0; border-radius: 3px;
-    background: rgba(12, 10, 18, .82); color: #e8e2f5; font: 700 10px/16px Cousine, monospace;
-    opacity: 0; cursor: pointer; transition: opacity .12s;
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    z-index: 3;
+    width: 13px;
+    height: 16px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: rgba(12, 10, 18, .82);
+    color: #e8e2f5;
+    font: 700 10px/16px Cousine, ui-monospace, monospace;
+    opacity: 0;
+    cursor: pointer;
+    transition: opacity .12s;
 }
-.dp-wrap:hover .dp-more, .dp-more:focus-visible, .dp-wrap.hover .dp-more { opacity: 1; }
-.dp-cell.chancy .dp-fill { opacity: .28; }
-.dp-cell.ghost .dp-fill { opacity: .22; }
-.dp-specks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.dp-specks circle { fill: hsl(var(--h) 95% 74%); filter: drop-shadow(0 0 2px hsl(var(--h) 95% 60%)); }
-.dp-cell.ghost.look-a::after {
-    content: ""; position: absolute; inset: 4px; border-radius: 5px;
-    border: 1.5px dashed hsl(var(--h) 85% 70% / .8); pointer-events: none;
+
+.dp-wrap:hover .dp-more,
+.dp-wrap:focus-within .dp-more {
+    opacity: 1;
 }
-.dp-x {
-    position: absolute; left: 3px; top: 3px; z-index: 2; padding: 0 3px; border-radius: 3px;
-    background: rgba(10, 8, 16, .72); color: #fff; font: 700 8.5px/13px Cousine, monospace;
+
+.brushing .dp-more {
+    display: none;
 }
-.dp-bars { position: absolute; left: 0; right: 0; bottom: 5px; display: flex; justify-content: center; gap: 2px; pointer-events: none; }
-.dp-bars i { width: 5px; height: 5px; border-radius: 1px; background: rgba(0, 0, 0, .45); box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
-.dp-bars i.lit { background: #fff; box-shadow: 0 0 4px #fff; }
-.dp-slice { right: auto; transform: scaleX(.78); }
-.look-b.chancy .dp-fill { opacity: .45; }
-.look-b.ghost .dp-fill { opacity: 1; background: none; box-shadow: inset 0 0 0 2px hsl(var(--h) 85% 70%); border-radius: 50%; inset: auto 30% 6px; height: 12px; }
-.dp-print {
-    position: absolute; left: 0; right: 0; top: 4px; text-align: center; pointer-events: none;
-    font: 700 8.5px Cousine, monospace; color: #fff; text-shadow: 0 1px 2px #000;
+
+@media (pointer: coarse) {
+    .dp-wrap.on .dp-more {
+        opacity: .8;
+    }
 }
-/* MOCKUP (item 34) END */
+
+/* With a brush picked: the cursor carries it (×3, ghost), as the Synth's pads' does */
+.brushing[data-brush="1"] .dp-cell {
+    cursor: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='32' viewBox='0 0 40 32'%3E%3Cpath d='M3 2v15.5l4.2-3.8 2.9 6.8 2.7-1.2-2.9-6.6H15z' fill='%23fff' stroke='%23000' stroke-width='1.2' stroke-linejoin='round'/%3E%3Crect x='12.5' y='17.5' width='26' height='13' rx='4' fill='%2315101f' stroke='%23fff' stroke-width='1.2'/%3E%3Ctext x='25.5' y='27.6' font-family='Arial%2CHelvetica%2Csans-serif' font-size='8' font-weight='700' fill='%23fff' text-anchor='middle'%3E%C3%971%3C/text%3E%3C/svg%3E") 3 2, copy;
+}
+
+.brushing[data-brush="2"] .dp-cell {
+    cursor: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='32' viewBox='0 0 40 32'%3E%3Cpath d='M3 2v15.5l4.2-3.8 2.9 6.8 2.7-1.2-2.9-6.6H15z' fill='%23fff' stroke='%23000' stroke-width='1.2' stroke-linejoin='round'/%3E%3Crect x='12.5' y='17.5' width='26' height='13' rx='4' fill='%2315101f' stroke='%23fff' stroke-width='1.2'/%3E%3Ctext x='25.5' y='27.6' font-family='Arial%2CHelvetica%2Csans-serif' font-size='8' font-weight='700' fill='%23fff' text-anchor='middle'%3E%C3%972%3C/text%3E%3C/svg%3E") 3 2, copy;
+}
+
+.brushing[data-brush="3"] .dp-cell {
+    cursor: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='32' viewBox='0 0 40 32'%3E%3Cpath d='M3 2v15.5l4.2-3.8 2.9 6.8 2.7-1.2-2.9-6.6H15z' fill='%23fff' stroke='%23000' stroke-width='1.2' stroke-linejoin='round'/%3E%3Crect x='12.5' y='17.5' width='26' height='13' rx='4' fill='%2315101f' stroke='%23fff' stroke-width='1.2'/%3E%3Ctext x='25.5' y='27.6' font-family='Arial%2CHelvetica%2Csans-serif' font-size='8' font-weight='700' fill='%23fff' text-anchor='middle'%3E%C3%973%3C/text%3E%3C/svg%3E") 3 2, copy;
+}
+
+.brushing[data-brush="4"] .dp-cell {
+    cursor: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='32' viewBox='0 0 40 32'%3E%3Cpath d='M3 2v15.5l4.2-3.8 2.9 6.8 2.7-1.2-2.9-6.6H15z' fill='%23fff' stroke='%23000' stroke-width='1.2' stroke-linejoin='round'/%3E%3Crect x='12.5' y='17.5' width='26' height='13' rx='4' fill='%2315101f' stroke='%23fff' stroke-width='1.2'/%3E%3Ctext x='25.5' y='27.6' font-family='Arial%2CHelvetica%2Csans-serif' font-size='8' font-weight='700' fill='%23fff' text-anchor='middle'%3E%C3%974%3C/text%3E%3C/svg%3E") 3 2, copy;
+}
+
+.brushing[data-brush="ghost"] .dp-cell {
+    cursor: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='32' viewBox='0 0 40 32'%3E%3Cpath d='M3 2v15.5l4.2-3.8 2.9 6.8 2.7-1.2-2.9-6.6H15z' fill='%23fff' stroke='%23000' stroke-width='1.2' stroke-linejoin='round'/%3E%3Crect x='12.5' y='17.5' width='26' height='13' rx='4' fill='%2315101f' stroke='%23fff' stroke-width='1.2'/%3E%3Ctext x='25.5' y='27.6' font-family='Arial%2CHelvetica%2Csans-serif' font-size='8' font-weight='700' fill='%23fff' text-anchor='middle'%3Eghost%3C/text%3E%3C/svg%3E") 3 2, copy;
+}
 
 @media (prefers-reduced-motion: reduce) {
     .dp-cell {

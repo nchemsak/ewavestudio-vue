@@ -8,7 +8,7 @@
 
 import { clampRatchet, ratchetPitches, stepSpan } from '../../audio/ratchet';
 import { bassPlan, type BassPattern } from '../../audio/bass';
-import type { DrumRow } from '../../audio/drums';
+import { drumHitsForBar, type DrumRow } from '../../audio/drums';
 import { driftNoteRuns, type DriftVoicing } from '../../audio/drift';
 
 export const PPQ = 480;              // ticks per quarter note
@@ -118,23 +118,23 @@ function bassEvents(p: MidiPattern, bars: number, swing: number): Event[] {
 	return out;
 }
 
-// Drums' hits, one note per hit, on channel 10
+// Drums' hits, one note per hit, on channel 10: each step's repeats, in the bars its Every and
+// Chance play it (item 34; drumHitsForBar(), as the engines), a ghost at its 30 %
 function drumsEvents(p: MidiPattern, bars: number, swing: number): Event[] {
 	const n = p.stepsCount;
 	const out: Event[] = [];
+	const muted = Array.from({ length: 4 }, (_, k) => !!p.drums!.muted?.[k]);
 	for (let bar = 0; bar < bars; bar++) {
 		const rows = p.drums!.barRows?.length ? p.drums!.barRows[bar % p.drums!.barRows.length] : p.drums!.rows;
-		rows.forEach((row, slot) => {
-			if (p.drums!.muted?.[slot]) return;
-			for (let step = 0; step < n; step++) {
-				const vel = Math.max(0, Math.min(1, row.velocities[step] ?? 1));
-				if (!row.steps[step] || vel <= 0) continue;
-				const on = Math.round((bar * n + step) * STEP_TICKS + (step % 2 === 1 ? swing * STEP_TICKS : 0));
-				const note = p.drums!.notes?.[slot] ?? DRUM_NOTES[slot] ?? 36;
-				out.push({ tick: on, order: 2, bytes: [0x90 | DRUMS_CHANNEL, note, Math.max(1, Math.min(127, Math.round(vel * 127)))] });
-				out.push({ tick: on + STEP_TICKS - 1, order: 1, bytes: [0x80 | DRUMS_CHANNEL, note, 0] });
-			}
-		});
+		// In steps from the bar's start (a step is 1), so ticks are steps × STEP_TICKS
+		for (const hit of drumHitsForBar(rows, muted, n, 0, 1, swing, bar)) {
+			const on = Math.round((bar * n + hit.time) * STEP_TICKS);
+			const note = p.drums!.notes?.[hit.slot] ?? DRUM_NOTES[hit.slot] ?? 36;
+			out.push({ tick: on, order: 2, bytes: [0x90 | DRUMS_CHANNEL, note, Math.max(1, Math.min(127, Math.round(hit.vel * 127)))] });
+			// A 16th long, or a repeat's share of its step
+			const ticks = (rows[hit.slot]?.repeats?.[hit.step] ?? 1) > 1 ? Math.round(hit.len * STEP_TICKS) : STEP_TICKS;
+			out.push({ tick: on + Math.max(1, ticks - 1), order: 1, bytes: [0x80 | DRUMS_CHANNEL, note, 0] });
+		}
 	}
 	return out;
 }
