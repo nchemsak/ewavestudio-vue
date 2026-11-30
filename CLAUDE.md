@@ -57,7 +57,8 @@ Checks (GitHub runs the same ones on every PR and before every deploy, see
   arithmetic, the Melody Maker's screen (note lengths, the playing note), the cards' screens (`shapeViews.ts`), MIDI input (with a fake MIDI system), MIDI learn (and that every learnable knob
   is in the app), the undo history, project snapshots (save → load round trip, older
   projects, factory defaults), presets (exact values, knob ranges, pattern untouched),
-  patterns (from the key, sound untouched, the dice's rolls), the pattern slots A–D, pad colours,
+  patterns (from the key, sound untouched, the dice's rolls), the pattern slots A–D, the Song dice
+  (its forms, chords by steps of the scale, energies, Drift's bars), pad colours,
   ratchet timing, the bit crusher, knob notches, the Melody Maker's theory (moving a pattern to another key or
   scale) and arpeggio layout (Rate, fitting the bar), and the export helpers (loop folding, MIDI and zip files read
   back, names).
@@ -315,6 +316,8 @@ src/lib/patterns/move.ts  Pattern Tools' shift and reverse: which lists move, an
 src/lib/patterns/slots.ts  Patterns A–D and the chain: what a slot holds, the lane ↔ a slot,
                          loading saved slots and chains, the chain's next cell, and a snapshot
                          compared without the slot showing (pure; see "Patterns A–D")
+src/lib/patterns/song.ts  The Song dice: a roll (a form, a chord and an energy per slot, the
+                         chain), the slots B–D made from A, Drift's bars (pure; see "The Song dice")
 src/lib/tapTempo.ts      The TAP cap: four taps set the tempo (pure)
 src/lib/delaySync.ts     Tempo-synced delay: divisions, synced time, followDelaySync (see
                          "Delay time")
@@ -1251,8 +1254,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   pitches, velocities, mute, level; Bass's pitches drawn two octaves up, `hueScale` 4). Each
   machine's level knob is written out once in the source (MIDI learn's ids). Drums and Drift
   add a row each (items 5–6). From 1200 px Play and REC are the rail's last row, under the chain
-  (PR 149, see "Play and REC, Record a take"). Patterns A–D (with Copy) and the chain's eight cells are under
-  the rows. The screens shrink to a strip as they come (the mockups: a 46 px strip). Drift's
+  (PR 149, see "Play and REC, Record a take"). Patterns A–D (with Copy and the Song dice, item 35)
+  and the chain's eight cells are under the rows. The screens shrink to a strip as they come (the mockups: a 46 px strip). Drift's
   row shows its chords per bar.
 
 ### The Bass machine
@@ -1639,7 +1642,9 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   everything over Release, 1.5 s at most. Mute: the gain goes to 0 at once and the notes are
   let go. While stopped a plate or a bar clicked, or the swarm's screen, plays the bar's chord
   (`previewDriftBar()`: a quick fade in, 1.2 s held, out). MIDI notes play Rhythm while Drift
-  is shown. `driftBarNow` is the bar playing (the pads and the rail light it).
+  is shown. `driftBarNow` is the bar playing (the pads and the rail light it). Its bars count
+  from Play, unless the Song dice, while playing, starts the chain again at the next bar: then
+  Drift's bar 1 comes with it (`restartDriftBars()`, `driftBarBase`; Play puts it back to 0).
 - **Export** (`scheduleStepSequencer.ts`): `state.drift` { voice, level, pedals, length,
   chords, plateHz, loop }; every run of bars one note. In a **seamless loop** (`loop`, Loop in
   the dialog) a plate held in the last bar and the first is carried round: it starts at full
@@ -2042,6 +2047,76 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   (changing just before its step 1), Shift+click and Stop; the chain (cells, the switch, playing
   a bar each from the first cell, no unsaved dot while it plays, a slot picked by hand turning it
   off, a cell as an undo step, saved, File → New).
+
+### The Song dice
+- PR 152, the plan's item 35 (no mockups: the item said where it goes). A dice beside the rail's
+  Copy (`.mr-dice`, "Song dice", the preset boxes' dice) makes **a short song from the pattern
+  showing, kept as A**: patterns B, C and D and the chain, the chain turned on (while playing,
+  from A at the next bar: `chainCell` −1), A the slot showing. One undo step (all of it at once).
+  `rollSongDice()` in `DrumSequencer.vue`'s PATTERN SLOTS section; `src/lib/patterns/song.ts`
+  (pure, unit-tested).
+- **The source**: the pattern showing; **while Chain is on, the chain's first cell's** (after a
+  roll, A), since the pattern showing changes every bar while it plays: rolling again makes
+  another song from the same pattern, not from B's chord or a breakdown. **An empty pattern**
+  (no step on in the Synth, Bass or Drums) is rolled first: the Synth's, Bass's and the Drums'
+  pattern dice. A machine with nothing on in A stays empty in every slot.
+- **A roll** (`rollSong()`): a form, each slot's chord and energy, the chain:
+  - **Four chords**: I–V–vi–IV (a minor scale: i–VI–III–VII), A B C D; B as A or an answer, C as
+    A, an answer or a lift, D as A or an answer with a fill.
+  - **Two chords**: I and IV full (B as A, an answer or a lift), then I and IV in a breakdown
+    (the same one twice, D's with a fill), A B A B C D C D: the drop is A coming round.
+  - **Blues**: A A B A C B A D, I I IV I V IV I V (the 12-bar's moves in 8 cells), D the
+    turnaround (V, an answer with a fill).
+  - **Build & drop**: one chord; B a variation (an answer or a lift, with open hats or a fill), C
+    a breakdown, D a build, A B A B C C D D, the drop A coming round.
+  The chords are steps of the scale above the key's root (`degree`); a minor scale is one whose
+  third is minor (`isMinorScale()`: Minor, Minor pentatonic, Dorian). The chords are built on
+  the Melody Maker's scale when it has seven notes, else on major or natural minor
+  (`harmonyScale()`: a pentatonic scale's, or no scale's).
+- **The slots** (`makeSong()`): A as it is. B, C, D: **the Synth and Bass moved to the chord by
+  steps of the scale** (`moveToChord()`, `stepHz()`: IV three steps up, V three down, vi two
+  down: the nearer way, the other way if that keeps every pad in range, a pad still out of it
+  folded by octaves; fine tuning and a note off the scale kept), the drums as A's, then the
+  energy:
+  - **answer**: the Synth's second half (its first half's rhythm, if it has none) a step of the
+    scale up or down, its last hit on the chord's root; sometimes open hats.
+  - **lift**: the Synth an octave up (each pad that fits), **open hats** (the off-beats, 3, 7,
+    11, 15: on an Open hat slot if one has it, else the hat's row alone, louder), a crash on
+    step 1 if a Drums slot has a Crash or China.
+  - **breakdown**: the kick out (or every drum), the bass out or **one held note** (the chord's
+    root nearest A's first, tied all bar, soft: 0.4, so it isn't as loud as the full bars'), the
+    Synth every other hit at 60 % on a softer wave (`SOFTER`: saw, square, pulse, hollow →
+    triangle; organ, glass, triangle → sine; a recording stays).
+  - **build**: only the snare, a roll getting louder (eighths, then sixteenths, the last beat's
+    doubled with Repeats ×2; 0.3 → 1), the bass in eighths on the chord's root getting louder,
+    the Synth's hits louder across the bar (with Filter's VEL switch on, its filter opens too).
+  - **fill** (on the bar's last beat): the snare in sixteenths getting louder (its last doubled),
+    or two snares and two toms (a Tom, Conga or Wood slot's).
+  The Drums rows are found by their slots' sounds (`drumKind()`: kicks, snares, percussion,
+  hats, the open hat, cymbals), else by position (kick 1, snare 2, hat 4).
+- **Drift** (its bars are the project's, not a slot's): while it holds a chord, its bars become
+  as many as the chain's cells (4 or 8), each the cell's chord as its plates can hold it
+  (`songDriftChords()`, `chordPlates()`: the plates whose notes are in the triad, so IV and vi,
+  which stacked thirds can't spell, are held as the notes they share: F in A minor as A·C).
+  Nothing held: it stays silent (it isn't in the slots). Rolled while playing, Drift's bar 1
+  comes with the chain's first cell (see "The Drift machine", Live).
+- **The caption** (MachineRail's `songNote`): "Song: Four chords" in the LEDs' colour for 4 s in
+  Pattern's place; where the caption has no room (the rail's patterns under 350 px wide: beside
+  the transport, a phone held upright) a bubble over the row. A screen reader hears "Song: Four
+  chords, Am F C G; chain A B C D" (`songNames()`, `songStatus`, a `role="status"`; chords named
+  in the scale's spelling, a diminished one °).
+- **A narrow rail** (the patterns' container, `.mr-patterns`, under 260 px: 720–1023 px wide):
+  the caption is hidden and the slot caps share what's left (about 21 px at 720; the row ran 7 px
+  over its edge there before the dice). The rail is the size it was at every width.
+- Desktop only: phone mode has no slots yet. Analytics `song_dice` (with `form`).
+- Unit tests (`song.test.ts`: notes moved along the scale, the chords' names and plates, 500
+  rolls, each energy, a fill, empty machines, pads kept in range over 200 rolls). A browser test:
+  an empty pattern rolled (every slot filled, the chain on, the caption, the status), one undo
+  step back to nothing; a known Four chords roll (`Math.random` 0) in the project file (the
+  Synth and Bass moved, D's fill, Drift's bars); playing (Drift's chord with each cell); rolled
+  while playing (from A, not the B showing; Drift's bar 1 with the chain's) and Play again.
+  Exports measured by hand while building it (not a test): a Build & drop's breakdown about
+  12 dB under its full bars, its build rising beat by beat, a Two chords breakdown about 5 dB under.
 
 ### Pad and spectrogram colours
 - A lit pad's colour shows its note: blue for the lowest pad pitch (100 Hz) to red for the
@@ -3219,22 +3294,9 @@ was kept below) and a list of the maintainer's own. The physics words name featu
 existing controls (plain names, as RND → Random), and each feature goes where it acts, not into
 a Quantum section. Its first items were 27 (phone fixes), PR 144, 28 (desktop polish),
 PR 145, 29 (the drum kit), PR 146, 30 (patterns without Gallop), PR 147, 31 (the XY scope),
-PR 148, 32 (Play and REC, Record a take), PR 149, 33 (the pad pop-up), PR 150, and 34 (drum
-variations), PR 151.
+PR 148, 32 (Play and REC, Record a take), PR 149, 33 (the pad pop-up), PR 150, 34 (drum
+variations), PR 151, and 35 (the Song dice), PR 152.
 
-35. **Song dice:** a dice beside the rail's Copy makes a short song from the pattern showing (A
-    kept): B, C, D and the chain, one undo step, the caption naming what it made. A roll picks a
-    form, a chord and an energy per slot and a chain: Four chords (I–V–vi–IV; minor i–VI–III–VII;
-    ABCD), Two chords with a breakdown (I, IV full; I, IV quiet; ABAB CDCD, the drop when A
-    comes round), Blues (a 12-bar in 8 cells), Build and drop (one chord: main, variation,
-    breakdown, build; AB AB CC DD). Only what slots hold: the Synth and Bass moved by steps of the
-    scale (the nearer way, in range); energy from the drums (the kick or all out in a breakdown,
-    a snare roll getting louder in a build, open hats or a fill), the bass (out or one held note;
-    eighths on the root in a build), the Synth (an answer phrase, an octave up for the drop, every
-    other note and softer in a breakdown, a softer wave; a build's crescendo opens the filter
-    while VEL is on), Drift's bars lined up with the chain's cells (chords it can't spell, IV
-    and vi, held as the notes they share). An empty A is rolled first. Desktop only (no slots on
-    the phone yet). Sound moves per pattern (PHONE on, any knob's sweep) are a Maybe below.
 36. **Sound audition page** for the quantum sounds, then a PR for each one picked: **Spiral** (a
     frequency shift of a fraction of a Hz mixed with the sound: notches drifting up or down
     forever, a barber pole; one bipolar knob, left falls (red), right rises (blue), the middle
@@ -3575,6 +3637,7 @@ Done:
 | 149 | Play and REC, and Record a take (the plan's item 32; three rounds of mockups, option E, the rubber keys): Play and REC are rubber keys in the pads' material; from 1200 px a long Play key (PLAY / STOP) and REC under the rail's chain, the preset buttons wider for the room (70 px), under 1200 px both in the transport card; Play's LED blinks on the beat, REC reads REC, ARMED or the time, and while recording the sun pulses in the middle of the Play key. REC arms a take that starts with Play or at the next bar, records what's heard after the limiter (an AudioWorklet) and ends once the tail has faded after Stop (or at once on REC), as a 32-bit float WAV, `Project_120bpm_Amin_take1.wav`. |
 | 150 | The pad pop-up redesigned (the plan's item 33; option A of three mockups, "a screen on top"): a pad's ⋮ opens it under the pad, a nub pointing at it, so the pattern stays in view (it opened over the pads beside it), 336 × 260 px (420 × 486 before); a small screen draws what the pad plays (its note in its pad colour, the Hz, a burst of its wave per hit, rising or falling for Up or Down, specks for noise) and plays it when clicked; the waves as icon keys in one row, Noise as a toggle with an LED, ×1–×4 and three dot keys for Same, Up and Down, one octave of keys with ◂ OCT ▸; the Fine knob and the Hz box went (nothing used them; a pad sits on a note, an older project's detuned pad keeps its pitch until a key is clicked). A Bass pad gets the screen and the keys. |
 | 151 | Drum variations (the plan's item 34; option A of two mockups, "marks in the rubber"): each Drums step can have **Repeats** (×1–×4 quick hits), a **Chance** (100, 75, 50, 25 % of the bars), **Every** (every bar, bar 1 or 2 of every 2, bar 1 or 4 of every 4: a crash on a phrase's downbeat, a fill on its last bar) and **Ghost** (30 %, half the time), shown on its cell (×3, a speckled cloud, squares for its bar, a dashed outline); Repeats ×1–×4 and Ghost brushes paint them along a row; a step's ⋮ (on hover) or a right-click opens its pop-up in item 33's design; the phone's hold sheet has them too. A chance is a fixed roll per bar from Play, so every Play goes the same way and the export, its stems and its MIDI file play what was heard; REV and Drift's Duck follow the real hits; saved per pattern slot, each list only when used. |
+| 152 | The Song dice (the plan's item 35): a dice beside the rail's Copy makes a short song from the pattern showing, kept as A (an empty one rolled first): B, C and D and the chain, turned on, one undo step. A roll picks a form, Four chords (I–V–vi–IV, minor i–VI–III–VII), Two chords with a breakdown, Blues (the 12-bar in 8 cells) or Build & drop, and per slot a chord and an energy: the Synth and Bass moved to the chord by steps of the scale, then an answer (the second half ending on the chord's root), a lift (an octave up, open hats), a breakdown (the kick or every drum out, the bass out or one soft held note, the Synth thinner, softer, on a softer wave), a build (a snare roll and the bass's eighths getting louder) or a fill. Drift, while it holds a chord, follows the chain bar by bar (IV and vi as the notes its plates share). The caption names it for 4 s; while Chain is on a roll starts from the chain's first cell. |
 | 141 | The phone's Pads page (the plan's item 23; option B of three mockups): its right-hand column's controls 44 px tall (40 on a phone 320 px tall; 19 to 28 px buttons before), the steppers' arrows on every phone; a **channel strip** at its top, the same on every machine: the LED and name (on / off), a Level slider, the meter; Oct, Shift, Reverse and Humanize (Drift: Bars and Copy) in an **Edit** sheet with big named buttons. The top bar no longer moves when the page changes: the scope and the tiny pads are both 70 px wide (the maintainer's catch). |
 | 140 | The phone's menu and tabs (the plan's item 22; option C of three mockups, the tabs the maintainer's idea): ☰ at the top bar's left end opens the menu as the whole screen: the name, Save and ✕ on top, eight big tiles (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view, Reset…) over the theme, and the saved projects beside them, always shown (a tap opens one, 🗑 deletes); no more File menu inside a drawer. The scope shows on the Pads page only and the tiny pads on the others, and the tabs are tighter, so they read Pads, Sound, Mod, FX, Key at every width (P S M F K on smaller phones before), with an icon beside each on the larger phones. |
 | 139 | Drift's Octave and Voicing (the plan's item 21): Octave −1 / 0 / +1 moves the chord; Voicing Close (as the plates stack, as before), Open (every other note an octave up) or Low root (the chord's root doubled an octave down); both engines, the previews and the MIDI file, by runs of pitches so a shared note still carries on; keys in a "Chord" group beside In bars; saved with Drift's sound (older projects: 0, Close), drawn last by the dice. |

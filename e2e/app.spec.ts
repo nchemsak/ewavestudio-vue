@@ -6196,6 +6196,120 @@ test('Export audio plays the chain: a bar per cell, in the WAV and the MIDI file
 	await expect(dialog.getByRole('group', { name: 'Play' })).toHaveCount(0);
 });
 
+test("the Song dice: B, C, D and the chain from the pattern showing (rolled first when empty), one undo step; the caption names it; Drift follows the chain", async ({ page }) => {
+	const dice = page.locator('.mr-slots').getByRole('button', { name: 'Song dice' });
+	const chainSwitch = page.locator('.mr-chain').getByRole('switch', { name: 'Chain' });
+	const caption = page.locator('.mr-cap');
+	const status = page.locator('.machine-rail [role="status"]').filter({ hasText: 'Song:' });
+	const seed = (s: number) => page.evaluate((x) => {
+		const w = window as any;
+		w.__realRandom ??= Math.random;
+		let a = x >>> 0;
+		Math.random = () => {
+			a = (a + 0x6D2B79F5) >>> 0;
+			let t = a;
+			t = Math.imul(t ^ (t >>> 15), t | 1);
+			t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+			return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+		};
+	}, s);
+	const unseed = () => page.evaluate(() => { const w = window as any; if (w.__realRandom) Math.random = w.__realRandom; });
+	await expect(dice).toBeVisible();
+	await expect(caption).toHaveText('Pattern');
+
+	// Empty pads: A is rolled first (the Synth's, Bass's and the Drums' dice), then B, C, D and the chain
+	await page.waitForTimeout(SETTLED);
+	await seed(3);
+	await dice.click();
+	await unseed();
+	for (const s of 'ABCD') await expect(slotButton(page, s)).not.toHaveClass(/empty/);
+	await expect(slotButton(page, 'A')).toHaveAttribute('aria-pressed', 'true');
+	expect((await onPads(page)).length).toBeGreaterThan(0);
+	await expect(chainCell(page, 1)).toHaveAccessibleName('Chain cell 1: pattern A');
+	await expect(chainSwitch).toHaveAttribute('aria-checked', 'true');
+	await expect(caption).toHaveText(/^Song: (Four chords|Two chords|Blues|Build & drop)$/);
+	await expect(status).toHaveText(/^Song: .+; chain A( [ABCD]){3,7}$/);
+	// One undo step takes all of it back
+	await page.waitForTimeout(SETTLED);
+	await page.keyboard.press('Control+z');
+	for (const s of 'ABCD') await expect(slotButton(page, s)).toHaveClass(/empty/);
+	expect(await onPads(page)).toEqual([]);
+	for (let n = 1; n <= 8; n++) await expect(chainCell(page, n)).toHaveAccessibleName(`Chain cell ${n}: empty`);
+	await expect(chainSwitch).toBeDisabled();
+	// The caption is back after a few seconds
+	await expect(caption).toHaveText('Pattern', { timeout: 6000 });
+
+	// A pattern of its own: the Synth on every beat (A3), Bass on 1 and 3 (A1), a kick, a snare
+	// and eighth-note hats; Drift holding Am
+	const steps = (...k: number[]) => Array.from({ length: 16 }, (_, i) => k.includes(i));
+	await importDrift(page, 'Song', [[0, 1, 2]], (d) => {
+		const lane = d.instruments.find((i: any) => i.name === 'synth-voice');
+		lane.steps = steps(0, 4, 8, 12);
+		d.bass.lane.steps = steps(0, 8);
+		d.drums.lane.rows = [steps(0, 8), steps(4, 12), steps(), steps(0, 2, 4, 6, 8, 10, 12, 14)]
+			.map((st) => ({ steps: st, velocities: Array(16).fill(1) }));
+	});
+	await expect(page.locator('.mr-cap')).toHaveText('Pattern');
+	await page.waitForTimeout(SETTLED);
+	// Math.random 0: the first form, Four chords (A minor: Am F C G), every slot as A, D a snare fill
+	await page.evaluate(() => { const w = window as any; w.__realRandom ??= Math.random; Math.random = () => 0; });
+	await dice.click();
+	await unseed();
+	await expect(caption).toHaveText('Song: Four chords');
+	await expect(status).toHaveText('Song: Four chords, Am F C G; chain A B C D');
+	expect(await onPads(page)).toEqual([0, 4, 8, 12]);
+	for (let n = 1; n <= 8; n++) await expect(chainCell(page, n)).toHaveAccessibleName(`Chain cell ${n}: ${n <= 4 ? `pattern ${'ABCD'[n - 1]}` : 'empty'}`);
+	await expect(railRow(page, 'Drift').locator('.mr-bar')).toHaveText(['Am', 'A·C', 'C', 'G']);
+	await page.waitForTimeout(SETTLED);
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const track = (slot: number, machine: string) => data.patterns.slots[slot].tracks.find((t: any) => t.machine === machine);
+	const midi = (hz: number) => Math.round(69 + 12 * Math.log2(hz / 440));
+	// The Synth and Bass moved by steps of A minor: F (two down), C (two up), G (one down)
+	expect([0, 1, 2, 3].map((s) => midi(track(s, 'rhythm').pitches[0]))).toEqual([57, 53, 60, 55]);
+	expect([0, 1, 2, 3].map((s) => midi(track(s, 'bass').pitches[0]))).toEqual([33, 29, 36, 31]);
+	expect(track(1, 'rhythm').steps).toEqual(steps(0, 4, 8, 12));
+	// D's fill: the snare in sixteenths on the last beat, the hats out of it
+	expect(track(3, 'drums').rows[1].steps).toEqual(steps(4, 12, 13, 14, 15));
+	expect(track(3, 'drums').rows[3].steps).toEqual(steps(0, 2, 4, 6, 8, 10));
+	expect(data.patterns.chain).toEqual([0, 1, 2, 3, null, null, null, null]);
+	expect(data.patterns.chainOn).toBe(true);
+	expect(data.drift.length).toBe(4);
+	expect(data.drift.chords.slice(0, 4)).toEqual([
+		[true, true, true, false, false, false],  // Am: A C E
+		[true, true, false, false, false, false], // F, as the notes it shares with the plates: A C
+		[false, true, true, true, false, false],  // C: C E G
+		[false, false, false, true, true, true],  // G: G B D
+	]);
+
+	// Playing: a bar each, Drift's chord with it (F as the notes it shares with the plates, A·C)
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect(chainCell(page, 1)).toHaveClass(/now/);
+	await expect(railRow(page, 'Drift').locator('.mr-bar.now')).toHaveText('Am');
+	await expect(chainCell(page, 2)).toHaveClass(/now/, { timeout: 4000 });
+	await expect(railRow(page, 'Drift').locator('.mr-bar.now')).toHaveText('A·C');
+	// Rolled while playing (from A, the chain's first cell, not B, the pattern showing): the song
+	// from A at the next bar, Drift's bar 1 with it
+	await page.evaluate(() => { Math.random = () => 0; });
+	await dice.click();
+	await unseed();
+	await expect(chainCell(page, 1)).toHaveClass(/now/, { timeout: 4000 });
+	await expect(railRow(page, 'Drift').locator('.mr-bar.now')).toHaveText('Am');
+	await expect(railRow(page, 'Drift').locator('.mr-bar')).toHaveText(['Am', 'A·C', 'C', 'G']);
+	expect(await onPads(page)).toEqual([0, 4, 8, 12]);
+	await expect(chainCell(page, 2)).toHaveClass(/now/, { timeout: 4000 });
+	await expect(railRow(page, 'Drift').locator('.mr-bar.now')).toHaveText('A·C');
+	// Play again: both from bar 1
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect(chainCell(page, 1)).toHaveClass(/now/);
+	await expect(railRow(page, 'Drift').locator('.mr-bar.now')).toHaveText('Am');
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	// The same song again, made from A: B is still F's
+	await page.waitForTimeout(SETTLED);
+	const again = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	expect([0, 1, 2, 3].map((s) => midi(again.patterns.slots[s].tracks.find((t: any) => t.machine === 'rhythm').pitches[0]))).toEqual([57, 53, 60, 55]);
+});
+
 test('Melody Maker: a new scale keeps each note on its degree; a project opening keeps its notes', async ({ page }) => {
 	const on = [0, 1, 2, 3, 4, 5, 6, 7];
 	await turnOnPads(page, on);

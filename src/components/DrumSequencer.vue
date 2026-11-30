@@ -265,7 +265,8 @@
 				:slots="slotView" :currentSlot="currentSlot" :queuedSlot="queuedSlot" v-model:copyArmed="copyArmed"
 				@choose-slot="chooseSlot"
 				:chain="chain" :chainOn="chainOn" :chainUsable="chainUsable" :chainPlaying="chainPlaying"
-				@chain-cell="setChainCell" @toggle-chain="toggleChain">
+				@chain-cell="setChainCell" @toggle-chain="toggleChain"
+				:songNote="songNote" :songStatus="songStatus" @song="rollSongDice">
 				<!-- Play and REC from 1200 px (the plan's item 32): a long key under the chain -->
 				<template v-if="wideLayout" #transport>
 					<TransportKeys long :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
@@ -830,6 +831,7 @@ import { chainCells, cycleCell, emptyChain, emptyRhythm, emptySlots, loadIntoLan
 import { addTap, tapBpm } from '../lib/tapTempo';
 import { padHue, spectrumColour, spectrumHue } from '../lib/padColour';
 import { randomPattern } from '../lib/patterns/random';
+import { drumKind, makeSong, rollSong, songDriftChords, songNames } from '../lib/patterns/song';
 import {
 	lfoCutoffAt, lfoCutoffSwing, lfoPulseWidthAt, lfoPulseWidthRange, lfoBendAt, lfoBendRange,
 	lfoFmAmountAt, lfoFmAmountRange, lfoLevelAt, lfoLevelRange, type LfoView,
@@ -2554,6 +2556,7 @@ const {
 	driftBarNow,
 	driftMotionNow,
 	machineLevel,
+	restartDriftBars,
 	startLfoIfNeeded,
 	togglePlay,
 	hardStopSequencer,
@@ -3357,6 +3360,57 @@ function toggleChain() {
 	if (chainOn.value) cancelQueued('slot');
 	chainCell.value = -1; // from the first cell: at the next bar while playing, or on Play
 	trackEvent('pattern_chain', { on: chainOn.value, cells: chainCells(chain.value).length });
+}
+
+// The Song dice (the plan's item 35; src/lib/patterns/song.ts): beside Copy, a short song from
+// the pattern showing, which is kept as A: B, C and D (each a chord and an energy) and the
+// chain, turned on (while playing, from A at the next bar). While Chain is on, the pattern
+// showing changes every bar, so the song is made from the chain's first cell's (after a roll,
+// A: rolling again makes another song from the same pattern, not from B's chord). An empty
+// pattern is rolled first (the Synth's, Bass's and the Drums' dice). Drift, while it holds a
+// chord, follows the chain: its bars as many as the chain's cells, each the cell's chord (while
+// playing, its bar 1 comes again with the chain's first cell at the next bar). One undo step; the
+// caption names what it made for a few seconds.
+const songNote = ref('');   // the caption: "Song: Four chords"
+const songStatus = ref(''); // for screen readers: its chords and chain
+let songNoteTimer: ReturnType<typeof setTimeout> | null = null;
+function rollSongDice() {
+	const lane = synthInstrument.value;
+	if (!lane) return;
+	copyArmed.value = false;
+	cancelQueued('slot');
+	const first = chainOn.value ? chain.value.find((c) => c != null) : null;
+	if (first != null && first !== currentSlot.value) switchToSlot(first);
+	const n = stepLength.value;
+	if (!lane.steps.some(Boolean) && !bassLane.steps.some(Boolean) && !drums.rows.some((r) => r.steps.some(Boolean))) {
+		applyPattern(projectState, randomPattern(), { min: MIN_PAD_HZ, max: MAX_PAD_HZ });
+		applyBassSteps(randomBassPattern());
+		drums.rows = drumRowsFrom(randomDrumPattern(), n);
+	}
+	const root = melodyUi.keyRoot, scale = melodyUi.keyScale as KeyScale;
+	const plan = rollSong(scale);
+	const a = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value);
+	patternSlots.value = makeSong(a, plan, {
+		root, scale, n, padRange: [MIN_PAD_HZ, MAX_PAD_HZ],
+		drumKinds: drums.slots.map((_, k) => drumKind(slotSound(drums, k))),
+	});
+	currentSlot.value = 0; // the lane holds A already
+	chain.value = plan.chain;
+	chainOn.value = true;
+	chainCell.value = -1; // from A: on Play, or at the next bar while playing
+	if (driftHasNotes(drift.chords, drift.length)) {
+		const d = songDriftChords(plan, root, scale);
+		// While playing, Drift's bar 1 comes with the chain's first cell at the next bar
+		if (isPlaying.value) restartDriftBars();
+		drift.length = d.length;
+		drift.chords = d.chords;
+	}
+	const names = songNames(plan, root, scale);
+	songNote.value = `Song: ${names.form}`;
+	songStatus.value = `Song: ${names.form}, ${names.chords.join(' ')}; chain ${names.chain}`;
+	if (songNoteTimer) clearTimeout(songNoteTimer);
+	songNoteTimer = setTimeout(() => { songNote.value = ''; }, 4000);
+	trackEvent('song_dice', { form: plan.form });
 }
 // PATTERN SLOTS END
 

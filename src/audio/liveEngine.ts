@@ -1059,6 +1059,11 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	const driftSounding = new Map<string, DriftSounding>();
 	let driftPreviewNotes: DriftSounding[] = [];
 	let driftBarCount = -1; // the bar (since Play) whose chord is playing, −1 while stopped
+	// The bar (since Play) Drift's bar 1 falls on: 0, or where the Song dice started the chain
+	// again while playing (restartDriftBars()), so its chords stay lined up with the chain's cells
+	let driftBarBase = 0;
+	const driftBarOf = (bar: number) => bar - driftBarBase;
+	const wrapBar = (bar: number, n: number) => ((bar % n) + n) % n;
 	const driftBarNow = ref(-1); // the chord playing, 0..length−1 (the rail outlines it), −1 while stopped
 	const barSeconds = () => (stepLength.value * 60) / tempo.value / 4;
 	const driftKey = (hz: number) => hz.toFixed(2);
@@ -1120,16 +1125,16 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		if (!d) return;
 		releaseDriftPreview(time);
 		driftBarCount = bar;
-		driftBarNow.value = bar % Math.max(1, d.length);
+		driftBarNow.value = wrapBar(driftBarOf(bar), Math.max(1, d.length));
 		// A bar that starts a note is a new chord: Motion's Swell closes the filter there
-		if (driftHold(time, driftTargets(bar)) > 0) motionChordBar = bar;
+		if (driftHold(time, driftTargets(driftBarOf(bar))) > 0) motionChordBar = bar;
 	}
 
 	// An edit while playing (a plate, the length, the key, the mute): the bar playing follows it now
 	watch(() => [s.drift?.chords, s.drift?.length, s.driftPlateHz?.value, machineHeard('drift'), s.drift?.voicing, s.drift?.octave], () => {
 		if (!isPlaying.value || driftBarCount < 0 || !s.drift) return;
-		driftBarNow.value = driftBarCount % Math.max(1, s.drift.length);
-		driftHold(audioCtx.currentTime + 0.01, driftTargets(driftBarCount));
+		driftBarNow.value = wrapBar(driftBarOf(driftBarCount), Math.max(1, s.drift.length));
+		driftHold(audioCtx.currentTime + 0.01, driftTargets(driftBarOf(driftBarCount)));
 	}, { deep: true });
 
 	function releaseDriftPreview(at: number, seconds = 0.3) {
@@ -1293,6 +1298,12 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	let stepIndex = 0;
 	let barCount = 0; // bars started since Play, for the LFO's restarts
 
+	/** Drift's bar 1 at the next bar the scheduler builds: the Song dice, while playing, starts
+	 * the chain again there (Play starts both from bar 1) */
+	function restartDriftBars() {
+		driftBarBase = barCount;
+	}
+
 	function hardStopSequencer() {
 		sequencerTicker.stop();
 		stopDrift();
@@ -1421,6 +1432,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			resetPulse(startTime);
 			stepIndex = 0;
 			barCount = 0;
+			driftBarBase = 0;
 			isPlaying.value = true;
 			schedule();
 			sequencerTicker.start();
@@ -1452,6 +1464,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		driftBarNow,
 		driftMotionNow,
 		machineLevel,
+		restartDriftBars,
 		startLfoIfNeeded,
 		lfoNow,
 		soundingRecently,
