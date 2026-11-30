@@ -7283,9 +7283,13 @@ test.describe('Phone mode', () => {
 		await expect(cell('Hat', 3).locator('.dm-x')).toHaveText('×2');
 		await expect(cell('Hat', 3).locator('.dm-specks')).toHaveCount(1);
 		await expect(cell('Hat', 3).locator('.dm-bars i')).toHaveCount(2);
-		// The first iPhone SE: the sheet fits, nothing scrolls
+		// The first iPhone SE: the sheet fits, nothing scrolls. Under 700 px the rows show eight
+		// steps at a time, a moment after the resize: hold only once they do (the 1–8 | 9–16 switch
+		// comes with them), or the hold lands where the cell was in sixteen and opens step 2's sheet
 		await page.setViewportSize({ width: 568, height: 320 });
+		await expect(page.getByRole('radiogroup', { name: 'Steps shown' })).toBeVisible();
 		await hold('Hat', 3);
+		await expect(sheet).toBeVisible();
 		const box = (await sheet.boundingBox())!;
 		expect(box.y).toBeGreaterThanOrEqual(0);
 		expect(box.y + box.height).toBeLessThanOrEqual(320);
