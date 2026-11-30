@@ -350,7 +350,10 @@ function down(k: number, i: number, e: PointerEvent) {
     min-width: 0;
 }
 
+/* A block, so the wrapper is as tall as the cell (inline, a line's descender space sat under
+   it and the card grew 28 px) */
 .dp-wrap .dp-cell {
+    display: block;
     width: 100%;
 }
 
@@ -383,7 +386,8 @@ function down(k: number, i: number, e: PointerEvent) {
 }
 
 .dp-wrap:hover .dp-more,
-.dp-wrap:focus-within .dp-more {
+.dp-wrap:has(.dp-cell:focus-visible) .dp-more,
+.dp-more:focus-visible {
     opacity: 1;
 }
 
