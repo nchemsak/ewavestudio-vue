@@ -13,6 +13,7 @@
 // The pure parts (the plates' pitches, a bar's chord name, which notes a run of bars holds)
 // are unit-tested.
 
+import { seededRandom } from '../lib/random';
 import { NOTE_TO_SEMITONE, SCALES, type KeyScale } from '../lib/melody/theory';
 import type { MotionShape } from './driftMotion';
 import type { PulseMode } from './driftPulse';
@@ -41,7 +42,17 @@ export type DriftVoice = {
 	// Octave and Voicing (the plan's item 21): where the chord sits, and how it's spread
 	octave: number;      // −1, 0 or +1
 	voicing: DriftVoicing;
+	// Wave ↔ particle (the plan's item 36): the chord broken into short grains towards 1
+	particle: number;    // 0..1, 0: the plain swarm
+	grain: DriftGrain;   // Fine (short soft grains, many) or Drops (fewer, each a struck drop)
 };
+
+// Wave ↔ particle's grains: Fine, 40 ms soft grains about 30 a second; Drops, 90 ms grains
+// that start at once and fall away, about 6 a second
+export const DRIFT_GRAINS = ['fine', 'drops'] as const;
+export type DriftGrain = typeof DRIFT_GRAINS[number];
+export const GRAIN_NAMES: Record<DriftGrain, string> = { fine: 'Fine', drops: 'Drops' };
+export const clampGrain = (x: unknown): DriftGrain => ((DRIFT_GRAINS as readonly unknown[]).includes(x) ? (x as DriftGrain) : 'fine');
 
 // Voicing: Close (the plates as they are, stacked in thirds), Open (every other note of the
 // chord, from the lowest, an octave up) or Low root (the chord's root doubled an octave down)
@@ -53,7 +64,7 @@ export const clampOctave = (x: unknown): number => (typeof x === 'number' && Num
 
 export const DRIFT_RANGES = {
 	voices: [3, 7], drift: [0, 1], wave: [0, 1], spread: [0, 1], cutoff: [150, 8000], attack: [0.25, 4], release: [0.25, 4],
-	motionRate: [1, 16], motionDepth: [0, 1], pulseDepth: [0, 1], octave: [-1, 1],
+	motionRate: [1, 16], motionDepth: [0, 1], pulseDepth: [0, 1], octave: [-1, 1], particle: [0, 1],
 } as const;
 
 // The swarm: its widest detune (cents either side, at full Spread), its wander (cents at full
@@ -267,6 +278,144 @@ export function driftHasNotes(chords: boolean[][], length: number): boolean {
 // The bars END
 
 // The sound START
+
+// Wave ↔ particle START
+
+// Each grain's length (s), how many a second on average, and for Drops its attack (s)
+export const GRAIN_SHAPES: Record<DriftGrain, { length: number; perSecond: number }> = {
+	fine: { length: 0.04, perSecond: 30 },
+	drops: { length: 0.09, perSecond: 6 },
+};
+const DROP_ATTACK_S = 0.003;
+// The envelopes' own rate (an envelope has nothing above a few hundred Hz) and the loudness
+// they're brought back to: as loud on average as the plain swarm, but a grain never more than
+// GRAIN_MAKEUP_MAX times a voice's level
+export const GRAIN_RATE = 8000;
+export const GRAIN_MAKEUP_MAX = 3;
+// The grain streams' lengths, left and right (s): different, so they never line up
+const GRAIN_LOOP_S = [7.3, 8.1];
+
+/**
+ * A voice's grains as a gain envelope (0..GRAIN_MAKEUP_MAX), `frames` long at `rate`: grains at
+ * random times (`random`, so seeded it's the same every time), each a Hann window (Fine) or a
+ * drop (3 ms in, then falling away), overlaps capped at full, then scaled so its average power
+ * is the plain swarm's (at most GRAIN_MAKEUP_MAX). The stream loops, so a grain running off its
+ * end comes round to its start.
+ */
+export function grainEnvelope(shape: DriftGrain, frames: number, rate: number, random: () => number): Float32Array {
+	const { length, perSecond } = GRAIN_SHAPES[shape];
+	const L = Math.max(2, Math.round(length * rate));
+	const w = new Float32Array(L);
+	if (shape === 'drops') {
+		const a = Math.max(1, Math.round(DROP_ATTACK_S * rate));
+		for (let i = 0; i < L; i++) w[i] = Math.exp(-i / (L / 5)) * Math.min(1, i / a);
+	} else {
+		for (let i = 0; i < L; i++) w[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (L - 1));
+	}
+	const env = new Float32Array(frames);
+	let t = random() / perSecond;
+	for (;;) {
+		const at = Math.floor(t * rate);
+		if (at >= frames) break;
+		for (let i = 0; i < L; i++) env[(at + i) % frames] += w[i];
+		t += -Math.log(1 - random() * 0.999999) / perSecond; // the gaps of grains at random times
+	}
+	let power = 0;
+	for (let i = 0; i < frames; i++) {
+		env[i] = Math.min(1, env[i]);
+		power += env[i] * env[i];
+	}
+	const makeup = power > 0 ? Math.min(GRAIN_MAKEUP_MAX, 1 / Math.sqrt(power / frames)) : 1;
+	for (let i = 0; i < frames; i++) env[i] *= makeup;
+	return env;
+}
+
+const grainCache = new WeakMap<BaseAudioContext, Map<string, AudioBuffer>>();
+/** Side `index`'s grain stream for `shape` (0 left, 1 right), made once per context (fixed
+ * random numbers, so the grains are the same live and exported) */
+function grainBuffer(ctx: BaseAudioContext, shape: DriftGrain, index: number): AudioBuffer {
+	const key = `${shape}:${index}`;
+	let m = grainCache.get(ctx);
+	if (!m) grainCache.set(ctx, (m = new Map()));
+	let b = m.get(key);
+	if (!b) {
+		const frames = Math.round(GRAIN_LOOP_S[index % GRAIN_LOOP_S.length] * GRAIN_RATE);
+		b = ctx.createBuffer(1, frames, GRAIN_RATE);
+		b.copyToChannel(grainEnvelope(shape, frames, GRAIN_RATE, seededRandom(1000 + index * 17 + (shape === 'drops' ? 7 : 0))) as Float32Array<ArrayBuffer>, 0);
+		m.set(key, b);
+	}
+	return b;
+}
+
+/**
+ * Wave ↔ particle's gate, on the Drift machine's output (after its filter): the left and the
+ * right each through a gain of 1 − particle plus particle times a grain stream of its own, so the
+ * whole chord breaks into grains, each side in its own. `start(at)` sets where the streams begin
+ * (Play's bar 1 live, the render's start exported, so the grains fall the same). The streams run
+ * only while particle is above 0 (started where they'd be by then, so still in step with Play);
+ * at 0 nothing runs and the gain is exactly 1.
+ */
+export function createParticleGate(ctx: BaseAudioContext) {
+	const input = ctx.createChannelSplitter(2);
+	const output = ctx.createChannelMerger(2);
+	const sides = [0, 1].map((ch) => {
+		const g = ctx.createGain();
+		g.gain.value = 1;
+		input.connect(g, ch).connect(output, 0, ch);
+		return g;
+	});
+	type Run = { src: AudioBufferSourceNode; amount: GainNode };
+	let running: Run[] = [];
+	let origin = 0;
+	let now = { particle: 0, grain: 'fine' as DriftGrain };
+	const stopRuns = (at: number) => {
+		for (const r of running) {
+			r.amount.gain.setTargetAtTime(0, at, 0.02);
+			r.src.stop(at + 0.15);
+			r.src.onended = () => { try { r.amount.disconnect(); } catch { /* gone */ } };
+		}
+		running = [];
+	};
+	const startRuns = (at: number, glide: boolean) => {
+		sides.forEach((g, ch) => {
+			const src = ctx.createBufferSource();
+			src.buffer = grainBuffer(ctx, now.grain, ch);
+			src.loop = true;
+			const amount = ctx.createGain();
+			amount.gain.value = 0;
+			if (glide) amount.gain.setTargetAtTime(now.particle, at, 0.02);
+			else amount.gain.setValueAtTime(now.particle, at);
+			src.connect(amount).connect(g.gain);
+			const into = Math.max(0, at - origin) % src.buffer.duration;
+			src.start(at, into);
+			running.push({ src, amount });
+		});
+	};
+	return {
+		input: input as AudioNode,
+		output: output as AudioNode,
+		/** The streams begin at `at` (those running start again from there) */
+		start(at: number) {
+			origin = at;
+			if (running.length) { stopRuns(at); startRuns(at, false); }
+		},
+		/** The amount and the grains at `at` (a 20 ms glide; `glide` false: at once, for a render) */
+		set(v: Partial<Pick<DriftVoice, 'particle' | 'grain'>>, at: number, glide = true) {
+			const was = now;
+			now = { particle: clampParticle(v.particle ?? now.particle), grain: clampGrain(v.grain ?? now.grain) };
+			for (const g of sides) {
+				if (glide) g.gain.setTargetAtTime(1 - now.particle, at, 0.02);
+				else g.gain.setValueAtTime(1 - now.particle, at);
+			}
+			if (now.particle <= 0) { stopRuns(at); return; }
+			if (!running.length || was.grain !== now.grain) { stopRuns(at); startRuns(at, glide); return; }
+			for (const r of running) r.amount.gain.setTargetAtTime(now.particle, at, 0.02);
+		},
+	};
+}
+export const clampParticle = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 0);
+
+// Wave ↔ particle END
 
 /** Each voice's detune (cents) and pan (−1..1) for `n` voices at `spread`: lowest on the left */
 export function swarmLayout(n: number, spread: number): { cents: number; pan: number }[] {

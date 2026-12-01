@@ -63,3 +63,18 @@ export function swarmLines(v: DriftVoice, notes: { hz: number; hue: number }[], 
 	}
 	return out;
 }
+
+/**
+ * Wave ↔ particle on the screen: each voice's line broken into dots as Particle goes up, as a
+ * dash pattern (px on the screen, round caps): none at 0 (a whole line); Fine many small dots
+ * close together, Drops fewer, further apart and longer (each a drop's streak)
+ */
+export function particleDash(v: Pick<DriftVoice, 'particle' | 'grain'>): string | undefined {
+	const p = Math.max(0, Math.min(1, v.particle ?? 0));
+	if (p <= 0) return undefined;
+	const drops = v.grain === 'drops';
+	const dot = drops ? 3 : 0.6;   // the dot (or streak) at full Particle
+	const gap = drops ? 14 : 4;    // the gap after it
+	const r = (x: number) => Math.round(x * 10) / 10;
+	return `${r(dot + (1 - p) * 10)} ${r(gap * p)}`;
+}

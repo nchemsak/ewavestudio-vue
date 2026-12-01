@@ -27,7 +27,7 @@ import { bassNoteFromHit, bassPlan, playBassNote, type BassNote, type BassSoundi
 import { DRUM_SLOTS, drumStepHits, playDrumHit, type DrumSounding } from './drums';
 import { loadDrumKit, drumKitNow, soundBuffer } from './drumKit';
 import { slotData, type Drums } from '../lib/machines/drums';
-import { clampCutoff, createDriftFilter, FILTER_GLIDE_S, heldInBar, playDriftNote, voicedBar, type DriftSounding } from './drift';
+import { clampCutoff, createDriftFilter, createParticleGate, FILTER_GLIDE_S, heldInBar, playDriftNote, voicedBar, type DriftSounding } from './drift';
 import { driftMotion, driftVoice, type Drift } from '../lib/machines/drift';
 import { motionAt, motionParams, MOTION_POINTS_PER_STEP, padX, rampTo } from './driftMotion';
 import { applyPulse, duckHits, pulseStepEvents, releasePulse } from './driftPulse';
@@ -556,7 +556,12 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	driftGate.gain.value = s.drift && machineHeard('drift') ? s.drift.level : 0;
 	// Pulse (the plan's item 20, driftPulse.ts): a gain after the level, moved step by step
 	const driftPulse = audioCtx.createGain();
-	driftFilter.connect(driftGate).connect(driftPulse);
+	// Wave ↔ particle (the plan's item 36, drift.ts): the chord broken into grains, after the filter
+	const driftParticle = createParticleGate(audioCtx);
+	driftParticle.start(audioCtx.currentTime);
+	driftParticle.set({ particle: s.drift?.particle ?? 0, grain: s.drift?.grain ?? 'fine' }, audioCtx.currentTime, false);
+	driftFilter.connect(driftParticle.input);
+	driftParticle.output.connect(driftGate).connect(driftPulse);
 	const driftBus = machineBus(() => 0, () => machineDry('drift'));
 	driftBus.direct.gain.value = machineDry('drift') ? 0 : 1;
 	driftPulse.connect(driftBus.bus);
@@ -1082,6 +1087,8 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		const d = s.drift;
 		driftGate.gain.setTargetAtTime(d && machineHeard('drift') ? d.level : 0, audioCtx.currentTime, 0.02);
 	});
+	watch(() => [s.drift?.particle ?? 0, s.drift?.grain ?? 'fine'] as const, ([particle, grain]) =>
+		driftParticle.set({ particle, grain }, audioCtx.currentTime));
 	watch(() => s.drift?.cutoff ?? 1800, (hz) => driftFilter.frequency.setTargetAtTime(clampCutoff(hz), audioCtx.currentTime, FILTER_GLIDE_S));
 	watch(() => [s.drift?.spread ?? 0, s.drift?.drift ?? 0], () => {
 		const d = s.drift;
@@ -1430,6 +1437,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			startTime = audioCtx.currentTime;
 			startMotion(startTime);
 			resetPulse(startTime);
+			driftParticle.start(startTime); // the grains from their start at bar 1, as exported
 			stepIndex = 0;
 			barCount = 0;
 			driftBarBase = 0;

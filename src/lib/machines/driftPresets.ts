@@ -21,7 +21,7 @@ type M = [MotionShape, number, number];
 const NONE: M = ['circle', 4, 0];
 const s = (voices: number, drift: number, wave: number, spread: number, cutoff: number, attack: number, release: number,
 	[motionShape, motionRate, motionDepth]: M = NONE, octave = 0, voicing: DriftVoicing = 'close'): DriftVoice =>
-	({ voices, drift, wave, spread, cutoff, attack, release, motionShape, motionRate, motionDepth, pulseMode: 'off', pulseDepth: 0.7, octave, voicing });
+	({ voices, drift, wave, spread, cutoff, attack, release, motionShape, motionRate, motionDepth, pulseMode: 'off', pulseDepth: 0.7, octave, voicing, particle: 0, grain: 'fine' });
 
 export const DRIFT_SOUNDS: readonly DriftSoundPreset[] = [
 	{ id: 'strings', label: 'Strings', description: 'Strings: a bright, wide string section, swelling in over a bar, the filter opening with each new chord.',
@@ -48,8 +48,11 @@ export function driftSoundKey(v: DriftVoice): string {
 	const pulse = (v.pulseMode ?? 'off') !== 'off' && pulseDepth > 0 ? ['pulse', v.pulseMode, pulseDepth] : [];
 	// Octave and Voicing: only when not the plain ones (so a sound from before still matches)
 	const voiced = (v.octave ?? 0) !== 0 || (v.voicing ?? 'close') !== 'close' ? ['voiced', v.octave ?? 0, v.voicing ?? 'close'] : [];
+	// Wave ↔ particle likewise: only above 0, and then Fine or Drops with it
+	const particle = Math.round((v.particle ?? 0) * 100);
+	const grains = particle > 0 ? ['particle', particle, v.grain ?? 'fine'] : [];
 	return JSON.stringify([Math.round(v.voices), Math.round(v.drift * 100), Math.round(v.wave * 100), Math.round(v.spread * 100),
-		Math.round(v.cutoff), Math.round(v.attack * 4), Math.round(v.release * 4), ...motion, ...pulse, ...voiced]);
+		Math.round(v.cutoff), Math.round(v.attack * 4), Math.round(v.release * 4), ...motion, ...pulse, ...voiced, ...grains]);
 }
 
 // A progression: its length (4 or 8 bars) and each bar's plates
@@ -118,7 +121,12 @@ export function randomDriftSound(r: () => number = Math.random): DriftVoice {
 	// of the rolls each way; Open in a third, Low root in a sixth
 	const o = r(), w = r();
 	const voiced = { octave: o < 0.2 ? -1 : o > 0.8 ? 1 : 0, voicing: (w < 1 / 3 ? 'open' : w < 0.5 ? 'lowroot' : 'close') as DriftVoicing };
-	return { ...v, ...m, ...p, ...voiced };
+	// Wave ↔ particle, drawn last (the plan's item 36): in a fifth of the rolls, Fine at
+	// 0.3–0.7 or Drops at 0.6–1 (so every roll from before it is the same sound otherwise)
+	const grains = r() < 0.2
+		? (r() < 0.5 ? { particle: round2(between(r, 0.3, 0.7, 0.01)), grain: 'fine' as const } : { particle: round2(between(r, 0.6, 1, 0.01)), grain: 'drops' as const })
+		: { particle: 0, grain: 'fine' as const };
+	return { ...v, ...m, ...p, ...voiced, ...grains };
 }
 
 const TRIADS = [I, III, V, VII];

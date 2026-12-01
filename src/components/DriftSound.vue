@@ -65,7 +65,7 @@
                         <mask :id="maskId"><rect x="0" y="0" :width="VIEW_W" :height="VIEW_H" :fill="`url(#${fadeId})`" /></mask>
                     </defs>
                     <g :mask="`url(#${maskId})`">
-                        <path v-for="(l, i) in lines" :key="i" :d="l.d" class="df-line" :style="{ stroke: `hsl(${l.hue} 85% 70%)` }" />
+                        <path v-for="(l, i) in lines" :key="i" :d="l.d" class="df-line" :style="{ stroke: `hsl(${l.hue} 85% 70%)`, strokeDasharray: dash }" />
                     </g>
                     <path :d="env" class="df-env" />
                 </svg>
@@ -73,6 +73,21 @@
                 <span v-if="!chord" class="df-empty">Touch a plate to hold a note</span>
                 <span class="df-read r"><b>- - ATTACK {{ barsText(drift.attack).toUpperCase() }}, RELEASE {{ barsText(drift.release).toUpperCase() }}</b></span>
             </button>
+            <!-- Wave ↔ particle (the plan's item 36): each voice broken into grains towards Particle,
+                 Fine (short soft grains) or Drops (fewer, each a struck drop; the next notes) -->
+            <div v-if="!compact" class="df-particle" :class="{ 'is-off': drift.particle <= 0 }" role="group" aria-label="Drift wave or particle">
+                <span class="df-kcap">Wave ↔ particle</span>
+                <span class="df-mini">
+                    <Knob midi-id="drift.particle" v-model="drift.particle" label="Particle"
+                        :value-text="drift.particle > 0 ? pct(drift.particle) : 'Off: a wave'"
+                        :min="0" :max="1" :step="0.01" :detents="[0.5]" size="mini" hideLabel :useThemeArc="true" />
+                    <i>{{ drift.particle > 0 ? pct(drift.particle) : 'Off' }}</i>
+                </span>
+                <div class="sp-keys" role="radiogroup" aria-label="Particle grains">
+                    <button v-for="g in DRIFT_GRAINS" :key="g" type="button" class="sp-key" :class="{ on: drift.grain === g }" role="radio"
+                        :aria-checked="drift.grain === g" :title="GRAIN_TIPS[g]" @click="drift.grain = g">{{ GRAIN_NAMES[g] }}</button>
+                </div>
+            </div>
         </div>
 
         <!-- The knobs written out one by one: MIDI learn's ids must each be on one knob in the source -->
@@ -174,12 +189,12 @@
 import { computed, useId } from 'vue';
 import Knob from './Knob.vue';
 import DriftXYPad from './DriftXYPad.vue';
-import { DRIFT_RANGES, DRIFT_VOICINGS, VOICING_NAMES, type DriftVoicing } from '../audio/drift';
+import { DRIFT_GRAINS, DRIFT_RANGES, DRIFT_VOICINGS, GRAIN_NAMES, VOICING_NAMES, type DriftGrain, type DriftVoicing } from '../audio/drift';
 import { MOTION_NAMES, MOTION_RATES, MOTION_SHAPES, type MotionShape } from '../audio/driftMotion';
 import { PULSE_MODES, PULSE_NAMES, type PulseMode } from '../audio/driftPulse';
 import type { DriftMotionView } from '../composables/useDriftMotion';
 import type { Drift } from '../lib/machines/drift';
-import { envelopePath, fadeStops, swarmLines, VIEW_H, VIEW_W } from '../lib/driftView';
+import { envelopePath, fadeStops, particleDash, swarmLines, VIEW_H, VIEW_W } from '../lib/driftView';
 
 const props = defineProps<{
     drift: Drift;
@@ -222,6 +237,11 @@ const barsText = (b: number) => (b === 1 ? '1 bar' : b < 1 ? `${b * 4}/4 bar` : 
 const waveText = (w: number) => (w < 0.34 ? 'Soft' : w < 0.67 ? 'Warm' : 'Bright');
 
 const lines = computed(() => swarmLines(props.drift, props.notes));
+const dash = computed(() => particleDash(props.drift));
+const GRAIN_TIPS: Record<DriftGrain, string> = {
+    fine: 'Fine: each voice in short, soft grains, many a second (the next notes)',
+    drops: 'Drops: each voice in fewer grains, each struck and falling away like a drop (the next notes)',
+};
 const env = computed(() => envelopePath(props.drift));
 const stops = computed(() => fadeStops(props.drift));
 
@@ -299,6 +319,22 @@ const stops = computed(() => fadeStops(props.drift));
     letter-spacing: .08em;
     text-transform: uppercase;
     color: var(--pt-text-dim, #b9a8d8);
+}
+
+/* Wave ↔ particle, under the swarm's screen: one line */
+.df-particle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.df-particle .sp-keys {
+    flex: 0 0 120px;
+    margin-left: auto;
+}
+
+.df-particle.is-off .sp-keys {
+    opacity: .5;
 }
 
 /* Motion, under the X/Y pad's mini knobs */
@@ -413,6 +449,7 @@ const stops = computed(() => fadeStops(props.drift));
 
 .df-line {
     fill: none;
+    stroke-linecap: round;
     stroke-width: 1.1;
     opacity: .8;
     vector-effect: non-scaling-stroke;

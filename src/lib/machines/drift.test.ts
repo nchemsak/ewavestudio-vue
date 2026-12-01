@@ -27,6 +27,18 @@ describe('the Drift machine\'s settings', () => {
 		expect(e.level).toBe(1);
 	});
 
+	it('Wave ↔ particle: saved, kept within 0..1, and a sound saved before it gets the plain swarm', () => {
+		const d = createDrift();
+		Object.assign(d, { particle: 0.6, grain: 'drops' });
+		const e = createDrift();
+		applyDrift(e, JSON.parse(JSON.stringify(driftSnapshot(d))));
+		expect([e.particle, e.grain]).toEqual([0.6, 'drops']);
+		applyDrift(e, { sound: { particle: 4, grain: 'sand' } });
+		expect([e.particle, e.grain]).toEqual([1, 'fine']);
+		applyDrift(e, { sound: { voices: 5 } });
+		expect([e.particle, e.grain]).toEqual([0, 'fine']);
+	});
+
 	it('read damaged chords as nothing held', () => {
 		expect(chordsFrom('no').flat().some(Boolean)).toBe(false);
 		expect(chordsFrom([[true, 'yes', 1], null])[0]).toEqual([true, false, false, false, false, false]);

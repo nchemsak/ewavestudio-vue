@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { envelopePath, fadeStops, pitchY, swarmLines } from './driftView';
+import { envelopePath, fadeStops, particleDash, pitchY, swarmLines } from './driftView';
 import { DRIFT_DEFAULTS } from './machines/drift';
 
 describe('the swarm\'s screen', () => {
@@ -14,5 +14,17 @@ describe('the swarm\'s screen', () => {
 		expect(pitchY(440)).toBeLessThan(pitchY(220));
 		// Deterministic: the same picture for the same sound
 		expect(swarmLines(DRIFT_DEFAULTS, [{ hz: 220, hue: 1 }])).toEqual(swarmLines(DRIFT_DEFAULTS, [{ hz: 220, hue: 1 }]));
+	});
+});
+
+describe('Wave ↔ particle on the swarm\'s screen', () => {
+	it('a whole line at 0, dots as Particle goes up, Drops further apart than Fine', () => {
+		expect(particleDash({ particle: 0, grain: 'drops' })).toBeUndefined();
+		const gap = (s: string) => Number(s.split(' ')[1]);
+		const dash = (s: string) => Number(s.split(' ')[0]);
+		const half = particleDash({ particle: 0.5, grain: 'fine' })!, full = particleDash({ particle: 1, grain: 'fine' })!;
+		expect(dash(full)).toBeLessThan(dash(half));
+		expect(gap(full)).toBeGreaterThan(gap(half));
+		expect(gap(particleDash({ particle: 1, grain: 'drops' })!)).toBeGreaterThan(gap(full));
 	});
 });
