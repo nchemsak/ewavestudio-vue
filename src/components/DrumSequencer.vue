@@ -799,6 +799,7 @@ import DriftSound from './DriftSound.vue';
 import { motionLoopBars } from '../audio/driftMotion';
 import { createDrift, driftMotion, driftVoice, togglePlate, copyToNextBar, type Drift } from '../lib/machines/drift';
 import { anySolo, createMix, dry, heard, type MachineId } from '../lib/machines/mix';
+import { railBarDots } from '../lib/driftView';
 import { DRIFT_PROGRESSIONS, DRIFT_SOUNDS, driftProgressionKey, driftSoundKey, progressionChords, randomDriftProgression, randomDriftSound } from '../lib/machines/driftPresets';
 import type { DriftVoice } from '../audio/drift';
 import { chordLabel, driftHasNotes, heldInBar, voicedBar, plateHz as driftPlateHzOf, platePitchClasses, plateSemitones, plateSpelling, driftRootMidi } from '../audio/drift';
@@ -938,9 +939,11 @@ const railMachines = computed(() => {
 		// Drums: its four rows stacked in each step, each in its sound's colour
 		{ id: 'drums', name: 'Drums', steps: [], pitches: [], velocities: [], muted: drums.muted, level: drums.level, pedals: drums.pedals, ...mixOf('drums'),
 			stack: Array.from({ length: stepLength.value }, (_, i) => drums.rows.map((r, k) => (r.steps[i] && !drums.slots[k]?.muted ? drumHues.value[k] : null))) },
-		// Drift: a cell per bar, its chord's name, the bar playing outlined
+		// Drift: a cell per bar, its chord's name (or its plates as dashes where a name doesn't
+		// fit: item 37), the bar playing outlined
 		{ id: 'drift', name: 'Drift', steps: [], pitches: [], velocities: [], muted: drift.muted, level: drift.level, pedals: drift.pedals, ...mixOf('drift'),
-			bars: driftLabels.value, barNow: driftBarNow.value },
+			bars: driftLabels.value, barNow: driftBarNow.value,
+			barDots: Array.from({ length: drift.length }, (_, b) => railBarDots(heldInBar(drift.chords, drift.length, b), driftPlates.value.map((p) => p.hue))) },
 	];
 });
 // A row's FX and Solo caps, and whether another machine's solo silences it
@@ -1189,7 +1192,9 @@ function driftExport(barRows?: DrumRow[][]) {
 // Drift's sounds and progressions (the plan's item 6, part 2; src/lib/machines/driftPresets.ts):
 // while Drift is chosen the boxes are its. A sound sets Drift's sound only; a progression its
 // bars (how many, and each one's plates). One undo step each; a button is lit while Drift's sound
-// or bars are exactly its. While stopped, either plays bar 1's chord (a progression picks bar 1).
+// or bars are exactly its. A progression picks bar 1. Neither plays anything (item 37: no other
+// machine's preset does; until then, while stopped, they played bar 1's chord): the plates, the
+// bars and the swarm's screen do.
 const activeDriftSoundId = computed<string | null>(() => {
 	const key = driftSoundKey(driftVoice(drift));
 	return DRIFT_SOUNDS.find((p) => driftSoundKey(p.sound) === key)?.id ?? null;
@@ -1200,13 +1205,11 @@ const activeDriftProgressionId = computed<string | null>(() => {
 });
 function setDriftSound(v: DriftVoice) {
 	Object.assign(drift, v);
-	nextTick(() => previewDrift());
 }
 function setDriftProgression(length: number, bars: number[][]) {
 	drift.length = length;
 	drift.chords = progressionChords(bars);
 	driftPick.value = 0;
-	nextTick(() => previewDrift(0));
 }
 function chooseDriftSound(id: string) {
 	const p = DRIFT_SOUNDS.find((x) => x.id === id);

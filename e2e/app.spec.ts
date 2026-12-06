@@ -9294,6 +9294,94 @@ test('every Drift sound is heard and stays under the limiter, on a four-note cho
 	console.log('Drift sounds, peaks:', JSON.stringify(peaks));
 });
 
+test('item 37: Drift\'s Depth knobs stay put, Swell has no Rate, its presets play nothing, and the rail draws plates where a chord\'s name doesn\'t fit', async ({ page }) => {
+	await page.getByRole('button', { name: 'Show Drift' }).click();
+	const motion = page.getByRole('group', { name: 'Drift motion' });
+	const x = async (name: string) => (await page.getByRole('slider', { name }).boundingBox())!.x;
+
+	// The Depth knobs don't move as their value's text grows: Off, 9 %, 10 %, 100 % (they moved
+	// at each, since the text beside them changed width)
+	const motionDepth = page.getByRole('slider', { name: 'Motion depth' });
+	const at0 = await x('Motion depth');
+	await motionDepth.focus();
+	for (let i = 0; i < 9; i++) await page.keyboard.press('ArrowUp');
+	await expect(motionDepth).toHaveAttribute('aria-valuetext', '9%');
+	expect(await x('Motion depth')).toBe(at0);
+	await page.keyboard.press('ArrowUp');
+	await expect(motionDepth).toHaveAttribute('aria-valuetext', '10%');
+	expect(await x('Motion depth')).toBe(at0);
+	await page.keyboard.press('End');
+	await expect(motionDepth).toHaveAttribute('aria-valuetext', '100%');
+	expect(await x('Motion depth')).toBe(at0);
+	const pulse = page.getByRole('group', { name: 'Drift pulse' });
+	await pulse.getByRole('radio', { name: /a gate every beat/ }).click();
+	const pulseDepth = page.getByRole('slider', { name: 'Pulse depth' });
+	const pAt = await x('Pulse depth');
+	await pulseDepth.focus();
+	await page.keyboard.press('Home');
+	for (let i = 0; i < 9; i++) await page.keyboard.press('ArrowUp');
+	await expect(pulseDepth).toHaveAttribute('aria-valuetext', '9%');
+	expect(await x('Pulse depth')).toBe(pAt);
+	await page.keyboard.press('End');
+	await expect(pulseDepth).toHaveAttribute('aria-valuetext', '100%');
+	expect(await x('Pulse depth')).toBe(pAt);
+
+	// Swell has no Rate: its keys can't be pressed, the caption says it follows the chords
+	const rate = motion.getByRole('radiogroup', { name: 'Motion rate, in bars' }).getByRole('radio');
+	await motion.getByRole('radio', { name: 'Swell' }).click();
+	await expect(rate).toHaveCount(5);
+	for (let i = 0; i < 5; i++) await expect(rate.nth(i)).toBeDisabled();
+	await expect(motion.locator('.df-mcap')).toHaveText('each chord');
+	await motion.getByRole('radio', { name: 'Sweep' }).click();
+	for (let i = 0; i < 5; i++) await expect(rate.nth(i)).toBeEnabled();
+	await expect(motion.locator('.df-mcap')).toHaveText('bars');
+	await page.waitForTimeout(SETTLED);
+
+	// Stopped, a progression, a sound and their dice play nothing (no other machine's preset
+	// does); the swarm's screen still plays the bar's chord
+	const silentAfter = async (click: () => Promise<void>) => {
+		await click();
+		expect(await page.evaluate(() => (window as any).__swingOver(900) as Promise<number>)).toBeLessThan(0.002);
+	};
+	await silentAfter(() => page.getByRole('group', { name: 'Progressions' }).getByRole('button', { name: 'Rise', exact: true }).click());
+	await silentAfter(() => page.getByRole('group', { name: 'Drift sounds' }).getByRole('button', { name: 'Glass', exact: true }).click());
+	await silentAfter(() => page.getByRole('button', { name: 'Random progression' }).click());
+	await silentAfter(() => page.getByRole('button', { name: 'Random drift sound' }).click());
+	await page.getByRole('button', { name: /^Hear / }).click();
+	expect(await page.evaluate(() => (window as any).__peakOver(800) as Promise<number>)).toBeGreaterThan(0.02);
+
+	// The rail: at 8 bars "Cmaj9" can't fit its cell (about 16 px), so every bar draws its held
+	// plates as dashes, lowest first, its name on hover; at 4 bars the names fit again
+	await importDrift(page, 'Drift rail', [[0, 1, 2], [1, 2, 3, 4, 5], [0, 2, 4], [0, 1, 2], [1, 2, 3], [2, 3, 4], [3, 4, 5], [0, 1, 2, 3]],
+		(d) => { d.drift.length = 8; });
+	await page.getByRole('button', { name: 'Show Drift' }).click();
+	const row = railRow(page, 'Drift');
+	const cells = row.locator('.mr-bar');
+	await expect(cells).toHaveCount(8);
+	await expect(cells).toHaveText(['Am', 'Cmaj9', 'Asus2', 'Am', 'C', 'Em', 'G', 'Am7']);
+	await expect(row.locator('.mr-cells')).toHaveClass(/mr-dashes/);
+	await expect(cells.nth(1).locator('.mr-bar-name')).toBeHidden();
+	await expect(cells.nth(1).locator('.mr-bar-dots b')).toHaveCount(5);
+	await expect(cells.nth(0).locator('.mr-bar-dots b')).toHaveCount(3);
+	await expect(cells.nth(1)).toHaveAttribute('title', 'Bar 2: Cmaj9');
+	// Each dash in its plate's colour, as Drift's own bars: the lowest (A) bluer than the highest (D)
+	const hues = await cells.nth(1).locator('.mr-bar-dots b').evaluateAll((bs) => bs.map((b) => getComputedStyle(b).backgroundColor));
+	expect(new Set(hues).size).toBeGreaterThan(1);
+	const dash = (await cells.nth(1).locator('.mr-bar-dots b').first().boundingBox())!;
+	expect(dash.height).toBeGreaterThanOrEqual(1);
+	expect(dash.width).toBeGreaterThan(6);
+	await page.getByRole('radio', { name: '4 bars' }).click();
+	await expect(cells).toHaveCount(4);
+	await expect(row.locator('.mr-cells')).not.toHaveClass(/mr-dashes/);
+	await expect(cells.nth(1).locator('.mr-bar-name')).toBeVisible();
+	await expect(cells.nth(1).locator('.mr-bar-dots')).toHaveCount(0);
+	// The names aren't cut: each fits inside its cell
+	for (let i = 0; i < 4; i++) {
+		const fits = await cells.nth(i).locator('.mr-bar-name').evaluate((el) => el.getBoundingClientRect().width <= el.parentElement!.clientWidth);
+		expect(fits, `bar ${i + 1}`).toBe(true);
+	}
+});
+
 // The Drift machine END
 
 test('Drift\'s Motion: its keys and Depth under the X/Y pad, saved, one undo step; the dot moves while playing; the export dialog fits a loop to its cycle', async ({ page }) => {

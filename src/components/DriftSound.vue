@@ -31,21 +31,24 @@
                         <Knob midi-id="drift.motionDepth" v-model="drift.motionDepth" label="Motion depth"
                             :value-text="drift.motionDepth > 0 ? pct(drift.motionDepth) : 'Off'"
                             :min="0" :max="1" :step="0.01" size="mini" hideLabel :useThemeArc="true" />
-                        <i>{{ drift.motionDepth > 0 ? `Depth ${pct(drift.motionDepth)}` : 'Depth: off' }}</i>
+                        <i class="df-dval">{{ drift.motionDepth > 0 ? `Depth ${pct(drift.motionDepth)}` : 'Depth: off' }}</i>
                     </span>
                 </div>
                 <div class="sp-keys" role="radiogroup" aria-label="Motion shape">
                     <button v-for="sh in MOTION_SHAPES" :key="sh" type="button" class="sp-key" :class="{ on: drift.motionShape === sh }" role="radio"
                         :aria-checked="drift.motionShape === sh" :title="SHAPE_TIPS[sh]" @click="drift.motionShape = sh">{{ MOTION_NAMES[sh] }}</button>
                 </div>
-                <div class="df-mrate" :class="{ 'is-swell': drift.motionShape === 'swell' }">
+                <!-- Swell has no Rate (it opens over Attack at each new chord): the keys can't be
+                     pressed then, and the caption says what it follows (item 37) -->
+                <div class="df-mrate" :class="{ 'is-swell': drift.motionShape === 'swell' }"
+                    :title="drift.motionShape === 'swell' ? 'Swell opens at each new chord, over Attack: no Rate' : undefined">
                     <div class="sp-keys" role="radiogroup" aria-label="Motion rate, in bars">
-                        <button v-for="r in MOTION_RATES" :key="r" type="button" class="sp-key" :class="{ on: drift.motionRate === r }" role="radio"
-                            :aria-checked="drift.motionRate === r" :aria-label="`${r}-bar cycle`"
-                            :title="drift.motionShape === 'swell' ? 'Swell opens over Attack at each new chord: Rate is for the other shapes' : `A cycle every ${r} bar${r === 1 ? '' : 's'}`"
+                        <button v-for="r in MOTION_RATES" :key="r" type="button" class="sp-key" :class="{ on: drift.motionRate === r && drift.motionShape !== 'swell' }" role="radio"
+                            :aria-checked="drift.motionRate === r" :aria-label="`${r}-bar cycle`" :disabled="drift.motionShape === 'swell'"
+                            :title="drift.motionShape === 'swell' ? undefined : `A cycle every ${r} bar${r === 1 ? '' : 's'}`"
                             @click="drift.motionRate = r">{{ r }}</button>
                     </div>
-                    <span class="df-mcap">bars</span>
+                    <span class="df-mcap">{{ drift.motionShape === 'swell' ? 'each chord' : 'bars' }}</span>
                 </div>
             </div>
         </div>
@@ -175,7 +178,7 @@
                     <span class="df-mini df-pdepth">
                         <Knob midi-id="drift.pulseDepth" v-model="drift.pulseDepth" label="Pulse depth" :value-text="pct(drift.pulseDepth)"
                             :min="0" :max="1" :step="0.01" size="mini" hideLabel :useThemeArc="true" :disabled="drift.pulseMode === 'off'" />
-                        <i>Depth {{ pct(drift.pulseDepth) }}</i>
+                        <i class="df-dval">Depth {{ pct(drift.pulseDepth) }}</i>
                     </span>
                 </div>
             </div>
@@ -369,10 +372,28 @@ const stops = computed(() => fadeStops(props.drift));
     color: var(--pt-text-dim, #b9a8d8);
 }
 
-/* Rate means nothing to Swell; Depth 0 moves nothing */
-.df-mrate.is-swell .sp-keys,
+/* A Depth's value as wide as its longest ("Depth: off", "Depth 100%"), so the knob beside it
+   doesn't move as the number changes (item 37; it moved at Off → 1%, 9 → 10 % and 99 → 100 %) */
+.df-mini i.df-dval {
+    display: inline-block;
+    width: calc(10 * (1ch + .08em)); /* ten letters and their spacing */
+    text-align: left;
+    white-space: nowrap;
+}
+
+/* Depth 0 moves nothing */
 .df-motion.is-off .sp-keys {
     opacity: .5;
+}
+
+/* Rate means nothing to Swell: the keys can't be pressed (item 37; until then only dimmed) */
+.df-mrate.is-swell .sp-keys {
+    opacity: .3;
+}
+
+.df-mrate.is-swell .sp-key {
+    cursor: not-allowed;
+    filter: none;
 }
 
 /* In bars beside Chord: two thirds and a third, so Attack and Release stay under Voices and Drift */

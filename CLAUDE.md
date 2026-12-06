@@ -304,7 +304,8 @@ src/lib/machines/drumColours.ts  Each drum sound's colour on the pads' scale
 src/lib/machines/mix.ts  FX and Solo per machine: which machines are heard, which play dry
 src/lib/machines/drift.ts  The Drift machine: its settings (reactive), saving, a plate toggled
 src/lib/machines/driftPresets.ts  The Drift machine's sounds and progressions, and their dice
-src/lib/driftView.ts     What the Drift machine's swarm screen draws (pure)
+src/lib/driftView.ts     What the Drift machine's swarm screen draws, and whether the rail names its bars or
+                         draws their plates (pure)
 src/lib/machines/bass.ts  The Bass machine: its settings as refs, factory values, its lane
 src/lib/bassView.ts      What the Bass machine's screen draws (pure)
 src/lib/machines/rhythm.ts  The Rhythm machine (the synth lane): its settings as refs, their
@@ -1257,7 +1258,7 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   add a row each (items 5–6). From 1200 px Play and REC are the rail's last row, under the chain
   (PR 149, see "Play and REC, Record a take"). Patterns A–D (with Copy and the Song dice, item 35)
   and the chain's eight cells are under the rows. The screens shrink to a strip as they come (the mockups: a 46 px strip). Drift's
-  row shows its chords per bar.
+  row shows its chords per bar (or their plates, where a name doesn't fit: item 37).
 
 ### The Bass machine
 - PR 115 (the plan's item 4, part 1; option K of four rounds of mockups, desktop; the phone's
@@ -1701,8 +1702,14 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   `prefers-reduced-motion` the path only. **The controls** are under the pad's mini knobs
   (`DriftSound.vue`, a group "Drift motion"): "Motion" with the **Depth** mini knob
   (`drift.motionDepth`, "Drift motion depth", MIDI-learnable: 68 knobs), the shapes as four keys
-  and the Rate as five keys with "bars" (dimmed for Swell, and all of it while Depth is 0;
-  `.sp-key`, as FM's). The pad is shorter for it at 1600 px (the card the size it was); under
+  and the Rate as five keys with "bars" (all of it dimmed while Depth is 0; `.sp-key`, as FM's).
+  **Swell has no Rate** (it opens at each new chord, over Attack): while it's picked the Rate
+  keys can't be pressed (`disabled`, dimmed to 0.3, none lit) and their caption reads "each
+  chord" (item 37; until then they were only dimmed and could still be clicked, so a Rate seemed
+  to do nothing). The phone's Mod page the same. **The Depth knobs stay put** (item 37): the value
+  beside each ("Depth: off", "Depth 9%", "Depth 100%") is as wide as its longest (`.df-dval`,
+  ten letters), so the knob no longer moves as it grows (it moved at Off → 1 %, 9 → 10 % and
+  99 → 100 %: Motion's row is right-aligned, and Pulse's keys stretched to fill). The pad is shorter for it at 1600 px (the card the size it was); under
   1200 px the card is 87 px taller. Saved in `drift.sound` as `motionShape`, `motionRate` and
   `motionDepth` (a sound saved before: Depth 0, whatever was open before). **Part of a Drift
   sound**: Strings swells (Depth 50 %), Haze wanders (8 bars, 30 %), Tide sweeps (8 bars, 40 %),
@@ -1797,7 +1804,12 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
 - **Pattern Tools** are dimmed on Drift (a note says why). **The Melody Maker stays live** (its
   key and scale move the plates), with only Generate dimmed.
 - **The rail**: a Drift row (its screens may shrink to 26 px and its gaps are 3 and 5 px, so it's
-  still as tall as the transport and the pads at 1600 px), a cell per bar with its chord's name, the bar playing outlined; its
+  still as tall as the transport and the pads at 1600 px), a cell per bar with its chord's name, the bar playing outlined
+  (**where a name doesn't fit its cell**, item 37: at 8 bars a cell is about 16 px wide at 1600 px,
+  room for "Am" but not "Cmaj9", which was cut; **every bar draws its held plates as dashes**
+  instead, lowest at the bottom, in their notes' colours as Drift's own bars draw them, the name
+  on hover; `railNamesFit()` and `railBarDots()` in `src/lib/driftView.ts`, unit-tested: the row's
+  width is watched and each name measured in the cells' own font, the system's monospace); its
   Level and Pedals (the reverb send) and meter. MIDI learn: `drift.level`, `drift.pedals`,
   `drift.cutoff`, `drift.spread`, `drift.voices`, `drift.drift`, `drift.wave`, `drift.attack`,
   `drift.release` (68 knobs; 67 since PR 126 took PRE off the reverb; 68 again with Motion's
@@ -1816,8 +1828,10 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   emptied) and picks bar 1. Progressions are written as plates (`progressionChords()`), so they
   play in any key and scale: three plates in a row are a triad, `[0,1,2]` the key's own chord,
   `[1,2,3]` a third up, `[2,3,4]` a fifth up, `[3,4,5]` a seventh up (in A minor Am, C, Em, G:
-  Rise), and neighbouring triads share two notes, which carry on. While stopped, a sound or a
-  progression plays bar 1's chord (or the picked bar's, for a sound). One undo step each; a button
+  Rise), and neighbouring triads share two notes, which carry on. **Neither plays anything**
+  (item 37, the maintainer's call: no other machine's preset does; from PR 123 to 154, while
+  stopped, a sound or a progression and their dice played bar 1's chord, or the picked bar's for
+  a sound): the plates, the bars and the swarm's screen play it. One undo step each; a button
   is lit while Drift's sound or bars are exactly its (`driftSoundKey()`, `driftProgressionKey()`,
   compared live). A fresh page lights nothing (the factory sound isn't one of the six, and
   nothing is held). The dice: a sound (every setting within a range that keeps it a pad: Filter
@@ -3318,6 +3332,14 @@ Motion), PR 137, 20 (Drift's Pulse), PR 138, 21 (Drift's Octave and Voicing), PR
 channel strip), PR 141, 24 (pages that follow the machine, icon tabs, the Key page's
 keyboard), PR 142, and 25 (the phone's Sound page), PR 143.
 
+**The maintainer's brainstorm after PR 154** (agreed in PR 155's chat: Claude's review of the
+maintainer's notes from using the app, with measurements of the built app; every recommendation
+taken). Fixes first, then a steady layout and polish, Drift's sounds by ear (an audition page
+first, as every sound item: Claude can't hear), rows under the pads (mockups first), then loading
+sounds and importing patterns, all before the major upgrades. Its first item was 37 (Drift's
+fixes: the Depth knobs that moved, Swell's Rate keys, its chord names cut in the rail, its
+presets' previews), PR 155.
+
 **The maintainer's brainstorm after PR 143** (agreed in PR 144's chat): a "quantum" brainstorm
 (Claude's review of the maintainer's physics words as synth and sequencer features, with what
 was kept below) and a list of the maintainer's own. The physics words name features, never
@@ -3329,6 +3351,95 @@ variations), PR 151, 35 (the Song dice), PR 152, and 36 (an audition page of the
 sounds: Wave ↔ particle on Drift was built, PR 154; Spiral, Collider and Chirp dropped, ψ a
 Maybe), PR 154.
 
+38. **Desktop polish and a steady layout.**
+    - **The Effects card one width on every machine**, so the pedals never resize. Measured
+      (PR 155's chat): at 1600 px Synth 407 px, Bass 402, Drums 408, Drift 407; at 1280 px 393,
+      388, 394, 407 (each machine's Sound grid divides its last row differently).
+    - **A bug**: under 1200 px the Effects tab on Bass and Drums shows their Sound cards too
+      (Bass's squashed beside the pedals; Drums' slot cards over its shelf, its pedals 30 px wide
+      at 820 px). Bass has no rule for that tab, and Drums' (`.ds-slots`, `.ds-shelf`) doesn't
+      reach inside DrumSound (Vue scopes it to DrumSequencer; Drift's uses `:deep()`). Since PRs
+      115 and 119: the browser test that clicks every control in every tab only covers the Synth.
+      A browser test of every machine's tabs.
+    - **Every machine's first row at one height** under the Step Sequencer's header (from the
+      card's top: the Synth's pads 141 px, Bass's 77, Drums' cells 64, Drift's plates 100, since
+      PR 128 centres them, so Synth → Bass moved the pads 64 px): top-aligned, leaving room under
+      the Synth's pads for item 42's rows.
+    - **The preset boxes' captions**: "Sound presets · Synth" and "Pattern presets · Synth"
+      (· Bass, · Drums, · Drift), as the other headers ("Step Sequencer · Bass", "Pattern Tools ·
+      Snare"), only the machine's name changing (PR 51 added "presets": "Sounds" alone didn't say
+      they were); the dice "Random sound" / "Random pattern" (the machine in their accessible
+      names); the phone's steppers "Sound" / "Pattern" (Drift's "Chords" too).
+    - **The Sample strip's picture plays the recording**, as a picture of a sound does everywhere
+      else (Drums slots, Keep as drum, Bass's screen, Drift's swarm): as the pads would on A3,
+      Length applied, dry, while stopped. The "SAMPLE" label with its LED stays the button that
+      puts it on every pad (today the whole strip is that one button); with none, it records.
+    - **The build's chunk-size warning**: the drum kit's data is 726 kB since item 29 (over
+      `chunkSizeWarningLimit`'s 640 kB, so the build isn't clean); the main chunk is 638 kB.
+39. **Duck and the grains, by ear** (one audition page for both).
+    - **Duck**: Depth in dB (about 25 % −6 dB, 50 % −12, 75 % −24, 100 % silent; the gates too,
+      so a 50 % gate clearly gates); a pump that stays down longer and comes back just before
+      the next hit (today, at 100 % with a kick every beat at 120 BPM, the level is back above
+      −6 dB after 140 ms and at −3.7 dB by 180 ms, and 50 % only dips to −6 dB, which the kick
+      hides: `pulseStepEvents()`); with no hit in Drums slot 1, a dip on every beat. Drift's
+      reverb send (60 %) comes after the dip and its tail refills it: whether Duck also dips the
+      reverb's return (every machine's reverb, a common trick to keep the kick clear) is for the
+      maintainer's ears. Candidates: today's, the new curve, the new curve with the reverb ducked.
+    - **Wave ↔ particle**: the grains locked to the tempo. Today they fall at random times (gaps
+      drawn at random, `grainEnvelope()`), the left and the right each their own, so it sounds
+      chaotic. **Fine** on a steady grid (1/32 or 1/64), alternating left and right, only their
+      level varying a little; **Drops as Spin**, a roulette wheel: a run of drops that starts
+      fast at each bar (or each new chord) and slows down to the next bar line. Planned step by
+      step as Pulse is, so the same live and exported. Candidates: the grid's rate, the spin over
+      1 bar, 2 bars or a chord.
+40. **Pulse per pattern**: each pattern A–D keeps Drift's Pulse (mode and Depth), as the Synth's
+    waves and noise (item 13): the keys and Depth edit the pattern showing, Copy copies it, the
+    chain switches it at the bar line, the export plays each bar's; a Drift sound preset and its
+    dice set every pattern's. Pulse is Drift's rhythm, and rhythm lives in the patterns; its
+    chords stay the project's (per bar of the progression was the alternative: those bars count
+    across the chain, so they wouldn't follow A–D). The Song dice can then give each pattern its
+    own (breakdown off, build 1/16, drop Duck). Motion stays the sound's.
+41. **Drift's sounds again, by ear** (after 39 and 40, so they use them): six presets that each
+    show off a feature. A sketch: Strings (Swell, as now), Pump (Duck, Low root), Trance (a 1/16
+    gate, Open), Haze (Wander, Fine grains), Glass (+1 octave, the new Drops), Tide (Sweep, an
+    octave down); Choir and Dust make room unless the maintainer keeps them.
+42. **The Synth's rows** (mockups first): under its pads, as Bass's (caps with an LED per step),
+    - **Accent**: a harder hit, a little louder, its filter envelope and pitch sweep further; one
+      fixed amount, as the VEL switch, no knob. Velocity says how loud, Accent changes the hit
+      (Bass has both); an accent row is a drum machine's, so it suits the percussion core.
+    - **Slide**: into the next note, as Bass's, but each hit still strikes: the next note's pitch
+      starts from this one and glides to its own over the Pitch card's Decay (the pitch sweep
+      starting from the last note rather than from Amount).
+    - **Noise**: which pads get noise (the noise mask, today in the Noise card's buttons and each
+      pad's pop-up; already saved per pattern); a click turns the Noise card on, as its buttons do.
+    On the phone, in the hold sheet and as marks on the pads, as Bass's. Not Tie (the Synth's
+    notes decay). Flam (a grace hit just before) and Chance (as the Drums' steps) were the
+    alternatives.
+43. **Drift's rows** (mockups first, with 42's): under its bars, **Strike** (the bar starts its
+    notes again, even those the bar before held: a Hold progression struck every bar pulses, and
+    Motion's Swell swells at each struck bar) and **Lift** (that bar an octave up, for the top of
+    a phrase); saved with its bars, both engines.
+44. **Load a sound from a file**: a file dropped (or picked) on the Sample strip or a Drums slot,
+    trimmed and kept as a recording is (a few seconds at most: it's saved in the project); offline,
+    any library. Instead of a dice that fetches random sounds from an online library (the
+    maintainer's idea): Freesound needs an API key, which would sit in the page, a limit (reported
+    as 2,000 requests a day a key) every visitor would share, and a server for the browser's
+    cross-site rules, which the app doesn't have; Openverse needs no key but has low anonymous
+    limits and mixed results (music, podcasts, word pronunciations) from other sites; only CC0 or
+    public domain is safe inside an exported track; random sounds can be anything; and the
+    installed app works offline. (The official API pages couldn't be read from Claude's session,
+    so check them first if it comes back.)
+45. **Import patterns** (File → Import patterns…): a saved project's (or a .json file's)
+    patterns A–D shown as small step rows in their pads' colours, as the rail draws them, a click
+    playing one on this project's sound; which go into which of this project's slots, and for
+    which machines (Synth, Bass, Drums). This project's tempo, swing, sounds and pedals stay
+    (patterns are steps, so they play at its tempo); **Move to this key** (on by default) moves
+    the Synth's and Bass's notes to its key and scale, as a key click does; **Bring its drum kit**
+    is optional (drum rows play whatever this project's Drums slots hold, so it brings the four
+    sounds and the recordings they use); Drift's bars optional. No change to the saved format.
+    Merging whole projects was turned down: whose sound, tempo and pedals would win, and a sound
+    per pattern would change the app's core (the engines switching sounds at bar lines, presets,
+    exports).
 26. **Major-version upgrades** (Vite 8, Pinia 4, Vitest 5; Playwright too, see "Commands"), each as
     its own PR, last, or sooner if Vite 7 stops getting fixes or `npm audit` needs a new major.
     TypeScript 7 waits until `vue-tsc` supports it.
@@ -3351,10 +3462,18 @@ Put off after PR 93 (the maintainer's call: back to them after some of the items
     Support link in the gear menu, an analytics event for a visitor who comes back within a
     week, and a first free pack of one-shots made with the app. Nothing is charged for.
 Maybe (the maintainer's answer in the review, or earlier; ask before starting one):
+- **A bank of CC0 sounds** (after item 44; the brainstorm after PR 154): sounds by kind (vocal
+  chops, nature, textures, percussion), picked by the maintainer on an audition page, shipped with
+  the app and loaded on demand, a dice per kind: the random dice of the online-library idea
+  without the network, keys or licences.
+- **Eight pattern slots** (A–H, as many as the chain's cells), if gathering patterns from other
+  projects (item 45) wants more room than A–D.
 - **Kit export:** in Export audio, every lit pad as its own one-shot, and sixteen rolls of the
   Sounds dice as sixteen one-shots.
 - **Slide and Tie per step** (a pad's ⋮ menu): Slide glides into the next note, Tie holds a
-  note through the next step. The Acid preset and the Bass machine want them.
+  note through the next step. The Acid preset and the Bass machine want them. (The Bass machine
+  has both; the Synth's Slide is planned now as a row under its pads, item 42; its Tie was
+  turned down: its notes decay, there's nothing to hold.)
 - **Last step:** a pattern length of 1–16 (a marker dragged along the pads); 12 steps is 3/4.
 - **Word seed:** a word typed seeds both dice, so the same word always gives the same sound and
   pattern; maybe four sliders that steer the roll (dark–bright, soft–hard, sparse–busy,
@@ -3503,7 +3622,7 @@ On hold (ask the maintainer before starting; put on hold after PR 33, "not now")
   stored in the browser; drum kits; the export rendering only the synth lane; the sample paths
   that depend on the trailing slash) are overtaken by the Drums machine (item 5), a send and a
   stem per machine (item 4) and Sample a sound (PR 95). Still on hold from them: samples
-  loaded by drag-and-drop, and drum slots played by MIDI notes.
+  loaded by drag-and-drop (planned now, item 44), and drum slots played by MIDI notes.
 - **Shared session ("jam"):** several people on one URL, for example one phone playing the
   drum lanes and another the synth. It needs a realtime relay between devices; the site is
   static files on shared hosting, so that means a third-party service (not decided yet).
@@ -3666,6 +3785,7 @@ Done:
 | 152 | The Song dice (the plan's item 35): a dice beside the rail's Copy makes a short song from the pattern showing, kept as A (an empty one rolled first): B, C and D and the chain, turned on, one undo step. A roll picks a form, Four chords (I–V–vi–IV, minor i–VI–III–VII), Two chords with a breakdown, Blues (the 12-bar in 8 cells) or Build & drop, and per slot a chord and an energy: the Synth and Bass moved to the chord by steps of the scale, then an answer (the second half ending on the chord's root), a lift (an octave up, open hats), a breakdown (the kick or every drum out, the bass out or one soft held note, the Synth thinner, softer, on a softer wave), a build (a snare roll and the bass's eighths getting louder) or a fill. Drift, while it holds a chord, follows the chain bar by bar (IV and vi as the notes its plates share). The caption names it for 4 s; while Chain is on a roll starts from the chain's first cell. |
 | 153 | Fix: PR 152's deploy stopped at its checks: item 34's phone test (a held drum step's sheet at 568 × 320) timed out. Right after the window was made 568 px wide it read the Hat cell's place while the rows still showed sixteen steps; a moment later they show eight (under 700 px), so the hold landed on step 2 and step 3's sheet never opened (4 runs in 10 here). The test waits for the 1–8 \| 9–16 switch, which comes with the eight-step rows, before holding (20 runs in 20). The app was fine. |
 | 154 | Wave ↔ particle on Drift (the plan's item 36; the audition page of the quantum sounds picked it, both its A, fine grains, and C, drops): the held chord broken into grains, after Drift's filter, the left and right each in a grain stream of its own (fixed seeds, so the same live and exported; linear, so the stems add up); a **Wave ↔ particle** mini knob (MIDI-learnable, 70 knobs) and **Fine \| Drops** keys under the swarm's screen, whose lines turn to dots; saved with Drift's sound (older sounds: 0), drawn last by the dice. Spiral, Collider and Chirp dropped, ψ a Maybe. |
+| 155 | Drift's fixes (the plan's item 37, the first of the maintainer's brainstorm after PR 154, whose plan it also records: desktop polish and a steady layout, Duck and the grains by ear, Pulse per pattern, Drift's sounds again, rows under the Synth's and Drift's pads, loading a sound from a file, importing patterns): the Motion and Pulse Depth knobs no longer move as their value grows (Off → 1 %, 9 → 10 %, 99 → 100 %; the desktop and the phone's Mod page); while Swell is picked its Rate keys can't be pressed and read "each chord" (they were only dimmed); the rail's Drift row draws each bar's held plates as dashes in their colours where a chord's name doesn't fit its cell (8 bars: "Cmaj9" was cut), the name on hover; Drift's sounds, progressions and their dice no longer play a chord (no other machine's preset does). |
 | 141 | The phone's Pads page (the plan's item 23; option B of three mockups): its right-hand column's controls 44 px tall (40 on a phone 320 px tall; 19 to 28 px buttons before), the steppers' arrows on every phone; a **channel strip** at its top, the same on every machine: the LED and name (on / off), a Level slider, the meter; Oct, Shift, Reverse and Humanize (Drift: Bars and Copy) in an **Edit** sheet with big named buttons. The top bar no longer moves when the page changes: the scope and the tiny pads are both 70 px wide (the maintainer's catch). |
 | 140 | The phone's menu and tabs (the plan's item 22; option C of three mockups, the tabs the maintainer's idea): ☰ at the top bar's left end opens the menu as the whole screen: the name, Save and ✕ on top, eight big tiles (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view, Reset…) over the theme, and the saved projects beside them, always shown (a tap opens one, 🗑 deletes); no more File menu inside a drawer. The scope shows on the Pads page only and the tiny pads on the others, and the tabs are tighter, so they read Pads, Sound, Mod, FX, Key at every width (P S M F K on smaller phones before), with an icon beside each on the larger phones. |
 | 139 | Drift's Octave and Voicing (the plan's item 21): Octave −1 / 0 / +1 moves the chord; Voicing Close (as the plates stack, as before), Open (every other note an octave up) or Low root (the chord's root doubled an octave down); both engines, the previews and the MIDI file, by runs of pitches so a shared note still carries on; keys in a "Chord" group beside In bars; saved with Drift's sound (older projects: 0, Close), drawn last by the dice. |
