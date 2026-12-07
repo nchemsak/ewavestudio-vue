@@ -81,19 +81,50 @@
 								:vel="row.velocities[i] ?? 1" :seed="+k * 31 + i" /></button>
 					</div>
 				</div>
-				<div v-else class="pl-pads" role="group" aria-label="Steps" @pointermove="padMove">
+				<div v-else class="pl-pads" :class="{ 'm42-p1': m42p === 'p1', 'm42-p2': m42p === 'p2', 'lane-mode': m42mode }"
+					role="group" aria-label="Steps" @pointermove="padMove">
+					<!-- MOCKUP (item 42, round 2): the rows' switch beside the pads; p1 a strip under each row of
+						 pads, p2 the pads themselves as the row picked -->
+					<div v-if="m42p" class="pl-lanes" role="radiogroup" :aria-label="bass ? 'Bass rows' : 'Synth rows'">
+						<button v-for="l in m42keys" :key="l.id" type="button" role="radio" class="pl-lane" :class="[l.kind, { on: m42cur === l.id }]"
+							:aria-checked="m42cur === l.id ? 'true' : 'false'" :aria-label="l.label" @click="m42lane = l.id">
+							<svg v-if="l.kind === 'accent'" viewBox="0 0 12 10" aria-hidden="true"><path d="M2 1 L10 5 L2 9" /></svg>
+							<svg v-else-if="l.kind === 'slide'" viewBox="0 0 24 12" aria-hidden="true"><path d="M2 10 C 9 10, 13 3, 20 3" /><path d="M16 0 L21 3 L16 6" /></svg>
+							<svg v-else-if="l.kind === 'tie'" viewBox="0 0 24 12" aria-hidden="true"><path class="thick" d="M3 6 L21 6" /></svg>
+							<svg v-else-if="l.kind === 'noise'" viewBox="0 0 18 10" aria-hidden="true"><circle v-for="(d, k) in SPECKS" :key="k" :cx="d[0]" :cy="d[1]" :r="d[2]" /></svg>
+							<svg v-else viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="2" /></svg>
+							<span>{{ l.short }}</span>
+						</button>
+					</div>
 					<button v-for="(on, i) in (lane.steps as boolean[])" :key="i" type="button" class="pl-pad"
 						:class="{ on, beat: i % 4 === 0, now: ctx.isPlaying && i === ctx.currentStep }"
 						:aria-pressed="!!on" :aria-label="padLabel(i)" :data-i="i"
-						:style="on ? padStyle(i) : undefined"
+						:style="[on ? padStyle(i) : {}, m42p ? m42place(i) : {}]"
 						@pointerdown="padDown(i, $event)" @click.prevent
-						@contextmenu.prevent @keydown.enter.prevent="toggleStep(i)">
+						@contextmenu.prevent @keydown.enter.prevent="m42mode ? m42set(m42cur, i, !m42values[m42cur][i]) : toggleStep(i)">
 						<span class="pl-num">{{ i + 1 }}</span>
-						<span v-if="on && bass && lane.accents[i]" class="pl-rat pl-acc">ACC</span>
-						<span v-if="bass && lane.ties[i]" class="pl-link" title="Held through the next step">═</span>
-						<span v-else-if="bass && lane.slides[i] && lane.steps[(i + 1) % lane.steps.length]" class="pl-link" title="Slides into the next note">⤳</span>
+						<!-- MOCKUP (item 42, round 2): the same marks on the Synth's and Bass's pads, or the row's big mark -->
+						<template v-if="m42p">
+							<template v-if="!m42mode">
+								<span v-if="on && !bass && ctx.noiseOn && (ctx.noiseMask[i] ?? true)" class="pl-mnoise" :style="{ '--tint': ctx.noiseTint }" aria-hidden="true"></span>
+								<svg v-if="on && m42values.accents[i]" class="pl-macc" viewBox="0 0 12 10" aria-hidden="true"><path d="M2 1 L10 5 L2 9" /></svg>
+								<span v-if="bass && lane.ties[i]" class="pl-link pl-mslide" title="Held through the next step">═</span>
+								<span v-else-if="on && m42values.slides[i] && lane.steps[(i + 1) % lane.steps.length]" class="pl-link pl-mslide" title="Slides into the next note">⤳</span>
+							</template>
+							<span v-else class="pl-lmark" :class="[m42kind, { lit: m42values[m42cur][i] }]" :style="{ '--tint': ctx.noiseTint }" aria-hidden="true">
+								<svg v-if="m42kind === 'accent'" viewBox="0 0 12 10"><path d="M2 1 L10 5 L2 9" /></svg>
+								<svg v-else-if="m42kind === 'slide'" viewBox="0 0 40 20" preserveAspectRatio="none"><path :d="m42arc(i)" /><path v-if="m42values[m42cur][i]" :d="m42head(i)" /></svg>
+								<svg v-else-if="m42kind === 'tie'" viewBox="0 0 40 20" preserveAspectRatio="none"><path class="thick" d="M4 10 L40 10" /></svg>
+								<svg v-else viewBox="0 0 18 10"><circle v-for="(d, k) in SPECKS" :key="k" :cx="d[0]" :cy="d[1]" :r="d[2]" /></svg>
+							</span>
+						</template>
+						<template v-else>
+							<span v-if="on && bass && lane.accents[i]" class="pl-rat pl-acc">ACC</span>
+							<span v-if="bass && lane.ties[i]" class="pl-link" title="Held through the next step">═</span>
+							<span v-else-if="bass && lane.slides[i] && lane.steps[(i + 1) % lane.steps.length]" class="pl-link" title="Slides into the next note">⤳</span>
+						</template>
 						<!-- MOCKUP (item 42): the Synth's Accent, Slide and Noise as marks -->
-						<template v-if="ctx.mock42 && !bass">
+						<template v-if="ctx.mock42 && !ctx.mock42p && !bass">
 							<span v-if="on && ctx.noiseOn && (ctx.noiseMask[i] ?? true)" class="pl-mnoise" :style="{ '--tint': ctx.noiseTint }" aria-hidden="true"></span>
 							<svg v-if="on && ctx.mockRows.accents[i]" class="pl-macc" viewBox="0 0 12 10" aria-hidden="true"><path d="M2 1 L10 5 L2 9" /></svg>
 							<span v-if="on && ctx.mockRows.slides[i] && lane.steps[(i + 1) % lane.steps.length]" class="pl-link pl-mslide" title="Slides into the next note">⤳</span>
@@ -103,6 +134,12 @@
 						<span class="pl-wave" :class="{ off: !on }" :data-wave="padWave(i)"><WaveIcon :wave="padWave(i)" /></span>
 						<span v-if="on" class="pl-note">{{ ctx.noteName(lane.pitches[i]) }}</span>
 					</button>
+					<template v-if="m42p === 'p1'">
+						<RowStrips v-for="h in [0, 1]" :key="h" class="pl-mstrip" :style="{ gridRow: h ? 4 : 2 }" compact
+							:rows="m42keys" :only="m42cur" :values="m42values" :steps="lane.steps" :pitches="lane.pitches"
+							:carried="bass ? m42carried : undefined" :noiseOn="ctx.noiseOn" :noiseTint="ctx.noiseTint"
+							:cols="8" :from="h * 8" :to="h * 8 + 8" @set="m42set" />
+					</template>
 				</div>
 				<div class="pl-side">
 					<!-- The machine shown's channel strip (the plan's item 23, option B of three mockups), in the
@@ -345,7 +382,7 @@
 				</template>
 			</div>
 			<!-- MOCKUP (item 42): the Synth's rows for the held step -->
-			<div v-if="ctx.mock42 && !bass" class="pl-row">
+			<div v-if="ctx.mock42 && !ctx.mock42p && !bass" class="pl-row">
 				<span class="pl-cap">Step</span>
 				<button type="button" class="pt-btn pl-small" :aria-pressed="ctx.mockRows.accents[held] ? 'true' : 'false'"
 					title="A harder hit" @click="ctx.toggleMockRow('accents', held)">Accent</button>
@@ -377,6 +414,8 @@ import { VELOCITY_SHAPES, velocityShape, type VelocityShapeId } from '../lib/pat
 import { SWING_STOPS, TRIPLET_SWING, nextStop } from '../lib/knobDetents';
 import { DRUM_RANGES, GHOST_VEL } from '../audio/drums';
 import DrumMarks from './DrumMarks.vue';
+import RowStrips from './RowStrips.vue';
+import { bassPlan } from '../audio/bass';
 
 const props = defineProps<{ ctx: any }>();
 const ctx = props.ctx;
@@ -448,6 +487,82 @@ function toggleFlag(id: 'accents' | 'slides' | 'ties', i: number) {
 	l[id] = replace(l[id], i, !l[id][i]);
 	const other = id === 'slides' ? 'ties' : id === 'ties' ? 'slides' : null;
 	if (other && l[id][i] && l[other][i]) l[other] = replace(l[other], i, false);
+}
+
+// MOCKUP (item 42, round 2), not for a PR: the rows' switch beside the pads. p1: one strip under
+// each row of pads (the row picked); p2: Pads, or a row, which the pads then edit
+const m42p = computed(() => (ctx.mock42p ?? null) as 'p1' | 'p2' | null);
+const SPECKS = [[2, 3, 0.9], [6, 7, 0.8], [9, 2, 1], [12, 6, 0.8], [15, 3, 0.9], [4, 9, 0.7], [11, 9, 0.7], [16, 8, 0.6], [7, 4, 0.6]];
+const M42_SYNTH = [
+	{ id: 'accents', label: 'Accent', short: 'ACC', kind: 'accent' },
+	{ id: 'slides', label: 'Slide', short: 'SLIDE', kind: 'slide' },
+	{ id: 'noise', label: 'Noise', short: 'NOISE', kind: 'noise' },
+] as const;
+const M42_BASS = [
+	{ id: 'accents', label: 'Accent', short: 'ACC', kind: 'accent' },
+	{ id: 'slides', label: 'Slide', short: 'SLIDE', kind: 'slide' },
+	{ id: 'ties', label: 'Tie', short: 'TIE', kind: 'tie' },
+] as const;
+const m42keys = computed<any[]>(() => {
+	const rows = bass.value ? M42_BASS : M42_SYNTH;
+	return m42p.value === 'p2' ? [{ id: 'pads', label: 'Pads', short: 'PADS', kind: 'pads' }, ...rows] : [...rows];
+});
+const m42lane = ref<string>(new URLSearchParams(location.search).get('lane') ?? (ctx.mock42p === 'p2' ? 'pads' : 'accents'));
+const m42cur = computed(() => (m42keys.value.some((k) => k.id === m42lane.value) ? m42lane.value : m42keys.value[0].id));
+const m42mode = computed(() => m42p.value === 'p2' && m42cur.value !== 'pads');
+const m42kind = computed(() => m42keys.value.find((k) => k.id === m42cur.value)?.kind ?? 'accent');
+const m42values = computed<Record<string, boolean[]>>(() => (bass.value
+	? { accents: lane.value.accents, slides: lane.value.slides, ties: lane.value.ties }
+	: ctx.synthStripValues));
+function m42set(id: string, i: number, on: boolean) {
+	if (bass.value) { if (!!lane.value[id][i] !== on) toggleFlag(id as any, i); }
+	else ctx.setSynthStrip(id, i, on);
+}
+const m42carried = computed(() => {
+	const n = lane.value.steps.length;
+	const c = Array(n).fill(false);
+	if (!bass.value) return c;
+	bassPlan(lane.value, n).forEach((h) => { if (h) for (let k = 1; k < h.steps; k++) c[(h.step + k) % n] = true; });
+	return c;
+});
+function m42place(i: number) {
+	return { gridColumn: (i % 8) + 2, gridRow: i < 8 ? 1 : m42p.value === 'p1' ? 3 : 2 };
+}
+function m42dir(i: number) {
+	const a = lane.value.pitches[i], b = lane.value.pitches[(i + 1) % lane.value.pitches.length];
+	return b > a * 1.001 ? 1 : b < a / 1.001 ? -1 : 0;
+}
+function m42arc(i: number) {
+	if (!m42values.value[m42cur.value][i]) return 'M14 10 L26 10';
+	const d = m42dir(i);
+	const y0 = d > 0 ? 16 : d < 0 ? 4 : 10, y1 = d > 0 ? 4 : d < 0 ? 16 : 10;
+	return `M4 ${y0} C 18 ${y0}, 22 ${y1}, 36 ${y1}`;
+}
+function m42head(i: number) {
+	const y = m42dir(i) > 0 ? 4 : m42dir(i) < 0 ? 16 : 10;
+	return `M30 ${y - 5} L37 ${y} L30 ${y + 5}`;
+}
+// p2: a press on a pad sets the row picked, a drag along the pads paints it
+let lanePaint: { on: boolean; last: number } | null = null;
+function laneDown(i: number, e: PointerEvent) {
+	(e.target as Element).releasePointerCapture?.(e.pointerId);
+	const on = !m42values.value[m42cur.value][i];
+	lanePaint = { on, last: i };
+	m42set(m42cur.value, i, on);
+	const end = () => {
+		lanePaint = null;
+		window.removeEventListener('pointerup', end);
+		window.removeEventListener('pointercancel', end);
+	};
+	window.addEventListener('pointerup', end);
+	window.addEventListener('pointercancel', end);
+}
+function laneMove(e: PointerEvent) {
+	const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('.pl-pad') as HTMLElement | null;
+	const i = el ? Number(el.dataset.i) : -1;
+	if (!lanePaint || i < 0 || i === lanePaint.last) return;
+	lanePaint.last = i;
+	if (!!m42values.value[m42cur.value][i] !== lanePaint.on) m42set(m42cur.value, i, lanePaint.on);
 }
 
 const PAGES = [
@@ -568,6 +683,7 @@ function setOn(r: number, i: number, on: boolean) {
 	else ctx.setDrumStep(r, i, on);
 }
 function padDown(i: number, e: PointerEvent, r = -1) {
+	if (m42mode.value && r < 0) { laneDown(i, e); return; }
 	(e.target as Element).releasePointerCapture?.(e.pointerId);
 	press = { r, i, x: e.clientX, y: e.clientY, held: false, paint: null, last: i };
 	holdTimer = setTimeout(() => {
@@ -581,6 +697,7 @@ function padDown(i: number, e: PointerEvent, r = -1) {
 	window.addEventListener('pointercancel', padCancel);
 }
 function padMove(e: PointerEvent) {
+	if (lanePaint) { laneMove(e); return; }
 	if (!press || press.held) return;
 	if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 12) stopHold();
 	const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('.pl-pad, .pl-dcell') as HTMLElement | null;
@@ -833,6 +950,149 @@ function hzText(hz: number) {
 		radial-gradient(circle at 70% 60%, var(--tint) 1px, transparent 1.4px),
 		radial-gradient(circle at 45% 80%, var(--tint) .9px, transparent 1.3px);
 	background-size: 7px 7px, 9px 6px, 6px 9px;
+}
+
+/* MOCKUP (item 42, round 2): the rows' switch beside the pads, a recessed strip of keys that draw
+   what they are (option C's look); p1 a strip of 8 under each row of pads, p2 the pads as the row */
+.pl-pads.m42-p1,
+.pl-pads.m42-p2 {
+	grid-template-columns: 38px repeat(8, minmax(0, 1fr));
+	column-gap: 5px;
+}
+
+.pl-pads.m42-p1 {
+	grid-template-rows: minmax(0, 1fr) 26px minmax(0, 1fr) 26px;
+	row-gap: 5px;
+}
+
+@media (max-width: 699.98px) {
+	.pl-pads.m42-p1,
+	.pl-pads.m42-p2 { grid-template-columns: 34px repeat(8, minmax(0, 1fr)); column-gap: 4px; }
+	.pl-lane { font-size: 7px; letter-spacing: 0; }
+}
+
+@media (max-height: 325px) {
+	.pl-pads.m42-p1 { grid-template-rows: minmax(0, 1fr) 24px minmax(0, 1fr) 24px; }
+	.pl-pads.m42-p1 :deep(.rs-strip) { grid-auto-rows: 24px; }
+}
+
+.pl-lanes {
+	grid-column: 1;
+	grid-row: 1 / -1;
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	padding: 3px;
+	border-radius: 8px;
+	background: linear-gradient(180deg, #0b0a12, #15131f);
+	box-shadow: inset 0 1px 3px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .06);
+}
+
+.pl-lane {
+	flex: 1;
+	min-height: 0;
+	border: 0;
+	border-radius: 6px;
+	padding: 0;
+	background: transparent;
+	color: rgba(255, 255, 255, .34);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	font: 700 7.5px/1 Cousine, ui-monospace, monospace;
+	letter-spacing: .03em;
+}
+
+.pl-lane.on {
+	background: rgba(255, 255, 255, .07);
+	color: var(--hw-led, #5dffb0);
+	box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hw-led, #5dffb0) 45%, transparent);
+}
+
+.pl-lane.noise.on {
+	color: var(--hw-led, #5dffb0);
+}
+
+.pl-lane svg {
+	width: 18px;
+	height: 11px;
+	overflow: visible;
+}
+
+.pl-lane.on svg {
+	filter: drop-shadow(0 0 3px var(--hw-led, #5dffb0));
+}
+
+.pl-lane path,
+.pl-lmark path {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	vector-effect: non-scaling-stroke;
+}
+
+.pl-lane path.thick,
+.pl-lmark path.thick {
+	stroke-width: 4;
+}
+
+.pl-lane circle,
+.pl-lmark circle {
+	fill: currentColor;
+}
+
+.pl-lane rect {
+	fill: currentColor;
+	opacity: .8;
+}
+
+.pl-mstrip {
+	grid-column: 2 / -1;
+	min-width: 0;
+}
+
+/* p2: the pads edit the row picked; their note fades and the row's mark sits in the middle */
+.pl-pads.lane-mode .pl-fill { opacity: .28; }
+.pl-pads.lane-mode .pl-note,
+.pl-pads.lane-mode .pl-wave,
+.pl-pads.lane-mode .pl-rat { opacity: .35; }
+
+.pl-lmark {
+	position: absolute;
+	inset: 18px 4px 18px;
+	z-index: 3;
+	display: grid;
+	place-items: center;
+	pointer-events: none;
+	color: rgba(255, 255, 255, .2);
+}
+
+.pl-lmark svg {
+	width: 70%;
+	max-width: 30px;
+	height: auto;
+	overflow: visible;
+}
+
+.pl-lmark.accent svg { width: 46%; max-width: 20px; }
+.pl-lmark.noise svg { width: 100%; max-width: 46px; }
+.pl-lmark.slide svg,
+.pl-lmark.tie svg { width: 100%; max-width: none; height: 20px; }
+.pl-lmark.slide path { stroke-width: 2.5; }
+.pl-lmark.accent path { stroke-width: 3; }
+
+.pl-lmark.lit {
+	color: var(--hw-led, #5dffb0);
+	filter: drop-shadow(0 0 4px var(--hw-led, #5dffb0)) drop-shadow(0 1px 0 rgba(0, 0, 0, .6));
+}
+
+.pl-lmark.noise.lit {
+	color: var(--tint, #fff);
+	filter: drop-shadow(0 0 3px var(--tint));
 }
 
 /* Bass's marks on its pads: ACC on an accented step; ⤳ a slide into the next, ═ a tie */

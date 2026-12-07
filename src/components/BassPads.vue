@@ -16,7 +16,7 @@
                 :noiseMask="offs" noiseTint="#fff" noise-mode="static" :noise-alpha="0" :noise-fps="14" :noise-speed="40"
                 :noise-enabled="false" :pepper-alpha="0" :pepper-scale="6" :lfoView="null"
                 @open-pad-settings="(p: any) => emit('open-pad-settings', p)" />
-            <div class="bp-links" aria-hidden="true">
+            <div v-if="!strips" class="bp-links" aria-hidden="true">
                 <span v-for="(l, i) in links" :key="i" class="bp-link-cell">
                     <svg v-if="l === 'slide'" class="bp-link slide" viewBox="0 0 100 20" preserveAspectRatio="none">
                         <path :d="slidePath(i)" /><path :d="slideHead(i)" />
@@ -25,7 +25,10 @@
                 </span>
             </div>
         </div>
-        <div class="bp-rows">
+        <!-- MOCKUP (item 42, round 2): C's strips, as the Synth's -->
+        <RowStrips v-if="strips" class="bp-strips" :rows="STRIPS" :values="{ accents: lane.accents, slides: lane.slides, ties: lane.ties }"
+            :steps="lane.steps" :pitches="lane.pitches" :carried="carried" :cols="narrow ? 8 : 16" @set="setFlag" />
+        <div v-else class="bp-rows">
             <div v-for="row in ROWS" :key="row.id" class="bp-row" role="group" :aria-label="row.label">
                 <span class="bp-row-cap">{{ row.label }} <small>{{ row.hint }}</small></span>
                 <button v-for="(on, i) in lane[row.id]" :key="i" type="button"
@@ -40,6 +43,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import SynthStepGrid from './SynthStepGrid.vue';
+import RowStrips from './RowStrips.vue';
 import { BASS_MAX_HZ, BASS_MIN_HZ, bassPlan, type BassWave } from '../audio/bass';
 import type { BassLane } from '../lib/machines/bass';
 
@@ -48,6 +52,9 @@ const props = defineProps<{
     wave: BassWave;
     currentStep: number;
     nearestNote: (hz: number) => string;
+    // MOCKUP (item 42, round 2)
+    strips?: boolean;
+    narrow?: boolean;
 }>();
 const emit = defineEmits<{
     (e: 'open-pad-settings', payload: { name: string; index: number; anchorRect: DOMRect }): void;
@@ -95,6 +102,17 @@ function slidePath(i: number) {
 function slideHead(i: number) {
     const y = dir(i) > 0 ? 4 : dir(i) < 0 ? 16 : 10;
     return `M84 ${y - 3} L93 ${y} L85 ${y + 5}`;
+}
+
+// MOCKUP (item 42, round 2)
+const STRIPS = [
+    { id: 'accents', label: 'Accent', hint: 'louder, the filter opening further', kind: 'accent' as const },
+    { id: 'slides', label: 'Slide', hint: 'into the next note', kind: 'slide' as const },
+    { id: 'ties', label: 'Tie', hint: 'through the next step', kind: 'tie' as const },
+];
+function setFlag(id: string, i: number, on: boolean) {
+    const k = id as 'accents' | 'slides' | 'ties';
+    if (props.lane[k][i] !== on) toggle(k, i);
 }
 
 // Slide and Tie are one or the other on a step
@@ -161,6 +179,10 @@ function toggle(id: 'accents' | 'slides' | 'ties', i: number) {
     background: var(--hw-led, #5dffb0);
     left: calc(50% + 14px);
     width: calc(100% - 28px);
+}
+
+.bp-strips {
+    padding-top: 28px;
 }
 
 .bp-rows {
@@ -231,6 +253,10 @@ function toggle(id: 'accents' | 'slides' | 'ties', i: number) {
 
     .bp-rows {
         margin-top: 24px;
+    }
+
+    .bp-strips {
+        padding-top: 24px;
     }
 
     .bp-row {
