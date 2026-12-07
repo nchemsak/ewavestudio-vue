@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
 	chordName, chordPlates, drumKind, harmonyScale, isMinorScale, makeSong, moveToChord, nearestPcHz, rollSong,
-	songDriftChords, songNames, stepHz, SONG_FORMS, type SongContext, type SongPart, type SongPlan,
+	songDriftChords, songNames, songPulse, stepHz, SONG_FORMS, type SongContext, type SongPart, type SongPlan,
 } from './song';
-import { bassOf, drumRowsOf, rhythmOf, slotFromLane, type PatternSlot } from './slots';
+import { bassOf, driftOf, driftTrackFrom, drumRowsOf, rhythmOf, slotFromLane, type DriftPulse, type PatternSlot } from './slots';
 import { drumRow } from '../../audio/drums';
 import { bassPlan } from '../../audio/bass';
 import { seededRandom } from '../random';
@@ -291,6 +291,52 @@ describe('the Song dice: the slots', () => {
 				expect(rhythmOf(slot)!.pitches.every((hz) => hz >= 100 - 1e-6 && hz <= 2000 + 1e-6)).toBe(true);
 				expect(bassOf(slot)!.pitches.every((hz) => hz >= 30 - 1e-6 && hz <= 250 + 1e-6)).toBe(true);
 			}
+		}
+	});
+});
+
+describe('the Song dice: Drift\'s Pulse (the plan\'s item 40)', () => {
+	const off: DriftPulse = { pulseMode: 'off', pulseDepth: 0.6 };
+	const withPulse = (p: DriftPulse): PatternSlot => ({ tracks: [...source().tracks, driftTrackFrom(p)] });
+	const pulses = (song: PatternSlot[]) => song.map((slot) => {
+		const t = driftOf(slot)!;
+		return `${t.pulseMode} ${t.pulseDepth}`;
+	});
+	// Build & drop's parts: A, a variation, a breakdown, a build
+	const build = plan([{}, { energy: 'lift' }, { energy: 'breakdown' }, { energy: 'build' }], [0, 1, 0, 1, 2, 2, 3, 3]);
+
+	it('while Drift holds a chord: a breakdown none, a build a 1/16 gate, a drop Duck (A too)', () => {
+		const song = makeSong(withPulse(off), build, { ...ctx(), drifting: true });
+		expect(pulses(song)).toEqual(['duck 0.6', 'duck 0.6', 'off 0.6', '1/16 0.6']);
+		// Each slot one Drift track, A's others kept as they were
+		expect(song.every((slot) => slot.tracks.filter((t) => t.machine === 'drift').length === 1)).toBe(true);
+		expect(rhythmOf(song[0])).toEqual(rhythmOf(source()));
+	});
+
+	it('a Pulse A has stays on its full slots; a Depth at 0 gives 70 %', () => {
+		expect(pulses(makeSong(withPulse({ pulseMode: '1/8', pulseDepth: 0.4 }), build, { ...ctx(), drifting: true })))
+			.toEqual(['1/8 0.4', '1/8 0.4', 'off 0.4', '1/16 0.4']);
+		expect(songPulse({ pulseMode: 'off', pulseDepth: 0 }, build, 3, true)).toEqual({ pulseMode: '1/16', pulseDepth: 0.7 });
+	});
+
+	it('a form without a drop keeps A\'s; so does every slot while Drift holds nothing', () => {
+		const four = plan([{}, { energy: 'answer' }, { energy: 'lift' }, { fill: 'snare' }]);
+		expect(pulses(makeSong(withPulse(off), four, { ...ctx(), drifting: true }))).toEqual(Array(4).fill('off 0.6'));
+		expect(pulses(makeSong(withPulse({ pulseMode: 'duck', pulseDepth: 0.5 }), build, ctx()))).toEqual(Array(4).fill('duck 0.5'));
+		// A slot without one (a pattern from before item 40): none in the song
+		expect(makeSong(source(), build, { ...ctx(), drifting: true }).some((slot) => driftOf(slot))).toBe(false);
+	});
+
+	it('every roll\'s breakdowns are Off and builds 1/16', () => {
+		for (let seed = 1; seed <= 100; seed++) {
+			const p = rollSong('naturalMinor', seededRandom(seed));
+			const song = makeSong(withPulse(off), p, { ...ctx(), drifting: true });
+			song.forEach((slot, i) => {
+				const t = driftOf(slot)!;
+				if (p.parts[i].energy === 'breakdown') expect(t.pulseMode).toBe('off');
+				else if (p.parts[i].energy === 'build') expect(t.pulseMode).toBe('1/16');
+				else expect(t.pulseMode).toBe(p.form === 'two' || p.form === 'build' ? 'duck' : 'off');
+			});
 		}
 	});
 });

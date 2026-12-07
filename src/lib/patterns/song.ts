@@ -23,13 +23,14 @@
 // - A machine with nothing on in A stays empty.
 // Drift's bars aren't a slot's: songDriftChords() lines them up with the chain's cells, each the
 // cell's chord as Drift's plates can hold it (IV and vi, which the plates can't spell, as the
-// notes they share).
+// notes they share). Its Pulse is (the plan's item 40): songPulse() gives a breakdown none, a
+// build a 1/16 gate, and a drop Duck, while Drift holds a chord.
 
 import { NOTE_TO_SEMITONE, SCALES, foldIntoRange, freqToMidiExact, keyPrefersFlats, midiToFreq, nearestInScale, type KeyScale } from '../melody/theory';
 import { DRIFT_MAX_BARS, DRIFT_PLATES, chordLabel, platePitchClasses, plateSpelling } from '../../audio/drift';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../../audio/bass';
 import { copyDrumRow, drumRow, type DrumRow, type KitId } from '../../audio/drums';
-import { SLOT_COUNT, bassOf, drumRowsOf, drumsTrackFrom, emptyChain, rhythmOf, type BassTrack, type Chain, type PatternSlot, type PatternTrack, type RhythmTrack } from './slots';
+import { SLOT_COUNT, bassOf, driftOf, driftTrackFrom, drumRowsOf, drumsTrackFrom, emptyChain, rhythmOf, type BassTrack, type Chain, type DriftPulse, type PatternSlot, type PatternTrack, type RhythmTrack } from './slots';
 import type { Rng } from './random';
 
 const mod = (n: number, m: number) => ((n % m) + m) % m;
@@ -192,6 +193,7 @@ export type SongContext = {
 	padRange: [number, number]; // the Synth's pads (100–2000 Hz)
 	bassRange?: [number, number];
 	drumKinds: (DrumKind | null)[]; // each Drums slot's sound, to find the kick, the snare...
+	drifting?: boolean;         // the Drift machine holds a chord (its Pulse then follows the energies)
 };
 
 // A softer wave for a breakdown (a recording stays itself)
@@ -330,18 +332,38 @@ function drumsPart(a: DrumRow[], p: SongPart, ctx: SongContext): DrumRow[] {
  * each its chord and energy. A machine with nothing on in A stays empty.
  */
 export function makeSong(a: PatternSlot, plan: SongPlan, ctx: SongContext): PatternSlot[] {
-	const rhythm = rhythmOf(a), bass = bassOf(a);
+	const rhythm = rhythmOf(a), bass = bassOf(a), drift = driftOf(a);
 	const hasDrums = a.tracks.some((t) => t.machine === 'drums');
 	const drumRows = drumRowsOf(a, ctx.n);
 	return Array.from({ length: SLOT_COUNT }, (_, s) => {
 		const p = plan.parts[s];
-		if (s === 0 || !p) return { tracks: a.tracks.map((t) => JSON.parse(JSON.stringify(t)) as PatternTrack) };
+		const pulse = drift ? [driftTrackFrom(songPulse(drift, plan, s, !!ctx.drifting))] : [];
+		if (s === 0 || !p) return { tracks: [...a.tracks.filter((t) => t.machine !== 'drift').map((t) => JSON.parse(JSON.stringify(t)) as PatternTrack), ...pulse] };
 		const tracks: PatternTrack[] = [];
 		if (rhythm) tracks.push(rhythmPart(rhythm, p, ctx));
 		if (bass) tracks.push(bassPart(bass, p, ctx));
 		if (hasDrums) tracks.push(drumsTrackFrom(drumsPart(drumRows, p, ctx)));
-		return { tracks };
+		return { tracks: [...tracks, ...pulse] };
 	});
+}
+
+// Drift's Pulse per slot (the plan's item 40), while Drift holds a chord: a breakdown's Off, so
+// the chords swell freely; a build's a 1/16 gate, the tension; and where the form has a drop (Two
+// chords, Build & drop: A coming round after the breakdown) the full slots, A among them, Duck,
+// pumping. A Pulse A has already stays on its full slots (the drop is A's). Its Depth is A's
+// (the knob's, set or not; 70 % if it's at 0). Otherwise, and in the forms without a drop, each
+// slot keeps A's.
+export const SONG_PULSE_DEPTH = 0.7;
+export function songPulse(a: DriftPulse, plan: SongPlan, s: number, drifting: boolean): DriftPulse {
+	const own: DriftPulse = { pulseMode: a.pulseMode, pulseDepth: a.pulseDepth };
+	const p = plan.parts[s];
+	if (!drifting || !p) return own;
+	const depth = a.pulseDepth > 0 ? a.pulseDepth : SONG_PULSE_DEPTH;
+	const on = a.pulseMode !== 'off' && a.pulseDepth > 0;
+	if (p.energy === 'breakdown') return { pulseMode: 'off', pulseDepth: a.pulseDepth };
+	if (p.energy === 'build') return { pulseMode: '1/16', pulseDepth: depth };
+	const drop = plan.parts.some((x) => x.energy === 'breakdown' || x.energy === 'build');
+	return drop && !on ? { pulseMode: 'duck', pulseDepth: depth } : own;
 }
 
 // The parts END

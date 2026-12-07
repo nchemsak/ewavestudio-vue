@@ -23,7 +23,7 @@ import { soundBuffer } from "../drumKit";
 import { createDriftFilter, createParticleGate, driftNoteRuns, GRAIN_RATE, heldInBar, playDriftNote, type DriftVoice } from "../drift";
 import { spinBarEnvelopes, spinRun, spinStarts } from "../driftSpin";
 import { motionAt, motionOn, motionParams, MOTION_POINTS_PER_STEP, padX, rampTo, type DriftMotion } from "../driftMotion";
-import { applyPulse, duckHits, pulseOn, pulseStepEvents, releasePulse } from "../driftPulse";
+import { applyPulse, duckHits, pulseOn, pulseStepEvents, releasePulse, type PulseMode } from "../driftPulse";
 import { seededRandom } from "../../lib/random";
 
 export type StepPattern = {
@@ -79,9 +79,10 @@ export type StepSequencerState = {
 	// bar across the chain), each plate's pitch. `loop`: the bars repeat (a seamless loop), so a
 	// plate held at the end and at the start carries on round. Not in a one-shot.
 	// `duck`: the Drums machine's slot 1 row, one per bar (bar b plays duck[b % length]; Pulse's
-	// Duck follows it, heard or not)
+	// Duck follows it, heard or not). `pulses`: Pulse per bar, each pattern's own with the chain
+	// (the plan's item 40; bar b plays pulses[b % length]; missing: the voice's, every bar)
 	drift?: { voice: DriftVoice; level: number; pedals: number; length: number; chords: boolean[][]; plateHz: number[]; loop?: boolean;
-		duck?: DrumRow[] };
+		duck?: DrumRow[]; pulses?: { mode: PulseMode; depth: number }[] };
 	// The Rhythm machine's Pedals (missing: all of it through the pedals)
 	rhythmPedals?: number;
 	// The machines whose FX is off (the rail's FX cap, the plan's item 12): dry, round every
@@ -609,24 +610,32 @@ export function scheduleStepSequencer(
 
 	// Drift's Pulse (the plan's item 20), as live: each bar's steps on a gain, a seamless loop's
 	// going on through the tail (its bars come round again), With tail's stopping at the end, back
-	// to full. Duck dips the reverb's return too (item 39: every machine's reverb, so its tail
-	// doesn't fill the dip), whichever machine is rendered, so the machine stems still add up.
-	const layPulse = (d: NonNullable<StepSequencerState['drift']>, param: AudioParam) => {
-		const mode = d.voice.pulseMode ?? 'off', depth = d.voice.pulseDepth ?? 0;
-		if (!pulseOn(mode, depth)) return;
+	// to full. Each bar plays its own pattern's (the chain's, the plan's item 40): a bar with Off
+	// (or Depth 0) brings it back to full, as live. Duck dips the reverb's return too (item 39:
+	// every machine's reverb, so its tail doesn't fill the dip; `duckOnly`: the bars with Duck),
+	// whichever machine is rendered, so the machine stems still add up.
+	const barPulse = (d: NonNullable<StepSequencerState['drift']>, b: number) => {
+		const p = d.pulses?.length ? d.pulses[b % d.pulses.length] : null;
+		return p ? { mode: p.mode, depth: p.depth } : { mode: d.voice.pulseMode ?? 'off', depth: d.voice.pulseDepth ?? 0 };
+	};
+	const layPulse = (d: NonNullable<StepSequencerState['drift']>, param: AudioParam, duckOnly = false) => {
 		const n = state.stepsCount, swingNow = clamp01(state.swing), barS = n * stepDuration;
 		const t0 = ctx.currentTime + offsetSeconds;
 		const total = d.loop ? Math.ceil((bars * barS + state.tailSeconds) / barS) : bars;
+		const on = (p: { mode: PulseMode; depth: number }) => pulseOn(p.mode, p.depth) && (!duckOnly || p.mode === 'duck');
+		if (!Array.from({ length: bars }, (_, b) => barPulse(d, b)).some(on)) return;
 		let last = { t: -1, v: 1 };
 		param.setValueAtTime(1, t0);
 		for (let b = 0; b < total; b++) {
+			const p = barPulse(d, b % bars), bar0 = t0 + b * barS;
+			if (!on(p)) { last = releasePulse(param, bar0, last); continue; }
 			const duck = d.duck?.length ? d.duck[(b % bars) % d.duck.length] : undefined;
-			const hits = mode === 'duck' ? duckHits(duck, false, n, b % bars) : undefined;
-			for (let i = 0; i < n; i++) last = applyPulse(param, t0 + b * barS + i * stepDuration, pulseStepEvents(mode, depth, i, n, stepDuration, swingNow, hits), last);
+			const hits = p.mode === 'duck' ? duckHits(duck, false, n, b % bars) : undefined;
+			for (let i = 0; i < n; i++) last = applyPulse(param, bar0 + i * stepDuration, pulseStepEvents(p.mode, p.depth, i, n, stepDuration, swingNow, hits), last);
 		}
 		if (!d.loop) releasePulse(param, t0 + bars * barS, last);
 	};
-	if (state.drift && !state.oneShot && state.drift.voice.pulseMode === 'duck') layPulse(state.drift, reverbReturn.gain);
+	if (state.drift && !state.oneShot) layPulse(state.drift, reverbReturn.gain, true);
 
 	// The Drift machine, as live: its notes through its filter, all of it to the dry part and
 	// Pedals of it into the reverb (skipping the overdrive and the delay). A plate held through

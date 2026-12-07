@@ -2,7 +2,9 @@
 // pattern, not the sound: which steps are on, their velocities, pitches, repeats and what the
 // repeats play, and since the plan's item 13 the pads' waves and which pads get noise (the
 // noise mask), so a slot can be a different groove of the same sound. A sound preset sets
-// every slot's waves (setSlotWaves()); the Noise card's other settings stay shared.
+// every slot's waves (setSlotWaves()); the Noise card's other settings stay shared. Since the
+// plan's item 40 a slot keeps the Drift machine's Pulse too (its mode and Depth: Drift's rhythm;
+// its chords stay the project's), which a Drift sound sets on every slot (setSlotPulse()).
 //
 // Saved as `patterns: { current, slots }` beside the lane, each slot a list of tracks from the
 // start ({ machine: 'rhythm', ... }), so the machines to come (Bass, Drums, Drift) add a track
@@ -17,6 +19,7 @@
 import { clampRatchet, clampRepeatNotes, type RepeatNotes } from '../../audio/ratchet';
 import type { BassPattern } from '../../audio/bass';
 import { DRUM_SLOTS, drumRow, fitDrumRow, savedDrumRow, type DrumRow, type SavedDrumRow } from '../../audio/drums';
+import { clampPulseMode, type PulseMode } from '../../audio/driftPulse';
 
 export const SLOT_NAMES = ['A', 'B', 'C', 'D'] as const;
 export const SLOT_COUNT = SLOT_NAMES.length;
@@ -42,7 +45,11 @@ export const BASS_FIELDS = ['steps', 'velocities', 'pitches', 'accents', 'slides
 export type BassTrack = BassPattern & { machine: 'bass' };
 // The Drums machine's track (the plan's item 5): a row per slot, its steps and velocities
 export type DrumsTrack = { machine: 'drums'; rows: SavedDrumRow[] };
-export type PatternTrack = RhythmTrack | BassTrack | DrumsTrack; // more machines join this union
+// The Drift machine's Pulse (the plan's item 40): its mode and Depth (src/audio/driftPulse.ts),
+// as Drift's settings name them
+export type DriftPulse = { pulseMode: PulseMode; pulseDepth: number };
+export type DriftTrack = DriftPulse & { machine: 'drift' };
+export type PatternTrack = RhythmTrack | BassTrack | DrumsTrack | DriftTrack; // more machines join this union
 export type PatternSlot = { tracks: PatternTrack[] };
 export type Slots = (PatternSlot | null)[];
 
@@ -87,10 +94,15 @@ export function drumsTrackFrom(rows: readonly SavedDrumRow[]): DrumsTrack {
 	return { machine: 'drums', rows: rows.map(savedDrumRow) };
 }
 
+/** Drift's Pulse as a track (a copy of its two settings) */
+export function driftTrackFrom(p: DriftPulse): DriftTrack {
+	return { machine: 'drift', pulseMode: p.pulseMode, pulseDepth: p.pulseDepth };
+}
+
 /** The lane's pattern as a slot (copies, so editing the lane later doesn't change it), with
- * the Bass lane's, the Drums rows and the noise mask when given */
+ * the Bass lane's, the Drums rows, the noise mask and Drift's Pulse when given */
 export function slotFromLane(lane: LaneLike, hz: number, bass?: BassPattern | null, drums?: DrumRow[] | null,
-	noise?: boolean[] | null): PatternSlot {
+	noise?: boolean[] | null, drift?: DriftPulse | null): PatternSlot {
 	const n = lane.steps.length;
 	return {
 		tracks: [{
@@ -102,7 +114,8 @@ export function slotFromLane(lane: LaneLike, hz: number, bass?: BassPattern | nu
 			repeatNotes: lane.repeatNotes ? [...lane.repeatNotes] as RepeatNotes[] : Array(n).fill('same'),
 			...(Array.isArray(lane.waveforms) ? { waveforms: [...lane.waveforms] } : {}),
 			...(Array.isArray(noise) ? { noise: [...noise] } : {}),
-		} as PatternTrack, ...(bass ? [bassTrackFrom(bass)] : []), ...(drums ? [drumsTrackFrom(drums)] : [])],
+		} as PatternTrack, ...(bass ? [bassTrackFrom(bass)] : []), ...(drums ? [drumsTrackFrom(drums)] : []),
+		...(drift ? [driftTrackFrom(drift)] : [])],
 	};
 }
 
@@ -119,6 +132,28 @@ export function bassOf(slot: PatternSlot | null | undefined): BassTrack | null {
 /** A slot's Drums track, or null */
 export function drumsOf(slot: PatternSlot | null | undefined): DrumsTrack | null {
 	return (slot?.tracks.find((t) => t.machine === 'drums') as DrumsTrack | undefined) ?? null;
+}
+
+/** A slot's Drift track, or null */
+export function driftOf(slot: PatternSlot | null | undefined): DriftTrack | null {
+	return (slot?.tracks.find((t) => t.machine === 'drift') as DriftTrack | undefined) ?? null;
+}
+
+/** The Pulse a slot plays: its own, or for a slot without one (never used) Off, Depth kept at
+ * `depth` (the knob doesn't jump; Off's Depth plays nothing) */
+export function driftPulseOf(slot: PatternSlot | null | undefined, depth: number): DriftPulse {
+	const t = driftOf(slot);
+	return t ? { pulseMode: t.pulseMode, pulseDepth: t.pulseDepth } : { pulseMode: 'off', pulseDepth: depth };
+}
+
+/** Every slot on one Pulse (a Drift sound sets it on every pattern, the plan's item 40); a slot
+ * never used gets a Drift track of its own, unless the Pulse is Off (it loads Off anyway) */
+export function setSlotPulse(slots: Slots, p: DriftPulse): Slots {
+	return slots.map((slot) => {
+		if (!slot) return p.pulseMode === 'off' ? null : { tracks: [driftTrackFrom(p)] };
+		const others = slot.tracks.filter((t) => t.machine !== 'drift');
+		return { tracks: [...others, driftTrackFrom(p)] };
+	});
 }
 
 /** Empty Drums rows: every step off, at full velocity, no variations */
@@ -170,7 +205,8 @@ export function setSlotWaves(slots: Slots, wave: string, n: number): Slots {
 
 /** Whether a slot has any step on (its button shows it holds something) */
 export function slotHasSteps(slot: PatternSlot | null | undefined): boolean {
-	return !!slot?.tracks.some((t) => (t.machine === 'drums' ? t.rows.some((r) => r.steps.some(Boolean)) : t.steps.some(Boolean)));
+	return !!slot?.tracks.some((t) => (t.machine === 'drums' ? t.rows.some((r) => r.steps.some(Boolean))
+		: t.machine === 'drift' ? false : t.steps.some(Boolean)));
 }
 
 /** A slot with every Rhythm pitch passed through `f` (a key or scale change moves every slot) */
@@ -190,11 +226,16 @@ function list<T>(from: unknown, n: number, fill: T, each: (x: unknown) => T): T[
 	return Array.from({ length: n }, (_, i) => (i < a.length ? each(a[i]) : fill));
 }
 
-/** What every slot shared before slots kept their own (the plan's item 13): an older slot gets these */
-export type SharedPads = { waveforms?: string[] | null; noise?: boolean[] | null };
+/** What every slot shared before slots kept their own (the plan's item 13; Drift's Pulse, item
+ * 40): an older slot gets these */
+export type SharedPads = { waveforms?: string[] | null; noise?: boolean[] | null; pulse?: DriftPulse | null };
 
 function trackFrom(t: any, n: number, hz: number, bassHz: number, shared?: SharedPads): PatternTrack | null {
 	const num = (d: number) => (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : d);
+	if (t && typeof t === 'object' && t.machine === 'drift') {
+		const depth = num(0.7)(t.pulseDepth);
+		return { machine: 'drift', pulseMode: clampPulseMode(t.pulseMode), pulseDepth: Math.min(1, Math.max(0, depth)) };
+	}
 	if (t && typeof t === 'object' && t.machine === 'drums') {
 		if (!Array.isArray(t.rows)) return null;
 		return {
@@ -233,15 +274,19 @@ function trackFrom(t: any, n: number, hz: number, bassHz: number, shared?: Share
 }
 
 /** A saved project's slots, checked: a damaged slot is dropped (null), lists fitted to n steps;
- * a Rhythm track without waves or noise (saved before item 13) gets `shared`'s */
+ * a Rhythm track without waves or noise (saved before item 13) gets `shared`'s. A project saved
+ * before slots kept Drift's Pulse (item 40: no slot has a Drift track) gets `shared.pulse` in
+ * every slot, so each plays as it did */
 export function slotsFrom(saved: unknown, n: number, hz: number, bassHz = hz / 4, shared?: SharedPads): Slots {
 	const a = Array.isArray(saved) ? saved : [];
-	return Array.from({ length: SLOT_COUNT }, (_, i) => {
+	const slots: Slots = Array.from({ length: SLOT_COUNT }, (_, i) => {
 		const s: any = a[i];
 		if (!s || typeof s !== 'object' || !Array.isArray(s.tracks)) return null;
 		const tracks = s.tracks.map((t: any) => trackFrom(t, n, hz, bassHz, shared)).filter(Boolean) as PatternTrack[];
 		return tracks.length ? { tracks } : null;
 	});
+	const before40 = !slots.some((slot) => driftOf(slot));
+	return before40 && shared?.pulse ? setSlotPulse(slots, shared.pulse) : slots;
 }
 
 /** A saved current slot, 0–3 (anything else: A) */
@@ -297,11 +342,14 @@ export function cycleCell(value: number | null, back = false): number | null {
 // Which slot is showing is not an edit: picking one, or the chain playing through them, mustn't
 // make an undo step or the unsaved dot. So undo and the dot compare this form of a snapshot:
 // without the current slot's index, without the synth lane's pattern, its waves and the noise
-// mask (they're in its slot too: buildSnapshot writes them there), and with an empty pattern
-// the same as a slot never used (which loads with every pad on one wave, with noise).
+// mask, the Bass lane's and the Drums rows, and Drift's Pulse (they're in its slot too:
+// buildSnapshot writes them there), and with an empty pattern the same as a slot never used
+// (which loads with every pad on one wave, with noise, and Pulse Off).
 
 function blankTrack(t: any): boolean {
 	if (t?.machine === 'drums') return Array.isArray(t.rows) && t.rows.every(blankTrack);
+	// Drift's Pulse: Off is as a slot never used (its Depth plays nothing)
+	if (t?.machine === 'drift') return t.pulseMode === 'off';
 	return !!t && Array.isArray(t.steps) && t.steps.every((s: unknown) => !s)
 		&& (t.velocities ?? []).every((v: unknown) => v === 1)
 		&& (t.ratchets ?? []).every((r: unknown) => r === 1)
@@ -322,8 +370,8 @@ export function comparableProject(data: any): any {
 	void current;
 	patterns.slots = patterns.slots.map((s: any) => {
 		if (!s || (Array.isArray(s.tracks) && s.tracks.every(blankTrack))) return null;
-		// An empty Bass or Drums track is the same as none (a slot from before them, or one they never played in)
-		return Array.isArray(s.tracks) ? { ...s, tracks: s.tracks.filter((t: any) => !((t?.machine === 'bass' || t?.machine === 'drums') && blankTrack(t))) } : s;
+		// An empty Bass or Drums track, or Pulse Off, is the same as none (a slot from before them, or one they never played in)
+		return Array.isArray(s.tracks) ? { ...s, tracks: s.tracks.filter((t: any) => !((t?.machine === 'bass' || t?.machine === 'drums' || t?.machine === 'drift') && blankTrack(t))) } : s;
 	});
 	c.patterns = patterns;
 	const lane = Array.isArray(c.instruments) ? c.instruments.find((i: any) => i?.name === 'synth-voice') : null;
@@ -334,6 +382,8 @@ export function comparableProject(data: any): any {
 	if (c.bass?.lane) for (const f of BASS_FIELDS) delete c.bass.lane[f];
 	// So are the Drums rows
 	if (c.drums?.lane) delete c.drums.lane.rows;
+	// And Drift's Pulse (the plan's item 40)
+	if (c.drift?.sound) { delete c.drift.sound.pulseMode; delete c.drift.sound.pulseDepth; }
 	return c;
 }
 

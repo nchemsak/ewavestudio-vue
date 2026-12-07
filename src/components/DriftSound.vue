@@ -183,10 +183,13 @@
                     </div>
                 </div>
             </div>
-            <!-- Pulse (the plan's item 20): a gate on the level (1/4, 1/8, 1/16), or Duck at the Drums
-                 machine's slot 1 hits, and how far the level drops. Not on the phone yet -->
-            <div v-if="!compact" class="df-kgroup df-pulse" :class="{ 'df-poff': drift.pulseMode === 'off' }" role="group" aria-label="Drift pulse">
-                <span class="df-kcap">Pulse</span>
+            <!-- Pulse (the plan's item 20): a gate on the level (1/4, 1/8, 1/16, 1/32), or Duck at the
+                 Drums machine's slot 1 hits, and how far the level drops. Each pattern A–D keeps its
+                 own (item 40): its caption names the one it edits. The phone's is its Mod page's -->
+            <div v-if="!compact" class="df-kgroup df-pulse" :class="{ 'df-poff': drift.pulseMode === 'off' }" role="group"
+                :aria-label="slotName ? `Drift pulse, pattern ${slotName}` : 'Drift pulse'">
+                <span class="df-kcap" :title="slotName ? `Pattern ${slotName}'s Pulse: each pattern A–D keeps its own` : undefined">Pulse<span
+                        v-if="slotName" class="df-which"> · {{ slotName }}</span></span>
                 <div class="df-prow">
                     <div class="sp-keys" role="radiogroup" aria-label="Pulse">
                         <button v-for="m in PULSE_MODES" :key="m" type="button" class="sp-key" :class="{ on: drift.pulseMode === m }" role="radio"
@@ -225,6 +228,7 @@ const props = defineProps<{
     chord: string;                        // its chord's name ('' for nothing)
     compact?: boolean;                    // phone mode's Sound page: no X/Y pad (it's on the Pads page), Filter and Spread knobs
     motionView?: DriftMotionView | null;  // where Motion has the pad's dot now (only the pad reads it)
+    slotName?: string;                    // the pattern showing (A–D): Pulse is its (the plan's item 40)
 }>();
 
 const VOICING_TIPS: Record<DriftVoicing, string> = {
@@ -606,6 +610,11 @@ const stops = computed(() => fadeStops(props.drift));
     letter-spacing: .1em;
     text-transform: uppercase;
     color: var(--pt-text-dim, #b9a8d8);
+}
+
+/* The pattern Pulse edits (the plan's item 40), in the LEDs' colour as the headers' machine */
+.df-which {
+    color: var(--hw-led, #5dffb0);
 }
 
 .df-kgrid {
