@@ -57,8 +57,9 @@ Checks (GitHub runs the same ones on every PR and before every deploy, see
   arithmetic, the Melody Maker's screen (note lengths, the playing note), the cards' screens (`shapeViews.ts`), MIDI input (with a fake MIDI system), MIDI learn (and that every learnable knob
   is in the app), the undo history, project snapshots (save → load round trip, older
   projects, factory defaults), presets (exact values, knob ranges, pattern untouched),
-  patterns (from the key, sound untouched, the dice's rolls), the pattern slots A–D, the Song dice
-  (its forms, chords by steps of the scale, energies, Drift's bars), pad colours,
+  patterns (from the key, sound untouched, the dice's rolls), the pattern slots A–D (Drift's Pulse
+  in each), the Song dice (its forms, chords by steps of the scale, energies, Drift's bars and
+  Pulse), pad colours,
   ratchet timing, the bit crusher, knob notches, the Melody Maker's theory (moving a pattern to another key or
   scale) and arpeggio layout (Rate, fitting the bar), and the export helpers (loop folding, MIDI and zip files read
   back, names).
@@ -320,11 +321,13 @@ src/lib/noise/accents.ts  The Noise card's Accents: noise on the pattern's loude
 src/lib/noise/masks.ts   The Noise card's Backbeat and Offbeats, and whether a mask is heard (pure)
 src/lib/patterns/velocityShapes.ts  Humanize's velocity shapes (Pattern Tools, the phone; pure)
 src/lib/patterns/move.ts  Pattern Tools' shift and reverse: which lists move, and where (pure)
-src/lib/patterns/slots.ts  Patterns A–D and the chain: what a slot holds, the lane ↔ a slot,
-                         loading saved slots and chains, the chain's next cell, and a snapshot
-                         compared without the slot showing (pure; see "Patterns A–D")
+src/lib/patterns/slots.ts  Patterns A–D and the chain: what a slot holds (Drift's Pulse too),
+                         the lane ↔ a slot, loading saved slots and chains, the chain's next
+                         cell, and a snapshot compared without the slot showing (pure; see
+                         "Patterns A–D")
 src/lib/patterns/song.ts  The Song dice: a roll (a form, a chord and an energy per slot, the
-                         chain), the slots B–D made from A, Drift's bars (pure; see "The Song dice")
+                         chain), the slots B–D made from A, Drift's bars and each slot's Pulse
+                         (pure; see "The Song dice")
 src/lib/tapTempo.ts      The TAP cap: four taps set the tempo (pure)
 src/lib/delaySync.ts     Tempo-synced delay: divisions, synced time, followDelaySync (see
                          "Delay time")
@@ -404,7 +407,10 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
 - Scheduler: `schedule()` runs every 25 ms, driven by a ticker in a small Web Worker
   (`src/audio/ticker.ts`), so playback keeps going in background tabs; it falls back to
   `setInterval` if a worker can't be created. Each run schedules the steps that start within
-  the next 100 ms (`SCHEDULE_AHEAD_S`), using `audioCtx.currentTime`. If the clock falls more
+  the next 100 ms (`SCHEDULE_AHEAD_S`), using `audioCtx.currentTime`. Play's first bar starts
+  50 ms ahead of the clock (`PLAY_LEAD_S`, PR 158): started at "now", its first notes reached
+  the audio thread a block or two after their time and sounded late (5.3 ms now and then, their
+  attack partly gone), which made Record a take's test fail now and then. If the clock falls more
   than a step behind (computer asleep, page busy), it skips ahead instead of playing every
   missed step at once. Swing delays every second step (steps 2, 4, 6, ... counting from 1).
   Just before it builds a bar's step 1 it calls `onBarStart(time)`, with the time it sounds
@@ -1775,7 +1781,28 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   1600 px; under 1200 px the Sound tab is 54 px taller. On the phone: the Mod page (item 24). Saved in `drift.sound` as `pulseMode` and `pulseDepth` (a sound saved before:
   Off). Part of a Drift sound: the six presets have it Off; the dice draws it after Motion, a gate
   or Duck in a quarter of the rolls at Depth 40–90 % (never 1/32, so every seeded roll is the
-  sound it was); Off counts as Off whatever its Depth when a sound is matched. Browser tests: the
+  sound it was); Off counts as Off whatever its Depth when a sound is matched.
+  **Each pattern A–D keeps its own** (PR 158, the plan's item 40; Pulse is Drift's rhythm, and
+  rhythm lives in the patterns, as the Synth's waves and noise since item 13; its chords stay the
+  project's, Motion the sound's): a slot holds a track `{ machine: 'drift', pulseMode, pulseDepth }`
+  (`DriftTrack` in `slots.ts`), and Drift's own `pulseMode` and `pulseDepth` are the slot showing's
+  as it's being edited, as the synth lane is. So the keys and Depth (desktop, the phone's Mod page,
+  MIDI learn) edit the pattern showing, and its caption names it, **"Pulse · A"** (the letter in
+  the LEDs' colour; the group "Drift pulse, pattern A"; not on the phone, which has no slots);
+  switching slots loads its Pulse (`driftPulseOf()`: a slot never used plays **Off**, the Depth knob
+  left where it is), Copy copies it, the chain switches it at the bar line (the live engine reads
+  Drift's own each step, so it needs nothing new: a bar with Off brings it back to full), and the
+  export plays each bar's (`state.drift.pulses`, one per bar from `exportChain`'s cells,
+  `driftExport(barRows, barPulses)`; `barPulse()` in `layPulse()`, which releases at a bar with
+  Off; the reverb's return dips in the bars with Duck). **A Drift sound and its dice set every
+  pattern's** (`setSlotPulse()` in `setDriftSound()`: a slot never used gets a Drift track of its
+  own, unless the Pulse is Off). A project saved before (no slot has a Drift track) gives every
+  slot the Pulse it had, the ones never used too (`slotsFrom()`'s `shared.pulse`), so it plays as
+  it did. Off compares as a slot never used, and the Pulse showing isn't compared on its own
+  (`comparableProject()`), so picking a slot still isn't an edit. The Song dice gives each pattern
+  its own (see "The Song dice"). Browser tests (item 40): the keys and Depth per slot, a slot
+  never used Off, Copy, saved, one undo step, Tide setting every slot's; a chain A B exported (A's
+  bar gated, B's held) and played live; the Song dice's. Browser tests: the
   controls, saved, one undo step each; an export with a 1/8
   gate (each 1/8 sounding for its first half, silent after, at full Depth), Duck from a muted
   Drums machine's four on the floor (low just after each beat and still a third of the way on,
@@ -2091,7 +2118,9 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   in `applyPreset()`), leaving their noise. The rest of the sound, the Noise card's switch,
   Color and Amount included, is shared. Live, the lane's `waveforms` and `noiseMask` are the
   current slot's, so the engine needs nothing new; the export's chain gives each bar its slot's
-  waves and noise (`StepPattern.noise`, read before `synth.noise.mask`).
+  waves and noise (`StepPattern.noise`, read before `synth.noise.mask`). Since PR 158 (the plan's
+  item 40) a slot also keeps **the Drift machine's Pulse** (a `drift` track: its mode and Depth;
+  see "The Drift machine", Pulse); a Drift sound sets every slot's.
 - **The synth lane is the current slot as it's being edited**: the pads, Pattern Tools,
   Generate, the pattern presets and their dice, the engines, the export (audio and MIDI: the
   slot showing, or the chain since PR 111) and the share link read and write the lane as before.
@@ -2111,7 +2140,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   `moveToKey()` and `onScaleChosen()`): the key is the project's. Pattern Tools' octave arrows,
   Move, Humanize, Generate and the pattern presets change the current slot only.
 - **Saved** as `patterns: { current, slots }`, each slot `{ tracks: [{ machine: 'rhythm',
-  steps, velocities, pitches, ratchets, repeatNotes, waveforms, noise }] }` or null for a slot
+  steps, velocities, pitches, ratchets, repeatNotes, waveforms, noise }, { machine: 'bass', ... },
+  { machine: 'drums', rows }, { machine: 'drift', pulseMode, pulseDepth }] }` or null for a slot
   never used (a Rhythm track saved before PR 131 has no `waveforms` or `noise`: `slotsFrom()`
   gives it the project's, the lane's waves and `synth.noise.mask`, which every slot shared): a list
   of tracks from the start, so the machines add a track without a second change to saved
@@ -2124,9 +2154,10 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
 - **Which slot is showing isn't an edit** (PR 110, for the chain, which switches slots every
   bar): picking a slot makes no undo step and doesn't light the unsaved dot (PR 109 made it an
   undo step). Undo and the dot compare `comparableProject()` (`slots.ts`): the snapshot without
-  `patterns.current`, without the synth lane's pattern fields and `synth.noise.mask` (they're in
-  the current slot too), and with an empty pattern the same as a slot never used (every pad on
-  one wave, with noise, as one loads: so waves mixed or noise taken off an empty pattern count). A state that differs from the
+  `patterns.current`, without the synth lane's pattern fields and `synth.noise.mask`, the Bass
+  lane's, the Drums rows and Drift's `pulseMode` and `pulseDepth` (they're in the current slot
+  too), and with an empty pattern the same as a slot never used (every pad on one wave, with
+  noise, Pulse Off, as one loads: so waves mixed or noise taken off an empty pattern count). A state that differs from the
   undo history's current entry only in that overwrites the entry (`replaceCurrent`) instead of
   adding one, so an undo still lands on the slot that was showing. The slot showing is still
   saved with the next Save.
@@ -2209,7 +2240,13 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   (`songDriftChords()`, `chordPlates()`: the plates whose notes are in the triad, so IV and vi,
   which stacked thirds can't spell, are held as the notes they share: F in A minor as A·C).
   Nothing held: it stays silent (it isn't in the slots). Rolled while playing, Drift's bar 1
-  comes with the chain's first cell (see "The Drift machine", Live).
+  comes with the chain's first cell (see "The Drift machine", Live). **Its Pulse** (PR 158, the
+  plan's item 40; each slot's own, `songPulse()`), while it holds a chord: a **breakdown** none
+  (the chords swell freely), a **build** a **1/16** gate, and in a form with a drop (Two chords,
+  Build & drop: A coming round after the breakdown) the full slots, **A** among them, **Duck**
+  (pumping), unless A has a Pulse of its own already, which they keep. Its Depth is A's knob's
+  (70 % if it's at 0). In Four chords and Blues, or while Drift holds nothing, every slot keeps
+  A's. A's new Pulse loads with the roll (one undo step, as the rest).
 - **The caption** (MachineRail's `songNote`): "Song: Four chords" in the LEDs' colour for 4 s in
   Pattern's place; where the caption has no room (the rail's patterns under 350 px wide: beside
   the transport, a phone held upright) a bubble over the row. A screen reader hears "Song: Four
@@ -3424,8 +3461,8 @@ taken). Fixes first, then a steady layout and polish, Drift's sounds by ear (an 
 first, as every sound item: Claude can't hear), rows under the pads (mockups first), then loading
 sounds and importing patterns, all before the major upgrades. Its first items were 37 (Drift's
 fixes: the Depth knobs that moved, Swell's Rate keys, its chord names cut in the rail, its
-presets' previews), PR 155, 38 (desktop polish and a steady layout), PR 156, and 39 (Duck and
-the grains, by ear), PR 157.
+presets' previews), PR 155, 38 (desktop polish and a steady layout), PR 156, 39 (Duck and
+the grains, by ear), PR 157, and 40 (Pulse per pattern), PR 158.
 
 **The maintainer's brainstorm after PR 143** (agreed in PR 144's chat): a "quantum" brainstorm
 (Claude's review of the maintainer's physics words as synth and sequencer features, with what
@@ -3438,14 +3475,8 @@ variations), PR 151, 35 (the Song dice), PR 152, and 36 (an audition page of the
 sounds: Wave ↔ particle on Drift was built, PR 154; Spiral, Collider and Chirp dropped, ψ a
 Maybe), PR 154.
 
-40. **Pulse per pattern**: each pattern A–D keeps Drift's Pulse (mode and Depth), as the Synth's
-    waves and noise (item 13): the keys and Depth edit the pattern showing, Copy copies it, the
-    chain switches it at the bar line, the export plays each bar's; a Drift sound preset and its
-    dice set every pattern's. Pulse is Drift's rhythm, and rhythm lives in the patterns; its
-    chords stay the project's (per bar of the progression was the alternative: those bars count
-    across the chain, so they wouldn't follow A–D). The Song dice can then give each pattern its
-    own (breakdown off, build 1/16, drop Duck). Motion stays the sound's.
-41. **Drift's sounds again, by ear** (after 39 and 40, so they use them): six presets that each
+41. **Drift's sounds again, by ear** (after 39 and 40, so they use them; a sound sets every
+    pattern's Pulse since item 40): six presets that each
     show off a feature. A sketch: Strings (Swell, as now), Pump (Duck, Low root), Trance (a 1/16
     gate, Open), Haze (Wander, Fine grains), Glass (+1 octave, the new Drops), Tide (Sweep, an
     octave down); Choir and Dust make room unless the maintainer keeps them.
@@ -3834,6 +3865,7 @@ Done:
 | 155 | Drift's fixes (the plan's item 37, the first of the maintainer's brainstorm after PR 154, whose plan it also records: desktop polish and a steady layout, Duck and the grains by ear, Pulse per pattern, Drift's sounds again, rows under the Synth's and Drift's pads, loading a sound from a file, importing patterns): the Motion and Pulse Depth knobs no longer move as their value grows (Off → 1 %, 9 → 10 %, 99 → 100 %; the desktop and the phone's Mod page); while Swell is picked its Rate keys can't be pressed and read "each chord" (they were only dimmed); the rail's Drift row draws each bar's held plates as dashes in their colours where a chord's name doesn't fit its cell (8 bars: "Cmaj9" was cut), the name on hover; Drift's sounds, progressions and their dice no longer play a chord (no other machine's preset does). |
 | 156 | Desktop polish and a steady layout (the plan's item 38): the Effects card is one width on every machine from 1200 px (Bass's was 5 px narrower, Drums' 1 px wider, Drift's 407 px at every width), so the pedals never resize; under 1200 px the Effects tab shows the pedals alone on every machine (Bass's showed its Sound cards beside them, Drums' its slots over them, since PRs 115 and 119), in one place; every machine's first row is 75 px from the Step Sequencer card's top (the pads at the top: PR 128 centred them, so Synth → Bass moved them 64 px), room under the Synth's pads for its rows; the preset boxes read "Sound presets · Bass", "Pattern presets · Drift"... on every machine (Bass sounds, Drum kits, Progressions until then), their dice "Random Bass sound", the phone's steppers Sound and Pattern; the Sample strip's picture plays the recording (as recorded, Length applied, dry, while stopped), SAMPLE still putting it on every pad; the build is clean again (the warning at 800 kB: the kit's data is 726 kB, the main chunk 641). |
 | 157 | Duck and the grains, by ear (the plan's item 39; an audition page of the app's own exports, two rounds): Pulse's Depth is in dB ((1 − Depth)²: 50 % is −12 dB, it was −6) for Duck and the gates; **Duck** stays down for 30 % of the way to the next hit, then eases back up, full just before it (it was most of the way back within 180 ms, which the kick hid), dips on every beat when Drums' slot 1 has no step on, and dips the reverb's return too (every machine's reverb), so its tail doesn't fill the dip; a **1/32** gate on Pulse; **Fine** grains evenly spread (at random times they clumped and left gaps; grids on the tempo sounded like Pulse); **Drops** in runs on the bars (`src/audio/driftSpin.ts`): **Spin** (a roulette ball slowing to rest), **Bounce** (a dropped ball) or **Rise** (faster and louder into the next run), every 1, 2 or 4 bars or each new chord, keys under Wave ↔ particle, the same live and exported. |
+| 158 | Pulse per pattern (the plan's item 40): each pattern A–D keeps the Drift machine's Pulse (its mode and Depth), as the Synth's waves and noise (item 13): the keys and Depth edit the pattern showing, whose letter the caption shows ("Pulse · A"), a slot never used plays Off, Copy copies it, the chain switches it at the bar line, and the export plays each bar's; a Drift sound and its dice set every pattern's; a project saved before gives every slot the Pulse it had. The Song dice gives each its own while Drift holds a chord: a breakdown none, a build a 1/16 gate, a drop (Two chords, Build & drop) Duck. Drift's chords stay the project's, Motion the sound's. Also: Play's first bar starts 50 ms ahead of the audio clock (it started at "now", so its first notes sounded a block or two late now and then; Record a take's test caught it on the Checks). |
 | 141 | The phone's Pads page (the plan's item 23; option B of three mockups): its right-hand column's controls 44 px tall (40 on a phone 320 px tall; 19 to 28 px buttons before), the steppers' arrows on every phone; a **channel strip** at its top, the same on every machine: the LED and name (on / off), a Level slider, the meter; Oct, Shift, Reverse and Humanize (Drift: Bars and Copy) in an **Edit** sheet with big named buttons. The top bar no longer moves when the page changes: the scope and the tiny pads are both 70 px wide (the maintainer's catch). |
 | 140 | The phone's menu and tabs (the plan's item 22; option C of three mockups, the tabs the maintainer's idea): ☰ at the top bar's left end opens the menu as the whole screen: the name, Save and ✕ on top, eight big tiles (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view, Reset…) over the theme, and the saved projects beside them, always shown (a tap opens one, 🗑 deletes); no more File menu inside a drawer. The scope shows on the Pads page only and the tiny pads on the others, and the tabs are tighter, so they read Pads, Sound, Mod, FX, Key at every width (P S M F K on smaller phones before), with an icon beside each on the larger phones. |
 | 139 | Drift's Octave and Voicing (the plan's item 21): Octave −1 / 0 / +1 moves the chord; Voicing Close (as the plates stack, as before), Open (every other note an octave up) or Low root (the chord's root doubled an octave down); both engines, the previews and the MIDI file, by runs of pitches so a shared note still carries on; keys in a "Chord" group beside In bars; saved with Drift's sound (older projects: 0, Close), drawn last by the dice. |

@@ -1381,6 +1381,11 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// Every tick schedules the steps that start within the next SCHEDULE_AHEAD_S seconds. The
 	// ticker runs in a Web Worker (see ticker.ts) so playback keeps going in background tabs.
 	const SCHEDULE_AHEAD_S = 0.1;
+	// Play's first bar starts this far ahead of the audio clock: started at "now", its first
+	// notes reached the audio thread a block or two after their time, so they sounded late
+	// (5.3 ms, two 128-sample blocks at 48 kHz, now and then) with their attack partly gone, and
+	// a take's first bar was that much shorter than the next (PR 158 found it)
+	const PLAY_LEAD_S = 0.05;
 	const sequencerTicker = createTicker(schedule, 25);
 
 	let startTime = 0;
@@ -1516,7 +1521,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 				await audioCtx.resume();
 			}
 			startLfoIfNeeded();
-			startTime = audioCtx.currentTime;
+			startTime = audioCtx.currentTime + PLAY_LEAD_S;
 			startMotion(startTime);
 			resetPulse(startTime);
 			driftParticle.start(startTime); // the grains from their start at bar 1, as exported

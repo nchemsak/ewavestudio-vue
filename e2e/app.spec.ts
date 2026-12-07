@@ -235,6 +235,16 @@ test('loads as version 2 with the synth lane and the machine rail', async ({ pag
 	await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
 });
 
+test('Play\'s first notes are scheduled ahead of the audio clock, not at "now" (they sounded a block or two late)', async ({ page }) => {
+	await turnOnPads(page, [0]);
+	const from = await scheduledCount(page);
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect.poll(() => notesPlayed(page)).toBeGreaterThan(0);
+	const first = await page.evaluate((from) => (window as any).__starts.slice(from).find((s: any) => s.osc && s.when > 0), from);
+	expect(first.when - first.now).toBeGreaterThan(0.02);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+});
+
 test('plays the pattern, and keeps playing while the tab is in the background', async ({ page }) => {
 	await turnOnPads(page, [0, 2, 4, 6, 8, 10, 12, 14]);
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
@@ -6369,6 +6379,40 @@ test("the Song dice: B, C, D and the chain from the pattern showing (rolled firs
 	expect([0, 1, 2, 3].map((s) => midi(again.patterns.slots[s].tracks.find((t: any) => t.machine === 'rhythm').pitches[0]))).toEqual([57, 53, 60, 55]);
 });
 
+
+test('the Song dice gives each pattern its own Pulse while Drift holds a chord (item 40): a drop Duck, a breakdown none, a build a 1/16 gate; one undo step', async ({ page }) => {
+	const steps = (...k: number[]) => Array.from({ length: 16 }, (_, i) => k.includes(i));
+	await importDrift(page, 'Song pulse', [[0, 1, 2]], (d) => {
+		const lane = d.instruments.find((i: any) => i.name === 'synth-voice');
+		lane.steps = steps(0, 4, 8, 12);
+		d.drums.lane.rows = [steps(0, 8), steps(4, 12), steps(), steps(0, 2, 4, 6, 8, 10, 12, 14)]
+			.map((st) => ({ steps: st, velocities: Array(16).fill(1) }));
+	});
+	await page.getByRole('button', { name: 'Show Drift' }).click();
+	const pulse = page.getByRole('group', { name: /^Drift pulse/ });
+	await expect(pulse.getByRole('radio', { name: /^Pulse off/ })).toHaveAttribute('aria-checked', 'true');
+	await page.waitForTimeout(SETTLED);
+	// Math.random 0.9: the last form, Build & drop (A B A B C C D D: C a breakdown, D a build)
+	await page.evaluate(() => { const w = window as any; w.__realRandom ??= Math.random; Math.random = () => 0.9; });
+	await page.locator('.mr-slots').getByRole('button', { name: 'Song dice' }).click();
+	await page.evaluate(() => { const w = window as any; Math.random = w.__realRandom; });
+	await expect(page.locator('.mr-cap')).toHaveText('Song: Build & drop');
+	// A, the drop, showing: Duck, at the Depth the knob had
+	await expect(pulse.getByRole('radio', { name: /^Pulse: Duck/ })).toHaveAttribute('aria-checked', 'true');
+	await expect(page.getByRole('slider', { name: 'Pulse depth' })).toHaveAttribute('aria-valuetext', '70%');
+	await page.waitForTimeout(SETTLED);
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	expect(data.patterns.slots.map((slot: any) => slot.tracks.find((t: any) => t.machine === 'drift').pulseMode)).toEqual(['duck', 'duck', 'off', '1/16']);
+	for (const [slot, mode] of [['C', /^Pulse off/], ['D', /a gate every step/]] as const) {
+		await slotButton(page, slot).click();
+		await expect(pulse.getByRole('radio', { name: mode })).toHaveAttribute('aria-checked', 'true');
+	}
+	// One undo step takes it all back: A showing, no Pulse
+	await page.waitForTimeout(SETTLED);
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(slotButton(page, 'A')).toHaveAttribute('aria-pressed', 'true');
+	await expect(pulse.getByRole('radio', { name: /^Pulse off/ })).toHaveAttribute('aria-checked', 'true');
+});
 test('Melody Maker: a new scale keeps each note on its degree; a project opening keeps its notes', async ({ page }) => {
 	const on = [0, 1, 2, 3, 4, 5, 6, 7];
 	await turnOnPads(page, on);
@@ -8105,7 +8149,7 @@ test('the Bass machine: its rail row shows it on the pads and in Sound, with Acc
 	expect(saved.bass.lane.slides[0]).toBe(false);
 	expect(saved.bass.lane.pitches[0]).toBeCloseTo(55);
 	expect(saved.bass.sound.wave).toBe('square');
-	expect(saved.patterns.slots[0].tracks.map((t: any) => t.machine)).toEqual(['rhythm', 'bass', 'drums']);
+	expect(saved.patterns.slots[0].tracks.map((t: any) => t.machine)).toEqual(['rhythm', 'bass', 'drums', 'drift']); // Drift's Pulse since item 40
 
 	// One undo step each: the wave, then the tie
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
@@ -9643,6 +9687,108 @@ test('Drift\'s Pulse live: a 1/4 gate at full Depth opens and shuts while playin
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 	expect(Math.max(...levels)).toBeGreaterThan(0.05);
 	expect(levels.filter((l) => l < 0.005).length).toBeGreaterThan(8);
+});
+
+test('Pulse per pattern (item 40): the keys and Depth edit the pattern showing, Copy copies it, a Drift sound sets every pattern\'s; saved, one undo step', async ({ page }) => {
+	await page.getByRole('button', { name: 'Show Drift' }).click();
+	const pulse = page.getByRole('group', { name: /^Drift pulse/ });
+	const key = (name: RegExp) => pulse.getByRole('radio', { name });
+	const depth = page.getByRole('slider', { name: 'Pulse depth' });
+	const gate = /a gate every beat/, duck = /^Pulse: Duck/, off = /^Pulse off/;
+	// The caption names the pattern it edits
+	await expect(pulse.locator('.df-kcap')).toHaveText('Pulse · A');
+	await expect(pulse).toHaveAccessibleName('Drift pulse, pattern A');
+	await page.waitForTimeout(SETTLED);
+	// A: a gate every beat
+	await key(gate).click();
+	await page.waitForTimeout(SETTLED);
+	// B, never used: Off, the Depth where it was; Duck at 65 % there
+	await slotButton(page, 'B').click();
+	await expect(pulse.locator('.df-kcap')).toHaveText('Pulse · B');
+	await expect(key(off)).toHaveAttribute('aria-checked', 'true');
+	await expect(depth).toHaveAttribute('aria-valuetext', '70%');
+	await key(duck).click();
+	await depth.focus();
+	for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowDown');
+	await page.waitForTimeout(SETTLED);
+	// Back to A: its gate at 70 %
+	await slotButton(page, 'A').click();
+	await expect(key(gate)).toHaveAttribute('aria-checked', 'true');
+	await expect(depth).toHaveAttribute('aria-valuetext', '70%');
+	// Copy A to C: C gates too
+	await page.waitForTimeout(SETTLED);
+	await page.locator('.mr-copy').click();
+	await slotButton(page, 'C').click();
+	await expect(pulse.locator('.df-kcap')).toHaveText('Pulse · C');
+	await expect(key(gate)).toHaveAttribute('aria-checked', 'true');
+	await page.waitForTimeout(SETTLED);
+	// Saved, each slot its own (C showing: Drift's own is C's)
+	const pulses = async () => {
+		const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+		return {
+			sound: [data.drift.sound.pulseMode, data.drift.sound.pulseDepth],
+			slots: data.patterns.slots.map((slot: any) => {
+				const t = slot?.tracks.find((x: any) => x.machine === 'drift');
+				return t ? [t.pulseMode, t.pulseDepth] : null;
+			}),
+		};
+	};
+	expect(await pulses()).toEqual({ sound: ['1/4', 0.7], slots: [['1/4', 0.7], ['duck', 0.65], ['1/4', 0.7], null] });
+	// One undo step takes the copy back (A showing, C never used)
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(slotButton(page, 'A')).toHaveAttribute('aria-pressed', 'true');
+	await slotButton(page, 'C').click();
+	await expect(key(off)).toHaveAttribute('aria-checked', 'true');
+	// A Drift sound sets every pattern's: Tide (no Pulse) turns B's Duck off too
+	await slotButton(page, 'A').click();
+	await page.waitForTimeout(SETTLED);
+	await page.getByRole('group', { name: 'Sound presets · Drift' }).getByRole('button', { name: 'Tide', exact: true }).click();
+	await expect(key(off)).toHaveAttribute('aria-checked', 'true');
+	await slotButton(page, 'B').click();
+	await expect(key(off)).toHaveAttribute('aria-checked', 'true');
+	await page.waitForTimeout(SETTLED);
+	expect((await pulses()).slots.map((p: any) => p?.[0] ?? null)).toEqual(['off', 'off', 'off', null]);
+});
+
+test('Pulse per pattern (item 40) in the chain: each bar its pattern\'s, in the export and live', async ({ page }) => {
+	// A: a gate every beat at full Depth; B: none. The chain A B, on
+	const setup = (d: any) => {
+		Object.assign(d.drift.sound, { attack: 0.25, release: 0.25, wave: 0.5, spread: 0, drift: 0, cutoff: 3000, pulseMode: '1/4', pulseDepth: 1 });
+		d.drift.pedals = 0;
+		d.patterns.current = 0;
+		d.patterns.slots[1] = { tracks: [{ machine: 'drift', pulseMode: 'off', pulseDepth: 1 }] };
+		d.patterns.chain = [0, 1, null, null, null, null, null, null];
+		d.patterns.chainOn = true;
+	};
+	await setTempo(page, 120); // a beat is 0.5 s, a bar 2 s
+	await importDrift(page, 'Pulse chain', [[0, 2, 4], [0, 2, 4], [0, 2, 4], [0, 2, 4]], setup);
+	const wav = (await exportAudio(page, { ending: 'Loop', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: false })).bytes;
+	expect(wavSamples(wav).frames / wavSamples(wav).rate).toBeCloseTo(4, 2); // two bars, A then B
+	for (let beat = 1; beat < 8; beat++) {
+		const t = beat * 0.5;
+		const open = wavWindow(wav, t + 0.03, t + 0.2).rms, second = wavWindow(wav, t + 0.3, t + 0.45).rms;
+		expect(open, `beat ${beat}`).toBeGreaterThan(0.02);
+		// A's bar shuts for each beat's second half, B's holds the chord
+		if (beat < 4) expect(second, `beat ${beat}`).toBeLessThan(open * 0.02);
+		else expect(second, `beat ${beat}`).toBeGreaterThan(open * 0.7);
+	}
+
+	// Live: no silence while B plays, a gate's while A does
+	await setTempo(page, 60); // a bar is 4 s
+	await importDrift(page, 'Pulse chain live', [[0, 2, 4], [0, 2, 4], [0, 2, 4], [0, 2, 4]], setup);
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	const listen = async (slot: string) => {
+		await expect(slotButton(page, slot)).toHaveAttribute('aria-pressed', 'true', { timeout: 9000 });
+		await page.waitForTimeout(400);
+		const levels: number[] = [];
+		for (let i = 0; i < 30; i++) levels.push(await page.evaluate(() => (window as any).__swingOver(40) as Promise<number>));
+		return levels;
+	};
+	const b = await listen('B');
+	const a = await listen('A');
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	expect(Math.min(...b)).toBeGreaterThan(0.01);
+	expect(a.filter((l) => l < 0.005).length).toBeGreaterThan(6);
 });
 
 test('Drift\'s Drops live (item 39): a Spin a bar from Play, resting before each bar line; Fine leaves no such gaps', async ({ page }) => {

@@ -209,7 +209,8 @@ export function changeEverything(st: ProjectState) {
 	// Its own waves and noise (the plan's item 13)
 	b.waveforms = b.steps.map((_, i) => (i % 2 ? 'square' : 'glass'));
 	b.noise = b.steps.map((_, i) => i % 4 !== 1);
-	st.patterns.slots.value = [null, { tracks: [b] }, null, null];
+	// and Drift's Pulse (the plan's item 40)
+	st.patterns.slots.value = [null, { tracks: [b, { machine: 'drift', pulseMode: 'duck', pulseDepth: 0.3 }] }, null, null];
 	st.patterns.chain.value = [2, 2, 1, 2, null, 3, null, null];
 	st.patterns.chainOn.value = true;
 }

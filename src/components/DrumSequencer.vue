@@ -476,7 +476,7 @@
 				<!-- The Drift machine's: the X/Y pad, the swarm's screen, its knobs. Kept mounted (v-show) so
 					 MIDI learn sees its knobs -->
 				<DriftSound v-show="driftChosen" :drift="drift" :notes="driftNotes" :bar="driftPick" :chord="driftLabels[driftPick] ?? ''"
-					:motionView="driftMotionView" @preview="previewDrift()" />
+					:motionView="driftMotionView" :slotName="SLOT_NAMES[currentSlot]" @preview="previewDrift()" />
 				<DrumSound v-show="drumsChosen" :drums="drums" :kit="drumKit" :picked="drumPick" :playing="isPlaying"
 					@preview="previewDrum" @preview-sound="previewDrumSound" />
 				<!-- The Bass machine's: wave tiles and Sub, its screen, its knobs; the pedals stay (the Effects card) -->
@@ -828,7 +828,7 @@ import { moveList, MOVED_LANE_FIELDS, type MoveKind } from '../lib/patterns/move
 import { bassOf, drumRowsOf, emptyBass, loadBassIntoLane } from '../lib/patterns/slots';
 import { bassDefaultHz } from '../lib/project/snapshot';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../audio/bass';
-import { chainCells, cycleCell, emptyChain, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainCell, rhythmOf, slotFromLane, slotHasSteps, SLOT_NAMES, type Chain, type Slots } from '../lib/patterns/slots';
+import { chainCells, cycleCell, driftPulseOf, emptyChain, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainCell, rhythmOf, setSlotPulse, slotFromLane, slotHasSteps, SLOT_NAMES, type Chain, type DriftPulse, type Slots } from '../lib/patterns/slots';
 import { addTap, tapBpm } from '../lib/tapTempo';
 import { padHue, spectrumColour, spectrumHue } from '../lib/padColour';
 import { randomPattern } from '../lib/patterns/random';
@@ -1180,13 +1180,15 @@ function resetDriftPads() {
 	drift.chords = drift.chords.map((r) => r.map(() => false));
 }
 // For the export: unless it's muted or holds nothing. `barRows`: the Drums rows of each bar
-// (the chain's); Pulse's Duck follows slot 1's (the plan's item 20)
-function driftExport(barRows?: DrumRow[][]) {
+// (the chain's); Pulse's Duck follows slot 1's (the plan's item 20). `barPulses`: each bar's
+// Pulse (the chain's cells', the plan's item 40; else the pattern showing's, the voice's)
+function driftExport(barRows?: DrumRow[][], barPulses?: DriftPulse[]) {
 	if (!isHeard('drift') || !driftHasNotes(drift.chords, drift.length)) return undefined;
 	return {
 		voice: driftVoice(drift), level: drift.level, pedals: drift.pedals, length: drift.length,
 		chords: drift.chords.map((r) => [...r]), plateHz: [...driftPlateHz.value],
 		duck: (barRows ?? [drums.rows]).map((rows) => copyDrumRow(rows[0])),
+		...(barPulses ? { pulses: barPulses.map((p) => ({ mode: p.pulseMode, depth: p.pulseDepth })) } : {}),
 	};
 }
 // Drift's sounds and progressions (the plan's item 6, part 2; src/lib/machines/driftPresets.ts):
@@ -1205,6 +1207,8 @@ const activeDriftProgressionId = computed<string | null>(() => {
 });
 function setDriftSound(v: DriftVoice) {
 	Object.assign(drift, v);
+	// Its Pulse on every pattern (the plan's item 40: each pattern keeps its own)
+	patternSlots.value = setSlotPulse(patternSlots.value, { pulseMode: v.pulseMode, pulseDepth: v.pulseDepth });
 }
 function setDriftProgression(length: number, bars: number[][]) {
 	drift.length = length;
@@ -2853,7 +2857,7 @@ const exportEffectsOn = computed(() => ({
 
 // The chain for the Export dialog (PR 111): each filled cell's pattern, in order (the slot
 // showing from the lane; a slot never used is an empty bar), with its own waves and noise
-// (item 13) and the key's chord; and its cells' letters ("A A B A")
+// (item 13), Drift's Pulse (item 40) and the key's chord; and its cells' letters ("A A B A")
 const exportChain = computed(() => {
 	const lane = synthInstrument.value;
 	if (!lane || !chainUsable.value) return null;
@@ -2874,7 +2878,11 @@ const exportChain = computed(() => {
 	const drumRows = cells.map((slotIdx) => (slotIdx === currentSlot.value
 		? drums.rows.map(copyDrumRow)
 		: drumRowsOf(patternSlots.value[slotIdx], n)));
-	return { patterns, bassPatterns, drumRows, letters: cells.map((c) => SLOT_NAMES[c]) };
+	// Drift's Pulse, each cell's own (the plan's item 40)
+	const pulses = cells.map((slotIdx) => (slotIdx === currentSlot.value
+		? { pulseMode: drift.pulseMode, pulseDepth: drift.pulseDepth }
+		: driftPulseOf(patternSlots.value[slotIdx], drift.pulseDepth)));
+	return { patterns, bassPatterns, drumRows, pulses, letters: cells.map((c) => SLOT_NAMES[c]) };
 });
 
 function openExportDialog() {
@@ -2913,7 +2921,7 @@ async function runExport(options: ExportOptions) {
 		const files = await buildExportFiles({ ...exportState.value, barPatterns: chainNow?.patterns,
 			bass: chainNow ? bassChain : exportState.value.bass,
 			drums: chainNow ? drumsExport(chainNow.drumRows) : drumsExport(),
-			drift: chainNow ? driftExport(chainNow.drumRows) : exportState.value.drift }, options, {
+			drift: chainNow ? driftExport(chainNow.drumRows, chainNow.pulses) : exportState.value.drift }, options, {
 			project: project.name || 'Untitled',
 			key: keyLabel(melodyUi.keyRoot, melodyUi.keyScale),
 			oneShotWave: selectedWaveform.value,
@@ -3292,13 +3300,15 @@ function switchToSlot(to: number) {
 	const lane = synthInstrument.value;
 	if (!lane || to === currentSlot.value) return;
 	const slots = [...patternSlots.value];
-	slots[currentSlot.value] = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value);
+	slots[currentSlot.value] = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
 	// The slot's own waves and noise mask too (the plan's item 13); a slot never used: every pad
 	// on the main wave, with noise
 	const mask = loadIntoLane(lane, slots[to], stepLength.value, laneHz(), selectedWaveform.value);
 	noiseMask.value = mask ?? Array(stepLength.value).fill(true);
 	loadBassIntoLane(bassLane, slots[to], stepLength.value, bassHz());
 	drums.rows = drumRowsOf(slots[to], stepLength.value);
+	// Drift's Pulse (the plan's item 40); a slot never used: Off, the Depth knob left where it is
+	Object.assign(drift, driftPulseOf(slots[to], drift.pulseDepth));
 	patternSlots.value = slots;
 	currentSlot.value = to;
 }
@@ -3319,8 +3329,8 @@ function copySlotTo(to: number) {
 	cancelQueued('slot');
 	const from = currentSlot.value;
 	const slots = [...patternSlots.value];
-	slots[from] = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value);
-	slots[to] = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value);
+	slots[from] = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
+	slots[to] = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
 	patternSlots.value = slots;
 	currentSlot.value = to; // the lane already holds the copy
 	trackEvent('pattern_copy', { from: SLOT_NAMES[from], to: SLOT_NAMES[to] });
@@ -3373,7 +3383,8 @@ function toggleChain() {
 // A: rolling again makes another song from the same pattern, not from B's chord). An empty
 // pattern is rolled first (the Synth's, Bass's and the Drums' dice). Drift, while it holds a
 // chord, follows the chain: its bars as many as the chain's cells, each the cell's chord (while
-// playing, its bar 1 comes again with the chain's first cell at the next bar). One undo step; the
+// playing, its bar 1 comes again with the chain's first cell at the next bar), and each pattern
+// its own Pulse (item 40: a breakdown none, a build a 1/16 gate, a drop Duck). One undo step; the
 // caption names what it made for a few seconds.
 const songNote = ref('');   // the caption: "Song: Four chords"
 const songStatus = ref(''); // for screen readers: its chords and chain
@@ -3393,16 +3404,20 @@ function rollSongDice() {
 	}
 	const root = melodyUi.keyRoot, scale = melodyUi.keyScale as KeyScale;
 	const plan = rollSong(scale);
-	const a = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value);
+	const a = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
+	const drifting = driftHasNotes(drift.chords, drift.length);
 	patternSlots.value = makeSong(a, plan, {
 		root, scale, n, padRange: [MIN_PAD_HZ, MAX_PAD_HZ],
 		drumKinds: drums.slots.map((_, k) => drumKind(slotSound(drums, k))),
+		drifting,
 	});
 	currentSlot.value = 0; // the lane holds A already
+	// but A's Drift Pulse may be new (a drop's Duck, the plan's item 40)
+	Object.assign(drift, driftPulseOf(patternSlots.value[0], drift.pulseDepth));
 	chain.value = plan.chain;
 	chainOn.value = true;
 	chainCell.value = -1; // from A: on Play, or at the next bar while playing
-	if (driftHasNotes(drift.chords, drift.length)) {
+	if (drifting) {
 		const d = songDriftChords(plan, root, scale);
 		// While playing, Drift's bar 1 comes with the chain's first cell at the next bar
 		if (isPlaying.value) restartDriftBars();
