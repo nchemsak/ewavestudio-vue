@@ -2215,12 +2215,13 @@ test('a steady right side: switching machines moves nothing', async ({ page }) =
 			await page.getByRole('tab', { name: 'Sound', exact: true }).click();
 		}
 	}
-	// A phone held upright (one column, pads in two rows): each machine's own height
+	// A phone held upright (one column, pads in two rows): each machine's own height (the
+	// Synth's with its rows, item 42, about as tall as Bass's; Drift's far shorter)
 	await page.setViewportSize({ width: 390, height: 900 });
-	await show('Synth');
+	await show('Drift');
 	const h = async () => Math.round((await page.locator('.ds-steps').boundingBox())!.height);
 	const upright = await h();
-	await show('Bass');
+	await show('Synth');
 	expect(await h()).toBeGreaterThan(upright + 100);
 });
 
