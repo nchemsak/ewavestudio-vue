@@ -1,6 +1,13 @@
 # Type check, unit tests and browser tests. GitHub runs this on every pull request (the
-# result shows as a check on the PR page), and the deploy workflow runs it before uploading,
-# so a build that fails these never reaches /studio2/.
+# result shows as checks on the PR page), and the deploy workflow runs it before uploading
+# (unless the pull request's own run already tested exactly the code being deployed), so a
+# build that fails these never reaches /studio2/.
+#
+# The browser tests take most of the time (about 12 minutes one after another), so they run
+# in three parts side by side, each on its own machine: Playwright's --shard gives each a
+# third of the tests by count, in the file's order, still one test at a time. The type check
+# and the unit tests run beside them. "checks" at the end is the run's one result: it passes
+# only if every other job did.
 
 name: Checks
 
@@ -12,9 +19,10 @@ permissions:
   contents: read
 
 jobs:
-  checks:
+  unit:
+    name: Type check and unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -33,8 +41,43 @@ jobs:
       - name: Unit tests
         run: npm test
 
+  browser:
+    name: Browser tests (${{ matrix.part }} of 3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # Every part runs to its end, so one run lists every test that fails
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - run: npm ci
+
       - name: Install Chromium for the browser tests
         run: npx playwright install --with-deps chromium
 
+      # Builds, then runs this part's tests (npm passes --shard on to `playwright test`)
       - name: Browser tests
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.part }}/3
+
+  checks:
+    name: checks
+    needs: [unit, browser]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed
+        run: |
+          echo "Type check and unit tests: ${{ needs.unit.result }}"
+          echo "Browser tests: ${{ needs.browser.result }}"
+          test "${{ needs.unit.result }}" = success
+          test "${{ needs.browser.result }}" = success
