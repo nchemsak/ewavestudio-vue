@@ -7,15 +7,20 @@
      option B of two mockups; A was a tall tile beside Random, which made the tiles narrower).
      At its right end (PR 100): a dice badge, as the wave tiles have, shown once there's a
      recording, so Random can mix the recording in; and Length, a mini knob: how much of the
-     recording the pads play (Full, the default, all of it; less, that share of it, fading). -->
+     recording the pads play (Full, the default, all of it; less, that share of it, fading).
+     Item 38: the picture plays the recording, as a picture of a sound does everywhere else (the
+     Drums slots, Keep as drum, Bass's screen, Drift's swarm): as recorded (the pads' A3), Length
+     applied, dry, only while stopped. It's a button of its own laid over the picture (a button
+     can't hold another), so the rest of the strip, SAMPLE with its LED, still picks it for every
+     pad, or records while there's none. -->
 <template>
     <div class="st" :class="{ 'is-lit': lit, 'is-busy': busy }">
-        <button type="button" class="st-pick hw-cap" :class="{ 'is-active': lit }" :disabled="busy"
+        <button ref="pickEl" type="button" class="st-pick hw-cap" :class="{ 'is-active': lit }" :disabled="busy"
             :aria-pressed="lit ? 'true' : 'false'" :aria-label="hasSample ? 'Sample: play the recording on every pad' : 'Sample: record a sound'"
             :title="hasSample ? `Sample: the recording (${seconds} s) on every pad, as recorded on A3` : 'Sample: record a sound from the microphone'"
             @click="hasSample ? emit('pick') : emit('record')">
             <span class="st-label"><span class="hw-led" aria-hidden="true" />{{ turning ? lengthText : caption }}</span>
-            <span class="st-pic" aria-hidden="true">
+            <span ref="picEl" class="st-pic" aria-hidden="true">
                 <svg v-if="hasSample" :viewBox="`0 0 ${PIC_W} ${PIC_H}`" preserveAspectRatio="none">
                     <path :d="picPath" />
                     <!-- What Length leaves out, shaded -->
@@ -27,6 +32,12 @@
                 </svg>
             </span>
         </button>
+
+        <!-- The picture plays the recording (laid over it, where the picture is) -->
+        <button v-if="hasSample && hearBox" type="button" class="st-hear" :style="hearBox" :disabled="busy"
+            :aria-label="`Hear the recording, ${lengthWords}`"
+            :title="playing ? 'The recording (stop to hear it)' : 'Click to hear the recording'"
+            @click="emit('hear')" />
 
         <button type="button" class="st-rec" :class="{ 'is-on': busy }"
             :aria-label="busy ? 'Stop recording' : hasSample ? 'Record a new sample' : 'Record a sample'"
@@ -59,7 +70,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import Knob from './Knob.vue';
 import { decodeSample, sampleSeconds, SAMPLE_LENGTH_MIN, type SampleData } from '../audio/sample';
 import type { RecorderState } from '../composables/useSampleRecorder';
@@ -71,9 +82,10 @@ const props = defineProps<{
     lit: boolean;      // every pad plays the recording
     length: number;    // how much of it plays, 0.05–1 (v-model:length)
     randomIncluded: boolean; // Random may pick it (its dice badge)
+    playing?: boolean; // the sequencer plays: the picture doesn't (its title says so)
 }>();
 const emit = defineEmits<{
-    (e: 'pick'): void; (e: 'record'): void;
+    (e: 'pick'): void; (e: 'record'): void; (e: 'hear'): void;
     (e: 'update:length', v: number): void;
     (e: 'toggle-random', w: 'sample', next: boolean): void;
 }>();
@@ -85,6 +97,30 @@ const lengthText = computed(() => {
     const sec = props.sample ? sampleSeconds(props.sample) * props.length : 0;
     return `${Math.round(props.length * 100)}% · ${sec < 1 ? `${Math.round(sec * 1000)} ms` : `${sec.toFixed(2)} s`}`;
 });
+// For the picture's name: "full, 0.45 s", or "40%, 180 ms"
+const lengthWords = computed(() => {
+    const sec = props.sample ? sampleSeconds(props.sample) * Math.min(1, props.length) : 0;
+    const t = sec < 1 ? `${Math.round(sec * 1000)} ms` : `${sec.toFixed(2)} s`;
+    return props.length >= 1 ? `full, ${t}` : `${Math.round(props.length * 100)}%, ${t}`;
+});
+
+// Where the picture is in the strip (it follows the caption's width), for the button over it
+const pickEl = ref<HTMLElement | null>(null);
+const picEl = ref<HTMLElement | null>(null);
+const hearBox = ref<Record<string, string> | null>(null);
+const place = () => {
+    const p = picEl.value;
+    hearBox.value = p && p.offsetWidth > 0
+        ? { left: `${p.offsetLeft}px`, top: `${p.offsetTop}px`, width: `${p.offsetWidth}px`, height: `${p.offsetHeight}px` }
+        : null;
+};
+const seen = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null;
+watch(picEl, (el, old) => {
+    if (old) seen?.unobserve(old);
+    if (el) { seen?.observe(el); place(); }
+}, { flush: 'post' });
+onBeforeUnmount(() => seen?.disconnect());
+
 const diceAria = computed(() => (props.randomIncluded ? 'Exclude Sample from Random' : 'Include Sample in Random'));
 const toggleDice = () => emit('toggle-random', 'sample', !props.randomIncluded);
 
@@ -204,6 +240,32 @@ const picPath = computed(() => {
     stroke: #ffb3b3;
     stroke-width: 0.6px;
     vector-effect: non-scaling-stroke;
+}
+
+/* The button over the picture: it plays the recording. Unseen but for a brighter picture under
+   the pointer and its focus ring */
+.st-hear {
+    position: absolute;
+    z-index: 1;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    cursor: pointer;
+}
+
+.st-hear:disabled {
+    cursor: default;
+}
+
+.st-hear:focus-visible {
+    outline: 2px solid hsl(var(--pt-accent) 80% 65%);
+    outline-offset: 1px;
+}
+
+.st:has(.st-hear:hover:not(:disabled)) .st-pic svg:not(.st-mic) path {
+    fill-opacity: 1;
+    stroke: #ffd6d6;
 }
 
 .st-pic .st-mic {

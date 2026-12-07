@@ -1,16 +1,18 @@
 <!-- components/PresetButtons.vue -->
 <!-- A box of preset buttons in the transport card, used twice, side by side: Sounds (one per
 	 built-in sound, src/lib/presets/) and Patterns (one per built-in pattern,
-	 src/lib/patterns/). DrumSequencer applies the choice; this only shows the buttons and which
-	 one is lit (the one the sound or pattern matches). Styled like Pattern Tools' buttons, three
-	 across. The dice in the top-right corner (like the wave tiles' dice badges) asks for a
-	 random one. -->
+	 src/lib/patterns/), the machine shown's (Bass's, Drums' kits, Drift's progressions...).
+	 DrumSequencer applies the choice; this only shows the buttons and which one is lit (the one
+	 the sound or pattern matches). Styled like Pattern Tools' buttons, three across. The dice in
+	 the top-right corner (like the wave tiles' dice badges) asks for a random one. Its caption
+	 is "Sound presets · Bass" on every machine, only the name changing (item 38; it was "Bass
+	 sounds", "Drum kits", "Progressions"...), and its dice "Random Bass sound". -->
 <template>
 	<div class="preset-bar">
 		<div class="preset-box" role="group" :aria-labelledby="titleId">
-			<div :id="titleId" class="pt-section-title">{{ title }}</div>
-			<button type="button" class="preset-dice hw-cap hw-cap-sm" :class="{ rolling }" :aria-label="diceLabel"
-				:title="`${diceLabel} (Ctrl+Z goes back)`" @click="roll" @animationend="rolling = false">
+			<div :id="titleId" class="pt-section-title">{{ kind === 'sound' ? 'Sound' : 'Pattern' }} presets<span class="pb-which"> · {{ machine }}</span></div>
+			<button type="button" class="preset-dice hw-cap hw-cap-sm" :class="{ rolling }" :aria-label="`Random ${machine} ${kind}`"
+				:title="`Random ${kind} (Ctrl+Z goes back)`" @click="roll" @animationend="rolling = false">
 				<svg viewBox="0 0 24 24" aria-hidden="true">
 					<rect x="3.5" y="3.5" width="17" height="17" rx="4" />
 					<circle cx="8" cy="8" r="1.6" />
@@ -28,16 +30,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, useId } from 'vue';
 
-const props = defineProps<{
-	title: string; // the box's caption: Sound presets or Pattern presets
-	diceLabel: string; // the dice's name: Random sound, Random pattern
+defineProps<{
+	kind: 'sound' | 'pattern'; // the box: Sound presets or Pattern presets
+	machine: string; // the machine shown, as the headers name it: Synth, Bass, Drums, Drift
 	presets: ReadonlyArray<{ id: string; label: string; description: string }>;
 	active: string | null; // the lit button's id
 }>();
 
-const titleId = `preset-box-${props.title.toLowerCase().replace(/\W+/g, '-')}`;
+const titleId = `preset-box-${useId()}`;
 
 const emit = defineEmits<{
 	(e: 'choose', id: string): void;
@@ -69,8 +71,17 @@ function roll() {
 	background-color: var(--pt-inset);
 }
 
+/* 12 px (13 elsewhere), so "Pattern presets · Drums" clears the dice by 10 px where the box is
+   narrowest (3 px at 13) */
 .preset-box .pt-section-title {
 	text-align: center;
+	white-space: nowrap;
+	font-size: 12px;
+}
+
+/* The machine's name in the LEDs' colour, as the Step Sequencer's and Sound's headers have it */
+.pb-which {
+	color: var(--hw-led, #5dffb0);
 }
 
 .preset-grid {

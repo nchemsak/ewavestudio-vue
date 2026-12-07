@@ -102,7 +102,7 @@
 								<SampleTile :sample="sample" :state="recorder.state.value" :level="recorder.level.value"
 									:lit="litWave === 'sample'" v-model:length="sampleLength"
 									:randomIncluded="randomPool.sample" @toggle-random="onToggleRandom"
-									@pick="applyWaveToAll('sample')" @record="recordSample()" />
+									@pick="applyWaveToAll('sample')" @record="recordSample()" :playing="isPlaying" @hear="hearSample()" />
 							</div>
 						</section>
 						<!-- Noise is on the Mod page since PR 73, as its whole card. FM and Unison: the
@@ -332,26 +332,26 @@
 						<!-- While Bass is chosen they're Bass's (src/lib/machines/bassPresets.ts, PR 117); while
 							 Drums is, its kits and patterns (src/lib/machines/drumPresets.ts) -->
 						<template v-if="driftChosen">
-							<PresetButtons title="Drift sounds" dice-label="Random drift sound" :presets="DRIFT_SOUNDS" :active="activeDriftSoundId"
+							<PresetButtons kind="sound" machine="Drift" :presets="DRIFT_SOUNDS" :active="activeDriftSoundId"
 								@choose="chooseDriftSound" @random="rollDriftSound" />
-							<PresetButtons title="Progressions" dice-label="Random progression" :presets="DRIFT_PROGRESSIONS"
+							<PresetButtons kind="pattern" machine="Drift" :presets="DRIFT_PROGRESSIONS"
 								:active="activeDriftProgressionId" @choose="chooseDriftProgression" @random="rollDriftProgression" />
 						</template>
 						<template v-else-if="drumsChosen">
-							<PresetButtons title="Drum kits" dice-label="Random kit" :presets="DRUM_KITS" :active="activeDrumKitId"
+							<PresetButtons kind="sound" machine="Drums" :presets="DRUM_KITS" :active="activeDrumKitId"
 								@choose="chooseDrumKit" @random="rollDrumKit" />
-							<PresetButtons title="Drum patterns" dice-label="Random drum pattern" :presets="DRUM_PATTERNS"
+							<PresetButtons kind="pattern" machine="Drums" :presets="DRUM_PATTERNS"
 								:active="activeDrumPatternId" @choose="chooseDrumPattern" @random="rollDrumPattern" />
 						</template>
 						<template v-else>
-						<PresetButtons v-if="!bassChosen" title="Sound presets" dice-label="Random sound" :presets="PRESETS" :active="activePresetId"
+						<PresetButtons v-if="!bassChosen" kind="sound" machine="Synth" :presets="PRESETS" :active="activePresetId"
 							@choose="choosePreset" @random="rollRandomSound" />
-						<PresetButtons v-else title="Bass sounds" dice-label="Random bass sound" :presets="BASS_SOUNDS" :active="activeBassSoundId"
+						<PresetButtons v-else kind="sound" machine="Bass" :presets="BASS_SOUNDS" :active="activeBassSoundId"
 							@choose="chooseBassSound" @random="rollBassSound" />
-						<PresetButtons v-if="!bassChosen" title="Pattern presets" dice-label="Random pattern" :presets="PATTERNS"
+						<PresetButtons v-if="!bassChosen" kind="pattern" machine="Synth" :presets="PATTERNS"
 							:active="activePatternId" @choose="choosePattern"
 							@random="rollRandomPattern" />
-						<PresetButtons v-else title="Bass patterns" dice-label="Random bass pattern" :presets="BASS_PATTERNS"
+						<PresetButtons v-else kind="pattern" machine="Bass" :presets="BASS_PATTERNS"
 							:active="activeBassPatternId" @choose="chooseBassPattern" @random="rollBassPattern" />
 						</template>
 					</div>
@@ -409,7 +409,7 @@
 
 				<!-- While the Repeats brush is picked: a dashed frame round the pads, and a tag on
 				     it saying so and how to finish (neither changes the layout) -->
-				<div class="step-card__grid" :class="{ 'is-brushing': !!repeatBrush || !!drumBrush }">
+				<div class="step-card__grid" :class="{ 'is-brushing': !!repeatBrush || !!drumBrush }" :data-machine="machine">
 					<!-- The Drums' tag sits on the frame's bottom edge: its top is right under the header's brushes -->
 					<div v-if="drumBrush" class="brush-note brush-note--below" role="status">
 						{{ drumBrush === 'ghost' ? 'Painting ghost notes' : drumBrush === 1 ? 'Clearing repeats' : `Painting ×${drumBrush} repeats` }}<span class="brush-note__how"> · Esc or click elsewhere to finish</span>
@@ -518,7 +518,7 @@
 									<SampleTile :sample="sample" :state="recorder.state.value" :level="recorder.level.value"
 										:lit="litWave === 'sample'" v-model:length="sampleLength"
 										:randomIncluded="randomPool.sample" @toggle-random="onToggleRandom"
-										@pick="applyWaveToAll('sample')" @record="recordSample()" />
+										@pick="applyWaveToAll('sample')" @record="recordSample()" :playing="isPlaying" @hear="hearSample()" />
 								</div>
 							</div>
 						</SectionWrap>
@@ -2555,6 +2555,7 @@ const {
 	playBassNow,
 	playDrumNow,
 	playDrumSound,
+	playSampleNow,
 	previewDriftBar,
 	driftBarNow,
 	driftMotionNow,
@@ -3606,6 +3607,15 @@ const sampleStatus = computed(() => ({
 	asking: 'Allow mic', listening: 'Listening', recording: 'Rec…', denied: 'No mic', silent: 'Nothing', unsupported: 'No mic',
 } as Record<string, string>)[recorder.state.value] ?? '');
 
+// A click on the Sample strip's picture (item 38): the recording, as the pads play it on A3,
+// Length applied, dry, at a preview's level (auditionNote()'s); only while stopped, as the
+// other pictures, and not while the Synth is muted, as its keys
+function hearSample() {
+	const inst = synthInstrument.value;
+	if (isPlaying.value || !sample.value || !inst || inst.muted) return;
+	playSampleNow(sample.value, sampleLength.value, Math.min(1, 0.8 * (inst.channelVolume ?? 1)));
+}
+
 async function recordSample() {
 	const rec = await recorder.record();
 	if (!rec) return;
@@ -3747,7 +3757,13 @@ async function recordSample() {
    321 px), its pads centred in what's left under the header. Until then it was 189 px on
    Rhythm, 236 on Drift and about 320 on Bass and Drums, so the rail beside it, its screens and
    everything under it moved at each switch. Under 640 px the pads wrap into two rows and the
-   machines differ too much (366–522 px): there it stays each machine's own height. */
+   machines differ too much (366–522 px): there it stays each machine's own height.
+   Item 38: the pads are at the top (PR 128 centred them, so the Synth's pads were 141 px from
+   the card's top and Bass's 77: Synth → Bass moved them 64 px), and every machine's first row
+   is 75 px from the card's top, where the Synth's and Bass's pads are under their ⋮ and step
+   numbers: Drums' cells 11 px lower (its grid 11 px shorter at the bottom, so the card stays
+   321 px), Drift's plates 27 px lower. The room under the Synth's pads is for its rows (item
+   42). */
 @media (min-width: 640.02px) {
 	.ds-steps {
 		display: flex;
@@ -3756,7 +3772,20 @@ async function recordSample() {
 	}
 
 	.ds-steps>.step-card__grid {
-		margin-block: auto;
+		margin-block: 0 auto;
+	}
+
+	.ds-steps>.step-card__grid[data-machine="drums"] {
+		padding-bottom: 7px;
+	}
+
+	.ds-steps>.step-card__grid[data-machine="drums"]>.drum-pads {
+		padding-top: 15px;
+		padding-bottom: 0;
+	}
+
+	.ds-steps>.step-card__grid[data-machine="drift"]>.drift-pads {
+		padding-top: 31px;
 	}
 }
 
@@ -4117,9 +4146,6 @@ async function recordSample() {
 .ds-sound[data-drums] #effects-panel { grid-area: fx; }
 @media (max-width: 1199.98px) {
 	.ds-sound[data-drums] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "title" "slots" "shelf"; }
-	.ds-grid[data-tab="fx"] .ds-sound[data-drums] .ds-slots,
-	.ds-grid[data-tab="fx"] .ds-sound[data-drums] .ds-shelf { display: none; }
-	.ds-grid[data-tab="fx"] .ds-sound[data-drums] { grid-template-areas: "title" "fx"; }
 }
 
 /* The Drift machine's Sound (the plan's item 6): the X/Y pad beside the swarm's screen, then its
@@ -4140,13 +4166,39 @@ async function recordSample() {
 .ds-sound[data-drift] #effects-panel { grid-area: fx; }
 @media (max-width: 1199.98px) {
 	.ds-sound[data-drift] { grid-template-areas: "title title title" "xy swarm swarm" "knobs knobs knobs"; }
-	.ds-grid[data-tab="fx"] .ds-sound[data-drift] :deep(.df-card) { display: none; }
-	.ds-grid[data-tab="fx"] .ds-sound[data-drift] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "fx"; }
 }
 @media (max-width: 719.98px) {
 	.ds-sound[data-drift] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "xy" "swarm" "knobs"; }
 }
 
+/* The Effects card one width on every machine (item 38): Rhythm's, half the section less half
+   its rows' 14 px gap, so the pedals never resize when the machine changes (Bass's was 5 px
+   narrower, Drums' 1 px wider, Drift's 407 px at every width). After the machines' own
+   rules, which it overrides */
+@media (min-width: 1200px) {
+	.ds-sound[data-bass] { grid-template-columns: minmax(0, .5fr) minmax(0, .5fr) calc(50% - 7px); }
+	.ds-sound[data-drums] { grid-template-columns: minmax(0, 1fr) calc(50% - 7px); }
+	.ds-sound[data-drift] { grid-template-columns: 220px minmax(0, 1fr) calc(50% - 7px); }
+}
+/* The Effects tab (under 1200 px) shows the pedals alone on every machine (item 38). The
+   machine's cards are inside its own component, which this scoped style reaches only at its
+   root: Drums' rule named its cards and missed them, and Bass had none, so since PRs 115 and
+   119 their Effects tab showed their Sound cards beside or over the pedals. The Sound's head
+   (Keep as drum, on the Synth's) is the Sound tab's: without it the pedals sit in one place on
+   every machine */
+@media (max-width: 1199.98px) {
+	.ds-grid[data-tab="fx"] .ds-sound-head { display: none; }
+	.ds-grid[data-tab="fx"] .ds-sound[data-bass],
+	.ds-grid[data-tab="fx"] .ds-sound[data-drums],
+	.ds-grid[data-tab="fx"] .ds-sound[data-drift] {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto;
+		grid-template-areas: "fx";
+	}
+	.ds-grid[data-tab="fx"] .ds-sound > .bass-sound,
+	.ds-grid[data-tab="fx"] .ds-sound > .drum-sound,
+	.ds-grid[data-tab="fx"] .ds-sound > .drift-sound { display: none; }
+}
 /* The Sound section's head: its title, and on Rhythm's, Keep as drum at the right */
 .ds-sound-head {
 	display: flex;

@@ -19,7 +19,7 @@
 
 import { ref, computed, watch, onMounted, onBeforeUnmount, type Ref } from 'vue';
 import { prepareVoiceWave, type Wave, type PadWave } from './waves';
-import { sampleBuffer, SAMPLE_WAVE } from './sample';
+import { applySampleEnvelope, sampleBuffer, sampleNoteTimes, SAMPLE_ROOT_HZ, SAMPLE_WAVE, type SampleData } from './sample';
 import { playNote } from './note';
 import { rhythmVoice, type RhythmSettings } from '../lib/machines/rhythm';
 import { bassVoice, type BassLane, type BassSettings } from '../lib/machines/bass';
@@ -1056,6 +1056,26 @@ export function useLiveEngine(s: LiveEngineSettings) {
 
 	// Drums voice END
 
+	/** The recording itself now (a click on the Sample strip's picture, item 38): as the pads play
+	 *  it on A3 (as recorded), Length's share and fade applied, at `amp`, dry: straight to the
+	 *  Volume knob, round the Synth's voice and the pedals */
+	async function playSampleNow(data: SampleData | null, length: number, amp: number) {
+		if (audioCtx.state === 'suspended') await audioCtx.resume().catch(() => {});
+		const buffer = sampleBuffer(data);
+		if (!buffer) return;
+		lastNoteAt = performance.now();
+		const t = audioCtx.currentTime + 0.003;
+		const times = sampleNoteTimes({ start: t, bufferSeconds: buffer.duration, freq: SAMPLE_ROOT_HZ, length, attack: 0 });
+		const src = audioCtx.createBufferSource();
+		src.buffer = buffer;
+		const env = audioCtx.createGain();
+		applySampleEnvelope(env.gain, t, Math.max(0.0001, amp), times);
+		src.connect(env).connect(masterGain);
+		src.start(t);
+		src.stop(times.end + 0.01);
+		src.onended = () => { try { env.disconnect(); } catch { /* gone */ } };
+	}
+
 	// Drift voice START
 	// Held notes (src/audio/drift.ts), one per plate held, each a swarm of oscillators through
 	// the machine's filter. A chord per bar: at each bar line the notes of the bar before that
@@ -1468,6 +1488,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		playBassNow,
 		playDrumNow,
 		playDrumSound,
+		playSampleNow,
 		previewDriftBar,
 		driftBarNow,
 		driftMotionNow,
