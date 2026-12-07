@@ -6,7 +6,7 @@ https://www.ephemeralwave.com/studio/ and is never updated or overwritten, so th
 be compared; never deploy this code to `/studio/`. Everything runs client-side with the Web
 Audio API; there is no backend. Features: one 16-step synth lane with per-step pitch,
 velocity, waveform (sine, triangle, saw, square, a pulse with adjustable width, and three
-harmonic shapes, and a sound recorded from the microphone) and ratchet (2–4 quick hits within the step); a Bass
+harmonic shapes, and a sound recorded from the microphone) and ratchet (2–4 quick hits within the step), and per step Accent, Slide and Noise in rows under its pads; a Bass
 machine (one note at a time, saw or square with a sub, a resonant filter, per step Accent,
 Slide and Tie), shown on the pads by picking its row in the rail; a Drums machine (four slots × 16
 steps, each slot one recorded hit: a frozen kit, or a sound of Rhythm's kept as a drum); a Drift
@@ -178,6 +178,9 @@ src/components/
                          PedalSwitch.vue, a pedal's mini toggle (CRUSH, PING PONG)
   SynthStepGrid.vue      16 synth step pads (a drag up or down sets a lit pad's velocity,
                          sideways paints; see "The pads")
+  StepStrips.vue         The rows under the Synth's and Bass's pads (Accent, Slide, Noise; Bass's
+                         Tie): a key per step that draws what it does, a drag painting them; the
+                         phone's one row at a time (see "The Synth's rows")
   PhoneLayout.vue        Phone mode's layout (see "Phone mode"): pads, Play, steppers, macros;
                          its Sound, FX and Key pages are DrumSequencer's slots
   LfoBendMark.vue        The LFO's pitch bend drawn on a lit pad (see "LFO visualizer")
@@ -213,7 +216,7 @@ src/components/
                          (the slot cards and the Sounds shelf; see "The Drums machine")
   DrumMarks.vue          A Drums step's variations drawn on its cell (×3, specks, squares,
                          a ghost's outline), the desktop's and the phone's (see "Drum variations")
-  BassPads.vue, BassSound.vue  The Bass machine's pads (Accent, Slide and Tie rows) and Sound
+  BassPads.vue, BassSound.vue  The Bass machine's pads (Accent, Slide and Tie strips) and Sound
                          section (see "The Bass machine"); `compact` on the phone's Sound page
   LevelMeter.vue         Eight LEDs for a machine's level (the phone's Bass Mix group)
   MachineRail.vue        The machine rail, where the big screen was (PR 108): the scope and the
@@ -253,6 +256,9 @@ src/audio/
   velocity.ts            Velocity routing: what a step's velocity does besides loudness
   ratchet.ts             Ratchets: when a step's 2–4 quick hits start and end, and what they
                          play (the pad's note, or up or down the key's chord)
+  accent.ts              The Synth's Accent (louder, its filter and pitch sweeps further) and
+                         Slide (the next hit's pitch starting at this note), for both engines
+                         (see "The Synth's rows")
   limiter.ts             The output limiter at −1 dBFS (an AudioWorklet live, the same code on
                          the export's mix), see "Audio engine (live)"
   crusher.ts             The bit crusher (an AudioWorklet built from a Blob URL), see
@@ -773,6 +779,72 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   put while the pad sank. A browser test checks they're inside the pad, above its lip, and move
   4 px with a press.
 
+### The Synth's rows (Accent, Slide, Noise)
+- PR 160, the plan's item 42 (two rounds of mockups: in round 1, A was rows of caps with an LED as
+  Bass's were, B one row at a time with a switch, C slim strips whose keys draw what they do; the
+  maintainer picked C, with Bass matching it, a drag painting the keys, the phone one row at a time
+  as B (round 2's P1: a switch beside the pads, a strip under each row of 8; P2 put the switch over
+  the pads), Noise off the pad pop-up and Accent and Slide not in it). Under the Synth's pads,
+  three **strips** (`StepStrips.vue`, the `SYNTH ROWS` section of `DrumSequencer.vue`), each a
+  caption ("Accent · a harder hit", "Slide · into the next note", "Noise · which steps get noise")
+  over a key per step, lit while on, drawing what it does: a **›** for an accent, an **arc** into
+  the next step rising or falling with the notes for a slide (to the strip's edge at a line's end),
+  **specks** in the Noise card's colour for noise. Bass's strips are the same (Accent, Slide, Tie,
+  a bar for a tie; see "The Bass machine"), so both machines' accent is the one mark. A key is
+  `Accent on step 3`... (`aria-pressed`); a step that's off has its key dimmed, still settable.
+  **A press decides by the key it lands on** (on or off) and **a drag along the strip** sets every
+  key it crosses that way (the keys between two moves on one line too), as the pads paint; one undo
+  step (the pointer is held); Enter or Space on a focused key toggles it. They fill the room under
+  the pads that item 38 left, so the Step Sequencer card is still 321 px; under 640 px (pads in two
+  rows of 8) each strip is two lines of 8.
+- **Accent** (`src/audio/accent.ts`, both engines; `note.ts`'s `accent`): a harder hit, one fixed
+  amount (as the VEL switch: no knob): **3 dB louder** (`ACCENT_GAIN`, √2), its **filter envelope an
+  octave further** the way it goes (`accentFilterOctaves()`; with Env Amt at 0, an octave above the
+  cutoff, closing: a brighter strike; within ±5) and its **pitch sweep half as far again**
+  (`accentSemitones()`, within 48; no sweep stays none). Velocity still says how loud; Accent
+  changes the hit (Bass has both). In the MIDI file an accented step plays at **127**.
+- **Slide** (`slideFromHz()`, `slideStartCents()` in `accent.ts`): a step's Slide carries its note
+  into the next step when that step is on. **The next hit still strikes** (its own envelope), but
+  its pitch **starts on this step's note** (its last repeat's, for Up or Down: `lastHitHz()`) and
+  glides to its own over the **Pitch card's Decay** (the pitch sweep, starting from the last note
+  rather than from Amount: `applyPitchEnv()` with that start; a slide into the same note does
+  nothing). Not Tie (the Synth's notes decay: nothing to hold). Live, the engine keeps where the
+  last step slides to by a step count from Play (`slideInto` in `schedule()`), so it slides round
+  the bar's end and across the chain's patterns; the export works it out per bar from each bar's
+  pattern (`patternForBar()`), and in a **seamless loop** (the dialog's Loop, `state.loop`) bar 1's
+  first step slides from the last bar's last, as it plays looping; With tail, it has nothing before
+  it. A repeat's hits after the first don't slide. Previews and MIDI notes play neither.
+- **Noise**: which steps get noise, the noise mask (`noiseMask`, already the pattern slot's since
+  item 13), as the Noise card's pad buttons set it; its keys are lit only while the card is on
+  (what's heard). **A key set while the card is off turns it on with noise on that step alone**
+  (its Amount up to 25 % if it was 0: `setStepNoise()`), as the pad pop-up's Noise switch did
+  (PR 64; it went from the pop-up with item 42); while the card is off a note under the strip says
+  "the Noise card is off: a click turns it on".
+- **Saved** as the synth lane's `accents` and `slides` (lists of booleans, `LANE_FIELDS`) and in
+  each pattern slot's Rhythm track (`SLOT_FIELDS`); a project or a track saved before has none (all
+  off). File → New, the header's Reset and a **pattern preset** (or the Patterns dice) clear them
+  (`applyPattern()`; a pattern with accents or slides doesn't light its preset, `patternKey()`).
+  Move shifts and reverses them with their steps (see "Tap tempo and Move"); the Song dice carries
+  them into B–D with the rest of A's pattern. Share links include them. Sounds (presets) leave
+  them.
+- **On the phone** (round 2's P1; `PhoneLayout.vue`): beside the pads a **rows switch**, a column
+  of keys (a radiogroup "Synth rows": **ACC**, **SLIDE**, **NOISE**, each with its mark; Bass's
+  **ACC | SLIDE | TIE**, "Bass rows"), and under each row of 8 pads **that row's strip** (compact,
+  26 px; 24 on a phone under 325 px tall), so one row shows at a time (`rowPick`, not saved). The
+  pads show all of them as marks: **›** on an accented pad (Bass's ACC badge went for it),
+  **⤳** in the corner for a slide into a lit next step (Bass's **═** for a tie), **specks** for
+  noise. The hold sheets have no Accent, Slide, Tie or Noise (Bass's had Accent, Slide and Tie
+  until item 42). Nothing scrolls at 568 × 320 or 844 × 390. Under 700 px the pads' number and
+  wave icon are tucked closer to their corners (they touched at 568 px).
+- Unit tests (`accent.test.ts`: the amounts, where a slide starts, round the bar and in a loop,
+  from a repeat, MIDI 127; `move.test.ts`, `slots.test.ts`, `patterns.test.ts`, the snapshot round
+  trip). Browser tests: the strips (a click, a drag as one undo step, saved per slot, Shift and
+  Reverse, a pattern clearing them), the Noise strip (the card turned on for one step, a drag, no
+  Noise in the pop-up), an export with an accented hit about 3 dB louder and 127 in its MIDI file,
+  a slide starting an octave down and gliding up (exported, and live: −1200 cents on the
+  oscillator's detune, back to 0 at Decay / 4), and the phone's switch, strips and marks at
+  844 × 390 and 568 × 320.
+
 ### Pad settings (the ⋮ popover)
 - `PadSettingsPopover.vue`, opened by a pad's ⋮ (`openPadSettings()` in `DrumSequencer.vue`;
   a Bass pad's, `openBassPad()`). The same ⋮ again closes it, another pad's moves it there (the
@@ -794,7 +866,7 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
     tag names the wave, the hits and the noise ("Saw · ×3 ↑ · noise"). A drawing of what the pad
     plays, not a render. A click on it plays the pad, as a key does ("Hear A3").
   - Under it **the waves** as icon keys in one row (`WaveIcon`, `.sp-key`; Sample's while
-    there's a recording), then **Noise** (a toggle with an LED), **×1–×4** and what the repeats
+    there's a recording), then **×1–×4** (Noise, a toggle with an LED, before it until item 42) and what the repeats
     play as three dot keys (level, rising, falling: Same, Up ↑, Down ↓, greyed out at ×1), then
     **one octave of keys** with **◂ OCT ▸** caps at its ends (the same note an octave away, or
     the nearest one the pads can play there; greyed out at the range's ends). The chosen key is
@@ -808,16 +880,15 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   - On a touch screen (the desktop view on a phone) its keys are 32 px tall, the piano keys 76.
 - A click on a key or an arrow sets the pad's note at once, playing or not, and previews it
   as the pad plays it (`auditionPad(index, hz)` → `auditionNote()`): its own wave, its noise
-  switch (before PR 56 the preview always had noise) and its repeats (2–4 hits within a step
+  (before PR 56 the preview always had noise) and its repeats (2–4 hits within a step
   at the tempo, Up or Down stepping through the chord). Only while stopped: while playing, the pattern plays it, and a preview on top
   clashed (PR 56). Not while the synth lane is muted. The phone's note picker does the same.
-- Its Noise switch shows what's heard (PR 64): Off while the Noise card is off, whatever the
-  pad's own mask says, its name and title saying why ("Noise (the Noise card is off)"; a line of
-  text beside it until item 33). Turned on then, it turns the card on
-  with only that pad's noise on (`padNoiseEnabled` in `DrumSequencer.vue`; the mask before
-  couldn't be heard); one undo step. It emits only on a click, never from a watcher, so the
-  card switching while it's open can't write the mask. The phone's hold sheet has no noise
-  switch.
+- **No Noise switch since item 42** (PR 160, the maintainer's call): the Noise strip under the
+  pads sets it (see "The Synth's rows"), and Accent and Slide aren't in it either (the strips'
+  too). The screen's specks and its tag still show what's heard: noise only while the Noise card
+  is on and the pad's mask says so (`padNoiseHeard` in `DrumSequencer.vue`, its `noise` prop).
+  From PR 64 to item 42 it had a Noise switch that read Off while the card was off and, turned on
+  then, turned the card on with only that pad's noise on, as the strip's key does now.
 - Play / Stop (`data-keeps-pad-settings`) can be pressed without closing it, to hear the pad
   in the pattern; any other click outside closes it (PR 56).
 - A browser test (item 33) checks it opens under its pad with the nub at its middle, its size,
@@ -847,6 +918,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   (more than four), only those on a beat; with nothing on, the beats (`accentMask()` in
   `src/lib/noise/accents.ts`, unit-tested). `DrumSequencer` passes the pattern's steps and
   velocities to `NoiseModule` for it.
+- **The Noise strip** under the pads (item 42, see "The Synth's rows") sets the same mask a step
+  at a time, and turns the card on the same way (with that step's noise alone).
 
 ### Effect switches
 - Two pedals have a mini toggle (`PedalSwitch.vue`, `role="switch"`, in the corner right of
@@ -1329,11 +1402,13 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   (`comparableProject()`), so picking a slot from before Bass isn't an edit. A key or scale
   picked moves Bass's pitches too, in every slot, within its range. Share links include it.
 - **The pads** (`BassPads.vue`): SynthStepGrid (pitches × 4 for the pads' colours: Bass's
-  30–250 Hz would all be blue; its waves drawn as the bass's wave), the slide drawn under the
-  notes' names as an arc rising or falling to the next note and a tie as a bar, then three
-  rows of toggles (caps with an LED, `Accent on step 3`...), dimmed on a step that's off and
-  not carried into. A step's Slide and Tie are one or the other. Two rows of 8 under 640 px,
-  without the arcs. A pad's ⋮ opens the pad settings with only the note (`bassPad`,
+  30–250 Hz would all be blue; its waves drawn as the bass's wave), then three **strips**,
+  Accent, Slide and Tie (`StepStrips.vue`, the Synth's since item 42, see "The Synth's rows": a
+  key per step that draws what it does, `Accent on step 3`..., a drag painting them; until then
+  rows of caps with an LED, and the slide and tie drawn under the notes' names as an arc and a
+  bar, which the Slide and Tie keys draw now), dimmed on a step that's off and not carried into
+  (`toggleBassFlag()` in `src/lib/machines/bass.ts`). A step's Slide and Tie are one or the
+  other. Two rows of 8 under 640 px, the strips in two lines of 8. A pad's ⋮ opens the pad settings with only the note (`bassPad`,
   `BASS_MIN_HZ`–`BASS_MAX_HZ`; a key previews it while stopped). The header's Reset
   resets the chosen machine's (Bass: every step off, A1, no accent, slide or tie); no Repeats
   brush for Bass. The header says "Step Sequencer · Bass" (or · Rhythm), its
@@ -1385,10 +1460,13 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   there's no room for their names (under 720 px until PR 134; their full names at every width
   since item 22, see "Phone mode"), so the bar still fits at 568 px. While
   Bass is chosen (`phoneCtx.lane` is Bass's lane, `PhoneLayout`'s `lane`):
-  - **Pads**: Bass's pads, the tiny pads too, an **ACC** badge on an accented step and a mark
-    in the corner for what it does to the next step, **⤳** (slides into it) or **═** (tied
-    through it). A hold opens the note sheet with notes in Bass's range (30–250 Hz), Velocity,
-    and **Accent**, **Slide** and **Tie** (one or the other of the last two) in Repeats' place.
+  - **Pads**: Bass's pads, the tiny pads too, the Synth's accent mark (**›**, item 42; an **ACC**
+    badge until then) on an accented step and a mark in the corner for what it does to the next
+    step, **⤳** (slides into it) or **═** (tied through it). Beside the pads the rows' switch,
+    **ACC | SLIDE | TIE**, and under each row of 8 its strip (item 42, as the Synth's: see "The
+    Synth's rows"). A hold opens the note sheet with notes in Bass's range (30–250 Hz) and
+    Velocity (its Accent, Slide and Tie buttons, in Repeats' place, went in item 42: the strips
+    have them).
     The Sound and Pattern steppers and their dice are Bass's presets (`chooseBassSound()`...);
     Octave, Shift, Reverse and Humanize (the Edit sheet) move Bass's pads (`onEditOctaveShift`, `onEditMove`).
     The four macros are **Cutoff, Reso, Env, Decay** (Bass's own settings).
@@ -2129,7 +2207,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   section of `DrumSequencer.vue`; `src/lib/patterns/slots.ts` (unit-tested).
 - **A slot holds the pattern**: which steps are on, their velocities, pitches, repeats and what
   the repeats play, and since PR 131 (the plan's item 13) **the pads' waves and which pads get
-  noise** (the noise mask) (`SLOT_FIELDS`, and the track's `noise`). A wave tile, Random, a
+  noise** (the noise mask) (`SLOT_FIELDS`, and the track's `noise`), and since item 42 the steps'
+  **Accent and Slide** (`accents`, `slides`; a track saved before has none). A wave tile, Random, a
   pad's ⋮ menu, a new recording, the Noise card's pad buttons and Move change the slot showing;
   **a sound preset (and the Sounds dice) puts its wave on every slot's pads** (`setSlotWaves()`
   in `applyPreset()`), leaving their noise. The rest of the sound, the Noise card's switch,
@@ -2515,9 +2594,10 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   so); Reverse plays the pattern backwards. Until PR 102 they were bare arrows (↑ ↓, then
   ◂ ⇄ ▸) on two rows of 19 px caps, and the shifts were called "Rotate left / right", which
   didn't say what they did. In a narrow card (under 340 px, a phone's width) the five sit on
-  one row. Each pad's step, velocity, pitch, wave, repeats and what they play, and its noise
-  move together (`MOVED_LANE_FIELDS` and `moveList()` in `src/lib/patterns/move.ts`,
-  unit-tested; `movePattern()` in `DrumSequencer.vue`; the code still says left / right);
+  one row. Each pad's step, velocity, pitch, wave, repeats and what they play, its accent and
+  its noise move together (`MOVED_LANE_FIELDS` and `moveList()` in `src/lib/patterns/move.ts`,
+  unit-tested; a slide (`LINKED_LANE_FIELDS`, `moveLinks()`), reversed, joins the step before,
+  which comes after, so it joins the same two notes, as Bass's slides and ties; `movePattern()` in `DrumSequencer.vue`; the code still says left / right);
   one undo step. The octave caps move every pad, as the phone's do (PR 98: their **Active
   Pads Only** toggle moved only the pads that are on, and read as if it applied to the others
   too; it went). The phone's Pads page has them too, in its Edit sheet since item 23, named
@@ -2600,7 +2680,9 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   normal layout), `DrumSequencer.vue` hides its layout (`v-show`, so the screen's canvases and
   the desktop panels stay mounted) and shows `PhoneLayout.vue`, fixed over the whole page: one
   screen, no scrolling.
-  - **Pads** page (the tab was "Play" until PR 48, which read like a play button): the 16 pads in two rows of 8 (a tap turns a step on or off; a finger drawn
+  - **Pads** page (the tab was "Play" until PR 48, which read like a play button): the 16 pads in
+    two rows of 8, with the machine's rows' switch beside them and that row's strip under each
+    row of 8 (item 42, see "The Synth's rows") (a tap turns a step on or off; a finger drawn
     across pads paints them all the way the first one went, on or off, as a drag does on the
     desktop: the pad a touch began on lets go of its pointer capture, and the pads' container
     finds the pad under the finger; a hold, 400 ms, opens its note: 16 notes of the Melody
@@ -2820,7 +2902,7 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   taller, their buttons 70 px wide (56 until PR 149 moved Play into the rail); narrower, they share a row of their own under the knobs; on phones one is under the
   other. Sounds were called Presets until PR 41; the code still calls them presets.
 - A pattern sets the synth lane's pattern only: which steps are on, their velocities, pitches
-  and repeats (ratchets). Never the sound, the pads' waves, which steps get noise, the key,
+  and repeats (ratchets), with no Accent or Slide (item 42). Never the sound, the pads' waves, which steps get noise, the key,
   tempo, swing, volume or Melody Maker. Its notes are semitones from the key's root in the
   pads' octave (`currentDefaultHz`: A3 by default), folded by octaves into the pads' 100–2000
   Hz (`applyPattern()` in `src/lib/patterns/patterns.ts`); off steps get the root, full
@@ -2933,7 +3015,7 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   browser test sums them sample for sample. A stem that's silent, its effect off, is left out;
   dry is always there. With the tail, every file ends where the last of them fades, so they
   line up); a **MIDI file** (`src/lib/export/midi.ts`: type 0, 480 ticks a quarter, tempo and
-  4/4, each step's nearest note and velocity, swing and ratchets timed as the audio, a note
+  4/4, each step's nearest note and velocity (an accented step at 127, item 42), swing and ratchets timed as the audio, a note
   lasting until the next hit less a tick; fine tuning in cents is lost); a **one-shot**: one
   full-velocity hit of the sound on the main wave at a chosen note, effects included, trimmed
   where it fades (6 s at most), for a sampler or drum rack. Its note defaults to the key's root
@@ -3074,8 +3156,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
 - The JSON import/export format is `{ version, projectId, meta, data }`, validated by
   `validateAndMigrate()`, which also checks every project loaded from IndexedDB. It only
   checks the types of `data.meta.name`, `data.selectedWaveform` and each lane's fields
-  (`LANE_FIELDS`, including the synth lane's `ratchets`, a list of numbers, and `repeatNotes`, a
-  list of strings); other sections are free-form, and unknown fields are kept, so a new
+  (`LANE_FIELDS`, including the synth lane's `ratchets`, a list of numbers, `repeatNotes`, a
+  list of strings, and `accents` and `slides`, lists of booleans, item 42); other sections are free-form, and unknown fields are kept, so a new
   parameter needs no change there. A file that fails the check is refused as a whole
   ("Import failed"), and the console says which field was wrong.
 - If you add a parameter: add its ref to `projectState` in `DrumSequencer.vue` (and the
@@ -3276,8 +3358,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   auto`; centred until item 38, so Synth → Bass moved the pads 64 px), **every machine's first row
   75 px from the card's top** (item 38): where the Synth's and Bass's pads are under their ⋮ and
   step numbers, Drums' cells (its grid 11 px shorter at the bottom, so the card stays 321 px) and
-  Drift's plates (`data-machine` on `.step-card__grid`); the room under the Synth's pads is for its
-  rows (item 42). So switching machines doesn't move the rail, its screens or anything under the card; from
+  Drift's plates (`data-machine` on `.step-card__grid`); the room under the Synth's pads holds its
+  rows (item 42, the card still 321 px). So switching machines doesn't move the rail, its screens or anything under the card; from
   1200 px `.ds-sound` is at least `--sound-h` (763 px, Rhythm's three rows), so Sound and Compose
   keep their size too (Bass's, Drums' and Drift's Sound grids are `auto 1fr auto`: the middle row
   grows). **The Effects card is one width on every machine** (item 38): Rhythm's, half the section
@@ -3479,8 +3561,8 @@ first, as every sound item: Claude can't hear), rows under the pads (mockups fir
 sounds and importing patterns, all before the major upgrades. Its first items were 37 (Drift's
 fixes: the Depth knobs that moved, Swell's Rate keys, its chord names cut in the rail, its
 presets' previews), PR 155, 38 (desktop polish and a steady layout), PR 156, 39 (Duck and
-the grains, by ear), PR 157, 40 (Pulse per pattern), PR 158, and 41 (Drift's sounds again, by
-ear), PR 159.
+the grains, by ear), PR 157, 40 (Pulse per pattern), PR 158, 41 (Drift's sounds again, by
+ear), PR 159, and 42 (the Synth's rows), PR 160.
 
 **The maintainer's brainstorm after PR 143** (agreed in PR 144's chat): a "quantum" brainstorm
 (Claude's review of the maintainer's physics words as synth and sequencer features, with what
@@ -3493,22 +3575,10 @@ variations), PR 151, 35 (the Song dice), PR 152, and 36 (an audition page of the
 sounds: Wave ↔ particle on Drift was built, PR 154; Spiral, Collider and Chirp dropped, ψ a
 Maybe), PR 154.
 
-42. **The Synth's rows** (mockups first): under its pads, as Bass's (caps with an LED per step),
-    - **Accent**: a harder hit, a little louder, its filter envelope and pitch sweep further; one
-      fixed amount, as the VEL switch, no knob. Velocity says how loud, Accent changes the hit
-      (Bass has both); an accent row is a drum machine's, so it suits the percussion core.
-    - **Slide**: into the next note, as Bass's, but each hit still strikes: the next note's pitch
-      starts from this one and glides to its own over the Pitch card's Decay (the pitch sweep
-      starting from the last note rather than from Amount).
-    - **Noise**: which pads get noise (the noise mask, today in the Noise card's buttons and each
-      pad's pop-up; already saved per pattern); a click turns the Noise card on, as its buttons do.
-    On the phone, in the hold sheet and as marks on the pads, as Bass's. Not Tie (the Synth's
-    notes decay). Flam (a grace hit just before) and Chance (as the Drums' steps) were the
-    alternatives.
-43. **Drift's rows** (mockups first, with 42's): under its bars, **Strike** (the bar starts its
-    notes again, even those the bar before held: a Hold progression struck every bar pulses, and
-    Motion's Swell swells at each struck bar) and **Lift** (that bar an octave up, for the top of
-    a phrase); saved with its bars, both engines.
+43. **Drift's rows** (mockups first, from item 42's strips): under its bars, **Strike** (the bar
+    starts its notes again, even those the bar before held: a Hold progression struck every bar
+    pulses, and Motion's Swell swells at each struck bar) and **Lift** (that bar an octave up, for
+    the top of a phrase); saved with its bars, both engines.
 44. **Load a sound from a file**: a file dropped (or picked) on the Sample strip or a Drums slot,
     trimmed and kept as a recording is (a few seconds at most: it's saved in the project); offline,
     any library. Instead of a dice that fetches random sounds from an online library (the
@@ -3562,8 +3632,8 @@ Maybe (the maintainer's answer in the review, or earlier; ask before starting on
   Sounds dice as sixteen one-shots.
 - **Slide and Tie per step** (a pad's ⋮ menu): Slide glides into the next note, Tie holds a
   note through the next step. The Acid preset and the Bass machine want them. (The Bass machine
-  has both; the Synth's Slide is planned now as a row under its pads, item 42; its Tie was
-  turned down: its notes decay, there's nothing to hold.)
+  has both; the Synth's Slide is a row under its pads since item 42; its Tie was turned down:
+  its notes decay, there's nothing to hold.)
 - **Last step:** a pattern length of 1–16 (a marker dragged along the pads); 12 steps is 3/4.
 - **Word seed:** a word typed seeds both dice, so the same word always gives the same sound and
   pattern; maybe four sliders that steer the roll (dark–bright, soft–hard, sparse–busy,
@@ -3880,6 +3950,7 @@ Done:
 | 157 | Duck and the grains, by ear (the plan's item 39; an audition page of the app's own exports, two rounds): Pulse's Depth is in dB ((1 − Depth)²: 50 % is −12 dB, it was −6) for Duck and the gates; **Duck** stays down for 30 % of the way to the next hit, then eases back up, full just before it (it was most of the way back within 180 ms, which the kick hid), dips on every beat when Drums' slot 1 has no step on, and dips the reverb's return too (every machine's reverb), so its tail doesn't fill the dip; a **1/32** gate on Pulse; **Fine** grains evenly spread (at random times they clumped and left gaps; grids on the tempo sounded like Pulse); **Drops** in runs on the bars (`src/audio/driftSpin.ts`): **Spin** (a roulette ball slowing to rest), **Bounce** (a dropped ball) or **Rise** (faster and louder into the next run), every 1, 2 or 4 bars or each new chord, keys under Wave ↔ particle, the same live and exported. |
 | 158 | Pulse per pattern (the plan's item 40): each pattern A–D keeps the Drift machine's Pulse (its mode and Depth), as the Synth's waves and noise (item 13): the keys and Depth edit the pattern showing, whose letter the caption shows ("Pulse · A"), a slot never used plays Off, Copy copies it, the chain switches it at the bar line, and the export plays each bar's; a Drift sound and its dice set every pattern's; a project saved before gives every slot the Pulse it had. The Song dice gives each its own while Drift holds a chord: a breakdown none, a build a 1/16 gate, a drop (Two chords, Build & drop) Duck. Drift's chords stay the project's, Motion the sound's. Also: Play's first bar starts 50 ms ahead of the audio clock (it started at "now", so its first notes sounded a block or two late now and then; Record a take's test caught it on the Checks). |
 | 159 | Drift's sounds again, by ear (the plan's item 41), picked from an audition page of the app's own renders (eight sounds, each as it was and in new versions): the six differ from one another and use what Drift gained since they were made. **Strings** keeps its Swell with Low root (a cello under it), **Haze** its Wander with Fine grains (35 %), **Glass** goes an octave up with Drops spinning every bar (60 %), **Tide** keeps its Sweep an octave down with Low root; **Pump** (Duck at 75 %, Low root) and **Trance** (a 1/16 gate, Open, a 4-bar filter sweep) replace Choir and Dust. A project saved with their sound keeps it. |
+| 160 | The Synth's rows (the plan's item 42; option C of two rounds of mockups, the phone's P1): under the Synth's pads, three strips whose keys draw what they do, **Accent** (a harder hit: 3 dB louder, its filter envelope an octave further and its pitch sweep half as far again; 127 in the MIDI file), **Slide** (the next hit still strikes, its pitch starting on this note and gliding to its own over the Pitch card's Decay) and **Noise** (which steps get noise; a key set while the Noise card is off turns it on for that step alone); a press and a drag paint them, one undo step; saved per pattern slot, moved by Shift and Reverse, cleared by a pattern; both engines (`src/audio/accent.ts`), a seamless loop's first step sliding from its last. Bass's Accent, Slide and Tie rows are the same strips. The pad pop-up lost its Noise switch. On the phone a switch beside the pads (ACC \| SLIDE \| NOISE, Bass's ACC \| SLIDE \| TIE) shows one row's strip under each row of 8, the pads marked (›, ⤳, specks); Bass's hold sheet lost its Accent, Slide and Tie. |
 | 141 | The phone's Pads page (the plan's item 23; option B of three mockups): its right-hand column's controls 44 px tall (40 on a phone 320 px tall; 19 to 28 px buttons before), the steppers' arrows on every phone; a **channel strip** at its top, the same on every machine: the LED and name (on / off), a Level slider, the meter; Oct, Shift, Reverse and Humanize (Drift: Bars and Copy) in an **Edit** sheet with big named buttons. The top bar no longer moves when the page changes: the scope and the tiny pads are both 70 px wide (the maintainer's catch). |
 | 140 | The phone's menu and tabs (the plan's item 22; option C of three mockups, the tabs the maintainer's idea): ☰ at the top bar's left end opens the menu as the whole screen: the name, Save and ✕ on top, eight big tiles (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view, Reset…) over the theme, and the saved projects beside them, always shown (a tap opens one, 🗑 deletes); no more File menu inside a drawer. The scope shows on the Pads page only and the tiny pads on the others, and the tabs are tighter, so they read Pads, Sound, Mod, FX, Key at every width (P S M F K on smaller phones before), with an icon beside each on the larger phones. |
 | 139 | Drift's Octave and Voicing (the plan's item 21): Octave −1 / 0 / +1 moves the chord; Voicing Close (as the plates stack, as before), Open (every other note an octave up) or Low root (the chord's root doubled an octave down); both engines, the previews and the MIDI file, by runs of pitches so a shared note still carries on; keys in a "Chord" group beside In bars; saved with Drift's sound (older projects: 0, Close), drawn last by the dice. |

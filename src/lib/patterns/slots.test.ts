@@ -21,6 +21,7 @@ describe('pattern slots', () => {
 		expect(slot.tracks[0]).toEqual({
 			machine: 'rhythm', steps: l.steps, velocities: l.velocities, pitches: l.pitches,
 			ratchets: l.ratchets, repeatNotes: l.repeatNotes, waveforms: l.waveforms, noise,
+			accents: Array(16).fill(false), slides: Array(16).fill(false),
 		});
 		noise[0] = false;
 		expect((slot.tracks[0] as RhythmTrack).noise![0]).toBe(true);
@@ -85,6 +86,8 @@ describe('pattern slots', () => {
 		expect(slots[0]!.tracks[0]).toEqual({
 			machine: 'rhythm', steps: [true, false, false, false], velocities: [1, 1, 1, 1],
 			pitches: [220, 300, 220, 220], ratchets: [4, 1, 1, 1], repeatNotes: ['up', 'same', 'same', 'same'],
+			// Accent and Slide (item 42): a slot saved before has none
+			accents: [false, false, false, false], slides: [false, false, false, false],
 		});
 		expect(slots.slice(1)).toEqual([null, null, null]);
 		expect(slotsFrom(undefined, 16, 220)).toEqual(emptySlots());

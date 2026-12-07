@@ -4,8 +4,10 @@
      the pad when there's no room below). A small screen draws what the pad plays: its note in
      its pad's colour, the Hz, and a burst of its wave per hit (rising or falling for Up or
      Down, specks for noise); a click on it plays the pad. Under it the waves as icon keys,
-     Noise, Repeats ×1–×4 and what they play (dot keys: level, rising, falling), and one octave
-     of keys with ◂ OCT ▸ at its ends. A Bass pad gets the screen and the keys only.
+     Repeats ×1–×4 and what they play (dot keys: level, rising, falling), and one octave of keys
+     with ◂ OCT ▸ at its ends. A Bass pad gets the screen and the keys only. Its Noise switch
+     went with the plan's item 42: the Noise strip under the Synth's pads sets which steps get
+     noise (and the pop-up gets no Accent or Slide either: they're strips too).
      The note is picked from the keys: no Fine knob and no Hz box since item 33 (nothing used
      them), so a pad sits on a note; a pad an older project tuned between notes keeps its
      pitch until a key is clicked.
@@ -83,12 +85,8 @@
                     </button>
                 </div>
                 <div class="pp-line">
-                    <button v-if="showNoise" type="button" class="hw-cap hw-cap-sm hw-led-left pp-noise" :class="{ on: noiseLocal }"
-                        :aria-pressed="noiseLocal" :aria-label="noiseCardOff ? 'Noise (the Noise card is off)' : 'Noise'"
-                        :title="noiseCardOff ? 'Noise: the Noise card is off (on turns it on, for this pad only)' : 'Noise on this pad'"
-                        @click="toggleNoise">Noise</button>
                     <!-- Ratchet: the step plays 1–4 quick hits within its time (src/audio/ratchet.ts) -->
-                    <div v-if="showRepeats" class="pp-sw" role="group" aria-label="Repeats"
+                    <div v-if="showRepeats" class="pp-sw pp-grow" role="group" aria-label="Repeats"
                         title="Repeats: quick hits within the step (a roll or stutter)">
                         <button v-for="n in RATCHET_COUNTS" :key="n" type="button" class="sp-key" :class="{ on: ratchet === n }"
                             :aria-pressed="ratchet === n" @click="emit('update:ratchet', n)">×{{ n }}</button>
@@ -157,9 +155,7 @@ const props = withDefaults(defineProps<{
     wave?: PadWave; // no wave keys when not given (a Bass pad)
     screenWave?: string; // what the screen draws without a pad wave: the Bass machine's
     hasSample?: boolean; // a recording exists: Sample is one of the waves (sample.ts)
-    noiseEnabled?: boolean;
-    // The Noise card is off: no pad has noise, so the switch reads Off and says why
-    noiseCardOff?: boolean;
+    noise?: boolean; // the pad's noise is heard (the screen's specks; set from the Noise strip)
     ratchet?: number; // hits per step, 1–4; no Repeats when not given
     repeatNotes?: RepeatNotes; // what the repeats play; none when not given
     // A Drums step (item 34): its variations, the hit's picture (peaks 0–1) and its row's colour
@@ -172,7 +168,6 @@ const emit = defineEmits<{
     (e: 'update:open', v: boolean): void;
     (e: 'update:hz', v: number): void;
     (e: 'update:wave', v: PadWave): void;
-    (e: 'update:noiseEnabled', v: boolean): void;
     (e: 'update:ratchet', v: number): void;
     (e: 'update:repeatNotes', v: RepeatNotes): void;
     (e: 'close'): void;
@@ -295,13 +290,8 @@ watch(() => props.wave, (v) => { if (v) waveLocal.value = v; });
 const waveChoices = computed<PadWave[]>(() =>
     props.hasSample || props.wave === SAMPLE_WAVE ? [...WAVE_IDS, SAMPLE_WAVE] : [...WAVE_IDS]);
 function setWave(w: PadWave): void { waveLocal.value = w; emit('update:wave', w); }
-const showNoise = computed(() => typeof props.noiseEnabled === 'boolean');
 const showRepeats = computed(() => typeof props.ratchet === 'number');
-// Shown from the prop, emitted only on a click: an echo from a watcher would write the pad's
-// mask whenever the Noise card is switched while this is open
-const noiseLocal = computed<boolean>(() => !!props.noiseEnabled);
-function toggleNoise(): void { emit('update:noiseEnabled', !noiseLocal.value); }
-const noiseHeard = computed(() => (drum.value ? props.drumStep!.chance < 100 || props.drumStep!.ghost : !bass.value && noiseLocal.value));
+const noiseHeard = computed(() => (drum.value ? props.drumStep!.chance < 100 || props.drumStep!.ghost : !bass.value && !!props.noise));
 // A Drums step's hits: its picture once per repeat, as loud as the step (a ghost 30 %)
 const drumPaths = computed(() => {
     const d = props.drumStep;
@@ -553,6 +543,11 @@ const tag = computed(() => {
 
 .pp-grow .sp-key {
     flex: 1;
+}
+
+/* Repeats: their keys take the row (the Noise switch's room before item 42) up to the dots */
+.pp-grow + .pp-notes {
+    margin-left: 6px;
 }
 
 .pp-ghost {

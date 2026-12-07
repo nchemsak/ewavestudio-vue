@@ -131,6 +131,8 @@ export async function buildExportFiles(
 	};
 	// Drift: a seamless loop carries its held notes round the loop's end
 	if (state.drift) state = { ...state, drift: { ...state.drift, loop: o.ending === 'loop' } };
+	// A seamless loop: the Synth's last step slides into the first (accent.ts)
+	state = { ...state, loop: o.ending === 'loop' };
 	const names = exportNames({ project: meta.project, bpm: state.bpm, key: meta.key, bars, ending: o.ending, chain });
 	const loopFrames = barFrames(bars, state.bpm, sr);
 	const seconds = loopFrames / sr + state.tailSeconds;
@@ -199,7 +201,7 @@ export async function buildExportFiles(
 			data: patternToMidi({
 				bpm: state.bpm, swing: state.swing, stepsCount: state.stepsCount, bars, barPatterns: state.barPatterns,
 				active: state.pattern.active, velocities: state.pattern.velocities,
-				pitches: state.pattern.pitches, ratchets: state.pattern.ratchets,
+				pitches: state.pattern.pitches, ratchets: state.pattern.ratchets, accents: state.pattern.accents,
 				repeatNotes: state.pattern.repeatNotes, repeatChord: state.pattern.repeatChord, name: meta.project,
 				bass: state.bass && { pattern: state.bass.pattern, barPatterns: state.bass.barPatterns },
 				drums: state.drums && { rows: state.drums.rows, barRows: state.drums.barRows, muted: state.drums.slots.map((sl) => sl.muted), notes: state.drums.slots.map((sl) => sl.note) },

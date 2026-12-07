@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { moveList, moveSource, MOVED_LANE_FIELDS } from './move';
+import { moveList, moveLinks, moveSource, MOVED_LANE_FIELDS, LINKED_LANE_FIELDS } from './move';
 
 const bar = Array.from({ length: 16 }, (_, i) => i);
 
@@ -27,6 +27,17 @@ describe('Move (rotate and reverse)', () => {
 		expect(moveSource('right', 0, 32)).toBe(31);
 	});
 	it('names every per-step list of the synth lane', () => {
-		expect([...MOVED_LANE_FIELDS].sort()).toEqual(['pitches', 'ratchets', 'repeatNotes', 'steps', 'velocities', 'waveforms']);
+		expect([...MOVED_LANE_FIELDS, ...LINKED_LANE_FIELDS].sort()).toEqual(['accents', 'pitches', 'ratchets', 'repeatNotes', 'slides', 'steps', 'velocities', 'waveforms']);
+	});
+
+	it('a slide reversed joins the same two notes (the step before, which comes after)', () => {
+		// a slide from step 2 into 3 (indexes 1 → 2); reversed, steps 3 and 2 are 14 and 15, the slide on 14
+		const slides = Array.from({ length: 16 }, (_, i) => i === 1);
+		expect(moveLinks(slides, 'reverse')!.flatMap((s, i) => (s ? [i] : []))).toEqual([13]);
+		// shifted, it moves with its step
+		expect(moveLinks(slides, 'right')!.flatMap((s, i) => (s ? [i] : []))).toEqual([2]);
+		// the last step's slide (into the next bar's first) stays round the end
+		const last = Array.from({ length: 16 }, (_, i) => i === 15);
+		expect(moveLinks(last, 'reverse')!.flatMap((s, i) => (s ? [i] : []))).toEqual([15]);
 	});
 });

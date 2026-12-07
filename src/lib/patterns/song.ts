@@ -209,6 +209,7 @@ function rhythmPart(a: RhythmTrack, p: SongPart, ctx: SongContext): RhythmTrack 
 	const n = a.steps.length;
 	const t: RhythmTrack = {
 		...a, steps: [...a.steps], velocities: [...a.velocities], ratchets: [...a.ratchets], repeatNotes: [...a.repeatNotes],
+		accents: [...(a.accents ?? a.steps.map(() => false))], slides: [...(a.slides ?? a.steps.map(() => false))],
 		pitches: moveToChord(a.pitches, p.degree, rootPc, steps, min, max),
 		...(a.waveforms ? { waveforms: [...a.waveforms] } : {}),
 		...(a.noise ? { noise: [...a.noise] } : {}),
@@ -220,7 +221,7 @@ function rhythmPart(a: RhythmTrack, p: SongPart, ctx: SongContext): RhythmTrack 
 		// of the scale away, ending on the chord's root
 		const half = Math.floor(n / 2);
 		if (!t.steps.slice(half).some(Boolean)) {
-			for (const f of ['steps', 'velocities', 'pitches', 'ratchets', 'repeatNotes', 'waveforms', 'noise'] as const) {
+			for (const f of ['steps', 'velocities', 'pitches', 'ratchets', 'repeatNotes', 'waveforms', 'noise', 'accents', 'slides'] as const) {
 				const list = t[f] as unknown[] | undefined;
 				if (list) for (let i = half; i < n; i++) list[i] = list[i - half];
 			}

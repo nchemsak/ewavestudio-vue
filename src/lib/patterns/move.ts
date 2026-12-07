@@ -19,4 +19,14 @@ export function moveList<T>(list: readonly T[] | null | undefined, kind: MoveKin
 }
 
 /** The per-step lists of a lane that move together */
-export const MOVED_LANE_FIELDS = ['steps', 'velocities', 'pitches', 'waveforms', 'ratchets', 'repeatNotes'] as const;
+export const MOVED_LANE_FIELDS = ['steps', 'velocities', 'pitches', 'waveforms', 'ratchets', 'repeatNotes', 'accents'] as const;
+
+/** The lists that join a step to the next (a slide; Bass's tie too): shifted as the others, but
+ * reversed, a link joins the step before, which comes after, so it joins the same two notes */
+export const LINKED_LANE_FIELDS = ['slides'] as const;
+
+export function moveLinks<T>(list: readonly T[] | null | undefined, kind: MoveKind): T[] | null | undefined {
+	if (!list || kind !== 'reverse') return moveList(list, kind);
+	const n = list.length;
+	return list.map((_, i) => list[(2 * n - 2 - i) % n]);
+}

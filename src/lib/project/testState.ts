@@ -31,7 +31,7 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 	const selectedKeyRoot = ref<KeyRoot>('C');
 	const globalOctaveOffset = ref(2);
 	const instruments = ref<Instrument[]>([
-		lane('synth-voice', 'synth', { pitches: Array(STEPS).fill(1), waveforms: Array(STEPS).fill('square'), ratchets: Array(STEPS).fill(2), repeatNotes: Array(STEPS).fill('same') }),
+		lane('synth-voice', 'synth', { pitches: Array(STEPS).fill(1), waveforms: Array(STEPS).fill('square'), ratchets: Array(STEPS).fill(2), repeatNotes: Array(STEPS).fill('same'), accents: Array(STEPS).fill(false), slides: Array(STEPS).fill(false) }),
 	]);
 	const noiseMask = ref<boolean[]>(Array(STEPS).fill(false));
 	const resize = <T,>(arr: T[], fill: T) =>
@@ -164,6 +164,9 @@ export function changeEverything(st: ProjectState) {
 	synth.waveforms = synth.waveforms!.map((_, i) => (i % 2 ? 'triangle' : 'square'));
 	synth.ratchets = synth.ratchets!.map((_, i) => (i % 4) + 1);
 	synth.repeatNotes = synth.repeatNotes!.map((_, i) => ['same', 'up', 'down'][i % 3]);
+	// Accent and Slide (the plan's item 42)
+	synth.accents = synth.accents!.map((_, i) => i % 3 === 0);
+	synth.slides = synth.slides!.map((_, i) => i % 5 === 1);
 	// The Bass machine
 	const bs = st.bass.sound;
 	bs.wave.value = 'square'; bs.sub.value = 0.2; bs.cutoff.value = 900; bs.resonance.value = 0.9; bs.envAmount.value = 1.5;
@@ -206,6 +209,8 @@ export function changeEverything(st: ProjectState) {
 	b.pitches = b.pitches.map((_, i) => 200 + 10 * i);
 	b.ratchets = b.ratchets.map((_, i) => (i % 2) + 1);
 	b.repeatNotes = b.repeatNotes.map((_, i) => (i % 2 ? 'up' : 'same'));
+	b.accents = b.accents.map((_, i) => i % 4 === 2);
+	b.slides = b.slides.map((_, i) => i === 7);
 	// Its own waves and noise (the plan's item 13)
 	b.waveforms = b.steps.map((_, i) => (i % 2 ? 'square' : 'glass'));
 	b.noise = b.steps.map((_, i) => i % 4 !== 1);

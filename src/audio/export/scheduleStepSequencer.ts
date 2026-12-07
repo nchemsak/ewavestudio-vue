@@ -13,6 +13,7 @@ import { playNote, type NoteWiring, type VoiceSettings } from "../note";
 import { generateReverbIR } from "../reverb/generateIr";
 import { DEFAULT_SWELL, isSwell, nextHitGaps, pedalHitSteps, revIrSeconds, revKey, reverseIrChannels, stepTime, swellSeconds } from "../reverb/reverse";
 import { ratchetHits, ratchetPitches, stepSpan } from "../ratchet";
+import { slideFromHz } from "../accent";
 import { createCrusher } from "../crusher";
 import { createPingPong } from "../pingPong";
 import { createTape, tapeSettings, type TapeMode } from "../tape";
@@ -35,6 +36,8 @@ export type StepPattern = {
 	repeatNotes?: string[]; // per step: what the hits play, 'same' | 'up' | 'down' (ratchet.ts)
 	repeatChord?: number[]; // the key's chord, pitch classes, which Up/Down step through
 	noise?: boolean[]; // per step: may it add noise? (a chain's bar, its slot's; missing: synth.noise.mask)
+	accents?: boolean[]; // per step: a harder hit (accent.ts, the plan's item 42)
+	slides?: boolean[]; // per step: the next hit glides from this step's note (accent.ts)
 };
 
 /** The pattern bar `bar` plays: the chain's, or the one pattern */
@@ -51,6 +54,9 @@ export type StepSequencerState = {
 	channelVolume: number;        // 0..1
 
 	pattern: StepPattern;
+	// A seamless loop (the Export dialog's Loop): bar 0 follows the last bar, so a Synth step's
+	// Slide on the last step glides into bar 0's first (accent.ts)
+	loop?: boolean;
 	// The chain (PR 111): one pattern per bar, bar b playing barPatterns[b % length]; without
 	// it every bar plays `pattern`
 	barPatterns?: StepPattern[];
@@ -775,6 +781,10 @@ export function scheduleStepSequencer(
 		// One note, or a ratchet's 2–4 quick hits within the step, as in the live engine
 		const span = stepSpan(stepIndex, state.stepsCount, stepDuration, clamp01(state.swing));
 		const hitHz = ratchetPitches(freq, pat.ratchets?.[stepIndex], pat.repeatNotes?.[stepIndex], pat.repeatChord ?? []);
+		// Accent: every hit of the step; Slide: the first hit glides from the step before's last,
+		// as live (the bar before's, round the chain; bar 0's first from the last bar's in a loop)
+		const accent = !!pat.accents?.[stepIndex];
+		const slideFrom = slideFromHz((b) => patternForBar(state, b), bar, stepIndex, state.stepsCount, bars, !!state.loop);
 		ratchetHits(t, span, pat.ratchets?.[stepIndex]).forEach((hit, k) => playNote(state.synth, {
 			freq: hitHz[k] ?? freq,
 			amp: baseVel * chanVol,
@@ -783,6 +793,8 @@ export function scheduleStepSequencer(
 			wave,
 			addNoise: padNoiseOn,
 			maxDuration: hit.maxDuration,
+			accent,
+			slideFromHz: k === 0 ? slideFrom : null,
 		}, noteWiring));
 	}
 	}

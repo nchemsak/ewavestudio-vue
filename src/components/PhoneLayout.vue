@@ -81,22 +81,42 @@
 								:vel="row.velocities[i] ?? 1" :seed="+k * 31 + i" /></button>
 					</div>
 				</div>
+				<!-- The Synth's and Bass's pads (the plan's item 42, option P1 of two mockups): a switch down
+					 the left side picks one of the machine's rows (Accent, Slide, and Noise or Tie), shown as
+					 a strip under each row of 8 pads (StepStrips, the desktop's), a finger drawn along it
+					 painting it; the pads show all of them as marks: › an accent, ⤳ a slide, ═ a tie, specks
+					 for noise -->
 				<div v-else class="pl-pads" role="group" aria-label="Steps" @pointermove="padMove">
+					<div class="pl-lanes" role="radiogroup" :aria-label="bass ? 'Bass rows' : 'Synth rows'">
+						<button v-for="l in rowKeys" :key="l.id" type="button" role="radio" class="pl-lane" :class="[l.kind, { on: rowShown === l.id }]"
+							:aria-checked="rowShown === l.id ? 'true' : 'false'" :aria-label="l.label" @click="rowPick = l.id">
+							<svg v-if="l.kind === 'accent'" viewBox="0 0 12 10" aria-hidden="true"><path d="M2 1 L10 5 L2 9" /></svg>
+							<svg v-else-if="l.kind === 'slide'" viewBox="0 0 24 12" aria-hidden="true"><path d="M2 10 C 9 10, 13 3, 20 3" /><path d="M16 0 L21 3 L16 6" /></svg>
+							<svg v-else-if="l.kind === 'tie'" viewBox="0 0 24 12" aria-hidden="true"><path class="thick" d="M3 6 L21 6" /></svg>
+							<svg v-else viewBox="0 0 18 10" aria-hidden="true"><circle v-for="(d, k) in SPECKS" :key="k" :cx="d[0]" :cy="d[1]" :r="d[2]" /></svg>
+							<span>{{ l.short }}</span>
+						</button>
+					</div>
 					<button v-for="(on, i) in (lane.steps as boolean[])" :key="i" type="button" class="pl-pad"
 						:class="{ on, beat: i % 4 === 0, now: ctx.isPlaying && i === ctx.currentStep }"
 						:aria-pressed="!!on" :aria-label="padLabel(i)" :data-i="i"
-						:style="on ? padStyle(i) : undefined"
+						:style="[on ? padStyle(i) : {}, padPlace(i)]"
 						@pointerdown="padDown(i, $event)" @click.prevent
 						@contextmenu.prevent @keydown.enter.prevent="toggleStep(i)">
 						<span class="pl-num">{{ i + 1 }}</span>
-						<span v-if="on && bass && lane.accents[i]" class="pl-rat pl-acc">ACC</span>
+						<span v-if="on && !bass && ctx.noiseOn && (ctx.noiseMask[i] ?? true)" class="pl-noise" :style="{ '--tint': ctx.noiseTint }" aria-hidden="true"></span>
+						<svg v-if="on && rowValues.accents[i]" class="pl-acc" viewBox="0 0 12 10" aria-hidden="true"><path d="M2 1 L10 5 L2 9" /></svg>
 						<span v-if="bass && lane.ties[i]" class="pl-link" title="Held through the next step">═</span>
-						<span v-else-if="bass && lane.slides[i] && lane.steps[(i + 1) % lane.steps.length]" class="pl-link" title="Slides into the next note">⤳</span>
+						<span v-else-if="on && rowValues.slides[i] && lane.steps[(i + 1) % lane.steps.length]" class="pl-link" title="Slides into the next note">⤳</span>
 						<span v-if="on && !bass && (ctx.inst.ratchets?.[i] ?? 1) > 1" class="pl-rat">×{{ ctx.inst.ratchets[i] }}{{ ctx.inst.repeatNotes?.[i] === 'up' ? '↑' : ctx.inst.repeatNotes?.[i] === 'down' ? '↓' : '' }}</span>
 						<span v-if="on" class="pl-fill"></span>
 						<span class="pl-wave" :class="{ off: !on }" :data-wave="padWave(i)"><WaveIcon :wave="padWave(i)" /></span>
 						<span v-if="on" class="pl-note">{{ ctx.noteName(lane.pitches[i]) }}</span>
 					</button>
+					<StepStrips v-for="h in [0, 1]" :key="h" class="pl-strips" :style="{ gridRow: h ? 4 : 2 }" compact
+						:rows="rowKeys" :only="rowShown" :values="rowValues" :steps="lane.steps" :pitches="lane.pitches"
+						:carried="bass ? bassCarried : undefined" :noiseOn="ctx.noiseOn" :noiseTint="ctx.noiseTint"
+						:cols="8" :from="h * 8" :to="h * 8 + 8" @set="setRow" />
 				</div>
 				<div class="pl-side">
 					<!-- The machine shown's channel strip (the plan's item 23, option B of three mockups), in the
@@ -322,12 +342,9 @@
 				<label class="pl-cap" :for="`pl-vel`">Velocity</label>
 				<input id="pl-vel" class="pl-vel" type="range" min="0.05" max="1" step="0.01"
 					:value="lane.velocities[held]" @input="setVelocity(held, +($event.target as HTMLInputElement).value)">
-				<!-- Bass: Accent, Slide and Tie (a step's Slide and Tie are one or the other) -->
-				<template v-if="bass">
-					<button v-for="t in BASS_FLAGS" :key="t.id" type="button" class="pt-btn pl-small"
-						:aria-pressed="lane[t.id][held] ? 'true' : 'false'" :title="t.tip" @click="toggleFlag(t.id, held)">{{ t.label }}</button>
-				</template>
-				<template v-else>
+				<!-- The Synth's repeats (Bass's Accent, Slide and Tie went with the plan's item 42: the row
+					 switch beside the pads reaches them, as the Synth's rows) -->
+				<template v-if="!bass">
 				<span class="pl-cap">Repeats</span>
 				<button v-for="r in [1, 2, 3, 4]" :key="r" type="button" class="pt-btn pl-small"
 					:aria-pressed="(ctx.inst.ratchets?.[held] ?? 1) === r" @click="setRatchet(held, r)">×{{ r }}</button>
@@ -361,6 +378,9 @@ import { VELOCITY_SHAPES, velocityShape, type VelocityShapeId } from '../lib/pat
 import { SWING_STOPS, TRIPLET_SWING, nextStop } from '../lib/knobDetents';
 import { DRUM_RANGES, GHOST_VEL } from '../audio/drums';
 import DrumMarks from './DrumMarks.vue';
+import StepStrips, { type StripRow } from './StepStrips.vue';
+import { bassPlan } from '../audio/bass';
+import { toggleBassFlag } from '../lib/machines/bass';
 
 const props = defineProps<{ ctx: any }>();
 const ctx = props.ctx;
@@ -421,17 +441,40 @@ const MACHINES = [
 	{ id: 'drums', name: 'Drums', short: 'DRUM' },
 	{ id: 'drift', name: 'Drift', short: 'DRIFT' },
 ] as const;
-const BASS_FLAGS = [
-	{ id: 'accents', label: 'Accent', tip: 'Louder, the filter opening further' },
-	{ id: 'slides', label: 'Slide', tip: 'Glides into the next step\'s note' },
-	{ id: 'ties', label: 'Tie', tip: 'Holds the note through the next step' },
-] as const;
-// A Bass step's Accent, Slide or Tie; Slide and Tie are one or the other
-function toggleFlag(id: 'accents' | 'slides' | 'ties', i: number) {
-	const l = lane.value;
-	l[id] = replace(l[id], i, !l[id][i]);
-	const other = id === 'slides' ? 'ties' : id === 'ties' ? 'slides' : null;
-	if (other && l[id][i] && l[other][i]) l[other] = replace(l[other], i, false);
+// The rows beside the pads (the plan's item 42, option P1): the switch picks the one shown under
+// each row of 8 pads (not saved; Accent at first, and on a machine without the row picked)
+const SPECKS = [[2, 3, 0.9], [6, 7, 0.8], [9, 2, 1], [12, 6, 0.8], [15, 3, 0.9], [4, 9, 0.7], [11, 9, 0.7], [16, 8, 0.6], [7, 4, 0.6]];
+const SYNTH_ROWS: StripRow[] = [
+	{ id: 'accents', label: 'Accent', short: 'ACC', kind: 'accent' },
+	{ id: 'slides', label: 'Slide', short: 'SLIDE', kind: 'slide' },
+	{ id: 'noise', label: 'Noise', short: 'NOISE', kind: 'noise' },
+];
+const BASS_ROWS: StripRow[] = [
+	{ id: 'accents', label: 'Accent', short: 'ACC', kind: 'accent' },
+	{ id: 'slides', label: 'Slide', short: 'SLIDE', kind: 'slide' },
+	{ id: 'ties', label: 'Tie', short: 'TIE', kind: 'tie' },
+];
+const rowKeys = computed(() => (bass.value ? BASS_ROWS : SYNTH_ROWS));
+const rowPick = ref('accents');
+const rowShown = computed(() => (rowKeys.value.some((k) => k.id === rowPick.value) ? rowPick.value : 'accents'));
+const rowValues = computed<Record<string, boolean[]>>(() => (bass.value
+	? { accents: lane.value.accents, slides: lane.value.slides, ties: lane.value.ties }
+	: ctx.synthStripValues));
+function setRow(id: string, i: number, on: boolean) {
+	if (bass.value) toggleBassFlag(lane.value, id as 'accents' | 'slides' | 'ties', i, on);
+	else ctx.setSynthStrip(id, i, on);
+}
+// The steps a Bass note carries into (tied or slid into): their keys aren't dimmed
+const bassCarried = computed(() => {
+	const n = lane.value.steps.length;
+	const c = Array(n).fill(false);
+	if (!bass.value) return c;
+	bassPlan(lane.value, n).forEach((h) => { if (h) for (let k = 1; k < h.steps; k++) c[(h.step + k) % n] = true; });
+	return c;
+});
+// Each pad's place: two rows of 8 beside the switch, each over its strip
+function padPlace(i: number) {
+	return { gridColumn: (i % 8) + 2, gridRow: i < 8 ? 1 : 3 };
 }
 
 const PAGES = [
@@ -781,16 +824,122 @@ function hzText(hz: number) {
 	opacity: .28;
 }
 
-/* Bass's marks on its pads: ACC on an accented step; ⤳ a slide into the next, ═ a tie */
-.pl-acc {
-	background: var(--hw-led, #5dffb0) !important;
-	color: #10091c !important;
+/* The Synth's and Bass's rows (the plan's item 42, option P1 of two mockups): the switch down the
+   pads' left side, a recessed strip whose keys draw their row (the desktop strips' look); under
+   each row of 8 pads that row's strip (StepStrips; the grid is with .pl-pads, below) */
+.pl-lanes {
+	grid-column: 1;
+	grid-row: 1 / -1;
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	padding: 3px;
+	border-radius: 8px;
+	background: linear-gradient(180deg, #0b0a12, #15131f);
+	box-shadow: inset 0 1px 3px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .06);
 }
+
+.pl-lane {
+	flex: 1;
+	min-height: 0;
+	border: 0;
+	border-radius: 6px;
+	padding: 0;
+	background: transparent;
+	color: rgba(255, 255, 255, .34);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	font: 700 7.5px/1 Cousine, ui-monospace, monospace;
+	letter-spacing: .03em;
+}
+
+.pl-lane.on {
+	background: rgba(255, 255, 255, .07);
+	color: var(--hw-led, #5dffb0);
+	box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hw-led, #5dffb0) 45%, transparent);
+}
+
+.pl-lane:focus-visible {
+	outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+	outline-offset: -2px;
+}
+
+.pl-lane svg {
+	width: 18px;
+	height: 11px;
+	overflow: visible;
+}
+
+.pl-lane.on svg {
+	filter: drop-shadow(0 0 3px var(--hw-led, #5dffb0));
+}
+
+.pl-lane path {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.pl-lane path.thick {
+	stroke-width: 4;
+}
+
+.pl-lane circle {
+	fill: currentColor;
+}
+
+.pl-strips {
+	grid-column: 2 / -1;
+	min-width: 0;
+}
+
+/* The marks on a pad: › an accent (the Synth's and Bass's alike; Bass's ACC badge until item 42),
+   above the note's name; specks for the Synth's noise */
+.pl-acc {
+	position: absolute;
+	left: 7px;
+	bottom: 29px;
+	z-index: 3;
+	width: 12px;
+	height: 11px;
+	color: var(--hw-led, #5dffb0);
+	filter: drop-shadow(0 0 3px var(--hw-led, #5dffb0)) drop-shadow(0 1px 0 rgba(0, 0, 0, .6));
+	pointer-events: none;
+}
+
+.pl-acc path {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.4;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.pl-noise {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	border-radius: inherit;
+	pointer-events: none;
+	opacity: .35;
+	background-image:
+		radial-gradient(circle at 20% 30%, var(--tint) 1px, transparent 1.4px),
+		radial-gradient(circle at 70% 60%, var(--tint) 1px, transparent 1.4px),
+		radial-gradient(circle at 45% 80%, var(--tint) .9px, transparent 1.3px);
+	background-size: 7px 7px, 9px 6px, 6px 9px;
+}
+
+/* ⤳ a slide into the next step, ═ a tie, above the note's name */
 
 .pl-link {
 	position: absolute;
 	right: 4px;
-	bottom: 4px;
+	bottom: 26px;
 	z-index: 3;
 	min-width: 22px;
 	padding: 0 3px;
@@ -1285,10 +1434,28 @@ function hzText(hz: number) {
 
 .pl-pads {
 	display: grid;
-	grid-template-columns: repeat(8, minmax(0, 1fr));
-	grid-template-rows: 1fr 1fr;
-	gap: 6px;
+	/* the rows' switch, then 8 pads; each row of pads over its strip (the plan's item 42) */
+	grid-template-columns: 38px repeat(8, minmax(0, 1fr));
+	grid-template-rows: minmax(0, 1fr) 26px minmax(0, 1fr) 26px;
+	gap: 5px;
 	min-height: 0;
+}
+
+@media (max-height: 325px) {
+	.pl-pads { grid-template-rows: minmax(0, 1fr) 24px minmax(0, 1fr) 24px; }
+	.pl-pads :deep(.rs-strip) { grid-auto-rows: 24px; }
+}
+
+/* A narrow pad (under 700 px wide): a narrower switch; the number and the beat's dot apart, the
+   wave under them (they touched at 568 px), the accent's › in the middle */
+@media (max-width: 699.98px) {
+	.pl-pads { grid-template-columns: 34px repeat(8, minmax(0, 1fr)); column-gap: 4px; }
+	.pl-lane { font-size: 7px; letter-spacing: 0; }
+	.pl-pads .pl-num { left: 4px; }
+	.pl-pads .pl-pad.beat::after { right: 3px; }
+	.pl-pads .pl-wave { top: 17px; }
+	.pl-pads .pl-pad.now .pl-wave { top: 22px; }
+	.pl-pads .pl-acc { left: 50%; transform: translateX(-50%); }
 }
 
 .pl-pad {
