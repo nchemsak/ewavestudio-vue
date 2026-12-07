@@ -65,6 +65,8 @@ export type LiveLane = {
 	waveforms?: string[];
 	ratchets?: number[]; // per step: 1 hit, or 2–4 quick hits (ratchet.ts)
 	repeatNotes?: string[]; // per step: what the hits play, 'same' | 'up' | 'down' (ratchet.ts)
+	accents?: boolean[]; // per step: a harder hit (accent.ts)
+	slides?: boolean[]; // per step: the next hit glides from this step's note (accent.ts)
 };
 
 export type LiveEngineSettings = {
@@ -954,7 +956,8 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// `velocity` is the note's loudness (its step's velocity × the lane's volume); `opts.vel` is
 	// the step's (or MIDI note's) own velocity 0..1, for velocity routing (velocity.ts)
 	// opts.maxDuration: a ratchet hit ends by then, where the next hit begins (ratchet.ts)
-	function playSynthNote(freq: number, velocity: number, decayTime: number, startTime: number, waveType: Wave | string, opts: { addNoise?: boolean; vel?: number; maxDuration?: number } = {}) {
+	// opts.accent, opts.slideFromHz: the step's Accent, and the note a slide into it starts from (accent.ts)
+	function playSynthNote(freq: number, velocity: number, decayTime: number, startTime: number, waveType: Wave | string, opts: { addNoise?: boolean; vel?: number; maxDuration?: number; accent?: boolean; slideFromHz?: number | null } = {}) {
 
 		lastNoteAt = performance.now();
 		noteStarts.push(startTime);
@@ -964,6 +967,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		const { end } = playNote(rhythmVoice(s.rhythm, tempo.value), {
 			freq, amp: velocity, vel: opts.vel, time: startTime, wave: waveType,
 			addNoise: opts.addNoise, maxDuration: opts.maxDuration, decaySeconds: decayTime,
+			accent: opts.accent, slideFromHz: opts.slideFromHz,
 		}, {
 			ctx: audioCtx,
 			toneOut: [rhythmBus.bus],
@@ -1391,6 +1395,10 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	let startTime = 0;
 	let stepIndex = 0;
 	let barCount = 0; // bars started since Play, for the LFO's restarts
+	// A Synth step's Slide (accent.ts): the step it slides into (counted from Play) and the note
+	// it slides from, its last hit's; the patterns as they are when each step is built, so a
+	// slot switched at the bar line slides from the bar that played
+	let slideInto: { at: number; hz: number } | null = null;
 
 	/** Drift's bar 1 at the next bar the scheduler builds: the Song dice, while playing, starts
 	 * the chain again there (Play starts both from bar 1) */
@@ -1473,9 +1481,16 @@ export function useLiveEngine(s: LiveEngineSettings) {
 						const span = stepSpan(stepIndex, stepLength.value, stepDuration, swing.value);
 						// Up or Down repeats step through the key's chord (ratchetPitches)
 						const hitHz = ratchetPitches(pitch, inst.ratchets?.[stepIndex], inst.repeatNotes?.[stepIndex], s.pattern.repeatChord.value);
+						// Accent: every hit of the step; Slide: the first hit glides from the step before's last
+						const at = (barCount - 1) * stepLength.value + stepIndex;
+						const slideFromHz = slideInto && slideInto.at === at ? slideInto.hz : null;
+						const accent = !!inst.accents?.[stepIndex];
 						ratchetHits(t, span, inst.ratchets?.[stepIndex]).forEach((hit, k) => {
-							playSynthNote(hitHz[k] ?? pitch, amp, safeDecay, hit.time, wf, { addNoise: padNoiseOn, vel, maxDuration: hit.maxDuration });
+							playSynthNote(hitHz[k] ?? pitch, amp, safeDecay, hit.time, wf, {
+								addNoise: padNoiseOn, vel, maxDuration: hit.maxDuration, accent, slideFromHz: k === 0 ? slideFromHz : null,
+							});
 						});
+						slideInto = inst.slides?.[stepIndex] ? { at: at + 1, hz: hitHz[hitHz.length - 1] ?? pitch } : null;
 
 					}
 				}
@@ -1529,6 +1544,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			spinLaid = [];
 			stepIndex = 0;
 			barCount = 0;
+			slideInto = null;
 			driftBarBase = 0;
 			isPlaying.value = true;
 			schedule();

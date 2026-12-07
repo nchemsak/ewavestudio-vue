@@ -55,6 +55,9 @@ export function applyPattern(st: ProjectState, pattern: StepPattern, range = PAD
 	lane.ratchets = idx.map(i => clampRatchet(at(i)?.repeats ?? 1));
 	// Its repeats play the pad's note (a pad's "Notes" Up or Down is part of the pattern too)
 	if (lane.repeatNotes) lane.repeatNotes = idx.map(() => 'same');
+	// No accents or slides: a pattern starts plain (the plan's item 42)
+	if (lane.accents) lane.accents = idx.map(() => false);
+	if (lane.slides) lane.slides = idx.map(() => false);
 }
 
 // Apply END
@@ -75,6 +78,9 @@ export function patternKey(s: any): string {
 		rep: lane.ratchets ?? null,
 		// Older snapshots have none: the same as every step 'same'
 		notes: (lane.repeatNotes ?? []).some((n: unknown) => n === 'up' || n === 'down') ? lane.repeatNotes : null,
+		// Accent and Slide (item 42): none, as in a preset and an older snapshot, is no list
+		acc: (lane.accents ?? []).some(Boolean) ? lane.accents : null,
+		sl: (lane.slides ?? []).some(Boolean) ? lane.slides : null,
 	});
 }
 

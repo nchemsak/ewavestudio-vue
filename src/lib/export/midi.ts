@@ -25,6 +25,7 @@ export type MidiPattern = {
 	ratchets?: number[];  // hits per step, 1–4
 	repeatNotes?: string[]; // per step: what the hits play (ratchet.ts, ratchetPitches)
 	repeatChord?: number[]; // the key's chord, pitch classes
+	accents?: boolean[];  // per step: Accent (the plan's item 42), at velocity 127 as Bass's
 	name?: string;        // the track's name
 	// The chain (PR 111): one pattern per bar, bar b playing barPatterns[b % length] (its own
 	// steps, velocities, pitches and repeats); without it every bar plays the fields above
@@ -59,7 +60,7 @@ export function drumNote(ref: string, slot: number): number {
 	return (ref.startsWith('kit:') ? KIT_GM_NOTES[ref.slice(4)] : undefined) ?? DRUM_NOTES[slot] ?? 36;
 }
 
-export type MidiBarPattern = Pick<MidiPattern, 'active' | 'velocities' | 'pitches' | 'ratchets' | 'repeatNotes'>;
+export type MidiBarPattern = Pick<MidiPattern, 'active' | 'velocities' | 'pitches' | 'ratchets' | 'repeatNotes' | 'accents'>;
 
 export function midiNoteOf(hz: number): number {
 	return Math.max(0, Math.min(127, Math.round(69 + 12 * Math.log2(hz / 440))));
@@ -170,7 +171,8 @@ export function patternToMidi(p: MidiPattern): Uint8Array {
 			const vel = Math.max(0, Math.min(1, b.velocities[step] ?? 1));
 			if (vel <= 0) continue;
 			const hitHz = ratchetPitches(b.pitches[step] || 220, b.ratchets?.[step] ?? 1, b.repeatNotes?.[step], p.repeatChord ?? []);
-			const velocity = Math.max(1, Math.min(127, Math.round(vel * 127)));
+			// An accented step at 127, as Bass's (the others as before)
+			const velocity = b.accents?.[step] ? 127 : Math.max(1, Math.min(127, Math.round(vel * 127)));
 
 			const start = (bar * p.stepsCount + step) * STEP_TICKS + (step % 2 === 1 ? swing * STEP_TICKS : 0);
 			const span = stepSpan(step, p.stepsCount, STEP_TICKS, swing);

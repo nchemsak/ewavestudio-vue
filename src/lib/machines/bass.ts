@@ -81,3 +81,12 @@ export function applyBassSound(b: BassSettings, s: any) {
 		(b[k] as Ref<number>).value = Math.min(hi, Math.max(lo, x));
 	}
 }
+
+/** A step's Accent, Slide or Tie set on or off (the strips under the pads, the plan's item 42):
+ * new lists, so the change is seen; a step's Slide and Tie are one or the other */
+export function toggleBassFlag(lane: BassPattern, id: 'accents' | 'slides' | 'ties', i: number, on: boolean) {
+	if (!!lane[id][i] === on) return;
+	lane[id] = lane[id].map((x, j) => (j === i ? on : x));
+	const other = id === 'slides' ? 'ties' : id === 'ties' ? 'slides' : null;
+	if (other && on && lane[other][i]) lane[other] = lane[other].map((x, j) => (j === i ? false : x));
+}

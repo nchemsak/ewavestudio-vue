@@ -423,11 +423,11 @@
 					<DrumPads v-else-if="drumsChosen" :brush="drumBrush" @open-step="openDrumStep" :rows="drums.rows" :slots="drums.slots" :names="drumNames" :sources="drumSources"
 						:hues="drumHues" :picked="drumPick" :current-step="currentStep" @update:rows="setDrumRows"
 						@pick="(k: number) => { drumPick = k; }" @toggle-mute="toggleDrumSlotMute" />
-					<BassPads v-else-if="bassChosen" :lane="bassLane" :wave="bass.wave.value" :current-step="currentStep" :strips="mock42r2" :narrow="narrowPads"
+					<BassPads v-else-if="bassChosen" :lane="bassLane" :wave="bass.wave.value" :current-step="currentStep" :narrow="narrowPads"
 						:nearestNote="nearestNote"
 						@open-pad-settings="({ index, anchorRect }) => openBassPad(index, anchorRect)" />
 					<template v-else>
-					<SynthStepGrid :name="synthInstrument.name" :accentMarks="mock42 === 'b' ? mockRows.accents : null" :current-step="currentStep" :min-hz="MIN_PAD_HZ"
+					<SynthStepGrid :name="synthInstrument.name" :current-step="currentStep" :min-hz="MIN_PAD_HZ"
 						:max-hz="MAX_PAD_HZ" v-model:steps="synthInstrument.steps"
 						v-model:velocities="synthInstrument.velocities" v-model:pitches="synthInstrument.pitches"
 						:nearestNote="nearestNote"
@@ -438,12 +438,9 @@
 						:noise-fps="14" :noise-speed="40" :noise-enabled="noiseEnabled" :pepper-alpha="0.2"
 						:pepper-scale="6" :lfoView="lfoView" @open-pad-settings="({ name, index, anchorRect }) =>
 							openPadSettings(name, index, { currentTarget: { getBoundingClientRect: () => anchorRect } } as any)" />
-					<!-- MOCKUP (item 42): the Synth's rows -->
-					<RowStrips v-if="mock42r2" :rows="SYNTH_STRIPS" :values="synthStripValues" :steps="synthInstrument.steps" :pitches="synthInstrument.pitches"
-						:noiseOn="noiseEnabled" :noiseTint="noiseHexFromMorph(noiseColor)" :cols="narrowPads ? 8 : 16" class="mock-strips" @set="setSynthStrip" />
-					<SynthRowsMock v-else-if="mock42" :look="mock42" :steps="synthInstrument.steps" :pitches="synthInstrument.pitches"
-						:accents="mockRows.accents" :slides="mockRows.slides" :noiseMask="noiseMask" :noiseOn="noiseEnabled"
-						:noiseTint="noiseHexFromMorph(noiseColor)" @toggle="toggleMockRow" />
+					<!-- The Synth's rows (the plan's item 42): Accent, Slide and Noise, strips under the pads -->
+					<StepStrips :rows="SYNTH_STRIPS" :values="synthStripValues" :steps="synthInstrument.steps" :pitches="synthInstrument.pitches"
+						:noiseOn="noiseEnabled" :noiseTint="noiseHexFromMorph(noiseColor)" :cols="narrowPads ? 8 : 16" class="synth-strips" @set="setSynthStrip" />
 					</template>
 
 				</div>
@@ -703,7 +700,7 @@
 			@export="runExport" @close="exportOpen = false" />
 		<PadSettingsPopover :key="padSettings.name ? `${padSettings.name}-${padSettings.index}` : 'pad-popover'"
 			v-model:open="padPopover.open" v-model:hz="currentPadHz" :nearestNote="nearestNote" v-model:wave="currentPadWave" :hasSample="!!sample"
-			:noiseEnabled="mock42r2 ? undefined : padNoiseEnabled" @update:noiseEnabled="(v: boolean) => { padNoiseEnabled = v; }" :noiseCardOff="!noiseEnabled" v-model:ratchet="currentPadRatchet" v-model:repeatNotes="currentPadRepeatNotes" :minHz="MIN_PAD_HZ" :maxHz="MAX_PAD_HZ"
+			:noise="padNoiseHeard" v-model:ratchet="currentPadRatchet" v-model:repeatNotes="currentPadRepeatNotes" :minHz="MIN_PAD_HZ" :maxHz="MAX_PAD_HZ"
 			:anchorRect="padPopover.anchorRect" :title="padPopover.title" @audition="hz => auditionPad(padSettings.index, hz)" />
 		<!-- A Drums step's ⋮ (the plan's item 34): its repeats, chance, bars and ghost -->
 		<PadSettingsPopover v-if="drumStepPop.open && drumsChosen" :key="`drum-${drumStepPop.slot}-${drumStepPop.step}`" v-model:open="drumStepPop.open" :hz="220" :minHz="MIN_PAD_HZ" :maxHz="MAX_PAD_HZ"
@@ -799,8 +796,7 @@ import { usePlayhead } from '../composables/usePlayhead';
 import PresetButtons from './PresetButtons.vue';
 import { BASS_PATTERNS, BASS_SOUNDS, bassPatternFrom, bassPatternKey, bassSoundKey, bassSoundOf, randomBassPattern, randomBassSound, type BassStep } from '../lib/machines/bassPresets';
 import BassPads from './BassPads.vue';
-import SynthRowsMock from './SynthRowsMock.vue';
-import RowStrips from './RowStrips.vue';
+import StepStrips from './StepStrips.vue';
 import BassSound from './BassSound.vue';
 import DrumPads from './DrumPads.vue';
 import DrumSound from './DrumSound.vue';
@@ -834,7 +830,7 @@ import { applyPreset, soundKey } from '../lib/presets/presets';
 import { randomPreset } from '../lib/presets/random';
 import { PATTERNS } from '../lib/patterns/library';
 import { applyPattern, patternKey } from '../lib/patterns/patterns';
-import { moveList, MOVED_LANE_FIELDS, type MoveKind } from '../lib/patterns/move';
+import { moveList, moveLinks, MOVED_LANE_FIELDS, LINKED_LANE_FIELDS, type MoveKind } from '../lib/patterns/move';
 import { bassOf, drumRowsOf, emptyBass, loadBassIntoLane } from '../lib/patterns/slots';
 import { bassDefaultHz } from '../lib/project/snapshot';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../audio/bass';
@@ -1300,6 +1296,8 @@ function setStepLength() {
 			(inst as any).waveforms = resize((inst as any).waveforms, selectedWaveform.value as any);
 		if (inst.ratchets) inst.ratchets = resize(inst.ratchets, 1);
 		if (inst.repeatNotes) inst.repeatNotes = resize(inst.repeatNotes, 'same');
+		if (inst.accents) inst.accents = resize(inst.accents, false);
+		if (inst.slides) inst.slides = resize(inst.slides, false);
 	});
 
 	noiseMask.value = resize(noiseMask.value, true);
@@ -1410,6 +1408,8 @@ function resetSynthPadsToDefaults() {
 	inst.waveforms = Array(len).fill('sine' as OscillatorType);
 	inst.ratchets = Array(len).fill(1);
 	inst.repeatNotes = Array(len).fill('same');
+	inst.accents = Array(len).fill(false);
+	inst.slides = Array(len).fill(false);
 
 	// Keep the global waveform selector consistent with pad defaults
 	selectedWaveform.value = 'sine';
@@ -1665,60 +1665,49 @@ function drumPicture(k: number): number[] {
 watch(machine, () => { drumBrush.value = null; drumStepPop.open = false; });
 // DRUM STEPS END
 
-// MOCKUP (item 42) START
-const mock42Param = new URLSearchParams(location.search).get('mock42');
-// Round 2: C's strips on the Synth and Bass, draggable; the phone's one strip (p1) or the pads as the row (p2)
-const mock42r2 = mock42Param === 'p1' || mock42Param === 'p2';
-const mock42 = mock42r2 ? 'c' as const : (['a', 'b', 'c'] as const).find((v) => mock42Param === v) ?? null;
+// SYNTH ROWS START
+// The Synth's rows under its pads (the plan's item 42; StepStrips.vue): Accent and Slide, the
+// lane's per step (saved in each pattern slot, accent.ts plays them), and Noise, the noise mask
+// (which steps get noise: the pad pop-up's switch until then). A key set while the Noise card is
+// off turns it on with noise on that step only (as the pop-up's switch did; the mask before
+// couldn't be heard). Each change is an undo step, a drag one.
 const narrowPads = useMediaQuery('(max-width: 639.98px)');
 const SYNTH_STRIPS = [
 	{ id: 'accents', label: 'Accent', hint: 'a harder hit', kind: 'accent' as const },
 	{ id: 'slides', label: 'Slide', hint: 'into the next note', kind: 'slide' as const },
 	{ id: 'noise', label: 'Noise', hint: 'which steps get noise', kind: 'noise' as const },
 ];
-const synthStripValues = computed(() => ({
-	accents: mockRows.accents, slides: mockRows.slides,
-	noise: (synthInstrument.value?.steps ?? []).map((_, i) => noiseEnabled.value && (noiseMask.value[i] ?? true)),
-}));
+const synthStripValues = computed(() => {
+	const inst = synthInstrument.value;
+	const n = inst?.steps.length ?? 0;
+	return {
+		accents: Array.from({ length: n }, (_, i) => !!inst?.accents?.[i]),
+		slides: Array.from({ length: n }, (_, i) => !!inst?.slides?.[i]),
+		noise: Array.from({ length: n }, (_, i) => noiseEnabled.value && (noiseMask.value[i] ?? true)),
+	};
+});
 function setSynthStrip(id: string, i: number, on: boolean) {
-	if (id === 'noise') {
-		if (!noiseEnabled.value) {
-			if (!on) return;
-			noiseMask.value = Array.from({ length: stepLength.value }, (_, j) => j === i);
-			if (!(noiseAmount.value > 0)) noiseAmount.value = 0.25;
-			noiseEnabled.value = true;
-			return;
-		}
-		const m = Array.isArray(noiseMask.value) && noiseMask.value.length === stepLength.value ? [...noiseMask.value] : Array(stepLength.value).fill(true);
-		m[i] = on;
-		noiseMask.value = m;
+	if (id === 'noise') { setStepNoise(i, on); return; }
+	const inst = synthInstrument.value;
+	if (!inst || (id !== 'accents' && id !== 'slides')) return;
+	const n = inst.steps.length;
+	inst[id] = Array.from({ length: n }, (_, j) => (j === i ? on : !!inst[id]?.[j]));
+}
+// A step's noise: while the Noise card is off, turning one on turns the card on with only that
+// step's noise (its Amount up to 25 % if it's at 0)
+function setStepNoise(i: number, on: boolean) {
+	if (!noiseEnabled.value) {
+		if (!on) return;
+		noiseMask.value = Array.from({ length: stepLength.value }, (_, j) => j === i);
+		if (!(noiseAmount.value > 0)) noiseAmount.value = 0.25;
+		noiseEnabled.value = true;
 		return;
 	}
-	const k = id as 'accents' | 'slides';
-	const list = [...mockRows[k]];
-	list[i] = on;
-	mockRows[k] = list;
+	const m = Array.isArray(noiseMask.value) && noiseMask.value.length === stepLength.value ? [...noiseMask.value] : Array(stepLength.value).fill(true);
+	m[i] = on;
+	noiseMask.value = m;
 }
-const mockRows = reactive({ accents: Array(16).fill(false) as boolean[], slides: Array(16).fill(false) as boolean[] });
-if (mock42) (window as any).__mock42 = mockRows;
-function toggleMockRow(id: 'accents' | 'slides' | 'noise', i: number) {
-	if (id === 'noise') {
-		if (!noiseEnabled.value) {
-			noiseMask.value = Array.from({ length: stepLength.value }, (_, j) => j === i);
-			if (!(noiseAmount.value > 0)) noiseAmount.value = 0.25;
-			noiseEnabled.value = true;
-		} else {
-			const m = Array.isArray(noiseMask.value) && noiseMask.value.length === stepLength.value ? [...noiseMask.value] : Array(stepLength.value).fill(true);
-			m[i] = !m[i];
-			noiseMask.value = m;
-		}
-		return;
-	}
-	const list = [...mockRows[id]];
-	list[i] = !list[i];
-	mockRows[id] = list;
-}
-// MOCKUP (item 42) END
+// SYNTH ROWS END
 
 // Pad settings popover BEGIN
 
@@ -1905,6 +1894,8 @@ const instruments = ref<Instrument[]>([
 		waveforms: Array(stepLength.value).fill('sine' as OscillatorType),
 		ratchets: Array(stepLength.value).fill(1), // hits per step (src/audio/ratchet.ts)
 		repeatNotes: Array(stepLength.value).fill('same'), // what the hits play (ratchet.ts)
+		accents: Array(stepLength.value).fill(false), // a harder hit (src/audio/accent.ts, the plan's item 42)
+		slides: Array(stepLength.value).fill(false), // the next hit glides from this step's note
 	},
 ]);
 
@@ -1983,33 +1974,11 @@ const currentPadRatchet = computed<number | undefined>({
 	}
 });
 
-// Per-pad Noise switch for the pad settings popover. It shows what's heard: Off while the
-// Noise card is off, whatever the pad's own mask says. Turned on while the card is off, it
-// turns the card on with only this pad's noise on (the mask before couldn't be heard, and
-// the pads that had it would otherwise start hissing too); one undo step, as any change.
-const padNoiseEnabled = computed<boolean>({
-	get() {
-		const i = padSettings.index;
-		if (!noiseEnabled.value) return false;
-		// default "true" (noise allowed) if out of range or not set yet
-		return (i >= 0 && i < noiseMask.value.length)
-			? (noiseMask.value[i] ?? true)
-			: true;
-	},
-	set(v: boolean) {
-		const i = padSettings.index;
-		if (i < 0) return;
-		if (v && !noiseEnabled.value) {
-			noiseMask.value = Array.from({ length: stepLength.value }, (_, j) => j === i);
-			if (!(noiseAmount.value > 0)) noiseAmount.value = 0.25;
-			noiseEnabled.value = true;
-			return;
-		}
-		if (!Array.isArray(noiseMask.value) || noiseMask.value.length !== stepLength.value) {
-			noiseMask.value = Array(stepLength.value).fill(true);
-		}
-		noiseMask.value[i] = !!v;
-	}
+// The open pad's noise as heard (the pop-up's screen draws specks for it; its switch went with
+// the plan's item 42: the Noise strip under the pads sets it)
+const padNoiseHeard = computed(() => {
+	const i = padSettings.index;
+	return noiseEnabled.value && i >= 0 && (noiseMask.value[i] ?? true);
 });
 
 const currentPadHz = computed({
@@ -2084,6 +2053,9 @@ function movePattern(kind: MoveKind) {
 	if (!inst) return;
 	for (const f of MOVED_LANE_FIELDS) {
 		if (Array.isArray(inst[f])) inst[f] = moveList(inst[f], kind);
+	}
+	for (const f of LINKED_LANE_FIELDS) {
+		if (Array.isArray(inst[f])) inst[f] = moveLinks(inst[f], kind);
 	}
 	noiseMask.value = moveList(noiseMask.value, kind) as boolean[];
 	trackEvent('pattern_move', { kind });
@@ -2447,6 +2419,8 @@ const exportState = computed<StepSequencerState>(() => {
 			waveforms: Array.from({ length: stepsCount }, (_, i) => wf(i)),
 			ratchets: Array.from({ length: stepsCount }, (_, i) => inst.ratchets?.[i] ?? 1),
 			repeatNotes: Array.from({ length: stepsCount }, (_, i) => inst.repeatNotes?.[i] ?? 'same'),
+			accents: Array.from({ length: stepsCount }, (_, i) => !!inst.accents?.[i]),
+			slides: Array.from({ length: stepsCount }, (_, i) => !!inst.slides?.[i]),
 			repeatChord: repeatChord.value,
 		},
 
@@ -2938,6 +2912,7 @@ const exportChain = computed(() => {
 			waveforms: Array.from({ length: n }, (_, i) => t.waveforms?.[i] ?? selectedWaveform.value),
 			noise: Array.from({ length: n }, (_, i) => t.noise?.[i] ?? true),
 			ratchets: [...t.ratchets], repeatNotes: [...t.repeatNotes], repeatChord: repeatChord.value,
+			accents: [...t.accents], slides: [...t.slides],
 		};
 	});
 	const drumRows = cells.map((slotIdx) => (slotIdx === currentSlot.value
@@ -3284,10 +3259,7 @@ function onEditMove(kind: MoveKind) {
 	const n = bassLane.steps.length;
 	for (const f of ['steps', 'velocities', 'pitches', 'accents'] as const) (bassLane as any)[f] = moveList(bassLane[f] as any[], kind);
 	// A slide or tie joins a step to the next; reversed, it joins the step before (which comes after)
-	for (const f of ['slides', 'ties'] as const) {
-		const list = bassLane[f];
-		bassLane[f] = kind === 'reverse' ? list.map((_, i) => list[(2 * n - 2 - i) % n]) : moveList(list, kind)!;
-	}
+	for (const f of ['slides', 'ties'] as const) bassLane[f] = moveLinks(bassLane[f], kind)!;
 	trackEvent('pattern_move', { kind, machine: 'bass' });
 }
 
@@ -3514,8 +3486,8 @@ const SCALE_LABELS: Record<string, string> = {
 
 const phoneCtx = reactive({
 	inst: synthInstrument,
-	// MOCKUP (item 42)
-	mock42: !!mock42, mock42p: mock42r2 ? mock42Param : null, mockRows, toggleMockRow, setSynthStrip, synthStripValues, SYNTH_STRIPS, noiseMask, noiseOn: noiseEnabled,
+	// The Synth's rows (the plan's item 42): the Pads page's switch and strips, and the pads' marks
+	setSynthStrip, synthStripValues, SYNTH_STRIPS, noiseMask, noiseOn: noiseEnabled,
 	noiseTint: computed(() => noiseHexFromMorph(noiseColor.value)),
 	// Drift's Motion on the X/Y pad (the plan's item 19; its controls come to the phone with item 24)
 	driftMotionView,
@@ -3872,13 +3844,14 @@ async function recordSample() {
 	}
 }
 
-/* MOCKUP (item 42, round 2) */
-.mock-strips {
+/* The Synth's rows (the plan's item 42), under its pads in the room item 38 left: the card
+   stays 321 px tall at 1600 px */
+.synth-strips {
 	padding-top: 28px;
 }
 
 @media (max-width: 639.98px) {
-	.mock-strips {
+	.synth-strips {
 		padding-top: 24px;
 	}
 }

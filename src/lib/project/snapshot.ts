@@ -55,6 +55,8 @@ export type Instrument = {
 	waveforms?: string[];
 	ratchets?: number[]; // per step: 1 hit, or 2–4 quick hits (src/audio/ratchet.ts); synth lane only
 	repeatNotes?: string[]; // per step: what the repeats play, 'same' | 'up' | 'down' (ratchet.ts); synth lane only
+	accents?: boolean[]; // per step: a harder hit (src/audio/accent.ts, the plan's item 42); synth lane only
+	slides?: boolean[]; // per step: the next hit starts on this step's note and glides to its own; synth lane only
 };
 
 // Melody Maker settings (MelodyMaker.vue reports each change; see CLAUDE.md)
@@ -385,6 +387,8 @@ export function buildSnapshot(st: ProjectState) {
 			waveforms: (i as any).waveforms ? [...(i as any).waveforms] : null,
 			ratchets: i.ratchets ? [...i.ratchets] : null,
 			repeatNotes: i.repeatNotes ? [...i.repeatNotes] : null,
+			accents: i.accents ? [...i.accents] : null,
+			slides: i.slides ? [...i.slides] : null,
 		})),
 
 		// Patterns A–D: the current slot is the synth lane as it is now
@@ -714,6 +718,12 @@ export function applySnapshot(st: ProjectState, s: any) {
 					? from.repeatNotes.map(clampRepeatNotes)
 					: Array(inst.repeatNotes.length).fill('same');
 			}
+			// Accent and Slide (the plan's item 42): projects saved before have none
+			for (const f of ['accents', 'slides'] as const) {
+				if (!inst[f]) continue;
+				const len = inst[f]!.length;
+				inst[f] = Array.isArray(from[f]) ? Array.from({ length: len }, (_, k) => from[f][k] === true) : Array(len).fill(false);
+			}
 		});
 		// The old sample lanes (kick, snare, hihat and user-loaded ones, hidden since long before
 		// PR 120 removed them) aren't loaded: their steps go into the Drums rows below
@@ -876,6 +886,8 @@ export function resetToFactoryDefaults(st: ProjectState) {
 		if (i.waveforms) i.waveforms = Array(stepLength.value).fill('sine');
 		if (i.ratchets) i.ratchets = Array(stepLength.value).fill(1);
 		if (i.repeatNotes) i.repeatNotes = Array(stepLength.value).fill('same');
+		if (i.accents) i.accents = Array(stepLength.value).fill(false);
+		if (i.slides) i.slides = Array(stepLength.value).fill(false);
 	});
 	patternSlots.value = emptySlots();
 	currentSlot.value = 0;

@@ -4983,49 +4983,200 @@ test("the LFO's wave is two keys with the wave drawn on them, the chosen one lit
 	expect(saved.waveform).toBe('square');
 });
 
-test("a pad's noise reads Off while the Noise card is off; turning it on turns the card on for that pad only", async ({ page }) => {
-	const dot = (i: number) => page.locator('.pad-settings-dot').nth(i);
+test("the Noise strip: which steps get noise; set while the Noise card is off it turns the card on for that step only; a drag is one undo step; the pad pop-up has no Noise switch", async ({ page }) => {
+	const key = (i: number) => page.getByRole('button', { name: `Noise on step ${i}`, exact: true });
 	const popover = page.locator('.pad-popover');
-	const padNoise = popover.getByRole('button', { name: /^Noise/ });
 	const card = page.getByRole('button', { name: 'Toggle noise' });
 	const undo = page.getByRole('button', { name: 'Undo', exact: true });
 	await expect(card).toHaveAttribute('aria-pressed', 'false');
 	await page.waitForTimeout(600); // past the page's first moments, the undo history's start
 
-	// The card is off: the pad says Off, and why
-	await dot(2).click();
-	await expect(padNoise).toHaveAttribute('aria-pressed', 'false');
-	await expect(padNoise).toHaveAccessibleName('Noise (the Noise card is off)');
+	// The card is off: no step's key is lit; the pad pop-up has no Noise switch (item 42)
+	for (const i of [1, 3, 5]) await expect(key(i)).toHaveAttribute('aria-pressed', 'false');
+	await page.locator('.pad-settings-dot').nth(2).click();
+	await expect(popover).toContainText('Step 3');
+	await expect(popover.getByRole('button', { name: /^Noise/ })).toHaveCount(0);
+	await page.keyboard.press('Escape');
 
-	// On from the pad: the card goes on, with this pad's noise only
-	await padNoise.click();
+	// On from step 3's key: the card goes on, with this step's noise only
+	await key(3).click();
 	await expect(card).toHaveAttribute('aria-pressed', 'true');
-	await expect(padNoise).toHaveAttribute('aria-pressed', 'true');
-	await expect(padNoise).toHaveAccessibleName('Noise');
-	await page.keyboard.press('Escape');
-	await dot(0).click();
-	await expect(padNoise).toHaveAttribute('aria-pressed', 'false');
-	await page.keyboard.press('Escape');
+	await expect(key(3)).toHaveAttribute('aria-pressed', 'true');
+	await expect(key(1)).toHaveAttribute('aria-pressed', 'false');
+	await expect(page.locator('[data-midi-id="noise.amount"]')).not.toHaveAttribute('aria-valuenow', '0');
 
-	// One undo step back: the card off, every pad's own switch as before
+	// One undo step back: the card off, every step's noise as before (all of them)
 	await page.waitForTimeout(600);
 	await undo.click();
 	await expect(card).toHaveAttribute('aria-pressed', 'false');
 	await card.click();
-	await dot(0).click();
-	await expect(padNoise).toHaveAttribute('aria-pressed', 'true');
-	await page.keyboard.press('Escape');
+	for (const i of [1, 3, 5]) await expect(key(i)).toHaveAttribute('aria-pressed', 'true');
 
-	// The card off: pad 1 reads Off; on again, it still has its noise (the card doesn't
-	// change a pad's own switch)
-	await card.click();
-	await dot(0).click();
-	await expect(padNoise).toHaveAttribute('aria-pressed', 'false');
-	await page.keyboard.press('Escape');
-	await card.click();
-	await dot(0).click();
-	await expect(padNoise).toHaveAttribute('aria-pressed', 'true');
+	// A drag along the strip from a lit key: steps 1 to 4 off in one stroke, one undo step
+	await page.waitForTimeout(600);
+	const a = (await key(1).boundingBox())!, b = (await key(4).boundingBox())!;
+	await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+	await page.mouse.down();
+	for (let k = 1; k <= 12; k++) await page.mouse.move(a.x + a.width / 2 + ((b.x - a.x) * k) / 12, a.y + a.height / 2);
+	await page.mouse.up();
+	for (const i of [1, 2, 3, 4]) await expect(key(i)).toHaveAttribute('aria-pressed', 'false');
+	await expect(key(5)).toHaveAttribute('aria-pressed', 'true');
+	await page.waitForTimeout(600);
+	await undo.click();
+	for (const i of [1, 2, 3, 4]) await expect(key(i)).toHaveAttribute('aria-pressed', 'true');
 });
+
+// The Synth's rows (the plan's item 42) START
+
+test("the Synth's rows: Accent and Slide strips, a drag one undo step, saved per pattern slot, moved by Shift and Reverse, cleared by a pattern", async ({ page }) => {
+	const acc = (i: number) => page.getByRole('button', { name: `Accent on step ${i}`, exact: true });
+	const slide = (i: number) => page.getByRole('button', { name: `Slide on step ${i}`, exact: true });
+	const undo = page.getByRole('button', { name: 'Undo', exact: true });
+	const lane = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data
+		.instruments.find((i: any) => i.name === 'synth-voice');
+	const lit = (row: string) => page.locator(`.synth-strips .rs-strip[data-row="${row}"] .rs-key.lit`);
+	await turnOnPads(page, [0, 1, 2, 3, 4]);
+	await page.waitForTimeout(600);
+
+	// A click: one key
+	await acc(5).click();
+	await expect(acc(5)).toHaveAttribute('aria-pressed', 'true');
+	await expect(lit('accents')).toHaveCount(1);
+
+	// A drag along Slide from step 1 to step 4: four keys in one stroke, one undo step
+	await page.waitForTimeout(600);
+	const a = (await slide(1).boundingBox())!, b = (await slide(4).boundingBox())!;
+	await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+	await page.mouse.down();
+	for (let k = 1; k <= 12; k++) await page.mouse.move(a.x + a.width / 2 + ((b.x - a.x) * k) / 12, a.y + a.height / 2);
+	await page.mouse.up();
+	for (const i of [1, 2, 3, 4]) await expect(slide(i)).toHaveAttribute('aria-pressed', 'true');
+	await expect(slide(5)).toHaveAttribute('aria-pressed', 'false');
+	await page.waitForTimeout(600);
+	await undo.click();
+	await expect(lit('slides')).toHaveCount(0);
+	await expect(acc(5)).toHaveAttribute('aria-pressed', 'true');
+	await page.getByRole('button', { name: 'Redo', exact: true }).click();
+	await expect(lit('slides')).toHaveCount(4);
+
+	// Saved with the lane and in pattern A
+	let saved = await lane();
+	expect(saved.accents.slice(0, 6)).toEqual([false, false, false, false, true, false]);
+	expect(saved.slides.slice(0, 6)).toEqual([true, true, true, true, false, false]);
+
+	// Pattern B has its own (none), and keeps one set there; back to A, A's
+	await page.getByRole('button', { name: 'Pattern B' }).click();
+	await expect(lit('accents')).toHaveCount(0);
+	await expect(lit('slides')).toHaveCount(0);
+	await acc(9).click();
+	await page.getByRole('button', { name: 'Pattern A' }).click();
+	await expect(acc(5)).toHaveAttribute('aria-pressed', 'true');
+	await expect(acc(9)).toHaveAttribute('aria-pressed', 'false');
+	await expect(lit('slides')).toHaveCount(4);
+	const file = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const trackB = file.patterns.slots[1].tracks.find((t: any) => t.machine === 'rhythm');
+	expect(trackB.accents.indexOf(true)).toBe(8);
+	expect(trackB.slides.some(Boolean)).toBe(false);
+
+	// Shift later moves them with their steps; Reverse keeps a slide joining the same two notes
+	await page.getByRole('button', { name: 'Shift later' }).click();
+	await expect(acc(6)).toHaveAttribute('aria-pressed', 'true');
+	for (const i of [2, 3, 4, 5]) await expect(slide(i)).toHaveAttribute('aria-pressed', 'true');
+	await page.getByRole('button', { name: 'Reverse' }).click();
+	saved = await lane();
+	// Steps 2–6 on become 11–15; step 6's accent step 11; the slides 2→3…5→6 join 15→14…12→11,
+	// so they sit on steps 11 to 14 (each the step before, which comes after)
+	expect(saved.steps.map((x: boolean, i: number) => (x ? i + 1 : 0)).filter(Boolean)).toEqual([11, 12, 13, 14, 15]);
+	expect(saved.accents.indexOf(true)).toBe(10);
+	expect(saved.slides.map((x: boolean, i: number) => (x ? i + 1 : 0)).filter(Boolean)).toEqual([11, 12, 13, 14]);
+
+	// A pattern preset sets the pattern: no accents or slides
+	await patternsBox(page).getByRole('button', { name: 'Tresillo', exact: true }).click();
+	await expect(lit('accents')).toHaveCount(0);
+	await expect(lit('slides')).toHaveCount(0);
+
+	// A quick flick from step 1 to step 6 in one move: the keys between are set too
+	const f = (await acc(1).boundingBox())!, t = (await acc(6).boundingBox())!;
+	await page.mouse.move(f.x + f.width / 2, f.y + f.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2);
+	await page.mouse.up();
+	await expect(lit('accents')).toHaveCount(6);
+});
+
+// A project whose Synth lane is A3 everywhere, every step off, no accent or slide, changed by
+// `change`: the factory sound, a sine, at 120 BPM (a step 0.125 s)
+async function importAccents(page: Page, id: string, change: (lane: any) => void) {
+	await importChanged(page, id, (d) => {
+		const lane = d.instruments.find((i: any) => i.name === 'synth-voice');
+		const n = lane.steps.length;
+		lane.steps = Array(n).fill(false);
+		lane.velocities = Array(n).fill(1);
+		lane.pitches = Array(n).fill(220);
+		lane.accents = Array(n).fill(false);
+		lane.slides = Array(n).fill(false);
+		change(lane);
+	});
+}
+
+test("Accent: an accented hit is 3 dB louder, and plays at velocity 127 in the MIDI file", async ({ page }) => {
+	await importAccents(page, 'Accents', (lane) => {
+		lane.steps[0] = lane.steps[8] = true;
+		lane.velocities[0] = lane.velocities[8] = 0.5;
+		lane.accents[8] = true;
+	});
+	await expect(page.getByRole('button', { name: 'Accent on step 9', exact: true })).toHaveAttribute('aria-pressed', 'true');
+	const wav = await exportWav(page);
+	const plain = wavWindow(wav, 0, 0.45).peak, accented = wavWindow(wav, 1.0, 1.45).peak;
+	expect(plain).toBeGreaterThan(0.02);
+	expect(accented / plain).toBeGreaterThan(1.3);
+	expect(accented / plain).toBeLessThan(1.55);
+
+	// The MIDI file: half velocity is 64; the accent 127
+	const midi = (await exportAudio(page, { mix: false, stems: false, midi: true, oneShot: false })).bytes;
+	const ons: number[] = [];
+	for (let i = 22; i < midi.length - 2; i++) if (midi[i] === 0x90 && midi[i + 1] === 57) ons.push(midi[i + 2]);
+	expect(ons).toEqual([64, 127]);
+});
+
+test("Slide: the next hit's pitch starts at the note before and glides to its own, live and in the export", async ({ page }) => {
+	await importAccents(page, 'Slides', (lane) => {
+		lane.steps[3] = lane.steps[4] = lane.steps[11] = lane.steps[12] = true;
+		lane.velocities[3] = lane.velocities[11] = 0.02; // quiet, so the next hit is what's measured
+		lane.pitches[4] = lane.pitches[12] = 440;
+		lane.slides[3] = true;
+	});
+	await expect(page.getByRole('button', { name: 'Slide on step 4', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+	// The export: step 5 (0.5 s) starts near A3 and rises; step 13 (1.5 s), without the slide, is A4 at once
+	const { rate, samples } = wavSamples(await exportWav(page));
+	const crossings = (fromS: number, toS: number) => {
+		let c = 0;
+		for (let i = Math.round(fromS * rate) + 1; i < Math.round(toS * rate); i++) if ((samples[i - 1] < 0) !== (samples[i] < 0)) c++;
+		return c / ((toS - fromS) * 1000);
+	};
+	const slid = crossings(0.515, 0.535), struck = crossings(1.515, 1.535);
+	expect(struck).toBeGreaterThan(0.8); // 440 Hz: 0.88 crossings per ms
+	expect(slid).toBeLessThan(0.65);     // about 265 Hz there
+	expect(crossings(0.8, 0.9)).toBeGreaterThan(0.8); // glided to A4 by 300 ms in (the Pitch card's Decay, 300 ms)
+
+	// Live: step 5's oscillator starts an octave down (−1200 cents) and sweeps back to 0
+	await page.evaluate(() => { (window as any).__detuneCalls = []; });
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect.poll(async () => (await page.evaluate(() => (window as any).__detuneCalls as any[])).length).toBeGreaterThanOrEqual(5);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	const calls = await page.evaluate(() => (window as any).__detuneCalls as any[]);
+	const start = calls.find((c) => c[0] === 'set' && Math.abs(c[1] + 1200) < 1);
+	expect(start).toBeTruthy();
+	const sweep = calls.find((c) => c[0] === 'target' && c[2] === start[2]);
+	expect(sweep[1]).toBe(0);
+	expect(sweep[3]).toBeCloseTo(0.3 / 4, 6);
+	// Step 13 (a second later) isn't slid into: its pitch starts at its own
+	expect(calls.some((c) => c[0] === 'set' && c[1] !== 0 && Math.abs(c[2] - start[2] - 1) < 0.01)).toBe(false);
+	expect(calls.some((c) => c[0] === 'set' && c[1] === 0 && Math.abs(c[2] - start[2] - 1) < 0.01)).toBe(true);
+});
+
+// The Synth's rows END
 
 test("a pad's settings: a key previews the pad as it plays (its noise, its repeats), only while stopped; Play keeps them open", async ({ page }) => {
 	const popover = page.locator('.pad-popover');
@@ -5055,8 +5206,11 @@ test("a pad's settings: a key previews the pad as it plays (its noise, its repea
 	await expect.poll(async () => new Set((await starts()).filter((s) => s.osc).map((s) => s.when.toFixed(4))).size).toBe(3);
 	expect((await starts()).filter((s) => !s.osc).length).toBeGreaterThan(0);
 
-	// The pad's noise off: the preview has none
-	await popover.getByRole('button', { name: /^Noise/ }).click();
+	// The pad's noise off (its key on the Noise strip, item 42): the preview has none
+	await page.keyboard.press('Escape');
+	await page.getByRole('button', { name: 'Noise on step 5', exact: true }).click();
+	await page.locator('.pad-settings-dot').nth(4).click();
+	await expect(popover).toContainText('Step 5');
 	await page.waitForTimeout(300);
 	await clear();
 	await popover.getByRole('button', { name: 'G', exact: true }).click();
@@ -7273,6 +7427,51 @@ test.describe('Phone mode', () => {
 		expect(await page.getByRole('slider', { name: 'Decay', exact: true }).getAttribute('aria-valuenow')).toBe('400');
 	});
 
+	test("item 42: the Synth's rows on the phone: ACC | SLIDE | NOISE beside the pads, one row's strip under each row of pads, marks on the pads; fits at 568 × 320", async ({ page }) => {
+		const rows = page.getByRole('radiogroup', { name: 'Synth rows' });
+		await expect(rows.getByRole('radio')).toHaveText(['ACC', 'SLIDE', 'NOISE']);
+		await expect(rows.getByRole('radio', { name: 'Accent', exact: true })).toHaveAttribute('aria-checked', 'true');
+		// One row at a time: a strip under each row of 8 pads
+		await expect(page.locator('.pl-strips .rs-strip')).toHaveCount(2);
+		await expect(page.getByRole('button', { name: 'Slide on step 1', exact: true })).toHaveCount(0);
+
+		await phonePads(page).nth(0).click();
+		await phonePads(page).nth(1).click();
+		await page.getByRole('button', { name: 'Accent on step 1', exact: true }).click();
+		await expect(phonePads(page).nth(0).locator('.pl-acc')).toBeVisible();
+		await expect(phonePads(page).nth(1).locator('.pl-acc')).toHaveCount(0);
+
+		await rows.getByRole('radio', { name: 'Slide', exact: true }).click();
+		await expect(page.getByRole('button', { name: 'Accent on step 1', exact: true })).toHaveCount(0);
+		await page.getByRole('button', { name: 'Slide on step 1', exact: true }).click();
+		await expect(phonePads(page).nth(0).locator('.pl-link')).toHaveText('⤳');
+
+		// Noise: set while the Noise card is off, that step alone gets noise (specks on its pad)
+		await rows.getByRole('radio', { name: 'Noise', exact: true }).click();
+		await page.getByRole('button', { name: 'Noise on step 2', exact: true }).click();
+		await expect(page.getByRole('button', { name: 'Noise on step 2', exact: true })).toHaveAttribute('aria-pressed', 'true');
+		await expect(phonePads(page).nth(1).locator('.pl-noise')).toBeVisible();
+		await expect(phonePads(page).nth(0).locator('.pl-noise')).toHaveCount(0);
+
+		// Bass has its own switch; back on the Synth, its rows as they were
+		const machine = page.getByRole('radiogroup', { name: 'Machine' });
+		await machine.getByRole('radio', { name: 'Bass' }).click();
+		await expect(page.getByRole('radiogroup', { name: 'Bass rows' }).getByRole('radio')).toHaveText(['ACC', 'SLIDE', 'TIE']);
+		await machine.getByRole('radio', { name: 'Synth' }).click();
+		await expect(phonePads(page).nth(0).locator('.pl-acc')).toBeVisible();
+
+		// The pads, the switch and the strips fit on the first iPhone SE, nothing scrolling
+		await page.setViewportSize({ width: 568, height: 320 });
+		await page.waitForTimeout(300);
+		const section = page.locator('section[aria-label="Play"]');
+		expect(await section.evaluate((el) => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+		for (const el of [rows, ...(await page.locator('.pl-strips').all()), phonePads(page).nth(15)]) {
+			const box = (await el.boundingBox())!;
+			expect(box.y + box.height).toBeLessThanOrEqual(320);
+			expect(box.height).toBeGreaterThan(15);
+		}
+	});
+
 	test('PR 118: Bass on the phone: RHY | BASS, its pads and marks, the hold sheet, four macros, Sound with Mix', async ({ page }) => {
 		const saved = async () => {
 			await page.getByRole('button', { name: 'Menu', exact: true }).click();
@@ -7296,23 +7495,28 @@ test.describe('Phone mode', () => {
 		await phonePads(page).nth(4).click();
 		await expect(phonePads(page).nth(4)).toHaveAccessibleName('Step 5, A1');
 		await phonePads(page).nth(5).click();
-		// Holding a pad: notes in Bass's range, Accent, Slide and Tie (no Repeats)
+		// Holding a pad: notes in Bass's range, no Repeats, and no Accent, Slide or Tie (the rows'
+		// switch beside the pads has them, item 42)
 		await holdPad(page, 4);
 		const sheet = page.getByRole('dialog', { name: 'Step 5' });
 		await expect(sheet).toBeVisible();
 		await expect(sheet.getByRole('button', { name: '×3' })).toHaveCount(0);
+		for (const name of ['Accent', 'Slide', 'Tie']) await expect(sheet.getByRole('button', { name, exact: true })).toHaveCount(0);
 		for (const n of await sheet.locator('.pl-n').allTextContents()) expect(Number(n.replace(/\D/g, ''))).toBeLessThanOrEqual(3);
-		await sheet.getByRole('button', { name: 'Accent', exact: true }).click();
-		await sheet.getByRole('button', { name: 'Slide', exact: true }).click();
-		await expect(sheet.getByRole('button', { name: 'Slide', exact: true })).toHaveAttribute('aria-pressed', 'true');
 		await sheet.getByRole('button', { name: 'Done' }).click();
-		await expect(phonePads(page).nth(4).locator('.pl-acc')).toHaveText('ACC');
+		// The rows: Bass's switch is Accent, Slide and Tie; its strips under the pads set them
+		await expect(page.getByRole('radiogroup', { name: 'Bass rows' }).getByRole('radio')).toHaveText(['ACC', 'SLIDE', 'TIE']);
+		await page.getByRole('button', { name: 'Accent on step 5', exact: true }).click();
+		await page.getByRole('radio', { name: 'Slide', exact: true }).click();
+		await page.getByRole('button', { name: 'Slide on step 5', exact: true }).click();
+		await expect(page.getByRole('button', { name: 'Slide on step 5', exact: true })).toHaveAttribute('aria-pressed', 'true');
+		await expect(phonePads(page).nth(4).locator('.pl-acc')).toBeVisible();
 		await expect(phonePads(page).nth(4).locator('.pl-link')).toHaveText('⤳');
 		// Tie takes Slide's place
-		await holdPad(page, 4);
-		await sheet.getByRole('button', { name: 'Tie', exact: true }).click();
-		await expect(sheet.getByRole('button', { name: 'Slide', exact: true })).toHaveAttribute('aria-pressed', 'false');
-		await sheet.getByRole('button', { name: 'Done' }).click();
+		await page.getByRole('radio', { name: 'Tie', exact: true }).click();
+		await page.getByRole('button', { name: 'Tie on step 5', exact: true }).click();
+		await page.getByRole('radio', { name: 'Slide', exact: true }).click();
+		await expect(page.getByRole('button', { name: 'Slide on step 5', exact: true })).toHaveAttribute('aria-pressed', 'false');
 		await expect(phonePads(page).nth(4).locator('.pl-link')).toHaveText('═');
 
 		// A macro turns Bass's cutoff
@@ -8133,11 +8337,12 @@ test('the Bass machine: its rail row shows it on the pads and in Sound, with Acc
 	await expect(railRow(page, 'Synth').locator('.mr-cells i.on')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Accent on step 1', exact: true }).click();
 	await page.getByRole('button', { name: 'Slide on step 1', exact: true }).click();
-	await expect(page.locator('.bp-link.slide')).toHaveCount(1);
+	// The strips (item 42): the Slide strip's key draws the arc, lit
+	await expect(page.locator('.rs-strip[data-row="slides"] .rs-key.lit')).toHaveCount(1);
 	// Tie on the same step takes Slide's place
 	await page.getByRole('button', { name: 'Tie on step 1', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Slide on step 1', exact: true })).toHaveAttribute('aria-pressed', 'false');
-	await expect(page.locator('.bp-link.tie')).toHaveCount(1);
+	await expect(page.locator('.rs-strip[data-row="ties"] .rs-key.lit')).toHaveCount(1);
 	await page.waitForTimeout(SETTLED);
 	await page.getByRole('radio', { name: 'Square', exact: true }).click();
 	await page.waitForTimeout(SETTLED);

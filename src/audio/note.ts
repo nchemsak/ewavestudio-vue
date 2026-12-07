@@ -18,6 +18,7 @@ import { routeVelocity, routedCutoff, routedSemitones, routedNoise, type Velocit
 import { startFM } from './fm';
 import { startNoteLfo, lfoAmpBase, LFO_AMP_TAP, lfoFmTapGain, type LfoTarget } from './lfo';
 import { cutNoteEnd } from './ratchet';
+import { accentAmp, accentFilterOctaves, accentSemitones, slideStartCents } from './accent';
 import { clampUnisonVoices, unisonPhase, unisonPosition } from './unison';
 import { lfoFilterTapGain, NOISE_STOPS, NOISE_LOUDNESS, type NoiseKey } from './synthHelpers';
 
@@ -53,6 +54,8 @@ export type NoteRequest = {
 	addNoise?: boolean;   // the noise mask lets this step add noise (missing: yes)
 	maxDuration?: number; // a ratchet hit ends by then, where the next hit begins (ratchet.ts)
 	decaySeconds?: number; // the amp envelope's decay (missing: the voice's)
+	accent?: boolean;     // a harder hit (accent.ts, the plan's item 42)
+	slideFromHz?: number | null; // a slide into this note: its pitch starts here and glides to its own (accent.ts)
 };
 
 // Where the note goes, and what it shares with other notes
@@ -127,6 +130,9 @@ export function playNote(voice: VoiceSettings, note: NoteRequest, w: NoteWiring)
 	const sampleBuf = note.wave === SAMPLE_WAVE ? w.sample : null;
 	const { attackEnd, end, sampleTimes } = noteTimes(voice, note, routed, sampleBuf ? sampleBuf.duration : null);
 
+	// Accent: louder (the tone and the noise)
+	const amp = accentAmp(note.amp, note.accent);
+
 	// Tone vs noise: the noise card's Amount, on steps whose mask lets them
 	const blend = (note.addNoise !== false && voice.noise.enabled)
 		? routedNoise(Math.min(Math.max(voice.noise.amount, 0), 1), routed)
@@ -135,7 +141,7 @@ export function playNote(voice: VoiceSettings, note: NoteRequest, w: NoteWiring)
 	// One amplitude envelope for the tone, all unison voices summed into it (the waveform's
 	// loudness balance on the tone only)
 	const oscEnvGain = ctx.createGain();
-	const oscPeak = Math.max(0.0001, note.amp * (1 - blend) * waveGain(note.wave));
+	const oscPeak = Math.max(0.0001, amp * (1 - blend) * waveGain(note.wave));
 	if (sampleTimes) {
 		applySampleEnvelope(oscEnvGain.gain, time, oscPeak, sampleTimes);
 	} else if (voice.envelope.enabled) {
@@ -159,12 +165,14 @@ export function playNote(voice: VoiceSettings, note: NoteRequest, w: NoteWiring)
 
 	// Pitch envelope: one starting offset for the whole note, so the voices sweep together
 	const pitchDecay = voice.pitchEnv.decayMs / 1000;
-	const pitchStartCents = pitchEnvStartCents({
+	const sweepCents = pitchEnvStartCents({
 		enabled: voice.pitchEnv.enabled,
-		semitones: routedSemitones(voice.pitchEnv.semitones, routed),
+		semitones: accentSemitones(routedSemitones(voice.pitchEnv.semitones, routed), note.accent),
 		mode: voice.pitchEnv.mode,
 		decay: pitchDecay,
 	}, w.random);
+	// A slide into this note: the sweep starts from the last note instead, over the same Decay
+	const pitchStartCents = note.slideFromHz ? slideStartCents(note.slideFromHz, freq) : sweepCents;
 
 	// The LFO this note listens to: the shared one, or with Retrigger its own, starting now
 	const lfo = voice.lfo;
@@ -215,7 +223,8 @@ export function playNote(voice: VoiceSettings, note: NoteRequest, w: NoteWiring)
 			voiceFilter.frequency.setValueAtTime(cutoff, time);
 			voiceFilter.Q.setValueAtTime(filter.resonance, time);
 			// Filter envelope: the cutoff starts Env Amt octaves away and returns within Decay
-			applyFilterEnv(voiceFilter, time, filter.envAmount ?? 0, (filter.envDecayMs ?? 200) / 1000);
+			// (further on an accented note)
+			applyFilterEnv(voiceFilter, time, accentFilterOctaves(filter.envAmount ?? 0, note.accent), (filter.envDecayMs ?? 200) / 1000);
 		} else {
 			voiceFilter.frequency.setValueAtTime(20000, time);
 			voiceFilter.Q.setValueAtTime(0.0001, time);
@@ -290,7 +299,7 @@ export function playNote(voice: VoiceSettings, note: NoteRequest, w: NoteWiring)
 			if (bufB) layer(bufB, m.wB);
 
 			const noiseEnvGain = ctx.createGain();
-			const peak = Math.max(0.0001, note.amp * blend * m.colorGain);
+			const peak = Math.max(0.0001, amp * blend * m.colorGain);
 			noiseEnvGain.gain.setValueAtTime(0.0001, time);
 			noiseEnvGain.gain.exponentialRampToValueAtTime(peak, attackEnd);
 			const burstEnd = noiseBurstEnd(voice.noise, attackEnd, end);

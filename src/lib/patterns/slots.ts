@@ -25,7 +25,7 @@ export const SLOT_NAMES = ['A', 'B', 'C', 'D'] as const;
 export const SLOT_COUNT = SLOT_NAMES.length;
 
 /** The synth lane's per-step lists a slot keeps (with the noise mask, which isn't the lane's) */
-export const SLOT_FIELDS = ['steps', 'velocities', 'pitches', 'ratchets', 'repeatNotes', 'waveforms'] as const;
+export const SLOT_FIELDS = ['steps', 'velocities', 'pitches', 'ratchets', 'repeatNotes', 'waveforms', 'accents', 'slides'] as const;
 
 export type RhythmTrack = {
 	machine: 'rhythm';
@@ -34,6 +34,9 @@ export type RhythmTrack = {
 	pitches: number[];
 	ratchets: number[];
 	repeatNotes: RepeatNotes[];
+	// Per step Accent and Slide (the plan's item 42; a slot saved before has none: all off)
+	accents: boolean[];
+	slides: boolean[];
 	// The pads' waves and their noise switches (the plan's item 13; a slot saved before has
 	// none until loaded: slotsFrom() gives it the project's)
 	waveforms?: string[];
@@ -61,6 +64,8 @@ export type LaneLike = {
 	ratchets?: number[];
 	repeatNotes?: string[];
 	waveforms?: string[];
+	accents?: boolean[];
+	slides?: boolean[];
 };
 
 export function emptySlots(): Slots {
@@ -77,6 +82,8 @@ export function emptyRhythm(n: number, hz: number, wave?: string): RhythmTrack {
 		pitches: Array(n).fill(hz),
 		ratchets: Array(n).fill(1),
 		repeatNotes: Array(n).fill('same'),
+		accents: Array(n).fill(false),
+		slides: Array(n).fill(false),
 		...(wave ? { waveforms: Array(n).fill(wave), noise: Array(n).fill(true) } : {}),
 	};
 }
@@ -112,6 +119,8 @@ export function slotFromLane(lane: LaneLike, hz: number, bass?: BassPattern | nu
 			pitches: lane.pitches ? [...lane.pitches] : Array(n).fill(hz),
 			ratchets: lane.ratchets ? [...lane.ratchets] : Array(n).fill(1),
 			repeatNotes: lane.repeatNotes ? [...lane.repeatNotes] as RepeatNotes[] : Array(n).fill('same'),
+			accents: lane.accents ? [...lane.accents] : Array(n).fill(false),
+			slides: lane.slides ? [...lane.slides] : Array(n).fill(false),
 			...(Array.isArray(lane.waveforms) ? { waveforms: [...lane.waveforms] } : {}),
 			...(Array.isArray(noise) ? { noise: [...noise] } : {}),
 		} as PatternTrack, ...(bass ? [bassTrackFrom(bass)] : []), ...(drums ? [drumsTrackFrom(drums)] : []),
@@ -191,6 +200,8 @@ export function loadIntoLane(lane: LaneLike, slot: PatternSlot | null | undefine
 	if (lane.pitches) lane.pitches = [...t.pitches];
 	if (lane.ratchets) lane.ratchets = [...t.ratchets];
 	if (lane.repeatNotes) lane.repeatNotes = [...t.repeatNotes];
+	if (lane.accents) lane.accents = [...t.accents];
+	if (lane.slides) lane.slides = [...t.slides];
 	if (t.waveforms) lane.waveforms = [...t.waveforms];
 	return t.noise ? [...t.noise] : null;
 }
@@ -268,6 +279,9 @@ function trackFrom(t: any, n: number, hz: number, bassHz: number, shared?: Share
 		pitches: list(t.pitches, n, hz, (x) => { const v = num(hz)(x); return v > 0 ? v : hz; }),
 		ratchets: list(t.ratchets, n, 1, (x) => clampRatchet(x as number)),
 		repeatNotes: list(t.repeatNotes, n, 'same' as RepeatNotes, (x) => clampRepeatNotes(x as string)),
+		// Accent and Slide (item 42): a slot saved before has none
+		accents: list(t.accents, n, false, (x) => x === true),
+		slides: list(t.slides, n, false, (x) => x === true),
 		...(Array.isArray(waves) ? { waveforms: list(waves, n, 'sine', (x) => (typeof x === 'string' && x ? x : 'sine')) } : {}),
 		...(Array.isArray(noise) ? { noise: list(noise, n, true, (x) => x !== false) } : {}),
 	};

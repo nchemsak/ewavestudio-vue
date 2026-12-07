@@ -1,11 +1,18 @@
-<!-- MOCKUP (item 42, round 2), not for a PR: rows under the pads as slim strips whose keys draw
-     what they do (option C), for the Synth (Accent, Slide, Noise) and Bass (Accent, Slide, Tie).
-     A press decides by the key it lands on (on or off) and a drag along the strip paints the keys
-     it crosses that way, as the pads do. `only` shows one row (the phone's). -->
+<!-- The rows under a machine's pads (the plan's item 42; option C of two rounds of mockups): slim
+     recessed strips, a key per step that draws what it does, lit while on. The Synth's are
+     Accent (a "›"), Slide (an arc into the next step, rising or falling with the notes) and
+     Noise (specks in the Noise card's colour); Bass's Accent, Slide and Tie (a bar into the next
+     step). A press decides by the key it lands on (on or off) and a drag along the strip sets
+     every key it crosses that way, as the pads paint; one undo step (the pointer is held).
+     Enter or Space on a focused key toggles it. A step that's off has its key dimmed (it can
+     still be set; Bass's steps a held note carries into aren't dimmed, `carried`).
+     The phone (PhoneLayout, option P1) shows one row at a time (`only`), `compact`, a strip of 8
+     under each row of pads (`from`, `to`). -->
 <template>
     <div class="rs" :class="{ compact }">
         <div v-for="row in shown" :key="row.id" class="rs-row" role="group" :aria-label="row.label">
-            <span v-if="!compact" class="rs-cap">{{ row.label }}<small v-if="row.hint"> {{ row.hint }}</small></span>
+            <span v-if="!compact" class="rs-cap">{{ row.label }}<small v-if="row.hint"> {{ row.hint }}</small><em
+                    v-if="row.kind === 'noise' && !noiseOn" class="rs-off">· the Noise card is off: a click turns it on</em></span>
             <div class="rs-strip" :data-row="row.id" :style="{ '--cols': cols }"
                 @pointerdown="down($event, row)" @pointermove="move($event, row)" @pointerup="up" @pointercancel="up">
                 <button v-for="i in indices" :key="i" type="button" class="rs-key"
@@ -23,7 +30,6 @@
                     </svg>
                 </button>
             </div>
-            <span v-if="!compact && row.kind === 'noise' && !noiseOn" class="rs-off">the Noise card is off: a click turns it on</span>
         </div>
     </div>
 </template>
@@ -31,7 +37,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-export type StripRow = { id: string; label: string; hint?: string; kind: 'accent' | 'slide' | 'tie' | 'noise' };
+export type StripRow = { id: string; label: string; hint?: string; short?: string; kind: 'accent' | 'slide' | 'tie' | 'noise' };
 
 const props = defineProps<{
     rows: StripRow[];
@@ -99,8 +105,14 @@ function move(e: PointerEvent, row: StripRow) {
     if (!paint || paint.id !== row.id) return;
     const i = keyAt(e);
     if (i == null || i === paint.last) return;
+    // A quick flick along a line skips keys between two moves: they're set too
+    const sameLine = Math.floor(i / cols.value) === Math.floor(paint.last / cols.value);
+    const from = sameLine ? Math.min(i, paint.last + Math.sign(i - paint.last)) : i;
+    const to = sameLine ? Math.max(i, paint.last + Math.sign(i - paint.last)) : i;
     paint.last = i;
-    if (props.values[row.id][i] !== paint.on) emit('set', row.id, i, paint.on);
+    for (let k = from; k <= to; k++) {
+        if (props.values[row.id][k] !== paint.on) emit('set', row.id, k, paint.on);
+    }
 }
 function up() { paint = null; }
 </script>
@@ -140,9 +152,11 @@ function up() { paint = null; }
 }
 
 .rs-off {
-    padding-left: 4px;
-    font: 400 9px Cousine, ui-monospace, monospace;
-    color: var(--pt-text-dim, #b9a8d8);
+    margin-left: 6px;
+    font-style: normal;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
     opacity: .8;
 }
 
@@ -153,7 +167,8 @@ function up() { paint = null; }
     border-radius: 6px;
     background: linear-gradient(180deg, #0b0a12, #15131f);
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .06);
-    touch-action: none;
+    /* a finger drawn along paints; up or down scrolls the page (the desktop view on a phone) */
+    touch-action: pan-y;
     /* the last key's arc runs to the edge, and no further */
     overflow: clip;
 }
