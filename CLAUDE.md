@@ -3636,6 +3636,12 @@ variations), PR 151, 35 (the Song dice), PR 152, and 36 (an audition page of the
 sounds: Wave ↔ particle on Drift was built, PR 154; Spiral, Collider and Chirp dropped, ψ a
 Maybe), PR 154.
 
+None for now: items 44, 45 and 26 were put off after PR 161 (the maintainer's call, below).
+The next brainstorm's items go here.
+
+Put off after PR 161 (the maintainer's call: not sure yet that 44 and 45 are worth it, and
+the upgrades later too; ask before starting one):
+
 44. **Load a sound from a file**: a file dropped (or picked) on the Sample strip or a Drums slot,
     trimmed and kept as a recording is (a few seconds at most: it's saved in the project); offline,
     any library. Instead of a dice that fetches random sounds from an online library (the
