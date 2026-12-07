@@ -39,6 +39,19 @@ describe('the Drift machine\'s settings', () => {
 		expect([e.particle, e.grain]).toEqual([0, 'fine']);
 	});
 
+	it('Drops\' runs (item 39): saved, unknown ones read as Spin over 2 bars, as a sound saved before them', () => {
+		const d = createDrift();
+		Object.assign(d, { particle: 0.6, grain: 'drops', spinShape: 'rise', spinLength: 'chord' });
+		const e = createDrift();
+		applyDrift(e, JSON.parse(JSON.stringify(driftSnapshot(d))));
+		expect([e.spinShape, e.spinLength]).toEqual(['rise', 'chord']);
+		applyDrift(e, { sound: { spinShape: 'roll', spinLength: 3 } });
+		expect([e.spinShape, e.spinLength]).toEqual(['spin', 2]);
+		applyDrift(e, { sound: { spinShape: 'bounce', spinLength: 4 } });
+		applyDrift(e, { sound: { voices: 5 } });
+		expect([e.spinShape, e.spinLength]).toEqual(['spin', 2]);
+	});
+
 	it('read damaged chords as nothing held', () => {
 		expect(chordsFrom('no').flat().some(Boolean)).toBe(false);
 		expect(chordsFrom([[true, 'yes', 1], null])[0]).toEqual([true, false, false, false, false, false]);

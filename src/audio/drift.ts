@@ -17,6 +17,7 @@ import { seededRandom } from '../lib/random';
 import { NOTE_TO_SEMITONE, SCALES, type KeyScale } from '../lib/melody/theory';
 import type { MotionShape } from './driftMotion';
 import type { PulseMode } from './driftPulse';
+import type { SpinLength, SpinShape } from './driftSpin';
 
 export const DRIFT_PLATES = 6;
 export const DRIFT_MAX_BARS = 8;
@@ -44,11 +45,14 @@ export type DriftVoice = {
 	voicing: DriftVoicing;
 	// Wave ↔ particle (the plan's item 36): the chord broken into short grains towards 1
 	particle: number;    // 0..1, 0: the plain swarm
-	grain: DriftGrain;   // Fine (short soft grains, many) or Drops (fewer, each a struck drop)
+	grain: DriftGrain;   // Fine (short soft grains, many) or Drops (each a struck drop, in runs)
+	// Drops' runs (the plan's item 39, src/audio/driftSpin.ts): their shape and length
+	spinShape: SpinShape;
+	spinLength: SpinLength;
 };
 
-// Wave ↔ particle's grains: Fine, 40 ms soft grains about 30 a second; Drops, 90 ms grains
-// that start at once and fall away, about 6 a second
+// Wave ↔ particle's grains: Fine, 40 ms soft grains about 30 a second, evenly spread; Drops,
+// 90 ms grains that start at once and fall away, in runs locked to the bars (driftSpin.ts)
 export const DRIFT_GRAINS = ['fine', 'drops'] as const;
 export type DriftGrain = typeof DRIFT_GRAINS[number];
 export const GRAIN_NAMES: Record<DriftGrain, string> = { fine: 'Fine', drops: 'Drops' };
@@ -281,44 +285,35 @@ export function driftHasNotes(chords: boolean[][], length: number): boolean {
 
 // Wave ↔ particle START
 
-// Each grain's length (s), how many a second on average, and for Drops its attack (s)
-export const GRAIN_SHAPES: Record<DriftGrain, { length: number; perSecond: number }> = {
-	fine: { length: 0.04, perSecond: 30 },
-	drops: { length: 0.09, perSecond: 6 },
-};
-const DROP_ATTACK_S = 0.003;
+// Fine's grains: each 40 ms long, about 30 a second on each side
+export const FINE_GRAIN = { length: 0.04, perSecond: 30 };
+// How far a grain may move from its even place (a share of the spacing): they're spread evenly,
+// each nudged a little, rather than at random times, which clumped and left gaps (item 39)
+const FINE_JITTER = 0.8;
 // The envelopes' own rate (an envelope has nothing above a few hundred Hz) and the loudness
 // they're brought back to: as loud on average as the plain swarm, but a grain never more than
 // GRAIN_MAKEUP_MAX times a voice's level
 export const GRAIN_RATE = 8000;
 export const GRAIN_MAKEUP_MAX = 3;
-// The grain streams' lengths, left and right (s): different, so they never line up
+// Fine's streams' lengths, left and right (s): different, so they never line up
 const GRAIN_LOOP_S = [7.3, 8.1];
 
 /**
- * A voice's grains as a gain envelope (0..GRAIN_MAKEUP_MAX), `frames` long at `rate`: grains at
- * random times (`random`, so seeded it's the same every time), each a Hann window (Fine) or a
- * drop (3 ms in, then falling away), overlaps capped at full, then scaled so its average power
- * is the plain swarm's (at most GRAIN_MAKEUP_MAX). The stream loops, so a grain running off its
- * end comes round to its start.
+ * Fine's grains on one side as a gain envelope (0..GRAIN_MAKEUP_MAX), `frames` long at `rate`:
+ * a Hann window every 1/30 s, each moved up to 40 % of the way to its neighbours (`random`, so
+ * seeded it's the same every time), overlaps capped at full, then scaled so its average power is
+ * the plain swarm's (at most GRAIN_MAKEUP_MAX). The stream loops, so a grain running off its end
+ * comes round to its start.
  */
-export function grainEnvelope(shape: DriftGrain, frames: number, rate: number, random: () => number): Float32Array {
-	const { length, perSecond } = GRAIN_SHAPES[shape];
+export function grainEnvelope(frames: number, rate: number, random: () => number): Float32Array {
+	const { length, perSecond } = FINE_GRAIN;
 	const L = Math.max(2, Math.round(length * rate));
-	const w = new Float32Array(L);
-	if (shape === 'drops') {
-		const a = Math.max(1, Math.round(DROP_ATTACK_S * rate));
-		for (let i = 0; i < L; i++) w[i] = Math.exp(-i / (L / 5)) * Math.min(1, i / a);
-	} else {
-		for (let i = 0; i < L; i++) w[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (L - 1));
-	}
+	const w = Float32Array.from({ length: L }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (L - 1)));
 	const env = new Float32Array(frames);
-	let t = random() / perSecond;
-	for (;;) {
-		const at = Math.floor(t * rate);
-		if (at >= frames) break;
-		for (let i = 0; i < L; i++) env[(at + i) % frames] += w[i];
-		t += -Math.log(1 - random() * 0.999999) / perSecond; // the gaps of grains at random times
+	const gap = 1 / perSecond, count = Math.max(1, Math.round(frames / rate / gap));
+	for (let k = 0; k < count; k++) {
+		const at = Math.floor(((k + 0.5 + FINE_JITTER * (random() - 0.5)) * gap * frames) / (count * gap));
+		for (let i = 0; i < L; i++) env[(((at + i) % frames) + frames) % frames] += w[i];
 	}
 	let power = 0;
 	for (let i = 0; i < frames; i++) {
@@ -330,30 +325,29 @@ export function grainEnvelope(shape: DriftGrain, frames: number, rate: number, r
 	return env;
 }
 
-const grainCache = new WeakMap<BaseAudioContext, Map<string, AudioBuffer>>();
-/** Side `index`'s grain stream for `shape` (0 left, 1 right), made once per context (fixed
- * random numbers, so the grains are the same live and exported) */
-function grainBuffer(ctx: BaseAudioContext, shape: DriftGrain, index: number): AudioBuffer {
-	const key = `${shape}:${index}`;
+const grainCache = new WeakMap<BaseAudioContext, AudioBuffer[]>();
+/** Side `index`'s Fine stream (0 left, 1 right), made once per context (fixed random numbers, so
+ * the grains are the same live and exported) */
+function grainBuffer(ctx: BaseAudioContext, index: number): AudioBuffer {
 	let m = grainCache.get(ctx);
-	if (!m) grainCache.set(ctx, (m = new Map()));
-	let b = m.get(key);
-	if (!b) {
+	if (!m) grainCache.set(ctx, (m = []));
+	if (!m[index]) {
 		const frames = Math.round(GRAIN_LOOP_S[index % GRAIN_LOOP_S.length] * GRAIN_RATE);
-		b = ctx.createBuffer(1, frames, GRAIN_RATE);
-		b.copyToChannel(grainEnvelope(shape, frames, GRAIN_RATE, seededRandom(1000 + index * 17 + (shape === 'drops' ? 7 : 0))) as Float32Array<ArrayBuffer>, 0);
-		m.set(key, b);
+		const b = ctx.createBuffer(1, frames, GRAIN_RATE);
+		b.copyToChannel(grainEnvelope(frames, GRAIN_RATE, seededRandom(1000 + index * 17)) as Float32Array<ArrayBuffer>, 0);
+		m[index] = b;
 	}
-	return b;
+	return m[index];
 }
 
 /**
  * Wave ↔ particle's gate, on the Drift machine's output (after its filter): the left and the
- * right each through a gain of 1 − particle plus particle times a grain stream of its own, so the
- * whole chord breaks into grains, each side in its own. `start(at)` sets where the streams begin
- * (Play's bar 1 live, the render's start exported, so the grains fall the same). The streams run
- * only while particle is above 0 (started where they'd be by then, so still in step with Play);
- * at 0 nothing runs and the gain is exactly 1.
+ * right each through a gain of 1 − particle plus particle times a grain envelope of its own, so
+ * the whole chord breaks into grains, each side in its own. Fine: a looping stream per side,
+ * running only while particle is above 0, from `start(at)` (Play's bar 1 live, the render's start
+ * exported, so the grains fall the same; started where they'd be by then). Drops: each bar's
+ * envelopes, which the engines lay with `spinBar()` (driftSpin.ts). At 0 nothing runs and the
+ * gain is exactly 1.
  */
 export function createParticleGate(ctx: BaseAudioContext) {
 	const input = ctx.createChannelSplitter(2);
@@ -365,52 +359,78 @@ export function createParticleGate(ctx: BaseAudioContext) {
 		return g;
 	});
 	type Run = { src: AudioBufferSourceNode; amount: GainNode };
-	let running: Run[] = [];
+	let running: Run[] = []; // Fine's streams
+	let spins: Run[] = [];   // Drops' bars
 	let origin = 0;
 	let now = { particle: 0, grain: 'fine' as DriftGrain };
-	const stopRuns = (at: number) => {
-		for (const r of running) {
-			r.amount.gain.setTargetAtTime(0, at, 0.02);
-			r.src.stop(at + 0.15);
-			r.src.onended = () => { try { r.amount.disconnect(); } catch { /* gone */ } };
-		}
-		running = [];
+	const end = (r: Run, at: number, tc = 0.02) => {
+		r.amount.gain.setTargetAtTime(0, at, tc);
+		r.src.stop(at + 8 * tc);
+	};
+	const stopRuns = (at: number) => { for (const r of running) end(r, at); running = []; };
+	const track = (r: Run, list: () => Run[], set: (l: Run[]) => void) => {
+		r.src.onended = () => { try { r.amount.disconnect(); } catch { /* gone */ } set(list().filter((x) => x !== r)); };
 	};
 	const startRuns = (at: number, glide: boolean) => {
 		sides.forEach((g, ch) => {
 			const src = ctx.createBufferSource();
-			src.buffer = grainBuffer(ctx, now.grain, ch);
+			src.buffer = grainBuffer(ctx, ch);
 			src.loop = true;
 			const amount = ctx.createGain();
 			amount.gain.value = 0;
 			if (glide) amount.gain.setTargetAtTime(now.particle, at, 0.02);
 			else amount.gain.setValueAtTime(now.particle, at);
 			src.connect(amount).connect(g.gain);
-			const into = Math.max(0, at - origin) % src.buffer.duration;
-			src.start(at, into);
-			running.push({ src, amount });
+			src.start(at, Math.max(0, at - origin) % src.buffer.duration);
+			const r = { src, amount };
+			running.push(r);
+			track(r, () => running, (l) => { running = l; });
 		});
 	};
+	const stopSpin = (at: number) => { for (const r of spins) end(r, at, 0.005); spins = []; };
 	return {
 		input: input as AudioNode,
 		output: output as AudioNode,
-		/** The streams begin at `at` (those running start again from there) */
+		/** Fine's streams begin at `at` (those running start again from there) */
 		start(at: number) {
 			origin = at;
 			if (running.length) { stopRuns(at); startRuns(at, false); }
 		},
 		/** The amount and the grains at `at` (a 20 ms glide; `glide` false: at once, for a render) */
 		set(v: Partial<Pick<DriftVoice, 'particle' | 'grain'>>, at: number, glide = true) {
-			const was = now;
 			now = { particle: clampParticle(v.particle ?? now.particle), grain: clampGrain(v.grain ?? now.grain) };
 			for (const g of sides) {
 				if (glide) g.gain.setTargetAtTime(1 - now.particle, at, 0.02);
 				else g.gain.setValueAtTime(1 - now.particle, at);
 			}
-			if (now.particle <= 0) { stopRuns(at); return; }
-			if (!running.length || was.grain !== now.grain) { stopRuns(at); startRuns(at, glide); return; }
+			if (now.grain !== 'drops' || now.particle <= 0) stopSpin(at);
+			else for (const r of spins) r.amount.gain.setTargetAtTime(now.particle, at, 0.02);
+			if (now.grain !== 'fine' || now.particle <= 0) { stopRuns(at); return; }
+			if (!running.length) { startRuns(at, glide); return; }
 			for (const r of running) r.amount.gain.setTargetAtTime(now.particle, at, 0.02);
 		},
+		/** Drops: a bar's envelopes (left, right; at GRAIN_RATE), from `offset` s into them, at `at`
+		 * (nothing while Fine or at 0) */
+		spinBar(at: number, envs: Float32Array[], offset = 0) {
+			if (now.grain !== 'drops' || now.particle <= 0) return;
+			sides.forEach((g, ch) => {
+				const e = envs[ch];
+				if (!e || offset >= e.length / GRAIN_RATE) return;
+				const b = ctx.createBuffer(1, e.length, GRAIN_RATE);
+				b.copyToChannel(e as Float32Array<ArrayBuffer>, 0);
+				const src = ctx.createBufferSource();
+				src.buffer = b;
+				const amount = ctx.createGain();
+				amount.gain.value = now.particle;
+				src.connect(amount).connect(g.gain);
+				src.start(at, offset);
+				const r = { src, amount };
+				spins.push(r);
+				track(r, () => spins, (l) => { spins = l; });
+			});
+		},
+		/** Drops' bars laid so far end at `at` (a 5 ms fade), those not started yet never play */
+		stopSpin,
 	};
 }
 export const clampParticle = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 0);

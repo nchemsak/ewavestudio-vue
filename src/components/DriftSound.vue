@@ -91,6 +91,24 @@
                         :aria-checked="drift.grain === g" :title="GRAIN_TIPS[g]" @click="drift.grain = g">{{ GRAIN_NAMES[g] }}</button>
                 </div>
             </div>
+            <!-- Drops' runs (item 39): how the drops fall in a run, and how long a run lasts. Always
+                 shown, so the screen keeps its height; they can't be pressed while Fine is picked -->
+            <div v-if="!compact" class="df-drops" :class="{ 'is-off': drift.particle <= 0, 'is-fine': drift.grain !== 'drops' }"
+                role="group" aria-label="Drift drops" :title="drift.grain !== 'drops' ? 'For Drops: pick Drops to shape its runs' : undefined">
+                <span class="df-kcap">Drops</span>
+                <div class="sp-keys df-dshape" role="radiogroup" aria-label="Drops shape">
+                    <button v-for="sh in SPIN_SHAPES" :key="sh" type="button" class="sp-key" :class="{ on: drift.spinShape === sh && drift.grain === 'drops' }" role="radio"
+                        :aria-checked="drift.spinShape === sh" :disabled="drift.grain !== 'drops'" :title="drift.grain === 'drops' ? SPIN_TIPS[sh] : undefined"
+                        @click="drift.spinShape = sh">{{ SPIN_SHAPE_NAMES[sh] }}</button>
+                </div>
+                <span class="df-mcap df-every">every</span>
+                <div class="sp-keys df-dlen" role="radiogroup" aria-label="Drops run, every">
+                    <button v-for="l in SPIN_LENGTHS" :key="l" type="button" class="sp-key" :class="{ on: drift.spinLength === l && drift.grain === 'drops' }" role="radio"
+                        :aria-checked="drift.spinLength === l" :aria-label="l === 'chord' ? 'A run at each new chord' : `A run every ${spinLengthName(l)}`"
+                        :disabled="drift.grain !== 'drops'" :title="drift.grain === 'drops' ? (l === 'chord' ? 'A run at each new chord' : `A run every ${spinLengthName(l)}`) : undefined"
+                        @click="drift.spinLength = l">{{ l === 'chord' ? 'Chord' : l }}</button>
+                </div>
+            </div>
         </div>
 
         <!-- The knobs written out one by one: MIDI learn's ids must each be on one knob in the source -->
@@ -195,6 +213,7 @@ import DriftXYPad from './DriftXYPad.vue';
 import { DRIFT_GRAINS, DRIFT_RANGES, DRIFT_VOICINGS, GRAIN_NAMES, VOICING_NAMES, type DriftGrain, type DriftVoicing } from '../audio/drift';
 import { MOTION_NAMES, MOTION_RATES, MOTION_SHAPES, type MotionShape } from '../audio/driftMotion';
 import { PULSE_MODES, PULSE_NAMES, type PulseMode } from '../audio/driftPulse';
+import { SPIN_LENGTHS, SPIN_SHAPE_NAMES, SPIN_SHAPES, spinLengthName, type SpinShape } from '../audio/driftSpin';
 import type { DriftMotionView } from '../composables/useDriftMotion';
 import type { Drift } from '../lib/machines/drift';
 import { envelopePath, fadeStops, particleDash, swarmLines, VIEW_H, VIEW_W } from '../lib/driftView';
@@ -219,6 +238,7 @@ const PULSE_TIPS: Record<PulseMode, string> = {
     '1/4': 'Pulse: a gate every beat, open for its first half',
     '1/8': 'Pulse: a gate every 1/8, open for its first half',
     '1/16': 'Pulse: a gate every step, open for its first half',
+    '1/32': 'Pulse: a gate every half step, open for its first half: a fast flutter',
     duck: 'Pulse: Duck, a dip at every hit of the Drums machine\'s slot 1 (heard or muted), back up by the next',
 };
 
@@ -243,7 +263,12 @@ const lines = computed(() => swarmLines(props.drift, props.notes));
 const dash = computed(() => particleDash(props.drift));
 const GRAIN_TIPS: Record<DriftGrain, string> = {
     fine: 'Fine: each voice in short, soft grains, many a second (the next notes)',
-    drops: 'Drops: each voice in fewer grains, each struck and falling away like a drop (the next notes)',
+    drops: 'Drops: the chord in struck drops, left and right in turn, in runs on the bars (the row below)',
+};
+const SPIN_TIPS: Record<SpinShape, string> = {
+    spin: 'Spin: a roulette ball, fast at first and slowing to rest before the next run',
+    bounce: 'Bounce: a dropped ball, each bounce sooner and softer until it rests',
+    rise: 'Rise: slow at first, then faster and louder into the next run',
 };
 const env = computed(() => envelopePath(props.drift));
 const stops = computed(() => fadeStops(props.drift));
@@ -338,6 +363,53 @@ const stops = computed(() => fadeStops(props.drift));
 
 .df-particle.is-off .sp-keys {
     opacity: .5;
+}
+
+/* Drops' runs, under it: the shapes, then how long a run lasts */
+.df-swarmcard {
+    container: dfswarm / inline-size;
+}
+
+.df-drops {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.df-drops .df-dshape {
+    flex: 0 1 150px;
+    margin-left: auto;
+}
+
+.df-drops .df-dlen {
+    flex: 0 1 136px;
+}
+
+/* "Chord" wants more room than a number */
+.df-drops .df-dlen .sp-key:last-child {
+    flex-grow: 1.8;
+}
+
+.df-drops.is-off .sp-keys,
+.df-drops.is-off .df-every {
+    opacity: .5;
+}
+
+/* Fine has no runs: the keys can't be pressed */
+.df-drops.is-fine .sp-keys,
+.df-drops.is-fine .df-every {
+    opacity: .3;
+}
+
+.df-drops.is-fine .sp-key {
+    cursor: not-allowed;
+    filter: none;
+}
+
+@container dfswarm (max-width: 380px) {
+    .df-drops .df-every {
+        display: none;
+    }
 }
 
 /* Motion, under the X/Y pad's mini knobs */

@@ -12,12 +12,13 @@ import { reactive } from 'vue';
 import { clampGrain, clampOctave, clampVoicing, DRIFT_LENGTHS, DRIFT_MAX_BARS, DRIFT_PLATES, DRIFT_RANGES, type DriftVoice } from '../../audio/drift';
 import { clampRate, clampShape, type DriftMotion } from '../../audio/driftMotion';
 import { clampPulseMode } from '../../audio/driftPulse';
+import { clampSpinLength, clampSpinShape } from '../../audio/driftSpin';
 
 export type DriftSoundKey = keyof DriftVoice;
 // The knobs' numbers (kept within DRIFT_RANGES on load); Motion's three are loaded on their own
 type DriftNumberKey = 'voices' | 'drift' | 'wave' | 'spread' | 'cutoff' | 'attack' | 'release';
 const DRIFT_NUMBER_KEYS: readonly DriftNumberKey[] = ['voices', 'drift', 'wave', 'spread', 'cutoff', 'attack', 'release'];
-export const DRIFT_SOUND_KEYS: readonly DriftSoundKey[] = [...DRIFT_NUMBER_KEYS, 'motionShape', 'motionRate', 'motionDepth', 'pulseMode', 'pulseDepth', 'octave', 'voicing', 'particle', 'grain'];
+export const DRIFT_SOUND_KEYS: readonly DriftSoundKey[] = [...DRIFT_NUMBER_KEYS, 'motionShape', 'motionRate', 'motionDepth', 'pulseMode', 'pulseDepth', 'octave', 'voicing', 'particle', 'grain', 'spinShape', 'spinLength'];
 
 export type Drift = DriftVoice & {
 	muted: boolean;
@@ -34,6 +35,7 @@ export const DRIFT_DEFAULTS: DriftVoice = {
 	pulseMode: 'off', pulseDepth: 0.7,
 	octave: 0, voicing: 'close',
 	particle: 0, grain: 'fine',
+	spinShape: 'spin', spinLength: 2,
 };
 export const DRIFT_LEVEL_DEFAULT = 0.6;
 export const DRIFT_PEDALS_DEFAULT = 0.6;
@@ -133,6 +135,9 @@ export function applyDrift(d: Drift, s: any) {
 		// Wave ↔ particle (the plan's item 36): likewise, the plain swarm (0, Fine) for a sound saved before
 		d.particle = num(snd.particle) ? clamp(snd.particle, 0, 1) : DRIFT_DEFAULTS.particle;
 		d.grain = clampGrain(snd.grain ?? DRIFT_DEFAULTS.grain);
+		// Drops' runs (the plan's item 39): likewise, Spin over 2 bars for a sound saved before
+		d.spinShape = clampSpinShape(snd.spinShape ?? DRIFT_DEFAULTS.spinShape);
+		d.spinLength = clampSpinLength(snd.spinLength ?? DRIFT_DEFAULTS.spinLength);
 	}
 	if (typeof s.muted === 'boolean') d.muted = s.muted;
 	if (num(s.level)) d.level = clamp(s.level, 0, 1);
