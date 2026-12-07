@@ -235,6 +235,16 @@ test('loads as version 2 with the synth lane and the machine rail', async ({ pag
 	await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
 });
 
+test('Play\'s first notes are scheduled ahead of the audio clock, not at "now" (they sounded a block or two late)', async ({ page }) => {
+	await turnOnPads(page, [0]);
+	const from = await scheduledCount(page);
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect.poll(() => notesPlayed(page)).toBeGreaterThan(0);
+	const first = await page.evaluate((from) => (window as any).__starts.slice(from).find((s: any) => s.osc && s.when > 0), from);
+	expect(first.when - first.now).toBeGreaterThan(0.02);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+});
+
 test('plays the pattern, and keeps playing while the tab is in the background', async ({ page }) => {
 	await turnOnPads(page, [0, 2, 4, 6, 8, 10, 12, 14]);
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
