@@ -18,6 +18,8 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans
 header{padding-block:calc(clamp(28px,4vw,52px) + env(safe-area-inset-top,0px)) 20px}
 h1{font-size:clamp(32px,5vw,48px);font-stretch:118%;font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
 .lede{max-width:70ch;color:var(--dim);margin:0 0 20px}
+.round{max-width:70ch;margin:0 0 14px;padding:12px 14px;border:1px solid var(--led);border-radius:12px;background:#0f2a24}
+.round a{color:var(--led)}
 .keys{display:flex;flex-wrap:wrap;gap:10px}
 .key{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--edge);color:var(--ink);text-decoration:none;font-weight:600;min-height:44px}
 .led{width:10px;height:10px;border-radius:50%;background:#2c2448;box-shadow:inset 0 1px 2px #000;flex:none}
@@ -58,8 +60,9 @@ footer p{max-width:80ch;margin:0 0 8px}
 
 <header class="wrap">
   <h1>Duck and grains audition</h1>
+  <p class="round"><b>Round 2.</b> Your picks so far: Duck C and Spin over 2 bars. New: <a href="#fine">D · Fine grains evenly spread</a>, and <a href="#shapes">Spin's shapes</a> (Bounce and Rise beside Spin), where you can keep more than one.</p>
   <p class="lede">Item 39: three questions for your ears. Listen with headphones (the grains take turns left and right), pick one candidate in each, and paste the line at the bottom back to me. Every clip is the app's own export, with the candidates built into it for this audition: 120 BPM in A minor, Drift on Strings held steady (its Swell off) over Am Am C G, the reverb pedal on, and the Drums on Kit and Four (a kick every beat).</p>
-  <nav class="keys" id="keys" aria-label="The three questions"></nav>
+  <nav class="keys" id="keys" aria-label="The questions"></nav>
 </header>
 <main id="main"></main>
 <footer class="wrap">
@@ -74,6 +77,9 @@ const CLIPS = /*CLIPS*/;
 const SOUNDS = /*SOUNDS*/;
 let picks = {};
 try { picks = JSON.parse(localStorage.getItem('a39-picks') || '{}') || {}; } catch (e) { picks = {}; }
+// Round 2 starts from the picks you sent: Duck C, Spin C
+if (!picks.duck) picks.duck = 'C';
+if (!picks.spin) picks.spin = 'C';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>';
 const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg>';
@@ -91,7 +97,7 @@ document.getElementById('main').innerHTML = SOUNDS.map(s => `
   <div class="about"><h2>${esc(s.name)}</h2><p>${esc(s.what)}</p><p><b>Either way:</b> ${esc(s.where)}</p></div>
   <div class="cards">
     ${s.ref.map(f => `<div class="card ref"><h3>${esc(CLIPS[f].title)}</h3><p class="note">${esc(CLIPS[f].note)}</p>${player(f)}</div>`).join('')}
-    ${Object.entries(s.cands).map(([k, fs]) => `<div class="card" data-card="${s.id}:${k}"><h3>${esc(CLIPS[fs[0]].title)}</h3><p class="note">${esc(CLIPS[fs[0]].note.split(' · ')[0])}</p>${fs.map(f => player(f)).join('')}<button class="pick" type="button" data-s="${s.id}" data-k="${k}" aria-pressed="false"><span class="led"></span><span class="pl">Pick ${k}</span></button></div>`).join('')}
+    ${Object.entries(s.cands).map(([k, fs]) => `<div class="card" data-card="${s.id}:${k}"><h3>${esc(CLIPS[fs[0]].title)}</h3><p class="note">${esc(CLIPS[fs[0]].note.split(' · ')[0])}</p>${fs.map(f => player(f)).join('')}<button class="pick" type="button" data-s="${s.id}" data-k="${k}" aria-pressed="false"><span class="led"></span><span class="pl">${s.multi ? 'Keep' : 'Pick'} ${k}</span></button></div>`).join('')}
   </div>
 </div></section>`).join('');
 
@@ -119,17 +125,24 @@ audio.addEventListener('ended', () => { cancelAnimationFrame(raf); if (current) 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('.pb'); if (b) { play(b.dataset.f); return; }
   const w = e.target.closest('.wv'); if (w) { const r = w.getBoundingClientRect(); play(w.dataset.f, Math.min(1, Math.max(0, (e.clientX - r.left) / r.width))); return; }
-  const p = e.target.closest('.pick'); if (p) { picks[p.dataset.s] = picks[p.dataset.s] === p.dataset.k ? undefined : p.dataset.k; save(); render(); }
+  const p = e.target.closest('.pick');
+  if (p) {
+    const s = SOUNDS.find(x => x.id === p.dataset.s), k = p.dataset.k;
+    if (s.multi) { const a = Array.isArray(picks[s.id]) ? picks[s.id] : []; picks[s.id] = a.includes(k) ? a.filter(x => x !== k) : [...a, k]; }
+    else picks[s.id] = picks[s.id] === k ? undefined : k;
+    save(); render();
+  }
 });
 function save() { try { localStorage.setItem('a39-picks', JSON.stringify(picks)); } catch (e) {} }
-function line() { return SOUNDS.map(s => `${s.name} ${picks[s.id] || 'none'}`).join(', '); }
+const chosen = (s) => s.multi ? (Array.isArray(picks[s.id]) ? Object.keys(s.cands).filter(k => picks[s.id].includes(k)) : []) : (picks[s.id] ? [picks[s.id]] : []);
+function line() { return SOUNDS.map(s => `${s.name} ${chosen(s).join(' + ') || 'none'}`).join(', '); }
 function render() {
   SOUNDS.forEach(s => {
-    const k = picks[s.id];
-    document.querySelector(`[data-led="${s.id}"]`).classList.toggle('on', !!k);
-    document.querySelector(`[data-kp="${s.id}"]`).textContent = k ? k : '';
-    document.querySelectorAll(`.pick[data-s="${s.id}"]`).forEach(b => { const on = b.dataset.k === k; b.setAttribute('aria-pressed', on); b.querySelector('.led').classList.toggle('on', on); b.querySelector('.pl').textContent = on ? `Picked ${b.dataset.k}` : `Pick ${b.dataset.k}`; });
-    document.querySelectorAll(`[data-card^="${s.id}:"]`).forEach(c => c.classList.toggle('picked', c.dataset.card === `${s.id}:${k}`));
+    const ks = chosen(s), verb = s.multi ? ['Kept', 'Keep'] : ['Picked', 'Pick'];
+    document.querySelector(`[data-led="${s.id}"]`).classList.toggle('on', ks.length > 0);
+    document.querySelector(`[data-kp="${s.id}"]`).textContent = ks.join(' + ');
+    document.querySelectorAll(`.pick[data-s="${s.id}"]`).forEach(b => { const on = ks.includes(b.dataset.k); b.setAttribute('aria-pressed', on); b.querySelector('.led').classList.toggle('on', on); b.querySelector('.pl').textContent = `${on ? verb[0] : verb[1]} ${b.dataset.k}`; });
+    document.querySelectorAll(`[data-card^="${s.id}:"]`).forEach(c => c.classList.toggle('picked', ks.includes(c.dataset.card.split(':')[1])));
   });
   document.getElementById('sum').textContent = 'My picks: ' + line();
 }

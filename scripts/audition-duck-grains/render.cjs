@@ -73,10 +73,10 @@ async function render(p, file, proj, audition) {
 	}
 	// Wave ↔ particle: Drift alone, Fine at 70 %, Drops (Spin) at 100 %
 	await render(p, 'grain-ref', project({ drumsMuted: true }), {});
-	for (const v of ['today', 'grid32', 'grid64']) await render(p, `fine-${v}`, project({ drumsMuted: true, particle: 0.7, grain: 'fine' }), { grains: v });
-	for (const v of ['today', 'spin1', 'spin2', 'spinChord']) await render(p, `spin-${v}`, project({ drumsMuted: true, particle: 1, grain: 'drops' }), { grains: v });
+	for (const v of ['today', 'grid32', 'grid64', 'fineEven']) await render(p, `fine-${v}`, project({ drumsMuted: true, particle: 0.7, grain: 'fine' }), { grains: v });
+	for (const v of ['today', 'spin1', 'spin2', 'spinChord', 'bounce2', 'rise2']) await render(p, `spin-${v}`, project({ drumsMuted: true, particle: 1, grain: 'drops' }), { grains: v });
 	// The same with the drums, to hear the grains against the beat
-	for (const v of ['today', 'grid32', 'grid64']) await render(p, `fine-${v}-drums`, project({ particle: 0.7, grain: 'fine' }), { grains: v });
-	for (const v of ['today', 'spin1', 'spin2', 'spinChord']) await render(p, `spin-${v}-drums`, project({ particle: 1, grain: 'drops' }), { grains: v });
+	for (const v of ['today', 'grid32', 'grid64', 'fineEven']) await render(p, `fine-${v}-drums`, project({ particle: 0.7, grain: 'fine' }), { grains: v });
+	for (const v of ['today', 'spin1', 'spin2', 'spinChord', 'bounce2', 'rise2']) await render(p, `spin-${v}-drums`, project({ particle: 1, grain: 'drops' }), { grains: v });
 	await b.close();
 })();

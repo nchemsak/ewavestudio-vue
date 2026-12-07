@@ -630,6 +630,9 @@ export function scheduleStepSequencer(
 			: audition.grains === 'grid32' ? { kind: 'grid', per: 2 } : audition.grains === 'grid64' ? { kind: 'grid', per: 4 }
 			: audition.grains === 'spin1' ? { kind: 'spin', spinStart: () => true }
 			: audition.grains === 'spin2' ? { kind: 'spin', spinStart: (b) => b % 2 === 0 }
+			: audition.grains === 'bounce2' ? { kind: 'spin', spinStart: (b) => b % 2 === 0, shape: 'bounce' }
+			: audition.grains === 'rise2' ? { kind: 'spin', spinStart: (b) => b % 2 === 0, shape: 'rise' }
+			: audition.grains === 'fineEven' ? { kind: 'even' }
 			: audition.grains === 'spinChord' ? { kind: 'spin', spinStart: (b) => {
 				const key = (x: number) => JSON.stringify(d.chords[((x % bars) + bars) % bars % Math.max(1, d.length)]);
 				return b === 0 || key(b) !== key(b - 1);

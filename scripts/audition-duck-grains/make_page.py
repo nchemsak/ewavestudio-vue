@@ -54,6 +54,7 @@ fine = {
     'today': ('A · Today: at random', '40 ms grains at random times, about 30 a second, left and right each their own'),
     'grid32': ('B · On 1/32', 'A grain every 1/32 (62 ms at 120 BPM), alternating left and right, each as long as the grid\'s step, its level varying a little'),
     'grid64': ('C · On 1/64', 'A grain every 1/64 (31 ms), alternating left and right, each as long as the grid\'s step, its level varying a little'),
+    'fineEven': ('D · Evenly spread (round 2)', 'Today\'s grains, not on the tempo, but evenly spread instead of at random times: about 30 a second on each side, each nudged a little. A shimmer without the clumps and gaps'),
 }
 for k, (t, n) in fine.items():
     save(f'fine-{k}', t, n + ' · Drift alone, Particle 70 %', None if k == 'today' else 'fine-today')
@@ -63,6 +64,8 @@ spin = {
     'spin1': ('B · Spin over 1 bar', 'A run of drops at each bar, alternating left and right: a 1/32 apart at first, slowing like a roulette ball to rest a beat before the next bar line'),
     'spin2': ('C · Spin over 2 bars', 'One spin every 2 bars, slowing for longer; the ball rests for most of a beat before it spins again'),
     'spinChord': ('D · Spin per chord', 'A new spin at each new chord: here Am for 2 bars (one long spin), then C and G a bar each'),
+    'bounce2': ('Bounce, over 2 bars (round 2)', 'A dropped ball: a drop at the bar line, then each bounce sooner and softer than the last, until it rests'),
+    'rise2': ('Rise, over 2 bars (round 2)', 'Spin backwards: slow at first, then faster and louder, crowding into the next bar line, a build'),
 }
 for k, (t, n) in spin.items():
     save(f'spin-{k}', t, n + ' · Drift alone, Particle 100 %', None if k == 'today' else 'spin-today')
@@ -76,11 +79,15 @@ SOUNDS = [
     {'id': 'fine', 'name': 'Fine grains',
      'what': 'Wave ↔ particle on Fine: the held chord broken into short grains. Today they fall at random times, the left and the right each their own, which can sound chaotic. Locked to the tempo they fall on a grid, left and right taking turns.',
      'where': 'the Fine key stays; its grains change, the same live and exported, counted from Play.',
-     'ref': ['grain-ref.mp3'], 'cands': {k: [f'fine-{v}.mp3', f'fine-{v}-drums.mp3'] for k, v in zip('ABC', fine)}},
+     'ref': ['grain-ref.mp3'], 'cands': {k: [f'fine-{v}.mp3', f'fine-{v}-drums.mp3'] for k, v in zip('ABCD', fine)}},
     {'id': 'spin', 'name': 'Drops → Spin',
      'what': 'Wave ↔ particle on Drops: today 90 ms drops at random times. As Spin, a roulette wheel: a run of drops that starts fast and slows to rest, starting again at each bar, every 2 bars or at each new chord.',
      'where': 'the Drops key would read Spin (a project saved with Drops gets Spin). At 100 % the chord is only the drops, so the rest at the end of each spin is silent; lower, the chord carries on under it.',
-     'ref': ['grain-ref.mp3'], 'cands': {k: [f'spin-{v}.mp3', f'spin-{v}-drums.mp3'] for k, v in zip('ABCD', spin)}},
+     'ref': ['grain-ref.mp3'], 'cands': {k: [f'spin-{v}.mp3', f'spin-{v}-drums.mp3'] for k, v in zip('ABCD', list(spin)[:4])}},
+    {'id': 'shapes', 'name': 'Spin\'s shapes', 'multi': True,
+     'what': 'Round 2: B, C and D would be one row of keys beside Spin, its length (1 bar, 2 bars, 4 bars, Chord), so all three stay. Its shape could be a second choice: keep every shape you\'d like to be offered.',
+     'where': 'all three here are over 2 bars, as your pick C; any shape you keep works with every length.',
+     'ref': [], 'cands': {'Spin': ['spin-spin2.mp3', 'spin-spin2-drums.mp3'], 'Bounce': ['spin-bounce2.mp3', 'spin-bounce2-drums.mp3'], 'Rise': ['spin-rise2.mp3', 'spin-rise2-drums.mp3']}},
 ]
 
 tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'page.html')).read()

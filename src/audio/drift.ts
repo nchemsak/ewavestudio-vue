@@ -336,7 +336,13 @@ export function grainEnvelope(shape: DriftGrain, frames: number, rate: number, r
 // - spin: a run of drops like a roulette wheel's ball, fast at each spin's start and slowing to
 //   its end (a ball decelerating evenly past evenly spaced pockets: t = T(1 − √(1 − k/N)), 16
 //   pockets a bar), alternating left and right; a spin starts on each bar `spinStart` says
-export type TempoGrains = { kind: 'grid'; per: number } | { kind: 'spin'; spinStart: (bar: number) => boolean };
+// - even (round 2): Fine's grains not on the tempo but evenly spread (about 30 a second each side,
+//   each moved up to 40 % of the way to its neighbours), rather than at random times
+// - a spin's shape (round 2): spin (fast, slowing to rest), bounce (a dropped ball: each bounce
+//   sooner and softer than the last), rise (slow, speeding up and louder into the next spin)
+export type SpinShape = 'spin' | 'bounce' | 'rise';
+export type TempoGrains = { kind: 'grid'; per: number } | { kind: 'even' }
+	| { kind: 'spin'; spinStart: (bar: number) => boolean; shape?: SpinShape };
 const SPIN_POCKETS_PER_BAR = 16;
 /** Left and right envelopes (0..GRAIN_MAKEUP_MAX) for `frames` at `rate` from the start of bar 1,
  * scaled together so their average power is the plain swarm's */
@@ -358,6 +364,13 @@ export function tempoGrainEnvelopes(g: TempoGrains, frames: number, rate: number
 			const span = stepS + swungAt((i + 1) % steps) - swungAt(i);
 			for (let k = 0; k < g.per; k++, n++) add(n % 2, start + (k * span) / g.per, hann(span / g.per), 0.8 + 0.2 * random());
 		}
+	} else if (g.kind === 'even') {
+		const { length, perSecond } = GRAIN_SHAPES.fine;
+		const w = hann(length), gap = 1 / perSecond;
+		for (const side of [0, 1]) {
+			const random = seededRandom(390 + side);
+			for (let k = 0; k * gap < frames / rate; k++) add(side, (k + 0.5 + 0.8 * (random() - 0.5)) * gap, w, 1);
+		}
 	} else {
 		const L = Math.max(2, Math.round(GRAIN_SHAPES.drops.length * rate));
 		const a = Math.max(1, Math.round(DROP_ATTACK_S * rate));
@@ -366,8 +379,17 @@ export function tempoGrainEnvelopes(g: TempoGrains, frames: number, rate: number
 			if (!g.spinStart(b)) continue;
 			let len = 1;
 			while (len < 8 && !g.spinStart(b + len)) len++;
-			const T = len * barS, N = SPIN_POCKETS_PER_BAR * len;
-			for (let k = 0; k < N; k++) add(k % 2, b * barS + T * (1 - Math.sqrt(1 - k / N)), drop, 1);
+			const T = len * barS, N = SPIN_POCKETS_PER_BAR * len, at = b * barS;
+			if (g.shape === 'bounce') {
+				// The first bounce a quarter of the span after the drop, each next one 0.8 as soon and as loud
+				let t = 0, gapS = 0.2 * T, level = 1;
+				for (let k = 0; gapS > 0.02 && t < 0.97 * T; k++, t += gapS, gapS *= 0.8, level *= 0.8) add(k % 2, at + t, drop, level);
+			} else if (g.shape === 'rise') {
+				// Spin backwards: slow at first, the last drops crowding into the next spin, louder as they go
+				for (let j = 0; j < N; j++) add(j % 2, at + T * Math.sqrt(j / N), drop, 0.4 + 0.6 * (j / N));
+			} else {
+				for (let k = 0; k < N; k++) add(k % 2, at + T * (1 - Math.sqrt(1 - k / N)), drop, 1);
+			}
 		}
 	}
 	let power = 0;
