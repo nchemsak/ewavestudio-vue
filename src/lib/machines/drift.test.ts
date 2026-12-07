@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyDrift, chordsFrom, createDrift, driftSnapshot, DRIFT_DEFAULTS, resetDrift, togglePlate, copyToNextBar, carriesOn } from './drift';
+import { applyDrift, chordsFrom, createDrift, driftSnapshot, DRIFT_DEFAULTS, marksFrom, resetDrift, setBarMark, togglePlate, copyToNextBar, carriesOn } from './drift';
 
 describe('the Drift machine\'s settings', () => {
 	it('start at the factory sound, nothing held, 4 bars', () => {
@@ -64,6 +64,72 @@ describe('the Drift machine\'s settings', () => {
 		resetDrift(d);
 		expect(d.voices).toBe(DRIFT_DEFAULTS.voices);
 		expect(d.chords[0][0]).toBe(false);
+	});
+});
+
+describe('Strike and Lift (item 43)', () => {
+	it('are set a bar at a time, saved with the bars and loaded back', () => {
+		const d = createDrift();
+		expect(d.strikes).toEqual(Array(8).fill(false));
+		expect(d.lifts).toEqual(Array(8).fill(false));
+		const before = d.strikes;
+		setBarMark(d, 'strike', 2, true);
+		setBarMark(d, 'lift', 7, true);
+		expect(d.strikes).not.toBe(before);
+		expect(d.strikes[2]).toBe(true);
+		expect(d.lifts[7]).toBe(true);
+		setBarMark(d, 'lift', 8, true); // past the bars: nothing
+		const saved = JSON.parse(JSON.stringify(driftSnapshot(d)));
+		expect(saved.strikes[2]).toBe(true);
+		const e = createDrift();
+		applyDrift(e, saved);
+		expect(e.strikes).toEqual(d.strikes);
+		expect(e.lifts).toEqual(d.lifts);
+	});
+
+	it('bars saved before them have none (whatever was set before they opened); damaged ones are off', () => {
+		const d = createDrift();
+		setBarMark(d, 'strike', 1, true);
+		setBarMark(d, 'lift', 1, true);
+		applyDrift(d, { chords: [[true]] });
+		expect(d.strikes.some(Boolean)).toBe(false);
+		expect(d.lifts.some(Boolean)).toBe(false);
+		expect(marksFrom([true, 'yes', 1, null])).toEqual([true, false, false, false, false, false, false, false]);
+		// A group without bars (a sound only) leaves them
+		setBarMark(d, 'strike', 3, true);
+		applyDrift(d, { level: 0.5 });
+		expect(d.strikes[3]).toBe(true);
+	});
+
+	it('go on File → New', () => {
+		const d = createDrift();
+		setBarMark(d, 'strike', 0, true);
+		setBarMark(d, 'lift', 0, true);
+		resetDrift(d);
+		expect([...d.strikes, ...d.lifts].some(Boolean)).toBe(false);
+	});
+
+	it('Copy takes a bar\'s Lift into the next bar, not its Strike', () => {
+		const d = createDrift();
+		togglePlate(d, 0, 0);
+		setBarMark(d, 'strike', 0, true);
+		setBarMark(d, 'lift', 0, true);
+		expect(copyToNextBar(d, 0)).toBe(1);
+		expect(d.lifts[1]).toBe(true);
+		expect(d.strikes[1]).toBe(false);
+	});
+
+	it('a note doesn\'t carry into a struck bar, nor between a lifted bar and one that isn\'t', () => {
+		const d = createDrift();
+		for (let b = 0; b < 4; b++) togglePlate(d, b, 0);
+		expect(carriesOn(d.chords, 4, 0, d)[0]).toBe(true);
+		setBarMark(d, 'strike', 1, true);
+		expect(carriesOn(d.chords, 4, 0, d)[0]).toBe(false);
+		expect(carriesOn(d.chords, 4, 1, d)[0]).toBe(true);
+		setBarMark(d, 'lift', 2, true);
+		expect(carriesOn(d.chords, 4, 1, d)[0]).toBe(false);
+		setBarMark(d, 'lift', 3, true);
+		expect(carriesOn(d.chords, 4, 2, d)[0]).toBe(true);
 	});
 });
 

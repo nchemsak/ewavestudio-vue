@@ -7866,6 +7866,67 @@ test.describe('Phone mode', () => {
 		}
 	});
 
+	test('item 43: Drift\'s rows on the phone: STRIKE | OCT ↑ beside the bars, that row\'s strip under them; a tap, a drag as one undo step; fits at 568 × 320', async ({ page }) => {
+		const machine = page.getByRole('radiogroup', { name: 'Machine' });
+		await machine.getByRole('radio', { name: 'Drift' }).click();
+		const play = page.locator('.pl-play');
+		// Rise: Am C Em G, neighbouring chords sharing two notes
+		await page.getByRole('button', { name: 'Next pattern' }).click();
+		await page.getByRole('button', { name: 'Next pattern' }).click();
+		await expect(page.getByRole('button', { name: 'All patterns' })).toContainText('Rise');
+		await page.waitForTimeout(600);
+		const rows = page.getByRole('radiogroup', { name: 'Drift rows' });
+		await expect(rows.getByRole('radio')).toHaveText(['STRIKE', 'OCT ↑']);
+		await expect(rows.getByRole('radio', { name: 'Strike', exact: true })).toHaveAttribute('aria-checked', 'true');
+		const bar = (n: number) => play.getByRole('radio', { name: new RegExp(`^Bar ${n}:`) });
+		const strike = (n: number) => play.getByRole('button', { name: `Strike bar ${n}`, exact: true });
+		const lift = (n: number) => play.getByRole('button', { name: `Lift bar ${n} an octave`, exact: true });
+		await expect(play.locator('.pdr-key')).toHaveCount(4);
+		await expect(lift(1)).toHaveCount(0);
+
+		// A tap strikes bar 2: its notes start again, so bar 1's no longer run off its edge
+		await expect(bar(1).locator('.pdr-dots i.carry')).toHaveCount(2);
+		await strike(2).click();
+		await expect(strike(2)).toHaveAttribute('aria-pressed', 'true');
+		await expect(bar(2)).toHaveAccessibleName('Bar 2: C, struck');
+		await expect(bar(1).locator('.pdr-dots i.carry')).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'All patterns' })).toContainText('Own');
+		await page.waitForTimeout(600);
+
+		// OCT ↑: a finger drawn along the strip lifts bars 2 to 4, one undo step
+		await rows.getByRole('radio', { name: 'Lift an octave' }).click();
+		await expect(strike(2)).toHaveCount(0);
+		const mid = async (n: number) => { const b = (await lift(n).boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2] as const; };
+		const [x2, y2] = await mid(2), [x4, y4] = await mid(4);
+		await page.mouse.move(x2, y2);
+		await page.mouse.down();
+		await page.mouse.move((x2 + x4) / 2, y2, { steps: 4 });
+		await page.mouse.move(x4, y4, { steps: 4 });
+		await page.mouse.up();
+		for (const n of [2, 3, 4]) await expect(lift(n)).toHaveAttribute('aria-pressed', 'true');
+		await expect(lift(1)).toHaveAttribute('aria-pressed', 'false');
+		await expect(bar(3)).toHaveAccessibleName('Bar 3: Em, an octave up');
+		await expect(bar(3).locator('.pdr-oct')).toHaveText('Oct ↑');
+		await page.waitForTimeout(600);
+		await page.getByRole('button', { name: 'Undo' }).click();
+		for (const n of [2, 3, 4]) await expect(lift(n)).toHaveAttribute('aria-pressed', 'false');
+		await page.getByRole('button', { name: 'Redo' }).click();
+		await expect(lift(4)).toHaveAttribute('aria-pressed', 'true');
+
+		// The plates, the switch, the bars and the strip fit on the first iPhone SE, nothing scrolling
+		for (const size of [{ width: 568, height: 320 }, { width: 844, height: 390 }]) {
+			await page.setViewportSize(size);
+			await page.waitForTimeout(300);
+			const section = page.locator('section[aria-label="Play"]');
+			expect(await section.evaluate((el) => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1), `at ${size.width}`).toBe(true);
+			for (const el of [rows, play.locator('.pdr-keys'), play.locator('.pdr-plate').last()]) {
+				const box = (await el.boundingBox())!;
+				expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+				expect(box.height).toBeGreaterThan(15);
+			}
+		}
+	});
+
 	test('Export audio on a phone: bars and ending only, one normalized mix', async ({ page }) => {
 		await phonePads(page).nth(0).click();
 		await page.getByRole('button', { name: 'Menu', exact: true }).click();
@@ -10119,6 +10180,131 @@ test('Drift\'s Octave and Voicing: keys beside In bars, saved, one undo step; th
 	const one = await exportAudio(page, { bars: 1, ending: 'With tail', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: false });
 	expect(wavPitchHz(one.bytes, 0.8, 1.6)).toBeGreaterThan(428);
 	expect(wavPitchHz(one.bytes, 0.8, 1.6)).toBeLessThan(452);
+});
+
+test('item 43: Drift\'s rows: a click on a bar line strikes the bar (its notes start again), Oct ↑ lifts it; a drag paints, one undo step; saved; a progression and Reset clear them', async ({ page }) => {
+	await page.getByRole('button', { name: 'Show Drift' }).click();
+	const progs = page.getByRole('group', { name: 'Pattern presets · Drift', exact: true });
+	const rise = progs.getByRole('button', { name: 'Rise', exact: true });
+	await rise.click();
+	await expect(rise).toHaveAttribute('aria-pressed', 'true');
+	await page.waitForTimeout(SETTLED);
+	const roll = page.getByRole('group', { name: 'Drift\'s notes: Strike and Lift' });
+	const bars = page.getByRole('radiogroup', { name: 'Bar the plates edit' }).getByRole('radio');
+	const strike = (n: number) => roll.getByRole('button', { name: `Strike bar ${n}`, exact: true });
+	const lift = (n: number) => roll.getByRole('button', { name: `Lift bar ${n} an octave`, exact: true });
+	const cell = (n: number) => page.locator('.dr-roll .dr-cell').nth(n - 1);
+	// Rise (Am C Em G): neighbouring triads share two notes, which carry on into bar 2
+	await expect(cell(2).locator('.dr-line.in')).toHaveCount(2);
+	// The card is the size it was (a steady right side)
+	const card = await page.locator('.ds-steps').boundingBox();
+	expect(Math.round(card!.height)).toBe(321);
+
+	// A bar line: bar 2 starts its notes again, the lines cut there; the progression no longer lit
+	await strike(2).click();
+	await expect(strike(2)).toHaveAttribute('aria-pressed', 'true');
+	await expect(bars.nth(1)).toHaveAccessibleName('Bar 2: C, struck');
+	await expect(cell(2).locator('.dr-line.in')).toHaveCount(0);
+	await expect(cell(1).locator('.dr-line.out')).toHaveCount(0);
+	await expect(rise).toHaveAttribute('aria-pressed', 'false');
+	await page.waitForTimeout(SETTLED);
+
+	// Oct ↑: bar 4 an octave up, a tag on the bar; its notes no longer join bar 3's or bar 1's
+	await lift(4).click();
+	await expect(lift(4)).toHaveAttribute('aria-pressed', 'true');
+	await expect(bars.nth(3)).toHaveAccessibleName('Bar 4: G, an octave up');
+	await expect(bars.nth(3).locator('.dr-bar-oct')).toHaveText('Oct ↑');
+	await expect(cell(4).locator('.dr-line.in')).toHaveCount(0);
+	await page.waitForTimeout(SETTLED);
+
+	// A drag across the Oct ↑ keys of bars 1 to 3 lifts them all: one undo step
+	const at = async (n: number) => { const b = (await lift(n).boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2] as const; };
+	const [x1, y1] = await at(1), [x3, y3] = await at(3);
+	await page.mouse.move(x1, y1);
+	await page.mouse.down();
+	await page.mouse.move((x1 + x3) / 2, y1, { steps: 4 });
+	await page.mouse.move(x3, y3, { steps: 4 });
+	await page.mouse.up();
+	for (const n of [1, 2, 3, 4]) await expect(lift(n)).toHaveAttribute('aria-pressed', 'true');
+	await page.waitForTimeout(SETTLED);
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	for (const n of [1, 2, 3]) await expect(lift(n)).toHaveAttribute('aria-pressed', 'false');
+	await expect(lift(4)).toHaveAttribute('aria-pressed', 'true');
+	await page.waitForTimeout(SETTLED);
+
+	// The keyboard: Enter on a bar line toggles it
+	await strike(3).focus();
+	await page.keyboard.press('Enter');
+	await expect(strike(3)).toHaveAttribute('aria-pressed', 'true');
+	await page.waitForTimeout(SETTLED);
+
+	// Saved with the bars
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	expect(data.drift.strikes.slice(0, 4)).toEqual([false, true, true, false]);
+	expect(data.drift.lifts.slice(0, 4)).toEqual([false, false, false, true]);
+	expect(await page.locator('.ds-steps').boundingBox()).toEqual(card);
+
+	// A progression clears them (and lights again); so does the header's Reset
+	await rise.click();
+	await expect(rise).toHaveAttribute('aria-pressed', 'true');
+	await expect(roll.locator('[aria-pressed="true"]')).toHaveCount(0);
+	await page.waitForTimeout(SETTLED);
+	await lift(2).click();
+	await page.waitForTimeout(SETTLED);
+	await page.getByRole('button', { name: 'Reset Drift\'s pads' }).click();
+	await expect(roll.locator('[aria-pressed="true"]')).toHaveCount(0);
+});
+
+test('item 43: Drift\'s Strike and Lift play in both engines: a struck bar starts its held note again, a lifted one sounds an octave up (the export, its MIDI file, and live)', async ({ page }) => {
+	// A3 held through four bars: bar 3 struck, bar 4 lifted
+	const marks = (d: any) => {
+		Object.assign(d.drift.sound, { attack: 0.25, release: 0.25, wave: 0, spread: 0, drift: 0 });
+		d.drift.pedals = 0;
+		d.drift.strikes = [false, false, true, false, false, false, false, false];
+		d.drift.lifts = [false, false, false, true, false, false, false, false];
+	};
+	await setTempo(page, 120);
+	await importDrift(page, 'Strike and Lift', [[0], [0], [0], [0]], marks);
+	const zip = await exportAudio(page, { bars: 4, ending: 'With tail', mix: true, stems: false, machineStems: false, midi: true, oneShot: false, normalize: false });
+	const files = unzip(zip.bytes);
+	const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
+	const on: number[] = [];
+	for (let i = 0; i < midi.length - 2; i++) if (midi[i] === 0x92 && midi[i + 2] > 0 && midi[i + 1] < 128) on.push(midi[i + 1]);
+	// Bars 1–2 one note, bar 3 the same note again, bar 4 an octave up
+	expect(on).toEqual([57, 57, 69]);
+	// The audio (a bar is 2 s at 120 BPM): A3 in bar 2, A4 in bar 4
+	const mix = files[Object.keys(files).find((k) => k.endsWith('_mix.wav'))!];
+	expect(wavPitchHz(mix, 2.6, 3.6)).toBeGreaterThan(214);
+	expect(wavPitchHz(mix, 2.6, 3.6)).toBeLessThan(226);
+	expect(wavPitchHz(mix, 6.6, 7.6)).toBeGreaterThan(428);
+	expect(wavPitchHz(mix, 6.6, 7.6)).toBeLessThan(452);
+
+	// Live: the swarm's oscillators start at A3 on Play, again at bar 3 (struck), and at A4 in bar 4
+	await page.evaluate(() => {
+		const w = window as any;
+		w.__driftStarts = [];
+		const orig = OscillatorNode.prototype.start;
+		OscillatorNode.prototype.start = function (this: OscillatorNode, when = 0, ...rest: any[]) {
+			if (this.context instanceof AudioContext) w.__driftStarts.push({ when, hz: this.frequency.value });
+			return (orig as any).call(this, when, ...rest);
+		};
+	});
+	await setTempo(page, 300); // a bar is 0.8 s
+	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await page.waitForTimeout(3600);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	const starts: { when: number; hz: number }[] = await page.evaluate(() => (window as any).__driftStarts);
+	// Notes (groups of a swarm's voices) by when they start, A3's and A4's, from Play's first bar on
+	// (an oscillator is at 440 Hz until it's told otherwise: one started at once isn't Drift's)
+	const groups = (lo: number, hi: number, from = 0) => [...new Set(starts.filter((s) => s.when > from && s.hz > lo && s.hz < hi)
+		.map((s) => Math.round(s.when * 20) / 20))].sort((a, b) => a - b);
+	const t0 = groups(212, 228)[0];
+	const a3 = groups(212, 228, t0 - 0.05), a4 = groups(425, 455, t0 - 0.05);
+	expect(a3.length).toBeGreaterThanOrEqual(2);
+	expect(a3[1] - t0).toBeCloseTo(1.6, 1); // struck at bar 3, not at bar 2
+	expect(a4.length).toBeGreaterThanOrEqual(1);
+	expect(a4[0] - t0).toBeCloseTo(2.4, 1); // bar 4, an octave up
 });
 
 test('Drift\'s Wave ↔ particle: a mini knob and Fine | Drops under the swarm\'s screen, saved, one undo step; the lines turn to dots', async ({ page }) => {

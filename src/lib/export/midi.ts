@@ -41,7 +41,7 @@ export type MidiPattern = {
 	drums?: { rows: DrumRow[]; barRows?: DrumRow[][]; muted?: boolean[]; notes?: number[] };
 	// The Drift machine (the plan's item 6), on MIDI channel 3: each plate held through a run of
 	// bars one note, from its first bar's start to its last bar's end (driftRuns), velocity 90
-	drift?: { chords: boolean[][]; length: number; plateHz: number[]; voicing?: DriftVoicing; octave?: number };
+	drift?: { chords: boolean[][]; length: number; plateHz: number[]; voicing?: DriftVoicing; octave?: number; strikes?: boolean[]; lifts?: boolean[] };
 };
 
 // MIDI channel 2 (0-based 1): Bass; channel 10 (9): Drums
@@ -145,7 +145,7 @@ function driftEvents(p: MidiPattern, bars: number): Event[] {
 	const d = p.drift!;
 	const barTicks = p.stepsCount * STEP_TICKS;
 	const out: Event[] = [];
-	for (const run of driftNoteRuns(d.chords, d.length, bars, false, d.plateHz, d.voicing, d.octave)) {
+	for (const run of driftNoteRuns(d.chords, d.length, bars, false, d.plateHz, d.voicing, d.octave, d)) {
 		const note = midiNoteOf(run.hz);
 		out.push({ tick: run.start * barTicks, order: 2, bytes: [0x90 | DRIFT_CHANNEL, note, 90] });
 		out.push({ tick: run.end * barTicks - 1, order: 1, bytes: [0x80 | DRIFT_CHANNEL, note, 0] });

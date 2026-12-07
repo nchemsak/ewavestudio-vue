@@ -201,6 +201,9 @@ export function changeEverything(st: ProjectState) {
 	df.particle = 0.45; df.grain = 'drops'; df.spinShape = 'bounce'; df.spinLength = 'chord';
 	df.muted = true; df.level = 0.4; df.pedals = 0.25; df.length = 8;
 	df.chords = df.chords.map((r, b) => r.map((_, k) => (b + k) % 2 === 0));
+	// Strike and Lift (item 43): bars 3 and 6 struck, 4 and 8 lifted
+	df.strikes = df.strikes.map((_, b) => b === 2 || b === 5);
+	df.lifts = df.lifts.map((_, b) => b === 3 || b === 7);
 	// Patterns A–D: C is playing (the lane above), B holds another pattern
 	st.patterns.current.value = 2;
 	const b = emptyRhythm(STEPS, 330);

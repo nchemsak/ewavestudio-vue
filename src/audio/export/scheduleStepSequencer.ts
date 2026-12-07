@@ -21,7 +21,7 @@ import { sampleBuffer, type SampleData } from "../sample";
 import { bassNotesForBar, playBassNote, type BassPattern, type BassSounding, type BassVoice } from "../bass";
 import { DRUM_SLOTS, drumHitsForBar, playDrumHit, type DrumRow, type DrumSounding } from "../drums";
 import { soundBuffer } from "../drumKit";
-import { createDriftFilter, createParticleGate, driftNoteRuns, GRAIN_RATE, heldInBar, playDriftNote, type DriftVoice } from "../drift";
+import { barChordKey, createDriftFilter, createParticleGate, driftNoteRuns, GRAIN_RATE, playDriftNote, type DriftVoice } from "../drift";
 import { spinBarEnvelopes, spinRun, spinStarts } from "../driftSpin";
 import { motionAt, motionOn, motionParams, MOTION_POINTS_PER_STEP, padX, rampTo, type DriftMotion } from "../driftMotion";
 import { applyPulse, duckHits, pulseOn, pulseStepEvents, releasePulse, type PulseMode } from "../driftPulse";
@@ -88,7 +88,9 @@ export type StepSequencerState = {
 	// Duck follows it, heard or not). `pulses`: Pulse per bar, each pattern's own with the chain
 	// (the plan's item 40; bar b plays pulses[b % length]; missing: the voice's, every bar)
 	drift?: { voice: DriftVoice; level: number; pedals: number; length: number; chords: boolean[][]; plateHz: number[]; loop?: boolean;
-		duck?: DrumRow[]; pulses?: { mode: PulseMode; depth: number }[] };
+		duck?: DrumRow[]; pulses?: { mode: PulseMode; depth: number }[];
+		// Strike and Lift per bar (the plan's item 43; missing: none)
+		strikes?: boolean[]; lifts?: boolean[] };
 	// The Rhythm machine's Pedals (missing: all of it through the pedals)
 	rhythmPedals?: number;
 	// The machines whose FX is off (the rail's FX cap, the plan's item 12): dry, round every
@@ -670,7 +672,7 @@ export function scheduleStepSequencer(
 		if ((d.voice.particle ?? 0) > 0 && d.voice.grain === 'drops') {
 			const total = Math.ceil((bars * barS + state.tailSeconds) / barS);
 			const loopBar = (x: number) => (d.loop ? ((x % bars) + bars) % bars : x);
-			const chordKey = (x: number) => JSON.stringify(heldInBar(d.chords, d.length, loopBar(x)));
+			const chordKey = (x: number) => barChordKey(d.chords, d.length, loopBar(x), d);
 			const starts = (x: number) => spinStarts(d.voice.spinLength ?? 2, d.loop ? loopBar(x) : x, chordKey, d.length, !d.loop);
 			for (let b = 0; b < total; b++) {
 				const run = spinRun(b, starts);
@@ -692,8 +694,9 @@ export function scheduleStepSequencer(
 		const spreadMod = ctx.createConstantSource();
 		spreadMod.offset.value = 0;
 		spreadMod.start(t0);
-		// Voiced (Octave and Voicing, the plan's item 21): runs of pitches, as live keeps its notes
-		const runs = driftNoteRuns(d.chords, d.length, bars, !!d.loop, d.plateHz, d.voice.voicing, d.voice.octave);
+		// Voiced (Octave and Voicing, the plan's item 21): runs of pitches, as live keeps its notes;
+		// cut at a struck bar, a lifted bar an octave up (item 43)
+		const runs = driftNoteRuns(d.chords, d.length, bars, !!d.loop, d.plateHz, d.voice.voicing, d.voice.octave, d);
 		const motion: DriftMotion = { shape: d.voice.motionShape, rate: d.voice.motionRate, depth: d.voice.motionDepth ?? 0 };
 		if (motionOn(motion)) {
 			const chordBars = new Set(runs.filter((r) => !r.carriedIn).map((r) => r.start));

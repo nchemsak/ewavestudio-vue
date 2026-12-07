@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chordLabel, driftHasNotes, driftRootMidi, driftRuns, GRAIN_MAKEUP_MAX, grainEnvelope, heldInBar, plateHz, platePitchClasses, plateSemitones, plateSpelling, swarmLayout, waveHarmonics } from './drift';
+import { barChordKey, barPitches, chordLabel, driftHasNotes, driftNoteRuns, driftRootMidi, driftRuns, GRAIN_MAKEUP_MAX, grainEnvelope, heldInBar, plateHz, platePitchClasses, plateSemitones, plateSpelling, swarmLayout, waveHarmonics } from './drift';
 import { seededRandom } from '../lib/random';
 
 const H = (on: number[]) => Array.from({ length: 6 }, (_, k) => on.includes(k));
@@ -71,6 +71,57 @@ describe('Drift: the bars', () => {
 			{ plate: 1, start: 0, end: 1, carriedIn: true, carriedOut: false },
 			{ plate: 1, start: 2, end: 4, carriedIn: false, carriedOut: true },
 		]);
+	});
+});
+
+describe('Drift: Strike and Lift (item 43)', () => {
+	const HZ = [220, 261.63, 329.63, 392, 493.88, 587.33];
+	const marks = (strikes: number[], lifts: number[] = []) => ({
+		strikes: Array.from({ length: 8 }, (_, b) => strikes.includes(b)),
+		lifts: Array.from({ length: 8 }, (_, b) => lifts.includes(b)),
+	});
+	const runsOf = (runs: { hz: number; start: number; end: number }[], hz: number) => runs.filter((r) => r.hz === hz).map((r) => [r.start, r.end]);
+
+	it('a struck bar starts its notes again: a note the bar before held is cut there', () => {
+		const c = chords([[0, 1, 2], [0, 1, 2], [0, 1, 2], [0, 1, 2]]);
+		expect(runsOf(driftNoteRuns(c, 4, 4, false, HZ), 220)).toEqual([[0, 4]]);
+		const runs = driftNoteRuns(c, 4, 4, false, HZ, 'close', 0, marks([2]));
+		for (const hz of [220, 261.63, 329.63]) expect(runsOf(runs, hz)).toEqual([[0, 2], [2, 4]]);
+		// Every bar struck: a note a bar (a Hold progression that pulses)
+		expect(runsOf(driftNoteRuns(c, 4, 4, false, HZ, 'close', 0, marks([0, 1, 2, 3])), 220)).toEqual([[0, 1], [1, 2], [2, 3], [3, 4]]);
+		// Round again past the bars: bar 7 is bar 3 struck again
+		expect(runsOf(driftNoteRuns(c, 4, 8, false, HZ, 'close', 0, marks([3])), 220)).toEqual([[0, 3], [3, 7], [7, 8]]);
+	});
+
+	it('in a seamless loop, a struck bar 1 carries nothing round from the last bar', () => {
+		const c = chords([[0], [0], [0], [0]]);
+		expect(driftNoteRuns(c, 4, 4, true, HZ)).toEqual([{ hz: 220, start: 0, end: 4, carriedIn: true, carriedOut: true }]);
+		expect(driftNoteRuns(c, 4, 4, true, HZ, 'close', 0, marks([0]))).toEqual([{ hz: 220, start: 0, end: 4, carriedIn: false, carriedOut: false }]);
+		// Bar 3 struck: the loop still carries round from bar 4 into bar 1
+		expect(driftNoteRuns(c, 4, 4, true, HZ, 'close', 0, marks([2]))).toEqual([
+			{ hz: 220, start: 0, end: 2, carriedIn: true, carriedOut: false },
+			{ hz: 220, start: 2, end: 4, carriedIn: false, carriedOut: true },
+		]);
+	});
+
+	it('a lifted bar plays an octave up, so a note shared with its neighbours starts again', () => {
+		const c = chords([[0, 2], [0, 2], [0, 2], [0, 2]]);
+		expect(barPitches(c, 4, 1, HZ, 'close', 0, marks([], [1]))).toEqual([440, 659.26]);
+		expect(barPitches(c, 4, 5, HZ, 'close', 0, marks([], [1]))).toEqual([440, 659.26]);
+		expect(barPitches(c, 4, 2, HZ, 'close', 0, marks([], [1]))).toEqual([220, 329.63]);
+		// On top of Octave (+1 and lifted: two octaves up)
+		expect(barPitches(c, 4, 1, HZ, 'close', 1, marks([], [1]))).toEqual([880, 1318.52]);
+		const runs = driftNoteRuns(c, 4, 4, false, HZ, 'close', 0, marks([], [1]));
+		expect(runsOf(runs, 220)).toEqual([[0, 1], [2, 4]]);
+		expect(runsOf(runs, 440)).toEqual([[1, 2]]);
+	});
+
+	it('tell a struck or lifted bar from the bar before, for Drops\' runs at each new chord', () => {
+		const c = chords([[0], [0], [0], [0]]);
+		expect(barChordKey(c, 4, 1)).toBe(barChordKey(c, 4, 0));
+		expect(barChordKey(c, 4, 1, marks([1]))).not.toBe(barChordKey(c, 4, 0, marks([1])));
+		expect(barChordKey(c, 4, 1, marks([], [1]))).not.toBe(barChordKey(c, 4, 0, marks([], [1])));
+		expect(barChordKey(c, 4, 5, marks([1]))).toBe(barChordKey(c, 4, 1, marks([1])));
 	});
 });
 

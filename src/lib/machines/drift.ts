@@ -3,13 +3,13 @@
 // drums.ts. Its sound (Voices, Drift, Wave, Spread, Filter, Attack, Release), its mixer (mute,
 // level, Pedals: its reverb send) and its chords: 4 or 8 bars, each the plates it holds.
 //
-// Saved as the snapshot's `drift` group: { sound, muted, level, pedals, length, chords }
-// (snapshot.ts). The chords are the project's, not a pattern slot's: they count bars from Play
+// Saved as the snapshot's `drift` group: { sound, muted, level, pedals, length, chords, strikes,
+// lifts } (snapshot.ts). The chords are the project's, not a pattern slot's: they count bars from Play
 // across the chain. The plates are degrees of the key's chord (src/audio/drift.ts), so a new
 // key or scale moves them with it.
 
 import { reactive } from 'vue';
-import { clampGrain, clampOctave, clampVoicing, DRIFT_LENGTHS, DRIFT_MAX_BARS, DRIFT_PLATES, DRIFT_RANGES, type DriftVoice } from '../../audio/drift';
+import { clampGrain, clampOctave, clampVoicing, DRIFT_LENGTHS, DRIFT_MAX_BARS, DRIFT_PLATES, DRIFT_RANGES, type DriftBarMarks, type DriftVoice } from '../../audio/drift';
 import { clampRate, clampShape, type DriftMotion } from '../../audio/driftMotion';
 import { clampPulseMode } from '../../audio/driftPulse';
 import { clampSpinLength, clampSpinShape } from '../../audio/driftSpin';
@@ -26,6 +26,10 @@ export type Drift = DriftVoice & {
 	pedals: number; // how much goes into the reverb (0..1)
 	length: number; // 4 or 8 bars
 	chords: boolean[][]; // DRIFT_MAX_BARS bars × DRIFT_PLATES plates
+	// Strike and Lift (the plan's item 43), DRIFT_MAX_BARS each: a struck bar starts its notes
+	// again, a lifted one plays an octave up (src/audio/drift.ts, DriftBarMarks)
+	strikes: boolean[];
+	lifts: boolean[];
 };
 
 // The factory sound: a fresh page and File → New
@@ -43,6 +47,7 @@ export const DRIFT_LENGTH_DEFAULT = 4;
 
 export const emptyChords = (): boolean[][] =>
 	Array.from({ length: DRIFT_MAX_BARS }, () => Array(DRIFT_PLATES).fill(false));
+export const emptyMarks = (): boolean[] => Array(DRIFT_MAX_BARS).fill(false);
 
 export function createDrift(): Drift {
 	return reactive({
@@ -52,6 +57,8 @@ export function createDrift(): Drift {
 		pedals: DRIFT_PEDALS_DEFAULT,
 		length: DRIFT_LENGTH_DEFAULT,
 		chords: emptyChords(),
+		strikes: emptyMarks(),
+		lifts: emptyMarks(),
 	}) as Drift;
 }
 
@@ -63,6 +70,8 @@ export function resetDrift(d: Drift) {
 	d.pedals = DRIFT_PEDALS_DEFAULT;
 	d.length = DRIFT_LENGTH_DEFAULT;
 	d.chords = emptyChords();
+	d.strikes = emptyMarks();
+	d.lifts = emptyMarks();
 }
 
 export function resetDriftSound(d: Drift) {
@@ -102,7 +111,16 @@ export function driftSnapshot(d: Drift) {
 		pedals: d.pedals,
 		length: d.length,
 		chords: d.chords.map((r) => [...r]),
+		strikes: [...d.strikes],
+		lifts: [...d.lifts],
 	};
+}
+
+/** Strike's or Lift's list as saved: DRIFT_MAX_BARS booleans (anything else off) */
+export function marksFrom(x: unknown): boolean[] {
+	const out = emptyMarks();
+	if (Array.isArray(x)) for (let b = 0; b < DRIFT_MAX_BARS; b++) out[b] = x[b] === true;
+	return out;
 }
 
 const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
@@ -143,7 +161,19 @@ export function applyDrift(d: Drift, s: any) {
 	if (num(s.level)) d.level = clamp(s.level, 0, 1);
 	if (num(s.pedals)) d.pedals = clamp(s.pedals, 0, 1);
 	if (s.length !== undefined) d.length = clampLength(s.length);
-	if (s.chords !== undefined) d.chords = chordsFrom(s.chords);
+	if (s.chords !== undefined) {
+		d.chords = chordsFrom(s.chords);
+		// Strike and Lift (item 43) go with the bars: bars saved before them have none
+		d.strikes = marksFrom(s.strikes);
+		d.lifts = marksFrom(s.lifts);
+	}
+}
+
+/** A bar's Strike or Lift set (a new list, so watchers see it) */
+export function setBarMark(d: Drift, kind: 'strike' | 'lift', bar: number, on: boolean) {
+	const key = kind === 'strike' ? 'strikes' : 'lifts';
+	if (bar < 0 || bar >= DRIFT_MAX_BARS || d[key][bar] === on) return;
+	d[key] = d[key].map((v, b) => (b === bar ? on : v));
 }
 
 /** A plate turned on or off in one bar (a new list, so watchers see it) */
@@ -151,20 +181,26 @@ export function togglePlate(d: Drift, bar: number, plate: number) {
 	d.chords = d.chords.map((r, b) => (b === bar ? r.map((on, k) => (k === plate ? !on : on)) : r));
 }
 
-/** The phone's Copy (part 3): bar `bar`'s plates into the next bar, which it returns (−1 from the last bar: nothing copied) */
+/** The phone's Copy (part 3): bar `bar`'s plates into the next bar, which it returns (−1 from
+ * the last bar: nothing copied). Its Lift too (item 43: what the bar plays); not its Strike
+ * (how it follows the bar before) */
 export function copyToNextBar(d: Drift, bar: number): number {
 	const to = bar + 1;
 	if (bar < 0 || to >= d.length) return -1;
 	d.chords = d.chords.map((r, b) => (b === to ? [...d.chords[bar]] : r));
+	setBarMark(d, 'lift', to, !!d.lifts[bar]);
 	return to;
 }
 
 /**
  * Which plates of bar `bar` carry on into the next bar (held in both, so one note that doesn't
- * start again: driftRuns()); the last bar's go round into bar 1, as they do while playing
+ * start again: driftNoteRuns()); the last bar's go round into bar 1, as they do while playing.
+ * Not into a struck bar, nor between a lifted bar and one that isn't (item 43: another octave).
  */
-export function carriesOn(chords: boolean[][], length: number, bar: number): boolean[] {
+export function carriesOn(chords: boolean[][], length: number, bar: number, marks?: DriftBarMarks): boolean[] {
 	const n = Math.max(1, length);
-	const now = chords[bar] ?? [], next = chords[(bar + 1) % n] ?? [];
-	return Array.from({ length: DRIFT_PLATES }, (_, k) => n > 1 && !!now[k] && !!next[k]);
+	const nx = (bar + 1) % n;
+	const now = chords[bar] ?? [], next = chords[nx] ?? [];
+	const joins = n > 1 && !marks?.strikes?.[nx] && !!marks?.lifts?.[bar] === !!marks?.lifts?.[nx];
+	return Array.from({ length: DRIFT_PLATES }, (_, k) => joins && !!now[k] && !!next[k]);
 }
