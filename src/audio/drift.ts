@@ -330,6 +330,53 @@ export function grainEnvelope(shape: DriftGrain, frames: number, rate: number, r
 	return env;
 }
 
+// Item 39's audition (WIP): grains locked to the tempo instead of at random times.
+// - grid: Fine on a steady grid, `per` grains a step (2: 1/32, 4: 1/64), each as long as the
+//   grid's spacing, alternating left and right, their levels varying a little (0.8–1)
+// - spin: a run of drops like a roulette wheel's ball, fast at each spin's start and slowing to
+//   its end (a ball decelerating evenly past evenly spaced pockets: t = T(1 − √(1 − k/N)), 16
+//   pockets a bar), alternating left and right; a spin starts on each bar `spinStart` says
+export type TempoGrains = { kind: 'grid'; per: number } | { kind: 'spin'; spinStart: (bar: number) => boolean };
+const SPIN_POCKETS_PER_BAR = 16;
+/** Left and right envelopes (0..GRAIN_MAKEUP_MAX) for `frames` at `rate` from the start of bar 1,
+ * scaled together so their average power is the plain swarm's */
+export function tempoGrainEnvelopes(g: TempoGrains, frames: number, rate: number, stepS: number, steps: number, swing: number): [Float32Array, Float32Array] {
+	const env: [Float32Array, Float32Array] = [new Float32Array(frames), new Float32Array(frames)];
+	const barS = steps * stepS;
+	const swungAt = (i: number) => (i % 2 === 1 ? stepS * swing : 0);
+	const add = (side: number, at: number, w: Float32Array, level: number) => {
+		const a = Math.round(at * rate);
+		for (let i = 0; i < w.length && a + i < frames; i++) if (a + i >= 0) env[side][a + i] += w[i] * level;
+	};
+	const hann = (len: number) => { const L = Math.max(2, Math.round(len * rate)); return Float32Array.from({ length: L }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (L - 1))); };
+	const totalBars = Math.ceil(frames / rate / barS) + 1;
+	if (g.kind === 'grid') {
+		const random = seededRandom(39);
+		let n = 0;
+		for (let b = 0; b < totalBars; b++) for (let i = 0; i < steps; i++) {
+			const start = b * barS + i * stepS + swungAt(i);
+			const span = stepS + swungAt((i + 1) % steps) - swungAt(i);
+			for (let k = 0; k < g.per; k++, n++) add(n % 2, start + (k * span) / g.per, hann(span / g.per), 0.8 + 0.2 * random());
+		}
+	} else {
+		const L = Math.max(2, Math.round(GRAIN_SHAPES.drops.length * rate));
+		const a = Math.max(1, Math.round(DROP_ATTACK_S * rate));
+		const drop = Float32Array.from({ length: L }, (_, i) => Math.exp(-i / (L / 5)) * Math.min(1, i / a));
+		for (let b = 0; b < totalBars; b++) {
+			if (!g.spinStart(b)) continue;
+			let len = 1;
+			while (len < 8 && !g.spinStart(b + len)) len++;
+			const T = len * barS, N = SPIN_POCKETS_PER_BAR * len;
+			for (let k = 0; k < N; k++) add(k % 2, b * barS + T * (1 - Math.sqrt(1 - k / N)), drop, 1);
+		}
+	}
+	let power = 0;
+	for (const e of env) for (let i = 0; i < frames; i++) { e[i] = Math.min(1, e[i]); power += e[i] * e[i]; }
+	const makeup = power > 0 ? Math.min(GRAIN_MAKEUP_MAX, 1 / Math.sqrt(power / (2 * frames))) : 1;
+	for (const e of env) for (let i = 0; i < frames; i++) e[i] *= makeup;
+	return env;
+}
+
 const grainCache = new WeakMap<BaseAudioContext, Map<string, AudioBuffer>>();
 /** Side `index`'s grain stream for `shape` (0 left, 1 right), made once per context (fixed
  * random numbers, so the grains are the same live and exported) */
@@ -355,7 +402,7 @@ function grainBuffer(ctx: BaseAudioContext, shape: DriftGrain, index: number): A
  * only while particle is above 0 (started where they'd be by then, so still in step with Play);
  * at 0 nothing runs and the gain is exactly 1.
  */
-export function createParticleGate(ctx: BaseAudioContext) {
+export function createParticleGate(ctx: BaseAudioContext, custom?: AudioBuffer[]) {
 	const input = ctx.createChannelSplitter(2);
 	const output = ctx.createChannelMerger(2);
 	const sides = [0, 1].map((ch) => {
@@ -379,14 +426,14 @@ export function createParticleGate(ctx: BaseAudioContext) {
 	const startRuns = (at: number, glide: boolean) => {
 		sides.forEach((g, ch) => {
 			const src = ctx.createBufferSource();
-			src.buffer = grainBuffer(ctx, now.grain, ch);
-			src.loop = true;
+			src.buffer = custom?.[ch] ?? grainBuffer(ctx, now.grain, ch);
+			src.loop = !custom; // (item 39's audition: tempo grains laid over the whole render)
 			const amount = ctx.createGain();
 			amount.gain.value = 0;
 			if (glide) amount.gain.setTargetAtTime(now.particle, at, 0.02);
 			else amount.gain.setValueAtTime(now.particle, at);
 			src.connect(amount).connect(g.gain);
-			const into = Math.max(0, at - origin) % src.buffer.duration;
+			const into = custom ? Math.max(0, at - origin) : Math.max(0, at - origin) % src.buffer.duration;
 			src.start(at, into);
 			running.push({ src, amount });
 		});

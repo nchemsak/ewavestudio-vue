@@ -31,19 +31,41 @@ export type PulseEvent = { at: number; v: number; set?: boolean };
 /** Whether Pulse does anything */
 export const pulseOn = (mode: PulseMode, depth: number) => mode !== 'off' && depth > 0;
 
+// Item 39's audition (WIP): 'today' is PR 138's Duck and depth; 'new' the depth in dB and a pump
+// that stays down, then comes back just before the next hit
+export type PulseCurve = 'today' | 'new';
+/** Where Depth takes the level: today 1 − Depth (50 %: −6 dB); new (1 − Depth)², so 25 % is
+ * −5 dB, 50 % −12, 75 % −24 and 100 % silent */
+export const pulseLow = (depth: number, curve: PulseCurve = 'today') => (curve === 'new' ? (1 - depth) ** 2 : 1 - depth);
+// The new pump: down in 5 ms, held for 30 % of the way to the next hit (or a beat), then back up
+// on an ease-in (slow, then faster), full just before the next hit
+const DUCK_HOLD = 0.3;
+const DUCK_RELEASE_POINTS = 6;
+function newDuck(s: number, r: number, low: number): PulseEvent[] {
+	const hold = Math.max(DUCK_ATTACK_S + 0.001, DUCK_HOLD * r);
+	const end = Math.max(hold + 0.002, r - Math.min(0.02, 0.15 * r));
+	const ev: PulseEvent[] = [{ at: s, v: 1, set: true }, { at: s + DUCK_ATTACK_S, v: low }, { at: s + hold, v: low }];
+	for (let k = 1; k <= DUCK_RELEASE_POINTS; k++) {
+		const x = k / DUCK_RELEASE_POINTS;
+		ev.push({ at: s + hold + (end - hold) * x, v: low + (1 - low) * x * x });
+	}
+	return ev;
+}
+
 /**
  * The events of step `i` of `len`: a gate's edges that start in it, or Duck's dip at a slot 1
  * hit (`hits`: slot 1's steps that sound, this bar's). Nothing for Off or Depth 0.
  */
 export function pulseStepEvents(mode: PulseMode, depth: number, i: number, len: number, stepS: number, swing: number,
-	hits?: readonly boolean[]): PulseEvent[] {
+	hits?: readonly boolean[], curve: PulseCurve = 'today'): PulseEvent[] {
 	const d = Math.max(0, Math.min(1, depth));
 	if (!pulseOn(mode, d)) return [];
-	const low = 1 - d;
+	const low = pulseLow(d, curve);
 	const s = stepTime(i, stepS, swing) - i * stepS; // where the step sounds (swung)
 	if (mode === 'duck') {
 		if (!hits?.[i]) return [];
 		const gap = nextHitGaps(hits, stepS, swing)[i] ?? len * stepS;
+		if (curve === 'new') return newDuck(s, Math.min(gap, 4 * stepS), low);
 		const r = Math.min(gap, 4 * stepS) * 0.9;
 		return [
 			{ at: s, v: 1, set: true },

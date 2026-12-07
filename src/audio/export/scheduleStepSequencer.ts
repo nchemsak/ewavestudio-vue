@@ -20,7 +20,7 @@ import { sampleBuffer, type SampleData } from "../sample";
 import { bassNotesForBar, playBassNote, type BassPattern, type BassSounding, type BassVoice } from "../bass";
 import { DRUM_SLOTS, drumHitsForBar, playDrumHit, type DrumRow, type DrumSounding } from "../drums";
 import { soundBuffer } from "../drumKit";
-import { createDriftFilter, createParticleGate, driftNoteRuns, playDriftNote, type DriftVoice } from "../drift";
+import { createDriftFilter, createParticleGate, driftNoteRuns, GRAIN_RATE, playDriftNote, tempoGrainEnvelopes, type DriftVoice, type TempoGrains } from "../drift";
 import { motionAt, motionOn, motionParams, MOTION_POINTS_PER_STEP, padX, rampTo, type DriftMotion } from "../driftMotion";
 import { applyPulse, duckHits, pulseOn, pulseStepEvents, releasePulse } from "../driftPulse";
 import { seededRandom } from "../../lib/random";
@@ -282,6 +282,10 @@ export function scheduleStepSequencer(
 	const dryOut = partOut('dry');
 	const delayOut = partOut('delay');
 	const reverbOut = partOut('reverb');
+	// Item 39's audition (WIP): the reverb's return, which Duck may dip too
+	const reverbReturn = ctx.createGain();
+	reverbReturn.connect(reverbOut);
+	const audition = ((globalThis as any).__audition39 ?? {}) as { duck?: 'today' | 'new' | 'new-reverb'; grains?: string };
 	const noiseOut = partOut('noise');
 	// A machine whose FX is off (dryMachines): its part goes round every pedal, the lo-fi one too,
 	// straight to the master as live; not into fullBus (the tape's saturation doesn't hear it, as
@@ -461,7 +465,7 @@ export function scheduleStepSequencer(
 	const revGates = new Map<number, GainNode>();
 	const revWet = ctx.createGain(); // MIX, as the plain reverb's
 	revWet.gain.value = clamp01(rev.mix);
-	revWet.connect(reverbOut);
+	revWet.connect(reverbReturn);
 	const revGate = (irSeconds: number) => {
 		const key = revKey(irSeconds);
 		let gate = revGates.get(key);
@@ -496,7 +500,7 @@ export function scheduleStepSequencer(
 	// -------------------------------------------------------------------------
 	delayDry.connect(dryOut);
 	delayWet.connect(delayOut);
-	reverbWet.connect(reverbOut);
+	reverbWet.connect(reverbReturn);
 
 	// -------------------------------------------------------------------------
 	// Global LFO (audio-rate) – optional, minimal parity
@@ -620,8 +624,26 @@ export function scheduleStepSequencer(
 		send.gain.value = clamp01(d.pedals);
 		// Pulse (the plan's item 20), after the level, as live
 		const pulse = ctx.createGain();
-		// Wave ↔ particle (the plan's item 36), after the filter, from the render's start, as live from Play
-		const particle = createParticleGate(ctx);
+		// Wave ↔ particle (the plan's item 36), after the filter, from the render's start, as live from Play;
+		// item 39's audition: the grains locked to the tempo, laid over the whole render
+		const tempoGrains: TempoGrains | null = (d.voice.particle ?? 0) <= 0 ? null
+			: audition.grains === 'grid32' ? { kind: 'grid', per: 2 } : audition.grains === 'grid64' ? { kind: 'grid', per: 4 }
+			: audition.grains === 'spin1' ? { kind: 'spin', spinStart: () => true }
+			: audition.grains === 'spin2' ? { kind: 'spin', spinStart: (b) => b % 2 === 0 }
+			: audition.grains === 'spinChord' ? { kind: 'spin', spinStart: (b) => {
+				const key = (x: number) => JSON.stringify(d.chords[((x % bars) + bars) % bars % Math.max(1, d.length)]);
+				return b === 0 || key(b) !== key(b - 1);
+			} } : null;
+		let custom: AudioBuffer[] | undefined;
+		if (tempoGrains) {
+			const frames = Math.ceil((bars * barS + state.tailSeconds + 1) * GRAIN_RATE);
+			custom = tempoGrainEnvelopes(tempoGrains, frames, GRAIN_RATE, stepDuration, state.stepsCount, clamp01(state.swing)).map((e) => {
+				const b = ctx.createBuffer(1, frames, GRAIN_RATE);
+				b.copyToChannel(e as Float32Array<ArrayBuffer>, 0);
+				return b;
+			});
+		}
+		const particle = createParticleGate(ctx, custom);
 		particle.start(t0);
 		particle.set({ particle: d.voice.particle ?? 0, grain: d.voice.grain ?? 'fine' }, t0, false);
 		filter.connect(particle.input);
@@ -637,17 +659,20 @@ export function scheduleStepSequencer(
 		if (pulseOn(pulseMode, pulseDepth)) {
 			const n = state.stepsCount, swingNow = clamp01(state.swing);
 			const total = d.loop ? Math.ceil((bars * barS + state.tailSeconds) / barS) : bars;
-			let last = { t: -1, v: 1 };
+			let last = { t: -1, v: 1 }, lastRev = { t: -1, v: 1 };
+			const curve = audition.duck === 'new' || audition.duck === 'new-reverb' ? 'new' : 'today';
 			pulse.gain.setValueAtTime(1, t0);
 			for (let b = 0; b < total; b++) {
 				const duck = d.duck?.length ? d.duck[(b % bars) % d.duck.length] : undefined;
 				const hits = pulseMode === 'duck' ? duckHits(duck, false, n, b % bars) : undefined;
 				for (let i = 0; i < n; i++) {
-					last = applyPulse(pulse.gain, t0 + b * barS + i * stepDuration,
-						pulseStepEvents(pulseMode, pulseDepth, i, n, stepDuration, swingNow, hits), last);
+					const events = pulseStepEvents(pulseMode, pulseDepth, i, n, stepDuration, swingNow, hits, curve);
+					last = applyPulse(pulse.gain, t0 + b * barS + i * stepDuration, events, last);
+					if (audition.duck === 'new-reverb' && pulseMode === 'duck') lastRev = applyPulse(reverbReturn.gain, t0 + b * barS + i * stepDuration, events, lastRev);
 				}
 			}
 			if (!d.loop) releasePulse(pulse.gain, t0 + bars * barS, last);
+			if (!d.loop && lastRev.t >= 0) releasePulse(reverbReturn.gain, t0 + bars * barS, lastRev);
 		}
 		const driftRandom = seededRandom(6);
 		const attackS = d.voice.attack * barS, releaseS = d.voice.release * barS;
