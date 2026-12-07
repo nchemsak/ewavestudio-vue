@@ -8139,7 +8139,7 @@ test('the Bass machine: its rail row shows it on the pads and in Sound, with Acc
 	expect(saved.bass.lane.slides[0]).toBe(false);
 	expect(saved.bass.lane.pitches[0]).toBeCloseTo(55);
 	expect(saved.bass.sound.wave).toBe('square');
-	expect(saved.patterns.slots[0].tracks.map((t: any) => t.machine)).toEqual(['rhythm', 'bass', 'drums']);
+	expect(saved.patterns.slots[0].tracks.map((t: any) => t.machine)).toEqual(['rhythm', 'bass', 'drums', 'drift']); // Drift's Pulse since item 40
 
 	// One undo step each: the wave, then the tie
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
