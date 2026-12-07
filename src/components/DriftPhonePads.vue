@@ -19,7 +19,16 @@
                 <span class="pdr-led" aria-hidden="true"></span>
             </button>
         </div>
-        <div class="pdr-strip">
+        <div class="pdr-strip" :class="{ 'pm-p1': mock === 'p1' }">
+            <!-- ITEM 43 MOCKUP P1 (not for a PR): the rows' switch, a strip under the bars -->
+            <div v-if="mock === 'p1'" class="pm-switch" role="radiogroup" aria-label="Drift rows">
+                <button v-for="r in MOCK_ROWS" :key="r.id" type="button" role="radio" class="pm-sw" :class="{ on: row === r.id }"
+                    :aria-checked="row === r.id ? 'true' : 'false'" @click="row = r.id">
+                    <svg v-if="r.id === 'strike'" viewBox="0 0 16 12" aria-hidden="true"><line x1="3" x2="3" y1="1" y2="11" class="pm-hm" /><line x1="6" x2="15" y1="4" y2="4" /><line x1="6" x2="15" y1="8" y2="8" /></svg>
+                    <svg v-else viewBox="0 0 16 12" aria-hidden="true"><path d="M3 8 L8 3 L13 8" /></svg>
+                    {{ r.label }}</button>
+            </div>
+            <div v-if="mock === 'p1'" class="pm-col">
             <div v-if="halves" class="pdr-halves" role="radiogroup" aria-label="Bars shown">
                 <button v-for="h in [0, 1]" :key="h" type="button" role="radio" class="pdr-half"
                     :class="{ on: half === h, now: playing >= 0 && Math.floor(playing / 4) === h }"
@@ -27,14 +36,53 @@
             </div>
             <div class="pdr-bars" :class="{ eight: length > 4 && !halves }" role="radiogroup" aria-label="Bar the plates edit">
                 <button v-for="b in shownBars" :key="b" type="button" role="radio" class="pdr-bar"
-                    :class="{ picked: b === picked, now: b === playing }" :aria-checked="b === picked ? 'true' : 'false'"
+                    :class="{ picked: b === picked, now: b === playing, struck: strikes?.[b] }" :aria-checked="b === picked ? 'true' : 'false'"
                     :aria-label="`Bar ${b + 1}: ${labels[b] || 'nothing held'}`" @click="emit('pick', b)">
                     <span class="pdr-bn">{{ b + 1 }}</span>
                     <span class="pdr-chord" :class="{ empty: !labels[b] }">{{ labels[b] || (b === picked ? 'tap a plate' : '—') }}</span>
+                    <span v-if="lifts?.[b]" class="pm-tag" aria-hidden="true">8va</span>
                     <span class="pdr-dots" aria-hidden="true"><i v-for="(p, k) in plates" :key="k"
                         :class="{ on: chords[b]?.[k], carry: carry[b]?.[k] }" :style="{ '--h': p.hue }"></i></span>
                 </button>
             </div>
+            <div v-if="mock === 'p1'" class="pm-strip" :style="{ '--n': shownBars.length }" @pointerdown="pmDown" @pointermove="pmMove" @pointerup="pmUp" @pointercancel="pmUp">
+                <button v-for="b in shownBars" :key="b" type="button" class="pm-key" :class="[row, { lit: rowList[b], off: row === 'strike' ? !carriedIn[b].some(Boolean) : !chords[b]?.some(Boolean) }]"
+                    :data-i="b" :aria-pressed="rowList[b] ? 'true' : 'false'" :aria-label="`${row === 'strike' ? 'Strike' : 'Lift'} on bar ${b + 1}`" @click.prevent>
+                    <svg v-if="row === 'strike'" viewBox="0 0 40 20" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
+                        <line v-for="(c, k) in carriedIn[b]" v-show="c" :key="k" :x1="rowList[b] ? 9 : 0" :x2="rowList[b] ? 28 : 24"
+                            :y1="17 - k * 2.6" :y2="17 - k * 2.6" :style="{ '--h': plates[k].hue }" class="pm-run" :class="{ fresh: rowList[b] }" />
+                        <line x1="4" x2="4" y1="2" y2="18" class="pm-hm" />
+                    </svg>
+                    <svg v-else viewBox="0 0 30 20" aria-hidden="true"><path d="M8 13 L15 6 L22 13" class="pm-arrow" /><text x="15" y="19.5" class="pm-8va">8va</text></svg>
+                </button>
+            </div>
+            </div>
+            <!-- ITEM 43 MOCKUP P1 END -->
+            <template v-else>
+            <div v-if="halves" class="pdr-halves" role="radiogroup" aria-label="Bars shown">
+                <button v-for="h in [0, 1]" :key="h" type="button" role="radio" class="pdr-half"
+                    :class="{ on: half === h, now: playing >= 0 && Math.floor(playing / 4) === h }"
+                    :aria-checked="half === h ? 'true' : 'false'" @click="half = h">{{ h ? '5–8' : '1–4' }}</button>
+            </div>
+            <div class="pdr-bars" :class="{ eight: length > 4 && !halves }" role="radiogroup" aria-label="Bar the plates edit">
+                <button v-for="b in shownBars" :key="b" type="button" role="radio" class="pdr-bar"
+                    :class="{ picked: b === picked, now: b === playing, struck: mock && strikes?.[b] }" :aria-checked="b === picked ? 'true' : 'false'"
+                    :aria-label="`Bar ${b + 1}: ${labels[b] || 'nothing held'}`" @click="emit('pick', b)">
+                    <span class="pdr-bn">{{ b + 1 }}</span>
+                    <span class="pdr-chord" :class="{ empty: !labels[b] }">{{ labels[b] || (b === picked ? 'tap a plate' : '—') }}</span>
+                    <span v-if="mock && lifts?.[b]" class="pm-tag" aria-hidden="true">8va</span>
+                    <span class="pdr-dots" aria-hidden="true"><i v-for="(p, k) in plates" :key="k"
+                        :class="{ on: chords[b]?.[k], carry: carry[b]?.[k] }" :style="{ '--h': p.hue }"></i></span>
+                </button>
+            </div>
+            <!-- ITEM 43 MOCKUP P2 (not for a PR): the picked bar's two switches beside the bars -->
+            <div v-if="mock === 'p2'" class="pm-pick" role="group" :aria-label="`Bar ${picked + 1}`">
+                <button type="button" class="pm-tog" :class="{ on: strikes?.[picked] }" :aria-pressed="strikes?.[picked] ? 'true' : 'false'"
+                    :aria-label="`Strike bar ${picked + 1}`" @click="emit('mockset', 'strike', picked, !strikes?.[picked])"><i></i>STRIKE</button>
+                <button type="button" class="pm-tog" :class="{ on: lifts?.[picked] }" :aria-pressed="lifts?.[picked] ? 'true' : 'false'"
+                    :aria-label="`Lift bar ${picked + 1}`" @click="emit('mockset', 'lift', picked, !lifts?.[picked])"><i></i>LIFT ↑</button>
+            </div>
+            </template>
         </div>
     </div>
 </template>
@@ -50,10 +98,15 @@ const props = defineProps<{
     labels: string[];   // each bar's chord name ('' for nothing held)
     picked: number;     // the bar the plates edit
     playing: number;    // the bar playing, −1 while stopped
+    // ITEM 43 MOCKUPS (not for a PR)
+    mock?: 'p1' | 'p2' | null;
+    strikes?: boolean[];
+    lifts?: boolean[];
 }>();
 const emit = defineEmits<{
     (e: 'toggle', bar: number, plate: number): void;
     (e: 'pick', bar: number): void;
+    (e: 'mockset', kind: 'strike' | 'lift', bar: number, on: boolean): void;
 }>();
 
 // Short screens (the first iPhone SE, 320 px tall): 8 bars in two rows would squash the plates
@@ -70,7 +123,41 @@ const shownBars = computed(() => {
     const all = Array.from({ length: props.length }, (_, b) => b);
     return halves.value ? all.slice(half.value * 4, half.value * 4 + 4) : all;
 });
-const carry = computed(() => Array.from({ length: props.length }, (_, b) => carriesOn(props.chords, props.length, b)));
+const carry = computed(() => Array.from({ length: props.length }, (_, b) => {
+    // ITEM 43 MOCKUPS: a note doesn't carry into a struck bar, nor across a Lift's octave
+    const nx = (b + 1) % props.length;
+    return carriesOn(props.chords, props.length, b).map((c) => c && !props.strikes?.[nx] && !!props.lifts?.[b] === !!props.lifts?.[nx]);
+}));
+// ITEM 43 MOCKUP P1 START
+const MOCK_ROWS = [{ id: 'strike', label: 'STRIKE' }, { id: 'lift', label: 'LIFT' }] as const;
+const row = ref<'strike' | 'lift'>('strike');
+const rowList = computed(() => (row.value === 'strike' ? props.strikes : props.lifts) ?? []);
+const carriedIn = computed(() => Array.from({ length: props.length }, (_, b) => {
+    const n = props.length, p = (b - 1 + n) % n;
+    return props.plates.map((_, k) => n > 1 && !!props.chords[p]?.[k] && !!props.chords[b]?.[k] && !!props.lifts?.[p] === !!props.lifts?.[b]);
+}));
+let pm: { on: boolean; last: number } | null = null;
+const pmAt = (e: PointerEvent) => {
+    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('.pm-key') as HTMLElement | null;
+    return el?.dataset.i != null ? +el.dataset.i : null;
+};
+function pmDown(e: PointerEvent) {
+    const i = pmAt(e);
+    if (i == null) return;
+    pm = { on: !rowList.value[i], last: i };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    emit('mockset', row.value, i, pm.on);
+}
+function pmMove(e: PointerEvent) {
+    if (!pm) return;
+    const i = pmAt(e);
+    if (i == null || i === pm.last) return;
+    const lo = Math.min(i, pm.last), hi = Math.max(i, pm.last);
+    pm.last = i;
+    for (let k = lo; k <= hi; k++) if (!!rowList.value[k] !== pm.on) emit('mockset', row.value, k, pm.on);
+}
+function pmUp() { pm = null; }
+// ITEM 43 MOCKUP P1 END
 </script>
 
 <style scoped>
@@ -358,4 +445,207 @@ const carry = computed(() => Array.from({ length: props.length }, (_, b) => carr
         min-width: 32px;
     }
 }
+/* ITEM 43 MOCKUPS START (not for a PR) */
+.pdr-bar.struck {
+    box-shadow: inset 3px 0 0 var(--hw-led, #5dffb0);
+}
+
+.pdr-bar.struck.picked {
+    box-shadow: inset 3px 0 0 var(--hw-led, #5dffb0), 0 0 0 1px var(--hw-led, #5dffb0);
+}
+
+.pm-tag {
+    position: absolute;
+    top: -6px;
+    right: 6px;
+    z-index: 1;
+    box-shadow: 0 0 0 2px #0b0a12;
+    padding: 1px 3px;
+    border-radius: 3px;
+    font: 700 7px Cousine, ui-monospace, monospace;
+    color: #0b0a12;
+    background: var(--hw-led, #5dffb0);
+}
+
+.pm-p1 {
+    align-items: stretch;
+}
+
+.pm-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.pm-col > .pdr-halves {
+    flex-direction: row;
+}
+
+.pm-switch {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, .35);
+}
+
+.pm-sw {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 50px;
+    border: 0;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, .05);
+    color: var(--pt-text-dim, #cbbde6);
+    font: 700 8px Cousine, ui-monospace, monospace;
+    letter-spacing: .06em;
+}
+
+.pm-sw svg {
+    width: 16px;
+    height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+}
+
+.pm-sw.on {
+    color: var(--hw-led, #5dffb0);
+    background: rgba(255, 255, 255, .13);
+    box-shadow: inset 0 0 0 1px var(--hw-led, #5dffb0);
+}
+
+.pm-strip {
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    grid-auto-rows: 26px;
+    gap: 5px;
+    border-radius: 7px;
+    padding: 2px;
+    background: linear-gradient(180deg, #0b0a12, #15131f);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, .8);
+    touch-action: none;
+}
+
+.pdr-bars.eight ~ .pm-strip,
+.pm-strip[style*="--n: 8"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.pm-key {
+    display: flex;
+    align-items: center;
+    border: 0;
+    border-radius: 5px;
+    padding: 0 6px;
+    background: transparent;
+    color: rgba(255, 255, 255, .2);
+    min-width: 0;
+}
+
+.pm-key.off {
+    opacity: .5;
+}
+
+.pm-key.lit {
+    color: var(--hw-led, #5dffb0);
+    background: rgba(93, 255, 176, .07);
+}
+
+.pm-key svg {
+    width: 100%;
+    height: 20px;
+    overflow: visible;
+}
+
+.pm-key.lift svg {
+    width: 30px;
+    margin: 0 auto;
+}
+
+.pm-hm {
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+}
+
+.pm-key.lit .pm-hm,
+.pm-key.lit .pm-arrow {
+    filter: drop-shadow(0 0 3px var(--hw-led, #5dffb0));
+}
+
+.pm-run {
+    stroke: hsl(var(--h) 85% 62% / .55);
+    stroke-width: 2;
+}
+
+.pm-run.fresh {
+    stroke: hsl(var(--h) 85% 62%);
+    stroke-linecap: round;
+}
+
+.pm-arrow {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.pm-8va {
+    font: 700 6px Cousine, ui-monospace, monospace;
+    fill: currentColor;
+    text-anchor: middle;
+}
+
+/* P2: the picked bar's two switches */
+.pm-pick {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: none;
+}
+
+.pm-tog {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 70px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #2a2440, #1b1630);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 2px 0 #0b0916;
+    color: var(--pt-text-dim, #cbbde6);
+    font: 700 9px Cousine, ui-monospace, monospace;
+    letter-spacing: .05em;
+}
+
+.pm-tog i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--hw-led-off, #2c3a33);
+}
+
+.pm-tog.on {
+    color: var(--pt-text, #fff);
+    transform: translateY(1px);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .5);
+}
+
+.pm-tog.on i {
+    background: var(--hw-led, #5dffb0);
+    box-shadow: 0 0 5px var(--hw-led, #5dffb0);
+}
+/* ITEM 43 MOCKUPS END */
 </style>

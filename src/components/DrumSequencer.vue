@@ -419,6 +419,7 @@
 					</div>
 					<DriftPads v-if="driftChosen" :plates="driftPlates" :chords="drift.chords" :length="drift.length" :labels="driftLabels"
 						:picked="driftPick" :playing="isPlaying ? driftBarNow : -1"
+						:mock="mock43" :strikes="mockDrift.strikes" :lifts="mockDrift.lifts" @mockset="setMockDrift"
 						@toggle="toggleDriftPlate" @pick="pickDriftBar" @length="(n: number) => { drift.length = n; }" />
 					<DrumPads v-else-if="drumsChosen" :brush="drumBrush" @open-step="openDrumStep" :rows="drums.rows" :slots="drums.slots" :names="drumNames" :sources="drumSources"
 						:hues="drumHues" :picked="drumPick" :current-step="currentStep" @update:rows="setDrumRows"
@@ -1708,6 +1709,21 @@ function setStepNoise(i: number, on: boolean) {
 	noiseMask.value = m;
 }
 // SYNTH ROWS END
+
+// ITEM 43 MOCKUPS START (not for a PR): Drift's rows, Strike and Lift; ?mock43=a|b|c (desktop),
+// p1|p2 (the phone). Not saved, not played yet.
+const mock43Param = new URLSearchParams(location.search).get('mock43');
+const mock43 = (['a', 'b', 'c'] as const).find((v) => mock43Param === v) ?? null;
+const mock43Phone = mock43Param === 'p1' || mock43Param === 'p2' ? mock43Param : null;
+const mockDrift = reactive({ strikes: Array(8).fill(false) as boolean[], lifts: Array(8).fill(false) as boolean[] });
+function setMockDrift(kind: 'strike' | 'lift', bar: number, on: boolean) {
+	const key = kind === 'strike' ? 'strikes' : 'lifts';
+	const list = [...mockDrift[key]];
+	list[bar] = on;
+	mockDrift[key] = list;
+}
+if (mock43 || mock43Phone) (window as any).__mock43 = mockDrift;
+// ITEM 43 MOCKUPS END
 
 // Pad settings popover BEGIN
 
@@ -3515,6 +3531,7 @@ const phoneCtx = reactive({
 	driftPlates, driftLabels, driftPick,
 	driftPlaying: computed(() => (isPlaying.value ? driftBarNow.value : -1)),
 	toggleDriftPlate, pickDriftBar, copyDriftBar,
+	mock43Phone, mockDrift, setMockDrift, // ITEM 43 MOCKUPS
 	currentStep, isPlaying, tempo, swing, canUndo, canRedo,
 	// The Sounds and Patterns steppers: the machine's own (Bass's while Bass is shown, Drums' kits and patterns)
 	presets: computed(() => (driftChosen.value ? DRIFT_SOUNDS : drumsChosen.value ? DRUM_KITS : bassChosen.value ? BASS_SOUNDS : PRESETS)),
