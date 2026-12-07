@@ -9385,7 +9385,7 @@ test('every Drift sound is heard and stays under the limiter, on a four-note cho
 	await importDrift(page, 'Drift sounds loud', [[0, 1, 2, 3], [0, 1, 2, 3]], (d) => { d.drift.pedals = 0; });
 	await page.getByRole('button', { name: 'Show Drift' }).click();
 	const peaks: Record<string, number> = {};
-	for (const name of ['Strings', 'Haze', 'Choir', 'Glass', 'Tide', 'Dust']) {
+	for (const name of ['Strings', 'Haze', 'Glass', 'Tide', 'Pump', 'Trance']) {
 		await page.getByRole('group', { name: 'Sound presets · Drift' }).getByRole('button', { name, exact: true }).click();
 		const wav = (await exportAudio(page, { bars: 2, ending: 'With tail', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: false })).bytes;
 		peaks[name] = wavPeak(wav);
@@ -9395,6 +9395,60 @@ test('every Drift sound is heard and stays under the limiter, on a four-note cho
 		expect(peak, `${name}: ${peak}`).toBeLessThan(0.9);
 	}
 	console.log('Drift sounds, peaks:', JSON.stringify(peaks));
+});
+
+test('item 41: Drift\'s six sounds use its newer features (Motion, Pulse, Octave, Voicing, Wave ↔ particle), each lit once picked', async ({ page }) => {
+	await page.getByRole('button', { name: 'Show Drift' }).click();
+	const sounds = page.getByRole('group', { name: 'Sound presets · Drift' });
+	await expect(sounds.getByRole('button', { name: /^[A-Z][a-z]+$/ })).toHaveText(['Strings', 'Haze', 'Glass', 'Tide', 'Pump', 'Trance']);
+	const radio = (group: string, name: string | RegExp) => page.getByRole('radiogroup', { name: group }).getByRole('radio', { name, exact: typeof name === 'string' });
+	const pulse = (name: RegExp) => page.getByRole('group', { name: /^Drift pulse/ }).getByRole('radio', { name });
+	const checked = async (l: ReturnType<Page['getByRole']>) => expect(l).toHaveAttribute('aria-checked', 'true');
+	const pick = async (name: string) => {
+		const b = sounds.getByRole('button', { name, exact: true });
+		await b.click();
+		await page.waitForTimeout(SETTLED);
+		await expect(b).toHaveAttribute('aria-pressed', 'true');
+	};
+	const particle = page.getByRole('slider', { name: 'Particle' });
+
+	// Strings: Swell, the root an octave under
+	await pick('Strings');
+	await checked(radio('Drift voicing', 'Low root'));
+	await checked(page.getByRole('group', { name: 'Drift motion' }).getByRole('radio', { name: /^Swell/ }));
+	// Haze: Fine grains
+	await pick('Haze');
+	await expect(particle).toHaveAttribute('aria-valuetext', '35%');
+	await checked(radio('Particle grains', 'Fine'));
+	await checked(radio('Drift voicing', 'Close'));
+	// Glass: an octave up, Drops spinning every bar
+	await pick('Glass');
+	await checked(radio('Drift octave', 'Octave up'));
+	await expect(particle).toHaveAttribute('aria-valuetext', '60%');
+	await checked(radio('Particle grains', 'Drops'));
+	await checked(radio('Drops shape', 'Spin'));
+	await checked(radio('Drops run, every', 'A run every 1 bar'));
+	// Tide: an octave down, the root under it
+	await pick('Tide');
+	await checked(radio('Drift octave', 'Octave down'));
+	await checked(radio('Drift voicing', 'Low root'));
+	await expect(particle).toHaveAttribute('aria-valuetext', 'Off: a wave');
+	await checked(pulse(/^Pulse off/));
+	// Pump: Duck, in every pattern (a sound sets every pattern's Pulse, item 40)
+	await pick('Pump');
+	await checked(pulse(/^Pulse: Duck/));
+	await checked(radio('Drift octave', 'Octave as the plates'));
+	await slotButton(page, 'B').click();
+	await checked(pulse(/^Pulse: Duck/));
+	await slotButton(page, 'A').click();
+	// Trance: sixteenths, open
+	await pick('Trance');
+	await checked(pulse(/a gate every step,/));
+	await checked(radio('Drift voicing', 'Open'));
+	await page.waitForTimeout(SETTLED);
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	expect(data.drift.sound).toMatchObject({ pulseMode: '1/16', pulseDepth: 0.8, voicing: 'open', motionShape: 'sweep', motionRate: 4, motionDepth: 0.5, cutoff: 1600 });
+	expect(data.patterns.slots[1].tracks.find((t: any) => t.machine === 'drift')).toMatchObject({ pulseMode: '1/16', pulseDepth: 0.8 });
 });
 
 test('item 37: Drift\'s Depth knobs stay put, Swell has no Rate, its presets play nothing, and the rail draws plates where a chord\'s name doesn\'t fit', async ({ page }) => {

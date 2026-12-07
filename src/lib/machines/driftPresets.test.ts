@@ -28,6 +28,25 @@ describe('Drift sounds', () => {
 		for (const p of DRIFT_SOUNDS) expect(p.label.length).toBeLessThanOrEqual(8);
 	});
 
+	it('item 41: the six picked by ear use what Drift gained since they were first made', () => {
+		expect(DRIFT_SOUNDS.map((p) => p.label)).toEqual(['Strings', 'Haze', 'Glass', 'Tide', 'Pump', 'Trance']);
+		const v = Object.fromEntries(DRIFT_SOUNDS.map((p) => [p.id, p.sound]));
+		expect(v.strings).toMatchObject({ motionShape: 'swell', motionDepth: 0.5, voicing: 'lowroot' });
+		expect(v.haze).toMatchObject({ motionShape: 'wander', particle: 0.35, grain: 'fine' });
+		expect(v.glass).toMatchObject({ octave: 1, particle: 0.6, grain: 'drops', spinShape: 'spin', spinLength: 1 });
+		expect(v.tide).toMatchObject({ motionShape: 'sweep', octave: -1, voicing: 'lowroot' });
+		expect(v.pump).toMatchObject({ pulseMode: 'duck', pulseDepth: 0.75, voicing: 'lowroot' });
+		expect(v.trance).toMatchObject({ pulseMode: '1/16', pulseDepth: 0.8, voicing: 'open', motionShape: 'sweep', motionRate: 4 });
+		// Every newer feature is in at least one of them
+		const all = DRIFT_SOUNDS.map((p) => p.sound);
+		expect(all.some((x) => x.motionDepth > 0)).toBe(true);
+		expect(all.some((x) => x.pulseMode === 'duck')).toBe(true);
+		expect(all.some((x) => x.pulseMode !== 'off' && x.pulseMode !== 'duck')).toBe(true);
+		expect(new Set(all.map((x) => x.octave))).toEqual(new Set([-1, 0, 1]));
+		expect(new Set(all.map((x) => x.voicing))).toEqual(new Set(['close', 'open', 'lowroot']));
+		expect(new Set(all.filter((x) => x.particle > 0).map((x) => x.grain))).toEqual(new Set(['fine', 'drops']));
+	});
+
 	it('survive saving: the sound loaded back matches the preset', () => {
 		for (const p of DRIFT_SOUNDS) {
 			const d = createDrift();

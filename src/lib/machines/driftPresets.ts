@@ -1,8 +1,14 @@
 // src/lib/machines/driftPresets.ts
 // The Drift machine's built-in sounds and progressions, and their dice (the plan's item 6,
 // part 2): what the transport card's boxes offer while Drift is chosen. Like Drums' and Bass's:
-// a sound sets Drift's sound only (Voices, Drift, Wave, Spread, Filter, Attack, Release); a
-// progression its bars only (how many, and the plates each holds). Pure (no Vue), unit-tested.
+// a sound sets Drift's sound only (Voices, Drift, Wave, Spread, Filter, Attack, Release, and
+// Motion, Pulse, Octave, Voicing and Wave ↔ particle, which came later); a progression its bars
+// only (how many, and the plates each holds). Pure (no Vue), unit-tested.
+//
+// The six sounds were made again in the plan's item 41, picked by ear from an audition page of
+// the app's own renders (scripts/audition-drift-sounds/): Strings, Haze, Glass and Tide in new
+// versions that use what Drift gained since PR 123, and Pump and Trance in Choir's and Dust's
+// places. A project saved with Choir's or Dust's sound keeps it (a preset only sets settings).
 //
 // A progression is written as plates, not notes: 0–5 are the key's chord in thirds, degrees
 // 1 3 5 7 9 11 (src/audio/drift.ts), so it plays in whatever key and scale the Melody Maker has.
@@ -19,23 +25,26 @@ export type DriftSoundPreset = { id: string; label: string; description: string;
 // Motion (the plan's item 19): [shape, Rate, Depth]; none, Depth 0
 type M = [MotionShape, number, number];
 const NONE: M = ['circle', 4, 0];
+// The rest, when not the plain ones: Pulse, Octave and Voicing, Wave ↔ particle and its Drops
+type More = Partial<Pick<DriftVoice, 'pulseMode' | 'pulseDepth' | 'octave' | 'voicing' | 'particle' | 'grain' | 'spinShape' | 'spinLength'>>;
 const s = (voices: number, drift: number, wave: number, spread: number, cutoff: number, attack: number, release: number,
-	[motionShape, motionRate, motionDepth]: M = NONE, octave = 0, voicing: DriftVoicing = 'close'): DriftVoice =>
-	({ voices, drift, wave, spread, cutoff, attack, release, motionShape, motionRate, motionDepth, pulseMode: 'off', pulseDepth: 0.7, octave, voicing, particle: 0, grain: 'fine', spinShape: 'spin', spinLength: 2 });
+	[motionShape, motionRate, motionDepth]: M = NONE, more: More = {}): DriftVoice =>
+	({ voices, drift, wave, spread, cutoff, attack, release, motionShape, motionRate, motionDepth, pulseMode: 'off', pulseDepth: 0.7,
+		octave: 0, voicing: 'close', particle: 0, grain: 'fine', spinShape: 'spin', spinLength: 2, ...more });
 
 export const DRIFT_SOUNDS: readonly DriftSoundPreset[] = [
-	{ id: 'strings', label: 'Strings', description: 'Strings: a bright, wide string section, swelling in over a bar, the filter opening with each new chord.',
-		sound: s(6, 0.35, 0.85, 0.7, 2600, 1, 1, ['swell', 4, 0.5]) },
-	{ id: 'haze', label: 'Haze', description: 'Haze: every voice wandering, as wide as it goes, slow to come and go, the filter wandering too.',
-		sound: s(7, 0.8, 0.4, 1, 1100, 2, 2, ['wander', 8, 0.3]) },
-	{ id: 'choir', label: 'Choir', description: 'Choir: soft, round voices close together, like an "oo".',
-		sound: s(5, 0.25, 0.2, 0.5, 1500, 0.75, 1.25) },
-	{ id: 'glass', label: 'Glass', description: 'Glass: three pure voices, quick in and ringing out, open at the top.',
-		sound: s(3, 0.1, 0.05, 0.35, 6000, 0.25, 2) },
-	{ id: 'tide', label: 'Tide', description: 'Tide: dark and wide, three bars to rise and three to fall, the filter sweeping up and back every 8 bars.',
-		sound: s(6, 0.6, 0.6, 0.9, 700, 3, 3, ['sweep', 8, 0.4]) },
-	{ id: 'dust', label: 'Dust', description: 'Dust: a narrow, worn, out-of-tune pad behind a dark filter that circles slowly.',
-		sound: s(4, 1, 0.7, 0.25, 450, 0.5, 0.75, ['circle', 4, 0.25]) },
+	{ id: 'strings', label: 'Strings', description: 'Strings: a bright, wide string section swelling in over a bar, the filter opening with each new chord, a cello on the root an octave under it.',
+		sound: s(6, 0.35, 0.85, 0.7, 2600, 1, 1, ['swell', 4, 0.5], { voicing: 'lowroot' }) },
+	{ id: 'haze', label: 'Haze', description: 'Haze: every voice wandering, as wide as it goes, slow to come and go, the filter wandering too, a shimmer of fine grains through it.',
+		sound: s(7, 0.8, 0.4, 1, 1100, 2, 2, ['wander', 8, 0.3], { particle: 0.35, grain: 'fine' }) },
+	{ id: 'glass', label: 'Glass', description: 'Glass: three pure voices an octave up, ringing out, a run of drops spinning down at each bar like a roulette ball.',
+		sound: s(3, 0.1, 0.05, 0.35, 6000, 0.25, 2, NONE, { octave: 1, particle: 0.6, grain: 'drops', spinShape: 'spin', spinLength: 1 }) },
+	{ id: 'tide', label: 'Tide', description: 'Tide: dark, deep and wide, three bars to rise and three to fall, the filter sweeping up and back every 8 bars, the root doubled underneath.',
+		sound: s(6, 0.6, 0.6, 0.9, 700, 3, 3, ['sweep', 8, 0.4], { octave: -1, voicing: 'lowroot' }) },
+	{ id: 'pump', label: 'Pump', description: 'Pump: a bright pad that ducks at every kick (every beat while the Drums\' first row is empty), the root an octave under it.',
+		sound: s(5, 0.3, 0.8, 0.8, 2400, 0.25, 0.5, NONE, { pulseMode: 'duck', pulseDepth: 0.75, voicing: 'lowroot' }) },
+	{ id: 'trance', label: 'Trance', description: 'Trance: a wide chord, spread over two octaves, chopped into sixteenths, the filter sweeping up and back every 4 bars.',
+		sound: s(6, 0.2, 0.9, 0.9, 1600, 0.25, 0.5, ['sweep', 4, 0.5], { pulseMode: '1/16', pulseDepth: 0.8, voicing: 'open' }) },
 ];
 
 /** A key to compare a sound by (rounded as the knobs step). With Depth 0 Motion's shape and

@@ -1,6 +1,8 @@
 // Item 41's candidates: eight Drift sounds (today's six and two new ones), each in a few
 // versions; the maintainer picks a version of each or drops it, keeping six. A version is the
 // whole sound, as a preset sets it (src/lib/machines/driftPresets.ts).
+// The maintainer's picks: Strings C, Haze B, Glass B, Tide C, Pump A, Trance B; Choir and Dust
+// dropped (the box holds six). Those six are DRIFT_SOUNDS now.
 const NONE = ['circle', 4, 0];
 const s = (voices, drift, wave, spread, cutoff, attack, release, [motionShape, motionRate, motionDepth] = NONE, more = {}) => ({
 	voices, drift, wave, spread, cutoff, attack, release, motionShape, motionRate, motionDepth,
