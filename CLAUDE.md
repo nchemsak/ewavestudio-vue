@@ -206,11 +206,13 @@ src/components/
   ThemeToggle.vue        The three theme buttons, lightest to darkest (in the gear)
   MidiToolbar.vue        "MIDI Controller": Enable MIDI button, then the input list and Learn
                          (and the MIDI learn bar, at the bottom of the screen)
-  DriftPads.vue, DriftSound.vue  The Drift machine's pads (six plates, its bars) and Sound section
+  DriftPads.vue, DriftSound.vue  The Drift machine's pads (six plates, its bars, the roll of its notes
+                         with Strike and Lift) and Sound section
                          (the X/Y pad, the swarm's screen, its knobs; see "The Drift machine");
                          `compact` on the phone's Sound page
   DriftXYPad.vue         Drift's X/Y pad (Filter across, Spread up): DriftSound's and the phone's
-  DriftPhonePads.vue     Phone mode's Pads page for Drift: the plates 3 × 2 over its bars
+  DriftPhonePads.vue     Phone mode's Pads page for Drift: the plates 3 × 2 over its bars, the
+                         STRIKE | OCT ↑ switch and its strip
   DriftModPage.vue       Phone mode's Mod page for Drift: Motion and Pulse beside its X/Y pad
   DrumPads.vue, DrumSound.vue  The Drums machine's pads (a row per slot) and Sound section
                          (the slot cards and the Sounds shelf; see "The Drums machine")
@@ -269,8 +271,9 @@ src/audio/
   unison.ts              Unison: 2–4 voices, where each sits and starts in its cycle (see
                          "Audio engine (live)")
   drift.ts               The Drift machine's voice (a held note's swarm), its plates in the key, a
-                         bar's chord's name and which notes a run of bars holds, Wave ↔ particle's
-                         grain gate, for both engines (see "The Drift machine")
+                         bar's chord's name and which notes a run of bars holds (a Strike cutting
+                         it, a Lift an octave up: `barPitches()`), Wave ↔ particle's grain gate,
+                         for both engines (see "The Drift machine")
   driftMotion.ts         Drift's Motion: where its shapes move the X/Y pad's dot, the points both
                          engines follow, the path the pad draws (see "The Drift machine")
   driftPulse.ts          Drift's Pulse: a gate or Duck on its level, each step's events for both
@@ -1768,7 +1771,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   each its plates as dashes (lowest at the bottom) and its chord's name. A click on a bar picks
   the bar the plates edit (`driftPick`, not saved); a click on a plate holds it there or lets it
   go (one undo step). The bar playing is lighter. Under 640 px the plates are 3 × 2 and the bars
-  4 a row. The header's Reset lets go of every plate in every bar. No line of text under the
+  4 a row. Under the bars, the roll of its notes (item 43, see "Drift's rows"). The header's Reset
+  lets go of every plate in every bar, and clears Strike and Lift. No line of text under the
   bars since PR 133 ("The plates edit bar 1 · a chord a bar, from Play, round the chain · a note
   two bars share carries on" confused more than it told; the picked bar is outlined, and each
   plate's title names its bar).
@@ -1973,6 +1977,62 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   steady, Fine seldom silent, about 7 % of them, Drops in runs, Spin's run busier at first and at
   rest at its end, Rise louder at each bar's end, about as loud, the stems adding up); live, Spin
   a bar resting before each bar line, Fine never.
+- **Drift's rows: Strike and Lift** (PR 161, the plan's item 43; option C of three mockups, "a
+  roll of the notes", with the maintainer's fixes: bigger keys, a cap on each bar line that lights,
+  a bigger Lift key named Oct ↑ (8va in the mockup), drag painting, a struck bar marked; A was two
+  strips of keys under the bars, as the Synth's rows, B the picked bar's two switches; the phone's
+  P1 of two, a switch and a strip as the Synth's rows on the phone, P2 the picked bar's switches
+  beside the bars). Per bar, saved with the bars (not a pattern slot's), both engines:
+  - **Strike**: the bar starts its notes again, even those the bar before held (at the bar line
+    they fade out over Release as fresh ones fade in over Attack): a Hold progression struck every
+    bar pulses.
+    Everything that follows new notes follows it: Motion's **Swell** swells at a struck bar (it
+    counts the bars that start a note), and Drops' **Chord** runs start there (`barChordKey()`
+    names a struck bar's chord as new). A seamless loop with bar 1 struck carries nothing round
+    its end.
+  - **Lift**: the bar an octave up, after Octave and Voicing (so it stacks on Octave +1; the
+    chord names stay the plates'). A note doesn't carry on between a lifted bar and an unlifted
+    one (different pitches); two lifted bars in a row share their notes as ever.
+  - **How**: `barPitches()` in `src/audio/drift.ts` is a bar's notes, voiced, lifted (the live
+    engine's `driftTargets()`, the previews and the swarm's screen); `driftNoteRuns()` takes the
+    marks too, a run ending at a struck bar (the export, the MIDI file's channel 3: a struck bar's
+    held note is a new note). Live, `driftHold()` with `restrike` lets go of every note at a
+    struck bar line and starts them again (`struckBar()`); a Lift turned on or off while playing
+    applies to the bar playing at once, a Strike at the next bar line. `carriesOn()` in
+    `src/lib/machines/drift.ts` knows both (the phone's dashes, the roll's lines).
+  - **The roll** (`DriftPads.vue`, under the bars, captioned "Notes · click a bar line: its notes
+    start again"): a cell per bar, each held note a line across it in its plate's colour, lowest at
+    the bottom, a line running across a bar line a note that carries on (cut there once struck).
+    **Each bar line is a key** (`Strike bar 3`, 20 px wide to click, `aria-pressed`): a dashed
+    line with a cap at its top that lights while struck (dimmed where nothing carries into the
+    bar). **Oct ↑** in each bar's corner (`Lift bar 3 an octave`) lifts it: its lines move up and
+    the bar has an Oct ↑ tag on its top edge; a struck bar's name ends ", struck", a lifted one's
+    ", an octave up". A press sets a key the way it isn't and **a drag** sets the others of its
+    kind it crosses that way, one undo step (the pointer is held); Enter or Space on a focused key
+    toggles it. Rows 68 px (60 under 640 px, where 8 bars are two rows of 4); the Step Sequencer
+    card is still 321 px.
+  - **Saved** as `drift.strikes` and `drift.lifts` (8 booleans each; bars saved before have none).
+    A progression and its dice clear them, and a progression with any lights nothing (the
+    phone's stepper reads "Own"); the header's Reset and File → New clear them; the Song dice
+    leaves them alone; Copy → N (the phone's) copies the Lift, not the Strike. Share links
+    include them.
+  - **On the phone** (P1; `DriftPhonePads.vue`): beside the bars a radiogroup "Drift rows",
+    **STRIKE** and **OCT ↑** ("Lift an octave"), and under the bars that row's strip, a key per
+    bar shown (26 px, 22 with 8 bars in two rows), tapped or painted with a finger, one undo step: a
+    Strike key draws the notes carried into its bar (cut and fresh once lit), a Lift key an arrow.
+    A struck bar has a lit left edge, a lifted one Oct ↑ on its top edge. On a short screen
+    **1–4 | 5–8** stays a column at the strip's left edge (a row over the bars took 20 px from the
+    plates), so the plates are 84 × 84 at 568 × 320 (176 × 119 at 844 × 390, 93 tall with 8 bars);
+    under 600 px both switches are narrower and a bar's name a size smaller, clipped without an
+    ellipsis ("Am7" fits, "Cmaj7" reads "Cma": "Cm…" would read as C minor). Nothing scrolls at
+    568 × 320, 683 × 331, 731 × 331 or 844 × 390.
+  - Unit tests (`drift.test.ts`: runs cut at a struck bar, a loop's carried notes, lifted pitches,
+    the chord key; `machines/drift.test.ts`: saving, older bars, File → New, Copy, `carriesOn()`;
+    `export.test.ts`: channel 3). Browser tests: the roll (a click, a drag as one undo step, Enter,
+    saved, a progression and Reset clearing them, the card's height); an export of A3 held four
+    bars, bar 3 struck and bar 4 lifted (its MIDI file 57 57 69, A3 then A4 in the audio) and live
+    (A3's swarm starting at Play and again at bar 3, A4's at bar 4); the phone's switch, strip and
+    marks at 568 × 320 and 844 × 390.
 - **Pattern Tools** are dimmed on Drift (a note says why). **The Melody Maker stays live** (its
   key and scale move the plates), with only Generate dimmed.
 - **The rail**: a Drift row (its screens may shrink to 26 px and its gaps are 3 and 5 px, so it's
@@ -1987,7 +2047,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   `drift.release` (68 knobs; 67 since PR 126 took PRE off the reverb; 68 again with Motion's
   `drift.motionDepth`, PR 137; 69 with Pulse's `drift.pulseDepth`, PR 138; 70 with Particle's `drift.particle`, PR 154).
 - **Saved** as the snapshot's `drift` { sound: { voices, drift, wave, spread, cutoff, attack,
-  release }, muted, level, pedals, length, chords: 8 bars × 6 booleans } (`driftSnapshot()`,
+  release }, muted, level, pedals, length, chords: 8 bars × 6 booleans, strikes, lifts: 8
+  booleans each (item 43) } (`driftSnapshot()`,
   `applyDrift()`: values kept in their ranges, damaged chords nothing held). A project from
   before: nothing held, the factory sound; File → New the same. Not a sound setting: presets
   don't touch it. Share links include it. Undo covers it.
@@ -1999,7 +2060,7 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   progression is Drift's pattern, as the other machines' patterns are theirs). A sound sets Drift's sound only (Voices,
   Drift, Wave, Spread, Filter, Attack, Release, and Motion since PR 137, Pulse since PR 138, Octave and Voicing since PR 139, Wave ↔ particle since PR 154; never its level, Pedals, mute or bars; its Pulse goes to every pattern, item 40); a
   progression its bars only (Wander and Circle are 8 bars, the rest 4; the bars after its length
-  emptied) and picks bar 1. Progressions are written as plates (`progressionChords()`), so they
+  emptied; Strike and Lift cleared, item 43) and picks bar 1. Progressions are written as plates (`progressionChords()`), so they
   play in any key and scale: three plates in a row are a triad, `[0,1,2]` the key's own chord,
   `[1,2,3]` a third up, `[2,3,4]` a fifth up, `[3,4,5]` a seventh up (in A minor Am, C, Em, G:
   Rise), and neighbouring triads share two notes, which carry on. **Neither plays anything**
@@ -2034,7 +2095,7 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   600 px are tighter, with a 32 px scope and no spacer, so the four fit at 568 px). While Drift is
   chosen:
   - **Pads** (`DriftPhonePads.vue`): the six plates **3 × 2 at every size** (about 180 × 120 px
-    at 844 × 390, 90 × 99 at 568 × 320), over the bars. As on the desktop a tap on a bar picks the
+    at 844 × 390, 90 × 99 at 568 × 320; 176 × 119 and 84 × 84 since item 43's strip), over the bars. As on the desktop a tap on a bar picks the
     bar the plates edit (and plays it while stopped), a tap on a plate holds it there or lets it
     go. Each bar its chord's name and its plates as dashes at its right edge; **a dash that runs
     off the edge** is a note that carries on into the next bar without starting again (the last
@@ -2045,7 +2106,7 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
     Drift's sounds and its progressions (captioned Sound and Pattern since item 38, Pattern read
     Chords until then; it reads "Own" for bars that aren't one,
     "None" with nothing held), with their dice. Its Edit sheet ("Edit the bars", item 23; a row
-    of its own until then): **Bars 4 | 8** and **Copy → N** (the picked bar's plates into the next bar, which it picks and plays
+    of its own until then): **Bars 4 | 8** and **Copy → N** (the picked bar's plates, and its Lift, into the next bar, which it picks and plays
     while stopped; `copyToNextBar()`; disabled on the last bar; one undo step; phone only for
     now). In the knobs' place, the **X/Y pad** (`DriftXYPad.vue`, the desktop's, moved out of
     DriftSound: the filter across, the spread up; one undo step a drag; the dot grows under a
@@ -3562,7 +3623,7 @@ sounds and importing patterns, all before the major upgrades. Its first items we
 fixes: the Depth knobs that moved, Swell's Rate keys, its chord names cut in the rail, its
 presets' previews), PR 155, 38 (desktop polish and a steady layout), PR 156, 39 (Duck and
 the grains, by ear), PR 157, 40 (Pulse per pattern), PR 158, 41 (Drift's sounds again, by
-ear), PR 159, and 42 (the Synth's rows), PR 160.
+ear), PR 159, 42 (the Synth's rows), PR 160, and 43 (Drift's rows), PR 161.
 
 **The maintainer's brainstorm after PR 143** (agreed in PR 144's chat): a "quantum" brainstorm
 (Claude's review of the maintainer's physics words as synth and sequencer features, with what
@@ -3575,10 +3636,6 @@ variations), PR 151, 35 (the Song dice), PR 152, and 36 (an audition page of the
 sounds: Wave ↔ particle on Drift was built, PR 154; Spiral, Collider and Chirp dropped, ψ a
 Maybe), PR 154.
 
-43. **Drift's rows** (mockups first, from item 42's strips): under its bars, **Strike** (the bar
-    starts its notes again, even those the bar before held: a Hold progression struck every bar
-    pulses, and Motion's Swell swells at each struck bar) and **Lift** (that bar an octave up, for
-    the top of a phrase); saved with its bars, both engines.
 44. **Load a sound from a file**: a file dropped (or picked) on the Sample strip or a Drums slot,
     trimmed and kept as a recording is (a few seconds at most: it's saved in the project); offline,
     any library. Instead of a dice that fetches random sounds from an online library (the
@@ -3951,6 +4008,7 @@ Done:
 | 158 | Pulse per pattern (the plan's item 40): each pattern A–D keeps the Drift machine's Pulse (its mode and Depth), as the Synth's waves and noise (item 13): the keys and Depth edit the pattern showing, whose letter the caption shows ("Pulse · A"), a slot never used plays Off, Copy copies it, the chain switches it at the bar line, and the export plays each bar's; a Drift sound and its dice set every pattern's; a project saved before gives every slot the Pulse it had. The Song dice gives each its own while Drift holds a chord: a breakdown none, a build a 1/16 gate, a drop (Two chords, Build & drop) Duck. Drift's chords stay the project's, Motion the sound's. Also: Play's first bar starts 50 ms ahead of the audio clock (it started at "now", so its first notes sounded a block or two late now and then; Record a take's test caught it on the Checks). |
 | 159 | Drift's sounds again, by ear (the plan's item 41), picked from an audition page of the app's own renders (eight sounds, each as it was and in new versions): the six differ from one another and use what Drift gained since they were made. **Strings** keeps its Swell with Low root (a cello under it), **Haze** its Wander with Fine grains (35 %), **Glass** goes an octave up with Drops spinning every bar (60 %), **Tide** keeps its Sweep an octave down with Low root; **Pump** (Duck at 75 %, Low root) and **Trance** (a 1/16 gate, Open, a 4-bar filter sweep) replace Choir and Dust. A project saved with their sound keeps it. |
 | 160 | The Synth's rows (the plan's item 42; option C of two rounds of mockups, the phone's P1): under the Synth's pads, three strips whose keys draw what they do, **Accent** (a harder hit: 3 dB louder, its filter envelope an octave further and its pitch sweep half as far again; 127 in the MIDI file), **Slide** (the next hit still strikes, its pitch starting on this note and gliding to its own over the Pitch card's Decay) and **Noise** (which steps get noise; a key set while the Noise card is off turns it on for that step alone); a press and a drag paint them, one undo step; saved per pattern slot, moved by Shift and Reverse, cleared by a pattern; both engines (`src/audio/accent.ts`), a seamless loop's first step sliding from its last. Bass's Accent, Slide and Tie rows are the same strips. The pad pop-up lost its Noise switch. On the phone a switch beside the pads (ACC \| SLIDE \| NOISE, Bass's ACC \| SLIDE \| TIE) shows one row's strip under each row of 8, the pads marked (›, ⤳, specks); Bass's hold sheet lost its Accent, Slide and Tie. |
+| 161 | Drift's rows (the plan's item 43; option C of three mockups, "a roll of the notes", the phone's P1): under Drift's bars, a roll of its notes (each held note a line across its bars, in its plate's colour), whose bar lines are keys: a click **strikes** the bar, its notes starting again even where the bar before held them (a Hold progression struck every bar pulses; Motion's Swell swells there, Drops' Chord runs start there), and **Oct ↑** in a bar's corner **lifts** it an octave; a press and a drag paint them, one undo step; saved with the bars (`drift.strikes`, `drift.lifts`), cleared by a progression and Reset; both engines and the MIDI file (`barPitches()`, `driftNoteRuns()`'s marks). On the phone a STRIKE \| OCT ↑ switch beside the bars and that row's strip under them. |
 | 141 | The phone's Pads page (the plan's item 23; option B of three mockups): its right-hand column's controls 44 px tall (40 on a phone 320 px tall; 19 to 28 px buttons before), the steppers' arrows on every phone; a **channel strip** at its top, the same on every machine: the LED and name (on / off), a Level slider, the meter; Oct, Shift, Reverse and Humanize (Drift: Bars and Copy) in an **Edit** sheet with big named buttons. The top bar no longer moves when the page changes: the scope and the tiny pads are both 70 px wide (the maintainer's catch). |
 | 140 | The phone's menu and tabs (the plan's item 22; option C of three mockups, the tabs the maintainer's idea): ☰ at the top bar's left end opens the menu as the whole screen: the name, Save and ✕ on top, eight big tiles (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view, Reset…) over the theme, and the saved projects beside them, always shown (a tap opens one, 🗑 deletes); no more File menu inside a drawer. The scope shows on the Pads page only and the tiny pads on the others, and the tabs are tighter, so they read Pads, Sound, Mod, FX, Key at every width (P S M F K on smaller phones before), with an icon beside each on the larger phones. |
 | 139 | Drift's Octave and Voicing (the plan's item 21): Octave −1 / 0 / +1 moves the chord; Voicing Close (as the plates stack, as before), Open (every other note an octave up) or Low root (the chord's root doubled an octave down); both engines, the previews and the MIDI file, by runs of pitches so a shared note still carries on; keys in a "Chord" group beside In bars; saved with Drift's sound (older projects: 0, Close), drawn last by the dice. |

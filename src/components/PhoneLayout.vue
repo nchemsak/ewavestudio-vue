@@ -55,6 +55,7 @@
 					 bars (DriftPhonePads.vue) -->
 				<DriftPhonePads v-if="drift" :plates="ctx.driftPlates" :chords="ctx.drift.chords" :length="ctx.drift.length"
 					:labels="ctx.driftLabels" :picked="ctx.driftPick" :playing="ctx.driftPlaying"
+					:strikes="ctx.drift.strikes" :lifts="ctx.drift.lifts" @mark="(k: 'strike' | 'lift', b: number, on: boolean) => ctx.setDriftMark(k, b, on)"
 					@toggle="(b: number, k: number) => ctx.toggleDriftPlate(b, k)" @pick="(b: number) => ctx.pickDriftBar(b)" />
 				<div v-else-if="drums" class="pl-drums" :class="{ narrow }" role="group" aria-label="Drum steps" @pointermove="padMove">
 					<div v-if="narrow" class="pl-halves" role="radiogroup" aria-label="Steps shown">

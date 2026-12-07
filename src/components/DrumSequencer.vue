@@ -419,6 +419,7 @@
 					</div>
 					<DriftPads v-if="driftChosen" :plates="driftPlates" :chords="drift.chords" :length="drift.length" :labels="driftLabels"
 						:picked="driftPick" :playing="isPlaying ? driftBarNow : -1"
+						:strikes="drift.strikes" :lifts="drift.lifts" @mark="setDriftMark"
 						@toggle="toggleDriftPlate" @pick="pickDriftBar" @length="(n: number) => { drift.length = n; }" />
 					<DrumPads v-else-if="drumsChosen" :brush="drumBrush" @open-step="openDrumStep" :rows="drums.rows" :slots="drums.slots" :names="drumNames" :sources="drumSources"
 						:hues="drumHues" :picked="drumPick" :current-step="currentStep" @update:rows="setDrumRows"
@@ -803,12 +804,12 @@ import DrumSound from './DrumSound.vue';
 import DriftPads from './DriftPads.vue';
 import DriftSound from './DriftSound.vue';
 import { motionLoopBars } from '../audio/driftMotion';
-import { createDrift, driftMotion, driftVoice, togglePlate, copyToNextBar, type Drift } from '../lib/machines/drift';
+import { createDrift, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
 import { anySolo, createMix, dry, heard, type MachineId } from '../lib/machines/mix';
 import { railBarDots } from '../lib/driftView';
 import { DRIFT_PROGRESSIONS, DRIFT_SOUNDS, driftProgressionKey, driftSoundKey, progressionChords, randomDriftProgression, randomDriftSound } from '../lib/machines/driftPresets';
 import type { DriftVoice } from '../audio/drift';
-import { chordLabel, driftHasNotes, heldInBar, voicedBar, plateHz as driftPlateHzOf, platePitchClasses, plateSemitones, plateSpelling, driftRootMidi } from '../audio/drift';
+import { barPitches, chordLabel, driftHasNotes, heldInBar, plateHz as driftPlateHzOf, platePitchClasses, plateSemitones, plateSpelling, driftRootMidi } from '../audio/drift';
 import { createDrums, hitToSound, keepSound, slotData, slotSound, soundName, type Drums } from '../lib/machines/drums';
 import { soundHue } from '../lib/machines/drumColours';
 import { DRUM_KITS, DRUM_PATTERNS, drumKitKey, followBass, drumRowsFrom, drumRowsKey, kitSlots, randomDrumKit, randomDrumPattern } from '../lib/machines/drumPresets';
@@ -1163,8 +1164,9 @@ const driftLabels = computed(() => {
 		chordLabel(heldInBar(drift.chords, drift.length, b).flatMap((on, k) => (on ? [pcs[k]] : [])), driftNames.value));
 });
 // The notes of the bar the plates edit (the swarm's screen)
-// The picked bar's notes as they sound, voiced (Octave and Voicing, the plan's item 21)
-const driftNotes = computed(() => voicedBar(heldInBar(drift.chords, drift.length, driftPick.value), driftPlateHz.value, drift.voicing, drift.octave)
+// The picked bar's notes as they sound, voiced (Octave and Voicing, the plan's item 21), an
+// octave up while it's lifted (item 43)
+const driftNotes = computed(() => barPitches(drift.chords, drift.length, driftPick.value, driftPlateHz.value, drift.voicing, drift.octave, drift)
 	.map((hz) => ({ hz, hue: padHue(hz * 2) })));
 // A shorter length keeps the picked bar inside it
 watch(() => drift.length, (n) => { if (driftPick.value >= n) driftPick.value = 0; });
@@ -1180,10 +1182,17 @@ function pickDriftBar(bar: number) {
 function previewDrift(bar = driftPick.value) {
 	if (!isPlaying.value) previewDriftBar(bar);
 }
-// The ⋯ menu's Reset Pads, for Drift: nothing held in any bar
+// The header's Reset, for Drift: nothing held in any bar, no Strike or Lift
 function resetDriftPads() {
 	stepsAdvanced.open = false;
 	drift.chords = drift.chords.map((r) => r.map(() => false));
+	drift.strikes = emptyMarks();
+	drift.lifts = emptyMarks();
+}
+// Strike and Lift (the plan's item 43): a bar line or a bar's Oct ↑ clicked (the desktop's roll),
+// or a key of the phone's strip; one undo step (a drag along the phone's strip too)
+function setDriftMark(kind: 'strike' | 'lift', bar: number, on: boolean) {
+	setBarMark(drift, kind, bar, on);
 }
 // For the export: unless it's muted or holds nothing. `barRows`: the Drums rows of each bar
 // (the chain's); Pulse's Duck follows slot 1's (the plan's item 20). `barPulses`: each bar's
@@ -1193,6 +1202,7 @@ function driftExport(barRows?: DrumRow[][], barPulses?: DriftPulse[]) {
 	return {
 		voice: driftVoice(drift), level: drift.level, pedals: drift.pedals, length: drift.length,
 		chords: drift.chords.map((r) => [...r]), plateHz: [...driftPlateHz.value],
+		strikes: [...drift.strikes], lifts: [...drift.lifts],
 		duck: (barRows ?? [drums.rows]).map((rows) => copyDrumRow(rows[0])),
 		...(barPulses ? { pulses: barPulses.map((p) => ({ mode: p.pulseMode, depth: p.pulseDepth })) } : {}),
 	};
@@ -1208,6 +1218,9 @@ const activeDriftSoundId = computed<string | null>(() => {
 	return DRIFT_SOUNDS.find((p) => driftSoundKey(p.sound) === key)?.id ?? null;
 });
 const activeDriftProgressionId = computed<string | null>(() => {
+	// bars with a Strike or a Lift aren't a progression's (item 43: a progression has none)
+	const marked = (list: boolean[]) => list.slice(0, drift.length).some(Boolean);
+	if (marked(drift.strikes) || marked(drift.lifts)) return null;
 	const key = driftProgressionKey(drift.length, drift.chords);
 	return DRIFT_PROGRESSIONS.find((p) => driftProgressionKey(p.length, progressionChords(p.bars)) === key)?.id ?? null;
 });
@@ -1219,6 +1232,9 @@ function setDriftSound(v: DriftVoice) {
 function setDriftProgression(length: number, bars: number[][]) {
 	drift.length = length;
 	drift.chords = progressionChords(bars);
+	// No Strike or Lift (item 43), as a pattern clears the Synth's rows
+	drift.strikes = emptyMarks();
+	drift.lifts = emptyMarks();
 	driftPick.value = 0;
 }
 function chooseDriftSound(id: string) {
@@ -3514,7 +3530,7 @@ const phoneCtx = reactive({
 	drift,
 	driftPlates, driftLabels, driftPick,
 	driftPlaying: computed(() => (isPlaying.value ? driftBarNow.value : -1)),
-	toggleDriftPlate, pickDriftBar, copyDriftBar,
+	toggleDriftPlate, pickDriftBar, copyDriftBar, setDriftMark,
 	currentStep, isPlaying, tempo, swing, canUndo, canRedo,
 	// The Sounds and Patterns steppers: the machine's own (Bass's while Bass is shown, Drums' kits and patterns)
 	presets: computed(() => (driftChosen.value ? DRIFT_SOUNDS : drumsChosen.value ? DRUM_KITS : bassChosen.value ? BASS_SOUNDS : PRESETS)),

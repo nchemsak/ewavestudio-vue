@@ -240,6 +240,19 @@ describe('the MIDI file', () => {
 		expect(midiNoteOf(99999)).toBe(127);
 	});
 
+	it('Drift on channel 3: a note per run of bars, started again at a struck bar, an octave up in a lifted one (item 43)', () => {
+		const held = (on: number[]) => Array.from({ length: 6 }, (_, k) => on.includes(k));
+		const chords = Array.from({ length: 8 }, (_, b) => held(b < 4 ? [0] : []));
+		const drift = { chords, length: 4, plateHz: [220, 261.63, 329.63, 392, 493.88, 587.33] };
+		const bar = 16 * STEP_TICKS;
+		const notesOf = (d: object) => readMidi(patternToMidi({ ...base, active: steps([]), bars: 4, drift: { ...drift, ...d } })).notes
+			.filter((n) => n.channel === 2).map((n) => [n.on / bar, Math.round((n.off + 1) / bar), n.note]);
+		expect(notesOf({})).toEqual([[0, 4, 57]]);
+		const marks = (on: number[]) => Array.from({ length: 8 }, (_, b) => on.includes(b));
+		expect(notesOf({ strikes: marks([2]) })).toEqual([[0, 2, 57], [2, 4, 57]]);
+		expect(notesOf({ lifts: marks([3]) })).toEqual([[0, 3, 57], [3, 4, 69]]);
+	});
+
 	it("lists the pads' notes for the one-shot", () => {
 		const notes = notesInRange(100, 2000);
 		expect(notes[0]).toBe(44); // G#2, 103.8 Hz (G2 is 98 Hz)

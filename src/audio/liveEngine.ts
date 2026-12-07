@@ -27,7 +27,7 @@ import { bassNoteFromHit, bassPlan, playBassNote, type BassNote, type BassSoundi
 import { DRUM_SLOTS, drumStepHits, playDrumHit, type DrumSounding } from './drums';
 import { loadDrumKit, drumKitNow, soundBuffer } from './drumKit';
 import { slotData, type Drums } from '../lib/machines/drums';
-import { clampCutoff, createDriftFilter, createParticleGate, driftHasNotes, FILTER_GLIDE_S, GRAIN_RATE, heldInBar, playDriftNote, voicedBar, type DriftSounding } from './drift';
+import { barChordKey, barPitches, clampCutoff, createDriftFilter, createParticleGate, driftHasNotes, FILTER_GLIDE_S, GRAIN_RATE, playDriftNote, struckBar, type DriftSounding } from './drift';
 import { spinBarEnvelopes, spinRun, spinStarts } from './driftSpin';
 import { driftMotion, driftVoice, type Drift } from '../lib/machines/drift';
 import { motionAt, motionParams, MOTION_POINTS_PER_STEP, padX, rampTo } from './driftMotion';
@@ -1135,18 +1135,20 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	function driftTargets(bar: number): number[] {
 		const d = s.drift;
 		if (!d || !machineHeard('drift')) return [];
-		// Voiced (the plan's item 21): Octave and Voicing move or add notes, kept by pitch as ever
-		return voicedBar(heldInBar(d.chords, d.length, bar), s.driftPlateHz?.value ?? [], d.voicing, d.octave);
+		// Voiced (the plan's item 21): Octave and Voicing move or add notes, kept by pitch as ever;
+		// a lifted bar an octave up (item 43)
+		return barPitches(d.chords, d.length, bar, s.driftPlateHz?.value ?? [], d.voicing, d.octave, d);
 	}
 
-	/** From `time` on, the notes held are `pitches`: the others fade out, the new ones fade in */
-	function driftHold(time: number, pitches: number[], releaseS = (s.drift?.release ?? 1) * barSeconds()): number {
+	/** From `time` on, the notes held are `pitches`: the others fade out, the new ones fade in.
+	 * `restrike` (a struck bar, item 43): every note fades out and the bar's start again */
+	function driftHold(time: number, pitches: number[], releaseS = (s.drift?.release ?? 1) * barSeconds(), restrike = false): number {
 		const d = s.drift;
 		if (!d) return 0;
 		let started = 0;
 		const want = new Map(pitches.map((hz) => [driftKey(hz), hz]));
 		for (const [k, n] of driftSounding) {
-			if (want.has(k)) continue;
+			if (want.has(k) && !restrike) continue;
 			n.release(time, releaseS);
 			driftSounding.delete(k);
 		}
@@ -1167,8 +1169,10 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		releaseDriftPreview(time);
 		driftBarCount = bar;
 		driftBarNow.value = wrapBar(driftBarOf(bar), Math.max(1, d.length));
-		// A bar that starts a note is a new chord: Motion's Swell closes the filter there
-		if (driftHold(time, driftTargets(driftBarOf(bar))) > 0) motionChordBar = bar;
+		// A bar that starts a note is a new chord: Motion's Swell closes the filter there (a
+		// struck bar starts them all again, item 43)
+		const struck = struckBar(d, d.length, driftBarOf(bar));
+		if (driftHold(time, driftTargets(driftBarOf(bar)), undefined, struck) > 0) motionChordBar = bar;
 		spinLaid = [...spinLaid.slice(-1), { bar, time }];
 		spinFor(bar, time);
 	}
@@ -1182,7 +1186,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	function spinFor(bar: number, time: number, offset = 0) {
 		const d = s.drift;
 		if (!d || !spinOn()) return;
-		const key = (b: number) => JSON.stringify(heldInBar(d.chords, d.length, b));
+		const key = (b: number) => barChordKey(d.chords, d.length, b, d);
 		const run = spinRun(driftBarOf(bar), (b) => spinStarts(d.spinLength, b, key, d.length, true));
 		driftParticle.spinBar(time, spinBarEnvelopes(d.spinShape, run.bars, driftBarOf(bar) - run.start, barSeconds(), GRAIN_RATE), offset);
 	}
@@ -1203,7 +1207,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	}
 
 	// An edit while playing (a plate, the length, the key, the mute): the bar playing follows it now
-	watch(() => [s.drift?.chords, s.drift?.length, s.driftPlateHz?.value, machineHeard('drift'), s.drift?.voicing, s.drift?.octave], () => {
+	watch(() => [s.drift?.chords, s.drift?.length, s.driftPlateHz?.value, machineHeard('drift'), s.drift?.voicing, s.drift?.octave, s.drift?.lifts], () => {
 		if (!isPlaying.value || driftBarCount < 0 || !s.drift) return;
 		driftBarNow.value = wrapBar(driftBarOf(driftBarCount), Math.max(1, s.drift.length));
 		driftHold(audioCtx.currentTime + 0.01, driftTargets(driftBarOf(driftBarCount)));
@@ -1225,7 +1229,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		const last = spinLaid[spinLaid.length - 1];
 		if (last && spinOn()) {
 			const barS = barSeconds(), d = s.drift!;
-			const key = (b: number) => JSON.stringify(heldInBar(d.chords, d.length, b));
+			const key = (b: number) => barChordKey(d.chords, d.length, b, d);
 			for (let bar = last.bar + 1, at = last.time + barS; at < t + fade; bar++, at += barS) {
 				const run = spinRun(driftBarOf(bar), (b) => spinStarts(d.spinLength, b, key, d.length, true));
 				driftParticle.spinBar(at, spinBarEnvelopes(d.spinShape, run.bars, driftBarOf(bar) - run.start, barS, GRAIN_RATE));
@@ -1244,7 +1248,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		if (audioCtx.state === 'suspended') await audioCtx.resume().catch(() => {});
 		const t = audioCtx.currentTime + 0.01;
 		releaseDriftPreview(t);
-		const pitches = voicedBar(heldInBar(d.chords, d.length, bar), s.driftPlateHz?.value ?? [], d.voicing, d.octave);
+		const pitches = barPitches(d.chords, d.length, bar, s.driftPlateHz?.value ?? [], d.voicing, d.octave, d);
 		if (!pitches.length || d.muted) return;
 		const voice = driftVoice(d);
 		const attack = Math.min(0.4, d.attack * barSeconds());

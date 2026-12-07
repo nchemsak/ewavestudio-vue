@@ -246,6 +246,31 @@ export function driftRuns(chords: boolean[][], length: number, bars: number, loo
 	return runs;
 }
 
+/**
+ * Strike and Lift (the plan's item 43), a list each over Drift's own bars (they repeat every
+ * `length`, as the chords): a struck bar starts its notes again, even those the bar before held;
+ * a lifted bar plays an octave up. Saved with the bars (src/lib/machines/drift.ts).
+ */
+export type DriftBarMarks = { strikes?: readonly boolean[]; lifts?: readonly boolean[] };
+const barOf = (length: number, bar: number) => mod(bar, Math.max(1, Math.min(DRIFT_MAX_BARS, length)));
+export const struckBar = (m: DriftBarMarks | undefined, length: number, bar: number) => !!m?.strikes?.[barOf(length, bar)];
+export const liftedBar = (m: DriftBarMarks | undefined, length: number, bar: number) => !!m?.lifts?.[barOf(length, bar)];
+
+/** The pitches bar `bar` (since Play) holds: its plates voiced (voicedBar()), an octave up if lifted */
+export function barPitches(chords: boolean[][], length: number, bar: number, hz: number[],
+	voicing: DriftVoicing = 'close', octave = 0, marks?: DriftBarMarks): number[] {
+	const notes = voicedBar(heldInBar(chords, length, bar), hz, voicing, octave);
+	return liftedBar(marks, length, bar) ? notes.map((f) => f * 2) : notes;
+}
+
+/**
+ * What tells one bar's chord from the next, for Drops' runs at each new chord (item 39): its
+ * plates, and since item 43 its Lift (another octave) and its Strike (its notes start again)
+ */
+export function barChordKey(chords: boolean[][], length: number, bar: number, marks?: DriftBarMarks): string {
+	return JSON.stringify([heldInBar(chords, length, bar), liftedBar(marks, length, bar), struckBar(marks, length, bar) ? barOf(length, bar) : -1]);
+}
+
 /** A held pitch's run of bars (the voiced notes', `driftNoteRuns()`): as DriftRun, by pitch */
 export type DriftNoteRun = Omit<DriftRun, 'plate'> & { hz: number };
 
@@ -254,10 +279,13 @@ export type DriftNoteRun = Omit<DriftRun, 'plate'> & { hz: number };
  * in a row is one note, as live, where notes are kept by pitch. `loop`: as driftRuns().
  */
 export function driftNoteRuns(chords: boolean[][], length: number, bars: number, loop: boolean,
-	hz: number[], voicing: DriftVoicing = 'close', octave = 0): DriftNoteRun[] {
+	hz: number[], voicing: DriftVoicing = 'close', octave = 0, marks?: DriftBarMarks): DriftNoteRun[] {
 	const key = (f: number) => f.toFixed(2);
-	const sets = Array.from({ length: bars }, (_, b) => new Map(voicedBar(heldInBar(chords, length, b), hz, voicing, octave).map((f) => [key(f), f])));
+	const sets = Array.from({ length: bars }, (_, b) => new Map(barPitches(chords, length, b, hz, voicing, octave, marks).map((f) => [key(f), f])));
 	const has = (b: number, k: string) => sets[mod(b, bars)].has(k);
+	// Strike (item 43): a struck bar ends every run before it, so its notes start again; in a
+	// seamless loop, a struck bar 1 carries nothing round from the last bar
+	const struck = (b: number) => struckBar(marks, length, b);
 	const keys = new Map<string, number>();
 	for (const s of sets) for (const [k, f] of s) keys.set(k, f);
 	const runs: DriftNoteRun[] = [];
@@ -266,8 +294,10 @@ export function driftNoteRuns(chords: boolean[][], length: number, bars: number,
 		while (b < bars) {
 			if (!has(b, k)) { b++; continue; }
 			const start = b;
-			while (b < bars && has(b, k)) b++;
-			runs.push({ hz: f, start, end: b, carriedIn: loop && start === 0 && has(bars - 1, k), carriedOut: loop && b === bars && has(0, k) });
+			b++;
+			while (b < bars && has(b, k) && !struck(b)) b++;
+			const round = loop && !struck(0);
+			runs.push({ hz: f, start, end: b, carriedIn: round && start === 0 && has(bars - 1, k), carriedOut: round && b === bars && has(0, k) });
 		}
 	}
 	return runs;
