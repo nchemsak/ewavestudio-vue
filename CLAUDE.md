@@ -2020,7 +2020,11 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
     **STRIKE** and **OCT ↑** ("Lift an octave"), and under the bars that row's strip, a key per
     bar shown (26 px, 22 with 8 bars in two rows), tapped or painted with a finger, one undo step: a
     Strike key draws the notes carried into its bar (cut and fresh once lit), a Lift key an arrow.
-    A struck bar has a lit left edge, a lifted one Oct ↑ on its top edge. Nothing scrolls at
+    A struck bar has a lit left edge, a lifted one Oct ↑ on its top edge. On a short screen
+    **1–4 | 5–8** stays a column at the strip's left edge (a row over the bars took 20 px from the
+    plates), so the plates are 84 × 84 at 568 × 320 (176 × 119 at 844 × 390, 93 tall with 8 bars);
+    under 600 px both switches are narrower and a bar's name a size smaller, clipped without an
+    ellipsis ("Am7" fits, "Cmaj7" reads "Cma": "Cm…" would read as C minor). Nothing scrolls at
     568 × 320, 683 × 331, 731 × 331 or 844 × 390.
   - Unit tests (`drift.test.ts`: runs cut at a struck bar, a loop's carried notes, lifted pitches,
     the chord key; `machines/drift.test.ts`: saving, older bars, File → New, Copy, `carriesOn()`;
@@ -2091,7 +2095,7 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   600 px are tighter, with a 32 px scope and no spacer, so the four fit at 568 px). While Drift is
   chosen:
   - **Pads** (`DriftPhonePads.vue`): the six plates **3 × 2 at every size** (about 180 × 120 px
-    at 844 × 390, 90 × 99 at 568 × 320), over the bars. As on the desktop a tap on a bar picks the
+    at 844 × 390, 90 × 99 at 568 × 320; 176 × 119 and 84 × 84 since item 43's strip), over the bars. As on the desktop a tap on a bar picks the
     bar the plates edit (and plays it while stopped), a tap on a plate holds it there or lets it
     go. Each bar its chord's name and its plates as dashes at its right edge; **a dash that runs
     off the edge** is a note that carries on into the next bar without starting again (the last

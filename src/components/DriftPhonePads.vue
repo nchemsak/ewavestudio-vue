@@ -25,6 +25,11 @@
             </button>
         </div>
         <div class="pdr-strip">
+            <div v-if="halves" class="pdr-halves" role="radiogroup" aria-label="Bars shown">
+                <button v-for="h in [0, 1]" :key="h" type="button" role="radio" class="pdr-half"
+                    :class="{ on: half === h, now: playing >= 0 && Math.floor(playing / 4) === h }"
+                    :aria-checked="half === h ? 'true' : 'false'" @click="half = h">{{ h ? '5–8' : '1–4' }}</button>
+            </div>
             <div class="pdr-rows" role="radiogroup" aria-label="Drift rows">
                 <button v-for="r in ROWS" :key="r.id" type="button" role="radio" class="pdr-row" :class="{ on: row === r.id }"
                     :aria-checked="row === r.id ? 'true' : 'false'" :aria-label="r.name" @click="row = r.id">
@@ -33,11 +38,6 @@
                     {{ r.label }}</button>
             </div>
             <div class="pdr-col">
-            <div v-if="halves" class="pdr-halves" role="radiogroup" aria-label="Bars shown">
-                <button v-for="h in [0, 1]" :key="h" type="button" role="radio" class="pdr-half"
-                    :class="{ on: half === h, now: playing >= 0 && Math.floor(playing / 4) === h }"
-                    :aria-checked="half === h ? 'true' : 'false'" @click="half = h">{{ h ? '5–8' : '1–4' }}</button>
-            </div>
             <div class="pdr-bars" :class="{ eight: length > 4 && !halves }" role="radiogroup" aria-label="Bar the plates edit">
                 <button v-for="b in shownBars" :key="b" type="button" role="radio" class="pdr-bar"
                     :class="{ picked: b === picked, now: b === playing, struck: strikes[b] }" :aria-checked="b === picked ? 'true' : 'false'"
@@ -390,14 +390,6 @@ function keyClick(e: MouseEvent, b: number) {
     min-width: 0;
 }
 
-.pdr-col > .pdr-halves {
-    flex-direction: row;
-}
-
-.pdr-col > .pdr-halves .pdr-half {
-    padding: 3px 4px;
-}
-
 .pdr-rows {
     display: flex;
     flex-direction: column;
@@ -583,6 +575,34 @@ function keyClick(e: MouseEvent, b: number) {
 
     .pdr-half {
         min-width: 32px;
+    }
+}
+
+/* The first iPhone SE (568 px wide): the bars share their row with 1–4 | 5–8 and the rows'
+   switch, so both are narrower and the names a size smaller ("Am7" fits; "Cmaj7" is cut, as
+   before item 43, without an ellipsis: "Cm…" would read as C minor, "Cma" doesn't) */
+@media (max-width: 599.98px) {
+    .pdr-strip {
+        gap: 4px;
+    }
+
+    .pdr-row {
+        min-width: 40px;
+        font-size: 7px;
+        letter-spacing: 0;
+    }
+
+    .pdr-half {
+        min-width: 27px;
+    }
+
+    .pdr-chord {
+        font-size: 10px;
+        text-overflow: clip;
+    }
+
+    .pdr-dots i {
+        width: 6px;
     }
 }
 </style>
