@@ -378,6 +378,7 @@ scripts/render-drum-kit.mjs  Renders the Drums kit (run by hand; see "The Drums 
 scripts/drum-recipes.js  The recipes of the kit's sounds since PR 135, played in Chromium by it
 scripts/audition-quantum/  The quantum sounds' audition page (item 36): sources, the app's renders, candidates
 scripts/audition-duck-grains/  Item 39's audition page (Duck, Fine, Drops): the app's renders, the page
+scripts/audition-drift-sounds/  Item 41's audition page (Drift's sounds): the candidates, the app's renders, the page
 .github/workflows/deploy-studio2.yml  Builds `main` and uploads it to /studio2/ (see Deploy)
 .github/workflows/checks.yml  Type check, unit tests and browser tests (every PR, every deploy)
 src/**/*.test.ts         Unit tests (Vitest; vitest.config.js)
@@ -1739,7 +1740,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   1200 px the card is 87 px taller. Saved in `drift.sound` as `motionShape`, `motionRate` and
   `motionDepth` (a sound saved before: Depth 0, whatever was open before). **Part of a Drift
   sound**: Strings swells (Depth 50 %), Haze wanders (8 bars, 30 %), Tide sweeps (8 bars, 40 %),
-  Dust circles (4 bars, 25 %), Choir and Glass don't move; the dice draws it last (so every roll is
+  Trance sweeps (4 bars, 50 %), Glass and Pump don't move (Dust circled, 4 bars, 25 %, until item
+  41 replaced it); the dice draws it last (so every roll is
   otherwise the sound it was), in half the rolls (any shape, 2–16 bars, Depth 15–50 %); with Depth 0
   the shape and Rate don't count when a sound is matched. **Export**: a seamless loop that isn't a
   whole number of cycles gets a note, "Drift's Motion takes 8 bars a cycle…", with **Use 8 bars**
@@ -1779,7 +1781,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   Duck** (`.sp-key`), and the **Depth** mini knob (`drift.pulseDepth`, "Drift pulse depth",
   MIDI-learnable: 69 knobs; default 70 %, greyed out while Off). The card is the size it was at
   1600 px; under 1200 px the Sound tab is 54 px taller. On the phone: the Mod page (item 24). Saved in `drift.sound` as `pulseMode` and `pulseDepth` (a sound saved before:
-  Off). Part of a Drift sound: the six presets have it Off; the dice draws it after Motion, a gate
+  Off). Part of a Drift sound: Pump ducks (75 %) and Trance gates in sixteenths (80 %), since
+  item 41, the other four are Off; the dice draws it after Motion, a gate
   or Duck in a quarter of the rolls at Depth 40–90 % (never 1/32, so every seeded roll is the
   sound it was); Off counts as Off whatever its Depth when a sound is matched.
   **Each pattern A–D keeps its own** (PR 158, the plan's item 40; Pulse is Drift's rhythm, and
@@ -1825,7 +1828,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   **−1 0 +1** ("Drift octave") over **Close Open Low** ("Drift voicing"; Low is "Low root"). The
   card is the size it was at every width. Not on the phone's Sound page yet. Not MIDI-learnable
   (switches). Saved in `drift.sound` as `octave` and `voicing` (a sound saved before: 0 and
-  Close). Part of a Drift sound: the six presets are 0 and Close; the dice draws them after Pulse
+  Close). Part of a Drift sound (item 41): Glass an octave up, Tide an octave down, Strings,
+  Tide and Pump Low root, Trance Open; the dice draws them after Pulse
   (an octave down or up in a fifth of the rolls each way, Open in a third, Low root in a sixth);
   0 and Close don't count when a sound is matched, so a sound from before still lights its
   preset. Browser tests: the keys, saved, one undo step each; exports whose MIDI notes are A3 C4
@@ -1883,8 +1887,8 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   287 px at 1600, 201 at 1024; one column under 720 px, where the screen is at its 170 px, the
   card is 26 px taller). Not on the phone yet. Saved in
   `drift.sound` as `particle`, `grain`, `spinShape` and `spinLength` (a sound saved before: 0,
-  Fine, Spin, 2; unknown values the same); the six presets don't
-  use it; the dice draws it last, in a fifth of the rolls (Fine 30–70 %, Drops 60–100 %, then
+  Fine, Spin, 2; unknown values the same); since item 41 Haze has Fine at 35 % and Glass Drops
+  at 60 %, Spin every bar; the dice draws it last, in a fifth of the rolls (Fine 30–70 %, Drops 60–100 %, then
   with Drops a shape and a length); 0 doesn't count when a sound is matched, whatever its grains,
   and the shape and length count only with Drops. Browser tests: the controls (the Drops line,
   disabled with Fine, saved, one undo step each), the dots; exports (10 ms windows: the plain chord
@@ -1911,11 +1915,11 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   don't touch it. Share links include it. Undo covers it.
 - **Drift sounds and Progressions** (PR 123, part 2; `src/lib/machines/driftPresets.ts`,
   unit-tested): while Drift is shown the transport's boxes are **Sound presets · Drift**
-  (Strings, Haze, Choir, Glass, Tide, Dust, and a dice "Random Drift sound"; "Drift sounds" until
+  (Strings, Haze, Glass, Tide, Pump, Trance, and a dice "Random Drift sound"; "Drift sounds" until
   item 38) and the progressions, **Pattern presets · Drift** (Hold, Rise, Fall, Sway, Wander,
   Circle, and "Random Drift pattern"; "Progressions" and "Random progression" until item 38: a
   progression is Drift's pattern, as the other machines' patterns are theirs). A sound sets Drift's sound only (Voices,
-  Drift, Wave, Spread, Filter, Attack, Release, and Motion since PR 137, Pulse since PR 138, Octave and Voicing since PR 139; never its level, Pedals, mute or bars); a
+  Drift, Wave, Spread, Filter, Attack, Release, and Motion since PR 137, Pulse since PR 138, Octave and Voicing since PR 139, Wave ↔ particle since PR 154; never its level, Pedals, mute or bars; its Pulse goes to every pattern, item 40); a
   progression its bars only (Wander and Circle are 8 bars, the rest 4; the bars after its length
   emptied) and picks bar 1. Progressions are written as plates (`progressionChords()`), so they
   play in any key and scale: three plates in a row are a triad, `[0,1,2]` the key's own chord,
@@ -1930,9 +1934,22 @@ e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
   400–5000 Hz on a log scale, Attack 0.25–3 bars, Release 0.5–3; on the knobs' steps) and a
   progression (4 bars, or 8 a third of the time, starting on the key's chord, each next chord a
   neighbouring triad three times in four, else a leap, a 7th added to some, never the same chord
-  twice in a row). Every sound on a four-note chord peaks between 0.25 and 0.45 (a browser test
-  checks they're heard and under the limiter). Analytics `drift_sound_select`,
+  twice in a row). Every sound on a four-note chord peaks between 0.27 and 0.47, Glass at 0.79 (its
+  drops, brief and under the limiter; a browser test checks they're heard and under it). Analytics `drift_sound_select`,
   `drift_sound_random`, `drift_progression_select`, `drift_progression_random`.
+  **The six sounds made again** (PR 159, the plan's item 41, picked by ear from an audition page
+  of the app's own renders, `scripts/audition-drift-sounds/`: eight sounds, today's six as they
+  were and in two or three new versions each, and two new ones; each clip Drift on Rise alone for
+  4 bars, then with the Drums for 4). The maintainer's call: the six different from one another,
+  using what Drift gained since PR 123, not each made to show off one feature. **Strings** (its
+  Swell, and Low root: a cello under the section), **Haze** (its Wander, and Fine grains at 35 %),
+  **Glass** (an octave up, Drops at 60 %, Spin every bar), **Tide** (its Sweep, an octave down,
+  Low root), and two new ones in **Choir**'s and **Dust**'s places (dropped: the box holds six):
+  **Pump** (Duck at 75 %, Low root: a bright pad ducking at every kick, or every beat while the
+  Drums' first row is empty) and **Trance** (a 1/16 gate at 80 %, Open, the filter at 1600 Hz
+  sweeping every 4 bars at 50 %). A sound sets every pattern's Pulse, so Pump and Trance pulse in
+  every pattern, and Strings, Haze, Glass and Tide turn it off in every one. A project saved with
+  Choir's or Dust's sound keeps it (a preset only sets settings); nothing lights for it.
 - **On the phone** (PR 124, part 3, which finishes item 6; option C of three mockups: A was the
   desktop's six plates across, B a grid of a row per plate and a column per bar). **DRIFT** is a
   fourth machine key in phone mode's top bar (the keys lose their LEDs under 900 px, and under
@@ -3462,7 +3479,8 @@ first, as every sound item: Claude can't hear), rows under the pads (mockups fir
 sounds and importing patterns, all before the major upgrades. Its first items were 37 (Drift's
 fixes: the Depth knobs that moved, Swell's Rate keys, its chord names cut in the rail, its
 presets' previews), PR 155, 38 (desktop polish and a steady layout), PR 156, 39 (Duck and
-the grains, by ear), PR 157, and 40 (Pulse per pattern), PR 158.
+the grains, by ear), PR 157, 40 (Pulse per pattern), PR 158, and 41 (Drift's sounds again, by
+ear), PR 159.
 
 **The maintainer's brainstorm after PR 143** (agreed in PR 144's chat): a "quantum" brainstorm
 (Claude's review of the maintainer's physics words as synth and sequencer features, with what
@@ -3475,11 +3493,6 @@ variations), PR 151, 35 (the Song dice), PR 152, and 36 (an audition page of the
 sounds: Wave ↔ particle on Drift was built, PR 154; Spiral, Collider and Chirp dropped, ψ a
 Maybe), PR 154.
 
-41. **Drift's sounds again, by ear** (after 39 and 40, so they use them; a sound sets every
-    pattern's Pulse since item 40): six presets that each
-    show off a feature. A sketch: Strings (Swell, as now), Pump (Duck, Low root), Trance (a 1/16
-    gate, Open), Haze (Wander, Fine grains), Glass (+1 octave, the new Drops), Tide (Sweep, an
-    octave down); Choir and Dust make room unless the maintainer keeps them.
 42. **The Synth's rows** (mockups first): under its pads, as Bass's (caps with an LED per step),
     - **Accent**: a harder hit, a little louder, its filter envelope and pitch sweep further; one
       fixed amount, as the VEL switch, no knob. Velocity says how loud, Accent changes the hit
@@ -3866,6 +3879,7 @@ Done:
 | 156 | Desktop polish and a steady layout (the plan's item 38): the Effects card is one width on every machine from 1200 px (Bass's was 5 px narrower, Drums' 1 px wider, Drift's 407 px at every width), so the pedals never resize; under 1200 px the Effects tab shows the pedals alone on every machine (Bass's showed its Sound cards beside them, Drums' its slots over them, since PRs 115 and 119), in one place; every machine's first row is 75 px from the Step Sequencer card's top (the pads at the top: PR 128 centred them, so Synth → Bass moved them 64 px), room under the Synth's pads for its rows; the preset boxes read "Sound presets · Bass", "Pattern presets · Drift"... on every machine (Bass sounds, Drum kits, Progressions until then), their dice "Random Bass sound", the phone's steppers Sound and Pattern; the Sample strip's picture plays the recording (as recorded, Length applied, dry, while stopped), SAMPLE still putting it on every pad; the build is clean again (the warning at 800 kB: the kit's data is 726 kB, the main chunk 641). |
 | 157 | Duck and the grains, by ear (the plan's item 39; an audition page of the app's own exports, two rounds): Pulse's Depth is in dB ((1 − Depth)²: 50 % is −12 dB, it was −6) for Duck and the gates; **Duck** stays down for 30 % of the way to the next hit, then eases back up, full just before it (it was most of the way back within 180 ms, which the kick hid), dips on every beat when Drums' slot 1 has no step on, and dips the reverb's return too (every machine's reverb), so its tail doesn't fill the dip; a **1/32** gate on Pulse; **Fine** grains evenly spread (at random times they clumped and left gaps; grids on the tempo sounded like Pulse); **Drops** in runs on the bars (`src/audio/driftSpin.ts`): **Spin** (a roulette ball slowing to rest), **Bounce** (a dropped ball) or **Rise** (faster and louder into the next run), every 1, 2 or 4 bars or each new chord, keys under Wave ↔ particle, the same live and exported. |
 | 158 | Pulse per pattern (the plan's item 40): each pattern A–D keeps the Drift machine's Pulse (its mode and Depth), as the Synth's waves and noise (item 13): the keys and Depth edit the pattern showing, whose letter the caption shows ("Pulse · A"), a slot never used plays Off, Copy copies it, the chain switches it at the bar line, and the export plays each bar's; a Drift sound and its dice set every pattern's; a project saved before gives every slot the Pulse it had. The Song dice gives each its own while Drift holds a chord: a breakdown none, a build a 1/16 gate, a drop (Two chords, Build & drop) Duck. Drift's chords stay the project's, Motion the sound's. Also: Play's first bar starts 50 ms ahead of the audio clock (it started at "now", so its first notes sounded a block or two late now and then; Record a take's test caught it on the Checks). |
+| 159 | Drift's sounds again, by ear (the plan's item 41), picked from an audition page of the app's own renders (eight sounds, each as it was and in new versions): the six differ from one another and use what Drift gained since they were made. **Strings** keeps its Swell with Low root (a cello under it), **Haze** its Wander with Fine grains (35 %), **Glass** goes an octave up with Drops spinning every bar (60 %), **Tide** keeps its Sweep an octave down with Low root; **Pump** (Duck at 75 %, Low root) and **Trance** (a 1/16 gate, Open, a 4-bar filter sweep) replace Choir and Dust. A project saved with their sound keeps it. |
 | 141 | The phone's Pads page (the plan's item 23; option B of three mockups): its right-hand column's controls 44 px tall (40 on a phone 320 px tall; 19 to 28 px buttons before), the steppers' arrows on every phone; a **channel strip** at its top, the same on every machine: the LED and name (on / off), a Level slider, the meter; Oct, Shift, Reverse and Humanize (Drift: Bars and Copy) in an **Edit** sheet with big named buttons. The top bar no longer moves when the page changes: the scope and the tiny pads are both 70 px wide (the maintainer's catch). |
 | 140 | The phone's menu and tabs (the plan's item 22; option C of three mockups, the tabs the maintainer's idea): ☰ at the top bar's left end opens the menu as the whole screen: the name, Save and ✕ on top, eight big tiles (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view, Reset…) over the theme, and the saved projects beside them, always shown (a tap opens one, 🗑 deletes); no more File menu inside a drawer. The scope shows on the Pads page only and the tiny pads on the others, and the tabs are tighter, so they read Pads, Sound, Mod, FX, Key at every width (P S M F K on smaller phones before), with an icon beside each on the larger phones. |
 | 139 | Drift's Octave and Voicing (the plan's item 21): Octave −1 / 0 / +1 moves the chord; Voicing Close (as the plates stack, as before), Open (every other note an octave up) or Low root (the chord's root doubled an octave down); both engines, the previews and the MIDI file, by runs of pitches so a shared note still carries on; keys in a "Chord" group beside In bars; saved with Drift's sound (older projects: 0, Close), drawn last by the dice. |
