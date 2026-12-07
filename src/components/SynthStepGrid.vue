@@ -59,6 +59,8 @@
                         <div v-else-if="ratchetFor(index) > 1" class="ratchet-badge" :class="{ 'is-off': !active }"
                             aria-hidden="true">×{{ ratchetFor(index) }}{{ notesArrow(index) }}</div>
 
+                        <!-- MOCKUP (item 42, look B): an accent, printed at the pad's top left -->
+                        <svg v-if="accentMarks && accentMarks[index]" class="acc-mark" :class="{ 'is-off': !active }" viewBox="0 0 12 10" aria-hidden="true"><path d="M2 1 L10 5 L2 9" /></svg>
                         <!-- Its wave, printed on the rubber (inside the pad since PR 134, so it sinks with a
                              press) -->
                         <div class="wave-badge" :class="{ 'is-off': !active }" :data-wave="waveFor(index)"
@@ -137,6 +139,8 @@ const props = withDefaults(
 
         // The LFO visualizer (LfoBendMark on each lit pad)
         lfoView?: LfoView | null;
+        // MOCKUP (item 42)
+        accentMarks?: boolean[] | null;
     }>(),
     {
         showIndices: true,
@@ -498,6 +502,30 @@ const nearestNote = props.nearestNote;
 
 .wave-badge[data-wave="glass"] {
     color: #e6c6ff;
+}
+
+/* MOCKUP (item 42) */
+.acc-mark {
+    position: absolute;
+    top: 6px;
+    left: 5px;
+    z-index: 3;
+    width: 10px;
+    height: 9px;
+    color: var(--hw-led, #5dffb0);
+    filter: drop-shadow(0 0 3px var(--hw-led, #5dffb0)) drop-shadow(0 1px 0 rgba(0, 0, 0, .6));
+}
+
+.acc-mark path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.acc-mark.is-off {
+    opacity: .45;
 }
 
 /* A ratchet's hit count, at the top of the pad (the wave badge is at the bottom); inside the pad,

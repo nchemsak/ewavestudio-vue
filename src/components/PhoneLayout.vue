@@ -92,6 +92,12 @@
 						<span v-if="on && bass && lane.accents[i]" class="pl-rat pl-acc">ACC</span>
 						<span v-if="bass && lane.ties[i]" class="pl-link" title="Held through the next step">═</span>
 						<span v-else-if="bass && lane.slides[i] && lane.steps[(i + 1) % lane.steps.length]" class="pl-link" title="Slides into the next note">⤳</span>
+						<!-- MOCKUP (item 42): the Synth's Accent, Slide and Noise as marks -->
+						<template v-if="ctx.mock42 && !bass">
+							<span v-if="on && ctx.noiseOn && (ctx.noiseMask[i] ?? true)" class="pl-mnoise" :style="{ '--tint': ctx.noiseTint }" aria-hidden="true"></span>
+							<svg v-if="on && ctx.mockRows.accents[i]" class="pl-macc" viewBox="0 0 12 10" aria-hidden="true"><path d="M2 1 L10 5 L2 9" /></svg>
+							<span v-if="on && ctx.mockRows.slides[i] && lane.steps[(i + 1) % lane.steps.length]" class="pl-link pl-mslide" title="Slides into the next note">⤳</span>
+						</template>
 						<span v-if="on && !bass && (ctx.inst.ratchets?.[i] ?? 1) > 1" class="pl-rat">×{{ ctx.inst.ratchets[i] }}{{ ctx.inst.repeatNotes?.[i] === 'up' ? '↑' : ctx.inst.repeatNotes?.[i] === 'down' ? '↓' : '' }}</span>
 						<span v-if="on" class="pl-fill"></span>
 						<span class="pl-wave" :class="{ off: !on }" :data-wave="padWave(i)"><WaveIcon :wave="padWave(i)" /></span>
@@ -337,6 +343,16 @@
 					title="What the repeats play: the pad's note, or up or down the key's chord"
 					@click="cycleNotes(held)">{{ notesName(held) }}</button>
 				</template>
+			</div>
+			<!-- MOCKUP (item 42): the Synth's rows for the held step -->
+			<div v-if="ctx.mock42 && !bass" class="pl-row">
+				<span class="pl-cap">Step</span>
+				<button type="button" class="pt-btn pl-small" :aria-pressed="ctx.mockRows.accents[held] ? 'true' : 'false'"
+					title="A harder hit" @click="ctx.toggleMockRow('accents', held)">Accent</button>
+				<button type="button" class="pt-btn pl-small" :aria-pressed="ctx.mockRows.slides[held] ? 'true' : 'false'"
+					title="The next hit starts on this note and glides to its own" @click="ctx.toggleMockRow('slides', held)">Slide</button>
+				<button type="button" class="pt-btn pl-small" :aria-pressed="ctx.noiseOn && (ctx.noiseMask[held] ?? true) ? 'true' : 'false'"
+					title="Noise on this step" @click="ctx.toggleMockRow('noise', held)">Noise</button>
 			</div>
 		</div>
 
@@ -779,6 +795,44 @@ function hzText(hz: number) {
 /* Nothing for the machine shown */
 .pl-tab:disabled {
 	opacity: .28;
+}
+
+/* MOCKUP (item 42) */
+.pl-link.pl-mslide {
+	bottom: 26px;
+}
+
+.pl-macc {
+	position: absolute;
+	left: 7px;
+	bottom: 29px;
+	z-index: 3;
+	width: 12px;
+	height: 11px;
+	color: var(--hw-led, #5dffb0);
+	filter: drop-shadow(0 0 3px var(--hw-led, #5dffb0)) drop-shadow(0 1px 0 rgba(0, 0, 0, .6));
+}
+
+.pl-macc path {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.4;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.pl-mnoise {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	border-radius: inherit;
+	pointer-events: none;
+	opacity: .35;
+	background-image:
+		radial-gradient(circle at 20% 30%, var(--tint) 1px, transparent 1.4px),
+		radial-gradient(circle at 70% 60%, var(--tint) 1px, transparent 1.4px),
+		radial-gradient(circle at 45% 80%, var(--tint) .9px, transparent 1.3px);
+	background-size: 7px 7px, 9px 6px, 6px 9px;
 }
 
 /* Bass's marks on its pads: ACC on an accented step; ⤳ a slide into the next, ═ a tie */

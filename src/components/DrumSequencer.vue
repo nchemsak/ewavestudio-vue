@@ -426,7 +426,8 @@
 					<BassPads v-else-if="bassChosen" :lane="bassLane" :wave="bass.wave.value" :current-step="currentStep"
 						:nearestNote="nearestNote"
 						@open-pad-settings="({ index, anchorRect }) => openBassPad(index, anchorRect)" />
-					<SynthStepGrid v-else :name="synthInstrument.name" :current-step="currentStep" :min-hz="MIN_PAD_HZ"
+					<template v-else>
+					<SynthStepGrid :name="synthInstrument.name" :accentMarks="mock42 === 'b' ? mockRows.accents : null" :current-step="currentStep" :min-hz="MIN_PAD_HZ"
 						:max-hz="MAX_PAD_HZ" v-model:steps="synthInstrument.steps"
 						v-model:velocities="synthInstrument.velocities" v-model:pitches="synthInstrument.pitches"
 						:nearestNote="nearestNote"
@@ -437,6 +438,11 @@
 						:noise-fps="14" :noise-speed="40" :noise-enabled="noiseEnabled" :pepper-alpha="0.2"
 						:pepper-scale="6" :lfoView="lfoView" @open-pad-settings="({ name, index, anchorRect }) =>
 							openPadSettings(name, index, { currentTarget: { getBoundingClientRect: () => anchorRect } } as any)" />
+					<!-- MOCKUP (item 42): the Synth's rows -->
+					<SynthRowsMock v-if="mock42" :look="mock42" :steps="synthInstrument.steps" :pitches="synthInstrument.pitches"
+						:accents="mockRows.accents" :slides="mockRows.slides" :noiseMask="noiseMask" :noiseOn="noiseEnabled"
+						:noiseTint="noiseHexFromMorph(noiseColor)" @toggle="toggleMockRow" />
+					</template>
 
 				</div>
 			</section>
@@ -791,6 +797,7 @@ import { usePlayhead } from '../composables/usePlayhead';
 import PresetButtons from './PresetButtons.vue';
 import { BASS_PATTERNS, BASS_SOUNDS, bassPatternFrom, bassPatternKey, bassSoundKey, bassSoundOf, randomBassPattern, randomBassSound, type BassStep } from '../lib/machines/bassPresets';
 import BassPads from './BassPads.vue';
+import SynthRowsMock from './SynthRowsMock.vue';
 import BassSound from './BassSound.vue';
 import DrumPads from './DrumPads.vue';
 import DrumSound from './DrumSound.vue';
@@ -1654,6 +1661,29 @@ function drumPicture(k: number): number[] {
 }
 watch(machine, () => { drumBrush.value = null; drumStepPop.open = false; });
 // DRUM STEPS END
+
+// MOCKUP (item 42) START
+const mock42 = (['a', 'b', 'c'] as const).find((v) => new URLSearchParams(location.search).get('mock42') === v) ?? null;
+const mockRows = reactive({ accents: Array(16).fill(false) as boolean[], slides: Array(16).fill(false) as boolean[] });
+if (mock42) (window as any).__mock42 = mockRows;
+function toggleMockRow(id: 'accents' | 'slides' | 'noise', i: number) {
+	if (id === 'noise') {
+		if (!noiseEnabled.value) {
+			noiseMask.value = Array.from({ length: stepLength.value }, (_, j) => j === i);
+			if (!(noiseAmount.value > 0)) noiseAmount.value = 0.25;
+			noiseEnabled.value = true;
+		} else {
+			const m = Array.isArray(noiseMask.value) && noiseMask.value.length === stepLength.value ? [...noiseMask.value] : Array(stepLength.value).fill(true);
+			m[i] = !m[i];
+			noiseMask.value = m;
+		}
+		return;
+	}
+	const list = [...mockRows[id]];
+	list[i] = !list[i];
+	mockRows[id] = list;
+}
+// MOCKUP (item 42) END
 
 // Pad settings popover BEGIN
 
@@ -3449,6 +3479,9 @@ const SCALE_LABELS: Record<string, string> = {
 
 const phoneCtx = reactive({
 	inst: synthInstrument,
+	// MOCKUP (item 42)
+	mock42: !!mock42, mockRows, toggleMockRow, noiseMask, noiseOn: noiseEnabled,
+	noiseTint: computed(() => noiseHexFromMorph(noiseColor.value)),
 	// Drift's Motion on the X/Y pad (the plan's item 19; its controls come to the phone with item 24)
 	driftMotionView,
 	// The machine the phone shows (PR 118; the top bar's RHY | BASS | DRUM, PR 121), and its lane
