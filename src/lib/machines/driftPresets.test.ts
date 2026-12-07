@@ -82,6 +82,7 @@ describe('Drift sounds', () => {
 		expect(n).toBeGreaterThan(140);
 		expect(n).toBeLessThan(260);
 		expect(modes.size).toBe(4);
+		expect(modes.has('1/32')).toBe(false); // item 39's 1/32 isn't drawn, so every roll stays the sound it was
 	});
 
 	it('Pulse Off doesn\'t count when matching a sound, whatever its Depth', () => {
@@ -108,6 +109,32 @@ describe('Drift sounds', () => {
 		expect(n).toBeGreaterThan(110);
 		expect(n).toBeLessThan(210);
 		expect(grains.size).toBe(2);
+	});
+
+	it('the dice draws Drops\' runs with Drops only (item 39), every shape and length among them', () => {
+		const r = seededRandom(9);
+		const shapes = new Set<string>(), lengths = new Set<unknown>();
+		for (let i = 0; i < 800; i++) {
+			const v = randomDriftSound(r);
+			if (v.particle > 0 && v.grain === 'drops') { shapes.add(v.spinShape); lengths.add(v.spinLength); }
+			else expect([v.spinShape, v.spinLength]).toEqual(['spin', 2]);
+		}
+		expect(shapes.size).toBe(3);
+		expect(lengths.size).toBe(4);
+	});
+
+	it('Drops\' runs count when matching a sound only while Drops is heard', () => {
+		const d = createDrift();
+		const base = driftSoundKey(driftVoice(d));
+		d.spinShape = 'bounce'; d.spinLength = 4;
+		expect(driftSoundKey(driftVoice(d))).toBe(base);
+		d.particle = 0.5;
+		const fine = driftSoundKey(driftVoice(d));
+		d.grain = 'drops';
+		const bounce = driftSoundKey(driftVoice(d));
+		d.spinShape = 'spin';
+		expect(driftSoundKey(driftVoice(d))).not.toBe(bounce);
+		expect(fine).not.toBe(bounce);
 	});
 
 	it('Particle 0 doesn\'t count when matching a sound, whatever its grains', () => {

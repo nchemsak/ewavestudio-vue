@@ -100,29 +100,31 @@ describe('Drift: Wave ↔ particle\'s grains', () => {
 		return { rms: Math.sqrt(p / e.length), max, gaps: zeros / e.length };
 	};
 	it('are the same for the same seed, different for another', () => {
-		const a = grainEnvelope('fine', N, RATE, seededRandom(3)), b = grainEnvelope('fine', N, RATE, seededRandom(3));
-		const c = grainEnvelope('fine', N, RATE, seededRandom(4));
+		const a = grainEnvelope(N, RATE, seededRandom(3)), b = grainEnvelope(N, RATE, seededRandom(3));
+		const c = grainEnvelope(N, RATE, seededRandom(4));
 		expect(a).toEqual(b);
 		expect(a).not.toEqual(c);
 	});
-	it('Fine: as loud on average as the plain swarm, many short grains with gaps between', () => {
-		const s = stats(grainEnvelope('fine', N, RATE, seededRandom(1)));
+	it('Fine: as loud on average as the plain swarm, at most 3 times a voice\'s level', () => {
+		const s = stats(grainEnvelope(N, RATE, seededRandom(1)));
 		expect(s.rms).toBeCloseTo(1, 2);
 		expect(s.max).toBeLessThanOrEqual(GRAIN_MAKEUP_MAX);
-		expect(s.gaps).toBeGreaterThan(0.15);
-		expect(s.gaps).toBeLessThan(0.7);
 	});
-	it('Drops: fewer grains, each rising at once and falling away, mostly silence, at most 3 times as loud', () => {
-		const e = grainEnvelope('drops', N, RATE, seededRandom(1));
-		const s = stats(e);
-		expect(s.max).toBeCloseTo(GRAIN_MAKEUP_MAX, 1);
-		expect(s.rms).toBeLessThan(1);
-		expect(s.rms).toBeGreaterThan(0.5);
-		// a drop's onset: from nothing to near its top within 3 ms
-		let onsets = 0;
-		for (let i = 1; i < e.length - 30; i++) if (e[i - 1] === 0 && e[i] > 0 && e[i + 24] > 0.8 * e.slice(i, i + 40).reduce((m, x) => Math.max(m, x), 0)) onsets++;
-		expect(onsets).toBeGreaterThan(20); // about 6 a second over 8 s, some overlapping
-		expect(onsets).toBeLessThan(60);
+	it('Fine: evenly spread (item 39): every 100 ms about as loud, no long gap', () => {
+		for (const seed of [1, 2, 3]) {
+			const e = grainEnvelope(N, RATE, seededRandom(seed));
+			const w = RATE / 10;
+			for (let k = 0; k < N / w; k++) {
+				let p = 0;
+				for (let i = k * w; i < (k + 1) * w; i++) p += e[i] * e[i];
+				const rms = Math.sqrt(p / w);
+				expect(rms, `seed ${seed}, window ${k}`).toBeGreaterThan(0.7);
+				expect(rms, `seed ${seed}, window ${k}`).toBeLessThan(1.3);
+			}
+			// the longest silence: under 25 ms (at random times, grains clumped and left gaps)
+			let run = 0, longest = 0;
+			for (const x of e) { run = x === 0 ? run + 1 : 0; longest = Math.max(longest, run); }
+			expect(longest / RATE).toBeLessThan(0.025);
+		}
 	});
-
 });

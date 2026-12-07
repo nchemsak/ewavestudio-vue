@@ -20,7 +20,8 @@ import { sampleBuffer, type SampleData } from "../sample";
 import { bassNotesForBar, playBassNote, type BassPattern, type BassSounding, type BassVoice } from "../bass";
 import { DRUM_SLOTS, drumHitsForBar, playDrumHit, type DrumRow, type DrumSounding } from "../drums";
 import { soundBuffer } from "../drumKit";
-import { createDriftFilter, createParticleGate, driftNoteRuns, GRAIN_RATE, playDriftNote, tempoGrainEnvelopes, type DriftVoice, type TempoGrains } from "../drift";
+import { createDriftFilter, createParticleGate, driftNoteRuns, GRAIN_RATE, heldInBar, playDriftNote, type DriftVoice } from "../drift";
+import { spinBarEnvelopes, spinRun, spinStarts } from "../driftSpin";
 import { motionAt, motionOn, motionParams, MOTION_POINTS_PER_STEP, padX, rampTo, type DriftMotion } from "../driftMotion";
 import { applyPulse, duckHits, pulseOn, pulseStepEvents, releasePulse } from "../driftPulse";
 import { seededRandom } from "../../lib/random";
@@ -282,10 +283,9 @@ export function scheduleStepSequencer(
 	const dryOut = partOut('dry');
 	const delayOut = partOut('delay');
 	const reverbOut = partOut('reverb');
-	// Item 39's audition (WIP): the reverb's return, which Duck may dip too
+	// The reverb's return (the plain reverb's and REV's), which Drift's Duck dips too (item 39), as live
 	const reverbReturn = ctx.createGain();
 	reverbReturn.connect(reverbOut);
-	const audition = ((globalThis as any).__audition39 ?? {}) as { duck?: 'today' | 'new' | 'new-reverb'; grains?: string };
 	const noiseOut = partOut('noise');
 	// A machine whose FX is off (dryMachines): its part goes round every pedal, the lo-fi one too,
 	// straight to the master as live; not into fullBus (the tape's saturation doesn't hear it, as
@@ -607,6 +607,27 @@ export function scheduleStepSequencer(
 		}
 	}
 
+	// Drift's Pulse (the plan's item 20), as live: each bar's steps on a gain, a seamless loop's
+	// going on through the tail (its bars come round again), With tail's stopping at the end, back
+	// to full. Duck dips the reverb's return too (item 39: every machine's reverb, so its tail
+	// doesn't fill the dip), whichever machine is rendered, so the machine stems still add up.
+	const layPulse = (d: NonNullable<StepSequencerState['drift']>, param: AudioParam) => {
+		const mode = d.voice.pulseMode ?? 'off', depth = d.voice.pulseDepth ?? 0;
+		if (!pulseOn(mode, depth)) return;
+		const n = state.stepsCount, swingNow = clamp01(state.swing), barS = n * stepDuration;
+		const t0 = ctx.currentTime + offsetSeconds;
+		const total = d.loop ? Math.ceil((bars * barS + state.tailSeconds) / barS) : bars;
+		let last = { t: -1, v: 1 };
+		param.setValueAtTime(1, t0);
+		for (let b = 0; b < total; b++) {
+			const duck = d.duck?.length ? d.duck[(b % bars) % d.duck.length] : undefined;
+			const hits = mode === 'duck' ? duckHits(duck, false, n, b % bars) : undefined;
+			for (let i = 0; i < n; i++) last = applyPulse(param, t0 + b * barS + i * stepDuration, pulseStepEvents(mode, depth, i, n, stepDuration, swingNow, hits), last);
+		}
+		if (!d.loop) releasePulse(param, t0 + bars * barS, last);
+	};
+	if (state.drift && !state.oneShot && state.drift.voice.pulseMode === 'duck') layPulse(state.drift, reverbReturn.gain);
+
 	// The Drift machine, as live: its notes through its filter, all of it to the dry part and
 	// Pedals of it into the reverb (skipping the overdrive and the delay). A plate held through
 	// several bars is one note; each fades in over Attack and out over Release. In a seamless
@@ -624,31 +645,23 @@ export function scheduleStepSequencer(
 		send.gain.value = clamp01(d.pedals);
 		// Pulse (the plan's item 20), after the level, as live
 		const pulse = ctx.createGain();
-		// Wave ↔ particle (the plan's item 36), after the filter, from the render's start, as live from Play;
-		// item 39's audition: the grains locked to the tempo, laid over the whole render
-		const tempoGrains: TempoGrains | null = (d.voice.particle ?? 0) <= 0 ? null
-			: audition.grains === 'grid32' ? { kind: 'grid', per: 2 } : audition.grains === 'grid64' ? { kind: 'grid', per: 4 }
-			: audition.grains === 'spin1' ? { kind: 'spin', spinStart: () => true }
-			: audition.grains === 'spin2' ? { kind: 'spin', spinStart: (b) => b % 2 === 0 }
-			: audition.grains === 'bounce2' ? { kind: 'spin', spinStart: (b) => b % 2 === 0, shape: 'bounce' }
-			: audition.grains === 'rise2' ? { kind: 'spin', spinStart: (b) => b % 2 === 0, shape: 'rise' }
-			: audition.grains === 'fineEven' ? { kind: 'even' }
-			: audition.grains === 'spinChord' ? { kind: 'spin', spinStart: (b) => {
-				const key = (x: number) => JSON.stringify(d.chords[((x % bars) + bars) % bars % Math.max(1, d.length)]);
-				return b === 0 || key(b) !== key(b - 1);
-			} } : null;
-		let custom: AudioBuffer[] | undefined;
-		if (tempoGrains) {
-			const frames = Math.ceil((bars * barS + state.tailSeconds + 1) * GRAIN_RATE);
-			custom = tempoGrainEnvelopes(tempoGrains, frames, GRAIN_RATE, stepDuration, state.stepsCount, clamp01(state.swing)).map((e) => {
-				const b = ctx.createBuffer(1, frames, GRAIN_RATE);
-				b.copyToChannel(e as Float32Array<ArrayBuffer>, 0);
-				return b;
-			});
-		}
-		const particle = createParticleGate(ctx, custom);
+		// Wave ↔ particle (the plan's item 36), after the filter, from the render's start, as live from Play
+		const particle = createParticleGate(ctx);
 		particle.start(t0);
 		particle.set({ particle: d.voice.particle ?? 0, grain: d.voice.grain ?? 'fine' }, t0, false);
+		// Drops (item 39): each bar's drops, its run from spinStarts() (every 1, 2 or 4 bars, or each
+		// new chord), through the tail too; a seamless loop's bars come round again (its bar 0
+		// follows its last), With tail's go on counting from the first
+		if ((d.voice.particle ?? 0) > 0 && d.voice.grain === 'drops') {
+			const total = Math.ceil((bars * barS + state.tailSeconds) / barS);
+			const loopBar = (x: number) => (d.loop ? ((x % bars) + bars) % bars : x);
+			const chordKey = (x: number) => JSON.stringify(heldInBar(d.chords, d.length, loopBar(x)));
+			const starts = (x: number) => spinStarts(d.voice.spinLength ?? 2, d.loop ? loopBar(x) : x, chordKey, d.length, !d.loop);
+			for (let b = 0; b < total; b++) {
+				const run = spinRun(b, starts);
+				particle.spinBar(t0 + b * barS, spinBarEnvelopes(d.voice.spinShape ?? 'spin', run.bars, b - run.start, barS, GRAIN_RATE));
+			}
+		}
 		filter.connect(particle.input);
 		particle.output.connect(level).connect(pulse);
 		if (isDry('drift')) pulse.connect(dryAround);
@@ -656,27 +669,7 @@ export function scheduleStepSequencer(
 			pulse.connect(dryOut);
 			pulse.connect(send).connect(reverbToneFilter);
 		}
-		// Each bar's steps, as live; a seamless loop's go on through the tail (its bars come
-		// round again), With tail's stop at the end, back to full
-		const pulseMode = d.voice.pulseMode ?? 'off', pulseDepth = d.voice.pulseDepth ?? 0;
-		if (pulseOn(pulseMode, pulseDepth)) {
-			const n = state.stepsCount, swingNow = clamp01(state.swing);
-			const total = d.loop ? Math.ceil((bars * barS + state.tailSeconds) / barS) : bars;
-			let last = { t: -1, v: 1 }, lastRev = { t: -1, v: 1 };
-			const curve = audition.duck === 'new' || audition.duck === 'new-reverb' ? 'new' : 'today';
-			pulse.gain.setValueAtTime(1, t0);
-			for (let b = 0; b < total; b++) {
-				const duck = d.duck?.length ? d.duck[(b % bars) % d.duck.length] : undefined;
-				const hits = pulseMode === 'duck' ? duckHits(duck, false, n, b % bars) : undefined;
-				for (let i = 0; i < n; i++) {
-					const events = pulseStepEvents(pulseMode, pulseDepth, i, n, stepDuration, swingNow, hits, curve);
-					last = applyPulse(pulse.gain, t0 + b * barS + i * stepDuration, events, last);
-					if (audition.duck === 'new-reverb' && pulseMode === 'duck') lastRev = applyPulse(reverbReturn.gain, t0 + b * barS + i * stepDuration, events, lastRev);
-				}
-			}
-			if (!d.loop) releasePulse(pulse.gain, t0 + bars * barS, last);
-			if (!d.loop && lastRev.t >= 0) releasePulse(reverbReturn.gain, t0 + bars * barS, lastRev);
-		}
+		layPulse(d, pulse.gain);
 		const driftRandom = seededRandom(6);
 		const attackS = d.voice.attack * barS, releaseS = d.voice.release * barS;
 		// Motion (the plan's item 19), as live: two points a step from bar 1, through the tail too;

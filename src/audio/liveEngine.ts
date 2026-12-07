@@ -27,7 +27,8 @@ import { bassNoteFromHit, bassPlan, playBassNote, type BassNote, type BassSoundi
 import { DRUM_SLOTS, drumStepHits, playDrumHit, type DrumSounding } from './drums';
 import { loadDrumKit, drumKitNow, soundBuffer } from './drumKit';
 import { slotData, type Drums } from '../lib/machines/drums';
-import { clampCutoff, createDriftFilter, createParticleGate, FILTER_GLIDE_S, heldInBar, playDriftNote, voicedBar, type DriftSounding } from './drift';
+import { clampCutoff, createDriftFilter, createParticleGate, driftHasNotes, FILTER_GLIDE_S, GRAIN_RATE, heldInBar, playDriftNote, voicedBar, type DriftSounding } from './drift';
+import { spinBarEnvelopes, spinRun, spinStarts } from './driftSpin';
 import { driftMotion, driftVoice, type Drift } from '../lib/machines/drift';
 import { motionAt, motionParams, MOTION_POINTS_PER_STEP, padX, rampTo } from './driftMotion';
 import { applyPulse, duckHits, pulseStepEvents, releasePulse } from './driftPulse';
@@ -583,6 +584,11 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// The plain reverb's level: none while REV plays the reverb backwards instead
 	const plainWet = () => (reverbEnabled.value && !reverbReverse.value ? reverbMix.value : 0);
 
+	// The reverb's return (the plain reverb's and REV's): Drift's Duck dips it too (item 39), so
+	// the tail doesn't fill the dip; 1 otherwise
+	const reverbReturn = audioCtx.createGain();
+	reverbReturn.connect(preMaster);
+
 	let reverbConvolver = audioCtx.createConvolver();
 	const reverbToneFilter = audioCtx.createBiquadFilter();
 	reverbToneFilter.type = 'lowpass';
@@ -610,7 +616,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		// Wire in parallel
 		reverbToneFilter.connect(newConvolver);
 		newConvolver.connect(newWet);
-		newWet.connect(preMaster);
+		newWet.connect(reverbReturn);
 
 		const fadeTime = 0.25; // seconds
 		const now = audioCtx.currentTime;
@@ -640,7 +646,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	driveSum.connect(reverbToneFilter);
 	reverbToneFilter.connect(reverbConvolver);
 	reverbConvolver.connect(reverbWet);
-	reverbWet.connect(preMaster);
+	reverbWet.connect(reverbReturn);
 	reverbWet.gain.value = 0;
 
 	function ensureReverbIR() {
@@ -707,7 +713,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// is open (Next hit), or SWELL's own.
 	const revWet = audioCtx.createGain();
 	revWet.gain.value = 0;
-	revWet.connect(preMaster);
+	revWet.connect(reverbReturn);
 	type RevChain = { gate: GainNode; conv: ConvolverNode; usedAt: number };
 	const revChains = new Map<number, RevChain>();
 	const REV_CHAINS_MAX = 10;
@@ -1107,8 +1113,12 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		const d = s.drift;
 		driftGate.gain.setTargetAtTime(d && machineHeard('drift') ? d.level : 0, audioCtx.currentTime, 0.02);
 	});
-	watch(() => [s.drift?.particle ?? 0, s.drift?.grain ?? 'fine'] as const, ([particle, grain]) =>
-		driftParticle.set({ particle, grain }, audioCtx.currentTime));
+	watch(() => [s.drift?.particle ?? 0, s.drift?.grain ?? 'fine'] as const, ([particle, grain], [p0, g0]) => {
+		driftParticle.set({ particle, grain }, audioCtx.currentTime);
+		// Drops turned on while playing: the bars laid so far get their drops now
+		if (particle > 0 && grain === 'drops' && !(p0 > 0 && g0 === 'drops')) respin();
+	});
+	watch(() => [s.drift?.spinShape, s.drift?.spinLength], () => respin());
 	watch(() => s.drift?.cutoff ?? 1800, (hz) => driftFilter.frequency.setTargetAtTime(clampCutoff(hz), audioCtx.currentTime, FILTER_GLIDE_S));
 	watch(() => [s.drift?.spread ?? 0, s.drift?.drift ?? 0], () => {
 		const d = s.drift;
@@ -1155,6 +1165,37 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		driftBarNow.value = wrapBar(driftBarOf(bar), Math.max(1, d.length));
 		// A bar that starts a note is a new chord: Motion's Swell closes the filter there
 		if (driftHold(time, driftTargets(driftBarOf(bar))) > 0) motionChordBar = bar;
+		spinLaid = [...spinLaid.slice(-1), { bar, time }];
+		spinFor(bar, time);
+	}
+
+	// Wave ↔ particle's Drops (item 39, src/audio/driftSpin.ts): at each bar line, the bar's
+	// drops, its run counted from Drift's bar 1 (a run every 1, 2 or 4 bars, or at each new chord),
+	// as the export lays them. The last two bars laid are kept, so a change while playing lays
+	// them again from now.
+	let spinLaid: { bar: number; time: number }[] = [];
+	const spinOn = () => !!s.drift && (s.drift.particle ?? 0) > 0 && s.drift.grain === 'drops';
+	function spinFor(bar: number, time: number, offset = 0) {
+		const d = s.drift;
+		if (!d || !spinOn()) return;
+		const key = (b: number) => JSON.stringify(heldInBar(d.chords, d.length, b));
+		const run = spinRun(driftBarOf(bar), (b) => spinStarts(d.spinLength, b, key, d.length, true));
+		driftParticle.spinBar(time, spinBarEnvelopes(d.spinShape, run.bars, driftBarOf(bar) - run.start, barSeconds(), GRAIN_RATE), offset);
+	}
+	function respin() {
+		if (!isPlaying.value || !spinLaid.length) return;
+		const now = audioCtx.currentTime + 0.005;
+		driftParticle.stopSpin(now);
+		for (const { bar, time } of spinLaid) {
+			if (time + barSeconds() > now) spinFor(bar, Math.max(time, now), Math.max(0, now - time));
+		}
+	}
+	/** Drops for a preview, from `time` for `seconds`: runs from their start */
+	function spinFrom(time: number, seconds: number) {
+		const d = s.drift;
+		if (!d || !spinOn()) return;
+		const barS = barSeconds(), bars = d.spinLength === 'chord' ? 1 : d.spinLength;
+		for (let k = 0; k * barS < seconds; k++) driftParticle.spinBar(time + k * barS, spinBarEnvelopes(d.spinShape, bars, k % bars, barS, GRAIN_RATE));
 	}
 
 	// An edit while playing (a plate, the length, the key, the mute): the bar playing follows it now
@@ -1176,6 +1217,17 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		driftHold(t, [], fade);
 		endMotion(fade);
 		resetPulse(t);
+		// Drops go on through the fade: the bars after the last one laid, its run carried on
+		const last = spinLaid[spinLaid.length - 1];
+		if (last && spinOn()) {
+			const barS = barSeconds(), d = s.drift!;
+			const key = (b: number) => JSON.stringify(heldInBar(d.chords, d.length, b));
+			for (let bar = last.bar + 1, at = last.time + barS; at < t + fade; bar++, at += barS) {
+				const run = spinRun(driftBarOf(bar), (b) => spinStarts(d.spinLength, b, key, d.length, true));
+				driftParticle.spinBar(at, spinBarEnvelopes(d.spinShape, run.bars, driftBarOf(bar) - run.start, barS, GRAIN_RATE));
+			}
+		}
+		spinLaid = [];
 		driftBarCount = -1;
 		driftBarNow.value = -1;
 	}
@@ -1193,6 +1245,8 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		const voice = driftVoice(d);
 		const attack = Math.min(0.4, d.attack * barSeconds());
 		const hold = 1.2, release = Math.min(1.5, d.release * barSeconds());
+		driftParticle.stopSpin(t);
+		spinFrom(t, attack + hold + release);
 		driftPreviewNotes = pitches.map((freq) => {
 			const n = playDriftNote(audioCtx, voice, { freq, time: t, amp: 1, attackS: attack }, driftFilter, Math.random, driftSpreadMod);
 			n.release(t + attack + hold, release);
@@ -1291,25 +1345,33 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// Duck at the Drums machine's slot 1 hits, its events added with each step as it's built,
 	// as the notes are; Off (or Depth 0) back to full. Stop: back to full at once (the notes
 	// are fading anyway). At rest it's at full, so previews are whole.
-	let pulseLast = { t: 0, v: 1 };
+	// Duck dips the reverb's return too (item 39: every machine's reverb, so its tail doesn't fill
+	// the dip), while Drift is heard and holds a chord, as exported.
+	let pulseLast = { t: 0, v: 1 }, revDuckLast = { t: 0, v: 1 };
 	function pulseStep(step: number, len: number, time: number, stepS: number) {
 		const d = s.drift;
 		if (!d) return;
-		const dr = s.drums;
-		// Slot 1's steps, heard or not: a muted kick still pumps the pad (a "ghost kick")
-		const hits = d.pulseMode === 'duck' && dr ? duckHits(dr.rows[0], false, len, Math.max(0, barCount - 1)) : undefined;
+		// Slot 1's steps, heard or not: a muted kick still pumps the pad (a "ghost kick"); with
+		// none on, every beat
+		const hits = d.pulseMode === 'duck' ? duckHits(s.drums?.rows[0], false, len, Math.max(0, barCount - 1)) : undefined;
 		const events = pulseStepEvents(d.pulseMode, d.pulseDepth, step, len, stepS, swing.value, hits);
 		if (events.length) pulseLast = applyPulse(driftPulse.gain, time, events, pulseLast);
 		else if (d.pulseMode === 'off' || d.pulseDepth <= 0) pulseLast = releasePulse(driftPulse.gain, time, pulseLast);
+		const duckRev = d.pulseMode === 'duck' && d.pulseDepth > 0 && machineHeard('drift') && driftHasNotes(d.chords, d.length);
+		if (duckRev && events.length) revDuckLast = applyPulse(reverbReturn.gain, time, events, revDuckLast);
+		else if (!duckRev) revDuckLast = releasePulse(reverbReturn.gain, time, revDuckLast);
 	}
-	function resetPulse(t: number) {
-		const g = driftPulse.gain;
-		if (pulseLast.v === 1 && pulseLast.t <= t) { g.cancelScheduledValues(t); g.setValueAtTime(1, t); pulseLast = { t, v: 1 }; return; }
-		// From where a gate or dip has it now, back up in 10 ms (no click)
+	/** A gain a gate or dip may have down back to full from `t`, in 10 ms (no click) */
+	function backToFull(g: AudioParam, last: { t: number; v: number }, t: number): { t: number; v: number } {
+		if (last.v === 1 && last.t <= t) { g.cancelScheduledValues(t); g.setValueAtTime(1, t); return { t, v: 1 }; }
 		if (typeof g.cancelAndHoldAtTime === 'function') g.cancelAndHoldAtTime(t);
 		else { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); }
 		g.linearRampToValueAtTime(1, t + 0.01);
-		pulseLast = { t: t + 0.01, v: 1 };
+		return { t: t + 0.01, v: 1 };
+	}
+	function resetPulse(t: number) {
+		pulseLast = backToFull(driftPulse.gain, pulseLast, t);
+		revDuckLast = backToFull(reverbReturn.gain, revDuckLast, t);
 	}
 
 	// Drift voice END
@@ -1458,6 +1520,8 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			startMotion(startTime);
 			resetPulse(startTime);
 			driftParticle.start(startTime); // the grains from their start at bar 1, as exported
+			driftParticle.stopSpin(startTime); // a preview's or the last Stop's drops
+			spinLaid = [];
 			stepIndex = 0;
 			barCount = 0;
 			driftBarBase = 0;

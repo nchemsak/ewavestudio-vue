@@ -9535,7 +9535,7 @@ test('Drift\'s Motion in the export: Sweep opens and closes the filter every cyc
 test('Drift\'s Pulse: its keys and Depth in the knob card, saved, one undo step each', async ({ page }) => {
 	await page.getByRole('button', { name: 'Show Drift' }).click();
 	const pulse = page.getByRole('group', { name: 'Drift pulse' });
-	await expect(pulse.getByRole('radio')).toHaveText(['Off', '1/4', '1/8', '1/16', 'Duck']);
+	await expect(pulse.getByRole('radio')).toHaveText(['Off', '1/4', '1/8', '1/16', '1/32', 'Duck']);
 	await expect(pulse.getByRole('radio', { name: /^Pulse off/ })).toHaveAttribute('aria-checked', 'true');
 	await expect(page.getByRole('slider', { name: 'Pulse depth' })).toHaveAttribute('aria-disabled', 'true');
 	await page.waitForTimeout(SETTLED);
@@ -9570,7 +9570,8 @@ test('Drift\'s Pulse in the export: a 1/8 gate, and Duck at every hit of Drums\'
 		expect(shut).toBeLessThan(open * 0.02);
 	}
 	// Duck at Depth 0.8 on Drums' slot 1, four on the floor, with Drums muted (a ghost kick):
-	// the mix is Drift alone, low just after each beat and back up before the next
+	// the mix is Drift alone, low just after each beat (−28 dB: Depth in dB, item 39), still low
+	// a third of the way to the next, and back up just before it
 	await importDrift(page, 'Pulse duck', held, (d) => {
 		chord(d);
 		Object.assign(d.drift.sound, { pulseMode: 'duck', pulseDepth: 0.8 });
@@ -9583,14 +9584,48 @@ test('Drift\'s Pulse in the export: a 1/8 gate, and Duck at every hit of Drums\'
 	const mix = f('mix');
 	for (let beat = 4; beat < 16; beat++) {
 		const t = beat * 0.5;
-		const dipped = wavWindow(mix, t + 0.01, t + 0.04).rms, back = wavWindow(mix, t + 0.4, t + 0.48).rms;
-		expect(dipped).toBeLessThan(back * 0.45);
+		const dipped = wavWindow(mix, t + 0.01, t + 0.04).rms, held = wavWindow(mix, t + 0.1, t + 0.14).rms;
+		const back = wavWindow(mix, t + 0.45, t + 0.48).rms;
+		expect(dipped).toBeLessThan(back * 0.1);
+		expect(held).toBeLessThan(back * 0.1);
 		expect(back).toBeGreaterThan(0.02);
 	}
 	// The machine stems still add up to the mix (Drift's is all of it)
 	const d = wavSamples(f('drift')).samples, m = wavSamples(mix).samples;
 	let worst = 0;
 	for (let i = 0; i < m.length; i++) worst = Math.max(worst, Math.abs(d[i] - m[i]));
+	expect(worst).toBeLessThan(1e-3);
+});
+
+test('Drift\'s Duck (item 39): every beat with nothing in Drums\' slot 1, Depth in dB, and the reverb\'s return dips with it; the stems still add up', async ({ page }) => {
+	await setTempo(page, 120); // a beat is 0.5 s
+	const held = [[0, 2, 4], [0, 2, 4], [0, 2, 4], [0, 2, 4]];
+	// Drift into the reverb (Pedals 60 %), nothing in the Drums machine
+	const setup = (pulseMode: string) => (d: any) => {
+		Object.assign(d.drift.sound, { attack: 0.25, release: 0.25, wave: 0.5, spread: 0, drift: 0, cutoff: 3000, pulseMode, pulseDepth: 0.5 });
+		d.drift.pedals = 0.6;
+		Object.assign(d.fx.reverb, { enabled: true, mix: 0.5, decay: 2.5 });
+	};
+	const render = async () => unzip((await exportAudio(page, { bars: 4, ending: 'Loop', mix: true, stems: true, machineStems: false, midi: false, oneShot: false, normalize: false })).bytes);
+	const get = (files: Record<string, Buffer>, part: string) => files[Object.keys(files).find((k) => k.endsWith(`_${part}.wav`))!];
+	await importDrift(page, 'Duck off', held, setup('off'));
+	const off = await render();
+	await importDrift(page, 'Duck', held, setup('duck'));
+	const duck = await render();
+	for (let beat = 4; beat < 16; beat++) {
+		const t = beat * 0.5;
+		const ratio = (part: string, from: number, to: number) => wavWindow(get(duck, part), t + from, t + to).rms / wavWindow(get(off, part), t + from, t + to).rms;
+		// Just after each beat: the dry chord at −12 dB (Depth 50 %), and the reverb too
+		expect(ratio('dry', 0.01, 0.04), `beat ${beat} dry`).toBeGreaterThan(0.2);
+		expect(ratio('dry', 0.01, 0.04), `beat ${beat} dry`).toBeLessThan(0.3);
+		expect(ratio('reverb', 0.01, 0.04), `beat ${beat} reverb`).toBeLessThan(0.35);
+		// Back just before the next beat
+		expect(ratio('dry', 0.46, 0.48), `beat ${beat} back`).toBeGreaterThan(0.9);
+	}
+	// The effects stems add up to the mix
+	const m = wavSamples(get(duck, 'mix')).samples, dry = wavSamples(get(duck, 'dry')).samples, rev = wavSamples(get(duck, 'reverb')).samples;
+	let worst = 0;
+	for (let i = 0; i < m.length; i++) worst = Math.max(worst, Math.abs(dry[i] + rev[i] - m[i]));
 	expect(worst).toBeLessThan(1e-3);
 });
 
@@ -9608,6 +9643,30 @@ test('Drift\'s Pulse live: a 1/4 gate at full Depth opens and shuts while playin
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 	expect(Math.max(...levels)).toBeGreaterThan(0.05);
 	expect(levels.filter((l) => l < 0.005).length).toBeGreaterThan(8);
+});
+
+test('Drift\'s Drops live (item 39): a Spin a bar from Play, resting before each bar line; Fine leaves no such gaps', async ({ page }) => {
+	await setTempo(page, 60); // a bar is 4 s: Spin's last drop at 3 s, then the ball at rest
+	const listen = async () => {
+		await page.getByRole('button', { name: 'Play', exact: true }).click();
+		await page.waitForTimeout(1000);
+		const levels: number[] = [];
+		for (let i = 0; i < 80; i++) levels.push(await page.evaluate(() => (window as any).__swingOver(40) as Promise<number>));
+		await page.getByRole('button', { name: 'Stop', exact: true }).click();
+		await page.waitForTimeout(2000);
+		return levels;
+	};
+	const setup = (grain: string) => (d: any) => {
+		Object.assign(d.drift.sound, { attack: 0.25, release: 0.25, particle: 1, grain, spinShape: 'spin', spinLength: 1 });
+		d.drift.pedals = 0;
+	};
+	await importDrift(page, 'Drops live', [[0, 2, 4], [0, 2, 4], [0, 2, 4], [0, 2, 4]], setup('drops'));
+	const drops = await listen();
+	expect(Math.max(...drops)).toBeGreaterThan(0.05);
+	expect(drops.filter((l) => l < 0.002).length).toBeGreaterThan(8);
+	await importDrift(page, 'Fine live', [[0, 2, 4], [0, 2, 4], [0, 2, 4], [0, 2, 4]], setup('fine'));
+	const fine = await listen();
+	expect(fine.filter((l) => l < 0.002).length).toBeLessThan(3);
 });
 
 test('Drift\'s Octave and Voicing: keys beside In bars, saved, one undo step; the export (audio and MIDI) plays the chord as voiced', async ({ page }) => {
@@ -9670,16 +9729,38 @@ test('Drift\'s Wave ↔ particle: a mini knob and Fine | Drops under the swarm\'
 	await group.getByRole('radio', { name: 'Drops' }).click();
 	await page.waitForTimeout(SETTLED);
 	await expect(page.locator('.df-line').first()).toHaveAttribute('style', /dasharray/);
+	// Drops' runs (item 39): shapes and lengths under it, pressable with Drops only, the screen the
+	// height it was with Fine
+	const drops = page.getByRole('group', { name: 'Drift drops' });
+	const shape = drops.getByRole('radiogroup', { name: 'Drops shape' }).getByRole('radio');
+	const every = drops.getByRole('radiogroup', { name: 'Drops run, every' }).getByRole('radio');
+	await expect(shape).toHaveText(['Spin', 'Bounce', 'Rise']);
+	await expect(every).toHaveText(['1', '2', '4', 'Chord']);
+	await expect(shape.nth(0)).toBeEnabled();
+	await expect(drops.getByRole('radio', { name: 'Spin' })).toHaveAttribute('aria-checked', 'true');
+	await expect(drops.getByRole('radio', { name: 'A run every 2 bars' })).toHaveAttribute('aria-checked', 'true');
+	await drops.getByRole('radio', { name: 'Bounce' }).click();
+	await page.waitForTimeout(SETTLED);
+	await drops.getByRole('radio', { name: 'A run at each new chord' }).click();
+	await page.waitForTimeout(SETTLED);
 	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
-	expect(data.drift.sound).toMatchObject({ particle: 0.5, grain: 'drops' });
+	expect(data.drift.sound).toMatchObject({ particle: 0.5, grain: 'drops', spinShape: 'bounce', spinLength: 'chord' });
 	expect(await page.locator('.df-knobcard').boundingBox()).toEqual(card);
+	const screen = await page.locator('.df-screen').boundingBox();
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(drops.getByRole('radio', { name: 'A run every 2 bars' })).toHaveAttribute('aria-checked', 'true');
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(drops.getByRole('radio', { name: 'Spin' })).toHaveAttribute('aria-checked', 'true');
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(group.getByRole('radio', { name: 'Fine' })).toHaveAttribute('aria-checked', 'true');
+	await expect(shape.nth(0)).toBeDisabled();
+	await expect(every.nth(3)).toBeDisabled();
+	expect(await page.locator('.df-screen').boundingBox()).toEqual(screen);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(knob).toHaveAttribute('aria-valuetext', 'Off: a wave');
 });
 
-test('Drift\'s Wave ↔ particle in the export: 0 a steady chord, Fine and Drops break it into grains, about as loud; the stems still add up', async ({ page }) => {
+test('Drift\'s Wave ↔ particle in the export: 0 a steady chord, Fine a steady shimmer, Drops in runs on the bars, about as loud; the stems still add up', async ({ page }) => {
 	await setTempo(page, 120);
 	const held = [[0, 2, 4], [0, 2, 4], [0, 2, 4], [0, 2, 4]];
 	const render = async () => unzip((await exportAudio(page, { bars: 4, ending: 'Loop', mix: true, stems: false, machineStems: true, midi: false, oneShot: false, normalize: false })).bytes);
@@ -9692,8 +9773,8 @@ test('Drift\'s Wave ↔ particle in the export: 0 a steady chord, Fine and Drops
 		const mean = Math.sqrt(rms.reduce((a, x) => a + x * x, 0) / rms.length);
 		return { mean, gaps: rms.filter((x) => x < mean * 0.1).length / rms.length, swing: Math.max(...rms) / mean };
 	};
-	const setup = (particle: number, grain: string) => (d: any) => {
-		Object.assign(d.drift.sound, { attack: 0.25, release: 0.25, spread: 0.5, drift: 0.3, cutoff: 3000, particle, grain });
+	const setup = (particle: number, grain: string, spin: object = {}) => (d: any) => {
+		Object.assign(d.drift.sound, { attack: 0.25, release: 0.25, spread: 0.5, drift: 0.3, cutoff: 3000, particle, grain }, spin);
 		d.drift.pedals = 0;
 	};
 	await importDrift(page, 'Wave', held, setup(0, 'fine'));
@@ -9703,12 +9784,25 @@ test('Drift\'s Wave ↔ particle in the export: 0 a steady chord, Fine and Drops
 	await importDrift(page, 'Drops', held, setup(1, 'drops'));
 	const dropsFiles = await render();
 	const drops = grains(get(dropsFiles, 'mix'));
-	// The plain chord is steady; grains come and go; Drops more than Fine
+	// The plain chord is steady; Fine's grains, evenly spread (item 39), seldom leave a gap (about
+	// 7 % of the windows; at random times this test asked for over 15 %); Drops come and go
 	expect(wave.gaps).toBe(0);
 	expect(wave.swing).toBeLessThan(2);
-	expect(fine.gaps).toBeGreaterThan(0.15);
+	expect(fine.gaps).toBeLessThan(0.1);
 	expect(drops.gaps).toBeGreaterThan(fine.gaps + 0.2);
 	expect(drops.swing).toBeGreaterThan(fine.swing);
+	// Drops' runs (item 39): the energy in each bar's quarters. Spin over 2 bars (the default): a
+	// run at bars 1 and 3, fast at first and slowing (each drop as loud), the ball at rest for the
+	// run's last quarter of a bar
+	const quarters = (wav: Buffer) => Array.from({ length: 16 }, (_, q) => wavWindow(wav, q * 0.5, q * 0.5 + 0.5).rms ** 2);
+	const spin = quarters(get(dropsFiles, 'mix'));
+	expect(spin[8]).toBeGreaterThan(2 * spin[13]); // bar 3's first quarter, bar 4's second
+	expect(spin[15]).toBeLessThan(spin[8] / 10);
+	expect(spin[7]).toBeLessThan(spin[8] / 10); // bar 2's last quarter: before bar 3's run
+	// Rise over 1 bar: slow at first, then faster and louder into the next bar line
+	await importDrift(page, 'Rise', held, setup(1, 'drops', { spinShape: 'rise', spinLength: 1 }));
+	const rise = quarters(get(await render(), 'mix'));
+	for (const bar of [1, 2, 3]) expect(rise[bar * 4 + 3], `bar ${bar + 1}`).toBeGreaterThan(3 * rise[bar * 4]);
 	// About as loud on average (Fine as the plain chord, Drops about 4 dB under: its grains are capped at 3 times the level)
 	for (const g of [fine, drops]) {
 		expect(g.mean).toBeGreaterThan(wave.mean * 0.6);

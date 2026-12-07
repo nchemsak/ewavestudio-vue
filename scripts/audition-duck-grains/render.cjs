@@ -1,9 +1,10 @@
 // Item 39's audition, part 1: the app renders every clip (`npm run build`, then
-// `npx vite preview --port 4190`; run with NODE_PATH set to where playwright is):
+// `npx vite preview --port 4190`; run with NODE_PATH set to where playwright is). A record: the
+// switch it set (globalThis.__audition39) was taken out of the export engine once the maintainer
+// had picked, so it now renders the app as it is.
 // node base.cjs BASE_JSON, then node render.cjs BASE_JSON OUT_DIR
-// The candidates are in the export engine behind a switch for this audition only
-// (globalThis.__audition39: duck today | new | new-reverb; grains today | grid32 | grid64 | spin1 |
-// spin2 | spinChord).
+// The candidates were (duck today | new | new-reverb; grains today | grid32 | grid64 | fineEven |
+// spin1 | spin2 | spinChord | bounce2 | rise2).
 // Every clip: 120 BPM, A minor, Drift on Strings held steady (its Swell off), the bars Am Am C G,
 // the reverb pedal on (MIX 30 %, DECAY 2.2 s), Drift's Pedals 60 % into it, the Drums machine on
 // Kit and Four (a kick every beat) at Pedals 25 %; 4 bars with the tail, the mix, not normalized.

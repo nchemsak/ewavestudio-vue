@@ -12,7 +12,7 @@
 
 import { DRIFT_MAX_BARS, DRIFT_PLATES, DRIFT_RANGES, type DriftVoice, type DriftVoicing } from '../../audio/drift';
 import { MOTION_RATES, MOTION_SHAPES, type MotionShape } from '../../audio/driftMotion';
-import { PULSE_MODES } from '../../audio/driftPulse';
+import { SPIN_LENGTHS, SPIN_SHAPES } from '../../audio/driftSpin';
 
 export type DriftSoundPreset = { id: string; label: string; description: string; sound: DriftVoice };
 
@@ -21,7 +21,7 @@ type M = [MotionShape, number, number];
 const NONE: M = ['circle', 4, 0];
 const s = (voices: number, drift: number, wave: number, spread: number, cutoff: number, attack: number, release: number,
 	[motionShape, motionRate, motionDepth]: M = NONE, octave = 0, voicing: DriftVoicing = 'close'): DriftVoice =>
-	({ voices, drift, wave, spread, cutoff, attack, release, motionShape, motionRate, motionDepth, pulseMode: 'off', pulseDepth: 0.7, octave, voicing, particle: 0, grain: 'fine' });
+	({ voices, drift, wave, spread, cutoff, attack, release, motionShape, motionRate, motionDepth, pulseMode: 'off', pulseDepth: 0.7, octave, voicing, particle: 0, grain: 'fine', spinShape: 'spin', spinLength: 2 });
 
 export const DRIFT_SOUNDS: readonly DriftSoundPreset[] = [
 	{ id: 'strings', label: 'Strings', description: 'Strings: a bright, wide string section, swelling in over a bar, the filter opening with each new chord.',
@@ -51,8 +51,10 @@ export function driftSoundKey(v: DriftVoice): string {
 	// Wave ↔ particle likewise: only above 0, and then Fine or Drops with it
 	const particle = Math.round((v.particle ?? 0) * 100);
 	const grains = particle > 0 ? ['particle', particle, v.grain ?? 'fine'] : [];
+	// Drops' runs (the plan's item 39): only while Drops is heard
+	const spin = particle > 0 && v.grain === 'drops' ? [v.spinShape ?? 'spin', v.spinLength ?? 2] : [];
 	return JSON.stringify([Math.round(v.voices), Math.round(v.drift * 100), Math.round(v.wave * 100), Math.round(v.spread * 100),
-		Math.round(v.cutoff), Math.round(v.attack * 4), Math.round(v.release * 4), ...motion, ...pulse, ...voiced, ...grains]);
+		Math.round(v.cutoff), Math.round(v.attack * 4), Math.round(v.release * 4), ...motion, ...pulse, ...voiced, ...grains, ...spin]);
 }
 
 // A progression: its length (4 or 8 bars) and each bar's plates
@@ -115,7 +117,7 @@ export function randomDriftSound(r: () => number = Math.random): DriftVoice {
 	// Pulse, drawn after Motion (the plan's item 20): in a quarter of the rolls, a gate or Duck,
 	// Depth 0.4–0.9 (so every roll from before it is the same sound otherwise)
 	const p = r() < 0.25
-		? { pulseMode: pick(r, PULSE_MODES.slice(1)), pulseDepth: round2(between(r, 0.4, 0.9, 0.01)) }
+		? { pulseMode: pick(r, DICE_PULSES), pulseDepth: round2(between(r, 0.4, 0.9, 0.01)) }
 		: { pulseMode: 'off' as const, pulseDepth: 0.7 };
 	// Octave and Voicing, drawn after Pulse (the plan's item 21): an octave down or up in a fifth
 	// of the rolls each way; Open in a third, Low root in a sixth
@@ -126,8 +128,16 @@ export function randomDriftSound(r: () => number = Math.random): DriftVoice {
 	const grains = r() < 0.2
 		? (r() < 0.5 ? { particle: round2(between(r, 0.3, 0.7, 0.01)), grain: 'fine' as const } : { particle: round2(between(r, 0.6, 1, 0.01)), grain: 'drops' as const })
 		: { particle: 0, grain: 'fine' as const };
-	return { ...v, ...m, ...p, ...voiced, ...grains };
+	// Drops' runs, drawn after (the plan's item 39): any shape and length, only for Drops
+	const runs = grains.grain === 'drops'
+		? { spinShape: pick(r, SPIN_SHAPES), spinLength: pick(r, SPIN_LENGTHS) }
+		: { spinShape: 'spin' as const, spinLength: 2 as const };
+	return { ...v, ...m, ...p, ...voiced, ...grains, ...runs };
 }
+
+// Pulse's modes the dice draws: the four it had (1/32, item 39, isn't drawn, so every roll from
+// before it is the same sound)
+const DICE_PULSES = ['1/4', '1/8', '1/16', 'duck'] as const;
 
 const TRIADS = [I, III, V, VII];
 

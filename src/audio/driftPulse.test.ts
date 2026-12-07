@@ -1,6 +1,6 @@
 import { drumRow } from './drums';
 import { describe, expect, it } from 'vitest';
-import { applyPulse, duckHits, pulseStepEvents, releasePulse, PULSE_EDGE_S, type PulseEvent } from './driftPulse';
+import { applyPulse, duckHits, pulseLow, pulseStepEvents, releasePulse, PULSE_EDGE_S, type PulseEvent } from './driftPulse';
 import { applyDrift, createDrift, driftSnapshot } from '../lib/machines/drift';
 
 const S = 0.125; // a step at 120 BPM
@@ -27,14 +27,24 @@ describe('Drift\'s Pulse', () => {
 		expect(bar('duck', 0, 0, Array(16).fill(true))).toEqual([]);
 	});
 
-	it('a gate is open for the first half of each division, down to 1 − Depth for the rest', () => {
-		for (const [mode, steps] of [['1/16', 1], ['1/8', 2], ['1/4', 4]] as const) {
+	it('Depth in dB: 25 % is −5 dB, 50 % −12, 75 % −24, 100 % silent (item 39)', () => {
+		const db = (d: number) => 20 * Math.log10(pulseLow(d));
+		expect(db(0.25)).toBeCloseTo(-5, 0);
+		expect(db(0.5)).toBeCloseTo(-12, 0);
+		expect(db(0.75)).toBeCloseTo(-24, 0);
+		expect(pulseLow(1)).toBe(0);
+		expect(pulseLow(0)).toBe(1);
+	});
+
+	it('a gate is open for the first half of each division, down to (1 − Depth)² for the rest; 1/32 too', () => {
+		const low = 0.4 ** 2;
+		for (const [mode, steps] of [['1/32', 0.5], ['1/16', 1], ['1/8', 2], ['1/4', 4]] as const) {
 			const ev = bar(mode, 0.6);
-			expect(ev.filter((e) => e.set && e.v === 0.4)).toHaveLength(16 / steps); // each opening
+			expect(ev.filter((e) => e.set && e.v === low)).toHaveLength(16 / steps); // each opening
 			for (let k = 0; k < 16 / steps; k++) {
 				const start = k * steps * S, half = steps * S / 2;
 				expect(gainAt(ev, start + PULSE_EDGE_S + 0.001), `${mode} open`).toBeCloseTo(1);
-				expect(gainAt(ev, start + half + PULSE_EDGE_S + 0.001), `${mode} shut`).toBeCloseTo(0.4);
+				expect(gainAt(ev, start + half + PULSE_EDGE_S + 0.001), `${mode} shut`).toBeCloseTo(low);
 			}
 			// in time order
 			for (let i = 1; i < ev.length; i++) expect(ev[i].at).toBeGreaterThanOrEqual(ev[i - 1].at);
@@ -49,24 +59,33 @@ describe('Drift\'s Pulse', () => {
 		expect(gainAt(ev, S * 1.5 + 0.0625 / 2 + 0.006)).toBeCloseTo(0);
 	});
 
-	it('Duck: a dip at each hit of slot 1, back up before the next hit or within a beat', () => {
+	it('Duck: a dip at each hit of slot 1, held down, then easing back up, full just before the next hit', () => {
 		const hits = Array.from({ length: 16 }, (_, i) => i % 4 === 0);
 		const ev = bar('duck', 0.8, 0, hits);
+		const low = 0.2 ** 2; // −28 dB
 		for (const at of [0, 4 * S, 8 * S, 12 * S]) {
-			expect(gainAt(ev, at + 0.006)).toBeCloseTo(0.2, 1);
-			expect(gainAt(ev, at + 3.95 * S)).toBeCloseTo(1);
-			expect(gainAt(ev, at + 1.2 * S)).toBeGreaterThan(0.5); // most of the way back early on
+			expect(gainAt(ev, at + 0.006)).toBeCloseTo(low, 3);
+			// held for 30 % of the way to the next hit
+			expect(gainAt(ev, at + 0.29 * 4 * S)).toBeCloseTo(low, 3);
+			// an ease-in: still low halfway, then faster
+			expect(gainAt(ev, at + 0.5 * 4 * S)).toBeLessThan(0.3);
+			// full 20 ms before the next hit
+			expect(gainAt(ev, at + 4 * S - 0.02)).toBeCloseTo(1);
 		}
 		// a lone hit: back within a beat
 		const one = bar('duck', 0.8, 0, hits.map((_, i) => i === 0));
 		expect(gainAt(one, 4 * S)).toBeCloseTo(1);
+		expect(gainAt(one, 0.1)).toBeCloseTo(low, 3);
 	});
 
 	it('slot 1\'s hits: steps on at a velocity above 0, none while muted', () => {
 		const row = drumRow(4, [true, false, true, true], [1, 1, 0, 0.5]);
 		expect(duckHits(row, false, 4)).toEqual([true, false, false, true]);
 		expect(duckHits(row, true, 4)).toEqual([false, false, false, false]);
-		expect(duckHits(undefined, false, 2)).toEqual([false, false]);
+		// Nothing on in slot 1 (or no Drums machine): every beat (item 39), none while muted
+		expect(duckHits(undefined, false, 8)).toEqual([true, false, false, false, true, false, false, false]);
+		expect(duckHits(drumRow(8), false, 8)).toEqual([true, false, false, false, true, false, false, false]);
+		expect(duckHits(drumRow(8), true, 8)).toEqual(Array(8).fill(false));
 		// Item 34: the bar's real hits (a kick on bar 2 of 2 ducks every other bar)
 		const every = drumRow(4, [true, false, false, false]);
 		every.every[0] = '2/2';
