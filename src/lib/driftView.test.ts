@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { envelopePath, fadeStops, particleDash, pitchY, swarmLines } from './driftView';
+import { envelopePath, fadeStops, particleDash, pitchY, railBarDots, railNamesFit, swarmLines } from './driftView';
 import { DRIFT_DEFAULTS } from './machines/drift';
 
 describe('the swarm\'s screen', () => {
@@ -26,5 +26,27 @@ describe('Wave ↔ particle on the swarm\'s screen', () => {
 		expect(dash(full)).toBeLessThan(dash(half));
 		expect(gap(full)).toBeGreaterThan(gap(half));
 		expect(gap(particleDash({ particle: 1, grain: 'drops' })!)).toBeGreaterThan(gap(full));
+	});
+});
+
+describe('the rail\'s Drift row (item 37)', () => {
+	// 5 px a letter, as the cells' 8 px monospace font at most
+	const w = (s: string) => [...s].length * 5;
+
+	it('names the bars while every name fits its cell, else none', () => {
+		// 4 bars across 145 px: cells of about 35 px, "Cmaj9" (25 + 4) fits
+		expect(railNamesFit(['Am', 'Cmaj9', 'Em', 'G'], 145, w)).toBe(true);
+		// 8 bars: cells of about 16 px; "Am" fits, "Cmaj9" doesn't, so no bar is named
+		expect(railNamesFit(['Am', 'C', '', 'G', 'Am', 'C', 'Em', 'G'], 145, w)).toBe(true);
+		expect(railNamesFit(['Am', 'Cmaj9', '', 'G', 'Am', 'C', 'Em', 'G'], 145, w)).toBe(false);
+		// A narrow rail (about 111 px): "Asus2" no longer fits at 4 bars
+		expect(railNamesFit(['Am', 'Asus2', 'C', 'G'], 111, w)).toBe(false);
+		// Not measured yet: the names
+		expect(railNamesFit(['Cmaj9'], 0, w)).toBe(true);
+	});
+
+	it('draws a bar\'s held plates lowest first, in their colours', () => {
+		expect(railBarDots([true, false, true, false, true, false], [200, 190, 180, 170, 160, 150])).toEqual([200, 180, 160]);
+		expect(railBarDots([false, false, false, false, false, false], [1, 2, 3, 4, 5, 6])).toEqual([]);
 	});
 });

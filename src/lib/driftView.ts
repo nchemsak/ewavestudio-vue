@@ -78,3 +78,28 @@ export function particleDash(v: Pick<DriftVoice, 'particle' | 'grain'>): string 
 	const r = (x: number) => Math.round(x * 10) / 10;
 	return `${r(dot + (1 - p) * 10)} ${r(gap * p)}`;
 }
+
+// The rail's Drift row (item 37) START
+
+/** The rail's room round a name in a bar's cell (px): what the cell keeps clear of its edges */
+export const RAIL_NAME_PAD = 4;
+
+/**
+ * Whether every bar's chord name fits its cell in the rail's Drift row: `width` the row of cells
+ * (px), `gap` between them, `textWidth` a name's width in the cells' font. An empty bar shows
+ * "·". When one doesn't fit (8 bars: a cell is about 16 px wide at 1600 px, room for "Am" but not
+ * "Cmaj9"), the row draws every bar's plates as dashes instead, so the row reads the same way
+ * across. Not measured yet (`width` 0): the names.
+ */
+export function railNamesFit(names: readonly string[], width: number, textWidth: (s: string) => number, gap = 2): boolean {
+	if (!names.length || !(width > 0)) return true;
+	const cell = (width - gap * (names.length - 1)) / names.length;
+	return names.every((n) => textWidth(n || '·') + RAIL_NAME_PAD <= cell);
+}
+
+/** A bar's held plates as the rail draws them, lowest first: each plate's colour (a hue) */
+export function railBarDots(held: readonly boolean[], hues: readonly number[]): number[] {
+	return held.flatMap((on, k) => (on && hues[k] != null ? [hues[k]] : []));
+}
+
+// The rail's Drift row END

@@ -14,17 +14,19 @@
                     <span class="dm-depth">
                         <Knob v-model="drift.motionDepth" label="Motion depth" :value-text="drift.motionDepth > 0 ? pct(drift.motionDepth) : 'Off'"
                             :min="0" :max="1" :step="0.01" size="small" hideLabel :useThemeArc="true" />
-                        <i>{{ drift.motionDepth > 0 ? `Depth ${pct(drift.motionDepth)}` : 'Depth: off' }}</i>
+                        <i class="dm-dval">{{ drift.motionDepth > 0 ? `Depth ${pct(drift.motionDepth)}` : 'Depth: off' }}</i>
                     </span>
                 </div>
                 <div class="dm-keys" role="radiogroup" aria-label="Motion shape">
                     <button v-for="sh in MOTION_SHAPES" :key="sh" type="button" class="dm-key" :class="{ on: drift.motionShape === sh }" role="radio"
                         :aria-checked="drift.motionShape === sh" @click="drift.motionShape = sh">{{ MOTION_NAMES[sh] }}</button>
                 </div>
+                <!-- Swell has no Rate (it opens at each new chord): the keys can't be pressed then (item 37) -->
                 <div class="dm-keys dm-rate" :class="{ 'is-swell': drift.motionShape === 'swell' }" role="radiogroup" aria-label="Motion rate, in bars">
-                    <button v-for="r in MOTION_RATES" :key="r" type="button" class="dm-key" :class="{ on: drift.motionRate === r }" role="radio"
-                        :aria-checked="drift.motionRate === r" :aria-label="`${r}-bar cycle`" @click="drift.motionRate = r">{{ r }}</button>
-                    <span class="dm-unit" aria-hidden="true">bars</span>
+                    <button v-for="r in MOTION_RATES" :key="r" type="button" class="dm-key" :class="{ on: drift.motionRate === r && drift.motionShape !== 'swell' }" role="radio"
+                        :aria-checked="drift.motionRate === r" :aria-label="`${r}-bar cycle`" :disabled="drift.motionShape === 'swell'"
+                        @click="drift.motionRate = r">{{ r }}</button>
+                    <span class="dm-unit" aria-hidden="true">{{ drift.motionShape === 'swell' ? 'each chord' : 'bars' }}</span>
                 </div>
             </section>
             <section class="dm-card" :class="{ 'is-off': drift.pulseMode === 'off' }" role="group" aria-label="Drift pulse">
@@ -33,7 +35,7 @@
                     <span class="dm-depth">
                         <Knob v-model="drift.pulseDepth" label="Pulse depth" :value-text="pct(drift.pulseDepth)"
                             :min="0" :max="1" :step="0.01" size="small" hideLabel :useThemeArc="true" :disabled="drift.pulseMode === 'off'" />
-                        <i>Depth {{ pct(drift.pulseDepth) }}</i>
+                        <i class="dm-dval">Depth {{ pct(drift.pulseDepth) }}</i>
                     </span>
                 </div>
                 <div class="dm-keys" role="radiogroup" aria-label="Pulse">
@@ -170,9 +172,21 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
     color: var(--pt-text-dim, #b9a8d8);
 }
 
-/* Depth 0 moves nothing, Off pulses nothing; Rate is no Swell's */
-.dm-card.is-off .dm-keys,
-.dm-rate.is-swell .dm-key {
+/* Depth 0 moves nothing, Off pulses nothing */
+.dm-card.is-off .dm-keys {
     opacity: .5;
+}
+
+/* Rate means nothing to Swell: the keys can't be pressed (item 37; until then only dimmed) */
+.dm-rate.is-swell .dm-key {
+    opacity: .3;
+}
+
+/* A Depth's value as wide as its longest ("Depth: off", "Depth 100%"), so the knob beside it
+   doesn't move as the number changes (item 37) */
+.dm-depth i.dm-dval {
+    display: inline-block;
+    width: 10ch;
+    text-align: left;
 }
 </style>

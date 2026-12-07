@@ -97,11 +97,17 @@
                     :aria-checked="m.soloed ? 'true' : 'false'" :aria-label="`Solo ${m.name}`"
                     :title="m.soloed ? 'Solo on' : 'Solo'"
                     @click="emit('toggle-solo', m.id)">S</button>
-                <div class="mr-cells" aria-hidden="true" :class="{ 'mr-barcells': m.bars }"
+                <div class="mr-cells" aria-hidden="true" :class="{ 'mr-barcells': m.bars, 'mr-dashes': m.bars && !barNamesFit }"
+                    :ref="m.bars ? setBarCells : undefined"
                     :style="m.bars ? { gridTemplateColumns: `repeat(${m.bars.length}, minmax(0, 1fr))` } : undefined">
-                    <!-- Drift: a cell per bar, its chord's name, the bar playing outlined -->
+                    <!-- Drift: a cell per bar, its chord's name, the bar playing outlined. Where a
+                         name doesn't fit its cell (item 37: 8 bars), every bar draws its plates as
+                         dashes in their colours instead, the name on hover -->
                     <template v-if="m.bars">
-                        <i v-for="(c, i) in m.bars" :key="i" class="mr-bar" :class="{ on: !!c, now: playing && i === m.barNow }">{{ c || '·' }}</i>
+                        <i v-for="(c, i) in m.bars" :key="i" class="mr-bar" :class="{ on: !!c, now: playing && i === m.barNow }"
+                            :title="`Bar ${i + 1}: ${c || 'nothing held'}`"><span class="mr-bar-name">{{ c || '·' }}</span><span
+                            v-if="!barNamesFit" class="mr-bar-dots"><b v-for="(h, k) in m.barDots?.[i] ?? []" :key="k"
+                            :style="{ background: `hsl(${h} 80% 62%)` }"></b></span></i>
                     </template>
                     <template v-else-if="m.stack">
                         <i v-for="(col, i) in m.stack" :key="i" class="mr-stack" :class="{ beat: i % 4 === 0, now: playing && i === currentStep }"><b
@@ -165,6 +171,7 @@ import { padHue } from '../lib/padColour';
 import { startScope, startSpectrogram, type ScopeMode, type StereoScope } from './monitorViews';
 import { storageKey } from '../lib/storage/namespace';
 import { meterLeds } from '../lib/meter';
+import { railNamesFit } from '../lib/driftView';
 
 export type RailMachine = {
     id: string; name: string;
@@ -177,6 +184,8 @@ export type RailMachine = {
     // Drift (the plan's item 6): each bar's chord's name ('' for nothing held), and the bar playing
     bars?: string[];
     barNow?: number;
+    // Each bar's held plates, lowest first, as hues (item 37: drawn where a name doesn't fit)
+    barDots?: number[][];
 };
 
 const props = defineProps<{
@@ -231,6 +240,37 @@ function slotTitle(i: number) {
     if (i === props.queuedSlot) return `Pattern ${s.name}: next bar (Shift+click: now)`;
     return `Pattern ${s.name}${s.filled ? '' : ' (empty)'}`;
 }
+
+// Drift's bars (item 37): their chord names while every one fits its cell, else each bar's
+// plates as dashes. The cells' width is watched; a name is measured in the cells' own font (no
+// web font is loaded, so it's the system's monospace)
+const barCellsEl = ref<HTMLElement | null>(null);
+const barCellsW = ref(0);
+const barObserver = typeof ResizeObserver !== 'undefined'
+    ? new ResizeObserver((entries) => { barCellsW.value = entries[0]?.contentRect.width ?? 0; })
+    : null;
+function setBarCells(el: unknown) {
+    const next = el instanceof HTMLElement ? el : null;
+    if (next === barCellsEl.value) return;
+    if (barCellsEl.value) barObserver?.unobserve(barCellsEl.value);
+    barCellsEl.value = next;
+    if (next) barObserver?.observe(next);
+}
+onBeforeUnmount(() => barObserver?.disconnect());
+let measureCtx: CanvasRenderingContext2D | null = null;
+function nameWidth(text: string): number {
+    const cell = barCellsEl.value?.querySelector('.mr-bar');
+    if (!cell) return [...text].length * 5;
+    measureCtx ??= document.createElement('canvas').getContext('2d');
+    if (!measureCtx) return [...text].length * 5;
+    const cs = getComputedStyle(cell);
+    measureCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    return measureCtx.measureText(text).width;
+}
+const barNamesFit = computed(() => {
+    const bars = props.machines.find((m) => m.bars)?.bars;
+    return bars ? railNamesFit(bars, barCellsW.value, nameWidth) : true;
+});
 
 // Level and Pedals: the knob being turned ('bass:level'), for its pop-up
 const turning = ref<string | null>(null);
@@ -637,6 +677,28 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 .mr-cells i.mr-bar.now {
     outline: 1px solid var(--hw-led, #5dffb0);
     outline-offset: 0;
+}
+
+/* Where a name doesn't fit (item 37): the bar's held plates as dashes, lowest at the bottom, in
+   their notes' colours, as Drift's own bars draw them */
+.mr-dashes .mr-bar-name {
+    display: none;
+}
+
+.mr-bar-dots {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: center;
+    gap: 1px;
+    width: 100%;
+    padding: 2px 3px;
+}
+
+.mr-bar-dots b {
+    flex: 0 1 3px;
+    min-height: 1px;
+    border-radius: 1px;
 }
 
 /* Patterns A–D and the chain: a container (the Song dice, item 35, needed the room) */
