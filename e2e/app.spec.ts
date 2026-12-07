@@ -4242,7 +4242,11 @@ test('Analog: its button applies its own colours, and is remembered', async ({ p
 // Hardware buttons (src/assets/styles/_hardware.scss): how far a cap sits down (its transform), its
 // LED's colour (the ::before, or the tile caption's), and its size, which must never change
 async function capState(cap: Locator, led = '') {
-	return cap.evaluate((el, ledSel) => {
+	return cap.evaluate(async (el, ledSel) => {
+		// Wait for the cap's travel to end: on a busy machine a fixed wait can catch a cap that
+		// was let go a hair short of home (0.0000007 px on the Checks' machine, PR 160)
+		const travel = el.getAnimations().filter((a) => a instanceof CSSTransition && a.transitionProperty === 'transform');
+		await Promise.all(travel.map((a) => a.finished.catch(() => null)));
 		const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
 		const ledEl = ledSel ? el.querySelector(ledSel)! : el;
 		return {
