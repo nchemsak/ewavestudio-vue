@@ -9429,7 +9429,7 @@ test('item 37: Drift\'s Depth knobs stay put, Swell has no Rate, its presets pla
 	const dash = (await cells.nth(1).locator('.mr-bar-dots b').first().boundingBox())!;
 	expect(dash.height).toBeGreaterThanOrEqual(1);
 	expect(dash.width).toBeGreaterThan(6);
-	await page.getByRole('radio', { name: '4 bars' }).click();
+	await page.getByRole('radio', { name: '4 bars', exact: true }).click();
 	await expect(cells).toHaveCount(4);
 	await expect(row.locator('.mr-cells')).not.toHaveClass(/mr-dashes/);
 	await expect(cells.nth(1).locator('.mr-bar-name')).toBeVisible();
