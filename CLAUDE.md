@@ -46,10 +46,14 @@ npm run preview    # serve dist/ locally → http://localhost:4173/studio2/
 npm run typecheck  # vue-tsc type check (the build itself doesn't type-check)
 npm test           # unit tests (Vitest): src/**/*.test.ts
 npm run test:e2e   # build, then browser tests (Playwright): e2e/
+npm run test:e2e -- --shard=2/3   # build, then one third of them, as one of the Checks' parts
 ```
 
 Checks (GitHub runs the same ones on every PR and before every deploy, see
-`.github/workflows/checks.yml`):
+`.github/workflows/checks.yml`; the plan's item 46): four jobs side by side, **Type check and
+unit tests** and **Browser tests (1 of 3)**, **(2 of 3)**, **(3 of 3)**, then **checks**, the
+run's one result, which passes only if all four did. About 5 minutes; the browser tests one
+after another took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
 - **Type check:** `tsconfig.json` is deliberately lenient (`strict` and `noImplicitAny` off),
   because the code was written without a type checker. It must stay at zero errors.
 - **Unit tests** (Vitest, in Node): pure logic such as loading and upgrading saved projects,
@@ -76,6 +80,12 @@ Checks (GitHub runs the same ones on every PR and before every deploy, see
   the build itself, except the PWA tests, which turn them on; the update test stages a deploy
   by editing `dist/sw.js` and `dist/index.html` (the preview server reads files on every
   request) and puts them back afterwards.
+  **The Checks split them in three** (item 46): Playwright's `--shard`, with `fullyParallel` in
+  `playwright.config.ts` so the one file can be split (`workers` stays 1, so each part still
+  runs one test at a time, in the file's order). Each part is a third of the tests **by count**,
+  in a row (68, 68 and 67 of 203: 4.2, 3.6 and 4.5 minutes), so a test must never rely on one
+  before it (each starts from a fresh page anyway). If a part grows past about 8 minutes, raise
+  the count (`part: [1, 2, 3]` and `/3` in `checks.yml`).
   Google Analytics is stubbed out. Before the first local run: `npx playwright install chromium`.
   `@playwright/test` stays at 1.63 for now (PR 125 updated the rest within their majors): 1.65
   wants Chromium 159, and Claude's cloud sessions have only 1.63's browser (Chromium 153) and
@@ -113,6 +123,14 @@ modules (`@use "sass:color"` and `color.mix()`, `map.get()`), not the global fun
 
 Every push to `main` (for example merging a PR) runs `.github/workflows/deploy-studio2.yml`.
 It first runs the Checks workflow (type check, unit and browser tests) and stops if any fail.
+**Unless that code has passed them already** (item 46; its `tested` job): when the commit is a
+PR's merge whose files are the PR's own (the same git tree as the PR's last commit: main had
+nothing the PR lacked, which is how every merge here has been) and the Checks passed on that
+commit, it says so ("Pull request #162's Checks passed on exactly this code...") and uploads at
+once: about a minute from merge to live, fifteen until then. Anything else (main had moved on, a
+push that merged no PR, no passing run, an error looking it up) runs them; "Run workflow" has a
+box to run them anyway. A PR's Checks run on its merge with main as it was, and equal trees mean
+that was this code.
 Then it runs `npm ci` and `npm run build`, checks the build is for `/studio2/`, and makes
 `/public_html/studio2/` an exact copy of `dist/` with `lftp`:
 - It uploads every file on every deploy (`--transfer-all`), overwriting in place
@@ -3636,8 +3654,126 @@ variations), PR 151, 35 (the Song dice), PR 152, and 36 (an audition page of the
 sounds: Wave ↔ particle on Drift was built, PR 154; Spiral, Collider and Chirp dropped, ψ a
 Maybe), PR 154.
 
-None for now: items 44, 45 and 26 were put off after PR 161 (the maintainer's call, below).
-The next brainstorm's items go here.
+**The December plan** (the maintainer's brainstorm after PR 161, agreed in PR 163's chat; the
+maintainer: "yes to most"). Claude's review page ("Ephemeral Wave December plan": the
+maintainer's nine points, the Simple view and Lessons answered one by one, measured on the built
+app, 7 December 2026). **The goal**: v2 finished and polished in December 2026, then a break of
+about ten months (January to October 2027), then v3. **Launch v2 free on the web before the
+break** (a soft launch: a few posts, the maintainer's), so the break's visits, return visits,
+devices and feature use decide v3 with evidence: there are no users yet. Agreed with it:
+beginner-friendly for everyone in the Play view (kids included), with a kids edition for the
+stores decided in v3 from the data, not v2 branded as a kids app; a cookieless counter instead
+of Google Analytics at launch (no consent banner); a small Support link (Ko-fi) beside Send
+feedback, not a big donate button; songs as 16 chain cells with repeats, no timeline; a five-step
+tour in December if there's time, the ten lessons in v3; **no feature removed now** (no one has
+used them yet; the Play view shows the essentials and the break's use decides what v3 drops); no
+refactoring before the break (splitting `DrumSequencer.vue` waits for v3). If one of these turns
+out to be a no, it changes its item. Items 46–58, one PR each, in this order (55 and 57 only if
+there's time); item 46 was PR 163.
+
+47. **A short CLAUDE.md** (the maintainer's condition: **it keeps all the information the app
+    and future sessions need; nothing needed is removed**). Every session reads this whole file
+    before it starts: 4,050 lines, 413 kB, about 100,000 tokens, so sessions fill up sooner, cost
+    more and lose detail. A guide of about 300–500 lines (what the app is, the rules, commands,
+    checks, deploy, the architecture map, conventions, how to work, the plan) and the rest moved,
+    not deleted, into `docs/` files read when a feature is touched (each feature's notes, the
+    Done table and the history in `docs/history.md`), the guide naming which file holds what.
+    Second in the month, so every later session starts lighter, and the best help for whoever
+    opens the repository after the break.
+48. **Small fixes**: the Sample strip's picture no longer jumps while Length turns (the
+    maintainer's 8: no readout while turning; the picture shows the cut, the knob's title and
+    screen-reader text keep the value); the Generate hint's glow costs about 8 % CPU at rest
+    (1 % without it); the logo (a 441 kB PNG shown 44 px tall) a small file; unused files gone
+    (`public/images/circleWave.gif` and `retroSpeaker.gif`, 1.8 MB uploaded on every deploy;
+    `_sequencer.scss`, `_keyboard.scss`); link previews (`og:` tags and an image); an iPhone's
+    silent switch not muting the app (`navigator.audioSession.type = 'playback'`, Safari 17+);
+    a resting picture on the rail's scope and spectrogram (empty strips at a first visit look
+    broken). The maintainer's 7 (the presets' caption moving with Bass's shorter name) goes with
+    item 50, which moves the presets.
+49. **Patterns and dice use the rows** (the maintainer's 9): the Synth's six patterns and its
+    dice get Accent (the downbeats or the idea's strongest hits), the odd Slide into a higher
+    note, and noise steps (backbeat or offbeats): a pattern says where noise goes, the sound (the
+    Noise card) whether, so a pattern doesn't turn the Noise card on. The Drums' dice and some of
+    its patterns get a ×2 or ×3 hat roll before a beat, a snare roll at a bar's end, Ghost
+    snares, and now and then a crash on bar 1 of 4. Not Chance in the dice (a random pattern
+    with random hits on top doesn't loop as heard). Bass's already use Accent, Slide and Tie.
+    Claude can't hear: after the deploy the maintainer listens to ten rolls of each.
+50. **The dice stand out, and the presets go where they act** (the maintainer's 5, and the
+    maintainer's idea after PR 162, which Claude agreed with; mockups first, two or three layouts
+    at 1600, 1280, 1024, 820 and 390): **one look for every dice** (an ivory die with pips, ringed
+    in the accent, tumbling when rolled; PR 93's rule: the accent is for what makes something),
+    and nothing that isn't a dice looks like one; **only dice roll** (the other "Random" buttons
+    renamed or folded in: Step Fills', Humanize's, the Pitch card's; "Random" means seven things
+    today); **Roll a song**, a bigger dice near Play: every machine's sound and pattern, then the
+    Song dice's song from them, in one press (a newcomer's one-click track). **The presets move
+    out of the transport card**: a machine's Sound presets into the Sound section's header and
+    its Pattern presets into the Step Sequencer's header, each the app's stepper (◂ name ▸, the
+    name opening the list, as Scale's and the phone's; not a dropdown) with its dice beside it,
+    where twelve buttons sat; the transport keeps what's global (Tempo, Swing, Volume; the room
+    the boxes leave is for the mockups to fill, perhaps Roll a song or a display of the bar and
+    the chain's cell). The phone already works this way. It ends the maintainer's 7, and replaces
+    "Decided after PR 73" below.
+51. **The Play view: the Simple view on the desktop, and the tablet layout** (mockups first,
+    then two or three PRs; the month's main piece). An iPad gets the desktop layout with tabs:
+    held sideways (1180 × 820) the page is 1,449 px tall, so the first screen ends at the Sound
+    tabs, with 26 px mini knobs where a finger wants 44. Built from phone mode's parts:
+    landscape first (the pads on the left, the machine's page on the right, Play and the big dice
+    always in view), stacked when upright; the default on tablets, **Simple | Full** in the
+    desktop's top bar (remembered), phone mode its small sibling. With design tokens from its
+    first line (a type scale with nothing under 10 px: 114 of the desktop's 255 pieces of text
+    are under it today, 26 sizes at once; spacing, three radii, three elevations, colours in OKLCH
+    with `color-mix()`); the Full view comes onto them in v3. For every beginner: a pad tapped
+    while stopped plays its sound, icons over words, Undo always in view. The advanced controls
+    stay in the Full view only (Wave ↔ particle and its Drops, REV's swells, Pulse's 1/32, PHONE,
+    the XY scope, Keep as drum, MIDI learn, Strike and Lift, drum Chance and Every, Pattern
+    Tools). Mockups at 1180 × 820, 1133 × 744, 820 × 1180, 1366 × 1024 and 1600.
+52. **Drift's Sound section** (the maintainer's 6; mockups first, two or three layouts, the same
+    size as today): rebuilt from the Synth's cards' parts: **Chord** (Octave and Voicing, a small
+    screen of the voiced notes), **Swarm** (its screen, with Voices, Drift, Wave and Wave ↔
+    particle as a fourth knob), **Fades** (an envelope in bars to drag, as the Envelope card's:
+    Attack, Release), **Movement** (the X/Y pad with Motion, and Pulse with a screen of its gate
+    or duck over a bar, as the LFO card draws its wave); Drops' keys only while Drops is picked.
+    Today: two knob sizes, Chord squeezed beside In bars, Pulse a row at the bottom with a lone
+    mini knob, rows of dimmed keys.
+53. **Longer songs** (the maintainer's 4): the chain grows to **16 cells, each ×1, ×2, ×4 or ×8**
+    (up to 128 bars, about four minutes at 120 BPM; eight cells are 16 seconds); the Song dice
+    builds a whole form with it (intro, verse, chorus, breakdown, drop, outro); Export audio's
+    Chain renders the whole song, stems and MIDI too, but on tablets and phones the mix alone
+    (four minutes of stems is about 100 MB a stem while rendering). A project's 8 cells load as
+    the first 8, ×1. Not a timeline or arranger (DAW territory). After the Play view, so its song
+    strip is designed once. Eight slots (A–H) stay a Maybe.
+54. **Performance on tablets and phones**: with the CPU slowed 4×, playing everything keeps the
+    page 99 % busy at 37 fps (41 % at full speed). Draw the views at 30 fps, stop drawing what's
+    out of sight, cheaper glows, suspend the audio after a minute of silence; measured before and
+    after (Chrome's CPU throttling, `Performance.getMetrics`).
+55. **A friendly theme, if time**: brighter, rounder, larger type (Recursive, a variable font
+    with a Casual axis, keeps the monospace labels): the kids question's cheapest test.
+56. **The launch kit**: an About panel (what the app is, help), **Send feedback** (a short form,
+    or an email address shown as text) and a **Support** link (Ko-fi takes no fee on tips) beside
+    it; a privacy note; a **cookieless counter** (GoatCounter or similar) in Google Analytics'
+    place; the events v3 needs (device type, a return visit within a week and a month, Play or
+    Full view, which machines and dice get used, exports, share links opened, installs, MIDI); a
+    cross-browser checklist (Chrome, Edge, Firefox, Safari on a Mac, iPad and iPhone, Android).
+    Maybe a first free pack of one-shots made with the app. Last of the big items, so it
+    describes the finished app.
+57. **A quick tour, if time**: five steps (Play, roll a song, a pad, a sound, export), lighting
+    one control at a time, built on the Generate hint. The ten lessons come in v3 (they need the
+    final layout, and a kids edition would rewrite them).
+58. **Notes for coming back**: how to run, deploy and check the FTP certificate; Node 24 in the
+    Checks and the deploy (Node 22's support ends in April 2027; the app's dependencies stay as
+    they are, so it isn't item 26); security alerts on. The stopping point.
+
+Then the launch (the maintainer's posts), and the break. **v3** (from about November 2027),
+chosen by the break's data: **A**, stay on the web and grow it; **B**, the same app in the App
+Store and Google Play (Capacitor; a Trusted Web Activity for Android; Apple turns down a plain
+wrapped website, guideline 4.2, so native touches: Files export, the share sheet, MIDI (iPads have
+no Web MIDI), background audio; test the audio in iOS's web view first; $99 a year for Apple,
+$25 once for Google); **C**, B with a kids edition of the Play view (the Kids category: no
+third-party analytics or ads, parental gates; GarageBand, Chrome Music Lab and Learning Synths are
+free); **D**, a native iPad app (Swift and AudioKit or JUCE, AUv3), only with clear demand from
+musicians. Claude's recommendation: A now; in v3 B if tablets and return visits show up, with C a
+mode and theme of the same app; D only with evidence. The engine is the asset: wrap it, don't
+rewrite it.
 
 Put off after PR 161 (the maintainer's call: not sure yet that 44 and 45 are worth it, and
 the upgrades later too; ask before starting one):
@@ -3674,7 +3810,9 @@ Put off after PR 93 (the maintainer's call: back to them after some of the items
   slots and chain need no change for it.
 - **Show it** (put off after PR 96, the maintainer's call: wanted, but back to them once the
   features have settled; its signature, the tape pedal, was PR 90; the screen at rest, PR 94;
-  Sample a sound, PR 95):
+  Sample a sound, PR 95). **Planned now** (the December plan above): the Simple view as the
+  Play view (item 51), the launch and its Support link (item 56), a tour (item 57); the ten
+  lessons in v3. As they were put:
   - **A Simple view on desktop.** Phone mode's layout (big pads, the Sound and Pattern
     steppers, four knobs) on a computer, as Simple | Full in the top bar, remembered; the full
     panel stays as it is.
@@ -3743,7 +3881,9 @@ subscription, an AI model running in the browser, a webcam controller.
 Decided after PR 73 (the maintainer's call, "for now"): the Sound and Pattern presets stay in
 the transport card, and Step Fills and Humanize in Pattern Tools; they aren't gathered in one
 place. The transport's boxes replace everything (a starting point); Pattern Tools' buttons
-edit what's there.
+edit what's there. **Item 50 moves the presets** (the maintainer's idea after PR 162): each
+machine's into the section it changes, Sound presets to the Sound section, Pattern presets to
+the Step Sequencer; Step Fills and Humanize stay in Pattern Tools.
 
 Not now (looked into after PR 37):
 - **A smart TV app with a phone as the controller.** Casting a tab already shows the app on a
@@ -4015,6 +4155,8 @@ Done:
 | 159 | Drift's sounds again, by ear (the plan's item 41), picked from an audition page of the app's own renders (eight sounds, each as it was and in new versions): the six differ from one another and use what Drift gained since they were made. **Strings** keeps its Swell with Low root (a cello under it), **Haze** its Wander with Fine grains (35 %), **Glass** goes an octave up with Drops spinning every bar (60 %), **Tide** keeps its Sweep an octave down with Low root; **Pump** (Duck at 75 %, Low root) and **Trance** (a 1/16 gate, Open, a 4-bar filter sweep) replace Choir and Dust. A project saved with their sound keeps it. |
 | 160 | The Synth's rows (the plan's item 42; option C of two rounds of mockups, the phone's P1): under the Synth's pads, three strips whose keys draw what they do, **Accent** (a harder hit: 3 dB louder, its filter envelope an octave further and its pitch sweep half as far again; 127 in the MIDI file), **Slide** (the next hit still strikes, its pitch starting on this note and gliding to its own over the Pitch card's Decay) and **Noise** (which steps get noise; a key set while the Noise card is off turns it on for that step alone); a press and a drag paint them, one undo step; saved per pattern slot, moved by Shift and Reverse, cleared by a pattern; both engines (`src/audio/accent.ts`), a seamless loop's first step sliding from its last. Bass's Accent, Slide and Tie rows are the same strips. The pad pop-up lost its Noise switch. On the phone a switch beside the pads (ACC \| SLIDE \| NOISE, Bass's ACC \| SLIDE \| TIE) shows one row's strip under each row of 8, the pads marked (›, ⤳, specks); Bass's hold sheet lost its Accent, Slide and Tie. |
 | 161 | Drift's rows (the plan's item 43; option C of three mockups, "a roll of the notes", the phone's P1): under Drift's bars, a roll of its notes (each held note a line across its bars, in its plate's colour), whose bar lines are keys: a click **strikes** the bar, its notes starting again even where the bar before held them (a Hold progression struck every bar pulses; Motion's Swell swells there, Drops' Chord runs start there), and **Oct ↑** in a bar's corner **lifts** it an octave; a press and a drag paint them, one undo step; saved with the bars (`drift.strikes`, `drift.lifts`), cleared by a progression and Reset; both engines and the MIDI file (`barPitches()`, `driftNoteRuns()`'s marks). On the phone a STRIKE \| OCT ↑ switch beside the bars and that row's strip under them. |
+| 162 | The plan: items 44 (a sound from a file), 45 (Import patterns) and 26 (the major upgrades) put off after PR 161, the maintainer's call (no code). |
+| 163 | Faster Checks (the plan's item 46, the first of the December plan, which it also records: a short CLAUDE.md, small fixes, patterns and dice that use the rows, the dice and the presets where they act, the Play view, Drift's Sound section, longer songs, performance, a friendly theme, the launch kit, a tour, notes for coming back): the browser tests run in three parts side by side (Playwright's `--shard`, `fullyParallel` with one worker each), beside the type check and unit tests, with one **checks** result at the end, about 5 minutes instead of 13; the deploy doesn't run the Checks again when the merged code is exactly what the pull request's Checks passed on (the same git tree), so a merge goes live in about a minute instead of fifteen ("Run workflow" can still run them). |
 | 141 | The phone's Pads page (the plan's item 23; option B of three mockups): its right-hand column's controls 44 px tall (40 on a phone 320 px tall; 19 to 28 px buttons before), the steppers' arrows on every phone; a **channel strip** at its top, the same on every machine: the LED and name (on / off), a Level slider, the meter; Oct, Shift, Reverse and Humanize (Drift: Bars and Copy) in an **Edit** sheet with big named buttons. The top bar no longer moves when the page changes: the scope and the tiny pads are both 70 px wide (the maintainer's catch). |
 | 140 | The phone's menu and tabs (the plan's item 22; option C of three mockups, the tabs the maintainer's idea): ☰ at the top bar's left end opens the menu as the whole screen: the name, Save and ✕ on top, eight big tiles (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view, Reset…) over the theme, and the saved projects beside them, always shown (a tap opens one, 🗑 deletes); no more File menu inside a drawer. The scope shows on the Pads page only and the tiny pads on the others, and the tabs are tighter, so they read Pads, Sound, Mod, FX, Key at every width (P S M F K on smaller phones before), with an icon beside each on the larger phones. |
 | 139 | Drift's Octave and Voicing (the plan's item 21): Octave −1 / 0 / +1 moves the chord; Voicing Close (as the plates stack, as before), Open (every other note an octave up) or Low root (the chord's root doubled an octave down); both engines, the previews and the MIDI file, by runs of pitches so a shared note still carries on; keys in a "Chord" group beside In bars; saved with Drift's sound (older projects: 0, Close), drawn last by the dice. |

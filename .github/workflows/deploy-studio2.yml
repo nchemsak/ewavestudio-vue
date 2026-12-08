@@ -2,7 +2,10 @@
 # (for example when a pull request is merged). It can also be started by hand from the
 # Actions tab ("Run workflow"). It never touches /studio/, which holds the original app.
 # It runs the Checks workflow (type check, unit and browser tests) first, and only
-# uploads if they pass.
+# uploads if they pass. When the code is exactly what a pull request's Checks already
+# passed on (its merge changed no file: main had nothing the pull request lacked), it
+# doesn't run them again, so a merge goes live in about a minute instead of fifteen.
+# "Run workflow" has a box to run them anyway.
 #
 # Needs three repository secrets (Settings → Secrets and variables → Actions):
 #   FTP_HOST      the FTP server's name as it appears on its TLS certificate (the hosting
@@ -19,6 +22,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      checks:
+        description: Run the Checks even if this code has passed them already
+        type: boolean
+        default: false
 
 # One deploy at a time; a newer one waits for the running one to finish
 concurrency:
@@ -29,11 +37,69 @@ permissions:
   contents: read
 
 jobs:
+  # Has this exact code passed the Checks already? Only if this commit is a pull request's
+  # merge whose files are the pull request's own (the same tree as its last commit) and the
+  # Checks passed on that commit. Then "head" is that commit, and the Checks are skipped.
+  # Anything else (main had moved on, a push that merged no pull request, no passing run, the
+  # box ticked, an error here) leaves "head" empty, and the Checks run as before.
+  tested:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      head: ${{ steps.find.outputs.head }}
+    steps:
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          ASKED: ${{ inputs.checks }}
+        run: |
+          if [ "$ASKED" = true ]; then
+            echo "Asked to run the Checks: running them."
+            exit 0
+          fi
+          # When a lookup fails, gh prints the error instead, so every answer is checked for
+          # the shape it must have; anything else runs the Checks.
+          # The pull request this commit merged, as "number head-commit"
+          found=$(gh api "repos/$REPO/commits/$SHA/pulls" \
+            --jq "map(select(.merge_commit_sha == \"$SHA\"))[0] // empty | \"\(.number) \(.head.sha)\"" || true)
+          if ! [[ "$found" =~ ^([0-9]+)\ ([0-9a-f]{40})$ ]]; then
+            echo "Not a pull request's merge: running the Checks."
+            exit 0
+          fi
+          pr=${BASH_REMATCH[1]}
+          head=${BASH_REMATCH[2]}
+          tree() { gh api "repos/$REPO/git/commits/$1" --jq .tree.sha || true; }
+          merged=$(tree "$SHA")
+          tested=$(tree "$head")
+          if ! [[ "$merged" =~ ^[0-9a-f]{40}$ ]] || [ "$merged" != "$tested" ]; then
+            echo "Pull request #$pr's merge changed its files (main had moved on): running the Checks."
+            exit 0
+          fi
+          passed=$(gh api "repos/$REPO/actions/workflows/checks.yml/runs?head_sha=$head&status=success&per_page=1" \
+            --jq .total_count || true)
+          if [[ "$passed" =~ ^[0-9]+$ ]] && [ "$passed" -gt 0 ]; then
+            echo "head=$head" >> "$GITHUB_OUTPUT"
+            echo "::notice::Pull request #$pr's Checks passed on exactly this code (${head:0:7}), so they aren't run again."
+          else
+            echo "Pull request #$pr's Checks haven't passed on ${head:0:7}: running them."
+          fi
+
   checks:
+    needs: tested
+    # Also when "tested" failed: then nothing says this code was tested
+    if: ${{ !cancelled() && needs.tested.outputs.head == '' }}
     uses: ./.github/workflows/checks.yml
 
   deploy:
-    needs: checks
+    needs: [tested, checks]
+    # After the Checks passed, or when they were skipped because this code had passed them
+    if: ${{ !cancelled() && (needs.checks.result == 'success' || (needs.checks.result == 'skipped' && needs.tested.outputs.head != '')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

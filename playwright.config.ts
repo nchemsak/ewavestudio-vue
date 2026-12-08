@@ -8,6 +8,10 @@ export default defineConfig({
 	expect: { timeout: 10_000 },
 	// One test at a time: several tests measure audio timing, which a busy CPU would skew
 	workers: 1,
+	// Lets --shard split the one test file between machines (the Checks run it in three parts
+	// side by side, `--shard=1/3`...: each a third of the tests by count, in file order). With
+	// one worker the tests still run one at a time, in the file's order.
+	fullyParallel: true,
 	forbidOnly: !!process.env.CI,
 	reporter: process.env.CI ? [['list'], ['github']] : 'list',
 	use: {
