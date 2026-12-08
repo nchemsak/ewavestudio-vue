@@ -185,8 +185,19 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   taller, their buttons 70 px wide (56 until PR 149 moved Play into the rail); narrower, they share a row of their own under the knobs; on phones one is under the
   other. Sounds were called Presets until PR 41; the code still calls them presets.
 - A pattern sets the synth lane's pattern only: which steps are on, their velocities, pitches
-  and repeats (ratchets), with no Accent or Slide (item 42). Never the sound, the pads' waves, which steps get noise, the key,
-  tempo, swing, volume or Melody Maker. Its notes are semitones from the key's root in the
+  and repeats (ratchets), and **its rows** (item 49, the maintainer's 9: Accent, Slide and which
+  steps get noise; item 42's patterns had no Accent or Slide, and until item 49 a pattern left the
+  noise steps as they were). Never the sound (**a pattern says where noise goes, the sound whether**:
+  the Noise card stays on or off), the pads' waves, the key, tempo, swing, volume or Melody Maker.
+  **The six's rows** (`library.ts`, a step's letters: A, S, N): **accents** on the downbeats or the
+  idea's loudest hits (Tresillo, Halftime, Bounce, Rolls: steps 1 and 9; Bassline 1, 6 and 13;
+  Breaks the kick on 1 and the snares on 5 and 13); **the odd slide**, always into a higher note on
+  the next step (Halftime's kick on 15 into its octave ghost, Bassline's accented root on 6 into
+  the octave, as an acid line's; the other four have none); **noise** on the backbeat or the
+  off-beats, the pattern's "snare" or "hat" (Tresillo the off-beat ending each 3-3-2, Halftime the
+  snare on 9, Bounce the off-beat stabs, Rolls 5 and 13, Bassline the off-beat eighths, Breaks
+  every snare, the ghosts too); never on step 1, never on every hit. The noise steps count in the
+  lit button's key (`patternKey()`), as Accent and Slide do: a change to a row unlights it. Its notes are semitones from the key's root in the
   pads' octave (`currentDefaultHz`: A3 by default), folded by octaves into the pads' 100–2000
   Hz (`applyPattern()` in `src/lib/patterns/patterns.ts`); off steps get the root, full
   velocity and one hit. The built-in ones (`library.ts`, names and notes a first try, to be
@@ -208,10 +219,17 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   (`euclid()`), started on one of its hits. About half the rolls change the last beat into a
   fill (`FILLS`), which may end an octave or a fifth up and may have a roll (2–4 repeats) off
   the beat; rolls come only there. Step 1 always plays, as the root; the idea's other hits are
-  mostly the root, some octaves and fifths; beats accented, the rest softer. Never more than
-  four empty steps in a row, round the end of the bar too (`longestGap()`, `MAX_GAP`). One undo
+  mostly the root, some octaves and fifths; beats louder, the rest softer. Never more than
+  four empty steps in a row, round the end of the bar too (`longestGap()`, `MAX_GAP`). **Its rows**
+  (item 49), as the six have them: **Accent** on the downbeats (steps 1 and 9, 60 %) or the idea's
+  first hit each time round (every beat for a one-beat idea); **a slide** in `SLIDE_CHANCE` (40 %)
+  of the rolls that have two hits side by side, the second higher (about one roll in nine);
+  **noise** on the backbeat (steps 5 and 13) or the off-beat eighths, whichever the roll has hits
+  on (half the time each first), else on the hits nearest the backbeat (a whole-bar idea can miss
+  both); about two noise steps and two accents a roll. The Noise card is left as it is. One undo
   step, nothing lit. Unit tests check 500 seeded rolls (the idea repeats, the gaps, the fills,
-  variety); a browser test checks the patterns, the dice and undo.
+  variety, the rows); browser tests check the patterns and their rows, the dice and undo, and that
+  Breaks' noise is heard on its snares and not before (the noise stem of an export).
 - Analytics: `pattern_select` with the pattern's id; `pattern_random` for a roll of the dice.
 
 ## Presets (the Sounds box)

@@ -4426,11 +4426,13 @@ test('the dice rolls a new sound, keeps the pattern, lights no preset, and undo 
 	expect(sound(await projectData())).toBe(sound(kick));
 });
 
-test('patterns set the pattern from the key, never the sound, light up, are one undo step; the dice rolls new ones', async ({ page }) => {
+test('patterns set the pattern from the key and its rows, never the sound, light up, are one undo step; the dice rolls new ones', async ({ page }) => {
 	const projectData = async () =>
 		JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
 	const lane = (d: any) => d.instruments.find((l: any) => l.name === 'synth-voice');
-	const sound = (d: any) => JSON.stringify({ synth: d.synth, fx: d.fx, wave: d.selectedWaveform, waves: lane(d).waveforms, transport: d.transport, melody: d.melody });
+	// The sound: everything but the noise steps, which are a pattern's (item 49)
+	const synthSound = (d: any) => ({ ...d.synth, noise: { ...d.synth.noise, mask: null } });
+	const sound = (d: any) => JSON.stringify({ synth: synthSound(d), fx: d.fx, wave: d.selectedWaveform, waves: lane(d).waveforms, transport: d.transport, melody: d.melody });
 	const lit = patternsBox(page).locator('.pt-btn[aria-pressed="true"]');
 	const soundLit = soundsBox(page).locator('.pt-btn[aria-pressed="true"]');
 	await expect(patternsBox(page).locator('.preset-grid .pt-btn')).toHaveText(PATTERNS.map((p) => p.label));
@@ -4454,6 +4456,11 @@ test('patterns set the pattern from the key, never the sound, light up, are one 
 		expect(l.ratchets, p.id).toEqual(p.steps.map((s) => s?.repeats ?? 1));
 		// Notes from the key's root in the pads' octave: A3, 220 Hz
 		l.pitches.forEach((hz: number, i: number) => expect(hz, `${p.id} step ${i + 1}`).toBeCloseTo(noteHz(220, p.steps[i]?.note ?? 0), 6));
+		// Its rows (item 49): Accent, Slide, the noise steps; the Noise card stays off
+		expect(l.accents, p.id).toEqual(p.steps.map((s) => s?.accent === true));
+		expect(l.slides, p.id).toEqual(p.steps.map((s) => s?.slide === true));
+		expect(data.synth.noise.mask, p.id).toEqual(p.steps.map((s) => s?.noise === true));
+		expect(data.synth.noise.enabled, p.id).toBe(false);
 		expect(sound(data), `${p.id} keeps the sound`).toBe(sound(before));
 		await expect(soundLit).toHaveText(['Acid']);
 	}
@@ -4493,7 +4500,9 @@ test('patterns set the pattern from the key, never the sound, light up, are one 
 		const data = await projectData();
 		seen.add(JSON.stringify([lane(data).steps, lane(data).velocities, lane(data).pitches, lane(data).ratchets]));
 		expect(lane(data).steps[0], 'step 1 plays').toBe(true);
-		expect(JSON.stringify(data.synth)).toBe(JSON.stringify(pulse.synth));
+		expect(lane(data).accents[0], 'step 1 accented').toBe(true);
+		expect(data.synth.noise.mask.some(Boolean), 'somewhere for noise').toBe(true);
+		expect(JSON.stringify(synthSound(data))).toBe(JSON.stringify(synthSound(pulse)));
 	}
 	expect(seen.size).toBe(4);
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
@@ -5079,7 +5088,7 @@ test("the Noise strip: which steps get noise; set while the Noise card is off it
 
 // The Synth's rows (the plan's item 42) START
 
-test("the Synth's rows: Accent and Slide strips, a drag one undo step, saved per pattern slot, moved by Shift and Reverse, cleared by a pattern", async ({ page }) => {
+test("the Synth's rows: Accent and Slide strips, a drag one undo step, saved per pattern slot, moved by Shift and Reverse, set by a pattern", async ({ page }) => {
 	const acc = (i: number) => page.getByRole('button', { name: `Accent on step ${i}`, exact: true });
 	const slide = (i: number) => page.getByRole('button', { name: `Slide on step ${i}`, exact: true });
 	const undo = page.getByRole('button', { name: 'Undo', exact: true });
@@ -5141,18 +5150,102 @@ test("the Synth's rows: Accent and Slide strips, a drag one undo step, saved per
 	expect(saved.accents.indexOf(true)).toBe(10);
 	expect(saved.slides.map((x: boolean, i: number) => (x ? i + 1 : 0)).filter(Boolean)).toEqual([11, 12, 13, 14]);
 
-	// A pattern preset sets the pattern: no accents or slides
+	// A pattern preset sets the pattern and its rows (item 49): Tresillo's accents on its two
+	// downbeats, no slides
 	await patternsBox(page).getByRole('button', { name: 'Tresillo', exact: true }).click();
-	await expect(lit('accents')).toHaveCount(0);
+	await expect(lit('accents')).toHaveCount(2);
+	for (const i of [1, 9]) await expect(acc(i)).toHaveAttribute('aria-pressed', 'true');
 	await expect(lit('slides')).toHaveCount(0);
 
-	// A quick flick from step 1 to step 6 in one move: the keys between are set too
-	const f = (await acc(1).boundingBox())!, t = (await acc(6).boundingBox())!;
+	// A quick flick from step 2 to step 7 in one move: the keys between are set too
+	const f = (await acc(2).boundingBox())!, t = (await acc(7).boundingBox())!;
 	await page.mouse.move(f.x + f.width / 2, f.y + f.height / 2);
 	await page.mouse.down();
 	await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2);
 	await page.mouse.up();
-	await expect(lit('accents')).toHaveCount(6);
+	await expect(lit('accents')).toHaveCount(8);
+});
+
+test("item 49: patterns and dice use the rows: a Synth pattern sets Accent, Slide and where noise goes (heard there once the Noise card is on, which it leaves as it is); Drums' patterns and dice roll, ghost and fill, and crash on a cymbal", async ({ page }) => {
+	const data = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const lane = (d: any) => d.instruments.find((i: any) => i.name === 'synth-voice');
+	const marked = (xs: boolean[]) => xs.map((x, i) => (x ? i + 1 : 0)).filter(Boolean);
+	const ribbon = page.getByRole('button', { name: 'Toggle noise' });
+	const noiseKey = (i: number) => page.getByRole('button', { name: `Noise on step ${i}`, exact: true });
+
+	// Halftime with the Noise card off: accents on the kick and snare, a slide up into the last
+	// ghost, noise on the snare; the card stays off, so its strip shows none
+	await patternsBox(page).getByRole('button', { name: 'Halftime', exact: true }).click();
+	await expect(ribbon).toHaveAttribute('aria-pressed', 'false');
+	await expect(page.locator('.synth-strips .rs-strip[data-row="accents"] .rs-key.lit')).toHaveCount(2);
+	await expect(page.getByRole('button', { name: 'Slide on step 15', exact: true })).toHaveAttribute('aria-pressed', 'true');
+	await expect(noiseKey(9)).toHaveAttribute('aria-pressed', 'false');
+	let d = await data();
+	expect(marked(lane(d).accents)).toEqual([1, 9]);
+	expect(marked(lane(d).slides)).toEqual([15]);
+	expect(marked(d.synth.noise.mask)).toEqual([9]);
+	expect(d.synth.noise.enabled).toBe(false);
+	// The card on: the pattern's noise step lights
+	await ribbon.click();
+	await expect(noiseKey(9)).toHaveAttribute('aria-pressed', 'true');
+	await expect(noiseKey(1)).toHaveAttribute('aria-pressed', 'false');
+
+	// Breaks with the card on (it stays on): noise on its snares only, and that's where it's heard
+	await patternsBox(page).getByRole('button', { name: 'Breaks', exact: true }).click();
+	await expect(ribbon).toHaveAttribute('aria-pressed', 'true');
+	d = await data();
+	expect(marked(d.synth.noise.mask)).toEqual([5, 8, 13, 16]);
+	expect(marked(lane(d).accents)).toEqual([1, 5, 13]);
+	const files = unzip((await exportAudio(page, { bars: 1, ending: 'With tail', mix: false, stems: true, midi: false, oneShot: false, normalize: false })).bytes);
+	const noise = files[Object.keys(files).find((n) => n.endsWith('_noise.wav'))!];
+	expect(noise).toBeTruthy();
+	// 120 BPM, a step 0.125 s: steps 1–4 have none, step 5 has
+	const before = wavWindow(noise, 0, 0.45).peak, snare = wavWindow(noise, 0.5, 0.6).peak;
+	expect(snare).toBeGreaterThan(0.005);
+	expect(before).toBeLessThan(snare / 20);
+
+	// The dice: step 1 accented, noise somewhere, the card left on
+	await page.getByRole('button', { name: 'Random Synth pattern', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Accent on step 1', exact: true })).toHaveAttribute('aria-pressed', 'true');
+	await expect(ribbon).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('.synth-strips .rs-strip[data-row="noise"] .rs-key.lit').first()).toBeVisible();
+
+	// Drums: Backbeat's ghost snares and its snare roll ending every 4th bar, Halftime's hat rolls
+	await page.getByRole('button', { name: 'Show Drums' }).click();
+	const drumPatterns = page.getByRole('group', { name: 'Pattern presets · Drums' });
+	const cell = (n: string, i: number) => page.getByRole('button', { name: `${n}, step ${i}`, exact: true });
+	await drumPatterns.getByRole('button', { name: 'Backbeat', exact: true }).click();
+	await expect(drumPatterns.getByRole('button', { name: 'Backbeat', exact: true })).toHaveAttribute('aria-pressed', 'true');
+	for (const i of [8, 12]) await expect(cell('Snare', i).locator('.dm-ghost')).toHaveCount(1);
+	for (const i of [14, 15, 16]) await expect(cell('Snare', i).locator('.dm-bars i')).toHaveCount(4);
+	await expect(cell('Snare', 16).locator('.dm-bars i.lit')).toHaveCount(1);
+	await expect(cell('Snare', 16).locator('.dm-x')).toHaveText('×2');
+	await drumPatterns.getByRole('button', { name: 'Halftime', exact: true }).click();
+	await expect(cell('Hat', 8).locator('.dm-x')).toHaveText('×2');
+	await expect(cell('Hat', 16).locator('.dm-x')).toHaveText('×3');
+	d = await data();
+	const rows = d.drums.lane.rows;
+	expect(rows[3].repeats[7]).toBe(2);
+	expect(rows.every((r: any) => r.chances === undefined), 'never a Chance').toBe(true);
+
+	// The dice: on the factory kit (a Tom in slot 3) never a crash; with Sub's Open hat there, a
+	// crash on bar 1 of 4 now and then (four in ten rolls)
+	const dice = page.getByRole('button', { name: 'Random Drums pattern', exact: true });
+	for (let k = 0; k < 8; k++) {
+		await dice.click();
+		await expect(cell('Tom', 1).locator('.dm-bars')).toHaveCount(0);
+	}
+	await page.getByRole('group', { name: 'Sound presets · Drums' }).getByRole('button', { name: 'Sub', exact: true }).click();
+	let crashed = false;
+	for (let k = 0; k < 30 && !crashed; k++) {
+		await dice.click();
+		crashed = (await cell('Open hat', 1).locator('.dm-bars i').count()) === 4;
+	}
+	expect(crashed, 'a crash on bar 1 of 4 in 30 rolls').toBe(true);
+	await expect(cell('Open hat', 1)).toHaveAttribute('aria-pressed', 'true');
+	await expect(cell('Open hat', 1).locator('.dm-bars i').first()).toHaveClass(/lit/);
+	d = await data();
+	expect(d.drums.lane.rows.every((r: any) => r.chances === undefined), 'never a Chance').toBe(true);
 });
 
 // A project whose Synth lane is A3 everywhere, every step off, no accent or slide, changed by
