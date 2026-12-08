@@ -10650,7 +10650,7 @@ test('Drift\'s Wave ↔ particle: a mini knob and Fine | Drops under the swarm\'
 	await expect(knob).toHaveAttribute('aria-valuetext', 'Off: a wave');
 	// The knob card is the size it was
 	const card = await page.locator('.df-knobcard').boundingBox();
-	await page.getByRole('button', { name: /Rise/ }).first().click();
+	await pick(page.getByRole('group', { name: 'Pattern presets · Drift', exact: true }), 'Rise');
 	await page.waitForTimeout(SETTLED);
 	await expect(page.locator('.df-line').first()).not.toHaveAttribute('style', /dasharray/);
 	await knob.focus();
