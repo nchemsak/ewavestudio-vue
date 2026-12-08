@@ -309,8 +309,9 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   doesn't** (until then a sample note ended at Attack + Decay like the oscillators', so a
   recording longer than 420 ms was cut by the default Decay). Lower plays that share (5 % at
   least), fading over its last 35 % (`SAMPLE_LENGTH_FADE`), as a gate closing; the picture
-  shades the part left out, and the strip's caption reads "40% · 330 ms" (on A3) while it
-  turns. `sampleSpan()` / `sampleNoteTimes()` / `applySampleEnvelope()` in `sample.ts` time the
+  shades the part left out, and the knob's title and screen-reader text say "40% · 330 ms" (on
+  A3). No readout while it turns (item 48): until then the strip's caption read it while it
+  turned, and the picture, whose left edge follows the caption's width, jumped about. `sampleSpan()` / `sampleNoteTimes()` / `applySampleEnvelope()` in `sample.ts` time the
   note for both engines (unit-tested); a ratchet's hit still ends it sooner. With the envelope
   switched off the attack is instant. Saved as `synth.sampleLength` (0.05–1; a project saved
   before gets 1). It goes with the recording: a sound preset keeps it (`soundKey()` leaves it

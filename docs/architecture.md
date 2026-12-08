@@ -261,11 +261,17 @@ src/composables/useMediaQuery.ts  A media query as a ref (Play and REC in the ra
 src/assets/styles/       _bootstrap-custom.scss (the Bootstrap parts in use, then main.scss),
                          and all global SCSS (themes are in _themes.scss, the buttons' look in
                          _hardware.scss: see "Buttons" under Conventions). _sequencer.scss and
-                         _keyboard.scss are not built (main.scss doesn't load them)
-public/images/           Background textures/GIFs referenced from SCSS via ../images/
-                         (circleWave.gif and retroSpeaker.gif only from the unbuilt _sequencer.scss)
-public/manifest.json, public/icons/  The web app manifest and its icons (the sun from
-                         src/assets/eWaveLogo1.png: 192, 512, maskable 512, iPhone 180)
+                         _keyboard.scss, never built, went in item 48
+src/assets/eWaveLogo.webp  The top bar's logo, at twice the size shown (120 × 88, 6 kB; item 48:
+                         a 995 × 727 PNG of 441 kB until then, eWaveLogo1.png, in git history)
+public/images/           Background textures referenced from SCSS via ../images/
+                         (black-thread.png; circleWave.gif and retroSpeaker.gif, used only by the
+                         unbuilt _sequencer.scss, went in item 48)
+public/manifest.json, public/icons/  The web app manifest and its icons (the sun from the logo's
+                         original, src/assets/eWaveLogo1.png in git history: 192, 512, maskable
+                         512, iPhone 180)
+public/preview.jpg       A link's preview picture (index.html's og:image; see "Deploy"), made by
+                         scripts/render-preview.mjs
 scripts/render-drum-kit.mjs  Renders the Drums kit (run by hand; see "The Drums machine")
 scripts/drum-recipes.js  The recipes of the kit's sounds since PR 135, played in Chromium by it
 scripts/audition-quantum/  The quantum sounds' audition page (item 36): sources, the app's renders, candidates

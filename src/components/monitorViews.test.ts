@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { specRowHz, risingZero, xyPoint, SPEC_LOW_HZ, SPEC_HIGH_HZ } from './monitorViews';
+import { specRowHz, specHzRow, risingZero, xyPoint, scopeGrid, SPEC_LOW_HZ, SPEC_HIGH_HZ, SPEC_GRID_HZ, GRID_ALPHA } from './monitorViews';
 
 describe("the machine rail's monitor (PR 108)", () => {
 	it('the spectrogram runs 40 Hz to 10 kHz, log, low at the bottom', () => {
@@ -49,5 +49,40 @@ describe('the XY scope (item 31)', () => {
 		const [x, y] = xyPoint(5, -5, W, H);
 		expect(x).toBe(W - 3);
 		expect(y).toBe(H - 3);
+	});
+});
+
+describe("the rail's resting pictures (item 48)", () => {
+	it("the scope's graticule divides it in eight across, with the half-height lines", () => {
+		const W = 320, H = 60;
+		const { xs, ys } = scopeGrid(W, H);
+		expect(xs).toHaveLength(7);
+		expect(xs[3]).toBe(160.5); // the middle line, on a pixel's centre
+		for (const x of xs) expect(x % 1).toBe(0.5);
+		// one above the centre, one below, the same distance away, inside the trace's reach
+		expect(ys).toHaveLength(2);
+		expect(ys[0]).toBeLessThan(H / 2);
+		expect(ys[1]).toBeGreaterThan(H / 2);
+		expect(Math.abs(H / 2 - ys[0] - (ys[1] - H / 2))).toBeLessThanOrEqual(1);
+		expect(ys[0]).toBeGreaterThan(3);
+	});
+
+	it("the spectrogram's lines sit on the rows of 100 Hz and 1 kHz", () => {
+		const rows = 120;
+		expect(SPEC_GRID_HZ).toEqual([100, 1000]);
+		for (const hz of SPEC_GRID_HZ) {
+			const row = specHzRow(hz, rows);
+			expect(row).toBeGreaterThanOrEqual(0);
+			expect(row).toBeLessThan(rows);
+			// the row's own frequency is within half a row of it
+			expect(specRowHz(row - 0.5, rows)).toBeGreaterThan(hz);
+			expect(specRowHz(row + 0.5, rows)).toBeLessThan(hz);
+		}
+		expect(specHzRow(1000, rows)).toBeLessThan(specHzRow(100, rows)); // higher is up
+	});
+
+	it('is faint: it never competes with the sound', () => {
+		expect(GRID_ALPHA).toBeGreaterThan(0);
+		expect(GRID_ALPHA).toBeLessThanOrEqual(0.2);
 	});
 });

@@ -234,7 +234,7 @@
 						<a class="topbar-home" href="/" title="Return to Ephemeral Wave"
 							:target="pwa.state.standalone ? '_blank' : undefined"
 							:rel="pwa.state.standalone ? 'noopener' : undefined">
-							<img class="topbar-logo" src="../assets/eWaveLogo1.png" alt="Ephemeral Wave: return to the main site">
+							<img class="topbar-logo" src="../assets/eWaveLogo.webp" width="60" height="44" alt="Ephemeral Wave: return to the main site">
 						</a>
 					</template>
 					<!-- The gear: Theme and MIDI (SettingsMenu.vue; PR 92, option A of three mockups).

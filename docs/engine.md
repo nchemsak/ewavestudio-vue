@@ -17,6 +17,13 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   Maker's playhead `barPosition`, and for Record a take `output` and `outputDelay` (PR 149). A new sound setting is passed in here (see "If you add a parameter").
 - One `AudioContext` is created when `useLiveEngine` runs. It is resumed on the first Play
   click.
+- **The iPhone's silent switch** (item 48; `src/audio/audioSession.ts`): just before the context
+  is made, the page sets `navigator.audioSession.type` to `'playback'` (the Audio Session API,
+  Safari 16.4+; other browsers have none and are left alone). Safari's default treats Web Audio
+  as "ambient", which the silent switch mutes, so with it on the app played nothing. While the
+  microphone records a sample it's `'play-and-record'`, then `'playback'` again
+  (`useSampleRecorder.ts`). A browser test checks the order with a stand-in API (Chromium has
+  none); on a real iPhone, check by ear with the switch on.
 - Graph: per-note synth voices → drive (dry + shaper → tone → [bit crusher] → `driveSum`).
   From `driveSum` two paths run in parallel: delay (dry + wet, with a feedback loop and tone
   filters; the plain delay or the ping-pong one, each with its own send) and a reverb send

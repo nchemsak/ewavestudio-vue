@@ -22,6 +22,17 @@ lists the other files.
   squeezed the low notes into its bottom rows), each frequency in its pad's colour (see "Pad and spectrogram colours").
   They draw only while something sounds (playing, or a note in the last 1.5 s:
   `viewSource.active`); at rest the scope is a flat line and the spectrogram keeps its picture.
+- **Their resting pictures** (item 48): until then both were empty strips until something
+  played, and at a first visit the rail's top looked broken. Each now has a faint graticule
+  (`GRID_ALPHA`, 0.16 of the ink, as faint as the XY view's guides), dotted: the scope's seven
+  lines across, dividing it in eight, and the lines at half its reach above and below the centre
+  (`scopeGrid()`); the spectrogram's lines at 100 Hz and 1 kHz (`SPEC_GRID_HZ`, `specHzRow()`,
+  the inverse of `specRowHz()`), a dot every third column, drawn into each column as it scrolls
+  in, so they run on under the sound and the sound covers them. Drawn once at rest, like the flat
+  line: nothing more to draw each frame. Tests: `monitorViews.test.ts` (where the lines sit, and
+  that they're faint) and the browser test "the machine rail: its screens draw…" (each screen
+  shows its resting picture before Play, the spectrogram's never brighter than faint, and
+  playing changes both).
 - **The XY scope** (PR 148, the plan's item 31): a click on the scope (a `role="switch"` button,
   "XY scope") switches it between the wave and **XY**: the left channel across, the right up
   (`xyPoint()` in `monitorViews.ts`, unit-tested), each to its own half of the screen through one
