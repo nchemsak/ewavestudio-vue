@@ -65,7 +65,7 @@ They moved there word for word in PR 164; nothing was dropped.
 | docs/melody-maker.md | Melody Maker | the Melody Maker |
 | docs/midi-and-keys.md | MIDI; MIDI learn; Keyboard shortcuts | MIDI, shortcuts |
 | docs/phone.md | Phone mode | phone mode |
-| docs/play-view.md | The Play view; Design tokens | the Play view, Simple and Full, the tokens |
+| docs/play-view.md | The Play view; The Play view's pages; Design tokens | the Play view, Simple and Full, its pages, the tokens |
 | docs/projects.md | Saving / projects; Undo / redo | saving, a saved setting, share links, undo |
 | docs/export.md | Export audio | Export audio |
 | docs/conventions.md | Code; Themes and colours; Buttons; Bootstrap and assets; Knobs; Layout; Analytics; Dead code | the look, a layout, a button, a knob |
@@ -371,27 +371,11 @@ tour in December if there's time, the ten lessons in v3; **no feature removed no
 used them yet; the Play view shows the essentials and the break's use decides what v3 drops); no
 refactoring before the break (splitting `DrumSequencer.vue` waits for v3). If one of these turns
 out to be a no, it changes its item. Items 46–58, one PR each, in this order (55 and 57 only if
-there's time); item 46 was PR 163, item 47 PR 164, item 48 PR 165, item 49 PR 166, item 50 PR 167.
+there's time); item 46 was PR 163, item 47 PR 164, item 48 PR 165, item 49 PR 166, item 50 PR 167,
+item 51 PRs 168 and 169.
 
 Next, in this order:
 
-51. **The Play view: the Simple view on the desktop, and the tablet layout** (mockups first,
-    then two or three PRs; the month's main piece). An iPad gets the desktop layout with tabs:
-    held sideways (1180 × 820) the page is 1,449 px tall, so the first screen ends at the Sound
-    tabs, with 26 px mini knobs where a finger wants 44. Built from phone mode's parts:
-    landscape first (the pads on the left, the machine's page on the right, Play and the big dice
-    always in view), stacked when upright; the default on tablets, **Simple | Full** in the
-    desktop's top bar (remembered), phone mode its small sibling. With design tokens from its
-    first line (a type scale with nothing under 10 px: 114 of the desktop's 255 pieces of text
-    are under it today, 26 sizes at once; spacing, three radii, three elevations, colours in OKLCH
-    with `color-mix()`); the Full view comes onto them in v3. For every beginner: a pad tapped
-    while stopped plays its sound, icons over words, Undo always in view. The advanced controls
-    stay in the Full view only (Wave ↔ particle and its Drops, REV's swells, Pulse's 1/32, PHONE,
-    the XY scope, Keep as drum, MIDI learn, Strike and Lift, drum Chance and Every, Pattern
-    Tools). Mockups at 1180 × 820, 1133 × 744, 820 × 1180, 1366 × 1024 and 1600. **Part 1 was
-    PR 168** (option C, the pads four by four: the view, Simple | Full, its Pads page and
-    transport on the tokens; docs/play-view.md); next, part 2: its Sound, Mod, FX and Key pages
-    for a finger, the advanced controls left to the Full view.
 52. **Drift's Sound section** (the maintainer's 6; mockups first, two or three layouts, the same
     size as today): rebuilt from the Synth's cards' parts: **Chord** (Octave and Voicing, a small
     screen of the voiced notes), **Swarm** (its screen, with Voices, Drift, Wave and Wave ↔

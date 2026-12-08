@@ -1,0 +1,801 @@
+// The Play view's Sound, Mod, FX and Key pages (the plan's item 51, part 2; option C of three
+// mockups, "rows, as a rack", grouped after the maintainer's notes: docs/play-view.md). The same
+// panels as phone mode's pages (DrumSequencer.vue's slots), laid out for a finger: every card a
+// row across the page, every group as big as what's in it, its knobs close together, the room
+// left over around the groups. The tokens (--fs-*, --sp-*, --r-*, --c-*, --touch, --row, --knob)
+// are .pv's (PhoneLayout.vue). Global, not scoped: it reaches into the cards' own parts.
+// DrumSequencer.vue imports it after its components, so it wins their ties; nested in .pv, it
+// beats DrumSequencer's own phone mode rules.
+
+.pv {
+// ── Every page: a grid filling its frame ──
+.pv-page {
+    --pv-knob: 52px;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    gap: var(--sp-2);
+}
+.pv-page .module > .pt-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+}
+.pv-page .pt-card {
+    border-radius: var(--r-2);
+}
+
+// The knobs: 52 px (44 is a finger), their words and values readable
+.pv-page .knob-wrapper.knob-mini,
+.pv-page .knob-wrapper.knob-small,
+.pv-page .knob-wrapper.knob-medium {
+    width: var(--pv-knob);
+}
+.pv-page .sp-mini > span:not(.custom-tooltip) {
+    font-size: var(--fs-2);
+    letter-spacing: .04em;
+}
+.pv-page .sp-minis {
+    gap: var(--sp-1) var(--sp-2);
+}
+// The screens: titles at 12, readouts at 10, grips a finger can see
+.pv-page .sp-title {
+    font-size: var(--fs-2);
+    left: 8px;
+    top: 8px;
+}
+.pv-page .sp-title.right {
+    left: auto;
+    right: 8px;
+}
+.pv-page .sp-title small {
+    font-size: var(--fs-1);
+}
+.pv-page .sp-hint {
+    font-size: var(--fs-1);
+    top: 8px;
+    right: 8px;
+}
+.pv-page .sp-handle {
+    width: 22px;
+    height: 22px;
+    margin: -11px 0 0 -11px;
+}
+.pv-page .sp-pad {
+    border-radius: var(--r-1);
+}
+// Keys: 44 px tall, words at 12
+.pv-page .sp-key {
+    height: var(--touch);
+    border-radius: var(--r-1);
+    font-size: var(--fs-2);
+    letter-spacing: .06em;
+}
+.pv-page .sp-keys {
+    gap: var(--sp-1);
+}
+// Scatter, and the VEL switch beside Filter's knobs: a finger's height
+.pv-page .sp-pill,
+.pv-page .pill-switch {
+    --hw-led-size: 6px;
+    height: var(--touch);
+    padding: 0 var(--sp-2);
+    border-radius: var(--r-1);
+    font-size: var(--fs-1);
+}
+.pv-page .sp-face {
+    gap: var(--sp-3);
+    padding: var(--sp-1) var(--sp-3);
+    align-items: center;
+}
+.pv-page .sp-card {
+    padding: var(--sp-1) var(--sp-3) !important;
+}
+.pv-page .sp-body {
+    gap: var(--sp-3);
+    align-items: center;
+}
+.pv-page .sp-unit .sp-body {
+    align-items: stretch;
+}
+
+// ── The Synth's Sound page: five rows (Envelope, Pitch, Filter, FM, Unison), each its name, its
+//    screen, its keys, its knobs in a row ──
+.pv-rows {
+    display: grid;
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+    gap: var(--sp-2);
+    min-height: 0;
+}
+.pv-row {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    border-radius: var(--r-2);
+    overflow: hidden;
+    background: var(--pt-surface-1);
+}
+.pv-row > .module {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+}
+.pv-row .pt-card {
+    border-radius: 0;
+    box-shadow: none;
+}
+// The row's name on its left (FM's and Unison's ribbons the same: a word across, the LED over it)
+.pv-name,
+.pv-page .sp-ribbon {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: var(--sp-2);
+    width: 104px;
+    padding: 0 var(--sp-3);
+    font: 700 var(--fs-2) Cousine, ui-monospace, monospace;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--c-text);
+    background: linear-gradient(180deg, var(--pt-surface-3, #26263a), var(--pt-surface-1, #151522));
+}
+.pv-page .sp-ribbon-led {
+    position: static;
+    width: 10px;
+    height: 10px;
+    margin: 0;
+}
+.pv-page .sp-ribbon-label {
+    writing-mode: horizontal-tb;
+    transform: none;
+    font-size: var(--fs-2);
+    letter-spacing: .1em;
+}
+.pv-page .sp-pad {
+    align-self: stretch;
+}
+.pv-page .sp-minis,
+.pv-page .sp-minis.four {
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    grid-template-rows: auto;
+    align-items: center;
+}
+.pv-page .sp-screencol {
+    flex-direction: row;
+    align-self: stretch;
+    align-items: center;
+}
+.pv-page .sp-screencol .sp-pad {
+    align-self: stretch;
+}
+.pv-page .sp-keys {
+    flex: 0 0 44%;
+}
+// The row's name says what it is: the screen keeps its numbers only
+.pv-rows .sp-title {
+    font-size: 0;
+}
+.pv-rows .sp-title small {
+    margin: 0;
+    font-size: var(--fs-1);
+}
+
+// ── The Pads page's waves (the Synth's; PhoneLayout.vue places them under Edit): the eight
+//    tiles (the desktop's, with their pictures) four by two, Random beside them, the Sample strip ──
+.pv-waves {
+    height: 100%;
+    display: grid;
+    gap: var(--sp-2);
+    padding: var(--sp-2);
+    border-radius: var(--r-2);
+    background: var(--c-well);
+    min-height: 0;
+    min-width: 0;
+}
+.pv-wtiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.2fr);
+    grid-template-rows: repeat(2, var(--touch));
+    gap: var(--sp-1);
+    min-height: 0;
+    min-width: 0;
+}
+.pv-wtile {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+}
+.pv-wtile .wave-btn {
+    --w: 100%;
+    height: 100%;
+    min-height: var(--touch);
+    justify-content: center;
+    padding: 2px;
+    border-radius: var(--r-1);
+}
+.pv-wtile .wave-svg {
+    width: auto;
+    height: auto;
+    flex: 1 1 0;
+    min-height: 0;
+    max-width: min(36px, 80%);
+    aspect-ratio: 1;
+}
+.pv-wtile .wave-label {
+    display: none;
+}
+.pv-rtile {
+    grid-column: 5;
+    grid-row: 1 / span 2;
+}
+.pv-rtile > * {
+    flex: 1;
+}
+.pv-rtile .wave-label {
+    display: block;
+    font-size: var(--fs-1);
+}
+.pv-waves .st-strip.pv-wsample {
+    height: var(--row);
+    margin: 0;
+    min-width: 0;
+}
+.pv-waves :is(.rw-label, .st-label) {
+    font-size: var(--fs-1);
+}
+// REC: a finger's reach around the dot, the button as it looks
+.pv-waves .st-rec::after {
+    content: '';
+    position: absolute;
+    inset: -11px;
+    border-radius: 50%;
+}
+// A small tablet sideways (under 700 px tall): the Sample strip a finger's height, so the box
+// fits under Edit (the four knobs give it their place: PhoneLayout.vue)
+@media (max-height: 700px) and (orientation: landscape) {
+    .pv-waves .st-strip.pv-wsample {
+        height: var(--touch);
+    }
+}
+// Upright: a row across under the pads, the eight and Random, then the Sample strip
+@media (orientation: portrait) {
+    .pv-waves {
+        grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+        align-items: center;
+    }
+    .pv-wtiles {
+        grid-template-columns: repeat(8, minmax(0, 1fr)) minmax(0, 1.3fr);
+        grid-template-rows: var(--row);
+    }
+    .pv-rtile {
+        grid-column: auto;
+        grid-row: auto;
+    }
+}
+// Upright and under 1100 px tall (the four knobs give the waves their place: PhoneLayout.vue):
+// the tiles and the Sample strip a finger's height, so the pads stay one too; Random its die
+// (its name stays its aria-label)
+@media (orientation: portrait) and (max-height: 1099.98px) {
+    .pv-wtiles {
+        grid-template-rows: var(--touch);
+    }
+    .pv-waves .rw-label {
+        display: none;
+    }
+    .pv-waves .st-strip.pv-wsample {
+        height: var(--touch);
+    }
+}
+
+// ── The Synth's Mod page: the LFO, then Noise as tall as what's in it; the ribbons as the
+//    Sound page's names ──
+.pv-page.pv-mod {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-content: stretch;
+}
+.pv-page.pv-mod > .module {
+    min-height: 0;
+}
+.pv-page.pv-mod .pt-btn,
+.pv-page.pv-mod .lv button:not(.lv-ribbon),
+.pv-page.pv-mod .noise-group button {
+    min-height: var(--touch);
+    font-size: var(--fs-2);
+}
+.pv-page.pv-mod .knob-wrapper {
+    width: var(--pv-knob) !important;
+}
+.pv-page.pv-mod .pt-section-title,
+.pv-page.pv-mod .knob-label {
+    font-size: var(--fs-2) !important;
+}
+.pv-page.pv-mod :is(.lv-ribbon, .noise-ribbon) {
+    width: 104px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: var(--sp-2);
+    padding: 0 var(--sp-3);
+}
+.pv-page.pv-mod :is(.lv-ribbon-led, .noise-ribbon-led) {
+    position: static;
+    margin: 0;
+}
+.pv-page.pv-mod :is(.lv-ribbon-label, .noise-ribbon-label) {
+    writing-mode: horizontal-tb;
+    transform: none;
+    font-size: var(--fs-2);
+    letter-spacing: .1em;
+}
+// The LFO's knobs bigger, its keys under them, in the middle of their column
+.pv-page.pv-mod .lv-controls {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.pv-page.pv-mod .lfo-knobs .knob-wrapper {
+    width: 64px !important;
+}
+.pv-page.pv-mod .noise .pt-collapse-body {
+    padding: var(--sp-2) 0;
+}
+.pv-page.pv-mod .noise-main {
+    justify-content: start;
+    column-gap: var(--sp-5);
+}
+.pv-page.pv-mod .noise-main .knob-wrapper {
+    width: 60px !important;
+}
+.pv-page.pv-mod .mask-col {
+    max-width: 560px;
+}
+// The screen's readouts and the jacks' names at the scale's smallest, 10 px
+.pv-page.pv-mod :is(.lv-read, .lv-read-more, .lv-lab) {
+    font-size: var(--fs-1);
+}
+
+// ── FX: the four pedals in the Full view's shape (118 × 183), at most 220 × 340 (the maintainer:
+//    "not stretched"), a row in the middle of the page; knobs 60 px, the treadle 72 px tall ──
+.pv-page.pv-fx {
+    --pv-knob: 60px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 220px)) !important;
+    grid-template-rows: auto;
+    align-items: stretch !important;
+    justify-content: center !important;
+    align-content: center !important;
+    gap: var(--sp-3) !important;
+}
+.pv-page.pv-fx > * {
+    min-width: 0;
+    min-height: 0;
+}
+.pv-page.pv-fx .knob-group,
+.pv-page.pv-fx .knob-stack {
+    width: 100%;
+    height: auto;
+}
+.pv-page.pv-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal) {
+    width: 100%;
+    height: auto !important;
+    aspect-ratio: 118 / 183;
+    max-height: 340px;
+}
+.pv-page.pv-fx .knob-wrapper {
+    width: var(--pv-knob) !important;
+}
+.pv-page.pv-fx .knob-label {
+    font-size: var(--fs-1) !important;
+    width: auto !important;
+}
+.pv-page.pv-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal) .footswitch {
+    height: 72px !important;
+}
+.pv-page.pv-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal) .panel-top {
+    padding-bottom: 90px !important;
+}
+// With the treadle 72 px tall, the lo-fi pedal's window (its reels) over it, not under it
+.pv-page.pv-fx .tape-pedal.is-pedal .panel-seam {
+    bottom: 90px !important;
+}
+.pv-page.pv-fx .tape-pedal.is-pedal .panel-top {
+    padding-bottom: 122px !important;
+}
+// The little switches for a finger: PING PONG and CRUSH (PedalSwitch.vue) a bigger lever over
+// 10 px words; TAPE | VINYL and PHONE (TapeEffect.vue) bigger words and slots
+.pv-page.pv-fx .pedal-switch {
+    width: 56px;
+    min-height: var(--touch);
+    gap: 3px;
+    padding: 4px 0;
+}
+.pv-page.pv-fx .ps-slot {
+    width: 15px;
+    height: 25px;
+    border-radius: 8px;
+}
+.pv-page.pv-fx .ps-lever {
+    left: 2.5px;
+    top: 13px;
+    width: 10px;
+    height: 10px;
+}
+.pv-page.pv-fx .pedal-switch.on .ps-lever {
+    top: 2px;
+}
+.pv-page.pv-fx .ps-label {
+    font-size: var(--fs-1);
+}
+.pv-page.pv-fx .tape-pedal.is-pedal .ms-word {
+    font-size: var(--fs-1);
+    padding: 8px;
+}
+.pv-page.pv-fx .tape-pedal.is-pedal .ms-slot {
+    width: 30px;
+    height: 15px;
+    margin: 8px 0;
+    border-radius: 8px;
+}
+.pv-page.pv-fx .tape-pedal.is-pedal .ms-lever {
+    top: 2.5px;
+    left: 2.5px;
+    width: 10px;
+    height: 10px;
+}
+.pv-page.pv-fx .tape-pedal.is-pedal.mode-vinyl .mode-switch:not(.phone-switch) .ms-lever,
+.pv-page.pv-fx .tape-pedal.is-pedal .phone-switch:not(.on) .ms-lever {
+    left: 17.5px;
+}
+// Upright: the pedals two by two, which fills the page better than a row of four
+@media (orientation: portrait) {
+    .pv-page.pv-fx {
+        grid-template-columns: repeat(2, minmax(0, 220px)) !important;
+        gap: var(--sp-4) var(--sp-5) !important;
+    }
+}
+
+// ── Key: the Melody Maker, its keys for a finger; as tall as its keyboard and settings, the keys
+//    no taller than 3.5 × their width (the Full view's are 1.8), at most 320 px; the card at
+//    most 1200 wide, in the middle of the page ──
+.pv-page.pv-key {
+    justify-content: center;
+    align-content: center;
+    grid-template-columns: minmax(0, 1200px);
+    grid-template-rows: auto;
+}
+.pv-page.pv-key .pt-seg .pt-seg-btn {
+    min-height: var(--touch);
+    font-size: var(--fs-2);
+}
+.pv-page.pv-key .melody-maker .mm-step {
+    width: var(--touch);
+    height: var(--touch);
+    font-size: var(--fs-4);
+}
+.pv-page.pv-key .melody-maker .mm-step-name {
+    height: var(--touch);
+    font-size: var(--fs-3);
+}
+.pv-page.pv-key .melody-maker .mm-gen-bar {
+    height: var(--touch);
+    font-size: var(--fs-4);
+}
+.pv-page.pv-key .melody-maker .mm-toggle {
+    min-height: 36px;
+    font-size: var(--fs-2);
+}
+.pv-page.pv-key .pt-title {
+    font-size: var(--fs-4) !important;
+}
+.pv-page.pv-key .melody-maker.is-compact > .mm-card {
+    grid-template-rows: auto auto auto auto;
+}
+.pv-page.pv-key .melody-maker.is-compact .mm-kb-wrap .mm-field {
+    flex: none;
+}
+.pv-page.pv-key .melody-maker.is-compact .mm-kb {
+    flex: none;
+    height: auto;
+    aspect-ratio: 2;
+    max-height: 320px;
+}
+.pv-page.pv-key .mm-screen {
+    min-height: 0;
+}
+.pv-page.pv-key :is(.mm-caret, .mm-read) {
+    font-size: var(--fs-1);
+}
+// Upright: the keyboard and its settings across the page, then the screen and Generate (side by
+// side, a narrow tablet's black keys were 22 px wide); the keyboard and the screen share the
+// height left, the keys still at most 320 px tall
+@media (orientation: portrait) {
+    .pv-page.pv-key {
+        grid-template-rows: minmax(0, 1fr);
+    }
+    .pv-page.pv-key .melody-maker.is-compact > .mm-card {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) auto auto minmax(90px, .6fr) auto;
+        grid-template-areas: "kb" "scale" "body" "screen" "gen";
+    }
+    .pv-page.pv-key .melody-maker.is-compact .mm-kb-wrap .mm-field {
+        flex: 1 1 0;
+        min-height: 0;
+    }
+    .pv-page.pv-key .melody-maker.is-compact .mm-kb {
+        flex: 1 1 0;
+        min-height: 0;
+        aspect-ratio: auto;
+    }
+}
+
+// ── Bass: the wave keys and the screen, then Filter, Note and Mix as three groups side by side,
+//    each as big as what's in it (its caption over its knobs) ──
+.pv-page.pv-bass {
+    --pv-knob: 60px;
+    grid-template-columns: minmax(96px, .35fr) minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "osc big" "knobs knobs" !important;
+}
+.pv-page.pv-bass :is(.bs-kcap, .bs-kval, .knob-label) {
+    font-size: var(--fs-2) !important;
+}
+.pv-page.pv-bass .bass-sound :is(.bs-read, .bs-tile span) {
+    font-size: var(--fs-1);
+}
+// Its wave keys a key's height, the Sub knob under them, the three in the middle of their column
+.pv-page.pv-bass .bs-tiles {
+    grid-template-rows: var(--row) var(--row) auto !important;
+    align-content: center;
+}
+.pv-page.pv-bass .bs-subtile {
+    padding: var(--sp-2) 0;
+}
+// The three groups in a row in the middle (wrapping on a narrow tablet upright); BassSound's own
+// compact rule stacks them
+.pv-page.pv-bass .bass-sound.compact .bs-knobcard {
+    display: flex !important;
+    flex-flow: row wrap !important;
+    justify-content: center;
+    align-items: stretch;
+    gap: var(--sp-3) !important;
+    padding: var(--sp-2) !important;
+}
+.pv-page.pv-bass :is(.bs-kgroup, .pl-mix) {
+    flex: none;
+    display: grid;
+    grid-template-rows: auto auto;
+    justify-items: center;
+    align-content: center;
+    gap: var(--sp-1);
+    padding: var(--sp-2) var(--sp-4) var(--sp-3);
+    border-radius: var(--r-1);
+    background: var(--c-well);
+}
+.pv-page.pv-bass .bs-kcap {
+    flex: none;
+    width: auto;
+    justify-self: start;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+.pv-page.pv-bass .bs-kgrid {
+    grid-template-columns: repeat(3, auto);
+    gap: var(--sp-4);
+}
+.pv-page.pv-bass .pl-mix .pl-mix-knobs {
+    gap: var(--sp-4);
+}
+// A small tablet sideways (under 700 px tall): the knobs 52 px and closer, so the three groups
+// stay in one row and the wave keys keep their room
+@media (max-height: 700px) and (orientation: landscape) {
+    .pv-page.pv-bass {
+        --pv-knob: 52px;
+    }
+    .pv-page.pv-bass :is(.bs-kgrid, .pl-mix .pl-mix-knobs) {
+        gap: var(--sp-3);
+    }
+    .pv-page.pv-bass .bs-tiles {
+        grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto !important;
+    }
+}
+
+// ── Drums: a row a slot, its name, its hit, its knobs; the Mix row under them ──
+.pv-page.pv-drums {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "slots";
+}
+.pv-page.pv-drums .ds-slots {
+    height: 100%;
+    min-height: 0;
+    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: repeat(4, minmax(0, 1fr)) auto;
+}
+.pv-page.pv-drums .dsl {
+    display: grid !important;
+    grid-template-columns: 220px minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+    gap: var(--sp-3);
+}
+.pv-page.pv-drums .dsl-screen {
+    height: 100%;
+}
+.pv-page.pv-drums .dsl-mix {
+    display: flex !important;
+}
+.pv-page.pv-drums .pl-dmix {
+    flex-direction: row;
+    gap: var(--sp-4);
+}
+.pv-page.pv-drums .dsl-head {
+    min-height: var(--touch);
+}
+.pv-page.pv-drums :is(.dsl-arr, .dsl-val) {
+    min-height: var(--touch);
+    font-size: var(--fs-3);
+}
+.pv-page.pv-drums :is(.dsl-k i, .dsl-k b, .dsl-read, .dsl-caret, .bs-kcap) {
+    font-size: var(--fs-1);
+}
+// The slot's arrows a finger wide; its LED a little bigger, a finger's reach around it
+.pv-page.pv-drums .dsl-arr {
+    width: 32px;
+}
+.pv-page.pv-drums .dsl-led {
+    position: relative;
+    width: 14px;
+    height: 14px;
+}
+.pv-page.pv-drums .dsl-led::after {
+    content: '';
+    position: absolute;
+    inset: -16px -10px;
+}
+.pv-page.pv-drums .knob-label {
+    font-size: var(--fs-2) !important;
+}
+
+// ── Drift: the swarm's screen, then its groups (Tone, Fades, Chord, Swarm, Mix) as boxes the
+//    size of what's in them, in rows in the middle ──
+.pv-page.pv-drift {
+    --pv-knob: 60px;
+}
+.pv-page.pv-drift :is(.df-kcap, .df-kval, .knob-label, .sp-key) {
+    font-size: var(--fs-2) !important;
+}
+.pv-page.pv-drift :is(.df-read, .df-read b) {
+    font-size: var(--fs-1);
+}
+.pv-page.pv-drift .drift-sound.compact {
+    grid-template-rows: minmax(0, 1fr) auto;
+}
+.pv-page.pv-drift .df-knobcard {
+    display: flex !important;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: center;
+    gap: var(--sp-3) !important;
+    padding: var(--sp-2) !important;
+}
+.pv-page.pv-drift .df-kgroup {
+    flex: none;
+    display: grid;
+    grid-template-rows: auto auto;
+    justify-items: center;
+    align-content: center;
+    gap: var(--sp-1);
+    padding: var(--sp-2) var(--sp-4) var(--sp-3);
+    border-radius: var(--r-1);
+    background: var(--c-well);
+}
+.pv-page.pv-drift .df-kcap {
+    flex: none;
+    width: auto;
+    justify-self: start;
+    font-weight: 700;
+}
+.pv-page.pv-drift .df-kgrid {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    gap: var(--sp-4);
+}
+.pv-page.pv-drift .df-chord {
+    grid-template-rows: auto auto auto;
+}
+.pv-page.pv-drift .df-chord .sp-keys {
+    flex: 1;
+    width: 100%;
+    min-width: 260px;
+    gap: var(--sp-1);
+}
+.pv-page.pv-drift .df-chord .sp-key {
+    height: var(--touch);
+    min-width: 52px;
+}
+.pv-page.pv-drift .pl-dfmix {
+    grid-template-columns: auto auto;
+    grid-template-rows: auto auto;
+}
+.pv-page.pv-drift .pl-dfmix .df-kcap {
+    grid-column: 1 / -1;
+}
+.pv-page.pv-drift .pl-dfmix .pl-mix-knobs {
+    gap: var(--sp-4);
+}
+
+// ── Drift's Mod: the X/Y pad square, Motion and Pulse together beside it, the two in the middle ──
+.pv-page.pv-driftmod > * {
+    height: 100%;
+}
+.pv-page.pv-driftmod .dm-page {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--sp-3);
+}
+.pv-page.pv-driftmod .dm-xy {
+    height: min(100%, 460px);
+    aspect-ratio: 1;
+}
+.pv-page.pv-driftmod .dm-side {
+    align-content: center;
+    gap: var(--sp-3);
+    height: auto;
+}
+.pv-page.pv-driftmod .dm-key {
+    min-height: var(--touch);
+    font-size: var(--fs-2);
+}
+.pv-page.pv-driftmod :is(.dm-cap, .dm-dval) {
+    font-size: var(--fs-2);
+}
+.pv-page.pv-driftmod .dm-unit {
+    font-size: var(--fs-1);
+}
+.pv-page.pv-driftmod .knob-wrapper {
+    width: var(--pv-knob) !important;
+}
+.pv-page.pv-driftmod .dm-depth .knob-wrapper {
+    width: 44px !important;
+}
+// Upright: the X/Y pad over Motion and Pulse
+@media (orientation: portrait) {
+    .pv-page.pv-driftmod .dm-page {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) auto;
+        justify-items: center;
+        align-items: stretch;
+    }
+    .pv-page.pv-driftmod .dm-xy {
+        height: 100%;
+        max-height: 460px;
+        max-width: 100%;
+    }
+    .pv-page.pv-driftmod .dm-side {
+        width: 100%;
+        max-width: 560px;
+    }
+}
+
+// ── On a big screen (the computer's Simple): every page's contents at most 1100 × 720, in the
+//    middle of the page, as on a tablet; the Pads page still fills its frame ──
+.pl-page:has(> .pv-page) {
+    display: grid;
+    grid-template-columns: minmax(0, 1100px);
+    grid-template-rows: minmax(0, 720px);
+    place-content: center;
+}
+}
