@@ -12,14 +12,17 @@
      Drums slots, Keep as drum, Bass's screen, Drift's swarm): as recorded (the pads' A3), Length
      applied, dry, only while stopped. It's a button of its own laid over the picture (a button
      can't hold another), so the rest of the strip, SAMPLE with its LED, still picks it for every
-     pad, or records while there's none. -->
+     pad, or records while there's none.
+     Item 48: no readout while Length turns (it read "40% · 330 ms" in the caption's place, and
+     the picture, which follows the caption's width, jumped about): the shaded part of the picture
+     shows the cut, and the knob's title and screen-reader text say the value. -->
 <template>
     <div class="st" :class="{ 'is-lit': lit, 'is-busy': busy }">
         <button ref="pickEl" type="button" class="st-pick hw-cap" :class="{ 'is-active': lit }" :disabled="busy"
             :aria-pressed="lit ? 'true' : 'false'" :aria-label="hasSample ? 'Sample: play the recording on every pad' : 'Sample: record a sound'"
             :title="hasSample ? `Sample: the recording (${seconds} s) on every pad, as recorded on A3` : 'Sample: record a sound from the microphone'"
             @click="hasSample ? emit('pick') : emit('record')">
-            <span class="st-label"><span class="hw-led" aria-hidden="true" />{{ turning ? lengthText : caption }}</span>
+            <span class="st-label"><span class="hw-led" aria-hidden="true" />{{ caption }}</span>
             <span ref="picEl" class="st-pic" aria-hidden="true">
                 <svg v-if="hasSample" :viewBox="`0 0 ${PIC_W} ${PIC_H}`" preserveAspectRatio="none">
                     <path :d="picPath" />
@@ -62,7 +65,7 @@
             <Knob midi-id="sample.length" :modelValue="length" @update:modelValue="v => emit('update:length', v)"
                 label="Sample length" hideLabel size="mini" :min="SAMPLE_LENGTH_MIN" :max="1" :step="0.01"
                 :disabled="!hasSample || busy" :value-text="lengthText" color="#ff6b6b"
-                @knobStart="turning = true" @knobEnd="turning = false" />
+                :title="hasSample ? `Sample length: ${lengthText}` : 'Sample length (record a sample first)'" />
         </div>
 
         <span class="visually-hidden" role="status" aria-live="polite">{{ status }}</span>
@@ -90,7 +93,6 @@ const emit = defineEmits<{
     (e: 'toggle-random', w: 'sample', next: boolean): void;
 }>();
 
-const turning = ref(false);
 // "Full", or the share and how long that is on A3 (as recorded)
 const lengthText = computed(() => {
     if (props.length >= 1) return 'Full';

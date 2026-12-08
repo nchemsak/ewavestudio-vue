@@ -23,7 +23,12 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     phone's card), the screen says "Press Generate" with what it would make ("for a melody in
     A Minor", "for an arpeggio: Up · 1/16"), over a backdrop, with an arrow to the button (↓,
     ↙ on a wide card), and the button glows (`.is-fresh`; neither moves with
-    `prefers-reduced-motion`). The phone's Key page has the same card and header.
+    `prefers-reduced-motion`, where the glow is steady). The glow is a layer of its own
+    (`::after`) whose opacity pulses, which the compositor does alone (item 48): until then a
+    drop-shadow filter pulsed on the cap, painting it again every frame, which kept the main
+    thread about 8 % busy at rest (1 % without the hint; 2 % with it now). A browser test checks
+    the hint animates only opacity and transform. The phone's Key page has the same card and
+    header.
   - The **keyboard** as before, with the scale's notes lit on the keys (`inScale()`).
   - **Scale** is a **stepper** (it starts on Minor since PR 87, on a fresh page and after File →
     New, so the first Generate makes a melody; None gave every pad the key): ◂ and ▸ go to the neighbouring scale (round the ends), and a

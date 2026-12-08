@@ -243,8 +243,9 @@ src/composables/         useProjectSync, useUndoHistory, useMidiInput, useMidiLe
                          useMediaQuery
 src/assets/styles/       Global SCSS: _bootstrap-custom.scss, _themes.scss, _hardware.scss
                          (the buttons), _drumSequencer.scss... (docs/conventions.md)
-public/                  manifest.json, icons/, images/
-scripts/                 render-drum-kit.mjs, drum-recipes.js, the audition pages
+public/                  manifest.json, icons/, images/, preview.jpg (a link's preview picture)
+scripts/                 render-drum-kit.mjs, drum-recipes.js, render-preview.mjs, the audition
+                         pages
 .github/workflows/       checks.yml, deploy-studio2.yml
 src/**/*.test.ts, e2e/app.spec.ts  Unit tests (vitest.config.js), browser tests
                          (playwright.config.ts)
@@ -365,20 +366,10 @@ tour in December if there's time, the ten lessons in v3; **no feature removed no
 used them yet; the Play view shows the essentials and the break's use decides what v3 drops); no
 refactoring before the break (splitting `DrumSequencer.vue` waits for v3). If one of these turns
 out to be a no, it changes its item. Items 46–58, one PR each, in this order (55 and 57 only if
-there's time); item 46 was PR 163, item 47 PR 164.
+there's time); item 46 was PR 163, item 47 PR 164, item 48 PR 165.
 
 Next, in this order:
 
-48. **Small fixes**: the Sample strip's picture no longer jumps while Length turns (the
-    maintainer's 8: no readout while turning; the picture shows the cut, the knob's title and
-    screen-reader text keep the value); the Generate hint's glow costs about 8 % CPU at rest
-    (1 % without it); the logo (a 441 kB PNG shown 44 px tall) a small file; unused files gone
-    (`public/images/circleWave.gif` and `retroSpeaker.gif`, 1.8 MB uploaded on every deploy;
-    `_sequencer.scss`, `_keyboard.scss`); link previews (`og:` tags and an image); an iPhone's
-    silent switch not muting the app (`navigator.audioSession.type = 'playback'`, Safari 17+);
-    a resting picture on the rail's scope and spectrogram (empty strips at a first visit look
-    broken). The maintainer's 7 (the presets' caption moving with Bass's shorter name) goes with
-    item 50, which moves the presets.
 49. **Patterns and dice use the rows** (the maintainer's 9): the Synth's six patterns and its
     dice get Accent (the downbeats or the idea's strongest hits), the odd Slide into a higher
     note, and noise steps (backbeat or offbeats): a pattern says where noise goes, the sound (the
@@ -388,20 +379,21 @@ Next, in this order:
     with random hits on top doesn't loop as heard). Bass's already use Accent, Slide and Tie.
     Claude can't hear: after the deploy the maintainer listens to ten rolls of each.
 50. **The dice stand out, and the presets go where they act** (the maintainer's 5, and the
-    maintainer's idea after PR 162, which Claude agreed with; mockups first, two or three layouts
-    at 1600, 1280, 1024, 820 and 390): **one look for every dice** (an ivory die with pips, ringed
-    in the accent, tumbling when rolled; PR 93's rule: the accent is for what makes something),
-    and nothing that isn't a dice looks like one; **only dice roll** (the other "Random" buttons
-    renamed or folded in: Step Fills', Humanize's, the Pitch card's; "Random" means seven things
-    today); **Roll a song**, a bigger dice near Play: every machine's sound and pattern, then the
-    Song dice's song from them, in one press (a newcomer's one-click track). **The presets move
-    out of the transport card**: a machine's Sound presets into the Sound section's header and
-    its Pattern presets into the Step Sequencer's header, each the app's stepper (◂ name ▸, the
-    name opening the list, as Scale's and the phone's; not a dropdown) with its dice beside it,
-    where twelve buttons sat; the transport keeps what's global (Tempo, Swing, Volume; the room
-    the boxes leave is for the mockups to fill, perhaps Roll a song or a display of the bar and
-    the chain's cell). The phone already works this way. It ends the maintainer's 7, and replaces
-    "Decided after PR 73" (docs/plan.md).
+    maintainer's idea after PR 162, which Claude agreed with; mockups first, two or three
+    layouts at 1600, 1280, 1024, 820 and 390): **one look for every dice** (an ivory die with
+    pips, ringed in the accent, tumbling when rolled; PR 93's rule: the accent is for what makes
+    something), and nothing that isn't a dice looks like one; **only dice roll** (the other
+    "Random" buttons renamed or folded in: Step Fills', Humanize's, the Pitch card's; "Random"
+    means seven things today); **Roll a song**, a bigger dice near Play: every machine's sound
+    and pattern, then the Song dice's song from them, in one press (a newcomer's one-click
+    track). **The presets move out of the transport card**: a machine's Sound presets into the
+    Sound section's header and its Pattern presets into the Step Sequencer's header, each the
+    app's stepper (◂ name ▸, the name opening the list, as Scale's and the phone's; not a
+    dropdown) with its dice beside it, where twelve buttons sat; the transport keeps what's
+    global (Tempo, Swing, Volume; the room the boxes leave is for the mockups to fill, perhaps
+    Roll a song or a display of the bar and the chain's cell). The phone already works this way.
+    It ends the maintainer's 7 (the presets' caption moving with Bass's shorter name), and
+    replaces "Decided after PR 73" (docs/plan.md).
 51. **The Play view: the Simple view on the desktop, and the tablet layout** (mockups first,
     then two or three PRs; the month's main piece). An iPad gets the desktop layout with tabs:
     held sideways (1180 × 820) the page is 1,449 px tall, so the first screen ends at the Sound

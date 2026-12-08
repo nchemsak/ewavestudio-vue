@@ -66,7 +66,17 @@ Notes:
 - The logo at the top bar's left end is the link back to `/`, the main site, which is not part
   of this repo (PR 92; until then a "Return to Ephemeral Wave" link under the frame). Under
   576 px, where the logo is hidden, the gear's panel has that link. In the installed app it
-  opens in the browser (`target="_blank"`), not in the app's window.
+  opens in the browser (`target="_blank"`), not in the app's window. Since item 48 it's a
+  6 kB WebP at twice the size shown (`src/assets/eWaveLogo.webp`, 120 × 88), not a 441 kB PNG.
+- **Link previews** (item 48): a link to the app in a chat or a post shows a card with
+  `index.html`'s `og:` tags: the title, a sentence about the app, and `public/preview.jpg`, the
+  app playing at 1600 × 840 scaled to 1200 × 630 (every machine with a sound and a pattern, the
+  project named "Night drive"). `scripts/render-preview.mjs` makes it from a build served at
+  :4173; run it again when the look changes (item 50 and the Play view will). The addresses are
+  full ones (`https://www.ephemeralwave.com/studio2/...`), as those sites want. The page never
+  loads the picture, so the service worker leaves it out (`SKIP`). Sites keep a preview for days
+  or weeks; Facebook's Sharing Debugger and LinkedIn's Post Inspector fetch it again.
+  `src/lib/linkPreview.test.ts` checks the tags and the picture's size.
 
 ## Install as an app (PWA)
 - In Chrome and Edge, the address bar's install button or File → Install app… (shown while
@@ -86,8 +96,9 @@ Notes:
     version is a hash of the file list and the worker's code, so any change makes a new one).
     A file the previous version saved, unchanged, is copied instead of downloaded, so an update
     downloads only what changed. Every file must match its checksum, or the install fails and
-    the browser tries again later. Not saved: source maps, dot files, and the two unused GIFs
-    (`SKIP`; 1.8 MB).
+    the browser tries again later. Not saved: source maps, dot files, and the link preview's
+    picture (`SKIP`: `preview.jpg`, which the page never loads; until item 48 removed them, two
+    unused GIFs, 1.8 MB).
   - It serves the app's files from the cache, falling back to the network; opening the app
     gets the cached `index.html`. On the very first visit it takes the page over at once
     (`clients.claim()`), so it works offline from then on.

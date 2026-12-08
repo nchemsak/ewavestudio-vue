@@ -13,8 +13,9 @@ import { join, relative, sep } from 'node:path';
 
 export const SW_FILE = 'sw.js';
 
-// Built files nothing loads: the GIFs are only used by _sequencer.scss, which isn't built
-export const SKIP = ['images/circleWave.gif', 'images/retroSpeaker.gif'];
+// Built files the page never loads: the link preview's picture, which only the sites that show
+// a link to the app fetch (index.html's og:image). Until item 48, two GIFs nothing used (1.8 MB).
+export const SKIP = ['preview.jpg'];
 
 async function sha256Hex(data) {
   const digest = await crypto.subtle.digest('SHA-256', data);

@@ -14,6 +14,7 @@
 
 import { ref } from 'vue';
 import { trimRecording, MIN_LEVEL, PRE_ROLL_S, SAMPLE_MAX_S } from '../audio/sample';
+import { setAudioSession } from '../audio/audioSession';
 
 // How long it listens for a sound to start before giving up
 export const LISTEN_MAX_S = 6;
@@ -72,6 +73,9 @@ export function useSampleRecorder(audioCtx: AudioContext) {
 		cancelled = false;
 		if (!navigator.mediaDevices?.getUserMedia || !audioCtx.audioWorklet) { state.value = 'unsupported'; return null; }
 		state.value = 'asking';
+		// On an iPhone: record and play while the microphone is open, then back to playing only
+		// (audioSession.ts: 'playback' isn't muted by the silent switch)
+		setAudioSession('play-and-record');
 		let stream: MediaStream;
 		try {
 			const resumed = audioCtx.resume().catch(() => {});
@@ -82,6 +86,7 @@ export function useSampleRecorder(audioCtx: AudioContext) {
 			await loadRecorder(audioCtx);
 		} catch (err) {
 			console.warn('No microphone:', err);
+			setAudioSession('playback');
 			state.value = 'denied';
 			return null;
 		}
@@ -118,6 +123,7 @@ export function useSampleRecorder(audioCtx: AudioContext) {
 				node.disconnect();
 				mute.disconnect();
 				stream.getTracks().forEach((t) => t.stop());
+				setAudioSession('playback');
 				level.value = 0;
 				const fallback = !keptLen && !cancelled && loudest >= MIN_LEVEL && loudest >= floor * 3;
 				const blocks = keptLen ? kept : fallback ? heard : null;

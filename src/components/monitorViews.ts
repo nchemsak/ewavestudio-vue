@@ -2,8 +2,9 @@
 // The machine rail's two small screens (PR 108; the big screen's F1 and F3 until then): the
 // oscilloscope and the spectrogram of the output. Each loop draws only while something sounds
 // (`active()`) and its canvas is on screen; at rest the scope is a flat line and the
-// spectrogram keeps what it drew, so the last bars stay to read. The pure helpers are tested in
-// monitorViews.test.ts.
+// spectrogram keeps what it drew, so the last bars stay to read. Each has a faint graticule, its
+// resting picture (item 48): until then both were empty strips until something played, and at a
+// first visit the rail's top looked broken. The pure helpers are tested in monitorViews.test.ts.
 
 import { spectrumColour } from '../lib/padColour';
 
@@ -37,6 +38,26 @@ const xyCurve = (v: number) => Math.tanh(v * XY_GAIN) / Math.tanh(XY_GAIN);
 export function xyPoint(l: number, r: number, W: number, H: number, pad = 3): [number, number] {
 	const c = (v: number) => Math.max(-1, Math.min(1, xyCurve(v)));
 	return [W / 2 + c(l) * (W / 2 - pad), H / 2 - c(r) * (H / 2 - pad)];
+}
+
+// The graticules (item 48), as faint as the XY view's guides. The scope's: seven lines across,
+// dividing it in eight, and the half-height lines (the trace at rest is the centre line). The
+// spectrogram's: a line at each decade, 100 Hz and 1 kHz, dotted, kept in every column it
+// scrolls in, so they run on under the sound.
+export const GRID_ALPHA = 0.16;
+export const SPEC_GRID_HZ = [100, 1000];
+export const SPEC_GRID_EVERY = 3; // a dot every third column
+export function scopeGrid(W: number, H: number): { xs: number[]; ys: number[] } {
+	const xs: number[] = [];
+	for (let i = 1; i < 8; i++) xs.push(Math.round((i * W) / 8) + 0.5);
+	// Half the trace's reach above and below the centre, the same distance each side
+	const top = Math.floor(H / 2 - (H / 2 - 3) / 2) + 0.5;
+	return { xs, ys: [top, H - top] };
+}
+/** The spectrogram's row for a frequency (specRowHz's inverse, to the nearest row) */
+export function specHzRow(hz: number, rows: number): number {
+	const t = Math.log(hz / SPEC_LOW_HZ) / Math.log(SPEC_HIGH_HZ / SPEC_LOW_HZ);
+	return Math.round((1 - t) * rows - 0.5);
 }
 
 export type ScopeMode = 'wave' | 'xy';
@@ -92,6 +113,7 @@ export function startScope(canvas: HTMLCanvasElement, analyser: AnalyserNode, ac
 		}
 		ctx!.fillStyle = bg;
 		ctx!.fillRect(0, 0, W, H);
+		drawScopeGrid(W, H, ink);
 		ctx!.strokeStyle = ink;
 		ctx!.lineWidth = 1.5;
 		ctx!.lineJoin = 'round';
@@ -115,6 +137,20 @@ export function startScope(canvas: HTMLCanvasElement, analyser: AnalyserNode, ac
 			i ? ctx!.lineTo(x, y) : ctx!.moveTo(x, y);
 		}
 		ctx!.stroke();
+	}
+	function drawScopeGrid(W: number, H: number, ink: string) {
+		const c = ctx!;
+		const { xs, ys } = scopeGrid(W, H);
+		c.strokeStyle = ink;
+		c.lineWidth = 1;
+		c.globalAlpha = GRID_ALPHA;
+		c.setLineDash([1, 3]);
+		c.beginPath();
+		for (const x of xs) { c.moveTo(x, 0); c.lineTo(x, H); }
+		for (const y of ys) { c.moveTo(0, y); c.lineTo(W, y); }
+		c.stroke();
+		c.setLineDash([]);
+		c.globalAlpha = 1;
 	}
 	function drawXY(on: boolean, W: number, H: number, bg: string, ink: string) {
 		const c = ctx!;
@@ -172,29 +208,48 @@ export function startSpectrogram(canvas: HTMLCanvasElement, analyser: AnalyserNo
 	let frame = 0;
 	let bins: Uint8Array<ArrayBuffer> | null = null;
 	let bg = '';
+	let ink = '';
+	let column = 0; // columns scrolled, so the graticule's dots keep their places
 	const colours = new Map<string, string>();
+	// The screen's background over columns x0 to x1 (CSS px), with the graticule's dots
+	function blank(x0: number, x1: number, H: number) {
+		ctx!.fillStyle = bg;
+		ctx!.fillRect(x0, 0, x1 - x0, H);
+		ctx!.fillStyle = ink;
+		ctx!.globalAlpha = GRID_ALPHA;
+		const rows = Math.max(1, Math.round(H));
+		for (let x = x0; x < x1; x++) {
+			if ((x + column) % SPEC_GRID_EVERY) continue; // the same dots as they scroll left
+			for (const hz of SPEC_GRID_HZ) ctx!.fillRect(x, specHzRow(hz, rows), 1, 1);
+		}
+		ctx!.globalAlpha = 1;
+	}
 	function draw() {
 		frame = requestAnimationFrame(draw);
 		const W = canvas.clientWidth, H = canvas.clientHeight;
 		const nowBg = cssVar(canvas, '--mr-lcd-bg', '#0f141b');
 		const themeChanged = nowBg !== bg;
 		if (!active() && !themeChanged && canvas.width) return;
+		const before = canvas.width;
 		if (!fit(canvas, ctx!, true)) return;
+		const dpr = window.devicePixelRatio || 1;
 		if (themeChanged) {
 			bg = nowBg;
-			ctx!.fillStyle = bg;
-			ctx!.fillRect(0, 0, W, H);
+			ink = cssVar(canvas, '--mr-ink', '#c7d6ff');
+			blank(0, W, H);
 			if (!active()) return;
+		} else if (canvas.width > before) {
+			// Wider: the picture kept at the right, the room on its left blank (with the graticule)
+			blank(0, Math.ceil((canvas.width - before) / dpr), H);
 		}
-		const dpr = window.devicePixelRatio || 1;
 		// Scroll one CSS pixel to the left
 		ctx!.save();
 		ctx!.setTransform(1, 0, 0, 1, 0, 0);
 		ctx!.drawImage(canvas, dpr, 0, canvas.width - dpr, canvas.height, 0, 0, canvas.width - dpr, canvas.height);
 		ctx!.restore();
 		const x = W - 1;
-		ctx!.fillStyle = bg;
-		ctx!.fillRect(x, 0, 1, H);
+		column++;
+		blank(x, x + 1, H);
 		if (!bins || bins.length !== analyser.frequencyBinCount) bins = new Uint8Array(analyser.frequencyBinCount);
 		analyser.getByteFrequencyData(bins);
 		const binHz = sampleRate / analyser.fftSize;

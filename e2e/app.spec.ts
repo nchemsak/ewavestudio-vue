@@ -307,18 +307,31 @@ test('the machine rail: its screens draw while something plays, and Rhythm mutes
 	const spec = rail(page).locator('.mr-screen canvas').nth(1);
 	await expect(scope).toBeVisible();
 	await expect(spec).toBeVisible();
-	// How much of a canvas differs from its own corner (the screen's background)
-	const painted = (c: typeof scope) => c.evaluate((el: HTMLCanvasElement) => {
+	// How much of a canvas differs from its own corner (the screen's background), and the most
+	// any pixel does; or, given `since`, how much differs from the picture kept then
+	const painted = (c: typeof scope, since = false) => c.evaluate((el: HTMLCanvasElement & { kept?: Uint8ClampedArray }, since) => {
 		const ctx = el.getContext('2d')!;
 		const { data } = ctx.getImageData(0, 0, el.width, el.height);
-		const bg = [data[0], data[1], data[2]];
-		let n = 0;
+		if (!since) el.kept = data.slice();
+		const ref = since ? el.kept! : null;
+		let n = 0, most = 0;
 		for (let i = 0; i < data.length; i += 4) {
-			if (Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]) > 60) n++;
+			const j = ref ? i : 0, from = ref ?? data;
+			const d = Math.abs(data[i] - from[j]) + Math.abs(data[i + 1] - from[j + 1]) + Math.abs(data[i + 2] - from[j + 2]);
+			if (d > 60) n++;
+			most = Math.max(most, d);
 		}
-		return n / (data.length / 4);
-	});
-	expect(await painted(spec)).toBe(0);
+		return { share: n / (data.length / 4), most };
+	}, since);
+	// At rest, each shows its resting picture (item 48: until then they were empty strips, and at
+	// a first visit the rail's top looked broken): the scope's graticule and flat line, the
+	// spectrogram's faint lines at 100 Hz and 1 kHz
+	const restScope = await painted(scope);
+	const restSpec = await painted(spec);
+	expect(restScope.share, "the scope's resting picture").toBeGreaterThan(0.01);
+	expect(restSpec.share, "the spectrogram's lines").toBeGreaterThan(0.002);
+	expect(restSpec.share).toBeLessThan(0.03);
+	expect(restSpec.most, 'faint, under anything that sounds').toBeLessThan(150);
 
 	// The row's steps follow the pads, in their colours
 	await turnOnPads(page, [0, 4, 8, 12]);
@@ -326,8 +339,8 @@ test('the machine rail: its screens draw while something plays, and Rhythm mutes
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	await expect(rail(page).locator('.mr-cells i.now')).toHaveCount(4); // one per row (Drift's: the bar playing)
 	await page.waitForTimeout(1500);
-	expect(await painted(spec), 'the spectrogram draws the notes').toBeGreaterThan(0.005);
-	expect(await painted(scope), 'the scope draws the wave').toBeGreaterThan(0.002);
+	expect((await painted(spec, true)).share, 'the spectrogram draws the notes').toBeGreaterThan(0.005);
+	expect((await painted(scope, true)).share, 'the scope draws the wave').toBeGreaterThan(0.002);
 
 	// The LED mutes Rhythm: no more notes (counted by their filters' sweeps: one per note; a bar
 	// at 120 BPM has four)
@@ -683,6 +696,8 @@ test('Sample: Length plays the whole recording or a share of it; its dice badge 
 	expect(full).toBeGreaterThan(0.43);
 
 	// A quarter: about a quarter as long; one undo step
+	const picAt = async () => (await page.locator('.st-pic').boundingBox())!;
+	const before = await picAt();
 	await length.focus();
 	await page.keyboard.press('Home');
 	for (let i = 0; i < 2; i++) await page.keyboard.press('PageUp');
@@ -690,6 +705,13 @@ test('Sample: Length plays the whole recording or a share of it; its dice badge 
 	expect(v).toBeGreaterThan(0.15);
 	expect(v).toBeLessThan(0.35);
 	await expect(length).toHaveAttribute('aria-valuetext', /^\d+% · \d+ ms$/);
+	// No readout while it turns (item 48): the caption stays, so the picture doesn't move (it
+	// read "25% · 120 ms", and the picture, which follows the caption, jumped); the shading shows
+	// the cut, and the knob's title says the value
+	await expect(page.locator('.st-label')).toHaveText('Sample');
+	expect(await picAt()).toEqual(before);
+	await expect(page.locator('.st-cut')).toHaveCount(1);
+	await expect(length).toHaveAttribute('title', /^Sample length: \d+% · \d+ ms$/);
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
 	const part = await oneShot();
 	expect(part).toBeLessThan(seconds * v + 0.03);
@@ -717,6 +739,30 @@ test('Sample: Length plays the whole recording or a share of it; its dice badge 
 	await expect(page.getByRole('radio', { name: 'GLASS', exact: true })).toHaveAttribute('aria-checked', 'true');
 	const file = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
 	expect(file.data.synth.randomWaves).toEqual(['glass']);
+});
+
+test("An iPhone's silent switch doesn't mute the app: it asks for a playback session, and play-and-record while recording", async ({ page }) => {
+	// Chromium has no Audio Session API (Safari 16.4+): a stand-in that keeps every type set
+	await page.addInitScript(() => {
+		const types: string[] = [];
+		let type = 'auto';
+		(window as any).__sessionTypes = types;
+		Object.defineProperty(navigator, 'audioSession', {
+			configurable: true,
+			value: { get type() { return type; }, set type(v: string) { type = v; types.push(v); } },
+		});
+	});
+	await page.reload();
+	await page.getByRole('button', { name: 'Record a sample' }).waitFor();
+	// The page says it plays music before it makes any sound (Safari's default, "ambient", is
+	// muted by the switch)
+	expect(await page.evaluate(() => (window as any).__sessionTypes)).toEqual(['playback']);
+
+	// Recording from the microphone: play and record while it's open, then playback again
+	await page.evaluate(fakeMicrophone);
+	await page.getByRole('button', { name: 'Record a sample' }).click();
+	await expect(page.locator('.st-pick')).toHaveAttribute('aria-pressed', 'true', { timeout: 6000 });
+	expect(await page.evaluate(() => (window as any).__sessionTypes)).toEqual(['playback', 'play-and-record', 'playback']);
 });
 
 test('Sample: a quiet microphone on an interface\'s input 2 (the right channel) is heard', async ({ page }) => {
@@ -6785,6 +6831,16 @@ test('Melody Maker: Generate is the card\'s last line, and the screen says to pr
 	await chooseOption(page, 'Scale', 'None');
 	await expect(hint).toContainText('every pad gets A'); // no scale
 	await expect(generate).toHaveClass(/is-fresh/);
+
+	// Its glow and the hint's arrow animate only what the compositor moves alone, opacity and
+	// transform (item 48: a pulsing drop-shadow filter painted the cap again every frame, which
+	// kept the main thread about 8 % busy at rest)
+	const animated = await page.evaluate(() => document.getAnimations()
+		.filter((a) => a.playState === 'running')
+		.flatMap((a) => (a.effect as KeyframeEffect).getKeyframes().flatMap((k) => Object.keys(k)))
+		.filter((p) => !['offset', 'computedOffset', 'easing', 'composite'].includes(p)));
+	expect(animated).toContain('opacity');
+	for (const p of animated) expect(['opacity', 'transform']).toContain(p);
 
 	// It's the card's last control, under the screen and the makers' settings, the card's width
 	const g = (await generate.boundingBox())!, s = (await screen.boundingBox())!, c = (await card.boundingBox())!;

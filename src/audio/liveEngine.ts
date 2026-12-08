@@ -18,6 +18,7 @@
 // mount/unmount hooks.
 
 import { ref, computed, watch, onMounted, onBeforeUnmount, type Ref } from 'vue';
+import { setAudioSession } from './audioSession';
 import { prepareVoiceWave, type Wave, type PadWave } from './waves';
 import { applySampleEnvelope, sampleBuffer, sampleNoteTimes, SAMPLE_ROOT_HZ, SAMPLE_WAVE, type SampleData } from './sample';
 import { playNote } from './note';
@@ -124,7 +125,9 @@ export function useLiveEngine(s: LiveEngineSettings) {
 
 	// Context + master START
 
-	// Created suspended by the browser; resumed on the first Play (or by MIDI)
+	// Created suspended by the browser; resumed on the first Play (or by MIDI). First, on an
+	// iPhone, the page says it plays music, so the silent switch doesn't mute it (audioSession.ts)
+	setAudioSession('playback');
 	const AC = window.AudioContext || (window as any).webkitAudioContext;
 	const audioCtx: AudioContext = new AC();
 
