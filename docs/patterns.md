@@ -1,0 +1,324 @@
+# Patterns, presets and the bar
+
+Patterns A–D and the chain, the Song dice, the Sound and Pattern presets and their dice, tap
+tempo and Move, and what waits for the bar. Moved here from CLAUDE.md word for word (PR 164, the
+plan's item 47; only a note's pointer to text now in another file was changed). Read it before
+changing the pattern slots, the chain, the presets, the dice, Pattern Tools' Move or the bar
+queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
+
+## Patterns A–D
+- PR 109 (the plan's item 2, part 1 of about three; the slots of option A of PR 108's
+  mockups): **four patterns per project**, under the rail's rows (`.mr-slots` in
+  `MachineRail.vue`): a "Pattern" caption, caps **A B C D** (the one playing down with its
+  letter in the LEDs' colour, an empty slot's letter dim) and **Copy**. The `PATTERN SLOTS`
+  section of `DrumSequencer.vue`; `src/lib/patterns/slots.ts` (unit-tested).
+- **A slot holds the pattern**: which steps are on, their velocities, pitches, repeats and what
+  the repeats play, and since PR 131 (the plan's item 13) **the pads' waves and which pads get
+  noise** (the noise mask) (`SLOT_FIELDS`, and the track's `noise`), and since item 42 the steps'
+  **Accent and Slide** (`accents`, `slides`; a track saved before has none). A wave tile, Random, a
+  pad's ⋮ menu, a new recording, the Noise card's pad buttons and Move change the slot showing;
+  **a sound preset (and the Sounds dice) puts its wave on every slot's pads** (`setSlotWaves()`
+  in `applyPreset()`), leaving their noise. The rest of the sound, the Noise card's switch,
+  Color and Amount included, is shared. Live, the lane's `waveforms` and `noiseMask` are the
+  current slot's, so the engine needs nothing new; the export's chain gives each bar its slot's
+  waves and noise (`StepPattern.noise`, read before `synth.noise.mask`). Since PR 158 (the plan's
+  item 40) a slot also keeps **the Drift machine's Pulse** (a `drift` track: its mode and Depth;
+  see "The Drift machine", Pulse); a Drift sound sets every slot's.
+- **The synth lane is the current slot as it's being edited**: the pads, Pattern Tools,
+  Generate, the pattern presets and their dice, the engines, the export (audio and MIDI: the
+  slot showing, or the chain since PR 111) and the share link read and write the lane as before.
+  Picking another slot (`switchToSlot()`) copies the lane into the current slot's entry, then
+  the chosen slot into the lane (`slotFromLane()`, `loadIntoLane()`, which returns the slot's
+  noise mask for `noiseMask`; a slot never used loads as an empty pattern: steps off, full
+  velocity, the key's root, one hit, Same, every pad on the main wave with noise).
+- **While playing, a slot waits for the next bar's step 1** (the bar queue, kind `'slot'`, see
+  "Changes at the bar"), with a pulsing ghost on its cap (`.is-queued`, steady with
+  `prefers-reduced-motion`) and a title saying so; stopped, or with Shift+click, at once; Stop
+  applies it, undo drops it; the slot playing clicked again drops a waiting one.
+- **Copy**: lit while down, the caption reads "Copy A to" and the other slots are outlined;
+  the next slot clicked gets a copy of the current pattern and becomes the current one, at once
+  even while playing (it sounds the same). Esc, Copy again or a click anywhere but the slots
+  puts it back up; File → New too.
+- **A key or scale picked moves every slot** (`mapOtherSlots()` beside the lane's move in
+  `moveToKey()` and `onScaleChosen()`): the key is the project's. Pattern Tools' octave arrows,
+  Move, Humanize, Generate and the pattern presets change the current slot only.
+- **Saved** as `patterns: { current, slots }`, each slot `{ tracks: [{ machine: 'rhythm',
+  steps, velocities, pitches, ratchets, repeatNotes, waveforms, noise }, { machine: 'bass', ... },
+  { machine: 'drums', rows }, { machine: 'drift', pulseMode, pulseDepth }] }` or null for a slot
+  never used (a Rhythm track saved before PR 131 has no `waveforms` or `noise`: `slotsFrom()`
+  gives it the project's, the lane's waves and `synth.noise.mask`, which every slot shared): a list
+  of tracks from the start, so the machines add a track without a second change to saved
+  projects. `buildSnapshot()` writes the lane into the current slot, so a saved project's
+  current slot always matches its lane; `applySnapshot()` checks the slots (`slotsFrom()`: a
+  damaged one is dropped, lists fitted to the bar) and takes the current one's pattern from the
+  lane, as before. A project saved before PR 109 opens with its pattern in A and B–D empty;
+  File → New gives four empty slots and A. A copy is one undo step. Share links include the
+  slots.
+- **Which slot is showing isn't an edit** (PR 110, for the chain, which switches slots every
+  bar): picking a slot makes no undo step and doesn't light the unsaved dot (PR 109 made it an
+  undo step). Undo and the dot compare `comparableProject()` (`slots.ts`): the snapshot without
+  `patterns.current`, without the synth lane's pattern fields and `synth.noise.mask`, the Bass
+  lane's, the Drums rows and Drift's `pulseMode` and `pulseDepth` (they're in the current slot
+  too), and with an empty pattern the same as a slot never used (every pad on one wave, with
+  noise, Pulse Off, as one loads: so waves mixed or noise taken off an empty pattern count). A state that differs from the
+  undo history's current entry only in that overwrites the entry (`replaceCurrent`) instead of
+  adding one, so an undo still lands on the slot that was showing. The slot showing is still
+  saved with the next Save.
+- **The chain** (PR 110, part 2; the row of option A of PR 108's mockups): under the slots,
+  **Chain** (a toggle cap with an LED, `role="switch"`, disabled while every cell is empty) and
+  **eight cells** (`.mr-chain`, `.mr-cell`): a click steps a cell through — A B C D (Shift+click
+  the other way; `cycleCell()`), an empty cell dashed. While Chain is on and playing, each bar
+  plays the next filled cell's slot (`nextChainCell()`: empty cells skipped, round again after
+  the last), from the first cell on Play; `chainBar()` in `DrumSequencer.vue` switches the slot
+  from the engine's `onBarStart`, before the bar queue, as a slot clicked would at the bar. The
+  cell playing is outlined in the LEDs' colour (`.now`). Turned on while playing, it starts from
+  the first cell at the next bar. A slot picked by hand while it plays turns Chain off (and
+  waits for the bar as usual); stopped, a slot picked leaves it on (Play starts from the first
+  cell anyway). A cell changed and the switch are undo steps; the chain playing isn't (above).
+  Saved as `patterns.chain` (eight slot indexes or null, `chainFrom()`) and `patterns.chainOn`;
+  a project from PR 109 or before gets an empty chain, off; File → New too.
+- **The chain in Export audio** (PR 111, part 3): see "Export audio" (Play: Pattern | Chain).
+- **Not on the phone, for now** (the maintainer's call after PR 109: later, once the chain and
+  its export are done; the saved slots and chain need no change for it). Phone mode plays and
+  edits the slot showing, and the chain plays while it's on.
+- The rail's screens may shrink to 32 px (44 until PR 110) and its gaps are 8 px (10), so with the
+  chain's row it's still as tall as the transport card at 1024 px; at 1600 px it's the size it
+  was; at 390 px, on top, it's 220 px (170 before PR 109).
+- Analytics: `pattern_slot` (with `slot`), `pattern_copy` (`from`, `to`), `pattern_chain` (`on`,
+  `cells`).
+- Browser tests: slots keep their own patterns, Copy, a key moving every slot, the project file,
+  undo, import (and an older project), File → New; while playing, a slot waiting for the bar
+  (changing just before its step 1), Shift+click and Stop; the chain (cells, the switch, playing
+  a bar each from the first cell, no unsaved dot while it plays, a slot picked by hand turning it
+  off, a cell as an undo step, saved, File → New).
+
+## The Song dice
+- PR 152, the plan's item 35 (no mockups: the item said where it goes). A dice beside the rail's
+  Copy (`.mr-dice`, "Song dice", the preset boxes' dice) makes **a short song from the pattern
+  showing, kept as A**: patterns B, C and D and the chain, the chain turned on (while playing,
+  from A at the next bar: `chainCell` −1), A the slot showing. One undo step (all of it at once).
+  `rollSongDice()` in `DrumSequencer.vue`'s PATTERN SLOTS section; `src/lib/patterns/song.ts`
+  (pure, unit-tested).
+- **The source**: the pattern showing; **while Chain is on, the chain's first cell's** (after a
+  roll, A), since the pattern showing changes every bar while it plays: rolling again makes
+  another song from the same pattern, not from B's chord or a breakdown. **An empty pattern**
+  (no step on in the Synth, Bass or Drums) is rolled first: the Synth's, Bass's and the Drums'
+  pattern dice. A machine with nothing on in A stays empty in every slot.
+- **A roll** (`rollSong()`): a form, each slot's chord and energy, the chain:
+  - **Four chords**: I–V–vi–IV (a minor scale: i–VI–III–VII), A B C D; B as A or an answer, C as
+    A, an answer or a lift, D as A or an answer with a fill.
+  - **Two chords**: I and IV full (B as A, an answer or a lift), then I and IV in a breakdown
+    (the same one twice, D's with a fill), A B A B C D C D: the drop is A coming round.
+  - **Blues**: A A B A C B A D, I I IV I V IV I V (the 12-bar's moves in 8 cells), D the
+    turnaround (V, an answer with a fill).
+  - **Build & drop**: one chord; B a variation (an answer or a lift, with open hats or a fill), C
+    a breakdown, D a build, A B A B C C D D, the drop A coming round.
+  The chords are steps of the scale above the key's root (`degree`); a minor scale is one whose
+  third is minor (`isMinorScale()`: Minor, Minor pentatonic, Dorian). The chords are built on
+  the Melody Maker's scale when it has seven notes, else on major or natural minor
+  (`harmonyScale()`: a pentatonic scale's, or no scale's).
+- **The slots** (`makeSong()`): A as it is. B, C, D: **the Synth and Bass moved to the chord by
+  steps of the scale** (`moveToChord()`, `stepHz()`: IV three steps up, V three down, vi two
+  down: the nearer way, the other way if that keeps every pad in range, a pad still out of it
+  folded by octaves; fine tuning and a note off the scale kept), the drums as A's, then the
+  energy:
+  - **answer**: the Synth's second half (its first half's rhythm, if it has none) a step of the
+    scale up or down, its last hit on the chord's root; sometimes open hats.
+  - **lift**: the Synth an octave up (each pad that fits), **open hats** (the off-beats, 3, 7,
+    11, 15: on an Open hat slot if one has it, else the hat's row alone, louder), a crash on
+    step 1 if a Drums slot has a Crash or China.
+  - **breakdown**: the kick out (or every drum), the bass out or **one held note** (the chord's
+    root nearest A's first, tied all bar, soft: 0.4, so it isn't as loud as the full bars'), the
+    Synth every other hit at 60 % on a softer wave (`SOFTER`: saw, square, pulse, hollow →
+    triangle; organ, glass, triangle → sine; a recording stays).
+  - **build**: only the snare, a roll getting louder (eighths, then sixteenths, the last beat's
+    doubled with Repeats ×2; 0.3 → 1), the bass in eighths on the chord's root getting louder,
+    the Synth's hits louder across the bar (with Filter's VEL switch on, its filter opens too).
+  - **fill** (on the bar's last beat): the snare in sixteenths getting louder (its last doubled),
+    or two snares and two toms (a Tom, Conga or Wood slot's).
+  The Drums rows are found by their slots' sounds (`drumKind()`: kicks, snares, percussion,
+  hats, the open hat, cymbals), else by position (kick 1, snare 2, hat 4).
+- **Drift** (its bars are the project's, not a slot's): while it holds a chord, its bars become
+  as many as the chain's cells (4 or 8), each the cell's chord as its plates can hold it
+  (`songDriftChords()`, `chordPlates()`: the plates whose notes are in the triad, so IV and vi,
+  which stacked thirds can't spell, are held as the notes they share: F in A minor as A·C).
+  Nothing held: it stays silent (it isn't in the slots). Rolled while playing, Drift's bar 1
+  comes with the chain's first cell (see "The Drift machine", Live). **Its Pulse** (PR 158, the
+  plan's item 40; each slot's own, `songPulse()`), while it holds a chord: a **breakdown** none
+  (the chords swell freely), a **build** a **1/16** gate, and in a form with a drop (Two chords,
+  Build & drop: A coming round after the breakdown) the full slots, **A** among them, **Duck**
+  (pumping), unless A has a Pulse of its own already, which they keep. Its Depth is A's knob's
+  (70 % if it's at 0). In Four chords and Blues, or while Drift holds nothing, every slot keeps
+  A's. A's new Pulse loads with the roll (one undo step, as the rest).
+- **The caption** (MachineRail's `songNote`): "Song: Four chords" in the LEDs' colour for 4 s in
+  Pattern's place; where the caption has no room (the rail's patterns under 350 px wide: beside
+  the transport, a phone held upright) a bubble over the row. A screen reader hears "Song: Four
+  chords, Am F C G; chain A B C D" (`songNames()`, `songStatus`, a `role="status"`; chords named
+  in the scale's spelling, a diminished one °).
+- **A narrow rail** (the patterns' container, `.mr-patterns`, under 260 px: 720–1023 px wide):
+  the caption is hidden and the slot caps share what's left (about 21 px at 720; the row ran 7 px
+  over its edge there before the dice). The rail is the size it was at every width.
+- Desktop only: phone mode has no slots yet. Analytics `song_dice` (with `form`).
+- Unit tests (`song.test.ts`: notes moved along the scale, the chords' names and plates, 500
+  rolls, each energy, a fill, empty machines, pads kept in range over 200 rolls). A browser test:
+  an empty pattern rolled (every slot filled, the chain on, the caption, the status), one undo
+  step back to nothing; a known Four chords roll (`Math.random` 0) in the project file (the
+  Synth and Bass moved, D's fill, Drift's bars); playing (Drift's chord with each cell); rolled
+  while playing (from A, not the B showing; Drift's bar 1 with the chain's) and Play again.
+  Exports measured by hand while building it (not a test): a Build & drop's breakdown about
+  12 dB under its full bars, its build rising beat by beat, a Two chords breakdown about 5 dB under.
+
+## Sounds and Patterns
+- Two boxes side by side in the transport card (`PresetButtons.vue`, used twice), each six
+  buttons three across with a dice in its top-right corner: **Sound presets** (Keys, Pizz,
+  Metal / Pluck, Acid, Bell; the presets below; Kick and Snare until PR 136) and **Pattern presets** (Tresillo, Halftime,
+  Bounce / Rolls, Bassline, Breaks; **Bounce**, octave stabs on the off-beats over the root on
+  the beats, replaced Gallop, da-da-dum on every beat, in PR 147, picked by ear over Stutter, a
+  ×2 on the off-16ths). Their captions were "Sounds" and "Patterns" until PR 51,
+  which didn't say they were presets. **Every machine's boxes have one caption** (item 38): "Sound
+  presets · Synth" and "Pattern presets · Synth", only the machine's name changing (· Bass,
+  · Drums, · Drift; in the LEDs' colour, as the Step Sequencer's and Sound's headers have it; 12 px,
+  13 until then, so the longest clears its dice by 10 px), and the dice "Random sound" / "Random
+  pattern" in their title, the machine in their name ("Random Bass sound"). Until then each
+  machine had its own (Bass sounds, Drum kits, Drift sounds, Progressions...). The phone's
+  steppers read Sound and Pattern on every machine (Drums' Kit, Drift's Chords until then). From 1200 px they sit after Swing without making the card
+  taller, their buttons 70 px wide (56 until PR 149 moved Play into the rail); narrower, they share a row of their own under the knobs; on phones one is under the
+  other. Sounds were called Presets until PR 41; the code still calls them presets.
+- A pattern sets the synth lane's pattern only: which steps are on, their velocities, pitches
+  and repeats (ratchets), with no Accent or Slide (item 42). Never the sound, the pads' waves, which steps get noise, the key,
+  tempo, swing, volume or Melody Maker. Its notes are semitones from the key's root in the
+  pads' octave (`currentDefaultHz`: A3 by default), folded by octaves into the pads' 100–2000
+  Hz (`applyPattern()` in `src/lib/patterns/patterns.ts`); off steps get the root, full
+  velocity and one hit. The built-in ones (`library.ts`, names and notes a first try, to be
+  changed once heard; **Tresillo**, 3-3-2 twice, replaced Pulse in PR 51: Pulse's hit on every
+  beat was Pattern Tools' Every 4 again; **Halftime** and **Breaks** replaced Offbeat, which had
+  no downbeat and seemed to float, and Broken, which had no clear groove, in PR 69: the root as
+  the kick and the octave up as the snare, on beat 3 for Halftime, on 2 and 4 for Breaks, with
+  ghost notes; the labels are 8 characters at most, so "Half-time" and "Breakbeat" became
+  these) use only the root, its fifth and octaves (0, 7, 12, −5), which are in
+  every scale the Melody Maker offers. A pattern changes at once, also while playing (it
+  waited for the bar in PR 55 only). A click is one undo step, and the button of the
+  pattern the lane matches is lit, the same way as a sound's (`patternKey()`). File → New
+  still starts with no steps on (the maintainer's call, for now).
+- The Patterns dice rolls a random pattern (`randomPattern()` in `src/lib/patterns/random.ts`),
+  built like a beat (PR 51; before, each hit was placed on its own, which gave clumps and long
+  gaps): a one- or two-beat idea (`CELLS_4`, `CELLS_8`: off-beats, 3-3-2, syncopations; or
+  two one-beat ideas side by side), repeated across the bar with its notes and accents; now
+  and then (15 %) a whole-bar idea instead, 5 or 7 hits spread as evenly as possible
+  (`euclid()`), started on one of its hits. About half the rolls change the last beat into a
+  fill (`FILLS`), which may end an octave or a fifth up and may have a roll (2–4 repeats) off
+  the beat; rolls come only there. Step 1 always plays, as the root; the idea's other hits are
+  mostly the root, some octaves and fifths; beats accented, the rest softer. Never more than
+  four empty steps in a row, round the end of the bar too (`longestGap()`, `MAX_GAP`). One undo
+  step, nothing lit. Unit tests check 500 seeded rolls (the idea repeats, the gaps, the fills,
+  variety); a browser test checks the patterns, the dice and undo.
+- Analytics: `pattern_select` with the pattern's id; `pattern_random` for a roll of the dice.
+
+## Presets (the Sounds box)
+- **Keys and Pizz** (PR 136, the plan's item 18) replaced **Kick and Snare** (the Drums machine
+  plays drums now): Keys, an FM electric piano (a sine modulated at its own pitch, Lock, index 3,
+  Decay 900 ms, the filter's envelope +1.5 octaves, VEL on, a small reverb), and Pizz, a plucked
+  string (a triangle, the filter opening 2 octaves and shutting in 90 ms, a 2-semitone knock,
+  Decay 260 ms, a reverb). Picked by ear from five candidates on an audition page (each the
+  same two-bar melody exported by the app): Mallet (a struck wooden bar on the Hollow wave)
+  came third, then Stab and Chip. Peaks of that melody: Keys 0.37, Pizz 0.28, in the others'
+  range (Pluck 0.16, Bell 0.36). A project with the Kick or Snare sound keeps it (a preset only
+  sets settings); only the buttons went.
+- A preset sets the sound only: the synth and effect settings, the main wave and every pad's
+  wave (as clicking a wave tile does), in every pattern slot (PR 131). Never the pattern (steps, velocities, pitches, the noise
+  mask), the key and octave, tempo, swing, volume or Melody Maker.
+- `src/lib/presets/library.ts` lists each preset as only what it changes from the factory
+  sound. `applyPreset()` (`presets.ts`) first puts the whole sound back to factory
+  (`resetSoundToFactoryDefaults()` in `snapshot.ts`, which File → New uses too), then applies
+  the preset's settings with `applySnapshot()`. So a preset that doesn't mention the delay has
+  it off, and a preset sounds the same whatever was set before it (a unit test checks this
+  from a state with every setting changed). A new sound setting must go into
+  `resetSoundToFactoryDefaults()`, or presets would keep whatever it was.
+- Its values must stay within the knobs' ranges (a unit test checks) and survive the panels
+  unrounded (a browser test checks each preset lands exactly and stays lit). The delay's
+  feedback has no knob, so presets leave it at 0.3. The drive saturates to near full scale,
+  so its mix sets the level: keep it low (Acid 0.35; the Kick preset's 0.3), or that preset is much louder
+  than the others. WAV exports of pads 1, 5, 9, 13 peak between about 0.2 (Pluck) and 0.5
+  (Acid).
+- A click is one undo step (the undo history records it like any change). The button of the
+  preset the sound matches is lit (`aria-pressed`): `DrumSequencer.vue` notes each preset's
+  sound once it has been applied and the panels have followed (`soundKey()`: the sound part of
+  a snapshot, without the synced delay time), and compares it with the project store's copy.
+  Turning a sound knob unlights it; undo back to it lights it again; a tempo change doesn't
+  unlight it. A preset not clicked on this page has no sound noted, so a project that happens
+  to match it lights nothing.
+- The dice in the Sounds box's top-right corner (`Random sound`, like the wave tiles' dice
+  badges) rolls a new sound: `randomPreset()` in `src/lib/presets/random.ts` builds a preset
+  from random settings, applied like any other (from the factory sound up, one undo step, the
+  pattern untouched, one wave on every pad). Nothing lights up after a roll. It's a recipe,
+  not every knob at random (that mostly gives noise or silence): always a short amp envelope
+  and a filter; some of the time a pitch sweep, a filter envelope, noise, FM, unison, the LFO,
+  velocity routing (at the VEL switches' amount) and each effect. Its limits keep rolls usable: resonance up to 10, drive
+  mix up to 0.35, an opening filter envelope starts at 150 Hz or above and opens within
+  the note (one roll without that limit was nearly silent), and a pitch sweep that starts above
+  Cutoff (from A3) falls back within 30 % of Decay (PR 54: a slow 33-semitone drop onto a
+  435 Hz cutoff peaked at 0.04). Values sit on the knobs' steps.
+  Unit tests check 500 seeded rolls (ranges, steps, variety); a browser test exports eight
+  seeded rolls (the dice's `Math.random` seeded per click, so every run rolls the same sounds,
+  the quietest and loudest of 800 among them) and checks none is silent or clipping. 200 rolls of pads 1, 5, 9, 13 peaked between 0.10 and
+  0.65 (median 0.26, the same as the factory sound).
+- Analytics: `preset_select` with the preset's id; `preset_random` for a roll of the dice.
+
+## Tap tempo and Move
+- PR 88. **TAP** (`.tap-btn`, a small cap in the Tempo knob's top-right corner, absolutely
+  placed so nothing moves): four taps on the beat set the tempo, the average of their gaps,
+  rounded and kept within 20–300; each tap after that updates it from the last eight; a pause
+  over 2 s starts again (`addTap()`, `tapBpm()` in `src/lib/tapTempo.ts`, unit-tested). It acts
+  on `pointerdown`, so a tap lands when the finger does; its name says how many more taps
+  ("Tap tempo: 1 more") and its lettering is in the notch colour between the first tap and the
+  fourth. Not on the phone (the tempo's − / + is). Analytics `tap_tempo` (with `bpm`), once per
+  run of taps.
+- **Move** (Pattern Tools' third section, "Octave" until PR 88): **labelled caps** (PR 102,
+  option A of three mockups; B was a caption per row with symbols on the caps, C two captioned
+  columns, Octave and Steps): **↓ Oct | Oct ↑**, then **◂ Shift | Shift ▸**, then **⇄ Reverse**
+  across the section, three rows level with Step Fills' and Humanize's (the same caps, 8 px
+  apart), so the card is the size it was. Shift earlier moves every step one to the left, step
+  1 round to the end; Shift later the other way, step 16 round to the start (the tooltips say
+  so); Reverse plays the pattern backwards. Until PR 102 they were bare arrows (↑ ↓, then
+  ◂ ⇄ ▸) on two rows of 19 px caps, and the shifts were called "Rotate left / right", which
+  didn't say what they did. In a narrow card (under 340 px, a phone's width) the five sit on
+  one row. Each pad's step, velocity, pitch, wave, repeats and what they play, its accent and
+  its noise move together (`MOVED_LANE_FIELDS` and `moveList()` in `src/lib/patterns/move.ts`,
+  unit-tested; a slide (`LINKED_LANE_FIELDS`, `moveLinks()`), reversed, joins the step before,
+  which comes after, so it joins the same two notes, as Bass's slides and ties; `movePattern()` in `DrumSequencer.vue`; the code still says left / right);
+  one undo step. The octave caps move every pad, as the phone's do (PR 98: their **Active
+  Pads Only** toggle moved only the pads that are on, and read as if it applied to the others
+  too; it went). The phone's Pads page has them too, in its Edit sheet since item 23, named
+  Shift earlier, Reverse and Shift later. Analytics `pattern_move` (with `kind`).
+- A browser test taps four times, moves an imported pattern whose every list differs from step
+  to step (checking all of them, and one Undo), and moves the phone's pads; another checks
+  the caps' labels, their rows level with Step Fills' at 1600 px and on one row at 390 px.
+
+## Changes at the bar
+- PR 55, changed in PR 56. While playing, a key clicked in the Melody Maker waits for the next
+  bar's step 1, as a hardware sequencer queues a change, so the bar that's playing finishes as
+  it was. Stopped, it happens at once, as before. Shift+click: at once while playing too.
+  Patterns (a Pattern preset, its dice, the phone's stepper) waited too in PR 55; since PR 56
+  they change at once, playing or not (the maintainer's call).
+- The `BAR QUEUE` section of `DrumSequencer.vue`: `atNextBar(kind, id, run, now)` keeps one
+  waiting change per kind (only `key` now; a new one replaces it), and `runQueued()` applies
+  it. The live engine calls it through `onBarStart` just before it builds a bar's step 1
+  (`schedule()`, about 100 ms before it sounds), so the bar starts with the new pitches. Each
+  change is one undo step.
+- While it waits, the key shows a ghost of the chosen key's colour, pulsing (`.is-queued::after`
+  in `MelodyMaker.vue`; steady with `prefers-reduced-motion`), and the "Key" caption says
+  "· D at the next bar (Shift+click: now)" (`.mm-queued-note`), which is also how anyone finds
+  Shift+click. A touch screen (`pointer: coarse`: phones, tablets) has no Shift key, so there
+  it says "· D at the next bar" (`.mm-shift-hint` hidden, PR 72); the key still waits. In PR 55 it was an outline ring, which never showed: the keyboard's
+  `.mm-kb :where(button) { outline: none }` hid it, so the key seemed not to respond. The key
+  lights (`aria-checked`) once the pads have moved: `MelodyMaker` follows `melodyUi.keyRoot`
+  instead of lighting the key it emitted.
+- Stop applies what's waiting (`onPlayClick`). Undo, redo, opening a project and File → New
+  throw it away (`cancelQueued()`). Clicking the key the pattern is in drops a waiting key.
+- **Pattern slots** (PR 109) wait too (kind `'slot'`, `queuedSlot`), and the chain (PR 110)
+  switches slots at the same moment (`chainBar()`, just before `runQueued()`): see
+  "Patterns A–D".
+- Not waiting for the bar: a scale picked, Generate, Pattern Tools, patterns, sounds, Copy.
+- A browser test plays bars and checks the key changes just before the next bar's step 1 (not
+  during the bar, no audition note), its ghost and caption, Shift+click, Undo and Stop, and
+  that a pattern changes at once while playing.

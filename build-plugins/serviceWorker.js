@@ -6,7 +6,7 @@
 // pick up the update. The web app manifest (public/manifest.json) and the icons
 // (public/icons/) are plain files. The page registers the worker in src/composables/usePwa.ts.
 // No dependency: the usual plugin (vite-plugin-pwa → workbox-build → glob → minimatch 10)
-// brings the advisory that keeps ESLint out (CLAUDE.md, "No linter yet").
+// brings the advisory that keeps ESLint out (docs/checks.md, "No linter yet").
 
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';

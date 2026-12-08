@@ -8,7 +8,7 @@
 // Saved projects must keep loading: applySnapshot() treats a missing or wrongly typed field as
 // "keep the current value". A new parameter goes into buildSnapshot, applySnapshot and the
 // factory defaults below (a sound setting into resetSoundToFactoryDefaults, which presets use
-// too), and, if it affects sound, into the live and export engines; see CLAUDE.md.
+// too), and, if it affects sound, into the live and export engines; see "If you add a parameter" in CLAUDE.md.
 
 import { isLfoTarget, isLfoDivision, lfoDepthsFrom } from '../../audio/lfo';
 import type { Ref } from 'vue';
@@ -59,7 +59,7 @@ export type Instrument = {
 	slides?: boolean[]; // per step: the next hit starts on this step's note and glides to its own; synth lane only
 };
 
-// Melody Maker settings (MelodyMaker.vue reports each change; see CLAUDE.md)
+// Melody Maker settings (MelodyMaker.vue reports each change; see docs/projects.md)
 export type MelodyUi = {
 	keyRoot: KeyRoot;
 	keyScale: 'none' | 'major' | 'naturalMinor' | 'pentMajor' | 'pentMinor' | 'dorian' | 'lydian' | 'mixolydian';

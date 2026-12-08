@@ -1,0 +1,295 @@
+# Conventions, in full
+
+The code's conventions, the themes and their colours, the buttons, the knobs, the layout,
+analytics, and dead code. CLAUDE.md has the short version. Moved here from CLAUDE.md word for
+word (PR 164, the plan's item 47; only a note's pointer to text now in another file was
+changed). Read it before changing the look, a layout, a button or a knob, and update it in the
+same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
+
+## Code
+
+- Vue 3 `<script setup>` SFCs, a mix of `lang="ts"` and plain JS. Composition API with
+  `ref`/`reactive`/`computed`. Pinia is only used for the project store.
+- Indentation is mostly tabs in `DrumSequencer.vue` and 4 spaces elsewhere. Match the
+  surrounding file.
+- Large files are split into sections with `// X START` / `// X END` banner comments. Keep them.
+
+## Themes and colours
+
+- Styling: Bootstrap 5 + custom SCSS in `src/assets/styles/`. There are three themes, selected
+  by a `theme-*` class on `<html>` (`useTheme.ts`, `THEMES`), each with a button: **Synthwave**
+  (the default), **Dark** and **Analog**, all dark. Keep the current look and feel unless a
+  change is requested.
+  - **Removed** (each in git history): **Sand** (PR 43–44, a matte warm-grey light theme) in
+    PR 85; **Slate** (PR 44, a mid-tone blue-grey with teal accents) and the hidden **Light**
+    theme (its button had been commented out) in PR 89, with every `.theme-slate` and
+    `.theme-light` rule (8.6 kB of CSS). Every element's computed style in the three kept
+    themes was checked against the build before, at 1600, 1024, 390 px and phone mode: the
+    same, but for the missing button. A browser that had any of them saved opens in Synthwave
+    (`useTheme.ts` keeps only a name in `THEMES`).
+  - **Analog** (PR 44): a warm dark panel, charcoal with cream lettering and amber accents,
+    an amber-to-orange knob arc (so the LFO's marks are cyan there), an amber monochrome
+    screen, a wood-brown page and a copper wash.
+  - **Dark** (its own page since PR 79): a near-black page and a cool grey-violet wash; until
+    then it shared Synthwave's pink-to-violet ones, so it wasn't really dark.
+  - **One accent, one job** (PR 93, option A of two mockups; B removed only the gradients):
+    the theme's accent is for what you press to make something: Generate, Save and the Random
+    wave tile; the pink-to-cyan gradient was on Play only (until PR 149 made Play a rubber key,
+    see "Play and REC, Record a take"). What's lit or chosen is in the LEDs'
+    colour (`--hw-led`, mint; also the knobs' notches): FM's, Unison's and the LFO's keys, the
+    chosen wave tile's ring, the dice badges, the scale's dots and the chosen piano key, the
+    Step Sequencer's dot, and the FM and Unison ribbons, which are dark with their LED lit, as
+    Noise's has one. Amber stays the LFO's. The shape cards' screens draw in their own ink.
+    Card edges are a neutral hairline (`.pt-card`, the accent faintly until then). The
+    Waveforms card has the other cards' background (its wash went). Not changed: the knobs'
+    arcs, focus rings, the notices' and menus' gradient borders, the Noise ribbon's colour,
+    and phone mode's own tabs and buttons. Captions on a part that's switched off (the
+    pedals', Noise's, FM's) are dimmed but readable: `--pedal-ink-off` 0.8 (0.5 measured 1.2
+    to 1.9 : 1), 0.86 on Analog's delay, the darkest pedal, whose orange is a little lighter
+    too (#d6894f / #b8693a; 0.74 there measured 2.7 : 1 on the Checks' machine, whose fonts
+    draw thinner than a local run's), and the text colour less 42 % off the pedals (#666
+    measured 2.9 : 1); the lowest is now about 3.7 : 1 (Dark's delay); FM's
+    screen is no longer dimmed twice (FMModule's rule for Freq reached it). The plan's
+    "9–10 px violet captions" were already near-white after the card redesigns. Labels stay
+    monospace (a plain sans was mocked up and turned down).
+  - **The effect pedals** (PR 79, option A of three mockups: B was the pedals in the theme's
+    hues, C dark enclosures with a coloured band): each keeps its own colour (an orange delay,
+    a yellow overdrive, a stone reverb; the tape deck, PR 90, green), shaded per theme in `_themes.scss` (Synthwave coral
+    and lavender, Analog burnt orange and cream), with its name and
+    captions in dark ink (white with a glow was hard to read). The pedals read
+    `--pedal-hi` / `--pedal-lo` (body), `--pedal-foot-hi` / `-lo` (the name's half; unset, the
+    body's), `--pedal-ink`, `--pedal-ink-off` (captions while off), `--pedal-name`,
+    `--pedal-name-shadow` and `--pedal-switch-hi` / `-lo` (the footswitch); the fallbacks are
+    the first colours. The big screen's F-keys were tinted per theme too (until PR 108 removed
+    the screen), and FM's and Unison's keys take the caps' colours. Fixed on purpose: the pads' note colours, the LFO's
+    amber, the Noise card's Color swatch, the footswitches and sockets.
+  - Theme colors are CSS variables set per theme in `_themes.scss` (the `$themes` map, plus
+    per-theme blocks; the knobs' and pads' in `_drumSequencer.scss`, the rail's screens'
+    in `MachineRail.vue`); use them rather than a fixed color that only suits the dark themes. For
+    example `--pt-inset` is the background of an inset panel inside a card (Pattern Tools'
+    sections, the Sounds and Patterns boxes; mixed lighter, the Sound and Compose sections):
+    dark. Others: `--pt-wash` (a pink-to-violet
+    gradient, now only the page behind the frame in Synthwave: the Waveforms card and the
+    Melody Maker's chosen key lost it in PR 93; `--pt-wash-ink` is the text on it),
+    `--pt-page` (the page behind the frame, the wash unless a theme sets it),
+    `--pt-noise-on` (the NOISE switch when on), `--pt-surface-3` (the NOISE switch when off;
+    unset, so the fallback), `--pt-menu-caption` (captions in the ⋯
+    menus). A new theme needs a button, its name in `THEMES`, a `$themes` entry, and the
+    blocks above. A light theme would need dark text in many places the dark themes take
+    for granted (Light had `.theme-light` rules for them before PR 89; see git history).
+  - In a scoped `<style>`, write `.theme-analog .x` (Vue scopes the last part only, so the class
+    on `<html>` still matches); `:global(.theme-analog) .x` drops the `.x`.
+  - Browser tests check that those panels' captions and the pedals' names are readable in every theme, and
+    that each button applies and remembers its theme.
+
+## Buttons
+
+- Buttons (PR 63, "soft caps", option A of three mockups): every button is one of three
+  hardware kinds, and their look is in one place, `src/assets/styles/_hardware.scss`.
+  - A **push button** is a raised cap that sinks while pressed and springs back: every
+    `.pt-btn` and `.pt-seg-btn`, and anything with the class `hw-cap` (File, Undo, Redo, Save,
+    the tempo's − and +, the preset boxes' dice, Generate). `hw-cap-sm` is a small cap
+    (1 px of travel instead of 2). Generate and Save are caps in the accent's colours
+    (they set `--cap-hi`, `--cap-lo`, `--cap-edge`, `--cap-ink`), one hue each (see "One accent").
+    Play was one too, in a pink-to-cyan gradient, until PR 149 made Play and REC rubber keys in
+    the pads' material (`TransportKeys.vue`; see "Play and REC, Record a take").
+  - A **switch** is a row of caps; the chosen one stays down with its LED lit. `hw-led-top`
+    puts the LED over the label (Melody | Arpeggio, FM's ratios, the LFO's Wave and Target, the
+    pad settings, the Export dialog); `hw-led-mini` is a slim LED bar at the cap's top edge
+    where the label leaves no room (the presets, the theme buttons, MIDI Learn).
+  - A **toggle** is a cap with an LED beside its label (`hw-led-left`), down and lit while on:
+    Filter's VEL switch and RETRIG (`PillSwitch.vue`), Pitch's Random, the Repeats brush, the
+    arpeggio's Skip (Pattern Tools' and the Melody Maker's Active Pads Only were toggles until
+    PR 98). The
+    tiles (the eight waves, and on the phone the LFO's power tile; FM's and Unison's until PR 77) are caps too, with the LED beside
+    their caption; they keep their icons, animations, dice and the Pulse Width knob (which
+    goes down with its tile), and the chosen one has a thin ring in the LEDs' colour (the accent
+    until PR 93). The Random tile stays filled in the accent (the maintainer's call): it makes
+    something, as Generate does.
+  - A cap counts as down when it has `is-active`, `on`, `active`, `hw-down`,
+    `aria-pressed="true"` or `aria-checked="true"`, whichever its component already used.
+  - **A cap never changes the layout:** the edge under it is a `box-shadow` and a press is a
+    `transform`, so every cap is the size it was before PR 63 (checked against the build
+    before, every card and button at 1600, 1280, 1024, 820 and 390 px: only the pills that
+    gained an LED are a few px wider). A component gives its cap a size and nothing else: no
+    background, border colour, box-shadow or transform of its own. Padding for an LED comes
+    out of the cap's own padding.
+  - The caps' colours are per theme (`--cap-hi`, `--cap-lo`, `--cap-edge`, `--cap-ink`; the
+    LED's `--hw-led`, `--hw-led-off`): dark caps in every theme with a button.
+    Clear and Reset have red lettering (`pt-danger`).
+  - Not caps, on purpose (the maintainer's call): the pedals' CRUSH and PING PONG switches and
+    footswitches. Also left as they were: the piano keys, the NOISE
+    ribbon (which got an LED in PR 74), the LFO card's ribbon and sockets (PR 75), FM's and Unison's ribbons and keys and Pitch's Random pill aside the screens (PR 77), the ⋯ menus and their sliding switches, the Sound / Effects / Compose tabs, the
+    wave tiles' dice badges, and phone mode's own top bar, steppers and pads (the desktop
+    panels it shows on its Sound, FX and Key pages have the caps).
+  - A browser test checks a push button sinks and springs back, a chosen option, a toggle and
+    a tile stay down with the LED lit, and that no cap changes size.
+
+## Bootstrap and assets
+
+- Only the Bootstrap parts the app uses are built (`_bootstrap-custom.scss`): root variables and
+  reboot, the grid's `.container`, `.row` and `.col-12`, `.visually-hidden`, and the utilities
+  `.d-flex`, `.position-relative`, `.align-items-center`, `.gap-2` and `.text-center`. Any other
+  Bootstrap class (`mb-3`, `btn`, `form-control`, ...) does nothing until you add its part
+  there: a utility to the `$utilities` map, anything else as an `@import` of its file, in
+  Bootstrap's order (see `node_modules/bootstrap/scss/bootstrap.scss`).
+- Reference runtime assets in `public/` relative to the page (for example `audio/kick.mp3`)
+  or through `import.meta.env.BASE_URL`. Never start the path with `/`, or it breaks under
+  the `/studio2/` base.
+
+## Knobs
+
+- Knobs: `taper="log"` makes a knob logarithmic (each part of the turn multiplies the value
+  by the same amount; min must be above 0), for times and frequencies with a wide range. The
+  pitch envelope's Decay uses it (5–2000 ms, 100 ms at half a turn); Cutoff could too.
+  `bipolar` (min = −max) draws the arc from a zero tick at the top, for amounts that go both
+  ways (the pitch envelope's Amount). `size="mini"` (26 px) with `hideLabel` is for a knob on a
+  tile (Pulse Width); the label is still its accessible name. `modValue` (a dot on the ring)
+  and `modRange` ([low, high], a faint outer arc) draw where something else, the LFO, moves
+  the setting, without moving the knob (see "LFO visualizer"). `detents` (values) are soft
+  notches: a drag holds on each for 14 px (`DETENT_HOLD`, 7 % of the 200 px turn) before
+  carrying on, never jumping, and lands on the exact value (`src/lib/knobDetents.ts`: the drag
+  moves along a "travel" one hold longer per notch). A `bipolar` knob has one at zero unless
+  given others. The arrow keys ignore them (they move one step anyway). A MIDI controller's
+  knob goes along the same notches with a lighter hold (`CONTROLLER_DETENT_HOLD`, 4 %: its turn
+  is short, and at 7 % a third of Tempo's turn would sit on notches), so it reaches them (128
+  steps over 20–300 BPM would otherwise skip from 119 to 121). Each notch has a tick on the
+  ring in the notch colour (`--knob-detent`, mint:
+  apart from the blue-to-pink arcs and the LFO's amber); while the knob sits on a notch
+  (`at-detent`), that tick and the pointer light up (`--knob-detent-on`), and the Tempo and
+  Swing readouts under their knobs too (`.stepper-value.on-stop`). Notches now: Tempo 60, 90,
+  100, 120, 140, 160, 174 (`TEMPO_DETENTS`); Swing 8, 16, 24, 33, 42 % (`SWING_DETENTS`: the
+  knob's 0–50 % moves every second step up to half a step, a drum machine's 75 %, so these are
+  its usual 54, 58, 62, 66 and 71 %; 33 % is a triplet and reads "33% (triplet)"); every
+  bipolar knob's middle; Noise Color's Pink, White and Blue (a pad's Fine at 0 until item 33
+  removed it). Knobs with
+  hard stops (Delay Time, the LFO's Rate) have none.
+  A drag follows the mouse on `window` until its `mouseup`; since PR 97 a move with no button
+  held ends it too (`ev.buttons === 0`), for a release the page never heard (let go outside
+  the window, a touchpad's tap-and-drag): the maintainer saw WOBBLE keep following the mouse
+  now and then. It couldn't be reproduced here, and nothing in the page swallows a release.
+
+- Knobs: give every `<Knob>` a `label` (or an `aria-label`), and a `value-text` (what a
+  screen reader says, such as "120 ms") when its number isn't the real value, for example a
+  0..1 position. The text is usually the knob's tooltip. A new knob on the panel also gets a
+  `midi-id` and an entry in `MIDI_KNOBS` (`src/lib/midiLearn.ts`), so MIDI learn can link it.
+
+## Layout
+
+- Layout (PR 41, "C1", picked from mockups): one piece of hardware that fills its frame, the
+  `LAYOUT` sections of `DrumSequencer.vue`'s template and styles (a CSS grid, `.ds-grid`).
+  The frame fills the window less a 16 px margin, up to 1320 px (`.app-frame` in `App.vue`),
+  instead of Bootstrap's container steps, with 16 px above and below (PR 92: nothing sits
+  outside it any more). The logo sits at the top bar's left end (ProjectControls' `brand`
+  slot; the link home; hidden under 576 px, where the project name needs the room), the gear
+  at its right end, after Save and its dot (the `tools-right` slot). The Step Sequencer has
+  no Vol knob while there's one lane (PR 92): the lane's `channelVolume` is still saved and
+  played (a project's is kept, File → New's is 0.5), and comes back as each machine's level.
+  From 1200 px: the transport and the Step Sequencer on the left two thirds, the machine rail
+  (the big screen until PR 108) beside them as tall as both; under them two recessed sections, **Sound** (two thirds) and
+  **Compose** (Pattern Tools, Melody Maker), which end on one line (Sound's last row and Melody
+  Maker take up any difference). Sound is three rows, each filled edge to edge: Waveforms |
+  FM over Unison; Envelope | Pitch | Filter (three screens on one line, their mini knobs beside
+  them; see "The shape cards"); Noise over LFO | Effects. A card stretched taller than
+  its controls keeps them centred. FM and Unison are cards of their own; their ribbon is the
+  on/off switch. Under 1200 px: the rail beside the
+  transport, the steps across, then tabs (Sound, Effects, Compose; not saved) under the steps,
+  showing one at a time (`data-tab` on the grid; the arrow keys move between tabs); under
+  720 px one column, the rail on top. Cards that change shape with their width use
+  container queries on their own width, not the window's: Pattern Tools (three sections side
+  by side, the same height, two buttons across; stacked under 340 px), Noise (mask buttons
+  beside the knobs, under them below 320 px), the classic LFO card (Wave / Target captions hidden under
+  440 px, so it stays one row; unused since PR 106), and
+  Melody Maker (its screen beside the keyboard and controls from 640 px, as in a tablet's Compose tab;
+  that left column stops at 400 px and a one-column card's keyboard at 420 px, centred, so the
+  keys keep about the desktop's shape: PR 78). The Effects tab's pedals are their desktop size
+  (120 px wide), centred, three across with the tape deck under them (PR 78; they were
+  stretched); under 720 px still three across, about 110 px each (PR 90; one under another
+  before, when each had its tall footswitch).
+  **A steady right side** (PR 128, the plan's item 10): over 640 px (`min-width: 640.02px`, as
+  Rhythm's pads wrap at `max-width: 640px`) `.ds-steps` is a flex column at least `--steps-h`
+  (321 px, Drums', the tallest) and its pads are at the top under the header (`margin-block: 0
+  auto`; centred until item 38, so Synth → Bass moved the pads 64 px), **every machine's first row
+  75 px from the card's top** (item 38): where the Synth's and Bass's pads are under their ⋮ and
+  step numbers, Drums' cells (its grid 11 px shorter at the bottom, so the card stays 321 px) and
+  Drift's plates (`data-machine` on `.step-card__grid`); the room under the Synth's pads holds its
+  rows (item 42, the card still 321 px). So switching machines doesn't move the rail, its screens or anything under the card; from
+  1200 px `.ds-sound` is at least `--sound-h` (763 px, Rhythm's three rows), so Sound and Compose
+  keep their size too (Bass's, Drums' and Drift's Sound grids are `auto 1fr auto`: the middle row
+  grows). **The Effects card is one width on every machine** (item 38): Rhythm's, half the section
+  less 7 px (`calc(50% - 7px)` as Bass's, Drums' and Drift's last column from 1200 px; it was
+  402, 408 and 407 px beside Rhythm's 407 at 1600, and Drift's 407 at 1280 beside 393), so the
+  pedals never resize. Under 1200 px the tab showing is each machine's own height (nothing is
+  beside it), and **the Effects tab shows the pedals alone on every machine** (item 38): the
+  machine's component hidden at its root (`.ds-sound > .bass-sound`...; a scoped rule can't reach
+  further in, which is why Drums' rule, naming its cards, missed them and Bass's and Drums' tabs
+  showed their Sound cards beside or over the pedals from PRs 115 and 119), and the Sound's head
+  (Keep as drum) too, so the pedals sit in one place. A machine whose pads grow past 321 px, or a
+  Sound past 763, needs the number raised; a browser test ("a steady right side") compares every
+  machine at 1600, 1280, 1024 and 820 px, the first rows, the Effects card and the Effects tab,
+  and the test that clicks every control does so on every machine, in every tab (skipping a card
+  dimmed on purpose: `inert`, or Generate on Drift).
+  **The desktop view on a phone held upright** (PR 107; `pointer: coarse` under 720 px, Desktop
+  View in phone mode's ☰ or "Use the desktop view instead"): the pads are two rows of 8 (under
+  640 px for any pointer: `repeat(8, …)` and 5 px apart in `_drumSequencer.scss`, the
+  `.pad-row`'s 12 px right padding dropped, so the rows are centred; they wrapped into 6, 6 and
+  4 before), and on a touch screen the caps are at least 32 px tall (the block at the end of
+  `_hardware.scss`, scoped to `.ds-grid`, so phone mode's pages don't change: the preset boxes,
+  Pattern Tools, the Melody Maker's steppers and switches, VEL, FM's and Unison's keys...; `.ds-grid` three times to beat the components' scoped sizes), and a pad's ⋮ is
+  32 × 28 px (`SynthStepGrid.vue`). Held sideways (844 px) nothing changes but the screens'
+  touch (see "The shape cards"). Small corner badges (the dice, TAP, REC) are left as they were.
+  A browser test checks the arrangement at 1600 and 1280 px (flush bottoms, one line of knobs,
+  rows filled, titles on one line, no sideways scroll) and the tabs at 1024 and 390 px, and
+  another that every control can be clicked (none drawn over by another) at 1600, 1280, 1024
+  and 390 px, in every tab: a stretched card is a flex item, and a flex item with a `z-index`
+  is drawn over earlier positioned siblings, which hid the Noise switch (its ribbon) after
+  PR 41. The
+  Waveforms panel shows its eight tiles as a 4×2 grid, and **Random** as a tall tile in a
+  narrow ninth column beside them (PR 83, option B of two mockups; A was a 3×3 grid, whose
+  tiles came out wider than tall; `RandomWaveTile.vue`, 58 px wide, as tall as both rows). It
+  replaced a long button under the tiles that stayed down while the pads played a mix, so it
+  didn't read as something to press again. Random **never stays down**: each press rolls the
+  pads' waves again (from the waves whose dice badge is lit), and its dice tumbles: it hops
+  and turns a quarter at a time, showing a new face each turn, and lands on a face other than
+  the one it started from (PR 85; before, it spun a whole turn round a point off its centre,
+  its face never changing, and shrank mid-roll on the first press; it's 26 px either way
+  now). With `prefers-reduced-motion` no tumble, only the new face. **Which waves the dice
+  badges pick from is saved with the project** (PR 85; `synth.randomWaves`, the waves in the
+  tiles' order; before, the page kept it, so it carried over to File → New and every project
+  opened): File → New and a sound preset (`resetSoundToFactoryDefaults()`) light every badge,
+  a project saved before it opens with all, and `soundKey()` leaves it out (a badge isn't
+  part of the sound, so it doesn't unlight a preset). A badge clicked is an undo step. While the pads play a mix it shows it: a small bar per
+  pad in its wave's colour (`padWaves`, `WAVE_PALETTES`' middle colour; two columns of eight),
+  over "Mix / roll again" (its accessible name says so too). A wave tile is lit only while
+  every pad plays its wave (`litWave` in `DrumSequencer.vue`, PR 64); after Random, or a pad's
+  wave changed in its ⋮ menu, the pads play a mix: no tile is lit. The card is the size it was
+  wherever it's stretched (1200 px and up, and the tablet's Sound tab); in one column (under
+  720 px) it's 40 px shorter, without the long button. The phone's Sound page keeps its own
+  wave keys (five across, TRIANGLE as TRI), lit by `litWave` too since PR 106, with a Random
+  key two wide in the accent (it rolls the pads' waves, as the tile does). The main wave (`selectedWaveform`, for MIDI notes and the
+  one-shot) stays the last tile clicked.
+  Pulse Width is a mini knob in the Pulse tile's top-left corner (the dice badge is top-right),
+  placed beside the tile's button, not inside it, so turning it doesn't pick the wave; the
+  tile's bar is drawn as wide as the pulse. When the LFO's target is Pulse and
+  nothing plays Pulse (`pulseInUse`: the main wave, or any step that's on in an unmuted lane),
+  the Pulse target button is dimmed with a title saying why, and the LFO's tile reads
+  "No Pulse". Check a layout change at several widths (1600, 1280, 1024, 820, 390) against
+  the build before it: not every space needs filling, but empty space needs balance, and
+  columns end on one line, as on a piece of hardware.
+
+## Analytics
+
+- Analytics: `trackEvent(name, params)` calls `window.gtag` (missing under `npm run dev`, so
+  it does nothing there). Separate copies of this helper
+  live in DrumSequencer and ProjectControls.
+
+## Dead code
+The old drum and custom-sample lanes (hidden for years: a commented-out "Bottom Sequencer"
+block, their channel code, `loadAllSamples` and `public/audio/*.mp3`) were removed in PR 120;
+the Drums machine replaces them (see "The Drums machine"). A few unused bits remain: `seqOpen`
+(the old sequencer accordion's state, still saved under `ui`), `Instrument`'s `type` and
+`isCustom` fields (saved).
+
+Old components, scripts and images that nothing used were deleted in the cleanup batch; if one
+is ever needed again (for example `ComputerKeyboard.vue`'s computer-keyboard note map), get it
+back from git history.

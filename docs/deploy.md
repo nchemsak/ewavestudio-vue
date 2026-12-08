@@ -1,0 +1,138 @@
+# Deploy, the installed app, and testing a PR
+
+How `main` reaches /studio2/, the service worker that installs the app and offers new versions,
+and how the maintainer tries a PR. Moved here from CLAUDE.md word for word (PR 164, the plan's
+item 47; only a note's pointer to text now in another file was changed). Read it before changing
+the workflows, the service worker, the manifest or the FTP upload, and update it in the same PR.
+CLAUDE.md ("These notes, and docs/") lists the other files.
+
+## Deploy (automatic, to /studio2/)
+
+`vite.config.js` sets `base: '/studio2/'`, so the built `index.html` loads its files from
+`/studio2/assets/...`, `/studio2/audio/...` and so on. On the server that folder is
+`/public_html/studio2/` (the WordPress site lives in `/public_html/`; version 1 in
+`/public_html/studio/`).
+
+Every push to `main` (for example merging a PR) runs `.github/workflows/deploy-studio2.yml`.
+It first runs the Checks workflow (type check, unit and browser tests) and stops if any fail.
+**Unless that code has passed them already** (item 46; its `tested` job): when the commit is a
+PR's merge whose files are the PR's own (the same git tree as the PR's last commit: main had
+nothing the PR lacked, which is how every merge here has been) and the Checks passed on that
+commit, it says so ("Pull request #162's Checks passed on exactly this code...") and uploads at
+once: about a minute from merge to live, fifteen until then. Anything else (main had moved on, a
+push that merged no PR, no passing run, an error looking it up) runs them; "Run workflow" has a
+box to run them anyway. A PR's Checks run on its merge with main as it was, and equal trees mean
+that was this code.
+Then it runs `npm ci` and `npm run build`, checks the build is for `/studio2/`, and makes
+`/public_html/studio2/` an exact copy of `dist/` with `lftp`:
+- It uploads every file on every deploy (`--transfer-all`), overwriting in place
+  (`mirror:overwrite`). It never trusts sizes or timestamps, because `index.html` changes
+  without changing size.
+- It uploads new assets before `index.html`, then deletes anything that's no longer part of
+  the build, except names starting with a dot (`.ftpquota`, `.htaccess`, `.well-known/`).
+
+Secrets:
+- `FTP_HOST` is the name on the server's TLS certificate: currently `dfw-s05.nixihost.com`,
+  not `ftp.ephemeralwave.com`. If the host moves the account to another server, the deploy
+  stops with "certificate common name doesn't match". Get the new name with
+  `openssl s_client -starttls ftp -connect ftp.ephemeralwave.com:21 </dev/null 2>/dev/null | openssl x509 -noout -subject`
+  and update the secret.
+- `FTP_USER` (`deploy@ephemeralwave.com`) is a dedicated FTP account whose directory is
+  `public_html/studio2` (cPanel → FTP Accounts), so the paths in the workflow are relative to
+  that folder and the job can't reach anything else.
+- `FTP_PASSWORD` is that account's password.
+
+The job refuses a login that can see `public_html` or WordPress files (such as the main
+hosting login), a server without TLS (FTP over TLS), and a certificate that doesn't match
+`FTP_HOST`. The Actions tab shows each run; its "Re-run jobs" and "Run workflow" buttons
+re-deploy by hand. After a deploy, open https://www.ephemeralwave.com/studio2/ (or the installed
+app): within a moment "A new version of the app is ready" shows; click Reload (see "Install
+as an app"). Ctrl+F5 loads the new files too, but for that one load only.
+
+The build includes `sw.js` (the service worker) and `manifest.json`. The upload order needs
+no care for them: an installed copy only takes a new version once every file matches the
+checksums in the new `sw.js`, so a deploy caught halfway is ignored until it's complete.
+
+Manual fallback with FileZilla: `npm run build`, then upload the **contents** of `dist/` (not
+the folder itself) into `/public_html/studio2/`. Never upload to `/public_html/studio/`.
+
+Notes:
+- `base` also decides where saved projects are stored (see "Saving / projects"), so changing
+  it gives the app a fresh, empty set of saved projects.
+- The Google Analytics (gtag) tag is added to `index.html` by the build only
+  (`build-plugins/googleAnalytics.js`, a Vite plugin with `apply: 'build'`), so `npm run dev`
+  sends no analytics events. The deployed site, `npm run preview` and the browser tests (which
+  stub it out) have it.
+- The logo at the top bar's left end is the link back to `/`, the main site, which is not part
+  of this repo (PR 92; until then a "Return to Ephemeral Wave" link under the frame). Under
+  576 px, where the logo is hidden, the gear's panel has that link. In the installed app it
+  opens in the browser (`target="_blank"`), not in the app's window.
+
+## Install as an app (PWA)
+- In Chrome and Edge, the address bar's install button or File → Install app… (shown while
+  the browser offers it: `beforeinstallprompt`) installs the app: its own window and icon,
+  starting from its saved copy, offline too. It is the same site underneath: it shares saved
+  projects, MIDI links and theme with the `/studio2/` tab, and MIDI and audio work the same
+  (installing doesn't make MIDI faster). Android installs it full screen; an iPhone can add
+  it to the home screen, but has no Web MIDI.
+- `public/manifest.json`: name "Ephemeral Wave Synth 2" (the page title), short name
+  "Ephemeral Wave", `start_url` and `scope` `./` (so `/studio2/`), standalone, `#050713` (the
+  page's `theme-color`). Paths in it are relative to it, never starting with `/`.
+- The service worker (`build-plugins/serviceWorkerSource.js`; `build-plugins/serviceWorker.js`
+  writes it into the build as `sw.js`, with every built file and its SHA-256 in front):
+  - Its scope is `/studio2/` only; the main site and `/studio/` are never touched. It
+    ignores other sites' requests (Google Analytics).
+  - Install saves every built file in Cache Storage (`ewave-studio2-app-<version>`; the
+    version is a hash of the file list and the worker's code, so any change makes a new one).
+    A file the previous version saved, unchanged, is copied instead of downloaded, so an update
+    downloads only what changed. Every file must match its checksum, or the install fails and
+    the browser tries again later. Not saved: source maps, dot files, and the two unused GIFs
+    (`SKIP`; 1.8 MB).
+  - It serves the app's files from the cache, falling back to the network; opening the app
+    gets the cached `index.html`. On the very first visit it takes the page over at once
+    (`clients.claim()`), so it works offline from then on.
+  - A new version waits (no `skipWaiting()` on its own) until the page asks.
+- `src/composables/usePwa.ts` (the page's side, created once from `App.vue`): registers
+  `sw.js` after the page has loaded, in builds only (never under `npm run dev`); `updateReady`
+  shows `PwaNotice.vue` in the bottom-right corner ("A new version of the app is ready." Later
+  / Reload): Reload sends `skip-waiting` and reloads once the new version has taken over
+  (with the unsaved-changes prompt as usual); Later leaves it for the next time the app is
+  opened. The first install shows nothing. An open app checks for a new version every hour.
+  `keepProjects()` asks for persistent storage (`navigator.storage.persist()`), so the browser
+  doesn't clear saved projects when the disk runs low: when the installed app opens, and after
+  the first Save of a visit (Chrome decides without asking; Firefox asks once). It's still
+  no backup: File → Export file is.
+- No dependency: `vite-plugin-pwa` (→ `workbox-build` → `glob` → `minimatch` 10) would bring
+  the advisory that keeps ESLint out (see "No linter yet").
+- Analytics: `pwa_install` (with `outcome`, from File → Install app…) and `pwa_launch` (the
+  installed app opened).
+
+## Testing a PR
+Pushing a branch or opening a PR changes nothing on the website. GitHub runs the Checks on
+every PR, and the result (a green check or a red ✗) shows on the PR page; merge only when it's
+green. **Merging a PR into `main`
+deploys it to `/studio2/` within a few minutes** (`/studio/` is never touched), so the usual
+way to test is: merge, wait for the Actions run to finish, then try it on
+https://www.ephemeralwave.com/studio2/ (on any device): a page or installed app that is open
+(or opened) shows "A new version of the app is ready"; click Reload. If something is wrong, fix
+it in a new PR.
+
+To try a PR on your own computer before merging (Git Bash, in the project folder):
+
+```bash
+git fetch origin
+git checkout <branch-name>   # the branch named on the PR page
+git pull                     # make sure you have its latest commits
+npm install                  # in case dependencies changed
+npm run dev                  # then open http://localhost:5173/studio2/
+```
+
+To test the exact build that would be uploaded: `npm run build`, then `npm run preview`, and open
+http://localhost:4173/studio2/. Afterwards, `git checkout main`. (Use `git checkout`, not
+`git switch`: the maintainer's Git predates `switch`.) Saved projects are stored per website
+and folder, so the live `/studio/`, the live `/studio2/`, `localhost:5173` and
+`localhost:4173` each have their own. To test with a real project, use File → Export file
+where it lives and File → Import file where you're testing. The build (`npm run preview`) installs the
+service worker on `localhost:4173` too, so after building another branch the page first opens
+the copy it saved: click Reload when "A new version of the app is ready" shows (or press
+Ctrl+F5). `npm run dev` never uses it.

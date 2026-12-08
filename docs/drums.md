@@ -1,0 +1,223 @@
+# The Drums machine
+
+The Drums machine: its kit, Keep as drum, pads, Sound section, presets, saving, export and phone
+pages, and each step's variations. Moved here from CLAUDE.md word for word (PR 164, the plan's
+item 47; only a note's pointer to text now in another file was changed). Read it before changing
+the Drums machine or its kit, and update it in the same PR. CLAUDE.md ("These notes, and docs/")
+lists the other files.
+
+## The Drums machine
+- PR 119 (the plan's item 5, part 1; option A of the mockups, the phone's D1 with D2 on small
+  phones for part 3). **Four slots × 16 steps**, each slot playing **one recorded hit**, as a
+  sampler plays it (`src/audio/drums.ts`, both engines): **Tune** (−12…+12 semitones: faster
+  and higher, or slower and lower), **Decay** (5–100 % of the hit, fading over its last 35 %),
+  **Level**, per slot; each slot one hit at a time (a new hit on a slot cuts its last, 5 ms).
+  Through the machine's bus as the others (the rail's Level, Pedals and meter). No pitch, so no
+  key: the key and scale don't move Drums, and MIDI notes play Rhythm while Drums is shown.
+- **The kit** (`drumKit.ts`, `drumKitData.ts`; `KIT_IDS`, `KIT_NAMES` and `FACTORY_KIT` in
+  `drums.ts`): fifteen recordings, frozen, so a saved project's drums don't change when a preset
+  or the synth does. **The first four** (PR 119): Kick, Snare, Metal and the old Hat (**"Tin hat"**
+  on screen since PR 135), the Rhythm presets Kick (on A2), Snare (D3) and Metal (A4) and Metal
+  on E6 with a 60 ms Decay, rendered once by the app itself, dry. **Eleven more** (PR 135, the
+  plan's item 17): **Sub** (a sine falling from 160 to 48 Hz, gently saturated, ringing a second,
+  an 808 kick), **Sub click** (deeper, 44 Hz, with a click on top), **Round** (52 Hz, half a
+  second), **Clap** (three quick bursts of noise and a tail), **Rim**, **Tom** (a sine falling
+  from 190 to 125 Hz with a soft stick noise), **Conga**, **Wood** (a wood block), **Shaker**,
+  **Hat** (filtered noise, 55 ms) and **Open hat** (filtered noise, about half a second), made
+  by recipes of their own (`scripts/drum-recipes.js`: a few Web Audio nodes each, not the Rhythm
+  voice, whose only filter is a low-pass, which is why the old Hat was a higher, shorter Metal).
+  The maintainer picked them by ear from an audition page of candidates (the hats: noise, over
+  the 808's six square waves; slot 3: the Tom, over a zap, a water drop, an FM ping and a
+  cowbell). Each cut 46 dB under its peak, at −1 dBFS, 16-bit PCM in base64, as the
+  microphone's sample; the kicks, Tom and Conga at 22.05 kHz (nothing above 11 kHz), the rest at
+  44.1. `scripts/render-drum-kit.mjs` (run by hand, no server: it renders the recipes in an
+  OfflineAudioContext in Chromium) copies the first four from the current `drumKitData.ts` as
+  they are and writes the file (generated: don't edit it). 377 kB in a chunk of its own
+  (`import('./drumKitData')`; 90 kB before PR 135), loaded a moment after the page opens; a kit
+  hit before then is silent. **The factory slots** (a fresh page, File → New, the Kit button, and
+  what a slot falls back to when its kept sound is gone) are **Kick, Snare, Tom, Hat** (`FACTORY_KIT`;
+  Kick, Snare, Metal and the old Hat until PR 135). **A saved project keeps its sounds**: a slot
+  names its recording (`'kit:metal'`, `'kit:hat'`), and the first four are still in the kit, so
+  a project saved before PR 135 plays and exports as it did. Ids are saved: never rename one, and
+  add a changed sound under a new id. **Item 29** (the maintainer's picks by ear from an audition
+  page of three crashes and three chinas): **Crash** (a slower bloom, darker, about 1.5 s: noise
+  through a high-pass and a bump at 4.2 kHz, with the 808's six square waves an octave up, faint),
+  **China** (trashy: a band of noise at 2.8 kHz, clipped, about 0.8 s) and **Pang** (the audition's
+  China C, a sharp hit through three narrow peaks and a short tail, about 0.7 s), all at 44.1 kHz;
+  the kit is 726 kB now (377 before). **Metal and Tin hat aren't offered** any more (the
+  maintainer's call): not in a slot's ◂ ▸ or list, not on the shelf; they stay in `KIT_IDS` and the
+  data, so a project that uses them plays as saved and its slot names them. **The sounds by kind**
+  (`KIT_ROWS` in `drums.ts`; `OFFERED_KIT`, which `soundsOffered()` steps through): Kicks (Kick,
+  Sub, Sub click, Round), Snares (Snare, Clap, Rim, Pang), Percussion (Tom, Conga, Wood, Shaker),
+  Cymbals (Hat, Open hat, Crash, China); a slot's ◂ ▸ steps through them in that order, then the
+  kept sounds (a slot on Metal steps on from the first). Not in the dice's pools (a crash on every
+  hat step would be loud), nor in any kit preset.
+- **Keep as drum** (the maintainer's call: only on Rhythm's side, not a button per slot): caps
+  **1 2 3 4** at the right of Rhythm's Sound title (`.keep-drum`, each underlined in its slot's
+  colour): a click renders one hit of Rhythm's sound as it is now (`renderHit()`, the hit behind
+  the Envelope card, but dry: delay, reverb and lo-fi off), `hitToSound()` makes it mono at
+  −1 dBFS, cut where it fades (1.5 s at most), and `keepSound()` puts it on the shelf as
+  "Kept N" and in that slot; the caption says "Kept as Kept 2, in Drums slot 3" for 3.5 s. One
+  undo step. Analytics `drums_keep` (with `slot`).
+  **The hit Keep would save** (PR 129, the plan's item 11; option A of three mockups: B was a
+  small screen with the note and length, C a cap with ▶ and them): a chip between the caption and
+  the caps (`.keep-hit`, 58 × 18 px like the Drums shelf's, an arrow → to the caps), the hit in
+  its pad's colour on the screens' colours. It's rendered with the hit behind the Envelope card
+  (`renderKeepHit()` beside `keepAsDrum()` in `DrumSequencer.vue`: dry, through
+  `hitToSound()`, so exactly what Keep saves), only while Rhythm is shown (back on Rhythm a
+  changed sound renders again). A click plays it while stopped, as a Drums slot plays it
+  (`playDrumSound()`; while playing it does nothing, its title says so); its name says the note
+  and length ("Hear the hit Keep would save: A3 Sine, 420 ms"). The head keeps its height. A
+  browser test checks it plays, its length is the kept sound's, a new sound redraws it, and it's
+  silent while playing.
+- **The pads** (`DrumPads.vue`): a row per slot, its LED (mutes the slot), its name and where it
+  came from (Kit, Kept; a click **picks the row**, outlined), then its 16 steps in the sound's
+  colour (`drumColours.ts`: the kit's from where each sits on the pads' blue-to-red scale, a
+  kept one's from its number; the new sounds' since PR 135, the kicks blue, the tom and percussion
+  between, the hats red). A click turns a step on or off; **a lit step dragged up or down
+  sets its velocity** (60 px the whole range), its fill showing it. Two rows of 8 under 640 px.
+  A drag sideways paints the row it started in (PR 127); arrows up and down on a focused lit step
+  set its velocity. The header's Reset empties every row; no Repeats brush.
+- **The Sound section** (`DrumSound.vue`, `data-drums` on `.ds-sound`): a **card per slot**
+  across (its colour along the top, its LED, ◂ name ▸ stepping through the kit's four then the
+  kept ones, **a picture of its hit, which plays it when clicked while stopped** (the
+  maintainer's ask), Tune, Decay and Level, each MIDI-learnable: `drums.1.tune`…); **a click on
+  the sound's name opens the list** (item 29; as Scale's stepper does): the kit by kind under small
+  captions, then the kept sounds, two columns over the card (the right-hand slots' open leftwards),
+  Esc or a click elsewhere closes it. Then the
+  **Sounds shelf** beside the pedals: the kit's sixteen, a row per kind (item 29; the snares' row
+  ends on the Pang; 15 in 4 × 4 from PR 135, four until then), and the
+  kept sounds (up to 8, `KEPT_MAX`, which still fit: the Sound section stays 763 px;
+  a ninth drops the oldest that no slot plays), a click to hear one, ✕ to delete a kept one (a
+  slot playing it goes back to its own kit sound). A lit sound is in a slot.
+- **Pattern Tools** (the maintainer's call): Step Fills and Humanize work on the **picked row**
+  (Kick at first), named in the card's title ("Pattern Tools · Snare"); Shift and Reverse move
+  **every row**; the octave arrows are greyed out (`noOctave`). **The Melody Maker is dimmed**
+  (inert) with a note: "The Melody Maker works on Rhythm and Bass: pick one in the rail."
+- **Drum kits and Drum patterns** (PR 120, part 2; `src/lib/machines/drumPresets.ts`,
+  unit-tested): while Drums is shown the transport's boxes are the kits, **Sound presets ·
+  Drums** (Kit, Sub, Deep, Tin, Boom, Dub, and a dice "Random Drums sound"; "Drum kits" and
+  "Random kit" until item 38) and **Pattern presets · Drums** (Four, Backbeat, Halftime, Breaks,
+  Electro, Follow, and "Random Drums pattern"; "Drum patterns" until item 38). A kit sets the four slots' sounds (the
+  frozen kit's only), Tune, Decay and Level, never the slots' mutes, the kept sounds or the
+  rows (`kitSlots()`); **Kit** is the factory kit, so a fresh page lights it. A pattern sets the
+  four rows only (`drumRowsFrom()`: per row its hits, a step and a velocity). One undo step
+  each; a button is lit while the slots or rows are exactly the preset's (`drumKitKey()`,
+  `drumRowsKey()`, compared live, as Bass's). **Since PR 135**: Kit is Kick, Snare, Tom and Hat;
+  **Sub** (in Tight's place: Sub, Clap, Open hat, Hat) and **Dub** (in Click's: Round, Rim, a low
+  Tom, Shaker) are new; Deep keeps its kick and snare and has a deep Tom and the Hat; Tin a Wood
+  block and the Hat, tuned up; Boom a low Conga and the Hat (their Metal and old Hat went, the
+  maintainer's call). **Follow** (PR 147, in Gallop's place; `followBass()` in `drumPresets.ts`,
+  unit-tested): a beat from the Bass machine's pattern as it is when pressed (`drumPatternRows()`
+  in `DrumSequencer.vue`; lit while the rows are what Follow would make now, so a new bassline
+  unlights it until pressed again). From `bassPlan()`'s notes: the kick with the bass's notes on
+  beats 1 and 3 (2 and 4 are the snare's), on a downbeat a rolling or off-beat bass leaves empty
+  (two notes or more in the beat, or one short note on its off-beat eighth: four on the floor),
+  on an off-beat eighth whose note is accented or held while the beat before has no kick, and on
+  an accented 16th with no kick beside it; always on step 1. The snare on 2 and 4, the hat on
+  the eighths the kick leaves and at full velocity wherever an accented note is off the beat;
+  slot 3 empty. An empty Bass gives its rows in the library (kick on 1 and 3, snare on 2 and 4,
+  eighths). The dice: a kit (each slot its factory sound half the time, else one of its
+  kind, `DICE_POOLS`: kicks; snare, clap, rim; tom, conga, wood, rim, open hat; hat, open hat,
+  shaker; never Metal or Tin hat (80 % its own of the first four until PR 135); Tune within a
+  fifth, the kick a little lower, Decay 25–100 %, Level kept heard; on the knobs' steps) and a
+  beat (a kick idea always on step 1,
+  the snare on 2 and 4 or on 3 for half-time with the odd ghost note, the hat in eighths,
+  sixteenths or off-beats accented on the beat, the metal now and then on an off-beat).
+  Analytics `drums_kit_select`, `drums_kit_random`, `drums_pattern_select`,
+  `drums_pattern_random`.
+- **Saved** as the snapshot's `drums` { slots: [{ sound, tune, decay, level, muted }], kept:
+  [{ id: 'kept:N', name, data, sampleRate }], muted, level, pedals, lane: { rows } } (a slot's
+  `sound` is 'kit:kick'… or a kept id; one that's gone plays its own kit sound), and in each
+  pattern slot as a track `{ machine: 'drums', rows: [{ steps, velocities }] × 4 }` (each row
+  also `repeats`, `chances`, `every`, `ghosts` since item 34, each list only when a step uses it:
+  `savedDrumRow()`, `fitDrumRow()`)
+  (`drumRowsOf()`, `drumsTrackFrom()` in `slots.ts`; a slot switch, Copy and the chain carry it;
+  an empty one compares as none). A project from before: the kit, empty rows (or the old hidden lanes' steps, PR 120); File → New the
+  same. **Share links leave the kept sounds out** (too big), so their slots play their kit
+  sounds there.
+- **Export**: in the mix; the machine stems' `_drums.wav`; the chain (each cell's rows); the MIDI
+  file's **channel 10** (General MIDI drums), each slot's note its sound's since PR 135
+  (`drumNote()` in `midi.ts`: Kick and Sub click 36, Sub and Round 35, Snare 38, Clap 39, Rim 37,
+  Tom 45, Conga 64, Wood 76, Shaker 82, Hat 42, Open hat 46, Metal 56, Tin hat 42; item 29's
+  Crash 49, China 52, Pang 55, a splash), a kept
+  sound's by its slot (`DRUM_NOTES`: 36, 38, 45, 42; until PR 135 every slot's, with Cowbell 56
+  third), muted slots left out; since item 34 each repeat a note of its share of the step, only
+  in the bars a step plays (`drumHitsForBar()`, as the engines), a ghost at 30 % (velocity 38).
+  Not in the one-shot.
+- **The rail**: a Drums row, its four rows stacked in each step (`stack` on `RailMachine`), its
+  Level and Pedals (`drums.level`, `drums.pedals`: MIDI learn's 59 knobs) and meter.
+- **On the phone** (PR 121, part 3, which finishes item 5; option D1 of the mockups, with D2's
+  halves on a small phone): **DRUM** beside RHY | BASS in phone mode's top bar (the machine keys
+  lose their LEDs under 600 px, so the three fit at 568 px). While Drums is chosen:
+  - **Pads**: four rows (`.pl-drums`), each its LED (mutes the slot), its name (a tap **picks
+    the row**, outlined) and its steps in its sound's colour, the fill its velocity. A tap turns
+    a step on or off, a finger drawn along a row paints it (the first step decides, as on the
+    other machines' pads; it stays in its row), and a hold opens its **Velocity** (and turns it
+    on), with Off, and since item 34 its **Repeats** with **Ghost**, **Chance** and **Every** (keys
+    40 px tall, 32 on a phone 320 px tall; the sheet fits at 568 × 320), each turning it on; its
+    cells show them as the desktop's do (DrumMarks, the ×3 on the right of its number). Under 700 px a row shows eight steps at a time, **1–8 | 9–16** above the rows
+    (a radiogroup "Steps shown"; the half the playing step is in has a dot), the steps
+    numbered. The steppers and their dice are the kits (its caption reads Sound since item 38,
+    Kit until then) and Drums' patterns; Shift and Reverse move every row; Humanize shapes the picked row (`phoneCtx.lane`
+    is `drumPickedRow`, Pattern Tools' `editSteps` / `editVelocities`); the octave arrows are
+    greyed out. The macros: the picked row's name, then its slot's **Tune, Decay, Level**. The
+    tiny pads in the top bar show each step's first unmuted row that's on, in its colour.
+  - **Sound**: `DrumSound compact` (the four slot cards across, their pictures playing their
+    hits while stopped, no Sounds shelf), with a **Mix** card (the meter, Level, Pedals).
+  - **Key** and **Mod** are greyed out (item 24; until then Key had the Melody Maker dimmed with
+    its note and Mod Rhythm's LFO and Noise), **FX** is everyone's.
+  Nothing scrolls at 568 × 320 or 844 × 390 (a browser test checks).
+- Unit tests: `drums.test.ts` (the hit's timing, a bar's hits), `machines/drums.test.ts` (the
+  kit in the slots, stepping, keeping, the shelf full, deleting, saving, `hitToSound`),
+  `slots.test.ts` (the Drums track), `export.test.ts` (channel 10). Browser tests: the pads,
+  velocity by dragging, mutes, the picked row and Pattern Tools, saved, undo, slots, File → New;
+  the export (the kit at its steps, the stem, MIDI), live, muted, the pictures playing; Keep as
+  drum (shelf, slot, undo, delete); a project from before.
+
+## Drum variations
+- PR 151 (the plan's item 34, the brainstorm's "Superposition" scaled back to the drums; option A of
+  two mockups, "marks in the rubber": B split the glow into slices, printed "50" and "4/4", and
+  opened the pop-up on a right-click only). Each Drums step can have:
+  - **Repeats** (×1–×4): that many hits, evenly from the step to the next (swing included), each
+    as loud as the step, the slot cutting its last as ever (trap hat rolls, snare rolls).
+  - **Chance** (100, 75, 50, 25 %): the share of bars it plays in.
+  - **Every** (the maintainer's call, all five): every bar, **bar 1 or 2 of every 2**, **bar 1 or
+    4 of every 4** (a crash on a phrase's downbeat, a fill on its last bar), counted from Play
+    across the chain live and from the export's first bar.
+  - **Ghost**: a soft hit (30 %, `GHOST_VEL`) that plays half the time (`GHOST_CHANCE`); the step
+    keeps its own velocity and chance for when it's turned off; its Chance keys are greyed out
+    meanwhile.
+- **A chance is a fixed roll** (`drumRoll(bar, slot, step)`, a hash; the maintainer didn't object
+  to the recommendation): every press of Play goes the same way, and an export, its stems and its
+  MIDI file play what was heard from Play. Pure parts in `src/audio/drums.ts` (`everyPlays()`,
+  `drumStepPlays()`, `drumStepRepeats()`, `drumStepHits()`, `drumHitsForBar()` with the bar's
+  number), used by the live engine (per step, `barCount − 1`), the export (per bar), the MIDI
+  file, REV's Next hit (`pedalHitSteps()`'s `bar`) and Drift's Duck (`duckHits()`'s `bar`).
+- **On the pads** (`DrumMarks.vue`): ×3 in the cell's corner; a chance or a ghost as a speckled
+  cloud in its colour instead of its glow (fewer specks for less); Every as two or four small
+  squares along the bottom, the bar it plays on lit; a ghost's dashed outline. A cell's title
+  lists them.
+- **The brushes** (the Step Sequencer's header while Drums is shown, "Drum brushes": Repeats ×1–×4
+  and **Ghost**, as the Synth's Repeats brush): a press paints along the row the pointer crosses,
+  the first step deciding (one that has it already takes it off), turning steps on; one undo step a
+  stroke. Its tag sits on the frame's bottom edge (its top is under the header's caps). Esc, the lit
+  cap, a click elsewhere, another machine or File → New puts it down. The cursor carries it.
+- **The pop-up** (PadSettingsPopover's drum step, item 33's design): a step's **⋮** (in its corner
+  while the mouse is over it, on a lit step on a touch screen; not a Tab stop), a right-click or the
+  context-menu key opens it under the step: the screen draws the slot's hit (`hitPeaks()`, its Tune
+  and Decay) once per repeat, as loud as the step, specks for a chance, beside "100% vel", the
+  chance and the bars; a click on it plays the step's hits while stopped (`playDrumNow(slot, hits)`).
+  Under it ×1–×4 and Ghost, Chance and Every (keys with the bars as squares). A change turns the
+  step on; one undo step.
+- **Saved** per row (the lane's and each pattern slot's), each list only when a step uses it, so a
+  project or a share link without variations is as before; an older project has none. Shift and
+  Reverse move them with their steps; Step Fills and Humanize leave them; a Drum pattern preset,
+  its dice, Follow and Reset start the rows plain, and a pattern with variations doesn't light its
+  preset (`drumRowsKey()`).
+- Unit tests (`drums.test.ts`: the rolls' spread, Every, Chance and Ghost, repeats with swing, a
+  bar's hits by its number, saving; `export.test.ts`, `driftPulse.test.ts`, `reverse.test.ts`).
+  Browser tests: the brushes, the pop-up (⋮, right-click), saved per slot, undo, Shift; an export
+  of 4 bars (the 4th-of-4 kick in the MIDI file and the mix, the hat's three hits, the snare and the
+  ghost in their rolled bars, the stem the mix) and live (the same bars from Play); the phone's
+  sheet at 568 × 320.

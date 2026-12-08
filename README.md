@@ -82,5 +82,7 @@ version of the app is ready"; Reload switches to it.
 
 ## Working on the code
 
-[CLAUDE.md](CLAUDE.md) is the detailed guide: architecture, the audio engine, how saving and
-undo work, conventions, the deploy setup, and the planned work.
+[CLAUDE.md](CLAUDE.md) is the guide: the rules, commands, checks, deploy, a map of the code,
+conventions and the planned work. Each feature's notes are in [docs/](docs/): the audio
+engine, the machines, saving and undo, export, phone mode, the plan's later lists, and the
+history of every PR.

@@ -1,0 +1,229 @@
+# The machine rail, the views, the mixer, Play and REC
+
+Where the big screen's views went, the machine rail and its mixer (meters, Level, Pedals, FX,
+Solo, machine stems), and Play and REC with Record a take. Moved here from CLAUDE.md word for
+word (PR 164, the plan's item 47; only a note's pointer to text now in another file was
+changed). Read it before changing the rail, its scope and spectrogram, the cards' views, the
+mixer or the transport keys, and update it in the same PR. CLAUDE.md ("These notes, and docs/")
+lists the other files.
+
+## The views (the big screen, spread around)
+- **PR 108** (the plan's item 1; option A of three mockups, "the machine rail", with bigger
+  screens until Bass arrives): the big screen beside the transport and the Step Sequencer is
+  gone, and its views are where they mean something. No F-keys, and 1–4 no longer pick views.
+  Until then (PR 70–107) it had F1 Scope, F2 Spectrum, F3 Spectrogram, F4 Tuner, the hit at rest
+  (PR 94) and envelope and filter views while their knobs turned; see git history
+  (`Screen.vue`, `filterView.ts`, `startEnvViz()`).
+- **The rail's scope and spectrogram** (`MachineRail.vue`, `monitorViews.ts`): two small
+  screens, the scope over the spectrogram, taking whatever height the machines' rows leave (so
+  they shrink as Bass, Drums and Drift come). Each theme's screen colours (`--mr-lcd-bg`,
+  `--mr-ink`). The scope draws ~21 ms from a rising zero crossing (`risingZero()`); the
+  spectrogram scrolls a column a frame, 40 Hz–10 kHz on a log axis (`specRowHz()`; the old one
+  squeezed the low notes into its bottom rows), each frequency in its pad's colour (see "Pad and spectrogram colours").
+  They draw only while something sounds (playing, or a note in the last 1.5 s:
+  `viewSource.active`); at rest the scope is a flat line and the spectrogram keeps its picture.
+- **The XY scope** (PR 148, the plan's item 31): a click on the scope (a `role="switch"` button,
+  "XY scope") switches it between the wave and **XY**: the left channel across, the right up
+  (`xyPoint()` in `monitorViews.ts`, unit-tested), each to its own half of the screen through one
+  soft curve (`tanh`, `XY_GAIN` 2.5), so a quiet sound fills it and a loud one stays inside it.
+  A mono sound is a line on the rising diagonal (drawn faintly as a guide, with the centre
+  lines), a wide one (Unison, ping-pong, Drift's spread) a shape round it, a reverb a ball; a
+  line on the falling diagonal would cancel summed to mono. Each frame fades the last (a
+  phosphor's trail); at rest a dot in the middle. Its label reads "XY · L → R ↑". The engine
+  splits the view tap into two analysers for it (`stereoScope` in `liveEngine.ts`; the others
+  sum the channels). Which view is this browser's (`localStorage` `scope-mode`), not a
+  project's; phone mode's tiny scope stays a wave. The screen is a wide strip, so shapes are
+  stretched, and under 1200 px (the scope 26 px tall) flat; still mono or not at a glance. A
+  browser test checks the switch, a mono sound on the diagonal and Unison off it, and that it's
+  remembered.
+- **The spectrum behind the Filter card's curve** (`startSpectrumUnderlay()` in `cardViews.ts`,
+  FilterModule's `spectrum` prop, ShapePad's `under` slot): the live spectrum, faint, on the
+  card's own 20 Hz–20 kHz log axis (`spectrumColumns()`, each column the loudest bin in its
+  band), each column in its pad's colour, falling about 20 dB a second (`holdPeaks()`). It reads
+  `fineAnalyser` (8192 points behind the 10 Hz high-pass), so the low end is drawn: the big
+  screen's Spectrum read 2048 points (23 Hz a bin) and skipped the bottom three bins for the DC
+  offset, so its curve started with a wall between C1 and C2 (`SKIP_BINS` is 1 now, DC only).
+  Its loop rests while nothing sounds, once the columns have fallen.
+- **The hit behind the Envelope card's curve** (PR 94's hit at rest; `drawHitUnderlay()`,
+  EnvelopeModule's `hit` and `hitText`; the `THE HIT` section at the end of `DrumSequencer.vue`'s
+  script): one hit of the current sound, the one-shot the Export dialog would make
+  (`renderHit()` in `exportFiles.ts`, sharing `oneShotState()` with the one-shot: full
+  velocity, the key's root in the pads' octave, the main wave, effects included), without the
+  tape pedal's hiss, with fixed random numbers, rendered only as long as the sound can ring
+  (`hitSeconds()`; 6 s at most) and cut where it fades below −80 dBFS, off the main thread
+  (about 25 ms for a short hit, 350 ms for Bell). Drawn faintly, filled from the bottom in its
+  pad's colour on the card's square-root time scale up to its 2.1 s (`hitHeights()`: a whole
+  cycle of the note per column once a column is wider than a third of one), as tall as the
+  curve's peak, so the curve you drag sits on the real hit. It shows all the time (not only at
+  rest, as on the big screen) and renders again once the sound has been still for 120 ms
+  (`HIT_SETTLE_MS`; one render at a time, a change during one renders once more after it);
+  not in phone mode. A screen reader gets "Hit: A3 Sine, 420 ms, peak −11.7 dB" from the card.
+- **The note badge** (PR 125, `NoteBadge.vue`; on the phone's Key page too): in the Melody Maker
+  screen's bottom-right corner, **the note the pattern plays now, as written**: the hit under
+  the playhead (`playingHit`: Rhythm's or Bass's pad, a repeat's own note), named in the key's
+  spelling (`hzNoteName()` in `theory.ts`), 18 px, held until the next hit and faded once
+  playing stops; while Drift is shown, **its chord** (MelodyMaker's `chord` prop, the bar
+  playing's name). It's for playing along on another instrument. From PR 108 to 124 it was a
+  tuner (`TunerBadge.vue`) that listened to the output, with cents and a needle: unison, FM
+  and the pitch sweep led it astray, and the app is always in tune, so the cents told nothing;
+  it showed MIDI notes and previews too, which the badge doesn't (nothing is playing).
+- The Pitch card's sweep and the filter's response are drawn by their own cards (PR 77), which
+  is why the envelope and filter views went with the screen.
+
+## The machine rail
+- PR 108 (`MachineRail.vue`; `.ds-rail` in the grid's `rail` area, where the screen was: beside
+  the transport and the Step Sequencer from 1200 px, beside the transport under it, on top
+  under 720 px). The groovebox's overview: the monitor (above), then **one row per machine**:
+  its LED (a click mutes it, `role="switch"` "Rhythm on"; the Step Sequencer's dot does the
+  same), its name, its **level** (a mini knob, `synth.volume` "Rhythm level", MIDI-learnable
+  again: the lane's `channelVolume`, hidden since PR 92, default 0.5) and a tiny row of its 16
+  steps in their pads' colours (brighter when louder), the playing one outlined.
+- **"Synth" on screen** (PR 136, the plan's item 18): the Rhythm machine's row, the Step
+  Sequencer's and Sound's headers ("· Synth"), its switches' names ("Synth on", "Show Synth",
+  "Solo Synth", "Synth FX", "Synth level"), the phone's machine key (**SYN**, RHY before), the
+  Drums machine's notes ("Kept from Synth") and MIDI learn's names ("Synth level", "Synth into
+  the pedals") say Synth, and its machine stem is `_synth.wav` (`_rhythm.wav` before). "Rhythm"
+  beside "Drums" read as two drum tracks; "Melody" was turned down (it clashes with the Melody
+  Maker, and Bass is melodic too). Only on screen: the code, the saved names (`rhythm` in
+  `mixer` and the slots' tracks, `synth.*`) and the MIDI ids (`synth.volume`, `synth.pedals`)
+  stay, so saved projects and MIDI links are untouched. It's still the DFAM-style percussion
+  voice. This guide still calls it Rhythm.
+- **Rhythm** (the synth lane) and **Bass** (PR 115, see "The Bass machine"). A click on a row
+  (its name, `Show Bass`, `aria-pressed`, or its steps) picks the machine the pads and the
+  Sound section show (`machine` in `DrumSequencer.vue`, not saved, Rhythm on a fresh page);
+  the chosen row has a mint edge. The rows come from `railMachines` (`RailMachine`: steps,
+  pitches, velocities, mute, level; Bass's pitches drawn two octaves up, `hueScale` 4). Each
+  machine's level knob is written out once in the source (MIDI learn's ids). Drums and Drift
+  add a row each (items 5–6). From 1200 px Play and REC are the rail's last row, under the chain
+  (PR 149, see "Play and REC, Record a take"). Patterns A–D (with Copy and the Song dice, item 35)
+  and the chain's eight cells are under the rows. The screens shrink to a strip as they come (the mockups: a 46 px strip). Drift's
+  row shows its chords per bar (or their plates, where a name doesn't fit: item 37).
+
+## The rail's mixer
+- PR 116 (the plan's item 4, part 2a). Each machine's row in the rail is a channel strip: its
+  LED (mute), name, an **LED meter**, **Level**, **Pedals** and its steps, under a row of
+  captions (`.mr-heads`: Level, Pedals, Steps).
+- **Machine buses** (`liveEngine.ts`, "Machine buses"; the export engine the same): each
+  machine's notes meet in a bus of its own (`rhythmBus`, `bassBus`). From it **Pedals** of it
+  goes into the pedals (`driveIn`: through the drive while it's on, round it while it's off,
+  crossfaded in 5 ms; then the delay and reverb as before) and the rest straight to
+  `preMaster`, round them. The lo-fi pedal, last in the chain, takes both. At full Pedals (the
+  default for both, and what a project from before gets) a machine sounds as it did. Rhythm's
+  noise layer, which always skipped the pedals, still does (`rhythmNoise` → `preMaster`).
+  Until PR 116 each note chose the drive's inputs itself (`toneOut`), so turning the drive on
+  only changed the notes after it; now a note that's ringing follows the switch too.
+- **The meter** (`.mr-meter`, `role="meter"`, "Bass level meter", `aria-valuenow` 0–8): eight
+  LEDs, 6 dB apart from −42 dBFS, the last two (−6, −3) amber (`meterLeds()` in
+  `src/lib/meter.ts`, unit-tested). Each bus feeds a small analyser (512 points; Rhythm's
+  noise layer too); `machineLevel(id)` is its peak times the Volume knob. The rail reads it
+  every frame (`meterLoop`) while something sounds (`active()`), the lit count falling back
+  12 % a frame, and only re-renders when a count changes.
+- **Pedals** (a mini knob per row, "Rhythm into the pedals" / "Bass into the pedals",
+  `synth.pedals` / `bass.pedals`, MIDI-learnable: 45 knobs).
+- **Short titles** (the plan's item 28; they were sentences, "Drums goes through the pedals (as
+  Pedals says): click to play it dry, round every pedal"): "Mute Bass" / "Unmute Bass", "Show
+  Bass", "Level 60%", "Pedals 100%" (Drift's "Reverb 60%"), "FX on" / "FX off", "Solo" /
+  "Solo on", "Pattern B", "Copy A", "Chain on" / "Chain off", "Cell 3: B (Shift+click: back)";
+  the screen readers' names stay descriptive ("Bass into the pedals"). The Level and Pedals
+  knobs pop up their value over the knob while turned (`.mr-pop`, as the pedals'
+  `.custom-tooltip`; `turning` in `MachineRail.vue`). Saved as `mixer.rhythm.pedals` and `bass.pedals` (0..1; a project from before: 1);
+  File → New: 1. Not part of a sound, so presets leave it.
+- **Machine stems** (the Export dialog's "Machine stems", `machineStems`): `_rhythm.wav` and
+  `_bass.wav` (while Bass plays: unmuted, a step on; `_drums.wav` and `_drift.wav` likewise,
+  and since PR 122 the dialog's hint names every machine that plays, its `machinesOn`), each that machine alone through the
+  pedals (`state.machine` in `scheduleStepSequencer.ts`: the other's notes aren't played; REV's
+  gates still open as in the mix), without the lo-fi pedal's noise (`tapeNoise.seconds` 0),
+  which is `_tape.wav` of its own (unless the effects stems have it). With the mix's limiter
+  gains and Normalize's one gain, they add up to the mix, exactly while the overdrive and the
+  lo-fi pedal are off (both bend the sum, not each machine; the dialog's hint says "nearly"
+  then). The mix is rendered whenever they are.
+- **FX and Solo** (PR 130, the plan's item 12; option A of three mockups: B stacked the two as
+  thin caps in one column, C put S beside the LED and FX as a badge on the Pedals knob): two caps
+  on each row between Pedals and the steps (`.mr-fx`, `.mr-solo`, `role="switch"`, "Bass FX",
+  "Solo Bass"; the row's gaps 6 px, 8 before, so the steps are narrower: about 145 px at 1600).
+  **A narrow rail** (rows under 310 px, a container query on `.mr-rows`: beside the transport from
+  720 to 1199 px) puts each row's meter and steps on a second line, under the name and under the
+  knobs and caps (about 111 px of steps; with the caps on one line they had none at 820 px, and
+  the page scrolled sideways), so the rail is 380 px tall there (328 before). **FX** is down and lit while the machine goes through the pedals as its Pedals
+  says; up, it plays **dry, round every pedal, the lo-fi one too**: its bus goes straight to
+  `masterGain` (`around` in `machineBus()`, crossfaded in 10 ms; Rhythm's noise layer too, Drift's
+  reverb send shut), and its Pedals knob keeps its value. **S** (its letter amber while down):
+  while any machine is soloed only the soloed ones are heard, a muted one stays muted, and the
+  rows silenced dim (`.is-soloed-out`). `src/lib/machines/mix.ts` (unit-tested): `heard()` and
+  `dry()`, which the live engine (`machineHeard()`, `machineDry()`), the export
+  (`exportState`'s `pattern.active`, `bass`, `drumsExport()`, `driftExport()`, the chain's
+  patterns, and `dryMachines` in `scheduleStepSequencer.ts`: `dryAround`, `noiseAround`, gates of
+  the dry and noise parts straight to the master) and REV's hits (Pedals 0 while dry) read
+  instead of the mutes. Previews, MIDI notes and auditions follow the mute only, not a solo.
+  **Rhythm's mute now applies to the export** (its notes went into the audio and MIDI files even while muted until then;
+  the other machines' mutes always applied). Saved as `mixer.fx` and `mixer.solo` (`{ rhythm,
+  bass, drums, drift }`; a project from before: FX on, nothing soloed; File → New the same); not
+  a sound, so presets leave them; each click is an undo step. Not MIDI-learnable (switches), not
+  on the phone's pages (phone mode plays them as set). Browser tests: the caps, saved, undo,
+  File → New; an export with Rhythm dry (its stem silent after its last note while Bass rings,
+  the stems adding up), Bass soloed (Rhythm out of the mix and the MIDI file), live (a solo of an
+  empty machine is silence).
+- **Bass in the MIDI file** (`bassEvents()` in `src/lib/export/midi.ts`, unit-tested): on MIDI
+  channel 2, from `bassPlan()`: each note as long as it's held (tied or slid into the next
+  steps), a slide's new pitch a new note from the step it arrives on, velocity × 110, Accent
+  at 127; with the chain, each bar's pattern.
+- Browser tests: the meters light while playing and go dark when muted, Pedals saved and an
+  undo step; an export with Bass at no Pedals (no reverb in its stem, Rhythm's ringing), the
+  machine stems adding up to the mix sample for sample, Bass's notes on channel 2.
+- Unit tests: `bass.test.ts` (the plan, timing, the note's shape), `bassView.test.ts`,
+  `slots.test.ts` (the Bass track). Browser tests: the rail picks Bass, its pads and toggles,
+  saved, undo; Bass alone in the export at its pitch, live, a slide that doesn't start again,
+  muted from the rail; slots and a project from before.
+
+## Play and REC, Record a take
+- PR 149, the plan's item 32: three rounds of mockups. Round 1: a ring of 16 LEDs round Play, a
+  window with the live wave, the logo's sun pulsing on the beat, with REC beside, under or in the
+  top bar. Round 2, after the maintainer's notes: a disc in a bezel, rubber keys, a neon ring, a
+  capsule; **E, the rubber keys**, was picked as the most like the rest of the app. Round 3: E
+  with Play as a long key under the rail's chain.
+- **The keys** (`TransportKeys.vue`): Play and REC are rubber keys in the pads' material, on a
+  5 px lip, sinking while held; Play stays down while playing (3 px). From 1200 px
+  (`useMediaQuery('(min-width: 1200px)')`, so the keys are rendered in one place only) they're
+  the rail's last row (MachineRail's `transport` slot): REC 56 × 46 px, then a long Play key
+  across the rest reading ▶ PLAY / ■ STOP. The rail stays as tall as the transport and the pads
+  (its scope and spectrogram 62 px each, 91 before), and the transport card's preset buttons get
+  Play's room (70 px wide, 56 before). Under 1200 px both keys are in the transport card, where
+  Play was (REC 50 × 58, Play 128 × 58 with its word; the rail beside the transport has its
+  screens at their 26 px minimum already, so a row there would have pushed the pads down).
+  Nothing else on the page moves at any width (a browser test checks). Play's green LED (top
+  left) blinks on each beat's step (`currentStep % 4 === 0`, as the pads light: up to 100 ms
+  early); REC's red LED blinks while armed (steady with `prefers-reduced-motion`) and stays lit
+  while recording, and REC reads **REC**, **ARMED** or the take's time (`0:42`). While
+  recording, the Play key glows from inside and the **sun** (the logo's, a striped disc) sits in
+  its middle with a dark Stop square on it, swelling on each beat and a little more on the bar's
+  first (not with reduced motion). REC's accessible name stays "Record a take" (`aria-pressed`
+  while armed or recording); a hidden `role="status"` says "Recording armed", "Recording",
+  "Finishing the take", "Take saved: …". Phone mode keeps its own Play in its top bar and has no
+  REC yet (desktop first).
+- **Record a take** (`useTakeRecorder.ts`, `src/audio/take.ts`, unit-tested): REC arms; the
+  take starts on the next bar's first step: at Play (whose first bar starts at once) or, while
+  playing, at the next bar line (`onBarStart(time)`, the engine's bar time, which it now passes;
+  `take.barStart()` after the chain and the bar queue). REC while armed disarms; REC while
+  recording ends the take at once, playing on. **Stop** ends it once the tail has faded: after
+  the last chunk over −80 dBFS, 0.4 s under it (`tailEnd()`; a chunk's level is half its peak to
+  peak, so the overdrive's steady DC offset counts as silence), at most 12 s; Play again before
+  then ends it at once. It follows `isPlaying` (a `sync` watch), so every way of stopping (Space,
+  File → New) counts. About **20 minutes** at most (`TAKE_MAX_S`, about 460 MB of samples at
+  48 kHz): the take ends itself, playing on. **What it records**: the engine's `output` (after
+  the limiter, what the speakers get), both channels, through a tiny AudioWorklet
+  (`takeProcessorSource()`, from a Blob URL as the bit crusher's) that starts on the frame it's
+  given (the bar's time plus the limiter's look-ahead, `outputDelay()`), interleaves and posts
+  chunks of 4096 frames with their level; its output goes to a silent gain so it's pulled. So
+  everything heard is in it: knob moves, mutes, solos, slots, the chain, MIDI notes, previews,
+  presets clicked. Not saved, not undone, not in the project. **The file**: 32-bit float stereo
+  WAV at the context's rate, its last 10 ms faded, written as `wavHeaderFloat32()` and the
+  chunks (never copied into one buffer), downloaded as `Project_120bpm_Amin_take1.wav`
+  (`takeName()` in `names.ts`, numbered from 1 each visit). Without AudioWorklet, REC is greyed
+  out. Analytics `take_record` (with `seconds`). Unlike Export audio, which renders the settings
+  as they are when it's pressed, a take is the sound as it was played.
+- Unit tests (`take.test.ts`: the worklet's own source run in a fake worklet scope, starting on
+  its frame, its chunks and their level; the tail's end; the time; the fade across chunks; the
+  header; the name). A browser test: the keys' places at 1600 and 1024 px; armed then Play, a
+  take whose first hit is at its start and the next bar's 2 s later to 3 ms, ending once the
+  hit has faded; armed mid-bar while playing, starting on the next bar's first hit, and REC
+  ending it while playing goes on.

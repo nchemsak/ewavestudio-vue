@@ -1,0 +1,299 @@
+# The audio engine and the Synth's voice
+
+The live engine, the export engine, one note of the Synth (note.ts) and everything that shapes
+it: the Rhythm machine's settings, the limiter, the pitch and filter envelopes, the waves,
+velocity, ratchets, unison and the LFO. Moved here from CLAUDE.md word for word (PR 164, the
+plan's item 47; only a note's pointer to text now in another file was changed). Read it before
+changing anything in `src/audio/` that isn't a machine's or a pedal's own, and update it in the
+same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
+
+## Audio engine (live), in `src/audio/liveEngine.ts`
+- `DrumSequencer.vue` calls `useLiveEngine(settings)` once during setup. `settings` holds the
+  component's own refs: the transport, synth and effect groups of `projectState` (see
+  "Saving / projects"), plus the pattern lanes. The engine only reads them, and follows
+  changes with watchers. It returns `audioCtx`, `analyser`, `isPlaying`,
+  `currentStep`, `playSynthNote`, `startLfoIfNeeded`, `togglePlay`, `hardStopSequencer`,
+  `loadSample`, for the LFO visualizer `lfoNow` and `soundingRecently`, for the Melody
+  Maker's playhead `barPosition`, and for Record a take `output` and `outputDelay` (PR 149). A new sound setting is passed in here (see "If you add a parameter").
+- One `AudioContext` is created when `useLiveEngine` runs. It is resumed on the first Play
+  click.
+- Graph: per-note synth voices → drive (dry + shaper → tone → [bit crusher] → `driveSum`).
+  From `driveSum` two paths run in parallel: delay (dry + wet, with a feedback loop and tone
+  filters; the plain delay or the ping-pong one, each with its own send) and a reverb send
+  (tone filter → convolver → wet gain; with REV, after the tone filter a gate and a
+  reversed convolver per swell length → its own wet gain, both through `reverbReturn`, which Drift's Duck dips, item 39). Both go to `preMaster`, and so does the noise layer, which bypasses drive, delay and reverb. From `preMaster` everything
+  goes through the tape pedal, or round it while it's off (see "The tape pedal"), to
+  `masterGain` (the Volume knob) → the output limiter → `output` → destination. The views are tapped from `masterGain` through a 10 Hz high-pass
+  (`viewTap`, PR 108, so the drive's DC offset doesn't show): `analyser` (2048 points) for the
+  rail's scope and spectrogram and phone mode's tiny scope, and `fineAnalyser` (8192 points,
+  about 6 Hz a bin) for the spectrum behind the Filter card (and the tuner until PR 125).
+- Scheduler: `schedule()` runs every 25 ms, driven by a ticker in a small Web Worker
+  (`src/audio/ticker.ts`), so playback keeps going in background tabs; it falls back to
+  `setInterval` if a worker can't be created. Each run schedules the steps that start within
+  the next 100 ms (`SCHEDULE_AHEAD_S`), using `audioCtx.currentTime`. Play's first bar starts
+  50 ms ahead of the clock (`PLAY_LEAD_S`, PR 158): started at "now", its first notes reached
+  the audio thread a block or two after their time and sounded late (5.3 ms now and then, their
+  attack partly gone), which made Record a take's test fail now and then. If the clock falls more
+  than a step behind (computer asleep, page busy), it skips ahead instead of playing every
+  missed step at once. Swing delays every second step (steps 2, 4, 6, ... counting from 1).
+  Just before it builds a bar's step 1 it calls `onBarStart(time)`, with the time it sounds
+  (see "Changes at the bar"; a take starts there).
+- `playSynthNote()` builds a new set of nodes for every note (oscillator per unison voice,
+  biquad filter, panner, FM modulator, noise buffer sources, envelope gain). Pitch envelope and
+  FM come from `src/audio/pitchEnv.ts` and `src/audio/fm.ts`.
+- **One function builds a note, for both engines** (PR 112, the plan's item 3, part 1):
+  `playNote(voice, note, wiring)` in `src/audio/note.ts`. `voice` is the synth's settings as a
+  plain object (`VoiceSettings`: the export state's `synth` has that shape, and the live engine
+  builds one from its refs for each note, `voiceNow()` until PR 113, `rhythmVoice()` since); `note` is what to play (pitch,
+  loudness, velocity, time, wave, noise, a ratchet's cut); `wiring` is where it goes (the tone's
+  ways out, the noise's, the shared LFO, the noise buffers, the recording, the random numbers,
+  and live only `release`, which disconnects a note's LFO taps once it has ended). It returns
+  when the note ends. `playSynthNote()` (live) and the export's step loop only call it. Until
+  then each engine had its own copy, kept in step by hand; the one difference left between
+  them went: with the envelope switched off (a project can have it), the export's attack was
+  10 ms whatever Attack said, the live engine's Attack, which both use now. Its pure parts,
+  `noteTimes()`, `noiseMorph()` and `noiseBurstEnd()`, are unit-tested. Exports of the six
+  presets, six dice rolls and four projects with everything on, from `main` and from PR 112,
+  matched (see the PR). The effects graph is still built by each engine.
+- **The Rhythm machine's settings** (PR 113, the plan's item 3, part 2): the synth lane's
+  sound settings are refs made by `createRhythm()` in `src/lib/machines/rhythm.ts`
+  (`RhythmSettings`: the snapshot's `synth` group less the key), from one table of factory
+  values, `RHYTHM_DEFAULTS`, which `resetRhythmSound()` puts back (File → New and every preset,
+  through `resetSoundToFactoryDefaults()`). Until then each was declared on its own in
+  `DrumSequencer.vue` and its factory value written again in `snapshot.ts`. `DrumSequencer`
+  makes one (`rhythm`, the `RHYTHM MACHINE` section) and keeps the names it always used for the
+  refs (`filterCutoff`, `lfoDepth`...); `projectState.synth` is `rhythm` plus the key
+  (`tuning`). `rhythmVoice(rhythm, tempo)` is the plain voice `note.ts` plays, for the live
+  engine (which takes `rhythm` as one setting) and the export state's `synth` (with the noise
+  mask and the recording), so the two can't read the settings differently. The Bass, Drums and
+  Drift machines each get a file like it. Unit-tested (`rhythm.test.ts`).
+- **The output limiter** (PR 114, the plan's item 3, part 3, which finishes it;
+  `src/audio/limiter.ts`): a brickwall at −1 dBFS (`LIMITER_CEILING`, 0.891) on the whole mix,
+  after the Volume knob. One voice rarely reaches it (the presets peak at 0.2–0.65); four
+  machines summed will. **Below the ceiling it does nothing at all**: the gain is exactly 1,
+  so a sound that never goes over plays and exports bit for bit as before (exports from `main`
+  and PR 114 matched). Over it, the gain comes down across a 1.5 ms look-ahead
+  (`LOOKAHEAD_S`: the sound is that much later live, so the gain is already low when the peak
+  arrives and no wave is clipped flat; a "min then box" look-ahead, which can't be late) and
+  goes back up with a 100 ms time constant (`RELEASE_S`), to exactly 1 once within 0.0001;
+  both channels get one gain. `limiterGain()` is the whole algorithm, a sample at a time; it
+  and `limiterState()` are self-contained, because their source is copied into the live
+  engine's AudioWorklet (from a Blob URL, as the bit crusher's). **Live**: it joins a moment
+  after the page opens, once loaded (`loadLimiter()`); `output` is the one node connected to
+  the speakers, so only what feeds it changes (the browser tests' probe hooks connections to
+  the speakers). The views still read `masterGain`. **Export**: the same code over the
+  rendered mix without the delay (`limiterGains()`), after a loop's tail is folded on, as it
+  plays looping; the mix's gains go onto every stem too (`applyGains()`), so the stems still
+  add up to the mix, which is why the mix is now rendered for stems alone too. The one-shot
+  and the hit behind the Envelope card are limited on their own (`limit()`), before Normalize.
+  Not switchable: nothing to see. Unit tests (`limiter.test.ts`: nothing done under the
+  ceiling, a loud sine kept under it smoothly and steadily, the release, stems adding up, live
+  as exported); a browser test (noise at full Amount: under −1 dBFS live, in the mix, the stems
+  adding up, the one-shot; 1.18 without the limiter). White noise since PR 121: every hit starts
+  its noise buffer at its beginning, and each export draws a new buffer, so brown noise's slowly
+  wandering opening reached the ceiling only now and then and the test failed now and then.
+- Pitch envelope (`pitchEnv.ts`; panel `PitchEnvModule.vue`, the "Pitch" card next to Envelope
+  and Filter): each note starts Amount semitones up, down or at a random offset, as an offset in cents on the
+  oscillator's `detune` that decays exponentially (`setTargetAtTime`, time constant Decay / 4,
+  so after Decay it's about 2% of where it started) to the voice's unison detune. That's the
+  curve of an analog decay envelope into an exponential oscillator: fast, then settling. The
+  frequency itself stays at the note's pitch. The offset is picked once per note
+  (`pitchEnvStartCents`), so unison voices sweep together. Amount 0 (the default) is off.
+  In the panel, Amount is one bipolar knob (−48…+48): right of centre is mode `up` (starts
+  above, drops), left is `down`; the **Random** toggle (labelled RND until PR 74, which could
+  be read as "Round") is `random`. Saved as before: `semitones` (0–48)
+  and `mode`.
+- Waves (`waves.ts`, shared by both engines): `createVoiceSource()` builds each voice's
+  source; the engines set its `osc` (frequency, detune, FM, LFO pitch) and connect its `output`
+  to the voice's filter. sine, triangle, sawtooth and square are the oscillator's own; `pulse`
+  is the voice's sawtooth through a steep, oversampled tanh comparator whose threshold a
+  `ConstantSourceNode` sets from Pulse Width (`synth.pulse.width`, 5–50 %, default 50 = a
+  square; a width w and 100 − w sound the same, the wave upside down, so the knob covers one
+  side: 5 % thinnest to 50 % fullest, and `foldPulseWidth()` mirrors an older project's width
+  above 50 %), and the same source cancels the pulse's DC; `organ`, `hollow` and `glass` are fixed
+  harmonic recipes (`createPeriodicWave`). `waveGain()` balances their loudness (the harmonic
+  shapes are RMS-matched to the sine). An unknown wave name plays as a sine. The LFO's third
+  target, `pwm` (labelled "Pulse" in the LFO's Target switch; "PW" meant little to a
+  newcomer; depth in % width), moves the pulse's threshold, kept within 5–95 %
+  (past 50 % the sound comes back the way it went).
+- Velocity routing (`velocity.ts`, both engines): a step's velocity (its pad, dragged up or down; a MIDI
+  note's velocity) also shapes Decay, Cutoff (up to 2 octaves), the pitch envelope's Amount
+  and the noise mix, each by an amount (−100…+100 %, 0 = off, the default). A full-velocity
+  step plays the card's settings exactly; above 0 softer steps get less, below 0 more
+  (`routeVelocity()`). `playSynthNote()` takes the step's own velocity as `opts.vel` (its
+  `velocity` argument is the loudness, with the lane volume). Saved as `synth.velocity`
+  { decay, cutoff, pitchEnv, noise }; older projects get none.
+  **VEL switches** (PR 59, replacing PR 28's "Vel →" pop-up of four knobs, which people didn't
+  find and whose effect was hard to hear): a pill with an LED in the top-right corner of the
+  Envelope, Pitch (before Random) and Filter cards' headers and of the Noise card
+  (`VelSwitch.vue`, `role="switch"`; greyed out while its card is off). On sets one fixed
+  amount, `VELOCITY_SWITCH_AMOUNT` (+75 %: a half-velocity step gets about 60 % of the
+  Decay, sweep or noise, and its cutoff ¾ octave lower), off 0. Mini knobs beside the targets
+  were mocked up first and turned down (the maintainer's call: they pushed the knob rows
+  apart and overflowed Noise's buttons). So the reverse direction and in-between amounts are
+  gone from the panel; a project that has one plays it as saved, its switch lit, until
+  switched off. Presets and the Sounds dice use the switch's amount. Not MIDI-learnable
+  (switches). The tooltip is one line ("Softer steps decay sooner"). Turning one on shows
+  what it does (`VEL SWITCHES` section of `DrumSequencer.vue`; until PR 108 it also showed the
+  big screen's envelope or filter view for 1.5 s, softer steps dashed): if every step that's on
+  is at full velocity (so it can't change anything yet), a note under the switch says "Every
+  step is at full velocity: try Humanize" and Pattern Tools' Humanize buttons glow
+  (`PatternTools`' `nudge`). The phone's Sound page has the three cards' switches too.
+  **Only Filter's is left** (PR 67, the maintainer's call): Decay's and the pitch sweep's were
+  hard to hear, and Noise's seemed to do what its Amount knob does (it lowers the noise mix on
+  softer steps, which are already quieter). Velocity still shapes the cutoff, from the Filter
+  card's switch (and on the phone's Sound page). The engines still route all four
+  (`velocity.ts`), but `applySnapshot()` sets the other three to 0 on every load
+  (`VELOCITY_SWITCHED`), so no amount plays that no switch shows: an older project's or a
+  preset's amount for them is dropped. Presets Kick, Snare, Metal and Bell lost theirs; the
+  Sounds dice still draws two destinations, as before (so the rest of a seeded roll stays the
+  same), and turns Cutoff's on when either is the cutoff. The Pitch card's `vel` slot went
+  with its switch.
+- Ratchets (`ratchet.ts`, both engines; "Repeats" ×1–×4 in each pad's ⋮ menu, a "×3" badge
+  at the top of the pad): the step plays that many quick hits, evenly spaced from its start
+  to the next step's start (`stepSpan()`: swing makes an on-beat step longer and a swung one
+  shorter). Each hit is a whole note (its own pitch and filter sweeps, the step's velocity,
+  noise mask and wave), but it ends where the next hit begins (`opts.maxDuration` →
+  `cutNoteEnd()`, never before its attack is done), the way a single-voice synth retriggers,
+  so a long sound repeated doesn't pile up into a louder smear; the last hit rings out as
+  usual. Saved per step as the synth lane's `ratchets` (1–4; projects saved before get 1s,
+  other values are clamped by `clampRatchet()`); the header's Reset, the ×1 brush (one pad at
+  a time) and File → New put them back to 1.
+  The **Repeats brush** (PR 50; `×1 ×2 ×3 ×4` beside the title in the Step Sequencer header,
+  `repeatBrush` in `DrumSequencer.vue`, not saved): while one is lit, a click or a drag across
+  pads (`SynthStepGrid.vue`'s `paintRepeats()`, like painting steps) gives them that many hits
+  and turns them on; a pad that has the brush's count already goes back to one (the first pad
+  decides, as with steps). The pad under the mouse shows what a click would give (a dashed
+  badge). **×1** (PR 127; ⋯ → Clear Repeats until then) gives
+  every pad it crosses one hit, so it takes repeats off; its tag reads "Clearing repeats". Enter on a focused pad paints it; Esc, the
+  lit button or File → New puts the brush down. A drag is one undo step.
+  **It stays picked, and says so** (PR 74; the maintainer's worry: someone who wants to turn
+  pads on and off doesn't realise the brush is still picked). It stays picked from pad to pad
+  on purpose, so repeats on every other pad are one click each (a brush that put itself down
+  after one stroke was turned down for that). While it's picked: a dashed frame round the pads
+  (`.step-card__grid.is-brushing::after`) with a tag on its top edge, "Painting ×3 repeats ·
+  Esc or click elsewhere to finish" (`.brush-note`; neither moves anything), and the cursor
+  over a pad is an arrow carrying "×3" (an SVG data URL per count in `SynthStepGrid.vue`,
+  from the grid's `data-brush`; it was `copy`). **A click elsewhere puts it down** and still
+  does its own job (`onBrushPointerDown()` in `DrumSequencer.vue`): anywhere but the pads'
+  frame, the brush's buttons, and what goes with painting (`data-keeps-brush`): Play / Stop,
+  to hear it, and Undo / Redo, to take a stroke back and carry on. The brush still turns an off pad on: a repeat on a silent step can't be heard, so
+  leaving pads as they are would make a click seem to do nothing.
+  Ratchets are part of the pattern: sounds (presets) and their dice leave them alone; patterns
+  set them.
+  **Repeat notes** (PR 58; the pad's ⋮ menu, "Notes" under Repeats: Same / Up ↑ / Down ↓,
+  only with ×2–×4): the hits play the pad's note each time (Same, the default and how every
+  step played before), or step up or down the key's chord from the pad's own note, an arpeggio
+  within the step (a ×4 on the root: 1-3-5-8). The chord is the Melody Maker's key and scale's
+  1st, 3rd and 5th (`chordPitchClasses()` in `theory.ts`, as the arpeggio's "Chord" tones; no
+  scale: major), passed to both engines as `repeatChord`; `ratchetPitches()` in `ratchet.ts`
+  works out each hit's pitch (keeping the pad's fine tuning, inside the pads' range), for the
+  live engine, the export engine, the MIDI file and the pad's preview. Saved per step as the
+  synth lane's `repeatNotes` (projects saved before get Same; unknown values are Same,
+  `clampRepeatNotes()`); a pattern, Reset and File → New put them back to
+  Same. The pad's badge shows ×3↑ or ×3↓; the phone's hold sheet has a button that goes
+  Same → Up → Down.
+- Unison (`unison.ts`, both engines; the Unison card: its ribbon, the Voices keys, Detune, Spread):
+  2–4 voices (3 at most on a small screen), spread from left (lowest) to right (highest) by
+  Detune (default 12 cents, a notch on the knob) and Spread (pan; default 100 % since PR 52,
+  was 50). Since PR 52 the voices also start at different points of their cycle, as far as
+  ±0.12 cycles at full Spread and less with less (`unisonPhase()`, in steps of 0.02), so a
+  hit is wide from its first moment: started in step, the voices drifted apart only as the
+  detune built up, and a short hit's loud start was nearly mono whatever Spread was (side/mid
+  of an exported hit's first 50 ms at 100 %: 0.35 before, 0.87 after, for 0.9 dB of level).
+  Further measured worse: at 0.2 two voices nearly cancel summed to mono. A shifted voice's
+  wave is the same shape moved in time: `waves.ts` rebuilds the oscillator's own shapes from
+  the Web Audio spec's series (`waveSeries()`; a browser test checks they match Chrome's
+  built-ins) and turns each harmonic (`shiftSeries()`), keeping up to 64 such waves per
+  context; the live engine builds them when the setting changes (`prepareVoiceWave()`), not
+  on the first note. Spread 0 plays exactly as before. One voice with unison on sounded the
+  same as off and six measured narrower than three, so a project saved with 1 voice opens with
+  unison off (and 3 voices for when it's turned on), with 5 or 6 as 4 (`applySnapshot()`).
+- Filter envelope (`filterEnv.ts`; the Filter card's Env Amt and Decay knobs): each note's
+  cutoff starts Env Amt octaves away (−5…+5; right of centre above, so the filter closes;
+  left below, so it opens) and returns to Cutoff within Decay, as a decaying offset in cents
+  on the filter's `detune` (time constant Decay / 4, like the pitch envelope). Saved as
+  `synth.filter.envAmount` (octaves, 0 = off, the default) and `envDecayMs` (default 200);
+  older projects get none. The Filter card's screen draws where each note's cutoff starts (dashed).
+- Envelope: the on/off switch is hidden in the interface (`EnvelopeModule` with
+  `:showToggle="false"`), but saved or imported projects can have the envelope off. A note
+  then holds the level the envelope would peak at (waveform balance and noise mix included),
+  in both the live and the export engine.
+- The LFO is one shared oscillator → `lfoGain` (its wave times Depth, in the target's units).
+  Each note connects a tap from it to what it moves, and `releaseLfoTap()` disconnects it when
+  the note ends. Anything else per-note that connects to a long-lived node needs the same
+  cleanup. The oscillator also feeds a tiny `AnalyserNode` (`lfoProbe`, not connected onward),
+  which `lfoNow()` reads: where the LFO is now, −1..1 (null while it isn't running).
+  - **Targets** (PR 61; `src/audio/lfo.ts`, both engines; `LFO_DEPTH_MAX` per target): Pitch
+    (cents on `detune`), Filter (Hz), Pulse (`pwm`, % width), **Level** (`amp`: the note,
+    tone and noise, through a tremolo gain that swings between full and 100 − Depth %) and
+    **FM** (`fm`: the FM card's Amount, the modulator's deviation that `startFM()` returns,
+    ±Depth %; nothing while FM is off, so its button is dimmed and the LFO's tile reads
+    "FM off", as Pulse's reads "No Pulse"). Pan was turned down (the maintainer's call).
+  - **Retrigger** (PR 61; `synth.lfo.retrigger`, saved since long before but read by neither
+    engine until then; the **RETRIG** pill in the LFO card's header, `PillSwitch.vue`, greyed
+    out while the LFO is off; off by default): each note gets its own LFO, started with it
+    (`startNoteLfo()`), so every hit gets the same movement, which is what makes an LFO
+    useful on drums; off, each note hears whichever part of the free-running wave comes along.
+    The note's LFO sets its rate and depth as plain values, not events at its start: Chrome
+    applies an event for a start partway through a 128-sample block late, and the wave began
+    at 440 Hz (each hit's LFO started somewhere else; a browser test measures the exported
+    hits: under 3 % apart with Retrigger, over 30 % without). The LFO visualizer, with
+    Retrigger, shows where the latest note's LFO is (`lfoWaveAt()`), not the shared one.
+    `synth.lfo.bipolar` is saved but still unused.
+  - **Each target remembers its depth** (PR 65): `lfoDepth` is the current target's (what the
+    engines read), and `lfoDepths` (saved as `synth.lfo.depths`, one per target) keeps the
+    others. Picking a target (`chooseLfoTarget()` in `DrumSequencer.vue`; `LFOGroup` only
+    emits the target) stores the old one's depth and recalls the new one's; a target picked
+    for the first time gets `LFO_DEFAULT_DEPTH` (Pitch 25 cents, Filter 1500 Hz, Pulse 15 %,
+    Level 40 %, FM 40 %), so the LFO doesn't seem to switch off (until PR 65 every change set
+    Depth to 0). The snapshot's `depths` always shows the knob's own depth for the current
+    target; a project without them gets the defaults (`lfoDepthsFrom()` in `lfo.ts`, which
+    clamps each to its range). Presets and File → New put them back to the defaults. One undo
+    step puts the target and its depth back together.
+  - **Rates locked to the bar** (PR 66): the Rate knob steps through `LFO_DIVISIONS` (`lfo.ts`):
+    4 bars, 2 bars, 1 bar, 1/2 … 1/32, 1/64 (saved as `'4/1'`, `'2/1'`, `'1/1'`…; the knob
+    reads "4 bars"…, `lfoDivisionLabel()`), always the division at the tempo
+    (`divisionToHz()`, which reads `p/q` with a dot or T as a fraction of a bar,
+    `divisionBars()`). The free rate in Hz and the LFO card's ⋯ menu (its only option) are
+    gone; `synth.lfo.rate` and `sync` are still saved, but nothing reads them, and a project's
+    division that the knob doesn't have is ignored. While playing, the shared LFO starts its
+    cycle with bar 1 and again on each bar line where a cycle begins (`lfoAlignBars()`: every
+    bar for a division of the bar, every 2 or 4 bars for the long rates, every 3 for a dotted
+    1/8): `restartLfoAt()` in `liveEngine.ts`, from `schedule()` as it builds step 1, starts a
+    new oscillator there and stops the old one, so the wave moves with the pattern and comes
+    back into step after a tempo change. Before PR 66 it ran free from whenever it first
+    started. The export's LFO starts with its first bar, as before. With RETRIG each note's own
+    LFO is unchanged (a 4-bar rate barely moves within a hit).
+  - **The card** (PR 75, options A + B of four mockups; `LFOGroup.vue`; the same size as
+    before, 189 px beside Effects, and Noise above it unchanged). No header: a **ribbon** down
+    its left edge names it and is its switch, as Noise's (amber, `--lfo-mod`, while on; an LED
+    at its top). A **screen** (`.lv-screen`, in each theme's screen colours) draws the wave
+    across one bar over the pattern's 16 steps, the ones that are on marked along the bottom:
+    Rate shows as cycles per bar, Depth as the wave's height, and with RETRIG the wave starts
+    again at each step that's on (`src/lib/lfoPlot.ts`, unit-tested; a 2- or 4-bar rate shows
+    its whole cycle, "4 bars · 4 bars shown"). Its readout names the rate, and the target and
+    depth ("Pitch 25 cents"), or in amber why the LFO moves nothing ("No Pulse", "FM off":
+    `.lfo-status`). Under it Rate, Depth, the wave and RETRIG (`PillSwitch`, now inside
+    the card) on one line (the wave: two **keys** with the wave drawn on them, the chosen one
+    down with its wave in the LEDs' colour like FM's ratio keys (in the accent until PR 93), `.lk-key`, PR 83, option 1 of two mockups; the other lit them
+    in amber with the names; 52 × 36 px, 46 × 26 under 1200 px so the card stays 154 px; a
+    small switch with LEDs before), and a **patch bay** (`.lv-bay`): an "LFO out" socket and the five
+    targets' sockets (still `role="radio"` buttons, named as before), with one cable from LFO
+    out to the target's, hanging under the sockets between (`cablePath`); a click on a socket
+    moves it. One cable, because the LFO has one target; the plugged socket is where the patch
+    cables (on hold) would leave from. A target that does nothing right now is dimmed, with a
+    title saying why. Rotary selectors for Wave and Target (option C) were turned down.
+    Under 1200 px the card isn't stretched (154 px), so the knobs sit over the Wave switch and
+    RETRIG beside the screen (a media query, not a container query: the desktop's card is
+    narrower than a tablet's but taller); a narrow screen shows the rate and depth only. On
+    the desktop its own height counts as 154 px (`.sound-stack>.module.mod.lfo-card`), so Noise
+    keeps its 119. The phone's Mod page has this card too since PR 106 (until then the card as
+    it was, `classic`: the power tile, the Target switch's five buttons on a line of their own,
+    option C of PR 61's mockups; `classic` is unused since).
+- Audio export uses a **separate** offline engine (`scheduleStepSequencer.ts`), fed by the
+  `exportState` computed. It renders only the synth lane. Its notes come from `note.ts`, as the
+  live engine's (PR 112); its effects graph is its own, so changes to the effects (new
+  parameters, changed gain staging) must be mirrored there, or exports will sound different.
+  (Until PR 34 it sent the noise layer through drive, delay and reverb, unfiltered; now it
+  matches the live engine: 40 Hz–16 kHz, straight to the master.) See "Export audio".
