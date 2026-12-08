@@ -4,19 +4,22 @@
 // library.ts; the dice's random pattern is in random.ts.
 //
 // A pattern sets the synth lane's pattern only: which steps are on, their velocities, their
-// pitches and their repeats (ratchets). Pitches are relative to the key: a pattern's notes are
-// semitones from the key's root in the pads' octave (the pitch of an untouched pad, so A3 by
-// default), folded by octaves into the pads' range. It never touches the sound, the pads'
-// waves, which steps get noise, the key, tempo, swing or volume, or the Melody Maker.
-// Off steps get the root, full velocity and one hit, as File → New leaves them.
+// pitches and their repeats (ratchets), and its rows: Accent, Slide and which steps get noise
+// (item 49; until then a pattern left the noise steps and cleared Accent and Slide). Pitches are
+// relative to the key: a pattern's notes are semitones from the key's root in the pads' octave
+// (the pitch of an untouched pad, so A3 by default), folded by octaves into the pads' range. It
+// never touches the sound (the Noise card on or off, so a pattern says where noise goes and the
+// sound whether), the pads' waves, the key, tempo, swing or volume, or the Melody Maker.
+// Off steps get the root, full velocity and one hit, as File → New leaves them, and no rows.
 //
 // Like snapshot.ts, this only reads and writes the settings' refs, so it's unit-tested in Node.
 
 import type { ProjectState } from '../project/snapshot';
 import { clampRatchet } from '../../audio/ratchet';
 
-// A step that plays: semitones from the key's root, velocity 0–1, 1–4 quick hits
-export type PatternStep = { note: number; vel: number; repeats: number };
+// A step that plays: semitones from the key's root, velocity 0–1, 1–4 quick hits; and its rows
+// (item 49): an Accent, a Slide into the next step, noise
+export type PatternStep = { note: number; vel: number; repeats: number; accent?: boolean; slide?: boolean; noise?: boolean };
 
 export type StepPattern = {
 	id: string;          // stable name, for tests and analytics
@@ -55,9 +58,11 @@ export function applyPattern(st: ProjectState, pattern: StepPattern, range = PAD
 	lane.ratchets = idx.map(i => clampRatchet(at(i)?.repeats ?? 1));
 	// Its repeats play the pad's note (a pad's "Notes" Up or Down is part of the pattern too)
 	if (lane.repeatNotes) lane.repeatNotes = idx.map(() => 'same');
-	// No accents or slides: a pattern starts plain (the plan's item 42)
-	if (lane.accents) lane.accents = idx.map(() => false);
-	if (lane.slides) lane.slides = idx.map(() => false);
+	// Its rows (item 49; item 42's patterns had none): Accent, Slide, and where the noise goes.
+	// The Noise card stays as it is: on, the pattern's noise steps are heard; off, they wait
+	lane.accents = idx.map(i => at(i)?.accent === true);
+	lane.slides = idx.map(i => at(i)?.slide === true);
+	st.synth.noise.mask.value = idx.map(i => at(i)?.noise === true);
 }
 
 // Apply END
@@ -66,7 +71,8 @@ export function applyPattern(st: ProjectState, pattern: StepPattern, range = PAD
 
 // The synth lane's pattern in a snapshot (from buildSnapshot() or the project store's copy), as
 // text: equal texts are the same pattern. Velocities and pitches are rounded the way the pads'
-// sliders and the snapshot round-trip leave them, so a pattern still matches once saved.
+// sliders and the snapshot round-trip leave them, so a pattern still matches once saved. Its
+// rows count (item 49: a pattern sets them), so a change to Accent, Slide or Noise unlights it.
 export function patternKey(s: any): string {
 	const lane = Array.isArray(s?.instruments) ? s.instruments.find((i: any) => i?.name === 'synth-voice') : null;
 	if (!lane || !Array.isArray(lane.steps)) return '';
@@ -78,9 +84,11 @@ export function patternKey(s: any): string {
 		rep: lane.ratchets ?? null,
 		// Older snapshots have none: the same as every step 'same'
 		notes: (lane.repeatNotes ?? []).some((n: unknown) => n === 'up' || n === 'down') ? lane.repeatNotes : null,
-		// Accent and Slide (item 42): none, as in a preset and an older snapshot, is no list
+		// Accent and Slide (item 42): none, as in an older snapshot, is no list
 		acc: (lane.accents ?? []).some(Boolean) ? lane.accents : null,
 		sl: (lane.slides ?? []).some(Boolean) ? lane.slides : null,
+		// Which steps get noise (item 49), only where a step plays (an off step's is never heard)
+		noise: Array.isArray(s?.synth?.noise?.mask) ? lane.steps.map((on: unknown, i: number) => on === true && s.synth.noise.mask[i] === true) : null,
 	});
 }
 

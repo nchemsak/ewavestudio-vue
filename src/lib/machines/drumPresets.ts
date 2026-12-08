@@ -5,7 +5,7 @@
 // else (not the mutes, not the kept sounds); a pattern sets the four rows only. Pure (no Vue),
 // unit-tested.
 
-import { DRUM_RANGES, DRUM_SLOTS, FACTORY_KIT, drumRow, hasVariation, type DrumRow, type KitId } from '../../audio/drums';
+import { DRUM_RANGES, DRUM_SLOTS, FACTORY_KIT, drumRow, hasVariation, type DrumEvery, type DrumRow, type KitId } from '../../audio/drums';
 import type { DrumSlot } from './drums';
 import { bassPlan, type BassPattern } from '../../audio/bass';
 
@@ -40,26 +40,39 @@ export function drumKitKey(slots: Pick<DrumSlot, 'sound' | 'tune' | 'decay' | 'l
 	return JSON.stringify(slots.map((s) => [s.sound, Math.round(s.tune), Math.round(s.decay * 1000), Math.round(s.level * 1000)]));
 }
 
-// A pattern: per row, its hits (a step and its velocity)
-export type DrumPatternPreset = { id: string; label: string; description: string; rows: [number, number][][] };
+// A hit: its step and velocity, and its variations if it has any (item 49: the patterns and the
+// dice use them; item 34 made them): repeats (a roll of 2 or 3 hits in the step), a ghost (soft,
+// half the bars), which bars (a snare roll ending the 4th bar of 4, a crash on the 1st). Never a
+// Chance: a random pattern with random hits on top doesn't loop as it was heard.
+export type DrumHitExtra = { repeats?: number; ghost?: boolean; every?: DrumEvery };
+export type DrumHit = [number, number] | [number, number, DrumHitExtra];
+// A pattern: per row, its hits
+export type DrumPatternPreset = { id: string; label: string; description: string; rows: DrumHit[][] };
 
 // Hits on these steps at velocity v
-const at = (steps: number[], v = 1): [number, number][] => steps.map((s) => [s, v]);
+const at = (steps: number[], v = 1): DrumHit[] => steps.map((s) => [s, v]);
+// A snare roll ending the 4th bar of every 4: three snares getting louder, the last a ×2
+const ROLL_4TH: DrumHit[] = [[13, 0.55, { every: '4/4' }], [14, 0.7, { every: '4/4' }], [15, 0.85, { every: '4/4', repeats: 2 }]];
 // The hat's eighth notes: on the beat loud, off it softer
 const EIGHTHS: [number, number][] = [0, 2, 4, 6, 8, 10, 12, 14].map((s) => [s, s % 4 === 0 ? 0.9 : 0.6]);
 
 export const DRUM_PATTERNS: readonly DrumPatternPreset[] = [
 	{ id: 'four', label: 'Four', description: 'Four: a kick on every beat, the snare on 2 and 4, the hat between the beats.',
 		rows: [at([0, 4, 8, 12]), at([4, 12]), [], at([2, 6, 10, 14], 0.8)] },
-	{ id: 'backbeat', label: 'Backbeat', description: 'Backbeat: kick on 1 and the "and" of 3, snare on 2 and 4, eighth-note hats.',
-		rows: [at([0, 8, 10]), at([4, 12]), [], EIGHTHS] },
-	{ id: 'halftime', label: 'Halftime', description: 'Halftime: the snare on beat 3, a slow, heavy groove.',
-		rows: [at([0, 7, 10]), at([8]), at([14], 0.5), EIGHTHS] },
+	// Item 49: ghost snares on the 16ths before beats 3 and 4, and a snare roll ending every 4th bar
+	{ id: 'backbeat', label: 'Backbeat', description: 'Backbeat: kick on 1 and the "and" of 3, snare on 2 and 4 with ghost notes, eighth-note hats, a snare roll every 4th bar.',
+		rows: [at([0, 8, 10]), [[4, 1], [7, 0.4, { ghost: true }], [11, 0.4, { ghost: true }], [12, 1], ...ROLL_4TH], [], EIGHTHS] },
+	// Item 49: hat rolls, ×2 before the snare on 3 and ×3 into the next bar
+	{ id: 'halftime', label: 'Halftime', description: 'Halftime: the snare on beat 3, a slow, heavy groove, with hat rolls before the beats.',
+		rows: [at([0, 7, 10]), at([8]), at([14], 0.5), [...EIGHTHS, [7, 0.55, { repeats: 2 }], [15, 0.55, { repeats: 3 }]]] },
+	// Item 49: its soft snares are Ghost snares, heard in half the bars
 	{ id: 'breaks', label: 'Breaks', description: 'Breaks: a broken kick, snares on 2 and 4 with ghost notes, busy hats.',
-		rows: [[[0, 1], [10, 1], [11, 0.7]], [[4, 1], [7, 0.35], [12, 1], [15, 0.4]], [],
-			[0, 2, 3, 4, 6, 8, 10, 11, 12, 14].map((s) => [s, s % 4 === 0 ? 0.9 : s % 2 ? 0.45 : 0.65])] },
-	{ id: 'electro', label: 'Electro', description: 'Electro: a syncopated kick, the metal on the off-beats, a steady hat.',
-		rows: [at([0, 6, 10]), at([4, 12]), [[3, 0.7], [11, 0.7], [14, 0.6]], [0, 2, 4, 6, 8, 10, 12, 14].map((s) => [s, 0.7])] },
+		rows: [[[0, 1], [10, 1], [11, 0.7]], [[4, 1], [7, 0.35, { ghost: true }], [12, 1], [15, 0.4, { ghost: true }]], [],
+			[0, 2, 3, 4, 6, 8, 10, 11, 12, 14].map((s): DrumHit => [s, s % 4 === 0 ? 0.9 : s % 2 ? 0.45 : 0.65])] },
+	// Item 49: a ×2 hat roll into the next bar, and a snare roll ending every 2nd bar
+	{ id: 'electro', label: 'Electro', description: 'Electro: a syncopated kick, the metal on the off-beats, a steady hat with a roll, a snare roll every 2nd bar.',
+		rows: [at([0, 6, 10]), [[4, 1], [12, 1], [14, 0.7, { every: '2/2' }], [15, 0.85, { every: '2/2', repeats: 2 }]], [[3, 0.7], [11, 0.7], [14, 0.6]],
+			[...[0, 2, 4, 6, 8, 10, 12, 14].map((s): DrumHit => [s, 0.7]), [15, 0.55, { repeats: 2 }]]] },
 	// Worked out from the Bass machine's pattern when pressed (followBass()): its rows here are
 	// only what an empty Bass gives. It replaced Gallop (PR 147)
 	{ id: 'follow', label: 'Follow', description: 'Follow: a beat from the Bass machine\'s pattern: the kick on its notes, the snare on 2 and 4, hats in the gaps.',
@@ -74,7 +87,7 @@ export const DRUM_PATTERNS: readonly DrumPatternPreset[] = [
  * on 2 and 4, the hat on the eighths the kick leaves, and a full hat wherever an accented bass
  * note pushes off the beat. An empty Bass gives the preset's own rows (kick on 1 and 3, eighths).
  */
-export function followBass(p: BassPattern, n = 16): [number, number][][] {
+export function followBass(p: BassPattern, n = 16): DrumHit[][] {
 	const plan = bassPlan(p, n);
 	const starts = plan.map((h) => h !== null);
 	if (!starts.some(Boolean)) return DRUM_PATTERNS.find((x) => x.id === 'follow')!.rows.map((r) => r.slice());
@@ -107,11 +120,19 @@ export function followBass(p: BassPattern, n = 16): [number, number][][] {
 	return [[...kick].sort((a, b) => a[0] - b[0]), snare, [], hat];
 }
 
-/** A pattern's rows, n steps each */
-export function drumRowsFrom(rows: [number, number][][], n = 16): DrumRow[] {
+/** A pattern's rows, n steps each, with their hits' variations */
+export function drumRowsFrom(rows: DrumHit[][], n = 16): DrumRow[] {
 	return Array.from({ length: DRUM_SLOTS }, (_, k) => {
-		const hits = new Map((rows[k] ?? []).filter(([s]) => s >= 0 && s < n));
-		return drumRow(n, Array.from({ length: n }, (_, i) => hits.has(i)), Array.from({ length: n }, (_, i) => hits.get(i) ?? 1));
+		const hits = new Map((rows[k] ?? []).filter(([s]) => s >= 0 && s < n).map((h) => [h[0], h] as const));
+		const row = drumRow(n, Array.from({ length: n }, (_, i) => hits.has(i)), Array.from({ length: n }, (_, i) => hits.get(i)?.[1] ?? 1));
+		for (const [i, h] of hits) {
+			const extra = h[2];
+			if (!extra) continue;
+			if (extra.repeats) row.repeats[i] = Math.max(1, Math.min(4, Math.round(extra.repeats)));
+			if (extra.ghost) row.ghosts[i] = true;
+			if (extra.every) row.every[i] = extra.every;
+		}
+		return row;
 	});
 }
 
@@ -153,26 +174,67 @@ export function randomDrumKit(r: () => number = Math.random): DrumKitSlot[] {
 	});
 }
 
+/** What a slot's sound is, for the dice: a cymbal (an Open hat, a Crash or a China) can take a
+ * crash (src/lib/patterns/song.ts's drumKind(), passed in so this file stays free of it) */
+export type DrumSlotKind = 'kick' | 'snare' | 'perc' | 'hat' | 'open' | 'crash' | null;
+
+// How often a roll has each of item 49's touches
+export const DICE_HAT_ROLL = 0.5;   // a ×2 or ×3 hat roll on the 16th before a beat (or two)
+export const DICE_SNARE_ROLL = 0.35; // a snare roll ending the bar (most often the 4th of 4)
+export const DICE_GHOST = 0.2;      // each place a ghost snare can go
+export const DICE_CRASH = 0.4;      // a crash on bar 1 of 4, where slot 3 holds a cymbal
+
 /** A random drum pattern, built like a beat: a kick on step 1 and a one-bar idea around it, the
- * snare on the backbeat (or beat 3, half-time) with the odd ghost note, the hat in eighths or
- * sixteenths accented on the beat, slot 3 (the tom, once the metal) now and then on an off-beat */
-export function randomDrumPattern(r: () => number = Math.random): [number, number][][] {
+ * snare on the backbeat (or beat 3, half-time) with the odd Ghost snare, the hat in eighths or
+ * sixteenths accented on the beat, slot 3 (the tom, once the metal) now and then on an off-beat.
+ * Item 49: now and then a ×2 or ×3 hat roll before a beat, a snare roll ending the bar (most often
+ * only the 4th of 4: a fill on the phrase's last bar), and, where slot 3 holds a cymbal (`kinds`,
+ * its sound's kind), a crash on bar 1 of 4. Never a Chance. */
+export function randomDrumPattern(r: () => number = Math.random, kinds: readonly DrumSlotKind[] = []): DrumHit[][] {
 	const kickIdeas = [[0, 8], [0, 8, 10], [0, 6, 10], [0, 3, 8, 11], [0, 4, 8, 12], [0, 10], [0, 7, 10], [0, 2, 8, 10]];
-	const kick: [number, number][] = pick(r, kickIdeas).map((s) => [s, s === 0 ? 1 : pick(r, [1, 0.85, 0.7])]);
+	const kick: DrumHit[] = pick(r, kickIdeas).map((s) => [s, s === 0 ? 1 : pick(r, [1, 0.85, 0.7])]);
 	const half = r() < 0.2;
-	const snare: [number, number][] = (half ? [8] : [4, 12]).map((s) => [s, 1]);
-	for (const g of [7, 9, 15, 14]) if (r() < 0.15 && !snare.some(([s]) => s === g)) snare.push([g, Math.round(between(r, 0.3, 0.5, 0.05) * 100) / 100]);
+	const snare = new Map<number, DrumHit>((half ? [8] : [4, 12]).map((s) => [s, [s, 1]]));
+	// Ghost snares (soft, heard in half the bars), off the snare's own steps
+	for (const g of [7, 9, 15, 14]) {
+		if (r() < DICE_GHOST && !snare.has(g)) snare.set(g, [g, Math.round(between(r, 0.3, 0.5, 0.05) * 100) / 100, { ghost: true }]);
+	}
 	const hatMode = pick(r, ['eighths', 'eighths', 'sixteenths', 'offbeats'] as const);
 	const hatSteps = hatMode === 'sixteenths' ? Array.from({ length: 16 }, (_, i) => i)
 		: hatMode === 'offbeats' ? [2, 6, 10, 14] : [0, 2, 4, 6, 8, 10, 12, 14];
-	const hat: [number, number][] = hatSteps.map((s) => [s, s % 4 === 0 ? 0.9 : s % 2 ? 0.45 : 0.65]);
-	const metal: [number, number][] = [];
-	const metalHits = pick(r, [0, 0, 1, 2, 3]);
+	const hat = new Map<number, DrumHit>(hatSteps.map((s) => [s, [s, s % 4 === 0 ? 0.9 : s % 2 ? 0.45 : 0.65]]));
+	// Slot 3: a cymbal there takes the crash and nothing else; a tom or the like its off-beat hits
+	const cymbal = kinds[2] === 'crash' || kinds[2] === 'open';
+	const metal: DrumHit[] = [];
+	const metalHits = kinds[2] === 'crash' ? 0 : pick(r, [0, 0, 1, 2, 3]);
 	for (let i = 0; i < metalHits; i++) {
 		const s = pick(r, [3, 7, 11, 14, 15, 6]);
 		if (!metal.some(([x]) => x === s)) metal.push([s, Math.round(between(r, 0.5, 0.8, 0.05) * 100) / 100]);
 	}
-	return [kick, snare.sort((a, b) => a[0] - b[0]), metal.sort((a, b) => a[0] - b[0]), hat];
+
+	// A hat roll: ×2 or ×3 on the 16th before a beat, the downbeat's most often; now and then a second
+	if (r() < DICE_HAT_ROLL) {
+		const before = [15, 15, 7, 11, 3];
+		const rolls = new Set([pick(r, before)]);
+		if (r() < 0.3) rolls.add(pick(r, before));
+		for (const s of rolls) hat.set(s, [s, 0.55, { repeats: r() < 0.65 ? 2 : 3 }]);
+	}
+	// A snare roll ending the bar: the last three 16ths getting louder, the last a ×2 (or ×3); on
+	// the 4th bar of 4 most often, the 2nd of 2 or every bar now and then
+	if (r() < DICE_SNARE_ROLL) {
+		const every = pick(r, ['4/4', '4/4', '4/4', '2/2', '2/2', 'all'] as const);
+		const last = r() < 0.75 ? 2 : 3;
+		[[13, 0.55], [14, 0.7], [15, 0.85]].forEach(([s, v]) => {
+			snare.set(s, [s, v, { every, ...(s === 15 ? { repeats: last } : {}) }]);
+		});
+	}
+	// A crash on the phrase's first downbeat (bar 1 of 4), where slot 3 holds a cymbal
+	if (cymbal && r() < DICE_CRASH) {
+		for (let k = metal.length - 1; k >= 0; k--) if (metal[k][0] === 0) metal.splice(k, 1);
+		metal.push([0, 0.9, { every: '1/4' }]);
+	}
+	const sorted = (hits: Iterable<DrumHit>) => [...hits].sort((a, b) => a[0] - b[0]);
+	return [kick, sorted(snare.values()), sorted(metal), sorted(hat.values())];
 }
 
 // The dice END

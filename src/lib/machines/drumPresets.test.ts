@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
 	DRUM_KITS, DRUM_PATTERNS, drumKitKey, drumRowsFrom, drumRowsKey, followBass, kitSlots, randomDrumKit, randomDrumPattern,
+	DICE_CRASH, DICE_HAT_ROLL, DICE_SNARE_ROLL, type DrumHit, type DrumSlotKind,
 } from './drumPresets';
 import { BASS_PATTERNS, bassPatternFrom } from './bassPresets';
 import { createDrums } from './drums';
@@ -55,6 +56,36 @@ describe('the Drums machine\'s patterns', () => {
 		expect(new Set(DRUM_PATTERNS.map((p) => drumRowsKey(drumRowsFrom(p.rows)))).size).toBe(6);
 	});
 
+	it('use the variations (item 49): hat rolls before a beat, snare rolls ending a bar, Ghost snares; never a Chance', () => {
+		const rows = (id: string) => drumRowsFrom(DRUM_PATTERNS.find((p) => p.id === id)!.rows);
+		const marked = (r: ReturnType<typeof drumRowsFrom>[number], f: (i: number) => boolean) => r.steps.map((on, i) => (on && f(i) ? i : -1)).filter((i) => i >= 0);
+		// Backbeat: ghosts before the backbeats, and a roll ending every 4th bar (its last a ×2)
+		const backbeat = rows('backbeat');
+		expect(marked(backbeat[1], (i) => backbeat[1].ghosts[i])).toEqual([7, 11]);
+		expect(marked(backbeat[1], (i) => backbeat[1].every[i] === '4/4')).toEqual([13, 14, 15]);
+		expect(backbeat[1].repeats[15]).toBe(2);
+		expect(marked(backbeat[1], (i) => backbeat[1].every[i] === 'all' && !backbeat[1].ghosts[i])).toEqual([4, 12]);
+		// Halftime: hat rolls, ×2 before beat 3's snare and ×3 into the next bar
+		const halftime = rows('halftime');
+		expect(marked(halftime[3], (i) => halftime[3].repeats[i] > 1)).toEqual([7, 15]);
+		expect([halftime[3].repeats[7], halftime[3].repeats[15]]).toEqual([2, 3]);
+		// Breaks: its soft snares are Ghost snares
+		const breaks = rows('breaks');
+		expect(marked(breaks[1], (i) => breaks[1].ghosts[i])).toEqual([7, 15]);
+		// Electro: a ×2 hat into the next bar, a snare roll every 2nd bar
+		const electro = rows('electro');
+		expect(electro[3].repeats[15]).toBe(2);
+		expect(marked(electro[1], (i) => electro[1].every[i] === '2/2')).toEqual([14, 15]);
+		// Four and Follow stay plain; a roll is always on the 16th before a beat or ends the bar
+		for (const id of ['four', 'follow']) for (const r of rows(id)) expect(r.steps.some((on, i) => on && (r.repeats[i] > 1 || r.ghosts[i] || r.every[i] !== 'all')), id).toBe(false);
+		for (const p of DRUM_PATTERNS) for (const r of drumRowsFrom(p.rows)) {
+			expect(r.chances.every((c) => c === 100), p.id).toBe(true);
+			r.steps.forEach((on, i) => { if (on && r.repeats[i] > 1) expect(i % 4, `${p.id}: a roll on step ${i + 1}`).toBe(3); });
+		}
+		// A preset with variations still lights once applied (its key is its own)
+		expect(drumRowsKey(drumRowsFrom(DRUM_PATTERNS[1].rows))).toBe(drumRowsKey(backbeat));
+	});
+
 	it('a step off has full velocity; the key compares the hits only', () => {
 		const rows = drumRowsFrom([[[0, 0.5]], [], [], []]);
 		expect(rows[0].velocities[0]).toBe(0.5);
@@ -67,7 +98,7 @@ describe('the Drums machine\'s patterns', () => {
 
 describe('Follow (a beat from the Bass machine\'s pattern)', () => {
 	const follow = (id: string) => followBass(bassPatternFrom(BASS_PATTERNS.find((b) => b.id === id)!.steps, 55));
-	const on = (row: [number, number][]) => row.map(([s]) => s);
+	const on = (row: DrumHit[]) => row.map(([s]) => s);
 
 	it('puts the kick with the bass on 1 and 3, the snare on 2 and 4, the hat in the gaps', () => {
 		const rows = follow('root');
@@ -144,5 +175,52 @@ describe('the Drums machine\'s dice', () => {
 			keys.add(drumRowsKey(rows));
 		}
 		expect(keys.size).toBeGreaterThan(200);
+	});
+
+	it('500 random patterns (item 49): hat rolls before a beat, snare rolls ending the bar, Ghost snares, a crash on bar 1 of 4 only on a cymbal; never a Chance', () => {
+		const roll = (kinds: DrumSlotKind[], seed: number) => {
+			const r = seededRandom(seed);
+			return Array.from({ length: 500 }, () => drumRowsFrom(randomDrumPattern(r, kinds)));
+		};
+		const kit = roll(['kick', 'snare', 'perc', 'hat'], 21);
+		let hatRolls = 0, snareRolls = 0, ghosts = 0, fourth = 0;
+		for (const rows of kit) {
+			for (const r of rows) expect(r.chances.every((c) => c === 100)).toBe(true);
+			// Hat rolls: ×2 or ×3, on the 16th before a beat
+			const hr = rows[3].steps.map((on, i) => (on && rows[3].repeats[i] > 1 ? i : -1)).filter((i) => i >= 0);
+			for (const i of hr) { expect(i % 4).toBe(3); expect([2, 3]).toContain(rows[3].repeats[i]); }
+			if (hr.length) hatRolls++;
+			// Snare rolls: the bar's last three 16ths, on one set of bars, the last a ×2 or ×3
+			const sr = [13, 14, 15].filter((i) => rows[1].steps[i] && !rows[1].ghosts[i] && rows[1].velocities[i] >= 0.55 && (rows[1].every[i] !== 'all' || rows[1].repeats[15] > 1));
+			if (sr.length === 3) {
+				snareRolls++;
+				expect(new Set(sr.map((i) => rows[1].every[i])).size).toBe(1);
+				expect([2, 3]).toContain(rows[1].repeats[15]);
+				if (rows[1].every[15] === '4/4') fourth++;
+			}
+			// Ghosts only on the snare; the kick never rolls; no crash without a cymbal
+			if (rows[1].ghosts.some(Boolean)) ghosts++;
+			for (const k of [0, 2, 3]) expect(rows[k].ghosts.some(Boolean)).toBe(false);
+			expect(rows[0].repeats.every((x) => x === 1)).toBe(true);
+			expect(rows[2].every.every((e) => e === 'all')).toBe(true);
+		}
+		expect(hatRolls).toBeGreaterThan(500 * DICE_HAT_ROLL * 0.8);
+		expect(hatRolls).toBeLessThan(500 * DICE_HAT_ROLL * 1.2);
+		expect(snareRolls).toBeGreaterThan(500 * DICE_SNARE_ROLL * 0.8);
+		expect(snareRolls).toBeLessThan(500 * DICE_SNARE_ROLL * 1.2);
+		expect(fourth).toBeGreaterThan(snareRolls * 0.35); // most often the 4th bar of 4
+		expect(ghosts).toBeGreaterThan(150);
+		// A Crash in slot 3: a crash on bar 1 of 4 now and then, and nothing else on that slot
+		const crash = roll(['kick', 'snare', 'crash', 'hat'], 22);
+		const crashed = crash.filter((rows) => rows[2].steps[0] && rows[2].every[0] === '1/4');
+		expect(crashed.length).toBeGreaterThan(500 * DICE_CRASH * 0.8);
+		expect(crashed.length).toBeLessThan(500 * DICE_CRASH * 1.2);
+		for (const rows of crash) expect(rows[2].steps.filter(Boolean).length).toBeLessThanOrEqual(1);
+		// An Open hat there: its off-beat hits, and the crash now and then
+		const open = roll(['kick', 'snare', 'open', 'hat'], 23);
+		expect(open.filter((rows) => rows[2].every[0] === '1/4' && rows[2].steps[0]).length).toBeGreaterThan(100);
+		expect(open.filter((rows) => rows[2].steps.some((on, i) => on && i > 0)).length).toBeGreaterThan(100);
+		// Unknown sounds (none given): no crash
+		for (const rows of roll([], 24)) expect(rows[2].every.every((e) => e === 'all')).toBe(true);
 	});
 });

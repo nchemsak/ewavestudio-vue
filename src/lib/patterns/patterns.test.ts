@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { applyPattern, noteHz, patternKey, PAD_RANGE, type StepPattern } from './patterns';
 import { PATTERNS } from './library';
-import { euclid, longestGap, MAX_GAP, randomPattern, RANDOM_NOTES } from './random';
+import { euclid, longestGap, MAX_GAP, randomPattern, RANDOM_NOTES, SLIDE_CHANCE } from './random';
 import { buildSnapshot } from '../project/snapshot';
 import { soundKey } from '../presets/presets';
 import { STEPS, fresh, asSaved, changeEverything } from '../project/testState';
@@ -28,6 +28,36 @@ describe('built-in patterns', () => {
 				expect([1, 2, 3, 4]).toContain(s.repeats);
 			}
 		}
+	});
+
+	it('use the rows (item 49): accents on the downbeats or the strongest hits, the odd slide up, noise on the backbeat or off-beats', () => {
+		for (const p of PATTERNS) {
+			const on = (i: number) => p.steps[i] !== null;
+			const at = (k: 'accent' | 'slide' | 'noise') => p.steps.map((s, i) => (s?.[k] ? i : -1)).filter(i => i >= 0);
+			// Rows only on steps that play
+			for (const k of ['accent', 'slide', 'noise'] as const) for (const i of at(k)) expect(on(i), `${p.id}: ${k} on step ${i + 1}`).toBe(true);
+			// Accents: step 1 and one to three more, on its loudest hits
+			const acc = at('accent');
+			expect(acc[0], p.id).toBe(0);
+			expect(acc.length, p.id).toBeGreaterThanOrEqual(2);
+			expect(acc.length, p.id).toBeLessThanOrEqual(4);
+			for (const i of acc) expect(p.steps[i]!.vel, `${p.id}: accent on step ${i + 1}`).toBeGreaterThanOrEqual(0.95);
+			// Noise: somewhere to go, off the downbeat, never on every hit
+			const noise = at('noise');
+			expect(noise.length, p.id).toBeGreaterThanOrEqual(1);
+			expect(noise.length, p.id).toBeLessThan(p.steps.filter(Boolean).length);
+			expect(noise.includes(0), p.id).toBe(false);
+			for (const i of noise) expect(i % 4 === 2 || i % 8 === 4 || p.steps[i]!.note === 12, `${p.id}: noise on step ${i + 1}`).toBe(true);
+			// A slide: into the next step, which plays a higher note
+			for (const i of at('slide')) {
+				expect(on(i + 1), `${p.id}: slide from step ${i + 1}`).toBe(true);
+				expect(p.steps[i + 1]!.note, `${p.id}: slide from step ${i + 1}`).toBeGreaterThan(p.steps[i]!.note);
+			}
+		}
+		// The odd slide: some patterns have one, most don't
+		const sliding = PATTERNS.filter(p => p.steps.some(s => s?.slide));
+		expect(sliding.length).toBeGreaterThanOrEqual(1);
+		expect(sliding.length).toBeLessThanOrEqual(PATTERNS.length / 2);
 	});
 
 	it('are all different', () => {
@@ -73,23 +103,45 @@ describe('applyPattern', () => {
 		expect(noteHz(1760, 12)).toBeCloseTo(1760, 6);
 	});
 
-	it('changes the pattern only: never the sound, the pads\' waves, the noise steps or the key', () => {
+	it('changes the pattern only (its rows too): never the sound, the Noise card, the pads\' waves or the key', () => {
+		for (const noiseOn of [true, false]) {
 		const st = fresh();
 		changeEverything(st);
+		st.synth.noise.enabled.value = noiseOn;
 		const before = asSaved(st);
 		applyPattern(st, PATTERNS[0]);
 		const after = asSaved(st);
 		expect(soundKey(after)).toBe(soundKey(before));
+		// A pattern says where the noise goes, the sound whether: the card stays on or off (item 49)
+		expect(after.synth.noise.enabled).toBe(noiseOn);
 		const strip = (s: any) => {
 			const out = JSON.parse(JSON.stringify(s));
 			const l = out.instruments.find((i: any) => i.name === 'synth-voice');
 			delete l.steps; delete l.velocities; delete l.pitches; delete l.ratchets; delete l.repeatNotes;
-			delete l.accents; delete l.slides; // a pattern starts plain (item 42)
+			delete l.accents; delete l.slides; delete out.synth.noise.mask; // its rows (item 49)
 			delete out.patterns.slots[out.patterns.current]; // the current slot is the lane
 			return out;
 		};
 		expect(strip(after)).toEqual(strip(before));
 		expect(lane(st).waveforms).toEqual(before.instruments.find((i: any) => i.name === 'synth-voice').waveforms);
+		}
+	});
+
+	it('sets its rows: Accent, Slide and the noise steps, none on a step that\'s off', () => {
+		const st = fresh();
+		changeEverything(st); // rows of its own on every step, to be replaced
+		for (const p of PATTERNS) {
+			applyPattern(st, p);
+			const l = lane(st);
+			expect(l.accents, p.id).toEqual(p.steps.map(s => s?.accent === true));
+			expect(l.slides, p.id).toEqual(p.steps.map(s => s?.slide === true));
+			expect(st.synth.noise.mask.value, p.id).toEqual(p.steps.map(s => s?.noise === true));
+		}
+		// A pattern without rows (as the Song dice's empty slots) clears them
+		applyPattern(st, { ...PATTERNS[0], steps: PATTERNS[0].steps.map(s => s && { note: s.note, vel: s.vel, repeats: s.repeats }) });
+		expect(lane(st).accents!.some(Boolean)).toBe(false);
+		expect(lane(st).slides!.some(Boolean)).toBe(false);
+		expect(st.synth.noise.mask.value.some(Boolean)).toBe(false);
 	});
 
 	it('matches its own key once applied, also after a save and load round trip', () => {
@@ -136,16 +188,17 @@ describe('the random pattern (the dice)', () => {
 		expect(longestGap([false, true, false, false])).toBe(3); // round from the end to step 1
 	});
 
-	it('repeats an idea of one or two beats, notes and accents too, until the last beat', () => {
-		const repeats = (p: StepPattern, len: number) => p.steps.slice(0, 12).every((s, i) =>
-			JSON.stringify(s) === JSON.stringify(p.steps[i % len]));
+	it('repeats an idea of one or two beats, notes and velocities too, until the last beat', () => {
+		// The step without its rows (the downbeats' accents don't repeat with a one-beat idea)
+		const core = (s: StepPattern['steps'][number]) => JSON.stringify(s && { note: s.note, vel: s.vel, repeats: s.repeats });
+		const repeats = (p: StepPattern, len: number) => p.steps.slice(0, 12).every((s, i) => core(s) === core(p.steps[i % len]));
 		const phrased = rolls.filter(p => repeats(p, 4) || repeats(p, 8));
 		// The rest are whole-bar ideas: hits spread as evenly as possible
 		expect(phrased.length).toBeGreaterThan(rolls.length * 0.75);
 		expect(phrased.length).toBeLessThan(rolls.length);
 		// About half change the last beat into a fill
-		const filled = phrased.filter(p => !p.steps.every((s, i) => JSON.stringify(s) === JSON.stringify(p.steps[i % 4]))
-			&& !p.steps.every((s, i) => JSON.stringify(s) === JSON.stringify(p.steps[i % 8])));
+		const filled = phrased.filter(p => !p.steps.every((s, i) => core(s) === core(p.steps[i % 4]))
+			&& !p.steps.every((s, i) => core(s) === core(p.steps[i % 8])));
 		expect(filled.length).toBeGreaterThan(phrased.length * 0.3);
 		expect(filled.length).toBeLessThan(phrased.length * 0.7);
 	});
@@ -165,5 +218,42 @@ describe('the random pattern (the dice)', () => {
 		const count = (i: number) => rolls.filter(p => p.steps[i]).length;
 		expect(count(4)).toBeGreaterThan(count(5));
 		expect(count(8)).toBeGreaterThan(count(9));
+	});
+
+	it('uses the rows (item 49): accents on the downbeats or the idea, the odd slide up, noise on the backbeat or off-beats', () => {
+		for (const p of rolls) {
+			const at = (k: 'accent' | 'slide' | 'noise') => p.steps.map((s, i) => (s?.[k] ? i : -1)).filter(i => i >= 0);
+			// Step 1 always accented, and never more than the four beats' worth
+			const acc = at('accent');
+			expect(acc[0], shape(p)).toBe(0);
+			expect(acc.length).toBeLessThanOrEqual(4);
+			for (const i of acc) expect(p.steps[i]!.vel, shape(p)).toBeGreaterThanOrEqual(0.85);
+			// At most one slide, into a higher note on the next step
+			const sl = at('slide');
+			expect(sl.length).toBeLessThanOrEqual(1);
+			for (const i of sl) expect(p.steps[i + 1]?.note ?? -99, shape(p)).toBeGreaterThan(p.steps[i]!.note);
+			// Noise somewhere, never on beats 1 and 3: on the backbeat, the off-beat eighths, or off the beat
+			const noise = at('noise');
+			expect(noise.length, shape(p)).toBeGreaterThanOrEqual(1);
+			for (const i of noise) {
+				expect(p.steps[i], shape(p)).not.toBeNull();
+				expect([0, 8], shape(p)).not.toContain(i);
+			}
+			// Only where the roll has neither the backbeat nor an off-beat eighth: two at most, near the backbeat
+			const kinds = noise.every(i => i === 4 || i === 12) ? 'backbeat' : noise.every(i => i % 4 === 2) ? 'offbeats' : 'near';
+			if (kinds === 'near') {
+				expect(p.steps.some((s, i) => s && (i === 4 || i === 12 || i % 4 === 2)), shape(p)).toBe(false);
+				expect(noise.length, shape(p)).toBeLessThanOrEqual(2);
+			}
+		}
+		// Both kinds of noise come up, the odd slide, both kinds of accent
+		const noiseOn = (p: StepPattern, i: number) => p.steps[i]?.noise === true;
+		expect(rolls.filter(p => noiseOn(p, 4) || noiseOn(p, 12)).length).toBeGreaterThan(100);
+		expect(rolls.filter(p => p.steps.some((s, i) => s?.noise && i % 4 === 2)).length).toBeGreaterThan(100);
+		const sliding = rolls.filter(p => p.steps.some(s => s?.slide)).length;
+		expect(sliding).toBeGreaterThan(25);
+		expect(sliding).toBeLessThan(rolls.length * SLIDE_CHANCE);
+		expect(rolls.filter(p => p.steps[4]?.accent).length).toBeGreaterThan(20); // a one-beat idea's, every beat
+		expect(rolls.filter(p => p.steps[8]?.accent && !p.steps[4]?.accent).length).toBeGreaterThan(100);
 	});
 });

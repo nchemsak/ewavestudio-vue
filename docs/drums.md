@@ -101,7 +101,8 @@ lists the other files.
   Electro, Follow, and "Random Drums pattern"; "Drum patterns" until item 38). A kit sets the four slots' sounds (the
   frozen kit's only), Tune, Decay and Level, never the slots' mutes, the kept sounds or the
   rows (`kitSlots()`); **Kit** is the factory kit, so a fresh page lights it. A pattern sets the
-  four rows only (`drumRowsFrom()`: per row its hits, a step and a velocity). One undo step
+  four rows only (`drumRowsFrom()`: per row its hits, a step and a velocity, and since item 49 a
+  hit's variations: `DrumHit`'s repeats, ghost and every; never a chance). One undo step
   each; a button is lit while the slots or rows are exactly the preset's (`drumKitKey()`,
   `drumRowsKey()`, compared live, as Bass's). **Since PR 135**: Kit is Kick, Snare, Tom and Hat;
   **Sub** (in Tight's place: Sub, Clap, Open hat, Hat) and **Dub** (in Click's: Round, Rim, a low
@@ -122,8 +123,26 @@ lists the other files.
   shaker; never Metal or Tin hat (80 % its own of the first four until PR 135); Tune within a
   fifth, the kick a little lower, Decay 25–100 %, Level kept heard; on the knobs' steps) and a
   beat (a kick idea always on step 1,
-  the snare on 2 and 4 or on 3 for half-time with the odd ghost note, the hat in eighths,
+  the snare on 2 and 4 or on 3 for half-time with the odd Ghost snare, the hat in eighths,
   sixteenths or off-beats accented on the beat, the metal now and then on an off-beat).
+  **Item 49** (the maintainer's 9): the patterns and the pattern dice use the variations (see
+  "Drum variations"). **Backbeat**: Ghost snares on 8 and 12 (the 16ths before beats 3 and 4) and
+  a snare roll ending every 4th bar (14, 15, 16 getting louder, the last ×2, Every 4 of 4: a fill
+  on the phrase's last bar); **Halftime**: hat rolls, ×2 on 8 (before the snare on 9) and ×3 on 16
+  (into the next bar); **Breaks**: its soft snares on 8 and 16 are Ghost snares (heard in half the
+  bars); **Electro**: a ×2 hat on 16 and a snare roll ending every 2nd bar (15, 16 ×2); Four and
+  Follow stay plain. **The dice** (`randomDrumPattern(r, kinds)`): in half the rolls a ×2 or ×3
+  hat roll on the 16th before a beat (the downbeat's most often; now and then two); in a third a
+  snare roll ending the bar (the last three 16ths getting louder, the last ×2 or ×3; on the 4th
+  bar of 4 half the time, the 2nd of 2 a third, every bar a sixth); Ghost snares (each of four
+  places in a fifth of rolls); and **a crash on bar 1 of 4** (step 1, Every 1 of 4) in 40 % of the
+  rolls **where slot 3 holds a cymbal** (an Open hat, a Crash or a China: the slots' sounds' kinds,
+  `drumKind()`, which the Song dice uses for its lift's crash; a Crash there takes nothing else,
+  an Open hat keeps its off-beat hits). A pattern sets rows, never sounds, so the factory kit (a
+  Tom in slot 3) gets no crash; Sub's Open hat does, and the kit dice puts an Open hat in slot 3
+  now and then. Never a Chance (a random pattern with random hits on top doesn't loop as heard).
+  Rolls are always on a beat's last 16th (`DICE_HAT_ROLL`, `DICE_SNARE_ROLL`, `DICE_GHOST`,
+  `DICE_CRASH`; unit-tested over 500 seeded rolls, and in a browser test).
   Analytics `drums_kit_select`, `drums_kit_random`, `drums_pattern_select`,
   `drums_pattern_random`.
 - **Saved** as the snapshot's `drums` { slots: [{ sound, tune, decay, level, muted }], kept:
@@ -213,7 +232,8 @@ lists the other files.
 - **Saved** per row (the lane's and each pattern slot's), each list only when a step uses it, so a
   project or a share link without variations is as before; an older project has none. Shift and
   Reverse move them with their steps; Step Fills and Humanize leave them; a Drum pattern preset,
-  its dice, Follow and Reset start the rows plain, and a pattern with variations doesn't light its
+  its dice, Follow and Reset start the rows with only their own (item 49: Backbeat, Halftime,
+  Breaks and Electro have some, the dice its rolls, ghosts and crash), and a change to them unlights its
   preset (`drumRowsKey()`).
 - Unit tests (`drums.test.ts`: the rolls' spread, Every, Chance and Ghost, repeats with swing, a
   bar's hits by its number, saving; `export.test.ts`, `driftPulse.test.ts`, `reverse.test.ts`).

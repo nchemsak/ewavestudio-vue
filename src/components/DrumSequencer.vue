@@ -812,7 +812,7 @@ import type { DriftVoice } from '../audio/drift';
 import { barPitches, chordLabel, driftHasNotes, heldInBar, plateHz as driftPlateHzOf, platePitchClasses, plateSemitones, plateSpelling, driftRootMidi } from '../audio/drift';
 import { createDrums, hitToSound, keepSound, slotData, slotSound, soundName, type Drums } from '../lib/machines/drums';
 import { soundHue } from '../lib/machines/drumColours';
-import { DRUM_KITS, DRUM_PATTERNS, drumKitKey, followBass, drumRowsFrom, drumRowsKey, kitSlots, randomDrumKit, randomDrumPattern } from '../lib/machines/drumPresets';
+import { DRUM_KITS, DRUM_PATTERNS, drumKitKey, followBass, drumRowsFrom, drumRowsKey, kitSlots, randomDrumKit, randomDrumPattern, type DrumHit } from '../lib/machines/drumPresets';
 import { loadDrumKit } from '../audio/drumKit';
 import { copyDrumRow, drumStepRepeats, hitPeaks, type DrumEvery, type DrumRow, type KitId } from '../audio/drums';
 import type { DrumBrush } from './DrumPads.vue';
@@ -3202,7 +3202,7 @@ const activeDrumPatternId = computed<string | null>(() => {
 	return DRUM_PATTERNS.find((p) => drumRowsKey(drumRowsFrom(drumPatternRows(p.id, p.rows), stepLength.value)) === key)?.id ?? null;
 });
 // A pattern's rows; Follow's from Bass's pattern as it is now (followBass())
-function drumPatternRows(id: string, rows: [number, number][][]) {
+function drumPatternRows(id: string, rows: DrumHit[][]): DrumHit[][] {
 	return id === 'follow' ? followBass(bassLane, stepLength.value) : rows;
 }
 function chooseDrumKit(id: string) {
@@ -3221,8 +3221,10 @@ function chooseDrumPattern(id: string) {
 	drums.rows = drumRowsFrom(drumPatternRows(p.id, p.rows), stepLength.value);
 	trackEvent('drums_pattern_select', { pattern: id });
 }
+// The slots' sounds' kinds, for the dice's crash (item 49: on a cymbal in slot 3)
+const drumSlotKinds = () => drums.slots.map((_, k) => drumKind(slotSound(drums, k)));
 function rollDrumPattern() {
-	drums.rows = drumRowsFrom(randomDrumPattern(), stepLength.value);
+	drums.rows = drumRowsFrom(randomDrumPattern(Math.random, drumSlotKinds()), stepLength.value);
 	trackEvent('drums_pattern_random');
 }
 
@@ -3453,7 +3455,7 @@ function rollSongDice() {
 	if (!lane.steps.some(Boolean) && !bassLane.steps.some(Boolean) && !drums.rows.some((r) => r.steps.some(Boolean))) {
 		applyPattern(projectState, randomPattern(), { min: MIN_PAD_HZ, max: MAX_PAD_HZ });
 		applyBassSteps(randomBassPattern());
-		drums.rows = drumRowsFrom(randomDrumPattern(), n);
+		drums.rows = drumRowsFrom(randomDrumPattern(Math.random, drumSlotKinds()), n);
 	}
 	const root = melodyUi.keyRoot, scale = melodyUi.keyScale as KeyScale;
 	const plan = rollSong(scale);
@@ -3461,7 +3463,7 @@ function rollSongDice() {
 	const drifting = driftHasNotes(drift.chords, drift.length);
 	patternSlots.value = makeSong(a, plan, {
 		root, scale, n, padRange: [MIN_PAD_HZ, MAX_PAD_HZ],
-		drumKinds: drums.slots.map((_, k) => drumKind(slotSound(drums, k))),
+		drumKinds: drumSlotKinds(),
 		drifting,
 	});
 	currentSlot.value = 0; // the lane holds A already

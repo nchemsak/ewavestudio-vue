@@ -366,18 +366,10 @@ tour in December if there's time, the ten lessons in v3; **no feature removed no
 used them yet; the Play view shows the essentials and the break's use decides what v3 drops); no
 refactoring before the break (splitting `DrumSequencer.vue` waits for v3). If one of these turns
 out to be a no, it changes its item. Items 46–58, one PR each, in this order (55 and 57 only if
-there's time); item 46 was PR 163, item 47 PR 164, item 48 PR 165.
+there's time); item 46 was PR 163, item 47 PR 164, item 48 PR 165, item 49 PR 166.
 
 Next, in this order:
 
-49. **Patterns and dice use the rows** (the maintainer's 9): the Synth's six patterns and its
-    dice get Accent (the downbeats or the idea's strongest hits), the odd Slide into a higher
-    note, and noise steps (backbeat or offbeats): a pattern says where noise goes, the sound (the
-    Noise card) whether, so a pattern doesn't turn the Noise card on. The Drums' dice and some of
-    its patterns get a ×2 or ×3 hat roll before a beat, a snare roll at a bar's end, Ghost
-    snares, and now and then a crash on bar 1 of 4. Not Chance in the dice (a random pattern
-    with random hits on top doesn't loop as heard). Bass's already use Accent, Slide and Tie.
-    Claude can't hear: after the deploy the maintainer listens to ten rolls of each.
 50. **The dice stand out, and the presets go where they act** (the maintainer's 5, and the
     maintainer's idea after PR 162, which Claude agreed with; mockups first, two or three
     layouts at 1600, 1280, 1024, 820 and 390): **one look for every dice** (an ivory die with

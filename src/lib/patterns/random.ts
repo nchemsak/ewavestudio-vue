@@ -9,12 +9,18 @@
 //   (CELLS_4, CELLS_8: off-beats, "3-3-2", syncopations), or two one-beat ideas side by side.
 //   Now and then (EUCLID) a whole-bar rhythm instead: 5 or 7 hits spread as evenly as possible
 //   over the 16 steps.
-// - The idea repeats across the bar, its notes and accents with it: step 1 is the root, the
+// - The idea repeats across the bar, its notes and velocities with it: step 1 is the root, the
 //   idea's other hits mostly the root, some its octave or fifths (in every scale, so always in
-//   key); hits on a beat are accented, the rest softer.
+//   key); hits on a beat are louder, the rest softer.
 // - About half the time the last beat changes into a fill leading back to step 1, which may
 //   end an octave or a fifth up, and may have a roll (2–4 repeats) off the beat.
 // - No gap longer than four empty steps, counting round from the end of the bar to step 1.
+// - Its rows (item 49, the maintainer's 9), as the built-in patterns have them: an Accent on the
+//   downbeats (steps 1 and 9) or on the idea's first hit each time it comes round; now and then
+//   (SLIDE_CHANCE) a Slide from a hit into the next step where that plays a higher note; noise on
+//   the backbeat (2 and 4) or on the off-beat eighths, whichever the roll has hits on (with
+//   neither, the hits nearest the backbeat). The noise steps say where noise goes; the Noise
+//   card, the sound's, says whether.
 // Velocities sit on the pads' slider steps (0.05 here).
 
 import type { PatternStep, StepPattern } from './patterns';
@@ -26,6 +32,8 @@ export const RANDOM_STEPS = 16;
 export const RANDOM_NOTES = [0, 12, 7, -5] as const; // the root most of the time
 // The longest run of empty steps a roll can have (round the end of the bar, too)
 export const MAX_GAP = 4;
+// How often a roll has a slide (where it has two hits side by side, the second higher)
+export const SLIDE_CHANCE = 0.4;
 
 type Weighted<T> = readonly [T, number];
 
@@ -143,6 +151,27 @@ export function randomPattern(rng: Rng = Math.random): StepPattern {
 			steps.splice(0, RANDOM_STEPS, ...filled);
 		}
 	}
+
+	// Its rows (item 49)
+	const plays = (i: number) => steps[i] !== null;
+	const mark = (i: number, row: 'accent' | 'slide' | 'noise') => { steps[i] = { ...steps[i]!, [row]: true }; };
+	// Accents: the downbeats, or the idea's first hit each time round (every beat for a one-beat
+	// idea, steps 1 and 9 for a two-beat one, step 1 for a whole bar)
+	const accentAt = rng() < 0.6 ? [0, 8] : Array.from({ length: RANDOM_STEPS / len }, (_, k) => k * len);
+	for (const i of accentAt) if (plays(i)) mark(i, 'accent');
+	// Now and then a slide up into the next step
+	const rising = Array.from({ length: RANDOM_STEPS - 1 }, (_, i) => i)
+		.filter(i => plays(i) && plays(i + 1) && steps[i + 1]!.note > steps[i]!.note);
+	if (rising.length && rng() < SLIDE_CHANCE) mark(rising[Math.floor(rng() * rising.length)], 'slide');
+	// Noise on the backbeat or the off-beat eighths; with neither (a whole-bar idea's hits can
+	// miss both), on the hit nearest each backbeat, the later of two as near
+	const backbeat = [4, 12].filter(plays);
+	const offbeats = steps.map((_, i) => i).filter(i => i % 4 === 2 && plays(i));
+	const others = steps.map((_, i) => i).filter(i => i !== 0 && i !== 8 && plays(i));
+	const nearest = (t: number) => others.reduce((a, b) => (Math.abs(b - t) <= Math.abs(a - t) ? b : a), others[0]);
+	const noiseAt = (rng() < 0.5 ? [backbeat, offbeats] : [offbeats, backbeat]).find(x => x.length)
+		?? (others.length ? [...new Set([nearest(4), nearest(12)])] : []);
+	for (const i of noiseAt) mark(i, 'noise');
 
 	return { id: 'random', label: 'Random', description: 'A random pattern', steps };
 }
