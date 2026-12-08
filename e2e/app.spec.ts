@@ -10007,49 +10007,48 @@ test('every Drift sound is heard and stays under the limiter, on a four-note cho
 test('item 41: Drift\'s six sounds use its newer features (Motion, Pulse, Octave, Voicing, Wave ↔ particle), each lit once picked', async ({ page }) => {
 	await page.getByRole('button', { name: 'Show Drift' }).click();
 	const sounds = page.getByRole('group', { name: 'Sound presets · Drift' });
-	await expect(sounds.getByRole('button', { name: /^[A-Z][a-z]+$/ })).toHaveText(['Strings', 'Haze', 'Glass', 'Tide', 'Pump', 'Trance']);
+	expect(await listed(sounds)).toEqual(['Strings', 'Haze', 'Glass', 'Tide', 'Pump', 'Trance']);
 	const radio = (group: string, name: string | RegExp) => page.getByRole('radiogroup', { name: group }).getByRole('radio', { name, exact: typeof name === 'string' });
 	const pulse = (name: RegExp) => page.getByRole('group', { name: /^Drift pulse/ }).getByRole('radio', { name });
 	const checked = async (l: ReturnType<Page['getByRole']>) => expect(l).toHaveAttribute('aria-checked', 'true');
-	const pick = async (name: string) => {
-		const b = sounds.getByRole('button', { name, exact: true });
-		await b.click();
+	const choose = async (name: string) => {
+		await pick(sounds, name);
 		await page.waitForTimeout(SETTLED);
-		await expect(b).toHaveAttribute('aria-pressed', 'true');
+		await expect(shown(sounds)).toHaveText(name);
 	};
 	const particle = page.getByRole('slider', { name: 'Particle' });
 
 	// Strings: Swell, the root an octave under
-	await pick('Strings');
+	await choose('Strings');
 	await checked(radio('Drift voicing', 'Low root'));
 	await checked(page.getByRole('group', { name: 'Drift motion' }).getByRole('radio', { name: /^Swell/ }));
 	// Haze: Fine grains
-	await pick('Haze');
+	await choose('Haze');
 	await expect(particle).toHaveAttribute('aria-valuetext', '35%');
 	await checked(radio('Particle grains', 'Fine'));
 	await checked(radio('Drift voicing', 'Close'));
 	// Glass: an octave up, Drops spinning every bar
-	await pick('Glass');
+	await choose('Glass');
 	await checked(radio('Drift octave', 'Octave up'));
 	await expect(particle).toHaveAttribute('aria-valuetext', '60%');
 	await checked(radio('Particle grains', 'Drops'));
 	await checked(radio('Drops shape', 'Spin'));
 	await checked(radio('Drops run, every', 'A run every 1 bar'));
 	// Tide: an octave down, the root under it
-	await pick('Tide');
+	await choose('Tide');
 	await checked(radio('Drift octave', 'Octave down'));
 	await checked(radio('Drift voicing', 'Low root'));
 	await expect(particle).toHaveAttribute('aria-valuetext', 'Off: a wave');
 	await checked(pulse(/^Pulse off/));
 	// Pump: Duck, in every pattern (a sound sets every pattern's Pulse, item 40)
-	await pick('Pump');
+	await choose('Pump');
 	await checked(pulse(/^Pulse: Duck/));
 	await checked(radio('Drift octave', 'Octave as the plates'));
 	await slotButton(page, 'B').click();
 	await checked(pulse(/^Pulse: Duck/));
 	await slotButton(page, 'A').click();
 	// Trance: sixteenths, open
-	await pick('Trance');
+	await choose('Trance');
 	await checked(pulse(/a gate every step,/));
 	await checked(radio('Drift voicing', 'Open'));
 	await page.waitForTimeout(SETTLED);
