@@ -161,9 +161,12 @@
                 </div>
                 <button type="button" class="mm-gen-bar hw-cap" :class="{ 'is-fresh': showHint }"
                     :title="mode === 'arp' ? 'Write an arpeggio on the pads (Ctrl+Z takes it back)' : 'Give the pads random notes from the scale (Ctrl+Z takes it back)'"
-                    @click="generate()">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" />
-                        <circle cx="8" cy="8" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="16" cy="16" r="1.6" /></svg>
+                    @click="genRolls++; generate()">
+                    <!-- Item 50: a melody is rolled, so the die; an arpeggio isn't (it's written from the
+                         chord), so notes going up -->
+                    <DiceFace v-if="mode !== 'arp'" :size="20" :rolls="genRolls" />
+                    <svg v-else class="mm-gen-arp" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18 L12 12 L19 6" />
+                        <circle cx="5" cy="18" r="2.6" /><circle cx="12" cy="12" r="2.6" /><circle cx="19" cy="6" r="2.6" /></svg>
                     <span>{{ genWord }}</span>
                 </button>
             </div>
@@ -172,6 +175,7 @@
 </template>
 
 <script setup lang="ts">
+import DiceFace from './DiceFace.vue';
 import NoteBadge from './NoteBadge.vue';
 import { ref, computed, watch, defineExpose, onMounted, onBeforeUnmount, useId } from 'vue';
 import { padHue } from '../lib/padColour';
@@ -593,6 +597,7 @@ const hintWhat = computed(() => {
     return `for a melody in ${keyRoot.value} ${SCALE_CHOICES.find((o) => o.value === keyScale.value)?.long ?? scaleShort.value}`;
 });
 
+const genRolls = ref(0); // Generate's die tumbles on each melody
 function generate() {
     noteGenerated();
     if (mode.value === 'arp') bakeArp();
@@ -792,7 +797,8 @@ const arpPatternOptions: Choice<ArpPattern>[] = [
     { label: 'Up', value: 'up' },
     { label: 'Down', value: 'down' },
     { label: 'Up/Down', value: 'updown' },
-    { label: 'Random', value: 'random' }
+    // Shuffle (item 50; Random until then: only dice roll, and Generate is the roll); saved 'random'
+    { label: 'Shuffle', value: 'random' }
 ];
 const arpRateOptions = [
     { label: '1/8', value: '1/8' },
@@ -1932,16 +1938,6 @@ defineExpose({ getUi, setUi, generate });
     height: 18px;
 }
 
-.mm-gen-bar svg rect {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7px;
-}
-
-.mm-gen-bar svg circle {
-    fill: currentColor;
-}
-
 /* Until it's first pressed, it glows. The glow is a layer of its own whose opacity pulses, which
    the compositor does alone (item 48): a pulsing drop-shadow filter on the cap painted it again
    every frame, and kept the page's main thread about 8 % busy at rest (1 % without it). */
@@ -2056,4 +2052,16 @@ defineExpose({ getUi, setUi, generate });
     }
 }
 /* GENERATE END */
+
+/* Generate's icon for an arpeggio (item 50): notes going up, not a die */
+.mm-gen-arp path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    opacity: .7;
+}
+
+.mm-gen-arp circle {
+    fill: currentColor;
+}
 </style>

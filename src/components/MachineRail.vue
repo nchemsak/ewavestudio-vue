@@ -133,17 +133,11 @@
             <button type="button" class="hw-cap hw-cap-sm mr-copy" :class="{ 'hw-down': copyArmed }" :aria-pressed="copyArmed ? 'true' : 'false'"
                 :title="copyArmed ? 'Copy to… (Esc: cancel)' : `Copy ${slots[currentSlot]?.name}`"
                 @click="emit('update:copyArmed', !copyArmed)">Copy</button>
-            <!-- The Song dice (the plan's item 35): B, C, D and the chain from the pattern showing -->
-            <button type="button" class="hw-cap hw-cap-sm mr-dice" :class="{ rolling }" aria-label="Song dice"
+            <!-- The Song dice (the plan's item 35): B, C, D and the chain from the pattern showing; the
+                 die (item 50, DiceFace.vue) -->
+            <button type="button" class="mr-dice" aria-label="Song dice"
                 title="Song dice: B, C, D and the chain from this pattern (Ctrl+Z goes back)"
-                @click="rollSong" @animationend="rolling = false">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
-                    <circle cx="8" cy="8" r="1.6" />
-                    <circle cx="12" cy="12" r="1.6" />
-                    <circle cx="16" cy="16" r="1.6" />
-                </svg>
-            </button>
+                @click="rollSong"><DiceFace :size="24" :rolls="songRolls" :start="4" /></button>
         </div>
         <div class="mr-chain" role="group" aria-label="Chain">
             <button type="button" class="hw-cap hw-cap-sm hw-led-left mr-chain-on" :class="{ 'hw-down': chainOn }"
@@ -167,6 +161,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Knob from './Knob.vue';
+import DiceFace from './DiceFace.vue';
 import { padHue } from '../lib/padColour';
 import { startScope, startSpectrogram, type ScopeMode, type StereoScope } from './monitorViews';
 import { storageKey } from '../lib/storage/namespace';
@@ -225,11 +220,10 @@ const emit = defineEmits<{
     (e: 'song'): void;
 }>();
 
-// The Song dice: a quick spin on each roll, as the preset boxes' dice
-const rolling = ref(false);
+// The Song dice: its die tumbles on each roll
+const songRolls = ref(0);
 function rollSong() {
-    rolling.value = false;
-    requestAnimationFrame(() => { rolling.value = true; });
+    songRolls.value++;
     emit('song');
 }
 
@@ -751,39 +745,24 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     text-transform: uppercase;
 }
 
-/* The Song dice (the plan's item 35): the preset boxes' dice, as tall as the caps */
+/* The Song dice (the plan's item 35): the die, as tall as the caps; it sinks a pixel when pressed */
 .mr-dice {
-    width: 26px;
-    height: 24px;
-    padding: 0;
     display: inline-flex;
-    align-items: center;
-    justify-content: center;
     flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    cursor: pointer;
 }
 
-.mr-dice svg {
-    width: 18px;
-    height: 18px;
+.mr-dice:active {
+    transform: translateY(1px);
 }
 
-.mr-dice svg rect {
-    fill: none;
-    stroke: color-mix(in oklab, var(--cap-ink, #e8e2ff) 90%, transparent);
-    stroke-width: 1.6px;
-}
-
-.mr-dice svg circle {
-    fill: color-mix(in oklab, var(--cap-ink, #e8e2ff) 92%, transparent);
-}
-
-.mr-dice.rolling svg {
-    animation: mr-dice-roll .35s ease-out;
-}
-
-@keyframes mr-dice-roll {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
+.mr-dice:focus-visible {
+    outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+    outline-offset: 2px;
 }
 
 /* What the Song dice made, in the caption's place */
@@ -929,10 +908,6 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     .mr-slot.is-queued::after {
         animation: none;
         opacity: 0.45;
-    }
-
-    .mr-dice.rolling svg {
-        animation: none;
     }
 }
 </style>

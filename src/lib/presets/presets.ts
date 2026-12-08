@@ -1,6 +1,7 @@
 // src/lib/presets/presets.ts
-// Built-in presets: ready-made synth sounds, picked from the buttons in the transport card
-// (PresetButtons.vue). The sounds themselves are in library.ts.
+// Built-in presets: ready-made synth sounds, picked from the Sound presets' stepper in the Sound
+// section's header (PresetStepper.vue; buttons in the transport card until item 50). The sounds
+// themselves are in library.ts.
 //
 // A preset sets the sound only: the synth and effect settings, the main wave and every pad's
 // wave. It never touches the pattern (steps, velocities, pitches, which steps get noise, the

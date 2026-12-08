@@ -5,7 +5,8 @@
      title, two knobs and a small Random toggle). Random was labelled RND until PR 74, which could be read as "Round"; its VEL switch went in PR 67. Amount is one bipolar knob: right of
      centre the note starts above its pitch and drops into it (mode 'up'), left of centre it
      starts below and rises (mode 'down'). Random (mode 'random') gives each note its own offset
-     within ±Amount. The saved settings stay `semitones` (0–48) and `mode`. -->
+     within ±Amount: called Scatter since item 50 (only dice roll; it's a setting, not a roll), its
+     saved value still 'random'. The saved settings stay `semitones` (0–48) and `mode`. -->
 <template>
     <section id="pitch-env" class="pt-card sp-card" aria-label="Pitch envelope">
         <div class="sp-body">
@@ -28,9 +29,9 @@
                     <span>Decay</span>
                 </div>
                 <button type="button" class="sp-pill hw-cap hw-cap-sm hw-led-left" :class="{ on: isRandom }" :aria-pressed="isRandom"
-                    :disabled="!enabled" aria-label="Random sweep"
-                    title="Random: each note starts at its own offset within ±Amount"
-                    @click="toggleRandom">Random</button>
+                    :disabled="!enabled" aria-label="Scatter"
+                    title="Scatter: each note starts at its own offset within ±Amount"
+                    @click="toggleRandom">Scatter</button>
             </div>
         </div>
     </section>
@@ -114,13 +115,13 @@ const decay = computed<number>({
 const amountTip = computed(() => {
     const n = Math.abs(signed.value)
     if (n === 0) return 'Off'
-    if (isRandom.value) return `±${n} st, random`
+    if (isRandom.value) return `±${n} st, scattered`
     return signed.value > 0 ? `+${n} st, drops` : `−${n} st, rises`
 })
 const amountText = computed(() => {
     const n = Math.abs(signed.value)
     if (n === 0) return 'off'
-    if (isRandom.value) return `random, up to ${n} semitones`
+    if (isRandom.value) return `scattered, up to ${n} semitones either way`
     return signed.value > 0 ? `starts ${n} semitones above, drops into the note` : `starts ${n} semitones below, rises into the note`
 })
 

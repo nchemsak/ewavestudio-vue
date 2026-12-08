@@ -1,7 +1,7 @@
 // src/lib/patterns/patterns.ts
-// Built-in patterns: ready-made step patterns, picked from the Patterns buttons in the
-// transport card (PresetButtons.vue, beside Sounds). The patterns themselves are in
-// library.ts; the dice's random pattern is in random.ts.
+// Built-in patterns: ready-made step patterns, picked from the Pattern presets' stepper in the
+// Step Sequencer's header (PresetStepper.vue; buttons in the transport card until item 50). The
+// patterns themselves are in library.ts; the dice's random pattern is in random.ts.
 //
 // A pattern sets the synth lane's pattern only: which steps are on, their velocities, their
 // pitches and their repeats (ratchets), and its rows: Accent, Slide and which steps get noise

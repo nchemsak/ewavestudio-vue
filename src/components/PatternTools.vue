@@ -10,7 +10,9 @@
 					<button class="pt-btn" @click="fillEvery2">Every 2</button>
 					<button class="pt-btn" @click="fillEvery4">Every 4</button>
 					<button class="pt-btn" @click="invert">Invert</button>
-					<button class="pt-btn" @click="fillRandom()">Random</button>
+					<!-- Random steps are rolled, so a die (item 50: a button called Random until then) -->
+					<button type="button" class="pt-die" aria-label="Random steps" title="Random steps: roll which steps are on (Ctrl+Z goes back)"
+						@click="fillRolls++; fillRandom()"><DiceFace :size="20" :rolls="fillRolls" :start="3" /></button>
 					<button class="pt-btn pt-danger" @click="clear">Clear</button>
 				</div>
 			</section>
@@ -25,7 +27,8 @@
 					<button class="pt-btn" @click="shapeStairs4">Stairs</button>
 					<button class="pt-btn" @click="shapeRamp">Ramp</button>
 					<button class="pt-btn" @click="shapeDnb">dNb</button>
-					<button class="pt-btn" @click="shapeRandom">Random</button>
+					<button type="button" class="pt-die" aria-label="Random velocities" title="Random velocities: roll each step's (Ctrl+Z goes back)"
+						@click="shapeRolls++; shapeRandom()"><DiceFace :size="20" :rolls="shapeRolls" :start="2" /></button>
 					<button class="pt-btn pt-danger" @click="shapeReset">Reset</button>
 				</div>
 			</section>
@@ -58,6 +61,7 @@
 
 <script setup lang="ts">
 import { ref, watch, onBeforeUnmount } from 'vue';
+import DiceFace from './DiceFace.vue';
 import { velocityShape, type VelocityShapeId } from '../lib/patterns/velocityShapes';
 
 const props = defineProps<{
@@ -136,6 +140,7 @@ const shapeStairs4 = () => applyShape('stairs');
 const shapeRamp = () => applyShape('ramp');
 const shapeDnb = () => applyShape('dnb');
 const shapeRandom = () => applyShape('random');
+const fillRolls = ref(0), shapeRolls = ref(0); // the dice's tumbles
 const shapeReset = () => applyShape('reset');
 </script>
 
@@ -230,5 +235,25 @@ const shapeReset = () => applyShape('reset');
 	.pt-btn-move .pt-btn-wide {
 		grid-column: auto;
 	}
+}
+
+/* Random steps and velocities: the die in a button's place (item 50); it sinks a pixel when pressed */
+.pt-die {
+	display: grid;
+	place-items: center;
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+}
+
+.pt-die:active {
+	transform: translateY(1px);
+}
+
+.pt-die:focus-visible {
+	outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+	outline-offset: 1px;
+	border-radius: 6px;
 }
 </style>

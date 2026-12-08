@@ -12,7 +12,9 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   choice "chaotic", so words went on steppers and only numbers stayed switches):
   - **Generate** (PR 82, option A of three mockups: a bigger header cap and Generate beside
     the switch were the others) is the card's last line, the card's width, a cap in the
-    accent's colours (as Play and Save) with the preset boxes' dice, naming what it makes:
+    accent's colours (as Play and Save) with the die for a melody (it is rolled; the preset
+    boxes' dice until item 50, see "The die") and rising notes for an arpeggio (worked out, not
+    rolled), naming what it makes:
     "Generate melody" or "Generate arpeggio" (`.mm-gen-bar`; 34 px tall, 28 under 1200 px,
     as tall as the switch row it replaced). From PR 76 to 81 it was a small dark cap in the
     header, which a newcomer didn't see as the button to press. **Melody | Arpeggio** moved
@@ -57,7 +59,8 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     do: with Melody, a band over the notes a melody can use (random, so the notes themselves
     can't be drawn), which is what Narrow and Wide change; with Arpeggio, the notes it would
     write as dashed outlines where they differ from the pattern (`bakeArp(true)` works them
-    out without writing them; the Random pattern is shuffled afresh on every Generate, so it
+    out without writing them; the Shuffle pattern (Random until item 50: only dice roll; saved
+    as `'random'` still) is shuffled afresh on every Generate, so it
     has none and the readout says "shuffled on Generate"). Readouts: the key and scale, and
     the pool ("A2–G6 • 30 notes") or the pattern and rate.
   - **While playing** (PR 80): a line crosses the screen where the bar is, and the hit it's in
@@ -156,7 +159,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   a project saved with it gets 1/8 (`arpRateFrom()`). A 1/32 made from Repeats was turned
   down: a pad's repeats only stay or climb the key's chord, so it would be right only for Up
   or Down on chord tones, and each repeat is cut short where the next begins.
-  The Pattern list's Random (the chord's notes shuffled once) stays.
+  The Pattern list's Shuffle (the chord's notes shuffled once; Random until item 50) stays.
 - **Options on the card, no ⋯ menu** (PR 68; the menu was "Advanced Options", in the card's
   header): each mode's panel ends with its toggle (a cap with an LED, `.mm-toggle`), in the
   space that was empty at the card's bottom, so the card is as tall as before and the same in

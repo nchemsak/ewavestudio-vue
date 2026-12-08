@@ -5,18 +5,13 @@
         @click="!disabled && $emit('update:modelValue', value)"
         @keydown.space.prevent="!disabled && $emit('update:modelValue', value)"
         @keydown.enter.prevent="!disabled && $emit('update:modelValue', value)">
-        <!-- Dice badge (toggles random-inclusion) -->
-        <span v-if="showDice" class="dice-badge" :class="{ on: randomIncluded }" role="switch"
+        <!-- A tick box: Random may pick this wave (item 50: a tiny dice until then, but it doesn't
+             roll, it chooses, so it doesn't look like one) -->
+        <span v-if="showDice" class="mix-tick" :class="{ on: randomIncluded }" role="switch"
             :aria-checked="randomIncluded ? 'true' : 'false'" :aria-label="diceAria" :title="diceAria" tabindex="0"
             @click.stop.prevent="toggleDice" @keydown.space.stop.prevent="onDiceKey"
             @keydown.enter.stop.prevent="onDiceKey">
-            <!-- tiny dice icon -->
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
-                <circle cx="8" cy="8" r="1.6" />
-                <circle cx="12" cy="12" r="1.6" />
-                <circle cx="16" cy="16" r="1.6" />
-            </svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 12.5 10.5 17 18 8" /></svg>
         </span>
 
         <svg class="wave-svg" viewBox="0 0 100 100" aria-hidden="true">
@@ -187,48 +182,47 @@ function onDiceKey(e) {
     user-select: none;
 }
 
-.dice-badge {
+/* The tick box (item 50), in the tile's top-right corner: lit in the LEDs' colour (PR 93: the
+   accent is for what makes something) while Random may pick the wave */
+.mix-tick {
     position: absolute;
-    top: 6px;
-    right: 6px;
-    width: 22px;
-    height: 22px;
-    border-radius: 8px;
+    top: 7px;
+    right: 7px;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
     background: color-mix(in oklab, var(--pt-surface-2), transparent 10%);
-    border: 1px solid color-mix(in oklab, var(--pt-btn-border), transparent 65%);
+    border: 1px solid color-mix(in oklab, var(--pt-btn-border), transparent 55%);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     box-shadow: 0 2px 8px rgb(0 0 0 / .25);
-    opacity: .95;
 }
 
-.dice-badge svg {
-    width: 20px;
-    height: 20px;
+.mix-tick svg {
+    width: 14px;
+    height: 14px;
 }
 
-.dice-badge svg rect {
+.mix-tick polyline {
     fill: none;
-    stroke: color-mix(in oklab, var(--pt-text) 90%, transparent);
-    stroke-width: 1.6px;
+    stroke: var(--hw-led, #5dffb0);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
 }
 
-.dice-badge svg circle {
-    fill: var(--pt-surface-1);
-}
-
-.dice-badge.on {
-    /* the LEDs' colour (PR 93): the accent is for Generate and Save */
+.mix-tick.on {
     background: color-mix(in oklab, var(--hw-led), transparent 88%);
     border-color: color-mix(in oklab, var(--hw-led), transparent 50%);
 }
 
-.dice-badge.on svg circle {
-    fill: color-mix(in oklab, var(--pt-text) 92%, transparent);
+.mix-tick.on polyline {
+    opacity: 1;
 }
 
-.dice-badge:focus-visible {
+.mix-tick:focus-visible {
     outline: 2px solid hsl(var(--pt-accent) 80% 60%);
     outline-offset: 2px;
 }

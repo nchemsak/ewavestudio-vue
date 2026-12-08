@@ -139,8 +139,8 @@
 							<button type="button" class="pl-val" aria-label="All sounds" @click="list = 'sound'"><span class="pl-cap" aria-hidden="true">Sound</span>{{ soundName }}</button>
 							<button type="button" class="pl-arr" aria-label="Next sound" @click="stepSound(1)">▸</button>
 						</div>
-						<button type="button" class="pl-icon pl-dice" aria-label="Random sound" title="Random sound" @click="rollSound">
-							<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" /><circle cx="5" cy="5" r="1.2" /><circle cx="8" cy="8" r="1.2" /><circle cx="11" cy="11" r="1.2" /></svg>
+						<button type="button" class="pl-dice" aria-label="Random sound" title="Random sound" @click="rollSound(); soundRolls++">
+							<DiceFace :size="30" :rolls="soundRolls" />
 						</button>
 					</div>
 					<div class="pl-pick pl-p-pattern">
@@ -149,8 +149,8 @@
 							<button type="button" class="pl-val" aria-label="All patterns" @click="list = 'pattern'"><span class="pl-cap" aria-hidden="true">Pattern</span>{{ patternName }}</button>
 							<button type="button" class="pl-arr" aria-label="Next pattern" @click="stepPattern(1)">▸</button>
 						</div>
-						<button type="button" class="pl-icon pl-dice" aria-label="Random pattern" title="Random pattern" @click="rollPattern">
-							<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" /><circle cx="5" cy="5" r="1.2" /><circle cx="8" cy="8" r="1.2" /><circle cx="11" cy="11" r="1.2" /></svg>
+						<button type="button" class="pl-dice" aria-label="Random pattern" title="Random pattern" @click="rollPattern(); patternRolls++">
+							<DiceFace :size="30" :rolls="patternRolls" :start="3" />
 						</button>
 					</div>
 					<div class="pl-pick pl-p-time">
@@ -368,6 +368,7 @@
 </template>
 
 <script setup lang="ts">
+import DiceFace from './DiceFace.vue';
 import { ref, computed, provide, watch, onMounted, onBeforeUnmount } from 'vue';
 import Knob from './Knob.vue';
 import DriftPhonePads from './DriftPhonePads.vue';
@@ -531,6 +532,7 @@ function swipeEnd(e: PointerEvent) {
 // Sounds and Patterns: step through the six, or a dice
 const soundRolled = ref(false);
 const patternRolled = ref(false);
+const soundRolls = ref(0), patternRolls = ref(0); // the dice's tumbles (DiceFace.vue, item 50)
 const lastSound = ref(-1);
 const lastPattern = ref(-1);
 // "Random" belongs to the machine whose dice rolled it, not the next one shown
@@ -1392,17 +1394,21 @@ function hzText(hz: number) {
 	opacity: .4;
 }
 
-.pl-dice svg {
-	width: 16px;
-	height: 16px;
-	fill: none;
-	stroke: currentColor;
-	stroke-width: 1.4;
+/* The dice (item 50): the die is the button, centred in a row's height; it sinks a pixel when pressed */
+.pl-dice {
+	flex: none;
+	width: 32px;
+	height: 32px;
+	display: grid;
+	place-items: center;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--pt-text);
 }
 
-.pl-dice svg circle {
-	fill: currentColor;
-	stroke: none;
+.pl-dice:active {
+	transform: translateY(1px);
 }
 
 /* pages */
@@ -1991,4 +1997,5 @@ function hzText(hz: number) {
 		display: none;
 	}
 }
+
 </style>

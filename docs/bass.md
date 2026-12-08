@@ -73,7 +73,8 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
 - **The mixer** (PR 116, item 4's part 2a; option L's meter of the mockups): see "The rail's
   mixer".
 - **Bass's Sounds and Patterns** (PR 117, part 2b; `src/lib/machines/bassPresets.ts`,
-  unit-tested): while Bass is chosen the transport's boxes are Bass's sounds, **Sound presets ·
+  unit-tested): while Bass is chosen the headers' steppers (the transport's boxes until item 50,
+  see "Sounds and Patterns") are Bass's sounds, **Sound presets ·
   Bass** (Sub, Acid, Rubber, Pluck, Growl, Hollow, and a dice "Random Bass sound"; "Bass sounds"
   until item 38) and its patterns, **Pattern presets · Bass** (Root, Octaves, Offbeat, Rolling,
   Walk, Squelch, and "Random Bass pattern"; "Bass patterns" until item 38; **Rolling**, three of
@@ -82,7 +83,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   sound from its factory sound up (`bassSoundOf()`); a pattern Bass's pattern only, its notes
   semitones from the key's root in Bass's octave folded into 30–250 Hz (`bassPatternFrom()`;
   only the root, fifth and octaves, so in every scale), off steps on the root. One undo step
-  each. A button is lit while Bass's sound or pattern is exactly the preset's
+  each. A preset is named (its button lit, until item 50) while Bass's sound or pattern is exactly the preset's
   (`bassSoundKey()`, `bassPatternKey()`, compared live: Bass's knobs don't round what they're
   given, so no noting after the panels follow as Rhythm's presets need). The dice: a sound
   (saw 60 %, cutoff 90–900 Hz and decay 90–800 ms on a log scale, so never silent; values on

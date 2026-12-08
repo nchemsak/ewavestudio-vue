@@ -72,7 +72,7 @@ src/components/
                          card's last line); a key or scale picked moves the pattern (see "Melody Maker");
                          `compact` on the phone's Key page
   MelodyModeSwitch.vue   Melody | Arpeggio, in the Melody Maker card's header (desktop and phone)
-  PatternTools.vue       Synth-lane tools: step fills (all, every 2/4, invert, random, clear),
+  PatternTools.vue       Synth-lane tools: step fills (all, every 2/4, invert, Random steps' dice, clear),
                          velocity shapes ("Humanize") and Move: octave shift, shift and
                          reverse (see "Tap tempo and Move")
   ProjectControls.vue    The top bar: the logo (its `brand` slot), File menu (new, open, Save as…,
@@ -81,9 +81,13 @@ src/components/
                          see "Phone mode")
   ShareNotice.vue        "Shared pattern: press Play", once a share link's project has opened
   ExportDialog.vue       The Export audio dialog (see "Export audio")
-  PresetButtons.vue      A box of preset buttons and a dice, used twice in the transport card:
-                         Sounds and Patterns, the machine shown's ("Sound presets · Bass"; see
-                         "Sounds and Patterns")
+  PresetStepper.vue      A machine's presets as a stepper (◂ name ▸, the name opening the list)
+                         and its dice, in the Sound section's and the Step Sequencer's headers
+                         (item 50; PresetButtons.vue's boxes in the transport card until then;
+                         see "Sounds and Patterns")
+  SongDisplay.vue        The transport's display: bar.beat, the pattern, the key, the chain's
+                         cells (see "The transport's display")
+  DiceFace.vue           The die every dice shows, tumbling when rolled (see "The die")
   SettingsMenu.vue       The top bar's gear: Theme and MIDI (see "MIDI"), and the link home
                          under 576 px
   ThemeToggle.vue        The three theme buttons, lightest to darkest (in the gear)
@@ -107,14 +111,14 @@ src/components/
   MachineRail.vue        The machine rail, where the big screen was (PR 108): the scope and the
                          spectrogram (monitorViews.ts), a row per machine (see "The machine rail"),
                          and from 1200 px Play and REC under the chain (its `transport` slot)
-  TransportKeys.vue      Play and REC, rubber keys: long in the rail from 1200 px, in the transport
-                         card under it (see "Play and REC, Record a take")
+  TransportKeys.vue      Play, REC and Roll a song, rubber keys: long in the rail from 1200 px, in
+                         the transport card under it (see "Play and REC, Record a take")
   NoteBadge.vue          The note playing (or Drift's chord) in the Melody Maker screen's corner
   WaveButton.vue, WaveIcon.vue  A wave's big tile (Waveforms panel) and small line icon (pads)
   RandomWaveTile.vue     The Waveforms card's Random: a tall tile that rolls the pads' waves and
                          shows their mix (see "Layout" under Conventions)
-  SampleTile.vue         The Waveforms card's Sample strip: REC, the recording to pick, its dice
-                         badge and Length (see
+  SampleTile.vue         The Waveforms card's Sample strip: REC, the recording to pick, its tick
+                         box (in Random's mix) and Length (see
                          "Sample a sound")
   VelSwitch.vue          The Filter card's VEL switch: velocity routing (the only one since PR 67)
   PillSwitch.vue         The small on/off pill with an LED in a card's header (VEL, RETRIG)

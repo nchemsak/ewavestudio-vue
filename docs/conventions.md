@@ -37,7 +37,7 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     wave tile; the pink-to-cyan gradient was on Play only (until PR 149 made Play a rubber key,
     see "Play and REC, Record a take"). What's lit or chosen is in the LEDs'
     colour (`--hw-led`, mint; also the knobs' notches): FM's, Unison's and the LFO's keys, the
-    chosen wave tile's ring, the dice badges, the scale's dots and the chosen piano key, the
+    chosen wave tile's ring, the tick boxes (dice badges until item 50), the scale's dots and the chosen piano key, the
     Step Sequencer's dot, and the FM and Unison ribbons, which are dark with their LED lit, as
     Noise's has one. Amber stays the LFO's. The shape cards' screens draw in their own ink.
     Card edges are a neutral hairline (`.pt-card`, the accent faintly until then). The
@@ -88,7 +88,7 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   hardware kinds, and their look is in one place, `src/assets/styles/_hardware.scss`.
   - A **push button** is a raised cap that sinks while pressed and springs back: every
     `.pt-btn` and `.pt-seg-btn`, and anything with the class `hw-cap` (File, Undo, Redo, Save,
-    the tempo's − and +, the preset boxes' dice, Generate). `hw-cap-sm` is a small cap
+    the tempo's − and +, Generate; the preset boxes' dice until item 50). `hw-cap-sm` is a small cap
     (1 px of travel instead of 2). Generate and Save are caps in the accent's colours
     (they set `--cap-hi`, `--cap-lo`, `--cap-edge`, `--cap-ink`), one hue each (see "One accent").
     Play was one too, in a pink-to-cyan gradient, until PR 149 made Play and REC rubber keys in
@@ -96,9 +96,9 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   - A **switch** is a row of caps; the chosen one stays down with its LED lit. `hw-led-top`
     puts the LED over the label (Melody | Arpeggio, FM's ratios, the LFO's Wave and Target, the
     pad settings, the Export dialog); `hw-led-mini` is a slim LED bar at the cap's top edge
-    where the label leaves no room (the presets, the theme buttons, MIDI Learn).
+    where the label leaves no room (the theme buttons, MIDI Learn; the preset boxes until item 50).
   - A **toggle** is a cap with an LED beside its label (`hw-led-left`), down and lit while on:
-    Filter's VEL switch and RETRIG (`PillSwitch.vue`), Pitch's Random, the Repeats brush, the
+    Filter's VEL switch and RETRIG (`PillSwitch.vue`), Pitch's Scatter (Random until item 50), the Repeats brush, the
     arpeggio's Skip (Pattern Tools' and the Melody Maker's Active Pads Only were toggles until
     PR 98). The
     tiles (the eight waves, and on the phone the LFO's power tile; FM's and Unison's until PR 77) are caps too, with the LED beside
@@ -120,10 +120,26 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   - Not caps, on purpose (the maintainer's call): the pedals' CRUSH and PING PONG switches and
     footswitches. Also left as they were: the piano keys, the NOISE
     ribbon (which got an LED in PR 74), the LFO card's ribbon and sockets (PR 75), FM's and Unison's ribbons and keys and Pitch's Random pill aside the screens (PR 77), the ⋯ menus and their sliding switches, the Sound / Effects / Compose tabs, the
-    wave tiles' dice badges, and phone mode's own top bar, steppers and pads (the desktop
+    wave tiles' tick boxes (their dice badges until item 50), and phone mode's own top bar, steppers and pads (the desktop
     panels it shows on its Sound, FX and Key pages have the caps).
   - A browser test checks a push button sinks and springs back, a chosen option, a toggle and
     a tile stay down with the LED lit, and that no cap changes size.
+- **The die** (item 50, the maintainer's 5: "the dice stand out"): **one look for every dice**,
+  `DiceFace.vue`: an ivory face with plum pips, ringed in the theme's accent (PR 93's rule: the
+  accent is for what makes something), lit from the top left; **it tumbles when rolled** (it hops
+  and turns a quarter at a time, a new face each turn, landing on another: the Random wave
+  tile's roll since PR 85; none with `prefers-reduced-motion`, only the new face). Only the
+  picture: the button round it is the caller's (`rolls` going up starts a roll). The dice:
+  each header's Sound and Pattern dice (24 px), the rail's Song dice (24), Roll a song (30), the
+  Random wave tile (30; 26 until then), Pattern Tools' Random steps and Random velocities (20),
+  Generate's for a melody (20; an arpeggio's Generate shows rising notes: it isn't rolled), the
+  phone's two (30). **Only dice roll, and nothing that isn't a dice looks like one**: "Random"
+  meant seven things, so the Pitch card's Random is **Scatter** (each note its own offset, a
+  setting, not a roll), the arpeggio's Random order **Shuffle**, Pattern Tools' two Random
+  buttons are dice, and the wave tiles' and the Sample strip's dice badges are **tick boxes**
+  (`.mix-tick`, 16 px, a mint tick while the wave is in Random's mix). Their saved values stay
+  `'random'` (names that are saved are never renamed). The dice and the steppers' caps are at
+  least 32 px on a touch screen in one column (`_hardware.scss`).
 
 ## Bootstrap and assets
 
@@ -234,10 +250,10 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   640 px for any pointer: `repeat(8, …)` and 5 px apart in `_drumSequencer.scss`, the
   `.pad-row`'s 12 px right padding dropped, so the rows are centred; they wrapped into 6, 6 and
   4 before), and on a touch screen the caps are at least 32 px tall (the block at the end of
-  `_hardware.scss`, scoped to `.ds-grid`, so phone mode's pages don't change: the preset boxes,
+  `_hardware.scss`, scoped to `.ds-grid`, so phone mode's pages don't change: the preset steppers and their dice (item 50; the boxes until then), the Song dice, Pattern Tools' dice,
   Pattern Tools, the Melody Maker's steppers and switches, VEL, FM's and Unison's keys...; `.ds-grid` three times to beat the components' scoped sizes), and a pad's ⋮ is
   32 × 28 px (`SynthStepGrid.vue`). Held sideways (844 px) nothing changes but the screens'
-  touch (see "The shape cards"). Small corner badges (the dice, TAP, REC) are left as they were.
+  touch (see "The shape cards"). Small corner badges (the tick boxes, TAP, REC) are left as they were.
   A browser test checks the arrangement at 1600 and 1280 px (flush bottoms, one line of knobs,
   rows filled, titles on one line, no sideways scroll) and the tabs at 1024 and 390 px, and
   another that every control can be clicked (none drawn over by another) at 1600, 1280, 1024
@@ -249,12 +265,12 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   tiles came out wider than tall; `RandomWaveTile.vue`, 58 px wide, as tall as both rows). It
   replaced a long button under the tiles that stayed down while the pads played a mix, so it
   didn't read as something to press again. Random **never stays down**: each press rolls the
-  pads' waves again (from the waves whose dice badge is lit), and its dice tumbles: it hops
+  pads' waves again (from the waves ticked; dice badges until item 50), and its die tumbles: it hops
   and turns a quarter at a time, showing a new face each turn, and lands on a face other than
   the one it started from (PR 85; before, it spun a whole turn round a point off its centre,
-  its face never changing, and shrank mid-roll on the first press; it's 26 px either way
-  now). With `prefers-reduced-motion` no tumble, only the new face. **Which waves the dice
-  badges pick from is saved with the project** (PR 85; `synth.randomWaves`, the waves in the
+  its face never changing, and shrank mid-roll on the first press; 26 px either way, 30 since
+  item 50, the die every dice is, see "The die"). With `prefers-reduced-motion` no tumble, only the new face. **Which waves the tick boxes
+  (the dice badges until item 50) pick from is saved with the project** (PR 85; `synth.randomWaves`, the waves in the
   tiles' order; before, the page kept it, so it carried over to File → New and every project
   opened): File → New and a sound preset (`resetSoundToFactoryDefaults()`) light every badge,
   a project saved before it opens with all, and `soundKey()` leaves it out (a badge isn't
@@ -268,7 +284,7 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   wave keys (five across, TRIANGLE as TRI), lit by `litWave` too since PR 106, with a Random
   key two wide in the accent (it rolls the pads' waves, as the tile does). The main wave (`selectedWaveform`, for MIDI notes and the
   one-shot) stays the last tile clicked.
-  Pulse Width is a mini knob in the Pulse tile's top-left corner (the dice badge is top-right),
+  Pulse Width is a mini knob in the Pulse tile's top-left corner (the tick box is top-right),
   placed beside the tile's button, not inside it, so turning it doesn't pick the wave; the
   tile's bar is drawn as wide as the pulse. When the LFO's target is Pulse and
   nothing plays Pulse (`pulseInUse`: the main wave, or any step that's on in an unmuted lane),

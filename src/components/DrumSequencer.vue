@@ -269,8 +269,8 @@
 				:songNote="songNote" :songStatus="songStatus" @song="rollSongDice">
 				<!-- Play and REC from 1200 px (the plan's item 32): a long key under the chain -->
 				<template v-if="wideLayout" #transport>
-					<TransportKeys long :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
-						:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" />
+					<TransportKeys long song :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
+						:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" @song="rollWholeSong" />
 				</template>
 			</MachineRail>
 
@@ -325,42 +325,17 @@
 						</div>
 					</div>
 
-					<!-- Sounds and Patterns, side by side: ready-made sounds (src/lib/presets/) and
-						 patterns (src/lib/patterns/), each with a dice. Between the knobs and Play from
-						 1200 px; a row of their own under them narrower. -->
-					<div class="transport-presets">
-						<!-- While Bass is chosen they're Bass's (src/lib/machines/bassPresets.ts, PR 117); while
-							 Drums is, its kits and patterns (src/lib/machines/drumPresets.ts) -->
-						<template v-if="driftChosen">
-							<PresetButtons kind="sound" machine="Drift" :presets="DRIFT_SOUNDS" :active="activeDriftSoundId"
-								@choose="chooseDriftSound" @random="rollDriftSound" />
-							<PresetButtons kind="pattern" machine="Drift" :presets="DRIFT_PROGRESSIONS"
-								:active="activeDriftProgressionId" @choose="chooseDriftProgression" @random="rollDriftProgression" />
-						</template>
-						<template v-else-if="drumsChosen">
-							<PresetButtons kind="sound" machine="Drums" :presets="DRUM_KITS" :active="activeDrumKitId"
-								@choose="chooseDrumKit" @random="rollDrumKit" />
-							<PresetButtons kind="pattern" machine="Drums" :presets="DRUM_PATTERNS"
-								:active="activeDrumPatternId" @choose="chooseDrumPattern" @random="rollDrumPattern" />
-						</template>
-						<template v-else>
-						<PresetButtons v-if="!bassChosen" kind="sound" machine="Synth" :presets="PRESETS" :active="activePresetId"
-							@choose="choosePreset" @random="rollRandomSound" />
-						<PresetButtons v-else kind="sound" machine="Bass" :presets="BASS_SOUNDS" :active="activeBassSoundId"
-							@choose="chooseBassSound" @random="rollBassSound" />
-						<PresetButtons v-if="!bassChosen" kind="pattern" machine="Synth" :presets="PATTERNS"
-							:active="activePatternId" @choose="choosePattern"
-							@random="rollRandomPattern" />
-						<PresetButtons v-else kind="pattern" machine="Bass" :presets="BASS_PATTERNS"
-							:active="activeBassPatternId" @choose="chooseBassPattern" @random="rollBassPattern" />
-						</template>
-					</div>
+					<!-- Where the song is (item 50: the preset boxes went to the headers they act on): the bar,
+						 the pattern showing, the key, the chain. Between the knobs and the card's end from
+						 1200 px; a row of its own under the knobs and Play narrower. -->
+					<SongDisplay class="transport-display" :playing="isPlaying" :step="currentStep" :slot-name="SLOT_NAMES[currentSlot]"
+						:key-root="melodyUi.keyRoot" :key-scale="melodyUi.keyScale" :chain="chain" :chain-on="chainOn" :chain-playing="chainPlaying" :slot-names="SLOT_NAMES" />
 
-					<!-- Play and REC (TransportKeys.vue, the plan's item 32) under 1200 px; from 1200 px they're
-						 a long key under the rail's chain, and the preset boxes get their room -->
+					<!-- Play, Roll a song and REC (TransportKeys.vue, the plan's item 32) under 1200 px; from
+						 1200 px they're a long key under the rail's chain, and the display gets their room -->
 					<div v-if="!wideLayout" class="transport-right">
-						<TransportKeys wide-label :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
-							:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" />
+						<TransportKeys wide-label song :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
+							:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" @song="rollWholeSong" />
 					</div>
 				</div>
 			</section>
@@ -373,6 +348,10 @@
 							@click="onRailMute(machine)" role="button"
 							:title="machineMuted ? 'Muted' : 'Playing'"></div>
 						<h2 class="pt-title">Step Sequencer<span class="ds-which"> · {{ machineName }}</span></h2>
+						<!-- The machine's Pattern presets (item 50): a stepper and its dice -->
+						<PresetStepper :key="`pattern-${machine}`" class="head-presets" kind="pattern" :machine="machineName"
+							:presets="patternPresets.presets" :active="patternPresets.active" :rolled="isRolled(`pattern:${machine}`)"
+							@choose="patternPresets.choose" @random="patternPresets.roll" />
 
 						<!-- No Vol knob while there's one lane (PR 92): the Volume knob is enough. The lane's
 							 volume (channelVolume) is still saved and played; it comes back as each
@@ -460,6 +439,10 @@
 			<section id="sound-panel" class="ds-section ds-sound" aria-labelledby="sound-title" :data-bass="bassChosen ? '' : undefined" :data-drums="drumsChosen ? '' : undefined" :data-drift="driftChosen ? '' : undefined">
 				<div class="ds-sound-head">
 					<h2 id="sound-title" class="ds-section-title">Sound<span class="ds-which"> · {{ machineName }}</span></h2>
+					<!-- The machine's Sound presets (item 50): a stepper and its dice -->
+					<PresetStepper :key="`sound-${machine}`" class="head-presets" kind="sound" :machine="machineName"
+						:presets="soundPresets.presets" :active="soundPresets.active" :rolled="isRolled(`sound:${machine}`)"
+						@choose="soundPresets.choose" @random="soundPresets.roll" />
 					<!-- Keep as drum (the plan's item 5): one hit of Rhythm's sound into a Drums slot -->
 					<div v-if="machine === 'rhythm'" class="keep-drum" role="group" aria-label="Keep as drum">
 						<span class="keep-drum__cap" aria-hidden="true">{{ keptNote || 'Keep as drum' }}</span>
@@ -794,7 +777,8 @@ import { bassVoice, createBass, createBassLane } from '../lib/machines/bass';
 import { useLfoVisual } from '../composables/useLfoVisual';
 import { useDriftMotion } from '../composables/useDriftMotion';
 import { usePlayhead } from '../composables/usePlayhead';
-import PresetButtons from './PresetButtons.vue';
+import PresetStepper from './PresetStepper.vue';
+import SongDisplay from './SongDisplay.vue';
 import { BASS_PATTERNS, BASS_SOUNDS, bassPatternFrom, bassPatternKey, bassSoundKey, bassSoundOf, randomBassPattern, randomBassSound, type BassStep } from '../lib/machines/bassPresets';
 import BassPads from './BassPads.vue';
 import StepStrips from './StepStrips.vue';
@@ -1243,9 +1227,9 @@ function chooseDriftSound(id: string) {
 	setDriftSound(p.sound);
 	trackEvent('drift_sound_select', { sound: id });
 }
-function rollDriftSound() {
+function rollDriftSound(track = true) {
 	setDriftSound(randomDriftSound());
-	trackEvent('drift_sound_random');
+	if (track) trackEvent('drift_sound_random');
 }
 function chooseDriftProgression(id: string) {
 	const p = DRIFT_PROGRESSIONS.find((x) => x.id === id);
@@ -1253,10 +1237,10 @@ function chooseDriftProgression(id: string) {
 	setDriftProgression(p.length, p.bars);
 	trackEvent('drift_progression_select', { progression: id });
 }
-function rollDriftProgression() {
+function rollDriftProgression(track = true) {
 	const p = randomDriftProgression();
 	setDriftProgression(p.length, p.bars);
-	trackEvent('drift_progression_random');
+	if (track) trackEvent('drift_progression_random');
 }
 // Phone mode's Copy (part 3): the picked bar's plates into the next bar, which it then picks
 // (and plays, while stopped); one undo step. Nothing after the last bar.
@@ -3111,9 +3095,9 @@ async function choosePreset(id: string, track = true) {
 
 // The dice: a new sound from random settings (src/lib/presets/random.ts), applied like a
 // preset. Nothing lights up; undo goes back to the sound before.
-function rollRandomSound() {
+function rollRandomSound(track = true) {
 	applyPreset(projectState, randomPreset());
-	trackEvent('preset_random');
+	if (track) trackEvent('preset_random');
 }
 
 // Built-in patterns (src/lib/patterns/), beside Sounds: a click sets the synth lane's pattern
@@ -3145,9 +3129,9 @@ async function choosePattern(id: string, track = true) {
 
 // The Patterns dice: a new pattern from random choices (src/lib/patterns/random.ts), applied
 // like a built-in one. Nothing lights up; undo goes back to the pattern before.
-function rollRandomPattern() {
+function rollRandomPattern(track = true) {
 	applyPattern(projectState, randomPattern(), { min: MIN_PAD_HZ, max: MAX_PAD_HZ });
-	trackEvent('pattern_random');
+	if (track) trackEvent('pattern_random');
 }
 
 // The Bass machine's Sounds and Patterns (PR 117; src/lib/machines/bassPresets.ts): while Bass
@@ -3171,9 +3155,9 @@ function chooseBassSound(id: string) {
 	applyBassVoice(bassSoundOf(p.sound));
 	trackEvent('bass_sound_select', { sound: id });
 }
-function rollBassSound() {
+function rollBassSound(track = true) {
 	applyBassVoice(randomBassSound());
-	trackEvent('bass_sound_random');
+	if (track) trackEvent('bass_sound_random');
 }
 function applyBassSteps(steps: BassStep[]) {
 	Object.assign(bassLane, bassPatternFrom(steps, bassHz(), stepLength.value));
@@ -3184,9 +3168,9 @@ function chooseBassPattern(id: string) {
 	applyBassSteps(p.steps);
 	trackEvent('bass_pattern_select', { pattern: id });
 }
-function rollBassPattern() {
+function rollBassPattern(track = true) {
 	applyBassSteps(randomBassPattern());
-	trackEvent('bass_pattern_random');
+	if (track) trackEvent('bass_pattern_random');
 }
 
 // The Drums machine's kits and patterns (the plan's item 5, part 2;
@@ -3211,9 +3195,9 @@ function chooseDrumKit(id: string) {
 	drums.slots = kitSlots(p, drums.slots);
 	trackEvent('drums_kit_select', { kit: id });
 }
-function rollDrumKit() {
+function rollDrumKit(track = true) {
 	drums.slots = kitSlots({ id: 'random', label: '', description: '', slots: randomDrumKit() }, drums.slots);
-	trackEvent('drums_kit_random');
+	if (track) trackEvent('drums_kit_random');
 }
 function chooseDrumPattern(id: string) {
 	const p = DRUM_PATTERNS.find((x) => x.id === id);
@@ -3223,9 +3207,9 @@ function chooseDrumPattern(id: string) {
 }
 // The slots' sounds' kinds, for the dice's crash (item 49: on a cymbal in slot 3)
 const drumSlotKinds = () => drums.slots.map((_, k) => drumKind(slotSound(drums, k)));
-function rollDrumPattern() {
+function rollDrumPattern(track = true) {
 	drums.rows = drumRowsFrom(randomDrumPattern(Math.random, drumSlotKinds()), stepLength.value);
-	trackEvent('drums_pattern_random');
+	if (track) trackEvent('drums_pattern_random');
 }
 
 // Pattern Tools and the Melody Maker edit the machine shown (PR 117): Rhythm's lane, or Bass's
@@ -3444,9 +3428,9 @@ function toggleChain() {
 const songNote = ref('');   // the caption: "Song: Four chords"
 const songStatus = ref(''); // for screen readers: its chords and chain
 let songNoteTimer: ReturnType<typeof setTimeout> | null = null;
-function rollSongDice() {
+function rollSongDice(track = true) {
 	const lane = synthInstrument.value;
-	if (!lane) return;
+	if (!lane) return '';
 	copyArmed.value = false;
 	cancelQueued('slot');
 	const first = chainOn.value ? chain.value.find((c) => c != null) : null;
@@ -3484,9 +3468,83 @@ function rollSongDice() {
 	songStatus.value = `Song: ${names.form}, ${names.chords.join(' ')}; chain ${names.chain}`;
 	if (songNoteTimer) clearTimeout(songNoteTimer);
 	songNoteTimer = setTimeout(() => { songNote.value = ''; }, 4000);
-	trackEvent('song_dice', { form: plan.form });
+	if (track) trackEvent('song_dice', { form: plan.form });
+	return plan.form;
 }
 // PATTERN SLOTS END
+
+// THE HEADERS' PRESETS (item 50): each machine's Sound presets in the Sound section's header and
+// its Pattern presets in the Step Sequencer's (PresetStepper.vue), where the transport's boxes
+// were. Its name is the preset the sound or pattern matches; else "Rolled" while it is still
+// what a dice made (its own, or Roll a song), noted as a preset's is: a knob turned or a step
+// changed makes it "—", and undoing back to it "Rolled" again; else "—".
+const rolledKeys = reactive<Record<string, string>>({}); // 'sound:bass', 'pattern:drift'... → its key then
+watch(() => project.projectId, () => { for (const k of Object.keys(rolledKeys)) delete rolledKeys[k]; });
+function presetKeyNow(which: string): string | null {
+	const marks = (list: boolean[]) => list.slice(0, drift.length).map(Number).join('');
+	switch (which) {
+		case 'sound:rhythm': return soundKey(project.data);
+		case 'pattern:rhythm': return patternKey(project.data);
+		case 'sound:bass': return bassSoundKey(bassVoice(bass));
+		case 'pattern:bass': return bassPatternKey(bassLane);
+		case 'sound:drums': return drumKitKey(drums.slots);
+		case 'pattern:drums': return drumRowsKey(drums.rows);
+		case 'sound:drift': return driftSoundKey(driftVoice(drift));
+		case 'pattern:drift': return `${driftProgressionKey(drift.length, drift.chords)}|${marks(drift.strikes)}|${marks(drift.lifts)}`;
+	}
+	return null;
+}
+// Once the panels have followed the roll (the Synth's key is the project store's copy, as a preset's)
+async function noteRolled(...which: string[]) {
+	await nextTick();
+	await nextTick();
+	project.flushPending();
+	for (const w of which) {
+		const key = presetKeyNow(w);
+		if (key) rolledKeys[w] = key;
+		else delete rolledKeys[w];
+	}
+}
+const isRolled = (which: string) => !!rolledKeys[which] && rolledKeys[which] === presetKeyNow(which);
+type PresetChoice = { id: string; label: string; description: string };
+function presetsOf(kind: 'sound' | 'pattern', m: string, presets: readonly PresetChoice[], active: string | null,
+	choose: (id: string) => unknown, roll: () => unknown) {
+	return {
+		presets, active,
+		choose: (id: string) => { delete rolledKeys[`${kind}:${m}`]; choose(id); },
+		roll: () => { roll(); noteRolled(`${kind}:${m}`); },
+	};
+}
+const soundPresets = computed(() => driftChosen.value
+	? presetsOf('sound', 'drift', DRIFT_SOUNDS, activeDriftSoundId.value, chooseDriftSound, rollDriftSound)
+	: drumsChosen.value
+		? presetsOf('sound', 'drums', DRUM_KITS, activeDrumKitId.value, chooseDrumKit, rollDrumKit)
+		: bassChosen.value
+			? presetsOf('sound', 'bass', BASS_SOUNDS, activeBassSoundId.value, chooseBassSound, rollBassSound)
+			: presetsOf('sound', 'rhythm', PRESETS, activePresetId.value, choosePreset, rollRandomSound));
+const patternPresets = computed(() => driftChosen.value
+	? presetsOf('pattern', 'drift', DRIFT_PROGRESSIONS, activeDriftProgressionId.value, chooseDriftProgression, rollDriftProgression)
+	: drumsChosen.value
+		? presetsOf('pattern', 'drums', DRUM_PATTERNS, activeDrumPatternId.value, chooseDrumPattern, rollDrumPattern)
+		: bassChosen.value
+			? presetsOf('pattern', 'bass', BASS_PATTERNS, activeBassPatternId.value, chooseBassPattern, rollBassPattern)
+			: presetsOf('pattern', 'rhythm', PATTERNS, activePatternId.value, choosePattern, rollRandomPattern));
+
+// Roll a song (item 50), between REC and Play: a newcomer's one-click track. Every machine's
+// sound and pattern dice, then the Song dice's song from them (B, C, D and the chain, from the
+// pattern just rolled: so Chain goes off first, or the Song dice would start from the chain's
+// first cell). The key, tempo, swing and the mixer stay as they are. One undo step (it's all
+// one change); analytics `song_roll` alone, not the nine dice's events.
+function rollWholeSong() {
+	chainOn.value = false;
+	rollRandomSound(false); rollRandomPattern(false);
+	rollBassSound(false); rollBassPattern(false);
+	rollDrumKit(false); rollDrumPattern(false);
+	rollDriftSound(false); rollDriftProgression(false);
+	const form = rollSongDice(false);
+	noteRolled(...['rhythm', 'bass', 'drums', 'drift'].flatMap((m) => [`sound:${m}`, `pattern:${m}`]));
+	trackEvent('song_roll', { form });
+}
 
 // PRESETS END
 
@@ -3902,7 +3960,7 @@ async function recordSample() {
 	display: none;
 }
 
-/* Transport: the knobs, Sounds and Patterns side by side, Play */
+/* Transport: the knobs, the display (item 50; the preset boxes until then), Play */
 .transport-row {
 	display: flex;
 	align-items: center;
@@ -3915,11 +3973,9 @@ async function recordSample() {
 	gap: 14px;
 }
 
-.transport-presets {
-	display: flex;
-	gap: 12px;
+.transport-display {
+	flex: 1 1 auto;
 	margin: 0 auto;
-	min-width: 0;
 }
 
 .transport-right {
@@ -4108,19 +4164,25 @@ async function recordSample() {
 		column-gap: 28px;
 	}
 
-	/* The transport: Sounds and Patterns on a row of their own under the knobs */
+	/* The transport: the display on a row of its own under the knobs and the keys; the card as
+	   tall as the rail beside it, its rows centred (220 px beside a 380 px rail until item 50) */
 	.transport-row {
 		flex-wrap: wrap;
 		row-gap: 12px;
 		justify-content: space-between;
 	}
 
-	.transport-presets {
+	.transport-display {
 		order: 3;
 		flex: 1 1 100%;
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
 		margin: 0;
+	}
+
+	.ds-transport {
+		align-self: stretch;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
 	}
 }
 
@@ -4157,8 +4219,8 @@ async function recordSample() {
 		justify-content: space-evenly;
 	}
 
-	.transport-presets {
-		grid-template-columns: minmax(0, 1fr);
+	.ds-transport {
+		align-self: auto;
 	}
 
 	.sound-row-1,
@@ -4287,8 +4349,9 @@ async function recordSample() {
 /* The Sound section's head: its title, and on Rhythm's, Keep as drum at the right */
 .ds-sound-head {
 	display: flex;
+	flex-wrap: wrap; /* a phone held upright (item 50): Keep as drum under the presets */
 	align-items: center;
-	gap: 10px;
+	gap: 6px 10px;
 }
 .keep-drum {
 	display: inline-flex;
@@ -4298,6 +4361,7 @@ async function recordSample() {
 	margin-right: 6px;
 }
 .keep-drum__cap {
+	white-space: nowrap;
 	font: 700 9px Cousine, ui-monospace, monospace;
 	letter-spacing: .08em;
 	text-transform: uppercase;
@@ -4364,6 +4428,23 @@ async function recordSample() {
 	text-align: center;
 	color: var(--pt-text, #fff);
 }
+
+/* The headers' presets (item 50): they take no more height than the caps beside them, so no
+   header grows (the die stands out 3 px above and below) */
+.head-presets {
+	margin-left: 6px;
+	margin-block: -3px;
+}
+
+/* Under 1400 px the brushes' ×1–×4 go without the word Repeats (their tooltips keep it), so the
+   Step Sequencer's header keeps one line on every machine (Drums', with Ghost, is the widest) */
+@media (min-width: 640.02px) and (max-width: 1399.98px) {
+	.step-sequencer-subheader .repeat-brush__label {
+		display: none;
+	}
+}
+
+
 /* LAYOUT END */
 
 /* PHONE START: the phone layout's Sound, FX and Key pages (PhoneLayout.vue's slots) */
@@ -5666,11 +5747,4 @@ async function recordSample() {
 
 /* EFFECTS PEDALS END */
 
-
-/* Play and REC are in the rail from 1200 px (the plan's item 32): the preset buttons get their room */
-@media (min-width: 1200px) {
-	.transport-presets :deep(.preset-grid) {
-		grid-template-columns: repeat(3, minmax(70px, 1fr));
-	}
-}
 </style>

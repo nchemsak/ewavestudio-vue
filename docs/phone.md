@@ -29,7 +29,8 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     rail's row, `phoneCtx.strip`): its name with an LED, a tap turning it on or off ("Synth
     on", as the rail's), a **Level** slider ("Bass level", the rail's Level) and its meter
     (`LevelMeter`) and the level as a number; one undo step each. Then the Sound and Pattern steppers (◂ name ▸ steps through the six, the
-    caption small above the name, a tap on the name lists them, a dice beside each; the name
+    caption small above the name, a tap on the name lists them, a dice beside each (the die,
+    30 px, since item 50, see "The die"; the desktop's headers work this way now); the name
     reads Random after a roll; the two rows alike since PR 72, which removed Pattern's Clear:
     ☰ → Reset… clears the pads), the tempo (− / +) beside **Swing** (PR 73: − / + by the Swing
     knob's notches, 0, 8, 16, 24, 33, 42, 50 %, `SWING_STOPS` and `nextStop()` in

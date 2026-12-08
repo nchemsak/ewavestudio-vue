@@ -6,7 +6,9 @@
      beat; REC's red LED blinks while armed and stays lit while recording, and REC reads REC,
      ARMED or the take's time. While recording, the Play key glows from inside and the sun sits
      in its middle, Stop on it, swelling on every beat (a little more on the bar's first). The
-     take itself is useTakeRecorder.ts's. -->
+     take itself is useTakeRecorder.ts's. Between them (`song`, item 50), Roll a song: a key with the
+     die, ringed in the accent (it makes something), that rolls every machine's sound and pattern, then
+     a song from them (DrumSequencer's rollWholeSong). -->
 <template>
     <div class="tk" :class="{ long, playing, rec: recLit, sun: recOn, armed: rec === 'armed', beat, bar, worded: long || wideLabel }">
         <button type="button" class="tk-key tk-rec" aria-label="Record a take" :aria-pressed="rec !== 'off'" :title="recTitle"
@@ -14,6 +16,12 @@
             <i class="tk-led tk-led-red"></i>
             <span class="tk-dot"></span>
             <span class="tk-rec-text">{{ recText }}</span>
+        </button>
+        <button v-if="song" type="button" class="tk-key tk-song" aria-label="Roll a song"
+            title="Roll a song: a sound and a pattern for every machine, then a song from them (Ctrl+Z goes back)"
+            @click="rollSong">
+            <DiceFace :size="30" :rolls="songRolls" :start="6" />
+            <span class="tk-song-text" aria-hidden="true">Roll<br>a song</span>
         </button>
         <button type="button" class="tk-key tk-play" data-keeps-pad-settings data-keeps-brush
             :aria-label="playing ? 'Stop' : 'Play'" :aria-pressed="playing" @click="emit('play')">
@@ -43,7 +51,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import DiceFace from './DiceFace.vue';
 
 import type { TakeState } from '../composables/useTakeRecorder';
 
@@ -55,8 +64,16 @@ const props = defineProps<{
     recDisabled?: boolean;  // no AudioWorklet: no takes
     long?: boolean;         // the rail's long key
     wideLabel?: boolean;    // PLAY / STOP printed beside the icon
+    song?: boolean;         // Roll a song between them
 }>();
-const emit = defineEmits<{ play: []; rec: [] }>();
+const emit = defineEmits<{ play: []; rec: []; song: [] }>();
+
+// Roll a song: its die tumbles on each press
+const songRolls = ref(0);
+function rollSong() {
+    songRolls.value++;
+    emit('song');
+}
 
 // The sun while recording and playing; REC lit red while recording or finishing the tail
 const recOn = computed(() => props.rec === 'recording' && props.playing);
@@ -136,6 +153,33 @@ const bar = computed(() => props.playing && props.step === 0);
     height: 46px;
     width: 56px;
     gap: 4px;
+}
+
+/* Roll a song: the rubber key, ringed in the accent, its die and words side by side */
+.tk-song {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 58px;
+    padding: 0 10px 0 8px;
+    color: #e9e3f2;
+    box-shadow: 0 5px 0 #121016, 0 6px 10px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .12), inset 0 0 0 1.5px hsl(var(--pt-accent) 78% 58% / .55);
+}
+
+.tk-song:active {
+    box-shadow: 0 2px 0 #121016, 0 3px 6px rgb(0 0 0 / .45), inset 0 0 0 1.5px hsl(var(--pt-accent) 78% 58% / .55);
+}
+
+.long .tk-song {
+    height: 46px;
+}
+
+.tk-song-text {
+    font: 700 9.5px/1.15 Cousine, ui-monospace, monospace;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    text-align: left;
+    white-space: nowrap;
 }
 
 /* Printed on the rubber */
