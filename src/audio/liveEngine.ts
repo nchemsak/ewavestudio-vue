@@ -151,7 +151,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	const outputDelay = () => (limiterOn ? LOOKAHEAD_S : 0);
 
 	// The views' tap (PR 108): a 10 Hz high-pass first, so the drive's DC offset (see "Dropped
-	// after PR 30" in CLAUDE.md) doesn't show as a block at the bottom of the spectrum. Only the
+	// after PR 30" in docs/plan.md) doesn't show as a block at the bottom of the spectrum. Only the
 	// views hear it; the speakers get masterGain as before.
 	const viewTap = audioCtx.createBiquadFilter();
 	viewTap.type = 'highpass';

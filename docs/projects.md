@@ -1,0 +1,161 @@
+# Saving, projects, undo and share links
+
+How the settings are saved (projectState, snapshots, the project store), storage names, Save
+as…, File → Open, share links, the first visit, the project file's format, adding a parameter,
+and undo/redo. Moved here from CLAUDE.md word for word (PR 164, the plan's item 47; only a
+note's pointer to text now in another file was changed). Read it before changing saving,
+loading, a saved setting, share links or undo, and update it in the same PR. CLAUDE.md ("These
+notes, and docs/") lists the other files.
+
+## Saving / projects
+- The settings stay refs in `DrumSequencer.vue`. It groups every saved one into `projectState`
+  (type `ProjectState`), shaped like a snapshot:
+  `{ meta, ui, transport, synth, fx, instruments[], patterns, melody, selectedWaveform }`
+  (`patterns`, the slots A–D, since PR 109: see "Patterns A–D").
+- `src/lib/project/snapshot.ts`: `buildSnapshot(state)` turns the settings into a plain object,
+  `applySnapshot(state, s)` restores them (a missing or wrongly typed field keeps its current
+  value), and `resetToFactoryDefaults(state)` is File → New (its synth and effects part is
+  `resetSoundToFactoryDefaults(state)`, which presets use too). They only touch refs, so
+  `snapshot.test.ts` tests them in Node. `resetUiToFactoryDefaults()` in `DrumSequencer.vue`
+  wraps the last one with what isn't saved (stop playback, menus, Melody Maker).
+- `src/composables/useProjectSync.ts` connects them to the project store (below).
+- The starting tempo (a fresh page, File → New) is 120 BPM, most DAWs' default, so an export
+  drops into a new DAW project at its tempo: `DEFAULT_TEMPO` in `src/lib/delaySync.ts`, which
+  the `tempo` ref, `resetToFactoryDefaults()` and the default delay time use. It was 80 until
+  PR 40; browser tests whose timings were worked out at 80 set it first (`setTempo(page, 80)`).
+- Storage names come from `src/lib/storage/namespace.ts` and include the site folder, because
+  browsers share storage across a whole website: `/studio2/` uses the IndexedDB database
+  `ewave-studio2-db` and `localStorage` keys `ewave-studio2:*`. Version 1 on `/studio/` uses
+  `ewave-db`, `ewave:*`, `seqOpen` and `ui-theme`, so the two never see each other's projects
+  or settings. Always go through `STORAGE_NS` / `storageKey()`; never hard-code a name.
+- `useProjectSync.ts` copies the settings into `projectStore.data` (a new snapshot object each
+  time), but not on every change: a deep watch on `projectState` (it only reads the refs)
+  notices a change, and the snapshot is built and compared as JSON once the settings have been
+  still for 100 ms (`SYNC_MS`). A burst of 30 knob steps used to turn the snapshot into JSON
+  about 150 times; now it's about 3 (a browser test counts). `projectStore.flushPending()`
+  copies a pending change at once: `store.save()` calls it, and `ProjectControls` before
+  Export file and the unsaved-changes check, so a change made just before them is included.
+  Read `projectStore.data` for anything the user asked for only after `flushPending()`.
+  `buildSnapshot()` must read only `projectState`, or its changes would go unnoticed. A
+  project put into the store (opened, imported, new) is applied back to the settings; the
+  store's own copies of the settings are not. What
+  `applySnapshot()` corrects while loading (for example an older project's delay time) is
+  stored straight back, before `ProjectControls` notes the project as saved, so the export
+  and undo history match the settings and the dot stays "saved". Edits are written to IndexedDB
+  (`projects` store) only on an explicit Save in `ProjectControls` (the Save menu item or
+  Ctrl/Cmd+S); creating a project also writes an initial record. A status dot shows unsaved
+  changes.
+- **File → Save as…** (PR 60; Ctrl/Cmd+Shift+S; `SAVE AS` section of `ProjectControls.vue`,
+  `saveAs()` in the project store): asks for a name (suggesting "Name copy"), saves the
+  settings as they are now, unsaved changes included, as a new project, and makes it the open
+  one; the project open before stays as it was last saved. Renaming (the name box) stays a
+  rename: a typo fixed shouldn't leave copies. The plan's "maybe ask, on Save after a rename,
+  rename or save as new" wasn't built: a question on every such Save would interrupt, and
+  Save as… is there. A name another saved project has asks "already exists. Replace it?" and
+  saves over that one (its id); the project's own name is a plain Save. It's the same work
+  under a new name, so the undo history carries on (the store's `continuedId` /
+  `isContinued`, which `useUndoHistory` and the bar queue check; opening or creating a
+  project clears it), and a key waiting for the bar still comes. File → New with Shift held
+  (an older, hidden way to copy) still makes an unnamed copy.
+- **File → Open's list** (PR 125; `src/lib/menuAim.ts`, unit-tested): it opens beside its row
+  on a mouse hover and closes when the mouse leaves, except while the mouse is heading for it:
+  inside the triangle between where it left the row and the list's left edge, for up to
+  600 ms (a "menu aim", as Amazon's menus do). Until then a mouse moved down and right from
+  Open crossed Save as… on the way and closed the list. A move anywhere else closes it at
+  once. A browser test moves diagonally (open all the way) and straight down (closed).
+- **Share links** (PR 84; `src/lib/storage/share.ts`, unit-tested): File → **Share link…**
+  packs the project as it is now (unsaved changes included) into the link's fragment,
+  `/studio2/#p=<code>`, which is never sent to the server, so it works on static hosting. The
+  code is the export file's shape (`{ version, meta: { name }, data }`, without the project id
+  and `ui`, so the theme and open panels stay the recipient's, and without the recorded
+  sound, `synth.sample`), as JSON, deflated
+  (`CompressionStream('deflate-raw')`) and in base64url, its first letter `z` (or `j`, plain
+  JSON, where a browser has no CompressionStream): about 1.2 kB for a factory project. A touch
+  device gets its share sheet (`navigator.share`); a computer gets the link copied ("Link
+  copied" at the bottom), or a box to copy it from if the clipboard is refused.
+  Opening one (`SHARE LINK` section of `useProjectSync.ts`): at startup, instead of the last
+  project, the link's project opens as an **unsaved copy** (`projectStore.openShared()`: a new
+  id, `fromLink`, nothing written to IndexedDB until Save, so it never replaces a saved project
+  and isn't in File → Open; `lastProjectId` isn't set to it until it's saved, so a reload
+  brings back the project from before), checked by `validateAndMigrate()` as an import is. The
+  fragment is taken out of the address bar once read (`history.replaceState`), so a reload
+  doesn't open the link again over the work since. `ShareNotice.vue` says "Shared pattern:
+  Name. Press Play" (browsers don't play audio before a tap; its Play is that tap) until
+  playing starts or ✕. A link pasted into an open page (`hashchange`) asks first when there
+  are unsaved changes (`projectStore.hasUnsavedChanges()`, ProjectControls' dot). A damaged or
+  cut-short link says so and the last project opens. A browser test covers it. Not built yet:
+  a "pattern only" link that keeps the recipient's sound. JSON stays the file format.
+  Analytics: `share_link` (`method`: share, copy or prompt) and `share_open`.
+- A saved project that fails the project check (damaged, or unreadable by this version) is
+  never opened: `loadProject()` throws a `BrokenProjectError` (with the project's name). At
+  startup, `useProjectSync.ts` then starts a new project and says so in an alert; from
+  File → Open, `ProjectControls` says so and keeps the current project. The broken record is
+  left in IndexedDB untouched (it still shows in the Open list).
+- While the dot shows unsaved changes, `ProjectControls` asks before the page is closed or
+  reloaded (`beforeunload`). A project made with File → New counts as unsaved until it's saved.
+- **The first visit plays something** (PR 87): the very first visit in a browser (no share
+  link, no `lastProjectId`, and no `visited` flag, which every visit sets) opens a starter beat
+  instead of empty pads: a built-in sound and a built-in pattern, picked at random
+  (`startFirstVisit()` in `DrumSequencer.vue`, which `useProjectSync.ts` calls before the first
+  project is made), their buttons lit as if clicked; analytics `first_visit` with both ids. A
+  reload reopens it as any project. File → New stays empty (the maintainer's call). The browser
+  tests set `visited` before every page loads, so they start from empty pads; one test opens a
+  context of its own for the first visit.
+- `localStorage` keys (all prefixed): `lastProjectId` (reopened on load), `visited` (the app
+  has been opened in this browser: no starter beat), `reset-ui-next`
+  (one-shot flag that ProjectControls sets to reset the UI on New Project), `seqOpen`, `ui-theme`,
+  `midi-map` (MIDI learn's links, see "MIDI learn"), `mm-generated` (Generate has been
+  pressed: no more hint, see "Melody Maker"), `scope-mode` (the rail's scope: `wave` or `xy`).
+- `instruments[]` holds only the synth lane (`synth-voice`) since PR 120, which removed the
+  hidden kick, snare, hihat and custom sample lanes. An older project's lanes of those names
+  aren't loaded: if it has no `drums` group, their steps, velocities and mutes go into the Drums
+  rows (kick → Kick, snare → Snare, hihat → Hat; `drumsFromOldLanes()` in `snapshot.ts`); a
+  custom lane's sample was never saved, so it's dropped. The list stays a list so saved projects
+  stay compatible.
+- Melody Maker settings (key, scale, range, what Generate makes (`mode`: `random` or `arp`;
+  older projects keep the current one), arp pattern, rate, octaves, tones and Skip) live in
+  `melodyUi`. `MelodyMaker.vue` reports each change with an event, and follows `melodyUi`
+  through its `initial-*` props when a project loads. Since PR 68 that includes Skip
+  (`arpSkip`), which was the ⋯ menu's and wasn't saved.
+- The JSON import/export format is `{ version, projectId, meta, data }`, validated by
+  `validateAndMigrate()`, which also checks every project loaded from IndexedDB. It only
+  checks the types of `data.meta.name`, `data.selectedWaveform` and each lane's fields
+  (`LANE_FIELDS`, including the synth lane's `ratchets`, a list of numbers, `repeatNotes`, a
+  list of strings, and `accents` and `slides`, lists of booleans, item 42); other sections are free-form, and unknown fields are kept, so a new
+  parameter needs no change there. A file that fails the check is refused as a whole
+  ("Import failed"), and the console says which field was wrong.
+- If you add a parameter: add its ref to `projectState` in `DrumSequencer.vue` (and the
+  `ProjectState` type), to `buildSnapshot`, `applySnapshot` and the factory defaults in
+  `snapshot.ts` (a sound setting in `resetSoundToFactoryDefaults`, see "Presets (the Sounds box)"; the default
+  must match the ref's starting value; a browser test compares File → New with a fresh page),
+  and to `changeEverything()` in `testState.ts` (the round-trip test names any setting it
+  doesn't cover). If it affects sound, also to
+  `liveEngine.ts`, `exportState` and `scheduleStepSequencer.ts` (a setting of the note: to
+  `VoiceSettings` and `playNote()` in `note.ts`, and to `RhythmSettings`, `createRhythm()`,
+  `RHYTHM_DEFAULTS` (its factory value) and `rhythmVoice()` in `src/lib/machines/rhythm.ts`;
+  anything that makes noise or
+  takes time must still let the stems add up: see "The tape pedal"). Treat a missing field in an
+  older snapshot as "use the default", so existing saved projects still load.
+
+## Undo / redo
+- `src/composables/useUndoHistory.ts` (called once from `DrumSequencer.vue`) keeps a history of
+  snapshots (`src/lib/project/history.ts`, up to 100 steps, in memory only, not saved). Each
+  entry is the whole snapshot except `ui`, so the theme and which panels are open are never
+  undone. A new saved parameter is covered automatically.
+- It watches `projectStore.data` (replaced by `useProjectSync.ts` after each change, once the
+  settings have been still for 100 ms) and records a step once the settings have stayed the
+  same for 400 ms (`SETTLE_MS`) and no pointer is held
+  down, so a knob drag or a burst of arrow keys is one step. Undo first records anything still
+  pending (it compares the settings themselves, so a change too recent to be in the store
+  counts), so it always goes back past the latest change. The page's (or a newly opened
+  project's) first 400 ms are its starting point.
+- A long string (a recording: the microphone's sample, Drums' kept sounds) is stored once, in a
+  pool, and each entry holds a short reference to it (`history.ts`, PR 119; `POOLED_LENGTH`), so
+  100 undo steps don't hold 100 copies of every recording.
+- Opening, importing or creating a project (a new `projectId`) starts a fresh history; File →
+  New and Open can't be undone. File → Save as… doesn't: it's the same work under a new name.
+- While an undo/redo is applied (two ticks), changes that follow by themselves (a panel
+  reacting to its props, or the synced delay time following the tempo) are folded into that
+  entry, so they don't count as a new change that throws away the redo side. A browser test
+  covers this.
+- Undo changes the project like any edit, so the unsaved dot shows; it doesn't stop playback.

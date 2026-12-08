@@ -1,0 +1,278 @@
+# The app and its files
+
+What the app has, in full, and the map of its files with what each does. Moved here from
+CLAUDE.md word for word (PR 164, the plan's item 47; only a note's pointer to text now in
+another file was changed). Read it to find which file does what, and update it in the same PR
+when a file comes or goes. CLAUDE.md ("These notes, and docs/") lists the other files.
+
+## What the app is
+
+Browser-based 16-step percussion synthesizer and step sequencer. This repo is **version 2**,
+served from https://www.ephemeralwave.com/studio2/. The original version stays at
+https://www.ephemeralwave.com/studio/ and is never updated or overwritten, so the two can
+be compared; never deploy this code to `/studio/`. Everything runs client-side with the Web
+Audio API; there is no backend. Features: one 16-step synth lane with per-step pitch,
+velocity, waveform (sine, triangle, saw, square, a pulse with adjustable width, and three
+harmonic shapes, and a sound recorded from the microphone) and ratchet (2–4 quick hits within the step), and per step Accent, Slide and Noise in rows under its pads; a Bass
+machine (one note at a time, saw or square with a sub, a resonant filter, per step Accent,
+Slide and Tie), shown on the pads by picking its row in the rail; a Drums machine (four slots × 16
+steps, each slot one recorded hit: a frozen kit, or a sound of Rhythm's kept as a drum); a Drift
+machine (held chords: six plates, the key's chord in thirds, a chord a bar for 4 or 8 bars, each
+note a slowly drifting swarm, an X/Y pad); amp envelope, pitch envelope (a drum-style sweep), filter with its own
+envelope, noise, FM,
+unison and LFO; delay (with a ping-pong switch), overdrive (with a bit-crusher switch), reverb and a lo-fi pedal (wear, wobble, tape or vinyl, a phone line); Web MIDI note
+input, and MIDI learn (a controller's knobs turn the app's); a melody maker (random notes or an
+arpeggio in a key and scale; a new key or scale moves the pattern with it); four patterns per
+project (A–D, with Copy) and a chain that plays them in order; a machine rail (a small scope and
+spectrogram, and a row per machine: Synth (the Rhythm machine), Bass, Drums and Drift), the live spectrum behind the Filter card's
+curve, one hit of the sound behind the Envelope card's, and the note playing in the Melody Maker; six built-in sounds that set the sound (not the pattern) and six built-in patterns
+that set the pattern (not the sound), each with a dice for a random one; audio export (seamless N-bar loops, effects stems, a MIDI file and a one-shot), and Record a take (what's heard, to a WAV); projects
+saved in IndexedDB with JSON import and export, and share links (the project in the URL); undo/redo; it installs as an app that
+works offline (a PWA); and a phone held sideways gets a layout of its own (phone mode).
+Earlier versions also had sample drum lanes (kick, snare, hihat and user-loaded samples),
+hidden for years; PR 120 removed them and their code (the Drums machine took their place, and
+an older project's steps on them open in its rows).
+
+Design intent: a percussion synthesizer in the spirit of the Moog DFAM and Behringer Edge
+(sounds shaped by short envelopes on pitch, filter and level, played by a step sequencer), but
+not a copy of either. The maintainer wants it to stand on its own without drifting far from
+that idea; weigh new features against it.
+
+History: the app began as an Angular app (about 2015) and was rewritten in Vue 3 + Vite in 2025.
+Some files and assets left over from earlier versions are unused (see "Dead code" in docs/conventions.md).
+
+## Architecture
+
+```
+index.html               Entry HTML (the build adds the Google Analytics tag)
+build-plugins/googleAnalytics.js  Vite plugin: the gtag snippet, in builds only
+build-plugins/serviceWorker.js  Vite plugin: writes dist/sw.js (builds only), the service worker
+                         (serviceWorkerSource.js) with the build's files and checksums; see
+                         "Install as an app"
+src/main.ts              createApp + Pinia, imports the global SCSS (Bootstrap + theme)
+src/App.vue              The frame: <DrumSequencer/> +
+                         <PwaNotice/> (the "new version" notice)
+src/components/
+  DrumSequencer.vue      ~5300 lines; holds nearly all app state (as refs); groups the saved
+                         settings as `projectState` for saving and the live engine, and decides what a MIDI note plays; its template's
+                         LAYOUT section lays out the panel (see "Layout" under Conventions)
+  modules/*.vue          Synth and effect panels: Envelope, Filter, PitchEnv, Noise, FM,
+                         Unison, LFOGroup, Delay, Drive, Reverb, Tape (UI only; mostly v-model);
+                         PedalSwitch.vue, a pedal's mini toggle (CRUSH, PING PONG)
+  SynthStepGrid.vue      16 synth step pads (a drag up or down sets a lit pad's velocity,
+                         sideways paints; see "The pads")
+  StepStrips.vue         The rows under the Synth's and Bass's pads (Accent, Slide, Noise; Bass's
+                         Tie): a key per step that draws what it does, a drag painting them; the
+                         phone's one row at a time (see "The Synth's rows")
+  PhoneLayout.vue        Phone mode's layout (see "Phone mode"): pads, Play, steppers, macros;
+                         its Sound, FX and Key pages are DrumSequencer's slots
+  LfoBendMark.vue        The LFO's pitch bend drawn on a lit pad (see "LFO visualizer")
+  RollPlayhead.vue       The Melody Maker screen's playhead line (it alone redraws every frame)
+  MelodyMaker.vue        Key, scale and range, a screen, the makers' settings and Generate (the
+                         card's last line); a key or scale picked moves the pattern (see "Melody Maker");
+                         `compact` on the phone's Key page
+  MelodyModeSwitch.vue   Melody | Arpeggio, in the Melody Maker card's header (desktop and phone)
+  PatternTools.vue       Synth-lane tools: step fills (all, every 2/4, invert, random, clear),
+                         velocity shapes ("Humanize") and Move: octave shift, shift and
+                         reverse (see "Tap tempo and Move")
+  ProjectControls.vue    The top bar: the logo (its `brand` slot), File menu (new, open, Save as…,
+                         delete, import/export JSON, Share link…, Export audio…), the name box
+                         (rename), Save, Undo/Redo buttons; in phone mode the ☰ menu (`menu`,
+                         see "Phone mode")
+  ShareNotice.vue        "Shared pattern: press Play", once a share link's project has opened
+  ExportDialog.vue       The Export audio dialog (see "Export audio")
+  PresetButtons.vue      A box of preset buttons and a dice, used twice in the transport card:
+                         Sounds and Patterns, the machine shown's ("Sound presets · Bass"; see
+                         "Sounds and Patterns")
+  SettingsMenu.vue       The top bar's gear: Theme and MIDI (see "MIDI"), and the link home
+                         under 576 px
+  ThemeToggle.vue        The three theme buttons, lightest to darkest (in the gear)
+  MidiToolbar.vue        "MIDI Controller": Enable MIDI button, then the input list and Learn
+                         (and the MIDI learn bar, at the bottom of the screen)
+  DriftPads.vue, DriftSound.vue  The Drift machine's pads (six plates, its bars, the roll of its notes
+                         with Strike and Lift) and Sound section
+                         (the X/Y pad, the swarm's screen, its knobs; see "The Drift machine");
+                         `compact` on the phone's Sound page
+  DriftXYPad.vue         Drift's X/Y pad (Filter across, Spread up): DriftSound's and the phone's
+  DriftPhonePads.vue     Phone mode's Pads page for Drift: the plates 3 × 2 over its bars, the
+                         STRIKE | OCT ↑ switch and its strip
+  DriftModPage.vue       Phone mode's Mod page for Drift: Motion and Pulse beside its X/Y pad
+  DrumPads.vue, DrumSound.vue  The Drums machine's pads (a row per slot) and Sound section
+                         (the slot cards and the Sounds shelf; see "The Drums machine")
+  DrumMarks.vue          A Drums step's variations drawn on its cell (×3, specks, squares,
+                         a ghost's outline), the desktop's and the phone's (see "Drum variations")
+  BassPads.vue, BassSound.vue  The Bass machine's pads (Accent, Slide and Tie strips) and Sound
+                         section (see "The Bass machine"); `compact` on the phone's Sound page
+  LevelMeter.vue         Eight LEDs for a machine's level (the phone's Bass Mix group)
+  MachineRail.vue        The machine rail, where the big screen was (PR 108): the scope and the
+                         spectrogram (monitorViews.ts), a row per machine (see "The machine rail"),
+                         and from 1200 px Play and REC under the chain (its `transport` slot)
+  TransportKeys.vue      Play and REC, rubber keys: long in the rail from 1200 px, in the transport
+                         card under it (see "Play and REC, Record a take")
+  NoteBadge.vue          The note playing (or Drift's chord) in the Melody Maker screen's corner
+  WaveButton.vue, WaveIcon.vue  A wave's big tile (Waveforms panel) and small line icon (pads)
+  RandomWaveTile.vue     The Waveforms card's Random: a tall tile that rolls the pads' waves and
+                         shows their mix (see "Layout" under Conventions)
+  SampleTile.vue         The Waveforms card's Sample strip: REC, the recording to pick, its dice
+                         badge and Length (see
+                         "Sample a sound")
+  VelSwitch.vue          The Filter card's VEL switch: velocity routing (the only one since PR 67)
+  PillSwitch.vue         The small on/off pill with an LED in a card's header (VEL, RETRIG)
+  ShapePad.vue           A card's screen that you drag (Envelope, Pitch, Filter, FM, Unison), and
+                         those cards' shared styles (see "The shape cards")
+  cardViews.ts           The views in the cards: the spectrum behind Filter's curve, the hit
+                         behind Envelope's (pure helpers and drawing)
+  monitorViews.ts        The rail's scope (Wave or XY) and spectrogram (pure helpers and drawing loops)
+  spectrumView.ts        Reading the spectrum: a band's level, peak hold
+  hitView.ts             The hit: how long to render it, its columns, its length and peak
+  LfoModKnob.vue         A Knob that draws the LFO visualizer's dot and arc itself (the Volume knob)
+  Knob.vue, KnobGroup.vue, WaveButton.vue, PtSelect.vue, InfoPopover.vue, SectionWrap.vue, ...
+src/audio/
+  liveEngine.ts          The live sound engine (`useLiveEngine`), see "Audio engine (live)"
+  synthHelpers.ts        Pure helpers: noise colors and buffers, drive curves, waveform
+                         loudness, LFO division → bars, Hz and where it restarts
+  ticker.ts              Worker-driven timer for the sequencer clock
+  note.ts                One note of the synth voice, built for both engines (`playNote`)
+  pitchEnv.ts, filterEnv.ts, fm.ts  Per-note helpers shared by the live and offline engines
+  lfo.ts                 The LFO's targets and Depth ranges, a note's own LFO (Retrigger), Level
+                         and FM amounts (see "Audio engine (live)")
+  waves.ts               The eight waves: names, loudness balance, and each voice's source
+                         (the pulse network, the harmonic shapes)
+  velocity.ts            Velocity routing: what a step's velocity does besides loudness
+  ratchet.ts             Ratchets: when a step's 2–4 quick hits start and end, and what they
+                         play (the pad's note, or up or down the key's chord)
+  accent.ts              The Synth's Accent (louder, its filter and pitch sweeps further) and
+                         Slide (the next hit's pitch starting at this note), for both engines
+                         (see "The Synth's rows")
+  limiter.ts             The output limiter at −1 dBFS (an AudioWorklet live, the same code on
+                         the export's mix), see "Audio engine (live)"
+  crusher.ts             The bit crusher (an AudioWorklet built from a Blob URL), see
+                         "Effect switches"
+  pingPong.ts            The ping-pong delay network, see "Effect switches"
+  tape.ts                The tape pedal: what its knobs mean, its nodes, its hiss and crackle
+                         (see "The tape pedal")
+  unison.ts              Unison: 2–4 voices, where each sits and starts in its cycle (see
+                         "Audio engine (live)")
+  drift.ts               The Drift machine's voice (a held note's swarm), its plates in the key, a
+                         bar's chord's name and which notes a run of bars holds (a Strike cutting
+                         it, a Lift an octave up: `barPitches()`), Wave ↔ particle's grain gate,
+                         for both engines (see "The Drift machine")
+  driftMotion.ts         Drift's Motion: where its shapes move the X/Y pad's dot, the points both
+                         engines follow, the path the pad draws (see "The Drift machine")
+  driftPulse.ts          Drift's Pulse: a gate or Duck on its level, each step's events for both
+                         engines (see "The Drift machine")
+  driftSpin.ts           Wave ↔ particle's Drops (item 39): runs of drops on the bars (Spin,
+                         Bounce, Rise; every 1, 2 or 4 bars or each chord), each bar's envelopes
+                         for both engines (see "The Drift machine")
+  drums.ts               The Drums machine's voice (a slot's recorded hit, Tune, Decay) and a
+                         bar's hits, a step's variations included (item 34), for both engines
+                         (see "The Drums machine")
+  drumKit.ts, drumKitData.ts  The frozen kit (its data a chunk of its own, GENERATED by
+                         scripts/render-drum-kit.mjs) and the sounds as AudioBuffers
+  bass.ts                The Bass machine's voice (one note at a time) and what its steps play
+                         (Accent, Slide, Tie), for both engines (see "The Bass machine")
+  sample.ts              The recorded sound, the 'sample' wave: kept as base64 PCM, trimmed, and
+                         played at a note's pitch (see "Sample a sound")
+  take.ts                Record a take: the worklet that reads the output, the tail's end, the
+                         take's time and fade (see "Play and REC, Record a take")
+  reverb/generateIr.ts   Algorithmic impulse response for the ConvolverNode
+  reverb/reverse.ts      REV, the reverb backwards: SWELL's lengths, the gap to the next hit,
+                         every machine's hits through the pedals (pedalHitSteps), the reversed
+                         impulse response (see "Effect switches")
+  export/scheduleStepSequencer.ts  Separate offline engine used for audio export
+  export/exportFiles.ts  The Export audio dialog's files: renders, loops, stems, one-shot; and
+                         renderHit(), the hit behind the Envelope card
+  export/encodeWav.ts    AudioBuffer (or plain channels) → 32-bit float WAV; its header alone
+                         (`wavHeaderFloat32()`, a take's)
+src/stores/projectStore.ts  Pinia store: current projectId, name, data snapshot
+src/lib/project/snapshot.ts  Settings ↔ project snapshot, and factory defaults (see "Saving")
+src/lib/project/history.ts   Undo/redo history of snapshots (pure; see "Undo / redo")
+src/lib/project/testState.ts  Settings for unit tests (not used by the app)
+src/lib/presets/         Built-in sounds: library.ts (the sounds), presets.ts (applying one,
+                         and matching the sound to one), random.ts (the dice's random sound);
+                         see "Sounds and Patterns"
+src/lib/patterns/        Built-in patterns: library.ts (the patterns), patterns.ts (applying
+                         one from the key, and matching the pattern to one), random.ts (the
+                         dice's random pattern); see "Sounds and Patterns"
+src/lib/export/          Export helpers (pure, unit-tested): audio.ts (loop folding, tail
+                         trimming, normalizing), midi.ts (MIDI file), zip.ts, names.ts
+src/lib/random.ts        Seeded random numbers (export stems; tests)
+src/lib/machines/drums.ts  The Drums machine: its slots, kept sounds, rows, saving, Keep as drum
+src/lib/machines/drumPresets.ts  The Drums machine's kits and patterns, and their dice
+src/lib/machines/drumColours.ts  Each drum sound's colour on the pads' scale
+src/lib/machines/mix.ts  FX and Solo per machine: which machines are heard, which play dry
+src/lib/machines/drift.ts  The Drift machine: its settings (reactive), saving, a plate toggled
+src/lib/machines/driftPresets.ts  The Drift machine's sounds and progressions, and their dice
+src/lib/driftView.ts     What the Drift machine's swarm screen draws, and whether the rail names its bars or
+                         draws their plates (pure)
+src/lib/machines/bass.ts  The Bass machine: its settings as refs, factory values, its lane
+src/lib/bassView.ts      What the Bass machine's screen draws (pure)
+src/lib/machines/rhythm.ts  The Rhythm machine (the synth lane): its settings as refs, their
+                         factory values, the voice note.ts plays (see "Audio engine (live)")
+src/lib/noise/accents.ts  The Noise card's Accents: noise on the pattern's loudest hits (pure)
+src/lib/noise/masks.ts   The Noise card's Backbeat and Offbeats, and whether a mask is heard (pure)
+src/lib/patterns/velocityShapes.ts  Humanize's velocity shapes (Pattern Tools, the phone; pure)
+src/lib/patterns/move.ts  Pattern Tools' shift and reverse: which lists move, and where (pure)
+src/lib/patterns/slots.ts  Patterns A–D and the chain: what a slot holds (Drift's Pulse too),
+                         the lane ↔ a slot, loading saved slots and chains, the chain's next
+                         cell, and a snapshot compared without the slot showing (pure; see
+                         "Patterns A–D")
+src/lib/patterns/song.ts  The Song dice: a roll (a form, a chord and an energy per slot, the
+                         chain), the slots B–D made from A, Drift's bars and each slot's Pulse
+                         (pure; see "The Song dice")
+src/lib/tapTempo.ts      The TAP cap: four taps set the tempo (pure)
+src/lib/delaySync.ts     Tempo-synced delay: divisions, synced time, followDelaySync (see
+                         "Delay time")
+src/lib/lfoVisual.ts     What the LFO visualizer shows (pure; see "LFO visualizer")
+src/lib/lfoPlot.ts       What the LFO card's screen draws: the wave across the bar (pure)
+src/lib/shapeViews.ts    What the Envelope, Pitch, Filter, FM and Unison cards' screens draw, and
+                         what a drag on one sets (pure; see "The shape cards")
+src/lib/padColour.ts     The pads' colours, which the spectrogram uses too (see "Pad and
+                         spectrogram colours")
+src/lib/melody/theory.ts  Keys and scales; moving a pattern to another key or scale (pure)
+src/lib/melody/roll.ts   What the Melody Maker's screen draws: the pattern (each note as long as it
+                         sounds), what Generate would change, the note that's playing (pure)
+src/lib/melody/arp.ts    The arpeggio on the pads: where Rate puts notes, the cycle fitted to
+                         the bar (pure; see "Melody Maker")
+src/lib/menuAim.ts       File → Open's list kept open for a mouse heading to it (pure; see "Saving")
+src/lib/knobDetents.ts   Knob notches: the drag's travel with a hold at each, and the Tempo and
+                         Swing notches (pure; see "Knobs" under Conventions)
+src/lib/midiLearn.ts     MIDI learn's bookkeeping (pure): the learnable knobs (MIDI_KNOBS) and
+                         which controller knob drives which
+src/lib/storage/         IndexedDB via `idb` (db.ts, projects.ts), JSON import/export,
+                         namespace.ts (storage names, one set per site folder), share.ts (share
+                         links, see "Share links")
+src/lib/schema/projectSchema.ts  Project file check (hand-written, no library) + v1→v2
+                         migration (CURRENT_VERSION = 2)
+src/composables/useTheme.ts      synthwave | dark | analog theme, in localStorage
+src/composables/useMidiInput.ts  Web MIDI note input (see "MIDI")
+src/composables/useMidiLearn.ts  MIDI learn mode and the controller's links (see "MIDI learn")
+src/composables/usePwa.ts  Installing the app, offline use and updates, the page's side
+src/composables/usePhoneMode.ts  When phone mode is on (a phone held sideways), the upright hint
+src/composables/useProjectSync.ts  Keeps the settings and the project store in step (see "Saving")
+src/composables/useUndoHistory.ts  When to record an undo step, and applying undo/redo
+src/composables/useLfoVisual.ts  The LFO visualizer's frame clock
+src/composables/useDriftMotion.ts  Where Drift's Motion has the X/Y pad's dot, each frame
+src/composables/useFirstGenerate.ts  Whether Generate has been pressed in this browser (the hint)
+src/composables/usePlayhead.ts  The Melody Maker screen's playhead: where the bar is, each frame
+src/composables/useSampleRecorder.ts  Recording from the microphone (see "Sample a sound")
+src/composables/useTakeRecorder.ts  Record a take: arming, the bar it starts on, Stop's tail, the WAV
+src/composables/useMediaQuery.ts  A media query as a ref (Play and REC in the rail from 1200 px)
+src/assets/styles/       _bootstrap-custom.scss (the Bootstrap parts in use, then main.scss),
+                         and all global SCSS (themes are in _themes.scss, the buttons' look in
+                         _hardware.scss: see "Buttons" under Conventions). _sequencer.scss and
+                         _keyboard.scss are not built (main.scss doesn't load them)
+public/images/           Background textures/GIFs referenced from SCSS via ../images/
+                         (circleWave.gif and retroSpeaker.gif only from the unbuilt _sequencer.scss)
+public/manifest.json, public/icons/  The web app manifest and its icons (the sun from
+                         src/assets/eWaveLogo1.png: 192, 512, maskable 512, iPhone 180)
+scripts/render-drum-kit.mjs  Renders the Drums kit (run by hand; see "The Drums machine")
+scripts/drum-recipes.js  The recipes of the kit's sounds since PR 135, played in Chromium by it
+scripts/audition-quantum/  The quantum sounds' audition page (item 36): sources, the app's renders, candidates
+scripts/audition-duck-grains/  Item 39's audition page (Duck, Fine, Drops): the app's renders, the page
+scripts/audition-drift-sounds/  Item 41's audition page (Drift's sounds): the candidates, the app's renders, the page
+.github/workflows/deploy-studio2.yml  Builds `main` and uploads it to /studio2/ (see Deploy)
+.github/workflows/checks.yml  Type check, unit tests and browser tests (every PR, every deploy)
+src/**/*.test.ts         Unit tests (Vitest; vitest.config.js)
+e2e/app.spec.ts          Browser tests (Playwright; playwright.config.ts)
+```

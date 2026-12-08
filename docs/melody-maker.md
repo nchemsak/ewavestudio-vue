@@ -1,0 +1,163 @@
+# The Melody Maker
+
+The Melody Maker card: keys and scales, moving a pattern, Generate (melody or arpeggio) and its
+screen. Moved here from CLAUDE.md word for word (PR 164, the plan's item 47; only a note's
+pointer to text now in another file was changed). Read it before changing the Melody Maker, and
+update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
+
+## Melody Maker
+- `MelodyMaker.vue`, with its music theory in `src/lib/melody/theory.ts` (unit-tested).
+- **The card** (PR 76; option E2 after four rounds of mockups, the same size as before and as
+  tall in both modes; **no dropdowns**: the maintainer found a card of switches for every
+  choice "chaotic", so words went on steppers and only numbers stayed switches):
+  - **Generate** (PR 82, option A of three mockups: a bigger header cap and Generate beside
+    the switch were the others) is the card's last line, the card's width, a cap in the
+    accent's colours (as Play and Save) with the preset boxes' dice, naming what it makes:
+    "Generate melody" or "Generate arpeggio" (`.mm-gen-bar`; 34 px tall, 28 under 1200 px,
+    as tall as the switch row it replaced). From PR 76 to 81 it was a small dark cap in the
+    header, which a newcomer didn't see as the button to press. **Melody | Arpeggio** moved
+    up into the header in its place (`MelodyModeSwitch.vue`, a group named "Generate makes",
+    setting `melodyUi.mode`, which the card follows through `initialMode`). So the card is
+    the size it was. Until Generate is first pressed in this browser
+    (`useFirstGenerate.ts`, `localStorage` `mm-generated`, one flag for the desktop's and the
+    phone's card), the screen says "Press Generate" with what it would make ("for a melody in
+    A Minor", "for an arpeggio: Up · 1/16"), over a backdrop, with an arrow to the button (↓,
+    ↙ on a wide card), and the button glows (`.is-fresh`; neither moves with
+    `prefers-reduced-motion`). The phone's Key page has the same card and header.
+  - The **keyboard** as before, with the scale's notes lit on the keys (`inScale()`).
+  - **Scale** is a **stepper** (it starts on Minor since PR 87, on a fresh page and after File →
+    New, so the first Generate makes a melody; None gave every pad the key): ◂ and ▸ go to the neighbouring scale (round the ends), and a
+    click on the name (a small window with a ▾) opens the whole list with full names, as the
+    phone's Sound and Pattern do; Esc or a click elsewhere closes it (`openList`). The
+    arpeggio's **Pattern** and **Tones** are steppers too (their lists open upwards). Their
+    buttons are named "Scale: Minor", "Arp pattern: Up", "Arp tones: Chord". Notched knobs
+    were mocked up and turned down (you can't see the choices, and dragging to a scale moves
+    the pattern through the ones between).
+  - **Range** is **Narrow | Wide**, beside Scale, a melody's only. Low,
+    Mid and High went (the same two octaves an octave apart; Pattern Tools' Octave arrows do
+    that): Narrow is saved as `'mid'`, and `applySnapshot()` opens `'low'` and `'high'` as it.
+    **Narrow is the default** since PR 97 (a fresh page, File → New; it was Wide). With
+    Arpeggio, **Octaves (1 | 2 | 3) takes Range's place** beside Scale (PR 97): an arpeggio
+    builds its notes from the pads' whole range, starting on the key's root nearest the
+    middle of it, an octave lower at a time while its top wouldn't fit (`bakeArp()`). Until
+    then it took Range's octaves, so on Narrow 3 octaves came out as two. **Range and
+    Octaves share one box** (`.mm-span`, PR 102), the same share of the row in both modes, so
+    the Scale stepper keeps its width when the mode changes (it narrowed with Arpeggio:
+    "Octaves" and three caps took more room than Narrow | Wide). Moving Rate (1/8 | 1/16) into
+    Range's place was the other idea; it would have put the arpeggio's span away from the
+    melody's.
+  - **The screen** (`.mm-screen`, `src/lib/melody/roll.ts`, unit-tested): the pattern across
+    the bar, each step that's on at its pitch (log in Hz over the pads' 100–2000 Hz) in its
+    pad's colour, a dashed line for every octave of the key. It also shows what Generate would
+    do: with Melody, a band over the notes a melody can use (random, so the notes themselves
+    can't be drawn), which is what Narrow and Wide change; with Arpeggio, the notes it would
+    write as dashed outlines where they differ from the pattern (`bakeArp(true)` works them
+    out without writing them; the Random pattern is shuffled afresh on every Generate, so it
+    has none and the readout says "shuffled on Generate"). Readouts: the key and scale, and
+    the pool ("A2–G6 • 30 notes") or the pattern and rate.
+  - **While playing** (PR 80): a line crosses the screen where the bar is, and the hit it's in
+    glows (a white outline and a glow in its colour).
+    `usePlayhead.ts` reads the engine's `barPosition()` every frame into one reactive object,
+    `playView`, which `DrumSequencer` passes down and never reads (as `lfoView`); only
+    `RollPlayhead.vue` (the line) redraws every frame, and `playingHit` (a computed in
+    `MelodyMaker.vue`) changes only from hit to hit. The playhead runs 87.5 ms ahead of the
+    audio clock (`PAD_LEAD_S`), which is when the pads light (their step is scheduled up to
+    100 ms early), so the line reaches a note as its pad lights. With
+    `prefers-reduced-motion` there's no line, only the glow.
+  - **Each note is as long as it sounds** (PR 80; `rollSegments()` in `roll.ts`): Attack +
+    Decay at the tempo (`noteSteps`, from DrumSequencer; Decay alone with the envelope off),
+    cut where the next hit begins (the next bar's first one too), at least 0.35 of a step,
+    fading towards where its envelope ends (a gradient per hit, ids from `useId()`: the
+    phone's Melody Maker is a second one), so a cut note ends brighter. A note that rings past
+    the bar's end carries on from its start (`.mm-tail`, not `.mm-note`). A swung step starts
+    late, as it plays. Repeats are 2–4 segments, at the pitches the engine plays (stepping up
+    or down for Up / Down: `ratchetPitches()`). The voice itself isn't cut between steps (only
+    a repeat's hits are); the screen cuts so notes don't overlap.
+  - The **scale's dots** on the white keys are 9 px with a dark ring (PR 80: the LED's pale
+    green, 6 px, hardly showed on white), in a deeper shade of the LEDs' colour (the accent from
+    PR 80 to 92); the black keys keep the LED dot. **The key the pattern is in** is filled, a deep
+    shade of the LEDs' colour with a white letter, and pressed down (PR 125: PR 93's mint ring
+    hardly showed on a white key; before PR 93 it was filled with the pink wash), and a key
+    waiting for the bar has a pulsing ghost in the LEDs' colour. **The flat names** (PR 125):
+    the card's list of flat note names lacked E until then, so in a flat key (F, Bb, Eb…) E
+    read F, F read Gb and B had no name (the pool's readout); the names are `theory.ts`'s now
+    (`midiNoteName()`, `keyPrefersFlats()`, unit-tested).
+  - The chosen maker's panel (Melody | Arpeggio is in the header), both in one grid cell so
+    the card never changes height: Melody's note (what Generate does); the arpeggio's
+    Pattern and Tones steppers over Rate (1/8 | 1/16) and Skip (Octaves is beside Scale).
+    Then Generate.
+  - **Captions** only where the control doesn't explain itself: Key, Scale, Octaves (an
+    arpeggio's, beside Scale). Range,
+    Rate, Pattern and Tones have none (their names are tooltips and accessible names), so the
+    tones name themselves: Chord, 7th chord, Whole scale.
+  - A wide card (a tablet's Compose tab, from 640 px): the screen beside the keyboard, Scale
+    and the makers. Under 1200 px the screen is at least 110 px tall.
+  - **Compact** (PR 106, the `compact` prop; phone mode's Key page): the keyboard, Scale and
+    the maker's settings in a column, beside the screen with Generate under it (the `.mm-group`
+    is `display: contents` there), a tighter Scale row (so the arpeggio's Octaves 1 | 2 | 3
+    fit) and the Scale list in two columns, opening upwards over the keys: nothing scrolls at
+    568 × 320, the list open or not. **The keyboard takes the height left** (the plan's item
+    24), **as tall in both modes** (the plan's item 27: from item 24 a melody's keys were taller,
+    Melody's note left out and Scale level with Generate, and an arpeggio's screen shorter):
+    under Scale the maker's settings, Melody's note or the arpeggio's, in one cell as tall as the
+    arpeggio's, and the screen down to Generate on the right in both modes (white keys about
+    140 px tall at 390, 70 at 320). Until PR 106 the phone's card was the
+    wide one at 844 px (14 px too tall) and one column at 568 px (203 px too tall).
+- Clicking a key on its keyboard moves the whole pattern to that key, every pad (on or off)
+  by the same interval, the shorter way round (`shortestInterval()`: C → D up 2, C → A down 3,
+  a tritone up), so it's the same melody in the same register (`transposePitches()`). If that
+  would take a pad outside the pads' 100–2000 Hz, the whole pattern goes the other way round
+  when that fits, else that pad moves an octave. Then the key plays: its root in the octave
+  nearest the pattern (`nearestRootHz()` of `patternCenterHz()`), with the synth lane's sound,
+  not while the lane is muted (`auditionNote()` in `DrumSequencer.vue`; the click lets audio
+  start). People click the keyboard expecting a sound. While playing, the key waits for the
+  next bar instead (see "Changes at the bar"), and doesn't play (it would clash with the old
+  key still playing); the key it's in already plays at once.
+- Picking a scale moves each pad to the same degree of the new scale when both have as many
+  notes (minor → major: the 3rd, 6th and 7th go up a semitone), otherwise to the nearest note
+  of the new scale, the lower when two are as near (`remapScale()`). From "None", every pad
+  goes to the nearest scale note; to "None", nothing moves. Pads keep their fine tuning (their
+  cents off the nearest note) through both.
+- Only a person's choice moves pads: the component emits `key-chosen` and `scale-chosen` from
+  the click and the select; `key-root-change` and `key-scale-change` (from watchers, also when
+  a project loads, on undo and File → New) only record the setting (`onKeyRootChange()`).
+  A project or an undo step brings its own pads and key together (`synth.tuning`). A key click
+  is one undo step, pads and key together. (Before PR 39, a key change moved only the pads that
+  were off and still on the old default note.)
+- One Generate button (the card's last line since PR 82): a Melody / Arpeggio switch (in the
+  card's header since PR 82) (`mode`, saved as `random` or `arp`; the
+  Melody button read "Random" until PR 57, which clashed with the arpeggio's Random order).
+  Melody: random notes from the scale and range on the pads that are on, the first one gets
+  the key; with no scale, the key's note in the range's octaves, which the note under the
+  switch says. **You set the rhythm, Generate picks the notes** (PR 98): it fills only the
+  pads that are on, and with none on it fills all 16 and turns them on (`turnAllOn()` in
+  `smartGenerate()`; one undo step). Until PR 98 an **Active Pads Only** toggle (on by
+  default) could make it fill every pad, the ones that are off too, where nothing is heard; it
+  went, with `melody.activeOnly` (a project that has it keeps the field, and nothing reads it). The arpeggio's Pattern, Rate, Octaves
+  and Tones show only for Arpeggio. Melody's note and the arpeggio's settings sit in one grid
+  cell, the other hidden (`visibility`), so the card is as tall in both modes and the module
+  columns around it never move.
+- The arpeggio (PR 57; `bakeArp()` builds the notes, `src/lib/melody/arp.ts` lays them out,
+  unit-tested): **Rate places the notes**, as a hardware arpeggiator plays them: a note on
+  every step at 1/16, every other step at 1/8 (`arpSlots()`), and the steps
+  between go off (it emits `update:steps` with the pitches, one undo step). Before, Rate only
+  grouped the pads that were on (1/4: four pads in a row one note), and every pad still played.
+  An arpeggio sets its own rhythm. **Fitted to the bar** by
+  default: the cycle becomes a block of 2, 4, 8 or 16 notes, which divides the bar, carrying on
+  into the next octave when rising (a triad 1-3-5 → 1-3-5-8, a 7-note scale up to the octave),
+  the octave below when falling, round again otherwise (`arpSequence()`; notes kept in the pads'
+  range by octaves). Before, a triad's 3-note cycle ended mid-bar and jumped at the bar line.
+  **1/4 was dropped** (PR 71: four notes a bar sounded like a slow bassline, not an arpeggio);
+  a project saved with it gets 1/8 (`arpRateFrom()`). A 1/32 made from Repeats was turned
+  down: a pad's repeats only stay or climb the key's chord, so it would be right only for Up
+  or Down on chord tones, and each repeat is cut short where the next begins.
+  The Pattern list's Random (the chord's notes shuffled once) stays.
+- **Options on the card, no ⋯ menu** (PR 68; the menu was "Advanced Options", in the card's
+  header): each mode's panel ends with its toggle (a cap with an LED, `.mm-toggle`), in the
+  space that was empty at the card's bottom, so the card is as tall as before and the same in
+  both modes. Melody: **Active Pads Only** (removed in PR 98, see above). Arpeggio: **Skip**
+  (every other tone of the ladder, 1-5-3-7), saved (`melody.arpSkip`; older projects get
+  off). Tones has a third choice, **7th** (`'seventh'`: the 7th chord, 1-3-5-7; "7th chord"
+  wrapped in the narrow box), which replaced the menu's "7th on downbeats" (the 7th on every
+  beat sounded repetitive). Dropped: Free cycle (the cycle is always fitted to the bar),
+  Occasional octave hops (random, so chaotic) and the menu's Reset.

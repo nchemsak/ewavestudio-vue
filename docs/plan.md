@@ -1,0 +1,252 @@
+# The plan's later lists
+
+What comes after the December plan (v3), and every idea that is put off, a Maybe, turned down,
+not for now, dropped or on hold, with why. CLAUDE.md has the plan's rules and the items to do
+next. Moved here from CLAUDE.md word for word (PR 164, the plan's item 47; only a note's pointer
+to text now in another file was changed). Read it before proposing an idea or starting one of
+these (ask the maintainer first), and keep it up to date in the same PR. CLAUDE.md ("These
+notes, and docs/") lists the other files.
+
+## After the December plan: v3
+
+Then the launch (the maintainer's posts), and the break. **v3** (from about November 2027),
+chosen by the break's data: **A**, stay on the web and grow it; **B**, the same app in the App
+Store and Google Play (Capacitor; a Trusted Web Activity for Android; Apple turns down a plain
+wrapped website, guideline 4.2, so native touches: Files export, the share sheet, MIDI (iPads have
+no Web MIDI), background audio; test the audio in iOS's web view first; $99 a year for Apple,
+$25 once for Google); **C**, B with a kids edition of the Play view (the Kids category: no
+third-party analytics or ads, parental gates; GarageBand, Chrome Music Lab and Learning Synths are
+free); **D**, a native iPad app (Swift and AudioKit or JUCE, AUv3), only with clear demand from
+musicians. Claude's recommendation: A now; in v3 B if tablets and return visits show up, with C a
+mode and theme of the same app; D only with evidence. The engine is the asset: wrap it, don't
+rewrite it.
+
+## Put off
+
+Put off after PR 161 (the maintainer's call: not sure yet that 44 and 45 are worth it, and
+the upgrades later too; ask before starting one):
+
+44. **Load a sound from a file**: a file dropped (or picked) on the Sample strip or a Drums slot,
+    trimmed and kept as a recording is (a few seconds at most: it's saved in the project); offline,
+    any library. Instead of a dice that fetches random sounds from an online library (the
+    maintainer's idea): Freesound needs an API key, which would sit in the page, a limit (reported
+    as 2,000 requests a day a key) every visitor would share, and a server for the browser's
+    cross-site rules, which the app doesn't have; Openverse needs no key but has low anonymous
+    limits and mixed results (music, podcasts, word pronunciations) from other sites; only CC0 or
+    public domain is safe inside an exported track; random sounds can be anything; and the
+    installed app works offline. (The official API pages couldn't be read from Claude's session,
+    so check them first if it comes back.)
+45. **Import patterns** (File → Import patterns…): a saved project's (or a .json file's)
+    patterns A–D shown as small step rows in their pads' colours, as the rail draws them, a click
+    playing one on this project's sound; which go into which of this project's slots, and for
+    which machines (Synth, Bass, Drums). This project's tempo, swing, sounds and pedals stay
+    (patterns are steps, so they play at its tempo); **Move to this key** (on by default) moves
+    the Synth's and Bass's notes to its key and scale, as a key click does; **Bring its drum kit**
+    is optional (drum rows play whatever this project's Drums slots hold, so it brings the four
+    sounds and the recordings they use); Drift's bars optional. No change to the saved format.
+    Merging whole projects was turned down: whose sound, tempo and pedals would win, and a sound
+    per pattern would change the app's core (the engines switching sounds at bar lines, presets,
+    exports).
+26. **Major-version upgrades** (Vite 8, Pinia 4, Vitest 5; Playwright too, see "Commands"), each as
+    its own PR, last, or sooner if Vite 7 stops getting fixes or `npm audit` needs a new major.
+    TypeScript 7 waits until `vue-tsc` supports it.
+
+Put off after PR 93 (the maintainer's call: back to them after some of the items in CLAUDE.md's "Next"):
+- **Patterns A–D and the chain on the phone** (the maintainer's call after PR 109: later).
+  Phone mode plays and edits the slot showing, the chain plays while it's on, and its Export
+  audio has Play; the slots' caps, Copy and the chain's cells aren't on its pages. The saved
+  slots and chain need no change for it.
+- **Show it** (put off after PR 96, the maintainer's call: wanted, but back to them once the
+  features have settled; its signature, the tape pedal, was PR 90; the screen at rest, PR 94;
+  Sample a sound, PR 95). **Planned now** (the December plan, in CLAUDE.md): the Simple view as the
+  Play view (item 51), the launch and its Support link (item 56), a tour (item 57); the ten
+  lessons in v3. As they were put:
+  - **A Simple view on desktop.** Phone mode's layout (big pads, the Sound and Pattern
+    steppers, four knobs) on a computer, as Simple | Full in the top bar, remembered; the full
+    panel stays as it is.
+  - **Lessons.** A Learn item in the menu: about ten short lessons that light one control at a
+    time ("drag this point left: the hit gets darker"), built on the hint Generate has.
+  - **Launch free and measure; a tip jar.** Mostly the maintainer's: a short video, posts where
+    synth people gather and to the sites that cover free browser instruments. Claude's part: a
+    Support link in the gear menu, an analytics event for a visitor who comes back within a
+    week, and a first free pack of one-shots made with the app. Nothing is charged for.
+
+## Maybe
+
+Maybe (the maintainer's answer in the review, or earlier; ask before starting one):
+- **A bank of CC0 sounds** (after item 44; the brainstorm after PR 154): sounds by kind (vocal
+  chops, nature, textures, percussion), picked by the maintainer on an audition page, shipped with
+  the app and loaded on demand, a dice per kind: the random dice of the online-library idea
+  without the network, keys or licences.
+- **Eight pattern slots** (A–H, as many as the chain's cells), if gathering patterns from other
+  projects (item 45) wants more room than A–D.
+- **Kit export:** in Export audio, every lit pad as its own one-shot, and sixteen rolls of the
+  Sounds dice as sixteen one-shots.
+- **Slide and Tie per step** (a pad's ⋮ menu): Slide glides into the next note, Tie holds a
+  note through the next step. The Acid preset and the Bass machine want them. (The Bass machine
+  has both; the Synth's Slide is a row under its pads since item 42; its Tie was turned down:
+  its notes decay, there's nothing to hold.)
+- **Last step:** a pattern length of 1–16 (a marker dragged along the pads); 12 steps is 3/4.
+- **Word seed:** a word typed seeds both dice, so the same word always gives the same sound and
+  pattern; maybe four sliders that steer the roll (dark–bright, soft–hard, sparse–busy,
+  dry–wet).
+- **Evolve:** at each bar line one small thing changes (a note to its neighbour in the scale, a
+  velocity, a hit a step along); Keep writes what's heard into the pattern, Back returns.
+- **A wave that talks** ("Voice"): the saw through three vowel filters, a mini knob sweeping
+  A-E-I-O-U, an LFO target.
+- **Orbit:** the row of notes repeats every 5, 6 or 7 steps while the rhythm stays at 16.
+- **Strum** (Drift; after PR 132): a new chord's notes enter one after another, low to high,
+  over up to a beat. With Drift's slow fade-ins it would sound much like Attack.
+- **Tilt and shake** on the phone: tilt to sweep Tone, shake to roll the dice.
+- **From the quantum brainstorm (after PR 143):** sound moves per pattern for the Song dice (a
+  pattern turning PHONE on, sweeping a knob: a new kind of setting, in both engines and saving);
+  chance on the Synth's and Bass's steps; a gravity groove (the bar as a rubber-sheet grid,
+  masses making nearby steps late; swing one case of it); Orbital (a pattern maker from
+  hydrogen's orbitals, a cloud of dots measured into 16 pads); a Universe view (a full-screen
+  visualiser for a launch video: the chain folded into a square by a Moore curve, whose
+  quadrants are bars, beats and steps); Horizon (hold a button and the mix slows, drops and
+  freezes; live only, so with Record a take); half-life repeats (a roll speeding up like a
+  bouncing ball); **ψ** (after the audition, the maintainer unsure: a Schrödinger packet in a
+  double well, tunnelling back and forth, as a wave shape; Claude's advice was to drop it, or at
+  most render it once and load it into the Sample strip as a recording, with no new wave tile).
+  Dropped after the audition (item 36, the maintainer's call): **Spiral** (a frequency shift:
+  heard as a phaser), **Collider** (a ring modulator between machines) and **Chirp** (a kit sound).
+  Dropped: fractal melodies (Nørgård's series: no tonal goal), Coherence and
+  Collapse, entangled steps, interference between two patterns, Doppler, Singularity, Geodesic,
+  a Quantum section or fifth machine, a quantum theme, renaming controls, real quantum
+  hardware. Names not to use for a feature: Blackhole (Eventide), Entanglement (Dillon
+  Bastan's synth), Particle (Red Panda), Quantum (Waldorf).
+- **Octave arrows at the edges** (the maintainer isn't sure). `octaveShiftAllSkip()` moves each
+  pad on its own and skips those that would leave 100–2000 Hz, so a pattern near an edge gets
+  squashed (its intervals change); it also moves `globalOctaveOffset` when pads were skipped.
+  Proposed: all or nothing (if any pad can't move, none does), the arrow greyed out with a
+  title saying why; the phone's Octave ↓ / ↑ too; a unit test.
+
+## Turned down, decided, not now and dropped
+
+Turned down in the review after PR 85 (the maintainer's No): drawing a wave (a ninth tile whose
+cycle is drawn by hand); a slicer (a guitar or other live input chopped by the pattern); Rain
+(drops falling on the pads, a way to play Drift); describing a beat to an AI (it would need a
+paid server); a paid Pro unlock; a native app or a plugin (see "Not now"). Claude also advised
+against, and nobody asked for: a full visual overhaul, an arranger with a timeline, ads, a
+subscription, an AI model running in the browser, a webcam controller.
+
+Decided after PR 73 (the maintainer's call, "for now"): the Sound and Pattern presets stay in
+the transport card, and Step Fills and Humanize in Pattern Tools; they aren't gathered in one
+place. The transport's boxes replace everything (a starting point); Pattern Tools' buttons
+edit what's there. **Item 50 moves the presets** (the maintainer's idea after PR 162): each
+machine's into the section it changes, Sound presets to the Sound section, Pattern presets to
+the Step Sequencer; Step Fills and Humanize stay in Pattern Tools.
+
+Not now (looked into after PR 37):
+- **A smart TV app with a phone as the controller.** Casting a tab already shows the app on a
+  TV. A phone controlling a TV needs live messages between devices, which a static site on
+  shared hosting can only get from a third-party relay; TV browsers are slow and have no MIDI.
+  The same technology as the shared session ("jam", on hold below).
+- **A plugin for FL Studio** (VST3, or CLAP). A plugin is compiled software, and the browser's
+  Web Audio engine can't run inside FL Studio, so the engine would have to be rewritten: in C++
+  with JUCE (whose screens can stay web pages), or in Faust or Cmajor, which build a plugin and
+  a web version from one source. Months of work; the exports (loops, stems, MIDI, one-shots)
+  already bring the sounds into FL Studio.
+- **Apple's App Store.** $99 a year, a Mac (or a paid cloud build) to build it, Apple turns
+  down apps that are a wrapped website, iPhones have no Web MIDI (it would need native code),
+  and the silent switch mutes web audio unless handled. Google Play is the easier store
+  (below).
+- **Google Play** (on hold after phone mode, PR 45; moved here after PR 124, the maintainer's call, until the launch shows phone use): the PWA wrapped
+  as a Trusted Web Activity (PWABuilder or Bubblewrap; Web MIDI still works), a $25 developer
+  account, `/.well-known/assetlinks.json` on the main site, and for a new personal account a
+  closed test with 12 testers for 14 days first. The wrapped app could open in landscape.
+
+Dropped in PR 34 (the maintainer and Claude agreed): export stems by register (bass / top
+notes) or by wave, and "arrangement variations" (sparse, half-time, build, fill, wash, reverse
+swell, sub layer). One voice playing one pattern makes register stems of little use, and most
+variations take a few seconds in the app (edit, export, undo) or are plain DAW work.
+
+Dropped after PR 32 (the maintainer's call: not worth it for now): a stage view for TVs and an
+audio output picker (casting a tab already shows the page on a TV; the planned version, a
+visuals-only second window to cast while the sound stays local, so knob turns aren't heard
+late, isn't needed), and step probability and timing humanize (ratchets, from the same item,
+were built in PR 33).
+
+Dropped after PR 30 (the maintainer and Claude agreed they add little): playing the synth
+from the computer keyboard (the synth is played by its sequencer, as a DFAM is, and a MIDI
+keyboard already works), and a master limiter/compressor together with the drive's DC offset
+fix (the limiter came back in PR 114, for the machines: see "The output limiter"). The DC
+offset stays: the drive shaper's curve has an even number of points (1024), so
+silence maps to about −0.011 instead of 0, which reaches the speakers through the drive wet
+gain at about 0.004 with the default settings, in the live and export engines. It can't be
+heard, and the presets peak well below clipping (0.2–0.5), but measurements see it: the
+browser tests use `__swingOver` to ignore it. Found in PR 90: with the overdrive on, it also
+keeps the export's stems from adding up exactly (see "The tape pedal"); an odd-count curve would
+fix both.
+
+## On hold
+
+On hold (ask the maintainer before starting; put on hold after PR 33, "not now"):
+- **ESLint** (put off after PR 52, the maintainer's call), once ESLint and typescript-eslint
+  move to `minimatch` 11 (see "No linter yet"). Checked after PR 37: ESLint 10.14 and
+  typescript-eslint 8.72 still need `minimatch` 10, and `npm audit` reports 10 moderate
+  advisories for them.
+- **A second oscillator (VCO 2)** (put off after PR 52): as on the DFAM and Edge, its own
+  interval (a fifth, an octave, detuned) and level, maybe hard sync or VCO 1 → 2 FM; a card,
+  both engines, presets, the dice, saving. It must sound unlike the FM card's modulator, which
+  is already a second oscillator.
+- (A second 16-pad lane, put off after PR 52, is planned now as the machines, items 3–6.)
+- **Patch cables** (put off after PR 49: the maintainer wants to tweak the layout more first):
+  animated cables from the LFO to what it moves (Cutoff, the Pulse tile, the pads), swaying a
+  little, never over a control, still with `prefers-reduced-motion`. They depend on where
+  things sit.
+- **The logo** (skipped for now after PR 42, the maintainer's call; the last part of the
+  layout project, whose mockups, C1 layout, Sounds and Patterns, and spectrogram in the pads'
+  colours were PR 41): a new or more balanced logo, now that the preset boxes have settled. It
+  sits as a badge at the left end of the top bar for now, hidden on phones.
+- **MIDI keyboard latency** (put on hold after PR 37). The maintainer hears a delay between a
+  key on a MIDI keyboard and the sound (wired), even with Attack at its 1 ms minimum. Measured
+  after PR 37: the page handles a MIDI message within about 1 ms (2 ms at worst, while the
+  screen views draw), builds the note in about 0.3 ms and plays it 3 ms ahead. The rest is the
+  sound output. On the maintainer's Windows PC, Chrome reported a 10 ms buffer and 64 ms for
+  the sound device (`baseLatency`, `outputLatency`); asking for the smallest buffer
+  (`latencyHint: 0`) left the buffer at 10 ms (Chrome's minimum there) and the device at 56 ms,
+  8 ms less. So the output (the device, HDMI or a monitor's speakers, audio enhancements,
+  spatial sound, a maker's sound app) is the place to look; if it ever comes back: a Low
+  latency switch for the 8 ms (it takes effect after a reload, as Chrome sets its buffer when
+  audio starts) and a readout of the delay and of glitches (`AudioContext.playbackStats`). The
+  amp envelope's attack is an exponential ramp from −80 dB, so the 20 ms default sounds about
+  15 ms late; a linear or higher-starting ramp would sound at once.
+- **User-saved presets, and more built-in sounds** (the maintainer isn't sure they're needed,
+  after PR 37). A user preset could be the sound part of a snapshot (`soundKey()`'s parts) in
+  IndexedDB next to the projects; more built-in sounds as new sound features arrive (toms,
+  hats, organ and hollow sounds). Built-in patterns came with the layout (PR 41).
+- **MIDI clock sync and MIDI out** (from the "More MIDI" item, whose MIDI learn came in PR 36;
+  the maintainer isn't sure they're worth it). Clock sync would follow a DAW's or drum
+  machine's tempo and start/stop (the 25 ms scheduler would have to follow incoming clock
+  ticks, 24 a quarter note, which jitter); MIDI out would send the pattern's notes to another
+  synth, timed against the audio clock.
+- (Several patterns chained into a song: planned now, item 2.)
+- **32 steps, or per-lane lengths** (the export code's types already allow 32; "Last step", a
+  Maybe above, is the smaller version).
+- **Per-step parameter locks** (for example a different filter cutoff on each step). Each
+  note is built from scratch, so per-note settings (FM, unison, filter, envelopes, noise) can
+  vary per step. Delay and reverb are shared by every note, so per step they become send
+  amounts, not per-step effect settings; per-step drive would mean moving drive into each
+  note. UI idea: select a step with its settings dot, then the knobs you turn change that
+  step only. Build on velocity routing (PR 28).
+- **More sound sources, part 2:** plucked string (Karplus–Strong, which needs an
+  AudioWorklet: a `DelayNode` in a feedback loop can't be shorter than one render quantum, 128
+  samples, which caps the pitch around the F above middle C; AudioWorklets also run in the
+  `OfflineAudioContext` used for export), metallic (several square waves at odd ratios, as the
+  808 makes cymbals and cowbell) and struck (a click ringing tuned resonant filters).
+- The old drum-lane items (lanes through the pedals with pitch, decay and pan; custom samples
+  stored in the browser; drum kits; the export rendering only the synth lane; the sample paths
+  that depend on the trailing slash) are overtaken by the Drums machine (item 5), a send and a
+  stem per machine (item 4) and Sample a sound (PR 95). Still on hold from them: samples
+  loaded by drag-and-drop (planned now, item 44), and drum slots played by MIDI notes.
+- **Shared session ("jam"):** several people on one URL, for example one phone playing the
+  drum lanes and another the synth. It needs a realtime relay between devices; the site is
+  static files on shared hosting, so that means a third-party service (not decided yet).
+  Design: one device (a laptop, perhaps plugged into a TV) makes all the sound, and the
+  phones are remote controls that each show their own part, so network lag only delays when a
+  change takes effect, never the beat. Phones that each made the sound would drift apart and
+  flam. Also to decide: who can join (a room code), and what undo means with several people.
+  Share links (planned, above) would build part of it (the project packed into a compact
+  message).
