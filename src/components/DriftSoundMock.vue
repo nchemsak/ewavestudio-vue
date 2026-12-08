@@ -19,13 +19,13 @@
                 <!-- C: the fades on the swarm's own screen, dragged by their two grips -->
                 <ShapePad v-if="variant === 'c'" class="m52-big" :w="SW" :h="SH" title="Swarm" titleRight
                     :readout="`${swarmRead} · in ${barsText(drift.attack)}, out ${barsText(drift.release)}`"
-                    :handles="fadeHandles(SW, SH)" :active="grip" @start="fadeStart($event, SW, SH)" @move="fadeMove($event, SW)" @end="grip = ''">
-                    <line v-for="b in 10" :key="b" :x1="((b - 1) / FADE_BARS) * SW" y1="0" :x2="((b - 1) / FADE_BARS) * SW" :y2="SH" class="sp-axis" />
+                    :handles="fadeHandles(SW, SH, cRuler)" :active="grip" @start="fadeStart($event, SW, SH, cDragRuler)" @move="fadeMove($event, SW, cDragRuler)" @end="cEnd">
+                    <line v-for="(x, b) in cBarXs" :key="b" :x1="x" y1="0" :x2="x" :y2="SH" class="sp-axis" />
                     <defs>
-                        <linearGradient :id="`${uid}-cfade`" gradientUnits="userSpaceOnUse" x1="0" :x2="fadeEndX(SW)" y1="0" y2="0">
+                        <linearGradient :id="`${uid}-cfade`" gradientUnits="userSpaceOnUse" x1="0" :x2="fadeEndX(SW, cRuler)" y1="0" y2="0">
                             <stop offset="0" stop-color="#fff" stop-opacity="0.08" />
-                            <stop :offset="fadeStopsFixed.inEnd" stop-color="#fff" stop-opacity="1" />
-                            <stop :offset="fadeStopsFixed.outStart" stop-color="#fff" stop-opacity="1" />
+                            <stop :offset="cStops.inEnd" stop-color="#fff" stop-opacity="1" />
+                            <stop :offset="cStops.outStart" stop-color="#fff" stop-opacity="1" />
                             <stop offset="1" stop-color="#fff" stop-opacity="0.08" />
                         </linearGradient>
                         <mask :id="`${uid}-cmask`"><rect x="0" y="0" :width="SW" :height="SH" :fill="`url(#${uid}-cfade)`" /></mask>
@@ -33,7 +33,7 @@
                     <g :mask="`url(#${uid}-cmask)`">
                         <path v-for="(l, i) in bigLines" :key="i" :d="l.d" class="m52-voice" :style="{ stroke: `hsl(${l.hue} 85% 70%)`, strokeDasharray: dash }" />
                     </g>
-                    <path :d="fadePath(SW, SH)" class="sp-line m52-envline" />
+                    <path :d="fadePath(SW, SH, false, cRuler)" class="sp-line m52-envline" />
                 </ShapePad>
                 <div v-else class="sp-pad m52-scr" role="button" :aria-label="chord ? `Hear ${chord}` : 'Nothing held in this bar'" @click="emit('preview')">
                     <svg :viewBox="`0 0 ${VIEW_W} ${VIEW_H}`" preserveAspectRatio="none" aria-hidden="true">
@@ -253,7 +253,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue';
+import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
 import Knob from './Knob.vue';
 import DriftXYPad from './DriftXYPad.vue';
 import ShapePad, { nearestHandle, type PadPoint } from './ShapePad.vue';
@@ -296,38 +296,82 @@ const swarmRead = computed(() => {
     return `${d.voices} voices · drift ${pct(d.drift)} · ${waveText(d.wave).toLowerCase()} · ${d.particle > 0 ? `${GRAIN_NAMES[d.grain].toLowerCase()} ${pct(d.particle)}` : 'a wave'}`;
 });
 
-// ── Fades: a fixed scale of 9 bars (Attack up to 4, a bar held, Release up to 4), so a grip
-//    stays under the pointer as it's dragged ──
+// ── Fades: a ruler of 9 bars (Attack up to 4, a bar held, Release up to 4), so a grip stays
+//    under the pointer as it's dragged ──
 const FADE_BARS = 9;
 const FW = 200, FH = 60;     // the Fades card's screen
 const SW = 400, SH = 150;    // C's big screen
 const grip = ref('');
-const fadeEndX = (w: number) => ((props.drift.attack + 1 + props.drift.release) / FADE_BARS) * w;
-function fadeHandles(w: number, h: number) {
-    const a = (props.drift.attack / FADE_BARS) * w;
-    return [{ id: 'a', x: a, y: 8 }, { id: 'r', x: fadeEndX(w), y: h - 4 }];
+// A ruler: bars to x, and back
+type Ruler = { x: (bars: number, w: number) => number; bars: (x: number, w: number) => number };
+const linear = (n: number): Ruler => ({ x: (b, w) => (b / n) * w, bars: (x, w) => (x / w) * n });
+// The Synth's Envelope card's way (shapeViews.ts, timeX): fixed, with the square root of the time,
+// so a short sound takes more of the screen
+const ROOT: Ruler = {
+    x: (b, w) => Math.sqrt(Math.max(0, Math.min(b, FADE_BARS)) / FADE_BARS) * w,
+    bars: (x, w) => Math.max(0, x / w) ** 2 * FADE_BARS,
+};
+const NINE = linear(FADE_BARS);
+const total = () => props.drift.attack + 1 + props.drift.release;
+const fadeEndX = (w: number, r = NINE) => r.x(total(), w);
+function fadeHandles(w: number, h: number, r = NINE) {
+    return [{ id: 'a', x: Math.min(w, r.x(props.drift.attack, w)), y: 8 }, { id: 'r', x: Math.min(w, fadeEndX(w, r)), y: h - 4 }];
 }
-function fadePath(w: number, h: number, closed = false) {
+function fadePath(w: number, h: number, closed = false, r = NINE) {
     const top = 8, bottom = h - 4;
-    const a = (props.drift.attack / FADE_BARS) * w, hold = ((props.drift.attack + 1) / FADE_BARS) * w, end = fadeEndX(w);
+    const a = r.x(props.drift.attack, w), hold = r.x(props.drift.attack + 1, w), end = fadeEndX(w, r);
     const d = `M0 ${bottom} L${a.toFixed(1)} ${top} L${hold.toFixed(1)} ${top} L${end.toFixed(1)} ${bottom}`;
     return closed ? `${d} Z` : d;
 }
-const fadeStopsFixed = computed(() => {
-    const t = props.drift.attack + 1 + props.drift.release;
-    return { inEnd: props.drift.attack / t, outStart: (props.drift.attack + 1) / t };
-});
 const quarter = (x: number) => Math.round(x * 4) / 4;
-function fadeStart(p: PadPoint, w: number, h: number) {
-    grip.value = nearestHandle(fadeHandles(w, h), p);
+function fadeStart(p: PadPoint, w: number, h: number, r = NINE) {
+    grip.value = nearestHandle(fadeHandles(w, h, r), p);
 }
-function fadeMove(p: PadPoint, w: number) {
-    const bars = (p.x / w) * FADE_BARS;
+function fadeMove(p: PadPoint, w: number, r = NINE) {
+    const bars = r.bars(p.x, w);
     if (grip.value === 'a') props.drift.attack = Math.max(0.25, Math.min(4, quarter(bars)));
     else if (grip.value === 'r') props.drift.release = Math.max(0.25, Math.min(4, quarter(bars - props.drift.attack - 1)));
 }
-// C: the swarm's lines over the notes' time (Attack, a bar, Release) on the fixed scale
-const bigLines = computed(() => swarmLines(props.drift, props.notes, Math.max(24, fadeEndX(SW)), SH));
+// C's ruler, three ways to compare (?ruler=):
+// - fixed (the default): 9 bars, evenly.
+// - fit: stretched to the sound: 4, 6 or 9 bars, the smallest that leaves half a bar after it. A
+//   drag keeps the ruler it started on (the grip stays under the pointer; past the edge the
+//   readout still counts), and the ruler fits when you let go. Attack's and Release's knobs fit
+//   it at once. Each change slides over a quarter of a second.
+// - root: 9 bars, fixed, spaced as the Synth's Envelope card spaces time.
+const RULER = (() => { const r = new URLSearchParams(location.search).get('ruler'); return r === 'fit' || r === 'root' ? r : 'fixed'; })();
+const fitFor = (t: number) => (RULER !== 'fit' ? FADE_BARS : t <= 3.5 ? 4 : t <= 5.5 ? 6 : 9);
+const cTarget = ref(fitFor(total()));
+const cScale = ref(cTarget.value);
+let slide = 0;
+function slideTo(n: number) {
+    if (n === cTarget.value) return;
+    cTarget.value = n;
+    const from = cScale.value, t0 = performance.now();
+    cancelAnimationFrame(slide);
+    const step = (t: number) => {
+        const k = Math.min(1, (t - t0) / 250);
+        cScale.value = from + (n - from) * (1 - (1 - k) ** 3);
+        if (k < 1) slide = requestAnimationFrame(step);
+    };
+    slide = requestAnimationFrame(step);
+}
+watch(total, (t) => { if (!grip.value) slideTo(fitFor(t)); });
+function cEnd() {
+    grip.value = '';
+    slideTo(fitFor(total()));
+}
+onBeforeUnmount(() => cancelAnimationFrame(slide));
+const cRuler = computed<Ruler>(() => (RULER === 'root' ? ROOT : linear(cScale.value)));       // as drawn
+const cDragRuler = computed<Ruler>(() => (RULER === 'root' ? ROOT : linear(cTarget.value))); // as dragged
+const cBarXs = computed(() => Array.from({ length: Math.ceil(RULER === 'root' ? FADE_BARS : cScale.value) + 1 }, (_, b) => cRuler.value.x(b, SW)));
+// The swarm fades in and out under the line, where the line is
+const cStops = computed(() => {
+    const r = cRuler.value, end = r.x(total(), SW);
+    return { inEnd: r.x(props.drift.attack, SW) / end, outStart: r.x(props.drift.attack + 1, SW) / end };
+});
+// C: the swarm's lines over the notes' time (Attack, a bar, Release) on the ruler
+const bigLines = computed(() => swarmLines(props.drift, props.notes, Math.max(24, fadeEndX(SW, cRuler.value)), SH));
 
 // ── Chord: the voiced notes on a keyboard, C2 to B5 ──
 const KB_W = 280, KB_H = 70, KB_TOP = 34, LO = 36, HI = 83;
