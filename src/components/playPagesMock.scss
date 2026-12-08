@@ -997,4 +997,190 @@
         grid-template-rows: repeat(2, minmax(0, 1fr));
     }
 }
+
+/* ══ C, round 3: grouped (the maintainer on round 2: "still pretty spread out"): each group as
+   big as what's in it, its knobs bigger and close together; the room left over goes around the
+   groups, not between their parts ══ */
+
+/* Bass: Filter, Note and Mix as three groups side by side under the screen */
+.pg-c.pl-bass-sound {
+    --pg-knob: 60px;
+}
+.pg-c.pl-bass-sound .bs-knobcard {
+    display: grid !important;
+    grid-template-columns: repeat(3, auto);
+    justify-content: center;
+    align-items: stretch;
+    gap: var(--sp-3) !important;
+    padding: var(--sp-2) !important;
+}
+.pg-c.pl-bass-sound :is(.bs-kgroup, .pl-mix) {
+    flex: none;
+    display: grid;
+    grid-template-rows: auto auto;
+    justify-items: center;
+    align-content: center;
+    gap: var(--sp-1);
+    padding: var(--sp-2) var(--sp-4) var(--sp-3);
+}
+.pg-c.pl-bass-sound .bs-kcap {
+    width: auto;
+    justify-self: start;
+}
+.pg-c.pl-bass-sound .bs-kgrid {
+    grid-template-columns: repeat(3, auto);
+    gap: var(--sp-4);
+}
+.pg-c.pl-bass-sound .pl-mix .pl-mix-knobs {
+    gap: var(--sp-4);
+}
+.pg-c.pl-bass-sound .bs-kval {
+    font-size: var(--fs-2);
+}
+
+/* The Synth's Mod: the Noise row as tall as what's in it, the LFO's the rest; the LFO's knobs
+   bigger, its keys under them, in the middle of their column */
+.pg-c.pl-mod {
+    grid-template-rows: minmax(0, 1fr) auto;
+}
+.pg-c.pl-mod .lv-controls {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.pg-c.pl-mod .lfo-knobs .knob-wrapper {
+    width: 64px !important;
+}
+.pg-c.pl-mod .noise .pt-collapse-body {
+    padding: var(--sp-2) 0;
+}
+.pg-c.pl-mod .noise-main {
+    justify-content: start;
+    column-gap: var(--sp-5);
+}
+.pg-c.pl-mod .noise-main .knob-wrapper {
+    width: 60px !important;
+}
+.pg-c.pl-mod .mask-col {
+    max-width: 560px;
+}
+
+/* Bass's wave keys a key's height, the Sub knob under them, the three in the middle of their
+   column */
+.pg-c.pl-bass-sound .bs-tiles {
+    grid-template-rows: var(--row) var(--row) auto !important;
+    align-content: center;
+}
+.pg-c.pl-bass-sound .bs-subtile {
+    padding: var(--sp-2) 0;
+}
+
+/* Drift: its five groups as boxes the size of what's in them, in rows in the middle */
+.pg-c.pl-drift-sound {
+    --pg-knob: 60px;
+}
+.pg-c.pl-drift-sound .df-knobcard {
+    display: flex !important;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: center;
+    gap: var(--sp-3) !important;
+    padding: var(--sp-2) !important;
+}
+.pg-c.pl-drift-sound .df-kgroup {
+    flex: none;
+    display: grid;
+    grid-template-rows: auto auto;
+    justify-items: center;
+    align-content: center;
+    gap: var(--sp-1);
+    padding: var(--sp-2) var(--sp-4) var(--sp-3);
+}
+.pg-c.pl-drift-sound .df-kcap {
+    width: auto;
+    justify-self: start;
+}
+.pg-c.pl-drift-sound .df-kgrid {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    gap: var(--sp-4);
+}
+.pg-c.pl-drift-sound .df-chord {
+    grid-template-rows: auto auto auto;
+}
+.pg-c.pl-drift-sound .df-chord .sp-keys {
+    width: 100%;
+    min-width: 260px;
+}
+.pg-c.pl-drift-sound .df-chord .sp-key {
+    height: var(--touch);
+}
+.pg-c.pl-drift-sound .pl-dfmix {
+    grid-template-columns: auto auto;
+    grid-template-rows: auto auto;
+}
+.pg-c.pl-drift-sound .pl-dfmix .df-kcap {
+    grid-column: 1 / -1;
+}
+.pg-c.pl-drift-sound .pl-dfmix .pl-mix-knobs {
+    gap: var(--sp-4);
+}
+
+/* Drift's Mod: the X/Y pad square, Motion and Pulse together beside it, the two in the middle */
+.pg-c.pg-driftmod .dm-page {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--sp-3);
+}
+.pg-c.pg-driftmod .dm-xy {
+    height: min(100%, 460px);
+    aspect-ratio: 1;
+}
+.pg-c.pg-driftmod .dm-side {
+    align-content: center;
+    gap: var(--sp-3);
+    height: auto;
+}
+.pg-c.pg-driftmod .dm-depth .knob-wrapper {
+    width: 44px !important;
+}
+
+/* Key: the Melody Maker as tall as its keyboard and settings (the screen beside them as tall) */
+.pg-c.pg-key-page {
+    grid-template-rows: auto;
+}
+.pg-c.pg-key-page .melody-maker.is-compact > .mm-card {
+    grid-template-rows: auto auto auto auto;
+}
+.pg-c.pg-key-page .mm-screen {
+    min-height: 0;
+}
+
+/* The pedals: knobs 60 px; with REV and PHONE left to the Full view, TONE and TAPE | VINYL in the
+   middle of their row, so nothing looks missing */
+.pg-c.pg-fx {
+    --pg-knob: 60px;
+}
+.pg.pg-fx .reverb-pedal .knob-cell.tone,
+.pg.pg-fx .tape-pedal.is-pedal .panel-top > .mode-switch:not(.phone-switch) {
+    grid-column: 1 / -1;
+    justify-self: center;
+}
+
+/* Upright: the pedals two by two, which fills the page better than a row of four */
+@media (orientation: portrait) {
+    .pg.pg-fx:not(.pg-b) {
+        grid-template-columns: repeat(2, minmax(0, 220px)) !important;
+        gap: var(--sp-4) var(--sp-5) !important;
+    }
+}
+
+/* On a big screen (the computer's Simple): every page's contents at most 1100 × 720, in the middle
+   of the page, as on a tablet; the Pads page still fills its frame */
+.pl-page:has(> .pg-c) {
+    display: grid;
+    grid-template-columns: minmax(0, 1100px);
+    grid-template-rows: minmax(0, 720px);
+    place-content: center;
+}
 }
