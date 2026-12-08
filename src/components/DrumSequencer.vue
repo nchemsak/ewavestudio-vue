@@ -524,7 +524,7 @@
 			</div>
 
 			<!-- Sound: three rows, each filled edge to edge -->
-			<section id="sound-panel" class="ds-section ds-sound" aria-labelledby="sound-title" :data-bass="bassChosen ? '' : undefined" :data-drums="drumsChosen ? '' : undefined" :data-drift="driftChosen ? '' : undefined">
+			<section id="sound-panel" class="ds-section ds-sound" aria-labelledby="sound-title" :data-bass="bassChosen ? '' : undefined" :data-drums="drumsChosen ? '' : undefined" :data-drift="driftChosen ? '' : undefined" :data-mock52="driftChosen && mock52 ? mock52 : undefined">
 				<div class="ds-sound-head">
 					<h2 id="sound-title" class="ds-section-title">Sound<span class="ds-which"> · {{ machineName }}</span></h2>
 					<!-- The machine's Sound presets (item 50): a stepper and its dice -->
@@ -552,8 +552,11 @@
 					 mounted (v-show) so MIDI learn sees its knobs -->
 				<!-- The Drift machine's: the X/Y pad, the swarm's screen, its knobs. Kept mounted (v-show) so
 					 MIDI learn sees its knobs -->
-				<DriftSound v-show="driftChosen" :drift="drift" :notes="driftNotes" :bar="driftPick" :chord="driftLabels[driftPick] ?? ''"
+				<DriftSound v-show="driftChosen && !mock52" :drift="drift" :notes="driftNotes" :bar="driftPick" :chord="driftLabels[driftPick] ?? ''"
 					:motionView="driftMotionView" :slotName="SLOT_NAMES[currentSlot]" @preview="previewDrift()" />
+				<!-- Item 52's mockups (?mock52=a|b|c; the branch only) -->
+				<DriftSoundMock v-if="mock52 && driftChosen" :variant="mock52" :drift="drift" :notes="driftNotes" :bar="driftPick" :chord="driftLabels[driftPick] ?? ''"
+					:motionView="driftMotionView" :slotName="SLOT_NAMES[currentSlot]" :kickRow="drums.rows[0]" :tempo="tempo" @preview="previewDrift()" />
 				<DrumSound v-show="drumsChosen" :drums="drums" :kit="drumKit" :picked="drumPick" :playing="isPlaying"
 					@preview="previewDrum" @preview-sound="previewDrumSound" />
 				<!-- The Bass machine's: wave tiles and Sub, its screen, its knobs; the pedals stay (the Effects card) -->
@@ -878,6 +881,9 @@ import DrumPads from './DrumPads.vue';
 import DrumSound from './DrumSound.vue';
 import DriftPads from './DriftPads.vue';
 import DriftSound from './DriftSound.vue';
+import DriftSoundMock from './DriftSoundMock.vue';
+// Item 52's mockups: Drift's Sound section from the Synth's cards' parts (?mock52=a|b|c)
+const mock52 = (() => { const m = new URLSearchParams(location.search).get('mock52') ?? ''; return ['a', 'b', 'c'].includes(m) ? m : ''; })();
 import { motionLoopBars } from '../audio/driftMotion';
 import { createDrift, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
 import { anySolo, createMix, dry, heard, type MachineId } from '../lib/machines/mix';
