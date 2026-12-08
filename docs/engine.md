@@ -107,8 +107,8 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   frequency itself stays at the note's pitch. The offset is picked once per note
   (`pitchEnvStartCents`), so unison voices sweep together. Amount 0 (the default) is off.
   In the panel, Amount is one bipolar knob (−48…+48): right of centre is mode `up` (starts
-  above, drops), left is `down`; the **Random** toggle (labelled RND until PR 74, which could
-  be read as "Round") is `random`. Saved as before: `semitones` (0–48)
+  above, drops), left is `down`; the **Scatter** toggle (Random until item 50, labelled RND until PR 74,
+  which could be read as "Round") is `random`. Saved as before: `semitones` (0–48)
   and `mode`.
 - Waves (`waves.ts`, shared by both engines): `createVoiceSource()` builds each voice's
   source; the engines set its `osc` (frequency, detune, FM, LFO pitch) and connect its `output`

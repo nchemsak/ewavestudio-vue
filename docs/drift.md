@@ -359,7 +359,8 @@ docs/") lists the other files.
   before: nothing held, the factory sound; File → New the same. Not a sound setting: presets
   don't touch it. Share links include it. Undo covers it.
 - **Drift sounds and Progressions** (PR 123, part 2; `src/lib/machines/driftPresets.ts`,
-  unit-tested): while Drift is shown the transport's boxes are **Sound presets · Drift**
+  unit-tested): while Drift is shown the headers' steppers (the transport's boxes until item 50,
+  see "Sounds and Patterns") are **Sound presets · Drift**
   (Strings, Haze, Glass, Tide, Pump, Trance, and a dice "Random Drift sound"; "Drift sounds" until
   item 38) and the progressions, **Pattern presets · Drift** (Hold, Rise, Fall, Sway, Wander,
   Circle, and "Random Drift pattern"; "Progressions" and "Random progression" until item 38: a

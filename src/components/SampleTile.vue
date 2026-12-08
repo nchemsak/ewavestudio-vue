@@ -6,7 +6,7 @@
      says what it's doing and shows the input's level. A strip under the wave tiles (PR 95,
      option B of two mockups; A was a tall tile beside Random, which made the tiles narrower).
      At its right end (PR 100): a dice badge, as the wave tiles have, shown once there's a
-     recording, so Random can mix the recording in; and Length, a mini knob: how much of the
+     recording, so Random can mix the recording in (a tick box since item 50, as theirs); and Length, a mini knob: how much of the
      recording the pads play (Full, the default, all of it; less, that share of it, fading).
      Item 38: the picture plays the recording, as a picture of a sound does everywhere else (the
      Drums slots, Keep as drum, Bass's screen, Drift's swarm): as recorded (the pads' A3), Length
@@ -50,16 +50,10 @@
             <span v-if="busy" class="st-meter" aria-hidden="true"><i :style="{ transform: `scaleX(${meter})` }" /></span>
         </button>
 
-        <span v-if="hasSample" class="dice-badge st-dice" :class="{ on: randomIncluded, m50: !!mock50 }" role="switch"
+        <span v-if="hasSample" class="mix-tick st-tick" :class="{ on: randomIncluded }" role="switch"
             :aria-checked="randomIncluded ? 'true' : 'false'" :aria-label="diceAria" :title="diceAria" tabindex="0"
             @click.stop.prevent="toggleDice" @keydown.space.stop.prevent="toggleDice" @keydown.enter.stop.prevent="toggleDice">
-            <svg v-if="mock50" class="m50-tick" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 12.5 10.5 17 18 8" /></svg>
-            <svg v-else viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
-                <circle cx="8" cy="8" r="1.6" />
-                <circle cx="12" cy="12" r="1.6" />
-                <circle cx="16" cy="16" r="1.6" />
-            </svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 12.5 10.5 17 18 8" /></svg>
         </span>
 
         <div class="st-length">
@@ -74,7 +68,6 @@
 </template>
 
 <script setup lang="ts">
-import { mock50 } from '../lib/mock50';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import Knob from './Knob.vue';
 import { decodeSample, sampleSeconds, SAMPLE_LENGTH_MIN, type SampleData } from '../audio/sample';
@@ -86,7 +79,7 @@ const props = defineProps<{
     level: number;     // the input's level while recording, 0..1
     lit: boolean;      // every pad plays the recording
     length: number;    // how much of it plays, 0.05–1 (v-model:length)
-    randomIncluded: boolean; // Random may pick it (its dice badge)
+    randomIncluded: boolean; // Random may pick it (its tick box)
     playing?: boolean; // the sequencer plays: the picture doesn't (its title says so)
 }>();
 const emit = defineEmits<{
@@ -182,7 +175,7 @@ const picPath = computed(() => {
     gap: 10px;
     width: 100%;
     height: 100%;
-    /* room for REC on the left, the dice and Length on the right */
+    /* room for REC on the left, the tick box and Length on the right */
     padding: 3px 66px 3px 40px;
     border: 0;
     border-radius: 10px;
@@ -286,17 +279,17 @@ const picPath = computed(() => {
     fill: rgb(0 0 0 / .55);
 }
 
-/* The dice badge (as the wave tiles', WaveButton.vue) and Length, at the strip's right end */
-.st-dice {
+/* The tick box (as the wave tiles', WaveButton.vue) and Length, at the strip's right end */
+.st-tick {
     position: absolute;
-    right: 38px;
+    right: 41px;
     top: 50%;
-    width: 22px;
-    height: 22px;
-    margin-top: -11px;
-    border-radius: 8px;
+    width: 16px;
+    height: 16px;
+    margin-top: -8px;
+    border-radius: 4px;
     background: color-mix(in oklab, var(--pt-surface-2), transparent 10%);
-    border: 1px solid color-mix(in oklab, var(--pt-btn-border), transparent 65%);
+    border: 1px solid color-mix(in oklab, var(--pt-btn-border), transparent 55%);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -304,31 +297,30 @@ const picPath = computed(() => {
     z-index: 1;
 }
 
-.st-dice svg {
-    width: 16px;
-    height: 16px;
+.st-tick svg {
+    width: 14px;
+    height: 14px;
 }
 
-.st-dice svg rect {
+.st-tick polyline {
     fill: none;
-    stroke: color-mix(in oklab, var(--pt-text) 90%, transparent);
-    stroke-width: 1.6px;
+    stroke: var(--hw-led, #5dffb0);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
 }
 
-.st-dice svg circle {
-    fill: var(--pt-surface-1);
-}
-
-.st-dice.on {
+.st-tick.on {
     background: color-mix(in oklab, var(--hw-led), transparent 88%);
     border-color: color-mix(in oklab, var(--hw-led), transparent 50%);
 }
 
-.st-dice.on svg circle {
-    fill: color-mix(in oklab, var(--pt-text) 92%, transparent);
+.st-tick.on polyline {
+    opacity: 1;
 }
 
-.st-dice:focus-visible {
+.st-tick:focus-visible {
     outline: 2px solid hsl(var(--pt-accent) 80% 60%);
     outline-offset: 2px;
 }
@@ -406,23 +398,4 @@ const picPath = computed(() => {
     background: #ff6b6b;
     transform-origin: left;
 }
-
-/* MOCKUP (item 50): the badge as a tick box, lit (the LEDs' colour) while in Random's mix */
-.dice-badge.m50 {
-    width: 16px;
-    height: 16px;
-    border-radius: 4px;
-    top: 7px;
-    right: 7px;
-}
-.dice-badge.m50 .m50-tick { width: 14px; height: 14px; }
-.dice-badge.m50 .m50-tick polyline {
-    fill: none;
-    stroke: var(--hw-led, #5dffb0);
-    stroke-width: 3;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    opacity: 0;
-}
-.dice-badge.m50.on .m50-tick polyline { opacity: 1; }
 </style>

@@ -95,12 +95,13 @@ lists the other files.
   **every row**; the octave arrows are greyed out (`noOctave`). **The Melody Maker is dimmed**
   (inert) with a note: "The Melody Maker works on Rhythm and Bass: pick one in the rail."
 - **Drum kits and Drum patterns** (PR 120, part 2; `src/lib/machines/drumPresets.ts`,
-  unit-tested): while Drums is shown the transport's boxes are the kits, **Sound presets ·
+  unit-tested): while Drums is shown the headers' steppers (the transport's boxes until item 50,
+  see "Sounds and Patterns") are the kits, **Sound presets ·
   Drums** (Kit, Sub, Deep, Tin, Boom, Dub, and a dice "Random Drums sound"; "Drum kits" and
   "Random kit" until item 38) and **Pattern presets · Drums** (Four, Backbeat, Halftime, Breaks,
   Electro, Follow, and "Random Drums pattern"; "Drum patterns" until item 38). A kit sets the four slots' sounds (the
   frozen kit's only), Tune, Decay and Level, never the slots' mutes, the kept sounds or the
-  rows (`kitSlots()`); **Kit** is the factory kit, so a fresh page lights it. A pattern sets the
+  rows (`kitSlots()`); **Kit** is the factory kit, so a fresh page names it. A pattern sets the
   four rows only (`drumRowsFrom()`: per row its hits, a step and a velocity, and since item 49 a
   hit's variations: `DrumHit`'s repeats, ghost and every; never a chance). One undo step
   each; a button is lit while the slots or rows are exactly the preset's (`drumKitKey()`,

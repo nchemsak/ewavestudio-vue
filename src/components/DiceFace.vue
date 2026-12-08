@@ -1,9 +1,10 @@
 <!-- src/components/DiceFace.vue -->
-<!-- MOCKUP (item 50, ?mock50): the one look for every dice. An ivory die with pips, ringed in the
-     accent (PR 93: the accent is for what makes something), tumbling when rolled: it hops and
-     turns a quarter at a time, showing a new face each turn, and lands on a face other than the
-     one it showed (the Random wave tile's roll, PR 85). Only the picture: the button round it is
-     the caller's. `rolls` going up starts a roll. -->
+<!-- The die (item 50): one look for every dice in the app, and nothing that isn't a dice looks
+     like one. An ivory die with pips, ringed in the theme's accent (PR 93: the accent is for what
+     makes something), tumbling when rolled: it hops and turns a quarter at a time, showing a new
+     face each turn, and lands on a face other than the one it showed (the Random wave tile's
+     roll, PR 85). Only the picture: the button round it is the caller's, and `rolls` going up
+     starts a roll (or call roll()). No tumble under reduced motion. -->
 <template>
     <span class="dice" :class="{ tumble }" :style="{ '--d': `${size}px` }" aria-hidden="true" @animationend="tumble = false">
         <svg viewBox="0 0 24 24">

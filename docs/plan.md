@@ -131,12 +131,16 @@ paid server); a paid Pro unlock; a native app or a plugin (see "Not now"). Claud
 against, and nobody asked for: a full visual overhaul, an arranger with a timeline, ads, a
 subscription, an AI model running in the browser, a webcam controller.
 
-Decided after PR 73 (the maintainer's call, "for now"): the Sound and Pattern presets stay in
-the transport card, and Step Fills and Humanize in Pattern Tools; they aren't gathered in one
-place. The transport's boxes replace everything (a starting point); Pattern Tools' buttons
-edit what's there. **Item 50 moves the presets** (the maintainer's idea after PR 162): each
-machine's into the section it changes, Sound presets to the Sound section, Pattern presets to
-the Step Sequencer; Step Fills and Humanize stay in Pattern Tools.
+Decided in item 50 (the maintainer's idea after PR 162, option A of three mockups; it replaces
+"Decided after PR 73", which kept the presets in the transport card "for now"): **the presets go
+where they act**, each machine's Sound presets in the Sound section's header and its Pattern
+presets in the Step Sequencer's, a stepper with its dice (see "Sounds and Patterns"); Step
+Fills and Humanize stay in Pattern Tools (they edit what's there; a preset replaces it), not
+gathered with them. The transport keeps what's global (Tempo, Swing, Volume) and the display;
+Roll a song sits between REC and Play. **Only dice roll**: the other "Random"s became Scatter,
+Shuffle, dice or tick boxes (see "The die"). The mockups' other two: B, the presets as boxes
+in each header's right end with Roll a song as a bigger die in the transport; C, the steppers
+with the dice under the title and a Roll a song strip across the transport.
 
 Not now (looked into after PR 37):
 - **A smart TV app with a phone as the controller.** Casting a tab already shows the app on a

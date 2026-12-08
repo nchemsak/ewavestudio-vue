@@ -187,9 +187,25 @@ const hitCanvas = (page: Page) => envelopeCard(page).locator('canvas.env-hit');
 const hitCaption = (page: Page) => envelopeCard(page).locator('.visually-hidden');
 // The machine rail (PR 108), where the big screen was
 const rail = (page: Page) => page.locator('.machine-rail');
-// The two preset boxes in the transport card
+// Each machine's presets (item 50; two boxes of buttons in the transport card until then): a
+// stepper in the header of the section they change, Sound's or the Step Sequencer's (◂ name ▸,
+// the name opening the list), its dice beside it
 const soundsBox = (page: Page) => page.getByRole('group', { name: 'Sound presets · Synth', exact: true });
 const patternsBox = (page: Page) => page.getByRole('group', { name: 'Pattern presets · Synth', exact: true });
+// A preset picked from its stepper's list
+async function pick(box: Locator, label: string) {
+	await box.getByRole('button', { name: /^(Sound|Pattern): / }).click();
+	await box.getByRole('option', { name: label, exact: true }).click();
+}
+// What the stepper names: the preset the sound or pattern matches, "Rolled" after a dice, or "—"
+const shown = (box: Locator) => box.locator('.ps-val');
+// The names in a stepper's list (it opens, and closes again)
+async function listed(box: Locator) {
+	await box.getByRole('button', { name: /^(Sound|Pattern): / }).click();
+	const names = (await box.getByRole('option').allTextContents()).map((t) => t.trim());
+	await box.page().keyboard.press('Escape');
+	return names;
+}
 
 let problems: string[] = [];
 
@@ -538,7 +554,7 @@ test('the hit is drawn behind the Envelope card\'s curve, redrawn as the sound c
 	await turnOnPads(page, [0, 8]);
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	const playing = await drawn();
-	await page.locator('.transport-card').getByRole('button', { name: 'Bell', exact: true }).click();
+	await pick(soundsBox(page), 'Bell');
 	await expect(caption).toHaveText(/^Hit: A3 Glass, [\d.]+ s, peak/); // the long ring of its reverb
 	await expect.poll(drawn).not.toBe(playing);
 	await expect(hitCanvas(page)).toBeVisible();
@@ -918,7 +934,7 @@ test('PR 125: File → Open\'s list stays open for a mouse heading to it diagona
 
 test('PR 125: the note badge names the written notes, steady with FM and unison on; Drift shows its chord', async ({ page }) => {
 	const badge = page.locator('.ds-compose .note-badge');
-	await patternsBox(page).getByRole('button', { name: 'Bassline', exact: true }).click();
+	await pick(patternsBox(page), 'Bassline');
 	// FM and unison bend and smear what's heard; the badge names what's written
 	await page.getByRole('switch', { name: 'FM' }).click();
 	await page.getByRole('switch', { name: 'Unison' }).click();
@@ -937,7 +953,7 @@ test('PR 125: the note badge names the written notes, steady with FM and unison 
 	await expect(badge).not.toContainText('¢');
 	// Drift shown: the chord playing
 	await page.getByRole('button', { name: 'Show Drift' }).click();
-	await page.getByRole('group', { name: 'Pattern presets · Drift', exact: true }).getByRole('button', { name: 'Rise', exact: true }).click();
+	await pick(page.getByRole('group', { name: 'Pattern presets · Drift', exact: true }), 'Rise');
 	await expect(badge).toHaveText(/^(Am|C|Em|G)$/, { timeout: 5000 });
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 	await expect(badge).not.toHaveClass(/\bon\b/, { timeout: 4000 });
@@ -1943,11 +1959,9 @@ test("the first visit opens a starter beat; File → New stays empty; no drum sa
 	await first.goto('./');
 	await expect(pads(first)).toHaveCount(16);
 
-	// A built-in sound and a built-in pattern, their buttons lit
-	await expect(soundsBox(first).getByRole('button', { pressed: true })).toHaveCount(1);
-	await expect(patternsBox(first).getByRole('button', { pressed: true })).toHaveCount(1);
-	const sound = (await soundsBox(first).getByRole('button', { pressed: true }).textContent())!.trim();
-	const pattern = (await patternsBox(first).getByRole('button', { pressed: true }).textContent())!.trim();
+	// A built-in sound and a built-in pattern, their steppers naming them
+	const sound = (await shown(soundsBox(first)).textContent())!.trim();
+	const pattern = (await shown(patternsBox(first)).textContent())!.trim();
 	expect(PRESETS.map((p) => p.label)).toContain(sound);
 	expect(PATTERNS.map((p) => p.label)).toContain(pattern);
 	expect(await first.locator('.pad-row .padTEST.selected').count()).toBeGreaterThan(0);
@@ -2179,7 +2193,7 @@ test('the pitch envelope sweeps each note down from Amount, and short decays are
 	expect(late).toBeLessThan(0.5);
 	expect(early).toBeGreaterThan(late * 3);
 
-	// Left of centre starts below and rises (saved as mode 'down'); Random (RND until PR 74) is mode 'random', and
+	// Left of centre starts below and rises (saved as mode 'down'); Scatter (Random until item 50) is mode 'random', and
 	// turning it off goes back to the knob's side
 	const pitchEnv = async () =>
 		JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.synth.pitchEnv;
@@ -2188,8 +2202,9 @@ test('the pitch envelope sweeps each note down from Amount, and short decays are
 	for (let i = 0; i < 36; i++) await page.keyboard.press('ArrowDown');
 	await expect(amount).toHaveAttribute('aria-valuenow', '-12');
 	expect(await pitchEnv()).toMatchObject({ semitones: 12, mode: 'down' });
-	const rnd = card.getByRole('button', { name: 'Random sweep' });
-	await expect(rnd).toHaveText('Random'); // spelled out (PR 74): RND could be read as Round
+	// Scatter since item 50 (only dice roll): Random until then, RND until PR 74
+	const rnd = card.getByRole('button', { name: 'Scatter', exact: true });
+	await expect(rnd).toHaveText('Scatter');
 	await rnd.click();
 	await expect(rnd).toHaveAttribute('aria-pressed', 'true');
 	expect(await pitchEnv()).toMatchObject({ semitones: 12, mode: 'random' });
@@ -3038,7 +3053,7 @@ test('the tape pedal: its noise is a stem of its own and the stems still add up;
 	// Not the overdrive: its curve turns silence into a small steady offset, which Chrome
 	// renders differently from one render to the next (on main too), so with it on the stems
 	// miss the mix by that much
-	await soundsBox(page).getByRole('button', { name: 'Pizz', exact: true }).click();
+	await pick(soundsBox(page), 'Pizz');
 	await page.getByRole('button', { name: 'Toggle noise' }).click();
 	await page.locator('.fx .footswitch').nth(0).click();
 
@@ -3399,7 +3414,7 @@ test('the tape pedal: on the panel, saved, one undo step a change, reset by File
 	await expect(footswitch).toHaveAttribute('aria-pressed', 'true');
 
 	// A sound preset starts from the factory sound: the pedal goes off
-	await soundsBox(page).getByRole('button', { name: 'Keys', exact: true }).click();
+	await pick(soundsBox(page), 'Keys');
 	await expect(footswitch).toHaveAttribute('aria-pressed', 'false');
 	// And File → New
 	await footswitch.click();
@@ -3581,20 +3596,21 @@ test("the Noise card's Accents puts noise on the pattern's loudest hits; Halftim
 
 	// Tresillo's accents are its first and fifth hits (steps 1 and 9), where Backbeat's 5 and 13
 	// had no hit at all
-	await patternsBox(page).getByRole('button', { name: 'Tresillo', exact: true }).click();
+	await pick(patternsBox(page), 'Tresillo');
 	await card.getByRole('button', { name: 'Accents' }).click();
 	expect(marked((await saved()).synth.noise.mask)).toEqual([0, 8]);
 
 	// The new patterns: Breaks' snares (an octave up) on beats 2 and 4, Halftime's on beat 3;
 	// Accents follows them
 	for (const [name, accents] of [['Breaks', [0, 4, 12]], ['Halftime', [0, 8]]] as const) {
-		await patternsBox(page).getByRole('button', { name, exact: true }).click();
-		await expect(patternsBox(page).getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');
+		await pick(patternsBox(page), name);
+		await expect(shown(patternsBox(page))).toHaveText(name);
 		await card.getByRole('button', { name: 'Accents' }).click();
 		expect(marked((await saved()).synth.noise.mask), name).toEqual(accents);
 	}
-	await expect(patternsBox(page).getByRole('button', { name: 'Offbeat' })).toHaveCount(0);
-	await expect(patternsBox(page).getByRole('button', { name: 'Broken' })).toHaveCount(0);
+	await patternsBox(page).getByRole('button', { name: /^Pattern: / }).click();
+	await expect(patternsBox(page).getByRole('option', { name: 'Offbeat' })).toHaveCount(0);
+	await expect(patternsBox(page).getByRole('option', { name: 'Broken' })).toHaveCount(0);
 });
 
 test("a Noise pad button turns the card on; Backbeat and Offbeats, with a note when their steps are off", async ({ page }) => {
@@ -3919,9 +3935,12 @@ const valueAt = (o: any, path: string) => path.split('.').reduce((v, k) => v?.[k
 test('presets set the sound but not the pattern, light up, and are one undo step each', async ({ page }) => {
 	const projectData = async () =>
 		JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
-	const presetButton = (label: string) => soundsBox(page).getByRole('button', { name: label, exact: true });
-	const lit = soundsBox(page).locator('.pt-btn[aria-pressed="true"]');
-	await expect(soundsBox(page).locator('.preset-grid .pt-btn')).toHaveText(PRESETS.map((p) => p.label));
+	const lit = shown(soundsBox(page));
+	// The list, opened from the stepper's name: the six, in order
+	await soundsBox(page).getByRole('button', { name: /^Sound: / }).click();
+	await expect(soundsBox(page).getByRole('option')).toHaveText(PRESETS.map((p) => p.label));
+	await page.keyboard.press('Escape');
+	await expect(soundsBox(page).getByRole('listbox')).toHaveCount(0);
 
 	// A pattern, and a tempo of its own
 	await page.waitForTimeout(SETTLED);
@@ -3931,7 +3950,7 @@ test('presets set the sound but not the pattern, light up, and are one undo step
 	await page.keyboard.press('ArrowUp');
 	await expect(tempo).toHaveAttribute('aria-valuenow', '121');
 	await page.waitForTimeout(SETTLED);
-	await expect(lit).toHaveCount(0);
+	await expect(lit).toHaveText('—');
 	const before = await projectData();
 	const pattern = (d: any) => ({
 		transport: d.transport, melody: d.melody, tuning: d.synth.tuning, noiseMask: d.synth.noise.mask,
@@ -3939,11 +3958,11 @@ test('presets set the sound but not the pattern, light up, and are one undo step
 	});
 
 	for (const p of PRESETS) {
-		await presetButton(p.label).click();
-		await expect(lit).toHaveText([p.label]);
+		await pick(soundsBox(page), p.label);
+		await expect(lit).toHaveText(p.label);
 		await page.waitForTimeout(SETTLED);
-		// Still lit once the panels have followed the new settings: none rounded one away
-		await expect(lit).toHaveText([p.label]);
+		// Still named once the panels have followed the new settings: none rounded one away
+		await expect(lit).toHaveText(p.label);
 		const data = await projectData();
 		for (const [path, value] of Object.entries(flatten({ synth: p.synth ?? {}, fx: p.fx ?? {} }))) {
 			expect(valueAt(data, path), `${p.id}: ${path}`).toEqual(value);
@@ -3970,86 +3989,116 @@ test('presets set the sound but not the pattern, light up, and are one undo step
 	const cutoff = page.getByRole('slider', { name: 'Cutoff', exact: true });
 	await cutoff.focus();
 	await page.keyboard.press('ArrowUp');
-	await expect(lit).toHaveCount(0);
+	await expect(lit).toHaveText('—');
 	await page.waitForTimeout(SETTLED);
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
 	await page.keyboard.press('Control+z');
-	await expect(lit).toHaveText(['Bell']);
+	await expect(lit).toHaveText('Bell');
 	await page.keyboard.press('Control+z');
-	await expect(lit).toHaveText(['Acid']);
+	await expect(lit).toHaveText('Acid');
 	await page.keyboard.press('Control+y');
-	await expect(lit).toHaveText(['Bell']);
+	await expect(lit).toHaveText('Bell');
+
+	// The arrows step through them, round the ends, from the one named
+	await soundsBox(page).getByRole('button', { name: 'Next sound', exact: true }).click();
+	await expect(lit).toHaveText(PRESETS[0].label);
+	await soundsBox(page).getByRole('button', { name: 'Previous sound', exact: true }).click();
+	await expect(lit).toHaveText('Bell');
 });
 
-test('Sounds and Patterns sit side by side after Swing (Play is in the rail from 1200 px), or on a row of their own', async ({ page }) => {
-	for (const width of [1600, 1280, 1100, 900, 390]) {
+test('item 50: the presets in their sections\' headers, on one line; the display where the boxes were; Roll a song between REC and Play', async ({ page }) => {
+	const machines = ['Synth', 'Bass', 'Drums', 'Drift'];
+	for (const width of [1600, 1280, 1200, 1100, 900, 820, 720, 390]) {
 		await page.setViewportSize({ width, height: 900 });
-		const m = await page.evaluate(() => {
-			const rect = (el: Element) => {
+		const at = `${width} px`;
+		for (const machine of machines) {
+			await page.getByRole('button', { name: `Show ${machine}`, exact: true }).click();
+			const sound = page.getByRole('group', { name: `Sound presets · ${machine}`, exact: true });
+			const pattern = page.getByRole('group', { name: `Pattern presets · ${machine}`, exact: true });
+			// Each in the header of the section it changes, with its dice
+			await expect(page.locator('.ds-sound-head').getByRole('group', { name: `Sound presets · ${machine}` }), at).toHaveCount(1);
+			await expect(page.locator('.step-sequencer-subheader').getByRole('group', { name: `Pattern presets · ${machine}` }), at).toHaveCount(1);
+			await expect(sound.getByRole('button', { name: `Random ${machine} sound`, exact: true })).toBeVisible();
+			await expect(pattern.getByRole('button', { name: `Random ${machine} pattern`, exact: true })).toBeVisible();
+			const m = await page.evaluate(() => {
+				const lines = (head: Element, sel: string) => {
+					const ys = [...head.querySelectorAll(sel)].filter((e) => e.getClientRects().length)
+						.map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }).sort((x, y) => x - y);
+					let n = 0, last = -99;
+					for (const y of ys) { if (y - last > 6) n++; last = y; }
+					return n;
+				};
+				const right = (head: Element) => Math.max(...[...head.querySelectorAll('*')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect().right));
+				const steps = document.querySelector('.step-sequencer-subheader')!, sound = document.querySelector('.ds-sound-head')!;
+				return {
+					stepLines: lines(steps, '.ps, .repeat-brush, .steps-reset, h2'), soundLines: lines(sound, '.ps, .keep-drum, h2'),
+					stepOver: right(steps) - steps.getBoundingClientRect().right, soundOver: right(sound) - sound.getBoundingClientRect().right,
+					stepsH: document.querySelector('.ds-steps')!.getBoundingClientRect().height,
+					soundH: document.querySelector('.ds-sound')!.getBoundingClientRect().height,
+				};
+			});
+			expect(m.stepOver, `${at} ${machine}: nothing past the Step Sequencer header's end`).toBeLessThanOrEqual(1);
+			expect(m.soundOver, `${at} ${machine}: nothing past the Sound header's end`).toBeLessThanOrEqual(1);
+			if (width >= 720) {
+				// One line, as on a piece of hardware; no card grows (the steppers are no taller than the caps)
+				expect(m.stepLines, `${at} ${machine}: the Step Sequencer header on one line`).toBe(1);
+				expect(m.soundLines, `${at} ${machine}: the Sound header on one line`).toBe(1);
+				expect(Math.round(m.stepsH), at).toBe(321);
+				if (width >= 1280) expect(Math.round(m.soundH), at).toBe(763);
+			}
+		}
+		// The longest names fit their windows
+		await page.getByRole('button', { name: 'Show Synth', exact: true }).click();
+		await pick(patternsBox(page), 'Bassline');
+		await page.getByRole('button', { name: 'Show Drums', exact: true }).click();
+		await pick(page.getByRole('group', { name: 'Pattern presets · Drums', exact: true }), 'Backbeat');
+		expect(await page.locator('.step-sequencer-subheader .ps-name').evaluate((e) => e.scrollWidth <= e.clientWidth), at).toBe(true);
+		await page.getByRole('button', { name: 'Show Synth', exact: true }).click();
+		expect(await page.locator('.step-sequencer-subheader .ps-name').evaluate((e) => e.scrollWidth <= e.clientWidth), at).toBe(true);
+
+		const t = await page.evaluate(() => {
+			const rect = (el: Element | null) => {
+				if (!el) return null;
 				const b = el.getBoundingClientRect();
 				return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, height: b.height };
 			};
-			const boxes = [...document.querySelectorAll('.transport-presets .preset-box')].map((box) => {
-				const buttons = [...box.querySelectorAll('.preset-grid .pt-btn')] as HTMLElement[];
-				const title = document.createRange();
-				title.selectNodeContents(box.querySelector('.pt-section-title')!);
-				return {
-					box: rect(box), title: rect(title), dice: rect(box.querySelector('.preset-dice')!),
-					buttons: buttons.map(rect),
-					clipped: buttons.filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent),
-				};
-			});
+			const keys = (sel: string) => {
+				const tk = document.querySelector(sel);
+				if (!tk) return null;
+				return [...tk.querySelectorAll('.tk-key')].map((k) => k.getAttribute('aria-label'));
+			};
 			const logo = document.querySelector('.topbar-home');
 			return {
-				boxes,
-				card: rect(document.querySelector('.ds-transport')!),
+				card: rect(document.querySelector('.ds-transport')), rail: rect(document.querySelector('.ds-rail')),
+				display: rect(document.querySelector('.ds-transport .sd')),
 				swing: rect(document.querySelector('.transport-knobs')!.children[2]),
-				play: document.querySelector('.ds-transport .tk') ? rect(document.querySelector('.ds-transport .tk')!) : null,
+				railKeys: keys('.ds-rail .tk'), cardKeys: keys('.ds-transport .tk'),
 				logo: logo && getComputedStyle(logo).display !== 'none' ? rect(logo) : null,
 				file: rect([...document.querySelectorAll('.pc-btn')].find((b) => b.textContent!.includes('File'))!),
 				pageScrolls: document.documentElement.scrollWidth > window.innerWidth,
 			};
 		});
-		const at = `${width} px`;
-		expect(m.boxes, at).toHaveLength(2);
-		expect(m.pageScrolls, `${at}: no sideways scroll`).toBe(false);
-		for (const b of m.boxes) {
-			expect(b.buttons, at).toHaveLength(6);
-			expect(b.clipped, `${at}: names fit`).toEqual([]);
-			for (const btn of b.buttons) {
-				expect(btn.left, at).toBeGreaterThanOrEqual(m.card.left);
-				expect(btn.right, at).toBeLessThanOrEqual(m.card.right);
-				expect(btn.bottom, at).toBeLessThanOrEqual(m.card.bottom);
-			}
-			// Three across; the dice in the box's top-right corner, clear of the title and buttons
-			expect(new Set(b.buttons.map((x) => Math.round(x.top))).size, at).toBe(2);
-			expect(b.dice.right, at).toBeLessThanOrEqual(b.box.right);
-			expect(b.dice.top, at).toBeGreaterThanOrEqual(b.box.top);
-			expect(b.dice.left, `${at}: dice clear of the title`).toBeGreaterThan(b.title.right);
-			expect(b.dice.bottom, `${at}: dice above the buttons`).toBeLessThanOrEqual(Math.min(...b.buttons.map((x) => x.top)));
-		}
-		const [sounds, patterns] = m.boxes.map((b) => b.box);
-		if (width > 720) {
-			// Side by side, Sounds first
-			expect(Math.round(sounds.top), at).toBe(Math.round(patterns.top));
-			expect(patterns.left, at).toBeGreaterThan(sounds.right);
-		} else {
-			expect(patterns.top, `${at}: one under the other`).toBeGreaterThan(sounds.bottom);
-		}
+		expect(t.pageScrolls, `${at}: no sideways scroll`).toBe(false);
+		expect(t.display!.left, at).toBeGreaterThanOrEqual(t.card!.left);
+		expect(t.display!.right, at).toBeLessThanOrEqual(t.card!.right);
+		expect(t.display!.bottom, at).toBeLessThanOrEqual(t.card!.bottom);
 		if (width >= 1200) {
-			// After Swing, Play and REC in the rail (the plan's item 32), so the buttons are wider;
-			// the card no taller than the knobs need
-			expect(sounds.left, at).toBeGreaterThan(m.swing.right);
-			expect(m.play, at).toBeNull();
-			for (const b of m.boxes) expect(Math.round(b.buttons[0].right - b.buttons[0].left), at).toBeGreaterThanOrEqual(70);
-			expect(m.card.height, at).toBeLessThan(130);
+			// After Swing; REC, Roll a song and Play in the rail (the plan's item 32); the card no
+			// taller than the knobs need
+			expect(t.display!.left, at).toBeGreaterThan(t.swing!.right);
+			expect(t.railKeys, at).toEqual(['Record a take', 'Roll a song', 'Play']);
+			expect(t.cardKeys, at).toBeNull();
+			expect(t.card!.height, at).toBeLessThan(130);
 		} else {
-			// A row of their own below the knobs
-			expect(sounds.top, at).toBeGreaterThan(m.swing.bottom);
+			// A row of its own under the knobs and the keys, in the card
+			expect(t.display!.top, at).toBeGreaterThan(t.swing!.bottom);
+			expect(t.cardKeys, at).toEqual(['Record a take', 'Roll a song', 'Play']);
+			// Beside the rail (720–1199 px), the card as tall as the rail
+			if (width >= 720) expect(Math.abs(t.card!.height - t.rail!.height), at).toBeLessThanOrEqual(1);
 		}
 		// The logo sits at the top bar's left end, before File (hidden on phones)
-		if (width >= 576) expect(m.logo!.right, at).toBeLessThanOrEqual(m.file.left);
-		else expect(m.logo, at).toBeNull();
+		if (width >= 576) expect(t.logo!.right, at).toBeLessThanOrEqual(t.file!.left);
+		else expect(t.logo, at).toBeNull();
 	}
 });
 
@@ -4364,14 +4413,14 @@ test('hardware buttons: a push button sinks and springs back; a chosen option an
 	await expect(fm).toHaveAttribute('aria-checked', 'true');
 	expect(await ribbonLed()).toBe(lit);
 
-	// The chosen wave is down; its dice is still there. Play stays down while playing.
+	// The chosen wave is down; its tick box (a dice badge until item 50) is still there. Play stays down while playing.
 	const saw = page.getByRole('radio', { name: 'Saw' }).first();
 	await saw.click();
 	await page.mouse.move(0, 0);
 	await settle();
 	expect((await capState(saw)).down).toBe(2);
 	expect((await capState(page.getByRole('radio', { name: 'Sine' }).first())).down).toBe(0);
-	await expect(saw.locator('.dice-badge')).toBeVisible();
+	await expect(saw.locator('.mix-tick')).toBeVisible();
 	// Play (a rubber key since the plan's item 32) stays 3 px down while playing
 	const play = page.getByRole('button', { name: 'Play', exact: true });
 	const playTop = async () => (await play.boundingBox())!.y;
@@ -4388,11 +4437,11 @@ test('hardware buttons: a push button sinks and springs back; a chosen option an
 	await expect(page.locator('.pedal-switch.hw-cap')).toHaveCount(0);
 });
 
-test('the dice rolls a new sound, keeps the pattern, lights no preset, and undo goes back', async ({ page }) => {
+test('the dice rolls a new sound, keeps the pattern, names it Rolled, and undo goes back', async ({ page }) => {
 	const projectData = async () =>
 		JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
 	const dice = page.getByRole('button', { name: 'Random Synth sound', exact: true });
-	const lit = soundsBox(page).locator('.pt-btn[aria-pressed="true"]');
+	const lit = shown(soundsBox(page));
 	const sound = (d: any) => JSON.stringify({ synth: { ...d.synth, tuning: 0, noise: { ...d.synth.noise, mask: 0 } }, fx: d.fx, wave: d.selectedWaveform });
 	const pattern = (d: any) => ({
 		transport: d.transport, melody: d.melody, tuning: d.synth.tuning, noiseMask: d.synth.noise.mask,
@@ -4401,16 +4450,16 @@ test('the dice rolls a new sound, keeps the pattern, lights no preset, and undo 
 
 	await page.waitForTimeout(SETTLED);
 	await turnOnPads(page, [0, 4, 9]);
-	await soundsBox(page).getByRole('button', { name: 'Keys', exact: true }).click();
+	await pick(soundsBox(page), 'Keys');
 	await page.waitForTimeout(SETTLED);
-	await expect(lit).toHaveText(['Keys']);
+	await expect(lit).toHaveText('Keys');
 	const kick = await projectData();
 
-	// Three rolls: three new sounds, each on every pad, the pattern untouched, nothing lit
+	// Three rolls: three new sounds, each on every pad, the pattern untouched, "Rolled" named
 	const seen = new Set([sound(kick)]);
 	for (let i = 0; i < 3; i++) {
 		await dice.click();
-		await expect(lit).toHaveCount(0);
+		await expect(lit).toHaveText('Rolled');
 		await page.waitForTimeout(SETTLED);
 		const data = await projectData();
 		seen.add(sound(data));
@@ -4422,7 +4471,7 @@ test('the dice rolls a new sound, keeps the pattern, lights no preset, and undo 
 	// Each roll is one undo step
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
 	for (let i = 0; i < 3; i++) await page.keyboard.press('Control+z');
-	await expect(lit).toHaveText(['Keys']);
+	await expect(lit).toHaveText('Keys');
 	expect(sound(await projectData())).toBe(sound(kick));
 });
 
@@ -4433,22 +4482,24 @@ test('patterns set the pattern from the key and its rows, never the sound, light
 	// The sound: everything but the noise steps, which are a pattern's (item 49)
 	const synthSound = (d: any) => ({ ...d.synth, noise: { ...d.synth.noise, mask: null } });
 	const sound = (d: any) => JSON.stringify({ synth: synthSound(d), fx: d.fx, wave: d.selectedWaveform, waves: lane(d).waveforms, transport: d.transport, melody: d.melody });
-	const lit = patternsBox(page).locator('.pt-btn[aria-pressed="true"]');
-	const soundLit = soundsBox(page).locator('.pt-btn[aria-pressed="true"]');
-	await expect(patternsBox(page).locator('.preset-grid .pt-btn')).toHaveText(PATTERNS.map((p) => p.label));
-	await expect(lit).toHaveCount(0); // a new project's pads match no pattern
+	const lit = shown(patternsBox(page));
+	const soundLit = shown(soundsBox(page));
+	await patternsBox(page).getByRole('button', { name: /^Pattern: / }).click();
+	await expect(patternsBox(page).getByRole('option')).toHaveText(PATTERNS.map((p) => p.label));
+	await page.keyboard.press('Escape');
+	await expect(lit).toHaveText('—'); // a new project's pads match no pattern
 
 	// A sound of its own, which patterns leave alone
 	await page.waitForTimeout(SETTLED);
-	await soundsBox(page).getByRole('button', { name: 'Acid', exact: true }).click();
+	await pick(soundsBox(page), 'Acid');
 	await page.waitForTimeout(SETTLED);
 	const before = await projectData();
 
 	for (const p of PATTERNS) {
-		await patternsBox(page).getByRole('button', { name: p.label, exact: true }).click();
-		await expect(lit).toHaveText([p.label]);
+		await pick(patternsBox(page), p.label);
+		await expect(lit).toHaveText(p.label);
 		await page.waitForTimeout(SETTLED);
-		await expect(lit).toHaveText([p.label]); // still lit once saved
+		await expect(lit).toHaveText(p.label); // still named once saved
 		const data = await projectData();
 		const l = lane(data);
 		expect(l.steps, p.id).toEqual(p.steps.map((s) => s !== null));
@@ -4462,7 +4513,7 @@ test('patterns set the pattern from the key and its rows, never the sound, light
 		expect(data.synth.noise.mask, p.id).toEqual(p.steps.map((s) => s?.noise === true));
 		expect(data.synth.noise.enabled, p.id).toBe(false);
 		expect(sound(data), `${p.id} keeps the sound`).toBe(sound(before));
-		await expect(soundLit).toHaveText(['Acid']);
+		await expect(soundLit).toHaveText('Acid');
 	}
 
 	// It plays
@@ -4472,30 +4523,30 @@ test('patterns set the pattern from the key and its rows, never the sound, light
 
 	// Turning a pad off unlights it; undo lights it again; each pattern is one undo step
 	await pads(page).nth(0).click();
-	await expect(lit).toHaveCount(0);
+	await expect(lit).toHaveText('—');
 	await page.waitForTimeout(SETTLED);
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
 	await page.keyboard.press('Control+z');
-	await expect(lit).toHaveText(['Breaks']);
+	await expect(lit).toHaveText('Breaks');
 	await page.keyboard.press('Control+z');
-	await expect(lit).toHaveText(['Bassline']);
+	await expect(lit).toHaveText('Bassline');
 
 	// In another key, a pattern starts on that key's root
 	await page.waitForTimeout(SETTLED);
 	await keyButton(page, 'C').click();
-	await patternsBox(page).getByRole('button', { name: 'Tresillo', exact: true }).click();
+	await pick(patternsBox(page), 'Tresillo');
 	await page.waitForTimeout(SETTLED);
 	const inC = lane(await projectData());
 	const pc = (hz: number) => ((Math.round(69 + 12 * Math.log2(hz / 440)) % 12) + 12) % 12;
 	expect(inC.pitches.filter((_: number, i: number) => inC.steps[i]).map(pc), 'C, the root (and G, its fifth)').toEqual([0, 0, 0, 0, 0, 7]);
 
-	// The dice: a new pattern each roll, the sound untouched, nothing lit, one undo step each
+	// The dice: a new pattern each roll, the sound untouched, "Rolled" named, one undo step each
 	const dice = page.getByRole('button', { name: 'Random Synth pattern', exact: true });
 	const pulse = await projectData();
 	const seen = new Set([JSON.stringify(lane(pulse).steps)]);
 	for (let i = 0; i < 3; i++) {
 		await dice.click();
-		await expect(lit).toHaveCount(0);
+		await expect(lit).toHaveText('Rolled');
 		await page.waitForTimeout(SETTLED);
 		const data = await projectData();
 		seen.add(JSON.stringify([lane(data).steps, lane(data).velocities, lane(data).pitches, lane(data).ratchets]));
@@ -4507,7 +4558,7 @@ test('patterns set the pattern from the key and its rows, never the sound, light
 	expect(seen.size).toBe(4);
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
 	for (let i = 0; i < 3; i++) await page.keyboard.press('Control+z');
-	await expect(lit).toHaveText(['Tresillo']);
+	await expect(lit).toHaveText('Tresillo');
 });
 
 test('dice rolls are never silent or clipping', async ({ page }) => {
@@ -4972,7 +5023,7 @@ test('the wave tiles light the wave every pad plays; the Random tile never stays
 	const pips = random.locator('.rw-dice circle');
 	const landed = await pips.count();
 	expect(landed).not.toBe(5);
-	expect((await random.locator('.rw-dice').boundingBox())!.width).toBeCloseTo(26, 0);
+	expect((await random.locator('.rw-dice').boundingBox())!.width).toBeCloseTo(30, 0); // 26 px until item 50
 	// Each bar in its pad's wave's colour: more than one colour
 	const colours = new Set(await bars.evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor)));
 	expect(colours.size).toBeGreaterThan(1);
@@ -4992,8 +5043,8 @@ test('the wave tiles light the wave every pad plays; the Random tile never stays
 });
 
 test('PR 85: the waves Random picks from are saved with the project; File → New and a sound preset pick all again', async ({ page }) => {
-	const badge = (wave: string) => page.locator(`.ds-grid .wave-row .dice-badge[aria-label$="${wave} from Random"]`);
-	const included = async () => page.locator('.ds-grid .wave-row .dice-badge[aria-checked="true"]').count();
+	const badge = (wave: string) => page.locator(`.ds-grid .wave-row .mix-tick[aria-label$="${wave} from Random"]`);
+	const included = async () => page.locator('.ds-grid .wave-row .mix-tick[aria-checked="true"]').count();
 	await expect.poll(included).toBe(8);
 	await badge('GLASS').click();
 	await badge('ORGAN').click();
@@ -5020,7 +5071,7 @@ test('PR 85: the waves Random picks from are saved with the project; File → Ne
 	await expect.poll(included).toBe(6);
 
 	// A sound preset sets the whole sound: every wave again
-	await page.getByRole('button', { name: 'Keys', exact: true }).click();
+	await pick(soundsBox(page), 'Keys');
 	await expect.poll(included).toBe(8);
 });
 
@@ -5152,7 +5203,7 @@ test("the Synth's rows: Accent and Slide strips, a drag one undo step, saved per
 
 	// A pattern preset sets the pattern and its rows (item 49): Tresillo's accents on its two
 	// downbeats, no slides
-	await patternsBox(page).getByRole('button', { name: 'Tresillo', exact: true }).click();
+	await pick(patternsBox(page), 'Tresillo');
 	await expect(lit('accents')).toHaveCount(2);
 	for (const i of [1, 9]) await expect(acc(i)).toHaveAttribute('aria-pressed', 'true');
 	await expect(lit('slides')).toHaveCount(0);
@@ -5175,7 +5226,7 @@ test("item 49: patterns and dice use the rows: a Synth pattern sets Accent, Slid
 
 	// Halftime with the Noise card off: accents on the kick and snare, a slide up into the last
 	// ghost, noise on the snare; the card stays off, so its strip shows none
-	await patternsBox(page).getByRole('button', { name: 'Halftime', exact: true }).click();
+	await pick(patternsBox(page), 'Halftime');
 	await expect(ribbon).toHaveAttribute('aria-pressed', 'false');
 	await expect(page.locator('.synth-strips .rs-strip[data-row="accents"] .rs-key.lit')).toHaveCount(2);
 	await expect(page.getByRole('button', { name: 'Slide on step 15', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -5191,7 +5242,7 @@ test("item 49: patterns and dice use the rows: a Synth pattern sets Accent, Slid
 	await expect(noiseKey(1)).toHaveAttribute('aria-pressed', 'false');
 
 	// Breaks with the card on (it stays on): noise on its snares only, and that's where it's heard
-	await patternsBox(page).getByRole('button', { name: 'Breaks', exact: true }).click();
+	await pick(patternsBox(page), 'Breaks');
 	await expect(ribbon).toHaveAttribute('aria-pressed', 'true');
 	d = await data();
 	expect(marked(d.synth.noise.mask)).toEqual([5, 8, 13, 16]);
@@ -5214,13 +5265,13 @@ test("item 49: patterns and dice use the rows: a Synth pattern sets Accent, Slid
 	await page.getByRole('button', { name: 'Show Drums' }).click();
 	const drumPatterns = page.getByRole('group', { name: 'Pattern presets · Drums' });
 	const cell = (n: string, i: number) => page.getByRole('button', { name: `${n}, step ${i}`, exact: true });
-	await drumPatterns.getByRole('button', { name: 'Backbeat', exact: true }).click();
-	await expect(drumPatterns.getByRole('button', { name: 'Backbeat', exact: true })).toHaveAttribute('aria-pressed', 'true');
+	await pick(drumPatterns, 'Backbeat');
+	await expect(shown(drumPatterns)).toHaveText('Backbeat');
 	for (const i of [8, 12]) await expect(cell('Snare', i).locator('.dm-ghost')).toHaveCount(1);
 	for (const i of [14, 15, 16]) await expect(cell('Snare', i).locator('.dm-bars i')).toHaveCount(4);
 	await expect(cell('Snare', 16).locator('.dm-bars i.lit')).toHaveCount(1);
 	await expect(cell('Snare', 16).locator('.dm-x')).toHaveText('×2');
-	await drumPatterns.getByRole('button', { name: 'Halftime', exact: true }).click();
+	await pick(drumPatterns, 'Halftime');
 	await expect(cell('Hat', 8).locator('.dm-x')).toHaveText('×2');
 	await expect(cell('Hat', 16).locator('.dm-x')).toHaveText('×3');
 	d = await data();
@@ -5235,7 +5286,7 @@ test("item 49: patterns and dice use the rows: a Synth pattern sets Accent, Slid
 		await dice.click();
 		await expect(cell('Tom', 1).locator('.dm-bars')).toHaveCount(0);
 	}
-	await page.getByRole('group', { name: 'Sound presets · Drums' }).getByRole('button', { name: 'Sub', exact: true }).click();
+	await pick(page.getByRole('group', { name: 'Sound presets · Drums' }), 'Sub');
 	let crashed = false;
 	for (let k = 0; k < 30 && !crashed; k++) {
 		await dice.click();
@@ -5457,7 +5508,7 @@ test("a pad's repeats can step up or down the key's chord, live, saved and in th
 	expect(ons).toEqual([57, 60, 64, 69]);
 
 	// A pattern sets its own repeats, playing the pad's note
-	await patternsBox(page).getByRole('button', { name: 'Rolls', exact: true }).click();
+	await pick(patternsBox(page), 'Rolls');
 	await expect(page.locator('.ratchet-badge', { hasText: /[↑↓]/ })).toHaveCount(0);
 });
 
@@ -5553,10 +5604,10 @@ test('Export audio: effects stems add up to the mix; a MIDI file and a one-shot 
 	await turnOnPads(page, [0, 4, 8, 12]);
 	// Reverb (Pizz; the Snare preset until PR 136), noise, the delay, and random pitch sweeps:
 	// every stem has sound, and each is rendered with the same random numbers as the mix
-	await soundsBox(page).getByRole('button', { name: 'Pizz', exact: true }).click();
+	await pick(soundsBox(page), 'Pizz');
 	await page.getByRole('button', { name: 'Toggle noise' }).click();
 	await page.locator('.fx .footswitch').first().click();
-	await page.getByRole('button', { name: 'Random sweep', exact: true }).click();
+	await page.getByRole('button', { name: 'Scatter', exact: true }).click();
 
 	const zip = await exportAudio(page, {
 		bars: 1, ending: 'Loop', mix: true, stems: true, midi: true, oneShot: true, oneShotNote: 'A2 (110 Hz)', normalize: true,
@@ -6142,7 +6193,7 @@ test('while playing, a key waits for the next bar (a ghost and a caption), a pat
 	// Waits (in the page, every few ms) until pad 1's label or the lit pattern changes; the time then
 	const changeTime = () => page.evaluate(() => new Promise<number>((resolve) => {
 		const read = () => document.querySelector('.pad-row .padTEST')!.getAttribute('aria-label') + '|' +
-			[...document.querySelectorAll('.preset-grid .pt-btn[aria-pressed="true"]')].map((b) => b.textContent).join();
+			[...document.querySelectorAll('.ps .ps-val')].map((b) => b.textContent).join();
 		const was = read();
 		const id = setInterval(() => {
 			if (read() !== was) { clearInterval(id); resolve((window as any).__ctx.currentTime); }
@@ -6195,10 +6246,8 @@ test('while playing, a key waits for the next bar (a ghost and a caption), a pat
 	await expect(page.locator('.mm-queued-note')).toHaveCount(0);
 
 	// A pattern changes at once, playing or not (the maintainer's call after PR 55)
-	const tresillo = patternsBox(page).getByRole('button', { name: 'Tresillo', exact: true });
-	await tresillo.click();
-	await expect(tresillo).toHaveAttribute('aria-pressed', 'true');
-	await expect(tresillo).not.toHaveClass(/is-queued/);
+	await pick(patternsBox(page), 'Tresillo');
+	await expect(shown(patternsBox(page))).toHaveText('Tresillo');
 
 	// Shift+click doesn't wait
 	await intoBar();
@@ -6354,7 +6403,7 @@ test("item 13: each pattern slot keeps its pads' waves and noise; a sound preset
 	expect(bar1).toBeLessThan(bar2 / 20);
 
 	// A sound preset sets every slot's waves, and leaves their noise
-	await page.locator('.pt-btn[title^="Bell:"]').click();
+	await pick(soundsBox(page), 'Bell');
 	await expect(tile('GLASS')).toHaveAttribute('aria-checked', 'true');
 	await slotButton(page, 'B').click();
 	await expect(tile('GLASS')).toHaveAttribute('aria-checked', 'true');
@@ -6711,6 +6760,139 @@ test('the Song dice gives each pattern its own Pulse while Drift holds a chord (
 	await expect(slotButton(page, 'A')).toHaveAttribute('aria-pressed', 'true');
 	await expect(pulse.getByRole('radio', { name: /^Pulse off/ })).toHaveAttribute('aria-checked', 'true');
 });
+
+// Item 50: Roll a song, between REC and Play. Every machine's sound and pattern dice, then the
+// Song dice's song from them: one press, one undo step. The steppers read "Rolled" while what's
+// there is still what the dice made; the transport's display shows where the song is.
+test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song from them; "Rolled" in the steppers; one undo step; the display counts the bars', async ({ page }) => {
+	const roll = page.getByRole('button', { name: 'Roll a song', exact: true });
+	const chainSwitch = page.locator('.mr-chain').getByRole('switch', { name: 'Chain' });
+	const display = page.getByRole('group', { name: 'Where the song is' });
+	const bar = display.locator('.sd-bar-num');
+	// The steps on in a machine's rail row (the Drums' a stack of coloured marks per step)
+	const on = (m: string) => railRow(page, m).locator('.mr-cells i.on, .mr-cells .mr-stack b[style*="background"]').count();
+	// Between REC and Play, in the rail
+	const keys = await page.locator('.ds-rail .tk-key').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+	expect(keys).toEqual(['Record a take', 'Roll a song', 'Play']);
+	await expect(roll.locator('.dice')).toBeVisible();
+	await expect(bar).toHaveText('–.–');
+	await expect(display).toContainText('A min');
+	expect(await on('Synth') + await on('Bass') + await on('Drums')).toBe(0);
+	await page.waitForTimeout(SETTLED);
+	const before = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+
+	await roll.click();
+	await expect(roll.locator('.dice')).toHaveClass(/tumble/);
+	// Every machine plays something: the three step machines' cells, Drift's bars
+	await expect.poll(() => on('Synth')).toBeGreaterThan(0);
+	expect(await on('Bass')).toBeGreaterThan(0);
+	expect(await on('Drums')).toBeGreaterThan(0);
+	await expect(railRow(page, 'Drift').locator('.mr-bar').first()).toBeVisible();
+	// A song from them: B, C, D and the chain, on
+	for (const s of 'ABCD') await expect(slotButton(page, s)).not.toHaveClass(/empty/);
+	await expect(chainSwitch).toHaveAttribute('aria-checked', 'true');
+	await expect(chainCell(page, 1)).toHaveAccessibleName('Chain cell 1: pattern A');
+	await expect(page.locator('.mr-cap')).toHaveText(/^Song: /);
+	// The display's cells are the chain's
+	await expect(display.locator('.sd-cells i.filled').first()).toHaveText('A');
+	// Each machine's sound and pattern: "Rolled" in its steppers
+	await expect(shown(soundsBox(page))).toHaveText('Rolled');
+	await expect(shown(patternsBox(page))).toHaveText('Rolled');
+	for (const m of ['Bass', 'Drums', 'Drift']) {
+		await page.getByRole('button', { name: `Show ${m}` }).click();
+		await expect(shown(page.getByRole('group', { name: `Sound presets · ${m}`, exact: true }))).toHaveText('Rolled');
+		await expect(shown(page.getByRole('group', { name: `Pattern presets · ${m}`, exact: true }))).toHaveText('Rolled');
+	}
+	await page.getByRole('button', { name: 'Show Synth' }).click();
+	// Saved: every machine's sound and pattern changed; the key, tempo and mixer didn't
+	await page.waitForTimeout(SETTLED);
+	const after = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	expect(after.synth).not.toEqual(before.synth);
+	expect(after.bass).not.toEqual(before.bass);
+	expect(after.drums).not.toEqual(before.drums);
+	expect(after.drift).not.toEqual(before.drift);
+	expect(after.patterns.chainOn).toBe(true);
+	expect(after.melody).toEqual(before.melody);
+	expect(after.transport).toEqual(before.transport);
+	expect(after.mixer).toEqual(before.mixer);
+
+	// Playing: the display counts bar.beat; stopped, –.–
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect(bar).toHaveText(/^\d+\.[1-4]$/);
+	await expect(display.locator('.sd-cells i.now')).toHaveCount(1);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	await expect(bar).toHaveText('–.–');
+
+	// A knob turned: the Synth's sound is no longer what was rolled; Undo makes it so again
+	await page.waitForTimeout(SETTLED);
+	const cutoff = page.getByRole('slider', { name: 'Cutoff', exact: true }).first();
+	await cutoff.focus();
+	await page.keyboard.press('ArrowUp');
+	await cutoff.blur();
+	await expect(shown(soundsBox(page))).toHaveText('—');
+	await page.waitForTimeout(SETTLED);
+	await page.keyboard.press('Control+z');
+	await expect(shown(soundsBox(page))).toHaveText('Rolled');
+
+	// One more undo step takes the whole song back: nothing rolled, the slots empty
+	await page.waitForTimeout(SETTLED);
+	await page.keyboard.press('Control+z');
+	for (const s of 'ABCD') await expect(slotButton(page, s)).toHaveClass(/empty/);
+	await expect.poll(() => on('Synth')).toBe(0);
+	expect(await on('Bass')).toBe(0);
+	expect(await on('Drums')).toBe(0);
+	await expect(shown(soundsBox(page))).not.toHaveText('Rolled');
+	await expect(shown(patternsBox(page))).not.toHaveText('Rolled');
+	await page.waitForTimeout(SETTLED);
+	const undone = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	for (const k of ['synth', 'bass', 'drums', 'drift', 'patterns']) expect(undone[k]).toEqual(before[k]);
+});
+
+// Item 50: only dice roll. The other "Random"s are named for what they do (the Pitch card's
+// Scatter, the arpeggio's Shuffle) or are dice themselves (Pattern Tools'); the waves' and the
+// Sample strip's dice badges are tick boxes. Every dice is the one die (DiceFace.vue).
+test('item 50: one die for every dice; Pattern Tools\' Random steps and velocities are dice; the waves Random picks from are ticked', async ({ page }) => {
+	const dice = page.locator('.ds-grid .dice:visible');
+	// The rail's Song dice and Roll a song, the steppers' two, the Random wave tile, Pattern
+	// Tools' two and Generate's: one look (an ivory face, the accent's ring)
+	expect(await dice.count()).toBeGreaterThanOrEqual(8);
+	const looks = new Set(await dice.evaluateAll((els) => els.map((e) => {
+		const cs = getComputedStyle(e);
+		return `${cs.backgroundColor}|${cs.borderRadius}|${e.querySelector('svg rect')!.getAttribute('fill')?.startsWith('url(')}`;
+	})));
+	expect(looks.size).toBe(1);
+	// Nothing else says Random on a button but the dice (by their names) and the ticks
+	const randomButtons = await page.locator('.ds-grid button:visible').evaluateAll((els) => els
+		.filter((e) => /^\s*Random\s*$/i.test(e.textContent ?? '')).map((e) => e.getAttribute('aria-label') ?? e.textContent));
+	expect(randomButtons).toEqual(['Random waves']); // the wave tile: "Random" under its die
+
+	// Pattern Tools: Random steps rolls steps on, one undo step; Random velocities rolls each step's
+	await turnOnPads(page, [0, 4, 8, 12]);
+	await page.waitForTimeout(SETTLED);
+	const steps = page.getByRole('button', { name: 'Random steps', exact: true });
+	await expect(steps.locator('.dice')).toBeVisible();
+	await page.evaluate(() => { let x = 11; Math.random = () => ((x = (x * 16807) % 2147483647) / 2147483647); });
+	await steps.click();
+	await expect(steps.locator('.dice')).toHaveClass(/tumble/);
+	await expect.poll(async () => (await onPads(page)).join()).not.toBe('0,4,8,12');
+	await page.waitForTimeout(SETTLED);
+	await page.keyboard.press('Control+z');
+	await expect.poll(async () => (await onPads(page)).join()).toBe('0,4,8,12');
+	await expect(page.getByRole('button', { name: 'Random velocities', exact: true }).locator('.dice')).toBeVisible();
+
+	// The waves: a tick box each (the dice badge until item 50), mint while ticked
+	const tick = page.locator('.ds-grid .wave-row .mix-tick').first();
+	await expect(tick).toHaveAttribute('role', 'switch');
+	await expect(tick).toHaveAttribute('aria-checked', 'true');
+	await expect(tick.locator('polyline')).toHaveCount(1);
+	await expect(tick.locator('.dice')).toHaveCount(0);
+	const box = (await tick.boundingBox())!;
+	expect(Math.round(box.width)).toBe(16);
+	const ticked = await tick.locator('polyline').evaluate((e) => getComputedStyle(e).opacity);
+	await tick.click();
+	await expect(tick).toHaveAttribute('aria-checked', 'false');
+	expect(await tick.locator('polyline').evaluate((e) => getComputedStyle(e).opacity)).not.toBe(ticked);
+});
 test('Melody Maker: a new scale keeps each note on its degree; a project opening keeps its notes', async ({ page }) => {
 	const on = [0, 1, 2, 3, 4, 5, 6, 7];
 	await turnOnPads(page, on);
@@ -6822,9 +7004,12 @@ test('Melody Maker: no dropdowns; steppers with lists, Narrow | Wide, and a scre
 	expect(await ghosts.count()).toBeGreaterThanOrEqual(14); // 16 notes at 1/16, less any the pads already play
 	await chooseRate(page, '1/8');
 	expect(await ghosts.count()).toBeLessThanOrEqual(8);
-	await chooseOption(page, 'Arp pattern', 'Random'); // shuffled on every Generate: nothing to preview
+	await chooseOption(page, 'Arp pattern', 'Shuffle'); // shuffled on every Generate (Random until item 50): nothing to preview
 	await expect(ghosts).toHaveCount(0);
 	await expect(card.locator('.mm-read--r')).toContainText('shuffled on Generate');
+	// Generate's picture (item 50): rising notes for an arpeggio (an arpeggio isn't rolled), the die for a melody
+	await expect(generate.locator('.dice')).toHaveCount(0);
+	await expect(generate.locator('.mm-gen-arp')).toBeVisible();
 	await card.getByRole('group', { name: 'Arp pattern' }).getByRole('button', { name: 'Next' }).click(); // round to Up
 	await expect(card.getByRole('button', { name: /^Arp pattern:/ })).toHaveText(/Up/);
 	await generate.click();
@@ -6834,6 +7019,7 @@ test('Melody Maker: no dropdowns; steppers with lists, Narrow | Wide, and a scre
 	// The card is the size it was before all that, in both modes
 	expect(await size()).toEqual(cardSize);
 	await card.getByRole('button', { name: 'Melody', exact: true }).click();
+	await expect(card.getByRole('button', { name: 'Generate melody' }).locator('.dice')).toBeVisible();
 	expect(await size()).toEqual(cardSize);
 });
 
@@ -8339,8 +8525,9 @@ test.describe('Phone mode, upright', () => {
 		const card = (await page.locator('.step-card').boundingBox())!;
 		const left = pads[0].x - card.x, right = card.x + card.width - (pads[7].x + pads[7].w);
 		expect(Math.abs(left - right)).toBeLessThan(3);
-		// Caps at least 32 px tall: the preset boxes, Pattern Tools, the ⋮ on each pad
-		for (const sel of ['.preset-grid .pt-btn', '.pad-settings-dot']) {
+		// Caps at least 32 px tall: the presets' steppers and their dice (item 50; the preset boxes
+		// until then), Pattern Tools, the ⋮ on each pad
+		for (const sel of ['.ps-name', '.ps-arr', '.ps-dice', '.pad-settings-dot']) {
 			const hs = await page.locator(`.ds-grid ${sel}`).evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
 			expect(hs.length).toBeGreaterThan(0);
 			for (const h of hs) expect(h).toBeGreaterThanOrEqual(sel === '.pad-settings-dot' ? 28 : 32);
@@ -8832,50 +9019,51 @@ test('FX off plays a machine dry, round every pedal; Solo leaves the others out,
 
 // The Bass machine, part 2b START
 
-test('Bass sounds and patterns: the transport\'s boxes are Bass\'s while Bass is shown; lit, the dice, one undo step', async ({ page }) => {
-	await expect(page.getByRole('button', { name: 'Keys', exact: true })).toBeVisible();
+test('Bass sounds and patterns: the headers\' steppers are Bass\'s while Bass is shown; named, the dice, one undo step', async ({ page }) => {
+	const sounds = page.getByRole('group', { name: 'Sound presets · Bass', exact: true });
+	const patterns = page.getByRole('group', { name: 'Pattern presets · Bass', exact: true });
+	await expect(soundsBox(page)).toBeVisible();
 	await page.getByRole('button', { name: 'Show Bass' }).click();
-	await expect(page.getByRole('button', { name: 'Keys', exact: true })).toHaveCount(0);
-	await expect(page.getByText('Sound presets · Bass')).toBeVisible();
+	await expect(soundsBox(page)).toHaveCount(0);
+	await expect(sounds).toBeVisible();
 	await page.waitForTimeout(SETTLED);
 
-	const acid = page.getByRole('button', { name: 'Acid', exact: true });
-	await acid.click();
-	await expect(acid).toHaveAttribute('aria-pressed', 'true');
+	await pick(sounds, 'Acid');
+	await expect(shown(sounds)).toHaveText('Acid');
 	await expect(page.getByRole('slider', { name: 'Reso', exact: true })).toHaveAttribute('aria-valuenow', '0.85');
-	const squelch = page.getByRole('button', { name: 'Squelch', exact: true });
-	await squelch.click();
-	await expect(squelch).toHaveAttribute('aria-pressed', 'true');
+	await pick(patterns, 'Squelch');
+	await expect(shown(patterns)).toHaveText('Squelch');
 	await expect(railRow(page, 'Bass').locator('.mr-cells i.on')).toHaveCount(13);
 	// Rhythm's pattern stayed empty
 	await expect(railRow(page, 'Synth').locator('.mr-cells i.on')).toHaveCount(0);
 	await page.waitForTimeout(SETTLED);
-	// A knob turned: unlit
+	// A knob turned: no preset named
 	const cutoff = page.getByRole('slider', { name: 'Cutoff', exact: true }).first();
 	await cutoff.focus();
 	await page.keyboard.press('ArrowUp');
 	await cutoff.blur();
-	await expect(acid).toHaveAttribute('aria-pressed', 'false');
+	await expect(shown(sounds)).toHaveText('—');
 	await page.waitForTimeout(SETTLED);
-	// Undo: Acid lit again
+	// Undo: Acid again
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
-	await expect(acid).toHaveAttribute('aria-pressed', 'true');
+	await expect(shown(sounds)).toHaveText('Acid');
 
-	// The dice: a new pattern, nothing lit
+	// The dice: a new pattern and sound, "Rolled"
 	await page.getByRole('button', { name: 'Random Bass pattern' }).click();
-	await expect(squelch).toHaveAttribute('aria-pressed', 'false');
+	await expect(shown(patterns)).toHaveText('Rolled');
 	await page.getByRole('button', { name: 'Random Bass sound' }).click();
-	await expect(acid).toHaveAttribute('aria-pressed', 'false');
+	await expect(shown(sounds)).toHaveText('Rolled');
 
-	// Back to Rhythm: its boxes
+	// Back to Rhythm: its steppers, which no dice rolled
 	await page.getByRole('button', { name: 'Show Synth' }).click();
-	await expect(page.getByRole('button', { name: 'Keys', exact: true })).toBeVisible();
+	await expect(soundsBox(page)).toBeVisible();
+	await expect(shown(soundsBox(page))).not.toHaveText('Rolled');
 });
 
 test('Pattern Tools and Generate edit the machine shown: Bass\'s steps, its notes in its range', async ({ page }) => {
 	await turnOnPads(page, [0, 4]); // Rhythm
 	await page.getByRole('button', { name: 'Show Bass' }).click();
-	await page.getByRole('button', { name: 'Walk', exact: true }).click();
+	await pick(page.getByRole('group', { name: 'Pattern presets · Bass', exact: true }), 'Walk');
 	await page.waitForTimeout(SETTLED);
 	const bass = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
 	const before = (await bass()).bass.lane;
@@ -8924,7 +9112,7 @@ test('the Drums machine: four rows on the pads; steps, velocity by dragging, mut
 	// (each step's ⋮ is named "Kick, step 3: settings", item 34)
 	for (const n of ['Kick', 'Snare', 'Tom', 'Hat']) await expect(page.getByRole('group', { name: `${n} steps` }).getByRole('button', { name: /, step \d+$/ })).toHaveCount(16);
 	await expect(page.getByRole('group', { name: 'Repeats brush' })).toHaveCount(0);
-	// The preset boxes are Drums' kits and patterns (the item's part 2)
+	// The presets are Drums' kits and patterns (the item's part 2)
 	await expect(page.getByRole('group', { name: 'Sound presets · Synth' })).toHaveCount(0);
 	await expect(page.getByRole('group', { name: 'Sound presets · Drums' })).toBeVisible();
 	// The Melody Maker has nothing to do here; Pattern Tools' octave arrows neither
@@ -9230,11 +9418,12 @@ test('PR 135: the new kit sounds, Tom and Hat in a fresh kit, the Sub and Dub ki
 	await expect(page.getByRole('button', { name: 'Hear slot 3: Tom' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Hear slot 4: Hat' })).toBeVisible();
 	const kits = page.getByRole('group', { name: 'Sound presets · Drums' });
-	await expect(kits.getByRole('button', { name: /^(Kit|Sub|Deep|Tin|Boom|Dub)$/ })).toHaveCount(6);
-	await expect(kits.getByRole('button', { name: /^(Tight|Click)$/ })).toHaveCount(0);
-	await kits.getByRole('button', { name: 'Sub', exact: true }).click();
+	await kits.getByRole('button', { name: /^Sound: / }).click();
+	await expect(kits.getByRole('option')).toHaveText(['Kit', 'Sub', 'Deep', 'Tin', 'Boom', 'Dub']);
+	await page.keyboard.press('Escape');
+	await pick(kits, 'Sub');
 	for (const [k, n] of [[1, 'Sub'], [2, 'Clap'], [3, 'Open hat'], [4, 'Hat']]) await expect(page.getByRole('button', { name: `Hear slot ${k}: ${n}` })).toBeVisible();
-	await kits.getByRole('button', { name: 'Dub', exact: true }).click();
+	await pick(kits, 'Dub');
 	for (const [k, n] of [[1, 'Round'], [2, 'Rim'], [3, 'Tom'], [4, 'Shaker']]) await expect(page.getByRole('button', { name: `Hear slot ${k}: ${n}` })).toBeVisible();
 	// Every new sound on the shelf is heard
 	for (const n of ['Sub', 'Sub click', 'Round', 'Clap', 'Rim', 'Tom', 'Conga', 'Wood', 'Shaker', 'Hat', 'Open hat']) {
@@ -9359,7 +9548,7 @@ test('Keep as drum: the chip draws and plays the hit Keep would save', async ({ 
 	expect(Math.abs((samples / kept.sampleRate) * 1000 - ms)).toBeLessThanOrEqual(2);
 	// A new sound: a new picture
 	const before = await page.locator('.keep-hit path').getAttribute('d');
-	await page.getByRole('button', { name: 'Keys', exact: true }).click();
+	await pick(soundsBox(page), 'Keys');
 	await expect(page.locator('.keep-hit path')).not.toHaveAttribute('d', before!);
 	await expect(page.getByRole('button', { name: /^Hear the hit Keep would save: A3 / })).toBeVisible();
 	// Silent while playing (the pads are empty, so anything heard would be the chip's)
@@ -9386,60 +9575,59 @@ test('the Drums machine: a project from before it opens with the kit and empty r
 	await expect(page.locator('.pc-primary')).toHaveText('Saved');
 });
 
-test('Drum kits and Drum patterns: the transport\'s boxes while Drums is shown; lit, the dice, one undo step each', async ({ page }) => {
+test('Drum kits and Drum patterns: the headers\' steppers while Drums is shown; named, the dice, one undo step each', async ({ page }) => {
 	await page.getByRole('button', { name: 'Show Drums' }).click();
 	const kits = page.getByRole('group', { name: 'Sound presets · Drums' });
 	const patterns = page.getByRole('group', { name: 'Pattern presets · Drums' });
 	await expect(kits).toBeVisible();
 	await expect(patterns).toBeVisible();
-	// A fresh page plays the kit as it comes: Kit is lit; no pattern yet
-	await expect(kits.getByRole('button', { name: 'Kit', exact: true })).toHaveAttribute('aria-pressed', 'true');
-	await expect(patterns.locator('[aria-pressed="true"]')).toHaveCount(0);
+	// A fresh page plays the kit as it comes: Kit is named; no pattern yet
+	await expect(shown(kits)).toHaveText('Kit');
+	await expect(shown(patterns)).toHaveText('—');
 	await page.waitForTimeout(SETTLED);
 
 	// A kit: the slots' Tune, Decay and Level; a slot's mute kept
 	await page.getByRole('switch', { name: 'Tom on' }).first().click();
-	const deep = kits.getByRole('button', { name: 'Deep', exact: true });
-	await deep.click();
-	await expect(deep).toHaveAttribute('aria-pressed', 'true');
+	await pick(kits, 'Deep');
+	await expect(shown(kits)).toHaveText('Deep');
 	await expect(page.getByRole('slider', { name: 'Kick tune' })).toHaveAttribute('aria-valuenow', '-5');
 	await expect(page.getByRole('slider', { name: 'Tom tune' })).toHaveAttribute('aria-valuenow', '-5');
 	await expect(page.getByRole('switch', { name: 'Tom on' }).first()).toHaveAttribute('aria-checked', 'false');
 	await page.waitForTimeout(SETTLED);
 
 	// A pattern: the rows, the kit untouched
-	const breaks = patterns.getByRole('button', { name: 'Breaks', exact: true });
-	await breaks.click();
-	await expect(breaks).toHaveAttribute('aria-pressed', 'true');
+	await pick(patterns, 'Breaks');
+	await expect(shown(patterns)).toHaveText('Breaks');
 	const on = (row: string) => page.getByRole('group', { name: `${row} steps` }).locator('.dp-cell[aria-pressed="true"]');
 	await expect(on('Kick')).toHaveCount(3);
 	await expect(on('Snare')).toHaveCount(4);
 	await expect(on('Hat')).toHaveCount(10);
-	await expect(deep).toHaveAttribute('aria-pressed', 'true');
+	await expect(shown(kits)).toHaveText('Deep');
 	// Rhythm's pattern stayed empty
 	await expect(railRow(page, 'Synth').locator('.mr-cells i.on')).toHaveCount(0);
 	await page.waitForTimeout(SETTLED);
 
-	// A step changed: unlit; Undo lights it again
+	// A step changed: no pattern named; Undo names it again
 	await page.getByRole('button', { name: 'Kick, step 2', exact: true }).click();
-	await expect(breaks).toHaveAttribute('aria-pressed', 'false');
+	await expect(shown(patterns)).toHaveText('—');
 	await page.waitForTimeout(SETTLED);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
-	await expect(breaks).toHaveAttribute('aria-pressed', 'true');
+	await expect(shown(patterns)).toHaveText('Breaks');
 	// One more undo: the kit as it was, the pattern too stays (separate steps)
 	await page.waitForTimeout(SETTLED);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(on('Kick')).toHaveCount(0);
-	await expect(deep).toHaveAttribute('aria-pressed', 'true');
+	await expect(shown(kits)).toHaveText('Deep');
 
-	// The dice: a new kit and a new pattern, nothing lit; a kick on step 1
+	// The dice: a new kit and a new pattern, "Rolled"; a kick on step 1
 	await page.getByRole('button', { name: 'Random Drums sound' }).click();
 	await page.getByRole('button', { name: 'Random Drums pattern' }).click();
 	// (the random kit may have put another sound in slot 1, which names its row: the first row)
 	await expect(page.getByRole('group', { name: / steps$/ }).first().locator('.dp-cell').first()).toHaveAttribute('aria-pressed', 'true');
-	await expect(patterns.locator('[aria-pressed="true"]')).toHaveCount(0);
+	await expect(shown(patterns)).toHaveText('Rolled');
+	await expect(shown(kits)).toHaveText('Rolled');
 
-	// Back to Rhythm: its boxes
+	// Back to Rhythm: its steppers
 	await page.getByRole('button', { name: 'Show Synth' }).click();
 	await expect(page.getByRole('group', { name: 'Sound presets · Synth' })).toBeVisible();
 });
@@ -9447,23 +9635,22 @@ test('Drum kits and Drum patterns: the transport\'s boxes while Drums is shown; 
 test('Gallop replaced (item 30): Bounce, Rolling, and Follow, a drum pattern from the Bass machine\'s', async ({ page }) => {
 	// The Synth's and Bass's Gallop are gone: Bounce and Rolling in their place
 	const synthPatterns = page.getByRole('group', { name: 'Pattern presets · Synth' });
-	await expect(synthPatterns.locator('.pt-btn')).toHaveText(['Tresillo', 'Halftime', 'Bounce', 'Rolls', 'Bassline', 'Breaks']);
-	await synthPatterns.getByRole('button', { name: 'Bounce', exact: true }).click();
+	expect(await listed(synthPatterns)).toEqual(['Tresillo', 'Halftime', 'Bounce', 'Rolls', 'Bassline', 'Breaks']);
+	await pick(synthPatterns, 'Bounce');
 	await expect(railRow(page, 'Synth').locator('.mr-cells i.on')).toHaveCount(8);
 	await page.getByRole('button', { name: 'Show Bass' }).click();
 	const bassPatterns = page.getByRole('group', { name: 'Pattern presets · Bass' });
-	await expect(bassPatterns.locator('.pt-btn')).toHaveText(['Root', 'Octaves', 'Offbeat', 'Rolling', 'Walk', 'Squelch']);
-	await bassPatterns.getByRole('button', { name: 'Rolling', exact: true }).click();
+	expect(await listed(bassPatterns)).toEqual(['Root', 'Octaves', 'Offbeat', 'Rolling', 'Walk', 'Squelch']);
+	await pick(bassPatterns, 'Rolling');
 	await page.waitForTimeout(SETTLED);
 
 	// Follow: four on the floor under a rolling bass, the snare on 2 and 4, the hats between
 	await page.getByRole('button', { name: 'Show Drums' }).click();
 	const patterns = page.getByRole('group', { name: 'Pattern presets · Drums' });
-	await expect(patterns.locator('.pt-btn')).toHaveText(['Four', 'Backbeat', 'Halftime', 'Breaks', 'Electro', 'Follow']);
-	const follow = patterns.getByRole('button', { name: 'Follow', exact: true });
-	await expect(follow).toHaveAttribute('aria-pressed', 'false');
-	await follow.click();
-	await expect(follow).toHaveAttribute('aria-pressed', 'true');
+	expect(await listed(patterns)).toEqual(['Four', 'Backbeat', 'Halftime', 'Breaks', 'Electro', 'Follow']);
+	await expect(shown(patterns)).not.toHaveText('Follow');
+	await pick(patterns, 'Follow');
+	await expect(shown(patterns)).toHaveText('Follow');
 	const lit = async (row: string) => {
 		const cells = page.getByRole('group', { name: `${row} steps` }).locator('.dp-cell');
 		const out: number[] = [];
@@ -9477,11 +9664,11 @@ test('Gallop replaced (item 30): Bounce, Rolling, and Follow, a drum pattern fro
 
 	// A new bassline: Follow no longer matches until pressed again, then follows it
 	await page.getByRole('button', { name: 'Show Bass' }).click();
-	await bassPatterns.getByRole('button', { name: 'Root', exact: true }).click();
+	await pick(bassPatterns, 'Root');
 	await page.waitForTimeout(SETTLED);
 	await page.getByRole('button', { name: 'Show Drums' }).click();
-	await expect(follow).toHaveAttribute('aria-pressed', 'false');
-	await follow.click();
+	await expect(shown(patterns)).not.toHaveText('Follow');
+	await pick(patterns, 'Follow');
 	expect(await lit('Kick')).toEqual([1, 9]);
 	await page.waitForTimeout(SETTLED);
 	// One undo step: the rolling bass's beat again
@@ -9730,62 +9917,60 @@ test('the Drift machine goes straight to the reverb: its Pedals is its send, the
 	expect(worst).toBeLessThan(1e-3);
 });
 
-test('Drift sounds and Progressions: the transport\'s boxes while Drift is shown; lit, the dice, one undo step each', async ({ page }) => {
+test('Drift sounds and Progressions: the headers\' steppers while Drift is shown; named, the dice, one undo step each', async ({ page }) => {
 	await page.getByRole('button', { name: 'Show Drift' }).click();
 	const sounds = page.getByRole('group', { name: 'Sound presets · Drift' });
 	const progs = page.getByRole('group', { name: 'Pattern presets · Drift' });
 	await expect(sounds).toBeVisible();
 	await expect(progs).toBeVisible();
 	await expect(page.getByRole('group', { name: 'Sound presets · Synth' })).toHaveCount(0);
-	// A fresh page: the factory sound and nothing held, so nothing is lit
-	await expect(sounds.locator('[aria-pressed="true"]')).toHaveCount(0);
-	await expect(progs.locator('[aria-pressed="true"]')).toHaveCount(0);
+	// A fresh page: the factory sound and nothing held, so no preset is named
+	await expect(shown(sounds)).toHaveText('—');
+	await expect(shown(progs)).toHaveText('—');
 	await page.waitForTimeout(SETTLED);
 	const bars = page.getByRole('radiogroup', { name: 'Bar the plates edit' }).getByRole('radio');
 
 	// A progression: its bars, from the key (A minor); the sound untouched
-	const rise = progs.getByRole('button', { name: 'Rise', exact: true });
-	await rise.click();
-	await expect(rise).toHaveAttribute('aria-pressed', 'true');
+	await pick(progs, 'Rise');
+	await expect(shown(progs)).toHaveText('Rise');
 	await expect(bars).toHaveCount(4);
 	for (const [i, name] of ['Am', 'C', 'Em', 'G'].entries()) await expect(bars.nth(i)).toHaveAccessibleName(`Bar ${i + 1}: ${name}`);
 	await expect(railRow(page, 'Drift').locator('.mr-bar')).toHaveText(['Am', 'C', 'Em', 'G']);
 	await expect(page.getByRole('slider', { name: 'Voices' })).toHaveAttribute('aria-valuenow', '5');
 	await page.waitForTimeout(SETTLED);
 	// Eight bars
-	await progs.getByRole('button', { name: 'Wander', exact: true }).click();
+	await pick(progs, 'Wander');
 	await expect(bars).toHaveCount(8);
 	await expect(bars.nth(7)).toHaveAccessibleName(/^Bar 8: /);
 	await page.waitForTimeout(SETTLED);
 
 	// A sound: Drift's knobs; the bars untouched
-	const glass = sounds.getByRole('button', { name: 'Glass', exact: true });
-	await glass.click();
-	await expect(glass).toHaveAttribute('aria-pressed', 'true');
+	await pick(sounds, 'Glass');
+	await expect(shown(sounds)).toHaveText('Glass');
 	await expect(page.getByRole('slider', { name: 'Voices' })).toHaveAttribute('aria-valuenow', '3');
 	await expect(page.getByRole('slider', { name: 'Drift filter' })).toHaveAttribute('aria-valuenow', '6000');
-	await expect(progs.getByRole('button', { name: 'Wander', exact: true })).toHaveAttribute('aria-pressed', 'true');
-	// Rhythm's sound wasn't touched: no Rhythm preset lit, its pads still off
+	await expect(shown(progs)).toHaveText('Wander');
+	// Rhythm's sound wasn't touched: its pads still off
 	await expect(railRow(page, 'Synth').locator('.mr-cells i.on')).toHaveCount(0);
 	await page.waitForTimeout(SETTLED);
 
-	// A knob turned: unlit; Undo lights it again (one step)
+	// A knob turned: no preset named; Undo names it again (one step)
 	await page.getByRole('slider', { name: 'Release' }).focus();
 	await page.keyboard.press('ArrowUp');
-	await expect(glass).toHaveAttribute('aria-pressed', 'false');
+	await expect(shown(sounds)).toHaveText('—');
 	await page.waitForTimeout(SETTLED);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
-	await expect(glass).toHaveAttribute('aria-pressed', 'true');
+	await expect(shown(sounds)).toHaveText('Glass');
 	// One more: back to Rise
 	await page.waitForTimeout(SETTLED);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await page.waitForTimeout(SETTLED);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
-	await expect(rise).toHaveAttribute('aria-pressed', 'true');
+	await expect(shown(progs)).toHaveText('Rise');
 
-	// The dice: a new sound (nothing lit) and a progression starting on the key's chord
+	// The dice: a new sound ("Rolled") and a progression starting on the key's chord
 	await page.getByRole('button', { name: 'Random Drift sound' }).click();
-	await expect(sounds.locator('[aria-pressed="true"]')).toHaveCount(0);
+	await expect(shown(sounds)).toHaveText('Rolled');
 	const voices = Number(await page.getByRole('slider', { name: 'Voices' }).getAttribute('aria-valuenow'));
 	expect(voices).toBeGreaterThanOrEqual(3);
 	expect(voices).toBeLessThanOrEqual(7);
@@ -9806,7 +9991,7 @@ test('every Drift sound is heard and stays under the limiter, on a four-note cho
 	await page.getByRole('button', { name: 'Show Drift' }).click();
 	const peaks: Record<string, number> = {};
 	for (const name of ['Strings', 'Haze', 'Glass', 'Tide', 'Pump', 'Trance']) {
-		await page.getByRole('group', { name: 'Sound presets · Drift' }).getByRole('button', { name, exact: true }).click();
+		await pick(page.getByRole('group', { name: 'Sound presets · Drift' }), name);
 		const wav = (await exportAudio(page, { bars: 2, ending: 'With tail', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: false })).bytes;
 		peaks[name] = wavPeak(wav);
 	}
@@ -9920,8 +10105,8 @@ test('item 37: Drift\'s Depth knobs stay put, Swell has no Rate, its presets pla
 		await click();
 		expect(await page.evaluate(() => (window as any).__swingOver(900) as Promise<number>)).toBeLessThan(0.002);
 	};
-	await silentAfter(() => page.getByRole('group', { name: 'Pattern presets · Drift' }).getByRole('button', { name: 'Rise', exact: true }).click());
-	await silentAfter(() => page.getByRole('group', { name: 'Sound presets · Drift' }).getByRole('button', { name: 'Glass', exact: true }).click());
+	await silentAfter(() => pick(page.getByRole('group', { name: 'Pattern presets · Drift' }), 'Rise'));
+	await silentAfter(() => pick(page.getByRole('group', { name: 'Sound presets · Drift' }), 'Glass'));
 	await silentAfter(() => page.getByRole('button', { name: 'Random Drift pattern' }).click());
 	await silentAfter(() => page.getByRole('button', { name: 'Random Drift sound' }).click());
 	await page.getByRole('button', { name: /^Hear / }).click();
@@ -10216,7 +10401,7 @@ test('Pulse per pattern (item 40): the keys and Depth edit the pattern showing, 
 	// A Drift sound sets every pattern's: Tide (no Pulse) turns B's Duck off too
 	await slotButton(page, 'A').click();
 	await page.waitForTimeout(SETTLED);
-	await page.getByRole('group', { name: 'Sound presets · Drift' }).getByRole('button', { name: 'Tide', exact: true }).click();
+	await pick(page.getByRole('group', { name: 'Sound presets · Drift' }), 'Tide');
 	await expect(key(off)).toHaveAttribute('aria-checked', 'true');
 	await slotButton(page, 'B').click();
 	await expect(key(off)).toHaveAttribute('aria-checked', 'true');
@@ -10334,9 +10519,8 @@ test('Drift\'s Octave and Voicing: keys beside In bars, saved, one undo step; th
 test('item 43: Drift\'s rows: a click on a bar line strikes the bar (its notes start again), Oct ↑ lifts it; a drag paints, one undo step; saved; a progression and Reset clear them', async ({ page }) => {
 	await page.getByRole('button', { name: 'Show Drift' }).click();
 	const progs = page.getByRole('group', { name: 'Pattern presets · Drift', exact: true });
-	const rise = progs.getByRole('button', { name: 'Rise', exact: true });
-	await rise.click();
-	await expect(rise).toHaveAttribute('aria-pressed', 'true');
+	await pick(progs, 'Rise');
+	await expect(shown(progs)).toHaveText('Rise');
 	await page.waitForTimeout(SETTLED);
 	const roll = page.getByRole('group', { name: 'Drift\'s notes: Strike and Lift' });
 	const bars = page.getByRole('radiogroup', { name: 'Bar the plates edit' }).getByRole('radio');
@@ -10349,13 +10533,13 @@ test('item 43: Drift\'s rows: a click on a bar line strikes the bar (its notes s
 	const card = await page.locator('.ds-steps').boundingBox();
 	expect(Math.round(card!.height)).toBe(321);
 
-	// A bar line: bar 2 starts its notes again, the lines cut there; the progression no longer lit
+	// A bar line: bar 2 starts its notes again, the lines cut there; the progression no longer named
 	await strike(2).click();
 	await expect(strike(2)).toHaveAttribute('aria-pressed', 'true');
 	await expect(bars.nth(1)).toHaveAccessibleName('Bar 2: C, struck');
 	await expect(cell(2).locator('.dr-line.in')).toHaveCount(0);
 	await expect(cell(1).locator('.dr-line.out')).toHaveCount(0);
-	await expect(rise).toHaveAttribute('aria-pressed', 'false');
+	await expect(shown(progs)).toHaveText('—');
 	await page.waitForTimeout(SETTLED);
 
 	// Oct ↑: bar 4 an octave up, a tag on the bar; its notes no longer join bar 3's or bar 1's
@@ -10393,9 +10577,9 @@ test('item 43: Drift\'s rows: a click on a bar line strikes the bar (its notes s
 	expect(data.drift.lifts.slice(0, 4)).toEqual([false, false, false, true]);
 	expect(await page.locator('.ds-steps').boundingBox()).toEqual(card);
 
-	// A progression clears them (and lights again); so does the header's Reset
-	await rise.click();
-	await expect(rise).toHaveAttribute('aria-pressed', 'true');
+	// A progression clears them (and is named again); so does the header's Reset
+	await pick(progs, 'Rise');
+	await expect(shown(progs)).toHaveText('Rise');
 	await expect(roll.locator('[aria-pressed="true"]')).toHaveCount(0);
 	await page.waitForTimeout(SETTLED);
 	await lift(2).click();

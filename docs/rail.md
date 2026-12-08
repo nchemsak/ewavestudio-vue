@@ -197,8 +197,8 @@ lists the other files.
   (`useMediaQuery('(min-width: 1200px)')`, so the keys are rendered in one place only) they're
   the rail's last row (MachineRail's `transport` slot): REC 56 × 46 px, then a long Play key
   across the rest reading ▶ PLAY / ■ STOP. The rail stays as tall as the transport and the pads
-  (its scope and spectrogram 62 px each, 91 before), and the transport card's preset buttons get
-  Play's room (70 px wide, 56 before). Under 1200 px both keys are in the transport card, where
+  (its scope and spectrogram 62 px each, 91 before), and the transport card's preset buttons got
+  Play's room (70 px wide, 56 before; the display took their place in item 50). Under 1200 px both keys are in the transport card, where
   Play was (REC 50 × 58, Play 128 × 58 with its word; the rail beside the transport has its
   screens at their 26 px minimum already, so a row there would have pushed the pads down).
   Nothing else on the page moves at any width (a browser test checks). Play's green LED (top
@@ -211,6 +211,13 @@ lists the other files.
   while armed or recording); a hidden `role="status"` says "Recording armed", "Recording",
   "Finishing the take", "Take saved: …". Phone mode keeps its own Play in its top bar and has no
   REC yet (desktop first).
+- **Roll a song** (item 50, option A of three mockups): a third key **between REC and Play**,
+  the same rubber, ringed in the accent (it makes something), the die beside "ROLL A SONG"
+  (TransportKeys' `song`; 46 px tall in the rail's row, which Play shares with it, 58 in the
+  transport card). It rolls every machine's sound and pattern, then a song from them (see
+  "Roll a song"). Under 1200 px the transport card's three keys sit after the knobs, the
+  display (see "The transport's display") on a row of its own under them, and the card is as
+  tall as the rail beside it.
 - **Record a take** (`useTakeRecorder.ts`, `src/audio/take.ts`, unit-tested): REC arms; the
   take starts on the next bar's first step: at Play (whose first bar starts at once) or, while
   playing, at the next bar line (`onBarStart(time)`, the engine's bar time, which it now passes;

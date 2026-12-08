@@ -13,9 +13,12 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   caption under it) for every setting beside it. Every card is the size it was (115 px tall at
   every width; FM was 153 at 390 px, where its ratio buttons wrapped).
   - **Envelope**: the amp envelope; drag the peak sideways for Attack, the end point for Decay.
-  - **Pitch**: the sweep against the note (the dashed middle line; both ways for Random); drag
+  - **Pitch**: the sweep against the note (the dashed middle line; both ways for Scatter); drag
     the start up or down for Amount (above the line: starts above and drops), the settle point
-    sideways for Decay. Random is a small toggle under the mini knobs.
+    sideways for Decay. Scatter is a small toggle under the mini knobs: each note starts at its
+    own offset within ±Amount (mode `'random'`, its saved value still). It was called Random
+    until item 50 (only dice roll, and it is a setting, not a roll), RND until PR 74; its
+    readout says "±12 st, scattered".
   - **Filter**: the low-pass response on a log axis, dashed where the filter's envelope starts
     each note; drag the point sideways for Cutoff and up for Resonance. Env Amt and Decay are
     mini knobs only. The VEL switch is under the mini knobs (FilterModule's `tools` slot).
@@ -320,8 +323,8 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   out), File → New and a new recording put it back to Full. The hit behind the Envelope card renders
   as long as the sample note lasts (`hitSeconds(state, wave, hz)`). The Melody Maker's screen
   still draws every note as Attack + Decay long, a sample pad's too.
-- **In Random** (PR 100): a dice badge on the strip, left of Length, shown once there's a
-  recording, so the Random tile can mix sample pads with the waves. Saved in
+- **In Random** (PR 100): a tick box on the strip (a dice badge until item 50: only dice roll,
+  see "The die"), left of Length, shown once there's a recording, so the Random tile can mix sample pads with the waves. Saved in
   `synth.randomWaves` with the waves, as `'sample'` after the eight (`RANDOM_WAVE_IDS` in
   `waves.ts`); in the pool only while there's a recording. A fresh page, File → New and a
   sound preset light it with the others; a new recording lights it; a project saved before
@@ -344,7 +347,7 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   twice the speed, the pad menu, File → New and import, one undo step; a quiet microphone
   (−40 dBFS) on the right channel only (PR 96); a blocked microphone; and Length (a one-shot
   at Full lasts the recording, at a quarter about a quarter of it, saved, one undo step) and
-  the dice badge (Random with only it lit puts the recording on every pad).
+  the tick box (Random with only it ticked puts the recording on every pad).
 
 ## LFO visualizer
 - While the LFO moves something, its movement is drawn on the control it moves, in amber

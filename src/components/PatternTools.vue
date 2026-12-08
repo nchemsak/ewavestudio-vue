@@ -10,9 +10,9 @@
 					<button class="pt-btn" @click="fillEvery2">Every 2</button>
 					<button class="pt-btn" @click="fillEvery4">Every 4</button>
 					<button class="pt-btn" @click="invert">Invert</button>
-					<!-- MOCKUP (item 50): Random steps are rolled, so a die -->
-					<button v-if="mock50" class="m50-die-btn" aria-label="Random steps" title="Roll steps on" @click="fillRolls++; fillRandom()"><DiceFace :size="20" :rolls="fillRolls" :start="3" /></button>
-					<button v-else class="pt-btn" @click="fillRandom()">Random</button>
+					<!-- Random steps are rolled, so a die (item 50: a button called Random until then) -->
+					<button type="button" class="pt-die" aria-label="Random steps" title="Random steps: roll which steps are on (Ctrl+Z goes back)"
+						@click="fillRolls++; fillRandom()"><DiceFace :size="20" :rolls="fillRolls" :start="3" /></button>
 					<button class="pt-btn pt-danger" @click="clear">Clear</button>
 				</div>
 			</section>
@@ -27,8 +27,8 @@
 					<button class="pt-btn" @click="shapeStairs4">Stairs</button>
 					<button class="pt-btn" @click="shapeRamp">Ramp</button>
 					<button class="pt-btn" @click="shapeDnb">dNb</button>
-					<button v-if="mock50" class="m50-die-btn" aria-label="Random velocities" title="Roll velocities" @click="shapeRolls++; shapeRandom()"><DiceFace :size="20" :rolls="shapeRolls" :start="2" /></button>
-					<button v-else class="pt-btn" @click="shapeRandom">Random</button>
+					<button type="button" class="pt-die" aria-label="Random velocities" title="Random velocities: roll each step's (Ctrl+Z goes back)"
+						@click="shapeRolls++; shapeRandom()"><DiceFace :size="20" :rolls="shapeRolls" :start="2" /></button>
 					<button class="pt-btn pt-danger" @click="shapeReset">Reset</button>
 				</div>
 			</section>
@@ -60,9 +60,8 @@
 </template>
 
 <script setup lang="ts">
-import DiceFace from './DiceFace.vue';
-import { mock50 } from '../lib/mock50';
 import { ref, watch, onBeforeUnmount } from 'vue';
+import DiceFace from './DiceFace.vue';
 import { velocityShape, type VelocityShapeId } from '../lib/patterns/velocityShapes';
 
 const props = defineProps<{
@@ -141,7 +140,7 @@ const shapeStairs4 = () => applyShape('stairs');
 const shapeRamp = () => applyShape('ramp');
 const shapeDnb = () => applyShape('dnb');
 const shapeRandom = () => applyShape('random');
-const fillRolls = ref(0), shapeRolls = ref(0); // MOCKUP (item 50)
+const fillRolls = ref(0), shapeRolls = ref(0); // the dice's tumbles
 const shapeReset = () => applyShape('reset');
 </script>
 
@@ -238,8 +237,8 @@ const shapeReset = () => applyShape('reset');
 	}
 }
 
-/* MOCKUP (item 50): a die in a button's place */
-.m50-die-btn {
+/* Random steps and velocities: the die in a button's place (item 50); it sinks a pixel when pressed */
+.pt-die {
 	display: grid;
 	place-items: center;
 	padding: 0;
@@ -247,5 +246,14 @@ const shapeReset = () => applyShape('reset');
 	background: none;
 	cursor: pointer;
 }
-.m50-die-btn:active { transform: translateY(1px); }
+
+.pt-die:active {
+	transform: translateY(1px);
+}
+
+.pt-die:focus-visible {
+	outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+	outline-offset: 1px;
+	border-radius: 6px;
+}
 </style>

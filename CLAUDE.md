@@ -61,7 +61,7 @@ They moved there word for word in PR 164; nothing was dropped.
 | docs/bass.md | The Bass machine | Bass |
 | docs/drums.md | The Drums machine; Drum variations | Drums, the kit |
 | docs/drift.md | The Drift machine | Drift |
-| docs/patterns.md | Patterns A–D; The Song dice; Sounds and Patterns; Presets (the Sounds box); Tap tempo and Move; Changes at the bar | slots, the chain, presets, dice, Move |
+| docs/patterns.md | Patterns A–D; The Song dice; Roll a song; The transport's display; Sounds and Patterns; Presets (the Sounds box); Tap tempo and Move; Changes at the bar | slots, the chain, presets, dice, Roll a song, Move |
 | docs/melody-maker.md | Melody Maker | the Melody Maker |
 | docs/midi-and-keys.md | MIDI; MIDI learn; Keyboard shortcuts | MIDI, shortcuts |
 | docs/phone.md | Phone mode | phone mode |
@@ -198,10 +198,12 @@ src/components/
   DriftPads.vue, DriftSound.vue, DriftXYPad.vue, DriftPhonePads.vue, DriftModPage.vue
                          Drift (docs/drift.md)
   MachineRail.vue, monitorViews.ts, LevelMeter.vue, TransportKeys.vue  The rail, its scope
-                         and spectrogram, meters, Play and REC (docs/rail.md)
+                         and spectrogram, meters, Play, REC and Roll a song (docs/rail.md)
   MelodyMaker.vue, MelodyModeSwitch.vue, RollPlayhead.vue, NoteBadge.vue
                          The Melody Maker (docs/melody-maker.md)
-  PatternTools.vue, PresetButtons.vue  Pattern Tools; the preset boxes (docs/patterns.md)
+  PatternTools.vue, PresetStepper.vue, SongDisplay.vue  Pattern Tools; the headers' preset
+                         steppers; the transport's display (docs/patterns.md)
+  DiceFace.vue           The die every dice shows (docs/conventions.md, "The die")
   ProjectControls.vue    The top bar: logo, File menu, name, Save, Undo/Redo; the phone's ☰
                          menu (docs/projects.md, docs/phone.md)
   ShareNotice.vue, ExportDialog.vue  A share link's notice; Export audio (docs/export.md)
@@ -266,7 +268,8 @@ In full, with their reasons: docs/conventions.md.
   - Colours come from CSS variables set per theme (`_themes.scss`), not from fixed values.
   - In a scoped `<style>`, write `.theme-analog .x`.
 - **One accent, one job**:
-  - The theme's accent is for what makes something: Generate, Save and the Random wave tile.
+  - The theme's accent is for what makes something: Generate, Save, the Random wave tile and
+    every dice's ring (one die, `DiceFace.vue`; only dice roll: docs/conventions.md, "The die").
   - What's lit or chosen is in the LEDs' colour (`--hw-led`, mint).
   - Amber is the LFO's.
 - **Buttons are hardware** (`_hardware.scss`). There are three kinds: a push button (a cap
@@ -366,26 +369,10 @@ tour in December if there's time, the ten lessons in v3; **no feature removed no
 used them yet; the Play view shows the essentials and the break's use decides what v3 drops); no
 refactoring before the break (splitting `DrumSequencer.vue` waits for v3). If one of these turns
 out to be a no, it changes its item. Items 46–58, one PR each, in this order (55 and 57 only if
-there's time); item 46 was PR 163, item 47 PR 164, item 48 PR 165, item 49 PR 166.
+there's time); item 46 was PR 163, item 47 PR 164, item 48 PR 165, item 49 PR 166, item 50 PR 167.
 
 Next, in this order:
 
-50. **The dice stand out, and the presets go where they act** (the maintainer's 5, and the
-    maintainer's idea after PR 162, which Claude agreed with; mockups first, two or three
-    layouts at 1600, 1280, 1024, 820 and 390): **one look for every dice** (an ivory die with
-    pips, ringed in the accent, tumbling when rolled; PR 93's rule: the accent is for what makes
-    something), and nothing that isn't a dice looks like one; **only dice roll** (the other
-    "Random" buttons renamed or folded in: Step Fills', Humanize's, the Pitch card's; "Random"
-    means seven things today); **Roll a song**, a bigger dice near Play: every machine's sound
-    and pattern, then the Song dice's song from them, in one press (a newcomer's one-click
-    track). **The presets move out of the transport card**: a machine's Sound presets into the
-    Sound section's header and its Pattern presets into the Step Sequencer's header, each the
-    app's stepper (◂ name ▸, the name opening the list, as Scale's and the phone's; not a
-    dropdown) with its dice beside it, where twelve buttons sat; the transport keeps what's
-    global (Tempo, Swing, Volume; the room the boxes leave is for the mockups to fill, perhaps
-    Roll a song or a display of the bar and the chain's cell). The phone already works this way.
-    It ends the maintainer's 7 (the presets' caption moving with Bass's shorter name), and
-    replaces "Decided after PR 73" (docs/plan.md).
 51. **The Play view: the Simple view on the desktop, and the tablet layout** (mockups first,
     then two or three PRs; the month's main piece). An iPad gets the desktop layout with tabs:
     held sideways (1180 × 820) the page is 1,449 px tall, so the first screen ends at the Sound

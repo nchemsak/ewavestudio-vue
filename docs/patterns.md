@@ -94,7 +94,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 
 ## The Song dice
 - PR 152, the plan's item 35 (no mockups: the item said where it goes). A dice beside the rail's
-  Copy (`.mr-dice`, "Song dice", the preset boxes' dice) makes **a short song from the pattern
+  Copy (`.mr-dice`, "Song dice"; the die every dice is since item 50, see "The die") makes **a short song from the pattern
   showing, kept as A**: patterns B, C and D and the chain, the chain turned on (while playing,
   from A at the next bar: `chainCell` −1), A the slot showing. One undo step (all of it at once).
   `rollSongDice()` in `DrumSequencer.vue`'s PATTERN SLOTS section; `src/lib/patterns/song.ts`
@@ -168,22 +168,70 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   Exports measured by hand while building it (not a test): a Build & drop's breakdown about
   12 dB under its full bars, its build rising beat by beat, a Two chords breakdown about 5 dB under.
 
+## Roll a song
+- Item 50 (the maintainer's 5: a newcomer's one-click track; option A of three mockups, picked
+  with Scatter, Shuffle and the tick boxes). **A key between REC and Play** (`TransportKeys.vue`'s
+  `song`, "Roll a song"): the rubber key of Play and REC, ringed in the accent (it makes
+  something, PR 93), the die (30 px) beside "ROLL A SONG" in two lines; 58 px tall in the
+  transport card, 46 in the rail's long row, where Play gives it the room. Both copies (the
+  rail's from 1200 px, the transport card's under it) call `rollWholeSong()` in
+  `DrumSequencer.vue`'s PRESETS section.
+- **What it does**: Chain off first (so the Song dice starts from the pattern showing, not the
+  chain's first cell), then every machine's sound and pattern dice (the Synth's, Bass's, the
+  Drums' kit and pattern, Drift's sound and progression: the dice in the headers, see "Sounds
+  and Patterns"), then the Song dice from them (B, C, D and the chain, on; see "The Song
+  dice"). The key, tempo, swing, volume and the mixer stay as they are. **One undo step** (it is
+  all one change, before the settings settle). Each machine's steppers then read **Rolled**
+  (the next section). Analytics `song_roll` (with the form) alone: the nine dice's own events
+  aren't sent (`track` false), so a roll of the whole song isn't counted as nine.
+- Desktop only, as the Song dice (phone mode has no slots yet). Browser test: every machine's
+  cells and bars after a roll, the slots and the chain, "Rolled" in all eight steppers, the
+  project file (every machine changed; key, tempo and mixer not), the display counting while
+  playing, a knob turned and undone, then one undo step back to the page before.
+
+## The transport's display
+- Item 50 (option A): where the preset boxes were, an LCD as the steppers' windows
+  (`SongDisplay.vue`, "Where the song is"): **the bar and beat** since Play (1.1, 1.2...; –.–
+  while stopped; counted from the step playing, a bar each time it goes back round), **the
+  pattern showing** (A–D), **the key** ("A min"; the root alone with no scale) and **the
+  chain's eight cells**, the one playing in the LEDs' colour, dimmed while Chain is off. It only
+  shows: the chain is set in the rail, the key in the Melody Maker. Amber in Analog.
+- From 1200 px it sits between Swing and the volume (at most 430 px wide); narrower, a row of
+  its own under the knobs and keys, as wide as the card, and the transport card is as tall as
+  the rail beside it (a browser test checks both).
+
 ## Sounds and Patterns
-- Two boxes side by side in the transport card (`PresetButtons.vue`, used twice), each six
-  buttons three across with a dice in its top-right corner: **Sound presets** (Keys, Pizz,
-  Metal / Pluck, Acid, Bell; the presets below; Kick and Snare until PR 136) and **Pattern presets** (Tresillo, Halftime,
-  Bounce / Rolls, Bassline, Breaks; **Bounce**, octave stabs on the off-beats over the root on
-  the beats, replaced Gallop, da-da-dum on every beat, in PR 147, picked by ear over Stutter, a
-  ×2 on the off-16ths). Their captions were "Sounds" and "Patterns" until PR 51,
-  which didn't say they were presets. **Every machine's boxes have one caption** (item 38): "Sound
-  presets · Synth" and "Pattern presets · Synth", only the machine's name changing (· Bass,
-  · Drums, · Drift; in the LEDs' colour, as the Step Sequencer's and Sound's headers have it; 12 px,
-  13 until then, so the longest clears its dice by 10 px), and the dice "Random sound" / "Random
+- **In the sections' headers** since item 50 (the maintainer's idea after PR 162; option A of
+  three mockups): each machine's **Sound presets** in the Sound section's header and its
+  **Pattern presets** in the Step Sequencer's, right after the title, each a stepper
+  (`PresetStepper.vue`: ◂ name ▸, the name opening the list of six, as Scale's and the phone's;
+  not a dropdown) with its dice beside it (24 px), captioned "Presets" from 1280 px. The name is
+  **the preset the sound or pattern matches**; else **Rolled** while it is still what a dice made
+  (its own, or Roll a song: `rolledKeys`, noted once the panels have followed, as a preset's
+  sound is, so a knob turned makes it "—" and undoing back to it "Rolled" again; another
+  project opened forgets it); else **—**. The list: ↑ and ↓ move, Enter picks, Escape or a
+  click outside closes it, the name keeps the focus. The arrows step through the six (from the
+  one named, else the last picked, else the first with ▸ and the last with ◂). The steppers' group is named "Sound presets · Bass" (the machine's name), the
+  name button "Sound: Acid", the dice "Random Bass sound". Under 1200 px the Sound header shows
+  them on every machine (its Effects tab hides the header, as before). At 640–800 px the arrows
+  hide, the list still a tap away. Every header stays on one line from 720 px (a browser test
+  checks every machine at 1600, 1280, 1200, 1100, 900, 820 and 720 px; under 1400 px the Repeats
+  brush's caption gives them room), and the cards are the size they were (Steps 321 px, Sound
+  763).
+- **Until item 50: two boxes side by side in the transport card** (`PresetButtons.vue`, used
+  twice), each six buttons three across with a dice in its top-right corner, the preset matched
+  lit; "Decided after PR 73" kept them there (docs/plan.md). The six: **Sound presets** (Keys,
+  Pizz, Metal / Pluck, Acid, Bell; the presets below; Kick and Snare until PR 136) and **Pattern
+  presets** (Tresillo, Halftime, Bounce / Rolls, Bassline, Breaks; **Bounce**, octave stabs on
+  the off-beats over the root on the beats, replaced Gallop, da-da-dum on every beat, in PR 147,
+  picked by ear over Stutter, a ×2 on the off-16ths). Their captions were "Sounds" and
+  "Patterns" until PR 51, which didn't say they were presets. **Every machine's have one
+  caption** (item 38): "Sound presets · Synth" and "Pattern presets · Synth", only the
+  machine's name changing (· Bass, · Drums, · Drift), and the dice "Random sound" / "Random
   pattern" in their title, the machine in their name ("Random Bass sound"). Until then each
   machine had its own (Bass sounds, Drum kits, Drift sounds, Progressions...). The phone's
-  steppers read Sound and Pattern on every machine (Drums' Kit, Drift's Chords until then). From 1200 px they sit after Swing without making the card
-  taller, their buttons 70 px wide (56 until PR 149 moved Play into the rail); narrower, they share a row of their own under the knobs; on phones one is under the
-  other. Sounds were called Presets until PR 41; the code still calls them presets.
+  steppers read Sound and Pattern on every machine (Drums' Kit, Drift's Chords until then).
+  Sounds were called Presets until PR 41; the code still calls them presets.
 - A pattern sets the synth lane's pattern only: which steps are on, their velocities, pitches
   and repeats (ratchets), and **its rows** (item 49, the maintainer's 9: Accent, Slide and which
   steps get noise; item 42's patterns had no Accent or Slide, and until item 49 a pattern left the
@@ -197,7 +245,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   off-beats, the pattern's "snare" or "hat" (Tresillo the off-beat ending each 3-3-2, Halftime the
   snare on 9, Bounce the off-beat stabs, Rolls 5 and 13, Bassline the off-beat eighths, Breaks
   every snare, the ghosts too); never on step 1, never on every hit. The noise steps count in the
-  lit button's key (`patternKey()`), as Accent and Slide do: a change to a row unlights it. Its notes are semitones from the key's root in the
+  named pattern's key (`patternKey()`), as Accent and Slide do: a change to a row un-names it. Its notes are semitones from the key's root in the
   pads' octave (`currentDefaultHz`: A3 by default), folded by octaves into the pads' 100–2000
   Hz (`applyPattern()` in `src/lib/patterns/patterns.ts`); off steps get the root, full
   velocity and one hit. The built-in ones (`library.ts`, names and notes a first try, to be
@@ -208,8 +256,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   ghost notes; the labels are 8 characters at most, so "Half-time" and "Breakbeat" became
   these) use only the root, its fifth and octaves (0, 7, 12, −5), which are in
   every scale the Melody Maker offers. A pattern changes at once, also while playing (it
-  waited for the bar in PR 55 only). A click is one undo step, and the button of the
-  pattern the lane matches is lit, the same way as a sound's (`patternKey()`). File → New
+  waited for the bar in PR 55 only). A click is one undo step, and the pattern the lane
+  matches is named in the stepper (lit, until item 50), the same way as a sound's (`patternKey()`). File → New
   still starts with no steps on (the maintainer's call, for now).
 - The Patterns dice rolls a random pattern (`randomPattern()` in `src/lib/patterns/random.ts`),
   built like a beat (PR 51; before, each hit was placed on its own, which gave clumps and long
@@ -227,10 +275,11 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   **noise** on the backbeat (steps 5 and 13) or the off-beat eighths, whichever the roll has hits
   on (half the time each first), else on the hits nearest the backbeat (a whole-bar idea can miss
   both); about two noise steps and two accents a roll. The Noise card is left as it is. One undo
-  step, nothing lit. Unit tests check 500 seeded rolls (the idea repeats, the gaps, the fills,
+  step; the stepper reads Rolled. Unit tests check 500 seeded rolls (the idea repeats, the gaps, the fills,
   variety, the rows); browser tests check the patterns and their rows, the dice and undo, and that
   Breaks' noise is heard on its snares and not before (the noise stem of an export).
-- Analytics: `pattern_select` with the pattern's id; `pattern_random` for a roll of the dice.
+- Analytics: `pattern_select` with the pattern's id; `pattern_random` for a roll of the dice
+  (not sent by Roll a song, which sends `song_roll`).
 
 ## Presets (the Sounds box)
 - **Keys and Pizz** (PR 136, the plan's item 18) replaced **Kick and Snare** (the Drums machine
@@ -258,17 +307,17 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   so its mix sets the level: keep it low (Acid 0.35; the Kick preset's 0.3), or that preset is much louder
   than the others. WAV exports of pads 1, 5, 9, 13 peak between about 0.2 (Pluck) and 0.5
   (Acid).
-- A click is one undo step (the undo history records it like any change). The button of the
-  preset the sound matches is lit (`aria-pressed`): `DrumSequencer.vue` notes each preset's
+- A click is one undo step (the undo history records it like any change). The preset the sound
+  matches is named in the stepper (its button lit, `aria-pressed`, until item 50): `DrumSequencer.vue` notes each preset's
   sound once it has been applied and the panels have followed (`soundKey()`: the sound part of
   a snapshot, without the synced delay time), and compares it with the project store's copy.
-  Turning a sound knob unlights it; undo back to it lights it again; a tempo change doesn't
-  unlight it. A preset not clicked on this page has no sound noted, so a project that happens
-  to match it lights nothing.
-- The dice in the Sounds box's top-right corner (`Random sound`, like the wave tiles' dice
-  badges) rolls a new sound: `randomPreset()` in `src/lib/presets/random.ts` builds a preset
+  Turning a sound knob un-names it ("—"); undo back to it names it again; a tempo change
+  doesn't. A preset not picked on this page has no sound noted, so a project that happens to
+  match it names none.
+- The dice beside the Sound stepper ("Random Synth sound"; in the Sounds box's top-right corner
+  until item 50) rolls a new sound: `randomPreset()` in `src/lib/presets/random.ts` builds a preset
   from random settings, applied like any other (from the factory sound up, one undo step, the
-  pattern untouched, one wave on every pad). Nothing lights up after a roll. It's a recipe,
+  pattern untouched, one wave on every pad). The stepper reads Rolled after a roll. It's a recipe,
   not every knob at random (that mostly gives noise or silence): always a short amp envelope
   and a filter; some of the time a pitch sweep, a filter envelope, noise, FM, unison, the LFO,
   velocity routing (at the VEL switches' amount) and each effect. Its limits keep rolls usable: resonance up to 10, drive
