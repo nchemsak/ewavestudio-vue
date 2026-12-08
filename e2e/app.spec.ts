@@ -4186,11 +4186,13 @@ test('the Pattern Tools, Sounds, Patterns and section captions are readable in e
 		await expect(page.locator('html')).toHaveClass(new RegExp(`theme-${theme}`));
 		const captions = [
 			...await page.locator('.pattern-tools .pt-section-title').all(),
-			...await page.locator('.preset-box .pt-section-title').all(),
+			...await page.locator('.ps .ps-cap').all(),
 			...await page.locator('.ds-section-title').all(),
+			...await page.locator('.sd .sd-k').all(),
 		];
-		// Step Fills, Humanize, Move, Sounds, Patterns, Sound, Compose
-		expect(captions).toHaveLength(7);
+		// Step Fills, Humanize, Move, the headers' two "Presets" (the boxes' Sounds and Patterns
+		// until item 50), Sound, Compose, and the transport's display: Bar, Pattern, the key
+		expect(captions).toHaveLength(10);
 		for (const caption of captions) {
 			const name = (await caption.textContent())!.trim();
 			expect(await textContrast(page, caption), `${theme}: ${name}`).toBeGreaterThanOrEqual(4.5);
