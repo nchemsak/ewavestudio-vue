@@ -9,8 +9,82 @@
 				<!-- Drums shown (PR 121): its four slot cards, compact, with a Mix group (Level, Pedals, the meter) -->
 				<!-- Drift shown (part 3): its Sound section, compact (the swarm's screen, its knobs with Filter and
 					 Spread: the X/Y pad is on the Pads page), with a Mix group (the meter, Level, Reverb: the rail's Pedals) -->
-				<div v-if="driftChosen" class="pl-drift-sound">
-					<DriftSound compact :drift="drift" :notes="driftNotes" :bar="driftPick" :chord="driftLabels[driftPick] ?? ''"
+				<!-- MOCK51B START: the Play view's Sound page, three ways (?mock51b=a|b|c) -->
+				<div v-if="pvMock && playActive && !driftChosen && !drumsChosen && !bassChosen" class="pg" :class="`pg-${pvMock}`">
+					<div v-if="pvMock === 'b'" class="pg-keys" role="tablist" aria-label="Sound's cards">
+						<button v-for="c in PG_SYNTH" :key="c.id" type="button" role="tab" class="pg-key" :class="{ on: pgPick.synth === c.id }"
+							:aria-selected="pgPick.synth === c.id" @click="pgPick.synth = c.id">
+							<i v-if="c.led" class="pg-led" :class="{ lit: c.led === 'fm' ? fmEnabled : unisonEnabled }"></i>{{ c.label }}
+						</button>
+					</div>
+					<div class="pg-cards pg-synth">
+						<div class="pg-card pg-env" :class="{ shown: pgPick.synth === 'env' }">
+							<span class="pg-name">Envelope</span>
+							<div class="module envelope">
+								<EnvelopeModule :color="'#4CAF50'" :showToggle="false" v-model:enabled="envelopeEnabled"
+									v-model:attackMs="ampEnvAttackMs" v-model:decayMs="ampEnvDecayMs" />
+							</div>
+						</div>
+						<div class="pg-card pg-pitch" :class="{ shown: pgPick.synth === 'pitch' }">
+							<span class="pg-name">Pitch</span>
+							<div class="module pitch-env">
+								<PitchEnvModule :enabled="pitchEnvEnabled" v-model:semitones="pitchEnvSemitones"
+									v-model:decayMs="pitchEnvDecayMs" v-model:mode="pitchMode" />
+							</div>
+						</div>
+						<div class="pg-card pg-filter" :class="{ shown: pgPick.synth === 'filter' }">
+							<span class="pg-name">Filter</span>
+							<div class="module filter">
+								<FilterModule :color="'#FF5722'" :showToggle="false" v-model:enabled="filterEnabled"
+									v-model:cutoff="filterCutoff" v-model:resonance="filterResonance"
+									v-model:envAmount="filterEnvAmount" v-model:envDecayMs="filterEnvDecayMs"
+									:lfoView="lfoView" :spectrum="viewSource">
+									<template #tools>
+										<VelSwitch v-model="velocityRouting.cutoff.value" :name="VEL_SWITCHES.cutoff.label" :tip="VEL_SWITCHES.cutoff.tip" :disabled="!filterEnabled"
+										:note="velNote.key === 'cutoff' ? velNote.text : ''" @switched-on="onVelSwitchedOn('cutoff')" />
+									</template>
+								</FilterModule>
+							</div>
+						</div>
+						<div class="pg-card pg-wave" :class="{ shown: pgPick.synth === 'wave' }">
+							<span class="pg-name">Wave</span>
+							<section class="pt-card pg-wavecard" aria-label="Wave">
+								<div class="pg-tiles" role="radiogroup" aria-label="Waveforms">
+									<div v-for="t in WAVE_TILES" :key="t.value" class="pg-tile">
+										<WaveButton :modelValue="litWave" :value="t.value" :label="t.label" :showDice="false"
+											:palette="t.palette" :pulseWidth="pulseWidth" :lfoView="t.value === 'pulse' ? lfoView : null"
+											@update:modelValue="() => applyWaveToAll(t.value)" />
+									</div>
+									<div class="pg-tile pg-rtile">
+										<RandomWaveTile :waves="padWaves" :palettes="WAVE_PALETTES" :mixed="wavesMixed"
+											:disabled="!randomPoolArray.length" :title="randomTooltip" @roll="applyRandomWaves()" />
+									</div>
+								</div>
+								<div class="st-strip pg-sample">
+									<SampleTile :sample="sample" :state="recorder.state.value" :level="recorder.level.value"
+										:lit="litWave === 'sample'" v-model:length="sampleLength"
+										:randomIncluded="randomPool.sample" @toggle-random="onToggleRandom"
+										@pick="applyWaveToAll('sample')" @record="recordSample()" :playing="isPlaying" @hear="hearSample()" />
+								</div>
+							</section>
+						</div>
+						<div class="pg-card pg-fm" :class="{ shown: pgPick.synth === 'fm' }">
+							<div class="module fm">
+								<FMModule :color="'#3F51B5'" :showToggle="false" :lfoView="lfoView" v-model:enabled="fmEnabled"
+									v-model:modFreq="fmModFreq" v-model:index="fmIndex" v-model:ratio="fmRatio" />
+							</div>
+						</div>
+						<div class="pg-card pg-unison" :class="{ shown: pgPick.synth === 'unison' }">
+							<div class="module unison">
+								<UnisonEffect :showToggle="false" v-model:enabled="unisonEnabled" v-model:voices="unisonVoices"
+									v-model:detune="detuneCents" v-model:spread="stereoSpread" />
+							</div>
+						</div>
+					</div>
+				</div>
+				<!-- MOCK51B END -->
+				<div v-else-if="driftChosen" class="pl-drift-sound" :class="pvMock && playActive ? ['pg', `pg-${pvMock}`, 'pg-drift'] : []">
+					<DriftSound compact :play="!!pvMock && playActive" :drift="drift" :notes="driftNotes" :bar="driftPick" :chord="driftLabels[driftPick] ?? ''"
 						@preview="previewDrift()">
 						<template #mix>
 							<div class="df-kgroup pl-dfmix" role="group" aria-label="Drift mix">
@@ -26,7 +100,14 @@
 						</template>
 					</DriftSound>
 				</div>
-				<div v-else-if="drumsChosen" class="pl-drum-sound">
+				<div v-else-if="drumsChosen" class="pl-drum-sound" :class="pvMock && playActive ? ['pg', `pg-${pvMock}`, 'pg-drums', `pg-slot-${pgPick.drums}`] : []">
+					<div v-if="pvMock === 'b' && playActive" class="pg-keys" role="tablist" aria-label="Drum slots">
+						<button v-for="(sl, k) in drums.slots" :key="k" type="button" role="tab" class="pg-key" :class="{ on: pgPick.drums === k }"
+							:aria-selected="pgPick.drums === k" @click="pgPick.drums = k">
+							<i class="pg-led" :class="{ lit: !sl.muted }"></i>{{ k + 1 }} · {{ drumNames[k] }}
+						</button>
+						<button type="button" role="tab" class="pg-key" :class="{ on: pgPick.drums === 4 }" :aria-selected="pgPick.drums === 4" @click="pgPick.drums = 4">Mix</button>
+					</div>
 					<DrumSound compact :drums="drums" :kit="drumKit" :picked="drumPick" :playing="isPlaying"
 						@preview="previewDrum" @preview-sound="previewDrumSound">
 						<template #mix>
@@ -42,7 +123,7 @@
 					</DrumSound>
 				</div>
 				<!-- Bass shown (PR 118): its Sound section, compact, with a Mix group (Level, Pedals, the meter) -->
-				<div v-else-if="bassChosen" class="pl-bass-sound">
+				<div v-else-if="bassChosen" class="pl-bass-sound" :class="pvMock && playActive ? ['pg', `pg-${pvMock}`, 'pg-bass'] : []">
 					<BassSound compact :sound="bass" :noteHz="bassScreenHz" :noteName="nearestNote(bassScreenHz)" @preview="auditionBass(bassScreenHz)">
 						<template #mix>
 							<div class="bs-kgroup pl-mix" role="group" aria-label="Bass mix">
@@ -126,10 +207,20 @@
 			<template #mod>
 				<!-- Drift's (the plan's item 24): Motion and Pulse beside its X/Y pad. Bass and Drums have
 					 nothing here, so their Mod tab is greyed out (PhoneLayout's pageOn) -->
-				<DriftModPage v-if="driftChosen" :drift="drift" :motionView="driftMotionView" />
+				<div v-if="driftChosen && pvMock && playActive" class="pg pg-driftmod" :class="`pg-${pvMock}`">
+					<DriftModPage :drift="drift" :motionView="driftMotionView" />
+				</div>
+				<DriftModPage v-else-if="driftChosen" :drift="drift" :motionView="driftMotionView" />
 				<!-- The Synth's: the desktop's cards since PR 106: the LFO's ribbon, screen and patch
 					 bay, and Noise's ribbon (the classic LFO card and Noise's ON pill before) -->
-				<div v-else class="pl-mod">
+				<div v-else class="pl-mod" :class="pvMock && playActive ? ['pg', `pg-${pvMock}`, 'pg-mod', `pg-show-${pgPick.mod}`] : []">
+					<div v-if="pvMock === 'b' && playActive" class="pg-keys" role="tablist" aria-label="Mod's cards">
+						<button type="button" role="tab" class="pg-key" :class="{ on: pgPick.mod === 'lfo' }" :aria-selected="pgPick.mod === 'lfo'" @click="pgPick.mod = 'lfo'">
+							<i class="pg-led" :class="{ lit: lfoEnabled }"></i>LFO</button>
+						<button type="button" role="tab" class="pg-key" :class="{ on: pgPick.mod === 'noise' }" :aria-selected="pgPick.mod === 'noise'" @click="pgPick.mod = 'noise'">
+							<i class="pg-led" :class="{ lit: noiseEnabled }"></i>Noise</button>
+					</div>
+					<span v-if="pvMock === 'c' && playActive" class="pg-name pg-n-lfo">LFO</span>
 					<div class="module mod lfo-card">
 						<SectionWrap id="pl-lfo" title="LFO" :modelValue="true">
 							<LFOGroup :showToggle="false" :pulseInUse="pulseInUse" :fmInUse="fmInUse" v-model="lfoEnabled"
@@ -139,6 +230,7 @@
 								:steps="steps" color="#00BCD4" />
 						</SectionWrap>
 					</div>
+					<span v-if="pvMock === 'c' && playActive" class="pg-name pg-n-noise">Noise</span>
 					<div class="module noise">
 						<div class="noise-tv-bg" :class="{ on: noiseEnabled }" :style="noiseModuleStyle">
 							<button type="button" class="noise-ribbon" :class="{ 'is-on': noiseEnabled }"
@@ -165,7 +257,11 @@
 				</div>
 			</template>
 			<template #fx>
-				<div class="fx-pair pedalboard pl-fx">
+				<div class="fx-pair pedalboard pl-fx" :class="pvMock && playActive ? ['pg', `pg-${pvMock}`, 'pg-fx', `pg-show-${pgPick.fx}`] : []">
+					<div v-if="pvMock === 'b' && playActive" class="pg-keys pg-fxkeys" role="tablist" aria-label="Pedals">
+						<button v-for="f in PG_FX" :key="f.id" type="button" role="tab" class="pg-key" :class="{ on: pgPick.fx === f.id }"
+							:aria-selected="pgPick.fx === f.id" @click="pgPick.fx = f.id"><i class="pg-led" :class="{ lit: f.on() }"></i>{{ f.label }}</button>
+					</div>
 					<DelayEffect :showToggle="false" :audioCtx="audioCtx" v-model:enabled="delayEnabled"
 						:tempo="tempo" v-model:division="delayDivision" v-model:delayTime="delayTime"
 						v-model:delayFeedback="delayFeedback"
@@ -184,7 +280,7 @@
 			</template>
 			<template #key>
 				<!-- Drums (PR 121): dimmed with a note, as on the desktop -->
-				<div class="module melody pl-melody" :class="{ 'is-off': drumsChosen, 'drift-key': driftChosen }">
+				<div class="module melody pl-melody" :class="[{ 'is-off': drumsChosen, 'drift-key': driftChosen }, pvMock && playActive ? ['pg', `pg-${pvMock}`, 'pg-key-page'] : []]">
 					<p v-if="drumsChosen" class="melody-off-note">The Melody Maker works on Synth and Bass: pick SYN or BASS.</p>
 					<SectionWrap id="pl-melody" title="Melody Maker" :modelValue="true" :inert="drumsChosen || undefined">
 						<!-- What Generate makes; Generate is the card's last line (PR 82) -->
@@ -738,6 +834,7 @@ import PatternTools from './PatternTools.vue';
 import SynthStepGrid from './SynthStepGrid.vue'
 import SectionWrap from './SectionWrap.vue';
 import WaveButton from './WaveButton.vue'
+import './playPagesMock.scss';
 import VelSwitch from './VelSwitch.vue';
 import LfoModKnob from './LfoModKnob.vue';
 import SettingsMenu from './SettingsMenu.vue';
@@ -3569,6 +3666,18 @@ const { active: phoneMode, setFull: setPhoneFull } = usePhoneMode();
 // computer, laid out for their room (PhoneLayout's `play`). `phoneActive` is either: the layout
 // covers the page, the top bar is its ☰ menu, no hit renders, Export audio is the simple one.
 const { active: playActive, offered: viewOffered, view, setView } = usePlayView();
+// MOCK51B START: item 51 part 2's mockups (?mock51b=a|b|c), on the branch only
+const pvMock = (new URLSearchParams(location.search).get('mock51b') || '').toLowerCase();
+const pgPick = reactive({ synth: 'env', mod: 'lfo', fx: 'delay', bass: 'filter', drums: 0, drift: 'swarm', driftMod: 'motion' });
+const PG_SYNTH = [
+	{ id: 'env', label: 'Envelope' }, { id: 'pitch', label: 'Pitch' }, { id: 'filter', label: 'Filter' },
+	{ id: 'wave', label: 'Wave' }, { id: 'fm', label: 'FM', led: 'fm' }, { id: 'unison', label: 'Unison', led: 'unison' },
+];
+const PG_FX = [
+	{ id: 'delay', label: 'Delay', on: () => delayEnabled.value }, { id: 'drive', label: 'Drive', on: () => driveEnabled.value },
+	{ id: 'reverb', label: 'Reverb', on: () => reverbEnabled.value }, { id: 'tape', label: 'Lo-fi', on: () => tapeEnabled.value },
+];
+// MOCK51B END
 const phoneActive = computed(() => phoneMode.value || playActive.value);
 // Simple | Full (either top bar), remembered on the device; analytics `view` (Play or Full, for v3)
 function chooseView(v: 'simple' | 'full') {
