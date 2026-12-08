@@ -2,8 +2,9 @@
 	<div class="drum-sequencer" :class="currentTheme" :style="padSizeStyle">
 		<!-- PHONE START
 			 Phone mode (usePhoneMode.ts): a phone held sideways gets its own layout instead of the
-			 one below. Its Sound, FX and Key pages show the same panels again. -->
-		<PhoneLayout v-if="phoneActive" :ctx="phoneCtx">
+			 one below. Its Sound, FX and Key pages show the same panels again. The Play view
+			 (usePlayView.ts, the plan's item 51) is the same layout with `play`: a tablet, or Simple. -->
+		<PhoneLayout v-if="phoneActive" :ctx="phoneCtx" :play="playActive">
 			<template #sound>
 				<!-- Drums shown (PR 121): its four slot cards, compact, with a Mix group (Level, Pedals, the meter) -->
 				<!-- Drift shown (part 3): its Sound section, compact (the swarm's screen, its knobs with Filter and
@@ -225,7 +226,7 @@
 			<section class="pt-card ds-topbar">
 				<!-- In phone mode it's the ☰ menu itself (`menu`, the plan's item 22, option C) -->
 				<ProjectControls :exporting="isExporting" :can-undo="canUndo" :can-redo="canRedo"
-					:menu="phoneActive" :menu-open="phoneCtx.menuOpen" @close="phoneCtx.menuOpen = false"
+					:menu="phoneActive" :play="playActive" :menu-open="phoneCtx.menuOpen" @close="phoneCtx.menuOpen = false"
 					@desktop="phoneCtx.menuOpen = false; phoneCtx.fullLayout()" @reset="(sound: boolean) => { phoneCtx.reset(sound); phoneCtx.menuOpen = false; }"
 					@export-audio="openExportDialog" @undo="undo" @redo="redo">
 					<!-- The logo is the link back to the main site (PR 92; it was a link under the frame).
@@ -240,10 +241,13 @@
 					<!-- The gear: Theme and MIDI (SettingsMenu.vue; PR 92, option A of three mockups).
 						 Not in phone mode, where themes are in the ☰ menu and MIDI isn't offered. -->
 					<template v-if="!phoneActive" #tools-right>
-						<!-- MOCKUP (item 51): Simple | Full in the Full view's top bar -->
-						<div v-if="mock51" class="m51-view" role="radiogroup" aria-label="View">
-							<button type="button" role="radio" aria-checked="false" @click="mockFull = false">Simple</button>
-							<button type="button" role="radio" aria-checked="true" class="on">Full</button>
+						<!-- Simple | Full (the plan's item 51): the Play view, or this; not on a phone,
+							 which has phone mode (File → Phone view), nor in a window too small for it -->
+						<div v-if="viewOffered" class="pt-seg pt-seg-sm view-switch" role="radiogroup" aria-label="View">
+							<button type="button" role="radio" class="pt-seg-btn hw-led-top" aria-checked="false"
+								title="Simple: the pads, the machines and the song, made for a finger" @click="chooseView('simple')">Simple</button>
+							<button type="button" role="radio" class="pt-seg-btn hw-led-top is-active" aria-checked="true"
+								title="Full: the whole synth">Full</button>
 						</div>
 						<SettingsMenu :midi="midi" />
 					</template>
@@ -723,8 +727,8 @@ import { useMediaQuery } from '../composables/useMediaQuery';
 import type { ViewSource } from './cardViews';
 import PitchEnvModule from './modules/PitchEnvModule.vue';
 import PhoneLayout from './PhoneLayout.vue';
-import { mock51, mockFull } from '../lib/mock51'; // MOCKUP (item 51)
 import { usePhoneMode } from '../composables/usePhoneMode';
+import { usePlayView } from '../composables/usePlayView';
 import FMModule from './modules/FMModule.vue';
 import FilterModule from './modules/FilterModule.vue';
 import EnvelopeModule from './modules/EnvelopeModule.vue';
@@ -3560,7 +3564,18 @@ function rollWholeSong() {
 // Decay (the amp envelope's), Tone (the filter's cutoff), Sweep (the pitch envelope's amount,
 // both ways, like the Pitch card's knob) and Space (the reverb's mix, which turns the reverb on
 // above 0 and off at 0, and the delay's mix at 0.6 times it while the delay is on).
-const { active: phoneActive, setFull: setPhoneFull } = usePhoneMode();
+const { active: phoneMode, setFull: setPhoneFull } = usePhoneMode();
+// The Play view (the plan's item 51, usePlayView.ts): the same layout on a tablet, and Simple on a
+// computer, laid out for their room (PhoneLayout's `play`). `phoneActive` is either: the layout
+// covers the page, the top bar is its ☰ menu, no hit renders, Export audio is the simple one.
+const { active: playActive, offered: viewOffered, view, setView } = usePlayView();
+const phoneActive = computed(() => phoneMode.value || playActive.value);
+// Simple | Full (either top bar), remembered on the device; analytics `view` (Play or Full, for v3)
+function chooseView(v: 'simple' | 'full') {
+	if (v === view.value) return;
+	setView(v);
+	trackEvent('view', { view: v });
+}
 const SCALE_LABELS: Record<string, string> = {
 	none: '(no scale)', major: 'major', naturalMinor: 'minor', pentMajor: 'pentatonic major',
 	pentMinor: 'pentatonic minor', dorian: 'dorian', lydian: 'lydian', mixolydian: 'mixolydian',
@@ -3640,7 +3655,9 @@ const phoneCtx = reactive({
 	noteName: nearestNote,
 	// The pads' colour of a note: Bass's drawn two octaves up, as on the desktop
 	hue: (hz: number) => padHue(bassChosen.value ? hz * 4 : hz),
-	fullLayout: () => setPhoneFull(true),
+	// The ☰ menu's way to the whole synth: phone mode's desktop view, or the Play view's Full
+	fullLayout: () => (phoneMode.value ? setPhoneFull(true) : chooseView('full')),
+	setView: chooseView,
 	// ☰'s menu (the plan's item 22): PhoneLayout opens it, ProjectControls is it
 	menuOpen: false,
 	// The machine shown's channel strip (the plan's item 23): its rail row (name, mute, level),
@@ -3662,7 +3679,9 @@ const phoneCtx = reactive({
 	},
 	// For the top bar's tiny oscilloscope (not made reactive: a Web Audio node)
 	analyser: markRaw(analyser),
-	// MOCKUP (item 51): what the Play view's layouts show beyond the phone's
+	// The Play view's (the plan's item 51): Roll a song, the steppers' Rolled, the machines down the
+	// side (their rail rows, LED and Level), the patterns A–D and the chain along the bottom, a drum
+	// step's hit while stopped
 	rollSong: rollWholeSong,
 	rolled: (which: 'sound' | 'pattern') => isRolled(`${which}:${machine.value}`),
 	railMachines,
@@ -3671,6 +3690,14 @@ const phoneCtx = reactive({
 	slotNames: SLOT_NAMES,
 	currentSlot, queuedSlot, chain, chainOn, chainPlaying,
 	chooseSlot: (i: number) => chooseSlot(i),
+	// The Play view's tap: a step turned on while stopped plays as it will (a beginner hears what a
+	// pad does); not while its machine or slot is muted
+	tapStep: (i: number, r: number) => {
+		if (isPlaying.value) return;
+		if (drumsChosen.value) auditionDrumStep(r, i);
+		else if (bassChosen.value) auditionBass(bassLane.pitches[i]);
+		else if (!synthInstrument.value?.muted) auditionPad(i, synthInstrument.value?.pitches?.[i]);
+	},
 });
 // PHONE END
 
@@ -3778,11 +3805,6 @@ async function recordSample() {
 </script>
 
 <style scoped>
-/* MOCKUP (item 51): Simple | Full in the Full view's top bar, beside the gear */
-.m51-view { display: flex; gap: 4px; padding: 4px; margin-right: 8px; border-radius: 12px; background: var(--pt-inset); }
-.m51-view button { height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--pt-muted); font: 700 12px Cousine, ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
-.m51-view button.on { color: var(--pt-text); background: color-mix(in oklch, var(--hw-led, #5dffb0) 20%, transparent); box-shadow: inset 0 0 0 1px var(--hw-led, #5dffb0); }
-
 .pt-card .pt-section {
 	margin-bottom: 8px;
 }
@@ -5766,5 +5788,16 @@ async function recordSample() {
 }
 
 /* EFFECTS PEDALS END */
+
+/* Simple | Full in the top bar (the plan's item 51): a small switch, as the Melody Maker's mode,
+   Full lit; Simple shows the Play view (PhoneLayout.vue with play) */
+.view-switch {
+	flex-wrap: nowrap;
+	gap: 4px;
+}
+
+.view-switch .pt-seg-btn {
+	min-width: 58px;
+}
 
 </style>

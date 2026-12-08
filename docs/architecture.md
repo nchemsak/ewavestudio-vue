@@ -28,7 +28,8 @@ spectrogram, and a row per machine: Synth (the Rhythm machine), Bass, Drums and 
 curve, one hit of the sound behind the Envelope card's, and the note playing in the Melody Maker; six built-in sounds that set the sound (not the pattern) and six built-in patterns
 that set the pattern (not the sound), each with a dice for a random one; audio export (seamless N-bar loops, effects stems, a MIDI file and a one-shot), and Record a take (what's heard, to a WAV); projects
 saved in IndexedDB with JSON import and export, and share links (the project in the URL); undo/redo; it installs as an app that
-works offline (a PWA); and a phone held sideways gets a layout of its own (phone mode).
+works offline (a PWA); and a phone held sideways gets a layout of its own (phone mode), a tablet
+the Play view, which a computer gets with Simple (see "The Play view").
 Earlier versions also had sample drum lanes (kick, snare, hihat and user-loaded samples),
 hidden for years; PR 120 removed them and their code (the Drums machine took their place, and
 an older project's steps on them open in its rows).
@@ -65,7 +66,8 @@ src/components/
                          Tie): a key per step that draws what it does, a drag painting them; the
                          phone's one row at a time (see "The Synth's rows")
   PhoneLayout.vue        Phone mode's layout (see "Phone mode"): pads, Play, steppers, macros;
-                         its Sound, FX and Key pages are DrumSequencer's slots
+                         its Sound, FX and Key pages are DrumSequencer's slots. With `play`, the
+                         Play view (see "The Play view")
   LfoBendMark.vue        The LFO's pitch bend drawn on a lit pad (see "LFO visualizer")
   RollPlayhead.vue       The Melody Maker screen's playhead line (it alone redraws every frame)
   MelodyMaker.vue        Key, scale and range, a screen, the makers' settings and Generate (the
@@ -253,6 +255,7 @@ src/composables/useMidiInput.ts  Web MIDI note input (see "MIDI")
 src/composables/useMidiLearn.ts  MIDI learn mode and the controller's links (see "MIDI learn")
 src/composables/usePwa.ts  Installing the app, offline use and updates, the page's side
 src/composables/usePhoneMode.ts  When phone mode is on (a phone held sideways), the upright hint
+src/composables/usePlayView.ts  Simple | Full, remembered; when the Play view shows (see "The Play view")
 src/composables/useProjectSync.ts  Keeps the settings and the project store in step (see "Saving")
 src/composables/useUndoHistory.ts  When to record an undo step, and applying undo/redo
 src/composables/useLfoVisual.ts  The LFO visualizer's frame clock

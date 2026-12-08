@@ -32,13 +32,16 @@ import PwaNotice from './components/PwaNotice.vue';
 import { useTheme } from './composables/useTheme';
 import { usePwa } from './composables/usePwa';
 import { usePhoneMode } from './composables/usePhoneMode';
+import { usePlayView } from './composables/usePlayView';
 import { watchEffect } from 'vue';
 useTheme();
 // Installing the app and using it offline: registers the service worker (builds only)
 usePwa();
-// Phone mode: the phone layout covers the page, so the page itself doesn't scroll
+// Phone mode and the Play view: the layout covers the page, so the page itself doesn't scroll
 const { active: phoneActive, hint: phoneHint, onPhone: phoneOnPhone, full: phoneFull, setFull: setPhoneFull } = usePhoneMode();
-watchEffect(() => document.documentElement.classList.toggle('phone-mode', phoneActive.value || phoneHint.value));
+// The Play view (usePlayView.ts) covers the page too
+const { active: playActive } = usePlayView();
+watchEffect(() => document.documentElement.classList.toggle('phone-mode', phoneActive.value || playActive.value || phoneHint.value));
 </script>
 
 <style scoped>

@@ -6,9 +6,12 @@ changed). Read it before changing phone mode (`PhoneLayout.vue` and the pages it
 update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
 
 ## Phone mode
+- Its big sibling is the Play view (item 51, PR 168; see "The Play view"): the same
+  `PhoneLayout.vue` with `play`, for tablets and the computer's Simple. Phone mode is unchanged
+  by it; a phone never gets the Play view.
 - Picked from mockups (PR 45, option B of three). On a touch phone held sideways
   (`usePhoneMode.ts`: `pointer: coarse` and a short side of 500 px or less, so tablets keep the
-  normal layout), `DrumSequencer.vue` hides its layout (`v-show`, so the screen's canvases and
+  normal layout; since PR 168 they open in the Play view), `DrumSequencer.vue` hides its layout (`v-show`, so the screen's canvases and
   the desktop panels stay mounted) and shows `PhoneLayout.vue`, fixed over the whole page: one
   screen, no scrolling.
   - **Pads** page (the tab was "Play" until PR 48, which read like a play button): the 16 pads in
