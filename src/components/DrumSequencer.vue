@@ -4663,6 +4663,7 @@ async function recordSample() {
 
 .m50-screen-top span,
 .m50-screen-bot { font-size: 9.5px; opacity: .75; }
+.m50-screen-bot span:last-child { text-transform: none; }
 
 /* The headers' steppers: they take no more height than the caps beside them, so no header
    grows (the die stands out 3 px above and below) */
