@@ -6,12 +6,14 @@
         @keydown.space.prevent="!disabled && $emit('update:modelValue', value)"
         @keydown.enter.prevent="!disabled && $emit('update:modelValue', value)">
         <!-- Dice badge (toggles random-inclusion) -->
-        <span v-if="showDice" class="dice-badge" :class="{ on: randomIncluded }" role="switch"
+        <span v-if="showDice" class="dice-badge" :class="{ on: randomIncluded, m50: !!mock50 }" role="switch"
             :aria-checked="randomIncluded ? 'true' : 'false'" :aria-label="diceAria" :title="diceAria" tabindex="0"
             @click.stop.prevent="toggleDice" @keydown.space.stop.prevent="onDiceKey"
             @keydown.enter.stop.prevent="onDiceKey">
+            <!-- MOCKUP (item 50): not a dice, so it doesn't look like one: a tick, in Random's mix -->
+            <svg v-if="mock50" class="m50-tick" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 12.5 10.5 17 18 8" /></svg>
             <!-- tiny dice icon -->
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+            <svg v-else viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
                 <circle cx="8" cy="8" r="1.6" />
                 <circle cx="12" cy="12" r="1.6" />
@@ -41,6 +43,7 @@
 </template>
 
 <script setup>
+import { mock50 } from '../lib/mock50';
 import { computed } from 'vue';
 
 const props = defineProps({
@@ -232,4 +235,23 @@ function onDiceKey(e) {
     outline: 2px solid hsl(var(--pt-accent) 80% 60%);
     outline-offset: 2px;
 }
+
+/* MOCKUP (item 50): the badge as a tick box, lit (the LEDs' colour) while in Random's mix */
+.dice-badge.m50 {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    top: 7px;
+    right: 7px;
+}
+.dice-badge.m50 .m50-tick { width: 14px; height: 14px; }
+.dice-badge.m50 .m50-tick polyline {
+    fill: none;
+    stroke: var(--hw-led, #5dffb0);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+}
+.dice-badge.m50.on .m50-tick polyline { opacity: 1; }
 </style>

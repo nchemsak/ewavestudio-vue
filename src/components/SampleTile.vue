@@ -50,10 +50,11 @@
             <span v-if="busy" class="st-meter" aria-hidden="true"><i :style="{ transform: `scaleX(${meter})` }" /></span>
         </button>
 
-        <span v-if="hasSample" class="dice-badge st-dice" :class="{ on: randomIncluded }" role="switch"
+        <span v-if="hasSample" class="dice-badge st-dice" :class="{ on: randomIncluded, m50: !!mock50 }" role="switch"
             :aria-checked="randomIncluded ? 'true' : 'false'" :aria-label="diceAria" :title="diceAria" tabindex="0"
             @click.stop.prevent="toggleDice" @keydown.space.stop.prevent="toggleDice" @keydown.enter.stop.prevent="toggleDice">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+            <svg v-if="mock50" class="m50-tick" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 12.5 10.5 17 18 8" /></svg>
+            <svg v-else viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
                 <circle cx="8" cy="8" r="1.6" />
                 <circle cx="12" cy="12" r="1.6" />
@@ -73,6 +74,7 @@
 </template>
 
 <script setup lang="ts">
+import { mock50 } from '../lib/mock50';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import Knob from './Knob.vue';
 import { decodeSample, sampleSeconds, SAMPLE_LENGTH_MIN, type SampleData } from '../audio/sample';
@@ -404,4 +406,23 @@ const picPath = computed(() => {
     background: #ff6b6b;
     transform-origin: left;
 }
+
+/* MOCKUP (item 50): the badge as a tick box, lit (the LEDs' colour) while in Random's mix */
+.dice-badge.m50 {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    top: 7px;
+    right: 7px;
+}
+.dice-badge.m50 .m50-tick { width: 14px; height: 14px; }
+.dice-badge.m50 .m50-tick polyline {
+    fill: none;
+    stroke: var(--hw-led, #5dffb0);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+}
+.dice-badge.m50.on .m50-tick polyline { opacity: 1; }
 </style>

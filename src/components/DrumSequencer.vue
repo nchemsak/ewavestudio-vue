@@ -270,7 +270,12 @@
 				<!-- Play and REC from 1200 px (the plan's item 32): a long key under the chain -->
 				<template v-if="wideLayout" #transport>
 					<TransportKeys long :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
-						:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" />
+						:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()">
+						<template v-if="mock50 === 'a'" #mid>
+							<button type="button" class="m50-roll-key" aria-label="Roll a song" title="Roll a song: every machine's sound and pattern, then a song from them (Ctrl+Z goes back)"
+								@click="rollWholeSong"><DiceFace :size="30" :rolls="songRolls" :start="6" /><span>Roll<br>a song</span></button>
+						</template>
+					</TransportKeys>
 				</template>
 			</MachineRail>
 
@@ -328,7 +333,35 @@
 					<!-- Sounds and Patterns, side by side: ready-made sounds (src/lib/presets/) and
 						 patterns (src/lib/patterns/), each with a dice. Between the knobs and Play from
 						 1200 px; a row of their own under them narrower. -->
-					<div class="transport-presets">
+					<!-- MOCKUP (item 50): the room the boxes leave -->
+					<div v-if="mock50" class="m50-room" :data-m50="mock50">
+						<!-- A: a display of where the song is: the bar and beat, the pattern, the chain -->
+						<div v-if="mock50 === 'a'" class="m50-lcd" role="group" aria-label="Where the song is">
+							<div class="m50-lcd-bar"><span class="m50-k">Bar</span><b>{{ mockBarText }}</b></div>
+							<div class="m50-lcd-side">
+								<div class="m50-lcd-line"><span class="m50-k">Pattern</span><b>{{ SLOT_NAMES[currentSlot] }}</b><span class="m50-k">{{ keyText }}</span></div>
+								<div class="m50-cells" aria-hidden="true"><i v-for="(c, i) in chain" :key="i" :class="{ now: i === chainPlaying, filled: c != null, off: !chainOn }">{{ c == null ? '' : SLOT_NAMES[c] }}</i></div>
+							</div>
+						</div>
+						<!-- B: Roll a song, wide, with what it does -->
+						<button v-else-if="mock50 === 'b'" type="button" class="m50-song-wide hw-cap" aria-label="Roll a song"
+							title="Roll a song (Ctrl+Z goes back)" @click="rollWholeSong">
+							<DiceFace :size="44" :rolls="songRolls" :start="6" />
+							<span class="m50-song-words"><b>Roll a song</b><small>a sound and a pattern for every machine, then a song from them</small></span>
+						</button>
+						<!-- C: the song's screen, its dice at its left -->
+						<div v-else class="m50-screen">
+							<button type="button" class="m50-screen-dice" aria-label="Roll a song" title="Roll a song (Ctrl+Z goes back)" @click="rollWholeSong">
+								<DiceFace :size="40" :rolls="songRolls" :start="6" /><span>Roll a song</span>
+							</button>
+							<div class="m50-screen-lcd">
+								<div class="m50-screen-top"><b>{{ lastSongForm || 'No song yet' }}</b><span>Bar {{ mockBarText }}</span></div>
+								<div class="m50-cells big" aria-hidden="true"><i v-for="(c, i) in chain" :key="i" :class="{ now: i === chainPlaying, filled: c != null, off: !chainOn }">{{ c == null ? '' : SLOT_NAMES[c] }}</i></div>
+								<div class="m50-screen-bot"><span>{{ keyText }}</span><span>{{ lastSongChords }}</span></div>
+							</div>
+						</div>
+					</div>
+					<div v-else class="transport-presets">
 						<!-- While Bass is chosen they're Bass's (src/lib/machines/bassPresets.ts, PR 117); while
 							 Drums is, its kits and patterns (src/lib/machines/drumPresets.ts) -->
 						<template v-if="driftChosen">
@@ -360,7 +393,12 @@
 						 a long key under the rail's chain, and the preset boxes get their room -->
 					<div v-if="!wideLayout" class="transport-right">
 						<TransportKeys wide-label :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
-							:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" />
+							:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()">
+							<template v-if="mock50 === 'a'" #mid>
+								<button type="button" class="m50-roll-key m50-roll-key--tall" aria-label="Roll a song" title="Roll a song (Ctrl+Z goes back)"
+									@click="rollWholeSong"><DiceFace :size="30" :rolls="songRolls" :start="6" /><span>Roll<br>a song</span></button>
+							</template>
+						</TransportKeys>
 					</div>
 				</div>
 			</section>
@@ -373,6 +411,10 @@
 							@click="onRailMute(machine)" role="button"
 							:title="machineMuted ? 'Muted' : 'Playing'"></div>
 						<h2 class="pt-title">Step Sequencer<span class="ds-which"> · {{ machineName }}</span></h2>
+						<!-- MOCKUP (item 50): the machine's Pattern presets, a stepper and its dice -->
+						<PresetStepper v-if="mock50 && mock50 !== 'b'" :key="`p-${machine}`" class="m50-head-stepper" kind="pattern" :machine="m50Pattern.machine"
+							:presets="m50Pattern.presets" :active="m50Pattern.active" :caption="mock50 === 'a' ? 'Presets' : ''" :inner="mock50 === 'c'"
+							@choose="m50Pattern.choose" @random="m50Pattern.random" />
 
 						<!-- No Vol knob while there's one lane (PR 92): the Volume knob is enough. The lane's
 							 volume (channelVolume) is still saved and played; it comes back as each
@@ -401,6 +443,9 @@
 						</div>
 					</div>
 
+					<PresetStepper v-if="mock50 === 'b'" :key="`p-${machine}`" class="m50-head-stepper m50-right" kind="pattern" :machine="m50Pattern.machine"
+						:presets="m50Pattern.presets" :active="m50Pattern.active" inner
+						@choose="m50Pattern.choose" @random="m50Pattern.random" />
 					<!-- Reset Pads (PR 127: the ⋯ menu went): the machine shown's pads, one undo step -->
 					<button type="button" class="steps-reset hw-cap hw-cap-sm pt-danger" :title="`Reset ${machineName}'s pads`"
 						:aria-label="`Reset ${machineName}'s pads`"
@@ -460,6 +505,10 @@
 			<section id="sound-panel" class="ds-section ds-sound" aria-labelledby="sound-title" :data-bass="bassChosen ? '' : undefined" :data-drums="drumsChosen ? '' : undefined" :data-drift="driftChosen ? '' : undefined">
 				<div class="ds-sound-head">
 					<h2 id="sound-title" class="ds-section-title">Sound<span class="ds-which"> · {{ machineName }}</span></h2>
+					<!-- MOCKUP (item 50): the machine's Sound presets, a stepper and its dice -->
+					<PresetStepper v-if="mock50 && mock50 !== 'b'" :key="`s-${machine}`" class="m50-head-stepper" kind="sound" :machine="m50Sound.machine"
+						:presets="m50Sound.presets" :active="m50Sound.active" :caption="mock50 === 'a' ? 'Presets' : ''" :inner="mock50 === 'c'"
+						@choose="m50Sound.choose" @random="m50Sound.random" />
 					<!-- Keep as drum (the plan's item 5): one hit of Rhythm's sound into a Drums slot -->
 					<div v-if="machine === 'rhythm'" class="keep-drum" role="group" aria-label="Keep as drum">
 						<span class="keep-drum__cap" aria-hidden="true">{{ keptNote || 'Keep as drum' }}</span>
@@ -476,6 +525,9 @@
 							:title="`Keep a hit of this sound as a drum, in Drums slot ${k + 1} (now ${n})`" @click="keepAsDrum(k)">{{ k + 1 }}</button>
 						<span class="visually-hidden" role="status">{{ keptNote }}</span>
 					</div>
+					<PresetStepper v-if="mock50 === 'b'" :key="`s-${machine}`" class="m50-head-stepper" :class="{ 'm50-right': machine !== 'rhythm' }" kind="sound" :machine="m50Sound.machine"
+						:presets="m50Sound.presets" :active="m50Sound.active" inner
+						@choose="m50Sound.choose" @random="m50Sound.random" />
 				</div>
 				<!-- The Drums machine's: a card per slot, and the Sounds shelf beside the pedals. Kept
 					 mounted (v-show) so MIDI learn sees its knobs -->
@@ -795,6 +847,9 @@ import { useLfoVisual } from '../composables/useLfoVisual';
 import { useDriftMotion } from '../composables/useDriftMotion';
 import { usePlayhead } from '../composables/usePlayhead';
 import PresetButtons from './PresetButtons.vue';
+import PresetStepper from './PresetStepper.vue';
+import DiceFace from './DiceFace.vue';
+import { mock50 } from '../lib/mock50';
 import { BASS_PATTERNS, BASS_SOUNDS, bassPatternFrom, bassPatternKey, bassSoundKey, bassSoundOf, randomBassPattern, randomBassSound, type BassStep } from '../lib/machines/bassPresets';
 import BassPads from './BassPads.vue';
 import StepStrips from './StepStrips.vue';
@@ -3481,12 +3536,51 @@ function rollSongDice() {
 	}
 	const names = songNames(plan, root, scale);
 	songNote.value = `Song: ${names.form}`;
+	lastSongForm.value = names.form; lastSongChords.value = names.chords.join(' '); // MOCKUP (item 50)
 	songStatus.value = `Song: ${names.form}, ${names.chords.join(' ')}; chain ${names.chain}`;
 	if (songNoteTimer) clearTimeout(songNoteTimer);
 	songNoteTimer = setTimeout(() => { songNote.value = ''; }, 4000);
 	trackEvent('song_dice', { form: plan.form });
 }
 // PATTERN SLOTS END
+
+// MOCKUP (item 50, ?mock50) START: the presets as steppers in the headers, Roll a song, the
+// transport's room. Kept on the branch for the maintainer to try; the PR builds the one picked.
+const m50Pattern = computed(() => driftChosen.value
+	? { machine: 'Drift', presets: DRIFT_PROGRESSIONS, active: activeDriftProgressionId.value, choose: chooseDriftProgression, random: rollDriftProgression }
+	: drumsChosen.value
+		? { machine: 'Drums', presets: DRUM_PATTERNS, active: activeDrumPatternId.value, choose: chooseDrumPattern, random: rollDrumPattern }
+		: bassChosen.value
+			? { machine: 'Bass', presets: BASS_PATTERNS, active: activeBassPatternId.value, choose: chooseBassPattern, random: rollBassPattern }
+			: { machine: 'Synth', presets: PATTERNS, active: activePatternId.value, choose: choosePattern, random: rollRandomPattern });
+const m50Sound = computed(() => driftChosen.value
+	? { machine: 'Drift', presets: DRIFT_SOUNDS, active: activeDriftSoundId.value, choose: chooseDriftSound, random: rollDriftSound }
+	: drumsChosen.value
+		? { machine: 'Drums', presets: DRUM_KITS, active: activeDrumKitId.value, choose: chooseDrumKit, random: rollDrumKit }
+		: bassChosen.value
+			? { machine: 'Bass', presets: BASS_SOUNDS, active: activeBassSoundId.value, choose: chooseBassSound, random: rollBassSound }
+			: { machine: 'Synth', presets: PRESETS, active: activePresetId.value, choose: choosePreset, random: rollRandomSound });
+const lastSongForm = ref('');
+const lastSongChords = ref('');
+const songRolls = ref(0);
+// Roll a song: every machine's sound and pattern, then the Song dice's song from them
+function rollWholeSong() {
+	songRolls.value++;
+	chainOn.value = false; // the Song dice starts from the pattern showing
+	rollRandomSound(); rollRandomPattern();
+	rollBassSound(); rollBassPattern();
+	rollDrumKit(); rollDrumPattern();
+	rollDriftSound(); rollDriftProgression();
+	rollSongDice();
+}
+// The display's bar and beat, counted while playing
+const mockBars = ref(0);
+watch(currentStep, (now, before) => { if (isPlaying.value && now === 0 && before !== 0 && before != null) mockBars.value++; });
+watch(isPlaying, (on) => { mockBars.value = on ? 1 : 0; });
+const mockBarText = computed(() => (isPlaying.value && currentStep.value >= 0
+	? `${mockBars.value}.${Math.floor(currentStep.value / 4) + 1}` : '–.–'));
+const keyText = computed(() => keyLabel(melodyUi.keyRoot, melodyUi.keyScale).replace(/^([A-G][#b]?)/, '$1 '));
+// MOCKUP (item 50) END
 
 // PRESETS END
 
@@ -4364,6 +4458,248 @@ async function recordSample() {
 	text-align: center;
 	color: var(--pt-text, #fff);
 }
+
+/* MOCKUP (item 50, ?mock50) START */
+.m50-room {
+	flex: 1 1 auto;
+	display: flex;
+	justify-content: center;
+	min-width: 0;
+	margin: 0 auto;
+}
+
+.m50-k {
+	font-size: 9px;
+	letter-spacing: .1em;
+	text-transform: uppercase;
+	opacity: .6;
+}
+
+/* A: a display of where the song is */
+.m50-lcd {
+	display: flex;
+	align-items: stretch;
+	gap: 14px;
+	width: 100%;
+	max-width: 430px;
+	padding: 10px 14px;
+	border-radius: 8px;
+	background: #0c1118;
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07), inset 0 2px 8px rgb(0 0 0 / .75);
+	color: #cfe0ff;
+	font-family: Cousine, ui-monospace, monospace;
+}
+
+.theme-analog .m50-lcd { background: #160f05; color: #ffcf8a; }
+
+.m50-lcd-bar {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	min-width: 76px;
+}
+
+.m50-lcd-bar b {
+	font-size: 30px;
+	line-height: 1;
+	letter-spacing: .04em;
+	font-variant-numeric: tabular-nums;
+}
+
+.m50-lcd-side {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 7px;
+	min-width: 0;
+}
+
+.m50-lcd-line {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+}
+
+.m50-lcd-line b { font-size: 15px; }
+.m50-lcd-line .m50-k:last-child { margin-left: auto; opacity: .8; font-size: 10px; }
+
+.m50-cells {
+	display: grid;
+	grid-template-columns: repeat(8, minmax(0, 1fr));
+	gap: 3px;
+}
+
+.m50-cells i {
+	height: 18px;
+	display: grid;
+	place-items: center;
+	border-radius: 3px;
+	font: 700 10px Cousine, ui-monospace, monospace;
+	font-style: normal;
+	background: rgb(255 255 255 / .05);
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08);
+}
+
+.m50-cells i.filled { background: rgb(255 255 255 / .12); }
+.m50-cells i.off { opacity: .55; }
+.m50-cells i.now { background: var(--hw-led, #5dffb0); color: #0c1118; opacity: 1; }
+.m50-cells.big i { height: 22px; font-size: 11px; }
+
+/* A: Roll a song between REC and Play */
+.m50-roll-key {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	height: 46px;
+	padding: 0 10px 0 8px;
+	border: 0;
+	border-radius: 10px;
+	color: #e9e3f2;
+	font: 700 9.5px/1.15 Cousine, ui-monospace, monospace;
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	text-align: left;
+	cursor: pointer;
+	background: linear-gradient(#3a3842, #2a2831 60%, #24222a);
+	box-shadow: 0 5px 0 #121016, 0 6px 10px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .12), inset 0 0 0 1.5px hsl(var(--pt-accent) 78% 58% / .55);
+	transition: translate .06s, box-shadow .06s;
+}
+
+.m50-roll-key:active {
+	translate: 0 3px;
+	box-shadow: 0 2px 0 #121016, 0 3px 6px rgb(0 0 0 / .45), inset 0 0 0 1.5px hsl(var(--pt-accent) 78% 58% / .55);
+}
+
+.m50-roll-key--tall { height: 58px; }
+
+/* B: Roll a song, wide */
+.m50-song-wide {
+	display: inline-flex;
+	align-items: center;
+	gap: 14px;
+	width: 100%;
+	max-width: 420px;
+	height: 72px;
+	padding: 0 18px 0 14px;
+	border: 0;
+	border-radius: 12px;
+	text-align: left;
+	color: var(--cap-ink);
+	box-shadow: var(--cap-shadow, none), inset 0 0 0 1.5px hsl(var(--pt-accent) 78% 58% / .6);
+}
+
+.m50-song-words {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+}
+
+.m50-song-words b {
+	font-size: 17px;
+	letter-spacing: .02em;
+}
+
+.m50-song-words small {
+	font-size: 11px;
+	opacity: .75;
+	line-height: 1.25;
+}
+
+/* C: the song's screen, its dice at its left */
+.m50-screen {
+	display: flex;
+	align-items: stretch;
+	gap: 12px;
+	width: 100%;
+	max-width: 470px;
+}
+
+.m50-screen-dice {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	padding: 0 4px;
+	border: 0;
+	background: none;
+	color: var(--pt-text);
+	font: 700 9px Cousine, ui-monospace, monospace;
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.m50-screen-dice:active :deep(.dice) { transform: translateY(1px); }
+
+.m50-screen-lcd {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 6px;
+	min-width: 0;
+	padding: 8px 12px;
+	border-radius: 8px;
+	background: #0c1118;
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07), inset 0 2px 8px rgb(0 0 0 / .75);
+	color: #cfe0ff;
+	font: 700 11px Cousine, ui-monospace, monospace;
+	letter-spacing: .06em;
+	text-transform: uppercase;
+}
+
+.theme-analog .m50-screen-lcd { background: #160f05; color: #ffcf8a; }
+
+.m50-screen-top,
+.m50-screen-bot {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	white-space: nowrap;
+}
+
+.m50-screen-top span,
+.m50-screen-bot { font-size: 9.5px; opacity: .75; }
+
+/* The headers' steppers: they take no more height than the caps beside them, so no header
+   grows (the die stands out 3 px above and below) */
+.m50-head-stepper { margin-left: 6px; margin-block: -3px; }
+.m50-right { margin-left: auto; margin-right: 8px; }
+
+/* Under 1200 px the room is a row of its own under the knobs and Play; the transport is as tall
+   as the rail beside it, its rows centred */
+@media (max-width: 1199.98px) {
+	.m50-room {
+		order: 3;
+		flex: 1 1 100%;
+	}
+
+	.m50-lcd,
+	.m50-song-wide,
+	.m50-screen { max-width: none; }
+
+	.ds-transport:has(.m50-room) {
+		align-self: stretch;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+	}
+}
+
+@media (max-width: 719.98px) {
+	.ds-transport:has(.m50-room) { align-self: auto; }
+}
+
+/* Under 1400 px the brushes' ×1–×4 go without the word Repeats (their tooltips keep it), so the
+   header keeps one line on every machine with the stepper in it (Drums' Ghost makes it the widest) */
+@media (min-width: 640.02px) and (max-width: 1399.98px) {
+	.step-sequencer-subheader:has(.m50-head-stepper) .repeat-brush__label { display: none; }
+}
+/* MOCKUP (item 50) END */
+
 /* LAYOUT END */
 
 /* PHONE START: the phone layout's Sound, FX and Key pages (PhoneLayout.vue's slots) */

@@ -139,8 +139,9 @@
 							<button type="button" class="pl-val" aria-label="All sounds" @click="list = 'sound'"><span class="pl-cap" aria-hidden="true">Sound</span>{{ soundName }}</button>
 							<button type="button" class="pl-arr" aria-label="Next sound" @click="stepSound(1)">▸</button>
 						</div>
-						<button type="button" class="pl-icon pl-dice" aria-label="Random sound" title="Random sound" @click="rollSound">
-							<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" /><circle cx="5" cy="5" r="1.2" /><circle cx="8" cy="8" r="1.2" /><circle cx="11" cy="11" r="1.2" /></svg>
+						<button type="button" class="pl-icon pl-dice" :class="{ m50: !!mock50 }" aria-label="Random sound" title="Random sound" @click="rollSound(); soundRolls++">
+							<DiceFace v-if="mock50" :size="30" :rolls="soundRolls" />
+							<template v-else><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" /><circle cx="5" cy="5" r="1.2" /><circle cx="8" cy="8" r="1.2" /><circle cx="11" cy="11" r="1.2" /></svg></template>
 						</button>
 					</div>
 					<div class="pl-pick pl-p-pattern">
@@ -149,8 +150,9 @@
 							<button type="button" class="pl-val" aria-label="All patterns" @click="list = 'pattern'"><span class="pl-cap" aria-hidden="true">Pattern</span>{{ patternName }}</button>
 							<button type="button" class="pl-arr" aria-label="Next pattern" @click="stepPattern(1)">▸</button>
 						</div>
-						<button type="button" class="pl-icon pl-dice" aria-label="Random pattern" title="Random pattern" @click="rollPattern">
-							<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" /><circle cx="5" cy="5" r="1.2" /><circle cx="8" cy="8" r="1.2" /><circle cx="11" cy="11" r="1.2" /></svg>
+						<button type="button" class="pl-icon pl-dice" :class="{ m50: !!mock50 }" aria-label="Random pattern" title="Random pattern" @click="rollPattern(); patternRolls++">
+							<DiceFace v-if="mock50" :size="30" :rolls="patternRolls" :start="3" />
+							<template v-else><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" /><circle cx="5" cy="5" r="1.2" /><circle cx="8" cy="8" r="1.2" /><circle cx="11" cy="11" r="1.2" /></svg></template>
 						</button>
 					</div>
 					<div class="pl-pick pl-p-time">
@@ -368,6 +370,8 @@
 </template>
 
 <script setup lang="ts">
+import DiceFace from './DiceFace.vue';
+import { mock50 } from '../lib/mock50';
 import { ref, computed, provide, watch, onMounted, onBeforeUnmount } from 'vue';
 import Knob from './Knob.vue';
 import DriftPhonePads from './DriftPhonePads.vue';
@@ -531,6 +535,7 @@ function swipeEnd(e: PointerEvent) {
 // Sounds and Patterns: step through the six, or a dice
 const soundRolled = ref(false);
 const patternRolled = ref(false);
+const soundRolls = ref(0), patternRolls = ref(0); // MOCKUP (item 50)
 const lastSound = ref(-1);
 const lastPattern = ref(-1);
 // "Random" belongs to the machine whose dice rolled it, not the next one shown
@@ -1991,4 +1996,7 @@ function hzText(hz: number) {
 		display: none;
 	}
 }
+
+/* MOCKUP (item 50): the ivory die is the button */
+.pl-dice.m50 { background: none; box-shadow: none; border: 0; display: grid; place-items: center; }
 </style>

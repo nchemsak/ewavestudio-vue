@@ -134,7 +134,11 @@
                 :title="copyArmed ? 'Copy to… (Esc: cancel)' : `Copy ${slots[currentSlot]?.name}`"
                 @click="emit('update:copyArmed', !copyArmed)">Copy</button>
             <!-- The Song dice (the plan's item 35): B, C, D and the chain from the pattern showing -->
-            <button type="button" class="hw-cap hw-cap-sm mr-dice" :class="{ rolling }" aria-label="Song dice"
+            <!-- MOCKUP (item 50): the ivory die -->
+            <button v-if="mock50" type="button" class="mr-dice m50" aria-label="Song dice"
+                title="Song dice: B, C, D and the chain from this pattern (Ctrl+Z goes back)"
+                @click="rollSong"><DiceFace :size="24" :rolls="songRolls" :start="4" /></button>
+            <button v-else type="button" class="hw-cap hw-cap-sm mr-dice" :class="{ rolling }" aria-label="Song dice"
                 title="Song dice: B, C, D and the chain from this pattern (Ctrl+Z goes back)"
                 @click="rollSong" @animationend="rolling = false">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -167,6 +171,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Knob from './Knob.vue';
+import DiceFace from './DiceFace.vue';
+import { mock50 } from '../lib/mock50';
 import { padHue } from '../lib/padColour';
 import { startScope, startSpectrogram, type ScopeMode, type StereoScope } from './monitorViews';
 import { storageKey } from '../lib/storage/namespace';
@@ -227,7 +233,9 @@ const emit = defineEmits<{
 
 // The Song dice: a quick spin on each roll, as the preset boxes' dice
 const rolling = ref(false);
+const songRolls = ref(0);
 function rollSong() {
+    songRolls.value++;
     rolling.value = false;
     requestAnimationFrame(() => { rolling.value = true; });
     emit('song');
@@ -785,6 +793,15 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }
 }
+
+.mr-dice.m50 {
+    width: 24px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.mr-dice.m50:active { transform: translateY(1px); }
 
 /* What the Song dice made, in the caption's place */
 .mr-cap.is-song {

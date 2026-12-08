@@ -8,7 +8,8 @@
         :title="title" :aria-label="mixed ? 'Random waves: the pads play a mix, roll again' : 'Random waves'"
         @click="roll">
         <span class="rw-top">
-        <svg class="rw-dice" :class="{ tumble }" viewBox="0 0 24 24" aria-hidden="true"
+        <DiceFace v-if="mock50" :size="30" :rolls="rollCount" /><!-- MOCKUP (item 50) -->
+        <svg v-else class="rw-dice" :class="{ tumble }" viewBox="0 0 24 24" aria-hidden="true"
             @animationend="tumble = false">
             <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
             <circle v-for="([cx, cy], i) in PIPS[face - 1]" :key="i" :cx="cx" :cy="cy" r="1.6" />
@@ -26,6 +27,10 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue';
+import DiceFace from './DiceFace.vue';
+import { mock50 } from '../lib/mock50';
+
+const rollCount = ref(0);
 
 const props = defineProps<{
     waves: string[]; // each pad's wave
@@ -65,6 +70,7 @@ function otherFace(...not: number[]) {
 
 function roll() {
     emit('roll');
+    rollCount.value++;
     if (faceTimer) clearInterval(faceTimer);
     tumble.value = false;
     // Restart the animation even mid-roll (the class comes off for a frame)

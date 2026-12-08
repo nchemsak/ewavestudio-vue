@@ -30,13 +30,14 @@
                 <button type="button" class="sp-pill hw-cap hw-cap-sm hw-led-left" :class="{ on: isRandom }" :aria-pressed="isRandom"
                     :disabled="!enabled" aria-label="Random sweep"
                     title="Random: each note starts at its own offset within ±Amount"
-                    @click="toggleRandom">Random</button>
+                    @click="toggleRandom">{{ mock50 ? 'Scatter' : 'Random' }}</button>
             </div>
         </div>
     </section>
 </template>
 
 <script setup lang="ts">
+import { mock50 } from '../../lib/mock50'; // MOCKUP (item 50): not a roll, so not "Random"
 import { ref, computed, watch } from 'vue'
 import Knob from '../Knob.vue'
 import ShapePad, { nearestHandle, type PadPoint } from '../ShapePad.vue'

@@ -15,6 +15,8 @@
             <span class="tk-dot"></span>
             <span class="tk-rec-text">{{ recText }}</span>
         </button>
+        <!-- MOCKUP (item 50, option A): Roll a song between REC and Play -->
+        <slot name="mid" />
         <button type="button" class="tk-key tk-play" data-keeps-pad-settings data-keeps-brush
             :aria-label="playing ? 'Stop' : 'Play'" :aria-pressed="playing" @click="emit('play')">
             <i class="tk-led"></i>

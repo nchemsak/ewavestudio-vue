@@ -10,7 +10,9 @@
 					<button class="pt-btn" @click="fillEvery2">Every 2</button>
 					<button class="pt-btn" @click="fillEvery4">Every 4</button>
 					<button class="pt-btn" @click="invert">Invert</button>
-					<button class="pt-btn" @click="fillRandom()">Random</button>
+					<!-- MOCKUP (item 50): Random steps are rolled, so a die -->
+					<button v-if="mock50" class="m50-die-btn" aria-label="Random steps" title="Roll steps on" @click="fillRolls++; fillRandom()"><DiceFace :size="20" :rolls="fillRolls" :start="3" /></button>
+					<button v-else class="pt-btn" @click="fillRandom()">Random</button>
 					<button class="pt-btn pt-danger" @click="clear">Clear</button>
 				</div>
 			</section>
@@ -25,7 +27,8 @@
 					<button class="pt-btn" @click="shapeStairs4">Stairs</button>
 					<button class="pt-btn" @click="shapeRamp">Ramp</button>
 					<button class="pt-btn" @click="shapeDnb">dNb</button>
-					<button class="pt-btn" @click="shapeRandom">Random</button>
+					<button v-if="mock50" class="m50-die-btn" aria-label="Random velocities" title="Roll velocities" @click="shapeRolls++; shapeRandom()"><DiceFace :size="20" :rolls="shapeRolls" :start="2" /></button>
+					<button v-else class="pt-btn" @click="shapeRandom">Random</button>
 					<button class="pt-btn pt-danger" @click="shapeReset">Reset</button>
 				</div>
 			</section>
@@ -57,6 +60,8 @@
 </template>
 
 <script setup lang="ts">
+import DiceFace from './DiceFace.vue';
+import { mock50 } from '../lib/mock50';
 import { ref, watch, onBeforeUnmount } from 'vue';
 import { velocityShape, type VelocityShapeId } from '../lib/patterns/velocityShapes';
 
@@ -136,6 +141,7 @@ const shapeStairs4 = () => applyShape('stairs');
 const shapeRamp = () => applyShape('ramp');
 const shapeDnb = () => applyShape('dnb');
 const shapeRandom = () => applyShape('random');
+const fillRolls = ref(0), shapeRolls = ref(0); // MOCKUP (item 50)
 const shapeReset = () => applyShape('reset');
 </script>
 
@@ -231,4 +237,15 @@ const shapeReset = () => applyShape('reset');
 		grid-column: auto;
 	}
 }
+
+/* MOCKUP (item 50): a die in a button's place */
+.m50-die-btn {
+	display: grid;
+	place-items: center;
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+}
+.m50-die-btn:active { transform: translateY(1px); }
 </style>
