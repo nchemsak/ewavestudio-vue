@@ -35,8 +35,10 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5" /><path d="M4 16v4h16v-4" /></svg>Export file</button>
                     <button class="pc-pm-tile" @click="triggerImport">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5" /><path d="M4 16v4h16v-4" /></svg>Import file</button>
-                    <button class="pc-pm-tile" aria-label="Desktop View" title="The whole synth, as on a computer" @click="emit('desktop')">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5" /><path d="M9 20h6M12 16v4" /></svg>Desktop view</button>
+                    <!-- The whole synth: phone mode's desktop view, or the Play view's Full (item 51) -->
+                    <button class="pc-pm-tile" :aria-label="props.play ? 'Full view' : 'Desktop View'"
+                        :title="props.play ? 'The whole synth' : 'The whole synth, as on a computer'" @click="emit('desktop')">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5" /><path d="M9 20h6M12 16v4" /></svg>{{ props.play ? 'Full view' : 'Desktop view' }}</button>
                     <button class="pc-pm-tile pc-pm-danger" title="Start over with blank pads (Undo brings them back)" @click="resetAsk = true">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" /><path d="M4 4v4.5h4.5" /></svg>Reset…</button>
                 </div>
@@ -268,7 +270,7 @@ const lastSavedHash = ref<string>('');
 const lastSavedName = ref<string>('');
 
 // `menu`: phone mode's ☰ menu instead of the top bar (the plan's item 22), open while `menuOpen`
-const props = defineProps<{ exporting?: boolean; canUndo?: boolean; canRedo?: boolean; menu?: boolean; menuOpen?: boolean }>();
+const props = defineProps<{ exporting?: boolean; canUndo?: boolean; canRedo?: boolean; menu?: boolean; menuOpen?: boolean; play?: boolean }>();
 const emit = defineEmits<{
     (e: 'export-audio'): void; (e: 'undo'): void; (e: 'redo'): void;
     (e: 'close'): void; (e: 'desktop'): void; (e: 'reset', sound: boolean): void;

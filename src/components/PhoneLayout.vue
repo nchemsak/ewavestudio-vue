@@ -2,8 +2,11 @@
 	<!-- Phone mode (usePhoneMode.ts): a phone held sideways. One screen without scrolling (Play:
 		 16 pads in two rows of 8, Play and tempo, four big knobs; Sound and Pattern steppers in the
 		 top bar), and Sound, FX and Key a swipe or a tab away. DrumSequencer.vue passes the state
-		 in `ctx` and the desktop's own panels for the other pages as slots. -->
-	<div class="phone-layout" @pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="swipe = null">
+		 in `ctx` and the desktop's own panels for the other pages as slots.
+		 With `play`, the Play view (usePlayView.ts, the plan's item 51, option C of three mockups):
+		 the same parts laid out for a tablet or the computer's Simple, on design tokens (.pv): the
+		 four machines down the side, the pads four by four, the song along the bottom. -->
+	<div class="phone-layout" :class="{ pv: play }" @pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="swipe = null">
 		<header class="pl-top">
 			<!-- ☰ at the left end (the plan's item 22): its menu comes in from the left -->
 			<button type="button" class="pl-icon" aria-label="Menu" title="Menu" :aria-expanded="ctx.menuOpen ? 'true' : 'false'"
@@ -19,8 +22,9 @@
 					:class="{ on: h !== null, beat: i % 4 === 0, now: drift ? Math.floor(i / (16 / ctx.drift.length)) === ctx.driftPlaying : ctx.isPlaying && i === ctx.currentStep }"
 					:style="h !== null ? { '--h': h } : undefined"></span>
 			</div>
-			<!-- The machine the pages show (PR 118, option P of the mockups): RHY | BASS | DRUM (PR 121) -->
-			<div class="pl-machines" role="radiogroup" aria-label="Machine">
+			<!-- The machine the pages show (PR 118, option P of the mockups): RHY | BASS | DRUM (PR 121);
+				 the Play view has its machines down the side -->
+			<div v-if="!play" class="pl-machines" role="radiogroup" aria-label="Machine">
 				<button v-for="m in MACHINES" :key="m.id" type="button" role="radio" class="pl-mkey"
 					:class="{ on: ctx.machine === m.id }" :aria-checked="ctx.machine === m.id ? 'true' : 'false'"
 					:aria-label="m.name" @click="ctx.machine = m.id"><i class="pl-mled" aria-hidden="true"></i>{{ m.short }}</button>
@@ -32,18 +36,41 @@
 					:class="{ on: page === p.id }" :aria-selected="page === p.id" :aria-label="p.label"
 					:disabled="!pageOn(p.id)" :title="pageOn(p.id) ? p.label : `${p.label}: nothing for ${machineName} here`"
 					@click="page = p.id"><span v-if="p.id === 'fx'" class="pl-tfx" aria-hidden="true">FX</span><svg v-else
-						class="pl-ti" viewBox="0 0 24 24" aria-hidden="true"><path :d="tabIcon(p.id)" /></svg></button>
+						class="pl-ti" viewBox="0 0 24 24" aria-hidden="true"><path :d="tabIcon(p.id)" /></svg><span v-if="play && p.id !== 'fx'"
+							class="pv-tw" aria-hidden="true">{{ p.label }}</span></button>
 			</div>
-			<!-- Play / Stop, on every page -->
-			<button type="button" class="pl-go" :class="{ playing: ctx.isPlaying }" :aria-label="ctx.isPlaying ? 'Stop' : 'Play'"
+			<!-- Play / Stop, on every page (the Play view's is along the bottom) -->
+			<button v-if="!play" type="button" class="pl-go" :class="{ playing: ctx.isPlaying }" :aria-label="ctx.isPlaying ? 'Stop' : 'Play'"
 				:aria-pressed="ctx.isPlaying" @click="ctx.togglePlay()">
 				<svg v-if="!ctx.isPlaying" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12l10-6-10-6z" /></svg>
 				<svg v-else viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" /></svg>
 				<span aria-hidden="true">{{ ctx.isPlaying ? 'Stop' : 'Play' }}</span>
 			</button>
+			<!-- The Play view's Simple | Full (usePlayView.ts): Full is the whole synth, remembered -->
+			<div v-if="play" class="pv-view" role="radiogroup" aria-label="View">
+				<button type="button" role="radio" aria-checked="true" class="on" title="Simple: the pads, the machines and the song">Simple</button>
+				<button type="button" role="radio" aria-checked="false" title="Full: the whole synth" @click="ctx.setView('full')">Full</button>
+			</div>
 			<button type="button" class="pl-icon" aria-label="Undo" title="Undo" :disabled="!ctx.canUndo" @click="ctx.undo()">↶</button>
 			<button type="button" class="pl-icon" aria-label="Redo" title="Redo" :disabled="!ctx.canRedo" @click="ctx.redo()">↷</button>
 		</header>
+
+		<!-- The Play view's four machines down the side (upright: a row along the top), each its LED
+			 (on / off, as the rail's), its name and steps (a tap shows it on the pads), and Level -->
+		<aside v-if="play" class="pv-rack" role="radiogroup" aria-label="Machine">
+			<div v-for="m in ctx.railMachines" :key="m.id" class="pv-mcard" :class="{ on: ctx.machine === m.id, muted: m.muted }">
+				<button type="button" class="pv-mled" role="switch" :class="{ lit: !m.muted }" :aria-checked="!m.muted ? 'true' : 'false'"
+					:aria-label="`${m.name} on`" @click="ctx.muteMachine(m.id)"><i aria-hidden="true"></i></button>
+				<button type="button" class="pv-mpick" role="radio" :aria-checked="ctx.machine === m.id ? 'true' : 'false'"
+					@click="ctx.machine = m.id"><b>{{ m.name }}</b>
+					<span class="pv-msteps" aria-hidden="true">
+						<i v-for="(h, i) in machineMinis(m)" :key="i" :class="{ on: h !== null, beat: i % 4 === 0 }" :style="h !== null ? { '--h': h } : undefined"></i>
+					</span>
+				</button>
+				<input type="range" class="pl-fader pv-mlevel" min="0" max="1" step="0.01" :value="m.level"
+					:aria-label="`${m.name} level`" @input="ctx.setMachineLevel(m.id, +($event.target as HTMLInputElement).value)" />
+			</div>
+		</aside>
 
 		<div class="pl-pages">
 			<!-- Play -->
@@ -114,10 +141,10 @@
 						<span class="pl-wave" :class="{ off: !on }" :data-wave="padWave(i)"><WaveIcon :wave="padWave(i)" /></span>
 						<span v-if="on" class="pl-note">{{ ctx.noteName(lane.pitches[i]) }}</span>
 					</button>
-					<StepStrips v-for="h in [0, 1]" :key="h" class="pl-strips" :style="{ gridRow: h ? 4 : 2 }" compact
+					<StepStrips v-for="h in padRows" :key="h" class="pl-strips" :style="{ gridRow: h * 2 + 2 }" compact
 						:rows="rowKeys" :only="rowShown" :values="rowValues" :steps="lane.steps" :pitches="lane.pitches"
 						:carried="bass ? bassCarried : undefined" :noiseOn="ctx.noiseOn" :noiseTint="ctx.noiseTint"
-						:cols="8" :from="h * 8" :to="h * 8 + 8" @set="setRow" />
+						:cols="padCols" :from="h * padCols" :to="h * padCols + padCols" @set="setRow" />
 				</div>
 				<div class="pl-side">
 					<!-- The machine shown's channel strip (the plan's item 23, option B of three mockups), in the
@@ -153,14 +180,15 @@
 							<DiceFace :size="30" :rolls="patternRolls" :start="3" />
 						</button>
 					</div>
+					<!-- Tempo and swing (the Play view's are along the bottom), then Edit -->
 					<div class="pl-pick pl-p-time">
-						<div class="pl-mini" role="group" aria-label="Tempo">
+						<div v-if="!play" class="pl-mini" role="group" aria-label="Tempo">
 							<button type="button" aria-label="Tempo −1" @click="ctx.tempo = Math.max(20, ctx.tempo - 1)">−</button>
 							<span><b>{{ ctx.tempo }}</b> BPM</span>
 							<button type="button" aria-label="Tempo +1" @click="ctx.tempo = Math.min(300, ctx.tempo + 1)">+</button>
 						</div>
 						<!-- Swing (PR 73): − / + by the Swing knob's notches, 0 to 50 % -->
-						<div class="pl-mini" role="group" aria-label="Swing">
+						<div v-if="!play" class="pl-mini" role="group" aria-label="Swing">
 							<button type="button" aria-label="Less swing" @click="ctx.swing = nextStop(ctx.swing, SWING_STOPS, -1)">−</button>
 							<span :title="ctx.swing === TRIPLET_SWING ? 'Triplet swing' : undefined"><b>{{ Math.round(ctx.swing * 100) }}%</b> Swing</span>
 							<button type="button" aria-label="More swing" @click="ctx.swing = nextStop(ctx.swing, SWING_STOPS, 1)">+</button>
@@ -244,6 +272,41 @@
 			<section v-show="page === 'fx'" class="pl-frame pl-page" aria-label="FX"><slot name="fx" /></section>
 			<section v-show="page === 'key'" class="pl-frame pl-page" aria-label="Key"><slot name="key" /></section>
 		</div>
+
+		<!-- The Play view's transport along the bottom, on every page: Play, Roll a song, tempo and swing,
+			 the patterns A–D (a tap switches at the bar while playing, as the rail's), and the song's
+			 chain, the cell playing lit -->
+		<footer v-if="play" class="pv-transport">
+			<button type="button" class="pv-play" :class="{ playing: ctx.isPlaying }" :aria-label="ctx.isPlaying ? 'Stop' : 'Play'"
+				:aria-pressed="ctx.isPlaying" @click="ctx.togglePlay()">
+				<svg v-if="!ctx.isPlaying" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12l10-6-10-6z" /></svg>
+				<svg v-else viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" /></svg>
+				<span aria-hidden="true">{{ ctx.isPlaying ? 'Stop' : 'Play' }}</span>
+			</button>
+			<button type="button" class="pv-song" aria-label="Roll a song" title="Roll a song: every machine's sound and pattern, and a song from them" @click="ctx.rollSong(); songRolls++">
+				<DiceFace :size="34" :rolls="songRolls" /><span class="pv-sw" aria-hidden="true">Roll a song</span>
+			</button>
+			<div class="pv-num" role="group" aria-label="Tempo">
+				<button type="button" aria-label="Tempo −1" @click="ctx.tempo = Math.max(20, ctx.tempo - 1)">−</button>
+				<span><b>{{ ctx.tempo }}</b><small>BPM</small></span>
+				<button type="button" aria-label="Tempo +1" @click="ctx.tempo = Math.min(300, ctx.tempo + 1)">+</button>
+			</div>
+			<div class="pv-num" role="group" aria-label="Swing">
+				<button type="button" aria-label="Less swing" @click="ctx.swing = nextStop(ctx.swing, SWING_STOPS, -1)">−</button>
+				<span :title="ctx.swing === TRIPLET_SWING ? 'Triplet swing' : undefined"><b>{{ Math.round(ctx.swing * 100) }}%</b><small>Swing</small></span>
+				<button type="button" aria-label="More swing" @click="ctx.swing = nextStop(ctx.swing, SWING_STOPS, 1)">+</button>
+			</div>
+			<div class="pv-slots" role="radiogroup" aria-label="Pattern">
+				<span class="pv-cap">Pattern</span>
+				<button v-for="(n, i) in ctx.slotNames" :key="n" type="button" role="radio" class="pv-slot"
+					:class="{ on: ctx.currentSlot === i, queued: ctx.queuedSlot === i }" :aria-checked="ctx.currentSlot === i ? 'true' : 'false'"
+					:aria-label="`Pattern ${n}`" @click="ctx.chooseSlot(i)">{{ n }}</button>
+			</div>
+			<div class="pv-chain" :class="{ off: !ctx.chainOn }" role="img" :aria-label="chainLabel">
+				<span class="pv-cap" aria-hidden="true">Song</span>
+				<i v-for="(c, i) in ctx.chain" :key="i" aria-hidden="true" :class="{ now: i === ctx.chainPlaying, filled: c != null }">{{ c == null ? '' : ctx.slotNames[c] }}</i>
+			</div>
+		</footer>
 
 		<!-- All six sounds or patterns (a tap on the stepper's name), or Humanize's shapes -->
 		<div v-if="list" class="pl-scrim" @click="list = null"></div>
@@ -369,6 +432,7 @@
 
 <script setup lang="ts">
 import DiceFace from './DiceFace.vue';
+import { padHue } from '../lib/padColour';
 import { ref, computed, provide, watch, onMounted, onBeforeUnmount } from 'vue';
 import Knob from './Knob.vue';
 import DriftPhonePads from './DriftPhonePads.vue';
@@ -384,7 +448,8 @@ import StepStrips, { type StripRow } from './StepStrips.vue';
 import { bassPlan } from '../audio/bass';
 import { toggleBassFlag } from '../lib/machines/bass';
 
-const props = defineProps<{ ctx: any }>();
+// play: the Play view (usePlayView.ts), else phone mode
+const props = defineProps<{ ctx: any; play?: boolean }>();
 const ctx = props.ctx;
 // The machine shown (PR 118): its lane is what the pads, the tiny pads, the hold sheet and
 // Humanize read and write (Rhythm's synth lane, or Bass's); repeats are Rhythm's only
@@ -474,10 +539,29 @@ const bassCarried = computed(() => {
 	bassPlan(lane.value, n).forEach((h) => { if (h) for (let k = 1; k < h.steps; k++) c[(h.step + k) % n] = true; });
 	return c;
 });
-// Each pad's place: two rows of 8 beside the switch, each over its strip
+// Each pad's place: two rows of 8 beside the switch, each over its strip; the Play view's four
+// rows of 4, a beat a row (item 51)
+const padCols = computed(() => (props.play ? 4 : 8));
+const padRows = computed(() => (props.play ? [0, 1, 2, 3] : [0, 1]));
 function padPlace(i: number) {
-	return { gridColumn: (i % 8) + 2, gridRow: i < 8 ? 1 : 3 };
+	return { gridColumn: (i % padCols.value) + 2, gridRow: Math.floor(i / padCols.value) * 2 + 1 };
 }
+// The Play view's machines: each one's steps on its card, in its notes' colours (Drums: its first
+// row that's on; Drift: its bars across the 16, lit while they hold a chord)
+function machineMinis(m: any): (number | null)[] {
+	if (m.stack) return m.stack.map((hs: (number | null)[]) => hs.find((h) => h !== null) ?? null);
+	if (m.bars) return Array.from({ length: 16 }, (_, i) => {
+		const b = Math.floor(i / (16 / m.bars.length));
+		return m.bars[b] ? 130 + b * 25 : null;
+	});
+	return (m.steps as boolean[]).map((on, i) => (on ? padHue((m.pitches[i] ?? 220) * (m.hueScale ?? 1)) : null));
+}
+const songRolls = ref(0);
+// The song's chain, read out: "Song: A A B C", or "Song off"
+const chainLabel = computed(() => {
+	const cells = (ctx.chain as (number | null)[]).filter((c) => c != null).map((c) => ctx.slotNames[c as number]);
+	return ctx.chainOn && cells.length ? `Song: ${cells.join(' ')}` : 'Song off';
+});
 
 const PAGES = [
 	{ id: 'play', label: 'Pads' },
@@ -539,11 +623,14 @@ const lastPattern = ref(-1);
 watch(() => ctx.machine, () => { soundRolled.value = false; patternRolled.value = false; lastSound.value = -1; lastPattern.value = -1; });
 const soundName = computed(() => {
 	const p = ctx.presets.find((x: any) => x.id === ctx.activePresetId);
+	// The Play view's say Rolled after a die, as the desktop's (item 50)
+	if (props.play && !p) return ctx.rolled('sound') ? 'Rolled' : '—';
 	return p ? p.label : soundRolled.value ? 'Random' : 'Sound';
 });
 const patternName = computed(() => {
 	const p = ctx.patterns.find((x: any) => x.id === ctx.activePatternId);
 	if (p) return p.label;
+	if (props.play && !drift.value) return ctx.rolled('pattern') ? 'Rolled' : '—';
 	if (patternRolled.value) return 'Random';
 	// Drift's bars that aren't a progression: your own, or nothing held yet
 	if (drift.value) return (ctx.drift.chords as boolean[][]).slice(0, ctx.drift.length).some((r) => r.some(Boolean)) ? 'Own' : 'None';
@@ -626,7 +713,12 @@ function padMove(e: PointerEvent) {
 }
 function padUp() {
 	stopHold();
-	if (press && !press.held && press.paint === null) setOn(press.r, press.i, !isOn(press.r, press.i));
+	if (press && !press.held && press.paint === null) {
+		const on = !isOn(press.r, press.i);
+		setOn(press.r, press.i, on);
+		// The Play view: a step turned on while stopped plays its sound (item 51)
+		if (props.play && on && !drift.value) ctx.tapStep(press.i, press.r);
+	}
 	padCancel();
 }
 function stopHold() {
@@ -1998,4 +2090,308 @@ function hzText(hz: number) {
 	}
 }
 
+
+/* The Play view (usePlayView.ts, the plan's item 51, option C): the same parts for a tablet or
+   the computer's Simple, on design tokens from their first line: six type sizes (nothing under
+   10 px), a 4 px spacing grid, three radii, three elevations, and the theme's colours mixed in
+   OKLCH. The four machines down the side, the pages beside them, the transport along the bottom.
+   Phone mode keeps its own sizes; the Full view comes onto the tokens in v3. */
+.pv {
+	--fs-1: 10px;  /* captions */
+	--fs-2: 12px;  /* keys' words */
+	--fs-3: 14px;  /* names and values */
+	--fs-4: 16px;  /* Play, the steppers */
+	--fs-5: 20px;  /* numbers */
+	--fs-6: 28px;  /* the largest */
+	--sp-1: 4px;
+	--sp-2: 8px;
+	--sp-3: 12px;
+	--sp-4: 16px;
+	--sp-5: 24px;
+	--r-1: 6px;    /* keys and cells */
+	--r-2: 12px;   /* pads and controls */
+	--r-3: 20px;   /* panels */
+	--e-1: 0 2px 0 oklch(0% 0 0 / .5), inset 0 1px 0 oklch(100% 0 0 / .1);   /* a key, raised */
+	--e-2: 0 8px 24px oklch(0% 0 0 / .35);                                    /* a panel */
+	--e-3: 0 20px 56px oklch(0% 0 0 / .6);                                    /* a sheet */
+	--c-accent: hsl(var(--pt-accent) 78% 58%);
+	--c-accent-soft: color-mix(in oklch, var(--c-accent) 30%, transparent);
+	--c-led: var(--hw-led, #5dffb0);
+	--c-led-soft: color-mix(in oklch, var(--c-led) 20%, transparent);
+	--c-panel: color-mix(in oklch, var(--pt-surface-1) 55%, var(--pt-surface-2));
+	--c-well: color-mix(in oklch, var(--c-panel) 45%, oklch(12% .02 290));
+	--c-key: color-mix(in oklch, var(--c-panel) 88%, oklch(100% 0 0));
+	--c-line: color-mix(in oklch, var(--pt-text) 14%, transparent);
+	--c-text: var(--pt-text);
+	--c-muted: color-mix(in oklch, var(--pt-text) 62%, var(--c-panel));
+	--touch: 44px;
+	--row: 56px;
+	--knob: 76px;
+	display: grid;
+	grid-template-columns: 210px minmax(0, 1fr);
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	grid-template-areas: "top top" "rack pages" "foot foot";
+	gap: var(--sp-3);
+	padding: var(--sp-3) var(--sp-4);
+	font-family: Cousine, ui-monospace, monospace;
+	font-size: var(--fs-3);
+}
+@media (min-height: 940px) and (orientation: landscape) {
+	.pv { --knob: 100px; }
+}
+
+.pv .pl-top { grid-area: top; height: auto; min-height: var(--touch); gap: var(--sp-2); }
+.pv .pl-pages { grid-area: pages; }
+.pv .pv-transport { grid-area: foot; }
+
+/* The top bar's keys: a finger's size, words beside the icons (only their icons where they're
+   short of room) */
+.pv .pl-icon { width: var(--touch); height: var(--touch); border-radius: var(--r-2); font-size: var(--fs-5); background: var(--c-key); border: 0; box-shadow: var(--e-1); }
+.pv .pl-tabs { padding: var(--sp-1); gap: var(--sp-1); border-radius: var(--r-2); background: var(--c-well); box-shadow: none; }
+.pv .pl-tab { height: 40px; padding: 0 var(--sp-2); gap: var(--sp-2); border-radius: var(--r-1); font: 700 var(--fs-2) Cousine, ui-monospace, monospace; letter-spacing: .06em; opacity: .8; }
+.pv .pl-tab.on { background: var(--c-accent-soft); box-shadow: inset 0 0 0 1px var(--c-accent); opacity: 1; }
+.pv .pl-ti { width: 22px; height: 22px; }
+.pv .pl-tfx { font-size: var(--fs-4); }
+@container pl-tabs (max-width: 460px) {
+	.pv-tw { display: none; }
+}
+.pv .pl-scope,
+.pv .pl-minipads { height: var(--touch); width: 96px; border-radius: var(--r-2); }
+.pv .pl-minipads { grid-template-columns: repeat(8, 1fr); padding: 6px; gap: 3px; }
+
+/* Simple | Full: a switch, the view showing lit */
+.pv-view { flex: none; display: flex; gap: var(--sp-1); padding: var(--sp-1); border-radius: var(--r-2); background: var(--c-well); }
+.pv-view button {
+	height: 36px;
+	padding: 0 var(--sp-3);
+	border: 0;
+	border-radius: var(--r-1);
+	background: transparent;
+	color: var(--c-muted);
+	font: 700 var(--fs-2) Cousine, ui-monospace, monospace;
+	letter-spacing: .06em;
+	text-transform: uppercase;
+}
+.pv-view button.on { color: var(--c-text); background: var(--c-led-soft); box-shadow: inset 0 0 0 1px var(--c-led); }
+
+/* The pages' frame */
+.pv .pl-frame { border-radius: var(--r-3); padding: var(--sp-3); background: var(--c-panel); box-shadow: var(--e-2), inset 0 0 0 1px var(--c-line); }
+
+/* The Pads page: the pads four by four (a beat a row), each row over its strip, the row switch
+   beside them; then the machine's column */
+.pv .pl-play { --row: 56px; grid-template-columns: minmax(0, 1fr) 320px; column-gap: var(--sp-3); row-gap: var(--sp-2); }
+.pv .pl-pads { column-gap: var(--sp-2); row-gap: var(--sp-2); grid-template-columns: 52px repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr) 32px); }
+.pv .pl-pads :deep(.rs-strip) { grid-auto-rows: 32px; border-radius: var(--r-1); }
+.pv .pl-pad { border-radius: var(--r-2); }
+.pv .pl-num { font-size: var(--fs-1); top: 6px; left: 8px; }
+.pv .pl-note { font-size: var(--fs-3); margin-bottom: var(--sp-2); }
+.pv .pl-wave { top: 6px; }
+.pv .pl-wave :deep(.wave-ico) { width: 14px; height: 14px; }
+.pv .pl-rat { font-size: var(--fs-1); }
+.pv .pl-lanes { border-radius: var(--r-2); padding: var(--sp-1); gap: var(--sp-1); }
+.pv .pl-lane { font-size: var(--fs-1); border-radius: var(--r-1); gap: var(--sp-1); }
+.pv .pl-lane svg { width: 22px; height: 14px; }
+.pv .pl-dname { font-size: var(--fs-2); }
+.pv .pl-drow { grid-template-columns: 110px repeat(16, minmax(0, 1fr)); gap: var(--sp-1); }
+.pv .pl-dcell { border-radius: var(--r-1); }
+.pv .pl-dcell :deep(.dm-x),
+.pv .pl-drums.narrow .pl-dnum { font-size: var(--fs-1); }
+.pv .pl-drums { gap: var(--sp-2); }
+/* Drift's plates, bars and rows (DriftPhonePads.vue) and its X/Y pad: their captions at the
+   scale's smallest, 10 px (phone mode keeps its 7–9 px) */
+.pv :deep(.pdr-deg),
+.pv :deep(.pdr-name small),
+.pv :deep(.pdr-half),
+.pv :deep(.pdr-bn),
+.pv :deep(.pdr-row),
+.pv :deep(.pdr-key),
+.pv :deep(.pdr-oct),
+.pv :deep(.pdr-bar .pdr-chord.empty),
+.pv :deep(.pdr-bar.picked .pdr-chord.empty),
+.pv :deep(.df-xy-lab) { font-size: var(--fs-1); }
+
+/* The machine's column: its strip, the Sound and Pattern steppers with their dice, Edit, and the
+   four knobs two by two, big enough for a finger (tempo and swing are along the bottom) */
+.pv .pl-strip { border-radius: var(--r-2); background: var(--c-well); box-shadow: none; gap: var(--sp-2); padding-right: var(--sp-3); }
+.pv .pl-sled { border-radius: var(--r-2); font-size: var(--fs-2); background: var(--c-key); box-shadow: var(--e-1); }
+.pv .pl-slv { font-size: var(--fs-2); width: 28px; }
+.pv .pl-fader::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: -11px; }
+.pv .pl-stepper { border-radius: var(--r-2); background: var(--c-key); border: 0; box-shadow: var(--e-1); }
+.pv .pl-play .pl-arr { width: var(--touch); font-size: var(--fs-4); }
+.pv .pl-play .pl-val { font-size: var(--fs-4); gap: 2px; }
+.pv .pl-val .pl-cap,
+.pv .pl-cap { font-size: var(--fs-1); letter-spacing: .12em; }
+.pv .pl-play .pl-dice { width: var(--row); height: var(--row); }
+.pv .pl-play .pl-dice :deep(.dice) { --d: 40px !important; }
+.pv .pl-mini.pl-edit { flex: 1; grid-template-columns: minmax(0, 1fr); border-radius: var(--r-2); font-size: var(--fs-2); background: var(--c-key); box-shadow: var(--e-1); }
+.pv .pl-play .pl-macros { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); border-radius: var(--r-2); background: var(--c-well); padding: var(--sp-2); gap: var(--sp-2); }
+.pv .pl-play .pl-macros.pl-xybox { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.pv .pl-play .pl-macros.pl-dmacros { grid-template-rows: auto repeat(2, minmax(0, 1fr)); }
+.pv .pl-dmacros .pl-dpicked { grid-column: 1 / -1; }
+.pv .pl-dpicked b { font-size: var(--fs-4); }
+.pv .pl-macro { gap: var(--sp-1); }
+.pv .pl-macro :deep(.knob-wrapper.knob-small) { width: var(--knob); }
+.pv .pl-macro :deep(.knob-label) { font-size: var(--fs-2) !important; letter-spacing: .04em; }
+.pv .pl-mv { font-size: var(--fs-3); }
+/* A small tablet sideways (under 700 px tall): the four knobs in a row, smaller */
+@media (max-height: 700px) and (orientation: landscape) {
+	.pv { --knob: 52px; }
+	.pv .pl-play .pl-macros { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+	.pv .pl-play .pl-macros.pl-dmacros { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); }
+}
+
+/* The four machines down the side: each a card, lit while it's the one on the pads */
+.pv-rack { grid-area: rack; display: grid; grid-auto-rows: minmax(0, 1fr); gap: var(--sp-2); min-height: 0; }
+.pv-mcard {
+	display: grid;
+	grid-template-columns: var(--touch) minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: var(--sp-1) var(--sp-1);
+	padding: var(--sp-2);
+	border-radius: var(--r-3);
+	background: var(--c-panel);
+	box-shadow: var(--e-2), inset 0 0 0 1px var(--c-line);
+	min-height: 0;
+}
+.pv-mcard.on { box-shadow: var(--e-2), inset 0 0 0 2px var(--c-led); background: color-mix(in oklch, var(--c-panel) 85%, var(--c-led)); }
+.pv-mled { width: var(--touch); height: var(--touch); display: grid; place-items: center; border: 0; border-radius: var(--r-2); background: var(--c-key); box-shadow: var(--e-1); }
+.pv-mled:active { transform: translateY(2px); }
+.pv-mled i { width: 10px; height: 10px; border-radius: 50%; background: var(--hw-led-off, #2c3a33); }
+.pv-mled.lit i { background: var(--c-led); box-shadow: 0 0 6px var(--c-led); }
+.pv-mpick { display: grid; gap: var(--sp-2); align-content: center; min-width: 0; height: 100%; padding: 0 var(--sp-1); border: 0; background: none; color: var(--c-text); text-align: left; }
+.pv-mpick b { font: 700 var(--fs-3) Cousine, ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
+.pv-msteps { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+.pv-msteps i { height: 9px; border-radius: 2px; background: oklch(100% 0 0 / .1); }
+.pv-msteps i.beat { background: oklch(100% 0 0 / .2); }
+.pv-msteps i.on { background: hsl(var(--h) 82% 60%); }
+.pv-mcard.muted .pv-msteps { opacity: .4; }
+.pv-mlevel { grid-column: 1 / -1; height: 32px; }
+
+/* The transport along the bottom: Play, Roll a song, tempo, swing, the patterns and the song */
+.pv-transport {
+	container: pv-foot / inline-size;
+	display: flex;
+	align-items: center;
+	gap: var(--sp-3);
+	min-height: 72px;
+	padding: var(--sp-2) var(--sp-3);
+	border-radius: var(--r-3);
+	background: var(--c-panel);
+	box-shadow: var(--e-2), inset 0 0 0 1px var(--c-line);
+}
+.pv-play {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--sp-2);
+	height: var(--row);
+	padding: 0 var(--sp-5) 0 var(--sp-4);
+	border: 0;
+	border-radius: var(--r-2);
+	color: #fff;
+	font: 700 var(--fs-4) Cousine, ui-monospace, monospace;
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	background: linear-gradient(135deg, var(--c-accent), color-mix(in oklch, var(--c-accent) 70%, hsl(var(--pt-accent-2) 82% 48%)));
+	box-shadow: var(--e-1);
+}
+.pv-play svg { width: 24px; height: 24px; fill: currentColor; }
+.pv-play.playing { box-shadow: 0 0 0 2px var(--c-accent-soft), 0 0 18px var(--c-accent-soft); }
+.pv-play:active,
+.pv-song:active,
+.pv-slot:active { transform: translateY(2px); }
+/* Roll a song: the big die, its words beside it, ringed in the accent (what makes something) */
+.pv-song {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--sp-2);
+	height: var(--row);
+	padding: 0 var(--sp-4) 0 var(--sp-2);
+	border: 0;
+	border-radius: var(--r-2);
+	background: var(--c-key);
+	color: var(--c-text);
+	box-shadow: var(--e-1), inset 0 0 0 2px var(--c-accent);
+	font: 700 var(--fs-3) Cousine, ui-monospace, monospace;
+	letter-spacing: .06em;
+	text-transform: uppercase;
+}
+.pv-num {
+	flex: none;
+	display: grid;
+	grid-template-columns: var(--touch) auto var(--touch);
+	align-items: center;
+	height: var(--row);
+	border-radius: var(--r-2);
+	background: var(--c-well);
+}
+.pv-num button { height: 100%; border: 0; background: none; color: var(--c-text); font-size: var(--fs-5); }
+.pv-num span { display: grid; justify-items: center; min-width: 56px; line-height: 1.1; }
+.pv-num b { font-size: var(--fs-5); }
+.pv-num small { font-size: var(--fs-1); letter-spacing: .12em; text-transform: uppercase; color: var(--c-muted); }
+.pv-cap { font-size: var(--fs-1); letter-spacing: .12em; text-transform: uppercase; color: var(--c-muted); }
+.pv-slots,
+.pv-chain { display: flex; align-items: center; gap: var(--sp-1); height: var(--row); padding: 0 var(--sp-2); border-radius: var(--r-2); background: var(--c-well); }
+.pv-slots .pv-cap,
+.pv-chain .pv-cap { margin-right: var(--sp-1); }
+.pv-slot { width: var(--touch); height: var(--touch); border: 0; border-radius: var(--r-1); background: var(--c-key); color: var(--c-text); font: 700 var(--fs-4) Cousine, ui-monospace, monospace; box-shadow: var(--e-1); }
+.pv-slot.on { background: var(--c-led-soft); box-shadow: inset 0 0 0 2px var(--c-led); }
+.pv-slot.queued { box-shadow: var(--e-1), inset 0 0 0 2px var(--c-led-soft); }
+.pv-chain { flex: 1; min-width: 0; }
+.pv-chain i { flex: 1; display: grid; place-items: center; height: 36px; border-radius: var(--r-1); font: 700 var(--fs-2) Cousine, ui-monospace, monospace; font-style: normal; background: oklch(100% 0 0 / .05); color: var(--c-text); }
+.pv-chain i.filled { background: oklch(100% 0 0 / .12); }
+.pv-chain.off i { opacity: .5; }
+.pv-chain i.now { background: var(--c-led); color: #0c1118; opacity: 1; }
+
+/* Short of room along the bottom (a tablet under about 1150 px wide): Roll a song its die, then
+   the patterns and the song without their captions, so the song's cells stay readable */
+@media (orientation: landscape) {
+	@container pv-foot (max-width: 1120px) {
+		.pv-sw { display: none; }
+		.pv-song { padding: 0 var(--sp-2); }
+	}
+	@container pv-foot (max-width: 1040px) {
+		.pv-slots .pv-cap,
+		.pv-chain .pv-cap { display: none; }
+	}
+}
+
+/* Upright: stacked. The top bar in two rows (the tabs under), the machines in a row over the
+   pages, the pads over the machine's column, its four knobs in a row */
+@media (orientation: portrait) {
+	.pv {
+		--knob: 64px;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto auto minmax(0, 1fr) auto;
+		grid-template-areas: "top" "rack" "pages" "foot";
+	}
+	.pv .pl-top { flex-wrap: wrap; row-gap: var(--sp-2); }
+	.pv .pl-tabs { order: 5; flex: 1 1 100%; }
+	.pv .pl-scope,
+	.pv .pl-minipads { margin-right: auto; }
+	.pv-rack { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: auto; }
+	.pv-mcard { grid-template-rows: auto auto; }
+	.pv .pl-play {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr) repeat(3, var(--row));
+		grid-template-areas: "pads pads" "strip macros" "sound macros" "pattern time";
+	}
+	.pv .pl-play .pl-macros { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+	.pv .pl-play .pl-macros.pl-dmacros { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); }
+	.pv-transport { flex-wrap: wrap; }
+	.pv-chain { flex: 1 1 0; }
+	/* A small tablet upright (under 640 px across): Roll a song its die */
+	@container pv-foot (max-width: 640px) {
+		.pv-sw { display: none; }
+		.pv-song { padding: 0 var(--sp-2); }
+	}
+}
+/* Upright and under 1000 px tall: the strips under the pads a little lower, so the pads stay a
+   finger's height */
+@media (orientation: portrait) and (max-height: 999.98px) {
+	.pv .pl-pads { row-gap: 6px; grid-template-rows: repeat(4, minmax(0, 1fr) 28px); }
+	.pv .pl-pads :deep(.rs-strip) { grid-auto-rows: 28px; }
+}
 </style>

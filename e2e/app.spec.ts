@@ -7235,6 +7235,12 @@ test.describe('Phone mode', () => {
 
 	test('a phone held sideways gets the phone layout: pads, Play, steppers and four knobs', async ({ page }) => {
 		await expect(page.locator('.phone-layout')).toBeVisible();
+		// Phone mode, not the Play view (item 51), even with Simple remembered
+		await expect(page.locator('.pv')).toHaveCount(0);
+		await page.evaluate(() => localStorage.setItem('ewave-studio2:view', 'simple'));
+		await page.reload();
+		await expect(page.locator('.phone-layout')).toBeVisible();
+		await expect(page.locator('.pv')).toHaveCount(0);
 		await expect(page.locator('.ds-grid')).toBeHidden();
 		await expect(page.locator('.app-toolbar')).toBeHidden();
 		await expect(phonePads(page)).toHaveCount(16);
@@ -8462,6 +8468,8 @@ test.describe('Phone mode', () => {
 		await expect(page.locator('.phone-layout')).toHaveCount(0);
 		await expect(page.locator('.ds-grid')).toBeVisible();
 		await expect(page.locator('.ds-topbar')).toBeVisible();
+		// A phone has no Simple | Full (item 51): phone mode is its Simple
+		await expect(page.getByRole('radiogroup', { name: 'View', exact: true })).toHaveCount(0);
 		await page.reload();
 		await expect(page.locator('.ds-grid')).toBeVisible();
 		await expect(page.locator('.phone-layout')).toHaveCount(0);
@@ -8588,6 +8596,223 @@ test.describe('Phone mode, upright', () => {
 		expect(Math.abs((await scrollY()) - y0)).toBeLessThan(2);
 		await expect(fmReadout).not.toHaveText(before!);
 	});
+});
+
+// The Play view (the plan's item 51, option C of three mockups; usePlayView.ts, PhoneLayout.vue
+// with `play`): a tablet opens in it, a computer in the Full view; Simple | Full switches,
+// remembered. Its machines down the side, the pads four by four, the transport along the bottom.
+test.describe('The Play view', () => {
+	// An iPad held sideways: a touch screen, not a phone (more than 500 px each way)
+	test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true });
+
+	const pvPads = (page: Page) => page.locator('.pv .pl-pad');
+	const noScroll = (page: Page) => page.evaluate(() =>
+		document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1);
+	// Text under 10 px in the top bar, the machines, the Pads page and the transport
+	const smallText = (page: Page) => page.evaluate(() => {
+		const out: string[] = [];
+		for (const root of document.querySelectorAll('.pv .pl-top, .pv-rack, .pv .pl-play, .pv-transport')) {
+			const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+			let n: Node | null;
+			while ((n = walk.nextNode())) {
+				const el = n.parentElement!;
+				if (!n.textContent!.trim() || !el.getClientRects().length) continue;
+				const fs = parseFloat(getComputedStyle(el).fontSize);
+				if (fs < 10) out.push(`${fs}px "${n.textContent!.trim()}"`);
+			}
+		}
+		return out;
+	});
+
+	test('a tablet opens in it: the machines, the pads four by four, the transport; Full and back, remembered', async ({ page }) => {
+		await expect(page.locator('.phone-layout.pv')).toBeVisible();
+		await expect(page.locator('.ds-grid')).toBeHidden();
+		await expect(page.locator('.app-toolbar')).toBeHidden();
+		expect(await noScroll(page)).toBe(true);
+		// Not phone mode's top bar: no machine keys or Play there (the machines are down the side,
+		// Play along the bottom)
+		await expect(page.locator('.pl-machines')).toHaveCount(0);
+		await expect(page.locator('.pl-go')).toHaveCount(0);
+		const machines = page.getByRole('radiogroup', { name: 'Machine' });
+		for (const m of ['Synth', 'Bass', 'Drums', 'Drift']) await expect(machines.getByRole('radio', { name: m, exact: true })).toBeVisible();
+		await expect(machines.getByRole('radio', { name: 'Synth', exact: true })).toHaveAttribute('aria-checked', 'true');
+		// Sixteen pads, four by four, each a finger's size
+		await expect(pvPads(page)).toHaveCount(16);
+		const boxes = await pvPads(page).evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+		for (let i = 0; i < 16; i++) {
+			expect(Math.abs(boxes[i].y - boxes[(i >> 2) << 2].y), `pad ${i + 1}'s row`).toBeLessThan(1);
+			expect(Math.abs(boxes[i].x - boxes[i % 4].x), `pad ${i + 1}'s column`).toBeLessThan(1);
+			expect(boxes[i].width).toBeGreaterThanOrEqual(44);
+			expect(boxes[i].height).toBeGreaterThanOrEqual(44);
+		}
+		expect(boxes[4].y).toBeGreaterThan(boxes[0].y + boxes[0].height);
+		// The transport along the bottom
+		const foot = page.locator('.pv-transport');
+		for (const name of ['Play', 'Roll a song']) await expect(foot.getByRole('button', { name, exact: true })).toBeVisible();
+		for (const name of ['Tempo', 'Swing']) await expect(foot.getByRole('group', { name, exact: true })).toBeVisible();
+		await expect(foot.getByRole('radiogroup', { name: 'Pattern' }).getByRole('radio')).toHaveCount(4);
+		await expect(foot.getByRole('img', { name: 'Song off' })).toBeVisible();
+		// Undo and Redo always in view, on every page
+		for (const tab of ['Sound', 'FX', 'Key', 'Pads']) {
+			await page.getByRole('tab', { name: tab }).click();
+			await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeVisible();
+			await expect(foot.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+		}
+
+		// Full: the whole synth, with Simple | Full in its top bar; remembered on this device
+		const view = page.getByRole('radiogroup', { name: 'View', exact: true });
+		await expect(view.getByRole('radio', { name: 'Simple' })).toHaveAttribute('aria-checked', 'true');
+		await view.getByRole('radio', { name: 'Full' }).click();
+		await expect(page.locator('.phone-layout')).toHaveCount(0);
+		await expect(page.locator('.ds-grid')).toBeVisible();
+		await expect(view.getByRole('radio', { name: 'Full' })).toHaveAttribute('aria-checked', 'true');
+		expect(await page.evaluate(() => document.documentElement.classList.contains('phone-mode'))).toBe(false);
+		await page.reload();
+		await expect(page.locator('.ds-grid')).toBeVisible();
+		await expect(page.locator('.phone-layout')).toHaveCount(0);
+		await view.getByRole('radio', { name: 'Simple' }).click();
+		await expect(page.locator('.phone-layout.pv')).toBeVisible();
+		expect(await page.evaluate(() => localStorage.getItem('ewave-studio2:view'))).toBe('simple');
+		await page.reload();
+		await expect(page.locator('.phone-layout.pv')).toBeVisible();
+		// The ☰ menu's tile says Full view, and goes there
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
+		const menu = page.getByRole('dialog', { name: 'Menu' });
+		await expect(menu.getByRole('button', { name: 'Desktop View' })).toHaveCount(0);
+		await menu.getByRole('button', { name: 'Full view' }).click();
+		await expect(page.locator('.ds-grid')).toBeVisible();
+		expect(await page.evaluate(() => localStorage.getItem('ewave-studio2:view'))).toBe('full');
+	});
+
+	test('the machines down the side: a tap shows one, its LED mutes it, Level sets its level', async ({ page }) => {
+		const machines = page.getByRole('radiogroup', { name: 'Machine' });
+		await machines.getByRole('radio', { name: 'Bass', exact: true }).click();
+		await expect(machines.getByRole('radio', { name: 'Bass', exact: true })).toHaveAttribute('aria-checked', 'true');
+		await expect(page.locator('.pv .pl-strip')).toContainText('Bass');
+		await machines.getByRole('radio', { name: 'Drums', exact: true }).click();
+		await expect(page.locator('.pv .pl-drow')).toHaveCount(4);
+		await machines.getByRole('radio', { name: 'Drift', exact: true }).click();
+		await expect(page.locator('.pv .pdr-plate')).toHaveCount(6);
+		// Each card's steps: Synth's lit as its pads are turned on
+		await machines.getByRole('radio', { name: 'Synth', exact: true }).click();
+		const synthSteps = page.locator('.pv-mcard').first().locator('.pv-msteps i.on');
+		await expect(synthSteps).toHaveCount(0);
+		await pvPads(page).nth(0).click();
+		await pvPads(page).nth(5).click();
+		await expect(synthSteps).toHaveCount(2);
+		// The LED mutes and unmutes, as the rail's
+		const led = machines.getByRole('switch', { name: 'Bass on', exact: true });
+		await expect(led).toHaveAttribute('aria-checked', 'true');
+		await led.click();
+		await expect(led).toHaveAttribute('aria-checked', 'false');
+		// Level: the rail's Level in the Full view says the same
+		await machines.getByRole('slider', { name: 'Bass level', exact: true }).fill('0.3');
+		await page.getByRole('radiogroup', { name: 'View', exact: true }).getByRole('radio', { name: 'Full' }).click();
+		await expect(rail(page).getByRole('slider', { name: 'Bass level', exact: true })).toHaveAttribute('aria-valuenow', '0.3');
+		await expect(rail(page).getByRole('switch', { name: 'Bass on', exact: true })).toHaveAttribute('aria-checked', 'false');
+	});
+
+	test('a pad tapped on while stopped plays its sound (Synth, Bass, Drums; Drift\'s plates did already), not while muted', async ({ page }) => {
+		const clear = () => page.evaluate(() => { (window as any).__starts.length = 0; });
+		const machines = page.getByRole('radiogroup', { name: 'Machine' });
+		// Synth: a tap that turns a pad on plays its note; one that turns it off doesn't
+		await clear();
+		await pvPads(page).nth(2).click();
+		await expect.poll(() => notesPlayed(page)).toBeGreaterThan(0);
+		await clear();
+		await pvPads(page).nth(2).click();
+		await page.waitForTimeout(300);
+		expect(await scheduledCount(page)).toBe(0);
+		// Muted: silent
+		await machines.getByRole('switch', { name: 'Synth on', exact: true }).click();
+		await pvPads(page).nth(3).click();
+		await page.waitForTimeout(300);
+		expect(await scheduledCount(page)).toBe(0);
+		// Bass
+		await machines.getByRole('radio', { name: 'Bass', exact: true }).click();
+		await clear();
+		await pvPads(page).nth(4).click();
+		await expect.poll(() => notesPlayed(page)).toBeGreaterThan(0);
+		// Drums: a cell turned on plays its slot's hit (a recording: AudioBufferSourceNode has a
+		// start of its own)
+		await page.evaluate(() => {
+			const w = window as any;
+			w.__drumHits = 0;
+			const orig = AudioBufferSourceNode.prototype.start;
+			AudioBufferSourceNode.prototype.start = function (this: AudioBufferSourceNode, ...args: any[]) {
+				if (this.context instanceof AudioContext && this.buffer) w.__drumHits++;
+				return (orig as any).apply(this, args);
+			};
+		});
+		await machines.getByRole('radio', { name: 'Drums', exact: true }).click();
+		await page.locator('.pv .pl-dcell[data-r="1"]').nth(4).click();
+		await expect.poll(() => page.evaluate(() => (window as any).__drumHits)).toBe(1);
+	});
+
+	test('the transport: tempo, swing, the patterns; Roll a song fills the song and is one undo', async ({ page }) => {
+		const foot = page.locator('.pv-transport');
+		await foot.getByRole('button', { name: 'Tempo +1' }).click();
+		await expect(foot.getByRole('group', { name: 'Tempo' })).toContainText('121');
+		await foot.getByRole('button', { name: 'More swing' }).click();
+		await expect(foot.getByRole('group', { name: 'Swing' })).not.toContainText('0%');
+		const slots = foot.getByRole('radiogroup', { name: 'Pattern' });
+		await slots.getByRole('radio', { name: 'Pattern B' }).click();
+		await expect(slots.getByRole('radio', { name: 'Pattern B' })).toHaveAttribute('aria-checked', 'true');
+		await slots.getByRole('radio', { name: 'Pattern A' }).click();
+		await page.waitForTimeout(700); // the undo history records a step once things are still
+		await foot.getByRole('button', { name: 'Roll a song' }).click();
+		await expect(foot.getByRole('img', { name: /^Song: [A-D]( [A-D])+$/ })).toBeVisible();
+		await expect(page.getByRole('group', { name: 'Sound', exact: true })).toContainText('Rolled');
+		await expect(page.locator('.pv-mcard .pv-msteps i.on').first()).toBeVisible();
+		await page.waitForTimeout(700);
+		await page.getByRole('button', { name: 'Undo', exact: true }).click();
+		await expect(foot.getByRole('img', { name: 'Song off' })).toBeVisible();
+		await expect(page.locator('.pv-mcard .pv-msteps i.on')).toHaveCount(0);
+		await expect(foot.getByRole('group', { name: 'Tempo' })).toContainText('121');
+	});
+
+	test('it fits tablets either way without scrolling, its text 10 px or more', async ({ page }) => {
+		const machines = page.getByRole('radiogroup', { name: 'Machine' });
+		for (const [width, height] of [[1180, 820], [1133, 744], [820, 1180], [1366, 1024], [1024, 768], [768, 1024], [960, 600], [600, 960]]) {
+			await page.setViewportSize({ width, height });
+			for (const m of ['Synth', 'Bass', 'Drums', 'Drift']) {
+				await machines.getByRole('radio', { name: m, exact: true }).click();
+				expect(await noScroll(page), `${width} × ${height} ${m}`).toBe(true);
+				expect(await page.locator('.pv .pl-top').evaluate((e) => e.scrollWidth <= e.clientWidth + 1), `${width} × ${height} top bar`).toBe(true);
+				expect(await smallText(page), `${width} × ${height} ${m}`).toEqual([]);
+				if (m === 'Synth') {
+					const pad = (await pvPads(page).first().boundingBox())!;
+					expect(pad.height, `${width} × ${height} pad`).toBeGreaterThanOrEqual(44);
+				}
+			}
+			// The song's cells stay readable
+			const cell = (await page.locator('.pv-chain i').first().boundingBox())!;
+			expect(cell.width, `${width} × ${height} song cell`).toBeGreaterThanOrEqual(16);
+		}
+	});
+});
+
+// A computer opens in the Full view; Simple shows the Play view, remembered; a window too small
+// for it keeps the Full view, without the switch
+test('Simple | Full on a computer: Full first, Simple the Play view, remembered; not in a small window', async ({ page }) => {
+	const view = page.getByRole('radiogroup', { name: 'View', exact: true });
+	await expect(view.getByRole('radio', { name: 'Full' })).toHaveAttribute('aria-checked', 'true');
+	await expect(page.locator('.phone-layout')).toHaveCount(0);
+	await view.getByRole('radio', { name: 'Simple' }).click();
+	await expect(page.locator('.phone-layout.pv')).toBeVisible();
+	await expect(page.locator('.ds-grid')).toBeHidden();
+	expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
+	await page.reload();
+	await expect(page.locator('.phone-layout.pv')).toBeVisible();
+	// Narrower than 600 px: the Full view, and no switch
+	await page.setViewportSize({ width: 500, height: 900 });
+	await expect(page.locator('.phone-layout')).toHaveCount(0);
+	await expect(page.locator('.ds-grid')).toBeVisible();
+	await expect(view).toHaveCount(0);
+	await page.setViewportSize({ width: 1600, height: 1200 });
+	await expect(page.locator('.phone-layout.pv')).toBeVisible();
+	await view.getByRole('radio', { name: 'Full' }).click();
+	await expect(page.locator('.ds-grid')).toBeVisible();
 });
 
 test("Melody Maker: an arpeggio's Octaves aren't held back by Range (PR 97: Narrow kept 3 octaves to two)", async ({ page }) => {

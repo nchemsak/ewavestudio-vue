@@ -22,7 +22,7 @@ What it has, in short (in full: docs/architecture.md, "What the app is"):
 - Audio export: loops, stems, a MIDI file and a one-shot. Record a take records what's
   heard.
 - Web MIDI notes and MIDI learn. It installs as an app (a PWA) that works offline. A phone
-  held sideways gets phone mode.
+  held sideways gets phone mode; a tablet the Play view (Simple | Full on a computer).
 
 Design intent: a percussion synthesizer in the spirit of the Moog DFAM and Behringer Edge
 (sounds shaped by short envelopes on pitch, filter and level, played by a step sequencer), but
@@ -65,6 +65,7 @@ They moved there word for word in PR 164; nothing was dropped.
 | docs/melody-maker.md | Melody Maker | the Melody Maker |
 | docs/midi-and-keys.md | MIDI; MIDI learn; Keyboard shortcuts | MIDI, shortcuts |
 | docs/phone.md | Phone mode | phone mode |
+| docs/play-view.md | The Play view; Design tokens | the Play view, Simple and Full, the tokens |
 | docs/projects.md | Saving / projects; Undo / redo | saving, a saved setting, share links, undo |
 | docs/export.md | Export audio | Export audio |
 | docs/conventions.md | Code; Themes and colours; Buttons; Bootstrap and assets; Knobs; Layout; Analytics; Dead code | the look, a layout, a button, a knob |
@@ -209,7 +210,8 @@ src/components/
   ShareNotice.vue, ExportDialog.vue  A share link's notice; Export audio (docs/export.md)
   SettingsMenu.vue, ThemeToggle.vue, MidiToolbar.vue  The gear: themes, MIDI
                          (docs/midi-and-keys.md)
-  PhoneLayout.vue        Phone mode (docs/phone.md)
+  PhoneLayout.vue        Phone mode (docs/phone.md), and with `play` the Play view
+                         (docs/play-view.md)
 src/audio/               The sound, for both engines (docs/engine.md unless named)
   liveEngine.ts          The live engine (`useLiveEngine`)
   export/                scheduleStepSequencer.ts (the export engine), exportFiles.ts (the
@@ -240,9 +242,9 @@ src/lib/                 Pure logic, unit-tested
   tapTempo.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts, random.ts, meter.ts
 src/stores/projectStore.ts  Pinia store: the open project's id, name and snapshot
 src/composables/         useProjectSync, useUndoHistory, useMidiInput, useMidiLearn, usePwa,
-                         usePhoneMode, useTheme, useTakeRecorder, useSampleRecorder,
-                         useLfoVisual, usePlayhead, useDriftMotion, useFirstGenerate,
-                         useMediaQuery
+                         usePhoneMode, usePlayView, useTheme, useTakeRecorder,
+                         useSampleRecorder, useLfoVisual, usePlayhead, useDriftMotion,
+                         useFirstGenerate, useMediaQuery
 src/assets/styles/       Global SCSS: _bootstrap-custom.scss, _themes.scss, _hardware.scss
                          (the buttons), _drumSequencer.scss... (docs/conventions.md)
 public/                  manifest.json, icons/, images/, preview.jpg (a link's preview picture)
@@ -386,7 +388,10 @@ Next, in this order:
     while stopped plays its sound, icons over words, Undo always in view. The advanced controls
     stay in the Full view only (Wave ↔ particle and its Drops, REV's swells, Pulse's 1/32, PHONE,
     the XY scope, Keep as drum, MIDI learn, Strike and Lift, drum Chance and Every, Pattern
-    Tools). Mockups at 1180 × 820, 1133 × 744, 820 × 1180, 1366 × 1024 and 1600.
+    Tools). Mockups at 1180 × 820, 1133 × 744, 820 × 1180, 1366 × 1024 and 1600. **Part 1 was
+    PR 168** (option C, the pads four by four: the view, Simple | Full, its Pads page and
+    transport on the tokens; docs/play-view.md); next, part 2: its Sound, Mod, FX and Key pages
+    for a finger, the advanced controls left to the Full view.
 52. **Drift's Sound section** (the maintainer's 6; mockups first, two or three layouts, the same
     size as today): rebuilt from the Synth's cards' parts: **Chord** (Octave and Voicing, a small
     screen of the voiced notes), **Swarm** (its screen, with Voices, Drift, Wave and Wave ↔
