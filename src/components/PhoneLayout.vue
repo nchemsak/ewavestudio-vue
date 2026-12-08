@@ -3,7 +3,8 @@
 		 16 pads in two rows of 8, Play and tempo, four big knobs; Sound and Pattern steppers in the
 		 top bar), and Sound, FX and Key a swipe or a tab away. DrumSequencer.vue passes the state
 		 in `ctx` and the desktop's own panels for the other pages as slots. -->
-	<div class="phone-layout" @pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="swipe = null">
+	<div class="phone-layout" :class="m51 ? ['m51', `m51-${m51}`] : null" :data-page="m51 ? page : undefined"
+		@pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="swipe = null">
 		<header class="pl-top">
 			<!-- ☰ at the left end (the plan's item 22): its menu comes in from the left -->
 			<button type="button" class="pl-icon" aria-label="Menu" title="Menu" :aria-expanded="ctx.menuOpen ? 'true' : 'false'"
@@ -23,7 +24,7 @@
 			<div class="pl-machines" role="radiogroup" aria-label="Machine">
 				<button v-for="m in MACHINES" :key="m.id" type="button" role="radio" class="pl-mkey"
 					:class="{ on: ctx.machine === m.id }" :aria-checked="ctx.machine === m.id ? 'true' : 'false'"
-					:aria-label="m.name" @click="ctx.machine = m.id"><i class="pl-mled" aria-hidden="true"></i>{{ m.short }}</button>
+					:aria-label="m.name" @click="ctx.machine = m.id"><i class="pl-mled" aria-hidden="true"></i>{{ m51 && m51 !== 'b' ? m.name : m.short }}</button>
 			</div>
 			<div class="pl-tabs" role="tablist" aria-label="Pages">
 				<!-- Icons (FX as its letters), the maintainer's call in item 24; a page with nothing for
@@ -32,8 +33,13 @@
 					:class="{ on: page === p.id }" :aria-selected="page === p.id" :aria-label="p.label"
 					:disabled="!pageOn(p.id)" :title="pageOn(p.id) ? p.label : `${p.label}: nothing for ${machineName} here`"
 					@click="page = p.id"><span v-if="p.id === 'fx'" class="pl-tfx" aria-hidden="true">FX</span><svg v-else
-						class="pl-ti" viewBox="0 0 24 24" aria-hidden="true"><path :d="tabIcon(p.id)" /></svg></button>
+						class="pl-ti" viewBox="0 0 24 24" aria-hidden="true"><path :d="tabIcon(p.id)" /></svg><span v-if="m51 && p.id !== 'fx'"
+							class="pv-tw" aria-hidden="true">{{ p.label }}</span></button>
 			</div>
+			<!-- MOCKUP (item 51), B: Roll a song beside Play, on every page -->
+			<button v-if="m51 === 'b'" type="button" class="pv-song" aria-label="Roll a song" title="Roll a song" @click="ctx.rollSong(); songRolls++">
+				<DiceFace :size="34" :rolls="songRolls" /><span class="pv-sw" aria-hidden="true">Roll a song</span>
+			</button>
 			<!-- Play / Stop, on every page -->
 			<button type="button" class="pl-go" :class="{ playing: ctx.isPlaying }" :aria-label="ctx.isPlaying ? 'Stop' : 'Play'"
 				:aria-pressed="ctx.isPlaying" @click="ctx.togglePlay()">
@@ -41,9 +47,31 @@
 				<svg v-else viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" /></svg>
 				<span aria-hidden="true">{{ ctx.isPlaying ? 'Stop' : 'Play' }}</span>
 			</button>
+			<!-- MOCKUP (item 51): Simple | Full (remembered, in the PRs) -->
+			<div v-if="m51" class="pv-view" role="radiogroup" aria-label="View">
+				<button type="button" role="radio" aria-checked="true" class="on">Simple</button>
+				<button type="button" role="radio" aria-checked="false" @click="mockFull = true">Full</button>
+			</div>
 			<button type="button" class="pl-icon" aria-label="Undo" title="Undo" :disabled="!ctx.canUndo" @click="ctx.undo()">↶</button>
 			<button type="button" class="pl-icon" aria-label="Redo" title="Redo" :disabled="!ctx.canRedo" @click="ctx.redo()">↷</button>
 		</header>
+
+		<!-- MOCKUP (item 51), C: the four machines down the side, each its LED (on / off), name, steps
+			 and level; a tap on one shows it -->
+		<aside v-if="m51 === 'c'" class="pv-rack" role="radiogroup" aria-label="Machine">
+			<div v-for="m in ctx.railMachines" :key="m.id" class="pv-mcard" :class="{ on: ctx.machine === m.id, muted: m.muted }">
+				<button type="button" class="pv-mled" role="switch" :class="{ lit: !m.muted }" :aria-checked="!m.muted ? 'true' : 'false'"
+					:aria-label="`${m.name} on`" @click="ctx.muteMachine(m.id)"><i aria-hidden="true"></i></button>
+				<button type="button" class="pv-mpick" role="radio" :aria-checked="ctx.machine === m.id ? 'true' : 'false'"
+					@click="ctx.machine = m.id"><b>{{ m.name }}</b>
+					<span class="pv-msteps" aria-hidden="true">
+						<i v-for="(h, i) in machineMinis(m)" :key="i" :class="{ on: h !== null, beat: i % 4 === 0 }" :style="h !== null ? { '--h': h } : undefined"></i>
+					</span>
+				</button>
+				<input type="range" class="pl-fader pv-mlevel" min="0" max="1" step="0.01" :value="m.level"
+					:aria-label="`${m.name} level`" @input="ctx.setMachineLevel(m.id, +($event.target as HTMLInputElement).value)" />
+			</div>
+		</aside>
 
 		<div class="pl-pages">
 			<!-- Play -->
@@ -88,7 +116,7 @@
 					 painting it; the pads show all of them as marks: › an accent, ⤳ a slide, ═ a tie, specks
 					 for noise -->
 				<div v-else class="pl-pads" role="group" aria-label="Steps" @pointermove="padMove">
-					<div class="pl-lanes" role="radiogroup" :aria-label="bass ? 'Bass rows' : 'Synth rows'">
+					<div v-if="m51 !== 'a'" class="pl-lanes" role="radiogroup" :aria-label="bass ? 'Bass rows' : 'Synth rows'">
 						<button v-for="l in rowKeys" :key="l.id" type="button" role="radio" class="pl-lane" :class="[l.kind, { on: rowShown === l.id }]"
 							:aria-checked="rowShown === l.id ? 'true' : 'false'" :aria-label="l.label" @click="rowPick = l.id">
 							<svg v-if="l.kind === 'accent'" viewBox="0 0 12 10" aria-hidden="true"><path d="M2 1 L10 5 L2 9" /></svg>
@@ -114,10 +142,10 @@
 						<span class="pl-wave" :class="{ off: !on }" :data-wave="padWave(i)"><WaveIcon :wave="padWave(i)" /></span>
 						<span v-if="on" class="pl-note">{{ ctx.noteName(lane.pitches[i]) }}</span>
 					</button>
-					<StepStrips v-for="h in [0, 1]" :key="h" class="pl-strips" :style="{ gridRow: h ? 4 : 2 }" compact
-						:rows="rowKeys" :only="rowShown" :values="rowValues" :steps="lane.steps" :pitches="lane.pitches"
+					<StepStrips v-for="h in padRows" :key="h" class="pl-strips" :style="{ gridRow: h * 2 + 2 }" :compact="m51 !== 'a'"
+						:rows="rowKeys" :only="m51 === 'a' ? null : rowShown" :values="rowValues" :steps="lane.steps" :pitches="lane.pitches"
 						:carried="bass ? bassCarried : undefined" :noiseOn="ctx.noiseOn" :noiseTint="ctx.noiseTint"
-						:cols="8" :from="h * 8" :to="h * 8 + 8" @set="setRow" />
+						:cols="padCols" :from="h * padCols" :to="h * padCols + padCols" @set="setRow" />
 				</div>
 				<div class="pl-side">
 					<!-- The machine shown's channel strip (the plan's item 23, option B of three mockups), in the
@@ -245,6 +273,44 @@
 			<section v-show="page === 'key'" class="pl-frame pl-page" aria-label="Key"><slot name="key" /></section>
 		</div>
 
+		<!-- MOCKUP (item 51), A and C: the transport along the bottom, on every page: Play, Roll a song,
+			 tempo and swing; A the display (bar, pattern, key, chain), C the patterns A–D and the chain -->
+		<footer v-if="m51 === 'a' || m51 === 'c'" class="pv-transport">
+			<button type="button" class="pv-play" :class="{ playing: ctx.isPlaying }" :aria-label="ctx.isPlaying ? 'Stop' : 'Play'"
+				:aria-pressed="ctx.isPlaying" @click="ctx.togglePlay()">
+				<svg v-if="!ctx.isPlaying" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12l10-6-10-6z" /></svg>
+				<svg v-else viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" /></svg>
+				<span aria-hidden="true">{{ ctx.isPlaying ? 'Stop' : 'Play' }}</span>
+			</button>
+			<button type="button" class="pv-song" aria-label="Roll a song" title="Roll a song" @click="ctx.rollSong(); songRolls++">
+				<DiceFace :size="34" :rolls="songRolls" /><span class="pv-sw" aria-hidden="true">Roll a song</span>
+			</button>
+			<div class="pv-num" role="group" aria-label="Tempo">
+				<button type="button" aria-label="Tempo −1" @click="ctx.tempo = Math.max(20, ctx.tempo - 1)">−</button>
+				<span><b>{{ ctx.tempo }}</b><small>BPM</small></span>
+				<button type="button" aria-label="Tempo +1" @click="ctx.tempo = Math.min(300, ctx.tempo + 1)">+</button>
+			</div>
+			<div class="pv-num" role="group" aria-label="Swing">
+				<button type="button" aria-label="Less swing" @click="ctx.swing = nextStop(ctx.swing, SWING_STOPS, -1)">−</button>
+				<span><b>{{ Math.round(ctx.swing * 100) }}%</b><small>Swing</small></span>
+				<button type="button" aria-label="More swing" @click="ctx.swing = nextStop(ctx.swing, SWING_STOPS, 1)">+</button>
+			</div>
+			<SongDisplay v-if="m51 === 'a'" class="pv-display" :playing="ctx.isPlaying" :step="ctx.currentStep" :slot-name="ctx.slotNames[ctx.currentSlot]"
+				:key-root="ctx.keyRoot" :key-scale="ctx.keyScale" :chain="ctx.chain" :chain-on="ctx.chainOn" :chain-playing="ctx.chainPlaying" :slot-names="ctx.slotNames" />
+			<template v-else>
+				<div class="pv-slots" role="radiogroup" aria-label="Pattern">
+					<span class="pv-cap">Pattern</span>
+					<button v-for="(n, i) in ctx.slotNames" :key="n" type="button" role="radio" class="pv-slot"
+						:class="{ on: ctx.currentSlot === i, queued: ctx.queuedSlot === i }" :aria-checked="ctx.currentSlot === i ? 'true' : 'false'"
+						@click="ctx.chooseSlot(i)">{{ n }}</button>
+				</div>
+				<div class="pv-chain" :class="{ off: !ctx.chainOn }" aria-label="The song">
+					<span class="pv-cap">Song</span>
+					<i v-for="(c, i) in ctx.chain" :key="i" :class="{ now: i === ctx.chainPlaying, filled: c != null }">{{ c == null ? '' : ctx.slotNames[c] }}</i>
+				</div>
+			</template>
+		</footer>
+
 		<!-- All six sounds or patterns (a tap on the stepper's name), or Humanize's shapes -->
 		<div v-if="list" class="pl-scrim" @click="list = null"></div>
 		<!-- Edit (the plan's item 23): what the Pads page had on a row of small buttons, in big ones.
@@ -369,6 +435,9 @@
 
 <script setup lang="ts">
 import DiceFace from './DiceFace.vue';
+import SongDisplay from './SongDisplay.vue';
+import { padHue } from '../lib/padColour';
+import { mock51 as m51, mockFull } from '../lib/mock51'; // MOCKUP (item 51)
 import { ref, computed, provide, watch, onMounted, onBeforeUnmount } from 'vue';
 import Knob from './Knob.vue';
 import DriftPhonePads from './DriftPhonePads.vue';
@@ -474,10 +543,24 @@ const bassCarried = computed(() => {
 	bassPlan(lane.value, n).forEach((h) => { if (h) for (let k = 1; k < h.steps; k++) c[(h.step + k) % n] = true; });
 	return c;
 });
-// Each pad's place: two rows of 8 beside the switch, each over its strip
+// Each pad's place: two rows of 8 beside the switch, each over its strip (MOCKUP, item 51: C's
+// four rows of 4, a beat a row)
+const padCols = m51 === 'c' ? 4 : 8;
+const padRows = m51 === 'c' ? [0, 1, 2, 3] : [0, 1];
 function padPlace(i: number) {
-	return { gridColumn: (i % 8) + 2, gridRow: i < 8 ? 1 : 3 };
+	return { gridColumn: (i % padCols) + (m51 === 'a' ? 1 : 2), gridRow: Math.floor(i / padCols) * 2 + 1 };
 }
+// MOCKUP (item 51), C: each machine's steps on its card, in its notes' colours (Drums: its first
+// row that's on; Drift: a cell per bar, lit while it holds a chord)
+function machineMinis(m: any): (number | null)[] {
+	if (m.stack) return m.stack.map((hs: (number | null)[]) => hs.find((h) => h !== null) ?? null);
+	if (m.bars) return Array.from({ length: 16 }, (_, i) => {
+		const b = Math.floor(i / (16 / m.bars.length));
+		return m.bars[b] ? 130 + b * 25 : null;
+	});
+	return (m.steps as boolean[]).map((on, i) => (on ? padHue((m.pitches[i] ?? 220) * (m.hueScale ?? 1)) : null));
+}
+const songRolls = ref(0);
 
 const PAGES = [
 	{ id: 'play', label: 'Pads' },
@@ -539,11 +622,13 @@ const lastPattern = ref(-1);
 watch(() => ctx.machine, () => { soundRolled.value = false; patternRolled.value = false; lastSound.value = -1; lastPattern.value = -1; });
 const soundName = computed(() => {
 	const p = ctx.presets.find((x: any) => x.id === ctx.activePresetId);
+	if (m51 && !p) return ctx.rolled('sound') ? 'Rolled' : '—';
 	return p ? p.label : soundRolled.value ? 'Random' : 'Sound';
 });
 const patternName = computed(() => {
 	const p = ctx.patterns.find((x: any) => x.id === ctx.activePatternId);
 	if (p) return p.label;
+	if (m51 && !drift.value) return ctx.rolled('pattern') ? 'Rolled' : '—';
 	if (patternRolled.value) return 'Random';
 	// Drift's bars that aren't a progression: your own, or nothing held yet
 	if (drift.value) return (ctx.drift.chords as boolean[][]).slice(0, ctx.drift.length).some((r) => r.some(Boolean)) ? 'Own' : 'None';
@@ -1998,4 +2083,303 @@ function hzText(hz: number) {
 	}
 }
 
+
+/* MOCKUP (item 51): the Play view's three layouts, ?mock51=a|b|c, on design tokens from their first
+   line: six type sizes (nothing under 10 px), a 4 px spacing grid, three radii, three elevations,
+   and the theme's colours mixed in OKLCH. Tablets and the desktop's Simple; the phone keeps its own. */
+.m51 {
+	--fs-1: 10px;  /* captions */
+	--fs-2: 12px;  /* keys' words */
+	--fs-3: 14px;  /* names and values */
+	--fs-4: 16px;  /* Play, the steppers */
+	--fs-5: 20px;  /* numbers */
+	--fs-6: 28px;  /* the display */
+	--sp-1: 4px;
+	--sp-2: 8px;
+	--sp-3: 12px;
+	--sp-4: 16px;
+	--sp-5: 24px;
+	--r-1: 6px;    /* keys and cells */
+	--r-2: 12px;   /* pads and controls */
+	--r-3: 20px;   /* panels */
+	--e-1: 0 2px 0 oklch(0% 0 0 / .5), inset 0 1px 0 oklch(100% 0 0 / .1);   /* a key, raised */
+	--e-2: 0 8px 24px oklch(0% 0 0 / .35);                                    /* a panel */
+	--e-3: 0 20px 56px oklch(0% 0 0 / .6);                                    /* a sheet */
+	--c-accent: hsl(var(--pt-accent) 78% 58%);
+	--c-accent-soft: color-mix(in oklch, var(--c-accent) 30%, transparent);
+	--c-led: var(--hw-led, #5dffb0);
+	--c-led-soft: color-mix(in oklch, var(--c-led) 20%, transparent);
+	--c-panel: color-mix(in oklch, var(--pt-surface-1) 55%, var(--pt-surface-2));
+	--c-well: color-mix(in oklch, var(--c-panel) 45%, oklch(12% .02 290));
+	--c-key: color-mix(in oklch, var(--c-panel) 88%, oklch(100% 0 0));
+	--c-line: color-mix(in oklch, var(--pt-text) 14%, transparent);
+	--c-text: var(--pt-text);
+	--c-muted: color-mix(in oklch, var(--pt-text) 62%, var(--c-panel));
+	--touch: 44px;
+	--row: 56px;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	grid-template-areas: "top" "pages" "foot";
+	gap: var(--sp-3);
+	padding: var(--sp-3) var(--sp-4);
+	font-family: Cousine, ui-monospace, monospace;
+	font-size: var(--fs-3);
+}
+
+.m51 .pl-top { grid-area: top; height: auto; min-height: var(--touch); gap: var(--sp-2); }
+.m51 .pl-pages { grid-area: pages; }
+.m51 .pv-transport { grid-area: foot; }
+
+/* The top bar's keys: a finger's size, words beside the icons */
+.m51 .pl-icon { width: var(--touch); height: var(--touch); border-radius: var(--r-2); font-size: var(--fs-5); background: var(--c-key); border: 0; box-shadow: var(--e-1); }
+.m51 .pl-machines { padding: var(--sp-1); gap: var(--sp-1); border-radius: var(--r-2); background: var(--c-well); }
+.m51 .pl-mkey { height: 40px; padding: 0 var(--sp-3); gap: var(--sp-2); border-radius: var(--r-1); font: 700 var(--fs-2) Cousine, ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
+.m51 .pl-mkey.on { background: var(--c-led-soft); box-shadow: inset 0 0 0 1px var(--c-led); }
+.m51 .pl-mled { display: block; width: 8px; height: 8px; }
+.m51 .pl-tabs { padding: var(--sp-1); gap: var(--sp-1); border-radius: var(--r-2); background: var(--c-well); box-shadow: none; }
+.m51 .pl-tab { height: 40px; padding: 0 var(--sp-2); gap: var(--sp-2); border-radius: var(--r-1); font: 700 var(--fs-2) Cousine, ui-monospace, monospace; letter-spacing: .06em; opacity: .8; }
+.m51 .pl-tab.on { background: var(--c-accent-soft); box-shadow: inset 0 0 0 1px var(--c-accent); opacity: 1; }
+.m51 .pl-ti { width: 22px; height: 22px; }
+.m51 .pl-tfx { font-size: var(--fs-4); }
+.m51 .pl-scope,
+.m51 .pl-minipads { height: var(--touch); width: 96px; border-radius: var(--r-2); }
+.m51 .pl-minipads { grid-template-columns: repeat(8, 1fr); padding: 6px; gap: 3px; }
+
+.m51 .pv-view { flex: none; display: flex; gap: var(--sp-1); padding: var(--sp-1); border-radius: var(--r-2); background: var(--c-well); }
+.m51 .pv-view button {
+	height: 36px;
+	padding: 0 var(--sp-3);
+	border: 0;
+	border-radius: var(--r-1);
+	background: transparent;
+	color: var(--c-muted);
+	font: 700 var(--fs-2) Cousine, ui-monospace, monospace;
+	letter-spacing: .06em;
+	text-transform: uppercase;
+}
+.m51 .pv-view button.on { color: var(--c-text); background: var(--c-led-soft); box-shadow: inset 0 0 0 1px var(--c-led); }
+
+/* Play: the accent's key (B in the top bar, A and C in the bar along the bottom) */
+.m51 .pl-go { height: var(--touch); padding: 0 var(--sp-4) 0 var(--sp-3); border-radius: var(--r-2); font-size: var(--fs-4); gap: var(--sp-2); }
+.m51 .pl-go svg { width: 20px; height: 20px; }
+.m51-a .pl-go,
+.m51-c .pl-go { display: none; }
+
+/* Roll a song: the big die, its words beside it, ringed in the accent */
+.m51 .pv-song {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--sp-2);
+	height: var(--touch);
+	padding: 0 var(--sp-3) 0 var(--sp-2);
+	border: 0;
+	border-radius: var(--r-2);
+	background: var(--c-key);
+	color: var(--c-text);
+	box-shadow: var(--e-1), inset 0 0 0 2px var(--c-accent);
+	font: 700 var(--fs-2) Cousine, ui-monospace, monospace;
+	letter-spacing: .06em;
+	text-transform: uppercase;
+}
+.m51 .pv-song:active { transform: translateY(2px); }
+
+/* The pages' frame */
+.m51 .pl-frame { border-radius: var(--r-3); padding: var(--sp-3); background: var(--c-panel); box-shadow: var(--e-2), inset 0 0 0 1px var(--c-line); }
+
+/* The Pads page: the pads, then the machine's column */
+.m51 .pl-play { --row: 56px; grid-template-columns: minmax(0, 1fr) 340px; column-gap: var(--sp-3); row-gap: var(--sp-2); }
+.m51 .pl-pads { column-gap: var(--sp-2); row-gap: var(--sp-2); grid-template-columns: 52px repeat(8, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) 40px minmax(0, 1fr) 40px; }
+.m51 .pl-pads :deep(.rs-strip) { grid-auto-rows: 40px; border-radius: var(--r-1); }
+.m51 .pl-pad { border-radius: var(--r-2); }
+.m51 .pl-num { font-size: var(--fs-1); top: 6px; left: 8px; }
+.m51 .pl-note { font-size: var(--fs-3); margin-bottom: var(--sp-2); }
+.m51 .pl-wave { top: 6px; }
+.m51 .pl-wave :deep(.wave-ico) { width: 14px; height: 14px; }
+.m51 .pl-rat { font-size: var(--fs-1); }
+.m51 .pl-lanes { border-radius: var(--r-2); padding: var(--sp-1); gap: var(--sp-1); }
+.m51 .pl-lane { font-size: var(--fs-1); border-radius: var(--r-1); gap: var(--sp-1); }
+.m51 .pl-lane svg { width: 22px; height: 14px; }
+.m51 .pl-dname { font-size: var(--fs-2); }
+.m51 .pl-drow { grid-template-columns: 110px repeat(16, minmax(0, 1fr)); gap: var(--sp-1); }
+.m51 .pl-dcell { border-radius: var(--r-1); }
+.m51 .pl-drums { gap: var(--sp-2); }
+
+/* The machine's column */
+.m51 .pl-strip { border-radius: var(--r-2); background: var(--c-well); box-shadow: none; gap: var(--sp-2); padding-right: var(--sp-3); }
+.m51 .pl-sled { border-radius: var(--r-2); font-size: var(--fs-2); background: var(--c-key); box-shadow: var(--e-1); }
+.m51 .pl-slv { font-size: var(--fs-2); width: 28px; }
+.m51 .pl-fader::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: -11px; }
+.m51 .pl-stepper { border-radius: var(--r-2); background: var(--c-key); border: 0; box-shadow: var(--e-1); }
+.m51 .pl-play .pl-arr { width: var(--touch); font-size: var(--fs-4); }
+.m51 .pl-play .pl-val { font-size: var(--fs-4); gap: 2px; }
+.m51 .pl-val .pl-cap,
+.m51 .pl-cap { font-size: var(--fs-1); letter-spacing: .12em; }
+.m51 .pl-play .pl-dice { width: var(--row); height: var(--row); }
+.m51 .pl-play .pl-dice :deep(.dice) { --d: 40px !important; }
+.m51 .pl-play .pl-mini { border-radius: var(--r-2); background: var(--c-well); font-size: var(--fs-1); }
+.m51 .pl-play .pl-mini > span b { font-size: var(--fs-5); }
+.m51 .pl-play .pl-mini button { font-size: var(--fs-5); }
+.m51 .pl-mini.pl-edit { flex: 0 0 72px; font-size: var(--fs-2); background: var(--c-key); box-shadow: var(--e-1); }
+
+/* The four knobs, two by two, big enough for a finger */
+.m51 .pl-play .pl-macros { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); border-radius: var(--r-2); background: var(--c-well); padding: var(--sp-2); gap: var(--sp-2); }
+.m51 .pl-play .pl-macros.pl-xybox { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.m51 .pl-play .pl-macros.pl-dmacros { grid-template-rows: auto repeat(2, minmax(0, 1fr)); }
+.m51 .pl-dmacros .pl-dpicked { grid-column: 1 / -1; }
+.m51 .pl-dpicked b { font-size: var(--fs-4); }
+.m51 .pl-macro { gap: var(--sp-1); }
+.m51 .pl-macro :deep(.knob-wrapper.knob-small) { width: var(--knob, 76px); }
+@media (min-height: 940px) and (orientation: landscape) {
+	.m51 { --knob: 100px; }
+}
+.m51 .pl-macro :deep(.knob-label) { font-size: var(--fs-2) !important; letter-spacing: .04em; }
+.m51 .pl-mv { font-size: var(--fs-3); }
+
+/* A and C: the transport along the bottom */
+.m51 .pv-transport {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-3);
+	min-height: 72px;
+	padding: var(--sp-2) var(--sp-3);
+	border-radius: var(--r-3);
+	background: var(--c-panel);
+	box-shadow: var(--e-2), inset 0 0 0 1px var(--c-line);
+}
+.m51 .pv-play {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--sp-2);
+	height: var(--row);
+	padding: 0 var(--sp-5) 0 var(--sp-4);
+	border: 0;
+	border-radius: var(--r-2);
+	color: #fff;
+	font: 700 var(--fs-4) Cousine, ui-monospace, monospace;
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	background: linear-gradient(135deg, var(--c-accent), color-mix(in oklch, var(--c-accent) 70%, hsl(var(--pt-accent-2) 82% 48%)));
+	box-shadow: var(--e-1);
+}
+.m51 .pv-play svg { width: 24px; height: 24px; fill: currentColor; }
+.m51 .pv-play.playing { box-shadow: 0 0 0 2px var(--c-accent-soft), 0 0 18px var(--c-accent-soft); }
+.m51 .pv-transport .pv-song { height: var(--row); padding-right: var(--sp-4); font-size: var(--fs-3); }
+.m51 .pv-num {
+	flex: none;
+	display: grid;
+	grid-template-columns: var(--touch) auto var(--touch);
+	align-items: center;
+	height: var(--row);
+	border-radius: var(--r-2);
+	background: var(--c-well);
+}
+.m51 .pv-num button { height: 100%; border: 0; background: none; color: var(--c-text); font-size: var(--fs-5); }
+.m51 .pv-num span { display: grid; justify-items: center; min-width: 56px; line-height: 1.1; }
+.m51 .pv-num b { font-size: var(--fs-5); }
+.m51 .pv-num small { font-size: var(--fs-1); letter-spacing: .12em; text-transform: uppercase; color: var(--c-muted); }
+.m51 .pv-display { flex: 1; min-width: 0; height: var(--row); }
+.m51 .pv-display :deep(.sd-k) { font-size: var(--fs-1); }
+.m51 .pv-display :deep(.sd-key) { font-size: var(--fs-2); }
+.m51 .pv-display :deep(.sd-bar-num) { font-size: var(--fs-6); }
+.m51 .pv-display :deep(.sd-cells i) { font-size: var(--fs-1); }
+.m51 .pv-cap { font-size: var(--fs-1); letter-spacing: .12em; text-transform: uppercase; color: var(--c-muted); }
+
+/* A: no row switch, all three rows under each row of pads (with their names); Edit beside the
+   steppers, tempo and swing in the bar */
+.m51-a .pl-pads { grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr) auto; }
+.m51-a .pl-strips { grid-column: 1 / -1; }
+.m51-a .pl-pads :deep(.rs-strip) { grid-auto-rows: 34px; }
+.m51-a .pl-pads :deep(.rs-cap) { font-size: var(--fs-1); }
+.m51-a .pl-p-time .pl-mini:not(.pl-edit) { display: none; }
+.m51-a .pl-p-time .pl-edit { flex: 1; }
+
+/* B: phone mode, grown: Play and Roll a song in the top bar */
+.m51-b .pl-play { grid-template-columns: minmax(0, 1fr) 340px; }
+
+/* C: the machines down the side, the pads four by four (a beat a row), the song along the bottom */
+.m51-c { grid-template-columns: 210px minmax(0, 1fr); grid-template-areas: "top top" "rack pages" "foot foot"; }
+.m51-c .pl-machines { display: none; }
+.m51-c .pl-pads { grid-template-columns: 52px repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr) 32px); }
+.m51-c .pl-pads :deep(.rs-strip) { grid-auto-rows: 32px; }
+.m51-c .pl-play { grid-template-columns: minmax(0, 1fr) 320px; }
+.m51-c .pl-p-time .pl-mini:not(.pl-edit) { display: none; }
+.m51-c .pl-p-time .pl-edit { flex: 1; }
+.pv-rack { grid-area: rack; display: grid; grid-auto-rows: minmax(0, 1fr); gap: var(--sp-2); min-height: 0; }
+.pv-mcard {
+	display: grid;
+	grid-template-columns: var(--touch) minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: var(--sp-1) var(--sp-1);
+	padding: var(--sp-2);
+	border-radius: var(--r-3);
+	background: var(--c-panel);
+	box-shadow: var(--e-2), inset 0 0 0 1px var(--c-line);
+	min-height: 0;
+}
+.pv-mcard.on { box-shadow: var(--e-2), inset 0 0 0 2px var(--c-led); background: color-mix(in oklch, var(--c-panel) 85%, var(--c-led)); }
+.pv-mled { width: var(--touch); height: var(--touch); display: grid; place-items: center; border: 0; border-radius: var(--r-2); background: var(--c-key); box-shadow: var(--e-1); }
+.pv-mled i { width: 10px; height: 10px; border-radius: 50%; background: var(--hw-led-off, #2c3a33); }
+.pv-mled.lit i { background: var(--c-led); box-shadow: 0 0 6px var(--c-led); }
+.pv-mpick { display: grid; gap: var(--sp-2); align-content: center; min-width: 0; height: 100%; padding: 0 var(--sp-1); border: 0; background: none; color: var(--c-text); text-align: left; }
+.pv-mpick b { font: 700 var(--fs-3) Cousine, ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
+.pv-msteps { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+.pv-msteps i { height: 9px; border-radius: 2px; background: oklch(100% 0 0 / .1); }
+.pv-msteps i.beat { background: oklch(100% 0 0 / .2); }
+.pv-msteps i.on { background: hsl(var(--h) 82% 60%); }
+.pv-mcard.muted .pv-msteps { opacity: .4; }
+.pv-mlevel { grid-column: 1 / -1; height: 32px; }
+.m51 .pv-slots,
+.m51 .pv-chain { display: flex; align-items: center; gap: var(--sp-1); height: var(--row); padding: 0 var(--sp-2); border-radius: var(--r-2); background: var(--c-well); }
+.m51 .pv-slots .pv-cap,
+.m51 .pv-chain .pv-cap { margin-right: var(--sp-1); }
+.m51 .pv-slot { width: var(--touch); height: var(--touch); border: 0; border-radius: var(--r-1); background: var(--c-key); color: var(--c-text); font: 700 var(--fs-4) Cousine, ui-monospace, monospace; box-shadow: var(--e-1); }
+.m51 .pv-slot.on { background: var(--c-led-soft); box-shadow: inset 0 0 0 2px var(--c-led); }
+.m51 .pv-chain { flex: 1; min-width: 0; }
+.m51 .pv-chain i { flex: 1; display: grid; place-items: center; height: 36px; border-radius: var(--r-1); font: 700 var(--fs-2) Cousine, ui-monospace, monospace; font-style: normal; background: oklch(100% 0 0 / .05); color: var(--c-text); }
+.m51 .pv-chain i.filled { background: oklch(100% 0 0 / .12); }
+.m51 .pv-chain.off i { opacity: .5; }
+.m51 .pv-chain i.now { background: var(--c-led); color: #0c1118; opacity: 1; }
+
+/* B: the phone's top bar, grown: the machines' short names, the tabs' icons alone where they're
+   short of room, Roll a song a big die beside Play */
+.m51-b .pl-scope,
+.m51-b .pl-minipads { display: none; }
+.m51-b .pl-top .pv-song { width: var(--touch); padding: 0; justify-content: center; }
+.m51-b .pl-top .pv-sw { display: none; }
+@container pl-tabs (max-width: 460px) {
+	.pv-tw { display: none; }
+}
+.m51 .pl-mini.pl-edit { grid-template-columns: minmax(0, 1fr); }
+
+/* Upright: stacked. The top bar in two rows (the tabs under), the pads over the machine's column */
+@media (orientation: portrait) {
+	.m51 .pl-top { flex-wrap: wrap; row-gap: var(--sp-2); }
+	.m51 .pl-tabs { order: 5; flex: 1 1 100%; }
+	.m51 .pl-scope,
+	.m51 .pl-minipads { margin-right: auto; }
+	.m51-b .pl-tabs { flex: 1 1 60%; }
+	/* The four knobs in a row */
+	.m51 .pl-play .pl-macros { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+	.m51 .pl-play .pl-macros.pl-dmacros { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); }
+	.m51 { --knob: 64px; }
+	.m51-b .pv-song,
+	.m51-b .pl-go { order: 6; }
+	.m51 .pl-play {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr) repeat(4, var(--row));
+		grid-template-areas: "pads pads" "strip macros" "sound macros" "pattern macros" "time macros";
+	}
+	.m51-c { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "top" "rack" "pages" "foot"; }
+	.m51-c .pv-rack { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: auto; }
+	.m51-c .pv-mcard { grid-template-rows: auto auto; }
+	.m51-c .pl-play { grid-template-rows: minmax(0, 1fr) repeat(3, var(--row)); grid-template-areas: "pads pads" "strip macros" "sound macros" "pattern macros"; }
+	.m51-c .pl-p-time { display: none; }
+	.m51 .pv-transport { flex-wrap: wrap; }
+	.m51-a .pv-display { flex: 1 1 100%; }
+	.m51-c .pv-chain { flex: 1 1 0; }
+}
 </style>

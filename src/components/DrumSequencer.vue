@@ -240,6 +240,11 @@
 					<!-- The gear: Theme and MIDI (SettingsMenu.vue; PR 92, option A of three mockups).
 						 Not in phone mode, where themes are in the ☰ menu and MIDI isn't offered. -->
 					<template v-if="!phoneActive" #tools-right>
+						<!-- MOCKUP (item 51): Simple | Full in the Full view's top bar -->
+						<div v-if="mock51" class="m51-view" role="radiogroup" aria-label="View">
+							<button type="button" role="radio" aria-checked="false" @click="mockFull = false">Simple</button>
+							<button type="button" role="radio" aria-checked="true" class="on">Full</button>
+						</div>
 						<SettingsMenu :midi="midi" />
 					</template>
 				</ProjectControls>
@@ -718,6 +723,7 @@ import { useMediaQuery } from '../composables/useMediaQuery';
 import type { ViewSource } from './cardViews';
 import PitchEnvModule from './modules/PitchEnvModule.vue';
 import PhoneLayout from './PhoneLayout.vue';
+import { mock51, mockFull } from '../lib/mock51'; // MOCKUP (item 51)
 import { usePhoneMode } from '../composables/usePhoneMode';
 import FMModule from './modules/FMModule.vue';
 import FilterModule from './modules/FilterModule.vue';
@@ -3656,6 +3662,15 @@ const phoneCtx = reactive({
 	},
 	// For the top bar's tiny oscilloscope (not made reactive: a Web Audio node)
 	analyser: markRaw(analyser),
+	// MOCKUP (item 51): what the Play view's layouts show beyond the phone's
+	rollSong: rollWholeSong,
+	rolled: (which: 'sound' | 'pattern') => isRolled(`${which}:${machine.value}`),
+	railMachines,
+	muteMachine: (id: string) => onRailMute(id),
+	setMachineLevel: (id: string, v: number) => onRailLevel(id, v),
+	slotNames: SLOT_NAMES,
+	currentSlot, queuedSlot, chain, chainOn, chainPlaying,
+	chooseSlot: (i: number) => chooseSlot(i),
 });
 // PHONE END
 
@@ -3763,6 +3778,11 @@ async function recordSample() {
 </script>
 
 <style scoped>
+/* MOCKUP (item 51): Simple | Full in the Full view's top bar, beside the gear */
+.m51-view { display: flex; gap: 4px; padding: 4px; margin-right: 8px; border-radius: 12px; background: var(--pt-inset); }
+.m51-view button { height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--pt-muted); font: 700 12px Cousine, ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
+.m51-view button.on { color: var(--pt-text); background: color-mix(in oklch, var(--hw-led, #5dffb0) 20%, transparent); box-shadow: inset 0 0 0 1px var(--hw-led, #5dffb0); }
+
 .pt-card .pt-section {
 	margin-bottom: 8px;
 }

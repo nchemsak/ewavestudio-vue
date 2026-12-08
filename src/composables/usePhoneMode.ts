@@ -8,6 +8,7 @@
 // 320–480 px on their short side, tablets 600 px and up.
 import { ref, computed } from 'vue';
 import { storageKey } from '../lib/storage/namespace';
+import { mock51, mockFull } from '../lib/mock51';
 
 const KEY = storageKey('phone-layout');
 export const PHONE_LANDSCAPE = '(orientation: landscape) and (max-height: 500px) and (pointer: coarse)';
@@ -31,7 +32,7 @@ function start() {
 }
 
 // Phone mode is on: the phone layout shows
-const active = computed(() => landscape.value && !full.value);
+const active = computed(() => (landscape.value && !full.value) || (mock51 !== null && !mockFull.value)); // MOCKUP (item 51): the Play view at any size
 // The phone is upright: the hint to turn it shows
 const hint = computed(() => portrait.value && !full.value);
 // On a phone, whichever way it's held (File → Phone layout shows only here)
