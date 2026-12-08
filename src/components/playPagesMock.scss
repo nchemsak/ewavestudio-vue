@@ -812,11 +812,189 @@
 .pg-a .sp-hint {
     display: none;
 }
-/* The pedals no taller than a pedal looks (about 1.6 × its width), centred */
+/* Capped (the maintainer, on the first mockups: "not stretched"): the pedals in the Full view's
+   shape (118 × 183) up to 220 × 340, a row in the middle of the page */
+.pg.pg-fx:not(.pg-b) {
+    grid-template-columns: repeat(4, minmax(0, 220px)) !important;
+    grid-template-rows: auto;
+    justify-content: center !important;
+    align-content: center !important;
+}
+.pg.pg-fx:not(.pg-b) .knob-group,
 .pg.pg-fx:not(.pg-b) .knob-stack {
-    align-items: center;
+    height: auto;
 }
 .pg.pg-fx:not(.pg-b) :is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal) {
-    max-height: 480px;
+    height: auto !important;
+    aspect-ratio: 118 / 183;
+    max-height: 340px;
+}
+/* With the treadle 72 px tall, the lo-fi pedal's window (its reels) over it, not under it */
+.pg.pg-fx .tape-pedal.is-pedal .panel-seam {
+    bottom: 90px !important;
+}
+.pg.pg-fx .tape-pedal.is-pedal .panel-top {
+    padding-bottom: 122px !important;
+}
+.pg.pg-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal) .panel-top {
+    padding-bottom: 90px !important;
+}
+/* The Melody Maker: its keys no taller than 3.5 × their width (the Full view's are 1.8), at most
+   320 px; the card at most 1200 × 600, in the middle of the page */
+.pg.pg-key-page {
+    justify-content: center;
+    align-content: center;
+    grid-template-columns: minmax(0, 1200px);
+    grid-template-rows: minmax(0, 600px);
+}
+.pg-key-page .melody-maker.is-compact > .mm-card {
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+.pg-key-page .melody-maker.is-compact .mm-kb-wrap .mm-field {
+    flex: none;
+}
+.pg-key-page .melody-maker.is-compact .mm-kb {
+    flex: none;
+    height: auto;
+    aspect-ratio: 2;
+    max-height: 320px;
+}
+
+/* ── C's waves on the Synth's Pads page (?mock51b=c in the column, cr in a row along the bottom);
+   the Sound page keeps five rows ── */
+&.pgw .pg-c .pg-synth {
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+}
+.pl-waves {
+    grid-area: waves;
+    min-width: 0;
+    min-height: 0;
+}
+.pgw-box {
+    height: 100%;
+    display: grid;
+    gap: var(--sp-2);
+    padding: var(--sp-2);
+    border-radius: var(--r-2);
+    background: var(--c-well);
+    min-height: 0;
+    min-width: 0;
+}
+.pgw-tiles {
+    display: grid;
+    gap: var(--sp-1);
+    min-height: 0;
+    min-width: 0;
+}
+.pgw-tile {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+}
+.pgw-tile .wave-btn {
+    --w: 100%;
+    height: 100%;
+    min-height: var(--touch);
+    justify-content: center;
+    padding: 2px;
+    border-radius: var(--r-1);
+}
+.pgw-tile .wave-svg {
+    width: auto;
+    height: auto;
+    flex: 1 1 0;
+    min-height: 0;
+    max-width: min(36px, 80%);
+    aspect-ratio: 1;
+}
+.pgw-tile .wave-label {
+    display: none;
+}
+.pgw-rtile > * {
+    flex: 1;
+}
+.pgw-rtile .wave-label {
+    display: block;
+    font-size: var(--fs-1);
+}
+.pgw-box .st-strip.pgw-sample {
+    height: var(--row);
+    margin: 0;
+    min-width: 0;
+}
+
+/* In the column, under Edit: the tiles four by two with Random beside them, the Sample strip
+   under; the four knobs in a row */
+&.pgw.pgw-col .pl-play {
+    grid-template-rows: repeat(4, var(--row)) auto minmax(0, 1fr);
+    grid-template-areas: "pads strip" "pads sound" "pads pattern" "pads time" "pads waves" "pads macros";
+}
+&.pgw.pgw-col .pgw-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.2fr);
+    grid-template-rows: repeat(2, var(--touch));
+}
+&.pgw.pgw-col .pgw-rtile {
+    grid-column: 5;
+    grid-row: 1 / span 2;
+}
+&.pgw.pgw-col .pl-play .pl-macros {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+}
+
+/* Along the bottom, the page's width: the eight and Random in a row, the Sample strip after */
+&.pgw.pgw-row .pl-play {
+    grid-template-rows: repeat(4, var(--row)) minmax(0, 1fr) auto;
+    grid-template-areas: "pads strip" "pads sound" "pads pattern" "pads time" "pads macros" "waves waves";
+}
+&.pgw.pgw-row .pgw-box {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    align-items: center;
+}
+&.pgw.pgw-row .pgw-tiles {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) minmax(0, 1.3fr);
+    grid-template-rows: var(--row);
+}
+
+/* Upright, either: a row under the pads, across */
+@media (orientation: portrait) {
+    &.pgw.pgw-col .pl-play,
+    &.pgw.pgw-row .pl-play {
+        grid-template-rows: minmax(0, 1fr) auto repeat(3, var(--row));
+        grid-template-areas: "pads pads" "waves waves" "strip macros" "sound macros" "pattern time";
+    }
+    &.pgw.pgw-col .pgw-box,
+    &.pgw.pgw-row .pgw-box {
+        grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+        align-items: center;
+    }
+    &.pgw.pgw-col .pgw-tiles,
+    &.pgw.pgw-row .pgw-tiles {
+        grid-template-columns: repeat(8, minmax(0, 1fr)) minmax(0, 1.3fr);
+        grid-template-rows: var(--row);
+    }
+    &.pgw.pgw-col .pgw-rtile {
+        grid-column: auto;
+        grid-row: auto;
+    }
+}
+/* The column's knobs a little smaller in a row of four; under 800 px tall the bottom row's too */
+&.pgw.pgw-col .pl-play .pl-macros {
+    --knob: 60px;
+}
+@media (max-height: 800px) and (orientation: landscape) {
+    &.pgw.pgw-row .pl-play .pl-macros {
+        --knob: 60px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-rows: minmax(0, 1fr);
+    }
+}
+/* A tall screen sideways (940 px and up): the column's knobs two by two again */
+@media (min-height: 940px) and (orientation: landscape) {
+    &.pgw.pgw-col .pl-play .pl-macros {
+        --knob: 76px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
 }
 }

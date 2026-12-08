@@ -4,7 +4,7 @@
 			 Phone mode (usePhoneMode.ts): a phone held sideways gets its own layout instead of the
 			 one below. Its Sound, FX and Key pages show the same panels again. The Play view
 			 (usePlayView.ts, the plan's item 51) is the same layout with `play`: a tablet, or Simple. -->
-		<PhoneLayout v-if="phoneActive" :ctx="phoneCtx" :play="playActive">
+		<PhoneLayout v-if="phoneActive" :ctx="phoneCtx" :play="playActive" :class="pvWaves && playActive ? `pgw pgw-${pvWaves}` : ''">
 			<template #sound>
 				<!-- Drums shown (PR 121): its four slot cards, compact, with a Mix group (Level, Pedals, the meter) -->
 				<!-- Drift shown (part 3): its Sound section, compact (the swarm's screen, its knobs with Filter and
@@ -46,7 +46,7 @@
 								</FilterModule>
 							</div>
 						</div>
-						<div class="pg-card pg-wave" :class="{ shown: pgPick.synth === 'wave' }">
+						<div v-if="!pvWaves" class="pg-card pg-wave" :class="{ shown: pgPick.synth === 'wave' }">
 							<span class="pg-name">Wave</span>
 							<section class="pt-card pg-wavecard" aria-label="Wave">
 								<div class="pg-tiles" role="radiogroup" aria-label="Waveforms">
@@ -204,6 +204,29 @@
 			</template>
 			<!-- Mod (PR 73): the LFO and the Noise card, which didn't fit on Sound (one screen, no
 				 scrolling, from 568 × 320) -->
+			<!-- MOCK51B START: C's waves on the Synth's Pads page (?mock51b=c in the column, cr under the pads) -->
+			<template v-if="pvWaves && playActive" #padwaves>
+				<section class="pgw-box" aria-label="Wave">
+					<div class="pgw-tiles" role="radiogroup" aria-label="Waveforms">
+						<div v-for="t in WAVE_TILES" :key="t.value" class="pgw-tile">
+							<WaveButton :modelValue="litWave" :value="t.value" :label="t.label" :showDice="false"
+								:palette="t.palette" :pulseWidth="pulseWidth" :lfoView="t.value === 'pulse' ? lfoView : null"
+								@update:modelValue="() => applyWaveToAll(t.value)" />
+						</div>
+						<div class="pgw-tile pgw-rtile">
+							<RandomWaveTile :waves="padWaves" :palettes="WAVE_PALETTES" :mixed="wavesMixed"
+								:disabled="!randomPoolArray.length" :title="randomTooltip" @roll="applyRandomWaves()" />
+						</div>
+					</div>
+					<div class="st-strip pgw-sample">
+						<SampleTile :sample="sample" :state="recorder.state.value" :level="recorder.level.value"
+							:lit="litWave === 'sample'" v-model:length="sampleLength"
+							:randomIncluded="randomPool.sample" @toggle-random="onToggleRandom"
+							@pick="applyWaveToAll('sample')" @record="recordSample()" :playing="isPlaying" @hear="hearSample()" />
+					</div>
+				</section>
+			</template>
+			<!-- MOCK51B END -->
 			<template #mod>
 				<!-- Drift's (the plan's item 24): Motion and Pulse beside its X/Y pad. Bass and Drums have
 					 nothing here, so their Mod tab is greyed out (PhoneLayout's pageOn) -->
@@ -3667,7 +3690,10 @@ const { active: phoneMode, setFull: setPhoneFull } = usePhoneMode();
 // covers the page, the top bar is its ☰ menu, no hit renders, Export audio is the simple one.
 const { active: playActive, offered: viewOffered, view, setView } = usePlayView();
 // MOCK51B START: item 51 part 2's mockups (?mock51b=a|b|c), on the branch only
-const pvMock = (new URLSearchParams(location.search).get('mock51b') || '').toLowerCase();
+const pvMockRaw = (new URLSearchParams(location.search).get('mock51b') || '').toLowerCase();
+const pvMock = pvMockRaw.charAt(0);
+// C's waves on the Pads page: c in the machine's column, cr in a row under the pads
+const pvWaves = pvMock === 'c' ? (pvMockRaw === 'cr' ? 'row' : 'col') : '';
 const pgPick = reactive({ synth: 'env', mod: 'lfo', fx: 'delay', bass: 'filter', drums: 0, drift: 'swarm', driftMod: 'motion' });
 const PG_SYNTH = [
 	{ id: 'env', label: 'Envelope' }, { id: 'pitch', label: 'Pitch' }, { id: 'filter', label: 'Filter' },

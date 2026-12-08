@@ -197,6 +197,8 @@
 						<button type="button" class="pl-mini pl-edit" aria-haspopup="dialog"
 							:title="drift ? 'Bars and Copy' : 'Octave, Shift, Reverse and Humanize'" @click="list = 'edit'">Edit</button>
 					</div>
+					<!-- MOCK51B: the Synth's waves on the Pads page (?mock51b=c in the column, cr under the pads) -->
+					<div v-if="play && $slots.padwaves && !drift && !drums && !bass" class="pl-waves"><slot name="padwaves" /></div>
 					<!-- Drums (PR 121): the picked row's name, then its slot's Tune, Decay and Level -->
 					<!-- Drift: the X/Y pad in the knobs' place (the filter across, the spread up), as the
 						 Solar 42F's joystick; Attack and Release are on the Sound page -->
