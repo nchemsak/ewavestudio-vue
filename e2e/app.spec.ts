@@ -8790,6 +8790,138 @@ test.describe('The Play view', () => {
 			expect(cell.width, `${width} × ${height} song cell`).toBeGreaterThanOrEqual(16);
 		}
 	});
+
+	// Part 2: the Sound, Mod, FX and Key pages, for a finger (option C, "rows, as a rack")
+	// What's in the page's frame and can be seen: text under 10 px, and anything past the frame's edge
+	const pageTrouble = (page: Page) => page.evaluate(() => {
+		const frame = [...document.querySelectorAll<HTMLElement>('.pv .pl-frame')].find((e) => e.getClientRects().length)!;
+		const fr = frame.getBoundingClientRect();
+		const small: string[] = [], out: string[] = [];
+		const walk = document.createTreeWalker(frame, NodeFilter.SHOW_TEXT);
+		let n: Node | null;
+		while ((n = walk.nextNode())) {
+			const el = n.parentElement!;
+			const text = n.textContent!.trim();
+			if (!text || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
+			const fs = parseFloat(getComputedStyle(el).fontSize);
+			// 0 px: a screen's title, said by the row's name instead
+			if (fs > 0 && fs < 10) small.push(`${fs}px "${text}"`);
+			const r = el.getBoundingClientRect();
+			if (r.right > fr.right + 1 || r.bottom > fr.bottom + 1 || r.left < fr.left - 1 || r.top < fr.top - 1) out.push(`"${text}"`);
+		}
+		return { small, out };
+	});
+	const PAGES: [string, string][] = [['Synth', 'Pads'], ['Synth', 'Sound'], ['Synth', 'Mod'], ['Synth', 'FX'], ['Synth', 'Key'],
+		['Bass', 'Sound'], ['Drums', 'Sound'], ['Drift', 'Sound'], ['Drift', 'Mod']];
+
+	test('part 2: every page fits tablets either way, nothing past its frame, its text 10 px or more', async ({ page }) => {
+		test.setTimeout(180_000);
+		const machines = page.getByRole('radiogroup', { name: 'Machine' });
+		for (const [width, height] of [[1180, 820], [1133, 744], [820, 1180], [1366, 1024], [1024, 768], [768, 1024], [960, 600], [600, 960]]) {
+			await page.setViewportSize({ width, height });
+			for (const [m, tab] of PAGES) {
+				await machines.getByRole('radio', { name: m, exact: true }).click();
+				await page.getByRole('tab', { name: tab, exact: true }).click();
+				const at = `${width} × ${height} ${m} ${tab}`;
+				expect(await noScroll(page), at).toBe(true);
+				expect(await pageTrouble(page), at).toEqual({ small: [], out: [] });
+			}
+		}
+		// A computer's Simple: the pages' contents at most 1100 × 720, in the middle
+		await page.setViewportSize({ width: 1600, height: 1000 });
+		await page.getByRole('tab', { name: 'Sound', exact: true }).click();
+		const box = (await page.locator('.pv-page:visible').boundingBox())!;
+		expect(box.width).toBeLessThanOrEqual(1101);
+		expect(box.height).toBeLessThanOrEqual(721);
+	});
+
+	test('part 2: the Synth\'s Sound page in five rows, its waves on the Pads page; keys a finger\'s size', async ({ page }) => {
+		// Pads: the eight waves, Random and the Sample strip under Edit (the Synth's only)
+		const waves = page.getByRole('radiogroup', { name: 'Waveforms' });
+		await expect(waves.getByRole('radio')).toHaveCount(8);
+		await expect(page.locator('.pv .pl-play').getByRole('button', { name: /^Random waves/ })).toBeVisible();
+		await expect(page.locator('.pv .pl-play .pv-wsample')).toBeVisible();
+		// Which waves Random picks from is the Full view's: no tick boxes here
+		await expect(page.locator('.pv .pl-play .mix-tick')).toHaveCount(0);
+		for (const tile of await waves.getByRole('radio').all()) {
+			const b = (await tile.boundingBox())!;
+			expect(b.height).toBeGreaterThanOrEqual(44);
+		}
+		// A tile gives every pad its wave, as the Full view's does
+		await waves.getByRole('radio', { name: 'SQUARE', exact: true }).click();
+		await expect(waves.getByRole('radio', { name: 'SQUARE', exact: true })).toHaveAttribute('aria-checked', 'true');
+		const machines = page.getByRole('radiogroup', { name: 'Machine' });
+		for (const m of ['Bass', 'Drums', 'Drift']) {
+			await machines.getByRole('radio', { name: m, exact: true }).click();
+			await expect(page.locator('.pv .pl-wavecol')).toHaveCount(0);
+		}
+		await machines.getByRole('radio', { name: 'Synth', exact: true }).click();
+
+		// Sound: Envelope, Pitch, Filter, FM and Unison, a row each, one over the other; no waves
+		await page.getByRole('tab', { name: 'Sound', exact: true }).click();
+		const rows = page.locator('.pv-rows > .pv-row');
+		await expect(rows).toHaveCount(5);
+		await expect(page.locator('.pv-rows').getByRole('radiogroup', { name: 'Waveforms' })).toHaveCount(0);
+		const names = await rows.evaluateAll((els) => els.map((e) => (e.querySelector('.pv-name, .sp-ribbon-label') as HTMLElement).innerText.trim().toUpperCase()));
+		expect(names).toEqual(['ENVELOPE', 'PITCH', 'FILTER', 'FM', 'UNISON']);
+		const boxes = await rows.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+		for (let i = 1; i < 5; i++) expect(boxes[i].y).toBeGreaterThan(boxes[i - 1].y + boxes[i - 1].height - 1);
+		// Its keys (FM's, Unison's), Scatter and VEL a finger's height; its knobs 52 px
+		for (const key of await page.locator('.pv-rows .sp-key, .pv-rows .sp-pill, .pv-rows .pill-switch').all()) {
+			expect((await key.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+		}
+		for (const knob of await page.locator('.pv-rows .knob-wrapper').all()) {
+			expect((await knob.boundingBox())!.width).toBeGreaterThanOrEqual(52);
+		}
+		// The Full view has it all as before
+		await page.getByRole('radiogroup', { name: 'View', exact: true }).getByRole('radio', { name: 'Full' }).click();
+		await expect(page.getByRole('radiogroup', { name: 'Waveforms' }).getByRole('radio', { name: 'SQUARE', exact: true })).toHaveAttribute('aria-checked', 'true');
+	});
+
+	test('part 2: the pedals capped, PHONE on lo-fi, REV left to the Full view; Drift\'s Pulse without 1/32', async ({ page }) => {
+		await page.getByRole('tab', { name: 'FX', exact: true }).click();
+		const fx = page.locator('.pv-fx');
+		// Four pedals in a row, none bigger than 220 × 340
+		const pedals = fx.locator('.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal');
+		await expect(pedals).toHaveCount(4);
+		const boxes = await pedals.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+		for (const b of boxes) {
+			expect(b.width).toBeLessThanOrEqual(221);
+			expect(b.height).toBeLessThanOrEqual(341);
+			expect(Math.abs(b.y - boxes[0].y)).toBeLessThan(1);
+		}
+		// REV is the Full view's; PHONE is here, and works; the small switches a finger's size
+		await expect(fx.getByRole('switch', { name: 'Reverse reverb' })).toHaveCount(0);
+		const phone = fx.getByRole('switch', { name: 'Phone line' });
+		await expect(phone).toBeVisible();
+		const lofi = fx.getByRole('button', { name: 'Lo-fi pedal' });
+		if ((await lofi.getAttribute('aria-pressed')) !== 'true') await lofi.click();
+		await phone.click();
+		await expect(phone).toHaveAttribute('aria-checked', 'true');
+		for (const name of ['Ping-pong delay', 'Bit crusher', 'Phone line']) {
+			const b = (await fx.getByRole('switch', { name }).boundingBox())!;
+			expect(b.height, name).toBeGreaterThanOrEqual(44);
+			expect(b.width, name).toBeGreaterThanOrEqual(40);
+		}
+
+		// Drift's Mod: Pulse's keys without 1/32 (the Full view keeps it)
+		await page.getByRole('radiogroup', { name: 'Machine' }).getByRole('radio', { name: 'Drift', exact: true }).click();
+		await page.getByRole('tab', { name: 'Mod', exact: true }).click();
+		const pulse = page.getByRole('radiogroup', { name: 'Pulse', exact: true });
+		await expect(pulse.getByRole('radio')).toHaveText(['Off', '1/4', '1/8', '1/16', 'Duck']);
+		for (const key of await pulse.getByRole('radio').all()) expect((await key.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+		await pulse.getByRole('radio', { name: 'Duck' }).click();
+		await expect(pulse.getByRole('radio', { name: 'Duck' })).toHaveAttribute('aria-checked', 'true');
+
+		// Key: the Melody Maker's steps and Generate a finger's size
+		await page.getByRole('radiogroup', { name: 'Machine' }).getByRole('radio', { name: 'Synth', exact: true }).click();
+		await page.getByRole('tab', { name: 'Key', exact: true }).click();
+		for (const b of await page.locator('.pv-key .mm-step, .pv-key .mm-gen-bar').all()) {
+			const box = (await b.boundingBox())!;
+			expect(box.width).toBeGreaterThanOrEqual(44);
+			expect(box.height).toBeGreaterThanOrEqual(44);
+		}
+	});
 });
 
 // A computer opens in the Full view; Simple shows the Play view, remembered; a window too small

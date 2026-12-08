@@ -427,6 +427,9 @@ docs/") lists the other files.
     (`DriftModPage.vue`), the desktop's controls with keys 40 px tall (36 on a phone 320 px
     tall) and their Depth knobs, beside the **X/Y pad**, which draws Motion's path and, while
     playing, the moving dot, and can be dragged as on the Pads page. **FX** is everyone's.
+    The Play view uses the same Sound and Mod pages, laid out for a tablet, with Chord on Sound
+    (DriftSound's `play`) and Pulse without 1/32 (DriftModPage's `play`): see "The Play view's
+    pages".
   Nothing scrolls at 568 × 320 or 844 × 390 (a browser test checks). A stepper's "Random" no longer
   carries over to the next machine shown.
 - Unit tests: `drift.test.ts` (the plates, their spelling, chord names, the runs, a loop's carried

@@ -50,7 +50,7 @@
             <span v-if="busy" class="st-meter" aria-hidden="true"><i :style="{ transform: `scaleX(${meter})` }" /></span>
         </button>
 
-        <span v-if="hasSample" class="mix-tick st-tick" :class="{ on: randomIncluded }" role="switch"
+        <span v-if="hasSample && !noTick" class="mix-tick st-tick" :class="{ on: randomIncluded }" role="switch"
             :aria-checked="randomIncluded ? 'true' : 'false'" :aria-label="diceAria" :title="diceAria" tabindex="0"
             @click.stop.prevent="toggleDice" @keydown.space.stop.prevent="toggleDice" @keydown.enter.stop.prevent="toggleDice">
             <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 12.5 10.5 17 18 8" /></svg>
@@ -81,6 +81,7 @@ const props = defineProps<{
     length: number;    // how much of it plays, 0.05–1 (v-model:length)
     randomIncluded: boolean; // Random may pick it (its tick box)
     playing?: boolean; // the sequencer plays: the picture doesn't (its title says so)
+    noTick?: boolean;  // no tick box (the Play view's: Random's choices are the Full view's)
 }>();
 const emit = defineEmits<{
     (e: 'pick'): void; (e: 'record'): void; (e: 'hear'): void;

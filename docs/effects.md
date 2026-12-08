@@ -51,7 +51,8 @@ lists the other files.
   - **The switch**: a `PedalSwitch` ("REV", "Reverse reverb") on the face, in the corner beside
     TONE where PRE was (PR 126; the desktop's and the phone's pedals); greyed out while the
     pedal is off. From PR 105 to 125 it was on the ribbon under the LED (option A of three
-    mockups).
+    mockups). The Play view leaves it out (PR 169, `noReverse`; TONE then in the middle of its
+    row): REV's swells are the Full view's (see "The Play view's pages").
   - **SWELL**: while REV is on the DECAY knob reads SWELL (the maintainer's call) and steps
     through **Next hit, 1 step, 2 steps, 1 beat, 2 beats** (`SWELLS`; saved as
     `fx.reverb.swell`: `'next'`, `'1/16'`, `'1/8'`, `'1/4'`, `'1/2'`), one position each with a

@@ -13,11 +13,8 @@ files.
   four machines down the side. The mockups (behind `?mock51`, photographed at 1180 × 820,
   1133 × 744, 820 × 1180, 1366 × 1024 and 1600 × 1000) were removed when C was built.
 - **Part 1** (PR 168): the view, Simple | Full, its Pads page and its transport on the tokens.
-  Its Sound, Mod, FX and Key pages are phone mode's, stretched; **part 2** makes them for a
-  finger and leaves the advanced controls to the Full view (item 51's list: Wave ↔ particle and
-  its Drops, REV's swells, Pulse's 1/32, PHONE, the XY scope, Keep as drum, MIDI learn, Strike
-  and Lift, drum Chance and Every, Pattern Tools). Until then, what phone mode's pages have
-  (a pad's hold, Drift's Strike and Lift rows) is there too.
+  **Part 2** (PR 169): its Sound, Mod, FX and Key pages for a finger, the advanced controls left
+  to the Full view (see "The Play view's pages").
 - **When it shows** (`usePlayView.ts`):
   - A tablet opens in it, a computer in the **Full view** (the whole synth). A tablet is a touch
     screen more than 500 px each way (`TABLET`: `pointer: coarse`, `min-width` and `min-height`
@@ -53,6 +50,17 @@ files.
     steppers with their dice, Edit, and the four knobs two by two (76 px; 100 px from 940 px
     tall; a row of four at 52 px under 700 px tall). Drums keeps phone mode's rows of 16, Drift
     its plates, bars and X/Y pad. Tempo and swing are in the transport instead of the column.
+  - **The Synth's waves** (part 2) are under Edit (`.pl-wavecol`, DrumSequencer's `#padwaves`
+    slot; the Synth only): the eight tiles four by two (44 px tall, their pictures without
+    words), Random beside them (its dice, as the Full view's; the tick boxes, the tiles' and the
+    Sample strip's, stay in the Full view: `showDice` off, SampleTile's `noTick`), the Sample
+    strip under them. A tile gives every pad its wave, as the Full view's
+    tiles do. The four knobs are then a row at 60 px (two by two at 76 from 940 px tall); under
+    700 px tall there's no room for both, so the waves take the knobs' place (the same four
+    are on the Sound and FX pages: Decay, Tone, Sweep, Space). Upright, the waves are a row
+    across under the pads, the Sample strip at its end; under 1100 px tall they take the knobs'
+    place there too, the tiles and the strip 44 px and Random its die, so the pads stay 44 px
+    or more (part 1's sizes test caught 28 px at 600 × 960).
   - **The transport** (`.pv-transport`, on every page): Play (the accent's key), **Roll a song**
     (the big die and its words, ringed in the accent; the die alone where the bar is under
     1120 px wide), tempo and swing (− / +, as phone mode's), the patterns A–D (a radio group; a
@@ -76,10 +84,73 @@ files.
   scrolling, the top bar on one line, pads at least 44 px, the song's cells at least 16 px, no
   text under 10 px in the top bar, the machines, the Pads page and the transport. The desktop's
   top bar with Simple | Full is as tall as `main`'s at 1600, 1280, 1024 and 820 (81 px).
-- Tests: "The Play view" (five tests: what a tablet opens, Full and back, the machines, a tap's
-  sound, the transport and Roll a song's one undo, the sizes) and "Simple | Full on a computer"
-  in `e2e/app.spec.ts`; phone mode's first test and its menu test check a phone stays in phone
-  mode.
+- Tests: "The Play view" (five tests for part 1: what a tablet opens, Full and back, the
+  machines, a tap's sound, the transport and Roll a song's one undo, the sizes; three for part
+  2, see "The Play view's pages") and "Simple | Full on a computer" in `e2e/app.spec.ts`; phone
+  mode's first test and its menu test check a phone stays in phone mode.
+
+## The Play view's pages
+- **Part 2** of item 51 (PR 169): the Sound, Mod, FX and Key pages for a finger. Picked from
+  three rounds of mockups (behind `?mock51b`, photographed at the five sizes; removed when C was
+  built): A all at once, grown ("too cluttered"); B one card at a time, keys along the top ("too
+  little on each view"); **C rows, as a rack**, every card a row across the page. Round 2 moved
+  the waves to the Pads page (the maintainer: "too much happening on the synth sound page") and
+  capped the pedals and the Melody Maker ("not stretched"); round 3 grouped each card's controls
+  ("everything is still pretty spread out"): each group as big as what's in it, its knobs close
+  together, the room left over around the groups. "Looks good to build. We can bring phone
+  switch back."
+- **How**: the same panels as phone mode's pages (DrumSequencer's `#sound`, `#mod`, `#fx` and
+  `#key` slots), with a `pv-page` class and the page's own (`pv-sound`, `pv-mod`, `pv-fx`,
+  `pv-key`, `pv-bass`, `pv-drums`, `pv-drift`, `pv-driftmod`) while `playActive`; phone mode's
+  pages are as they were (a browser comparison of every machine and page at its four sizes found
+  no pixel changed). Their styles are `src/assets/styles/_playView.scss`, global and nested in
+  `.pv` because they reach into the cards' own parts; DrumSequencer imports it after its
+  components, so it wins their ties, and its page selectors are two classes
+  (`.pv-page.pv-bass`) to beat the cards' scoped rules, as the mockups' were. Knobs are 52 px
+  (`--pv-knob`; 60 on Bass's, Drift's and the pedals' pages), every key 44 px tall (`--touch`),
+  no text under 10 px (the pedals' 8 px switch words, the LFO's jacks, the readouts raised).
+- **Sound, the Synth's**: five rows, one over the other: **Envelope, Pitch, Filter, FM,
+  Unison**, each its name on the left (104 px; FM's and Unison's ribbons the same, their LED on
+  it, the word across), its screen, its keys and its knobs in a row (Scatter and VEL 44 px
+  tall). The screens keep their numbers, not their titles (the row says what it is). FM and
+  Unison have their screens here (phone mode's compact cards don't). The waves are on the Pads
+  page.
+- **Sound, Bass's**: the wave keys (56 px tall) and Sub on the left, the screen beside them;
+  under them **Filter, Note and Mix**, three boxes side by side, each its caption over its knobs
+  (wrapping on a narrow tablet upright; 52 px knobs under 700 px tall, so they stay in a row).
+- **Sound, Drums'**: a row a slot, its name (the arrows 32 px wide, the LED's reach a finger's),
+  its hit, its Tune, Decay and Level; the Mix row under them.
+- **Sound, Drift's**: the swarm's screen, then its groups as boxes in rows in the middle:
+  **Swarm, Tone, In bars, Chord** (Octave and Voicing as keys, which phone mode leaves out:
+  DriftSound's `play` prop), **Mix**. Wave ↔ particle and its Drops stay in the Full view.
+- **Mod, the Synth's**: the LFO card, then Noise as tall as what's in it; their ribbons as the
+  Sound page's names; the LFO's Rate and Depth 64 px with its keys under them.
+- **Mod, Drift's**: the X/Y pad square (at most 460 px) beside Motion and Pulse (over them
+  upright). **Pulse without 1/32** (DriftModPage's `play` prop): a project that has it still
+  plays it, with no key lit; the Full view has it.
+- **FX**: the four pedals in the Full view's shape (118 × 183), **at most 220 × 340**, a row in
+  the middle (two by two upright); knobs 60 px, the treadle 72 px tall (the lo-fi pedal's
+  window moved up over it). **REV is left out** (ReverbEffect's `noReverse` prop, TONE then in
+  the middle of its row): its swells are the Full view's; a project with REV on still plays it
+  (TONE's neighbour then reads SWELL). **PHONE stays** on the lo-fi pedal (round 3 hid it; the
+  maintainer: "bring phone switch back"). PING PONG and CRUSH are a bigger lever (56 × 44 to
+  press), TAPE | VINYL and PHONE bigger words and slots.
+- **Key**: the Melody Maker as tall as its keyboard and settings, at most 1200 px wide, in the
+  middle; its keys no taller than 3.5 × their width (at most 320 px; the Full view's are 1.8);
+  its arrows 44 px, Generate 44 px tall. Upright, the keyboard and its settings across the
+  page, the screen and Generate under them (side by side, a 600 px tablet's black keys were
+  22 px wide), the keyboard and the screen sharing the height left.
+- **A computer's Simple**: every page's contents at most 1100 × 720, in the middle (the Pads
+  page still fills its frame).
+- **Left to the Full view** (item 51's list): Wave ↔ particle and its Drops, REV's swells,
+  Pulse's 1/32 and Pulse width (the Pulse wave's knob), Random's tick boxes, the XY scope, Keep
+  as drum, MIDI learn, drum Chance and Every, Pattern Tools. Strike and Lift stay on the Pads
+  page as in phone mode (part 1). The machine cards down the side are as in part 1.
+- **Sizes**: every page of every machine checked at the eight tablet sizes: no scrolling,
+  nothing past the page's frame, no text under 10 px.
+- Tests: "part 2: every page fits tablets either way…", "part 2: the Synth's Sound page in five
+  rows, its waves on the Pads page…" and "part 2: the pedals capped, PHONE on lo-fi, REV left to
+  the Full view; Drift's Pulse without 1/32" in "The Play view" (`e2e/app.spec.ts`).
 
 ## Design tokens
 - The Play view is built on tokens from its first line (`.pv` in `PhoneLayout.vue`'s styles);

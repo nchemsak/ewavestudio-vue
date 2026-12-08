@@ -1,6 +1,6 @@
 <template>
 	<KnobGroup v-model="localEnabled" title="Reverb" :color="color" :showToggle="showToggle" :showHeader="false">
-		<div class="reverb-pedal" :class="{ 'is-rev': reverse }">
+		<div class="reverb-pedal" :class="{ 'is-rev': reverse, 'no-rev': noReverse }">
 			<div class="panel-top">
 				<span class="check-led" :class="{ on: localEnabled }" aria-hidden="true"></span>
 
@@ -36,8 +36,9 @@
 				</div>
 
 				<!-- REV (PR 126): in the corner beside TONE, where PRE was (the delay's and the
-				     overdrive's switches sit there too). PR 105 had it on the ribbon, under the LED. -->
-				<PedalSwitch :model-value="reverse" label="REV" aria-label="Reverse reverb" class="rev-switch"
+				     overdrive's switches sit there too). PR 105 had it on the ribbon, under the LED.
+				     The Play view leaves it out (noReverse): REV's swells are the Full view's (item 51). -->
+				<PedalSwitch v-if="!noReverse" :model-value="reverse" label="REV" aria-label="Reverse reverb" class="rev-switch"
 					title="Reverse: each hit's reverb swells into the next hit" :disabled="!localEnabled"
 					@update:model-value="emit('update:reverse', $event)" />
 			</div>
@@ -71,6 +72,7 @@ const props = withDefaults(defineProps<{
 	swell?: string;        // REV's length: 'next' or a fixed one
 	audioCtx?: AudioContext;
 	color?: string;
+	noReverse?: boolean;   // no REV switch (the Play view's: REV is the Full view's); TONE in the middle
 }>(), {
 	showToggle: true,
 	color: '#7c9bff',
@@ -194,6 +196,11 @@ watch(() => props.tone, v => { if (v !== localTone.value) localTone.value = v; }
 
 .tone {
 	grid-area: tone;
+}
+
+/* Without REV (the Play view), TONE in the middle of its row */
+.reverb-pedal.no-rev .tone {
+	grid-column: 1 / -1;
 }
 
 /* REV: in TONE's row, beside it */

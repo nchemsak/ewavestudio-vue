@@ -9,8 +9,56 @@
 				<!-- Drums shown (PR 121): its four slot cards, compact, with a Mix group (Level, Pedals, the meter) -->
 				<!-- Drift shown (part 3): its Sound section, compact (the swarm's screen, its knobs with Filter and
 					 Spread: the X/Y pad is on the Pads page), with a Mix group (the meter, Level, Reverb: the rail's Pedals) -->
-				<div v-if="driftChosen" class="pl-drift-sound">
-					<DriftSound compact :drift="drift" :notes="driftNotes" :bar="driftPick" :chord="driftLabels[driftPick] ?? ''"
+				<!-- The Play view's Sound page for the Synth (the plan's item 51, part 2; option C of three
+					 mockups, "rows, as a rack"): Envelope, Pitch, Filter, FM and Unison, each a row across
+					 the page: its name, its screen, its keys, its knobs. The waves are on the Pads page. -->
+				<div v-if="playActive && !driftChosen && !drumsChosen && !bassChosen" class="pv-page pv-sound">
+					<div class="pv-rows">
+						<div class="pv-row">
+							<span class="pv-name">Envelope</span>
+							<div class="module envelope">
+								<EnvelopeModule :color="'#4CAF50'" :showToggle="false" v-model:enabled="envelopeEnabled"
+									v-model:attackMs="ampEnvAttackMs" v-model:decayMs="ampEnvDecayMs" />
+							</div>
+						</div>
+						<div class="pv-row">
+							<span class="pv-name">Pitch</span>
+							<div class="module pitch-env">
+								<PitchEnvModule :enabled="pitchEnvEnabled" v-model:semitones="pitchEnvSemitones"
+									v-model:decayMs="pitchEnvDecayMs" v-model:mode="pitchMode" />
+							</div>
+						</div>
+						<div class="pv-row">
+							<span class="pv-name">Filter</span>
+							<div class="module filter">
+								<FilterModule :color="'#FF5722'" :showToggle="false" v-model:enabled="filterEnabled"
+									v-model:cutoff="filterCutoff" v-model:resonance="filterResonance"
+									v-model:envAmount="filterEnvAmount" v-model:envDecayMs="filterEnvDecayMs"
+									:lfoView="lfoView" :spectrum="viewSource">
+									<template #tools>
+										<VelSwitch v-model="velocityRouting.cutoff.value" :name="VEL_SWITCHES.cutoff.label" :tip="VEL_SWITCHES.cutoff.tip" :disabled="!filterEnabled"
+										:note="velNote.key === 'cutoff' ? velNote.text : ''" @switched-on="onVelSwitchedOn('cutoff')" />
+									</template>
+								</FilterModule>
+							</div>
+						</div>
+						<!-- FM and Unison with their screens (phone mode's are compact, without) -->
+						<div class="pv-row">
+							<div class="module fm">
+								<FMModule :color="'#3F51B5'" :showToggle="false" :lfoView="lfoView" v-model:enabled="fmEnabled"
+									v-model:modFreq="fmModFreq" v-model:index="fmIndex" v-model:ratio="fmRatio" />
+							</div>
+						</div>
+						<div class="pv-row">
+							<div class="module unison">
+								<UnisonEffect :showToggle="false" v-model:enabled="unisonEnabled" v-model:voices="unisonVoices"
+									v-model:detune="detuneCents" v-model:spread="stereoSpread" />
+							</div>
+						</div>
+					</div>
+				</div>
+				<div v-else-if="driftChosen" class="pl-drift-sound" :class="{ 'pv-page pv-drift': playActive }">
+					<DriftSound compact :play="playActive" :drift="drift" :notes="driftNotes" :bar="driftPick" :chord="driftLabels[driftPick] ?? ''"
 						@preview="previewDrift()">
 						<template #mix>
 							<div class="df-kgroup pl-dfmix" role="group" aria-label="Drift mix">
@@ -26,7 +74,7 @@
 						</template>
 					</DriftSound>
 				</div>
-				<div v-else-if="drumsChosen" class="pl-drum-sound">
+				<div v-else-if="drumsChosen" class="pl-drum-sound" :class="{ 'pv-page pv-drums': playActive }">
 					<DrumSound compact :drums="drums" :kit="drumKit" :picked="drumPick" :playing="isPlaying"
 						@preview="previewDrum" @preview-sound="previewDrumSound">
 						<template #mix>
@@ -42,7 +90,7 @@
 					</DrumSound>
 				</div>
 				<!-- Bass shown (PR 118): its Sound section, compact, with a Mix group (Level, Pedals, the meter) -->
-				<div v-else-if="bassChosen" class="pl-bass-sound">
+				<div v-else-if="bassChosen" class="pl-bass-sound" :class="{ 'pv-page pv-bass': playActive }">
 					<BassSound compact :sound="bass" :noteHz="bassScreenHz" :noteName="nearestNote(bassScreenHz)" @preview="auditionBass(bassScreenHz)">
 						<template #mix>
 							<div class="bs-kgroup pl-mix" role="group" aria-label="Bass mix">
@@ -123,13 +171,42 @@
 			</template>
 			<!-- Mod (PR 73): the LFO and the Noise card, which didn't fit on Sound (one screen, no
 				 scrolling, from 568 × 320) -->
+			<!-- The Play view's waves (item 51, part 2), on the Synth's Pads page under Edit: the desktop's
+				 eight tiles with their pictures, Random (it rolls the pads' waves again; which waves it
+				 picks from is set in the Full view), and the Sample strip under them -->
+			<template v-if="playActive" #padwaves>
+				<section class="pv-waves" aria-label="Wave">
+					<div class="pv-wtiles" role="radiogroup" aria-label="Waveforms">
+						<div v-for="t in WAVE_TILES" :key="t.value" class="pv-wtile">
+							<WaveButton :modelValue="litWave" :value="t.value" :label="t.label" :showDice="false"
+								:palette="t.palette" :pulseWidth="pulseWidth" :lfoView="t.value === 'pulse' ? lfoView : null"
+								@update:modelValue="() => applyWaveToAll(t.value)" />
+						</div>
+						<div class="pv-wtile pv-rtile">
+							<RandomWaveTile :waves="padWaves" :palettes="WAVE_PALETTES" :mixed="wavesMixed"
+								:disabled="!randomPoolArray.length" :title="randomTooltip" @roll="applyRandomWaves()" />
+						</div>
+					</div>
+					<div class="st-strip pv-wsample">
+						<SampleTile :sample="sample" :state="recorder.state.value" :level="recorder.level.value"
+							:lit="litWave === 'sample'" v-model:length="sampleLength"
+							:randomIncluded="randomPool.sample" noTick @toggle-random="onToggleRandom"
+							@pick="applyWaveToAll('sample')" @record="recordSample()" :playing="isPlaying" @hear="hearSample()" />
+					</div>
+				</section>
+			</template>
 			<template #mod>
 				<!-- Drift's (the plan's item 24): Motion and Pulse beside its X/Y pad. Bass and Drums have
 					 nothing here, so their Mod tab is greyed out (PhoneLayout's pageOn) -->
-				<DriftModPage v-if="driftChosen" :drift="drift" :motionView="driftMotionView" />
+				<!-- The Play view's (item 51, part 2): the X/Y pad square, Motion and Pulse beside it, without
+					 Pulse's 1/32 (left to the Full view) -->
+				<div v-if="driftChosen && playActive" class="pv-page pv-driftmod">
+					<DriftModPage play :drift="drift" :motionView="driftMotionView" />
+				</div>
+				<DriftModPage v-else-if="driftChosen" :drift="drift" :motionView="driftMotionView" />
 				<!-- The Synth's: the desktop's cards since PR 106: the LFO's ribbon, screen and patch
 					 bay, and Noise's ribbon (the classic LFO card and Noise's ON pill before) -->
-				<div v-else class="pl-mod">
+				<div v-else class="pl-mod" :class="{ 'pv-page pv-mod': playActive }">
 					<div class="module mod lfo-card">
 						<SectionWrap id="pl-lfo" title="LFO" :modelValue="true">
 							<LFOGroup :showToggle="false" :pulseInUse="pulseInUse" :fmInUse="fmInUse" v-model="lfoEnabled"
@@ -165,7 +242,9 @@
 				</div>
 			</template>
 			<template #fx>
-				<div class="fx-pair pedalboard pl-fx">
+				<!-- The Play view's (item 51, part 2): the four pedals in the Full view's shape, at most
+					 220 × 340, a row in the middle (two by two upright); REV left to the Full view -->
+				<div class="fx-pair pedalboard pl-fx" :class="{ 'pv-page pv-fx': playActive }">
 					<DelayEffect :showToggle="false" :audioCtx="audioCtx" v-model:enabled="delayEnabled"
 						:tempo="tempo" v-model:division="delayDivision" v-model:delayTime="delayTime"
 						v-model:delayFeedback="delayFeedback"
@@ -176,7 +255,7 @@
 						v-model:driveMix="driveMix" v-model:crush="driveCrush" />
 					<ReverbEffect :showToggle="true" :audioCtx="audioCtx" v-model:enabled="reverbEnabled"
 						v-model:mix="reverbMix" v-model:decay="reverbDecay" v-model:tone="reverbTone"
-						v-model:reverse="reverbReverse"
+						v-model:reverse="reverbReverse" :noReverse="playActive"
 						v-model:swell="reverbSwell" />
 					<TapeEffect v-model:enabled="tapeEnabled" v-model:age="tapeAge" v-model:wobble="tapeWobble"
 						v-model:mode="tapeMode" v-model:phone="tapePhone" :playing="isPlaying" />
@@ -184,7 +263,7 @@
 			</template>
 			<template #key>
 				<!-- Drums (PR 121): dimmed with a note, as on the desktop -->
-				<div class="module melody pl-melody" :class="{ 'is-off': drumsChosen, 'drift-key': driftChosen }">
+				<div class="module melody pl-melody" :class="{ 'is-off': drumsChosen, 'drift-key': driftChosen, 'pv-page pv-key': playActive }">
 					<p v-if="drumsChosen" class="melody-off-note">The Melody Maker works on Synth and Bass: pick SYN or BASS.</p>
 					<SectionWrap id="pl-melody" title="Melody Maker" :modelValue="true" :inert="drumsChosen || undefined">
 						<!-- What Generate makes; Generate is the card's last line (PR 82) -->
@@ -738,6 +817,8 @@ import PatternTools from './PatternTools.vue';
 import SynthStepGrid from './SynthStepGrid.vue'
 import SectionWrap from './SectionWrap.vue';
 import WaveButton from './WaveButton.vue'
+// The Play view's pages (item 51, part 2): imported after the panels above, so it wins their ties
+import '../assets/styles/_playView.scss';
 import VelSwitch from './VelSwitch.vue';
 import LfoModKnob from './LfoModKnob.vue';
 import SettingsMenu from './SettingsMenu.vue';

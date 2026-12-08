@@ -74,7 +74,7 @@
 
 		<div class="pl-pages">
 			<!-- Play -->
-			<section v-show="page === 'play'" class="pl-frame pl-play" aria-label="Play">
+			<section v-show="page === 'play'" class="pl-frame pl-play" :class="{ 'has-waves': waves }" aria-label="Play">
 				<!-- Drums (PR 121, option D1 of the mockups, D2's halves on a narrow phone): a row per
 					 slot, its LED (mutes the slot) and its name (a tap picks the row: Humanize and the
 					 knobs work on it), then its steps; under 700 px eight at a time, 1–8 | 9–16 -->
@@ -197,6 +197,9 @@
 						<button type="button" class="pl-mini pl-edit" aria-haspopup="dialog"
 							:title="drift ? 'Bars and Copy' : 'Octave, Shift, Reverse and Humanize'" @click="list = 'edit'">Edit</button>
 					</div>
+					<!-- The Play view (item 51, part 2): the Synth's waves, Random and the Sample strip under Edit
+						 (DrumSequencer's #padwaves), so its Sound page keeps five rows -->
+					<div v-if="waves" class="pl-wavecol"><slot name="padwaves" /></div>
 					<!-- Drums (PR 121): the picked row's name, then its slot's Tune, Decay and Level -->
 					<!-- Drift: the X/Y pad in the knobs' place (the filter across, the spread up), as the
 						 Solar 42F's joystick; Attack and Release are on the Sound page -->
@@ -433,7 +436,7 @@
 <script setup lang="ts">
 import DiceFace from './DiceFace.vue';
 import { padHue } from '../lib/padColour';
-import { ref, computed, provide, watch, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, provide, watch, onMounted, onBeforeUnmount, useSlots } from 'vue';
 import Knob from './Knob.vue';
 import DriftPhonePads from './DriftPhonePads.vue';
 import DriftXYPad from './DriftXYPad.vue';
@@ -465,6 +468,9 @@ function padWave(i: number): string {
 // Drift (part 3): its plates and bars instead of the pads, Bars and Copy, the X/Y pad
 const drift = computed(() => ctx.machine === 'drift');
 const lane = computed<any>(() => ctx.lane);
+// The Play view's wave column (the Synth's only): the #padwaves slot under Edit
+const slots = useSlots();
+const waves = computed(() => !!props.play && !!slots.padwaves && !drift.value && !drums.value && !bass.value);
 
 // The tiny pads: each step's colour, or null while it's off (Drums: its first unmuted row that's on)
 const minis = computed<(number | null)[]>(() => {
@@ -2233,11 +2239,32 @@ function hzText(hz: number) {
 .pv .pl-macro :deep(.knob-wrapper.knob-small) { width: var(--knob); }
 .pv .pl-macro :deep(.knob-label) { font-size: var(--fs-2) !important; letter-spacing: .04em; }
 .pv .pl-mv { font-size: var(--fs-3); }
+/* The Synth's waves (item 51, part 2) under Edit: the tiles four by two with Random beside them,
+   the Sample strip under (DrumSequencer's #padwaves, styled in _playView.scss); the four knobs
+   then in a row, a little smaller */
+.pl-wavecol { grid-area: waves; min-width: 0; min-height: 0; }
+.pv .pl-play.has-waves {
+	grid-template-rows: repeat(4, var(--row)) auto minmax(0, 1fr);
+	grid-template-areas: "pads strip" "pads sound" "pads pattern" "pads time" "pads waves" "pads macros";
+}
+.pv .pl-play.has-waves .pl-macros { --knob: 60px; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+/* A tall screen sideways (940 px and up): the knobs two by two again, bigger */
+@media (min-height: 940px) and (orientation: landscape) {
+	.pv .pl-play.has-waves .pl-macros { --knob: 76px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+}
 /* A small tablet sideways (under 700 px tall): the four knobs in a row, smaller */
 @media (max-height: 700px) and (orientation: landscape) {
 	.pv { --knob: 52px; }
 	.pv .pl-play .pl-macros { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
 	.pv .pl-play .pl-macros.pl-dmacros { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); }
+	/* With the Synth's waves there's no room for the four knobs as well: the waves take their
+	   place (the same four are on the Sound and FX pages: Decay, Tone, Sweep, Space) */
+	.pv .pl-play.has-waves {
+		--row: 52px;
+		grid-template-rows: repeat(4, var(--row)) minmax(0, 1fr);
+		grid-template-areas: "pads strip" "pads sound" "pads pattern" "pads time" "pads waves";
+	}
+	.pv .pl-play.has-waves .pl-macros { display: none; }
 }
 
 /* The four machines down the side: each a card, lit while it's the one on the pads */
@@ -2380,6 +2407,11 @@ function hzText(hz: number) {
 	}
 	.pv .pl-play .pl-macros { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
 	.pv .pl-play .pl-macros.pl-dmacros { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); }
+	/* The Synth's waves: a row across, under the pads */
+	.pv .pl-play.has-waves {
+		grid-template-rows: minmax(0, 1fr) auto repeat(3, var(--row));
+		grid-template-areas: "pads pads" "waves waves" "strip macros" "sound macros" "pattern time";
+	}
 	.pv-transport { flex-wrap: wrap; }
 	.pv-chain { flex: 1 1 0; }
 	/* A small tablet upright (under 640 px across): Roll a song its die */
@@ -2393,5 +2425,15 @@ function hzText(hz: number) {
 @media (orientation: portrait) and (max-height: 999.98px) {
 	.pv .pl-pads { row-gap: 6px; grid-template-rows: repeat(4, minmax(0, 1fr) 28px); }
 	.pv .pl-pads :deep(.rs-strip) { grid-auto-rows: 28px; }
+}
+/* Upright and under 1100 px tall, the Synth's waves: no room for them and the four knobs as well
+   (the pads would be under a finger's height); the waves take the knobs' place, as on a small
+   tablet sideways (the same four are on the Sound and FX pages) */
+@media (orientation: portrait) and (max-height: 1099.98px) {
+	.pv .pl-play.has-waves {
+		grid-template-rows: minmax(0, 1fr) auto repeat(2, var(--row));
+		grid-template-areas: "pads pads" "waves waves" "strip sound" "pattern time";
+	}
+	.pv .pl-play.has-waves .pl-macros { display: none; }
 }
 </style>

@@ -39,7 +39,7 @@
                     </span>
                 </div>
                 <div class="dm-keys" role="radiogroup" aria-label="Pulse">
-                    <button v-for="m in PULSE_MODES" :key="m" type="button" class="dm-key" :class="{ on: drift.pulseMode === m }" role="radio"
+                    <button v-for="m in pulseModes" :key="m" type="button" class="dm-key" :class="{ on: drift.pulseMode === m }" role="radio"
                         :aria-checked="drift.pulseMode === m" @click="drift.pulseMode = m">{{ PULSE_NAMES[m] }}</button>
                 </div>
             </section>
@@ -48,6 +48,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import Knob from './Knob.vue';
 import DriftXYPad from './DriftXYPad.vue';
 import { MOTION_NAMES, MOTION_RATES, MOTION_SHAPES } from '../audio/driftMotion';
@@ -55,7 +56,13 @@ import { PULSE_MODES, PULSE_NAMES } from '../audio/driftPulse';
 import type { DriftMotionView } from '../composables/useDriftMotion';
 import type { Drift } from '../lib/machines/drift';
 
-defineProps<{ drift: Drift; motionView?: DriftMotionView | null }>();
+const props = defineProps<{
+    drift: Drift;
+    motionView?: DriftMotionView | null;
+    play?: boolean; // the Play view's: no 1/32 (it's the Full view's, item 51)
+}>();
+// Pulse's keys: the Play view leaves out 1/32 (a project with it still plays it, and shows no key lit)
+const pulseModes = computed(() => (props.play ? PULSE_MODES.filter((m) => m !== '1/32') : PULSE_MODES));
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 </script>
 

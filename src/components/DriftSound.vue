@@ -168,7 +168,7 @@
                         </div>
                     </div>
                 </div>
-                <div v-if="!compact" class="df-kgroup df-chord" role="group" aria-label="Drift chord">
+                <div v-if="!compact || play" class="df-kgroup df-chord" role="group" aria-label="Drift chord">
                     <span class="df-kcap">Chord</span>
                     <div class="sp-keys" role="radiogroup" aria-label="Drift octave">
                         <button v-for="o in [-1, 0, 1]" :key="o" type="button" class="sp-key" :class="{ on: drift.octave === o }" role="radio"
@@ -226,6 +226,7 @@ const props = defineProps<{
     notes: { hz: number; hue: number }[]; // the bar's held notes
     bar: number;                          // the bar the plates edit
     chord: string;                        // its chord's name ('' for nothing)
+    play?: boolean;                       // the Play view's Sound page: compact, with the Chord group
     compact?: boolean;                    // phone mode's Sound page: no X/Y pad (it's on the Pads page), Filter and Spread knobs
     motionView?: DriftMotionView | null;  // where Motion has the pad's dot now (only the pad reads it)
     slotName?: string;                    // the pattern showing (A–D): Pulse is its (the plan's item 40)
