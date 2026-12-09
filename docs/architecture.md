@@ -96,9 +96,12 @@ src/components/
   MidiToolbar.vue        "MIDI Controller": Enable MIDI button, then the input list and Learn
                          (and the MIDI learn bar, at the bottom of the screen)
   DriftPads.vue, DriftSound.vue  The Drift machine's pads (six plates, its bars, the roll of its notes
-                         with Strike and Lift) and Sound section
-                         (the X/Y pad, the swarm's screen, its knobs; see "The Drift machine");
-                         `compact` on the phone's Sound page
+                         with Strike and Lift) and Sound section (item 52: Swarm, its fades
+                         dragged on its screen; Chord, a keyboard of the voiced notes;
+                         Movement, the X/Y pad, Motion and Pulse's screen; see "The Drift
+                         machine")
+  DriftSoundPage.vue     The phone's and the Play view's Sound page for Drift (DriftSound's
+                         `compact` until item 52); driftTips.ts, the tips the two share
   DriftXYPad.vue         Drift's X/Y pad (Filter across, Spread up): DriftSound's and the phone's
   DriftPhonePads.vue     Phone mode's Pads page for Drift: the plates 3 × 2 over its bars, the
                          STRIKE | OCT ↑ switch and its strip
@@ -209,8 +212,9 @@ src/lib/machines/drumColours.ts  Each drum sound's colour on the pads' scale
 src/lib/machines/mix.ts  FX and Solo per machine: which machines are heard, which play dry
 src/lib/machines/drift.ts  The Drift machine: its settings (reactive), saving, a plate toggled
 src/lib/machines/driftPresets.ts  The Drift machine's sounds and progressions, and their dice
-src/lib/driftView.ts     What the Drift machine's swarm screen draws, and whether the rail names its bars or
-                         draws their plates (pure)
+src/lib/driftView.ts     What the Drift machine's swarm screen draws (and its fades' ruler, item
+                         52), the Chord keyboard and Pulse's screen, and whether the rail names
+                         its bars or draws their plates (pure)
 src/lib/machines/bass.ts  The Bass machine: its settings as refs, factory values, its lane
 src/lib/bassView.ts      What the Bass machine's screen draws (pure)
 src/lib/machines/rhythm.ts  The Rhythm machine (the synth lane): its settings as refs, their

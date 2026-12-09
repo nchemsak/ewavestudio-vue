@@ -122,7 +122,7 @@ files.
   its hit, its Tune, Decay and Level; the Mix row under them.
 - **Sound, Drift's**: the swarm's screen, then its groups as boxes in rows in the middle:
   **Swarm, Tone, In bars, Chord** (Octave and Voicing as keys, which phone mode leaves out:
-  DriftSound's `play` prop), **Mix**. Wave ↔ particle and its Drops stay in the Full view.
+  DriftSoundPage's `play` prop), **Mix**. Wave ↔ particle and its Drops stay in the Full view.
 - **Mod, the Synth's**: the LFO card, then Noise as tall as what's in it; their ribbons as the
   Sound page's names; the LFO's Rate and Depth 64 px with its keys under them.
 - **Mod, Drift's**: the X/Y pad square (at most 460 px) beside Motion and Pulse (over them

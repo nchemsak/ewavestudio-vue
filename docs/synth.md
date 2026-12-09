@@ -65,9 +65,12 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   FM and Unison draw no grips, so they pass a `touchGrip` (where their value is: FM's Amount
   height in the middle, Unison's Detune across and Spread up), drawn only on a coarse pointer
   (`.sp-touch-grip`) and while the card is on. A mouse or a pen drags from anywhere, as before.
-  The pad has a no-op click listener so the browser's touch adjustment counts it as a target:
+  The pad has a click listener so the browser's touch adjustment counts it as a target:
   without it, a finger on FM's grip at the screen's bottom edge (its default Amount) went to the
-  ratio key under it (found by the browser test on the Checks' machine).
+  ratio key under it (found by the browser test on the Checks' machine). With `reach` (item 52,
+  Drift's swarm screen, which also plays the chord), a press of any pointer takes hold only that
+  near a grip (26 px there; a touch still 22 at least), the cursor a hand near one and a pointer
+  elsewhere, and a click anywhere else is the card's (`miss`); see "The Drift machine".
   Turning the screens off for touch was the fallback, not needed.
 - A browser test drags each screen and checks the knobs' values, one undo step for a filter
   drag, the keys, and the cards' heights.
