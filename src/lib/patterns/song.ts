@@ -10,7 +10,12 @@
 // - Blues: the 12-bar's moves in 8 cells, A A B A C B A D (I I IV I V IV I V), D the
 //   turnaround with a fill.
 // - Build and drop: one chord; main, a variation, a breakdown and a build, chained
-//   A B A B C C D D, the drop again A coming round.
+//   A B A B C C C D, the drop again A coming round (the build once, at the end).
+// - Twelve more since the maintainer's ideas after PR 170 (Doo-wop, Turnaround, Three chords,
+//   Call & response, AABA, Rondo, Climax, ♭VI ♭VII I, Canon, Rock, Andalusian, Minor loop):
+//   see rollSong(). Some borrow a chord from outside the key (`shift`, `quality`: the parts
+//   move by semitones), some push the hits a sixteenth early (`push`), and with Drift holding a
+//   chord a roll may colour every chord (`color`: 7ths, 9ths, 11ths, sus4).
 // Then makeSong() builds the slots from A, using only what slots hold:
 // - The Synth and Bass move to the chord by steps of the scale (IV is three steps up, V three
 //   down: the nearer way, the other way if that leaves the pads' range).
@@ -39,14 +44,31 @@ const r05 = (v: number) => Math.round(v * 20) / 20;
 
 // The plan START
 
-export const SONG_FORMS = ['four', 'two', 'blues', 'build'] as const;
+// The forms: the first four since PR 152; the rest since the maintainer's ideas after PR 170.
+// Some only in a major key, some only in a minor one (where their chords are the key's own)
+export const SONG_FORMS = ['four', 'two', 'blues', 'build', 'doowop', 'turnaround', 'three', 'call', 'aaba', 'rondo',
+	'climax', 'cadence', 'canon', 'rock', 'andalusian', 'minorloop'] as const;
 export type SongForm = typeof SONG_FORMS[number];
 export const SONG_FORM_NAMES: Record<SongForm, string> = {
-	four: 'Four chords', two: 'Two chords', blues: 'Blues', build: 'Build & drop',
+	four: 'Four chords', two: 'Two chords', blues: 'Blues', build: 'Build & drop', doowop: 'Doo-wop',
+	turnaround: 'Turnaround', three: 'Three chords', call: 'Call & response', aaba: 'AABA', rondo: 'Rondo',
+	climax: 'Climax', cadence: '♭VI ♭VII I', canon: 'Canon', rock: 'Rock', andalusian: 'Andalusian', minorloop: 'Minor loop',
 };
+/** A form's name in a minor key, where it differs */
+const MINOR_NAMES: Partial<Record<SongForm, string>> = { cadence: 'VI VII i' };
+const MAJOR_ONLY: readonly SongForm[] = ['rock'];
+const MINOR_ONLY: readonly SongForm[] = ['andalusian', 'minorloop'];
+/** The forms a key rolls: every form but those of the other mode */
+export function songForms(minor: boolean): SongForm[] {
+	return SONG_FORMS.filter((f) => !(minor ? MAJOR_ONLY : MINOR_ONLY).includes(f));
+}
 
 /** What a slot does besides its chord */
 export type Energy = 'main' | 'answer' | 'lift' | 'breakdown' | 'build';
+
+/** A chord's colour, for Drift's plates and the chord's name: a triad, or with its 7th, 9th or
+ * 11th from the scale, or its 3rd swapped for the 4th */
+export type ChordColor = 'triad' | 'seventh' | 'ninth' | 'eleventh' | 'sus4';
 
 export type SongPart = {
 	degree: number;          // the chord: steps of the scale above the key's root (0 I, 3 IV, 4 V, 5 vi)
@@ -56,9 +78,16 @@ export type SongPart = {
 	drumsOut: 'kick' | 'all'; // a breakdown: the kick out, or every drum
 	bassHold: boolean;       // a breakdown's bass: one held note (else out)
 	answerStep: 1 | -1;      // an answer's second half, a step of the scale up or down
+	push?: boolean;          // syncopated: the Synth's and Bass's hits on beats 2–4 a sixteenth early
+	color?: ChordColor;      // (a triad without)
+	// A borrowed chord, from outside the key (♭VI, ♭VII, a secondary dominant): the parts moved
+	// by `shift` semitones (the nearer way) instead of along the scale, its notes `quality`
+	// (intervals above its root: [0, 4, 7] a major triad). `degree` is then only the nearest
+	shift?: number;
+	quality?: number[];
 };
 
-export type SongPlan = { form: SongForm; minor: boolean; parts: SongPart[]; chain: Chain };
+export type SongPlan = { form: SongForm; minor: boolean; parts: SongPart[]; chain: Chain; lush?: boolean };
 
 /** Whether a scale is minor (its third is minor): the forms pick their minor chords */
 export function isMinorScale(scale: KeyScale): boolean {
@@ -77,23 +106,31 @@ function part(degree: number, energy: Energy, more: Partial<SongPart> = {}): Son
 	return { degree, energy, fill: 'none', openHats: false, drumsOut: 'kick', bassHold: false, answerStep: 1, ...more };
 }
 
-/** A roll: a form, a chord and an energy per slot, and the chain (A is the pattern showing) */
-export function rollSong(scale: KeyScale, r: Rng = Math.random): SongPlan {
+const MAJOR = [0, 4, 7], DOM7 = [0, 4, 7, 10];
+/** A borrowed major chord `shift` semitones above the key's root (degree the nearest step) */
+const borrowed = (shift: number, degree: number, quality = MAJOR): Partial<SongPart> => ({ shift, degree, quality });
+
+/** A roll: a form, a chord and an energy per slot, and the chain (A is the pattern showing).
+ * `drifting`: the Drift machine holds a chord, so a roll may colour the chords (its plates hold
+ * their 7ths and 9ths) */
+export function rollSong(scale: KeyScale, r: Rng = Math.random, opts: { drifting?: boolean } = {}): SongPlan {
 	const minor = isMinorScale(scale);
-	const form = pick(r, SONG_FORMS);
+	const form = pick(r, songForms(minor));
 	const step = (): 1 | -1 => (r() < 0.5 ? 1 : -1);
 	const fill = (): 'snare' | 'toms' => (r() < 0.5 ? 'snare' : 'toms');
+	// A chance that a roll of 0 never takes (the browser test's known roll stays as it was)
+	const chance = (p: number) => r() >= 1 - p;
 	// A full slot that isn't A: as A, an answer, or (some forms) a lift
-	const full = (degree: number, energies: Energy[]) => {
+	const full = (degree: number, energies: Energy[], more: Partial<SongPart> = {}) => {
 		const energy = pick(r, energies);
-		return part(degree, energy, { answerStep: step(), openHats: energy === 'answer' && r() < 0.3 });
+		return part(degree, energy, { answerStep: step(), openHats: energy === 'answer' && r() < 0.3, ...more });
 	};
+	const fillIn = (p: SongPart): SongPart => ({ ...p, fill: fill() });
 	let parts: SongPart[];
 	let chain: number[];
 	if (form === 'four') {
 		const [, b, c, d] = minor ? [0, 5, 2, 6] : [0, 4, 5, 3];
-		parts = [part(0, 'main'), full(b, ['main', 'answer']), full(c, ['main', 'answer', 'lift']),
-			{ ...full(d, ['main', 'answer']), fill: fill() }];
+		parts = [part(0, 'main'), full(b, ['main', 'answer']), full(c, ['main', 'answer', 'lift']), fillIn(full(d, ['main', 'answer']))];
 		chain = [0, 1, 2, 3];
 	} else if (form === 'two') {
 		const drumsOut = r() < 0.5 ? 'kick' : 'all';
@@ -106,14 +143,84 @@ export function rollSong(scale: KeyScale, r: Rng = Math.random): SongPlan {
 		parts = [part(0, 'main'), full(3, ['main', 'answer']), full(4, ['main', 'lift']),
 			part(4, 'answer', { answerStep: step(), fill: fill() })];
 		chain = [0, 0, 1, 0, 2, 1, 0, 3];
-	} else {
-		// One chord: a variation (an answer or a lift, open hats or a fill), a breakdown, a build
+	} else if (form === 'build') {
+		// One chord: a variation (an answer or a lift, open hats or a fill), a breakdown, a build.
+		// Three bars of breakdown and one of build, so the build comes once, just before the drop
+		// (until the maintainer's note after PR 170 it was C C D D: building up twice)
 		const b = full(0, ['answer', 'lift']);
 		const variation = r() < 0.5 ? { ...b, openHats: true } : { ...b, fill: fill() };
 		parts = [part(0, 'main'), variation, part(0, 'breakdown', { drumsOut: r() < 0.5 ? 'kick' : 'all', bassHold: r() < 0.5 }), part(0, 'build')];
-		chain = [0, 1, 0, 1, 2, 2, 3, 3];
+		chain = [0, 1, 0, 1, 2, 2, 2, 3];
+	} else if (form === 'doowop') {
+		// I vi IV V (i VI iv v), the fifties' loop, twice
+		parts = [part(0, 'main'), full(5, ['main', 'answer']), full(3, ['main', 'answer', 'lift']), fillIn(full(4, ['main', 'answer']))];
+		chain = [0, 1, 2, 3, 0, 1, 2, 3];
+	} else if (form === 'turnaround') {
+		// I vi ii V, or with secondary dominants I VI7 II7 V7; in minor i iv VII III round the fifths
+		if (minor) parts = [part(0, 'main'), full(3, ['main', 'answer']), full(6, ['main', 'answer', 'lift']), fillIn(full(2, ['main', 'answer']))];
+		else if (chance(0.5)) parts = [part(0, 'main'), full(5, ['main', 'answer'], borrowed(9, 5, DOM7)), full(1, ['main', 'answer'], borrowed(2, 1, DOM7)),
+			fillIn(full(4, ['main', 'answer'], { color: 'seventh' }))];
+		else parts = [part(0, 'main'), full(5, ['main', 'answer']), full(1, ['main', 'answer', 'lift']), fillIn(full(4, ['main', 'answer']))];
+		chain = [0, 1, 2, 3];
+	} else if (form === 'three') {
+		// I IV V IV, a loop groove, its IV and V sometimes syncopated: I IV V IV I IV V V
+		const push = chance(0.5);
+		parts = [part(0, 'main'), full(3, ['main', 'answer'], { push }), full(4, ['main', 'lift']), fillIn(part(4, 'answer', { answerStep: step(), push }))];
+		chain = [0, 1, 2, 1, 0, 1, 2, 3];
+	} else if (form === 'call') {
+		// A calls, B answers it (syncopated); then IV calls, the I answers, and V ends it
+		parts = [part(0, 'main'), part(0, 'answer', { answerStep: step(), push: true }), full(3, ['main', 'lift']),
+			fillIn(part(4, 'answer', { answerStep: step(), push: true }))];
+		chain = [0, 1, 0, 1, 2, 1, 2, 3];
+	} else if (form === 'aaba') {
+		// The 32-bar form in 8 bars: A (I vi) twice, the bridge (IV, lifted), A again ending on V
+		parts = [part(0, 'main'), full(5, ['main', 'answer']), part(3, 'lift'), fillIn(full(4, ['main', 'answer']))];
+		chain = [0, 1, 0, 1, 2, 2, 0, 3];
+	} else if (form === 'rondo') {
+		// A B A C A B A D: A comes round between the episodes (IV, vi lifted, V)
+		parts = [part(0, 'main'), full(3, ['main', 'answer']), part(5, 'lift'), fillIn(full(4, ['main', 'answer']))];
+		chain = [0, 1, 0, 2, 0, 1, 0, 3];
+	} else if (form === 'climax') {
+		// Climbing to the end: I, then IV answering, vi lifted three times, V lifted with a fill
+		parts = [part(0, 'main'), part(3, 'answer', { answerStep: step() }), part(5, 'lift'), part(4, 'lift', { fill: fill() })];
+		chain = [0, 0, 1, 1, 2, 2, 2, 3];
+	} else if (form === 'cadence') {
+		// I I IV IV I I ♭VI ♭VII: the borrowed chords land back on I (in minor VI VII i, the key's own)
+		parts = minor
+			? [part(0, 'main'), full(3, ['main', 'answer']), full(5, ['main', 'lift']), fillIn(full(6, ['main', 'answer']))]
+			: [part(0, 'main'), full(3, ['main', 'answer']), full(5, ['main', 'lift'], borrowed(8, 5)), fillIn(full(6, ['main', 'answer'], borrowed(10, 6)))];
+		chain = [0, 0, 1, 1, 0, 0, 2, 3];
+	} else if (form === 'canon') {
+		// Pachelbel's I V vi iii IV I IV V, iii played as I (they share two notes; four slots hold
+		// four chords): I V vi I IV I IV V, the V (D) with its fill both times
+		parts = [part(0, 'main'), full(3, ['main', 'answer']), full(5, ['main', 'answer', 'lift']), fillIn(full(4, ['main', 'answer']))];
+		chain = [0, 3, 2, 0, 1, 0, 1, 3];
+	} else if (form === 'rock') {
+		// I ♭VII IV, the mixolydian rock loop (major keys)
+		parts = [part(0, 'main'), full(6, ['main', 'answer'], borrowed(10, 6)), full(3, ['main', 'lift']), fillIn(full(3, ['answer']))];
+		chain = [0, 1, 2, 0, 0, 1, 2, 3];
+	} else if (form === 'andalusian') {
+		// i VII VI V, stepping down to a major V (borrowed from harmonic minor; minor keys)
+		parts = [part(0, 'main'), full(6, ['main', 'answer']), full(5, ['main', 'lift']), fillIn(full(4, ['main', 'answer'], borrowed(7, 4)))];
+		chain = [0, 1, 2, 3];
+	} else {
+		// minorloop: i v VI VII (Bm F#m G A; minor keys), twice
+		parts = [part(0, 'main'), full(4, ['main', 'answer']), full(5, ['main', 'answer', 'lift']), fillIn(full(6, ['main', 'answer']))];
+		chain = [0, 1, 2, 3, 0, 1, 2, 3];
 	}
-	return { form, minor, parts, chain: [...chain, ...emptyChain()].slice(0, emptyChain().length) };
+	// Lush: with Drift holding a chord, sometimes every chord coloured (maj9, m11, a V's sus4...)
+	const lush = !!opts.drifting && chance(0.4);
+	if (lush) parts = parts.map((p) => (p.shift != null || p.color ? p : { ...p, color: lushColor(p, harmonyScale(scale), r) }));
+	return { form, minor, parts, chain: [...chain, ...emptyChain()].slice(0, emptyChain().length), ...(lush ? { lush } : {}) };
+}
+
+// A lush chord: a V sometimes sus4, else a 9th or a 7th, or on a minor chord an 11th (on a major
+// one the 11th rubs against the 3rd); partPcs() falls back where the scale's 9th or 11th doesn't
+// make a chord with a name
+function lushColor(p: SongPart, steps: readonly number[], r: Rng): ChordColor {
+	if (p.degree === 4 && r() < 0.3) return 'sus4';
+	const minorChord = mod(steps[mod(p.degree + 2, 7)] - steps[p.degree], 12) === 3;
+	return pick(r, (minorChord ? ['ninth', 'ninth', 'seventh', 'eleventh'] : ['ninth', 'ninth', 'seventh']) as ChordColor[]);
 }
 
 // The plan END
@@ -169,6 +276,69 @@ export function chordName(degree: number, root: string, scale: KeyScale): string
 	return chordLabel(chordPcs(degree, root, scale), names).replace(/dim$/, '°');
 }
 
+const COLOR_STEPS: Record<ChordColor, number[]> = {
+	triad: [0, 2, 4], seventh: [0, 2, 4, 6], ninth: [0, 2, 4, 6, 8], eleventh: [0, 2, 4, 6, 8, 10], sus4: [0, 3, 4],
+};
+// The colours tried in turn when one doesn't make a named chord (a ♭9, a ♯4...)
+const FALLBACK: Record<ChordColor, ChordColor[]> = {
+	triad: ['triad'], seventh: ['seventh', 'triad'], ninth: ['ninth', 'seventh', 'triad'],
+	eleventh: ['eleventh', 'ninth', 'seventh', 'triad'], sus4: ['sus4', 'seventh', 'triad'],
+};
+
+/** A part's chord (pitch classes, its root first): the scale's triad on its degree in its
+ * colour, or a borrowed chord's notes */
+export function partPcs(p: Pick<SongPart, 'degree' | 'color' | 'shift' | 'quality'>, root: string, scale: KeyScale): number[] {
+	const r = NOTE_TO_SEMITONE[root] ?? 9;
+	if (p.shift != null) return (p.quality ?? MAJOR).map((i) => mod(r + p.shift! + i, 12));
+	const steps = harmonyScale(scale);
+	const names = plateSpelling([], 'sharp');
+	for (const c of FALLBACK[p.color ?? 'triad']) {
+		const pcs = COLOR_STEPS[c].map((k) => mod(r + steps[mod(p.degree + k, 7)], 12));
+		if (c === 'triad' || !chordLabel(pcs, names).includes('·')) return pcs;
+	}
+	return chordPcs(p.degree, root, scale);
+}
+
+/** A part's chord's name ("Fmaj9", "C", "Bb"); a borrowed ♭III, ♭VI or ♭VII in flats */
+export function partName(p: Pick<SongPart, 'degree' | 'color' | 'shift' | 'quality'>, root: string, scale: KeyScale): string {
+	if (p.shift == null && !p.color) return chordName(p.degree, root, scale);
+	const r = NOTE_TO_SEMITONE[root] ?? 9;
+	const flat = p.shift != null && [3, 8, 10].includes(mod(p.shift, 12));
+	const names = p.shift != null
+		? plateSpelling([], flat || keyPrefersFlats(root) ? 'flat' : 'sharp')
+		: plateSpelling(harmonyScale(scale).map((st) => r + st), keyPrefersFlats(root) ? 'flat' : 'sharp');
+	return chordLabel(partPcs(p, root, scale), names).replace(/dim$/, '°');
+}
+
+/** Pitches moved by `semis` semitones, the nearer way, or the other way when that keeps every
+ * one in range; one still out of it folded (a borrowed chord's move) */
+export function transposeBy(pitches: number[], semis: number, min: number, max: number): number[] {
+	const up = mod(semis, 12);
+	if (!up) return pitches.slice();
+	const near = up <= 6 ? up : up - 12;
+	const far = near > 0 ? near - 12 : near + 12;
+	const at = (hz: number, k: number) => hz * 2 ** (k / 12);
+	const fits = (k: number) => pitches.every((hz) => at(hz, k) >= min - 1e-6 && at(hz, k) <= max + 1e-6);
+	const k = fits(near) || !fits(far) ? near : far;
+	return pitches.map((hz) => foldIntoRange(at(hz, k), min, max));
+}
+
+/** A part's pads moved to its chord: along the scale, or a borrowed chord's semitones */
+function movePart(pitches: number[], p: SongPart, rootPc: number, steps: readonly number[], min: number, max: number): number[] {
+	return p.shift != null ? transposeBy(pitches, p.shift, min, max) : moveToChord(pitches, p.degree, rootPc, steps, min, max);
+}
+
+/** Syncopation: each hit on beat 2, 3 or 4 a sixteenth early, where that step is free (every
+ * list of the step's settings moves with it) */
+function anticipate(steps: boolean[], lists: unknown[][]) {
+	for (let i = 4; i < steps.length; i += 4) {
+		if (!steps[i] || steps[i - 1]) continue;
+		for (const l of lists) l[i - 1] = l[i];
+		steps[i - 1] = true;
+		steps[i] = false;
+	}
+}
+
 // Notes END
 
 // The parts START
@@ -210,7 +380,7 @@ function rhythmPart(a: RhythmTrack, p: SongPart, ctx: SongContext): RhythmTrack 
 	const t: RhythmTrack = {
 		...a, steps: [...a.steps], velocities: [...a.velocities], ratchets: [...a.ratchets], repeatNotes: [...a.repeatNotes],
 		accents: [...(a.accents ?? a.steps.map(() => false))], slides: [...(a.slides ?? a.steps.map(() => false))],
-		pitches: moveToChord(a.pitches, p.degree, rootPc, steps, min, max),
+		pitches: movePart(a.pitches, p, rootPc, steps, min, max),
 		...(a.waveforms ? { waveforms: [...a.waveforms] } : {}),
 		...(a.noise ? { noise: [...a.noise] } : {}),
 	};
@@ -229,7 +399,7 @@ function rhythmPart(a: RhythmTrack, p: SongPart, ctx: SongContext): RhythmTrack 
 		const second = lit().filter((i) => i >= half);
 		for (const i of second) t.pitches[i] = foldIntoRange(stepHz(t.pitches[i], p.answerStep, rootPc, steps), min, max);
 		const last = second[second.length - 1];
-		if (last != null) t.pitches[last] = nearestPcHz(chordPcs(p.degree, ctx.root, ctx.scale)[0], t.pitches[last], min, max);
+		if (last != null) t.pitches[last] = nearestPcHz(partPcs(p, ctx.root, ctx.scale)[0], t.pitches[last], min, max);
 	} else if (p.energy === 'lift') {
 		t.pitches = t.pitches.map((hz) => (hz * 2 <= max ? hz * 2 : hz));
 	} else if (p.energy === 'breakdown') {
@@ -243,6 +413,7 @@ function rhythmPart(a: RhythmTrack, p: SongPart, ctx: SongContext): RhythmTrack 
 		// Louder and louder across the bar (with VEL on, brighter too)
 		for (const i of lit()) t.velocities[i] = r05(0.25 + 0.75 * (i / Math.max(1, n - 1)));
 	}
+	if (p.push) anticipate(t.steps, [t.velocities, t.pitches, t.ratchets, t.repeatNotes, t.accents, t.slides, t.waveforms ?? [], t.noise ?? []]);
 	return t;
 }
 
@@ -253,12 +424,12 @@ function bassPart(a: BassTrack, p: SongPart, ctx: SongContext): BassTrack {
 	const n = a.steps.length;
 	const t: BassTrack = {
 		machine: 'bass', steps: [...a.steps], velocities: [...a.velocities], accents: [...a.accents], slides: [...a.slides], ties: [...a.ties],
-		pitches: moveToChord(a.pitches, p.degree, rootPc, steps, min, max),
+		pitches: movePart(a.pitches, p, rootPc, steps, min, max),
 	};
 	const first = a.steps.findIndex(Boolean);
 	if (first < 0) return t;
 	// The chord's root nearest A's first note
-	const root = nearestPcHz(chordPcs(p.degree, ctx.root, ctx.scale)[0], a.pitches[first], min, max);
+	const root = nearestPcHz(partPcs(p, ctx.root, ctx.scale)[0], a.pitches[first], min, max);
 	const plain = (on: (i: number) => boolean, vel: (i: number) => number, tie = false): BassTrack => ({
 		machine: 'bass',
 		steps: Array.from({ length: n }, (_, i) => on(i)),
@@ -271,6 +442,10 @@ function bassPart(a: BassTrack, p: SongPart, ctx: SongContext): BassTrack {
 	// A held note is soft: held all bar, it would be as loud as the full slots' bass
 	if (p.energy === 'breakdown') return p.bassHold ? plain((i) => i === 0, () => 0.4, true) : { ...t, steps: Array(n).fill(false) };
 	if (p.energy === 'build') return plain((i) => i % 2 === 0, (i) => r05(0.5 + 0.5 * (i / Math.max(1, n - 2))));
+	if (p.push) {
+		anticipate(t.steps, [t.velocities, t.pitches, t.accents, t.slides]);
+		t.ties = t.ties.map((tie, i) => tie && !!t.steps[i + 1]); // a tie only into a note
+	}
 	return t;
 }
 
@@ -373,7 +548,10 @@ export function songPulse(a: DriftPulse, plan: SongPlan, s: number, drifting: bo
 
 /** The plates that hold a chord: the plates whose notes are in it (none for a chord they share no note with) */
 export function chordPlates(degree: number, root: string, scale: KeyScale): boolean[] {
-	const pcs = new Set(chordPcs(degree, root, scale));
+	return platesFor(chordPcs(degree, root, scale), root, scale);
+}
+function platesFor(chord: number[], root: string, scale: KeyScale): boolean[] {
+	const pcs = new Set(chord);
 	return platePitchClasses(root, scale).slice(0, DRIFT_PLATES).map((pc) => pcs.has(pc));
 }
 
@@ -384,7 +562,7 @@ export function songDriftChords(plan: SongPlan, root: string, scale: KeyScale): 
 	return {
 		length: cells.length,
 		chords: Array.from({ length: DRIFT_MAX_BARS }, (_, b) => (b < cells.length
-			? chordPlates(plan.parts[cells[b]].degree, root, scale) : Array(DRIFT_PLATES).fill(false))),
+			? platesFor(partPcs(plan.parts[cells[b]], root, scale), root, scale) : Array(DRIFT_PLATES).fill(false))),
 	};
 }
 
@@ -393,8 +571,8 @@ export function songDriftChords(plan: SongPlan, root: string, scale: KeyScale): 
 /** What the roll made, for the caption and screen readers: "Four chords", and the chords per slot */
 export function songNames(plan: SongPlan, root: string, scale: KeyScale) {
 	return {
-		form: SONG_FORM_NAMES[plan.form],
-		chords: plan.parts.map((p) => chordName(p.degree, root, scale)),
+		form: (plan.minor && MINOR_NAMES[plan.form]) || SONG_FORM_NAMES[plan.form],
+		chords: plan.parts.map((p) => partName(p, root, scale)),
 		chain: plan.chain.filter((c): c is number => c != null).map((c) => 'ABCD'[c]).join(' '),
 	};
 }

@@ -6645,7 +6645,7 @@ test("the Song dice: B, C, D and the chain from the pattern showing (rolled firs
 	expect((await onPads(page)).length).toBeGreaterThan(0);
 	await expect(chainCell(page, 1)).toHaveAccessibleName('Chain cell 1: pattern A');
 	await expect(chainSwitch).toHaveAttribute('aria-checked', 'true');
-	await expect(caption).toHaveText(/^Song: (Four chords|Two chords|Blues|Build & drop)$/);
+	await expect(caption).toHaveText(/^Song: \S.+$/);
 	await expect(status).toHaveText(/^Song: .+; chain A( [ABCD]){3,7}$/);
 	// One undo step takes all of it back
 	await page.waitForTimeout(SETTLED);
@@ -6741,8 +6741,9 @@ test('the Song dice gives each pattern its own Pulse while Drift holds a chord (
 	const pulse = page.getByRole('group', { name: /^Drift pulse/ });
 	await expect(pulse.getByRole('radio', { name: /^Pulse off/ })).toHaveAttribute('aria-checked', 'true');
 	await page.waitForTimeout(SETTLED);
-	// Math.random 0.9: the last form, Build & drop (A B A B C C D D: C a breakdown, D a build)
-	await page.evaluate(() => { const w = window as any; w.__realRandom ??= Math.random; Math.random = () => 0.9; });
+	// Math.random 0.25: the fourth of A minor's 15 forms, Build & drop (A B A B C C C D: C a
+	// breakdown, D a build), not lush (that takes 0.6 or more)
+	await page.evaluate(() => { const w = window as any; w.__realRandom ??= Math.random; Math.random = () => 0.25; });
 	await page.locator('.mr-slots').getByRole('button', { name: 'Song dice' }).click();
 	await page.evaluate(() => { const w = window as any; Math.random = w.__realRandom; });
 	await expect(page.locator('.mr-cap')).toHaveText('Song: Build & drop');
@@ -6752,6 +6753,8 @@ test('the Song dice gives each pattern its own Pulse while Drift holds a chord (
 	await page.waitForTimeout(SETTLED);
 	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
 	expect(data.patterns.slots.map((slot: any) => slot.tracks.find((t: any) => t.machine === 'drift').pulseMode)).toEqual(['duck', 'duck', 'off', '1/16']);
+	// The build once, just before A comes round (it was C C D D, building up twice)
+	expect(data.patterns.chain).toEqual([0, 1, 0, 1, 2, 2, 2, 3]);
 	for (const [slot, mode] of [['C', /^Pulse off/], ['D', /a gate every step/]] as const) {
 		await slotButton(page, slot).click();
 		await expect(pulse.getByRole('radio', { name: mode })).toHaveAttribute('aria-checked', 'true');

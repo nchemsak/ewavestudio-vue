@@ -372,7 +372,7 @@ used them yet; the Play view shows the essentials and the break's use decides wh
 refactoring before the break (splitting `DrumSequencer.vue` waits for v3). If one of these turns
 out to be a no, it changes its item. Items 46–58, one PR each, in this order (55 and 57 only if
 there's time); item 46 was PR 163, item 47 PR 164, item 48 PR 165, item 49 PR 166, item 50 PR 167,
-item 51 PRs 168 and 169, item 52 PR 170.
+item 51 PRs 168 and 169, item 52 PR 170 (PR 171, more Song dice forms, an interjection before item 53).
 
 Next, in this order:
 
