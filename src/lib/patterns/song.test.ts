@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-	chordName, chordPlates, drumKind, harmonyScale, isMinorScale, makeSong, moveToChord, nearestPcHz, rollSong,
+	chordName, chordPlates, drumKind, partName, partPcs, songForms, transposeBy, harmonyScale, isMinorScale, makeSong, moveToChord, nearestPcHz, rollSong,
 	songDriftChords, songNames, songPulse, stepHz, SONG_FORMS, type SongContext, type SongPart, type SongPlan,
 } from './song';
 import { bassOf, driftOf, driftTrackFrom, drumRowsOf, rhythmOf, slotFromLane, type DriftPulse, type PatternSlot } from './slots';
@@ -112,7 +112,7 @@ describe('the Song dice: notes', () => {
 describe('the Song dice: a roll', () => {
 	it('picks every form, a chord and energy per slot, and a chain that starts on A', () => {
 		const forms = new Set<string>();
-		for (let seed = 1; seed <= 500; seed++) {
+		for (let seed = 1; seed <= 2000; seed++) {
 			const minor = seed % 2 === 0;
 			const p = rollSong(minor ? 'naturalMinor' : 'major', seededRandom(seed));
 			forms.add(p.form);
@@ -135,10 +135,41 @@ describe('the Song dice: a roll', () => {
 			}
 			if (p.form === 'build') {
 				expect(p.parts.map((x) => x.energy).slice(2)).toEqual(['breakdown', 'build']);
-				expect(p.chain).toEqual([0, 1, 0, 1, 2, 2, 3, 3]);
+				expect(p.chain).toEqual([0, 1, 0, 1, 2, 2, 2, 3]); // the build once, at the end
 			}
 		}
 		expect([...forms].sort()).toEqual([...SONG_FORMS].sort());
+	});
+
+	it('rolls only the forms of its mode, and "four" first (the browser test\'s roll of 0)', () => {
+		expect(songForms(false)).not.toContain('andalusian');
+		expect(songForms(false)).toContain('rock');
+		expect(songForms(true)).not.toContain('rock');
+		expect(songForms(true)).toContain('minorloop');
+		expect(rollSong('major', () => 0).form).toBe('four');
+		expect(rollSong('major', () => 0).parts.some((p) => p.color || p.push || p.shift != null)).toBe(false);
+		for (let seed = 1; seed <= 300; seed++) {
+			expect(rollSong('major', seededRandom(seed)).form).not.toMatch(/andalusian|minorloop/);
+			expect(rollSong('naturalMinor', seededRandom(seed)).form).not.toBe('rock');
+		}
+	});
+
+	it('builds up only once: no build in the chain but its last cell', () => {
+		for (let seed = 1; seed <= 2000; seed++) {
+			const p = rollSong(seed % 2 ? 'major' : 'naturalMinor', seededRandom(seed));
+			const cells = p.chain.filter((c) => c != null) as number[];
+			cells.slice(0, -1).forEach((c) => expect(p.parts[c].energy).not.toBe('build'));
+		}
+	});
+
+	it('colours the chords only while Drift holds a chord', () => {
+		let lush = 0;
+		for (let seed = 1; seed <= 300; seed++) {
+			expect(rollSong('major', seededRandom(seed)).lush).toBeUndefined();
+			const p = rollSong('major', seededRandom(seed), { drifting: true });
+			if (p.lush) { lush++; expect(p.parts.every((x) => x.color || x.shift != null)).toBe(true); }
+		}
+		expect(lush).toBeGreaterThan(50);
 	});
 
 	it('the same seed rolls the same song', () => {
@@ -157,6 +188,43 @@ describe('the Song dice: a roll', () => {
 		const eight = songDriftChords(plan([{}, { degree: 3 }, {}, {}], [0, 1, 0, 1, 2, 3, 2, 3]), 'A', 'naturalMinor');
 		expect(eight.length).toBe(8);
 		expect(eight.chords[1]).toEqual(chordPlates(3, 'A', 'naturalMinor'));
+	});
+});
+
+describe('the Song dice: borrowed and coloured chords', () => {
+	it('names and spells them', () => {
+		const ex = (more: Partial<SongPart>) => ({ degree: 0, ...more });
+		expect(partName(ex({ shift: 8, degree: 5, quality: [0, 4, 7] }), 'C', 'major')).toBe('Ab');
+		expect(partName(ex({ shift: 10, degree: 6, quality: [0, 4, 7] }), 'C', 'major')).toBe('Bb');
+		expect(partName(ex({ shift: 9, degree: 5, quality: [0, 4, 7, 10] }), 'C', 'major')).toBe('A7');
+		expect(partName(ex({ shift: 7, degree: 4, quality: [0, 4, 7] }), 'A', 'naturalMinor')).toBe('E');
+		expect(partName(ex({ color: 'ninth' }), 'C', 'major')).toBe('Cmaj9');
+		expect(partName(ex({ degree: 4, color: 'seventh' }), 'C', 'major')).toBe('G7');
+		expect(partName(ex({ degree: 1, color: 'eleventh' }), 'C', 'major')).toBe('Dm11');
+		expect(partName(ex({ degree: 4, color: 'sus4' }), 'C', 'major')).toBe('Gsus4');
+		// iii's ♭9 makes no named chord: back to its 7th
+		expect(partName(ex({ degree: 2, color: 'ninth' }), 'C', 'major')).toBe('Em7');
+		expect(partPcs(ex({ shift: 8, degree: 5, quality: [0, 4, 7] }), 'C', 'major')).toEqual([8, 0, 3]);
+	});
+
+	it('moves the parts by semitones for a borrowed chord, the nearer way', () => {
+		const up = transposeBy([220], 2, 100, 2000)[0];
+		expect(Math.round(freqToMidiExact(up))).toBe(59);
+		const down = transposeBy([220], 10, 100, 2000)[0]; // ♭VII: two down
+		expect(Math.round(freqToMidiExact(down))).toBe(55);
+		// The other way when the nearer leaves the range
+		expect(Math.round(freqToMidiExact(transposeBy([110], 10, 100, 2000)[0]))).toBe(55);
+		const song = makeSong(source(), plan([{}, { degree: 5, shift: 8, quality: [0, 4, 7] }, {}, {}]), ctx('C', 'major'));
+		expect(Math.round(freqToMidiExact(rhythmOf(song[1])!.pitches[0]))).toBe(53); // A3 four down: F3
+		const d = songDriftChords(plan([{}, { degree: 5, shift: 8, quality: [0, 4, 7] }, {}, {}]), 'C', 'major');
+		expect(d.chords[1].some(Boolean)).toBe(true); // the plates it shares (C, Eb isn't a plate)
+	});
+
+	it('pushes the hits on beats 2–4 a sixteenth early', () => {
+		const song = makeSong(source(), plan([{}, { push: true }, {}, {}]), ctx());
+		expect(on(rhythmOf(song[1])!.steps)).toEqual([0, 3, 7, 11]);
+		expect(on(bassOf(song[1])!.steps)).toEqual([0, 7]);
+		expect(rhythmOf(song[1])!.pitches[3]).toBe(rhythmOf(song[0])!.pitches[4]);
 	});
 });
 

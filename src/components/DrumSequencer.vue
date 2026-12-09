@@ -3535,9 +3535,9 @@ function rollSongDice(track = true) {
 		drums.rows = drumRowsFrom(randomDrumPattern(Math.random, drumSlotKinds()), n);
 	}
 	const root = melodyUi.keyRoot, scale = melodyUi.keyScale as KeyScale;
-	const plan = rollSong(scale);
-	const a = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
 	const drifting = driftHasNotes(drift.chords, drift.length);
+	const plan = rollSong(scale, Math.random, { drifting });
+	const a = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
 	patternSlots.value = makeSong(a, plan, {
 		root, scale, n, padRange: [MIN_PAD_HZ, MAX_PAD_HZ],
 		drumKinds: drumSlotKinds(),

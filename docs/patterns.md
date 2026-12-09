@@ -112,7 +112,49 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   - **Blues**: A A B A C B A D, I I IV I V IV I V (the 12-bar's moves in 8 cells), D the
     turnaround (V, an answer with a fill).
   - **Build & drop**: one chord; B a variation (an answer or a lift, with open hats or a fill), C
-    a breakdown, D a build, A B A B C C D D, the drop A coming round.
+    a breakdown, D a build, **A B A B C C C D**, the drop A coming round. Until PR 171 it was
+    A B A B C C D D, which built up twice (the maintainer: "It should only do that 1x at the
+    end"); now three bars of breakdown and one of build.
+  - **Twelve more since PR 171** (the maintainer's list after PR 170: "I get the same few over
+    and over"). Each D leads back to A, with a fill or a build:
+    - **Doo-wop**: I vi IV V (i VI iv v), A B C D A B C D.
+    - **Turnaround**: I vi ii V, or half the time in a major key with secondary dominants,
+      I VI7 II7 V7 (C A7 D7 G7); in minor i iv VII III round the fifths. A B C D.
+    - **Three chords** (a loop groove): I IV V, A B C B A B C D, D the V again with a fill;
+      half the time B and D syncopated (`push`).
+    - **Call & response**: A calls, B answers it on the same chord (pushed), C (IV) calls, D (V)
+      answers with a fill; A B A B C B C D.
+    - **AABA** (the 32-bar form in 8 bars): A = I, B = vi, C the bridge (IV, a lift), D = V with
+      a fill; A B A B C C A D.
+    - **Rondo**: A B A C A B A D, A coming round between the episodes (IV, vi lifted, V).
+    - **Climax** (terminally climactic: climbing to the end): I, IV answering, vi lifted, V
+      lifted with a fill; A A B B C C C D.
+    - **♭VI ♭VII I**: I I IV IV I I ♭VI ♭VII (C C F F C C Ab Bb), the borrowed chords landing
+      on A; in minor it is the key's own VI VII i, named "VI VII i".
+    - **Canon** (Pachelbel's I V vi iii IV I IV V, iii played as I: four slots hold four chords,
+      and iii and I share two notes): A = I, B = IV, C = vi, D = V with a fill; A D C A B A B D.
+    - **Rock** (major keys only): I ♭VII IV (C Bb F), A B C A A B C D.
+    - **Andalusian** (minor keys only): i VII VI V, V a major chord (E in A minor, from harmonic
+      minor); A B C D.
+    - **Minor loop** (minor keys only): i v VI VII (Am Em F G), A B C D A B C D.
+    `songForms(minor)` lists a key's forms; `'four'` stays first (the browser test's roll of 0).
+  - **Borrowed chords** (`shift`, `quality` on a part): a chord from outside the key (♭VI,
+    ♭VII, a secondary dominant, the Andalusian V). The Synth and Bass move by `shift` semitones,
+    the nearer way (the other if that keeps every pad in range; `transposeBy()`), not along the
+    scale; the answer and the bass's held note end on its root; Drift's plates hold the notes
+    they share with it; its name is spelled in flats for ♭III, ♭VI and ♭VII (`partName()`).
+  - **Syncopation** (`push`): the Synth's and Bass's hits on beats 2, 3 and 4 a sixteenth early
+    where that step is free (each step's settings move with it; a Bass tie only into a note).
+  - **Lush** (`color`, the plan's `lush`): **while Drift holds a chord**, 40 % of rolls colour
+    every chord that isn't borrowed: a 9th or a 7th, on a minor chord sometimes an 11th, a V
+    sometimes sus4 (Cmaj9 Am9 Fmaj9 G9). The colour is the scale's own notes; one that makes no
+    named chord (iii's ♭9) falls back to the 7th, then the triad (`partPcs()`). It changes only
+    Drift's plates (the notes it holds) and the names: the Synth and Bass play as before.
+  - **Not done**, from the same list: **through-composed** (every bar new) needs more than four
+    slots; Pachelbel's five chords and an I VI II V with a vi too likewise (Canon plays iii as I);
+    **rotations** of a loop (vi IV I V) are Four chords, since A (the pattern showing) is always
+    the key's I; **maj9, m11 and 13sus4 on the Synth and Bass** (their pads move, they don't
+    stack chords): only Drift's plates hold a chord's colour, and only six of them.
   The chords are steps of the scale above the key's root (`degree`); a minor scale is one whose
   third is minor (`isMinorScale()`: Minor, Minor pentatonic, Dorian). The chords are built on
   the Melody Maker's scale when it has seven notes, else on major or natural minor
@@ -149,7 +191,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   Build & drop: A coming round after the breakdown) the full slots, **A** among them, **Duck**
   (pumping), unless A has a Pulse of its own already, which they keep. Its Depth is A's knob's
   (70 % if it's at 0). In Four chords and Blues, or while Drift holds nothing, every slot keeps
-  A's. A's new Pulse loads with the roll (one undo step, as the rest).
+  A's (the forms since PR 171 too: none has a breakdown). A's new Pulse loads with the roll (one undo step, as the rest).
 - **The caption** (MachineRail's `songNote`): "Song: Four chords" in the LEDs' colour for 4 s in
   Pattern's place; where the caption has no room (the rail's patterns under 350 px wide: beside
   the transport, a phone held upright) a bubble over the row. A screen reader hears "Song: Four
@@ -159,8 +201,9 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   the caption is hidden and the slot caps share what's left (about 21 px at 720; the row ran 7 px
   over its edge there before the dice). The rail is the size it was at every width.
 - Desktop only: phone mode has no slots yet. Analytics `song_dice` (with `form`).
-- Unit tests (`song.test.ts`: notes moved along the scale, the chords' names and plates, 500
-  rolls, each energy, a fill, empty machines, pads kept in range over 200 rolls). A browser test:
+- Unit tests (`song.test.ts`: notes moved along the scale, the chords' names and plates, 2000
+  rolls (every form, only its mode's; a build only in the chain's last cell), borrowed and
+  coloured chords' names and moves, a push, lush only while Drift holds a chord, each energy, a fill, empty machines, pads kept in range over 200 rolls). A browser test:
   an empty pattern rolled (every slot filled, the chain on, the caption, the status), one undo
   step back to nothing; a known Four chords roll (`Math.random` 0) in the project file (the
   Synth and Bass moved, D's fill, Drift's bars); playing (Drift's chord with each cell); rolled
