@@ -10200,7 +10200,7 @@ test('the Drift machine plays: held notes carry over the bar line, fade out over
 	await page.waitForTimeout(1800);
 	expect(await page.evaluate(() => (window as any).__swingOver(500) as Promise<number>)).toBeLessThan(0.002);
 
-	// Stopped, the swarm's screen plays the bar's chord
+	// Stopped, the Chord keyboard plays the bar's chord (and a click on the swarm's screen)
 	await page.getByRole('button', { name: 'Hear Asus2', exact: true }).click();
 	expect(await page.evaluate(() => (window as any).__peakOver(800) as Promise<number>)).toBeGreaterThan(0.02);
 });
@@ -10458,7 +10458,7 @@ test('item 37: Drift\'s Depth knobs stay put, Swell has no Rate, its presets pla
 	await page.waitForTimeout(SETTLED);
 
 	// Stopped, a progression, a sound and their dice play nothing (no other machine's preset
-	// does); the swarm's screen still plays the bar's chord
+	// does); the Chord keyboard still plays the bar's chord
 	const silentAfter = async (click: () => Promise<void>) => {
 		await click();
 		expect(await page.evaluate(() => (window as any).__swingOver(900) as Promise<number>)).toBeLessThan(0.002);
@@ -10593,7 +10593,7 @@ test('Drift\'s Motion in the export: Sweep opens and closes the filter every cyc
 	for (const bar of [1, 2, 3]) expect(opened(swell, bar)).toBeGreaterThan(opened(plain, bar) * 1.3);
 });
 
-test('Drift\'s Pulse: its keys and Depth in the knob card, saved, one undo step each', async ({ page }) => {
+test('Drift\'s Pulse: its keys and Depth under its screen in Movement, saved, one undo step each', async ({ page }) => {
 	await page.getByRole('button', { name: 'Show Drift' }).click();
 	const pulse = page.getByRole('group', { name: 'Drift pulse' });
 	await expect(pulse.getByRole('radio')).toHaveText(['Off', '1/4', '1/8', '1/16', '1/32', 'Duck']);
@@ -10712,8 +10712,8 @@ test('Pulse per pattern (item 40): the keys and Depth edit the pattern showing, 
 	const key = (name: RegExp) => pulse.getByRole('radio', { name });
 	const depth = page.getByRole('slider', { name: 'Pulse depth' });
 	const gate = /a gate every beat/, duck = /^Pulse: Duck/, off = /^Pulse off/;
-	// The caption names the pattern it edits
-	await expect(pulse.locator('.df-kcap')).toHaveText('Pulse · A');
+	// Its screen's title names the pattern it edits
+	await expect(pulse.locator('.df-ptitle')).toHaveText('Pulse · A');
 	await expect(pulse).toHaveAccessibleName('Drift pulse, pattern A');
 	await page.waitForTimeout(SETTLED);
 	// A: a gate every beat
@@ -10721,7 +10721,7 @@ test('Pulse per pattern (item 40): the keys and Depth edit the pattern showing, 
 	await page.waitForTimeout(SETTLED);
 	// B, never used: Off, the Depth where it was; Duck at 65 % there
 	await slotButton(page, 'B').click();
-	await expect(pulse.locator('.df-kcap')).toHaveText('Pulse · B');
+	await expect(pulse.locator('.df-ptitle')).toHaveText('Pulse · B');
 	await expect(key(off)).toHaveAttribute('aria-checked', 'true');
 	await expect(depth).toHaveAttribute('aria-valuetext', '70%');
 	await key(duck).click();
@@ -10736,7 +10736,7 @@ test('Pulse per pattern (item 40): the keys and Depth edit the pattern showing, 
 	await page.waitForTimeout(SETTLED);
 	await page.locator('.mr-copy').click();
 	await slotButton(page, 'C').click();
-	await expect(pulse.locator('.df-kcap')).toHaveText('Pulse · C');
+	await expect(pulse.locator('.df-ptitle')).toHaveText('Pulse · C');
 	await expect(key(gate)).toHaveAttribute('aria-checked', 'true');
 	await page.waitForTimeout(SETTLED);
 	// Saved, each slot its own (C showing: Drift's own is C's)
@@ -10832,7 +10832,7 @@ test('Drift\'s Drops live (item 39): a Spin a bar from Play, resting before each
 	expect(fine.filter((l) => l < 0.002).length).toBeLessThan(3);
 });
 
-test('Drift\'s Octave and Voicing: keys beside In bars, saved, one undo step; the export (audio and MIDI) plays the chord as voiced', async ({ page }) => {
+test('Drift\'s Octave and Voicing: keys under the Chord keyboard, saved, one undo step; the export (audio and MIDI) plays the chord as voiced', async ({ page }) => {
 	await page.getByRole('button', { name: 'Show Drift' }).click();
 	const chord = page.getByRole('group', { name: 'Drift chord' });
 	await expect(chord.getByRole('radiogroup', { name: 'Drift octave' }).getByRole('radio')).toHaveText(['−1', '0', '+1']);
@@ -10998,32 +10998,35 @@ test('item 43: Drift\'s Strike and Lift play in both engines: a struck bar start
 	expect(a4[0] - t0).toBeCloseTo(2.4, 1); // bar 4, an octave up
 });
 
-test('Drift\'s Wave ↔ particle: a mini knob and Fine | Drops under the swarm\'s screen, saved, one undo step; the lines turn to dots', async ({ page }) => {
+test('Drift\'s Wave ↔ particle: a mini knob and Fine | Drops under the swarm\'s screen, Drops\' keys only with Drops; saved, one undo step; the lines turn to dots', async ({ page }) => {
 	await page.getByRole('button', { name: 'Show Drift' }).click();
 	const group = page.getByRole('group', { name: 'Drift wave or particle' });
 	await expect(group.getByRole('radio')).toHaveText(['Fine', 'Drops']);
 	await expect(group.getByRole('radio', { name: 'Fine' })).toHaveAttribute('aria-checked', 'true');
 	const knob = page.getByRole('slider', { name: 'Particle' });
 	await expect(knob).toHaveAttribute('aria-valuetext', 'Off: a wave');
-	// The knob card is the size it was
-	const card = await page.locator('.df-knobcard').boundingBox();
+	// Drops' runs (item 39) are shown only while Drops is picked (item 52): a line of help in
+	// their place, the swarm's card and screen the same size with either
+	const drops = page.getByRole('group', { name: 'Drift drops' });
+	await expect(drops).toHaveCount(0);
+	await expect(page.locator('.df-swarm .df-hint')).toHaveText('Turn Particle up to break the chord into grains');
+	const card = await page.locator('.df-swarm').boundingBox();
+	const screen = await page.locator('.df-swarm .df-big').boundingBox();
 	await pick(page.getByRole('group', { name: 'Pattern presets · Drift', exact: true }), 'Rise');
 	await page.waitForTimeout(SETTLED);
 	await expect(page.locator('.df-line').first()).not.toHaveAttribute('style', /dasharray/);
 	await knob.focus();
 	for (let i = 0; i < 5; i++) await page.keyboard.press('Shift+ArrowUp');
 	await page.waitForTimeout(SETTLED);
+	await expect(page.locator('.df-swarm .df-hint')).toHaveText('Fine: soft grains, many a second');
 	await group.getByRole('radio', { name: 'Drops' }).click();
 	await page.waitForTimeout(SETTLED);
 	await expect(page.locator('.df-line').first()).toHaveAttribute('style', /dasharray/);
-	// Drops' runs (item 39): shapes and lengths under it, pressable with Drops only, the screen the
-	// height it was with Fine
-	const drops = page.getByRole('group', { name: 'Drift drops' });
+	await expect(page.locator('.df-swarm .df-hint')).toHaveCount(0);
 	const shape = drops.getByRole('radiogroup', { name: 'Drops shape' }).getByRole('radio');
 	const every = drops.getByRole('radiogroup', { name: 'Drops run, every' }).getByRole('radio');
 	await expect(shape).toHaveText(['Spin', 'Bounce', 'Rise']);
 	await expect(every).toHaveText(['1', '2', '4', 'Chord']);
-	await expect(shape.nth(0)).toBeEnabled();
 	await expect(drops.getByRole('radio', { name: 'Spin' })).toHaveAttribute('aria-checked', 'true');
 	await expect(drops.getByRole('radio', { name: 'A run every 2 bars' })).toHaveAttribute('aria-checked', 'true');
 	await drops.getByRole('radio', { name: 'Bounce' }).click();
@@ -11032,19 +11035,135 @@ test('Drift\'s Wave ↔ particle: a mini knob and Fine | Drops under the swarm\'
 	await page.waitForTimeout(SETTLED);
 	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
 	expect(data.drift.sound).toMatchObject({ particle: 0.5, grain: 'drops', spinShape: 'bounce', spinLength: 'chord' });
-	expect(await page.locator('.df-knobcard').boundingBox()).toEqual(card);
-	const screen = await page.locator('.df-screen').boundingBox();
+	expect(await page.locator('.df-swarm').boundingBox()).toEqual(card);
+	expect(await page.locator('.df-swarm .df-big').boundingBox()).toEqual(screen);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(drops.getByRole('radio', { name: 'A run every 2 bars' })).toHaveAttribute('aria-checked', 'true');
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(drops.getByRole('radio', { name: 'Spin' })).toHaveAttribute('aria-checked', 'true');
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(group.getByRole('radio', { name: 'Fine' })).toHaveAttribute('aria-checked', 'true');
-	await expect(shape.nth(0)).toBeDisabled();
-	await expect(every.nth(3)).toBeDisabled();
-	expect(await page.locator('.df-screen').boundingBox()).toEqual(screen);
+	await expect(drops).toHaveCount(0);
+	expect(await page.locator('.df-swarm .df-big').boundingBox()).toEqual(screen);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(knob).toHaveAttribute('aria-valuetext', 'Off: a wave');
+});
+
+// Item 52: Drift's Sound section from the Synth's cards' parts (option C of three mockups): the
+// fades on the swarm's screen, a keyboard of the chord, Pulse's screen
+test('item 52: Drift\'s fades dragged on the swarm\'s screen (9 bars spaced by the square root), one undo step a drag; a click away from the grips plays the chord', async ({ page }) => {
+	await page.setViewportSize({ width: 1600, height: 1000 });
+	await page.getByRole('button', { name: 'Show Drift' }).click();
+	const plates = page.getByRole('group', { name: /^Plates, bar / });
+	for (const n of ['A', 'C', 'E']) await plates.getByRole('button', { name: new RegExp(`^${n} \\(`) }).click();
+	const screen = page.locator('.df-swarm .df-big');
+	const attack = page.getByRole('slider', { name: 'Attack' }), release = page.getByRole('slider', { name: 'Release' });
+	await expect(attack).toHaveAttribute('aria-valuetext', '1 bar');
+	await expect(release).toHaveAttribute('aria-valuetext', '1 bar');
+	await expect(screen.locator('.sp-title small')).toContainText('in 1 bar · out 1 bar');
+	await page.waitForTimeout(SETTLED);
+	// The grips: the peak at Attack, the end at Attack + a bar + Release, on a ruler of 9 bars
+	// spaced by the square root (as the Envelope card spaces time): 1 bar a third of the way, 3
+	// bars 58 %
+	const box = (await screen.boundingBox())!;
+	const grips = screen.locator('.sp-handle');
+	await expect(grips).toHaveCount(2);
+	const at = async (i: number) => { const g = (await grips.nth(i).boundingBox())!; return { x: g.x + g.width / 2, y: g.y + g.height / 2 }; };
+	expect(((await at(0)).x - box.x) / box.width).toBeCloseTo(Math.sqrt(1 / 9), 2);
+	expect(((await at(1)).x - box.x) / box.width).toBeCloseTo(Math.sqrt(3 / 9), 2);
+	const drag = async (i: number, bars: number) => {
+		const from = await at(i);
+		await page.mouse.move(from.x, from.y);
+		await page.mouse.down();
+		await page.mouse.move(box.x + Math.sqrt(bars / 9) * box.width, from.y, { steps: 6 });
+		await page.mouse.up();
+		await page.waitForTimeout(SETTLED);
+	};
+	// Attack to 2 bars; then the end to 6 bars (2 + 1 + Release 3)
+	await drag(0, 2);
+	await expect(attack).toHaveAttribute('aria-valuetext', '2 bars');
+	await expect(release).toHaveAttribute('aria-valuetext', '1 bar');
+	await drag(1, 6);
+	await expect(release).toHaveAttribute('aria-valuetext', '3 bars');
+	await expect(screen.locator('.sp-title small')).toContainText('in 2 bars · out 3 bars');
+	expect(((await at(1)).x - box.x) / box.width).toBeCloseTo(Math.sqrt(6 / 9), 2);
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	expect(data.drift.sound).toMatchObject({ attack: 2, release: 3 });
+	// One undo step a drag
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(release).toHaveAttribute('aria-valuetext', '1 bar');
+	await expect(attack).toHaveAttribute('aria-valuetext', '2 bars');
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(attack).toHaveAttribute('aria-valuetext', '1 bar');
+	// A click away from the grips changes nothing and plays the bar's chord (stopped)
+	await page.mouse.click(box.x + box.width * 0.85, box.y + box.height * 0.5);
+	expect(await page.evaluate(() => (window as any).__peakOver(800) as Promise<number>)).toBeGreaterThan(0.02);
+	await expect(attack).toHaveAttribute('aria-valuetext', '1 bar');
+	await expect(release).toHaveAttribute('aria-valuetext', '1 bar');
+	// and makes no undo step: Redo still brings both drags back
+	await page.waitForTimeout(SETTLED);
+	await page.getByRole('button', { name: 'Redo', exact: true }).click();
+	await page.getByRole('button', { name: 'Redo', exact: true }).click();
+	await expect(attack).toHaveAttribute('aria-valuetext', '2 bars');
+	await expect(release).toHaveAttribute('aria-valuetext', '3 bars');
+});
+
+test('item 52: Drift\'s Chord keyboard lights and names the voiced notes (upright from 1200 px, across under it) and plays them; Pulse\'s screen draws its gate or duck over a bar', async ({ page }) => {
+	await page.setViewportSize({ width: 1600, height: 1000 });
+	await page.getByRole('button', { name: 'Show Drift' }).click();
+	const chord = page.getByRole('group', { name: 'Drift chord' });
+	await expect(chord.getByRole('button', { name: 'Nothing held in this bar' })).toBeVisible();
+	await expect(chord.locator('.df-kname')).toHaveCount(0);
+	const plates = page.getByRole('group', { name: /^Plates, bar / });
+	for (const n of ['A', 'C', 'E']) await plates.getByRole('button', { name: new RegExp(`^${n} \\(`) }).click();
+	// A minor, close: A3 C4 E4, lit and named, low to high
+	const names = chord.locator('.df-kname.df-kup');
+	await expect(names).toHaveText(['A3', 'C4', 'E4']);
+	await expect(chord.locator('svg.df-kup rect[style]')).toHaveCount(3);
+	await expect(chord.locator('.sp-title.df-kup')).toHaveText(/^ChordAmclose$/i);
+	// Low root: A2 under it; an octave up, each an octave higher
+	await chord.getByRole('radio', { name: 'Low root' }).click();
+	await expect(names).toHaveText(['A2', 'A3', 'C4', 'E4']);
+	await chord.getByRole('radio', { name: 'Octave up' }).click();
+	await expect(names).toHaveText(['A3', 'A4', 'C5', 'E5']);
+	await expect(chord.locator('.sp-title.df-kup small').nth(1)).toHaveText('low root · +1 oct');
+	// Each name beside its key, none over another
+	const tops = await names.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [r.top, r.bottom]));
+	for (let i = 1; i < tops.length; i++) expect(tops[i][1]).toBeLessThanOrEqual(tops[i - 1][0] + 0.5);
+	// The keyboard plays the chord (stopped)
+	await chord.getByRole('button', { name: 'Hear Am', exact: true }).click();
+	expect(await page.evaluate(() => (window as any).__peakOver(800) as Promise<number>)).toBeGreaterThan(0.02);
+	// Under 1200 px, where the column is short: the keyboard across, the same names
+	await page.setViewportSize({ width: 1024, height: 900 });
+	await expect(names.first()).toBeHidden();
+	await expect(chord.locator('.df-kname.df-kacross')).toHaveText(['A3', 'A4', 'C5', 'E5']);
+	await expect(chord.locator('.df-kname.df-kacross').first()).toBeVisible();
+	const lefts = await chord.locator('.df-kname.df-kacross').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right]));
+	for (let i = 1; i < lefts.length; i++) expect(lefts[i][0]).toBeGreaterThanOrEqual(lefts[i - 1][1] - 0.5);
+	await page.setViewportSize({ width: 1600, height: 1000 });
+
+	// Pulse's screen: Off a flat line at the top; a 1/8 gate down and up 8 times; Duck at slot 1's
+	// hits (every beat with nothing on it), its steps lit
+	const pulse = page.getByRole('group', { name: /^Drift pulse/ });
+	const line = pulse.locator('.df-pline'), read = pulse.locator('.df-pread');
+	const ys = async () => [...new Set(((await line.getAttribute('d')) ?? '').match(/-?\d+(\.\d+)?/g)!.filter((_, i) => i % 2 === 1))];
+	await expect(read).toHaveText('off: the chords held');
+	expect(await ys()).toEqual(['6.0']);
+	await expect(pulse.locator('.df-tick')).toHaveCount(16);
+	await pulse.getByRole('radio', { name: /every 1\/8/ }).click();
+	await expect(read).toHaveText('1/8 gate · 70%');
+	expect((await ys()).length).toBe(2);
+	expect(((await line.getAttribute('d'))!.match(/ L[\d.]+ 6\.0 L[\d.]+ (?!6\.0)/g) ?? []).length).toBe(8);
+	await expect(pulse.locator('.df-tick.on')).toHaveCount(0);
+	await pulse.getByRole('radio', { name: /^Pulse: Duck/ }).click();
+	await expect(read).toHaveText('duck at slot 1 · 70%');
+	await expect(pulse.locator('.df-tick.on')).toHaveCount(4);
+	// Depth 0 is flat again
+	const depth = page.getByRole('slider', { name: 'Pulse depth' });
+	await depth.focus();
+	await page.keyboard.press('Home');
+	await expect(read).toHaveText('duck at slot 1 · 0%');
+	expect(await ys()).toEqual(['6.0']);
 });
 
 test('Drift\'s Wave ↔ particle in the export: 0 a steady chord, Fine a steady shimmer, Drops in runs on the bars, about as loud; the stems still add up', async ({ page }) => {

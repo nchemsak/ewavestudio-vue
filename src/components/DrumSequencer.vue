@@ -58,7 +58,7 @@
 					</div>
 				</div>
 				<div v-else-if="driftChosen" class="pl-drift-sound" :class="{ 'pv-page pv-drift': playActive }">
-					<DriftSound compact :play="playActive" :drift="drift" :notes="driftNotes" :bar="driftPick" :chord="driftLabels[driftPick] ?? ''"
+					<DriftSoundPage :play="playActive" :drift="drift" :notes="driftNotes" :bar="driftPick" :chord="driftLabels[driftPick] ?? ''"
 						@preview="previewDrift()">
 						<template #mix>
 							<div class="df-kgroup pl-dfmix" role="group" aria-label="Drift mix">
@@ -72,7 +72,7 @@
 								</div>
 							</div>
 						</template>
-					</DriftSound>
+					</DriftSoundPage>
 				</div>
 				<div v-else-if="drumsChosen" class="pl-drum-sound" :class="{ 'pv-page pv-drums': playActive }">
 					<DrumSound compact :drums="drums" :kit="drumKit" :picked="drumPick" :playing="isPlaying"
@@ -550,10 +550,11 @@
 				</div>
 				<!-- The Drums machine's: a card per slot, and the Sounds shelf beside the pedals. Kept
 					 mounted (v-show) so MIDI learn sees its knobs -->
-				<!-- The Drift machine's: the X/Y pad, the swarm's screen, its knobs. Kept mounted (v-show) so
-					 MIDI learn sees its knobs -->
+				<!-- The Drift machine's (item 52): Swarm, Chord, Movement. Kept mounted (v-show) so MIDI learn
+					 sees its knobs -->
 				<DriftSound v-show="driftChosen" :drift="drift" :notes="driftNotes" :bar="driftPick" :chord="driftLabels[driftPick] ?? ''"
-					:motionView="driftMotionView" :slotName="SLOT_NAMES[currentSlot]" @preview="previewDrift()" />
+					:motionView="driftMotionView" :slotName="SLOT_NAMES[currentSlot]" :kickRow="drums.rows[0]" :tempo="tempo" :swing="swing"
+					:steps="stepLength" @preview="previewDrift()" />
 				<DrumSound v-show="drumsChosen" :drums="drums" :kit="drumKit" :picked="drumPick" :playing="isPlaying"
 					@preview="previewDrum" @preview-sound="previewDrumSound" />
 				<!-- The Bass machine's: wave tiles and Sub, its screen, its knobs; the pedals stay (the Effects card) -->
@@ -878,6 +879,7 @@ import DrumPads from './DrumPads.vue';
 import DrumSound from './DrumSound.vue';
 import DriftPads from './DriftPads.vue';
 import DriftSound from './DriftSound.vue';
+import DriftSoundPage from './DriftSoundPage.vue';
 import { motionLoopBars } from '../audio/driftMotion';
 import { createDrift, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
 import { anySolo, createMix, dry, heard, type MachineId } from '../lib/machines/mix';
@@ -4418,15 +4420,16 @@ async function recordSample() {
 	.ds-sound[data-drums] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "title" "slots" "shelf"; }
 }
 
-/* The Drift machine's Sound (the plan's item 6): the X/Y pad beside the swarm's screen, then its
-   knobs beside the pedals; under 1200 px the pedals are the Effects tab's */
+/* The Drift machine's Sound (item 52, option C): the swarm's screen beside the Chord column,
+   then Movement beside the pedals; under 1200 px the pedals are the Effects tab's, and Movement
+   runs across */
 .ds-sound[data-drift] {
 	display: grid;
 	gap: 12px;
 	align-content: stretch;
-	grid-template-columns: 220px minmax(0, 1fr) minmax(0, 407px);
-	grid-template-rows: auto 1fr auto;
-	grid-template-areas: "title title title" "xy swarm swarm" "knobs knobs fx";
+	grid-template-columns: minmax(0, 1fr) minmax(0, 407px) 210px;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	grid-template-areas: "title title title" "swarm swarm chord" "move fx fx";
 }
 .ds-sound[data-drift] > .ds-sound-head { grid-area: title; }
 .ds-sound[data-drift] .sound-row-1,
@@ -4435,10 +4438,10 @@ async function recordSample() {
 .ds-sound[data-drift] .sound-row-3 { display: contents; }
 .ds-sound[data-drift] #effects-panel { grid-area: fx; }
 @media (max-width: 1199.98px) {
-	.ds-sound[data-drift] { grid-template-areas: "title title title" "xy swarm swarm" "knobs knobs knobs"; }
+	.ds-sound[data-drift] { grid-template-columns: minmax(0, 1fr) 210px; grid-template-areas: "title title" "swarm chord" "move move"; }
 }
 @media (max-width: 719.98px) {
-	.ds-sound[data-drift] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "xy" "swarm" "knobs"; }
+	.ds-sound[data-drift] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "title" "swarm" "chord" "move"; }
 }
 
 /* The Effects card one width on every machine (item 38): Rhythm's, half the section less half
@@ -4448,7 +4451,9 @@ async function recordSample() {
 @media (min-width: 1200px) {
 	.ds-sound[data-bass] { grid-template-columns: minmax(0, .5fr) minmax(0, .5fr) calc(50% - 7px); }
 	.ds-sound[data-drums] { grid-template-columns: minmax(0, 1fr) calc(50% - 7px); }
-	.ds-sound[data-drift] { grid-template-columns: 220px minmax(0, 1fr) calc(50% - 7px); }
+	/* Drift's pedals span its middle and right columns: the Chord column (210 px) and its gap
+	   come out of the middle */
+	.ds-sound[data-drift] { grid-template-columns: minmax(0, 1fr) calc(50% - 229px) 210px; }
 }
 /* The Effects tab (under 1200 px) shows the pedals alone on every machine (item 38). The
    machine's cards are inside its own component, which this scoped style reaches only at its

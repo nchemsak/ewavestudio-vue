@@ -6,10 +6,12 @@
      setting also has a mini knob beside the pad (for fine steps, the keyboard and MIDI learn),
      so the pad is for the pointer only: it takes no focus and is hidden from screen readers.
      The cards' shared styles (the card, its mini knobs, FM's and Unison's ribbon and keys) are
-     in this file's second <style> block. -->
+     in this file's second <style> block.
+     With `reach` (Drift's swarm screen, item 52), a press takes hold only near a grip, with any
+     pointer, and a click anywhere else is the card's (`miss`: Drift's plays the chord). -->
 <template>
-    <div class="sp-pad" :class="{ dragging, 'is-disabled': disabled }" aria-hidden="true"
-        @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" @touchmove="onTouchMove" @click="noop">
+    <div class="sp-pad" :class="{ dragging, 'is-disabled': disabled, 'has-reach': reach != null, 'is-near': near }" aria-hidden="true"
+        @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" @pointerleave="near = false" @touchmove="onTouchMove" @click="onClick">
         <!-- Behind the curve: what the sound does (the spectrum on Filter, the hit on Envelope;
              src/components/cardViews.ts) -->
         <slot name="under" />
@@ -43,15 +45,21 @@ const props = withDefaults(defineProps<{
     hint?: string;           // what a drag does ("↕ amount"), where there are no grips
     touchGrip?: PadPoint | null; // a pad without grips: where a touch takes hold (shown on touch screens only)
     disabled?: boolean;
-}>(), { handles: () => [], active: '', title: '', readout: '', titleRight: false, hint: '', touchGrip: null, disabled: false });
+    reach?: number | null;   // px: a press takes hold only this near a grip; elsewhere a click is `miss`
+}>(), { handles: () => [], active: '', title: '', readout: '', titleRight: false, hint: '', touchGrip: null, disabled: false, reach: null });
 
 const emit = defineEmits<{
     (e: 'start', p: PadPoint): void;
     (e: 'move', p: PadPoint): void;
     (e: 'end'): void;
+    (e: 'miss'): void;
 }>();
 
 const dragging = ref(false);
+// With `reach`: the pointer is near a grip (the cursor offers to grab it), and the last press
+// took hold of nothing (its click is the card's)
+const near = ref(false);
+let missed = false;
 
 function point(e: PointerEvent): PadPoint {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -62,14 +70,19 @@ function point(e: PointerEvent): PadPoint {
 // anywhere else the page scrolls (touch-action: pan-y). A mouse or a pen drags from anywhere,
 // as before.
 const TOUCH_REACH = 22;
-function nearGrip(e: PointerEvent): boolean {
+function nearGrip(e: PointerEvent, reach = TOUCH_REACH): boolean {
     const grips = props.handles.length ? props.handles : (props.touchGrip ? [props.touchGrip] : []);
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     return grips.some((g) => Math.hypot(r.left + (g.x / props.w) * r.width - e.clientX,
-        r.top + (g.y / props.h) * r.height - e.clientY) <= TOUCH_REACH);
+        r.top + (g.y / props.h) * r.height - e.clientY) <= reach);
 }
 function onDown(e: PointerEvent) {
+    missed = false;
     if (props.disabled || e.button > 0) return;
+    if (props.reach != null && !nearGrip(e, Math.max(props.reach, e.pointerType === 'touch' ? TOUCH_REACH : 0))) {
+        missed = true;
+        return;
+    }
     if (e.pointerType === 'touch' && !nearGrip(e)) return;
     const el = e.currentTarget as HTMLElement;
     el.setPointerCapture?.(e.pointerId);
@@ -83,11 +96,15 @@ function onDown(e: PointerEvent) {
 }
 function onMove(e: PointerEvent) {
     if (dragging.value) emit('move', point(e));
+    else if (props.reach != null && e.pointerType !== 'touch') near.value = nearGrip(e, props.reach);
 }
 // A click listener makes the screen a target for the browser's touch adjustment, which moves a
 // finger to the nearest clickable element: without it, a finger on FM's grip at the screen's
 // bottom edge (its default Amount) pressed the ratio key under it instead
-function noop() {}
+function onClick() {
+    if (missed && !props.disabled) emit('miss');
+    missed = false;
+}
 // While a grip is held, the page mustn't scroll under the finger (pan-y would let it)
 function onTouchMove(e: TouchEvent) {
     if (dragging.value && e.cancelable) e.preventDefault();
@@ -131,6 +148,19 @@ export function nearestHandle(handles: PadHandle[], p: PadPoint): string {
 .theme-analog .sp-pad {
     --sp-bg: #160f05;
     --sp-ink: #ffcf8a;
+}
+
+/* With `reach`: a click away from the grips is the card's (Drift's plays the chord) */
+.sp-pad.has-reach {
+    cursor: pointer;
+}
+
+.sp-pad.has-reach.is-near {
+    cursor: grab;
+}
+
+.sp-pad.has-reach.dragging {
+    cursor: grabbing;
 }
 
 .sp-pad.dragging {

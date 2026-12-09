@@ -196,8 +196,8 @@ src/components/
   KnobGroup, PtSelect, InfoPopover, SectionWrap (.vue)  Panel parts
   BassPads.vue, BassSound.vue                 Bass (docs/bass.md)
   DrumPads.vue, DrumSound.vue, DrumMarks.vue  Drums (docs/drums.md)
-  DriftPads.vue, DriftSound.vue, DriftXYPad.vue, DriftPhonePads.vue, DriftModPage.vue
-                         Drift (docs/drift.md)
+  DriftPads.vue, DriftSound.vue, DriftSoundPage.vue, driftTips.ts, DriftXYPad.vue,
+  DriftPhonePads.vue, DriftModPage.vue  Drift (docs/drift.md)
   MachineRail.vue, monitorViews.ts, LevelMeter.vue, TransportKeys.vue  The rail, its scope
                          and spectrogram, meters, Play, REC and Roll a song (docs/rail.md)
   MelodyMaker.vue, MelodyModeSwitch.vue, RollPlayhead.vue, NoteBadge.vue
@@ -372,18 +372,10 @@ used them yet; the Play view shows the essentials and the break's use decides wh
 refactoring before the break (splitting `DrumSequencer.vue` waits for v3). If one of these turns
 out to be a no, it changes its item. Items 46–58, one PR each, in this order (55 and 57 only if
 there's time); item 46 was PR 163, item 47 PR 164, item 48 PR 165, item 49 PR 166, item 50 PR 167,
-item 51 PRs 168 and 169.
+item 51 PRs 168 and 169, item 52 PR 170.
 
 Next, in this order:
 
-52. **Drift's Sound section** (the maintainer's 6; mockups first, two or three layouts, the same
-    size as today): rebuilt from the Synth's cards' parts: **Chord** (Octave and Voicing, a small
-    screen of the voiced notes), **Swarm** (its screen, with Voices, Drift, Wave and Wave ↔
-    particle as a fourth knob), **Fades** (an envelope in bars to drag, as the Envelope card's:
-    Attack, Release), **Movement** (the X/Y pad with Motion, and Pulse with a screen of its gate
-    or duck over a bar, as the LFO card draws its wave); Drops' keys only while Drops is picked.
-    Today: two knob sizes, Chord squeezed beside In bars, Pulse a row at the bottom with a lone
-    mini knob, rows of dimmed keys.
 53. **Longer songs** (the maintainer's 4): the chain grows to **16 cells, each ×1, ×2, ×4 or ×8**
     (up to 128 bars, about four minutes at 120 BPM; eight cells are 16 seconds); the Song dice
     builds a whole form with it (intro, verse, chorus, breakdown, drop, outro); Export audio's

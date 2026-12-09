@@ -83,13 +83,50 @@ docs/") lists the other files.
   two bars share carries on" confused more than it told; the picked bar is outlined, and each
   plate's title names its bar).
 - **The Sound section** (`DriftSound.vue`, `data-drift` on `.ds-sound`, kept mounted for MIDI
-  learn): the **X/Y pad** (the filter across, on a log scale, the spread up; a drag is one undo
-  step) with a mini knob for each under it (Filter, Spread); the **swarm's screen**
-  (`src/lib/driftView.ts`: the picked bar's notes, a line per voice, spread and wandering as
-  set, faded in and out, the envelope dashed; a click plays the chord while stopped); and the
-  knobs, **Swarm** (Voices, Drift, Wave) and **In bars** (Attack, Release), beside the Effects
-  card. Under 1200 px the knobs take the row (the pedals are the Effects tab's); one column
-  under 720 px.
+  learn). Since item 52 (option C of three mockups; the maintainer's 6 in the December plan) it is
+  built from the Synth's cards' parts, a screen with its title and readout, mini knobs beside
+  it, keys under it, one knob size, in three cards:
+  - **Swarm** (grid area `swarm`): one big screen (a `ShapePad`, `.df-big`), the swarm's
+    (`src/lib/driftView.ts`: the picked bar's notes as voiced, a line per voice, spread and
+    wandering as set, faded in and out) with its **fades on it**: a dashed line on a ruler of
+    **9 bars spaced by the square root** (`fadeX()`, `FADE_BARS`; as the Envelope card spaces
+    time, so a short fade has room and 4 + 1 + 4 bars still fit; the bar lines drawn), dragged
+    by its two grips, the peak for **Attack** and the end for **Release** (`fadeDragged()`:
+    quarter bars, 0.25 to 4; the end counts from Attack and the held bar; one undo step a drag,
+    as the Synth's cards: the history waits while a pointer is held). The swarm fades in and out
+    under the line (a mask from its stops, `fadeRulerStops()`). Its readout: the voices, Drift,
+    the wave, the grains, then "in 1 bar · out 2 bars". **A click away from the grips plays the
+    chord** while stopped, as the screen did before: the pad's `reach` (26 px) takes hold only
+    near a grip (the cursor a hand there, a pointer elsewhere), and a press anywhere else is a
+    click (`miss`). Of the three rulers the maintainer watched (fixed and linear, fitted to the
+    fades, the square root's), this one: fixed, so a grip stays under the pointer, and a fade
+    out looks shorter than a fade in of the same length. Beside it **six mini knobs**, two
+    columns: Voices, Drift, Wave, Particle, Attack, Release. Under both, Wave ↔ particle's
+    grains, and Drops' keys while Drops is picked (see "Wave ↔ particle" below).
+  - **Chord** (grid area `chord`, a column 210 px wide; group "Drift chord"): **a keyboard of
+    the voiced notes** (`chordKeys()`, C1 to B6, a note outside on the end key), each lit in its
+    plate's colour and **named** beside it with a stem (`chordLabels()`: pushed apart so two
+    never overlap, as Open's B4 and C5), the title "Chord", the chord and the voicing (and the
+    octave) at its bottom right. Upright from 1200 px, low at the bottom; **across under
+    1200 px**, where the column is short (the names under the title). It is one button, "Hear
+    Am" ("Nothing held in this bar"), which plays the chord while stopped: the keyboard's way to
+    it. Octave and Voicing under it, a row each.
+  - **Movement** (grid area `move`, beside the Effects card): the **X/Y pad** (the filter
+    across, on a log scale, the spread up; a drag is one undo step) with Filter and Spread mini
+    knobs under it; **Motion** beside it; and **Pulse** along the bottom, a screen of its gate or
+    duck over a bar (see "Pulse" below).
+  The grid: `"title title title" "swarm swarm chord" "move fx fx"`, the columns
+  `minmax(0, 1fr) calc(50% - 229px) 210px` from 1200 px (so the Effects card is half the
+  section less 7 px, as every machine's: the Chord column and its gap come out of the middle).
+  The section is 763 px tall from 1200 px, as before. Under 1200 px `"swarm chord" "move move"`
+  (the pedals are the Effects tab's) and Movement runs across, the X/Y pad, Motion and Pulse
+  side by side (Pulse's screen 110 px tall); 469 px. One column under 720 px: the six knobs in
+  a row under the screen, the keyboard across (96 px), Movement in two rows. Until item 52:
+  the X/Y pad beside the swarm's screen, then a knob card beside the pedals, with two knob sizes,
+  Chord squeezed beside In bars, Pulse a row at its bottom with a lone mini knob, and rows of
+  dimmed keys. The phone's and the Play view's Sound page is its own component since,
+  `DriftSoundPage.vue` (the old `compact` branch, unchanged); the tips the two share are in
+  `driftTips.ts`.
 - **Motion** (PR 137, the plan's item 19; `src/audio/driftMotion.ts`, unit-tested): the X/Y pad's
   dot moves by itself while playing. A **shape**: **Circle** (the filter and the spread together,
   from the top round to the right), **Sweep** (the filter up and back, the spread as set),
@@ -114,8 +151,9 @@ docs/") lists the other files.
   shut to open), and a dot where the motion has it now while playing (`driftMotionNow()` in the
   live engine, read each frame by `useDriftMotion.ts` into `driftMotionView`, which only the pad
   reads), the shape and Rate in its top-left corner; the mint dot you drag stays put. With
-  `prefers-reduced-motion` the path only. **The controls** are under the pad's mini knobs
-  (`DriftSound.vue`, a group "Drift motion"): "Motion" with the **Depth** mini knob
+  `prefers-reduced-motion` the path only. **The controls** are beside the X/Y pad in Movement
+  (`DriftSound.vue`, a group "Drift motion"; under its mini knobs until item 52): "Motion" with
+  the **Depth** mini knob
   (`drift.motionDepth`, "Drift motion depth", MIDI-learnable: 68 knobs), the shapes as four keys
   and the Rate as five keys with "bars" (all of it dimmed while Depth is 0; `.sp-key`, as FM's).
   **Swell has no Rate** (it opens at each new chord, over Attack): while it's picked the Rate
@@ -164,11 +202,17 @@ docs/") lists the other files.
   Depth 0 does nothing; turned off while a gate has the level down, it comes back up in 4 ms
   (`releasePulse()`); events planned before a mode changed are skipped rather than interleaved
   (`applyPulse()`); Stop brings it back to full in 10 ms; at rest it's full, so previews are
-  whole. Linear, so Drift's stems still add up. **The controls**: a "Pulse" row at the bottom of
-  Drift's knob card (`DriftSound.vue`, a group "Drift pulse"): six keys, **Off 1/4 1/8 1/16 1/32
-  Duck** (`.sp-key`), and the **Depth** mini knob (`drift.pulseDepth`, "Drift pulse depth",
-  MIDI-learnable: 69 knobs; default 70 %, greyed out while Off). The card is the size it was at
-  1600 px; under 1200 px the Sound tab is 54 px taller. On the phone: the Mod page (item 24). Saved in `drift.sound` as `pulseMode` and `pulseDepth` (a sound saved before:
+  whole. Linear, so Drift's stems still add up. **The controls**: Pulse in Movement
+  (`DriftSound.vue`, a group "Drift pulse"; a row at the bottom of Drift's knob card until item
+  52): **a screen of its level over a bar** (`pulseView()` in `src/lib/driftView.ts`, from the
+  engines' own events, `pulseStepEvents()`, so it is what plays: a gate's square, Duck's dips at
+  slot 1's hits with those steps' ticks lit in the LEDs' colour, a flat line while Off; from the
+  level the bar ends at, as the pattern loops; the beats drawn; as the LFO card draws its wave),
+  titled "Pulse · A" (the pattern it edits, `.df-ptitle`) with a readout ("1/8 gate · 70%", "duck
+  at slot 1 · 75%", "off: the chords held"); six keys under it, **Off 1/4 1/8 1/16 1/32 Duck**
+  (`.sp-key`), and the **Depth** mini knob beside (`drift.pulseDepth`, "Drift pulse depth",
+  MIDI-learnable: 69 knobs; default 70 %, greyed out while Off). On the phone: the Mod page
+  (item 24). Saved in `drift.sound` as `pulseMode` and `pulseDepth` (a sound saved before:
   Off). Part of a Drift sound: Pump ducks (75 %) and Trance gates in sixteenths (80 %), since
   item 41, the other four are Off; the dice draws it after Motion, a gate
   or Duck in a quarter of the rolls at Depth 40–90 % (never 1/32, so every seeded roll is the
@@ -211,10 +255,10 @@ docs/") lists the other files.
   (`driftNoteRuns()`, which with Close gives exactly `driftRuns()`'s notes), no longer of plates;
   a seamless loop carries a pitch round its end as before. The chord names stay the plates'. A
   change while playing applies to the bar playing at once. The swarm's screen draws the notes as
-  voiced. **The controls**: a "Chord" group beside In bars in Drift's knob card (In bars and it
-  share the row two thirds to one, so Attack and Release stay under Voices and Drift): keys
-  **−1 0 +1** ("Drift octave") over **Close Open Low** ("Drift voicing"; Low is "Low root"). The
-  card is the size it was at every width. Not on the phone's Sound page yet. Not MIDI-learnable
+  voiced, and the Chord keyboard names them (item 52). **The controls**: under the keyboard in
+  the Chord column (a group "Chord" beside In bars in Drift's knob card until item 52): keys
+  **−1 0 +1** ("Drift octave") over **Close Open Low** ("Drift voicing"; Low is "Low root").
+  Not on the phone's Sound page yet (the Play view's has them). Not MIDI-learnable
   (switches). Saved in `drift.sound` as `octave` and `voicing` (a sound saved before: 0 and
   Close). Part of a Drift sound (item 41): Glass an octave up, Tide an octave down, Strings,
   Tide and Pump Low root, Trance Open; the dice draws them after Pulse
@@ -264,16 +308,16 @@ docs/") lists the other files.
   linear, so the stems still add up. A
   grain stream per voice was tried first: a chord's 15 or so voices smoothed each other out, and
   Fine sounded like the plain chord; the audition had gated the whole chord. **The controls**: a
-  line under the swarm's screen ("Drift wave or particle"): **Wave ↔ particle** with a mini knob
+  line under the swarm's screen: **Wave ↔ particle**, the Particle mini knob beside the screen
   (`drift.particle`, "Drift particle", MIDI-learnable: 70 knobs; Off at 0, a notch at 50 %) and
-  **Fine | Drops** keys (dimmed while 0); under it (item 39) a line "Drift drops": **Spin Bounce
-  Rise** ("Drops shape") and "every" **1 2 4 Chord** ("Drops run, every"; "every" hidden where the
-  card is under 380 px), always shown so the screen keeps one height, but they can't be pressed
-  while Fine is picked (dimmed to 0.3, as Swell's Rate keys). The screen draws each voice's line as dots
-  (`particleDash()` in `src/lib/driftView.ts`: Fine small and close, Drops streaks further apart).
-  The knob card is the size it was; the screen 30 px shorter (item 36), then 26 more (item 39:
-  287 px at 1600, 201 at 1024; one column under 720 px, where the screen is at its 170 px, the
-  card is 26 px taller). Not on the phone yet. Saved in
+  **Fine | Drops** keys ("Drift wave or particle"; dimmed while 0); beside them, **only while
+  Drops is picked** (item 52), a group "Drift drops": **Spin Bounce Rise** ("Drops shape") and
+  "every" **1 2 4 Chord** ("Drops run, every"). With Fine a line of help in their place ("Fine:
+  soft grains, many a second", or "Turn Particle up to break the chord into grains" at 0), so the
+  screen keeps one height; under 720 px the keys wrap to two rows. Until item 52 the Drops line
+  was always shown, under the grains, and couldn't be pressed with Fine (dimmed to 0.3). The
+  screen draws each voice's line as dots (`particleDash()` in `src/lib/driftView.ts`: Fine small
+  and close, Drops streaks further apart). Not on the phone yet. Saved in
   `drift.sound` as `particle`, `grain`, `spinShape` and `spinLength` (a sound saved before: 0,
   Fine, Spin, 2; unknown values the same); since item 41 Haze has Fine at 35 % and Glass Drops
   at 60 %, Spin every bar; the dice draws it last, in a fifth of the rolls (Fine 30–70 %, Drops 60–100 %, then
@@ -282,7 +326,8 @@ docs/") lists the other files.
   disabled with Fine, saved, one undo step each), the dots; exports (10 ms windows: the plain chord
   steady, Fine seldom silent, about 7 % of them, Drops in runs, Spin's run busier at first and at
   rest at its end, Rise louder at each bar's end, about as loud, the stems adding up); live, Spin
-  a bar resting before each bar line, Fine never.
+  a bar resting before each bar line, Fine never. Item 52: the Drops keys only with Drops, the
+  swarm's card and screen one size with Fine and with Drops.
 - **Drift's rows: Strike and Lift** (PR 161, the plan's item 43; option C of three mockups, "a
   roll of the notes", with the maintainer's fixes: bigger keys, a cap on each bar line that lights,
   a bigger Lift key named Oct ↑ (8va in the mockup), drag painting, a struck bar marked; A was two
@@ -419,7 +464,7 @@ docs/") lists the other files.
     DriftSound: the filter across, the spread up; one undo step a drag; the dot grows under a
     finger). The tiny pads in the top bar show the bars (each 16 / length of them, in its lowest
     plate's colour), the bar playing outlined.
-  - **Sound**: `DriftSound compact`: the swarm's screen over one row of knobs, Swarm (Voices,
+  - **Sound**: `DriftSoundPage.vue` (`DriftSound compact` until item 52): the swarm's screen over one row of knobs, Swarm (Voices,
     Drift, Wave), **Tone** (Filter, Spread: the X/Y pad is the Pads page's), In bars (Attack,
     Release) and a **Mix** group (the meter, Level, **Reverb**: the rail's Pedals, its send).
   - **Key**: the Melody Maker live (its key and scale move the plates), Generate dimmed, as on the
@@ -428,7 +473,7 @@ docs/") lists the other files.
     tall) and their Depth knobs, beside the **X/Y pad**, which draws Motion's path and, while
     playing, the moving dot, and can be dragged as on the Pads page. **FX** is everyone's.
     The Play view uses the same Sound and Mod pages, laid out for a tablet, with Chord on Sound
-    (DriftSound's `play`) and Pulse without 1/32 (DriftModPage's `play`): see "The Play view's
+    (DriftSoundPage's `play`) and Pulse without 1/32 (DriftModPage's `play`): see "The Play view's
     pages".
   Nothing scrolls at 568 × 320 or 844 × 390 (a browser test checks). A stepper's "Random" no longer
   carries over to the next machine shown.
@@ -437,6 +482,11 @@ docs/") lists the other files.
   Browser tests: the plates and bars (names, the rail, 8 bars, undo, saved, not a slot's, a new
   key, File → New); the export (the fade in, a note carried over the bar line, Release, the
   pitch, its stem, MIDI channel 3, a seamless loop starting at full level, a note whose fade-in
-  lasts its bar heard all through it), live (plays, muted from the rail, Stop fades it, the screen
-  plays the chord, no dip at a bar line); the reverb send (no echoes, the
-  stems adding up); a project from before; the dialog fitting a loop to its bars.
+  lasts its bar heard all through it), live (plays, muted from the rail, Stop fades it, the Chord
+  keyboard plays the chord, no dip at a bar line); the reverb send (no echoes, the
+  stems adding up); a project from before; the dialog fitting a loop to its bars. Item 52: the
+  fades dragged on the swarm's screen (the grips where the ruler puts them, one undo step a drag,
+  saved; a click away from the grips plays the chord and makes no step); the Chord keyboard (the
+  notes lit and named as voiced, Low root and an octave up, names apart, upright and across, it
+  plays the chord); Pulse's screen (Off flat, a 1/8 gate's eight drops, Duck's four lit steps,
+  Depth 0 flat); `driftView.test.ts` the ruler, the drag, the keyboard, the names, the screen.
