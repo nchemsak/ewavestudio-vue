@@ -42,8 +42,8 @@
             <div class="dr-bars" role="radiogroup" aria-label="Bar the plates edit">
                 <button v-for="b in bars" :key="b" type="button" role="radio" class="dr-bar"
                     :class="{ picked: b === picked, now: b === playing, struck: strikes[b], lifted: lifts[b] }" :aria-checked="b === picked ? 'true' : 'false'"
-                    :aria-label="`Bar ${b + 1}: ${labels[b] || 'nothing held'}${strikes[b] ? ', struck' : ''}${lifts[b] ? ', an octave up' : ''}`" @click="emit('pick', b)">
-                    <span class="dr-bar-n">{{ follow ? 'ABCD'[b] : b + 1 }}</span>
+                    :aria-label="`Bar ${barName(b)}: ${labels[b] || 'nothing held'}${strikes[b] ? ', struck' : ''}${lifts[b] ? ', an octave up' : ''}`" @click="emit('pick', b)">
+                    <span class="dr-bar-n">{{ barName(b) }}</span>
                     <span class="dr-bar-dots" aria-hidden="true"><i v-for="(p, k) in plates" :key="k" :class="{ on: chords[b]?.[k] }" :style="{ '--h': p.hue }"></i></span>
                     <span class="dr-bar-chord">{{ labels[b] || '—' }}</span>
                     <span v-if="lifts[b]" class="dr-bar-oct" aria-hidden="true">Oct ↑</span>
@@ -56,10 +56,10 @@
                     <i v-for="(p, k) in plates" v-show="chords[b]?.[k]" :key="k" class="dr-line"
                         :class="{ in: joined[b][k], out: joined[(b + 1) % length][k] }" :style="{ '--h': p.hue, '--k': k }"></i>
                     <button type="button" class="dr-join" :class="{ lit: strikes[b], idle: !carried[b].some(Boolean) }" data-mark="strike" :data-bar="b"
-                        :aria-pressed="strikes[b] ? 'true' : 'false'" :aria-label="`Strike bar ${b + 1}`" :title="strikeTitle(b)"
+                        :aria-pressed="strikes[b] ? 'true' : 'false'" :aria-label="`Strike bar ${barName(b)}`" :title="strikeTitle(b)"
                         @click="keyClick($event, 'strike', b)"><span class="dr-join-line"></span><span class="dr-join-cap"></span></button>
                     <button type="button" class="dr-oct" :class="{ lit: lifts[b] }" data-mark="lift" :data-bar="b"
-                        :aria-pressed="lifts[b] ? 'true' : 'false'" :aria-label="`Lift bar ${b + 1} an octave`"
+                        :aria-pressed="lifts[b] ? 'true' : 'false'" :aria-label="`Lift bar ${barName(b)} an octave`"
                         :title="lifts[b] ? `Bar ${b + 1} plays an octave up (click: back down)` : `Play bar ${b + 1} an octave up`"
                         @click="keyClick($event, 'lift', b)">Oct ↑</button>
                 </div>
@@ -99,10 +99,12 @@ const bars = computed(() => Array.from({ length: props.length }, (_, b) => b));
 const carried = computed(() => bars.value.map((b) =>
     carriesOn(props.chords, props.length, (b - 1 + props.length) % props.length, { lifts: props.lifts })));
 const joined = computed(() => carried.value.map((c, b) => c.map((v) => v && !props.strikes[b])));
+// A bar's name: 1–8, or A–D while it follows the patterns (item 53)
+const barName = (b: number) => (props.follow ? 'ABCD'[b] : String(b + 1));
 function strikeTitle(b: number) {
     const names = props.plates.filter((_, k) => carried.value[b][k]).map((p) => p.name).join(' ');
     if (props.strikes[b]) return `Bar ${b + 1} starts its notes again (click: ${names ? `${names} carry on` : 'off'})`;
-    return names ? `${names} carry on into bar ${b + 1}: click to start them again` : `Strike bar ${b + 1}: its notes start again`;
+    return names ? `${names} carry on into bar ${barName(b)}: click to start them again` : `Strike bar ${barName(b)}: its notes start again`;
 }
 
 // A press on a bar line or an Oct ↑ sets it (the way it isn't), and a drag sets the others of

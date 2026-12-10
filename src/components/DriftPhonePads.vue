@@ -41,8 +41,8 @@
             <div class="pdr-bars" :class="{ eight: length > 4 && !halves }" role="radiogroup" aria-label="Bar the plates edit">
                 <button v-for="b in shownBars" :key="b" type="button" role="radio" class="pdr-bar"
                     :class="{ picked: b === picked, now: b === playing, struck: strikes[b] }" :aria-checked="b === picked ? 'true' : 'false'"
-                    :aria-label="`Bar ${b + 1}: ${labels[b] || 'nothing held'}${strikes[b] ? ', struck' : ''}${lifts[b] ? ', an octave up' : ''}`" @click="emit('pick', b)">
-                    <span class="pdr-bn">{{ b + 1 }}</span>
+                    :aria-label="`Bar ${follow ? 'ABCD'[b] : b + 1}: ${labels[b] || 'nothing held'}${strikes[b] ? ', struck' : ''}${lifts[b] ? ', an octave up' : ''}`" @click="emit('pick', b)">
+                    <span class="pdr-bn">{{ follow ? 'ABCD'[b] : b + 1 }}</span>
                     <span class="pdr-chord" :class="{ empty: !labels[b] }">{{ labels[b] || (b === picked ? 'tap a plate' : '—') }}</span>
                     <span v-if="lifts[b]" class="pdr-oct" aria-hidden="true">Oct ↑</span>
                     <span class="pdr-dots" aria-hidden="true"><i v-for="(p, k) in plates" :key="k"
@@ -52,7 +52,7 @@
             <div class="pdr-keys" :class="{ eight: length > 4 && !halves }" role="group" :aria-label="row === 'strike' ? 'Strike' : 'Lift'"
                 @pointerdown="paintDown" @pointermove="paintMove" @pointerup="paintUp" @pointercancel="paintUp">
                 <button v-for="b in shownBars" :key="b" type="button" class="pdr-key" :class="[row, { lit: rowList[b], idle: row === 'strike' && !carriedIn[b].some(Boolean) }]"
-                    :data-bar="b" :aria-pressed="rowList[b] ? 'true' : 'false'" :aria-label="row === 'strike' ? `Strike bar ${b + 1}` : `Lift bar ${b + 1} an octave`"
+                    :data-bar="b" :aria-pressed="rowList[b] ? 'true' : 'false'" :aria-label="row === 'strike' ? `Strike bar ${follow ? 'ABCD'[b] : b + 1}` : `Lift bar ${follow ? 'ABCD'[b] : b + 1} an octave`"
                     @click="keyClick($event, b)">
                     <svg v-if="row === 'strike'" viewBox="0 0 40 20" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
                         <line v-for="(c, k) in carriedIn[b]" v-show="c" :key="k" :x1="rowList[b] ? 9 : 0" :x2="rowList[b] ? 30 : 26"
@@ -80,6 +80,7 @@ const props = defineProps<{
     playing: number;    // the bar playing, −1 while stopped
     strikes: boolean[]; // Strike and Lift per bar (item 43)
     lifts: boolean[];
+    follow?: boolean;   // following the patterns (item 53): bars A–D
 }>();
 type Mark = 'strike' | 'lift';
 const emit = defineEmits<{

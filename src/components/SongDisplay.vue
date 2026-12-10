@@ -1,7 +1,8 @@
 <!-- src/components/SongDisplay.vue -->
 <!-- The transport's display (item 50, option A), where the preset boxes were: where the song is.
-     The bar and beat since Play (–.– while stopped), the pattern showing (A–D), the key, and the
-     chain's eight cells, the one playing lit in the LEDs' colour (dimmed while Chain is off). It
+     The bar and beat since Play (–.– while stopped; while the chain plays, the song's bar, "of 44"
+     under it: item 53), the pattern showing (A–D), the key, and the chain's 16 cells with their
+     ×N, the one playing lit in the LEDs' colour (dimmed while Chain is off). It
      only shows: the chain is set in the rail, the key in the Melody Maker. Counted here from the step playing: a bar each time
      the step goes back round. -->
 <template>
@@ -9,21 +10,15 @@
         <div class="sd-bar">
             <span class="sd-k">Bar</span>
             <b class="sd-bar-num">{{ barText }}</b>
-            <span v-if="songBars" class="sd-of">of {{ songBars }}</span>
+            <span v-if="chainOn && songBars" class="sd-of">of {{ songBars }}</span>
         </div>
         <div class="sd-side">
             <div class="sd-line">
                 <span class="sd-k">Pattern</span><b class="sd-slot">{{ slotName }}</b>
                 <span class="sd-k sd-key">{{ keyText }}</span>
             </div>
-            <!-- MOCK53 A: sixteen cells, each with its ×N -->
-            <div v-if="look53 === 'a'" class="sd-cells sd-cells16" :class="{ off: !chainOn }" aria-hidden="true">
+            <div class="sd-cells" :class="{ off: !chainOn }" aria-hidden="true">
                 <i v-for="(c, i) in chain" :key="i" :class="{ now: i === chainPlaying, filled: c != null }">{{ c == null ? '' : slotNames[c] }}<sub v-if="c != null && (repeats[i] ?? 1) > 1">{{ repeats[i] }}</sub></i>
-            </div>
-            <!-- MOCK53 B: the song bar, as the rail's, the bar playing a line across it -->
-            <div v-else class="sd-song" :class="{ off: !chainOn }" aria-hidden="true">
-                <i v-for="(c, i) in chain" :key="i" :class="{ now: i === chainPlaying, filled: c != null }"
-                    :style="{ flexGrow: c == null ? 0.6 : 1 + Math.log2(repeats[i] ?? 1) }">{{ c == null ? '' : slotNames[c] }}<b v-if="i === chainPlaying" class="sd-head" :style="{ left: `${headAt}%` }"></b></i>
             </div>
         </div>
     </div>
@@ -63,16 +58,6 @@ watch(() => props.step, (now, before) => {
 const beat = computed(() => Math.floor(Math.max(0, props.step) / 4) + 1);
 // While the chain plays, the song's bar (item 53): "12.2 of 44"
 const barText = computed(() => (props.playing && props.step >= 0 ? `${props.songBar >= 0 ? props.songBar + 1 : bars.value}.${beat.value}` : '–.–'));
-// MOCK53: the line across the cell playing, at its repeat and step
-const look53 = new URLSearchParams(location.search).get('mock53') === 'b' ? 'b' : 'a';
-const headAt = computed(() => {
-    const i = props.chainPlaying;
-    if (i < 0) return 0;
-    const n = props.repeats[i] ?? 1;
-    const start = props.chain.slice(0, i).reduce((t, c, k) => t + (c == null ? 0 : props.repeats[k] ?? 1), 0);
-    const rep = Math.max(0, props.songBar - start);
-    return ((rep + Math.max(0, props.step) / 16) / n) * 100;
-});
 </script>
 
 <style scoped>
@@ -142,13 +127,7 @@ const headAt = computed(() => {
     opacity: .8;
 }
 
-.sd-cells {
-    display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    gap: 3px;
-}
-
-/* MOCK53 START */
+/* The song's length under the bar: "of 44" (item 53) */
 .sd-of {
     margin-top: 3px;
     font-size: 9px;
@@ -156,70 +135,25 @@ const headAt = computed(() => {
     opacity: .6;
 }
 
-.sd-cells16 {
+/* The chain's 16 cells (item 53), each its letter and, above ×1, its ×N small beside it */
+.sd-cells {
+    display: grid;
     grid-template-columns: repeat(16, minmax(0, 1fr));
     gap: 2px;
 }
 
-.sd-cells16 i sub {
+.sd-cells i sub {
     font-size: 7px;
     vertical-align: baseline;
     margin-left: 1px;
     opacity: .8;
 }
 
-.sd-cells16 i {
-    display: flex !important;
-    align-items: center;
-    justify-content: center;
-}
-
-.sd-song {
-    display: flex;
-    gap: 2px;
-}
-
-.sd-song i {
-    position: relative;
-    flex: 1 1 0;
-    min-width: 0;
-    height: 18px;
-    display: grid;
-    place-items: center;
-    overflow: hidden;
-    border-radius: 3px;
-    font: 700 10px Cousine, ui-monospace, monospace;
-    font-style: normal;
-    background: rgb(255 255 255 / .03);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06);
-}
-
-.sd-song i.filled {
-    background: rgb(255 255 255 / .1);
-}
-
-.sd-song i.now {
-    background: color-mix(in oklab, var(--hw-led, #7dffb0), transparent 70%);
-    color: var(--hw-led, #7dffb0);
-}
-
-.sd-song.off i {
-    opacity: .5;
-}
-
-.sd-head {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    background: var(--hw-led, #7dffb0);
-}
-/* MOCK53 END */
-
 .sd-cells i {
     height: 18px;
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     border-radius: 3px;
     font: 700 10px Cousine, ui-monospace, monospace;
     font-style: normal;

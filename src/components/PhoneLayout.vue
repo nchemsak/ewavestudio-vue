@@ -82,7 +82,7 @@
 					 bars (DriftPhonePads.vue) -->
 				<DriftPhonePads v-if="drift" :plates="ctx.driftPlates" :chords="ctx.drift.chords" :length="ctx.drift.length"
 					:labels="ctx.driftLabels" :picked="ctx.driftPick" :playing="ctx.driftPlaying"
-					:strikes="ctx.drift.strikes" :lifts="ctx.drift.lifts" @mark="(k: 'strike' | 'lift', b: number, on: boolean) => ctx.setDriftMark(k, b, on)"
+					:strikes="ctx.drift.strikes" :lifts="ctx.drift.lifts" :follow="ctx.drift.follow" @mark="(k: 'strike' | 'lift', b: number, on: boolean) => ctx.setDriftMark(k, b, on)"
 					@toggle="(b: number, k: number) => ctx.toggleDriftPlate(b, k)" @pick="(b: number) => ctx.pickDriftBar(b)" />
 				<div v-else-if="drums" class="pl-drums" :class="{ narrow }" role="group" aria-label="Drum steps" @pointermove="padMove">
 					<div v-if="narrow" class="pl-halves" role="radiogroup" aria-label="Steps shown">
@@ -305,16 +305,12 @@
 					:class="{ on: ctx.currentSlot === i, queued: ctx.queuedSlot === i }" :aria-checked="ctx.currentSlot === i ? 'true' : 'false'"
 					:aria-label="`Pattern ${n}`" @click="ctx.chooseSlot(i)">{{ n }}</button>
 			</div>
-			<!-- MOCK53 A: sixteen cells in two rows, each with its ×N; B: the song bar, the bar playing
-				 a line across it, and the song's bar of its bars -->
-			<div class="pv-chain" :class="[{ off: !ctx.chainOn }, `pv-chain-${look53}`]" role="img" :aria-label="chainLabel">
+			<!-- The song (item 53): the chain's 16 cells in two rows, each with its ×N above ×1, and
+				 under Song the song's bar of its bars while it plays (else its length) -->
+			<div class="pv-chain" :class="{ off: !ctx.chainOn }" role="img" :aria-label="chainLabel">
 				<span class="pv-cap" aria-hidden="true">Song<small v-if="songBarsNow">{{ songBarsNow }}</small></span>
-				<div v-if="look53 === 'a'" class="pv-cells">
+				<div class="pv-cells">
 					<i v-for="(c, i) in ctx.chain" :key="i" aria-hidden="true" :class="{ now: i === ctx.chainPlaying, filled: c != null }">{{ c == null ? '' : ctx.slotNames[c] }}<sub v-if="c != null && (ctx.chainRepeats[i] ?? 1) > 1">×{{ ctx.chainRepeats[i] }}</sub></i>
-				</div>
-				<div v-else class="pv-songbar">
-					<i v-for="(c, i) in ctx.chain" :key="i" aria-hidden="true" :class="{ now: i === ctx.chainPlaying, filled: c != null }"
-						:style="{ flexGrow: c == null ? 0.6 : 1 + Math.log2(ctx.chainRepeats[i] ?? 1) }">{{ c == null ? '' : ctx.slotNames[c] }}</i>
 				</div>
 			</div>
 		</footer>
@@ -455,6 +451,7 @@ import LevelMeter from './LevelMeter.vue';
 import WaveIcon from './WaveIcon.vue';
 import { SCALES, NOTE_TO_SEMITONE, midiToFreq, freqToMidiExact } from '../lib/melody/theory';
 import { VELOCITY_SHAPES, velocityShape, type VelocityShapeId } from '../lib/patterns/velocityShapes';
+import { chainText } from '../lib/patterns/slots';
 import { SWING_STOPS, TRIPLET_SWING, nextStop } from '../lib/knobDetents';
 import { DRUM_RANGES, GHOST_VEL } from '../audio/drums';
 import DrumMarks from './DrumMarks.vue';
@@ -574,14 +571,12 @@ function machineMinis(m: any): (number | null)[] {
 	return (m.steps as boolean[]).map((on, i) => (on ? padHue((m.pitches[i] ?? 220) * (m.hueScale ?? 1)) : null));
 }
 const songRolls = ref(0);
-// MOCK53
-const look53 = new URLSearchParams(location.search).get('mock53') === 'b' ? 'b' : 'a';
-const songBarsNow = computed(() => (!ctx.songBars ? '' : ctx.songBarNow >= 0 ? `${ctx.songBarNow + 1}/${ctx.songBars}` : `${ctx.songBars} bars`));
-// The song's chain, read out: "Song: A A B C", or "Song off"
-const chainLabel = computed(() => {
-	const cells = (ctx.chain as (number | null)[]).filter((c) => c != null).map((c) => ctx.slotNames[c as number]);
-	return ctx.chainOn && cells.length ? `Song: ${cells.join(' ')}` : 'Song off';
-});
+// Under Song: "12/44" while the chain plays, "44 bars" while it's on, nothing while it's off
+const songBarsNow = computed(() => (!ctx.chainOn || !ctx.songBars ? '' : ctx.songBarNow >= 0 ? `${ctx.songBarNow + 1}/${ctx.songBars}` : `${ctx.songBars} bars`));
+// The song's chain, read out: "Song: A×4 B C×2, 7 bars", or "Song off"
+const chainLabel = computed(() => (ctx.chainOn && ctx.songBars
+	? `Song: ${chainText(ctx.chain, ctx.chainRepeats, ctx.slotNames)}, ${ctx.songBars} bars`
+	: 'Song off'));
 
 const PAGES = [
 	{ id: 'play', label: 'Pads' },
@@ -2385,15 +2380,12 @@ function hzText(hz: number) {
 .pv-chain i.filled { background: oklch(100% 0 0 / .12); }
 .pv-chain.off i { opacity: .5; }
 .pv-chain i.now { background: var(--c-led); color: #0c1118; opacity: 1; }
-/* MOCK53 START */
+/* The song's 16 cells, two rows of eight */
 .pv-chain .pv-cap { display: grid; justify-items: start; gap: 2px; }
 .pv-chain .pv-cap small { font-size: var(--fs-1); letter-spacing: .04em; text-transform: none; color: var(--c-text); font-variant-numeric: tabular-nums; }
 .pv-cells { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
 .pv-chain .pv-cells i { height: 21px; display: flex; align-items: baseline; justify-content: center; line-height: 21px; font-size: var(--fs-1); }
 .pv-chain .pv-cells i sub { font-size: 8px; vertical-align: baseline; opacity: .75; }
-.pv-songbar { flex: 1; min-width: 0; display: flex; gap: 2px; }
-.pv-chain .pv-songbar i { flex: 1 1 0; min-width: 0; overflow: hidden; }
-/* MOCK53 END */
 
 /* Short of room along the bottom (a tablet under about 1150 px wide): Roll a song its die, then
    the patterns and the song without their captions, so the song's cells stay readable */

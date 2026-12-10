@@ -23,7 +23,7 @@ envelope, noise, FM,
 unison and LFO; delay (with a ping-pong switch), overdrive (with a bit-crusher switch), reverb and a lo-fi pedal (wear, wobble, tape or vinyl, a phone line); Web MIDI note
 input, and MIDI learn (a controller's knobs turn the app's); a melody maker (random notes or an
 arpeggio in a key and scale; a new key or scale moves the pattern with it); four patterns per
-project (A–D, with Copy) and a chain that plays them in order; a machine rail (a small scope and
+project (A–D, with Copy) and a chain that plays them in order (16 cells, each ×1 to ×8: a song of up to 128 bars); a machine rail (a small scope and
 spectrogram, and a row per machine: Synth (the Rhythm machine), Bass, Drums and Drift), the live spectrum behind the Filter card's
 curve, one hit of the sound behind the Envelope card's, and the note playing in the Melody Maker; six built-in sounds that set the sound (not the pattern) and six built-in patterns
 that set the pattern (not the sound), each with a dice for a random one; audio export (seamless N-bar loops, effects stems, a MIDI file and a one-shot), and Record a take (what's heard, to a WAV); projects
@@ -225,10 +225,11 @@ src/lib/patterns/velocityShapes.ts  Humanize's velocity shapes (Pattern Tools, t
 src/lib/patterns/move.ts  Pattern Tools' shift and reverse: which lists move, and where (pure)
 src/lib/patterns/slots.ts  Patterns A–D and the chain: what a slot holds (Drift's Pulse too),
                          the lane ↔ a slot, loading saved slots and chains, the chain's next
-                         cell, and a snapshot compared without the slot showing (pure; see
-                         "Patterns A–D")
+                         cell and repeat, its bars and text (item 53), and a snapshot compared
+                         without the slot showing (pure; see "Patterns A–D", "Longer songs")
 src/lib/patterns/song.ts  The Song dice: a roll (a form, a chord and an energy per slot, the
-                         chain), the slots B–D made from A, Drift's bars and each slot's Pulse
+                         chain laid out as a whole song, `songLayout()`), the slots B–D made
+                         from A, Drift's bars A–D and each slot's Pulse
                          (pure; see "The Song dice")
 src/lib/tapTempo.ts      The TAP cap: four taps set the tempo (pure)
 src/lib/delaySync.ts     Tempo-synced delay: divisions, synced time, followDelaySync (see

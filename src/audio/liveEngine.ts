@@ -1100,12 +1100,11 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	const driftSounding = new Map<string, DriftSounding>();
 	let driftPreviewNotes: DriftSounding[] = [];
 	let driftBarCount = -1; // the bar (since Play) whose chord is playing, −1 while stopped
-	// The bar (since Play) Drift's bar 1 falls on: 0, or where the Song dice started the chain
-	// again while playing (restartDriftBars()), so its chords stay lined up with the chain's cells
-	let driftBarBase = 0;
-	// Following the patterns (item 53): the bar of its chords each bar (since Play) played
+	// Following the patterns (item 53): the bar of its chords each bar (since Play) played, the
+	// slot showing's. Not following, a chord a bar from Play. (Until item 53 the Song dice, rolled
+	// while playing, started Drift's bar 1 again with the chain: restartDriftBars())
 	const driftFollowed = new Map<number, number>();
-	const driftBarOf = (bar: number) => driftFollowed.get(bar) ?? bar - driftBarBase;
+	const driftBarOf = (bar: number) => driftFollowed.get(bar) ?? bar;
 	const wrapBar = (bar: number, n: number) => ((bar % n) + n) % n;
 	const driftBarNow = ref(-1); // the chord playing, 0..length−1 (the rail outlines it), −1 while stopped
 	const barSeconds = () => (stepLength.value * 60) / tempo.value / 4;
@@ -1416,12 +1415,6 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// slot switched at the bar line slides from the bar that played
 	let slideInto: { at: number; hz: number } | null = null;
 
-	/** Drift's bar 1 at the next bar the scheduler builds: the Song dice, while playing, starts
-	 * the chain again there (Play starts both from bar 1) */
-	function restartDriftBars() {
-		driftBarBase = barCount;
-	}
-
 	function hardStopSequencer() {
 		sequencerTicker.stop();
 		stopDrift();
@@ -1561,7 +1554,6 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			stepIndex = 0;
 			barCount = 0;
 			slideInto = null;
-			driftBarBase = 0;
 			driftFollowed.clear();
 			isPlaying.value = true;
 			schedule();
@@ -1595,7 +1587,6 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		driftBarNow,
 		driftMotionNow,
 		machineLevel,
-		restartDriftBars,
 		startLfoIfNeeded,
 		lfoNow,
 		soundingRecently,

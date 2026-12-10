@@ -107,7 +107,7 @@ lists the other files.
   machine's level knob is written out once in the source (MIDI learn's ids). Drums and Drift
   add a row each (items 5–6). From 1200 px Play and REC are the rail's last row, under the chain
   (PR 149, see "Play and REC, Record a take"). Patterns A–D (with Copy and the Song dice, item 35)
-  and the chain's eight cells are under the rows. The screens shrink to a strip as they come (the mockups: a 46 px strip). Drift's
+  and the chain's eight cells (16 in two rows since item 53, each with its ×N: "Longer songs") are under the rows. The screens shrink to a strip as they come (the mockups: a 46 px strip). Drift's
   row shows its chords per bar (or their plates, where a name doesn't fit: item 37).
 
 ## The rail's mixer

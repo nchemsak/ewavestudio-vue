@@ -353,7 +353,7 @@
 				:slots="slotView" :currentSlot="currentSlot" :queuedSlot="queuedSlot" v-model:copyArmed="copyArmed"
 				@choose-slot="chooseSlot"
 				:chain="chain" :repeats="chainRepeats" :chainOn="chainOn" :chainUsable="chainUsable" :chainPlaying="chainPlaying"
-				@chain-cell="setChainCell" @chain-repeat="setChainRepeat" @chain-set="setChainCellTo" @toggle-chain="toggleChain"
+				@chain-cell="setChainCell" @chain-repeat="setChainRepeat" @toggle-chain="toggleChain"
 				:songNote="songNote" :songStatus="songStatus" @song="rollSongDice">
 				<!-- Play and REC from 1200 px (the plan's item 32): a long key under the chain -->
 				<template v-if="wideLayout" #transport>
@@ -2016,10 +2016,11 @@ const synthInstrument = computed(() => instruments.value.find(i => i.name === 's
 // is the current slot as it's being edited.
 const patternSlots = ref<Slots>(emptySlots());
 const currentSlot = ref(0);
-// The chain (saved; see PATTERN SLOTS): eight cells, each a slot or null, and whether it plays
-const chain = ref<Chain>(emptyChain()); // 16 cells since item 53
+// The chain (saved; see PATTERN SLOTS): 16 cells (eight until item 53), each a slot or null,
+// each played ×1, ×2, ×4 or ×8 (item 53), and whether it plays
+const chain = ref<Chain>(emptyChain());
 const chainOn = ref(false);
-const chainRepeats = ref<number[]>(emptyRepeats()); // each cell ×1, ×2, ×4 or ×8 (item 53)
+const chainRepeats = ref<number[]>(emptyRepeats());
 const steps = computed<boolean[]>({
 	get: () => synthInstrument.value?.steps ?? [],
 	set: v => { if (synthInstrument.value) synthInstrument.value.steps = v; }
@@ -2715,7 +2716,6 @@ const {
 	driftBarNow,
 	driftMotionNow,
 	machineLevel,
-	restartDriftBars,
 	startLfoIfNeeded,
 	togglePlay,
 	hardStopSequencer,
@@ -3539,17 +3539,11 @@ function setChainCell(i: number, back: boolean) {
 	chain.value = next;
 	if (!chainUsable.value) chainOn.value = false;
 }
-// A cell set to a slot, or emptied (item 53's pick and set)
-function setChainCellTo(i: number, v: number | null) {
-	const next = [...chain.value];
-	next[i] = v;
-	chain.value = next;
-	if (!chainUsable.value) chainOn.value = false;
-}
-// A cell's repeats (item 53): ×1 → ×2 → ×4 → ×8 (Shift+click: back), or set
-function setChainRepeat(i: number, back: boolean | number) {
+// A cell's repeats (item 53): ×1 → ×2 → ×4 → ×8 (Shift+click: back). An emptied cell keeps
+// its own, hidden, for when it's filled again
+function setChainRepeat(i: number, back: boolean) {
 	const next = [...chainRepeats.value];
-	next[i] = typeof back === 'number' ? back : cycleRepeat(next[i], back);
+	next[i] = cycleRepeat(next[i], back);
 	chainRepeats.value = next;
 	// The cell playing, shortened under the repeat it's on: it moves on at the next bar
 	if (i === chainCell.value && chainRep.value >= next[i]) chainRep.value = next[i] - 1;

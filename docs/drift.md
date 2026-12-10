@@ -20,7 +20,8 @@ docs/") lists the other files.
   by `chordLabel()` (the lowest held note as the root when a shape fits it, else any; failing
   that, the notes' names: "A·B·D").
 - **The bars**: 4 or 8 (`length`), a chord each, the project's (not a pattern slot's), counted
-  **from Play across the chain** (the live engine's bar count; the export's bars). A plate held
+  **from Play across the chain** (the live engine's bar count; the export's bars). Or **A–D**
+  (item 53, below): bars A–D, the pattern playing picking its bar. A plate held
   in bars in a row is **one note** (`driftRuns()`): it fades in over Attack where it starts and
   out over Release where it ends, so a note two bars share carries on without starting again,
   and only the notes that change move (voice leading).
@@ -59,8 +60,23 @@ docs/") lists the other files.
   let go. While stopped a plate or a bar clicked, or the swarm's screen, plays the bar's chord
   (`previewDriftBar()`: a quick fade in, 1.2 s held, out). MIDI notes play Rhythm while Drift
   is shown. `driftBarNow` is the bar playing (the pads and the rail light it). Its bars count
-  from Play, unless the Song dice, while playing, starts the chain again at the next bar: then
-  Drift's bar 1 comes with it (`restartDriftBars()`, `driftBarBase`; Play puts it back to 0).
+  from Play; until item 53, the Song dice, while playing, started Drift's bar 1 again with the
+  chain (`restartDriftBars()`), which following the patterns made unneeded.
+- **A–D: following the patterns** (item 53, the maintainer: "yes to A–D"; saved as
+  `drift.follow`, false by default and in an older project). With the chain's cells repeated
+  ×1–×8, a chord a bar from Play drifts away from the patterns, so **Bars 4 | 8 | A–D**: A–D
+  sets 4 bars and makes bars 1–4 patterns A–D's chords; **the slot playing picks the bar**, so
+  a cell ×8 holds its chord 8 bars. The bars read A B C D (the pads' numbers, the rail's,
+  "Bar A: Am" to a screen reader; `barName()`), on the phone's pads too; 4 or 8 turns it off
+  (`setDriftLength()`, `followPatterns()`; a progression too). Live, the engine asks
+  `driftFollow()` (the slot showing, or null) at each bar line and keeps which bar it played
+  (`driftFollowed`), so the bar playing and an edit while playing use it. The export plays each
+  bar's slot's chord (`driftExport()`'s `barSlots`: the chain's bars, or the slot showing for a
+  pattern, one bar of it), so the runs of one chord are one note there too. The Song dice turns
+  it on (see "The Song dice"). The phone's and the Play view's Bars sheet: 4 | 8 | A–D. A
+  browser test: the bars named A–D, saved, the export's MIDI notes (Am held through A×2's two
+  bars, then G: six notes, nine without it), live (Am through A's two bars, then G), 4 bars
+  again.
 - **Export** (`scheduleStepSequencer.ts`): `state.drift` { voice, level, pedals, length,
   chords, plateHz, loop }; every run of bars one note. In a **seamless loop** (`loop`, Loop in
   the dialog) a plate held in the last bar and the first is carried round: it starts at full
@@ -458,7 +474,7 @@ docs/") lists the other files.
     Drift's sounds and its progressions (captioned Sound and Pattern since item 38, Pattern read
     Chords until then; it reads "Own" for bars that aren't one,
     "None" with nothing held), with their dice. Its Edit sheet ("Edit the bars", item 23; a row
-    of its own until then): **Bars 4 | 8** and **Copy → N** (the picked bar's plates, and its Lift, into the next bar, which it picks and plays
+    of its own until then): **Bars 4 | 8** (and **A–D** since item 53) and **Copy → N** (the picked bar's plates, and its Lift, into the next bar, which it picks and plays
     while stopped; `copyToNextBar()`; disabled on the last bar; one undo step; phone only for
     now). In the knobs' place, the **X/Y pad** (`DriftXYPad.vue`, the desktop's, moved out of
     DriftSound: the filter across, the spread up; one undo step a drag; the dot grows under a
