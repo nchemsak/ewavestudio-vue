@@ -448,6 +448,7 @@ import Knob from './Knob.vue';
 import DriftPhonePads from './DriftPhonePads.vue';
 import DriftXYPad from './DriftXYPad.vue';
 import LevelMeter from './LevelMeter.vue';
+import { everyViewFrame, themeVersion, watchOnScreen, type OnScreen } from '../lib/viewClock';
 import WaveIcon from './WaveIcon.vue';
 import { SCALES, NOTE_TO_SEMITONE, midiToFreq, freqToMidiExact } from '../lib/melody/theory';
 import { VELOCITY_SHAPES, velocityShape, type VelocityShapeId } from '../lib/patterns/velocityShapes';
@@ -749,23 +750,32 @@ function padCancel() {
 onBeforeUnmount(padCancel);
 
 // The tiny oscilloscope: the output's waveform, started at a rising zero crossing so it stands
-// still on a steady note, in the theme's accent (the canvas's CSS colour)
+// still on a steady note, in the theme's accent (the canvas's CSS colour). On the views' clock
+// (30 times a second, src/lib/viewClock.ts; every frame until item 54) while something sounds
+// and it shows; at rest a flat line, drawn again only when its size or colour changes.
 const scopeEl = ref<HTMLCanvasElement | null>(null);
-let scopeFrame = 0;
 let scopeData: Float32Array<ArrayBuffer> | null = null;
 let scopeColour = '';
-let scopeTick = 0;
+let scopeTheme = -1;
+let scopeFlat = '';
+let scopeScreen: OnScreen | null = null;
+let stopScope = () => { };
+// False at rest (the flat line up) or out of sight: the views' clock can stop
 function drawScope() {
-	scopeFrame = requestAnimationFrame(drawScope);
 	const c = scopeEl.value;
 	const an = ctx.analyser as AnalyserNode | null;
-	if (!c || !an || !c.clientWidth) return;
+	if (!c || !an || !c.clientWidth || (scopeScreen && !scopeScreen.on())) return false;
 	const dpr = window.devicePixelRatio || 1;
 	const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+	if (scopeTheme !== themeVersion()) { scopeTheme = themeVersion(); scopeColour = getComputedStyle(c).color; }
+	const on = ctx.viewActive();
+	const key = `${w}x${h}|${scopeColour}`;
+	if (!on && scopeFlat === key) return false;
+	scopeFlat = on ? '' : key;
 	if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-	if (!scopeColour || ++scopeTick % 60 === 0) scopeColour = getComputedStyle(c).color;
 	if (!scopeData || scopeData.length !== an.fftSize) scopeData = new Float32Array(an.fftSize);
-	an.getFloatTimeDomainData(scopeData);
+	if (on) an.getFloatTimeDomainData(scopeData);
+	else scopeData.fill(0);
 	const d = scopeData;
 	let start = 0;
 	for (let i = 1; i < d.length / 2; i++) if (d[i - 1] < 0 && d[i] >= 0) { start = i; break; }
@@ -782,9 +792,13 @@ function drawScope() {
 		if (k) g.lineTo(x, y); else g.moveTo(x, y);
 	}
 	g.stroke();
+	return on;
 }
-onMounted(() => { scopeFrame = requestAnimationFrame(drawScope); });
-onBeforeUnmount(() => cancelAnimationFrame(scopeFrame));
+onMounted(() => {
+	if (scopeEl.value) scopeScreen = watchOnScreen(scopeEl.value);
+	stopScope = everyViewFrame(drawScope);
+});
+onBeforeUnmount(() => { stopScope(); scopeScreen?.stop(); });
 
 const replace = (arr: any[], i: number, v: any) => arr.map((x, j) => (j === i ? v : x));
 function setStepOn(i: number, on: boolean) { lane.value.steps = replace(lane.value.steps, i, on); }

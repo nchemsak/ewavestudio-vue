@@ -834,6 +834,7 @@ import MelodyMaker from './MelodyMaker.vue';
 import RandomWaveTile from './RandomWaveTile.vue';
 import SampleTile from './SampleTile.vue';
 import { useSampleRecorder } from '../composables/useSampleRecorder';
+import { useAudioRest, analyserPeak, AUDIO_REST_CHECK_MS } from '../composables/useAudioRest';
 import MelodyModeSwitch from './MelodyModeSwitch.vue';
 import { useMidiInput } from '../composables/useMidiInput';
 import { useMidiLearn } from '../composables/useMidiLearn';
@@ -2340,6 +2341,8 @@ const noiseModuleStyle = computed(() => {
 		'--noise-alpha': String(alpha),
 		'--noise-fps': String(fps),
 		'--noise-speed': String(speed),
+		// The grain drifts in steps, `fps` a second (item 54), as the pads' (SynthStepGrid.vue)
+		'--noise-pan-steps': String(Math.max(1, Math.round((fps * 60) / speed))),
 		'--pepper-alpha': String(pepperA),
 		'--pepper-scale': String(pepperScale)
 	} as Record<string, string>;
@@ -3937,6 +3940,23 @@ async function recordSample() {
 }
 
 // SAMPLE END
+
+// -----------------------------------------------------------------------------------------------------------------------------------------
+
+// THE AUDIO'S REST START
+
+// After a minute of silence the AudioContext is suspended, so the browser's audio thread stops
+// (item 54; src/composables/useAudioRest.ts): a minute stopped, with no take or microphone
+// recording, no note started (a note between two checks counts) and the output (the views'
+// analyser, after Volume) silent. Every way to make a sound resumes it first, as at the page's
+// first click.
+const restBuf = new Float32Array(analyser.fftSize);
+useAudioRest(audioCtx, {
+	busy: () => isPlaying.value || take.state.value !== 'off' || sampleBusy.value || soundingRecently(2 * AUDIO_REST_CHECK_MS),
+	peak: () => analyserPeak(analyser, restBuf),
+});
+
+// THE AUDIO'S REST END
 </script>
 
 <style scoped>
@@ -5574,7 +5594,7 @@ async function recordSample() {
 	border-radius: inherit;
 	background: radial-gradient(1px 1px at 20% 30%, color-mix(in oklab, var(--noise-tint, #9bf3ff), transparent calc(100% - (var(--noise-alpha, .28) * 100%))) 40%, transparent 41%), radial-gradient(1px 1px at 60% 80%, color-mix(in oklab, var(--noise-tint, #9bf3ff), transparent calc(100% - (var(--noise-alpha, .28) * 100%))) 45%, transparent 46%), radial-gradient(1px 1px at 80% 10%, color-mix(in oklab, var(--noise-tint, #9bf3ff), transparent calc(100% - (var(--noise-alpha, .28) * 100%))) 35%, transparent 36%), repeating-conic-gradient(from 0deg, color-mix(in oklab, var(--noise-tint, #9bf3ff), transparent calc(100% - (var(--noise-alpha, .28) * 100%))) 0% 1%, transparent 1% 2%);
 	background-size: 60px 60px, 90px 90px, 120px 120px, 6px 6px;
-	animation: noise-pan calc(1000ms * (60 / var(--noise-speed, 60))) linear infinite;
+	animation: noise-pan calc(1000ms * (60 / var(--noise-speed, 60))) steps(var(--noise-pan-steps, 12)) infinite;
 	filter: contrast(110%) brightness(105%);
 	opacity: 1;
 }
@@ -5589,7 +5609,7 @@ async function recordSample() {
 	opacity: var(--pepper-alpha, 0.16);
 	background: radial-gradient(1px 1px at 18% 22%, rgba(0, 0, 0, 0.85) 40%, transparent 41%), radial-gradient(1px 1px at 36% 76%, rgba(0, 0, 0, 0.85) 42%, transparent 43%), radial-gradient(1px 1px at 66% 48%, rgba(0, 0, 0, 0.85) 38%, transparent 39%), radial-gradient(1px 1px at 84% 16%, rgba(0, 0, 0, 0.85) 40%, transparent 41%), repeating-conic-gradient(from 0deg, rgba(0, 0, 0, 0.7) 0% 0.5%, transparent 0.5% 1.6%);
 	background-size: 80px 80px, 110px 110px, 140px 140px, 170px 170px, var(--pepper-scale, 6px) var(--pepper-scale, 6px);
-	animation: noise-shift var(--noise-anim-dur, 1s) steps(var(--noise-fps, 12)) infinite, noise-pan calc(1000ms * (60 / var(--noise-speed, 60))) linear infinite;
+	animation: noise-shift var(--noise-anim-dur, 1s) steps(var(--noise-fps, 12)) infinite, noise-pan calc(1000ms * (60 / var(--noise-speed, 60))) steps(var(--noise-pan-steps, 12)) infinite;
 	filter: contrast(115%);
 }
 

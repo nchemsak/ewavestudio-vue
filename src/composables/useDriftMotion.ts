@@ -1,11 +1,12 @@
 // src/composables/useDriftMotion.ts
 // Drift's Motion on the X/Y pad (the plan's item 19): where the engine has the pad's dot now
-// (its driftMotionNow(), pad units), read once a frame into one reactive object while Motion
-// moves something and the sequencer plays (or the dot is still gliding home after Stop), as the
-// LFO visualizer's clock (useLfoVisual.ts). Only the pad reads its fields, so only it redraws
-// every frame. With prefers-reduced-motion it never runs: the pad shows the path only.
+// (its driftMotionNow(), pad units), read on the views' clock (30 times a second,
+// src/lib/viewClock.ts; every frame until item 54) into one reactive object while Motion moves
+// something and the sequencer plays (or the dot is still gliding home after Stop), as the LFO
+// visualizer's clock (useLfoVisual.ts). Only the pad reads its fields, so only it redraws with it. With prefers-reduced-motion it never runs: the pad shows the path only.
 
 import { reactive, watch, onBeforeUnmount, type Ref } from 'vue';
+import { everyViewFrame } from '../lib/viewClock';
 
 export type DriftMotionView = { x: number | null; y: number | null };
 
@@ -15,21 +16,20 @@ export function useDriftMotion(opts: {
 }) {
 	const view = reactive<DriftMotionView>({ x: null, y: null });
 	const mq = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-	let raf = 0;
+	let stopClock: (() => void) | null = null;
 
 	function tick() {
-		raf = 0;
 		const p = mq?.matches ? null : opts.now();
 		view.x = p ? Math.round(p.x * 1000) / 1000 : null;
 		view.y = p ? Math.round(p.y * 1000) / 1000 : null;
 		// Keeps going while playing, and after Stop until the dot is home
-		if (opts.active.value || p) raf = requestAnimationFrame(tick);
+		if (!opts.active.value && !p) { stopClock?.(); stopClock = null; }
 	}
 
 	watch(opts.active, (on) => {
-		if (on && !raf) raf = requestAnimationFrame(tick);
+		if (on && !stopClock) stopClock = everyViewFrame(tick);
 	}, { immediate: true });
 
-	onBeforeUnmount(() => { if (raf) cancelAnimationFrame(raf); });
+	onBeforeUnmount(() => { stopClock?.(); stopClock = null; });
 	return view;
 }

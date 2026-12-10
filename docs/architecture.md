@@ -69,7 +69,7 @@ src/components/
                          its Sound, FX and Key pages are DrumSequencer's slots. With `play`, the
                          Play view (see "The Play view")
   LfoBendMark.vue        The LFO's pitch bend drawn on a lit pad (see "LFO visualizer")
-  RollPlayhead.vue       The Melody Maker screen's playhead line (it alone redraws every frame)
+  RollPlayhead.vue       The Melody Maker screen's playhead line (it alone redraws on each tick of the views' clock)
   MelodyMaker.vue        Key, scale and range, a screen, the makers' settings and Generate (the
                          card's last line); a key or scale picked moves the pattern (see "Melody Maker");
                          `compact` on the phone's Key page
@@ -112,7 +112,8 @@ src/components/
                          a ghost's outline), the desktop's and the phone's (see "Drum variations")
   BassPads.vue, BassSound.vue  The Bass machine's pads (Accent, Slide and Tie strips) and Sound
                          section (see "The Bass machine"); `compact` on the phone's Sound page
-  LevelMeter.vue         Eight LEDs for a machine's level (the phone's Bass Mix group)
+  LevelMeter.vue         Eight LEDs for a machine's level (the rail's rows, the Sound headers, the
+                         Play view and the phone; on the views' clock since item 54)
   MachineRail.vue        The machine rail, where the big screen was (PR 108): the scope and the
                          spectrogram (monitorViews.ts), a row per machine (see "The machine rail"),
                          and from 1200 px Play and REC under the chain (its `transport` slot)
@@ -131,7 +132,8 @@ src/components/
                          those cards' shared styles (see "The shape cards")
   cardViews.ts           The views in the cards: the spectrum behind Filter's curve, the hit
                          behind Envelope's (pure helpers and drawing)
-  monitorViews.ts        The rail's scope (Wave or XY) and spectrogram (pure helpers and drawing loops)
+  monitorViews.ts        The rail's scope (Wave or XY) and spectrogram (pure helpers, and their
+                         drawing on the views' clock)
   spectrumView.ts        Reading the spectrum: a band's level, peak hold
   hitView.ts             The hit: how long to render it, its columns, its length and peak
   LfoModKnob.vue         A Knob that draws the LFO visualizer's dot and arc itself (the Volume knob)
@@ -232,6 +234,9 @@ src/lib/patterns/song.ts  The Song dice: a roll (a form, a chord and an energy p
                          from A, Drift's bars A–D and each slot's Pulse
                          (pure; see "The Song dice")
 src/lib/tapTempo.ts      The TAP cap: four taps set the tempo (pure)
+src/lib/viewClock.ts     The views' clock: everything that moves with the sound draws on it, 30
+                         times a second, and not while out of sight (item 54; see "The views'
+                         clock")
 src/lib/delaySync.ts     Tempo-synced delay: divisions, synced time, followDelaySync (see
                          "Delay time")
 src/lib/lfoVisual.ts     What the LFO visualizer shows (pure; see "LFO visualizer")
@@ -263,13 +268,15 @@ src/composables/usePhoneMode.ts  When phone mode is on (a phone held sideways), 
 src/composables/usePlayView.ts  Simple | Full, remembered; when the Play view shows (see "The Play view")
 src/composables/useProjectSync.ts  Keeps the settings and the project store in step (see "Saving")
 src/composables/useUndoHistory.ts  When to record an undo step, and applying undo/redo
-src/composables/useLfoVisual.ts  The LFO visualizer's frame clock
-src/composables/useDriftMotion.ts  Where Drift's Motion has the X/Y pad's dot, each frame
+src/composables/useLfoVisual.ts  The LFO visualizer's clock (on the views' clock)
+src/composables/useDriftMotion.ts  Where Drift's Motion has the X/Y pad's dot, on each tick
 src/composables/useFirstGenerate.ts  Whether Generate has been pressed in this browser (the hint)
-src/composables/usePlayhead.ts  The Melody Maker screen's playhead: where the bar is, each frame
+src/composables/usePlayhead.ts  The Melody Maker screen's playhead: where the bar is, on each tick
 src/composables/useSampleRecorder.ts  Recording from the microphone (see "Sample a sound")
 src/composables/useTakeRecorder.ts  Record a take: arming, the bar it starts on, Stop's tail, the WAV
 src/composables/useMediaQuery.ts  A media query as a ref (Play and REC in the rail from 1200 px)
+src/composables/useAudioRest.ts  The audio's rest: the AudioContext suspended after a minute of
+                         silence (item 54; see "The audio's rest")
 src/assets/styles/       _bootstrap-custom.scss (the Bootstrap parts in use, then main.scss),
                          and all global SCSS (themes are in _themes.scss, the buttons' look in
                          _hardware.scss: see "Buttons" under Conventions). _sequencer.scss and
@@ -286,6 +293,8 @@ public/preview.jpg       A link's preview picture (index.html's og:image; see "D
                          scripts/render-preview.mjs
 scripts/render-drum-kit.mjs  Renders the Drums kit (run by hand; see "The Drums machine")
 scripts/drum-recipes.js  The recipes of the kit's sounds since PR 135, played in Chromium by it
+scripts/measure-performance.mjs  How hard the page works, at full speed and with the CPU slowed 4×
+                         (item 54; see "Measuring how hard the page works")
 scripts/audition-quantum/  The quantum sounds' audition page (item 36): sources, the app's renders, candidates
 scripts/audition-duck-grains/  Item 39's audition page (Duck, Fine, Drops): the app's renders, the page
 scripts/audition-drift-sounds/  Item 41's audition page (Drift's sounds): the candidates, the app's renders, the page

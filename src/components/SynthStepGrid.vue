@@ -13,6 +13,8 @@
                 </div>
 
                 <div class="padTESTwrap" @mouseenter="hovered = index" @mouseleave="hovered = null">
+                    <!-- The playing pad's glow, under it (a layer that fades: _drumSequencer.scss) -->
+                    <div class="pad-glow" :class="{ on: index === currentStep }" :style="padStyle(index)" aria-hidden="true" />
                     <div :class="[
                         'padTEST',
                         'liquid',
@@ -395,6 +397,7 @@ function noiseStyle(index: number) {
         '--noise-alpha': String(a),
         '--noise-fps': String(fps),
         '--noise-speed': String(speed),
+        '--noise-pan-steps': String(noisePanSteps(fps, speed)),
         '--pepper-alpha': String(
             typeof (props as any).pepperAlpha === 'number'
                 ? (props as any).pepperAlpha
@@ -402,6 +405,13 @@ function noiseStyle(index: number) {
         ),
         '--pepper-scale': String(Math.max(2, (props as any).pepperScale ?? 6)),
     } as any;
+}
+
+// The grain's drift (noise-pan) moves in steps, `fps` a second as its jitter (noise-shift) does,
+// rather than every frame (item 54: sliding, it was drawn again 60 times a second): the steps in
+// one drift of 60 / `speed` seconds
+function noisePanSteps(fps: number, speed: number) {
+    return Math.max(1, Math.round((fps * 60) / speed));
 }
 
 function noiseOn(i: number) {
@@ -705,7 +715,7 @@ const nearestNote = props.nearestNote;
     background-size: 60px 60px, 90px 90px, 120px 120px, 6px 6px;
     animation:
         noise-shift var(--noise-anim-dur, 1s) steps(var(--noise-fps, 12)) infinite,
-        noise-pan calc(1000ms * (60 / var(--noise-speed, 60))) linear infinite;
+        noise-pan calc(1000ms * (60 / var(--noise-speed, 60))) steps(var(--noise-pan-steps, 12)) infinite;
     filter: contrast(110%) brightness(105%);
     opacity: 1;
 }
@@ -808,7 +818,7 @@ const nearestNote = props.nearestNote;
 
     animation:
         noise-shift var(--noise-anim-dur, 1s) steps(var(--noise-fps, 12)) infinite,
-        noise-pan calc(1000ms * (60 / var(--noise-speed, 60))) linear infinite;
+        noise-pan calc(1000ms * (60 / var(--noise-speed, 60))) steps(var(--noise-pan-steps, 12)) infinite;
     filter: contrast(115%);
 }
 

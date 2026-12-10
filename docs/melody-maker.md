@@ -29,8 +29,10 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     (`::after`) whose opacity pulses, which the compositor does alone (item 48): until then a
     drop-shadow filter pulsed on the cap, painting it again every frame, which kept the main
     thread about 8 % busy at rest (1 % without the hint; 2 % with it now). A browser test checks
-    the hint animates only opacity and transform. The phone's Key page has the same card and
-    header.
+    the hint animates only opacity and transform. Out of sight (the card scrolled away: at
+    1600 × 1000 it's below the fold), both wait (`is-away`, from `watchOnScreen()`,
+    `animation-play-state: paused`, item 54): running, they still had the page draw 60 times a
+    second. The phone's Key page has the same card and header.
   - The **keyboard** as before, with the scale's notes lit on the keys (`inScale()`).
   - **Scale** is a **stepper** (it starts on Minor since PR 87, on a fresh page and after File →
     New, so the first Generate makes a melody; None gave every pad the key): ◂ and ▸ go to the neighbouring scale (round the ends), and a
@@ -65,9 +67,10 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     the pool ("A2–G6 • 30 notes") or the pattern and rate.
   - **While playing** (PR 80): a line crosses the screen where the bar is, and the hit it's in
     glows (a white outline and a glow in its colour).
-    `usePlayhead.ts` reads the engine's `barPosition()` every frame into one reactive object,
+    `usePlayhead.ts` reads the engine's `barPosition()` on the views' clock (30 times a second
+    since item 54, every frame before: docs/rail.md, "The views' clock") into one reactive object,
     `playView`, which `DrumSequencer` passes down and never reads (as `lfoView`); only
-    `RollPlayhead.vue` (the line) redraws every frame, and `playingHit` (a computed in
+    `RollPlayhead.vue` (the line) redraws on each tick, and `playingHit` (a computed in
     `MelodyMaker.vue`) changes only from hit to hit. The playhead runs 87.5 ms ahead of the
     audio clock (`PAD_LEAD_S`), which is when the pads light (their step is scheduled up to
     100 ms early), so the line reaches a note as its pad lights. With
