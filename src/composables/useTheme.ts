@@ -4,7 +4,7 @@ import { storageKey } from '../lib/storage/namespace';
 
 // Three themes (PR 89). 'sand' (PR 85), 'slate' and 'light' (PR 89) were removed (the
 // maintainer's call): a browser that had one saved opens in Synthwave, the default
-export const THEMES = ['dark', 'synthwave', 'analog'] as const;
+export const THEMES = ['dark', 'synthwave', 'analog', 'friendly'] as const;
 export type ThemeName = (typeof THEMES)[number];
 
 const THEME_KEY = storageKey('ui-theme');
@@ -16,12 +16,17 @@ const themeClass = computed(() => `theme-${resolved.value}`);
 
 let initialized = false;
 
+// MOCK55 START: ?mock55=a|b|c shows a friendly theme's candidate (item 55's mockups)
+const MOCK55 = typeof location === 'undefined' ? '' : (new URLSearchParams(location.search).get('mock55') || '');
+
 function apply() {
 	if (typeof document === 'undefined') return;
 	const root = document.documentElement;
-	root.classList.remove(...THEMES.map((t) => `theme-${t}`));
+	root.classList.remove(...THEMES.map((t) => `theme-${t}`), 'f55-a', 'f55-b', 'f55-c');
 	root.classList.add(themeClass.value);
+	if (theme.value === 'friendly') root.classList.add(`f55-${MOCK55 || 'a'}`);
 }
+// MOCK55 END
 
 function init() {
 	if (initialized) return;
@@ -38,7 +43,7 @@ function init() {
 		? (raw as ThemeName)
 		: 'synthwave';
 
-	theme.value = initial;
+	theme.value = MOCK55 ? 'friendly' : initial;
 
 	if (raw === 'system') {
 		try {

@@ -1,0 +1,446 @@
+/* _friendly.scss: item 55's mockups, a friendly theme (brighter, rounder, larger type).
+   ?mock55=a|b|c picks the candidate (useTheme.ts): A, Toy (cream plastic, dark screens);
+   B, Candy (a bright mid-tone, light lettering); C, Blocks (A with each machine's colour and
+   sans titles). The type is Recursive (a variable font, SIL Open Font Licence): its Casual axis
+   rounds the letters, its Mono axis keeps the labels monospace. */
+
+@font-face {
+    font-family: "Recursive Friendly";
+    src: url("../fonts/recursive-friendly.woff2") format("woff2-variations"),
+        url("../fonts/recursive-friendly.woff2") format("woff2");
+    font-weight: 400 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* ══ Every candidate: the type and the corners ══ */
+html.theme-friendly {
+    --f-font: "Recursive Friendly", ui-monospace, monospace;
+    --pt-radius: 18px;
+    --pt-radius-sm: 12px;
+    font-variation-settings: "CASL" 1, "MONO" 1, "CRSV" 0.5;
+}
+
+html.theme-friendly body,
+html.theme-friendly body *:not(svg):not(svg *) {
+    font-family: var(--f-font) !important;
+}
+
+html.theme-friendly .pt-card {
+    border-radius: 18px;
+}
+
+html.theme-friendly .drum-sequencer {
+    border-radius: 28px;
+}
+
+html.theme-friendly .pt-btn,
+html.theme-friendly .hw-cap {
+    border-radius: 12px;
+}
+
+html.theme-friendly .pt-seg-btn {
+    border-radius: 10px;
+}
+
+html.theme-friendly .drum-sequencer .padTEST,
+html.theme-friendly .drum-sequencer .pad-glow {
+    border-radius: 16px;
+}
+
+html.theme-friendly .rs-strip {
+    border-radius: 10px;
+}
+
+html.theme-friendly .tk-key {
+    border-radius: 16px;
+}
+
+/* The Play view: larger type, rounder keys and panels */
+html.theme-friendly .pv {
+    --fs-1: 11px;
+    --fs-2: 13px;
+    --fs-3: 15px;
+    --fs-4: 18px;
+    --fs-5: 22px;
+    --fs-6: 30px;
+    --r-1: 10px;
+    --r-2: 18px;
+    --r-3: 26px;
+}
+
+html.theme-friendly .pv .pl-pad {
+    border-radius: 18px;
+}
+
+/* The Full view's type: nothing under 10 px where there's room (it had 170 pieces of text
+   from 7.4 to 9.9 px), the tightest spots (the pedals' switches) at 9 */
+html.theme-friendly {
+    .rs-cap, .rs-cap small, .rs-off,
+    .sp-key, .sp-key-unit, .sp-mini > span, .sp-hint,
+    .tk-rec-text, .tk-song-text,
+    .knob-small .knob-label,
+    .mr-heads > span, .mr-label, .mr-cap, .mr-fx, .mr-solo,
+    .keep-drum__cap, .lv-lab, .lv-read, .lv-read-more, .mm-read,
+    .pill-switch, .tap-btn, .ps-cap, .sd-k,
+    .sp-title small, .sp-pill {
+        font-size: 10px !important;
+    }
+
+    .knob-medium .knob-label,
+    .pt-btn-group .pt-btn,
+    .wave-label, .rw-label, .st-label {
+        font-size: 10.5px !important;
+    }
+
+    .ps-label > span, .ms-word {
+        font-size: 9px !important;
+    }
+}
+
+/* The pedals: candy colours */
+html.theme-friendly {
+    .delay-pedal { --pedal-hi: #ff9d8a; --pedal-lo: #ff7396; }
+    .drive-pedal { --pedal-hi: #ffe066; --pedal-lo: #ffbf3c; }
+    .reverb-pedal { --pedal-hi: #cdbcff; --pedal-lo: #a58df2; }
+    .tape-pedal { --pedal-hi: #93f0d6; --pedal-lo: #4fd3b8; }
+}
+
+/* ══ A · Toy (and C): cream plastic, dark screens, candy keys ══ */
+html.theme-friendly:is(.f55-a, .f55-c) {
+    color-scheme: light;
+    --pt-bg: #f6f1e8;
+    --pt-panel: #fffcf6;
+    --pt-text: #2b2541;
+    --pt-muted: #6c6581;
+    --pt-surface-1: #fffdf8;
+    --pt-surface-2: #f4eee4;
+    --pt-surface-3: #ebe4d8;
+    --pt-accent: 330;
+    --pt-accent-2: 195;
+    --pt-accent-3: 260;
+    --pt-btn-border: hsl(var(--pt-accent) 80% 55%);
+    --pt-btn-glow: hsl(var(--pt-accent) 90% 60% / 0.3);
+    --pt-header-fg: #2b2541;
+    --pt-text-strong: #1e1933;
+    --pt-text-dim: rgb(43 37 65 / 0.55);
+    --pt-hairline: rgb(43 37 65 / 0.12);
+    --pt-inset: rgb(43 37 65 / 0.06);
+    --pt-tile-1: #ffffff;
+    --pt-tile-2: #f1ebe1;
+    --pt-page: radial-gradient(circle at 30% 10%, #e3f3ff 0%, #b9dcfb 55%, #9cc6f0 100%);
+    --pt-wash: radial-gradient(circle at center, #ffd1e6 0%, #e2c6ff 75%, #c9b8f5 100%);
+    --pt-wash-ink: #2b2541;
+    --pt-menu-caption: #5d5672;
+    --pt-noise-on: #c03bd6;
+    --cc-chevron: #2b2541;
+
+    --cap-hi: #ffffff;
+    --cap-lo: #eee8f4;
+    --cap-edge: #cbc2d9;
+    --cap-ink: #2b2541;
+    --hw-led: #10c17a;
+    --hw-led-off: rgb(43 37 65 / 0.16);
+
+    .drum-sequencer {
+        color: #2b2541;
+        box-shadow: 0 2px 0 #fff inset, 0 14px 40px rgb(40 70 120 / 0.25);
+        --knob-face: #fffdf8;
+        --knob-pointer: #2b2541;
+        --knob-track: #e2dbe9;
+        --knob-track-disabled: #ece6f0;
+        --knob-arc-start: #2ec5ff;
+        --knob-arc-end: #ff4fae;
+        --knob-marker: rgb(43 37 65 / 0.35);
+        --knob-marker-active: #2b2541;
+        --knob-detent: rgb(43 37 65 / 0.35);
+        --knob-detent-on: #10a96b;
+        --slider-thumb: #ff4fae;
+        --pad-bg: #ece6f3;
+    }
+
+    /* The knobs: cream plastic with a dark pointer */
+    .dial-grip {
+        box-shadow:
+            0 2px 0 #cfc6dc,
+            0 3px 6px rgb(60 40 90 / 0.22),
+            inset 0 -3px 5px rgb(60 40 90 / 0.12);
+    }
+
+    /* The pads: white silicone */
+    .drum-sequencer .padTEST {
+        background:
+            radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.9), transparent 60%),
+            linear-gradient(180deg, #f6f2fa 0%, #ebe5f2 55%, #e2dbeb 100%);
+        box-shadow:
+            0 5px 0 #cbc1d9,
+            0 7px 12px rgb(60 40 90 / 0.18),
+            inset 0 1px 0 #fff;
+    }
+
+    .drum-sequencer .padTEST::after {
+        box-shadow: inset 0 -2px 3px rgb(60 40 90 / 0.12), inset 0 2px 2px rgb(255 255 255 / 0.5);
+        background-image: radial-gradient(rgb(60 40 90 / 0.04) 1px, transparent 1px);
+    }
+
+    .drum-sequencer .padTEST.pressed {
+        box-shadow: 0 1px 0 #cbc1d9, inset 0 2px 4px rgb(60 40 90 / 0.25);
+    }
+
+    .drum-sequencer .padTEST.playing {
+        filter: brightness(1.05) saturate(1.2);
+    }
+
+    /* The rows: light wells, the lit keys in the LEDs' green */
+    .rs-strip,
+    .pl-lanes {
+        background: linear-gradient(180deg, #ebe5f1, #f3eef7);
+        box-shadow: inset 0 1px 3px rgb(60 40 90 / 0.25), 0 1px 0 #fff;
+    }
+
+    .rs-key {
+        color: rgb(43 37 65 / 0.2);
+    }
+
+    .rs-key + .rs-key {
+        box-shadow: inset 1px 0 0 rgb(43 37 65 / 0.08);
+    }
+
+    .pl-lane {
+        color: rgb(43 37 65 / 0.45);
+    }
+
+    .pl-lane.on {
+        background: #fff;
+    }
+
+    /* The screens: a deep navy instead of black */
+    .sp-pad,
+    .keep-hit {
+        --sp-bg: #1d2142;
+    }
+
+    /* Play, Roll a song and REC: light rubber */
+    .tk-key {
+        color: #2b2541;
+        background: linear-gradient(#ffffff, #f1ecf6 60%, #e9e2f0);
+        box-shadow: 0 5px 0 #cbc1d9, 0 6px 10px rgb(60 40 90 / 0.2), inset 0 1px 0 #fff;
+    }
+
+    .tk-key:active,
+    .playing .tk-play {
+        box-shadow: 0 2px 0 #cbc1d9, 0 3px 6px rgb(60 40 90 / 0.2);
+    }
+
+    /* The Play view's tokens */
+    .pv {
+        --e-1: 0 3px 0 #d3cadf, inset 0 1px 0 #fff;
+        --e-2: 0 8px 22px rgb(40 70 120 / 0.16);
+        --e-3: 0 20px 56px rgb(40 70 120 / 0.3);
+        --c-panel: #fffcf6;
+        --c-well: #f0eaf4;
+        --c-key: #ffffff;
+        --c-line: rgb(43 37 65 / 0.12);
+        --c-text: #2b2541;
+        --c-muted: #7a7390;
+    }
+
+    .pv-msteps i:not(.on) {
+        background: rgb(43 37 65 / 0.08);
+    }
+
+    .pv-msteps i.beat:not(.on) {
+        background: rgb(43 37 65 / 0.16);
+    }
+
+    .pl-pad {
+        color: #2b2541;
+        background:
+            radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.9), transparent 60%),
+            linear-gradient(180deg, #f6f2fa 0%, #ebe5f2 55%, #e2dbeb 100%);
+        box-shadow: 0 4px 0 #cbc1d9, 0 6px 10px rgb(60 40 90 / 0.16), inset 0 1px 0 #fff;
+    }
+
+    .pl-pad.on {
+        color: #fff;
+    }
+
+    /* The playing step: an outline in the ink, not white */
+    .phone-layout {
+        --pl-now: #2b2541;
+    }
+
+    /* A screen's chosen key: lit on the screen's navy */
+    .sp-key.on {
+        background: linear-gradient(180deg, #161a36, #232850);
+        box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.5), 0 0 8px color-mix(in oklab, var(--hw-led), transparent 80%);
+    }
+
+    /* Phone mode's machine switch */
+    .pl-machines {
+        background: rgb(43 37 65 / 0.08);
+    }
+
+    .pl-mkey {
+        color: #6c6581;
+        background: rgb(255 255 255 / 0.6);
+    }
+
+    .pl-mkey.on {
+        color: #2b2541;
+        background: #fff;
+    }
+}
+
+/* ══ C · Blocks: A, with each machine in its own colour and rounder, sans titles ══ */
+html.theme-friendly.f55-c {
+    --pt-page: radial-gradient(circle at 30% 10%, #fff4cf 0%, #ffe0a8 55%, #ffc98a 100%);
+
+    .pt-title,
+    .group-title,
+    .pv-mpick b,
+    .sound-title,
+    .ds-section-title {
+        font-variation-settings: "CASL" 1, "MONO" 0, "CRSV" 1;
+        font-weight: 800;
+    }
+
+    /* The four machines' colours: Synth sky, Bass sun, Drums coral, Drift mint */
+    .pv-mcard:nth-child(1) { --mc: #7cc8ff; }
+    .pv-mcard:nth-child(2) { --mc: #ffd257; }
+    .pv-mcard:nth-child(3) { --mc: #ff8f7a; }
+    .pv-mcard:nth-child(4) { --mc: #6fe0b4; }
+
+    .pv-mcard {
+        background: color-mix(in oklch, var(--mc) 45%, #fffcf6);
+    }
+
+    .pv-mcard.on {
+        background: var(--mc);
+        box-shadow: var(--e-2), inset 0 0 0 3px #2b2541;
+    }
+
+    .mr-row:nth-child(1 of .mr-row) { --mc: #7cc8ff; }
+    .mr-row:nth-child(2 of .mr-row) { --mc: #ffd257; }
+    .mr-row:nth-child(3 of .mr-row) { --mc: #ff8f7a; }
+    .mr-row:nth-child(4 of .mr-row) { --mc: #6fe0b4; }
+
+    /* The Step Sequencer card in the shown machine's colour */
+    .ds-steps:has(.step-card__grid[data-machine="rhythm"]) { --mc: #7cc8ff; }
+    .ds-steps:has(.step-card__grid[data-machine="bass"]) { --mc: #ffd257; }
+    .ds-steps:has(.step-card__grid[data-machine="drums"]) { --mc: #ff8f7a; }
+    .ds-steps:has(.step-card__grid[data-machine="drift"]) { --mc: #6fe0b4; }
+
+    .ds-steps {
+        background: linear-gradient(160deg, color-mix(in oklch, var(--mc) 40%, #fffcf6), color-mix(in oklch, var(--mc) 22%, #fffcf6));
+    }
+
+    .mr-row {
+        background: color-mix(in oklch, var(--mc) 35%, #fffcf6);
+        border-radius: 14px;
+    }
+
+    .mr-row.is-chosen {
+        background: var(--mc);
+    }
+}
+
+/* ══ B · Candy: a bright mid-tone, light lettering, candy keys ══ */
+html.theme-friendly.f55-b {
+    color-scheme: dark;
+    --pt-bg: #4232a8;
+    --pt-panel: #4a3bb5;
+    --pt-text: #ffffff;
+    --pt-muted: #e2dcff;
+    --pt-surface-1: #5747c9;
+    --pt-surface-2: #4636b0;
+    --pt-surface-3: #5d4ed0;
+    --pt-accent: 330;
+    --pt-accent-2: 190;
+    --pt-accent-3: 45;
+    --pt-header-fg: #ffffff;
+    --pt-text-strong: #ffffff;
+    --pt-text-dim: rgb(255 255 255 / 0.7);
+    --pt-hairline: rgb(255 255 255 / 0.16);
+    --pt-inset: rgb(30 18 100 / 0.35);
+    --pt-tile-1: #5a4bcc;
+    --pt-tile-2: #4939b4;
+    --pt-page: radial-gradient(circle at 30% 10%, #ffd27a 0%, #ff8fb1 50%, #b78cff 100%);
+    --pt-wash: radial-gradient(circle at center, #ffb0d8 0%, #b99cff 75%, #8d7bff 100%);
+    --pt-menu-caption: #e2dcff;
+    --pt-noise-on: #ff4fae;
+
+    --cap-hi: #7666ea;
+    --cap-lo: #5c4cd2;
+    --cap-edge: #2c1f8c;
+    --cap-ink: #ffffff;
+    --hw-led: #7dffc4;
+    --hw-led-off: rgb(255 255 255 / 0.25);
+
+    .drum-sequencer {
+        box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.18), 0 14px 40px rgb(80 30 120 / 0.4);
+        --knob-face: #2c1f8c;
+        --knob-pointer: #ffe066;
+        --knob-track: rgb(255 255 255 / 0.22);
+        --knob-arc-start: #5ee7ff;
+        --knob-arc-end: #ffe066;
+        --knob-marker: rgb(255 255 255 / 0.5);
+        --knob-marker-active: #ffffff;
+        --slider-thumb: #ffe066;
+        --pad-bg: #5a4bcc;
+    }
+
+    .drum-sequencer .padTEST {
+        background:
+            radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.2), transparent 60%),
+            linear-gradient(180deg, #6e5fe0 0%, #5c4cd2 55%, #5243c4 100%);
+        box-shadow:
+            0 5px 0 #2c1f8c,
+            0 7px 12px rgb(30 10 90 / 0.35),
+            inset 0 1px 0 rgb(255 255 255 / 0.25);
+    }
+
+    .rs-strip,
+    .pl-lanes {
+        background: linear-gradient(180deg, #2e2290, #382aa0);
+        box-shadow: inset 0 1px 3px rgb(10 0 60 / 0.6), 0 1px 0 rgb(255 255 255 / 0.15);
+    }
+
+    .rs-key {
+        color: rgb(255 255 255 / 0.28);
+    }
+
+    .sp-pad,
+    .keep-hit {
+        --sp-bg: #20166e;
+    }
+
+    .tk-key {
+        color: #fff;
+        background: linear-gradient(#7a6aee, #6050d6 60%, #5446c8);
+        box-shadow: 0 5px 0 #2c1f8c, 0 6px 10px rgb(30 10 90 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.25);
+    }
+
+    .tk-key:active,
+    .playing .tk-play {
+        box-shadow: 0 2px 0 #2c1f8c, 0 3px 6px rgb(30 10 90 / 0.4);
+    }
+
+    .pv {
+        --e-1: 0 3px 0 #2c1f8c, inset 0 1px 0 rgb(255 255 255 / 0.2);
+        --e-2: 0 8px 24px rgb(60 20 120 / 0.35);
+        --c-panel: #4a3bb5;
+        --c-well: #3a2ba0;
+        --c-key: #6454da;
+        --c-line: rgb(255 255 255 / 0.16);
+        --c-text: #ffffff;
+        --c-muted: #d7d0ff;
+    }
+
+    .pl-pad {
+        background:
+            radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.2), transparent 60%),
+            linear-gradient(180deg, #6e5fe0 0%, #5c4cd2 55%, #5243c4 100%);
+        box-shadow: 0 4px 0 #2c1f8c, 0 6px 10px rgb(30 10 90 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.25);
+    }
+}

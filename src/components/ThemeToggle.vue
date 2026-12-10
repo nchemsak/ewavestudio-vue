@@ -7,6 +7,8 @@
             @click="setTheme('analog')">Analog</button>
         <button class="pt-btn hw-led-mini" :class="{ 'is-active': theme === 'dark' }" :aria-pressed="theme === 'dark'"
             @click="setTheme('dark')">Dark</button>
+        <button class="pt-btn hw-led-mini" :class="{ 'is-active': theme === 'friendly' }" :aria-pressed="theme === 'friendly'"
+            @click="setTheme('friendly')">Friendly</button>
     </div>
 </template>
 
