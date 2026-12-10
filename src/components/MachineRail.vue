@@ -8,8 +8,9 @@
      to a strip as they come. A row will pick which machine the pads and the Sound section show.
      Patterns A–D: a cap per slot (the current one down, a slot waiting for the bar pulsing, an
      empty slot's letter dim) and Copy (then a slot: it gets a copy of the current pattern).
-     The chain (PR 110) under them: a Chain toggle and eight cells, each a slot or empty (a click
-     steps it through — A B C D, Shift+click back); while it plays, the cell playing is lit.
+     The chain (PR 110) under them: a Chain toggle (the song's bars under it) and 16 cells (item 53)
+     in two rows, each a slot or empty (a click steps it through — A B C D, Shift+click back) over
+     how many times it plays (×1 ×2 ×4 ×8, the same); while it plays, the cell playing is lit.
      The Song dice (the plan's item 35) beside Copy: DrumSequencer makes B, C, D and the chain
      from the pattern showing (src/lib/patterns/song.ts); the caption names what it made. -->
 <template>
@@ -139,16 +140,25 @@
                 title="Song dice: B, C, D and the chain from this pattern (Ctrl+Z goes back)"
                 @click="rollSong"><DiceFace :size="24" :rolls="songRolls" :start="4" /></button>
         </div>
+        <!-- The chain (PR 110; 16 cells since item 53): Chain, a toggle with the song's length
+             under it, and two rows of eight cells, each its pattern's letter over how many times
+             it plays (×1 ×2 ×4 ×8) -->
         <div class="mr-chain" role="group" aria-label="Chain">
             <button type="button" class="hw-cap hw-cap-sm hw-led-left mr-chain-on" :class="{ 'hw-down': chainOn }"
                 role="switch" :aria-checked="chainOn ? 'true' : 'false'" aria-label="Chain" :disabled="!chainUsable"
                 :title="!chainUsable ? 'Chain (fill a cell first)' : chainOn ? 'Chain on' : 'Chain off'"
-                @click="emit('toggle-chain')">Chain</button>
-            <button v-for="(c, i) in chain" :key="i" type="button" class="mr-cell"
-                :class="{ filled: c != null, now: i === chainPlaying }"
-                :aria-label="`Chain cell ${i + 1}: ${c == null ? 'empty' : `pattern ${slots[c]?.name}`}`"
-                :title="`Cell ${i + 1}: ${c == null ? 'empty' : slots[c]?.name} (Shift+click: back)`"
-                @click="emit('chain-cell', i, $event.shiftKey)">{{ c == null ? '' : slots[c]?.name }}</button>
+                @click="emit('toggle-chain')">Chain<small v-if="songBars" aria-hidden="true">{{ songBars }} bars</small></button>
+            <div class="mr-links">
+                <div v-for="(c, i) in chain" :key="i" class="mr-link" :class="{ filled: c != null, now: i === chainPlaying }">
+                    <button type="button" class="mr-link-slot"
+                        :aria-label="`Chain cell ${i + 1}: ${c == null ? 'empty' : `pattern ${slots[c]?.name}`}`"
+                        :title="`Cell ${i + 1}: ${c == null ? 'empty' : slots[c]?.name} (Shift+click: back)`"
+                        @click="emit('chain-cell', i, $event.shiftKey)">{{ c == null ? '' : slots[c]?.name }}</button>
+                    <button type="button" class="mr-link-rep" :class="{ more: (repeats[i] ?? 1) > 1 }" :disabled="c == null"
+                        :aria-label="`Cell ${i + 1} plays ×${repeats[i] ?? 1}`" :title="`Cell ${i + 1}: ×${repeats[i] ?? 1} (Shift+click: back)`"
+                        @click="emit('chain-repeat', i, $event.shiftKey)">×{{ repeats[i] ?? 1 }}</button>
+                </div>
+            </div>
         </div>
         </div>
         <p v-if="queuedSlot != null" class="visually-hidden" role="status">Pattern {{ slots[queuedSlot]?.name }} at the next bar</p>
@@ -199,7 +209,8 @@ const props = defineProps<{
     currentSlot: number;
     queuedSlot: number | null;  // waiting for the bar
     copyArmed: boolean;
-    chain: (number | null)[];   // the chain's eight cells (PR 110)
+    chain: (number | null)[];   // the chain's cells (PR 110), 16 since item 53
+    repeats: number[];          // each cell ×1, ×2, ×4 or ×8 (item 53)
     chainOn: boolean;
     chainUsable: boolean;       // a cell is filled
     chainPlaying: number;       // the cell playing, −1 for none
@@ -214,11 +225,15 @@ const emit = defineEmits<{
     (e: 'choose-slot', index: number, now: boolean): void;
     (e: 'update:copyArmed', v: boolean): void;
     (e: 'chain-cell', index: number, back: boolean): void;
+    (e: 'chain-repeat', index: number, back: boolean): void;
     (e: 'toggle-chain'): void;
     (e: 'toggle-fx', id: string): void;
     (e: 'toggle-solo', id: string): void;
     (e: 'song'): void;
 }>();
+
+// The song's length in bars (each filled cell's ×N), under Chain
+const songBars = computed(() => props.chain.reduce((t, c, i) => t + (c == null ? 0 : props.repeats[i] ?? 1), 0));
 
 // The Song dice: its die tumbles on each roll
 const songRolls = ref(0);
@@ -840,14 +855,16 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     opacity: 0.7;
 }
 
-/* The chain (PR 110): Chain (a toggle) and eight cells */
+
+/* The chain (PR 110; item 53): Chain (a toggle, the song's bars under it) and 16 cells in two
+   rows, each its letter over its ×N */
 .mr-transport {
     padding-top: 4px;
 }
 
 .mr-chain {
     display: flex;
-    align-items: center;
+    align-items: stretch;
     gap: 4px;
     padding: 4px 8px;
     border-radius: 6px;
@@ -855,7 +872,10 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 }
 
 .mr-chain-on {
-    height: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
     padding: 0 8px;
     margin-right: 4px;
     font: 700 10px Cousine, ui-monospace, monospace;
@@ -863,40 +883,93 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     text-transform: uppercase;
 }
 
+.mr-chain-on small {
+    font: 700 8px Cousine, ui-monospace, monospace;
+    letter-spacing: 0.04em;
+    text-transform: none;
+    opacity: 0.7;
+}
+
 .mr-chain-on:disabled {
     opacity: 0.55;
     cursor: default;
 }
 
-.mr-cell {
-    flex: 1 1 0;
+.mr-links {
+    flex: 1;
     min-width: 0;
-    height: 24px;
-    padding: 0;
-    border: 1px dashed rgba(255, 255, 255, 0.22);
-    border-radius: 4px;
-    background: none;
-    font: 700 11px Cousine, ui-monospace, monospace;
-    color: var(--pt-text, #e8e2ff);
-    cursor: pointer;
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 3px;
 }
 
-.mr-cell.filled {
+.mr-link {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px dashed rgba(255, 255, 255, 0.22);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.mr-link.filled {
     border-style: solid;
     border-color: rgba(255, 255, 255, 0.14);
     background: rgba(0, 0, 0, 0.28);
 }
 
 /* The cell playing: its letter and outline in the LEDs' colour */
-.mr-cell.now {
-    color: var(--hw-led, #7dffb0);
+.mr-link.now {
     border-color: var(--hw-led, #7dffb0);
     box-shadow: 0 0 6px color-mix(in oklab, var(--hw-led, #7dffb0), transparent 55%);
 }
 
-.mr-cell:focus-visible {
+.mr-link button {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--pt-text, #e8e2ff);
+    cursor: pointer;
+}
+
+.mr-link button:focus-visible {
     outline: 2px solid var(--pt-accent, #ff4fd8);
-    outline-offset: 1px;
+    outline-offset: -2px;
+}
+
+.mr-link-slot {
+    height: 18px;
+    font: 700 11px Cousine, ui-monospace, monospace;
+}
+
+.mr-link.now .mr-link-slot {
+    color: var(--hw-led, #7dffb0);
+}
+
+/* Its ×N: dim at ×1, lit above */
+.mr-link-rep {
+    height: 13px;
+    font: 700 8px Cousine, ui-monospace, monospace;
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+    opacity: 0.45;
+}
+
+.mr-link-rep.more {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.07) !important;
+}
+
+/* An empty cell has no ×N */
+.mr-link-rep:disabled {
+    visibility: hidden;
+}
+
+/* A narrow rail: Chain's cap narrower */
+@container mr-patterns (max-width: 300px) {
+    .mr-chain-on {
+        padding: 0 5px;
+    }
 }
 
 @keyframes mr-ghost {

@@ -15,7 +15,7 @@ What it has, in short (in full: docs/architecture.md, "What the app is"):
   steps of recorded hits, each step with repeats, chance, every and ghost. **Drift**: held
   chords, from six plates spelling the key's chord, a chord a bar.
 - **Shared by all four**: tempo and swing, the key and scale (the Melody Maker), four patterns
-  A–D with a chain and the Song dice, a mixer in the rail (Level, Pedals, FX, Solo), the
+  A–D with a chain (16 cells, each ×1–×8: a song) and the Song dice, a mixer in the rail (Level, Pedals, FX, Solo), the
   pedals (delay, overdrive, reverb, lo-fi), and a limiter on the output.
 - Each machine has six sound presets and six pattern presets, with a dice for a random one.
   Projects are kept in IndexedDB, with JSON files and share links, and undo/redo.
@@ -61,7 +61,7 @@ They moved there word for word in PR 164; nothing was dropped.
 | docs/bass.md | The Bass machine | Bass |
 | docs/drums.md | The Drums machine; Drum variations | Drums, the kit |
 | docs/drift.md | The Drift machine | Drift |
-| docs/patterns.md | Patterns A–D; The Song dice; Roll a song; The transport's display; Sounds and Patterns; Presets (the Sounds box); Tap tempo and Move; Changes at the bar | slots, the chain, presets, dice, Roll a song, Move |
+| docs/patterns.md | Patterns A–D; Longer songs; The Song dice; Roll a song; The transport's display; Sounds and Patterns; Presets (the Sounds box); Tap tempo and Move; Changes at the bar | slots, the chain, presets, dice, Roll a song, Move |
 | docs/melody-maker.md | Melody Maker | the Melody Maker |
 | docs/midi-and-keys.md | MIDI; MIDI learn; Keyboard shortcuts | MIDI, shortcuts |
 | docs/phone.md | Phone mode | phone mode |
@@ -372,17 +372,11 @@ used them yet; the Play view shows the essentials and the break's use decides wh
 refactoring before the break (splitting `DrumSequencer.vue` waits for v3). If one of these turns
 out to be a no, it changes its item. Items 46–58, one PR each, in this order (55 and 57 only if
 there's time); item 46 was PR 163, item 47 PR 164, item 48 PR 165, item 49 PR 166, item 50 PR 167,
-item 51 PRs 168 and 169, item 52 PR 170 (PR 171, more Song dice forms, an interjection before item 53).
+item 51 PRs 168 and 169, item 52 PR 170 (PR 171, more Song dice forms, an interjection before item 53),
+item 53 PR 172.
 
 Next, in this order:
 
-53. **Longer songs** (the maintainer's 4): the chain grows to **16 cells, each ×1, ×2, ×4 or ×8**
-    (up to 128 bars, about four minutes at 120 BPM; eight cells are 16 seconds); the Song dice
-    builds a whole form with it (intro, verse, chorus, breakdown, drop, outro); Export audio's
-    Chain renders the whole song, stems and MIDI too, but on tablets and phones the mix alone
-    (four minutes of stems is about 100 MB a stem while rendering). A project's 8 cells load as
-    the first 8, ×1. Not a timeline or arranger (DAW territory). After the Play view, so its song
-    strip is designed once. Eight slots (A–H) stay a Maybe.
 54. **Performance on tablets and phones**: with the CPU slowed 4×, playing everything keeps the
     page 99 % busy at 37 fps (41 % at full speed). Draw the views at 30 fps, stop drawing what's
     out of sight, cheaper glows, suspend the audio after a minute of silence; measured before and

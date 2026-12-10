@@ -1,7 +1,8 @@
 <!-- src/components/SongDisplay.vue -->
 <!-- The transport's display (item 50, option A), where the preset boxes were: where the song is.
-     The bar and beat since Play (–.– while stopped), the pattern showing (A–D), the key, and the
-     chain's eight cells, the one playing lit in the LEDs' colour (dimmed while Chain is off). It
+     The bar and beat since Play (–.– while stopped; while the chain plays, the song's bar, "of 44"
+     under it: item 53), the pattern showing (A–D), the key, and the chain's 16 cells with their
+     ×N, the one playing lit in the LEDs' colour (dimmed while Chain is off). It
      only shows: the chain is set in the rail, the key in the Melody Maker. Counted here from the step playing: a bar each time
      the step goes back round. -->
 <template>
@@ -9,6 +10,7 @@
         <div class="sd-bar">
             <span class="sd-k">Bar</span>
             <b class="sd-bar-num">{{ barText }}</b>
+            <span v-if="chainOn && songBars" class="sd-of">of {{ songBars }}</span>
         </div>
         <div class="sd-side">
             <div class="sd-line">
@@ -16,7 +18,7 @@
                 <span class="sd-k sd-key">{{ keyText }}</span>
             </div>
             <div class="sd-cells" :class="{ off: !chainOn }" aria-hidden="true">
-                <i v-for="(c, i) in chain" :key="i" :class="{ now: i === chainPlaying, filled: c != null }">{{ c == null ? '' : slotNames[c] }}</i>
+                <i v-for="(c, i) in chain" :key="i" :class="{ now: i === chainPlaying, filled: c != null }">{{ c == null ? '' : slotNames[c] }}<sub v-if="c != null && (repeats[i] ?? 1) > 1">{{ repeats[i] }}</sub></i>
             </div>
         </div>
     </div>
@@ -34,6 +36,9 @@ const props = defineProps<{
     chain: ReadonlyArray<number | null>; // the chain's cells: a slot, or empty
     chainOn: boolean;
     chainPlaying: number;  // the cell playing, −1 if none
+    repeats: readonly number[]; // each cell ×1, ×2, ×4 or ×8 (item 53)
+    songBar: number;       // the song's bar playing, from 0 (−1: the chain isn't playing)
+    songBars: number;      // the song's bars
     slotNames: readonly string[];
 }>();
 
@@ -51,7 +56,8 @@ watch(() => props.step, (now, before) => {
     if (props.playing && before != null && before >= 0 && now >= 0 && now < before) bars.value++;
 });
 const beat = computed(() => Math.floor(Math.max(0, props.step) / 4) + 1);
-const barText = computed(() => (props.playing && props.step >= 0 ? `${bars.value}.${beat.value}` : '–.–'));
+// While the chain plays, the song's bar (item 53): "12.2 of 44"
+const barText = computed(() => (props.playing && props.step >= 0 ? `${props.songBar >= 0 ? props.songBar + 1 : bars.value}.${beat.value}` : '–.–'));
 </script>
 
 <style scoped>
@@ -121,16 +127,33 @@ const barText = computed(() => (props.playing && props.step >= 0 ? `${bars.value
     opacity: .8;
 }
 
+/* The song's length under the bar: "of 44" (item 53) */
+.sd-of {
+    margin-top: 3px;
+    font-size: 9px;
+    letter-spacing: .08em;
+    opacity: .6;
+}
+
+/* The chain's 16 cells (item 53), each its letter and, above ×1, its ×N small beside it */
 .sd-cells {
     display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    gap: 3px;
+    grid-template-columns: repeat(16, minmax(0, 1fr));
+    gap: 2px;
+}
+
+.sd-cells i sub {
+    font-size: 7px;
+    vertical-align: baseline;
+    margin-left: 1px;
+    opacity: .8;
 }
 
 .sd-cells i {
     height: 18px;
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     border-radius: 3px;
     font: 700 10px Cousine, ui-monospace, monospace;
     font-style: normal;

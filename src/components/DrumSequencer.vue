@@ -352,8 +352,8 @@
 				@choose="(id: string) => { machine = id as any; }"
 				:slots="slotView" :currentSlot="currentSlot" :queuedSlot="queuedSlot" v-model:copyArmed="copyArmed"
 				@choose-slot="chooseSlot"
-				:chain="chain" :chainOn="chainOn" :chainUsable="chainUsable" :chainPlaying="chainPlaying"
-				@chain-cell="setChainCell" @toggle-chain="toggleChain"
+				:chain="chain" :repeats="chainRepeats" :chainOn="chainOn" :chainUsable="chainUsable" :chainPlaying="chainPlaying"
+				@chain-cell="setChainCell" @chain-repeat="setChainRepeat" @toggle-chain="toggleChain"
 				:songNote="songNote" :songStatus="songStatus" @song="rollSongDice">
 				<!-- Play and REC from 1200 px (the plan's item 32): a long key under the chain -->
 				<template v-if="wideLayout" #transport>
@@ -417,7 +417,8 @@
 						 the pattern showing, the key, the chain. Between the knobs and the card's end from
 						 1200 px; a row of its own under the knobs and Play narrower. -->
 					<SongDisplay class="transport-display" :playing="isPlaying" :step="currentStep" :slot-name="SLOT_NAMES[currentSlot]"
-						:key-root="melodyUi.keyRoot" :key-scale="melodyUi.keyScale" :chain="chain" :chain-on="chainOn" :chain-playing="chainPlaying" :slot-names="SLOT_NAMES" />
+						:key-root="melodyUi.keyRoot" :key-scale="melodyUi.keyScale" :chain="chain" :repeats="chainRepeats" :chain-on="chainOn" :chain-playing="chainPlaying" :slot-names="SLOT_NAMES"
+						:song-bar="songBarNow" :song-bars="songBars" />
 
 					<!-- Play, Roll a song and REC (TransportKeys.vue, the plan's item 32) under 1200 px; from
 						 1200 px they're a long key under the rail's chain, and the display gets their room -->
@@ -487,7 +488,7 @@
 					<DriftPads v-if="driftChosen" :plates="driftPlates" :chords="drift.chords" :length="drift.length" :labels="driftLabels"
 						:picked="driftPick" :playing="isPlaying ? driftBarNow : -1"
 						:strikes="drift.strikes" :lifts="drift.lifts" @mark="setDriftMark"
-						@toggle="toggleDriftPlate" @pick="pickDriftBar" @length="(n: number) => { drift.length = n; }" />
+						:follow="drift.follow" @toggle="toggleDriftPlate" @pick="pickDriftBar" @length="setDriftLength" @follow="followPatterns" />
 					<DrumPads v-else-if="drumsChosen" :brush="drumBrush" @open-step="openDrumStep" :rows="drums.rows" :slots="drums.slots" :names="drumNames" :sources="drumSources"
 						:hues="drumHues" :picked="drumPick" :current-step="currentStep" @update:rows="setDrumRows"
 						@pick="(k: number) => { drumPick = k; }" @toggle-mute="toggleDrumSlotMute" />
@@ -769,7 +770,7 @@
 		<ShareNotice :playing="isPlaying" @play="onSharePlay" />
 		<!-- File → Export audio… (src/audio/export/exportFiles.ts makes the files) -->
 		<ExportDialog :open="exportOpen" :options="exportOptions" :notes="oneShotNotes" :bpm="tempo"
-			:effectsOn="exportEffectsOn" :lfoBars="exportLfoBars" :chain="exportChain?.letters ?? null" :slotName="SLOT_NAMES[currentSlot]" :bassOn="!!exportState.bass" :machinesOn="exportMachines" :driftBars="exportState.drift ? drift.length : 0" :motionBars="exportState.drift ? motionLoopBars(driftMotion(drift)) : 0" :bending="driveEnabled || tapeEnabled" :busy="isExporting" :progress="exportProgress" :simple="phoneActive"
+			:effectsOn="exportEffectsOn" :lfoBars="exportLfoBars" :chain="exportChain ? { text: exportChain.letters, bars: exportChain.bars } : null" :songMixOnly="playTablet" :slotName="SLOT_NAMES[currentSlot]" :bassOn="!!exportState.bass" :machinesOn="exportMachines" :driftBars="exportState.drift ? exportState.drift.length : 0" :motionBars="exportState.drift ? motionLoopBars(driftMotion(drift)) : 0" :bending="driveEnabled || tapeEnabled" :busy="isExporting" :progress="exportProgress" :simple="phoneActive"
 			@export="runExport" @close="exportOpen = false" />
 		<PadSettingsPopover :key="padSettings.name ? `${padSettings.name}-${padSettings.index}` : 'pad-popover'"
 			v-model:open="padPopover.open" v-model:hz="currentPadHz" :nearestNote="nearestNote" v-model:wave="currentPadWave" :hasSample="!!sample"
@@ -912,11 +913,11 @@ import { moveList, moveLinks, MOVED_LANE_FIELDS, LINKED_LANE_FIELDS, type MoveKi
 import { bassOf, drumRowsOf, emptyBass, loadBassIntoLane } from '../lib/patterns/slots';
 import { bassDefaultHz } from '../lib/project/snapshot';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../audio/bass';
-import { chainCells, cycleCell, driftPulseOf, emptyChain, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainCell, rhythmOf, setSlotPulse, slotFromLane, slotHasSteps, SLOT_NAMES, type Chain, type DriftPulse, type Slots } from '../lib/patterns/slots';
+import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, cycleCell, cycleRepeat, driftPulseOf, emptyChain, emptyRepeats, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainPos, rhythmOf, setSlotPulse, slotFromLane, slotHasSteps, SLOT_NAMES, type Chain, type DriftPulse, type Slots } from '../lib/patterns/slots';
 import { addTap, tapBpm } from '../lib/tapTempo';
 import { padHue, spectrumColour, spectrumHue } from '../lib/padColour';
 import { randomPattern } from '../lib/patterns/random';
-import { drumKind, makeSong, rollSong, songDriftChords, songNames } from '../lib/patterns/song';
+import { drumKind, makeSong, rollSong, songDriftFollow, songNames } from '../lib/patterns/song';
 import {
 	lfoCutoffAt, lfoCutoffSwing, lfoPulseWidthAt, lfoPulseWidthRange, lfoBendAt, lfoBendRange,
 	lfoFmAmountAt, lfoFmAmountRange, lfoLevelAt, lfoLevelRange, type LfoView,
@@ -1274,12 +1275,18 @@ function setDriftMark(kind: 'strike' | 'lift', bar: number, on: boolean) {
 // For the export: unless it's muted or holds nothing. `barRows`: the Drums rows of each bar
 // (the chain's); Pulse's Duck follows slot 1's (the plan's item 20). `barPulses`: each bar's
 // Pulse (the chain's cells', the plan's item 40; else the pattern showing's, the voice's)
-function driftExport(barRows?: DrumRow[][], barPulses?: DriftPulse[]) {
-	if (!isHeard('drift') || !driftHasNotes(drift.chords, drift.length)) return undefined;
+// Following the patterns (item 53): each bar's chord is its slot's bar (`barSlots`: the chain's
+// bars' slots; else the pattern showing's, every bar)
+function driftExport(barRows?: DrumRow[][], barPulses?: DriftPulse[], barSlots?: number[]) {
+	const follow = drift.follow ? (barSlots ?? [currentSlot.value]) : null;
+	const bars = follow ? follow.map((slotIdx) => slotIdx % Math.max(1, drift.length)) : null;
+	const chords = bars ? bars.map((b) => [...drift.chords[b]]) : drift.chords.map((r) => [...r]);
+	const length = bars ? bars.length : drift.length;
+	if (!isHeard('drift') || !driftHasNotes(chords, length)) return undefined;
 	return {
-		voice: driftVoice(drift), level: drift.level, pedals: drift.pedals, length: drift.length,
-		chords: drift.chords.map((r) => [...r]), plateHz: [...driftPlateHz.value],
-		strikes: [...drift.strikes], lifts: [...drift.lifts],
+		voice: driftVoice(drift), level: drift.level, pedals: drift.pedals, length,
+		chords, plateHz: [...driftPlateHz.value],
+		strikes: bars ? bars.map((b) => drift.strikes[b]) : [...drift.strikes], lifts: bars ? bars.map((b) => drift.lifts[b]) : [...drift.lifts],
 		duck: (barRows ?? [drums.rows]).map((rows) => copyDrumRow(rows[0])),
 		...(barPulses ? { pulses: barPulses.map((p) => ({ mode: p.pulseMode, depth: p.pulseDepth })) } : {}),
 	};
@@ -1306,8 +1313,19 @@ function setDriftSound(v: DriftVoice) {
 	// Its Pulse on every pattern (the plan's item 40: each pattern keeps its own)
 	patternSlots.value = setSlotPulse(patternSlots.value, { pulseMode: v.pulseMode, pulseDepth: v.pulseDepth });
 }
+// Bars 4 or 8, a chord a bar; or A–D (item 53): bars 1–4 follow the patterns, the slot playing
+// picking its bar, so a song's chain keeps them lined up however long each cell repeats
+function setDriftLength(n: number) {
+	drift.length = n;
+	drift.follow = false;
+}
+function followPatterns() {
+	drift.length = 4;
+	drift.follow = true;
+}
 function setDriftProgression(length: number, bars: number[][]) {
 	drift.length = length;
+	drift.follow = false; // a chord a bar, from Play (item 53)
 	drift.chords = progressionChords(bars);
 	// No Strike or Lift (item 43), as a pattern clears the Synth's rows
 	drift.strikes = emptyMarks();
@@ -1998,9 +2016,11 @@ const synthInstrument = computed(() => instruments.value.find(i => i.name === 's
 // is the current slot as it's being edited.
 const patternSlots = ref<Slots>(emptySlots());
 const currentSlot = ref(0);
-// The chain (saved; see PATTERN SLOTS): eight cells, each a slot or null, and whether it plays
+// The chain (saved; see PATTERN SLOTS): 16 cells (eight until item 53), each a slot or null,
+// each played ×1, ×2, ×4 or ×8 (item 53), and whether it plays
 const chain = ref<Chain>(emptyChain());
 const chainOn = ref(false);
+const chainRepeats = ref<number[]>(emptyRepeats());
 const steps = computed<boolean[]>({
 	get: () => synthInstrument.value?.steps ?? [],
 	set: v => { if (synthInstrument.value) synthInstrument.value.steps = v; }
@@ -2664,7 +2684,7 @@ const projectState: ProjectState = {
 	drums,
 	drift,
 	mixer: { rhythmPedals, mix: machineMix },
-	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn },
+	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats },
 	melody: melodyUi,
 	selectedWaveform,
 	setStepLength,
@@ -2696,7 +2716,6 @@ const {
 	driftBarNow,
 	driftMotionNow,
 	machineLevel,
-	restartDriftBars,
 	startLfoIfNeeded,
 	togglePlay,
 	hardStopSequencer,
@@ -2711,6 +2730,8 @@ const {
 	drums,
 	drift,
 	driftPlateHz,
+	// Following the patterns (item 53): the slot showing picks Drift's bar (A bar 1, B bar 2...)
+	driftFollow: () => (drift.follow ? currentSlot.value : null),
 	rhythmPedals,
 	mix: machineMix,
 	delay: projectState.fx.delay,
@@ -2987,17 +3008,16 @@ const exportEffectsOn = computed(() => ({
 	tape: tapeEnabled.value && tapeAge.value > 0,
 }));
 
-// The chain for the Export dialog (PR 111): each filled cell's pattern, in order (the slot
-// showing from the lane; a slot never used is an empty bar), with its own waves and noise
-// (item 13), Drift's Pulse (item 40) and the key's chord; and its cells' letters ("A A B A")
+// The chain for the Export dialog (PR 111): each bar's pattern, in order (the slot showing from
+// the lane; a slot never used is an empty bar), with its own waves and noise (item 13), Drift's
+// Pulse (item 40) and the key's chord; a cell repeated ×2–×8 (item 53) is as many bars. And its
+// cells as words ("A×4 B C×2"), its bars, and each bar's slot
 const exportChain = computed(() => {
 	const lane = synthInstrument.value;
 	if (!lane || !chainUsable.value) return null;
 	const n = stepLength.value;
-	const cells = chain.value.filter((c): c is number => c != null);
-	const bassPatterns = cells.map((slotIdx) => bassPatternOf(slotIdx === currentSlot.value ? bassLane
-		: bassOf(patternSlots.value[slotIdx]) ?? emptyBass(n, bassHz())));
-	const patterns = cells.map((slotIdx) => {
+	const used = [...new Set(chain.value.filter((c): c is number => c != null))];
+	const rhythmOfSlot = (slotIdx: number) => {
 		const t = rhythmOf(slotIdx === currentSlot.value ? slotFromLane(lane, laneHz(), null, null, noiseMask.value) : patternSlots.value[slotIdx])
 			?? emptyRhythm(n, laneHz(), selectedWaveform.value);
 		return {
@@ -3007,15 +3027,23 @@ const exportChain = computed(() => {
 			ratchets: [...t.ratchets], repeatNotes: [...t.repeatNotes], repeatChord: repeatChord.value,
 			accents: [...t.accents], slides: [...t.slides],
 		};
-	});
-	const drumRows = cells.map((slotIdx) => (slotIdx === currentSlot.value
-		? drums.rows.map(copyDrumRow)
-		: drumRowsOf(patternSlots.value[slotIdx], n)));
-	// Drift's Pulse, each cell's own (the plan's item 40)
-	const pulses = cells.map((slotIdx) => (slotIdx === currentSlot.value
-		? { pulseMode: drift.pulseMode, pulseDepth: drift.pulseDepth }
-		: driftPulseOf(patternSlots.value[slotIdx], drift.pulseDepth)));
-	return { patterns, bassPatterns, drumRows, pulses, letters: cells.map((c) => SLOT_NAMES[c]) };
+	};
+	// Each slot's once, then a bar each (the same objects for a slot's bars)
+	const bySlot = new Map(used.map((slotIdx) => [slotIdx, {
+		pattern: rhythmOfSlot(slotIdx),
+		bass: bassPatternOf(slotIdx === currentSlot.value ? bassLane : bassOf(patternSlots.value[slotIdx]) ?? emptyBass(n, bassHz())),
+		drums: slotIdx === currentSlot.value ? drums.rows.map(copyDrumRow) : drumRowsOf(patternSlots.value[slotIdx], n),
+		// Drift's Pulse, each cell's own (the plan's item 40)
+		pulse: slotIdx === currentSlot.value ? { pulseMode: drift.pulseMode, pulseDepth: drift.pulseDepth }
+			: driftPulseOf(patternSlots.value[slotIdx], drift.pulseDepth),
+	}]));
+	const barSlots = chainBarSlots(chain.value, chainRepeats.value);
+	const bars = barSlots.map((slotIdx) => bySlot.get(slotIdx)!);
+	return {
+		patterns: bars.map((b) => b.pattern), bassPatterns: bars.map((b) => b.bass), drumRows: bars.map((b) => b.drums),
+		pulses: bars.map((b) => b.pulse), barSlots,
+		letters: chainText(chain.value, chainRepeats.value), bars: barSlots.length,
+	};
 });
 
 function openExportDialog() {
@@ -3054,7 +3082,7 @@ async function runExport(options: ExportOptions) {
 		const files = await buildExportFiles({ ...exportState.value, barPatterns: chainNow?.patterns,
 			bass: chainNow ? bassChain : exportState.value.bass,
 			drums: chainNow ? drumsExport(chainNow.drumRows) : drumsExport(),
-			drift: chainNow ? driftExport(chainNow.drumRows, chainNow.pulses) : exportState.value.drift }, options, {
+			drift: chainNow ? driftExport(chainNow.drumRows, chainNow.pulses, chainNow.barSlots) : exportState.value.drift }, options, {
 			project: project.name || 'Untitled',
 			key: keyLabel(melodyUi.keyRoot, melodyUi.keyScale),
 			oneShotWave: selectedWaveform.value,
@@ -3066,14 +3094,14 @@ async function runExport(options: ExportOptions) {
 		} else {
 			const names = exportNames({
 				project: project.name || 'Untitled', bpm: tempo.value,
-				key: keyLabel(melodyUi.keyRoot, melodyUi.keyScale), bars: chainNow ? chainNow.patterns.length : options.bars,
+				key: keyLabel(melodyUi.keyRoot, melodyUi.keyScale), bars: chainNow ? chainNow.bars : options.bars,
 				ending: options.ending, chain: !!chainNow,
 			});
 			downloadFile(names.zip, zipFiles(files), 'application/zip');
 		}
 		exportOpen.value = false;
 		trackEvent('export_audio', {
-			bars: chainNow ? chainNow.patterns.length : options.bars, chain: !!chainNow, ending: options.ending, mix: options.mix, stems: options.stems,
+			bars: chainNow ? chainNow.bars : options.bars, chain: !!chainNow, ending: options.ending, mix: options.mix, stems: options.stems,
 			midi: options.midi, one_shot: options.oneShot, normalize: options.normalize, files: files.length,
 		});
 	} catch (err) {
@@ -3473,26 +3501,37 @@ function copySlotTo(to: number) {
 function mapOtherSlots(f: (pitches: number[]) => number[], fBass?: (pitches: number[]) => number[]) {
 	patternSlots.value = patternSlots.value.map((slot, i) => (i === currentSlot.value ? slot : mapSlotPitches(slot, f, fBass)));
 }
-// The chain (PR 110, part 2 of the plan's item 2): eight cells under the slots. While Chain is
-// on and a cell is filled, each bar plays the next filled cell's slot (round again after the
-// last), from the first cell on Play; the slot switches at the bar line, as a slot clicked does
-// (chainBar() from the engine's onBarStart, before the bar queue). A slot picked by hand while
-// it plays turns Chain off. A cell clicked steps through — A B C D (Shift+click: back); each
-// change is one undo step. The chain playing isn't an edit (comparableProject() in slots.ts).
+// The chain (PR 110, part 2 of the plan's item 2): cells under the slots, 16 since item 53, each
+// repeated ×1, ×2, ×4 or ×8. While Chain is on and a cell is filled, each bar plays the cell's
+// slot, its repeats over, then the next filled cell's (round again after the last), from the
+// first cell on Play; the slot switches at the bar line, as a slot clicked does (chainBar()
+// from the engine's onBarStart, before the bar queue). A slot picked by hand while it plays
+// turns Chain off. A cell clicked steps through — A B C D (Shift+click: back), its repeats ×1
+// ×2 ×4 ×8; each change is one undo step. The chain playing isn't an edit (comparableProject()
+// in slots.ts).
 const chainCell = ref(-1); // the cell playing; −1 before the first bar
+const chainRep = ref(0);   // which of its repeats, from 0
 const chainPlaying = computed(() => (isPlaying.value && chainOn.value ? chainCell.value : -1));
 const chainUsable = computed(() => chainCells(chain.value).length > 0);
+// The song's bars, and the one playing (from 0; −1 when the chain isn't playing)
+const songBars = computed(() => chainLength(chain.value, chainRepeats.value));
+const songBarNow = computed(() => (chainPlaying.value < 0 ? -1 : chainBarAt(chain.value, chainRepeats.value, { cell: chainCell.value, rep: chainRep.value })));
 
 function chainBar() {
 	if (!chainOn.value) return;
-	const cell = nextChainCell(chain.value, chainCell.value);
-	if (cell == null) return;
-	chainCell.value = cell;
-	const slot = chain.value[cell]!;
+	const pos = nextChainPos(chain.value, chainRepeats.value, { cell: chainCell.value, rep: chainRep.value });
+	if (pos == null) return;
+	chainCell.value = pos.cell;
+	chainRep.value = pos.rep;
+	const slot = chain.value[pos.cell]!;
 	cancelQueued('slot');
 	if (slot !== currentSlot.value) switchToSlot(slot);
 }
-watch(isPlaying, () => { chainCell.value = -1; }, { flush: 'sync' }); // before the engine builds the first bar
+function restartChain() {
+	chainCell.value = -1;
+	chainRep.value = 0;
+}
+watch(isPlaying, restartChain, { flush: 'sync' }); // before the engine builds the first bar
 
 function setChainCell(i: number, back: boolean) {
 	const next = [...chain.value];
@@ -3500,12 +3539,21 @@ function setChainCell(i: number, back: boolean) {
 	chain.value = next;
 	if (!chainUsable.value) chainOn.value = false;
 }
+// A cell's repeats (item 53): ×1 → ×2 → ×4 → ×8 (Shift+click: back). An emptied cell keeps
+// its own, hidden, for when it's filled again
+function setChainRepeat(i: number, back: boolean) {
+	const next = [...chainRepeats.value];
+	next[i] = cycleRepeat(next[i], back);
+	chainRepeats.value = next;
+	// The cell playing, shortened under the repeat it's on: it moves on at the next bar
+	if (i === chainCell.value && chainRep.value >= next[i]) chainRep.value = next[i] - 1;
+}
 function toggleChain() {
 	if (!chainUsable.value) return;
 	chainOn.value = !chainOn.value;
 	if (chainOn.value) cancelQueued('slot');
-	chainCell.value = -1; // from the first cell: at the next bar while playing, or on Play
-	trackEvent('pattern_chain', { on: chainOn.value, cells: chainCells(chain.value).length });
+	restartChain(); // from the first cell: at the next bar while playing, or on Play
+	trackEvent('pattern_chain', { on: chainOn.value, cells: chainCells(chain.value).length, bars: songBars.value });
 }
 
 // The Song dice (the plan's item 35; src/lib/patterns/song.ts): beside Copy, a short song from
@@ -3513,11 +3561,11 @@ function toggleChain() {
 // chain, turned on (while playing, from A at the next bar). While Chain is on, the pattern
 // showing changes every bar, so the song is made from the chain's first cell's (after a roll,
 // A: rolling again makes another song from the same pattern, not from B's chord). An empty
-// pattern is rolled first (the Synth's, Bass's and the Drums' dice). Drift, while it holds a
-// chord, follows the chain: its bars as many as the chain's cells, each the cell's chord (while
-// playing, its bar 1 comes again with the chain's first cell at the next bar), and each pattern
-// its own Pulse (item 40: a breakdown none, a build a 1/16 gate, a drop Duck). One undo step; the
-// caption names what it made for a few seconds.
+// pattern is rolled first (the Synth's, Bass's and the Drums' dice). The chain is a whole song
+// (item 53): the form round four times, each faster (songLayout()). Drift, while it holds a
+// chord, follows the patterns: its bars 1–4 the chords of A–D, the slot playing picking its bar,
+// and each pattern its own Pulse (item 40: a breakdown none, a build a 1/16 gate, a drop Duck).
+// One undo step; the caption names what it made for a few seconds.
 const songNote = ref('');   // the caption: "Song: Four chords"
 const songStatus = ref(''); // for screen readers: its chords and chain
 let songNoteTimer: ReturnType<typeof setTimeout> | null = null;
@@ -3547,18 +3595,22 @@ function rollSongDice(track = true) {
 	// but A's Drift Pulse may be new (a drop's Duck, the plan's item 40)
 	Object.assign(drift, driftPulseOf(patternSlots.value[0], drift.pulseDepth));
 	chain.value = plan.chain;
+	chainRepeats.value = plan.repeats; // a whole song (item 53)
 	chainOn.value = true;
-	chainCell.value = -1; // from A: on Play, or at the next bar while playing
+	restartChain(); // from A: on Play, or at the next bar while playing
 	if (drifting) {
-		const d = songDriftChords(plan, root, scale);
-		// While playing, Drift's bar 1 comes with the chain's first cell at the next bar
-		if (isPlaying.value) restartDriftBars();
+		// Drift follows the patterns (item 53): its bars 1–4 are A–D's chords, each held as long
+		// as its cell repeats
+		const d = songDriftFollow(plan, root, scale);
 		drift.length = d.length;
 		drift.chords = d.chords;
+		drift.follow = true;
+		drift.strikes = emptyMarks();
+		drift.lifts = emptyMarks();
 	}
 	const names = songNames(plan, root, scale);
 	songNote.value = `Song: ${names.form}`;
-	songStatus.value = `Song: ${names.form}, ${names.chords.join(' ')}; chain ${names.chain}`;
+	songStatus.value = `Song: ${names.form}, ${names.chords.join(' ')}; ${names.bars} bars: ${names.chain}`;
 	if (songNoteTimer) clearTimeout(songNoteTimer);
 	songNoteTimer = setTimeout(() => { songNote.value = ''; }, 4000);
 	if (track) trackEvent('song_dice', { form: plan.form });
@@ -3651,7 +3703,7 @@ const { active: phoneMode, setFull: setPhoneFull } = usePhoneMode();
 // The Play view (the plan's item 51, usePlayView.ts): the same layout on a tablet, and Simple on a
 // computer, laid out for their room (PhoneLayout's `play`). `phoneActive` is either: the layout
 // covers the page, the top bar is its ☰ menu, no hit renders, Export audio is the simple one.
-const { active: playActive, offered: viewOffered, view, setView } = usePlayView();
+const { active: playActive, offered: viewOffered, view, setView, tablet: playTablet } = usePlayView();
 const phoneActive = computed(() => phoneMode.value || playActive.value);
 // Simple | Full (either top bar), remembered on the device; analytics `view` (Play or Full, for v3)
 function chooseView(v: 'simple' | 'full') {
@@ -3771,7 +3823,7 @@ const phoneCtx = reactive({
 	muteMachine: (id: string) => onRailMute(id),
 	setMachineLevel: (id: string, v: number) => onRailLevel(id, v),
 	slotNames: SLOT_NAMES,
-	currentSlot, queuedSlot, chain, chainOn, chainPlaying,
+	currentSlot, queuedSlot, chain, chainOn, chainPlaying, chainRepeats, songBarNow, songBars,
 	chooseSlot: (i: number) => chooseSlot(i),
 	// The Play view's tap: a step turned on while stopped plays as it will (a beginner hears what a
 	// pad does); not while its machine or slot is muted

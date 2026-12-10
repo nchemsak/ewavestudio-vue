@@ -78,8 +78,9 @@ Maybe (the maintainer's answer in the review, or earlier; ask before starting on
   chops, nature, textures, percussion), picked by the maintainer on an audition page, shipped with
   the app and loaded on demand, a dice per kind: the random dice of the online-library idea
   without the network, keys or licences.
-- **Eight pattern slots** (A–H, as many as the chain's cells), if gathering patterns from other
-  projects (item 45) wants more room than A–D.
+- **Eight pattern slots** (A–H, as many as the chain's cells were until item 53 made them 16),
+  if gathering patterns from other projects (item 45) wants more room than A–D. Item 53 kept it
+  a Maybe.
 - **Kit export:** in Export audio, every lit pad as its own one-shot, and sixteen rolls of the
   Sounds dice as sixteen one-shots.
 - **Slide and Tie per step** (a pad's ⋮ menu): Slide glides into the next note, Tie holds a

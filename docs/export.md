@@ -29,6 +29,17 @@ files.
   The LFO's note counts the chain's bars (no "Use N bars" button with Chain). A browser test
   exports a chain A B A (the hits in their bars, in the WAV and the MIDI file), Pattern's bars,
   and no Play row without a filled cell.
+- **The whole song** (item 53, see "Longer songs"): each cell plays its ×N bars, so a chain of
+  16 cells ×8 is 128 bars. `exportChain` expands the cells into bars (`chainBarSlots()`): each
+  bar's pattern, Drift's Pulse and Duck hits, and the slot it plays (`barSlots`, for Drift
+  following the patterns: `driftExport(barRows, barPulses, barSlots)`); the dialog shows the
+  chain as "A×4 B C×2" (`chainText()`) and, from 90 s, its length as m:ss. Stems and the MIDI
+  file as before. **On a tablet** (`usePlayView().tablet`, its Full view; the Play view's
+  export is the mix alone anyway) **Chain is the mix alone** (`songMixOnly`): one WAV, normalized,
+  with a note saying why: four minutes of stems is about 100 MB a stem while rendering, more
+  memory than a tablet has to spare. Pattern there keeps its files. Browser tests: A×2 B (6 s,
+  the hits and the MIDI notes in their bars); Drift's A–D in the MIDI file; a tablet's Chain the
+  mix alone, its Pattern with stems.
 - **Bars** 1, 2, 4 or 8 (the pattern played that many times, `bars` in the engine's state).
   **Loop** (the default): exactly N bars, to the sample (`barFrames()`), with whatever rings
   past the end (reverb, echoes, a long decay) added onto the start (`foldLoop()`, wrapping as

@@ -30,7 +30,7 @@ import { arpRateFrom, type ArpRate } from '../melody/arp';
 import { clampTapeMode, TAPE_DEFAULTS, type TapeMode } from '../../audio/tape';
 import { clampSampleLength, sampleFrom, SAMPLE_LENGTH_DEFAULT } from '../../audio/sample';
 import { DEFAULT_SWELL, isSwell } from '../../audio/reverb/reverse';
-import { BASS_FIELDS, chainFrom, emptyChain, emptySlots, slotFromLane, slotIndexFrom, slotsFrom, type Chain, type Slots } from '../patterns/slots';
+import { BASS_FIELDS, chainFrom, emptyChain, emptyRepeats, emptySlots, repeatsFrom, slotFromLane, slotIndexFrom, slotsFrom, type Chain, type Slots } from '../patterns/slots';
 import { applyBassSound, bassSoundSnapshot, BASS_LEVEL_DEFAULT, resetBassSound, type BassLane, type BassSettings } from '../machines/bass';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../../audio/bass';
 import { applyDrums, drumsSnapshot, resetDrums, type Drums } from '../machines/drums';
@@ -116,8 +116,9 @@ export type ProjectState = {
 	// Patterns A–D (src/lib/patterns/slots.ts): the four slots and which one plays (0–3). The
 	// synth lane is the current slot as it's being edited; its entry in `slots` is filled in
 	// from the lane when another slot is picked and when a snapshot is built.
-	// The chain (PR 110): eight cells, each a slot or null, and whether playing follows it
-	patterns: { slots: Ref<Slots>; current: Ref<number>; chain: Ref<Chain>; chainOn: Ref<boolean> };
+	// The chain (PR 110): eight cells, each a slot or null, and whether playing follows it; since
+	// item 53 sixteen, each repeated ×1, ×2, ×4 or ×8 (`repeats`)
+	patterns: { slots: Ref<Slots>; current: Ref<number>; chain: Ref<Chain>; chainOn: Ref<boolean>; repeats: Ref<number[]> };
 	// The Bass machine (src/lib/machines/bass.ts): its sound, and its lane (the current slot's
 	// Bass track as it's being edited, with the machine's mute and level), reactive
 	bass: { sound: BassSettings; lane: BassLane };
@@ -226,6 +227,7 @@ function byName(st: ProjectState) {
 		currentSlot: st.patterns.current,
 		chain: st.patterns.chain,
 		chainOn: st.patterns.chainOn,
+		chainRepeats: st.patterns.repeats,
 		melodyUi: st.melody,
 		selectedWaveform: st.selectedWaveform,
 	};
@@ -250,7 +252,7 @@ export function buildSnapshot(st: ProjectState) {
 		driveEnabled, driveType, driveAmount, driveTone, driveMix, driveCrush,
 		reverbEnabled, reverbMix, reverbDecay, reverbTone, reverbReverse, reverbSwell,
 		tapeEnabled, tapeAge, tapeWobble, tapeMode, tapePhone,
-		instruments, patternSlots, currentSlot, chain, chainOn, melodyUi, selectedWaveform,
+		instruments, patternSlots, currentSlot, chain, chainOn, chainRepeats, melodyUi, selectedWaveform,
 	} = byName(st);
 
 	return {
@@ -402,6 +404,8 @@ export function buildSnapshot(st: ProjectState) {
 			}),
 			chain: [...chain.value],
 			chainOn: chainOn.value,
+			// Each cell's repeats (item 53): ×1, ×2, ×4 or ×8
+			chainRepeats: [...chainRepeats.value],
 		},
 
 		// The Bass machine: its sound, mute and level, and its lane (the current slot's Bass track)
@@ -463,7 +467,7 @@ export function applySnapshot(st: ProjectState, s: any) {
 		driveEnabled, driveType, driveAmount, driveTone, driveMix, driveCrush,
 		reverbEnabled, reverbMix, reverbDecay, reverbTone, reverbReverse, reverbSwell,
 		tapeEnabled, tapeAge, tapeWobble, tapeMode, tapePhone,
-		instruments, patternSlots, currentSlot, chain, chainOn, melodyUi, selectedWaveform,
+		instruments, patternSlots, currentSlot, chain, chainOn, chainRepeats, melodyUi, selectedWaveform,
 	} = byName(st);
 
 	if (!s || typeof s !== 'object') return;
@@ -777,11 +781,14 @@ export function applySnapshot(st: ProjectState, s: any) {
 		// The chain (PR 110): a project from PR 109 has none
 		chain.value = chainFrom(s.patterns.chain);
 		chainOn.value = s.patterns.chainOn === true;
+		// Its repeats (item 53): a project from before them, every cell ×1 (its 8 cells the first 8)
+		chainRepeats.value = repeatsFrom(s.patterns.chainRepeats);
 	} else if (Array.isArray(s.instruments) && s.instruments.length) {
 		patternSlots.value = emptySlots();
 		currentSlot.value = 0;
 		chain.value = emptyChain();
 		chainOn.value = false;
+		chainRepeats.value = emptyRepeats();
 	}
 
 	if (typeof s.selectedWaveform === 'string') selectedWaveform.value = s.selectedWaveform as any;
@@ -839,7 +846,7 @@ export function resetToFactoryDefaults(st: ProjectState) {
 		volume, tempo, swing,
 		noiseMask, sample, sampleLength,
 		selectedKeyRoot, globalOctaveOffset, currentDefaultHz,
-		instruments, patternSlots, currentSlot, chain, chainOn, melodyUi, selectedWaveform,
+		instruments, patternSlots, currentSlot, chain, chainOn, chainRepeats, melodyUi, selectedWaveform,
 	} = byName(st);
 
 	currentTheme.value = '';
@@ -893,6 +900,7 @@ export function resetToFactoryDefaults(st: ProjectState) {
 	currentSlot.value = 0;
 	chain.value = emptyChain();
 	chainOn.value = false;
+	chainRepeats.value = emptyRepeats();
 	resetBass(st, stepLength.value, bassDefaultHz(currentDefaultHz.value));
 	resetDrums(st.drums, stepLength.value);
 	resetDrift(st.drift);

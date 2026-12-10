@@ -311,10 +311,14 @@ export function slotIndexFrom(x: unknown): number {
 // Loading END
 
 // Chain START
-// The chain (the plan's item 2, part 2): up to eight cells under the slots, each a slot or empty.
-// While it's on, playing follows the filled cells in order, a bar each, round again at the end.
+// The chain (the plan's item 2, part 2): cells under the slots, each a slot or empty. While it's
+// on, playing follows the filled cells in order, round again at the end. Eight cells a bar each
+// until item 53; since then 16, each played ×1, ×2, ×4 or ×8 (its repeats): up to 128 bars, a
+// whole song. A project saved with eight cells loads them as the first eight, ×1.
 
-export const CHAIN_LENGTH = 8;
+export const CHAIN_LENGTH = 16;
+/** What a cell can repeat: 1, 2, 4 or 8 bars */
+export const CHAIN_REPEATS = [1, 2, 4, 8] as const;
 
 export type Chain = (number | null)[];
 
@@ -322,13 +326,24 @@ export function emptyChain(): Chain {
 	return Array(CHAIN_LENGTH).fill(null);
 }
 
-/** A saved chain, checked: 8 cells, each a slot 0–3 or null */
+/** A saved chain, checked: 16 cells, each a slot 0–3 or null (a project's 8 as the first 8) */
 export function chainFrom(saved: unknown): Chain {
 	const a = Array.isArray(saved) ? saved : [];
 	return Array.from({ length: CHAIN_LENGTH }, (_, i) => {
 		const x = a[i];
 		return Number.isInteger(x) && x >= 0 && x < SLOT_COUNT ? x : null;
 	});
+}
+
+/** Every cell ×1 */
+export function emptyRepeats(): number[] {
+	return Array(CHAIN_LENGTH).fill(1);
+}
+
+/** Saved repeats, checked: 16 of 1, 2, 4 or 8 (anything else, and a project from before them, ×1) */
+export function repeatsFrom(saved: unknown): number[] {
+	const a = Array.isArray(saved) ? saved : [];
+	return Array.from({ length: CHAIN_LENGTH }, (_, i) => ((CHAIN_REPEATS as readonly number[]).includes(a[i]) ? a[i] : 1));
 }
 
 /** The filled cells, in order: their positions in the chain */
@@ -343,11 +358,50 @@ export function nextChainCell(chain: Chain, cell: number): number | null {
 	return cells.find((i) => i > cell) ?? cells[0];
 }
 
+/** Where the chain is: a cell, and which of its repeats (0 the first) */
+export type ChainPos = { cell: number; rep: number };
+
+/** The bar after `pos` (cell −1: before the first): the cell's next repeat, else the next filled
+ * cell's first, round the end; null with none */
+export function nextChainPos(chain: Chain, repeats: readonly number[], pos: ChainPos): ChainPos | null {
+	if (pos.cell >= 0 && chain[pos.cell] != null && pos.rep + 1 < (repeats[pos.cell] ?? 1)) return { cell: pos.cell, rep: pos.rep + 1 };
+	const cell = nextChainCell(chain, pos.cell);
+	return cell == null ? null : { cell, rep: 0 };
+}
+
+/** The song's bars: each filled cell's slot as many times as it repeats */
+export function chainBarSlots(chain: Chain, repeats: readonly number[]): number[] {
+	return chainCells(chain).flatMap((i) => Array(repeats[i] ?? 1).fill(chain[i]));
+}
+
+/** How many bars the song is */
+export function chainLength(chain: Chain, repeats: readonly number[]): number {
+	return chainCells(chain).reduce((n, i) => n + (repeats[i] ?? 1), 0);
+}
+
+/** Which bar of the song `pos` is, from 0 (−1 before the first) */
+export function chainBarAt(chain: Chain, repeats: readonly number[], pos: ChainPos): number {
+	if (pos.cell < 0 || chain[pos.cell] == null) return -1;
+	return chainCells(chain).filter((i) => i < pos.cell).reduce((n, i) => n + (repeats[i] ?? 1), 0) + pos.rep;
+}
+
 /** A cell clicked: — → A → B → C → D → — (back: the other way) */
 export function cycleCell(value: number | null, back = false): number | null {
 	const order = [null, ...SLOT_NAMES.map((_, i) => i)];
 	const at = order.indexOf(value);
 	return order[(at + (back ? order.length - 1 : 1)) % order.length];
+}
+
+/** A cell's repeats clicked: ×1 → ×2 → ×4 → ×8 → ×1 (back: the other way) */
+export function cycleRepeat(value: number, back = false): number {
+	const order = CHAIN_REPEATS as readonly number[];
+	const at = Math.max(0, order.indexOf(value));
+	return order[(at + (back ? order.length - 1 : 1)) % order.length];
+}
+
+/** A chain as words: "A×4 B C×2" */
+export function chainText(chain: Chain, repeats: readonly number[], names: readonly string[] = SLOT_NAMES): string {
+	return chainCells(chain).map((i) => `${names[chain[i]!]}${(repeats[i] ?? 1) > 1 ? `×${repeats[i]}` : ''}`).join(' ');
 }
 
 // Chain END

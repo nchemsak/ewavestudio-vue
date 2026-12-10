@@ -66,17 +66,18 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   saved with the next Save.
 - **The chain** (PR 110, part 2; the row of option A of PR 108's mockups): under the slots,
   **Chain** (a toggle cap with an LED, `role="switch"`, disabled while every cell is empty) and
-  **eight cells** (`.mr-chain`, `.mr-cell`): a click steps a cell through — A B C D (Shift+click
+  **eight cells** (16 since item 53, each played ×1–×8: see "Longer songs"; `.mr-chain`): a
+  click steps a cell through — A B C D (Shift+click
   the other way; `cycleCell()`), an empty cell dashed. While Chain is on and playing, each bar
   plays the next filled cell's slot (`nextChainCell()`: empty cells skipped, round again after
-  the last), from the first cell on Play; `chainBar()` in `DrumSequencer.vue` switches the slot
+  the last; `nextChainPos()` since item 53), from the first cell on Play; `chainBar()` in `DrumSequencer.vue` switches the slot
   from the engine's `onBarStart`, before the bar queue, as a slot clicked would at the bar. The
   cell playing is outlined in the LEDs' colour (`.now`). Turned on while playing, it starts from
   the first cell at the next bar. A slot picked by hand while it plays turns Chain off (and
   waits for the bar as usual); stopped, a slot picked leaves it on (Play starts from the first
   cell anyway). A cell changed and the switch are undo steps; the chain playing isn't (above).
-  Saved as `patterns.chain` (eight slot indexes or null, `chainFrom()`) and `patterns.chainOn`;
-  a project from PR 109 or before gets an empty chain, off; File → New too.
+  Saved as `patterns.chain` (eight slot indexes or null, `chainFrom()`; 16 since item 53) and
+  `patterns.chainOn`; a project from PR 109 or before gets an empty chain, off; File → New too.
 - **The chain in Export audio** (PR 111, part 3): see "Export audio" (Play: Pattern | Chain).
 - **Not on the phone, for now** (the maintainer's call after PR 109: later, once the chain and
   its export are done; the saved slots and chain need no change for it). Phone mode plays and
@@ -85,12 +86,57 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   chain's row it's still as tall as the transport card at 1024 px; at 1600 px it's the size it
   was; at 390 px, on top, it's 220 px (170 before PR 109).
 - Analytics: `pattern_slot` (with `slot`), `pattern_copy` (`from`, `to`), `pattern_chain` (`on`,
-  `cells`).
+  `cells`, and since item 53 `bars`).
 - Browser tests: slots keep their own patterns, Copy, a key moving every slot, the project file,
   undo, import (and an older project), File → New; while playing, a slot waiting for the bar
   (changing just before its step 1), Shift+click and Stop; the chain (cells, the switch, playing
   a bar each from the first cell, no unsaved dot while it plays, a slot picked by hand turning it
   off, a cell as an undo step, saved, File → New).
+
+## Longer songs
+- Item 53 (the maintainer's 4 in the December plan; option A of two mockups, PR 172). **The chain
+  is 16 cells, each played ×1, ×2, ×4 or ×8**: up to 128 bars, about four minutes at 120 BPM
+  (eight cells of a bar were 16 seconds). Not a timeline or an arranger (DAW territory); eight
+  slots (A–H) stay a Maybe (docs/plan.md).
+- **The rail** (`MachineRail.vue`): Chain, with **the song's length under it** ("44 bars", the
+  filled cells' bars), then **two rows of eight cells** (`.mr-links`, a grid; each `.mr-link`):
+  its pattern's letter (`.mr-link-slot`, "Chain cell 3: pattern B", as the eight cells were) over
+  a **×N tab** (`.mr-link-rep`, "Cell 3 plays ×4"): a click steps it ×1 → ×2 → ×4 → ×8,
+  Shift+click back (`cycleRepeat()`), dim at ×1, hidden on an empty cell (which keeps its ×N for
+  when it's filled again). The cell playing is outlined in the LEDs' colour. The page is as
+  tall as it was at 1600 and 1280 px (the rail had the room); at 1024 and 820 px 45 px taller
+  (1501 → 1546), at 390 px 57 (2510 → 2567), measured against the build before. Mockup B, **a song bar** (each cell as wide as it is
+  long, `1 + log2(N)`, a cell picked and set by two switches under it), was turned down for A:
+  the cells stay where they are as you set them, and every one is a click away.
+- **Playing** (`chainBar()`): the position is a cell and a repeat (`ChainPos`, `nextChainPos()`
+  in `slots.ts`): a ×4 cell plays its pattern 4 bars, then the next filled cell. A cell
+  shortened while it plays (its repeat past the new ×N) moves on at the next bar.
+  `songBarNow` (`chainBarAt()`) is the song's bar playing, `songBars` (`chainLength()`) its
+  length.
+- **The transport's display** counts the song's bars while the chain plays ("12.2", with "of
+  44" under it while Chain is on) and shows the 16 cells, each with its ×N small beside its
+  letter above ×1 (see "The transport's display").
+- **The Play view's song** (`PhoneLayout.vue`, `.pv-cells`): the 16 cells in two rows of eight,
+  each "A×4" above ×1, under "Song" the bar playing of the song's ("12/44") or its length
+  ("44 bars"); a screen reader hears "Song: A×4 B×4 C×2, 10 bars" (`chainText()`). Mockup B
+  drew the song bar there too.
+- **Saved** as `patterns.chainRepeats` (16 numbers, beside `chain`; ProjectState's
+  `patterns.repeats`), each 1, 2, 4 or 8 (`repeatsFrom()`: anything else is 1). **A project of
+  eight cells loads them as the first eight, ×1** (`chainFrom()` pads with empty cells,
+  `emptyRepeats()`), so it plays as it did. A cell's ×N is an undo step; File → New: 16 empty
+  cells, ×1.
+- **Export audio's Chain renders the whole song**, stems and MIDI too; **on a tablet the mix
+  alone** (four minutes of stems is about 100 MB a stem while rendering): see "Export audio".
+- **Drift follows the patterns** (Bars 4 | 8 | **A–D**): its bars A–D are patterns A–D's chords,
+  so a cell held ×8 holds its chord 8 bars: see "The Drift machine". The Song dice turns it on.
+- **The Song dice builds a whole song** (`songLayout()`): see "The Song dice".
+- Unit tests (`slots.test.ts`: 16 cells, `repeatsFrom()`, the position stepping through repeats
+  and empty cells, `chainText()`, `chainLength()`, `chainBarAt()`, the saved `chainRepeats` and an
+  eight-cell project loading; `song.test.ts`: the layouts). Browser tests: 16 cells, a ×N tab
+  (Shift+click back), the song's bars under Chain and in the display, A×2 B played (A two bars,
+  the display's bar), exported (6 s, the hits and the MIDI notes in their bars), saved, an
+  eight-cell project; Drift's A–D (below); a tablet in the Full view exporting the song's mix
+  alone; the Song dice's whole songs.
 
 ## The Song dice
 - PR 152, the plan's item 35 (no mockups: the item said where it goes). A dice beside the rail's
@@ -104,7 +150,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   another song from the same pattern, not from B's chord or a breakdown. **An empty pattern**
   (no step on in the Synth, Bass or Drums) is rolled first: the Synth's, Bass's and the Drums'
   pattern dice. A machine with nothing on in A stays empty in every slot.
-- **A roll** (`rollSong()`): a form, each slot's chord and energy, the chain:
+- **A roll** (`rollSong()`): a form, each slot's chord and energy, the chain (each form's loop
+  of eight cells, `loop`; since item 53 laid out as a whole song, below):
   - **Four chords**: I–V–vi–IV (a minor scale: i–VI–III–VII), A B C D; B as A or an answer, C as
     A, an answer or a lift, D as A or an answer with a fill.
   - **Two chords**: I and IV full (B as A, an answer or a lift), then I and IV in a breakdown
@@ -159,7 +206,20 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   third is minor (`isMinorScale()`: Minor, Minor pentatonic, Dorian). The chords are built on
   the Melody Maker's scale when it has seven notes, else on major or natural minor
   (`harmonyScale()`: a pentatonic scale's, or no scale's).
-- **The slots** (`makeSong()`): A as it is. B, C, D: **the Synth and Bass moved to the chord by
+- **The whole song** (item 53, `songLayout()`): the form's loop played round **slowing down to
+  speeding up**: each slot's run first ×4, then ×4 again, then ×2, then a bar each
+  (`SONG_SPEEDS`' first, `[4, 4, 2, 1]`), as many rounds as fit in 16 cells; if they don't fit,
+  the next speeds (`[4, 2, 1, 1]`, `[4, 2, 1]`, `[4, 2]`, `[4, 1]`, `[2, 1]`). A run of one slot
+  in the loop (Climax's A A) is one cell, its bars added; a run longer than ×8 splits (8, 4, 2,
+  1). A loop that is a smaller loop twice (Doo-wop's A B C D A B C D) counts as its half. **The
+  build stays one bar** (its extra bars go to the cell before), and **a fill repeats with its
+  cell** (a D ×4 is a fill each bar into A). The chain ends as the loop does, so it comes round
+  to A. Songs are **40 to 56 bars** (1½ to 2 minutes at 120 BPM; the maintainer: "40–56 bars is
+  fine"): Four chords, Andalusian, Minor loop and Doo-wop **A×4 B×4 C×4 D×4 A×4 B×4 C×4 D×4 A×2
+  B×2 C×2 D×2 A B C D** (44); Blues **A×8 B×4 A×4 C×4 B×4 A×4 D×4 A×4 B×2 A×2 C×2 B×2 A×2 D×2**
+  (48); Build & drop **A×4 B×4 A×4 B×4 C×8 C×4 C×2 C D A B A B C×2 C D** (40); Climax and ♭VI
+  ♭VII I 56; the others 48. A roll's ×N are set too (`SongPlan`'s `repeats`), and a roll's
+  Strike and Lift on Drift cleared (they were bars 1–8's). B, C, D: **the Synth and Bass moved to the chord by
   steps of the scale** (`moveToChord()`, `stepHz()`: IV three steps up, V three down, vi two
   down: the nearer way, the other way if that keeps every pad in range, a pad still out of it
   folded by octaves; fine tuning and a note off the scale kept), the drums as A's, then the
@@ -181,11 +241,14 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   The Drums rows are found by their slots' sounds (`drumKind()`: kicks, snares, percussion,
   hats, the open hat, cymbals), else by position (kick 1, snare 2, hat 4).
 - **Drift** (its bars are the project's, not a slot's): while it holds a chord, its bars become
-  as many as the chain's cells (4 or 8), each the cell's chord as its plates can hold it
-  (`songDriftChords()`, `chordPlates()`: the plates whose notes are in the triad, so IV and vi,
-  which stacked thirds can't spell, are held as the notes they share: F in A minor as A·C).
-  Nothing held: it stays silent (it isn't in the slots). Rolled while playing, Drift's bar 1
-  comes with the chain's first cell (see "The Drift machine", Live). **Its Pulse** (PR 158, the
+  **A–D, following the patterns** (item 53, `songDriftFollow()`: `follow` on, 4 bars), each
+  pattern's chord as its plates can hold it (`chordPlates()`: the plates whose notes are in the
+  triad, so IV and vi, which stacked thirds can't spell, are held as the notes they share: F in
+  A minor as A·C); the slot playing picks the bar, so a cell ×8 holds its chord 8 bars. Until
+  item 53 its bars were as many as the chain's cells (4 or 8), each the cell's chord
+  (`songDriftChords()`), and rolled while playing, Drift's bar 1 came with the chain's first
+  cell (`restartDriftBars()`): neither is needed while it follows. Nothing held: it stays silent
+  (it isn't in the slots). **Its Pulse** (PR 158, the
   plan's item 40; each slot's own, `songPulse()`), while it holds a chord: a **breakdown** none
   (the chords swell freely), a **build** a **1/16** gate, and in a form with a drop (Two chords,
   Build & drop: A coming round after the breakdown) the full slots, **A** among them, **Duck**
@@ -195,19 +258,21 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - **The caption** (MachineRail's `songNote`): "Song: Four chords" in the LEDs' colour for 4 s in
   Pattern's place; where the caption has no room (the rail's patterns under 350 px wide: beside
   the transport, a phone held upright) a bubble over the row. A screen reader hears "Song: Four
-  chords, Am F C G; chain A B C D" (`songNames()`, `songStatus`, a `role="status"`; chords named
-  in the scale's spelling, a diminished one °).
+  chords, Am F C G; 44 bars: A×4 B×4 C×4 D×4 …" (`songNames()`, `songStatus`, a `role="status"`;
+  chords named in the scale's spelling, a diminished one °; "chain A B C D" until item 53).
 - **A narrow rail** (the patterns' container, `.mr-patterns`, under 260 px: 720–1023 px wide):
   the caption is hidden and the slot caps share what's left (about 21 px at 720; the row ran 7 px
   over its edge there before the dice). The rail is the size it was at every width.
 - Desktop only: phone mode has no slots yet. Analytics `song_dice` (with `form`).
 - Unit tests (`song.test.ts`: notes moved along the scale, the chords' names and plates, 2000
   rolls (every form, only its mode's; a build only in the chain's last cell), borrowed and
-  coloured chords' names and moves, a push, lush only while Drift holds a chord, each energy, a fill, empty machines, pads kept in range over 200 rolls). A browser test:
-  an empty pattern rolled (every slot filled, the chain on, the caption, the status), one undo
-  step back to nothing; a known Four chords roll (`Math.random` 0) in the project file (the
-  Synth and Bass moved, D's fill, Drift's bars); playing (Drift's chord with each cell); rolled
-  while playing (from A, not the B showing; Drift's bar 1 with the chain's) and Play again.
+  coloured chords' names and moves, a push, lush only while Drift holds a chord, each energy, a fill, empty machines, pads kept in range over 200 rolls;
+  since item 53 every roll's song 40–56 bars, ending as its loop, and the layouts above). A browser test:
+  an empty pattern rolled (every slot filled, the chain on, the caption, the status with 40–56
+  bars), one undo step back to nothing; a known Four chords roll (`Math.random` 0) in the
+  project file (the Synth and Bass moved, D's fill, Drift's bars A–D following, the 44-bar
+  chain and its ×N); playing (cell 1 set to ×1: Drift's chord with each cell); rolled while
+  playing (from A, not the B showing; A's ×4 back, still A in the song's bar 2) and Play again.
   Exports measured by hand while building it (not a test): a Build & drop's breakdown about
   12 dB under its full bars, its build rising beat by beat, a Two chords breakdown about 5 dB under.
 
@@ -239,6 +304,9 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   pattern showing** (A–D), **the key** ("A min"; the root alone with no scale) and **the
   chain's eight cells**, the one playing in the LEDs' colour, dimmed while Chain is off. It only
   shows: the chain is set in the rail, the key in the Melody Maker. Amber in Analog.
+- Since item 53 (see "Longer songs"): **16 cells**, each its letter with its ×N small beside it
+  above ×1 ("A⁴" as "A" and a small 4); while the chain plays the bar is **the song's** ("12.2",
+  `songBar`), and while Chain is on **"of 44"** under it, the song's length.
 - From 1200 px it sits between Swing and the volume (at most 430 px wide); narrower, a row of
   its own under the knobs and keys, as wide as the card, and the transport card is as tall as
   the rail beside it (a browser test checks both).

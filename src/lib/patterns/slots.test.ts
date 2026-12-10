@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { driftOf, driftPulseOf, driftTrackFrom, setSlotPulse, bassOf, emptyBass, loadBassIntoLane, chainCells, chainFrom, comparableProject, cycleCell, emptyChain, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainCell, rhythmOf, slotFromLane, slotHasSteps, slotIndexFrom, slotsFrom, setSlotWaves, SLOT_COUNT, drumRowsOf, drumsTrackFrom, emptyDrumRows, type RhythmTrack } from './slots';
+import { driftOf, driftPulseOf, driftTrackFrom, setSlotPulse, bassOf, emptyBass, loadBassIntoLane, chainBarAt, chainBarSlots, chainCells, chainFrom, chainLength, chainText, comparableProject, cycleCell, cycleRepeat, emptyChain, emptyRepeats, nextChainPos, repeatsFrom, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainCell, rhythmOf, slotFromLane, slotHasSteps, slotIndexFrom, slotsFrom, setSlotWaves, SLOT_COUNT, drumRowsOf, drumsTrackFrom, emptyDrumRows, type RhythmTrack } from './slots';
 import { applySnapshot, buildSnapshot } from '../project/snapshot';
 import { STEPS, asSaved, changeEverything, fresh } from '../project/testState';
 
@@ -98,7 +98,7 @@ describe('pattern slots', () => {
 describe('pattern slots in a project', () => {
 	it('File → New: four empty slots, A playing', () => {
 		expect(asSaved(fresh()).patterns).toEqual({ current: 0, slots: [{ tracks: [emptyRhythm(STEPS, 220, 'sine'), emptyBass(STEPS, 55), drumsTrackFrom(emptyDrumRows(STEPS)),
-			driftTrackFrom({ pulseMode: 'off', pulseDepth: 0.7 })] }, null, null, null], chain: emptyChain(), chainOn: false });
+			driftTrackFrom({ pulseMode: 'off', pulseDepth: 0.7 })] }, null, null, null], chain: emptyChain(), chainRepeats: emptyRepeats(), chainOn: false });
 	});
 
 	it('the saved current slot is the lane as it is now', () => {
@@ -128,6 +128,7 @@ describe('pattern slots in a project', () => {
 		applySnapshot(b, old);
 		expect(b.patterns.current.value).toBe(0);
 		expect(b.patterns.chain.value).toEqual(emptyChain());
+		expect(b.patterns.repeats.value).toEqual(emptyRepeats());
 		expect(b.patterns.chainOn.value).toBe(false);
 		expect(b.patterns.slots.value).toEqual(emptySlots());
 		// its pattern is in A, as the lane
@@ -136,18 +137,54 @@ describe('pattern slots in a project', () => {
 });
 
 describe('the chain', () => {
-	it('checks a saved chain: eight cells, each a slot or empty', () => {
-		expect(chainFrom([0, 3, 4, -1, 'A', 1.5, null, 2, 1])).toEqual([0, 3, null, null, null, null, null, 2]);
+	it('checks a saved chain: 16 cells, each a slot or empty; a project\'s eight as the first eight', () => {
+		const empty8 = Array(8).fill(null);
+		expect(chainFrom([0, 3, 4, -1, 'A', 1.5, null, 2])).toEqual([0, 3, null, null, null, null, null, 2, ...empty8]);
+		expect(chainFrom([...Array(15).fill(1), 2, 3])).toEqual([...Array(15).fill(1), 2]);
 		expect(chainFrom(undefined)).toEqual(emptyChain());
+		expect(emptyChain()).toHaveLength(16);
+	});
+
+	it('checks saved repeats: 1, 2, 4 or 8, anything else and a project from before them ×1', () => {
+		expect(repeatsFrom([2, 4, 8, 3, 0, '2', null, 16])).toEqual([2, 4, 8, ...Array(13).fill(1)]);
+		expect(repeatsFrom(undefined)).toEqual(emptyRepeats());
+		expect(emptyRepeats()).toEqual(Array(16).fill(1));
+	});
+
+	it('a ×N cell plays N bars before the next; the song is every cell\'s bars', () => {
+		const chain = [0, null, 1, 2, ...Array(12).fill(null)];
+		const repeats = [4, 8, 1, 2, ...Array(12).fill(1)];
+		const walk = [];
+		let pos = { cell: -1, rep: 0 };
+		for (let i = 0; i < 9; i++) { pos = nextChainPos(chain, repeats, pos)!; walk.push(`${pos.cell}.${pos.rep}`); }
+		expect(walk).toEqual(['0.0', '0.1', '0.2', '0.3', '2.0', '3.0', '3.1', '0.0', '0.1']);
+		expect(chainBarSlots(chain, repeats)).toEqual([0, 0, 0, 0, 1, 2, 2]);
+		expect(chainLength(chain, repeats)).toBe(7); // the empty cell's ×8 counts for nothing
+		expect(chainBarAt(chain, repeats, { cell: 3, rep: 1 })).toBe(6);
+		expect(chainBarAt(chain, repeats, { cell: 0, rep: 2 })).toBe(2);
+		expect(chainBarAt(chain, repeats, { cell: -1, rep: 0 })).toBe(-1);
+		expect(nextChainPos(emptyChain(), emptyRepeats(), { cell: -1, rep: 0 })).toBeNull();
+		expect(chainText(chain, repeats)).toBe('A×4 B C×2');
+		// Sixteen cells ×8: 128 bars
+		expect(chainLength(Array(16).fill(0), Array(16).fill(8))).toBe(128);
+	});
+
+	it('a repeat clicked steps ×1 → ×2 → ×4 → ×8, Shift+click the other way', () => {
+		const seq = [1];
+		for (let i = 0; i < 4; i++) seq.push(cycleRepeat(seq[seq.length - 1]));
+		expect(seq).toEqual([1, 2, 4, 8, 1]);
+		expect(cycleRepeat(1, true)).toBe(8);
+		expect(cycleRepeat(2, true)).toBe(1);
 	});
 
 	it('plays the filled cells in order, round again after the last', () => {
-		const chain = [null, 0, null, 1, 1, null, null, 2];
-		expect(chainCells(chain)).toEqual([1, 3, 4, 7]);
+		const chain = [null, 0, null, 1, 1, null, null, 2, ...Array(7).fill(null), 3];
+		expect(chainCells(chain)).toEqual([1, 3, 4, 7, 15]);
 		expect(nextChainCell(chain, -1)).toBe(1);
 		expect(nextChainCell(chain, 1)).toBe(3);
 		expect(nextChainCell(chain, 4)).toBe(7);
-		expect(nextChainCell(chain, 7)).toBe(1);
+		expect(nextChainCell(chain, 7)).toBe(15);
+		expect(nextChainCell(chain, 15)).toBe(1);
 		expect(nextChainCell(emptyChain(), -1)).toBeNull();
 	});
 
@@ -163,8 +200,17 @@ describe('the chain', () => {
 		const a = fresh();
 		changeEverything(a);
 		const saved = asSaved(a);
-		expect(saved.patterns.chain).toEqual([2, 2, 1, 2, null, 3, null, null]);
+		expect(saved.patterns.chain).toEqual([2, 2, 1, 2, null, 3, null, null, null, null, 0, null, null, null, null, 1]);
+		expect(saved.patterns.chainRepeats).toEqual([1, 2, 1, 4, 1, 8, 1, 1, 1, 1, 2, 1, 1, 1, 1, 4]);
 		expect(saved.patterns.chainOn).toBe(true);
+		// A project saved with eight cells and no repeats: its cells first, ×1
+		const old = JSON.parse(JSON.stringify(saved));
+		old.patterns.chain = [2, 2, 1, 2, null, 3, null, null];
+		delete old.patterns.chainRepeats;
+		const b = fresh();
+		applySnapshot(b, old);
+		expect(b.patterns.chain.value).toEqual([2, 2, 1, 2, null, 3, ...Array(10).fill(null)]);
+		expect(b.patterns.repeats.value).toEqual(emptyRepeats());
 	});
 });
 
