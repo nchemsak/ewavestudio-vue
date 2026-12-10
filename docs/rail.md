@@ -57,10 +57,12 @@ lists the other files.
   view whose draw returns nothing keeps it going (the playhead, the LFO's marks and Drift's
   motion, which listen only while they move). Phone mode's tiny scope draws its flat line once
   at rest (it drew 60 times a second always). The pads' light follows the steps (a class), not
-  this clock, and the Generate hint waits while out of sight (see "Melody Maker"). Why 30: on a tablet with the CPU
-  slowed 4×, playing everything kept the page 99 % busy at 37 fps (the plan's item 54); a scope
-  or a meter at 30 a second still looks smooth (film is 24), and draws half as often. Measured
-  before and after: see "Measuring how hard the page works" (docs/checks.md). Unit tests:
+  this clock, and the Generate hint waits while out of sight (see "Melody Maker"). Why 30: with
+  the CPU slowed 4× (as a tablet's or a phone's), playing a song kept the computer's page 98 %
+  busy at 38 fps and the Play view's 65 % (the plan's item 54); a scope or a meter at 30 a
+  second still looks smooth (film is 24), and draws half as often. Measured before and after
+  (the figures in its Done row, docs/history.md): see "Measuring how hard the page works"
+  (docs/checks.md). Unit tests:
   `viewClock.test.ts` (the rate on 60, 90, 120 and 144 Hz screens, `dt`, the rest and the wakes).
   Browser tests: "the views draw 30 times a second, and nothing while out of sight (item 54)"
   (the rail's spectrogram, scrolled away and back; no frame asked for at rest; Play wakes it)

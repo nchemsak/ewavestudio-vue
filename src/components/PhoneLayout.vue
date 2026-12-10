@@ -1597,7 +1597,13 @@ function hzText(hz: number) {
 		radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .10), transparent 60%),
 		linear-gradient(180deg, #3a3546 0%, #2a2634 55%, #24202d 100%);
 	box-shadow: 0 3px 0 #15121c, 0 5px 8px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .16);
-	transition: transform 70ms ease-out, box-shadow 70ms ease-out;
+	/* Item 54: the shadow eases only into a press, not into and out of the playing step (.now,
+	   which changes it too: two pads drawn again on every frame of 70 ms at every step), and each
+	   pad is a layer of its own, so the playing step's brightening (a filter) doesn't draw the
+	   pads again. Together they took the tablet's drawing while playing from 52 % to 25 % (every
+	   thread, docs/checks.md, "Measuring how hard the page works"). */
+	transition: transform 70ms ease-out;
+	will-change: filter;
 	color: #fff;
 	font: inherit;
 	display: flex;
@@ -1609,6 +1615,7 @@ function hzText(hz: number) {
 .pl-pad:active {
 	transform: translateY(3px);
 	box-shadow: 0 0 0 #15121c, inset 0 2px 4px rgba(0, 0, 0, .45);
+	transition: transform 70ms ease-out, box-shadow 70ms ease-out;
 }
 
 .pl-pad.beat::after {
