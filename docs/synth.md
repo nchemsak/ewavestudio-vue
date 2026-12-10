@@ -101,6 +101,19 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   The step numbers are printed on the panel (each beat's brighter) and the note names under the
   pads, no longer in black pills; the ⋮ is a small dark cap, dimmed until its pad is hovered
   (always lit on a touch screen). No size changed.
+- **The lit pad's glow and the noise's grain, made cheap** (item 54): the lit pad's glow was a
+  `drop-shadow` in its `filter`, faded in and out (`transition: filter`), so the pad was drawn
+  again on every frame of each fade, at every step, and with the CPU slowed 4× that was most of
+  the page's work while playing (docs/checks.md, "Measuring how hard the page works"). Now the
+  pad only brightens (`filter: brightness(1.35)`, switched with the step), and the glow is a
+  layer of its own beside it, `.pad-glow` (in `.padTESTwrap`, under the pad), a `box-shadow` in
+  the note's colour (`--heat-h`) whose opacity fades in 120 ms: fading an opacity costs the
+  compositor almost nothing. It looks the same (screenshots differ by at most 28 of 255, at the
+  glow's edge). The TV grain over a pad with noise and over the Noise card slid on every frame
+  (its drift, `noise-pan`); it now moves in steps, as many a second as its jitter
+  (`noise-shift`, `--noise-fps`): `--noise-pan-steps` (`noisePanSteps()` in
+  `SynthStepGrid.vue`, `noiseModuleStyle` in `DrumSequencer.vue`). The grain hops rather than
+  glides, as static does.
 - **The wave icon is printed on the pad** (PR 134, the plan's item 16): the pad's wave
   (`.wave-badge`) and its ×3 badge are inside the pad (`.padTEST`), so they sink with a press; the
   icon sits 9 px above the pad's bottom edge in its wave's colour, pressed into the rubber (a dark
@@ -378,15 +391,16 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
 - The ranges (arc, ghost, track) show whenever the LFO is on with depth above 0 on that
   target; the moving parts only while something sounds (`soundingRecently()`: playing, or a
   note in the last 1.5 s, for MIDI). With `prefers-reduced-motion` only the ranges show.
-- `src/composables/useLfoVisual.ts` reads `lfoNow()` every frame (requestAnimationFrame, so it
-  stops in hidden tabs), or four times a second while nothing sounds; it doesn't run at all
+- `src/composables/useLfoVisual.ts` reads `lfoNow()` on the views' clock (30 times a second,
+  item 54; it stops in hidden tabs: see "The views' clock"), or four times a second while
+  nothing sounds; it doesn't run at all
   while the LFO is off or at depth 0. `src/lib/lfoVisual.ts` turns the position into what each
   indicator shows, with the engines' own limits (unit-tested against them).
 - `DrumSequencer.vue` passes one reactive object, `lfoView` (type `LfoView`), down to
   `FilterModule`, `FMModule`, the Pulse tile's `WaveButton`, the Volume knob's `LfoModKnob` and
   `SynthStepGrid`. Only components that read
-  its fields redraw every frame; `DrumSequencer` itself must never read them in its template,
-  or its whole template would re-render 60 times a second.
+  its fields redraw on each tick; `DrumSequencer` itself must never read them in its template,
+  or its whole template would re-render 30 times a second.
 
 ## Pad and spectrogram colours
 - A lit pad's colour shows its note: blue for the lowest pad pitch (100 Hz) to red for the

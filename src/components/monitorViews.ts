@@ -1,12 +1,14 @@
 // src/components/monitorViews.ts
 // The machine rail's two small screens (PR 108; the big screen's F1 and F3 until then): the
-// oscilloscope and the spectrogram of the output. Each loop draws only while something sounds
+// oscilloscope and the spectrogram of the output. Each draws on the views' clock (30 times a
+// second, src/lib/viewClock.ts; every frame until item 54) and only while something sounds
 // (`active()`) and its canvas is on screen; at rest the scope is a flat line and the
 // spectrogram keeps what it drew, so the last bars stay to read. Each has a faint graticule, its
 // resting picture (item 48): until then both were empty strips until something played, and at a
 // first visit the rail's top looked broken. The pure helpers are tested in monitorViews.test.ts.
 
 import { spectrumColour } from '../lib/padColour';
+import { everyViewFrame, themeVersion, watchOnScreen } from '../lib/viewClock';
 
 // Helpers START
 
@@ -47,6 +49,9 @@ export function xyPoint(l: number, r: number, W: number, H: number, pad = 3): [n
 export const GRID_ALPHA = 0.16;
 export const SPEC_GRID_HZ = [100, 1000];
 export const SPEC_GRID_EVERY = 3; // a dot every third column
+// How fast the spectrogram scrolls: a column (a CSS pixel) every 1/60 s, as when it drew one a
+// frame on a 60 Hz screen (item 54 draws it 30 times a second, two columns at a time)
+export const SPEC_PX_PER_S = 60;
 export function scopeGrid(W: number, H: number): { xs: number[]; ys: number[] } {
 	const xs: number[] = [];
 	for (let i = 1; i < 8; i++) xs.push(Math.round((i * W) / 8) + 0.5);
@@ -89,27 +94,32 @@ export function startScope(canvas: HTMLCanvasElement, analyser: AnalyserNode, ac
 	mode: () => ScopeMode = () => 'wave', stereo?: StereoScope): () => void {
 	const ctx = canvas.getContext('2d');
 	if (!ctx) return () => { };
-	let frame = 0;
+	const screen = watchOnScreen(canvas);
 	let data: Float32Array<ArrayBuffer> | null = null;
 	let left: Float32Array<ArrayBuffer> | null = null;
 	let right: Float32Array<ArrayBuffer> | null = null;
 	let flat = '';
-	function draw() {
-		frame = requestAnimationFrame(draw);
+	let theme = -1, bg = '', ink = '';
+	// False at rest: the flat line up (or out of sight), nothing to draw until something sounds
+	function draw(): boolean | void {
+		if (!screen.on()) return false;
 		const on = active();
 		const W = canvas.clientWidth, H = canvas.clientHeight;
-		const bg = cssVar(canvas, '--mr-lcd-bg', '#0f141b');
-		const ink = cssVar(canvas, '--mr-ink', '#c7d6ff');
+		if (theme !== themeVersion()) {
+			theme = themeVersion();
+			bg = cssVar(canvas, '--mr-lcd-bg', '#0f141b');
+			ink = cssVar(canvas, '--mr-ink', '#c7d6ff');
+		}
 		const xy = mode() === 'xy' && !!stereo;
 		// At rest: one flat line (the XY view: its guides and a dot), drawn again only when the
 		// size, the theme or the view changes
 		const key = `${W}x${H}|${bg}|${ink}|${window.devicePixelRatio}|${xy}`;
-		if (!on && flat === key) return;
-		if (!fit(canvas, ctx!)) return;
+		if (!on && flat === key) return false;
+		if (!fit(canvas, ctx!)) return false;
 		if (xy) {
 			drawXY(on, W, H, bg, ink);
 			flat = on ? '' : key;
-			return;
+			return on;
 		}
 		ctx!.fillStyle = bg;
 		ctx!.fillRect(0, 0, W, H);
@@ -124,7 +134,7 @@ export function startScope(canvas: HTMLCanvasElement, analyser: AnalyserNode, ac
 			ctx!.stroke();
 			ctx!.globalAlpha = 1;
 			flat = key;
-			return;
+			return false;
 		}
 		flat = '';
 		if (!data || data.length !== analyser.fftSize) data = new Float32Array(analyser.fftSize);
@@ -194,22 +204,27 @@ export function startScope(canvas: HTMLCanvasElement, analyser: AnalyserNode, ac
 		c.stroke();
 		c.globalAlpha = 1;
 	}
-	frame = requestAnimationFrame(draw);
-	return () => cancelAnimationFrame(frame);
+	const stop = everyViewFrame(draw);
+	return () => { stop(); screen.stop(); };
 }
 
 // The spectrogram: time scrolling left, frequency up (40 Hz–10 kHz, log), each frequency in the
 // colour its pad would have, brighter when louder (src/lib/padColour.ts), so a note shows in its
-// pad's colour. One column a frame while something sounds; it stops (keeping its picture) at rest.
+// pad's colour. It scrolls SPEC_PX_PER_S while something sounds; it stops (keeping its picture)
+// at rest.
 export function startSpectrogram(canvas: HTMLCanvasElement, analyser: AnalyserNode, sampleRate: number,
 	active: () => boolean): () => void {
 	const ctx = canvas.getContext('2d');
 	if (!ctx) return () => { };
-	let frame = 0;
+	const screen = watchOnScreen(canvas);
 	let bins: Uint8Array<ArrayBuffer> | null = null;
 	let bg = '';
 	let ink = '';
+	let theme = -1;
+	let nowBg = '';
 	let column = 0; // columns scrolled, so the graticule's dots keep their places
+	let owed = 0; // columns of scrolling due (the time since the last tick, in columns)
+	let scrolling = false;
 	const colours = new Map<string, string>();
 	// The screen's background over columns x0 to x1 (CSS px), with the graticule's dots
 	function blank(x0: number, x1: number, H: number) {
@@ -224,32 +239,41 @@ export function startSpectrogram(canvas: HTMLCanvasElement, analyser: AnalyserNo
 		}
 		ctx!.globalAlpha = 1;
 	}
-	function draw() {
-		frame = requestAnimationFrame(draw);
+	// False at rest (it keeps its picture) or out of sight
+	function draw(_now: number, dt: number): boolean | void {
+		if (!screen.on()) { scrolling = false; return false; }
 		const W = canvas.clientWidth, H = canvas.clientHeight;
-		const nowBg = cssVar(canvas, '--mr-lcd-bg', '#0f141b');
+		if (theme !== themeVersion()) {
+			theme = themeVersion();
+			nowBg = cssVar(canvas, '--mr-lcd-bg', '#0f141b');
+		}
 		const themeChanged = nowBg !== bg;
-		if (!active() && !themeChanged && canvas.width) return;
+		if (!active() && !themeChanged && canvas.width) { scrolling = false; return false; }
 		const before = canvas.width;
-		if (!fit(canvas, ctx!, true)) return;
+		if (!fit(canvas, ctx!, true)) return false;
 		const dpr = window.devicePixelRatio || 1;
 		if (themeChanged) {
 			bg = nowBg;
 			ink = cssVar(canvas, '--mr-ink', '#c7d6ff');
 			blank(0, W, H);
-			if (!active()) return;
+			if (!active()) return false;
 		} else if (canvas.width > before) {
 			// Wider: the picture kept at the right, the room on its left blank (with the graticule)
 			blank(0, Math.ceil((canvas.width - before) / dpr), H);
 		}
-		// Scroll one CSS pixel to the left
+		// Scroll to the left by the time since the last tick (one column as it starts), the new
+		// columns at the right
+		owed = scrolling ? owed + (dt * SPEC_PX_PER_S) / 1000 : 1;
+		scrolling = true;
+		const n = Math.max(1, Math.min(Math.floor(W) || 1, Math.floor(owed)));
+		owed = Math.max(0, owed - n);
 		ctx!.save();
 		ctx!.setTransform(1, 0, 0, 1, 0, 0);
-		ctx!.drawImage(canvas, dpr, 0, canvas.width - dpr, canvas.height, 0, 0, canvas.width - dpr, canvas.height);
+		ctx!.drawImage(canvas, n * dpr, 0, canvas.width - n * dpr, canvas.height, 0, 0, canvas.width - n * dpr, canvas.height);
 		ctx!.restore();
-		const x = W - 1;
-		column++;
-		blank(x, x + 1, H);
+		const x = W - n;
+		column += n;
+		blank(x, W, H);
 		if (!bins || bins.length !== analyser.frequencyBinCount) bins = new Uint8Array(analyser.frequencyBinCount);
 		analyser.getByteFrequencyData(bins);
 		const binHz = sampleRate / analyser.fftSize;
@@ -263,9 +287,9 @@ export function startSpectrogram(canvas: HTMLCanvasElement, analyser: AnalyserNo
 			let c = colours.get(key);
 			if (!c) { c = spectrumColour(hz, level); colours.set(key, c); }
 			ctx!.fillStyle = c;
-			ctx!.fillRect(x, y, 1, 1);
+			ctx!.fillRect(x, y, n, 1);
 		}
 	}
-	frame = requestAnimationFrame(draw);
-	return () => cancelAnimationFrame(frame);
+	const stop = everyViewFrame(draw);
+	return () => { stop(); screen.stop(); };
 }

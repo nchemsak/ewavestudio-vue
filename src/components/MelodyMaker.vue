@@ -6,7 +6,7 @@
      Melody | Arpeggio and the chosen one's settings. Generate itself is in the card's header
      (DrumSequencer's SectionWrap tools; `generate` is exposed). -->
 <template>
-    <div class="melody-maker mm-skin" :class="[props.currentTheme, { 'is-compact': props.compact }]">
+    <div ref="mmRoot" class="melody-maker mm-skin" :class="[props.currentTheme, { 'is-compact': props.compact, 'is-away': away }]">
         <section class="pt-section mm-card">
             <div class="mm-kb-wrap">
                 <div class="mm-field">
@@ -181,6 +181,7 @@ import { ref, computed, watch, defineExpose, onMounted, onBeforeUnmount, useId }
 import { padHue } from '../lib/padColour';
 import { rollY, rootOctavesHz, rollNotes, ghostNotes, rollSegments, soundingKey, type RollNote } from '../lib/melody/roll';
 import RollPlayhead from './RollPlayhead.vue';
+import { watchOnScreen, type OnScreen } from '../lib/viewClock';
 import { generatedOnce, noteGenerated } from '../composables/useFirstGenerate';
 import type { PlayView } from '../composables/usePlayhead';
 import { ROOTS, SCALES, NOTE_TO_SEMITONE, hzNoteName, keyPrefersFlats, midiNoteName } from '../lib/melody/theory';
@@ -590,6 +591,14 @@ const randomNote = computed(() => (keyScale.value === 'none'
 // Until Generate is first pressed (remembered in this browser, useFirstGenerate.ts), the
 // screen says to press it and the bar glows
 const showHint = computed(() => !generatedOnce.value);
+// Out of sight (item 54), the hint's arrow and Generate's glow wait (`is-away`): running, they
+// had the page draw 60 times a second while the card was scrolled away (below the fold at
+// 1600 × 1000)
+const mmRoot = ref<HTMLElement | null>(null);
+const away = ref(false);
+let mmScreen: OnScreen | null = null;
+onMounted(() => { if (mmRoot.value) mmScreen = watchOnScreen(mmRoot.value, (on) => { away.value = !on; }); });
+onBeforeUnmount(() => mmScreen?.stop());
 const genWord = computed(() => (mode.value === 'arp' ? 'Generate arpeggio' : 'Generate melody'));
 const hintWhat = computed(() => {
     if (mode.value === 'arp') return `for an arpeggio: ${patternLabel.value} · ${arpRate.value}`;
@@ -1960,6 +1969,12 @@ defineExpose({ getUi, setUi, generate });
 @keyframes mm-gen-glow {
     0%, 100% { opacity: 0; }
     50% { opacity: 1; }
+}
+
+/* Out of sight, the glow and the hint's arrow wait (item 54) */
+.melody-maker.is-away .mm-gen-bar.is-fresh::after,
+.melody-maker.is-away .mm-hint-arrow {
+    animation-play-state: paused;
 }
 
 /* Under 1200 px the card isn't stretched: the bar is as tall as the switch it replaces */

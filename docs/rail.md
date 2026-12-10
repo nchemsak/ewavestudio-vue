@@ -18,7 +18,8 @@ lists the other files.
   screens, the scope over the spectrogram, taking whatever height the machines' rows leave (so
   they shrink as Bass, Drums and Drift come). Each theme's screen colours (`--mr-lcd-bg`,
   `--mr-ink`). The scope draws ~21 ms from a rising zero crossing (`risingZero()`); the
-  spectrogram scrolls a column a frame, 40 Hz–10 kHz on a log axis (`specRowHz()`; the old one
+  spectrogram scrolls 60 columns a second (`SPEC_PX_PER_S`: by the time gone, so as fast as when
+  it scrolled a column a frame, before item 54), 40 Hz–10 kHz on a log axis (`specRowHz()`; the old one
   squeezed the low notes into its bottom rows), each frequency in its pad's colour (see "Pad and spectrogram colours").
   They draw only while something sounds (playing, or a note in the last 1.5 s:
   `viewSource.active`); at rest the scope is a flat line and the spectrogram keeps its picture.
@@ -33,6 +34,40 @@ lists the other files.
   that they're faint) and the browser test "the machine rail: its screens draw…" (each screen
   shows its resting picture before Play, the spectrogram's never brighter than faint, and
   playing changes both).
+- **The views' clock** (item 54; `src/lib/viewClock.ts`, unit-tested): everything that moves
+  with the sound draws 30 times a second (`VIEW_FPS`), not on every frame of the screen (60, or
+  120 on some tablets and phones): the rail's scope, spectrogram and meters, the spectrum behind
+  the Filter card, the Play view's and phone mode's meters and tiny scope, the LFO's moving parts
+  (see "LFO visualizer"), the Melody Maker's playhead and Drift's motion. `everyViewFrame(draw)`
+  subscribes a view to one `requestAnimationFrame` loop shared by all, which runs only while a
+  view is subscribed (and, as every `requestAnimationFrame`, not in a hidden tab), and gives each
+  draw the time since its last (`dt`), so what moves by the time (the spectrogram's scroll) or
+  falls (a meter, `fallAfter()`) keeps its speed. A view out of sight draws nothing:
+  `watchOnScreen(el)` (one `IntersectionObserver` for all) tells it whether its element is on
+  the screen, so a scope scrolled off, or on a page of the Play view not shown, costs nothing.
+  The colours a canvas draws with are read once per theme (`themeVersion()`, which changes when
+  `<html>`'s class or style does), not every frame. **At rest the clock stops**: a view's draw
+  returns false once its resting picture is up (the scope's flat line, the spectrogram's last
+  picture, the meters out, the Filter's spectrum faded) or it's out of sight, and once every
+  view's has, no frame is asked for at all (until item 54 the views asked for 60 a second at
+  rest, to draw nothing). `wakeViews()` starts it again, and each view draws once more: a note
+  starting (`noteStarted()` in `liveEngine.ts`, so Play, a pad tapped while stopped, MIDI), a
+  view coming on screen or changing size (the same `IntersectionObserver`, and a
+  `ResizeObserver`), the window's size, the theme, the scope switched between Wave and XY. A
+  view whose draw returns nothing keeps it going (the playhead, the LFO's marks and Drift's
+  motion, which listen only while they move). Phone mode's tiny scope draws its flat line once
+  at rest (it drew 60 times a second always). The pads' light follows the steps (a class), not
+  this clock, and the Generate hint waits while out of sight (see "Melody Maker"). Why 30: with
+  the CPU slowed 4× (as a tablet's or a phone's), playing a song kept the computer's page 98 %
+  busy at 38 fps and the Play view's 65 % (the plan's item 54); a scope or a meter at 30 a
+  second still looks smooth (film is 24), and draws half as often. Measured before and after
+  (the figures in its Done row, docs/history.md): see "Measuring how hard the page works"
+  (docs/checks.md). Unit tests:
+  `viewClock.test.ts` (the rate on 60, 90, 120 and 144 Hz screens, `dt`, the rest and the wakes).
+  Browser tests: "the views draw 30 times a second, and nothing while out of sight (item 54)"
+  (the rail's spectrogram, scrolled away and back; no frame asked for at rest; Play wakes it)
+  and, in the Play view, "the tiny scope draws only while something sounds" (a pad tapped while
+  stopped wakes it, and it rests again).
 - **The XY scope** (PR 148, the plan's item 31): a click on the scope (a `role="switch"` button,
   "XY scope") switches it between the wave and **XY**: the left channel across, the right up
   (`xyPoint()` in `monitorViews.ts`, unit-tested), each to its own half of the screen through one
@@ -126,9 +161,12 @@ lists the other files.
 - **The meter** (`.mr-meter`, `role="meter"`, "Bass level meter", `aria-valuenow` 0–8): eight
   LEDs, 6 dB apart from −42 dBFS, the last two (−6, −3) amber (`meterLeds()` in
   `src/lib/meter.ts`, unit-tested). Each bus feeds a small analyser (512 points; Rhythm's
-  noise layer too); `machineLevel(id)` is its peak times the Volume knob. The rail reads it
-  every frame (`meterLoop`) while something sounds (`active()`), the lit count falling back
-  12 % a frame, and only re-renders when a count changes.
+  noise layer too); `machineLevel(id)` is its peak times the Volume knob. Each row's meter is a
+  `LevelMeter.vue` (as the machines' Sound headers' and the Play view's are; until item 54 the
+  rail had its own loop, `meterLoop`, which re-rendered the whole rail every frame): it reads
+  the level on the views' clock (see "The views' clock") while something sounds (`active()`) and
+  it's on screen, the lit count falling back 12 % a 60th of a second (`fallAfter()`), and only
+  re-renders itself when its count changes.
 - **Pedals** (a mini knob per row, "Rhythm into the pedals" / "Bass into the pedals",
   `synth.pedals` / `bass.pedals`, MIDI-learnable: 45 knobs).
 - **Short titles** (the plan's item 28; they were sentences, "Drums goes through the pedals (as

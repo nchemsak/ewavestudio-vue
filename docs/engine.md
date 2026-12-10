@@ -17,6 +17,21 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   Maker's playhead `barPosition`, and for Record a take `output` and `outputDelay` (PR 149). A new sound setting is passed in here (see "If you add a parameter").
 - One `AudioContext` is created when `useLiveEngine` runs. It is resumed on the first Play
   click.
+- **The audio's rest** (item 54; `src/composables/useAudioRest.ts`, unit-tested, wired in
+  `DrumSequencer.vue`'s `THE AUDIO'S REST` section): a running `AudioContext` keeps the audio
+  thread working (and the device's audio output open) even when nothing sounds, about 5 % of a
+  computer's CPU. So after a minute of silence (`AUDIO_REST_MS`) the context is suspended. Every
+  2 s (`AUDIO_REST_CHECK_MS`) it checks: nothing playing, no take or microphone recording (or
+  its asking), no note in the last 4 s (`soundingRecently()`), and the output
+  silent (the views' analyser, after the Volume knob and the 10 Hz high-pass, so the drive's DC
+  offset doesn't count: `analyserPeak()` under 1e-4, so a reverb's or delay's tail keeps it
+  awake). A minute of that, and it rests; a minute again after each wake. Nothing needs waking
+  it on purpose: the browser starts every context suspended, so every way to make a sound
+  already resumes it first (Play, a pad or a slot tapped while stopped, the Sample strip's
+  picture, Drift's bar preview, a Bass note, MIDI, REC and the microphone). Suspended, the
+  engine's clock stands still, which nothing stopped needs. A browser test ("after a minute of
+  silence the audio rests, never while playing, and Play wakes it") runs it on Playwright's fake
+  clock.
 - **The iPhone's silent switch** (item 48; `src/audio/audioSession.ts`): just before the context
   is made, the page sets `navigator.audioSession.type` to `'playback'` (the Audio Session API,
   Safari 16.4+; other browsers have none and are left alone). Safari's default treats Web Audio

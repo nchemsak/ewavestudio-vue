@@ -42,8 +42,7 @@
                     :aria-label="`Show ${m.name}`" :title="`Show ${m.name}`"
                     @click="emit('choose', m.id)">{{ m.name }}</button>
                 <!-- Its level as it plays: eight LEDs, the last two amber (meterLeds) -->
-                <span class="mr-meter" role="meter" :aria-label="`${m.name} level meter`" aria-valuemin="0" aria-valuemax="8"
-                    :aria-valuenow="lit[m.id] ?? 0"><b v-for="n in 8" :key="n" :class="{ on: n <= (lit[m.id] ?? 0), hot: n >= 7 }"></b></span>
+                <LevelMeter class="mr-meter" :read="() => (meter ? meter(m.id) : 0)" :active="active" :label="`${m.name} level meter`" />
                 <!-- Level and Pedals (the plan's item 28): a short title, and while turned the value pops
                      up over the knob, as on the pedals -->
                 <div class="mr-level" :title="`Level ${pct(m.level)}`">
@@ -172,10 +171,11 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Knob from './Knob.vue';
 import DiceFace from './DiceFace.vue';
+import LevelMeter from './LevelMeter.vue';
 import { padHue } from '../lib/padColour';
 import { startScope, startSpectrogram, type ScopeMode, type StereoScope } from './monitorViews';
+import { wakeViews } from '../lib/viewClock';
 import { storageKey } from '../lib/storage/namespace';
-import { meterLeds } from '../lib/meter';
 import { railNamesFit } from '../lib/driftView';
 
 export type RailMachine = {
@@ -316,25 +316,6 @@ function onRowClick(id: string, e: MouseEvent) {
     emit('choose', id);
 }
 
-// The meters: how many of the eight LEDs are lit, per machine, falling back smoothly. They
-// read the engine every frame while something sounds (active()), and go dark after.
-const lit = ref<Record<string, number>>({});
-const held: Record<string, number> = {};
-let meterFrame = 0;
-function meterLoop() {
-    meterFrame = requestAnimationFrame(meterLoop);
-    const next: Record<string, number> = {};
-    let changed = false;
-    for (const m of props.machines) {
-        const now = props.meter && props.active() ? props.meter(m.id) : 0;
-        held[m.id] = Math.max(now, (held[m.id] ?? 0) * 0.88);
-        next[m.id] = meterLeds(held[m.id]);
-        if (next[m.id] !== lit.value[m.id]) changed = true;
-    }
-    if (changed) lit.value = next;
-}
-onMounted(() => { meterFrame = requestAnimationFrame(meterLoop); });
-onBeforeUnmount(() => cancelAnimationFrame(meterFrame));
 
 // Wave or XY: this browser's choice, remembered (not a project's)
 const SCOPE_KEY = storageKey('scope-mode');
@@ -345,6 +326,7 @@ const scopeMode = ref<ScopeMode>(savedScope());
 function toggleScope() {
     scopeMode.value = scopeMode.value === 'xy' ? 'wave' : 'xy';
     try { localStorage.setItem(SCOPE_KEY, scopeMode.value); } catch { /* not kept */ }
+    wakeViews(); // at rest too, the other view's resting picture
 }
 
 const scopeEl = ref<HTMLCanvasElement | null>(null);
@@ -515,28 +497,14 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     opacity: 0.35;
 }
 
-/* The meter: eight LEDs, green, the last two amber (PR 116; option L of the mockups) */
-.mr-meter {
+/* The meter: eight LEDs, green, the last two amber (PR 116; option L of the mockups). LevelMeter.vue
+   draws them (since item 54; the same LEDs), here 30 px wide */
+.mr-row > .mr-meter {
     display: grid;
     grid-template-columns: repeat(8, 1fr);
     gap: 1px;
     width: 30px;
     height: 10px;
-}
-
-.mr-meter b {
-    border-radius: 1px;
-    background: rgba(0, 0, 0, 0.5);
-}
-
-.mr-meter b.on {
-    background: #3ddc97;
-    box-shadow: 0 0 3px #3ddc97;
-}
-
-.mr-meter b.on.hot {
-    background: #ffd166;
-    box-shadow: 0 0 3px #ffd166;
 }
 
 .mr-row.is-chosen {

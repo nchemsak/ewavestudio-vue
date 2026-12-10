@@ -442,6 +442,55 @@ test('the XY scope (item 31): a click on the rail\'s scope switches Wave | XY, r
 	await expect(rail(page).locator('.mr-scope .mr-label')).toHaveText('Scope');
 });
 
+test('the views draw 30 times a second, and nothing while out of sight (item 54)', async ({ page }) => {
+	// Counts the spectrogram's ticks: it scrolls its picture (one drawImage) on each
+	await page.evaluate(() => {
+		const w = window as any;
+		const g = (document.querySelectorAll('.machine-rail .mr-screen canvas')[1] as HTMLCanvasElement).getContext('2d')!;
+		const draw = g.drawImage;
+		w.__specTicks = 0;
+		g.drawImage = function (this: CanvasRenderingContext2D, ...a: any[]) { w.__specTicks++; return (draw as any).apply(this, a); };
+	});
+	const ticksOver = async (ms: number) => {
+		const a = await page.evaluate(() => (window as any).__specTicks as number);
+		await page.waitForTimeout(ms);
+		return (await page.evaluate(() => (window as any).__specTicks as number)) - a;
+	};
+	await turnOnPads(page, [0, 2, 4, 6, 8, 10, 12, 14]);
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await page.waitForTimeout(500);
+	const ticks = await ticksOver(2000);
+	expect(ticks, 'about 60 in two seconds (every frame of a 60 Hz screen was 120)').toBeGreaterThan(30);
+	expect(ticks).toBeLessThan(85);
+	// The rail scrolled out of sight: it draws nothing, and again once it's back
+	await page.setViewportSize({ width: 1600, height: 500 });
+	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+	await page.waitForTimeout(300);
+	expect(await ticksOver(1000)).toBe(0);
+	await page.evaluate(() => window.scrollTo(0, 0));
+	await page.waitForTimeout(300);
+	expect(await ticksOver(1000)).toBeGreaterThan(10);
+	// At rest the clock stops: once the views' resting pictures are up (they show the sound for
+	// 1.5 s after the last note, then the meters fall), no frame is asked for at all. (The window
+	// as tall as before: clicking Play would scroll the rail away.)
+	await page.setViewportSize({ width: 1600, height: 1000 });
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	await page.waitForTimeout(2500);
+	await page.evaluate(() => {
+		const w = window as any;
+		const raf = window.requestAnimationFrame.bind(window);
+		w.__rafs = 0;
+		window.requestAnimationFrame = (cb: FrameRequestCallback) => { w.__rafs++; return raf(cb); };
+	});
+	await page.waitForTimeout(1000);
+	expect(await page.evaluate(() => (window as any).__rafs), 'frames asked for at rest (60 a second until item 54)').toBe(0);
+	// Play wakes them
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await page.waitForTimeout(300);
+	expect(await ticksOver(1000)).toBeGreaterThan(10);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+});
+
 test('Play and REC (item 32): rubber keys in the rail from 1200 px, in the transport under it; Record a take', async ({ page }) => {
 	// Where they sit: a long Play key under the rail's chain from 1200 px (the rail as tall as
 	// before: its bottom level with the pads'), both keys in the transport card under 1200 px
@@ -1462,6 +1511,37 @@ test('MIDI notes wake the audio engine, even before Play has been pressed', asyn
 	await page.evaluate(() => (window as any).__midiInput.onmidimessage({ data: new Uint8Array([0x90, 60, 100]) }));
 	await expect.poll(audioState).toBe('running');
 	await expect.poll(() => notesPlayed(page)).toBeGreaterThan(before);
+});
+
+test('after a minute of silence the audio rests, never while playing, and Play wakes it (item 54)', async ({ page }) => {
+	// The page's clock, to skip the minute (the audio's own clock runs as ever)
+	await page.clock.install();
+	await page.reload();
+	await expect(pads(page)).toHaveCount(16);
+	const audioState = () => page.evaluate(() => (window as any).__ctx.state as string);
+	await turnOnPads(page, [0, 4, 8, 12]);
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect.poll(() => notesPlayed(page)).toBeGreaterThan(0);
+	// Playing, it never rests
+	await page.clock.fastForward(90_000);
+	await page.waitForTimeout(300);
+	expect(await audioState()).toBe('running');
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	// Stopped: once the tail has faded, a minute of silence, then the rest. (The app listens after
+	// the views' 10 Hz high-pass: the drive's DC offset, which the speakers' probe reads at rest,
+	// isn't a sound.)
+	await page.waitForTimeout(2500);
+	await page.clock.fastForward(40_000);
+	await page.waitForTimeout(300);
+	expect(await audioState()).toBe('running');
+	await page.clock.fastForward(25_000);
+	await expect.poll(audioState).toBe('suspended');
+	// Play wakes it, and the pads play
+	const before = await notesPlayed(page);
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect.poll(audioState).toBe('running');
+	await expect.poll(() => notesPlayed(page)).toBeGreaterThan(before);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 });
 
 test('with the envelope off, notes are as loud as with it on, live and in WAV exports', async ({ page }) => {
@@ -7299,6 +7379,19 @@ test('Melody Maker: Generate is the card\'s last line, and the screen says to pr
 		.filter((p) => !['offset', 'computedOffset', 'easing', 'composite'].includes(p)));
 	expect(animated).toContain('opacity');
 	for (const p of animated) expect(['opacity', 'transform']).toContain(p);
+	// Out of sight they wait (item 54: running, they had the page draw 60 times a second while
+	// the card was scrolled away), and go on once it's back
+	const states = () => page.evaluate(() => document.getAnimations()
+		.filter((a) => /mm-gen-glow|mm-hint-bob/.test((a as CSSAnimation).animationName ?? ''))
+		.map((a) => a.playState));
+	expect(await states()).toEqual(['running', 'running']);
+	await page.evaluate(() => window.scrollTo(0, 0));
+	await page.setViewportSize({ width: 1600, height: 300 });
+	await expect(card.locator('.melody-maker')).toHaveClass(/is-away/);
+	expect(await states()).toEqual(['paused', 'paused']);
+	await generate.scrollIntoViewIfNeeded();
+	await expect.poll(states).toEqual(['running', 'running']);
+	await page.setViewportSize({ width: 1600, height: 1200 });
 
 	// It's the card's last control, under the screen and the makers' settings, the card's width
 	const g = (await generate.boundingBox())!, s = (await screen.boundingBox())!, c = (await card.boundingBox())!;
@@ -9120,6 +9213,38 @@ test.describe('The Play view', () => {
 			expect(box.width).toBeGreaterThanOrEqual(44);
 			expect(box.height).toBeGreaterThanOrEqual(44);
 		}
+	});
+
+	test('the tiny scope draws only while something sounds; at rest its flat line stays (item 54)', async ({ page }) => {
+		// Counts the scope's drawings (it clears its canvas for each)
+		await page.evaluate(() => {
+			const w = window as any;
+			const g = (document.querySelector('.pv .pl-scope') as HTMLCanvasElement).getContext('2d')!;
+			const clear = g.clearRect;
+			w.__scopeDraws = 0;
+			g.clearRect = function (this: CanvasRenderingContext2D, ...a: any[]) { w.__scopeDraws++; return (clear as any).apply(this, a); };
+		});
+		const drawsOver = async (ms: number) => {
+			const a = await page.evaluate(() => (window as any).__scopeDraws as number);
+			await page.waitForTimeout(ms);
+			return (await page.evaluate(() => (window as any).__scopeDraws as number)) - a;
+		};
+		await page.waitForTimeout(500);
+		expect(await drawsOver(1000), 'at rest (every frame until item 54)').toBe(0);
+		// A pad tapped while stopped plays its sound, which wakes the views' clock (it was at
+		// rest) for the 1.5 s they show a note; then it rests again
+		await pvPads(page).nth(0).click();
+		expect(await drawsOver(800), 'a note while stopped').toBeGreaterThan(5);
+		await page.waitForTimeout(1500);
+		expect(await drawsOver(1000), 'at rest again').toBe(0);
+		await page.locator('.pv-transport').getByRole('button', { name: 'Play', exact: true }).click();
+		await page.waitForTimeout(300);
+		const playing = await drawsOver(1000);
+		expect(playing).toBeGreaterThan(10);
+		expect(playing, '30 a second').toBeLessThan(45);
+		await page.locator('.pv-transport').getByRole('button', { name: 'Stop', exact: true }).click();
+		await page.waitForTimeout(2000);
+		expect(await drawsOver(1000)).toBe(0);
 	});
 });
 

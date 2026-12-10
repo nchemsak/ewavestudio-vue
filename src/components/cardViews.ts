@@ -9,6 +9,7 @@ import { padHue } from '../lib/padColour';
 import { xFreq, ENV_MAX_MS } from '../lib/shapeViews';
 import { bandLevel, holdPeaks } from './spectrumView';
 import { hitColumns, type HitPicture } from './hitView';
+import { everyViewFrame, watchOnScreen } from '../lib/viewClock';
 
 // What the views read: the fine analyser (liveEngine.ts, 8192 points behind a 10 Hz
 // high-pass) and whether anything sounds (playing, or a note in the last moment)
@@ -74,26 +75,24 @@ function fit(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D): boolean 
 	return true;
 }
 
-// The spectrum behind the Filter card's curve: a loop that reads the analyser only while
-// something sounds (and the card is on screen), lets the columns fall after, then rests.
-// Returns a function that stops it.
+// The spectrum behind the Filter card's curve: drawn on the views' clock (30 times a second,
+// src/lib/viewClock.ts), reading the analyser only while something sounds and the card is on
+// screen; the columns fall after, then it rests. Returns a function that stops it.
 export function startSpectrumUnderlay(canvas: HTMLCanvasElement, source: ViewSource): () => void {
 	const ctx = canvas.getContext('2d');
 	if (!ctx) return () => { };
-	let frame = 0;
+	const screen = watchOnScreen(canvas);
 	let bins: Uint8Array<ArrayBuffer> | null = null;
 	let held = new Float32Array(0);
-	let lastT = performance.now();
 	let lit = false;
 
-	function draw() {
-		frame = requestAnimationFrame(draw);
-		const now = performance.now();
-		const dt = Math.min(0.1, (now - lastT) / 1000);
-		lastT = now;
+	// False at rest (faded out) or out of sight
+	function draw(_now: number, ms: number): boolean | void {
+		if (!screen.on()) return false;
+		const dt = Math.min(0.1, ms / 1000);
 		const active = source.active();
-		if (!active && !lit) return;
-		if (!fit(canvas, ctx!)) return;
+		if (!active && !lit) return false;
+		if (!fit(canvas, ctx!)) return false;
 		const W = canvas.clientWidth, H = canvas.clientHeight;
 		const cols = Math.max(1, Math.round(W));
 		if (held.length !== cols) held = new Float32Array(cols);
@@ -113,8 +112,8 @@ export function startSpectrumUnderlay(canvas: HTMLCanvasElement, source: ViewSou
 			ctx!.fillRect(c, H - h, 1, h);
 		}
 	}
-	frame = requestAnimationFrame(draw);
-	return () => cancelAnimationFrame(frame);
+	const stop = everyViewFrame(draw);
+	return () => { stop(); screen.stop(); };
 }
 
 // One hit behind the Envelope card's curve, filled from the bottom in its pad's colour, as

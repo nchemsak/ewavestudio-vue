@@ -23,7 +23,12 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     Maker's key and scale around the pad's own, every semitone with no scale, within
     100–2000 Hz, plus Off, velocity and repeats; picking a note turns the step on and plays
     it; the playing step has a thick outline, a glowing bar along its top and a brighter
-    colour); beside them, **the right-hand column** (the plan's item 23, option B of three
+    colour: since item 54 each pad is a layer of its own (`will-change: filter`, so brightening
+    the step doesn't draw the pads again) and its shadow eases only into a press, not into and
+    out of the playing step; with the Play view's pads, which are these, that took a tablet's
+    drawing while playing from 52 % to 25 % of a core (every thread; on the computer's pads a
+    layer each cost more than it saved, and the Play view's Drums cells, already cheap, too));
+    beside them, **the right-hand column** (the plan's item 23, option B of three
     mockups: A put the strip in a column beside the pads, which took their width, C under them,
     which took their height): its rows are **44 px tall** (40 on a phone 320 px tall; until
     item 23 30 and 27 px, with 19 to 28 px buttons; a finger wants about 44), the steppers'

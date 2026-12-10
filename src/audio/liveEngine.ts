@@ -44,6 +44,7 @@ import { createPingPong } from './pingPong';
 import { createTape, tapeSettings, type TapeMode } from './tape';
 import { dry, heard, type MachineId, type MachineMix } from '../lib/machines/mix';
 import { clampUnisonVoices, unisonPhase } from './unison';
+import { wakeViews } from '../lib/viewClock';
 import {
 	divisionToHz,
 	lfoAlignBars,
@@ -851,6 +852,11 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// `ms`. The LFO visualizer only moves then.
 	let lastNoteAt = -Infinity;
 	const soundingRecently = (ms = 1500) => isPlaying.value || performance.now() - lastNoteAt < ms;
+	// A note starts: the views wake if they were at rest (src/lib/viewClock.ts)
+	function noteStarted() {
+		lastNoteAt = performance.now();
+		wakeViews();
+	}
 
 	function ensureLfoSource() {
 		stopLfo();
@@ -965,7 +971,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// opts.accent, opts.slideFromHz: the step's Accent, and the note a slide into it starts from (accent.ts)
 	function playSynthNote(freq: number, velocity: number, decayTime: number, startTime: number, waveType: Wave | string, opts: { addNoise?: boolean; vel?: number; maxDuration?: number; accent?: boolean; slideFromHz?: number | null } = {}) {
 
-		lastNoteAt = performance.now();
+		noteStarted();
 		noteStarts.push(startTime);
 		if (noteStarts.length > 8) noteStarts.shift();
 
@@ -1009,7 +1015,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 
 	function playBass(note: BassNote) {
 		if (!s.bass) return;
-		lastNoteAt = performance.now();
+		noteStarted();
 		bassSounding?.cut(note.time);
 		bassSounding = playBassNote(bassVoice(s.bass.sound), note, {
 			ctx: audioCtx,
@@ -1040,7 +1046,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		if (!d || !sl) return;
 		const buffer = soundBuffer(slotData(d, slot, drumKitNow()));
 		if (!buffer) return;
-		lastNoteAt = performance.now();
+		noteStarted();
 		drumsSounding[slot]?.cut(time);
 		drumsSounding[slot] = playDrumHit(audioCtx, buffer, {
 			time, amp: Math.max(0, vel) * sl.level * d.level, tune: sl.tune, decay: sl.decay,
@@ -1064,7 +1070,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		if (audioCtx.state === 'suspended') await audioCtx.resume().catch(() => {});
 		const buffer = soundBuffer(data);
 		if (!buffer) return;
-		lastNoteAt = performance.now();
+		noteStarted();
 		const t = audioCtx.currentTime + 0.003;
 		const h = playDrumHit(audioCtx, buffer, { time: t, amp: (s.drums?.level ?? 0.6), tune: 0, decay: 1 }, [drumsBus.bus]);
 		if (s.tape.enabled.value && !isPlaying.value) holdTapeNoise(t, h.end);
@@ -1079,7 +1085,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		if (audioCtx.state === 'suspended') await audioCtx.resume().catch(() => {});
 		const buffer = sampleBuffer(data);
 		if (!buffer) return;
-		lastNoteAt = performance.now();
+		noteStarted();
 		const t = audioCtx.currentTime + 0.003;
 		const times = sampleNoteTimes({ start: t, bufferSeconds: buffer.duration, freq: SAMPLE_ROOT_HZ, length, attack: 0 });
 		const src = audioCtx.createBufferSource();
@@ -1165,7 +1171,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			driftSounding.set(k, playDriftNote(audioCtx, voice, { freq: hz, time, amp: 1, attackS: d.attack * barSeconds() }, driftFilter, Math.random, driftSpreadMod));
 			started++;
 		}
-		if (want.size) lastNoteAt = performance.now();
+		if (want.size) noteStarted();
 		return started;
 	}
 
@@ -1271,7 +1277,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			n.release(t + attack + hold, release);
 			return n;
 		});
-		lastNoteAt = performance.now();
+		noteStarted();
 		if (s.tape.enabled.value) holdTapeNoise(t, t + attack + hold + release);
 	}
 

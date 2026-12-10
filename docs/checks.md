@@ -63,6 +63,21 @@ after another took 12.3 of the 13.2 minutes (PR 161), and they ran in one job un
   wants Chromium 159, and Claude's cloud sessions have only 1.63's browser (Chromium 153) and
   can't download another, so they couldn't run the browser tests. The Checks install whatever
   the lockfile's version wants. Move it with the major upgrades (the plan's item 26).
+- **Measuring how hard the page works** (item 54; not one of the Checks):
+  `scripts/measure-performance.mjs`, against a build served at :4173 (`npm run build`, `npm run
+  preview`, then `node scripts/measure-performance.mjs` in another terminal; about 5 minutes).
+  On a computer (1600 × 1000), a tablet's Play view (1180 × 820, touch) and a phone held
+  sideways (844 × 390, touch), at full speed and with the CPU slowed 4× (Chrome's CPU
+  throttling, as a tablet's or phone's), 10 s each at rest, playing a rolled song (all four
+  machines) and stopped: the main thread's busy share (`Performance.getMetrics`'
+  `TaskDuration`, with its script, style and layout parts), the frames drawn a second and the
+  longest. With `--threads`, also every thread that draws while playing (main, compositor,
+  raster, the display compositor), from a trace: headless Chrome draws in software, so that's
+  where a glow's cost shows (on a tablet, its GPU). `node scripts/measure-performance.mjs 4174
+  phone --throttle=4` measures one device at one speed. Numbers move a few points from run to
+  run, so compare two builds measured together: serve the other on another port (`npx vite
+  preview --port 4174 --outDir <its dist>`). Item 54's before and after are in its Done row
+  (docs/history.md).
 - **No linter yet.** Current ESLint and typescript-eslint releases depend on `minimatch` 10,
   which has a moderate advisory (GHSA-g3hv-75wg-m249) that only `minimatch` 11 fixes. Adding
   them now would make `npm install` report 14 vulnerabilities. Add ESLint once they move to

@@ -301,7 +301,7 @@
 			0 5px 0 #15121c,
 			0 7px 10px rgba(0, 0, 0, .55),
 			inset 0 1px 0 rgba(255, 255, 255, .16);
-		transition: transform 70ms ease-out, box-shadow 70ms ease-out, filter 120ms;
+		transition: transform 70ms ease-out, box-shadow 70ms ease-out;
 	}
 
 	/* The light inside a lit pad: as high as its velocity */
@@ -353,13 +353,33 @@
 			inset 0 2px 4px rgba(0, 0, 0, .45);
 	}
 
+	/* The playing pad: brighter, and glowing in its note's colour. The glow (.pad-glow, under
+	   the pad) is a layer of its own, the pad's shape with its lip, faded in and out by its
+	   opacity alone (item 54); until then it was a drop-shadow filter on the pad, faded over
+	   120 ms, which drew the whole pad again on every frame of every step: with the CPU slowed
+	   4×, more than any other part of the page. The brightening switches with the step. */
 	.padTEST.playing {
-		filter: brightness(1.35) drop-shadow(0 0 10px hsla(var(--heat-h, 210), 95%, 65%, .7));
-		will-change: filter;
+		filter: brightness(1.35);
+	}
+
+	.pad-glow {
+		position: absolute;
+		inset: 0;
+		border-radius: 9px;
+		pointer-events: none;
+		box-shadow: 0 0 10px hsla(var(--heat-h, 210), 95%, 65%, .7);
+		opacity: 0;
+		transition: opacity 120ms;
+		will-change: opacity;
+	}
+
+	.pad-glow.on {
+		opacity: 1;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.padTEST {
+		.padTEST,
+		.pad-glow {
 			transition: none;
 		}
 	}
