@@ -6,7 +6,9 @@
 // seeded), and stopped again, it gives
 //   - busy: the main thread's share of the time (Performance.getMetrics' TaskDuration), with
 //     its script, style and layout parts;
-//   - fps: the frames the page drew a second, and the longest frame;
+//   - while playing, fps: the frames the page drew a second, and the longest frame (counted with
+//     requestAnimationFrame, which asks for a frame each time: at rest that would make the page
+//     draw, so at rest only the busy share is measured);
 //   - with --threads, while playing: every thread that draws (main, compositor, raster, the
 //     display compositor), from a Chrome trace. Headless Chrome draws in software, so this is
 //     where the glows' cost shows (raster and compositing).
@@ -32,10 +34,10 @@ async function metrics(cdp) {
 	return Object.fromEntries(metrics.map((m) => [m.name, m.value]));
 }
 
-// The main thread's busy share over `secs`, and the frame rate meanwhile
-async function measure(page, cdp, secs) {
+// The main thread's busy share over `secs`, and (with `frames`) the frame rate meanwhile
+async function measure(page, cdp, secs, frames = false) {
 	const a = await metrics(cdp);
-	const frames = await page.evaluate((secs) => new Promise((resolve) => {
+	const seen = !frames ? (await page.waitForTimeout(secs * 1000), null) : await page.evaluate((secs) => new Promise((resolve) => {
 		let n = 0, worst = 0, last = performance.now();
 		const start = last;
 		function frame(t) {
@@ -48,7 +50,7 @@ async function measure(page, cdp, secs) {
 	const b = await metrics(cdp);
 	const dt = b.Timestamp - a.Timestamp;
 	const pct = (k) => +((100 * (b[k] - a[k])) / dt).toFixed(1);
-	return { busy: pct('TaskDuration'), script: pct('ScriptDuration'), style: pct('RecalcStyleDuration'), layout: pct('LayoutDuration'), ...frames };
+	return { busy: pct('TaskDuration'), script: pct('ScriptDuration'), style: pct('RecalcStyleDuration'), layout: pct('LayoutDuration'), ...seen };
 }
 
 // Each thread's busy share over `secs`, from a trace's top-level tasks
@@ -118,7 +120,7 @@ async function run(browser, scenario, throttle) {
 	await page.waitForTimeout(500);
 	await page.keyboard.press('Space');
 	await page.waitForTimeout(3000);
-	const playing = await measure(page, cdp, SECS);
+	const playing = await measure(page, cdp, SECS, true);
 	const drawing = threads ? await measureThreads(browser, page, 4) : null;
 	await page.keyboard.press('Space');
 	await page.waitForTimeout(2500);
@@ -128,7 +130,7 @@ async function run(browser, scenario, throttle) {
 }
 
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-const line = (w) => `busy ${w.busy}% (script ${w.script}, style ${w.style}, layout ${w.layout}), ${w.fps} fps, longest frame ${w.worst} ms`;
+const line = (w) => `busy ${w.busy}% (script ${w.script}, style ${w.style}, layout ${w.layout})${w.fps ? `, ${w.fps} fps, longest frame ${w.worst} ms` : ''}`;
 for (const s of scenarios.length ? scenarios : ['desktop', 'tablet', 'phone']) {
 	for (const t of throttles) {
 		const r = await run(browser, s, t);
