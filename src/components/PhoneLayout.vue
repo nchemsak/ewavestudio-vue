@@ -305,9 +305,17 @@
 					:class="{ on: ctx.currentSlot === i, queued: ctx.queuedSlot === i }" :aria-checked="ctx.currentSlot === i ? 'true' : 'false'"
 					:aria-label="`Pattern ${n}`" @click="ctx.chooseSlot(i)">{{ n }}</button>
 			</div>
-			<div class="pv-chain" :class="{ off: !ctx.chainOn }" role="img" :aria-label="chainLabel">
-				<span class="pv-cap" aria-hidden="true">Song</span>
-				<i v-for="(c, i) in ctx.chain" :key="i" aria-hidden="true" :class="{ now: i === ctx.chainPlaying, filled: c != null }">{{ c == null ? '' : ctx.slotNames[c] }}</i>
+			<!-- MOCK53 A: sixteen cells in two rows, each with its ×N; B: the song bar, the bar playing
+				 a line across it, and the song's bar of its bars -->
+			<div class="pv-chain" :class="[{ off: !ctx.chainOn }, `pv-chain-${look53}`]" role="img" :aria-label="chainLabel">
+				<span class="pv-cap" aria-hidden="true">Song<small v-if="songBarsNow">{{ songBarsNow }}</small></span>
+				<div v-if="look53 === 'a'" class="pv-cells">
+					<i v-for="(c, i) in ctx.chain" :key="i" aria-hidden="true" :class="{ now: i === ctx.chainPlaying, filled: c != null }">{{ c == null ? '' : ctx.slotNames[c] }}<sub v-if="c != null && (ctx.chainRepeats[i] ?? 1) > 1">×{{ ctx.chainRepeats[i] }}</sub></i>
+				</div>
+				<div v-else class="pv-songbar">
+					<i v-for="(c, i) in ctx.chain" :key="i" aria-hidden="true" :class="{ now: i === ctx.chainPlaying, filled: c != null }"
+						:style="{ flexGrow: c == null ? 0.6 : 1 + Math.log2(ctx.chainRepeats[i] ?? 1) }">{{ c == null ? '' : ctx.slotNames[c] }}</i>
+				</div>
 			</div>
 		</footer>
 
@@ -321,8 +329,11 @@
 			<template v-if="drift">
 				<div class="pl-erow" role="radiogroup" aria-label="Drift bars">
 					<button v-for="n in [4, 8]" :key="n" type="button" role="radio" class="pt-btn"
-						:aria-checked="ctx.drift.length === n ? 'true' : 'false'" :aria-label="`${n} bars`"
-						@click="ctx.drift.length = n">{{ n }} bars</button>
+						:aria-checked="!ctx.drift.follow && ctx.drift.length === n ? 'true' : 'false'" :aria-label="`${n} bars`"
+						@click="ctx.drift.length = n; ctx.drift.follow = false">{{ n }} bars</button>
+					<!-- Following the patterns (item 53): a bar for each of A–D -->
+					<button type="button" role="radio" class="pt-btn" :aria-checked="ctx.drift.follow ? 'true' : 'false'"
+						aria-label="A–D: a bar for each pattern" @click="ctx.drift.length = 4; ctx.drift.follow = true">A–D</button>
 				</div>
 				<span class="pl-cap">Copy</span>
 				<div class="pl-erow">
@@ -563,6 +574,9 @@ function machineMinis(m: any): (number | null)[] {
 	return (m.steps as boolean[]).map((on, i) => (on ? padHue((m.pitches[i] ?? 220) * (m.hueScale ?? 1)) : null));
 }
 const songRolls = ref(0);
+// MOCK53
+const look53 = new URLSearchParams(location.search).get('mock53') === 'b' ? 'b' : 'a';
+const songBarsNow = computed(() => (!ctx.songBars ? '' : ctx.songBarNow >= 0 ? `${ctx.songBarNow + 1}/${ctx.songBars}` : `${ctx.songBars} bars`));
 // The song's chain, read out: "Song: A A B C", or "Song off"
 const chainLabel = computed(() => {
 	const cells = (ctx.chain as (number | null)[]).filter((c) => c != null).map((c) => ctx.slotNames[c as number]);
@@ -2371,6 +2385,15 @@ function hzText(hz: number) {
 .pv-chain i.filled { background: oklch(100% 0 0 / .12); }
 .pv-chain.off i { opacity: .5; }
 .pv-chain i.now { background: var(--c-led); color: #0c1118; opacity: 1; }
+/* MOCK53 START */
+.pv-chain .pv-cap { display: grid; justify-items: start; gap: 2px; }
+.pv-chain .pv-cap small { font-size: var(--fs-1); letter-spacing: .04em; text-transform: none; color: var(--c-text); font-variant-numeric: tabular-nums; }
+.pv-cells { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
+.pv-chain .pv-cells i { height: 21px; display: flex; align-items: baseline; justify-content: center; line-height: 21px; font-size: var(--fs-1); }
+.pv-chain .pv-cells i sub { font-size: 8px; vertical-align: baseline; opacity: .75; }
+.pv-songbar { flex: 1; min-width: 0; display: flex; gap: 2px; }
+.pv-chain .pv-songbar i { flex: 1 1 0; min-width: 0; overflow: hidden; }
+/* MOCK53 END */
 
 /* Short of room along the bottom (a tablet under about 1150 px wide): Roll a song its die, then
    the patterns and the song without their captions, so the song's cells stay readable */

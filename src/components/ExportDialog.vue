@@ -3,7 +3,9 @@
 	 DrumSequencer downloads them). Length in bars, loop or with tail, and which files: the mix,
 	 effects stems, a MIDI file, a one-shot at a chosen note; normalize. Several files come as
 	 one .zip. While the chain has a filled cell (PR 111), Play picks the pattern showing or the
-	 chain, once through: a bar per cell, so Bars gives way to the chain's length. -->
+	 chain, once through: a bar per cell (its repeats' bars since item 53), so Bars gives way to
+	 the song's length. On a tablet, the song is the mix alone (item 53: a long song's stems need
+	 more memory than a tablet has), as phone mode's every export is. -->
 <template>
 	<teleport to="body">
 		<div v-if="open" class="export-overlay" @mousedown.self="close">
@@ -22,12 +24,12 @@
 						<button type="button" class="pt-seg-btn hw-led-top" :class="{ 'is-active': o.play === 'chain' }"
 							:aria-pressed="o.play === 'chain'" @click="o.play = 'chain'">Chain</button>
 					</div>
-					<span v-if="playChain" class="export-hint export-chain">{{ chain.join(' ') }}</span>
+					<span v-if="playChain" class="export-hint export-chain">{{ chain.text }}</span>
 				</div>
 
 				<div v-if="playChain" class="export-row">
 					<div class="export-label">Bars</div>
-					<span class="export-hint">{{ bars }}, a bar per cell · {{ lengthText }}</span>
+					<span class="export-hint">{{ bars }}, the song once through · {{ lengthText }}</span>
 				</div>
 				<div v-else class="export-row">
 					<div class="export-label">Bars</div>
@@ -68,7 +70,10 @@
 				<!-- On a phone (phone mode): just the mix, normalized; the rest is for a computer -->
 				<p v-if="simple" class="export-note">One WAV file of the mix, as loud as it can go without clipping.
 					Stems, a MIDI file and one-shots are in the desktop view.</p>
-				<fieldset v-if="!simple" class="export-files">
+				<!-- A song on a tablet (item 53): the mix alone -->
+				<p v-else-if="mixOnly" class="export-note export-song-note">One WAV file of the mix: on a tablet a song's
+					stems take more memory than it has. Stems and the MIDI file of the song are on a computer.</p>
+				<fieldset v-if="!mixOnly" class="export-files">
 					<legend class="export-label">Files</legend>
 					<label class="export-check">
 						<input type="checkbox" v-model="o.mix" />
@@ -103,7 +108,7 @@
 					</div>
 				</fieldset>
 
-				<label v-if="!simple" class="export-check export-normalize">
+				<label v-if="!mixOnly" class="export-check export-normalize">
 					<input type="checkbox" v-model="o.normalize" />
 					<span>Normalize</span>
 					<span class="export-hint">louder: peaks at −1 dB, the mix and stems by the same amount</span>
@@ -113,7 +118,7 @@
 					<span class="export-hint export-status" aria-live="polite">{{ statusText }}</span>
 					<button class="pt-btn" type="button" :disabled="busy" @click="close">Cancel</button>
 					<button class="pt-btn export-go" type="button" :disabled="busy || fileCount === 0"
-						@click="emit('export', simple ? { ...o, mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: true } : { ...o })">{{ busy ? 'Exporting…' : 'Export' }}</button>
+						@click="emit('export', mixOnly ? { ...o, mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: true } : { ...o })">{{ busy ? 'Exporting…' : 'Export' }}</button>
 				</div>
 			</div>
 		</div>
@@ -136,7 +141,9 @@ const props = defineProps<{
 	// Bars after which the LFO's cycle starts again on a bar line (lfoAlignBars); 0 while it
 	// moves nothing or restarts with each note (RETRIG), when any loop length repeats smoothly
 	lfoBars?: number;
-	chain?: string[] | null;                    // the chain's cells' letters, while one is filled (PR 111)
+	// The chain while a cell is filled (PR 111): its cells as words ("A×4 B C×2") and its bars
+	chain?: { text: string; bars: number } | null;
+	songMixOnly?: boolean;                      // a tablet: the song (Play: Chain) is the mix alone (item 53)
 	slotName?: string;                          // the pattern showing ("A")
 	bassOn?: boolean;                           // Bass plays (unmuted, a step on): its own machine stem
 	// The other machines that play (unmuted, something on), each a machine stem; given, it's
@@ -178,12 +185,15 @@ function close() {
 }
 
 // What plays: the chain once through (a bar per cell), or the pattern o.bars times
-const playChain = computed(() => o.play === 'chain' && !!props.chain?.length);
-const bars = computed(() => (playChain.value ? props.chain!.length : o.bars));
+const playChain = computed(() => o.play === 'chain' && !!props.chain?.bars);
+const bars = computed(() => (playChain.value ? props.chain!.bars : o.bars));
+// One WAV of the mix: phone mode's every export, a tablet's song
+const mixOnly = computed(() => !!props.simple || (playChain.value && !!props.songMixOnly));
 
 const lengthText = computed(() => {
 	const s = (bars.value * 4 * 60) / props.bpm;
-	return `${s < 10 ? s.toFixed(1) : Math.round(s)} s at ${props.bpm} BPM`;
+	const t = s < 10 ? `${s.toFixed(1)} s` : s < 90 ? `${Math.round(s)} s` : `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
+	return `${t} at ${props.bpm} BPM`;
 });
 
 const endingText = computed(() => o.ending === 'loop'
@@ -225,7 +235,7 @@ const motionBars = computed(() => props.motionBars ?? 0);
 const motionUneven = computed(() => o.ending === 'loop' && motionBars.value > 1 && bars.value % motionBars.value !== 0);
 const motionFit = computed(() => EXPORT_BARS.find((b) => b % motionBars.value === 0) ?? null);
 
-const fileCount = computed(() => props.simple ? 1 :
+const fileCount = computed(() => mixOnly.value ? 1 :
 	(o.mix ? 1 : 0) + (o.stems ? stems.value.length : 0) + (o.machineStems ? machineStems.value.length : 0)
 	+ (o.midi ? 1 : 0) + (o.oneShot ? 1 : 0));
 

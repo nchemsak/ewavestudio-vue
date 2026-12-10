@@ -3,11 +3,13 @@
 // pattern showing, which is kept as A: patterns B, C and D, and the chain. Pure (no Vue),
 // unit-tested.
 //
-// A roll (rollSong()) picks a form, and for each slot a chord and an energy, and the chain:
+// A roll (rollSong()) picks a form, and for each slot a chord and an energy, and the form's
+// `loop` of 4 or 8 bars, which songLayout() lays out as the song (item 53: 16 cells, each ×1,
+// ×2, ×4 or ×8; see it). The forms' loops:
 // - Four chords: I–V–vi–IV (in a minor scale i–VI–III–VII), a slot each, chained A B C D.
 // - Two chords with a breakdown: I and IV full, then I and IV quiet, chained A B A B C D C D,
 //   so the drop is A coming round.
-// - Blues: the 12-bar's moves in 8 cells, A A B A C B A D (I I IV I V IV I V), D the
+// - Blues: the 12-bar's moves in 8 bars, A A B A C B A D (I I IV I V IV I V), D the
 //   turnaround with a fill.
 // - Build and drop: one chord; main, a variation, a breakdown and a build, chained
 //   A B A B C C C D, the drop again A coming round (the build once, at the end).
@@ -26,16 +28,16 @@
 //   louder, the bass in eighths on the root, the Synth's hits getting louder: with Filter's VEL
 //   switch on, its filter opens as it goes). A fill takes the bar's last beat.
 // - A machine with nothing on in A stays empty.
-// Drift's bars aren't a slot's: songDriftChords() lines them up with the chain's cells, each the
-// cell's chord as Drift's plates can hold it (IV and vi, which the plates can't spell, as the
-// notes they share). Its Pulse is (the plan's item 40): songPulse() gives a breakdown none, a
+// Drift's bars aren't a slot's: songDriftFollow() gives its bars 1–4 the chords of A–D, as
+// Drift's plates can hold them (IV and vi, which the plates can't spell, as the notes they
+// share), and sets it to follow the patterns (item 53), so the slot playing picks its bar. Its Pulse is (the plan's item 40): songPulse() gives a breakdown none, a
 // build a 1/16 gate, and a drop Duck, while Drift holds a chord.
 
 import { NOTE_TO_SEMITONE, SCALES, foldIntoRange, freqToMidiExact, keyPrefersFlats, midiToFreq, nearestInScale, type KeyScale } from '../melody/theory';
 import { DRIFT_MAX_BARS, DRIFT_PLATES, chordLabel, platePitchClasses, plateSpelling } from '../../audio/drift';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../../audio/bass';
 import { copyDrumRow, drumRow, type DrumRow, type KitId } from '../../audio/drums';
-import { SLOT_COUNT, bassOf, driftOf, driftTrackFrom, drumRowsOf, drumsTrackFrom, emptyChain, rhythmOf, type BassTrack, type Chain, type DriftPulse, type PatternSlot, type PatternTrack, type RhythmTrack } from './slots';
+import { CHAIN_LENGTH, SLOT_COUNT, bassOf, chainLength, chainText, driftOf, driftTrackFrom, drumRowsOf, drumsTrackFrom, emptyChain, emptyRepeats, rhythmOf, type BassTrack, type Chain, type DriftPulse, type PatternSlot, type PatternTrack, type RhythmTrack } from './slots';
 import type { Rng } from './random';
 
 const mod = (n: number, m: number) => ((n % m) + m) % m;
@@ -87,7 +89,9 @@ export type SongPart = {
 	quality?: number[];
 };
 
-export type SongPlan = { form: SongForm; minor: boolean; parts: SongPart[]; chain: Chain; lush?: boolean };
+/** A roll: its form and parts; `loop`, the form once round (4 or 8 cells, a bar each); and the
+ * song laid out from it (item 53): `chain`, 16 cells, and each one's `repeats` */
+export type SongPlan = { form: SongForm; minor: boolean; parts: SongPart[]; loop: number[]; chain: Chain; repeats: number[]; lush?: boolean };
 
 /** Whether a scale is minor (its third is minor): the forms pick their minor chords */
 export function isMinorScale(scale: KeyScale): boolean {
@@ -211,7 +215,45 @@ export function rollSong(scale: KeyScale, r: Rng = Math.random, opts: { drifting
 	// Lush: with Drift holding a chord, sometimes every chord coloured (maj9, m11, a V's sus4...)
 	const lush = !!opts.drifting && chance(0.4);
 	if (lush) parts = parts.map((p) => (p.shift != null || p.color ? p : { ...p, color: lushColor(p, harmonyScale(scale), r) }));
-	return { form, minor, parts, chain: [...chain, ...emptyChain()].slice(0, emptyChain().length), ...(lush ? { lush } : {}) };
+	return { form, minor, parts, loop: chain, ...songLayout(chain, parts), ...(lush ? { lush } : {}) };
+}
+
+// The song (item 53): the form round several times, a chord held 4 bars, then 4 again, then 2,
+// then each bar, as a song speeds up from its intro to its end; as many times round as fit in
+// the 16 cells (a 4-chord form all four, 44 bars; an 8-bar form ×4 then ×2, 48), so a roll is
+// 40–56 bars, about 1½–2 minutes at 120 BPM. A form that is a 4-chord loop twice (Doo-wop) counts
+// as the loop. Each time round is the form's bars ×4, ×2 or ×1 (whole phrases), split into cells
+// of 8, 4, 2 and 1 bars, but the build plays once: its bars go to the breakdown before it, so it
+// still leads straight into A (a build twice in a row was what the maintainer heard in PR 171).
+// A fill (its bar's last beat) repeats with its cell: D×4 is a fill each bar into A.
+export const SONG_SPEEDS: number[][] = [[4, 4, 2, 1], [4, 2, 1, 1], [4, 2, 1], [4, 2], [4, 1], [2, 1]];
+export function songLayout(loop: number[], parts: SongPart[], speedsTried: number[][] = SONG_SPEEDS): { chain: Chain; repeats: number[] } {
+	const half = loop.length % 2 === 0 && loop.slice(0, loop.length / 2).every((x, i) => x === loop[i + loop.length / 2]);
+	const form = half ? loop.slice(0, loop.length / 2) : loop;
+	// The form once round, in runs of one slot (A A: two bars of A)
+	const runs: [number, number][] = [];
+	for (const slot of form) {
+		const last = runs[runs.length - 1];
+		if (last && last[0] === slot) last[1]++;
+		else runs.push([slot, 1]);
+	}
+	// A run's bars as cells of 8, 4, 2 and 1 bars
+	const cellsOf = (slot: number, bars: number): [number, number][] =>
+		[8, 4, 2, 1].flatMap((n) => { const k = Math.floor(bars / n); bars -= k * n; return Array(k).fill([slot, n]); });
+	const round = (speed: number) => {
+		const bars = runs.map(([slot, n]) => [slot, n * speed]);
+		bars.forEach((r, i) => {
+			if (parts[r[0]]?.energy !== 'build' || r[1] === 1 || i === 0) return;
+			bars[i - 1][1] += r[1] - 1;
+			r[1] = 1;
+		});
+		return bars.flatMap(([slot, n]) => cellsOf(slot, n));
+	};
+	const speeds = speedsTried.find((sp) => sp.reduce((n, k) => n + round(k).length, 0) <= CHAIN_LENGTH) ?? [1];
+	const cells = speeds.flatMap(round).slice(0, CHAIN_LENGTH);
+	const chain = emptyChain(), repeats = emptyRepeats();
+	cells.forEach(([slot, n], i) => { chain[i] = slot; repeats[i] = n; });
+	return { chain, repeats };
 }
 
 // A lush chord: a V sometimes sus4, else a 9th or a 7th, or on a minor chord an 11th (on a major
@@ -555,14 +597,14 @@ function platesFor(chord: number[], root: string, scale: KeyScale): boolean[] {
 	return platePitchClasses(root, scale).slice(0, DRIFT_PLATES).map((pc) => pcs.has(pc));
 }
 
-/** Drift's bars lined up with the chain's cells: as many bars as filled cells (4 or 8), each
- * the cell's chord */
-export function songDriftChords(plan: SongPlan, root: string, scale: KeyScale): { length: number; chords: boolean[][] } {
-	const cells = plan.chain.filter((c): c is number => c != null);
+/** Drift following the patterns (item 53): its bars 1–4 the chords of A–D, as its plates can hold
+ * them; the chain's cells then pick them, as long as each one repeats */
+export function songDriftFollow(plan: SongPlan, root: string, scale: KeyScale): { length: number; chords: boolean[][]; follow: true } {
 	return {
-		length: cells.length,
-		chords: Array.from({ length: DRIFT_MAX_BARS }, (_, b) => (b < cells.length
-			? platesFor(partPcs(plan.parts[cells[b]], root, scale), root, scale) : Array(DRIFT_PLATES).fill(false))),
+		length: 4,
+		chords: Array.from({ length: DRIFT_MAX_BARS }, (_, b) => (b < plan.parts.length
+			? platesFor(partPcs(plan.parts[b], root, scale), root, scale) : Array(DRIFT_PLATES).fill(false))),
+		follow: true,
 	};
 }
 
@@ -573,6 +615,7 @@ export function songNames(plan: SongPlan, root: string, scale: KeyScale) {
 	return {
 		form: (plan.minor && MINOR_NAMES[plan.form]) || SONG_FORM_NAMES[plan.form],
 		chords: plan.parts.map((p) => partName(p, root, scale)),
-		chain: plan.chain.filter((c): c is number => c != null).map((c) => 'ABCD'[c]).join(' '),
+		chain: chainText(plan.chain, plan.repeats),
+		bars: chainLength(plan.chain, plan.repeats),
 	};
 }

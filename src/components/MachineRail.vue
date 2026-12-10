@@ -139,17 +139,54 @@
                 title="Song dice: B, C, D and the chain from this pattern (Ctrl+Z goes back)"
                 @click="rollSong"><DiceFace :size="24" :rolls="songRolls" :start="4" /></button>
         </div>
-        <div class="mr-chain" role="group" aria-label="Chain">
+        <!-- MOCK53 A: two rows of eight cells, each its letter over its ×N -->
+        <div v-if="look53 === 'a'" class="mr-chain mr-chain-a" role="group" aria-label="Chain">
+            <button type="button" class="hw-cap hw-cap-sm hw-led-left mr-chain-on" :class="{ 'hw-down': chainOn }"
+                role="switch" :aria-checked="chainOn ? 'true' : 'false'" aria-label="Chain" :disabled="!chainUsable"
+                :title="!chainUsable ? 'Chain (fill a cell first)' : chainOn ? 'Chain on' : 'Chain off'"
+                @click="emit('toggle-chain')">Chain<small v-if="songBarsText">{{ songBarsText }}</small></button>
+            <div class="mr-cells-a">
+                <div v-for="(c, i) in chain" :key="i" class="mr-cella" :class="{ filled: c != null, now: i === chainPlaying }">
+                    <button type="button" class="mr-cella-l"
+                        :aria-label="`Chain cell ${i + 1}: ${c == null ? 'empty' : `pattern ${slots[c]?.name}`}`"
+                        :title="`Cell ${i + 1}: ${c == null ? 'empty' : slots[c]?.name} (Shift+click: back)`"
+                        @click="emit('chain-cell', i, $event.shiftKey)">{{ c == null ? '' : slots[c]?.name }}</button>
+                    <button type="button" class="mr-cella-x" :class="{ more: (repeats[i] ?? 1) > 1 }" :disabled="c == null"
+                        :aria-label="`Cell ${i + 1} plays ×${repeats[i] ?? 1}`" :title="`×${repeats[i] ?? 1}: ×1 ×2 ×4 ×8 (Shift+click: back)`"
+                        @click="emit('chain-repeat', i, $event.shiftKey)">×{{ repeats[i] ?? 1 }}</button>
+                </div>
+            </div>
+        </div>
+        <!-- MOCK53 B: the song as a bar (each cell as wide as it is long), a cell picked set below -->
+        <template v-else>
+        <div class="mr-chain mr-chain-b" role="group" aria-label="Chain">
             <button type="button" class="hw-cap hw-cap-sm hw-led-left mr-chain-on" :class="{ 'hw-down': chainOn }"
                 role="switch" :aria-checked="chainOn ? 'true' : 'false'" aria-label="Chain" :disabled="!chainUsable"
                 :title="!chainUsable ? 'Chain (fill a cell first)' : chainOn ? 'Chain on' : 'Chain off'"
                 @click="emit('toggle-chain')">Chain</button>
-            <button v-for="(c, i) in chain" :key="i" type="button" class="mr-cell"
-                :class="{ filled: c != null, now: i === chainPlaying }"
-                :aria-label="`Chain cell ${i + 1}: ${c == null ? 'empty' : `pattern ${slots[c]?.name}`}`"
-                :title="`Cell ${i + 1}: ${c == null ? 'empty' : slots[c]?.name} (Shift+click: back)`"
-                @click="emit('chain-cell', i, $event.shiftKey)">{{ c == null ? '' : slots[c]?.name }}</button>
+            <div class="mr-songbar" role="radiogroup" aria-label="Chain cells">
+                <button v-for="(c, i) in chain" :key="i" type="button" role="radio" class="mr-seg"
+                    :class="{ filled: c != null, now: i === chainPlaying, picked: i === picked53 }" :style="{ flexGrow: segUnits(c, repeats[i]) }"
+                    :aria-checked="i === picked53 ? 'true' : 'false'"
+                    :aria-label="`Chain cell ${i + 1}: ${c == null ? 'empty' : `pattern ${slots[c]?.name} ×${repeats[i] ?? 1}`}`"
+                    @click="picked53 = i">{{ c == null ? '' : slots[c]?.name }}<sub v-if="c != null && (repeats[i] ?? 1) > 1">{{ repeats[i] }}</sub></button>
+            </div>
         </div>
+        <div class="mr-chain-set" role="group" :aria-label="`Chain cell ${picked53 + 1}`">
+            <span class="mr-set-cap">Cell {{ picked53 + 1 }}</span>
+            <div class="mr-set-sw" role="radiogroup" aria-label="Pattern">
+                <button v-for="v in [null, 0, 1, 2, 3]" :key="String(v)" type="button" role="radio" class="hw-cap hw-cap-sm hw-led-top mr-set-btn"
+                    :class="{ 'hw-down': chain[picked53] === v }" :aria-checked="chain[picked53] === v ? 'true' : 'false'"
+                    @click="emit('chain-set', picked53, v)">{{ v == null ? '—' : slots[v]?.name }}</button>
+            </div>
+            <div class="mr-set-sw" role="radiogroup" aria-label="Repeats">
+                <button v-for="n in [1, 2, 4, 8]" :key="n" type="button" role="radio" class="hw-cap hw-cap-sm hw-led-top mr-set-btn"
+                    :class="{ 'hw-down': (repeats[picked53] ?? 1) === n }" :disabled="chain[picked53] == null"
+                    :aria-checked="(repeats[picked53] ?? 1) === n ? 'true' : 'false'"
+                    @click="emit('chain-repeat', picked53, n)">×{{ n }}</button>
+            </div>
+        </div>
+        </template>
         </div>
         <p v-if="queuedSlot != null" class="visually-hidden" role="status">Pattern {{ slots[queuedSlot]?.name }} at the next bar</p>
         <p class="visually-hidden" role="status">{{ songNote ? songStatus : '' }}</p>
@@ -199,7 +236,8 @@ const props = defineProps<{
     currentSlot: number;
     queuedSlot: number | null;  // waiting for the bar
     copyArmed: boolean;
-    chain: (number | null)[];   // the chain's eight cells (PR 110)
+    chain: (number | null)[];   // the chain's cells (PR 110), 16 since item 53
+    repeats: number[];          // each cell ×1, ×2, ×4 or ×8 (item 53)
     chainOn: boolean;
     chainUsable: boolean;       // a cell is filled
     chainPlaying: number;       // the cell playing, −1 for none
@@ -214,11 +252,24 @@ const emit = defineEmits<{
     (e: 'choose-slot', index: number, now: boolean): void;
     (e: 'update:copyArmed', v: boolean): void;
     (e: 'chain-cell', index: number, back: boolean): void;
+    (e: 'chain-repeat', index: number, back: boolean | number): void;
+    (e: 'chain-set', index: number, slot: number | null): void;
     (e: 'toggle-chain'): void;
     (e: 'toggle-fx', id: string): void;
     (e: 'toggle-solo', id: string): void;
     (e: 'song'): void;
 }>();
+
+// MOCK53 START
+const look53 = new URLSearchParams(location.search).get('mock53') === 'b' ? 'b' : 'a';
+const picked53 = ref(0);
+// A cell's width in the song bar: ×1 one unit, ×2 two, ×4 three, ×8 four (an empty cell one)
+const segUnits = (c: number | null, n = 1) => (c == null ? 0.6 : 1 + Math.log2(n));
+const songBarsText = computed(() => {
+    const bars = props.chain.reduce((t, c, i) => t + (c == null ? 0 : props.repeats[i] ?? 1), 0);
+    return bars ? `${bars} bars` : '';
+});
+// MOCK53 END
 
 // The Song dice: its die tumbles on each roll
 const songRolls = ref(0);
@@ -839,6 +890,172 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     animation: none;
     opacity: 0.7;
 }
+
+/* MOCK53 START */
+.mr-chain-a {
+    align-items: stretch;
+}
+
+.mr-chain-a .mr-chain-on {
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+}
+
+.mr-chain-on small {
+    font: 700 8px Cousine, ui-monospace, monospace;
+    letter-spacing: .04em;
+    text-transform: none;
+    opacity: .7;
+}
+
+.mr-cells-a {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 3px;
+}
+
+.mr-cella {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px dashed rgba(255, 255, 255, 0.22);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.mr-cella.filled {
+    border-style: solid;
+    border-color: rgba(255, 255, 255, 0.14);
+    background: rgba(0, 0, 0, 0.28);
+}
+
+.mr-cella.now {
+    border-color: var(--hw-led, #7dffb0);
+    box-shadow: 0 0 6px color-mix(in oklab, var(--hw-led, #7dffb0), transparent 55%);
+}
+
+.mr-cella button {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--pt-text, #e8e2ff);
+    cursor: pointer;
+}
+
+.mr-cella-l {
+    height: 18px;
+    font: 700 11px Cousine, ui-monospace, monospace;
+}
+
+.mr-cella.now .mr-cella-l {
+    color: var(--hw-led, #7dffb0);
+}
+
+.mr-cella-x {
+    height: 13px;
+    font: 700 8px Cousine, ui-monospace, monospace;
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+    opacity: .45;
+}
+
+.mr-cella-x.more {
+    opacity: 1;
+    color: var(--pt-text, #e8e2ff);
+    background: rgba(255, 255, 255, 0.07) !important;
+}
+
+.mr-cella-x:disabled {
+    visibility: hidden;
+}
+
+.mr-songbar {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    gap: 2px;
+    height: 24px;
+}
+
+.mr-seg {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px dashed rgba(255, 255, 255, 0.18);
+    border-radius: 3px;
+    background: none;
+    font: 700 10px Cousine, ui-monospace, monospace;
+    color: var(--pt-text, #e8e2ff);
+    cursor: pointer;
+}
+
+.mr-seg.filled {
+    border-style: solid;
+    border-color: rgba(255, 255, 255, 0.14);
+    background: rgba(0, 0, 0, 0.28);
+}
+
+.mr-seg.now {
+    color: var(--hw-led, #7dffb0);
+    border-color: var(--hw-led, #7dffb0);
+}
+
+.mr-seg.picked {
+    box-shadow: inset 0 0 0 1px var(--pt-text, #e8e2ff);
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.mr-chain-set {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--pt-inset, rgba(0, 0, 0, 0.3));
+}
+
+.mr-set-cap {
+    flex: 1 1 auto;
+    min-width: 0;
+    font: 700 9px Cousine, ui-monospace, monospace;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: .7;
+}
+
+.mr-set-sw {
+    display: flex;
+    gap: 2px;
+}
+
+.mr-set-btn {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 3px;
+    font: 700 10px Cousine, ui-monospace, monospace;
+}
+
+.mr-seg sub {
+    font-size: 7px;
+    vertical-align: baseline;
+    opacity: .75;
+}
+
+@container mr-patterns (max-width: 300px) {
+    .mr-set-cap { display: none; }
+    .mr-set-sw { flex: 5 1 0; }
+    .mr-set-sw + .mr-set-sw { flex: 4 1 0; }
+    .mr-set-btn { flex: 1 1 0; min-width: 0; padding: 0 2px; font-size: 9px; }
+    .mr-chain-a .mr-chain-on, .mr-chain-b .mr-chain-on { padding: 0 5px; }
+}
+/* MOCK53 END */
 
 /* The chain (PR 110): Chain (a toggle) and eight cells */
 .mr-transport {

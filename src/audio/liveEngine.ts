@@ -91,6 +91,9 @@ export type LiveEngineSettings = {
 	// send), length and chords, and each plate's pitch in the key (missing: none)
 	drift?: Drift;
 	driftPlateHz?: R<number[]>;
+	// Drift following the patterns (item 53): the bar of its chords a bar plays, asked at each bar
+	// line after onBarStart (the slot showing: A its bar 1, B its bar 2...); null: counted from Play
+	driftFollow?: () => number | null;
 	// The Rhythm machine's Pedals (how much of it goes through the pedals; missing: all of it)
 	rhythmPedals?: R<number>;
 	// Each machine's FX and Solo (the rail's caps, src/lib/machines/mix.ts; missing: FX on, no solo)
@@ -1100,7 +1103,9 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// The bar (since Play) Drift's bar 1 falls on: 0, or where the Song dice started the chain
 	// again while playing (restartDriftBars()), so its chords stay lined up with the chain's cells
 	let driftBarBase = 0;
-	const driftBarOf = (bar: number) => bar - driftBarBase;
+	// Following the patterns (item 53): the bar of its chords each bar (since Play) played
+	const driftFollowed = new Map<number, number>();
+	const driftBarOf = (bar: number) => driftFollowed.get(bar) ?? bar - driftBarBase;
 	const wrapBar = (bar: number, n: number) => ((bar % n) + n) % n;
 	const driftBarNow = ref(-1); // the chord playing, 0..length−1 (the rail outlines it), −1 while stopped
 	const barSeconds = () => (stepLength.value * 60) / tempo.value / 4;
@@ -1170,6 +1175,10 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		const d = s.drift;
 		if (!d) return;
 		releaseDriftPreview(time);
+		const followed = s.driftFollow?.();
+		if (followed != null) driftFollowed.set(bar, followed);
+		else driftFollowed.delete(bar);
+		if (driftFollowed.size > 8) driftFollowed.delete(Math.min(...driftFollowed.keys()));
 		driftBarCount = bar;
 		driftBarNow.value = wrapBar(driftBarOf(bar), Math.max(1, d.length));
 		// A bar that starts a note is a new chord: Motion's Swell closes the filter there (a
@@ -1553,6 +1562,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			barCount = 0;
 			slideInto = null;
 			driftBarBase = 0;
+			driftFollowed.clear();
 			isPlaying.value = true;
 			schedule();
 			sequencerTicker.start();

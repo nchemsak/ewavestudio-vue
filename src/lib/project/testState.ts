@@ -3,7 +3,7 @@
 // DrumSequencer's ProjectState, with helpers to reset, change and read them. Not used by the app.
 
 import { encodeSample } from '../../audio/sample';
-import { emptyChain, emptyRhythm, emptySlots, type Chain, type Slots } from '../patterns/slots';
+import { emptyChain, emptyRepeats, emptyRhythm, emptySlots, type Chain, type Slots } from '../patterns/slots';
 import { ref, reactive, computed } from 'vue';
 import { createBass } from '../machines/bass';
 import { createDrums } from '../machines/drums';
@@ -95,7 +95,7 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 		drums: (() => { const d = createDrums(STEPS); d.level = 0.15; return d; })(),
 		drift: (() => { const d = createDrift(); d.level = 0.12; d.voices = 7; return d; })(),
 		mixer: { rhythmPedals: ref(0.2), mix: createMix() },
-		patterns: { slots: ref<Slots>(emptySlots()), current: ref(0), chain: ref<Chain>(emptyChain()), chainOn: ref(false) },
+		patterns: { slots: ref<Slots>(emptySlots()), current: ref(0), chain: ref<Chain>(emptyChain()), chainOn: ref(false), repeats: ref<number[]>(emptyRepeats()) },
 		melody: reactive({
 			keyRoot: 'C', keyScale: 'major', rangePreset: 'wide', arpPattern: 'down', arpRate: '1/16',
 			arpOctaves: 3, arpTones: 'scale', arpSkip: false, mode: 'random',
@@ -204,6 +204,8 @@ export function changeEverything(st: ProjectState) {
 	// Strike and Lift (item 43): bars 3 and 6 struck, 4 and 8 lifted
 	df.strikes = df.strikes.map((_, b) => b === 2 || b === 5);
 	df.lifts = df.lifts.map((_, b) => b === 3 || b === 7);
+	// following the patterns (item 53)
+	df.follow = true;
 	// Patterns A–D: C is playing (the lane above), B holds another pattern
 	st.patterns.current.value = 2;
 	const b = emptyRhythm(STEPS, 330);
@@ -219,8 +221,10 @@ export function changeEverything(st: ProjectState) {
 	b.noise = b.steps.map((_, i) => i % 4 !== 1);
 	// and Drift's Pulse (the plan's item 40)
 	st.patterns.slots.value = [null, { tracks: [b, { machine: 'drift', pulseMode: 'duck', pulseDepth: 0.3 }] }, null, null];
-	st.patterns.chain.value = [2, 2, 1, 2, null, 3, null, null];
+	st.patterns.chain.value = [2, 2, 1, 2, null, 3, null, null, null, null, 0, null, null, null, null, 1];
 	st.patterns.chainOn.value = true;
+	// and its repeats (item 53)
+	st.patterns.repeats.value = [1, 2, 1, 4, 1, 8, 1, 1, 1, 1, 2, 1, 1, 1, 1, 4];
 }
 
 // Leaf values of an object, by path ("synth.lfo.rate", "instruments.3.steps", ...)

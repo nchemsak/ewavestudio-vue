@@ -4,8 +4,9 @@
 // level, Pedals: its reverb send) and its chords: 4 or 8 bars, each the plates it holds.
 //
 // Saved as the snapshot's `drift` group: { sound, muted, level, pedals, length, chords, strikes,
-// lifts } (snapshot.ts). The chords are the project's, not a pattern slot's: they count bars from Play
-// across the chain. The plates are degrees of the key's chord (src/audio/drift.ts), so a new
+// lifts, follow } (snapshot.ts). The chords are the project's, not a pattern slot's: they count bars
+// from Play across the chain, or since item 53 follow the patterns (`follow`: bar 1 with A, bar 2
+// with B...). The plates are degrees of the key's chord (src/audio/drift.ts), so a new
 // key or scale moves them with it.
 
 import { reactive } from 'vue';
@@ -30,6 +31,10 @@ export type Drift = DriftVoice & {
 	// again, a lifted one plays an octave up (src/audio/drift.ts, DriftBarMarks)
 	strikes: boolean[];
 	lifts: boolean[];
+	// Following the patterns (item 53): its first four bars are patterns A–D's chords, and the
+	// pattern showing picks the bar (the chain's repeats then hold a chord as long as its cell);
+	// off, the bars count from Play
+	follow: boolean;
 };
 
 // The factory sound: a fresh page and File → New
@@ -59,6 +64,7 @@ export function createDrift(): Drift {
 		chords: emptyChords(),
 		strikes: emptyMarks(),
 		lifts: emptyMarks(),
+		follow: false,
 	}) as Drift;
 }
 
@@ -72,6 +78,7 @@ export function resetDrift(d: Drift) {
 	d.chords = emptyChords();
 	d.strikes = emptyMarks();
 	d.lifts = emptyMarks();
+	d.follow = false;
 }
 
 export function resetDriftSound(d: Drift) {
@@ -113,6 +120,7 @@ export function driftSnapshot(d: Drift) {
 		chords: d.chords.map((r) => [...r]),
 		strikes: [...d.strikes],
 		lifts: [...d.lifts],
+		follow: d.follow,
 	};
 }
 
@@ -166,6 +174,8 @@ export function applyDrift(d: Drift, s: any) {
 		// Strike and Lift (item 43) go with the bars: bars saved before them have none
 		d.strikes = marksFrom(s.strikes);
 		d.lifts = marksFrom(s.lifts);
+		// Following the patterns (item 53) goes with them too: bars saved before it count from Play
+		d.follow = s.follow === true;
 	}
 }
 

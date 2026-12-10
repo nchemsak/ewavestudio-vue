@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
 	chordName, chordPlates, drumKind, partName, partPcs, songForms, transposeBy, harmonyScale, isMinorScale, makeSong, moveToChord, nearestPcHz, rollSong,
-	songDriftChords, songNames, songPulse, stepHz, SONG_FORMS, type SongContext, type SongPart, type SongPlan,
+	songDriftFollow, songLayout, songNames, songPulse, stepHz, SONG_FORMS, SONG_SPEEDS, type SongContext, type SongPart, type SongPlan,
 } from './song';
-import { bassOf, driftOf, driftTrackFrom, drumRowsOf, rhythmOf, slotFromLane, type DriftPulse, type PatternSlot } from './slots';
+import { CHAIN_LENGTH, CHAIN_REPEATS, bassOf, chainBarSlots, chainLength, chainText, driftOf, driftTrackFrom, drumRowsOf, rhythmOf, slotFromLane, type DriftPulse, type PatternSlot } from './slots';
 import { drumRow } from '../../audio/drums';
 import { bassPlan } from '../../audio/bass';
 import { seededRandom } from '../random';
@@ -42,9 +42,10 @@ const ctx = (root = 'A', scale: any = 'naturalMinor'): SongContext => ({
 	root, scale, n: N, padRange: [100, 2000], drumKinds: ['kick', 'snare', 'perc', 'hat'],
 });
 
-function plan(parts: Partial<SongPart>[], chain = [0, 1, 2, 3]): SongPlan {
+function plan(parts: Partial<SongPart>[], loop = parts.map((_, i) => i)): SongPlan {
 	const base: SongPart = { degree: 0, energy: 'main', fill: 'none', openHats: false, drumsOut: 'kick', bassHold: false, answerStep: 1 };
-	return { form: 'four', minor: true, parts: parts.map((p) => ({ ...base, ...p })), chain: [...chain, ...Array(8 - chain.length).fill(null)] };
+	const all = parts.map((p) => ({ ...base, ...p }));
+	return { form: 'four', minor: true, parts: all, loop, ...songLayout(loop, all) };
 }
 
 describe('the Song dice: notes', () => {
@@ -119,23 +120,32 @@ describe('the Song dice: a roll', () => {
 			expect(p.minor).toBe(minor);
 			expect(p.parts).toHaveLength(4);
 			expect(p.parts[0]).toMatchObject({ degree: 0, energy: 'main', fill: 'none' });
-			expect(p.chain).toHaveLength(8);
-			const cells = p.chain.filter((c) => c != null);
-			expect([4, 8]).toContain(cells.length);
-			expect(p.chain[0]).toBe(0);
-			expect(new Set(cells)).toEqual(new Set([0, 1, 2, 3])); // every slot is played
+			expect([4, 8]).toContain(p.loop.length);
+			expect(p.loop[0]).toBe(0);
+			expect(new Set(p.loop)).toEqual(new Set([0, 1, 2, 3])); // every slot is played
 			// The bar before A comes round leads into it: a fill, or a build
-			const last = p.parts[cells[cells.length - 1]!];
+			const last = p.parts[p.loop[p.loop.length - 1]];
 			expect(last.fill !== 'none' || last.energy === 'build').toBe(true);
+			// The song: 16 cells at most, from A, every slot, ending as the loop does
+			expect(p.chain).toHaveLength(CHAIN_LENGTH);
+			const cells = p.chain.filter((c) => c != null) as number[];
+			expect(p.chain[0]).toBe(0);
+			expect(p.chain.slice(cells.length).every((c) => c == null)).toBe(true);
+			expect(new Set(cells)).toEqual(new Set([0, 1, 2, 3]));
+			expect(cells[cells.length - 1]).toBe(p.loop[p.loop.length - 1]);
+			p.repeats.forEach((n) => expect(CHAIN_REPEATS).toContain(n));
+			const bars = chainLength(p.chain, p.repeats);
+			expect(bars).toBeGreaterThanOrEqual(40);
+			expect(bars).toBeLessThanOrEqual(56);
 			if (p.form === 'four') expect(p.parts.map((x) => x.degree)).toEqual(minor ? [0, 5, 2, 6] : [0, 4, 5, 3]);
 			if (p.form === 'two') expect(p.parts.map((x) => [x.degree, x.energy === 'breakdown'])).toEqual([[0, false], [3, false], [0, true], [3, true]]);
 			if (p.form === 'blues') {
 				expect(p.parts.map((x) => x.degree)).toEqual([0, 3, 4, 4]);
-				expect(p.chain).toEqual([0, 0, 1, 0, 2, 1, 0, 3]);
+				expect(p.loop).toEqual([0, 0, 1, 0, 2, 1, 0, 3]);
 			}
 			if (p.form === 'build') {
 				expect(p.parts.map((x) => x.energy).slice(2)).toEqual(['breakdown', 'build']);
-				expect(p.chain).toEqual([0, 1, 0, 1, 2, 2, 2, 3]); // the build once, at the end
+				expect(p.loop).toEqual([0, 1, 0, 1, 2, 2, 2, 3]); // the build once, at the end
 			}
 		}
 		expect([...forms].sort()).toEqual([...SONG_FORMS].sort());
@@ -154,12 +164,33 @@ describe('the Song dice: a roll', () => {
 		}
 	});
 
-	it('builds up only once: no build in the chain but its last cell', () => {
+	it('builds up only once: a build is one bar, straight into A', () => {
 		for (let seed = 1; seed <= 2000; seed++) {
 			const p = rollSong(seed % 2 ? 'major' : 'naturalMinor', seededRandom(seed));
-			const cells = p.chain.filter((c) => c != null) as number[];
-			cells.slice(0, -1).forEach((c) => expect(p.parts[c].energy).not.toBe('build'));
+			p.loop.slice(0, -1).forEach((c) => expect(p.parts[c].energy).not.toBe('build'));
+			const bars = chainBarSlots(p.chain, p.repeats);
+			bars.forEach((slot, i) => {
+				if (p.parts[slot].energy !== 'build') return;
+				expect(bars[(i + 1) % bars.length]).toBe(0);
+				expect(p.parts[bars[i - 1]].energy).not.toBe('build');
+			});
 		}
+	});
+
+	it('lays the song out: the form round four times, a chord every 4 bars, 4, 2, then each bar', () => {
+		const four = plan([{}, {}, {}, { fill: 'snare' }]);
+		expect(chainText(four.chain, four.repeats)).toBe('A×4 B×4 C×4 D×4 A×4 B×4 C×4 D×4 A×2 B×2 C×2 D×2 A B C D');
+		expect(chainLength(four.chain, four.repeats)).toBe(44);
+		// A loop twice over counts as the loop (Doo-wop)
+		expect(songLayout([0, 1, 2, 3, 0, 1, 2, 3], four.parts)).toEqual(songLayout([0, 1, 2, 3], four.parts));
+		// An 8-bar form: ×4, then ×2 (16 cells); runs of one slot held as one cell
+		const blues = songLayout([0, 0, 1, 0, 2, 1, 0, 3], four.parts);
+		expect(chainText(blues.chain, blues.repeats)).toBe('A×8 B×4 A×4 C×4 B×4 A×4 D×4 A×4 B×2 A×2 C×2 B×2 A×2 D×2');
+		// The build keeps its one bar; the breakdown before it takes the rest, in cells of 8, 4, 2, 1
+		const drop = plan([{}, {}, { energy: 'breakdown' }, { energy: 'build' }], [0, 1, 0, 1, 2, 2, 2, 3]);
+		expect(chainText(drop.chain, drop.repeats)).toBe('A×4 B×4 A×4 B×4 C×8 C×4 C×2 C D A B A B C×2 C D');
+		// The slowest speeds that fit in 16 cells
+		expect(SONG_SPEEDS[0]).toEqual([4, 4, 2, 1]);
 	});
 
 	it('colours the chords only while Drift holds a chord', () => {
@@ -176,17 +207,22 @@ describe('the Song dice: a roll', () => {
 		expect(rollSong('major', seededRandom(42))).toEqual(rollSong('major', seededRandom(42)));
 	});
 
-	it("names what it made, and lines Drift's bars up with the chain", () => {
+	it("names what it made, and gives Drift's bars 1–4 the chords of A–D, following the patterns", () => {
 		const p = plan([{}, { degree: 5 }, { degree: 2 }, { degree: 6 }]);
-		expect(songNames(p, 'A', 'naturalMinor')).toEqual({ form: 'Four chords', chords: ['Am', 'F', 'C', 'G'], chain: 'A B C D' });
-		const d = songDriftChords(p, 'A', 'naturalMinor');
+		expect(songNames(p, 'A', 'naturalMinor')).toEqual({
+			form: 'Four chords', chords: ['Am', 'F', 'C', 'G'],
+			chain: 'A×4 B×4 C×4 D×4 A×4 B×4 C×4 D×4 A×2 B×2 C×2 D×2 A B C D', bars: 44,
+		});
+		const d = songDriftFollow(p, 'A', 'naturalMinor');
 		expect(d.length).toBe(4);
+		expect(d.follow).toBe(true);
 		expect(d.chords[0]).toEqual([true, true, true, false, false, false]); // Am
 		expect(d.chords[2]).toEqual([false, true, true, true, false, false]); // C
 		expect(d.chords[3]).toEqual([false, false, false, true, true, true]); // G
 		expect(d.chords.slice(4).every((b) => b.every((x) => !x))).toBe(true);
-		const eight = songDriftChords(plan([{}, { degree: 3 }, {}, {}], [0, 1, 0, 1, 2, 3, 2, 3]), 'A', 'naturalMinor');
-		expect(eight.length).toBe(8);
+		// Bar 2 is B's chord, whatever the loop
+		const eight = songDriftFollow(plan([{}, { degree: 3 }, {}, {}], [0, 1, 0, 1, 2, 3, 2, 3]), 'A', 'naturalMinor');
+		expect(eight.length).toBe(4);
 		expect(eight.chords[1]).toEqual(chordPlates(3, 'A', 'naturalMinor'));
 	});
 });
@@ -216,7 +252,7 @@ describe('the Song dice: borrowed and coloured chords', () => {
 		expect(Math.round(freqToMidiExact(transposeBy([110], 10, 100, 2000)[0]))).toBe(55);
 		const song = makeSong(source(), plan([{}, { degree: 5, shift: 8, quality: [0, 4, 7] }, {}, {}]), ctx('C', 'major'));
 		expect(Math.round(freqToMidiExact(rhythmOf(song[1])!.pitches[0]))).toBe(53); // A3 four down: F3
-		const d = songDriftChords(plan([{}, { degree: 5, shift: 8, quality: [0, 4, 7] }, {}, {}]), 'C', 'major');
+		const d = songDriftFollow(plan([{}, { degree: 5, shift: 8, quality: [0, 4, 7] }, {}, {}]), 'C', 'major');
 		expect(d.chords[1].some(Boolean)).toBe(true); // the plates it shares (C, Eb isn't a plate)
 	});
 

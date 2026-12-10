@@ -31,14 +31,19 @@
             <div class="dr-len" role="radiogroup" aria-label="Drift bars">
                 <span class="dr-cap" aria-hidden="true">Bars</span>
                 <button v-for="n in DRIFT_LENGTHS" :key="n" type="button" role="radio" class="hw-cap hw-cap-sm hw-led-top dr-lenbtn"
-                    :class="{ 'hw-down': length === n }" :aria-checked="length === n ? 'true' : 'false'" :aria-label="`${n} bars`"
+                    :class="{ 'hw-down': !follow && length === n }" :aria-checked="!follow && length === n ? 'true' : 'false'" :aria-label="`${n} bars`"
                     @click="emit('length', n)">{{ n }}</button>
+                <!-- Following the patterns (item 53): bars A–D, the slot playing picks the bar -->
+                <button type="button" role="radio" class="hw-cap hw-cap-sm hw-led-top dr-lenbtn dr-follow"
+                    :class="{ 'hw-down': follow }" :aria-checked="follow ? 'true' : 'false'" aria-label="A–D: a bar for each pattern"
+                    :title="follow ? 'A bar for each pattern: A plays bar A, B bar B…' : 'A bar for each pattern (the chain picks them)'"
+                    @click="emit('follow')">A–D</button>
             </div>
             <div class="dr-bars" role="radiogroup" aria-label="Bar the plates edit">
                 <button v-for="b in bars" :key="b" type="button" role="radio" class="dr-bar"
                     :class="{ picked: b === picked, now: b === playing, struck: strikes[b], lifted: lifts[b] }" :aria-checked="b === picked ? 'true' : 'false'"
                     :aria-label="`Bar ${b + 1}: ${labels[b] || 'nothing held'}${strikes[b] ? ', struck' : ''}${lifts[b] ? ', an octave up' : ''}`" @click="emit('pick', b)">
-                    <span class="dr-bar-n">{{ b + 1 }}</span>
+                    <span class="dr-bar-n">{{ follow ? 'ABCD'[b] : b + 1 }}</span>
                     <span class="dr-bar-dots" aria-hidden="true"><i v-for="(p, k) in plates" :key="k" :class="{ on: chords[b]?.[k] }" :style="{ '--h': p.hue }"></i></span>
                     <span class="dr-bar-chord">{{ labels[b] || '—' }}</span>
                     <span v-if="lifts[b]" class="dr-bar-oct" aria-hidden="true">Oct ↑</span>
@@ -78,11 +83,13 @@ const props = defineProps<{
     playing: number;    // the bar playing, −1 while stopped
     strikes: boolean[]; // Strike and Lift per bar (item 43)
     lifts: boolean[];
+    follow?: boolean;   // following the patterns (item 53): bars A–D
 }>();
 const emit = defineEmits<{
     (e: 'toggle', bar: number, plate: number): void;
     (e: 'pick', bar: number): void;
     (e: 'length', n: number): void;
+    (e: 'follow'): void;
     (e: 'mark', kind: Mark, bar: number, on: boolean): void;
 }>();
 
@@ -253,6 +260,10 @@ function keyClick(e: MouseEvent, kind: Mark, bar: number) {
 .dr-lenbtn {
     min-width: 30px;
     font: 700 10px Cousine, ui-monospace, monospace;
+}
+
+.dr-follow {
+    min-width: 38px;
 }
 
 .dr-bars {
