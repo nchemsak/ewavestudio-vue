@@ -444,3 +444,216 @@ html.theme-friendly.f55-b {
         box-shadow: 0 4px 0 #2c1f8c, 0 6px 10px rgb(30 10 90 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.25);
     }
 }
+
+/* ══ Round 2 (C1, C2, C3): C with light screens and pads, the maintainer's note on C (the
+   drum pads' and the graphs' black). C1 Paper: white paper, ink lines, a wash of the machine's
+   colour. C2 Tinted: every screen and pad in the shown machine's pale colour, its lines in a
+   deep shade of it. C3 Cartoon: thick ink outlines, solid colour, big round grips. ══ */
+
+/* The shown machine's colour, on the root (Synth's until another is picked) */
+html.theme-friendly.f55-c {
+    --mc-now: #7cc8ff;
+    --mc-ink: #1d5b96;
+    --mc-pale: #e6f4ff;
+}
+
+html.theme-friendly.f55-c:is(:has(.step-card__grid[data-machine="bass"]), :has(.pv-mcard:nth-child(2).on), :has(.pl-mkey:nth-child(2 of .pl-mkey).on)) {
+    --mc-now: #ffd257;
+    --mc-ink: #845400;
+    --mc-pale: #fff5d4;
+}
+
+html.theme-friendly.f55-c:is(:has(.step-card__grid[data-machine="drums"]), :has(.pv-mcard:nth-child(3).on), :has(.pl-mkey:nth-child(3 of .pl-mkey).on)) {
+    --mc-now: #ff8f7a;
+    --mc-ink: #a3301c;
+    --mc-pale: #ffebe5;
+}
+
+html.theme-friendly.f55-c:is(:has(.step-card__grid[data-machine="drift"]), :has(.pv-mcard:nth-child(4).on), :has(.pl-mkey:nth-child(4 of .pl-mkey).on)) {
+    --mc-now: #6fe0b4;
+    --mc-ink: #0b6a46;
+    --mc-pale: #e0f8ee;
+}
+
+/* Every round-2 option: the screens light, their colours from --scr-* */
+html.theme-friendly.f55-c:is(.f55-s1, .f55-s2, .f55-s3) {
+    --mr-light: 1;
+    --lfo-mod: #e08e00;
+    --sp-spec: 75% 52% / 0.32;
+
+    .drum-sequencer, .phone-layout { --lfo-mod: #e08e00; }
+    --sp-hit: 75% 55% / 0.35;
+
+    .sp-pad, .keep-hit, .bs-screen, .dsl-screen, .df-screen, .df-xy {
+        --sp-bg: var(--scr-bg);
+        --sp-ink: var(--scr-ink);
+        --sp-line: var(--scr-line);
+    }
+
+    .lv-screen { --lfo-lcd-bg: var(--scr-bg); --lfo-lcd-ink: var(--scr-ink); }
+    .mm-card { --mm-lcd-bg: var(--scr-bg); --mm-lcd-ink: var(--scr-ink); }
+    .ps { --lcd-bg: var(--scr-bg); --lcd-ink: var(--scr-ink); }
+    .machine-rail { --mr-lcd-bg: var(--scr-bg); --mr-ink: var(--scr-ink); }
+
+    .sd { background: var(--scr-bg); color: var(--scr-ink); }
+    .pl-scope { background: var(--scr-bg); color: var(--scr-line); }
+    .pl-minipads { background: var(--scr-bg); }
+    .pl-mp { background: rgb(43 37 65 / 0.1); }
+    .pl-mp.beat { background: rgb(43 37 65 / 0.2); }
+    .pl-mp.on { background: hsl(var(--h) 80% 55%); }
+    .pl-mp.now { box-shadow: 0 0 0 1.5px #2b2541; }
+
+    .sp-pad, .sp-pad.dragging, .lv-screen, .mm-screen, .mr-screen, .bs-screen, .dsl-screen, .df-screen,
+    .df-xy, .sd, .pl-scope, .pl-minipads {
+        box-shadow: var(--scr-shadow);
+    }
+
+    .ps-name, .mm-step-name, .ps-name:hover, .mm-step-name:hover {
+        box-shadow: var(--scr-shadow);
+    }
+
+    .keep-hit { box-shadow: inset 0 0 0 1.5px hsl(var(--h) 70% 45% / 0.55); }
+    .keep-hit path, .dsl-screen path { fill: hsl(var(--h) 80% 60% / 0.55); stroke: hsl(var(--h) 75% 40%); }
+    .mm-note.is-playing, .mm-tail.is-playing { stroke: var(--scr-ink); }
+    .pdr-run { stroke: hsl(var(--h) 75% 45% / 0.7); }
+
+    .sp-handle {
+        background: #fff;
+        box-shadow: 0 0 0 2px var(--scr-line), 0 1px 3px rgb(43 37 65 / 0.3);
+    }
+
+    .sp-handle.on { background: var(--scr-line); }
+
+    /* A screen's chosen key: down, lit in the LEDs' green, as the other switches */
+    .sp-key.on {
+        color: #08734a;
+        background: color-mix(in oklab, var(--hw-led) 20%, #fff);
+        box-shadow: inset 0 0 0 1.5px var(--hw-led), inset 0 2px 3px rgb(43 37 65 / 0.15);
+        text-shadow: none;
+    }
+
+    /* The Drums pads: light rubber, lit in the row's colour */
+    .pl-dcell, .dp-cell {
+        background:
+            radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.9), transparent 60%),
+            linear-gradient(180deg, var(--pad-hi) 0%, var(--pad-lo) 100%);
+        box-shadow: 0 2px 0 var(--pad-lip), inset 0 1px 0 #fff;
+    }
+
+    .pl-dcell.beat, .dp-cell.beat {
+        background:
+            radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.8), transparent 60%),
+            linear-gradient(180deg, var(--pad-beat-hi) 0%, var(--pad-beat-lo) 100%);
+    }
+
+    .dp-cell { box-shadow: 0 3px 0 var(--pad-lip), 0 5px 7px rgb(60 40 90 / 0.14), inset 0 1px 0 #fff; }
+    .dp-cell.on { box-shadow: 0 3px 0 var(--pad-lip), 0 5px 10px hsl(var(--h) 90% 55% / 0.35), inset 0 1px 0 #fff; }
+    .dp-cell:active, .pl-dcell:active { box-shadow: 0 1px 0 var(--pad-lip), inset 0 2px 4px rgb(60 40 90 / 0.25); }
+    .dp-cell.now { outline-color: #2b2541; }
+
+    /* Drift's plates: light, glowing in the chord's colour when held */
+    .pdr-plate, .dr-plate {
+        border-color: rgb(43 37 65 / 0.12);
+        background: linear-gradient(160deg, var(--pad-hi), var(--pad-lo) 75%);
+        box-shadow: inset 0 1px 0 #fff, 0 3px 0 var(--pad-lip), 0 5px 10px rgb(60 40 90 / 0.12);
+        color: #2b2541;
+    }
+
+    .pdr-plate.held, .dr-plate.held {
+        border-color: hsl(var(--h) 75% 50%);
+        box-shadow: inset 0 1px 0 #fff, 0 3px 0 var(--pad-lip), 0 0 16px hsl(var(--h) 90% 60% / 0.55);
+    }
+
+    .pdr-glow, .dr-plate-glow { background: radial-gradient(ellipse at 50% 85%, hsl(var(--h) 90% 62% / 0.6), transparent 70%); }
+    .pdr-deg, .dr-plate-deg { color: rgb(43 37 65 / 0.6); }
+
+    /* Drift's bars and roll: light wells */
+    .pdr-keys, .dr-roll, .pdr-rows {
+        background: linear-gradient(180deg, #ebe5f1, #f3eef7);
+        box-shadow: inset 0 1px 3px rgb(60 40 90 / 0.25), 0 1px 0 #fff;
+    }
+
+    .pdr-key { color: rgb(43 37 65 / 0.6); }
+    .pdr-key.lit, .pdr-row.on { color: #08734a; background: color-mix(in oklab, var(--hw-led) 16%, #fff); }
+    .dr-bar-dots i { background: rgb(43 37 65 / 0.14); }
+    .dr-cell.now { background: rgb(43 37 65 / 0.05); }
+    .dr-line { background: hsl(var(--h) 75% 50%); }
+    .dr-join-cap { background: linear-gradient(180deg, #ffffff, #e9e3f1); box-shadow: 0 0 0 1px rgb(43 37 65 / 0.25); }
+
+    /* The pads' colours (white silicone; C2 tints them) */
+    --pad-hi: #f8f5fb;
+    --pad-lo: #e9e3f1;
+    --pad-beat-hi: #eee8f5;
+    --pad-beat-lo: #ddd5e8;
+    --pad-lip: #cbc1d9;
+}
+
+/* ── C1 · Paper: white paper with a faint dot grid, ink lines, a wash of the machine's colour ── */
+html.theme-friendly.f55-c.f55-s1 {
+    --scr-bg: #fffdf8;
+    --scr-ink: #2b2541;
+    --scr-line: #2b2541;
+    --scr-shadow: inset 0 0 0 1.5px rgb(43 37 65 / 0.16), inset 0 2px 5px rgb(60 40 90 / 0.1);
+
+    .sp-pad, .lv-screen, .mm-screen, .bs-screen, .dsl-screen, .df-screen, .df-xy {
+        background-image: radial-gradient(circle, rgb(43 37 65 / 0.13) 1px, transparent 1.4px);
+        background-size: 12px 12px;
+        background-position: 6px 6px;
+    }
+
+    .sp-line { stroke-width: 2; }
+    .sp-line.sp-fill { fill: color-mix(in oklab, var(--mc-now) 50%, transparent); }
+}
+
+/* ── C2 · Tinted: the shown machine's pale colour, lines in a deep shade of it ── */
+html.theme-friendly.f55-c.f55-s2 {
+    --scr-bg: var(--mc-pale);
+    --scr-ink: var(--mc-ink);
+    --scr-line: var(--mc-ink);
+    --scr-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--mc-ink) 22%, transparent), inset 0 2px 6px color-mix(in oklab, var(--mc-ink) 16%, transparent);
+    --pad-hi: color-mix(in oklch, var(--mc-now) 14%, #fff);
+    --pad-lo: color-mix(in oklch, var(--mc-now) 30%, #fff);
+    --pad-beat-hi: color-mix(in oklch, var(--mc-now) 26%, #fff);
+    --pad-beat-lo: color-mix(in oklch, var(--mc-now) 44%, #fff);
+    --pad-lip: color-mix(in oklch, var(--mc-now) 55%, #8a7f9c);
+
+    .sp-line { stroke-width: 2; }
+    .sp-line.sp-fill { fill: color-mix(in oklab, var(--mc-now) 70%, transparent); }
+    .sd, .pl-scope { color: var(--mc-ink); }
+}
+
+/* ── C3 · Cartoon: thick ink outlines, solid colour, big round grips ── */
+html.theme-friendly.f55-c.f55-s3 {
+    --scr-bg: #f4eff9;
+    --scr-ink: #2b2541;
+    --scr-line: #2b2541;
+    --scr-shadow: inset 0 0 0 2.5px #2b2541;
+    --sp-spec: 85% 60% / 0.75;
+
+    .sp-pad, .lv-screen, .mm-screen, .mr-screen, .bs-screen, .dsl-screen, .df-screen, .df-xy, .sd, .pl-scope, .pl-minipads {
+        border-radius: 12px;
+    }
+
+    .sp-line { stroke-width: 3.2; stroke-linecap: round; }
+    .sp-line.sp-fill { fill: var(--mc-now); fill-opacity: 0.85; }
+    .sp-ghost { stroke-width: 2; }
+    .sp-axis { stroke-width: 1.5; }
+
+    .sp-handle {
+        width: 18px;
+        height: 18px;
+        margin: -9px 0 0 -9px;
+        background: #fff;
+        box-shadow: 0 0 0 3px #2b2541, 0 3px 0 3px rgb(43 37 65 / 0.25);
+    }
+
+    .sp-handle.on { background: #ffe066; }
+
+    .pl-dcell, .dp-cell, .pdr-plate, .dr-plate {
+        outline: 2px solid #2b2541;
+        outline-offset: -2px;
+    }
+
+    .pl-dcell.on .pl-dfill { background: hsl(var(--h) 80% 58%); }
+    .pdr-plate.held, .dr-plate.held { background: hsl(var(--h) 85% 78%); }
+}

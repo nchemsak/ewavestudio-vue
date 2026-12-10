@@ -16,15 +16,17 @@ const themeClass = computed(() => `theme-${resolved.value}`);
 
 let initialized = false;
 
-// MOCK55 START: ?mock55=a|b|c shows a friendly theme's candidate (item 55's mockups)
+// MOCK55 START: ?mock55=a|b|c (and c1|c2|c3) shows a friendly theme's candidate (item 55's mockups)
 const MOCK55 = typeof location === 'undefined' ? '' : (new URLSearchParams(location.search).get('mock55') || '');
 
 function apply() {
 	if (typeof document === 'undefined') return;
 	const root = document.documentElement;
-	root.classList.remove(...THEMES.map((t) => `theme-${t}`), 'f55-a', 'f55-b', 'f55-c');
+	root.classList.remove(...THEMES.map((t) => `theme-${t}`), 'f55-a', 'f55-b', 'f55-c', 'f55-s1', 'f55-s2', 'f55-s3');
 	root.classList.add(themeClass.value);
-	if (theme.value === 'friendly') root.classList.add(`f55-${MOCK55 || 'a'}`);
+	// Round 2: c1, c2, c3 are C with light screens and pads (Paper, Tinted, Bold)
+	const m = /^c([123])$/.exec(MOCK55);
+	if (theme.value === 'friendly') root.classList.add(m ? 'f55-c' : `f55-${MOCK55 || 'a'}`, ...(m ? [`f55-s${m[1]}`] : []));
 }
 // MOCK55 END
 
