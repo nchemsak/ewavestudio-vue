@@ -151,8 +151,8 @@ the build to `/public_html/studio2/` (on the server; `/public_html/` is the Word
   name.
 - `vite.config.js` sets `base: '/studio2/'`, which also decides where saved projects are
   stored: changing it gives the app a fresh, empty set.
-- The build adds the Google Analytics tag (`build-plugins/googleAnalytics.js`), so `npm run
-  dev` sends nothing. The browser tests stub it out.
+- The build adds the counter's script (GoatCounter, cookieless: `build-plugins/goatCounter.js`)
+  once its site code is set, so `npm run dev` counts nothing. The browser tests stub it out.
 - After a deploy, an open copy of the app shows "A new version of the app is ready"; Reload
   takes it.
 
@@ -174,8 +174,8 @@ The settings are refs in `src/components/DrumSequencer.vue`, which groups the sa
   lane (docs/patterns.md).
 
 ```
-index.html               Entry HTML (the build adds the Google Analytics tag)
-build-plugins/           Vite plugins, builds only: googleAnalytics.js; serviceWorker.js writes
+index.html               Entry HTML (the build adds the counter's script)
+build-plugins/           Vite plugins, builds only: goatCounter.js; serviceWorker.js writes
                          dist/sw.js from serviceWorkerSource.js (docs/deploy.md)
 src/main.ts, App.vue     createApp + Pinia + the global SCSS; the frame: <DrumSequencer/>,
                          <PwaNotice/>, the phone's "Turn your phone" hint
@@ -239,7 +239,8 @@ src/lib/                 Pure logic, unit-tested
   storage/               IndexedDB (idb), JSON files, namespace.ts (storage names), share.ts
   schema/projectSchema.ts  The project file's check and the v1 → v2 migration
   noise/, lfoVisual.ts, lfoPlot.ts, shapeViews.ts, padColour.ts, bassView.ts, driftView.ts,
-  tapTempo.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts, random.ts, meter.ts
+  tapTempo.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts, random.ts, meter.ts,
+  analytics.ts           The counter: count(), once a visit (docs/conventions.md, "Analytics")
   viewClock.ts           The views' clock: what moves with the sound draws 30 times a second,
                          not out of sight, nothing at rest (docs/rail.md, "The views' clock")
 src/stores/projectStore.ts  Pinia store: the open project's id, name and snapshot
@@ -315,8 +316,9 @@ In full, with their reasons: docs/conventions.md.
     columns end on one line, as on a piece of hardware.
   - Phone changes are checked at 568 × 320, 683 × 331, 731 × 331 and 844 × 390, where nothing
     may scroll.
-- **Analytics**: `trackEvent(name, params)` calls `window.gtag`, which is missing under
-  `npm run dev`. There are copies of the helper in DrumSequencer and ProjectControls.
+- **Analytics**: `count('kind/what')` (`src/lib/analytics.ts`) counts something used, once a
+  visit, with GoatCounter (cookieless). Paths say nothing of the project; the list is in
+  docs/conventions.md, "Analytics".
 
 ## If you add a parameter
 

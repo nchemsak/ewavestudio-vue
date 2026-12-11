@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import { googleAnalytics } from './build-plugins/googleAnalytics.js'
+import { goatCounter } from './build-plugins/goatCounter.js'
 import { serviceWorker } from './build-plugins/serviceWorker.js'
 
 // https://vite.dev/config/
@@ -9,9 +9,9 @@ export default defineConfig({
   // The original version on /studio/ is frozen: never deploy this code there.
   // Changing `base` also changes where saved projects are stored (src/lib/storage/namespace.ts).
   base: '/studio2/',
-  // googleAnalytics(): the gtag snippet; serviceWorker(): dist/sw.js, for installing the app and
-  // using it offline. Both in builds only (not `npm run dev`).
-  plugins: [vue(), googleAnalytics(), serviceWorker()],
+  // goatCounter(): the counter's script (item 56, in Google Analytics' place); serviceWorker():
+  // dist/sw.js, for installing the app and using it offline. Both in builds only (not `npm run dev`).
+  plugins: [vue(), goatCounter(), serviceWorker()],
   // The app is one page that needs all of its code at once (a groovebox: every machine is on the
   // panel), so one main chunk is expected; the Drums machine's kit data (src/audio/drumKitData.ts)
   // is split out and loaded when first needed. Vite warns over 500 kB; the main chunk passed that

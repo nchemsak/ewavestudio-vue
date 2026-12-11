@@ -347,9 +347,46 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
 
 ## Analytics
 
-- Analytics: `trackEvent(name, params)` calls `window.gtag` (missing under `npm run dev`, so
-  it does nothing there). Separate copies of this helper
-  live in DrumSequencer and ProjectControls.
+**The counter** (item 56): GoatCounter, cookieless, in Google Analytics' place, so there's no
+consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two copies of a
+`trackEvent()` helper, in DrumSequencer and ProjectControls; both are gone.
+- `build-plugins/goatCounter.js` adds GoatCounter's script (`https://gc.zgo.at/count.js`) to
+  `index.html` in builds only, once `GOATCOUNTER_CODE` (the site's code on goatcounter.com) is
+  set; with no code it adds nothing, and `npm run dev` never has it. The script counts the page
+  view: its path (never a share link's `#p=` fragment, which a browser doesn't send), the
+  referrer, the browser and system, the screen's size and the country. GoatCounter keeps no IP
+  address and sets no cookie.
+- `count(path)` (`src/lib/analytics.ts`) counts something used, **at most once a visit** (a
+  page load), so each number reads "visits that used it". What's counted before the script has
+  loaded waits for it. It never throws, and with no script it sends nothing.
+- **A return** is worked out on the device: the day of the last visit is kept in
+  `localStorage` (`storageKey('last-visit')`, a day number) and never sent; only the bucket is.
+- **The paths** are `kind/what`, in lower case, and say nothing of the project: no names, no
+  numbers, no settings (the browser test checks every path against `^[a-z]+(/[a-z_]+)?$`).
+  To add one, call `count('kind/what')` where it happens and add it here.
+  - `visit/first` (the starter beat), `visit/back_within_a_week`, `visit/back_within_a_month`,
+    `visit/back_later`
+  - `device/phone`, `device/tablet`, `device/computer`: as the app took it (phone mode's
+    detection, the Play view's tablet)
+  - `view/phone`, `view/simple`, `view/full`: each view a visit showed
+  - `play`, and `machine/synth`, `machine/bass`, `machine/drums`, `machine/drift`: each machine
+    heard, with something to play, as Play starts
+  - `dice/generate`, `dice/roll_a_song`, `dice/song`, and each machine's sound and pattern dice:
+    `dice/synth_sound`, `dice/synth_pattern`, `dice/bass_sound`, `dice/bass_pattern`,
+    `dice/drums_kit`, `dice/drums_pattern`, `dice/drift_sound`, `dice/drift_chords`
+  - `preset/…`: the same eight names, for a preset picked from a list or stepped to
+  - `song/slot` (a pattern switched), `song/copy`, `song/chain`
+  - `export/opened` (the dialog), `export/mix`, `export/stems`, `export/midi`,
+    `export/one_shot`, `export/song` (the whole chain), `export/take` (Record a take)
+  - `share/made`, `share/opened`
+  - `app/installed`, `app/install_declined`, `app/launched` (the installed app opened)
+  - `midi/connected`, `midi/learn`
+  - `theme/synthwave`, `theme/dark`, `theme/analog`, `theme/sunrise`: each theme a visit showed
+  - `tool/tap_tempo`, `tool/move`, `tool/sample` (a sound recorded), `tool/keep_as_drum`,
+    `project/save_as`
+- The browser tests stub the script out (any request to `gc.zgo.at` or `goatcounter.com`) and
+  put a stand-in `window.goatcounter` in its place, which records each path in
+  `window.__counted`. Unit tests: `src/lib/analytics.test.ts`, `src/lib/goatCounter.test.ts`.
 
 ## Dead code
 The old drum and custom-sample lanes (hidden for years: a commented-out "Bottom Sequencer"

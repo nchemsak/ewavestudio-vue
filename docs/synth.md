@@ -299,7 +299,7 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   20 dB of its own peak (`ONSET_SHARE`), cuts it where it stays 50 dB under its peak, fades its
   last 10 ms and sets its peak to full scale, so how loud it came in doesn't matter. Then (`SAMPLE` section of `DrumSequencer.vue`) it
   goes on every pad and becomes the main wave (as a wave tile's click does), and plays once on
-  A3; one undo step with the waves. Analytics `sample_record` (with `seconds`).
+  A3; one undo step with the waves. Counted as `tool/sample` (see "Analytics").
 - **Saved** as `synth.sample` `{ data, sampleRate }`: 16-bit PCM in base64 (about 128 kB for a
   second at 48 kHz), so it's in IndexedDB, the export file, Save as… and undo like any setting
   (an undo step's JSON is that much bigger; the history keeps 100). `sampleFrom()` checks it on

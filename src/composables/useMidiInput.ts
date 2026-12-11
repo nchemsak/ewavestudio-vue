@@ -10,6 +10,7 @@
 // more than RESUME_LIMIT_MS: then the note is dropped rather than played late.
 
 import { ref, reactive, onScopeDispose } from 'vue';
+import { count } from '../lib/analytics';
 
 export type MidiInputInfo = {
 	id: string;
@@ -148,6 +149,7 @@ export function useMidiInput(opts: {
 		}
 
 		info.input.onmidimessage = handleMidiMessage;
+		count('midi/connected');
 		listening.value = true;
 	}
 

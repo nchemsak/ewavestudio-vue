@@ -58,7 +58,7 @@ lists the other files.
   the Envelope card, but dry: delay, reverb and lo-fi off), `hitToSound()` makes it mono at
   −1 dBFS, cut where it fades (1.5 s at most), and `keepSound()` puts it on the shelf as
   "Kept N" and in that slot; the caption says "Kept as Kept 2, in Drums slot 3" for 3.5 s. One
-  undo step. Analytics `drums_keep` (with `slot`).
+  undo step. Counted as `tool/keep_as_drum` (see "Analytics").
   **The hit Keep would save** (PR 129, the plan's item 11; option A of three mockups: B was a
   small screen with the note and length, C a cap with ▶ and them): a chip between the caption and
   the caps (`.keep-hit`, 58 × 18 px like the Drums shelf's, an arrow → to the caps), the hit in
@@ -144,8 +144,8 @@ lists the other files.
   now and then. Never a Chance (a random pattern with random hits on top doesn't loop as heard).
   Rolls are always on a beat's last 16th (`DICE_HAT_ROLL`, `DICE_SNARE_ROLL`, `DICE_GHOST`,
   `DICE_CRASH`; unit-tested over 500 seeded rolls, and in a browser test).
-  Analytics `drums_kit_select`, `drums_kit_random`, `drums_pattern_select`,
-  `drums_pattern_random`.
+  Counted (see "Analytics"): `preset/drums_kit`, `dice/drums_kit`, `preset/drums_pattern`,
+  `dice/drums_pattern`.
 - **Saved** as the snapshot's `drums` { slots: [{ sound, tune, decay, level, muted }], kept:
   [{ id: 'kept:N', name, data, sampleRate }], muted, level, pedals, lane: { rows } } (a slot's
   `sound` is 'kit:kick'… or a kept id; one that's gone plays its own kit sound), and in each

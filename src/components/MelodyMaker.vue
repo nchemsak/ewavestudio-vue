@@ -183,6 +183,7 @@ import { rollY, rootOctavesHz, rollNotes, ghostNotes, rollSegments, soundingKey,
 import RollPlayhead from './RollPlayhead.vue';
 import { watchOnScreen, type OnScreen } from '../lib/viewClock';
 import { generatedOnce, noteGenerated } from '../composables/useFirstGenerate';
+import { count } from '../lib/analytics';
 import type { PlayView } from '../composables/usePlayhead';
 import { ROOTS, SCALES, NOTE_TO_SEMITONE, hzNoteName, keyPrefersFlats, midiNoteName } from '../lib/melody/theory';
 import { arpSlots, arpSequence, arpRateFrom, type ArpRate } from '../lib/melody/arp';
@@ -609,6 +610,7 @@ const hintWhat = computed(() => {
 const genRolls = ref(0); // Generate's die tumbles on each melody
 function generate() {
     noteGenerated();
+    count('dice/generate');
     if (mode.value === 'arp') bakeArp();
     else smartGenerate();
 }

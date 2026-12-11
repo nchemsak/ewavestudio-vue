@@ -58,7 +58,7 @@ after another took 12.3 of the 13.2 minutes (PR 161), and they ran in one job un
   in a row (68, 68 and 67 of 203: 4.2, 3.6 and 4.5 minutes), so a test must never rely on one
   before it (each starts from a fresh page anyway). If a part grows past about 8 minutes, raise
   the count (`part: [1, 2, 3]` and `/3` in `checks.yml`).
-  Google Analytics is stubbed out. Before the first local run: `npx playwright install chromium`.
+  The counter's script is stubbed out (a stand-in records what's counted). Before the first local run: `npx playwright install chromium`.
   `@playwright/test` stays at 1.63 for now (PR 125 updated the rest within their majors): 1.65
   wants Chromium 159, and Claude's cloud sessions have only 1.63's browser (Chromium 153) and
   can't download another, so they couldn't run the browser tests. The Checks install whatever

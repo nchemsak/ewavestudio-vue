@@ -45,8 +45,9 @@ Some files and assets left over from earlier versions are unused (see "Dead code
 ## Architecture
 
 ```
-index.html               Entry HTML (the build adds the Google Analytics tag)
-build-plugins/googleAnalytics.js  Vite plugin: the gtag snippet, in builds only
+index.html               Entry HTML (the build adds the counter's script)
+build-plugins/goatCounter.js  Vite plugin: GoatCounter's script, in builds only, once its site
+                         code is set (docs/conventions.md, "Analytics")
 build-plugins/serviceWorker.js  Vite plugin: writes dist/sw.js (builds only), the service worker
                          (serviceWorkerSource.js) with the build's files and checksums; see
                          "Install as an app"
@@ -208,6 +209,8 @@ src/lib/patterns/        Built-in patterns: library.ts (the patterns), patterns.
 src/lib/export/          Export helpers (pure, unit-tested): audio.ts (loop folding, tail
                          trimming, normalizing), midi.ts (MIDI file), zip.ts, names.ts
 src/lib/random.ts        Seeded random numbers (export stems; tests)
+src/lib/analytics.ts     The counter: count() once a visit, a return's bucket (docs/conventions.md,
+                         "Analytics")
 src/lib/machines/drums.ts  The Drums machine: its slots, kept sounds, rows, saving, Keep as drum
 src/lib/machines/drumPresets.ts  The Drums machine's kits and patterns, and their dice
 src/lib/machines/drumColours.ts  Each drum sound's colour on the pads' scale

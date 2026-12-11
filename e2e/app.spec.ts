@@ -8,6 +8,7 @@ import { padHue } from '../src/lib/padColour';
 import { drumRow, drumStepPlays } from '../src/audio/drums';
 import { DETENT_HOLD, SWING_DETENTS, TEMPO_DETENTS } from '../src/lib/knobDetents';
 import { waveSeries } from '../src/audio/waves';
+import { GOATCOUNTER_CODE, GOATCOUNTER_SCRIPT } from '../build-plugins/goatCounter.js';
 
 // Injected before the app loads. Keeps a handle on the app's AudioContext (__ctx), records
 // every note it schedules, tracks nodes that feed an audio parameter (the per-note LFO taps),
@@ -211,9 +212,15 @@ let problems: string[] = [];
 
 test.beforeEach(async ({ page }) => {
 	problems = [];
-	// Never send test visits to the real analytics account
-	await page.route(/googletagmanager\.com/, (route) =>
+	// Never send test visits to the real counter: its script is stubbed out, and a stand-in
+	// records what the app counts (window.__counted: each path, as GoatCounter would get it)
+	await page.route(/gc\.zgo\.at|goatcounter\.com/, (route) =>
 		route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+	await page.addInitScript(() => {
+		const w = window as any;
+		w.__counted = [];
+		w.goatcounter = { count: (v: { path: string; event?: boolean }) => w.__counted.push(v.event ? v.path : `page ${v.path}`) };
+	});
 	page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
 	page.on('response', (r) => { if (r.status() >= 400) problems.push(`${r.status()} ${r.url()}`); });
 	page.on('requestfailed', (r) => problems.push(`failed: ${r.url()}`));
@@ -306,14 +313,49 @@ test("disconnects each note's LFO tap when the note ends", async ({ page }) => {
 	expect(await page.evaluate(() => (window as any).__paramSources.size)).toBeLessThanOrEqual(6);
 });
 
-test('the built page has the Google Analytics tag (stubbed out here)', async ({ page }) => {
-	// The build adds it (build-plugins/googleAnalytics.js); `npm run dev` doesn't
-	const tag = await page.evaluate(() => ({
-		gtag: typeof (window as any).gtag,
-		config: ((window as any).dataLayer ?? []).some((a: any) => a[0] === 'config' && a[1] === 'G-ZZ1T0XVYLJ'),
-		script: !!document.querySelector('script[src^="https://www.googletagmanager.com/gtag/js"]'),
-	}));
-	expect(tag).toEqual({ gtag: 'function', config: true, script: true });
+// Item 56: GoatCounter, cookieless, in Google Analytics' place (src/lib/analytics.ts). The build
+// adds its script once the site's code is set (build-plugins/goatCounter.js); `npm run dev`
+// never does. The app counts what a visit used, each thing once, as kind/what paths
+test('the counter: its script in the build, and what a visit used, each counted once', async ({ page }) => {
+	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
+	const tag = await page.evaluate(() => document.getElementById('goatcounter')?.outerHTML ?? '');
+	if (GOATCOUNTER_CODE) {
+		expect(tag).toContain(`src="${GOATCOUNTER_SCRIPT}"`);
+		expect(tag).toContain(`data-goatcounter="https://${GOATCOUNTER_CODE}.goatcounter.com/count"`);
+	} else expect(tag).toBe('');
+	// No Google Analytics left
+	expect(await page.evaluate(() => [typeof (window as any).gtag, !!document.querySelector('script[src*="googletagmanager"]')])).toEqual(['undefined', false]);
+	// As the app opens: the device and the view (a computer's window, the Full view) and the theme
+	await expect.poll(counted).toEqual(expect.arrayContaining(['device/computer', 'view/full', 'theme/synthwave']));
+	expect(await counted()).not.toContain('play');
+	// Play, with the Synth's pads on: a visit that played, and the machine it heard (Bass,
+	// Drums and Drift have nothing to play)
+	await turnOnPads(page, [0, 4]);
+	const play = page.getByRole('button', { name: 'Play', exact: true });
+	await play.click();
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	await play.click();
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
+	await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
+	await expect.poll(counted).toContain('dice/roll_a_song');
+	const list = await counted();
+	expect(list.filter((p) => p === 'play')).toHaveLength(1);
+	expect(list.filter((p) => p === 'dice/roll_a_song')).toHaveLength(1);
+	expect(list).toContain('machine/synth');
+	expect(list.filter((p) => p.startsWith('machine/'))).toEqual(['machine/synth']);
+	// Every path is kind/what, in lower case: nothing of the project, no numbers
+	for (const p of list) expect(p).toMatch(/^[a-z]+(\/[a-z_]+)?$/);
+	// A return within a week: the last visit's day is kept here, never sent
+	const day = Math.floor(Date.now() / 86_400_000);
+	await page.evaluate((d) => localStorage.setItem('ewave-studio2:last-visit', String(d)), day - 3);
+	await page.reload();
+	await expect(pads(page)).toHaveCount(16);
+	await expect.poll(counted).toContain('visit/back_within_a_week');
+	expect(await page.evaluate(() => localStorage.getItem('ewave-studio2:last-visit'))).toBe(String(day));
+	// Simple: the view switch counts the view shown
+	await page.getByRole('radiogroup', { name: 'View', exact: true }).getByRole('radio', { name: 'Simple' }).click();
+	await expect.poll(counted).toContain('view/simple');
 });
 
 test('the machine rail: its screens draw while something plays, and Rhythm mutes and sets the level', async ({ page }) => {
@@ -1232,7 +1274,8 @@ test('File → Share link… copies a link that opens the project as an unsaved 
 	// unsaved here, saying to press Play; the link leaves the address bar
 	const other = await page.context().newPage();
 	await other.addInitScript(instrument);
-	await other.route(/googletagmanager\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+	await other.route(/gc\.zgo\.at|goatcounter\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+	await other.addInitScript(() => { const w = window as any; w.__counted = []; w.goatcounter = { count: (v: { path: string }) => w.__counted.push(v.path) }; });
 	await other.goto(url);
 	await expect(selected(other)).toHaveCount(4);
 	await expect(other.getByRole('slider', { name: 'Tempo', exact: true })).toHaveAttribute('aria-valuenow', '100');
@@ -1241,6 +1284,10 @@ test('File → Share link… copies a link that opens the project as an unsaved 
 	const notice = other.getByRole('region', { name: 'Shared project' });
 	await expect(notice).toContainText('Shared pattern: Beat. Press Play');
 	expect(new URL(other.url()).hash).toBe('');
+	// The counter (item 56) counts a link opened, and nothing of what it carries
+	const counted: string[] = await other.evaluate(() => (window as any).__counted);
+	expect(counted).toContain('share/opened');
+	for (const p of counted) expect(p).toMatch(/^[a-z]+(\/[a-z_]+)?$/);
 
 	// Its Play plays, and the notice goes
 	await notice.getByRole('button', { name: '▶ Play' }).click();
@@ -2034,7 +2081,7 @@ test("the first visit opens a starter beat; File → New stays empty; no drum sa
 	const requested: string[] = [];
 	first.on('request', (r) => requested.push(r.url()));
 	first.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
-	await first.route(/googletagmanager\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+	await first.route(/gc\.zgo\.at|goatcounter\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
 	await first.addInitScript(instrument);
 	await first.goto('./');
 	await expect(pads(first)).toHaveCount(16);

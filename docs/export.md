@@ -74,7 +74,9 @@ files.
   doesn't fit is raised to the shortest one that does (none fits a dotted 1/8's 3 bars: the
   note suggests With tail or RETRIG).
 - Files are 32-bit float WAV at the AudioContext's sample rate, as before.
-- Analytics: `export_audio_click` (the menu item) and `export_audio` (the choices).
+- Counted (see "Analytics"): `export/opened` (the dialog), then each kind of file made:
+  `export/mix`, `export/stems`, `export/midi`, `export/one_shot`, and `export/song` for the
+  whole chain.
 - Browser tests drive the dialog with `exportAudio(page, choices)`; `exportWav(page)` asks for
   what the old Export WAV item made (1 bar with its tail, the mix only, not normalized), so the
   sound tests keep measuring real levels.

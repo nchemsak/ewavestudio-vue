@@ -20,6 +20,7 @@
 import { watch, onMounted, onUnmounted, toRaw } from 'vue';
 import { useProjectStore } from '../stores/projectStore';
 import { storageKey } from '../lib/storage/namespace';
+import { count } from '../lib/analytics';
 import { BrokenProjectError, brokenProjectMessage } from '../lib/storage/projects';
 import { readShare, shareCodeFrom } from '../lib/storage/share';
 
@@ -27,11 +28,6 @@ export const BROKEN_SHARE_MESSAGE =
 	'This share link couldn’t be opened: it is incomplete (perhaps cut short when it was sent) or damaged, ' +
 	'or it was made by a newer version of the app.';
 
-// GOOGLE ANALYTICS
-function trackEvent(event: string, params: Record<string, any> = {}) {
-	const w = typeof window !== 'undefined' ? (window as any) : null;
-	if (w && typeof w.gtag === 'function') w.gtag('event', event, params);
-}
 
 // How long the settings must be still before a change is copied into the store
 export const SYNC_MS = 100;
@@ -146,7 +142,7 @@ export function useProjectSync(opts: {
 			return false;
 		}
 		project.openShared(shared.name, shared.data);
-		trackEvent('share_open', { length: code.length });
+		count('share/opened');
 		return true;
 	}
 	// A share link pasted into the address bar of this open page only changes the fragment

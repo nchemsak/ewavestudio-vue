@@ -59,10 +59,10 @@ the folder itself) into `/public_html/studio2/`. Never upload to `/public_html/s
 Notes:
 - `base` also decides where saved projects are stored (see "Saving / projects"), so changing
   it gives the app a fresh, empty set of saved projects.
-- The Google Analytics (gtag) tag is added to `index.html` by the build only
-  (`build-plugins/googleAnalytics.js`, a Vite plugin with `apply: 'build'`), so `npm run dev`
-  sends no analytics events. The deployed site, `npm run preview` and the browser tests (which
-  stub it out) have it.
+- The counter's script (GoatCounter, cookieless, since item 56; see "Analytics") is added to
+  `index.html` by the build only (`build-plugins/goatCounter.js`, a Vite plugin with `apply:
+  'build'`), and only once its site code is set, so `npm run dev` counts nothing. The deployed
+  site, `npm run preview` and the browser tests (which stub it out) have it.
 - The logo at the top bar's left end is the link back to `/`, the main site, which is not part
   of this repo (PR 92; until then a "Return to Ephemeral Wave" link under the frame). Under
   576 px, where the logo is hidden, the gear's panel has that link. In the installed app it
@@ -91,7 +91,7 @@ Notes:
 - The service worker (`build-plugins/serviceWorkerSource.js`; `build-plugins/serviceWorker.js`
   writes it into the build as `sw.js`, with every built file and its SHA-256 in front):
   - Its scope is `/studio2/` only; the main site and `/studio/` are never touched. It
-    ignores other sites' requests (Google Analytics).
+    ignores other sites' requests (the counter's).
   - Install saves every built file in Cache Storage (`ewave-studio2-app-<version>`; the
     version is a hash of the file list and the worker's code, so any change makes a new one).
     A file the previous version saved, unchanged, is copied instead of downloaded, so an update
@@ -115,8 +115,8 @@ Notes:
   no backup: File → Export file is.
 - No dependency: `vite-plugin-pwa` (→ `workbox-build` → `glob` → `minimatch` 10) would bring
   the advisory that keeps ESLint out (see "No linter yet").
-- Analytics: `pwa_install` (with `outcome`, from File → Install app…) and `pwa_launch` (the
-  installed app opened).
+- The counter (see "Analytics"): `app/installed` or `app/install_declined` (File → Install
+  app…) and `app/launched` (the installed app opened).
 
 ## Testing a PR
 Pushing a branch or opening a PR changes nothing on the website. GitHub runs the Checks on

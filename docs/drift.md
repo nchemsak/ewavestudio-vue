@@ -442,8 +442,8 @@ docs/") lists the other files.
   progression (4 bars, or 8 a third of the time, starting on the key's chord, each next chord a
   neighbouring triad three times in four, else a leap, a 7th added to some, never the same chord
   twice in a row). Every sound on a four-note chord peaks between 0.27 and 0.47, Glass at 0.79 (its
-  drops, brief and under the limiter; a browser test checks they're heard and under it). Analytics `drift_sound_select`,
-  `drift_sound_random`, `drift_progression_select`, `drift_progression_random`.
+  drops, brief and under the limiter; a browser test checks they're heard and under it). Counted (see "Analytics"):
+  `preset/drift_sound`, `dice/drift_sound`, `preset/drift_chords`, `dice/drift_chords`.
   **The six sounds made again** (PR 159, the plan's item 41, picked by ear from an audition page
   of the app's own renders, `scripts/audition-drift-sounds/`: eight sounds, today's six as they
   were and in two or three new versions each, and two new ones; each clip Drift on Rise alone for

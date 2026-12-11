@@ -90,8 +90,8 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   the knobs' steps) and a bassline (a one-beat idea repeated, sometimes two alternating, step
   1 the accented root, mostly roots with some octaves and fifths, a fifth of the hits
   accented, slides into a note now and then and the odd tie, never more than four empty steps
-  in a row). Analytics `bass_sound_select`, `bass_sound_random`, `bass_pattern_select`,
-  `bass_pattern_random`.
+  in a row). Counted (see "Analytics"): `preset/bass_sound`, `dice/bass_sound`,
+  `preset/bass_pattern`, `dice/bass_pattern`.
 - **Pattern Tools and the Melody Maker edit the machine shown** (PR 117): `editSteps`,
   `editVelocities`, `editPitches` in `DrumSequencer.vue` are Rhythm's lane's or Bass's, as are
   the Melody Maker's range (`editMinHz`, `editMaxHz`: 30–250 Hz for Bass) and its notes' length
