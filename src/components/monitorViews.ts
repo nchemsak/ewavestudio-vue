@@ -256,7 +256,7 @@ export function startSpectrogram(canvas: HTMLCanvasElement, analyser: AnalyserNo
 		if (themeChanged) {
 			bg = nowBg;
 			ink = cssVar(canvas, '--mr-ink', '#c7d6ff');
-			light = cssVar(canvas, '--mr-light', '0') === '1'; // MOCK55: a light screen's colours
+			light = cssVar(canvas, '--mr-light', '0') === '1'; // a light screen's colours (Sunrise)
 			colours.clear();
 			blank(0, W, H);
 			if (!active()) return false;

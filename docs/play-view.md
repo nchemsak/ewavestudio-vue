@@ -171,3 +171,8 @@ files.
     still: the accent for Play, Roll a song's ring and the page showing; the LEDs' colour for
     what's lit or chosen (the machine shown, the pattern, Simple).
   - **Sizes**: `--touch` 44 px (every key a finger presses), `--row` 56 px, `--knob`.
+  - **Sunrise** (item 55) sets its own: type a step larger (`--fs-1` to `--fs-6` 11, 13, 15,
+    18, 22 and 30 px), rounder corners (`--r-1` to `--r-3` 10, 18 and 26 px), lilac-grey
+    shadows for `--e-*`, and light colours (`--c-panel` #fffcf6, `--c-well` #f0eaf4, `--c-key`
+    white, `--c-text` #2b2541, `--c-muted` #5d5672); each machine's card in its colour
+    (docs/conventions.md, "Themes and colours"). The Play view's layout fits it unchanged.

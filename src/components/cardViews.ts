@@ -85,7 +85,8 @@ export function startSpectrumUnderlay(canvas: HTMLCanvasElement, source: ViewSou
 	let bins: Uint8Array<ArrayBuffer> | null = null;
 	let held = new Float32Array(0);
 	let lit = false;
-	// MOCK55: the columns' saturation, lightness and alpha (--sp-spec; deeper on a light screen)
+	// The columns' saturation, lightness and alpha: --sp-spec, read on a theme change (Sunrise's
+	// light screens want them deeper and fainter: _sunrise.scss)
 	let theme = -1, spec = '80% 62% / 0.4';
 
 	// False at rest (faded out) or out of sight
@@ -130,7 +131,8 @@ export function drawHitUnderlay(canvas: HTMLCanvasElement, hit: HitPicture | nul
 	if (!hit) return;
 	const cols = Math.max(1, Math.round(W));
 	const heights = hitHeights(hit, cols);
-	ctx.fillStyle = `hsl(${padHue(hit.hz)} ${(getComputedStyle(canvas).getPropertyValue('--sp-hit') || '80% 62% / 0.38').trim()})`; // MOCK55: --sp-hit
+	// --sp-hit, as --sp-spec above (drawn only when a hit is kept, so read each time)
+	ctx.fillStyle = `hsl(${padHue(hit.hz)} ${(getComputedStyle(canvas).getPropertyValue('--sp-hit') || '80% 62% / 0.38').trim()})`;
 	const span = H * (1 - topShare);
 	for (let c = 0; c < cols; c++) {
 		const h = heights[c] * span;
