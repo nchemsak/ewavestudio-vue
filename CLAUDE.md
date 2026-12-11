@@ -249,8 +249,11 @@ src/composables/         useProjectSync, useUndoHistory, useMidiInput, useMidiLe
                          useFirstGenerate, useMediaQuery, useAudioRest (the audio suspended
                          after a minute of silence: docs/engine.md, "The audio's rest")
 src/assets/styles/       Global SCSS: _bootstrap-custom.scss, _themes.scss, _hardware.scss
-                         (the buttons), _drumSequencer.scss... (docs/conventions.md)
-public/                  manifest.json, icons/, images/, preview.jpg (a link's preview picture)
+                         (the buttons), _sunrise.scss (the light theme's own parts),
+                         _drumSequencer.scss... (docs/conventions.md)
+src/assets/fonts/        recursive-casual.woff2, Sunrise's type (docs/conventions.md)
+public/                  manifest.json, icons/, images/, preview.jpg (a link's preview picture),
+                         fonts/Recursive-OFL.txt (the font's licence)
 scripts/                 render-drum-kit.mjs, drum-recipes.js, render-preview.mjs,
                          measure-performance.mjs (docs/checks.md), the audition pages
 .github/workflows/       checks.yml, deploy-studio2.yml
@@ -268,8 +271,10 @@ In full, with their reasons: docs/conventions.md.
   surrounding file.
 - Large files are split into sections with `// X START` / `// X END` banner comments. Keep them.
 - **The look**: keep the current look and feel unless a change is requested.
-  - Three dark themes, Synthwave (the default), Dark and Analog, set by a `theme-*` class on
-    `<html>` (`useTheme.ts`).
+  - Four themes, set by a `theme-*` class on `<html>` (`useTheme.ts`): three dark ones,
+    Synthwave (the default), Dark and Analog, and Sunrise, a light one (item 55: rounder, larger
+    type in Recursive's Casual letters, paper screens, each machine in its colour;
+    `_sunrise.scss`).
   - Colours come from CSS variables set per theme (`_themes.scss`), not from fixed values.
   - In a scoped `<style>`, write `.theme-analog .x`.
 - **One accent, one job**:
@@ -376,12 +381,10 @@ refactoring before the break (splitting `DrumSequencer.vue` waits for v3). If on
 out to be a no, it changes its item. Items 46–58, one PR each, in this order (55 and 57 only if
 there's time); item 46 was PR 163, item 47 PR 164, item 48 PR 165, item 49 PR 166, item 50 PR 167,
 item 51 PRs 168 and 169, item 52 PR 170 (PR 171, more Song dice forms, an interjection before item 53),
-item 53 PR 172, item 54 PR 173.
+item 53 PR 172, item 54 PR 173, item 55 PR 174 (Sunrise).
 
 Next, in this order:
 
-55. **A friendly theme, if time**: brighter, rounder, larger type (Recursive, a variable font
-    with a Casual axis, keeps the monospace labels): the kids question's cheapest test.
 56. **The launch kit**: an About panel (what the app is, help), **Send feedback** (a short form,
     or an email address shown as text) and a **Support** link (Ko-fi takes no fee on tips) beside
     it; a privacy note; a **cookieless counter** (GoatCounter or similar) in Google Analytics'

@@ -12,7 +12,7 @@
    The pedals' CRUSH and PING PONG switches and their footswitches are not caps (the
    maintainer's call: they're fine as they are). */
 
-/* The caps' colours: dark caps in every theme */
+/* The caps' colours: dark caps in the dark themes, light ones in Sunrise */
 :root {
     --cap-hi: #43207a;
     --cap-lo: #2a0f52;
@@ -35,6 +35,18 @@
     --cap-edge: #0c0b0a;
     --cap-ink: #efe6d4;
     --hw-led: #9be3b4;
+}
+
+/* Sunrise (item 55): white plastic, dark ink, and an emerald LED: what's lit or chosen is often
+   text in the LEDs' colour, and the dark themes' mint (or the mockups' #10c17a) measures about
+   2 : 1 on white; this is 6.7 : 1, and 5.6 on a cap that's down */
+.theme-sunrise {
+    --cap-hi: #ffffff;
+    --cap-lo: #eee8f4;
+    --cap-edge: #cbc2d9;
+    --cap-ink: #2b2541;
+    --hw-led: #066a43;
+    --hw-led-off: rgb(43 37 65 / 0.16);
 }
 
 /* A cap that is down: chosen, or on. Each component marks it its own way. */

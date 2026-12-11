@@ -1,0 +1,465 @@
+/* _sunrise.scss: Sunrise, the light theme (item 55, PR 174; mockups C "Blocks" with C1
+   "Paper" screens, the maintainer's pick). Its colour tokens are in _themes.scss and its caps in
+   _hardware.scss, as every theme's are; here is what only it changes:
+   - the type: Recursive, a variable font (SIL Open Font Licence, public/fonts/Recursive-OFL.txt),
+     cut to its Casual axis at full (rounded letters) and Mono on, so the labels stay monospace;
+     the titles in its sans, at weight 800. Nothing in the Full view under 10 px where there's
+     room;
+   - rounder corners on the cards, caps, pads and keys;
+   - each machine in its colour: Synth sky, Bass sun, Drums coral, Drift mint (the rail's rows,
+     the Play view's cards, the Step Sequencer card), from data-machine;
+   - white silicone pads, light wells under the rows, light rubber transport keys;
+   - the screens as paper: white with a faint dot grid, the lines in ink, the shapes filled with
+     a wash of the machine's colour (the maintainer didn't want black behind the drum pads and
+     the Sound page's graphs);
+   - the Drums pads and Drift's plates light, lit in their own colours.
+   A card keeps its size in every theme: the larger type fits the space the others leave. */
+
+@font-face {
+    font-family: "Recursive Casual";
+    src: url("../fonts/recursive-casual.woff2") format("woff2-variations"),
+        url("../fonts/recursive-casual.woff2") format("woff2");
+    font-weight: 400 800;
+    font-style: normal;
+    font-display: swap;
+    /* A line as tall as the dark themes' monospace makes it (Liberation Mono's and Cousine's
+       0.833 + 0.300 of the size; Recursive's own is 0.95 + 0.25, a 10 px label 13 px tall
+       instead of 11), so a card's text takes no more room than theirs */
+    ascent-override: 83.25%;
+    descent-override: 30.03%;
+    line-gap-override: 0%;
+}
+
+/* The four machines' colours, by their saved ids */
+$machines: (
+    rhythm: #7cc8ff,
+    bass: #ffd257,
+    drums: #ff8f7a,
+    drift: #6fe0b4,
+);
+
+/* ══ The type and the corners ══ */
+html.theme-sunrise {
+    --sun-font: "Recursive Casual", ui-monospace, monospace;
+    --pt-radius: 18px;
+    --pt-radius-sm: 12px;
+    font-variation-settings: "CASL" 1, "MONO" 1, "CRSV" 0.5;
+    /* Drift's X/Y pad's caption and the LFO's marks: amber deep enough for a white screen */
+    --lfo-mod: #e08e00;
+    /* The views read these on a theme change (cardViews.ts, monitorViews.ts): the spectrum
+       behind Filter and the hit behind Envelope a shade deeper and fainter, the rail's
+       spectrogram in its light-screen colours */
+    --sp-spec: 75% 52% / 0.32;
+    --sp-hit: 75% 55% / 0.35;
+    --mr-light: 1;
+
+    /* The screens: paper */
+    --scr-bg: #fffdf8;
+    --scr-ink: #2b2541;
+    --scr-line: #2b2541;
+    --scr-shadow: inset 0 0 0 1.5px rgb(43 37 65 / 0.16), inset 0 2px 5px rgb(60 40 90 / 0.1);
+
+    /* The pads: white silicone */
+    --pad-hi: #f8f5fb;
+    --pad-lo: #e9e3f1;
+    --pad-beat-hi: #eee8f5;
+    --pad-beat-lo: #ddd5e8;
+    --pad-lip: #cbc1d9;
+}
+
+html.theme-sunrise body,
+html.theme-sunrise body *:not(svg):not(svg *) {
+    font-family: var(--sun-font) !important;
+}
+
+html.theme-sunrise {
+    .pt-title,
+    .group-title,
+    .pv-mpick b,
+    .sound-title,
+    .ds-section-title {
+        font-variation-settings: "CASL" 1, "MONO" 0, "CRSV" 1;
+        font-weight: 800;
+    }
+
+    .pt-card { border-radius: 18px; }
+    .drum-sequencer { border-radius: 28px; }
+    .pt-btn, .hw-cap { border-radius: 12px; }
+    .pt-seg-btn { border-radius: 10px; }
+    .drum-sequencer .padTEST, .drum-sequencer .pad-glow { border-radius: 16px; }
+    .rs-strip { border-radius: 10px; }
+    .tk-key { border-radius: 16px; }
+
+    /* The Play view: larger type, rounder keys and panels */
+    .pv {
+        --fs-1: 11px;
+        --fs-2: 13px;
+        --fs-3: 15px;
+        --fs-4: 18px;
+        --fs-5: 22px;
+        --fs-6: 30px;
+        --r-1: 10px;
+        --r-2: 18px;
+        --r-3: 26px;
+    }
+
+    .pv .pl-pad { border-radius: 18px; }
+
+    /* The Full view's type: nothing under 10 px where there's room (the dark themes have about
+       170 pieces of text from 7.4 to 9.9 px), the tightest spots (the pedals' switches) at 9 */
+    .rs-cap, .rs-cap small, .rs-off,
+    .sp-key, .sp-key-unit, .sp-mini > span, .sp-hint,
+    .tk-rec-text, .tk-song-text,
+    .knob-small .knob-label,
+    .mr-heads > span, .mr-label, .mr-cap, .mr-fx, .mr-solo,
+    .keep-drum__cap, .lv-lab, .lv-read, .lv-read-more, .mm-read,
+    .pill-switch, .tap-btn, .ps-cap, .sd-k,
+    .sp-title small, .sp-pill {
+        font-size: 10px !important;
+    }
+
+    .knob-medium .knob-label,
+    .pt-btn-group .pt-btn,
+    .wave-label, .rw-label, .st-label {
+        font-size: 10.5px !important;
+    }
+
+    .ps-label > span, .ms-word {
+        font-size: 9px !important;
+    }
+
+    /* ...each on the line it has in the dark themes, so no box grows and every card keeps its
+       size (the larger letters fill the room the lines had) */
+    .rs-cap, .rs-cap small, .rs-off, .mr-label, .mr-cap { line-height: 10px !important; }
+    .mr-heads > span { line-height: 9px !important; }
+    .sp-title small { line-height: 8px !important; }
+    .sp-mini > span { line-height: 9.775px !important; } /* 8.5 px × 1.15 */
+    .tk-song-text { line-height: 10.925px !important; } /* 9.5 px × 1.15 */
+    .tk-rec-text { line-height: 8.5px !important; }
+    .knob-small .knob-label { line-height: 13.2px !important; } /* 0.55 rem × 1.5 */
+    .knob-medium .knob-label { line-height: 13.92px !important; } /* 0.58 rem × 1.5 */
+}
+
+/* ══ The panel: cream plastic, candy keys ══ */
+html.theme-sunrise {
+    .drum-sequencer {
+        color: #2b2541;
+        box-shadow: 0 2px 0 #fff inset, 0 14px 40px rgb(40 70 120 / 0.25);
+        --knob-face: #fffdf8;
+        --knob-pointer: #2b2541;
+        --knob-track: #e2dbe9;
+        --knob-track-disabled: #ece6f0;
+        --knob-arc-start: #2ec5ff;
+        --knob-arc-end: #ff4fae;
+        --knob-marker: rgb(43 37 65 / 0.35);
+        --knob-marker-active: #2b2541;
+        --knob-detent: rgb(43 37 65 / 0.35);
+        --knob-detent-on: #066a43;
+        --slider-thumb: #ff4fae;
+        --pad-bg: #ece6f3;
+        --lfo-mod: #e08e00;
+    }
+
+    .phone-layout { --lfo-mod: #e08e00; }
+
+    /* The LFO's patch bay: a light well, the plugged sockets' names in a deeper amber (the LFO's
+       own amber measures about 2 : 1 on it) */
+    .lv-bay {
+        background: linear-gradient(180deg, rgb(43 37 65 / 0.09), rgb(43 37 65 / 0.05));
+        box-shadow: inset 0 1px 3px rgb(60 40 90 / 0.25), 0 1px 0 #fff;
+    }
+
+    .lv-jack.plugged .lv-lab, .lv-out .lv-lab { color: #8f5400; }
+
+    /* The knobs: cream plastic with a dark pointer */
+    .dial-grip {
+        box-shadow:
+            0 2px 0 #cfc6dc,
+            0 3px 6px rgb(60 40 90 / 0.22),
+            inset 0 -3px 5px rgb(60 40 90 / 0.12);
+    }
+
+    /* The Synth's pads: white silicone */
+    .drum-sequencer .padTEST {
+        background:
+            radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.9), transparent 60%),
+            linear-gradient(180deg, #f6f2fa 0%, #ebe5f2 55%, #e2dbeb 100%);
+        box-shadow:
+            0 5px 0 #cbc1d9,
+            0 7px 12px rgb(60 40 90 / 0.18),
+            inset 0 1px 0 #fff;
+    }
+
+    .drum-sequencer .padTEST::after {
+        box-shadow: inset 0 -2px 3px rgb(60 40 90 / 0.12), inset 0 2px 2px rgb(255 255 255 / 0.5);
+        background-image: radial-gradient(rgb(60 40 90 / 0.04) 1px, transparent 1px);
+    }
+
+    .drum-sequencer .padTEST.pressed {
+        box-shadow: 0 1px 0 #cbc1d9, inset 0 2px 4px rgb(60 40 90 / 0.25);
+    }
+
+    .drum-sequencer .padTEST.playing {
+        filter: brightness(1.05) saturate(1.2);
+    }
+
+    /* The rows: light wells */
+    .rs-strip,
+    .pl-lanes {
+        background: linear-gradient(180deg, #ebe5f1, #f3eef7);
+        box-shadow: inset 0 1px 3px rgb(60 40 90 / 0.25), 0 1px 0 #fff;
+    }
+
+    .rs-key { color: rgb(43 37 65 / 0.2); }
+    .rs-key + .rs-key { box-shadow: inset 1px 0 0 rgb(43 37 65 / 0.08); }
+    .pl-lane { color: rgb(43 37 65 / 0.74); }
+
+    /* The lit row: the LEDs' green on a pale tint of it, as a screen's chosen key */
+    .pl-lane.on {
+        color: var(--hw-led);
+        background: color-mix(in oklab, var(--hw-led) 12%, #fff);
+    }
+
+    .pl-lane.on svg { filter: none; }
+
+    /* Play, Roll a song and REC: light rubber */
+    .tk-key {
+        color: #2b2541;
+        background: linear-gradient(#ffffff, #f1ecf6 60%, #e9e2f0);
+        box-shadow: 0 5px 0 #cbc1d9, 0 6px 10px rgb(60 40 90 / 0.2), inset 0 1px 0 #fff;
+    }
+
+    .tk-key:active,
+    .playing .tk-play {
+        box-shadow: 0 2px 0 #cbc1d9, 0 3px 6px rgb(60 40 90 / 0.2);
+    }
+
+    /* The Play view's tokens (docs/play-view.md, "Design tokens") */
+    .pv {
+        --e-1: 0 3px 0 #d3cadf, inset 0 1px 0 #fff;
+        --e-2: 0 8px 22px rgb(40 70 120 / 0.16);
+        --e-3: 0 20px 56px rgb(40 70 120 / 0.3);
+        --c-panel: #fffcf6;
+        --c-well: #f0eaf4;
+        --c-key: #ffffff;
+        --c-line: rgb(43 37 65 / 0.12);
+        --c-text: #2b2541;
+        --c-muted: #5d5672;
+    }
+
+    .pv-msteps i:not(.on) { background: rgb(43 37 65 / 0.08); }
+    .pv-msteps i.beat:not(.on) { background: rgb(43 37 65 / 0.16); }
+
+    .pl-pad {
+        color: #2b2541;
+        background:
+            radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.9), transparent 60%),
+            linear-gradient(180deg, #f6f2fa 0%, #ebe5f2 55%, #e2dbeb 100%);
+        box-shadow: 0 4px 0 #cbc1d9, 0 6px 10px rgb(60 40 90 / 0.16), inset 0 1px 0 #fff;
+    }
+
+    .pl-pad.on { color: #fff; }
+
+    /* The playing step: an outline in the ink, not white */
+    .phone-layout { --pl-now: #2b2541; }
+
+    /* Phone mode's machine switch */
+    .pl-machines { background: rgb(43 37 65 / 0.08); }
+
+    .pl-mkey {
+        color: #5d5672;
+        background: rgb(255 255 255 / 0.6);
+    }
+
+    .pl-mkey.on {
+        color: #2b2541;
+        background: #fff;
+    }
+}
+
+/* ══ Each machine in its colour ══ */
+@each $id, $c in $machines {
+    html.theme-sunrise [data-machine="#{$id}"] {
+        --mc: #{$c};
+    }
+}
+
+html.theme-sunrise {
+    .pv-mcard { background: color-mix(in oklch, var(--mc) 45%, #fffcf6); }
+
+    .pv-mcard.on {
+        background: var(--mc);
+        box-shadow: var(--e-2), inset 0 0 0 3px #2b2541;
+    }
+
+    .mr-row {
+        background: color-mix(in oklch, var(--mc) 35%, #fffcf6);
+        border-radius: 14px;
+    }
+
+    .mr-row.is-chosen { background: var(--mc); }
+
+    /* The chain's cells: white, in the ink's lines (the dark themes' are dark wells) */
+    .mr-link { border-color: rgb(43 37 65 / 0.25); }
+    .mr-link.filled { border-color: rgb(43 37 65 / 0.16); background: #fff; }
+    .mr-link.now { border-color: var(--hw-led); }
+    .mr-link-rep { border-top-color: rgb(43 37 65 / 0.1) !important; }
+    .mr-link-rep.more { background: rgb(43 37 65 / 0.07) !important; }
+
+    /* The Step Sequencer card in the shown machine's colour */
+    .ds-steps {
+        background: linear-gradient(160deg, color-mix(in oklch, var(--mc) 40%, #fffcf6), color-mix(in oklch, var(--mc) 22%, #fffcf6));
+    }
+}
+
+/* ══ The screens: paper ══ */
+html.theme-sunrise {
+    .sp-pad, .keep-hit, .bs-screen, .dsl-screen, .df-screen, .df-xy {
+        --sp-bg: var(--scr-bg);
+        --sp-ink: var(--scr-ink);
+        --sp-line: var(--scr-line);
+    }
+
+    .bs-screen { --bs-cut: #c2185b; }
+    .lv-screen { --lfo-lcd-bg: var(--scr-bg); --lfo-lcd-ink: var(--scr-ink); }
+    .mm-card { --mm-lcd-bg: var(--scr-bg); --mm-lcd-ink: var(--scr-ink); }
+    .ps { --lcd-bg: var(--scr-bg); --lcd-ink: var(--scr-ink); }
+    .machine-rail { --mr-lcd-bg: var(--scr-bg); --mr-ink: var(--scr-ink); }
+
+    /* A pad's ⋮ pop-up: its note and wave in a deep shade of the pad's colour */
+    .pp-screen { --sc-bg: var(--scr-bg); --sc-ink: var(--scr-ink); box-shadow: var(--scr-shadow); }
+    .pp-note { color: color-mix(in oklab, var(--note), #2b2541 45%); text-shadow: none; }
+    .pp-wave, .pp-hit { stroke: color-mix(in oklab, var(--note), #2b2541 35%); }
+    .pp-hit { fill: color-mix(in oklab, var(--note), transparent 45%); }
+
+    .sd { background: var(--scr-bg); color: var(--scr-ink); }
+    .sd .sd-k { opacity: 0.8; } /* the transport display's captions: 0.6 of the ink is faint on paper */
+    .pl-scope { background: var(--scr-bg); color: var(--scr-line); }
+    .pl-minipads { background: var(--scr-bg); }
+    .pl-mp { background: rgb(43 37 65 / 0.1); }
+    .pl-mp.beat { background: rgb(43 37 65 / 0.2); }
+    .pl-mp.on { background: hsl(var(--h) 80% 55%); }
+    .pl-mp.now { box-shadow: 0 0 0 1.5px #2b2541; }
+
+    .sp-pad, .sp-pad.dragging, .lv-screen, .mm-screen, .mr-screen, .bs-screen, .dsl-screen, .df-screen,
+    .df-xy, .sd, .pl-scope, .pl-minipads,
+    .ps-name, .mm-step-name, .ps-name:hover, .mm-step-name:hover {
+        box-shadow: var(--scr-shadow);
+    }
+
+    /* A faint dot grid, as graph paper */
+    .sp-pad, .lv-screen, .mm-screen, .bs-screen, .dsl-screen, .df-screen, .df-xy {
+        background-image: radial-gradient(circle, rgb(43 37 65 / 0.13) 1px, transparent 1.4px);
+        background-size: 12px 12px;
+        background-position: 6px 6px;
+    }
+
+    .sp-line { stroke-width: 2; }
+    .sp-line.sp-fill { fill: color-mix(in oklab, var(--mc) 50%, transparent); }
+
+    .keep-hit { box-shadow: inset 0 0 0 1.5px hsl(var(--h) 70% 45% / 0.55); }
+    .keep-hit path, .dsl-screen path { fill: hsl(var(--h) 80% 60% / 0.55); stroke: hsl(var(--h) 75% 40%); }
+    .mm-note.is-playing, .mm-tail.is-playing { stroke: var(--scr-ink); }
+    .pdr-run { stroke: hsl(var(--h) 75% 45% / 0.7); }
+
+    .sp-handle {
+        background: #fff;
+        box-shadow: 0 0 0 2px var(--scr-line), 0 1px 3px rgb(43 37 65 / 0.3);
+    }
+
+    .sp-handle.on { background: var(--scr-line); }
+
+    /* A screen's chosen key: down, lit in the LEDs' green, as the other switches */
+    .sp-key.on {
+        color: var(--hw-led);
+        background: color-mix(in oklab, var(--hw-led) 12%, #fff);
+        box-shadow: inset 0 0 0 1.5px var(--hw-led), inset 0 2px 3px rgb(43 37 65 / 0.15);
+        text-shadow: none;
+    }
+}
+
+/* ══ The Drums pads and Drift's plates: light, lit in their own colours ══ */
+html.theme-sunrise {
+    .pl-dcell, .dp-cell {
+        background:
+            radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.9), transparent 60%),
+            linear-gradient(180deg, var(--pad-hi) 0%, var(--pad-lo) 100%);
+        box-shadow: 0 2px 0 var(--pad-lip), inset 0 1px 0 #fff;
+    }
+
+    .pl-dcell.beat, .dp-cell.beat {
+        background:
+            radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.8), transparent 60%),
+            linear-gradient(180deg, var(--pad-beat-hi) 0%, var(--pad-beat-lo) 100%);
+    }
+
+    .dp-cell { box-shadow: 0 3px 0 var(--pad-lip), 0 5px 7px rgb(60 40 90 / 0.14), inset 0 1px 0 #fff; }
+    .dp-cell.on { box-shadow: 0 3px 0 var(--pad-lip), 0 5px 10px hsl(var(--h) 90% 55% / 0.35), inset 0 1px 0 #fff; }
+    .dp-cell:active, .pl-dcell:active { box-shadow: 0 1px 0 var(--pad-lip), inset 0 2px 4px rgb(60 40 90 / 0.25); }
+    .dp-cell.now { outline-color: #2b2541; }
+
+    /* Drift's plates: glowing in the chord's colour when held */
+    .pdr-plate, .dr-plate {
+        border-color: rgb(43 37 65 / 0.12);
+        background: linear-gradient(160deg, var(--pad-hi), var(--pad-lo) 75%);
+        box-shadow: inset 0 1px 0 #fff, 0 3px 0 var(--pad-lip), 0 5px 10px rgb(60 40 90 / 0.12);
+        color: #2b2541;
+    }
+
+    .pdr-plate.held, .dr-plate.held {
+        border-color: hsl(var(--h) 75% 50%);
+        box-shadow: inset 0 1px 0 #fff, 0 3px 0 var(--pad-lip), 0 0 16px hsl(var(--h) 90% 60% / 0.55);
+    }
+
+    .pdr-glow, .dr-plate-glow { background: radial-gradient(ellipse at 50% 85%, hsl(var(--h) 90% 62% / 0.6), transparent 70%); }
+    .pdr-deg, .dr-plate-deg { color: rgb(43 37 65 / 0.6); }
+
+    /* Drift's bars and roll: light wells */
+    .pdr-keys, .dr-roll, .pdr-rows {
+        background: linear-gradient(180deg, #ebe5f1, #f3eef7);
+        box-shadow: inset 0 1px 3px rgb(60 40 90 / 0.25), 0 1px 0 #fff;
+    }
+
+    .pdr-key { color: rgb(43 37 65 / 0.6); }
+    .pdr-key.lit, .pdr-row.on { color: var(--hw-led); background: color-mix(in oklab, var(--hw-led) 12%, #fff); }
+    .dr-bar-dots i { background: rgb(43 37 65 / 0.14); }
+    .dr-cell.now { background: rgb(43 37 65 / 0.05); }
+    .dr-line { background: hsl(var(--h) 75% 50%); }
+    .dr-join-cap { background: linear-gradient(180deg, #ffffff, #e9e3f1); box-shadow: 0 0 0 1px rgb(43 37 65 / 0.25); }
+}
+
+/* ══ Text the dark themes draw light ══ */
+html.theme-sunrise {
+    /* A drum row's or sound's name in its colour: a deep shade of it (the light shade the dark
+       themes use measured 1.05 : 1 on the cream) */
+    .pl-dname, .pl-dpicked b, .dp-name, .dsl-val,
+    .dsl-opt:hover, .dsl-opt:focus-visible, .dsl-opt.on, .ds-chip.used {
+        color: hsl(var(--h) 80% 30%);
+    }
+
+    .dp-row.picked .dp-name {
+        background: hsl(var(--h) 85% 60% / 0.18);
+        box-shadow: inset 0 0 0 1px hsl(var(--h) 70% 42%);
+    }
+
+    /* A lit pad's number: its fill rises with the velocity, so a soft step's top is white */
+    .pl-pad.on .pl-num { color: rgb(43 37 65 / 0.7); }
+
+    /* Drift's Oct ↑ on a light plate */
+    .dr-oct { background: rgb(43 37 65 / 0.06); color: rgb(43 37 65 / 0.62); }
+    .dr-oct:hover { background: rgb(43 37 65 / 0.12); color: #2b2541; }
+    .dr-oct.lit { background: var(--hw-led); color: #fff; }
+
+    /* Drift's Mod page: the chosen key down and lit, as a screen's */
+    .dm-key.on {
+        background: color-mix(in oklab, var(--hw-led) 12%, #fff);
+        box-shadow: inset 0 0 0 1.5px var(--hw-led), inset 0 2px 3px rgb(43 37 65 / 0.15);
+    }
+
+    /* A pad's ⋮: a small light cap */
+    .pad-head .pad-settings-dot {
+        background: linear-gradient(180deg, #ffffff, #eee8f4);
+        box-shadow: 0 1px 0 #cbc2d9;
+        color: #2b2541;
+    }
+}

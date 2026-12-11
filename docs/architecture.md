@@ -279,8 +279,12 @@ src/composables/useAudioRest.ts  The audio's rest: the AudioContext suspended af
                          silence (item 54; see "The audio's rest")
 src/assets/styles/       _bootstrap-custom.scss (the Bootstrap parts in use, then main.scss),
                          and all global SCSS (themes are in _themes.scss, the buttons' look in
-                         _hardware.scss: see "Buttons" under Conventions). _sequencer.scss and
-                         _keyboard.scss, never built, went in item 48
+                         _hardware.scss: see "Buttons" under Conventions; Sunrise's own parts,
+                         its font and its paper screens, in _sunrise.scss: see "Themes and
+                         colours"). _sequencer.scss and _keyboard.scss, never built, went in
+                         item 48
+src/assets/fonts/recursive-casual.woff2  Sunrise's type: Recursive, cut to its Casual letters
+                         (65 kB; loaded only in Sunrise; its licence is public/fonts/Recursive-OFL.txt)
 src/assets/eWaveLogo.webp  The top bar's logo, at twice the size shown (120 × 88, 6 kB; item 48:
                          a 995 × 727 PNG of 441 kB until then, eWaveLogo1.png, in git history)
 public/images/           Background textures referenced from SCSS via ../images/

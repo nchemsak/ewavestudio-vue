@@ -1,5 +1,5 @@
 <template>
-	<div class="drum-sequencer" :class="currentTheme" :style="padSizeStyle">
+	<div class="drum-sequencer" :class="currentTheme" :style="padSizeStyle" :data-machine="machine">
 		<!-- PHONE START
 			 Phone mode (usePhoneMode.ts): a phone held sideways gets its own layout instead of the
 			 one below. Its Sound, FX and Key pages show the same panels again. The Play view

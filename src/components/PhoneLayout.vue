@@ -25,7 +25,7 @@
 			<!-- The machine the pages show (PR 118, option P of the mockups): RHY | BASS | DRUM (PR 121);
 				 the Play view has its machines down the side -->
 			<div v-if="!play" class="pl-machines" role="radiogroup" aria-label="Machine">
-				<button v-for="m in MACHINES" :key="m.id" type="button" role="radio" class="pl-mkey"
+				<button v-for="m in MACHINES" :key="m.id" type="button" role="radio" class="pl-mkey" :data-machine="m.id"
 					:class="{ on: ctx.machine === m.id }" :aria-checked="ctx.machine === m.id ? 'true' : 'false'"
 					:aria-label="m.name" @click="ctx.machine = m.id"><i class="pl-mled" aria-hidden="true"></i>{{ m.short }}</button>
 			</div>
@@ -58,7 +58,7 @@
 		<!-- The Play view's four machines down the side (upright: a row along the top), each its LED
 			 (on / off, as the rail's), its name and steps (a tap shows it on the pads), and Level -->
 		<aside v-if="play" class="pv-rack" role="radiogroup" aria-label="Machine">
-			<div v-for="m in ctx.railMachines" :key="m.id" class="pv-mcard" :class="{ on: ctx.machine === m.id, muted: m.muted }">
+			<div v-for="m in ctx.railMachines" :key="m.id" class="pv-mcard" :data-machine="m.id" :class="{ on: ctx.machine === m.id, muted: m.muted }">
 				<button type="button" class="pv-mled" role="switch" :class="{ lit: !m.muted }" :aria-checked="!m.muted ? 'true' : 'false'"
 					:aria-label="`${m.name} on`" @click="ctx.muteMachine(m.id)"><i aria-hidden="true"></i></button>
 				<button type="button" class="pv-mpick" role="radio" :aria-checked="ctx.machine === m.id ? 'true' : 'false'"

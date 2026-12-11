@@ -16,10 +16,10 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
 
 ## Themes and colours
 
-- Styling: Bootstrap 5 + custom SCSS in `src/assets/styles/`. There are three themes, selected
-  by a `theme-*` class on `<html>` (`useTheme.ts`, `THEMES`), each with a button: **Synthwave**
-  (the default), **Dark** and **Analog**, all dark. Keep the current look and feel unless a
-  change is requested.
+- Styling: Bootstrap 5 + custom SCSS in `src/assets/styles/`. There are four themes, selected
+  by a `theme-*` class on `<html>` (`useTheme.ts`, `THEMES`), each with a button in the gear:
+  **Synthwave** (the default), **Analog** and **Dark**, all dark, and **Sunrise** (item 55), the
+  light one. Keep the current look and feel unless a change is requested.
   - **Removed** (each in git history): **Sand** (PR 43–44, a matte warm-grey light theme) in
     PR 85; **Slate** (PR 44, a mid-tone blue-grey with teal accents) and the hidden **Light**
     theme (its button had been commented out) in PR 89, with every `.theme-slate` and
@@ -32,6 +32,57 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     screen, a wood-brown page and a copper wash.
   - **Dark** (its own page since PR 79): a near-black page and a cool grey-violet wash; until
     then it shared Synthwave's pink-to-violet ones, so it wasn't really dark.
+  - **Sunrise** (item 55, PR 174; the December plan's friendly theme, the kids question's
+    cheapest test): brighter, rounder, larger type. Its tokens are in `_themes.scss` (the
+    `$themes` map and a `.theme-sunrise` block) and `_hardware.scss` (white caps, and an
+    emerald LED, #066a43: the dark themes' mint, or the mockups' #10c17a, measures about 2 : 1
+    on white, this 6.7 : 1, and 5.6 on a cap that's down); the rest is in `_sunrise.scss`,
+    which says what each part does. The gear's buttons keep PR 92's order for the dark ones, Sunrise last.
+    - **The look**: cream plastic (#fffcf6 cards, #2b2541 ink) on a warm yellow page; white
+      silicone pads; light wells under the rows; light rubber Play, Roll a song and REC keys;
+      candy pedals. **Each machine in its colour**, from a `data-machine` attribute on the
+      root, the rail's rows, the Play view's cards and phone mode's machine keys: Synth sky
+      #7cc8ff, Bass sun #ffd257, Drums coral #ff8f7a, Drift mint #6fe0b4 (the rail's rows, the
+      Play view's cards, the Step Sequencer card's wash, and the shapes' fill on the screens).
+    - **The screens are paper**: white (#fffdf8) with a faint dot grid, every line in the ink,
+      the shapes filled with a wash of the machine's colour. All of them read `--scr-bg`,
+      `--scr-ink`, `--scr-line` and `--scr-shadow` through their own variables (`--sp-bg`,
+      `--lfo-lcd-bg`, `--mm-lcd-bg`, `--lcd-bg`, `--mr-lcd-bg`...); the views' canvases read
+      `--sp-spec` and `--sp-hit` (the spectrum's and the hit's colours, deeper and fainter)
+      and `--mr-light` (the spectrogram's light-screen colours, `spectrumColour(..., true)`)
+      when the theme changes. The Drums pads and Drift's plates are light too, lit in the
+      row's or chord's colour. A lit key on white is the LED's green on a pale tint of it, and
+      text the dark themes draw in a light shade (the drum names, the chosen octave, a pad's
+      number) is a deep shade of its colour; the LFO's amber is deeper (#e08e00). The muted
+      text (#5d5672) and the dim ink (0.74 of #2b2541) are as dark as they are so the captions
+      measure 4.5 : 1 (the browser tests' floor).
+    - **The type**: Recursive (Arrow Type, SIL Open Font Licence 1.1, no reserved name; the
+      licence ships as `public/fonts/Recursive-OFL.txt`), one variable file
+      (`src/assets/fonts/recursive-casual.woff2`, 65 kB, cut with fontTools from
+      `@fontsource-variable/recursive` to Latin, Casual at 1, Slant 0, Cursive 0.5, weight 400
+      to 800, keeping the Mono axis). Labels keep Mono on, so they stay monospace; titles turn
+      it off (sans, weight 800). It loads only in Sunrise (an `@font-face` is fetched when
+      something uses it) and the service worker keeps it for offline use. In the Full view no
+      text is under 10 px where there's room (the dark themes have about 170 pieces from 7.4
+      to 9.9 px; the pedals' switches stay at 9); the Play view's `--fs-*` sizes are a step
+      larger and its `--r-*` corners rounder.
+    - **Every card keeps its size**: the browser test measures the Full view's cards in
+      Sunrise against Synthwave, on each machine. Recursive's own line is taller than the
+      system monospace's (1.2 against Liberation Mono's 1.133, and Chromium rounds the ascent
+      and descent apart, so a 10 px label came out 13 px tall), so the `@font-face` gives it
+      Liberation Mono's line (`ascent-override` 83.25%, `descent-override` 30.03%,
+      `line-gap-override` 0%), and the labels the floor makes larger keep their old line
+      heights (in `_sunrise.scss`, "so no box grows"). Without them the rail grew 8 px and the
+      Step Sequencer card 7, on the Synth and Bass only, so switching machines moved things.
+    - **How it was picked**: round 1 had three looks: A Toy (cream plastic, navy screens), B
+      Candy (a bright mid-tone violet with white lettering) and C Blocks (A with each machine's
+      colour and sans titles). The maintainer picked C, but not the black behind the Drums pads
+      or the Sound page's graphs, so round 2 made them light three ways: C1 Paper (this one),
+      C2 Tinted (every screen and pad in the shown machine's pale colour: the most colour, and
+      the whole panel changed with the machine) and C3 Cartoon (thick ink outlines, solid
+      fills, big grips: busy on the Full view's small screens). The name came from eight
+      (Sunrise, Sprout, Primer, Sandbox, Doodle, Breeze, Spark, Toybox): beginner-friendly
+      without calling anyone a beginner, and a counterpart to Synthwave's sunset.
   - **One accent, one job** (PR 93, option A of two mockups; B removed only the gradients):
     the theme's accent is for what you press to make something: Generate, Save and the Random
     wave tile; the pink-to-cyan gradient was on Play only (until PR 149 made Play a rubber key,
@@ -75,8 +126,9 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     `--pt-noise-on` (the NOISE switch when on), `--pt-surface-3` (the NOISE switch when off;
     unset, so the fallback), `--pt-menu-caption` (captions in the ⋯
     menus). A new theme needs a button, its name in `THEMES`, a `$themes` entry, and the
-    blocks above. A light theme would need dark text in many places the dark themes take
-    for granted (Light had `.theme-light` rules for them before PR 89; see git history).
+    blocks above. A light theme needs dark text in many places the dark themes take for
+    granted: Sunrise's are in `_sunrise.scss`, by part (Light had `.theme-light` rules for
+    them before PR 89; see git history).
   - In a scoped `<style>`, write `.theme-analog .x` (Vue scopes the last part only, so the class
     on `<html>` still matches); `:global(.theme-analog) .x` drops the `.x`.
   - Browser tests check that those panels' captions and the pedals' names are readable in every theme, and

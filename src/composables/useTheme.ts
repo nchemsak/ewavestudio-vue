@@ -2,9 +2,10 @@
 import { ref, computed, watchEffect, onMounted } from 'vue';
 import { storageKey } from '../lib/storage/namespace';
 
-// Three themes (PR 89). 'sand' (PR 85), 'slate' and 'light' (PR 89) were removed (the
-// maintainer's call): a browser that had one saved opens in Synthwave, the default
-export const THEMES = ['dark', 'synthwave', 'analog'] as const;
+// Four themes: three dark ones (PR 89) and Sunrise, a light one (item 55, PR 174). 'sand'
+// (PR 85), 'slate' and 'light' (PR 89) were removed (the maintainer's call): a browser that had
+// one saved opens in Synthwave, the default
+export const THEMES = ['dark', 'synthwave', 'analog', 'sunrise'] as const;
 export type ThemeName = (typeof THEMES)[number];
 
 const THEME_KEY = storageKey('ui-theme');

@@ -35,7 +35,19 @@ $themes: (
         accent: 30,
         accent2: 46,
         accent3: 10,
-        chevron: #efe6d4)
+        chevron: #efe6d4),
+    /* Sunrise (item 55, PR 174): the light one, cream plastic with dark ink, the page a warm
+       yellow; the rest of it (its type, corners, screens and pads) is in _sunrise.scss */
+    sunrise: (bg: #f6f1e8,
+        panel: #fffcf6,
+        text: #2b2541,
+        muted: #5d5672,
+        surface1: #fffdf8,
+        surface2: #f4eee4,
+        accent: 330,
+        accent2: 195,
+        accent3: 260,
+        chevron: #2b2541)
 );
 
 /* Mixin to emit CSS custom properties for a theme class */
@@ -75,6 +87,13 @@ $themes: (
             --pt-tile-2: #1b1916;
             --pt-btn-border: hsl(var(--pt-accent) 78% 56%);
             --pt-btn-glow: hsl(var(--pt-accent) 90% 55% / 0.32);
+        }
+
+        @if $name ==sunrise {
+            --pt-tile-1: #ffffff;
+            --pt-tile-2: #f1ebe1;
+            --pt-btn-border: hsl(var(--pt-accent) 80% 55%);
+            --pt-btn-glow: hsl(var(--pt-accent) 90% 60% / 0.3);
         }
 
     }
@@ -150,6 +169,23 @@ $base: map.get($themes, synthwave);
     --pt-menu-caption: #b3a892;
 }
 
+/* Sunrise: light, so dark ink wherever the dark themes have white (header-fg, text-strong, the
+   hairlines); the page a warm yellow, the wash pink to lilac */
+.theme-sunrise {
+    color-scheme: light;
+    --pt-surface-3: #ebe4d8;
+    --pt-header-fg: #2b2541;
+    --pt-text-strong: #1e1933;
+    --pt-text-dim: rgb(43 37 65 / 0.74);
+    --pt-hairline: rgb(43 37 65 / 0.12);
+    --pt-inset: rgb(43 37 65 / 0.06);
+    --pt-page: radial-gradient(circle at 30% 10%, #fff4cf 0%, #ffe0a8 55%, #ffc98a 100%);
+    --pt-wash: radial-gradient(circle at center, #ffd1e6 0%, #e2c6ff 75%, #c9b8f5 100%);
+    --pt-wash-ink: #2b2541;
+    --pt-menu-caption: #5d5672;
+    --pt-noise-on: #c03bd6;
+}
+
 /* Dark: truly dark, a near-black page and a cool grey-violet wash (it shared Synthwave's pink
    to violet ones until PR 79) */
 .theme-dark {
@@ -191,6 +227,14 @@ $base: map.get($themes, synthwave);
     .drive-pedal { --pedal-hi: #d3be6a; --pedal-lo: #b39538; }
     .reverb-pedal { --pedal-hi: #aaa59c; --pedal-lo: #817a6e; }
     .tape-pedal { --pedal-hi: #9fb59c; --pedal-lo: #718c75; }
+}
+
+/* Sunrise: candy */
+.theme-sunrise {
+    .delay-pedal { --pedal-hi: #ff9d8a; --pedal-lo: #ff7396; }
+    .drive-pedal { --pedal-hi: #ffe066; --pedal-lo: #ffbf3c; }
+    .reverb-pedal { --pedal-hi: #cdbcff; --pedal-lo: #a58df2; }
+    .tape-pedal { --pedal-hi: #93f0d6; --pedal-lo: #4fd3b8; }
 }
 
 .theme-analog {

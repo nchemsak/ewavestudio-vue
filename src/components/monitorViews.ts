@@ -222,6 +222,7 @@ export function startSpectrogram(canvas: HTMLCanvasElement, analyser: AnalyserNo
 	let ink = '';
 	let theme = -1;
 	let nowBg = '';
+	let light = false;
 	let column = 0; // columns scrolled, so the graticule's dots keep their places
 	let owed = 0; // columns of scrolling due (the time since the last tick, in columns)
 	let scrolling = false;
@@ -255,6 +256,8 @@ export function startSpectrogram(canvas: HTMLCanvasElement, analyser: AnalyserNo
 		if (themeChanged) {
 			bg = nowBg;
 			ink = cssVar(canvas, '--mr-ink', '#c7d6ff');
+			light = cssVar(canvas, '--mr-light', '0') === '1'; // a light screen's colours (Sunrise)
+			colours.clear();
 			blank(0, W, H);
 			if (!active()) return false;
 		} else if (canvas.width > before) {
@@ -285,7 +288,7 @@ export function startSpectrogram(canvas: HTMLCanvasElement, analyser: AnalyserNo
 			const level = Math.min(255, Math.round((v * 1.4) / 8) * 8);
 			const key = `${Math.round(hz)}|${level}`;
 			let c = colours.get(key);
-			if (!c) { c = spectrumColour(hz, level); colours.set(key, c); }
+			if (!c) { c = spectrumColour(hz, level, light); colours.set(key, c); }
 			ctx!.fillStyle = c;
 			ctx!.fillRect(x, y, n, 1);
 		}

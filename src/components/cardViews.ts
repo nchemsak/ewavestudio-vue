@@ -9,7 +9,7 @@ import { padHue } from '../lib/padColour';
 import { xFreq, ENV_MAX_MS } from '../lib/shapeViews';
 import { bandLevel, holdPeaks } from './spectrumView';
 import { hitColumns, type HitPicture } from './hitView';
-import { everyViewFrame, watchOnScreen } from '../lib/viewClock';
+import { everyViewFrame, watchOnScreen, themeVersion } from '../lib/viewClock';
 
 // What the views read: the fine analyser (liveEngine.ts, 8192 points behind a 10 Hz
 // high-pass) and whether anything sounds (playing, or a note in the last moment)
@@ -85,10 +85,14 @@ export function startSpectrumUnderlay(canvas: HTMLCanvasElement, source: ViewSou
 	let bins: Uint8Array<ArrayBuffer> | null = null;
 	let held = new Float32Array(0);
 	let lit = false;
+	// The columns' saturation, lightness and alpha: --sp-spec, read on a theme change (Sunrise's
+	// light screens want them deeper and fainter: _sunrise.scss)
+	let theme = -1, spec = '80% 62% / 0.4';
 
 	// False at rest (faded out) or out of sight
 	function draw(_now: number, ms: number): boolean | void {
 		if (!screen.on()) return false;
+		if (theme !== themeVersion()) { theme = themeVersion(); spec = (getComputedStyle(canvas).getPropertyValue('--sp-spec') || '80% 62% / 0.4').trim(); }
 		const dt = Math.min(0.1, ms / 1000);
 		const active = source.active();
 		if (!active && !lit) return false;
@@ -108,7 +112,7 @@ export function startSpectrumUnderlay(canvas: HTMLCanvasElement, source: ViewSou
 			if (h < 0.5) continue;
 			lit = true;
 			const hz = xFreq(c + 0.5, cols);
-			ctx!.fillStyle = `hsl(${padHue(hz)} 80% 62% / 0.4)`;
+			ctx!.fillStyle = `hsl(${padHue(hz)} ${spec})`;
 			ctx!.fillRect(c, H - h, 1, h);
 		}
 	}
@@ -127,7 +131,8 @@ export function drawHitUnderlay(canvas: HTMLCanvasElement, hit: HitPicture | nul
 	if (!hit) return;
 	const cols = Math.max(1, Math.round(W));
 	const heights = hitHeights(hit, cols);
-	ctx.fillStyle = `hsl(${padHue(hit.hz)} 80% 62% / 0.38)`;
+	// --sp-hit, as --sp-spec above (drawn only when a hit is kept, so read each time)
+	ctx.fillStyle = `hsl(${padHue(hit.hz)} ${(getComputedStyle(canvas).getPropertyValue('--sp-hit') || '80% 62% / 0.38').trim()})`;
 	const span = H * (1 - topShare);
 	for (let c = 0; c < cols; c++) {
 		const h = heights[c] * span;
