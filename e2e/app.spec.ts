@@ -4314,8 +4314,8 @@ test('PR 79: the pedals and the screen\'s keys follow the theme, the pedals\' na
 test('PR 89: three themes; a browser that had Sand, Slate or Light saved opens in Synthwave', async ({ page }) => {
 	await openSettings(page);
 	const themes = page.getByRole('group', { name: 'Theme' }).getByRole('button');
-	// Lightest to darkest since PR 92
-	await expect(themes).toHaveText(['Synthwave', 'Analog', 'Dark']);
+	// Lightest to darkest since PR 92; item 55's friendly theme a fourth (its name still to choose)
+	await expect(themes).toHaveText(['Synthwave', 'Analog', 'Dark', 'Friendly']);
 	for (const gone of ['sand', 'slate', 'light']) {
 		await page.evaluate((t) => localStorage.setItem('ewave-studio2:ui-theme', t), gone);
 		await page.reload();
