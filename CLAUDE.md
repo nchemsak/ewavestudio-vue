@@ -52,7 +52,7 @@ They moved there word for word in PR 164; nothing was dropped.
 | File | Its sections | Read it before changing |
 |---|---|---|
 | docs/architecture.md | What the app is; Architecture | (the full file map) |
-| docs/checks.md | Commands | tests, the Checks, the build, dependencies |
+| docs/checks.md | Commands; Cross-browser checklist | tests, the Checks, the build, dependencies, a browser |
 | docs/deploy.md | Deploy (automatic, to /studio2/); Install as an app (PWA); Testing a PR | the workflows, the service worker, the manifest |
 | docs/engine.md | Audio engine (live), in `src/audio/liveEngine.ts` | `src/audio/`, a note, the LFO, the limiter, the export engine |
 | docs/synth.md | The shape cards; The pads (PR 127, the plan's item 9); The Synth's rows (Accent, Slide, Noise); Pad settings (the ⋮ popover); The Noise card's pad buttons; Sample a sound; LFO visualizer; Pad and spectrogram colours | the Synth's cards, pads and rows |

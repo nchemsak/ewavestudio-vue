@@ -100,3 +100,51 @@ Sass deprecation warnings from Bootstrap's own SCSS are silenced in `vite.config
 from our other SCSS still show, so a clean build prints none. In our SCSS, use the `sass:`
 modules (`@use "sass:color"` and `color.mix()`, `map.get()`), not the global functions
 (`mix()`, `map-get()`), which Dart Sass deprecates.
+
+## Cross-browser checklist
+
+(Item 56.) The browser tests run in Chromium only; Claude's cloud sessions have no other
+browser and no device, so this list is the maintainer's, by hand, before the launch and after a
+change that touches sound, saving, installing or the layout. About ten minutes a browser. Note
+what failed (a screenshot, the browser's version) in a PR or an issue; a fix gets a browser test
+where Chromium can show it.
+
+Each browser, on https://www.ephemeralwave.com/studio2/ (a private window, so it starts as a
+first visit):
+1. **It opens on a starter beat** (the first visit), in the view the device should get: Full on
+   a computer, Simple (the Play view) on a tablet, phone mode on a phone held sideways, and "Turn
+   your phone" held upright.
+2. **Play** sounds at once, in time, with no clicks; Stop stops. On an iPhone, with the silent
+   switch on: still heard (item 48's Audio Session).
+3. **Roll a song**: every machine plays something, the transport's display counts the bars.
+4. **A pad** turned on and off; a Synth sound preset and a Drums kit; Generate.
+5. **Undo and Redo** (the top bar's, and Ctrl/⌘ Z on a keyboard).
+6. **Save**, reload: the project reopens. File → Share link…: the link opens in another tab (or
+   another browser) as an unsaved copy.
+7. **Export audio**: the mix, then stems; the files download and play.
+8. **Record a take** (REC, then Play, then Stop): a WAV downloads. Greyed out where there's no
+   AudioWorklet (expected nowhere listed here).
+9. **The Sample strip's Record**: the browser asks for the microphone; the sound lands on the
+   pads.
+10. **Themes**: Sunrise and Synthwave look right (the gear, or the ☰ menu's foot).
+11. **About** (the "?" key or the ☰ menu): it opens and closes; Copy copies the address; the
+    Support link opens Ko-fi in a new tab.
+12. **Install**, where the browser has it (below), and open the installed app; turn off the
+    network and reopen it: it still opens and plays.
+13. **MIDI**, where the browser has it and a controller is at hand: the gear's MIDI picks it;
+    notes play the pads.
+
+What each one differs in (from the code's own feature checks; correct it here if a browser
+changes):
+
+| Browser | Install | MIDI | Watch for |
+|---|---|---|---|
+| Chrome (Windows, Mac) | File → Install app…, or the address bar's button | yes | the reference: the browser tests' engine |
+| Edge (Windows) | File → Install app…, or the address bar's button | yes | as Chrome |
+| Firefox (Windows, Mac) | none (no install prompt) | asks for a site permission first | layout and fonts, the limiter's and pedals' sound, export speed |
+| Safari on a Mac | Safari's File → Add to Dock (Safari 17+) | none | audio starting on the first tap, the rail's scope, downloads |
+| Safari on an iPad | Share → Add to Home Screen | none | the Play view at both orientations, the silent switch, a keyboard attached |
+| Safari on an iPhone | Share → Add to Home Screen | none | phone mode at 568 × 320 to 844 × 390 with nothing scrolling, the silent switch |
+| Chrome on Android | File → Install app…, or the browser's menu | yes (with a USB controller) | phone mode, the back gesture, audio after the screen locks |
+
+Last run: not yet (the maintainer's, before the launch).
