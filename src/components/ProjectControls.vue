@@ -52,6 +52,8 @@
                     <ThemeToggle />
                     <!-- Only while the browser offers it -->
                     <button v-if="pwa.state.canInstall" class="pc-pm-install" @click="installApp">Install app…</button>
+                    <!-- MOCK56: the About panel -->
+                    <button v-if="props.about" class="pc-pm-install" @click="emit('about')">About &amp; help</button>
                 </div>
             </div>
 
@@ -270,10 +272,11 @@ const lastSavedHash = ref<string>('');
 const lastSavedName = ref<string>('');
 
 // `menu`: phone mode's ☰ menu instead of the top bar (the plan's item 22), open while `menuOpen`
-const props = defineProps<{ exporting?: boolean; canUndo?: boolean; canRedo?: boolean; menu?: boolean; menuOpen?: boolean; play?: boolean }>();
+const props = defineProps<{ exporting?: boolean; canUndo?: boolean; canRedo?: boolean; menu?: boolean; menuOpen?: boolean; play?: boolean; about?: boolean }>();
 const emit = defineEmits<{
     (e: 'export-audio'): void; (e: 'undo'): void; (e: 'redo'): void;
     (e: 'close'): void; (e: 'desktop'): void; (e: 'reset', sound: boolean): void;
+    (e: 'about'): void; // MOCK56
 }>();
 
 // The phone's menu: the list of projects fresh each time it opens, and Reset's question gone
@@ -896,7 +899,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
 .pc-pm-foot :deep(.pt-btn-group) {
     flex: 1;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
 }
 
