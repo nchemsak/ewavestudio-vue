@@ -3516,9 +3516,9 @@ function chooseSlot(to: number, now = false) {
 }
 
 // Copy pressed twice reads Evolve (item 63): the slot clicked gets the pattern showing with six
-// small changes (evolveSlot() in parts.ts: a note moved along the scale, a hit moved or added, a
-// ghost, a ratchet, a bass note an octave up, a hat or kick added...), and is loaded at once, as
-// a copy is
+// small changes (evolveSlot() in parts.ts: a note moved along the scale, a hit moved, added or
+// taken away, a repeat, a bass note to its octave or fifth, a hat, a kick or a ghost snare added),
+// and is loaded at once, as a copy is
 function copySlotTo(to: number) {
 	const evolving = copyEvolve.value;
 	copyArmed.value = false;

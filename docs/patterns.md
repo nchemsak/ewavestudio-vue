@@ -50,7 +50,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   once, as a copy is. A third press, Esc or a click elsewhere puts Copy back up. Drift's Pulse,
   and a machine with nothing on, are copied as they are. One undo step. The cap is 60 px wide
   either way (`min-width`), so the row doesn't move when it reads Evolve; at 820 px the slots'
-  caps are about 27 px (31 before). Picked from the audition page's Evolve clips (1, 3 and 6
+  caps are 26 px (31 before). Picked from the audition page's Evolve clips (1, 3 and 6
   changes: the maintainer's pick, 6) and two mockups (an Evolve cap beside Copy squeezed the
   slots to 15 px at 820 px). The Maybe "Evolve" (a change at each bar line, docs/plan.md) stays
   a Maybe.

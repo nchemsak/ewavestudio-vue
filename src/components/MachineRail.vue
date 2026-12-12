@@ -296,7 +296,7 @@ function pressCopy() {
 }
 const copyTitle = computed(() => {
     const a = props.slots[props.currentSlot]?.name;
-    if (!props.copyArmed) return `Copy ${a} (twice: Evolve ${a}, a variation)`;
+    if (!props.copyArmed) return `Copy ${a}`;
     return props.copyEvolve ? 'Evolve to… (Esc: cancel)' : 'Copy to… (again: Evolve; Esc: cancel)';
 });
 
@@ -743,7 +743,6 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
-
 
 /* The Song dice (the plan's item 35): the die, as tall as the caps; it sinks a pixel when pressed */
 .mr-dice {
