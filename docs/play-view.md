@@ -26,6 +26,10 @@ files.
     there). The choice is remembered on the device (`localStorage` `view`, through
     `storageKey()`: `simple` or `full`). The counter counts each view a visit showed
     (`view/simple`, `view/full`, `view/phone`; see "Analytics").
+  - **It opens in Sunrise**, the light theme (item 66), on a tablet or a computer, until
+    another is picked in the ☰ menu (all four are offered there). The pick is the Simple view's
+    own (`ui-theme-simple`), so Simple | Full switches the look too: the Full view keeps its
+    dark one (docs/conventions.md, "A theme per view").
   - Never on a phone, whichever way it's held: phone mode is its small sibling. A phone keeps
     phone mode, or the desktop view it chose (File → Phone view), whatever `view` says, and
     its desktop view has no Simple | Full.

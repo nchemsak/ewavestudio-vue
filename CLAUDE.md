@@ -245,6 +245,8 @@ src/lib/                 Pure logic, unit-tested
   noise/, lfoVisual.ts, lfoPlot.ts, shapeViews.ts, padColour.ts, bassView.ts, driftView.ts,
   tapTempo.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts, random.ts, meter.ts,
   analytics.ts           The counter: count(), once a visit (docs/conventions.md, "Analytics")
+  themes.ts              The themes each view offers and opens in (docs/conventions.md,
+                         "A theme per view")
   viewClock.ts           The views' clock: what moves with the sound draws 30 times a second,
                          not out of sight, nothing at rest (docs/rail.md, "The views' clock")
 src/stores/projectStore.ts  Pinia store: the open project's id, name and snapshot
