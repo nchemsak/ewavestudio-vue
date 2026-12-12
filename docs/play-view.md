@@ -22,8 +22,14 @@ files.
   three (A the picture alone, its name only for a screen reader; C an ink drawing on white), the
   rows A of three (B today's strips with each key a raised cap and its word, "› ACC"; C three
   buttons under every pad and no switch, 48 small buttons), the cap A of two (B 1720 × 1080). A
-  second round drew the pictures four ways: [STYLE]. The mockups were removed when they were
-  built.
+  second round drew the pictures four ways (B's sticker in the machine's colour, D in the
+  instruments' own colours, E a toy, F soft, without outlines); the maintainer liked D's colours
+  and asked for other pictures, so a third drew three more for each machine (the Synth a modular
+  synth and its cables, a keytar, a synth with a wave on its screen; Bass an amp, a double bass,
+  a bass and its amp; Drums a drum and its sticks, a drum machine's pads, bongos; Drift a harp,
+  an accordion, a violin on a cloud) and five more styles (flat, glossy, crayon, pixel, faces).
+  Picked: the synth with the wave, the bass guitar, the kit, and the violin given the cloud (no
+  notes), outlined in D's colours. The mockups were removed when they were built.
 - **When it shows** (`usePlayView.ts`):
   - A tablet opens in it, a computer in the **Full view** (the whole synth). A tablet is a touch
     screen more than 500 px each way (`TABLET`: `pointer: coarse`, `min-width` and `min-height`
@@ -63,8 +69,10 @@ files.
     step each, as the rail's. Until item 60 the card was its name over its 16 steps in its notes'
     colours, the LED beside them.
   - **The pictures** (`MachinePicture.vue`, item 60): our own drawings, one SVG each (120 × 80,
-    no image files): the Synth a keyboard, Bass a bass guitar, Drums a drum kit, Drift a violin
-    and its bow. [STYLE] Only to look at (`aria-hidden`): the card's name is what a screen reader
+    no image files): the Synth a synth with a wave on its screen, four coloured knobs and a short
+    keyboard; Bass a cherry-red bass guitar; Drums a blue kit with brass cymbals; Drift a wooden
+    violin and its bow over a cloud (Drift drifts). Each in the instrument's own colours,
+    outlined in the ink, whatever the theme: the card's colour says which machine. Only to look at (`aria-hidden`): the card's name is what a screen reader
     says. In the dark themes each has a thin white edge (two white `drop-shadow`s), so its ink
     outline and stands show on a dark card. A muted machine's picture fades (45 %, greyed).
     Sideways under 700 px tall (960 × 600) the picture sits beside its name, 38 px tall; over it,
