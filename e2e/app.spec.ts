@@ -458,15 +458,37 @@ test('item 59: the Synth\'s Sounds dice sometimes gives the pads a mix of waves,
 	await expect(pads(page)).toHaveCount(16);
 	const tile = page.locator('.rw-cell .rw-tile');
 	const dice = soundsBox(page).getByRole('button', { name: 'Random Synth sound' });
-	let mixed = 0, one = 0;
+	// The sound as the knobs show it
+	const knobs = () => page.locator('[role="slider"]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-valuenow')).join());
+	let mixed = 0, one = 0, undone = false;
+	let before = await knobs(), wasMixed = false;
 	for (let i = 0; i < 20; i++) {
 		await dice.click();
 		await expect(shown(soundsBox(page))).toHaveText('Rolled');
+		// Until the undo is tried, each roll is recorded before the next (the history waits for
+		// changes to settle, so quick rolls would be one step)
+		if (!undone) await page.waitForTimeout(SETTLED);
 		await page.evaluate(() => new Promise(requestAnimationFrame));
-		if (await tile.evaluate((e) => e.classList.contains('is-mixed'))) mixed++; else one++;
+		const isMixed = await tile.evaluate((e) => e.classList.contains('is-mixed'));
+		if (isMixed) mixed++; else one++;
+		// The first mix after one wave: still one undo step, the sound and the waves together
+		if (isMixed && !wasMixed && !undone) {
+			undone = true;
+			const after = await knobs();
+			await page.locator('body').click({ position: { x: 5, y: 5 } });
+			await page.keyboard.press('Control+z');
+			await expect(tile).not.toHaveClass(/is-mixed/);
+			await expect.poll(knobs).toBe(before);
+			await page.keyboard.press('Control+y');
+			await expect(tile).toHaveClass(/is-mixed/);
+			await expect.poll(knobs).toBe(after);
+		}
+		wasMixed = isMixed;
+		before = await knobs();
 	}
 	expect(mixed, 'rolls with a mix').toBeGreaterThan(0);
 	expect(one, 'rolls with one wave').toBeGreaterThan(mixed);
+	expect(undone, 'a mixed roll undone').toBe(true);
 });
 
 // 5: Drift's Particle knob over Fine | Drops (item 52 put it among the knobs beside the screen,
@@ -4879,7 +4901,8 @@ test('the dice rolls a new sound, keeps the pattern, names it Rolled, and undo g
 	await expect(lit).toHaveText('Keys');
 	const kick = await projectData();
 
-	// Three rolls: three new sounds, each on every pad, the pattern untouched, "Rolled" named
+	// Three rolls: three new sounds, each on every pad (or, about one roll in four since item 59,
+	// a mix of the waves ticked, which the Random tile says), the pattern untouched, "Rolled" named
 	const seen = new Set([sound(kick)]);
 	for (let i = 0; i < 3; i++) {
 		await dice.click();
@@ -4888,7 +4911,9 @@ test('the dice rolls a new sound, keeps the pattern, names it Rolled, and undo g
 		const data = await projectData();
 		seen.add(sound(data));
 		expect(pattern(data)).toEqual(pattern(kick));
-		expect(new Set(data.instruments.find((l: any) => l.name === 'synth-voice').waveforms)).toEqual(new Set([data.selectedWaveform]));
+		const waves = new Set(data.instruments.find((l: any) => l.name === 'synth-voice').waveforms);
+		if (waves.size > 1) await expect(page.locator('.rw-cell .rw-tile')).toHaveClass(/is-mixed/);
+		else expect(waves).toEqual(new Set([data.selectedWaveform]));
 	}
 	expect(seen.size).toBe(4);
 
