@@ -60,6 +60,22 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
       root, the rail's rows, the Play view's cards and phone mode's machine keys: Synth sky
       #7cc8ff, Bass sun #ffd257, Drums coral #ff8f7a, Drift mint #6fe0b4 (the rail's rows, the
       Play view's cards, the Step Sequencer card's wash, and the shapes' fill on the screens).
+    - **The Simple view's and phone mode's pads are keys at any level** (item 66, option B of
+      three mockups at an iPad's sizes, "the tinted cap"; A framed every pad in the ink, C filled
+      a lit one wholly in its colour, its shade rising with the level, no fill). The maintainer:
+      "when the volume is turned down from 100%, the pad just fades into the background color
+      and disappears. If being used on an iPad, it would need to look more like a button,
+      regardless of the volume level". A lit pad had been white with its level rising inside
+      in its colour, so a soft step (Ramp's first, a ghost) was white on the light page. Now
+      every pad (`.pl-pad`, the Drums' `.pl-dcell`) has a 2 px frame (the ink at 24 %) and a
+      deeper lip (#a194b9); a lit one's whole face is a pale tint of its colour (`--h`), framed
+      and on a lip in a deep shade of it, the level still rising inside in the full colour, and
+      its note keeps a dark shadow to read on the pale face. Held, a pad sinks onto its lip;
+      the playing step keeps its glow. The frame takes no room (border-box), so every pad keeps
+      its size, checked against the build before at 1180 × 820, 820 × 1180, 1366 × 1024 and the
+      four phone sizes, nothing scrolling. The Full view's pads (`.dp-cell`, the desktop's) are
+      as they were: Sunrise isn't offered there. A browser test holds a pad to 5 % and checks
+      its frame, face and lip are in its colour, not the white of one that's off.
     - **The screens are paper**: white (#fffdf8) with a faint dot grid, every line in the ink,
       the shapes filled with a wash of the machine's colour. All of them read `--scr-bg`,
       `--scr-ink`, `--scr-line` and `--scr-shadow` through their own variables (`--sp-bg`,

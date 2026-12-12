@@ -189,3 +189,6 @@ files.
     shadows for `--e-*`, and light colours (`--c-panel` #fffcf6, `--c-well` #f0eaf4, `--c-key`
     white, `--c-text` #2b2541, `--c-muted` #5d5672); each machine's card in its colour
     (docs/conventions.md, "Themes and colours"). The Play view's layout fits it unchanged.
+    Since item 66 the Simple view opens in it, and its pads are framed keys, a lit one tinted
+    in its colour at any level (docs/conventions.md, "The Simple view's and phone mode's pads
+    are keys at any level").

@@ -9323,6 +9323,54 @@ test.describe('The Play view', () => {
 		expect(await pvPads(page).nth(2).locator('.pl-num').evaluate((el) => getComputedStyle(el).color)).toBe('rgba(43, 37, 65, 0.7)');
 	});
 
+	// Item 66 (option B of three, the tinted cap): in Sunrise a pad looks like a key at any level.
+	// A lit pad was white with its level rising inside, so a soft step was white on the light page,
+	// hardly told from one that's off
+	test('item 66: in Sunrise a soft pad is still a key: framed and tinted in its colour, told from one that\'s off', async ({ page }) => {
+		await expect(page.locator('html')).toHaveClass(/theme-sunrise/);
+		const pad = (i: number) => pvPads(page).nth(i);
+		for (const [i, want] of [[2, 'true'], [3, 'false']] as const) {
+			if ((await pad(i).getAttribute('aria-pressed')) !== want) await pad(i).click();
+			await expect(pad(i)).toHaveAttribute('aria-pressed', want);
+		}
+		// Step 3 as soft as it goes (its sheet: held)
+		const box = (await pad(2).boundingBox())!;
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		await page.mouse.down();
+		await page.waitForTimeout(600);
+		await page.mouse.up();
+		const sheet = page.getByRole('dialog', { name: 'Step 3' });
+		await sheet.getByLabel('Velocity').fill('0.05');
+		await sheet.getByRole('button', { name: 'Done' }).click();
+		await expect(pad(2)).toHaveAttribute('style', /--v: 5%/);
+		await page.mouse.move(0, 0);
+		const look = (i: number) => pad(i).evaluate((el) => {
+			const s = getComputedStyle(el);
+			const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+			const [r, g, b] = rgb(s.borderTopColor);
+			return { width: s.borderTopWidth, edge: s.borderTopColor, colourful: Math.max(r, g, b) - Math.min(r, g, b), face: s.backgroundImage, lip: s.boxShadow.split(') 0px 4px 0px')[0] };
+		});
+		const off = await look(3), soft = await look(2);
+		// Every pad framed, on a lip
+		expect(off.width).toBe('2px');
+		expect(soft.width).toBe('2px');
+		expect(off.lip).toContain('161, 148, 185');
+		// The soft one framed, faced and on a lip in its colour, not white as the one off
+		expect(soft.edge).not.toBe(off.edge);
+		expect(soft.colourful).toBeGreaterThan(80);
+		expect(soft.face).not.toBe(off.face);
+		expect(soft.lip).not.toBe(off.lip);
+		// The Drums pads the same
+		await page.getByRole('radiogroup', { name: 'Machine' }).getByRole('radio', { name: 'Drums', exact: true }).click();
+		const cell = page.locator('.pv .pl-dcell');
+		const edges = await cell.evaluateAll((els) => els.map((e) => [e.classList.contains('on'), getComputedStyle(e).borderTopColor, getComputedStyle(e).borderTopWidth]));
+		for (const [, , w] of edges) expect(w).toBe('2px');
+		expect(new Set(edges.filter(([on]) => !on).map(([, c]) => c))).toEqual(new Set(['rgba(43, 37, 65, 0.24)']));
+		if (!edges.some(([on]) => on)) await cell.first().click();
+		const lit = await page.locator('.pv .pl-dcell.on').first().evaluate((e) => getComputedStyle(e).borderTopColor);
+		expect(lit).not.toBe('rgba(43, 37, 65, 0.24)');
+	});
+
 	// Item 59, 4d: the pages' tabs with Mod and Key last; a page with nothing for the machine shown
 	// is hidden (greyed out since item 24), and as they're last no other tab moves
 	test('item 59: the tabs are Pads, Sound, FX, Key, Mod; one with nothing for the machine is hidden, no tab moving', async ({ page }) => {
