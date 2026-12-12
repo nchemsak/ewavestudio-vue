@@ -64,7 +64,7 @@
 				<button type="button" class="pv-mled" role="switch" :class="{ lit: !m.muted }" :aria-checked="!m.muted ? 'true' : 'false'"
 					:aria-label="`${m.name} on`" @click="ctx.muteMachine(m.id)"><i aria-hidden="true"></i></button>
 				<button type="button" class="pv-mpick" role="radio" :aria-checked="ctx.machine === m.id ? 'true' : 'false'"
-					@click="ctx.machine = m.id"><MachinePicture class="pv-mpic" :machine="m.id" :look="pictureLook" /><b>{{ m.name }}</b></button>
+					@click="ctx.machine = m.id"><MachinePicture class="pv-mpic" :machine="m.id" :look="pictureLook" :pic="pictureNo(m.id)" /><b>{{ m.name }}</b></button>
 				<input type="range" class="pl-fader pv-mlevel" min="0" max="1" step="0.01" :value="m.level"
 					:aria-label="`${m.name} level`" @input="ctx.setMachineLevel(m.id, +($event.target as HTMLInputElement).value)" />
 			</div>
@@ -571,9 +571,11 @@ const bassCarried = computed(() => {
 // Each pad's place: two rows of 8 beside the switch, each over its strip; the Play view's four
 // rows of 4, a beat a row (item 51)
 const padCols = computed(() => (props.play ? 4 : 8));
-// MOCK60 START: the drawings' style until the maintainer picks one (?mock60p=b|d|e|f: b a
-// sticker, d the instruments' own colours, e a toy, f no outlines)
-const pictureLook = ({ d: 'real', e: 'toy', f: 'soft' } as Record<string, string>)[new URLSearchParams(location.search).get('mock60p') ?? ''] ?? 'sticker';
+// MOCK60 START: round 3: the drawings' style and picture until the maintainer picks
+// (?mock60p=outline|flat|glossy|crayon|pixel|faces, ?mock60pic=1111: a digit of 1–4 per machine)
+const mockQ = new URLSearchParams(location.search);
+const pictureLook = mockQ.get('mock60p') || 'outline';
+const pictureNo = (id: string) => +((mockQ.get('mock60pic') || '1111')[['rhythm', 'bass', 'drums', 'drift'].indexOf(id)] || 1);
 // MOCK60 END
 // The Play view's brush (item 60, option A of three, the maintainer's 4b: "it would seem that
 // you'd click one of those and then touch a pad"): Notes, or one of the rows picked beside the
