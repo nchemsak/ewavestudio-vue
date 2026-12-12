@@ -256,9 +256,6 @@ html.theme-sunrise {
         --c-muted: #5d5672;
     }
 
-    .pv-msteps i:not(.on) { background: rgb(43 37 65 / 0.08); }
-    .pv-msteps i.beat:not(.on) { background: rgb(43 37 65 / 0.16); }
-
     /* The pads look like keys at any level (item 66, option B of three, "the tinted cap"; A
        framed them in the ink, C filled a lit one wholly in its colour). Until then a lit pad was
        white with its level rising inside, so a soft step (Ramp's first, a ghost) was white on

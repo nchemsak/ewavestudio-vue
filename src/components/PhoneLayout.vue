@@ -56,18 +56,15 @@
 			<button type="button" class="pl-icon" aria-label="Redo" title="Redo" :disabled="!ctx.canRedo" @click="ctx.redo()">↷</button>
 		</header>
 
-		<!-- The Play view's four machines down the side (upright: a row along the top), each its LED
-			 (on / off, as the rail's), its name and steps (a tap shows it on the pads), and Level -->
+		<!-- The Play view's four machines down the side (upright: a row along the top), each its
+			 picture over its name (a tap shows it on the pads; item 60), its LED (on / off, as the
+			 rail's) and Level -->
 		<aside v-if="play" class="pv-rack" role="radiogroup" aria-label="Machine">
 			<div v-for="m in ctx.railMachines" :key="m.id" class="pv-mcard" :data-machine="m.id" :class="{ on: ctx.machine === m.id, muted: m.muted }">
 				<button type="button" class="pv-mled" role="switch" :class="{ lit: !m.muted }" :aria-checked="!m.muted ? 'true' : 'false'"
 					:aria-label="`${m.name} on`" @click="ctx.muteMachine(m.id)"><i aria-hidden="true"></i></button>
 				<button type="button" class="pv-mpick" role="radio" :aria-checked="ctx.machine === m.id ? 'true' : 'false'"
-					@click="ctx.machine = m.id"><b>{{ m.name }}</b>
-					<span class="pv-msteps" aria-hidden="true">
-						<i v-for="(h, i) in machineMinis(m)" :key="i" :class="{ on: h !== null, beat: i % 4 === 0 }" :style="h !== null ? { '--h': h } : undefined"></i>
-					</span>
-				</button>
+					@click="ctx.machine = m.id"><MachinePicture class="pv-mpic" :machine="m.id" /><b>{{ m.name }}</b></button>
 				<input type="range" class="pl-fader pv-mlevel" min="0" max="1" step="0.01" :value="m.level"
 					:aria-label="`${m.name} level`" @input="ctx.setMachineLevel(m.id, +($event.target as HTMLInputElement).value)" />
 			</div>
@@ -114,11 +111,18 @@
 					 the left side picks one of the machine's rows (Accent, Slide, and Noise or Tie), shown as
 					 a strip under each row of 8 pads (StepStrips, the desktop's), a finger drawn along it
 					 painting it; the pads show all of them as marks: › an accent, ⤳ a slide, ═ a tie, specks
-					 for noise -->
+					 for noise. The Play view's switch is a brush instead (item 60, option A of three): Notes
+					 or a row, then the pads tapped; no strips -->
 				<div v-else class="pl-pads" role="group" aria-label="Steps" @pointermove="padMove">
-					<div class="pl-lanes" role="radiogroup" :aria-label="bass ? 'Bass rows' : 'Synth rows'">
-						<button v-for="l in rowKeys" :key="l.id" type="button" role="radio" class="pl-lane" :class="[l.kind, { on: rowShown === l.id }]"
-							:aria-checked="rowShown === l.id ? 'true' : 'false'" :aria-label="l.label" @click="rowPick = l.id">
+					<div class="pl-lanes" role="radiogroup" :aria-label="play ? 'Brush' : bass ? 'Bass rows' : 'Synth rows'">
+						<!-- The brush: Notes first (a tap turns a pad on or off), then the rows (a tap sets the row on the pad) -->
+						<button v-if="play" type="button" role="radio" class="pl-lane pl-lnotes" :class="{ on: !brushRow }"
+							:aria-checked="!brushRow ? 'true' : 'false'" aria-label="Notes" @click="brush = 'notes'">
+							<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="1.5" y="1.5" width="11" height="11" rx="3" /></svg>
+							<span>NOTES</span>
+						</button>
+						<button v-for="l in rowKeys" :key="l.id" type="button" role="radio" class="pl-lane" :class="[l.kind, { on: laneOn(l.id) }]"
+							:aria-checked="laneOn(l.id) ? 'true' : 'false'" :aria-label="l.label" @click="pickLane(l.id)">
 							<svg v-if="l.kind === 'accent'" viewBox="0 0 12 10" aria-hidden="true"><path d="M2 1 L10 5 L2 9" /></svg>
 							<svg v-else-if="l.kind === 'slide'" viewBox="0 0 24 12" aria-hidden="true"><path d="M2 10 C 9 10, 13 3, 20 3" /><path d="M16 0 L21 3 L16 6" /></svg>
 							<svg v-else-if="l.kind === 'tie'" viewBox="0 0 24 12" aria-hidden="true"><path class="thick" d="M3 6 L21 6" /></svg>
@@ -128,10 +132,10 @@
 					</div>
 					<button v-for="(on, i) in (lane.steps as boolean[])" :key="i" type="button" class="pl-pad"
 						:class="{ on, beat: i % 4 === 0, now: ctx.isPlaying && i === ctx.currentStep }"
-						:aria-pressed="!!on" :aria-label="padLabel(i)" :data-i="i"
+						:aria-pressed="isOn(-1, i)" :aria-label="padLabel(i)" :data-i="i"
 						:style="[on ? padStyle(i) : {}, padPlace(i)]"
 						@pointerdown="padDown(i, $event)" @click.prevent
-						@contextmenu.prevent @keydown.enter.prevent="toggleStep(i)">
+						@contextmenu.prevent @keydown.enter.prevent="setOn(-1, i, !isOn(-1, i))">
 						<span class="pl-num">{{ i + 1 }}</span>
 						<span v-if="on && !bass && ctx.noiseOn && (ctx.noiseMask[i] ?? true)" class="pl-noise" :style="{ '--tint': ctx.noiseTint }" aria-hidden="true"></span>
 						<svg v-if="on && rowValues.accents[i]" class="pl-acc" viewBox="0 0 12 10" aria-hidden="true"><path d="M2 1 L10 5 L2 9" /></svg>
@@ -141,11 +145,20 @@
 						<span v-if="on" class="pl-fill"></span>
 						<span class="pl-wave" :class="{ off: !on }" :data-wave="padWave(i)"><WaveIcon :wave="padWave(i)" /></span>
 						<span v-if="on" class="pl-note">{{ ctx.noteName(lane.pitches[i]) }}</span>
+						<!-- The brush's mark (item 60): faint on every pad, solid where its row is set -->
+						<span v-if="brushRow" class="pl-bmark" :class="[brushRow.kind, { set: rowValues[brushRow.id][i] }]" aria-hidden="true">
+							<svg v-if="brushRow.kind === 'accent'" viewBox="0 0 12 10"><path d="M2 1 L10 5 L2 9" /></svg>
+							<svg v-else-if="brushRow.kind === 'slide'" viewBox="0 0 24 12"><path d="M2 10 C 9 10, 13 3, 20 3" /><path d="M16 0 L21 3 L16 6" /></svg>
+							<svg v-else-if="brushRow.kind === 'tie'" viewBox="0 0 24 12"><path d="M3 6 L21 6" /></svg>
+							<svg v-else viewBox="0 0 18 10"><circle v-for="(d, k) in SPECKS" :key="k" :cx="d[0]" :cy="d[1]" :r="d[2] * 1.3" /></svg>
+						</span>
 					</button>
-					<StepStrips v-for="h in padRows" :key="h" class="pl-strips" :style="{ gridRow: h * 2 + 2 }" compact
-						:rows="rowKeys" :only="rowShown" :values="rowValues" :steps="lane.steps" :pitches="lane.pitches"
-						:carried="bass ? bassCarried : undefined" :noiseOn="ctx.noiseOn" :noiseTint="ctx.noiseTint"
-						:cols="padCols" :from="h * padCols" :to="h * padCols + padCols" @set="setRow" />
+					<template v-if="!play">
+						<StepStrips v-for="h in padRows" :key="h" class="pl-strips" :style="{ gridRow: h * 2 + 2 }" compact
+							:rows="rowKeys" :only="rowShown" :values="rowValues" :steps="lane.steps" :pitches="lane.pitches"
+							:carried="bass ? bassCarried : undefined" :noiseOn="ctx.noiseOn" :noiseTint="ctx.noiseTint"
+							:cols="padCols" :from="h * padCols" :to="h * padCols + padCols" @set="setRow" />
+					</template>
 				</div>
 				<div class="pl-side">
 					<!-- The machine shown's channel strip (the plan's item 23, option B of three mockups), in the
@@ -443,7 +456,6 @@
 
 <script setup lang="ts">
 import DiceFace from './DiceFace.vue';
-import { padHue } from '../lib/padColour';
 import { ref, computed, provide, watch, onMounted, onBeforeUnmount, useSlots } from 'vue';
 import Knob from './Knob.vue';
 import DriftPhonePads from './DriftPhonePads.vue';
@@ -458,6 +470,7 @@ import { SWING_STOPS, TRIPLET_SWING, nextStop } from '../lib/knobDetents';
 import { DRUM_RANGES, GHOST_VEL } from '../audio/drums';
 import DrumMarks from './DrumMarks.vue';
 import StepStrips, { type StripRow } from './StepStrips.vue';
+import MachinePicture from './MachinePicture.vue';
 import { bassPlan } from '../audio/bass';
 import { toggleBassFlag } from '../lib/machines/bass';
 
@@ -558,19 +571,21 @@ const bassCarried = computed(() => {
 // Each pad's place: two rows of 8 beside the switch, each over its strip; the Play view's four
 // rows of 4, a beat a row (item 51)
 const padCols = computed(() => (props.play ? 4 : 8));
-const padRows = computed(() => (props.play ? [0, 1, 2, 3] : [0, 1]));
-function padPlace(i: number) {
-	return { gridColumn: (i % padCols.value) + 2, gridRow: Math.floor(i / padCols.value) * 2 + 1 };
+// The Play view's brush (item 60, option A of three, the maintainer's 4b: "it would seem that
+// you'd click one of those and then touch a pad"): Notes, or one of the rows picked beside the
+// pads, then the pads tapped, a tap (or a finger drawn across them) setting what's picked. Not
+// saved; Notes at first, and on a machine without the row picked (Noise on Bass, Tie on the Synth)
+const brush = ref('notes');
+const brushRow = computed(() => (props.play ? rowKeys.value.find((k) => k.id === brush.value) ?? null : null));
+const laneOn = (id: string) => (props.play ? brushRow.value?.id === id : rowShown.value === id);
+function pickLane(id: string) {
+	if (props.play) brush.value = id;
+	else rowPick.value = id;
 }
-// The Play view's machines: each one's steps on its card, in its notes' colours (Drums: its first
-// row that's on; Drift: its bars across the 16, lit while they hold a chord)
-function machineMinis(m: any): (number | null)[] {
-	if (m.stack) return m.stack.map((hs: (number | null)[]) => hs.find((h) => h !== null) ?? null);
-	if (m.bars) return Array.from({ length: 16 }, (_, i) => {
-		const b = Math.floor(i / (16 / m.bars.length));
-		return m.bars[b] ? 130 + b * 25 : null;
-	});
-	return (m.steps as boolean[]).map((on, i) => (on ? padHue((m.pitches[i] ?? 220) * (m.hueScale ?? 1)) : null));
+// Phone mode's strips: one under each row of 8 pads (the Play view has none since item 60)
+const padRows = [0, 1];
+function padPlace(i: number) {
+	return { gridColumn: (i % padCols.value) + 2, gridRow: Math.floor(i / padCols.value) * (props.play ? 1 : 2) + 1 };
 }
 const songRolls = ref(0);
 // Under Song: "12/44" while the chain plays, "44 bars" while it's on, nothing while it's off
@@ -699,10 +714,13 @@ const DRUM_EVERY = [
 ];
 let holdTimer: ReturnType<typeof setTimeout> | null = null;
 let press: null | { r: number; i: number; x: number; y: number; held: boolean; paint: boolean | null; last: number } = null;
-const isOn = (r: number, i: number) => !!(r < 0 ? lane.value.steps[i] : ctx.drumRows[r].steps[i]);
+// A pad's state: its note, or with a row's brush (the Play view, item 60) that row on its step
+const isOn = (r: number, i: number) => !!(r >= 0 ? ctx.drumRows[r].steps[i]
+	: brushRow.value ? rowValues.value[brushRow.value.id][i] : lane.value.steps[i]);
 function setOn(r: number, i: number, on: boolean) {
-	if (r < 0) setStepOn(i, on);
-	else ctx.setDrumStep(r, i, on);
+	if (r >= 0) ctx.setDrumStep(r, i, on);
+	else if (brushRow.value) setRow(brushRow.value.id, i, on);
+	else setStepOn(i, on);
 }
 function padDown(i: number, e: PointerEvent, r = -1) {
 	(e.target as Element).releasePointerCapture?.(e.pointerId);
@@ -736,8 +754,8 @@ function padUp() {
 	if (press && !press.held && press.paint === null) {
 		const on = !isOn(press.r, press.i);
 		setOn(press.r, press.i, on);
-		// The Play view: a step turned on while stopped plays its sound (item 51)
-		if (props.play && on && !drift.value) ctx.tapStep(press.i, press.r);
+		// The Play view: a step turned on while stopped plays its sound (item 51); not a row brushed
+		if (props.play && on && !drift.value && (press.r >= 0 || !brushRow.value)) ctx.tapStep(press.i, press.r);
 	}
 	padCancel();
 }
@@ -806,7 +824,6 @@ onBeforeUnmount(() => { stopScope(); scopeScreen?.stop(); });
 
 const replace = (arr: any[], i: number, v: any) => arr.map((x, j) => (j === i ? v : x));
 function setStepOn(i: number, on: boolean) { lane.value.steps = replace(lane.value.steps, i, on); }
-function toggleStep(i: number) { setStepOn(i, !lane.value.steps[i]); }
 function setVelocity(i: number, v: number) { lane.value.velocities = replace(lane.value.velocities, i, v); }
 function setRatchet(i: number, r: number) {
 	const cur = ctx.inst.ratchets ?? Array(lane.value.steps.length).fill(1);
@@ -851,6 +868,7 @@ function padStyle(i: number) {
 	return { '--h': ctx.hue(lane.value.pitches[i]), '--v': `${Math.round((lane.value.velocities[i] ?? 1) * 100)}%` };
 }
 function padLabel(i: number) {
+	if (brushRow.value) return `${brushRow.value.label} on step ${i + 1}`;
 	return lane.value.steps[i] ? `Step ${i + 1}, ${ctx.noteName(lane.value.pitches[i])}` : `Step ${i + 1}`;
 }
 function hzText(hz: number) {
@@ -2219,11 +2237,10 @@ function hzText(hz: number) {
 /* The pages' frame */
 .pv .pl-frame { border-radius: var(--r-3); padding: var(--sp-3); background: var(--c-panel); box-shadow: var(--e-2), inset 0 0 0 1px var(--c-line); }
 
-/* The Pads page: the pads four by four (a beat a row), each row over its strip, the row switch
-   beside them; then the machine's column */
+/* The Pads page: the pads four by four (a beat a row), the brush beside them (item 60; no strips);
+   then the machine's column */
 .pv .pl-play { --row: 56px; grid-template-columns: minmax(0, 1fr) 320px; column-gap: var(--sp-3); row-gap: var(--sp-2); }
-.pv .pl-pads { column-gap: var(--sp-2); row-gap: var(--sp-2); grid-template-columns: 52px repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr) 32px); }
-.pv .pl-pads :deep(.rs-strip) { grid-auto-rows: 32px; border-radius: var(--r-1); }
+.pv .pl-pads { gap: var(--sp-2); grid-template-columns: 52px repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); }
 .pv .pl-pad { border-radius: var(--r-2); }
 .pv .pl-num { font-size: var(--fs-1); top: 6px; left: 8px; }
 .pv .pl-note { font-size: var(--fs-3); margin-bottom: var(--sp-2); }
@@ -2233,6 +2250,14 @@ function hzText(hz: number) {
 .pv .pl-lanes { border-radius: var(--r-2); padding: var(--sp-1); gap: var(--sp-1); }
 .pv .pl-lane { font-size: var(--fs-1); border-radius: var(--r-1); gap: var(--sp-1); }
 .pv .pl-lane svg { width: 22px; height: 14px; }
+.pl-lnotes rect { fill: none; stroke: currentColor; stroke-width: 2; }
+/* The brush's mark on every pad (item 60): faint and dashed, solid white where its row is set */
+.pl-bmark { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none; }
+.pl-bmark svg { width: 46%; max-width: 72px; height: 46%; max-height: 52px; overflow: visible; }
+.pl-bmark path { fill: none; stroke: color-mix(in oklch, var(--c-text) 30%, transparent); stroke-width: 2.4; stroke-dasharray: 3 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.pl-bmark circle { fill: color-mix(in oklch, var(--c-text) 24%, transparent); }
+.pl-bmark.set path { stroke: #fff; stroke-width: 5; stroke-dasharray: none; filter: drop-shadow(0 0 1px rgb(20 16 34)) drop-shadow(0 1px 1.5px rgb(20 16 34 / .9)); }
+.pl-bmark.set circle { fill: #fff; filter: drop-shadow(0 0 1px rgb(20 16 34)); }
 .pv .pl-dname { font-size: var(--fs-2); }
 .pv .pl-drow { grid-template-columns: 110px repeat(16, minmax(0, 1fr)); gap: var(--sp-1); }
 .pv .pl-dcell { border-radius: var(--r-1); }
@@ -2303,12 +2328,15 @@ function hzText(hz: number) {
 	.pv .pl-play.has-waves .pl-macros { display: none; }
 }
 
-/* The four machines down the side: each a card, lit while it's the one on the pads */
+/* The four machines down the side: each a card, its picture over its name (MachinePicture.vue;
+   item 60, option B of three, the maintainer's 4), its LED beside its Level along the bottom; lit
+   while it's the one on the pads */
 .pv-rack { grid-area: rack; display: grid; grid-auto-rows: minmax(0, 1fr); gap: var(--sp-2); min-height: 0; }
 .pv-mcard {
 	display: grid;
 	grid-template-columns: var(--touch) minmax(0, 1fr);
 	grid-template-rows: minmax(0, 1fr) auto;
+	grid-template-areas: "pick pick" "led level";
 	align-items: center;
 	gap: var(--sp-1) var(--sp-1);
 	padding: var(--sp-2);
@@ -2318,18 +2346,33 @@ function hzText(hz: number) {
 	min-height: 0;
 }
 .pv-mcard.on { box-shadow: var(--e-2), inset 0 0 0 2px var(--c-led); background: color-mix(in oklch, var(--c-panel) 85%, var(--c-led)); }
-.pv-mled { width: var(--touch); height: var(--touch); display: grid; place-items: center; border: 0; border-radius: var(--r-2); background: var(--c-key); box-shadow: var(--e-1); }
+.pv-mled { grid-area: led; width: var(--touch); height: var(--touch); display: grid; place-items: center; border: 0; border-radius: var(--r-2); background: var(--c-key); box-shadow: var(--e-1); }
 .pv-mled:active { transform: translateY(2px); }
 .pv-mled i { width: 10px; height: 10px; border-radius: 50%; background: var(--hw-led-off, #2c3a33); }
 .pv-mled.lit i { background: var(--c-led); box-shadow: 0 0 6px var(--c-led); }
-.pv-mpick { display: grid; gap: var(--sp-2); align-content: center; min-width: 0; height: 100%; padding: 0 var(--sp-1); border: 0; background: none; color: var(--c-text); text-align: left; }
-.pv-mpick b { font: 700 var(--fs-3) Cousine, ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
-.pv-msteps { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
-.pv-msteps i { height: 9px; border-radius: 2px; background: oklch(100% 0 0 / .1); }
-.pv-msteps i.beat { background: oklch(100% 0 0 / .2); }
-.pv-msteps i.on { background: hsl(var(--h) 82% 60%); }
-.pv-mcard.muted .pv-msteps { opacity: .4; }
-.pv-mlevel { grid-column: 1 / -1; height: 32px; }
+.pv-mpick {
+	grid-area: pick;
+	display: grid;
+	grid-template-rows: minmax(0, 1fr) auto;
+	justify-items: center;
+	gap: var(--sp-1);
+	min-width: 0;
+	height: 100%;
+	min-height: 0;
+	padding: var(--sp-1) 0 0;
+	border: 0;
+	background: none;
+	color: var(--c-text);
+}
+.pv-mpick b { font: 700 var(--fs-2) Cousine, ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
+.pv-mpic { width: 100%; height: 100%; min-height: 0; }
+.pv-mcard.muted .pv-mpic { opacity: .45; filter: grayscale(.6); }
+.pv-mlevel { grid-area: level; height: 32px; }
+/* Sideways and under 700 px tall (a small tablet): the picture beside its name, not a sliver over it */
+@media (orientation: landscape) and (max-height: 699.98px) {
+	.pv-mpick { grid-template-rows: minmax(0, 1fr); grid-auto-flow: column; justify-content: center; align-items: center; gap: var(--sp-2); padding: 0; }
+	.pv-mpic { width: auto; aspect-ratio: 3 / 2; }
+}
 
 /* The transport along the bottom: Play, Roll a song, tempo, swing, the patterns and the song */
 .pv-transport {
@@ -2440,8 +2483,8 @@ function hzText(hz: number) {
 	.pv .pl-tabs { order: 5; flex: 1 1 100%; }
 	.pv .pl-scope,
 	.pv .pl-minipads { margin-right: auto; }
-	.pv-rack { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: auto; }
-	.pv-mcard { grid-template-rows: auto auto; }
+	/* The cards 136 px tall (98 before their pictures), so the pads keep most of their height */
+	.pv-rack { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 136px; }
 	.pv .pl-play {
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		grid-template-rows: minmax(0, 1fr) repeat(3, var(--row));
@@ -2462,11 +2505,15 @@ function hzText(hz: number) {
 		.pv-song { padding: 0 var(--sp-2); }
 	}
 }
-/* Upright and under 1000 px tall: the strips under the pads a little lower, so the pads stay a
-   finger's height */
-@media (orientation: portrait) and (max-height: 999.98px) {
-	.pv .pl-pads { row-gap: 6px; grid-template-rows: repeat(4, minmax(0, 1fr) 28px); }
-	.pv .pl-pads :deep(.rs-strip) { grid-auto-rows: 28px; }
+/* A size cap on wide screens (item 60, option A of two, the maintainer's 4c: "the entire app
+   stretches across it, making everything huge"): from 1440 × 960 the frame stops growing (top
+   bar, machines, pages and transport together) and sits in the middle, the theme's page around
+   it. Under that nothing changes (a tablet, a laptop). Upright, from 1100 × 1440 */
+@media (orientation: landscape) and (min-width: 1440px) {
+	.pv { padding: max(var(--sp-3), calc((100vh - 960px) / 2)) max(var(--sp-4), calc((100vw - 1440px) / 2)); }
+}
+@media (orientation: portrait) and (min-height: 1440px) {
+	.pv { padding: max(var(--sp-3), calc((100vh - 1440px) / 2)) max(var(--sp-4), calc((100vw - 1100px) / 2)); }
 }
 /* Upright and under 1100 px tall, the Synth's waves: no room for them and the four knobs as well
    (the pads would be under a finger's height); the waves take the knobs' place, as on a small
@@ -2478,4 +2525,5 @@ function hzText(hz: number) {
 	}
 	.pv .pl-play.has-waves .pl-macros { display: none; }
 }
+
 </style>
