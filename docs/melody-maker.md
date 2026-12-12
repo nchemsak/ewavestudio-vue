@@ -56,15 +56,31 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     Range's place was the other idea; it would have put the arpeggio's span away from the
     melody's.
   - **The screen** (`.mm-screen`, `src/lib/melody/roll.ts`, unit-tested): the pattern across
-    the bar, each step that's on at its pitch (log in Hz over the pads' 100–2000 Hz) in its
-    pad's colour, a dashed line for every octave of the key. It also shows what Generate would
+    the bar, each step that's on at its pitch (log in Hz, fitted to the notes: below) in its
+    pad's colour, a dashed line for every octave of the key, named at the left edge. It also shows what Generate would
     do: with Melody, a band over the notes a melody can use (random, so the notes themselves
     can't be drawn), which is what Narrow and Wide change; with Arpeggio, the notes it would
     write as dashed outlines where they differ from the pattern (`bakeArp(true)` works them
     out without writing them; the Shuffle pattern (Random until item 50: only dice roll; saved
     as `'random'` still) is shuffled afresh on every Generate, so it
     has none and the readout says "shuffled on Generate"). Readouts: the key and scale, and
-    the pool ("A2–G6 • 30 notes") or the pattern and rate.
+    the pool ("A2–B6 • 30 notes") or the pattern and rate. The pool is built by C's octaves,
+    so until item 61 the readout named its first and last notes, not its lowest and highest
+    (A minor's Narrow read "A3–G4"; it is C3–B4, as the band showed).
+  - **The screen's range** (item 61, `rollWindow()`): from the lowest of what it shows (the
+    notes, the melody's band, an arpeggio's ghosts) to the highest, a whole tone spare above
+    and below, and at least an octave and a half tall (`ROLL_SPARE`, `ROLL_MIN_SPAN`), so a
+    few close notes don't fill it edge to edge. The band counts as notes, so Generate doesn't
+    rescale the screen: it changes with the key, the range, or a note set out of the band by
+    hand. With nothing to show it is the pads' whole range (100–2000 Hz on the Synth, 30–250
+    Hz on Bass), as it always was until item 61, when a Narrow melody (two octaves of the
+    Synth's four) sat in the lower half with the top empty. Each octave line is named (A3,
+    A4…; `.mm-oct`, HTML over the svg, which stretches; under its line when it's near the
+    top, clear of the readouts). Picked from three mockups (the pick page "Item 61: the
+    Melody Maker's roll"): A, fitted (this); B, centred on the key (its root in the middle,
+    an octave or more either side: the key always in one place, but up to half the screen
+    empty); C, A with a row for every semitone like a piano roll (the scale's lighter, the
+    root's in mint: busier, crowded on Sunrise's paper screen).
   - **While playing** (PR 80): a line crosses the screen where the bar is, and the hit it's in
     glows (a white outline and a glow in its colour).
     `usePlayhead.ts` reads the engine's `barPosition()` on the views' clock (30 times a second

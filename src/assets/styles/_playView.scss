@@ -520,11 +520,9 @@
 .pv-page.pv-key :is(.mm-caret, .mm-read) {
     font-size: var(--fs-1);
 }
-// MOCK61 START: the key's octaves named on the screen
 .pv-page.pv-key .mm-oct {
     font-size: var(--fs-1);
 }
-// MOCK61 END
 // Upright: the keyboard and its settings across the page, then the screen and Generate (side by
 // side, a narrow tablet's black keys were 22 px wide); the keyboard and the screen share the
 // height left, the keys still at most 320 px tall

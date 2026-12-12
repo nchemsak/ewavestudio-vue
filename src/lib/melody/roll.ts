@@ -99,27 +99,20 @@ export function soundingKey(segs: readonly RollSeg[], pos: number | null, len = 
 }
 
 // --- The screen's range (item 61) ----------------------------------------------------------
-// MOCK61 START: ways for the maintainer to pick from; until item 61 the screen was the
-// pads' whole range (100–2000 Hz on the Synth), so a melody sat low with the top empty.
-// 'fit': the notes (and the band, the ghosts) top to bottom, a whole tone spare above and below,
-// at least an octave and a half tall. 'centre': the key's root nearest their middle at the
-// screen's middle, at least an octave above and below it, more if a note is further.
-export type RollFit = 'pads' | 'fit' | 'centre';
+// What the screen must show (the notes, the melody's band, an arpeggio's ghosts), lowest at the
+// bottom and highest at the top, a whole tone spare above and below, and at least an octave and
+// a half tall, so a few close notes don't fill it edge to edge. Until item 61 it was the pads'
+// whole range (100–2000 Hz on the Synth), and a Narrow melody sat low with the top half empty.
+// With nothing to show, it still is.
+export const ROLL_SPARE = 2; // semitones above the highest and under the lowest
+export const ROLL_MIN_SPAN = 18; // semitones top to bottom, at least
 const midiOf = (hz: number) => 69 + 12 * Math.log2(hz / 440);
 const hzOf = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
-export function rollWindow(how: RollFit, hz: readonly number[], rootSemitone: number, padLo: number, padHi: number): { lo: number; hi: number } {
+export function rollWindow(hz: readonly number[], padLo: number, padHi: number): { lo: number; hi: number } {
 	const hs = hz.filter((h) => h > 0);
-	if (how === 'pads' || !hs.length) return { lo: padLo, hi: padHi };
-	let lo = midiOf(Math.min(...hs)), hi = midiOf(Math.max(...hs));
-	if (how === 'fit') {
-		lo -= 2; hi += 2;
-		const short = 18 - (hi - lo);
-		if (short > 0) { lo -= short / 2; hi += short / 2; }
-		return { lo: hzOf(lo), hi: hzOf(hi) };
-	}
-	const root = ((rootSemitone % 12) + 12) % 12;
-	const c = Math.round(((lo + hi) / 2 - root) / 12) * 12 + root;
-	const half = Math.max(12, c - lo + 2, hi - c + 2);
-	return { lo: hzOf(c - half), hi: hzOf(c + half) };
+	if (!hs.length) return { lo: padLo, hi: padHi };
+	let lo = midiOf(Math.min(...hs)) - ROLL_SPARE, hi = midiOf(Math.max(...hs)) + ROLL_SPARE;
+	const short = ROLL_MIN_SPAN - (hi - lo);
+	if (short > 0) { lo -= short / 2; hi += short / 2; }
+	return { lo: hzOf(lo), hi: hzOf(hi) };
 }
-// MOCK61 END

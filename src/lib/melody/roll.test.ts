@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rollY, rootOctavesHz, rollNotes, ghostNotes, rollSegments, soundingKey, ROLL_MIN_STEPS } from './roll';
+import { rollY, rootOctavesHz, rollNotes, ghostNotes, rollSegments, soundingKey, ROLL_MIN_STEPS, rollWindow, ROLL_MIN_SPAN } from './roll';
 
 describe("the Melody Maker's screen", () => {
 	it('puts low notes at the bottom and high notes at the top, an octave the same distance anywhere', () => {
@@ -28,6 +28,44 @@ describe("the Melody Maker's screen", () => {
 		// step 1 is off now, step 3 moves; steps 1 and 4 stay (within 5 cents)
 		expect(ghostNotes(now, next).map((n) => n.i)).toEqual([1, 2]);
 		expect(ghostNotes(next, next)).toEqual([]);
+	});
+});
+
+describe("the Melody Maker's screen's range (item 61)", () => {
+	const midi = (hz: number) => 69 + 12 * Math.log2(hz / 440);
+	const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
+	const span = (w: { lo: number; hi: number }) => [midi(w.lo), midi(w.hi)].map((m) => Math.round(m * 1000) / 1000);
+
+	it("is the pads' whole range when there's nothing to show", () => {
+		expect(rollWindow([], 100, 2000)).toEqual({ lo: 100, hi: 2000 });
+		expect(rollWindow([0, -1], 30, 250)).toEqual({ lo: 30, hi: 250 });
+	});
+
+	it('fits the notes, a whole tone spare above and below', () => {
+		// A minor's Narrow pool, C3–B4: a tone under C3 and over B4
+		expect(span(rollWindow([hz(48), hz(57), hz(71)], 100, 2000))).toEqual([46, 73]);
+		// Wide on the Synth: about the pads' range, as before
+		expect(span(rollWindow([hz(45), hz(95)], 100, 2000))).toEqual([43, 97]);
+	});
+
+	it('is at least an octave and a half tall, around the notes', () => {
+		// one note: centred
+		expect(span(rollWindow([220], 100, 2000))).toEqual([57 - ROLL_MIN_SPAN / 2, 57 + ROLL_MIN_SPAN / 2]);
+		// an arpeggio within an octave: A4–A5 grows evenly to 18 semitones
+		expect(span(rollWindow([hz(69), hz(72), hz(76), hz(81)], 100, 2000))).toEqual([66, 84]);
+	});
+
+	it('draws the lowest note at the bottom and the highest at the top, with room to spare', () => {
+		const notes = [130.81, 220, 493.88];
+		const w = rollWindow(notes, 100, 2000);
+		const y = (h: number) => rollY(h, w.lo, w.hi, 120);
+		// 16 at the top to 110 at the bottom: the notes take most of it, and none sits on an edge
+		expect(y(130.81) - y(493.88)).toBeGreaterThan(0.8 * (110 - 16));
+		expect(y(493.88)).toBeGreaterThan(16);
+		expect(y(130.81)).toBeLessThan(110);
+		// before item 61 (the pads' range) the same notes took under half
+		const old = (h: number) => rollY(h, 100, 2000, 120);
+		expect(old(130.81) - old(493.88)).toBeLessThan(0.5 * (110 - 16));
 	});
 });
 

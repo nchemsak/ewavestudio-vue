@@ -71,12 +71,10 @@
             </div>
 
             <!-- The screen: the pattern across the bar (each step that's on, at its pitch, in its
-                 pad's colour), a line for every octave of the key, and what Generate would do -->
+                 pad's colour), a line for every octave of the key, and what Generate would do;
+                 its range fitted to them (item 61) -->
             <div class="mm-screen" role="img" :aria-label="screenLabel">
                 <svg class="mm-roll" :viewBox="`0 0 ${ROLL_W} ${ROLL_H}`" preserveAspectRatio="none" aria-hidden="true">
-                    <!-- MOCK61 START: C's rows -->
-                    <rect v-for="r in roll.keyRows" :key="'k' + r.m" x="0" :y="r.y" :width="ROLL_W" :height="r.h" :class="r.cls" />
-                    <!-- MOCK61 END -->
                     <rect v-if="roll.band" x="0" :y="roll.band.y" :width="ROLL_W" :height="roll.band.h" class="mm-band" />
                     <line v-for="y in roll.rows" :key="'r' + y" x1="0" :x2="ROLL_W" :y1="y" :y2="y" class="mm-rowline" />
                     <line v-for="b in [4, 8, 12]" :key="'b' + b" :x1="b * ROLL_W / 16" :x2="b * ROLL_W / 16" y1="0" :y2="ROLL_H" class="mm-beat" />
@@ -96,9 +94,9 @@
                         :fill="`url(#${uid}-${n.key})`" :style="{ color: n.colour }" :data-step="n.i" />
                     <RollPlayhead :view="playView" :width="ROLL_W" :height="ROLL_H" />
                 </svg>
-                <!-- MOCK61 START: the key's octaves, named -->
+                <!-- The key's octaves named at the left edge, over their lines (item 61): HTML, as
+                     the svg stretches -->
                 <span v-for="l in roll.labels" :key="'o' + l.name" class="mm-oct" :class="{ below: l.below }" :style="{ top: `${l.top}%` }" aria-hidden="true">{{ l.name }}</span>
-                <!-- MOCK61 END -->
                 <span class="mm-read mm-read--l" aria-hidden="true">{{ keyRoot }} {{ scaleShort }}</span>
                 <span class="mm-read mm-read--r" aria-hidden="true">{{ screenNote }}</span>
                 <!-- The note playing, as written (or Drift's chord), to play along with (PR 125;
@@ -185,7 +183,7 @@ import DiceFace from './DiceFace.vue';
 import NoteBadge from './NoteBadge.vue';
 import { ref, computed, watch, defineExpose, onMounted, onBeforeUnmount, useId } from 'vue';
 import { padHue } from '../lib/padColour';
-import { rollY, rootOctavesHz, rollNotes, ghostNotes, rollSegments, soundingKey, rollWindow, type RollNote, type RollFit } from '../lib/melody/roll';
+import { rollY, rootOctavesHz, rollNotes, ghostNotes, rollSegments, soundingKey, rollWindow, type RollNote } from '../lib/melody/roll';
 import RollPlayhead from './RollPlayhead.vue';
 import { watchOnScreen, type OnScreen } from '../lib/viewClock';
 import { generatedOnce, noteGenerated } from '../composables/useFirstGenerate';
@@ -438,11 +436,6 @@ watch(playingHit, (k) => {
 const stopped = computed(() => props.playView?.pos == null);
 watch(stopped, (st) => { if (st) lastHitNote.value = null; });
 const badgeNote = computed(() => (props.chord !== undefined ? props.chord : stopped.value ? null : lastHitNote.value));
-// MOCK61 START: the screen's range until the maintainer picks (?mock61=a fitted to the notes, b
-// centred on the key, c a's range as a piano roll; none: today's, the pads' whole range)
-const mock61 = new URLSearchParams(location.search).get('mock61') ?? '';
-const rollFit: RollFit = mock61 === 'a' || mock61 === 'c' ? 'fit' : mock61 === 'b' ? 'centre' : 'pads';
-// MOCK61 END
 const roll = computed(() => {
     const padLo = props.minFreq ?? 100, padHi = props.maxFreq ?? 2000;
     const rootSemi = NOTE_TO_SEMITONE[keyRoot.value] ?? 0;
@@ -458,7 +451,8 @@ const roll = computed(() => {
         if (next) ghostNow = ghostNotes(now, rollNotes(next.freqs, next.steps));
     }
     const poolHz = pool.length ? [midiToFreq(Math.min(...pool)), midiToFreq(Math.max(...pool))] : [];
-    const { lo, hi } = rollWindow(rollFit, [...segments.value.map((s) => s.hz), ...ghostNow.map((g) => g.hz), ...poolHz], rootSemi, padLo, padHi);
+    // The screen fitted to all of it (item 61): the band counts, so Generate doesn't rescale it
+    const { lo, hi } = rollWindow([...segments.value.map((s) => s.hz), ...ghostNow.map((g) => g.hz), ...poolHz], padLo, padHi);
     const y = (hz: number) => rollY(hz, lo, hi, ROLL_H);
     const U = ROLL_W / 16;
     const swungX = (i: number) => (i + (i % 2 === 1 ? props.swing ?? 0 : 0)) * U; // a swung step starts late
@@ -482,27 +476,18 @@ const roll = computed(() => {
         band = { y: top - 4, h: bottom - top + 8 };
     }
     const octaves = rootOctavesHz(rootSemi, lo * 0.999, hi * 1.001);
-    // MOCK61 START: the key's octaves named at the screen's left edge; C's rows, a semitone each,
-    // the scale's notes lighter and the key's root in the LEDs' colour
-    const midiLo = Math.ceil(69 + 12 * Math.log2(lo / 440) - 0.01), midiHi = Math.floor(69 + 12 * Math.log2(hi / 440) + 0.01);
-    const steps = keyScale.value === 'none' ? [0] : (SCALE_STEPS[keyScale.value] ?? []);
-    const rowH = midiHi > midiLo ? (y(midiToFreq(midiLo)) - y(midiToFreq(midiHi))) / (midiHi - midiLo) : 8;
-    const keyRows = mock61 === 'c' ? Array.from({ length: Math.max(0, midiHi - midiLo + 1) }, (_, k) => {
-        const m = midiLo + k, rel = (((m - rootSemi) % 12) + 12) % 12;
-        return { m, y: y(midiToFreq(m)) - rowH / 2, h: rowH, cls: rel === 0 ? 'mm-krow-root' : steps.includes(rel) ? 'mm-krow-in' : 'mm-krow-out' };
-    }) : [];
-    const labels = mock61 ? octaves.map((hz) => {
+    // Each octave's name, in % of the screen's height; one near the top goes under its line,
+    // clear of the readouts
+    const labels = octaves.map((hz) => {
         const top = (y(hz) / ROLL_H) * 100;
-        return { name: midiNoteName(Math.round(69 + 12 * Math.log2(hz / 440)), preferFlat.value), top, below: top < 24 };
-    }) : [];
-    // MOCK61 END
+        return { name: midiToName(Math.round(69 + 12 * Math.log2(hz / 440))), top, below: top < 24 };
+    });
     return {
         rows: octaves.map(y),
         notes,
         on: now.length,
         ghost: place(ghostNow),
         band,
-        keyRows,
         labels,
     };
 });
@@ -1884,7 +1869,7 @@ defineExpose({ getUi, setUi, generate });
     vector-effect: non-scaling-stroke;
 }
 
-/* MOCK61 START: the key's octaves named; C's rows */
+/* The key's octaves, named (item 61) */
 .mm-oct {
     position: absolute;
     left: 7px;
@@ -1897,10 +1882,6 @@ defineExpose({ getUi, setUi, generate });
     pointer-events: none;
 }
 .mm-oct.below { transform: translateY(30%); }
-.mm-krow-in { fill: var(--mm-lcd-ink); fill-opacity: 0.07; }
-.mm-krow-root { fill: var(--hw-led); fill-opacity: 0.2; }
-.mm-krow-out { fill: #000; fill-opacity: 0.12; }
-/* MOCK61 END */
 
 /* The notes a melody can use */
 .mm-band {

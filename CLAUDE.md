@@ -402,12 +402,11 @@ in the same chat (the maintainer: Sunrise's pads, Sunrise off the Full view, Sun
 on tablets), and went first: PR 177 (each view its own theme, the Simple view in Sunrise, its
 pads framed keys). The order of 60–65 is Claude's proposal; the maintainer: "the order is fine".
 Item 60 was PR 178 (the Simple view for children: a picture for each machine, the rows' brush,
-a size cap on wide screens).
+a size cap on wide screens). Item 61 was PR 179 (the Melody Maker's screen fitted to its
+notes, its octaves named).
 
 Next, in this order:
 
-61. **The Melody Maker's roll** (the maintainer's 3), mockups first: the notes' graph beside the
-    piano sits low, empty above; its range fitted to the notes, or centred on the key.
 62. **The phone catches up** (the maintainer's "review the mobile version"): phone mode has no
     patterns A–D, chain, Song dice or Roll a song; audit what else the desktop gained since
     item 42, then mockups at the four phone sizes.
