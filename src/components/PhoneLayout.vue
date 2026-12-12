@@ -63,7 +63,7 @@
 				<button type="button" class="pv-mled" role="switch" :class="{ lit: !m.muted }" :aria-checked="!m.muted ? 'true' : 'false'"
 					:aria-label="`${m.name} on`" @click="ctx.muteMachine(m.id)"><i aria-hidden="true"></i></button>
 				<button type="button" class="pv-mpick" role="radio" :aria-checked="ctx.machine === m.id ? 'true' : 'false'"
-					@click="ctx.machine = m.id"><!-- MOCK60 START: the machine's picture (?mock60p=a|b|c) --><MachinePicture v-if="m60p" class="pv-mpic" :machine="m.id" :line="m60p === 'c'" /><!-- MOCK60 END --><b>{{ m.name }}</b>
+					@click="ctx.machine = m.id"><!-- MOCK60 START: the machine's picture (?mock60p=a|b|c|d|e|f) --><MachinePicture v-if="m60p" class="pv-mpic" :machine="m.id" :look="M60LOOK[m60p]" /><!-- MOCK60 END --><b>{{ m.name }}</b>
 					<span class="pv-msteps" aria-hidden="true">
 						<i v-for="(h, i) in machineMinis(m)" :key="i" :class="{ on: h !== null, beat: i % 4 === 0 }" :style="h !== null ? { '--h': h } : undefined"></i>
 					</span>
@@ -597,7 +597,8 @@ const padCols = computed(() => (props.play ? 4 : 8));
 // (a 1440 x 960, b 1720 x 1080), the frame in the middle
 const M60 = new URLSearchParams(location.search);
 const m60 = (k: string, ok: string) => { const v = M60.get(k); return props.play && v && ok.includes(v) ? v : null; };
-const m60p = m60('mock60p', 'abc');
+const m60p = m60('mock60p', 'abcdef');
+const M60LOOK = { a: 'sticker', b: 'sticker', c: 'line', d: 'real', e: 'toy', f: 'soft' };
 const m60r = m60('mock60r', 'abc');
 const m60c = m60('mock60c', 'ab');
 const m60Classes = [m60p && `m60p-${m60p}`, m60r && `m60r-${m60r}`, m60c && `m60c-${m60c}`];
@@ -2546,8 +2547,7 @@ function hzText(hz: number) {
 .pv[class*='m60p-'] .pv-msteps { display: none; }
 .pv-mpic { width: 100%; height: 100%; min-height: 0; }
 .pv.m60p-a .pv-mpick b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.pv.m60p-b .pv-mpick b,
-.pv.m60p-c .pv-mpick b { font-size: var(--fs-2); }
+.pv[class*='m60p-']:not(.m60p-a) .pv-mpick b { font-size: var(--fs-2); }
 .pv[class*='m60p-'] .pv-mcard.muted .pv-mpic { opacity: .45; filter: grayscale(.6); }
 /* Upright: the cards a row of four, 136 px tall, so the pads keep most of their height */
 @media (orientation: portrait) {
