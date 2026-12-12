@@ -130,6 +130,13 @@ html.theme-sunrise {
         font-size: 9px !important;
     }
 
+    /* ...but not the Play view's, a step larger for a finger (_playView.scss): the Full view's 9 px
+       reached them, so the FX page's PING PONG, CRUSH, TAPE | VINYL and PHONE were 9 px in
+       Sunrise (found when the Simple view began opening in it, item 66) */
+    .pv-page.pv-fx .ps-label > span, .pv-page.pv-fx .tape-pedal.is-pedal .ms-word {
+        font-size: var(--fs-1) !important;
+    }
+
     /* ...each on the line it has in the dark themes, so no box grows and every card keeps its
        size (the larger letters fill the room the lines had) */
     .rs-cap, .rs-cap small, .rs-off, .mr-label, .mr-cap { line-height: 10px !important; }
@@ -252,15 +259,37 @@ html.theme-sunrise {
     .pv-msteps i:not(.on) { background: rgb(43 37 65 / 0.08); }
     .pv-msteps i.beat:not(.on) { background: rgb(43 37 65 / 0.16); }
 
+    /* The pads look like keys at any level (item 66, option B of three, "the tinted cap"; A
+       framed them in the ink, C filled a lit one wholly in its colour). Until then a lit pad was
+       white with its level rising inside, so a soft step (Ramp's first, a ghost) was white on
+       the light page, hardly told from one that's off, and nothing about it said "press me" on
+       a tablet. Now every pad has a frame and a deeper lip; a lit one's whole face is a pale
+       tint of its colour, framed and on a lip in a deep shade of it, the level still rising
+       inside in the full colour. A pad that's off stays white. Phone mode's pads are the same
+       (PhoneLayout.vue). A frame takes no room (border-box) */
     .pl-pad {
         color: #2b2541;
+        border: 2px solid rgb(43 37 65 / 0.24);
         background:
             radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.9), transparent 60%),
             linear-gradient(180deg, #f6f2fa 0%, #ebe5f2 55%, #e2dbeb 100%);
-        box-shadow: 0 4px 0 #cbc1d9, 0 6px 10px rgb(60 40 90 / 0.16), inset 0 1px 0 #fff;
+        box-shadow: 0 4px 0 #a194b9, 0 6px 10px rgb(60 40 90 / 0.16), inset 0 1px 0 #fff;
     }
 
-    .pl-pad.on { color: #fff; }
+    .pl-pad.on {
+        color: #fff;
+        border-color: hsl(var(--h) 70% 40%);
+        background: linear-gradient(180deg, hsl(var(--h) 95% 94%), hsl(var(--h) 85% 85%));
+        box-shadow: 0 4px 0 hsl(var(--h) 60% 36%), 0 6px 10px rgb(60 40 90 / 0.16), inset 0 1px 0 #fff;
+    }
+
+    /* A lit pad's note, white, stays readable where the fill is low and the face pale */
+    .pl-pad.on .pl-note { text-shadow: 0 0 3px hsl(var(--h) 70% 22%), 0 1px 1px hsl(var(--h) 70% 22%); }
+
+    /* The playing step keeps its glow (PhoneLayout.vue); held, a pad sinks onto its lip */
+    .pl-pad.now { box-shadow: 0 0 16px var(--pl-now); }
+    .pl-pad:active { box-shadow: 0 0 0 #a194b9, inset 0 2px 4px rgb(60 40 90 / 0.25); }
+    .pl-pad.on:active { box-shadow: 0 0 0 hsl(var(--h) 60% 36%), inset 0 2px 4px hsl(var(--h) 60% 30% / 0.35); }
 
     /* The playing step: an outline in the ink, not white */
     .phone-layout { --pl-now: #2b2541; }
@@ -398,6 +427,22 @@ html.theme-sunrise {
     .dp-cell { box-shadow: 0 3px 0 var(--pad-lip), 0 5px 7px rgb(60 40 90 / 0.14), inset 0 1px 0 #fff; }
     .dp-cell.on { box-shadow: 0 3px 0 var(--pad-lip), 0 5px 10px hsl(var(--h) 90% 55% / 0.35), inset 0 1px 0 #fff; }
     .dp-cell:active, .pl-dcell:active { box-shadow: 0 1px 0 var(--pad-lip), inset 0 2px 4px rgb(60 40 90 / 0.25); }
+
+    /* The Play view's and phone mode's Drums pads as the Synth's (item 66: the tinted cap),
+       on a 3 px lip; the Full view's (.dp-cell) as they were */
+    .pl-dcell {
+        border: 2px solid rgb(43 37 65 / 0.24);
+        box-shadow: 0 3px 0 #a194b9, inset 0 1px 0 #fff;
+    }
+
+    .pl-dcell.on {
+        border-color: hsl(var(--h) 70% 40%);
+        background: linear-gradient(180deg, hsl(var(--h) 95% 94%), hsl(var(--h) 85% 85%));
+        box-shadow: 0 3px 0 hsl(var(--h) 60% 36%), inset 0 1px 0 #fff;
+    }
+
+    .pl-dcell:active { box-shadow: 0 0 0 #a194b9, inset 0 2px 4px rgb(60 40 90 / 0.25); }
+    .pl-dcell.on:active { box-shadow: 0 0 0 hsl(var(--h) 60% 36%), inset 0 2px 4px hsl(var(--h) 60% 30% / 0.35); }
     .dp-cell.now { outline-color: #2b2541; }
 
     /* Drift's plates: glowing in the chord's colour when held */

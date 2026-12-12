@@ -26,6 +26,10 @@ files.
     there). The choice is remembered on the device (`localStorage` `view`, through
     `storageKey()`: `simple` or `full`). The counter counts each view a visit showed
     (`view/simple`, `view/full`, `view/phone`; see "Analytics").
+  - **It opens in Sunrise**, the light theme (item 66), on a tablet or a computer, until
+    another is picked in the ☰ menu (all four are offered there). The pick is the Simple view's
+    own (`ui-theme-simple`), so Simple | Full switches the look too: the Full view keeps its
+    dark one (docs/conventions.md, "A theme per view").
   - Never on a phone, whichever way it's held: phone mode is its small sibling. A phone keeps
     phone mode, or the desktop view it chose (File → Phone view), whatever `view` says, and
     its desktop view has no Simple | Full.
@@ -185,3 +189,6 @@ files.
     shadows for `--e-*`, and light colours (`--c-panel` #fffcf6, `--c-well` #f0eaf4, `--c-key`
     white, `--c-text` #2b2541, `--c-muted` #5d5672); each machine's card in its colour
     (docs/conventions.md, "Themes and colours"). The Play view's layout fits it unchanged.
+    Since item 66 the Simple view opens in it, and its pads are framed keys, a lit one tinted
+    in its colour at any level (docs/conventions.md, "The Simple view's and phone mode's pads
+    are keys at any level").

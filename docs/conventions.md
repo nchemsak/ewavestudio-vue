@@ -17,9 +17,25 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
 ## Themes and colours
 
 - Styling: Bootstrap 5 + custom SCSS in `src/assets/styles/`. There are four themes, selected
-  by a `theme-*` class on `<html>` (`useTheme.ts`, `THEMES`), each with a button in the gear:
-  **Synthwave** (the default), **Analog** and **Dark**, all dark, and **Sunrise** (item 55), the
-  light one. Keep the current look and feel unless a change is requested.
+  by a `theme-*` class on `<html>` (`useTheme.ts`; the names in `src/lib/themes.ts`, `THEMES`):
+  **Synthwave** (the Full view's first), **Analog** and **Dark**, all dark, and **Sunrise**
+  (item 55), the light one. Keep the current look and feel unless a change is requested.
+  - **A theme per view** (item 66, the maintainer: "Don't show/allow the sunrise theme on
+    desktop full view", and Sunrise first in the Simple view on tablets). Each view offers its
+    own (`VIEW_THEMES`, `FIRST_THEME`, `themeFor()` in `src/lib/themes.ts`, unit-tested):
+    - **The Full view**: the three dark ones, in the gear (Synthwave, Analog, Dark: PR 92's
+      order); Synthwave until one is picked. Sunrise isn't offered there: a browser that had
+      it saved for the Full view (item 55 put it in the gear) opens it in Synthwave.
+    - **The Simple view** (the Play view, on a tablet or a computer): all four, in the ☰ menu;
+      **Sunrise** until one is picked, a friendlier look for the view that's for beginners.
+    - **Phone mode**: all four, in the ☰ menu, as before; Synthwave until one is picked. A
+      phone's desktop view (the ☰ menu's Desktop view) is the Full view's.
+    - **Each view keeps its own pick**, so Simple | Full brings its look with it: the Full view
+      and phone mode under `ui-theme` (the name since before item 55, never renamed: a
+      browser's old pick carries over), the Simple view under `ui-theme-simple` beside it (both
+      through `storageKey()`). A pick the view doesn't offer is ignored.
+    - Sunrise's rules for the Full view's cards stay in `_sunrise.scss`, unused for now (the
+      December plan: no feature removed before the break; v3 decides).
   - **Removed** (each in git history): **Sand** (PR 43–44, a matte warm-grey light theme) in
     PR 85; **Slate** (PR 44, a mid-tone blue-grey with teal accents) and the hidden **Light**
     theme (its button had been commented out) in PR 89, with every `.theme-slate` and
@@ -37,13 +53,29 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     `$themes` map and a `.theme-sunrise` block) and `_hardware.scss` (white caps, and an
     emerald LED, #066a43: the dark themes' mint, or the mockups' #10c17a, measures about 2 : 1
     on white, this 6.7 : 1, and 5.6 on a cap that's down); the rest is in `_sunrise.scss`,
-    which says what each part does. The gear's buttons keep PR 92's order for the dark ones, Sunrise last.
+    which says what each part does. Its buttons came last in the gear, after PR 92's order for the dark ones, until item 66 gave Sunrise to the Simple view and phone mode ("A theme per view").
     - **The look**: cream plastic (#fffcf6 cards, #2b2541 ink) on a warm yellow page; white
       silicone pads; light wells under the rows; light rubber Play, Roll a song and REC keys;
       candy pedals. **Each machine in its colour**, from a `data-machine` attribute on the
       root, the rail's rows, the Play view's cards and phone mode's machine keys: Synth sky
       #7cc8ff, Bass sun #ffd257, Drums coral #ff8f7a, Drift mint #6fe0b4 (the rail's rows, the
       Play view's cards, the Step Sequencer card's wash, and the shapes' fill on the screens).
+    - **The Simple view's and phone mode's pads are keys at any level** (item 66, option B of
+      three mockups at an iPad's sizes, "the tinted cap"; A framed every pad in the ink, C filled
+      a lit one wholly in its colour, its shade rising with the level, no fill). The maintainer:
+      "when the volume is turned down from 100%, the pad just fades into the background color
+      and disappears. If being used on an iPad, it would need to look more like a button,
+      regardless of the volume level". A lit pad had been white with its level rising inside
+      in its colour, so a soft step (Ramp's first, a ghost) was white on the light page. Now
+      every pad (`.pl-pad`, the Drums' `.pl-dcell`) has a 2 px frame (the ink at 24 %) and a
+      deeper lip (#a194b9); a lit one's whole face is a pale tint of its colour (`--h`), framed
+      and on a lip in a deep shade of it, the level still rising inside in the full colour, and
+      its note keeps a dark shadow to read on the pale face. Held, a pad sinks onto its lip;
+      the playing step keeps its glow. The frame takes no room (border-box), so every pad keeps
+      its size, checked against the build before at 1180 × 820, 820 × 1180, 1366 × 1024 and the
+      four phone sizes, nothing scrolling. The Full view's pads (`.dp-cell`, the desktop's) are
+      as they were: Sunrise isn't offered there. A browser test holds a pad to 5 % and checks
+      its frame, face and lip are in its colour, not the white of one that's off.
     - **The screens are paper**: white (#fffdf8) with a faint dot grid, every line in the ink,
       the shapes filled with a wash of the machine's colour. All of them read `--scr-bg`,
       `--scr-ink`, `--scr-line` and `--scr-shadow` through their own variables (`--sp-bg`,
@@ -132,7 +164,7 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   - In a scoped `<style>`, write `.theme-analog .x` (Vue scopes the last part only, so the class
     on `<html>` still matches); `:global(.theme-analog) .x` drops the `.x`.
   - Browser tests check that those panels' captions and the pedals' names are readable in every theme, and
-    that each button applies and remembers its theme.
+    that each button applies and remembers its theme, each view its own (item 66).
 
 ## Buttons
 

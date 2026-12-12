@@ -1,21 +1,17 @@
 <template>
-    <!-- The dark ones lightest to darkest (PR 92, the maintainer's order), then Sunrise, the light
-         one (item 55); in the top bar's gear (SettingsMenu.vue) -->
+    <!-- The dark ones lightest to darkest (PR 92), then Sunrise, the light one (item 55): the ones
+         the view showing offers (item 66: the Full view's gear has the dark ones only; the
+         Simple view's and phone mode's ☰ menu all four). A pick is the view's own -->
     <div class="pt-btn-group" role="group" aria-label="Theme">
-        <button class="pt-btn hw-led-mini" :class="{ 'is-active': theme === 'synthwave' }" :aria-pressed="theme === 'synthwave'"
-            @click="setTheme('synthwave')">Synthwave</button>
-        <button class="pt-btn hw-led-mini" :class="{ 'is-active': theme === 'analog' }" :aria-pressed="theme === 'analog'"
-            @click="setTheme('analog')">Analog</button>
-        <button class="pt-btn hw-led-mini" :class="{ 'is-active': theme === 'dark' }" :aria-pressed="theme === 'dark'"
-            @click="setTheme('dark')">Dark</button>
-        <button class="pt-btn hw-led-mini" :class="{ 'is-active': theme === 'sunrise' }" :aria-pressed="theme === 'sunrise'"
-            @click="setTheme('sunrise')">Sunrise</button>
+        <button v-for="t in offered" :key="t" class="pt-btn hw-led-mini" :class="{ 'is-active': theme === t }"
+            :aria-pressed="theme === t" @click="setTheme(t)">{{ NAMES[t] }}</button>
     </div>
 </template>
 
 <script setup lang="ts">
-import { useTheme } from '../composables/useTheme';
-const { theme, setTheme } = useTheme();
+import { useTheme, type ThemeName } from '../composables/useTheme';
+const { theme, offered, setTheme } = useTheme();
+const NAMES: Record<ThemeName, string> = { synthwave: 'Synthwave', analog: 'Analog', dark: 'Dark', sunrise: 'Sunrise' };
 </script>
 
 <style scoped>

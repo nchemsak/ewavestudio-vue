@@ -245,6 +245,8 @@ src/lib/                 Pure logic, unit-tested
   noise/, lfoVisual.ts, lfoPlot.ts, shapeViews.ts, padColour.ts, bassView.ts, driftView.ts,
   tapTempo.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts, random.ts, meter.ts,
   analytics.ts           The counter: count(), once a visit (docs/conventions.md, "Analytics")
+  themes.ts              The themes each view offers and opens in (docs/conventions.md,
+                         "A theme per view")
   viewClock.ts           The views' clock: what moves with the sound draws 30 times a second,
                          not out of sight, nothing at rest (docs/rail.md, "The views' clock")
 src/stores/projectStore.ts  Pinia store: the open project's id, name and snapshot
@@ -280,6 +282,8 @@ In full, with their reasons: docs/conventions.md.
     Synthwave (the default), Dark and Analog, and Sunrise, a light one (item 55: rounder, larger
     type in Recursive's Casual letters, paper screens, each machine in its colour;
     `_sunrise.scss`).
+  - Each view offers its own (`src/lib/themes.ts`, item 66): the Full view the three dark ones,
+    the Simple view all four, opening in Sunrise; phone mode all four. Each view keeps its pick.
   - Colours come from CSS variables set per theme (`_themes.scss`), not from fixed values.
   - In a scoped `<style>`, write `.theme-analog .x`.
 - **One accent, one job**:
@@ -395,20 +399,11 @@ against docs/plan.md). Item 59 was PR 176 (the small fixes: the preset list over
 Roll a song's dice tumbling, the Sounds dice mixing waves, the Play view's Random tile and tabs,
 Drift's Particle knob and plates following the bar, the display's clock). Item 66 came after,
 in the same chat (the maintainer: Sunrise's pads, Sunrise off the Full view, Sunrise and Simple
-on tablets). The order of 60–66 is Claude's proposal, for the maintainer to confirm.
+on tablets), and went first: PR 177 (each view its own theme, the Simple view in Sunrise, its
+pads framed keys). The order of 60–65 is Claude's proposal; the maintainer: "the order is fine".
 
 Next, in this order:
 
-66. **Sunrise for the Simple view** (first, as item 60's mockups are drawn in it). The Simple
-    view opens in Sunrise, a tablet's and a computer's alike; the Full view offers only the
-    three dark themes (Synthwave first, as now; Sunrise not in its gear). Each view remembers
-    its own theme (a storage name beside `ui-theme`, which stays), so Simple | Full brings its
-    look with it; phone mode as now unless the maintainer says otherwise. Sunrise's pads look
-    like buttons at any level: a lit pad's colour rises with its level, so a soft step is
-    mostly white on the light page with a pale lip; two or three darker edges mocked at an
-    iPad's sizes for the maintainer to pick. Simple on a tablet and Full on a computer are
-    already each one's first view (item 51); a tap on Simple | Full is remembered on the
-    device. Sunrise's rules for the Full view's parts stay, unused (no feature removed now).
 60. **The Simple view for children** (the maintainer's 4, 4b, 4c), mockups first: a large
     picture for each machine in the rack (a keyboard, a bass guitar, a drum kit, a violin; our
     own drawings) in place of its name and steps; ACC, SLIDE and NOISE made clear (a brush
