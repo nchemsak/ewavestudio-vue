@@ -30,7 +30,7 @@ def track(slot, machine):
 
 # A pattern's picture: 16 columns; the Synth's and Bass's notes by pitch (A's faint behind B's), the
 # Drums' four rows. viewBox 160 × 40
-def roll(a, b):
+def roll(a, b, mark=False):
     pts = [midi(t['pitches'][i]) for t in (a, b) if t for i, on in enumerate(t['steps']) if on]
     if not pts: return ''
     lo, hi = min(pts) - 1, max(pts) + 1
@@ -43,25 +43,28 @@ def roll(a, b):
             if not on: continue
             x = i * 10 + 1
             rat = (t.get('ratchets') or [1] * 16)[i] > 1
+            new = mark and t is b and not (a['steps'][i] and abs(midi(a['pitches'][i]) - midi(t['pitches'][i])) < 0.01 and (a.get('ratchets') or [1] * 16)[i] == (t.get('ratchets') or [1] * 16)[i])
+            if new: fill = 'var(--play)'
+            elif t is b: fill = 'var(--wave)'
             out.append(f'<rect x="{x}" y="{y(t["pitches"][i]) - h / 2:.1f}" width="8" height="{h}" rx="1" fill="{fill}"/>')
             if rat and t is b: out.append(f'<rect x="{x}" y="{y(t["pitches"][i]) + 2.6:.1f}" width="8" height="1.2" fill="{fill}"/>')
     return ''.join(out)
 
-def drums(a, b):
+def drums(a, b, mark=False):
     out = []
     for r in range(4):
         for i in range(16):
             x, yy = i * 10 + 2, r * 10 + 2
             on_a = a and a['rows'][r]['steps'][i]
             on_b = b and b['rows'][r]['steps'][i]
-            if on_b: out.append(f'<rect x="{x}" y="{yy}" width="6" height="6" rx="1.5" fill="var(--wave)" opacity="{0.45 + 0.55 * b["rows"][r]["velocities"][i]:.2f}"/>')
-            elif on_a: out.append(f'<rect x="{x + .5}" y="{yy + .5}" width="5" height="5" rx="1.5" fill="none" stroke="#6a5aa6" stroke-width="1"/>')
+            if on_b: out.append(f'<rect x="{x}" y="{yy}" width="6" height="6" rx="1.5" fill="{'var(--play)' if mark and not on_a else 'var(--wave)'}" opacity="{0.45 + 0.55 * b["rows"][r]["velocities"][i]:.2f}"/>')
+            elif on_a: out.append(f'<rect x="{x + .5}" y="{yy + .5}" width="5" height="5" rx="1.5" fill="none" stroke="{'var(--play)' if mark else '#6a5aa6'}" stroke-width="1"/>')
             else: out.append(f'<rect x="{x + 2.5}" y="{yy + 2.5}" width="1" height="1" fill="#3a2a6b"/>')
     return ''.join(out)
 
-def picture(kind, a, b, label):
+def picture(kind, a, b, label, mark=False):
     beats = ''.join(f'<line x1="{k * 40}" x2="{k * 40}" y1="0" y2="40" stroke="#3a2a6b" stroke-width=".6"/>' for k in range(1, 4))
-    body = drums(a, b) if kind == 'drums' else roll(a, b)
+    body = drums(a, b, mark) if kind == 'drums' else roll(a, b, mark)
     return f'<svg class="pic" viewBox="0 0 160 40" preserveAspectRatio="none" role="img" aria-label="{label}">{beats}{body}</svg>'
 
 def notes_text(t):
@@ -83,7 +86,7 @@ for c in clips_in:
     pics = {}
     for kind, machine in (('synth', 'rhythm'), ('bass', 'bass'), ('drums', 'drums')):
         a, b = track(slots[0], machine), track(slots[1], machine)
-        if a or b: pics[kind] = picture(kind, a, b, f'{kind}: A faint, B over it')
+        if a or b: pics[kind] = picture(kind, a, b, f'{kind}: A faint, B over it', c['group'] == 'evolve')
     syn = track(slots[1], 'rhythm')
     # A variation that comes out as today's B (Turned over on a pattern of one note)
     same = False
