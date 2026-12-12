@@ -8,8 +8,9 @@
        bars spaced as the Synth's Envelope card spaces time (fadeX), dragged by its two grips:
        the peak for Attack, the end for Release; the swarm fades in and out under it. A click
        away from the grips plays the chord, as the screen did before. Six mini knobs beside it
-       (Voices, Drift, Wave, Particle, Attack, Release), Wave ↔ particle's grains under it, and
-       Drops' runs only while Drops is picked.
+       (Voices, Drift, Attack, Release, Wave, Particle: item 59 put Wave and Particle last),
+       Wave ↔ particle's grains under the knobs, and Drops' runs under the screen only while
+       Drops is picked.
      - Chord: a keyboard of the voiced notes, named (upright beside the swarm; across under
        720 px), a button that plays the chord; Octave and Voicing under it.
      - Movement: the X/Y pad (Filter across, Spread up) with its two mini knobs, Motion beside
@@ -53,18 +54,6 @@
                     <span>Drift</span>
                 </div>
                 <div class="sp-mini">
-                    <Knob midi-id="drift.wave" v-model="drift.wave" label="Wave" :value-text="waveText(drift.wave)"
-                        :min="0" :max="1" :step="0.01" size="mini" hideLabel :useThemeArc="true" />
-                    <span>Wave</span>
-                </div>
-                <!-- Wave ↔ particle (the plan's item 36): each voice broken into grains towards Particle -->
-                <div class="sp-mini">
-                    <Knob midi-id="drift.particle" v-model="drift.particle" label="Particle"
-                        :value-text="drift.particle > 0 ? pct(drift.particle) : 'Off: a wave'"
-                        :min="0" :max="1" :step="0.01" :detents="[0.5]" size="mini" hideLabel :useThemeArc="true" />
-                    <span>Particle</span>
-                </div>
-                <div class="sp-mini">
                     <Knob midi-id="drift.attack" v-model="drift.attack" label="Attack" :value-text="barsText(drift.attack)"
                         :min="0.25" :max="4" :step="0.25" :detents="[1, 2]" size="mini" hideLabel :useThemeArc="true" />
                     <span>Attack</span>
@@ -74,16 +63,24 @@
                         :min="0.25" :max="4" :step="0.25" :detents="[1, 2]" size="mini" hideLabel :useThemeArc="true" />
                     <span>Release</span>
                 </div>
+                <div class="sp-mini">
+                    <Knob midi-id="drift.wave" v-model="drift.wave" label="Wave" :value-text="waveText(drift.wave)"
+                        :min="0" :max="1" :step="0.01" size="mini" hideLabel :useThemeArc="true" />
+                    <span>Wave</span>
+                </div>
+                <!-- Wave ↔ particle (the plan's item 36): each voice broken into grains towards Particle.
+                     Wave and Particle last (item 59): the bottom row, over Fine | Drops -->
+                <div class="sp-mini">
+                    <Knob midi-id="drift.particle" v-model="drift.particle" label="Particle"
+                        :value-text="drift.particle > 0 ? pct(drift.particle) : 'Off: a wave'"
+                        :min="0" :max="1" :step="0.01" :detents="[0.5]" size="mini" hideLabel :useThemeArc="true" />
+                    <span>Particle</span>
+                </div>
             </div>
             <!-- The grains, Fine or Drops; Drops' runs (item 39) only while Drops is picked, a line
-                 of help in their place otherwise, so the screen keeps its height -->
+                 of help in their place otherwise, so the screen keeps its height. The grains under
+                 the knobs, right below Particle (item 59; at the row's start until then) -->
             <div class="df-keyrow" :class="{ 'is-off': drift.particle <= 0 }">
-                <div class="df-grains" role="group" aria-label="Drift wave or particle">
-                    <div class="sp-keys" role="radiogroup" aria-label="Particle grains">
-                        <button v-for="g in DRIFT_GRAINS" :key="g" type="button" class="sp-key" :class="{ on: drift.grain === g }" role="radio"
-                            :aria-checked="drift.grain === g" :title="GRAIN_TIPS[g]" @click="drift.grain = g">{{ GRAIN_NAMES[g] }}</button>
-                    </div>
-                </div>
                 <div v-if="drift.grain === 'drops'" class="df-drops" role="group" aria-label="Drift drops">
                     <div class="sp-keys df-dshape" role="radiogroup" aria-label="Drops shape">
                         <button v-for="sh in SPIN_SHAPES" :key="sh" type="button" class="sp-key" :class="{ on: drift.spinShape === sh }" role="radio"
@@ -98,6 +95,12 @@
                     </div>
                 </div>
                 <span v-else class="df-cap df-hint">{{ drift.particle > 0 ? 'Fine: soft grains, many a second' : 'Turn Particle up to break the chord into grains' }}</span>
+                <div class="df-grains" role="group" aria-label="Drift wave or particle">
+                    <div class="sp-keys" role="radiogroup" aria-label="Particle grains">
+                        <button v-for="g in DRIFT_GRAINS" :key="g" type="button" class="sp-key" :class="{ on: drift.grain === g }" role="radio"
+                            :aria-checked="drift.grain === g" :title="GRAIN_TIPS[g]" @click="drift.grain = g">{{ GRAIN_NAMES[g] }}</button>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -372,6 +375,7 @@ const pulseRead = computed(() => {
     grid-row: 1;
     grid-template-columns: auto auto;
     gap: 4px 10px;
+    align-self: end; /* down on Fine | Drops (item 59; in the middle until then) */
 }
 
 .df-line {
@@ -401,18 +405,26 @@ const pulseRead = computed(() => {
 .df-keyrow {
     grid-column: 1 / -1;
     grid-row: 2;
-    display: flex;
+    display: grid;
+    grid-template-columns: subgrid;
     align-items: center;
-    gap: 6px;
     min-width: 0;
 }
 
+/* The grains under the knobs (item 59), as wide as their column: it sizes them, not they it */
 .df-grains {
-    flex: 0 0 110px;
+    grid-column: 2;
+    grid-row: 1;
+    contain: inline-size;
+}
+
+.df-drops,
+.df-hint {
+    grid-column: 1;
+    grid-row: 1;
 }
 
 .df-drops {
-    flex: 1 1 0;
     min-width: 0;
     display: flex;
     align-items: center;
@@ -772,6 +784,7 @@ svg.df-kkeys {
     .df-minis {
         grid-column: 1;
         grid-row: 2;
+        align-self: auto;
         grid-auto-flow: column;
         grid-template-columns: none;
         justify-content: space-around;
@@ -779,7 +792,16 @@ svg.df-kkeys {
 
     .df-keyrow {
         grid-row: 3;
+        display: flex;
         flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    /* The grains first in the row, as before item 59 (the knobs are a row above) */
+    .df-grains {
+        order: -1;
+        flex: 0 0 110px;
+        contain: none;
     }
 
     /* Drops' keys join the row's wrap: the grains and the shapes, then every */

@@ -574,7 +574,7 @@ const nearestNote = props.nearestNote;
     color: var(--pt-text, #e6defa);
     pointer-events: none;
     white-space: nowrap;
-    z-index: 1000;
+    z-index: 3; /* under a list opened over it (1000 until item 59) */
 }
 
 .pad-head {

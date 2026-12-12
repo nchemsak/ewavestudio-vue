@@ -39,7 +39,10 @@ files.
   under it. No machine keys and no Play in its top bar; it adds the rack and the transport.
 - **Sideways**: a grid, "top top" / "rack pages" / "foot foot", the rack 210 px wide.
   - The top bar: ☰, the scope (the mini pads on the other pages), the tabs with their words
-    (only their icons under 460 px, a container query), Simple | Full, Undo and Redo.
+    (only their icons under 460 px, a container query), Simple | Full, Undo and Redo. Since
+    item 59 the tabs are **Pads, Sound, FX, Key, Mod**, a page with nothing for the machine
+    hidden in its place (Mod on Bass and Drums, Key on Drums), so no tab moves (phone mode's:
+    docs/phone.md).
   - **The machines** (`.pv-rack`, a radio group "Machine"): four cards, each its LED ("Synth
     on", mutes it, as the rail's), its name and its 16 steps in its notes' colours (a tap shows
     the machine on the pads; Drums' steps are each step's first row that's on, Drift's its bars
@@ -55,7 +58,12 @@ files.
     slot; the Synth only): the eight tiles four by two (44 px tall, their pictures without
     words), Random beside them (its dice, as the Full view's; the tick boxes, the tiles' and the
     Sample strip's, stay in the Full view: `showDice` off, SampleTile's `noTick`), the Sample
-    strip under them. A tile gives every pad its wave, as the Full view's
+    strip under them. **Random lays itself out by its cell's size** (item 59, the maintainer's
+    2d; `.pv-rtile` is a size container, `rw`): under 130 px tall the die and the mix's bars side
+    by side, under 64 px (the tiles in one row, upright: 44 px) smaller bars and no word; until
+    then the bars stacked 46 px under the die and pushed it out of the tile's top after a roll
+    (92 px tall sideways). Browser test: the die inside the tile after a roll at 1180 × 820,
+    820 × 1180 and 768 × 1024. A tile gives every pad its wave, as the Full view's
     tiles do. The four knobs are then a row at 60 px (two by two at 76 from 940 px tall); under
     700 px tall there's no room for both, so the waves take the knobs' place (the same four
     are on the Sound and FX pages: Decay, Tone, Sweep, Space). Upright, the waves are a row

@@ -204,7 +204,8 @@ src/components/
                          The Melody Maker (docs/melody-maker.md)
   PatternTools.vue, PresetStepper.vue, SongDisplay.vue  Pattern Tools; the headers' preset
                          steppers; the transport's display (docs/patterns.md)
-  DiceFace.vue           The die every dice shows (docs/conventions.md, "The die")
+  DiceFace.vue           The die every dice shows (docs/conventions.md, "The die");
+                         diceRolls.ts, Roll a song's count, which its dice tumble with
   ProjectControls.vue    The top bar: logo, File menu, name, Save, Undo/Redo; the phone's ☰
                          menu (docs/projects.md, docs/phone.md)
   ShareNotice.vue, ExportDialog.vue  A share link's notice; Export audio (docs/export.md)
@@ -235,7 +236,8 @@ src/lib/                 Pure logic, unit-tested
   project/               snapshot.ts (settings ↔ snapshot, factory defaults), history.ts
                          (undo), testState.ts (unit tests only)
   presets/, patterns/    The Synth's sounds and patterns and their dice; patterns/slots.ts
-                         (A–D, the chain), song.ts (the Song dice), move.ts, velocityShapes.ts
+                         (A–D, the chain), song.ts (the Song dice), songClock.ts (the
+                         display's clock), move.ts, velocityShapes.ts
   melody/                theory.ts, roll.ts, arp.ts (docs/melody-maker.md)
   export/                audio.ts, midi.ts, zip.ts, names.ts (docs/export.md)
   storage/               IndexedDB (idb), JSON files, namespace.ts (storage names), share.ts
@@ -387,8 +389,42 @@ there's time); item 46 was PR 163, item 47 PR 164, item 48 PR 165, item 49 PR 16
 item 51 PRs 168 and 169, item 52 PR 170 (PR 171, more Song dice forms, an interjection before item 53),
 item 53 PR 172, item 54 PR 173, item 55 PR 174 (Sunrise), item 56 PR 175 (the launch kit).
 
+**Before 57, the maintainer's list after PR 175** ("before we do 57, can you consider
+implementing these possible improvements?"; split into items 59–65 in PR 176's chat, checked
+against docs/plan.md). Item 59 was PR 176 (the small fixes: the preset list over the pads,
+Roll a song's dice tumbling, the Sounds dice mixing waves, the Play view's Random tile and tabs,
+Drift's Particle knob and plates following the bar, the display's clock). The order of 60–65 is
+Claude's proposal, for the maintainer to confirm.
+
 Next, in this order:
 
+60. **The Simple view for children** (the maintainer's 4, 4b, 4c), mockups first: a large
+    picture for each machine in the rack (a keyboard, a bass guitar, a drum kit, a violin; our
+    own drawings) in place of its name and steps; ACC, SLIDE and NOISE made clear (a brush
+    picked, then the pads tapped; or the strips' cells as plain buttons); a size cap on wide
+    screens (the frame centred, top bar and transport with it; at 1920, 2560 and 3440 px).
+61. **The Melody Maker's roll** (the maintainer's 3), mockups first: the notes' graph beside the
+    piano sits low, empty above; its range fitted to the notes, or centred on the key.
+62. **The phone catches up** (the maintainer's "review the mobile version"): phone mode has no
+    patterns A–D, chain, Song dice or Roll a song; audit what else the desktop gained since
+    item 42, then mockups at the four phone sizes.
+63. **Parts that differ** (the maintainer's 1b): B, C and D made from A's material, not only A
+    moved to a chord (A's notes in a new rhythm, A's rhythm with a new line, turned over or
+    backwards, call and response, half time or filled in, displaced; a new bass line and drum
+    groove), and **Evolve into a slot** by Copy (a variation of the pattern showing). An
+    audition page first. docs/plan.md's Maybe "Evolve" (a change at each bar line) stays a
+    Maybe; PR 34's dropped "arrangement variations" were the DAW's job, these are the song's
+    parts.
+64. **Styles for Roll a song** (the maintainer's 1): a Style stepper, Any (today's) and about
+    eleven groups from the maintainer's list (ambient, synthwave, house, techno, trance, drum and
+    bass, IDM and glitch, synth-pop and hyperpop, trap and witch house, lo-fi hip-hop and trip
+    hop, **Video game**: written fresh in the genre's way, no real game's tune or name), each
+    steering every dice, the tempo and swing, the forms and pedals; moods after, perhaps as the
+    Maybe "Word seed"'s four sliders. An audition page, then mockups; likely two PRs.
+65. **A chopper on the whole mix** (the maintainer's 6), a fifth pedal: a gate, a stutter
+    (repeat), maybe a tape stop, in time; each machine's Pedals decides. Not the turned-down
+    slicer (a live input); near the Maybe "Horizon". An audition page first; a name that isn't
+    Particle or Quantum.
 57. **A quick tour, if time**: five steps (Play, roll a song, a pad, a sound, export), lighting
     one control at a time, built on the Generate hint. The ten lessons come in v3 (they need the
     final layout, and a kids edition would rewrite them).

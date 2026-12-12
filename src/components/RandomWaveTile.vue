@@ -102,4 +102,19 @@ function roll() {
     font-size: .5rem;
     opacity: 0.75;
 }
+
+/* A short tile (the Play view's, a container named rw; item 59): the die and the mix side by
+   side, so a roll never pushes the die out of the top (the mix stacked 46 px of bars under it);
+   under 64 px tall (the tiles in one row, upright), the bars smaller and no word under them */
+@container rw (max-height: 130px) {
+    .rw-tile { gap: 4px; }
+    .rw-top { flex-direction: row; gap: 6px; }
+    .rw-again { display: none; }
+}
+@container rw (max-height: 64px) {
+    .rw-top { gap: 4px; }
+    .rw-label { display: none; }
+    .rw-mix { gap: 1px 2px; grid-template-columns: repeat(2, 6px); }
+    .rw-mix i { height: 3px; }
+}
 </style>

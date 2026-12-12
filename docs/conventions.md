@@ -181,7 +181,10 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   accent is for what makes something), lit from the top left; **it tumbles when rolled** (it hops
   and turns a quarter at a time, a new face each turn, landing on another: the Random wave
   tile's roll since PR 85; none with `prefers-reduced-motion`, only the new face). Only the
-  picture: the button round it is the caller's (`rolls` going up starts a roll). The dice:
+  picture: the button round it is the caller's (`rolls` going up starts a roll). With `song`, it
+  also rolls when Roll a song does (item 59: `SONG_ROLLS`, `src/components/diceRolls.ts`,
+  provided by DrumSequencer and counted up at each Roll a song): the steppers' dice, the Song
+  dice and the Play view's Pads page's two, the dice whose settings Roll a song rolls. The dice:
   each header's Sound and Pattern dice (24 px), the rail's Song dice (24), Roll a song (30), the
   Random wave tile (30; 26 until then), Pattern Tools' Random steps and Random velocities (20),
   Generate's for a melody (20; an arpeggio's Generate shows rising notes: it isn't rolled), the

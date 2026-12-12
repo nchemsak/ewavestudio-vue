@@ -92,9 +92,10 @@ Maybe (the maintainer's answer in the review, or earlier; ask before starting on
 - **Last step:** a pattern length of 1–16 (a marker dragged along the pads); 12 steps is 3/4.
 - **Word seed:** a word typed seeds both dice, so the same word always gives the same sound and
   pattern; maybe four sliders that steer the roll (dark–bright, soft–hard, sparse–busy,
-  dry–wet).
+  dry–wet). (Item 64, Styles for Roll a song, may take the sliders up as its moods.)
 - **Evolve:** at each bar line one small thing changes (a note to its neighbour in the scale, a
   velocity, a hit a step along); Keep writes what's heard into the pattern, Back returns.
+  (Item 63 does the nearer half: Evolve into a slot, a variation written by Copy.)
 - **A wave that talks** ("Voice"): the saw through three vowel filters, a mini knob sweeping
   A-E-I-O-U, an LFO target.
 - **Orbit:** the row of notes repeats every 5, 6 or 7 steps while the rhythm stays at 16.
@@ -128,7 +129,8 @@ Maybe (the maintainer's answer in the review, or earlier; ask before starting on
 ## Turned down, decided, not now and dropped
 
 Turned down in the review after PR 85 (the maintainer's No): drawing a wave (a ninth tile whose
-cycle is drawn by hand); a slicer (a guitar or other live input chopped by the pattern); Rain
+cycle is drawn by hand); a slicer (a guitar or other live input chopped by the pattern; item 65,
+a pedal chopping the app's own mix in time, is the maintainer's own idea after PR 175); Rain
 (drops falling on the pads, a way to play Drift); describing a beat to an AI (it would need a
 paid server); a paid Pro unlock; a native app or a plugin (see "Not now"). Claude also advised
 against, and nobody asked for: a full visual overhaul, an arranger with a timeline, ads, a
