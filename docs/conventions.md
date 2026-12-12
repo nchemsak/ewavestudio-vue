@@ -1,7 +1,7 @@
 # Conventions, in full
 
 The code's conventions, the themes and their colours, the buttons, the knobs, the layout,
-analytics, and dead code. CLAUDE.md has the short version. Moved here from CLAUDE.md word for
+analytics, the About panel, and dead code. CLAUDE.md has the short version. Moved here from CLAUDE.md word for
 word (PR 164, the plan's item 47; only a note's pointer to text now in another file was
 changed). Read it before changing the look, a layout, a button or a knob, and update it in the
 same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
@@ -384,9 +384,55 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
   - `theme/synthwave`, `theme/dark`, `theme/analog`, `theme/sunrise`: each theme a visit showed
   - `tool/tap_tempo`, `tool/move`, `tool/sample` (a sound recorded), `tool/keep_as_drum`,
     `project/save_as`
+  - `about/open`, `about/start`, `about/keys`, `about/privacy` (a page read),
+    `about/feedback` (the address shown), `about/support` (the Ko-fi link followed)
 - The browser tests stub the script out (any request to `gc.zgo.at` or `goatcounter.com`) and
   put a stand-in `window.goatcounter` in its place, which records each path in
   `window.__counted`. Unit tests: `src/lib/analytics.test.ts`, `src/lib/goatCounter.test.ts`.
+
+## The About panel
+
+**The About panel** (item 56, PR 175; `AboutPanel.vue`): what the app is, help, feedback and the
+privacy note. Option A of three mockups, "the manual" (B was a card under the gear with
+everything on one page, C a back plate with screws, a spec strip and a privacy label).
+- **Where**: the top bar's **?** key, between Simple | Full and the gear (a cap as tall as the
+  gear, `.about-key`). Under 576 px, where the logo is hidden too, the key goes and the gear's
+  panel has **About and help** above Return to Ephemeral Wave, so the project's name keeps its
+  room (the top bar measured the same as main's at 1600, 1280, 1024, 820 and 390 px). In the
+  Play view and phone mode, the ☰ menu's foot has **About & help** beside the theme buttons.
+- **The panel**: a dialog 720 × 470 (`role="dialog"`, `aria-modal`; Escape, ✕ or a click
+  outside closes it, and focus goes back to the key that opened it). An index down the side,
+  four tabs (Up/Down, Home/End move between them), a page beside it that scrolls, and a foot
+  always in view: **Send feedback**, **Support on Ko-fi** and the version. It opens on its
+  first page each time.
+  - **About**: one line of what it is, a paragraph (four machines, one 16-step pattern, short
+    envelopes on pitch, filter and level, songs of up to 128 bars, audio, stems or MIDI), and
+    three facts: free with no account, projects stay in this browser, works offline.
+  - **Start here**: three steps, Press Play, Roll a song (the big die, and Undo), Tap a pad. In
+    phone mode, which has no Roll a song key, step 2 is Roll the dice (the die beside a sound or a
+    pattern). The tour (item 57) would light these one at a time.
+  - **Keys**: Space, Undo, Redo, Save, Shift+click on a pattern, the pads' arrows and Enter,
+    Esc (⌘ on a Mac, an iPad or an iPhone, Ctrl elsewhere). Not in phone mode (no keyboard).
+  - **Privacy**: "No cookies, no account, no ads.", then what stays in the browser (projects,
+    settings, recordings; a share link's project is after the `#`, never sent), what the counter
+    counts (see "Analytics"), the return visit's day kept on the device, the microphone only
+    while recording, and the web host's usual server logs.
+- **Send feedback** shows the address as text (a `mailto:` link and Copy), a strip over the
+  foot; **Support** opens Ko-fi in a new tab (Ko-fi takes no fee on tips). Both come from
+  `src/lib/about.ts` (`FEEDBACK_EMAIL`, `SUPPORT_URL`), and each shows only once it's set: a
+  form would need a service to send it, and the address stays the maintainer's choice.
+- **Compact** (`compact`: the Play view and phone mode): the whole screen, the index 120 px wide;
+  a phone's sheet is tighter under 420 px tall so nothing scrolls but the page beside the index
+  (a browser test checks 844 × 390 down to 568 × 320); on a tablet the type a step larger and the
+  keys 48 px. Under 560 px wide the index is two by two along the top.
+- Sunrise gives its title and first line the titles' face (`_sunrise.scss`).
+- The counter counts opening it, each page read, the address shown and the Ko-fi link followed
+  (see "Analytics").
+- Browser tests: the key, the pages and their arrow keys, Escape and focus, Feedback and Support
+  (hidden while unset; with them set, the link and the address), the counts, the gear under
+  576 px; the ☰ menu's in phone mode (four sizes) and the Play view.
+- Also in item 56: the gear's Theme buttons two by two (four in a row don't fit its 268 px panel,
+  and Sunrise wrapped onto a row of its own), and the ☰ menu's theme buttons four across.
 
 ## Dead code
 The old drum and custom-sample lanes (hidden for years: a commented-out "Bottom Sequencer"

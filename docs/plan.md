@@ -69,7 +69,9 @@ Put off after PR 93 (the maintainer's call: back to them after some of the items
   - **Launch free and measure; a tip jar.** Mostly the maintainer's: a short video, posts where
     synth people gather and to the sites that cover free browser instruments. Claude's part: a
     Support link in the gear menu, an analytics event for a visitor who comes back within a
-    week, and a first free pack of one-shots made with the app. Nothing is charged for.
+    week, and a first free pack of one-shots made with the app. Nothing is charged for. (Item
+    56, PR 175: Support and Send feedback in the About panel, and GoatCounter's returns within
+    a week and a month; the one-shot pack wasn't made, the maintainer's to decide.)
 
 ## Maybe
 

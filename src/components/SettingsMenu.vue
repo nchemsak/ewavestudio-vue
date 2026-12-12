@@ -24,15 +24,11 @@
                 <div class="sm-cap">MIDI Controller</div>
                 <div class="sm-note">This browser has no Web MIDI (Chrome and Edge have it).</div>
             </template>
-            <!-- MOCK56 (candidate B): About, feedback and support at the gear's foot -->
-            <div v-if="about" class="sm-about">
-                <div class="sm-rule"></div>
-                <button type="button" class="hw-cap sm-ab" @click="open = false; emit('about')">About</button>
-                <button type="button" class="hw-cap sm-ab" @click="open = false; emit('about')">Feedback</button>
-                <a class="hw-cap sm-ab sm-kofi" href="https://ko-fi.com/" target="_blank" rel="noopener">♥ Support</a>
-            </div>
+            <!-- Under 576 px, where the logo and the top bar's "?" key are hidden: the way back to
+                 the main site, and the About panel (item 56) -->
             <div class="sm-home">
                 <div class="sm-rule"></div>
+                <button type="button" class="sm-link sm-about" @click="open = false; emit('about')">About and help</button>
                 <a class="sm-link" href="/" :target="pwa.state.standalone ? '_blank' : undefined"
                     :rel="pwa.state.standalone ? 'noopener' : undefined">Return to Ephemeral Wave</a>
             </div>
@@ -48,7 +44,7 @@ import type { MidiInput } from '../composables/useMidiInput';
 import { useMidiLearn } from '../composables/useMidiLearn';
 import { usePwa } from '../composables/usePwa';
 
-defineProps<{ midi?: MidiInput; about?: boolean }>();
+defineProps<{ midi?: MidiInput }>();
 const emit = defineEmits<{ about: [] }>();
 
 const pwa = usePwa();
@@ -77,13 +73,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-/* MOCK56 */
-.sm-about { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.sm-about .sm-rule { grid-column: 1 / -1; }
-.sm-ab { white-space: nowrap; height: 30px; padding: 0 6px; border-radius: 8px; font: inherit; font-size: 11px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; color: var(--cap-ink, var(--pt-text)); }
-.sm-kofi { color: hsl(var(--pt-accent) 85% 72%); }
-.theme-sunrise .sm-kofi { color: hsl(var(--pt-accent) 70% 42%); }
-
 .sm {
     position: relative;
     display: inline-flex;
@@ -195,6 +184,18 @@ onUnmounted(() => {
 .sm-link {
     color: var(--pt-text);
     font-size: .85rem;
+}
+
+/* About and help: a line like the link under it */
+.sm-about {
+    display: block;
+    margin-bottom: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    text-decoration: underline;
+    cursor: pointer;
 }
 
 @media (max-width: 575.98px) {

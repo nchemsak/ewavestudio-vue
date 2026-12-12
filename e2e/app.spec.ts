@@ -9,6 +9,7 @@ import { drumRow, drumStepPlays } from '../src/audio/drums';
 import { DETENT_HOLD, SWING_DETENTS, TEMPO_DETENTS } from '../src/lib/knobDetents';
 import { waveSeries } from '../src/audio/waves';
 import { GOATCOUNTER_CODE, GOATCOUNTER_SCRIPT } from '../build-plugins/goatCounter.js';
+import { FEEDBACK_EMAIL, SUPPORT_URL, VERSION } from '../src/lib/about';
 
 // Injected before the app loads. Keeps a handle on the app's AudioContext (__ctx), records
 // every note it schedules, tracks nodes that feed an audio parameter (the per-note LFO taps),
@@ -356,6 +357,70 @@ test('the counter: its script in the build, and what a visit used, each counted 
 	// Simple: the view switch counts the view shown
 	await page.getByRole('radiogroup', { name: 'View', exact: true }).getByRole('radio', { name: 'Simple' }).click();
 	await expect.poll(counted).toContain('view/simple');
+});
+
+// Item 56: the About panel (option A of three mockups, AboutPanel.vue): what the app is, three
+// first steps, the keys, the privacy note; Send feedback and Support at its foot once their
+// address and link are set (src/lib/about.ts). The top bar's "?" key opens it; under 576 px the
+// gear's panel does, and the key gives the project's name its room.
+test('the About panel: the "?" key, its pages and arrow keys, Escape closes it with focus back on the key, Feedback and Support once set, counted; the gear under 576 px', async ({ page }) => {
+	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
+	const key = page.locator('.about-key');
+	const about = page.getByRole('dialog', { name: 'Ephemeral Wave Studio' });
+	await expect(key).toHaveAccessibleName('About and help');
+	await key.click();
+	await expect(about).toBeVisible();
+	await expect(about).toBeFocused();
+	await expect(about.getByRole('tab')).toHaveText(['About', 'Start here', 'Keys', 'Privacy']);
+	await expect(about.getByRole('tab', { name: 'About' })).toHaveAttribute('aria-selected', 'true');
+	await expect(about.getByRole('tabpanel')).toContainText('A percussion synthesizer and step sequencer that runs in your browser');
+	await about.getByRole('tab', { name: 'Start here' }).click();
+	await expect(about.getByRole('tabpanel')).toContainText('Roll a song');
+	// The index's arrow keys, Home and End
+	await page.keyboard.press('ArrowDown');
+	await expect(about.getByRole('tab', { name: 'Keys' })).toBeFocused();
+	await expect(about.getByRole('tab', { name: 'Keys' })).toHaveAttribute('aria-selected', 'true');
+	await expect(about.getByRole('tabpanel')).toContainText('Undo');
+	await page.keyboard.press('End');
+	await expect(about.getByRole('tabpanel')).toContainText('GoatCounter');
+	await expect(about.getByRole('tabpanel')).toContainText('No cookies, no account, no ads.');
+	// Send feedback shows the address (a mailto link and Copy); Support opens Ko-fi in a new tab
+	const feedback = about.getByRole('button', { name: /Send feedback/ });
+	const support = about.getByRole('link', { name: /Support on Ko-fi/ });
+	if (FEEDBACK_EMAIL) {
+		await feedback.click();
+		await expect(about.getByRole('link', { name: FEEDBACK_EMAIL })).toHaveAttribute('href', `mailto:${FEEDBACK_EMAIL}`);
+		await expect(about.getByRole('button', { name: 'Copy' })).toBeVisible();
+	} else await expect(feedback).toHaveCount(0);
+	if (SUPPORT_URL) {
+		await expect(support).toHaveAttribute('href', SUPPORT_URL);
+		await expect(support).toHaveAttribute('target', '_blank');
+	} else await expect(support).toHaveCount(0);
+	await expect(about).toContainText(VERSION);
+	// Escape closes it, focus back on the key; it opens again on its first page
+	await page.keyboard.press('Escape');
+	await expect(about).toBeHidden();
+	await expect(key).toBeFocused();
+	await key.click();
+	await expect(about.getByRole('tab', { name: 'About' })).toHaveAttribute('aria-selected', 'true');
+	await about.getByRole('button', { name: 'Close' }).click();
+	await expect(about).toBeHidden();
+	expect(await counted()).toEqual(expect.arrayContaining(['about/open', 'about/start', 'about/keys', 'about/privacy', ...(FEEDBACK_EMAIL ? ['about/feedback'] : [])]));
+	// Under 576 px: no key in the top bar; the gear's panel has About and help; the index two by two
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(key).toBeHidden();
+	await page.getByRole('button', { name: 'Settings', exact: true }).click();
+	await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'About and help' }).click();
+	await expect(about).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeHidden();
+	const sheet = (await about.boundingBox())!;
+	const boxes = await about.getByRole('tab').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right]; }));
+	// (a pressed cap sits a little lower: a row is anything within 10 px)
+	const tops = boxes.map((b) => b[1]).sort((a, b) => a - b);
+	expect(tops.filter((t, i) => i === 0 || t - tops[i - 1] > 10).length, 'two rows').toBe(2);
+	for (const b of boxes) expect(b[2]).toBeLessThanOrEqual(sheet.x + sheet.width);
+	await page.keyboard.press('Escape');
+	await expect(about).toBeHidden();
 });
 
 test('the machine rail: its screens draw while something plays, and Rhythm mutes and sets the level', async ({ page }) => {
@@ -8927,6 +8992,30 @@ test.describe('Phone mode', () => {
 		await expect(page.locator('.phone-layout')).toBeVisible();
 		await expect(back).toHaveCount(0);
 	});
+
+	// Item 56: the ☰ menu's About & help; the panel fills the screen; no Keys page and no Roll a
+	// song key here (the dice beside a sound or a pattern instead); nothing scrolls but its page
+	test('the About panel from the ☰ menu fills the screen, its steps for the phone, nothing scrolling at 568 × 320', async ({ page }) => {
+		const about = page.getByRole('dialog', { name: 'Ephemeral Wave Studio' });
+		for (const [w, h] of [[844, 390], [731, 331], [683, 331], [568, 320]]) {
+			await page.setViewportSize({ width: w, height: h });
+			await page.getByRole('button', { name: 'Menu', exact: true }).click();
+			await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'About & help' }).click();
+			await expect(about).toBeVisible();
+			expect(await about.boundingBox(), `${w} × ${h}`).toEqual({ x: 0, y: 0, width: w, height: h });
+			await expect(about.getByRole('tab')).toHaveText(['About', 'Start here', 'Privacy']);
+			await about.getByRole('tab', { name: 'Start here' }).click();
+			await expect(about.getByRole('tabpanel')).toContainText('Roll the dice');
+			// Its foot in view; the page beside the index scrolls, nothing else
+			const foot = await about.locator('.ab-foot').boundingBox();
+			expect(foot!.y + foot!.height, `${w} × ${h}`).toBeLessThanOrEqual(h);
+			expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+			await about.getByRole('tab', { name: 'Privacy' }).click();
+			await expect(about.getByRole('tabpanel')).toContainText('GoatCounter');
+			await about.getByRole('button', { name: 'Close' }).click();
+			await expect(about).toBeHidden();
+		}
+	});
 });
 
 test.describe('Phone mode, upright', () => {
@@ -9434,6 +9523,23 @@ test.describe('The Play view', () => {
 		await page.locator('.pv-transport').getByRole('button', { name: 'Stop', exact: true }).click();
 		await page.waitForTimeout(2000);
 		expect(await drawsOver(1000)).toBe(0);
+	});
+
+	// Item 56: the ☰ menu's About & help; the panel fills the screen, its type a step larger
+	test('the About panel from the ☰ menu fills the screen, with the Keys page (a keyboard may be attached)', async ({ page }) => {
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
+		await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'About & help' }).click();
+		const about = page.getByRole('dialog', { name: 'Ephemeral Wave Studio' });
+		await expect(about).toBeVisible();
+		await expect(page.getByRole('dialog', { name: 'Menu' })).toBeHidden();
+		expect(await about.boundingBox()).toEqual({ x: 0, y: 0, width: 1180, height: 820 });
+		await expect(about.getByRole('tab')).toHaveText(['About', 'Start here', 'Keys', 'Privacy']);
+		await about.getByRole('tab', { name: 'Start here' }).click();
+		await expect(about.getByRole('tabpanel')).toContainText('Roll a song');
+		expect(await about.getByRole('tab', { name: 'About' }).evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+		expect(await noScroll(page)).toBe(true);
+		await about.getByRole('button', { name: 'Close' }).click();
+		await expect(about).toBeHidden();
 	});
 });
 

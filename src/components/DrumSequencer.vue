@@ -307,7 +307,7 @@
 				<ProjectControls :exporting="isExporting" :can-undo="canUndo" :can-redo="canRedo"
 					:menu="phoneActive" :play="playActive" :menu-open="phoneCtx.menuOpen" @close="phoneCtx.menuOpen = false"
 					@desktop="phoneCtx.menuOpen = false; phoneCtx.fullLayout()" @reset="(sound: boolean) => { phoneCtx.reset(sound); phoneCtx.menuOpen = false; }"
-					@export-audio="openExportDialog" @undo="undo" @redo="redo" :about="!!MOCK56" @about="phoneCtx.menuOpen = false; aboutOpen = true">
+					@export-audio="openExportDialog" @undo="undo" @redo="redo" @about="phoneCtx.menuOpen = false; aboutOpen = true">
 					<!-- The logo is the link back to the main site (PR 92; it was a link under the frame).
 						 In the installed app it opens in the browser, not in the app's window. -->
 					<template #brand>
@@ -328,10 +328,10 @@
 							<button type="button" role="radio" class="pt-seg-btn hw-led-top is-active" aria-checked="true"
 								title="Full: the whole synth">Full</button>
 						</div>
-						<!-- MOCK56: the About panel's "?" key (candidates A and C) -->
-						<button v-if="MOCK56 === 'a' || MOCK56 === 'c'" type="button" class="hw-cap about-key" aria-label="About and help"
+						<!-- The About panel's key (item 56): what the app is, help, feedback, privacy -->
+						<button type="button" class="hw-cap about-key" aria-label="About and help"
 							title="About, help and feedback" @click="aboutOpen = true">?</button>
-						<SettingsMenu :midi="midi" :about="MOCK56 === 'b'" @about="aboutOpen = true" />
+						<SettingsMenu :midi="midi" @about="aboutOpen = true" />
 					</template>
 				</ProjectControls>
 			</section>
@@ -771,8 +771,8 @@
 		</div>
 		<!-- A share link's project just opened: press Play (ShareNotice.vue) -->
 		<ShareNotice :playing="isPlaying" @play="onSharePlay" />
-		<!-- MOCK56: item 56's About panel, ?mock56=a|b|c (&about opens it) -->
-		<Teleport v-if="MOCK56" to="body"><AboutPanel :open="aboutOpen" :variant="MOCK56" :compact="phoneActive" @close="aboutOpen = false" /></Teleport>
+		<!-- The About panel (item 56): the top bar's "?" key, or the ☰ menu's About & help -->
+		<AboutPanel :open="aboutOpen" :compact="phoneActive" :phone="phoneMode" @close="aboutOpen = false" />
 		<!-- File → Export audio… (src/audio/export/exportFiles.ts makes the files) -->
 		<ExportDialog :open="exportOpen" :options="exportOptions" :notes="oneShotNotes" :bpm="tempo"
 			:effectsOn="exportEffectsOn" :lfoBars="exportLfoBars" :chain="exportChain ? { text: exportChain.letters, bars: exportChain.bars } : null" :songMixOnly="playTablet" :slotName="SLOT_NAMES[currentSlot]" :bassOn="!!exportState.bass" :machinesOn="exportMachines" :driftBars="exportState.drift ? exportState.drift.length : 0" :motionBars="exportState.drift ? motionLoopBars(driftMotion(drift)) : 0" :bending="driveEnabled || tapeEnabled" :busy="isExporting" :progress="exportProgress" :simple="phoneActive"
@@ -829,11 +829,7 @@ import '../assets/styles/_playView.scss';
 import VelSwitch from './VelSwitch.vue';
 import LfoModKnob from './LfoModKnob.vue';
 import SettingsMenu from './SettingsMenu.vue';
-// MOCK56 START: item 56's About panel candidates
 import AboutPanel from './AboutPanel.vue';
-const MOCK56 = (() => { const m = typeof location === 'undefined' ? '' : new URLSearchParams(location.search).get('mock56'); return m === 'a' || m === 'b' || m === 'c' ? m : null; })();
-const aboutOpen = ref(typeof location !== 'undefined' && new URLSearchParams(location.search).has('about') && !!MOCK56);
-// MOCK56 END
 import { usePwa } from '../composables/usePwa';
 import { LFO_DEPTH_MAX, LFO_DEFAULT_DEPTH, type LfoTarget } from '../audio/lfo';
 import { clampRatchet, ratchetHits, ratchetPitches, clampRepeatNotes, stepSpan, type RepeatNotes } from '../audio/ratchet';
@@ -2993,6 +2989,8 @@ const takeStatus = computed(() => takeSaved.value || ({ off: '', armed: 'Recordi
 // choices (in memory only, not saved); File → New puts back the defaults
 // (resetUiToFactoryDefaults)
 const exportOpen = ref(false);
+// The About panel (item 56, AboutPanel.vue)
+const aboutOpen = ref(false);
 const exportOptions = reactive<ExportOptions>({ ...DEFAULT_EXPORT_OPTIONS, oneShotHz: 220 });
 const exportProgress = ref('');
 
@@ -4048,7 +4046,7 @@ useAudioRest(audioCtx, {
 	margin-bottom: 12px;
 }
 
-/* MOCK56: the About panel's "?" key, a cap as tall as the gear */
+/* The About panel's "?" key (item 56), a cap as tall as the gear */
 .about-key {
 	width: 34px;
 	height: 34px;
@@ -4056,6 +4054,14 @@ useAudioRest(audioCtx, {
 	border-radius: .5rem;
 	font-weight: 700;
 	font-size: 15px;
+}
+
+/* Under 576 px the gear's panel has it instead (SettingsMenu's About and help), so the project's
+   name keeps its room */
+@media (max-width: 575.98px) {
+	.about-key {
+		display: none;
+	}
 }
 
 /* The logo, at the top bar's left end (ProjectControls' brand slot) */

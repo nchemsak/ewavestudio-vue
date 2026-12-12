@@ -127,8 +127,8 @@ first visit):
 9. **The Sample strip's Record**: the browser asks for the microphone; the sound lands on the
    pads.
 10. **Themes**: Sunrise and Synthwave look right (the gear, or the ☰ menu's foot).
-11. **About** (the "?" key or the ☰ menu): it opens and closes; Copy copies the address; the
-    Support link opens Ko-fi in a new tab.
+11. **About** (the "?" key, the gear under 576 px, or the ☰ menu): it opens and closes; Copy
+    copies the address; the Support link opens Ko-fi in a new tab.
 12. **Install**, where the browser has it (below), and open the installed app; turn off the
     network and reopen it: it still opens and plays.
 13. **MIDI**, where the browser has it and a controller is at hand: the gear's MIDI picks it;

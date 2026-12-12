@@ -68,7 +68,7 @@ They moved there word for word in PR 164; nothing was dropped.
 | docs/play-view.md | The Play view; The Play view's pages; Design tokens | the Play view, Simple and Full, its pages, the tokens |
 | docs/projects.md | Saving / projects; Undo / redo | saving, a saved setting, share links, undo |
 | docs/export.md | Export audio | Export audio |
-| docs/conventions.md | Code; Themes and colours; Buttons; Bootstrap and assets; Knobs; Layout; Analytics; Dead code | the look, a layout, a button, a knob |
+| docs/conventions.md | Code; Themes and colours; Buttons; Bootstrap and assets; Knobs; Layout; Analytics; The About panel; Dead code | the look, a layout, a button, a knob, the counter, About |
 | docs/plan.md | After the December plan: v3; Put off; Maybe; Turned down, decided, not now and dropped; On hold | proposing or starting an idea |
 | docs/history.md | How the plan came about; Done | (why something is so; what each PR did) |
 
@@ -210,6 +210,8 @@ src/components/
   ShareNotice.vue, ExportDialog.vue  A share link's notice; Export audio (docs/export.md)
   SettingsMenu.vue, ThemeToggle.vue, MidiToolbar.vue  The gear: themes, MIDI
                          (docs/midi-and-keys.md)
+  AboutPanel.vue         The About panel: the "?" key, the ☰ menu's About & help; its
+                         feedback address and Ko-fi link in src/lib/about.ts (docs/conventions.md)
   PhoneLayout.vue        Phone mode (docs/phone.md), and with `play` the Play view
                          (docs/play-view.md)
 src/audio/               The sound, for both engines (docs/engine.md unless named)
@@ -383,18 +385,10 @@ refactoring before the break (splitting `DrumSequencer.vue` waits for v3). If on
 out to be a no, it changes its item. Items 46–58, one PR each, in this order (55 and 57 only if
 there's time); item 46 was PR 163, item 47 PR 164, item 48 PR 165, item 49 PR 166, item 50 PR 167,
 item 51 PRs 168 and 169, item 52 PR 170 (PR 171, more Song dice forms, an interjection before item 53),
-item 53 PR 172, item 54 PR 173, item 55 PR 174 (Sunrise).
+item 53 PR 172, item 54 PR 173, item 55 PR 174 (Sunrise), item 56 PR 175 (the launch kit).
 
 Next, in this order:
 
-56. **The launch kit**: an About panel (what the app is, help), **Send feedback** (a short form,
-    or an email address shown as text) and a **Support** link (Ko-fi takes no fee on tips) beside
-    it; a privacy note; a **cookieless counter** (GoatCounter or similar) in Google Analytics'
-    place; the events v3 needs (device type, a return visit within a week and a month, Play or
-    Full view, which machines and dice get used, exports, share links opened, installs, MIDI); a
-    cross-browser checklist (Chrome, Edge, Firefox, Safari on a Mac, iPad and iPhone, Android).
-    Maybe a first free pack of one-shots made with the app. Last of the big items, so it
-    describes the finished app.
 57. **A quick tour, if time**: five steps (Play, roll a song, a pad, a sound, export), lighting
     one control at a time, built on the Generate hint. The ten lessons come in v3 (they need the
     final layout, and a kids edition would rewrite them).

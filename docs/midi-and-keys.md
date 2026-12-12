@@ -77,4 +77,6 @@ Read it before changing MIDI, MIDI learn or a shortcut, and update it in the sam
   the focused pad on or off (with the Repeats brush, gives it the brush's hits; Esc puts the
   brush down), Up/Down change a lit pad's velocity by 5 % (Shift: 25 %; PR 127, Drums' steps
   too). Each pad is a toggle button named "Step 3", plus its note when on.
+- The About panel's Keys page lists the main ones (see "The About panel"); Escape closes it, and
+  Up/Down, Home/End move through its index.
 - Focus rings show for keyboard focus only (`:focus-visible`), in the theme's accent color.

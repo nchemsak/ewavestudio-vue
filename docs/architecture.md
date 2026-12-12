@@ -91,9 +91,11 @@ src/components/
   SongDisplay.vue        The transport's display: bar.beat, the pattern, the key, the chain's
                          cells (see "The transport's display")
   DiceFace.vue           The die every dice shows, tumbling when rolled (see "The die")
-  SettingsMenu.vue       The top bar's gear: Theme and MIDI (see "MIDI"), and the link home
-                         under 576 px
-  ThemeToggle.vue        The three theme buttons, lightest to darkest (in the gear)
+  SettingsMenu.vue       The top bar's gear: Theme and MIDI (see "MIDI"), and under 576 px
+                         About and help and the link home
+  AboutPanel.vue         The About panel: what the app is, first steps, keys, privacy, Send
+                         feedback and Support (see "The About panel")
+  ThemeToggle.vue        The four theme buttons (in the gear, and the ☰ menu's foot)
   MidiToolbar.vue        "MIDI Controller": Enable MIDI button, then the input list and Learn
                          (and the MIDI learn bar, at the bottom of the screen)
   DriftPads.vue, DriftSound.vue  The Drift machine's pads (six plates, its bars, the roll of its notes
@@ -209,6 +211,8 @@ src/lib/patterns/        Built-in patterns: library.ts (the patterns), patterns.
 src/lib/export/          Export helpers (pure, unit-tested): audio.ts (loop folding, tail
                          trimming, normalizing), midi.ts (MIDI file), zip.ts, names.ts
 src/lib/random.ts        Seeded random numbers (export stems; tests)
+src/lib/about.ts         The About panel's feedback address, Ko-fi link and version (each part
+                         shows once set)
 src/lib/analytics.ts     The counter: count() once a visit, a return's bucket (docs/conventions.md,
                          "Analytics")
 src/lib/machines/drums.ts  The Drums machine: its slots, kept sounds, rows, saving, Keep as drum
