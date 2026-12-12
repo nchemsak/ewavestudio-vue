@@ -407,9 +407,6 @@ notes, its octaves named).
 
 Next, in this order:
 
-62. **The phone catches up** (the maintainer's "review the mobile version"): phone mode has no
-    patterns A–D, chain, Song dice or Roll a song; audit what else the desktop gained since
-    item 42, then mockups at the four phone sizes.
 63. **Parts that differ** (the maintainer's 1b): B, C and D made from A's material, not only A
     moved to a chord (A's notes in a new rhythm, A's rhythm with a new line, turned over or
     backwards, call and response, half time or filled in, displaced; a new bass line and drum
@@ -427,6 +424,10 @@ Next, in this order:
     (repeat), maybe a tape stop, in time; each machine's Pedals decides. Not the turned-down
     slicer (a live input); near the Maybe "Horizon". An audition page first; a name that isn't
     Particle or Quantum.
+62. **The phone catches up** (the maintainer's "review the mobile version"): phone mode has no
+    patterns A–D, chain, Song dice or Roll a song; audit what else the desktop gained since
+    item 42, then mockups at the four phone sizes. Moved here after PR 179 (the maintainer:
+    "skip The phone catches up for now and come back to it later", just before 57).
 57. **A quick tour, if time**: five steps (Play, roll a song, a pad, a sound, export), lighting
     one control at a time, built on the Generate hint. The ten lessons come in v3 (they need the
     final layout, and a kids edition would rewrite them).
