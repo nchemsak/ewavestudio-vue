@@ -4507,7 +4507,7 @@ async function medianLuminance(page: Page, part: ReturnType<Page['locator']>) {
 test('PR 93: one accent: lit keys, the chosen key and the mute dot in the LEDs\' colour, no wash, readable captions while off', async ({ page }) => {
 	const style = (sel: string, prop: string, pseudo?: string) => page.locator(sel).first()
 		.evaluate((el, [p, ps]) => getComputedStyle(el, ps || null).getPropertyValue(p), [prop, pseudo ?? ''] as const);
-	for (const theme of ['synthwave', 'dark', 'analog', 'sunrise']) {
+	for (const theme of ['synthwave', 'dark', 'analog']) { // the Full view's (Sunrise is the Simple view's since item 66)
 		await page.evaluate((t) => localStorage.setItem('ewave-studio2:ui-theme', t), theme);
 		await page.reload();
 		await expect(page.locator('html')).toHaveClass(new RegExp(`theme-${theme}`));
@@ -4550,7 +4550,7 @@ test('PR 93: one accent: lit keys, the chosen key and the mute dot in the LEDs\'
 });
 
 test('the Pattern Tools, Sounds, Patterns and section captions are readable in every theme', async ({ page }) => {
-	for (const theme of ['synthwave', 'dark', 'analog', 'sunrise']) {
+	for (const theme of ['synthwave', 'dark', 'analog']) { // the Full view's (Sunrise is the Simple view's since item 66)
 		await page.evaluate((t) => localStorage.setItem('ewave-studio2:ui-theme', t), theme);
 		await page.reload();
 		await expect(page.locator('html')).toHaveClass(new RegExp(`theme-${theme}`));
@@ -4572,7 +4572,7 @@ test('the Pattern Tools, Sounds, Patterns and section captions are readable in e
 
 test('PR 79: the pedals and the screen\'s keys follow the theme, the pedals\' names readable; Dark has a dark page', async ({ page }) => {
 	const looks: Record<string, string[]> = {};
-	for (const theme of ['synthwave', 'dark', 'analog', 'sunrise']) {
+	for (const theme of ['synthwave', 'dark', 'analog']) { // the Full view's (Sunrise is the Simple view's since item 66)
 		await page.evaluate((t) => localStorage.setItem('ewave-studio2:ui-theme', t), theme);
 		await page.reload();
 		await expect(page.locator('html')).toHaveClass(new RegExp(`theme-${theme}`));
@@ -4594,7 +4594,7 @@ test('PR 79: the pedals and the screen\'s keys follow the theme, the pedals\' na
 	}
 	// The delay pedal and the rail's screens differ in every theme (the pedals were the same in all);
 	// the FM and Unison keys take the caps' colours (Synthwave's and Dark's differ)
-	for (const i of [0, 1, 3]) expect(new Set(Object.values(looks).map((l) => l[i])).size, `part ${i}`).toBe(4);
+	for (const i of [0, 1, 3]) expect(new Set(Object.values(looks).map((l) => l[i])).size, `part ${i}`).toBe(3);
 	expect(looks.synthwave[2]).not.toBe(looks.dark[2]);
 	// Dark's page is dark (it was Synthwave's pink wash): its brightest stop is near black
 	const stops = [...looks.dark[3].matchAll(/rgb\((\d+), (\d+), (\d+)\)/g)].map((m) => Math.max(+m[1], +m[2], +m[3]));
@@ -4604,8 +4604,9 @@ test('PR 79: the pedals and the screen\'s keys follow the theme, the pedals\' na
 test('PR 89: the themes; a browser that had Sand, Slate or Light saved opens in Synthwave', async ({ page }) => {
 	await openSettings(page);
 	const themes = page.getByRole('group', { name: 'Theme' }).getByRole('button');
-	// The dark ones lightest to darkest since PR 92, then Sunrise, the light one (item 55)
-	await expect(themes).toHaveText(['Synthwave', 'Analog', 'Dark', 'Sunrise']);
+	// The dark ones lightest to darkest since PR 92 (Sunrise, item 55, is the Simple view's since
+	// item 66)
+	await expect(themes).toHaveText(['Synthwave', 'Analog', 'Dark']);
 	for (const gone of ['sand', 'slate', 'light']) {
 		await page.evaluate((t) => localStorage.setItem('ewave-studio2:ui-theme', t), gone);
 		await page.reload();
@@ -4621,78 +4622,57 @@ test('PR 89: the themes; a browser that had Sand, Slate or Light saved opens in 
 	expect(css).not.toMatch(/theme-(sand|slate|light)\b/);
 });
 
-test('item 55: Sunrise, the light theme: chosen and remembered, its font only there, every card its size, paper screens, light pads, the machines in their colours', async ({ page }) => {
-	const machines = ['Synth', 'Bass', 'Drums', 'Drift'];
-	const show = (m: string) => page.getByRole('button', { name: `Show ${m}`, exact: true }).click();
-	// Every card's box in the Full view, on each machine
-	const cards = async () => {
-		const out: Record<string, number[][]> = {};
-		for (const m of machines) {
-			await show(m);
-			out[m] = await page.evaluate(() => [...document.querySelectorAll('.drum-sequencer, .ds-grid .pt-card, .ds-grid .ds-section')]
-				.filter((el) => el.getClientRects().length)
-				.map((el) => { const r = el.getBoundingClientRect(); return [r.x, r.y + scrollY, r.width, r.height]; }));
-		}
-		await show('Synth');
-		return out;
-	};
+// Item 66: Sunrise is the Simple view's (it opens in it); the Full view offers the dark themes
+// only (item 55's Sunrise there, PR 174, measured every card against Synthwave: its rules stay,
+// unused). Each view keeps its own pick, so Simple | Full brings its look with it
+test('item 66: the Simple view opens in Sunrise, the Full view offers the dark themes only; each view keeps its own', async ({ page }) => {
+	const html = page.locator('html');
+	const view = page.getByRole('radiogroup', { name: 'View', exact: true });
 	const fontFetched = () => page.evaluate(() => performance.getEntriesByType('resource').some((e) => e.name.includes('recursive-casual')));
-	const before = await cards();
-	// Its font is fetched only where it's used
-	expect(await fontFetched(), 'the font in Synthwave').toBe(false);
-
-	// The gear's fourth button; remembered
+	const stored = () => page.evaluate(() => [localStorage.getItem('ewave-studio2:ui-theme'), localStorage.getItem('ewave-studio2:ui-theme-simple')]);
+	// The Full view, a computer's first: Synthwave; the gear's three dark themes; Sunrise's font
+	// not fetched
+	await expect(html).toHaveClass(/theme-synthwave/);
 	await openSettings(page);
-	await page.getByRole('button', { name: 'Sunrise', exact: true }).click();
-	await expect(page.locator('html')).toHaveClass(/theme-sunrise/);
-	await expect(page.getByRole('button', { name: 'Sunrise', exact: true })).toHaveAttribute('aria-pressed', 'true');
-	expect(await page.evaluate(() => localStorage.getItem('ewave-studio2:ui-theme'))).toBe('sunrise');
+	await expect(page.getByRole('group', { name: 'Theme' }).getByRole('button')).toHaveText(['Synthwave', 'Analog', 'Dark']);
+	expect(await fontFetched(), 'the font in the Full view').toBe(false);
+	// A Sunrise saved before item 66 opens the Full view in Synthwave
+	await page.evaluate(() => localStorage.setItem('ewave-studio2:ui-theme', 'sunrise'));
 	await page.reload();
-	await expect(page.locator('html')).toHaveClass(/theme-sunrise/);
+	await expect(html).toHaveClass(/theme-synthwave/);
+
+	// The Simple view opens in Sunrise, its font fetched; the ☰ menu offers all four
+	await view.getByRole('radio', { name: 'Simple' }).click();
+	await expect(page.locator('.phone-layout.pv')).toBeVisible();
+	await expect(html).toHaveClass(/theme-sunrise/);
 	await page.evaluate(() => document.fonts.ready);
 	expect(await fontFetched()).toBe(true);
-	expect(await page.evaluate(() => document.fonts.check('10px "Recursive Casual"'))).toBe(true);
-	expect(await page.locator('.ds-grid .rs-cap').first().evaluate((el) => getComputedStyle(el).fontFamily)).toContain('Recursive Casual');
-	// Nothing under 10 px in the Synth's rows and the rail's captions (8 to 9 px in the dark themes)
-	for (const sel of ['.ds-grid .rs-cap small', '.machine-rail .mr-heads span', '.machine-rail .mr-label']) {
-		expect(await page.locator(sel).first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize)), sel).toBeGreaterThanOrEqual(10);
-	}
+	const menu = page.getByRole('dialog', { name: 'Menu' });
+	await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	const themes = menu.getByRole('group', { name: 'Theme' });
+	await expect(themes.getByRole('button')).toHaveText(['Synthwave', 'Analog', 'Dark', 'Sunrise']);
+	await expect(themes.getByRole('button', { name: 'Sunrise' })).toHaveAttribute('aria-pressed', 'true');
+	// Dark picked in the Simple view is the Simple view's
+	await themes.getByRole('button', { name: 'Dark' }).click();
+	await expect(html).toHaveClass(/theme-dark/);
+	expect(await stored()).toEqual(['sunrise', 'dark']);
 
-	// Every card the size it has in Synthwave, in its place, on every machine (the larger letters
-	// take the room the dark themes' lines leave; switching machines still moves nothing)
-	const after = await cards();
-	for (const m of machines) {
-		expect(after[m].length, m).toBe(before[m].length);
-		after[m].forEach((box, i) => box.forEach((v, k) =>
-			expect(Math.abs(v - before[m][i][k]), `${m}: card ${i}'s ${['x', 'y', 'width', 'height'][k]}`).toBeLessThanOrEqual(1)));
-	}
-
-	// The screens are paper and the pads light (the dark themes' are near black), on each machine
-	const light = async (sel: string, min: number) => {
-		const part = page.locator(sel).filter({ visible: true }).first();
-		expect(await medianLuminance(page, part), sel).toBeGreaterThan(min);
-	};
-	for (const sel of ['.ds-grid .sp-pad', '.machine-rail .mr-screen', '.ds-grid .lv-screen', '.ds-grid .mm-screen', '.ds-grid .padTEST']) await light(sel, 0.7);
-	await show('Bass');
-	await light('.ds-grid .bs-screen', 0.7);
-	await show('Drums');
-	await light('.ds-grid .dp-cell', 0.7);
-	await light('.ds-grid .dsl-screen', 0.7);
-	// A row's name in a deep shade of its colour, readable on the cream
-	expect(await textContrast(page, page.locator('.ds-grid .dp-name').first())).toBeGreaterThanOrEqual(4.5);
-	await show('Drift');
-	await light('.ds-grid .dr-plate', 0.6);
-	await light('.ds-grid .df-xy', 0.7);
-
-	// Each machine in its colour: the rail's rows, and the Step Sequencer card
-	const steps = async (m: string) => { await show(m); return page.locator('.ds-steps').evaluate((el) => getComputedStyle(el).backgroundImage); };
-	expect(new Set(await page.locator('.mr-row').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor))).size).toBe(4);
-	expect(new Set([await steps('Synth'), await steps('Bass'), await steps('Drums'), await steps('Drift')]).size).toBe(4);
-	// What's lit is readable on white: the pattern playing, the machine's name in the card's title
-	await show('Synth');
-	for (const sel of ['.machine-rail .mr-slot.hw-down', '.ds-steps .ds-which', '.ds-grid .rs-cap', '.machine-rail .mr-heads span:not(:empty)']) {
-		expect(await textContrast(page, page.locator(sel).first()), sel).toBeGreaterThanOrEqual(4.5);
-	}
+	// The Full view keeps its own (Synthwave); Analog picked there leaves the Simple view's Dark
+	await menu.getByRole('button', { name: 'Full view' }).click();
+	await expect(page.locator('.ds-grid')).toBeVisible();
+	await expect(html).toHaveClass(/theme-synthwave/);
+	await openSettings(page);
+	await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Analog' }).click();
+	await expect(html).toHaveClass(/theme-analog/);
+	expect(await stored()).toEqual(['analog', 'dark']);
+	await view.getByRole('radio', { name: 'Simple' }).click();
+	await expect(html).toHaveClass(/theme-dark/);
+	// Remembered: the view and its theme
+	await page.reload();
+	await expect(page.locator('.phone-layout.pv')).toBeVisible();
+	await expect(html).toHaveClass(/theme-dark/);
+	await view.getByRole('radio', { name: 'Full' }).click();
+	await expect(html).toHaveClass(/theme-analog/);
 });
 
 test('PR 92: Theme and MIDI in the top bar\'s gear; the logo links home; one volume knob', async ({ page }) => {
@@ -9319,8 +9299,7 @@ test.describe('The Play view', () => {
 	});
 
 	test('item 55: in Sunrise every page fits, the type a step larger, each machine\'s card in its colour', async ({ page }) => {
-		await page.evaluate(() => localStorage.setItem('ewave-studio2:ui-theme', 'sunrise'));
-		await page.reload();
+		// The Simple view opens in Sunrise (item 66)
 		await expect(page.locator('html')).toHaveClass(/theme-sunrise/);
 		expect(await page.locator('.pv').evaluate((el) => getComputedStyle(el).getPropertyValue('--fs-1').trim())).toBe('11px');
 		expect(new Set(await page.locator('.pv-mcard').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor))).size).toBe(4);

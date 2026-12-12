@@ -130,6 +130,13 @@ html.theme-sunrise {
         font-size: 9px !important;
     }
 
+    /* ...but not the Play view's, a step larger for a finger (_playView.scss): the Full view's 9 px
+       reached them, so the FX page's PING PONG, CRUSH, TAPE | VINYL and PHONE were 9 px in
+       Sunrise (found when the Simple view began opening in it, item 66) */
+    .pv-page.pv-fx .ps-label > span, .pv-page.pv-fx .tape-pedal.is-pedal .ms-word {
+        font-size: var(--fs-1) !important;
+    }
+
     /* ...each on the line it has in the dark themes, so no box grows and every card keeps its
        size (the larger letters fill the room the lines had) */
     .rs-cap, .rs-cap small, .rs-off, .mr-label, .mr-cap { line-height: 10px !important; }
