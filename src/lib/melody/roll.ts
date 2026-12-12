@@ -97,3 +97,29 @@ export function soundingKey(segs: readonly RollSeg[], pos: number | null, len = 
 	const s = segs.find((x) => segSounding(x, pos, len));
 	return s ? `${s.i}:${s.k}` : null;
 }
+
+// --- The screen's range (item 61) ----------------------------------------------------------
+// MOCK61 START: ways for the maintainer to pick from; until item 61 the screen was the
+// pads' whole range (100–2000 Hz on the Synth), so a melody sat low with the top empty.
+// 'fit': the notes (and the band, the ghosts) top to bottom, a whole tone spare above and below,
+// at least an octave and a half tall. 'centre': the key's root nearest their middle at the
+// screen's middle, at least an octave above and below it, more if a note is further.
+export type RollFit = 'pads' | 'fit' | 'centre';
+const midiOf = (hz: number) => 69 + 12 * Math.log2(hz / 440);
+const hzOf = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
+export function rollWindow(how: RollFit, hz: readonly number[], rootSemitone: number, padLo: number, padHi: number): { lo: number; hi: number } {
+	const hs = hz.filter((h) => h > 0);
+	if (how === 'pads' || !hs.length) return { lo: padLo, hi: padHi };
+	let lo = midiOf(Math.min(...hs)), hi = midiOf(Math.max(...hs));
+	if (how === 'fit') {
+		lo -= 2; hi += 2;
+		const short = 18 - (hi - lo);
+		if (short > 0) { lo -= short / 2; hi += short / 2; }
+		return { lo: hzOf(lo), hi: hzOf(hi) };
+	}
+	const root = ((rootSemitone % 12) + 12) % 12;
+	const c = Math.round(((lo + hi) / 2 - root) / 12) * 12 + root;
+	const half = Math.max(12, c - lo + 2, hi - c + 2);
+	return { lo: hzOf(c - half), hi: hzOf(c + half) };
+}
+// MOCK61 END
