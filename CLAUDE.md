@@ -214,7 +214,7 @@ src/components/
   AboutPanel.vue         The About panel: the "?" key, the ☰ menu's About & help; its
                          feedback address and Ko-fi link in src/lib/about.ts (docs/conventions.md)
   PhoneLayout.vue        Phone mode (docs/phone.md), and with `play` the Play view
-                         (docs/play-view.md)
+                         (docs/play-view.md); MachinePicture.vue, its machines' pictures
 src/audio/               The sound, for both engines (docs/engine.md unless named)
   liveEngine.ts          The live engine (`useLiveEngine`)
   export/                scheduleStepSequencer.ts (the export engine), exportFiles.ts (the
@@ -401,14 +401,11 @@ Drift's Particle knob and plates following the bar, the display's clock). Item 6
 in the same chat (the maintainer: Sunrise's pads, Sunrise off the Full view, Sunrise and Simple
 on tablets), and went first: PR 177 (each view its own theme, the Simple view in Sunrise, its
 pads framed keys). The order of 60–65 is Claude's proposal; the maintainer: "the order is fine".
+Item 60 was PR 178 (the Simple view for children: a picture for each machine, the rows' brush,
+a size cap on wide screens).
 
 Next, in this order:
 
-60. **The Simple view for children** (the maintainer's 4, 4b, 4c), mockups first: a large
-    picture for each machine in the rack (a keyboard, a bass guitar, a drum kit, a violin; our
-    own drawings) in place of its name and steps; ACC, SLIDE and NOISE made clear (a brush
-    picked, then the pads tapped; or the strips' cells as plain buttons); a size cap on wide
-    screens (the frame centred, top bar and transport with it; at 1920, 2560 and 3440 px).
 61. **The Melody Maker's roll** (the maintainer's 3), mockups first: the notes' graph beside the
     piano sits low, empty above; its range fitted to the notes, or centred on the key.
 62. **The phone catches up** (the maintainer's "review the mobile version"): phone mode has no

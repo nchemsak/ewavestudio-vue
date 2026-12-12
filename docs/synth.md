@@ -184,6 +184,9 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   noise. The hold sheets have no Accent, Slide, Tie or Noise (Bass's had Accent, Slide and Tie
   until item 42). Nothing scrolls at 568 × 320 or 844 × 390. Under 700 px the pads' number and
   wave icon are tucked closer to their corners (they touched at 568 px).
+- **In the Play view** (tablets, the computer's Simple) the switch is a **brush** instead, with
+  NOTES first and no strips: a row picked, a tap on a pad sets it (item 60; docs/play-view.md,
+  "The brush").
 - Unit tests (`accent.test.ts`: the amounts, where a slide starts, round the bar and in a loop,
   from a repeat, MIDI 127; `move.test.ts`, `slots.test.ts`, `patterns.test.ts`, the snapshot round
   trip). Browser tests: the strips (a click, a drag as one undo step, saved per slot, Shift and

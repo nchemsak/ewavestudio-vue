@@ -9472,6 +9472,13 @@ test.describe('The Play view', () => {
 
 	test('the machines down the side: a tap shows one, its LED mutes it, Level sets its level', async ({ page }) => {
 		const machines = page.getByRole('radiogroup', { name: 'Machine' });
+		// Item 60: each card a picture over its name (a keyboard, a bass guitar, a drum kit, a
+		// violin), no steps; the picture only to look at, the card's name what a screen reader says
+		await expect(page.locator('.pv-mcard svg.mp')).toHaveCount(4);
+		expect(await page.locator('.pv-mcard svg.mp').evaluateAll((els) => els.map((e) => e.getAttribute('data-machine')))).toEqual(['rhythm', 'bass', 'drums', 'drift']);
+		await expect(page.locator('.pv-mcard svg.mp').first()).toHaveAttribute('aria-hidden', 'true');
+		await expect(page.locator('.pv-mpick b')).toHaveText(['Synth', 'Bass', 'Drums', 'Drift'], { ignoreCase: true });
+		await expect(page.locator('.pv-msteps')).toHaveCount(0);
 		await machines.getByRole('radio', { name: 'Bass', exact: true }).click();
 		await expect(machines.getByRole('radio', { name: 'Bass', exact: true })).toHaveAttribute('aria-checked', 'true');
 		await expect(page.locator('.pv .pl-strip')).toContainText('Bass');
@@ -9479,18 +9486,14 @@ test.describe('The Play view', () => {
 		await expect(page.locator('.pv .pl-drow')).toHaveCount(4);
 		await machines.getByRole('radio', { name: 'Drift', exact: true }).click();
 		await expect(page.locator('.pv .pdr-plate')).toHaveCount(6);
-		// Each card's steps: Synth's lit as its pads are turned on
+		// A muted machine's picture fades
 		await machines.getByRole('radio', { name: 'Synth', exact: true }).click();
-		const synthSteps = page.locator('.pv-mcard').first().locator('.pv-msteps i.on');
-		await expect(synthSteps).toHaveCount(0);
-		await pvPads(page).nth(0).click();
-		await pvPads(page).nth(5).click();
-		await expect(synthSteps).toHaveCount(2);
 		// The LED mutes and unmutes, as the rail's
 		const led = machines.getByRole('switch', { name: 'Bass on', exact: true });
 		await expect(led).toHaveAttribute('aria-checked', 'true');
 		await led.click();
 		await expect(led).toHaveAttribute('aria-checked', 'false');
+		expect(Number(await page.locator('.pv-mcard[data-machine="bass"] .mp').evaluate((e) => getComputedStyle(e).opacity))).toBeLessThan(0.6);
 		// Level: the rail's Level in the Full view says the same
 		await machines.getByRole('slider', { name: 'Bass level', exact: true }).fill('0.3');
 		await page.getByRole('radiogroup', { name: 'View', exact: true }).getByRole('radio', { name: 'Full' }).click();
@@ -9535,6 +9538,87 @@ test.describe('The Play view', () => {
 		await expect.poll(() => page.evaluate(() => (window as any).__drumHits)).toBe(1);
 	});
 
+	// Item 60 (option A of three, the maintainer's 4b: "it would seem that you'd click one of those
+	// and then touch a pad, but instead you have to touch under the pad"): the switch beside the
+	// pads is a brush, Notes or a row, and a tap on a pad sets what's picked; no strips
+	test('item 60: the brush: Notes or a row beside the pads, then the pads tapped (or a finger drawn across them); no strips', async ({ page }) => {
+		const brush = page.getByRole('radiogroup', { name: 'Brush', exact: true });
+		await expect(brush.getByRole('radio')).toHaveText(['NOTES', 'ACC', 'SLIDE', 'NOISE']);
+		await expect(brush.getByRole('radio', { name: 'Notes', exact: true })).toHaveAttribute('aria-checked', 'true');
+		await expect(page.locator('.pv .rs-strip')).toHaveCount(0);
+		await expect(page.locator('.pv .pl-bmark')).toHaveCount(0);
+		// Notes: a tap turns a pad on
+		await pvPads(page).nth(0).click();
+		await pvPads(page).nth(1).click();
+		await expect(pvPads(page).nth(0)).toHaveAttribute('aria-pressed', 'true');
+
+		// ACC: every pad shows the mark, faint; a tap sets the accent (the pad's note stays as it
+		// was), and plays nothing
+		await brush.getByRole('radio', { name: 'Accent', exact: true }).click();
+		await expect(page.locator('.pv .pl-bmark')).toHaveCount(16);
+		await expect(page.locator('.pv .pl-bmark.set')).toHaveCount(0);
+		await expect(pvPads(page).nth(0)).toHaveAccessibleName('Accent on step 1');
+		await expect(pvPads(page).nth(0)).toHaveAttribute('aria-pressed', 'false');
+		await page.evaluate(() => { (window as any).__starts.length = 0; });
+		await pvPads(page).nth(0).click();
+		await expect(pvPads(page).nth(0)).toHaveAttribute('aria-pressed', 'true');
+		await expect(pvPads(page).nth(0).locator('.pl-bmark')).toHaveClass(/set/);
+		await page.waitForTimeout(300);
+		expect(await scheduledCount(page)).toBe(0);
+		// Enter on a focused pad does the same
+		await pvPads(page).nth(3).focus();
+		await page.keyboard.press('Enter');
+		await expect(pvPads(page).nth(3)).toHaveAttribute('aria-pressed', 'true');
+
+		// SLIDE: a finger drawn across pads 5 to 8 sets all four
+		await brush.getByRole('radio', { name: 'Slide', exact: true }).click();
+		const box = async (i: number) => (await pvPads(page).nth(i).boundingBox())!;
+		const [a, b] = [await box(4), await box(7)];
+		await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 });
+		await page.mouse.up();
+		for (const i of [4, 5, 6, 7]) await expect(pvPads(page).nth(i), `slide on step ${i + 1}`).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.locator('.pv .pl-bmark.set')).toHaveCount(4);
+
+		// NOISE: set on step 2 (the Noise card was off: that step alone gets noise)
+		await brush.getByRole('radio', { name: 'Noise', exact: true }).click();
+		await pvPads(page).nth(1).click();
+		await expect(pvPads(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
+
+		// Back to Notes: the marks gone, the pads as they were, and each row's small mark on them
+		await brush.getByRole('radio', { name: 'Notes', exact: true }).click();
+		await expect(page.locator('.pv .pl-bmark')).toHaveCount(0);
+		await expect(pvPads(page).nth(0)).toHaveAccessibleName(/^Step 1, /);
+		await expect(pvPads(page).nth(3)).toHaveAttribute('aria-pressed', 'false');
+		await expect(pvPads(page).nth(0).locator('.pl-acc')).toBeVisible();
+		await expect(pvPads(page).nth(1).locator('.pl-noise')).toBeVisible();
+
+		// Bass: its brush is Notes, ACC, SLIDE, TIE; the Synth's Noise picked, Bass starts on Notes
+		await brush.getByRole('radio', { name: 'Noise', exact: true }).click();
+		const machines = page.getByRole('radiogroup', { name: 'Machine' });
+		await machines.getByRole('radio', { name: 'Bass', exact: true }).click();
+		await expect(brush.getByRole('radio')).toHaveText(['NOTES', 'ACC', 'SLIDE', 'TIE']);
+		await expect(brush.getByRole('radio', { name: 'Notes', exact: true })).toHaveAttribute('aria-checked', 'true');
+		await pvPads(page).nth(0).click();
+		await brush.getByRole('radio', { name: 'Tie', exact: true }).click();
+		await pvPads(page).nth(0).click();
+		await expect(pvPads(page).nth(0)).toHaveAttribute('aria-pressed', 'true');
+
+		// Saved, as the strips set them
+		await page.waitForTimeout(700);
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
+		const menu = page.getByRole('dialog', { name: 'Menu' });
+		const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Export file' }).click()]);
+		const data = JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
+		const synth = data.instruments.find((l: any) => l.name === 'synth-voice');
+		expect(synth.steps.slice(0, 4)).toEqual([true, true, false, false]);
+		expect(synth.accents.slice(0, 4)).toEqual([true, false, false, true]);
+		expect(synth.slides.slice(4, 8)).toEqual([true, true, true, true]);
+		expect(data.synth.noise.mask.slice(0, 3)).toEqual([false, true, false]);
+		expect(data.bass.lane.ties[0]).toBe(true);
+	});
+
 	test('the transport: tempo, swing, the patterns; Roll a song fills the song and is one undo', async ({ page }) => {
 		const foot = page.locator('.pv-transport');
 		await foot.getByRole('button', { name: 'Tempo +1' }).click();
@@ -9549,11 +9633,11 @@ test.describe('The Play view', () => {
 		await foot.getByRole('button', { name: 'Roll a song' }).click();
 		await expect(foot.getByRole('img', { name: /^Song: [A-D](×\d)?( [A-D](×\d)?)+, \d+ bars$/ })).toBeVisible();
 		await expect(page.getByRole('group', { name: 'Sound', exact: true })).toContainText('Rolled');
-		await expect(page.locator('.pv-mcard .pv-msteps i.on').first()).toBeVisible();
+		await expect(page.locator('.pv .pl-pad[aria-pressed="true"]').first()).toBeVisible();
 		await page.waitForTimeout(700);
 		await page.getByRole('button', { name: 'Undo', exact: true }).click();
 		await expect(foot.getByRole('img', { name: 'Song off' })).toBeVisible();
-		await expect(page.locator('.pv-mcard .pv-msteps i.on')).toHaveCount(0);
+		await expect(page.locator('.pv .pl-pad[aria-pressed="true"]')).toHaveCount(0);
 		await expect(foot.getByRole('group', { name: 'Tempo' })).toContainText('121');
 	});
 
@@ -9591,12 +9675,38 @@ test.describe('The Play view', () => {
 				if (m === 'Synth') {
 					const pad = (await pvPads(page).first().boundingBox())!;
 					expect(pad.height, `${width} × ${height} pad`).toBeGreaterThanOrEqual(44);
+					// The machines' pictures (item 60) not a sliver
+					const pic = (await page.locator('.pv-mpic').first().boundingBox())!;
+					expect(pic.height, `${width} × ${height} picture`).toBeGreaterThanOrEqual(36);
 				}
 			}
 			// The song's cells stay readable
 			const cell = (await page.locator('.pv-chain i').first().boundingBox())!;
 			expect(cell.width, `${width} × ${height} song cell`).toBeGreaterThanOrEqual(16);
 		}
+	});
+
+	// Item 60 (option A of two, the maintainer's 4c: "if someone has a really wide monitor, the
+	// entire app stretches across it, making everything huge")
+	test('item 60: on a wide screen the frame stops at 1440 × 960, in the middle; a tablet as before', async ({ page }) => {
+		const frame = () => page.evaluate(() => {
+			const top = document.querySelector('.pv .pl-top')!.getBoundingClientRect();
+			const foot = document.querySelector('.pv-transport')!.getBoundingClientRect();
+			return [top.left, top.right, top.top, foot.bottom].map(Math.round);
+		});
+		// A tablet: the frame fills the screen, its usual margins
+		expect(await frame()).toEqual([16, 1164, 12, 808]);
+		await page.setViewportSize({ width: 1366, height: 1024 });
+		expect(await frame()).toEqual([16, 1350, 12, 1012]);
+		// 1920 × 1080, 2560 × 1440 and an ultrawide: 1440 × 960 in the middle, top bar and transport with it
+		for (const [w, h] of [[1920, 1080], [2560, 1440], [3440, 1440]]) {
+			await page.setViewportSize({ width: w, height: h });
+			expect(await frame(), `${w} × ${h}`).toEqual([(w - 1440) / 2, (w + 1440) / 2, (h - 960) / 2, (h + 960) / 2]);
+			expect(await noScroll(page)).toBe(true);
+		}
+		// A screen on its side: 1100 × 1440
+		await page.setViewportSize({ width: 1440, height: 2560 });
+		expect(await frame()).toEqual([170, 1270, 560, 2000]);
 	});
 
 	// Part 2: the Sound, Mod, FX and Key pages, for a finger (option C, "rows, as a rack")

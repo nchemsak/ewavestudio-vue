@@ -15,6 +15,15 @@ files.
 - **Part 1** (PR 168): the view, Simple | Full, its Pads page and its transport on the tokens.
   **Part 2** (PR 169): its Sound, Mod, FX and Key pages for a finger, the advanced controls left
   to the Full view (see "The Play view's pages").
+- **For children** (item 60, PR 178; the maintainer's 4, 4b and 4c: "if going to make it easy to
+  use for even children"): **a picture for each machine** over its name, **the rows' switch a
+  brush**, and **a size cap on wide screens**. Picked from mockups behind `?mock60`,
+  photographed at 1180 × 820, 820 × 1180 and 1920, 2560 and 3440 px wide: the pictures B of
+  three (A the picture alone, its name only for a screen reader; C an ink drawing on white), the
+  rows A of three (B today's strips with each key a raised cap and its word, "› ACC"; C three
+  buttons under every pad and no switch, 48 small buttons), the cap A of two (B 1720 × 1080). A
+  second round drew the pictures four ways: [STYLE]. The mockups were removed when they were
+  built.
 - **When it shows** (`usePlayView.ts`):
   - A tablet opens in it, a computer in the **Full view** (the whole synth). A tablet is a touch
     screen more than 500 px each way (`TABLET`: `pointer: coarse`, `min-width` and `min-height`
@@ -47,17 +56,41 @@ files.
     item 59 the tabs are **Pads, Sound, FX, Key, Mod**, a page with nothing for the machine
     hidden in its place (Mod on Bass and Drums, Key on Drums), so no tab moves (phone mode's:
     docs/phone.md).
-  - **The machines** (`.pv-rack`, a radio group "Machine"): four cards, each its LED ("Synth
-    on", mutes it, as the rail's), its name and its 16 steps in its notes' colours (a tap shows
-    the machine on the pads; Drums' steps are each step's first row that's on, Drift's its bars
-    across the 16) and a Level slider ("Bass level", the rail's Level). The one shown is lit in
-    the LEDs' colour. One undo step each, as the rail's.
-  - **The Pads page**: the 16 pads four by four, a beat a row, each row over its strip, the
-    machine's rows' switch beside them (item 42); then the machine's column, 320 px: its
+  - **The machines** (`.pv-rack`, a radio group "Machine"): four cards, each **its picture over
+    its name** (item 60; a tap shows the machine on the pads), its LED ("Synth on", mutes it, as
+    the rail's) and a Level slider ("Bass level", the rail's Level) side by side along the bottom.
+    The one shown is lit in the LEDs' colour (in Sunrise its colour, in the ink's frame). One undo
+    step each, as the rail's. Until item 60 the card was its name over its 16 steps in its notes'
+    colours, the LED beside them.
+  - **The pictures** (`MachinePicture.vue`, item 60): our own drawings, one SVG each (120 × 80,
+    no image files): the Synth a keyboard, Bass a bass guitar, Drums a drum kit, Drift a violin
+    and its bow. [STYLE] Only to look at (`aria-hidden`): the card's name is what a screen reader
+    says. In the dark themes each has a thin white edge (two white `drop-shadow`s), so its ink
+    outline and stands show on a dark card. A muted machine's picture fades (45 %, greyed).
+    Sideways under 700 px tall (960 × 600) the picture sits beside its name, 38 px tall; over it,
+    it was a 15 px sliver.
+  - **The Pads page**: the 16 pads four by four, a beat a row, the brush beside them (item 60;
+    no strips); then the machine's column, 320 px: its
     channel strip (the same LED and Level as its card, with its meter), the Sound and Pattern
     steppers with their dice, Edit, and the four knobs two by two (76 px; 100 px from 940 px
     tall; a row of four at 52 px under 700 px tall). Drums keeps phone mode's rows of 16, Drift
     its plates, bars and X/Y pad. Tempo and swing are in the transport instead of the column.
+  - **The brush** (item 60, the maintainer's 4b: "it would seem that you'd click one of those and
+    then touch a pad, but instead you have to touch under the pad, which isn't clear"): the
+    switch beside the pads (a radio group "Brush") is **NOTES** (a rounded square), then the
+    machine's rows: the Synth's **ACC, SLIDE, NOISE**, Bass's **ACC, SLIDE, TIE**. With Notes a
+    tap turns a pad on or off and a hold opens its note, as before. With a row picked, every pad
+    shows the row's mark, large, faint and dashed, and **solid white where the row is set**; a
+    tap sets or clears the row on that step (the note stays as it is: an off step can be set, as
+    the strips allowed), a finger drawn across pads paints them all the way the first went, and
+    Enter on a focused pad does the same. A pad then says "Accent on step 1" to a screen reader,
+    pressed while it's set. A row's tap plays nothing (a note's still does). It is
+    `brush` (not saved, Notes at first, and Notes on a machine without the row picked: Noise on
+    Bass), `brushRow`, and the pads' `isOn` / `setOn`, which the tap, the drag and Enter share.
+    The small marks (›, ⤳, ═, specks) stay on the pads for every row. **No strips under the
+    pads**, so they're taller: 151 px at 1180 × 820 (111 before), 106 at 820 × 1180 (76), 70
+    at 600 × 960 (47), though the cards above them grew. Phone mode keeps its switch
+    and strips (round 2's P1, docs/synth.md, "The Synth's rows") until item 62.
   - **The Synth's waves** (part 2) are under Edit (`.pl-wavecol`, DrumSequencer's `#padwaves`
     slot; the Synth only): the eight tiles four by two (44 px tall, their pictures without
     words), Random beside them (its dice, as the Full view's; the tick boxes, the tiles' and the
@@ -82,10 +115,19 @@ files.
     cells in two rows, each with its ×N, the song's bar of its bars under "Song", and "Song:
     A×4 B×4 …, 44 bars": see "Longer songs"). Under 1040 px the two captions go.
 - **Upright** (`orientation: portrait`): "top" / "rack" / "pages" / "foot". The tabs in a row of
-  their own; the machines in a row of four; the pads over the column (the strip and the
-  steppers on the left; the knobs in a row of four, 64 px, with Edit under them, on the right);
-  the transport in two rows. Under 1000 px tall the strips are 28 px, so the pads stay 44 px or
-  more; under 640 px across, Roll a song is its die.
+  their own; the machines in a row of four, 136 px tall for their pictures (98 before item 60);
+  the pads over the column (the strip and the steppers on the left; the knobs in a row of four,
+  64 px, with Edit under them, on the right); the transport in two rows. Under 640 px across,
+  Roll a song is its die. (Until item 60 the strips under the pads were 28 px under 1000 px tall,
+  so the pads stayed 44 px or more.)
+- **The size cap** (item 60, the maintainer's 4c: "if someone has a really wide monitor, the
+  entire app stretches across it, making everything huge"): sideways, from 1440 px across, the
+  frame (top bar, machines, pages and transport together) stops at **1440 × 960** and sits in
+  the middle, the theme's page around it: `.pv`'s padding is `max(the usual, (100vw − 1440px) /
+  2)` across and the same with 960 and `100vh` down. Under 1440 px across nothing changes, so a
+  tablet (an iPad Pro is 1366 × 1024) and a laptop fill the screen as before. Upright from
+  1440 px tall, 1100 × 1440. At 1920 × 1080 the frame is 240 px in from each side, at
+  2560 × 1440 560 px and 240 px down.
 - **For every beginner**: a pad (or a drum cell) tapped on while stopped plays its sound, as the
   pattern will (`phoneCtx.tapStep`: the Synth through `auditionPad`, its wave, noise and repeats;
   Bass `auditionBass`; Drums `auditionDrumStep`, its repeats and velocity), not when the tap
@@ -95,13 +137,17 @@ files.
 - **Sizes**: checked at 1180 × 820 (an iPad Air sideways), 1133 × 744 (an iPad mini),
   820 × 1180, 1366 × 1024 (an iPad Pro), 1024 × 768, 768 × 1024, 960 × 600 and 600 × 960 (small
   Android tablets), and the computer's Simple at 1600 × 1000, 1280 × 800 and 1024 × 768: no
-  scrolling, the top bar on one line, pads at least 44 px, the song's cells at least 16 px, no
-  text under 10 px in the top bar, the machines, the Pads page and the transport. The desktop's
+  scrolling, the top bar on one line, pads at least 44 px, the machines' pictures at least 36 px
+  tall, the song's cells at least 16 px, no text under 10 px in the top bar, the machines, the
+  Pads page and the transport. The desktop's
   top bar with Simple | Full is as tall as `main`'s at 1600, 1280, 1024 and 820 (81 px).
 - Tests: "The Play view" (five tests for part 1: what a tablet opens, Full and back, the
-  machines, a tap's sound, the transport and Roll a song's one undo, the sizes; three for part
-  2, see "The Play view's pages") and "Simple | Full on a computer" in `e2e/app.spec.ts`; phone
-  mode's first test and its menu test check a phone stays in phone mode.
+  machines and their pictures, a tap's sound, the transport and Roll a song's one undo, the
+  sizes; three for part 2, see "The Play view's pages"; two for item 60: "item 60: the brush…"
+  (each row set by a tap, a drag and Enter, saved, Bass's TIE, Notes back) and "item 60: on a
+  wide screen the frame stops at 1440 × 960…") and "Simple | Full on a computer" in
+  `e2e/app.spec.ts`; phone mode's first test and its menu test check a phone stays in phone
+  mode.
 
 ## The Play view's pages
 - **Part 2** of item 51 (PR 169): the Sound, Mod, FX and Key pages for a finger. Picked from
