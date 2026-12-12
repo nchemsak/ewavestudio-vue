@@ -465,3 +465,68 @@ html.theme-sunrise {
         color: #2b2541;
     }
 }
+
+/* ══ MOCK66 START: item 66's mockups of the pads' edges in Sunrise (?mock66=a|b|c), so a pad
+   looks like a button at any level; removed when one is built ══ */
+/* A, an ink edge: every pad framed in the ink, on a deeper lip; a lit one framed in a deep
+   shade of its colour. The level still rises inside */
+html.theme-sunrise.mock66-a {
+    .pl-pad {
+        border: 3px solid rgb(43 37 65 / 0.42);
+        box-shadow: 0 4px 0 #9184aa, 0 6px 10px rgb(60 40 90 / 0.18), inset 0 1px 0 #fff;
+    }
+    .pl-dcell {
+        border: 2px solid rgb(43 37 65 / 0.42);
+        box-shadow: 0 3px 0 #9184aa, inset 0 1px 0 #fff;
+    }
+    .pl-pad.on, .pl-dcell.on { border-color: hsl(var(--h) 72% 33%); }
+    .pl-pad.on { box-shadow: 0 4px 0 hsl(var(--h) 55% 28%), 0 6px 10px rgb(60 40 90 / 0.18), inset 0 1px 0 #fff; }
+    .pl-dcell.on { box-shadow: 0 3px 0 hsl(var(--h) 55% 28%), inset 0 1px 0 #fff; }
+    .pl-pad.on .pl-note { text-shadow: 0 0 3px hsl(var(--h) 70% 22%), 0 1px 1px hsl(var(--h) 70% 22%); }
+}
+
+/* B, a tinted cap: A's frame, lighter; a lit pad's whole face a pale tint of its colour, framed
+   and on a lip in it, the level rising inside in the full colour; a pad that's off stays white */
+html.theme-sunrise.mock66-b {
+    .pl-pad {
+        border: 2px solid rgb(43 37 65 / 0.24);
+        box-shadow: 0 4px 0 #a194b9, 0 6px 10px rgb(60 40 90 / 0.16), inset 0 1px 0 #fff;
+    }
+    .pl-dcell {
+        border: 2px solid rgb(43 37 65 / 0.24);
+        box-shadow: 0 3px 0 #a194b9, inset 0 1px 0 #fff;
+    }
+    .pl-pad.on, .pl-dcell.on {
+        border-color: hsl(var(--h) 70% 40%);
+        background: linear-gradient(180deg, hsl(var(--h) 95% 94%), hsl(var(--h) 85% 85%));
+    }
+    .pl-pad.on { box-shadow: 0 4px 0 hsl(var(--h) 60% 36%), 0 6px 10px rgb(60 40 90 / 0.16), inset 0 1px 0 #fff; }
+    .pl-dcell.on { box-shadow: 0 3px 0 hsl(var(--h) 60% 36%), inset 0 1px 0 #fff; }
+    .pl-pad.on .pl-note { text-shadow: 0 0 3px hsl(var(--h) 70% 22%), 0 1px 1px hsl(var(--h) 70% 22%); }
+}
+
+/* C, a solid cap: A's frame; a lit pad wholly its colour, from a pale tint at the softest to
+   the full colour at full level (no fill rising); its text in the ink */
+html.theme-sunrise.mock66-c {
+    .pl-pad {
+        border: 3px solid rgb(43 37 65 / 0.42);
+        box-shadow: 0 4px 0 #9184aa, 0 6px 10px rgb(60 40 90 / 0.18), inset 0 1px 0 #fff;
+    }
+    .pl-dcell {
+        border: 2px solid rgb(43 37 65 / 0.42);
+        box-shadow: 0 3px 0 #9184aa, inset 0 1px 0 #fff;
+    }
+    .pl-pad.on, .pl-dcell.on {
+        border-color: hsl(var(--h) 72% 33%);
+        background:
+            radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.45), transparent 60%),
+            color-mix(in srgb, hsl(var(--h) 82% 55%) calc(30% + var(--v, 100%) * 0.7), #fff);
+        color: #2b2541;
+    }
+    .pl-pad.on { box-shadow: 0 4px 0 hsl(var(--h) 55% 28%), 0 6px 10px rgb(60 40 90 / 0.18), inset 0 1px 0 #fff; }
+    .pl-dcell.on { box-shadow: 0 3px 0 hsl(var(--h) 55% 28%), inset 0 1px 0 #fff; }
+    .pl-pad.on .pl-fill, .pl-dcell.on .pl-dfill { display: none; }
+    .pl-pad.on .pl-note { text-shadow: none; }
+    .pl-pad.on .pl-num { color: rgb(43 37 65 / 0.75); }
+}
+/* MOCK66 END */
