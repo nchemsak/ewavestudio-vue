@@ -8159,10 +8159,13 @@ test.describe('Phone mode', () => {
 	});
 
 	// The plan's item 24: pages that follow the machine shown (Mod: the Synth's LFO and Noise or
-	// Drift's Motion and Pulse; Key: not Drums), greyed out rather than hidden, skipped by a swipe;
-	// and the Key page's keyboard taller
+	// Drift's Motion and Pulse; Key: not Drums), greyed out rather than hidden (hidden since item
+	// 59, keeping their places, Key and Mod last), skipped by a swipe; and the Key page's keyboard
+	// taller
 	test('item 24: greyed-out pages, Drift\'s Mod page, swipes skip, taller keys', async ({ page }) => {
 		const tab = (name: string) => page.getByRole('tab', { name, exact: true });
+		// A hidden tab is out of the accessibility tree, so found by its label
+		const offTab = (name: string) => page.locator(`.pl-tab[aria-label="${name}"]`);
 		const pick = (m: string) => page.locator('.pl-machines').getByRole('radio', { name: m }).click();
 		// Synth: every page
 		for (const t of ['Pads', 'Sound', 'Mod', 'FX', 'Key']) await expect(tab(t)).toBeEnabled();
@@ -8174,9 +8177,10 @@ test.describe('Phone mode', () => {
 		// On Mod, picking Bass (nothing on Mod) goes to Sound
 		await tab('Mod').click();
 		await pick('Bass');
-		await expect(tab('Mod')).toBeDisabled();
+		await expect(offTab('Mod')).toBeHidden();
+		await expect(offTab('Mod')).toBeDisabled();
 		await expect(tab('Sound')).toHaveAttribute('aria-selected', 'true');
-		// A swipe from Sound to the left skips Mod: FX
+		// A swipe from Sound to the left: FX (Mod, which it skipped, is last since item 59)
 		const frame = (await page.locator('section[aria-label="Sound"]').boundingBox())!;
 		const swipeLeft = async () => {
 			await page.mouse.move(frame.x + frame.width * 0.8, frame.y + 10);
@@ -8210,9 +8214,10 @@ test.describe('Phone mode', () => {
 		await tab('Key').click();
 		const key = page.locator('section[aria-label="Key"]');
 		expect(await key.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
-		// Drums: Mod and Key greyed out
+		// Drums: Mod and Key hidden
 		await pick('Drums');
-		await expect(tab('Key')).toBeDisabled();
+		await expect(offTab('Key')).toBeHidden();
+		await expect(offTab('Key')).toBeDisabled();
 		await expect(tab('Sound')).toHaveAttribute('aria-selected', 'true');
 	});
 
@@ -8282,7 +8287,9 @@ test.describe('Phone mode', () => {
 			for (const m of ['Synth', 'Bass', 'Drums', 'Drift']) {
 				await page.getByRole('radiogroup', { name: 'Machine' }).getByRole('radio', { name: m, exact: true }).click();
 				for (const [tab, label] of [['Pads', 'Play'], ['Sound', 'Sound'], ['Mod', 'Mod'], ['FX', 'FX'], ['Key', 'Key']]) {
-					const key = page.getByRole('tab', { name: tab, exact: true });
+					// By its label: a page with nothing for the machine is hidden (item 59), out of the
+					// accessibility tree
+					const key = page.locator(`.pl-tab[aria-label="${tab}"]`);
 					if (await key.isDisabled()) continue;
 					await key.click();
 					const section = page.locator(`section[aria-label="${label}"]`);
@@ -9321,7 +9328,9 @@ test.describe('The Play view', () => {
 		for (const m of ['Synth', 'Bass', 'Drums', 'Drift']) {
 			await page.getByRole('radiogroup', { name: 'Machine' }).getByRole('radio', { name: m, exact: true }).click();
 			for (const tab of ['Pads', 'Sound', 'Mod', 'FX', 'Key']) {
-				const key = page.getByRole('tab', { name: tab, exact: true });
+				// By its label: a page with nothing for the machine is hidden (item 59), out of the
+				// accessibility tree
+				const key = page.locator(`.pv .pl-tab[aria-label="${tab}"]`);
 				if (await key.isDisabled()) continue;
 				await key.click();
 				expect(await noScroll(page), `${m}'s ${tab}`).toBe(true);
