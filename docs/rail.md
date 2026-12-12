@@ -275,7 +275,7 @@ lists the other files.
   WAV at the context's rate, its last 10 ms faded, written as `wavHeaderFloat32()` and the
   chunks (never copied into one buffer), downloaded as `Project_120bpm_Amin_take1.wav`
   (`takeName()` in `names.ts`, numbered from 1 each visit). Without AudioWorklet, REC is greyed
-  out. Analytics `take_record` (with `seconds`). Unlike Export audio, which renders the settings
+  out. Counted as `export/take` (see "Analytics"). Unlike Export audio, which renders the settings
   as they are when it's pressed, a take is the sound as it was played.
 - Unit tests (`take.test.ts`: the worklet's own source run in a fake worklet scope, starting on
   its frame, its chunks and their level; the tail's end; the time; the fade across chunks; the

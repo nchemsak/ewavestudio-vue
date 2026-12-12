@@ -14,7 +14,7 @@
 // - activate: deletes the older versions' caches. On the very first install it takes the open
 //   page over at once (clients.claim), so it works offline from the first visit.
 // - fetch: the app's own files come from the cache, falling back to the network; opening the
-//   app (/studio2/) gets the cached index.html. Other sites' requests (Google Analytics) and
+//   app (/studio2/) gets the cached index.html. Other sites' requests (the counter's) and
 //   anything outside /studio2/ are left alone. Only this folder is the worker's scope, so the
 //   main site and /studio/ are never touched.
 

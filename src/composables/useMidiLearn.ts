@@ -14,6 +14,7 @@
 
 import { reactive } from 'vue';
 import { storageKey } from '../lib/storage/namespace';
+import { count } from '../lib/analytics';
 import {
 	assign, ccKey, ccLabel, keyFor, parseMappings, unassign, MIDI_KNOBS,
 	type ControlChange, type Mappings,
@@ -45,6 +46,7 @@ export function createMidiLearn(storage: { load(): string | null; save(text: str
 	}
 
 	function start() {
+		count('midi/learn');
 		state.learning = true;
 		state.armed = null;
 		state.message = 'Click a knob, then turn a knob on your controller.';

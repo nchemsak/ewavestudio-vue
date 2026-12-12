@@ -88,7 +88,7 @@ async function run(browser, scenario, throttle) {
 		serviceWorkers: 'block',
 		...(scenario === 'desktop' ? { viewport: { width: 1600, height: 1000 } } : { viewport: { width: 1180, height: 820 }, hasTouch: true }),
 	});
-	await ctx.route(/googletagmanager/, (r) => r.abort());
+	await ctx.route(/gc\.zgo\.at|goatcounter\.com/, (r) => r.abort());
 	const page = await ctx.newPage();
 	await page.addInitScript(() => {
 		localStorage.setItem('ewave-studio2:visited', '1');

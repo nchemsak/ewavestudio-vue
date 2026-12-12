@@ -24,7 +24,8 @@ files.
     beside the gear (`.view-switch`, a small switch as the Melody Maker's mode, the view showing
     lit), and as the ☰ menu's **Full view** tile (phone mode's Desktop view tile, renamed
     there). The choice is remembered on the device (`localStorage` `view`, through
-    `storageKey()`: `simple` or `full`) and sent to analytics as `view`.
+    `storageKey()`: `simple` or `full`). The counter counts each view a visit showed
+    (`view/simple`, `view/full`, `view/phone`; see "Analytics").
   - Never on a phone, whichever way it's held: phone mode is its small sibling. A phone keeps
     phone mode, or the desktop view it chose (File → Phone view), whatever `view` says, and
     its desktop view has no Simple | Full.

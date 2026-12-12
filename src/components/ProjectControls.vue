@@ -52,6 +52,8 @@
                     <ThemeToggle />
                     <!-- Only while the browser offers it -->
                     <button v-if="pwa.state.canInstall" class="pc-pm-install" @click="installApp">Install app…</button>
+                    <!-- The About panel (item 56): what the app is, help, feedback, privacy -->
+                    <button class="pc-pm-install" @click="emit('about')">About &amp; help</button>
                 </div>
             </div>
 
@@ -233,6 +235,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, computed, nextTick } from 'vue';
+import { count } from '../lib/analytics';
 import { useProjectStore } from '../stores/projectStore';
 import {
     listProjects as repoList,
@@ -274,6 +277,7 @@ const props = defineProps<{ exporting?: boolean; canUndo?: boolean; canRedo?: bo
 const emit = defineEmits<{
     (e: 'export-audio'): void; (e: 'undo'): void; (e: 'redo'): void;
     (e: 'close'): void; (e: 'desktop'): void; (e: 'reset', sound: boolean): void;
+    (e: 'about'): void; // the ☰ menu's About & help (item 56)
 }>();
 
 // The phone's menu: the list of projects fresh each time it opens, and Reset's question gone
@@ -292,31 +296,18 @@ function shortDate(ms?: number) {
     return d.toLocaleDateString([], d.getFullYear() === now.getFullYear() ? { month: 'short', day: 'numeric' } : { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
-// GOOGLE ANALYTICS
-function trackEvent(event: string, params: Record<string, any> = {}) {
-    if (typeof window === 'undefined') return;
-    const w = window as any;
-    if (typeof w.gtag === 'function') {
-        w.gtag('event', event, params);
-    }
-}
-
 // Installing the app (src/composables/usePwa.ts): the browser's own install dialog
 const pwa = usePwa();
 const phone = usePhoneMode();
 async function installApp() {
     done();
     const outcome = await pwa.install();
-    if (outcome) trackEvent('pwa_install', { outcome });
+    if (outcome) count(outcome === 'accepted' ? 'app/installed' : 'app/install_declined');
 }
 
 // Opens the Export audio dialog (ExportDialog.vue, in DrumSequencer)
 function exportAudioFromMenu() {
-    // Analytics: user opened "Export audio…"
-    trackEvent('export_audio_click', {
-        project_id: store.projectId,
-        project_name: store.name || '(unnamed)',
-    });
+    count('export/opened');
 
     done();
     emit('export-audio');
@@ -609,7 +600,7 @@ async function saveAs() {
         status.value = 'saved';
         pwa.keepProjects();
         if (props.menuOpen) await refreshList();
-        trackEvent('project_save_as', { replaced: !!clash });
+        count('project/save_as');
     } catch (err) {
         console.error('Save as failed:', err);
         alert('Save failed. See console for details.');
@@ -671,7 +662,7 @@ async function shareLink() {
     if (touch && typeof nav.share === 'function') {
         try {
             await nav.share({ title: name || 'Ephemeral Wave pattern', url });
-            trackEvent('share_link', { method: 'share', length: url.length });
+            count('share/made');
             return;
         } catch (err: any) {
             if (err?.name === 'AbortError') return; // closed the share sheet
@@ -681,10 +672,10 @@ async function shareLink() {
     try {
         await navigator.clipboard.writeText(url);
         showShareToast('Link copied: it opens this project as it is now');
-        trackEvent('share_link', { method: 'copy', length: url.length });
+        count('share/made');
     } catch {
         window.prompt('Copy this link:', url);
-        trackEvent('share_link', { method: 'prompt', length: url.length });
+        count('share/made');
     }
 }
 // SHARE LINK END
@@ -896,7 +887,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
 .pc-pm-foot :deep(.pt-btn-group) {
     flex: 1;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
 }
 

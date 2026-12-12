@@ -1,0 +1,264 @@
+<!-- src/components/AboutPanel.vue -->
+<!-- The About panel (item 56, option A of three mockups: "the manual"; B was a card under the
+     gear, C a back plate). What the app is, three first steps, the keys and the privacy note, an
+     index down the side, a page beside it; Send feedback and Support always in view at its foot.
+     It opens from the top bar's "?" key, or the ☰ menu's About & help (the Play view, phone
+     mode), where it fills the screen (`compact`). Feedback's address and Support's link are in
+     src/lib/about.ts; each shows once it's set. docs/conventions.md, "The About panel". -->
+<template>
+    <Teleport to="body">
+        <div v-if="open" class="ab" :class="{ 'ab-compact': compact }">
+            <div class="ab-scrim" @click="close"></div>
+            <section ref="sheet" class="ab-sheet" role="dialog" aria-modal="true" aria-labelledby="ab-title" tabindex="-1"
+                @keydown.esc.stop="close">
+                <header class="ab-head">
+                    <h2 id="ab-title" class="ab-title">Ephemeral Wave Studio</h2>
+                    <button type="button" class="hw-cap ab-x" aria-label="Close" @click="close">✕</button>
+                </header>
+                <div class="ab-body">
+                    <div class="ab-index" role="tablist" aria-label="About" aria-orientation="vertical" @keydown="onTabKey">
+                        <button v-for="p in pages" :key="p.id" :id="`ab-tab-${p.id}`" type="button" role="tab"
+                            class="hw-cap hw-led-left ab-tab" :class="{ 'hw-down': page === p.id }"
+                            :aria-selected="page === p.id" :aria-controls="`ab-page-${p.id}`" :tabindex="page === p.id ? 0 : -1"
+                            @click="choose(p.id)">{{ p.label }}</button>
+                    </div>
+                    <div :id="`ab-page-${page}`" class="ab-page" role="tabpanel" :aria-labelledby="`ab-tab-${page}`" tabindex="0">
+                        <template v-if="page === 'about'">
+                            <p class="ab-lede">A percussion synthesizer and step sequencer that runs in your browser.</p>
+                            <p>Four machines play one 16-step pattern together: <b>Synth</b>, <b>Bass</b>, <b>Drums</b> and
+                                <b>Drift</b>. Shape each sound with short envelopes on its pitch, filter and level, string
+                                patterns into a song of up to 128 bars, and export it as audio, stems or MIDI.</p>
+                            <ul class="ab-facts">
+                                <li>Free, with no account</li>
+                                <li>Projects stay in this browser</li>
+                                <li>Works offline once it has loaded</li>
+                            </ul>
+                        </template>
+                        <ol v-else-if="page === 'start'" class="ab-steps">
+                            <li v-for="s in steps" :key="s.title"><b>{{ s.title }}</b><span>{{ s.text }}</span></li>
+                        </ol>
+                        <dl v-else-if="page === 'keys'" class="ab-keys">
+                            <template v-for="k in keys" :key="k.what">
+                                <dt><kbd v-for="c in k.keys" :key="c">{{ c }}</kbd></dt>
+                                <dd>{{ k.what }}</dd>
+                            </template>
+                        </dl>
+                        <template v-else>
+                            <p class="ab-lede">No cookies, no account, no ads.</p>
+                            <p v-for="(t, i) in PRIVACY" :key="i">{{ t }}</p>
+                        </template>
+                    </div>
+                </div>
+                <footer class="ab-foot">
+                    <button v-if="FEEDBACK_EMAIL" type="button" class="hw-cap ab-key" :class="{ 'hw-down': mail }"
+                        :aria-expanded="mail" aria-controls="ab-mail" @click="toggleMail">✉ Send feedback</button>
+                    <a v-if="SUPPORT_URL" class="hw-cap ab-key ab-kofi" :href="SUPPORT_URL" target="_blank" rel="noopener"
+                        @click="count('about/support')">♥ Support on Ko-fi</a>
+                    <span class="ab-ver">{{ VERSION }}</span>
+                </footer>
+                <div v-if="mail && FEEDBACK_EMAIL" id="ab-mail" class="ab-mail">
+                    Write to <a :href="`mailto:${FEEDBACK_EMAIL}`">{{ FEEDBACK_EMAIL }}</a>
+                    <button type="button" class="hw-cap ab-copy" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button>
+                </div>
+            </section>
+        </div>
+    </Teleport>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, ref, watch } from 'vue';
+import { count } from '../lib/analytics';
+import { FEEDBACK_EMAIL, SUPPORT_URL, VERSION } from '../lib/about';
+
+// `compact`: the whole screen (the Play view, phone mode); `phone`: phone mode, which has no Roll
+// a song key and no keyboard (no Keys page)
+const props = defineProps<{ open: boolean; compact?: boolean; phone?: boolean }>();
+const emit = defineEmits<{ close: [] }>();
+
+type PageId = 'about' | 'start' | 'keys' | 'privacy';
+const pages = computed(() => [
+    { id: 'about' as const, label: 'About' },
+    { id: 'start' as const, label: 'Start here' },
+    ...(props.phone ? [] : [{ id: 'keys' as const, label: 'Keys' }]),
+    { id: 'privacy' as const, label: 'Privacy' },
+]);
+const page = ref<PageId>('about');
+
+const steps = computed(() => [
+    { title: 'Press Play', text: props.phone ? 'The starter beat plays. Press it again to stop.' : 'or the Space bar. The starter beat plays.' },
+    props.phone
+        ? { title: 'Roll the dice', text: 'The die beside a sound or a pattern picks one at random. Undo, in the ☰ menu, takes it back.' }
+        : { title: 'Roll a song', text: `The big die gives every machine a sound and a pattern, and strings them into a song. Undo${props.compact ? '' : ` (${MOD}+Z)`} takes it back.` },
+    { title: 'Tap a pad', text: 'Pads turn steps on and off. Pick another machine, and turn its knobs while it plays.' },
+]);
+
+// ⌘ on a Mac, an iPad or an iPhone; Ctrl elsewhere
+const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl';
+const keys = [
+    { keys: ['Space'], what: 'Play and stop' },
+    { keys: [MOD, 'Z'], what: 'Undo' },
+    { keys: [MOD, '⇧', 'Z'], what: 'Redo' },
+    { keys: [MOD, 'S'], what: 'Save' },
+    { keys: ['⇧', 'click'], what: 'On a pattern A–D: switch now, not at the bar' },
+    { keys: ['←', '→'], what: 'On the pads: move between them; Enter turns one on or off' },
+    { keys: ['Esc'], what: 'Closes a menu, or this panel' },
+];
+
+const PRIVACY = [
+    'Your projects, settings and recordings stay in this browser. A share link carries the project in the link itself, after the #, which a browser never sends to a server.',
+    'A cookieless counter, GoatCounter, counts visits and which features get used, such as “pressed Play” or “exported stems”: the page, the site you came from, the browser, the screen size and the country. It stores no IP address and never sees what you make.',
+    'To count a return visit, this browser keeps the day of your last visit and sends only “back within a week” or “within a month”.',
+    'The microphone is used only while you record a sound, and the recording stays in this browser. The website’s host keeps the usual server logs.',
+];
+
+const sheet = ref<HTMLElement | null>(null);
+const mail = ref(false);
+const copied = ref(false);
+let opener: HTMLElement | null = null;
+
+// Each time it opens: the first page, focus in the panel; closed, focus back where it was, if
+// that's still on screen (the gear's About and help goes with its panel)
+watch(() => props.open, async (isOpen) => {
+    if (!isOpen) {
+        if (opener?.isConnected && opener.getClientRects().length) opener.focus();
+        opener = null;
+        return;
+    }
+    opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    page.value = 'about';
+    mail.value = false;
+    copied.value = false;
+    count('about/open');
+    await nextTick();
+    sheet.value?.focus();
+}, { immediate: true });
+
+function close() {
+    emit('close');
+}
+
+function choose(id: PageId) {
+    page.value = id;
+    if (id !== 'about') count(`about/${id}`);
+}
+
+// The index: Up/Down (and Left/Right), Home/End move between its pages
+function onTabKey(e: KeyboardEvent) {
+    const ids = pages.value.map((p) => p.id);
+    const i = ids.indexOf(page.value);
+    const next = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? (i + 1) % ids.length
+        : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? (i - 1 + ids.length) % ids.length
+            : e.key === 'Home' ? 0 : e.key === 'End' ? ids.length - 1 : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    choose(ids[next]);
+    nextTick(() => document.getElementById(`ab-tab-${ids[next]}`)?.focus());
+}
+
+function toggleMail() {
+    mail.value = !mail.value;
+    if (mail.value) count('about/feedback');
+}
+
+async function copy() {
+    try {
+        await navigator.clipboard.writeText(FEEDBACK_EMAIL);
+        copied.value = true;
+        setTimeout(() => (copied.value = false), 1500);
+    } catch { /* the address is there to read */ }
+}
+</script>
+
+<style scoped>
+/* One cell the size of the window (less its margin), so the sheet never grows past it */
+.ab { position: fixed; inset: 0; z-index: 1200; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: 16px; }
+.ab-scrim { position: absolute; inset: 0; background: rgb(8 4 16 / 0.55); }
+.theme-sunrise .ab-scrim { background: rgb(43 37 65 / 0.35); }
+
+.ab-sheet {
+    position: relative;
+    width: min(720px, 100%);
+    height: min(470px, 100%);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 16px 18px 14px;
+    color: var(--pt-text);
+    background: var(--pt-panel);
+    border: 1px solid var(--pt-hairline);
+    border-radius: var(--pt-radius, 14px);
+    box-shadow: 0 18px 50px rgb(0 0 0 / 0.45);
+    font-size: 13px;
+    line-height: 1.5;
+    outline: none;
+}
+
+.ab-head { display: flex; align-items: center; gap: 10px; }
+.ab-title { flex: 1; margin: 0; font-weight: 700; font-size: 15px; letter-spacing: 0.02em; color: var(--pt-text-strong, var(--pt-text)); }
+.ab-x { width: 30px; height: 28px; padding: 0; border-radius: 8px; font: inherit; }
+.ab-lede { font-size: 15px; font-weight: 600; margin: 0 0 10px; color: var(--pt-text-strong, var(--pt-text)); }
+.ab-page p { margin: 0 0 10px; }
+
+.ab-body { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 18px; min-height: 0; }
+.ab-index { display: grid; align-content: start; gap: 6px; }
+.ab-tab { height: 34px; justify-content: flex-start; padding: 0 12px; border-radius: 10px; font: inherit; text-align: left; white-space: nowrap; }
+.ab-page { overflow: auto; padding: 14px 16px; border-radius: 12px; background: var(--pt-inset); box-shadow: inset 0 0 0 1px var(--pt-hairline); outline: none; }
+.ab-page:focus-visible { box-shadow: inset 0 0 0 2px hsl(var(--pt-accent) 84% 64%); }
+
+.ab-facts { margin: 12px 0 0; padding: 0; list-style: none; display: flex; gap: 8px; flex-wrap: wrap; }
+.ab-facts li { padding: 4px 10px; border-radius: 20px; font-size: 12px; background: color-mix(in oklab, var(--hw-led) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hw-led) 45%, transparent); }
+
+.ab-steps { list-style: none; padding: 0; margin: 0; counter-reset: s; display: grid; gap: 12px; }
+.ab-steps li { counter-increment: s; position: relative; padding-left: 34px; display: grid; }
+.ab-steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; background: var(--hw-led); color: #0b2018; }
+.theme-sunrise .ab-steps li::before { color: #fff; }
+.ab-steps li span { color: var(--pt-text-dim, var(--pt-muted)); }
+
+.ab-keys { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0; align-items: center; }
+.ab-keys dt { white-space: nowrap; }
+.ab-keys dd { margin: 0; color: var(--pt-text-dim, var(--pt-muted)); }
+/* Bootstrap's reboot makes a kbd's text white: here it's the panel's */
+kbd { color: inherit; display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 3px; border-radius: 5px; font: inherit; font-size: 11px; text-align: center; background: var(--pt-panel); box-shadow: inset 0 -1px 0 var(--pt-hairline), 0 0 0 1px var(--pt-hairline); }
+
+.ab-foot { display: flex; align-items: center; gap: 10px; }
+.ab-key { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 10px; font: inherit; font-weight: 600; text-decoration: none; white-space: nowrap; color: var(--cap-ink, var(--pt-text)); }
+.ab-kofi { color: hsl(var(--pt-accent) 85% 72%); }
+.theme-sunrise .ab-kofi { color: hsl(var(--pt-accent) 70% 42%); }
+.ab-ver { margin-left: auto; font-size: 10.5px; color: var(--pt-muted); }
+.ab-mail { position: absolute; left: 18px; bottom: 58px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: 10px; background: var(--pt-inset); box-shadow: 0 0 0 1px var(--pt-hairline), 0 8px 24px rgb(0 0 0 / 0.3); font-size: 12.5px; }
+.ab-mail a { color: inherit; font-weight: 700; }
+.ab-copy { height: 24px; padding: 0 10px; border-radius: 7px; font: inherit; font-size: 12px; }
+
+/* A narrow window: the index two by two along the top, the foot's keys wrapping */
+@media (max-width: 560px) {
+    .ab-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
+    .ab-index { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ab-foot { flex-wrap: wrap; }
+    .ab-mail { left: 12px; right: 12px; bottom: auto; top: 54px; }
+}
+
+/* The Play view's and phone mode's sheet: the whole screen */
+.ab-compact { padding: 0; place-items: stretch; }
+.ab-compact .ab-sheet { width: 100%; height: 100%; border: 0; border-radius: 0; }
+.ab-compact .ab-body { grid-template-columns: 120px minmax(0, 1fr); gap: 12px; }
+/* A phone held sideways: tighter all round, so nothing scrolls but the page beside the index */
+@media (max-height: 420px) {
+    .ab-compact .ab-sheet { padding: 10px 14px; gap: 8px; }
+    .ab-compact .ab-page { padding: 10px 12px; }
+    .ab-compact .ab-tab, .ab-compact .ab-key { height: 32px; }
+    .ab-compact .ab-mail { bottom: 48px; }
+}
+/* A tablet: the type a step larger, the keys a finger's size */
+@media (min-width: 1000px) and (min-height: 600px) {
+    .ab-compact .ab-sheet { font-size: 15px; padding: 28px 36px; }
+    .ab-compact .ab-title { font-size: 20px; }
+    .ab-compact .ab-lede { font-size: 19px; }
+    .ab-compact .ab-ver { font-size: 13.5px; }
+    .ab-compact .ab-key, .ab-compact .ab-tab { height: 48px; font-size: 15px; }
+    .ab-compact .ab-key { padding: 0 20px; }
+    .ab-compact .ab-x { width: 44px; height: 40px; }
+    .ab-compact .ab-body { grid-template-columns: 200px minmax(0, 1fr); }
+    .ab-compact .ab-mail { bottom: 84px; left: 36px; }
+    .ab-compact kbd { font-size: 13px; }
+}
+</style>

@@ -307,7 +307,7 @@
 				<ProjectControls :exporting="isExporting" :can-undo="canUndo" :can-redo="canRedo"
 					:menu="phoneActive" :play="playActive" :menu-open="phoneCtx.menuOpen" @close="phoneCtx.menuOpen = false"
 					@desktop="phoneCtx.menuOpen = false; phoneCtx.fullLayout()" @reset="(sound: boolean) => { phoneCtx.reset(sound); phoneCtx.menuOpen = false; }"
-					@export-audio="openExportDialog" @undo="undo" @redo="redo">
+					@export-audio="openExportDialog" @undo="undo" @redo="redo" @about="phoneCtx.menuOpen = false; aboutOpen = true">
 					<!-- The logo is the link back to the main site (PR 92; it was a link under the frame).
 						 In the installed app it opens in the browser, not in the app's window. -->
 					<template #brand>
@@ -328,7 +328,10 @@
 							<button type="button" role="radio" class="pt-seg-btn hw-led-top is-active" aria-checked="true"
 								title="Full: the whole synth">Full</button>
 						</div>
-						<SettingsMenu :midi="midi" />
+						<!-- The About panel's key (item 56): what the app is, help, feedback, privacy -->
+						<button type="button" class="hw-cap about-key" aria-label="About and help"
+							title="About, help and feedback" @click="aboutOpen = true">?</button>
+						<SettingsMenu :midi="midi" @about="aboutOpen = true" />
 					</template>
 				</ProjectControls>
 			</section>
@@ -768,6 +771,8 @@
 		</div>
 		<!-- A share link's project just opened: press Play (ShareNotice.vue) -->
 		<ShareNotice :playing="isPlaying" @play="onSharePlay" />
+		<!-- The About panel (item 56): the top bar's "?" key, or the ☰ menu's About & help -->
+		<AboutPanel :open="aboutOpen" :compact="phoneActive" :phone="phoneMode" @close="aboutOpen = false" />
 		<!-- File → Export audio… (src/audio/export/exportFiles.ts makes the files) -->
 		<ExportDialog :open="exportOpen" :options="exportOptions" :notes="oneShotNotes" :bpm="tempo"
 			:effectsOn="exportEffectsOn" :lfoBars="exportLfoBars" :chain="exportChain ? { text: exportChain.letters, bars: exportChain.bars } : null" :songMixOnly="playTablet" :slotName="SLOT_NAMES[currentSlot]" :bassOn="!!exportState.bass" :machinesOn="exportMachines" :driftBars="exportState.drift ? exportState.drift.length : 0" :motionBars="exportState.drift ? motionLoopBars(driftMotion(drift)) : 0" :bending="driveEnabled || tapeEnabled" :busy="isExporting" :progress="exportProgress" :simple="phoneActive"
@@ -824,6 +829,7 @@ import '../assets/styles/_playView.scss';
 import VelSwitch from './VelSwitch.vue';
 import LfoModKnob from './LfoModKnob.vue';
 import SettingsMenu from './SettingsMenu.vue';
+import AboutPanel from './AboutPanel.vue';
 import { usePwa } from '../composables/usePwa';
 import { LFO_DEPTH_MAX, LFO_DEFAULT_DEPTH, type LfoTarget } from '../audio/lfo';
 import { clampRatchet, ratchetHits, ratchetPitches, clampRepeatNotes, stepSpan, type RepeatNotes } from '../audio/ratchet';
@@ -841,6 +847,7 @@ import { useMidiLearn } from '../composables/useMidiLearn';
 
 // Saving Imports
 import { storageKey } from "../lib/storage/namespace";
+import { count, countReturn } from '../lib/analytics';
 import ProjectControls from './ProjectControls.vue';
 import {
 	buildSnapshot,
@@ -930,15 +937,6 @@ import { lfoAlignBars, NOISE_STOPS, type NoiseKey } from '../audio/synthHelpers'
 const resetNonce = ref(0);
 const isMobile = ref(false);
 
-// GOOGLE ANALYTICS BEGIN
-function trackEvent(event: string, params: Record<string, any> = {}) {
-	if (typeof window === 'undefined') return;
-	const w = window as any;
-	if (typeof w.gtag === 'function') {
-		w.gtag('event', event, params);
-	}
-}
-// GOOGLE ANALYTICS END
 
 function updateIsMobile() {
 	if (typeof window === 'undefined') return;
@@ -1154,7 +1152,7 @@ async function keepAsDrum(k: number) {
 		if (!sound) { showKeptNote('That sound is silent: nothing kept'); return; }
 		const kept = keepSound(drums, k, sound);
 		showKeptNote(`Kept as ${kept.name}, in Drums slot ${k + 1}`);
-		trackEvent('drums_keep', { slot: k + 1 });
+		count('tool/keep_as_drum');
 	} catch (err) {
 		console.warn('The sound could not be kept:', err);
 	} finally {
@@ -1337,22 +1335,22 @@ function chooseDriftSound(id: string) {
 	const p = DRIFT_SOUNDS.find((x) => x.id === id);
 	if (!p) return;
 	setDriftSound(p.sound);
-	trackEvent('drift_sound_select', { sound: id });
+	count('preset/drift_sound');
 }
 function rollDriftSound(track = true) {
 	setDriftSound(randomDriftSound());
-	if (track) trackEvent('drift_sound_random');
+	if (track) count('dice/drift_sound');
 }
 function chooseDriftProgression(id: string) {
 	const p = DRIFT_PROGRESSIONS.find((x) => x.id === id);
 	if (!p) return;
 	setDriftProgression(p.length, p.bars);
-	trackEvent('drift_progression_select', { progression: id });
+	count('preset/drift_chords');
 }
 function rollDriftProgression(track = true) {
 	const p = randomDriftProgression();
 	setDriftProgression(p.length, p.bars);
-	if (track) trackEvent('drift_progression_random');
+	if (track) count('dice/drift_chords');
 }
 // Phone mode's Copy (part 3): the picked bar's plates into the next bar, which it then picks
 // (and plays, while stopped); one undo step. Nothing after the last bar.
@@ -2172,7 +2170,7 @@ function movePattern(kind: MoveKind) {
 		if (Array.isArray(inst[f])) inst[f] = moveLinks(inst[f], kind);
 	}
 	noiseMask.value = moveList(noiseMask.value, kind) as boolean[];
-	trackEvent('pattern_move', { kind });
+	count('tool/move');
 }
 
 function onPatternOctaveShift(delta: number) {
@@ -2461,7 +2459,7 @@ function onTap() {
 	tapTimes.value = addTap(tapTimes.value, performance.now());
 	const bpm = tapBpm(tapTimes.value, MIN_BPM, MAX_BPM);
 	if (bpm != null) setTempoClamp(bpm);
-	if (tapTimes.value.length === 4) trackEvent('tap_tempo', { bpm });
+	if (tapTimes.value.length === 4) count('tool/tap_tempo');
 }
 
 function nudgeTempo(delta: number) {
@@ -2933,17 +2931,23 @@ const displayHz = computed(() =>
 
 // -----------------------------------------------------------------------------------------------------------------------------------------
 
-// GOOGLE ANALYTICS BEGIN
-function onPlayClick() {
-	// We want to log what the user *is about to do* based on current state.
-	const nextAction = isPlaying.value ? 'stop' : 'play';
+// The counter (docs/conventions.md, "Analytics"): a visit that played, and each machine it heard
+// with something to play, as the rail names them
+const COUNT_NAMES: Record<MachineId, string> = { rhythm: 'synth', bass: 'bass', drums: 'drums', drift: 'drift' };
+function countPlay() {
+	count('play');
+	const r = synthInstrument.value;
+	const has: Record<MachineId, boolean> = {
+		rhythm: !!r?.steps.some(Boolean),
+		bass: bassLane.steps.some(Boolean),
+		drums: drums.rows.some((row, k) => !drums.slots[k]?.muted && row.steps.some(Boolean)),
+		drift: driftHasNotes(drift.chords, drift.length),
+	};
+	for (const id of Object.keys(COUNT_NAMES) as MachineId[]) if (has[id] && isHeard(id)) count(`machine/${COUNT_NAMES[id]}`);
+}
 
-	trackEvent('play_toggle_click', {
-		action: nextAction,          // 'play' or 'stop'
-		bpm: tempo.value,
-		swing: swing.value,
-		steps: stepLength.value,
-	});
+function onPlayClick() {
+	if (!isPlaying.value) countPlay();
 
 	if (isPlaying.value) runQueued(); // stopping: what was waiting for the bar happens now
 	togglePlay();
@@ -2952,7 +2956,6 @@ function onPlayClick() {
 function onSharePlay() {
 	if (!isPlaying.value) onPlayClick();
 }
-// GOOGLE ANALYTICS END
 // RECORD A TAKE START
 
 // REC (TransportKeys.vue) arms a take; it starts with Play, or at the next bar while playing
@@ -2971,7 +2974,7 @@ const take = useTakeRecorder({
 		downloadFile(name, wav, 'audio/wav');
 		takeSaved.value = `Take saved: ${name}`;
 		setTimeout(() => { takeSaved.value = ''; }, 4000);
-		trackEvent('take_record', { seconds: Math.round(seconds) });
+		count('export/take');
 	},
 });
 // For screen readers: what the take is doing
@@ -2986,6 +2989,8 @@ const takeStatus = computed(() => takeSaved.value || ({ off: '', armed: 'Recordi
 // choices (in memory only, not saved); File → New puts back the defaults
 // (resetUiToFactoryDefaults)
 const exportOpen = ref(false);
+// The About panel (item 56, AboutPanel.vue)
+const aboutOpen = ref(false);
 const exportOptions = reactive<ExportOptions>({ ...DEFAULT_EXPORT_OPTIONS, oneShotHz: 220 });
 const exportProgress = ref('');
 
@@ -3103,10 +3108,12 @@ async function runExport(options: ExportOptions) {
 			downloadFile(names.zip, zipFiles(files), 'application/zip');
 		}
 		exportOpen.value = false;
-		trackEvent('export_audio', {
-			bars: chainNow ? chainNow.bars : options.bars, chain: !!chainNow, ending: options.ending, mix: options.mix, stems: options.stems,
-			midi: options.midi, one_shot: options.oneShot, normalize: options.normalize, files: files.length,
-		});
+		// Each kind of file made, and whether it was the whole song
+		if (options.mix) count('export/mix');
+		if (options.stems) count('export/stems');
+		if (options.midi) count('export/midi');
+		if (options.oneShot) count('export/one_shot');
+		if (chainNow) count('export/song');
 	} catch (err) {
 		console.error('Export failed:', err);
 		alert('Export failed. See console for details.');
@@ -3208,7 +3215,7 @@ async function choosePreset(id: string, track = true) {
 	if (!preset) return;
 	applyPreset(projectState, preset);
 	choosingPreset.value = id;
-	if (track) trackEvent('preset_select', { preset: id });
+	if (track) count('preset/synth_sound');
 	// Let the panels follow (props, their watchers and what they emit back), as undo does
 	await nextTick();
 	await nextTick();
@@ -3221,7 +3228,7 @@ async function choosePreset(id: string, track = true) {
 // preset. Nothing lights up; undo goes back to the sound before.
 function rollRandomSound(track = true) {
 	applyPreset(projectState, randomPreset());
-	if (track) trackEvent('preset_random');
+	if (track) count('dice/synth_sound');
 }
 
 // Built-in patterns (src/lib/patterns/), beside Sounds: a click sets the synth lane's pattern
@@ -3241,7 +3248,7 @@ const activePatternId = computed<string | null>(() => {
 async function choosePattern(id: string, track = true) {
 	const pattern = PATTERNS.find(p => p.id === id);
 	if (!pattern) return;
-	if (track) trackEvent('pattern_select', { pattern: id });
+	if (track) count('preset/synth_pattern');
 	applyPattern(projectState, pattern, { min: MIN_PAD_HZ, max: MAX_PAD_HZ });
 	choosingPattern.value = id;
 	await nextTick();
@@ -3255,7 +3262,7 @@ async function choosePattern(id: string, track = true) {
 // like a built-in one. Nothing lights up; undo goes back to the pattern before.
 function rollRandomPattern(track = true) {
 	applyPattern(projectState, randomPattern(), { min: MIN_PAD_HZ, max: MAX_PAD_HZ });
-	if (track) trackEvent('pattern_random');
+	if (track) count('dice/synth_pattern');
 }
 
 // The Bass machine's Sounds and Patterns (PR 117; src/lib/machines/bassPresets.ts): while Bass
@@ -3277,11 +3284,11 @@ function chooseBassSound(id: string) {
 	const p = BASS_SOUNDS.find((x) => x.id === id);
 	if (!p) return;
 	applyBassVoice(bassSoundOf(p.sound));
-	trackEvent('bass_sound_select', { sound: id });
+	count('preset/bass_sound');
 }
 function rollBassSound(track = true) {
 	applyBassVoice(randomBassSound());
-	if (track) trackEvent('bass_sound_random');
+	if (track) count('dice/bass_sound');
 }
 function applyBassSteps(steps: BassStep[]) {
 	Object.assign(bassLane, bassPatternFrom(steps, bassHz(), stepLength.value));
@@ -3290,11 +3297,11 @@ function chooseBassPattern(id: string) {
 	const p = BASS_PATTERNS.find((x) => x.id === id);
 	if (!p) return;
 	applyBassSteps(p.steps);
-	trackEvent('bass_pattern_select', { pattern: id });
+	count('preset/bass_pattern');
 }
 function rollBassPattern(track = true) {
 	applyBassSteps(randomBassPattern());
-	if (track) trackEvent('bass_pattern_random');
+	if (track) count('dice/bass_pattern');
 }
 
 // The Drums machine's kits and patterns (the plan's item 5, part 2;
@@ -3317,23 +3324,23 @@ function chooseDrumKit(id: string) {
 	const p = DRUM_KITS.find((x) => x.id === id);
 	if (!p) return;
 	drums.slots = kitSlots(p, drums.slots);
-	trackEvent('drums_kit_select', { kit: id });
+	count('preset/drums_kit');
 }
 function rollDrumKit(track = true) {
 	drums.slots = kitSlots({ id: 'random', label: '', description: '', slots: randomDrumKit() }, drums.slots);
-	if (track) trackEvent('drums_kit_random');
+	if (track) count('dice/drums_kit');
 }
 function chooseDrumPattern(id: string) {
 	const p = DRUM_PATTERNS.find((x) => x.id === id);
 	if (!p) return;
 	drums.rows = drumRowsFrom(drumPatternRows(p.id, p.rows), stepLength.value);
-	trackEvent('drums_pattern_select', { pattern: id });
+	count('preset/drums_pattern');
 }
 // The slots' sounds' kinds, for the dice's crash (item 49: on a cymbal in slot 3)
 const drumSlotKinds = () => drums.slots.map((_, k) => drumKind(slotSound(drums, k)));
 function rollDrumPattern(track = true) {
 	drums.rows = drumRowsFrom(randomDrumPattern(Math.random, drumSlotKinds()), stepLength.value);
-	if (track) trackEvent('drums_pattern_random');
+	if (track) count('dice/drums_pattern');
 }
 
 // Pattern Tools and the Melody Maker edit the machine shown (PR 117): Rhythm's lane, or Bass's
@@ -3378,7 +3385,7 @@ function onEditMove(kind: MoveKind) {
 			steps: moveList(r.steps, kind)!, velocities: moveList(r.velocities, kind)!, repeats: moveList(r.repeats, kind)!,
 			chances: moveList(r.chances, kind)!, every: moveList(r.every, kind)!, ghosts: moveList(r.ghosts, kind)!,
 		}));
-		trackEvent('pattern_move', { kind, machine: 'drums' });
+		count('tool/move');
 		return;
 	}
 	if (!bassChosen.value) { movePattern(kind); return; }
@@ -3386,7 +3393,7 @@ function onEditMove(kind: MoveKind) {
 	for (const f of ['steps', 'velocities', 'pitches', 'accents'] as const) (bassLane as any)[f] = moveList(bassLane[f] as any[], kind);
 	// A slide or tie joins a step to the next; reversed, it joins the step before (which comes after)
 	for (const f of ['slides', 'ties'] as const) bassLane[f] = moveLinks(bassLane[f], kind)!;
-	trackEvent('pattern_move', { kind, machine: 'bass' });
+	count('tool/move');
 }
 
 // The very first visit in this browser (useProjectSync) opens a starter beat, so the first
@@ -3397,7 +3404,7 @@ async function startFirstVisit() {
 	const preset = pick(PRESETS), pattern = pick(PATTERNS);
 	await choosePreset(preset.id, false);
 	await choosePattern(pattern.id, false);
-	trackEvent('first_visit', { preset: preset.id, pattern: pattern.id });
+	count('visit/first');
 }
 
 // BAR QUEUE START
@@ -3482,7 +3489,7 @@ function chooseSlot(to: number, now = false) {
 	if (chainOn.value && isPlaying.value) chainOn.value = false;
 	if (to === currentSlot.value) { cancelQueued('slot'); return; } // nothing to wait for
 	atNextBar('slot', String(to), () => switchToSlot(to), now);
-	trackEvent('pattern_slot', { slot: SLOT_NAMES[to] });
+	count('song/slot');
 }
 
 function copySlotTo(to: number) {
@@ -3496,7 +3503,7 @@ function copySlotTo(to: number) {
 	slots[to] = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
 	patternSlots.value = slots;
 	currentSlot.value = to; // the lane already holds the copy
-	trackEvent('pattern_copy', { from: SLOT_NAMES[from], to: SLOT_NAMES[to] });
+	count('song/copy');
 }
 
 // The slots other than the current one (the lane is moved by the caller) with their pitches
@@ -3556,7 +3563,7 @@ function toggleChain() {
 	chainOn.value = !chainOn.value;
 	if (chainOn.value) cancelQueued('slot');
 	restartChain(); // from the first cell: at the next bar while playing, or on Play
-	trackEvent('pattern_chain', { on: chainOn.value, cells: chainCells(chain.value).length, bars: songBars.value });
+	count('song/chain');
 }
 
 // The Song dice (the plan's item 35; src/lib/patterns/song.ts): beside Copy, a short song from
@@ -3616,7 +3623,7 @@ function rollSongDice(track = true) {
 	songStatus.value = `Song: ${names.form}, ${names.chords.join(' ')}; ${names.bars} bars: ${names.chain}`;
 	if (songNoteTimer) clearTimeout(songNoteTimer);
 	songNoteTimer = setTimeout(() => { songNote.value = ''; }, 4000);
-	if (track) trackEvent('song_dice', { form: plan.form });
+	if (track) count('dice/song');
 	return plan.form;
 }
 // PATTERN SLOTS END
@@ -3682,7 +3689,7 @@ const patternPresets = computed(() => driftChosen.value
 // sound and pattern dice, then the Song dice's song from them (B, C, D and the chain, from the
 // pattern just rolled: so Chain goes off first, or the Song dice would start from the chain's
 // first cell). The key, tempo, swing and the mixer stay as they are. One undo step (it's all
-// one change); analytics `song_roll` alone, not the nine dice's events.
+// one change); counted as `dice/roll_a_song` alone, not as the nine dice.
 function rollWholeSong() {
 	chainOn.value = false;
 	rollRandomSound(false); rollRandomPattern(false);
@@ -3691,7 +3698,7 @@ function rollWholeSong() {
 	rollDriftSound(false); rollDriftProgression(false);
 	const form = rollSongDice(false);
 	noteRolled(...['rhythm', 'bass', 'drums', 'drift'].flatMap((m) => [`sound:${m}`, `pattern:${m}`]));
-	trackEvent('song_roll', { form });
+	count('dice/roll_a_song');
 }
 
 // PRESETS END
@@ -3708,12 +3715,17 @@ const { active: phoneMode, setFull: setPhoneFull } = usePhoneMode();
 // covers the page, the top bar is its ☰ menu, no hit renders, Export audio is the simple one.
 const { active: playActive, offered: viewOffered, view, setView, tablet: playTablet } = usePlayView();
 const phoneActive = computed(() => phoneMode.value || playActive.value);
-// Simple | Full (either top bar), remembered on the device; analytics `view` (Play or Full, for v3)
+// Simple | Full (either top bar), remembered on the device
 function chooseView(v: 'simple' | 'full') {
 	if (v === view.value) return;
 	setView(v);
-	trackEvent('view', { view: v });
 }
+// The counter (docs/conventions.md, "Analytics"): the device, as the app took it (a phone, a
+// tablet, or a computer), each view a visit showed (phone mode, Simple or Full), and a return
+// visit (the last visit's day stays on the device, never sent)
+count(`device/${usePhoneMode().onPhone.value ? 'phone' : playTablet.value ? 'tablet' : 'computer'}`);
+watch(() => (phoneMode.value ? 'phone' : playActive.value ? 'simple' : 'full'), (v) => count(`view/${v}`), { immediate: true });
+try { countReturn(localStorage, storageKey('last-visit')); } catch { /* private mode */ }
 const SCALE_LABELS: Record<string, string> = {
 	none: '(no scale)', major: 'major', naturalMinor: 'minor', pentMajor: 'pentatonic major',
 	pentMinor: 'pentatonic minor', dorian: 'dorian', lydian: 'lydian', mixolydian: 'mixolydian',
@@ -3936,7 +3948,7 @@ async function recordSample() {
 	if (!randomWaves.value.includes(SAMPLE_WAVE)) randomWaves.value = RANDOM_WAVE_IDS.filter(w => w === SAMPLE_WAVE || randomWaves.value.includes(w));
 	applyWaveToAll('sample');
 	auditionNote(SAMPLE_ROOT_HZ, 'sample', { noise: false });
-	trackEvent('sample_record', { seconds: Math.round(sampleSeconds(sample.value) * 100) / 100 });
+	count('tool/sample');
 }
 
 // SAMPLE END
@@ -4032,6 +4044,24 @@ useAudioRest(audioCtx, {
 
 .ds-topbar {
 	margin-bottom: 12px;
+}
+
+/* The About panel's "?" key (item 56), a cap as tall as the gear */
+.about-key {
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border-radius: .5rem;
+	font-weight: 700;
+	font-size: 15px;
+}
+
+/* Under 576 px the gear's panel has it instead (SettingsMenu's About and help), so the project's
+   name keeps its room */
+@media (max-width: 575.98px) {
+	.about-key {
+		display: none;
+	}
 }
 
 /* The logo, at the top bar's left end (ProjectControls' brand slot) */

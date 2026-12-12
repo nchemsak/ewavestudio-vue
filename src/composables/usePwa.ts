@@ -16,6 +16,7 @@
 //   once. It's called when the installed app opens and after the first Save of a visit.
 
 import { reactive } from 'vue';
+import { count } from '../lib/analytics';
 
 const CHECK_MS = 60 * 60 * 1000;
 
@@ -133,7 +134,7 @@ export function usePwa(): Pwa {
 	});
 	if (pwa.state.standalone) {
 		pwa.keepProjects();
-		(window as any).gtag?.('event', 'pwa_launch');
+		count('app/launched'); // opened as an installed app (src/lib/analytics.ts)
 	}
 	if (import.meta.env.PROD) {
 		// After the page has loaded, so saving the files doesn't slow down its first start

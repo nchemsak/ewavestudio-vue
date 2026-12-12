@@ -1,6 +1,7 @@
 // useTheme.ts
 import { ref, computed, watchEffect, onMounted } from 'vue';
 import { storageKey } from '../lib/storage/namespace';
+import { count } from '../lib/analytics';
 
 // Four themes: three dark ones (PR 89) and Sunrise, a light one (item 55, PR 174). 'sand'
 // (PR 85), 'slate' and 'light' (PR 89) were removed (the maintainer's call): a browser that had
@@ -22,6 +23,7 @@ function apply() {
 	const root = document.documentElement;
 	root.classList.remove(...THEMES.map((t) => `theme-${t}`));
 	root.classList.add(themeClass.value);
+	count(`theme/${theme.value}`); // each theme a visit showed (docs/conventions.md, "Analytics")
 }
 
 function init() {

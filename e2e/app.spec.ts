@@ -8,6 +8,8 @@ import { padHue } from '../src/lib/padColour';
 import { drumRow, drumStepPlays } from '../src/audio/drums';
 import { DETENT_HOLD, SWING_DETENTS, TEMPO_DETENTS } from '../src/lib/knobDetents';
 import { waveSeries } from '../src/audio/waves';
+import { GOATCOUNTER_CODE, GOATCOUNTER_SCRIPT } from '../build-plugins/goatCounter.js';
+import { FEEDBACK_EMAIL, SUPPORT_URL, VERSION } from '../src/lib/about';
 
 // Injected before the app loads. Keeps a handle on the app's AudioContext (__ctx), records
 // every note it schedules, tracks nodes that feed an audio parameter (the per-note LFO taps),
@@ -211,9 +213,15 @@ let problems: string[] = [];
 
 test.beforeEach(async ({ page }) => {
 	problems = [];
-	// Never send test visits to the real analytics account
-	await page.route(/googletagmanager\.com/, (route) =>
+	// Never send test visits to the real counter: its script is stubbed out, and a stand-in
+	// records what the app counts (window.__counted: each path, as GoatCounter would get it)
+	await page.route(/gc\.zgo\.at|goatcounter\.com/, (route) =>
 		route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+	await page.addInitScript(() => {
+		const w = window as any;
+		w.__counted = [];
+		w.goatcounter = { count: (v: { path: string; event?: boolean }) => w.__counted.push(v.event ? v.path : `page ${v.path}`) };
+	});
 	page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
 	page.on('response', (r) => { if (r.status() >= 400) problems.push(`${r.status()} ${r.url()}`); });
 	page.on('requestfailed', (r) => problems.push(`failed: ${r.url()}`));
@@ -306,14 +314,113 @@ test("disconnects each note's LFO tap when the note ends", async ({ page }) => {
 	expect(await page.evaluate(() => (window as any).__paramSources.size)).toBeLessThanOrEqual(6);
 });
 
-test('the built page has the Google Analytics tag (stubbed out here)', async ({ page }) => {
-	// The build adds it (build-plugins/googleAnalytics.js); `npm run dev` doesn't
-	const tag = await page.evaluate(() => ({
-		gtag: typeof (window as any).gtag,
-		config: ((window as any).dataLayer ?? []).some((a: any) => a[0] === 'config' && a[1] === 'G-ZZ1T0XVYLJ'),
-		script: !!document.querySelector('script[src^="https://www.googletagmanager.com/gtag/js"]'),
-	}));
-	expect(tag).toEqual({ gtag: 'function', config: true, script: true });
+// Item 56: GoatCounter, cookieless, in Google Analytics' place (src/lib/analytics.ts). The build
+// adds its script once the site's code is set (build-plugins/goatCounter.js); `npm run dev`
+// never does. The app counts what a visit used, each thing once, as kind/what paths
+test('the counter: its script in the build, and what a visit used, each counted once', async ({ page }) => {
+	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
+	const tag = await page.evaluate(() => document.getElementById('goatcounter')?.outerHTML ?? '');
+	if (GOATCOUNTER_CODE) {
+		expect(tag).toContain(`src="${GOATCOUNTER_SCRIPT}"`);
+		expect(tag).toContain(`data-goatcounter="https://${GOATCOUNTER_CODE}.goatcounter.com/count"`);
+	} else expect(tag).toBe('');
+	// No Google Analytics left
+	expect(await page.evaluate(() => [typeof (window as any).gtag, !!document.querySelector('script[src*="googletagmanager"]')])).toEqual(['undefined', false]);
+	// As the app opens: the device and the view (a computer's window, the Full view) and the theme
+	await expect.poll(counted).toEqual(expect.arrayContaining(['device/computer', 'view/full', 'theme/synthwave']));
+	expect(await counted()).not.toContain('play');
+	// Play, with the Synth's pads on: a visit that played, and the machine it heard (Bass,
+	// Drums and Drift have nothing to play)
+	await turnOnPads(page, [0, 4]);
+	const play = page.getByRole('button', { name: 'Play', exact: true });
+	await play.click();
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	await play.click();
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
+	await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
+	await expect.poll(counted).toContain('dice/roll_a_song');
+	const list = await counted();
+	expect(list.filter((p) => p === 'play')).toHaveLength(1);
+	expect(list.filter((p) => p === 'dice/roll_a_song')).toHaveLength(1);
+	expect(list).toContain('machine/synth');
+	expect(list.filter((p) => p.startsWith('machine/'))).toEqual(['machine/synth']);
+	// Every path is kind/what, in lower case: nothing of the project, no numbers
+	for (const p of list) expect(p).toMatch(/^[a-z]+(\/[a-z_]+)?$/);
+	// A return within a week: the last visit's day is kept here, never sent
+	const day = Math.floor(Date.now() / 86_400_000);
+	await page.evaluate((d) => localStorage.setItem('ewave-studio2:last-visit', String(d)), day - 3);
+	await page.reload();
+	await expect(pads(page)).toHaveCount(16);
+	await expect.poll(counted).toContain('visit/back_within_a_week');
+	expect(await page.evaluate(() => localStorage.getItem('ewave-studio2:last-visit'))).toBe(String(day));
+	// Simple: the view switch counts the view shown
+	await page.getByRole('radiogroup', { name: 'View', exact: true }).getByRole('radio', { name: 'Simple' }).click();
+	await expect.poll(counted).toContain('view/simple');
+});
+
+// Item 56: the About panel (option A of three mockups, AboutPanel.vue): what the app is, three
+// first steps, the keys, the privacy note; Send feedback and Support at its foot once their
+// address and link are set (src/lib/about.ts). The top bar's "?" key opens it; under 576 px the
+// gear's panel does, and the key gives the project's name its room.
+test('the About panel: the "?" key, its pages and arrow keys, Escape closes it with focus back on the key, Feedback and Support once set, counted; the gear under 576 px', async ({ page }) => {
+	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
+	const key = page.locator('.about-key');
+	const about = page.getByRole('dialog', { name: 'Ephemeral Wave Studio' });
+	await expect(key).toHaveAccessibleName('About and help');
+	await key.click();
+	await expect(about).toBeVisible();
+	await expect(about).toBeFocused();
+	await expect(about.getByRole('tab')).toHaveText(['About', 'Start here', 'Keys', 'Privacy']);
+	await expect(about.getByRole('tab', { name: 'About' })).toHaveAttribute('aria-selected', 'true');
+	await expect(about.getByRole('tabpanel')).toContainText('A percussion synthesizer and step sequencer that runs in your browser');
+	await about.getByRole('tab', { name: 'Start here' }).click();
+	await expect(about.getByRole('tabpanel')).toContainText('Roll a song');
+	// The index's arrow keys, Home and End
+	await page.keyboard.press('ArrowDown');
+	await expect(about.getByRole('tab', { name: 'Keys' })).toBeFocused();
+	await expect(about.getByRole('tab', { name: 'Keys' })).toHaveAttribute('aria-selected', 'true');
+	await expect(about.getByRole('tabpanel')).toContainText('Undo');
+	await page.keyboard.press('End');
+	await expect(about.getByRole('tabpanel')).toContainText('GoatCounter');
+	await expect(about.getByRole('tabpanel')).toContainText('No cookies, no account, no ads.');
+	// Send feedback shows the address (a mailto link and Copy); Support opens Ko-fi in a new tab
+	const feedback = about.getByRole('button', { name: /Send feedback/ });
+	const support = about.getByRole('link', { name: /Support on Ko-fi/ });
+	if (FEEDBACK_EMAIL) {
+		await feedback.click();
+		await expect(about.getByRole('link', { name: FEEDBACK_EMAIL })).toHaveAttribute('href', `mailto:${FEEDBACK_EMAIL}`);
+		await expect(about.getByRole('button', { name: 'Copy' })).toBeVisible();
+	} else await expect(feedback).toHaveCount(0);
+	if (SUPPORT_URL) {
+		await expect(support).toHaveAttribute('href', SUPPORT_URL);
+		await expect(support).toHaveAttribute('target', '_blank');
+	} else await expect(support).toHaveCount(0);
+	await expect(about).toContainText(VERSION);
+	// Escape closes it, focus back on the key; it opens again on its first page
+	await page.keyboard.press('Escape');
+	await expect(about).toBeHidden();
+	await expect(key).toBeFocused();
+	await key.click();
+	await expect(about.getByRole('tab', { name: 'About' })).toHaveAttribute('aria-selected', 'true');
+	await about.getByRole('button', { name: 'Close' }).click();
+	await expect(about).toBeHidden();
+	expect(await counted()).toEqual(expect.arrayContaining(['about/open', 'about/start', 'about/keys', 'about/privacy', ...(FEEDBACK_EMAIL ? ['about/feedback'] : [])]));
+	// Under 576 px: no key in the top bar; the gear's panel has About and help; the index two by two
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(key).toBeHidden();
+	await page.getByRole('button', { name: 'Settings', exact: true }).click();
+	await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'About and help' }).click();
+	await expect(about).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeHidden();
+	const sheet = (await about.boundingBox())!;
+	const boxes = await about.getByRole('tab').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right]; }));
+	// (a pressed cap sits a little lower: a row is anything within 10 px)
+	const tops = boxes.map((b) => b[1]).sort((a, b) => a - b);
+	expect(tops.filter((t, i) => i === 0 || t - tops[i - 1] > 10).length, 'two rows').toBe(2);
+	for (const b of boxes) expect(b[2]).toBeLessThanOrEqual(sheet.x + sheet.width);
+	await page.keyboard.press('Escape');
+	await expect(about).toBeHidden();
 });
 
 test('the machine rail: its screens draw while something plays, and Rhythm mutes and sets the level', async ({ page }) => {
@@ -1232,7 +1339,8 @@ test('File → Share link… copies a link that opens the project as an unsaved 
 	// unsaved here, saying to press Play; the link leaves the address bar
 	const other = await page.context().newPage();
 	await other.addInitScript(instrument);
-	await other.route(/googletagmanager\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+	await other.route(/gc\.zgo\.at|goatcounter\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+	await other.addInitScript(() => { const w = window as any; w.__counted = []; w.goatcounter = { count: (v: { path: string }) => w.__counted.push(v.path) }; });
 	await other.goto(url);
 	await expect(selected(other)).toHaveCount(4);
 	await expect(other.getByRole('slider', { name: 'Tempo', exact: true })).toHaveAttribute('aria-valuenow', '100');
@@ -1241,6 +1349,10 @@ test('File → Share link… copies a link that opens the project as an unsaved 
 	const notice = other.getByRole('region', { name: 'Shared project' });
 	await expect(notice).toContainText('Shared pattern: Beat. Press Play');
 	expect(new URL(other.url()).hash).toBe('');
+	// The counter (item 56) counts a link opened, and nothing of what it carries
+	const counted: string[] = await other.evaluate(() => (window as any).__counted);
+	expect(counted).toContain('share/opened');
+	for (const p of counted) expect(p).toMatch(/^[a-z]+(\/[a-z_]+)?$/);
 
 	// Its Play plays, and the notice goes
 	await notice.getByRole('button', { name: '▶ Play' }).click();
@@ -2034,7 +2146,7 @@ test("the first visit opens a starter beat; File → New stays empty; no drum sa
 	const requested: string[] = [];
 	first.on('request', (r) => requested.push(r.url()));
 	first.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
-	await first.route(/googletagmanager\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+	await first.route(/gc\.zgo\.at|goatcounter\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
 	await first.addInitScript(instrument);
 	await first.goto('./');
 	await expect(pads(first)).toHaveCount(16);
@@ -8880,6 +8992,30 @@ test.describe('Phone mode', () => {
 		await expect(page.locator('.phone-layout')).toBeVisible();
 		await expect(back).toHaveCount(0);
 	});
+
+	// Item 56: the ☰ menu's About & help; the panel fills the screen; no Keys page and no Roll a
+	// song key here (the dice beside a sound or a pattern instead); nothing scrolls but its page
+	test('the About panel from the ☰ menu fills the screen, its steps for the phone, nothing scrolling at 568 × 320', async ({ page }) => {
+		const about = page.getByRole('dialog', { name: 'Ephemeral Wave Studio' });
+		for (const [w, h] of [[844, 390], [731, 331], [683, 331], [568, 320]]) {
+			await page.setViewportSize({ width: w, height: h });
+			await page.getByRole('button', { name: 'Menu', exact: true }).click();
+			await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'About & help' }).click();
+			await expect(about).toBeVisible();
+			expect(await about.boundingBox(), `${w} × ${h}`).toEqual({ x: 0, y: 0, width: w, height: h });
+			await expect(about.getByRole('tab')).toHaveText(['About', 'Start here', 'Privacy']);
+			await about.getByRole('tab', { name: 'Start here' }).click();
+			await expect(about.getByRole('tabpanel')).toContainText('Roll the dice');
+			// Its foot in view; the page beside the index scrolls, nothing else
+			const foot = await about.locator('.ab-foot').boundingBox();
+			expect(foot!.y + foot!.height, `${w} × ${h}`).toBeLessThanOrEqual(h);
+			expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+			await about.getByRole('tab', { name: 'Privacy' }).click();
+			await expect(about.getByRole('tabpanel')).toContainText('GoatCounter');
+			await about.getByRole('button', { name: 'Close' }).click();
+			await expect(about).toBeHidden();
+		}
+	});
 });
 
 test.describe('Phone mode, upright', () => {
@@ -9387,6 +9523,23 @@ test.describe('The Play view', () => {
 		await page.locator('.pv-transport').getByRole('button', { name: 'Stop', exact: true }).click();
 		await page.waitForTimeout(2000);
 		expect(await drawsOver(1000)).toBe(0);
+	});
+
+	// Item 56: the ☰ menu's About & help; the panel fills the screen, its type a step larger
+	test('the About panel from the ☰ menu fills the screen, with the Keys page (a keyboard may be attached)', async ({ page }) => {
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
+		await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'About & help' }).click();
+		const about = page.getByRole('dialog', { name: 'Ephemeral Wave Studio' });
+		await expect(about).toBeVisible();
+		await expect(page.getByRole('dialog', { name: 'Menu' })).toBeHidden();
+		expect(await about.boundingBox()).toEqual({ x: 0, y: 0, width: 1180, height: 820 });
+		await expect(about.getByRole('tab')).toHaveText(['About', 'Start here', 'Keys', 'Privacy']);
+		await about.getByRole('tab', { name: 'Start here' }).click();
+		await expect(about.getByRole('tabpanel')).toContainText('Roll a song');
+		expect(await about.getByRole('tab', { name: 'About' }).evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+		expect(await noScroll(page)).toBe(true);
+		await about.getByRole('button', { name: 'Close' }).click();
+		await expect(about).toBeHidden();
 	});
 });
 

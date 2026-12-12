@@ -52,7 +52,7 @@ They moved there word for word in PR 164; nothing was dropped.
 | File | Its sections | Read it before changing |
 |---|---|---|
 | docs/architecture.md | What the app is; Architecture | (the full file map) |
-| docs/checks.md | Commands | tests, the Checks, the build, dependencies |
+| docs/checks.md | Commands; Cross-browser checklist | tests, the Checks, the build, dependencies, a browser |
 | docs/deploy.md | Deploy (automatic, to /studio2/); Install as an app (PWA); Testing a PR | the workflows, the service worker, the manifest |
 | docs/engine.md | Audio engine (live), in `src/audio/liveEngine.ts` | `src/audio/`, a note, the LFO, the limiter, the export engine |
 | docs/synth.md | The shape cards; The pads (PR 127, the plan's item 9); The Synth's rows (Accent, Slide, Noise); Pad settings (the ⋮ popover); The Noise card's pad buttons; Sample a sound; LFO visualizer; Pad and spectrogram colours | the Synth's cards, pads and rows |
@@ -68,7 +68,7 @@ They moved there word for word in PR 164; nothing was dropped.
 | docs/play-view.md | The Play view; The Play view's pages; Design tokens | the Play view, Simple and Full, its pages, the tokens |
 | docs/projects.md | Saving / projects; Undo / redo | saving, a saved setting, share links, undo |
 | docs/export.md | Export audio | Export audio |
-| docs/conventions.md | Code; Themes and colours; Buttons; Bootstrap and assets; Knobs; Layout; Analytics; Dead code | the look, a layout, a button, a knob |
+| docs/conventions.md | Code; Themes and colours; Buttons; Bootstrap and assets; Knobs; Layout; Analytics; The About panel; Dead code | the look, a layout, a button, a knob, the counter, About |
 | docs/plan.md | After the December plan: v3; Put off; Maybe; Turned down, decided, not now and dropped; On hold | proposing or starting an idea |
 | docs/history.md | How the plan came about; Done | (why something is so; what each PR did) |
 
@@ -151,8 +151,8 @@ the build to `/public_html/studio2/` (on the server; `/public_html/` is the Word
   name.
 - `vite.config.js` sets `base: '/studio2/'`, which also decides where saved projects are
   stored: changing it gives the app a fresh, empty set.
-- The build adds the Google Analytics tag (`build-plugins/googleAnalytics.js`), so `npm run
-  dev` sends nothing. The browser tests stub it out.
+- The build adds the counter's script (GoatCounter, cookieless: `build-plugins/goatCounter.js`)
+  once its site code is set, so `npm run dev` counts nothing. The browser tests stub it out.
 - After a deploy, an open copy of the app shows "A new version of the app is ready"; Reload
   takes it.
 
@@ -174,8 +174,8 @@ The settings are refs in `src/components/DrumSequencer.vue`, which groups the sa
   lane (docs/patterns.md).
 
 ```
-index.html               Entry HTML (the build adds the Google Analytics tag)
-build-plugins/           Vite plugins, builds only: googleAnalytics.js; serviceWorker.js writes
+index.html               Entry HTML (the build adds the counter's script)
+build-plugins/           Vite plugins, builds only: goatCounter.js; serviceWorker.js writes
                          dist/sw.js from serviceWorkerSource.js (docs/deploy.md)
 src/main.ts, App.vue     createApp + Pinia + the global SCSS; the frame: <DrumSequencer/>,
                          <PwaNotice/>, the phone's "Turn your phone" hint
@@ -210,6 +210,8 @@ src/components/
   ShareNotice.vue, ExportDialog.vue  A share link's notice; Export audio (docs/export.md)
   SettingsMenu.vue, ThemeToggle.vue, MidiToolbar.vue  The gear: themes, MIDI
                          (docs/midi-and-keys.md)
+  AboutPanel.vue         The About panel: the "?" key, the ☰ menu's About & help; its
+                         feedback address and Ko-fi link in src/lib/about.ts (docs/conventions.md)
   PhoneLayout.vue        Phone mode (docs/phone.md), and with `play` the Play view
                          (docs/play-view.md)
 src/audio/               The sound, for both engines (docs/engine.md unless named)
@@ -239,7 +241,8 @@ src/lib/                 Pure logic, unit-tested
   storage/               IndexedDB (idb), JSON files, namespace.ts (storage names), share.ts
   schema/projectSchema.ts  The project file's check and the v1 → v2 migration
   noise/, lfoVisual.ts, lfoPlot.ts, shapeViews.ts, padColour.ts, bassView.ts, driftView.ts,
-  tapTempo.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts, random.ts, meter.ts
+  tapTempo.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts, random.ts, meter.ts,
+  analytics.ts           The counter: count(), once a visit (docs/conventions.md, "Analytics")
   viewClock.ts           The views' clock: what moves with the sound draws 30 times a second,
                          not out of sight, nothing at rest (docs/rail.md, "The views' clock")
 src/stores/projectStore.ts  Pinia store: the open project's id, name and snapshot
@@ -315,8 +318,9 @@ In full, with their reasons: docs/conventions.md.
     columns end on one line, as on a piece of hardware.
   - Phone changes are checked at 568 × 320, 683 × 331, 731 × 331 and 844 × 390, where nothing
     may scroll.
-- **Analytics**: `trackEvent(name, params)` calls `window.gtag`, which is missing under
-  `npm run dev`. There are copies of the helper in DrumSequencer and ProjectControls.
+- **Analytics**: `count('kind/what')` (`src/lib/analytics.ts`) counts something used, once a
+  visit, with GoatCounter (cookieless). Paths say nothing of the project; the list is in
+  docs/conventions.md, "Analytics".
 
 ## If you add a parameter
 
@@ -381,18 +385,10 @@ refactoring before the break (splitting `DrumSequencer.vue` waits for v3). If on
 out to be a no, it changes its item. Items 46–58, one PR each, in this order (55 and 57 only if
 there's time); item 46 was PR 163, item 47 PR 164, item 48 PR 165, item 49 PR 166, item 50 PR 167,
 item 51 PRs 168 and 169, item 52 PR 170 (PR 171, more Song dice forms, an interjection before item 53),
-item 53 PR 172, item 54 PR 173, item 55 PR 174 (Sunrise).
+item 53 PR 172, item 54 PR 173, item 55 PR 174 (Sunrise), item 56 PR 175 (the launch kit).
 
 Next, in this order:
 
-56. **The launch kit**: an About panel (what the app is, help), **Send feedback** (a short form,
-    or an email address shown as text) and a **Support** link (Ko-fi takes no fee on tips) beside
-    it; a privacy note; a **cookieless counter** (GoatCounter or similar) in Google Analytics'
-    place; the events v3 needs (device type, a return visit within a week and a month, Play or
-    Full view, which machines and dice get used, exports, share links opened, installs, MIDI); a
-    cross-browser checklist (Chrome, Edge, Firefox, Safari on a Mac, iPad and iPhone, Android).
-    Maybe a first free pack of one-shots made with the app. Last of the big items, so it
-    describes the finished app.
 57. **A quick tour, if time**: five steps (Play, roll a song, a pad, a sound, export), lighting
     one control at a time, built on the Generate hint. The ten lessons come in v3 (they need the
     final layout, and a kids edition would rewrite them).

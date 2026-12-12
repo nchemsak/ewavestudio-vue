@@ -70,8 +70,8 @@ npm run test:e2e   # build, then browser tests (Playwright)
 Before the first `npm run test:e2e`, install the test browser once with
 `npx playwright install chromium`.
 
-Only production builds include the Google Analytics tag (`build-plugins/googleAnalytics.js`),
-so `npm run dev` sends no analytics.
+Only production builds include the counter's script (GoatCounter, cookieless:
+`build-plugins/goatCounter.js`), so `npm run dev` counts nothing.
 
 ## Deploying
 

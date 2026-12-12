@@ -24,8 +24,11 @@
                 <div class="sm-cap">MIDI Controller</div>
                 <div class="sm-note">This browser has no Web MIDI (Chrome and Edge have it).</div>
             </template>
+            <!-- Under 576 px, where the logo and the top bar's "?" key are hidden: the way back to
+                 the main site, and the About panel (item 56) -->
             <div class="sm-home">
                 <div class="sm-rule"></div>
+                <button type="button" class="sm-link sm-about" @click="open = false; emit('about')">About and help</button>
                 <a class="sm-link" href="/" :target="pwa.state.standalone ? '_blank' : undefined"
                     :rel="pwa.state.standalone ? 'noopener' : undefined">Return to Ephemeral Wave</a>
             </div>
@@ -42,6 +45,7 @@ import { useMidiLearn } from '../composables/useMidiLearn';
 import { usePwa } from '../composables/usePwa';
 
 defineProps<{ midi?: MidiInput }>();
+const emit = defineEmits<{ about: [] }>();
 
 const pwa = usePwa();
 const open = ref(false);
@@ -137,13 +141,12 @@ onUnmounted(() => {
     opacity: 1;
 }
 
+/* The four themes, two by two (four in a row don't fit the panel's 268 px; the fourth wrapped
+   onto a row of its own) */
 .sm-panel :deep(.pt-btn-group) {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
-}
-
-.sm-panel :deep(.pt-btn-group .pt-btn) {
-    flex: 1 1 0;
 }
 
 .sm-panel :deep(.midi-toolbar) {
@@ -181,6 +184,18 @@ onUnmounted(() => {
 .sm-link {
     color: var(--pt-text);
     font-size: .85rem;
+}
+
+/* About and help: a line like the link under it */
+.sm-about {
+    display: block;
+    margin-bottom: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    text-decoration: underline;
+    cursor: pointer;
 }
 
 @media (max-width: 575.98px) {

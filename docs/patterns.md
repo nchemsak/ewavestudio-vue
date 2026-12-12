@@ -85,8 +85,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - The rail's screens may shrink to 32 px (44 until PR 110) and its gaps are 8 px (10), so with the
   chain's row it's still as tall as the transport card at 1024 px; at 1600 px it's the size it
   was; at 390 px, on top, it's 220 px (170 before PR 109).
-- Analytics: `pattern_slot` (with `slot`), `pattern_copy` (`from`, `to`), `pattern_chain` (`on`,
-  `cells`, and since item 53 `bars`).
+- Counted (see "Analytics"): `song/slot`, `song/copy`, `song/chain` (until item 56 the Google
+  Analytics events `pattern_slot`, `pattern_copy` and `pattern_chain`, with their details).
 - Browser tests: slots keep their own patterns, Copy, a key moving every slot, the project file,
   undo, import (and an older project), File → New; while playing, a slot waiting for the bar
   (changing just before its step 1), Shift+click and Stop; the chain (cells, the switch, playing
@@ -263,7 +263,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - **A narrow rail** (the patterns' container, `.mr-patterns`, under 260 px: 720–1023 px wide):
   the caption is hidden and the slot caps share what's left (about 21 px at 720; the row ran 7 px
   over its edge there before the dice). The rail is the size it was at every width.
-- Desktop only: phone mode has no slots yet. Analytics `song_dice` (with `form`).
+- Desktop only: phone mode has no slots yet. Counted as `dice/song` (see "Analytics").
 - Unit tests (`song.test.ts`: notes moved along the scale, the chords' names and plates, 2000
   rolls (every form, only its mode's; a build only in the chain's last cell), borrowed and
   coloured chords' names and moves, a push, lush only while Drift holds a chord, each energy, a fill, empty machines, pads kept in range over 200 rolls;
@@ -290,8 +290,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   and Patterns"), then the Song dice from them (B, C, D and the chain, on; see "The Song
   dice"). The key, tempo, swing, volume and the mixer stay as they are. **One undo step** (it is
   all one change, before the settings settle). Each machine's steppers then read **Rolled**
-  (the next section). Analytics `song_roll` (with the form) alone: the nine dice's own events
-  aren't sent (`track` false), so a roll of the whole song isn't counted as nine.
+  (the next section). Counted as `dice/roll_a_song` alone (see "Analytics"): the nine dice's own
+  counts aren't sent (`track` false), so a roll of the whole song isn't counted as nine.
 - Desktop only, as the Song dice (phone mode has no slots yet). Browser test: every machine's
   cells and bars after a roll, the slots and the chain, "Rolled" in all eight steppers, the
   project file (every machine changed; key, tempo and mixer not), the display counting while
@@ -389,8 +389,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   step; the stepper reads Rolled. Unit tests check 500 seeded rolls (the idea repeats, the gaps, the fills,
   variety, the rows); browser tests check the patterns and their rows, the dice and undo, and that
   Breaks' noise is heard on its snares and not before (the noise stem of an export).
-- Analytics: `pattern_select` with the pattern's id; `pattern_random` for a roll of the dice
-  (not sent by Roll a song, which sends `song_roll`).
+- Counted (see "Analytics"): `preset/synth_pattern` for a pattern picked; `dice/synth_pattern`
+  for a roll of the dice (not by Roll a song, which counts `dice/roll_a_song`).
 
 ## Presets (the Sounds box)
 - **Keys and Pizz** (PR 136, the plan's item 18) replaced **Kick and Snare** (the Drums machine
@@ -440,7 +440,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   seeded rolls (the dice's `Math.random` seeded per click, so every run rolls the same sounds,
   the quietest and loudest of 800 among them) and checks none is silent or clipping. 200 rolls of pads 1, 5, 9, 13 peaked between 0.10 and
   0.65 (median 0.26, the same as the factory sound).
-- Analytics: `preset_select` with the preset's id; `preset_random` for a roll of the dice.
+- Counted (see "Analytics"): `preset/synth_sound` for a preset picked; `dice/synth_sound` for a
+  roll of the dice.
 
 ## Tap tempo and Move
 - PR 88. **TAP** (`.tap-btn`, a small cap in the Tempo knob's top-right corner, absolutely
@@ -449,8 +450,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   over 2 s starts again (`addTap()`, `tapBpm()` in `src/lib/tapTempo.ts`, unit-tested). It acts
   on `pointerdown`, so a tap lands when the finger does; its name says how many more taps
   ("Tap tempo: 1 more") and its lettering is in the notch colour between the first tap and the
-  fourth. Not on the phone (the tempo's − / + is). Analytics `tap_tempo` (with `bpm`), once per
-  run of taps.
+  fourth. Not on the phone (the tempo's − / + is). Counted as `tool/tap_tempo` at the fourth tap
+  (see "Analytics").
 - **Move** (Pattern Tools' third section, "Octave" until PR 88): **labelled caps** (PR 102,
   option A of three mockups; B was a caption per row with symbols on the caps, C two captioned
   columns, Octave and Steps): **↓ Oct | Oct ↑**, then **◂ Shift | Shift ▸**, then **⇄ Reverse**
@@ -467,7 +468,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   one undo step. The octave caps move every pad, as the phone's do (PR 98: their **Active
   Pads Only** toggle moved only the pads that are on, and read as if it applied to the others
   too; it went). The phone's Pads page has them too, in its Edit sheet since item 23, named
-  Shift earlier, Reverse and Shift later. Analytics `pattern_move` (with `kind`).
+  Shift earlier, Reverse and Shift later. Counted as `tool/move` (see "Analytics").
 - A browser test taps four times, moves an imported pattern whose every list differs from step
   to step (checking all of them, and one Undo), and moves the phone's pads; another checks
   the caps' labels, their rows level with Step Fills' at 1600 px and on one row at 390 px.

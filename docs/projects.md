@@ -85,7 +85,7 @@ notes, and docs/") lists the other files.
   are unsaved changes (`projectStore.hasUnsavedChanges()`, ProjectControls' dot). A damaged or
   cut-short link says so and the last project opens. A browser test covers it. Not built yet:
   a "pattern only" link that keeps the recipient's sound. JSON stays the file format.
-  Analytics: `share_link` (`method`: share, copy or prompt) and `share_open`.
+  Counted (see "Analytics"): `share/made` and `share/opened`, never what the link carries.
 - A saved project that fails the project check (damaged, or unreadable by this version) is
   never opened: `loadProject()` throws a `BrokenProjectError` (with the project's name). At
   startup, `useProjectSync.ts` then starts a new project and says so in an alert; from
@@ -97,7 +97,7 @@ notes, and docs/") lists the other files.
   link, no `lastProjectId`, and no `visited` flag, which every visit sets) opens a starter beat
   instead of empty pads: a built-in sound and a built-in pattern, picked at random
   (`startFirstVisit()` in `DrumSequencer.vue`, which `useProjectSync.ts` calls before the first
-  project is made), their buttons lit as if clicked; analytics `first_visit` with both ids. A
+  project is made), their buttons lit as if clicked; the counter's `visit/first`. A
   reload reopens it as any project. File → New stays empty (the maintainer's call). The browser
   tests set `visited` before every page loads, so they start from empty pads; one test opens a
   context of its own for the first visit.
@@ -105,7 +105,9 @@ notes, and docs/") lists the other files.
   has been opened in this browser: no starter beat), `reset-ui-next`
   (one-shot flag that ProjectControls sets to reset the UI on New Project), `seqOpen`, `ui-theme`,
   `midi-map` (MIDI learn's links, see "MIDI learn"), `mm-generated` (Generate has been
-  pressed: no more hint, see "Melody Maker"), `scope-mode` (the rail's scope: `wave` or `xy`).
+  pressed: no more hint, see "Melody Maker"), `scope-mode` (the rail's scope: `wave` or `xy`),
+  `last-visit` (the day of the last visit, a day number, for the counter's returns; never sent:
+  see "Analytics").
 - `instruments[]` holds only the synth lane (`synth-voice`) since PR 120, which removed the
   hidden kick, snare, hihat and custom sample lanes. An older project's lanes of those names
   aren't loaded: if it has no `drums` group, their steps, velocities and mutes go into the Drums

@@ -125,8 +125,8 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     `phoneCtx.menuOpen` opens it. On top the **name** (rename), **Save** with its dot (Saved
     while nothing's changed) and **✕** ("Close menu"); then, on the left, **eight tiles** with
     line icons (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view,
-    Reset…; at least 44 px tall, about 76 × 103 at 568 × 320) over the **theme** buttons (and
-    Install app… while the browser offers it); on the right **Open**: the saved projects, always
+    Reset…; at least 44 px tall, about 76 × 103 at 568 × 320) over the **theme** buttons (four across), Install app… while the browser offers it, and
+    **About & help** (the About panel, item 56: see "The About panel"); on the right **Open**: the saved projects, always
     shown (newest first, each its name and a short date, "Today 14:02", "Yesterday", "Nov 24",
     the open one with an edge in the LEDs' colour, a tap opens it, 🗑 deletes it after asking),
     and Clear all saves…; only the list scrolls, past about five projects. An action that's done
