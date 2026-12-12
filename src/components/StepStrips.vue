@@ -28,6 +28,7 @@
                     <svg v-else class="rs-specks" viewBox="0 0 18 10" aria-hidden="true" :style="{ '--tint': noiseTint }">
                         <circle v-for="(d, k) in SPECKS" :key="k" :cx="d[0]" :cy="d[1]" :r="d[2]" />
                     </svg>
+                    <!-- MOCK60 START: the row's word, for item 60's rows B (PhoneLayout shows it) --><span class="rs-word" aria-hidden="true">{{ row.short ?? row.label }}</span><!-- MOCK60 END -->
                 </button>
             </div>
         </div>
@@ -159,6 +160,10 @@ function up() { paint = null; }
     letter-spacing: 0;
     opacity: .8;
 }
+
+/* MOCK60 START */
+.rs-word { display: none; }
+/* MOCK60 END */
 
 .rs-strip {
     display: grid;

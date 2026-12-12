@@ -6,7 +6,7 @@
 		 With `play`, the Play view (usePlayView.ts, the plan's item 51, option C of three mockups):
 		 the same parts laid out for a tablet or the computer's Simple, on design tokens (.pv): the
 		 four machines down the side, the pads four by four, the song along the bottom. -->
-	<div class="phone-layout" :class="{ pv: play }" @pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="swipe = null">
+	<div class="phone-layout" :class="[{ pv: play }, m60Classes]" @pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="swipe = null">
 		<header class="pl-top">
 			<!-- ☰ at the left end (the plan's item 22): its menu comes in from the left -->
 			<button type="button" class="pl-icon" aria-label="Menu" title="Menu" :aria-expanded="ctx.menuOpen ? 'true' : 'false'"
@@ -63,7 +63,7 @@
 				<button type="button" class="pv-mled" role="switch" :class="{ lit: !m.muted }" :aria-checked="!m.muted ? 'true' : 'false'"
 					:aria-label="`${m.name} on`" @click="ctx.muteMachine(m.id)"><i aria-hidden="true"></i></button>
 				<button type="button" class="pv-mpick" role="radio" :aria-checked="ctx.machine === m.id ? 'true' : 'false'"
-					@click="ctx.machine = m.id"><b>{{ m.name }}</b>
+					@click="ctx.machine = m.id"><!-- MOCK60 START: the machine's picture (?mock60p=a|b|c) --><MachinePicture v-if="m60p" class="pv-mpic" :machine="m.id" :line="m60p === 'c'" /><!-- MOCK60 END --><b>{{ m.name }}</b>
 					<span class="pv-msteps" aria-hidden="true">
 						<i v-for="(h, i) in machineMinis(m)" :key="i" :class="{ on: h !== null, beat: i % 4 === 0 }" :style="h !== null ? { '--h': h } : undefined"></i>
 					</span>
@@ -117,8 +117,15 @@
 					 for noise -->
 				<div v-else class="pl-pads" role="group" aria-label="Steps" @pointermove="padMove">
 					<div class="pl-lanes" role="radiogroup" :aria-label="bass ? 'Bass rows' : 'Synth rows'">
+						<!-- MOCK60 START: rows A, a brush: Notes first (a tap turns a pad on or off), then the rows (a tap sets the row on the pad) -->
+						<button v-if="m60r === 'a'" type="button" role="radio" class="pl-lane m60-notes" :class="{ on: m60brush === 'notes' }"
+							:aria-checked="m60brush === 'notes' ? 'true' : 'false'" aria-label="Notes" @click="m60brush = 'notes'">
+							<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="1.5" y="1.5" width="11" height="11" rx="3" /></svg>
+							<span>NOTES</span>
+						</button>
+						<!-- MOCK60 END -->
 						<button v-for="l in rowKeys" :key="l.id" type="button" role="radio" class="pl-lane" :class="[l.kind, { on: rowShown === l.id }]"
-							:aria-checked="rowShown === l.id ? 'true' : 'false'" :aria-label="l.label" @click="rowPick = l.id">
+							:aria-checked="rowShown === l.id ? 'true' : 'false'" :aria-label="l.label" @click="rowPick = l.id; m60brush = l.id">
 							<svg v-if="l.kind === 'accent'" viewBox="0 0 12 10" aria-hidden="true"><path d="M2 1 L10 5 L2 9" /></svg>
 							<svg v-else-if="l.kind === 'slide'" viewBox="0 0 24 12" aria-hidden="true"><path d="M2 10 C 9 10, 13 3, 20 3" /><path d="M16 0 L21 3 L16 6" /></svg>
 							<svg v-else-if="l.kind === 'tie'" viewBox="0 0 24 12" aria-hidden="true"><path class="thick" d="M3 6 L21 6" /></svg>
@@ -141,8 +148,32 @@
 						<span v-if="on" class="pl-fill"></span>
 						<span class="pl-wave" :class="{ off: !on }" :data-wave="padWave(i)"><WaveIcon :wave="padWave(i)" /></span>
 						<span v-if="on" class="pl-note">{{ ctx.noteName(lane.pitches[i]) }}</span>
+						<!-- MOCK60 START: rows A, the brush's mark on every pad, solid where it's set -->
+						<span v-if="m60r === 'a' && m60brush !== 'notes'" class="m60-mark" :class="[m60Kind, { set: rowValues[m60brush]?.[i] }]" aria-hidden="true">
+							<svg v-if="m60Kind === 'accent'" viewBox="0 0 12 10"><path d="M2 1 L10 5 L2 9" /></svg>
+							<svg v-else-if="m60Kind === 'slide'" viewBox="0 0 24 12"><path d="M2 10 C 9 10, 13 3, 20 3" /><path d="M16 0 L21 3 L16 6" /></svg>
+							<svg v-else-if="m60Kind === 'tie'" viewBox="0 0 24 12"><path d="M3 6 L21 6" /></svg>
+							<svg v-else viewBox="0 0 18 10"><circle v-for="(d, k) in SPECKS" :key="k" :cx="d[0]" :cy="d[1]" :r="d[2] * 1.3" /></svg>
+						</span>
+						<!-- MOCK60 END -->
 					</button>
-					<StepStrips v-for="h in padRows" :key="h" class="pl-strips" :style="{ gridRow: h * 2 + 2 }" compact
+					<!-- MOCK60 START: rows C, the three under each pad, each a button with its word -->
+					<template v-if="m60r === 'c'">
+						<div v-for="(_, i) in (lane.steps as boolean[])" :key="'t' + i" class="m60-trio" role="group" :aria-label="`Step ${i + 1}`"
+							:style="{ gridColumn: (i % padCols) + 2, gridRow: Math.floor(i / padCols) * 2 + 2 }">
+							<button v-for="l in rowKeys" :key="l.id" type="button" class="m60-tb" :class="[l.kind, { lit: rowValues[l.id][i], off: !lane.steps[i] }]"
+								:aria-pressed="rowValues[l.id][i] ? 'true' : 'false'" :aria-label="`${l.label} on step ${i + 1}`"
+								@click="setRow(l.id, i, !rowValues[l.id][i])">
+								<svg v-if="l.kind === 'accent'" viewBox="0 0 12 10" aria-hidden="true"><path d="M2 1 L10 5 L2 9" /></svg>
+								<svg v-else-if="l.kind === 'slide'" viewBox="0 0 24 12" aria-hidden="true"><path d="M2 10 C 9 10, 13 3, 20 3" /><path d="M16 0 L21 3 L16 6" /></svg>
+								<svg v-else-if="l.kind === 'tie'" viewBox="0 0 24 12" aria-hidden="true"><path d="M3 6 L21 6" /></svg>
+								<svg v-else viewBox="0 0 18 10" aria-hidden="true"><circle v-for="(d, k) in SPECKS" :key="k" :cx="d[0]" :cy="d[1]" :r="d[2]" /></svg>
+								<span>{{ l.short }}</span>
+							</button>
+						</div>
+					</template>
+					<!-- MOCK60 END -->
+					<StepStrips v-for="h in padRows" v-show="!(play && (m60r === 'a' || m60r === 'c'))" :key="h" class="pl-strips" :style="{ gridRow: h * 2 + 2 }" compact
 						:rows="rowKeys" :only="rowShown" :values="rowValues" :steps="lane.steps" :pitches="lane.pitches"
 						:carried="bass ? bassCarried : undefined" :noiseOn="ctx.noiseOn" :noiseTint="ctx.noiseTint"
 						:cols="padCols" :from="h * padCols" :to="h * padCols + padCols" @set="setRow" />
@@ -458,6 +489,7 @@ import { SWING_STOPS, TRIPLET_SWING, nextStop } from '../lib/knobDetents';
 import { DRUM_RANGES, GHOST_VEL } from '../audio/drums';
 import DrumMarks from './DrumMarks.vue';
 import StepStrips, { type StripRow } from './StepStrips.vue';
+import MachinePicture from './MachinePicture.vue';
 import { bassPlan } from '../audio/bass';
 import { toggleBassFlag } from '../lib/machines/bass';
 
@@ -558,6 +590,20 @@ const bassCarried = computed(() => {
 // Each pad's place: two rows of 8 beside the switch, each over its strip; the Play view's four
 // rows of 4, a beat a row (item 51)
 const padCols = computed(() => (props.play ? 4 : 8));
+// MOCK60 START: item 60's mockups, the Play view only: ?mock60p=a|b|c the machines' pictures (a a
+// sticker alone, b a sticker over its name, c an ink drawing over its name), ?mock60r=a|b|c the
+// rows (a a brush: Notes or a row picked, then the pads tapped; b the strips' keys as buttons with
+// their words; c the three under each pad, no switch), ?mock60c=a|b a size cap on wide screens
+// (a 1440 x 960, b 1720 x 1080), the frame in the middle
+const M60 = new URLSearchParams(location.search);
+const m60 = (k: string, ok: string) => { const v = M60.get(k); return props.play && v && ok.includes(v) ? v : null; };
+const m60p = m60('mock60p', 'abc');
+const m60r = m60('mock60r', 'abc');
+const m60c = m60('mock60c', 'ab');
+const m60Classes = [m60p && `m60p-${m60p}`, m60r && `m60r-${m60r}`, m60c && `m60c-${m60c}`];
+const m60brush = ref<string>(M60.get('mock60brush') ?? 'notes');
+const m60Kind = computed(() => rowKeys.value.find((k) => k.id === m60brush.value)?.kind ?? 'accent');
+// MOCK60 END
 const padRows = computed(() => (props.play ? [0, 1, 2, 3] : [0, 1]));
 function padPlace(i: number) {
 	return { gridColumn: (i % padCols.value) + 2, gridRow: Math.floor(i / padCols.value) * 2 + 1 };
@@ -733,6 +779,13 @@ function padMove(e: PointerEvent) {
 }
 function padUp() {
 	stopHold();
+	// MOCK60 START: rows A, a row's brush sets the row on the pad tapped
+	if (press && !press.held && press.paint === null && m60r === 'a' && m60brush.value !== 'notes' && press.r < 0 && rowValues.value[m60brush.value]) {
+		setRow(m60brush.value, press.i, !rowValues.value[m60brush.value][press.i]);
+		padCancel();
+		return;
+	}
+	// MOCK60 END
 	if (press && !press.held && press.paint === null) {
 		const on = !isOn(press.r, press.i);
 		setOn(press.r, press.i, on);
@@ -2478,4 +2531,77 @@ function hzText(hz: number) {
 	}
 	.pv .pl-play.has-waves .pl-macros { display: none; }
 }
+
+/* MOCK60 START: item 60's mockups (see the script's MOCK60) */
+/* The machines' pictures: the picture fills the card, its LED beside its Level along the bottom */
+.pv[class*='m60p-'] .pv-mcard {
+	grid-template-columns: var(--touch) minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1fr) auto;
+	grid-template-areas: "pick pick" "led level";
+	position: relative;
+}
+.pv[class*='m60p-'] .pv-mpick { grid-area: pick; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: var(--sp-1); padding: var(--sp-1) 0 0; text-align: center; }
+.pv[class*='m60p-'] .pv-mled { grid-area: led; }
+.pv[class*='m60p-'] .pv-mlevel { grid-area: level; grid-column: auto; }
+.pv[class*='m60p-'] .pv-msteps { display: none; }
+.pv-mpic { width: 100%; height: 100%; min-height: 0; }
+.pv.m60p-a .pv-mpick b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pv.m60p-b .pv-mpick b,
+.pv.m60p-c .pv-mpick b { font-size: var(--fs-2); }
+.pv[class*='m60p-'] .pv-mcard.muted .pv-mpic { opacity: .45; filter: grayscale(.6); }
+/* Upright: the cards a row of four, 136 px tall, so the pads keep most of their height */
+@media (orientation: portrait) {
+	.pv[class*='m60p-'] .pv-rack { grid-auto-rows: 136px; }
+}
+
+/* Rows A, a brush: no strips, the pads taller; the brush's mark on every pad */
+.pv.m60r-a .pl-pads { grid-template-rows: repeat(4, minmax(0, 1fr) 0); row-gap: 6px; }
+.m60-notes rect { fill: none; stroke: currentColor; stroke-width: 2; }
+.m60-mark { position: absolute; inset: 0; display: grid; place-items: center; z-index: 3; pointer-events: none; }
+.m60-mark svg { width: 46%; max-width: 72px; height: 46%; max-height: 52px; overflow: visible; }
+.m60-mark path { fill: none; stroke: rgb(43 37 65 / .28); stroke-width: 2.4; stroke-dasharray: 3 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.m60-mark circle { fill: rgb(43 37 65 / .22); }
+.m60-mark.set path { stroke: #fff; stroke-width: 5; stroke-dasharray: none; filter: drop-shadow(0 0 0 #2b2541) drop-shadow(0 1px 1.5px rgb(43 37 65 / .9)) drop-shadow(0 0 1px #2b2541); }
+.m60-mark.set circle { fill: #fff; filter: drop-shadow(0 0 1px #2b2541); }
+.pv.m60r-a .pl-lane span { font-size: var(--fs-1); }
+
+/* Rows B, the strips' keys as buttons: each a cap with its word, lit in the LEDs' colour */
+.pv.m60r-b .pl-pads :deep(.rs-strip) { background: none; box-shadow: none; column-gap: var(--sp-2); overflow: visible; }
+.pv.m60r-b .pl-pads :deep(.rs-key) {
+	display: flex; gap: 6px; align-items: center; justify-content: center;
+	border-radius: var(--r-1); background: var(--c-key); box-shadow: var(--e-1);
+	color: var(--c-muted); font: 700 var(--fs-1) Cousine, ui-monospace, monospace; letter-spacing: .08em;
+}
+.pv.m60r-b .pl-pads :deep(.rs-key) { box-shadow: var(--e-1), inset 0 0 0 1.5px color-mix(in oklch, var(--c-text) 22%, transparent); }
+.pv.m60r-b .pl-pads :deep(.rs-key.lit) { background: color-mix(in oklch, var(--c-led) 22%, var(--c-key)); color: var(--c-text); box-shadow: var(--e-1), inset 0 0 0 2px var(--c-led); }
+.pv.m60r-b .pl-pads :deep(.rs-key.off) { opacity: 1; }
+.pv.m60r-b .pl-pads :deep(.rs-word) { display: inline; }
+.pv.m60r-b .pl-pads :deep(.rs-arc) { position: static; width: 22px; height: 12px; }
+
+/* Rows C, the three under each pad, no switch */
+.pv.m60r-c .pl-pads { grid-template-columns: 0 repeat(4, minmax(0, 1fr)); margin-left: calc(-1 * var(--sp-2)); }
+.pv.m60r-c .pl-lanes { display: none; }
+.m60-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-1); min-width: 0; container-type: inline-size; }
+.m60-tb {
+	display: flex; gap: 4px; align-items: center; justify-content: center; min-width: 0; padding: 0 2px;
+	border: 0; border-radius: var(--r-1); background: var(--c-key); box-shadow: var(--e-1);
+	color: var(--c-muted); font: 700 var(--fs-1) Cousine, ui-monospace, monospace; letter-spacing: .04em;
+}
+.m60-tb svg { width: 14px; height: 10px; flex: none; overflow: visible; }
+.m60-tb path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.m60-tb.tie path { stroke-width: 4; }
+.m60-tb circle { fill: currentColor; }
+.m60-tb.lit { background: color-mix(in oklch, var(--c-led) 22%, var(--c-key)); color: var(--c-text); box-shadow: var(--e-1), inset 0 0 0 2px var(--c-led); }
+.m60-tb { box-shadow: var(--e-1), inset 0 0 0 1.5px color-mix(in oklch, var(--c-text) 22%, transparent); letter-spacing: 0; }
+.m60-tb.lit { box-shadow: var(--e-1), inset 0 0 0 2px var(--c-led); }
+/* Under 170 px a pad: the words alone */
+@container (max-width: 170px) {
+	.m60-tb svg { display: none; }
+}
+.m60-tb:active { transform: translateY(2px); }
+
+/* A size cap on wide screens: the frame in the middle, the page around it */
+.pv.m60c-a { padding-inline: max(var(--sp-4), calc((100vw - 1440px) / 2)); padding-block: max(var(--sp-3), calc((100vh - 960px) / 2)); }
+.pv.m60c-b { padding-inline: max(var(--sp-4), calc((100vw - 1720px) / 2)); padding-block: max(var(--sp-3), calc((100vh - 1080px) / 2)); }
+/* MOCK60 END */
 </style>
