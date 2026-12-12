@@ -97,3 +97,22 @@ export function soundingKey(segs: readonly RollSeg[], pos: number | null, len = 
 	const s = segs.find((x) => segSounding(x, pos, len));
 	return s ? `${s.i}:${s.k}` : null;
 }
+
+// --- The screen's range (item 61) ----------------------------------------------------------
+// What the screen must show (the notes, the melody's band, an arpeggio's ghosts), lowest at the
+// bottom and highest at the top, a whole tone spare above and below, and at least an octave and
+// a half tall, so a few close notes don't fill it edge to edge. Until item 61 it was the pads'
+// whole range (100–2000 Hz on the Synth), and a Narrow melody sat low with the top half empty.
+// With nothing to show, it still is.
+export const ROLL_SPARE = 2; // semitones above the highest and under the lowest
+export const ROLL_MIN_SPAN = 18; // semitones top to bottom, at least
+const midiOf = (hz: number) => 69 + 12 * Math.log2(hz / 440);
+const hzOf = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
+export function rollWindow(hz: readonly number[], padLo: number, padHi: number): { lo: number; hi: number } {
+	const hs = hz.filter((h) => h > 0);
+	if (!hs.length) return { lo: padLo, hi: padHi };
+	let lo = midiOf(Math.min(...hs)) - ROLL_SPARE, hi = midiOf(Math.max(...hs)) + ROLL_SPARE;
+	const short = ROLL_MIN_SPAN - (hi - lo);
+	if (short > 0) { lo -= short / 2; hi += short / 2; }
+	return { lo: hzOf(lo), hi: hzOf(hi) };
+}

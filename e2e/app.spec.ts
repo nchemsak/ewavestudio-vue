@@ -7580,15 +7580,16 @@ test('Melody Maker: no dropdowns; steppers with lists, Narrow | Wide, and a scre
 	await expect(card.locator('.mm-kb .in-scale')).toHaveCount(5);
 
 	// Range is Narrow or Wide (Low, Mid and High went). Melody: the screen's band is the notes
-	// a melody can use, so Narrow's is shorter
+	// a melody can use, so Narrow's covers fewer octaves (since item 61 the screen fits the band,
+	// so both fill it; the octaves' lines say how much)
 	const range = card.getByRole('radiogroup', { name: 'Range' });
 	await expect(range.getByRole('radio')).toHaveText(['Narrow', 'Wide']);
 	// Narrow by default (PR 97; it was Wide)
 	await expect(range.getByRole('radio', { name: 'Narrow' })).toHaveAttribute('aria-checked', 'true');
-	const band = () => card.locator('.mm-band').evaluate((el) => Number(el.getAttribute('height')));
-	const narrow = await band();
+	const octaves = () => card.locator('.mm-rowline').count();
+	const narrow = await octaves();
 	await range.getByRole('radio', { name: 'Wide' }).click();
-	expect(narrow).toBeLessThan((await band()) * 0.7);
+	expect(narrow).toBeLessThan(await octaves());
 	expect((await saved()).rangePreset).toBe('wide');
 	await range.getByRole('radio', { name: 'Narrow' }).click();
 	expect((await saved()).rangePreset).toBe('mid');
@@ -7630,6 +7631,59 @@ test('Melody Maker: no dropdowns; steppers with lists, Narrow | Wide, and a scre
 	await card.getByRole('button', { name: 'Melody', exact: true }).click();
 	await expect(card.getByRole('button', { name: 'Generate melody' }).locator('.dice')).toBeVisible();
 	expect(await size()).toEqual(cardSize);
+});
+
+// Item 61: the screen's range fitted to what it shows (the notes, the band, the ghosts), a tone
+// spare above and below; it was the pads' whole range, and a Narrow melody sat low, the top empty.
+// The key's octaves are named at the left edge, and the pool's readout names its lowest and
+// highest notes (it named its first and last: A minor's Narrow read "A3–G4")
+test("Melody Maker: the screen fits the notes, its octaves named; the pool's readout is its lowest to highest", async ({ page }) => {
+	const card = page.locator('.module.melody');
+	const range = card.getByRole('radiogroup', { name: 'Range' });
+	// SVG units: the notes are drawn between 16 (the top, under the readouts) and 110
+	const band = () => card.locator('.mm-band').evaluate((el) => ({ y: Number(el.getAttribute('y')), h: Number(el.getAttribute('height')) }));
+	const notes = () => card.locator('.mm-note').evaluateAll((els) => els.map((el) => Number(el.getAttribute('y'))));
+
+	// A minor, Narrow: the pool is C3–B4, and the band fills the screen (it took about half)
+	await expect(card.locator('.mm-read--r')).toHaveText('C3–B4 • 14 notes');
+	let b = await band();
+	expect(b.h).toBeGreaterThan(0.8 * (110 - 16));
+	expect(b.y).toBeGreaterThan(0);
+	expect(b.y + b.h).toBeLessThan(120);
+	await expect(card.locator('.mm-oct')).toHaveText(['A3', 'A4']);
+
+	// Generate: every note inside the band, so the screen doesn't move
+	await card.getByRole('button', { name: 'Generate melody' }).click();
+	const ys = await notes();
+	expect(ys.length).toBeGreaterThan(0);
+	for (const y of ys) {
+		expect(y).toBeGreaterThanOrEqual(b.y);
+		expect(y).toBeLessThanOrEqual(b.y + b.h);
+	}
+	expect(await band()).toEqual(b);
+
+	// Wide: the pads' range nearly, five octaves named
+	await range.getByRole('radio', { name: 'Wide' }).click();
+	await expect(card.locator('.mm-read--r')).toHaveText('A2–B6 • 30 notes');
+	await expect(card.locator('.mm-oct')).toHaveText(['A2', 'A3', 'A4', 'A5', 'A6']);
+	b = await band();
+	expect(b.h).toBeGreaterThan(0.8 * (110 - 16));
+	await range.getByRole('radio', { name: 'Narrow' }).click();
+
+	// A note set by hand out of the band: the screen grows to hold it
+	await importChanged(page, 'high-note', (data) => {
+		const lane = data.instruments.find((i: any) => i.name === 'synth-voice');
+		lane.steps = lane.steps.map((_: boolean, i: number) => i === 0 || i === 8);
+		lane.pitches = lane.pitches.map((_: number, i: number) => (i === 8 ? 1760 : 220));
+	});
+	await expect(card.locator('.mm-oct')).toHaveText(['A3', 'A4', 'A5', 'A6']);
+	const high = await notes();
+	expect(Math.min(...high)).toBeGreaterThan(16);
+	expect(Math.max(...high)).toBeLessThan(110);
+
+	// The octave names are the key's, and follow it
+	await card.locator('.mm-kb').getByRole('radio', { name: 'C', exact: true }).click();
+	await expect(card.locator('.mm-oct').first()).toHaveText(/^C\d$/);
 });
 
 // PR 80: the screen while playing. Each hit is drawn as long as it sounds, repeats as their

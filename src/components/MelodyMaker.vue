@@ -71,7 +71,8 @@
             </div>
 
             <!-- The screen: the pattern across the bar (each step that's on, at its pitch, in its
-                 pad's colour), a line for every octave of the key, and what Generate would do -->
+                 pad's colour), a line for every octave of the key, and what Generate would do;
+                 its range fitted to them (item 61) -->
             <div class="mm-screen" role="img" :aria-label="screenLabel">
                 <svg class="mm-roll" :viewBox="`0 0 ${ROLL_W} ${ROLL_H}`" preserveAspectRatio="none" aria-hidden="true">
                     <rect v-if="roll.band" x="0" :y="roll.band.y" :width="ROLL_W" :height="roll.band.h" class="mm-band" />
@@ -93,6 +94,9 @@
                         :fill="`url(#${uid}-${n.key})`" :style="{ color: n.colour }" :data-step="n.i" />
                     <RollPlayhead :view="playView" :width="ROLL_W" :height="ROLL_H" />
                 </svg>
+                <!-- The key's octaves named at the left edge, over their lines (item 61): HTML, as
+                     the svg stretches -->
+                <span v-for="l in roll.labels" :key="'o' + l.name" class="mm-oct" :class="{ below: l.below }" :style="{ top: `${l.top}%` }" aria-hidden="true">{{ l.name }}</span>
                 <span class="mm-read mm-read--l" aria-hidden="true">{{ keyRoot }} {{ scaleShort }}</span>
                 <span class="mm-read mm-read--r" aria-hidden="true">{{ screenNote }}</span>
                 <!-- The note playing, as written (or Drift's chord), to play along with (PR 125;
@@ -179,7 +183,7 @@ import DiceFace from './DiceFace.vue';
 import NoteBadge from './NoteBadge.vue';
 import { ref, computed, watch, defineExpose, onMounted, onBeforeUnmount, useId } from 'vue';
 import { padHue } from '../lib/padColour';
-import { rollY, rootOctavesHz, rollNotes, ghostNotes, rollSegments, soundingKey, type RollNote } from '../lib/melody/roll';
+import { rollY, rootOctavesHz, rollNotes, ghostNotes, rollSegments, soundingKey, rollWindow, type RollNote } from '../lib/melody/roll';
 import RollPlayhead from './RollPlayhead.vue';
 import { watchOnScreen, type OnScreen } from '../lib/viewClock';
 import { generatedOnce, noteGenerated } from '../composables/useFirstGenerate';
@@ -433,12 +437,26 @@ const stopped = computed(() => props.playView?.pos == null);
 watch(stopped, (st) => { if (st) lastHitNote.value = null; });
 const badgeNote = computed(() => (props.chord !== undefined ? props.chord : stopped.value ? null : lastHitNote.value));
 const roll = computed(() => {
-    const lo = props.minFreq ?? 100, hi = props.maxFreq ?? 2000;
+    const padLo = props.minFreq ?? 100, padHi = props.maxFreq ?? 2000;
+    const rootSemi = NOTE_TO_SEMITONE[keyRoot.value] ?? 0;
+    const now = rollNotes(props.frequencies ?? [], props.steps ?? []);
+    // What Generate would do: a melody's pool of notes, or the arpeggio it would write
+    let pool: number[] = [];
+    let ghostNow: RollNote[] = [];
+    if (mode.value === 'random') {
+        pool = keyScale.value === 'none' ? []
+            : buildCandidateMidiPool(keyRoot.value, keyScale.value, poolLo.value, poolHi.value, padLo, padHi);
+    } else {
+        const next = bakeArp(true);
+        if (next) ghostNow = ghostNotes(now, rollNotes(next.freqs, next.steps));
+    }
+    const poolHz = pool.length ? [midiToFreq(Math.min(...pool)), midiToFreq(Math.max(...pool))] : [];
+    // The screen fitted to all of it (item 61): the band counts, so Generate doesn't rescale it
+    const { lo, hi } = rollWindow([...segments.value.map((s) => s.hz), ...ghostNow.map((g) => g.hz), ...poolHz], padLo, padHi);
     const y = (hz: number) => rollY(hz, lo, hi, ROLL_H);
     const U = ROLL_W / 16;
     const swungX = (i: number) => (i + (i % 2 === 1 ? props.swing ?? 0 : 0)) * U; // a swung step starts late
     const place = (notes: RollNote[]) => notes.map((n) => ({ i: n.i, x: swungX(n.i), y: y(n.hz) }));
-    const now = rollNotes(props.frequencies ?? [], props.steps ?? []);
     // Each hit, and again a bar earlier if it rings past the bar's end
     const notes = segments.value.flatMap((s) => (s.end > 16 ? [0, 16] : [0]).map((shift) => ({
         key: `${s.i}:${s.k}${shift ? 'w' : ''}`,
@@ -452,26 +470,26 @@ const roll = computed(() => {
         fx2: (s.fadeEnd - shift) * U,
         colour: `hsl(${padHue(s.hz)} 90% 62%)`,
     })));
-
     let band: { y: number; h: number } | null = null;
-    let ghost: RollNote[] = [];
-    if (mode.value === 'random') {
-        const pool = keyScale.value === 'none' ? []
-            : buildCandidateMidiPool(keyRoot.value, keyScale.value, poolLo.value, poolHi.value, lo, hi);
-        if (pool.length) {
-            const top = y(midiToFreq(Math.max(...pool))), bottom = y(midiToFreq(Math.min(...pool)));
-            band = { y: top - 4, h: bottom - top + 8 };
-        }
-    } else {
-        const next = bakeArp(true);
-        if (next) ghost = ghostNotes(now, rollNotes(next.freqs, next.steps));
+    if (poolHz.length) {
+        const top = y(poolHz[1]), bottom = y(poolHz[0]);
+        band = { y: top - 4, h: bottom - top + 8 };
     }
+    const octaves = rootOctavesHz(rootSemi, lo * 0.999, hi * 1.001);
+    // Each octave's name, in % of the screen's height, clear of a note on its line (the first
+    // usually is the key's): over it, or under it near the top, clear of the readouts
+    const labels = octaves.map((hz) => {
+        const below = y(hz) < 0.24 * ROLL_H;
+        const top = ((y(hz) + (below ? 1 : -1) * 3.5) / ROLL_H) * 100;
+        return { name: midiToName(Math.round(69 + 12 * Math.log2(hz / 440))), top, below };
+    });
     return {
-        rows: rootOctavesHz(NOTE_TO_SEMITONE[keyRoot.value] ?? 0, lo, hi).map(y),
+        rows: octaves.map(y),
         notes,
         on: now.length,
-        ghost: place(ghost),
+        ghost: place(ghostNow),
         band,
+        labels,
     };
 });
 const screenNote = computed(() => (mode.value === 'arp'
@@ -523,8 +541,9 @@ const poolSummary = computed(() => {
         fMax
     );
     if (!pool.length) return '';
-    return `${midiToName(pool[0])}–${midiToName(pool[pool.length - 1])} • ${pool.length
-        } notes`;
+    // The lowest and the highest: the pool goes by C's octaves, so its first note isn't its lowest
+    // (item 61: A minor's Narrow read "A3–G4"; it is C3–B4)
+    return `${midiToName(Math.min(...pool))}–${midiToName(Math.max(...pool))} • ${pool.length} notes`;
 });
 
 watch(
@@ -1850,6 +1869,20 @@ defineExpose({ getUi, setUi, generate });
     stroke-opacity: 0.14;
     vector-effect: non-scaling-stroke;
 }
+
+/* The key's octaves, named (item 61) */
+.mm-oct {
+    position: absolute;
+    left: 7px;
+    transform: translateY(-100%);
+    font-size: 9px;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    color: var(--mm-lcd-ink);
+    opacity: 0.65;
+    pointer-events: none;
+}
+.mm-oct.below { transform: none; }
 
 /* The notes a melody can use */
 .mm-band {
