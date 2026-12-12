@@ -476,11 +476,12 @@ const roll = computed(() => {
         band = { y: top - 4, h: bottom - top + 8 };
     }
     const octaves = rootOctavesHz(rootSemi, lo * 0.999, hi * 1.001);
-    // Each octave's name, in % of the screen's height; one near the top goes under its line,
-    // clear of the readouts
+    // Each octave's name, in % of the screen's height, clear of a note on its line (the first
+    // usually is the key's): over it, or under it near the top, clear of the readouts
     const labels = octaves.map((hz) => {
-        const top = (y(hz) / ROLL_H) * 100;
-        return { name: midiToName(Math.round(69 + 12 * Math.log2(hz / 440))), top, below: top < 24 };
+        const below = y(hz) < 0.24 * ROLL_H;
+        const top = ((y(hz) + (below ? 1 : -1) * 3.5) / ROLL_H) * 100;
+        return { name: midiToName(Math.round(69 + 12 * Math.log2(hz / 440))), top, below };
     });
     return {
         rows: octaves.map(y),
@@ -1873,7 +1874,7 @@ defineExpose({ getUi, setUi, generate });
 .mm-oct {
     position: absolute;
     left: 7px;
-    transform: translateY(-120%);
+    transform: translateY(-100%);
     font-size: 9px;
     line-height: 1;
     letter-spacing: 0.06em;
@@ -1881,7 +1882,7 @@ defineExpose({ getUi, setUi, generate });
     opacity: 0.65;
     pointer-events: none;
 }
-.mm-oct.below { transform: translateY(30%); }
+.mm-oct.below { transform: none; }
 
 /* The notes a melody can use */
 .mm-band {
