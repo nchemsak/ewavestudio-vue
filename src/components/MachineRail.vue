@@ -125,17 +125,15 @@
         <div ref="slotsEl" class="mr-slots" role="group" aria-label="Patterns">
             <!-- The caption: Pattern, Copy A to, or for a few seconds what the Song dice made (a
                  bubble over the row where the caption has no room) -->
-            <span class="mr-cap" :class="{ 'is-song': !!songNote && !copyArmed }" aria-hidden="true">{{ copyArmed ? `${mockEvolving ? 'Evolve' : 'Copy'} ${slots[currentSlot]?.name} to` : songNote || 'Pattern' }}</span>
+            <span class="mr-cap" :class="{ 'is-song': !!songNote && !copyArmed }" aria-hidden="true">{{ copyArmed ? `${copyEvolve ? 'Evolve' : 'Copy'} ${slots[currentSlot]?.name} to` : songNote || 'Pattern' }}</span>
             <button v-for="(s, i) in slots" :key="s.name" type="button" class="hw-cap hw-cap-sm mr-slot"
                 :class="{ 'hw-down': i === currentSlot, 'is-queued': i === queuedSlot, empty: !s.filled, target: copyArmed && i !== currentSlot }"
                 :aria-pressed="i === currentSlot ? 'true' : 'false'" :aria-label="`Pattern ${s.name}`" :title="slotTitle(i)"
                 @click="emit('choose-slot', i, $event.shiftKey)">{{ s.name }}</button>
-            <button type="button" class="hw-cap hw-cap-sm mr-copy" :class="{ 'hw-down': copyArmed && !(mock63 === 'b' && mockEvolving), 'mock63a': mock63 === 'a' }" :aria-pressed="copyArmed ? 'true' : 'false'"
-                :title="copyArmed ? 'Copy to… (Esc: cancel)' : `Copy ${slots[currentSlot]?.name}`"
-                @click="mockPress('copy')">{{ mock63 === 'a' && copyArmed && mockEvolving ? 'Evolve' : 'Copy' }}</button>
-            <!-- MOCK63: B, an Evolve cap beside Copy -->
-            <button v-if="mock63 === 'b'" type="button" class="hw-cap hw-cap-sm mr-copy" :class="{ 'hw-down': copyArmed && mockEvolving }"
-                @click="mockPress('evolve')">Evolve</button>
+            <!-- Copy; pressed again while down it reads Evolve (item 63): the slot clicked gets a
+                 variation; a third press puts it back up. As wide as Evolve always -->
+            <button type="button" class="hw-cap hw-cap-sm mr-copy" :class="{ 'hw-down': copyArmed }" :aria-pressed="copyArmed ? 'true' : 'false'"
+                :title="copyTitle" @click="pressCopy">{{ copyArmed && copyEvolve ? 'Evolve' : 'Copy' }}</button>
             <!-- The Song dice (the plan's item 35): B, C, D and the chain from the pattern showing; the
                  die (item 50, DiceFace.vue) -->
             <button type="button" class="mr-dice" aria-label="Song dice"
@@ -212,6 +210,7 @@ const props = defineProps<{
     currentSlot: number;
     queuedSlot: number | null;  // waiting for the bar
     copyArmed: boolean;
+    copyEvolve: boolean; // Copy pressed again: Evolve (item 63)
     chain: (number | null)[];   // the chain's cells (PR 110), 16 since item 53
     repeats: number[];          // each cell ×1, ×2, ×4 or ×8 (item 53)
     chainOn: boolean;
@@ -227,6 +226,7 @@ const emit = defineEmits<{
     (e: 'choose', id: string): void;
     (e: 'choose-slot', index: number, now: boolean): void;
     (e: 'update:copyArmed', v: boolean): void;
+    (e: 'update:copyEvolve', v: boolean): void;
     (e: 'chain-cell', index: number, back: boolean): void;
     (e: 'chain-repeat', index: number, back: boolean): void;
     (e: 'toggle-chain'): void;
@@ -248,7 +248,7 @@ function rollSong() {
 // Short titles (the plan's item 28): the knob's or switch's state, no instructions
 function slotTitle(i: number) {
     const s = props.slots[i];
-    if (props.copyArmed && i !== props.currentSlot) return `Copy to ${s.name}`;
+    if (props.copyArmed && i !== props.currentSlot) return `${props.copyEvolve ? 'Evolve' : 'Copy'} to ${s.name}`;
     if (i === props.queuedSlot) return `Pattern ${s.name}: next bar (Shift+click: now)`;
     return `Pattern ${s.name}${s.filled ? '' : ' (empty)'}`;
 }
@@ -288,27 +288,17 @@ const barNamesFit = computed(() => {
 const turning = ref<string | null>(null);
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
-// MOCK63 START: item 63's mockups, how Copy evolves (?mock63=a: Copy pressed twice reads
-// Evolve; ?mock63=b: an Evolve cap beside Copy). The look only; removed once one is picked
-const mock63 = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mock63') : null;
-const mockEvolving = ref(false);
-function mockPress(which: 'copy' | 'evolve') {
-    if (mock63 === 'a') {
-        if (!props.copyArmed) { mockEvolving.value = false; emit('update:copyArmed', true); }
-        else if (!mockEvolving.value) mockEvolving.value = true;
-        else emit('update:copyArmed', false);
-        return;
-    }
-    if (mock63 === 'b') {
-        const want = which === 'evolve';
-        if (props.copyArmed && mockEvolving.value === want) emit('update:copyArmed', false);
-        else { mockEvolving.value = want; emit('update:copyArmed', true); }
-        return;
-    }
-    emit('update:copyArmed', !props.copyArmed);
+// Copy, pressed: down ("Copy A to"); again: Evolve ("Evolve A to", item 63); again: up
+function pressCopy() {
+    if (!props.copyArmed) { emit('update:copyEvolve', false); emit('update:copyArmed', true); }
+    else if (!props.copyEvolve) emit('update:copyEvolve', true);
+    else emit('update:copyArmed', false);
 }
-watch(() => props.copyArmed, (on) => { if (!on) mockEvolving.value = false; });
-// MOCK63 END
+const copyTitle = computed(() => {
+    const a = props.slots[props.currentSlot]?.name;
+    if (!props.copyArmed) return `Copy ${a} (twice: Evolve ${a}, a variation)`;
+    return props.copyEvolve ? 'Evolve to… (Esc: cancel)' : 'Copy to… (again: Evolve; Esc: cancel)';
+});
 
 // While Copy is down, Esc or a click anywhere but the patterns puts it back up
 const slotsEl = ref<HTMLElement | null>(null);
@@ -746,6 +736,7 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 
 .mr-copy {
     height: 24px;
+    min-width: 60px; /* as wide as Evolve (item 63): pressed again, the row doesn't move */
     padding: 0 8px;
     margin-left: 4px;
     font: 700 10px Cousine, ui-monospace, monospace;
@@ -753,10 +744,6 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     text-transform: uppercase;
 }
 
-/* MOCK63: A, Copy is as wide as Evolve, so the cap doesn't change the layout */
-.mr-copy.mock63a {
-    min-width: 58px;
-}
 
 /* The Song dice (the plan's item 35): the die, as tall as the caps; it sinks a pixel when pressed */
 .mr-dice {

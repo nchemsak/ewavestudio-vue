@@ -8,15 +8,18 @@
 //   (the bar two or three steps later).
 // - The Bass (bassLine()): a new line on the chord: octaves, a walk, 3-3-2 or the off-beats.
 // - The Drums (groove()): a new groove: half time, busy hats, a breakbeat, four on the floor or
-//   toms.
-// - Evolve (evolve()): a few small changes to every machine's pattern, as Copy writes it into a
-//   slot: a note a step of the scale away, a hit moved, added or taken away, a repeat, a hat.
-// Each works on a slot's track after the Song dice has moved it to its chord (song.ts).
+//   toms (the Song dice plays half time, busy hats and toms: the maintainer's picks; the other two
+//   stay for scripts/audition-parts/).
+// - Evolve (evolve(), evolveSlot()): six small changes to every machine's pattern, as Copy pressed
+//   twice writes it into a slot: a note a step of the scale away, a hit moved, added or taken
+//   away, a repeat, a hat.
+// The Song dice's work on a slot's track after it is moved to its chord (song.ts); Evolve on the
+// pattern showing.
 
 import { NOTE_TO_SEMITONE, foldIntoRange, freqToMidiExact, midiToFreq, nearestInScale } from '../melody/theory';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../../audio/bass';
 import { copyDrumRow, drumRow, type DrumRow } from '../../audio/drums';
-import type { BassTrack, RhythmTrack } from './slots';
+import { bassOf, drumRowsOf, drumsTrackFrom, rhythmOf, type BassTrack, type PatternSlot, type PatternTrack, type RhythmTrack } from './slots';
 import type { Rng } from './random';
 
 const mod = (n: number, m: number) => ((n % m) + m) % m;
@@ -334,7 +337,7 @@ export function groove(a: DrumRow[], g: Groove, roles: DrumRoles, n: number): Dr
 export function evolve(
 	t: { rhythm?: RhythmTrack; bass?: BassTrack; drums?: DrumRow[] }, changes: number, key: PartKey, roles: DrumRoles, r: Rng,
 ): { rhythm?: RhythmTrack; bass?: BassTrack; drums?: DrumRow[] } {
-	let rhythm = t.rhythm && placed(t.rhythm, lit(t.rhythm.steps).map((i) => [i, noteAt(t.rhythm!, i)]));
+	const rhythm = t.rhythm && placed(t.rhythm, lit(t.rhythm.steps).map((i) => [i, noteAt(t.rhythm!, i)]));
 	const bass = t.bass && { ...t.bass, steps: [...t.bass.steps], velocities: [...t.bass.velocities], pitches: [...t.bass.pitches], accents: [...t.bass.accents], slides: [...t.bass.slides], ties: [...t.bass.ties] };
 	const drums = t.drums?.map(copyDrumRow);
 	const { rootPc, steps, min, max } = key;
@@ -351,8 +354,7 @@ export function evolve(
 			const hits = lit(syn.steps).filter((i) => i > 0);
 			const i = hits.length ? pick(r, hits) : -1, to = i + (r() < 0.5 ? 1 : -1);
 			if (i < 0 || to <= 0 || to >= syn.steps.length || syn.steps[to]) return false;
-			rhythm = placed(syn, lit(syn.steps).map((j) => [j === i ? to : j, noteAt(syn, j)]));
-			Object.assign(syn, rhythm);
+			Object.assign(syn, placed(syn, lit(syn.steps).map((j) => [j === i ? to : j, noteAt(syn, j)])));
 			return true;
 		}, () => { // a hit added after one (its note), softer
 			const free = lit(syn.steps).map((i) => i + 2).filter((i) => i < syn.steps.length && !syn.steps[i] && !syn.steps[i - 1]);
@@ -400,6 +402,23 @@ export function evolve(
 	}
 	for (let done = 0, tries = 0; done < changes && ops.length && tries < 50; tries++) if (pick(r, ops)()) done++;
 	return { rhythm, bass, drums };
+}
+
+/** Evolve into a slot (item 63; the maintainer's pick: 6 changes): the pattern showing with a few
+ * small changes, as Copy writes it. Drift's Pulse, and a machine with nothing on, as they are */
+export const EVOLVE_CHANGES = 6;
+export function evolveSlot(a: PatternSlot, n: number, key: PartKey, roles: DrumRoles, r: Rng, changes = EVOLVE_CHANGES): PatternSlot {
+	const rhythm = rhythmOf(a), bass = bassOf(a);
+	const drums = a.tracks.some((t) => t.machine === 'drums') ? drumRowsOf(a, n) : undefined;
+	const e = evolve({ rhythm: rhythm ?? undefined, bass: bass ?? undefined, drums }, changes, key, roles, r);
+	return {
+		tracks: a.tracks.map((t): PatternTrack => {
+			if (t.machine === 'rhythm' && e.rhythm) return e.rhythm;
+			if (t.machine === 'bass' && e.bass) return { ...e.bass, machine: 'bass' };
+			if (t.machine === 'drums' && e.drums) return drumsTrackFrom(e.drums);
+			return JSON.parse(JSON.stringify(t));
+		}),
+	};
 }
 
 // Evolve END

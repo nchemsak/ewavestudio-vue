@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { BASS_LINES, GROOVES, SYNTH_VARIATIONS, bassLine, evolve, groove, hzAt, partKey, scaleIndex, varySynth, type DrumRoles } from './parts';
+import { BASS_LINES, EVOLVE_CHANGES, GROOVES, SYNTH_VARIATIONS, bassLine, evolve, evolveSlot, groove, hzAt, partKey, scaleIndex, varySynth, type DrumRoles } from './parts';
+import { bassOf, driftOf, driftTrackFrom, drumRowsOf, drumsTrackFrom, rhythmOf } from './slots';
 import { drumRow } from '../../audio/drums';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../../audio/bass';
 import { seededRandom } from '../random';
@@ -168,5 +169,18 @@ describe('evolve', () => {
 			expect(changed).toBeLessThanOrEqual(6); // a moved hit counts twice
 		}
 		expect(JSON.stringify(t)).toBe(copy);
+	});
+});
+
+describe('evolve into a slot', () => {
+	it('six changes to the pattern; Drift\'s Pulse and an empty machine as they were', () => {
+		expect(EVOLVE_CHANGES).toBe(6);
+		const a = { tracks: [synth(), bass(), drumsTrackFrom(drums()), driftTrackFrom({ pulseMode: 'duck', pulseDepth: 0.5 })] };
+		const e = evolveSlot(a, N, key, roles, seededRandom(5));
+		expect(e.tracks.map((t) => t.machine)).toEqual(['rhythm', 'bass', 'drums', 'drift']);
+		expect(driftOf(e)).toEqual({ machine: 'drift', pulseMode: 'duck', pulseDepth: 0.5 });
+		expect(JSON.stringify([rhythmOf(e), bassOf(e), drumRowsOf(e, N)])).not.toBe(JSON.stringify([rhythmOf(a), bassOf(a), drumRowsOf(a, N)]));
+		const quiet = { tracks: [synth([]), { ...bass(), steps: Array(N).fill(false) }] };
+		expect(evolveSlot(quiet, N, key, roles, seededRandom(5))).toEqual(JSON.parse(JSON.stringify(quiet)));
 	});
 });

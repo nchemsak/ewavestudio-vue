@@ -6786,6 +6786,67 @@ test('Patterns A–D: each slot keeps its own pattern; Copy; a key moves every s
 	for (const n of ['A', 'B', 'C', 'D']) await expect(slotButton(page, n)).toHaveClass(/empty/);
 });
 
+test('Copy pressed twice: Evolve, the slot clicked a variation of the pattern showing, played at once; a third press puts Copy up; one undo step', async ({ page }) => {
+	const copy = page.locator('.mr-copy');
+	const caption = page.locator('.mr-cap');
+	const notes = (t: any) => t.steps.flatMap((on: boolean, i: number) => (on ? [`${i}:${Math.round(t.pitches[i])}:${t.ratchets[i]}`] : []));
+	await turnOnPads(page, [0, 4, 8, 12]);
+	await page.waitForTimeout(SETTLED);
+	const width = (await copy.boundingBox())!.width;
+
+	// Down: Copy A to; again: Evolve A to, the cap as wide; again: up
+	await copy.click();
+	await expect(caption).toHaveText('Copy A to');
+	await copy.click();
+	await expect(copy).toHaveText('Evolve');
+	await expect(copy).toHaveAttribute('aria-pressed', 'true');
+	await expect(caption).toHaveText('Evolve A to');
+	await expect(slotButton(page, 'B')).toHaveAttribute('title', 'Evolve to B');
+	expect((await copy.boundingBox())!.width).toBe(width);
+	await copy.click();
+	await expect(copy).toHaveAttribute('aria-pressed', 'false');
+	await expect(copy).toHaveText('Copy');
+	await expect(caption).toHaveText('Pattern');
+	// Esc from Evolve: up, and the next press is Copy again
+	await copy.click();
+	await copy.click();
+	await page.keyboard.press('Escape');
+	await expect(copy).toHaveAttribute('aria-pressed', 'false');
+	await copy.click();
+	await expect(caption).toHaveText('Copy A to');
+	await page.keyboard.press('Escape');
+
+	// Evolve into C: C gets A with a few changes and is the one showing; A as it was
+	await page.evaluate(() => {
+		const w = window as any;
+		w.__realRandom ??= Math.random;
+		let a = 7;
+		Math.random = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
+	});
+	await copy.click();
+	await copy.click();
+	await slotButton(page, 'C').click();
+	await page.evaluate(() => { const w = window as any; if (w.__realRandom) Math.random = w.__realRandom; });
+	await expect(copy).toHaveAttribute('aria-pressed', 'false');
+	await expect(copy).toHaveText('Copy');
+	await expect(slotButton(page, 'C')).toHaveAttribute('aria-pressed', 'true');
+	await expect(slotButton(page, 'C')).not.toHaveClass(/empty/);
+	await page.waitForTimeout(SETTLED);
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const a = data.patterns.slots[0].tracks[0], c = data.patterns.slots[2].tracks[0];
+	expect(data.patterns.current).toBe(2);
+	expect(a.steps.flatMap((on: boolean, i: number) => (on ? [i] : []))).toEqual([0, 4, 8, 12]);
+	expect(notes(c)).not.toEqual(notes(a));
+	expect(await onPads(page)).toEqual(c.steps.flatMap((on: boolean, i: number) => (on ? [i] : [])));
+
+	// One undo step: back to A, C empty
+	await page.locator('body').click({ position: { x: 5, y: 5 } });
+	await page.keyboard.press('Control+z');
+	await expect(slotButton(page, 'A')).toHaveAttribute('aria-pressed', 'true');
+	await expect(slotButton(page, 'C')).toHaveClass(/empty/);
+	expect(await onPads(page)).toEqual([0, 4, 8, 12]);
+});
+
 test("item 13: each pattern slot keeps its pads' waves and noise; a sound preset sets every slot's waves; the chain exports each bar's noise", async ({ page }) => {
 	const tile = (name: string) => page.getByRole('radio', { name, exact: true });
 	const lit = page.locator('.ds-grid .wave-row [role="radio"][aria-checked="true"]');
@@ -7275,6 +7336,13 @@ test("the Song dice: B, C, D and the chain from the pattern showing (rolled firs
 	expect([0, 1, 2, 3].map((s) => midi(track(s, 'rhythm').pitches[0]))).toEqual([57, 53, 60, 55]);
 	expect([0, 1, 2, 3].map((s) => midi(track(s, 'bass').pitches[0]))).toEqual([33, 29, 36, 31]);
 	expect(track(1, 'rhythm').steps).toEqual(steps(0, 4, 8, 12));
+	// Parts that differ (item 63): B a new line on A's rhythm, its bass in octaves; C call and
+	// response, its drums half time (the snare on beat 3 alone); D a new rhythm
+	const lit = (t: any) => t.steps.flatMap((on: boolean, i: number) => (on ? [i] : []));
+	expect(new Set(lit(track(1, 'rhythm')).map((i: number) => midi(track(1, 'rhythm').pitches[i]))).size).toBeGreaterThan(1);
+	expect(track(1, 'bass').steps).toEqual(steps(0, 2, 4, 6, 8, 10, 12, 14));
+	expect(track(2, 'drums').rows[1].steps).toEqual(steps(8));
+	expect(lit(track(3, 'rhythm'))).not.toEqual([0, 4, 8, 12]);
 	// D's fill: the snare in sixteenths on the last beat, the hats out of it
 	expect(track(3, 'drums').rows[1].steps).toEqual(steps(4, 12, 13, 14, 15));
 	expect(track(3, 'drums').rows[3].steps).toEqual(steps(0, 2, 4, 6, 8, 10));

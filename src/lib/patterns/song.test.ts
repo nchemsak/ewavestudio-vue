@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
 	chordName, chordPlates, drumKind, partName, partPcs, songForms, transposeBy, harmonyScale, isMinorScale, makeSong, moveToChord, nearestPcHz, rollSong,
-	songDriftFollow, songLayout, songNames, songPulse, stepHz, SONG_FORMS, SONG_SPEEDS, type SongContext, type SongPart, type SongPlan,
+	songDriftFollow, songLayout, songNames, songPulse, stepHz, SONG_FORMS, SONG_GROOVES, SONG_SPEEDS, SONG_VARIATIONS, type SongContext, type SongPart, type SongPlan,
 } from './song';
 import { CHAIN_LENGTH, CHAIN_REPEATS, bassOf, chainBarSlots, chainLength, chainText, driftOf, driftTrackFrom, drumRowsOf, rhythmOf, slotFromLane, type DriftPulse, type PatternSlot } from './slots';
 import { drumRow } from '../../audio/drums';
@@ -442,5 +442,63 @@ describe('the Song dice: Drift\'s Pulse (the plan\'s item 40)', () => {
 				else expect(t.pulseMode).toBe(p.form === 'two' || p.form === 'build' ? 'duck' : 'off');
 			});
 		}
+	});
+});
+
+describe('the Song dice: parts that differ (item 63)', () => {
+	const pcOf = (hz: number) => ((Math.round(freqToMidiExact(hz)) % 12) + 12) % 12;
+	const full = (p: SongPart) => ['main', 'answer', 'lift'].includes(p.energy);
+
+	it('gives every full slot but A a different variation, one a new bass line, another a new groove', () => {
+		for (let seed = 1; seed <= 1000; seed++) {
+			const p = rollSong(seed % 2 ? 'major' : 'naturalMinor', seededRandom(seed), { drifting: seed % 3 === 0 });
+			expect(p.parts[0].vary ?? p.parts[0].bassLine ?? p.parts[0].groove).toBeUndefined();
+			const varied = p.parts.slice(1).filter(full);
+			varied.forEach((x) => expect(SONG_VARIATIONS).toContain(x.vary));
+			expect(new Set(varied.map((x) => x.vary)).size).toBe(varied.length);
+			p.parts.slice(1).filter((x) => !full(x)).forEach((x) => expect(x.vary ?? x.bassLine ?? x.groove).toBeUndefined());
+			expect(p.parts.filter((x) => x.bassLine).length).toBe(varied.length ? 1 : 0);
+			expect(p.parts.filter((x) => x.groove).length).toBe(varied.length > 1 ? 1 : 0);
+			p.parts.filter((x) => x.groove).forEach((x) => expect(SONG_GROOVES).toContain(x.groove));
+		}
+	});
+
+	it('a roll of 0: B a new line, C call and response, D a new rhythm; B\'s bass octaves, C half time', () => {
+		const p = rollSong('naturalMinor', () => 0);
+		expect(p.parts.map((x) => x.vary ?? '')).toEqual(['', 'line', 'response', 'rhythm']);
+		expect(p.parts.map((x) => x.bassLine ?? '')).toEqual(['', 'octaves', '', '']);
+		expect(p.parts.map((x) => x.groove ?? '')).toEqual(['', '', 'half', '']);
+		const song = makeSong(source(), p, ctx());
+		// B: A's rhythm and first note (moved to F), a line ending on F's root
+		const b = rhythmOf(song[1])!;
+		expect(on(b.steps)).toEqual([0, 4, 8, 12]);
+		expect(Math.round(freqToMidiExact(b.pitches[0]))).toBe(53);
+		expect(pcOf(b.pitches[12])).toBe(5);
+		expect(on(bassOf(song[1])!.steps)).toEqual([0, 2, 4, 6, 8, 10, 12, 14]);
+		// C half time: the snare on beat 3 alone
+		expect(on(drumRowsOf(song[2], N)[1].steps)).toEqual([8]);
+	});
+
+	it('a variation that changes nothing (turned over, a pattern of one note) gives way to the next', () => {
+		const a = source();
+		const r = rhythmOf(a)!;
+		r.pitches = r.pitches.map(() => A3);
+		const plain = rhythmOf(makeSong(a, plan([{}, { degree: 3 }]), ctx())[1])!;
+		const over = rhythmOf(makeSong(a, plan([{}, { degree: 3, vary: 'over', seed: 1 }]), ctx())[1])!;
+		const same = on(over.steps).join() === on(plain.steps).join() && on(over.steps).every((i) => Math.abs(over.pitches[i] - plain.pitches[i]) < 1e-6);
+		expect(same).toBe(false);
+	});
+
+	it('only on the full slots: a breakdown or build keeps its own bass and drums', () => {
+		const song = makeSong(source(), plan([{}, { energy: 'breakdown', bassLine: 'octaves', groove: 'busy', vary: 'rhythm', bassHold: false }]), ctx());
+		expect(on(bassOf(song[1])!.steps)).toEqual([]);
+		expect(on(drumRowsOf(song[1], N)[0].steps)).toEqual([]); // the kick out, as before
+		expect(on(drumRowsOf(song[1], N)[3].steps)).toEqual([0, 2, 4, 6, 8, 10, 12, 14]);
+	});
+
+	it('toms without a Tom, Conga or Wood slot play half time', () => {
+		const c = { ...ctx(), drumKinds: ['kick', 'snare', 'hat', 'hat'] as SongContext['drumKinds'] };
+		const song = makeSong(source(), plan([{}, { groove: 'toms' }]), c);
+		expect(on(drumRowsOf(song[1], N)[1].steps)).toEqual([8]);
 	});
 });

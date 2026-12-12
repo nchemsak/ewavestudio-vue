@@ -95,7 +95,8 @@ Maybe (the maintainer's answer in the review, or earlier; ask before starting on
   dry–wet). (Item 64, Styles for Roll a song, may take the sliders up as its moods.)
 - **Evolve:** at each bar line one small thing changes (a note to its neighbour in the scale, a
   velocity, a hit a step along); Keep writes what's heard into the pattern, Back returns.
-  (Item 63 does the nearer half: Evolve into a slot, a variation written by Copy.)
+  (Item 63, PR 180, did the nearer half: Copy pressed twice is Evolve, a variation written
+  into a slot; see "Patterns A–D".)
 - **A wave that talks** ("Voice"): the saw through three vowel filters, a mini knob sweeping
   A-E-I-O-U, an LFO target.
 - **Orbit:** the row of notes repeats every 5, 6 or 7 steps while the rhythm stays at 16.
