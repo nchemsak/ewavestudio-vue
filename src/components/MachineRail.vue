@@ -125,14 +125,17 @@
         <div ref="slotsEl" class="mr-slots" role="group" aria-label="Patterns">
             <!-- The caption: Pattern, Copy A to, or for a few seconds what the Song dice made (a
                  bubble over the row where the caption has no room) -->
-            <span class="mr-cap" :class="{ 'is-song': !!songNote && !copyArmed }" aria-hidden="true">{{ copyArmed ? `Copy ${slots[currentSlot]?.name} to` : songNote || 'Pattern' }}</span>
+            <span class="mr-cap" :class="{ 'is-song': !!songNote && !copyArmed }" aria-hidden="true">{{ copyArmed ? `${mockEvolving ? 'Evolve' : 'Copy'} ${slots[currentSlot]?.name} to` : songNote || 'Pattern' }}</span>
             <button v-for="(s, i) in slots" :key="s.name" type="button" class="hw-cap hw-cap-sm mr-slot"
                 :class="{ 'hw-down': i === currentSlot, 'is-queued': i === queuedSlot, empty: !s.filled, target: copyArmed && i !== currentSlot }"
                 :aria-pressed="i === currentSlot ? 'true' : 'false'" :aria-label="`Pattern ${s.name}`" :title="slotTitle(i)"
                 @click="emit('choose-slot', i, $event.shiftKey)">{{ s.name }}</button>
-            <button type="button" class="hw-cap hw-cap-sm mr-copy" :class="{ 'hw-down': copyArmed }" :aria-pressed="copyArmed ? 'true' : 'false'"
+            <button type="button" class="hw-cap hw-cap-sm mr-copy" :class="{ 'hw-down': copyArmed && !(mock63 === 'b' && mockEvolving), 'mock63a': mock63 === 'a' }" :aria-pressed="copyArmed ? 'true' : 'false'"
                 :title="copyArmed ? 'Copy to… (Esc: cancel)' : `Copy ${slots[currentSlot]?.name}`"
-                @click="emit('update:copyArmed', !copyArmed)">Copy</button>
+                @click="mockPress('copy')">{{ mock63 === 'a' && copyArmed && mockEvolving ? 'Evolve' : 'Copy' }}</button>
+            <!-- MOCK63: B, an Evolve cap beside Copy -->
+            <button v-if="mock63 === 'b'" type="button" class="hw-cap hw-cap-sm mr-copy" :class="{ 'hw-down': copyArmed && mockEvolving }"
+                @click="mockPress('evolve')">Evolve</button>
             <!-- The Song dice (the plan's item 35): B, C, D and the chain from the pattern showing; the
                  die (item 50, DiceFace.vue) -->
             <button type="button" class="mr-dice" aria-label="Song dice"
@@ -284,6 +287,28 @@ const barNamesFit = computed(() => {
 // Level and Pedals: the knob being turned ('bass:level'), for its pop-up
 const turning = ref<string | null>(null);
 const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+// MOCK63 START: item 63's mockups, how Copy evolves (?mock63=a: Copy pressed twice reads
+// Evolve; ?mock63=b: an Evolve cap beside Copy). The look only; removed once one is picked
+const mock63 = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mock63') : null;
+const mockEvolving = ref(false);
+function mockPress(which: 'copy' | 'evolve') {
+    if (mock63 === 'a') {
+        if (!props.copyArmed) { mockEvolving.value = false; emit('update:copyArmed', true); }
+        else if (!mockEvolving.value) mockEvolving.value = true;
+        else emit('update:copyArmed', false);
+        return;
+    }
+    if (mock63 === 'b') {
+        const want = which === 'evolve';
+        if (props.copyArmed && mockEvolving.value === want) emit('update:copyArmed', false);
+        else { mockEvolving.value = want; emit('update:copyArmed', true); }
+        return;
+    }
+    emit('update:copyArmed', !props.copyArmed);
+}
+watch(() => props.copyArmed, (on) => { if (!on) mockEvolving.value = false; });
+// MOCK63 END
 
 // While Copy is down, Esc or a click anywhere but the patterns puts it back up
 const slotsEl = ref<HTMLElement | null>(null);
@@ -726,6 +751,11 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     font: 700 10px Cousine, ui-monospace, monospace;
     letter-spacing: 0.04em;
     text-transform: uppercase;
+}
+
+/* MOCK63: A, Copy is as wide as Evolve, so the cap doesn't change the layout */
+.mr-copy.mock63a {
+    min-width: 58px;
 }
 
 /* The Song dice (the plan's item 35): the die, as tall as the caps; it sinks a pixel when pressed */
