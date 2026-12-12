@@ -237,6 +237,9 @@
 .pv-rtile {
     grid-column: 5;
     grid-row: 1 / span 2;
+    /* RandomWaveTile.vue lays itself out by this cell's size (item 59: a roll's mix pushed the
+       die out of the top of a short tile) */
+    container: rw / size;
 }
 .pv-rtile > * {
     flex: 1;

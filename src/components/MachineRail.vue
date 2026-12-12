@@ -137,7 +137,7 @@
                  die (item 50, DiceFace.vue) -->
             <button type="button" class="mr-dice" aria-label="Song dice"
                 title="Song dice: B, C, D and the chain from this pattern (Ctrl+Z goes back)"
-                @click="rollSong"><DiceFace :size="24" :rolls="songRolls" :start="4" /></button>
+                @click="rollSong"><DiceFace :size="24" :rolls="songRolls" :start="4" song /></button>
         </div>
         <!-- The chain (PR 110; 16 cells since item 53): Chain, a toggle with the song's length
              under it, and two rows of eight cells, each its pattern's letter over how many times

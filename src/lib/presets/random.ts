@@ -29,6 +29,10 @@ export const OPEN_FROM_HZ = 150;
 export const SWEEP_REF_HZ = 220;
 export const SWEEP_SHARE = 0.3;
 
+// The Sounds dice's share of rolls that also give the pads a mix of waves (item 59: the Random
+// tile's roll, from the waves ticked; DrumSequencer.vue's rollRandomSound())
+export const MIXED_WAVES_CHANCE = 0.25;
+
 export function randomPreset(rng: Rng = Math.random): SynthPreset {
 	const chance = (p: number) => rng() < p;
 	const pick = <T>(xs: readonly T[]): T => xs[Math.floor(rng() * xs.length)];

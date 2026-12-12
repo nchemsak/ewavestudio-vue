@@ -22,7 +22,7 @@
             </div>
         </div>
         <button type="button" class="ps-dice" :aria-label="`Random ${machine} ${kind}`" :title="`Roll a ${kind} (Ctrl+Z goes back)`"
-            @click="roll"><DiceFace :size="24" :rolls="rolls" :start="kind === 'sound' ? 5 : 3" /></button>
+            @click="roll"><DiceFace :size="24" :rolls="rolls" :start="kind === 'sound' ? 5 : 3" song /></button>
     </div>
 </template>
 

@@ -31,9 +31,10 @@
 			</div>
 			<div class="pl-tabs" role="tablist" aria-label="Pages">
 				<!-- Icons (FX as its letters), the maintainer's call in item 24; a page with nothing for
-					 the machine shown is greyed out, not hidden, so the tabs never move -->
+					 the machine shown is hidden (item 59; greyed out until then), keeping its place,
+					 and Mod and Key are last, so the tabs never move -->
 				<button v-for="p in PAGES" :key="p.id" type="button" role="tab" class="pl-tab"
-					:class="{ on: page === p.id }" :aria-selected="page === p.id" :aria-label="p.label"
+					:class="{ on: page === p.id, off: !pageOn(p.id) }" :aria-selected="page === p.id" :aria-label="p.label"
 					:disabled="!pageOn(p.id)" :title="pageOn(p.id) ? p.label : `${p.label}: nothing for ${machineName} here`"
 					@click="page = p.id"><span v-if="p.id === 'fx'" class="pl-tfx" aria-hidden="true">FX</span><svg v-else
 						class="pl-ti" viewBox="0 0 24 24" aria-hidden="true"><path :d="tabIcon(p.id)" /></svg><span v-if="play && p.id !== 'fx'"
@@ -167,7 +168,7 @@
 							<button type="button" class="pl-arr" aria-label="Next sound" @click="stepSound(1)">▸</button>
 						</div>
 						<button type="button" class="pl-dice" aria-label="Random sound" title="Random sound" @click="rollSound(); soundRolls++">
-							<DiceFace :size="30" :rolls="soundRolls" />
+							<DiceFace :size="30" :rolls="soundRolls" song />
 						</button>
 					</div>
 					<div class="pl-pick pl-p-pattern">
@@ -177,7 +178,7 @@
 							<button type="button" class="pl-arr" aria-label="Next pattern" @click="stepPattern(1)">▸</button>
 						</div>
 						<button type="button" class="pl-dice" aria-label="Random pattern" title="Random pattern" @click="rollPattern(); patternRolls++">
-							<DiceFace :size="30" :rolls="patternRolls" :start="3" />
+							<DiceFace :size="30" :rolls="patternRolls" :start="3" song />
 						</button>
 					</div>
 					<!-- Tempo and swing (the Play view's are along the bottom), then Edit -->
@@ -579,12 +580,15 @@ const chainLabel = computed(() => (ctx.chainOn && ctx.songBars
 	? `Song: ${chainText(ctx.chain, ctx.chainRepeats, ctx.slotNames)}, ${ctx.songBars} bars`
 	: 'Song off'));
 
+// Mod and Key last (item 59, the maintainer's call): a page with nothing for the machine shown
+// is hidden, and at the end its going moves no other tab. Pads, Sound, Mod, FX, Key until then,
+// the greyed-out tabs in the middle.
 const PAGES = [
 	{ id: 'play', label: 'Pads' },
 	{ id: 'sound', label: 'Sound' },
-	{ id: 'mod', label: 'Mod' },
 	{ id: 'fx', label: 'FX' },
 	{ id: 'key', label: 'Key' },
+	{ id: 'mod', label: 'Mod' },
 ] as const;
 type PageId = typeof PAGES[number]['id'];
 const page = ref<PageId>('play');
@@ -602,7 +606,7 @@ const tabIcon = (id: PageId) => TAB_ICONS[id];
 // Noise, or Drift's Motion and Pulse (nothing for Bass or Drums); Key, every machine but Drums
 const pageOn = (id: PageId) => (id === 'mod' ? ctx.machine === 'rhythm' || ctx.machine === 'drift' : id === 'key' ? ctx.machine !== 'drums' : true);
 const machineName = computed(() => ({ rhythm: 'Synth', bass: 'Bass', drums: 'Drums', drift: 'Drift' } as Record<string, string>)[ctx.machine] ?? '');
-// A machine picked while its page is greyed out goes to Sound
+// A machine picked while its page is hidden goes to Sound
 watch(() => ctx.machine, () => { if (!pageOn(page.value)) page.value = 'sound'; });
 // Leaving phone mode closes the menu, so it's shut when phone mode comes back
 onBeforeUnmount(() => { ctx.menuOpen = false; });
@@ -622,7 +626,7 @@ function swipeEnd(e: PointerEvent) {
 	const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
 	swipe = null;
 	if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) / 2) return;
-	// The next page that has something for the machine shown (a greyed-out tab is skipped)
+	// The next page that has something for the machine shown (a hidden tab is skipped)
 	const step = dx < 0 ? 1 : -1;
 	for (let i = PAGES.findIndex((p) => p.id === page.value) + step; i >= 0 && i < PAGES.length; i += step) {
 		if (pageOn(PAGES[i].id)) { page.value = PAGES[i].id; break; }
@@ -1385,6 +1389,8 @@ function hzText(hz: number) {
 	background: var(--pt-inset);
 	box-shadow: inset 0 0 0 1px var(--pt-hairline);
 }
+/* A page with nothing for the machine shown keeps its place, unseen (item 59) */
+.pl-tab.off { visibility: hidden; }
 
 .pl-tab {
 	border: 0;

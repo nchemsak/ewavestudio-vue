@@ -100,7 +100,10 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   phone's). The same rubber in every theme (fixed colours, as the caps are dark in every theme).
   The step numbers are printed on the panel (each beat's brighter) and the note names under the
   pads, no longer in black pills; the ⋮ is a small dark cap, dimmed until its pad is hovered
-  (always lit on a touch screen). No size changed.
+  (always lit on a touch screen). No size changed. Both are at `z-index: 3` since item 59 (1000
+  until then, from the pills: a step number is a flex item, so its z-index counts, and both
+  showed through the Step Sequencer's preset list, at 40; the maintainer's 2a). A browser test
+  opens both preset lists over lit pads and finds nothing painted over them.
 - **The lit pad's glow and the noise's grain, made cheap** (item 54): the lit pad's glow was a
   `drop-shadow` in its `filter`, faded in and out (`transition: filter`), so the pad was drawn
   again on every frame of each fade, at every step, and with the CPU slowed 4× that was most of

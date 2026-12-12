@@ -1,24 +1,27 @@
 <!-- src/components/SongDisplay.vue -->
 <!-- The transport's display (item 50, option A), where the preset boxes were: where the song is.
      The bar and beat since Play (–.– while stopped; while the chain plays, the song's bar, "of 44"
-     under it: item 53), the pattern showing (A–D), the key, and the chain's 16 cells with their
-     ×N, the one playing lit in the LEDs' colour (dimmed while Chain is off). It
-     only shows: the chain is set in the rail, the key in the Melody Maker. Counted here from the step playing: a bar each time
-     the step goes back round. -->
+     under it: item 53), the time and the key. It only shows. Counted here from the step playing:
+     a bar each time the step goes back round.
+     Item 59 (the maintainer's 8): the pattern showing and the chain's 16 cells are gone (they
+     looked as though a click would do something; the rail's A–D and chain show both), and a clock
+     is in their place: the time into the song since Play, and while Chain is on the whole song's
+     length ("0:24 / 1:28"), both at the tempo now (swing moves notes, not bar lines). "of 44"
+     keeps its line while Chain is off, so the display is one height. -->
 <template>
     <div class="sd" role="group" aria-label="Where the song is">
         <div class="sd-bar">
             <span class="sd-k">Bar</span>
             <b class="sd-bar-num">{{ barText }}</b>
-            <span v-if="chainOn && songBars" class="sd-of">of {{ songBars }}</span>
+            <span class="sd-of" :class="{ off: !songOn }" :aria-hidden="songOn ? undefined : 'true'">of {{ songOn ? songBars : 0 }}</span>
         </div>
         <div class="sd-side">
             <div class="sd-line">
-                <span class="sd-k">Pattern</span><b class="sd-slot">{{ slotName }}</b>
+                <span class="sd-k">Time</span>
                 <span class="sd-k sd-key">{{ keyText }}</span>
             </div>
-            <div class="sd-cells" :class="{ off: !chainOn }" aria-hidden="true">
-                <i v-for="(c, i) in chain" :key="i" :class="{ now: i === chainPlaying, filled: c != null }">{{ c == null ? '' : slotNames[c] }}<sub v-if="c != null && (repeats[i] ?? 1) > 1">{{ repeats[i] }}</sub></i>
+            <div class="sd-time" :title="songOn ? `The song: ${songBars} bars at ${tempo} BPM` : undefined">
+                <b class="sd-now">{{ clock(elapsed) }}</b><span v-if="songOn" class="sd-total"> / {{ clock(songSeconds) }}</span>
             </div>
         </div>
     </div>
@@ -26,20 +29,18 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { clockText, songSeconds as songLength } from '../lib/patterns/songClock';
 
 const props = defineProps<{
     playing: boolean;
     step: number;          // the step playing (−1 before the first)
-    slotName: string;      // the pattern showing: A–D
+    steps: number;         // steps in a bar (16)
+    tempo: number;         // BPM
     keyRoot: string;       // the Melody Maker's key: A
     keyScale: string;      // and scale: naturalMinor
-    chain: ReadonlyArray<number | null>; // the chain's cells: a slot, or empty
     chainOn: boolean;
-    chainPlaying: number;  // the cell playing, −1 if none
-    repeats: readonly number[]; // each cell ×1, ×2, ×4 or ×8 (item 53)
     songBar: number;       // the song's bar playing, from 0 (−1: the chain isn't playing)
     songBars: number;      // the song's bars
-    slotNames: readonly string[];
 }>();
 
 // "A min"; the root alone ("Key A") with no scale
@@ -56,8 +57,18 @@ watch(() => props.step, (now, before) => {
     if (props.playing && before != null && before >= 0 && now >= 0 && now < before) bars.value++;
 });
 const beat = computed(() => Math.floor(Math.max(0, props.step) / 4) + 1);
+const going = computed(() => props.playing && props.step >= 0);
 // While the chain plays, the song's bar (item 53): "12.2 of 44"
-const barText = computed(() => (props.playing && props.step >= 0 ? `${props.songBar >= 0 ? props.songBar + 1 : bars.value}.${beat.value}` : '–.–'));
+const barNow = computed(() => (props.songBar >= 0 ? props.songBar + 1 : bars.value));
+const barText = computed(() => (going.value ? `${barNow.value}.${beat.value}` : '–.–'));
+const songOn = computed(() => props.chainOn && props.songBars > 0);
+
+// The clock (item 59): from the bar and step playing, so it agrees with the bar counter (and
+// starts again with the song when the chain comes round)
+const secPerStep = computed(() => 60 / Math.max(1, props.tempo) / 4);
+const elapsed = computed(() => (going.value ? ((barNow.value - 1) * props.steps + props.step) * secPerStep.value : 0));
+const songSeconds = computed(() => songLength(props.songBars, props.tempo, props.steps));
+const clock = clockText;
 </script>
 
 <style scoped>
@@ -117,10 +128,6 @@ const barText = computed(() => (props.playing && props.step >= 0 ? `${props.song
     gap: 8px;
 }
 
-.sd-slot {
-    font-size: 15px;
-}
-
 .sd-key {
     margin-left: auto;
     font-size: 10px;
@@ -135,35 +142,30 @@ const barText = computed(() => (props.playing && props.step >= 0 ? `${props.song
     opacity: .6;
 }
 
-/* The chain's 16 cells (item 53), each its letter and, above ×1, its ×N small beside it */
-.sd-cells {
-    display: grid;
-    grid-template-columns: repeat(16, minmax(0, 1fr));
-    gap: 2px;
+/* "of 44" keeps its line while Chain is off (item 59), so the display is one height */
+.sd-of.off {
+    visibility: hidden;
 }
 
-.sd-cells i sub {
-    font-size: 7px;
-    vertical-align: baseline;
-    margin-left: 1px;
-    opacity: .8;
-}
-
-.sd-cells i {
-    height: 18px;
+/* The clock (item 59): the time into the song, and its length beside it, smaller */
+.sd-time {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 3px;
-    font: 700 10px Cousine, ui-monospace, monospace;
-    font-style: normal;
-    background: rgb(255 255 255 / .05);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08);
+    align-items: baseline;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
 
-.sd-cells i.filled { background: rgb(255 255 255 / .12); }
-.sd-cells.off i { opacity: .55; }
-.sd-cells i.now { background: var(--hw-led, #5dffb0); color: #0c1118; opacity: 1; }
+.sd-now {
+    font-size: 24px;
+    line-height: 1;
+    letter-spacing: .04em;
+}
+
+.sd-total {
+    margin-left: 4px;
+    font-size: 15px;
+    opacity: .7;
+}
 
 /* Under 1200 px a row of its own under the knobs and Play: as wide as the card */
 @media (max-width: 1199.98px) {

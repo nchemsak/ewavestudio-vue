@@ -4,7 +4,8 @@
      makes something), tumbling when rolled: it hops and turns a quarter at a time, showing a new
      face each turn, and lands on a face other than the one it showed (the Random wave tile's
      roll, PR 85). Only the picture: the button round it is the caller's, and `rolls` going up
-     starts a roll (or call roll()). No tumble under reduced motion. -->
+     starts a roll (or call roll()). No tumble under reduced motion. With `song`, it also rolls
+     with Roll a song (item 59: diceRolls.ts), the dice whose settings Roll a song rolls. -->
 <template>
     <span class="dice" :class="{ tumble }" :style="{ '--d': `${size}px` }" aria-hidden="true" @animationend="tumble = false">
         <svg viewBox="0 0 24 24">
@@ -20,7 +21,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
+import { computed, inject, onBeforeUnmount, ref, useId, watch } from 'vue';
+import { SONG_ROLLS } from './diceRolls';
 
 const gid = `dice-g-${useId()}`;
 
@@ -28,7 +30,8 @@ const props = withDefaults(defineProps<{
     size?: number;   // the die's width in px, ring included
     rolls?: number;  // a change starts a roll
     start?: number;  // the face it shows before its first roll
-}>(), { size: 22, rolls: 0, start: 5 });
+    song?: boolean;  // rolls with Roll a song too
+}>(), { size: 22, rolls: 0, start: 5, song: false });
 
 const L = 6.5, M = 12, R = 17.5;
 const PIPS: [number, number][][] = [
@@ -67,6 +70,8 @@ function roll() {
 }
 
 watch(() => props.rolls, (n, o) => { if (n !== o) roll(); });
+const songRolls = inject(SONG_ROLLS, null);
+if (songRolls) watch(songRolls, (n, o) => { if (props.song && n !== o) roll(); });
 onBeforeUnmount(() => { if (timer) clearInterval(timer); });
 defineExpose({ roll });
 </script>

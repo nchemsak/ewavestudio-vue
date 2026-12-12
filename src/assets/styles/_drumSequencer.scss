@@ -270,7 +270,9 @@
 		color: #fff;
 		padding: 2px 6px;
 		pointer-events: none;
-		z-index: 1000;
+		/* Over the pad, under a list opened above it (the preset list's 40; 1000 until item 59,
+		   when the numbers showed through the Step Sequencer's preset list) */
+		z-index: 3;
 		line-height: 1;
 		border-radius: 6px;
 		background: rgba(0, 0, 0, 0.65);

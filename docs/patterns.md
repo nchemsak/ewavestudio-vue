@@ -17,7 +17,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   noise** (the noise mask) (`SLOT_FIELDS`, and the track's `noise`), and since item 42 the steps'
   **Accent and Slide** (`accents`, `slides`; a track saved before has none). A wave tile, Random, a
   pad's ⋮ menu, a new recording, the Noise card's pad buttons and Move change the slot showing;
-  **a sound preset (and the Sounds dice) puts its wave on every slot's pads** (`setSlotWaves()`
+  **a sound preset (and the Sounds dice; a roll in four since item 59 then mixes the waves of the
+  slot showing, as Random does) puts its wave on every slot's pads** (`setSlotWaves()`
   in `applyPreset()`), leaving their noise. The rest of the sound, the Noise card's switch,
   Color and Amount included, is shared. Live, the lane's `waveforms` and `noiseMask` are the
   current slot's, so the engine needs nothing new; the export's chain gives each bar its slot's
@@ -290,10 +291,12 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   and Patterns"), then the Song dice from them (B, C, D and the chain, on; see "The Song
   dice"). The key, tempo, swing, volume and the mixer stay as they are. **One undo step** (it is
   all one change, before the settings settle). Each machine's steppers then read **Rolled**
-  (the next section). Counted as `dice/roll_a_song` alone (see "Analytics"): the nine dice's own
+  (the next section). **Every die it rolls tumbles with it** (item 59, the maintainer's 2b): the
+  steppers' dice in sight (the machine shown's Sound and Pattern), the rail's Song dice and, in
+  the Play view, the Pads page's two; `DiceFace`'s `song` (see "The die"). Counted as `dice/roll_a_song` alone (see "Analytics"): the nine dice's own
   counts aren't sent (`track` false), so a roll of the whole song isn't counted as nine.
 - Desktop only, as the Song dice (phone mode has no slots yet). Browser test: every machine's
-  cells and bars after a roll, the slots and the chain, "Rolled" in all eight steppers, the
+  cells and bars after a roll, the dice tumbling with it (item 59), the slots and the chain, "Rolled" in all eight steppers, the
   project file (every machine changed; key, tempo and mixer not), the display counting while
   playing, a knob turned and undone, then one undo step back to the page before.
 
@@ -310,6 +313,20 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - From 1200 px it sits between Swing and the volume (at most 430 px wide); narrower, a row of
   its own under the knobs and keys, as wide as the card, and the transport card is as tall as
   the rail beside it (a browser test checks both).
+- **Item 59** (the maintainer's 8: "I like the bar counter, but I don't like the pattern display.
+  It seems like you'd be able to click it"): **the pattern showing and the chain's cells are
+  gone** (the rail's A–D and chain show both, and a click there does something), and **a clock**
+  is in their place, under "Time": the time into the song since Play ("0:24"), and while Chain
+  is on the whole song's length beside it, smaller ("0:24 / 1:28"); the key stays at the
+  caption line's end. Both at the tempo now: from the bar and step playing (so the clock agrees
+  with the bar counter and starts again when the chain comes round), the length the song's bars
+  at the tempo (swing moves notes, not bar lines; `songSeconds()` and `clockText()` in
+  `src/lib/patterns/songClock.ts`, unit-tested: m:ss, rounded down, h:mm:ss past an hour).
+  **"of 44" keeps its line while Chain is off** (hidden), so the display is one height, 80 px
+  (67.5 with Chain off, 80 with it on, until then). The Play view's transport keeps its chain
+  cells (plan item 60 looks at the Simple view). Browser test: the clock stopped and playing
+  (60 BPM: 0:02 in the bar's third beat), the length (A×2: 0:04 at 120, 0:08 at 60), "of 2", the
+  height, no cells.
 
 ## Sounds and Patterns
 - **In the sections' headers** since item 50 (the maintainer's idea after PR 162; option A of
@@ -428,7 +445,11 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - The dice beside the Sound stepper ("Random Synth sound"; in the Sounds box's top-right corner
   until item 50) rolls a new sound: `randomPreset()` in `src/lib/presets/random.ts` builds a preset
   from random settings, applied like any other (from the factory sound up, one undo step, the
-  pattern untouched, one wave on every pad). The stepper reads Rolled after a roll. It's a recipe,
+  pattern untouched, one wave on every pad). **About one roll in four** (item 59, the
+  maintainer's 2c: "the waveshapes should be random sometimes"; `MIXED_WAVES_CHANCE`) then rolls
+  the pads' waves as the Random tile does: from the waves ticked, on the pattern showing (the
+  other slots keep the sound's one wave, as with the tile), when more than one wave is ticked;
+  still one undo step. The stepper reads Rolled after a roll. It's a recipe,
   not every knob at random (that mostly gives noise or silence): always a short amp envelope
   and a filter; some of the time a pitch sweep, a filter envelope, noise, FM, unison, the LFO,
   velocity routing (at the VEL switches' amount) and each effect. Its limits keep rolls usable: resonance up to 10, drive

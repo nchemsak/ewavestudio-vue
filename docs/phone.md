@@ -73,9 +73,11 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     B was a fast wave over a slow one, C a knob with an arrow round it), the letters **FX**, keys
     for Key), each tab a share of the bar's room (34 × 34 px at 568 px wide, 43 at 683, 53 at
     731, 75 at 844), named for screen readers. **A page with nothing for the machine shown is
-    greyed out** (`pageOn()`, `disabled`), not hidden, so the tabs never move: Mod on Bass and
-    Drums, Key on Drums; a swipe skips it, and picking a machine while it's showing goes to
-    Sound. Item 22 gave them their full names at every width (an icon beside each on the
+    hidden** (`pageOn()`, `disabled`, `.off`: `visibility: hidden`, keeping its place; greyed out
+    from item 24 to item 59), and **Mod and Key are last** (item 59, the maintainer's 4d:
+    **Pads, Sound, FX, Key, Mod**; Pads, Sound, Mod, FX, Key until then), so the tabs never move:
+    Mod on Bass and Drums, Key on Drums; a swipe skips it, and picking a machine while it's
+    showing goes to Sound. The Play view's tabs are these. Item 22 gave them their full names at every width (an icon beside each on the
     larger phones); from PR 134 to item 22 they read P S M F K under 270 px. Until PR 134 the names came back at 720 px,
     where they didn't fit: from 720 to 834 px wide the bar ran off the screen, Undo, Redo and ☰
     with it (at 731 px, a Pixel XL held sideways with gesture navigation, ☰ was 96 px past the

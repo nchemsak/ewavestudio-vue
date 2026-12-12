@@ -423,6 +423,162 @@ test('the About panel: the "?" key, its pages and arrow keys, Escape closes it w
 	await expect(about).toBeHidden();
 });
 
+// Item 59 (the maintainer's list after PR 175): small fixes.
+// 2a: a preset list opened in a card's header is over everything under it. The step numbers and
+// the notes' names under the Synth's pads were at z-index 1000 and showed through the list.
+test('item 59: the Step Sequencer\'s and the Sound section\'s preset lists open over the pads, nothing showing through', async ({ page }) => {
+	await page.setViewportSize({ width: 1600, height: 1000 });
+	await turnOnPads(page, [6, 7]);
+	// What doesn't take clicks still paints: let everything take them, so elementFromPoint finds
+	// whatever is on top
+	await page.addStyleTag({ content: '* { pointer-events: auto !important; }' });
+	for (const box of [patternsBox(page), soundsBox(page)]) {
+		await box.locator('.ps-name').click();
+		const list = box.getByRole('listbox');
+		await expect(list).toBeVisible();
+		const through = await list.evaluate((l) => {
+			const r = l.getBoundingClientRect(), out: string[] = [];
+			for (let y = r.top + 3; y < r.bottom - 2; y += 5) for (let x = r.left + 3; x < r.right - 2; x += 6) {
+				const e = document.elementFromPoint(x, y);
+				if (e && !l.contains(e)) out.push(`${e.className} at ${Math.round(x)}, ${Math.round(y)}`);
+			}
+			return out;
+		});
+		expect(through).toEqual([]);
+		await page.keyboard.press('Escape');
+		await expect(list).toHaveCount(0);
+	}
+});
+
+// 2c: the Sounds dice gave every pad the one wave; about one roll in four now rolls the pads'
+// waves too, from the waves ticked (the Random tile's roll)
+test('item 59: the Synth\'s Sounds dice sometimes gives the pads a mix of waves, mostly one wave', async ({ page }) => {
+	await page.addInitScript(() => { let s = 4242; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; });
+	await page.reload();
+	await expect(pads(page)).toHaveCount(16);
+	const tile = page.locator('.rw-cell .rw-tile');
+	const dice = soundsBox(page).getByRole('button', { name: 'Random Synth sound' });
+	// The sound as the knobs show it
+	const knobs = () => page.locator('[role="slider"]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-valuenow')).join());
+	let mixed = 0, one = 0, undone = false;
+	let before = await knobs(), wasMixed = false;
+	for (let i = 0; i < 20; i++) {
+		await dice.click();
+		await expect(shown(soundsBox(page))).toHaveText('Rolled');
+		// Until the undo is tried, each roll is recorded before the next (the history waits for
+		// changes to settle, so quick rolls would be one step)
+		if (!undone) await page.waitForTimeout(SETTLED);
+		await page.evaluate(() => new Promise(requestAnimationFrame));
+		const isMixed = await tile.evaluate((e) => e.classList.contains('is-mixed'));
+		if (isMixed) mixed++; else one++;
+		// The first mix after one wave: still one undo step, the sound and the waves together
+		if (isMixed && !wasMixed && !undone) {
+			undone = true;
+			const after = await knobs();
+			await page.locator('body').click({ position: { x: 5, y: 5 } });
+			await page.keyboard.press('Control+z');
+			await expect(tile).not.toHaveClass(/is-mixed/);
+			await expect.poll(knobs).toBe(before);
+			await page.keyboard.press('Control+y');
+			await expect(tile).toHaveClass(/is-mixed/);
+			await expect.poll(knobs).toBe(after);
+		}
+		wasMixed = isMixed;
+		before = await knobs();
+	}
+	expect(mixed, 'rolls with a mix').toBeGreaterThan(0);
+	expect(one, 'rolls with one wave').toBeGreaterThan(mixed);
+	expect(undone, 'a mixed roll undone').toBe(true);
+});
+
+// 5: Drift's Particle knob over Fine | Drops (item 52 put it among the knobs beside the screen,
+// the grains under the screen's left end)
+test('item 59: Drift\'s Particle knob is right over Fine | Drops, at every width', async ({ page }) => {
+	await page.getByRole('button', { name: 'Show Drift' }).click();
+	for (const width of [1600, 1280, 1024, 820]) {
+		await page.setViewportSize({ width, height: 1000 });
+		const knob = (await page.locator('.df-swarm .sp-mini').filter({ hasText: 'Particle' }).boundingBox())!;
+		const grains = (await page.locator('.df-swarm .df-grains').boundingBox())!;
+		const gap = grains.y - (knob.y + knob.height);
+		expect(gap, `the gap at ${width}`).toBeGreaterThanOrEqual(0);
+		expect(gap, `the gap at ${width}`).toBeLessThan(16);
+		const mid = knob.x + knob.width / 2;
+		expect(mid, `over the keys at ${width}`).toBeGreaterThan(grains.x);
+		expect(mid, `over the keys at ${width}`).toBeLessThan(grains.x + grains.width);
+	}
+});
+
+// 7: while playing, Drift's plates show the bar playing; a bar picked holds them until Stop, or
+// until the bar playing is picked again
+test('item 59: Drift\'s plates follow the bar playing; a bar picked holds them; Stop lets go', async ({ page }) => {
+	const tempo = page.getByRole('slider', { name: 'Tempo', exact: true });
+	await tempo.focus();
+	await page.keyboard.press('End'); // 300 BPM: a bar is 0.8 s
+	await tempo.blur();
+	await page.getByRole('button', { name: 'Show Drift' }).click();
+	const bars = page.getByRole('radiogroup', { name: 'Bar the plates edit' }).getByRole('radio');
+	await expect(bars).toHaveCount(4);
+	const picked = () => bars.evaluateAll((els) => els.findIndex((e) => e.classList.contains('picked')));
+	const now = () => bars.evaluateAll((els) => els.findIndex((e) => e.classList.contains('now')));
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	// Following: bar 2, 3, 4 in turn
+	for (const b of [1, 2, 3]) {
+		await expect.poll(now, { timeout: 4000 }).toBe(b);
+		await expect.poll(picked).toBe(b);
+	}
+	// Bar 1 picked while bar 4 plays: held there while the others play
+	await bars.nth(0).click();
+	await expect.poll(now, { timeout: 4000 }).toBe(1);
+	await expect.poll(now, { timeout: 4000 }).toBe(2);
+	expect(await picked()).toBe(0);
+	await expect(page.getByRole('group', { name: 'Plates, bar 1' })).toBeVisible();
+	// The bar playing picked: following again
+	await bars.nth(2).click();
+	await expect.poll(now, { timeout: 4000 }).toBe(3);
+	await expect.poll(picked).toBe(3);
+	// Stopped: the plates stay where they were; Play follows from bar 1
+	await bars.nth(1).click();
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	expect(await picked()).toBe(1);
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect.poll(picked, { timeout: 4000 }).toBe(0);
+	await expect.poll(picked, { timeout: 4000 }).toBe(1);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+});
+
+// 8: the transport's display without the pattern and the chain's cells; a clock in their place
+test('item 59: the transport\'s display: the bar, a clock of the song and its length, the key; no pattern boxes', async ({ page }) => {
+	const display = page.getByRole('group', { name: 'Where the song is' });
+	await expect(display.locator('.sd-cells, .sd-slot')).toHaveCount(0);
+	await expect(display).not.toContainText('Pattern');
+	await expect(display.locator('.sd-time')).toHaveText('0:00');
+	await expect(display).toContainText('A min');
+	const height = (await display.boundingBox())!.height;
+	// A two-bar song (A×2), Chain on: its length beside the clock, "of 2" under the bar, one height
+	await turnOnPads(page, [0]);
+	await chainCell(page, 1).click();
+	await chainRep(page, 1).click();
+	await page.locator('.mr-chain').getByRole('switch', { name: 'Chain' }).click();
+	await expect(display.locator('.sd-time')).toHaveText('0:00 / 0:04');
+	await expect(display.locator('.sd-of')).toHaveText('of 2');
+	expect((await display.boundingBox())!.height).toBe(height);
+	// At 60 BPM, twice as long
+	await setTempo(page, 60);
+	await expect(display.locator('.sd-time')).toHaveText('0:00 / 0:08');
+	// Playing: the clock agrees with the bar (60 BPM: a beat a second, 0:02 in beat 3)
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect(display.locator('.sd-now')).toHaveText('0:02', { timeout: 5000 });
+	const [bar, time] = await display.evaluate((d) => [d.querySelector('.sd-bar-num')!.textContent!, d.querySelector('.sd-now')!.textContent!]);
+	expect(`${bar} ${time}`).toMatch(/^1\.3 0:02$|^1\.4 0:03$/);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	await expect(display.locator('.sd-now')).toHaveText('0:00');
+	// Chain off: no length, "of 2" hidden but its line kept
+	await page.locator('.mr-chain').getByRole('switch', { name: 'Chain' }).click();
+	await expect(display.locator('.sd-time')).toHaveText('0:00');
+	await expect(display.locator('.sd-of')).toBeHidden();
+	expect((await display.boundingBox())!.height).toBe(height);
+});
+
 test('the machine rail: its screens draw while something plays, and Rhythm mutes and sets the level', async ({ page }) => {
 	// No big screen, no F-keys, and the number keys no longer pick views (PR 108)
 	await expect(page.locator('.fkey')).toHaveCount(0);
@@ -4745,7 +4901,8 @@ test('the dice rolls a new sound, keeps the pattern, names it Rolled, and undo g
 	await expect(lit).toHaveText('Keys');
 	const kick = await projectData();
 
-	// Three rolls: three new sounds, each on every pad, the pattern untouched, "Rolled" named
+	// Three rolls: three new sounds, each on every pad (or, about one roll in four since item 59,
+	// a mix of the waves ticked, which the Random tile says), the pattern untouched, "Rolled" named
 	const seen = new Set([sound(kick)]);
 	for (let i = 0; i < 3; i++) {
 		await dice.click();
@@ -4754,7 +4911,9 @@ test('the dice rolls a new sound, keeps the pattern, names it Rolled, and undo g
 		const data = await projectData();
 		seen.add(sound(data));
 		expect(pattern(data)).toEqual(pattern(kick));
-		expect(new Set(data.instruments.find((l: any) => l.name === 'synth-voice').waveforms)).toEqual(new Set([data.selectedWaveform]));
+		const waves = new Set(data.instruments.find((l: any) => l.name === 'synth-voice').waveforms);
+		if (waves.size > 1) await expect(page.locator('.rw-cell .rw-tile')).toHaveClass(/is-mixed/);
+		else expect(waves).toEqual(new Set([data.selectedWaveform]));
 	}
 	expect(seen.size).toBe(4);
 
@@ -6945,10 +7104,10 @@ test('item 53: sixteen cells, each ×1, ×2, ×4 or ×8 (its tab; Shift+click ba
 	await expect(chainRep(page, 2)).toHaveAccessibleName('Cell 2 plays ×1');
 	// The song's length under Chain, and (once it's on) in the display
 	await expect(chainSwitch).toContainText('3 bars');
-	await expect(display.locator('.sd-of')).toHaveCount(0);
+	await expect(display.locator('.sd-of')).toBeHidden();
 	await chainSwitch.click();
 	await expect(display.locator('.sd-of')).toHaveText('of 3');
-	await expect(display.locator('.sd-cells i.filled')).toHaveText(['A2', 'B']);
+	await expect(display.locator('.sd-time')).toHaveText('0:00 / 0:06');
 
 	// Saved
 	await page.waitForTimeout(SETTLED);
@@ -7249,6 +7408,9 @@ test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song
 
 	await roll.click();
 	await expect(roll.locator('.dice')).toHaveClass(/tumble/);
+	// Item 59: every die it rolls tumbles with it: the Synth's two steppers' and the Song dice
+	await expect(page.locator('.head-presets .ps-dice .dice.tumble')).toHaveCount(2);
+	await expect(page.getByRole('button', { name: 'Song dice' }).locator('.dice')).toHaveClass(/tumble/);
 	// Every machine plays something: the three step machines' cells, Drift's bars
 	await expect.poll(() => on('Synth')).toBeGreaterThan(0);
 	expect(await on('Bass')).toBeGreaterThan(0);
@@ -7259,9 +7421,9 @@ test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song
 	await expect(chainSwitch).toHaveAttribute('aria-checked', 'true');
 	await expect(chainCell(page, 1)).toHaveAccessibleName('Chain cell 1: pattern A');
 	await expect(page.locator('.mr-cap')).toHaveText(/^Song: /);
-	// The display's cells are the chain's, each with its ×N above ×1 ("A8")
-	await expect(display.locator('.sd-cells i.filled').first()).toHaveText(/^A[248]?$/);
-	expect(await display.locator('.sd-cells i.filled').count()).toBeGreaterThanOrEqual(4);
+	// The display: the song's length beside the clock (40–56 bars at 120 BPM: 1:20 to 1:52;
+	// the chain's cells until item 59)
+	await expect(display.locator('.sd-time')).toHaveText(/^0:00 \/ 1:[2-5]\d$/);
 	// Each machine's sound and pattern: "Rolled" in its steppers
 	await expect(shown(soundsBox(page))).toHaveText('Rolled');
 	await expect(shown(patternsBox(page))).toHaveText('Rolled');
@@ -7286,7 +7448,7 @@ test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song
 	// Playing: the display counts bar.beat; stopped, –.–
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	await expect(bar).toHaveText(/^\d+\.[1-4]$/);
-	await expect(display.locator('.sd-cells i.now')).toHaveCount(1);
+	await expect(display.locator('.sd-now')).toHaveText('0:01', { timeout: 4000 });
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 	await expect(bar).toHaveText('–.–');
 
@@ -7997,10 +8159,13 @@ test.describe('Phone mode', () => {
 	});
 
 	// The plan's item 24: pages that follow the machine shown (Mod: the Synth's LFO and Noise or
-	// Drift's Motion and Pulse; Key: not Drums), greyed out rather than hidden, skipped by a swipe;
-	// and the Key page's keyboard taller
+	// Drift's Motion and Pulse; Key: not Drums), greyed out rather than hidden (hidden since item
+	// 59, keeping their places, Key and Mod last), skipped by a swipe; and the Key page's keyboard
+	// taller
 	test('item 24: greyed-out pages, Drift\'s Mod page, swipes skip, taller keys', async ({ page }) => {
 		const tab = (name: string) => page.getByRole('tab', { name, exact: true });
+		// A hidden tab is out of the accessibility tree, so found by its label
+		const offTab = (name: string) => page.locator(`.pl-tab[aria-label="${name}"]`);
 		const pick = (m: string) => page.locator('.pl-machines').getByRole('radio', { name: m }).click();
 		// Synth: every page
 		for (const t of ['Pads', 'Sound', 'Mod', 'FX', 'Key']) await expect(tab(t)).toBeEnabled();
@@ -8012,9 +8177,10 @@ test.describe('Phone mode', () => {
 		// On Mod, picking Bass (nothing on Mod) goes to Sound
 		await tab('Mod').click();
 		await pick('Bass');
-		await expect(tab('Mod')).toBeDisabled();
+		await expect(offTab('Mod')).toBeHidden();
+		await expect(offTab('Mod')).toBeDisabled();
 		await expect(tab('Sound')).toHaveAttribute('aria-selected', 'true');
-		// A swipe from Sound to the left skips Mod: FX
+		// A swipe from Sound to the left: FX (Mod, which it skipped, is last since item 59)
 		const frame = (await page.locator('section[aria-label="Sound"]').boundingBox())!;
 		const swipeLeft = async () => {
 			await page.mouse.move(frame.x + frame.width * 0.8, frame.y + 10);
@@ -8048,9 +8214,10 @@ test.describe('Phone mode', () => {
 		await tab('Key').click();
 		const key = page.locator('section[aria-label="Key"]');
 		expect(await key.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
-		// Drums: Mod and Key greyed out
+		// Drums: Mod and Key hidden
 		await pick('Drums');
-		await expect(tab('Key')).toBeDisabled();
+		await expect(offTab('Key')).toBeHidden();
+		await expect(offTab('Key')).toBeDisabled();
 		await expect(tab('Sound')).toHaveAttribute('aria-selected', 'true');
 	});
 
@@ -8120,7 +8287,9 @@ test.describe('Phone mode', () => {
 			for (const m of ['Synth', 'Bass', 'Drums', 'Drift']) {
 				await page.getByRole('radiogroup', { name: 'Machine' }).getByRole('radio', { name: m, exact: true }).click();
 				for (const [tab, label] of [['Pads', 'Play'], ['Sound', 'Sound'], ['Mod', 'Mod'], ['FX', 'FX'], ['Key', 'Key']]) {
-					const key = page.getByRole('tab', { name: tab, exact: true });
+					// By its label: a page with nothing for the machine is hidden (item 59), out of the
+					// accessibility tree
+					const key = page.locator(`.pl-tab[aria-label="${tab}"]`);
 					if (await key.isDisabled()) continue;
 					await key.click();
 					const section = page.locator(`section[aria-label="${label}"]`);
@@ -8536,10 +8705,11 @@ test.describe('Phone mode', () => {
 		await page.getByRole('button', { name: 'Play', exact: true }).click();
 		await expect.poll(async () => Number(await mix.getByRole('meter', { name: 'Drums level meter' }).getAttribute('aria-valuenow')), { timeout: 5000 }).toBeGreaterThan(0);
 		await page.getByRole('button', { name: 'Stop', exact: true }).click();
-		// Key and Mod: nothing for Drums, so greyed out (item 24; the Melody Maker dimmed with a note
-		// on its Key page before)
-		await expect(page.getByRole('tab', { name: 'Key' })).toBeDisabled();
-		await expect(page.getByRole('tab', { name: 'Mod' })).toBeDisabled();
+		// Key and Mod: nothing for Drums, so hidden at the row's end (item 59; greyed out since item
+		// 24, the Melody Maker dimmed with a note on its Key page before)
+		await expect(page.locator('.pl-tab[aria-label="Key"]')).toBeHidden();
+		await expect(page.locator('.pl-tab[aria-label="Mod"]')).toBeHidden();
+		await expect(page.locator('.pl-tab[aria-label="Key"]')).toBeDisabled();
 
 		// A small phone: eight steps at a time, 1–8 | 9–16; the machine keys without LEDs; nothing scrolls
 		await page.setViewportSize({ width: 568, height: 320 });
@@ -9158,7 +9328,9 @@ test.describe('The Play view', () => {
 		for (const m of ['Synth', 'Bass', 'Drums', 'Drift']) {
 			await page.getByRole('radiogroup', { name: 'Machine' }).getByRole('radio', { name: m, exact: true }).click();
 			for (const tab of ['Pads', 'Sound', 'Mod', 'FX', 'Key']) {
-				const key = page.getByRole('tab', { name: tab, exact: true });
+				// By its label: a page with nothing for the machine is hidden (item 59), out of the
+				// accessibility tree
+				const key = page.locator(`.pv .pl-tab[aria-label="${tab}"]`);
 				if (await key.isDisabled()) continue;
 				await key.click();
 				expect(await noScroll(page), `${m}'s ${tab}`).toBe(true);
@@ -9170,6 +9342,45 @@ test.describe('The Play view', () => {
 		await pvPads(page).nth(2).click();
 		await expect(pvPads(page).nth(2)).toHaveAttribute('aria-pressed', 'true');
 		expect(await pvPads(page).nth(2).locator('.pl-num').evaluate((el) => getComputedStyle(el).color)).toBe('rgba(43, 37, 65, 0.7)');
+	});
+
+	// Item 59, 4d: the pages' tabs with Mod and Key last; a page with nothing for the machine shown
+	// is hidden (greyed out since item 24), and as they're last no other tab moves
+	test('item 59: the tabs are Pads, Sound, FX, Key, Mod; one with nothing for the machine is hidden, no tab moving', async ({ page }) => {
+		const tabs = page.locator('.pv .pl-tab');
+		const ALL = ['Pads', 'Sound', 'FX', 'Key', 'Mod'];
+		expect(await tabs.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(ALL);
+		const where = () => tabs.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().x)));
+		const at = await where();
+		const machines = page.getByRole('radiogroup', { name: 'Machine' });
+		for (const [m, hidden] of [['Bass', ['Mod']], ['Drums', ['Key', 'Mod']], ['Drift', []], ['Synth', []]] as const) {
+			await machines.getByRole('radio', { name: m, exact: true }).click();
+			await expect(page.getByRole('tablist', { name: 'Pages' }).getByRole('tab')).toHaveCount(5 - hidden.length);
+			const seen = await tabs.evaluateAll((els) => els.filter((e) => getComputedStyle(e).visibility !== 'hidden').map((e) => e.getAttribute('aria-label')));
+			expect(seen, m).toEqual(ALL.filter((t) => !(hidden as readonly string[]).includes(t)));
+			expect(await where(), m).toEqual(at);
+		}
+		// A machine picked while its page is hidden goes to Sound
+		await page.getByRole('tab', { name: 'Mod', exact: true }).click();
+		await machines.getByRole('radio', { name: 'Bass', exact: true }).click();
+		await expect(page.getByRole('tab', { name: 'Sound', exact: true })).toHaveAttribute('aria-selected', 'true');
+	});
+
+	// Item 59, 2d: after a roll the Random tile showed the mix's bars under its die, pushing the die
+	// out of the tile's top (92 px tall sideways, 44 px upright)
+	test('item 59: the Random tile keeps its die inside after a roll, sideways and upright', async ({ page }) => {
+		const tile = page.locator('.pv-rtile .rw-tile');
+		for (const [width, height] of [[1180, 820], [820, 1180], [768, 1024]]) {
+			await page.setViewportSize({ width, height });
+			await tile.click();
+			await expect(tile).toHaveClass(/is-mixed/);
+			await expect(tile.locator('.dice')).not.toHaveClass(/tumble/);
+			const inside = await tile.evaluate((t) => {
+				const a = t.getBoundingClientRect(), d = t.querySelector('.dice')!.getBoundingClientRect();
+				return d.top >= a.top - 0.5 && d.bottom <= a.bottom + 0.5 && d.left >= a.left - 0.5 && d.right <= a.right + 0.5;
+			});
+			expect(inside, `${width} × ${height}`).toBe(true);
+		}
 	});
 
 	test('a tablet opens in it: the machines, the pads four by four, the transport; Full and back, remembered', async ({ page }) => {

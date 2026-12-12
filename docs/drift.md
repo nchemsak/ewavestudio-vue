@@ -92,7 +92,15 @@ docs/") lists the other files.
   note's colour with its LED; its degree and octave on it), then **Bars 4 | 8** and the bars,
   each its plates as dashes (lowest at the bottom) and its chord's name. A click on a bar picks
   the bar the plates edit (`driftPick`, not saved); a click on a plate holds it there or lets it
-  go (one undo step). The bar playing is lighter. Under 640 px the plates are 3 × 2 and the bars
+  go (one undo step). The bar playing is lighter. **While playing, the plates show the bar
+  playing** (item 59, the maintainer's 7: "could the view auto switch to the pattern currently
+  playing?"; until then they stayed on the bar picked while the bars lit the one playing):
+  `driftPick` follows `driftBarNow`, and with it the Sound section's swarm and keyboard; **a bar
+  picked while playing holds them there** (`driftHold`, not saved) until Stop or until the bar
+  playing is picked again, and so does the phone's Copy; a plate clicked while following edits
+  the bar playing (as before, an edit applies to it at once). Stopped, the plates stay on the
+  last bar shown; Play follows from bar 1. Browser test at 300 BPM: following, holding bar 1,
+  following again, Stop. Under 640 px the plates are 3 × 2 and the bars
   4 a row. Under the bars, the roll of its notes (item 43, see "Drift's rows"). The header's Reset
   lets go of every plate in every bar, and clears Strike and Lift. No line of text under the
   bars since PR 133 ("The plates edit bar 1 · a chord a bar, from Play, round the chain · a note
@@ -117,8 +125,10 @@ docs/") lists the other files.
     click (`miss`). Of the three rulers the maintainer watched (fixed and linear, fitted to the
     fades, the square root's), this one: fixed, so a grip stays under the pointer, and a fade
     out looks shorter than a fade in of the same length. Beside it **six mini knobs**, two
-    columns: Voices, Drift, Wave, Particle, Attack, Release. Under both, Wave ↔ particle's
-    grains, and Drops' keys while Drops is picked (see "Wave ↔ particle" below).
+    columns: Voices, Drift, Wave, Particle, Attack, Release (since item 59 Voices, Drift,
+    Attack, Release, Wave, Particle, at the column's foot, the grains under the last two). Under
+    both, Wave ↔ particle's grains, and Drops' keys while Drops is picked (see "Wave ↔ particle"
+    below).
   - **Chord** (grid area `chord`, a column 210 px wide; group "Drift chord"): **a keyboard of
     the voiced notes** (`chordKeys()`, C1 to B6, a note outside on the end key), each lit in its
     plate's colour and **named** beside it with a stem (`chordLabels()`: pushed apart so two
@@ -330,7 +340,16 @@ docs/") lists the other files.
   Drops is picked** (item 52), a group "Drift drops": **Spin Bounce Rise** ("Drops shape") and
   "every" **1 2 4 Chord** ("Drops run, every"). With Fine a line of help in their place ("Fine:
   soft grains, many a second", or "Turn Particle up to break the chord into grains" at 0), so the
-  screen keeps one height; under 720 px the keys wrap to two rows. Until item 52 the Drops line
+  screen keeps one height; under 720 px the keys wrap to two rows. **Since item 59** (the
+  maintainer's 5: the Particle knob "closer to the selectors for FINE and DROPS"): the knobs
+  beside the screen are Voices Drift / Attack Release / **Wave Particle**, set down at the
+  column's foot, and **Fine | Drops are right under Wave and Particle** (the key row a subgrid of
+  the card: the help or Drops' runs under the screen, the grains under the knobs, as wide as
+  their column: `contain: inline-size`); until then Particle sat in the middle of the knobs
+  (Wave Particle the middle row, the knobs centred beside the screen) and the grains at the
+  row's start, under the screen's left end. Under 720 px (the knobs a row across) the grains
+  stay first in the row. Every card keeps its size. Browser test: Particle's knob over the keys,
+  less than 16 px above them, at 1600, 1280, 1024 and 820. Until item 52 the Drops line
   was always shown, under the grains, and couldn't be pressed with Fine (dimmed to 0.3). The
   screen draws each voice's line as dots (`particleDash()` in `src/lib/driftView.ts`: Fine small
   and close, Drops streaks further apart). Not on the phone yet. Saved in

@@ -419,8 +419,8 @@
 					<!-- Where the song is (item 50: the preset boxes went to the headers they act on): the bar,
 						 the pattern showing, the key, the chain. Between the knobs and the card's end from
 						 1200 px; a row of its own under the knobs and Play narrower. -->
-					<SongDisplay class="transport-display" :playing="isPlaying" :step="currentStep" :slot-name="SLOT_NAMES[currentSlot]"
-						:key-root="melodyUi.keyRoot" :key-scale="melodyUi.keyScale" :chain="chain" :repeats="chainRepeats" :chain-on="chainOn" :chain-playing="chainPlaying" :slot-names="SLOT_NAMES"
+					<SongDisplay class="transport-display" :playing="isPlaying" :step="currentStep" :steps="stepLength" :tempo="tempo"
+						:key-root="melodyUi.keyRoot" :key-scale="melodyUi.keyScale" :chain-on="chainOn"
 						:song-bar="songBarNow" :song-bars="songBars" />
 
 					<!-- Play, Roll a song and REC (TransportKeys.vue, the plan's item 32) under 1200 px; from
@@ -796,7 +796,8 @@
 
 <script setup lang="ts">
 // IMPORTS START
-import { ref, reactive, watch, onMounted, onBeforeUnmount, nextTick, computed, markRaw, shallowRef } from 'vue';
+import { ref, reactive, watch, onMounted, onBeforeUnmount, nextTick, computed, markRaw, shallowRef, provide } from 'vue';
+import { SONG_ROLLS } from './diceRolls';
 import Knob from './Knob.vue';
 import DelayEffect from './modules/DelayEffect.vue';
 import { DEFAULT_DELAY_DIVISION, DEFAULT_DELAY_TIME, DEFAULT_TEMPO, followDelaySync } from '../lib/delaySync';
@@ -914,7 +915,7 @@ import { exportNames, keyLabel, takeName } from '../lib/export/names';
 import { zipFiles } from '../lib/export/zip';
 import { PRESETS } from '../lib/presets/library';
 import { applyPreset, soundKey } from '../lib/presets/presets';
-import { randomPreset } from '../lib/presets/random';
+import { randomPreset, MIXED_WAVES_CHANCE } from '../lib/presets/random';
 import { PATTERNS } from '../lib/patterns/library';
 import { applyPattern, patternKey } from '../lib/patterns/patterns';
 import { moveList, moveLinks, MOVED_LANE_FIELDS, LINKED_LANE_FIELDS, type MoveKind } from '../lib/patterns/move';
@@ -1220,7 +1221,8 @@ function drumsExport(barRows?: DrumRow[][]) {
 // DRIFT MACHINE START
 // The Drift machine (the plan's item 6; src/lib/machines/drift.ts, src/audio/drift.ts): six
 // plates, the key's chord in thirds, and a chord per bar (4 or 8 bars, the project's, counted
-// from Play across the chain). The bar the plates edit (not saved) is driftPick.
+// from Play across the chain). The bar the plates edit (not saved) is driftPick; while playing,
+// the bar playing (item 59: `driftHold`, after the live engine).
 const drift: Drift = createDrift();
 const driftPick = ref(0);
 // Each plate's pitch, name and colour in the key (the Melody Maker's key and scale)
@@ -1252,6 +1254,8 @@ function toggleDriftPlate(bar: number, plate: number) {
 	nextTick(() => previewDrift(bar));
 }
 function pickDriftBar(bar: number) {
+	// While playing: the bar playing follows again, another holds the plates (item 59)
+	if (isPlaying.value) driftHold.value = bar !== driftBarNow.value;
 	driftPick.value = bar;
 	previewDrift(bar);
 }
@@ -1357,6 +1361,7 @@ function rollDriftProgression(track = true) {
 function copyDriftBar() {
 	const to = copyToNextBar(drift, driftPick.value);
 	if (to < 0) return;
+	if (isPlaying.value) driftHold.value = to !== driftBarNow.value; // item 59, as a bar picked
 	driftPick.value = to;
 	nextTick(() => previewDrift(to));
 }
@@ -2742,6 +2747,16 @@ const {
 	onBarStart: (time: number) => { chainBar(); runQueued(); take.barStart(time); },
 });
 
+// While playing, Drift's plates show the bar playing (item 59, the maintainer's 7: the bars lit
+// it, the plates stayed on the bar picked). A bar picked while playing holds them there
+// (`driftHold`, not saved) until Stop, or until the bar playing is picked again; so does Copy.
+// Here, not in the DRIFT MACHINE section, as the engine's refs are made here.
+const driftHold = ref(false);
+watch(isPlaying, () => { driftHold.value = false; });
+watch(driftBarNow, (b) => {
+	if (isPlaying.value && !driftHold.value && b >= 0 && b < drift.length) driftPick.value = b;
+});
+
 // What the views in the cards read (cardViews.ts): the fine analyser, while anything sounds
 // (playing, or a note in the last 1.5 s: MIDI, a preview)
 
@@ -3226,8 +3241,12 @@ async function choosePreset(id: string, track = true) {
 
 // The dice: a new sound from random settings (src/lib/presets/random.ts), applied like a
 // preset. Nothing lights up; undo goes back to the sound before.
+// About one roll in four (item 59, `MIXED_WAVES_CHANCE`) also rolls the pads' waves, as the
+// Random tile does (the waves ticked, the pattern showing): until then the dice always put one
+// wave on every pad, so a mix only ever came from the tile.
 function rollRandomSound(track = true) {
 	applyPreset(projectState, randomPreset());
+	if (randomPoolArray.value.length > 1 && Math.random() < MIXED_WAVES_CHANCE) applyRandomWaves();
 	if (track) count('dice/synth_sound');
 }
 
@@ -3689,8 +3708,12 @@ const patternPresets = computed(() => driftChosen.value
 // sound and pattern dice, then the Song dice's song from them (B, C, D and the chain, from the
 // pattern just rolled: so Chain goes off first, or the Song dice would start from the chain's
 // first cell). The key, tempo, swing and the mixer stay as they are. One undo step (it's all
-// one change); counted as `dice/roll_a_song` alone, not as the nine dice.
+// one change); counted as `dice/roll_a_song` alone, not as the nine dice. Every die it rolls
+// tumbles with it (item 59, `songRolls`: the steppers' dice in sight, the Song dice).
+const songRolls = ref(0);
+provide(SONG_ROLLS, songRolls);
 function rollWholeSong() {
+	songRolls.value++;
 	chainOn.value = false;
 	rollRandomSound(false); rollRandomPattern(false);
 	rollBassSound(false); rollBassPattern(false);
