@@ -393,11 +393,22 @@ item 53 PR 172, item 54 PR 173, item 55 PR 174 (Sunrise), item 56 PR 175 (the la
 implementing these possible improvements?"; split into items 59–65 in PR 176's chat, checked
 against docs/plan.md). Item 59 was PR 176 (the small fixes: the preset list over the pads,
 Roll a song's dice tumbling, the Sounds dice mixing waves, the Play view's Random tile and tabs,
-Drift's Particle knob and plates following the bar, the display's clock). The order of 60–65 is
-Claude's proposal, for the maintainer to confirm.
+Drift's Particle knob and plates following the bar, the display's clock). Item 66 came after,
+in the same chat (the maintainer: Sunrise's pads, Sunrise off the Full view, Sunrise and Simple
+on tablets). The order of 60–66 is Claude's proposal, for the maintainer to confirm.
 
 Next, in this order:
 
+66. **Sunrise for the Simple view** (first, as item 60's mockups are drawn in it). The Simple
+    view opens in Sunrise, a tablet's and a computer's alike; the Full view offers only the
+    three dark themes (Synthwave first, as now; Sunrise not in its gear). Each view remembers
+    its own theme (a storage name beside `ui-theme`, which stays), so Simple | Full brings its
+    look with it; phone mode as now unless the maintainer says otherwise. Sunrise's pads look
+    like buttons at any level: a lit pad's colour rises with its level, so a soft step is
+    mostly white on the light page with a pale lip; two or three darker edges mocked at an
+    iPad's sizes for the maintainer to pick. Simple on a tablet and Full on a computer are
+    already each one's first view (item 51); a tap on Simple | Full is remembered on the
+    device. Sunrise's rules for the Full view's parts stay, unused (no feature removed now).
 60. **The Simple view for children** (the maintainer's 4, 4b, 4c), mockups first: a large
     picture for each machine in the rack (a keyboard, a bass guitar, a drum kit, a violin; our
     own drawings) in place of its name and steps; ACC, SLIDE and NOISE made clear (a brush
