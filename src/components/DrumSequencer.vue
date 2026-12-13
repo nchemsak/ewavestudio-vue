@@ -361,7 +361,9 @@
 				<!-- Play and REC from 1200 px (the plan's item 32): a long key under the chain -->
 				<template v-if="wideLayout" #transport>
 					<TransportKeys long song :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
-						:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" @song="rollWholeSong" />
+						:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" @song="rollWholeSong" :song-style="mock64Ui === 'B' ? mock64Short : ''">
+<template v-if="mock64Ui === 'A' || mock64Ui === 'B'" #style><StyleMock64 :variant="mock64Ui" v-model="mock64Style" /></template><!-- MOCK64 -->
+</TransportKeys>
 				</template>
 			</MachineRail>
 
@@ -421,13 +423,17 @@
 						 1200 px; a row of its own under the knobs and Play narrower. -->
 					<SongDisplay class="transport-display" :playing="isPlaying" :step="currentStep" :steps="stepLength" :tempo="tempo"
 						:key-root="melodyUi.keyRoot" :key-scale="melodyUi.keyScale" :chain-on="chainOn"
-						:song-bar="songBarNow" :song-bars="songBars" />
+						:song-bar="songBarNow" :song-bars="songBars">
+						<template v-if="mock64Ui === 'C'" #style><StyleMock64 variant="C" v-model="mock64Style" /></template><!-- MOCK64 -->
+					</SongDisplay>
 
 					<!-- Play, Roll a song and REC (TransportKeys.vue, the plan's item 32) under 1200 px; from
 						 1200 px they're a long key under the rail's chain, and the display gets their room -->
 					<div v-if="!wideLayout" class="transport-right">
 						<TransportKeys wide-label song :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
-							:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" @song="rollWholeSong" />
+							:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" @song="rollWholeSong" :song-style="mock64Ui === 'B' ? mock64Short : ''">
+<template v-if="mock64Ui === 'A' || mock64Ui === 'B'" #style><StyleMock64 :variant="mock64Ui" v-model="mock64Style" /></template><!-- MOCK64 -->
+</TransportKeys>
 					</div>
 				</div>
 			</section>
@@ -926,7 +932,12 @@ import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, cycleCel
 import { addTap, tapBpm } from '../lib/tapTempo';
 import { padHue, spectrumColour, spectrumHue } from '../lib/padColour';
 import { randomPattern } from '../lib/patterns/random';
-import { drumKind, drumRoles, evolveKey, makeSong, rollSong, songDriftFollow, songNames } from '../lib/patterns/song';
+import { drumKind, drumRoles, evolveKey, makeSong, rollSong, songDriftFollow, songNames, type SongForm } from '../lib/patterns/song';
+// MOCK64 START (the audition's switch, temporary)
+import { STYLES, flavorById } from '../lib/styles/styles';
+import StyleMock64 from './StyleMock64.vue';
+import { styleBassPattern, styleBassSound, styleDriftProgression, styleDriftSound, styleDrumKit, styleDrumPattern, styleSynthPattern, styleSynthSound, type StyleRecipe } from '../lib/styles/roll';
+// MOCK64 END
 import { evolveSlot } from '../lib/patterns/parts';
 import {
 	lfoCutoffAt, lfoCutoffSwing, lfoPulseWidthAt, lfoPulseWidthRange, lfoBendAt, lfoBendRange,
@@ -3615,7 +3626,7 @@ function toggleChain() {
 const songNote = ref('');   // the caption: "Song: Four chords"
 const songStatus = ref(''); // for screen readers: its chords and chain
 let songNoteTimer: ReturnType<typeof setTimeout> | null = null;
-function rollSongDice(track = true) {
+function rollSongDice(track = true, forms?: readonly SongForm[]) {
 	const lane = synthInstrument.value;
 	if (!lane) return '';
 	copyArmed.value = false;
@@ -3630,7 +3641,7 @@ function rollSongDice(track = true) {
 	}
 	const root = melodyUi.keyRoot, scale = melodyUi.keyScale as KeyScale;
 	const drifting = driftHasNotes(drift.chords, drift.length);
-	const plan = rollSong(scale, Math.random, { drifting });
+	const plan = rollSong(scale, Math.random, { drifting, forms });
 	const a = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
 	patternSlots.value = makeSong(a, plan, {
 		root, scale, n, padRange: [MIN_PAD_HZ, MAX_PAD_HZ],
@@ -3729,9 +3740,37 @@ const patternPresets = computed(() => driftChosen.value
 // tumbles with it (item 59, `songRolls`: the steppers' dice in sight, the Song dice).
 const songRolls = ref(0);
 provide(SONG_ROLLS, songRolls);
+// MOCK64 START (the audition's switch, temporary: ?style=<a flavour's id> rolls in its style)
+const mock64 = flavorById(new URLSearchParams(location.search).get('style'));
+// ?mock64=A|B|C: where the Style goes (StyleMock64.vue); a style rolls one of its flavours
+const mock64Ui = (['A', 'B', 'C'] as const).find((v) => v === new URLSearchParams(location.search).get('mock64')) ?? null;
+const mock64Style = ref(new URLSearchParams(location.search).get('mockstyle') ?? 'any');
+const mock64Short = computed(() => STYLES.find((s) => s.id === mock64Style.value)?.short ?? 'Any');
+function rollStyled(rc: StyleRecipe) {
+	const r = Math.random, n = stepLength.value, scale = melodyUi.keyScale as KeyScale;
+	const [tlo, thi] = rc.tempo, [slo, shi] = rc.swing;
+	tempo.value = Math.round(tlo + r() * (thi - tlo));
+	swing.value = Math.round((slo + r() * (shi - slo)) * 100) / 100;
+	applyPreset(projectState, styleSynthSound(rc.synth, r));
+	applyPattern(projectState, styleSynthPattern(rc.synthPattern, scale, r), { min: MIN_PAD_HZ, max: MAX_PAD_HZ });
+	if (rc.bass) { applyBassVoice(styleBassSound(rc.bass, r)); applyBassSteps(styleBassPattern(rc.bass, scale, r)); }
+	else applyBassSteps(Array(16).fill(null));
+	if (rc.drums) {
+		drums.slots = kitSlots({ id: 'random', label: '', description: '', slots: styleDrumKit(rc.drums, r) }, drums.slots);
+		drums.rows = drumRowsFrom(styleDrumPattern(rc.drums, r), n);
+	} else drums.rows = drumRowsFrom([[], [], [], []], n);
+	setDriftSound(styleDriftSound(rc.drift, r));
+	const p = styleDriftProgression(rc.drift, randomDriftProgression, r);
+	setDriftProgression(p.length, p.bars);
+	rollSongDice(false, rc.forms);
+}
+// MOCK64 END
 function rollWholeSong() {
 	songRolls.value++;
 	chainOn.value = false;
+	const mockStyle = STYLES.find((s) => s.id === mock64Style.value); // MOCK64
+	const mockFlavor = mock64 ?? (mockStyle ? mockStyle.flavors[Math.floor(Math.random() * mockStyle.flavors.length)] : null);
+	if (mockFlavor) { rollStyled(mockFlavor.recipe); count('dice/roll_a_song'); return; } // MOCK64
 	rollRandomSound(false); rollRandomPattern(false);
 	rollBassSound(false); rollBassPattern(false);
 	rollDrumKit(false); rollDrumPattern(false);
@@ -3873,6 +3912,7 @@ const phoneCtx = reactive({
 	// side (their rail rows, LED and Level), the patterns A–D and the chain along the bottom, a drum
 	// step's hit while stopped
 	rollSong: rollWholeSong,
+	mock64: mock64Ui, mock64Style, mock64Short, // MOCK64
 	rolled: (which: 'sound' | 'pattern') => isRolled(`${which}:${machine.value}`),
 	railMachines,
 	muteMachine: (id: string) => onRailMute(id),

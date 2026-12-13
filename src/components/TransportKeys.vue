@@ -10,7 +10,7 @@
      die, ringed in the accent (it makes something), that rolls every machine's sound and pattern, then
      a song from them (DrumSequencer's rollWholeSong). -->
 <template>
-    <div class="tk" :class="{ long, playing, rec: recLit, sun: recOn, armed: rec === 'armed', beat, bar, worded: long || wideLabel }">
+    <div class="tk" :class="{ styled: !!$slots.style, long, playing, rec: recLit, sun: recOn, armed: rec === 'armed', beat, bar, worded: long || wideLabel }">
         <button type="button" class="tk-key tk-rec" aria-label="Record a take" :aria-pressed="rec !== 'off'" :title="recTitle"
             :disabled="recDisabled" @click="emit('rec')">
             <i class="tk-led tk-led-red"></i>
@@ -21,8 +21,9 @@
             title="Roll a song: a sound and a pattern for every machine, then a song from them (Ctrl+Z goes back)"
             @click="rollSong">
             <DiceFace :size="30" :rolls="songRolls" :start="6" />
-            <span class="tk-song-text" aria-hidden="true">Roll<br>a song</span>
+            <span class="tk-song-text" aria-hidden="true">Roll<br>a song<b v-if="songStyle" class="tk-song-style">{{ songStyle }}</b></span>
         </button>
+        <slot name="style" /><!-- MOCK64 -->
         <button type="button" class="tk-key tk-play" data-keeps-pad-settings data-keeps-brush
             :aria-label="playing ? 'Stop' : 'Play'" :aria-pressed="playing" @click="emit('play')">
             <i class="tk-led"></i>
@@ -65,6 +66,7 @@ const props = defineProps<{
     long?: boolean;         // the rail's long key
     wideLabel?: boolean;    // PLAY / STOP printed beside the icon
     song?: boolean;         // Roll a song between them
+    songStyle?: string;     // MOCK64 B: the style, under its words
 }>();
 const emit = defineEmits<{ play: []; rec: []; song: [] }>();
 
@@ -149,6 +151,13 @@ const bar = computed(() => props.playing && props.step === 0);
     height: 46px;
 }
 
+/* MOCK64: room for the Style beside Roll a song */
+.styled .tk-rec, .styled .tk-song { flex: none; }
+.styled.worded .tk-play { min-width: 0; padding: 0 10px; overflow: hidden; }
+.styled .tk-word { letter-spacing: .12em; }
+@media (max-width: 1499.98px) { .styled.long .tk-word { display: none; } }
+@media (max-width: 599.98px) { .tk.styled { gap: 6px; } .styled .tk-word { display: none; } .styled.worded .tk-play { min-width: 54px; } }
+
 .long .tk-rec {
     height: 46px;
     width: 56px;
@@ -174,6 +183,7 @@ const bar = computed(() => props.playing && props.step === 0);
     height: 46px;
 }
 
+.tk-song-style { display: block; margin-top: 2px; color: var(--hw-led, #5dffb0); font-size: 9px; } /* MOCK64 */
 .tk-song-text {
     font: 700 9.5px/1.15 Cousine, ui-monospace, monospace;
     letter-spacing: .08em;

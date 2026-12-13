@@ -1,0 +1,353 @@
+// src/lib/styles/roll.ts
+// Styles for Roll a song (the plan's item 64): what a style's recipe makes. A recipe
+// (styles.ts) says, for each machine, the sounds and rhythms a style uses: wave and knob
+// ranges, the pedals, rhythms written as grids of 16 steps, the notes, the tempo and swing, the
+// Song dice's forms. These functions roll within it, returning what the app's own dice return,
+// so Roll a song applies them the same way (presets.ts's applyPreset, patterns.ts's
+// applyPattern, Bass's, the Drums' and Drift's setters). Pure (no Vue).
+//
+// The grids, one character a step:
+// - The Synth: `x` a hit, `X` an accented hit, `g` a soft one, `r` a hit repeated ×2, `R` ×3,
+//   `.` none.
+// - Bass: `x` the root, `o` its octave, `f` the fifth, `l` the fifth below, `t` the third, `b` the
+//   seventh, `?` a chord note at random; upper case accented; `s` the root sliding into the next
+//   step's note, `z` the octave sliding; `-` the note before held through this step (a tie);
+//   `.` none.
+// - Drums (a row each: kick, snare, slot 3, hat): `x` a hit, `h` softer, `l` soft, `g` a ghost,
+//   `2` `3` `4` a roll of 2–4, `c` a crash on bar 1 of 4, `e` a hit on the 4th bar of 4 (a
+//   fill), `.` none.
+
+import type { SynthPreset, PresetFx, PresetSynth } from '../presets/presets';
+import type { StepPattern, PatternStep } from '../patterns/patterns';
+import type { Wave } from '../../audio/waves';
+import type { BassVoice, BassWave } from '../../audio/bass';
+import { BASS_RANGES } from '../../audio/bass';
+import type { BassStep } from '../machines/bassPresets';
+import type { DrumHit, DrumKitSlot } from '../machines/drumPresets';
+import { DRUM_RANGES, type KitId } from '../../audio/drums';
+import type { DriftVoice } from '../../audio/drift';
+import { DRIFT_RANGES } from '../../audio/drift';
+import { DRIFT_SOUNDS } from '../machines/driftPresets';
+import { SCALES, nearestInScale, type KeyScale } from '../melody/theory';
+import { harmonyScale, type SongForm } from '../patterns/song';
+
+export type Rng = () => number;
+export type Range = readonly [number, number];
+
+const pick = <T,>(r: Rng, list: readonly T[]): T => list[Math.min(list.length - 1, Math.floor(r() * list.length))];
+const chance = (r: Rng, p: number | undefined) => p != null && p > 0 && r() < p;
+const between = (r: Rng, [lo, hi]: Range, step = 1) => {
+	const decimals = step >= 1 ? 0 : Math.ceil(-Math.log10(step) - 1e-9);
+	return Number((Math.round((lo + r() * (hi - lo)) / step) * step).toFixed(decimals));
+};
+const logBetween = (r: Rng, [lo, hi]: Range) => Math.round(lo * (hi / lo) ** r());
+const clamp = (v: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, v));
+
+// The Synth's sound START
+
+export type SynthRecipe = {
+	waves: readonly Wave[];
+	attack?: Range;          // ms (1–5 when left out)
+	decay: Range;            // ms, log
+	cutoff: Range;           // Hz, log
+	res: Range;
+	pulseWidth?: Range;      // % for the pulse wave
+	pitchEnv?: { chance: number; semis: Range; ms: Range };
+	filterEnv?: { chance: number; amount: Range; ms: Range }; // closing (a pluck)
+	noise?: { chance: number; amount: Range; color: Range; burst?: Range };
+	fm?: { chance: number; ratios: readonly number[]; index: Range };
+	unison?: { chance: number; voices: readonly (2 | 3)[]; detune: Range; spread: Range };
+	lfo?: { chance: number; target: 'filter' | 'pitch' | 'pwm'; depth: Range; divisions: readonly string[] };
+	// The pedals (every machine's, through its Pedals knob)
+	reverb?: { chance: number; mix: Range; decay: Range; tone?: Range; reverse?: number };
+	delay?: { chance: number; divisions: readonly string[]; mix: Range; pingPong?: number };
+	drive?: { chance: number; amount: Range; mix: Range; crush?: number; tone?: Range };
+	tape?: { chance: number; age: Range; wobble: Range; vinyl?: number };
+};
+
+export function styleSynthSound(rc: SynthRecipe, r: Rng): SynthPreset {
+	const wave = pick(r, rc.waves);
+	const decayMs = logBetween(r, rc.decay);
+	const cutoff = logBetween(r, rc.cutoff);
+	const synth: PresetSynth = {
+		envelope: { attackMs: between(r, rc.attack ?? [1, 5]), decayMs },
+		filter: { cutoff, resonance: between(r, rc.res, 0.1) },
+	};
+	const fx: PresetFx = {};
+	if (wave === 'pulse') synth.pulse = { width: between(r, rc.pulseWidth ?? [15, 50]) };
+	if (rc.pitchEnv && chance(r, rc.pitchEnv.chance)) {
+		const semitones = between(r, rc.pitchEnv.semis);
+		// A sweep from above Cutoff falls back quickly, or most of the note is filtered away
+		let ms = logBetween(r, rc.pitchEnv.ms);
+		if (220 * 2 ** (semitones / 12) > cutoff) ms = Math.max(15, Math.min(ms, Math.floor(decayMs * 0.3)));
+		synth.pitchEnv = { semitones, decayMs: ms, mode: 'up' };
+	}
+	if (rc.filterEnv && chance(r, rc.filterEnv.chance)) {
+		synth.filter!.envAmount = between(r, rc.filterEnv.amount, 0.1);
+		synth.filter!.envDecayMs = logBetween(r, rc.filterEnv.ms);
+	}
+	if (rc.noise && chance(r, rc.noise.chance)) {
+		synth.noise = {
+			enabled: true, attackBurst: true,
+			amount: between(r, rc.noise.amount, 0.01), color: between(r, rc.noise.color, 0.01), burstMs: between(r, rc.noise.burst ?? [20, 120]),
+		};
+	}
+	if (rc.fm && chance(r, rc.fm.chance)) synth.fm = { enabled: true, ratio: pick(r, rc.fm.ratios), index: between(r, rc.fm.index, 0.1) };
+	if (rc.unison && chance(r, rc.unison.chance)) {
+		synth.unison = { enabled: true, voices: pick(r, rc.unison.voices), detuneCents: between(r, rc.unison.detune), stereoSpread: between(r, rc.unison.spread) };
+	}
+	if (rc.lfo && chance(r, rc.lfo.chance)) {
+		const target = rc.lfo.target === 'pwm' && wave !== 'pulse' ? 'filter' : rc.lfo.target;
+		const depth = target === rc.lfo.target ? rc.lfo.depth : ([300, 1200] as Range);
+		synth.lfo = { target, depth: between(r, depth, target === 'filter' ? 10 : 1), division: pick(r, rc.lfo.divisions) };
+	}
+	if (rc.reverb && chance(r, rc.reverb.chance)) {
+		fx.reverb = { enabled: true, mix: between(r, rc.reverb.mix, 0.01), decay: between(r, rc.reverb.decay, 0.05), tone: between(r, rc.reverb.tone ?? [0.3, 0.7], 0.01) };
+		if (chance(r, rc.reverb.reverse)) { fx.reverb.reverse = true; fx.reverb.swell = pick(r, ['next', 'next', '1/8', '1/4']); }
+	}
+	if (rc.delay && chance(r, rc.delay.chance)) {
+		fx.delay = { enabled: true, division: pick(r, rc.delay.divisions), mix: between(r, rc.delay.mix, 0.01), pingPong: chance(r, rc.delay.pingPong) };
+	}
+	if (rc.drive && chance(r, rc.drive.chance)) {
+		fx.drive = { enabled: true, amount: between(r, rc.drive.amount, 0.01), tone: between(r, rc.drive.tone ?? [2000, 6000], 10), mix: between(r, rc.drive.mix, 0.01), crush: chance(r, rc.drive.crush) };
+	}
+	if (rc.tape && chance(r, rc.tape.chance)) {
+		fx.tape = { enabled: true, age: between(r, rc.tape.age, 0.01), wobble: between(r, rc.tape.wobble, 0.01), mode: chance(r, rc.tape.vinyl) ? 'vinyl' : 'tape' };
+	}
+	return { id: 'style', label: 'Style', description: 'A sound rolled in a style', wave, synth, fx };
+}
+
+// The Synth's sound END
+
+// Notes START
+
+/** A step of the scale (0 the root, 2 its third, 4 its fifth, 7 the octave...) as semitones
+ * above the key's root: along the scale's seven notes (harmonyScale), then onto the key's own
+ * scale (a pentatonic one's nearest note) */
+export function degreeSemis(degree: number, scale: KeyScale): number {
+	const steps = harmonyScale(scale);
+	const L = steps.length;
+	const semis = steps[((degree % L) + L) % L] + 12 * Math.floor(degree / L);
+	const own: readonly number[] | undefined = scale !== 'none' ? SCALES[scale] : undefined;
+	return own && own.length !== 7 ? nearestInScale(semis + 60, 0, own) - 60 : semis;
+}
+
+// Notes END
+
+// The Synth's pattern START
+
+export type SynthPatternRecipe = {
+	rhythms: readonly string[];
+	// How its notes are chosen: `root` mostly the root (`degrees` the others); `arp` an arpeggio
+	// of `arps` (steps of the scale) going round the hits; `riff` a short hook of `degrees`
+	// repeated; `line` a melody along the scale within `span`, chord notes on the beats
+	notes: 'root' | 'arp' | 'riff' | 'line';
+	degrees?: readonly number[];
+	arps?: readonly (readonly number[])[];
+	span?: Range;            // steps of the scale, for a line
+	octave?: number;         // octaves above the pads' (folded into their range)
+	vel?: Range;             // the hits off the beat
+	slide?: number;          // the chance of a slide up into a higher next note
+	noise?: 'backbeat' | 'offbeat';
+};
+
+export function styleSynthPattern(rc: SynthPatternRecipe, scale: KeyScale, r: Rng): StepPattern {
+	const grid = pick(r, rc.rhythms);
+	const hits = [...grid].map((c, i) => (c === '.' ? -1 : i)).filter((i) => i >= 0);
+	const degrees = rc.degrees ?? [0, 4, 7];
+	let line: number[];
+	if (rc.notes === 'arp') {
+		const arp = pick(r, rc.arps ?? [[0, 2, 4, 7]]);
+		line = hits.map((_, k) => arp[k % arp.length]);
+	} else if (rc.notes === 'riff') {
+		const len = pick(r, [3, 4, 4, 5]);
+		const hook = Array.from({ length: len }, (_, k) => (k === 0 ? 0 : pick(r, degrees)));
+		line = hits.map((_, k) => hook[k % len]);
+		// The hook's last time round changes its end (a call and its answer)
+		if (hits.length > len + 1) line[hits.length - 1] = pick(r, degrees.filter((d) => d !== line[hits.length - 1]).concat([0]));
+	} else if (rc.notes === 'line') {
+		const [lo, hi] = rc.span ?? [0, 7];
+		let at = 0;
+		line = hits.map((i, k) => {
+			if (k === 0) return 0;
+			const strong = i % 4 === 0;
+			let next = at + pick(r, [-2, -1, -1, 1, 1, 2, 0, 3, -3]);
+			if (strong) next = [0, 2, 4, 7, -3, -5, 9].reduce((a, b) => (Math.abs(b - next) < Math.abs(a - next) ? b : a), 0);
+			at = Math.max(lo, Math.min(hi, next));
+			return at;
+		});
+		line[line.length - 1] = pick(r, [0, 0, 4, 7]); // home, or the fifth, to go round again
+	} else {
+		line = hits.map((_, k) => (k === 0 || r() < 0.65 ? 0 : pick(r, degrees)));
+	}
+	const oct = 12 * (rc.octave ?? 0);
+	const [vlo, vhi] = rc.vel ?? [0.55, 0.8];
+	const steps: (PatternStep | null)[] = [...grid].map((c, i) => {
+		if (c === '.') return null;
+		const k = hits.indexOf(i);
+		const note = degreeSemis(line[k], scale) + oct;
+		const onBeat = i % 4 === 0;
+		const vel = c === 'g' ? 0.4 : c === 'X' || onBeat ? between(r, [0.85, 1], 0.05) : between(r, [vlo, vhi], 0.05);
+		return { note, vel, repeats: c === 'r' ? 2 : c === 'R' ? 3 : 1, ...(c === 'X' ? { accent: true } : {}) };
+	});
+	if (chance(r, rc.slide)) {
+		const rising = steps.map((s, i) => i).filter((i) => i < 15 && steps[i] && steps[i + 1] && steps[i + 1]!.note > steps[i]!.note);
+		if (rising.length) { const i = pick(r, rising); steps[i] = { ...steps[i]!, slide: true }; }
+	}
+	if (rc.noise) {
+		const at = rc.noise === 'backbeat' ? [4, 12] : [2, 6, 10, 14];
+		for (const i of at) if (steps[i]) steps[i] = { ...steps[i]!, noise: true };
+	}
+	return { id: 'style', label: 'Style', description: 'A pattern rolled in a style', steps };
+}
+
+// The Synth's pattern END
+
+// Bass START
+
+export type BassRecipe = {
+	waves: readonly BassWave[];
+	sub: Range; cutoff: Range; res: Range; env: Range; decay: Range; accent: Range; slide: Range;
+	rhythms: readonly string[];
+	vel?: Range;
+};
+
+export function styleBassSound(rc: BassRecipe, r: Rng): BassVoice {
+	const v: BassVoice = {
+		wave: pick(r, rc.waves),
+		sub: between(r, rc.sub, 0.01),
+		cutoff: logBetween(r, rc.cutoff),
+		resonance: between(r, rc.res, 0.01),
+		envAmount: between(r, rc.env, 0.1),
+		decayMs: logBetween(r, rc.decay),
+		accent: between(r, rc.accent, 0.01),
+		slideMs: between(r, rc.slide),
+	};
+	for (const k of ['sub', 'cutoff', 'resonance', 'envAmount', 'decayMs', 'accent', 'slideMs'] as const) v[k] = clamp(v[k], BASS_RANGES[k]);
+	return v;
+}
+
+export function styleBassPattern(rc: BassRecipe, scale: KeyScale, r: Rng): BassStep[] {
+	const grid = pick(r, rc.rhythms);
+	const [vlo, vhi] = rc.vel ?? [0.7, 0.9];
+	const semis = (c: string): number => {
+		switch (c.toLowerCase()) {
+			case 'o': case 'z': return 12;
+			case 'f': return degreeSemis(4, scale);
+			case 'l': return degreeSemis(4, scale) - 12;
+			case 't': return degreeSemis(2, scale);
+			case 'b': return degreeSemis(6, scale) - 12;
+			case '?': return pick(r, [0, 0, 12, degreeSemis(4, scale), degreeSemis(2, scale)]);
+			default: return 0;
+		}
+	};
+	const steps: BassStep[] = Array(16).fill(null);
+	let last: BassStep = null;
+	[...grid].forEach((c, i) => {
+		if (c === '.') { last = null; return; }
+		if (c === '-') {
+			if (!last) return;
+			last.tie = true;
+			last = { note: last.note, vel: last.vel };
+			steps[i] = last;
+			return;
+		}
+		const upper = c !== c.toLowerCase();
+		const step: BassStep = { note: semis(c), vel: upper || i % 4 === 0 ? 1 : between(r, [vlo, vhi], 0.05) };
+		if (upper) step.acc = true;
+		if (c === 's' || c === 'z') step.slide = true;
+		steps[i] = step;
+		last = step;
+	});
+	// A slide or tie on the bar's last step would join the next bar's first: dropped
+	if (steps[15]) { delete steps[15]!.slide; delete steps[15]!.tie; }
+	return steps;
+}
+
+// Bass END
+
+// Drums START
+
+// A slot's sounds and its knobs' ranges
+export type DrumSlotRecipe = { sounds: readonly KitId[]; tune: Range; decay: Range; level: Range };
+export type Groove = { k: string; s: string; p: string; h: string };
+export type DrumsRecipe = {
+	kit: readonly [DrumSlotRecipe, DrumSlotRecipe, DrumSlotRecipe, DrumSlotRecipe];
+	grooves: readonly Groove[];
+};
+
+export function styleDrumKit(rc: DrumsRecipe, r: Rng): DrumKitSlot[] {
+	return rc.kit.map((s) => ({
+		sound: pick(r, s.sounds),
+		tune: clamp(Math.round(between(r, s.tune)), DRUM_RANGES.tune),
+		decay: clamp(between(r, s.decay, 0.01), DRUM_RANGES.decay),
+		level: clamp(between(r, s.level, 0.01), DRUM_RANGES.level),
+	}));
+}
+
+export function styleDrumPattern(rc: DrumsRecipe, r: Rng): DrumHit[][] {
+	const g = pick(r, rc.grooves);
+	return [g.k, g.s, g.p, g.h].map((row) => {
+		const hits: DrumHit[] = [];
+		[...(row ?? '')].forEach((c, i) => {
+			if (i >= 16) return;
+			switch (c) {
+				case 'x': case 'X': hits.push([i, 1]); break;
+				case 'h': hits.push([i, 0.7]); break;
+				case 'l': hits.push([i, 0.45]); break;
+				case 'g': hits.push([i, 0.4, { ghost: true }]); break;
+				case '2': case '3': case '4': hits.push([i, 0.6, { repeats: Number(c) }]); break;
+				case 'c': hits.push([i, 0.9, { every: '1/4' }]); break;
+				case 'e': hits.push([i, 0.8, { every: '4/4' }]); break;
+				default: break;
+			}
+		});
+		return hits;
+	});
+}
+
+// Drums END
+
+// Drift START
+
+export type DriftRecipe = {
+	chance: number;                          // that Drift plays at all (else its bars are empty)
+	sounds: readonly string[];               // DRIFT_SOUNDS ids to start from
+	cutoff?: Range;                          // Hz, log (else the sound's own)
+	more?: Partial<DriftVoice>;              // settings over the sound's
+	progression: 'random' | 'hold' | 'sway';
+};
+
+export function styleDriftSound(rc: DriftRecipe, r: Rng): DriftVoice {
+	const base = DRIFT_SOUNDS.find((s) => s.id === pick(r, rc.sounds))?.sound ?? DRIFT_SOUNDS[0].sound;
+	const v: DriftVoice = { ...base, ...rc.more };
+	if (rc.cutoff) v.cutoff = clamp(logBetween(r, rc.cutoff), DRIFT_RANGES.cutoff);
+	return v;
+}
+
+// Drift's chords: plates (0–5, the key's chord in thirds)
+const I = [0, 1, 2], III = [1, 2, 3], V = [2, 3, 4], VII = [3, 4, 5];
+export function styleDriftProgression(rc: DriftRecipe, random: () => { length: number; bars: number[][] }, r: Rng): { length: number; bars: number[][] } {
+	if (!(r() < rc.chance)) return { length: 4, bars: [[], [], [], []] };
+	if (rc.progression === 'hold') return { length: 4, bars: [I, I, [0, 1, 2, 3], I] };
+	if (rc.progression === 'sway') return { length: 4, bars: [I, pick(r, [III, VII]), I, pick(r, [V, III])] };
+	return random();
+}
+
+// Drift END
+
+// A whole recipe START
+
+export type StyleRecipe = {
+	tempo: Range;
+	swing: Range;
+	scale: KeyScale;          // the scale it was rendered in (the audition's; a question for the maintainer)
+	forms: readonly SongForm[];
+	synth: SynthRecipe;
+	synthPattern: SynthPatternRecipe;
+	bass: BassRecipe | null;  // null: Bass rests
+	drums: DrumsRecipe | null;
+	drift: DriftRecipe;
+};
+
+// A whole recipe END

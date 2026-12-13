@@ -301,8 +301,9 @@
 				<span aria-hidden="true">{{ ctx.isPlaying ? 'Stop' : 'Play' }}</span>
 			</button>
 			<button type="button" class="pv-song" aria-label="Roll a song" title="Roll a song: every machine's sound and pattern, and a song from them" @click="ctx.rollSong(); songRolls++">
-				<DiceFace :size="34" :rolls="songRolls" /><span class="pv-sw" aria-hidden="true">Roll a song</span>
+				<DiceFace :size="34" :rolls="songRolls" /><span class="pv-sw" aria-hidden="true">Roll a song<b v-if="ctx.mock64 === 'B'" class="pv-style">{{ ctx.mock64Short }}</b></span>
 			</button>
+			<StyleMock64 v-if="ctx.mock64" :variant="ctx.mock64 === 'C' ? 'A' : ctx.mock64" v-model="ctx.mock64Style" up big /><!-- MOCK64 -->
 			<div class="pv-num" role="group" aria-label="Tempo">
 				<button type="button" aria-label="Tempo −1" @click="ctx.tempo = Math.max(20, ctx.tempo - 1)">−</button>
 				<span><b>{{ ctx.tempo }}</b><small>BPM</small></span>
@@ -456,6 +457,7 @@
 
 <script setup lang="ts">
 import DiceFace from './DiceFace.vue';
+import StyleMock64 from './StyleMock64.vue'; // MOCK64
 import { ref, computed, provide, watch, onMounted, onBeforeUnmount, useSlots } from 'vue';
 import Knob from './Knob.vue';
 import DriftPhonePads from './DriftPhonePads.vue';
@@ -2407,6 +2409,7 @@ function hzText(hz: number) {
 .pv-play:active,
 .pv-song:active,
 .pv-slot:active { transform: translateY(2px); }
+.pv-style { display: block; font-size: .8em; color: var(--hw-led, #2a9d6a); } /* MOCK64 */
 /* Roll a song: the big die, its words beside it, ringed in the accent (what makes something) */
 .pv-song {
 	flex: none;
