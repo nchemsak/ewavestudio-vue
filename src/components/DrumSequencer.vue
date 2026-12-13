@@ -353,7 +353,7 @@
 				@update:pedals="(id: string, v: number) => { if (id === 'drift') drift.pedals = v; else if (id === 'drums') drums.pedals = v; else if (id === 'bass') bassLane.pedals = v; else rhythmPedals = v; }" :meter="machineLevel"
 				@toggle-fx="(id: MachineId) => { machineMix.fx[id] = !machineMix.fx[id]; }" @toggle-solo="(id: MachineId) => { machineMix.solo[id] = !machineMix.solo[id]; }"
 				@choose="(id: string) => { machine = id as any; }"
-				:slots="slotView" :currentSlot="currentSlot" :queuedSlot="queuedSlot" v-model:copyArmed="copyArmed"
+				:slots="slotView" :currentSlot="currentSlot" :queuedSlot="queuedSlot" v-model:copyArmed="copyArmed" v-model:copyEvolve="copyEvolve"
 				@choose-slot="chooseSlot"
 				:chain="chain" :repeats="chainRepeats" :chainOn="chainOn" :chainUsable="chainUsable" :chainPlaying="chainPlaying"
 				@chain-cell="setChainCell" @chain-repeat="setChainRepeat" @toggle-chain="toggleChain"
@@ -926,7 +926,8 @@ import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, cycleCel
 import { addTap, tapBpm } from '../lib/tapTempo';
 import { padHue, spectrumColour, spectrumHue } from '../lib/padColour';
 import { randomPattern } from '../lib/patterns/random';
-import { drumKind, makeSong, rollSong, songDriftFollow, songNames } from '../lib/patterns/song';
+import { drumKind, drumRoles, evolveKey, makeSong, rollSong, songDriftFollow, songNames } from '../lib/patterns/song';
+import { evolveSlot } from '../lib/patterns/parts';
 import {
 	lfoCutoffAt, lfoCutoffSwing, lfoPulseWidthAt, lfoPulseWidthRange, lfoBendAt, lfoBendRange,
 	lfoFmAmountAt, lfoFmAmountRange, lfoLevelAt, lfoLevelRange, type LfoView,
@@ -3470,8 +3471,11 @@ function runQueued() {
 // A slot clicked while playing waits for the next bar's step 1 (the bar queue, with a pulsing
 // ghost on its button), as a key does; stopped, or with Shift+click, at once. Copy, then a
 // slot: that slot gets a copy of the current pattern and becomes the current one (at once: it
-// sounds the same). Each is one undo step. A key or scale picked moves every slot.
+// sounds the same); Copy pressed twice, Evolve: a variation of it (item 63). Each is one undo
+// step. A key or scale picked moves every slot.
 const copyArmed = ref(false);
+const copyEvolve = ref(false); // Copy pressed again: Evolve (item 63)
+watch(copyArmed, (on) => { if (!on) copyEvolve.value = false; });
 
 const slotView = computed(() => SLOT_NAMES.map((name, i) => ({
 	name,
@@ -3511,7 +3515,12 @@ function chooseSlot(to: number, now = false) {
 	count('song/slot');
 }
 
+// Copy pressed twice reads Evolve (item 63): the slot clicked gets the pattern showing with six
+// small changes (evolveSlot() in parts.ts: a note moved along the scale, a hit moved, added or
+// taken away, a repeat, a bass note to its octave or fifth, a hat, a kick or a ghost snare added),
+// and is loaded at once, as a copy is
 function copySlotTo(to: number) {
+	const evolving = copyEvolve.value;
 	copyArmed.value = false;
 	const lane = synthInstrument.value;
 	if (!lane || to === currentSlot.value) return;
@@ -3519,6 +3528,14 @@ function copySlotTo(to: number) {
 	const from = currentSlot.value;
 	const slots = [...patternSlots.value];
 	slots[from] = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
+	if (evolving) {
+		const key = evolveKey(melodyUi.keyRoot, melodyUi.keyScale as KeyScale, [MIN_PAD_HZ, MAX_PAD_HZ]);
+		slots[to] = evolveSlot(slots[from]!, stepLength.value, key, drumRoles(drumSlotKinds()), Math.random);
+		patternSlots.value = slots;
+		switchToSlot(to);
+		count('song/evolve');
+		return;
+	}
 	slots[to] = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
 	patternSlots.value = slots;
 	currentSlot.value = to; // the lane already holds the copy

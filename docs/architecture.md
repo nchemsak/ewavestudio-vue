@@ -240,6 +240,9 @@ src/lib/patterns/song.ts  The Song dice: a roll (a form, a chord and an energy p
                          chain laid out as a whole song, `songLayout()`), the slots B–D made
                          from A, Drift's bars A–D and each slot's Pulse
                          (pure; see "The Song dice")
+src/lib/patterns/parts.ts  Parts that differ (item 63): the Synth's variations, the Bass's lines,
+                         the Drums' grooves, and Evolve, Copy pressed twice (pure; see "The Song
+                         dice", "Patterns A–D")
 src/lib/tapTempo.ts      The TAP cap: four taps set the tempo (pure)
 src/lib/viewClock.ts     The views' clock: everything that moves with the sound draws on it, 30
                          times a second, and not while out of sight (item 54; see "The views'
@@ -309,6 +312,8 @@ scripts/measure-performance.mjs  How hard the page works, at full speed and with
 scripts/audition-quantum/  The quantum sounds' audition page (item 36): sources, the app's renders, candidates
 scripts/audition-duck-grains/  Item 39's audition page (Duck, Fine, Drops): the app's renders, the page
 scripts/audition-drift-sounds/  Item 41's audition page (Drift's sounds): the candidates, the app's renders, the page
+scripts/audition-parts/  Item 63's audition page (parts that differ, Evolve): the variations made with
+                         parts.ts, the app's renders, the page
 .github/workflows/deploy-studio2.yml  Builds `main` and uploads it to /studio2/ (see Deploy)
 .github/workflows/checks.yml  Type check, unit tests and browser tests (every PR, every deploy)
 src/**/*.test.ts         Unit tests (Vitest; vitest.config.js)

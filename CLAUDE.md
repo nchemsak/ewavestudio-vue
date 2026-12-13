@@ -236,7 +236,8 @@ src/lib/                 Pure logic, unit-tested
   project/               snapshot.ts (settings ↔ snapshot, factory defaults), history.ts
                          (undo), testState.ts (unit tests only)
   presets/, patterns/    The Synth's sounds and patterns and their dice; patterns/slots.ts
-                         (A–D, the chain), song.ts (the Song dice), songClock.ts (the
+                         (A–D, the chain), song.ts (the Song dice), parts.ts (its parts that
+                         differ, Copy's Evolve), songClock.ts (the
                          display's clock), move.ts, velocityShapes.ts
   melody/                theory.ts, roll.ts, arp.ts (docs/melody-maker.md)
   export/                audio.ts, midi.ts, zip.ts, names.ts (docs/export.md)
@@ -403,20 +404,11 @@ on tablets), and went first: PR 177 (each view its own theme, the Simple view in
 pads framed keys). The order of 60–65 is Claude's proposal; the maintainer: "the order is fine".
 Item 60 was PR 178 (the Simple view for children: a picture for each machine, the rows' brush,
 a size cap on wide screens). Item 61 was PR 179 (the Melody Maker's screen fitted to its
-notes, its octaves named).
+notes, its octaves named). Item 63 was PR 180 (parts that differ: the Song dice's B, C and D
+each a variation of A's Synth, a new bass line and groove; Copy pressed twice is Evolve).
 
 Next, in this order:
 
-62. **The phone catches up** (the maintainer's "review the mobile version"): phone mode has no
-    patterns A–D, chain, Song dice or Roll a song; audit what else the desktop gained since
-    item 42, then mockups at the four phone sizes.
-63. **Parts that differ** (the maintainer's 1b): B, C and D made from A's material, not only A
-    moved to a chord (A's notes in a new rhythm, A's rhythm with a new line, turned over or
-    backwards, call and response, half time or filled in, displaced; a new bass line and drum
-    groove), and **Evolve into a slot** by Copy (a variation of the pattern showing). An
-    audition page first. docs/plan.md's Maybe "Evolve" (a change at each bar line) stays a
-    Maybe; PR 34's dropped "arrangement variations" were the DAW's job, these are the song's
-    parts.
 64. **Styles for Roll a song** (the maintainer's 1): a Style stepper, Any (today's) and about
     eleven groups from the maintainer's list (ambient, synthwave, house, techno, trance, drum and
     bass, IDM and glitch, synth-pop and hyperpop, trap and witch house, lo-fi hip-hop and trip
@@ -427,6 +419,10 @@ Next, in this order:
     (repeat), maybe a tape stop, in time; each machine's Pedals decides. Not the turned-down
     slicer (a live input); near the Maybe "Horizon". An audition page first; a name that isn't
     Particle or Quantum.
+62. **The phone catches up** (the maintainer's "review the mobile version"): phone mode has no
+    patterns A–D, chain, Song dice or Roll a song; audit what else the desktop gained since
+    item 42, then mockups at the four phone sizes. Moved here after PR 179 (the maintainer:
+    "skip The phone catches up for now and come back to it later", just before 57).
 57. **A quick tour, if time**: five steps (Play, roll a song, a pad, a sound, export), lighting
     one control at a time, built on the Generate hint. The ten lessons come in v3 (they need the
     final layout, and a kids edition would rewrite them).

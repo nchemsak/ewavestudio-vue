@@ -410,7 +410,8 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
     `dice/synth_sound`, `dice/synth_pattern`, `dice/bass_sound`, `dice/bass_pattern`,
     `dice/drums_kit`, `dice/drums_pattern`, `dice/drift_sound`, `dice/drift_chords`
   - `preset/…`: the same eight names, for a preset picked from a list or stepped to
-  - `song/slot` (a pattern switched), `song/copy`, `song/chain`
+  - `song/slot` (a pattern switched), `song/copy`, `song/evolve` (Copy pressed twice, PR 180),
+    `song/chain`
   - `export/opened` (the dialog), `export/mix`, `export/stems`, `export/midi`,
     `export/one_shot`, `export/song` (the whole chain), `export/take` (Record a take)
   - `share/made`, `share/opened`

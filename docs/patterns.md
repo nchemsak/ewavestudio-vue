@@ -38,8 +38,22 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   applies it, undo drops it; the slot playing clicked again drops a waiting one.
 - **Copy**: lit while down, the caption reads "Copy A to" and the other slots are outlined;
   the next slot clicked gets a copy of the current pattern and becomes the current one, at once
-  even while playing (it sounds the same). Esc, Copy again or a click anywhere but the slots
-  puts it back up; File → New too.
+  even while playing (it sounds the same). Esc, a click anywhere but the slots or File → New
+  puts it back up; until PR 180 Copy again did too.
+- **Evolve** (PR 180, the plan's item 63): **Copy pressed again while down reads Evolve**
+  (the caption "Evolve A to", the slots' titles "Evolve to B"); the slot clicked then gets **a
+  variation of the pattern showing**, six small changes spread over the machines with something
+  on (`evolveSlot()` in `src/lib/patterns/parts.ts`: a Synth note a step or two of the scale
+  away, a hit moved a step, a softer hit added two steps after one, a hit taken away, a repeat;
+  a Bass note to its octave or fifth, a note added on an off-beat; a hat on a sixteenth, a kick,
+  a ghost snare; never the first hit), in the key's own scale (`evolveKey()`), and is loaded at
+  once, as a copy is. A third press, Esc or a click elsewhere puts Copy back up. Drift's Pulse,
+  and a machine with nothing on, are copied as they are. One undo step. The cap is 60 px wide
+  either way (`min-width`), so the row doesn't move when it reads Evolve; at 820 px the slots'
+  caps are 26 px (31 before). Picked from the audition page's Evolve clips (1, 3 and 6
+  changes: the maintainer's pick, 6) and two mockups (an Evolve cap beside Copy squeezed the
+  slots to 15 px at 820 px). The Maybe "Evolve" (a change at each bar line, docs/plan.md) stays
+  a Maybe.
 - **A key or scale picked moves every slot** (`mapOtherSlots()` beside the lane's move in
   `moveToKey()` and `onScaleChosen()`): the key is the project's. Pattern Tools' octave arrows,
   Move, Humanize, Generate and the pattern presets change the current slot only.
@@ -86,13 +100,17 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - The rail's screens may shrink to 32 px (44 until PR 110) and its gaps are 8 px (10), so with the
   chain's row it's still as tall as the transport card at 1024 px; at 1600 px it's the size it
   was; at 390 px, on top, it's 220 px (170 before PR 109).
-- Counted (see "Analytics"): `song/slot`, `song/copy`, `song/chain` (until item 56 the Google
-  Analytics events `pattern_slot`, `pattern_copy` and `pattern_chain`, with their details).
+- Counted (see "Analytics"): `song/slot`, `song/copy`, `song/evolve`, `song/chain` (until
+  item 56 the Google Analytics events `pattern_slot`, `pattern_copy` and `pattern_chain`, with
+  their details).
 - Browser tests: slots keep their own patterns, Copy, a key moving every slot, the project file,
   undo, import (and an older project), File → New; while playing, a slot waiting for the bar
   (changing just before its step 1), Shift+click and Stop; the chain (cells, the switch, playing
   a bar each from the first cell, no unsaved dot while it plays, a slot picked by hand turning it
-  off, a cell as an undo step, saved, File → New).
+  off, a cell as an undo step, saved, File → New); Evolve (Copy pressed twice, three times, Esc,
+  the cap's width, the slot a variation and the one showing, A as it was, one undo step). Unit
+  tests: `evolveSlot()` (six changes, Drift's Pulse and an empty machine as they were) and
+  `evolve()` (1 to 6 changes, A untouched) in `parts.test.ts`.
 
 ## Longer songs
 - Item 53 (the maintainer's 4 in the December plan; option A of two mockups, PR 172). **The chain
@@ -240,7 +258,39 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   - **fill** (on the bar's last beat): the snare in sixteenths getting louder (its last doubled),
     or two snares and two toms (a Tom, Conga or Wood slot's).
   The Drums rows are found by their slots' sounds (`drumKind()`: kicks, snares, percussion,
-  hats, the open hat, cymbals), else by position (kick 1, snare 2, hat 4).
+  hats, the open hat, cymbals), else by position (kick 1, snare 2, hat 4; `drumRoles()`).
+- **Parts that differ** (PR 180, the plan's item 63, the maintainer's 1b: "B, C and D made from
+  A's material, not only A moved to a chord"). Until PR 180 B, C and D were A moved to their
+  chords with an energy; now each **full** slot but A (main, answer or lift: not a breakdown or
+  a build) also gets **its own variation of A's Synth**, and one of them **a new bass line**,
+  another **a new groove** (`partsThatDiffer()` at the end of `rollSong()`: `SongPart`'s
+  `vary`, `bassLine`, `groove` and `seed`; the functions in `src/lib/patterns/parts.ts`, pure).
+  Each works on the slot after it is moved to its chord, before its energy, in the key's own
+  scale (the Melody Maker's, else `harmonyScale()`) with the part's chord (`partKeyOf()`):
+  - **The Synth** (`varySynth()`, each full slot a different one, picked at random from those of
+    `SONG_VARIATIONS` not used yet; every step's settings move with its note): **a new line** (A's rhythm,
+    steps of the scale, the strong beats on the chord, ending on its root), **call and
+    response** (the first half as A, the second a line falling from the chord's 3rd or 5th to
+    its root), **a new rhythm** (A's notes in one of a few rhythms about as busy, the one most
+    unlike A's), **filled in** (a softer pickup a step of the scale before a hit after a gap,
+    and a hit repeated), **half time** (the first half stretched over the bar), **displaced**
+    (the bar two or three steps later, whichever is less like A), **turned over** (each note as
+    far below the first as it was above it, along the scale), **backwards** (step i at n − i, the
+    downbeat kept). A variation that leaves the notes as they were (turned over or backwards on a
+    one-note pattern) gives way to the next (`varied()`).
+  - **The Bass** (`bassLine()`, one full slot): **octaves** (eighths, root and octave), **a
+    walk** (root, 3rd, 5th, 6th, 5th), **3-3-2** (the tresillo, its first accented) or **the
+    off-beats**, from the chord's root nearest A's first note.
+  - **The Drums** (`groove()`, another full slot, if there is one): **half time** (the snare on
+    beat 3 alone, eighth hats), **busy hats** (sixteenths, accented on the beat, an open hat on
+    the last off-beat) or **toms** (a tom figure on a Tom, Conga or Wood slot; without one, half
+    time). The kick, snare and hats are written fresh, the other rows kept.
+  Picked by ear from the audition page (the maintainer kept all eight Synth variations and the
+  four bass lines; of five grooves, Breakbeat and Four on the floor were dropped: `GROOVES`
+  still has them, for `scripts/audition-parts/`). With `Math.random` 0 (the browser test's Four
+  chords) B is a new line with octaves in the bass, C call and response with half-time drums,
+  D a new rhythm. `rollSong(…, Math.random)` draws them last, so the forms, chords and energies
+  of a seed are as they were.
 - **Drift** (its bars are the project's, not a slot's): while it holds a chord, its bars become
   **A–D, following the patterns** (item 53, `songDriftFollow()`: `follow` on, 4 bars), each
   pattern's chord as its plates can hold it (`chordPlates()`: the plates whose notes are in the
@@ -268,10 +318,13 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - Unit tests (`song.test.ts`: notes moved along the scale, the chords' names and plates, 2000
   rolls (every form, only its mode's; a build only in the chain's last cell), borrowed and
   coloured chords' names and moves, a push, lush only while Drift holds a chord, each energy, a fill, empty machines, pads kept in range over 200 rolls;
-  since item 53 every roll's song 40–56 bars, ending as its loop, and the layouts above). A browser test:
+  since item 53 every roll's song 40–56 bars, ending as its loop, and the layouts above; since
+  PR 180 the parts that differ over 1000 rolls, the roll of 0's, a variation giving way, only the
+  full slots, toms without a tom; `parts.test.ts` each variation, bass line and groove). A browser test:
   an empty pattern rolled (every slot filled, the chain on, the caption, the status with 40–56
   bars), one undo step back to nothing; a known Four chords roll (`Math.random` 0) in the
-  project file (the Synth and Bass moved, D's fill, Drift's bars A–D following, the 44-bar
+  project file (the Synth and Bass moved, B's new line and octaves, C's half time, D's new
+  rhythm and fill, Drift's bars A–D following, the 44-bar
   chain and its ×N); playing (cell 1 set to ×1: Drift's chord with each cell); rolled while
   playing (from A, not the B showing; A's ×4 back, still A in the song's bar 2) and Play again.
   Exports measured by hand while building it (not a test): a Build & drop's breakdown about
@@ -518,7 +571,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - **Pattern slots** (PR 109) wait too (kind `'slot'`, `queuedSlot`), and the chain (PR 110)
   switches slots at the same moment (`chainBar()`, just before `runQueued()`): see
   "Patterns A–D".
-- Not waiting for the bar: a scale picked, Generate, Pattern Tools, patterns, sounds, Copy.
+- Not waiting for the bar: a scale picked, Generate, Pattern Tools, patterns, sounds, Copy (and
+  Evolve, since PR 180).
 - A browser test plays bars and checks the key changes just before the next bar's step 1 (not
   during the bar, no audition note), its ghost and caption, Shift+click, Undo and Stop, and
   that a pattern changes at once while playing.

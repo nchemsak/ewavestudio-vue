@@ -27,6 +27,11 @@
 //   note, the Synth every other note, softer, on a softer wave) or a build (a snare roll getting
 //   louder, the bass in eighths on the root, the Synth's hits getting louder: with Filter's VEL
 //   switch on, its filter opens as it goes). A fill takes the bar's last beat.
+// - Parts that differ (item 63, the maintainer's picks after its audition): every full slot but
+//   A (as A, an answer or a lift) is made from A's material, not only moved: its Synth varied (A's
+//   notes in a new rhythm, A's rhythm with a new line, turned over, backwards, call and response,
+//   half time, filled in or displaced; each slot a different one), one of them a new bass line,
+//   another a new groove (half time, busy hats or toms). src/lib/patterns/parts.ts.
 // - A machine with nothing on in A stays empty.
 // Drift's bars aren't a slot's: songDriftFollow() gives its bars 1–4 the chords of A–D, as
 // Drift's plates can hold them (IV and vi, which the plates can't spell, as the notes they
@@ -39,6 +44,8 @@ import { BASS_MAX_HZ, BASS_MIN_HZ } from '../../audio/bass';
 import { copyDrumRow, drumRow, type DrumRow, type KitId } from '../../audio/drums';
 import { CHAIN_LENGTH, SLOT_COUNT, bassOf, chainLength, chainText, driftOf, driftTrackFrom, drumRowsOf, drumsTrackFrom, emptyChain, emptyRepeats, rhythmOf, type BassTrack, type Chain, type DriftPulse, type PatternSlot, type PatternTrack, type RhythmTrack } from './slots';
 import type { Rng } from './random';
+import { BASS_LINES, bassLine, groove, partKey, varySynth, type BassLine, type DrumRoles, type Groove, type PartKey, type SynthVariation } from './parts';
+import { seededRandom } from '../random';
 
 const mod = (n: number, m: number) => ((n % m) + m) % m;
 const pick = <T,>(r: Rng, list: readonly T[]) => list[Math.min(list.length - 1, Math.floor(r() * list.length))];
@@ -87,6 +94,12 @@ export type SongPart = {
 	// (intervals above its root: [0, 4, 7] a major triad). `degree` is then only the nearest
 	shift?: number;
 	quality?: number[];
+	// Parts that differ (item 63): the Synth's pattern varied, a new bass line, a new groove, and
+	// the random numbers the variations draw from (rollSong() sets them on the full slots but A)
+	vary?: SynthVariation;
+	bassLine?: BassLine;
+	groove?: Groove;
+	seed?: number;
 };
 
 /** A roll: its form and parts; `loop`, the form once round (4 or 8 cells, a bar each); and the
@@ -215,7 +228,35 @@ export function rollSong(scale: KeyScale, r: Rng = Math.random, opts: { drifting
 	// Lush: with Drift holding a chord, sometimes every chord coloured (maj9, m11, a V's sus4...)
 	const lush = !!opts.drifting && chance(0.4);
 	if (lush) parts = parts.map((p) => (p.shift != null || p.color ? p : { ...p, color: lushColor(p, harmonyScale(scale), r) }));
+	parts = partsThatDiffer(parts, r);
 	return { form, minor, parts, loop: chain, ...songLayout(chain, parts), ...(lush ? { lush } : {}) };
+}
+
+// Parts that differ (item 63): the maintainer kept all eight Synth variations, the four bass
+// lines and three of the five grooves (Breakbeat and Four on the floor out). Every full slot but
+// A gets a variation, each a different one (a roll of 0 takes them in this order: A new line
+// keeps A's rhythm and first note, so the browser test's known roll still reads as it did); one
+// of them a new bass line, another a new groove
+export const SONG_VARIATIONS: readonly SynthVariation[] = ['line', 'response', 'rhythm', 'filled', 'half', 'displaced', 'over', 'backwards'];
+export const SONG_GROOVES: readonly Groove[] = ['half', 'busy', 'toms'];
+const FULL: readonly Energy[] = ['main', 'answer', 'lift'];
+function partsThatDiffer(parts: SongPart[], r: Rng): SongPart[] {
+	const out = parts.map((p) => ({ ...p }));
+	const full = out.flatMap((p, s) => (s > 0 && FULL.includes(p.energy) ? [s] : []));
+	const left = [...SONG_VARIATIONS];
+	for (const s of full) {
+		const v = pick(r, left);
+		left.splice(left.indexOf(v), 1);
+		out[s].vary = v;
+		out[s].seed = Math.floor(r() * 2 ** 31);
+	}
+	if (full.length) {
+		const b = pick(r, full);
+		out[b].bassLine = pick(r, BASS_LINES);
+		const rest = full.filter((s) => s !== b);
+		if (rest.length) out[pick(r, rest)].groove = pick(r, SONG_GROOVES);
+	}
+	return out;
 }
 
 // The song (item 53): the form round several times, a chord held 4 bars, then 4 again, then 2,
@@ -419,7 +460,7 @@ function rhythmPart(a: RhythmTrack, p: SongPart, ctx: SongContext): RhythmTrack 
 	const rootPc = NOTE_TO_SEMITONE[ctx.root] ?? 9;
 	const [min, max] = ctx.padRange;
 	const n = a.steps.length;
-	const t: RhythmTrack = {
+	let t: RhythmTrack = {
 		...a, steps: [...a.steps], velocities: [...a.velocities], ratchets: [...a.ratchets], repeatNotes: [...a.repeatNotes],
 		accents: [...(a.accents ?? a.steps.map(() => false))], slides: [...(a.slides ?? a.steps.map(() => false))],
 		pitches: movePart(a.pitches, p, rootPc, steps, min, max),
@@ -427,6 +468,8 @@ function rhythmPart(a: RhythmTrack, p: SongPart, ctx: SongContext): RhythmTrack 
 		...(a.noise ? { noise: [...a.noise] } : {}),
 	};
 	if (!t.steps.some(Boolean)) return t;
+	// Parts that differ (item 63): A's material varied, before the energy
+	if (p.vary) t = varied(t, p, partKeyOf(p, ctx, [min, max]));
 	const lit = () => t.steps.flatMap((on, i) => (on ? [i] : []));
 	if (p.energy === 'answer') {
 		// The second half answers the first: its rhythm (the first half's, if it has none), a step
@@ -464,12 +507,14 @@ function bassPart(a: BassTrack, p: SongPart, ctx: SongContext): BassTrack {
 	const rootPc = NOTE_TO_SEMITONE[ctx.root] ?? 9;
 	const [min, max] = ctx.bassRange ?? [BASS_MIN_HZ, BASS_MAX_HZ];
 	const n = a.steps.length;
-	const t: BassTrack = {
+	let t: BassTrack = {
 		machine: 'bass', steps: [...a.steps], velocities: [...a.velocities], accents: [...a.accents], slides: [...a.slides], ties: [...a.ties],
 		pitches: movePart(a.pitches, p, rootPc, steps, min, max),
 	};
 	const first = a.steps.findIndex(Boolean);
 	if (first < 0) return t;
+	// A new bass line (item 63), on the full slots
+	if (p.bassLine && FULL.includes(p.energy)) t = bassLine(t, p.bassLine, partKeyOf(p, ctx, [min, max]), [min, max]);
 	// The chord's root nearest A's first note
 	const root = nearestPcHz(partPcs(p, ctx.root, ctx.scale)[0], a.pitches[first], min, max);
 	const plain = (on: (i: number) => boolean, vel: (i: number) => number, tie = false): BassTrack => ({
@@ -491,15 +536,25 @@ function bassPart(a: BassTrack, p: SongPart, ctx: SongContext): BassTrack {
 	return t;
 }
 
+/** Which Drums slot is the kick, the snare, the hats... by their sounds (else by position: the
+ * kick 1, the snare 2, the hats 4) */
+export function drumRoles(kinds: readonly (DrumKind | null)[]): DrumRoles & { crash: number | null } {
+	const find = (k: DrumKind, fallback: number | null) => { const i = kinds.indexOf(k); return i >= 0 ? i : fallback; };
+	const hat = find('hat', 3)!;
+	return {
+		kick: find('kick', 0)!, snare: find('snare', 1)!, hat, open: kinds.findIndex((k, i) => k === 'open' && i !== hat),
+		perc: find('perc', null), crash: find('crash', null),
+	};
+}
+
 function drumsPart(a: DrumRow[], p: SongPart, ctx: SongContext): DrumRow[] {
 	const n = ctx.n;
-	const rows = a.map(copyDrumRow);
+	let rows = a.map(copyDrumRow);
 	if (!rows.some((r) => r.steps.some(Boolean))) return rows;
-	const kinds = ctx.drumKinds;
-	const find = (k: DrumKind, fallback: number | null) => { const i = kinds.indexOf(k); return i >= 0 ? i : fallback; };
-	const kick = find('kick', 0)!, snare = find('snare', 1)!, hat = find('hat', 3)!;
-	const open = kinds.findIndex((k, i) => k === 'open' && i !== hat);
-	const crash = find('crash', null), perc = find('perc', null);
+	const roles = drumRoles(ctx.drumKinds);
+	const { kick, snare, hat, open, crash, perc } = roles;
+	// A new groove (item 63), on the full slots; toms without a Tom, Conga or Wood slot: half time
+	if (p.groove && FULL.includes(p.energy)) rows = groove(rows, p.groove === 'toms' && (perc == null || perc === snare || perc === kick) ? 'half' : p.groove, roles, n);
 	const empty = () => drumRow(n);
 	// A step set plainly (no variations)
 	const set = (row: number, i: number, vel: number, repeats = 1) => {
@@ -543,6 +598,29 @@ function drumsPart(a: DrumRow[], p: SongPart, ctx: SongContext): DrumRow[] {
 		}
 	}
 	return rows;
+}
+
+/** What a part's variations play in: the key's own scale (a pentatonic one's five notes), the
+ * part's chord, the range */
+function partKeyOf(p: SongPart, ctx: SongContext, range: [number, number]): PartKey {
+	const own = ctx.scale !== 'none' && SCALES[ctx.scale] ? SCALES[ctx.scale] : harmonyScale(ctx.scale);
+	return partKey(ctx.root, own, partPcs(p, ctx.root, ctx.scale), range[0], range[1]);
+}
+
+/** The key a pattern evolves in (Copy pressed twice, item 63): the key's own scale, its I chord */
+export function evolveKey(root: string, scale: KeyScale, range: [number, number]): PartKey {
+	return partKeyOf({ degree: 0 } as SongPart, { root, scale } as SongContext, range);
+}
+
+/** The Synth's pattern varied as the part says; if that leaves its notes as they were (turned over
+ * or backwards, on a pattern of one note), the next variation that doesn't */
+function varied(t: RhythmTrack, p: SongPart, key: PartKey): RhythmTrack {
+	const same = (x: RhythmTrack) => x.steps.every((on, i) => on === t.steps[i] && (!on || (Math.abs(x.pitches[i] - t.pitches[i]) < 1e-6 && x.ratchets[i] === t.ratchets[i])));
+	for (const v of [p.vary!, ...SONG_VARIATIONS.filter((x) => x !== p.vary)]) {
+		const x = varySynth(t, v, key, seededRandom(p.seed ?? 0));
+		if (!same(x)) return x;
+	}
+	return t;
 }
 
 /**
