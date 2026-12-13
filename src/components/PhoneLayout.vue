@@ -2433,7 +2433,7 @@ function hzText(hz: number) {
 	display: inline-flex;
 	align-items: center;
 	gap: var(--sp-2);
-	padding: 0 var(--sp-3) 0 var(--sp-2);
+	padding: 0 var(--sp-2);
 	border: 0;
 	border-radius: var(--r-2) 0 0 var(--r-2);
 	background: none;
@@ -2445,7 +2445,7 @@ function hzText(hz: number) {
 }
 .pv-style { display: block; margin-top: 2px; font-size: .8em; color: var(--c-led); }
 .pv-style-btn {
-	width: 34px;
+	width: 30px;
 	border-radius: 0 var(--r-2) var(--r-2) 0;
 	box-shadow: inset 1.5px 0 0 color-mix(in oklab, var(--c-text) 16%, transparent);
 }
@@ -2482,12 +2482,17 @@ function hzText(hz: number) {
 .pv-chain .pv-cells i { height: 21px; display: flex; align-items: baseline; justify-content: center; line-height: 21px; font-size: var(--fs-1); }
 .pv-chain .pv-cells i sub { font-size: 8px; vertical-align: baseline; opacity: .75; }
 
-/* Short of room along the bottom (a tablet under about 1150 px wide): Roll a song its die, then
-   the patterns and the song without their captions, so the song's cells stay readable */
+/* Short of room along the bottom (a tablet under about 1150 px wide): Play narrower (since the
+   style's ▾ joined Roll a song, item 64), Roll a song its die, then the patterns and the song
+   without their captions, so the song's cells stay readable (16 px or more) */
 @media (orientation: landscape) {
+	@container pv-foot (max-width: 1160px) {
+		.pv-play { padding: 0 var(--sp-4) 0 var(--sp-3); }
+	}
 	@container pv-foot (max-width: 1120px) {
 		.pv-sw { display: none; }
 		.pv-song { padding: 0 var(--sp-2); }
+		.pv-play { padding: 0 var(--sp-3); }
 	}
 	@container pv-foot (max-width: 1040px) {
 		.pv-slots .pv-cap,

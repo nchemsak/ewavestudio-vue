@@ -121,7 +121,10 @@ files.
     tap while playing waits for the bar, as the rail's) and the song's chain (its eight cells,
     the one playing lit; "Song: A A B C" or "Song off" to a screen reader; since item 53 its 16
     cells in two rows, each with its ×N, the song's bar of its bars under "Song", and "Song:
-    A×4 B×4 …, 44 bars": see "Longer songs"). Under 1040 px the two captions go.
+    A×4 B×4 …, 44 bars": see "Longer songs"). Under 1040 px the two captions go. Since item 64
+    Roll a song's key holds its style's ▾ (30 px, past a groove: see "Styles"); to keep the
+    song's cells 16 px or more, Play's padding narrows where the bar is 1160 px or less (28 px
+    in all, from 40) and 1120 px or less (24 px), and the key's words have 8 px after them.
 - **Upright** (`orientation: portrait`): "top" / "rack" / "pages" / "foot". The tabs in a row of
   their own; the machines in a row of four, 136 px tall for their pictures (98 before item 60);
   the pads over the column (the strip and the steppers on the left; the knobs in a row of four,
