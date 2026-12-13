@@ -2482,12 +2482,15 @@ function hzText(hz: number) {
 .pv-chain .pv-cells i { height: 21px; display: flex; align-items: baseline; justify-content: center; line-height: 21px; font-size: var(--fs-1); }
 .pv-chain .pv-cells i sub { font-size: 8px; vertical-align: baseline; opacity: .75; }
 
-/* Short of room along the bottom (a tablet under about 1150 px wide): Play narrower (since the
-   style's ▾ joined Roll a song, item 64), Roll a song its die, then the patterns and the song
-   without their captions, so the song's cells stay readable (16 px or more) */
+/* Short of room along the bottom (a tablet under about 1150 px wide): Play and the tempo and
+   swing narrower (since the style's ▾ joined Roll a song, item 64), Roll a song its die, then the
+   patterns and the song without their captions, so the song's cells stay readable (16 px or more,
+   with a few to spare: CI's Chromium sets the words a little wider) */
 @media (orientation: landscape) {
 	@container pv-foot (max-width: 1160px) {
 		.pv-play { padding: 0 var(--sp-4) 0 var(--sp-3); }
+		/* Tempo's and swing's words are about 40 px: 44 still keeps "300" and "Swing" from moving */
+		.pv-num span { min-width: 44px; }
 	}
 	@container pv-foot (max-width: 1120px) {
 		.pv-sw { display: none; }
