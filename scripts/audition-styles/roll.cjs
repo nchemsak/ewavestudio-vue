@@ -1,9 +1,11 @@
-// Item 64's audition, the rolls (the app built with the temporary ?style= switch and served by
-// `npx vite preview --port 4190`; run with NODE_PATH set to where playwright is):
+// Item 64's audition, the rolls (the app built and served by `npx vite preview --port 4190`; run
+// with NODE_PATH set to where playwright is):
 // node roll.cjs OUT_DIR SEED [FLAVOUR_ID...]
-// Each flavour (all of styles.ts's when none is named): a fresh page at ?style=<id>, Math.random
-// seeded, a project in the flavour's scale opened, Roll a song clicked, the project saved with
-// File → Export file as OUT_DIR/proj/<id>.json; OUT_DIR/clips.json lists them.
+// Each flavour (all of flavours.json's when none is named): a fresh page, Math.random seeded, a
+// fresh project opened in the flavour's style, and Roll a song clicked until it rolls that
+// flavour (the project's patterns.styleFlavor; a style rolls one of its flavours at random); the
+// project saved with File → Export file as OUT_DIR/proj/<id>.json; OUT_DIR/clips.json lists them.
+// (The audition page itself was rolled with a temporary ?style=<id> switch, on item 64's branch.)
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -46,19 +48,23 @@ async function save(p, to) {
 			let a = Number(s) >>> 0; // mulberry32
 			Math.random = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 		}, seed);
-		await p.goto(`http://localhost:4190/studio2/?style=${f.id}`);
+		await p.goto('http://localhost:4190/studio2/');
 		await p.waitForTimeout(1500);
 		const proj = JSON.parse(JSON.stringify(fresh));
-		proj.data.melody = { ...(proj.data.melody ?? {}), keyScale: f.scale };
+		proj.data.patterns = { ...(proj.data.patterns ?? {}), style: f.style, styleFlavor: '' };
 		await p.locator('input[type="file"][accept="application/json"]').setInputFiles({
 			name: f.id + '.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(proj)),
 		});
 		await p.waitForTimeout(1000);
-		await p.getByRole('button', { name: 'Roll a song' }).first().click();
-		await p.waitForTimeout(900);
 		const to = path.join(OUT, 'proj', f.id + '.json');
-		await save(p, to);
-		const got = JSON.parse(fs.readFileSync(to, 'utf8')).data;
+		let got = null;
+		for (let tries = 0; tries < 40 && got?.patterns?.styleFlavor !== f.id; tries++) {
+			await p.getByRole('button', { name: 'Roll a song', exact: true }).first().click();
+			await p.waitForTimeout(900);
+			await save(p, to);
+			got = JSON.parse(fs.readFileSync(to, 'utf8')).data;
+		}
+		if (got?.patterns?.styleFlavor !== f.id) throw new Error(`${f.id}: not rolled in 40 tries`);
 		console.log(f.id, 'seed', seed, 'tempo', got.tempo ?? got.ui?.tempo, 'scale', got.melody?.keyScale);
 		await ctx.close();
 	}

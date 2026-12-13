@@ -121,7 +121,9 @@ src/components/
                          spectrogram (monitorViews.ts), a row per machine (see "The machine rail"),
                          and from 1200 px Play and REC under the chain (its `transport` slot)
   TransportKeys.vue      Play, REC and Roll a song, rubber keys: long in the rail from 1200 px, in
-                         the transport card under it (see "Play and REC, Record a take")
+                         the transport card under it (see "Play and REC, Record a take"); Roll a
+                         song's key holds its style's ▾
+  StylePicker.vue        The style's ▾ joined to Roll a song, and its list (item 64; see "Styles")
   NoteBadge.vue          The note playing (or Drift's chord) in the Melody Maker screen's corner
   WaveButton.vue, WaveIcon.vue  A wave's big tile (Waveforms panel) and small line icon (pads)
   RandomWaveTile.vue     The Waveforms card's Random: a tall tile that rolls the pads' waves and
@@ -243,6 +245,10 @@ src/lib/patterns/song.ts  The Song dice: a roll (a form, a chord and an energy p
 src/lib/patterns/parts.ts  Parts that differ (item 63): the Synth's variations, the Bass's lines,
                          the Drums' grooves, and Evolve, Copy pressed twice (pure; see "The Song
                          dice", "Patterns A–D")
+src/lib/styles/          Roll a song's styles (item 64; see "Styles"): styles.ts (the names, the
+                         saved values' checks, `loadRecipes()`), recipes.ts (each flavour's
+                         recipe and trim, the flavour a die uses; a chunk of its own), roll.ts
+                         (a recipe and what rolls in it: sounds, patterns, kits, chords) (pure)
 src/lib/tapTempo.ts      The TAP cap: four taps set the tempo (pure)
 src/lib/viewClock.ts     The views' clock: everything that moves with the sound draws on it, 30
                          times a second, and not while out of sight (item 54; see "The views'
@@ -314,6 +320,9 @@ scripts/audition-duck-grains/  Item 39's audition page (Duck, Fine, Drops): the 
 scripts/audition-drift-sounds/  Item 41's audition page (Drift's sounds): the candidates, the app's renders, the page
 scripts/audition-parts/  Item 63's audition page (parts that differ, Evolve): the variations made with
                          parts.ts, the app's renders, the page
+scripts/audition-styles/  Item 64's audition page (the styles' flavours): songs rolled in the app,
+                         cut and rendered by it, the page; levels.py and trim.py, how the
+                         flavours' trims were measured and checked
 .github/workflows/deploy-studio2.yml  Builds `main` and uploads it to /studio2/ (see Deploy)
 .github/workflows/checks.yml  Type check, unit tests and browser tests (every PR, every deploy)
 src/**/*.test.ts         Unit tests (Vitest; vitest.config.js)

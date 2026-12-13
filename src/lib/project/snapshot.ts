@@ -37,6 +37,7 @@ import { applyDrums, drumsSnapshot, resetDrums, type Drums } from '../machines/d
 import { fitDrumRow } from '../../audio/drums';
 import { applyDrift, driftSnapshot, resetDrift, type Drift } from '../machines/drift';
 import { applyMix, mixSnapshot, resetMix, type MachineMix } from '../machines/mix';
+import { ANY_STYLE, flavorIdFrom, styleIdFrom } from '../styles/styles';
 export type { Wave };
 
 // The synth lane, 'synth-voice' (the Rhythm machine's pattern as it's being edited). Saved as
@@ -118,7 +119,10 @@ export type ProjectState = {
 	// from the lane when another slot is picked and when a snapshot is built.
 	// The chain (PR 110): eight cells, each a slot or null, and whether playing follows it; since
 	// item 53 sixteen, each repeated ×1, ×2, ×4 or ×8 (`repeats`)
-	patterns: { slots: Ref<Slots>; current: Ref<number>; chain: Ref<Chain>; chainOn: Ref<boolean>; repeats: Ref<number[]> };
+	// The style (item 64, src/lib/styles/styles.ts): its id ('any' for none) and the flavour last
+	// rolled in it ('' for none), which the machines' dice keep to
+	patterns: { slots: Ref<Slots>; current: Ref<number>; chain: Ref<Chain>; chainOn: Ref<boolean>; repeats: Ref<number[]>;
+		style: Ref<string>; styleFlavor: Ref<string> };
 	// The Bass machine (src/lib/machines/bass.ts): its sound, and its lane (the current slot's
 	// Bass track as it's being edited, with the machine's mute and level), reactive
 	bass: { sound: BassSettings; lane: BassLane };
@@ -228,6 +232,8 @@ function byName(st: ProjectState) {
 		chain: st.patterns.chain,
 		chainOn: st.patterns.chainOn,
 		chainRepeats: st.patterns.repeats,
+		style: st.patterns.style,
+		styleFlavor: st.patterns.styleFlavor,
 		melodyUi: st.melody,
 		selectedWaveform: st.selectedWaveform,
 	};
@@ -252,7 +258,7 @@ export function buildSnapshot(st: ProjectState) {
 		driveEnabled, driveType, driveAmount, driveTone, driveMix, driveCrush,
 		reverbEnabled, reverbMix, reverbDecay, reverbTone, reverbReverse, reverbSwell,
 		tapeEnabled, tapeAge, tapeWobble, tapeMode, tapePhone,
-		instruments, patternSlots, currentSlot, chain, chainOn, chainRepeats, melodyUi, selectedWaveform,
+		instruments, patternSlots, currentSlot, chain, chainOn, chainRepeats, style, styleFlavor, melodyUi, selectedWaveform,
 	} = byName(st);
 
 	return {
@@ -406,6 +412,9 @@ export function buildSnapshot(st: ProjectState) {
 			chainOn: chainOn.value,
 			// Each cell's repeats (item 53): ×1, ×2, ×4 or ×8
 			chainRepeats: [...chainRepeats.value],
+			// The style the dice roll in (item 64), and its flavour last rolled
+			style: style.value,
+			styleFlavor: styleFlavor.value,
 		},
 
 		// The Bass machine: its sound, mute and level, and its lane (the current slot's Bass track)
@@ -467,7 +476,7 @@ export function applySnapshot(st: ProjectState, s: any) {
 		driveEnabled, driveType, driveAmount, driveTone, driveMix, driveCrush,
 		reverbEnabled, reverbMix, reverbDecay, reverbTone, reverbReverse, reverbSwell,
 		tapeEnabled, tapeAge, tapeWobble, tapeMode, tapePhone,
-		instruments, patternSlots, currentSlot, chain, chainOn, chainRepeats, melodyUi, selectedWaveform,
+		instruments, patternSlots, currentSlot, chain, chainOn, chainRepeats, style, styleFlavor, melodyUi, selectedWaveform,
 	} = byName(st);
 
 	if (!s || typeof s !== 'object') return;
@@ -783,12 +792,17 @@ export function applySnapshot(st: ProjectState, s: any) {
 		chainOn.value = s.patterns.chainOn === true;
 		// Its repeats (item 53): a project from before them, every cell ×1 (its 8 cells the first 8)
 		chainRepeats.value = repeatsFrom(s.patterns.chainRepeats);
+		// The style (item 64): a project from before styles, or with one no longer offered, Any
+		style.value = styleIdFrom(s.patterns.style);
+		styleFlavor.value = flavorIdFrom(s.patterns.styleFlavor, style.value);
 	} else if (Array.isArray(s.instruments) && s.instruments.length) {
 		patternSlots.value = emptySlots();
 		currentSlot.value = 0;
 		chain.value = emptyChain();
 		chainOn.value = false;
 		chainRepeats.value = emptyRepeats();
+		style.value = ANY_STYLE;
+		styleFlavor.value = '';
 	}
 
 	if (typeof s.selectedWaveform === 'string') selectedWaveform.value = s.selectedWaveform as any;
@@ -846,7 +860,7 @@ export function resetToFactoryDefaults(st: ProjectState) {
 		volume, tempo, swing,
 		noiseMask, sample, sampleLength,
 		selectedKeyRoot, globalOctaveOffset, currentDefaultHz,
-		instruments, patternSlots, currentSlot, chain, chainOn, chainRepeats, melodyUi, selectedWaveform,
+		instruments, patternSlots, currentSlot, chain, chainOn, chainRepeats, style, styleFlavor, melodyUi, selectedWaveform,
 	} = byName(st);
 
 	currentTheme.value = '';
@@ -901,6 +915,8 @@ export function resetToFactoryDefaults(st: ProjectState) {
 	chain.value = emptyChain();
 	chainOn.value = false;
 	chainRepeats.value = emptyRepeats();
+	style.value = ANY_STYLE;
+	styleFlavor.value = '';
 	resetBass(st, stepLength.value, bassDefaultHz(currentDefaultHz.value));
 	resetDrums(st.drums, stepLength.value);
 	resetDrift(st.drift);

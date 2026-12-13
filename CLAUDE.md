@@ -61,7 +61,7 @@ They moved there word for word in PR 164; nothing was dropped.
 | docs/bass.md | The Bass machine | Bass |
 | docs/drums.md | The Drums machine; Drum variations | Drums, the kit |
 | docs/drift.md | The Drift machine | Drift |
-| docs/patterns.md | Patterns A–D; Longer songs; The Song dice; Roll a song; The transport's display; Sounds and Patterns; Presets (the Sounds box); Tap tempo and Move; Changes at the bar | slots, the chain, presets, dice, Roll a song, Move |
+| docs/patterns.md | Patterns A–D; Longer songs; The Song dice; Roll a song; Styles; The transport's display; Sounds and Patterns; Presets (the Sounds box); Tap tempo and Move; Changes at the bar | slots, the chain, presets, dice, Roll a song, styles, Move |
 | docs/melody-maker.md | Melody Maker | the Melody Maker |
 | docs/midi-and-keys.md | MIDI; MIDI learn; Keyboard shortcuts | MIDI, shortcuts |
 | docs/phone.md | Phone mode | phone mode |
@@ -199,7 +199,8 @@ src/components/
   DriftPads.vue, DriftSound.vue, DriftSoundPage.vue, driftTips.ts, DriftXYPad.vue,
   DriftPhonePads.vue, DriftModPage.vue  Drift (docs/drift.md)
   MachineRail.vue, monitorViews.ts, LevelMeter.vue, TransportKeys.vue  The rail, its scope
-                         and spectrogram, meters, Play, REC and Roll a song (docs/rail.md)
+                         and spectrogram, meters, Play, REC and Roll a song (docs/rail.md);
+                         StylePicker.vue, Roll a song's style (docs/patterns.md, "Styles")
   MelodyMaker.vue, MelodyModeSwitch.vue, RollPlayhead.vue, NoteBadge.vue
                          The Melody Maker (docs/melody-maker.md)
   PatternTools.vue, PresetStepper.vue, SongDisplay.vue  Pattern Tools; the headers' preset
@@ -240,6 +241,8 @@ src/lib/                 Pure logic, unit-tested
                          differ, Copy's Evolve), songClock.ts (the
                          display's clock), move.ts, velocityShapes.ts
   melody/                theory.ts, roll.ts, arp.ts (docs/melody-maker.md)
+  styles/                Roll a song's styles: styles.ts (names, loadRecipes), recipes.ts (a
+                         chunk of its own), roll.ts (docs/patterns.md, "Styles")
   export/                audio.ts, midi.ts, zip.ts, names.ts (docs/export.md)
   storage/               IndexedDB (idb), JSON files, namespace.ts (storage names), share.ts
   schema/projectSchema.ts  The project file's check and the v1 → v2 migration
@@ -405,16 +408,12 @@ pads framed keys). The order of 60–65 is Claude's proposal; the maintainer: "t
 Item 60 was PR 178 (the Simple view for children: a picture for each machine, the rows' brush,
 a size cap on wide screens). Item 61 was PR 179 (the Melody Maker's screen fitted to its
 notes, its octaves named). Item 63 was PR 180 (parts that differ: the Song dice's B, C and D
-each a variation of A's Synth, a new bass line and groove; Copy pressed twice is Evolve).
+each a variation of A's Synth, a new bass line and groove; Copy pressed twice is Evolve). Item
+64 was PR 181 (styles for Roll a song: a ▾ joined to its key, eleven styles of 28 flavours picked
+by ear, each setting the tempo, swing and scale and steering every die; moods left for later).
 
 Next, in this order:
 
-64. **Styles for Roll a song** (the maintainer's 1): a Style stepper, Any (today's) and about
-    eleven groups from the maintainer's list (ambient, synthwave, house, techno, trance, drum and
-    bass, IDM and glitch, synth-pop and hyperpop, trap and witch house, lo-fi hip-hop and trip
-    hop, **Video game**: written fresh in the genre's way, no real game's tune or name), each
-    steering every dice, the tempo and swing, the forms and pedals; moods after, perhaps as the
-    Maybe "Word seed"'s four sliders. An audition page, then mockups; likely two PRs.
 65. **A chopper on the whole mix** (the maintainer's 6), a fifth pedal: a gate, a stutter
     (repeat), maybe a tape stop, in time; each machine's Pedals decides. Not the turned-down
     slicer (a live input); near the Maybe "Horizon". An audition page first; a name that isn't

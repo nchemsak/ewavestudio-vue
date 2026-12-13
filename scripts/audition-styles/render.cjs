@@ -1,4 +1,4 @@
-// Item 64's audition: the app renders every clip (the build with the ?style= switch served by
+// Item 64's audition: the app renders every clip (the app built and served by
 // `npx vite preview --port 4190`; run with NODE_PATH set to where playwright is):
 // npx tsx flavours.ts DIR, node roll.cjs DIR SEED, python3 cut.py DIR, node render.cjs DIR/cut
 // Each clip's project (OUT/proj/ID.json) is opened (File → Open file) and exported with

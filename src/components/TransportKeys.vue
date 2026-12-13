@@ -8,22 +8,24 @@
      in its middle, Stop on it, swelling on every beat (a little more on the bar's first). The
      take itself is useTakeRecorder.ts's. Between them (`song`, item 50), Roll a song: a key with the
      die, ringed in the accent (it makes something), that rolls every machine's sound and pattern, then
-     a song from them (DrumSequencer's rollWholeSong). -->
+     a song from them (DrumSequencer's rollWholeSong). Joined to it (item 64), the ▾ of the style
+     (StylePicker.vue): one rubber key in two parts, the style's name under the key's words. -->
 <template>
-    <div class="tk" :class="{ styled: !!$slots.style, long, playing, rec: recLit, sun: recOn, armed: rec === 'armed', beat, bar, worded: long || wideLabel }">
+    <div class="tk" :class="{ long, playing, rec: recLit, sun: recOn, armed: rec === 'armed', beat, bar, worded: long || wideLabel }">
         <button type="button" class="tk-key tk-rec" aria-label="Record a take" :aria-pressed="rec !== 'off'" :title="recTitle"
             :disabled="recDisabled" @click="emit('rec')">
             <i class="tk-led tk-led-red"></i>
             <span class="tk-dot"></span>
             <span class="tk-rec-text">{{ recText }}</span>
         </button>
-        <button v-if="song" type="button" class="tk-key tk-song" aria-label="Roll a song"
-            title="Roll a song: a sound and a pattern for every machine, then a song from them (Ctrl+Z goes back)"
-            @click="rollSong">
-            <DiceFace :size="30" :rolls="songRolls" :start="6" />
-            <span class="tk-song-text" aria-hidden="true">Roll<br>a song<b v-if="songStyle" class="tk-song-style">{{ songStyle }}</b></span>
-        </button>
-        <slot name="style" /><!-- MOCK64 -->
+        <div v-if="song" class="tk-songs">
+            <button type="button" class="tk-key tk-song" aria-label="Roll a song" :title="songTitle" @click="rollSong">
+                <DiceFace :size="30" :rolls="songRolls" :start="6" />
+                <span class="tk-song-text" aria-hidden="true">Roll<br>a song<b v-if="styleShort" class="tk-song-style">{{ styleShort }}</b><b
+                    class="tk-song-style tk-song-sizer">{{ LONGEST_SHORT }}</b></span>
+            </button>
+            <StylePicker class="tk-style" :model-value="songStyle ?? 'any'" @update:model-value="(id) => emit('style', id)" />
+        </div>
         <button type="button" class="tk-key tk-play" data-keeps-pad-settings data-keeps-brush
             :aria-label="playing ? 'Stop' : 'Play'" :aria-pressed="playing" @click="emit('play')">
             <i class="tk-led"></i>
@@ -54,6 +56,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import DiceFace from './DiceFace.vue';
+import StylePicker from './StylePicker.vue';
+import { STYLES, styleById } from '../lib/styles/styles';
 
 import type { TakeState } from '../composables/useTakeRecorder';
 
@@ -66,9 +70,18 @@ const props = defineProps<{
     long?: boolean;         // the rail's long key
     wideLabel?: boolean;    // PLAY / STOP printed beside the icon
     song?: boolean;         // Roll a song between them
-    songStyle?: string;     // MOCK64 B: the style, under its words
+    songStyle?: string;     // its style (item 64): a style's id, or 'any'
 }>();
-const emit = defineEmits<{ play: []; rec: []; song: [] }>();
+const emit = defineEmits<{ play: []; rec: []; song: []; style: [id: string] }>();
+
+// The style's short name under the key's words (none for Any). The key is always as wide as the
+// longest name makes it (an invisible copy of it), so a style picked moves nothing.
+const styleShort = computed(() => styleById(props.songStyle)?.short ?? '');
+const LONGEST_SHORT = STYLES.map((s) => s.short).reduce((a, b) => (b.length > a.length ? b : a), '');
+const songTitle = computed(() => {
+    const style = styleById(props.songStyle);
+    return `Roll a song${style ? ` in ${style.name}` : ''}: a sound and a pattern for every machine, then a song from them (Ctrl+Z goes back)`;
+});
 
 // Roll a song: its die tumbles on each press
 const songRolls = ref(0);
@@ -151,39 +164,72 @@ const bar = computed(() => props.playing && props.step === 0);
     height: 46px;
 }
 
-/* MOCK64: room for the Style beside Roll a song */
-.styled .tk-rec, .styled .tk-song { flex: none; }
-.styled.worded .tk-play { min-width: 0; padding: 0 10px; overflow: hidden; }
-.styled .tk-word { letter-spacing: .12em; }
-@media (max-width: 1499.98px) { .styled.long .tk-word { display: none; } }
-@media (max-width: 599.98px) { .tk.styled { gap: 6px; } .styled .tk-word { display: none; } .styled.worded .tk-play { min-width: 54px; } }
-
 .long .tk-rec {
     height: 46px;
     width: 56px;
     gap: 4px;
 }
 
-/* Roll a song: the rubber key, ringed in the accent, its die and words side by side */
-.tk-song {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
+/* Roll a song: the rubber key, ringed in the accent, its die and words side by side, and the
+   style's ▾ in the same rubber past a groove (item 64). The rubber is the pair's: either part
+   pressed sinks it. */
+.tk-songs {
+    position: relative;
+    display: flex;
+    align-items: stretch;
     height: 58px;
-    padding: 0 10px 0 8px;
+    border-radius: 10px;
     color: #e9e3f2;
+    background: linear-gradient(#3a3842, #2a2831 60%, #24222a);
     box-shadow: 0 5px 0 #121016, 0 6px 10px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .12), inset 0 0 0 1.5px hsl(var(--pt-accent) 78% 58% / .55);
+    transition: translate .06s, box-shadow .06s;
 }
 
-.tk-song:active {
+.tk-songs:has(> .tk-song:active),
+.tk-songs:has(.sp-btn:active) {
+    translate: 0 3px;
     box-shadow: 0 2px 0 #121016, 0 3px 6px rgb(0 0 0 / .45), inset 0 0 0 1.5px hsl(var(--pt-accent) 78% 58% / .55);
 }
 
-.long .tk-song {
+.long .tk-songs {
     height: 46px;
 }
 
-.tk-song-style { display: block; margin-top: 2px; color: var(--hw-led, #5dffb0); font-size: 9px; } /* MOCK64 */
+.tk-song,
+.tk-song:active {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 100%;
+    padding: 0 8px 0 8px;
+    color: inherit;
+    background: none;
+    box-shadow: none;
+    translate: none;
+}
+
+/* The ▾, past a groove in the rubber */
+.tk-style {
+    width: 22px;
+    border-radius: 0 10px 10px 0;
+    box-shadow: inset 1px 0 0 rgb(0 0 0 / .5), inset 2px 0 0 rgb(255 255 255 / .06);
+}
+
+/* The style, lit under the words */
+.tk-song-style {
+    display: block;
+    margin-top: 2px;
+    color: var(--hw-led, #5effb0);
+    font-size: 8.5px;
+}
+
+.tk-song-sizer {
+    height: 0;
+    margin: 0;
+    overflow: hidden;
+    visibility: hidden;
+}
+
 .tk-song-text {
     font: 700 9.5px/1.15 Cousine, ui-monospace, monospace;
     letter-spacing: .08em;

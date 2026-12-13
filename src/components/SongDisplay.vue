@@ -18,7 +18,6 @@
         <div class="sd-side">
             <div class="sd-line">
                 <span class="sd-k">Time</span>
-                <slot name="style" /><!-- MOCK64 -->
                 <span class="sd-k sd-key">{{ keyText }}</span>
             </div>
             <div class="sd-time" :title="songOn ? `The song: ${songBars} bars at ${tempo} BPM` : undefined">

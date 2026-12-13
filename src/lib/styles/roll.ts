@@ -149,7 +149,11 @@ export type SynthPatternRecipe = {
 	vel?: Range;             // the hits off the beat
 	slide?: number;          // the chance of a slide up into a higher next note
 	noise?: 'backbeat' | 'offbeat';
+	gain?: number;           // the flavour's trim (recipes.ts, LEVEL_DB): every velocity × it
 };
+
+// A velocity or a level trimmed by the flavour's gain, to the hundredth
+const trimmed = (v: number, gain = 1) => Math.round(v * gain * 100) / 100;
 
 export function styleSynthPattern(rc: SynthPatternRecipe, scale: KeyScale, r: Rng): StepPattern {
 	const grid = pick(r, rc.rhythms);
@@ -187,7 +191,7 @@ export function styleSynthPattern(rc: SynthPatternRecipe, scale: KeyScale, r: Rn
 		const k = hits.indexOf(i);
 		const note = degreeSemis(line[k], scale) + oct;
 		const onBeat = i % 4 === 0;
-		const vel = c === 'g' ? 0.4 : c === 'X' || onBeat ? between(r, [0.85, 1], 0.05) : between(r, [vlo, vhi], 0.05);
+		const vel = trimmed(c === 'g' ? 0.4 : c === 'X' || onBeat ? between(r, [0.85, 1], 0.05) : between(r, [vlo, vhi], 0.05), rc.gain);
 		return { note, vel, repeats: c === 'r' ? 2 : c === 'R' ? 3 : 1, ...(c === 'X' ? { accent: true } : {}) };
 	});
 	if (chance(r, rc.slide)) {
@@ -210,6 +214,7 @@ export type BassRecipe = {
 	sub: Range; cutoff: Range; res: Range; env: Range; decay: Range; accent: Range; slide: Range;
 	rhythms: readonly string[];
 	vel?: Range;
+	gain?: number;           // the flavour's trim: every velocity × it
 };
 
 export function styleBassSound(rc: BassRecipe, r: Rng): BassVoice {
@@ -253,7 +258,7 @@ export function styleBassPattern(rc: BassRecipe, scale: KeyScale, r: Rng): BassS
 			return;
 		}
 		const upper = c !== c.toLowerCase();
-		const step: BassStep = { note: semis(c), vel: upper || i % 4 === 0 ? 1 : between(r, [vlo, vhi], 0.05) };
+		const step: BassStep = { note: semis(c), vel: trimmed(upper || i % 4 === 0 ? 1 : between(r, [vlo, vhi], 0.05), rc.gain) };
 		if (upper) step.acc = true;
 		if (c === 's' || c === 'z') step.slide = true;
 		steps[i] = step;
@@ -274,6 +279,7 @@ export type Groove = { k: string; s: string; p: string; h: string };
 export type DrumsRecipe = {
 	kit: readonly [DrumSlotRecipe, DrumSlotRecipe, DrumSlotRecipe, DrumSlotRecipe];
 	grooves: readonly Groove[];
+	gain?: number;           // the flavour's trim: every slot's Level × it
 };
 
 export function styleDrumKit(rc: DrumsRecipe, r: Rng): DrumKitSlot[] {
@@ -281,7 +287,7 @@ export function styleDrumKit(rc: DrumsRecipe, r: Rng): DrumKitSlot[] {
 		sound: pick(r, s.sounds),
 		tune: clamp(Math.round(between(r, s.tune)), DRUM_RANGES.tune),
 		decay: clamp(between(r, s.decay, 0.01), DRUM_RANGES.decay),
-		level: clamp(between(r, s.level, 0.01), DRUM_RANGES.level),
+		level: clamp(trimmed(between(r, s.level, 0.01), rc.gain), DRUM_RANGES.level),
 	}));
 }
 
@@ -327,8 +333,9 @@ export function styleDriftSound(rc: DriftRecipe, r: Rng): DriftVoice {
 
 // Drift's chords: plates (0–5, the key's chord in thirds)
 const I = [0, 1, 2], III = [1, 2, 3], V = [2, 3, 4], VII = [3, 4, 5];
-export function styleDriftProgression(rc: DriftRecipe, random: () => { length: number; bars: number[][] }, r: Rng): { length: number; bars: number[][] } {
-	if (!(r() < rc.chance)) return { length: 4, bars: [[], [], [], []] };
+// Roll a song leaves Drift out of a song by the recipe's chance; its own die always plays (`always`)
+export function styleDriftProgression(rc: DriftRecipe, random: () => { length: number; bars: number[][] }, r: Rng, always = false): { length: number; bars: number[][] } {
+	if (!always && !(r() < rc.chance)) return { length: 4, bars: [[], [], [], []] };
 	if (rc.progression === 'hold') return { length: 4, bars: [I, I, [0, 1, 2, 3], I] };
 	if (rc.progression === 'sway') return { length: 4, bars: [I, pick(r, [III, VII]), I, pick(r, [V, III])] };
 	return random();
@@ -341,7 +348,7 @@ export function styleDriftProgression(rc: DriftRecipe, random: () => { length: n
 export type StyleRecipe = {
 	tempo: Range;
 	swing: Range;
-	scale: KeyScale;          // the scale it was rendered in (the audition's; a question for the maintainer)
+	scale: KeyScale;          // the scale Roll a song sets (the key's root stays)
 	forms: readonly SongForm[];
 	synth: SynthRecipe;
 	synthPattern: SynthPatternRecipe;
