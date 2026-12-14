@@ -421,24 +421,18 @@ the rail's machines, Cut, Fill, Every and Depth, picked by ear and from mockups)
 catch-up… feel free to combine"; grouped into items 67–73 in PR 183's chat, checked against
 docs/plan.md and the code). The maintainer's numbers are in brackets, as (6b). Claude's
 pushback, written into the items: (9) Simple | Full is the only way to find the Simple view on a
-computer, so it's mocked in the gear and where it is; (10) Drift following A–D in a rolled song
+computer, so the Full view keeps it in sight (the maintainer's worry, after PR 183: a child on a
+tablet tapping Full by mistake, so leaving the Simple view takes its menu); (10) Drift following A–D in a rolled song
 is on purpose (each pattern's Synth and Bass play its chord, and Drift plays it with them; four
 or eight bars of its own would clash), so no change; (11) the app already has the output limiter
 and Normalize, so a master switch is kept only if it wins by ear; (12, 13b) pedals and the mix
 per pattern is the biggest change on the list and next to the turned-down "a sound per pattern",
 so it's last, if time; (14) a pattern rolled again keeps the instruments' sounds, which are one
-for the whole song.
+for the whole song. Item 67 was PR 184 (the small fixes: the Keys page, "instrument" on
+screen, the LFO's target Filter on a new project, the style list on top of Pattern Tools).
 
 Next, in this order:
 
-67. **Small fixes** (1, 6e, 19). The ? panel's Keys: the ← → line and the Shift-click line go
-    (both keep working); ⇧ is written Shift; Redo reads Ctrl Y on Windows and Linux (it already
-    works, as does Ctrl Shift Z) and ⌘ Shift Z on a Mac. **"Instrument", not "machine", wherever
-    it's read** (About, Start here, Export's "Instrument stems" and its hint, Pattern Tools' note,
-    the rail's label); the code and saved names keep `machine`. **The LFO's target on a new
-    project is Filter** (`RHYTHM_DEFAULTS`: its Depth is 0, so nothing sounds different, and a
-    saved project keeps its own; both views' File → New). The style menu covers what's under it
-    from its first frame (Pattern Tools showed through it for a moment).
 68. **A snappy snare, and a master switch if it wins by ear** (17, 11): an audition page first.
     One or two new snares in the kit with a sharp crack (new ids beside the old, as
     `'kit:snap'`; the kit's data from `scripts/render-drum-kit.mjs`), the styles that want one
@@ -462,8 +456,9 @@ Next, in this order:
     - (16) House, techno and trance repetitive: short cells repeated, one bass line through the
       song, the parts differing by what plays rather than by new lines, cells ×4 and ×8.
     - (4) **The Song dice builds around the pattern showing**, not A (the one worked on keeps
-      its place, the others are made from it), and **a rolled song starts with an intro** (the
-      main pattern stripped to two or three instruments) building to the full one, on any slot.
+      its place, the others are made from it), and **some rolled songs start with an intro**
+      (the main pattern stripped to two or three instruments, building to the full one, on any
+      slot); not every one (the maintainer, after PR 183): some start full, as songs do.
     - (14) **A die for one pattern**: its four instruments' patterns (Drift's chord too) rolled
       again as the Song dice would make it for its place in the song (an intro, a variation, a
       breakdown, a build), from the style and the main pattern; the others untouched, the sounds
@@ -482,8 +477,10 @@ Next, in this order:
     place, as Reset does; an instrument's own controls have a place of their own. (8) **The
     pedals' footswitches say they turn a pedal on and off** (a word on the pedal, as a real one's
     ON / BYPASS, or a hint while all are off; no redesign), the Simple view's FX page too.
-    (9) Simple | Full in the gear (Settings, which keeps a theme per view; not the File menu,
-    which is the project's) or where it is but quieter: the maintainer picks.
+    (9) **Simple | Full one-way easy**: from the Full view, Simple stays in sight (on a computer
+    it's the only way to find it); in the Simple view, Full goes into its ☰ menu or the gear, so
+    a child on a tablet can't leave it by a stray tap (the maintainer, after PR 183), and back
+    to Simple is always one tap. Not the File menu (it's the project's). Mocked.
 72. **The Simple view, round 2** (6a–6g): mockups first, in Sunrise and a dark theme, at tablet
     sizes. (6a) The ☰ menu: bigger icons, a size cap as the view has, its × where the ☰ was.
     (6b, 6c) Sunrise's contrast: Drift's lit plates, the graphs on Drift's Sound and Mod pages,

@@ -324,7 +324,7 @@
 							 which has phone mode (File → Phone view), nor in a window too small for it -->
 						<div v-if="viewOffered" class="pt-seg pt-seg-sm view-switch" role="radiogroup" aria-label="View">
 							<button type="button" role="radio" class="pt-seg-btn hw-led-top" aria-checked="false"
-								title="Simple: the pads, the machines and the song, made for a finger" @click="chooseView('simple')">Simple</button>
+								title="Simple: the pads, the instruments and the song, made for a finger" @click="chooseView('simple')">Simple</button>
 							<button type="button" role="radio" class="pt-seg-btn hw-led-top is-active" aria-checked="true"
 								title="Full: the whole synth">Full</button>
 						</div>
@@ -728,7 +728,7 @@
 				<h2 id="compose-title" class="ds-section-title">Compose</h2>
 
 				<div class="module pattern-tools" :class="{ 'is-off': driftChosen }">
-					<p v-if="driftChosen" class="melody-off-note">Pattern Tools work on the step machines: Drift's plates and bars are on its pads.</p>
+					<p v-if="driftChosen" class="melody-off-note">Pattern Tools work on the Synth, Bass and Drums: Drift's plates and bars are on its pads.</p>
 					<!-- On Drums, Step Fills and Humanize work on the picked row, named in the title -->
 					<SectionWrap id="pattern-tools" :title="drumsChosen ? `Pattern Tools · ${drumNames[drumPick]}` : 'Pattern Tools'" v-model="collapsibleState['pattern-tools']" :inert="driftChosen || undefined">
 						<PatternTools :steps="editSteps" :velocities="editVelocities" :currentTheme="currentTheme" :nudge="humanizeNudge"

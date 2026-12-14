@@ -79,7 +79,7 @@ export const RHYTHM_DEFAULTS = {
 	noise: { enabled: false, color: 0.5, amount: 0.25, attackBurst: false, burstMs: 80 },
 	unison: { enabled: false, voices: UNISON_VOICES_DEFAULT, detuneCents: UNISON_DETUNE_DEFAULT, stereoSpread: UNISON_SPREAD_DEFAULT },
 	lfo: {
-		enabled: true, rate: 5, depth: 0, target: 'pitch' as LfoTarget, waveform: 'sine' as 'sine' | 'square',
+		enabled: true, rate: 5, depth: 0, target: 'filter' as LfoTarget, waveform: 'sine' as 'sine' | 'square',
 		sync: true, division: '1/8', retrigger: false, bipolar: false,
 	},
 	fm: { enabled: false, modFreq: 200, index: 4.0, ratio: 1 as number | null },

@@ -196,7 +196,7 @@ const props = withDefaults(
     {
         modelValue: false,
         depth: 0,
-        target: 'pitch',
+        target: 'filter',
         waveform: 'sine',
         division: '1/8',
         depthMax: 100,

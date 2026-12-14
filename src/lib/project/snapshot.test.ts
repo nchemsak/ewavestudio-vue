@@ -20,8 +20,8 @@ describe('factory defaults (File → New)', () => {
 			},
 			unison: { enabled: false, voices: 3, detuneCents: 12, stereoSpread: 100 },
 			lfo: {
-				enabled: true, rate: 5, depth: 0, target: 'pitch', waveform: 'sine',
-				depths: { pitch: 0, filter: 1500, pwm: 15, amp: 40, fm: 40 },
+				enabled: true, rate: 5, depth: 0, target: 'filter', waveform: 'sine',
+				depths: { pitch: 25, filter: 0, pwm: 15, amp: 40, fm: 40 },
 				sync: true, division: '1/8', retrigger: false, bipolar: false,
 			},
 			fm: { enabled: false, modFreq: 200, index: 4, ratio: 1 },
@@ -349,7 +349,7 @@ describe('saving and loading a project', () => {
 		const st = fresh(3); // a phone: at most 3 unison voices
 		applySnapshot(st, { synth: { unison: { enabled: true, voices: 6 }, lfo: { enabled: true, target: 'gain' } } });
 		expect(st.synth.unison.voices.value).toBe(3);
-		expect(st.synth.lfo.target.value).toBe('pitch'); // an LFO target this version doesn't have
+		expect(st.synth.lfo.target.value).toBe('filter'); // an LFO target this version doesn't have: the default
 
 		applySnapshot(st, { synth: { unison: { enabled: true, voices: 0 } } });
 		expect(st.synth.unison.voices.value).toBe(3);

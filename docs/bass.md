@@ -103,7 +103,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   together; Reverse keeps a slide or tie joining the same two notes (it now joins the step
   before, which comes after). The phone's pages too since PR 118 (below).
 - **On the phone** (PR 118, part 3, which finishes item 4; option P of the mockups): a
-  **RHY | BASS** switch in phone mode's top bar (`.pl-machines`, a radiogroup "Machine",
+  **RHY | BASS** switch in phone mode's top bar (`.pl-machines`, a radiogroup "Machine", "Instrument" since PR 184,
   before the tabs; it sets `machine`, as the rail's rows do). The tabs read P S M F K when
   there's no room for their names (under 720 px until PR 134; their full names at every width
   since item 22, see "Phone mode"), so the bar still fits at 568 px. While

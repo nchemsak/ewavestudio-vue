@@ -365,7 +365,11 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - **The ▾** (`StylePicker.vue`): the right end of Roll a song's rubber key, past a groove, so
   the key is one piece in two parts (`.tk-songs` in `TransportKeys.vue`, `.pv-songs` in the
   Simple view); either part pressed sinks the whole key (`:has(… :active)`). Named "Style: Any
-  style" (or the style's name). It opens a list ("Style"): **Any style**, then the eleven by
+  style" (or the style's name). While its list is open the key is lifted over the cards
+  (`:has(.sp-list)`, `z-index: 60`; PR 184, the plan's item 67, the maintainer's 19): a key
+  sunk is a layer of its own (its `translate`), so for the 60 ms it took to come back up the
+  list was drawn under Pattern Tools (a browser test holds the key sunk and checks the list
+  is on top). It opens a list ("Style"): **Any style**, then the eleven by
   their full names, the one chosen in the LEDs' colour; ↑ and ↓ move, Enter picks, Escape or a
   click outside closes it, the focus back on the ▾. It opens upwards when less than 330 px is
   below (the Simple view's foot, 390 px wide). **The style's short name** (House, Drum&bass,

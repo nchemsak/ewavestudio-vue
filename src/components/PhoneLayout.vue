@@ -24,7 +24,7 @@
 			</div>
 			<!-- The machine the pages show (PR 118, option P of the mockups): RHY | BASS | DRUM (PR 121);
 				 the Play view has its machines down the side -->
-			<div v-if="!play" class="pl-machines" role="radiogroup" aria-label="Machine">
+			<div v-if="!play" class="pl-machines" role="radiogroup" aria-label="Instrument">
 				<button v-for="m in MACHINES" :key="m.id" type="button" role="radio" class="pl-mkey" :data-machine="m.id"
 					:class="{ on: ctx.machine === m.id }" :aria-checked="ctx.machine === m.id ? 'true' : 'false'"
 					:aria-label="m.name" @click="ctx.machine = m.id"><i class="pl-mled" aria-hidden="true"></i>{{ m.short }}</button>
@@ -49,7 +49,7 @@
 			</button>
 			<!-- The Play view's Simple | Full (usePlayView.ts): Full is the whole synth, remembered -->
 			<div v-if="play" class="pv-view" role="radiogroup" aria-label="View">
-				<button type="button" role="radio" aria-checked="true" class="on" title="Simple: the pads, the machines and the song">Simple</button>
+				<button type="button" role="radio" aria-checked="true" class="on" title="Simple: the pads, the instruments and the song">Simple</button>
 				<button type="button" role="radio" aria-checked="false" title="Full: the whole synth" @click="ctx.setView('full')">Full</button>
 			</div>
 			<button type="button" class="pl-icon" aria-label="Undo" title="Undo" :disabled="!ctx.canUndo" @click="ctx.undo()">↶</button>
@@ -59,7 +59,7 @@
 		<!-- The Play view's four machines down the side (upright: a row along the top), each its
 			 picture over its name (a tap shows it on the pads; item 60), its LED (on / off, as the
 			 rail's) and Level -->
-		<aside v-if="play" class="pv-rack" role="radiogroup" aria-label="Machine">
+		<aside v-if="play" class="pv-rack" role="radiogroup" aria-label="Instrument">
 			<div v-for="m in ctx.railMachines" :key="m.id" class="pv-mcard" :data-machine="m.id" :class="{ on: ctx.machine === m.id, muted: m.muted }">
 				<button type="button" class="pv-mled" role="switch" :class="{ lit: !m.muted }" :aria-checked="!m.muted ? 'true' : 'false'"
 					:aria-label="`${m.name} on`" @click="ctx.muteMachine(m.id)"><i aria-hidden="true"></i></button>
@@ -596,7 +596,7 @@ function padPlace(i: number) {
 const songRolls = ref(0);
 // The style Roll a song and every die roll in (item 64): its short name under the key's words
 const songStyle = computed(() => styleById(ctx.songStyle));
-const songTitle = computed(() => `Roll a song${songStyle.value ? ` in ${songStyle.value.name}` : ''}: every machine's sound and pattern, and a song from them`);
+const songTitle = computed(() => `Roll a song${songStyle.value ? ` in ${songStyle.value.name}` : ''}: every instrument's sound and pattern, and a song from them`);
 // Under Song: "12/44" while the chain plays, "44 bars" while it's on, nothing while it's off
 const songBarsNow = computed(() => (!ctx.chainOn || !ctx.songBars ? '' : ctx.songBarNow >= 0 ? `${ctx.songBarNow + 1}/${ctx.songBars}` : `${ctx.songBars} bars`));
 // The song's chain, read out: "Song: A×4 B C×2, 7 bars", or "Song off"
@@ -2444,6 +2444,9 @@ function hzText(hz: number) {
 	text-align: left;
 }
 .pv-style { display: block; margin-top: 2px; font-size: .8em; color: var(--c-led); }
+/* Lifted over the pages while the style's list is open (item 67): a key pressed is a layer of
+   its own (its transform), which drew the list under what's beside it */
+.pv-songs:has(.sp-list) { position: relative; z-index: 60; }
 .pv-style-btn {
 	width: 30px;
 	border-radius: 0 var(--r-2) var(--r-2) 0;

@@ -27,7 +27,7 @@ async function render(p, id) {
 	const d = p.getByRole('dialog', { name: 'Export audio' });
 	await d.getByRole('group', { name: 'Play' }).getByRole('button', { name: 'Chain', exact: true }).click();
 	await d.getByRole('group', { name: 'Ending' }).getByRole('button', { name: 'With tail', exact: true }).click();
-	for (const [name, on] of [[/^Mix/, true], [/^Effects stems/, false], [/^Machine stems/, false], [/^MIDI file/, false], [/^One-shot at/, false], [/^Normalize/, false]]) {
+	for (const [name, on] of [[/^Mix/, true], [/^Effects stems/, false], [/^Instrument stems/, false], [/^MIDI file/, false], [/^One-shot at/, false], [/^Normalize/, false]]) {
 		const box = d.getByRole('checkbox', { name });
 		if (await box.count()) await box.setChecked(on);
 	}

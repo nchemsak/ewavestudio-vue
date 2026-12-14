@@ -12,7 +12,7 @@
 
 import { isLfoTarget, isLfoDivision, lfoDepthsFrom } from '../../audio/lfo';
 import type { Ref } from 'vue';
-import { resetRhythmSound, type RhythmSettings } from '../machines/rhythm';
+import { resetRhythmSound, RHYTHM_DEFAULTS, type RhythmSettings } from '../machines/rhythm';
 import { clampUnisonVoices, UNISON_VOICES_DEFAULT, UNISON_VOICES_MIN } from '../../audio/unison';
 import { DEFAULT_DELAY_DIVISION, DEFAULT_TEMPO, divisionForTime, isDelayDivision, syncedDelaySeconds } from '../delaySync';
 
@@ -572,7 +572,7 @@ export function applySnapshot(st: ProjectState, s: any) {
 		if (typeof syn.lfo.depth === 'number') lfoDepth.value = syn.lfo.depth;
 
 		if (syn.lfo.target) {
-			lfoTarget.value = isLfoTarget(syn.lfo.target) ? syn.lfo.target : 'pitch';
+			lfoTarget.value = isLfoTarget(syn.lfo.target) ? syn.lfo.target : RHYTHM_DEFAULTS.lfo.target;
 		}
 
 		// Saved since PR 65; a project from before gets the defaults for the other targets

@@ -381,6 +381,12 @@ test('the About panel: the "?" key, its pages and arrow keys, Escape closes it w
 	await expect(about.getByRole('tab', { name: 'Keys' })).toBeFocused();
 	await expect(about.getByRole('tab', { name: 'Keys' })).toHaveAttribute('aria-selected', 'true');
 	await expect(about.getByRole('tabpanel')).toContainText('Undo');
+	// Item 67: the keys most people want; Shift in words, Redo as Ctrl Y off a Mac (⌘ Shift Z on
+	// one); Shift+click on a pattern and the pads' arrows left out, though they still work
+	const keysPage = about.getByRole('tabpanel');
+	await expect(keysPage.locator('dd')).toHaveText(['Play and stop', 'Undo', 'Redo', 'Save', 'Closes a menu, or this panel']);
+	await expect(keysPage.locator('dt').nth(2).locator('kbd')).toHaveText(['Ctrl', 'Y']);
+	await expect(keysPage).not.toContainText('⇧');
 	await page.keyboard.press('End');
 	await expect(about.getByRole('tabpanel')).toContainText('GoatCounter');
 	await expect(about.getByRole('tabpanel')).toContainText('No cookies, no account, no ads.');
@@ -1622,7 +1628,7 @@ async function exportAudio(page: Page, c: ExportChoices) {
 	if (c.bars) await dialog.getByRole('group', { name: 'Bars' }).getByRole('button', { name: String(c.bars), exact: true }).click();
 	if (c.ending) await dialog.getByRole('group', { name: 'Ending' }).getByRole('button', { name: c.ending, exact: true }).click();
 	const boxes: [keyof ExportChoices, RegExp][] = [
-		['mix', /^Mix/], ['stems', /^Effects stems/], ['machineStems', /^Machine stems/], ['midi', /^MIDI file/], ['oneShot', /^One-shot at/], ['normalize', /^Normalize/],
+		['mix', /^Mix/], ['stems', /^Effects stems/], ['machineStems', /^Instrument stems/], ['midi', /^MIDI file/], ['oneShot', /^One-shot at/], ['normalize', /^Normalize/],
 	];
 	for (const [key, name] of boxes) {
 		if (c[key] !== undefined) await dialog.getByRole('checkbox', { name }).setChecked(!!c[key]);
@@ -3025,7 +3031,7 @@ test("the LFO card: a ribbon switch, a screen that draws the wave over the bar, 
 	for (let i = 0; i < 3; i++) await page.keyboard.press('PageUp');
 	expect(low).toBeGreaterThan(2);
 	expect(height((await wave())!)).toBeGreaterThan(low * 1.5);
-	await expect(lfo.locator('.lfo-status')).toHaveText(/^Pitch\s+\d+ cents$/);
+	await expect(lfo.locator('.lfo-status')).toHaveText(/^Filter\s+\d+ Hz$/); // Filter by default (item 67)
 
 	// Rate: as many cycles across the bar as the division has (1/4: four; 1/8: eight); a 4-bar
 	// rate shows its whole cycle over four bars of steps
@@ -3059,10 +3065,10 @@ test("the LFO card: a ribbon switch, a screen that draws the wave over the bar, 
 
 	// The patch bay: one cable, from LFO out to the target's socket; a click on a socket moves it
 	await expect(lfo.locator('.lv-cable')).toHaveCount(1);
-	const atPitch = await cableEnd();
+	const atFilter = await cableEnd();
 	await lfo.getByRole('radio', { name: 'Level' }).click();
 	await expect(lfo.getByRole('radio', { name: 'Level' })).toHaveAttribute('aria-checked', 'true');
-	expect(await cableEnd()).toBeGreaterThan(atPitch + 200); // three sockets along, of a 600-wide box
+	expect(await cableEnd() - atFilter).toBeGreaterThan(150); // two sockets along, 100 apart in a 600-wide box
 	await expect(lfo.locator('.lv-jack.plugged')).toHaveText('Level');
 	expect((await saved()).target).toBe('amp');
 
@@ -3103,9 +3109,8 @@ test('the LFO visualizer shows what the LFO moves, without turning the knob', as
 	// that moves with the LFO while it plays; the knob itself stays where it was set
 	const cutoff = page.getByRole('slider', { name: 'Cutoff', exact: true });
 	const dot = cutoff.locator('.dial-mod-dot');
-	await expect(cutoff.locator('.dial-mod-range')).toHaveCount(0); // the LFO on Pitch at depth 0
-	await target('Filter').click();
-	await expect(cutoff.locator('.dial-mod-range')).toHaveCount(1); // Filter's default depth
+	await expect(target('Filter')).toHaveAttribute('aria-checked', 'true'); // the default (item 67)
+	await expect(cutoff.locator('.dial-mod-range')).toHaveCount(0); // at depth 0
 	await setDepth();
 	await expect(cutoff.locator('.dial-mod-range')).toHaveCount(1);
 	await expect(dot).toHaveCount(0); // nothing plays yet
@@ -3185,12 +3190,13 @@ test('each LFO target remembers its depth: a new one starts at a little, an old 
 	const depth = lfo.getByRole('slider', { name: 'Depth' });
 	const target = (name: string) => lfo.getByRole('radio', { name, exact: true });
 	const undo = page.getByRole('button', { name: 'Undo', exact: true });
-	await expect(depth).toHaveAttribute('aria-valuenow', '0'); // Pitch, off by default
+	await expect(target('Filter')).toHaveAttribute('aria-checked', 'true'); // the default (item 67)
+	await expect(depth).toHaveAttribute('aria-valuenow', '0'); // off by default
 	await page.waitForTimeout(600); // past the undo history's starting point
 
 	// The first time, each target gets its own little depth, not 0
-	await target('Filter').click();
-	await expect(depth).toHaveAttribute('aria-valuetext', '1500 Hz');
+	await target('Pitch').click();
+	await expect(depth).toHaveAttribute('aria-valuetext', '25 cents');
 	await target('Level').click();
 	await expect(depth).toHaveAttribute('aria-valuetext', '40% level');
 	await target('FM amount').click();
@@ -3198,22 +3204,23 @@ test('each LFO target remembers its depth: a new one starts at a little, an old 
 
 	// Set Pitch's depth, go to Filter and change it, then back: each kept its own
 	await target('Pitch').click();
-	await expect(depth).toHaveAttribute('aria-valuetext', '0 cents');
+	await expect(depth).toHaveAttribute('aria-valuetext', '25 cents');
 	await depth.focus();
 	for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp'); // about 1 % of the range each
 	const pitchDepth = Number(await depth.getAttribute('aria-valuenow'));
-	expect(pitchDepth).toBeGreaterThan(0);
+	expect(pitchDepth).toBeGreaterThan(25);
 	const pitchText = `${pitchDepth} cents`;
 	await target('Filter').click();
-	await expect(depth).toHaveAttribute('aria-valuetext', '1500 Hz');
+	await expect(depth).toHaveAttribute('aria-valuenow', '0'); // as it was left
 	await depth.focus();
-	await page.keyboard.press('Home');
-	await expect(depth).toHaveAttribute('aria-valuenow', '0');
+	await page.keyboard.press('PageUp');
+	const filterDepth = Number(await depth.getAttribute('aria-valuenow'));
+	expect(filterDepth).toBeGreaterThan(0);
 	await target('Pitch').click();
 	await expect(depth).toHaveAttribute('aria-valuetext', pitchText);
 	await page.waitForTimeout(600); // one undo step each
 	await target('Filter').click();
-	await expect(depth).toHaveAttribute('aria-valuenow', '0');
+	await expect(depth).toHaveAttribute('aria-valuenow', String(filterDepth));
 
 	// Undo puts the target and its depth back together
 	await page.waitForTimeout(600);
@@ -3223,7 +3230,7 @@ test('each LFO target remembers its depth: a new one starts at a little, an old 
 
 	// Saved with the project: exported (every target's depth) and imported with Level's changed
 	const project = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
-	expect(project.data.synth.lfo.depths).toEqual({ pitch: pitchDepth, filter: 0, pwm: 15, amp: 40, fm: 40 });
+	expect(project.data.synth.lfo.depths).toEqual({ pitch: pitchDepth, filter: filterDepth, pwm: 15, amp: 40, fm: 40 });
 	project.data.synth.lfo.depths.amp = 70;
 	project.projectId = 'lfo-depths';
 	await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
@@ -3233,7 +3240,7 @@ test('each LFO target remembers its depth: a new one starts at a little, an old 
 	await target('Level').click();
 	await expect(depth).toHaveAttribute('aria-valuetext', '70% level');
 	await target('Filter').click();
-	await expect(depth).toHaveAttribute('aria-valuenow', '0');
+	await expect(depth).toHaveAttribute('aria-valuenow', String(filterDepth));
 });
 
 test('LFO rates are locked to the bar: 4 bars to 1/64, the cycle starts on bar 1, and the export dialog fits the loop to it', async ({ page }) => {
@@ -3277,7 +3284,9 @@ test('LFO rates are locked to the bar: 4 bars to 1/64, the cycle starts on bar 1
 	// and a shorter one says it won't repeat smoothly, with a button to fix it
 	await rate.focus();
 	await page.keyboard.press('Home');
-	await target('Filter').click();
+	await expect(target('Filter')).toHaveAttribute('aria-checked', 'true'); // the default since item 67, at depth 0
+	await lfo.getByRole('slider', { name: 'Depth' }).focus();
+	await page.keyboard.press('PageUp');
 	await chooseFromFileMenu(page, 'Export audio…');
 	const dialog = page.getByRole('dialog', { name: 'Export audio' });
 	const bars = dialog.getByRole('group', { name: 'Bars' });
@@ -4325,7 +4334,7 @@ test('presets set the sound but not the pattern, light up, and are one undo step
 	// What the last preset (Bell) doesn't set is back at its default, though Acid set it
 	const bell = await projectData();
 	expect(bell.fx.drive.enabled).toBe(false);
-	expect(bell.synth.lfo).toMatchObject({ target: 'pitch', depth: 0 });
+	expect(bell.synth.lfo).toMatchObject({ target: 'filter', depth: 0 });
 	expect(bell.synth.filter).toMatchObject({ resonance: 0.5, envAmount: 0 });
 
 	// The sound plays
@@ -7648,6 +7657,42 @@ test('item 64: a style from the ▾ joined to Roll a song: the song in one of it
 	expect(recipes).toHaveLength(1); // fetched once
 });
 
+// Item 67 (the maintainer's 19): the style's list covers what's under it from its first frame.
+// A key pressed sinks with a translate, which makes it a layer of its own until it's back up (60
+// ms in the rail), and the list inside it was drawn under Pattern Tools meanwhile; the key is
+// lifted over the cards while its list is open. The press is held here as the key's own style.
+test('item 67: the style list covers Pattern Tools while its key sinks and comes back up, in the rail and the Simple view', async ({ page }) => {
+	const covered = () => page.evaluate(() => {
+		const l = document.querySelector('.sp-list')!;
+		const r = l.getBoundingClientRect();
+		const out: string[] = [];
+		for (let fx = 0.1; fx < 1; fx += 0.2) for (let fy = 0.1; fy < 1; fy += 0.2) {
+			const el = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);
+			if (!el || !l.contains(el)) out.push(String(el?.closest('[class]')?.className ?? el?.tagName));
+		}
+		return out;
+	});
+	const list = page.getByRole('listbox', { name: 'Style' });
+	for (const width of [1600, 1280]) {
+		await page.setViewportSize({ width, height: 900 });
+		await page.locator('.ds-rail').getByRole('button', { name: /^Style: / }).click();
+		await expect(list).toBeVisible();
+		expect(await covered(), `${width}: at rest`).toEqual([]);
+		await page.locator('.tk-songs:has(.sp-list)').evaluate((el) => { (el as HTMLElement).style.translate = '0 3px'; });
+		expect(await covered(), `${width}: the key sunk`).toEqual([]);
+		await page.locator('.tk-songs').first().evaluate((el) => { (el as HTMLElement).style.translate = ''; });
+		await page.keyboard.press('Escape');
+		await expect(list).toHaveCount(0);
+	}
+	// The Simple view's key, pressed
+	await page.setViewportSize({ width: 1180, height: 820 });
+	await page.getByRole('radiogroup', { name: 'View', exact: true }).getByRole('radio', { name: 'Simple' }).click();
+	await page.locator('.pv-songs').getByRole('button', { name: /^Style: / }).click();
+	await expect(list).toBeVisible();
+	await page.locator('.pv-songs').evaluate((el) => { (el as HTMLElement).style.transform = 'translateY(2px)'; });
+	expect(await covered(), 'the Simple view: the key pressed').toEqual([]);
+});
+
 // Item 50: only dice roll. The other "Random"s are named for what they do (the Pitch card's
 // Scatter, the arpeggio's Shuffle) or are dice themselves (Pattern Tools'); the waves' and the
 // Sample strip's dice badges are tick boxes. Every dice is the one die (DiceFace.vue).
@@ -8510,7 +8555,7 @@ test.describe('Phone mode', () => {
 		for (const [width, height] of [[568, 320], [683, 331], [731, 331], [844, 390]]) {
 			await page.setViewportSize({ width, height });
 			for (const m of ['Synth', 'Bass', 'Drums', 'Drift']) {
-				await page.getByRole('radiogroup', { name: 'Machine' }).getByRole('radio', { name: m, exact: true }).click();
+				await page.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name: m, exact: true }).click();
 				for (const [tab, label] of [['Pads', 'Play'], ['Sound', 'Sound'], ['Mod', 'Mod'], ['FX', 'FX'], ['Key', 'Key']]) {
 					// By its label: a page with nothing for the machine is hidden (item 59), out of the
 					// accessibility tree
@@ -8696,7 +8741,7 @@ test.describe('Phone mode', () => {
 		await expect(phonePads(page).nth(0).locator('.pl-noise')).toHaveCount(0);
 
 		// Bass has its own switch; back on the Synth, its rows as they were
-		const machine = page.getByRole('radiogroup', { name: 'Machine' });
+		const machine = page.getByRole('radiogroup', { name: 'Instrument' });
 		await machine.getByRole('radio', { name: 'Bass' }).click();
 		await expect(page.getByRole('radiogroup', { name: 'Bass rows' }).getByRole('radio')).toHaveText(['ACC', 'SLIDE', 'TIE']);
 		await machine.getByRole('radio', { name: 'Synth' }).click();
@@ -8722,7 +8767,7 @@ test.describe('Phone mode', () => {
 			if (await menu.isVisible()) await menu.getByRole('button', { name: 'Close menu' }).click();
 			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		};
-		const machine = page.getByRole('radiogroup', { name: 'Machine' });
+		const machine = page.getByRole('radiogroup', { name: 'Instrument' });
 		await expect(machine.getByRole('radio', { name: 'Synth' })).toHaveAttribute('aria-checked', 'true');
 		// A Rhythm step, so the Bass pads are seen to be Bass's own
 		await phonePads(page).nth(0).click();
@@ -8807,7 +8852,7 @@ test.describe('Phone mode', () => {
 	});
 
 	test("item 34: a held drum step's sheet sets its repeats, chance, bars and ghost; its marks show; the sheet fits at 568 × 320", async ({ page }) => {
-		await page.getByRole('radiogroup', { name: 'Machine' }).getByRole('radio', { name: 'Drums' }).click();
+		await page.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name: 'Drums' }).click();
 		const cell = (n: string, i: number) => page.locator('.pl-play').getByRole('button', { name: `${n}, step ${i}`, exact: true });
 		const hold = async (n: string, i: number) => {
 			const b = (await cell(n, i).boundingBox())!;
@@ -8853,7 +8898,7 @@ test.describe('Phone mode', () => {
 			if (await menu.isVisible()) await menu.getByRole('button', { name: 'Close menu' }).click();
 			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		};
-		const machine = page.getByRole('radiogroup', { name: 'Machine' });
+		const machine = page.getByRole('radiogroup', { name: 'Instrument' });
 		await machine.getByRole('radio', { name: 'Drums' }).click();
 		await expect(machine.getByRole('radio', { name: 'Drums' })).toHaveAttribute('aria-checked', 'true');
 		const play = page.locator('.pl-play');
@@ -8978,7 +9023,7 @@ test.describe('Phone mode', () => {
 			if (await menu.isVisible()) await menu.getByRole('button', { name: 'Close menu' }).click();
 			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		};
-		const machine = page.getByRole('radiogroup', { name: 'Machine' });
+		const machine = page.getByRole('radiogroup', { name: 'Instrument' });
 		await machine.getByRole('radio', { name: 'Drift' }).click();
 		await expect(machine.getByRole('radio', { name: 'Drift' })).toHaveAttribute('aria-checked', 'true');
 		const play = page.locator('.pl-play');
@@ -9105,7 +9150,7 @@ test.describe('Phone mode', () => {
 	});
 
 	test('item 43: Drift\'s rows on the phone: STRIKE | OCT ↑ beside the bars, that row\'s strip under them; a tap, a drag as one undo step; fits at 568 × 320', async ({ page }) => {
-		const machine = page.getByRole('radiogroup', { name: 'Machine' });
+		const machine = page.getByRole('radiogroup', { name: 'Instrument' });
 		await machine.getByRole('radio', { name: 'Drift' }).click();
 		const play = page.locator('.pl-play');
 		// Rise: Am C Em G, neighbouring chords sharing two notes
@@ -9550,7 +9595,7 @@ test.describe('The Play view', () => {
 		expect(new Set(await page.locator('.pv-mcard').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor))).size).toBe(4);
 		expect(await smallText(page)).toEqual([]);
 		for (const m of ['Synth', 'Bass', 'Drums', 'Drift']) {
-			await page.getByRole('radiogroup', { name: 'Machine' }).getByRole('radio', { name: m, exact: true }).click();
+			await page.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name: m, exact: true }).click();
 			for (const tab of ['Pads', 'Sound', 'Mod', 'FX', 'Key']) {
 				// By its label: a page with nothing for the machine is hidden (item 59), out of the
 				// accessibility tree
@@ -9561,7 +9606,7 @@ test.describe('The Play view', () => {
 			}
 		}
 		// A lit pad's number readable (its fill rises with the velocity, so a soft step's top is white)
-		await page.getByRole('radiogroup', { name: 'Machine' }).getByRole('radio', { name: 'Synth', exact: true }).click();
+		await page.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name: 'Synth', exact: true }).click();
 		await page.getByRole('tab', { name: 'Pads', exact: true }).click();
 		await pvPads(page).nth(2).click();
 		await expect(pvPads(page).nth(2)).toHaveAttribute('aria-pressed', 'true');
@@ -9606,7 +9651,7 @@ test.describe('The Play view', () => {
 		expect(soft.face).not.toBe(off.face);
 		expect(soft.lip).not.toBe(off.lip);
 		// The Drums pads the same
-		await page.getByRole('radiogroup', { name: 'Machine' }).getByRole('radio', { name: 'Drums', exact: true }).click();
+		await page.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name: 'Drums', exact: true }).click();
 		const cell = page.locator('.pv .pl-dcell');
 		const edges = await cell.evaluateAll((els) => els.map((e) => [e.classList.contains('on'), getComputedStyle(e).borderTopColor, getComputedStyle(e).borderTopWidth]));
 		for (const [, , w] of edges) expect(w).toBe('2px');
@@ -9624,7 +9669,7 @@ test.describe('The Play view', () => {
 		expect(await tabs.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(ALL);
 		const where = () => tabs.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().x)));
 		const at = await where();
-		const machines = page.getByRole('radiogroup', { name: 'Machine' });
+		const machines = page.getByRole('radiogroup', { name: 'Instrument' });
 		for (const [m, hidden] of [['Bass', ['Mod']], ['Drums', ['Key', 'Mod']], ['Drift', []], ['Synth', []]] as const) {
 			await machines.getByRole('radio', { name: m, exact: true }).click();
 			await expect(page.getByRole('tablist', { name: 'Pages' }).getByRole('tab')).toHaveCount(5 - hidden.length);
@@ -9664,7 +9709,7 @@ test.describe('The Play view', () => {
 		// Play along the bottom)
 		await expect(page.locator('.pl-machines')).toHaveCount(0);
 		await expect(page.locator('.pl-go')).toHaveCount(0);
-		const machines = page.getByRole('radiogroup', { name: 'Machine' });
+		const machines = page.getByRole('radiogroup', { name: 'Instrument' });
 		for (const m of ['Synth', 'Bass', 'Drums', 'Drift']) await expect(machines.getByRole('radio', { name: m, exact: true })).toBeVisible();
 		await expect(machines.getByRole('radio', { name: 'Synth', exact: true })).toHaveAttribute('aria-checked', 'true');
 		// Sixteen pads, four by four, each a finger's size
@@ -9716,7 +9761,7 @@ test.describe('The Play view', () => {
 	});
 
 	test('the machines down the side: a tap shows one, its LED mutes it, Level sets its level', async ({ page }) => {
-		const machines = page.getByRole('radiogroup', { name: 'Machine' });
+		const machines = page.getByRole('radiogroup', { name: 'Instrument' });
 		// Item 60: each card a picture over its name (a keyboard, a bass guitar, a drum kit, a
 		// violin), no steps; the picture only to look at, the card's name what a screen reader says
 		await expect(page.locator('.pv-mcard svg.mp')).toHaveCount(4);
@@ -9748,7 +9793,7 @@ test.describe('The Play view', () => {
 
 	test('a pad tapped on while stopped plays its sound (Synth, Bass, Drums; Drift\'s plates did already), not while muted', async ({ page }) => {
 		const clear = () => page.evaluate(() => { (window as any).__starts.length = 0; });
-		const machines = page.getByRole('radiogroup', { name: 'Machine' });
+		const machines = page.getByRole('radiogroup', { name: 'Instrument' });
 		// Synth: a tap that turns a pad on plays its note; one that turns it off doesn't
 		await clear();
 		await pvPads(page).nth(2).click();
@@ -9841,7 +9886,7 @@ test.describe('The Play view', () => {
 
 		// Bass: its brush is Notes, ACC, SLIDE, TIE; the Synth's Noise picked, Bass starts on Notes
 		await brush.getByRole('radio', { name: 'Noise', exact: true }).click();
-		const machines = page.getByRole('radiogroup', { name: 'Machine' });
+		const machines = page.getByRole('radiogroup', { name: 'Instrument' });
 		await machines.getByRole('radio', { name: 'Bass', exact: true }).click();
 		await expect(brush.getByRole('radio')).toHaveText(['NOTES', 'ACC', 'SLIDE', 'TIE']);
 		await expect(brush.getByRole('radio', { name: 'Notes', exact: true })).toHaveAttribute('aria-checked', 'true');
@@ -9937,7 +9982,7 @@ test.describe('The Play view', () => {
 	});
 
 	test('it fits tablets either way without scrolling, its text 10 px or more', async ({ page }) => {
-		const machines = page.getByRole('radiogroup', { name: 'Machine' });
+		const machines = page.getByRole('radiogroup', { name: 'Instrument' });
 		for (const [width, height] of [[1180, 820], [1133, 744], [820, 1180], [1366, 1024], [1024, 768], [768, 1024], [960, 600], [600, 960]]) {
 			await page.setViewportSize({ width, height });
 			for (const m of ['Synth', 'Bass', 'Drums', 'Drift']) {
@@ -10007,7 +10052,7 @@ test.describe('The Play view', () => {
 
 	test('part 2: every page fits tablets either way, nothing past its frame, its text 10 px or more', async ({ page }) => {
 		test.setTimeout(180_000);
-		const machines = page.getByRole('radiogroup', { name: 'Machine' });
+		const machines = page.getByRole('radiogroup', { name: 'Instrument' });
 		for (const [width, height] of [[1180, 820], [1133, 744], [820, 1180], [1366, 1024], [1024, 768], [768, 1024], [960, 600], [600, 960]]) {
 			await page.setViewportSize({ width, height });
 			for (const [m, tab] of PAGES) {
@@ -10041,7 +10086,7 @@ test.describe('The Play view', () => {
 		// A tile gives every pad its wave, as the Full view's does
 		await waves.getByRole('radio', { name: 'SQUARE', exact: true }).click();
 		await expect(waves.getByRole('radio', { name: 'SQUARE', exact: true })).toHaveAttribute('aria-checked', 'true');
-		const machines = page.getByRole('radiogroup', { name: 'Machine' });
+		const machines = page.getByRole('radiogroup', { name: 'Instrument' });
 		for (const m of ['Bass', 'Drums', 'Drift']) {
 			await machines.getByRole('radio', { name: m, exact: true }).click();
 			await expect(page.locator('.pv .pl-wavecol')).toHaveCount(0);
@@ -10096,7 +10141,7 @@ test.describe('The Play view', () => {
 		}
 
 		// Drift's Mod: Pulse's keys without 1/32 (the Full view keeps it)
-		await page.getByRole('radiogroup', { name: 'Machine' }).getByRole('radio', { name: 'Drift', exact: true }).click();
+		await page.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name: 'Drift', exact: true }).click();
 		await page.getByRole('tab', { name: 'Mod', exact: true }).click();
 		const pulse = page.getByRole('radiogroup', { name: 'Pulse', exact: true });
 		await expect(pulse.getByRole('radio')).toHaveText(['Off', '1/4', '1/8', '1/16', 'Duck']);
@@ -10105,7 +10150,7 @@ test.describe('The Play view', () => {
 		await expect(pulse.getByRole('radio', { name: 'Duck' })).toHaveAttribute('aria-checked', 'true');
 
 		// Key: the Melody Maker's steps and Generate a finger's size
-		await page.getByRole('radiogroup', { name: 'Machine' }).getByRole('radio', { name: 'Synth', exact: true }).click();
+		await page.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name: 'Synth', exact: true }).click();
 		await page.getByRole('tab', { name: 'Key', exact: true }).click();
 		for (const b of await page.locator('.pv-key .mm-step, .pv-key .mm-gen-bar').all()) {
 			const box = (await b.boundingBox())!;
@@ -11320,7 +11365,7 @@ test('the Drift machine: six plates in the key, a chord a bar (4 or 8), named on
 	await expect(bars).toHaveCount(4);
 	await expect(page.getByRole('group', { name: 'Repeats brush' })).toHaveCount(0);
 	// Pattern Tools work on the step machines; the Melody Maker's key stays live (it moves the plates)
-	await expect(page.getByText('Pattern Tools work on the step machines')).toBeVisible();
+	await expect(page.getByText('Pattern Tools work on the Synth, Bass and Drums')).toBeVisible();
 	await page.waitForTimeout(SETTLED);
 
 	const plate = (n: string) => plates.getByRole('button', { name: new RegExp(`^${n} \\(`) });

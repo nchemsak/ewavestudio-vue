@@ -80,7 +80,7 @@ const styleShort = computed(() => styleById(props.songStyle)?.short ?? '');
 const LONGEST_SHORT = STYLES.map((s) => s.short).reduce((a, b) => (b.length > a.length ? b : a), '');
 const songTitle = computed(() => {
     const style = styleById(props.songStyle);
-    return `Roll a song${style ? ` in ${style.name}` : ''}: a sound and a pattern for every machine, then a song from them (Ctrl+Z goes back)`;
+    return `Roll a song${style ? ` in ${style.name}` : ''}: a sound and a pattern for every instrument, then a song from them (Ctrl+Z goes back)`;
 });
 
 // Roll a song: its die tumbles on each press
@@ -189,6 +189,13 @@ const bar = computed(() => props.playing && props.step === 0);
 .tk-songs:has(.sp-btn:active) {
     translate: 0 3px;
     box-shadow: 0 2px 0 #121016, 0 3px 6px rgb(0 0 0 / .45), inset 0 0 0 1.5px hsl(var(--pt-accent) 78% 58% / .55);
+}
+
+/* While the style's list is open the key is lifted over the cards (item 67): a key sunk or
+   coming back up is a layer of its own (its translate), and the list inside it was drawn under
+   Pattern Tools for the 60 ms the key took to come back up */
+.tk-songs:has(.sp-list) {
+    z-index: 60;
 }
 
 .long .tk-songs {
