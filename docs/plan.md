@@ -92,7 +92,8 @@ Maybe (the maintainer's answer in the review, or earlier; ask before starting on
 - **Last step:** a pattern length of 1–16 (a marker dragged along the pads); 12 steps is 3/4.
 - **Word seed:** a word typed seeds both dice, so the same word always gives the same sound and
   pattern; maybe four sliders that steer the roll (dark–bright, soft–hard, sparse–busy,
-  dry–wet). (Item 64, Styles for Roll a song, may take the sliders up as its moods.)
+  dry–wet). (Item 64, Styles for Roll a song, PR 181, left moods for later: the sliders may be
+  them, steering a style's roll.)
 - **Evolve:** at each bar line one small thing changes (a note to its neighbour in the scale, a
   velocity, a hit a step along); Keep writes what's heard into the pattern, Back returns.
   (Item 63, PR 180, did the nearer half: Copy pressed twice is Evolve, a variation written

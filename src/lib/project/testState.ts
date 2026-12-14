@@ -95,7 +95,8 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 		drums: (() => { const d = createDrums(STEPS); d.level = 0.15; return d; })(),
 		drift: (() => { const d = createDrift(); d.level = 0.12; d.voices = 7; return d; })(),
 		mixer: { rhythmPedals: ref(0.2), mix: createMix() },
-		patterns: { slots: ref<Slots>(emptySlots()), current: ref(0), chain: ref<Chain>(emptyChain()), chainOn: ref(false), repeats: ref<number[]>(emptyRepeats()) },
+		patterns: { slots: ref<Slots>(emptySlots()), current: ref(0), chain: ref<Chain>(emptyChain()), chainOn: ref(false), repeats: ref<number[]>(emptyRepeats()),
+			style: ref('any'), styleFlavor: ref('') },
 		melody: reactive({
 			keyRoot: 'C', keyScale: 'major', rangePreset: 'wide', arpPattern: 'down', arpRate: '1/16',
 			arpOctaves: 3, arpTones: 'scale', arpSkip: false, mode: 'random',
@@ -225,6 +226,9 @@ export function changeEverything(st: ProjectState) {
 	st.patterns.chainOn.value = true;
 	// and its repeats (item 53)
 	st.patterns.repeats.value = [1, 2, 1, 4, 1, 8, 1, 1, 1, 1, 2, 1, 1, 1, 1, 4];
+	// The style and its flavour last rolled (item 64)
+	st.patterns.style.value = 'house';
+	st.patterns.styleFlavor.value = 'house-acid';
 }
 
 // Leaf values of an object, by path ("synth.lfo.rate", "instruments.3.steps", ...)

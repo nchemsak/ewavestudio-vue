@@ -3888,7 +3888,7 @@ test('VEL switch: only Filter has one; it makes a soft step darker, and is saved
 	await expect(sw).toHaveAttribute('aria-checked', 'false');
 	expect(await saved()).toEqual({ decay: 0, cutoff: 0, pitchEnv: 0, noise: 0 });
 	await page.waitForTimeout(600);
-	await page.getByRole('button', { name: 'Undo' }).click();
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(sw).toHaveAttribute('aria-checked', 'true');
 });
 
@@ -5167,7 +5167,7 @@ test('the pads: a lit pad dragged up or down sets its velocity, a sideways drag 
 	await expect(page.locator('.hover-slider')).toHaveCount(0);
 	// One undo step for the drag
 	await page.waitForTimeout(SETTLED);
-	await page.getByRole('button', { name: 'Undo' }).click();
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	expect((await lane()).velocities[4]).toBe(1);
 
 	// A drag up on a pad that's off paints instead (it can't have a velocity): sideways too
@@ -5197,7 +5197,7 @@ test('the pads: a lit pad dragged up or down sets its velocity, a sideways drag 
 	await page.getByRole('button', { name: "Reset Synth's pads" }).click();
 	expect((await lane()).steps.every((x: boolean) => !x)).toBe(true);
 	await page.waitForTimeout(SETTLED);
-	await page.getByRole('button', { name: 'Undo' }).click();
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	expect((await lane()).steps[4]).toBe(true);
 	await page.getByRole('button', { name: 'Show Bass' }).click();
 	await expect(page.getByRole('button', { name: "Reset Bass's pads" })).toBeVisible();
@@ -7525,6 +7525,128 @@ test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song
 	for (const k of ['synth', 'bass', 'drums', 'drift', 'patterns']) expect(undone[k]).toEqual(before[k]);
 });
 
+// Item 64: styles (src/lib/styles/; docs/patterns.md, "Styles"). The ▾ joined to Roll a song opens
+// the list: Any and eleven styles. In a style, Roll a song rolls one of its flavours, with the
+// flavour's tempo, swing and scale (the key's root stays); every machine's dice keep to that
+// flavour; the style and the flavour are saved. The recipes are a chunk of their own, fetched
+// once a style is picked.
+test('item 64: a style from the ▾ joined to Roll a song: the song in one of its flavours, with its tempo, swing and scale; the dice keep to the flavour; saved, one undo step', async ({ page }) => {
+	const recipes: string[] = [];
+	page.on('request', (r) => { if (/\/recipes-[\w-]+\.js$/.test(r.url())) recipes.push(r.url()); });
+	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
+	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data; };
+	const rail = page.locator('.ds-rail');
+	const roll = rail.getByRole('button', { name: 'Roll a song', exact: true });
+	const style = rail.getByRole('button', { name: /^Style: / });
+	const list = page.getByRole('listbox', { name: 'Style' });
+	const songs = rail.locator('.tk-songs');
+	const play = rail.getByRole('button', { name: 'Play', exact: true });
+	await expect(style).toHaveAccessibleName('Style: Any style');
+	await expect(songs.locator('.tk-song-style:not(.tk-song-sizer)')).toHaveCount(0);
+	// The ▾ is in the key's rubber, past a groove: one piece, between REC and Play
+	const key = (await roll.boundingBox())!, tab = (await style.boundingBox())!, both = (await songs.boundingBox())!;
+	expect(Math.abs(key.x + key.width - tab.x)).toBeLessThanOrEqual(1);
+	expect(Math.abs(both.x + both.width - (tab.x + tab.width))).toBeLessThanOrEqual(1);
+	const before = { songs: both, play: (await play.boundingBox())! };
+	expect(recipes).toEqual([]); // nothing fetched until a style is picked
+
+	// The list: Any and the eleven, Any chosen
+	await style.click();
+	await expect(list.getByRole('option')).toHaveText(['Any style', 'Ambient', 'Synthwave', 'House', 'Techno', 'Trance', 'Drum and bass',
+		'IDM & glitch', 'Synth-pop & hyperpop', 'Trap & witch house', 'Lo-fi hip-hop & trip hop', 'Video game']);
+	await expect(list.getByRole('option', { name: 'Any style' })).toHaveAttribute('aria-selected', 'true');
+	await expect(list.getByRole('option', { name: 'Any style' })).toBeFocused();
+	await page.keyboard.press('ArrowUp');
+	await expect(list.getByRole('option', { name: 'Video game' })).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(list).toBeHidden();
+	await expect(style).toHaveAccessibleName('Style: Video game');
+	await expect(style).toBeFocused();
+	// Its short name under the key's words; the longest moves nothing
+	await expect(songs.locator('.tk-song-style:not(.tk-song-sizer)')).toHaveText('Video game');
+	expect(await songs.boundingBox()).toEqual(before.songs);
+	expect(await play.boundingBox()).toEqual(before.play);
+	await expect.poll(() => recipes.length).toBe(1);
+	await expect.poll(counted).toContain('style/game');
+	// Esc, or a click elsewhere, closes the list
+	await style.click();
+	await expect(list).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(list).toBeHidden();
+	await style.click();
+	await page.locator('.ds-transport').click({ position: { x: 5, y: 5 } });
+	await expect(list).toBeHidden();
+
+	// House: Roll a song in one of its two flavours (Deep, Acid)
+	await style.click();
+	await list.getByRole('option', { name: 'House', exact: true }).click();
+	await expect(songs.locator('.tk-song-style:not(.tk-song-sizer)')).toHaveText('House');
+	const start = await saved();
+	expect(start.patterns.style).toBe('house');
+	expect(start.patterns.styleFlavor).toBe('');
+	await roll.click();
+	// The caption over the patterns names the flavour, for a few seconds
+	await expect(page.locator('.mr-cap')).toHaveText(/^(Deep|Acid): \S/);
+	const caption = await page.locator('.mr-cap').textContent();
+	const a = await saved();
+	expect(a.patterns.style).toBe('house');
+	expect(['house-deep', 'house-acid']).toContain(a.patterns.styleFlavor);
+	const deep = a.patterns.styleFlavor === 'house-deep';
+	expect(caption).toMatch(deep ? /^Deep: / : /^Acid: /);
+	expect(a.transport.tempo).toBeGreaterThanOrEqual(120);
+	expect(a.transport.tempo).toBeLessThanOrEqual(deep ? 124 : 126);
+	expect(a.transport.swing).toBeGreaterThanOrEqual(deep ? 0.1 : 0.05);
+	expect(a.transport.swing).toBeLessThanOrEqual(deep ? 0.18 : 0.12);
+	expect(a.transport.volume).toBe(start.transport.volume);
+	// The flavour's scale; the key's root stays
+	expect(a.melody.keyScale).toBe(deep ? 'dorian' : 'naturalMinor');
+	expect(a.melody.keyRoot).toBe(start.melody.keyRoot);
+	await expect(page.getByRole('group', { name: 'Where the song is' })).toContainText(deep ? 'A dorian' : 'A min');
+	// House's kick: four on the floor; a song from it, the chain on
+	const kick = (d: any) => d.drums.lane.rows[0].steps.slice(0, 16).map((on: boolean, i: number) => (on ? i : -1)).filter((i: number) => i >= 0);
+	expect(kick(a)).toEqual([0, 4, 8, 12]);
+	expect(a.patterns.chainOn).toBe(true);
+	expect(a.mixer).toEqual(start.mixer);
+
+	// A machine's dice keeps to the flavour: the Drums' pattern dice, four on the floor again. Each
+	// press changes the rows, though a flavour has two or three grooves (it rolls again)
+	await page.getByRole('button', { name: 'Show Drums' }).click();
+	const rows = (d: any) => JSON.stringify(d.drums.lane.rows);
+	let b = a;
+	for (let i = 0; i < 4; i++) {
+		await page.getByRole('button', { name: 'Random Drums pattern' }).click();
+		const next = await saved();
+		expect(rows(next), `press ${i + 1}`).not.toBe(rows(b));
+		expect(next.patterns.styleFlavor).toBe(a.patterns.styleFlavor);
+		expect(kick(next)).toEqual([0, 4, 8, 12]);
+		expect(next.transport).toEqual(a.transport); // only Roll a song sets the tempo and swing
+		b = next;
+	}
+	// Undo: each dice, then the whole song (tempo, swing, scale and all) in one step
+	for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect.poll(async () => rows(await saved())).toBe(rows(a));
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	const c = await saved();
+	expect(c.transport).toEqual(start.transport);
+	expect(c.melody).toEqual(start.melody);
+	expect(c.patterns.styleFlavor).toBe('');
+	expect(c.patterns.chainOn).toBe(false);
+	await page.getByRole('button', { name: 'Show Synth' }).click();
+
+	// Any again: Roll a song as before, the tempo, swing and key as they are
+	await style.click();
+	await list.getByRole('option', { name: 'Any style', exact: true }).click();
+	await expect(songs.locator('.tk-song-style:not(.tk-song-sizer)')).toHaveCount(0);
+	await roll.click();
+	await expect(page.locator('.mr-cap')).toHaveText(/^Song: \S/);
+	const d = await saved();
+	expect(d.patterns.style).toBe('any');
+	expect(d.patterns.styleFlavor).toBe('');
+	expect(d.transport).toEqual(start.transport);
+	expect(d.melody).toEqual(start.melody);
+	expect(recipes).toHaveLength(1); // fetched once
+});
+
 // Item 50: only dice roll. The other "Random"s are named for what they do (the Pitch card's
 // Scatter, the arpeggio's Shuffle) or are dice themselves (Pattern Tools'); the waves' and the
 // Sample strip's dice badges are tick boxes. Every dice is the one die (DiceFace.vue).
@@ -8244,7 +8366,7 @@ test.describe('Phone mode', () => {
 		expect(data.bass.level).toBeCloseTo(0.3, 5);
 		expect(data.drift.muted).toBe(true);
 		// One undo step each
-		await page.getByRole('button', { name: 'Undo' }).click();
+		await page.getByRole('button', { name: 'Undo', exact: true }).click();
 		await expect(strip('Drift').getByRole('switch', { name: 'Drift on' })).toHaveAttribute('aria-checked', 'true');
 
 		// Drift's Edit: Bars and Copy; the others': Oct, Move and Humanize, 44 px buttons
@@ -8886,7 +9008,7 @@ test.describe('Phone mode', () => {
 		// Bar 1's notes carry on into bar 2: three dashes run off its edge
 		await expect(bar(1).locator('.pdr-dots i.carry')).toHaveCount(3);
 		await page.waitForTimeout(600);
-		await page.getByRole('button', { name: 'Undo' }).click();
+		await page.getByRole('button', { name: 'Undo', exact: true }).click();
 		await expect(bar(2)).toHaveAccessibleName('Bar 2: nothing held');
 		await expect(bar(1)).toHaveAccessibleName('Bar 1: Am');
 		await page.getByRole('button', { name: 'Redo' }).click();
@@ -8921,7 +9043,7 @@ test.describe('Phone mode', () => {
 		expect(data.drift.sound.spread).toBeGreaterThan(0.95);
 		expect(data.drift.length).toBe(8);
 		expect(data.drift.chords[0]).toEqual([true, true, true, false, false, false]);
-		await page.getByRole('button', { name: 'Undo' }).click();
+		await page.getByRole('button', { name: 'Undo', exact: true }).click();
 		data = await saved();
 		expect(data.drift.sound.cutoff).toBe(1800);
 		expect(data.drift.sound.spread).toBe(0.6);
@@ -9023,7 +9145,7 @@ test.describe('Phone mode', () => {
 		await expect(bar(3)).toHaveAccessibleName('Bar 3: Em, an octave up');
 		await expect(bar(3).locator('.pdr-oct')).toHaveText('Oct ↑');
 		await page.waitForTimeout(600);
-		await page.getByRole('button', { name: 'Undo' }).click();
+		await page.getByRole('button', { name: 'Undo', exact: true }).click();
 		for (const n of [2, 3, 4]) await expect(lift(n)).toHaveAttribute('aria-pressed', 'false');
 		await page.getByRole('button', { name: 'Redo' }).click();
 		await expect(lift(4)).toHaveAttribute('aria-pressed', 'true');
@@ -9761,6 +9883,34 @@ test.describe('The Play view', () => {
 		await expect(foot.getByRole('img', { name: 'Song off' })).toBeVisible();
 		await expect(page.locator('.pv .pl-pad[aria-pressed="true"]')).toHaveCount(0);
 		await expect(foot.getByRole('group', { name: 'Tempo' })).toContainText('121');
+	});
+
+	test('item 64: the style\'s ▾ joined to Roll a song, its list opening upwards; the song rolled in it', async ({ page }) => {
+		const foot = page.locator('.pv-transport');
+		const style = foot.getByRole('button', { name: /^Style: / });
+		const list = page.getByRole('listbox', { name: 'Style' });
+		await expect(style).toHaveAccessibleName('Style: Any style');
+		const key = (await foot.getByRole('button', { name: 'Roll a song' }).boundingBox())!, tab = (await style.boundingBox())!;
+		expect(Math.abs(key.x + key.width - tab.x)).toBeLessThanOrEqual(1);
+		await style.click();
+		// Up from the foot, inside the window
+		const box = (await list.boundingBox())!;
+		expect(box.y + box.height).toBeLessThanOrEqual(tab.y);
+		expect(box.y).toBeGreaterThanOrEqual(0);
+		await list.getByRole('option', { name: 'Synthwave' }).click();
+		await expect(style).toHaveAccessibleName('Style: Synthwave');
+		await expect(foot.locator('.pv-style')).toHaveText('Synthwave');
+		expect(await noScroll(page)).toBe(true);
+		expect(await smallText(page)).toEqual([]);
+		await foot.getByRole('button', { name: 'Roll a song' }).click();
+		// Synthwave's tempo (84–118 BPM; the app opens at 120)
+		const bpm = async () => Number(await foot.getByRole('group', { name: 'Tempo' }).locator('b').textContent());
+		await expect.poll(bpm).toBeLessThanOrEqual(118);
+		expect(await bpm()).toBeGreaterThanOrEqual(84);
+		await expect(foot.getByRole('img', { name: /^Song: / })).toBeVisible();
+		// The Full view shows the same style
+		await page.getByRole('radiogroup', { name: 'View', exact: true }).getByRole('radio', { name: 'Full' }).click();
+		await expect(page.locator('.ds-grid').getByRole('button', { name: /^Style: / }).first()).toHaveAccessibleName('Style: Synthwave');
 	});
 
 	test('a tablet in the Full view exports the song as the mix alone (item 53); a pattern with its stems as before', async ({ page }) => {

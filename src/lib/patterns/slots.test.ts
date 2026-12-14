@@ -98,7 +98,8 @@ describe('pattern slots', () => {
 describe('pattern slots in a project', () => {
 	it('File → New: four empty slots, A playing', () => {
 		expect(asSaved(fresh()).patterns).toEqual({ current: 0, slots: [{ tracks: [emptyRhythm(STEPS, 220, 'sine'), emptyBass(STEPS, 55), drumsTrackFrom(emptyDrumRows(STEPS)),
-			driftTrackFrom({ pulseMode: 'off', pulseDepth: 0.7 })] }, null, null, null], chain: emptyChain(), chainRepeats: emptyRepeats(), chainOn: false });
+			driftTrackFrom({ pulseMode: 'off', pulseDepth: 0.7 })] }, null, null, null], chain: emptyChain(), chainRepeats: emptyRepeats(), chainOn: false,
+			style: 'any', styleFlavor: '' }); // Roll a song's style (item 64): Any, no flavour yet
 	});
 
 	it('the saved current slot is the lane as it is now', () => {

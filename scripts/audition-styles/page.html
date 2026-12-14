@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Styles for Roll a song: audition</title>
+<meta name="claude:search" content="A listening page for picking, by ear, the music styles a step sequencer's Roll a song button can roll in: eleven styles (ambient, synthwave, house, techno, trance, drum and bass, IDM, synth-pop, trap, lo-fi, video game), three flavours each, every one a short clip the app made, with a Keep button. Then a question about the key, and three photographed mockups of where the Style picker goes in the app; the picks are copied as one line at the bottom. Dark synth-hardware look with mint lights.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#140a29;--band:#1b0f37;--card:#24164a;--edge:#3a2a6b;--ink:#f1ebff;--dim:#c3b4e2;--led:#7dffb0;--play:#ff5fd8;--wave:#9db8ff}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;margin:0;padding-bottom:110px}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{padding-block:calc(clamp(28px,4vw,52px) + env(safe-area-inset-top,0px)) 20px}
+h1{font-size:clamp(32px,5vw,48px);font-stretch:118%;font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+.lede{max-width:72ch;color:var(--dim);margin:0 0 14px}
+.lede b{color:var(--ink)}
+.keys{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.key{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--edge);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;min-height:44px}
+.key small{color:var(--dim);font-weight:500}
+.led{width:10px;height:10px;border-radius:50%;background:#2c2448;box-shadow:inset 0 1px 2px #000;flex:none}
+.led.on{background:var(--led);box-shadow:0 0 8px var(--led)}
+section{border-top:1px solid var(--edge);padding-block:clamp(26px,3.5vw,44px)}
+section:nth-of-type(even){background:var(--band)}
+.sec{display:grid;gap:24px}
+@media(min-width:1000px){.sec{grid-template-columns:minmax(0,1fr) minmax(0,3fr)}}
+h2{font-size:28px;font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:0 0 10px}
+.about p{margin:0 0 10px;color:var(--dim)}
+.about b{color:var(--ink);font-weight:600}
+.cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card.kept{border-color:var(--led);box-shadow:0 0 0 1px var(--led) inset}
+.card h3{font-size:18px;margin:0;line-height:1.25}
+.note{font-size:14px;color:var(--dim);margin:0}
+.facts{font-size:13px;color:var(--dim);margin:0;display:flex;flex-wrap:wrap;gap:4px 6px}
+.facts span{background:#1a1036;border:1px solid var(--edge);border-radius:6px;padding:1px 7px}
+.facts span.off{opacity:.55;text-decoration:line-through}
+.player{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center}
+.pb{width:44px;height:44px;border-radius:50%;border:0;background:var(--play);color:#22063a;cursor:pointer;display:grid;place-items:center}
+.pb svg{width:18px;height:18px}
+.pb:focus-visible,.pick:focus-visible,.copy:focus-visible,.key:focus-visible,.dl:focus-visible,textarea:focus-visible{outline:2px solid var(--led);outline-offset:2px}
+.wv{position:relative;height:44px;cursor:pointer}
+.wv svg{position:absolute;inset:0;width:100%;height:100%}
+.cap{font-size:13px;color:var(--dim);display:flex;justify-content:space-between;gap:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:auto}
+.pick{min-height:44px;padding:8px 14px;border-radius:9px;border:1px solid var(--edge);background:#1a1036;color:var(--ink);font:600 15px Archivo,sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px}
+.pick[aria-pressed=true]{border-color:var(--led);color:var(--led)}
+.dl{font-size:14px;color:var(--wave);min-height:44px;display:flex;align-items:center;padding:0 4px}
+.opts{display:grid;gap:12px}
+.opt{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:14px;display:grid;gap:8px}
+.opt.kept{border-color:var(--led);box-shadow:0 0 0 1px var(--led) inset}
+.opt h3{margin:0;font-size:17px}
+textarea{width:100%;min-height:90px;background:#1a1036;color:var(--ink);border:1px solid var(--edge);border-radius:10px;padding:10px;font:15px/1.45 Archivo,sans-serif;resize:vertical}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d061d;border-top:1px solid var(--edge);padding-block:12px calc(12px + env(safe-area-inset-bottom,0px))}
+.bar .wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#sum{flex:1 1 300px;font-weight:600;font-size:14px;max-height:4.5em;overflow:auto}
+.copy{min-height:44px;padding:8px 18px;border-radius:10px;border:0;background:var(--led);color:#06210f;font:700 15px Archivo,sans-serif;cursor:pointer}
+#copied{color:var(--dim);font-size:14px}
+figure{margin:0}
+.shots{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.shot img{width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--edge);background:#0d061d}
+.shot.wide{grid-column:1/-1}
+.shot figcaption{font-size:13px;color:var(--dim);margin-top:4px}
+.mock{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:14px;display:grid;gap:12px}
+.mock.kept{border-color:var(--led);box-shadow:0 0 0 1px var(--led) inset}
+.mock h3{margin:0;font-size:19px}
+footer{padding-block:28px;color:var(--dim);font-size:14px}
+footer p{max-width:80ch;margin:0 0 8px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+
+<header class="wrap">
+  <h1>Styles for Roll a song: audition</h1>
+  <p class="lede">Item 64. Roll a song gets a Style stepper. <b>Any</b> rolls as it does today; each style rolls every machine's sound and pattern, the tempo, the swing, the song's form and the pedals in that style. To get there, I wrote each style three ways ("flavours"). A style keeps the flavours you keep, and each roll picks one of them.</p>
+  <p class="lede">With a style picked, every die rolls in it, not only Roll a song: a machine's Sound and Pattern dice and the Song dice too. Roll a song also sets the tempo and swing; the mixer stays as you set it.</p>
+  <p class="lede"><b>Listen, and press Keep on each flavour that sounds like its style</b> (keep one, two or all three; keep none if a style needs another go). Then answer the two questions after the styles (the key, and where the Style goes), and copy the line at the bottom back to me.</p>
+  <p class="lede">Each clip is one roll, made by the app: the first 16 bars of the song (12 when slow), exported as the app plays it. I've evened out their loudness for listening: as made, the quietest (IDM's Glitch) was 14 dB quieter than the loudest (Dark trap), so the styles' levels need evening out in the app too, which I'll do when I build them. Another roll in the same flavour gives another tune, sound and groove. All the music is written fresh in each genre's way; Video game copies no real game's tunes.</p>
+  <nav class="keys" id="keys" aria-label="Styles"></nav>
+</header>
+<main id="main"></main>
+<footer class="wrap">
+  <p>The styles are in <code>src/lib/styles/</code> on the branch (<code>styles.ts</code>, what each flavour uses; <code>roll.ts</code>, how a roll is made), and these clips come from <code>scripts/audition-styles/</code>. Once you've picked, I'll build the styles you keep and the Style where you pick, as one PR.</p>
+</footer>
+<div class="bar"><div class="wrap"><span id="sum" aria-live="polite"></span><button class="copy" id="copy" type="button">Copy my picks</button><span id="copied"></span></div></div>
+
+<script>
+{
+const DATA = /*DATA*/;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>';
+const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg>';
+const KEY_OPTS = [
+  ['style', 'A style picks the scale', 'Each style sets its own scale (synthwave and trap minor, chiptune and synth-pop major, deep house and lo-fi dorian...) and keeps your root note. The clips here were made this way. Any keeps your key, as today.'],
+  ['keep', 'Keep my key', 'A style never changes the key or the scale: a house roll in C major stays in C major. A style written for minor then plays in major if that\'s the key.'],
+];
+let uid = 0;
+const wave = c => {
+  const id = 'c' + (uid++), p = c.peaks, n = p.length, w = 100 / n;
+  const bars = fill => p.map((v, i) => `<rect x="${(i * w).toFixed(2)}" y="${(50 - Math.max(2, v * 48)).toFixed(1)}" width="${(w * 0.62).toFixed(2)}" height="${Math.max(4, v * 96).toFixed(1)}" rx=".3" fill="${fill}"/>`).join('');
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="${id}"><rect width="0" height="100" class="prog"/></clipPath></defs>${bars('#4b3d80')}<g clip-path="url(#${id})">${bars('var(--wave)')}</g></svg>`;
+};
+const player = c => `<div class="player"><button class="pb" type="button" data-f="${c.id}" aria-label="Play ${esc(c.styleName + ', ' + c.name)}">${PLAY}</button><div><div class="wv" data-f="${c.id}">${wave(c)}</div><div class="cap"><span>${c.bars} bars</span><span>${c.secs} s</span></div></div></div>`;
+const facts = c => `<p class="facts"><span>${c.tempo} BPM</span>${c.swing ? `<span>swing ${c.swing}%</span>` : ''}<span>${esc(c.key)}</span>${c.machines.map(([m, on]) => `<span class="${on ? '' : 'off'}" title="${on ? 'plays' : 'rests'}">${m}</span>`).join('')}${c.pedals.length ? `<span>${esc(c.pedals.join(', '))}</span>` : ''}</p>`;
+
+let picks = { keep: {}, key: '', place: '', notes: '' };
+try { picks = Object.assign(picks, JSON.parse(localStorage.getItem('a64-picks') || '{}') || {}); } catch (e) {}
+const kept = (s, k) => !!(picks.keep[s] || []).includes(k);
+
+document.getElementById('keys').innerHTML = DATA.styles.map(s => `<a class="key" href="#${s.id}"><span class="led" data-led="${s.id}"></span>${esc(s.name)} <small data-kp="${s.id}"></small></a>`).join('')
+  + `<a class="key" href="#key"><span class="led" data-led="key"></span>The key <small data-kp="key"></small></a>`
+  + `<a class="key" href="#place"><span class="led" data-led="place"></span>Where Style goes <small data-kp="place"></small></a>`;
+const style = s => `<section id="${s.id}"><div class="wrap sec">
+  <div class="about"><h2>${esc(s.name)}</h2><p>${esc(s.about)}</p></div>
+  <div class="cards">${s.clips.map(c => `<div class="card" data-card="${s.id}:${c.id}"><h3>${esc(c.name)}</h3><p class="note">${esc(c.description)}</p>${facts(c)}${player(c)}
+    <div class="row"><button class="pick" type="button" data-keep="${s.id}" data-k="${c.id}" aria-pressed="false"><span class="led"></span><span class="pl">Keep</span></button></div></div>`).join('')}</div></div></section>`;
+const key = `<section id="key"><div class="wrap sec">
+  <div class="about"><h2>The key</h2><p>Today Roll a song keeps the key (its root note and scale). Should a style change the scale?</p></div>
+  <div class="opts">${KEY_OPTS.map(([k, t, n]) => `<div class="opt" data-card="key:${k}"><h3>${esc(t)}</h3><p class="note">${esc(n)}</p><div class="row"><button class="pick" type="button" data-one="key" data-k="${k}" aria-pressed="false"><span class="led"></span><span class="pl">Pick this</span></button></div></div>`).join('')}
+  <div class="opt"><h3>Anything else? (optional)</h3><p class="note">A style that's missing something, a flavour that's too busy or too quiet, a style you'd add... It goes into the line you copy.</p><label class="note" for="notes">Notes</label><textarea id="notes"></textarea></div></div></div></section>`;
+const place = `<section id="place"><div class="wrap sec">
+  <div class="about"><h2>Where the Style goes</h2><p>Three mockups, built in the app on the branch and photographed (style House picked). Each opens the same list: Any and the eleven styles.</p><p>The Simple view (a tablet's) has no display, so C puts it where A does there. Click a picture to see it full size.</p></div>
+  <div class="opts">${DATA.mock.map(m => `<div class="mock" data-card="place:${m.id}"><h3>${m.id}. ${esc(m.title)}</h3><p class="note">${esc(m.note)}</p>
+    <div class="shots">${m.shots.map((sh, i) => `<figure class="shot${i === 0 ? ' wide' : ''}"><a href="${sh.src}" target="_blank" rel="noopener"><img src="${sh.src}" alt="Mockup ${m.id} at ${esc(sh.label)}" loading="lazy" width="${sh.w}" height="${sh.h}"></a><figcaption>${esc(sh.label)}</figcaption></figure>`).join('')}</div>
+    <div class="row"><button class="pick" type="button" data-one="place" data-k="${m.id}" aria-pressed="false"><span class="led"></span><span class="pl">Pick this</span></button></div></div>`).join('')}</div></div></section>`;
+document.getElementById('main').innerHTML = DATA.styles.map(style).join('') + key + place;
+
+const audio = new Audio();
+let current = null, raf = 0;
+const progOf = f => document.querySelectorAll(`.wv[data-f="${f}"] .prog`);
+function tick() {
+  if (current && audio.duration) progOf(current).forEach(r => r.setAttribute('width', (100 * audio.currentTime / audio.duration).toFixed(2)));
+  raf = requestAnimationFrame(tick);
+}
+function setButtons() {
+  document.querySelectorAll('.pb').forEach(b => { const on = b.dataset.f === current && !audio.paused; b.innerHTML = on ? PAUSE : PLAY; b.setAttribute('aria-label', (on ? 'Pause ' : 'Play ') + b.getAttribute('aria-label').replace(/^(Play|Pause) /, '')); });
+}
+function play(f, at) {
+  if (current !== f) {
+    if (current) progOf(current).forEach(r => r.setAttribute('width', 0));
+    current = f; audio.src = 'audio/' + f + '.mp3';
+  } else if (at == null && !audio.paused) { audio.pause(); setButtons(); return; }
+  const go = () => { if (at != null && audio.duration) audio.currentTime = at * audio.duration; audio.play().catch(() => {}); };
+  if (audio.readyState >= 1) go(); else audio.addEventListener('loadedmetadata', go, { once: true });
+}
+audio.addEventListener('play', () => { setButtons(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); });
+audio.addEventListener('pause', setButtons);
+audio.addEventListener('ended', () => { cancelAnimationFrame(raf); if (current) progOf(current).forEach(r => r.setAttribute('width', 100)); setButtons(); });
+const save = () => { try { localStorage.setItem('a64-picks', JSON.stringify(picks)); } catch (err) {} };
+document.addEventListener('click', e => {
+  const b = e.target.closest('.pb'); if (b) { play(b.dataset.f); return; }
+  const w = e.target.closest('.wv'); if (w) { const r = w.getBoundingClientRect(); play(w.dataset.f, Math.min(1, Math.max(0, (e.clientX - r.left) / r.width))); return; }
+  const p = e.target.closest('.pick'); if (!p) return;
+  const k = p.dataset.k;
+  if (p.dataset.keep) { const s = p.dataset.keep, l = picks.keep[s] || []; picks.keep[s] = l.includes(k) ? l.filter(x => x !== k) : [...l, k]; }
+  else picks[p.dataset.one] = picks[p.dataset.one] === k ? '' : k;
+  save(); render();
+});
+const notes = document.getElementById('notes');
+notes.value = picks.notes || '';
+notes.addEventListener('input', () => { picks.notes = notes.value; save(); render(); });
+const clipName = id => DATA.styles.flatMap(s => s.clips).find(c => c.id === id).name;
+function line() {
+  const parts = DATA.styles.map(s => `${s.name}: ${(picks.keep[s.id] || []).length ? s.clips.filter(c => kept(s.id, c.id)).map(c => c.name).join(', ') : 'none'}`);
+  parts.push(`Key: ${{ style: 'a style picks the scale', keep: 'keep my key' }[picks.key] || '?'}`);
+  parts.push(`Style goes: ${picks.place || '?'}`);
+  if (picks.notes.trim()) parts.push(`Notes: ${picks.notes.trim().replace(/\s+/g, ' ')}`);
+  return parts.join('; ');
+}
+function render() {
+  document.querySelectorAll('.pick').forEach(p => {
+    const k = p.dataset.k;
+    const on = p.dataset.keep ? kept(p.dataset.keep, k) : picks[p.dataset.one] === k;
+    p.setAttribute('aria-pressed', on); p.querySelector('.led').classList.toggle('on', on);
+    p.querySelector('.pl').textContent = p.dataset.keep ? (on ? 'Kept' : 'Keep') : (on ? 'Picked' : 'Pick this');
+    p.closest('[data-card]')?.classList.toggle('kept', on);
+  });
+  DATA.styles.forEach(s => { const n = (picks.keep[s.id] || []).length; document.querySelector(`[data-led="${s.id}"]`).classList.toggle('on', n > 0); document.querySelector(`[data-kp="${s.id}"]`).textContent = n ? `${n} kept` : ''; });
+  document.querySelector('[data-led="key"]').classList.toggle('on', !!picks.key);
+  document.querySelector('[data-kp="key"]').textContent = picks.key ? 'picked' : '';
+  document.querySelector('[data-led="place"]').classList.toggle('on', !!picks.place);
+  document.querySelector('[data-kp="place"]').textContent = picks.place || '';
+  document.getElementById('sum').textContent = 'My picks: ' + line();
+}
+document.getElementById('copy').addEventListener('click', async () => {
+  const out = document.getElementById('copied');
+  try { await navigator.clipboard.writeText('Style picks: ' + line()); out.textContent = 'Copied'; }
+  catch (e) { out.textContent = 'Copy didn\'t work: select the line and copy it'; }
+});
+render();
+}
+</script>
+</body></html>

@@ -300,9 +300,13 @@
 				<svg v-else viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" /></svg>
 				<span aria-hidden="true">{{ ctx.isPlaying ? 'Stop' : 'Play' }}</span>
 			</button>
-			<button type="button" class="pv-song" aria-label="Roll a song" title="Roll a song: every machine's sound and pattern, and a song from them" @click="ctx.rollSong(); songRolls++">
-				<DiceFace :size="34" :rolls="songRolls" /><span class="pv-sw" aria-hidden="true">Roll a song</span>
-			</button>
+			<!-- Roll a song and, joined to it, its style's ▾ (item 64, StylePicker.vue): one key -->
+			<div class="pv-songs">
+				<button type="button" class="pv-song" aria-label="Roll a song" :title="songTitle" @click="ctx.rollSong(); songRolls++">
+					<DiceFace :size="34" :rolls="songRolls" /><span class="pv-sw" aria-hidden="true">Roll a song<b v-if="songStyle" class="pv-style">{{ songStyle.short }}</b></span>
+				</button>
+				<StylePicker class="pv-style-btn" big :model-value="ctx.songStyle" @update:model-value="ctx.chooseStyle" />
+			</div>
 			<div class="pv-num" role="group" aria-label="Tempo">
 				<button type="button" aria-label="Tempo −1" @click="ctx.tempo = Math.max(20, ctx.tempo - 1)">−</button>
 				<span><b>{{ ctx.tempo }}</b><small>BPM</small></span>
@@ -456,6 +460,8 @@
 
 <script setup lang="ts">
 import DiceFace from './DiceFace.vue';
+import StylePicker from './StylePicker.vue';
+import { styleById } from '../lib/styles/styles';
 import { ref, computed, provide, watch, onMounted, onBeforeUnmount, useSlots } from 'vue';
 import Knob from './Knob.vue';
 import DriftPhonePads from './DriftPhonePads.vue';
@@ -588,6 +594,9 @@ function padPlace(i: number) {
 	return { gridColumn: (i % padCols.value) + 2, gridRow: Math.floor(i / padCols.value) * (props.play ? 1 : 2) + 1 };
 }
 const songRolls = ref(0);
+// The style Roll a song and every die roll in (item 64): its short name under the key's words
+const songStyle = computed(() => styleById(ctx.songStyle));
+const songTitle = computed(() => `Roll a song${songStyle.value ? ` in ${songStyle.value.name}` : ''}: every machine's sound and pattern, and a song from them`);
 // Under Song: "12/44" while the chain plays, "44 bars" while it's on, nothing while it's off
 const songBarsNow = computed(() => (!ctx.chainOn || !ctx.songBars ? '' : ctx.songBarNow >= 0 ? `${ctx.songBarNow + 1}/${ctx.songBars}` : `${ctx.songBars} bars`));
 // The song's chain, read out: "Song: A×4 B C×2, 7 bars", or "Song off"
@@ -2405,24 +2414,40 @@ function hzText(hz: number) {
 .pv-play svg { width: 24px; height: 24px; fill: currentColor; }
 .pv-play.playing { box-shadow: 0 0 0 2px var(--c-accent-soft), 0 0 18px var(--c-accent-soft); }
 .pv-play:active,
-.pv-song:active,
+.pv-songs:has(> .pv-song:active),
+.pv-songs:has(.sp-btn:active),
 .pv-slot:active { transform: translateY(2px); }
-/* Roll a song: the big die, its words beside it, ringed in the accent (what makes something) */
-.pv-song {
+/* Roll a song: the big die, its words beside it, ringed in the accent (what makes something);
+   the style's ▾ in the same key past a groove, the style lit under the words (item 64) */
+.pv-songs {
 	flex: none;
-	display: inline-flex;
-	align-items: center;
-	gap: var(--sp-2);
+	display: flex;
+	align-items: stretch;
 	height: var(--row);
-	padding: 0 var(--sp-4) 0 var(--sp-2);
-	border: 0;
 	border-radius: var(--r-2);
 	background: var(--c-key);
 	color: var(--c-text);
 	box-shadow: var(--e-1), inset 0 0 0 2px var(--c-accent);
+}
+.pv-song {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--sp-2);
+	padding: 0 var(--sp-2);
+	border: 0;
+	border-radius: var(--r-2) 0 0 var(--r-2);
+	background: none;
+	color: inherit;
 	font: 700 var(--fs-3) Cousine, ui-monospace, monospace;
 	letter-spacing: .06em;
 	text-transform: uppercase;
+	text-align: left;
+}
+.pv-style { display: block; margin-top: 2px; font-size: .8em; color: var(--c-led); }
+.pv-style-btn {
+	width: 30px;
+	border-radius: 0 var(--r-2) var(--r-2) 0;
+	box-shadow: inset 1.5px 0 0 color-mix(in oklab, var(--c-text) 16%, transparent);
 }
 .pv-num {
 	flex: none;
@@ -2457,12 +2482,20 @@ function hzText(hz: number) {
 .pv-chain .pv-cells i { height: 21px; display: flex; align-items: baseline; justify-content: center; line-height: 21px; font-size: var(--fs-1); }
 .pv-chain .pv-cells i sub { font-size: 8px; vertical-align: baseline; opacity: .75; }
 
-/* Short of room along the bottom (a tablet under about 1150 px wide): Roll a song its die, then
-   the patterns and the song without their captions, so the song's cells stay readable */
+/* Short of room along the bottom (a tablet under about 1150 px wide): Play and the tempo and
+   swing narrower (since the style's ▾ joined Roll a song, item 64), Roll a song its die, then the
+   patterns and the song without their captions, so the song's cells stay readable (16 px or more,
+   with a few to spare: CI's Chromium sets the words a little wider) */
 @media (orientation: landscape) {
+	@container pv-foot (max-width: 1160px) {
+		.pv-play { padding: 0 var(--sp-4) 0 var(--sp-3); }
+		/* Tempo's and swing's words are about 40 px: 44 still keeps "300" and "Swing" from moving */
+		.pv-num span { min-width: 44px; }
+	}
 	@container pv-foot (max-width: 1120px) {
 		.pv-sw { display: none; }
 		.pv-song { padding: 0 var(--sp-2); }
+		.pv-play { padding: 0 var(--sp-3); }
 	}
 	@container pv-foot (max-width: 1040px) {
 		.pv-slots .pv-cap,

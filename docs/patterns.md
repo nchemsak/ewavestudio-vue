@@ -342,7 +342,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   chain's first cell), then every machine's sound and pattern dice (the Synth's, Bass's, the
   Drums' kit and pattern, Drift's sound and progression: the dice in the headers, see "Sounds
   and Patterns"), then the Song dice from them (B, C, D and the chain, on; see "The Song
-  dice"). The key, tempo, swing, volume and the mixer stay as they are. **One undo step** (it is
+  dice"). The key, tempo, swing, volume and the mixer stay as they are (**in a style**, item 64,
+  the style sets the tempo, swing and scale, and every die rolls in it: see "Styles"). **One undo step** (it is
   all one change, before the settings settle). Each machine's steppers then read **Rolled**
   (the next section). **Every die it rolls tumbles with it** (item 59, the maintainer's 2b): the
   steppers' dice in sight (the machine shown's Sound and Pattern), the rail's Song dice and, in
@@ -352,6 +353,81 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   cells and bars after a roll, the dice tumbling with it (item 59), the slots and the chain, "Rolled" in all eight steppers, the
   project file (every machine changed; key, tempo and mixer not), the display counting while
   playing, a knob turned and undone, then one undo step back to the page before.
+
+## Styles
+- The plan's item 64 (the maintainer's 1 after PR 175): **a style for Roll a song**. An audition
+  page first (the eleven styles of the maintainer's list, two or three flavours each, three
+  examples of every flavour rolled and rendered by the app: `scripts/audition-styles/`), the
+  flavours picked by ear: **28 kept of 33** (House's Classic, Trance's Psy, IDM's Glitch and
+  Braindance and Synth-pop's Electro went). Then mockups of where the style goes: B, the
+  maintainer's pick, "but can you make it so that the dropdown button is attached to the Roll a
+  Song button?"
+- **The ▾** (`StylePicker.vue`): the right end of Roll a song's rubber key, past a groove, so
+  the key is one piece in two parts (`.tk-songs` in `TransportKeys.vue`, `.pv-songs` in the
+  Simple view); either part pressed sinks the whole key (`:has(… :active)`). Named "Style: Any
+  style" (or the style's name). It opens a list ("Style"): **Any style**, then the eleven by
+  their full names, the one chosen in the LEDs' colour; ↑ and ↓ move, Enter picks, Escape or a
+  click outside closes it, the focus back on the ▾. It opens upwards when less than 330 px is
+  below (the Simple view's foot, 390 px wide). **The style's short name** (House, Drum&bass,
+  Video game...) shows under ROLL A SONG in the LEDs' colour; an invisible copy of the longest
+  keeps the key one width, so picking a style moves nothing (a browser test). In the rail from
+  1200 px, the transport card under it, and the Simple view's foot; not in phone mode, which has
+  no Roll a song yet (item 62).
+- **The styles and their flavours** (`STYLES` in `src/lib/styles/styles.ts`; ids saved, never
+  renamed): Ambient (`ambient`: Float, Pulse, Bells), Synthwave (`synthwave`: Outrun, Night
+  drive, Sunset), House (`house`: Deep, Acid), Techno (`techno`: Driving, Hypnotic, Industrial),
+  Trance (`trance`: Uplifting, Progressive), Drum and bass (`dnb`: Liquid, Neuro, Jungle), IDM &
+  glitch (`idm`: Warm), Synth-pop & hyperpop (`pop`: Synth-pop, Hyperpop), Trap & witch house
+  (`trap`: Trap, Witch house, Dark trap), Lo-fi hip-hop & trip hop (`lofi`: Lo-fi, Trip hop,
+  Chillhop), **Video game** (`game`: Chiptune, Adventure, Boss battle; written fresh in the
+  genre's way, no real game's tune or name).
+- **A flavour is a recipe** (`src/lib/styles/recipes.ts`, what one holds and how it rolls in
+  `roll.ts`): ranges and lists, not a song. **Roll a song in a style** picks one of its flavours
+  at random (`rollFlavor`) and rolls: **the tempo and swing** (in the flavour's ranges), **the
+  scale** (the maintainer: "a style picks the scale"; the key's root stays), **the Synth's
+  sound** (its wave, never mixed; envelope, filter and its envelope, the pitch sweep, noise, FM,
+  unison, the LFO, and the pedals by chance: reverb, delay, drive, lo-fi) **and pattern** (one of
+  the genre's rhythms, the notes an arpeggio, a riff, a line or a root along the scale; accents,
+  a slide and Noise steps), **Bass's** sound and line, **the Drums'** kit (each slot's sounds
+  and ranges) and groove, **Drift's** sound and chords (or Drift resting, by the flavour's
+  chance), then **the Song dice** with the flavour's forms (only those the key's mode allows:
+  `rollSong`'s `forms`). So every roll is a new song; the audition's three were examples. Some
+  flavours rest a machine: Float has no drums, Bells neither Bass nor drums (empty rows).
+- **Every die rolls in the style**: each machine's Sound and Pattern dice and the Song dice roll
+  in **the flavour last rolled** (`styleFlavor`, saved), so a song keeps its flavour as its parts
+  are rolled again; a die for a part its flavour rests (Bells' Drums) rolls in another of the
+  style's flavours that has it, at random. A die rolled first in a style keeps the flavour it
+  picked. **The caption over the patterns names the flavour** for its few seconds ("Hypnotic:
+  Four chords"; for Any "Song: Four chords"; the Song dice's too, in a style), as does the
+  status read out. **A die always changes something**: a flavour has two to five rhythms and
+  grooves, so the Bass's and Drums' pattern dice could roll the one already there; they roll
+  again (at most 16 times) until they don't (`another()`). Drift's own die always plays chords,
+  and in a flavour that holds its chords (Acid, the techno ones, Neuro) it sways if they're
+  already there. The tempo, swing and scale are Roll a song's alone; the presets, Generate and
+  the Melody Maker are as before. **Any** (the default) is today's: nothing changes.
+- **Even levels**: the flavours' songs came out 10 dB apart (RMS over a song, the mean of three:
+  Dark trap −11.6 dB, Progressive −21.8; the audition's page evened them by hand). Twelve
+  flavours have **a trim** (`LEVEL_DB` in `recipes.ts`, in dB, only cuts, at most 8), on the
+  Synth's and Bass's velocities and the Drums' slot levels (roll.ts's `gain`); Drift, whose
+  level is the mixer's, isn't trimmed. Measured on the app's renders (three songs of each
+  flavour, `scripts/audition-styles/`), then the same songs trimmed and rendered again: a trim
+  does about half as much in the loudest (the limiter and the drive pedal were squeezing them),
+  so theirs are the deepest. After: 6 dB apart, 27 of the 28 within 3 dB of the middle
+  (−18.4 dB); Dark trap the loudest (−15.8), Progressive the quietest (no trim: only cuts).
+- **Saved** in the snapshot's `patterns`: `style` (`'any'` or a style's id) and `styleFlavor`
+  (a flavour's id, `''` before one is rolled). An older project, or a name not known, loads as
+  Any (`styleIdFrom`, `flavorIdFrom`). Picking a style is an undo step, as a setting is.
+- **The recipes are a chunk of their own** (about 40 kB, as the drum kit's data is: see
+  "Commands"), fetched when a style is first picked or a project with one opens
+  (`loadRecipes()` in `styles.ts`); with Any nothing is fetched. A die pressed before it has
+  arrived rolls once it has (`inStyle()` in `DrumSequencer.vue`'s STYLES section).
+- Counted: `style/<id>` when a style is picked (see "Analytics"). **Moods** come after, perhaps
+  as the Maybe "Word seed"'s four sliders (docs/plan.md).
+- Tests: `src/lib/styles/styles.test.ts` (the names, saved values, the flavour each die uses,
+  forty seeded rolls of every flavour within the app's ranges, the grids, the trims); browser
+  tests: the ▾, its list and keys, the key's width, the chunk fetched once, a House song (its
+  tempo, swing, scale, four on the floor; saved), the Drums' dice keeping the flavour, undo, Any
+  as before; the Simple view's ▾ (its list upwards) and the Full view showing its style.
 
 ## The transport's display
 - Item 50 (option A): where the preset boxes were, an LCD as the steppers' windows

@@ -129,10 +129,13 @@ const borrowed = (shift: number, degree: number, quality = MAJOR): Partial<SongP
 
 /** A roll: a form, a chord and an energy per slot, and the chain (A is the pattern showing).
  * `drifting`: the Drift machine holds a chord, so a roll may colour the chords (its plates hold
- * their 7ths and 9ths) */
-export function rollSong(scale: KeyScale, r: Rng = Math.random, opts: { drifting?: boolean } = {}): SongPlan {
+ * their 7ths and 9ths). `forms`: a style's forms (item 64), those the key's mode allows; all of
+ * them when none is. One draw either way, so a roll without it stays as it was */
+export function rollSong(scale: KeyScale, r: Rng = Math.random, opts: { drifting?: boolean; forms?: readonly SongForm[] } = {}): SongPlan {
 	const minor = isMinorScale(scale);
-	const form = pick(r, songForms(minor));
+	const allowed = songForms(minor);
+	const styled = opts.forms?.filter((f) => allowed.includes(f)) ?? [];
+	const form = pick(r, styled.length ? styled : allowed);
 	const step = (): 1 | -1 => (r() < 0.5 ? 1 : -1);
 	const fill = (): 'snare' | 'toms' => (r() < 0.5 ? 'snare' : 'toms');
 	// A chance that a roll of 0 never takes (the browser test's known roll stays as it was)
