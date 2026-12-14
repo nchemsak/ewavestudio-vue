@@ -417,12 +417,95 @@ by ear, each setting the tempo, swing and scale and steering every die; moods le
 Item 65 was PR 182 (Chop, a fifth pedal cutting the whole mix in time: a row of its own under
 the rail's machines, Cut, Fill, Every and Depth, picked by ear and from mockups).
 
+**Before 62, the maintainer's list after PR 182** (19 ideas, "before proceeding with the phone
+catch-up… feel free to combine"; grouped into items 67–73 in PR 183's chat, checked against
+docs/plan.md and the code). The maintainer's numbers are in brackets, as (6b). Claude's
+pushback, written into the items: (9) Simple | Full is the only way to find the Simple view on a
+computer, so it's mocked in the gear and where it is; (10) Drift following A–D in a rolled song
+is on purpose (each pattern's Synth and Bass play its chord, and Drift plays it with them; four
+or eight bars of its own would clash), so no change; (11) the app already has the output limiter
+and Normalize, so a master switch is kept only if it wins by ear; (12, 13b) pedals and the mix
+per pattern is the biggest change on the list and next to the turned-down "a sound per pattern",
+so it's last, if time; (14) a pattern rolled again keeps the instruments' sounds, which are one
+for the whole song.
+
 Next, in this order:
 
-62. **The phone catches up** (the maintainer's "review the mobile version"): phone mode has no
-    patterns A–D, chain, Song dice, Roll a song or Chop; audit what else the desktop gained since
-    item 42, then mockups at the four phone sizes. Moved here after PR 179 (the maintainer:
-    "skip The phone catches up for now and come back to it later", just before 57).
+67. **Small fixes** (1, 6e, 19). The ? panel's Keys: the ← → line and the Shift-click line go
+    (both keep working); ⇧ is written Shift; Redo reads Ctrl Y on Windows and Linux (it already
+    works, as does Ctrl Shift Z) and ⌘ Shift Z on a Mac. **"Instrument", not "machine", wherever
+    it's read** (About, Start here, Export's "Instrument stems" and its hint, Pattern Tools' note,
+    the rail's label); the code and saved names keep `machine`. **The LFO's target on a new
+    project is Filter** (`RHYTHM_DEFAULTS`: its Depth is 0, so nothing sounds different, and a
+    saved project keeps its own; both views' File → New). The style menu covers what's under it
+    from its first frame (Pattern Tools showed through it for a moment).
+68. **A snappy snare, and a master switch if it wins by ear** (17, 11): an audition page first.
+    One or two new snares in the kit with a sharp crack (new ids beside the old, as
+    `'kit:snap'`; the kit's data from `scripts/render-drum-kit.mjs`), the styles that want one
+    using it; a Snap switch for any slot only if a kit sound isn't enough. What's there already:
+    the output limiter and Normalize (a peak, not a loudness). Candidates, on the app's own
+    songs, before and after: a master switch (a low cut, a slow 2:1 glue compressor, a touch of
+    air, gain into the limiter to about −14 LUFS, as loud as released music), its gain worked out
+    on the mix and put on every stem as the limiter's is, so the stems still add up, in both
+    engines; and Shimmer (octaves up in the reverb's tail) as a reverb mode. Off by default
+    (a missing field is off); dropped if not better.
+69. **Roll a song, round 2** (4, 13a, 14, 15, 16): an audition page first, mockups for 14's die.
+    - (15) **No style asks for the Synth's Accent, Slide or Noise rows**: with a style picked the
+      Synth's Pattern dice rolls the style's recipe (`styleSynthPattern`), and no recipe has an
+      `X`, a `slide` chance or `noise` (0 rolls of 500 in each of the 28 flavours; with Any
+      style the plain dice accents every roll and slides one in seven), which is why the dice
+      sometimes did and sometimes didn't. Each style gets its own (acid's slides and accents,
+      noise on a breakbeat's backbeat, none in ambient), and every other row a style leaves out
+      is checked: the Synth's repeats, Bass's Tie, Drums' chance, every and ghost, and (13a)
+      Drift's options (Pulse, Strike, Lift, its motion).
+    - (13a) The instruments' balance per style, measured on the stems: Drift under the others.
+    - (16) House, techno and trance repetitive: short cells repeated, one bass line through the
+      song, the parts differing by what plays rather than by new lines, cells ×4 and ×8.
+    - (4) **The Song dice builds around the pattern showing**, not A (the one worked on keeps
+      its place, the others are made from it), and **a rolled song starts with an intro** (the
+      main pattern stripped to two or three instruments) building to the full one, on any slot.
+    - (14) **A die for one pattern**: its four instruments' patterns (Drift's chord too) rolled
+      again as the Song dice would make it for its place in the song (an intro, a variation, a
+      breakdown, a build), from the style and the main pattern; the others untouched, the sounds
+      kept. Evolve (Copy pressed twice) stays. Where it goes: mockups (Pattern Tools, the slots).
+70. **Patterns E and F, a colour each** (7): six slots, each in a colour of its own on its key,
+    its chain cells and the display. Saved as six (an older project's E and F empty); the chain,
+    Copy and Evolve, the dice, Roll a song's forms and MIDI take them; the transport card, the
+    rail and the Simple view keep their size (mockups at the five widths and tablet sizes).
+    Before the Full view's round, so its mockups have six to place.
+71. **The Full view, round 2** (2, 3, 5, 8, 9, 18): mockups first, two or three ways each, at
+    the five widths. (2) **Play easy to find** (bigger, a place or a glow of its own, within "one
+    accent, one job"). (5) **The instruments as the top-level places they are** (a heading, the
+    one picked named over the pads and Sound, tabs, or the rail's strips bigger). (3) The
+    transport's display balanced: its headings (BAR, TIME, the key) on one line, the gap closed.
+    (18) **The Step Sequencer's header steady**: what two or more instruments share keeps one
+    place, as Reset does; an instrument's own controls have a place of their own. (8) **The
+    pedals' footswitches say they turn a pedal on and off** (a word on the pedal, as a real one's
+    ON / BYPASS, or a hint while all are off; no redesign), the Simple view's FX page too.
+    (9) Simple | Full in the gear (Settings, which keeps a theme per view; not the File menu,
+    which is the project's) or where it is but quieter: the maintainer picks.
+72. **The Simple view, round 2** (6a–6g): mockups first, in Sunrise and a dark theme, at tablet
+    sizes. (6a) The ☰ menu: bigger icons, a size cap as the view has, its × where the ☰ was.
+    (6b, 6c) Sunrise's contrast: Drift's lit plates, the graphs on Drift's Sound and Mod pages,
+    the Synth's Sound page's labels, none fading into the paper. (6b) **Drift's Sound page
+    redesigned** for the Simple view: fewer controls on show, the space used. (6d, 6g) **The
+    pages' backgrounds**: FX and Key not bare white, and the instrument's colour (Synth blue, Bass
+    yellow, Drums salmon, Drift mint) behind its pages, so it's clear whose they are. (6e) What
+    the LFO moves shown moving (its target named, the target's control drawn). (6f) **Shorter
+    drum pads** in Sunrise's look.
+62. **The phone catches up, and songs in the Play view** (the maintainer's "review the mobile
+    version", and 6h): phone mode has no patterns, chain, Song dice, Roll a song or Chop, and
+    the Simple view's Song box can't build a chain, nor go back to it once a pattern is picked
+    (only the Full view's Chain key can). Audit what else the desktop gained since item 42;
+    mockups at the four phone sizes and a tablet's; one PR, as both are `PhoneLayout.vue`.
+    Moved here after PR 179 (the maintainer: "skip The phone catches up for now and come back
+    to it later", just before 57).
+73. **Pedals and the mix per pattern, if time; else v3** (12, 13b): a pattern can have pedals
+    (on or off, and their settings) and a mix (Level, Pedals, FX) of its own, opt-in (the song's
+    otherwise), switched at the bar in both engines with the tails carrying on, saved per slot,
+    and used by Roll a song's intros and breakdowns. The first part of the Maybe "sound moves per
+    pattern"; never the instruments' sounds (turned down: docs/plan.md, item 45). The phone and
+    the Simple view edit the pattern showing.
 57. **A quick tour, if time**: five steps (Play, roll a song, a pad, a sound, export), lighting
     one control at a time, built on the Generate hint. The ten lessons come in v3 (they need the
     final layout, and a kids edition would rewrite them).

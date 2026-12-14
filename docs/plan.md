@@ -105,7 +105,8 @@ Maybe (the maintainer's answer in the review, or earlier; ask before starting on
   over up to a beat. With Drift's slow fade-ins it would sound much like Attack.
 - **Tilt and shake** on the phone: tilt to sweep Tone, shake to roll the dice.
 - **From the quantum brainstorm (after PR 143):** sound moves per pattern for the Song dice (a
-  pattern turning PHONE on, sweeping a knob: a new kind of setting, in both engines and saving);
+  pattern turning PHONE on, sweeping a knob: a new kind of setting, in both engines and saving;
+  item 73, the pedals and the mix per pattern, if time, would be its first part);
   chance on the Synth's and Bass's steps; a gravity groove (the bar as a rubber-sheet grid,
   masses making nearby steps late; swing one case of it); Orbital (a pattern maker from
   hydrogen's orbitals, a cloud of dots measured into 16 pads); a Universe view (a full-screen
