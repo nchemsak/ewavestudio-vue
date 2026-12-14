@@ -3,8 +3,10 @@
 // node render.cjs SONGS_DIR OUT_DIR
 // SONGS_DIR holds three songs rolled for item 64's audition (house-deep, synthwave-outrun,
 // lofi-lofi). Each is held on one pattern (the chain off) and exported for 4 bars with the tail,
-// the mix, not normalized, through a candidate of the chopper: a switch the export engine reads
-// (globalThis.__audition65, taken out once the maintainer has picked).
+// the mix, not normalized, through Chop as the maintainer picked it (before the pedals), set in
+// the project file (its `chop` group). The audition itself rendered more candidates through a
+// switch the export engine read until the picks were built: a fill on the last beat (rep-a),
+// the chopper after the pedals, and all of them together; they're in git history (item 65).
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -13,14 +15,14 @@ fs.mkdirSync(OUT, { recursive: true });
 
 // The song, its pattern (0–3: A–D)
 const SONGS_USED = [['house-deep', 3], ['synthwave-outrun', 0], ['lofi-lofi', 2]];
-// The clip, the candidate (none: the song as it is), 'pre' (the chopper before the pedals), drums dry
+// The clip, Chop's settings (none: the song as it is), drums dry
+const on = (cut, fill = 'off', every = 4) => ({ enabled: true, cut, fill, every, depth: 1 });
 const CLIPS = [
 	['ref', null],
-	['gate-a', 'gate-a'], ['gate-a-pre', 'gate-a', { pre: true }], ['gate-b', 'gate-b'], ['gate-c', 'gate-c'],
-	['gate-c-drums', 'gate-c', { drumsPedals: 0 }],
-	['rep-a', 'rep-a'], ['rep-b', 'rep-b'], ['rep-c', 'rep-c'],
-	['stop-a', 'stop-a'], ['stop-b', 'stop-b'], ['stop-c', 'stop-c'],
-	['together', 'together'],
+	['gate-a', on('1/16')], ['gate-b', on('1/8')], ['gate-c', on('trance')],
+	['gate-c-drums', on('trance'), { drumsPedals: 0 }],
+	['rep-b', on('off', 'roll', 4)], ['rep-c', on('scatter')],
+	['stop-a', on('off', 'stop', 2)], ['stop-b', on('off', 'brake', 2)], ['stop-c', on('off', 'spin', 2)],
 ];
 
 async function fileMenu(p, item) {
@@ -38,7 +40,7 @@ const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 	await p.waitForTimeout(1500);
 	const clips = [];
 	for (const [song, slot] of SONGS_USED) {
-		for (const [name, cand, opt = {}] of CLIPS) {
+		for (const [name, chop, opt = {}] of CLIPS) {
 			const id = `${song}--${name}`;
 			const to = path.join(OUT, id + '.wav');
 			clips.push({ id, song, clip: name });
@@ -47,12 +49,12 @@ const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 			j.data.patterns.chainOn = false;
 			j.data.patterns.current = slot;
 			if (opt.drumsPedals != null) j.data.drums.pedals = opt.drumsPedals;
+			j.data.chop = chop ?? { enabled: false };
 			j.projectId = 'audition-65-' + Math.random().toString(36).slice(2);
 			await p.locator('input[type="file"][accept="application/json"]').setInputFiles({
 				name: id + '.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(j)),
 			});
 			await p.waitForTimeout(1200);
-			await p.evaluate((a) => { globalThis.__audition65 = a; }, cand ? { c: cand, pre: !!opt.pre } : undefined);
 			await fileMenu(p, 'Export audio…');
 			const d = p.getByRole('dialog', { name: 'Export audio' });
 			const pat = d.getByRole('group', { name: 'Play' }).getByRole('button', { name: 'Pattern', exact: true });

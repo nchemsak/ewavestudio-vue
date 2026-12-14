@@ -14,7 +14,7 @@
      The Song dice (the plan's item 35) beside Copy: DrumSequencer makes B, C, D and the chain
      from the pattern showing (src/lib/patterns/song.ts); the caption names what it made. -->
 <template>
-    <aside class="pt-card machine-rail" :class="{ 'has-chop': !!$slots.chop || !!$slots.chopAfter }" aria-label="Machines">
+    <aside class="pt-card machine-rail" aria-label="Machines">
         <div class="mr-monitor">
             <!-- A click switches the scope between the wave and XY (the plan's item 31): the left
                  channel across, the right up -->
@@ -117,11 +117,9 @@
                         :class="{ on: c.on, beat: i % 4 === 0, now: playing && i === currentStep }"></i>
                 </div>
             </div>
-            <!-- MOCK65 C: Chop, a fifth row -->
-            <div v-if="$slots.chop" class="mr-chop" role="listitem"><slot name="chop" /></div>
         </div>
-        <!-- MOCK65 C1, C2: Chop as a row of its own, apart from the machines -->
-        <div v-if="$slots.chopAfter" class="mr-chop"><slot name="chopAfter" /></div>
+        <!-- Chop (the plan's item 65, ChopRow.vue): a row of its own, apart from the machines -->
+        <slot name="chop" />
 
         <!-- Patterns A–D and the chain; a container, so a narrow rail (beside the transport on a
              tablet) tightens them -->
@@ -379,17 +377,13 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     --mr-ink: #e8dcff;
 }
 
-/* MOCK65 C: with Chop's row, the scope and the spectrogram side by side */
-.machine-rail.has-chop .mr-monitor {
-    flex-direction: row;
-}
-
-/* The monitor takes whatever the rows leave: two screens, the scope over the spectrogram */
+/* The monitor takes whatever the rows leave: two screens, the scope beside the spectrogram
+   (over it until item 65, whose Chop row took a screen's height) */
 .mr-monitor {
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     gap: 5px; /* 8 until PR 122 (Drift's row) */
 }
 

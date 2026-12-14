@@ -43,6 +43,8 @@ import { createLimiter, loadLimiter, LOOKAHEAD_S } from './limiter';
 import { createPingPong } from './pingPong';
 import { createTape, tapeSettings, type TapeMode } from './tape';
 import { dry, heard, type MachineId, type MachineMix } from '../lib/machines/mix';
+import { chopActive, type Chop } from '../lib/machines/chop';
+import { chopBarPlan, createChopper, layChopPlan, restChopper, restingHeads, setChopperDepth, sleepChopper, wakeChopper } from './chop';
 import { clampUnisonVoices, unisonPhase } from './unison';
 import { wakeViews } from '../lib/viewClock';
 import {
@@ -99,6 +101,9 @@ export type LiveEngineSettings = {
 	rhythmPedals?: R<number>;
 	// Each machine's FX and Solo (the rail's caps, src/lib/machines/mix.ts; missing: FX on, no solo)
 	mix?: MachineMix;
+	// Chop (the rail's row under the machines, the plan's item 65; src/lib/machines/chop.ts),
+	// reactive (missing: off)
+	chop?: Chop;
 	delay: {
 		enabled: R<boolean>;
 		time: R<number>;
@@ -486,6 +491,10 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	driveVia.connect(driveDry);
 	driveVia.connect(driveShaper);
 	driveIn.connect(driveRound).connect(driveSum);
+	// Chop (the plan's item 65, src/audio/chop.ts): what the machines send into the pedals goes
+	// through it first (its heads made and fed only while it cuts, see "Chop")
+	const chopMain = createChopper(audioCtx);
+	chopMain.output.connect(driveIn);
 	function applyDriveRoute(now = false) {
 		const on = driveEnabled.value;
 		const t = audioCtx.currentTime;
@@ -512,7 +521,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		const around = audioCtx.createGain();
 		const meter = audioCtx.createAnalyser();
 		meter.fftSize = 512;
-		bus.connect(send).connect(driveIn);
+		bus.connect(send).connect(chopMain.input);
 		bus.connect(direct).connect(preMaster);
 		bus.connect(around).connect(masterGain);
 		bus.connect(meter);
@@ -535,20 +544,34 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	const bassBus = machineBus(bassPedals, () => machineDry('bass'));
 	const drumsBus = machineBus(drumsPedals, () => machineDry('drums'));
 	// Rhythm's noise layer: straight to preMaster, as ever (round it with Rhythm's FX off), and
-	// into Rhythm's meter
+	// into Rhythm's meter; Chop cuts as much of it as Rhythm's Pedals says, in a chopper of its own
+	// (the noise skips the other pedals)
 	const rhythmNoise = audioCtx.createGain();
 	const noiseDirect = audioCtx.createGain();
+	const noiseChop = audioCtx.createGain();
 	const noiseAround = audioCtx.createGain();
+	const chopNoise = createChopper(audioCtx);
 	rhythmNoise.connect(noiseDirect).connect(preMaster);
+	rhythmNoise.connect(noiseChop).connect(chopNoise.input);
+	chopNoise.output.connect(preMaster);
 	rhythmNoise.connect(noiseAround).connect(masterGain);
-	noiseDirect.gain.value = machineDry('rhythm') ? 0 : 1;
-	noiseAround.gain.value = machineDry('rhythm') ? 1 : 0;
+	const noiseGains = (p: number, d: boolean) => {
+		const v = Math.max(0, Math.min(1, p));
+		return { direct: d ? 0 : 1 - v, chop: d ? 0 : v, around: d ? 1 : 0 };
+	};
+	{
+		const g = noiseGains(rhythmPedals(), machineDry('rhythm'));
+		noiseDirect.gain.value = g.direct;
+		noiseChop.gain.value = g.chop;
+		noiseAround.gain.value = g.around;
+	}
 	rhythmNoise.connect(rhythmBus.meter);
 	watch([rhythmPedals, () => machineDry('rhythm')], ([p, d]) => {
 		applyPedals(rhythmBus, p as number, d as boolean);
-		const t = audioCtx.currentTime;
-		noiseDirect.gain.setTargetAtTime(d ? 0 : 1, t, 0.01);
-		noiseAround.gain.setTargetAtTime(d ? 1 : 0, t, 0.01);
+		const t = audioCtx.currentTime, g = noiseGains(p as number, d as boolean);
+		noiseDirect.gain.setTargetAtTime(g.direct, t, 0.01);
+		noiseChop.gain.setTargetAtTime(g.chop, t, 0.01);
+		noiseAround.gain.setTargetAtTime(g.around, t, 0.01);
 	});
 	watch([bassPedals, () => machineDry('bass')], ([p, d]) => applyPedals(bassBus, p as number, d as boolean));
 	watch([drumsPedals, () => machineDry('drums')], ([p, d]) => applyPedals(drumsBus, p as number, d as boolean));
@@ -575,6 +598,12 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	const driftBus = machineBus(() => 0, () => machineDry('drift'));
 	driftBus.direct.gain.value = machineDry('drift') ? 0 : 1;
 	driftPulse.connect(driftBus.bus);
+	// Chop: Drift's chords through a chopper of their own, into its direct path and its reverb
+	// send (not round every pedal, with its FX off); its meter and `around` take them as they come
+	const chopDrift = createChopper(audioCtx);
+	driftBus.bus.disconnect(driftBus.direct);
+	driftBus.bus.connect(chopDrift.input);
+	chopDrift.output.connect(driftBus.direct);
 
 	/** A machine's level now, its peak over the last ~10 ms (0..1 and over) */
 	function machineLevel(id: 'rhythm' | 'bass' | 'drums' | 'drift'): number {
@@ -1115,8 +1144,9 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	const driftBarNow = ref(-1); // the chord playing, 0..length−1 (the rail outlines it), −1 while stopped
 	const barSeconds = () => (stepLength.value * 60) / tempo.value / 4;
 	const driftKey = (hz: number) => hz.toFixed(2);
-	// The send into the reverb (its tone filter, as the drive's sum goes into it)
-	driftBus.bus.connect(driftBus.send);
+	// The send into the reverb (its tone filter, as the drive's sum goes into it), after Chop
+	driftBus.bus.disconnect(driftBus.send);
+	chopDrift.output.connect(driftBus.send);
 	driftBus.send.disconnect();
 	driftBus.send.connect(reverbToneFilter);
 	driftBus.send.gain.value = machineDry('drift') ? 0 : s.drift?.pedals ?? 0.6;
@@ -1401,6 +1431,47 @@ export function useLiveEngine(s: LiveEngineSettings) {
 
 	// Drift voice END
 
+	// Chop START
+	// The rail's Chop row (the plan's item 65, src/audio/chop.ts): three choppers, one plan. It
+	// cuts only while playing (it's in time with the bars): then each chopper's heads are fed and
+	// its chopped sound (`wet`, Depth of it) comes up, and each bar's plan is laid as the bar's
+	// first step is built (sequencer clock, below), its bars counted from Play. Stopped, or Chop
+	// off, the wet goes down (the sound as it comes takes over) and a moment later the heads are
+	// put back and no longer fed. A change to Cut, Fill or Every is heard from the next bar.
+	const choppers = [chopMain, chopNoise, chopDrift];
+	let chopping = false;
+	let chopHeads = restingHeads();
+	let chopRestTimer: ReturnType<typeof setTimeout> | null = null;
+	const chopWanted = () => isPlaying.value && chopActive(s.chop);
+	function applyChop() {
+		const t = audioCtx.currentTime;
+		if (chopWanted()) {
+			if (!chopping) {
+				if (chopRestTimer) { clearTimeout(chopRestTimer); chopRestTimer = null; }
+				for (const c of choppers) { wakeChopper(c); restChopper(c, t); }
+				chopHeads = restingHeads();
+				chopping = true;
+			}
+			for (const c of choppers) setChopperDepth(c, s.chop!.depth, t, 0.005);
+		} else if (chopping) {
+			chopping = false;
+			for (const c of choppers) setChopperDepth(c, 0, t, 0.005);
+			chopRestTimer = setTimeout(() => {
+				chopRestTimer = null;
+				if (chopping) return;
+				for (const c of choppers) { restChopper(c, audioCtx.currentTime); sleepChopper(c); }
+			}, 80);
+		}
+	}
+	watch(() => [chopActive(s.chop), s.chop?.depth], applyChop);
+	/** A bar's plan, as its first step is built */
+	function chopBar(bar: number, t0: number, stepS: number) {
+		if (!chopping || !s.chop) return;
+		const plan = chopBarPlan(s.chop, { t0, stepS, swing: swing.value, steps: stepLength.value, bar }, chopHeads);
+		for (const c of choppers) layChopPlan(c, plan);
+	}
+	// Chop END
+
 	// Sequencer clock START
 
 	// Every tick schedules the steps that start within the next SCHEDULE_AHEAD_S seconds. The
@@ -1429,6 +1500,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		currentStep.value = -1;
 		stepIndex = 0;
 		startTime = audioCtx.currentTime;
+		applyChop(); // Chop: the sound as it comes
 	}
 
 	// Where the bar is now, in steps from its start (2.5: halfway through the third step), or
@@ -1465,6 +1537,8 @@ export function useLiveEngine(s: LiveEngineSettings) {
 				if (barCount % lfoAlignBars(lfoDivision.value) === 0) restartLfoAt(startTime);
 				// Drift: this bar's chord (its bars counted from Play, across the chain)
 				driftBar(barCount, startTime);
+				// Chop: this bar's cuts and its fill
+				chopBar(barCount, startTime, stepDuration);
 				barCount++;
 			}
 			// Drift's Motion: this step's points; its Pulse: this step's gate or dip
@@ -1562,6 +1636,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			slideInto = null;
 			driftFollowed.clear();
 			isPlaying.value = true;
+			applyChop(); // Chop: from bar 1
 			schedule();
 			sequencerTicker.start();
 		}

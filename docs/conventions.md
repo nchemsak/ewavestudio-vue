@@ -422,7 +422,7 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
   - `midi/connected`, `midi/learn`
   - `theme/synthwave`, `theme/dark`, `theme/analog`, `theme/sunrise`: each theme a visit showed
   - `tool/tap_tempo`, `tool/move`, `tool/sample` (a sound recorded), `tool/keep_as_drum`,
-    `project/save_as`
+    `tool/chop` (Chop switched on, item 65), `project/save_as`
   - `about/open`, `about/start`, `about/keys`, `about/privacy` (a page read),
     `about/feedback` (the address shown), `about/support` (the Ko-fi link followed)
 - The browser tests stub the script out (any request to `gc.zgo.at` or `goatcounter.com`) and

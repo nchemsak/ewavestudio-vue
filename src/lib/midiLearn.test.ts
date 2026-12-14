@@ -34,7 +34,7 @@ describe('MIDI learn mappings', () => {
 	});
 
 	it('name every learnable knob', () => {
-		expect(Object.keys(MIDI_KNOBS)).toHaveLength(70);
+		expect(Object.keys(MIDI_KNOBS)).toHaveLength(71); // Chop's Depth since item 65
 		for (const name of Object.values(MIDI_KNOBS)) expect(name.length).toBeGreaterThan(2);
 	});
 });

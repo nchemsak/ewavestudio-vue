@@ -111,7 +111,8 @@ Maybe (the maintainer's answer in the review, or earlier; ask before starting on
   hydrogen's orbitals, a cloud of dots measured into 16 pads); a Universe view (a full-screen
   visualiser for a launch video: the chain folded into a square by a Moore curve, whose
   quadrants are bars, beats and steps); Horizon (hold a button and the mix slows, drops and
-  freezes; live only, so with Record a take); half-life repeats (a roll speeding up like a
+  freezes; live only, so with Record a take; Chop's Stop fill, item 65, is the smaller one in
+  time); half-life repeats (a roll speeding up like a
   bouncing ball); **ψ** (after the audition, the maintainer unsure: a Schrödinger packet in a
   double well, tunnelling back and forth, as a wave shape; Claude's advice was to drop it, or at
   most render it once and load it into the Sample strip as a recording, with no new wave tile).
@@ -132,7 +133,7 @@ Maybe (the maintainer's answer in the review, or earlier; ask before starting on
 
 Turned down in the review after PR 85 (the maintainer's No): drawing a wave (a ninth tile whose
 cycle is drawn by hand); a slicer (a guitar or other live input chopped by the pattern; item 65,
-a pedal chopping the app's own mix in time, is the maintainer's own idea after PR 175); Rain
+a pedal chopping the app's own mix in time, is the maintainer's own idea after PR 175: Chop, PR 182); Rain
 (drops falling on the pads, a way to play Drift); describing a beat to an AI (it would need a
 paid server); a paid Pro unlock; a native app or a plugin (see "Not now"). Claude also advised
 against, and nobody asked for: a full visual overhaul, an arranger with a timeline, ads, a

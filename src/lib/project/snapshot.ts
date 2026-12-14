@@ -37,6 +37,7 @@ import { applyDrums, drumsSnapshot, resetDrums, type Drums } from '../machines/d
 import { fitDrumRow } from '../../audio/drums';
 import { applyDrift, driftSnapshot, resetDrift, type Drift } from '../machines/drift';
 import { applyMix, mixSnapshot, resetMix, type MachineMix } from '../machines/mix';
+import { applyChop, chopSnapshot, resetChop, type Chop } from '../machines/chop';
 import { ANY_STYLE, flavorIdFrom, styleIdFrom } from '../styles/styles';
 export type { Wave };
 
@@ -135,6 +136,8 @@ export type ProjectState = {
 	// The rail's mixer (PR 116): Rhythm's Pedals, how much of it goes through the pedals 0..1
 	// (Bass's is its lane's `pedals`); FX and Solo per machine (the plan's item 12, reactive)
 	mixer: { rhythmPedals: Ref<number>; mix: MachineMix };
+	// Chop (the rail's row under the machines, the plan's item 65; src/lib/machines/chop.ts), reactive
+	chop: Chop;
 	melody: MelodyUi; // reactive
 	selectedWaveform: Ref<PadWave>;
 	// Resizes every lane's step arrays (and the noise mask) to the step count
@@ -434,6 +437,9 @@ export function buildSnapshot(st: ProjectState) {
 
 		// The rail's mixer: Rhythm's Pedals (Bass's is in `bass`), and each machine's FX and Solo
 		mixer: { rhythm: { pedals: st.mixer.rhythmPedals.value }, ...mixSnapshot(st.mixer.mix) },
+
+		// Chop (item 65): on or off, its Cut, Fill, Every and Depth
+		chop: chopSnapshot(st.chop),
 
 		// melodyUi mirrors the Melody Maker panel, which reports every change through events
 		melody: {
@@ -776,6 +782,9 @@ export function applySnapshot(st: ProjectState, s: any) {
 	// FX and Solo (the plan's item 12): a project from before has every machine's FX on, no solo
 	if (s.mixer && (s.mixer.fx || s.mixer.solo)) applyMix(st.mixer.mix, s.mixer);
 	else if (Array.isArray(s.instruments) && s.instruments.length) resetMix(st.mixer.mix);
+	// Chop (item 65): a project from before has it off (as File → New)
+	if (s.chop && typeof s.chop === 'object') applyChop(st.chop, s.chop);
+	else if (Array.isArray(s.instruments) && s.instruments.length) resetChop(st.chop);
 
 	// Patterns A–D (PR 109): a project saved before them has its pattern in A, B–D empty. The
 	// current slot's pattern is the lane's (above), as it always was. A slot saved before slots
@@ -922,6 +931,7 @@ export function resetToFactoryDefaults(st: ProjectState) {
 	resetDrift(st.drift);
 	st.mixer.rhythmPedals.value = 1;
 	resetMix(st.mixer.mix);
+	resetChop(st.chop);
 
 	selectedWaveform.value = 'sine';
 }

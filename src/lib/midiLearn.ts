@@ -95,6 +95,8 @@ export const MIDI_KNOBS: Record<string, string> = {
 	// Drift's Pulse (the plan's item 20): its Depth (the gate's division is a switch)
 	'drift.pulseDepth': 'Drift pulse depth',
 	'drift.particle': 'Drift particle',
+	// Chop (the plan's item 65): its Depth (Cut, Fill and Every are switches)
+	'chop.depth': 'Chop depth',
 };
 
 export function ccKey(channel: number, controller: number): CcKey {

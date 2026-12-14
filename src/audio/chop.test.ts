@@ -1,0 +1,163 @@
+import { describe, expect, it } from 'vitest';
+import {
+	barMove, chopBarPlan, gateWindows, moveStart, restingHeads, TRANCE, XF, MAX_LAG_S,
+	type Auto, type ChopHeads, type ChopMoves, type ChopPlan,
+} from './chop';
+import { CHOP_CUTS, CHOP_EVERY, CHOP_FILLS } from '../lib/machines/chop';
+
+const STEP = 0.125; // a 16th at 120 BPM
+const bar = (n: number, t0 = n * 16 * STEP) => ({ t0, stepS: STEP, swing: 0, steps: 16, bar: n });
+const params = (p: ChopPlan) => [p.gate, p.heads[0].gain, p.heads[0].lag, p.heads[1].gain, p.heads[1].lag];
+const sets = (a: Auto[]) => a.filter((e): e is Extract<Auto, { kind: 'set' }> => e.kind === 'set');
+
+describe('Chop: the gate', () => {
+	it('1/16 opens each 16th for its first half, the odd ones swung', () => {
+		const w = gateWindows('1/16', { t0: 0, stepS: 1, swing: 0.25, steps: 16 }, null);
+		expect(w).toHaveLength(16);
+		expect(w[0]).toMatchObject({ a: 0, b: 0.625, open: false }); // step 2 starts at 1.25
+		expect(w[1]).toMatchObject({ a: 1.25, b: 1.625 });
+		expect(w[15]!.b).toBeCloseTo(15.25 + 0.375);
+	});
+
+	it('1/8 opens 60 % of each 8th, with softer edges', () => {
+		const w = gateWindows('1/8', { t0: 0, stepS: 1, swing: 0, steps: 16 }, null);
+		expect(w.map((x) => [x.a, x.b])).toEqual(Array.from({ length: 8 }, (_, i) => [2 * i, 2 * i + 1.2]));
+		expect(w[0]!.e).toBe(0.012);
+	});
+
+	it('Trance opens its runs of 16ths as one, each shut 4 ms before the next step', () => {
+		const w = gateWindows('trance', { t0: 0, stepS: 1, swing: 0, steps: 16 }, null);
+		const runs: [number, number][] = [];
+		for (let i = 0; i < 16; i++) if (TRANCE[i] && !TRANCE[i - 1]) { let j = i; while (TRANCE[j + 1]) j++; runs.push([i, j + 1]); }
+		expect(w.map((x) => [x.a, x.b + 0.004])).toEqual(runs);
+	});
+
+	it('Off and Scatter leave it open; a fill takes it over, open, from its start', () => {
+		expect(gateWindows('off', { t0: 2, stepS: 1, swing: 0, steps: 16 }, null)).toEqual([{ a: 2, b: 18, e: XF, open: true }]);
+		const w = gateWindows('1/16', { t0: 0, stepS: 1, swing: 0, steps: 16 }, 12);
+		expect(w).toHaveLength(13);
+		expect(w[11]).toMatchObject({ a: 11, b: 11.5, open: false });
+		expect(w[12]).toMatchObject({ a: 12, b: 16, open: true });
+		// A trance run that reaches the fill runs on into it: no gap at the fill's start
+		const t = gateWindows('trance', { t0: 0, stepS: 1, swing: 0, steps: 16 }, 8);
+		expect(t.at(-1)).toMatchObject({ a: 7, b: 16, open: true });
+	});
+
+	it('lays a bar of 1/16 from a gate left open, and shuts it after the last step', () => {
+		const st = restingHeads();
+		const p = chopBarPlan({ cut: '1/16', fill: 'off', every: 4 }, bar(0), st);
+		expect(p.gate).toHaveLength(16 * 4 - 2); // the first 16th is open already
+		expect(p.gate.at(-1)).toMatchObject({ kind: 'lin', v: 0 });
+		expect(st.gateOpen).toBe(false);
+		// The next bar opens its first 16th
+		const q = chopBarPlan({ cut: '1/16', fill: 'off', every: 4 }, bar(1), st);
+		expect(q.gate[0]).toMatchObject({ t: 2, kind: 'set', v: 0 });
+		// Then Cut Off: open again at the bar line
+		const r = chopBarPlan({ cut: 'off', fill: 'off', every: 4 }, bar(2), st);
+		expect(r.gate.map((e) => [e.t, e.kind, (e as any).v])).toEqual([[4, 'set', 0], [4 + XF, 'lin', 1]]);
+		expect(st.gateOpen).toBe(true);
+		expect(chopBarPlan({ cut: 'off', fill: 'off', every: 4 }, bar(3), st)).toEqual({ gate: [], heads: [{ gain: [], lag: [] }, { gain: [], lag: [] }] });
+	});
+});
+
+describe('Chop: the fills', () => {
+	it('come at the end of every N bars; Roll also a short one halfway', () => {
+		const at = (m: ChopMoves, n: number) => Array.from({ length: n }, (_, b) => barMove(m, b, STEP));
+		expect(at({ cut: 'off', fill: 'roll', every: 4 }, 8)).toEqual([null, 'short', null, 'roll', null, 'short', null, 'roll']);
+		expect(at({ cut: 'off', fill: 'roll', every: 2 }, 4)).toEqual(['short', 'roll', 'short', 'roll']);
+		expect(at({ cut: 'off', fill: 'roll', every: 1 }, 2)).toEqual(['roll', 'roll']);
+		expect(at({ cut: 'off', fill: 'stop', every: 4 }, 4)).toEqual([null, null, null, 'stop']);
+		expect(at({ cut: '1/16', fill: 'off', every: 1 }, 2)).toEqual([null, null]);
+		// A roll too slow for the heads (its last repeat further back than they read) is the short one
+		expect(barMove({ cut: 'off', fill: 'roll', every: 1 }, 0, (MAX_LAG_S + 0.1) / 7.5)).toBe('short');
+		expect([moveStart('roll', 16, 1), moveStart('stop', 16, 1), moveStart('spin', 16, 1), moveStart('brake', 16, 1), moveStart('short', 16, 1)])
+			.toEqual([8, 12, 12, 14, 14]);
+	});
+
+	it('Roll repeats beat 3\'s first 8th, then 16th, then 32nd, then comes back to the sound as it comes', () => {
+		const st = restingHeads();
+		const p = chopBarPlan({ cut: 'off', fill: 'roll', every: 1 }, bar(0), st);
+		const lags = [...sets(p.heads[0].lag), ...sets(p.heads[1].lag)].sort((a, b) => a.t - b.t);
+		const b = 4 * STEP; // a beat
+		expect(lags.map((e) => +e.v.toFixed(4))).toEqual([2 * STEP, b, b + STEP, 1.5 * b, 1.5 * b + STEP / 2, 1.5 * b + STEP, 1.5 * b + 1.5 * STEP, 0]);
+		expect(st.lag[st.on]).toBe(0);
+		expect(st.gateOpen).toBe(true);
+	});
+
+	it('Stop, Brake and Spin slow the playing head to nothing and bring the other in at the bar line', () => {
+		const end = 16 * STEP;
+		for (const [fill, dur, lagAtEnd] of [['stop', 4 * STEP, 2 * STEP], ['brake', 2 * STEP, (2 * STEP * 2) / 3], ['spin', 4 * STEP, 2 * STEP]] as const) {
+			const st = restingHeads();
+			const p = chopBarPlan({ cut: 'off', fill, every: 1 }, bar(0), st);
+			const curve = p.heads[0].lag.find((e) => e.kind === 'curve') as Extract<Auto, { kind: 'curve' }>;
+			expect(curve.t).toBeCloseTo(end - dur);
+			expect(curve.dur).toBeCloseTo(dur);
+			expect(curve.curve[0]).toBe(0);
+			expect(curve.curve.at(-1)).toBeCloseTo(lagAtEnd, 5);
+			// The playing head fades out by the bar's end; the other is up at it (Spin: just after)
+			expect(p.heads[0].gain.at(-1)).toMatchObject({ t: end, kind: 'lin', v: 0 });
+			expect(p.heads[1].gain.at(-1)).toMatchObject({ t: fill === 'spin' ? end + XF : end, kind: 'lin', v: 1 });
+			expect([st.on, st.lag, st.returning]).toEqual([1, [0, 0], true]);
+			if (fill === 'spin') {
+				const up = p.heads[1].lag.find((e) => e.kind === 'curve') as Extract<Auto, { kind: 'curve' }>;
+				expect([up.t, up.dur, up.curve[0], up.curve.at(-1)]).toEqual([end, 2 * STEP, 0, 0]);
+			}
+		}
+	});
+});
+
+describe('Chop: Scatter', () => {
+	it('is the same for the same bar, never on the first beat of all, and not on a beat a stop comes back on', () => {
+		const m: ChopMoves = { cut: 'scatter', fill: 'off', every: 4 };
+		const a = chopBarPlan(m, bar(5), restingHeads()), b = chopBarPlan(m, bar(5), restingHeads());
+		expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+		// Over many bars about a beat in three repeats, and none of bar 0's first beat
+		let repeats = 0, beats = 0;
+		for (let n = 0; n < 200; n++) {
+			const p = chopBarPlan(m, bar(n), restingHeads());
+			const times = [...p.heads[0].gain, ...p.heads[1].gain].map((e) => e.t - bar(n).t0);
+			for (let k = 0; k < 4; k++) {
+				beats++;
+				if (times.some((t) => t > k * 4 * STEP && t < (k + 1) * 4 * STEP)) repeats++;
+			}
+			if (n === 0) expect(times.every((t) => t >= 4 * STEP - XF - 0.001)).toBe(true);
+		}
+		expect(repeats / beats).toBeGreaterThan(0.25);
+		expect(repeats / beats).toBeLessThan(0.42);
+		const st: ChopHeads = { ...restingHeads(), returning: true };
+		for (let n = 1; n < 60; n++) {
+			const p = chopBarPlan(m, bar(n), { ...st, lag: [0, 0] });
+			expect([...p.heads[0].gain, ...p.heads[1].gain].every((e) => e.t - bar(n).t0 >= 4 * STEP - XF - 0.001)).toBe(true);
+		}
+	});
+});
+
+describe('Chop: bar after bar', () => {
+	// What the live engine does: each bar's plan as the bar starts, the heads kept from bar to bar
+	it('never lays a change inside a tape stop\'s curve, nor before its bar starts, whatever the settings', () => {
+		for (const cut of CHOP_CUTS) for (const fill of CHOP_FILLS) for (const every of CHOP_EVERY) for (const swing of [0, 0.33]) {
+			const st = restingHeads();
+			const all: Auto[][] = [[], [], [], [], []];
+			for (let n = 0; n < 17; n++) {
+				const g = { ...bar(n), swing };
+				const p = chopBarPlan({ cut, fill, every }, g, st);
+				params(p).forEach((events, i) => {
+					for (const e of events) expect(e.t, `${cut} ${fill} ${every}: bar ${n}`).toBeGreaterThanOrEqual(g.t0 - 1e-9);
+					all[i]!.push(...events);
+				});
+			}
+			for (const events of all) {
+				for (const c of events) {
+					if (c.kind !== 'curve') continue;
+					const inside = events.filter((e) => e !== c && e.t >= c.t - 1e-9 && e.t < c.t + c.dur - 1e-9);
+					expect(inside, `${cut} ${fill} ${every} swing ${swing}: a curve at ${c.t}`).toEqual([]);
+				}
+			}
+			// The heads read no further back than they can
+			for (const i of [2, 4]) for (const e of all[i]!) {
+				const v = e.kind === 'curve' ? Math.max(...e.curve) : e.v;
+				expect(v).toBeLessThanOrEqual(MAX_LAG_S);
+			}
+		}
+	});
+});

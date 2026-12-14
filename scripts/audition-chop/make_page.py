@@ -1,7 +1,9 @@
 # Item 65's audition, the page: every clip as an MP3 with its waveform (the bar lines marked), and
 # the questions. python3 make_page.py WAV_DIR PAGE_DIR (WAV_DIR: render.cjs's clips; PAGE_DIR gets
 # index.html and audio/). The clips are as loud as the app plays them: a gate takes level away,
-# which is part of how it sounds.
+# which is part of how it sounds. Since the picks were built, render.cjs no longer renders the
+# candidates that weren't picked (rep-a, the chopper after the pedals, all together): their clips
+# are left out of the page.
 import json, os, struct, subprocess, sys, wave
 import numpy as np
 
@@ -27,6 +29,7 @@ clips = {}
 def save(clip, title, note):
     for song, (label, bpm) in SONGS.items():
         name = f'{song}--{clip}'
+        if not os.path.exists(os.path.join(RAW, name + '.wav')): continue
         x, sr = read(os.path.join(RAW, name + '.wav'))
         wav = os.path.join(OUT, name + '.wav')
         with wave.open(wav, 'wb') as w:

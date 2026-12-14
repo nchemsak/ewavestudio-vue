@@ -1,7 +1,7 @@
 # The pedals
 
 The delay, overdrive, reverb and lo-fi pedals: their switches (CRUSH, PING PONG, REV, PHONE),
-the lo-fi pedal in full, and the delay's time. Moved here from CLAUDE.md word for word (PR 164,
+the lo-fi pedal in full, and the delay's time; and Chop, the fifth pedal, in the rail (item 65). Moved here from CLAUDE.md word for word (PR 164,
 the plan's item 47; only a note's pointer to text now in another file was changed). Read it
 before changing a pedal, and update it in the same PR. CLAUDE.md ("These notes, and docs/")
 lists the other files.
@@ -231,3 +231,92 @@ lists the other files.
   1%), else the default. With sync off the saved time is kept.
 - `DelayEffect.vue` only shows the division and time; turning its knob emits both. It never
   sets the time or tone by itself, so loading a project doesn't change them.
+
+## Chop
+- **Chop** (the plan's item 65, the maintainer's 6 after PR 175): a fifth pedal that cuts the
+  whole mix in time, before the other pedals. Not the turned-down slicer (a live input chopped
+  by the pattern, docs/plan.md); near the Maybe "Horizon", but in time and in the export.
+  Settings in `src/lib/machines/chop.ts`, the sound in `src/audio/chop.ts`, the row in
+  `ChopRow.vue`.
+- **Picked by ear** from an audition page of the app's own renders (`scripts/audition-chop/`:
+  `render.cjs` sets the project's `chop` group and exports with the app, `make_page.py` builds
+  the page). The maintainer's picks: all three gates (1/16, 1/8, Trance), **Before** the other
+  pedals (After, which cut the echoes and the reverb too, was the other), two stutters of three
+  (Roll and Scatter; the dropped A repeated a bar's last beat's first 16th four times), all three tape stops (Stop, Brake, Spin), neither "one at a
+  time" nor "a program" (so a Cut and a Fill side by side), and the name **Chop**.
+- **Where**: the maintainer's worry, "there really isn't any room in the FX section for another
+  pedal". Mockups of three places (the transport, a strip in the Effects card, a row in the
+  rail), then two rail rows; **C1** picked: **a row of its own under the rail's four machine
+  rows**, set apart from them (an inset panel of its own) as the patterns are, and not a
+  machine (a click on it picks none; it isn't a fifth row of the mixer). From the left: the **Chop** toggle (a cap
+  with its LED, as Chain's, where the machines' LED and name are), **Cut** and **Fill** (windows
+  in the LCD colours of the headers' preset steppers, each opening a list of its five with a
+  word or two on each; ← → on a window steps it, ↑ ↓ move in the list, Esc or a click elsewhere
+  closes it), **Every** (a cap: 1, 2, 4, 8 bars, Shift+click back) and **Depth** (a mini knob,
+  `chop.depth` "Chop depth", MIDI-learnable: 71 knobs), and **a small screen** under the
+  machines' Steps column: the bar, its open parts high and its shut parts as low as Depth
+  leaves them, Scatter's repeats as ticks, the fill over the bar's end (a roll's slices, a
+  stop's falling speed), a dash a bar of the fill's cycle (the fill's bar lit, the short roll's
+  halfway, the bar playing bright) and the playhead. Under 1200 px, where the rail is narrower
+  (a container query on `.chop-box`, 340 px), it takes two lines (toggle, Cut and Fill; the
+  screen, Every and Depth), 67 px tall, 43 px on one line. To make room the rail's scope and
+  spectrogram are **side by side** now, not one over the other (the rail is about 44 px taller
+  under 1200 px, as mocked; from 1200 px nothing on the page moves).
+- **Cut**, through every bar (`gateWindows()`): **Off**; **1/16**, open for the first half of
+  each 16th (2 ms edges); **1/8**, open for 60 % of each 8th (12 ms edges, softer); **Trance**,
+  runs of open 16ths (`TRANCE`, 1 0 1 1 0 1 0 1 1 0 1 1 0 1 1 0; 3 ms edges, shut 4 ms before
+  the next step); **Scatter**, the gate open but a beat in three (seeded by the bar and the
+  beat, `barRandom()`, so live and the export agree) repeats its first 16th, 32nd or 8th
+  through the beat (never the first beat of all, a beat a stop comes back on, or a beat inside
+  the fill). Every cut follows the swing (`stepTime()`, as the notes do).
+- **Fill**, at the end of every 1, 2, 4 or 8 bars (`barMove()`, `moveStart()`): **Roll**, the
+  last half bar from beat 3: its first 8th twice, its first 16th twice, then its first 32nd to
+  the bar line (with Every 2 or more, a **short roll** halfway: the last 8th repeats its first
+  32nd); **Stop**, a tape stop over the last beat (the speed falling evenly to nothing);
+  **Brake**, a sudden one over the last 8th (the speed falling fast at first); **Spin**, a stop
+  over the last beat, then the next bar spins back up over an 8th. A stop's head fades out over
+  its last fifth; the next bar starts on the other head. The fill takes the gate over (open);
+  a trance run that ends within 5 ms of it runs into it.
+- **How** (`src/audio/chop.ts`): a chopper is two read heads (a `DelayNode` and a gain each)
+  summed into a gate (a gain), and Depth mixes that with the sound as it comes (`wet` Depth,
+  `dry` 1 − Depth). A head at delay 0 plays the sound as it comes; a stutter reads from further
+  back each time round, the heads taking turns so a jump always happens on the silent one (3 ms
+  crossfades); a tape stop grows the playing head's delay as `setValueCurveAtTime` (lag =
+  ∫(1 − speed): linear `dur·u²/2`, brake `dur·(u − (1 − (1 − u)³)/3)`, the spin back
+  `spin·u(1 − u)²`). The heads read up to 3 s back (`MAX_LAG_S`: a roll's last repeat at
+  40 BPM; slower, a roll is the short one). Each bar's plan (`chopBarPlan()`, pure) is laid as
+  automation, carrying where the heads are (`ChopHeads`) from bar to bar. All of it is linear
+  in the sound, so **the export's stems still add up**.
+- **Before the pedals; each machine's Pedals decides**: what each machine sends into the pedals
+  (the rail's Pedals, "The rail's mixer") goes through the main chopper, then into the overdrive
+  (`driveIn`), so a machine at Pedals 0 is not chopped. The Synth's noise layer, which skips the
+  pedals, goes through a chopper of its own, as much of it as the Synth's Pedals says. Drift
+  skips the overdrive and its Pedals is a reverb send, so its chords go **all of them** through
+  a third chopper, then to the dry part and the reverb's send as ever. A machine whose **FX is
+  off** goes round it with the other pedals. All three lay the same plan.
+- **Live** (`liveEngine.ts`, "Chop"): it cuts **only while playing** (it's in time with the
+  bars): Play wakes the choppers (their heads made the first time and fed) and brings the wet
+  up; each bar's plan is laid as its first step is built, its bars counted from Play (so Every
+  4's fill is the 4th bar heard). A change to Cut, Fill or Every is heard from the next bar;
+  Depth at once (5 ms). Off or Stop: the wet goes down in 5 ms, and 80 ms later the heads are
+  put back and no longer fed, so a stopped app or Chop off costs nothing.
+- **Export**: the same plans, every bar from the export's start (as live from Play), on all
+  three choppers and every stem; only while Chop changes the sound (on, Depth above 0, a Cut or
+  a Fill: `chopActive()`). **Not in a one-shot** (one note, no bars).
+- **Saved** as the snapshot's `chop` group: `{ enabled, cut, fill, every, depth }`, default
+  off, 1/16, Roll, 4, 100 % (switched on, it chops at once). A project from before has it off;
+  File → New too. It's the project's, not a sound's or a pattern's: presets, the dice, Roll a
+  song and styles leave it, and a pattern switch doesn't change it. Each change is one undo
+  step. A value that isn't one of the lists' is its default; Depth is clamped to 0..1.
+- **Counted** as `tool/chop` (switched on, once a visit). Only in the Full view's rail for now:
+  the Play view and phone mode don't show it, though a project with it on plays chopped there
+  (the phone's catching up is item 62).
+- Tests: unit (`src/audio/chop.test.ts`: the gate windows, each fill's plan, the roll's repeats,
+  the stops' curves, Scatter seeded and about a beat in three, and every Cut × Fill × Every ×
+  swing for 17 bars with nothing laid inside a curve or before its bar and no head past 3 s;
+  `src/lib/machines/chop.test.ts`; `snapshot.test.ts`, a project from before), browser (the row
+  under Drift's and over the patterns, its screen under the Steps, picking no machine, the
+  lists, Every, Depth, saved, one undo step each, File → New; the export: 1/16 halving each
+  16th, Depth 50 % mixing it back, Stop's pitch falling and fading by the bar line, Drift with
+  its FX off and Bass at Pedals 0 uncut, the machine stems adding up with Trance and a roll; live:
+  1/16 shutting half of every 16th while playing, and off, the chord holding).

@@ -15,8 +15,9 @@ lists the other files.
   (PR 94) and envelope and filter views while their knobs turned; see git history
   (`Screen.vue`, `filterView.ts`, `startEnvViz()`).
 - **The rail's scope and spectrogram** (`MachineRail.vue`, `monitorViews.ts`): two small
-  screens, the scope over the spectrogram, taking whatever height the machines' rows leave (so
-  they shrink as Bass, Drums and Drift come). Each theme's screen colours (`--mr-lcd-bg`,
+  screens, side by side (the scope over the spectrogram until item 65, whose Chop row took a
+  screen's height: see "Chop"), taking whatever height the machines' rows leave (so they shrink
+  as Bass, Drums and Drift come). Each theme's screen colours (`--mr-lcd-bg`,
   `--mr-ink`). The scope draws ~21 ms from a rising zero crossing (`risingZero()`); the
   spectrogram scrolls 60 columns a second (`SPEC_PX_PER_S`: by the time gone, so as fast as when
   it scrolled a column a frame, before item 54), 40 Hz–10 kHz on a log axis (`specRowHz()`; the old one
@@ -144,6 +145,9 @@ lists the other files.
   (PR 149, see "Play and REC, Record a take"). Patterns A–D (with Copy and the Song dice, item 35)
   and the chain's eight cells (16 in two rows since item 53, each with its ×N: "Longer songs") are under the rows. The screens shrink to a strip as they come (the mockups: a 46 px strip). Drift's
   row shows its chords per bar (or their plates, where a name doesn't fit: item 37).
+- **Chop's row** (item 65, `ChopRow.vue`, MachineRail's `chop` slot) is under the machines' rows
+  and over the patterns, an inset panel of its own: not a machine (a click picks none) and not
+  part of the mixer. Its screen is under the machines' Steps column. See "Chop".
 
 ## The rail's mixer
 - PR 116 (the plan's item 4, part 2a). Each machine's row in the rail is a channel strip: its
@@ -156,7 +160,9 @@ lists the other files.
   `preMaster`, round them. The lo-fi pedal, last in the chain, takes both. At full Pedals (the
   default for both, and what a project from before gets) a machine sounds as it did. Rhythm's
   noise layer, which always skipped the pedals, still does (`rhythmNoise` → `preMaster`).
-  Until PR 116 each note chose the drive's inputs itself (`toneOut`), so turning the drive on
+  Since item 65 what goes into the pedals goes through Chop first, so Pedals also decides how
+  much of a machine Chop cuts (the noise layer as much as the Synth's Pedals says; Drift all
+  of it: see "Chop"). Until PR 116 each note chose the drive's inputs itself (`toneOut`), so turning the drive on
   only changed the notes after it; now a note that's ringing follows the switch too.
 - **The meter** (`.mr-meter`, `role="meter"`, "Bass level meter", `aria-valuenow` 0–8): eight
   LEDs, 6 dB apart from −42 dBFS, the last two (−6, −3) amber (`meterLeds()` in
