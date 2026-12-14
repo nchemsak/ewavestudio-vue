@@ -1,5 +1,5 @@
 <template>
-	<div class="drum-sequencer" :class="currentTheme" :style="padSizeStyle" :data-machine="machine">
+	<div class="drum-sequencer" :class="[currentTheme, mock65 ? `mock65-${mock65}` : '']" :style="padSizeStyle" :data-machine="machine">
 		<!-- PHONE START
 			 Phone mode (usePhoneMode.ts): a phone held sideways gets its own layout instead of the
 			 one below. Its Sound, FX and Key pages show the same panels again. The Play view
@@ -358,6 +358,8 @@
 				:chain="chain" :repeats="chainRepeats" :chainOn="chainOn" :chainUsable="chainUsable" :chainPlaying="chainPlaying"
 				@chain-cell="setChainCell" @chain-repeat="setChainRepeat" @toggle-chain="toggleChain"
 				:songNote="songNote" :songStatus="songStatus" @song="rollSongDice">
+				<!-- MOCK65 C: Chop as a fifth row of the mixer -->
+				<template v-if="mock65 === 'c'" #chop><ChopMock shape="row" /></template>
 				<!-- Play and REC from 1200 px (the plan's item 32): a long key under the chain -->
 				<template v-if="wideLayout" #transport>
 					<TransportKeys long song :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
@@ -416,6 +418,9 @@
 							</div>
 						</div>
 					</div>
+
+					<!-- MOCK65 A: Chop in the transport card, between the knobs and the display -->
+					<ChopMock v-if="mock65 === 'a'" shape="unit" class="transport-chop" />
 
 					<!-- Where the song is (item 50: the preset boxes went to the headers they act on): the bar,
 						 the pattern showing, the key, the chain. Between the knobs and the card's end from
@@ -696,6 +701,8 @@
 					<div id="effects-panel" class="module fx">
 						<SectionWrap id="fx" title="Effects" v-model="collapsibleState['fx']">
 							<div class="fx-pair pedalboard">
+								<!-- MOCK65 B: Chop as a deck over the pedals, in the title's place -->
+								<ChopMock v-if="mock65 === 'b'" shape="deck" class="fx-chop" />
 								<DelayEffect :showToggle="false" :audioCtx="audioCtx" v-model:enabled="delayEnabled"
 									:tempo="tempo" v-model:division="delayDivision" v-model:delayTime="delayTime"
 									v-model:delayFeedback="delayFeedback"
@@ -883,6 +890,9 @@ import { useDriftMotion } from '../composables/useDriftMotion';
 import { usePlayhead } from '../composables/usePlayhead';
 import PresetStepper from './PresetStepper.vue';
 import SongDisplay from './SongDisplay.vue';
+import ChopMock from './ChopMock.vue';
+// MOCK65: item 65's placement mockups (?mock65=a|b|c), on the branch only
+const mock65 = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mock65') : null;
 import { BASS_PATTERNS, BASS_SOUNDS, bassPatternFrom, bassPatternKey, bassSoundKey, bassSoundOf, randomBassPattern, randomBassSound, type BassStep } from '../lib/machines/bassPresets';
 import BassPads from './BassPads.vue';
 import StepStrips from './StepStrips.vue';
@@ -6145,6 +6155,33 @@ useAudioRest(audioCtx, {
 
 .view-switch .pt-seg-btn {
 	min-width: 58px;
+}
+
+/* MOCK65 A: Chop in the transport card, between the knobs and the display; under 1200 px a
+   row of its own over the display */
+.transport-chop {
+	flex: 0 0 232px;
+}
+
+@media (max-width: 1199.98px) {
+	.transport-chop {
+		order: 2;
+		flex: 1 1 100%;
+	}
+}
+
+/* MOCK65 B: Chop's deck in the Effects card's title */
+.mock65-b #effects-panel :deep(.pt-subheader) {
+	display: none;
+}
+
+.mock65-b #effects-panel :deep(.pt-collapse-body) {
+	margin-top: 0;
+}
+
+.fx-chop {
+	grid-column: 1 / -1;
+	margin-bottom: -6px;
 }
 
 </style>

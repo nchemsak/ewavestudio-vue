@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where Chop goes</title>
+<meta name="claude:search" content="A pick page for where a step sequencer's new Chop effect sits on its panel: three placements (the transport card, a strip over the effect pedals, a row in the mixer) photographed in the app at five screen widths beside how the cards look now. The reader picks one, notes changes and copies a line of picks. Dark synth-panel look with mint lights.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#140a29;--band:#1b0f37;--card:#24164a;--edge:#3a2a6b;--ink:#f1ebff;--dim:#c3b4e2;--led:#7dffb0;--pink:#ff5fd8}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;margin:0;padding-bottom:96px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+header{padding-block:clamp(28px,4vw,52px) 22px}
+h1{font-size:clamp(32px,5vw,48px);font-stretch:118%;font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:0 0 12px}
+.lede{max-width:72ch;color:var(--dim);margin:0 0 18px}
+.lede b{color:var(--ink)}
+.keys{display:flex;flex-wrap:wrap;gap:10px}
+.key{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--edge);color:var(--ink);text-decoration:none;font-weight:600;min-height:44px}
+.key small{color:var(--dim);font-weight:500}
+.led{width:10px;height:10px;border-radius:50%;background:#2c2448;box-shadow:inset 0 1px 2px #000;flex:none}
+.led.on{background:var(--led);box-shadow:0 0 8px var(--led)}
+section{border-top:1px solid var(--edge);padding-block:clamp(26px,3.5vw,44px)}
+section:nth-of-type(even){background:var(--band)}
+h2{font-size:clamp(24px,3vw,30px);font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:0 0 12px}
+h3{font-size:17px;margin:18px 0 6px}
+p{margin:0 0 10px}
+.cols{display:grid;gap:22px}
+@media(min-width:980px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}}
+.dim{color:var(--dim)}
+ul.parts{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+ul.parts li{padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--edge)}
+ul.parts b{display:block}
+ul.parts span{color:var(--dim);font-size:15px}
+.pc{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin:6px 0 16px}
+.pc div{padding:10px 12px;border-radius:10px;border:1px solid var(--edge)}
+.pc h4{margin:0 0 4px;font-size:14px;letter-spacing:.02em;color:var(--dim)}
+.pc ul{margin:0;padding-left:18px}
+.pc li{margin:3px 0}
+.shots{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));align-items:start}
+figure{margin:0;padding:8px;border-radius:12px;background:#0f0720;border:1px solid var(--edge)}
+figure.wide{grid-column:1/-1}
+figure button{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+figure img{display:block;width:100%;height:auto;border-radius:6px}
+figcaption{font-size:14px;color:var(--dim);margin-top:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+figcaption b{color:var(--ink)}
+.pick{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--edge);background:#1a1036;color:var(--ink);font:600 15px Archivo,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:10px;margin-top:16px}
+.pick[aria-pressed=true]{border-color:var(--led);color:var(--led)}
+.pick:focus-visible,.copy:focus-visible,.key:focus-visible,figure button:focus-visible,textarea:focus-visible{outline:2px solid var(--led);outline-offset:2px}
+.rec{padding:12px 14px;border:1px solid var(--led);border-radius:12px;background:#0f2a24;max-width:72ch;margin:0 0 16px}
+label{font-weight:600;display:block;margin:0 0 6px}
+textarea{width:100%;min-height:96px;padding:10px 12px;border-radius:10px;border:1px solid var(--edge);background:#0f0720;color:var(--ink);font:16px/1.4 Archivo,sans-serif}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d061d;border-top:1px solid var(--edge);padding-block:12px}
+.bar .wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#sum{flex:1 1 300px;font-weight:600}
+.copy{min-height:44px;padding:8px 18px;border-radius:10px;border:0;background:var(--led);color:#06210f;font:700 15px Archivo,sans-serif;cursor:pointer}
+#copied{color:var(--dim);font-size:14px}
+dialog{max-width:96vw;max-height:94vh;padding:0;border:1px solid var(--edge);border-radius:12px;background:#0f0720;color:var(--ink)}
+dialog::backdrop{background:rgb(5 2 12 / .85)}
+dialog img{display:block;max-width:none;width:auto;height:auto}
+dialog .scroll{overflow:auto;max-width:96vw;max-height:calc(94vh - 56px)}
+dialog .top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px}
+dialog button{min-height:44px;padding:6px 14px;border-radius:9px;border:1px solid var(--edge);background:var(--card);color:var(--ink);font:600 15px Archivo,sans-serif;cursor:pointer}
+footer{padding-block:28px;color:var(--dim);font-size:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+
+<header class="wrap">
+  <h1>Where Chop goes</h1>
+  <p class="lede">The Effects card has no room for a fifth stomp box, so here are three other places, built in the app behind a URL switch and photographed at 1600, 1280, 1024, 820 and 390 px. <b>Each has the same controls</b>, from your audition picks. At 1600 and 1280 no card changes size in any of the three; under 1200 px what grows is noted. Pick one (or say what to change) and copy the line at the bottom back to me.</p>
+  <nav class="keys" aria-label="The options">
+    <a class="key" href="#a"><span class="led" data-led="a"></span>A · the transport card <small>beside Tempo and Swing</small></a>
+    <a class="key" href="#b"><span class="led" data-led="b"></span>B · a deck over the pedals <small>in the Effects title's place</small></a>
+    <a class="key" href="#c"><span class="led" data-led="c"></span>C · a row of the mixer <small>under Drift</small></a>
+  </nav>
+</header>
+
+<main>
+<section id="controls"><div class="wrap cols">
+  <div>
+    <h2>The controls, the same in all three</h2>
+    <p class="dim">“One at a time, or a program” had no pick, so this is my proposal: both at once. A cut that runs through every bar, and a fill at the end of every few bars, each on its own stepper. Off on either leaves the other.</p>
+    <p class="dim">Where it sits in the sound is your pick, <b style="color:var(--ink)">Before</b>: what each machine sends to the pedals (its Pedals knob in the mixer) goes through Chop first, so Pedals at 0 keeps a machine out of it, and FX off takes it around everything.</p>
+  </div>
+  <ul class="parts">
+    <li><b>The light</b><span>On or off, keeping its settings, as each pedal's LED.</span></li>
+    <li><b>Cut</b> <span>◂ name ▸, the name opening the list: Off · 1/16 · 1/8 · Trance · Scatter. Your Gates A, B, C and Stutter C, through every bar, following swing.</span></li>
+    <li><b>Fill</b> <span>Off · Roll · Stop · Brake · Spin. Your Stutter B and Tape stops A, B, C, at the end of the last bar.</span></li>
+    <li><b>Every</b> <span>1 · 2 · 4 · 8 bars: how often the fill comes. A cap that steps through them, as the chain's ×1–×8 cells do (a 1 2 4 8 switch didn't fit in any of the three).</span></li>
+    <li><b>Depth</b> <span>How far the cut closes: 100% is silence between the cuts, 50% half the level. The only knob, so it gets a MIDI learn id.</span></li>
+    <li><b>The screen</b> <span>The last bar of the phrase: the cut's shape in the screen's ink, the fill in mint, a dash a bar under it with the fill's bar lit. While playing, a playhead.</span></li>
+  </ul>
+</div></section>
+
+<section id="a"><div class="wrap">
+  <h2>A · In the transport card, between Swing and the display</h2>
+  <div class="pc">
+    <div><h4>For</h4><ul><li>Always in sight, beside Tempo and Swing: Chop is about time.</li><li>The roomiest: arrows on both steppers, the screen 155 px wide (B's is 104, C's 145).</li><li>Under 1200 px it fills the card's empty top as one row over the display.</li></ul></div>
+    <div><h4>Against</h4><ul><li>The display narrows: 430 → 297 px at 1600, 271 at 1280 (still room for “0:24 / 1:28”).</li><li>Far from the pedals and from each machine's Pedals knob, which decides what goes through it.</li><li>At 390 px the card grows 106 px (the page scrolls there anyway).</li></ul></div>
+  </div>
+  <div class="shots">
+    <figure class="wide"><button type="button" data-src="img/now-a.jpg"><img src="img/now-a.jpg" alt="The transport card now at 1600 px: Volume, Tempo, Swing and a wide display" loading="lazy"></button><figcaption><b>Now</b><span>1600 px</span></figcaption></figure>
+    <figure class="wide"><button type="button" data-src="img/a-1600.jpg"><img src="img/a-1600.jpg" alt="Option A at 1600 px: a Chop box between Swing and the display" loading="lazy"></button><figcaption><b>A</b><span>1600 px</span></figcaption></figure>
+    <figure class="wide"><button type="button" data-src="img/a-1280.jpg"><img src="img/a-1280.jpg" alt="Option A at 1280 px" loading="lazy"></button><figcaption><b>A</b><span>1280 px</span></figcaption></figure>
+    <figure><button type="button" data-src="img/a-1024.jpg"><img src="img/a-1024.jpg" alt="Option A at 1024 px: Chop as one row over the display" loading="lazy"></button><figcaption><b>A</b><span>1024 px</span></figcaption></figure>
+    <figure><button type="button" data-src="img/a-820.jpg"><img src="img/a-820.jpg" alt="Option A at 820 px" loading="lazy"></button><figcaption><b>A</b><span>820 px</span></figcaption></figure>
+    <figure><button type="button" data-src="img/a-390.jpg"><img src="img/a-390.jpg" alt="Option A at 390 px: the Chop box between Play and the display" loading="lazy"></button><figcaption><b>A</b><span>390 px</span></figcaption></figure>
+    <figure><button type="button" data-src="img/a-full.jpg"><img src="img/a-full.jpg" alt="The whole app at 1600 px with option A" loading="lazy"></button><figcaption><b>A, the whole panel</b><span>1600 px</span></figcaption></figure>
+  </div>
+  <button class="pick" type="button" data-pick="a" aria-pressed="false"><span class="led"></span>Pick A</button>
+</div></section>
+
+<section id="b"><div class="wrap">
+  <h2>B · A deck over the pedals, in the Effects title's place</h2>
+  <div class="pc">
+    <div><h4>For</h4><ul><li>With the other effects, where anyone would look for it.</li><li>A deck over the three pedals as lo-fi's is under them; the card keeps its size at every width.</li><li>A rack unit's grey, so it reads as a different kind of effect from the stomp boxes.</li></ul></div>
+    <div><h4>Against</h4><ul><li>The smallest: 30 px tall, no arrows (the names open their lists), captions 7 px.</li><li>The “Effects” title goes (the pedals say what they are; under 1200 px the tab still says Effects).</li><li>Under 1200 px it's behind the Effects tab, out of sight while you play the pads.</li></ul></div>
+  </div>
+  <div class="shots">
+    <figure><button type="button" data-src="img/now-b.jpg"><img src="img/now-b.jpg" alt="The Effects card now at 1600 px with its title" loading="lazy"></button><figcaption><b>Now</b><span>1600 px</span></figcaption></figure>
+    <figure><button type="button" data-src="img/b-1600.jpg"><img src="img/b-1600.jpg" alt="Option B at 1600 px: a grey Chop deck over the three pedals" loading="lazy"></button><figcaption><b>B</b><span>1600 px</span></figcaption></figure>
+    <figure><button type="button" data-src="img/b-1280.jpg"><img src="img/b-1280.jpg" alt="Option B at 1280 px" loading="lazy"></button><figcaption><b>B</b><span>1280 px</span></figcaption></figure>
+    <figure class="wide"><button type="button" data-src="img/b-1024.jpg"><img src="img/b-1024.jpg" alt="Option B at 1024 px on the Effects tab" loading="lazy"></button><figcaption><b>B, the Effects tab</b><span>1024 px</span></figcaption></figure>
+    <figure><button type="button" data-src="img/b-820.jpg"><img src="img/b-820.jpg" alt="Option B at 820 px on the Effects tab" loading="lazy"></button><figcaption><b>B, the Effects tab</b><span>820 px</span></figcaption></figure>
+    <figure><button type="button" data-src="img/b-390.jpg"><img src="img/b-390.jpg" alt="Option B at 390 px" loading="lazy"></button><figcaption><b>B, the Effects tab</b><span>390 px</span></figcaption></figure>
+    <figure><button type="button" data-src="img/b-full.jpg"><img src="img/b-full.jpg" alt="The whole app at 1600 px with option B" loading="lazy"></button><figcaption><b>B, the whole panel</b><span>1600 px</span></figcaption></figure>
+  </div>
+  <button class="pick" type="button" data-pick="b" aria-pressed="false"><span class="led"></span>Pick B</button>
+</div></section>
+
+<section id="c"><div class="wrap">
+  <h2>C · A fifth row of the rail's mixer, under Drift</h2>
+  <div class="rec">My pick. Chop is what the mixer's Pedals knobs feed, so it sits right under them, and its screen starts where the machines' Steps do: the cut lines up with the steps it cuts.</div>
+  <div class="pc">
+    <div><h4>For</h4><ul><li>Next to each machine's Pedals and FX, which decide what goes through it.</li><li>In sight beside the pads at every width from 720 px, like the mixer.</li><li>The screen under the Steps column, 16 steps to their 16.</li></ul></div>
+    <div><h4>Against</h4><ul><li>The scope and the spectrogram sit side by side to make room: each half as wide (195 px, not 395), as tall as now.</li><li>In the narrow rail (tablets, 720–1199 px) it takes two lines, as the machines' rows do there, and the rail grows 39 px.</li><li>The busiest mixer: no arrows, the names open their lists; EVERY shows just its number.</li></ul></div>
+  </div>
+  <div class="shots">
+    <figure><button type="button" data-src="img/now-c.jpg"><img src="img/now-c.jpg" alt="The rail now at 1600 px: scope over spectrogram, four machine rows" loading="lazy"></button><figcaption><b>Now</b><span>1600 px</span></figcaption></figure>
+    <figure><button type="button" data-src="img/c-1600.jpg"><img src="img/c-1600.jpg" alt="Option C at 1600 px: a Chop row under Drift, the screens side by side" loading="lazy"></button><figcaption><b>C</b><span>1600 px</span></figcaption></figure>
+    <figure><button type="button" data-src="img/c-1280.jpg"><img src="img/c-1280.jpg" alt="Option C at 1280 px" loading="lazy"></button><figcaption><b>C</b><span>1280 px</span></figcaption></figure>
+    <figure><button type="button" data-src="img/c-1024.jpg"><img src="img/c-1024.jpg" alt="Option C at 1024 px: the Chop row on two lines" loading="lazy"></button><figcaption><b>C</b><span>1024 px</span></figcaption></figure>
+    <figure><button type="button" data-src="img/c-820.jpg"><img src="img/c-820.jpg" alt="Option C at 820 px" loading="lazy"></button><figcaption><b>C</b><span>820 px</span></figcaption></figure>
+    <figure><button type="button" data-src="img/c-390.jpg"><img src="img/c-390.jpg" alt="Option C at 390 px" loading="lazy"></button><figcaption><b>C</b><span>390 px</span></figcaption></figure>
+    <figure><button type="button" data-src="img/c-full.jpg"><img src="img/c-full.jpg" alt="The whole app at 1600 px with option C" loading="lazy"></button><figcaption><b>C, the whole panel</b><span>1600 px</span></figcaption></figure>
+  </div>
+  <button class="pick" type="button" data-pick="c" aria-pressed="false"><span class="led"></span>Pick C</button>
+</div></section>
+
+<section id="notes"><div class="wrap cols">
+  <div>
+    <h2>Anything to change?</h2>
+    <p class="dim">The words, the controls, the order of the lists, the deck's grey, which widths it shows at.</p>
+    <p class="dim">The Simple view and phone mode have an FX page of four pedals; Chop would be a fifth there, as a stomp box with the same controls, unless the phone's page is too tight at 568 px, in which case the phone gets it with item 62.</p>
+  </div>
+  <div><label for="note">Notes</label><textarea id="note" placeholder="Optional"></textarea></div>
+</div></section>
+</main>
+
+<footer class="wrap"><p>The mockups make no sound: only the controls and the screen move. The pick is then built for real, in both engines (Play and the export sound the same), saved with the project, reset by File → New, and rolled by the dice where it fits.</p></footer>
+
+<div class="bar"><div class="wrap"><span id="sum" aria-live="polite"></span><button class="copy" id="copy" type="button">Copy my picks</button><span id="copied"></span></div></div>
+
+<dialog id="zoom"><div class="top"><span id="ztitle"></span><button type="button" id="zclose">Close</button></div><div class="scroll"><img id="zimg" alt=""></div></dialog>
+
+<script>
+{
+const KEY = 'a65-place';
+let st = { pick: '', note: '' };
+try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+const NAMES = { a: 'A (transport card)', b: 'B (deck over the pedals)', c: 'C (mixer row)' };
+const note = document.getElementById('note');
+note.value = st.note || '';
+function line() {
+  const n = (st.note || '').trim();
+  return `Chop's place: ${st.pick ? NAMES[st.pick] : 'none picked'}${n ? `. Notes: ${n}` : ''}`;
+}
+function render() {
+  document.querySelectorAll('[data-pick]').forEach(b => {
+    const on = b.dataset.pick === st.pick;
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.querySelector('.led').classList.toggle('on', on);
+    b.lastChild.textContent = on ? `Picked ${b.dataset.pick.toUpperCase()}` : `Pick ${b.dataset.pick.toUpperCase()}`;
+  });
+  document.querySelectorAll('[data-led]').forEach(l => l.classList.toggle('on', l.dataset.led === st.pick));
+  document.getElementById('sum').textContent = line();
+}
+document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
+  st.pick = st.pick === b.dataset.pick ? '' : b.dataset.pick; save(); render();
+}));
+note.addEventListener('input', () => { st.note = note.value; save(); render(); });
+document.getElementById('copy').addEventListener('click', async () => {
+  const out = document.getElementById('copied');
+  try { await navigator.clipboard.writeText(line()); out.textContent = 'Copied'; }
+  catch (e) { out.textContent = 'Copy blocked: select the line and copy it'; }
+});
+const dlg = document.getElementById('zoom');
+const zimg = document.getElementById('zimg');
+document.querySelectorAll('figure button').forEach(b => b.addEventListener('click', () => {
+  zimg.src = b.dataset.src;
+  zimg.alt = b.querySelector('img').alt;
+  document.getElementById('ztitle').textContent = b.closest('figure').querySelector('figcaption').textContent;
+  dlg.showModal();
+}));
+document.getElementById('zclose').addEventListener('click', () => dlg.close());
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+render();
+}
+</script>
+</body></html>
