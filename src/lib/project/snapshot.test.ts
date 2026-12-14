@@ -136,6 +136,23 @@ describe('saving and loading a project', () => {
 		expect([st.fx.tape.age.value, st.fx.tape.wobble.value, st.fx.tape.mode.value]).toEqual([0.4, 0.3, 'tape']);
 	});
 
+	it('Chop (the plan\'s item 65): off for a whole project saved before it, kept by a part of one', () => {
+		const st = fresh();
+		changeEverything(st);
+		expect(st.chop.enabled).toBe(true);
+		// A part of a project (a share link's settings, say) leaves it alone
+		applySnapshot(st, { fx: { reverb: { enabled: true } } });
+		expect(st.chop.enabled).toBe(true);
+		// A whole project from before it: off, at its starting values
+		const old = asSaved(st);
+		delete (old as any).chop;
+		applySnapshot(st, old);
+		expect({ ...st.chop }).toEqual({ enabled: false, cut: '1/16', fill: 'roll', every: 4, depth: 1 });
+		// Its own values come back; an unknown one is its default
+		applySnapshot(st, { chop: { enabled: true, cut: 'scatter', fill: 'reverse', every: 2, depth: 0.5 } });
+		expect({ ...st.chop }).toEqual({ enabled: true, cut: 'scatter', fill: 'roll', every: 2, depth: 0.5 });
+	});
+
 	it('PHONE (the plan\'s item 14): off for a project saved before it, on only when saved as true', () => {
 		const st = fresh();
 		changeEverything(st);

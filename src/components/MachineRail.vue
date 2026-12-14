@@ -118,6 +118,8 @@
                 </div>
             </div>
         </div>
+        <!-- Chop (the plan's item 65, ChopRow.vue): a row of its own, apart from the machines -->
+        <slot name="chop" />
 
         <!-- Patterns A–D and the chain; a container, so a narrow rail (beside the transport on a
              tablet) tightens them -->
@@ -375,12 +377,13 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     --mr-ink: #e8dcff;
 }
 
-/* The monitor takes whatever the rows leave: two screens, the scope over the spectrogram */
+/* The monitor takes whatever the rows leave: two screens, the scope beside the spectrogram
+   (over it until item 65, whose Chop row took a screen's height) */
 .mr-monitor {
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     gap: 5px; /* 8 until PR 122 (Drift's row) */
 }
 

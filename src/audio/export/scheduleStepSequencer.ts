@@ -26,6 +26,8 @@ import { spinBarEnvelopes, spinRun, spinStarts } from "../driftSpin";
 import { motionAt, motionOn, motionParams, MOTION_POINTS_PER_STEP, padX, rampTo, type DriftMotion } from "../driftMotion";
 import { applyPulse, duckHits, pulseOn, pulseStepEvents, releasePulse, type PulseMode } from "../driftPulse";
 import { seededRandom } from "../../lib/random";
+import { chopBarPlan, createChopper, layChopPlan, restingHeads, setChopperDepth, wakeChopper } from "../chop";
+import type { ChopCut, ChopFill } from "../../lib/machines/chop";
 
 export type StepPattern = {
 	active: boolean[];
@@ -96,6 +98,8 @@ export type StepSequencerState = {
 	// The machines whose FX is off (the rail's FX cap, the plan's item 12): dry, round every
 	// pedal, the lo-fi one too (missing: none)
 	dryMachines?: Partial<Record<'rhythm' | 'bass' | 'drums' | 'drift', boolean>>;
+	// Chop (the plan's item 65, src/audio/chop.ts): only while it changes the sound (missing: off)
+	chop?: { cut: ChopCut; fill: ChopFill; every: number; depth: number };
 	// One machine only (a machine's stem, PR 116): the others' notes aren't played (missing: all)
 	machine?: 'rhythm' | 'bass' | 'drums' | 'drift';
 
@@ -552,6 +556,45 @@ export function scheduleStepSequencer(
 	// the pedals (through the drive while it's on), the rest straight to the dry part
 	const driveIn = ctx.createGain();
 	if (driveEnabled) { driveIn.connect(driveDry); driveIn.connect(driveShaper); } else driveIn.connect(driveSum);
+
+	// Chop (the plan's item 65, src/audio/chop.ts), as live: what the machines send into the
+	// pedals goes through it first; the Synth's noise layer, which skips the pedals, as much of it
+	// as the Synth's Pedals says, through one of its own; Drift's chords through a third (Drift
+	// skips the overdrive). Every bar's plan, counted from the export's start, as live from Play;
+	// one plan for all three, and for every stem, so the stems still add up. Not in a one-shot.
+	const chopSet = state.chop && !state.oneShot && state.chop.depth > 0 && (state.chop.cut !== 'off' || state.chop.fill !== 'off') ? state.chop : null;
+	const chopper = () => {
+		const c = createChopper(ctx);
+		wakeChopper(c);
+		setChopperDepth(c, chopSet!.depth, 0);
+		return c;
+	};
+	const chopMain = chopSet ? chopper() : null;
+	const chopNoise = chopSet && !isDry('rhythm') ? chopper() : null;
+	const chopDrift = chopSet && !isDry('drift') ? chopper() : null;
+	if (chopMain) chopMain.output.connect(driveIn);
+	if (chopSet) {
+		const heads = restingHeads();
+		const t0 = ctx.currentTime + offsetSeconds, barS = state.stepsCount * stepDuration;
+		for (let b = 0; b < bars; b++) {
+			const plan = chopBarPlan(chopSet, { t0: t0 + b * barS, stepS: stepDuration, swing: clamp01(state.swing), steps: state.stepsCount, bar: b }, heads);
+			for (const c of [chopMain, chopNoise, chopDrift]) if (c) layChopPlan(c, plan);
+		}
+	}
+	// The noise layer into the dry part, Pedals of it through its chopper
+	let noiseIn: AudioNode = isDry('rhythm') ? noiseAround : noiseOut;
+	if (chopNoise) {
+		const p = clamp01(state.rhythmPedals ?? 1);
+		const split = ctx.createGain();
+		const send = ctx.createGain();
+		const direct = ctx.createGain();
+		send.gain.value = p;
+		direct.gain.value = 1 - p;
+		split.connect(send).connect(chopNoise.input);
+		split.connect(direct).connect(noiseOut);
+		chopNoise.output.connect(noiseOut);
+		noiseIn = split;
+	}
 	const machineBus = (pedals: number | undefined, dryOnly: boolean) => {
 		const p = clamp01(pedals ?? 1);
 		const bus = ctx.createGain();
@@ -560,7 +603,7 @@ export function scheduleStepSequencer(
 		const direct = ctx.createGain();
 		send.gain.value = p;
 		direct.gain.value = 1 - p;
-		bus.connect(send).connect(driveIn);
+		bus.connect(send).connect(chopMain ? chopMain.input : driveIn);
 		bus.connect(direct).connect(dryOut);
 		return bus;
 	};
@@ -575,7 +618,7 @@ export function scheduleStepSequencer(
 	const noteWiring: NoteWiring = {
 		ctx,
 		toneOut: [rhythmBus],
-		noiseOut: isDry('rhythm') ? noiseAround : noiseOut,
+		noiseOut: noiseIn,
 		noiseBuffers,
 		sample: sampleBuffer(state.synth.sample ?? null),
 		lfo: lfoGainNode,
@@ -683,8 +726,12 @@ export function scheduleStepSequencer(
 		particle.output.connect(level).connect(pulse);
 		if (isDry('drift')) pulse.connect(dryAround);
 		else {
-			pulse.connect(dryOut);
-			pulse.connect(send).connect(reverbToneFilter);
+			// Chop: its chords through a chopper of their own, then on as ever (all of it to the
+			// dry part, Pedals of it into the reverb)
+			const out = chopDrift ? chopDrift.output : pulse;
+			if (chopDrift) pulse.connect(chopDrift.input);
+			out.connect(dryOut);
+			out.connect(send).connect(reverbToneFilter);
 		}
 		layPulse(d, pulse.gain);
 		const driftRandom = seededRandom(6);

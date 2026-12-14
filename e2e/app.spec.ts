@@ -2580,11 +2580,12 @@ test('a steady right side: switching machines moves nothing', async ({ page }) =
 			.find((e) => (e as HTMLElement).offsetParent !== null)!.getBoundingClientRect();
 		return Math.round(row.top - card.top);
 	});
-	// Under 1200 px the Effects tab: the pedals alone, in one place on every machine
+	// Under 1200 px the Effects tab: the pedals alone, in one place on every machine (on the page:
+	// a click on the tab or a rail row may scroll it)
 	const effectsTab = () => page.evaluate(() => {
 		const seen = (sel: string) => [...document.querySelectorAll(`.ds-sound ${sel}`)].filter((e) => (e as HTMLElement).offsetParent !== null).length;
 		const b = document.querySelector('#effects-panel')!.getBoundingClientRect();
-		return { fx: [b.top, b.left, b.width, b.height].map(Math.round).join(), others: seen('.bs-card, .ds-slots, .ds-shelf, .df-card, .keep-drum, .module.generators') };
+		return { fx: [b.top + window.scrollY, b.left + window.scrollX, b.width, b.height].map(Math.round).join(), others: seen('.bs-card, .ds-slots, .ds-shelf, .df-card, .keep-drum, .module.generators') };
 	});
 	const show = async (name: string) => {
 		await page.getByRole('button', { name: `Show ${name}` }).click();
@@ -2994,7 +2995,7 @@ test('LFO targets Level and FM: on their own line, in the export, and FM says wh
 	// Level: the Depth knob reads in % of the level
 	await importLfoProject(page, 'lfo-amp', { target: 'amp', depth: 40, division: '1/8' });
 	await expect(target.getByRole('radio', { name: 'Level' })).toHaveAttribute('aria-checked', 'true');
-	await expect(page.getByRole('slider', { name: 'Depth' })).toHaveAttribute('aria-valuetext', '40% level');
+	await expect(page.getByRole('slider', { name: 'Depth', exact: true })).toHaveAttribute('aria-valuetext', '40% level');
 });
 
 test("the LFO card: a ribbon switch, a screen that draws the wave over the bar, and a patch bay with one cable", async ({ page }) => {
@@ -6158,7 +6159,7 @@ test("MIDI learn: a controller knob turns the knob it's linked to, along its ran
 	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeHidden();
 	await openSettings(page);
 	await expect(learn).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.locator('.knob-wrapper.midi-learnable')).toHaveCount(70); // Bass's eight since PR 115, the rail's Pedals since PR 116, Drums' 14 since PR 119, Drift's 9 since PR 122, less the reverb's PRE since PR 126, Drift's Motion depth since PR 137, its Pulse depth since PR 138, its Particle since item 36
+	await expect(page.locator('.knob-wrapper.midi-learnable')).toHaveCount(71); // Bass's eight since PR 115, the rail's Pedals since PR 116, Drums' 14 since PR 119, Drift's 9 since PR 122, less the reverb's PRE since PR 126, Drift's Motion depth since PR 137, its Pulse depth since PR 138, its Particle since item 36, Chop's Depth since item 65
 	await cutoff.click();
 	await expect(cutoff).toHaveClass(/\bmidi-armed\b/);
 	await expect(bar).toContainText('Cutoff: turn a knob on your controller.');
@@ -12459,3 +12460,203 @@ test('Drift\'s Wave ↔ particle in the export: 0 a steady chord, Fine a steady 
 	for (let i = 0; i < m.length; i++) worst = Math.max(worst, Math.abs(d[i] - m[i]));
 	expect(worst).toBeLessThan(1e-3);
 });
+
+// Chop START (the plan's item 65)
+
+test('Chop (item 65): the rail\'s row under the machines, picking none; its toggle (counted), Cut and Fill lists, Every and Depth; saved, one undo step each; File → New turns it off', async ({ page }) => {
+	const projectChop = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.chop;
+	const row = page.getByRole('group', { name: 'Chop' });
+	const toggle = row.getByRole('switch', { name: 'Chop' });
+	// Under Drift's row, over the patterns; its screen where the machines' steps are
+	const box = (await row.boundingBox())!;
+	const drift = (await page.locator('.mr-row[data-machine="drift"]').boundingBox())!;
+	const patterns = (await page.getByRole('group', { name: 'Patterns' }).boundingBox())!;
+	expect(box.y).toBeGreaterThanOrEqual(drift.y + drift.height);
+	expect(box.y + box.height).toBeLessThanOrEqual(patterns.y);
+	const screen = (await row.locator('.cr-screen').boundingBox())!;
+	const steps = (await page.locator('.mr-row[data-machine="drift"] .mr-cells').boundingBox())!;
+	expect(Math.abs(screen.x - steps.x)).toBeLessThan(3);
+	expect(Math.abs(screen.x + screen.width - (steps.x + steps.width))).toBeLessThan(3);
+	// The scope and the spectrogram side by side
+	const [scope, spec] = await page.locator('.mr-monitor .mr-screen').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+	expect(Math.abs(scope.top - spec.top)).toBeLessThan(1);
+	expect(spec.left).toBeGreaterThan(scope.right - 1);
+
+	// Not a machine: a click on its screen picks none
+	await expect(page.locator('.mr-row.is-chosen')).toHaveAttribute('data-machine', 'rhythm');
+	await row.locator('.cr-screen').click();
+	await expect(page.locator('.mr-row.is-chosen')).toHaveAttribute('data-machine', 'rhythm');
+	await expect(toggle).toHaveAttribute('aria-checked', 'false');
+	expect(await projectChop()).toEqual({ enabled: false, cut: '1/16', fill: 'roll', every: 4, depth: 1 });
+	await page.waitForTimeout(SETTLED);
+
+	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
+	expect(await counted()).not.toContain('tool/chop');
+	await toggle.click();
+	await expect(toggle).toHaveAttribute('aria-checked', 'true');
+	expect(await counted()).toContain('tool/chop');
+	await page.waitForTimeout(SETTLED);
+	// Cut: its window opens a list of five, each with its words; a pick closes it
+	await row.getByRole('button', { name: 'Cut: 1/16' }).click();
+	const cuts = page.getByRole('listbox', { name: 'Cut' });
+	await expect(cuts.getByRole('option')).toHaveCount(5);
+	await expect(cuts.getByRole('option', { selected: true })).toContainText('1/16');
+	await expect(cuts.getByRole('option', { name: /^Trance/ })).toContainText('A trance gate');
+	await cuts.getByRole('option', { name: /^Trance/ }).click();
+	await expect(cuts).toBeHidden();
+	await expect(row.getByRole('button', { name: 'Cut: Trance' })).toBeFocused();
+	await page.waitForTimeout(SETTLED);
+	// Fill: Esc closes its list; → on its window steps it
+	await row.getByRole('button', { name: 'Fill: Roll' }).click();
+	await expect(page.getByRole('listbox', { name: 'Fill' })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('listbox', { name: 'Fill' })).toBeHidden();
+	await page.keyboard.press('ArrowRight');
+	await expect(row.getByRole('button', { name: 'Fill: Stop' })).toBeVisible();
+	await page.waitForTimeout(SETTLED);
+	// Every: 4, 8, then round to 1; Shift+click back to 8
+	await row.getByRole('button', { name: 'Fill every 4 bars' }).click();
+	await row.getByRole('button', { name: 'Fill every 8 bars' }).click();
+	await row.getByRole('button', { name: 'Fill every bar' }).click({ modifiers: ['Shift'] });
+	await expect(row.getByRole('button', { name: 'Fill every 8 bars' })).toBeVisible();
+	await page.waitForTimeout(SETTLED);
+	// Depth, a mini knob
+	await row.getByRole('slider', { name: 'Chop depth' }).focus();
+	for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowDown');
+	await expect(row.getByRole('slider', { name: 'Chop depth' })).toHaveAttribute('aria-valuetext', '90%');
+	await page.waitForTimeout(SETTLED);
+	expect(await projectChop()).toEqual({ enabled: true, cut: 'trance', fill: 'stop', every: 8, depth: 0.9 });
+
+	// One undo step each
+	const undo = page.getByRole('button', { name: 'Undo', exact: true });
+	await undo.click();
+	await expect(row.getByRole('slider', { name: 'Chop depth' })).toHaveAttribute('aria-valuetext', '100%');
+	await undo.click();
+	await expect(row.getByRole('button', { name: 'Fill every 4 bars' })).toBeVisible();
+	await undo.click();
+	await expect(row.getByRole('button', { name: 'Fill: Roll' })).toBeVisible();
+	await undo.click();
+	await expect(row.getByRole('button', { name: 'Cut: 1/16' })).toBeVisible();
+	await undo.click();
+	await expect(toggle).toHaveAttribute('aria-checked', 'false');
+
+	// A project with it on keeps it; File → New turns it off
+	await importChanged(page, 'Chopped', (d) => { d.chop = { enabled: true, cut: 'scatter', fill: 'spin', every: 2, depth: 0.5 }; });
+	await expect(toggle).toHaveAttribute('aria-checked', 'true');
+	await expect(row.getByRole('button', { name: 'Cut: Scatter' })).toBeVisible();
+	await expect(row.getByRole('button', { name: 'Fill: Spin' })).toBeVisible();
+	await expect(row.getByRole('button', { name: 'Fill every 2 bars' })).toBeVisible();
+	await chooseFromFileMenu(page, 'New');
+	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
+	await expect(toggle).toHaveAttribute('aria-checked', 'false');
+	expect(await projectChop()).toEqual({ enabled: false, cut: '1/16', fill: 'roll', every: 4, depth: 1 });
+});
+
+test('Chop in the export (item 65): 1/16 halves every 16th, Depth mixes it back, Stop slows each bar\'s last beat to nothing; a machine at Pedals 0 or with its FX off is uncut; the stems add up', async ({ page }) => {
+	await setTempo(page, 120); // a step is 0.125 s, a bar 2 s
+	const held = [[0, 2, 4], [0, 2, 4], [0, 2, 4], [0, 2, 4]];
+	// No other pedal, so the cut is all there is between the machines and the mix
+	const plain = (d: any) => { for (const p of ['delay', 'reverb', 'drive', 'tape']) d.fx[p].enabled = false; };
+	// (each import starts from the project before it: Drift's FX back on)
+	const chord = (d: any) => {
+		plain(d);
+		Object.assign(d.drift.sound, { attack: 0.25, release: 0.25, wave: 0.5, spread: 0, drift: 0, cutoff: 3000 });
+		d.drift.pedals = 0;
+		d.mixer.fx.drift = true;
+	};
+	const chop = (c: object) => ({ enabled: true, cut: '1/16', fill: 'off', every: 4, depth: 1, ...c });
+	const render = async (machineStems = false) => (await exportAudio(page, { bars: 4, ending: 'Loop', mix: true, stems: false, machineStems, midi: false, oneShot: false, normalize: false })).bytes;
+	// The open and the shut half of each 16th in bars 2 to 4
+	const halves = (wav: Buffer) => Array.from({ length: 48 }, (_, i) => {
+		const t = 2 + i * 0.125;
+		return { open: wavWindow(wav, t + 0.008, t + 0.055).rms, shut: wavWindow(wav, t + 0.07, t + 0.12).rms };
+	});
+
+	// 1/16 at full Depth: each 16th sounds for its first half, then nothing
+	await importDrift(page, 'Chop 1/16', held, (d) => { chord(d); d.chop = chop({}); });
+	for (const [i, h] of halves(await render()).entries()) {
+		expect(h.open, `16th ${i}`).toBeGreaterThan(0.02);
+		expect(h.shut, `16th ${i}`).toBeLessThan(h.open * 0.02);
+	}
+	// At Depth 50 %, the shut half is half as loud
+	await importDrift(page, 'Chop half', held, (d) => { chord(d); d.chop = chop({ depth: 0.5 }); });
+	for (const [i, h] of halves(await render()).entries()) {
+		expect(h.shut / h.open, `16th ${i}`).toBeGreaterThan(0.4);
+		expect(h.shut / h.open, `16th ${i}`).toBeLessThan(0.6);
+	}
+	// Drift with its FX off: not cut
+	await importDrift(page, 'Chop dry', held, (d) => { chord(d); d.chop = chop({}); d.mixer.fx.drift = false; });
+	for (const [i, h] of halves(await render()).entries()) expect(h.shut / h.open, `16th ${i}`).toBeGreaterThan(0.8);
+
+	// Stop every bar: the last beat slows (its pitch falls) and fades out by the bar line, and the
+	// next bar comes back at once
+	await importDrift(page, 'Chop stop', held, (d) => { chord(d); d.chop = chop({ cut: 'off', fill: 'stop', every: 1 }); });
+	const stop = await render();
+	const { rate, samples } = wavSamples(stop);
+	const crossings = (from: number, to: number) => {
+		let n = 0;
+		for (let i = Math.round(from * rate) + 1; i < Math.round(to * rate); i++) if ((samples[i - 1] < 0) !== (samples[i] < 0)) n++;
+		return n / (to - from);
+	};
+	for (const bar of [1, 2, 3]) {
+		const t = bar * 2;
+		const steady = wavWindow(stop, t + 0.5, t + 0.9).rms;
+		expect(crossings(t + 1.8, t + 1.9), `bar ${bar + 1}`).toBeLessThan(crossings(t + 0.5, t + 0.9) * 0.5);
+		expect(wavWindow(stop, t + 1.975, t + 1.995).rms, `bar ${bar + 1}`).toBeLessThan(steady * 0.3);
+		if (bar < 3) expect(wavWindow(stop, t + 2.01, t + 2.1).rms, `bar ${bar + 2}`).toBeGreaterThan(steady * 0.7);
+	}
+
+	// Bass alone, a long note every beat: at Pedals 0 uncut, at Pedals 100 % cut; with Drift's chord
+	// and a trance gate with a roll every bar, the machine stems add up to the mix
+	const bass = (pedals: number) => (d: any) => {
+		chord(d);
+		d.bass.pedals = pedals;
+		Object.assign(d.bass.sound, { wave: 'saw', sub: 0, cutoff: 600, resonance: 0, envAmount: 0, decayMs: 2000 });
+		const on = [0, 4, 8, 12];
+		Object.assign(d.bass.lane, {
+			steps: Array.from({ length: 16 }, (_, i) => on.includes(i)), velocities: Array(16).fill(1), pitches: Array(16).fill(55),
+			accents: Array(16).fill(false), slides: Array(16).fill(false), ties: Array(16).fill(false),
+		});
+	};
+	await importDrift(page, 'Bass at 0', [], (d) => { bass(0)(d); d.chop = chop({}); });
+	const firsts = (wav: Buffer) => halves(wav).filter((_, i) => i % 4 === 0);
+	for (const [i, h] of firsts(await render()).entries()) expect(h.shut / h.open, `beat ${i}`).toBeGreaterThan(0.5);
+	await importDrift(page, 'Bass at 1', [], (d) => { bass(1)(d); d.chop = chop({}); });
+	for (const [i, h] of firsts(await render()).entries()) expect(h.shut, `beat ${i}`).toBeLessThan(h.open * 0.05);
+	await importDrift(page, 'Chop stems', held, (d) => { bass(1)(d); d.chop = chop({ cut: 'trance', fill: 'roll', every: 1 }); });
+	const files = unzip(await render(true));
+	const f = (part: string) => wavSamples(files[Object.keys(files).find((k) => k.endsWith(`_${part}.wav`))!]).samples;
+	const m = f('mix'), dr = f('drift'), b = f('bass');
+	let worst = 0, loud = 0;
+	for (let i = 0; i < m.length; i++) { worst = Math.max(worst, Math.abs(dr[i] + b[i] - m[i])); loud = Math.max(loud, Math.abs(m[i])); }
+	expect(loud).toBeGreaterThan(0.05);
+	expect(worst).toBeLessThan(1e-3);
+});
+
+test('Chop live (item 65): 1/16 on a held chord shuts half of every 16th while playing; off, it holds', async ({ page }) => {
+	await setTempo(page, 60); // a 16th is 0.25 s: 125 ms open, 125 ms shut
+	await importDrift(page, 'Chop live', [[0, 2, 4], [0, 2, 4], [0, 2, 4], [0, 2, 4]], (d) => {
+		for (const p of ['delay', 'reverb', 'drive', 'tape']) d.fx[p].enabled = false;
+		Object.assign(d.drift.sound, { attack: 0.1, release: 0.25 });
+		d.drift.pedals = 0;
+		d.chop = { enabled: true, cut: '1/16', fill: 'off', every: 4, depth: 1 };
+	});
+	// The louder channel's peak every 15 ms for 2 s: near nothing a good part of the time, or never
+	const quiet = async () => {
+		const peaks = (await page.evaluate(() => (window as any).__channelPeaksOver(2000) as Promise<number[][]>)).map((p) => Math.max(...p));
+		const loudest = Math.max(...peaks);
+		expect(loudest).toBeGreaterThan(0.02);
+		return peaks.filter((p) => p < loudest * 0.1).length / peaks.length;
+	};
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await page.waitForTimeout(1500);
+	expect(await quiet()).toBeGreaterThan(0.2);
+	// Off while playing: the chord holds
+	await page.getByRole('group', { name: 'Chop' }).getByRole('switch', { name: 'Chop' }).click();
+	await page.waitForTimeout(300);
+	const held = await quiet();
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	expect(held).toBeLessThan(0.03);
+});
+
+// Chop END
