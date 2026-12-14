@@ -2580,11 +2580,12 @@ test('a steady right side: switching machines moves nothing', async ({ page }) =
 			.find((e) => (e as HTMLElement).offsetParent !== null)!.getBoundingClientRect();
 		return Math.round(row.top - card.top);
 	});
-	// Under 1200 px the Effects tab: the pedals alone, in one place on every machine
+	// Under 1200 px the Effects tab: the pedals alone, in one place on every machine (on the page:
+	// a click on the tab or a rail row may scroll it)
 	const effectsTab = () => page.evaluate(() => {
 		const seen = (sel: string) => [...document.querySelectorAll(`.ds-sound ${sel}`)].filter((e) => (e as HTMLElement).offsetParent !== null).length;
 		const b = document.querySelector('#effects-panel')!.getBoundingClientRect();
-		return { fx: [b.top, b.left, b.width, b.height].map(Math.round).join(), others: seen('.bs-card, .ds-slots, .ds-shelf, .df-card, .keep-drum, .module.generators') };
+		return { fx: [b.top + window.scrollY, b.left + window.scrollX, b.width, b.height].map(Math.round).join(), others: seen('.bs-card, .ds-slots, .ds-shelf, .df-card, .keep-drum, .module.generators') };
 	});
 	const show = async (name: string) => {
 		await page.getByRole('button', { name: `Show ${name}` }).click();
@@ -2994,7 +2995,7 @@ test('LFO targets Level and FM: on their own line, in the export, and FM says wh
 	// Level: the Depth knob reads in % of the level
 	await importLfoProject(page, 'lfo-amp', { target: 'amp', depth: 40, division: '1/8' });
 	await expect(target.getByRole('radio', { name: 'Level' })).toHaveAttribute('aria-checked', 'true');
-	await expect(page.getByRole('slider', { name: 'Depth' })).toHaveAttribute('aria-valuetext', '40% level');
+	await expect(page.getByRole('slider', { name: 'Depth', exact: true })).toHaveAttribute('aria-valuetext', '40% level');
 });
 
 test("the LFO card: a ribbon switch, a screen that draws the wave over the bar, and a patch bay with one cable", async ({ page }) => {
