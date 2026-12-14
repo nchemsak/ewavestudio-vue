@@ -13,6 +13,12 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
 - Indentation is mostly tabs in `DrumSequencer.vue` and 4 spaces elsewhere. Match the
   surrounding file.
 - Large files are split into sections with `// X START` / `// X END` banner comments. Keep them.
+- **"Instrument" on screen, "machine" in the code** (PR 184, the plan's item 67, the
+  maintainer's 1d: "machine" read as jargon to a newcomer). Synth, Bass, Drums and Drift are
+  instruments wherever someone reads it (About, Start here, Export's "Instrument stems",
+  tooltips, the rail's and the phone's labels for screen readers); the code, these notes and
+  saved names keep `machine` (`machineStems`, `data-machine`, `MachineRail.vue`), as saved names
+  are never renamed.
 
 ## Themes and colours
 
@@ -444,14 +450,17 @@ everything on one page, C a back plate with screws, a spec strip and a privacy l
   four tabs (Up/Down, Home/End move between them), a page beside it that scrolls, and a foot
   always in view: **Send feedback**, **Support on Ko-fi** and the version. It opens on its
   first page each time.
-  - **About**: one line of what it is, a paragraph (four machines, one 16-step pattern, short
+  - **About**: one line of what it is, a paragraph (four instruments, one 16-step pattern, short
     envelopes on pitch, filter and level, songs of up to 128 bars, audio, stems or MIDI), and
     three facts: free with no account, projects stay in this browser, works offline.
   - **Start here**: three steps, Press Play, Roll a song (the big die, and Undo), Tap a pad. In
     phone mode, which has no Roll a song key, step 2 is Roll the dice (the die beside a sound or a
     pattern). The tour (item 57) would light these one at a time.
-  - **Keys**: Space, Undo, Redo, Save, Shift+click on a pattern, the pads' arrows and Enter,
-    Esc (⌘ on a Mac, an iPad or an iPhone, Ctrl elsewhere). Not in phone mode (no keyboard).
+  - **Keys**: Space, Undo, Redo, Save, Esc (⌘ on a Mac, an iPad or an iPhone, Ctrl elsewhere).
+    Since PR 184 (the plan's item 67, the maintainer's 1) Shift is a word, not ⇧ (it read as
+    an up arrow), Redo is each system's habit (⌘ Shift Z on a Mac, Ctrl Y elsewhere; both work
+    everywhere), and Shift+click on a pattern and the pads' arrows and Enter are left out (they
+    still work; see "Keyboard shortcuts"). Not in phone mode (no keyboard).
   - **Privacy**: "No cookies, no account, no ads.", then what stays in the browser (projects,
     settings, recordings; a share link's project is after the `#`, never sent), what the counter
     counts (see "Analytics"), the return visit's day kept on the device, the microphone only

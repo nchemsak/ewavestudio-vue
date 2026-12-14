@@ -61,7 +61,7 @@ const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 			if (await pat.count()) await pat.click();
 			await d.getByRole('group', { name: 'Bars' }).getByRole('button', { name: '4', exact: true }).click();
 			await d.getByRole('group', { name: 'Ending' }).getByRole('button', { name: 'With tail', exact: true }).click();
-			for (const [n, on] of [[/^Mix/, true], [/^Effects stems/, false], [/^Machine stems/, false], [/^MIDI file/, false], [/^One-shot at/, false], [/^Normalize/, false]]) {
+			for (const [n, on] of [[/^Mix/, true], [/^Effects stems/, false], [/^Instrument stems/, false], [/^MIDI file/, false], [/^One-shot at/, false], [/^Normalize/, false]]) {
 				const box = d.getByRole('checkbox', { name: n });
 				if (await box.count()) await box.setChecked(on);
 			}

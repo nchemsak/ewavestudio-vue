@@ -87,7 +87,7 @@
 					</label>
 					<label class="export-check">
 						<input type="checkbox" v-model="o.machineStems" />
-						<span>Machine stems</span>
+						<span>Instrument stems</span>
 						<span class="export-hint">{{ machineStemsText }}</span>
 					</label>
 					<label class="export-check">
@@ -223,7 +223,7 @@ const machineStems = computed(() => ['synth', ...others.value,
 	...(props.effectsOn.tape && !o.stems ? ['tape'] : [])]);
 const machineStemsText = computed(() => {
 	const sum = props.bending ? 'they add up to the mix nearly (the overdrive and lo-fi pedal bend the sum)' : 'they add up to the mix';
-	return others.value.length ? `${list(machineStems.value)}: ${sum}` : 'synth only: the other machines are muted or have nothing on';
+	return others.value.length ? `${list(machineStems.value)}: ${sum}` : 'synth only: the other instruments are muted or have nothing on';
 });
 
 // A loop shorter than Drift's chords, or not a whole number of them

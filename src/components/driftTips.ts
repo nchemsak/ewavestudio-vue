@@ -20,7 +20,7 @@ export const PULSE_TIPS: Record<PulseMode, string> = {
     '1/8': 'Pulse: a gate every 1/8, open for its first half',
     '1/16': 'Pulse: a gate every step, open for its first half',
     '1/32': 'Pulse: a gate every half step, open for its first half: a fast flutter',
-    duck: 'Pulse: Duck, a dip at every hit of the Drums machine\'s slot 1 (heard or muted), back up by the next',
+    duck: 'Pulse: Duck, a dip at every hit of the Drums\' slot 1 (heard or muted), back up by the next',
 };
 
 export const SHAPE_TIPS: Record<MotionShape, string> = {

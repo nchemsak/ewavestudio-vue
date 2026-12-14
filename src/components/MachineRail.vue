@@ -14,7 +14,7 @@
      The Song dice (the plan's item 35) beside Copy: DrumSequencer makes B, C, D and the chain
      from the pattern showing (src/lib/patterns/song.ts); the caption names what it made. -->
 <template>
-    <aside class="pt-card machine-rail" aria-label="Machines">
+    <aside class="pt-card machine-rail" aria-label="Instruments">
         <div class="mr-monitor">
             <!-- A click switches the scope between the wave and XY (the plan's item 31): the left
                  channel across, the right up -->

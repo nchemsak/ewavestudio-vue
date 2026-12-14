@@ -252,6 +252,11 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     **FM** (`fm`: the FM card's Amount, the modulator's deviation that `startFM()` returns,
     ±Depth %; nothing while FM is off, so its button is dimmed and the LFO's tile reads
     "FM off", as Pulse's reads "No Pulse"). Pan was turned down (the maintainer's call).
+    **A new project's target is Filter** (PR 184, the plan's item 67, the maintainer's 6e;
+    Pitch until then: `RHYTHM_DEFAULTS.lfo.target`), at Depth 0, so it sounds as before (no
+    LFO is built at Depth 0) and turning Depth up sweeps the cutoff, which shows on the Filter
+    card. A saved project keeps its own target (every snapshot since the first has one); one
+    this version doesn't know gets the default.
   - **Retrigger** (PR 61; `synth.lfo.retrigger`, saved since long before but read by neither
     engine until then; the **RETRIG** pill in the LFO card's header, `PillSwitch.vue`, greyed
     out while the LFO is off; off by default): each note gets its own LFO, started with it

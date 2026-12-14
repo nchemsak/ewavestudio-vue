@@ -25,7 +25,7 @@
                     <div :id="`ab-page-${page}`" class="ab-page" role="tabpanel" :aria-labelledby="`ab-tab-${page}`" tabindex="0">
                         <template v-if="page === 'about'">
                             <p class="ab-lede">A percussion synthesizer and step sequencer that runs in your browser.</p>
-                            <p>Four machines play one 16-step pattern together: <b>Synth</b>, <b>Bass</b>, <b>Drums</b> and
+                            <p>Four instruments play one 16-step pattern together: <b>Synth</b>, <b>Bass</b>, <b>Drums</b> and
                                 <b>Drift</b>. Shape each sound with short envelopes on its pitch, filter and level, string
                                 patterns into a song of up to 128 bars, and export it as audio, stems or MIDI.</p>
                             <ul class="ab-facts">
@@ -88,19 +88,20 @@ const steps = computed(() => [
     { title: 'Press Play', text: props.phone ? 'The starter beat plays. Press it again to stop.' : 'or the Space bar. The starter beat plays.' },
     props.phone
         ? { title: 'Roll the dice', text: 'The die beside a sound or a pattern picks one at random. Undo, in the ☰ menu, takes it back.' }
-        : { title: 'Roll a song', text: `The big die gives every machine a sound and a pattern, and strings them into a song. Undo${props.compact ? '' : ` (${MOD}+Z)`} takes it back.` },
-    { title: 'Tap a pad', text: 'Pads turn steps on and off. Pick another machine, and turn its knobs while it plays.' },
+        : { title: 'Roll a song', text: `The big die gives every instrument a sound and a pattern, and strings them into a song. Undo${props.compact ? '' : ` (${MOD}+Z)`} takes it back.` },
+    { title: 'Tap a pad', text: 'Pads turn steps on and off. Pick another instrument, and turn its knobs while it plays.' },
 ]);
 
 // ⌘ on a Mac, an iPad or an iPhone; Ctrl elsewhere
 const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl';
+// The keys most people want (item 67: Shift written as a word; Redo as each system's own habit,
+// ⌘ Shift Z on a Mac, Ctrl Y elsewhere, though both work everywhere; Shift-click on a pattern and
+// the pads' arrow keys still work, left out as more than a newcomer needs)
 const keys = [
     { keys: ['Space'], what: 'Play and stop' },
     { keys: [MOD, 'Z'], what: 'Undo' },
-    { keys: [MOD, '⇧', 'Z'], what: 'Redo' },
+    { keys: MOD === '⌘' ? [MOD, 'Shift', 'Z'] : [MOD, 'Y'], what: 'Redo' },
     { keys: [MOD, 'S'], what: 'Save' },
-    { keys: ['⇧', 'click'], what: 'On a pattern A–D: switch now, not at the bar' },
-    { keys: ['←', '→'], what: 'On the pads: move between them; Enter turns one on or off' },
     { keys: ['Esc'], what: 'Closes a menu, or this panel' },
 ];
 

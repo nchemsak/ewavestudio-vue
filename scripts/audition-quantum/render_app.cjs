@@ -44,7 +44,7 @@ async function exportAudio(p, file, { bars = 4, ending = 'Loop', machineStems = 
 	const d = p.getByRole('dialog', { name: 'Export audio' });
 	await d.getByRole('group', { name: 'Bars' }).getByRole('button', { name: String(bars), exact: true }).click();
 	await d.getByRole('group', { name: 'Ending' }).getByRole('button', { name: ending, exact: true }).click();
-	for (const [name, on] of [[/^Mix/, true], [/^Effects stems/, false], [/^Machine stems/, machineStems], [/^MIDI file/, false], [/^One-shot at/, false], [/^Normalize/, false]]) {
+	for (const [name, on] of [[/^Mix/, true], [/^Effects stems/, false], [/^Instrument stems/, machineStems], [/^MIDI file/, false], [/^One-shot at/, false], [/^Normalize/, false]]) {
 		const box = d.getByRole('checkbox', { name });
 		if (await box.count()) await box.setChecked(on);
 	}

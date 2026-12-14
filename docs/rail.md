@@ -183,7 +183,7 @@ lists the other files.
   knobs pop up their value over the knob while turned (`.mr-pop`, as the pedals'
   `.custom-tooltip`; `turning` in `MachineRail.vue`). Saved as `mixer.rhythm.pedals` and `bass.pedals` (0..1; a project from before: 1);
   File → New: 1. Not part of a sound, so presets leave it.
-- **Machine stems** (the Export dialog's "Machine stems", `machineStems`): `_rhythm.wav` and
+- **Machine stems** (the Export dialog's "Instrument stems" since PR 184, "Machine stems" before, `machineStems`): `_rhythm.wav` and
   `_bass.wav` (while Bass plays: unmuted, a step on; `_drums.wav` and `_drift.wav` likewise,
   and since PR 122 the dialog's hint names every machine that plays, its `machinesOn`), each that machine alone through the
   pedals (`state.machine` in `scheduleStepSequencer.ts`: the other's notes aren't played; REV's

@@ -135,8 +135,8 @@ export function changeEverything(st: ProjectState) {
 	s.noise.mask.value = s.noise.mask.value.map((_, i) => i % 2 === 0);
 	s.noise.attackBurst.value = true; s.noise.burstMs.value = 40;
 	s.unison.enabled.value = true; s.unison.voices.value = 4; s.unison.detuneCents.value = 30; s.unison.stereoSpread.value = 80;
-	s.lfo.enabled.value = false; s.lfo.rate.value = 2; s.lfo.depth.value = 300; s.lfo.target.value = 'filter';
-	s.lfo.depths.value = { pitch: 60, filter: 300, pwm: 30, amp: 70, fm: 20 };
+	s.lfo.enabled.value = false; s.lfo.rate.value = 2; s.lfo.depth.value = 30; s.lfo.target.value = 'amp';
+	s.lfo.depths.value = { pitch: 60, filter: 300, pwm: 30, amp: 30, fm: 20 };
 	s.lfo.waveform.value = 'square'; s.lfo.sync.value = false; s.lfo.division.value = '1/16';
 	s.lfo.retrigger.value = true; s.lfo.bipolar.value = true;
 	s.fm.enabled.value = true; s.fm.modFreq.value = 440; s.fm.index.value = 9; s.fm.ratio.value = 2;
