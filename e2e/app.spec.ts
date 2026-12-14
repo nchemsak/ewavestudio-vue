@@ -11365,7 +11365,7 @@ test('the Drift machine: six plates in the key, a chord a bar (4 or 8), named on
 	await expect(bars).toHaveCount(4);
 	await expect(page.getByRole('group', { name: 'Repeats brush' })).toHaveCount(0);
 	// Pattern Tools work on the step machines; the Melody Maker's key stays live (it moves the plates)
-	await expect(page.getByText('Pattern Tools work on the step machines')).toBeVisible();
+	await expect(page.getByText('Pattern Tools work on the Synth, Bass and Drums')).toBeVisible();
 	await page.waitForTimeout(SETTLED);
 
 	const plate = (n: string) => plates.getByRole('button', { name: new RegExp(`^${n} \\(`) });
