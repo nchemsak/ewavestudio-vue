@@ -4,8 +4,11 @@
      the Effects card's title. 'row': a fifth row of the rail's mixer. It makes no sound: only
      the controls and the screen move. -->
 <template>
-    <div class="chop-box" :class="`is-${shape}`">
-    <div class="chop" :class="{ off: !on }" role="group" aria-label="Chop">
+    <div class="chop-box" :class="[`is-${shape}`, `v-${variant}`]">
+    <div class="chop" :class="{ off: !on }" role="group" aria-label="Chop" title="Chop: cuts what the machines send to the pedals">
+        <!-- C1: on and off as a toggle cap, as the rail's Chain is -->
+        <button v-if="variant === 'caption'" type="button" class="hw-cap hw-cap-sm hw-led-left ch-toggle" :class="{ 'hw-down': on }"
+            role="switch" :aria-checked="on ? 'true' : 'false'" aria-label="Chop" :title="on ? 'Chop on' : 'Chop off'" @click="on = !on">Chop</button>
         <button type="button" class="ch-led" :class="{ lit: on }" role="switch" :aria-checked="on ? 'true' : 'false'"
             aria-label="Chop on" title="Chop: on or off" @click="on = !on"></button>
         <span class="ch-name">Chop</span>
@@ -54,7 +57,12 @@
 import { computed, ref } from 'vue';
 import Knob from './Knob.vue';
 
-defineProps<{ shape: 'unit' | 'deck' | 'row' }>();
+withDefaults(defineProps<{
+    shape: 'unit' | 'deck' | 'row';
+    // C's look: like a machine's row (C), a row of its own with a Chop toggle like Chain's (C1), or
+    // a grey plate with a ribbon like a pedal's (C2)
+    variant?: 'machine' | 'caption' | 'plate';
+}>(), { variant: 'machine' });
 
 const CUTS = ['off', 's16', 's8', 'trance', 'scatter'] as const;
 const FILLS = ['off', 'roll', 'stop', 'brake', 'spin'] as const;
@@ -489,5 +497,76 @@ const fillPath = computed(() => {
     .is-row .ch-n1 { width: auto; padding: 0 5px; }
     .is-row .ch-n1-unit { display: inline; }
     .is-row .ch-screen { height: 22px; }
+}
+</style>
+
+<style scoped>
+/* C1 and C2 sit apart from the machines (the rail's own gap, as Pattern's row does), take no
+   click and never get the chosen outline */
+.v-caption.is-row .chop,
+.v-plate.is-row .chop {
+    cursor: default;
+}
+
+/* C1: the Chop toggle (a cap with its light, as Chain's) where the machines' light and name are */
+.v-caption .ch-led,
+.v-caption .ch-name { display: none; }
+.v-caption.is-row .chop { grid-template-areas: "tog tog cut fill every depth screen"; }
+.v-caption .ch-toggle {
+    grid-area: tog;
+    justify-content: flex-start;
+    height: 28px;
+    padding: 0 8px;
+    font: 700 10px Cousine, ui-monospace, monospace;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+/* C2: a grey plate, its name on a darker ribbon at its left end with its light, as the pedals' */
+.v-plate.is-row .chop {
+    padding: 0 8px 0 0;
+    min-height: 40px;
+    background: linear-gradient(#c9cdd6, #9aa0ad);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 1px 0 rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+}
+.v-plate .ch-led,
+.v-plate .ch-name { z-index: 1; }
+.v-plate .ch-led { margin: 0; }
+/* The light's column a little wider (22 + 38 = the machines' 14 + 46 and a gap less), so the
+   light sits in from the plate's edge and the screen still starts where the Steps do */
+.v-plate.is-row .chop { grid-template-columns: 22px 38px 48px 48px 20px 22px minmax(0, 1fr); }
+.v-plate.is-row .chop::before {
+    content: "";
+    grid-area: 1 / 1 / 2 / 3;
+    align-self: stretch;
+    margin-right: -4px;
+    background: linear-gradient(#5d6270, #474b57);
+    box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.35);
+}
+.v-plate .ch-name {
+    font: 700 0.85rem Cousine, ui-monospace, monospace;
+    letter-spacing: 0;
+    text-transform: lowercase;
+    color: #eef0f5;
+}
+.v-plate .ch-cap { color: #3b3f4a; }
+
+@container chopbox (max-width: 340px) {
+    .v-caption.is-row .chop {
+        grid-template-areas:
+            "tog tog cut fill"
+            "screen screen every depth";
+    }
+
+    .v-caption .ch-toggle { justify-self: start; min-width: 66px; }
+
+    /* the ribbon is the first line's name; the screen under it, in from the edge */
+    .v-plate.is-row .chop {
+        grid-template-columns: 22px minmax(0, 1fr) auto auto;
+        padding: 0 6px 5px 0;
+    }
+
+    .v-plate.is-row .ch-screen { margin-left: 6px; }
 }
 </style>

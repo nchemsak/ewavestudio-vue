@@ -360,6 +360,7 @@
 				:songNote="songNote" :songStatus="songStatus" @song="rollSongDice">
 				<!-- MOCK65 C: Chop as a fifth row of the mixer -->
 				<template v-if="mock65 === 'c'" #chop><ChopMock shape="row" /></template>
+				<template v-if="mock65 === 'c1' || mock65 === 'c2'" #chopAfter><ChopMock shape="row" :variant="mock65 === 'c1' ? 'caption' : 'plate'" /></template>
 				<!-- Play and REC from 1200 px (the plan's item 32): a long key under the chain -->
 				<template v-if="wideLayout" #transport>
 					<TransportKeys long song :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"

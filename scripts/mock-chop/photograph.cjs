@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
 const OUT = '/tmp/claude-0/s/942938230362/scratchpad/m65/raw';
 require('fs').mkdirSync(OUT, { recursive: true });
-const CARD = { a: '.ds-transport', b: '#effects-panel', c: '.machine-rail' };
+const CARD = { a: '.ds-transport', b: '#effects-panel', c: '.machine-rail', c1: '.machine-rail', c2: '.machine-rail' };
 (async () => {
   const b = await chromium.launch();
   const shoot = async (o, w, sel, name, full) => {
@@ -15,10 +15,10 @@ const CARD = { a: '.ds-transport', b: '#effects-panel', c: '.machine-rail' };
     else await p.locator(sel).first().screenshot({ path: `${OUT}/${name}.png` });
     await p.close();
   };
-  for (const o of ['a', 'b', 'c']) {
+  for (const o of (process.argv[2] || 'a,b,c').split(',')) {
     await shoot(o, 1600, null, `${o}-full`, true);
     for (const w of [1600, 1280, 1024, 820, 390]) await shoot(o, w, CARD[o], `${o}-${w}`);
-    await shoot(null, 1600, CARD[o], `now-${o}`);
+    if (o.length === 1) await shoot(null, 1600, CARD[o], `now-${o}`);
   }
   await b.close();
 })();

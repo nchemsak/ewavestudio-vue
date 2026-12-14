@@ -14,7 +14,7 @@
      The Song dice (the plan's item 35) beside Copy: DrumSequencer makes B, C, D and the chain
      from the pattern showing (src/lib/patterns/song.ts); the caption names what it made. -->
 <template>
-    <aside class="pt-card machine-rail" :class="{ 'has-chop': !!$slots.chop }" aria-label="Machines">
+    <aside class="pt-card machine-rail" :class="{ 'has-chop': !!$slots.chop || !!$slots.chopAfter }" aria-label="Machines">
         <div class="mr-monitor">
             <!-- A click switches the scope between the wave and XY (the plan's item 31): the left
                  channel across, the right up -->
@@ -120,6 +120,8 @@
             <!-- MOCK65 C: Chop, a fifth row -->
             <div v-if="$slots.chop" class="mr-chop" role="listitem"><slot name="chop" /></div>
         </div>
+        <!-- MOCK65 C1, C2: Chop as a row of its own, apart from the machines -->
+        <div v-if="$slots.chopAfter" class="mr-chop"><slot name="chopAfter" /></div>
 
         <!-- Patterns A–D and the chain; a container, so a narrow rail (beside the transport on a
              tablet) tightens them -->
