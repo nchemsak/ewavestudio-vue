@@ -28,6 +28,7 @@ import { applyPulse, duckHits, pulseOn, pulseStepEvents, releasePulse, type Puls
 import { seededRandom } from "../../lib/random";
 import { chopBarPlan, createChopper, layChopPlan, restingHeads, setChopperDepth, wakeChopper } from "../chop";
 import type { ChopCut, ChopFill } from "../../lib/machines/chop";
+import { addShimmer, audition68 } from "../audition68";
 
 export type StepPattern = {
 	active: boolean[];
@@ -465,6 +466,9 @@ export function scheduleStepSequencer(
 		reverbToneFilter.frequency.value = freq;
 
 		reverbWet.gain.value = clamp01(rev.mix);
+		// Item 68's audition: a Shimmer candidate round the plain reverb (audition68.ts)
+		const sh = audition68()?.shimmer;
+		if (sh && rev.reverse !== true) addShimmer(ctx, sh, reverbConvolver, reverbWet, ctx.currentTime + offsetSeconds);
 	} else {
 		reverbWet.gain.value = 0;
 		reverbToneFilter.frequency.value = 20000;
@@ -654,7 +658,7 @@ export function scheduleStepSequencer(
 				sounding[hit.slot]?.cut(hit.time);
 				sounding[hit.slot] = playDrumHit(ctx, buffer, {
 					time: hit.time, amp: hit.vel * clamp01(sl.level) * clamp01(d.level), tune: sl.tune, decay: sl.decay,
-				}, [drumsBus]);
+				}, [drumsBus], audition68()?.snap?.slot === hit.slot ? audition68()!.snap!.kind : undefined);
 			}
 		}
 	}

@@ -15,6 +15,7 @@
 
 import { loadCrusher } from '../crusher';
 import { applyGains, limit, limiterGains } from '../limiter';
+import { audition68, masterFiles } from '../audition68';
 import { scheduleStepSequencer, type ExportPart, type StepSequencerState } from './scheduleStepSequencer';
 import { encodeWavFloat32 } from './encodeWav';
 import { applyGain, barFrames, fadeOut, foldLoop, normalizeGain, peakOf, subtract, trimTail, type Channels } from '../../lib/export/audio';
@@ -177,10 +178,13 @@ export async function buildExportFiles(
 	const tailFrames = o.ending === 'tail' && rendered.length
 		? trimTail(rendered.flatMap((r) => r.channels), loopFrames, Math.round(TAIL_MARGIN_S * sr))[0].length
 		: 0;
-	const shaped = rendered.map(({ part, channels }) => ({
+	const folded = rendered.map(({ part, channels }) => ({
 		part,
 		channels: o.ending === 'loop' ? foldLoop(channels, loopFrames) : channels.map((c) => c.slice(0, tailFrames)),
 	}));
+	// Item 68's audition: a master candidate before the limiter (audition68.ts)
+	const masterKind = audition68()?.master;
+	const shaped = masterKind ? masterFiles(folded, sr, masterKind) : folded;
 	// The output limiter (limiter.ts), as it plays: on the mix as it loops (after the fold),
 	// and the very same gains on every stem, so the stems still add up to the mix. Below
 	// −1 dBFS it changes nothing.

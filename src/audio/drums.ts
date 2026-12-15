@@ -17,6 +17,8 @@
 // chain, or the export's bar), the slot and the step (`drumRoll()`), so every Play goes the same
 // way and an export, its stems and its MIDI file play what was heard from Play.
 
+import { applySnap } from './audition68';
+
 // The slots, and the kit's sounds: their ids (saved in projects as 'kit:<id>', so never renamed)
 // in the order a slot's ◂ ▸ steps through them, and their names. Kick, Snare, Metal and Hat were
 // the first kit (PR 119); the others came with PR 135 (the plan's item 17), and the factory
@@ -244,7 +246,7 @@ export type DrumSounding = {
 /** Plays one hit of `buffer` at `time`, `amp` loud (its velocity × the slot's and the machine's
  * levels), into `out`; returns when it ends and a way to cut it short */
 export function playDrumHit(ctx: BaseAudioContext, buffer: AudioBuffer,
-	hit: { time: number; amp: number; tune: number; decay: number }, out: AudioNode[]): DrumSounding {
+	hit: { time: number; amp: number; tune: number; decay: number }, out: AudioNode[], snap?: 'a' | 'b'): DrumSounding {
 	const t = hit.time;
 	const { rate, seconds, fade } = drumHitShape(buffer.duration, hit.tune, hit.decay);
 	const src = ctx.createBufferSource();
@@ -258,6 +260,7 @@ export function playDrumHit(ctx: BaseAudioContext, buffer: AudioBuffer,
 	const cutGain = ctx.createGain();
 	src.connect(env).connect(cutGain);
 	for (const o of out) cutGain.connect(o);
+	if (snap) applySnap(ctx, snap, env, amp, t, cutGain); // item 68's audition (audition68.ts)
 	src.start(t);
 	src.stop(t + seconds + 0.01);
 	src.onended = () => { try { cutGain.disconnect(); } catch { /* gone */ } };
