@@ -9,12 +9,14 @@
 // - a one-shot: one hit of the sound at a chosen note, effects included, until it fades (the
 //   tape pedal's hiss never does, so it ends where the hit has faded under it).
 // Every file goes through the output limiter, as the app plays (limiter.ts: the stems take the
-// mix's gains). Normalize turns the mix and stems up by one gain (so the stems still add up),
-// and the one-shot on its own, to −1 dBFS. Rendering uses the offline engine (scheduleStepSequencer)
+// mix's gains), and while the master switch is on, through it first (master.ts: the same).
+// Normalize turns the mix and stems up by one gain (so the stems still add up), and the
+// one-shot on its own, to −1 dBFS. Rendering uses the offline engine (scheduleStepSequencer)
 // in an OfflineAudioContext, faster than real time.
 
 import { loadCrusher } from '../crusher';
 import { applyGains, limit, limiterGains } from '../limiter';
+import { masterFiles } from '../master';
 import { scheduleStepSequencer, type ExportPart, type StepSequencerState } from './scheduleStepSequencer';
 import { encodeWavFloat32 } from './encodeWav';
 import { applyGain, barFrames, fadeOut, foldLoop, normalizeGain, peakOf, subtract, trimTail, type Channels } from '../../lib/export/audio';
@@ -177,10 +179,14 @@ export async function buildExportFiles(
 	const tailFrames = o.ending === 'tail' && rendered.length
 		? trimTail(rendered.flatMap((r) => r.channels), loopFrames, Math.round(TAIL_MARGIN_S * sr))[0].length
 		: 0;
-	const shaped = rendered.map(({ part, channels }) => ({
+	const folded = rendered.map(({ part, channels }) => ({
 		part,
 		channels: o.ending === 'loop' ? foldLoop(channels, loopFrames) : channels.map((c) => c.slice(0, tailFrames)),
 	}));
+	// The master switch (master.ts), as it plays: after the Volume knob, before the limiter; on a
+	// loop it has gone round once already. The EQ on each file, the compressor's gains from the mix
+	// on every one, so the stems still add up to the mix.
+	const shaped = state.master?.enabled ? masterFiles(folded, sr, o.ending === 'loop') : folded;
 	// The output limiter (limiter.ts), as it plays: on the mix as it loops (after the fold),
 	// and the very same gains on every stem, so the stems still add up to the mix. Below
 	// −1 dBFS it changes nothing.
@@ -228,6 +234,7 @@ export async function buildExportFiles(
 		} else {
 			channels = trimTail(raw, minFrames, margin);
 		}
+		if (state.master?.enabled) channels = masterFiles([{ part: 'mix', channels }], sr)[0].channels; // the master switch
 		channels = limit(channels, sr); // the output limiter, as a hit played live
 		const g = o.normalize ? normalizeGain(peakOf(channels)) : 1;
 		files.push({ name: names.oneShot(meta.noteName(o.oneShotHz)), data: wav(applyGain(channels, g), sr), type: 'audio/wav' });

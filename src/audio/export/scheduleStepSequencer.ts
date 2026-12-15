@@ -78,8 +78,9 @@ export type StepSequencerState = {
 	// the machine's level and Pedals, and its rows, or one set per bar with the chain (as
 	// barPatterns). Not in a one-shot.
 	drums?: {
-		// `note`: its sound's General MIDI note, for the MIDI file (drumNote())
-		slots: { data: SampleData | null; tune: number; decay: number; level: number; muted: boolean; note?: number }[];
+		// `note`: its sound's General MIDI note, for the MIDI file (drumNote()); `snap`: its Snap
+		// (drums.ts, the plan's item 68; missing: off)
+		slots: { data: SampleData | null; tune: number; decay: number; level: number; muted: boolean; note?: number; snap?: boolean }[];
 		level: number; pedals?: number; rows: DrumRow[]; barRows?: DrumRow[][];
 	};
 	// The Drift machine (src/audio/drift.ts; missing: none): its voice, level, Pedals (its reverb
@@ -140,6 +141,9 @@ export type StepSequencerState = {
 			phone?: boolean;  // PHONE: 300 Hz–3.4 kHz in mono (missing: off)
 		};
 	};
+	// The master switch (master.ts, the plan's item 68), on the rendered files before the output
+	// limiter: exportFiles.ts applies it, not the graph (missing: off)
+	master?: { enabled: boolean };
 
 	sampleRate: number;
 	tailSeconds: number;
@@ -653,7 +657,7 @@ export function scheduleStepSequencer(
 				if (!sl || !buffer) continue;
 				sounding[hit.slot]?.cut(hit.time);
 				sounding[hit.slot] = playDrumHit(ctx, buffer, {
-					time: hit.time, amp: hit.vel * clamp01(sl.level) * clamp01(d.level), tune: sl.tune, decay: sl.decay,
+					time: hit.time, amp: hit.vel * clamp01(sl.level) * clamp01(d.level), tune: sl.tune, decay: sl.decay, snap: sl.snap === true,
 				}, [drumsBus]);
 			}
 		}

@@ -151,6 +151,15 @@ Shuffle, dice or tick boxes (see "The die"). The mockups' other two: B, the pres
 in each header's right end with Roll a song as a bigger die in the transport; C, the steppers
 with the dice under the title and a Roll a song strip across the transport.
 
+Turned down by ear in item 68 (the maintainer's picks from its audition page, PR 185): **Shimmer**,
+a reverb mode beside REV that shifted the reverb's tail up an octave (three ways: fed back so it
+climbs, once through a second reverb, an octave and a twelfth fed back), dropped; the snares
+Piccolo, Big and a Clap snare (the Crack was picked); Snap's crack of noise laid on a hit (its own
+attack louder was picked); a master that only turned the limiter's input up, and a gentler one
+(see "The master switch"). Their code is in git history (item 68's audition commit). **The master
+switch on the phone and in the Simple view** waits for those views' rounds (items 62 and 72):
+their FX pages are full with four pedals.
+
 Not now (looked into after PR 37):
 - **A smart TV app with a phone as the controller.** Casting a tab already shows the app on a
   TV. A phone controlling a TV needs live messages between devices, which a static site on

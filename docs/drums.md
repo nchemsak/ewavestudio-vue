@@ -31,8 +31,10 @@ lists the other files.
   cowbell). Each cut 46 dB under its peak, at −1 dBFS, 16-bit PCM in base64, as the
   microphone's sample; the kicks, Tom and Conga at 22.05 kHz (nothing above 11 kHz), the rest at
   44.1. `scripts/render-drum-kit.mjs` (run by hand, no server: it renders the recipes in an
-  OfflineAudioContext in Chromium) copies the first four from the current `drumKitData.ts` as
-  they are and writes the file (generated: don't edit it). 377 kB in a chunk of its own
+  OfflineAudioContext in Chromium) copies every sound already in the current `drumKitData.ts` as
+  it is (the first four only, until item 68), renders only the recipes whose id isn't there yet,
+  and writes the file (generated: don't edit it). Re-rendered, the Crash came out one 16-bit step
+  different (−117 dB) in Chromium 153, and a saved sound must never change. 377 kB in a chunk of its own
   (`import('./drumKitData')`; 90 kB before PR 135), loaded a moment after the page opens; a kit
   hit before then is silent. **The factory slots** (a fresh page, File → New, the Kit button, and
   what a slot falls back to when its kept sound is gone) are **Kick, Snare, Tom, Hat** (`FACTORY_KIT`;
@@ -44,11 +46,19 @@ lists the other files.
   through a high-pass and a bump at 4.2 kHz, with the 808's six square waves an octave up, faint),
   **China** (trashy: a band of noise at 2.8 kHz, clipped, about 0.8 s) and **Pang** (the audition's
   China C, a sharp hit through three narrow peaks and a short tail, about 0.7 s), all at 44.1 kHz;
-  the kit is 726 kB now (377 before). **Metal and Tin hat aren't offered** any more (the
+  the kit is 726 kB now (377 before). **Item 68** (the maintainer's pick by ear, A of four new
+  snares on an audition page, alone and in three of the app's own songs; see "Snap"): **Crack**
+  (`'kit:crack'`: a tight body falling from 330 to 190 Hz, a strong crack round 3.2 kHz and bright
+  wires, 176 ms, 44.1 kHz), the Snare's other snare: the Snare is mostly hiss. Rendered 4.5 dB under
+  the kit's −1 dBFS peak (its recipe's `trimDb`), so it's as loud as the Snare (−28 LUFS alone,
+  as the audition matched them); the kit is 746 kB. Named Crack, not the item's `'kit:snap'`, so
+  the kit's sound and the Snap switch don't share a name. The others (Piccolo, Big, a Clap snare)
+  weren't picked; their recipes are in git history (item 68's audition commit). The styles that
+  roll a snare have it in their snare slot's sounds (see "Styles"). **Metal and Tin hat aren't offered** any more (the
   maintainer's call): not in a slot's ◂ ▸ or list, not on the shelf; they stay in `KIT_IDS` and the
   data, so a project that uses them plays as saved and its slot names them. **The sounds by kind**
   (`KIT_ROWS` in `drums.ts`; `OFFERED_KIT`, which `soundsOffered()` steps through): Kicks (Kick,
-  Sub, Sub click, Round), Snares (Snare, Clap, Rim, Pang), Percussion (Tom, Conga, Wood, Shaker),
+  Sub, Sub click, Round), Snares (Snare, Crack, Clap, Rim, Pang), Percussion (Tom, Conga, Wood, Shaker),
   Cymbals (Hat, Open hat, Crash, China); a slot's ◂ ▸ steps through them in that order, then the
   kept sounds (a slot on Metal steps on from the first). Not in the dice's pools (a crash on every
   hat step would be loud), nor in any kit preset.
@@ -85,8 +95,10 @@ lists the other files.
   the sound's name opens the list** (item 29; as Scale's stepper does): the kit by kind under small
   captions, then the kept sounds, two columns over the card (the right-hand slots' open leftwards),
   Esc or a click elsewhere closes it. Then the
-  **Sounds shelf** beside the pedals: the kit's sixteen, a row per kind (item 29; the snares' row
-  ends on the Pang; 15 in 4 × 4 from PR 135, four until then), and the
+  **Sounds shelf** beside the pedals: the kit's seventeen, a row per kind (item 29; the snares'
+  row ends on the Pang), as many columns as the longest row (`KIT_COLS`: five since item 68's
+  Crack, so the snares' five stay on one line and the shelf keeps its height, the Effects card
+  beside it too; 4 × 4 from PR 135, four sounds until then), and the
   kept sounds (up to 8, `KEPT_MAX`, which still fit: the Sound section stays 763 px;
   a ninth drops the oldest that no slot plays), a click to hear one, ✕ to delete a kept one (a
   slot playing it goes back to its own kit sound). A lit sound is in a slot.
@@ -120,7 +132,7 @@ lists the other files.
   the eighths the kick leaves and at full velocity wherever an accented note is off the beat;
   slot 3 empty. An empty Bass gives its rows in the library (kick on 1 and 3, snare on 2 and 4,
   eighths). The dice: a kit (each slot its factory sound half the time, else one of its
-  kind, `DICE_POOLS`: kicks; snare, clap, rim; tom, conga, wood, rim, open hat; hat, open hat,
+  kind, `DICE_POOLS`: kicks; snare, crack (item 68), clap, rim; tom, conga, wood, rim, open hat; hat, open hat,
   shaker; never Metal or Tin hat (80 % its own of the first four until PR 135); Tune within a
   fifth, the kick a little lower, Decay 25–100 %, Level kept heard; on the knobs' steps) and a
   beat (a kick idea always on step 1,
@@ -160,7 +172,7 @@ lists the other files.
   file's **channel 10** (General MIDI drums), each slot's note its sound's since PR 135
   (`drumNote()` in `midi.ts`: Kick and Sub click 36, Sub and Round 35, Snare 38, Clap 39, Rim 37,
   Tom 45, Conga 64, Wood 76, Shaker 82, Hat 42, Open hat 46, Metal 56, Tin hat 42; item 29's
-  Crash 49, China 52, Pang 55, a splash), a kept
+  Crash 49, China 52, Pang 55, a splash; item 68's Crack 40, an electric snare), a kept
   sound's by its slot (`DRUM_NOTES`: 36, 38, 45, 42; until PR 135 every slot's, with Cowbell 56
   third), muted slots left out; since item 34 each repeat a note of its share of the step, only
   in the bars a step plays (`drumHitsForBar()`, as the engines), a ghost at 30 % (velocity 38).
@@ -242,3 +254,30 @@ lists the other files.
   of 4 bars (the 4th-of-4 kick in the MIDI file and the mix, the hat's three hits, the snare and the
   ghost in their rolled bars, the stem the mix) and live (the same bars from Play); the phone's
   sheet at 568 × 320.
+
+## Snap
+
+**Snap** (the plan's item 68, the maintainer's 17: a snare with a sharp crack, and a switch for
+any slot "only if a kit sound isn't enough"; the maintainer picked both, the Crack and this):
+**SNAP**, a toggle on each slot's screen (`DrumSound.vue`; `PillSwitch`, as the cards' VEL),
+sharpens the start of whatever the slot plays, a kit sound or a kept one.
+- **What it does**: each hit's first moment louder, +9.5 dB (`SNAP_GAIN`, 3×), falling back to
+  the hit's own level with a 6 ms time constant (`SNAP_TAU_S`) and reaching it exactly by 30 ms
+  (`SNAP_S`, or sooner on a hit shorter than that), so the rest carries on without a step.
+  `snapCurve()` in `drums.ts`, a `setValueCurveAtTime` on the hit's level in `playDrumHit()`, so
+  both engines (and the preview click) play it. Nothing is added, so a sound keeps its
+  character; the output limiter catches what goes over. The audition's A of two: B laid a 40 ms
+  burst of noise round 3 kHz on the hit's start, a click any sound could take.
+- **Where**: in the screen's top-right corner, beside its reading; on the phone's narrow cards
+  (`.compact`) in its bottom corner, under the reading, where a hit has faded; in the Simple view
+  beside the screen (`_playView.scss`), as the Play view's caps are a finger's size and would
+  cover a third of it.
+- **Saved** per slot (`DrumSlot.snap`; a project from before it, or a damaged value: off). A kit
+  sets it off, as it sets the slot's sound (`kitSlots()`: the presets, the kit dice and Roll a
+  song), and a kit's button is lit only with it off (`drumKitKey()`). One undo step. Counted as
+  `tool/snap` (see "Analytics"). Not MIDI-learnable (a toggle).
+- Tests: `src/audio/drums.test.ts` (its curve), `src/lib/machines/drums.test.ts` (saved, an
+  older project), `drumPresets.test.ts` (a kit sets it off); a browser test (the switch, saved,
+  undone, counted; an export of the Snare with it about three times as loud in its first
+  milliseconds and the same from 30 ms; a kit and an older project leaving it off; the Crack on
+  the shelf, in a slot's list and the MIDI file).

@@ -393,7 +393,9 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   unison, the LFO, and the pedals by chance: reverb, delay, drive, lo-fi) **and pattern** (one of
   the genre's rhythms, the notes an arpeggio, a riff, a line or a root along the scale; accents,
   a slide and Noise steps), **Bass's** sound and line, **the Drums'** kit (each slot's sounds
-  and ranges) and groove, **Drift's** sound and chords (or Drift resting, by the flavour's
+  and ranges; since item 68 the Crack among the snare slot's sounds in the flavours that want a
+  sharp snare: Outrun, Night drive, Industrial, Liquid, Neuro, Jungle, Synth-pop, Hyperpop, Trap, Dark
+  trap, Adventure and Boss; Snap always off) and groove, **Drift's** sound and chords (or Drift resting, by the flavour's
   chance), then **the Song dice** with the flavour's forms (only those the key's mode allows:
   `rollSong`'s `forms`). So every roll is a new song; the audition's three were examples. Some
   flavours rest a machine: Float has no drums, Bells neither Bass nor drums (empty rows).

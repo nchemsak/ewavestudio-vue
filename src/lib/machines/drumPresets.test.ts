@@ -31,12 +31,16 @@ describe('the Drums machine\'s kits', () => {
 		expect(drumKitKey(kitSlots(DRUM_KITS[0], d.slots))).toBe(drumKitKey(d.slots));
 	});
 
-	it('a kit sets the sounds, Tune, Decay and Level, and keeps each slot\'s mute', () => {
+	it('a kit sets the sounds, Tune, Decay and Level, Snap off, and keeps each slot\'s mute', () => {
 		const d = createDrums(16);
 		d.slots[2].muted = true;
+		d.slots[1].snap = true;
 		const s = kitSlots(DRUM_KITS.find((p) => p.id === 'deep')!, d.slots);
-		expect(s[0]).toEqual({ sound: 'kit:kick', tune: -5, decay: 1, level: 1, muted: false });
+		expect(s[0]).toEqual({ sound: 'kit:kick', tune: -5, decay: 1, level: 1, muted: false, snap: false });
+		expect(s[1].snap).toBe(false);
 		expect(s[2].muted).toBe(true);
+		// Snap on is another sound: the kit's key no longer matches, so its button isn't lit
+		expect(drumKitKey(d.slots)).not.toBe(drumKitKey(d.slots.map((x) => ({ ...x, snap: false }))));
 		// Each kit is a different sound
 		expect(new Set(DRUM_KITS.map((p) => drumKitKey(kitSlots(p, d.slots)))).size).toBe(6);
 	});

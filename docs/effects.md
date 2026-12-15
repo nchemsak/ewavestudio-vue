@@ -4,7 +4,8 @@ The delay, overdrive, reverb and lo-fi pedals: their switches (CRUSH, PING PONG,
 the lo-fi pedal in full, and the delay's time; and Chop, the fifth pedal, in the rail (item 65). Moved here from CLAUDE.md word for word (PR 164,
 the plan's item 47; only a note's pointer to text now in another file was changed). Read it
 before changing a pedal, and update it in the same PR. CLAUDE.md ("These notes, and docs/")
-lists the other files.
+lists the other files. MASTER, in the Effects card's header, isn't a pedal: it's on the whole
+mix before the limiter (docs/engine.md, "The master switch", item 68).
 
 ## Effect switches
 - Two pedals have a mini toggle (`PedalSwitch.vue`, `role="switch"`, in the corner right of

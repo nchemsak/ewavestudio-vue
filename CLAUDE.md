@@ -55,12 +55,12 @@ They moved there word for word in PR 164; nothing was dropped.
 | docs/architecture.md | What the app is; Architecture | (the full file map) |
 | docs/checks.md | Commands; Cross-browser checklist | tests, the Checks, the build, dependencies, a browser |
 | docs/deploy.md | Deploy (automatic, to /studio2/); Install as an app (PWA); Testing a PR | the workflows, the service worker, the manifest |
-| docs/engine.md | Audio engine (live), in `src/audio/liveEngine.ts` | `src/audio/`, a note, the LFO, the limiter, the export engine |
+| docs/engine.md | Audio engine (live), in `src/audio/liveEngine.ts`; The master switch | `src/audio/`, a note, the LFO, the limiter, the export engine |
 | docs/synth.md | The shape cards; The pads (PR 127, the plan's item 9); The Synth's rows (Accent, Slide, Noise); Pad settings (the ⋮ popover); The Noise card's pad buttons; Sample a sound; LFO visualizer; Pad and spectrogram colours | the Synth's cards, pads and rows |
 | docs/effects.md | Effect switches; The tape pedal (named lo-fi since PR 99); Delay time; Chop | a pedal, Chop |
 | docs/rail.md | The views (the big screen, spread around); The machine rail; The rail's mixer; Play and REC, Record a take | the rail, its views, the mixer, Play, REC |
 | docs/bass.md | The Bass machine | Bass |
-| docs/drums.md | The Drums machine; Drum variations | Drums, the kit |
+| docs/drums.md | The Drums machine; Drum variations; Snap | Drums, the kit |
 | docs/drift.md | The Drift machine | Drift |
 | docs/patterns.md | Patterns A–D; Longer songs; The Song dice; Roll a song; Styles; The transport's display; Sounds and Patterns; Presets (the Sounds box); Tap tempo and Move; Changes at the bar | slots, the chain, presets, dice, Roll a song, styles, Move |
 | docs/melody-maker.md | Melody Maker | the Melody Maker |
@@ -224,6 +224,7 @@ src/audio/               The sound, for both engines (docs/engine.md unless name
                          dialog's files, renderHit), encodeWav.ts
   note.ts, ticker.ts, synthHelpers.ts, waves.ts, pitchEnv.ts, filterEnv.ts, fm.ts,
   unison.ts, velocity.ts, ratchet.ts, lfo.ts, limiter.ts  The Synth's voice and the engines' parts
+  master.ts              The master switch, before the limiter (docs/engine.md)
   accent.ts              The Synth's Accent and Slide (docs/synth.md, "The Synth's rows")
   sample.ts              The recorded sound (docs/synth.md, "Sample a sound")
   crusher.ts, pingPong.ts, tape.ts, reverb/  The pedals' parts (docs/effects.md)
@@ -429,20 +430,12 @@ and Normalize, so a master switch is kept only if it wins by ear; (12, 13b) peda
 per pattern is the biggest change on the list and next to the turned-down "a sound per pattern",
 so it's last, if time; (14) a pattern rolled again keeps the instruments' sounds, which are one
 for the whole song. Item 67 was PR 184 (the small fixes: the Keys page, "instrument" on
-screen, the LFO's target Filter on a new project, the style list on top of Pattern Tools).
+screen, the LFO's target Filter on a new project, the style list on top of Pattern Tools). Item
+68 was PR 185 (the Crack, a Snap switch on each Drums slot, MASTER on the Effects card; Shimmer
+dropped by ear).
 
 Next, in this order:
 
-68. **A snappy snare, and a master switch if it wins by ear** (17, 11): an audition page first.
-    One or two new snares in the kit with a sharp crack (new ids beside the old, as
-    `'kit:snap'`; the kit's data from `scripts/render-drum-kit.mjs`), the styles that want one
-    using it; a Snap switch for any slot only if a kit sound isn't enough. What's there already:
-    the output limiter and Normalize (a peak, not a loudness). Candidates, on the app's own
-    songs, before and after: a master switch (a low cut, a slow 2:1 glue compressor, a touch of
-    air, gain into the limiter to about −14 LUFS, as loud as released music), its gain worked out
-    on the mix and put on every stem as the limiter's is, so the stems still add up, in both
-    engines; and Shimmer (octaves up in the reverb's tail) as a reverb mode. Off by default
-    (a missing field is off); dropped if not better.
 69. **Roll a song, round 2** (4, 13a, 14, 15, 16): an audition page first, mockups for 14's die.
     - (15) **No style asks for the Synth's Accent, Slide or Noise rows**: with a style picked the
       Synth's Pattern dice rolls the style's recipe (`styleSynthPattern`), and no recipe has an

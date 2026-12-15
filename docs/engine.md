@@ -45,7 +45,7 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   (tone filter → convolver → wet gain; with REV, after the tone filter a gate and a
   reversed convolver per swell length → its own wet gain, both through `reverbReturn`, which Drift's Duck dips, item 39). Both go to `preMaster`, and so does the noise layer, which bypasses drive, delay and reverb. From `preMaster` everything
   goes through the tape pedal, or round it while it's off (see "The tape pedal"), to
-  `masterGain` (the Volume knob) → the output limiter → `output` → destination. The views are tapped from `masterGain` through a 10 Hz high-pass
+  `masterGain` (the Volume knob) → the master switch (see "The master switch") → the output limiter → `output` → destination. The views are tapped from `masterGain` through a 10 Hz high-pass
   (`viewTap`, PR 108, so the drive's DC offset doesn't show): `analyser` (2048 points) for the
   rail's scope and spectrogram and phone mode's tiny scope, and `fineAnalyser` (8192 points,
   about 6 Hz a bin) for the spectrum behind the Filter card (and the tuner until PR 125).
@@ -324,3 +324,48 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   parameters, changed gain staging) must be mirrored there, or exports will sound different.
   (Until PR 34 it sent the noise layer through drive, delay and reverb, unfiltered; now it
   matches the live engine: 40 Hz–16 kHz, straight to the master.) See "Export audio".
+
+## The master switch
+
+**The master switch** (the plan's item 68, the maintainer's 11; `src/audio/master.ts`):
+**MASTER**, a toggle in the Effects card's header (`PillSwitch`, as the cards' VEL), off by
+default. On, the whole mix, after the Volume knob and before the output limiter, gets what a
+mastering engineer's first pass would give it:
+- a **low cut** at 30 Hz (a 12 dB/octave Butterworth high-pass), so nothing under the music eats
+  headroom; **air**, +2 dB above 10 kHz (a high shelf of slope 1);
+- a slow **2:1 glue compressor** from −20 dBFS (a peak detector on the louder channel, a 6 dB soft
+  knee, 30 ms attack, 300 ms release, smoothed in dB), so the parts sit together;
+- **+6 dB into the limiter**, which catches the peaks. The app's songs came out at −15 to −21
+  LUFS before it (the limiter and Normalize work on peaks, not loudness); with it about −13 to
+  −17, near released music on streaming (−14).
+- **Picked by ear**: A of three on an audition page (`scripts/audition-snare-master/`: five of the
+  app's own songs rolled in their styles, each clip's loudness under it, and a Match loudness
+  switch to hear the tone apart from the level). B (only +2.5 dB into the limiter) and C (gentler:
+  from −18 dB, +1 dB of air, +3 dB, to about −16) weren't picked. Rendered through the built
+  switch, the songs match the audition's A to within −134 dB.
+- **Off, nothing changes**: live, the worklet passes its input through bit for bit (and starts
+  from rest, so switching it on again doesn't carry an old state); the export skips it. Switched
+  while playing, the mastered sound crossfades in or out over 30 ms (`MASTER_FADE_S`): no click.
+- **One algorithm for both engines**, as the limiter's: `masterState()`, `masterEq()` and
+  `masterGain()`, self-contained and a sample at a time, their source copied into the live
+  engine's AudioWorklet (`loadMaster()`, `createMaster()`, `setMaster()`), which joins with the
+  limiter once both have loaded (`masterGain` → master → limiter → `output`). **The export**
+  (`masterFiles()`, in `exportFiles.ts` after a loop's tail is folded on, before the limiter): the
+  EQ on each file (it's linear, so the stems still add up), then the compressor's gains worked out
+  on the mix and put on every stem, as the limiter's are; a loop goes round once first, so the EQ
+  and the compressor start where they'd be as it plays round, not from rest. The one-shot gets it
+  with the switch on; the hit behind the Envelope card and Keep as drum don't (a hit, not a song).
+- **Not on the views**: the scope, the spectrogram and the meters read `masterGain`, before it, so
+  they show the mix as it is. Record a take records `output`, after it, as heard.
+- **Saved** as the project's own group, `master: { enabled }`, not in `fx`: a Synth sound preset
+  sets the whole `fx` group, and the master is the song's. A sound preset or a sound reset leaves
+  it; File → New turns it off; a whole project saved before it opens with it off (a part of one,
+  as a share link's settings, leaves it as it is). One undo step. Counted as `tool/master` (see
+  "Analytics"). Not MIDI-learnable (a toggle).
+- **Only in the Full view** for now: the phone's FX page and the Simple view's are full with four
+  pedals, so it waits for their mockups (items 62 and 72). It's the project's, so it plays in
+  every view.
+- Tests: `master.test.ts` (the EQ's curve, the compressor's gain and timing, the stems adding up,
+  a quiet sound 6 dB louder, a loop primed), `snapshot.test.ts` (saved, older projects, presets);
+  browser tests (the switch saved, undone, counted, File → New; a quiet song about twice as loud
+  exported and live, under the limiter, and as it was once off; a loop's stems adding up).

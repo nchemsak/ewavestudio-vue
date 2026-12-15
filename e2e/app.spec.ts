@@ -11104,8 +11104,10 @@ test('PR 135: the new kit sounds, Tom and Hat in a fresh kit, the Sub and Dub ki
 	const chipX = async (n: string) => (await page.getByRole('button', { name: `Hear ${n}`, exact: true }).boundingBox())!;
 	for (const first of ['Kick', 'Snare', 'Tom', 'Hat']) expect(Math.abs((await chipX(first)).x - (await chipX('Kick')).x), first).toBeLessThan(1);
 	expect((await chipX('Snare')).y).toBeGreaterThan((await chipX('Round')).y + 10);
-	// The new sounds: the Pang ends the snares' row, Crash and China the cymbals'; each plays
+	// The new sounds: the Pang ends the snares' row (five since item 68's Crack: the shelf has a
+	// column for each, so it doesn't wrap), Crash and China the cymbals'; each plays
 	expect(Math.abs((await chipX('Pang')).y - (await chipX('Snare')).y)).toBeLessThan(1);
+	expect((await chipX('Pang')).x).toBeGreaterThan((await chipX('Rim')).x + 10);
 	for (const n of ['Open hat', 'Crash', 'China']) expect(Math.abs((await chipX(n)).y - (await chipX('Hat')).y), n).toBeLessThan(1);
 	for (const n of ['Crash', 'China', 'Pang']) {
 		await page.waitForTimeout(250);
@@ -11129,6 +11131,79 @@ test('PR 135: the new kit sounds, Tom and Hat in a fresh kit, the Sub and Dub ki
 	await page.waitForTimeout(SETTLED);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Hear slot 3: Metal' })).toBeVisible();
+});
+
+test('item 68: the Crack beside the Snare, heard, in a slot\'s list and the MIDI file; Snap on a slot (counted) sharpens each hit\'s start in the export, saved, one undo step; a kit or an older project leaves it off', async ({ page }) => {
+	await page.getByRole('button', { name: 'Show Drums' }).click();
+	const chip = async (n: string) => (await page.getByRole('button', { name: `Hear ${n}`, exact: true }).boundingBox())!;
+	expect(Math.abs((await chip('Crack')).y - (await chip('Snare')).y)).toBeLessThan(1);
+	expect((await chip('Crack')).x).toBeGreaterThan((await chip('Snare')).x + 10);
+	expect((await chip('Clap')).x).toBeGreaterThan((await chip('Crack')).x + 10);
+	await page.waitForTimeout(250);
+	await page.getByRole('button', { name: 'Hear Crack', exact: true }).click();
+	expect(await page.evaluate(() => (window as any).__peakOver(300) as Promise<number>)).toBeGreaterThan(0.02);
+	// In slot 2's list, after the Snare
+	await page.getByRole('button', { name: 'Slot 2 sound: Snare' }).click();
+	const list = page.getByRole('listbox', { name: 'Slot 2 sound' });
+	const names = await list.getByRole('option').allTextContents();
+	expect(names.map((n) => n.trim()).indexOf('Crack')).toBe(names.map((n) => n.trim()).indexOf('Snare') + 1);
+	await list.getByRole('option', { name: 'Crack', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Hear slot 2: Crack' })).toBeVisible();
+	await page.waitForTimeout(SETTLED);
+
+	// Snap: a toggle on each slot's screen, off to begin with; counted when switched on
+	const snap = page.getByRole('switch', { name: 'Slot 2 snap', exact: true });
+	await expect(snap).toHaveAttribute('aria-checked', 'false');
+	await expect(page.getByRole('switch', { name: /^Slot \d snap$/ })).toHaveCount(4);
+	expect(await page.evaluate(() => (window as any).__counted)).not.toContain('tool/snap');
+	await snap.click();
+	await expect(snap).toHaveAttribute('aria-checked', 'true');
+	expect(await page.evaluate(() => (window as any).__counted)).toContain('tool/snap');
+	await page.waitForTimeout(SETTLED);
+	const slots = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.drums.slots;
+	expect((await slots()).map((sl: any) => [sl.sound, sl.snap])).toEqual([['kit:kick', false], ['kit:crack', true], ['kit:tom', false], ['kit:closed', false]]);
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(snap).toHaveAttribute('aria-checked', 'false');
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Hear slot 2: Snare' })).toBeVisible();
+
+	// The export: the Snare alone on step 1, with Snap and without. With it, its first few
+	// milliseconds are about three times as loud; from 30 ms on, the same
+	await setTempo(page, 120);
+	const hit = async (on: boolean) => {
+		await importDrums(page, on ? 'Snapped' : 'Unsnapped', [[], [0], [], []], (d) => {
+			d.drums.pedals = 0;
+			d.drums.slots[1] = { ...d.drums.slots[1], sound: 'kit:snare', tune: 0, decay: 1, level: 0.7, snap: on };
+		});
+		return wavSamples(await exportWav(page));
+	};
+	const [plain, snapped] = [await hit(false), await hit(true)];
+	// The loudest sample from `a` to `b` ms
+	const peak = (w: ReturnType<typeof wavSamples>, a: number, b: number) => w.samples.subarray(Math.round((a * w.rate) / 1000), Math.round((b * w.rate) / 1000)).reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+	expect(peak(snapped, 0, 4)).toBeGreaterThan(peak(plain, 0, 4) * 1.8);
+	expect(peak(snapped, 0, 4)).toBeLessThanOrEqual(0.8915);
+	expect(Math.abs(peak(snapped, 40, 150) - peak(plain, 40, 150))).toBeLessThan(0.002);
+	expect(peak(plain, 40, 150)).toBeGreaterThan(0.01);
+
+	// A kit puts Snap off, as a project saved before it has it
+	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await expect(page.getByRole('switch', { name: 'Slot 2 snap', exact: true })).toHaveAttribute('aria-checked', 'true');
+	await pick(page.getByRole('group', { name: 'Sound presets · Drums' }), 'Deep');
+	await expect(page.getByRole('switch', { name: 'Slot 2 snap', exact: true })).toHaveAttribute('aria-checked', 'false');
+	await importChanged(page, 'Before Snap', (d) => {
+		d.drums.slots = d.drums.slots.map((sl: any) => { const { snap: _, ...rest } = sl; return { ...rest, sound: 'kit:crack' }; });
+	});
+	await page.getByRole('button', { name: 'Show Drums' }).click();
+	for (const k of [1, 2, 3, 4]) await expect(page.getByRole('switch', { name: `Slot ${k} snap`, exact: true })).toHaveAttribute('aria-checked', 'false');
+	await expect(page.getByRole('button', { name: 'Hear slot 1: Crack' })).toBeVisible();
+	// The MIDI file: the Crack as General MIDI's Electric Snare (40)
+	await importDrums(page, 'Crack MIDI', [[], [4], [], []], (d) => { d.drums.slots[1].sound = 'kit:crack'; });
+	const zip = await exportAudio(page, { bars: 1, ending: 'With tail', mix: true, stems: false, machineStems: false, midi: true, oneShot: false, normalize: false });
+	const files = unzip(zip.bytes);
+	const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
+	let ons = 0;
+	for (let i = 0; i < midi.length - 2; i++) if (midi[i] === 0x99 && midi[i + 1] === 40 && midi[i + 2] > 0) ons++;
+	expect(ons).toBe(1);
 });
 
 test('Keep as drum: a hit of Rhythm\'s sound on the shelf and in a slot, one undo step; deleted; saved. Bass\'s screen plays its note', async ({ page }) => {
@@ -12705,3 +12780,108 @@ test('Chop live (item 65): 1/16 on a held chord shuts half of every 16th while p
 });
 
 // Chop END
+
+// The master switch (the plan's item 68) START
+
+test('item 68: MASTER in the Effects card\'s header (counted), off to begin with: saved, one undo step; a sound preset leaves it; File → New and a project from before it have it off', async ({ page }) => {
+	const sw = page.getByRole('switch', { name: 'Master', exact: true });
+	await expect(page.locator('#effects-panel .pt-subheader').getByRole('switch', { name: 'Master', exact: true })).toBeVisible();
+	await expect(sw).toHaveAttribute('aria-checked', 'false');
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.master;
+	expect(await saved()).toEqual({ enabled: false });
+	await page.waitForTimeout(SETTLED);
+	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
+	expect(await counted()).not.toContain('tool/master');
+	await sw.click();
+	await expect(sw).toHaveAttribute('aria-checked', 'true');
+	expect(await counted()).toContain('tool/master');
+	await page.waitForTimeout(SETTLED);
+	expect(await saved()).toEqual({ enabled: true });
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(sw).toHaveAttribute('aria-checked', 'false');
+	await page.getByRole('button', { name: 'Redo', exact: true }).click();
+	await expect(sw).toHaveAttribute('aria-checked', 'true');
+	// It's the song's, not the pedals': a Synth sound preset (which sets the pedals) leaves it on
+	await pick(soundsBox(page), 'Pizz');
+	await expect(sw).toHaveAttribute('aria-checked', 'true');
+	// File → New: off
+	await chooseFromFileMenu(page, 'New');
+	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
+	await expect(sw).toHaveAttribute('aria-checked', 'false');
+	// A project saved with it on keeps it; a whole project saved before it has it off
+	await importChanged(page, 'Mastered', (d) => { d.master = { enabled: true }; });
+	await expect(sw).toHaveAttribute('aria-checked', 'true');
+	await importChanged(page, 'Before master', (d) => { delete d.master; });
+	await expect(sw).toHaveAttribute('aria-checked', 'false');
+});
+
+test('item 68: MASTER makes a quiet song about twice as loud, exported and live, under the limiter; the stems of a loop still add up to its mix', async ({ page }) => {
+	await turnOnPads(page, [0, 4, 8, 12]);
+	// Quiet (Volume 0.15), so the compressor hardly works and +6 dB is most of what's heard
+	await importChanged(page, 'Quiet', (d) => {
+		d.transport.volume = 0.15;
+		for (const p of ['delay', 'reverb', 'drive', 'tape']) d.fx[p].enabled = false;
+	});
+	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(4);
+	const sw = page.getByRole('switch', { name: 'Master', exact: true });
+	const mix = async () => wavWindow(await exportWav(page), 0, 2);
+	const off = await mix();
+	await sw.click();
+	await expect(sw).toHaveAttribute('aria-checked', 'true');
+	const on = await mix();
+	expect(off.peak).toBeGreaterThan(0.01);
+	expect(on.rms / off.rms).toBeGreaterThan(1.5);
+	expect(on.rms / off.rms).toBeLessThan(2.1);
+	expect(on.peak).toBeLessThanOrEqual(0.8915);
+
+	// A loop, at full volume with the pedals on: the effects stems add up to the mix
+	await importChanged(page, 'Loud loop', (d) => {
+		d.transport.volume = 1;
+		d.fx.reverb.enabled = true;
+		d.fx.delay.enabled = true;
+		Object.assign(d.synth.noise, { enabled: true, amount: 0.5 });
+	});
+	await expect(sw).toHaveAttribute('aria-checked', 'true');
+	const zip = await exportAudio(page, { bars: 1, ending: 'Loop', mix: true, stems: true, machineStems: false, midi: false, oneShot: false, normalize: false });
+	const files = unzip(zip.bytes);
+	const names = Object.keys(files).filter((k) => k.endsWith('.wav'));
+	const mixName = names.find((k) => k.endsWith('_mix.wav'))!;
+	expect(names.length).toBeGreaterThan(3);
+	for (const ch of [0, 1]) {
+		const m = wavSamples(files[mixName], ch).samples;
+		const stems = names.filter((k) => k !== mixName).map((k) => wavSamples(files[k], ch).samples);
+		let worst = 0, loudest = 0;
+		for (let i = 0; i < m.length; i++) {
+			worst = Math.max(worst, Math.abs(stems.reduce((a, x) => a + x[i], 0) - m[i]));
+			loudest = Math.max(loudest, Math.abs(m[i]));
+		}
+		expect(worst, `channel ${ch}`).toBeLessThan(1e-3);
+		expect(loudest, `channel ${ch}`).toBeLessThanOrEqual(0.8915);
+	}
+
+	// Live: louder while on, back as it was once off
+	await importChanged(page, 'Quiet live', (d) => {
+		d.transport.volume = 0.15;
+		for (const p of ['delay', 'reverb', 'drive', 'tape']) d.fx[p].enabled = false;
+		d.synth.noise.enabled = false;
+		d.master = { enabled: false };
+	});
+	await expect(sw).toHaveAttribute('aria-checked', 'false');
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await page.waitForTimeout(500);
+	const level = () => page.evaluate(() => (window as any).__peakOver(2100) as Promise<number>);
+	const liveOff = await level();
+	await sw.click();
+	await page.waitForTimeout(400);
+	const liveOn = await level();
+	await sw.click();
+	await page.waitForTimeout(400);
+	const liveBack = await level();
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	expect(liveOff).toBeGreaterThan(0.01);
+	expect(liveOn / liveOff).toBeGreaterThan(1.5);
+	expect(liveOn).toBeLessThanOrEqual(0.8915);
+	expect(Math.abs(liveBack / liveOff - 1)).toBeLessThan(0.1);
+});
+
+// The master switch END

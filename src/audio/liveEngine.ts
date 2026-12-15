@@ -8,7 +8,7 @@
 // tone filters; plain or ping-pong) and a reverb send (tone filter → pre-delay → convolver → wet gain). Both go to preMaster, and so do the
 // noise layer, which bypasses drive, delay and reverb. From preMaster
 // everything goes through the tape pedal (tape.ts), or round it while it's off, to masterGain
-// → the output limiter (limiter.ts) → destination. The views' analysers are tapped from masterGain through a 10 Hz high-pass.
+// → the master switch (master.ts) → the output limiter (limiter.ts) → destination. The views' analysers are tapped from masterGain through a 10 Hz high-pass.
 //
 // WAV export uses a separate offline engine (export/scheduleStepSequencer.ts). Both build
 // their notes with note.ts (since PR 112); the effects graph is still built by each, so a
@@ -40,6 +40,7 @@ import { nextHitGaps, pedalHitSteps, revIrSeconds, revKey, reverseIrChannels, sw
 import { ratchetHits, ratchetPitches, stepSpan } from './ratchet';
 import { createCrusher, loadCrusher, setCrusher } from './crusher';
 import { createLimiter, loadLimiter, LOOKAHEAD_S } from './limiter';
+import { createMaster, loadMaster, setMaster } from './master';
 import { createPingPong } from './pingPong';
 import { createTape, tapeSettings, type TapeMode } from './tape';
 import { dry, heard, type MachineId, type MachineMix } from '../lib/machines/mix';
@@ -104,6 +105,8 @@ export type LiveEngineSettings = {
 	// Chop (the rail's row under the machines, the plan's item 65; src/lib/machines/chop.ts),
 	// reactive (missing: off)
 	chop?: Chop;
+	// The master switch (master.ts, the plan's item 68; missing: off)
+	master?: { enabled: R<boolean> };
 	delay: {
 		enabled: R<boolean>;
 		time: R<number>;
@@ -142,22 +145,29 @@ export function useLiveEngine(s: LiveEngineSettings) {
 
 	const masterGain = audioCtx.createGain();
 	masterGain.gain.value = volume.value;
-	// The output limiter (limiter.ts), after the Volume knob: it joins once its worklet has
-	// loaded, a moment after the page opens (until then, and where there's no AudioWorklet,
-	// masterGain goes straight on). Below −1 dBFS it changes nothing. `output` is the one node
-	// connected to the speakers, so only what feeds it changes.
+	// The output limiter (limiter.ts), after the Volume knob, and the master switch before it
+	// (master.ts, the plan's item 68: off, it passes the sound on as it is): they join once their
+	// worklets have loaded, a moment after the page opens (until then, and where there's no
+	// AudioWorklet, masterGain goes straight on). Below −1 dBFS the limiter changes nothing.
+	// `output` is the one node connected to the speakers, so only what feeds it changes.
 	const output = audioCtx.createGain();
 	output.connect(audioCtx.destination);
 	masterGain.connect(output);
 	let limiterOn = false;
-	loadLimiter(audioCtx).then(ok => {
-		const limiter = ok ? createLimiter(audioCtx) : null;
-		if (!limiter) return;
-		limiter.connect(output);
-		masterGain.connect(limiter);
+	let master: AudioWorkletNode | null = null;
+	const masterOn = () => s.master?.enabled.value === true;
+	Promise.all([loadLimiter(audioCtx), loadMaster(audioCtx)]).then(([hasLimiter, hasMaster]) => {
+		const limiter = hasLimiter ? createLimiter(audioCtx) : null;
+		master = hasMaster ? createMaster(audioCtx, masterOn()) : null;
+		if (!limiter && !master) return;
+		if (limiter) limiter.connect(output);
+		if (master) master.connect(limiter ?? output);
+		masterGain.connect((master ?? limiter)!);
 		masterGain.disconnect(output);
-		limiterOn = true;
+		limiterOn = !!limiter;
 	});
+	// The switch crossfades in or out (MASTER_FADE_S)
+	if (s.master) watch(s.master.enabled, (on) => setMaster(master, on === true));
 	// How much later than scheduled the sound reaches `output`: the limiter's look-ahead (Record
 	// a take starts its WAV on a bar's first step)
 	const outputDelay = () => (limiterOn ? LOOKAHEAD_S : 0);
@@ -1078,7 +1088,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		noteStarted();
 		drumsSounding[slot]?.cut(time);
 		drumsSounding[slot] = playDrumHit(audioCtx, buffer, {
-			time, amp: Math.max(0, vel) * sl.level * d.level, tune: sl.tune, decay: sl.decay,
+			time, amp: Math.max(0, vel) * sl.level * d.level, tune: sl.tune, decay: sl.decay, snap: sl.snap === true,
 		}, [drumsBus.bus]);
 		if (s.tape.enabled.value && !isPlaying.value) holdTapeNoise(time, drumsSounding[slot]!.end);
 	}
