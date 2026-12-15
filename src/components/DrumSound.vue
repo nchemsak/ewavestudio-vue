@@ -5,7 +5,8 @@
      and Level), then the Sounds shelf beside the pedals: the kit's four, and the sounds kept
      from Rhythm (Keep as drum, on Rhythm's Sound), each to hear with a click, a kept one with ✕
      to delete it. A lit sound is in a slot. `compact` (phone mode's Sound page, PR 121): the four
-     cards and the `mix` slot (the machine's meter, Level and Pedals), no shelf. -->
+     cards and the `mix` slot (the machine's meter, Level and Pedals), no shelf. Each card's
+     screen has the slot's SNAP in its corner (the plan's item 68). -->
 <template>
     <div class="drum-sound" :class="{ compact }">
         <div class="ds-slots" style="grid-area: slots">
@@ -32,11 +33,17 @@
                         </div>
                     </div>
                 </div>
-                <button type="button" class="dsl-screen" :aria-label="`Hear slot ${k + 1}: ${names[k]}`"
-                    :title="playing ? `${names[k]}: ${lengths[k]}` : `Click to hear ${names[k]}`" @click="emit('preview', k)">
-                    <svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path :d="pictures[k]" /></svg>
-                    <span class="dsl-read">{{ sources[k].toUpperCase() }} · {{ lengths[k] }}</span>
-                </button>
+                <div class="dsl-scr">
+                    <button type="button" class="dsl-screen" :aria-label="`Hear slot ${k + 1}: ${names[k]}`"
+                        :title="playing ? `${names[k]}: ${lengths[k]}` : `Click to hear ${names[k]}`" @click="emit('preview', k)">
+                        <svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path :d="pictures[k]" /></svg>
+                        <span class="dsl-read">{{ sources[k].toUpperCase() }} · {{ lengths[k] }}</span>
+                    </button>
+                    <!-- Snap (the plan's item 68): the start of the slot's hits sharpened -->
+                    <PillSwitch class="dsl-snap" :model-value="sl.snap" label="SNAP" :name="`Slot ${k + 1} snap`"
+                        @update:model-value="(on) => { sl.snap = on; if (on) count('tool/snap'); }"
+                        tip="Snap: a sharper start to each hit, louder for its first few milliseconds" />
+                </div>
                 <!-- Written out per slot: MIDI learn's ids must each be on one knob in the source -->
                 <div class="dsl-knobs">
                     <span class="dsl-k">
@@ -97,6 +104,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import Knob from './Knob.vue';
+import PillSwitch from './PillSwitch.vue';
+import { count } from '../lib/analytics';
 import { drumHitShape, DRUM_RANGES, KIT_ROWS, type KitId } from '../audio/drums';
 import { decodeSample, type SampleData } from '../audio/sample';
 import { deleteKept, KEPT_MAX, kitRef, slotData, slotSound, soundName, stepSound, type Drums } from '../lib/machines/drums';
@@ -354,6 +363,20 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
     box-shadow: inset 0 0 0 1px hsl(var(--h) 80% 60% / .7);
 }
 
+.dsl-scr {
+    position: relative;
+    flex: 1 1 auto;
+    display: flex;
+    min-height: 58px;
+}
+
+/* SNAP in the screen's top-right corner, beside its reading */
+.dsl-snap {
+    position: absolute;
+    top: 2px;
+    right: 3px;
+}
+
 .dsl-screen {
     --sp-bg: #0c1118;
     --sp-ink: #cfe0ff;
@@ -561,8 +584,15 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
     gap: 4px;
 }
 
+.compact .dsl-scr,
 .compact .dsl-screen {
     min-height: 40px;
+}
+
+/* A narrow card: SNAP in the screen's bottom corner, under the reading, where a hit has faded */
+.compact .dsl-snap {
+    top: auto;
+    bottom: 2px;
 }
 
 .compact .dsl-arr {

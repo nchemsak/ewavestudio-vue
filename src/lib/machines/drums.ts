@@ -5,7 +5,8 @@
 // sounds are the project's (up to KEPT_MAX); a slot names its sound by reference ('kit:kick',
 // 'kept:3'), so a kept sound stays to be picked again when its slot changes.
 //
-// Saved as the snapshot's `drums` group: { slots, kept, muted, level, pedals, lane: { rows } }
+// Saved as the snapshot's `drums` group: { slots, kept, muted, level, pedals, lane: { rows } }, a
+// slot { sound, tune, decay, level, muted, snap } (Snap since item 68)
 // (snapshot.ts); the pattern slots A–D keep a Drums track beside Rhythm's and Bass's
 // (src/lib/patterns/slots.ts). `rows` is the current pattern slot's Drums track as it's being
 // edited, as the synth lane is Rhythm's.
@@ -14,7 +15,8 @@ import { reactive } from 'vue';
 import { DRUM_RANGES, DRUM_SLOTS, FACTORY_KIT, KIT_IDS, KIT_NAMES, OFFERED_KIT, drumRow, fitDrumRow, savedDrumRow, type DrumRow, type KitId } from '../../audio/drums';
 import { encodeSample, sampleFrom, type SampleData } from '../../audio/sample';
 
-export type DrumSlot = { sound: string; tune: number; decay: number; level: number; muted: boolean };
+// `snap`: the slot's Snap (src/audio/drums.ts, the plan's item 68): the start of its hits sharpened
+export type DrumSlot = { sound: string; tune: number; decay: number; level: number; muted: boolean; snap: boolean };
 export type KeptSound = SampleData & { id: string; name: string };
 export type Drums = {
 	slots: DrumSlot[];
@@ -30,10 +32,10 @@ export const DRUMS_LEVEL_DEFAULT = 0.6;
 
 // The factory slots: the kit, each at a level that balances it with the others
 export const DRUM_SLOT_DEFAULTS: readonly DrumSlot[] = [
-	{ sound: 'kit:kick', tune: 0, decay: 1, level: 0.9, muted: false },
-	{ sound: 'kit:snare', tune: 0, decay: 1, level: 0.7, muted: false },
-	{ sound: 'kit:tom', tune: 0, decay: 1, level: 0.6, muted: false },
-	{ sound: 'kit:closed', tune: 0, decay: 1, level: 0.5, muted: false },
+	{ sound: 'kit:kick', tune: 0, decay: 1, level: 0.9, muted: false, snap: false },
+	{ sound: 'kit:snare', tune: 0, decay: 1, level: 0.7, muted: false, snap: false },
+	{ sound: 'kit:tom', tune: 0, decay: 1, level: 0.6, muted: false, snap: false },
+	{ sound: 'kit:closed', tune: 0, decay: 1, level: 0.5, muted: false, snap: false },
 ];
 
 export const kitRef = (id: KitId) => `kit:${id}`;
@@ -212,6 +214,7 @@ export function applyDrums(d: Drums, s: any, n: number) {
 			decay: num(x.decay, DRUM_RANGES.decay, def.decay),
 			level: num(x.level, DRUM_RANGES.level, def.level),
 			muted: x.muted === true,
+			snap: x.snap === true, // item 68: off in a project saved before it
 		};
 	});
 	d.muted = s?.muted === true;

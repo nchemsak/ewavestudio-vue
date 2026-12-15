@@ -5,7 +5,8 @@
 // Rhythm voice: its only filter is a low-pass, which is why the first kit's Hat was just a
 // higher, shorter Metal. A recipe gets the context, where to play and seeded random numbers,
 // and returns how long it rings (s); `rate` is the sample rate it's kept at (22.05 kHz for the
-// kicks, tom and conga, which have nothing above 11 kHz, so the kit's download stays small).
+// kicks, tom and conga, which have nothing above 11 kHz, so the kit's download stays small), and
+// `trimDb`, if it has one, how far under −1 dBFS its peak is kept (the Crack's, item 68).
 // The maintainer picked these by ear from an audition page of candidates (the hats: filtered
 // noise, picked over the 808's six square waves; the slot 3 sound: the Tom).
 //
@@ -70,6 +71,12 @@ const DRUM_RECIPES = (() => {
 		o.frequency.setTargetAtTime(to, t, fall);
 		return o;
 	}
+	// A drum's body: a tone falling from `from` to `to`, at `peak`, ringing `decay` s, into `sum`
+	function body(ctx, t, to, from, fall, peak, decay, type, sum) {
+		const o = drop(ctx, t, from, to, fall, type);
+		chain(o, hit(ctx, t, peak, decay, 0.0005), sum);
+		o.start(t); o.stop(t + decay + 0.05);
+	}
 
 	return {
 		// Cymbals (the plan's item 29; the audition's Crash C and China A, picked by ear)
@@ -95,6 +102,24 @@ const DRUM_RECIPES = (() => {
 			body.connect(hit(ctx, t, 0.35, 1.1, 0.002)).connect(out);
 			n.start(t);
 			return 1.1;
+		} },
+		// The plan's item 68: a snare with a sharp crack (the audition's Snare A, picked by ear over a
+		// piccolo, a big 80s snare and a clap snare). The kit's Snare is mostly hiss above 5 kHz
+		// with little between 1.5 and 5 kHz, where a snare's crack is (the stick on the head); this
+		// one has a snare drum's three parts: a body (a triangle falling fast, the head ringing),
+		// the crack (a burst of noise round 3.2 kHz, at its peak within a third of a millisecond)
+		// and the wires (high-passed noise, longer), summed into a soft clipper. `trimDb`: kept
+		// 4.5 dB under the kit's −1 dBFS, so it's as loud as the Snare (−28 LUFS alone, as heard
+		// in the audition) and a slot can take either at the same Level.
+		crack: { name: 'Crack (a snare with a sharp crack)', rate: 44100, trimDb: -4.5, play(ctx, out, r) {
+			const t = 0.002, n = noise(ctx, 0.5, r), sum = ctx.createGain();
+			chain(sum, shaper(ctx, 1.6), out);
+			body(ctx, t, 190, 330, 0.006, 0.7, 0.11, 'triangle', sum);
+			body(ctx, t, 340, 560, 0.006, 0.25, 0.07, 'sine', sum);
+			chain(n, filter(ctx, 'bandpass', 3200, 0.9), hit(ctx, t, 1.6, 0.035, 0.0003), sum);
+			chain(n, filter(ctx, 'highpass', 2000, 0.7), filter(ctx, 'peaking', 5000, 1, 4), filter(ctx, 'lowpass', 12000, 0.7), hit(ctx, t, 0.5, 0.2), sum);
+			n.start(t);
+			return 0.25;
 		} },
 		// Hats (the audition's Hat B and Open hat B)
 		closed: { name: 'Hat (noise, tight)', rate: 44100, play(ctx, out, r) {

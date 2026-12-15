@@ -97,6 +97,7 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 		drift: (() => { const d = createDrift(); d.level = 0.12; d.voices = 7; return d; })(),
 		mixer: { rhythmPedals: ref(0.2), mix: createMix() },
 		chop: (() => { const c = createChop(); c.enabled = true; c.cut = 'scatter'; c.depth = 0.2; return c; })(),
+		master: { enabled: ref(false) },
 		patterns: { slots: ref<Slots>(emptySlots()), current: ref(0), chain: ref<Chain>(emptyChain()), chainOn: ref(false), repeats: ref<number[]>(emptyRepeats()),
 			style: ref('any'), styleFlavor: ref('') },
 		melody: reactive({
@@ -180,6 +181,8 @@ export function changeEverything(st: ProjectState) {
 	st.mixer.mix.fx.drums = false; st.mixer.mix.solo.bass = true;
 	// Chop (item 65)
 	Object.assign(st.chop, { enabled: true, cut: 'trance', fill: 'spin', every: 8, depth: 0.6 });
+	// The master switch (item 68)
+	st.master.enabled.value = true;
 	bl.steps = bl.steps.map((_, i) => i % 3 === 0);
 	bl.velocities = bl.velocities.map((_, i) => 0.4 + i / 50);
 	bl.pitches = bl.pitches.map((_, i) => 50 + i);
@@ -189,7 +192,7 @@ export function changeEverything(st: ProjectState) {
 	// The Drums machine: every slot changed, two kept sounds (one in slot 4), every row
 	const dr = st.drums;
 	dr.kept = [{ id: 'kept:2', name: 'Kept 2', data: 'AAAAAAEAAgADAA==', sampleRate: 22050 }, { id: 'kept:5', name: 'Boom', data: 'AQACAAMA', sampleRate: 48000 }];
-	dr.slots = dr.slots.map((sl, i) => ({ sound: i === 3 ? 'kept:5' : i === 0 ? 'kit:hat' : sl.sound, tune: i - 3, decay: 0.3 + i / 10, level: 0.2 + i / 10, muted: i === 1 }));
+	dr.slots = dr.slots.map((sl, i) => ({ sound: i === 3 ? 'kept:5' : i === 0 ? 'kit:hat' : sl.sound, tune: i - 3, decay: 0.3 + i / 10, level: 0.2 + i / 10, muted: i === 1, snap: i === 2 }));
 	dr.muted = true; dr.level = 0.33; dr.pedals = 0.4;
 	// Every row's steps and velocities, and its steps' variations (item 34)
 	dr.rows = dr.rows.map((r, k) => ({

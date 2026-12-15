@@ -76,7 +76,7 @@ describe('the Drums machine', () => {
 	it('saves and loads: every setting, the kept sounds, the rows; damaged values get their defaults', () => {
 		const d = createDrums(16);
 		keepSound(d, 3, sound(2));
-		d.slots = d.slots.map((s, i) => ({ ...s, tune: i - 2, decay: 0.4, level: 0.3, muted: i === 0 }));
+		d.slots = d.slots.map((s, i) => ({ ...s, tune: i - 2, decay: 0.4, level: 0.3, muted: i === 0, snap: i === 1 }));
 		d.muted = true; d.level = 0.25; d.pedals = 0.5;
 		d.rows = d.rows.map((r, k) => ({ ...r, steps: r.steps.map((_, i) => i === k), velocities: r.velocities.map(() => 0.6), repeats: r.repeats.map((_, i) => (i === k ? 3 : 1)) }));
 		const saved = JSON.parse(JSON.stringify(drumsSnapshot(d)));
@@ -84,8 +84,12 @@ describe('the Drums machine', () => {
 		applyDrums(e, saved, 16);
 		expect(drumsSnapshot(e)).toEqual(saved);
 
-		applyDrums(e, { slots: [{ sound: 'kept:9', tune: 99, decay: -1, level: 'x' }], kept: [{ id: 'nope', data: '' }], lane: { rows: [{ steps: [true] }] } }, 16);
-		expect(e.slots[0]).toEqual({ sound: 'kit:kick', tune: 12, decay: 0.05, level: 0.9, muted: false });
+		expect(e.slots.map((s) => s.snap)).toEqual([false, true, false, false]);
+
+		// A project from before Snap (item 68): off; damaged values get their defaults
+		applyDrums(e, { slots: [{ sound: 'kept:9', tune: 99, decay: -1, level: 'x' }, { sound: 'kit:crack', snap: 'yes' }], kept: [{ id: 'nope', data: '' }], lane: { rows: [{ steps: [true] }] } }, 16);
+		expect(e.slots[0]).toEqual({ sound: 'kit:kick', tune: 12, decay: 0.05, level: 0.9, muted: false, snap: false });
+		expect(e.slots[1]).toMatchObject({ sound: 'kit:crack', snap: false });
 		expect(e.kept).toEqual([]);
 		expect(e.rows[0].steps.slice(0, 2)).toEqual([true, false]);
 		expect(e.rows[3].steps).toHaveLength(16);

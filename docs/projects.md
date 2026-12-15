@@ -137,7 +137,10 @@ notes, and docs/") lists the other files.
   `RHYTHM_DEFAULTS` (its factory value) and `rhythmVoice()` in `src/lib/machines/rhythm.ts`;
   anything that makes noise or
   takes time must still let the stems add up: see "The tape pedal"). Treat a missing field in an
-  older snapshot as "use the default", so existing saved projects still load.
+  older snapshot as "use the default", so existing saved projects still load. A song's setting
+  that a sound preset mustn't touch goes in a group of its own, not in `fx`, which a Synth sound
+  preset sets whole: `chop` (item 65) and `master` (item 68), each off when a whole project saved
+  before it opens (it has `instruments`) and left as it is by a part of one.
 
 ## Undo / redo
 - `src/composables/useUndoHistory.ts` (called once from `DrumSequencer.vue`) keeps a history of

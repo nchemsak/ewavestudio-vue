@@ -432,7 +432,7 @@ function anticipate(steps: boolean[], lists: unknown[][]) {
 export type DrumKind = 'kick' | 'snare' | 'perc' | 'hat' | 'open' | 'crash';
 const KINDS: Partial<Record<KitId, DrumKind>> = {
 	kick: 'kick', sub: 'kick', subclick: 'kick', round: 'kick',
-	snare: 'snare', clap: 'snare', rim: 'snare', pang: 'snare',
+	snare: 'snare', clap: 'snare', rim: 'snare', pang: 'snare', crack: 'snare',
 	tom: 'perc', conga: 'perc', wood: 'perc',
 	closed: 'hat', shaker: 'hat', hat: 'hat', metal: 'hat',
 	open: 'open', crash: 'crash', china: 'crash',

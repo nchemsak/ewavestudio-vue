@@ -700,6 +700,11 @@
 
 					<div id="effects-panel" class="module fx">
 						<SectionWrap id="fx" title="Effects" v-model="collapsibleState['fx']">
+							<!-- The master switch (the plan's item 68): the whole song, after the pedals -->
+							<template #tools>
+								<PillSwitch v-model="masterEnabled" label="MASTER" name="Master"
+									tip="The whole song mastered: a low cut, gentle glue, a touch of air, and as loud as released music" />
+							</template>
 							<div class="fx-pair pedalboard">
 								<DelayEffect :showToggle="false" :audioCtx="audioCtx" v-model:enabled="delayEnabled"
 									:tempo="tempo" v-model:division="delayDivision" v-model:delayTime="delayTime"
@@ -806,6 +811,7 @@
 import { ref, reactive, watch, onMounted, onBeforeUnmount, nextTick, computed, markRaw, shallowRef, provide } from 'vue';
 import { SONG_ROLLS } from './diceRolls';
 import Knob from './Knob.vue';
+import PillSwitch from './PillSwitch.vue';
 import DelayEffect from './modules/DelayEffect.vue';
 import { DEFAULT_DELAY_DIVISION, DEFAULT_DELAY_TIME, DEFAULT_TEMPO, followDelaySync } from '../lib/delaySync';
 import { DEFAULT_SWELL } from '../audio/reverb/reverse';
@@ -1032,6 +1038,11 @@ function setChop(v: Partial<typeof chop>) {
 }
 // The bar playing, counted from Play as the engine counts Chop's (−1 stopped): Chop's screen
 const playBar = ref(-1);
+// The master switch (the plan's item 68, src/audio/master.ts): MASTER in the Effects card's
+// header, on the output before the limiter: a low cut, 2:1 glue, a touch of air, and the song
+// as loud as released music. Off on a new project; switched on, counted
+const masterEnabled = ref(false);
+watch(masterEnabled, (on) => { if (on) count('tool/master'); });
 function machineIsMuted(id: MachineId) {
 	return id === 'drift' ? drift.muted : id === 'drums' ? drums.muted : id === 'bass' ? bassLane.muted : !!synthInstrument.value?.muted;
 }
@@ -1232,7 +1243,7 @@ function drumsExport(barRows?: DrumRow[][]) {
 	const rowsPlay = (rows: DrumRow[]) => rows.some((r, k) => !drums.slots[k]?.muted && r.steps.some(Boolean));
 	if (!(barRows ?? [drums.rows]).some(rowsPlay)) return undefined;
 	return {
-		slots: drums.slots.map((sl, k) => ({ data: slotData(drums, k, drumKit.value), tune: sl.tune, decay: sl.decay, level: sl.level, muted: sl.muted, note: drumNote(slotSound(drums, k), k) })),
+		slots: drums.slots.map((sl, k) => ({ data: slotData(drums, k, drumKit.value), tune: sl.tune, decay: sl.decay, level: sl.level, muted: sl.muted, snap: sl.snap, note: drumNote(slotSound(drums, k), k) })),
 		level: drums.level, pedals: drums.pedals,
 		rows: (barRows?.[0] ?? drums.rows).map(copyDrumRow),
 		barRows,
@@ -2640,6 +2651,8 @@ const exportState = computed<StepSequencerState>(() => {
 		dryMachines: { ...Object.fromEntries((['rhythm', 'bass', 'drums', 'drift'] as const).map((id) => [id, dry(id, machineMix)])) },
 		// Chop, while it changes the sound
 		chop: chopActive(chop) ? { cut: chop.cut, fill: chop.fill, every: chop.every, depth: chop.depth } : undefined,
+		// The master switch, while it's on
+		master: masterEnabled.value ? { enabled: true } : undefined,
 
 		sampleRate: audioCtx?.sampleRate || 48000,
 		// Long enough for Drift's Release (and the reverb after it)
@@ -2730,6 +2743,7 @@ const projectState: ProjectState = {
 	drift,
 	mixer: { rhythmPedals, mix: machineMix },
 	chop,
+	master: { enabled: masterEnabled },
 	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor },
 	melody: melodyUi,
 	selectedWaveform,
@@ -2781,6 +2795,7 @@ const {
 	rhythmPedals,
 	mix: machineMix,
 	chop,
+	master: projectState.master,
 	delay: projectState.fx.delay,
 	drive: projectState.fx.drive,
 	reverb: projectState.fx.reverb,

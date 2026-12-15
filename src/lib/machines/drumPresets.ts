@@ -30,14 +30,16 @@ export const DRUM_KITS: readonly DrumKitPreset[] = [
 		slots: [k('round', 0, 1, 1), k('rim', 0, 1, 0.55), k('tom', -3, 1, 0.55), k('shaker', 0, 1, 0.45)] },
 ];
 
-/** A kit's slots as the machine's (each slot's own mute kept) */
+/** A kit's slots as the machine's (each slot's own mute kept; Snap off, item 68: it's part of
+ * a slot's sound, and no kit has it) */
 export function kitSlots(p: DrumKitPreset, current: DrumSlot[]): DrumSlot[] {
-	return p.slots.map((s, i) => ({ sound: `kit:${s.sound}`, tune: s.tune, decay: s.decay, level: s.level, muted: current[i]?.muted ?? false }));
+	return p.slots.map((s, i) => ({ sound: `kit:${s.sound}`, tune: s.tune, decay: s.decay, level: s.level, muted: current[i]?.muted ?? false, snap: false }));
 }
 
-/** A key to compare the slots' sounds by (the mutes left out) */
-export function drumKitKey(slots: Pick<DrumSlot, 'sound' | 'tune' | 'decay' | 'level'>[]): string {
-	return JSON.stringify(slots.map((s) => [s.sound, Math.round(s.tune), Math.round(s.decay * 1000), Math.round(s.level * 1000)]));
+/** A key to compare the slots' sounds by (the mutes left out; a slot's Snap in, so a kit isn't
+ * lit while a slot snaps) */
+export function drumKitKey(slots: (Pick<DrumSlot, 'sound' | 'tune' | 'decay' | 'level'> & { snap?: boolean })[]): string {
+	return JSON.stringify(slots.map((s) => [s.sound, Math.round(s.tune), Math.round(s.decay * 1000), Math.round(s.level * 1000), s.snap ? 1 : 0]));
 }
 
 // A hit: its step and velocity, and its variations if it has any (item 49: the patterns and the
@@ -149,11 +151,12 @@ export function drumRowsKey(rows: DrumRow[]): string {
 const pick = <T,>(r: () => number, list: readonly T[]) => list[Math.floor(r() * list.length)];
 const between = (r: () => number, lo: number, hi: number, step: number) => Math.round((lo + r() * (hi - lo)) / step) * step;
 
-// The sounds the dice draws from for each slot: the slot's own kind (kicks; snares, claps and
-// rims; toms, percussion and an open hat; hats and a shaker). Not the old Metal and Tin hat.
+// The sounds the dice draws from for each slot: the slot's own kind (kicks; snares, the Crack
+// since item 68, claps and rims; toms, percussion and an open hat; hats and a shaker). Not the old
+// Metal and Tin hat.
 const DICE_POOLS: readonly (readonly KitId[])[] = [
 	['kick', 'sub', 'subclick', 'round'],
-	['snare', 'clap', 'rim'],
+	['snare', 'crack', 'clap', 'rim'],
 	['tom', 'conga', 'wood', 'rim', 'open'],
 	['closed', 'open', 'shaker'],
 ];

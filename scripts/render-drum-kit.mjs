@@ -3,12 +3,16 @@
 //
 // The first kit's four (PR 119: Kick, Snare, Metal and the old Hat, "Tin hat" on screen) were
 // one-shots of the app's own Rhythm presets; they're frozen, so this script copies them from the
-// current drumKitData.ts unchanged (saved projects play them). The sounds added in PR 135 (the
+// current drumKitData.ts unchanged (saved projects play them). The sounds added since PR 135 (the
 // plan's item 17) are rendered here from scripts/drum-recipes.js, in Chromium (an
-// OfflineAudioContext; no app or server needed), each at its recipe's sample rate.
+// OfflineAudioContext; no app or server needed), each at its recipe's sample rate. Since item 68
+// a recipe whose sound is in drumKitData.ts already isn't rendered again: that one is copied as it
+// is too, so adding a sound never changes another (Chromium 153 rendered the Crash a 16-bit step
+// off here and there, −117 dB, from the one in the kit).
 //
 // Each new sound is cut where it stays 46 dB under its peak (with a 10 ms fade), set to −1 dBFS
-// and kept as 16-bit PCM in base64, as the first four were.
+// (the Crack, item 68, 4.5 dB under it: its recipe's `trimDb`) and kept as 16-bit PCM in base64,
+// as the first four were.
 //
 // Run it only to change the kit, and add a sound only under a new id: a saved project's slot
 // names its sound ('kit:tom'), so changing a sound that's there changes saved projects.
@@ -20,21 +24,22 @@ const DATA = new URL('../src/audio/drumKitData.ts', import.meta.url);
 const FROZEN = ['kick', 'snare', 'metal', 'hat'];
 const recipes = readFileSync(new URL('./drum-recipes.js', import.meta.url), 'utf8');
 
-// The frozen four, as they are
+// Every sound in the kit already, as it is (the frozen four, and every recipe rendered before)
 const frozen = {};
 for (const m of readFileSync(DATA, 'utf8').matchAll(/\t(\w+): \{ sampleRate: (\d+), data: '([^']+)' \}/g)) {
-	if (FROZEN.includes(m[1])) frozen[m[1]] = { sampleRate: +m[2], data: m[3] };
+	frozen[m[1]] = { sampleRate: +m[2], data: m[3] };
 }
 for (const id of FROZEN) if (!frozen[id]) throw new Error(`drumKitData.ts has no ${id}: get it back from git history`);
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
 await page.addScriptTag({ content: `${recipes}\nwindow.DRUM_RECIPES = DRUM_RECIPES;` });
-const rendered = await page.evaluate(async () => {
+const rendered = await page.evaluate(async (have) => {
 	// The same seeded numbers every run (an LCG), so a render is repeatable
 	const seeded = (s) => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 	const out = {};
 	for (const [id, rcp] of Object.entries(window.DRUM_RECIPES)) {
+		if (have.includes(id)) continue; // in the kit already: copied as it is
 		const ctx = new OfflineAudioContext(1, rcp.rate * 2, rcp.rate);
 		const rings = rcp.play(ctx, ctx.destination, seeded(7));
 		const d = (await ctx.startRendering()).getChannelData(0);
@@ -43,13 +48,14 @@ const rendered = await page.evaluate(async () => {
 		let end = Math.min(d.length, Math.ceil((rings + 0.02) * rcp.rate));
 		while (end > 1 && Math.abs(d[end - 1]) < peak * 0.005) end--;
 		end = Math.min(d.length, end + Math.round(0.01 * rcp.rate));
-		const x = Array.from(d.slice(0, end), (v) => (v / peak) * 0.891);
+		const top = 0.891 * 10 ** ((rcp.trimDb ?? 0) / 20); // −1 dBFS, or under it by the recipe's trim
+		const x = Array.from(d.slice(0, end), (v) => (v / peak) * top);
 		const fade = Math.min(x.length, Math.round(0.01 * rcp.rate));
 		for (let i = 0; i < fade; i++) x[x.length - 1 - i] *= i / fade;
 		out[id] = { rate: rcp.rate, x };
 	}
 	return out;
-});
+}, Object.keys(frozen));
 await browser.close();
 
 const kit = { ...frozen };

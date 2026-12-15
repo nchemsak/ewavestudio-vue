@@ -16,13 +16,17 @@
 // for when it's turned off). A chance is rolled from the bar (counted from Play across the
 // chain, or the export's bar), the slot and the step (`drumRoll()`), so every Play goes the same
 // way and an export, its stems and its MIDI file play what was heard from Play.
-
-import { applySnap } from './audition68';
+//
+// Snap (the plan's item 68; the maintainer's pick by ear, the audition's Snap A over a crack of
+// noise laid on top): a slot's switch that sharpens the start of whatever it plays, the hit's own
+// attack made louder: ×3 (+9.5 dB) at its first sample, back to the sound with a 6 ms time
+// constant (`snapCurve()`). Nothing is added, so a kept sound or the Clap keeps its character.
 
 // The slots, and the kit's sounds: their ids (saved in projects as 'kit:<id>', so never renamed)
 // in the order a slot's ◂ ▸ steps through them, and their names. Kick, Snare, Metal and Hat were
 // the first kit (PR 119); the others came with PR 135 (the plan's item 17), and the factory
-// slots moved to the Tom and the new Hat (`closed`), so the old Hat reads "Tin hat" now. Saved
+// slots moved to the Tom and the new Hat (`closed`), so the old Hat reads "Tin hat" now; item 29
+// added the Crash, China and Pang, item 68 the Crack (a snare with a sharp crack). Saved
 // projects keep whatever their slots name.
 export const DRUM_SLOTS = 4;
 export const KIT_IDS = [
@@ -32,6 +36,7 @@ export const KIT_IDS = [
 	'closed', 'open',
 	'metal', 'hat',
 	'crash', 'china', 'pang',
+	'crack',
 ] as const;
 export type KitId = (typeof KIT_IDS)[number];
 // The kit's sounds by kind (the plan's item 29): the Sounds shelf shows a row per kind, and a
@@ -40,7 +45,7 @@ export type KitId = (typeof KIT_IDS)[number];
 // as saved, and its slot names them until another sound is picked.
 export const KIT_ROWS: readonly { kind: string; ids: readonly KitId[] }[] = [
 	{ kind: 'Kicks', ids: ['kick', 'sub', 'subclick', 'round'] },
-	{ kind: 'Snares', ids: ['snare', 'clap', 'rim', 'pang'] },
+	{ kind: 'Snares', ids: ['snare', 'crack', 'clap', 'rim', 'pang'] },
 	{ kind: 'Percussion', ids: ['tom', 'conga', 'wood', 'shaker'] },
 	{ kind: 'Cymbals', ids: ['closed', 'open', 'crash', 'china'] },
 ];
@@ -52,6 +57,7 @@ export const KIT_NAMES: Record<KitId, string> = {
 	closed: 'Hat', open: 'Open hat',
 	metal: 'Metal', hat: 'Tin hat',
 	crash: 'Crash', china: 'China', pang: 'Pang',
+	crack: 'Crack',
 };
 // The kit sound each slot starts with (a fresh page, File → New, the Kit button) and falls back
 // to (a kept sound deleted, or left out of a share link)
@@ -61,6 +67,11 @@ export const DRUM_RANGES = { tune: [-12, 12], decay: [0.05, 1], level: [0, 1] } 
 
 // The share of a shortened hit that fades out (Decay under 1), and the fade at full length
 export const DRUM_DECAY_FADE = 0.35;
+// Snap: how much louder a hit's first sample is, how fast it falls back (s), and how long the
+// curve runs (5 time constants: within 1 % of the sound)
+export const SNAP_GAIN = 3;
+export const SNAP_TAU_S = 0.006;
+export const SNAP_S = 0.03;
 const FULL_FADE_S = 0.005;
 const CUT_S = 0.005;
 
@@ -234,6 +245,17 @@ export function hitPeaks(x: ArrayLike<number>, sampleRate: number, tune = 0, dec
 	});
 }
 
+/** Snap's level curve over `seconds` (SNAP_S, or less for a short hit), as `n` points: from
+ * SNAP_GAIN × `amp` falling towards `amp` (SNAP_TAU_S), reaching it exactly at the end, so the
+ * hit's own level carries on from there without a step */
+export function snapCurve(amp: number, seconds: number, n = 64): Float32Array {
+	const end = Math.exp(-seconds / SNAP_TAU_S);
+	return Float32Array.from({ length: n }, (_, i) => {
+		const e = Math.exp(-((i / (n - 1)) * seconds) / SNAP_TAU_S);
+		return amp * (1 + (SNAP_GAIN - 1) * Math.max(0, (e - end) / (1 - end)));
+	});
+}
+
 // The pure parts END
 
 // Playing START
@@ -244,9 +266,10 @@ export type DrumSounding = {
 };
 
 /** Plays one hit of `buffer` at `time`, `amp` loud (its velocity × the slot's and the machine's
- * levels), into `out`; returns when it ends and a way to cut it short */
+ * levels), into `out`, with its slot's Snap (item 68) if it's on; returns when it ends and a way
+ * to cut it short */
 export function playDrumHit(ctx: BaseAudioContext, buffer: AudioBuffer,
-	hit: { time: number; amp: number; tune: number; decay: number }, out: AudioNode[], snap?: 'a' | 'b'): DrumSounding {
+	hit: { time: number; amp: number; tune: number; decay: number; snap?: boolean }, out: AudioNode[]): DrumSounding {
 	const t = hit.time;
 	const { rate, seconds, fade } = drumHitShape(buffer.duration, hit.tune, hit.decay);
 	const src = ctx.createBufferSource();
@@ -254,13 +277,20 @@ export function playDrumHit(ctx: BaseAudioContext, buffer: AudioBuffer,
 	src.playbackRate.value = rate;
 	const amp = Math.max(0, hit.amp);
 	const env = ctx.createGain();
-	env.gain.setValueAtTime(amp, t);
-	env.gain.setValueAtTime(amp, t + seconds - fade);
+	// Snap: the start louder, falling back to the hit's level before its fade begins (the curve
+	// ends a moment before, so the two never overlap)
+	const hold = t + seconds - fade;
+	const snapS = Math.min(SNAP_S, hold - t - 0.0001);
+	let snapped = false;
+	if (hit.snap && amp > 0 && snapS > 0.001) {
+		try { env.gain.setValueCurveAtTime(snapCurve(amp, snapS), t, snapS); snapped = true; } catch { /* as without */ }
+	}
+	if (!snapped) env.gain.setValueAtTime(amp, t);
+	env.gain.setValueAtTime(amp, hold);
 	env.gain.linearRampToValueAtTime(0, t + seconds);
 	const cutGain = ctx.createGain();
 	src.connect(env).connect(cutGain);
 	for (const o of out) cutGain.connect(o);
-	if (snap) applySnap(ctx, snap, env, amp, t, cutGain); // item 68's audition (audition68.ts)
 	src.start(t);
 	src.stop(t + seconds + 0.01);
 	src.onended = () => { try { cutGain.disconnect(); } catch { /* gone */ } };

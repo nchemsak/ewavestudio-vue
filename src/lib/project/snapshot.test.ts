@@ -153,6 +153,29 @@ describe('saving and loading a project', () => {
 		expect({ ...st.chop }).toEqual({ enabled: true, cut: 'scatter', fill: 'roll', every: 2, depth: 0.5 });
 	});
 
+	it('the master switch (the plan\'s item 68): off for a whole project saved before it; a sound preset leaves it alone', () => {
+		const st = fresh();
+		expect(st.master.enabled.value).toBe(false);
+		changeEverything(st);
+		expect(st.master.enabled.value).toBe(true);
+		expect(buildSnapshot(st).master).toEqual({ enabled: true });
+		// A part of a project (a preset's pedals, a share link's settings) leaves it alone, and so
+		// does a sound reset: it's the song's, as Chop is, not in the pedals' group
+		applySnapshot(st, { fx: { reverb: { enabled: true } } });
+		resetSoundToFactoryDefaults(st);
+		expect(st.master.enabled.value).toBe(true);
+		// A whole project from before it: off
+		const old = asSaved(st);
+		delete (old as any).master;
+		applySnapshot(st, old);
+		expect(st.master.enabled.value).toBe(false);
+		// On only when saved as true
+		applySnapshot(st, { master: { enabled: true } });
+		expect(st.master.enabled.value).toBe(true);
+		applySnapshot(st, { master: { enabled: 'yes' } });
+		expect(st.master.enabled.value).toBe(false);
+	});
+
 	it('PHONE (the plan\'s item 14): off for a project saved before it, on only when saved as true', () => {
 		const st = fresh();
 		changeEverything(st);

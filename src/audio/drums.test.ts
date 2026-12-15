@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { drumHitShape, drumHitsForBar, drumRoll, drumRow, drumStepPlays, drumStepRepeats, everyPlays, fitDrumRow, clampChance, hitPeaks, savedDrumRow, DRUM_DECAY_FADE, GHOST_VEL, type DrumRow } from './drums';
+import { drumHitShape, drumHitsForBar, drumRoll, drumRow, drumStepPlays, drumStepRepeats, everyPlays, fitDrumRow, clampChance, hitPeaks, savedDrumRow, snapCurve, DRUM_DECAY_FADE, GHOST_VEL, SNAP_GAIN, SNAP_S, type DrumRow } from './drums';
 
 const row = (on: number[], v = 1): DrumRow => drumRow(16, Array.from({ length: 16 }, (_, i) => on.includes(i)), Array(16).fill(v));
 
@@ -28,6 +28,20 @@ describe('a drum hit', () => {
 		expect(drumHitShape(0.4, 40, 1).rate).toBeCloseTo(2, 6);
 		expect(drumHitShape(0.4, 0, 0).seconds).toBeCloseTo(0.4 * 0.05, 6);
 		expect(drumHitShape(0.4, NaN, NaN).seconds).toBeCloseTo(0.4, 6);
+	});
+
+	it('Snap: the hit\'s first moment louder (+9.5 dB), falling smoothly back to its level by 30 ms', () => {
+		const c = snapCurve(0.5, SNAP_S);
+		expect(c[0]).toBeCloseTo(0.5 * SNAP_GAIN, 6);
+		expect(20 * Math.log10(c[0] / 0.5)).toBeCloseTo(9.5, 1);
+		expect(c[c.length - 1]).toBeCloseTo(0.5, 6); // the hit's own level carries on without a step
+		for (let i = 1; i < c.length; i++) expect(c[i]).toBeLessThanOrEqual(c[i - 1]);
+		// Most of it in the first 6 ms: two-thirds of the way down by a fifth of the curve
+		expect(c[Math.round((c.length - 1) / 5)]).toBeLessThan(0.5 * (1 + (SNAP_GAIN - 1) * 0.4));
+		// A shorter hit gets a shorter curve, still from SNAP_GAIN × to its level
+		const short = snapCurve(1, 0.01, 16);
+		expect(short[0]).toBeCloseTo(SNAP_GAIN, 6);
+		expect(short[15]).toBeCloseTo(1, 6);
 	});
 });
 

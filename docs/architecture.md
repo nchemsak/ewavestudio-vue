@@ -162,6 +162,9 @@ src/audio/
                          (see "The Synth's rows")
   limiter.ts             The output limiter at −1 dBFS (an AudioWorklet live, the same code on
                          the export's mix), see "Audio engine (live)"
+  master.ts              The master switch before it: a low cut, glue, air, +6 dB (an
+                         AudioWorklet live, the same code on the export's files), see "The
+                         master switch"
   crusher.ts             The bit crusher (an AudioWorklet built from a Blob URL), see
                          "Effect switches"
   pingPong.ts            The ping-pong delay network, see "Effect switches"
@@ -323,6 +326,9 @@ scripts/audition-parts/  Item 63's audition page (parts that differ, Evolve): th
 scripts/audition-styles/  Item 64's audition page (the styles' flavours): songs rolled in the app,
                          cut and rendered by it, the page; levels.py and trim.py, how the
                          flavours' trims were measured and checked
+scripts/audition-chop/   Item 65's audition page (Chop): the app's renders through the picks, the page
+scripts/audition-snare-master/  Item 68's audition page (the Crack, Snap, the master switch): songs
+                         rolled in the app, rendered by it through the picks, the page
 .github/workflows/deploy-studio2.yml  Builds `main` and uploads it to /studio2/ (see Deploy)
 .github/workflows/checks.yml  Type check, unit tests and browser tests (every PR, every deploy)
 src/**/*.test.ts         Unit tests (Vitest; vitest.config.js)

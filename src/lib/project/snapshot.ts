@@ -138,6 +138,9 @@ export type ProjectState = {
 	mixer: { rhythmPedals: Ref<number>; mix: MachineMix };
 	// Chop (the rail's row under the machines, the plan's item 65; src/lib/machines/chop.ts), reactive
 	chop: Chop;
+	// The master switch (src/audio/master.ts, the plan's item 68): on the output, before the
+	// limiter. Not part of a sound (a preset leaves it), so a group of its own, not in `fx`
+	master: { enabled: Ref<boolean> };
 	melody: MelodyUi; // reactive
 	selectedWaveform: Ref<PadWave>;
 	// Resizes every lane's step arrays (and the noise mask) to the step count
@@ -440,6 +443,7 @@ export function buildSnapshot(st: ProjectState) {
 
 		// Chop (item 65): on or off, its Cut, Fill, Every and Depth
 		chop: chopSnapshot(st.chop),
+		master: { enabled: st.master.enabled.value },
 
 		// melodyUi mirrors the Melody Maker panel, which reports every change through events
 		melody: {
@@ -785,6 +789,9 @@ export function applySnapshot(st: ProjectState, s: any) {
 	// Chop (item 65): a project from before has it off (as File → New)
 	if (s.chop && typeof s.chop === 'object') applyChop(st.chop, s.chop);
 	else if (Array.isArray(s.instruments) && s.instruments.length) resetChop(st.chop);
+	// The master switch (item 68): off in a project saved before it, as Chop is
+	if (s.master && typeof s.master === 'object') st.master.enabled.value = s.master.enabled === true;
+	else if (Array.isArray(s.instruments) && s.instruments.length) st.master.enabled.value = false;
 
 	// Patterns A–D (PR 109): a project saved before them has its pattern in A, B–D empty. The
 	// current slot's pattern is the lane's (above), as it always was. A slot saved before slots
@@ -932,6 +939,7 @@ export function resetToFactoryDefaults(st: ProjectState) {
 	st.mixer.rhythmPedals.value = 1;
 	resetMix(st.mixer.mix);
 	resetChop(st.chop);
+	st.master.enabled.value = false;
 
 	selectedWaveform.value = 'sine';
 }

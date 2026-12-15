@@ -640,6 +640,16 @@
 .pv-page.pv-drums .dsl-screen {
     height: 100%;
 }
+// SNAP (item 68) beside the screen, not on it: a finger's cap would cover a third of its height
+.pv-page.pv-drums .dsl-scr {
+    height: 100%;
+    min-height: 0;
+    align-items: center;
+    gap: var(--sp-2);
+}
+.pv-page.pv-drums .dsl-scr .dsl-snap {
+    position: static;
+}
 .pv-page.pv-drums .dsl-mix {
     display: flex !important;
 }
