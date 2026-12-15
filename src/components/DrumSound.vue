@@ -76,8 +76,9 @@
             <div class="ds-shelf-head"><h3 class="pt-title">Sounds</h3><span>Click to hear one. A slot's ◂ ▸ steps through them.</span></div>
             <div class="ds-group">
                 <span class="ds-cap">Kit</span>
-                <!-- A row per kind (KIT_ROWS): kicks, snares, percussion, cymbals -->
-                <div class="ds-chips">
+                <!-- A row per kind (KIT_ROWS): kicks, snares, percussion, cymbals; as many columns as
+                     the longest row (five since item 68's Crack), so each kind stays on one line -->
+                <div class="ds-chips" :style="{ '--kit-cols': KIT_COLS }">
                     <button v-for="c in kitChips" :key="c.ref" type="button" class="ds-chip" :class="{ used: c.used, 'row-start': c.rowStart }" :style="{ '--h': c.hue }"
                         :aria-label="`Hear ${c.name}`" :title="c.used ? `${c.name}: in a slot` : c.name" @click="emit('preview-sound', c.ref)">
                         <svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path :d="c.picture" /></svg>{{ c.name }}</button>
@@ -200,6 +201,7 @@ const pictures = computed(() => props.drums.slots.map((s, k) => picture(datas.va
 // The pictures END
 
 const used = computed(() => new Set(refs.value));
+const KIT_COLS = Math.max(...KIT_ROWS.map((r) => r.ids.length));
 const kitChips = computed(() => KIT_ROWS.flatMap((r) => r.ids.map((id, i) => {
     const ref = kitRef(id);
     return { ref, name: soundName(ref, []), hue: soundHue(ref), used: used.value.has(ref), rowStart: i === 0, picture: picture(props.kit?.[id] ?? null, 0, 1, 60) };
@@ -498,7 +500,7 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
 
 .ds-chips {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--kit-cols, 4), minmax(0, 1fr));
     gap: 6px;
 }
 

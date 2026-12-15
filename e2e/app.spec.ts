@@ -11104,11 +11104,10 @@ test('PR 135: the new kit sounds, Tom and Hat in a fresh kit, the Sub and Dub ki
 	const chipX = async (n: string) => (await page.getByRole('button', { name: `Hear ${n}`, exact: true }).boundingBox())!;
 	for (const first of ['Kick', 'Snare', 'Tom', 'Hat']) expect(Math.abs((await chipX(first)).x - (await chipX('Kick')).x), first).toBeLessThan(1);
 	expect((await chipX('Snare')).y).toBeGreaterThan((await chipX('Round')).y + 10);
-	// The new sounds: Crash and China end the cymbals' row; the snares' row is five since the Crack
-	// (item 68), so the Pang starts a row of its own under the Snare; each plays
-	expect((await chipX('Pang')).y).toBeGreaterThan((await chipX('Snare')).y + 10);
-	expect(Math.abs((await chipX('Pang')).x - (await chipX('Snare')).x)).toBeLessThan(1);
-	expect((await chipX('Pang')).y).toBeLessThan((await chipX('Tom')).y - 10);
+	// The new sounds: the Pang ends the snares' row (five since item 68's Crack: the shelf has a
+	// column for each, so it doesn't wrap), Crash and China the cymbals'; each plays
+	expect(Math.abs((await chipX('Pang')).y - (await chipX('Snare')).y)).toBeLessThan(1);
+	expect((await chipX('Pang')).x).toBeGreaterThan((await chipX('Rim')).x + 10);
 	for (const n of ['Open hat', 'Crash', 'China']) expect(Math.abs((await chipX(n)).y - (await chipX('Hat')).y), n).toBeLessThan(1);
 	for (const n of ['Crash', 'China', 'Pang']) {
 		await page.waitForTimeout(250);

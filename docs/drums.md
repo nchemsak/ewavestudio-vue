@@ -96,8 +96,9 @@ lists the other files.
   captions, then the kept sounds, two columns over the card (the right-hand slots' open leftwards),
   Esc or a click elsewhere closes it. Then the
   **Sounds shelf** beside the pedals: the kit's seventeen, a row per kind (item 29; the snares'
-  row is five since item 68, so the Pang starts a row of its own under the Snare; the snares' four
-  and 15 in 4 × 4 until then, from PR 135; four until that), and the
+  row ends on the Pang), as many columns as the longest row (`KIT_COLS`: five since item 68's
+  Crack, so the snares' five stay on one line and the shelf keeps its height, the Effects card
+  beside it too; 4 × 4 from PR 135, four sounds until then), and the
   kept sounds (up to 8, `KEPT_MAX`, which still fit: the Sound section stays 763 px;
   a ninth drops the oldest that no slot plays), a click to hear one, ✕ to delete a kept one (a
   slot playing it goes back to its own kit sound). A lit sound is in a slot.
