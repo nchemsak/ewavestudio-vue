@@ -128,6 +128,10 @@ docs/checks.md.
   - Before the first local run: `npx playwright install chromium`.
 - **`@playwright/test` stays at 1.63.** Claude's cloud sessions have only its browser (Chromium
   153) and can't download another. It moves with the major upgrades (item 26).
+- **WebKit** (Safari, and every browser on an iPhone or iPad) isn't in the Checks: a stray quote
+  in a template blanked the app on iOS while every Chromium test passed (PR 186). A cloud session
+  can install WebKitGTK: `node scripts/webkit-check.mjs` opens a build in it (docs/checks.md,
+  "WebKit in a cloud session"); run it after a change to a template or to what runs at start.
 - **No linter yet.** ESLint waits for `minimatch` 11 (docs/checks.md).
 - **Adding or upgrading Vitest** crashes npm 10; read docs/checks.md first.
 - **A clean build prints no warnings.** Vite's chunk-size limit is 800 kB on purpose.
@@ -270,7 +274,8 @@ src/assets/fonts/        recursive-casual.woff2, Sunrise's type (docs/convention
 public/                  manifest.json, icons/, images/, preview.jpg (a link's preview picture),
                          fonts/Recursive-OFL.txt (the font's licence)
 scripts/                 render-drum-kit.mjs, drum-recipes.js, render-preview.mjs,
-                         measure-performance.mjs (docs/checks.md), the audition pages
+                         measure-performance.mjs and webkit-check.mjs (docs/checks.md), the
+                         audition pages
 .github/workflows/       checks.yml, deploy-studio2.yml
 src/**/*.test.ts, e2e/app.spec.ts  Unit tests (vitest.config.js), browser tests
                          (playwright.config.ts)

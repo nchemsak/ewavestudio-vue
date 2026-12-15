@@ -78,6 +78,26 @@ after another took 12.3 of the 13.2 minutes (PR 161), and they ran in one job un
   run, so compare two builds measured together: serve the other on another port (`npx vite
   preview --port 4174 --outDir <its dist>`). Item 54's before and after are in its Done row
   (docs/history.md).
+- **WebKit in a cloud session** (PR 186; not one of the Checks): WebKit is the engine of Safari
+  and of every browser on an iPhone or iPad, Chrome included, and it rejects things Chromium
+  lets through. From PR 135 to PR 186 a stray quote in `DrumSequencer.vue`'s template
+  (`v-model:mode="pitchMode"" />`) made an attribute named `"`. Vue sets attributes with
+  `setAttribute()`, WebKit throws on a name that isn't an XML name, and the first render
+  stopped: on iPhones and iPads the page showed only its background colour, while every browser
+  test (Chromium) passed. Two guards since:
+  - `src/templates.test.ts` (a unit test, in the Checks) parses every `.vue` file and fails on an
+    attribute name WebKit won't take, with the file and line.
+  - `scripts/webkit-check.mjs` opens a build in real WebKit: WebKitGTK's MiniBrowser over
+    WebDriver, which a cloud session can install from Ubuntu's mirrors (`sudo apt-get install
+    -y webkit2gtk-driver xvfb`; WebKitGTK 2.52 in December 2026).
+    Against a build served at :4173 (`npm run build`, `npm run preview`, then `node
+    scripts/webkit-check.mjs` in another terminal; under a minute), the Full view and the Simple
+    view each open as a first visit, roll a song, play and stop, with no errors in the console;
+    `--shots=<folder>` keeps a screenshot of each. It has no touch screen, so phone mode isn't
+    seen. Run it after a change to a template's markup or to what runs as the app starts, and
+    for anything an iPhone or iPad does differently. Its output names the error, which a real
+    device hides. On a device, Chrome's `chrome://inspect` (Start logging, then open the app in
+    another tab) shows the console too.
 - **No linter yet.** Current ESLint and typescript-eslint releases depend on `minimatch` 10,
   which has a moderate advisory (GHSA-g3hv-75wg-m249) that only `minimatch` 11 fixes. Adding
   them now would make `npm install` report 14 vulnerabilities. Add ESLint once they move to
@@ -105,9 +125,11 @@ modules (`@use "sass:color"` and `color.mix()`, `map.get()`), not the global fun
 
 ## Cross-browser checklist
 
-(Item 56.) The browser tests run in Chromium only; Claude's cloud sessions have no other
-browser and no device, so this list is the maintainer's, by hand, before the launch and after a
-change that touches sound, saving, installing or the layout. About ten minutes a browser. Note
+(Item 56.) The browser tests run in Chromium only. Claude's cloud sessions have no device, and
+no other browser but WebKitGTK (see "WebKit in a cloud session": it shows whether the app
+starts and plays in WebKit, not how it sounds or feels on a device), so this list is the
+maintainer's, by hand, before the launch and after a change that touches sound, saving,
+installing or the layout. About ten minutes a browser. Note
 what failed (a screenshot, the browser's version) in a PR or an issue; a fix gets a browser test
 where Chromium can show it.
 
@@ -147,6 +169,7 @@ changes):
 | Safari on a Mac | Safari's File → Add to Dock (Safari 17+) | none | audio starting on the first tap, the rail's scope, downloads |
 | Safari on an iPad | Share → Add to Home Screen | none | the Play view at both orientations, the silent switch, a keyboard attached |
 | Safari on an iPhone | Share → Add to Home Screen | none | phone mode at 568 × 320 to 844 × 390 with nothing scrolling, the silent switch |
+| Chrome on an iPhone or iPad | Share → Add to Home Screen | none | WebKit underneath, as Safari (Chrome on iOS doesn't use Chromium's engine), so as Safari's rows; a blank page is a WebKit error, which `chrome://inspect` shows (see "WebKit in a cloud session") |
 | Chrome on Android | File → Install app…, or the browser's menu | yes (with a USB controller) | phone mode, the back gesture, audio after the screen locks |
 
 Last run: not yet (the maintainer's, before the launch).

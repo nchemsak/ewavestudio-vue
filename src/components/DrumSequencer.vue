@@ -637,7 +637,7 @@
 
 					<div class="module pitch-env">
 						<PitchEnvModule :enabled="pitchEnvEnabled" v-model:semitones="pitchEnvSemitones"
-							v-model:decayMs="pitchEnvDecayMs" v-model:mode="pitchMode"" />
+							v-model:decayMs="pitchEnvDecayMs" v-model:mode="pitchMode" />
 					</div>
 
 					<div class="module filter">
