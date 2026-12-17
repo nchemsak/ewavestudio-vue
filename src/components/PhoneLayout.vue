@@ -317,17 +317,21 @@
 				<span :title="ctx.swing === TRIPLET_SWING ? 'Triplet swing' : undefined"><b>{{ Math.round(ctx.swing * 100) }}%</b><small>Swing</small></span>
 				<button type="button" aria-label="More swing" @click="ctx.swing = nextStop(ctx.swing, SWING_STOPS, 1)">+</button>
 			</div>
-			<div class="pv-slots" role="radiogroup" aria-label="Pattern">
+			<div class="pv-slots" :class="mock70 ? `m70 m70-${mock70}` : undefined" role="radiogroup" aria-label="Pattern">
 				<span class="pv-cap">Pattern</span>
-				<button v-for="(n, i) in ctx.slotNames" :key="n" type="button" role="radio" class="pv-slot"
-					:class="{ on: ctx.currentSlot === i, queued: ctx.queuedSlot === i }" :aria-checked="ctx.currentSlot === i ? 'true' : 'false'"
-					:aria-label="`Pattern ${n}`" @click="ctx.chooseSlot(i)">{{ n }}</button>
+				<button v-for="(n, i) in slotKeys" :key="n" type="button" role="radio" class="pv-slot"
+					:class="{ on: ctx.currentSlot === i, queued: ctx.queuedSlot === i, empty: mock70 && i === 5 }" :aria-checked="ctx.currentSlot === i ? 'true' : 'false'"
+					:style="mock70 ? slotStyle(i) : undefined"
+					:aria-label="`Pattern ${n}`" @click="i < ctx.slotNames.length && ctx.chooseSlot(i)">{{ n }}</button>
 			</div>
 			<!-- The song (item 53): the chain's 16 cells in two rows, each with its ×N above ×1, and
 				 under Song the song's bar of its bars while it plays (else its length) -->
-			<div class="pv-chain" :class="{ off: !ctx.chainOn }" role="img" :aria-label="chainLabel">
+			<div class="pv-chain" :class="[{ off: !ctx.chainOn && !mock70 }, mock70 ? `m70 m70-${mock70}` : '']" role="img" :aria-label="chainLabel">
 				<span class="pv-cap" aria-hidden="true">Song<small v-if="songBarsNow">{{ songBarsNow }}</small></span>
-				<div class="pv-cells">
+				<div v-if="mock70" class="pv-cells">
+					<i v-for="(c, i) in MOCK_CHAIN" :key="i" aria-hidden="true" :class="{ now: i === MOCK_PLAYING, filled: c != null }" :style="slotStyle(c)">{{ c == null ? '' : MOCK_NAMES[c] }}<sub v-if="c != null && MOCK_REPEATS[i] > 1">×{{ MOCK_REPEATS[i] }}</sub></i>
+				</div>
+				<div v-else class="pv-cells">
 					<i v-for="(c, i) in ctx.chain" :key="i" aria-hidden="true" :class="{ now: i === ctx.chainPlaying, filled: c != null }">{{ c == null ? '' : ctx.slotNames[c] }}<sub v-if="c != null && (ctx.chainRepeats[i] ?? 1) > 1">×{{ ctx.chainRepeats[i] }}</sub></i>
 				</div>
 			</div>
@@ -479,6 +483,8 @@ import StepStrips, { type StripRow } from './StepStrips.vue';
 import MachinePicture from './MachinePicture.vue';
 import { bassPlan } from '../audio/bass';
 import { toggleBassFlag } from '../lib/machines/bass';
+import { mock70, slotStyle, MOCK_NAMES, MOCK_CHAIN, MOCK_REPEATS, MOCK_PLAYING } from '../lib/patterns/mock70';
+const slotKeys = computed<readonly string[]>(() => (mock70 ? MOCK_NAMES : ctx.slotNames));
 
 // play: the Play view (usePlayView.ts), else phone mode
 const props = defineProps<{ ctx: any; play?: boolean }>();
@@ -2562,4 +2568,32 @@ function hzText(hz: number) {
 	.pv .pl-play.has-waves .pl-macros { display: none; }
 }
 
+/* MOCK70 START: item 70's mockups, six keys A–F, a colour each */
+.m70 .pv-slot,
+.m70 .pv-cells i { --slot: var(--slot-dk); --ink-on: #1a1030; }
+.theme-sunrise .m70 .pv-slot,
+.theme-sunrise .m70 .pv-cells i { --slot: var(--slot-lt); }
+/* Six keys where four were: narrower (still a finger's height), the caption gone sooner */
+.pv-slots.m70 .pv-slot { width: 36px; }
+@container pv-foot (max-width: 1160px) {
+	.pv-slots.m70 .pv-cap { display: none; }
+}
+/* A: coloured letters (the key showing as now) */
+.m70-a .pv-slot,
+.m70-a.pv-chain .pv-cells i { color: var(--slot); }
+.m70-a .pv-slot.empty { color: color-mix(in oklch, var(--slot), transparent 55%); }
+.m70-a.pv-chain .pv-cells i.now { background: var(--c-led-soft); box-shadow: inset 0 0 0 2px var(--c-led); color: var(--slot); }
+/* B: lit keys: a wash of each colour, the key showing lit, its letter dark; the cells the same */
+.m70-b .pv-slot { background: color-mix(in oklch, var(--slot-dk) 32%, var(--c-key)); }
+.m70-b .pv-slot.empty { background: color-mix(in oklch, var(--slot-dk) 10%, var(--c-key)); color: color-mix(in oklch, var(--c-text), transparent 45%); }
+.m70-b .pv-slot.on { background: var(--slot-dk); color: var(--ink-on); box-shadow: var(--e-1), 0 0 12px color-mix(in oklch, var(--slot-dk), transparent 45%); }
+.m70-b.pv-chain .pv-cells i.filled { background: color-mix(in oklch, var(--slot-dk) 32%, transparent); }
+.m70-b.pv-chain .pv-cells i.now { background: var(--slot-dk); color: var(--ink-on); box-shadow: inset 0 0 0 2px var(--c-led); }
+/* C: a band of colour along each key's top and each cell's */
+.m70-c .pv-slot { box-shadow: inset 0 4px 0 var(--slot), var(--e-1); }
+.m70-c .pv-slot.empty { box-shadow: inset 0 4px 0 color-mix(in oklch, var(--slot), transparent 70%), var(--e-1); }
+.m70-c .pv-slot.on { box-shadow: inset 0 4px 0 var(--slot), inset 0 0 0 2px var(--c-led); }
+.m70-c.pv-chain .pv-cells i.filled { box-shadow: inset 0 3px 0 var(--slot); }
+.m70-c.pv-chain .pv-cells i.now { box-shadow: inset 0 3px 0 var(--slot); }
+/* MOCK70 END */
 </style>

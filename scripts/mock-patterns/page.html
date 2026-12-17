@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patterns E and F: pick a look</title>
+<meta name="claude:search" content="Mockups for a music app's pattern keys: six patterns, A to F, each with a colour of its own on its key, in the song's cells and on the display. Three looks photographed at five screen widths, on tablets, and as colour-blind eyes see them, to pick one.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL@0,400..800,1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#170b2a;--band:#241142;--card:#1e0f36;--ink:#f1ebff;--muted:#b9acd6;--line:#3a2560;--acc:#7dffb0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Recursive,system-ui,sans-serif;font-variation-settings:"CASL" 1;overflow-x:clip}
+img{display:block;max-width:100%;height:auto;border-radius:8px}
+header{background:var(--band);padding:40px 16px 28px;border-bottom:1px solid var(--line)}
+.w{max-width:1240px;margin:0 auto;padding:0 16px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px;font-weight:800}
+h2{font-size:30px;line-height:1.1;margin:0 0 6px;font-weight:800}
+h3{font-size:17px;margin:26px 0 10px;font-weight:700}
+p{max-width:70ch;margin:0 0 10px}
+.lead{font-size:18px;color:var(--ink)}
+.sw{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 4px}
+.sw span{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:10px;font-weight:800;font-size:20px;color:#160a26}
+nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700}
+nav a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+section{padding:40px 0;border-bottom:1px solid var(--line)}
+.tag{display:inline-block;margin-left:8px;color:var(--acc);font-size:16px;font-weight:700}
+.g{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start}
+.g2{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));align-items:start}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+figcaption{font-size:14px;color:var(--muted);margin-top:8px}
+.pick{background:var(--band);padding:36px 0 56px}
+.pick ol{padding-left:1.3em;max-width:70ch}
+.pick li{margin-bottom:10px}
+small{color:var(--muted)}
+</style>
+</head>
+<body>
+<header><div class="w">
+<h1>Patterns E and F: pick a look</h1>
+<p class="lead">Six patterns, A to F, each with a colour of its own: on its key, in the song's cells and on the display. The letters always stay, so colour is never the only clue.</p>
+<p>These are pictures of the app with a made-up song: E is the intro, F is still empty, and C is playing.</p>
+<div class="sw" aria-label="The six colours">
+<span style="background:oklch(.72 .17 30)">A</span><span style="background:oklch(.84 .15 78)">B</span><span style="background:oklch(.87 .18 130)">C</span><span style="background:oklch(.80 .12 200)">D</span><span style="background:oklch(.68 .16 270)">E</span><span style="background:oklch(.74 .17 322)">F</span>
+</div>
+<small>The colours can change. They are spread round the wheel and kept at different lightness, so they still differ for colour-blind eyes.</small>
+<nav><a href="#a">A: coloured letters</a><a href="#b">B: lit keys</a><a href="#c">C: colour lights</a><a href="#pick">What I need from you</a></nav>
+</div></header>
+<main id="main"></main>
+<div class="pick" id="pick"><div class="w">
+<h2>What I need from you</h2>
+<ol>
+<li><b>Which look: A, B or C?</b> Mixing is fine, for example B's keys with C's display.</li>
+<li><b>Are the colours all right?</b> Any one can change.</li>
+</ol>
+<p>What's the same in all three: six keys fit at every width without the rail or the transport growing. The keys get narrower (at 820 px wide they are 19 px; in the Simple view 36 px instead of 44, still a finger's height). Keys E and F in these pictures do nothing yet.</p>
+</div></div>
+<script>
+{
+const O=[
+ {id:'a',name:'A: coloured letters',tag:'the quietest',
+  text:"Each letter in its pattern's colour, on the keys and in the song's cells. The key showing is down with its light on, as today. The display says which pattern is playing after Bar (“BAR · C”)."},
+ {id:'b',name:'B: lit keys',tag:'the boldest',
+  text:"Each key and cell filled with its colour. The key showing is lit all over, like a pad on a controller, and so is the cell playing. The display shows the whole song as a strip of colours along its foot, with a mark where it is."},
+ {id:'c',name:'C: colour lights',tag:'in between',
+  text:"A small light in each pattern's colour along the top of its key and of each cell (dark while the pattern is empty). The keys stay as they are. The display has A to F printed in its glass, the one playing lit in its colour."}];
+const fig=(src,cap)=>`<figure><img src="img/${src}.webp" alt="${cap}" loading="lazy"><figcaption>${cap}</figcaption></figure>`;
+document.getElementById('main').innerHTML=O.map(o=>`<section id="${o.id}"><div class="w">
+<h2>${o.name}<span class="tag">${o.tag}</span></h2><p>${o.text}</p>
+${fig(o.id+'-top-1600','The Full view at 1600 px')}
+<h3>The display</h3><div class="g2">${fig(o.id+'-sd-1600','At 1600 px')}${fig(o.id+'-sd-820','At 820 px')}</div>
+<h3>The keys and the song at each width</h3><div class="g">${fig(o.id+'-pat-1600','1600 px (1280 is the same)')}${fig(o.id+'-pat-1024','1024 px')}${fig(o.id+'-pat-820','820 px, the tightest')}${fig(o.id+'-pat-390','390 px')}</div>
+<h3>The Simple view on a tablet</h3><div class="g2">${fig(o.id+'-pv-sunrise-1080x740','Sunrise, 1080 × 740')}${fig(o.id+'-pv-synthwave-1080x740','Synthwave, 1080 × 740')}${fig(o.id+'-pv-sunrise-1180x820','Sunrise, 1180 × 820')}${fig(o.id+'-pv-sunrise-810x1080','Sunrise, upright, 810 × 1080')}</div>
+<h3>As colour-blind eyes see it</h3><div class="g">${fig(o.id+'-cb-deuteranopia-rail','Deuteranopia (green-blind, the most common)')}${fig(o.id+'-cb-protanopia-rail','Protanopia (red-blind)')}${fig(o.id+'-cb-tritanopia-rail','Tritanopia (blue-blind)')}</div>
+<div class="g2" style="margin-top:14px">${fig(o.id+'-cb-deuteranopia-pv','The Simple view, deuteranopia')}${fig(o.id+'-cb-tritanopia-pv','The Simple view, tritanopia')}</div>
+</div></section>`).join('');
+}
+</script>
+</body>
+</html>
