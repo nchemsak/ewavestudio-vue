@@ -76,7 +76,14 @@ docs/") lists the other files.
   it on (see "The Song dice"). The phone's and the Play view's Bars sheet: 4 | 8 | A–D. A
   browser test: the bars named A–D, saved, the export's MIDI notes (Am held through A×2's two
   bars, then G: six notes, nine without it), live (Am through A's two bars, then G), 4 bars
-  again.
+  again. **An exported song past 8 bars** (PR 187): those bar rows are one per bar of the chain,
+  but `heldInBar()` and the Strike and Lift lists (`barOf()`) folded every list to Drift's 8
+  bars, so an exported song played its first 8 bars' chords over and over, and one that began
+  with 8 bars of a pattern without a chord had no Drift at all (the maintainer heard it missing
+  in item 69's audition; the MIDI file had it too). Now a list longer than 8 repeats at its own
+  length (`barCycle()`); Drift's own 4 or 8 bars are as they were, and live never folded (it
+  asks the slot playing). A unit test and a browser test (A without a chord, A×8 B×2: G from
+  bar 9) fail without it.
 - **Export** (`scheduleStepSequencer.ts`): `state.drift` { voice, level, pedals, length,
   chords, plateHz, loop }; every run of bars one note. In a **seamless loop** (`loop`, Loop in
   the dialog) a plate held in the last bar and the first is carried round: it starts at full
