@@ -3,6 +3,15 @@
 
 <head>
 	<meta charset="UTF-8" />
+	<!-- Opened over plain http (an old link, or the address typed without https), the app moves to
+		 https before anything loads (item 74, note 16): the browser marks an http page "Not
+		 secure", and installing the app and using it offline need https. The real site only:
+		 localhost and the tests stay as they are. -->
+	<script>
+		if (location.protocol === 'http:' && /(^|\.)ephemeralwave\.com$/.test(location.hostname)) {
+			location.replace('https://' + location.host + location.pathname + location.search + location.hash);
+		}
+	</script>
 	<link rel="icon" type="image/png" href="/ephemeral-wave-128.png" sizes="128x128" />
 	<!-- Installing as an app (PWA): the manifest, and the icon for an iPhone's home screen. The
 		 service worker is build-plugins/serviceWorker.js, registered by src/composables/usePwa.ts -->

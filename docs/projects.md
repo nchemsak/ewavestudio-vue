@@ -63,6 +63,39 @@ notes, and docs/") lists the other files.
   600 ms (a "menu aim", as Amazon's menus do). Until then a mouse moved down and right from
   Open crossed Save as… on the way and closed the list. A move anywhere else closes it at
   once. A browser test moves diagonally (open all the way) and straight down (closed).
+  On a computer the list stops at the window's bottom, with its own scroll bar (item 74, note
+  3: a long list ran past it, and the page's scroll bar came and went, shifting the app; its
+  height is set as it opens, `--open-max`). The phone's list has its own, 70% of the screen.
+- **New and a deleted open project start from factory defaults** (item 74, note 26: a delete
+  wiped the next project opened). File → New, deleting the open project and Clear all call
+  `projectStore.newProject(name, data, { reset: true })`, which builds the new project from the
+  factory settings at once (`useProjectSync.ts` gives the store `setResetHook()`: it resets the
+  settings and returns their snapshot). Until then they set a `localStorage` flag,
+  `reset-ui-next`, that a watcher on the project id read; but a delete set it after the new
+  project's id had changed, so the flag waited, across reloads too, and the next project opened
+  (Open, or the next visit) was reset to factory and saved, empty, over itself. The flag is no
+  longer set, and one an older version left is removed at start, unread; a browser test plants
+  one and opens a saved project through it. Shift+New (a copy) keeps the settings, as before.
+- **Asking before work is lost** (item 74): with unsaved changes (the dot), File → New, Open (of
+  another project, or of the open one, "Go back to “Name” as it was last saved") and Import file
+  ask first ("“Name” has changes that aren't saved. Open “Other” anyway?"; `keepWork()` in
+  `ProjectControls.vue`), as a share link pasted into an open page does. A new project that
+  nothing has been done to asks nothing. The browser tests' `chooseFromFileMenu` says yes to
+  these unless a test listens for the question itself.
+- **Undo a delete** (item 74): a delete (the 🗑 in Open's list, or the phone menu's) shows
+  "Deleted “Name”" with **Undo** at the bottom for 8 seconds (`UNDO_DELETE_MS`); Undo puts the
+  project's record back as it was (`getProjectRecord()` before the delete, `restoreProject()`
+  after, in `src/lib/storage/projects.ts`) and opens it again if it was the open one. Clear all
+  has no Undo: it asks first, and Back up is there.
+- **File → Back up all projects** (item 74; the phone menu's, above Clear all saves): one zip of
+  every named project, one `.json` each, as File → Export file makes it (so each one imports
+  back on its own), named after the project (two of one name get " (2)"); the zip is
+  "Ephemeral Wave projects YYYY-MM-DD.zip" (`src/lib/storage/backup.ts`, unit-tested, and
+  `zipFiles()` from the export's zip). Nothing saved: it says so. Counted: `project/backup`.
+- The project name box is at most as wide as the room between Undo/Redo and Save (at 820 px it
+  ran over Redo), and its text is 16 px on a touch screen, where iOS zooms the page in when a
+  box with smaller text takes focus and stays zoomed (item 74, note 12; the Export dialog's note
+  list too).
 - **Share links** (PR 84; `src/lib/storage/share.ts`, unit-tested): File → **Share link…**
   packs the project as it is now (unsaved changes included) into the link's fragment,
   `/studio2/#p=<code>`, which is never sent to the server, so it works on static hosting. The
@@ -102,8 +135,9 @@ notes, and docs/") lists the other files.
   tests set `visited` before every page loads, so they start from empty pads; one test opens a
   context of its own for the first visit.
 - `localStorage` keys (all prefixed): `lastProjectId` (reopened on load), `visited` (the app
-  has been opened in this browser: no starter beat), `reset-ui-next`
-  (one-shot flag that ProjectControls sets to reset the UI on New Project), `seqOpen`, `ui-theme`,
+  has been opened in this browser: no starter beat), `reset-ui-next` (no longer set since item
+  74, and removed at start: see "New and a deleted open project start from factory defaults"
+  above), `seqOpen`, `ui-theme`,
   `midi-map` (MIDI learn's links, see "MIDI learn"), `mm-generated` (Generate has been
   pressed: no more hint, see "Melody Maker"), `scope-mode` (the rail's scope: `wave` or `xy`),
   `last-visit` (the day of the last visit, a day number, for the counter's returns; never sent:

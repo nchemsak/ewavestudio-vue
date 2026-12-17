@@ -23,7 +23,8 @@
                             :aria-expanded="openList === k" :title="`Slot ${k + 1} plays ${names[k]}: click for the list`"
                             @click.stop="openList = openList === k ? null : k">{{ names[k] }}<span class="dsl-caret" aria-hidden="true">▾</span></button>
                         <button type="button" class="dsl-arr" :aria-label="`Slot ${k + 1}: next sound`" @click="step(k, 1)">▸</button>
-                        <div v-if="openList === k" class="dsl-list" :class="{ right: k >= 2 }" role="listbox" :aria-label="`Slot ${k + 1} sound`" @click.stop>
+                        <div v-if="openList === k" :ref="(el) => { listEl = el as HTMLElement | null; }" class="dsl-list" :class="{ right: k >= 2, up: listUp }" :style="listMax ? { maxHeight: `${listMax}px` } : undefined"
+                            role="listbox" :aria-label="`Slot ${k + 1} sound`" @click.stop>
                             <template v-for="g in listGroups" :key="g.kind">
                                 <span class="dsl-kind" aria-hidden="true">{{ g.kind }}</span>
                                 <button v-for="c in g.items" :key="c.ref" type="button" role="option" class="dsl-opt"
@@ -103,7 +104,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Knob from './Knob.vue';
 import PillSwitch from './PillSwitch.vue';
 import { count } from '../lib/analytics';
@@ -160,6 +161,32 @@ function choose(k: number, sound: string) {
     setSound(k, sound);
     openList.value = null;
 }
+// Upwards where below it would be cut off, by the window or a card or page that clips, and no
+// taller than the room on its side (item 74, note 13: the 4th slot's list on an iPad ran 39 px
+// past the frame's bottom)
+const listEl = ref<HTMLElement | null>(null);
+const listUp = ref(false);
+const listMax = ref(0);
+watch(openList, (k) => {
+    listUp.value = false;
+    listMax.value = 0;
+    if (k == null) return;
+    nextTick(() => {
+        const el = listEl.value, anchor = el?.parentElement;
+        if (!el || !anchor) return;
+        let top = 0, bottom = window.innerHeight;
+        for (let p = anchor.parentElement; p; p = p.parentElement) {
+            if (getComputedStyle(p).overflowY === 'visible') continue;
+            const r = p.getBoundingClientRect();
+            top = Math.max(top, r.top);
+            bottom = Math.min(bottom, r.bottom);
+        }
+        const a = anchor.getBoundingClientRect(), below = bottom - a.bottom - 8, above = a.top - top - 8;
+        if (el.getBoundingClientRect().bottom <= bottom - 4) return;
+        listUp.value = above > below;
+        listMax.value = Math.max(120, Math.floor(Math.min(260, listUp.value ? above : below)));
+    });
+});
 const closeList = () => { openList.value = null; };
 const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && openList.value != null) openList.value = null; };
 onMounted(() => { document.addEventListener('click', closeList); document.addEventListener('keydown', onKey); });
@@ -324,6 +351,12 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
     border-radius: 8px;
     background: var(--pt-surface-2, #1c1530);
     box-shadow: 0 8px 24px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 255, 255, .08);
+}
+
+/* Upwards where below it would be cut off (the script, item 74) */
+.dsl-list.up {
+    top: auto;
+    bottom: calc(100% + 4px);
 }
 
 /* The right-hand slots' lists open leftwards, so they stay on the screen */

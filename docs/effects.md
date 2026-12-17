@@ -253,7 +253,8 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
   with its LED, as Chain's, where the machines' LED and name are), **Cut** and **Fill** (windows
   in the LCD colours of the headers' preset steppers, each opening a list of its five with a
   word or two on each; ← → on a window steps it, ↑ ↓ move in the list, Esc or a click elsewhere
-  closes it), **Every** (a cap: 1, 2, 4, 8 bars, Shift+click back) and **Depth** (a mini knob,
+  closes it; with Chop off the windows fade, but a list opens solid and on top: item 74, note
+  6b, as it faded with its window it was see-through and under the things nearby), **Every** (a cap: 1, 2, 4, 8 bars, Shift+click back) and **Depth** (a mini knob,
   `chop.depth` "Chop depth", MIDI-learnable: 71 knobs), and **a small screen** under the
   machines' Steps column: the bar, its open parts high and its shut parts as low as Depth
   leaves them, Scatter's repeats as ticks, the fill over the bar's end (a roll's slices, a

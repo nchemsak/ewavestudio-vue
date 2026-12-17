@@ -179,7 +179,7 @@ The settings are refs in `src/components/DrumSequencer.vue`, which groups the sa
   lane (docs/patterns.md).
 
 ```
-index.html               Entry HTML (the build adds the counter's script)
+index.html               Entry HTML (http → https; the build adds the counter's script)
 build-plugins/           Vite plugins, builds only: goatCounter.js; serviceWorker.js writes
                          dist/sw.js from serviceWorkerSource.js (docs/deploy.md)
 src/main.ts, App.vue     createApp + Pinia + the global SCSS; the frame: <DrumSequencer/>,
@@ -220,6 +220,7 @@ src/components/
                          (docs/midi-and-keys.md)
   AboutPanel.vue         The About panel: the "?" key, the ☰ menu's About & help; its
                          feedback address and Ko-fi link in src/lib/about.ts (docs/conventions.md)
+  PerfReadout.vue        The hidden ?perf readout, with src/lib/perf.ts (docs/checks.md)
   PhoneLayout.vue        Phone mode (docs/phone.md), and with `play` the Play view
                          (docs/play-view.md); MachinePicture.vue, its machines' pictures
 src/audio/               The sound, for both engines (docs/engine.md unless named)
@@ -252,7 +253,8 @@ src/lib/                 Pure logic, unit-tested
   styles/                Roll a song's styles: styles.ts (names, loadRecipes), recipes.ts (a
                          chunk of its own), roll.ts (docs/patterns.md, "Styles")
   export/                audio.ts, midi.ts, zip.ts, names.ts (docs/export.md)
-  storage/               IndexedDB (idb), JSON files, namespace.ts (storage names), share.ts
+  storage/               IndexedDB (idb), JSON files, namespace.ts (storage names), share.ts,
+                         backup.ts (File → Back up all projects: docs/projects.md)
   schema/projectSchema.ts  The project file's check and the v1 → v2 migration
   noise/, lfoVisual.ts, lfoPlot.ts, shapeViews.ts, padColour.ts, bassView.ts, driftView.ts,
   tapTempo.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts, random.ts, meter.ts,
@@ -441,6 +443,19 @@ dropped by ear). Item 69 was PR 188 (Roll a song, round 2, picked by ear: each s
 Drift under the others, Repetitive songs for house, techno and trance, the Song dice around the
 pattern showing, a die on its key; intros in other forms wait for item 70).
 
+**After PR 188, the maintainer's 26 notes** ("Please review, make recommendations, and push back
+… bundled … worked into the current Planned work"; Claude's review page "Ephemeral Wave: your
+notes after PR 188", each note checked on the code and the built app, 17 December 2026; their
+numbers are written "note N"). The maintainer's answers: the order below ("The order is good");
+Trap & witch house kept as it is ("one of the better ones"); House, Techno and Trance merged as
+**Club**; moods later (still a Maybe); Undo after a delete and Back up all projects, as Claude
+recommended; note 2's phone a Pixel. Claude's pushback, agreed: Drift's Strike stays (note 7), no
+forced landscape on an iPad (note 9), IDM kept apart from the dance styles (note 23)
+(docs/plan.md, "Decided in the review after PR 188"). Item 74 was PR 189 (the fixes: a delete
+wiping the next project opened, asking before work is lost, Undo, Back up, a phone's screen
+turning off while playing, the layout notes, https, the ?perf readout). Note 18 (an older iPad
+crackling) waits for that readout's numbers (the Maybe "Smooth playback").
+
 Next, in this order:
 
 70. **Patterns E and F, a colour each** (7): six slots, each in a colour of its own on its key,
@@ -452,6 +467,27 @@ Next, in this order:
     in every form may open with an intro there (the main stripped to two or three instruments,
     the drums alone, or instruments coming in one by one), some and not all; the pattern die
     rolls it as the intro.
+75. **Every on the Synth's pads, and Chop in the song** (notes 4 and 6): mockups first. (4)
+    **Every**, the Drums' five (every bar, bar 1 or 2 of every 2, bar 1 or 4 of every 4), in a
+    pad's ⋮ menu, marked on the pad as Drums marks it; both engines, the MIDI file, saving (an
+    older project: every bar). Bass's pads too, Claude's advice (a bass note only on the 4th
+    bar), if the maintainer confirms. (6) **Chop in the song**: A, Chop marks on the chain's
+    cells, Chop playing only in the cells marked (a cell, not a pattern, as a pattern can repeat
+    with Chop and without); B, a Fill "at each change", on the last bar before the chain moves to
+    another pattern and on the song's last. Saved, both engines, the stems still adding up.
+76. **Roll a song, round 3** (notes 21, 23, 25 and 7): an audition page first, picked by ear, as
+    item 64's. Still eleven styles, three new: Ambient; **Synthwave & synth-pop** (the two 80s
+    styles as one); **Club** (House, Techno and Trance as one: Deep, Acid, Driving, Hypnotic,
+    Industrial, Uplifting, Progressive); Drum and bass; **Glitch** (IDM with new flavours: it
+    has one left, Warm, so every IDM roll sounds alike, note 21; Hyperpop joins it); Trap & witch
+    house, as it is; Lo-fi hip-hop & trip hop; **Horror** (new: Haunted, Slasher, Dream);
+    **Beach** (new: Ska, Reggae, Dub); **Boss battle** (Video game renamed, its saved id `game`
+    kept: Boss, Chip boss, Final boss; Adventure retires or comes back by ear); **Underwater
+    level** (new: Lagoon, Coral, Deep sea, written fresh, never any game's tune). A saved
+    project's old style ids lead to the new ones. More rhythms, riffs and sounds in every
+    flavour, and what's new used: E as the intro, Every, Chop in the song, Drift's Strike, Snap.
+    After 70 and 75, so it can use them; before the visual rounds, as Roll a song is what a
+    beginner tries first. Moods later.
 71. **The Full view, round 2** (2, 3, 5, 8, 9, 18): mockups first, two or three ways each, at
     the five widths. (2) **Play easy to find** (bigger, a place or a glow of its own, within "one
     accent, one job"). (5) **The instruments as the top-level places they are** (a heading, the
@@ -464,7 +500,13 @@ Next, in this order:
     (9) **Simple | Full one-way easy**: from the Full view, Simple stays in sight (on a computer
     it's the only way to find it); in the Simple view, Full goes into its ☰ menu or the gear, so
     a child on a tablet can't leave it by a stray tap (the maintainer, after PR 183), and back
-    to Simple is always one tap. Not the File menu (it's the project's). Mocked.
+    to Simple is always one tap. Not the File menu (it's the project's). Mocked. From the notes
+    after PR 188: (note 5) a Synth or Bass pad's ⋮ only on hover on a computer, as Drums' (on a
+    touch screen, on lit pads); (note 14) the Sound, Effects and Compose tabs under 1200 px
+    looking like the hardware switches, the picked one lit; (note 15) the top section at 1024 px
+    (an empty band over Volume, Tempo and Swing while the rail is squeezed); (note 24) on a
+    narrow Full view, pads 1–8 with their Accent, Slide and Noise rows, then 9–16 with theirs;
+    (note 22) every mockup also photographed as colour blindness sees it.
 72. **The Simple view, round 2** (6a–6g): mockups first, in Sunrise and a dark theme, at tablet
     sizes. (6a) The ☰ menu: bigger icons, a size cap as the view has, its × where the ☰ was.
     (6b, 6c) Sunrise's contrast: Drift's lit plates, the graphs on Drift's Sound and Mod pages,
@@ -472,15 +514,23 @@ Next, in this order:
     redesigned** for the Simple view: fewer controls on show, the space used. (6d, 6g) **The
     pages' backgrounds**: FX and Key not bare white, and the instrument's colour (Synth blue, Bass
     yellow, Drums salmon, Drift mint) behind its pages, so it's clear whose they are. (6e) What
-    the LFO moves shown moving (its target named, the target's control drawn). (6f) **Shorter
-    drum pads** in Sunrise's look.
+    the LFO moves shown moving (its target named, the target's control drawn). (6f, note 10)
+    **Shorter drum pads** in Sunrise's look (sideways on an iPad each is about 20 × 130 px:
+    eight at a time, or shorter rows). From the notes after PR 188: (note 8) the level strip
+    over Sound, wider for "Drums" than "Synth", gone on a tablet (the cards on the left have the
+    same LED and slider; the phone keeps it); (note 17) **faster tempo and swing**: hold to
+    repeat, speeding up, drag on the number, tap it for common tempos, swing in 5 % steps (phone
+    mode has the same buttons, so it gets them too); (note 19) **pads 1, 5, 9 and 13 stand out**
+    (the first column is the beat: a darker column, a bolder number, or a beat number per row);
+    (note 7) Drift's page without Strike and Oct ↑ (the Full view keeps them); (note 22) photos
+    as colour blindness sees them.
 62. **The phone catches up, and songs in the Play view** (the maintainer's "review the mobile
     version", and 6h): phone mode has no patterns, chain, Song dice, Roll a song or Chop, and
     the Simple view's Song box can't build a chain, nor go back to it once a pattern is picked
     (only the Full view's Chain key can). Audit what else the desktop gained since item 42;
     mockups at the four phone sizes and a tablet's; one PR, as both are `PhoneLayout.vue`.
     Moved here after PR 179 (the maintainer: "skip The phone catches up for now and come back
-    to it later", just before 57).
+    to it later", just before 57). The faster tempo and swing come from item 72 (note 17).
 73. **Pedals and the mix per pattern, if time; else v3** (12, 13b): a pattern can have pedals
     (on or off, and their settings) and a mix (Level, Pedals, FX) of its own, opt-in (the song's
     otherwise), switched at the bar in both engines with the tails carrying on, saved per slot,

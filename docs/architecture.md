@@ -45,7 +45,8 @@ Some files and assets left over from earlier versions are unused (see "Dead code
 ## Architecture
 
 ```
-index.html               Entry HTML (the build adds the counter's script)
+index.html               Entry HTML: the http → https move (item 74, see "Deploy"); the build adds
+                         the counter's script
 build-plugins/goatCounter.js  Vite plugin: GoatCounter's script, in builds only, once its site
                          code is set (docs/conventions.md, "Analytics")
 build-plugins/serviceWorker.js  Vite plugin: writes dist/sw.js (builds only), the service worker
@@ -95,6 +96,9 @@ src/components/
                          About and help and the link home
   AboutPanel.vue         The About panel: what the app is, first steps, keys, privacy, Send
                          feedback and Support (see "The About panel")
+  PerfReadout.vue        The hidden ?perf readout: the scheduler's tick gaps and margin, late
+                         and skipped steps, frames, the audio's latencies (see "The ?perf
+                         readout"; item 74)
   ThemeToggle.vue        The four theme buttons (in the gear, and the ☰ menu's foot)
   MidiToolbar.vue        "MIDI Controller": Enable MIDI button, then the input list and Learn
                          (and the MIDI learn bar, at the bottom of the screen)
@@ -220,6 +224,7 @@ src/lib/about.ts         The About panel's feedback address, Ko-fi link and vers
                          shows once set)
 src/lib/analytics.ts     The counter: count() once a visit, a return's bucket (docs/conventions.md,
                          "Analytics")
+src/lib/perf.ts          The ?perf readout's numbers (pure, unit-tested; see "The ?perf readout")
 src/lib/machines/drums.ts  The Drums machine: its slots, kept sounds, rows, saving, Keep as drum
 src/lib/machines/drumPresets.ts  The Drums machine's kits and patterns, and their dice
 src/lib/machines/drumColours.ts  Each drum sound's colour on the pads' scale
@@ -276,7 +281,8 @@ src/lib/midiLearn.ts     MIDI learn's bookkeeping (pure): the learnable knobs (M
                          which controller knob drives which
 src/lib/storage/         IndexedDB via `idb` (db.ts, projects.ts), JSON import/export,
                          namespace.ts (storage names, one set per site folder), share.ts (share
-                         links, see "Share links")
+                         links, see "Share links"), backup.ts (File → Back up all projects: a zip
+                         of every named project, see "Saving / projects")
 src/lib/schema/projectSchema.ts  Project file check (hand-written, no library) + v1→v2
                          migration (CURRENT_VERSION = 2)
 src/composables/useTheme.ts      synthwave | dark | analog theme, in localStorage

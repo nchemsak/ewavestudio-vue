@@ -78,6 +78,18 @@ after another took 12.3 of the 13.2 minutes (PR 161), and they ran in one job un
   run, so compare two builds measured together: serve the other on another port (`npx vite
   preview --port 4174 --outDir <its dist>`). Item 54's before and after are in its Done row
   (docs/history.md).
+- **The ?perf readout** (item 74, note 18; `src/lib/perf.ts`, unit-tested, and
+  `PerfReadout.vue`): on a real device, where the script above can't go (the maintainer's older
+  iPad, whose sound broke up now and then), open the app as `…/studio2/?perf`. A small box in
+  the bottom-left corner shows, once a second: the sample rate and the audio's latencies
+  (`baseLatency`, `outputLatency`); the longest gap between the scheduler's ticks (25 ms when all
+  is well; past 100 ms, `SCHEDULE_AHEAD_S`, notes come late) and the margin (the least time a step
+  was scheduled before its sound; under 0, late); the longest gap between the screen's frames
+  (the page's own work: the views); and since the page opened, the steps scheduled late and the
+  steps skipped. Numbers past those limits show red. A photo of it while a rolled song plays says
+  whether the scheduler or the audio thread is short of time, and so which change to try (a
+  longer look-ahead, `latencyHint: 'playback'`, fewer views moving). Without `?perf` nothing is
+  measured. A browser test opens it.
 - **WebKit in a cloud session** (PR 186; not one of the Checks): WebKit is the engine of Safari
   and of every browser on an iPhone or iPad, Chrome included, and it rejects things Chromium
   lets through. From PR 135 to PR 186 a stray quote in `DrumSequencer.vue`'s template

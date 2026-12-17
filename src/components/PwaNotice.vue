@@ -39,6 +39,18 @@ const pwa = usePwa()
     font-size: 0.85rem;
 }
 
+/* On a phone showing the desktop view, at the top: the Phone view button has the bottom-right
+   corner (App.vue; item 74, note 1: they overlapped) */
+html.phone-back-on .pwa-notice {
+    top: max(12px, env(safe-area-inset-top, 0px));
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: max-content;
+    z-index: 2600;
+}
+
 .pwa-notice .pt-btn {
     flex: 0 0 auto;
     white-space: nowrap;

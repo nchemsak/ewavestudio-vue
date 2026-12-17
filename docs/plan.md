@@ -93,7 +93,16 @@ Maybe (the maintainer's answer in the review, or earlier; ask before starting on
 - **Word seed:** a word typed seeds both dice, so the same word always gives the same sound and
   pattern; maybe four sliders that steer the roll (dark–bright, soft–hard, sparse–busy,
   dry–wet). (Item 64, Styles for Roll a song, PR 181, left moods for later: the sliders may be
-  them, steering a style's roll.)
+  them, steering a style's roll. Asked again after PR 188, the maintainer's 23b, "moods later":
+  a light version would bend only the scale, tempo, brightness and how busy a roll is, each
+  style offering the moods that suit it, Horror dark, tense or sad, Beach happy or chill.)
+- **Smooth playback** (the maintainer's 18, after PR 188: an older iPad, 2019, an A10 chip,
+  crackled and lagged): a switch, or the same on slow devices by itself, trading a little delay
+  for steadier sound: `latencyHint: 'playback'` (a bigger audio buffer: pads and MIDI keys
+  20–40 ms later, the sequencer's timing as it is), a longer look-ahead (0.2 s: a knob heard a
+  moment later), fewer views drawing while playing, the master switch's worklet out of the path
+  while it's off. It waits for the ?perf readout's numbers from that iPad (item 74: see "The
+  ?perf readout"), which say whether the scheduler or the audio thread is short of time.
 - **Evolve:** at each bar line one small thing changes (a note to its neighbour in the scale, a
   velocity, a hit a step along); Keep writes what's heard into the pattern, Back returns.
   (Item 63, PR 180, did the nearer half: Copy pressed twice is Evolve, a variation written
@@ -201,6 +210,17 @@ heard, and the presets peak well below clipping (0.2–0.5), but measurements se
 browser tests use `__swingOver` to ignore it. Found in PR 90: with the overdrive on, it also
 keeps the export's stems from adding up exactly (see "The tape pedal"); an odd-count curve would
 fix both.
+
+Decided in the review after PR 188 (the maintainer's 26 notes; Claude's pushback, the
+maintainer's answers): **Drift's Strike stays** (the maintainer's 7, "does Drift need it?"): it's
+the only way to start a held chord again, so pulses need it, it's built into the bar lines, and
+no feature is removed before the break; the Simple view leaves it out of Drift's page instead
+(item 72), and Roll a song uses it (item 76). **No forced landscape on an iPad** (9): a phone
+needs it, an iPad works both ways and often stands upright in a case; the zoom after turning it
+was the name box's 15 px text (item 74). **IDM isn't merged with House, Techno and Trance**
+(23): its off-grid beats would make one roll in four undanceable; those three become one style,
+Club, and IDM becomes Glitch, with Hyperpop (item 76). **Trap & witch house stays as it is**
+(the maintainer: one of the best), not folded into Horror. Moods: still a Maybe ("Word seed").
 
 ## On hold
 
