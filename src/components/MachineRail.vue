@@ -126,22 +126,25 @@
         <div class="mr-patterns">
         <div ref="slotsEl" class="mr-slots" role="group" aria-label="Patterns">
             <!-- The caption: Pattern, Copy A to, or for a few seconds what the Song dice made (a
-                 bubble over the row where the caption has no room) -->
-            <span class="mr-cap" :class="{ 'is-song': (!!songNote || !!mockHover) && !copyArmed }" aria-hidden="true">{{ copyArmed ? `${copyEvolve ? 'Evolve' : 'Copy'} ${slots[currentSlot]?.name} to` : mockHover || songNote || 'Pattern' }}</span>
-            <button v-for="(s, i) in slots" :key="s.name" type="button" class="hw-cap hw-cap-sm mr-slot"
-                :class="{ 'hw-down': i === currentSlot, 'is-queued': i === queuedSlot, empty: !s.filled, target: copyArmed && i !== currentSlot, 'mock69-slot': MOCK69 === '2' && i === currentSlot }"
-                :aria-pressed="i === currentSlot ? 'true' : 'false'" :aria-label="`Pattern ${s.name}`" :title="slotTitle(i)"
-                @click="emit('choose-slot', i, $event.shiftKey)">{{ s.name }}<!-- MOCK69 START (item 69's mockup 2: the die on the slot showing's cap) --><span v-if="MOCK69 === '2' && i === currentSlot" class="mock69-capdie"
-                    title="Roll A again, as the song would make it (the intro)" @mouseenter="mockHover = 'Roll A again · intro'" @mouseleave="mockHover = ''" @click.stop="mockRolls++"><DiceFace :size="15" :rolls="mockRolls" :start="3" /></span><!-- MOCK69 END --></button>
+                 bubble over the row where the caption has no room); with the pointer on the
+                 pattern die, what it rolls ("Roll B · breakdown") -->
+            <span class="mr-cap" :class="{ 'is-song': (!!songNote || dieHover) && !copyArmed }" aria-hidden="true">{{ copyArmed ? `${copyEvolve ? 'Evolve' : 'Copy'} ${slots[currentSlot]?.name} to` : dieHover ? `Roll ${slots[currentSlot]?.name} · ${slotPlace}` : songNote || 'Pattern' }}</span>
+            <span v-for="(s, i) in slots" :key="s.name" class="mr-slot-key">
+                <button type="button" class="hw-cap hw-cap-sm mr-slot"
+                    :class="{ 'hw-down': i === currentSlot, 'is-queued': i === queuedSlot, empty: !s.filled, target: copyArmed && i !== currentSlot, 'has-die': i === currentSlot }"
+                    :aria-pressed="i === currentSlot ? 'true' : 'false'" :aria-label="`Pattern ${s.name}`" :title="slotTitle(i)"
+                    @click="emit('choose-slot', i, $event.shiftKey)">{{ s.name }}</button>
+                <!-- The pattern die (item 69, mockup 2 of its round): the slot showing's key carries a
+                     small die; its letter picks it, its die rolls it again for its place in the song -->
+                <button v-if="i === currentSlot" type="button" class="mr-slot-die" :aria-label="`Roll ${s.name} again`"
+                    :title="`Roll ${s.name} again: ${slotPlace} (Ctrl+Z goes back)`"
+                    @mouseenter="dieHover = true" @mouseleave="dieHover = false" @focus="dieHover = true" @blur="dieHover = false"
+                    @click="rollSlot"><DiceFace :size="15" :rolls="slotRolls" :start="3" /></button>
+            </span>
             <!-- Copy; pressed again while down it reads Evolve (item 63): the slot clicked gets a
                  variation; a third press puts it back up. As wide as Evolve always -->
             <button type="button" class="hw-cap hw-cap-sm mr-copy" :class="{ 'hw-down': copyArmed }" :aria-pressed="copyArmed ? 'true' : 'false'"
                 :title="copyTitle" @click="pressCopy">{{ copyArmed && copyEvolve ? 'Evolve' : 'Copy' }}</button>
-            <!-- MOCK69 START (item 69's mockup 1: the pattern die beside the Song dice, a letter on it) -->
-            <button v-if="MOCK69 === '1'" type="button" class="mr-dice mock69-pdie" aria-label="Pattern dice"
-                title="Pattern dice: A rolled again, as the song would make it (the intro)"
-                @mouseenter="mockHover = 'Roll A again · intro'" @mouseleave="mockHover = ''" @click="mockRolls++"><DiceFace :size="20" :rolls="mockRolls" :start="3" /><span class="mock69-letter">{{ slots[currentSlot]?.name }}</span></button>
-            <!-- MOCK69 END -->
             <!-- The Song dice (the plan's item 35): B, C, D and the chain from the pattern showing; the
                  die (item 50, DiceFace.vue) -->
             <button type="button" class="mr-dice" aria-label="Song dice"
@@ -226,6 +229,7 @@ const props = defineProps<{
     chainPlaying: number;       // the cell playing, −1 for none
     songNote?: string;          // what the Song dice made, for a few seconds ("Song: Blues")
     songStatus?: string;        // the same with its chords and chain, for screen readers
+    slotPlace?: string;         // the slot showing's place in the song, which the pattern die rolls (item 69): "breakdown"
 }>();
 const emit = defineEmits<{
     (e: 'toggle-mute', id: string): void;
@@ -241,16 +245,22 @@ const emit = defineEmits<{
     (e: 'toggle-fx', id: string): void;
     (e: 'toggle-solo', id: string): void;
     (e: 'song'): void;
+    (e: 'roll-slot'): void;
 }>();
 
 // The song's length in bars (each filled cell's ×N), under Chain
 const songBars = computed(() => props.chain.reduce((t, c, i) => t + (c == null ? 0 : props.repeats[i] ?? 1), 0));
 
-// MOCK69 START (item 69's mockups of the die for one pattern: ?mock69=1, 2 or 3; 3 is in PatternTools.vue)
-const MOCK69 = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mock69') : null;
-const mockHover = ref('');
-const mockRolls = ref(0);
-// MOCK69 END
+// The pattern die (item 69): its die tumbles on each roll; the pointer (or focus) on it shows what
+// it rolls in the caption
+const slotRolls = ref(0);
+const dieHover = ref(false);
+// (the die moves with the slot showing, so a pointer left on the old one never leaves it)
+watch(() => props.currentSlot, () => { dieHover.value = false; });
+function rollSlot() {
+    slotRolls.value++;
+    emit('roll-slot');
+}
 
 // The Song dice: its die tumbles on each roll
 const songRolls = ref(0);
@@ -779,40 +789,41 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     outline-offset: 2px;
 }
 
-/* MOCK69 START */
-.mock69-pdie {
+/* The pattern die (item 69, mockup 2): the slot showing's key is wider, its die on it, beside the
+   letter. A key of its own, so the die is a button beside the slot's, not in it */
+.mr-slot-key {
     position: relative;
-    margin-left: 2px;
+    display: inline-flex;
+    flex: none;
 }
 
-.mock69-letter {
-    position: absolute;
-    right: -5px;
-    bottom: -5px;
-    min-width: 13px;
-    height: 13px;
-    padding: 0 2px;
-    border-radius: 4px;
-    font: 700 9px/13px Cousine, ui-monospace, monospace;
-    text-align: center;
-    color: var(--hw-led, #7dffb0);
-    background: var(--pt-inset-solid, #1a0f2e);
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
-}
-
-.mr-slot.mock69-slot {
+.mr-slot.has-die {
     min-width: 46px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
+    padding-right: 17px;
 }
 
-.mock69-capdie {
+.mr-slot-die {
+    position: absolute;
+    top: 50%;
+    right: 5px;
     display: inline-flex;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
     cursor: pointer;
+    /* on the key's face, which is down (a small cap's 1 px) */
+    transform: translateY(calc(-50% + 1px));
 }
-/* MOCK69 END */
+
+.mr-slot-die:active {
+    transform: translateY(calc(-50% + 2px));
+}
+
+.mr-slot-die:focus-visible {
+    outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+    outline-offset: 1px;
+}
 
 /* What the Song dice made, in the caption's place */
 .mr-cap.is-song {
@@ -848,9 +859,23 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
         display: none;
     }
 
-    .mr-slot {
+    .mr-slot-key {
         flex: 1 1 0;
         min-width: 0;
+    }
+
+    .mr-slot {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .mr-slot-key:has(.has-die) {
+        flex-grow: 2;
+    }
+
+    .mr-slot.has-die {
+        min-width: 0;
+        padding: 0 19px 0 4px;
     }
 
     .mr-copy {

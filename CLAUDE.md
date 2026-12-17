@@ -62,7 +62,7 @@ They moved there word for word in PR 164; nothing was dropped.
 | docs/bass.md | The Bass machine | Bass |
 | docs/drums.md | The Drums machine; Drum variations; Snap | Drums, the kit |
 | docs/drift.md | The Drift machine | Drift |
-| docs/patterns.md | Patterns A–D; Longer songs; The Song dice; Roll a song; Styles; The transport's display; Sounds and Patterns; Presets (the Sounds box); Tap tempo and Move; Changes at the bar | slots, the chain, presets, dice, Roll a song, styles, Move |
+| docs/patterns.md | Patterns A–D; Longer songs; The Song dice; The pattern die; Roll a song; Styles; The transport's display; Sounds and Patterns; Presets (the Sounds box); Tap tempo and Move; Changes at the bar | slots, the chain, presets, dice, Roll a song, styles, Move |
 | docs/melody-maker.md | Melody Maker | the Melody Maker |
 | docs/midi-and-keys.md | MIDI; MIDI learn; Keyboard shortcuts | MIDI, shortcuts |
 | docs/phone.md | Phone mode | phone mode |
@@ -437,35 +437,21 @@ so it's last, if time; (14) a pattern rolled again keeps the instruments' sounds
 for the whole song. Item 67 was PR 184 (the small fixes: the Keys page, "instrument" on
 screen, the LFO's target Filter on a new project, the style list on top of Pattern Tools). Item
 68 was PR 185 (the Crack, a Snap switch on each Drums slot, MASTER on the Effects card; Shimmer
-dropped by ear).
+dropped by ear). Item 69 was PR 188 (Roll a song, round 2, picked by ear: each style's rows,
+Drift under the others, Repetitive songs for house, techno and trance, the Song dice around the
+pattern showing, a die on its key; intros in other forms wait for item 70).
 
 Next, in this order:
 
-69. **Roll a song, round 2** (4, 13a, 14, 15, 16): an audition page first, mockups for 14's die.
-    - (15) **No style asks for the Synth's Accent, Slide or Noise rows**: with a style picked the
-      Synth's Pattern dice rolls the style's recipe (`styleSynthPattern`), and no recipe has an
-      `X`, a `slide` chance or `noise` (0 rolls of 500 in each of the 28 flavours; with Any
-      style the plain dice accents every roll and slides one in seven), which is why the dice
-      sometimes did and sometimes didn't. Each style gets its own (acid's slides and accents,
-      noise on a breakbeat's backbeat, none in ambient), and every other row a style leaves out
-      is checked: the Synth's repeats, Bass's Tie, Drums' chance, every and ghost, and (13a)
-      Drift's options (Pulse, Strike, Lift, its motion).
-    - (13a) The instruments' balance per style, measured on the stems: Drift under the others.
-    - (16) House, techno and trance repetitive: short cells repeated, one bass line through the
-      song, the parts differing by what plays rather than by new lines, cells ×4 and ×8.
-    - (4) **The Song dice builds around the pattern showing**, not A (the one worked on keeps
-      its place, the others are made from it), and **some rolled songs start with an intro**
-      (the main pattern stripped to two or three instruments, building to the full one, on any
-      slot); not every one (the maintainer, after PR 183): some start full, as songs do.
-    - (14) **A die for one pattern**: its four instruments' patterns (Drift's chord too) rolled
-      again as the Song dice would make it for its place in the song (an intro, a variation, a
-      breakdown, a build), from the style and the main pattern; the others untouched, the sounds
-      kept. Evolve (Copy pressed twice) stays. Where it goes: mockups (Pattern Tools, the slots).
 70. **Patterns E and F, a colour each** (7): six slots, each in a colour of its own on its key,
     its chain cells and the display. Saved as six (an older project's E and F empty); the chain,
     Copy and Evolve, the dice, Roll a song's forms and MIDI take them; the transport card, the
     rail and the Simple view keep their size (mockups at the five widths and tablet sizes).
-    Before the Full view's round, so its mockups have six to place.
+    Before the Full view's round, so its mockups have six to place. **E is the intro slot**
+    (item 69's audition, the maintainer's "Intros: A + B + C", "Intro slot: wait"): rolled songs
+    in every form may open with an intro there (the main stripped to two or three instruments,
+    the drums alone, or instruments coming in one by one), some and not all; the pattern die
+    rolls it as the intro.
 71. **The Full view, round 2** (2, 3, 5, 8, 9, 18): mockups first, two or three ways each, at
     the five widths. (2) **Play easy to find** (bigger, a place or a glow of its own, within "one
     accent, one job"). (5) **The instruments as the top-level places they are** (a heading, the

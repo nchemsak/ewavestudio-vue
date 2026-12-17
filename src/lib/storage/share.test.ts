@@ -40,9 +40,10 @@ describe('share links', () => {
         const busyCode = await encodeShare(buildSharePayload('Busy', buildSnapshot(busy)));
         // About 1.2 and 1.3 kB when written; the busy one about 2.6 kB since item 34, every
         // Drums step's variations set (a factory project's link didn't grow: an unused
-        // variation isn't saved)
+        // variation isn't saved), 2.9 kB by item 68, and 3.1 kB with each slot's place in a
+        // rolled song (item 69; saved only once a song is rolled, as the variations)
         expect(code.length).toBeLessThan(2000);
-        expect(busyCode.length).toBeLessThan(3000);
+        expect(busyCode.length).toBeLessThan(3300);
     });
 
     it('shares "Untitled" as no name, so the recipient\'s Save asks for one', async () => {

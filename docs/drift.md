@@ -73,7 +73,8 @@ docs/") lists the other files.
   (`driftFollowed`), so the bar playing and an edit while playing use it. The export plays each
   bar's slot's chord (`driftExport()`'s `barSlots`: the chain's bars, or the slot showing for a
   pattern, one bar of it), so the runs of one chord are one note there too. The Song dice turns
-  it on (see "The Song dice"). The phone's and the Play view's Bars sheet: 4 | 8 | A–D. A
+  it on (see "The Song dice"); a Repetitive song's groove (item 69) is a bar with no chord, Drift
+  sitting out, and the pattern die sets the bar of the slot it rolls (see "The pattern die"). The phone's and the Play view's Bars sheet: 4 | 8 | A–D. A
   browser test: the bars named A–D, saved, the export's MIDI notes (Am held through A×2's two
   bars, then G: six notes, nine without it), live (Am through A's two bars, then G), 4 bars
   again. **An exported song past 8 bars** (PR 187): those bar rows are one per bar of the chain,

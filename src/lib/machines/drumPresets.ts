@@ -5,7 +5,7 @@
 // else (not the mutes, not the kept sounds); a pattern sets the four rows only. Pure (no Vue),
 // unit-tested.
 
-import { DRUM_RANGES, DRUM_SLOTS, FACTORY_KIT, drumRow, hasVariation, type DrumEvery, type DrumRow, type KitId } from '../../audio/drums';
+import { DRUM_RANGES, DRUM_SLOTS, FACTORY_KIT, clampChance, drumRow, hasVariation, type DrumEvery, type DrumRow, type KitId } from '../../audio/drums';
 import type { DrumSlot } from './drums';
 import { bassPlan, type BassPattern } from '../../audio/bass';
 
@@ -46,7 +46,7 @@ export function drumKitKey(slots: (Pick<DrumSlot, 'sound' | 'tune' | 'decay' | '
 // dice use them; item 34 made them): repeats (a roll of 2 or 3 hits in the step), a ghost (soft,
 // half the bars), which bars (a snare roll ending the 4th bar of 4, a crash on the 1st). Never a
 // Chance: a random pattern with random hits on top doesn't loop as it was heard.
-export type DrumHitExtra = { repeats?: number; ghost?: boolean; every?: DrumEvery };
+export type DrumHitExtra = { repeats?: number; ghost?: boolean; every?: DrumEvery; chance?: number }; // chance: % of bars (item 69)
 export type DrumHit = [number, number] | [number, number, DrumHitExtra];
 // A pattern: per row, its hits
 export type DrumPatternPreset = { id: string; label: string; description: string; rows: DrumHit[][] };
@@ -133,6 +133,7 @@ export function drumRowsFrom(rows: DrumHit[][], n = 16): DrumRow[] {
 			if (extra.repeats) row.repeats[i] = Math.max(1, Math.min(4, Math.round(extra.repeats)));
 			if (extra.ghost) row.ghosts[i] = true;
 			if (extra.every) row.every[i] = extra.every;
+			if (extra.chance != null) row.chances[i] = clampChance(extra.chance);
 		}
 		return row;
 	});

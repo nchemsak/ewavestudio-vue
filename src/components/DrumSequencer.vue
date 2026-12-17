@@ -357,7 +357,8 @@
 				@choose-slot="chooseSlot"
 				:chain="chain" :repeats="chainRepeats" :chainOn="chainOn" :chainUsable="chainUsable" :chainPlaying="chainPlaying"
 				@chain-cell="setChainCell" @chain-repeat="setChainRepeat" @toggle-chain="toggleChain"
-				:songNote="songNote" :songStatus="songStatus" @song="rollSongDice">
+				:songNote="songNote" :songStatus="songStatus" @song="rollSongDice"
+				:slotPlace="slotPlaceNow" @roll-slot="rollSlotDie">
 				<!-- Chop (the plan's item 65): a row of its own under the machines -->
 				<template #chop>
 					<ChopRow :chop="chop" :playing="isPlaying" :step="currentStep" :bar="playBar" :tempo="tempo" :swing="swing"
@@ -905,7 +906,7 @@ import DriftPads from './DriftPads.vue';
 import DriftSound from './DriftSound.vue';
 import DriftSoundPage from './DriftSoundPage.vue';
 import { motionLoopBars } from '../audio/driftMotion';
-import { createDrift, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
+import { createDrift, DRIFT_LEVEL_DEFAULT, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
 import { anySolo, createMix, dry, heard, type MachineId } from '../lib/machines/mix';
 import { chopActive, createChop } from '../lib/machines/chop';
 import { railBarDots } from '../lib/driftView';
@@ -937,11 +938,11 @@ import { moveList, moveLinks, MOVED_LANE_FIELDS, LINKED_LANE_FIELDS, type MoveKi
 import { bassOf, drumRowsOf, emptyBass, loadBassIntoLane } from '../lib/patterns/slots';
 import { bassDefaultHz } from '../lib/project/snapshot';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../audio/bass';
-import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, cycleCell, cycleRepeat, driftPulseOf, emptyChain, emptyRepeats, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainPos, rhythmOf, setSlotPulse, slotFromLane, slotHasSteps, SLOT_NAMES, type Chain, type DriftPulse, type Slots } from '../lib/patterns/slots';
+import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, cycleCell, cycleRepeat, driftPulseOf, emptyChain, emptyRepeats, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainPos, rhythmOf, setSlotPulse, slotFromLane, slotHasSteps, SLOT_NAMES, type Chain, type DriftPulse, type PatternSlot, type Slots } from '../lib/patterns/slots';
 import { addTap, tapBpm } from '../lib/tapTempo';
 import { padHue, spectrumColour, spectrumHue } from '../lib/padColour';
 import { randomPattern } from '../lib/patterns/random';
-import { drumKind, drumRoles, evolveKey, makeSong, rollSong, songDriftFollow, songNames } from '../lib/patterns/song';
+import { drumKind, drumRoles, evolveKey, makeSong, partPlates, placeName, placeSong, remakePart, rollSong, slotParts, songDriftFollow, songNames, songSlot, type SlotPart, type SongContext } from '../lib/patterns/song';
 import { ANY_STYLE, loadedRecipes, loadRecipes, styleById } from '../lib/styles/styles';
 import type { StylePart, StyleRecipe } from '../lib/styles/recipes';
 import { evolveSlot } from '../lib/patterns/parts';
@@ -2073,6 +2074,9 @@ const chainRepeats = ref<number[]>(emptyRepeats());
 // rolled in it ('' for none)
 const songStyle = ref(ANY_STYLE);
 const styleFlavor = ref('');
+// Each slot's place in the song the Song dice last made (saved, item 69): the part it was made
+// as, or null, which the pattern die rolls it again for
+const songParts = ref<(SlotPart | null)[]>([null, null, null, null]);
 const steps = computed<boolean[]>({
 	get: () => synthInstrument.value?.steps ?? [],
 	set: v => { if (synthInstrument.value) synthInstrument.value.steps = v; }
@@ -2744,7 +2748,7 @@ const projectState: ProjectState = {
 	mixer: { rhythmPedals, mix: machineMix },
 	chop,
 	master: { enabled: masterEnabled },
-	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor },
+	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor, songParts },
 	melody: melodyUi,
 	selectedWaveform,
 	setStepLength,
@@ -3575,20 +3579,25 @@ function switchToSlot(to: number) {
 	if (!lane || to === currentSlot.value) return;
 	const slots = [...patternSlots.value];
 	slots[currentSlot.value] = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
-	// The slot's own waves and noise mask too (the plan's item 13); a slot never used: every pad
-	// on the main wave, with noise
-	const mask = loadIntoLane(lane, slots[to], stepLength.value, laneHz(), selectedWaveform.value);
-	noiseMask.value = mask ?? Array(stepLength.value).fill(true);
-	loadBassIntoLane(bassLane, slots[to], stepLength.value, bassHz());
-	drums.rows = drumRowsOf(slots[to], stepLength.value);
-	// Drift's Pulse (the plan's item 40); a slot never used: Off, the Depth knob left where it is
-	Object.assign(drift, driftPulseOf(slots[to], drift.pulseDepth));
+	loadSlot(lane, slots[to]);
 	patternSlots.value = slots;
 	currentSlot.value = to;
+}
+// A slot into the lanes
+function loadSlot(lane: Instrument, slot: PatternSlot | null) {
+	// The slot's own waves and noise mask too (the plan's item 13); a slot never used: every pad
+	// on the main wave, with noise
+	const mask = loadIntoLane(lane, slot, stepLength.value, laneHz(), selectedWaveform.value);
+	noiseMask.value = mask ?? Array(stepLength.value).fill(true);
+	loadBassIntoLane(bassLane, slot, stepLength.value, bassHz());
+	drums.rows = drumRowsOf(slot, stepLength.value);
+	// Drift's Pulse (the plan's item 40); a slot never used: Off, the Depth knob left where it is
+	Object.assign(drift, driftPulseOf(slot, drift.pulseDepth));
 }
 
 function chooseSlot(to: number, now = false) {
 	if (copyArmed.value) { copySlotTo(to); return; }
+	slotByChain = false;
 	// A slot picked by hand while the chain plays takes over: the chain stops following
 	if (chainOn.value && isPlaying.value) chainOn.value = false;
 	if (to === currentSlot.value) { cancelQueued('slot'); return; } // nothing to wait for
@@ -3606,6 +3615,10 @@ function copySlotTo(to: number) {
 	const lane = synthInstrument.value;
 	if (!lane || to === currentSlot.value) return;
 	cancelQueued('slot');
+	slotByChain = false;
+	// A slot copied into is no longer the part the Song dice made it (the pattern die makes it a
+	// variation of the main pattern, item 69)
+	songParts.value = songParts.value.map((p, i) => (i === to ? null : p));
 	const from = currentSlot.value;
 	const slots = [...patternSlots.value];
 	slots[from] = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
@@ -3638,6 +3651,10 @@ function mapOtherSlots(f: (pitches: number[]) => number[], fBass?: (pitches: num
 // in slots.ts).
 const chainCell = ref(-1); // the cell playing; −1 before the first bar
 const chainRep = ref(0);   // which of its repeats, from 0
+// The slot showing was put there by the chain (playing, or stopped where it was), not picked: the
+// Song dice then builds around the song's main pattern (item 69)
+let slotByChain = false;
+watch(() => project.projectId, () => { slotByChain = false; });
 const chainPlaying = computed(() => (isPlaying.value && chainOn.value ? chainCell.value : -1));
 const chainUsable = computed(() => chainCells(chain.value).length > 0);
 // The song's bars, and the one playing (from 0; −1 when the chain isn't playing)
@@ -3653,6 +3670,7 @@ function chainBar() {
 	const slot = chain.value[pos.cell]!;
 	cancelQueued('slot');
 	if (slot !== currentSlot.value) switchToSlot(slot);
+	slotByChain = true;
 }
 function restartChain() {
 	chainCell.value = -1;
@@ -3685,11 +3703,13 @@ function toggleChain() {
 }
 
 // The Song dice (the plan's item 35; src/lib/patterns/song.ts): beside Copy, a short song from
-// the pattern showing, which is kept as A: B, C and D (each a chord and an energy) and the
-// chain, turned on (while playing, from A at the next bar). While Chain is on, the pattern
-// showing changes every bar, so the song is made from the chain's first cell's (after a roll,
-// A: rolling again makes another song from the same pattern, not from B's chord). An empty
-// pattern is rolled first (the Synth's, Bass's and the Drums' dice). The chain is a whole song
+// the pattern showing, which keeps its slot (item 69; before it, it was kept as A): the other
+// three slots (each a chord and an energy) and the chain, turned on (while playing, from its
+// first cell at the next bar), its letters following (a roll from C plays C where it played A).
+// Where the chain put the slot showing (playing, or stopped where it was), the song is made from
+// the song's main pattern (saved, `songParts`; else the chain's first cell's): rolling again
+// makes another song from the same pattern, not from B's chord. An empty pattern is rolled first
+// (the Synth's, Bass's and the Drums' dice). The chain is a whole song
 // (item 53): the form round four times, each faster (songLayout()). Drift, while it holds a
 // chord, follows the patterns: its bars 1–4 the chords of A–D, the slot playing picking its bar,
 // and each pattern its own Pulse (item 40: a breakdown none, a build a 1/16 gate, a drop Duck).
@@ -3703,8 +3723,9 @@ function rollSongDice(track = true) {
 		if (!lane) return;
 		copyArmed.value = false;
 		cancelQueued('slot');
-		const first = chainOn.value ? chain.value.find((c) => c != null) : null;
-		if (first != null && first !== currentSlot.value) switchToSlot(first);
+		const main = slotByChain && chainOn.value ? (mainSlotOf() ?? chain.value.find((c) => c != null) ?? currentSlot.value) : currentSlot.value;
+		if (main !== currentSlot.value) switchToSlot(main);
+		slotByChain = false;
 		const n = stepLength.value;
 		if (!lane.steps.some(Boolean) && !bassLane.steps.some(Boolean) && !drums.rows.some((r) => r.steps.some(Boolean))) {
 			rollRandomPattern(false);
@@ -3714,16 +3735,14 @@ function rollSongDice(track = true) {
 		const root = melodyUi.keyRoot, scale = melodyUi.keyScale as KeyScale;
 		const drifting = driftHasNotes(drift.chords, drift.length);
 		// In a style, one of its flavour's forms (item 64) that the key's mode allows
-		const plan = rollSong(scale, Math.random, { drifting, forms: styleRecipe('synth')?.forms });
+		// The song moved round so its main pattern stays in the slot showing (item 69)
+		const plan = placeSong(rollSong(scale, Math.random, { drifting, forms: styleRecipe('synth')?.forms }), main);
 		const a = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
-		patternSlots.value = makeSong(a, plan, {
-			root, scale, n, padRange: [MIN_PAD_HZ, MAX_PAD_HZ],
-			drumKinds: drumSlotKinds(),
-			drifting,
-		});
-		currentSlot.value = 0; // the lane holds A already
-		// but A's Drift Pulse may be new (a drop's Duck, the plan's item 40)
-		Object.assign(drift, driftPulseOf(patternSlots.value[0], drift.pulseDepth));
+		patternSlots.value = makeSong(a, plan, songContext(drifting));
+		songParts.value = slotParts(plan); // each slot's place, for the pattern die
+		// The lane holds the main pattern already, but its Drift Pulse may be new (a drop's Duck,
+		// the plan's item 40)
+		Object.assign(drift, driftPulseOf(patternSlots.value[main], drift.pulseDepth));
 		chain.value = plan.chain;
 		chainRepeats.value = plan.repeats; // a whole song (item 53)
 		chainOn.value = true;
@@ -3746,6 +3765,75 @@ function rollSongDice(track = true) {
 		if (songNoteTimer) clearTimeout(songNoteTimer);
 		songNoteTimer = setTimeout(() => { songNote.value = ''; }, 4000);
 		if (track) count('dice/song');
+	});
+}
+function songContext(drifting: boolean): SongContext {
+	return {
+		root: melodyUi.keyRoot, scale: melodyUi.keyScale as KeyScale, n: stepLength.value, padRange: [MIN_PAD_HZ, MAX_PAD_HZ],
+		drumKinds: drumSlotKinds(),
+		drifting,
+	};
+}
+// The song's main pattern, the one it was made around (none before a roll)
+function mainSlotOf(): number | null {
+	const i = songParts.value.findIndex((p) => p?.main);
+	return i >= 0 ? i : null;
+}
+
+// The pattern die (item 69, mockup 2 of its round): on the slot showing's key, its four
+// instruments' patterns rolled again as the Song dice would make it for its place in the song
+// (`songParts`, saved), from the style and the main pattern; the other slots and the sounds
+// untouched. The main pattern: the machines' Pattern dice, those with notes (all three on an
+// empty one), its Drift chord kept. Another slot (remakePart(), songSlot()): its chord kept, its
+// variation, bass line, groove, the instruments out or its fill rolled again, and Drift's bar
+// for it, while Drift follows the patterns, set to its chord. A slot the Song dice didn't make
+// (copied into, or before a roll): a variation of the main pattern (A when there's none). Evolve
+// stays as it is. One undo step; the caption names the place.
+const slotPlace = (s: number) => {
+	const p = songParts.value[s] ?? null;
+	return mainSlotOf() == null && s === 0 ? 'main' : placeName(p, chain.value.find((c) => c != null) === s);
+};
+// The slot showing's place, for the die's caption ("Roll C · breakdown") and title
+const slotPlaceNow = computed(() => slotPlace(currentSlot.value));
+function rollSlotDie() {
+	inStyle(() => {
+		const lane = synthInstrument.value;
+		if (!lane) return;
+		copyArmed.value = false;
+		cancelQueued('slot');
+		const s = currentSlot.value;
+		const main = mainSlotOf() ?? 0;
+		const parts = [...songParts.value];
+		const from = s === main ? null : patternSlots.value[main];
+		const place = slotPlace(s);
+		if (!from || !slotHasSteps(from)) {
+			// The main pattern (or one with none to vary): the machines' Pattern dice
+			const has = [lane.steps.some(Boolean), bassLane.steps.some(Boolean), drums.rows.some((r) => r.steps.some(Boolean))];
+			const all = !has.some(Boolean);
+			if (all || has[0]) rollRandomPattern(false);
+			if (all || has[1]) rollBassPattern(false);
+			if (all || has[2]) rollDrumPattern(false);
+		} else {
+			const drifting = driftHasNotes(drift.chords, drift.length);
+			const p = remakePart(parts[s] ?? null, Math.random, { sameLines: parts.some((x) => x?.energy === 'groove') });
+			parts[s] = p;
+			const slot = songSlot(from, parts, s, main, songContext(drifting));
+			const slots = [...patternSlots.value];
+			slots[s] = slot;
+			patternSlots.value = slots;
+			loadSlot(lane, slot);
+			songParts.value = parts;
+			if (drift.follow && drifting && s < drift.chords.length) {
+				const chords = drift.chords.map((c) => [...c]);
+				chords[s] = partPlates(p, melodyUi.keyRoot, melodyUi.keyScale as KeyScale);
+				drift.chords = chords;
+			}
+		}
+		songNote.value = `${SLOT_NAMES[s]} again · ${place}`;
+		songStatus.value = `Pattern ${SLOT_NAMES[s]} rolled again (${place})`;
+		if (songNoteTimer) clearTimeout(songNoteTimer);
+		songNoteTimer = setTimeout(() => { songNote.value = ''; }, 4000);
+		count('dice/pattern');
 	});
 }
 // PATTERN SLOTS END
@@ -3873,6 +3961,8 @@ function rollStyledSong(rc: StyleRecipe) {
 	setDriftSound(R().styleDriftSound(rc.drift, r));
 	const p = R().styleDriftProgression(rc.drift, randomDriftProgression, r);
 	setDriftProgression(p.length, p.bars);
+	// Drift under the others (item 69): its Level in the rail, the flavour's (else the default's)
+	drift.level = rc.drift.level ?? DRIFT_LEVEL_DEFAULT;
 }
 // STYLES END
 function rollWholeSong() {

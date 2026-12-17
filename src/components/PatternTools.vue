@@ -55,15 +55,6 @@
 						@click="emit('move', 'reverse')">⇄ Reverse</button>
 				</div>
 			</section>
-			<!-- MOCK69 START (item 69's mockup 3: a fourth section, the pattern showing rolled again, all four instruments) -->
-			<section v-if="MOCK69 === '3'" class="pt-section mock69-sec">
-				<div class="pt-section-title">Pattern A</div>
-				<div class="mock69-body">
-					<button type="button" class="pt-die mock69-die" aria-label="Roll pattern A again" title="Roll A again: all four instruments, as the song would make it (the intro)" @click="mockRolls++"><DiceFace :size="26" :rolls="mockRolls" :start="3" /></button>
-					<div class="mock69-words"><b>Intro</b><span>all four, again</span></div>
-				</div>
-			</section>
-			<!-- MOCK69 END -->
 		</div>
 	</div>
 </template>
@@ -82,10 +73,6 @@ const props = defineProps<{
 }>();
 
 const nudged = ref(false);
-// MOCK69 START
-const MOCK69 = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mock69') : null;
-const mockRolls = ref(0);
-// MOCK69 END
 let nudgeTimer: ReturnType<typeof setTimeout> | null = null;
 watch(() => props.nudge, () => {
 	nudged.value = false;
@@ -189,43 +176,6 @@ const shapeReset = () => applyShape('reset');
 	gap: 10px;
 	align-items: stretch;
 }
-
-/* MOCK69 START: four sections, the fourth across the bottom */
-.mock69-sec {
-	grid-column: 1 / -1;
-	padding-bottom: 8px;
-}
-
-.mock69-body {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	padding: 0 10px;
-}
-
-.mock69-die {
-	flex: none;
-}
-
-.mock69-words {
-	display: flex;
-	gap: 8px;
-	align-items: baseline;
-	font-size: 12px;
-	color: var(--pt-text);
-}
-
-.mock69-words b {
-	color: var(--hw-led, #7dffb0);
-	text-transform: uppercase;
-	letter-spacing: 0.06em;
-	font-size: 11px;
-}
-
-.mock69-words span {
-	opacity: 0.7;
-}
-/* MOCK69 END */
 
 .pt-section {
 	display: flex;
