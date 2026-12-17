@@ -449,8 +449,9 @@ notes after PR 188", each note checked on the code and the built app, 17 Decembe
 numbers are written "note N"). The maintainer's answers: the order below ("The order is good");
 Trap & witch house kept as it is ("one of the better ones"); House, Techno and Trance merged as
 **Club**; moods later (still a Maybe); Undo after a delete and Back up all projects, as Claude
-recommended; note 2's phone a Pixel. Claude's pushback, agreed: Drift's Strike stays (note 7), no
-forced landscape on an iPad (note 9), IDM kept apart from the dance styles (note 23)
+recommended; note 2's phone a Pixel; Every on Bass's pads too ("yes, add Every to Bass too").
+Claude's pushback, agreed: Drift's Strike stays (note 7), no forced landscape on an iPad (note
+9), IDM kept apart from the dance styles (note 23)
 (docs/plan.md, "Decided in the review after PR 188"). Item 74 was PR 189 (the fixes: a delete
 wiping the next project opened, asking before work is lost, Undo, Back up, a phone's screen
 turning off while playing, the layout notes, https, the ?perf readout). Note 18 (an older iPad
@@ -467,14 +468,15 @@ Next, in this order:
     in every form may open with an intro there (the main stripped to two or three instruments,
     the drums alone, or instruments coming in one by one), some and not all; the pattern die
     rolls it as the intro.
-75. **Every on the Synth's pads, and Chop in the song** (notes 4 and 6): mockups first. (4)
-    **Every**, the Drums' five (every bar, bar 1 or 2 of every 2, bar 1 or 4 of every 4), in a
-    pad's ⋮ menu, marked on the pad as Drums marks it; both engines, the MIDI file, saving (an
-    older project: every bar). Bass's pads too, Claude's advice (a bass note only on the 4th
-    bar), if the maintainer confirms. (6) **Chop in the song**: A, Chop marks on the chain's
-    cells, Chop playing only in the cells marked (a cell, not a pattern, as a pattern can repeat
-    with Chop and without); B, a Fill "at each change", on the last bar before the chain moves to
-    another pattern and on the song's last. Saved, both engines, the stems still adding up.
+75. **Every on the Synth's and Bass's pads, and Chop in the song** (notes 4 and 6): mockups
+    first. (4) **Every**, the Drums' five (every bar, bar 1 or 2 of every 2, bar 1 or 4 of every
+    4), in a pad's ⋮ menu, marked on the pad as Drums marks it; both engines, the MIDI file,
+    saving (an older project: every bar). On Bass's pads too (the maintainer's yes: a bass note
+    only on the 4th bar, a turn before the loop repeats). (6) **Chop in the song**: A, Chop
+    marks on the chain's cells, Chop playing only in the cells marked (a cell, not a pattern, as
+    a pattern can repeat with Chop and without); B, a Fill "at each change", on the last bar
+    before the chain moves to another pattern and on the song's last. Saved, both engines, the
+    stems still adding up.
 76. **Roll a song, round 3** (notes 21, 23, 25 and 7): an audition page first, picked by ear, as
     item 64's. Still eleven styles, three new: Ambient; **Synthwave & synth-pop** (the two 80s
     styles as one); **Club** (House, Techno and Trance as one: Deep, Acid, Driving, Hypnotic,
