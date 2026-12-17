@@ -93,8 +93,10 @@ lists the other files.
   kept ones, **a picture of its hit, which plays it when clicked while stopped** (the
   maintainer's ask), Tune, Decay and Level, each MIDI-learnable: `drums.1.tune`…); **a click on
   the sound's name opens the list** (item 29; as Scale's stepper does): the kit by kind under small
-  captions, then the kept sounds, two columns over the card (the right-hand slots' open leftwards),
-  Esc or a click elsewhere closes it. Then the
+  captions, then the kept sounds, two columns over the card (the right-hand slots' open leftwards,
+  and a list opens upwards, no taller than the room, where below it would be cut off by the
+  window or a card or page that clips: item 74, note 13, the 4th slot's list on an iPad ran 39 px
+  past the Simple view's frame), Esc or a click elsewhere closes it. Then the
   **Sounds shelf** beside the pedals: the kit's seventeen, a row per kind (item 29; the snares'
   row ends on the Pang), as many columns as the longest row (`KIT_COLS`: five since item 68's
   Crack, so the snares' five stay on one line and the shelf keeps its height, the Effects card

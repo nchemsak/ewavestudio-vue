@@ -377,6 +377,13 @@ const statusText = computed(() => {
 	font-size: 0.8rem;
 }
 
+/* 16 px on a touch screen, so an iPad doesn't zoom in when it opens (item 74, note 12) */
+@media (pointer: coarse) {
+	.export-select {
+		font-size: 16px;
+	}
+}
+
 .export-select:disabled {
 	opacity: 0.5;
 }

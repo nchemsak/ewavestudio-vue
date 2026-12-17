@@ -77,6 +77,15 @@ Notes:
   loads the picture, so the service worker leaves it out (`SKIP`). Sites keep a preview for days
   or weeks; Facebook's Sharing Debugger and LinkedIn's Post Inspector fetch it again.
   `src/lib/linkPreview.test.ts` checks the tags and the picture's size.
+- **https** (item 74, note 16: the maintainer's iPad showed the site as not secure): opened over
+  plain http (an old link, or the address typed without https), the app moves to https before
+  anything loads: `index.html`'s first script, on `ephemeralwave.com` and its subdomains only
+  (localhost, the preview and the tests stay as they are; `src/lib/httpsRedirect.test.ts` runs
+  it on a stand-in `location`). The path, the query and a share link's `#` come along. It covers
+  `/studio2/` only; the server's own redirect covers the whole site (WordPress and `/studio/`
+  too) and is the maintainer's: in cPanel, Domains → Force HTTPS Redirect for
+  `ephemeralwave.com`. Installing the app and using it offline need https anyway. A Claude
+  session can't reach the site (the proxy refuses it, and plain http at all), so it can't check.
 
 ## Install as an app (PWA)
 - In Chrome and Edge, the address bar's install button or File → Install app… (shown while

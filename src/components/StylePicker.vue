@@ -5,7 +5,7 @@
      view's in PhoneLayout.vue); this is the ▾ and its list. The list opens downwards, or upwards
      where there's no room below. A click elsewhere or Esc closes it; ↑ ↓ move through it. -->
 <template>
-    <div ref="root" class="sp" :class="{ up, big }">
+    <div ref="root" class="sp" :class="{ up, big, start }">
         <button ref="btn" type="button" class="sp-btn" :aria-label="`Style: ${current.name}`" aria-haspopup="listbox"
             :aria-expanded="open ? 'true' : 'false'" :title="`Style: ${current.name}. Roll a song and every die roll in it`" @click="toggle">
             <svg class="sp-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" /></svg>
@@ -32,6 +32,9 @@ const current = computed(() => all.find((s) => s.id === props.modelValue) ?? all
 
 const open = ref(false);
 const up = ref(false);
+// The list's left edge at the key's, where right-aligned it would start off the screen's left
+// edge (item 74, note 11: the Play view on an iPad, its key near the left)
+const start = ref(false);
 const root = ref<HTMLElement | null>(null);
 const btn = ref<HTMLButtonElement | null>(null);
 const list = ref<HTMLElement | null>(null);
@@ -41,8 +44,10 @@ function toggle() {
     if (open.value) { close(); return; }
     const r = root.value?.getBoundingClientRect();
     up.value = !!r && window.innerHeight - r.bottom < LIST_PX && r.top > window.innerHeight - r.bottom;
+    start.value = false;
     open.value = true;
     nextTick(() => {
+        if ((list.value?.getBoundingClientRect().left ?? 0) < 8) start.value = true;
         const items = [...(list.value?.querySelectorAll<HTMLElement>('.sp-item') ?? [])];
         (items.find((b) => b.classList.contains('on')) ?? items[0])?.focus({ preventScroll: true });
     });
@@ -156,6 +161,11 @@ onBeforeUnmount(() => {
     border-radius: 8px;
     background: var(--lcd-bg);
     box-shadow: 0 0 0 1px hsl(var(--pt-accent) 80% 65% / 0.6), 0 10px 24px rgb(0 0 0 / 0.6);
+}
+
+.start .sp-list {
+    left: 0;
+    right: auto;
 }
 
 .up .sp-list {

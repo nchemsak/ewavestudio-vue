@@ -48,6 +48,7 @@ import { chopActive, type Chop } from '../lib/machines/chop';
 import { chopBarPlan, createChopper, layChopPlan, restChopper, restingHeads, setChopperDepth, sleepChopper, wakeChopper } from './chop';
 import { clampUnisonVoices, unisonPhase } from './unison';
 import { wakeViews } from '../lib/viewClock';
+import { createPerfStats, perfWanted } from '../lib/perf';
 import {
 	divisionToHz,
 	lfoAlignBars,
@@ -171,6 +172,13 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// How much later than scheduled the sound reaches `output`: the limiter's look-ahead (Record
 	// a take starts its WAV on a bar's first step)
 	const outputDelay = () => (limiterOn ? LOOKAHEAD_S : 0);
+
+	// Wakes the context for a sound: 'suspended' (the browser starts it so, and the audio rests:
+	// useAudioRest.ts) or 'interrupted' (Safari's, after a phone call or the screen locking,
+	// item 74). A refusal (no tap yet) leaves it as it was.
+	async function wake() {
+		if (audioCtx.state !== 'running' && audioCtx.state !== 'closed') await audioCtx.resume().catch(() => { });
+	}
 
 	// The views' tap (PR 108): a 10 Hz high-pass first, so the drive's DC offset (see "Dropped
 	// after PR 30" in docs/plan.md) doesn't show as a block at the bottom of the spectrum. Only the
@@ -1098,7 +1106,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// pop-up plays its repeats, item 34)
 	async function playDrumNow(slot: number, hits: { at: number; vel: number }[] = [{ at: 0, vel: 1 }]) {
 		await loadDrumKit().catch(() => null);
-		if (audioCtx.state === 'suspended') await audioCtx.resume().catch(() => {});
+		await wake();
 		const now = audioCtx.currentTime + 0.003;
 		for (const h of hits) playDrum(slot, now + h.at, h.vel);
 	}
@@ -1106,7 +1114,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	/** Any recording now, as a slot would play it (the shelf's sounds): full velocity, at the machine's level */
 	async function playDrumSound(data: { data: string; sampleRate: number } | null) {
 		if (data && data.data === '') return;
-		if (audioCtx.state === 'suspended') await audioCtx.resume().catch(() => {});
+		await wake();
 		const buffer = soundBuffer(data);
 		if (!buffer) return;
 		noteStarted();
@@ -1121,7 +1129,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	 *  it on A3 (as recorded), Length's share and fade applied, at `amp`, dry: straight to the
 	 *  Volume knob, round the Synth's voice and the pedals */
 	async function playSampleNow(data: SampleData | null, length: number, amp: number) {
-		if (audioCtx.state === 'suspended') await audioCtx.resume().catch(() => {});
+		await wake();
 		const buffer = sampleBuffer(data);
 		if (!buffer) return;
 		noteStarted();
@@ -1302,7 +1310,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	async function previewDriftBar(bar: number) {
 		const d = s.drift;
 		if (!d || isPlaying.value) return;
-		if (audioCtx.state === 'suspended') await audioCtx.resume().catch(() => {});
+		await wake();
 		const t = audioCtx.currentTime + 0.01;
 		releaseDriftPreview(t);
 		const pitches = barPitches(d.chords, d.length, bar, s.driftPlateHz?.value ?? [], d.voicing, d.octave, d);
@@ -1502,8 +1510,12 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// slot switched at the bar line slides from the bar that played
 	let slideInto: { at: number; hz: number } | null = null;
 
+	// The hidden ?perf readout (src/lib/perf.ts, item 74): how the scheduler keeps up, on a slow device
+	const perf = typeof location !== 'undefined' && perfWanted(location.search) ? createPerfStats() : null;
+
 	function hardStopSequencer() {
 		sequencerTicker.stop();
+		perf?.stop();
 		stopDrift();
 		openRevAtRest(); // REV: the gate for a note with no next hit
 		isPlaying.value = false;
@@ -1527,18 +1539,21 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	function schedule() {
 		const now = audioCtx.currentTime;
 		const stepDuration = 60 / tempo.value / 4;
+		perf?.tick(performance.now());
 
 		// If the clock fell more than a step behind (computer asleep, page busy), don't play
 		// every missed step at once: skip to the next step that is still ahead, keeping the
 		// pattern position where it would have been.
 		if (startTime < now - stepDuration) {
 			const missed = Math.ceil((now - startTime) / stepDuration);
+			perf?.skip(missed);
 			startTime += missed * stepDuration;
 			barCount += Math.floor((stepIndex + missed) / stepLength.value);
 			stepIndex = (stepIndex + missed) % stepLength.value;
 		}
 
 		while (startTime < now + SCHEDULE_AHEAD_S) {
+			perf?.step(startTime - now);
 			if (stepIndex === 0) {
 				s.onBarStart?.(startTime);
 				// The LFO starts its cycle on bar 1 and again on each bar line where a cycle
@@ -1631,9 +1646,8 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			return;
 		} else {
 			// START
-			if (audioCtx.state === 'suspended') {
-				await audioCtx.resume();
-			}
+			// 'suspended', or 'interrupted' (Safari, after a call or the screen locking)
+			await wake();
 			startLfoIfNeeded();
 			startTime = audioCtx.currentTime + PLAY_LEAD_S;
 			startMotion(startTime);
@@ -1654,7 +1668,34 @@ export function useLiveEngine(s: LiveEngineSettings) {
 
 	// Sequencer clock END
 
+	// The screen off START
+	// On a phone or tablet, a page left playing when the screen turns off (or the app is put away)
+	// stops, and its audio rests (item 74, note 2: on a Pixel, the sound came back broken after the
+	// screen slept mid-song). The browser slows a hidden page's timers and may take the audio
+	// device away, so the scheduler falls behind and the context comes back garbled. So: Stop, as
+	// the Play key does, and suspend the context; back on screen it runs again (a take that was
+	// recording finishes its tail), and Play starts the song cleanly. On a computer (a mouse, a
+	// fine pointer) a hidden tab plays on, as music does in the background.
+	const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+	let slept = false; // suspended here, so woken when the page shows again
+	function onVisibility() {
+		if (document.visibilityState === 'hidden') {
+			if (!touchScreen()) return;
+			if (isPlaying.value) hardStopSequencer();
+			if (audioCtx.state === 'running') {
+				slept = true;
+				audioCtx.suspend().catch(() => { });
+			}
+		} else if (slept) {
+			slept = false;
+			wake();
+		}
+	}
+	document.addEventListener('visibilitychange', onVisibility);
+	// The screen off END
+
 	onBeforeUnmount(() => {
+		document.removeEventListener('visibilitychange', onVisibility);
 		hardStopSequencer();
 		stopLfo();
 		sequencerTicker.dispose();
@@ -1684,5 +1725,6 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		barPosition,
 		togglePlay,
 		hardStopSequencer,
+		perf,
 	};
 }

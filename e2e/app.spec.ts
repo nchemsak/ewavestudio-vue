@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Locator } from '@playwright/test';
+import { test, expect, type Page, type Locator, type Dialog } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { PRESETS } from '../src/lib/presets/library';
@@ -183,6 +183,13 @@ const scheduledCount = (page: Page) => page.evaluate(() => (window as any).__sta
 const lateNotes = (page: Page, from: number) =>
 	page.evaluate((from) => (window as any).__starts.slice(from)
 		.filter((s: any) => s.osc && s.now - s.when > 0.05).length as number, from);
+// The page hidden or shown again, as when a phone's screen turns off and on (item 74)
+const setHidden = (page: Page, hidden: boolean) => page.evaluate((h) => {
+	Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') });
+	Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
+	document.dispatchEvent(new Event('visibilitychange'));
+}, hidden);
+const audioState = (page: Page) => page.evaluate(() => (window as any).__ctx.state as string);
 
 const pads = (page: Page) => page.locator('.pad-row .padTEST');
 // The hit (PR 94; behind the Envelope card's curve since PR 108), and what it says to screen readers
@@ -1472,6 +1479,219 @@ test('File → Save as… saves a copy under a new name, leaves the original, an
 	await expect(selected).toHaveCount(3);
 });
 
+// The maintainer's note 26 (item 74): deleting the open project left a stored "reset" flag that
+// waited, and the next project opened was reset and saved empty over itself
+test('deleting the open project leaves every other project as it was; a flag an older version left wipes nothing (note 26)', async ({ page }) => {
+	page.on('dialog', (d) => d.accept());
+	const name = page.getByRole('textbox', { name: 'Project name' });
+	const selected = page.locator('.pad-row .padTEST.selected');
+	const steps = (projectName: string) => page.evaluate((n) => new Promise<number>((res) => {
+		const req = indexedDB.open('ewave-studio2-db');
+		req.onsuccess = () => {
+			const get = req.result.transaction('projects').objectStore('projects').getAll();
+			get.onsuccess = () => res((get.result.find((r: any) => r.meta.name === n)?.data?.instruments?.[0]?.steps ?? []).filter(Boolean).length);
+		};
+	}), projectName);
+	const save = async (n: string) => {
+		await name.fill(n);
+		await name.press('Enter');
+		await page.locator('body').click({ position: { x: 5, y: 5 } });
+		await page.keyboard.press('Control+s');
+		await expect(page.locator('.pc-primary')).toHaveText('Saved');
+	};
+	const openList = async () => {
+		await page.getByRole('button', { name: 'File ▾' }).click();
+		await page.getByRole('button', { name: 'Open ▸' }).hover();
+		await expect(page.locator('.pc-open-submenu')).toBeVisible();
+	};
+	const open = async (n: string) => {
+		await openList();
+		await page.locator('.pc-open-submenu .pc-menu-item', { hasText: n }).click();
+		await expect(name).toHaveValue(n);
+	};
+
+	await turnOnPads(page, [0, 4, 8, 12]);
+	await page.waitForTimeout(SETTLED);
+	await save('Keep me');
+	await chooseFromFileMenu(page, 'New');
+	await expect(selected).toHaveCount(0);
+	await turnOnPads(page, [2, 6]);
+	await page.waitForTimeout(SETTLED);
+	await save('Delete me');
+
+	// The open one deleted: an empty project in its place, no flag left behind
+	await openList();
+	await page.locator('.pc-open-submenu .pc-row', { hasText: 'Delete me' }).getByRole('button', { name: 'Delete project' }).click();
+	await expect(selected).toHaveCount(0);
+	await expect(name).toHaveValue('');
+	expect(await page.evaluate(() => localStorage.getItem('ewave-studio2:reset-ui-next'))).toBeNull();
+	await page.keyboard.press('Escape');
+	await page.locator('body').click({ position: { x: 5, y: 5 } });
+
+	// The next project opened is as it was saved, and stays so
+	await open('Keep me');
+	await expect(selected).toHaveCount(4);
+	expect(await steps('Keep me')).toBe(4);
+
+	// A flag an older version left in this browser is never read: the reload reopens Keep me
+	await page.evaluate(() => localStorage.setItem('ewave-studio2:reset-ui-next', '1'));
+	await page.reload();
+	await expect(name).toHaveValue('Keep me');
+	await expect(selected).toHaveCount(4);
+	expect(await steps('Keep me')).toBe(4);
+	expect(await page.evaluate(() => localStorage.getItem('ewave-studio2:reset-ui-next'))).toBeNull();
+});
+
+test('a delete has Undo; New, Open and Import ask before unsaved changes are lost; Back up all projects zips them (item 74)', async ({ page }) => {
+	const asked: string[] = [];
+	const answers: boolean[] = [];
+	page.on('dialog', async (d) => {
+		asked.push(d.message());
+		if (answers.shift() === false) await d.dismiss(); else await d.accept();
+	});
+	const name = page.getByRole('textbox', { name: 'Project name' });
+	const selected = page.locator('.pad-row .padTEST.selected');
+	const listed = async () => {
+		// (a question answered No leaves the File menu open)
+		if (!(await page.getByRole('button', { name: 'Open ▸' }).isVisible())) await page.getByRole('button', { name: 'File ▾' }).click();
+		await page.getByRole('button', { name: 'Open ▸' }).hover();
+		await expect(page.locator('.pc-open-submenu')).toBeVisible();
+		const names = (await page.locator('.pc-open-submenu .pc-title').allTextContents()).map((t) => t.trim()).sort();
+		return names;
+	};
+	const closeMenus = async () => {
+		await page.keyboard.press('Escape');
+		await page.locator('body').click({ position: { x: 5, y: 5 } });
+	};
+	const save = async (n: string) => {
+		await name.fill(n);
+		await name.press('Enter');
+		await page.locator('body').click({ position: { x: 5, y: 5 } });
+		await page.keyboard.press('Control+s');
+		await expect(page.locator('.pc-primary')).toHaveText('Saved');
+	};
+
+	// A fresh New with nothing done to it has nothing to lose: no question (the menu closes once
+	// the new project is saved)
+	await chooseFromFileMenu(page, 'New');
+	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
+	await chooseFromFileMenu(page, 'New');
+	expect(asked).toEqual([]);
+
+	await turnOnPads(page, [0, 8]);
+	await page.waitForTimeout(SETTLED);
+	await save('Other');
+	await chooseFromFileMenu(page, 'New');
+	await turnOnPads(page, [4]);
+	await page.waitForTimeout(SETTLED);
+	await save('Mine');
+
+	// A change not saved: New asks, and No keeps it
+	await turnOnPads(page, [12]);
+	answers.push(false);
+	await chooseFromFileMenu(page, 'New');
+	expect(asked.pop()).toBe('“Mine” has changes that aren\'t saved. Start a new project anyway?');
+	await expect(name).toHaveValue('Mine');
+	await expect(selected).toHaveCount(2);
+	// Opening another asks too
+	answers.push(false);
+	await listed();
+	await page.locator('.pc-open-submenu .pc-menu-item', { hasText: 'Other' }).click();
+	expect(asked.pop()).toBe('“Mine” has changes that aren\'t saved. Open “Other” anyway?');
+	await closeMenus();
+	await expect(name).toHaveValue('Mine');
+	// And Import file
+	answers.push(false);
+	await chooseFromFileMenu(page, 'Import file');
+	expect(asked.pop()).toBe('“Mine” has changes that aren\'t saved. Import a project anyway?');
+	await closeMenus();
+	await page.keyboard.press('Control+s');
+	await expect(page.locator('.pc-primary')).toHaveText('Saved');
+
+	// Back up all projects: one .zip, each project the file Export file makes
+	await page.getByRole('button', { name: 'File ▾' }).click();
+	const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'Back up all projects' }).click()]);
+	expect(download.suggestedFilename()).toMatch(/^Ephemeral Wave projects \d{4}-\d\d-\d\d\.zip$/);
+	const files = unzip(readFileSync((await download.path())!));
+	expect(Object.keys(files).sort()).toEqual(['Mine.json', 'Other.json']);
+	const mine = JSON.parse(files['Mine.json'].toString('utf8'));
+	expect(mine.meta.name).toBe('Mine');
+	expect(mine.data.instruments[0].steps.filter(Boolean)).toHaveLength(2);
+	await expect.poll(() => page.evaluate(() => (window as any).__counted)).toContain('project/backup');
+
+	// Deleting one that isn't open, then Undo: it's back, with its date
+	const before = await listed();
+	await page.locator('.pc-open-submenu .pc-row', { hasText: 'Other' }).getByRole('button', { name: 'Delete project' }).click();
+	expect(asked.pop()).toBe('Delete “Other”?');
+	await closeMenus();
+	const undo = page.getByRole('status').filter({ hasText: 'Deleted “Other”' }).getByRole('button', { name: 'Undo' });
+	await expect(undo).toBeVisible();
+	await undo.click();
+	await expect(undo).toBeHidden();
+	expect(await listed()).toEqual(before);
+	await closeMenus();
+
+	// Deleting the open one, then Undo: it opens again, as it was saved
+	await expect(name).toHaveValue('Mine');
+	await page.getByRole('button', { name: 'File ▾' }).click();
+	await page.getByRole('button', { name: 'Open ▸' }).hover();
+	await page.locator('.pc-open-submenu .pc-row', { hasText: 'Mine' }).getByRole('button', { name: 'Delete project' }).click();
+	await closeMenus();
+	await expect(name).toHaveValue('');
+	await expect(selected).toHaveCount(0);
+	await page.getByRole('status').filter({ hasText: 'Deleted “Mine”' }).getByRole('button', { name: 'Undo' }).click();
+	await expect(name).toHaveValue('Mine');
+	await expect(selected).toHaveCount(2);
+	expect(await listed()).toEqual(['Mine', 'Other']);
+});
+
+// Item 74's layout fixes on a computer: a long Open list stops at the window's bottom with its own
+// scroll bar (note 3); the name box keeps clear of Redo at 820 px; Chop off fades its windows but
+// not their lists, which open solid and on top (note 6b)
+test('a long Open list scrolls inside the window; the name box clears Redo at 820 px; Chop off, its lists are solid (item 74)', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 720 });
+	// Forty saved projects
+	await page.evaluate(async () => {
+		const req = indexedDB.open('ewave-studio2-db');
+		await new Promise((res) => { req.onsuccess = res; });
+		const tx = req.result.transaction('projects', 'readwrite');
+		for (let i = 0; i < 40; i++) tx.objectStore('projects').put({ projectId: `p${i}`, meta: { name: `Song ${i}`, createdAt: Date.now(), updatedAt: Date.now() - i * 1000 }, data: {} });
+		await new Promise((res) => { tx.oncomplete = res; });
+		req.result.close();
+	});
+	const pageHeight = () => page.evaluate(() => document.documentElement.scrollHeight);
+	const before = await pageHeight();
+	await page.getByRole('button', { name: 'File ▾' }).click();
+	await page.getByRole('button', { name: 'Open ▸' }).hover(); // the submenu opens on hover
+	const list = page.locator('.pc-open-submenu');
+	await expect(list.locator('.pc-row')).toHaveCount(40);
+	const box = (await list.boundingBox())!;
+	expect(box.y + box.height).toBeLessThanOrEqual(720);
+	expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+	expect(await pageHeight()).toBe(before);
+	await page.keyboard.press('Escape');
+	await page.keyboard.press('Escape');
+
+	await page.setViewportSize({ width: 820, height: 1000 });
+	const redo = (await page.getByRole('button', { name: 'Redo' }).boundingBox())!;
+	const name = (await page.getByRole('textbox', { name: 'Project name' }).boundingBox())!;
+	expect(name.x).toBeGreaterThanOrEqual(redo.x + redo.width);
+
+	await page.setViewportSize({ width: 1280, height: 900 });
+	const chop = page.getByRole('group', { name: 'Chop' });
+	await expect(chop.getByRole('switch', { name: 'Chop' })).toHaveAttribute('aria-checked', 'false');
+	const opacity = (el: Element) => { let o = 1; for (let p: Element | null = el; p; p = p.parentElement) o *= parseFloat(getComputedStyle(p).opacity); return o; };
+	const cut = chop.getByRole('button', { name: /^Cut:/ });
+	expect(await cut.evaluate(opacity)).toBeLessThan(0.5);
+	await cut.click();
+	const cuts = page.getByRole('listbox', { name: 'Cut' });
+	expect(await cuts.evaluate(opacity)).toBe(1);
+	expect(await cuts.getByRole('option').evaluateAll((els) => els.every((it) => {
+		const r = it.getBoundingClientRect();
+		return it.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+	}))).toBe(true);
+});
+
 test('File → Share link… copies a link that opens the project as an unsaved copy', async ({ page }) => {
 	// The clipboard, recorded
 	await page.evaluate(() => {
@@ -1582,10 +1802,7 @@ test('exports a WAV file with sound in it, and a project file that imports again
 	]);
 	const projectFile = (await json.path())!;
 
-	if (!(await page.getByRole('menuitem', { name: 'New' }).isVisible())) {
-		await page.getByRole('button', { name: 'File ▾' }).click();
-	}
-	await page.getByRole('menuitem', { name: 'New' }).click();
+	await chooseFromFileMenu(page, 'New');
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(0);
 
 	await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
@@ -1609,7 +1826,16 @@ async function chooseFromFileMenu(page: Page, item: string) {
 	if (!(await page.getByRole('menuitem', { name: item }).isVisible())) {
 		await page.getByRole('button', { name: 'File ▾' }).click();
 	}
-	await page.getByRole('menuitem', { name: item }).click();
+	await sayYes(page, () => page.getByRole('menuitem', { name: item }).click());
+}
+
+// File → New, a project opened and Import ask first when there are unsaved changes (item 74). A
+// test that does one means it: yes, unless the test answers the page's dialogs itself.
+async function sayYes(page: Page, act: () => Promise<unknown>) {
+	if (page.listenerCount('dialog') > 0) return act();
+	const yes = (d: Dialog) => d.accept();
+	page.on('dialog', yes);
+	try { await act(); } finally { page.off('dialog', yes); }
 }
 
 async function downloadFromFileMenu(page: Page, item: string) {
@@ -1818,6 +2044,39 @@ test('after a minute of silence the audio rests, never while playing, and Play w
 	await expect.poll(audioState).toBe('running');
 	await expect.poll(() => notesPlayed(page)).toBeGreaterThan(before);
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+});
+
+// Item 74, note 2: on a phone or tablet the song stops when the screen turns off (the Play view's
+// tests); on a computer a hidden tab plays on, as music does in the background
+test('on a computer a hidden tab plays on (item 74)', async ({ page }) => {
+	await turnOnPads(page, [0, 4, 8, 12]);
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect.poll(() => notesPlayed(page)).toBeGreaterThan(0);
+	await setHidden(page, true);
+	const before = await notesPlayed(page);
+	await expect.poll(() => notesPlayed(page)).toBeGreaterThan(before);
+	await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
+	expect(await audioState(page)).toBe('running');
+	await setHidden(page, false);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+});
+
+// Item 74, note 18: …/studio2/?perf shows how the scheduler keeps up, for a slow device; nothing
+// shows it otherwise
+test('?perf shows the scheduler\'s readout; without it there is none (item 74)', async ({ page }) => {
+	const readout = page.getByRole('status', { name: 'Performance' });
+	await expect(readout).toHaveCount(0);
+	await page.goto('./?perf');
+	await expect(pads(page)).toHaveCount(16);
+	await expect(readout).toBeVisible();
+	await expect(readout).toContainText(/\d+ Hz · base/);
+	await turnOnPads(page, [0, 4, 8, 12]);
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect(readout).toContainText('playing');
+	// A second's ticks: their longest gap, and the margin, in ms
+	await expect(readout).toContainText(/tick gap \d+(\.\d)? ms · margin -?\d+(\.\d)? ms/);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	await expect(readout).toContainText('stopped');
 });
 
 test('with the envelope off, notes are as loud as with it on, live and in WAV exports', async ({ page }) => {
@@ -9572,6 +9831,35 @@ test.describe('Phone mode', () => {
 		await expect(back).toHaveCount(0);
 	});
 
+	// Item 74, notes 1 and 1b: on a phone showing the desktop view, the update notice and the
+	// Phone view button both sat in the bottom-right corner, and the button covered the page's end
+	test('item 74: in the desktop view the update notice is clear of the Phone view button, and the page ends above it', async ({ page }) => {
+		// A deploy waiting (usePwa.ts): a service worker in control, and a new one installed
+		await page.addInitScript(() => {
+			const fake = {
+				controller: {}, addEventListener() { },
+				register: async () => ({ waiting: { postMessage() { } }, addEventListener() { }, update: async () => { } }),
+			};
+			Object.defineProperty(Navigator.prototype, 'serviceWorker', { configurable: true, get: () => fake });
+		});
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
+		await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Desktop View' }).click();
+		await page.reload();
+		const back = page.getByRole('button', { name: 'Phone view', exact: true });
+		const notice = page.getByRole('region', { name: 'New version' });
+		await expect(back).toBeVisible();
+		await expect(notice).toBeVisible();
+		const b = (await back.boundingBox())!, n = (await notice.boundingBox())!;
+		const apart = n.y + n.height <= b.y || b.y + b.height <= n.y || n.x + n.width <= b.x || b.x + b.width <= n.x;
+		expect(apart).toBe(true);
+		expect(n.x).toBeGreaterThanOrEqual(0);
+		expect(n.x + n.width).toBeLessThanOrEqual(844);
+		// At the bottom of the page, the frame's last card ends above the button
+		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+		const grid = (await page.locator('.ds-grid').boundingBox())!;
+		expect(grid.y + grid.height).toBeLessThanOrEqual((await back.boundingBox())!.y);
+	});
+
 	// Item 56: the ☰ menu's About & help; the panel fills the screen; no Keys page and no Roll a
 	// song key here (the dice beside a sound or a pattern instead); nothing scrolls but its page
 	test('the About panel from the ☰ menu fills the screen, its steps for the phone, nothing scrolling at 568 × 320', async ({ page }) => {
@@ -10345,6 +10633,65 @@ test.describe('The Play view', () => {
 		expect(await noScroll(page)).toBe(true);
 		await about.getByRole('button', { name: 'Close' }).click();
 		await expect(about).toBeHidden();
+	});
+
+	// Item 74, note 2: on a Pixel the sound came back broken after the screen slept mid-song. Now
+	// a touch screen hidden stops the song and rests the audio; shown again, the audio runs and
+	// Play starts the song from bar 1
+	test('item 74: the screen turning off stops the song and rests the audio; back on, Play plays', async ({ page }) => {
+		const transport = page.locator('.pv-transport');
+		for (const i of [0, 4, 8, 12]) await pvPads(page).nth(i).click();
+		await transport.getByRole('button', { name: 'Play', exact: true }).click();
+		await expect.poll(() => notesPlayed(page)).toBeGreaterThan(0);
+		await expect.poll(() => audioState(page)).toBe('running');
+		await setHidden(page, true);
+		await expect(transport.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+		await expect.poll(() => audioState(page)).toBe('suspended');
+		const before = await notesPlayed(page);
+		await page.waitForTimeout(500);
+		expect(await notesPlayed(page)).toBe(before);
+		await setHidden(page, false);
+		await expect.poll(() => audioState(page)).toBe('running');
+		await transport.getByRole('button', { name: 'Play', exact: true }).click();
+		await expect.poll(() => notesPlayed(page)).toBeGreaterThan(before);
+		await transport.getByRole('button', { name: 'Stop', exact: true }).click();
+	});
+
+	// Item 74, notes 11, 12 and 13, at the maintainer's iPad's size held sideways: Roll a song's
+	// style list started 38 px off the left edge, the 4th drum slot's list ran past the frame, and
+	// the name box's 15 px text made iOS zoom in on focus
+	test('item 74: at 1080 × 740 the style list and the 4th slot\'s list stay in view; the name box is 16 px', async ({ page }) => {
+		await page.setViewportSize({ width: 1080, height: 740 });
+		await page.getByRole('button', { name: /^Style:/ }).click();
+		const styles = (await page.getByRole('listbox', { name: 'Style' }).boundingBox())!;
+		expect(styles.x).toBeGreaterThanOrEqual(0);
+		expect(styles.x + styles.width).toBeLessThanOrEqual(1080);
+		await page.keyboard.press('Escape');
+
+		await page.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name: 'Drums', exact: true }).click();
+		await page.locator('.pv .pl-tab[aria-label="Sound"]').click();
+		await page.getByRole('button', { name: /^Slot 4 sound:/ }).click();
+		const list = page.getByRole('listbox', { name: 'Slot 4 sound' });
+		// Inside every box that clips it, and the window; each sound there to tap
+		const fits = await list.evaluate((el) => {
+			const r = el.getBoundingClientRect();
+			let top = 0, bottom = innerHeight;
+			for (let p = el.parentElement; p; p = p.parentElement) {
+				if (getComputedStyle(p).overflowY === 'visible') continue;
+				const pr = p.getBoundingClientRect();
+				top = Math.max(top, pr.top);
+				bottom = Math.min(bottom, pr.bottom);
+			}
+			return r.top >= top && r.bottom <= bottom;
+		});
+		expect(fits).toBe(true);
+		const hat = list.getByRole('option', { name: 'Crash' });
+		await expect(hat).toBeInViewport();
+		await hat.click();
+		await expect(page.getByRole('button', { name: /^Slot 4 sound:/ })).toHaveAttribute('aria-label', 'Slot 4 sound: Crash');
+
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
+		expect(await page.getByRole('textbox', { name: 'Project name' }).evaluate((el) => getComputedStyle(el).fontSize)).toBe('16px');
 	});
 });
 

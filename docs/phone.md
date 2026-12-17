@@ -147,7 +147,12 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   "Phone view" button in the bottom-right corner (a pill in the accent, with a phone icon,
   above everything: z-index 2500, over the pad numbers' 1000) (`App.vue`, on a phone only, while it shows
   the desktop view) brings phone mode back, and so does File → Phone view (PR 46: the
-  maintainer didn't find the File item alone).
+  maintainer didn't find the File item alone). While it shows, `html.phone-back-on` gives the
+  page room under its frame, so the last cards scroll clear of the button, and puts the "new
+  version" notice (`PwaNotice.vue`) at the top of the screen; both had the bottom-right corner
+  and overlapped (item 74, notes 1 and 1b; a browser test stands in a waiting service worker).
+- A phone or tablet whose screen turns off while playing stops, and its audio rests: see "The
+  screen off" (item 74, note 2).
 - A phone held upright shows "Turn your phone" (`App.vue`), with "Use the desktop view
   instead". The app is hidden under it (`v-show`) and the page can't scroll (`html.phone-mode`
   in `_general.scss`, as in phone mode), and it sits above everything (the desktop's pad

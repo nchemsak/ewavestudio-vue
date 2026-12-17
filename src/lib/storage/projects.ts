@@ -73,6 +73,19 @@ export async function listProjects() {
     return all.sort((a, b) => b.meta.updatedAt - a.meta.updatedAt);
 }
 
+// A saved project's record as it is stored (dates included), or null: what Undo after a delete
+// puts back (restoreProject)
+export async function getProjectRecord(projectId: string) {
+    const db = await getDb();
+    return (await db.get('projects', projectId)) ?? null;
+}
+
+// Puts a record from getProjectRecord() back as it was
+export async function restoreProject(record: any) {
+    const db = await getDb();
+    await db.put('projects', record);
+}
+
 export async function deleteProject(projectId: string) {
     const db = await getDb();
     await db.delete('projects', projectId);

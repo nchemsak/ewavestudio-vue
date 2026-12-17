@@ -65,10 +65,11 @@
                     <div v-for="p in projects" :key="p.projectId" class="pc-pm-proj" :class="{ cur: p.projectId === store.projectId }">
                         <button class="pc-pm-pname" :aria-current="p.projectId === store.projectId ? 'true' : undefined"
                             :aria-label="`Open ${p.meta?.name || 'Untitled'}, saved ${shortDate(p.meta?.updatedAt)}`"
-                            @click="openProject(p.projectId)"><span>{{ p.meta?.name || 'Untitled' }}</span><small>{{ shortDate(p.meta?.updatedAt) }}</small></button>
+                            @click="openProject(p.projectId, p.meta?.name)"><span>{{ p.meta?.name || 'Untitled' }}</span><small>{{ shortDate(p.meta?.updatedAt) }}</small></button>
                         <button class="pc-pm-del" :aria-label="`Delete ${p.meta?.name || 'Untitled'}`"
                             @click.stop="deleteOne(p.projectId, p.meta?.name)">🗑</button>
                     </div>
+                    <button v-if="projects.length" class="pc-pm-clear" @click="backupAll">Back up all projects</button>
                     <button v-if="projects.length" class="pc-pm-clear" @click="clearAll">Clear all saves…</button>
                 </div>
             </div>
@@ -76,6 +77,8 @@
 
         <input ref="fileInput" type="file" accept="application/json" class="pc-hidden" @change="onImport" />
         <div v-if="shareToast" class="pc-toast" role="status">{{ shareToast }}</div>
+        <div v-if="deleted" class="pc-toast pc-undo" role="status">Deleted “{{ deleted.name }}”
+            <button type="button" class="pt-btn pt-btn-sm" @click="undoDelete">Undo</button></div>
     </div>
     <!-- PHONE MENU END -->
 
@@ -111,7 +114,7 @@
 
                             <div v-else class="pc-list">
                                 <div v-for="p in projects" :key="p.projectId" class="pc-row">
-                                    <button class="pc-menu-item" role="menuitem" @click="openProject(p.projectId)"
+                                    <button class="pc-menu-item" role="menuitem" @click="openProject(p.projectId, p.meta?.name)"
                                         :title="(p.meta?.name || 'Untitled') + ' • ' + formatDate(p.meta?.updatedAt)">
                                         <span class="pc-title">
                                             {{ truncateTitle(p.meta?.name || 'Untitled') }}
@@ -149,6 +152,12 @@
 
                     <button class="pc-menu-row" role="menuitem" @click="triggerImport">
                         Import file
+                    </button>
+
+                    <!-- Every saved project, each as its own .json file, in one .zip -->
+                    <button class="pc-menu-row" role="menuitem" @click="backupAll"
+                        title="Every saved project as a file, in one .zip (each opens with Import file)">
+                        Back up all projects
                     </button>
 
                     <!-- The project packed into a link (src/lib/storage/share.ts): the share sheet
@@ -205,6 +214,9 @@
 
             <!-- Share link's result: "Link copied" (no other notice: a share sheet speaks for itself) -->
             <div v-if="shareToast" class="pc-toast" role="status">{{ shareToast }}</div>
+            <!-- A delete's Undo, for a few seconds -->
+            <div v-if="deleted" class="pc-toast pc-undo" role="status">Deleted “{{ deleted.name }}”
+                <button type="button" class="pt-btn pt-btn-sm" @click="undoDelete">Undo</button></div>
         </div>
 
         <div class="pc-center">
@@ -234,19 +246,22 @@
 
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch, computed, nextTick } from 'vue';
+import { ref, shallowRef, onMounted, onUnmounted, watch, computed, nextTick } from 'vue';
 import { count } from '../lib/analytics';
 import { useProjectStore } from '../stores/projectStore';
 import {
     listProjects as repoList,
     deleteProject as repoRemove,
     clearAllProjects as repoClearAll,
+    getProjectRecord,
+    restoreProject,
     BrokenProjectError,
     brokenProjectMessage
 } from '../lib/storage/projects';
 import { buildExportFile, downloadJson, importJson } from '../lib/storage/exportImport';
+import { backupEntries, backupFileName } from '../lib/storage/backup';
+import { zipFiles } from '../lib/export/zip';
 import { buildSharePayload, encodeShare, shareUrl } from '../lib/storage/share';
-import { storageKey } from '../lib/storage/namespace';
 import { usePwa } from '../composables/usePwa';
 import { usePhoneMode } from '../composables/usePhoneMode';
 import { comparableProject } from '../lib/patterns/slots';
@@ -271,6 +286,9 @@ const openMenu = ref<HTMLElement | null>(null);
 const isNewUnsaved = ref<boolean>(false);
 const lastSavedHash = ref<string>('');
 const lastSavedName = ref<string>('');
+// The project as it was made or opened (a new one's factory settings), so a New, Open or Import
+// asks first only when there's work to lose (workAtRisk)
+const startHash = ref<string>('');
 
 // `menu`: phone mode's ☰ menu instead of the top bar (the plan's item 22), open while `menuOpen`
 const props = defineProps<{ exporting?: boolean; canUndo?: boolean; canRedo?: boolean; menu?: boolean; menuOpen?: boolean; play?: boolean }>();
@@ -334,6 +352,15 @@ function toggleFileMenu() {
     if (showFile.value) refreshList();
 }
 function closeAllMenus() { showOpen.value = false; showFile.value = false; }
+// A computer's Open list stops at the window's bottom with its own scroll bar (item 74, note 3:
+// a long one ran past it, and the page's scroll bar came and went, shifting the app). The phone's
+// list has its own height (the media rule below).
+watch([showOpen, projects], () => nextTick(() => {
+    const el = openMenu.value;
+    if (!el) return;
+    el.style.setProperty('--open-max', `${Math.max(160, Math.floor(innerHeight - el.getBoundingClientRect().top - 12))}px`);
+}));
+
 function toggleOpenMenu() {
     showOpen.value = !showOpen.value;
     if (showOpen.value) refreshList();
@@ -389,7 +416,9 @@ function onSubPointerLeave(e: PointerEvent) {
 }
 onUnmounted(stopAim);
 
-async function openProject(id: string) {
+async function openProject(id: string, name?: string) {
+    const label = (name?.trim() || 'Untitled');
+    if (!keepWork(id === store.projectId ? `Go back to “${label}” as it was last saved` : `Open “${label}”`)) return;
     try {
         await store.load(id);
     } catch (err) {
@@ -429,11 +458,13 @@ async function deleteOne(id: string, name?: string) {
     if (!confirm(`Delete “${label}”?`)) return;
 
     const deletingCurrent = id === store.projectId;
+    const record = await getProjectRecord(id); // kept for Undo
     await repoRemove(id);
 
     if (deletingCurrent) {
-        await store.newProject('', {});
-        localStorage.setItem(storageKey('reset-ui-next'), '1');
+        // A new, empty project takes its place (its own reset: nothing waits for the next one
+        // opened, which until item 74 was wiped; the maintainer's note 26)
+        await store.newProject('', {}, { reset: true });
         isNewUnsaved.value = true;
         nextTick(() => {
             lastSavedHash.value = '__new__';
@@ -442,13 +473,55 @@ async function deleteOne(id: string, name?: string) {
         });
     }
     await refreshList();
+    if (record) offerUndoDelete(label, record, deletingCurrent);
 }
+
+// DELETE UNDO START
+// "Deleted “Name” · Undo" for a few seconds after a delete: Undo puts the saved project back
+// as it was (its record, dates included) and, if it was the open one, opens it again.
+const UNDO_DELETE_MS = 8000;
+// shallow: the record goes back into IndexedDB as it came, never as a reactive proxy (which can't be stored)
+const deleted = shallowRef<{ name: string; record: any; wasOpen: boolean } | null>(null);
+let deletedTimer: ReturnType<typeof setTimeout> | null = null;
+function offerUndoDelete(name: string, record: any, wasOpen: boolean) {
+    deleted.value = { name, record, wasOpen };
+    if (deletedTimer) clearTimeout(deletedTimer);
+    deletedTimer = setTimeout(() => { deleted.value = null; }, UNDO_DELETE_MS);
+}
+async function undoDelete() {
+    const d = deleted.value;
+    if (!d) return;
+    deleted.value = null;
+    if (deletedTimer) clearTimeout(deletedTimer);
+    await restoreProject(d.record);
+    if (d.wasOpen) await openProject(d.record.projectId, d.name);
+    await refreshList();
+}
+onUnmounted(() => { if (deletedTimer) clearTimeout(deletedTimer); });
+// DELETE UNDO END
+
+// BACKUP START
+// File → Back up all projects: every saved (named) project as its own .json file, the same as
+// File → Export file makes, in one .zip; each file opens with File → Import file
+async function backupAll() {
+    const all = await repoList();
+    const entries = backupEntries((Array.isArray(all) ? all : []).filter(isNamedProject));
+    done();
+    if (!entries.length) { alert('There are no saved projects to back up yet.'); return; }
+    const url = URL.createObjectURL(new Blob([zipFiles(entries) as BlobPart], { type: 'application/zip' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: backupFileName(new Date()) });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    count('project/backup');
+}
+// BACKUP END
 
 async function clearAll() {
     if (!confirm('Delete ALL saved projects? This cannot be undone.')) return;
     await repoClearAll();
-    await store.newProject('', {});
-    localStorage.setItem(storageKey('reset-ui-next'), '1');
+    await store.newProject('', {}, { reset: true });
     isNewUnsaved.value = true;
     nextTick(() => {
         lastSavedHash.value = '__new__';
@@ -461,7 +534,7 @@ async function clearAll() {
 
 async function newProject(evt?: MouseEvent) {
     const duplicate = !!evt?.shiftKey;
-    localStorage.setItem(storageKey('reset-ui-next'), duplicate ? '0' : '1');
+    if (!keepWork(duplicate ? 'Copy it into a new project' : 'Start a new project')) return;
 
     let initialData: any = {};
     if (duplicate) {
@@ -476,7 +549,7 @@ async function newProject(evt?: MouseEvent) {
     // store.newProject sets the new id at once, then saves. If another project replaces this
     // one before that save finishes (an import right after New), leave the newer one's name
     // and saved state alone.
-    const creating = store.newProject('', initialData);
+    const creating = store.newProject('', initialData, { reset: !duplicate });
     const id = store.projectId;
     await creating;
     if (store.projectId === id) {
@@ -515,6 +588,19 @@ const dirty = computed(() =>
     store.loaded && (isNewUnsaved.value || currentHash.value !== lastSavedHash.value || nameDirty.value)
 );
 const dotClass = computed(() => (dirty.value ? 'unsaved' : 'saved'));
+
+// Changes a New, Open or Import would throw away: since the last save, or since a project that
+// was never saved was made (a File → New with nothing done to it has nothing to lose; the dot
+// still shows it as unsaved)
+const workAtRisk = computed(() => store.loaded &&
+    (currentHash.value !== (isNewUnsaved.value ? startHash.value : lastSavedHash.value) || nameDirty.value));
+// Asks before `what` replaces unsaved work; true to go ahead (no work to lose: no question)
+function keepWork(what: string): boolean {
+    store.flushPending(); // a change made just now counts
+    if (!workAtRisk.value) return true;
+    const name = (store.name || '').trim();
+    return confirm(`${name ? `“${name}”` : 'This project'} has changes that aren't saved. ${what} anyway?`);
+}
 
 // While the dot shows unsaved changes, ask before the page is closed or reloaded
 function onBeforeUnload(e: BeforeUnloadEvent) {
@@ -612,6 +698,7 @@ async function saveAs() {
 onMounted(() => {
     if (store.loaded) {
         lastSavedHash.value = hashOf(store.data);
+        startHash.value = lastSavedHash.value;
         lastSavedName.value = store.name || '';
         if (!store.name) {
             isNewUnsaved.value = true;
@@ -621,6 +708,7 @@ onMounted(() => {
     watch(() => store.projectId, () => {
         nextTick(() => {
             lastSavedHash.value = hashOf(store.data);
+            startHash.value = lastSavedHash.value;
             lastSavedName.value = store.name || '';
             // A share link's copy is unsaved until it's saved, name or not
             isNewUnsaved.value = !store.name || store.fromLink;
@@ -634,7 +722,10 @@ function exportJson() {
     downloadJson(file, `${store.name || 'project'}.json`);
     done(); // as every other File item does: the menu doesn't stay open over the page
 }
-function triggerImport() { fileInput.value?.click(); }
+function triggerImport() {
+    if (!keepWork('Import a project')) return;
+    fileInput.value?.click();
+}
 
 // SHARE LINK START
 // File → Share link…: the project as it is now (unsaved changes included), packed into the
@@ -1008,7 +1099,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     --status-reserved: 2rem;
 
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: .75rem;
     padding: .5rem .75rem;
@@ -1029,11 +1120,13 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     justify-self: center;
     text-align: center;
     min-width: 0;
+    max-width: 100%;
 }
 
+/* No wider than the room between Undo/Redo and Save (item 74: at 820 px it ran over Redo) */
 .pc-name {
     width: 22ch;
-    max-width: 48vw;
+    max-width: min(48vw, 100%);
     padding: .35rem .5rem;
     border-radius: .5rem;
     border: 1px solid var(--pc-surface-1);
@@ -1042,6 +1135,14 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
 }
 
 /* "Link copied", at the bottom of the window */
+.pc-toast.pc-undo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    pointer-events: auto;
+    z-index: 2700; /* over phone mode's menu and the Phone view button */
+}
+
 .pc-toast {
     position: fixed;
     left: 50%;
@@ -1168,6 +1269,9 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     top: -.25rem;
     left: 100%;
     inline-size: clamp(420px, 42vw, 560px);
+    max-height: var(--open-max, 70vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .pc-empty {
@@ -1375,6 +1479,15 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
 
     .pc-btn {
         padding: .3rem .45rem;
+    }
+}
+
+/* On a touch screen the name box's text is 16 px: smaller, an iPad or iPhone zooms the page in
+   when the box takes focus, and stays zoomed (item 74, note 12) */
+@media (pointer: coarse) {
+    .pc-name,
+    .pc-pm .pc-name {
+        font-size: 16px;
     }
 }
 </style>

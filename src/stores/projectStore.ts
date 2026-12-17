@@ -28,6 +28,9 @@ let flushHook: (() => void) | null = null;
 // ProjectControls' unsaved-changes check (its status dot), for whatever would replace the open
 // project without going through it (a share link pasted into the address bar)
 let unsavedCheck: (() => boolean) | null = null;
+// useProjectSync's factory reset: puts the settings back to the factory's (and closes what's
+// open) and returns them as a snapshot, for a new project that starts empty (newProject's reset)
+let resetHook: (() => any) | null = null;
 
 export const useProjectStore = defineStore('project', {
     state: () => ({
@@ -49,7 +52,13 @@ export const useProjectStore = defineStore('project', {
         isContinued: (state) => !!state.projectId && state.projectId === state.continuedId,
     },
     actions: {
-        async newProject(name = 'Untitled', initialData: any = {}): Promise<void> {
+        // A new project, saved at once so it has a record. With `reset` (File → New, deleting the
+        // open project) the settings go back to the factory's first and it starts from them; the
+        // reset is done here, for this project only. Until item 74 a stored flag asked for it, and
+        // when it was set after the new project was made (deleting the open project) it waited and
+        // wiped the next project opened, saving it empty (the maintainer's note 26).
+        async newProject(name = 'Untitled', initialData: any = {}, opts: { reset?: boolean } = {}): Promise<void> {
+            if (opts.reset && resetHook) initialData = resetHook();
             this.continuedId = '';
             this.fromLink = false;
             this.projectId = genId();
@@ -103,6 +112,11 @@ export const useProjectStore = defineStore('project', {
         // Set by useProjectSync (null to remove)
         setFlushHook(fn: (() => void) | null) {
             flushHook = fn;
+        },
+
+        // Set by useProjectSync (null to remove)
+        setResetHook(fn: (() => any) | null) {
+            resetHook = fn;
         },
 
         // Set by ProjectControls (null to remove)

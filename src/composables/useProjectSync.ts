@@ -5,8 +5,9 @@
 //   unsaved changes;
 // - a project put into the store (opened, imported, new) is applied to the settings
 //   (store -> UI);
-// - after File -> New (ProjectControls sets the one-shot 'reset-ui-next' flag), the settings
-//   go back to factory defaults;
+// - File -> New, and deleting the open project, start from factory defaults: the store's
+//   newProject({ reset }) calls the reset registered here (setResetHook), for that new project
+//   only;
 // - the last opened project is remembered and reopened when the page loads, unless the page
 //   was opened from a share link (`#p=…`, src/lib/storage/share.ts): then that project opens,
 //   as an unsaved copy (project.openShared()), and so does a share link pasted into the
@@ -56,17 +57,18 @@ export function useProjectSync(opts: {
 		if (id && !fromLink) localStorage.setItem(storageKey('lastProjectId'), id);
 	});
 
-	watch(() => project.projectId, async () => {
-		// one-shot UI reset if requested by ProjectControls
-		const flag = localStorage.getItem(storageKey('reset-ui-next'));
-		if (flag === '1') {
-			localStorage.removeItem(storageKey('reset-ui-next'));
-			resetUiToFactoryDefaults();
-			// replace the blank store snapshot with the fresh UI defaults so autosave is coherent
-			flushToStore();
-			await project.save?.();
-		}
+	// File -> New and deleting the open project (the store's newProject with `reset`): the
+	// settings back to the factory's, as the new project's starting snapshot. Until item 74 this
+	// was a stored one-shot flag ('reset-ui-next') read whenever the project changed; deleting the
+	// open project set it too late, so it waited, even across a reload, and the next project
+	// opened was reset and saved empty over itself (the maintainer's note 26). A flag an older
+	// version left in this browser is removed, never read.
+	project.setResetHook(() => {
+		resetUiToFactoryDefaults();
+		return buildSnapshot();
 	});
+	try { localStorage.removeItem(storageKey('reset-ui-next')); } catch { /* private mode */ }
+	onUnmounted(() => project.setResetHook(null));
 
 	// The project store holds the settings as one snapshot (snapshot.ts). Building it and
 	// turning it into JSON costs more as the project grows, so it isn't done on every change

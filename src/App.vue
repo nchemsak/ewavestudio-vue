@@ -42,6 +42,8 @@ const { active: phoneActive, hint: phoneHint, onPhone: phoneOnPhone, full: phone
 // The Play view (usePlayView.ts) covers the page too
 const { active: playActive } = usePlayView();
 watchEffect(() => document.documentElement.classList.toggle('phone-mode', phoneActive.value || playActive.value || phoneHint.value));
+// The Phone view button showing: the page ends lower and the update notice sits above it (item 74)
+watchEffect(() => document.documentElement.classList.toggle('phone-back-on', phoneOnPhone.value && phoneFull.value));
 </script>
 
 <style scoped>
@@ -64,6 +66,12 @@ watchEffect(() => document.documentElement.classList.toggle('phone-mode', phoneA
 .container.app-frame {
 	padding-top: 16px;
 	padding-bottom: 16px;
+}
+
+/* With the Phone view button over the page's corner, room under the frame, so the last cards
+   scroll clear of it (item 74, note 1b) */
+html.phone-back-on .container.app-frame {
+	padding-bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 72px);
 }
 
 .phone-back {

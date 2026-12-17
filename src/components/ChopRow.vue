@@ -235,7 +235,10 @@ const summary = computed(() => {
     color: var(--pt-text, #e8e2ff);
 }
 
-.chop-row.off .cr-pick,
+/* Off, the controls fade, but not Cut's and Fill's lists: those open solid and on top (item 74,
+   note 6b: faded with their boxes, they were see-through, and under the things nearby) */
+.chop-row.off .cr-pick > .cr-cap,
+.chop-row.off .cr-win,
 .chop-row.off .cr-every,
 .chop-row.off .cr-depth,
 .chop-row.off .cr-screen {

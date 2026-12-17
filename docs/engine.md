@@ -32,6 +32,21 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   engine's clock stands still, which nothing stopped needs. A browser test ("after a minute of
   silence the audio rests, never while playing, and Play wakes it") runs it on Playwright's fake
   clock.
+- **Waking the audio** (item 74): every way to make a sound wakes the context with `wake()` in
+  `liveEngine.ts`, which resumes any state but `running` and `closed`: `suspended` (the
+  browser's start, and the rest above) and Safari's `interrupted` (after a phone call, or the
+  screen locking). Until item 74 only `suspended` was woken, so an interrupted context stayed
+  silent until a reload. A refused resume (no tap yet) leaves it as it was.
+- **The screen off** (item 74, note 2; the `The screen off` section of `liveEngine.ts`): on a
+  touch screen (`(pointer: coarse)`: a phone or tablet), a page hidden while playing (the screen
+  turned off, the phone locked, another app) stops, as the Play key does, and the context is
+  suspended. On a Pixel left playing as the screen slept, the sound came back broken: a hidden
+  page's timers slow down and the phone may take the audio device away, so the scheduler fell
+  behind and the context came back garbled. Shown again, the context runs again (a take that
+  was recording finishes its tail), and Play starts the song from bar 1, cleanly. On a computer
+  a hidden tab plays on, as music does in the background (the ticker's Worker is there for
+  that). Browser tests: a tablet (the Play view's "the screen turning off stops the song…") and
+  a computer ("on a computer a hidden tab plays on"), the page hidden by `visibilitychange`.
 - **The iPhone's silent switch** (item 48; `src/audio/audioSession.ts`): just before the context
   is made, the page sets `navigator.audioSession.type` to `'playback'` (the Audio Session API,
   Safari 16.4+; other browsers have none and are left alone). Safari's default treats Web Audio
