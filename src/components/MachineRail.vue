@@ -127,15 +127,21 @@
         <div ref="slotsEl" class="mr-slots" role="group" aria-label="Patterns">
             <!-- The caption: Pattern, Copy A to, or for a few seconds what the Song dice made (a
                  bubble over the row where the caption has no room) -->
-            <span class="mr-cap" :class="{ 'is-song': !!songNote && !copyArmed }" aria-hidden="true">{{ copyArmed ? `${copyEvolve ? 'Evolve' : 'Copy'} ${slots[currentSlot]?.name} to` : songNote || 'Pattern' }}</span>
+            <span class="mr-cap" :class="{ 'is-song': (!!songNote || !!mockHover) && !copyArmed }" aria-hidden="true">{{ copyArmed ? `${copyEvolve ? 'Evolve' : 'Copy'} ${slots[currentSlot]?.name} to` : mockHover || songNote || 'Pattern' }}</span>
             <button v-for="(s, i) in slots" :key="s.name" type="button" class="hw-cap hw-cap-sm mr-slot"
-                :class="{ 'hw-down': i === currentSlot, 'is-queued': i === queuedSlot, empty: !s.filled, target: copyArmed && i !== currentSlot }"
+                :class="{ 'hw-down': i === currentSlot, 'is-queued': i === queuedSlot, empty: !s.filled, target: copyArmed && i !== currentSlot, 'mock69-slot': MOCK69 === '2' && i === currentSlot }"
                 :aria-pressed="i === currentSlot ? 'true' : 'false'" :aria-label="`Pattern ${s.name}`" :title="slotTitle(i)"
-                @click="emit('choose-slot', i, $event.shiftKey)">{{ s.name }}</button>
+                @click="emit('choose-slot', i, $event.shiftKey)">{{ s.name }}<!-- MOCK69 START (item 69's mockup 2: the die on the slot showing's cap) --><span v-if="MOCK69 === '2' && i === currentSlot" class="mock69-capdie"
+                    title="Roll A again, as the song would make it (the intro)" @mouseenter="mockHover = 'Roll A again · intro'" @mouseleave="mockHover = ''" @click.stop="mockRolls++"><DiceFace :size="15" :rolls="mockRolls" :start="3" /></span><!-- MOCK69 END --></button>
             <!-- Copy; pressed again while down it reads Evolve (item 63): the slot clicked gets a
                  variation; a third press puts it back up. As wide as Evolve always -->
             <button type="button" class="hw-cap hw-cap-sm mr-copy" :class="{ 'hw-down': copyArmed }" :aria-pressed="copyArmed ? 'true' : 'false'"
                 :title="copyTitle" @click="pressCopy">{{ copyArmed && copyEvolve ? 'Evolve' : 'Copy' }}</button>
+            <!-- MOCK69 START (item 69's mockup 1: the pattern die beside the Song dice, a letter on it) -->
+            <button v-if="MOCK69 === '1'" type="button" class="mr-dice mock69-pdie" aria-label="Pattern dice"
+                title="Pattern dice: A rolled again, as the song would make it (the intro)"
+                @mouseenter="mockHover = 'Roll A again · intro'" @mouseleave="mockHover = ''" @click="mockRolls++"><DiceFace :size="20" :rolls="mockRolls" :start="3" /><span class="mock69-letter">{{ slots[currentSlot]?.name }}</span></button>
+            <!-- MOCK69 END -->
             <!-- The Song dice (the plan's item 35): B, C, D and the chain from the pattern showing; the
                  die (item 50, DiceFace.vue) -->
             <button type="button" class="mr-dice" aria-label="Song dice"
@@ -239,6 +245,12 @@ const emit = defineEmits<{
 
 // The song's length in bars (each filled cell's ×N), under Chain
 const songBars = computed(() => props.chain.reduce((t, c, i) => t + (c == null ? 0 : props.repeats[i] ?? 1), 0));
+
+// MOCK69 START (item 69's mockups of the die for one pattern: ?mock69=1, 2 or 3; 3 is in PatternTools.vue)
+const MOCK69 = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mock69') : null;
+const mockHover = ref('');
+const mockRolls = ref(0);
+// MOCK69 END
 
 // The Song dice: its die tumbles on each roll
 const songRolls = ref(0);
@@ -766,6 +778,41 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     outline: 2px solid hsl(var(--pt-accent) 80% 62%);
     outline-offset: 2px;
 }
+
+/* MOCK69 START */
+.mock69-pdie {
+    position: relative;
+    margin-left: 2px;
+}
+
+.mock69-letter {
+    position: absolute;
+    right: -5px;
+    bottom: -5px;
+    min-width: 13px;
+    height: 13px;
+    padding: 0 2px;
+    border-radius: 4px;
+    font: 700 9px/13px Cousine, ui-monospace, monospace;
+    text-align: center;
+    color: var(--hw-led, #7dffb0);
+    background: var(--pt-inset-solid, #1a0f2e);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+.mr-slot.mock69-slot {
+    min-width: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+.mock69-capdie {
+    display: inline-flex;
+    cursor: pointer;
+}
+/* MOCK69 END */
 
 /* What the Song dice made, in the caption's place */
 .mr-cap.is-song {
