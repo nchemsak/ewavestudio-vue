@@ -51,6 +51,23 @@ describe('Drift: the bars', () => {
 		expect(driftHasNotes(chords([[], [], [], [], [0]]), 4)).toBe(false);
 	});
 
+	it('past 8 when the list has more: an exported song\'s bars, one each (PR 187)', () => {
+		// Following the patterns, the export lays out a bar per bar of the chain: 8 bars of a
+		// pattern without Drift, then 4 of one with it. Folded to 8, bars 9–12 were bars 1–4: silent
+		const c = Array.from({ length: 12 }, (_, b) => H(b < 8 ? [] : [b - 8]));
+		expect(heldInBar(c, 12, 9)).toEqual(H([1]));
+		expect(heldInBar(c, 12, 12)).toEqual(H([]));
+		expect(driftRuns(c, 12, 12, false).map((r) => [r.plate, r.start, r.end])).toEqual([[0, 8, 9], [1, 9, 10], [2, 10, 11], [3, 11, 12]]);
+		const HZ = [220, 261.63, 329.63, 392, 493.88, 587.33];
+		const marks = { strikes: Array.from({ length: 12 }, (_, b) => b === 10), lifts: Array.from({ length: 12 }, (_, b) => b === 9) };
+		expect(barPitches(c, 12, 9, HZ, 'close', 0, marks)).toEqual([523.26]);
+		expect(barPitches(c, 12, 1, HZ, 'close', 0, marks)).toEqual([]);
+		expect(barChordKey(c, 12, 10, marks)).not.toBe(barChordKey(c, 12, 2, marks));
+		expect(driftNoteRuns(c, 12, 12, false, HZ, 'close', 0, marks).map((r) => [r.hz, r.start]).sort((a, b) => a[1] - b[1])).toEqual([[220, 8], [523.26, 9], [329.63, 10], [392, 11]]);
+		// Drift's own bars still repeat every 4 or 8, whatever the list holds
+		expect(heldInBar(c, 4, 9)).toEqual(H([]));
+	});
+
 	it('hold a plate through the bars in a row that have it, as one note', () => {
 		const runs = driftRuns(chords([[0, 2], [0], [], [0]]), 4, 4, false);
 		expect(runs).toEqual([

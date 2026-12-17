@@ -7269,6 +7269,23 @@ test('item 53: Drift\'s A–D follows the patterns, a bar each: the slot playing
 	await expect(bars.nth(0)).toHaveAccessibleName('Bar 1: Am');
 });
 
+test('PR 187: Drift following the patterns plays past bar 8 in an exported song', async ({ page }) => {
+	// A without a chord, B's G; the chain A×8 B×2. Folded to 8 bars, B's bars were A's again: no
+	// Drift at all in the export (a rolled song that opened with 8 bars without it had none)
+	await importDrift(page, 'Past8', [[], [3, 4, 5]], (d) => {
+		d.drift.length = 4;
+		d.drift.follow = true;
+		d.patterns.chain = [0, 1, ...Array(14).fill(null)];
+		d.patterns.chainRepeats = [8, 2, ...Array(14).fill(1)];
+		d.patterns.chainOn = true;
+	});
+	const midi = (await exportAudio(page, { ending: 'Loop', mix: false, stems: false, machineStems: false, midi: true, oneShot: false })).bytes;
+	const notes = midiNoteOns(midi, 0x92).map(([n, t]) => [n, t / 1920]);
+	// G B D (MIDI 67 71 74) from bar 9, held through B's two bars
+	expect(notes.map(([n]) => n).sort()).toEqual([67, 71, 74]);
+	expect(notes.every(([, bar]) => bar === 8)).toBe(true);
+});
+
 test("the Song dice: B, C, D and the chain from the pattern showing (rolled first when empty), one undo step; the caption names it; Drift follows the chain", async ({ page }) => {
 	const dice = page.locator('.mr-slots').getByRole('button', { name: 'Song dice' });
 	const chainSwitch = page.locator('.mr-chain').getByRole('switch', { name: 'Chain' });

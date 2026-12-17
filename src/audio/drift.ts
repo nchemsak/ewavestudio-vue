@@ -215,9 +215,18 @@ export type DriftRun = {
 	carriedOut: boolean;
 };
 
+/**
+ * How many bars a list of `count` bars repeats every: `length`, at most the 8 of Drift's own
+ * bars, or more when the list has more. The export lays out a song's bars one by one when Drift
+ * follows the patterns (item 53: a row per bar of the chain, `driftExport()`), and until PR 187
+ * folded them to 8 too: an exported song played its first 8 bars' chords over and over, and one
+ * that began with 8 bars without Drift had none at all.
+ */
+const barCycle = (count: number, length: number) => Math.max(1, Math.min(Math.max(DRIFT_MAX_BARS, count), length));
+
 /** Which plates bar `bar` holds (bars counted from Play; the chords repeat every `length`) */
 export function heldInBar(chords: boolean[][], length: number, bar: number): boolean[] {
-	const n = Math.max(1, Math.min(DRIFT_MAX_BARS, length));
+	const n = barCycle(chords.length, length);
 	const c = chords[mod(bar, n)] ?? [];
 	return Array.from({ length: DRIFT_PLATES }, (_, k) => !!c[k]);
 }
@@ -252,9 +261,9 @@ export function driftRuns(chords: boolean[][], length: number, bars: number, loo
  * a lifted bar plays an octave up. Saved with the bars (src/lib/machines/drift.ts).
  */
 export type DriftBarMarks = { strikes?: readonly boolean[]; lifts?: readonly boolean[] };
-const barOf = (length: number, bar: number) => mod(bar, Math.max(1, Math.min(DRIFT_MAX_BARS, length)));
-export const struckBar = (m: DriftBarMarks | undefined, length: number, bar: number) => !!m?.strikes?.[barOf(length, bar)];
-export const liftedBar = (m: DriftBarMarks | undefined, length: number, bar: number) => !!m?.lifts?.[barOf(length, bar)];
+const barOf = (list: readonly boolean[] | undefined, length: number, bar: number) => mod(bar, barCycle(list?.length ?? 0, length));
+export const struckBar = (m: DriftBarMarks | undefined, length: number, bar: number) => !!m?.strikes?.[barOf(m.strikes, length, bar)];
+export const liftedBar = (m: DriftBarMarks | undefined, length: number, bar: number) => !!m?.lifts?.[barOf(m.lifts, length, bar)];
 
 /** The pitches bar `bar` (since Play) holds: its plates voiced (voicedBar()), an octave up if lifted */
 export function barPitches(chords: boolean[][], length: number, bar: number, hz: number[],
@@ -268,7 +277,7 @@ export function barPitches(chords: boolean[][], length: number, bar: number, hz:
  * plates, and since item 43 its Lift (another octave) and its Strike (its notes start again)
  */
 export function barChordKey(chords: boolean[][], length: number, bar: number, marks?: DriftBarMarks): string {
-	return JSON.stringify([heldInBar(chords, length, bar), liftedBar(marks, length, bar), struckBar(marks, length, bar) ? barOf(length, bar) : -1]);
+	return JSON.stringify([heldInBar(chords, length, bar), liftedBar(marks, length, bar), struckBar(marks, length, bar) ? barOf(marks?.strikes, length, bar) : -1]);
 }
 
 /** A held pitch's run of bars (the voiced notes', `driftNoteRuns()`): as DriftRun, by pitch */
