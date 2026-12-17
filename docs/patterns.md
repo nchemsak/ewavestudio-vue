@@ -416,7 +416,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   Drums' kit and pattern, Drift's sound and progression: the dice in the headers, see "Sounds
   and Patterns"), then the Song dice from them (B, C, D and the chain, on; see "The Song
   dice"). The key, tempo, swing, volume and the mixer stay as they are (**in a style**, item 64,
-  the style sets the tempo, swing and scale, and every die rolls in it: see "Styles"). **One undo step** (it is
+  the style sets the tempo, swing and scale, since item 69 Drift's Level too, and every die
+  rolls in it: see "Styles"). **One undo step** (it is
   all one change, before the settings settle). Each machine's steppers then read **Rolled**
   (the next section). **Every die it rolls tumbles with it** (item 59, the maintainer's 2b): the
   steppers' dice in sight (the machine shown's Sound and Pattern), the rail's Song dice and, in
@@ -515,7 +516,19 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   Drift's `motion` and `pulse`. Any style: the plain dice as before.
 - **House, techno and trance roll Repetitive songs** (item 69; their flavours' `forms`: see
   "The Song dice").
-- **Even levels**: the flavours' songs came out 10 dB apart (RMS over a song, the mean of three:
+- **Drift under the others** (item 69, the maintainer's 13a: "the instruments' balance per
+  style, measured on the stems: Drift under the others"; picked by ear, A of two: 3 dB under,
+  not 6). **Roll a song in a style sets Drift's Level** in the rail (`drift.level`) to its
+  flavour's (`DRIFT_LEVEL` in `recipes.ts`, carried in the recipe's `drift.level`; else the
+  default, 0.6), so Drift's loud moments sit **3 dB under the loudest other instrument's**. At
+  0.6 Drift was 1–9 dB over the loudest other in most flavours (the stems of three songs rolled
+  in each, pattern A for 8 bars, each stem's loud moments: the 90th percentile of 400 ms
+  K-weighted windows; `scripts/audition-roll-song/`: roll.cjs, render.cjs, measure.py); the
+  level is the median of the songs Drift played in: from 0.18 (Float, Jungle) and 0.19 (Trap,
+  Witch house) to 0.54 (Deep). Where it was that far under already it stays at 0.6 (Acid, Neuro,
+  Industrial; Chiptune never plays Drift). Any style leaves the Level alone; a machine's dice
+  never touch it. It's a setting of the mix, so one undo step with the song, saved as always.
+- **Even levels** (item 64): the flavours' songs came out 10 dB apart (RMS over a song, the mean of three:
   Dark trap −11.6 dB, Progressive −21.8; the audition's page evened them by hand). Twelve
   flavours have **a trim** (`LEVEL_DB` in `recipes.ts`, in dB, only cuts, at most 8), on the
   Synth's and Bass's velocities and the Drums' slot levels (roll.ts's `gain`); Drift, whose
@@ -536,9 +549,11 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - Tests: `src/lib/styles/styles.test.ts` (the names, saved values, the flavour each die uses,
   forty seeded rolls of every flavour within the app's ranges, the grids, the trims; item 69's
   rows over forty rolls of each flavour: where the accents, slides, noise, ties, ghosts, chances,
-  Every and Drift's motion and Pulse fall, and none where a style asks for none); browser
+  Every and Drift's motion and Pulse fall, and none where a style asks for none; Drift's Level in
+  the flavours that have one, under the default); browser
   tests: the ▾, its list and keys, the key's width, the chunk fetched once, a House song (its
-  tempo, swing, scale, four on the floor; saved), the Drums' dice keeping the flavour, undo, Any
+  tempo, swing, scale, four on the floor; since item 69 a Repetitive song and Drift's Level, the
+  flavour's; saved), the Drums' dice keeping the flavour, undo, Any
   as before; the Simple view's ▾ (its list upwards) and the Full view showing its style.
 
 ## The transport's display

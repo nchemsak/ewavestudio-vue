@@ -161,8 +161,9 @@ describe('Styles for Roll a song (item 64)', () => {
 			expect(within(db, [-8, 0]), id).toBe(true);
 		}
 		expect(Object.values(LEVEL_DB).some((db) => db < 0)).toBe(true);
-		// A flavour without a trim is its recipe as written, with its style's rows (item 69; IDM has none)
-		expect(flavorById('idm-warm')!.recipe).toBe(RECIPES['idm-warm']!.recipe);
+		// A flavour without a trim is its recipe as written, with its style's rows (item 69; IDM has
+		// none) and Drift's Level (item 69)
+		expect({ ...flavorById('idm-warm')!.recipe, drift: RECIPES['idm-warm']!.recipe.drift }).toEqual(RECIPES['idm-warm']!.recipe);
 		const plain = FLAVORS.find((f) => !LEVEL_DB[f.id] && DRIFT_LEVEL[f.id] == null)!;
 		expect(plain.recipe).toEqual(withRows(plain.id.split('-')[0], RECIPES[plain.id]!.recipe));
 		for (const f of FLAVORS.filter((x) => LEVEL_DB[x.id])) {

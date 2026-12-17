@@ -497,12 +497,21 @@ export const LEVEL_DB: Readonly<Record<string, number>> = {
 
 // Drift under the others (item 69, the maintainer's 13a; picked by ear, A: "3 dB under the
 // loudest"): Drift's Level in the rail, which Roll a song sets in each flavour, so its loud
-// moments sit 3 dB under the loudest other instrument's. Measured on the app's own renders (three
-// songs rolled in each flavour, pattern A's stems for 8 bars at Drift's Level 0.6, each stem's
-// loud moments: the 90th percentile of 400 ms K-weighted windows; scripts/audition-roll-song/,
-// balance.py); the median of the songs Drift played in. Where Drift was that far under already,
-// none: the default, 0.6 (never louder than it was). DRIFT_LEVEL_TABLE
+// moments sit 3 dB under the loudest other instrument's. Measured on the app's own renders:
+// three songs rolled in each flavour (scripts/audition-roll-song/roll.cjs), pattern A's stems
+// for 8 bars at Drift's Level 0.6, each stem's loud moments (the 90th percentile of 400 ms
+// K-weighted windows, measure.py); the median of the songs Drift played in (Neuro's and
+// Industrial's, where it plays one roll in five, with its chord held). At 0.6 Drift was 1–9 dB
+// over the loudest other in most flavours (Witch house, Float and Jungle the most). Where it was
+// that far under already, none: the default, 0.6 (never louder than it was): Acid, Neuro and
+// Industrial; Chiptune never plays it.
 export const DRIFT_LEVEL: Readonly<Record<string, number>> = {
+	'ambient-float': 0.18, 'ambient-pulse': 0.26, 'ambient-bells': 0.26, 'synthwave-outrun': 0.3,
+	'synthwave-night': 0.25, 'synthwave-sunset': 0.31, 'house-deep': 0.54, 'techno-driving': 0.47,
+	'techno-hypnotic': 0.47, 'trance-uplifting': 0.38, 'trance-progressive': 0.45, 'dnb-liquid': 0.23,
+	'dnb-jungle': 0.18, 'idm-warm': 0.21, 'pop-synthpop': 0.35, 'pop-hyperpop': 0.21,
+	'trap-trap': 0.19, 'trap-witch': 0.19, 'trap-dark': 0.34, 'lofi-lofi': 0.24,
+	'lofi-triphop': 0.25, 'lofi-chill': 0.23, 'game-adventure': 0.35, 'game-boss': 0.45,
 };
 
 /** A flavour's recipe with its trim on the Synth's and Bass's velocities and the Drums' levels,
