@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ANY_STYLE, STYLES, flavorIdFrom, loadRecipes, loadedRecipes, styleIdFrom } from './styles';
-import { LEVEL_DB, RECIPES, flavorById, flavorFor, rollFlavor, trimmedRecipe } from './recipes';
+import { DRIFT_LEVEL, LEVEL_DB, RECIPES, STYLE_ROWS, flavorById, flavorFor, rollFlavor, trimmedRecipe, withRows } from './recipes';
 import { degreeSemis, styleBassPattern, styleBassSound, styleDriftProgression, styleDriftSound, styleDrumKit, styleDrumPattern, styleSynthPattern, styleSynthSound } from './roll';
 import { WAVE_IDS } from '../../audio/waves';
 import { LFO_DIVISIONS } from '../../audio/lfo';
@@ -9,7 +9,7 @@ import { BASS_RANGES } from '../../audio/bass';
 import { DRUM_RANGES, KIT_IDS } from '../../audio/drums';
 import { DRIFT_RANGES } from '../../audio/drift';
 import { DRIFT_SOUNDS } from '../machines/driftPresets';
-import { SONG_FORMS, isMinorScale, rollSong, songForms } from '../patterns/song';
+import { SONG_FORMS, STYLE_ONLY_FORMS, isMinorScale, rollSong, songForms } from '../patterns/song';
 import { SCALES } from '../melody/theory';
 
 // A seeded roll (mulberry32)
@@ -91,7 +91,8 @@ describe('Styles for Roll a song (item 64)', () => {
 			expect(rc.forms.length, f.id).toBeGreaterThan(0);
 			for (const form of rc.forms) expect(SONG_FORMS, f.id).toContain(form);
 			// at least one form its own scale's mode allows
-			expect(rc.forms.some((form) => songForms(isMinorScale(rc.scale)).includes(form)), f.id).toBe(true);
+			// (or one only a style rolls, Repetitive: item 69)
+			expect(rc.forms.some((form) => songForms(isMinorScale(rc.scale)).includes(form) || STYLE_ONLY_FORMS.includes(form)), f.id).toBe(true);
 			expect(rc.tempo[0]).toBeLessThanOrEqual(rc.tempo[1]);
 			for (const s of rc.drift.sounds) expect(DRIFT_SOUNDS.map((d) => d.id), f.id).toContain(s);
 		}
@@ -160,14 +161,16 @@ describe('Styles for Roll a song (item 64)', () => {
 			expect(within(db, [-8, 0]), id).toBe(true);
 		}
 		expect(Object.values(LEVEL_DB).some((db) => db < 0)).toBe(true);
-		// A flavour without a trim is its recipe as written
-		const plain = FLAVORS.find((f) => !LEVEL_DB[f.id])!;
-		expect(plain.recipe).toBe(RECIPES[plain.id]!.recipe);
+		// A flavour without a trim is its recipe as written, with its style's rows (item 69; IDM has
+		// none) and Drift's Level (item 69)
+		expect({ ...flavorById('idm-warm')!.recipe, drift: RECIPES['idm-warm']!.recipe.drift }).toEqual(RECIPES['idm-warm']!.recipe);
+		const plain = FLAVORS.find((f) => !LEVEL_DB[f.id] && DRIFT_LEVEL[f.id] == null)!;
+		expect(plain.recipe).toEqual(withRows(plain.id.split('-')[0], RECIPES[plain.id]!.recipe));
 		for (const f of FLAVORS.filter((x) => LEVEL_DB[x.id])) {
-			const raw = RECIPES[f.id]!.recipe, gain = 10 ** (LEVEL_DB[f.id]! / 20);
+			const raw = withRows(f.id.split('-')[0], RECIPES[f.id]!.recipe), gain = 10 ** (LEVEL_DB[f.id]! / 20);
 			expect(trimmedRecipe(f.id, raw)).toEqual(f.recipe);
-			expect(f.recipe.drift).toBe(raw.drift);
-			expect(f.recipe.synth).toBe(raw.synth);
+			expect({ ...f.recipe.drift, level: undefined }).toEqual(raw.drift);
+			expect(f.recipe.synth).toEqual(raw.synth);
 			// The same roll, trimmed: each velocity and level × the gain, to the hundredth
 			const a = styleSynthPattern(raw.synthPattern, raw.scale, seeded(5)), b = styleSynthPattern(f.recipe.synthPattern, raw.scale, seeded(5));
 			a.steps.forEach((s, i) => { if (s) expect(Math.abs(b.steps[i]!.vel - s.vel * gain), f.id).toBeLessThanOrEqual(0.0051); else expect(b.steps[i]).toBeNull(); });
@@ -180,6 +183,17 @@ describe('Styles for Roll a song (item 64)', () => {
 				x.forEach((s, i) => expect(Math.abs(y[i]!.level - s.level * gain), f.id).toBeLessThanOrEqual(0.0051));
 			}
 		}
+	});
+
+	it('sets Drift\'s Level in the flavours where it was over the others (item 69), never above the default', () => {
+		expect(Object.keys(DRIFT_LEVEL).length).toBeGreaterThan(0);
+		for (const [id, level] of Object.entries(DRIFT_LEVEL)) {
+			expect(RECIPES[id], id).toBeTruthy();
+			expect(level, id).toBeGreaterThan(0.05);
+			expect(level, id).toBeLessThan(0.6);
+			expect(flavorById(id)!.recipe.drift.level, id).toBe(level);
+		}
+		for (const f of FLAVORS.filter((x) => DRIFT_LEVEL[x.id] == null)) expect(f.recipe.drift.level, f.id).toBeUndefined();
 	});
 
 	it('keeps its notes in the key: a degree lands on the scale', () => {
@@ -202,5 +216,107 @@ describe('Styles for Roll a song (item 64)', () => {
 			expect(rollSong('naturalMinor', seeded(seed), { forms: ['rock'] })).toEqual(rollSong('naturalMinor', seeded(seed)));
 			expect(rollSong('major', seeded(seed), { forms: [] })).toEqual(rollSong('major', seeded(seed)));
 		}
+	});
+});
+
+describe('The rows each style asks for (item 69)', () => {
+	// Forty rolls of each flavour: what its Synth, Bass, Drums and Drift patterns and sounds hold
+	const survey = (id: string) => {
+		const rc = flavorById(id)!.recipe;
+		const out = { accents: new Set<number>(), slides: 0, slidesDown: 0, noise: new Set<number>(), noiseSound: 0, ties: 0, ghosts: new Set<number>(),
+			chances: new Set<string>(), every: new Set<string>(), motion: new Set<string>(), pulse: new Set<string>() };
+		for (let seed = 1; seed <= 40; seed++) {
+			const r = seeded(seed * 7 + id.length);
+			const p = styleSynthPattern(rc.synthPattern, rc.scale, r);
+			p.steps.forEach((s, i) => {
+				if (!s) return;
+				if (s.accent) out.accents.add(i);
+				if (s.noise) out.noise.add(i);
+				if (s.slide) {
+					out.slides++;
+					const next = p.steps.findIndex((x, j) => j > i && x);
+					if (p.steps[next]!.note < s.note) out.slidesDown++;
+				}
+			});
+			if (styleSynthSound(rc.synth, r).synth.noise?.enabled) out.noiseSound++;
+			if (rc.bass) out.ties += styleBassPattern(rc.bass, rc.scale, r).filter((s) => s?.tie).length;
+			if (rc.drums) styleDrumPattern(rc.drums, r).forEach((row, k) => row.forEach(([i, , x]) => {
+				if (x?.ghost && k === 1) out.ghosts.add(i);
+				if (x?.chance) out.chances.add(`${k}:${x.chance}`);
+				if (x?.every === '2/2') out.every.add(`${k}:${i}`);
+			}));
+			const v = styleDriftSound(rc.drift, r);
+			if (v.motionDepth > 0) out.motion.add(`${v.motionShape} ${v.motionRate}`);
+			if (v.pulseMode !== 'off') out.pulse.add(v.pulseMode);
+		}
+		return out;
+	};
+	const only = (set: Set<number>, ok: (i: number) => boolean) => [...set].every(ok);
+	const flavorsOf = (style: string) => STYLES.find((s) => s.id === style)!.flavors.map((f) => f.id);
+
+	it('every style but IDM has its rows; IDM keeps its grids', () => {
+		expect(Object.keys(STYLE_ROWS).sort()).toEqual(STYLES.map((s) => s.id).filter((s) => s !== 'idm').sort());
+		const idm = survey('idm-warm');
+		// (its grids' own ties and ghosts stay, and its Drift sounds' own Motion)
+		expect([idm.slides, idm.noise.size, idm.chances.size, idm.every.size]).toEqual([0, 0, 0, 0]);
+	});
+
+	it('the Synth: accents, slides and noise where each style puts them, the sound\'s noise on with them', () => {
+		for (const id of flavorsOf('techno')) {
+			const s = survey(id);
+			expect(s.accents.size, id).toBeGreaterThan(0);
+			expect(only(s.accents, (i) => i % 4 >= 2), id).toBe(true);
+			expect(s.noise.size, id).toBeGreaterThan(0);
+			expect(only(s.noise, (i) => [1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15].includes(i)), id).toBe(true);
+			expect(s.noiseSound, id).toBe(40);
+		}
+		for (const id of flavorsOf('house')) {
+			const s = survey(id);
+			expect(s.slides, id).toBeGreaterThan(0);
+			// every hit accented: an acid line's 16, a stab's few
+			expect(s.accents.size, id).toBeGreaterThanOrEqual(3);
+			expect(s.every, id).toContain('2:14');
+		}
+		for (const id of [...flavorsOf('synthwave'), ...flavorsOf('trance')]) {
+			const s = survey(id);
+			expect(s.slidesDown, id).toBe(0);
+			expect(only(s.accents, (i) => i % 4 === 0 || (id.startsWith('synthwave') && i === 14)), id).toBe(true);
+		}
+		for (const id of flavorsOf('dnb')) {
+			const s = survey(id);
+			expect(s.noise.size, id).toBeGreaterThan(0);
+			expect(only(s.noise, (i) => Math.abs(i - 4) <= 2 || Math.abs(i - 12) <= 2), id).toBe(true);
+			expect(s.noiseSound, id).toBe(40);
+		}
+		for (const id of flavorsOf('game')) {
+			const s = survey(id);
+			expect(only(s.noise, (i) => Math.abs(i - 4) <= 1 || Math.abs(i - 12) <= 1), id).toBe(true);
+			expect(only(s.accents, (i) => i % 4 === 0), id).toBe(true);
+		}
+		for (const id of [...flavorsOf('pop'), ...flavorsOf('trap'), ...flavorsOf('lofi')]) expect(survey(id).slides, id).toBeGreaterThan(0);
+		// no noise row without the sound's noise, nor the sound's noise without a row (heard nowhere)
+		for (const f of FLAVORS) {
+			const s = survey(f.id);
+			if (s.noise.size) expect(s.noiseSound, f.id).toBe(40);
+			else expect(f.recipe.synth.noise, f.id).toBeUndefined();
+		}
+	});
+
+	it('Bass, the Drums and Drift: ties, ghosts, chances, Every, Motion and Pulse', () => {
+		for (const id of [...flavorsOf('trap'), ...flavorsOf('lofi')]) {
+			const s = survey(id);
+			expect(s.ties, id).toBeGreaterThan(0);
+			expect([...s.chances].some((c) => c.endsWith(':75')), id).toBe(true);
+		}
+		for (const id of [...flavorsOf('lofi'), ...flavorsOf('synthwave'), ...flavorsOf('dnb')]) expect(survey(id).ghosts.size, id).toBeGreaterThan(0);
+		expect(survey('lofi-lofi').chances).toContain('0:75'); // a kick that skips
+		for (const id of flavorsOf('trance')) {
+			const s = survey(id);
+			expect([...s.pulse], id).toEqual(['1/16']);
+			expect([...s.motion], id).toEqual(['sweep 4']);
+		}
+		for (const id of flavorsOf('pop')) expect([...survey(id).pulse], id).toEqual(['duck']);
+		for (const id of flavorsOf('ambient')) expect([...survey(id).motion], id).toEqual(['wander 8']);
+		expect([...survey('synthwave-night').motion]).toEqual(['sweep 8']);
 	});
 });

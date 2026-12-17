@@ -4,7 +4,7 @@
 // in each genre's way: no real track's tune, no real game's music or name. A chunk of its own,
 // loaded when a style is first picked (styles.ts's loadRecipes). Pure (no Vue).
 
-import type { DrumSlotRecipe, StyleRecipe } from './roll';
+import type { BassRecipe, DriftRecipe, DrumSlotRecipe, DrumsRecipe, Range, StyleRecipe, SynthPatternRecipe, SynthRecipe } from './roll';
 import type { KitId } from '../../audio/drums';
 import { styleById, STYLES, type StyleName } from './styles';
 
@@ -122,7 +122,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 	// House
 	'house-deep': { description: 'Deep house: organ stabs on the off-beats, a round bass between the kicks, claps, open hats, a pad pumping with the kick, a little swing.',
 		recipe: {
-			tempo: [120, 124], swing: [0.1, 0.18], scale: 'dorian', forms: ['two', 'three', 'build', 'four'],
+			tempo: [120, 124], swing: [0.1, 0.18], scale: 'dorian', forms: ['repeat'],
 			synth: { waves: ['organ', 'sine', 'hollow'], decay: [120, 260], cutoff: [900, 2500], res: [0.5, 1.5],
 				filterEnv: { chance: 0.5, amount: [1, 2.5], ms: [60, 160] },
 				reverb: { chance: 0.7, mix: [0.15, 0.25], decay: [1.2, 2] },
@@ -138,7 +138,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 		} },
 	'house-acid': { description: 'Acid house: a squelchy bass line with accents and slides, the filter ringing, a metallic blip, four on the floor.',
 		recipe: {
-			tempo: [120, 126], swing: [0.05, 0.12], scale: 'naturalMinor', forms: ['two', 'build', 'three'],
+			tempo: [120, 126], swing: [0.05, 0.12], scale: 'naturalMinor', forms: ['repeat'],
 			synth: { waves: ['sine', 'triangle'], decay: [60, 140], cutoff: [2000, 6000], res: [0.5, 1.5],
 				fm: { chance: 0.6, ratios: [1.5], index: [2, 5] },
 				delay: { chance: 0.7, divisions: ['1/8.', '1/16'], mix: [0.15, 0.25] },
@@ -155,7 +155,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 	// Techno
 	'techno-driving': { description: 'Driving techno: a rolling bass between heavy kicks, a metallic FM stab echoing, open hats on the off-beats.',
 		recipe: {
-			tempo: [128, 134], swing: [0, 0.05], scale: 'naturalMinor', forms: ['build', 'two', 'three'],
+			tempo: [128, 134], swing: [0, 0.05], scale: 'naturalMinor', forms: ['repeat'],
 			synth: { waves: ['sine', 'triangle', 'square'], decay: [60, 160], cutoff: [1500, 4500], res: [1, 3],
 				fm: { chance: 1, ratios: [1.5, 2], index: [3, 8] },
 				filterEnv: { chance: 0.5, amount: [1, 2.5], ms: [50, 120] },
@@ -172,7 +172,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 		} },
 	'techno-hypnotic': { description: 'Hypnotic, minimal: a sine blip in fives and sevens echoing far, a sub on the off-beats, woodblock and rim, little else.',
 		recipe: {
-			tempo: [122, 128], swing: [0, 0.05], scale: 'dorian', forms: ['two', 'build'],
+			tempo: [122, 128], swing: [0, 0.05], scale: 'dorian', forms: ['repeat'],
 			synth: { waves: ['sine', 'triangle'], decay: [80, 200], cutoff: [2000, 6000], res: [0.5, 1.5],
 				delay: { chance: 1, divisions: ['1/8.', '1/16T'], mix: [0.3, 0.4], pingPong: 0.8 },
 				reverb: { chance: 0.8, mix: [0.2, 0.3], decay: [2, 3] } },
@@ -186,7 +186,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 		} },
 	'techno-industrial': { description: 'Hard and dirty: a distorted, crushed saw stab with noise, a pounding sub kick, claps, a crash, everything through the drive.',
 		recipe: {
-			tempo: [132, 140], swing: [0, 0], scale: 'naturalMinor', forms: ['build', 'two'],
+			tempo: [132, 140], swing: [0, 0], scale: 'naturalMinor', forms: ['repeat'],
 			synth: { waves: ['sawtooth', 'square'], decay: [60, 150], cutoff: [1000, 3500], res: [2, 5],
 				noise: { chance: 0.6, amount: [0.2, 0.4], color: [0.4, 0.8] },
 				drive: { chance: 1, amount: [0.3, 0.45], mix: [0.25, 0.35], crush: 0.6, tone: [2500, 5000] },
@@ -204,7 +204,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 	// Trance
 	'trance-uplifting': { description: 'Uplifting trance: a wide supersaw arpeggio in sixteenths, a rolling bass between the kicks, a chopped pad, a long build.',
 		recipe: {
-			tempo: [136, 140], swing: [0, 0], scale: 'naturalMinor', forms: ['build', 'four', 'climax', 'minorloop', 'cadence'],
+			tempo: [136, 140], swing: [0, 0], scale: 'naturalMinor', forms: ['repeat'],
 			synth: { waves: ['sawtooth'], decay: [120, 240], cutoff: [2500, 6000], res: [0.8, 2],
 				unison: { chance: 1, voices: [3], detune: [14, 25], spread: [60, 85] },
 				filterEnv: { chance: 0.5, amount: [1, 2], ms: [80, 160] },
@@ -220,7 +220,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 		} },
 	'trance-progressive': { description: 'Progressive: a plucked riff echoing in dotted eighths, a pumping pad, rim and shaker, slower and rounder.',
 		recipe: {
-			tempo: [126, 132], swing: [0, 0], scale: 'naturalMinor', forms: ['four', 'two', 'climax', 'canon'],
+			tempo: [126, 132], swing: [0, 0], scale: 'naturalMinor', forms: ['repeat'],
 			synth: { waves: ['triangle', 'sawtooth', 'glass'], decay: [90, 180], cutoff: [1800, 4500], res: [0.5, 1.5],
 				filterEnv: { chance: 0.6, amount: [1, 2.5], ms: [60, 150] },
 				delay: { chance: 1, divisions: ['1/8.'], mix: [0.25, 0.35], pingPong: 0.7 },
@@ -495,22 +495,113 @@ export const LEVEL_DB: Readonly<Record<string, number>> = {
 	'dnb-neuro': -2, 'dnb-jungle': -2, 'lofi-triphop': -1.5, 'lofi-chill': -1,
 };
 
-/** A flavour's recipe with its trim on the Synth's and Bass's velocities and the Drums' levels */
+// Drift under the others (item 69, the maintainer's 13a; picked by ear, A: "3 dB under the
+// loudest"): Drift's Level in the rail, which Roll a song sets in each flavour, so its loud
+// moments sit 3 dB under the loudest other instrument's. Measured on the app's own renders:
+// three songs rolled in each flavour (scripts/audition-roll-song/roll.cjs), pattern A's stems
+// for 8 bars at Drift's Level 0.6, each stem's loud moments (the 90th percentile of 400 ms
+// K-weighted windows, measure.py); the median of the songs Drift played in (Neuro's and
+// Industrial's, where it plays one roll in five, with its chord held). At 0.6 Drift was 1–9 dB
+// over the loudest other in most flavours (Witch house, Float and Jungle the most). Where it was
+// that far under already, none: the default, 0.6 (never louder than it was): Acid, Neuro and
+// Industrial; Chiptune never plays it.
+export const DRIFT_LEVEL: Readonly<Record<string, number>> = {
+	'ambient-float': 0.18, 'ambient-pulse': 0.26, 'ambient-bells': 0.26, 'synthwave-outrun': 0.3,
+	'synthwave-night': 0.25, 'synthwave-sunset': 0.31, 'house-deep': 0.54, 'techno-driving': 0.47,
+	'techno-hypnotic': 0.47, 'trance-uplifting': 0.38, 'trance-progressive': 0.45, 'dnb-liquid': 0.23,
+	'dnb-jungle': 0.18, 'idm-warm': 0.21, 'pop-synthpop': 0.35, 'pop-hyperpop': 0.21,
+	'trap-trap': 0.19, 'trap-witch': 0.19, 'trap-dark': 0.34, 'lofi-lofi': 0.24,
+	'lofi-triphop': 0.25, 'lofi-chill': 0.23, 'game-adventure': 0.35, 'game-boss': 0.45,
+};
+
+/** A flavour's recipe with its trim on the Synth's and Bass's velocities and the Drums' levels,
+ * and Drift's Level (item 69) */
 export function trimmedRecipe(id: string, rc: StyleRecipe): StyleRecipe {
-	const db = LEVEL_DB[id] ?? 0;
-	if (!db) return rc;
+	const db = LEVEL_DB[id] ?? 0, level = DRIFT_LEVEL[id];
+	const out = level == null ? rc : { ...rc, drift: { ...rc.drift, level } };
+	if (!db) return out;
 	const gain = 10 ** (db / 20);
-	return { ...rc, synthPattern: { ...rc.synthPattern, gain }, bass: rc.bass && { ...rc.bass, gain }, drums: rc.drums && { ...rc.drums, gain } };
+	return { ...out, synthPattern: { ...rc.synthPattern, gain }, bass: rc.bass && { ...rc.bass, gain }, drums: rc.drums && { ...rc.drums, gain } };
 }
 
 // Levels END
+
+// The rows START
+
+// The rows each style asks for (item 69: the maintainer picked by ear, one flavour of each style
+// auditioned, A "as the genre plays them" or B "more"; scripts/audition-roll-song), put into
+// every flavour of the style. Counts are ranges, so each roll picks its own. IDM keeps none (its
+// repeats are in its grids); with Any style the plain dice roll as before.
+// - Ambient (A): Drift wandering slowly.
+// - Synthwave (B): the beats and step 15 accented, a slide up, ghost snares, hats that come and go,
+//   Drift sweeping.
+// - House (B): every Synth hit accented, slides, an open hat on step 15 every second bar.
+// - Techno (A): accents off the beat, a bright tick of noise on the off-beats, hats that come and go.
+// - Trance (B): the trance gate (Drift's Pulse in sixteenths, deep), the beats accented, slides up,
+//   Drift sweeping.
+// - Drum and bass (A): noise on the backbeat's hits (the break's snare), a ghost snare.
+// - Synth-pop (A): slides, the beats accented, Drift pumping (Duck).
+// - Trap (A): a slide, the 808 held over, hats that come and go.
+// - Lo-fi (B): a lazy slide, ghost snares, hats and a kick that skip, the bass held over, Drift
+//   wandering like old tape.
+// - Video game (A): the chip's noise channel on the backbeat, the beats accented.
+// A noise row asks the sound for noise too (its Noise card on, a short burst), as a pattern says
+// where noise goes and the sound whether.
+// House, techno and trance roll Repetitive songs alone (item 69, `forms: ['repeat']`; the
+// maintainer's pick, "One chord, what plays changes"): short cells repeated, one bass line
+// through, the parts differing by what plays (src/lib/patterns/song.ts).
+type StyleRows = {
+	synth?: Partial<SynthRecipe>;
+	synthPattern?: Partial<SynthPatternRecipe>;
+	bass?: Partial<BassRecipe>;
+	drums?: Partial<DrumsRecipe>;
+	drift?: Partial<DriftRecipe>;
+};
+const NOISE = (amount: Range, color: Range, burst: Range): Partial<SynthRecipe> => ({ noise: { chance: 1, amount, color, burst } });
+const MAYBE_HATS = (count: Range) => ({ row: 'hat', count, pct: 75 }) as const;
+export const STYLE_ROWS: Readonly<Record<string, StyleRows>> = {
+	ambient: { drift: { motion: { shape: 'wander', rates: [8], depth: [0.3, 0.4] } } },
+	synthwave: { synthPattern: { accents: 'beats15', slides: [1, 1], slidesUp: true },
+		drums: { ghosts: { at: [15, 7, 10, 3], count: [1, 2] }, chances: [MAYBE_HATS([2, 3])] },
+		drift: { motion: { shape: 'sweep', rates: [8], depth: [0.25, 0.35] } } },
+	house: { synthPattern: { accents: 'all', slides: [3, 4] }, drums: { every: { step: 14, every: '2/2', vel: 0.7 } } },
+	techno: { synth: NOISE([0.15, 0.25], [0.8, 0.9], [25, 35]), synthPattern: { accents: 'offbeats', noise: 'offbeat' },
+		drums: { chances: [MAYBE_HATS([2, 3])] } },
+	trance: { synthPattern: { accents: 'beats', slides: [1, 2], slidesUp: true },
+		drift: { pulse: { mode: '1/16', depth: [0.8, 0.9] }, motion: { shape: 'sweep', rates: [4], depth: [0.3, 0.4] } } },
+	dnb: { synth: NOISE([0.25, 0.35], [0.55, 0.65], [50, 70]), synthPattern: { noise: 'backbeat', noiseNear: 2 },
+		drums: { ghosts: { at: [10, 3, 14], count: [1, 1] } } },
+	pop: { synthPattern: { accents: 'beats', slides: [1, 2] }, drift: { pulse: { mode: 'duck', depth: [0.55, 0.65] } } },
+	trap: { synthPattern: { slides: [1, 1] }, bass: { ties: [1, 1] }, drums: { chances: [MAYBE_HATS([2, 3])] } },
+	lofi: { synthPattern: { slides: [1, 1] }, bass: { ties: [1, 2] },
+		drums: { ghosts: { at: [7, 15, 10, 3, 6], count: [2, 3] }, chances: [MAYBE_HATS([3, 4]), { row: 'kick', count: [1, 1], pct: 75 }] },
+		drift: { motion: { shape: 'wander', rates: [8], depth: [0.2, 0.3] } } },
+	game: { synth: NOISE([0.3, 0.4], [0.85, 0.95], [35, 45]), synthPattern: { noise: 'backbeat', accents: 'beats' } },
+};
+/** A flavour's recipe with its style's rows (a sound's own noise kept, made certain) */
+export function withRows(styleId: string, rc: StyleRecipe): StyleRecipe {
+	const w = STYLE_ROWS[styleId];
+	if (!w) return rc;
+	const noise = w.synth?.noise && (rc.synth.noise ? { ...rc.synth.noise, chance: 1 } : w.synth.noise);
+	return {
+		...rc,
+		synth: { ...rc.synth, ...w.synth, ...(noise ? { noise } : {}) },
+		synthPattern: { ...rc.synthPattern, ...w.synthPattern },
+		bass: rc.bass && { ...rc.bass, ...w.bass },
+		drums: rc.drums && { ...rc.drums, ...w.drums },
+		drift: { ...rc.drift, ...w.drift },
+	};
+}
+const styleOf = (flavorId: string) => STYLES.find((st) => st.flavors.some((f) => f.id === flavorId))?.id ?? '';
+
+// The rows END
 
 // Choosing START
 
 /** What a die rolls: a machine's sound or pattern (Bass and Drums rest in some flavours) */
 export type StylePart = 'synth' | 'bass' | 'drums' | 'drift';
 export type Flavor = StyleName & FlavorRecipe;
-const flavor = (f: StyleName): Flavor => ({ ...f, description: RECIPES[f.id]!.description, recipe: trimmedRecipe(f.id, RECIPES[f.id]!.recipe) });
+const flavor = (f: StyleName): Flavor => ({ ...f, description: RECIPES[f.id]!.description, recipe: trimmedRecipe(f.id, withRows(styleOf(f.id), RECIPES[f.id]!.recipe)) });
 const hasPart = (f: Flavor, part: StylePart) => (part === 'bass' ? !!f.recipe.bass : part === 'drums' ? !!f.recipe.drums : true);
 const pickOne = <T,>(list: readonly T[], r: () => number): T => list[Math.min(list.length - 1, Math.floor(r() * list.length))]!;
 

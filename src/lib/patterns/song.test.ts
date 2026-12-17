@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
 	chordName, chordPlates, drumKind, partName, partPcs, songForms, transposeBy, harmonyScale, isMinorScale, makeSong, moveToChord, nearestPcHz, rollSong,
 	songDriftFollow, songLayout, songNames, songPulse, stepHz, SONG_FORMS, SONG_GROOVES, SONG_SPEEDS, SONG_VARIATIONS, type SongContext, type SongPart, type SongPlan,
+	partPlates, placeName, placeSong, remakePart, REPEAT_CELLS, slotParts, slotPartsFrom, slotPartsSaved, songSlot, STYLE_ONLY_FORMS,
 } from './song';
 import { CHAIN_LENGTH, CHAIN_REPEATS, bassOf, chainBarSlots, chainLength, chainText, driftOf, driftTrackFrom, drumRowsOf, rhythmOf, slotFromLane, type DriftPulse, type PatternSlot } from './slots';
 import { drumRow } from '../../audio/drums';
@@ -148,7 +149,8 @@ describe('the Song dice: a roll', () => {
 				expect(p.loop).toEqual([0, 1, 0, 1, 2, 2, 2, 3]); // the build once, at the end
 			}
 		}
-		expect([...forms].sort()).toEqual([...SONG_FORMS].sort());
+		// every form but those only a style rolls (Repetitive, item 69)
+		expect([...forms].sort()).toEqual(SONG_FORMS.filter((f) => !STYLE_ONLY_FORMS.includes(f)).sort());
 	});
 
 	it('rolls only the forms of its mode, and "four" first (the browser test\'s roll of 0)', () => {
@@ -500,5 +502,141 @@ describe('the Song dice: parts that differ (item 63)', () => {
 		const c = { ...ctx(), drumKinds: ['kick', 'snare', 'hat', 'hat'] as SongContext['drumKinds'] };
 		const song = makeSong(source(), plan([{}, { groove: 'toms' }]), c);
 		expect(on(drumRowsOf(song[1], N)[1].steps)).toEqual([8]);
+	});
+});
+
+describe('Roll a song, round 2 (item 69)', () => {
+	const repeat = (seed: number) => rollSong('naturalMinor', seededRandom(seed), { forms: ['repeat'] });
+
+	it('rolls a Repetitive song only for a style that asks for one', () => {
+		for (let seed = 1; seed <= 300; seed++) {
+			expect(rollSong(seed % 2 ? 'major' : 'naturalMinor', seededRandom(seed)).form).not.toBe('repeat');
+			expect(repeat(seed).form).toBe('repeat');
+		}
+	});
+
+	it('a Repetitive song: one chord, the main, the groove, the breakdown and the build, the same lines', () => {
+		let intros = 0;
+		for (let seed = 1; seed <= 400; seed++) {
+			const p = repeat(seed);
+			expect(p.parts.map((x) => x.energy)).toEqual(['main', 'groove', 'breakdown', 'build']);
+			expect(p.parts.every((x) => x.degree === 0 && x.shift == null && !x.vary && !x.bassLine && !x.groove)).toBe(true);
+			// 44 bars in cells of 8 and 4, half of them opening with the groove
+			expect(chainLength(p.chain, p.repeats)).toBe(44);
+			const cells = REPEAT_CELLS[p.intro ? 'intro' : 'full'];
+			expect(p.chain.slice(0, cells.length)).toEqual(cells.map(([s]) => s));
+			expect(p.repeats.slice(0, cells.length)).toEqual(cells.map(([, n]) => n));
+			expect(p.chain.slice(cells.length).every((c) => c == null)).toBe(true);
+			if (p.intro) intros++;
+		}
+		expect(intros).toBeGreaterThan(150);
+		expect(intros).toBeLessThan(250);
+	});
+
+	it('the groove: the drums and the bass alone, Drift sitting out', () => {
+		const p = repeat(3);
+		const song = makeSong(source(), p, ctx());
+		expect(rhythmOf(song[1])!.steps.some(Boolean)).toBe(false);
+		expect(bassOf(song[1])!.steps).toEqual(bassOf(source())!.steps);
+		expect(drumRowsOf(song[1], N).map((r) => r.steps)).toEqual(drumRowsOf(source(), N).map((r) => r.steps));
+		expect(songDriftFollow(p, 'A', 'naturalMinor').chords[1].some(Boolean)).toBe(false);
+		expect(songDriftFollow(p, 'A', 'naturalMinor').chords[0]).toEqual(chordPlates(0, 'A', 'naturalMinor'));
+	});
+
+	it('builds around the pattern showing: its slot kept, the others and the chain moved round', () => {
+		const p = rollSong('major', seededRandom(7));
+		expect(placeSong(p, 0)).toBe(p);
+		const q = placeSong(p, 2);
+		expect(q.main).toBe(2);
+		expect(q.parts).toEqual([p.parts[2], p.parts[3], p.parts[0], p.parts[1]]);
+		expect(q.chain).toEqual(p.chain.map((c) => (c == null ? null : (c + 2) % 4)));
+		expect(q.loop).toEqual(p.loop.map((c) => (c + 2) % 4));
+		expect(q.repeats).toEqual(p.repeats);
+		expect(q.chain[0]).toBe(2); // a roll from C plays C where it played A
+		// C is the pattern it was made from; the others as they were, a slot on
+		const a = source();
+		const before = makeSong(a, p, ctx('C', 'major')), after = makeSong(a, q, ctx('C', 'major'));
+		expect(rhythmOf(after[2])).toEqual(rhythmOf(a));
+		expect(after.map(rhythmOf)).toEqual([before[2], before[3], before[0], before[1]].map(rhythmOf));
+		// and Drift's bars follow the slots
+		expect(songDriftFollow(q, 'C', 'major').chords.slice(0, 4)).toEqual([2, 3, 0, 1].map((s) => songDriftFollow(p, 'C', 'major').chords[s]));
+	});
+
+	it('saves each slot\'s place, its main one marked, and checks what it loads', () => {
+		const q = placeSong(rollSong('major', seededRandom(11), { drifting: true }), 1);
+		const places = slotParts(q);
+		expect(places.map((x) => !!x.main)).toEqual([false, true, false, false]);
+		expect(slotPartsFrom(JSON.parse(JSON.stringify(slotPartsSaved(places))))).toEqual(places);
+		// saved without what's at its default
+		expect(slotPartsSaved([{ degree: 3, energy: 'lift', fill: 'none', openHats: false, drumsOut: 'kick', bassHold: false, answerStep: 1, push: undefined }, null]))
+			.toEqual([{ degree: 3, energy: 'lift' }, null]);
+		// a project from before, or nothing to read: no places
+		for (const v of [undefined, null, 3, 'x', {}, []]) expect(slotPartsFrom(v)).toEqual([null, null, null, null]);
+		// four at most, one main, nothing it doesn't know
+		const odd = slotPartsFrom([
+			{ degree: 9, energy: 'main', main: true, vary: 'nope', bassLine: 'walk', fill: 'boom', shift: 13.2, seed: 1.5 },
+			{ degree: 1, energy: 'lift', main: true },
+			{ degree: 1, energy: 'party' },
+			{ degree: 'x', energy: 'main' },
+			{ degree: 0, energy: 'main' },
+		]);
+		expect(odd).toHaveLength(4);
+		expect(odd[0]).toEqual({ degree: 2, energy: 'main', fill: 'none', openHats: false, drumsOut: 'kick', bassHold: false, answerStep: 1, bassLine: 'walk', shift: 1, main: true });
+		expect(odd[1]!.main).toBeUndefined();
+		expect(odd.slice(2)).toEqual([null, null]);
+	});
+
+	it('the pattern die: a slot\'s place rolled again, its chord kept', () => {
+		const chord = (p: SongPart) => [p.degree, p.shift, p.quality, p.color, p.energy];
+		const base: SongPart = { degree: 4, energy: 'answer', fill: 'snare', openHats: false, drumsOut: 'kick', bassHold: false, answerStep: 1,
+			color: 'seventh', vary: 'line', seed: 5 };
+		const lines = new Set<string>();
+		for (let seed = 1; seed <= 200; seed++) {
+			const p = remakePart(base, seededRandom(seed));
+			expect(chord(p)).toEqual(chord(base));
+			expect(p.fill).toBe('snare');
+			expect(p.vary).not.toBe('line');
+			expect(SONG_VARIATIONS).toContain(p.vary);
+			expect(p.bassLine && p.groove).toBeFalsy(); // one or the other, or neither
+			lines.add(p.bassLine ? 'bass' : p.groove ? 'groove' : 'none');
+		}
+		expect([...lines].sort()).toEqual(['bass', 'groove', 'none']);
+		// A breakdown: other instruments out; in a song of one line, the same lines
+		const down: SongPart = { ...base, energy: 'breakdown', vary: undefined, drumsOut: 'kick', bassHold: false };
+		for (let seed = 1; seed <= 50; seed++) {
+			const p = remakePart(down, seededRandom(seed), { sameLines: true });
+			expect([p.drumsOut, p.bassHold]).not.toEqual(['kick', false]);
+			expect(p.vary).toBeUndefined();
+			expect(remakePart(down, seededRandom(seed)).vary).toBeDefined();
+		}
+		// A build: another fill; a groove: another groove, never a new bass line
+		const build: SongPart = { ...down, energy: 'build', fill: 'none' };
+		for (let seed = 1; seed <= 50; seed++) expect(remakePart(build, seededRandom(seed), { sameLines: true }).fill).not.toBe('none');
+		const groove: SongPart = { ...down, energy: 'groove', groove: 'half' };
+		for (let seed = 1; seed <= 50; seed++) {
+			const p = remakePart(groove, seededRandom(seed), { sameLines: true });
+			expect(p.groove).not.toBe('half');
+			expect(p.bassLine).toBeUndefined();
+		}
+		// A slot the Song dice didn't make: a variation of the main pattern
+		expect(remakePart(null, seededRandom(1))).toMatchObject({ degree: 0, energy: 'main' });
+		expect(remakePart(null, seededRandom(1)).vary).toBeDefined();
+		// and its place in words
+		expect(placeName(null)).toBe('variation');
+		expect(placeName({ ...base, main: true })).toBe('main');
+		expect(placeName(base)).toBe('variation');
+		expect(placeName(groove, true)).toBe('intro');
+		expect(placeName(groove)).toBe('groove');
+		expect(placeName(down)).toBe('breakdown');
+		expect(placeName(build)).toBe('build');
+	});
+
+	it('the pattern die makes one slot as the Song dice made it', () => {
+		const q = placeSong(rollSong('major', seededRandom(5)), 3);
+		const song = makeSong(source(), q, ctx('C', 'major'));
+		for (let s = 0; s < 4; s++) expect(songSlot(source(), q.parts, s, 3, ctx('C', 'major'))).toEqual(song[s]);
+		// a groove on Drift's plates: none
+		expect(partPlates({ ...q.parts[0], energy: 'groove' }, 'C', 'major').some(Boolean)).toBe(false);
+		expect(partPlates(q.parts[0], 'C', 'major')).toEqual(songDriftFollow(q, 'C', 'major').chords[0]);
 	});
 });

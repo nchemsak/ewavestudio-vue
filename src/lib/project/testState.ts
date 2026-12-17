@@ -10,6 +10,7 @@ import { createDrums } from '../machines/drums';
 import { createDrift } from '../machines/drift';
 import { createMix } from '../machines/mix';
 import { createChop } from '../machines/chop';
+import type { SlotPart } from '../patterns/song';
 import {
 	buildSnapshot,
 	resetToFactoryDefaults,
@@ -99,7 +100,7 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 		chop: (() => { const c = createChop(); c.enabled = true; c.cut = 'scatter'; c.depth = 0.2; return c; })(),
 		master: { enabled: ref(false) },
 		patterns: { slots: ref<Slots>(emptySlots()), current: ref(0), chain: ref<Chain>(emptyChain()), chainOn: ref(false), repeats: ref<number[]>(emptyRepeats()),
-			style: ref('any'), styleFlavor: ref('') },
+			style: ref('any'), styleFlavor: ref(''), songParts: ref<(SlotPart | null)[]>([null, null, null, null]) },
 		melody: reactive({
 			keyRoot: 'C', keyScale: 'major', rangePreset: 'wide', arpPattern: 'down', arpRate: '1/16',
 			arpOctaves: 3, arpTones: 'scale', arpSkip: false, mode: 'random',
@@ -236,6 +237,14 @@ export function changeEverything(st: ProjectState) {
 	// The style and its flavour last rolled (item 64)
 	st.patterns.style.value = 'house';
 	st.patterns.styleFlavor.value = 'house-acid';
+	// and each slot's place in the song (item 69)
+	st.patterns.songParts.value = [
+		{ degree: 0, energy: 'main', fill: 'none', openHats: false, drumsOut: 'kick', bassHold: false, answerStep: 1, main: true },
+		{ degree: 3, energy: 'answer', fill: 'snare', openHats: true, drumsOut: 'kick', bassHold: false, answerStep: -1, push: true,
+			vary: 'backwards', seed: 12345, bassLine: 'walk', groove: 'half', color: 'seventh', shift: 8, quality: [0, 4, 7] },
+		null,
+		{ degree: 4, energy: 'breakdown', fill: 'toms', openHats: false, drumsOut: 'all', bassHold: true, answerStep: 1 },
+	];
 }
 
 // Leaf values of an object, by path ("synth.lfo.rate", "instruments.3.steps", ...)

@@ -412,7 +412,8 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
   - `view/phone`, `view/simple`, `view/full`: each view a visit showed
   - `play`, and `machine/synth`, `machine/bass`, `machine/drums`, `machine/drift`: each machine
     heard, with something to play, as Play starts
-  - `dice/generate`, `dice/roll_a_song`, `dice/song`, and each machine's sound and pattern dice:
+  - `dice/generate`, `dice/roll_a_song`, `dice/song`, `dice/pattern` (the pattern die on the slot
+    showing's key, item 69), and each machine's sound and pattern dice:
     `dice/synth_sound`, `dice/synth_pattern`, `dice/bass_sound`, `dice/bass_pattern`,
     `dice/drums_kit`, `dice/drums_pattern`, `dice/drift_sound`, `dice/drift_chords`
   - `preset/…`: the same eight names, for a preset picked from a list or stepped to

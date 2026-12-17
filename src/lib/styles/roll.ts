@@ -16,6 +16,10 @@
 // - Drums (a row each: kick, snare, slot 3, hat): `x` a hit, `h` softer, `l` soft, `g` a ghost,
 //   `2` `3` `4` a roll of 2–4, `c` a crash on bar 1 of 4, `e` a hit on the 4th bar of 4 (a
 //   fill), `.` none.
+// The rows each style asks for (item 69, the maintainer's picks by ear): the Synth's accents,
+// slides and noise, Bass's ties, the Drums' ghosts, chances and Every, Drift's Motion and Pulse,
+// written beside the grids (SynthPatternRecipe's `accents`, `slides`, BassRecipe's `ties`...) and
+// put into every flavour of a style by recipes.ts's STYLE_ROWS.
 
 import type { SynthPreset, PresetFx, PresetSynth } from '../presets/presets';
 import type { StepPattern, PatternStep } from '../patterns/patterns';
@@ -26,6 +30,9 @@ import type { BassStep } from '../machines/bassPresets';
 import type { DrumHit, DrumKitSlot } from '../machines/drumPresets';
 import { DRUM_RANGES, type KitId } from '../../audio/drums';
 import type { DriftVoice } from '../../audio/drift';
+import type { MotionShape } from '../../audio/driftMotion';
+import type { PulseMode } from '../../audio/driftPulse';
+import type { DrumEvery } from '../../audio/drums';
 import { DRIFT_RANGES } from '../../audio/drift';
 import { DRIFT_SOUNDS } from '../machines/driftPresets';
 import { SCALES, nearestInScale, type KeyScale } from '../melody/theory';
@@ -148,9 +155,24 @@ export type SynthPatternRecipe = {
 	octave?: number;         // octaves above the pads' (folded into their range)
 	vel?: Range;             // the hits off the beat
 	slide?: number;          // the chance of a slide up into a higher next note
+	// Its rows (item 69): which hits are accented; how many slides into another note within a beat
+	// (`slidesUp`: only up into a higher one); noise on the backbeat or the off-beats, else on the
+	// hit nearest them (within `noiseNear` steps, 1 if left out), the sound's Noise card saying how
+	accents?: 'beats' | 'offbeats' | 'all' | 'beats15';
+	slides?: Range;
+	slidesUp?: boolean;
 	noise?: 'backbeat' | 'offbeat';
+	noiseNear?: number;
 	gain?: number;           // the flavour's trim (recipes.ts, LEVEL_DB): every velocity × it
 };
+const ACCENTED: Record<NonNullable<SynthPatternRecipe['accents']>, (i: number) => boolean> = {
+	beats: (i) => i % 4 === 0, offbeats: (i) => i % 4 >= 2, all: () => true, beats15: (i) => i % 4 === 0 || i === 14,
+};
+/** `count` of the list at random, in their order */
+function someOf<T>(r: Rng, list: readonly T[], count: number): T[] {
+	const keyed = list.map((x) => [r(), x] as const).sort((a, b) => a[0] - b[0]).slice(0, Math.max(0, count));
+	return list.filter((x) => keyed.some(([, y]) => y === x));
+}
 
 // A velocity or a level trimmed by the flavour's gain, to the hundredth
 const trimmed = (v: number, gain = 1) => Math.round(v * gain * 100) / 100;
@@ -198,9 +220,26 @@ export function styleSynthPattern(rc: SynthPatternRecipe, scale: KeyScale, r: Rn
 		const rising = steps.map((s, i) => i).filter((i) => i < 15 && steps[i] && steps[i + 1] && steps[i + 1]!.note > steps[i]!.note);
 		if (rising.length) { const i = pick(r, rising); steps[i] = { ...steps[i]!, slide: true }; }
 	}
+	if (rc.accents) {
+		const on = ACCENTED[rc.accents];
+		steps.forEach((s, i) => { if (s && on(i)) steps[i] = { ...s, accent: true }; });
+	}
+	if (rc.slides) {
+		const lit = steps.flatMap((s, i) => (s ? [i] : []));
+		const pairs = lit.slice(0, -1).flatMap((i, k) => {
+			const j = lit[k + 1], a = steps[i]!.note, b = steps[j]!.note;
+			return j - i <= 4 && b !== a && (!rc.slidesUp || b > a) ? [i] : [];
+		});
+		for (const i of someOf(r, pairs, Math.round(between(r, rc.slides)))) steps[i] = { ...steps[i]!, slide: true };
+	}
 	if (rc.noise) {
 		const at = rc.noise === 'backbeat' ? [4, 12] : [2, 6, 10, 14];
-		for (const i of at) if (steps[i]) steps[i] = { ...steps[i]!, noise: true };
+		const near = rc.noiseNear ?? 1;
+		for (const p of at) {
+			let h: number | undefined;
+			for (let d = 0; d <= near && h == null; d++) h = [p + d, p - d].find((i) => i >= 0 && i < 16 && steps[i]);
+			if (h != null) steps[h] = { ...steps[h]!, noise: true };
+		}
 	}
 	return { id: 'style', label: 'Style', description: 'A pattern rolled in a style', steps };
 }
@@ -214,6 +253,7 @@ export type BassRecipe = {
 	sub: Range; cutoff: Range; res: Range; env: Range; decay: Range; accent: Range; slide: Range;
 	rhythms: readonly string[];
 	vel?: Range;
+	ties?: Range;            // its rows (item 69): how many notes held over into a free next step
 	gain?: number;           // the flavour's trim: every velocity × it
 };
 
@@ -264,6 +304,15 @@ export function styleBassPattern(rc: BassRecipe, scale: KeyScale, r: Rng): BassS
 		steps[i] = step;
 		last = step;
 	});
+	// Ties (item 69): a note held over into the free step after it, not across a beat
+	if (rc.ties) {
+		const free = steps.flatMap((s, i) => (s && !s.tie && !s.slide && i < 15 && i % 4 !== 3 && !steps[i + 1] && (i === 0 || !steps[i - 1]?.tie) ? [i] : []));
+		for (const i of someOf(r, free, Math.round(between(r, rc.ties)))) {
+			if (steps[i + 1] || steps[i - 1]?.tie) continue; // the one before took it
+			steps[i] = { ...steps[i]!, tie: true };
+			steps[i + 1] = { note: steps[i]!.note, vel: steps[i]!.vel };
+		}
+	}
 	// A slide or tie on the bar's last step would join the next bar's first: dropped
 	if (steps[15]) { delete steps[15]!.slide; delete steps[15]!.tie; }
 	return steps;
@@ -279,6 +328,12 @@ export type Groove = { k: string; s: string; p: string; h: string };
 export type DrumsRecipe = {
 	kit: readonly [DrumSlotRecipe, DrumSlotRecipe, DrumSlotRecipe, DrumSlotRecipe];
 	grooves: readonly Groove[];
+	// Its rows (item 69): ghost snares on the first free of `at`; hits off the beat on a row that
+	// play some bars only (Chance); a hit on `step` of the open hat's row (the slot whose sounds
+	// are an open hat, else slot 3) on some bars only (Every)
+	ghosts?: { at: readonly number[]; count: Range };
+	chances?: readonly { row: 'kick' | 'hat'; count: Range; pct: 75 | 50 }[];
+	every?: { step: number; every: DrumEvery; vel: number };
 	gain?: number;           // the flavour's trim: every slot's Level × it
 };
 
@@ -293,7 +348,7 @@ export function styleDrumKit(rc: DrumsRecipe, r: Rng): DrumKitSlot[] {
 
 export function styleDrumPattern(rc: DrumsRecipe, r: Rng): DrumHit[][] {
 	const g = pick(r, rc.grooves);
-	return [g.k, g.s, g.p, g.h].map((row) => {
+	const rows = [g.k, g.s, g.p, g.h].map((row) => {
 		const hits: DrumHit[] = [];
 		[...(row ?? '')].forEach((c, i) => {
 			if (i >= 16) return;
@@ -310,6 +365,36 @@ export function styleDrumPattern(rc: DrumsRecipe, r: Rng): DrumHit[][] {
 		});
 		return hits;
 	});
+	return drumRows(rc, rows, r);
+}
+
+// The Drums' rows (item 69): ghosts on the snare's row (2), chances on the kick's (1) or the hats'
+// (4, or 3 when 4 has no hits), Every on the open hat's
+function drumRows(rc: DrumsRecipe, rows: DrumHit[][], r: Rng): DrumHit[][] {
+	const at = (row: DrumHit[], i: number) => row.findIndex((h) => h[0] === i);
+	if (rc.ghosts) {
+		const free = rc.ghosts.at.filter((i) => at(rows[1], i) < 0);
+		for (const i of someOf(r, free, Math.round(between(r, rc.ghosts.count)))) rows[1].push([i, 0.4, { ghost: true }]);
+		rows[1].sort((a, b) => a[0] - b[0]);
+	}
+	for (const c of rc.chances ?? []) {
+		const k = c.row === 'kick' ? 0 : rows[3].length ? 3 : 2;
+		const off = rows[k].filter((h) => h[0] % 4 !== 0 && !h[2]?.ghost && !h[2]?.every).map((h) => h[0]);
+		for (const i of someOf(r, off, Math.round(between(r, c.count)))) {
+			const h = rows[k][at(rows[k], i)];
+			rows[k][at(rows[k], i)] = [h[0], h[1], { ...h[2], chance: c.pct }];
+		}
+	}
+	if (rc.every) {
+		const open = rc.kit.findIndex((s) => s.sounds.every((x) => x === 'open'));
+		const k = open >= 0 ? open : 2;
+		const { step, every, vel } = rc.every;
+		const i = at(rows[k], step);
+		if (i >= 0) rows[k].splice(i, 1);
+		rows[k].push([step, vel, { every }]);
+		rows[k].sort((a, b) => a[0] - b[0]);
+	}
+	return rows;
 }
 
 // Drums END
@@ -322,12 +407,20 @@ export type DriftRecipe = {
 	cutoff?: Range;                          // Hz, log (else the sound's own)
 	more?: Partial<DriftVoice>;              // settings over the sound's
 	progression: 'random' | 'hold' | 'sway';
+	// Its rows (item 69): Motion (a shape, its bars a cycle, its depth) and Pulse
+	motion?: { shape: MotionShape; rates: readonly number[]; depth: Range };
+	pulse?: { mode: PulseMode; depth: Range };
+	// Drift's Level in the rail that Roll a song sets (item 69, recipes.ts's DRIFT_LEVEL; else the
+	// default's, 0.6)
+	level?: number;
 };
 
 export function styleDriftSound(rc: DriftRecipe, r: Rng): DriftVoice {
 	const base = DRIFT_SOUNDS.find((s) => s.id === pick(r, rc.sounds))?.sound ?? DRIFT_SOUNDS[0].sound;
 	const v: DriftVoice = { ...base, ...rc.more };
 	if (rc.cutoff) v.cutoff = clamp(logBetween(r, rc.cutoff), DRIFT_RANGES.cutoff);
+	if (rc.motion) Object.assign(v, { motionShape: rc.motion.shape, motionRate: pick(r, rc.motion.rates), motionDepth: between(r, rc.motion.depth, 0.05) });
+	if (rc.pulse) Object.assign(v, { pulseMode: rc.pulse.mode, pulseDepth: between(r, rc.pulse.depth, 0.05) });
 	return v;
 }
 
