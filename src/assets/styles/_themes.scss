@@ -169,6 +169,23 @@ $base: map.get($themes, synthwave);
     --pt-menu-caption: #b3a892;
 }
 
+/* The patterns' colours (item 70, look B of its mockups, "lit keys"): A–F each its own, on its
+   key, its chain cells and the display's strip of the song (slotColour() in slots.ts sets
+   --slot to one). Six hues as far apart as six can be, at different lightness so they still
+   differ for colour-blind eyes (the mockups were photographed as each kind of colour blindness
+   sees them); the same in every theme, as a lit key's light is. A lit key's letter is
+   --slot-ink. Not a machine's colour (Synth blue, Bass yellow, Drums salmon, Drift mint): a
+   pattern holds all four */
+:root {
+    --slot-0: oklch(0.72 0.17 30);
+    --slot-1: oklch(0.84 0.15 78);
+    --slot-2: oklch(0.87 0.18 130);
+    --slot-3: oklch(0.8 0.12 200);
+    --slot-4: oklch(0.68 0.16 270);
+    --slot-5: oklch(0.74 0.17 322);
+    --slot-ink: #160a26;
+}
+
 /* Sunrise: light, so dark ink wherever the dark themes have white (header-fg, text-strong, the
    hairlines); the page a warm yellow, the wash pink to lilac */
 .theme-sunrise {

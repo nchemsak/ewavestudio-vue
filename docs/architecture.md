@@ -22,8 +22,8 @@ note a slowly drifting swarm, an X/Y pad); amp envelope, pitch envelope (a drum-
 envelope, noise, FM,
 unison and LFO; delay (with a ping-pong switch), overdrive (with a bit-crusher switch), reverb and a lo-fi pedal (wear, wobble, tape or vinyl, a phone line); Web MIDI note
 input, and MIDI learn (a controller's knobs turn the app's); a melody maker (random notes or an
-arpeggio in a key and scale; a new key or scale moves the pattern with it); four patterns per
-project (A–D, with Copy) and a chain that plays them in order (16 cells, each ×1 to ×8: a song of up to 128 bars); a machine rail (a small scope and
+arpeggio in a key and scale; a new key or scale moves the pattern with it); six patterns per
+project (A–F since item 70, each in its colour, with Copy) and a chain that plays them in order (16 cells, each ×1 to ×8: a song of up to 128 bars); a machine rail (a small scope and
 spectrogram, and a row per machine: Synth (the Rhythm machine), Bass, Drums and Drift), the live spectrum behind the Filter card's
 curve, one hit of the sound behind the Envelope card's, and the note playing in the Melody Maker; six built-in sounds that set the sound (not the pattern) and six built-in patterns
 that set the pattern (not the sound), each with a dice for a random one; audio export (seamless N-bar loops, effects stems, a MIDI file and a one-shot), and Record a take (what's heard, to a WAV); projects
@@ -242,17 +242,19 @@ src/lib/noise/accents.ts  The Noise card's Accents: noise on the pattern's loude
 src/lib/noise/masks.ts   The Noise card's Backbeat and Offbeats, and whether a mask is heard (pure)
 src/lib/patterns/velocityShapes.ts  Humanize's velocity shapes (Pattern Tools, the phone; pure)
 src/lib/patterns/move.ts  Pattern Tools' shift and reverse: which lists move, and where (pure)
-src/lib/patterns/slots.ts  Patterns A–D and the chain: what a slot holds (Drift's Pulse too),
+src/lib/patterns/slots.ts  Patterns A–F and the chain: what a slot holds (Drift's Pulse too),
                          the lane ↔ a slot, loading saved slots and chains, the chain's next
                          cell and repeat, its bars and text (item 53), and a snapshot compared
-                         without the slot showing (pure; see "Patterns A–D", "Longer songs")
+                         without the slot showing, each pattern's colour (`slotColour()`,
+                         item 70) (pure; see "Patterns A–F", "Longer songs")
 src/lib/patterns/song.ts  The Song dice: a roll (a form, a chord and an energy per slot, the
                          chain laid out as a whole song, `songLayout()`), the slots B–D made
-                         from A, Drift's bars A–D and each slot's Pulse
+                         from A, the intro in E and F (item 70), Drift's bars A–F and each
+                         slot's Pulse
                          (pure; see "The Song dice")
 src/lib/patterns/parts.ts  Parts that differ (item 63): the Synth's variations, the Bass's lines,
                          the Drums' grooves, and Evolve, Copy pressed twice (pure; see "The Song
-                         dice", "Patterns A–D")
+                         dice", "Patterns A–F")
 src/lib/styles/          Roll a song's styles (item 64; see "Styles"): styles.ts (the names, the
                          saved values' checks, `loadRecipes()`), recipes.ts (each flavour's
                          recipe and trim, the flavour a die uses; a chunk of its own), roll.ts

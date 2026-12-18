@@ -27,8 +27,8 @@
         <div class="pdr-strip">
             <div v-if="halves" class="pdr-halves" role="radiogroup" aria-label="Bars shown">
                 <button v-for="h in [0, 1]" :key="h" type="button" role="radio" class="pdr-half"
-                    :class="{ on: half === h, now: playing >= 0 && Math.floor(playing / 4) === h }"
-                    :aria-checked="half === h ? 'true' : 'false'" @click="half = h">{{ h ? '5–8' : '1–4' }}</button>
+                    :class="{ on: half === h, now: playing >= 0 && Math.floor(playing / per) === h }"
+                    :aria-checked="half === h ? 'true' : 'false'" @click="half = h">{{ halfName(h) }}</button>
             </div>
             <div class="pdr-rows" role="radiogroup" aria-label="Drift rows">
                 <button v-for="r in ROWS" :key="r.id" type="button" role="radio" class="pdr-row" :class="{ on: row === r.id }"
@@ -38,21 +38,21 @@
                     {{ r.label }}</button>
             </div>
             <div class="pdr-col">
-            <div class="pdr-bars" :class="{ eight: length > 4 && !halves }" role="radiogroup" aria-label="Bar the plates edit">
+            <div class="pdr-bars" :class="{ eight: length > 4 && !halves, six: per === 3 }" role="radiogroup" aria-label="Bar the plates edit">
                 <button v-for="b in shownBars" :key="b" type="button" role="radio" class="pdr-bar"
                     :class="{ picked: b === picked, now: b === playing, struck: strikes[b] }" :aria-checked="b === picked ? 'true' : 'false'"
-                    :aria-label="`Bar ${follow ? 'ABCD'[b] : b + 1}: ${labels[b] || 'nothing held'}${strikes[b] ? ', struck' : ''}${lifts[b] ? ', an octave up' : ''}`" @click="emit('pick', b)">
-                    <span class="pdr-bn">{{ follow ? 'ABCD'[b] : b + 1 }}</span>
+                    :aria-label="`Bar ${follow ? SLOT_NAMES[b] : b + 1}: ${labels[b] || 'nothing held'}${strikes[b] ? ', struck' : ''}${lifts[b] ? ', an octave up' : ''}`" @click="emit('pick', b)">
+                    <span class="pdr-bn">{{ follow ? SLOT_NAMES[b] : b + 1 }}</span>
                     <span class="pdr-chord" :class="{ empty: !labels[b] }">{{ labels[b] || (b === picked ? 'tap a plate' : '—') }}</span>
                     <span v-if="lifts[b]" class="pdr-oct" aria-hidden="true">Oct ↑</span>
                     <span class="pdr-dots" aria-hidden="true"><i v-for="(p, k) in plates" :key="k"
                         :class="{ on: chords[b]?.[k], carry: carry[b]?.[k] }" :style="{ '--h': p.hue }"></i></span>
                 </button>
             </div>
-            <div class="pdr-keys" :class="{ eight: length > 4 && !halves }" role="group" :aria-label="row === 'strike' ? 'Strike' : 'Lift'"
+            <div class="pdr-keys" :class="{ eight: length > 4 && !halves, six: per === 3 }" role="group" :aria-label="row === 'strike' ? 'Strike' : 'Lift'"
                 @pointerdown="paintDown" @pointermove="paintMove" @pointerup="paintUp" @pointercancel="paintUp">
                 <button v-for="b in shownBars" :key="b" type="button" class="pdr-key" :class="[row, { lit: rowList[b], idle: row === 'strike' && !carriedIn[b].some(Boolean) }]"
-                    :data-bar="b" :aria-pressed="rowList[b] ? 'true' : 'false'" :aria-label="row === 'strike' ? `Strike bar ${follow ? 'ABCD'[b] : b + 1}` : `Lift bar ${follow ? 'ABCD'[b] : b + 1} an octave`"
+                    :data-bar="b" :aria-pressed="rowList[b] ? 'true' : 'false'" :aria-label="row === 'strike' ? `Strike bar ${follow ? SLOT_NAMES[b] : b + 1}` : `Lift bar ${follow ? SLOT_NAMES[b] : b + 1} an octave`"
                     @click="keyClick($event, b)">
                     <svg v-if="row === 'strike'" viewBox="0 0 40 20" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
                         <line v-for="(c, k) in carriedIn[b]" v-show="c" :key="k" :x1="rowList[b] ? 9 : 0" :x2="rowList[b] ? 30 : 26"
@@ -70,6 +70,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { carriesOn } from '../lib/machines/drift';
+import { SLOT_NAMES } from '../lib/patterns/slots';
 
 const props = defineProps<{
     plates: { name: string; octave: string; deg: string; hue: number }[];
@@ -80,7 +81,7 @@ const props = defineProps<{
     playing: number;    // the bar playing, −1 while stopped
     strikes: boolean[]; // Strike and Lift per bar (item 43)
     lifts: boolean[];
-    follow?: boolean;   // following the patterns (item 53): bars A–D
+    follow?: boolean;   // following the patterns (item 53): bars A–F
 }>();
 type Mark = 'strike' | 'lift';
 const emit = defineEmits<{
@@ -96,13 +97,18 @@ const onShort = (e: MediaQueryListEvent) => { short.value = e.matches; };
 onMounted(() => shortQuery?.addEventListener('change', onShort));
 onBeforeUnmount(() => shortQuery?.removeEventListener('change', onShort));
 const halves = computed(() => short.value && props.length > 4);
+// Bars in a row (and in a half): four, or three of six (following A–F, item 70: 3 + 3, not 4 + 2)
+const per = computed(() => (props.length === 6 ? 3 : 4));
 const half = ref(0);
 // The half shown follows the picked bar (a progression picks bar 1, Copy the next bar)
-watch(() => props.picked, (b) => { half.value = b >= 4 ? 1 : 0; }, { immediate: true });
+watch(() => [props.picked, per.value], () => { half.value = props.picked >= per.value ? 1 : 0; }, { immediate: true });
 const shownBars = computed(() => {
     const all = Array.from({ length: props.length }, (_, b) => b);
-    return halves.value ? all.slice(half.value * 4, half.value * 4 + 4) : all;
+    return halves.value ? all.slice(half.value * per.value, half.value * per.value + per.value) : all;
 });
+// A half's name: 1–4 and 5–8, or A–C and D–F
+const barLabel = (b: number) => (props.follow ? SLOT_NAMES[b] ?? String(b + 1) : String(b + 1));
+const halfName = (h: number) => `${barLabel(h * per.value)}–${barLabel(Math.min(props.length, (h + 1) * per.value) - 1)}`;
 const marks = computed(() => ({ strikes: props.strikes, lifts: props.lifts }));
 const carry = computed(() => Array.from({ length: props.length }, (_, b) => carriesOn(props.chords, props.length, b, marks.value)));
 
@@ -321,6 +327,12 @@ function keyClick(e: MouseEvent, b: number) {
 
 .pdr-bars.eight .pdr-bar {
     height: 30px;
+}
+
+/* Six bars (following A–F, item 70): two rows of three */
+.pdr-bars.six,
+.pdr-keys.six {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .pdr-bar.picked {

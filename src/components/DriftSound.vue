@@ -197,7 +197,7 @@
                 </div>
             </div>
             <!-- Pulse (the plan's item 20): a gate on the level (1/4 to 1/32), or Duck at the Drums
-                 machine's slot 1 hits, and how far the level drops. Each pattern A–D keeps its own
+                 machine's slot 1 hits, and how far the level drops. Each pattern A–F keeps its own
                  (item 40): its title names the one it edits -->
             <div class="df-pulse" :class="{ 'is-off': drift.pulseMode === 'off' }" role="group"
                 :aria-label="slotName ? `Drift pulse, pattern ${slotName}` : 'Drift pulse'">
@@ -208,7 +208,7 @@
                             <rect v-for="t in pulse.ticks" :key="t.x" :x="t.x + 0.6" :y="PH - 3" :width="t.w - 1.2" height="2" class="df-tick" :class="{ on: t.on }" />
                             <path :d="pulse.path" class="df-pline" />
                         </svg>
-                        <span class="sp-title df-ptitle" :title="slotName ? `Pattern ${slotName}'s Pulse: each pattern A–D keeps its own` : undefined">Pulse<em
+                        <span class="sp-title df-ptitle" :title="slotName ? `Pattern ${slotName}'s Pulse: each pattern A–F keeps its own` : undefined">Pulse<em
                                 v-if="slotName" class="df-which"> · {{ slotName }}</em></span>
                         <span class="sp-title right df-pread">{{ pulseRead }}</span>
                     </div>
@@ -251,7 +251,7 @@ const props = defineProps<{
     bar: number;                          // the bar the plates edit
     chord: string;                        // its chord's name ('' for nothing)
     motionView?: DriftMotionView | null;  // where Motion has the pad's dot now (only the pad reads it)
-    slotName?: string;                    // the pattern showing (A–D): Pulse is its (the plan's item 40)
+    slotName?: string;                    // the pattern showing (A–F): Pulse is its (the plan's item 40)
     kickRow?: DrumRow;                    // the Drums machine's slot 1, which Duck follows
     tempo?: number;
     swing?: number;

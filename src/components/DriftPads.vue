@@ -33,11 +33,11 @@
                 <button v-for="n in DRIFT_LENGTHS" :key="n" type="button" role="radio" class="hw-cap hw-cap-sm hw-led-top dr-lenbtn"
                     :class="{ 'hw-down': !follow && length === n }" :aria-checked="!follow && length === n ? 'true' : 'false'" :aria-label="`${n} bars`"
                     @click="emit('length', n)">{{ n }}</button>
-                <!-- Following the patterns (item 53): bars A–D, the slot playing picks the bar -->
+                <!-- Following the patterns (item 53): bars A–F (A–D until item 70), the slot playing picks the bar -->
                 <button type="button" role="radio" class="hw-cap hw-cap-sm hw-led-top dr-lenbtn dr-follow"
-                    :class="{ 'hw-down': follow }" :aria-checked="follow ? 'true' : 'false'" aria-label="A–D: a bar for each pattern"
+                    :class="{ 'hw-down': follow }" :aria-checked="follow ? 'true' : 'false'" aria-label="A–F: a bar for each pattern"
                     :title="follow ? 'A bar for each pattern: A plays bar A, B bar B…' : 'A bar for each pattern (the chain picks them)'"
-                    @click="emit('follow')">A–D</button>
+                    @click="emit('follow')">A–F</button>
             </div>
             <div class="dr-bars" role="radiogroup" aria-label="Bar the plates edit">
                 <button v-for="b in bars" :key="b" type="button" role="radio" class="dr-bar"
@@ -72,6 +72,7 @@
 import { computed } from 'vue';
 import { DRIFT_LENGTHS } from '../audio/drift';
 import { carriesOn } from '../lib/machines/drift';
+import { SLOT_NAMES } from '../lib/patterns/slots';
 
 type Mark = 'strike' | 'lift';
 const props = defineProps<{
@@ -83,7 +84,7 @@ const props = defineProps<{
     playing: number;    // the bar playing, −1 while stopped
     strikes: boolean[]; // Strike and Lift per bar (item 43)
     lifts: boolean[];
-    follow?: boolean;   // following the patterns (item 53): bars A–D
+    follow?: boolean;   // following the patterns (item 53): bars A–F
 }>();
 const emit = defineEmits<{
     (e: 'toggle', bar: number, plate: number): void;
@@ -99,8 +100,8 @@ const bars = computed(() => Array.from({ length: props.length }, (_, b) => b));
 const carried = computed(() => bars.value.map((b) =>
     carriesOn(props.chords, props.length, (b - 1 + props.length) % props.length, { lifts: props.lifts })));
 const joined = computed(() => carried.value.map((c, b) => c.map((v) => v && !props.strikes[b])));
-// A bar's name: 1–8, or A–D while it follows the patterns (item 53)
-const barName = (b: number) => (props.follow ? 'ABCD'[b] : String(b + 1));
+// A bar's name: 1–8, or A–F while it follows the patterns (item 53; six since item 70)
+const barName = (b: number) => (props.follow ? SLOT_NAMES[b] ?? String(b + 1) : String(b + 1));
 function strikeTitle(b: number) {
     const names = props.plates.filter((_, k) => carried.value[b][k]).map((p) => p.name).join(' ');
     if (props.strikes[b]) return `Bar ${b + 1} starts its notes again (click: ${names ? `${names} carry on` : 'off'})`;

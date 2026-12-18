@@ -116,7 +116,7 @@ export type ProjectState = {
 		tape: { enabled: Ref<boolean>; age: Ref<number>; wobble: Ref<number>; mode: Ref<TapeMode>; phone: Ref<boolean> };
 	};
 	instruments: Ref<Instrument[]>;
-	// Patterns A–D (src/lib/patterns/slots.ts): the four slots and which one plays (0–3). The
+	// Patterns A–F (src/lib/patterns/slots.ts): the six slots and which one plays (0–5). The
 	// synth lane is the current slot as it's being edited; its entry in `slots` is filled in
 	// from the lane when another slot is picked and when a snapshot is built.
 	// The chain (PR 110): eight cells, each a slot or null, and whether playing follows it; since
@@ -409,7 +409,7 @@ export function buildSnapshot(st: ProjectState) {
 			slides: i.slides ? [...i.slides] : null,
 		})),
 
-		// Patterns A–D: the current slot is the synth lane as it is now
+		// Patterns A–F: the current slot is the synth lane as it is now
 		patterns: {
 			current: currentSlot.value,
 			slots: patternSlots.value.map((slot, idx) => {
@@ -800,7 +800,8 @@ export function applySnapshot(st: ProjectState, s: any) {
 	if (s.master && typeof s.master === 'object') st.master.enabled.value = s.master.enabled === true;
 	else if (Array.isArray(s.instruments) && s.instruments.length) st.master.enabled.value = false;
 
-	// Patterns A–D (PR 109): a project saved before them has its pattern in A, B–D empty. The
+	// Patterns (PR 109): a project saved before them has its pattern in A, B–F empty; one saved
+	// with four (A–D, before item 70) has E and F empty. The
 	// current slot's pattern is the lane's (above), as it always was. A slot saved before slots
 	// kept their own waves and noise (the plan's item 13) gets the project's, which were shared;
 	// likewise Drift's Pulse (item 40), the current slot's being Drift's own (above).

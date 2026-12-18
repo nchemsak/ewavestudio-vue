@@ -428,7 +428,7 @@
 						 1200 px; a row of its own under the knobs and Play narrower. -->
 					<SongDisplay class="transport-display" :playing="isPlaying" :step="currentStep" :steps="stepLength" :tempo="tempo"
 						:key-root="melodyUi.keyRoot" :key-scale="melodyUi.keyScale" :chain-on="chainOn"
-						:song-bar="songBarNow" :song-bars="songBars" />
+						:song-bar="songBarNow" :song-bars="songBars" :chain="chain" :repeats="chainRepeats" :chain-cell="chainPlaying" />
 
 					<!-- Play, Roll a song and REC (TransportKeys.vue, the plan's item 32) under 1200 px; from
 						 1200 px they're a long key under the rail's chain, and the display gets their room -->
@@ -909,7 +909,7 @@ import DriftPads from './DriftPads.vue';
 import DriftSound from './DriftSound.vue';
 import DriftSoundPage from './DriftSoundPage.vue';
 import { motionLoopBars } from '../audio/driftMotion';
-import { createDrift, DRIFT_LEVEL_DEFAULT, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
+import { createDrift, DRIFT_FOLLOW_LENGTH, DRIFT_LEVEL_DEFAULT, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
 import { anySolo, createMix, dry, heard, type MachineId } from '../lib/machines/mix';
 import { chopActive, createChop } from '../lib/machines/chop';
 import { railBarDots } from '../lib/driftView';
@@ -938,14 +938,14 @@ import { randomPreset, MIXED_WAVES_CHANCE } from '../lib/presets/random';
 import { PATTERNS } from '../lib/patterns/library';
 import { applyPattern, patternKey } from '../lib/patterns/patterns';
 import { moveList, moveLinks, MOVED_LANE_FIELDS, LINKED_LANE_FIELDS, type MoveKind } from '../lib/patterns/move';
-import { bassOf, drumRowsOf, emptyBass, loadBassIntoLane } from '../lib/patterns/slots';
+import { bassOf, drumRowsOf, drumsOf, emptyBass, loadBassIntoLane } from '../lib/patterns/slots';
 import { bassDefaultHz } from '../lib/project/snapshot';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../audio/bass';
 import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, cycleCell, cycleRepeat, driftPulseOf, emptyChain, emptyRepeats, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainPos, rhythmOf, setSlotPulse, slotFromLane, slotHasSteps, SLOT_NAMES, type Chain, type DriftPulse, type PatternSlot, type Slots } from '../lib/patterns/slots';
 import { addTap, tapBpm } from '../lib/tapTempo';
 import { padHue, spectrumColour, spectrumHue } from '../lib/padColour';
 import { randomPattern } from '../lib/patterns/random';
-import { drumKind, drumRoles, evolveKey, makeSong, partPlates, placeName, placeSong, remakePart, rollSong, slotParts, songDriftFollow, songNames, songSlot, type SlotPart, type SongContext } from '../lib/patterns/song';
+import { drumKind, drumRoles, evolveKey, INTRO_SLOT, INTRO_SLOT_2, introPart, makeSong, partPlates, placeName, placeSong, remakePart, rollSong, slotParts, songDriftFollow, songNames, songSlot, SONG_SLOTS, type SlotPart, type SongContext, type SongHas } from '../lib/patterns/song';
 import { ANY_STYLE, loadedRecipes, loadRecipes, styleById } from '../lib/styles/styles';
 import type { StylePart, StyleRecipe } from '../lib/styles/recipes';
 import { evolveSlot } from '../lib/patterns/parts';
@@ -1353,14 +1353,14 @@ function setDriftSound(v: DriftVoice) {
 	// Its Pulse on every pattern (the plan's item 40: each pattern keeps its own)
 	patternSlots.value = setSlotPulse(patternSlots.value, { pulseMode: v.pulseMode, pulseDepth: v.pulseDepth });
 }
-// Bars 4 or 8, a chord a bar; or A–D (item 53): bars 1–4 follow the patterns, the slot playing
-// picking its bar, so a song's chain keeps them lined up however long each cell repeats
+// Bars 4 or 8, a chord a bar; or A–F (item 53; A–D until item 70): a bar for each pattern, the
+// slot playing picking its bar, so a song's chain keeps them lined up however long each cell repeats
 function setDriftLength(n: number) {
 	drift.length = n;
 	drift.follow = false;
 }
 function followPatterns() {
-	drift.length = 4;
+	drift.length = DRIFT_FOLLOW_LENGTH;
 	drift.follow = true;
 }
 function setDriftProgression(length: number, bars: number[][]) {
@@ -2064,7 +2064,7 @@ const instruments = ref<Instrument[]>([
 
 const synthInstrument = computed(() => instruments.value.find(i => i.name === 'synth-voice'));
 
-// Patterns A–D (saved; see PATTERN SLOTS): the four slots, and which one plays. The synth lane
+// Patterns A–F (saved; see PATTERN SLOTS): the six slots, and which one plays. The synth lane
 // is the current slot as it's being edited.
 const patternSlots = ref<Slots>(emptySlots());
 const currentSlot = ref(0);
@@ -3549,8 +3549,8 @@ function runQueued() {
 // BAR QUEUE END
 
 // PATTERN SLOTS START
-// Patterns A–D (the plan's item 2, part 1; src/lib/patterns/slots.ts): four patterns per
-// project, under the machine rail's rows (option A of PR 108's mockups). A slot holds the
+// Patterns A–F (the plan's item 2, part 1; src/lib/patterns/slots.ts): six patterns per
+// project (four until item 70, E and F each in a colour of their own, E the intro slot), under the machine rail's rows (option A of PR 108's mockups). A slot holds the
 // steps, velocities, pitches and repeats, and (the plan's item 13) the pads' waves and which
 // get noise: a wave tile, Random, a pad's ⋮ menu and the Noise card's pad buttons change the
 // slot showing, a sound preset every slot's waves. The rest of the sound is shared. The synth lane is always the current slot being edited, so everything that reads or
@@ -3650,7 +3650,7 @@ function mapOtherSlots(f: (pitches: number[]) => number[], fBass?: (pitches: num
 // slot, its repeats over, then the next filled cell's (round again after the last), from the
 // first cell on Play; the slot switches at the bar line, as a slot clicked does (chainBar()
 // from the engine's onBarStart, before the bar queue). A slot picked by hand while it plays
-// turns Chain off. A cell clicked steps through — A B C D (Shift+click: back), its repeats ×1
+// turns Chain off. A cell clicked steps through — A B C D E F (Shift+click: back), its repeats ×1
 // ×2 ×4 ×8; each change is one undo step. The chain playing isn't an edit (comparableProject()
 // in slots.ts).
 const chainCell = ref(-1); // the cell playing; −1 before the first bar
@@ -3708,14 +3708,14 @@ function toggleChain() {
 
 // The Song dice (the plan's item 35; src/lib/patterns/song.ts): beside Copy, a short song from
 // the pattern showing, which keeps its slot (item 69; before it, it was kept as A): the other
-// three slots (each a chord and an energy) and the chain, turned on (while playing, from its
+// three of A–D (each a chord and an energy), the intro in E (half the songs, item 70) and the chain, turned on (while playing, from its
 // first cell at the next bar), its letters following (a roll from C plays C where it played A).
 // Where the chain put the slot showing (playing, or stopped where it was), the song is made from
 // the song's main pattern (saved, `songParts`; else the chain's first cell's): rolling again
 // makes another song from the same pattern, not from B's chord. An empty pattern is rolled first
 // (the Synth's, Bass's and the Drums' dice). The chain is a whole song
 // (item 53): the form round four times, each faster (songLayout()). Drift, while it holds a
-// chord, follows the patterns: its bars 1–4 the chords of A–D, the slot playing picking its bar,
+// chord, follows the patterns: its bars A–F the slots' chords, the slot playing picking its bar,
 // and each pattern its own Pulse (item 40: a breakdown none, a build a 1/16 gate, a drop Duck).
 // One undo step; the caption names what it made for a few seconds.
 const songNote = ref('');   // the caption: "Song: Four chords" (in a style, the flavour's name: "Hypnotic: Four chords")
@@ -3727,9 +3727,19 @@ function rollSongDice(track = true) {
 		if (!lane) return;
 		copyArmed.value = false;
 		cancelQueued('slot');
-		const main = slotByChain && chainOn.value ? (mainSlotOf() ?? chain.value.find((c) => c != null) ?? currentSlot.value) : currentSlot.value;
-		if (main !== currentSlot.value) switchToSlot(main);
+		// (the chain's first cell of the song, not its intro: item 70)
+		const from = slotByChain && chainOn.value ? (mainSlotOf() ?? chain.value.find((c) => c != null && c < SONG_SLOTS) ?? currentSlot.value) : currentSlot.value;
+		if (from !== currentSlot.value) switchToSlot(from);
 		slotByChain = false;
+		// The song's parts are in A–D (item 70): from E or F, the song is made around its pattern
+		// in A (the lane keeps it; E becomes the intro or empty, F stays as it is)
+		const main = from < SONG_SLOTS ? from : 0;
+		if (main !== currentSlot.value) {
+			const slots = [...patternSlots.value];
+			slots[currentSlot.value] = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
+			patternSlots.value = slots;
+			currentSlot.value = main;
+		}
 		const n = stepLength.value;
 		if (!lane.steps.some(Boolean) && !bassLane.steps.some(Boolean) && !drums.rows.some((r) => r.steps.some(Boolean))) {
 			rollRandomPattern(false);
@@ -3740,10 +3750,14 @@ function rollSongDice(track = true) {
 		const drifting = driftHasNotes(drift.chords, drift.length);
 		// In a style, one of its flavour's forms (item 64) that the key's mode allows
 		// The song moved round so its main pattern stays in the slot showing (item 69)
-		const plan = placeSong(rollSong(scale, Math.random, { drifting, forms: styleRecipe('synth')?.forms }), main);
+		// An intro (item 70) leaves out an instrument that plays, and keeps one that does
+		const has = laneHas(drifting);
+		const plan = placeSong(rollSong(scale, Math.random, { drifting, forms: styleRecipe('synth')?.forms, has }), main);
 		const a = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
-		patternSlots.value = makeSong(a, plan, songContext(drifting));
-		songParts.value = slotParts(plan); // each slot's place, for the pattern die
+		const before = patternSlots.value, placesBefore = songParts.value;
+		patternSlots.value = makeSong(a, plan, songContext(drifting), before);
+		// each slot's place, for the pattern die (F's kept with it where the song leaves it)
+		songParts.value = slotParts(plan).map((p, i) => (i === INTRO_SLOT_2 && !plan.parts[i] ? placesBefore[i] ?? null : p));
 		// The lane holds the main pattern already, but its Drift Pulse may be new (a drop's Duck,
 		// the plan's item 40)
 		Object.assign(drift, driftPulseOf(patternSlots.value[main], drift.pulseDepth));
@@ -3752,8 +3766,8 @@ function rollSongDice(track = true) {
 		chainOn.value = true;
 		restartChain(); // from A: on Play, or at the next bar while playing
 		if (drifting) {
-			// Drift follows the patterns (item 53): its bars 1–4 are A–D's chords, each held as long
-			// as its cell repeats
+			// Drift follows the patterns (item 53): its bars A–F are the slots' chords, each held as
+			// long as its cell repeats (an intro's empty unless it keeps Drift, item 70)
 			const d = songDriftFollow(plan, root, scale);
 			drift.length = d.length;
 			drift.chords = d.chords;
@@ -3770,6 +3784,20 @@ function rollSongDice(track = true) {
 		songNoteTimer = setTimeout(() => { songNote.value = ''; }, 4000);
 		if (track) count('dice/song');
 	});
+}
+// Which instruments play in a slot (Drift: it holds a chord)
+function slotHasNow(slot: PatternSlot | null, drifting: boolean): SongHas {
+	return {
+		rhythm: !!rhythmOf(slot)?.steps.some(Boolean), bass: !!bassOf(slot)?.steps.some(Boolean),
+		drums: !!drumsOf(slot)?.rows.some((r) => r.steps.some(Boolean)), drift: drifting,
+	};
+}
+// Which instruments play in the lanes now (Drift: it holds a chord)
+function laneHas(drifting: boolean): SongHas {
+	return {
+		rhythm: !!synthInstrument.value?.steps.some(Boolean), bass: bassLane.steps.some(Boolean),
+		drums: drums.rows.some((r) => r.steps.some(Boolean)), drift: drifting,
+	};
 }
 function songContext(drifting: boolean): SongContext {
 	return {
@@ -3795,6 +3823,8 @@ function mainSlotOf(): number | null {
 // stays as it is. One undo step; the caption names the place.
 const slotPlace = (s: number) => {
 	const p = songParts.value[s] ?? null;
+	// E is the intro slot (item 70): its die makes an intro, whatever it holds
+	if (s === INTRO_SLOT && p?.energy !== 'intro') return 'intro';
 	return mainSlotOf() == null && s === 0 ? 'main' : placeName(p, chain.value.find((c) => c != null) === s);
 };
 // The slot showing's place, for the die's caption ("Roll C · breakdown") and title
@@ -3819,7 +3849,9 @@ function rollSlotDie() {
 			if (all || has[2]) rollDrumPattern(false);
 		} else {
 			const drifting = driftHasNotes(drift.chords, drift.length);
-			const p = remakePart(parts[s] ?? null, Math.random, { sameLines: parts.some((x) => x?.energy === 'groove') });
+			// E rolled as the intro (item 70), whatever it held; an intro the main with other instruments in it
+			const now = parts[s]?.energy !== 'intro' && s === INTRO_SLOT ? introPart([]) : parts[s] ?? null;
+			const p = remakePart(now, Math.random, { sameLines: parts.some((x) => x?.energy === 'groove'), has: slotHasNow(from, drifting) });
 			parts[s] = p;
 			const slot = songSlot(from, parts, s, main, songContext(drifting));
 			const slots = [...patternSlots.value];
@@ -4118,7 +4150,7 @@ const phoneCtx = reactive({
 	// For the top bar's tiny oscilloscope (not made reactive: a Web Audio node)
 	analyser: markRaw(analyser),
 	// The Play view's (the plan's item 51): Roll a song, the steppers' Rolled, the machines down the
-	// side (their rail rows, LED and Level), the patterns A–D and the chain along the bottom, a drum
+	// side (their rail rows, LED and Level), the patterns A–F and the chain along the bottom, a drum
 	// step's hit while stopped
 	rollSong: rollWholeSong,
 	// The style (item 64): the Simple view's Roll a song has its ▾ too
@@ -4128,6 +4160,7 @@ const phoneCtx = reactive({
 	muteMachine: (id: string) => onRailMute(id),
 	setMachineLevel: (id: string, v: number) => onRailLevel(id, v),
 	slotNames: SLOT_NAMES,
+	slots: slotView, // each one's name and whether it has notes (item 70: an empty key fainter)
 	currentSlot, queuedSlot, chain, chainOn, chainPlaying, chainRepeats, songBarNow, songBars,
 	chooseSlot: (i: number) => chooseSlot(i),
 	// The Play view's tap: a step turned on while stopped plays as it will (a beginner hears what a

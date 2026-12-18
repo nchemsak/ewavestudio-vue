@@ -14,8 +14,8 @@ What it has, in short (in full: docs/architecture.md, "What the app is"):
   **Bass**: one note at a time, per step Accent, Slide and Tie. **Drums**: four slots × 16
   steps of recorded hits, each step with repeats, chance, every and ghost. **Drift**: held
   chords, from six plates spelling the key's chord, a chord a bar.
-- **Shared by all four**: tempo and swing, the key and scale (the Melody Maker), four patterns
-  A–D with a chain (16 cells, each ×1–×8: a song) and the Song dice, a mixer in the rail (Level, Pedals, FX, Solo), the
+- **Shared by all four**: tempo and swing, the key and scale (the Melody Maker), six patterns
+  A–F with a chain (16 cells, each ×1–×8: a song) and the Song dice, a mixer in the rail (Level, Pedals, FX, Solo), the
   pedals (delay, overdrive, reverb, lo-fi) and Chop (a fifth, in the rail: the mix cut in
   time), and a limiter on the output.
 - Each machine has six sound presets and six pattern presets, with a dice for a random one.
@@ -62,7 +62,7 @@ They moved there word for word in PR 164; nothing was dropped.
 | docs/bass.md | The Bass machine | Bass |
 | docs/drums.md | The Drums machine; Drum variations; Snap | Drums, the kit |
 | docs/drift.md | The Drift machine | Drift |
-| docs/patterns.md | Patterns A–D; Longer songs; The Song dice; The pattern die; Roll a song; Styles; The transport's display; Sounds and Patterns; Presets (the Sounds box); Tap tempo and Move; Changes at the bar | slots, the chain, presets, dice, Roll a song, styles, Move |
+| docs/patterns.md | Patterns A–F; Longer songs; The Song dice; The pattern die; Roll a song; Styles; The transport's display; Sounds and Patterns; Presets (the Sounds box); Tap tempo and Move; Changes at the bar | slots, the chain, presets, dice, Roll a song, styles, Move |
 | docs/melody-maker.md | Melody Maker | the Melody Maker |
 | docs/midi-and-keys.md | MIDI; MIDI learn; Keyboard shortcuts | MIDI, shortcuts |
 | docs/phone.md | Phone mode | phone mode |
@@ -246,7 +246,7 @@ src/lib/                 Pure logic, unit-tested
   project/               snapshot.ts (settings ↔ snapshot, factory defaults), history.ts
                          (undo), testState.ts (unit tests only)
   presets/, patterns/    The Synth's sounds and patterns and their dice; patterns/slots.ts
-                         (A–D, the chain), song.ts (the Song dice), parts.ts (its parts that
+                         (A–F, the chain), song.ts (the Song dice), parts.ts (its parts that
                          differ, Copy's Evolve), songClock.ts (the
                          display's clock), move.ts, velocityShapes.ts
   melody/                theory.ts, roll.ts, arp.ts (docs/melody-maker.md)
@@ -455,19 +455,12 @@ Claude's pushback, agreed: Drift's Strike stays (note 7), no forced landscape on
 (docs/plan.md, "Decided in the review after PR 188"). Item 74 was PR 189 (the fixes: a delete
 wiping the next project opened, asking before work is lost, Undo, Back up, a phone's screen
 turning off while playing, the layout notes, https, the ?perf readout). Note 18 (an older iPad
-crackling) waits for that readout's numbers (the Maybe "Smooth playback").
+crackling) waits for that readout's numbers (the Maybe "Smooth playback"). Item 70 was PR 190
+(patterns E and F, look B of three mockups, "lit keys": six slots each in a colour of its own,
+E the intro slot of a rolled song, Drift following six bars).
 
 Next, in this order:
 
-70. **Patterns E and F, a colour each** (7): six slots, each in a colour of its own on its key,
-    its chain cells and the display. Saved as six (an older project's E and F empty); the chain,
-    Copy and Evolve, the dice, Roll a song's forms and MIDI take them; the transport card, the
-    rail and the Simple view keep their size (mockups at the five widths and tablet sizes).
-    Before the Full view's round, so its mockups have six to place. **E is the intro slot**
-    (item 69's audition, the maintainer's "Intros: A + B + C", "Intro slot: wait"): rolled songs
-    in every form may open with an intro there (the main stripped to two or three instruments,
-    the drums alone, or instruments coming in one by one), some and not all; the pattern die
-    rolls it as the intro.
 75. **Every on the Synth's and Bass's pads, and Chop in the song** (notes 4 and 6): mockups
     first. (4) **Every**, the Drums' five (every bar, bar 1 or 2 of every 2, bar 1 or 4 of every
     4), in a pad's ⋮ menu, marked on the pad as Drums marks it; both engines, the MIDI file,

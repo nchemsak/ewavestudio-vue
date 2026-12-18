@@ -39,7 +39,15 @@
 //   (repeatLayout()). Half the songs open with the groove (an intro), half full.
 // - Since item 69 the song is built around the pattern showing (placeSong()): it keeps its slot
 //   as A's place in the song, the other parts and the chain's letters moving round with it.
-// Drift's bars aren't a slot's: songDriftFollow() gives its bars 1–4 the chords of A–D, as
+// - Intros (item 70, the maintainer's picks from item 69's audition, "Intros: A + B + C"): half
+//   the songs (not Repetitive ones, which open with their groove) open with the main pattern
+//   stripped, in slot E, the intro slot, 4 bars: its drums and bass ('beat'), or its Synth and
+//   Drift ('tune'), or building ('building': the drums and bass 4 bars in E, then the Synth
+//   joining them 4 bars in F, then the song, Drift coming in with it). An intro only leaves out
+//   an instrument that plays, and keeps one that does (`opts.has`). The song's parts take A–D;
+//   E is the intro (emptied when there's none), and F only a building intro's second step
+//   (otherwise the Song dice leaves it as it is).
+// Drift's bars aren't a slot's: songDriftFollow() gives its bars A–F the chords of the slots, as
 // Drift's plates can hold them (IV and vi, which the plates can't spell, as the notes they
 // share), and sets it to follow the patterns (item 53), so the slot playing picks its bar. Its Pulse is (the plan's item 40): songPulse() gives a breakdown none, a
 // build a 1/16 gate, and a drop Duck, while Drift holds a chord.
@@ -81,9 +89,34 @@ export function songForms(minor: boolean): SongForm[] {
 	return SONG_FORMS.filter((f) => !(minor ? MAJOR_ONLY : MINOR_ONLY).includes(f) && !STYLE_ONLY_FORMS.includes(f));
 }
 
-/** What a slot does besides its chord; a groove (item 69) is the drums and bass alone */
-export type Energy = 'main' | 'answer' | 'lift' | 'breakdown' | 'build' | 'groove';
-export const ENERGIES: readonly Energy[] = ['main', 'answer', 'lift', 'breakdown', 'build', 'groove'];
+/** What a slot does besides its chord; a groove (item 69) is the drums and bass alone, an intro
+ * (item 70) the main pattern with only some instruments (`keep`) */
+export type Energy = 'main' | 'answer' | 'lift' | 'breakdown' | 'build' | 'groove' | 'intro';
+export const ENERGIES: readonly Energy[] = ['main', 'answer', 'lift', 'breakdown', 'build', 'groove', 'intro'];
+
+/** The slots a song's parts take: A–D (its main pattern among them); E is the intro slot and F a
+ * building intro's second step (item 70) */
+export const SONG_SLOTS = 4;
+export const INTRO_SLOT = 4;
+export const INTRO_SLOT_2 = 5;
+/** The instruments an intro can keep */
+export type IntroMachine = 'rhythm' | 'bass' | 'drums' | 'drift';
+const INTRO_MACHINES: readonly IntroMachine[] = ['rhythm', 'bass', 'drums', 'drift'];
+/** Which instruments play in the main pattern (Drift: it holds a chord) */
+export type SongHas = Record<IntroMachine, boolean>;
+/** The intros a roll opens with (the maintainer's A, B and C): the drums and bass; the Synth and
+ * Drift; the drums and bass, then the Synth joining them. Each 4 bars */
+export const INTROS = {
+	beat: [['drums', 'bass']],
+	tune: [['rhythm', 'drift']],
+	building: [['drums', 'bass'], ['drums', 'bass', 'rhythm']],
+} as const satisfies Record<string, readonly (readonly IntroMachine[])[]>;
+export type IntroKind = keyof typeof INTROS;
+/** How often a roll opens with an intro (some songs, not all: the maintainer, after PR 183) */
+export const INTRO_CHANCE = 0.5;
+export const INTRO_BARS = 4;
+/** What the pattern die picks from on an intro (item 70): another of these */
+export const INTRO_KEEPS: readonly (readonly IntroMachine[])[] = [['drums', 'bass'], ['rhythm', 'drift'], ['drums'], ['drums', 'bass', 'rhythm'], ['rhythm']];
 
 /** A chord's colour, for Drift's plates and the chord's name: a triad, or with its 7th, 9th or
  * 11th from the scale, or its 3rd swapped for the 4th */
@@ -110,14 +143,17 @@ export type SongPart = {
 	bassLine?: BassLine;
 	groove?: Groove;
 	seed?: number;
+	// An intro (item 70): the instruments that play in it
+	keep?: IntroMachine[];
 };
 
 /** A roll: its form and parts; `loop`, the form once round (4 or 8 cells, a bar each); and the
  * song laid out from it (item 53): `chain`, 16 cells, and each one's `repeats`; `main`, the slot
  * of its main pattern (A's place, 0 unless placeSong() moved it); `intro`, a Repetitive song
- * opening with its groove */
-export type SongPlan = { form: SongForm; minor: boolean; parts: SongPart[]; loop: number[]; chain: Chain; repeats: number[]; lush?: boolean;
-	main?: number; intro?: boolean };
+ * opening with its groove; `opening`, the intro in E (and F) a song opens with (item 70). `parts`
+ * has one per slot, A–F (E's and F's null without an intro) */
+export type SongPlan = { form: SongForm; minor: boolean; parts: (SongPart | null)[]; loop: number[]; chain: Chain; repeats: number[]; lush?: boolean;
+	main?: number; intro?: boolean; opening?: IntroKind };
 
 /** Whether a scale is minor (its third is minor): the forms pick their minor chords */
 export function isMinorScale(scale: KeyScale): boolean {
@@ -144,7 +180,7 @@ const borrowed = (shift: number, degree: number, quality = MAJOR): Partial<SongP
  * `drifting`: the Drift machine holds a chord, so a roll may colour the chords (its plates hold
  * their 7ths and 9ths). `forms`: a style's forms (item 64), those the key's mode allows; all of
  * them when none is. One draw either way, so a roll without it stays as it was */
-export function rollSong(scale: KeyScale, r: Rng = Math.random, opts: { drifting?: boolean; forms?: readonly SongForm[] } = {}): SongPlan {
+export function rollSong(scale: KeyScale, r: Rng = Math.random, opts: { drifting?: boolean; forms?: readonly SongForm[]; has?: SongHas } = {}): SongPlan {
 	const minor = isMinorScale(scale);
 	const allowed = songForms(minor);
 	const styled = opts.forms?.filter((f) => allowed.includes(f) || STYLE_ONLY_FORMS.includes(f)) ?? [];
@@ -249,13 +285,47 @@ export function rollSong(scale: KeyScale, r: Rng = Math.random, opts: { drifting
 	// Lush: with Drift holding a chord, sometimes every chord coloured (maj9, m11, a V's sus4...)
 	const lush = !!opts.drifting && chance(0.4);
 	if (lush) parts = parts.map((p) => (p.shift != null || p.color ? p : { ...p, color: lushColor(p, harmonyScale(scale), r) }));
+	const six = (list: SongPart[], e: SongPart | null = null, f: SongPart | null = null): (SongPart | null)[] => [...list, e, f];
 	if (form === 'repeat') {
 		const intro = r() < 0.5;
-		return { form, minor, parts, loop: chain, ...repeatLayout(intro), ...(lush ? { lush } : {}), ...(intro ? { intro } : {}) };
+		return { form, minor, parts: six(parts), loop: chain, ...repeatLayout(intro), ...(lush ? { lush } : {}), ...(intro ? { intro } : {}) };
 	}
 	parts = partsThatDiffer(parts, r);
-	return { form, minor, parts, loop: chain, ...songLayout(chain, parts), ...(lush ? { lush } : {}) };
+	// An intro (item 70), drawn last, so a roll without one is the roll it was. A roll of 0 has none
+	const has: SongHas = opts.has ?? { rhythm: true, bass: true, drums: true, drift: !!opts.drifting };
+	const plain = songLayout(chain, parts);
+	// the song after an intro of n cells, 40–56 bars as one without (null: it doesn't fit)
+	const after = (n: number) => songLayout(chain, parts, INTRO_SPEEDS, CHAIN_LENGTH - n, SONG_BARS, true);
+	const kinds = introKinds(has).filter((k) => after(INTROS[k].length));
+	const opening = kinds.length && chance(INTRO_CHANCE) ? pick(r, kinds) : null;
+	if (!opening) return { form, minor, parts: six(parts), loop: chain, ...plain, ...(lush ? { lush } : {}) };
+	const steps = INTROS[opening];
+	const intro = (keep: readonly IntroMachine[]) => part(0, 'intro', { keep: [...keep] });
+	const layout = after(steps.length)!;
+	return {
+		form, minor, parts: six(parts, intro(steps[0]), steps[1] ? intro(steps[1]) : null), loop: chain,
+		...withIntro(layout, steps.length), ...(lush ? { lush } : {}), opening,
+	};
 }
+
+/** The intros a main pattern allows: each leaves out an instrument that plays and keeps one that
+ * does, and a building one adds something at each step (the Synth, then Drift) */
+export function introKinds(has: SongHas): IntroKind[] {
+	const plays = (keep: readonly IntroMachine[]) => keep.some((m) => has[m]);
+	const leaves = (keep: readonly IntroMachine[]) => INTRO_MACHINES.some((m) => has[m] && !keep.includes(m));
+	return (Object.keys(INTROS) as IntroKind[]).filter((k) => INTROS[k].every((keep) => plays(keep) && leaves(keep))
+		&& (k !== 'building' || (has.rhythm && has.drift)));
+}
+
+/** The intro's cells before the song's: E (and F) ×4 */
+function withIntro(layout: { chain: Chain; repeats: number[] }, steps: number): { chain: Chain; repeats: number[] } {
+	const chain = emptyChain(), repeats = emptyRepeats();
+	const cells = chainCellsOf(layout.chain);
+	for (let k = 0; k < steps; k++) { chain[k] = INTRO_SLOT + k; repeats[k] = INTRO_BARS; }
+	cells.forEach((i, k) => { chain[steps + k] = layout.chain[i]; repeats[steps + k] = layout.repeats[i]; });
+	return { chain, repeats };
+}
+const chainCellsOf = (chain: Chain) => chain.flatMap((c, i) => (c == null ? [] : [i]));
 
 // A Repetitive song (item 69; the maintainer picked it by ear, "A · One chord, what plays
 // changes"): 44 bars in cells of 8 and 4, the groove (B) opening it (an intro) or A twice with the
@@ -271,14 +341,15 @@ export function repeatLayout(intro: boolean): { chain: Chain; repeats: number[] 
 }
 
 /** The song moved round so its main pattern (A's place) is slot `main` (item 69: the Song dice
- * builds around the pattern showing): each part `main` slots on, the chain's letters with them */
+ * builds around the pattern showing): each part `main` slots on, the chain's letters with them.
+ * Round A–D only: the intro stays in E and F (item 70; a main there is the caller's to move) */
 export function placeSong(plan: SongPlan, main: number): SongPlan {
-	const m = mod(main, SLOT_COUNT);
+	const m = main >= 0 && main < SONG_SLOTS ? main : 0;
 	if (!m) return plan;
-	const at = (x: number) => mod(x + m, SLOT_COUNT);
+	const at = (x: number) => (x < SONG_SLOTS ? mod(x + m, SONG_SLOTS) : x);
 	return {
 		...plan,
-		parts: Array.from({ length: SLOT_COUNT }, (_, s) => plan.parts[mod(s - m, SLOT_COUNT)]),
+		parts: Array.from({ length: SLOT_COUNT }, (_, s) => (s < SONG_SLOTS ? plan.parts[mod(s - m, SONG_SLOTS)] : plan.parts[s] ?? null)),
 		loop: plan.loop.map(at),
 		chain: plan.chain.map((x) => (x == null ? null : at(x))),
 		main: m,
@@ -323,21 +394,39 @@ function partsThatDiffer(parts: SongPart[], r: Rng): SongPart[] {
 // still leads straight into A (a build twice in a row was what the maintainer heard in PR 171).
 // A fill (its bar's last beat) repeats with its cell: D×4 is a fill each bar into A.
 export const SONG_SPEEDS: number[][] = [[4, 4, 2, 1], [4, 2, 1, 1], [4, 2, 1], [4, 2], [4, 1], [2, 1]];
-export function songLayout(loop: number[], parts: SongPart[], speedsTried: number[][] = SONG_SPEEDS): { chain: Chain; repeats: number[] } {
+// With an intro's cell or two before it (item 70), the song in the cells left, 40–56 bars as one
+// without (`bars`): a 4-chord form twice round at 4 bars a chord, then at 2 (40 bars, with its
+// intro 44, as one without); an 8-bar form round at 4, then its second half at 2 (a negative
+// speed: the form from its last A in its first half, so the last time round starts on A and ends
+// as the loop does, and a build still leads into A), 40–44 bars. A Build & drop song doesn't fit
+// beside a building intro's two cells (`strict`: null, and the roll picks another intro)
+export const SONG_BARS: [number, number] = [40, 56];
+export const INTRO_SPEEDS: number[][] = [[4, 4, 2, 1], [4, 4, 2], [4, 2, 1, 1], [4, 2, 1], [4, 2], [4, -2], [4, 1], [2, 1]];
+export function songLayout(loop: number[], parts: readonly (SongPart | null)[], speedsTried?: number[][], cells?: number,
+	bars?: readonly [number, number]): { chain: Chain; repeats: number[] };
+export function songLayout(loop: number[], parts: readonly (SongPart | null)[], speedsTried: number[][], cells: number, bars: readonly [number, number],
+	strict: true): { chain: Chain; repeats: number[] } | null;
+export function songLayout(loop: number[], parts: readonly (SongPart | null)[], speedsTried: number[][] = SONG_SPEEDS, cells = CHAIN_LENGTH,
+	bars: readonly [number, number] = [0, Infinity], strict = false): { chain: Chain; repeats: number[] } | null {
 	const half = loop.length % 2 === 0 && loop.slice(0, loop.length / 2).every((x, i) => x === loop[i + loop.length / 2]);
 	const form = half ? loop.slice(0, loop.length / 2) : loop;
 	// The form once round, in runs of one slot (A A: two bars of A)
-	const runs: [number, number][] = [];
-	for (const slot of form) {
-		const last = runs[runs.length - 1];
-		if (last && last[0] === slot) last[1]++;
-		else runs.push([slot, 1]);
-	}
+	const runsOf = (list: number[]) => {
+		const runs: [number, number][] = [];
+		for (const slot of list) {
+			const last = runs[runs.length - 1];
+			if (last && last[0] === slot) last[1]++;
+			else runs.push([slot, 1]);
+		}
+		return runs;
+	};
+	const from = form.reduce((at, slot, i) => (slot === form[0] && i <= form.length / 2 ? i : at), 0);
+	const runs = runsOf(form), tail = runsOf(form.slice(from));
 	// A run's bars as cells of 8, 4, 2 and 1 bars
 	const cellsOf = (slot: number, bars: number): [number, number][] =>
 		[8, 4, 2, 1].flatMap((n) => { const k = Math.floor(bars / n); bars -= k * n; return Array(k).fill([slot, n]); });
 	const round = (speed: number) => {
-		const bars = runs.map(([slot, n]) => [slot, n * speed]);
+		const bars = (speed < 0 ? tail : runs).map(([slot, n]) => [slot, n * Math.abs(speed)]);
 		bars.forEach((r, i) => {
 			if (parts[r[0]]?.energy !== 'build' || r[1] === 1 || i === 0) return;
 			bars[i - 1][1] += r[1] - 1;
@@ -345,10 +434,14 @@ export function songLayout(loop: number[], parts: SongPart[], speedsTried: numbe
 		});
 		return bars.flatMap(([slot, n]) => cellsOf(slot, n));
 	};
-	const speeds = speedsTried.find((sp) => sp.reduce((n, k) => n + round(k).length, 0) <= CHAIN_LENGTH) ?? [1];
-	const cells = speeds.flatMap(round).slice(0, CHAIN_LENGTH);
+	const barsOf = (sp: number[]) => sp.reduce((n, k) => n + round(k).reduce((b, [, m]) => b + m, 0), 0);
+	const fits = (sp: number[]) => sp.reduce((n, k) => n + round(k).length, 0) <= cells && barsOf(sp) >= bars[0] && barsOf(sp) <= bars[1];
+	const found = speedsTried.find(fits);
+	if (!found && strict) return null;
+	const speeds = found ?? [1];
+	const laid = speeds.flatMap(round).slice(0, cells);
 	const chain = emptyChain(), repeats = emptyRepeats();
-	cells.forEach(([slot, n], i) => { chain[i] = slot; repeats[i] = n; });
+	laid.forEach(([slot, n], i) => { chain[i] = slot; repeats[i] = n; });
 	return { chain, repeats };
 }
 
@@ -682,11 +775,14 @@ function varied(t: RhythmTrack, p: SongPart, key: PartKey): RhythmTrack {
 }
 
 /**
- * The song's four slots from A (the pattern showing), as the plan says: A as it is (in the plan's
- * `main` slot), the others each its chord and energy. A machine with nothing on in A stays empty.
+ * The song's slots from A (the pattern showing), as the plan says: A as it is (in the plan's
+ * `main` slot), the others A–D each its chord and energy. A machine with nothing on in A stays
+ * empty. E the intro, or empty without one; F a building intro's second step, else `keep`'s F (the
+ * slots before the roll: the Song dice leaves it as it is, item 70).
  */
-export function makeSong(a: PatternSlot, plan: SongPlan, ctx: SongContext): PatternSlot[] {
-	return Array.from({ length: SLOT_COUNT }, (_, s) => songSlot(a, plan.parts, s, plan.main ?? 0, ctx));
+export function makeSong(a: PatternSlot, plan: SongPlan, ctx: SongContext, keep?: readonly (PatternSlot | null)[]): (PatternSlot | null)[] {
+	return Array.from({ length: SLOT_COUNT }, (_, s) => (s < SONG_SLOTS || plan.parts[s] ? songSlot(a, plan.parts, s, plan.main ?? 0, ctx)
+		: s === INTRO_SLOT ? null : keep?.[s] ?? null));
 }
 /** One slot of a song made from the main pattern `a` (the pattern die, item 69, makes one alone):
  * the main slot (or one without a part) a copy of it */
@@ -694,7 +790,18 @@ export function songSlot(a: PatternSlot, parts: readonly (SongPart | null)[], s:
 	const rhythm = rhythmOf(a), bass = bassOf(a), drift = driftOf(a);
 	const p = parts[s];
 	const pulse = drift ? [driftTrackFrom(songPulse(drift, { parts }, s, !!ctx.drifting))] : [];
-	if (s === main || !p) return { tracks: [...a.tracks.filter((t) => t.machine !== 'drift').map((t) => JSON.parse(JSON.stringify(t)) as PatternTrack), ...pulse] };
+	const copy = (t: PatternTrack) => JSON.parse(JSON.stringify(t)) as PatternTrack;
+	if (s === main || !p) return { tracks: [...a.tracks.filter((t) => t.machine !== 'drift').map(copy), ...pulse] };
+	// An intro (item 70): the main pattern with only the instruments it keeps (Drift's chord is its
+	// bar's). The Synth, left out, keeps its pads with every one off: their waves are the sound's
+	// (a slot without a Synth track would load every pad on one wave), and a pad turned on there
+	// plays as in the main pattern
+	if (p.energy === 'intro') {
+		const keep = p.keep ?? [];
+		const kept = a.tracks.filter((t) => t.machine !== 'drift' && keep.includes(t.machine)).map(copy);
+		const silent = rhythm && !keep.includes('rhythm') ? [{ ...copy(rhythm), steps: rhythm.steps.map(() => false) } as PatternTrack] : [];
+		return { tracks: [...silent, ...kept, ...pulse] };
+	}
 	const tracks: PatternTrack[] = [];
 	if (rhythm) tracks.push(rhythmPart(rhythm, p, ctx));
 	if (bass) tracks.push(bassPart(bass, p, ctx));
@@ -712,7 +819,7 @@ export const SONG_PULSE_DEPTH = 0.7;
 export function songPulse(a: DriftPulse, plan: { parts: readonly (SongPart | null)[] }, s: number, drifting: boolean): DriftPulse {
 	const own: DriftPulse = { pulseMode: a.pulseMode, pulseDepth: a.pulseDepth };
 	const p = plan.parts[s];
-	if (!drifting || !p) return own;
+	if (!drifting || !p || p.energy === 'intro') return own;
 	const depth = a.pulseDepth > 0 ? a.pulseDepth : SONG_PULSE_DEPTH;
 	const on = a.pulseMode !== 'off' && a.pulseDepth > 0;
 	if (p.energy === 'breakdown') return { pulseMode: 'off', pulseDepth: a.pulseDepth };
@@ -733,8 +840,8 @@ export type SlotPart = SongPart & { main?: true };
 const COLORS: readonly ChordColor[] = ['triad', 'seventh', 'ninth', 'eleventh', 'sus4'];
 const FILLS = ['none', 'snare', 'toms'] as const;
 /** A plan's parts as each slot's place, its main one marked */
-export function slotParts(plan: SongPlan): SlotPart[] {
-	return plan.parts.map((p, s) => (s === (plan.main ?? 0) ? { ...p, main: true } : { ...p }));
+export function slotParts(plan: SongPlan): (SlotPart | null)[] {
+	return plan.parts.map((p, s) => (!p ? null : s === (plan.main ?? 0) ? { ...p, main: true } : { ...p }));
 }
 /** The places as saved: a part's fields at their defaults left out (slotPartsFrom() fills them
  * in), so a share link grows less */
@@ -743,7 +850,8 @@ export function slotPartsSaved(list: readonly (SlotPart | null)[]): (Partial<Slo
 	return list.map((p) => (p ? Object.fromEntries(Object.entries(p).filter(([k, v]) => v !== undefined
 		&& (k === 'degree' || k === 'energy' || JSON.stringify(v) !== JSON.stringify((plain as any)[k])))) as Partial<SlotPart> : null));
 }
-/** Saved places, checked: four, each a part or null, one main at most (an older project: none) */
+/** Saved places, checked: six (an older project's four, E and F none), each a part or null, one
+ * main at most (an older project: none) */
 export function slotPartsFrom(v: unknown): (SlotPart | null)[] {
 	const list = Array.isArray(v) ? v : [];
 	let main = false;
@@ -770,6 +878,7 @@ function slotPartFrom(x: any): SlotPart | null {
 	if ((BASS_LINES as readonly unknown[]).includes(x.bassLine)) p.bassLine = x.bassLine;
 	if ((GROOVES as readonly unknown[]).includes(x.groove)) p.groove = x.groove;
 	if (Number.isInteger(x.seed)) p.seed = x.seed;
+	if (Array.isArray(x.keep)) p.keep = INTRO_MACHINES.filter((m) => x.keep.includes(m));
 	if (x.main === true) p.main = true;
 	return p;
 }
@@ -780,10 +889,16 @@ function slotPartFrom(x: any): SlotPart | null {
  * a build: another fill; a groove: another groove. In a song of one line (`sameLines`, a
  * Repetitive one) a breakdown and a build keep the main's lines; elsewhere they vary them too. A
  * slot the Song dice didn't make (null): a variation of the main pattern */
-export function remakePart(p: SongPart | null, r: Rng = Math.random, opts: { sameLines?: boolean } = {}): SongPart {
+export function remakePart(p: SongPart | null, r: Rng = Math.random, opts: { sameLines?: boolean; has?: SongHas } = {}): SongPart {
 	const other = <T>(list: readonly T[], not: T | undefined): T => pick(r, list.filter((x) => x !== not));
 	const vary = (q: SongPart) => ({ ...q, vary: other(SONG_VARIATIONS, q.vary), seed: Math.floor(r() * 2 ** 31) });
 	if (!p) return vary(part(0, 'main'));
+	// An intro (item 70): the main pattern again with other instruments in it
+	if (p.energy === 'intro') {
+		const now = JSON.stringify([...(p.keep ?? [])].sort());
+		const ways = INTRO_KEEPS.filter((k) => JSON.stringify([...k].sort()) !== now && (!opts.has || introPlays(k, opts.has)));
+		return { ...p, keep: [...pick(r, ways.length ? ways : INTRO_KEEPS)] };
+	}
 	const q: SongPart = { ...p };
 	delete q.bassLine;
 	delete q.groove;
@@ -809,10 +924,21 @@ export function remakePart(p: SongPart | null, r: Rng = Math.random, opts: { sam
 	return out;
 }
 
+/** An intro keeping these instruments (the pattern die makes one in E, item 70) */
+export function introPart(keep: readonly IntroMachine[]): SongPart {
+	return part(0, 'intro', { keep: [...keep] });
+}
+
+/** Whether an intro keeping these plays something and leaves something out */
+function introPlays(keep: readonly IntroMachine[], has: SongHas): boolean {
+	return keep.some((m) => has[m]) && INTRO_MACHINES.some((m) => has[m] && !keep.includes(m));
+}
+
 /** A slot's place in a word, for the pattern die's caption ("Roll C · breakdown") */
 export function placeName(p: SlotPart | null, opening = false): string {
 	if (!p) return 'variation';
 	if (p.main) return 'main';
+	if (p.energy === 'intro') return 'intro';
 	if (p.energy === 'groove') return opening ? 'intro' : 'groove';
 	if (p.energy === 'breakdown') return 'breakdown';
 	if (p.energy === 'build') return 'build';
@@ -832,19 +958,21 @@ function platesFor(chord: number[], root: string, scale: KeyScale): boolean[] {
 	return platePitchClasses(root, scale).slice(0, DRIFT_PLATES).map((pc) => pcs.has(pc));
 }
 
-/** Drift following the patterns (item 53): its bars 1–4 the chords of A–D, as its plates can hold
- * them (a groove's empty: Drift sits out, item 69); the chain's cells then pick them, as long as
- * each one repeats */
+/** Drift following the patterns (item 53): its bars A–F the chords of the slots (six since item
+ * 70), as its plates can hold them (a groove's empty: Drift sits out, item 69; an intro's too
+ * unless it keeps Drift); the chain's cells then pick them, as long as each one repeats */
 export function songDriftFollow(plan: SongPlan, root: string, scale: KeyScale): { length: number; chords: boolean[][]; follow: true } {
 	return {
-		length: 4,
+		length: SLOT_COUNT,
 		chords: Array.from({ length: DRIFT_MAX_BARS }, (_, b) => partPlates(plan.parts[b], root, scale)),
 		follow: true,
 	};
 }
-/** A part's chord on Drift's plates (a groove, or no part: none, Drift sits out) */
+/** A part's chord on Drift's plates (a groove, an intro without Drift, or no part: none, Drift
+ * sits out) */
 export function partPlates(p: SongPart | null | undefined, root: string, scale: KeyScale): boolean[] {
-	return p && p.energy !== 'groove' ? platesFor(partPcs(p, root, scale), root, scale) : Array(DRIFT_PLATES).fill(false);
+	const out = !p || p.energy === 'groove' || (p.energy === 'intro' && !(p.keep ?? []).includes('drift'));
+	return out ? Array(DRIFT_PLATES).fill(false) : platesFor(partPcs(p, root, scale), root, scale);
 }
 
 // Drift END
@@ -853,7 +981,7 @@ export function partPlates(p: SongPart | null | undefined, root: string, scale: 
 export function songNames(plan: SongPlan, root: string, scale: KeyScale) {
 	return {
 		form: (plan.minor && MINOR_NAMES[plan.form]) || SONG_FORM_NAMES[plan.form],
-		chords: plan.parts.map((p) => partName(p, root, scale)),
+		chords: plan.parts.flatMap((p) => (p && p.energy !== 'intro' ? [partName(p, root, scale)] : [])),
 		chain: chainText(plan.chain, plan.repeats),
 		bars: chainLength(plan.chain, plan.repeats),
 	};

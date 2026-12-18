@@ -81,7 +81,8 @@ describe('pattern slots', () => {
 
 	it('checks saved slots: damaged ones dropped, lists fitted to the bar', () => {
 		const good = { tracks: [{ machine: 'rhythm', steps: [true, 'x'], velocities: [2], pitches: [-5, 300], ratchets: [9], repeatNotes: ['up', 'sideways'] }] };
-		const slots = slotsFrom([good, { tracks: 'no' }, 7, { tracks: [{ machine: 'bass' }] }, good], 4, 220);
+		// six at most (a seventh dropped)
+		const slots = slotsFrom([good, { tracks: 'no' }, 7, { tracks: [{ machine: 'bass' }] }, null, null, good], 4, 220);
 		expect(slots).toHaveLength(SLOT_COUNT);
 		expect(slots[0]!.tracks[0]).toEqual({
 			machine: 'rhythm', steps: [true, false, false, false], velocities: [1, 1, 1, 1],
@@ -89,17 +90,39 @@ describe('pattern slots', () => {
 			// Accent and Slide (item 42): a slot saved before has none
 			accents: [false, false, false, false], slides: [false, false, false, false],
 		});
-		expect(slots.slice(1)).toEqual([null, null, null]);
+		expect(slots.slice(1)).toEqual([null, null, null, null, null]);
 		expect(slotsFrom(undefined, 16, 220)).toEqual(emptySlots());
-		expect([slotIndexFrom(3), slotIndexFrom(4), slotIndexFrom('1'), slotIndexFrom(1.5)]).toEqual([3, 0, 0, 0]);
+		// saved with four (before item 70): E and F empty
+		expect(slotsFrom([good, good, good, good], 4, 220).map(Boolean)).toEqual([true, true, true, true, false, false]);
+		expect([slotIndexFrom(3), slotIndexFrom(5), slotIndexFrom(6), slotIndexFrom('1'), slotIndexFrom(1.5)]).toEqual([3, 5, 0, 0, 0]);
 	});
 });
 
 describe('pattern slots in a project', () => {
-	it('File → New: four empty slots, A playing', () => {
+	it('File → New: six empty slots, A playing', () => {
 		expect(asSaved(fresh()).patterns).toEqual({ current: 0, slots: [{ tracks: [emptyRhythm(STEPS, 220, 'sine'), emptyBass(STEPS, 55), drumsTrackFrom(emptyDrumRows(STEPS)),
-			driftTrackFrom({ pulseMode: 'off', pulseDepth: 0.7 })] }, null, null, null], chain: emptyChain(), chainRepeats: emptyRepeats(), chainOn: false,
+			driftTrackFrom({ pulseMode: 'off', pulseDepth: 0.7 })] }, null, null, null, null, null], chain: emptyChain(), chainRepeats: emptyRepeats(), chainOn: false,
 			style: 'any', styleFlavor: '' }); // Roll a song's style (item 64): Any, no flavour yet; no slot's place in a song (item 69)
+	});
+
+	it('a project saved with four patterns (before item 70) opens with E and F empty, Drift a bar for each of six', () => {
+		const a = fresh();
+		changeEverything(a);
+		const old = JSON.parse(JSON.stringify(asSaved(a)));
+		old.patterns.slots = old.patterns.slots.slice(0, 4);
+		old.patterns.songParts = old.patterns.songParts.slice(0, 4);
+		old.patterns.chain = old.patterns.chain.map((c: number | null) => (c != null && c > 3 ? null : c));
+		old.drift.length = 4;
+		const b = fresh();
+		applySnapshot(b, old);
+		expect(b.patterns.slots.value).toHaveLength(SLOT_COUNT);
+		expect(asSaved(b).patterns.slots.slice(0, 4)).toEqual(old.patterns.slots);
+		expect(b.patterns.slots.value.slice(4)).toEqual([null, null]);
+		expect(b.patterns.songParts.value.slice(4)).toEqual([null, null]);
+		expect(b.drift.length).toBe(6);
+		expect(b.drift.chords).toEqual(a.drift.chords); // its bars as they were
+		// and compares as the project it was
+		expect(comparableProject(asSaved(b)).patterns).toEqual(comparableProject(old).patterns);
 	});
 
 	it('the saved current slot is the lane as it is now', () => {
@@ -140,7 +163,8 @@ describe('pattern slots in a project', () => {
 describe('the chain', () => {
 	it('checks a saved chain: 16 cells, each a slot or empty; a project\'s eight as the first eight', () => {
 		const empty8 = Array(8).fill(null);
-		expect(chainFrom([0, 3, 4, -1, 'A', 1.5, null, 2])).toEqual([0, 3, null, null, null, null, null, 2, ...empty8]);
+		expect(chainFrom([0, 3, 6, -1, 'A', 1.5, null, 2])).toEqual([0, 3, null, null, null, null, null, 2, ...empty8]);
+		expect(chainFrom([4, 5])).toEqual([4, 5, ...Array(14).fill(null)]); // E and F (item 70)
 		expect(chainFrom([...Array(15).fill(1), 2, 3])).toEqual([...Array(15).fill(1), 2]);
 		expect(chainFrom(undefined)).toEqual(emptyChain());
 		expect(emptyChain()).toHaveLength(16);
@@ -189,11 +213,11 @@ describe('the chain', () => {
 		expect(nextChainCell(emptyChain(), -1)).toBeNull();
 	});
 
-	it('a click steps a cell through — A B C D, Shift+click the other way', () => {
+	it('a click steps a cell through — A B C D E F, Shift+click the other way', () => {
 		const seq = [null];
-		for (let i = 0; i < 5; i++) seq.push(cycleCell(seq[seq.length - 1]));
-		expect(seq).toEqual([null, 0, 1, 2, 3, null]);
-		expect(cycleCell(null, true)).toBe(3);
+		for (let i = 0; i < 7; i++) seq.push(cycleCell(seq[seq.length - 1]));
+		expect(seq).toEqual([null, 0, 1, 2, 3, 4, 5, null]);
+		expect(cycleCell(null, true)).toBe(5);
 		expect(cycleCell(0, true)).toBeNull();
 	});
 
@@ -201,7 +225,7 @@ describe('the chain', () => {
 		const a = fresh();
 		changeEverything(a);
 		const saved = asSaved(a);
-		expect(saved.patterns.chain).toEqual([2, 2, 1, 2, null, 3, null, null, null, null, 0, null, null, null, null, 1]);
+		expect(saved.patterns.chain).toEqual([4, 2, 1, 2, null, 3, null, null, null, 5, 0, null, null, null, null, 1]);
 		expect(saved.patterns.chainRepeats).toEqual([1, 2, 1, 4, 1, 8, 1, 1, 1, 1, 2, 1, 1, 1, 1, 4]);
 		expect(saved.patterns.chainOn).toBe(true);
 		// A project saved with eight cells and no repeats: its cells first, ×1
@@ -264,6 +288,26 @@ describe('which slot is showing is not a change', () => {
 		mixed.waveforms![2] = 'saw';
 		st.patterns.slots.value = [null, { tracks: [mixed] }, null, null];
 		expect(comparableProject(asSaved(st))).not.toEqual(comparableProject(a));
+	});
+
+	it('an intro without the Synth, played: its empty Synth track compares as none (item 70)', () => {
+		// E holds Bass and the drums alone, as a rolled song's intro does; the chain shows it, then
+		// moves on: E is written back from the lanes, with an empty Synth track
+		const st = fresh();
+		changeEverything(st);
+		const lane = st.instruments.value.find(i => i.name === 'synth-voice')!;
+		const slots = [...st.patterns.slots.value];
+		const bassAndDrums = slotFromLane(lane, 220, st.bass.lane, st.drums.rows, null, null);
+		slots[4] = { tracks: bassAndDrums.tracks.filter((t) => t.machine !== 'rhythm') };
+		st.patterns.slots.value = slots;
+		const before = asSaved(st);
+		const played = JSON.parse(JSON.stringify(before));
+		const empty = emptyRhythm(STEPS, 220, 'sine');
+		played.patterns.slots[4] = { tracks: [empty, ...slots[4]!.tracks] };
+		expect(comparableProject(played)).toEqual(comparableProject(before));
+		// A Synth pad turned on in it is an edit
+		played.patterns.slots[4].tracks[0] = { ...empty, steps: empty.steps.map((_, i) => i === 0) };
+		expect(comparableProject(played)).not.toEqual(comparableProject(before));
 	});
 });
 
@@ -351,26 +395,26 @@ describe('Drift\'s Pulse per pattern (the plan\'s item 40)', () => {
 	});
 
 	it('a Drift sound sets every slot\'s; a slot never used gets one unless it\'s Off', () => {
-		const slots = setSlotPulse([slotFromLane(lane(), 220, null, null, null, gate), null, slotFromLane(lane(), 220), null], { pulseMode: 'duck', pulseDepth: 0.5 });
-		expect(slots.map((slot) => driftPulseOf(slot, 0)?.pulseMode)).toEqual(['duck', 'duck', 'duck', 'duck']);
+		const slots = setSlotPulse([slotFromLane(lane(), 220, null, null, null, gate), null, slotFromLane(lane(), 220), null, null, null], { pulseMode: 'duck', pulseDepth: 0.5 });
+		expect(slots.map((slot) => driftPulseOf(slot, 0)?.pulseMode)).toEqual(Array(6).fill('duck'));
 		expect(slots.every((slot) => slot!.tracks.filter((t) => t.machine === 'drift').length === 1)).toBe(true);
 		// A slot that only holds a Pulse is still empty (its letter dim)
 		expect(slotHasSteps(slots[1])).toBe(false);
 		expect(rhythmOf(slots[0])!.steps).toEqual([true, false, false, false]);
-		expect(setSlotPulse([null, null, null, null], { pulseMode: 'off', pulseDepth: 0.2 })).toEqual(emptySlots());
+		expect(setSlotPulse(emptySlots(), { pulseMode: 'off', pulseDepth: 0.2 })).toEqual(emptySlots());
 	});
 
 	it('a project saved before gives every slot its Pulse; one saved since keeps each slot\'s', () => {
 		const rhythm = { machine: 'rhythm', steps: [true, false, false, false] };
 		const old = slotsFrom([{ tracks: [rhythm] }, null, { tracks: [rhythm] }, null], 4, 220, 55, { pulse: { pulseMode: 'duck', pulseDepth: 0.5 } });
-		expect(old.map((slot) => driftOf(slot)?.pulseMode)).toEqual(['duck', 'duck', 'duck', 'duck']);
+		expect(old.map((slot) => driftOf(slot)?.pulseMode)).toEqual(Array(6).fill('duck')); // E and F too
 		const offBefore = slotsFrom([{ tracks: [rhythm] }, null, null, null], 4, 220, 55, { pulse: { pulseMode: 'off', pulseDepth: 0.5 } });
 		expect(offBefore[1]).toBeNull();
 		const since = slotsFrom([
 			{ tracks: [rhythm, { machine: 'drift', pulseMode: '1/16', pulseDepth: 0.3 }] }, null,
 			{ tracks: [rhythm, { machine: 'drift', pulseMode: 'what', pulseDepth: 7 }] }, { tracks: [rhythm] },
 		], 4, 220, 55, { pulse: { pulseMode: 'duck', pulseDepth: 0.5 } });
-		expect(since.map((slot) => driftOf(slot) && `${driftOf(slot)!.pulseMode} ${driftOf(slot)!.pulseDepth}`)).toEqual(['1/16 0.3', null, 'off 1', null]);
+		expect(since.map((slot) => driftOf(slot) && `${driftOf(slot)!.pulseMode} ${driftOf(slot)!.pulseDepth}`)).toEqual(['1/16 0.3', null, 'off 1', null, null, null]);
 	});
 
 	it('the Pulse showing isn\'t compared on its own (it\'s in its slot); a slot\'s is an edit; Off is as none', () => {

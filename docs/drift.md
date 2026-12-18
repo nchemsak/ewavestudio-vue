@@ -20,8 +20,8 @@ docs/") lists the other files.
   by `chordLabel()` (the lowest held note as the root when a shape fits it, else any; failing
   that, the notes' names: "A·B·D").
 - **The bars**: 4 or 8 (`length`), a chord each, the project's (not a pattern slot's), counted
-  **from Play across the chain** (the live engine's bar count; the export's bars). Or **A–D**
-  (item 53, below): bars A–D, the pattern playing picking its bar. A plate held
+  **from Play across the chain** (the live engine's bar count; the export's bars). Or **A–F**
+  (item 53, below; A–D until item 70): bars A–F, the pattern playing picking its bar. A plate held
   in bars in a row is **one note** (`driftRuns()`): it fades in over Attack where it starts and
   out over Release where it ends, so a note two bars share carries on without starting again,
   and only the notes that change move (voice leading).
@@ -68,14 +68,21 @@ docs/") lists the other files.
   sets 4 bars and makes bars 1–4 patterns A–D's chords; **the slot playing picks the bar**, so
   a cell ×8 holds its chord 8 bars. The bars read A B C D (the pads' numbers, the rail's,
   "Bar A: Am" to a screen reader; `barName()`), on the phone's pads too; 4 or 8 turns it off
-  (`setDriftLength()`, `followPatterns()`; a progression too). Live, the engine asks
+  (`setDriftLength()`, `followPatterns()`; a progression too). **Six bars since item 70** (patterns E
+  and F): following, `length` is 6 (`DRIFT_FOLLOW_LENGTH`, `SLOT_COUNT`; `clampLength()` takes 6
+  only with `follow`), the button reads **A–F** ("A–F: a bar for each pattern"), and a project
+  saved following four patterns opens following six, its chords as they were (bars E and F
+  hold what its bars 5 and 6 held, nothing unless it once had 8 bars). A rolled song's intro
+  in E and F leaves those bars empty unless it keeps Drift. On the phone's pads the six bars go
+  **three at a time**, halves **A–C | D–F** (`DriftPhonePads.vue`, `per`), the plates as big as
+  with four. Live, the engine asks
   `driftFollow()` (the slot showing, or null) at each bar line and keeps which bar it played
   (`driftFollowed`), so the bar playing and an edit while playing use it. The export plays each
   bar's slot's chord (`driftExport()`'s `barSlots`: the chain's bars, or the slot showing for a
   pattern, one bar of it), so the runs of one chord are one note there too. The Song dice turns
   it on (see "The Song dice"); a Repetitive song's groove (item 69) is a bar with no chord, Drift
-  sitting out, and the pattern die sets the bar of the slot it rolls (see "The pattern die"). The phone's and the Play view's Bars sheet: 4 | 8 | A–D. A
-  browser test: the bars named A–D, saved, the export's MIDI notes (Am held through A×2's two
+  sitting out, and the pattern die sets the bar of the slot it rolls (see "The pattern die"). The phone's and the Play view's Bars sheet: 4 | 8 | A–F. A
+  browser test: the bars named A–F, saved, the export's MIDI notes (Am held through A×2's two
   bars, then G: six notes, nine without it), live (Am through A's two bars, then G), 4 bars
   again. **An exported song past 8 bars** (PR 187): those bar rows are one per bar of the chain,
   but `heldInBar()` and the Strike and Lift lists (`barOf()`) folded every list to Drift's 8
@@ -251,7 +258,7 @@ docs/") lists the other files.
   item 41, the other four are Off; the dice draws it after Motion, a gate
   or Duck in a quarter of the rolls at Depth 40–90 % (never 1/32, so every seeded roll is the
   sound it was); Off counts as Off whatever its Depth when a sound is matched.
-  **Each pattern A–D keeps its own** (PR 158, the plan's item 40; Pulse is Drift's rhythm, and
+  **Each pattern A–F keeps its own** (PR 158, the plan's item 40; Pulse is Drift's rhythm, and
   rhythm lives in the patterns, as the Synth's waves and noise since item 13; its chords stay the
   project's, Motion the sound's): a slot holds a track `{ machine: 'drift', pulseMode, pulseDepth }`
   (`DriftTrack` in `slots.ts`), and Drift's own `pulseMode` and `pulseDepth` are the slot showing's
@@ -501,7 +508,7 @@ docs/") lists the other files.
     Drift's sounds and its progressions (captioned Sound and Pattern since item 38, Pattern read
     Chords until then; it reads "Own" for bars that aren't one,
     "None" with nothing held), with their dice. Its Edit sheet ("Edit the bars", item 23; a row
-    of its own until then): **Bars 4 | 8** (and **A–D** since item 53) and **Copy → N** (the picked bar's plates, and its Lift, into the next bar, which it picks and plays
+    of its own until then): **Bars 4 | 8** (and **A–F** since item 53, A–D until item 70) and **Copy → N** (the picked bar's plates, and its Lift, into the next bar, which it picks and plays
     while stopped; `copyToNextBar()`; disabled on the last bar; one undo step; phone only for
     now). In the knobs' place, the **X/Y pad** (`DriftXYPad.vue`, the desktop's, moved out of
     DriftSound: the filter across, the spread up; one undo step a drag; the dot grows under a

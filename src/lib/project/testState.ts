@@ -3,11 +3,11 @@
 // DrumSequencer's ProjectState, with helpers to reset, change and read them. Not used by the app.
 
 import { encodeSample } from '../../audio/sample';
-import { emptyChain, emptyRepeats, emptyRhythm, emptySlots, type Chain, type Slots } from '../patterns/slots';
+import { SLOT_COUNT, emptyChain, emptyRepeats, emptyRhythm, emptySlots, type Chain, type Slots } from '../patterns/slots';
 import { ref, reactive, computed } from 'vue';
 import { createBass } from '../machines/bass';
 import { createDrums } from '../machines/drums';
-import { createDrift } from '../machines/drift';
+import { createDrift, DRIFT_FOLLOW_LENGTH } from '../machines/drift';
 import { createMix } from '../machines/mix';
 import { createChop } from '../machines/chop';
 import type { SlotPart } from '../patterns/song';
@@ -100,7 +100,7 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 		chop: (() => { const c = createChop(); c.enabled = true; c.cut = 'scatter'; c.depth = 0.2; return c; })(),
 		master: { enabled: ref(false) },
 		patterns: { slots: ref<Slots>(emptySlots()), current: ref(0), chain: ref<Chain>(emptyChain()), chainOn: ref(false), repeats: ref<number[]>(emptyRepeats()),
-			style: ref('any'), styleFlavor: ref(''), songParts: ref<(SlotPart | null)[]>([null, null, null, null]) },
+			style: ref('any'), styleFlavor: ref(''), songParts: ref<(SlotPart | null)[]>(Array(SLOT_COUNT).fill(null)) },
 		melody: reactive({
 			keyRoot: 'C', keyScale: 'major', rangePreset: 'wide', arpPattern: 'down', arpRate: '1/16',
 			arpOctaves: 3, arpTones: 'scale', arpSkip: false, mode: 'random',
@@ -208,14 +208,16 @@ export function changeEverything(st: ProjectState) {
 	df.pulseMode = '1/8'; df.pulseDepth = 0.45;
 	df.octave = -1; df.voicing = 'lowroot';
 	df.particle = 0.45; df.grain = 'drops'; df.spinShape = 'bounce'; df.spinLength = 'chord';
-	df.muted = true; df.level = 0.4; df.pedals = 0.25; df.length = 8;
+	df.muted = true; df.level = 0.4; df.pedals = 0.25;
+	// following the patterns (below): a bar for each, A–F (item 70)
+	df.length = DRIFT_FOLLOW_LENGTH;
 	df.chords = df.chords.map((r, b) => r.map((_, k) => (b + k) % 2 === 0));
 	// Strike and Lift (item 43): bars 3 and 6 struck, 4 and 8 lifted
 	df.strikes = df.strikes.map((_, b) => b === 2 || b === 5);
 	df.lifts = df.lifts.map((_, b) => b === 3 || b === 7);
 	// following the patterns (item 53)
 	df.follow = true;
-	// Patterns A–D: C is playing (the lane above), B holds another pattern
+	// Patterns A–F: C is playing (the lane above), B and E hold other patterns
 	st.patterns.current.value = 2;
 	const b = emptyRhythm(STEPS, 330);
 	b.steps = b.steps.map((_, i) => i % 3 === 0);
@@ -229,8 +231,10 @@ export function changeEverything(st: ProjectState) {
 	b.waveforms = b.steps.map((_, i) => (i % 2 ? 'square' : 'glass'));
 	b.noise = b.steps.map((_, i) => i % 4 !== 1);
 	// and Drift's Pulse (the plan's item 40)
-	st.patterns.slots.value = [null, { tracks: [b, { machine: 'drift', pulseMode: 'duck', pulseDepth: 0.3 }] }, null, null];
-	st.patterns.chain.value = [2, 2, 1, 2, null, 3, null, null, null, null, 0, null, null, null, null, 1];
+	// E (item 70): B's turned over
+	const e = { ...b, steps: b.steps.map((x) => !x) };
+	st.patterns.slots.value = [null, { tracks: [b, { machine: 'drift', pulseMode: 'duck', pulseDepth: 0.3 }] }, null, null, { tracks: [e] }, null];
+	st.patterns.chain.value = [4, 2, 1, 2, null, 3, null, null, null, 5, 0, null, null, null, null, 1];
 	st.patterns.chainOn.value = true;
 	// and its repeats (item 53)
 	st.patterns.repeats.value = [1, 2, 1, 4, 1, 8, 1, 1, 1, 1, 2, 1, 1, 1, 1, 4];
@@ -244,6 +248,9 @@ export function changeEverything(st: ProjectState) {
 			vary: 'backwards', seed: 12345, bassLine: 'walk', groove: 'half', color: 'seventh', shift: 8, quality: [0, 4, 7] },
 		null,
 		{ degree: 4, energy: 'breakdown', fill: 'toms', openHats: false, drumsOut: 'all', bassHold: true, answerStep: 1 },
+		// E an intro (item 70)
+		{ degree: 0, energy: 'intro', fill: 'none', openHats: false, drumsOut: 'kick', bassHold: false, answerStep: 1, keep: ['bass', 'drums'] },
+		null,
 	];
 }
 

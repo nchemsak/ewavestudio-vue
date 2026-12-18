@@ -4,32 +4,34 @@
      under it: item 53), the time and the key. It only shows. Counted here from the step playing:
      a bar each time the step goes back round.
      Item 59 (the maintainer's 8): the pattern showing and the chain's 16 cells are gone (they
-     looked as though a click would do something; the rail's A–D and chain show both), and a clock
+     looked as though a click would do something; the rail's A–F and chain show both), and a clock
      is in their place: the time into the song since Play, and while Chain is on the whole song's
      length ("0:24 / 1:28"), both at the tempo now (swing moves notes, not bar lines). "of 44"
-     keeps its line while Chain is off, so the display is one height. -->
+     keeps its line while Chain is off, so the display is one height.
+     Item 70 (look B of its mockups): while Chain is on, the song as a strip along its foot, each
+     cell a part as long as its bars, in its pattern's colour, the one playing lit and a mark
+     where the song is. -->
 <template>
-    <div class="sd" :class="mock70 ? `m70 m70-${mock70}` : undefined" role="group" aria-label="Where the song is">
+    <div class="sd" role="group" aria-label="Where the song is">
         <div class="sd-bar">
-            <span class="sd-k">Bar<b v-if="mock70 === 'a'" class="m70-pat" :style="slotStyle(nowSlot)"> · {{ MOCK_NAMES[nowSlot] }}</b></span>
+            <span class="sd-k">Bar</span>
             <b class="sd-bar-num">{{ barText }}</b>
-            <span class="sd-of" :class="{ off: !songOn }" :aria-hidden="songOn ? undefined : 'true'">of {{ songOn ? vBars : 0 }}</span>
+            <span class="sd-of" :class="{ off: !songOn }" :aria-hidden="songOn ? undefined : 'true'">of {{ songOn ? songBars : 0 }}</span>
         </div>
         <div class="sd-side">
             <div class="sd-line">
                 <span class="sd-k">Time</span>
-                <span v-if="mock70 === 'c'" class="m70-lcd" aria-hidden="true"><b v-for="(n, i) in MOCK_NAMES" :key="n"
-                    :class="{ lit: i === nowSlot }" :style="slotStyle(i)">{{ n }}</b></span>
                 <span class="sd-k sd-key">{{ keyText }}</span>
             </div>
-            <div class="sd-time" :title="songOn ? `The song: ${vBars} bars at ${tempo} BPM` : undefined">
+            <div class="sd-time" :title="songOn ? `The song: ${songBars} bars at ${tempo} BPM` : undefined">
                 <b class="sd-now">{{ clock(elapsed) }}</b><span v-if="songOn" class="sd-total"> / {{ clock(songSeconds) }}</span>
             </div>
         </div>
-        <!-- MOCK70: B, the song's parts as a strip, each its colour, the one playing lit -->
-        <div v-if="mock70 === 'b'" class="m70-strip" aria-hidden="true">
-            <i v-for="(p, i) in MOCK_STRIP" :key="i" :class="{ now: p.now }" :style="[slotStyle(p.slot), { flexGrow: p.bars }]"></i>
-            <b class="m70-head" :style="{ left: `${(MOCK_SONG_BAR - 0.5) / MOCK_SONG_BARS * 100}%` }"></b>
+        <!-- The song's parts (item 70), each in its pattern's colour, the one playing lit -->
+        <div v-if="songOn" class="sd-strip" aria-hidden="true">
+            <i v-for="p in strip" :key="p.cell" :class="{ now: p.cell === chainCell }"
+                :style="[slotColour(p.slot), { left: `${p.from * 100}%`, width: `calc(${p.bars * 100}% - 2px)` }]"></i>
+            <b v-if="songBar >= 0" class="sd-head" :style="{ left: `${headAt * 100}%` }"></b>
         </div>
     </div>
 </template>
@@ -37,7 +39,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { clockText, songSeconds as songLength } from '../lib/patterns/songClock';
-import { mock70, slotStyle, MOCK_NAMES, MOCK_CHAIN, MOCK_PLAYING, MOCK_STRIP, MOCK_SONG_BAR, MOCK_SONG_BARS } from '../lib/patterns/mock70';
+import { slotColour, type Chain } from '../lib/patterns/slots';
 
 const props = defineProps<{
     playing: boolean;
@@ -49,6 +51,9 @@ const props = defineProps<{
     chainOn: boolean;
     songBar: number;       // the song's bar playing, from 0 (−1: the chain isn't playing)
     songBars: number;      // the song's bars
+    chain: Chain;          // the chain's cells (item 70: the strip)
+    repeats: number[];     // and their repeats
+    chainCell: number;     // the cell playing (−1: none)
 }>();
 
 // "A min"; the root alone ("Key A") with no scale
@@ -64,21 +69,33 @@ watch(() => props.playing, (on) => { bars.value = on ? 1 : 0; }, { immediate: tr
 watch(() => props.step, (now, before) => {
     if (props.playing && before != null && before >= 0 && now >= 0 && now < before) bars.value++;
 });
-const beat = computed(() => (mock70 ? 3 : Math.floor(Math.max(0, props.step) / 4) + 1));
-const going = computed(() => !!mock70 || (props.playing && props.step >= 0));
+const beat = computed(() => Math.floor(Math.max(0, props.step) / 4) + 1);
+const going = computed(() => props.playing && props.step >= 0);
 // While the chain plays, the song's bar (item 53): "12.2 of 44"
-const barNow = computed(() => (mock70 ? MOCK_SONG_BAR : props.songBar >= 0 ? props.songBar + 1 : bars.value));
-const nowSlot = MOCK_CHAIN[MOCK_PLAYING] ?? 0;
+const barNow = computed(() => (props.songBar >= 0 ? props.songBar + 1 : bars.value));
 const barText = computed(() => (going.value ? `${barNow.value}.${beat.value}` : '–.–'));
-const songOn = computed(() => !!mock70 || (props.chainOn && props.songBars > 0));
+const songOn = computed(() => props.chainOn && props.songBars > 0);
+
+// The strip (item 70): each filled cell from where it starts in the song, as a share of it
+const strip = computed(() => {
+    const total = Math.max(1, props.songBars);
+    let at = 0;
+    return props.chain.flatMap((slot, cell) => {
+        if (slot == null) return [];
+        const n = props.repeats[cell] ?? 1;
+        const part = { cell, slot, from: at / total, bars: n / total };
+        at += n;
+        return [part];
+    });
+});
+// Where the song is: the bar playing and the step into it
+const headAt = computed(() => Math.min(1, (Math.max(0, props.songBar) + Math.max(0, props.step) / Math.max(1, props.steps)) / Math.max(1, props.songBars)));
 
 // The clock (item 59): from the bar and step playing, so it agrees with the bar counter (and
 // starts again with the song when the chain comes round)
 const secPerStep = computed(() => 60 / Math.max(1, props.tempo) / 4);
-const vBars = computed(() => (mock70 ? MOCK_SONG_BARS : props.songBars));
-const vStep = computed(() => (mock70 ? 8 : props.step));
-const elapsed = computed(() => (going.value ? ((barNow.value - 1) * props.steps + vStep.value) * secPerStep.value : 0));
-const songSeconds = computed(() => songLength(vBars.value, props.tempo, props.steps));
+const elapsed = computed(() => (going.value ? ((barNow.value - 1) * props.steps + props.step) * secPerStep.value : 0));
+const songSeconds = computed(() => songLength(props.songBars, props.tempo, props.steps));
 const clock = clockText;
 </script>
 
@@ -182,51 +199,35 @@ const clock = clockText;
 @media (max-width: 1199.98px) {
     .sd { max-width: none; }
 }
-/* MOCK70 START: item 70's mockups */
-.m70 {
+/* The song's parts (item 70): a strip along the foot, each in its pattern's colour, dim, the one
+   playing lit; a white mark where the song is */
+.sd {
     position: relative;
 }
 
-.m70 [style*="--slot-dk"] {
-    --slot: var(--slot-dk);
-}
-
-/* A: the pattern playing after Bar, its letter in its colour */
-.m70-pat {
-    color: var(--slot);
-    opacity: 1;
-    font-weight: 700;
-}
-
-.m70-a .sd-k:has(.m70-pat) {
-    opacity: 1;
-}
-
-/* B: the song as a strip along the display's foot, each part in its colour, the one playing lit
-   and where it is marked */
-.m70-strip {
+.sd-strip {
     position: absolute;
     left: 14px;
     right: 14px;
     bottom: 4px;
-    display: flex;
-    gap: 2px;
     height: 4px;
 }
 
-.m70-strip i {
-    flex: 1 1 0;
-    min-width: 0;
+.sd-strip i {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    min-width: 1px;
     border-radius: 1px;
     background: color-mix(in oklab, var(--slot), #0c1118 55%);
 }
 
-.m70-strip i.now {
+.sd-strip i.now {
     background: var(--slot);
     box-shadow: 0 0 6px var(--slot);
 }
 
-.m70-head {
+.sd-head {
     position: absolute;
     top: -3px;
     width: 2px;
@@ -235,28 +236,4 @@ const clock = clockText;
     border-radius: 1px;
     background: #fff;
 }
-
-/* C: A–F printed in the glass, the one playing lit in its colour */
-.m70-lcd {
-    display: inline-flex;
-    gap: 6px;
-    margin-left: auto;
-    font-size: 10px;
-}
-
-.m70-lcd b {
-    color: currentColor;
-    opacity: 0.16;
-}
-
-.m70-lcd b.lit {
-    color: var(--slot);
-    opacity: 1;
-    text-shadow: 0 0 6px var(--slot);
-}
-
-.m70-c .sd-key {
-    margin-left: 14px;
-}
-/* MOCK70 END */
 </style>
