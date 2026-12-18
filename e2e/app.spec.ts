@@ -10557,20 +10557,20 @@ test.describe('The Play view', () => {
 		const box = (await list.boundingBox())!;
 		expect(box.y + box.height).toBeLessThanOrEqual(tab.y);
 		expect(box.y).toBeGreaterThanOrEqual(0);
-		await list.getByRole('option', { name: 'Synthwave' }).click();
-		await expect(style).toHaveAccessibleName('Style: Synthwave');
+		await list.getByRole('option', { name: 'Synthwave & synth-pop' }).click();
+		await expect(style).toHaveAccessibleName('Style: Synthwave & synth-pop');
 		await expect(foot.locator('.pv-style')).toHaveText('Synthwave');
 		expect(await noScroll(page)).toBe(true);
 		expect(await smallText(page)).toEqual([]);
 		await foot.getByRole('button', { name: 'Roll a song' }).click();
-		// Synthwave's tempo (84–118 BPM; the app opens at 120)
-		const bpm = async () => Number(await foot.getByRole('group', { name: 'Tempo' }).locator('b').textContent());
-		await expect.poll(bpm).toBeLessThanOrEqual(118);
-		expect(await bpm()).toBeGreaterThanOrEqual(84);
 		await expect(foot.getByRole('img', { name: /^Song: / })).toBeVisible();
+		// a tempo of the style's (its flavours' ranges)
+		const tempos = STYLES.find((st) => st.id === 'synthwave')!.flavors.map((f) => RECIPES[f.id]!.recipe.tempo);
+		const bpm = Number(await foot.getByRole('group', { name: 'Tempo' }).locator('b').textContent());
+		expect(tempos.some(([lo, hi]) => bpm >= lo && bpm <= hi), `${bpm} BPM`).toBe(true);
 		// The Full view shows the same style
 		await page.getByRole('radiogroup', { name: 'View', exact: true }).getByRole('radio', { name: 'Full' }).click();
-		await expect(page.locator('.ds-grid').getByRole('button', { name: /^Style: / }).first()).toHaveAccessibleName('Style: Synthwave');
+		await expect(page.locator('.ds-grid').getByRole('button', { name: /^Style: / }).first()).toHaveAccessibleName('Style: Synthwave & synth-pop');
 	});
 
 	test('a tablet in the Full view exports the song as the mix alone (item 53); a pattern with its stems as before', async ({ page }) => {
