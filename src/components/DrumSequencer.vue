@@ -795,7 +795,8 @@
 		<PadSettingsPopover :key="padSettings.name ? `${padSettings.name}-${padSettings.index}` : 'pad-popover'"
 			v-model:open="padPopover.open" v-model:hz="currentPadHz" :nearestNote="nearestNote" v-model:wave="currentPadWave" :hasSample="!!sample"
 			:noise="padNoiseHeard" v-model:ratchet="currentPadRatchet" v-model:repeatNotes="currentPadRepeatNotes" :minHz="MIN_PAD_HZ" :maxHz="MAX_PAD_HZ"
-			:anchorRect="padPopover.anchorRect" :title="padPopover.title" @audition="hz => auditionPad(padSettings.index, hz)" />
+			:anchorRect="padPopover.anchorRect" :title="padPopover.title" @audition="hz => auditionPad(padSettings.index, hz)"
+			:mockKey="`${padSettings.name}-${padSettings.index}`" />
 		<!-- A Drums step's ⋮ (the plan's item 34): its repeats, chance, bars and ghost -->
 		<PadSettingsPopover v-if="drumStepPop.open && drumsChosen" :key="`drum-${drumStepPop.slot}-${drumStepPop.step}`" v-model:open="drumStepPop.open" :hz="220" :minHz="MIN_PAD_HZ" :maxHz="MAX_PAD_HZ"
 			:anchorRect="drumStepPop.rect" :title="`${drumNames[drumStepPop.slot]} · step ${drumStepPop.step + 1}`" :drumStep="drumStepNow"
@@ -805,7 +806,7 @@
 		<PadSettingsPopover :key="`bass-${bassPad.index}`" v-model:open="bassPad.open" v-model:hz="bassPadHz" :nearestNote="nearestNote"
 			:screenWave="bass.wave.value === 'square' ? 'square' : 'sawtooth'"
 			:minHz="BASS_MIN_HZ" :maxHz="BASS_MAX_HZ" :anchorRect="bassPad.anchorRect" :title="`Bass step ${bassPad.index + 1}`"
-			@audition="hz => auditionBass(hz)" />
+			@audition="hz => auditionBass(hz)" :mockKey="`bass-${bassPad.index}`" />
 	</div>
 </template>
 

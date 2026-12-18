@@ -37,6 +37,7 @@
                 <span v-else class="pp-read">
                     <b class="pp-note">{{ noteName }}</b>
                     <span class="pp-hz">{{ props.hz.toFixed(2) }} Hz<template v-if="offCents"> · {{ offCents > 0 ? '+' : '' }}{{ offCents }}¢</template></span>
+                    <span v-if="mockOn" class="pp-hz">{{ EVERY_SHORT[mockEv] }}</span>
                 </span>
                 <svg class="pp-plot" :viewBox="`0 0 ${PLOT_W} ${PLOT_H}`" preserveAspectRatio="none" aria-hidden="true">
                     <line x1="0" :x2="PLOT_W" :y1="PLOT_H / 2" :y2="PLOT_H / 2" class="pp-mid" />
@@ -104,6 +105,16 @@
                 </div>
             </template>
 
+            <!-- MOCK75: Every on a Synth or Bass pad, as a drum step's -->
+            <div v-if="mockOn" class="pp-line">
+                <span class="pp-cap">Every</span>
+                <div class="pp-sw pp-grow" role="group" aria-label="Every">
+                    <button v-for="e in EVERY" :key="e.id" type="button" class="sp-key pp-bars" :class="{ on: mockEv === e.id }"
+                        :aria-pressed="mockEv === e.id" :aria-label="e.long" :title="e.long" @click="setMockEv(e.id)">
+                        <i v-for="(lit, m) in e.dots" :key="m" :class="{ lit }"></i></button>
+                </div>
+            </div>
+
             <div v-if="!drum" class="pp-keys">
                 <button type="button" class="hw-cap hw-cap-sm pp-oct" aria-label="Octave down" title="Octave down"
                     :disabled="!canOctave(-1)" @click="stepOctave(-1)"><small>OCT</small>◂</button>
@@ -131,6 +142,7 @@ import { SAMPLE_WAVE } from '../audio/sample';
 import { RATCHET_COUNTS, type RepeatNotes } from '../audio/ratchet';
 import { padHue } from '../lib/padColour';
 import { DRUM_CHANCES, type DrumEvery } from '../audio/drums';
+import { mock75, mockEvery } from '../lib/mock75';
 
 type AnchorRect = { left: number; top: number; right: number; bottom: number; width: number; height: number };
 
@@ -162,6 +174,7 @@ const props = withDefaults(defineProps<{
     drumStep?: { repeats: number; chance: number; every: DrumEvery; ghost: boolean; velocity: number };
     picture?: number[];
     colour?: string;
+    mockKey?: string; // MOCK75: the pad's key in mockEvery ("synth-voice-4", "bass-4")
 }>(), { title: 'Step' });
 
 const emit = defineEmits<{
@@ -195,6 +208,10 @@ const drumChanceText = computed(() => {
 });
 const EVERY_SHORT: Record<string, string> = { all: 'Every bar', '1/2': 'Bar 1 of 2', '2/2': 'Bar 2 of 2', '1/4': 'Bar 1 of 4', '4/4': 'Bar 4 of 4' };
 const everyText = computed(() => EVERY_SHORT[props.drumStep?.every ?? 'all'] ?? 'Every bar');
+// MOCK75: a Synth or Bass pad's Every (only the look)
+const mockOn = computed(() => !!mock75 && !!props.mockKey && !props.drumStep);
+const mockEv = computed(() => (props.mockKey && mockEvery[props.mockKey]) || 'all');
+function setMockEv(e: DrumEvery) { if (props.mockKey) mockEvery[props.mockKey] = e; }
 
 // Open / close
 const openLocal = ref(props.open);

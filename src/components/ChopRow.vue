@@ -31,7 +31,11 @@
 
         <div class="cr-every">
             <span class="cr-cap" aria-hidden="true">Every</span>
-            <button type="button" class="hw-cap hw-cap-sm cr-n" :aria-label="`Fill every ${barsWord(chop.every)}`"
+            <button v-if="mock75" type="button" class="hw-cap hw-cap-sm cr-n" :aria-label="mockChop.changeEvery ? 'Fill at each change' : `Fill every ${barsWord(chop.every)}`"
+                :title="mockChop.changeEvery ? 'A fill on the last bar before the song moves to another pattern, and on its last (Shift+click: back)' : `A fill every ${barsWord(chop.every)} (Shift+click: back)`"
+                @click="mockEveryClick($event.shiftKey)"><template v-if="mockChop.changeEvery"><span class="cr-chg">Chg</span><span class="cr-n-unit cr-chg-long">At change</span></template><template v-else><span>{{ chop.every }}</span><span
+                class="cr-n-unit"> bar{{ chop.every > 1 ? 's' : '' }}</span></template></button>
+            <button v-else type="button" class="hw-cap hw-cap-sm cr-n" :aria-label="`Fill every ${barsWord(chop.every)}`"
                 :title="`A fill every ${barsWord(chop.every)} (Shift+click: back)`"
                 @click="set({ every: stepIn(CHOP_EVERY, chop.every, $event.shiftKey ? -1 : 1) })"><span>{{ chop.every }}</span><span
                 class="cr-n-unit"> bar{{ chop.every > 1 ? 's' : '' }}</span></button>
@@ -67,6 +71,7 @@ import {
     CHOP_CUTS, CHOP_CUT_TIPS, CHOP_CUT_WORDS, CHOP_EVERY, CHOP_FILLS, CHOP_FILL_TIPS, CHOP_FILL_WORDS, stepIn, type Chop,
 } from '../lib/machines/chop';
 import { barMove, barRandom, gateWindows, moveStart } from '../audio/chop';
+import { mock75, mockChop } from '../lib/mock75';
 
 const props = defineProps<{
     chop: Chop;
@@ -85,6 +90,14 @@ const tips = (k: Kind, v: string) => (k === 'cut' ? CHOP_CUT_TIPS : CHOP_FILL_TI
 const barsWord = (n: number) => (n === 1 ? 'bar' : `${n} bars`);
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const turning = ref(false);
+// MOCK75: Every's fifth step, At change (only the look): 1, 2, 4, 8, At change, 1…
+function mockEveryClick(back: boolean) {
+    const list = [1, 2, 4, 8, 'chg'] as const;
+    const now = mockChop.changeEvery ? 'chg' : props.chop.every;
+    const next = list[(list.indexOf(now as never) + (back ? list.length - 1 : 1)) % list.length]!;
+    mockChop.changeEvery = next === 'chg';
+    if (next !== 'chg') set({ every: next as 1 | 2 | 4 | 8 });
+}
 
 // The lists: a click elsewhere or Esc closes one; ↑ ↓ move through it; ← → on a window step it
 const open = ref<Kind | null>(null);
@@ -368,6 +381,9 @@ const summary = computed(() => {
 
 .cr-n-unit { display: none; }
 
+/* MOCK75: At change */
+.cr-chg { font-size: 8px; letter-spacing: -0.02em; }
+
 .cr-depth :deep(.knob) { margin: 0; }
 
 /* The value while Depth turns, as the rail's Level and Pedals */
@@ -474,6 +490,7 @@ const summary = computed(() => {
     .cr-win { width: 54px; }
     .cr-n { width: auto; padding: 0 5px; }
     .cr-n-unit { display: inline; }
+    .cr-chg-long ~ .cr-chg, .cr-n .cr-chg { display: none; }
     .cr-screen { height: 22px; }
     .cr-list { width: 180px; }
     .cr-cut .cr-list { left: auto; right: -20px; }

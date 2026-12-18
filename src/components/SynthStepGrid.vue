@@ -58,12 +58,15 @@
                              pad under the mouse shows what a click would give it -->
                         <div v-if="brushPreview(index) !== null" class="ratchet-badge is-preview" aria-hidden="true">
                             ×{{ brushPreview(index) }}</div>
-                        <div v-else-if="ratchetFor(index) > 1" class="ratchet-badge" :class="{ 'is-off': !active }"
+                        <div v-else-if="ratchetFor(index) > 1" class="ratchet-badge" :class="{ 'is-off': !active, 'ev-lowered': mock75 === 'b' && evDots(index) }"
                             aria-hidden="true">×{{ ratchetFor(index) }}{{ notesArrow(index) }}</div>
 
                         <!-- Its wave, printed on the rubber (inside the pad since PR 134, so it sinks with a
                              press) -->
-                        <div class="wave-badge" :class="{ 'is-off': !active }" :data-wave="waveFor(index)"
+                        <!-- MOCK75: Every's squares on the pad's foot (a) or its top (b) -->
+                        <span v-if="mock75 && mock75 !== 'c' && evDots(index)" class="ev-dots" :class="[`ev-${mock75}`, { 'is-off': !active, 'with-x': ratchetFor(index) > 1 }]" aria-hidden="true">
+                            <i v-for="(lit, m) in evDots(index)" :key="m" :class="{ lit }"></i></span>
+                        <div class="wave-badge" :class="{ 'is-off': !active, 'ev-raised': mock75 === 'a' && evDots(index) }" :data-wave="waveFor(index)"
                             aria-hidden="true">
                             <WaveIcon :wave="waveFor(index)" />
                         </div>
@@ -79,6 +82,9 @@
                     <div v-if="active" class="note-chip">
                         {{ nearestNote(pitches[index]) }}
                     </div>
+                    <!-- MOCK75 c: Every's squares under the note's name -->
+                    <span v-if="mock75 === 'c' && active && evDots(index)" class="ev-dots ev-c" aria-hidden="true">
+                        <i v-for="(lit, m) in evDots(index)" :key="m" :class="{ lit }"></i></span>
 
                 </div>
             </div>
@@ -87,8 +93,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { padHue } from '../lib/padColour';
+import { everyDots, mock75, mockEvery, seedEvery } from '../lib/mock75';
 
 type NoteNameFn = (hz: number) => string;
 import WaveIcon from './WaveIcon.vue';
@@ -158,6 +165,10 @@ const emit = defineEmits<{
     (e: 'update:ratchets', v: number[]): void;
     (e: 'open-pad-settings', payload: { name: string; index: number; anchorRect: DOMRect }): void;
 }>();
+
+// MOCK75: each pad's Every (only the look; nothing plays it)
+const evDots = (i: number) => everyDots(mockEvery[`${props.name}-${i}`]);
+if (mock75) watch(() => props.steps, (st) => seedEvery(props.name, st), { immediate: true, deep: true });
 
 const isMouseDown = ref(false);
 // A drag paints every pad it crosses the way the first one went: on or off, or with the
@@ -560,6 +571,65 @@ const nearestNote = props.nearestNote;
 
 .brushing[data-brush="4"] .padTEST {
     cursor: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M3 2v15.5l4.2-3.8 2.9 6.8 2.7-1.2-2.9-6.6H15z' fill='%23fff' stroke='%23000' stroke-width='1.2' stroke-linejoin='round'/%3E%3Crect x='12.5' y='17.5' width='19' height='13' rx='4' fill='%2315101f' stroke='%23fff' stroke-width='1.2'/%3E%3Ctext x='22' y='27.6' font-family='Arial%2CHelvetica%2Csans-serif' font-size='10' font-weight='700' fill='%23fff' text-anchor='middle'%3E%C3%974%3C/text%3E%3C/svg%3E") 3 2, copy;
+}
+
+/* MOCK75: Every's squares, as a drum step's (DrumMarks.vue): a on the pad's foot, the wave raised
+   over them; b on its top, ×N moved under them; c under the note's name, off the pad */
+.ev-dots {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 2px;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.ev-dots i {
+    width: 5px;
+    height: 5px;
+    border-radius: 1px;
+    background: rgba(255, 255, 255, .28);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25);
+}
+
+.ev-dots i.lit {
+    background: #fff;
+    box-shadow: 0 0 4px rgba(255, 255, 255, .8);
+}
+
+.ev-dots.is-off {
+    opacity: .45;
+}
+
+.ev-a {
+    bottom: 5px;
+}
+
+.wave-badge.ev-raised {
+    bottom: 15px;
+}
+
+.ev-b {
+    top: 5px;
+}
+
+.ratchet-badge.ev-lowered {
+    top: 14px;
+}
+
+.ev-c {
+    bottom: -23px;
+}
+
+.ev-c i {
+    background: color-mix(in oklab, var(--pt-text, #e6defa) 30%, transparent);
+    box-shadow: none;
+}
+
+.ev-c i.lit {
+    background: var(--pt-text, #e6defa);
+    box-shadow: none;
 }
 
 /* The note's name printed under its pad (PR 127: in a black pill until then) */
