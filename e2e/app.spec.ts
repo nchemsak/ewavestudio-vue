@@ -13238,10 +13238,12 @@ test('Chop (item 65): the rail\'s row under the machines, picking none; its togg
 	await page.keyboard.press('ArrowRight');
 	await expect(row.getByRole('button', { name: 'Fill: Stop' })).toBeVisible();
 	await page.waitForTimeout(SETTLED);
-	// Every: 4, 8, then round to 1; Shift+click back to 8
+	// Every: 4, 8, At change (item 75), then round to 1; Shift+click back to At change and 8
 	await row.getByRole('button', { name: 'Fill every 4 bars' }).click();
 	await row.getByRole('button', { name: 'Fill every 8 bars' }).click();
+	await row.getByRole('button', { name: 'Fill at each change' }).click();
 	await row.getByRole('button', { name: 'Fill every bar' }).click({ modifiers: ['Shift'] });
+	await row.getByRole('button', { name: 'Fill at each change' }).click({ modifiers: ['Shift'] });
 	await expect(row.getByRole('button', { name: 'Fill every 8 bars' })).toBeVisible();
 	await page.waitForTimeout(SETTLED);
 	// Depth, a mini knob
@@ -13489,3 +13491,267 @@ test('item 68: MASTER makes a quiet song about twice as loud, exported and live,
 });
 
 // The master switch END
+
+// Every on the pads, and Chop in the song START (item 75)
+
+test("item 75: Every on a Synth and a Bass pad: its ⋮ menu's row (the screen names the bar), squares on the pad's foot, kept by its pattern, saved, one undo step; a project from before plays every bar", async ({ page }) => {
+	const project = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
+	await turnOnPads(page, [0, 8]);
+	await page.waitForTimeout(SETTLED);
+	// Pad 9's ⋮: the drum step's five keys, Every bar lit
+	await page.locator('.pad-settings-dot').nth(8).click();
+	const every = page.locator('.pad-popover').getByRole('group', { name: 'Every', exact: true });
+	await expect(every.getByRole('button')).toHaveCount(5);
+	await expect(every.getByRole('button', { name: 'Every bar' })).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('.pad-popover .pp-every-read')).toHaveText('Every bar');
+	expect(await counted()).not.toContain('tool/pad_every');
+	await every.getByRole('button', { name: 'The 2nd bar of every 2' }).click();
+	await expect(every.getByRole('button', { name: 'The 2nd bar of every 2' })).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('.pad-popover .pp-every-read')).toHaveText('Bar 2 of 2');
+	expect(await counted()).toContain('tool/pad_every');
+	await page.keyboard.press('Escape');
+	// Two squares along the pad's foot, the 2nd lit; its wave raised over them; named
+	const pad9 = pads(page).nth(8);
+	await expect(pad9.locator('.ev-dots i')).toHaveCount(2);
+	await expect(pad9.locator('.ev-dots i').nth(1)).toHaveClass(/lit/);
+	await expect(pad9.locator('.wave-badge')).toHaveClass(/ev-raised/);
+	await expect(pad9).toHaveAttribute('aria-label', /, bar 2 of 2$/);
+	await expect(pads(page).nth(0).locator('.ev-dots')).toHaveCount(0);
+	const pd = (await pad9.boundingBox())!, dots = (await pad9.locator('.ev-dots').boundingBox())!;
+	const wave = (await pad9.locator('.wave-badge').boundingBox())!;
+	expect(dots.y + dots.height).toBeGreaterThan(pd.y + pd.height - 10);
+	expect(wave.y + wave.height).toBeLessThanOrEqual(dots.y + 1);
+	await page.waitForTimeout(SETTLED);
+	expect((await project()).instruments.find((i: any) => i.name === 'synth-voice').every[8]).toBe('2/2');
+
+	// One undo step
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(pad9.locator('.ev-dots')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Redo', exact: true }).click();
+	await expect(pad9.locator('.ev-dots i')).toHaveCount(2);
+
+	// Bass's pad 13: the 4th bar of every 4, a turn before the loop repeats
+	await page.getByRole('button', { name: 'Show Bass' }).click();
+	await turnOnPads(page, [12]);
+	await page.locator('.pad-settings-dot').nth(12).click();
+	await page.locator('.pad-popover').getByRole('group', { name: 'Every', exact: true }).getByRole('button', { name: 'The 4th bar of every 4' }).click();
+	await expect(page.locator('.pad-popover .pp-every-read')).toHaveText('Bar 4 of 4');
+	await page.keyboard.press('Escape');
+	await expect(pads(page).nth(12).locator('.ev-dots i')).toHaveCount(4);
+	await expect(pads(page).nth(12).locator('.ev-dots i').nth(3)).toHaveClass(/lit/);
+	await page.waitForTimeout(SETTLED);
+	expect((await project()).bass.lane.every[12]).toBe('4/4');
+
+	// Kept by its pattern: B has none, back to A has them
+	await slotButton(page, 'B').click();
+	await expect(pads(page).nth(12).locator('.ev-dots')).toHaveCount(0);
+	await slotButton(page, 'A').click();
+	await expect(pads(page).nth(12).locator('.ev-dots i')).toHaveCount(4);
+	await page.getByRole('button', { name: 'Show Synth' }).click();
+	await expect(pads(page).nth(8).locator('.ev-dots i')).toHaveCount(2);
+
+	// A project saved before Every: every step every bar
+	await importChanged(page, 'Before Every', (d) => {
+		delete d.instruments.find((i: any) => i.name === 'synth-voice').every;
+		delete d.bass.lane.every;
+	});
+	await expect(page.locator('.pad-row .ev-dots')).toHaveCount(0);
+});
+
+test('item 75: Every in the export, live and in the MIDI file: a Synth step on the 2nd bar of 2, a Bass step on the 4th of 4, bars counted from the first; the stems add up', async ({ page }) => {
+	await setTempo(page, 120); // a step is 0.125 s, a bar 2 s
+	await importBassMix(page, 'Every', (d) => {
+		const lane = d.instruments.find((i: any) => i.name === 'synth-voice');
+		lane.every = Array.from({ length: 16 }, (_, i) => (i === 8 ? '2/2' : 'all'));
+		d.bass.lane.steps = Array.from({ length: 16 }, (_, i) => i === 0 || i === 12);
+		d.bass.lane.every = Array.from({ length: 16 }, (_, i) => (i === 12 ? '4/4' : 'all'));
+		d.fx.reverb.enabled = false;
+	});
+	const zip = await exportAudio(page, { bars: 4, ending: 'Loop', mix: true, stems: false, machineStems: true, midi: true, oneShot: false, normalize: false });
+	const files = unzip(zip.bytes);
+	const f = (part: string) => files[Object.keys(files).find((k) => k.endsWith(`_${part}.wav`))!];
+	const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
+	// The MIDI file, in steps: the Synth's step 9 in bars 2 and 4; Bass's step 13 in bar 4
+	expect(midiNoteOns(midi, 0x90).map(([, t]) => t / 120)).toEqual([0, 16, 24, 32, 48, 56]);
+	expect(midiNoteOns(midi, 0x91).map(([, t]) => t / 120)).toEqual([0, 16, 32, 48, 60]);
+	// The Synth's stem: step 9 (1 s into a bar) only in bars 2 and 4
+	const synth = f('synth');
+	const at9 = [0, 1, 2, 3].map((b) => wavWindow(synth, b * 2 + 1, b * 2 + 1.06).peak);
+	expect(at9[1]).toBeGreaterThan(0.05);
+	expect(at9[3]).toBeGreaterThan(0.05);
+	expect(at9[0]).toBeLessThan(at9[1] * 0.25);
+	expect(at9[2]).toBeLessThan(at9[3] * 0.25);
+	// Bass's stem: step 13 (1.5 s into a bar) only in bar 4
+	const bass = f('bass');
+	const at13 = [0, 1, 2, 3].map((b) => wavWindow(bass, b * 2 + 1.5, b * 2 + 1.56).peak);
+	expect(at13[3]).toBeGreaterThan(0.05);
+	for (const b of [0, 1, 2]) expect(at13[b], `bar ${b + 1}`).toBeLessThan(at13[3] * 0.25);
+	// The stems add up to the mix
+	const m = wavSamples(f('mix')).samples, s1 = wavSamples(synth).samples, s2 = wavSamples(bass).samples;
+	let worst = 0;
+	for (let i = 0; i < m.length; i++) worst = Math.max(worst, Math.abs(s1[i] + s2[i] - m[i]));
+	expect(worst).toBeLessThan(2e-3);
+
+	// Live, bars counted from Play: notes on step 9 in bars 2 and 4, on step 13 in bar 4
+	await setTempo(page, 300); // a step 0.05 s, a bar 0.8 s
+	await page.evaluate(() => { (window as any).__starts.length = 0; });
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await page.waitForTimeout(3600); // four bars and a bit
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	const starts = await page.evaluate(() => ((window as any).__starts as { osc: boolean; when: number }[]).filter((s) => s.osc && s.when > 0).map((s) => s.when));
+	const t0 = Math.min(...starts);
+	const at = (bar: number, step: number) => starts.some((w) => Math.abs(w - t0 - (bar * 16 + step) * 0.05) < 0.002);
+	expect([0, 1, 2, 3].map((b) => at(b, 0))).toEqual([true, true, true, true]);
+	expect([0, 1, 2, 3].map((b) => at(b, 8))).toEqual([false, true, false, true]);
+	expect([0, 1, 2, 3].map((b) => at(b, 12))).toEqual([false, false, false, true]);
+});
+
+test('item 75: Chop in the song: a third row on each chain cell marks it (counted), hidden on an empty cell, dim while Chop is off; Every\'s fifth step At change; saved, one undo step each; a new song and File → New clear the marks', async ({ page }) => {
+	const project = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
+	const mark = (n: number) => chainLink(page, n).getByRole('button', { name: `Cell ${n}: Chop`, exact: true });
+	await importChanged(page, 'Chop marks', (d) => {
+		d.patterns.chain = [0, 0, 1, ...Array(13).fill(null)];
+		d.patterns.chainRepeats = [2, 1, 1, ...Array(13).fill(1)];
+		d.patterns.chainOn = true;
+	});
+	// A third row under ×N, on the filled cells only; dim while Chop is off
+	await expect(mark(1)).toBeVisible();
+	await expect(mark(4)).toBeHidden();
+	const rep = (await chainRep(page, 1).boundingBox())!, row = (await mark(1).boundingBox())!;
+	expect(row.y).toBeGreaterThanOrEqual(rep.y + rep.height - 1);
+	await expect(mark(1)).toHaveClass(/idle/);
+	await expect(mark(1)).toHaveAttribute('title', /Chop is off/);
+	await page.getByRole('group', { name: 'Chop' }).getByRole('switch', { name: 'Chop' }).click();
+	await expect(mark(1)).not.toHaveClass(/idle/);
+	await page.waitForTimeout(SETTLED);
+
+	// A click marks the cell (B's), counted; saved only once one is
+	expect((await project()).patterns.chainChop).toBeUndefined();
+	await expect(mark(3)).toHaveAttribute('aria-pressed', 'false');
+	await mark(3).click();
+	await expect(mark(3)).toHaveAttribute('aria-pressed', 'true');
+	await expect(mark(3)).toHaveClass(/on/);
+	await expect(mark(1)).toHaveAttribute('title', /no Chop here/);
+	expect(await counted()).toContain('song/chop_mark');
+	await page.waitForTimeout(SETTLED);
+	expect((await project()).patterns.chainChop).toEqual([false, false, true, ...Array(13).fill(false)]);
+
+	// Every: 4, 8, At change ("Chg" on its small cap), then round to 1
+	const chop = page.getByRole('group', { name: 'Chop' });
+	await chop.getByRole('button', { name: 'Fill every 4 bars' }).click();
+	await chop.getByRole('button', { name: 'Fill every 8 bars' }).click();
+	await expect(chop.getByRole('button', { name: 'Fill at each change' })).toContainText('Chg');
+	await page.waitForTimeout(SETTLED);
+	expect((await project()).chop.every).toBe('change');
+	await chop.getByRole('button', { name: 'Fill at each change' }).click();
+	await expect(chop.getByRole('button', { name: 'Fill every bar' })).toBeVisible();
+	await page.waitForTimeout(SETTLED);
+	await chop.getByRole('button', { name: 'Fill every bar' }).click({ modifiers: ['Shift'] });
+	await expect(chop.getByRole('button', { name: 'Fill at each change' })).toBeVisible();
+	await page.waitForTimeout(SETTLED);
+
+	// One undo step each (clicks in quick succession are one)
+	const undo = page.getByRole('button', { name: 'Undo', exact: true });
+	await undo.click();
+	await expect(chop.getByRole('button', { name: 'Fill every bar' })).toBeVisible();
+	await undo.click();
+	await expect(chop.getByRole('button', { name: 'Fill at each change' })).toBeVisible();
+	await undo.click();
+	await expect(chop.getByRole('button', { name: 'Fill every 4 bars' })).toBeVisible();
+	await undo.click();
+	await expect(mark(3)).toHaveAttribute('aria-pressed', 'false');
+	await page.getByRole('button', { name: 'Redo', exact: true }).click();
+	await expect(mark(3)).toHaveAttribute('aria-pressed', 'true');
+
+	// A cell emptied hides its mark (kept, as its ×N is); a new song clears them
+	await chainCell(page, 3).click({ modifiers: ['Shift'] }); // B → A
+	await chainCell(page, 3).click({ modifiers: ['Shift'] }); // A → empty
+	await expect(mark(3)).toBeHidden();
+	await chainCell(page, 3).click(); // empty → A
+	await expect(mark(3)).toHaveAttribute('aria-pressed', 'true');
+	await turnOnPads(page, [0, 4]);
+	await page.locator('.mr-dice').click();
+	await expect(page.locator('.mr-chain .mr-link-chop[aria-pressed="true"]')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(mark(3)).toHaveAttribute('aria-pressed', 'true');
+	// File → New: none
+	await chooseFromFileMenu(page, 'New');
+	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
+	expect((await project()).patterns.chainChop).toBeUndefined();
+});
+
+test('item 75: Chop in the song, exported and live: At change stops the last bar before another pattern and the song\'s last, not A×2 into A; marked cells alone; the stems add up', async ({ page }) => {
+	await setTempo(page, 120); // a step is 0.125 s, a bar 2 s
+	const held = [[0, 2, 4], [0, 2, 4], [0, 2, 4], [0, 2, 4]];
+	// A held chord, no other pedal; the song A×2 A B (four bars)
+	const song = (d: any, chop: object, marks: number[] = []) => {
+		for (const p of ['delay', 'reverb', 'drive', 'tape']) d.fx[p].enabled = false;
+		Object.assign(d.drift.sound, { attack: 0.25, release: 0.25, wave: 0.5, spread: 0, drift: 0, cutoff: 3000 });
+		d.drift.pedals = 0;
+		d.mixer.fx.drift = true;
+		d.patterns.chain = [0, 0, 1, ...Array(13).fill(null)];
+		d.patterns.chainRepeats = [2, 1, 1, ...Array(13).fill(1)];
+		d.patterns.chainOn = true;
+		d.patterns.chainChop = Array.from({ length: 16 }, (_, i) => marks.includes(i));
+		d.chop = { enabled: true, cut: 'off', fill: 'stop', every: 'change', depth: 1, ...chop };
+	};
+	const render = async (machineStems = false) => {
+		const zip = await exportAudio(page, { ending: 'Loop', mix: true, stems: false, machineStems, midi: false, oneShot: false, normalize: false });
+		expect(zip.name).toMatch(/_chain-4bars(_mix\.wav|\.zip)$/);
+		return zip.name.endsWith('.zip') ? unzip(zip.bytes) : { [zip.name]: zip.bytes };
+	};
+	const mixOf = (files: Record<string, Buffer>, part = 'mix') => files[Object.keys(files).find((k) => k.endsWith(`_${part}.wav`))!];
+	// Which bars end in a stop: the bar's last 20 ms silent, against its steady middle
+	const stopped = (wav: Buffer) => [0, 1, 2, 3].map((b) => wavWindow(wav, b * 2 + 1.975, b * 2 + 1.995).rms < wavWindow(wav, b * 2 + 0.5, b * 2 + 0.9).rms * 0.3);
+
+	// At change: bar 3 (A into B) and bar 4 (the song's last); not bar 2 (A×2 into A)
+	await importDrift(page, 'Chop at change', held, (d) => song(d, {}));
+	const changes = await render(true);
+	expect(stopped(mixOf(changes))).toEqual([false, false, true, true]);
+	const d = wavSamples(mixOf(changes, 'drift')).samples, m = wavSamples(mixOf(changes)).samples;
+	let worst = 0;
+	for (let i = 0; i < m.length; i++) worst = Math.max(worst, Math.abs(d[i] - m[i]));
+	expect(worst).toBeLessThan(1e-3);
+	// Only B marked: only its change
+	await importDrift(page, 'Chop at B', held, (d) => song(d, {}, [2]));
+	expect(stopped(mixOf(await render()))).toEqual([false, false, false, true]);
+	// A stop every bar, only the single A cell marked: bar 3 alone
+	await importDrift(page, 'Chop in A', held, (d) => song(d, { every: 1 }, [1]));
+	expect(stopped(mixOf(await render()))).toEqual([false, false, true, false]);
+
+	// Live, as exported: the stops (a tape stop's curve, a beat long) at the end of bars 3 and 4,
+	// then 7 and 8 (round again)
+	await importDrift(page, 'Chop live', held, (d) => song(d, {}));
+	await setTempo(page, 300); // a step 0.05 s, a bar 0.8 s
+	await page.evaluate(() => {
+		const w = window as any;
+		w.__curves = [];
+		const orig = AudioParam.prototype.setValueCurveAtTime;
+		AudioParam.prototype.setValueCurveAtTime = function (this: AudioParam, values: any, start: number, dur: number) {
+			if (values.length === 256) w.__curves.push({ start, dur });
+			return (orig as any).call(this, values, start, dur);
+		};
+		w.__starts.length = 0;
+	});
+	const live = async () => {
+		await page.evaluate(() => { (window as any).__curves.length = 0; (window as any).__starts.length = 0; });
+		await page.getByRole('button', { name: 'Play', exact: true }).click();
+		await page.waitForTimeout(3500); // four bars and a bit
+		await page.getByRole('button', { name: 'Stop', exact: true }).click();
+		const { curves, starts } = await page.evaluate(() => ({
+			curves: (window as any).__curves as { start: number; dur: number }[],
+			starts: ((window as any).__starts as { osc: boolean; when: number }[]).filter((s) => s.osc && s.when > 0).map((s) => s.when),
+		}));
+		const t0 = Math.min(...starts);
+		// The bars (from 0) whose last beat a stop starts on
+		return [...new Set(curves.filter((c) => Math.abs(c.dur - 0.2) < 1e-6).map((c) => Math.round((c.start - t0 - 0.6) / 0.8)))].filter((b) => b < 4);
+	};
+	expect(await live()).toEqual([2, 3]);
+	// B marked: its change alone
+	await chainLink(page, 3).getByRole('button', { name: 'Cell 3: Chop', exact: true }).click();
+	expect(await live()).toEqual([3]);
+});
+
+// Every on the pads, and Chop in the song END

@@ -1,16 +1,20 @@
 // src/lib/machines/chop.ts
 // Chop (the plan's item 65): the rail's row under the machines, a fifth pedal that cuts the sound
 // in time before it goes into the other pedals (src/audio/chop.ts lays it). Its settings: on or
-// off, a Cut through every bar, a Fill at the end of every 1, 2, 4 or 8 bars, and Depth (how much
-// of the sound is cut; the rest plays as it comes). Each machine's Pedals decides how much of it
+// off, a Cut through every bar, a Fill at the end of every 1, 2, 4 or 8 bars or at each change
+// (item 75: the last bar before the chain moves to another pattern, and the song's last), and
+// Depth (how much of the sound is cut; the rest plays as it comes). Each machine's Pedals decides how much of it
 // is chopped, and a machine whose FX is off isn't (src/lib/machines/mix.ts).
 // Saved as the snapshot's `chop` group ({ enabled, cut, fill, every, depth }); a project from
 // before has it off (File → New the same). Not part of a sound: presets and the dice leave it.
+// Chop in the song (item 75): the chain's cells can be marked (patterns.chainChop, slots.ts);
+// with any marked, Chop plays only in those (chopMoves() below).
 import { reactive } from 'vue';
 
 export const CHOP_CUTS = ['off', '1/16', '1/8', 'trance', 'scatter'] as const;
 export const CHOP_FILLS = ['off', 'roll', 'stop', 'brake', 'spin'] as const;
-export const CHOP_EVERY = [1, 2, 4, 8] as const;
+// 'change': at each change of pattern in the song (item 75), saved as the word
+export const CHOP_EVERY = [1, 2, 4, 8, 'change'] as const;
 export type ChopCut = (typeof CHOP_CUTS)[number];
 export type ChopFill = (typeof CHOP_FILLS)[number];
 export type ChopEvery = (typeof CHOP_EVERY)[number];
@@ -50,6 +54,19 @@ export function resetChop(c: Chop) {
 /** Whether Chop changes the sound at all: on, Depth above 0, and a Cut or a Fill */
 export function chopActive(c: Pick<Chop, 'enabled' | 'cut' | 'fill' | 'depth'> | null | undefined): boolean {
 	return !!c && c.enabled && c.depth > 0 && (c.cut !== 'off' || c.fill !== 'off');
+}
+
+/** What one bar of the song asks of Chop (item 75; slots.ts, chopSongBar): whether it plays
+ * there (its cell marked, or none marked) and whether the bar ends a change of pattern */
+export type ChopSongBar = { on: boolean; change: boolean };
+
+/** A bar's Cut and Fill, as chopBarPlan() lays them: nothing where the song's marks leave Chop
+ * out; At change, the fill only on a bar that ends a change (none with the Chain off, `song`
+ * null); otherwise as set, the fill every 1, 2, 4 or 8 bars */
+export function chopMoves(c: Pick<Chop, 'cut' | 'fill' | 'every'>, song?: ChopSongBar | null): { cut: ChopCut; fill: ChopFill; every: number } {
+	if (song && !song.on) return { cut: 'off', fill: 'off', every: 1 };
+	if (c.every === 'change') return { cut: c.cut, fill: song?.change ? c.fill : 'off', every: 1 };
+	return { cut: c.cut, fill: c.fill, every: c.every };
 }
 
 /** For the snapshot's `chop` group */

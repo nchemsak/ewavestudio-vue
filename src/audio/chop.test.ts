@@ -3,7 +3,7 @@ import {
 	barMove, chopBarPlan, gateWindows, moveStart, restingHeads, TRANCE, XF, MAX_LAG_S,
 	type Auto, type ChopHeads, type ChopMoves, type ChopPlan,
 } from './chop';
-import { CHOP_CUTS, CHOP_EVERY, CHOP_FILLS } from '../lib/machines/chop';
+import { CHOP_CUTS, CHOP_EVERY, CHOP_FILLS, chopMoves } from '../lib/machines/chop';
 
 const STEP = 0.125; // a 16th at 120 BPM
 const bar = (n: number, t0 = n * 16 * STEP) => ({ t0, stepS: STEP, swing: 0, steps: 16, bar: n });
@@ -140,7 +140,8 @@ describe('Chop: bar after bar', () => {
 			const all: Auto[][] = [[], [], [], [], []];
 			for (let n = 0; n < 17; n++) {
 				const g = { ...bar(n), swing };
-				const p = chopBarPlan({ cut, fill, every }, g, st);
+				// At change (item 75) as the song asks: a change every third bar
+				const p = chopBarPlan(chopMoves({ cut, fill, every }, { on: true, change: n % 3 === 2 }), g, st);
 				params(p).forEach((events, i) => {
 					for (const e of events) expect(e.t, `${cut} ${fill} ${every}: bar ${n}`).toBeGreaterThanOrEqual(g.t0 - 1e-9);
 					all[i]!.push(...events);

@@ -6,6 +6,7 @@
 // Pure (no Vue), unit-tested.
 
 import { BASS_MAX_HZ, BASS_MIN_HZ, BASS_RANGES, type BassPattern, type BassVoice, type BassWave } from '../../audio/bass';
+import { everyUsed } from '../../audio/drums';
 import { BASS_DEFAULTS } from './bass';
 
 export type BassSoundPreset = { id: string; label: string; description: string; sound: Partial<BassVoice> };
@@ -74,13 +75,17 @@ export function bassPatternFrom(steps: BassStep[], rootHz: number, n = 16): Bass
 		accents: Array.from({ length: n }, (_, i) => !!at(i)?.acc),
 		slides: Array.from({ length: n }, (_, i) => !!at(i)?.slide),
 		ties: Array.from({ length: n }, (_, i) => !!at(i)?.tie),
+		// A pattern plays every bar (item 75: a step's Every is set on its pad)
+		every: Array(n).fill('all'),
 	};
 }
 
 /** A key to compare two patterns by (rounded, so a saved one matches the one applied) */
 export function bassPatternKey(p: BassPattern): string {
 	return JSON.stringify([p.steps.map(Boolean), p.velocities.map((v) => Math.round(v * 1000)),
-		p.pitches.map((hz) => Math.round(hz * 100)), p.accents.map(Boolean), p.slides.map(Boolean), p.ties.map(Boolean)]);
+		p.pitches.map((hz) => Math.round(hz * 100)), p.accents.map(Boolean), p.slides.map(Boolean), p.ties.map(Boolean),
+		// A step's Every (item 75) unlights it too; none is the same as every bar
+		...(everyUsed(p.every) ? [p.every] : [])]);
 }
 
 export function bassSoundKey(v: BassVoice): string {

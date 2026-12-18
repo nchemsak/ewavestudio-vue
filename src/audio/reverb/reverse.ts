@@ -16,8 +16,8 @@
 //
 // This file is pure (unit-tested): the lengths, the timing and the impulse response's samples.
 
-import { bassPlan, type BassPattern } from '../bass';
-import { drumStepHits, type DrumRow } from '../drums';
+import { bassBarPlan, type BassPattern } from '../bass';
+import { drumStepHits, everyPlays, type DrumRow } from '../drums';
 
 export type SwellOption = { id: string; label: string; steps: number | null }; // steps: 1/16 notes
 
@@ -79,8 +79,9 @@ export function revIrSeconds(swellS: number): number {
 // What REV's Next hit counts as a hit: a machine's, while it's heard and some of it goes
 // through the pedals (Pedals above 0; missing: all of it). Each list is per step.
 export type RevMachines = {
-	rhythm?: { steps: readonly boolean[]; velocities?: readonly number[]; muted?: boolean; pedals?: number };
-	bass?: { pattern: BassPattern; muted?: boolean; pedals?: number };
+	// `bar`: which bar (0 = the first), for the Synth's and Bass's Every (item 75; missing: 0)
+	rhythm?: { steps: readonly boolean[]; velocities?: readonly number[]; every?: readonly string[]; muted?: boolean; pedals?: number; bar?: number };
+	bass?: { pattern: BassPattern; muted?: boolean; pedals?: number; bar?: number };
 	// `bar`: which bar (0 = the first), for the steps' Every and Chance (item 34)
 	drums?: { rows: readonly DrumRow[]; slotMuted?: readonly boolean[]; muted?: boolean; pedals?: number; bar?: number };
 };
@@ -90,16 +91,17 @@ const throughPedals = (m: { muted?: boolean; pedals?: number } | undefined) =>
 
 // Per step of a bar of n, whether any machine has a hit there that goes through the pedals:
 // Rhythm's steps that are on (at a velocity above 0), the steps a Bass note starts on (not
-// those it's tied or slid into: bassPlan), and any unmuted Drums slot's steps that are on
+// those it's tied or slid into: bassPlan), and any unmuted Drums slot's steps that are on; each
+// only in the bars its Every plays (item 34; the Synth's and Bass's, item 75)
 export function pedalHitSteps(m: RevMachines, n: number): boolean[] {
 	const hits = Array<boolean>(n).fill(false);
 	const r = m.rhythm;
 	if (throughPedals(r)) {
-		for (let i = 0; i < n; i++) if (r.steps[i] && (r.velocities?.[i] ?? 1) > 0) hits[i] = true;
+		for (let i = 0; i < n; i++) if (r.steps[i] && (r.velocities?.[i] ?? 1) > 0 && everyPlays(r.every?.[i], r.bar ?? 0)) hits[i] = true;
 	}
 	const b = m.bass;
 	if (throughPedals(b)) {
-		bassPlan(b.pattern, n).forEach((h, i) => { if (h && h.vel > 0) hits[i] = true; });
+		bassBarPlan(b.pattern, n, b.bar ?? 0).forEach((h, i) => { if (h && h.vel > 0) hits[i] = true; });
 	}
 	const d = m.drums;
 	if (throughPedals(d)) {

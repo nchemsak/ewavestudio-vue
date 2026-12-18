@@ -42,7 +42,8 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   two octaves under the pads' (A1, 55 Hz: `bassDefaultHz()` in `snapshot.ts`). The lane is
   the current slot's Bass track as it's being edited, as the synth lane is Rhythm's.
 - **Saved** as the snapshot's `bass` { sound, muted, level, lane }, and in each pattern slot
-  as a track `{ machine: 'bass', steps, velocities, pitches, accents, slides, ties }` beside
+  as a track `{ machine: 'bass', steps, velocities, pitches, accents, slides, ties }` (and
+  `every`, item 75, only when a step uses it) beside
   the Rhythm one (`BASS_FIELDS`, `bassOf()`, `loadBassIntoLane()` in `slots.ts`; a slot
   switch, Copy and the chain carry it). A project from before has none: an empty lane and the
   factory sound; File → New the same. An empty Bass track compares the same as none
@@ -55,8 +56,12 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   rows of caps with an LED, and the slide and tie drawn under the notes' names as an arc and a
   bar, which the Slide and Tie keys draw now), dimmed on a step that's off and not carried into
   (`toggleBassFlag()` in `src/lib/machines/bass.ts`). A step's Slide and Tie are one or the
-  other. Two rows of 8 under 640 px, the strips in two lines of 8. A pad's ⋮ opens the pad settings with only the note (`bassPad`,
-  `BASS_MIN_HZ`–`BASS_MAX_HZ`; a key previews it while stopped). The header's Reset
+  other. Two rows of 8 under 640 px, the strips in two lines of 8. A pad's ⋮ opens the pad settings with the note and,
+  since item 75, **Every** (`bassPad`, `BASS_MIN_HZ`–`BASS_MAX_HZ`; a key previews it while
+  stopped): a step played only in bar 1 or 2 of every 2, or bar 1 or 4 of every 4 ("a bass note
+  only on the 4th bar, a turn before the loop repeats", the maintainer), marked with squares on
+  the pad's foot; see "Every on the Synth's and Bass's pads". `bassBarPlan()` plays a bar with
+  the steps it leaves out turned off, so a tie or slide into one ends there. The header's Reset
   resets the chosen machine's (Bass: every step off, A1, no accent, slide or tie); no Repeats
   brush for Bass. The header says "Step Sequencer · Bass" (or · Rhythm), its
   dot mutes the chosen machine.

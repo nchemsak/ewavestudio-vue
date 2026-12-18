@@ -357,12 +357,13 @@
 				@choose-slot="chooseSlot"
 				:chain="chain" :repeats="chainRepeats" :chainOn="chainOn" :chainUsable="chainUsable" :chainPlaying="chainPlaying"
 				@chain-cell="setChainCell" @chain-repeat="setChainRepeat" @toggle-chain="toggleChain"
+				:chainChop="chainChop" :chopOn="chop.enabled" @chain-chop="setChainChop"
 				:songNote="songNote" :songStatus="songStatus" @song="rollSongDice"
 				:slotPlace="slotPlaceNow" @roll-slot="rollSlotDie">
 				<!-- Chop (the plan's item 65): a row of its own under the machines -->
 				<template #chop>
 					<ChopRow :chop="chop" :playing="isPlaying" :step="currentStep" :bar="playBar" :tempo="tempo" :swing="swing"
-						@set="setChop" />
+						:song="chopSongNow" @set="setChop" />
 				</template>
 				<!-- Play and REC from 1200 px (the plan's item 32): a long key under the chain -->
 				<template v-if="wideLayout" #transport>
@@ -512,7 +513,7 @@
 						v-model:velocities="synthInstrument.velocities" v-model:pitches="synthInstrument.pitches"
 						:nearestNote="nearestNote"
 						:waveforms="(synthInstrument as any).waveforms" v-model:ratchets="synthInstrument.ratchets"
-						:repeatNotes="synthInstrument.repeatNotes" :repeatBrush="repeatBrush"
+						:repeatNotes="synthInstrument.repeatNotes" :every="synthInstrument.every" :repeatBrush="repeatBrush"
 						:defaultWave="selectedWaveform" :noiseMask="noiseMask"
 						:noiseTint="noiseHexFromMorph(noiseColor)" noise-mode="static" :noise-alpha="0.32"
 						:noise-fps="14" :noise-speed="40" :noise-enabled="noiseEnabled" :pepper-alpha="0.2"
@@ -794,9 +795,8 @@
 			@export="runExport" @close="exportOpen = false" />
 		<PadSettingsPopover :key="padSettings.name ? `${padSettings.name}-${padSettings.index}` : 'pad-popover'"
 			v-model:open="padPopover.open" v-model:hz="currentPadHz" :nearestNote="nearestNote" v-model:wave="currentPadWave" :hasSample="!!sample"
-			:noise="padNoiseHeard" v-model:ratchet="currentPadRatchet" v-model:repeatNotes="currentPadRepeatNotes" :minHz="MIN_PAD_HZ" :maxHz="MAX_PAD_HZ"
-			:anchorRect="padPopover.anchorRect" :title="padPopover.title" @audition="hz => auditionPad(padSettings.index, hz)"
-			:mockKey="`${padSettings.name}-${padSettings.index}`" />
+			:noise="padNoiseHeard" v-model:ratchet="currentPadRatchet" v-model:repeatNotes="currentPadRepeatNotes" v-model:every="currentPadEvery" :minHz="MIN_PAD_HZ" :maxHz="MAX_PAD_HZ"
+			:anchorRect="padPopover.anchorRect" :title="padPopover.title" @audition="hz => auditionPad(padSettings.index, hz)" />
 		<!-- A Drums step's ⋮ (the plan's item 34): its repeats, chance, bars and ghost -->
 		<PadSettingsPopover v-if="drumStepPop.open && drumsChosen" :key="`drum-${drumStepPop.slot}-${drumStepPop.step}`" v-model:open="drumStepPop.open" :hz="220" :minHz="MIN_PAD_HZ" :maxHz="MAX_PAD_HZ"
 			:anchorRect="drumStepPop.rect" :title="`${drumNames[drumStepPop.slot]} · step ${drumStepPop.step + 1}`" :drumStep="drumStepNow"
@@ -806,7 +806,7 @@
 		<PadSettingsPopover :key="`bass-${bassPad.index}`" v-model:open="bassPad.open" v-model:hz="bassPadHz" :nearestNote="nearestNote"
 			:screenWave="bass.wave.value === 'square' ? 'square' : 'sawtooth'"
 			:minHz="BASS_MIN_HZ" :maxHz="BASS_MAX_HZ" :anchorRect="bassPad.anchorRect" :title="`Bass step ${bassPad.index + 1}`"
-			@audition="hz => auditionBass(hz)" :mockKey="`bass-${bassPad.index}`" />
+			v-model:every="bassPadEvery" @audition="hz => auditionBass(hz)" />
 	</div>
 </template>
 
@@ -921,7 +921,7 @@ import { createDrums, hitToSound, keepSound, slotData, slotSound, soundName, typ
 import { soundHue } from '../lib/machines/drumColours';
 import { DRUM_KITS, DRUM_PATTERNS, drumKitKey, followBass, drumRowsFrom, drumRowsKey, kitSlots, randomDrumKit, randomDrumPattern, type DrumHit } from '../lib/machines/drumPresets';
 import { loadDrumKit } from '../audio/drumKit';
-import { copyDrumRow, drumStepRepeats, hitPeaks, type DrumEvery, type DrumRow, type KitId } from '../audio/drums';
+import { clampEvery, copyDrumRow, drumStepRepeats, fitEvery, hitPeaks, type DrumEvery, type DrumRow, type KitId } from '../audio/drums';
 import type { DrumBrush } from './DrumPads.vue';
 import LevelMeter from './LevelMeter.vue';
 import DriftModPage from './DriftModPage.vue';
@@ -942,7 +942,7 @@ import { moveList, moveLinks, MOVED_LANE_FIELDS, LINKED_LANE_FIELDS, type MoveKi
 import { bassOf, drumRowsOf, drumsOf, emptyBass, loadBassIntoLane } from '../lib/patterns/slots';
 import { bassDefaultHz } from '../lib/project/snapshot';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../audio/bass';
-import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, cycleCell, cycleRepeat, driftPulseOf, emptyChain, emptyRepeats, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainPos, rhythmOf, setSlotPulse, slotFromLane, slotHasSteps, SLOT_NAMES, type Chain, type DriftPulse, type PatternSlot, type Slots } from '../lib/patterns/slots';
+import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, chopSongBar, chopSongBars, cycleCell, cycleRepeat, driftPulseOf, emptyChain, emptyChainChop, emptyRepeats, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainPos, rhythmOf, setSlotPulse, slotFromLane, slotHasSteps, SLOT_NAMES, type Chain, type DriftPulse, type PatternSlot, type Slots } from '../lib/patterns/slots';
 import { addTap, tapBpm } from '../lib/tapTempo';
 import { padHue, spectrumColour, spectrumHue } from '../lib/padColour';
 import { randomPattern } from '../lib/patterns/random';
@@ -1081,6 +1081,15 @@ function onRailMute(id: string) {
 }
 // A Bass pad's ⋮: its note (PadSettingsPopover with no wave, noise or repeats)
 const bassPad = reactive({ open: false, index: 0, anchorRect: { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 } });
+// The open Bass pad's Every (item 75): which bars it plays in
+const bassPadEvery = computed<DrumEvery>({
+	get: () => bassLane.every[bassPad.index] ?? 'all',
+	set: (e) => {
+		if (!bassPad.open || bassPad.index < 0) return;
+		bassLane.every = bassLane.every.map((x, i) => (i === bassPad.index ? clampEvery(e) : x));
+		if (clampEvery(e) !== 'all') count('tool/pad_every');
+	},
+});
 function openBassPad(index: number, r: DOMRect) {
 	if (bassPad.open && bassPad.index === index) { bassPad.open = false; return; }
 	bassPad.index = index;
@@ -1114,7 +1123,7 @@ function resetBassPads() {
 	const n = stepLength.value, hz = bassDefaultHz(currentDefaultHz.value);
 	Object.assign(bassLane, {
 		steps: Array(n).fill(false), velocities: Array(n).fill(1), pitches: Array(n).fill(hz),
-		accents: Array(n).fill(false), slides: Array(n).fill(false), ties: Array(n).fill(false),
+		accents: Array(n).fill(false), slides: Array(n).fill(false), ties: Array(n).fill(false), every: Array(n).fill('all'),
 	});
 }
 function onRailLevel(id: string, v: number) {
@@ -1462,6 +1471,7 @@ function setStepLength() {
 		if (inst.repeatNotes) inst.repeatNotes = resize(inst.repeatNotes, 'same');
 		if (inst.accents) inst.accents = resize(inst.accents, false);
 		if (inst.slides) inst.slides = resize(inst.slides, false);
+		if (inst.every) inst.every = resize(inst.every, 'all');
 	});
 
 	noiseMask.value = resize(noiseMask.value, true);
@@ -1574,6 +1584,7 @@ function resetSynthPadsToDefaults() {
 	inst.repeatNotes = Array(len).fill('same');
 	inst.accents = Array(len).fill(false);
 	inst.slides = Array(len).fill(false);
+	inst.every = Array(len).fill('all');
 
 	// Keep the global waveform selector consistent with pad defaults
 	selectedWaveform.value = 'sine';
@@ -2060,6 +2071,7 @@ const instruments = ref<Instrument[]>([
 		repeatNotes: Array(stepLength.value).fill('same'), // what the hits play (ratchet.ts)
 		accents: Array(stepLength.value).fill(false), // a harder hit (src/audio/accent.ts, the plan's item 42)
 		slides: Array(stepLength.value).fill(false), // the next hit glides from this step's note
+		every: Array(stepLength.value).fill('all'), // the bars each step plays in (item 75)
 	},
 ]);
 
@@ -2074,6 +2086,8 @@ const currentSlot = ref(0);
 const chain = ref<Chain>(emptyChain());
 const chainOn = ref(false);
 const chainRepeats = ref<number[]>(emptyRepeats());
+// Chop in the song (saved, item 75): the cells Chop plays in (none marked: every cell)
+const chainChop = ref<boolean[]>(emptyChainChop());
 // The style (saved; see STYLES): Any or one of src/lib/styles/styles.ts's, and the flavour last
 // rolled in it ('' for none)
 const songStyle = ref(ANY_STYLE);
@@ -2144,6 +2158,20 @@ const currentPadRatchet = computed<number | undefined>({
 		const next = [...inst.ratchets];
 		next[padSettings.index] = clampRatchet(n);
 		inst.ratchets = next;
+	}
+});
+
+// The open pad's Every (item 75, as a drum step's): which bars it plays in
+const currentPadEvery = computed<DrumEvery | undefined>({
+	get() {
+		const inst = instruments.value.find(i => i.name === padSettings.name);
+		return inst?.every ? inst.every[padSettings.index] ?? 'all' : undefined;
+	},
+	set(e) {
+		const inst = instruments.value.find(i => i.name === padSettings.name);
+		if (!inst?.every || padSettings.index < 0) return;
+		inst.every = inst.every.map((x, i) => (i === padSettings.index ? clampEvery(e) : x));
+		if (clampEvery(e) !== 'all') count('tool/pad_every');
 	}
 });
 
@@ -2596,6 +2624,7 @@ const exportState = computed<StepSequencerState>(() => {
 			repeatNotes: Array.from({ length: stepsCount }, (_, i) => inst.repeatNotes?.[i] ?? 'same'),
 			accents: Array.from({ length: stepsCount }, (_, i) => !!inst.accents?.[i]),
 			slides: Array.from({ length: stepsCount }, (_, i) => !!inst.slides?.[i]),
+			every: fitEvery(inst.every, stepsCount),
 			repeatChord: repeatChord.value,
 		},
 
@@ -2669,10 +2698,10 @@ const exportState = computed<StepSequencerState>(() => {
 });
 
 // A Bass pattern's lists, copied
-function bassPatternOf(t: { steps: boolean[]; velocities: number[]; pitches: number[]; accents: boolean[]; slides: boolean[]; ties: boolean[] }) {
+function bassPatternOf(t: { steps: boolean[]; velocities: number[]; pitches: number[]; accents: boolean[]; slides: boolean[]; ties: boolean[]; every?: DrumEvery[] }) {
 	return {
 		steps: [...t.steps], velocities: [...t.velocities], pitches: [...t.pitches],
-		accents: [...t.accents], slides: [...t.slides], ties: [...t.ties],
+		accents: [...t.accents], slides: [...t.slides], ties: [...t.ties], every: fitEvery(t.every, t.steps.length),
 	};
 }
 
@@ -2752,7 +2781,7 @@ const projectState: ProjectState = {
 	mixer: { rhythmPedals, mix: machineMix },
 	chop,
 	master: { enabled: masterEnabled },
-	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor, songParts },
+	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor, songParts, chainChop },
 	melody: melodyUi,
 	selectedWaveform,
 	setStepLength,
@@ -2801,6 +2830,8 @@ const {
 	driftPlateHz,
 	// Following the patterns (item 53): the slot showing picks Drift's bar (A bar 1, B bar 2...)
 	driftFollow: () => (drift.follow ? currentSlot.value : null),
+	// Chop in the song (item 75): the bar the chain is on (after chainBar()), or null with the Chain off
+	chopSong: () => chopSongNow.value,
 	rhythmPedals,
 	mix: machineMix,
 	chop,
@@ -3113,7 +3144,7 @@ const exportChain = computed(() => {
 			waveforms: Array.from({ length: n }, (_, i) => t.waveforms?.[i] ?? selectedWaveform.value),
 			noise: Array.from({ length: n }, (_, i) => t.noise?.[i] ?? true),
 			ratchets: [...t.ratchets], repeatNotes: [...t.repeatNotes], repeatChord: repeatChord.value,
-			accents: [...t.accents], slides: [...t.slides],
+			accents: [...t.accents], slides: [...t.slides], every: fitEvery(t.every, n),
 		};
 	};
 	// Each slot's once, then a bar each (the same objects for a slot's bars)
@@ -3131,6 +3162,8 @@ const exportChain = computed(() => {
 		patterns: bars.map((b) => b.pattern), bassPatterns: bars.map((b) => b.bass), drumRows: bars.map((b) => b.drums),
 		pulses: bars.map((b) => b.pulse), barSlots,
 		letters: chainText(chain.value, chainRepeats.value), bars: barSlots.length,
+		// Chop in the song (item 75): each bar, whether Chop plays and whether it ends a change
+		chopSong: chopSongBars(chain.value, chainRepeats.value, chainChop.value),
 	};
 });
 
@@ -3167,7 +3200,7 @@ async function runExport(options: ExportOptions) {
 			? { voice: bassVoice(bass), level: bassLane.level, pedals: bassLane.pedals, pattern: chainNow.bassPatterns[0], barPatterns: chainNow.bassPatterns }
 			: undefined;
 		await loadDrumKit().then((k) => { drumKit.value = k; }).catch(() => { });
-		const files = await buildExportFiles({ ...exportState.value, barPatterns: chainNow?.patterns,
+		const files = await buildExportFiles({ ...exportState.value, barPatterns: chainNow?.patterns, chopSong: chainNow?.chopSong,
 			bass: chainNow ? bassChain : exportState.value.bass,
 			drums: chainNow ? drumsExport(chainNow.drumRows) : drumsExport(),
 			drift: chainNow ? driftExport(chainNow.drumRows, chainNow.pulses, chainNow.barSlots) : exportState.value.drift }, options, {
@@ -3500,7 +3533,7 @@ function onEditMove(kind: MoveKind) {
 	}
 	if (!bassChosen.value) { movePattern(kind); return; }
 	const n = bassLane.steps.length;
-	for (const f of ['steps', 'velocities', 'pitches', 'accents'] as const) (bassLane as any)[f] = moveList(bassLane[f] as any[], kind);
+	for (const f of ['steps', 'velocities', 'pitches', 'accents', 'every'] as const) (bassLane as any)[f] = moveList(bassLane[f] as any[], kind);
 	// A slide or tie joins a step to the next; reversed, it joins the step before (which comes after)
 	for (const f of ['slides', 'ties'] as const) bassLane[f] = moveLinks(bassLane[f], kind)!;
 	count('tool/move');
@@ -3664,6 +3697,10 @@ const chainPlaying = computed(() => (isPlaying.value && chainOn.value ? chainCel
 const chainUsable = computed(() => chainCells(chain.value).length > 0);
 // The song's bars, and the one playing (from 0; −1 when the chain isn't playing)
 const songBars = computed(() => chainLength(chain.value, chainRepeats.value));
+// Chop in the song (item 75): what the chain's bar playing asks of Chop (Chop's screen); null
+// with the Chain off or stopped
+const chopSongNow = computed(() => (chainPlaying.value < 0 ? null
+	: chopSongBar(chain.value, chainRepeats.value, chainChop.value, { cell: chainCell.value, rep: chainRep.value })));
 const songBarNow = computed(() => (chainPlaying.value < 0 ? -1 : chainBarAt(chain.value, chainRepeats.value, { cell: chainCell.value, rep: chainRep.value })));
 
 function chainBar() {
@@ -3698,6 +3735,13 @@ function setChainRepeat(i: number, back: boolean) {
 	chainRepeats.value = next;
 	// The cell playing, shortened under the repeat it's on: it moves on at the next bar
 	if (i === chainCell.value && chainRep.value >= next[i]) chainRep.value = next[i] - 1;
+}
+// Chop in the song (item 75): a cell's mark clicked. With any filled cell marked, Chop (its Cut
+// and its Fill) plays only in those, each time round; with none, everywhere, as before
+function setChainChop(i: number) {
+	if (chain.value[i] == null) return;
+	chainChop.value = chainChop.value.map((m, k) => (k === i ? !m : m));
+	count('song/chop_mark');
 }
 function toggleChain() {
 	if (!chainUsable.value) return;
@@ -3764,6 +3808,7 @@ function rollSongDice(track = true) {
 		Object.assign(drift, driftPulseOf(patternSlots.value[main], drift.pulseDepth));
 		chain.value = plan.chain;
 		chainRepeats.value = plan.repeats; // a whole song (item 53)
+		chainChop.value = emptyChainChop(); // Chop in every cell of a new song (item 75)
 		chainOn.value = true;
 		restartChain(); // from A: on Play, or at the next bar while playing
 		if (drifting) {

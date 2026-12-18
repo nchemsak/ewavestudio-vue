@@ -8,6 +8,7 @@
 
 import { reactive, ref, type Ref } from 'vue';
 import { BASS_RANGES, clampBassWave, type BassPattern, type BassVoice, type BassWave } from '../../audio/bass';
+import type { DrumEvery } from '../../audio/drums';
 
 export type BassSettings = {
 	wave: Ref<BassWave>;
@@ -22,7 +23,8 @@ export type BassSettings = {
 
 // The lane being edited (the current slot's Bass track), as the pads read and write it
 // `pedals`: how much of it goes through the pedals, 0..1 (the rail's Pedals knob)
-export type BassLane = BassPattern & { muted: boolean; level: number; pedals: number };
+// `every`: each step's bars (item 75; always there in the lane, saved only when a step has one)
+export type BassLane = BassPattern & { every: DrumEvery[]; muted: boolean; level: number; pedals: number };
 
 // The factory sound: a fresh page and File → New
 export const BASS_DEFAULTS = {
@@ -44,11 +46,13 @@ export function resetBassSound(b: BassSettings) {
 	for (const k of BASS_SOUND_KEYS) (b[k] as Ref<unknown>).value = BASS_DEFAULTS[k];
 }
 
-/** An empty Bass pattern: every step off, at full velocity, on `hz`, no accent, slide or tie */
-export function emptyBassPattern(n: number, hz: number): BassPattern {
+/** An empty Bass pattern: every step off, at full velocity, on `hz`, no accent, slide or tie,
+ * every step on every bar */
+export function emptyBassPattern(n: number, hz: number): BassPattern & { every: DrumEvery[] } {
 	return {
 		steps: Array(n).fill(false), velocities: Array(n).fill(1), pitches: Array(n).fill(hz),
 		accents: Array(n).fill(false), slides: Array(n).fill(false), ties: Array(n).fill(false),
+		every: Array(n).fill('all'),
 	};
 }
 

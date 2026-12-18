@@ -4,8 +4,9 @@
      the pad when there's no room below). A small screen draws what the pad plays: its note in
      its pad's colour, the Hz, and a burst of its wave per hit (rising or falling for Up or
      Down, specks for noise); a click on it plays the pad. Under it the waves as icon keys,
-     Repeats ×1–×4 and what they play (dot keys: level, rising, falling), and one octave of keys
-     with ◂ OCT ▸ at its ends. A Bass pad gets the screen and the keys only. Its Noise switch
+     Repeats ×1–×4 and what they play (dot keys: level, rising, falling), Every (item 75: the
+     drum step's five keys, which bars the pad plays in, named on the screen too), and one octave
+     of keys with ◂ OCT ▸ at its ends. A Bass pad gets the screen, Every and the keys. Its Noise switch
      went with the plan's item 42: the Noise strip under the Synth's pads sets which steps get
      noise (and the pop-up gets no Accent or Slide either: they're strips too).
      The note is picked from the keys: no Fine knob and no Hz box since item 33 (nothing used
@@ -17,7 +18,7 @@
      and Every as keys showing which bar of 2 or 4 it plays on. No keys for a note. -->
 <template>
     <teleport to="body">
-        <div v-if="openLocal" ref="rootEl" class="pad-popover" :class="{ 'is-above': place.above, 'is-bass': bass }"
+        <div v-if="openLocal" ref="rootEl" class="pad-popover" :class="{ 'is-above': place.above, 'is-bass': bass, 'has-every': !!padEvery }"
             :style="{ left: `${place.x}px`, top: `${place.y}px`, '--nub-x': `${place.nub}px`, '--note': noteColour }"
             role="dialog" :aria-label="title" @click.stop>
             <span class="pp-nub" aria-hidden="true"></span>
@@ -37,7 +38,7 @@
                 <span v-else class="pp-read">
                     <b class="pp-note">{{ noteName }}</b>
                     <span class="pp-hz">{{ props.hz.toFixed(2) }} Hz<template v-if="offCents"> · {{ offCents > 0 ? '+' : '' }}{{ offCents }}¢</template></span>
-                    <span v-if="mockOn" class="pp-hz">{{ EVERY_SHORT[mockEv] }}</span>
+                    <span v-if="padEvery" class="pp-every-read">{{ EVERY_SHORT[padEvery] }}</span>
                 </span>
                 <svg class="pp-plot" :viewBox="`0 0 ${PLOT_W} ${PLOT_H}`" preserveAspectRatio="none" aria-hidden="true">
                     <line x1="0" :x2="PLOT_W" :y1="PLOT_H / 2" :y2="PLOT_H / 2" class="pp-mid" />
@@ -105,12 +106,12 @@
                 </div>
             </template>
 
-            <!-- MOCK75: Every on a Synth or Bass pad, as a drum step's -->
-            <div v-if="mockOn" class="pp-line">
+            <!-- Every on a Synth or Bass pad (item 75), as a drum step's: which bars it plays in -->
+            <div v-if="padEvery" class="pp-line">
                 <span class="pp-cap">Every</span>
                 <div class="pp-sw pp-grow" role="group" aria-label="Every">
-                    <button v-for="e in EVERY" :key="e.id" type="button" class="sp-key pp-bars" :class="{ on: mockEv === e.id }"
-                        :aria-pressed="mockEv === e.id" :aria-label="e.long" :title="e.long" @click="setMockEv(e.id)">
+                    <button v-for="e in EVERY" :key="e.id" type="button" class="sp-key pp-bars" :class="{ on: padEvery === e.id }"
+                        :aria-pressed="padEvery === e.id" :aria-label="e.long" :title="e.long" @click="emit('update:every', e.id)">
                         <i v-for="(lit, m) in e.dots" :key="m" :class="{ lit }"></i></button>
                 </div>
             </div>
@@ -142,7 +143,6 @@ import { SAMPLE_WAVE } from '../audio/sample';
 import { RATCHET_COUNTS, type RepeatNotes } from '../audio/ratchet';
 import { padHue } from '../lib/padColour';
 import { DRUM_CHANCES, type DrumEvery } from '../audio/drums';
-import { mock75, mockEvery } from '../lib/mock75';
 
 type AnchorRect = { left: number; top: number; right: number; bottom: number; width: number; height: number };
 
@@ -170,11 +170,11 @@ const props = withDefaults(defineProps<{
     noise?: boolean; // the pad's noise is heard (the screen's specks; set from the Noise strip)
     ratchet?: number; // hits per step, 1–4; no Repeats when not given
     repeatNotes?: RepeatNotes; // what the repeats play; none when not given
+    every?: DrumEvery; // a Synth or Bass pad's Every (item 75); no Every row when not given
     // A Drums step (item 34): its variations, the hit's picture (peaks 0–1) and its row's colour
     drumStep?: { repeats: number; chance: number; every: DrumEvery; ghost: boolean; velocity: number };
     picture?: number[];
     colour?: string;
-    mockKey?: string; // MOCK75: the pad's key in mockEvery ("synth-voice-4", "bass-4")
 }>(), { title: 'Step' });
 
 const emit = defineEmits<{
@@ -183,6 +183,7 @@ const emit = defineEmits<{
     (e: 'update:wave', v: PadWave): void;
     (e: 'update:ratchet', v: number): void;
     (e: 'update:repeatNotes', v: RepeatNotes): void;
+    (e: 'update:every', v: DrumEvery): void;
     (e: 'close'): void;
     (e: 'audition', hz: number): void; // a key or the screen was clicked: play the pad's note
     (e: 'update:drumStep', v: { repeats: number; chance: number; every: DrumEvery; ghost: boolean; velocity: number }): void;
@@ -208,10 +209,8 @@ const drumChanceText = computed(() => {
 });
 const EVERY_SHORT: Record<string, string> = { all: 'Every bar', '1/2': 'Bar 1 of 2', '2/2': 'Bar 2 of 2', '1/4': 'Bar 1 of 4', '4/4': 'Bar 4 of 4' };
 const everyText = computed(() => EVERY_SHORT[props.drumStep?.every ?? 'all'] ?? 'Every bar');
-// MOCK75: a Synth or Bass pad's Every (only the look)
-const mockOn = computed(() => !!mock75 && !!props.mockKey && !props.drumStep);
-const mockEv = computed(() => (props.mockKey && mockEvery[props.mockKey]) || 'all');
-function setMockEv(e: DrumEvery) { if (props.mockKey) mockEvery[props.mockKey] = e; }
+// A Synth or Bass pad's Every (item 75): the row and the screen's line, never on a drum step
+const padEvery = computed<DrumEvery | null>(() => (!props.drumStep && props.every ? (EVERY_SHORT[props.every] ? props.every : 'all') : null));
 
 // Open / close
 const openLocal = ref(props.open);
@@ -248,7 +247,7 @@ function measure(): void {
     if (el) size.value = { w: el.offsetWidth, h: el.offsetHeight };
 }
 watch(openLocal, (on) => { if (on) nextTick(measure); }, { immediate: true });
-watch(() => [props.ratchet, props.wave, props.hasSample], () => nextTick(measure));
+watch(() => [props.ratchet, props.wave, props.hasSample, !!props.every], () => nextTick(measure));
 const GAP = 12, M = 8;
 const place = computed(() => {
     const r = props.anchorRect;
@@ -510,7 +509,8 @@ const tag = computed(() => {
     text-shadow: none;
 }
 
-.pp-hz {
+.pp-hz,
+.pp-every-read {
     font-size: .64rem;
     opacity: .8;
     white-space: nowrap;
@@ -774,6 +774,27 @@ const tag = computed(() => {
 .pp-black:focus-visible {
     outline: 2px solid hsl(var(--pt-accent) 80% 62%);
     outline-offset: 1px;
+}
+
+/* With Every's row (item 75, a Synth or Bass pad) the pop-up keeps its size (336 × 260, a Bass
+   pad's 194), so it still fits above its pad in a short window (1366 × 768): its gaps 6 px (8),
+   its screen 64 px (70) and its keys 48 px (64). Not on a touch screen, whose keys a finger needs */
+@media not all and (pointer: coarse) {
+    .pad-popover.has-every {
+        gap: 6px;
+    }
+
+    .has-every .pp-screen {
+        height: 64px;
+    }
+
+    .has-every .pp-kb-cell {
+        height: 48px;
+    }
+
+    .has-every .pp-black {
+        height: 28px;
+    }
 }
 
 /* A touch screen (the desktop view on a phone or tablet): keys a finger can hit, as the caps

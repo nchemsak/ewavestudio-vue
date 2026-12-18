@@ -13,7 +13,7 @@
             :velocities="lane.velocities" @update:velocities="(v: number[]) => (lane.velocities = v)"
             :pitches="shownPitches" @update:pitches="(v: number[]) => (lane.pitches = v.map((hz) => hz / HUE))"
             :nearestNote="(hz: number) => nearestNote(hz / HUE)"
-            :waveforms="waves" :ratchets="ones" :repeatNotes="sames" :repeatBrush="null" :defaultWave="wave === 'square' ? 'square' : 'sawtooth'"
+            :waveforms="waves" :ratchets="ones" :repeatNotes="sames" :every="lane.every" :repeatBrush="null" :defaultWave="wave === 'square' ? 'square' : 'sawtooth'"
             :noiseMask="offs" noiseTint="#fff" noise-mode="static" :noise-alpha="0" :noise-fps="14" :noise-speed="40"
             :noise-enabled="false" :pepper-alpha="0" :pepper-scale="6" :lfoView="null"
             @open-pad-settings="(p: any) => emit('open-pad-settings', p)" />

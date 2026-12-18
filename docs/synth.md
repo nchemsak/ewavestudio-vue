@@ -204,7 +204,9 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
 - **Redesigned in item 33** (PR 150; option A of three mockups, "a screen on top": B was a wide
   pop-up with the note and the step side by side, C steppers with the keyboard behind a click).
   Until then it was 420 × 486 px, a heap of buttons beside a label column, and it opened over the
-  pads to the right of its own. Now 336 × 260 px (a Bass pad's 194), the cards' look (a neutral
+  pads to the right of its own. Now 336 × 260 px (a Bass pad's 194; with item 75's Every row
+  still so, on a computer: its gaps 6 px, its screen 64 px and its keys 48 px, so it fits above
+  its pad in a 1366 × 768 window; a touch screen keeps its finger-sized keys), the cards' look (a neutral
   hairline, not the pink gradient border of `.pt-popover`):
   - **Where**: under its pad, a nub pointing at the pad's middle, so the pattern stays in view
     and the pad's colour changes as its note does; above the pad's ⋮ when there's no room below
@@ -225,9 +227,15 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   - **No Fine knob and no Hz box** (the maintainer's call: nothing used them; a pad sits on a
     note). A pad an older project tuned between notes keeps its pitch until a key is clicked:
     the popover writes the pitch only when a key or an arrow is clicked, never as it opens.
-  - A **Bass pad** gets the screen (its wave drawn as Bass's Saw or Square, `screenWave`) and the
-    keys only. A **Drums step** (item 34, `drumStep`) gets the screen and its variations' keys (see
+  - A **Bass pad** gets the screen (its wave drawn as Bass's Saw or Square, `screenWave`), Every
+    and the keys. A **Drums step** (item 34, `drumStep`) gets the screen and its variations' keys (see
     "Drum variations").
+  - **Every** (item 75, the maintainer's note 4: "add to the Synth pads … the EVERY row" the Drums
+    have): a row of the drum step's five keys, after Repeats (a Bass pad's after its screen),
+    each showing which bar of 2 or 4 it plays on: every bar, bar 1 or 2 of every 2, bar 1 or 4
+    of every 4. The screen names it under the Hz ("Bar 4 of 4"). The `every` prop and
+    `update:every` (DrumSequencer's `currentPadEvery`, `bassPadEvery`); counted `tool/pad_every`
+    when set to anything but every bar. See "Every on the Synth's and Bass's pads".
   - On a touch screen (the desktop view on a phone) its keys are 32 px tall, the piano keys 76.
 - A click on a key or an arrow sets the pad's note at once, playing or not, and previews it
   as the pad plays it (`auditionPad(index, hz)` → `auditionNote()`): its own wave, its noise
@@ -245,6 +253,42 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
 - A browser test (item 33) checks it opens under its pad with the nub at its middle, its size,
   no slider or input, the screen's note and Hz, keys and arrows (up to E6, down to G#2), the tag,
   a detuned pad not moved by opening it, opening above, and a Bass pad's.
+
+### Every on the Synth's and Bass's pads
+- Item 75 (PR 191): a Synth or Bass pad plays in every bar, or only in bar 1 or 2 of every 2, or
+  bar 1 or 4 of every 4, as a drum step's Every (item 34; `DRUM_EVERY`, `everyPlays()` in
+  `src/audio/drums.ts`). The maintainer's yes for Bass: "a bass note only on the 4th bar, a turn
+  before the loop repeats".
+- **Marked on the pad** as Drums marks it (look 1 of three mockups, the maintainer's pick: B put
+  the squares on the pad's top, moving ×N under them; C under the note's name, off the pad): 5 px
+  squares along the pad's foot (`.ev-dots` in `SynthStepGrid.vue`, `everyBars()` in drums.ts),
+  the bar it plays on lit white, the wave badge raised over them (`.ev-raised`), dimmed on a pad
+  that's off as ×N is. Its name says it too ("Step 9, A3, bar 2 of 2"). Phone mode shows the
+  squares on its pads (`.pl-ev`, under the note's name); setting Every on a phone comes with
+  item 62.
+- **Bars counted** from Play live (`barCount`, across the chain, as Drums' are) and from the
+  export's first bar. **Both engines**: live, a Synth step skips a bar its Every leaves out
+  (`liveEngine.ts`), and Bass plays `bassBarPlan(pattern, n, bar)` (`src/audio/bass.ts`: the
+  steps left out this bar turned off first, so a tie or slide into one ends there, as into a step
+  that's off); the export (`scheduleStepSequencer.ts`) the same, its Slide reading the bar's steps
+  as heard (`heardPattern`), and `bassNotesForBar(…, bar)`. The REV pedal's Next hit
+  (`pedalHitSteps()`) counts a step only in the bars it plays, as a drum step's. The **MIDI file**
+  leaves the bars out too (`midi.ts`, its pattern's `every`; Bass through `bassBarPlan`).
+- **Saved** on the Synth lane (`instruments[].every`), the Bass lane (`bass.lane.every`) and each
+  slot's Rhythm and Bass tracks, **only when a step uses it** (`everyUsed()`), so a project or a
+  share link without it stays as it was; the lanes in memory always hold the list
+  (`fitEvery()`). An older project, a missing list and an unknown value: every bar. The project
+  check accepts the list (`projectSchema.ts`).
+- A pattern preset or the pattern dice plays every step every bar (`applyPattern()`); Move moves
+  it with its step (`MOVED_LANE_FIELDS`); Evolve (Copy pressed twice) carries it with a note it
+  moves and gives a new Bass note every bar; the Song dice's variations of A leave it out (they
+  move steps); File → New and Reset pads clear it.
+- Tests: `drums.test.ts` (the helpers), `bass.test.ts` (`bassBarPlan`), `export.test.ts` (the
+  MIDI file), `reverse.test.ts` (REV), `snapshot.test.ts` (saved only when used, an older
+  project); browser tests "item 75: Every on a Synth and a Bass pad…" (the menu's row, the screen,
+  the squares, kept by its pattern, saved, an undo step, an older project) and "item 75: Every in
+  the export, live and in the MIDI file…" (a Synth step on bar 2 of 2, a Bass step on bar 4 of 4,
+  the stems adding up).
 
 ## The Noise card's pad buttons
 - Every 2, **Backbeat**, **Offbeats**, **Accents**, Invert, All (`NoiseModule.vue`) set which

@@ -144,7 +144,10 @@
 						<span v-if="on && !bass && (ctx.inst.ratchets?.[i] ?? 1) > 1" class="pl-rat">×{{ ctx.inst.ratchets[i] }}{{ ctx.inst.repeatNotes?.[i] === 'up' ? '↑' : ctx.inst.repeatNotes?.[i] === 'down' ? '↓' : '' }}</span>
 						<span v-if="on" class="pl-fill"></span>
 						<span class="pl-wave" :class="{ off: !on }" :data-wave="padWave(i)"><WaveIcon :wave="padWave(i)" /></span>
-						<span v-if="on" class="pl-note">{{ ctx.noteName(lane.pitches[i]) }}</span>
+						<!-- Every (item 75): a drum step's squares along the pad's foot, the bar it plays on lit
+							 (set from the Full view's ⋮; setting it here comes with item 62) -->
+						<span v-if="padEvery(i)" class="pl-ev" :class="{ off: !on }" aria-hidden="true"><i v-for="(lit, m) in padEvery(i)" :key="m" :class="{ lit }"></i></span>
+						<span v-if="on" class="pl-note" :class="{ ev: !!padEvery(i) }">{{ ctx.noteName(lane.pitches[i]) }}</span>
 						<!-- The brush's mark (item 60): faint on every pad, solid where its row is set -->
 						<span v-if="brushRow" class="pl-bmark" :class="[brushRow.kind, { set: rowValues[brushRow.id][i] }]" aria-hidden="true">
 							<svg v-if="brushRow.kind === 'accent'" viewBox="0 0 12 10"><path d="M2 1 L10 5 L2 9" /></svg>
@@ -474,7 +477,7 @@ import { SCALES, NOTE_TO_SEMITONE, midiToFreq, freqToMidiExact } from '../lib/me
 import { VELOCITY_SHAPES, velocityShape, type VelocityShapeId } from '../lib/patterns/velocityShapes';
 import { chainText, slotColour } from '../lib/patterns/slots';
 import { SWING_STOPS, TRIPLET_SWING, nextStop } from '../lib/knobDetents';
-import { DRUM_RANGES, GHOST_VEL } from '../audio/drums';
+import { DRUM_RANGES, GHOST_VEL, everyBars } from '../audio/drums';
 import DrumMarks from './DrumMarks.vue';
 import StepStrips, { type StripRow } from './StepStrips.vue';
 import MachinePicture from './MachinePicture.vue';
@@ -499,6 +502,8 @@ function padWave(i: number): string {
 // Drift (part 3): its plates and bars instead of the pads, Bars and Copy, the X/Y pad
 const drift = computed(() => ctx.machine === 'drift');
 const lane = computed<any>(() => ctx.lane);
+// A Synth or Bass pad's Every (item 75): its squares, null for every bar
+const padEvery = (i: number) => everyBars(lane.value?.every?.[i]);
 // The Play view's wave column (the Synth's only): the #padwaves slot under Edit
 const slots = useSlots();
 const waves = computed(() => !!props.play && !!slots.padwaves && !drift.value && !drums.value && !bass.value);
@@ -1717,6 +1722,31 @@ function hzText(hz: number) {
 	background: rgba(0, 0, 0, .45);
 	color: #fff;
 }
+
+/* Every (item 75): a drum step's squares along the pad's foot, under its note's name (raised over
+   them); dimmer on a pad that's off */
+.pl-ev {
+	position: absolute;
+	left: 50%;
+	bottom: 3px;
+	transform: translateX(-50%);
+	z-index: 1;
+	display: flex;
+	gap: 2px;
+	pointer-events: none;
+}
+
+.pl-ev i {
+	width: 4px;
+	height: 4px;
+	border-radius: 1px;
+	background: rgba(255, 255, 255, .3);
+	box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25);
+}
+
+.pl-ev i.lit { background: #fff; box-shadow: 0 0 3px rgba(255, 255, 255, .8); }
+.pl-ev.off { opacity: .45; }
+.pl-note.ev { margin-bottom: 9px; }
 
 .pl-fill {
 	position: absolute;

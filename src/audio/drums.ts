@@ -116,6 +116,12 @@ export function clampChance(x: unknown): number {
 }
 /** Which bars, as saved (anything unknown: every bar) */
 export const clampEvery = (x: unknown): DrumEvery => ((DRUM_EVERY as readonly unknown[]).includes(x) ? x as DrumEvery : 'all');
+/** A saved list of Every fitted to n steps (missing or unknown: every bar): a Drums row's, and
+ * since item 75 the Synth's and Bass's steps */
+export const fitEvery = (from: unknown, n: number): DrumEvery[] =>
+	Array.from({ length: n }, (_, i) => clampEvery(Array.isArray(from) ? from[i] : undefined));
+/** Whether a step plays on only some bars (a list is saved only then) */
+export const everyUsed = (list: readonly unknown[] | null | undefined): boolean => !!list?.some((e) => e != null && e !== 'all');
 const clampRepeats = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(1, Math.min(4, Math.round(x))) : 1);
 
 /** A saved row (or anything), its lists fitted to n steps and kept in range; an older project's
@@ -140,7 +146,7 @@ export function savedDrumRow(r: { steps: readonly boolean[]; velocities: readonl
 	const out: SavedDrumRow = { steps: [...r.steps], velocities: [...r.velocities] };
 	if (r.repeats?.some((x) => x !== 1)) out.repeats = [...r.repeats];
 	if (r.chances?.some((x) => x !== 100)) out.chances = [...r.chances];
-	if (r.every?.some((x) => x !== 'all')) out.every = [...r.every];
+	if (everyUsed(r.every)) out.every = [...r.every!];
 	if (r.ghosts?.some(Boolean)) out.ghosts = [...r.ghosts];
 	return out;
 }
@@ -165,10 +171,20 @@ export function drumRoll(bar: number, slot: number, step: number): number {
 }
 
 /** Whether a step plays in bar `bar` (0 = the first), by its Every alone */
-export function everyPlays(every: DrumEvery | undefined, bar: number): boolean {
-	if (!every || every === 'all') return true;
-	const [k, of] = every.split('/').map(Number);
+export function everyPlays(every: string | undefined, bar: number): boolean {
+	const e = clampEvery(every); // an unknown value plays every bar
+	if (e === 'all') return true;
+	const [k, of] = e.split('/').map(Number);
 	return ((bar % of) + of) % of === k - 1;
+}
+
+/** Every's squares: the bars of its group (2 or 4), the one it plays on lit; null for every
+ * bar (a drum step's marks, and since item 75 a Synth or Bass pad's) */
+export function everyBars(every: string | undefined): boolean[] | null {
+	const e = clampEvery(every);
+	if (e === 'all') return null;
+	const [k, of] = e.split('/').map(Number);
+	return Array.from({ length: of }, (_, m) => m === k - 1);
 }
 
 /** Whether a step that's on plays in bar `bar`: its Every, then its chance (a ghost's: half) */

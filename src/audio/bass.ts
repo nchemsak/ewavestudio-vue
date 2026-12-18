@@ -10,6 +10,8 @@
 // engines read a pattern the same way. A note is cut where the next one starts
 // (`cut()`), as a single-voice synth retriggers.
 
+import { everyPlays, everyUsed, type DrumEvery } from './drums';
+
 export type BassWave = 'saw' | 'square';
 export const BASS_WAVES: readonly BassWave[] = ['saw', 'square'];
 
@@ -49,6 +51,8 @@ export type BassPattern = {
 	accents: boolean[];
 	slides: boolean[];
 	ties: boolean[];
+	// Per step, the bars it plays in (item 75, as a drum step's Every; missing: every bar)
+	every?: DrumEvery[];
 };
 
 /** A note that starts on a step: how many steps it lasts, and where it glides */
@@ -104,6 +108,14 @@ export function bassPlan(p: BassPattern, n: number): (BassHit | null)[] {
 		}
 		return hit;
 	});
+}
+
+/** The plan of bar `bar` (0 = the first, counted from Play live and from the export's start):
+ * a step whose Every leaves this bar out is off (item 75), so a note tied or slid into it plays
+ * as into a step that's off. Without Every, `bassPlan()` */
+export function bassBarPlan(p: BassPattern, n: number, bar: number): (BassHit | null)[] {
+	if (!everyUsed(p.every)) return bassPlan(p, n);
+	return bassPlan({ ...p, steps: p.steps.map((on, i) => !!on && everyPlays(p.every![i], bar)) }, n);
 }
 
 /** Seconds from step `i`'s start to the start of the step `k` steps later, swing included */
@@ -229,10 +241,10 @@ export function playBassNote(v: BassVoice, note: BassNote, w: BassWiring): BassS
 	};
 }
 
-/** The steps of one bar as notes on the context's clock: what both engines play */
-export function bassNotesForBar(p: BassPattern, n: number, barStart: number, stepS: number, swing: number, level: number): BassNote[] {
+/** The steps of bar `bar` as notes on the context's clock: what both engines play */
+export function bassNotesForBar(p: BassPattern, n: number, barStart: number, stepS: number, swing: number, level: number, bar = 0): BassNote[] {
 	const notes: BassNote[] = [];
-	bassPlan(p, n).forEach((hit) => {
+	bassBarPlan(p, n, bar).forEach((hit) => {
 		if (!hit || hit.vel <= 0) return;
 		const t = barStart + stepOffset(0, hit.step, stepS, swing);
 		notes.push(bassNoteFromHit(hit, t, stepS, swing, level));

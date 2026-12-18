@@ -17,7 +17,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { GHOST_CHANCE, GHOST_VEL, type DrumEvery } from '../audio/drums';
+import { GHOST_CHANCE, GHOST_VEL, everyBars, type DrumEvery } from '../audio/drums';
 
 const props = defineProps<{
     repeats: number;
@@ -38,11 +38,7 @@ const specks = computed(() => {
     return Array.from({ length: Math.round(chance * 0.45) }, () => [3 + r() * 34, 52 - r() ** 1.4 * (52 * vel + 6)]);
 });
 // Every: the bars of its group (2 or 4), the one it plays on lit
-const dots = computed(() => {
-    if (props.every === 'all') return null;
-    const [k, of] = props.every.split('/').map(Number);
-    return Array.from({ length: of }, (_, m) => m === k - 1);
-});
+const dots = computed(() => everyBars(props.every));
 </script>
 
 <style scoped>

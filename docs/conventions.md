@@ -430,7 +430,7 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
     `style/house`, `style/techno`, `style/trance`, `style/dnb`, `style/idm`, `style/pop`,
     `style/trap`, `style/lofi`, `style/game` (not Any)
   - `song/slot` (a pattern switched), `song/copy`, `song/evolve` (Copy pressed twice, PR 180),
-    `song/chain`
+    `song/chain`, `song/chop_mark` (a chain cell marked for Chop, item 75)
   - `export/opened` (the dialog), `export/mix`, `export/stems`, `export/midi`,
     `export/one_shot`, `export/song` (the whole chain), `export/take` (Record a take)
   - `share/made`, `share/opened`
@@ -439,7 +439,8 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
   - `theme/synthwave`, `theme/dark`, `theme/analog`, `theme/sunrise`: each theme a visit showed
   - `tool/tap_tempo`, `tool/move`, `tool/sample` (a sound recorded), `tool/keep_as_drum`,
     `tool/chop` (Chop switched on, item 65), `tool/master` (the master switch on, item 68),
-    `tool/snap` (a Drums slot's Snap on, item 68), `project/save_as`, `project/backup` (File →
+    `tool/snap` (a Drums slot's Snap on, item 68), `tool/pad_every` (a Synth or Bass pad's Every
+    set, item 75), `project/save_as`, `project/backup` (File →
     Back up all projects, item 74)
   - `about/open`, `about/start`, `about/keys`, `about/privacy` (a page read),
     `about/feedback` (the address shown), `about/support` (the Ko-fi link followed)

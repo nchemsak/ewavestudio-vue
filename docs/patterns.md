@@ -123,6 +123,9 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   cell anyway). A cell changed and the switch are undo steps; the chain playing isn't (above).
   Saved as `patterns.chain` (eight slot indexes or null, `chainFrom()`; 16 since item 53) and
   `patterns.chainOn`; a project from PR 109 or before gets an empty chain, off; File → New too.
+  Since item 75 each cell has a **third row**, Chop's mark (`patterns.chainChop`): with any
+  filled cell marked, Chop plays only in those; see "Chop" (docs/effects.md). A new song (the
+  Song dice, Roll a song) clears the marks.
 - **The chain in Export audio** (PR 111, part 3): see "Export audio" (Play: Pattern | Chain).
 - **Not on the phone, for now** (the maintainer's call after PR 109: later, once the chain and
   its export are done; the saved slots and chain need no change for it). Phone mode plays and

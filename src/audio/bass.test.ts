@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { bassNoteFromHit, bassNoteShape, bassNotesForBar, bassPlan, bassQ, stepOffset, type BassPattern } from './bass';
+import { bassBarPlan, bassNoteFromHit, bassNoteShape, bassNotesForBar, bassPlan, bassQ, stepOffset, type BassPattern } from './bass';
 import { BASS_DEFAULTS } from '../lib/machines/bass';
 
 function pattern(n: number, on: number[], extra: Partial<Record<'accents' | 'slides' | 'ties', number[]>> = {}): BassPattern {
@@ -53,6 +53,26 @@ describe('bassPlan: what the steps play', () => {
 		const plan = bassPlan(pattern(4, [1, 2], { ties: [0, 1, 2, 3] }), 4);
 		expect(plan.filter(Boolean)).toHaveLength(1);
 		expect(plan[1]).toMatchObject({ steps: 4 });
+	});
+});
+
+describe('Every on Bass\'s steps (item 75)', () => {
+	it('a step plays only in the bars it names; a tie or slide into a step left out ends there', () => {
+		const p = { ...pattern(8, [0, 1, 6], { slides: [0] }), every: ['all', '1/2', 'all', 'all', 'all', 'all', '4/4', 'all'] as BassPattern['every'] };
+		// bar 1 (0): the slide into step 2 glides, step 7 out
+		expect(bassBarPlan(p, 8, 0).map((h) => h?.step ?? null)).toEqual([0, null, null, null, null, null, null, null]);
+		expect(bassBarPlan(p, 8, 0)[0]).toMatchObject({ steps: 2 });
+		// bar 2: step 2 out, so step 1 is one step long
+		expect(bassBarPlan(p, 8, 1)[0]).toMatchObject({ steps: 1, glides: [] });
+		// bar 4: step 7, the turn before the loop repeats
+		expect(bassBarPlan(p, 8, 3)[6]).toMatchObject({ step: 6 });
+		// without Every, the plan as ever
+		expect(bassBarPlan(pattern(8, [0, 3]), 8, 5)).toEqual(bassPlan(pattern(8, [0, 3]), 8));
+	});
+	it('the notes of a bar follow it', () => {
+		const p = { ...pattern(4, [0, 2]), every: ['all', 'all', '2/2', 'all'] as BassPattern['every'] };
+		expect(bassNotesForBar(p, 4, 0, 0.1, 0, 1, 0)).toHaveLength(1);
+		expect(bassNotesForBar(p, 4, 0, 0.1, 0, 1, 1)).toHaveLength(2);
 	});
 });
 

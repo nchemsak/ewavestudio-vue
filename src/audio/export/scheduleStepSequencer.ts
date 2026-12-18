@@ -19,7 +19,7 @@ import { createPingPong } from "../pingPong";
 import { createTape, tapeSettings, type TapeMode } from "../tape";
 import { sampleBuffer, type SampleData } from "../sample";
 import { bassNotesForBar, playBassNote, type BassPattern, type BassSounding, type BassVoice } from "../bass";
-import { DRUM_SLOTS, drumHitsForBar, playDrumHit, type DrumRow, type DrumSounding } from "../drums";
+import { DRUM_SLOTS, drumHitsForBar, everyPlays, everyUsed, playDrumHit, type DrumRow, type DrumSounding } from "../drums";
 import { soundBuffer } from "../drumKit";
 import { barChordKey, createDriftFilter, createParticleGate, driftNoteRuns, GRAIN_RATE, playDriftNote, type DriftVoice } from "../drift";
 import { spinBarEnvelopes, spinRun, spinStarts } from "../driftSpin";
@@ -27,7 +27,7 @@ import { motionAt, motionOn, motionParams, MOTION_POINTS_PER_STEP, padX, rampTo,
 import { applyPulse, duckHits, pulseOn, pulseStepEvents, releasePulse, type PulseMode } from "../driftPulse";
 import { seededRandom } from "../../lib/random";
 import { chopBarPlan, createChopper, layChopPlan, restingHeads, setChopperDepth, wakeChopper } from "../chop";
-import type { ChopCut, ChopFill } from "../../lib/machines/chop";
+import { chopMoves, type ChopCut, type ChopEvery, type ChopFill, type ChopSongBar } from "../../lib/machines/chop";
 
 export type StepPattern = {
 	active: boolean[];
@@ -40,6 +40,7 @@ export type StepPattern = {
 	noise?: boolean[]; // per step: may it add noise? (a chain's bar, its slot's; missing: synth.noise.mask)
 	accents?: boolean[]; // per step: a harder hit (accent.ts, the plan's item 42)
 	slides?: boolean[]; // per step: the next hit glides from this step's note (accent.ts)
+	every?: string[]; // per step: which bars it plays in, as a Drums step's Every (drums.ts; missing: every bar)
 };
 
 /** The pattern bar `bar` plays: the chain's, or the one pattern */
@@ -100,7 +101,10 @@ export type StepSequencerState = {
 	// pedal, the lo-fi one too (missing: none)
 	dryMachines?: Partial<Record<'rhythm' | 'bass' | 'drums' | 'drift', boolean>>;
 	// Chop (the plan's item 65, src/audio/chop.ts): only while it changes the sound (missing: off)
-	chop?: { cut: ChopCut; fill: ChopFill; every: number; depth: number };
+	chop?: { cut: ChopCut; fill: ChopFill; every: ChopEvery; depth: number };
+	// Chop in the song (item 75): with the chain, each bar's (slots.ts, chopSongBars): Chop there or
+	// not, a change after it; missing: Chop in every bar, and At change with no fill
+	chopSong?: ChopSongBar[];
 	// One machine only (a machine's stem, PR 116): the others' notes aren't played (missing: all)
 	machine?: 'rhythm' | 'bass' | 'drums' | 'drift';
 
@@ -564,8 +568,9 @@ export function scheduleStepSequencer(
 	// Chop (the plan's item 65, src/audio/chop.ts), as live: what the machines send into the
 	// pedals goes through it first; the Synth's noise layer, which skips the pedals, as much of it
 	// as the Synth's Pedals says, through one of its own; Drift's chords through a third (Drift
-	// skips the overdrive). Every bar's plan, counted from the export's start, as live from Play;
-	// one plan for all three, and for every stem, so the stems still add up. Not in a one-shot.
+	// skips the overdrive). Every bar's plan, counted from the export's start, as live from Play
+	// (with the chain, its marks and changes: item 75); one plan for all three, and for every
+	// stem, so the stems still add up. Not in a one-shot.
 	const chopSet = state.chop && !state.oneShot && state.chop.depth > 0 && (state.chop.cut !== 'off' || state.chop.fill !== 'off') ? state.chop : null;
 	const chopper = () => {
 		const c = createChopper(ctx);
@@ -581,7 +586,9 @@ export function scheduleStepSequencer(
 		const heads = restingHeads();
 		const t0 = ctx.currentTime + offsetSeconds, barS = state.stepsCount * stepDuration;
 		for (let b = 0; b < bars; b++) {
-			const plan = chopBarPlan(chopSet, { t0: t0 + b * barS, stepS: stepDuration, swing: clamp01(state.swing), steps: state.stepsCount, bar: b }, heads);
+			// The song's marks and changes (item 75), as live: the chain's bar b
+			const song = state.chopSong?.length ? state.chopSong[b % state.chopSong.length] : null;
+			const plan = chopBarPlan(chopMoves(chopSet, song), { t0: t0 + b * barS, stepS: stepDuration, swing: clamp01(state.swing), steps: state.stepsCount, bar: b }, heads);
 			for (const c of [chopMain, chopNoise, chopDrift]) if (c) layChopPlan(c, plan);
 		}
 	}
@@ -636,7 +643,7 @@ export function scheduleStepSequencer(
 		for (let bar = 0; bar < bars; bar++) {
 			const pat = b.barPatterns?.length ? b.barPatterns[bar % b.barPatterns.length] : b.pattern;
 			const barStart = ctx.currentTime + offsetSeconds + bar * state.stepsCount * stepDuration;
-			for (const note of bassNotesForBar(pat, state.stepsCount, barStart, stepDuration, clamp01(state.swing), clamp01(b.level))) {
+			for (const note of bassNotesForBar(pat, state.stepsCount, barStart, stepDuration, clamp01(state.swing), clamp01(b.level), bar)) {
 				sounding?.cut(note.time);
 				sounding = playBassNote(b.voice, note, { ctx, out: [bassBus] });
 			}
@@ -792,8 +799,8 @@ export function scheduleStepSequencer(
 			const pat = patternForBar(state, bar);
 			const b = state.bass, d = state.drums;
 			const hits = pedalHitSteps({
-				rhythm: { steps: pat.active.slice(0, n).map(Boolean), velocities: pat.velocities, pedals: isDry('rhythm') ? 0 : state.rhythmPedals },
-				bass: b ? { pattern: b.barPatterns?.length ? b.barPatterns[bar % b.barPatterns.length] : b.pattern, pedals: isDry('bass') ? 0 : b.pedals } : undefined,
+				rhythm: { steps: pat.active.slice(0, n).map(Boolean), velocities: pat.velocities, every: pat.every, pedals: isDry('rhythm') ? 0 : state.rhythmPedals, bar },
+				bass: b ? { pattern: b.barPatterns?.length ? b.barPatterns[bar % b.barPatterns.length] : b.pattern, pedals: isDry('bass') ? 0 : b.pedals, bar } : undefined,
 				drums: d ? { rows: d.barRows?.length ? d.barRows[bar % d.barRows.length] : d.rows, slotMuted: d.slots.map((sl) => sl.muted), pedals: isDry('drums') ? 0 : d.pedals, bar } : undefined,
 			}, n);
 			const gaps = nextHitGaps(hits, stepDuration, swingNow);
@@ -805,9 +812,14 @@ export function scheduleStepSequencer(
 		}
 	}
 
-	// The pattern, `bars` times over (with the chain, each bar its own pattern)
+	// The pattern, `bars` times over (with the chain, each bar its own pattern); a step plays
+	// only in the bars its Every names (item 75), counted from the export's first bar
+	const heardPattern = (b: number): StepPattern => {
+		const p = patternForBar(state, b);
+		return everyUsed(p.every) ? { ...p, active: p.active.map((on, i) => !!on && everyPlays(p.every![i], b)) } : p;
+	};
 	for (let bar = 0; bar < bars; bar++) {
-	const pat = patternForBar(state, bar);
+	const pat = heardPattern(bar);
 	const steps = pat.active;
 	const velArr = pat.velocities;
 	const pitchArr = pat.pitches;
@@ -838,7 +850,7 @@ export function scheduleStepSequencer(
 		// Accent: every hit of the step; Slide: the first hit glides from the step before's last,
 		// as live (the bar before's, round the chain; bar 0's first from the last bar's in a loop)
 		const accent = !!pat.accents?.[stepIndex];
-		const slideFrom = slideFromHz((b) => patternForBar(state, b), bar, stepIndex, state.stepsCount, bars, !!state.loop);
+		const slideFrom = slideFromHz(heardPattern, bar, stepIndex, state.stepsCount, bars, !!state.loop);
 		ratchetHits(t, span, pat.ratchets?.[stepIndex]).forEach((hit, k) => playNote(state.synth, {
 			freq: hitHz[k] ?? freq,
 			amp: baseVel * chanVol,

@@ -127,7 +127,7 @@ export async function buildExportFiles(
 	const chain = o.play === 'chain' && !!state.barPatterns?.length;
 	const bars = chain ? state.barPatterns!.length : o.bars;
 	state = chain ? state : {
-		...state, barPatterns: undefined,
+		...state, barPatterns: undefined, chopSong: undefined,
 		bass: state.bass && { ...state.bass, barPatterns: undefined },
 		drums: state.drums && { ...state.drums, barRows: undefined },
 	};
@@ -207,7 +207,7 @@ export async function buildExportFiles(
 			data: patternToMidi({
 				bpm: state.bpm, swing: state.swing, stepsCount: state.stepsCount, bars, barPatterns: state.barPatterns,
 				active: state.pattern.active, velocities: state.pattern.velocities,
-				pitches: state.pattern.pitches, ratchets: state.pattern.ratchets, accents: state.pattern.accents,
+				pitches: state.pattern.pitches, ratchets: state.pattern.ratchets, accents: state.pattern.accents, every: state.pattern.every,
 				repeatNotes: state.pattern.repeatNotes, repeatChord: state.pattern.repeatChord, name: meta.project,
 				bass: state.bass && { pattern: state.bass.pattern, barPatterns: state.bass.barPatterns },
 				drums: state.drums && { rows: state.drums.rows, barRows: state.drums.barRows, muted: state.drums.slots.map((sl) => sl.muted), notes: state.drums.slots.map((sl) => sl.note) },

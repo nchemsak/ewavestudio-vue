@@ -155,40 +155,25 @@
         </div>
         <!-- The chain (PR 110; 16 cells since item 53): Chain, a toggle with the song's length
              under it, and two rows of eight cells, each its pattern's letter over how many times
-             it plays (×1 ×2 ×4 ×8) -->
+             it plays (×1 ×2 ×4 ×8), over Chop's mark (item 75, look B of three mockups: a click
+             marks the cell, a cut edge drawn; with any cell marked, Chop plays only in those) -->
         <div class="mr-chain" role="group" aria-label="Chain">
-            <!-- MOCK75 a: a Chop key under Chain; pressed, a click on a cell marks it for Chop -->
-            <div v-if="mock75 === 'a'" class="m75-keys">
-                <button type="button" class="hw-cap hw-cap-sm hw-led-left mr-chain-on" :class="{ 'hw-down': chainOn }"
-                    role="switch" :aria-checked="chainOn ? 'true' : 'false'" aria-label="Chain" :disabled="!chainUsable"
-                    :title="!chainUsable ? 'Chain (fill a cell first)' : chainOn ? 'Chain on' : 'Chain off'"
-                    @click="emit('toggle-chain')">Chain<small v-if="songBars" aria-hidden="true">{{ songBars }} bars</small></button>
-                <button type="button" class="hw-cap hw-cap-sm hw-led-left mr-chain-on m75-mark" :class="{ 'hw-down': mockChop.marking }"
-                    :aria-pressed="mockChop.marking ? 'true' : 'false'" aria-label="Mark cells for Chop"
-                    title="Chop marks: pressed, a click on a cell marks it (Chop plays only in the cells marked)"
-                    @click="mockChop.marking = !mockChop.marking">Chop<small aria-hidden="true">{{ markCount ? `${markCount} cells` : 'marks' }}</small></button>
-            </div>
-            <button v-else type="button" class="hw-cap hw-cap-sm hw-led-left mr-chain-on" :class="{ 'hw-down': chainOn }"
+            <button type="button" class="hw-cap hw-cap-sm hw-led-left mr-chain-on" :class="{ 'hw-down': chainOn }"
                 role="switch" :aria-checked="chainOn ? 'true' : 'false'" aria-label="Chain" :disabled="!chainUsable"
                 :title="!chainUsable ? 'Chain (fill a cell first)' : chainOn ? 'Chain on' : 'Chain off'"
                 @click="emit('toggle-chain')">Chain<small v-if="songBars" aria-hidden="true">{{ songBars }} bars</small></button>
-            <div class="mr-links" :class="mock75 ? [`m75-${mock75}`, { 'm75-marking': mock75 === 'a' && mockChop.marking }] : null">
-                <div v-for="(c, i) in chain" :key="i" class="mr-link" :class="{ filled: c != null, now: i === chainPlaying, 'm75-on': mock75 && c != null && mockChop.marks[i] }" :style="slotColour(c)">
+            <div class="mr-links">
+                <div v-for="(c, i) in chain" :key="i" class="mr-link" :class="{ filled: c != null, now: i === chainPlaying }" :style="slotColour(c)">
                     <button type="button" class="mr-link-slot"
                         :aria-label="`Chain cell ${i + 1}: ${c == null ? 'empty' : `pattern ${slots[c]?.name}`}`"
                         :title="`Cell ${i + 1}: ${c == null ? 'empty' : slots[c]?.name} (Shift+click: back)`"
-                        @click="mockMarking(c) ? mockToggle(i) : emit('chain-cell', i, $event.shiftKey)">{{ c == null ? '' : slots[c]?.name }}</button>
+                        @click="emit('chain-cell', i, $event.shiftKey)">{{ c == null ? '' : slots[c]?.name }}</button>
                     <button type="button" class="mr-link-rep" :class="{ more: (repeats[i] ?? 1) > 1 }" :disabled="c == null"
                         :aria-label="`Cell ${i + 1} plays ×${repeats[i] ?? 1}`" :title="`Cell ${i + 1}: ×${repeats[i] ?? 1} (Shift+click: back)`"
-                        @click="mockMarking(c) ? mockToggle(i) : emit('chain-repeat', i, $event.shiftKey)">×{{ repeats[i] ?? 1 }}</button>
-                    <!-- MOCK75 b: a third row, Chop in this cell -->
-                    <button v-if="mock75 === 'b'" type="button" class="m75-row" :class="{ on: mockChop.marks[i] }" :disabled="c == null"
-                        :aria-pressed="mockChop.marks[i] ? 'true' : 'false'" :aria-label="`Cell ${i + 1}: Chop`"
-                        :title="`Cell ${i + 1}: Chop ${mockChop.marks[i] ? 'on' : 'off'}`" @click="mockToggle(i)"></button>
-                    <!-- MOCK75 c: a ✂ in the cell's corner (on hover; always when marked) -->
-                    <button v-if="mock75 === 'c' && c != null" type="button" class="m75-corner" :class="{ on: mockChop.marks[i] }"
-                        :aria-pressed="mockChop.marks[i] ? 'true' : 'false'" :aria-label="`Cell ${i + 1}: Chop`"
-                        :title="`Cell ${i + 1}: Chop ${mockChop.marks[i] ? 'on' : 'off'}`" @click.stop="mockToggle(i)">✂</button>
+                        @click="emit('chain-repeat', i, $event.shiftKey)">×{{ repeats[i] ?? 1 }}</button>
+                    <button type="button" class="mr-link-chop" :class="{ on: !!chainChop?.[i], idle: !chopOn }" :disabled="c == null"
+                        :aria-pressed="chainChop?.[i] ? 'true' : 'false'" :aria-label="`Cell ${i + 1}: Chop`"
+                        :title="chopTitle(i)" @click="emit('chain-chop', i)"></button>
                 </div>
             </div>
         </div>
@@ -211,7 +196,6 @@ import { wakeViews } from '../lib/viewClock';
 import { storageKey } from '../lib/storage/namespace';
 import { railNamesFit } from '../lib/driftView';
 import { slotColour } from '../lib/patterns/slots';
-import { mock75, mockChop, seedChop } from '../lib/mock75';
 
 export type RailMachine = {
     id: string; name: string;
@@ -250,6 +234,8 @@ const props = defineProps<{
     chainOn: boolean;
     chainUsable: boolean;       // a cell is filled
     chainPlaying: number;       // the cell playing, −1 for none
+    chainChop?: boolean[];      // Chop's marks on the cells (item 75; none marked: Chop plays in all)
+    chopOn?: boolean;           // Chop is on (its row under the machines), else the marks are dim
     songNote?: string;          // what the Song dice made, for a few seconds ("Song: Blues")
     songStatus?: string;        // the same with its chords and chain, for screen readers
     slotPlace?: string;         // the slot showing's place in the song, which the pattern die rolls (item 69): "breakdown"
@@ -265,6 +251,7 @@ const emit = defineEmits<{
     (e: 'chain-cell', index: number, back: boolean): void;
     (e: 'chain-repeat', index: number, back: boolean): void;
     (e: 'toggle-chain'): void;
+    (e: 'chain-chop', index: number): void;
     (e: 'toggle-fx', id: string): void;
     (e: 'toggle-solo', id: string): void;
     (e: 'song'): void;
@@ -272,11 +259,13 @@ const emit = defineEmits<{
 }>();
 
 // The song's length in bars (each filled cell's ×N), under Chain
-// MOCK75: the chain's Chop marks (only the look; nothing plays them)
-const markCount = computed(() => props.chain.filter((c, i) => c != null && mockChop.marks[i]).length);
-const mockMarking = (c: number | null) => mock75 === 'a' && mockChop.marking && c != null;
-function mockToggle(i: number) { mockChop.marks[i] = !mockChop.marks[i]; }
-if (mock75) watch(() => props.chain, (ch) => seedChop(ch), { immediate: true, deep: true });
+// A cell's Chop mark, in words (item 75)
+function chopTitle(i: number): string {
+    const marked = !!props.chainChop?.[i];
+    const what = marked ? 'Chop plays here' : props.chain.some((c, k) => c != null && props.chainChop?.[k])
+        ? 'no Chop here (click: Chop here too)' : 'click: Chop only in the cells marked';
+    return `Cell ${i + 1}: ${what}${props.chopOn ? '' : ' (Chop is off: switch it on in its row)'}`;
+}
 
 const songBars = computed(() => props.chain.reduce((t, c, i) => t + (c == null ? 0 : props.repeats[i] ?? 1), 0));
 
@@ -413,7 +402,7 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     --mr-ink: #c7d6ff;
     display: flex;
     flex-direction: column;
-    gap: 8px; /* 10 until PR 110 */
+    gap: 6px; /* 10 until PR 110, 8 until item 75 (the chain's Chop row) */
     padding: 12px;
     min-height: 0;
 }
@@ -753,7 +742,7 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     container: mr-patterns / inline-size;
     display: flex;
     flex-direction: column;
-    gap: 8px; /* the rail's */
+    gap: 8px; /* the rail's until item 75 (6 since) */
     --slot-wash: color-mix(in oklab, var(--cap-lo), black 38%);
     --slot-wash-2: color-mix(in oklab, var(--cap-lo), black 55%);
 }
@@ -1064,8 +1053,10 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     outline-offset: -2px;
 }
 
+/* 16 px since item 75 (18 before): with ×N's row 2 px shorter, the third row keeps the rail
+   level with the pads */
 .mr-link-slot {
-    height: 18px;
+    height: 16px;
     font: 700 11px Cousine, ui-monospace, monospace;
 }
 
@@ -1077,9 +1068,9 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     border-top-color: rgb(0 0 0 / 0.2) !important;
 }
 
-/* Its ×N: dim at ×1, lit above */
+/* Its ×N: dim at ×1, lit above (11 px since item 75, 13 before) */
 .mr-link-rep {
-    height: 13px;
+    height: 11px;
     font: 700 8px Cousine, ui-monospace, monospace;
     border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
     opacity: 0.45;
@@ -1095,111 +1086,32 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     visibility: hidden;
 }
 
-/* MOCK75: Chop's marks on the chain's cells. A cell marked has a cut edge (a zigzag) along its
-   foot, in white over its colour; a: a Chop key under Chain (pressed, the cells' clicks mark);
-   b: a third row on each cell; c: a ✂ in each cell's corner */
-.m75-keys {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    margin-right: 4px;
-}
-
-.m75-keys .mr-chain-on {
-    flex: 1;
-    margin-right: 0;
-    gap: 1px;
-}
-
-.mr-link {
-    position: relative;
-}
-
-.mr-links[class*="m75-"] .mr-link.m75-on::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 5px;
-    pointer-events: none;
-    background: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='5' viewBox='0 0 6 5'%3E%3Cpath d='M0 4.5 L1.5 1 L3 4.5 L4.5 1 L6 4.5' fill='none' stroke='%23fff' stroke-width='1.2'/%3E%3C/svg%3E") repeat-x left bottom / 6px 5px;
-    filter: drop-shadow(0 0 1px rgba(0, 0, 0, .7));
-}
-
-.mr-links.m75-b .mr-link.m75-on::after {
-    display: none;
-}
-
-/* a, while marking: the cells' letters dim, a dashed cut edge on the cells not marked */
-.m75-marking .mr-link.filled button {
-    opacity: 0.55;
-    cursor: crosshair;
-}
-
-.m75-marking .mr-link.filled:not(.m75-on)::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 5px;
-    pointer-events: none;
-    opacity: 0.35;
-    background: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='5' viewBox='0 0 6 5'%3E%3Cpath d='M0 4.5 L1.5 1 L3 4.5 L4.5 1 L6 4.5' fill='none' stroke='%23fff' stroke-width='1' stroke-dasharray='1 1'/%3E%3C/svg%3E") repeat-x left bottom / 6px 5px;
-}
-
-.m75-marking .mr-link.filled {
-    outline: 1px dashed rgba(255, 255, 255, 0.45);
-    outline-offset: 1px;
-}
-
-/* b: a third row */
-.m75-row {
+/* Chop's mark (item 75): a third row; marked, a cut edge (a zigzag) in white; unmarked, the edge
+   faint; dim while Chop is off. An empty cell has none */
+.mr-link-chop {
     height: 8px;
     border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
-}
-
-.m75-row:disabled {
-    visibility: hidden;
-}
-
-.m75-row.on {
-    background: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='5' viewBox='0 0 6 5'%3E%3Cpath d='M0 4.5 L1.5 1 L3 4.5 L4.5 1 L6 4.5' fill='none' stroke='%23fff' stroke-width='1.2'/%3E%3C/svg%3E") repeat-x left center / 6px 5px, rgba(0, 0, 0, 0.25) !important;
-}
-
-.m75-row:not(.on):not(:disabled) {
     background: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='5' viewBox='0 0 6 5'%3E%3Cpath d='M0 4.5 L1.5 1 L3 4.5 L4.5 1 L6 4.5' fill='none' stroke='%23fff' stroke-opacity='.22' stroke-width='1'/%3E%3C/svg%3E") repeat-x left center / 6px 5px !important;
 }
 
-.m75-row:not(.on):not(:disabled):hover {
-    background: rgba(255, 255, 255, 0.08) !important;
+.mr-link-chop:hover {
+    background-color: rgba(255, 255, 255, 0.08) !important;
 }
 
-/* c: a ✂ in the cell's corner, on hover (always when marked) */
-.m75-corner {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 11px;
-    height: 11px;
-    font-size: 8px !important;
-    line-height: 11px;
-    border-radius: 0 0 0 4px !important;
-    background: rgba(0, 0, 0, 0.45) !important;
-    color: #fff !important;
-    opacity: 0;
+.mr-link-chop.on {
+    background: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='5' viewBox='0 0 6 5'%3E%3Cpath d='M0 4.5 L1.5 1 L3 4.5 L4.5 1 L6 4.5' fill='none' stroke='%23fff' stroke-width='1.2'/%3E%3C/svg%3E") repeat-x left center / 6px 5px, rgba(0, 0, 0, 0.25) !important;
 }
 
-.mr-link:hover .m75-corner {
-    opacity: 0.6;
+.mr-link-chop.idle {
+    opacity: 0.5;
 }
 
-.m75-corner.on,
-.mr-link:hover .m75-corner.on {
-    opacity: 1;
-    background: #fff !important;
-    color: #111 !important;
+.mr-link.now .mr-link-chop {
+    border-top-color: rgb(0 0 0 / 0.2) !important;
+}
+
+.mr-link-chop:disabled {
+    visibility: hidden;
 }
 
 /* A narrow rail: Chain's cap narrower */

@@ -254,7 +254,7 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
   in the LCD colours of the headers' preset steppers, each opening a list of its five with a
   word or two on each; ← → on a window steps it, ↑ ↓ move in the list, Esc or a click elsewhere
   closes it; with Chop off the windows fade, but a list opens solid and on top: item 74, note
-  6b, as it faded with its window it was see-through and under the things nearby), **Every** (a cap: 1, 2, 4, 8 bars, Shift+click back) and **Depth** (a mini knob,
+  6b, as it faded with its window it was see-through and under the things nearby), **Every** (a cap: 1, 2, 4, 8 bars and At change, item 75; Shift+click back) and **Depth** (a mini knob,
   `chop.depth` "Chop depth", MIDI-learnable: 71 knobs), and **a small screen** under the
   machines' Steps column: the bar, its open parts high and its shut parts as low as Depth
   leaves them, Scatter's repeats as ticks, the fill over the bar's end (a roll's slices, a
@@ -279,6 +279,40 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
   over the last beat, then the next bar spins back up over an 8th. A stop's head fades out over
   its last fifth; the next bar starts on the other head. The fill takes the gate over (open);
   a trance run that ends within 5 ms of it runs into it.
+- **At change** (item 75, the maintainer's note 6, B: Every's fifth step, accepted with look B):
+  the fill on the last bar before the chain moves to another pattern, and on the song's last
+  (round again after it). A repeated cell (A ×4) gets one, on its 4th bar; A ×4 followed by
+  another A cell gets none there. With cells marked (below), only the marked cells' changes.
+  With the Chain off there's no change, so no fill; the Cut still plays. Saved as the word
+  `'change'` in `every`. The cap reads **Chg** on its 20 px cap and **At change** where the unit
+  shows (the row's two lines under 1200 px); the screen draws a change's fill while stopped and,
+  playing, the fill only on a bar that ends one, one dash for its cycle.
+- **Chop in the song** (item 75, note 6, A; look B of three mockups, the maintainer's pick: A
+  was a Chop key under Chain that turned the cells' clicks into marks, C a ✂ in each cell's
+  corner): **a third row on each chain cell** (`.mr-link-chop` in `MachineRail.vue`, 8 px, under
+  ×N), a click marking the cell (a cut edge, a white zigzag, on a dark band; unmarked, the edge
+  faint; dim while Chop is off, its title saying so; none on an empty cell). **With no cell
+  marked, Chop plays everywhere**, as before; **with some, Chop (its Cut and its Fill) plays only
+  in those**, each time the cell comes round: a cell, not a pattern, as a pattern can repeat
+  with Chop and without. A cell emptied keeps its mark hidden, as its ×N is. **With the Chain
+  off, Chop plays everywhere.** Room for it: each cell's letter row is 16 px (18 before) and
+  its ×N row 11 px (13), and the rail's gaps 6 px (8), so from 1200 px the rail is as tall as
+  before, its bottom level with the pads' and its scope 34 px tall (the mockup let the scope
+  shrink to 26 px, which squashed the XY view: a browser test caught it); under 1200 px the
+  rail is 2 px taller.
+  - How: `chopSongBar(chain, repeats, marks, pos)` in `src/lib/patterns/slots.ts` says, for the
+    song's bar at `pos`, whether Chop plays there (`on`) and whether the bar ends a change
+    (`change`); `chopSongBars()` the same for each bar of the song. `chopMoves(chop, song)` in
+    `src/lib/machines/chop.ts` turns Chop's settings and that into the bar's Cut and Fill
+    (nothing where Chop is left out; At change, the fill only on a change), which
+    `chopBarPlan()` lays as ever. **Live**, DrumSequencer's `chopSongNow` (the chain's cell and
+    repeat, set by `chainBar()` at the bar line before Chop's plan is built) through the engine's
+    `chopSong`; the **export** of the chain, `state.chopSong` (one per bar, from `exportChain`),
+    the same plan on all three choppers and every stem, so **the stems still add up**. An export
+    of the pattern showing has none (as the Chain off).
+  - **Saved** as `patterns.chainChop` (16 booleans, only once one is marked; a project from
+    before, none). Each click one undo step; counted `song/chop_mark`. A new song (the Song dice,
+    Roll a song) clears the marks; File → New too.
 - **How** (`src/audio/chop.ts`): a chopper is two read heads (a `DelayNode` and a gain each)
   summed into a gate (a gain), and Depth mixes that with the sound as it comes (`wet` Depth,
   `dry` 1 − Depth). A head at delay 0 plays the sound as it comes; a stutter reads from further
@@ -316,9 +350,15 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
 - Tests: unit (`src/audio/chop.test.ts`: the gate windows, each fill's plan, the roll's repeats,
   the stops' curves, Scatter seeded and about a beat in three, and every Cut × Fill × Every ×
   swing for 17 bars with nothing laid inside a curve or before its bar and no head past 3 s;
-  `src/lib/machines/chop.test.ts`; `snapshot.test.ts`, a project from before), browser (the row
+  `src/lib/machines/chop.test.ts`, with At change and `chopMoves()`; `slots.test.ts`, the song's
+  marks and changes; `snapshot.test.ts`, a project from before), browser (the row
   under Drift's and over the patterns, its screen under the Steps, picking no machine, the
   lists, Every, Depth, saved, one undo step each, File → New; the export: 1/16 halving each
   16th, Depth 50 % mixing it back, Stop's pitch falling and fading by the bar line, Drift with
   its FX off and Bass at Pedals 0 uncut, the machine stems adding up with Trance and a roll; live:
-  1/16 shutting half of every 16th while playing, and off, the chord holding).
+  1/16 shutting half of every 16th while playing, and off, the chord holding; item 75's: the
+  chain's third row, hidden on an empty cell, dim while Chop is off, saved, an undo step each,
+  At change on the cap, a new song and File → New clearing the marks; At change exported (A×2 A
+  B stopping bars 3 and 4, not 2), only B marked, a stop every bar in the single A cell alone,
+  the stems adding up, and live, a tape stop's curve on bars 3 and 4, then on 4 alone with B
+  marked).

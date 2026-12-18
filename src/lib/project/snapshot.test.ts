@@ -256,6 +256,31 @@ describe('saving and loading a project', () => {
 		expect(synth().ratchets).toEqual([1, 4, 3, 1, ...Array(STEPS - 4).fill(2)]);
 	});
 
+	it('Every on the Synth\'s and Bass\'s pads (item 75): saved only when used; a project from before plays every bar', () => {
+		const st = fresh();
+		const synth = () => st.instruments.value.find(i => i.name === 'synth-voice')!;
+		// a fresh project saves no list
+		const plain = asSaved(st);
+		expect(plain.instruments.find((i: any) => i.name === 'synth-voice').every).toBeUndefined();
+		expect(plain.bass.lane.every).toBeUndefined();
+		changeEverything(st);
+		const saved = asSaved(st);
+		expect(saved.instruments.find((i: any) => i.name === 'synth-voice').every).toEqual(synth().every);
+		expect(saved.bass.lane.every).toEqual(st.bass.lane.every);
+		expect(saved.patterns.slots[1].tracks[0].every).toHaveLength(STEPS);
+		expect(saved.patterns.slots[4].tracks[1]).toMatchObject({ machine: 'bass', every: expect.any(Array) });
+		// before Every: every bar
+		const older = JSON.parse(JSON.stringify(saved));
+		delete older.instruments.find((i: any) => i.name === 'synth-voice').every;
+		delete older.bass.lane.every;
+		applySnapshot(st, older);
+		expect(synth().every).toEqual(Array(STEPS).fill('all'));
+		expect(st.bass.lane.every).toEqual(Array(STEPS).fill('all'));
+		// an unknown value: every bar
+		applySnapshot(st, { instruments: [{ name: 'synth-voice', every: ['2/2', '3/3', 7, ...Array(STEPS - 3).fill('1/4')] }] });
+		expect(synth().every).toEqual(['2/2', 'all', 'all', ...Array(STEPS - 3).fill('1/4')]);
+	});
+
 	it('gives projects saved before repeat notes the pad\'s note on every hit; an unknown value is Same', () => {
 		const st = fresh();
 		changeEverything(st); // same, up, down, same, ...

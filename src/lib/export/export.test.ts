@@ -159,6 +159,21 @@ describe('the MIDI file', () => {
 		expect(m.notes.filter((n) => n.channel === 0)).toHaveLength(1);
 	});
 
+	it('Every on the Synth\'s and Bass\'s steps (item 75): only in the bars it names, counted from the first', () => {
+		const every = Array.from({ length: 16 }, (_, i) => (i === 4 ? '2/2' : i === 8 ? '4/4' : 'all'));
+		const m = readMidi(patternToMidi({ ...base, active: steps([0, 4, 8]), bars: 4, every }));
+		// step 1 every bar, step 5 in bars 2 and 4, step 9 in bar 4
+		expect(m.notes.filter((n) => n.channel === 0).map((n) => n.on / STEP_TICKS))
+			.toEqual([0, 16, 20, 32, 48, 52, 56]);
+		const pattern = {
+			steps: steps([0, 12]), velocities: Array(16).fill(0.5), pitches: Array(16).fill(55),
+			accents: steps([]), slides: steps([]), ties: steps([]), every: Array.from({ length: 16 }, (_, i) => (i === 12 ? '4/4' : 'all')) as any,
+		};
+		const b = readMidi(patternToMidi({ ...base, active: steps([]), bars: 4, bass: { pattern } }));
+		// a turn on the 4th bar only
+		expect(b.notes.filter((n) => n.channel === 1).map((n) => n.on / STEP_TICKS)).toEqual([0, 16, 32, 48, 60]);
+	});
+
 	it('Drums on channel 10: General MIDI notes per sound (by place for a kept one), a 16th long, swung, muted slots left out, a row per bar with the chain', () => {
 		const row = (on: number[], v = 1) => drumRow(16, steps(on), Array(16).fill(v));
 		const rows = [row([0, 8]), row([4, 12], 0.5), row([2]), row([1, 3])];
