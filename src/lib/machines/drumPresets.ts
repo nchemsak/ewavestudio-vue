@@ -30,8 +30,8 @@ export const DRUM_KITS: readonly DrumKitPreset[] = [
 		slots: [k('round', 0, 1, 1), k('rim', 0, 1, 0.55), k('tom', -3, 1, 0.55), k('shaker', 0, 1, 0.45)] },
 ];
 
-/** A kit's slots as the machine's (each slot's own mute kept; Snap off, item 68: it's part of
- * a slot's sound, and no kit has it) */
+/** A kit's slots as the machine's (each slot's own mute kept; Snap as the kit has it, item 68:
+ * it's part of a slot's sound; off in every preset kit, on in some of Roll a song's, item 76) */
 export function kitSlots(p: DrumKitPreset, current: DrumSlot[]): DrumSlot[] {
 	return p.slots.map((s, i) => ({ sound: `kit:${s.sound}`, tune: s.tune, decay: s.decay, level: s.level, muted: current[i]?.muted ?? false, snap: s.snap ?? false }));
 }

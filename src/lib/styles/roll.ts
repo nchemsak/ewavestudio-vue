@@ -490,32 +490,59 @@ export type StyleRecipe = {
 
 // Chop START
 
-// Chop in a rolled song (item 76): the chance it's on, its Cut, Fill, Every and Depth, and the
-// song's parts it plays in (`in`: the chain's cells of those parts marked; else every cell).
-// Off when the chance fails: Roll a song in a style sets Chop, as it sets the tempo
+// Chop in a rolled song (item 76): the chance it's on, its Cut, Fill, Every and Depth, and where
+// in the song it plays (styleChopSong()). Off when the chance fails: Roll a song in a style sets
+// Chop, as it sets the tempo. An emphasis, not an effect all through (the maintainer, after the
+// audition: "not as an overused effect that repeats 10x per song")
 export type ChopRecipe = {
 	chance: number;
 	cut: readonly ChopCut[];
 	fill: readonly ChopFill[];
 	every: readonly ChopEvery[];
 	depth: Range;
-	in?: readonly Energy[];
+	in?: readonly Energy[];  // with a Cut: the parts it cuts (a build), its fill at their end
+	most?: number;           // with fills alone: at most this many of the song's turning points (2)
 };
 
-export function styleChop(rc: ChopRecipe | undefined, r: Rng): Chop {
-	if (!rc || !chance(r, rc.chance)) return { enabled: false, cut: '1/16', fill: 'roll', every: 4, depth: 1 };
+/** Chop in a rolled song: the flavour's, or off (null: its knobs left as they are) */
+export function styleChop(rc: ChopRecipe | undefined, r: Rng): Chop | null {
+	if (!rc || !chance(r, rc.chance)) return null;
 	return { enabled: true, cut: pick(r, rc.cut), fill: pick(r, rc.fill), every: pick(r, rc.every), depth: between(r, rc.depth, 0.05) };
 }
 
-/** The chain's Chop marks for a song (item 75's): with a Cut, its cells of the recipe's parts (a
- * cut in the builds alone); none marked (every cell) without `in`, with fills alone (a fill at
- * every change), or where the song has none of those parts */
-export function styleChopMarks(rc: ChopRecipe | undefined, cut: ChopCut, chain: Chain, parts: readonly ({ energy: Energy } | null)[]): boolean[] {
-	const marks = Array.from({ length: CHAIN_LENGTH }, (_, i) => {
-		const s = chain[i];
-		return !!rc?.in && cut !== 'off' && s != null && !!parts[s] && rc.in.includes(parts[s]!.energy);
+/**
+ * Where Chop plays in a rolled song: the chain's marks (item 75's), and its Cut.
+ * - A Cut with `in`: the cells of those parts (a build); a song without them: no Cut, as below.
+ * - A Cut without `in` (Cut-up's scatter): every cell (none marked).
+ * - Fills alone: at most `most` (2) of the song's turning points, each a cell that ends a change
+ *   (At change fills its last bar): a build's end (the drop) first, then the bar into a breakdown,
+ *   the intro's end, a phrase of 2 bars or more ending in a drum fill, the song's end; a tie at
+ *   random.
+ */
+export function styleChopSong(rc: ChopRecipe, cut: ChopCut, chain: Chain, repeats: readonly number[],
+	parts: readonly ({ energy: Energy; fill?: string } | null)[], r: Rng): { marks: boolean[]; cut: ChopCut } {
+	const none = () => Array(CHAIN_LENGTH).fill(false) as boolean[];
+	const partAt = (i: number) => (chain[i] == null ? null : parts[chain[i]!] ?? null);
+	if (cut !== 'off' && !rc.in) return { marks: none(), cut };
+	if (cut !== 'off') {
+		const marks = Array.from({ length: CHAIN_LENGTH }, (_, i) => rc.in!.includes(partAt(i)?.energy as Energy));
+		if (marks.some(Boolean)) return { marks, cut };
+	}
+	const cells = Array.from({ length: CHAIN_LENGTH }, (_, i) => i).filter((i) => chain[i] != null);
+	const scored = cells.flatMap((i, k) => {
+		const next = cells[k + 1];
+		if (next != null && chain[next] === chain[i]) return []; // no change after it
+		const p = partAt(i), q = next == null ? null : partAt(next);
+		const score = p?.energy === 'build' ? 5
+			: q?.energy === 'breakdown' && p?.energy !== 'breakdown' ? 4
+			: p?.energy === 'intro' && q?.energy !== 'intro' ? 3
+			: p?.fill && p.fill !== 'none' && (repeats[i] ?? 1) >= 2 ? 2
+			: next == null ? 1 : 0;
+		return score ? [{ i, score: score + r() * 0.5 }] : [];
 	});
-	return marks.some(Boolean) ? marks : Array(CHAIN_LENGTH).fill(false);
+	const marks = none();
+	scored.sort((a, b) => b.score - a.score).slice(0, rc.most ?? 2).forEach(({ i }) => { marks[i] = true; });
+	return { marks, cut: 'off' };
 }
 
 // Chop END

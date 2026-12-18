@@ -320,14 +320,12 @@ function rolledSong(scale: KeyScale, r: Rng, opts: RollSongOpts): SongPlan {
 	};
 }
 
-// A fill on its bar (item 76, the maintainer's note: "a pattern set with 4 fills in a row"): a
-// part with a fill, laid out ×4, played it every bar. Now each fill plays on the last bar of 4
-// (or of 2) where all its cells end on one, counted from the song's first bar, as Every counts
-// them; the groove plays on under it. Where the cells don't line up, every bar, as before.
-// `FILL_AUDITION.everyBar`: the audition's "before" (scripts/audition-roll-song-3), until the picks
-export const FILL_AUDITION = { everyBar: false };
+// A fill on its bar (item 76, the maintainer's note: "a pattern set with 4 fills in a row"; B of
+// the audition, "its last bar only"): a part with a fill, laid out ×4, played it every bar. Now
+// each fill plays on the last bar of 4 (or of 2) where all its cells end on one, counted from the
+// song's first bar, as Every counts them; the groove plays on under it. Where the cells don't
+// line up, every bar, as before
 export function fillsOnTheirBars(plan: SongPlan): SongPlan {
-	if (FILL_AUDITION.everyBar) return plan;
 	const lastBars: number[][] = plan.parts.map(() => []);
 	let bar = 0;
 	plan.chain.forEach((slot, i) => {

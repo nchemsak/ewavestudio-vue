@@ -9,4 +9,11 @@
 #    pattern A, the rest the chain), then each song cut to its clip: python3 cut.py DIR
 # 4. Every clip rendered by the app: node render.cjs DIR (ONLY=regexp splits it, run side by side)
 # 5. The page: python3 make_page.py DIR PAGE_DIR (index.html, audio/)
+# After the picks, the levels (LEVEL_DB, DRIFT_LEVEL), in a fresh LV_DIR: roll the kept flavours'
+# songs (node roll.cjs LV_DIR/songs SEED <flavour>@1 @2 @3 ..., and a few existing ones @1 @2);
+# each project with its chain off as LV_DIR/base/<id>.json and LV_DIR/clips.json listing them
+# { id, proj: 'base/<id>.json', play: 'pattern', bars: 8, stems: true }; node render.cjs LV_DIR;
+# each zip measured: python3 ../audition-roll-song/measure.py LV_DIR/wav/<id>.zip LV_DIR/levels.json;
+# then python3 levels.py LV_DIR <the new ids>. Trims first, the same seeds rolled again with them
+# in, then Drift's Level.
 echo "Read the steps in this file; they're run one at a time."

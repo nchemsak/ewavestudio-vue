@@ -45,6 +45,9 @@ describe('Bass patterns', () => {
 			}
 			expect(lane.pitches[0]).toBeCloseTo(55);
 		}
+		// every bar, but a rolled song's turn (item 76)
+		expect(bassPatternFrom(BASS_PATTERNS[0].steps, 55).every).toEqual(Array(16).fill('all'));
+		expect(bassPatternFrom([{ note: 0, vel: 1 }, ...Array(14).fill(null), { note: 7, vel: 0.85, every: '4/4' }], 55).every[15]).toBe('4/4');
 		// Squelch has accents, slides and a tie
 		const sq = bassPatternFrom(BASS_PATTERNS.find((p) => p.id === 'squelch')!.steps, 55);
 		expect(sq.accents.some(Boolean) && sq.slides.some(Boolean) && sq.ties.some(Boolean)).toBe(true);

@@ -59,11 +59,9 @@ export const STYLES: readonly Style[] = [
 	] },
 	{ id: 'horror', name: 'Horror', short: 'Horror', flavors: [
 		{ id: 'horror-haunted', name: 'Haunted' },
-		{ id: 'horror-slasher', name: 'Slasher' },
 		{ id: 'horror-dream', name: 'Dream' },
 	] },
 	{ id: 'beach', name: 'Beach', short: 'Beach', flavors: [
-		{ id: 'beach-ska', name: 'Ska' },
 		{ id: 'beach-reggae', name: 'Reggae' },
 		{ id: 'beach-dub', name: 'Dub' },
 	] },
@@ -72,11 +70,9 @@ export const STYLES: readonly Style[] = [
 		{ id: 'game-boss', name: 'Boss' },
 		{ id: 'game-chip', name: 'Chip boss' },
 		{ id: 'game-final', name: 'Final boss' },
-		{ id: 'game-adventure', name: 'Adventure' },
 	] },
 	{ id: 'underwater', name: 'Underwater level', short: 'Underwater', flavors: [
 		{ id: 'underwater-lagoon', name: 'Lagoon' },
-		{ id: 'underwater-coral', name: 'Coral' },
 		{ id: 'underwater-deep', name: 'Deep sea' },
 	] },
 ];

@@ -946,7 +946,7 @@ import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, chopSong
 import { addTap, tapBpm } from '../lib/tapTempo';
 import { padHue, spectrumColour, spectrumHue } from '../lib/padColour';
 import { randomPattern } from '../lib/patterns/random';
-import { drumKind, drumRoles, evolveKey, FILL_AUDITION, INTRO_SLOT, INTRO_SLOT_2, introPart, makeSong, partPlates, placeName, placeSong, remakePart, rollSong, slotParts, songDriftFollow, songNames, songSlot, SONG_SLOTS, type SlotPart, type SongContext, type SongHas } from '../lib/patterns/song';
+import { drumKind, drumRoles, evolveKey, INTRO_SLOT, INTRO_SLOT_2, introPart, makeSong, partPlates, placeName, placeSong, remakePart, rollSong, slotParts, songDriftFollow, songNames, songSlot, SONG_SLOTS, type SlotPart, type SongContext, type SongHas } from '../lib/patterns/song';
 import { ANY_STYLE, loadedRecipes, loadRecipes, styleById } from '../lib/styles/styles';
 import type { StylePart, StyleRecipe } from '../lib/styles/recipes';
 import { evolveSlot } from '../lib/patterns/parts';
@@ -3810,8 +3810,13 @@ function rollSongDice(track = true) {
 		Object.assign(drift, driftPulseOf(patternSlots.value[main], drift.pulseDepth));
 		chain.value = plan.chain;
 		chainRepeats.value = plan.repeats; // a whole song (item 53)
-		// Chop in every cell of a new song (item 75); in a style, the parts it plays in (item 76)
-		chainChop.value = rc?.chop && chop.enabled ? R().styleChopMarks(rc.chop, chop.cut, plan.chain, plan.parts) : emptyChainChop();
+		// Chop in every cell of a new song (item 75); in a style, where it plays: a fill at a turning
+		// point or two, a Cut in the build (item 76, roll.ts's styleChopSong())
+		if (rc?.chop && chop.enabled) {
+			const c = R().styleChopSong(rc.chop, chop.cut, plan.chain, plan.repeats, plan.parts, Math.random);
+			chainChop.value = c.marks;
+			chop.cut = c.cut;
+		} else chainChop.value = emptyChainChop();
 		chainOn.value = true;
 		restartChain(); // from A: on Play, or at the next bar while playing
 		if (drifting) {
@@ -4001,8 +4006,6 @@ provide(SONG_ROLLS, songRolls);
 // The recipes (a chunk of their own) are fetched once a style is picked, or a project in one
 // opens; a die rolled in a style before they arrive waits for them (inStyle)
 watch(songStyle, (id) => { if (id !== ANY_STYLE) loadRecipes(); }, { immediate: true });
-// AUDITION 76 (removed with the picks): ?fill76=every rolls the fills every bar, as before
-if (new URLSearchParams(location.search).get('fill76') === 'every') FILL_AUDITION.everyBar = true;
 const R = () => loadedRecipes()!;
 function inStyle(roll: () => void) {
 	if (songStyle.value === ANY_STYLE || loadedRecipes()) roll();
@@ -4039,8 +4042,9 @@ function rollStyledSong(rc: StyleRecipe) {
 	melodyUi.keyScale = rc.scale;
 	const scale = rc.scale;
 	applyPreset(projectState, R().styleSynthSound(rc.synth, r));
-	// Chop (item 76): the style's, or off (its marks come with the song, rollSongDice)
-	Object.assign(chop, R().styleChop(rc.chop, r));
+	// Chop (item 76): the style's, or off, its knobs as they were (its marks come with the song,
+	// rollSongDice)
+	Object.assign(chop, R().styleChop(rc.chop, r) ?? { enabled: false });
 	applyPattern(projectState, R().styleSynthPattern(rc.synthPattern, scale, r), { min: MIN_PAD_HZ, max: MAX_PAD_HZ });
 	// Bass and the Drums rest in a flavour without them (their sounds stay)
 	if (rc.bass) { applyBassVoice(R().styleBassSound(rc.bass, r)); applyBassSteps(R().styleBassPattern(rc.bass, scale, r)); }

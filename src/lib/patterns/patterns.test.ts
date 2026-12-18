@@ -88,6 +88,18 @@ describe('applyPattern', () => {
 		expect(l.pitches![1]).toBeCloseTo(220, 6);
 	});
 
+	it('sets each step\'s Every: a pattern\'s plays every bar, a rolled turn on its 4th of 4 (item 76)', () => {
+		const st = fresh();
+		const l = lane(st);
+		l.every = Array(l.steps.length).fill('1/2');
+		applyPattern(st, PATTERNS.find(p => p.id === 'bassline')!);
+		expect(l.every).toEqual(Array(l.steps.length).fill('all'));
+		const turn: StepPattern = { id: 'x', label: 'x', description: '', steps: Array.from({ length: 16 }, (_, i) => (i === 0 ? { note: 0, vel: 1, repeats: 1 } : i === 15 ? { note: 7, vel: 0.8, repeats: 1, every: '4/4' as const } : null)) };
+		applyPattern(st, turn);
+		expect(l.every![15]).toBe('4/4');
+		expect(l.every!.slice(0, 15)).toEqual(Array(15).fill('all'));
+	});
+
 	it('follows the key and the pads\' octave, and stays within the pads\' range', () => {
 		const st = fresh();
 		st.synth.tuning.globalOctaveOffset.value = 3; // A6, 1760 Hz: an octave up would leave the range
