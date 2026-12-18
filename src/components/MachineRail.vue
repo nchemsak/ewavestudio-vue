@@ -35,14 +35,14 @@
         <!-- A click on a row (its name or its steps) picks the machine the pads and the Sound section show -->
         <div class="mr-rows" role="list">
             <div class="mr-heads" aria-hidden="true"><span></span><span></span><span></span><span>Level</span><span>Pedals</span><span></span><span></span><span>Steps</span></div>
-            <div v-for="m in rows" :key="m.id" class="mr-row" :data-machine="m.id" :class="{ 'is-chosen': m.id === chosen, 'is-soloed-out': m.soloedOut }" role="listitem"
+            <div v-for="m in rows" :key="m.id" class="mr-row" :style="mock71 === 'c' ? { '--mc': M71_COLOUR[m.id] } : undefined" :data-machine="m.id" :class="{ 'is-chosen': m.id === chosen, 'is-soloed-out': m.soloedOut }" role="listitem"
                 @click="onRowClick(m.id, $event)">
                 <button type="button" class="mr-led" :class="{ lit: !m.muted }" role="switch" :aria-checked="!m.muted"
                     :aria-label="`${m.name} on`" :title="m.muted ? `Unmute ${m.name}` : `Mute ${m.name}`"
                     @click="emit('toggle-mute', m.id)"></button>
                 <button type="button" class="mr-name" :aria-pressed="m.id === chosen ? 'true' : 'false'"
                     :aria-label="`Show ${m.name}`" :title="`Show ${m.name}`"
-                    @click="emit('choose', m.id)">{{ m.name }}</button>
+                    @click="emit('choose', m.id)"><MachinePicture v-if="mock71 === 'c'" :machine="m.id" class="m71-rpic" />{{ m.name }}</button>
                 <!-- Its level as it plays: eight LEDs, the last two amber (meterLeds) -->
                 <LevelMeter class="mr-meter" :read="() => (meter ? meter(m.id) : 0)" :active="active" :label="`${m.name} level meter`" />
                 <!-- Level and Pedals (the plan's item 28): a short title, and while turned the value pops
@@ -186,6 +186,10 @@
 </template>
 
 <script setup lang="ts">
+// Item 71's mockup c (5): the rows bigger, each with its picture and colour
+import { mock71 } from '../lib/mock71';
+import MachinePicture from './MachinePicture.vue';
+const M71_COLOUR: Record<string, string> = { rhythm: '#7cc8ff', bass: '#ffd257', drums: '#ff8f7a', drift: '#6fe0b4' };
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Knob from './Knob.vue';
 import DiceFace from './DiceFace.vue';

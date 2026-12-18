@@ -8,6 +8,23 @@
      Slide and Tie are one or the other. Each click is one undo step, a drag one. -->
 <template>
     <div class="bass-pads">
+        <!-- Item 71's mockup (note 24): pads 1–8 with their rows, then 9–16 with theirs -->
+        <template v-if="mock71 && narrow">
+            <div v-for="half in [0, 1]" :key="half" class="m71-half" :data-half="half">
+                <SynthStepGrid name="bass" :current-step="currentStep" :min-hz="BASS_MIN_HZ * HUE" :max-hz="BASS_MAX_HZ * HUE"
+            :steps="lane.steps" @update:steps="(v: boolean[]) => (lane.steps = v)"
+            :velocities="lane.velocities" @update:velocities="(v: number[]) => (lane.velocities = v)"
+            :pitches="shownPitches" @update:pitches="(v: number[]) => (lane.pitches = v.map((hz) => hz / HUE))"
+            :nearestNote="(hz: number) => nearestNote(hz / HUE)"
+            :waveforms="waves" :ratchets="ones" :repeatNotes="sames" :every="lane.every" :repeatBrush="null" :defaultWave="wave === 'square' ? 'square' : 'sawtooth'"
+            :noiseMask="offs" noiseTint="#fff" noise-mode="static" :noise-alpha="0" :noise-fps="14" :noise-speed="40"
+            :noise-enabled="false" :pepper-alpha="0" :pepper-scale="6" :lfoView="null"
+            @open-pad-settings="(p: any) => emit('open-pad-settings', p)" />
+                <StepStrips class="bp-strips" :rows="STRIPS" :values="{ accents: lane.accents, slides: lane.slides, ties: lane.ties }"
+            :steps="lane.steps" :pitches="lane.pitches" :carried="carried" :cols="8" :from="half * 8" :to="half * 8 + 8" @set="setFlag" />
+            </div>
+        </template>
+        <template v-else>
         <SynthStepGrid name="bass" :current-step="currentStep" :min-hz="BASS_MIN_HZ * HUE" :max-hz="BASS_MAX_HZ * HUE"
             :steps="lane.steps" @update:steps="(v: boolean[]) => (lane.steps = v)"
             :velocities="lane.velocities" @update:velocities="(v: number[]) => (lane.velocities = v)"
@@ -19,11 +36,13 @@
             @open-pad-settings="(p: any) => emit('open-pad-settings', p)" />
         <StepStrips class="bp-strips" :rows="STRIPS" :values="{ accents: lane.accents, slides: lane.slides, ties: lane.ties }"
             :steps="lane.steps" :pitches="lane.pitches" :carried="carried" :cols="narrow ? 8 : 16" @set="setFlag" />
+    </template>
     </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { mock71 } from '../lib/mock71';
 import SynthStepGrid from './SynthStepGrid.vue';
 import StepStrips, { type StripRow } from './StepStrips.vue';
 import { BASS_MAX_HZ, BASS_MIN_HZ, bassPlan, type BassWave } from '../audio/bass';

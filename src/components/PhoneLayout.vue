@@ -48,7 +48,18 @@
 				<span aria-hidden="true">{{ ctx.isPlaying ? 'Stop' : 'Play' }}</span>
 			</button>
 			<!-- The Play view's Simple | Full (usePlayView.ts): Full is the whole synth, remembered -->
-			<div v-if="play" class="pv-view" role="radiogroup" aria-label="View">
+			<!-- Item 71's mockups (9): a and c, Full only in the ☰ menu; b, behind a gear -->
+			<div v-if="play && mock71 === 'b'" class="m71-gear-wrap">
+				<button type="button" class="pl-icon m71-gear" aria-label="Settings" :aria-expanded="m71Gear" @click="m71Gear = !m71Gear">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8Zm8.4 4.6v-2.4l-2.3-.5a6.6 6.6 0 0 0-.7-1.6l1.3-2l-1.7-1.7l-2 1.3a6.6 6.6 0 0 0-1.6-.7L13.2 3h-2.4l-.5 2.3a6.6 6.6 0 0 0-1.6.7l-2-1.3L5 6.4l1.3 2a6.6 6.6 0 0 0-.7 1.6l-2.3.5v2.4l2.3.5c.2.6.4 1.1.7 1.6l-1.3 2L6.7 19l2-1.3c.5.3 1 .5 1.6.7l.5 2.3h2.4l.5-2.3c.6-.2 1.1-.4 1.6-.7l2 1.3l1.7-1.7l-1.3-2c.3-.5.5-1 .7-1.6Z" /></svg>
+				</button>
+				<div v-if="m71Gear" class="m71-gear-pop" role="menu">
+					<button type="button" role="menuitem" @click="m71Gear = false; ctx.setView('full')">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12H3Zm2 2v8h14V6ZM8 18h8v2H8Z" /></svg>
+						<span><b>Full view</b><small>the whole synth</small></span></button>
+				</div>
+			</div>
+			<div v-if="play && !mock71" class="pv-view" role="radiogroup" aria-label="View">
 				<button type="button" role="radio" aria-checked="true" class="on" title="Simple: the pads, the instruments and the song">Simple</button>
 				<button type="button" role="radio" aria-checked="false" title="Full: the whole synth" @click="ctx.setView('full')">Full</button>
 			</div>
@@ -463,10 +474,13 @@
 </template>
 
 <script setup lang="ts">
+import { mock71 } from '../lib/mock71';
 import DiceFace from './DiceFace.vue';
 import StylePicker from './StylePicker.vue';
 import { styleById } from '../lib/styles/styles';
 import { ref, computed, provide, watch, onMounted, onBeforeUnmount, useSlots } from 'vue';
+// Item 71's mockup b: the gear's pop-up
+const m71Gear = ref(false);
 import Knob from './Knob.vue';
 import DriftPhonePads from './DriftPhonePads.vue';
 import DriftXYPad from './DriftXYPad.vue';

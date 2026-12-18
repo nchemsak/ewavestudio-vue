@@ -245,6 +245,7 @@
 				<!-- The Play view's (item 51, part 2): the four pedals in the Full view's shape, at most
 					 220 × 340, a row in the middle (two by two upright); REV left to the Full view -->
 				<div class="fx-pair pedalboard pl-fx" :class="{ 'pv-page pv-fx': playActive }">
+					<p v-if="mock71 === 'c' && m71AllOff && playActive" class="m71-fxhint m71-fxhint-pv">Every pedal is off · step on one ↓</p>
 					<DelayEffect :showToggle="false" :audioCtx="audioCtx" v-model:enabled="delayEnabled"
 						:tempo="tempo" v-model:division="delayDivision" v-model:delayTime="delayTime"
 						v-model:delayFeedback="delayFeedback"
@@ -322,7 +323,10 @@
 					<template v-if="!phoneActive" #tools-right>
 						<!-- Simple | Full (the plan's item 51): the Play view, or this; not on a phone,
 							 which has phone mode (File → Phone view), nor in a window too small for it -->
-						<div v-if="viewOffered" class="pt-seg pt-seg-sm view-switch" role="radiogroup" aria-label="View">
+						<!-- Item 71's mockup c (9): from the Full view, Simple a key with a picture -->
+						<button v-if="viewOffered && mock71 === 'c'" type="button" class="hw-cap m71-simple" title="Simple: the pads, the instruments and the song, made for a finger"
+							@click="chooseView('simple')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4Zm9 0h7v7h-7ZM4 13h7v7H4Zm9 0h7v7h-7Z" /></svg>Simple view</button>
+						<div v-else-if="viewOffered" class="pt-seg pt-seg-sm view-switch" role="radiogroup" aria-label="View">
 							<button type="button" role="radio" class="pt-seg-btn hw-led-top" aria-checked="false"
 								title="Simple: the pads, the instruments and the song, made for a finger" @click="chooseView('simple')">Simple</button>
 							<button type="button" role="radio" class="pt-seg-btn hw-led-top is-active" aria-checked="true"
@@ -378,6 +382,13 @@
 			<!-- Transport: Volume, Tempo, Swing, then Sounds and Patterns side by side, then Play (under 1200 px) -->
 			<section class="pt-card transport-card ds-transport">
 				<div class="transport-row">
+					<!-- Item 71's mockup c: Play a place of its own, first in the transport card -->
+					<button v-if="mock71 === 'c'" type="button" class="m71-play" :class="{ playing: isPlaying }" data-keeps-pad-settings data-keeps-brush
+						:aria-label="isPlaying ? 'Stop' : 'Play'" :aria-pressed="isPlaying" @click="onPlayClick">
+						<i class="m71-play-led" :class="{ beat: isPlaying && currentStep % 4 === 0 }"></i>
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path v-if="!isPlaying" d="M8.5 5.5v13l10.5-6.5z" /><rect v-else x="6.5" y="6.5" width="11" height="11" rx="2" /></svg>
+						<span>{{ isPlaying ? 'STOP' : 'PLAY' }}</span>
+					</button>
 					<div class="transport-knobs">
 						<!-- Volume -->
 						<div class="position-relative text-center knob-wrap">
@@ -442,13 +453,20 @@
 			</section>
 
 			<!-- Step Sequencer -->
-			<section class="pt-card step-card ds-steps" v-if="synthInstrument">
+			<section class="pt-card step-card ds-steps" v-if="synthInstrument" :style="mock71 === 'b' ? m71Colour : undefined" :data-m71="mock71 === 'b' ? machine : undefined">
 				<div class="pt-subheader step-sequencer-subheader">
 					<div class="channel-caption d-flex align-items-center gap-2">
 						<div class="mute-dot" :class="{ muted: machineMuted }"
 							@click="onRailMute(machine)" role="button"
 							:title="machineMuted ? 'Muted' : 'Playing'"></div>
-						<h2 class="pt-title">Step Sequencer<span class="ds-which"> · {{ machineName }}</span></h2>
+						<div v-if="mock71 === 'a'" class="pt-seg pt-seg-sm m71-tabs" role="radiogroup" aria-label="Instrument">
+							<button v-for="m in M71_MACHINES" :key="m.id" type="button" role="radio" class="pt-seg-btn hw-led-top"
+								:class="{ 'is-active': machine === m.id }" :aria-checked="machine === m.id" :style="{ '--mc': M71_COLOUR[m.id] }"
+								@click="machine = m.id">{{ m.name }}</button>
+						</div>
+						<h2 v-else-if="mock71 === 'b'" class="pt-title m71-head" :style="m71Colour">
+							<MachinePicture :machine="machine" class="m71-pic" /><b>{{ machineName }}</b></h2>
+						<h2 v-else class="pt-title" :class="{ 'm71-title': mock71 }">Step Sequencer<span class="ds-which"> · {{ machineName }}</span></h2>
 						<!-- The machine's Pattern presets (item 50): a stepper and its dice -->
 						<PresetStepper :key="`pattern-${machine}`" class="head-presets" kind="pattern" :machine="machineName"
 							:presets="patternPresets.presets" :active="patternPresets.active" :rolled="isRolled(`pattern:${machine}`)"
@@ -507,6 +525,24 @@
 					<BassPads v-else-if="bassChosen" :lane="bassLane" :wave="bass.wave.value" :current-step="currentStep" :narrow="narrowPads"
 						:nearestNote="nearestNote"
 						@open-pad-settings="({ index, anchorRect }) => openBassPad(index, anchorRect)" />
+					<!-- Item 71's mockup (note 24): on a narrow Full view, pads 1–8 with their rows, then 9–16 with theirs -->
+					<template v-else-if="mock71 && narrowPads">
+						<div v-for="half in [0, 1]" :key="half" class="m71-half" :data-half="half">
+						<SynthStepGrid :name="synthInstrument.name" :current-step="currentStep" :min-hz="MIN_PAD_HZ"
+						:max-hz="MAX_PAD_HZ" v-model:steps="synthInstrument.steps"
+						v-model:velocities="synthInstrument.velocities" v-model:pitches="synthInstrument.pitches"
+						:nearestNote="nearestNote"
+						:waveforms="(synthInstrument as any).waveforms" v-model:ratchets="synthInstrument.ratchets"
+						:repeatNotes="synthInstrument.repeatNotes" :every="synthInstrument.every" :repeatBrush="repeatBrush"
+						:defaultWave="selectedWaveform" :noiseMask="noiseMask"
+						:noiseTint="noiseHexFromMorph(noiseColor)" noise-mode="static" :noise-alpha="0.32"
+						:noise-fps="14" :noise-speed="40" :noise-enabled="noiseEnabled" :pepper-alpha="0.2"
+						:pepper-scale="6" :lfoView="lfoView" @open-pad-settings="({ name, index, anchorRect }) =>
+							openPadSettings(name, index, { currentTarget: { getBoundingClientRect: () => anchorRect } } as any)" />
+						<StepStrips :rows="SYNTH_STRIPS" :values="synthStripValues" :steps="synthInstrument.steps" :pitches="synthInstrument.pitches"
+						:noiseOn="noiseEnabled" :noiseTint="noiseHexFromMorph(noiseColor)" :cols="8" :from="half * 8" :to="half * 8 + 8" class="synth-strips" @set="setSynthStrip" />
+						</div>
+					</template>
 					<template v-else>
 					<SynthStepGrid :name="synthInstrument.name" :current-step="currentStep" :min-hz="MIN_PAD_HZ"
 						:max-hz="MAX_PAD_HZ" v-model:steps="synthInstrument.steps"
@@ -530,16 +566,19 @@
 			<!-- Tabs (under 1200 px): which of Sound, Effects and Compose shows -->
 			<div class="ds-tabs" role="tablist" aria-label="Panels" @keydown="onTabKeydown">
 				<button v-for="t in PANEL_TABS" :key="t.id" :id="`tab-${t.id}`" type="button" role="tab" class="ds-tab"
-					:class="{ on: activeTab === t.id }" :aria-selected="activeTab === t.id"
+					:class="{ on: activeTab === t.id, 'm71-tab': mock71, 'hw-led-top': mock71 === 'a', 'hw-led-left': mock71 === 'b' }" :aria-selected="activeTab === t.id"
 					:aria-controls="t.panel" :tabindex="activeTab === t.id ? 0 : -1" @click="activeTab = t.id">
+					<svg v-if="mock71 === 'b'" class="m71-tabicon" viewBox="0 0 24 24" aria-hidden="true"><path :d="M71_TAB_ICONS[t.id]" /></svg>
 					{{ t.label }}
 				</button>
 			</div>
 
 			<!-- Sound: three rows, each filled edge to edge -->
-			<section id="sound-panel" class="ds-section ds-sound" aria-labelledby="sound-title" :data-bass="bassChosen ? '' : undefined" :data-drums="drumsChosen ? '' : undefined" :data-drift="driftChosen ? '' : undefined">
+			<section id="sound-panel" :style="mock71 === 'b' ? m71Colour : undefined" :data-m71="mock71 === 'b' ? machine : undefined" class="ds-section ds-sound" aria-labelledby="sound-title" :data-bass="bassChosen ? '' : undefined" :data-drums="drumsChosen ? '' : undefined" :data-drift="driftChosen ? '' : undefined">
 				<div class="ds-sound-head">
-					<h2 id="sound-title" class="ds-section-title">Sound<span class="ds-which"> · {{ machineName }}</span></h2>
+					<h2 v-if="mock71 === 'b'" id="sound-title" class="ds-section-title m71-shead" :style="m71Colour">
+						<MachinePicture :machine="machine" class="m71-pic" /><b>{{ machineName }}</b> Sound</h2>
+					<h2 v-else id="sound-title" class="ds-section-title">Sound<span class="ds-which"> · {{ machineName }}</span></h2>
 					<!-- The machine's Sound presets (item 50): a stepper and its dice -->
 					<PresetStepper :key="`sound-${machine}`" class="head-presets" kind="sound" :machine="machineName"
 						:presets="soundPresets.presets" :active="soundPresets.active" :rolled="isRolled(`sound:${machine}`)"
@@ -704,6 +743,7 @@
 						<SectionWrap id="fx" title="Effects" v-model="collapsibleState['fx']">
 							<!-- The master switch (the plan's item 68): the whole song, after the pedals -->
 							<template #tools>
+								<span v-if="mock71 === 'c' && m71AllOff" class="m71-fxhint">Pedals off · step on one ↓</span>
 								<PillSwitch v-model="masterEnabled" label="MASTER" name="Master"
 									tip="The whole song mastered: a low cut, gentle glue, a touch of air, and as loud as released music" />
 							</template>
@@ -868,6 +908,9 @@ import { useMidiLearn } from '../composables/useMidiLearn';
 import { storageKey } from "../lib/storage/namespace";
 import { count, countReturn } from '../lib/analytics';
 import ProjectControls from './ProjectControls.vue';
+// Item 71's mockups (no PR)
+import { mock71 } from '../lib/mock71';
+import MachinePicture from './MachinePicture.vue';
 import {
 	buildSnapshot,
 	applySnapshot,
@@ -1027,6 +1070,17 @@ const machineMuted = computed(() => (driftChosen.value ? drift.muted : drumsChos
 // The machines' names on screen: the Rhythm machine reads "Synth" since PR 136 (the plan's item
 // 18; its saved and code name stays `rhythm`)
 const machineName = computed(() => ({ rhythm: 'Synth', bass: 'Bass', drums: 'Drums', drift: 'Drift' })[machine.value]);
+// Item 71's mockups: the instruments as places (each in its colour, as the Simple view's), and the pedals' hint
+const M71_MACHINES = [{ id: 'rhythm', name: 'Synth' }, { id: 'bass', name: 'Bass' }, { id: 'drums', name: 'Drums' }, { id: 'drift', name: 'Drift' }] as const;
+const M71_COLOUR: Record<string, string> = { rhythm: '#7cc8ff', bass: '#ffd257', drums: '#ff8f7a', drift: '#6fe0b4' };
+const m71Colour = computed(() => ({ '--mc': M71_COLOUR[machine.value] }));
+// The tabs' pictures (mockup b): a knob, a pedal, two notes
+const M71_TAB_ICONS: Record<string, string> = {
+	sound: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17Zm0 2.4a6.1 6.1 0 1 1 0 12.2a6.1 6.1 0 1 1 0-12.2ZM11 6.5h2v6h-2Z',
+	fx: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm1 2.2v6h10v-6Zm2.2 1.6a1.4 1.4 0 1 1 0 2.8a1.4 1.4 0 1 1 0-2.8Zm5.6 0a1.4 1.4 0 1 1 0 2.8a1.4 1.4 0 1 1 0-2.8ZM7 15v4h10v-4Z',
+	compose: 'M9 4.5l10-2v12.6a2.6 2.6 0 1 1-1.8-2.5V6.3l-6.4 1.3v9.5a2.6 2.6 0 1 1-1.8-2.5Z',
+};
+const m71AllOff = computed(() => !delayEnabled.value && !driveEnabled.value && !reverbEnabled.value && !tapeEnabled.value);
 // The rail's mixer (PR 116): how much of Rhythm goes through the pedals (Bass's is bassLane.pedals)
 const rhythmPedals = ref(1);
 // FX and Solo per machine (the plan's item 12, src/lib/machines/mix.ts): the rail's two caps on

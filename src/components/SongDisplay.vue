@@ -12,7 +12,37 @@
      cell a part as long as its bars, in its pattern's colour, the one playing lit and a mark
      where the song is. -->
 <template>
-    <div class="sd" role="group" aria-label="Where the song is">
+    <!-- Item 71's mockups (3): a, three columns; b, two, the key on the headings' line; c, the
+         headings printed on the panel over the window -->
+    <div v-if="mock71" class="sd71" :class="`sd71-${mock71}`" role="group" aria-label="Where the song is">
+        <div v-if="mock71 === 'c'" class="sd71-legend" aria-hidden="true"><span>Bar</span><span>Time</span><span>Key</span></div>
+        <div class="sd sd71-lcd">
+            <div v-if="mock71 === 'b'" class="sd71-heads"><span class="sd-k">Bar</span><span class="sd-k">Time</span><span class="sd-k sd71-keyhead">{{ keyText }}</span></div>
+            <div class="sd71-cols">
+                <div class="sd71-col">
+                    <span v-if="mock71 === 'a'" class="sd-k">Bar</span>
+                    <b class="sd71-v">{{ barText }}</b>
+                    <span class="sd-of" :class="{ off: !songOn }">of {{ songOn ? songBars : 0 }}</span>
+                </div>
+                <div class="sd71-col">
+                    <span v-if="mock71 === 'a'" class="sd-k">Time</span>
+                    <b class="sd71-v">{{ clock(elapsed) }}</b>
+                    <span class="sd-of" :class="{ off: !songOn }">of {{ clock(songSeconds) }}</span>
+                </div>
+                <div v-if="mock71 !== 'b'" class="sd71-col sd71-keycol">
+                    <span v-if="mock71 === 'a'" class="sd-k">Key</span>
+                    <b class="sd71-v sd71-key">{{ keyText }}</b>
+                    <span class="sd-of off">·</span>
+                </div>
+            </div>
+            <div v-if="songOn" class="sd-strip" aria-hidden="true">
+                <i v-for="p in strip" :key="p.cell" :class="{ now: p.cell === chainCell }"
+                    :style="[slotColour(p.slot), { left: `${p.from * 100}%`, width: `calc(${p.bars * 100}% - 2px)` }]"></i>
+                <b v-if="songBar >= 0" class="sd-head" :style="{ left: `${headAt * 100}%` }"></b>
+            </div>
+        </div>
+    </div>
+    <div v-else class="sd" role="group" aria-label="Where the song is">
         <div class="sd-bar">
             <span class="sd-k">Bar</span>
             <b class="sd-bar-num">{{ barText }}</b>
@@ -40,6 +70,7 @@
 import { computed, ref, watch } from 'vue';
 import { clockText, songSeconds as songLength } from '../lib/patterns/songClock';
 import { slotColour, type Chain } from '../lib/patterns/slots';
+import { mock71 } from '../lib/mock71';
 
 const props = defineProps<{
     playing: boolean;
@@ -235,5 +266,87 @@ const clock = clockText;
     margin-left: -1px;
     border-radius: 1px;
     background: #fff;
+}
+
+/* Item 71's mockups (3) */
+.sd71 {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    max-width: 430px;
+}
+
+.sd71 .sd71-lcd {
+    flex-direction: column;
+    gap: 4px;
+    max-width: none;
+    padding: 9px 14px 11px;
+}
+
+.sd71-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px;
+}
+
+.sd71-b .sd71-cols,
+.sd71-b .sd71-heads {
+    grid-template-columns: 1fr 1.3fr auto;
+}
+
+.sd71-b .sd71-cols {
+    grid-template-columns: 1fr 1.3fr;
+}
+
+.sd71-heads {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr auto;
+    gap: 14px;
+}
+
+.sd71-keyhead {
+    font-size: 10px;
+    opacity: .85;
+}
+
+.sd71-col {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.sd71-v {
+    font-size: 26px;
+    line-height: 1;
+    letter-spacing: .04em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.sd71-key {
+    font-size: 22px;
+}
+
+.sd71 .sd-of {
+    margin-top: 0;
+}
+
+/* c: the headings printed on the panel, over the window */
+.sd71-legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px;
+    padding: 0 14px;
+    font: 700 10px Cousine, ui-monospace, monospace;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--pt-text, #fff);
+    opacity: .75;
+}
+
+@media (max-width: 1199.98px) {
+    .sd71 { max-width: none; }
 }
 </style>

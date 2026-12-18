@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Full view, round 2: pick a way for each part</title>
+<meta name="claude:search" content="Mockups for a music app's full layout: the Play key easier to find, the four instruments as places, the song display, a steady header, pedal footswitches that say ON or BYPASS, the Simple and Full views, pad menus on hover, tabs that look like hardware switches, a tablet's top section and a phone's pads. Two or three ways each, photographed at five screen widths and as colour-blind eyes see them, to pick one way for each part.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL@0,400..800,1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#170b2a;--band:#241142;--card:#1e0f36;--ink:#f1ebff;--muted:#b9acd6;--line:#3a2560;--acc:#7dffb0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Recursive,system-ui,sans-serif;font-variation-settings:"CASL" 1;overflow-x:clip}
+img{display:block;max-width:100%;height:auto;border-radius:8px}
+header{background:var(--band);padding:40px 0 28px;border-bottom:1px solid var(--line)}
+.w{max-width:1240px;margin:0 auto;padding:0 16px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px;font-weight:800}
+h2{font-size:30px;line-height:1.1;margin:0 0 10px;font-weight:800}
+h3{font-size:20px;margin:26px 0 8px;font-weight:800}
+p{max-width:72ch;margin:0 0 10px}
+.lead{font-size:18px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:15px}
+nav a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+section{padding:40px 0;border-bottom:1px solid var(--line)}
+.tag{color:var(--acc);font-weight:800}
+.ways{margin:12px 0 18px;padding-left:1.2em;max-width:76ch}
+.ways li{margin-bottom:6px}
+.g{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));align-items:start}
+.g2{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));align-items:start}
+.g4{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));align-items:start}
+.col{display:grid;gap:14px}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+figcaption{font-size:14px;color:var(--muted);margin-top:8px}
+figcaption b{color:var(--ink)}
+.stack{display:grid;gap:6px}
+.note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:16px 0;max-width:840px}
+.note p:last-child{margin:0}
+.pick{background:var(--band);padding:36px 0 56px}
+.pick ol{padding-left:1.3em;max-width:76ch}
+.pick li{margin-bottom:10px}
+small{color:var(--muted)}
+</style>
+</head>
+<body>
+<header><div class="w">
+<h1>The Full view, round 2: pick a way for each part</h1>
+<p class="lead">Item 71 has ten parts. Each has two or three ways, A, B and C. Pick one way for each part: they don't have to come from the same letter.</p>
+<p>Every photo comes in three looks: look A has way A of every part, look B has way B, look C has way C. Where a part has only two ways, look C repeats way A. Today's app is shown first each time, so you can compare.</p>
+<small>Photos of the app with a rolled song, at 2× zoom. Only the look is built: every control still does what it does today, and nothing is saved.</small>
+<nav>
+<a href="#glance">At a glance</a><a href="#play">1 · Play</a><a href="#places">2 · Instruments</a><a href="#display">3 · Display</a><a href="#header">4 · Header</a><a href="#pedals">5 · Pedals</a><a href="#views">6 · Simple | Full</a><a href="#dots">7 · Pad ⋮</a><a href="#tabs">8 · Tabs</a><a href="#tablet">9 · 1024 px</a><a href="#narrow">10 · Narrow pads</a><a href="#cb">Colour blindness</a><a href="#pick">What I need</a>
+</nav>
+</div></header>
+
+<main>
+<section id="glance"><div class="w">
+<h2>At a glance, at 1600 px</h2>
+<p>The top of the page in each look: the transport, the rail and the Step Sequencer.</p>
+<div class="col">
+<figure><img src="img/now-top-1600.webp" alt="Today's top of the page at 1600 px" loading="lazy"><figcaption><b>Today.</b></figcaption></figure>
+<figure><img src="img/a-top-1600.webp" alt="Look A at 1600 px: a bigger Play key, tabs over the pads, a three-column display" loading="lazy"><figcaption><b>Look A.</b> Play bigger; tabs over the pads; the display in three columns.</figcaption></figure>
+<figure><img src="img/b-top-1600.webp" alt="Look B at 1600 px: Play glowing green, SYNTH named big in blue over the pads" loading="lazy"><figcaption><b>Look B.</b> Play glowing; the instrument named big in its colour; the key on the display's headings line.</figcaption></figure>
+<figure><img src="img/c-top-1600.webp" alt="Look C at 1600 px: a big square Play key first in the transport, pictures in the rail's rows" loading="lazy"><figcaption><b>Look C.</b> Play a big key of its own, top left; the rail's rows bigger, with pictures; the display's headings printed over it.</figcaption></figure>
+</div>
+</div></section>
+
+<section id="play"><div class="w">
+<h2>1 · Play easy to find</h2>
+<ul class="ways">
+<li><span class="tag">A, bigger:</span> a taller key in a lighter rubber than its neighbours, ▶ PLAY in white, bigger letters.</li>
+<li><span class="tag">B, a glow:</span> the same size, lit in the green of its own LED. Not the pink accent: pink is for what makes something (Roll a song, Generate).</li>
+<li><span class="tag">C, a place of its own:</span> a big square key first in the top-left card, where the eye starts. REC and Roll a song stay in the rail, Roll a song taking the room.</li>
+</ul>
+<h3>Stopped, at 1600 px</h3>
+<div class="g2">
+<figure><img src="img/now-rail-1600.webp" alt="Today's rail with Play at its bottom right" loading="lazy"><figcaption><b>Today:</b> Play at the rail's bottom right, grey letters.</figcaption></figure>
+<figure><img src="img/a-rail-1600.webp" alt="Look A's rail with a taller, lighter Play key" loading="lazy"><figcaption><b>A:</b> taller and lighter.</figcaption></figure>
+<figure><img src="img/b-rail-1600.webp" alt="Look B's rail with Play ringed and lit in green" loading="lazy"><figcaption><b>B:</b> lit in green.</figcaption></figure>
+<figure><img src="img/c-transport-1600.webp" alt="Look C's transport card with a big square Play key at its left" loading="lazy"><figcaption><b>C:</b> first in the transport card.</figcaption></figure>
+</div>
+<h3>Playing, at 1600 px</h3>
+<div class="col">
+<figure><img src="img/a-playing-1600.webp" alt="Look A while playing: the key down, reading STOP" loading="lazy"><figcaption><b>A</b> while playing: down, STOP.</figcaption></figure>
+<figure><img src="img/b-playing-1600.webp" alt="Look B while playing: the key down and lit brighter" loading="lazy"><figcaption><b>B</b> while playing: down, lit brighter.</figcaption></figure>
+<figure><img src="img/c-playing-1600.webp" alt="Look C while playing: the square key down, STOP" loading="lazy"><figcaption><b>C</b> while playing.</figcaption></figure>
+</div>
+<h3>At 1024 px (Play in the transport card)</h3>
+<div class="g2">
+<figure><img src="img/now-transport-1024.webp" alt="Today's transport card at 1024 px" loading="lazy"><figcaption><b>Today.</b></figcaption></figure>
+<figure><img src="img/a-transport-1024.webp" alt="Look A's transport card at 1024 px" loading="lazy"><figcaption><b>A.</b></figcaption></figure>
+<figure><img src="img/b-transport-1024.webp" alt="Look B's transport card at 1024 px" loading="lazy"><figcaption><b>B.</b></figcaption></figure>
+<figure><img src="img/c-transport-1024.webp" alt="Look C's transport card at 1024 px" loading="lazy"><figcaption><b>C.</b></figcaption></figure>
+</div>
+</div></section>
+
+<section id="places"><div class="w">
+<h2>2 · The instruments as places</h2>
+<p>Each instrument in its colour where it's named, as in the Simple view: Synth blue, Bass yellow, Drums salmon, Drift mint. The rail's rows still pick the instrument in every look.</p>
+<ul class="ways">
+<li><span class="tag">A, tabs:</span> four keys over the pads, SYNTH · BASS · DRUMS · DRIFT, the one shown down and lit, each with a line in its colour.</li>
+<li><span class="tag">B, a heading:</span> the one shown named big in its colour, with its picture, over the pads and over Sound, and a line of its colour along the top of both.</li>
+<li><span class="tag">C, the rail's rows bigger:</span> each row with its picture, the one shown filled with its colour.</li>
+</ul>
+<div class="col">
+<figure><img src="img/now-steps-Drums-1600.webp" alt="Today's Step Sequencer header: Step Sequencer · Drums" loading="lazy"><figcaption><b>Today:</b> "Step Sequencer · Drums".</figcaption></figure>
+<figure><img src="img/a-steps-Drums-1600.webp" alt="Look A: tabs Synth, Bass, Drums, Drift over the pads, Drums lit" loading="lazy"><figcaption><b>A:</b> tabs.</figcaption></figure>
+<figure><img src="img/b-steps-Drums-1600.webp" alt="Look B: DRUMS named big in salmon with a drum kit picture" loading="lazy"><figcaption><b>B:</b> a heading in its colour.</figcaption></figure>
+</div>
+<h3>B over Sound too</h3>
+<div class="g2">
+<figure><img src="img/b-shead-Synth.webp" alt="Look B: SYNTH SOUND heading in blue" loading="lazy"><figcaption><b>B:</b> Synth's Sound.</figcaption></figure>
+<figure><img src="img/b-shead-Bass.webp" alt="Look B: BASS SOUND heading in yellow" loading="lazy"><figcaption><b>B:</b> Bass's Sound.</figcaption></figure>
+</div>
+<h3>C, the rail</h3>
+<div class="g2">
+<figure><img src="img/now-rail-1600.webp" alt="Today's rail rows" loading="lazy"><figcaption><b>Today.</b></figcaption></figure>
+<figure><img src="img/c-rail-1600.webp" alt="Look C's rail rows with pictures, Synth's row filled blue" loading="lazy"><figcaption><b>C:</b> pictures, the row shown in its colour.</figcaption></figure>
+</div>
+</div></section>
+
+<section id="display"><div class="w">
+<h2>3 · The display balanced</h2>
+<p>Today BAR, TIME and the key sit at three heights, with a gap in the middle.</p>
+<ul class="ways">
+<li><span class="tag">A:</span> three columns, BAR · TIME · KEY, the headings on one line and the values on one line.</li>
+<li><span class="tag">B:</span> two columns, BAR and TIME, the key small at the right end of the headings' line.</li>
+<li><span class="tag">C:</span> as A, the headings printed on the panel over the window, as on hardware.</li>
+</ul>
+<div class="g2">
+<figure><img src="img/now-display-1600.webp" alt="Today's display" loading="lazy"><figcaption><b>Today</b>, 1600 px.</figcaption></figure>
+<figure><img src="img/a-display-1600.webp" alt="Look A's display: BAR, TIME and KEY in three columns" loading="lazy"><figcaption><b>A</b>, 1600 px.</figcaption></figure>
+<figure><img src="img/b-display-1600.webp" alt="Look B's display: BAR and TIME, the key on the headings line" loading="lazy"><figcaption><b>B</b>, 1600 px.</figcaption></figure>
+<figure><img src="img/c-display-1600.webp" alt="Look C's display: the headings printed above the window" loading="lazy"><figcaption><b>C</b>, 1600 px.</figcaption></figure>
+<figure><img src="img/now-display-1024.webp" alt="Today's display at 1024 px" loading="lazy"><figcaption><b>Today</b>, 1024 px.</figcaption></figure>
+<figure><img src="img/a-display-1024.webp" alt="Look A's display at 1024 px" loading="lazy"><figcaption><b>A</b>, 1024 px.</figcaption></figure>
+<figure><img src="img/b-display-1024.webp" alt="Look B's display at 1024 px" loading="lazy"><figcaption><b>B</b>, 1024 px (on top of the card: part 9).</figcaption></figure>
+<figure><img src="img/c-display-1024.webp" alt="Look C's display at 1024 px" loading="lazy"><figcaption><b>C</b>, 1024 px.</figcaption></figure>
+</div>
+</div></section>
+
+<section id="header"><div class="w">
+<h2>4 · The Step Sequencer's header steady</h2>
+<p>Today, Bass's shorter name moves the presets a little, and Drums adds Ghost after Repeats. Below, each look's four headers, one over the other, so you can see what stays put.</p>
+<ul class="ways">
+<li><span class="tag">A (and look C):</span> the name's room fixed, so the presets never move. Repeats, which the Synth and Drums share, right after the presets. An instrument's own control (Drums' Ghost) by Reset.</li>
+<li><span class="tag">B:</span> the other way round: Repeats by Reset, the instrument's own right after the presets.</li>
+</ul>
+<p><small>The photos also show each look's way of part 2 (tabs in A, the heading in B). The two parts are picked apart.</small></p>
+<div class="col">
+<figure><div class="stack"><img src="img/now-head-1600.webp" alt="Today's four headers stacked: Synth, Bass, Drums, Drift" loading="lazy"></div><figcaption><b>Today:</b> Synth, Bass, Drums, Drift.</figcaption></figure>
+<figure><div class="stack"><img src="img/a-head-1600.webp" alt="Look A's four headers stacked" loading="lazy"></div><figcaption><b>A:</b> Ghost by Reset.</figcaption></figure>
+<figure><div class="stack"><img src="img/b-head-1600.webp" alt="Look B's four headers stacked" loading="lazy"></div><figcaption><b>B:</b> Repeats by Reset, Ghost after the presets.</figcaption></figure>
+<figure><div class="stack"><img src="img/c-head-1600.webp" alt="Look C's four headers stacked" loading="lazy"></div><figcaption><b>C</b> (way A, with today's title).</figcaption></figure>
+<figure><div class="stack"><img src="img/a-head-1024.webp" alt="Look A's four headers at 1024 px" loading="lazy"></div><figcaption><b>A</b> at 1024 px.</figcaption></figure>
+<figure><div class="stack"><img src="img/b-head-1024.webp" alt="Look B's four headers at 1024 px" loading="lazy"></div><figcaption><b>B</b> at 1024 px.</figcaption></figure>
+</div>
+</div></section>
+
+<section id="pedals"><div class="w">
+<h2>5 · The footswitches say what they do</h2>
+<p>No redesign: only words. In the photos the delay and the reverb are on.</p>
+<ul class="ways">
+<li><span class="tag">A, printed:</span> "ON / OFF" printed by each treadle, as on a real pedal (under it on the Full view, where there's no room over it; over it in the Simple view).</li>
+<li><span class="tag">B, on the treadle:</span> the treadle says BYPASS while the pedal is off and ON, lit red, while it's on.</li>
+<li><span class="tag">C, a hint:</span> while every pedal is off, a line says "Pedals off · step on one ↓". It goes once one is on.</li>
+</ul>
+<div class="g2">
+<figure><img src="img/now-fx-on.webp" alt="Today's Effects card, delay and reverb on" loading="lazy"><figcaption><b>Today.</b></figcaption></figure>
+<figure><img src="img/a-fx-on.webp" alt="Look A's Effects card: ON / OFF printed under each treadle" loading="lazy"><figcaption><b>A:</b> printed under each treadle.</figcaption></figure>
+<figure><img src="img/b-fx-on.webp" alt="Look B's Effects card: ON and BYPASS on the treadles" loading="lazy"><figcaption><b>B:</b> ON or BYPASS on the treadle.</figcaption></figure>
+<figure><img src="img/c-fx-off.webp" alt="Look C's Effects card with every pedal off and the hint by its title" loading="lazy"><figcaption><b>C:</b> every pedal off, the hint by the title.</figcaption></figure>
+</div>
+<h3>The Simple view's FX page</h3>
+<div class="g2">
+<figure><img src="img/a-simple-fx-on.webp" alt="Look A's Simple view FX page with ON / OFF over each treadle" loading="lazy"><figcaption><b>A.</b></figcaption></figure>
+<figure><img src="img/b-simple-fx-on.webp" alt="Look B's Simple view FX page with ON and BYPASS on the treadles" loading="lazy"><figcaption><b>B.</b></figcaption></figure>
+<figure><img src="img/c-simple-fx-off.webp" alt="Look C's Simple view FX page, every pedal off, the hint over the pedals" loading="lazy"><figcaption><b>C</b>, every pedal off.</figcaption></figure>
+</div>
+</div></section>
+
+<section id="views"><div class="w">
+<h2>6 · Simple | Full, one way easy</h2>
+<p>A child on a tablet shouldn't leave the Simple view by a stray tap, and on a computer Simple must stay in sight. Back to Simple is one tap in all three.</p>
+<ul class="ways">
+<li><span class="tag">A:</span> the Simple view's top bar loses Simple | Full. Full view stays a tile in its ☰ menu (it is one already). The Full view keeps Simple | Full as it is.</li>
+<li><span class="tag">B:</span> a gear at the right of the Simple view's top bar, with Full view in it.</li>
+<li><span class="tag">C:</span> as A, and in the Full view "Simple view" is one key with a picture instead of the switch.</li>
+</ul>
+<h3>The Simple view's top bar</h3>
+<div class="col">
+<figure><img src="img/now-simple-bar.webp" alt="Today's Simple view top bar with Simple and Full at the right" loading="lazy"><figcaption><b>Today:</b> Simple | Full by Undo.</figcaption></figure>
+<figure><img src="img/a-simple-bar.webp" alt="Look A's Simple view top bar without Simple and Full" loading="lazy"><figcaption><b>A</b> (and C): no switch.</figcaption></figure>
+<figure><img src="img/b-simple-bar.webp" alt="Look B's Simple view top bar with a gear" loading="lazy"><figcaption><b>B:</b> a gear.</figcaption></figure>
+</div>
+<div class="g2" style="margin-top:14px">
+<figure><img src="img/a-simple-menu.webp" alt="The Simple view's menu with its Full view tile" loading="lazy"><figcaption><b>A and C:</b> Full view in the ☰ menu (item 72 makes this menu tidier).</figcaption></figure>
+<figure><img src="img/b-simple-gear.webp" alt="Look B: the gear open, with Full view, the whole synth" loading="lazy"><figcaption><b>B:</b> the gear open.</figcaption></figure>
+</div>
+<h3>The Full view's top bar</h3>
+<div class="g2">
+<figure><img src="img/now-topbar-1600.webp" alt="Today's Full view top bar with Simple | Full" loading="lazy"><figcaption><b>Today</b> (and A, B).</figcaption></figure>
+<figure><img src="img/c-topbar-1600.webp" alt="Look C's Full view top bar with a Simple view key" loading="lazy"><figcaption><b>C:</b> one key, "Simple view".</figcaption></figure>
+</div>
+</div></section>
+
+<section id="dots"><div class="w">
+<h2>7 · A pad's ⋮ (your note 5)</h2>
+<ul class="ways">
+<li><span class="tag">A (and look C):</span> on a computer, a pad's ⋮ shows only while the pointer is on the pad, as on Drums. On a touch screen, it shows on lit pads.</li>
+<li><span class="tag">B:</span> lit pads keep a faint ⋮; the others show it while the pointer is on them.</li>
+</ul>
+<div class="col">
+<figure><img src="img/now-dots-rest.webp" alt="Today's pads: a ⋮ over every pad" loading="lazy"><figcaption><b>Today:</b> a ⋮ over every pad.</figcaption></figure>
+<figure><img src="img/a-dots-rest.webp" alt="Look A's pads: no ⋮" loading="lazy"><figcaption><b>A</b>, the pointer away.</figcaption></figure>
+<figure><img src="img/a-dots-hover.webp" alt="Look A's pads: a ⋮ over pad 6, under the pointer" loading="lazy"><figcaption><b>A</b>, the pointer on pad 6.</figcaption></figure>
+<figure><img src="img/b-dots-rest.webp" alt="Look B's pads: a faint ⋮ over the lit pads only" loading="lazy"><figcaption><b>B</b>, the pointer away: lit pads only.</figcaption></figure>
+</div>
+</div></section>
+
+<section id="tabs"><div class="w">
+<h2>8 · The tabs under 1200 px (your note 14)</h2>
+<p>Sound, Effects and Compose, under the pads on a tablet or a narrow window.</p>
+<ul class="ways">
+<li><span class="tag">A:</span> a switch: three caps, the LED over each name, the picked one down and lit.</li>
+<li><span class="tag">B:</span> caps with a picture each (a knob, a pedal, notes), the LED beside the name.</li>
+<li><span class="tag">C:</span> one ribbon, the picked part sunk with its name lit.</li>
+</ul>
+<div class="col">
+<figure><img src="img/now-tabs-1024.webp" alt="Today's tabs at 1024 px" loading="lazy"><figcaption><b>Today</b>, 1024 px.</figcaption></figure>
+<figure><img src="img/a-tabs-1024.webp" alt="Look A's tabs at 1024 px" loading="lazy"><figcaption><b>A</b>, 1024 px.</figcaption></figure>
+<figure><img src="img/b-tabs-1024.webp" alt="Look B's tabs at 1024 px" loading="lazy"><figcaption><b>B</b>, 1024 px.</figcaption></figure>
+<figure><img src="img/c-tabs-1024.webp" alt="Look C's tabs at 1024 px" loading="lazy"><figcaption><b>C</b>, 1024 px.</figcaption></figure>
+</div>
+<div class="g4" style="margin-top:14px">
+<figure><img src="img/now-tabs-390.webp" alt="Today's tabs at 390 px" loading="lazy"><figcaption><b>Today</b>, 390 px.</figcaption></figure>
+<figure><img src="img/a-tabs-390.webp" alt="Look A's tabs at 390 px" loading="lazy"><figcaption><b>A</b>, 390 px.</figcaption></figure>
+<figure><img src="img/b-tabs-390.webp" alt="Look B's tabs at 390 px" loading="lazy"><figcaption><b>B</b>, 390 px.</figcaption></figure>
+<figure><img src="img/c-tabs-390.webp" alt="Look C's tabs at 390 px" loading="lazy"><figcaption><b>C</b>, 390 px.</figcaption></figure>
+</div>
+</div></section>
+
+<section id="tablet"><div class="w">
+<h2>9 · The top at 1024 px (your note 15)</h2>
+<p>Today the left card has an empty band over Volume, Tempo and Swing, while the rail is squeezed ("PATT…" cut short, each row on two lines).</p>
+<ul class="ways">
+<li><span class="tag">A (and look C):</span> the rail about half the width, so its rows are on one line as on a computer; the knobs, keys and display stacked in the middle of the left card.</li>
+<li><span class="tag">B:</span> the display on top across the card, the knobs under it, the keys at the bottom; the rail a little wider.</li>
+</ul>
+<div class="col">
+<figure><img src="img/now-top-1024.webp" alt="Today's top at 1024 px" loading="lazy"><figcaption><b>Today</b>, 1024 px.</figcaption></figure>
+<figure><img src="img/a-top-1024.webp" alt="Look A's top at 1024 px" loading="lazy"><figcaption><b>A</b>, 1024 px.</figcaption></figure>
+<figure><img src="img/b-top-1024.webp" alt="Look B's top at 1024 px" loading="lazy"><figcaption><b>B</b>, 1024 px.</figcaption></figure>
+<figure><img src="img/c-top-1024.webp" alt="Look C's top at 1024 px" loading="lazy"><figcaption><b>C</b>, 1024 px (way A, with Play first).</figcaption></figure>
+</div>
+<h3>At 820 px</h3>
+<div class="g2">
+<figure><img src="img/now-top-820.webp" alt="Today's top at 820 px" loading="lazy"><figcaption><b>Today</b>, 820 px.</figcaption></figure>
+<figure><img src="img/a-top-820.webp" alt="Look A's top at 820 px" loading="lazy"><figcaption><b>A</b>, 820 px.</figcaption></figure>
+<figure><img src="img/b-top-820.webp" alt="Look B's top at 820 px" loading="lazy"><figcaption><b>B</b>, 820 px.</figcaption></figure>
+<figure><img src="img/c-top-820.webp" alt="Look C's top at 820 px" loading="lazy"><figcaption><b>C</b>, 820 px.</figcaption></figure>
+</div>
+<h3>And 1280 px</h3>
+<div class="g2">
+<figure><img src="img/now-top-1280.webp" alt="Today's top at 1280 px" loading="lazy"><figcaption><b>Today</b>, 1280 px.</figcaption></figure>
+<figure><img src="img/a-top-1280.webp" alt="Look A's top at 1280 px" loading="lazy"><figcaption><b>A</b>, 1280 px.</figcaption></figure>
+<figure><img src="img/b-top-1280.webp" alt="Look B's top at 1280 px" loading="lazy"><figcaption><b>B</b>, 1280 px.</figcaption></figure>
+<figure><img src="img/c-top-1280.webp" alt="Look C's top at 1280 px" loading="lazy"><figcaption><b>C</b>, 1280 px.</figcaption></figure>
+</div>
+</div></section>
+
+<section id="narrow"><div class="w">
+<h2>10 · Narrow pads: each half with its rows (your note 24)</h2>
+<p>The Full view on a phone held upright (390 px). Today pads 1–16 come first, then all of Accent, Slide and Noise.</p>
+<ul class="ways">
+<li><span class="tag">A (and look C):</span> pads 1–8 with their Accent, Slide and Noise, then 9–16 with theirs, each row named.</li>
+<li><span class="tag">B:</span> the same, the rows named only on the first eight.</li>
+</ul>
+<div class="g4">
+<figure><img src="img/now-narrow-Synth.webp" alt="Today's Synth pads at 390 px" loading="lazy"><figcaption><b>Today</b>, Synth.</figcaption></figure>
+<figure><img src="img/a-narrow-Synth.webp" alt="Look A's Synth pads at 390 px, each half with its rows" loading="lazy"><figcaption><b>A</b>, Synth.</figcaption></figure>
+<figure><img src="img/b-narrow-Synth.webp" alt="Look B's Synth pads at 390 px, the second half's rows unnamed" loading="lazy"><figcaption><b>B</b>, Synth.</figcaption></figure>
+<figure><img src="img/a-narrow-Bass.webp" alt="Look A's Bass pads at 390 px with Accent, Slide and Tie under each half" loading="lazy"><figcaption><b>A</b>, Bass.</figcaption></figure>
+</div>
+<h3>The whole top at 390 px</h3>
+<div class="g4">
+<figure><img src="img/now-top-390.webp" alt="Today's top at 390 px" loading="lazy"><figcaption><b>Today.</b></figcaption></figure>
+<figure><img src="img/a-top-390.webp" alt="Look A's top at 390 px" loading="lazy"><figcaption><b>A.</b></figcaption></figure>
+<figure><img src="img/b-top-390.webp" alt="Look B's top at 390 px" loading="lazy"><figcaption><b>B.</b></figcaption></figure>
+<figure><img src="img/c-top-390.webp" alt="Look C's top at 390 px" loading="lazy"><figcaption><b>C.</b></figcaption></figure>
+</div>
+</div></section>
+
+<section id="cb"><div class="w">
+<h2>As colour blindness sees it (your note 22)</h2>
+<p>Chrome's three kinds: deuteranopia and protanopia (red and green hard to tell apart, the most common) and tritanopia (blue and yellow). What to look for: the instruments still differ by their names and pictures, not only their colours (B and C); ON and BYPASS are words, not only red; what's lit is also brighter or sunk.</p>
+<div id="cbs" class="col"></div>
+</div></section>
+</main>
+
+<section class="pick" id="pick"><div class="w">
+<h2>What I need from you</h2>
+<p>A letter for each part (or "today" to leave it as it is):</p>
+<ol>
+<li><b>Play:</b> A bigger, B a glow, or C a place of its own?</li>
+<li><b>The instruments:</b> A tabs, B a heading in its colour, or C the rail's rows bigger?</li>
+<li><b>The display:</b> A three columns, B the key on the headings' line, or C the headings over the window?</li>
+<li><b>The header:</b> A Ghost by Reset, or B Repeats by Reset?</li>
+<li><b>The footswitches:</b> A ON / OFF printed, B ON or BYPASS on the treadle, or C a hint while all are off?</li>
+<li><b>Simple | Full:</b> A in the ☰ menu, B behind a gear, or C as A with a "Simple view" key in the Full view?</li>
+<li><b>A pad's ⋮:</b> A on hover only, or B lit pads keep a faint one?</li>
+<li><b>The tabs:</b> A a switch, B caps with pictures, or C one ribbon?</li>
+<li><b>1024 px:</b> A the rail wider, or B the display on top?</li>
+<li><b>Narrow pads:</b> A rows named on both halves, or B on the first only?</li>
+</ol>
+<p>A short answer is fine, for example "1A 2B 3C 4A 5B 6A 7A 8A 9A 10B".</p>
+</div></section>
+
+<script>
+// The colour-blind photos: for today and each look, the top at 1600 px, the pedals and the tabs
+const kinds = [['deuteranopia', 'Deuteranopia'], ['protanopia', 'Protanopia'], ['tritanopia', 'Tritanopia']];
+const looks = [['now', 'Today'], ['a', 'Look A'], ['b', 'Look B'], ['c', 'Look C']];
+const box = document.getElementById('cbs');
+for (const [o, name] of looks) {
+    const h = document.createElement('h3');
+    h.textContent = name;
+    box.append(h);
+    const g = document.createElement('div');
+    g.className = 'g';
+    for (const [k, kn] of kinds) {
+        const f = document.createElement('figure');
+        for (const part of ['top', 'fx', 'tabs']) {
+            const im = document.createElement('img');
+            im.src = `img/${o}-cb-${k}-${part}.webp`;
+            im.alt = `${name} as ${kn.toLowerCase()} sees it: the ${part === 'top' ? 'top of the page' : part === 'fx' ? 'pedals' : 'tabs at 1024 px'}`;
+            im.loading = 'lazy';
+            im.style.marginBottom = '6px';
+            f.append(im);
+        }
+        const c = document.createElement('figcaption');
+        c.textContent = kn;
+        f.append(c);
+        g.append(f);
+    }
+    box.append(g);
+}
+</script>
+</body>
+</html>
