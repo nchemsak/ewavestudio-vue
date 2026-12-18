@@ -27,7 +27,9 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     the step doesn't draw the pads again) and its shadow eases only into a press, not into and
     out of the playing step; with the Play view's pads, which are these, that took a tablet's
     drawing while playing from 52 % to 25 % of a core (every thread; on the computer's pads a
-    layer each cost more than it saved, and the Play view's Drums cells, already cheap, too));
+    layer each cost more than it saved, and the Play view's Drums cells, already cheap, too);
+    a step with Every, set on a computer, shows its squares under the note, `.pl-ev`, item 75:
+    setting it on a phone comes with item 62);
     beside them, **the right-hand column** (the plan's item 23, option B of three
     mockups: A put the strip in a column beside the pads, which took their width, C under them,
     which took their height): its rows are **44 px tall** (40 on a phone 320 px tall; until

@@ -7,8 +7,8 @@
 // lasts exactly the bars exported.
 
 import { clampRatchet, ratchetPitches, stepSpan } from '../../audio/ratchet';
-import { bassPlan, type BassPattern } from '../../audio/bass';
-import { drumHitsForBar, type DrumRow } from '../../audio/drums';
+import { bassBarPlan, type BassPattern } from '../../audio/bass';
+import { drumHitsForBar, everyPlays, type DrumRow } from '../../audio/drums';
 import { driftNoteRuns, type DriftVoicing } from '../../audio/drift';
 
 export const PPQ = 480;              // ticks per quarter note
@@ -26,6 +26,7 @@ export type MidiPattern = {
 	repeatNotes?: string[]; // per step: what the hits play (ratchet.ts, ratchetPitches)
 	repeatChord?: number[]; // the key's chord, pitch classes
 	accents?: boolean[];  // per step: Accent (the plan's item 42), at velocity 127 as Bass's
+	every?: string[];     // per step: which bars it plays in, as a Drums step's Every (item 75; missing: every bar)
 	name?: string;        // the track's name
 	// The chain (PR 111): one pattern per bar, bar b playing barPatterns[b % length] (its own
 	// steps, velocities, pitches and repeats); without it every bar plays the fields above
@@ -60,7 +61,7 @@ export function drumNote(ref: string, slot: number): number {
 	return (ref.startsWith('kit:') ? KIT_GM_NOTES[ref.slice(4)] : undefined) ?? DRUM_NOTES[slot] ?? 36;
 }
 
-export type MidiBarPattern = Pick<MidiPattern, 'active' | 'velocities' | 'pitches' | 'ratchets' | 'repeatNotes' | 'accents'>;
+export type MidiBarPattern = Pick<MidiPattern, 'active' | 'velocities' | 'pitches' | 'ratchets' | 'repeatNotes' | 'accents' | 'every'>;
 
 export function midiNoteOf(hz: number): number {
 	return Math.max(0, Math.min(127, Math.round(69 + 12 * Math.log2(hz / 440))));
@@ -93,14 +94,14 @@ const u32 = (n: number) => [(n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0x
 const u16 = (n: number) => [(n >>> 8) & 0xff, n & 0xff];
 const ascii = (s: string) => [...s].map((c) => c.charCodeAt(0));
 
-// Bass's notes (bassPlan(), as the engines play them), on its own channel
+// Bass's notes (bassBarPlan(), as the engines play them: each step in the bars its Every names), on its own channel
 function bassEvents(p: MidiPattern, bars: number, swing: number): Event[] {
 	const n = p.stepsCount;
 	const tickOf = (step: number) => step * STEP_TICKS + (step % 2 === 1 ? swing * STEP_TICKS : 0);
 	const out: Event[] = [];
 	for (let bar = 0; bar < bars; bar++) {
 		const b = p.bass!.barPatterns?.length ? p.bass!.barPatterns[bar % p.bass!.barPatterns.length] : p.bass!.pattern;
-		for (const hit of bassPlan(b, n)) {
+		for (const hit of bassBarPlan(b, n, bar)) {
 			if (!hit || hit.vel <= 0) continue;
 			const first = bar * n + hit.step;
 			const velocity = hit.accent ? 127 : Math.max(1, Math.min(126, Math.round(hit.vel * 110)));
@@ -167,7 +168,7 @@ export function patternToMidi(p: MidiPattern): Uint8Array {
 	for (let bar = 0; bar < bars; bar++) {
 		const b: MidiBarPattern = p.barPatterns?.length ? p.barPatterns[bar % p.barPatterns.length] : p;
 		for (let step = 0; step < p.stepsCount; step++) {
-			if (!b.active[step]) continue;
+			if (!b.active[step] || !everyPlays(b.every?.[step], bar)) continue;
 			const vel = Math.max(0, Math.min(1, b.velocities[step] ?? 1));
 			if (vel <= 0) continue;
 			const hitHz = ratchetPitches(b.pitches[step] || 220, b.ratchets?.[step] ?? 1, b.repeatNotes?.[step], p.repeatChord ?? []);

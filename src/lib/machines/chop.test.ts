@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyChop, chopActive, chopSnapshot, CHOP_DEFAULTS, createChop, resetChop, stepIn, CHOP_EVERY, CHOP_CUTS } from './chop';
+import { applyChop, chopActive, chopMoves, chopSnapshot, CHOP_DEFAULTS, createChop, resetChop, stepIn, CHOP_EVERY, CHOP_CUTS } from './chop';
 
 describe('Chop\'s settings', () => {
 	it('start off; switched on, 1/16 and a roll every 4 bars at full depth', () => {
@@ -34,9 +34,36 @@ describe('Chop\'s settings', () => {
 		expect(chopSnapshot(c)).toEqual(CHOP_DEFAULTS);
 	});
 
-	it('step round their lists', () => {
-		expect(stepIn(CHOP_EVERY, 8, 1)).toBe(1);
-		expect(stepIn(CHOP_EVERY, 1, -1)).toBe(8);
+	it('step round their lists: Every\'s fifth step At change (item 75), then 1 again', () => {
+		expect(stepIn(CHOP_EVERY, 8, 1)).toBe('change');
+		expect(stepIn(CHOP_EVERY, 'change', 1)).toBe(1);
+		expect(stepIn(CHOP_EVERY, 1, -1)).toBe('change');
 		expect(stepIn(CHOP_CUTS, '1/16', 1)).toBe('1/8');
+	});
+
+	it('save and load At change as its word (item 75)', () => {
+		const c = createChop();
+		applyChop(c, { enabled: true, cut: '1/8', fill: 'stop', every: 'change', depth: 0.5 });
+		expect(chopSnapshot(c)).toEqual({ enabled: true, cut: '1/8', fill: 'stop', every: 'change', depth: 0.5 });
+		expect(JSON.parse(JSON.stringify(chopSnapshot(c))).every).toBe('change');
+	});
+});
+
+describe('Chop in the song (item 75): a bar\'s Cut and Fill', () => {
+	const set = { cut: 'trance', fill: 'roll', every: 4 } as const;
+	it('as set with the Chain off, or in a bar Chop plays in', () => {
+		expect(chopMoves(set)).toEqual({ cut: 'trance', fill: 'roll', every: 4 });
+		expect(chopMoves(set, null)).toEqual({ cut: 'trance', fill: 'roll', every: 4 });
+		expect(chopMoves(set, { on: true, change: true })).toEqual({ cut: 'trance', fill: 'roll', every: 4 });
+	});
+	it('nothing in a cell that isn\'t marked while others are', () => {
+		expect(chopMoves(set, { on: false, change: true })).toEqual({ cut: 'off', fill: 'off', every: 1 });
+		expect(chopMoves({ ...set, every: 'change' }, { on: false, change: true })).toEqual({ cut: 'off', fill: 'off', every: 1 });
+	});
+	it('At change: the fill on a bar that ends a change, the Cut everywhere; no fill with the Chain off', () => {
+		const at = { ...set, every: 'change' } as const;
+		expect(chopMoves(at, { on: true, change: true })).toEqual({ cut: 'trance', fill: 'roll', every: 1 });
+		expect(chopMoves(at, { on: true, change: false })).toEqual({ cut: 'trance', fill: 'off', every: 1 });
+		expect(chopMoves(at, null)).toEqual({ cut: 'trance', fill: 'off', every: 1 });
 	});
 });

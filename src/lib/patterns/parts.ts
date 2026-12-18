@@ -18,7 +18,7 @@
 
 import { NOTE_TO_SEMITONE, foldIntoRange, freqToMidiExact, midiToFreq, nearestInScale } from '../melody/theory';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../../audio/bass';
-import { copyDrumRow, drumRow, type DrumRow } from '../../audio/drums';
+import { copyDrumRow, drumRow, type DrumEvery, type DrumRow } from '../../audio/drums';
 import { bassOf, drumRowsOf, drumsTrackFrom, rhythmOf, type BassTrack, type PatternSlot, type PatternTrack, type RhythmTrack } from './slots';
 import type { Rng } from './random';
 
@@ -68,10 +68,11 @@ export function partKey(root: string, steps: readonly number[], chord: number[],
 }
 
 // A step's note: everything a step holds, moved together
-type Note = { vel: number; hz: number; rat: number; rep: RhythmTrack['repeatNotes'][number]; acc: boolean; sld: boolean; wave?: string; noise?: boolean };
+type Note = { vel: number; hz: number; rat: number; rep: RhythmTrack['repeatNotes'][number]; acc: boolean; sld: boolean; wave?: string; noise?: boolean; ev?: DrumEvery };
 const noteAt = (t: RhythmTrack, i: number): Note => ({
 	vel: t.velocities[i], hz: t.pitches[i], rat: t.ratchets[i], rep: t.repeatNotes[i], acc: !!t.accents?.[i], sld: !!t.slides?.[i],
 	...(t.waveforms ? { wave: t.waveforms[i] } : {}), ...(t.noise ? { noise: t.noise[i] } : {}),
+	...(t.every ? { ev: t.every[i] } : {}), // its Every (item 75)
 });
 const lit = (steps: readonly boolean[]) => steps.flatMap((on, i) => (on ? [i] : []));
 
@@ -82,6 +83,7 @@ function placed(t: RhythmTrack, notes: [number, Note][]): RhythmTrack {
 		...t, steps: Array(n).fill(false), velocities: [...t.velocities], pitches: [...t.pitches], ratchets: [...t.ratchets],
 		repeatNotes: [...t.repeatNotes], accents: Array(n).fill(false), slides: Array(n).fill(false),
 		...(t.waveforms ? { waveforms: [...t.waveforms] } : {}), ...(t.noise ? { noise: [...t.noise] } : {}),
+		...(t.every ? { every: Array(n).fill('all') } : {}), // only the notes placed keep an Every (item 75)
 	};
 	for (const [i, x] of notes) {
 		if (i < 0 || i >= n) continue;
@@ -89,6 +91,7 @@ function placed(t: RhythmTrack, notes: [number, Note][]): RhythmTrack {
 		out.accents[i] = x.acc; out.slides[i] = x.sld;
 		if (out.waveforms && x.wave) out.waveforms[i] = x.wave;
 		if (out.noise && x.noise != null) out.noise[i] = x.noise;
+		if (out.every && x.ev) out.every[i] = x.ev;
 	}
 	return out;
 }
@@ -338,7 +341,8 @@ export function evolve(
 	t: { rhythm?: RhythmTrack; bass?: BassTrack; drums?: DrumRow[] }, changes: number, key: PartKey, roles: DrumRoles, r: Rng,
 ): { rhythm?: RhythmTrack; bass?: BassTrack; drums?: DrumRow[] } {
 	const rhythm = t.rhythm && placed(t.rhythm, lit(t.rhythm.steps).map((i) => [i, noteAt(t.rhythm!, i)]));
-	const bass = t.bass && { ...t.bass, steps: [...t.bass.steps], velocities: [...t.bass.velocities], pitches: [...t.bass.pitches], accents: [...t.bass.accents], slides: [...t.bass.slides], ties: [...t.bass.ties] };
+	const bass = t.bass && { ...t.bass, steps: [...t.bass.steps], velocities: [...t.bass.velocities], pitches: [...t.bass.pitches], accents: [...t.bass.accents], slides: [...t.bass.slides], ties: [...t.bass.ties],
+		...(t.bass.every ? { every: [...t.bass.every] } : {}) };
 	const drums = t.drums?.map(copyDrumRow);
 	const { rootPc, steps, min, max } = key;
 	const ops: (() => boolean)[] = [];
@@ -387,6 +391,7 @@ export function evolve(
 			if (!free.length) return false;
 			const i = pick(r, free), first = bass.steps.findIndex(Boolean);
 			bass.steps[i] = true; bass.velocities[i] = 0.8; bass.pitches[i] = bass.pitches[first]; bass.ties[i] = false; bass.slides[i] = false;
+			if (bass.every) bass.every[i] = 'all'; // a new note plays every bar (item 75)
 			if (i > 0) bass.ties[i - 1] = false;
 			return true;
 		});

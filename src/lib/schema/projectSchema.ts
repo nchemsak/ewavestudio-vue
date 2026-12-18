@@ -64,6 +64,7 @@ const LANE_FIELDS: Record<string, Check> = {
     repeatNotes: optionalOrNull(arrayOf(isString)), // what the repeats play (synth lane; since PR 58)
     accents: optionalOrNull(arrayOf(isBoolean)), // per step Accent (synth lane; the plan's item 42)
     slides: optionalOrNull(arrayOf(isBoolean)), // per step Slide (synth lane; the plan's item 42)
+    every: optionalOrNull(arrayOf(anything)), // per step Every (synth lane; item 75; an unknown value: every bar)
 };
 
 function invalid(where: string): never {

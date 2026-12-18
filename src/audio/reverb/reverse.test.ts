@@ -70,6 +70,11 @@ describe('REV: the reversed reverb', () => {
 		const fill = rows(on(4));
 		fill[0].every[4] = '4/4';
 		expect([0, 3].map((bar) => hitsAt(pedalHitSteps({ drums: { rows: fill, bar } }, 16)))).toEqual([[], [4]]);
+		// Item 75: the Synth's and Bass's Every likewise
+		const every = Array.from({ length: 16 }, (_, i) => (i === 6 ? '2/2' : 'all'));
+		expect([0, 1].map((bar) => hitsAt(pedalHitSteps({ rhythm: { steps: on(6), every, bar } }, 16)))).toEqual([[], [6]]);
+		const turn = { ...bass(on(14)), every: Array.from({ length: 16 }, (_, i) => (i === 14 ? '4/4' : 'all')) as any };
+		expect([2, 3].map((bar) => hitsAt(pedalHitSteps({ bass: { pattern: turn, bar } }, 16)))).toEqual([[], [14]]);
 	});
 
 	it('keeps the impulse response within its limits', () => {

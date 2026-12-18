@@ -24,8 +24,8 @@ import { applySampleEnvelope, sampleBuffer, sampleNoteTimes, SAMPLE_ROOT_HZ, SAM
 import { playNote } from './note';
 import { rhythmVoice, type RhythmSettings } from '../lib/machines/rhythm';
 import { bassVoice, type BassLane, type BassSettings } from '../lib/machines/bass';
-import { bassNoteFromHit, bassPlan, playBassNote, type BassNote, type BassSounding } from './bass';
-import { DRUM_SLOTS, drumStepHits, playDrumHit, type DrumSounding } from './drums';
+import { bassBarPlan, bassNoteFromHit, playBassNote, type BassNote, type BassSounding } from './bass';
+import { DRUM_SLOTS, drumStepHits, everyPlays, playDrumHit, type DrumSounding } from './drums';
 import { loadDrumKit, drumKitNow, soundBuffer } from './drumKit';
 import { slotData, type Drums } from '../lib/machines/drums';
 import { barChordKey, barPitches, clampCutoff, createDriftFilter, createParticleGate, driftHasNotes, FILTER_GLIDE_S, GRAIN_RATE, playDriftNote, struckBar, type DriftSounding } from './drift';
@@ -44,7 +44,7 @@ import { createMaster, loadMaster, setMaster } from './master';
 import { createPingPong } from './pingPong';
 import { createTape, tapeSettings, type TapeMode } from './tape';
 import { dry, heard, type MachineId, type MachineMix } from '../lib/machines/mix';
-import { chopActive, type Chop } from '../lib/machines/chop';
+import { chopActive, chopMoves, type Chop, type ChopSongBar } from '../lib/machines/chop';
 import { chopBarPlan, createChopper, layChopPlan, restChopper, restingHeads, setChopperDepth, sleepChopper, wakeChopper } from './chop';
 import { clampUnisonVoices, unisonPhase } from './unison';
 import { wakeViews } from '../lib/viewClock';
@@ -73,6 +73,7 @@ export type LiveLane = {
 	repeatNotes?: string[]; // per step: what the hits play, 'same' | 'up' | 'down' (ratchet.ts)
 	accents?: boolean[]; // per step: a harder hit (accent.ts)
 	slides?: boolean[]; // per step: the next hit glides from this step's note (accent.ts)
+	every?: string[]; // per step: which bars it plays in, as a Drums step's Every (drums.ts; item 75)
 };
 
 export type LiveEngineSettings = {
@@ -106,6 +107,9 @@ export type LiveEngineSettings = {
 	// Chop (the rail's row under the machines, the plan's item 65; src/lib/machines/chop.ts),
 	// reactive (missing: off)
 	chop?: Chop;
+	// Chop in the song (item 75): asked at each bar line after onBarStart, the chain's bar (Chop
+	// there or not, a change of pattern after it); null with the Chain off (missing: none)
+	chopSong?: () => ChopSongBar | null;
 	// The master switch (master.ts, the plan's item 68; missing: off)
 	master?: { enabled: R<boolean> };
 	delay: {
@@ -836,8 +840,8 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		const inst = lanes.value.find(l => l.type === 'synth');
 		const bl = s.bass?.lane, dr = s.drums;
 		const hits = pedalHitSteps({
-			rhythm: inst ? { steps: inst.steps.slice(0, n).map(Boolean), velocities: inst.velocities, muted: !machineHeard('rhythm'), pedals: machineDry('rhythm') ? 0 : rhythmPedals() } : undefined,
-			bass: bl ? { pattern: bl, muted: !machineHeard('bass'), pedals: machineDry('bass') ? 0 : bassPedals() } : undefined,
+			rhythm: inst ? { steps: inst.steps.slice(0, n).map(Boolean), velocities: inst.velocities, every: inst.every, muted: !machineHeard('rhythm'), pedals: machineDry('rhythm') ? 0 : rhythmPedals(), bar: Math.max(0, barCount - 1) } : undefined,
+			bass: bl ? { pattern: bl, muted: !machineHeard('bass'), pedals: machineDry('bass') ? 0 : bassPedals(), bar: Math.max(0, barCount - 1) } : undefined,
 			drums: dr ? { rows: dr.rows, slotMuted: dr.slots.map(sl => sl.muted), muted: !machineHeard('drums'), pedals: machineDry('drums') ? 0 : drumsPedals(), bar: Math.max(0, barCount - 1) } : undefined,
 		}, n);
 		if (!hits[stepIdx]) return;
@@ -1485,7 +1489,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	/** A bar's plan, as its first step is built */
 	function chopBar(bar: number, t0: number, stepS: number) {
 		if (!chopping || !s.chop) return;
-		const plan = chopBarPlan(s.chop, { t0, stepS, swing: swing.value, steps: stepLength.value, bar }, chopHeads);
+		const plan = chopBarPlan(chopMoves(s.chop, s.chopSong?.() ?? null), { t0, stepS, swing: swing.value, steps: stepLength.value, bar }, chopHeads);
 		for (const c of choppers) layChopPlan(c, plan);
 	}
 	// Chop END
@@ -1573,7 +1577,8 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			revForStep(stepIndex, startTime + (stepIndex % 2 === 1 ? stepDuration * swing.value : 0));
 
 			lanes.value.forEach(inst => {
-				if (machineHeard('rhythm') && inst.steps[stepIndex]) {
+				// A step's Every (item 75): the bars it plays in, counted from Play across the chain
+				if (machineHeard('rhythm') && inst.steps[stepIndex] && everyPlays(inst.every?.[stepIndex], barCount - 1)) {
 					const vel = inst.velocities[stepIndex] ?? 1;
 					const chanVol = inst.channelVolume ?? 1;
 					const amp = Math.min(1, chanVol * vel);
@@ -1611,10 +1616,10 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			});
 
 			// The Bass machine: the note that starts on this step, if any (a tied or slid step
-			// is part of the note before it)
+			// is part of the note before it); a step's Every (item 75) leaves some bars out
 			const bl = s.bass?.lane;
 			if (bl && machineHeard('bass') && bl.steps[stepIndex]) {
-				const hit = bassPlan(bl, stepLength.value)[stepIndex];
+				const hit = bassBarPlan(bl, stepLength.value, barCount - 1)[stepIndex];
 				if (hit && hit.vel > 0) {
 					const t = startTime + (stepIndex % 2 === 1 ? stepDuration * swing.value : 0);
 					playBass(bassNoteFromHit(hit, t, stepDuration, swing.value, bl.level));

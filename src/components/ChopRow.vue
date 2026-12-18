@@ -4,10 +4,12 @@
      other pedals (src/audio/chop.ts), each machine's Pedals deciding how much of it. Not a machine:
      a click picks nothing. The Chop toggle (a cap with its light, as Chain's) where the machines'
      light and name are; Cut and Fill, windows that open their list; Every, a cap that steps 1, 2,
-     4, 8 (Shift+click back); Depth, a mini knob; and a small screen where the machines' steps are:
-     the bar, its open parts high, the fill over its end, a dash a bar of the fill's cycle (the
-     fill's bar lit, the bar playing bright) and the playhead. DrumSequencer applies the changes
-     (`set`). -->
+     4, 8 and At change (item 75: "Chg", "At change" where there's room; Shift+click back);
+     Depth, a mini knob; and a small screen where the machines' steps are: the bar, its open parts
+     high, the fill over its end, a dash a bar of the fill's cycle (the fill's bar lit, the bar
+     playing bright; At change one dash, lit on a bar that ends a change) and the playhead. While
+     the chain plays, the screen shows what its bar asks (`song`: nothing in a cell Chop is left
+     out of). DrumSequencer applies the changes (`set`). -->
 <template>
     <div class="chop-box">
     <div ref="root" class="chop-row" :class="{ off: !chop.enabled }" role="group" aria-label="Chop">
@@ -31,10 +33,12 @@
 
         <div class="cr-every">
             <span class="cr-cap" aria-hidden="true">Every</span>
-            <button type="button" class="hw-cap hw-cap-sm cr-n" :aria-label="`Fill every ${barsWord(chop.every)}`"
-                :title="`A fill every ${barsWord(chop.every)} (Shift+click: back)`"
-                @click="set({ every: stepIn(CHOP_EVERY, chop.every, $event.shiftKey ? -1 : 1) })"><span>{{ chop.every }}</span><span
-                class="cr-n-unit"> bar{{ chop.every > 1 ? 's' : '' }}</span></button>
+            <button type="button" class="hw-cap hw-cap-sm cr-n" :aria-label="`Fill ${everyWords}`"
+                :title="atChange ? 'A fill at each change: on the last bar before the song moves to another pattern, and on its last (Shift+click: back)'
+                    : `A fill every ${barsWord(everyN)} (Shift+click: back)`"
+                @click="set({ every: stepIn(CHOP_EVERY, chop.every, $event.shiftKey ? -1 : 1) })"><template v-if="atChange"><span
+                class="cr-chg">Chg</span><span class="cr-n-unit">At change</span></template><template v-else><span>{{ everyN }}</span><span
+                class="cr-n-unit"> bar{{ everyN > 1 ? 's' : '' }}</span></template></button>
         </div>
 
         <div class="cr-depth" :title="`Depth ${pct(chop.depth)}`">
@@ -53,8 +57,8 @@
                 <path v-if="view.fill" :d="view.fill" class="cr-fill" />
                 <line v-if="head >= 0" :x1="x(head)" :x2="x(head)" y1="0" :y2="H" class="cr-head" />
             </svg>
-            <span class="cr-bars"><i v-for="b in chop.every" :key="b"
-                :class="{ fill: b === chop.every && chop.fill !== 'off', half: halfBar === b - 1, now: playing && b - 1 === cycleBar }"></i></span>
+            <span class="cr-bars"><i v-for="b in everyN" :key="b"
+                :class="{ fill: b === everyN && chop.fill !== 'off' && (!atChange || !!view.move), half: halfBar === b - 1, now: playing && b - 1 === cycleBar }"></i></span>
         </div>
     </div>
     </div>
@@ -64,7 +68,8 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import Knob from './Knob.vue';
 import {
-    CHOP_CUTS, CHOP_CUT_TIPS, CHOP_CUT_WORDS, CHOP_EVERY, CHOP_FILLS, CHOP_FILL_TIPS, CHOP_FILL_WORDS, stepIn, type Chop,
+    CHOP_CUTS, CHOP_CUT_TIPS, CHOP_CUT_WORDS, CHOP_EVERY, CHOP_FILLS, CHOP_FILL_TIPS, CHOP_FILL_WORDS, chopMoves, stepIn, type Chop,
+    type ChopSongBar,
 } from '../lib/machines/chop';
 import { barMove, barRandom, gateWindows, moveStart } from '../audio/chop';
 
@@ -75,6 +80,7 @@ const props = defineProps<{
     bar: number;    // the bar playing, counted from Play (−1 stopped), as the engine counts Chop's
     tempo: number;
     swing: number;
+    song?: ChopSongBar | null; // the chain's bar playing (item 75): Chop there or not, a change after it
 }>();
 const emit = defineEmits<{ (e: 'set', v: Partial<Chop>): void }>();
 const set = (v: Partial<Chop>) => emit('set', v);
@@ -85,6 +91,10 @@ const tips = (k: Kind, v: string) => (k === 'cut' ? CHOP_CUT_TIPS : CHOP_FILL_TI
 const barsWord = (n: number) => (n === 1 ? 'bar' : `${n} bars`);
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const turning = ref(false);
+// Every: 1, 2, 4 or 8 bars, or At change (item 75), whose cycle is a bar
+const atChange = computed(() => props.chop.every === 'change');
+const everyN = computed(() => (typeof props.chop.every === 'number' ? props.chop.every : 1));
+const everyWords = computed(() => (atChange.value ? 'at each change' : `every ${barsWord(everyN.value)}`));
 
 // The lists: a click elsewhere or Esc closes one; ↑ ↓ move through it; ← → on a window step it
 const open = ref<Kind | null>(null);
@@ -147,14 +157,16 @@ const W = 160;
 const H = 30;
 const TOP = 3;
 const x = (s: number) => (s / 16) * W;
-const cycleBar = computed(() => (props.bar < 0 ? -1 : props.bar % props.chop.every));
-const shownBar = computed(() => (props.playing && props.bar >= 0 ? props.bar : props.chop.every - 1));
+const cycleBar = computed(() => (props.bar < 0 ? -1 : props.bar % everyN.value));
+const shownBar = computed(() => (props.playing && props.bar >= 0 ? props.bar : everyN.value - 1));
 // Roll every 2 bars or more: the short roll's bar halfway
-const halfBar = computed(() => (props.chop.fill === 'roll' && props.chop.every >= 2 ? props.chop.every / 2 - 1 : -1));
+const halfBar = computed(() => (props.chop.fill === 'roll' && everyN.value >= 2 ? everyN.value / 2 - 1 : -1));
 const head = computed(() => (props.playing && props.chop.enabled && props.step >= 0 ? props.step + 0.5 : -1));
 
 const view = computed(() => {
-    const c = props.chop;
+    // What the bar asks (item 75): playing, the chain's marks and changes; stopped, a change
+    // (At change shows its fill)
+    const c = { ...chopMoves(props.chop, props.playing ? props.song ?? null : { on: true, change: true }), depth: props.chop.depth };
     const stepS = 60 / Math.max(1, props.tempo) / 4;
     const move = barMove(c, shownBar.value, stepS);
     const from = move ? moveStart(move, 16, 1) : null;
@@ -198,13 +210,13 @@ const view = computed(() => {
         fill = `M${x(from!)} ${H} L${pts.join(' L')} L${W} ${H}`;
         if (move === 'spin') fill += ` M${x(15.2)} ${H} L${W} ${TOP + 8}`;
     }
-    return { gate, slices, fill };
+    return { gate, slices, fill, move };
 });
 
 const summary = computed(() => {
     const c = props.chop;
     const cut = c.cut === 'off' ? 'No cut' : `Cut ${CHOP_CUT_WORDS[c.cut]}`;
-    const fill = c.fill === 'off' ? 'no fill' : `${CHOP_FILL_WORDS[c.fill].toLowerCase()} every ${barsWord(c.every)}`;
+    const fill = c.fill === 'off' ? 'no fill' : `${CHOP_FILL_WORDS[c.fill].toLowerCase()} ${everyWords.value}`;
     return `Chop ${c.enabled ? 'on' : 'off'}: ${cut}, ${fill}, depth ${pct(c.depth)}`;
 });
 </script>
@@ -368,6 +380,9 @@ const summary = computed(() => {
 
 .cr-n-unit { display: none; }
 
+/* At change (item 75): "Chg" on the small cap; "At change" where the unit shows */
+.cr-chg { font-size: 8px; letter-spacing: -0.02em; }
+
 .cr-depth :deep(.knob) { margin: 0; }
 
 /* The value while Depth turns, as the rail's Level and Pedals */
@@ -474,6 +489,7 @@ const summary = computed(() => {
     .cr-win { width: 54px; }
     .cr-n { width: auto; padding: 0 5px; }
     .cr-n-unit { display: inline; }
+    .cr-n .cr-chg { display: none; }
     .cr-screen { height: 22px; }
     .cr-list { width: 180px; }
     .cr-cut .cr-list { left: auto; right: -20px; }

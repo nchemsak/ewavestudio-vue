@@ -27,7 +27,7 @@ describe('Move (rotate and reverse)', () => {
 		expect(moveSource('right', 0, 32)).toBe(31);
 	});
 	it('names every per-step list of the synth lane', () => {
-		expect([...MOVED_LANE_FIELDS, ...LINKED_LANE_FIELDS].sort()).toEqual(['accents', 'pitches', 'ratchets', 'repeatNotes', 'slides', 'steps', 'velocities', 'waveforms']);
+		expect([...MOVED_LANE_FIELDS, ...LINKED_LANE_FIELDS].sort()).toEqual(['accents', 'every', 'pitches', 'ratchets', 'repeatNotes', 'slides', 'steps', 'velocities', 'waveforms']);
 	});
 
 	it('a slide reversed joins the same two notes (the step before, which comes after)', () => {

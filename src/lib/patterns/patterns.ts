@@ -62,6 +62,8 @@ export function applyPattern(st: ProjectState, pattern: StepPattern, range = PAD
 	// The Noise card stays as it is: on, the pattern's noise steps are heard; off, they wait
 	lane.accents = idx.map(i => at(i)?.accent === true);
 	lane.slides = idx.map(i => at(i)?.slide === true);
+	// Every step every bar (item 75: a step's Every is set on its pad)
+	if (lane.every) lane.every = idx.map(() => 'all');
 	st.synth.noise.mask.value = idx.map(i => at(i)?.noise === true);
 }
 
@@ -72,7 +74,8 @@ export function applyPattern(st: ProjectState, pattern: StepPattern, range = PAD
 // The synth lane's pattern in a snapshot (from buildSnapshot() or the project store's copy), as
 // text: equal texts are the same pattern. Velocities and pitches are rounded the way the pads'
 // sliders and the snapshot round-trip leave them, so a pattern still matches once saved. Its
-// rows count (item 49: a pattern sets them), so a change to Accent, Slide or Noise unlights it.
+// rows count (item 49: a pattern sets them), so a change to Accent, Slide or Noise unlights it;
+// so does a step's Every (item 75).
 export function patternKey(s: any): string {
 	const lane = Array.isArray(s?.instruments) ? s.instruments.find((i: any) => i?.name === 'synth-voice') : null;
 	if (!lane || !Array.isArray(lane.steps)) return '';
@@ -87,6 +90,8 @@ export function patternKey(s: any): string {
 		// Accent and Slide (item 42): none, as in an older snapshot, is no list
 		acc: (lane.accents ?? []).some(Boolean) ? lane.accents : null,
 		sl: (lane.slides ?? []).some(Boolean) ? lane.slides : null,
+		// Every (item 75): none, as in an older snapshot, is every step every bar
+		ev: (lane.every ?? []).some((e: unknown) => e != null && e !== 'all') ? lane.every : null,
 		// Which steps get noise (item 49), only where a step plays (an off step's is never heard)
 		noise: Array.isArray(s?.synth?.noise?.mask) ? lane.steps.map((on: unknown, i: number) => on === true && s.synth.noise.mask[i] === true) : null,
 	});

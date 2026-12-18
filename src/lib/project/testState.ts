@@ -3,7 +3,7 @@
 // DrumSequencer's ProjectState, with helpers to reset, change and read them. Not used by the app.
 
 import { encodeSample } from '../../audio/sample';
-import { SLOT_COUNT, emptyChain, emptyRepeats, emptyRhythm, emptySlots, type Chain, type Slots } from '../patterns/slots';
+import { SLOT_COUNT, emptyChain, emptyChainChop, emptyRepeats, emptyRhythm, emptySlots, type Chain, type Slots } from '../patterns/slots';
 import { ref, reactive, computed } from 'vue';
 import { createBass } from '../machines/bass';
 import { createDrums } from '../machines/drums';
@@ -21,6 +21,7 @@ import {
 } from './snapshot';
 
 export const STEPS = 16;
+const EVERY_FIVE = ['all', '1/2', '2/2', '1/4', '4/4'] as const;
 const lane = (name: string, type: Instrument['type'], extra: Partial<Instrument> = {}): Instrument => ({
 	name, label: name, type, isCustom: false, muted: true, channelVolume: 0.9,
 	steps: Array(STEPS).fill(true), velocities: Array(STEPS).fill(0.3), ...extra,
@@ -33,7 +34,7 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 	const selectedKeyRoot = ref<KeyRoot>('C');
 	const globalOctaveOffset = ref(2);
 	const instruments = ref<Instrument[]>([
-		lane('synth-voice', 'synth', { pitches: Array(STEPS).fill(1), waveforms: Array(STEPS).fill('square'), ratchets: Array(STEPS).fill(2), repeatNotes: Array(STEPS).fill('same'), accents: Array(STEPS).fill(false), slides: Array(STEPS).fill(false) }),
+		lane('synth-voice', 'synth', { pitches: Array(STEPS).fill(1), waveforms: Array(STEPS).fill('square'), ratchets: Array(STEPS).fill(2), repeatNotes: Array(STEPS).fill('same'), accents: Array(STEPS).fill(false), slides: Array(STEPS).fill(false), every: Array(STEPS).fill('all') }),
 	]);
 	const noiseMask = ref<boolean[]>(Array(STEPS).fill(false));
 	const resize = <T,>(arr: T[], fill: T) =>
@@ -92,6 +93,7 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 			lane: reactive({
 				muted: true, level: 0.1, pedals: 0.3, steps: Array(STEPS).fill(true), velocities: Array(STEPS).fill(0.2),
 				pitches: Array(STEPS).fill(40), accents: Array(STEPS).fill(true), slides: Array(STEPS).fill(true), ties: Array(STEPS).fill(true),
+				every: Array(STEPS).fill('all'),
 			}),
 		},
 		drums: (() => { const d = createDrums(STEPS); d.level = 0.15; return d; })(),
@@ -100,7 +102,8 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 		chop: (() => { const c = createChop(); c.enabled = true; c.cut = 'scatter'; c.depth = 0.2; return c; })(),
 		master: { enabled: ref(false) },
 		patterns: { slots: ref<Slots>(emptySlots()), current: ref(0), chain: ref<Chain>(emptyChain()), chainOn: ref(false), repeats: ref<number[]>(emptyRepeats()),
-			style: ref('any'), styleFlavor: ref(''), songParts: ref<(SlotPart | null)[]>(Array(SLOT_COUNT).fill(null)) },
+			style: ref('any'), styleFlavor: ref(''), songParts: ref<(SlotPart | null)[]>(Array(SLOT_COUNT).fill(null)),
+			chainChop: ref<boolean[]>(emptyChainChop().map((_, i) => i === 0)) },
 		melody: reactive({
 			keyRoot: 'C', keyScale: 'major', rangePreset: 'wide', arpPattern: 'down', arpRate: '1/16',
 			arpOctaves: 3, arpTones: 'scale', arpSkip: false, mode: 'random',
@@ -172,6 +175,8 @@ export function changeEverything(st: ProjectState) {
 	// Accent and Slide (the plan's item 42)
 	synth.accents = synth.accents!.map((_, i) => i % 3 === 0);
 	synth.slides = synth.slides!.map((_, i) => i % 5 === 1);
+	// Every, as a drum step's (item 75)
+	synth.every = synth.every!.map((_, i) => EVERY_FIVE[(i + 1) % 5]);
 	// The Bass machine
 	const bs = st.bass.sound;
 	bs.wave.value = 'square'; bs.sub.value = 0.2; bs.cutoff.value = 900; bs.resonance.value = 0.9; bs.envAmount.value = 1.5;
@@ -190,6 +195,7 @@ export function changeEverything(st: ProjectState) {
 	bl.accents = bl.accents.map((_, i) => i % 5 === 0);
 	bl.slides = bl.slides.map((_, i) => i % 7 === 0);
 	bl.ties = bl.ties.map((_, i) => i === 9);
+	bl.every = bl.every.map((_, i) => EVERY_FIVE[(i + 3) % 5]);
 	// The Drums machine: every slot changed, two kept sounds (one in slot 4), every row
 	const dr = st.drums;
 	dr.kept = [{ id: 'kept:2', name: 'Kept 2', data: 'AAAAAAEAAgADAA==', sampleRate: 22050 }, { id: 'kept:5', name: 'Boom', data: 'AQACAAMA', sampleRate: 48000 }];
@@ -199,7 +205,7 @@ export function changeEverything(st: ProjectState) {
 	dr.rows = dr.rows.map((r, k) => ({
 		steps: r.steps.map((_, i) => (i + k) % 3 === 0), velocities: r.velocities.map((_, i) => 0.3 + (i + k) / 40),
 		repeats: r.repeats.map((_, i) => 1 + ((i + k) % 4)), chances: r.chances.map((_, i) => [100, 75, 50, 25][(i + 2 * k) % 4]),
-		every: r.every.map((_, i) => (['all', '1/2', '2/2', '1/4', '4/4'] as const)[(i + k) % 5]), ghosts: r.ghosts.map((_, i) => (i + k) % 7 === 2),
+		every: r.every.map((_, i) => EVERY_FIVE[(i + k) % 5]), ghosts: r.ghosts.map((_, i) => (i + k) % 7 === 2),
 	}));
 	// The Drift machine: every setting, and chords in all 8 bars
 	const df = st.drift;
@@ -227,17 +233,24 @@ export function changeEverything(st: ProjectState) {
 	b.repeatNotes = b.repeatNotes.map((_, i) => (i % 2 ? 'up' : 'same'));
 	b.accents = b.accents.map((_, i) => i % 4 === 2);
 	b.slides = b.slides.map((_, i) => i === 7);
+	b.every = b.steps.map((_, i) => EVERY_FIVE[(i + 2) % 5]);
 	// Its own waves and noise (the plan's item 13)
 	b.waveforms = b.steps.map((_, i) => (i % 2 ? 'square' : 'glass'));
 	b.noise = b.steps.map((_, i) => i % 4 !== 1);
 	// and Drift's Pulse (the plan's item 40)
 	// E (item 70): B's turned over
 	const e = { ...b, steps: b.steps.map((x) => !x) };
-	st.patterns.slots.value = [null, { tracks: [b, { machine: 'drift', pulseMode: 'duck', pulseDepth: 0.3 }] }, null, null, { tracks: [e] }, null];
+	// and a bass line of its own, with Every (item 75)
+	const eBass = { machine: 'bass' as const, steps: b.steps.map((_, i) => i % 4 === 1), velocities: b.steps.map(() => 0.7),
+		pitches: b.steps.map((_, i) => 55 + i), accents: b.steps.map((_, i) => i === 5), slides: b.steps.map(() => false),
+		ties: b.steps.map(() => false), every: b.steps.map((_, i) => EVERY_FIVE[i % 5]) };
+	st.patterns.slots.value = [null, { tracks: [b, { machine: 'drift', pulseMode: 'duck', pulseDepth: 0.3 }] }, null, null, { tracks: [e, eBass] }, null];
 	st.patterns.chain.value = [4, 2, 1, 2, null, 3, null, null, null, 5, 0, null, null, null, null, 1];
 	st.patterns.chainOn.value = true;
 	// and its repeats (item 53)
 	st.patterns.repeats.value = [1, 2, 1, 4, 1, 8, 1, 1, 1, 1, 2, 1, 1, 1, 1, 4];
+	// Chop in the song (item 75): two cells marked
+	st.patterns.chainChop.value = st.patterns.chainChop.value.map((_, i) => i === 1 || i === 9);
 	// The style and its flavour last rolled (item 64)
 	st.patterns.style.value = 'house';
 	st.patterns.styleFlavor.value = 'house-acid';

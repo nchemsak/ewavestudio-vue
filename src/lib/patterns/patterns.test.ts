@@ -119,6 +119,7 @@ describe('applyPattern', () => {
 			const l = out.instruments.find((i: any) => i.name === 'synth-voice');
 			delete l.steps; delete l.velocities; delete l.pitches; delete l.ratchets; delete l.repeatNotes;
 			delete l.accents; delete l.slides; delete out.synth.noise.mask; // its rows (item 49)
+			delete l.every; // a pattern plays every step every bar (item 75)
 			delete out.patterns.slots[out.patterns.current]; // the current slot is the lane
 			return out;
 		};
@@ -134,6 +135,8 @@ describe('applyPattern', () => {
 			applyPattern(st, p);
 			const l = lane(st);
 			expect(l.accents, p.id).toEqual(p.steps.map(s => s?.accent === true));
+			// every step every bar again (item 75)
+			expect(l.every!.every((e) => e === 'all'), p.id).toBe(true);
 			expect(l.slides, p.id).toEqual(p.steps.map(s => s?.slide === true));
 			expect(st.synth.noise.mask.value, p.id).toEqual(p.steps.map(s => s?.noise === true));
 		}

@@ -61,9 +61,13 @@
                         <div v-else-if="ratchetFor(index) > 1" class="ratchet-badge" :class="{ 'is-off': !active }"
                             aria-hidden="true">×{{ ratchetFor(index) }}{{ notesArrow(index) }}</div>
 
+                        <!-- Every (item 75, look 1 of three mockups): a drum step's squares along the
+                             pad's foot, the bar it plays on lit; the wave raised over them -->
+                        <span v-if="everyDots(index)" class="ev-dots" :class="{ 'is-off': !active }" aria-hidden="true">
+                            <i v-for="(lit, m) in everyDots(index)" :key="m" :class="{ lit }"></i></span>
                         <!-- Its wave, printed on the rubber (inside the pad since PR 134, so it sinks with a
                              press) -->
-                        <div class="wave-badge" :class="{ 'is-off': !active }" :data-wave="waveFor(index)"
+                        <div class="wave-badge" :class="{ 'is-off': !active, 'ev-raised': !!everyDots(index) }" :data-wave="waveFor(index)"
                             aria-hidden="true">
                             <WaveIcon :wave="waveFor(index)" />
                         </div>
@@ -93,6 +97,7 @@ import { padHue } from '../lib/padColour';
 type NoteNameFn = (hz: number) => string;
 import WaveIcon from './WaveIcon.vue';
 import LfoBendMark from './LfoBendMark.vue';
+import { everyBars } from '../audio/drums';
 import type { PadWave } from '../audio/waves';
 import type { LfoView } from '../lib/lfoVisual';
 
@@ -118,6 +123,8 @@ const props = withDefaults(
         ratchets?: number[];
         // What the hits play: 'same', or 'up' / 'down' the key's chord (shown as ↑ / ↓ on the badge)
         repeatNotes?: string[];
+        // Per step, the bars it plays in, as a Drums step's Every (item 75; shown as squares)
+        every?: string[];
         // The Repeats brush: while set (2–4), a click or drag gives pads that many hits
         // instead of turning them on or off; a pad that already has it goes back to one hit
         repeatBrush?: number | null;
@@ -158,6 +165,9 @@ const emit = defineEmits<{
     (e: 'update:ratchets', v: number[]): void;
     (e: 'open-pad-settings', payload: { name: string; index: number; anchorRect: DOMRect }): void;
 }>();
+
+// Every's squares (item 75): null for a pad that plays every bar
+const everyDots = (i: number) => everyBars(props.every?.[i]);
 
 const isMouseDown = ref(false);
 // A drag paints every pad it crosses the way the first one went: on or off, or with the
@@ -314,7 +324,10 @@ function padLabel(i: number, active: boolean) {
         const n = ratchetFor(i) === props.repeatBrush ? 1 : props.repeatBrush;
         return `Step ${i + 1}${active ? `, ${props.nearestNote(props.pitches[i])}` : ''}${repeats}: give it ${n} ${n === 1 ? 'hit' : 'hits'}`;
     }
-    return active ? `Step ${i + 1}, ${props.nearestNote(props.pitches[i])}${repeats}` : `Step ${i + 1}`;
+    // Every (item 75): which bar it plays in ("bar 4 of 4")
+    const dots = everyDots(i);
+    const every = dots ? `, bar ${dots.indexOf(true) + 1} of ${dots.length}` : '';
+    return active ? `Step ${i + 1}, ${props.nearestNote(props.pitches[i])}${repeats}${every}` : `Step ${i + 1}`;
 }
 
 function onPadKeydown(e: KeyboardEvent, index: number) {
@@ -560,6 +573,40 @@ const nearestNote = props.nearestNote;
 
 .brushing[data-brush="4"] .padTEST {
     cursor: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M3 2v15.5l4.2-3.8 2.9 6.8 2.7-1.2-2.9-6.6H15z' fill='%23fff' stroke='%23000' stroke-width='1.2' stroke-linejoin='round'/%3E%3Crect x='12.5' y='17.5' width='19' height='13' rx='4' fill='%2315101f' stroke='%23fff' stroke-width='1.2'/%3E%3Ctext x='22' y='27.6' font-family='Arial%2CHelvetica%2Csans-serif' font-size='10' font-weight='700' fill='%23fff' text-anchor='middle'%3E%C3%974%3C/text%3E%3C/svg%3E") 3 2, copy;
+}
+
+/* Every (item 75): a drum step's squares (DrumMarks.vue) along the pad's foot, the bar it plays on
+   lit, the wave raised over them; dimmed on a pad that's off, as ×N is */
+.ev-dots {
+    position: absolute;
+    left: 50%;
+    bottom: 5px;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 2px;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.ev-dots i {
+    width: 5px;
+    height: 5px;
+    border-radius: 1px;
+    background: rgba(255, 255, 255, .28);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25);
+}
+
+.ev-dots i.lit {
+    background: #fff;
+    box-shadow: 0 0 4px rgba(255, 255, 255, .8);
+}
+
+.ev-dots.is-off {
+    opacity: .45;
+}
+
+.wave-badge.ev-raised {
+    bottom: 15px;
 }
 
 /* The note's name printed under its pad (PR 127: in a black pill until then) */

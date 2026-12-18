@@ -14,7 +14,7 @@
 // it is linear in the sound, so the export's stems, each through the same plan, still add up to
 // the mix.
 import { stepTime } from './reverb/reverse';
-import type { ChopCut, ChopEvery, ChopFill } from '../lib/machines/chop';
+import type { ChopCut, ChopFill } from '../lib/machines/chop';
 
 /** A crossfade between the heads, and a gate's edge unless a cut says otherwise */
 export const XF = 0.003;
@@ -139,7 +139,8 @@ export const restingHeads = (): ChopHeads => ({ on: 0, lag: [0, 0], gateOpen: tr
 /** The bar: when it starts, a 16th, the swing (the later 16th of each pair), its steps, and its
  * number (counted from Play, or from the export's start) */
 export interface ChopBar { t0: number; stepS: number; swing: number; steps: number; bar: number }
-export interface ChopMoves { cut: ChopCut; fill: ChopFill; every: ChopEvery | number }
+// every: the fill's bars, a number (At change is a choice of bars: chopMoves(), src/lib/machines/chop.ts)
+export interface ChopMoves { cut: ChopCut; fill: ChopFill; every: number }
 
 class PlanBuilder {
 	plan: ChopPlan = { gate: [], heads: [{ gain: [], lag: [] }, { gain: [], lag: [] }] };

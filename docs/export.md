@@ -34,7 +34,8 @@ files.
   bar's pattern, Drift's Pulse and Duck hits, and the slot it plays (`barSlots`, for Drift
   following the patterns: `driftExport(barRows, barPulses, barSlots)`); the dialog shows the
   chain as "A×4 B C×2" (`chainText()`) and, from 90 s, its length as m:ss. Stems and the MIDI
-  file as before. **On a tablet** (`usePlayView().tablet`, its Full view; the Play view's
+  file as before; the chain's Chop marks (item 75, see "Chop") choose the bars Chop plays in,
+  and At change's fills (`chopSongBars()`, the export's `chopSong`). **On a tablet** (`usePlayView().tablet`, its Full view; the Play view's
   export is the mix alone anyway) **Chain is the mix alone** (`songMixOnly`): one WAV, normalized,
   with a note saying why: four minutes of stems is about 100 MB a stem while rendering, more
   memory than a tablet has to spare. Pattern there keeps its files. Browser tests: A×2 B (6 s,
@@ -52,7 +53,8 @@ files.
   dry is always there. With the tail, every file ends where the last of them fades, so they
   line up); a **MIDI file** (`src/lib/export/midi.ts`: type 0, 480 ticks a quarter, tempo and
   4/4, each step's nearest note and velocity (an accented step at 127, item 42), swing and ratchets timed as the audio, a note
-  lasting until the next hit less a tick; fine tuning in cents is lost); a **one-shot**: one
+  lasting until the next hit less a tick; fine tuning in cents is lost; a Synth or Bass step
+  with Every only in its bars, item 75, as the audio); a **one-shot**: one
   full-velocity hit of the sound on the main wave at a chosen note, effects included, trimmed
   where it fades (6 s at most), for a sampler or drum rack. Its note defaults to the key's root
   in the pads' octave (A3 unless the key or Octave changed), picked from the pads' range.

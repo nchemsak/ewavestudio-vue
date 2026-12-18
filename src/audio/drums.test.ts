@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { drumHitShape, drumHitsForBar, drumRoll, drumRow, drumStepPlays, drumStepRepeats, everyPlays, fitDrumRow, clampChance, hitPeaks, savedDrumRow, snapCurve, DRUM_DECAY_FADE, GHOST_VEL, SNAP_GAIN, SNAP_S, type DrumRow } from './drums';
+import { drumHitShape, drumHitsForBar, drumRoll, drumRow, drumStepPlays, drumStepRepeats, everyBars, everyPlays, everyUsed, fitDrumRow, fitEvery, clampChance, hitPeaks, savedDrumRow, snapCurve, DRUM_DECAY_FADE, GHOST_VEL, SNAP_GAIN, SNAP_S, type DrumRow } from './drums';
 
 const row = (on: number[], v = 1): DrumRow => drumRow(16, Array.from({ length: 16 }, (_, i) => on.includes(i)), Array(16).fill(v));
 
@@ -89,6 +89,19 @@ describe('a step\'s variations', () => {
 		expect([0, 1, 2, 3].map((b) => everyPlays('2/2', b))).toEqual([false, true, false, true]);
 		expect([0, 1, 2, 3, 4, 5, 6, 7].map((b) => everyPlays('1/4', b))).toEqual([true, false, false, false, true, false, false, false]);
 		expect([0, 1, 2, 3, 4, 5, 6, 7].map((b) => everyPlays('4/4', b))).toEqual([false, false, false, true, false, false, false, true]);
+	});
+
+	it('Every\'s helpers (item 75): an unknown value plays every bar; a list fitted, saved only when used; its squares', () => {
+		expect([0, 1, 2, 3].map((b) => everyPlays('3/7', b))).toEqual(Array(4).fill(true));
+		expect(everyPlays(undefined, 3)).toBe(true);
+		expect(fitEvery(['1/2', 'x', '4/4'], 4)).toEqual(['1/2', 'all', '4/4', 'all']);
+		expect(fitEvery(undefined, 2)).toEqual(['all', 'all']);
+		expect(everyUsed(['all', 'all'])).toBe(false);
+		expect(everyUsed(undefined)).toBe(false);
+		expect(everyUsed(['all', '2/2'])).toBe(true);
+		expect(everyBars('all')).toBeNull();
+		expect(everyBars('2/2')).toEqual([false, true]);
+		expect(everyBars('4/4')).toEqual([false, false, false, true]);
 	});
 
 	it('Chance plays about that share of bars; a ghost half of them, at 30 %', () => {

@@ -457,19 +457,12 @@ wiping the next project opened, asking before work is lost, Undo, Back up, a pho
 turning off while playing, the layout notes, https, the ?perf readout). Note 18 (an older iPad
 crackling) waits for that readout's numbers (the Maybe "Smooth playback"). Item 70 was PR 190
 (patterns E and F, look B of three mockups, "lit keys": six slots each in a colour of its own,
-E the intro slot of a rolled song, Drift following six bars).
+E the intro slot of a rolled song, Drift following six bars). Item 75 was PR 191 (Every on the
+Synth's and Bass's pads, look 1 of three mockups: squares along the pad's foot; Chop in the
+song, look B: a third row on each chain cell; At change as Chop Every's fifth step).
 
 Next, in this order:
 
-75. **Every on the Synth's and Bass's pads, and Chop in the song** (notes 4 and 6): mockups
-    first. (4) **Every**, the Drums' five (every bar, bar 1 or 2 of every 2, bar 1 or 4 of every
-    4), in a pad's ⋮ menu, marked on the pad as Drums marks it; both engines, the MIDI file,
-    saving (an older project: every bar). On Bass's pads too (the maintainer's yes: a bass note
-    only on the 4th bar, a turn before the loop repeats). (6) **Chop in the song**: A, Chop
-    marks on the chain's cells, Chop playing only in the cells marked (a cell, not a pattern, as
-    a pattern can repeat with Chop and without); B, a Fill "at each change", on the last bar
-    before the chain moves to another pattern and on the song's last. Saved, both engines, the
-    stems still adding up.
 76. **Roll a song, round 3** (notes 21, 23, 25 and 7): an audition page first, picked by ear, as
     item 64's. Still eleven styles, three new: Ambient; **Synthwave & synth-pop** (the two 80s
     styles as one); **Club** (House, Techno and Trance as one: Deep, Acid, Driving, Hypnotic,
@@ -526,6 +519,7 @@ Next, in this order:
     mockups at the four phone sizes and a tablet's; one PR, as both are `PhoneLayout.vue`.
     Moved here after PR 179 (the maintainer: "skip The phone catches up for now and come back
     to it later", just before 57). The faster tempo and swing come from item 72 (note 17).
+    Setting a pad's Every (item 75) and the chain's Chop marks on a phone come with it.
 73. **Pedals and the mix per pattern, if time; else v3** (12, 13b): a pattern can have pedals
     (on or off, and their settings) and a mix (Level, Pedals, FX) of its own, opt-in (the song's
     otherwise), switched at the bar in both engines with the tails carrying on, saved per slot,

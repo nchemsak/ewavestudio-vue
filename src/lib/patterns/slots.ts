@@ -19,7 +19,7 @@
 
 import { clampRatchet, clampRepeatNotes, type RepeatNotes } from '../../audio/ratchet';
 import type { BassPattern } from '../../audio/bass';
-import { DRUM_SLOTS, drumRow, fitDrumRow, savedDrumRow, type DrumRow, type SavedDrumRow } from '../../audio/drums';
+import { DRUM_SLOTS, drumRow, everyUsed, fitDrumRow, fitEvery, savedDrumRow, type DrumEvery, type DrumRow, type SavedDrumRow } from '../../audio/drums';
 import { clampPulseMode, type PulseMode } from '../../audio/driftPulse';
 
 export const SLOT_NAMES = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
@@ -32,7 +32,7 @@ export function slotColour(i: number | null | undefined): Record<string, string>
 }
 
 /** The synth lane's per-step lists a slot keeps (with the noise mask, which isn't the lane's) */
-export const SLOT_FIELDS = ['steps', 'velocities', 'pitches', 'ratchets', 'repeatNotes', 'waveforms', 'accents', 'slides'] as const;
+export const SLOT_FIELDS = ['steps', 'velocities', 'pitches', 'ratchets', 'repeatNotes', 'waveforms', 'accents', 'slides', 'every'] as const;
 
 export type RhythmTrack = {
 	machine: 'rhythm';
@@ -44,13 +44,16 @@ export type RhythmTrack = {
 	// Per step Accent and Slide (the plan's item 42; a slot saved before has none: all off)
 	accents: boolean[];
 	slides: boolean[];
+	// Per step, the bars it plays in (item 75, a drum step's Every): saved only when a step has
+	// one (missing: every bar)
+	every?: DrumEvery[];
 	// The pads' waves and their noise switches (the plan's item 13; a slot saved before has
 	// none until loaded: slotsFrom() gives it the project's)
 	waveforms?: string[];
 	noise?: boolean[];
 };
 // The Bass machine's track (the plan's item 4): its steps, velocities, pitches, and per step
-// Accent, Slide and Tie (src/audio/bass.ts)
+// Accent, Slide and Tie (src/audio/bass.ts); its Every (item 75) is saved only when a step has one
 export const BASS_FIELDS = ['steps', 'velocities', 'pitches', 'accents', 'slides', 'ties'] as const;
 export type BassTrack = BassPattern & { machine: 'bass' };
 // The Drums machine's track (the plan's item 5): a row per slot, its steps and velocities
@@ -73,6 +76,7 @@ export type LaneLike = {
 	waveforms?: string[];
 	accents?: boolean[];
 	slides?: boolean[];
+	every?: string[];
 };
 
 export function emptySlots(): Slots {
@@ -100,6 +104,7 @@ export function bassTrackFrom(b: BassPattern): BassTrack {
 	return {
 		machine: 'bass', steps: [...b.steps], velocities: [...b.velocities], pitches: [...b.pitches],
 		accents: [...b.accents], slides: [...b.slides], ties: [...b.ties],
+		...(everyUsed(b.every) ? { every: [...b.every!] } : {}),
 	};
 }
 
@@ -128,6 +133,7 @@ export function slotFromLane(lane: LaneLike, hz: number, bass?: BassPattern | nu
 			repeatNotes: lane.repeatNotes ? [...lane.repeatNotes] as RepeatNotes[] : Array(n).fill('same'),
 			accents: lane.accents ? [...lane.accents] : Array(n).fill(false),
 			slides: lane.slides ? [...lane.slides] : Array(n).fill(false),
+			...(everyUsed(lane.every) ? { every: fitEvery(lane.every, n) } : {}),
 			...(Array.isArray(lane.waveforms) ? { waveforms: [...lane.waveforms] } : {}),
 			...(Array.isArray(noise) ? { noise: [...noise] } : {}),
 		} as PatternTrack, ...(bass ? [bassTrackFrom(bass)] : []), ...(drums ? [drumsTrackFrom(drums)] : []),
@@ -195,6 +201,7 @@ export function emptyBass(n: number, hz: number): BassTrack {
 export function loadBassIntoLane(lane: BassPattern, slot: PatternSlot | null | undefined, n: number, hz: number) {
 	const t = bassOf(slot) ?? emptyBass(n, hz);
 	for (const f of BASS_FIELDS) (lane as any)[f] = [...(t as any)[f]];
+	lane.every = fitEvery(t.every, t.steps.length);
 }
 
 /** Writes a slot's pattern into the lane (an empty pattern for a slot never used, its pads on
@@ -209,6 +216,7 @@ export function loadIntoLane(lane: LaneLike, slot: PatternSlot | null | undefine
 	if (lane.repeatNotes) lane.repeatNotes = [...t.repeatNotes];
 	if (lane.accents) lane.accents = [...t.accents];
 	if (lane.slides) lane.slides = [...t.slides];
+	if (lane.every) lane.every = fitEvery(t.every, t.steps.length);
 	if (t.waveforms) lane.waveforms = [...t.waveforms];
 	return t.noise ? [...t.noise] : null;
 }
@@ -273,6 +281,7 @@ function trackFrom(t: any, n: number, hz: number, bassHz: number, shared?: Share
 			accents: list(t.accents, n, false, bool),
 			slides: list(t.slides, n, false, bool),
 			ties: list(t.ties, n, false, bool),
+			...(everyUsed(t.every) ? { every: fitEvery(t.every, n) } : {}),
 		};
 	}
 	if (t.machine !== 'rhythm') return null;
@@ -289,6 +298,8 @@ function trackFrom(t: any, n: number, hz: number, bassHz: number, shared?: Share
 		// Accent and Slide (item 42): a slot saved before has none
 		accents: list(t.accents, n, false, (x) => x === true),
 		slides: list(t.slides, n, false, (x) => x === true),
+		// Every (item 75): a slot saved before has none
+		...(everyUsed(t.every) ? { every: fitEvery(t.every, n) } : {}),
 		...(Array.isArray(waves) ? { waveforms: list(waves, n, 'sine', (x) => (typeof x === 'string' && x ? x : 'sine')) } : {}),
 		...(Array.isArray(noise) ? { noise: list(noise, n, true, (x) => x !== false) } : {}),
 	};
@@ -392,6 +403,34 @@ export function chainBarAt(chain: Chain, repeats: readonly number[], pos: ChainP
 	return chainCells(chain).filter((i) => i < pos.cell).reduce((n, i) => n + (repeats[i] ?? 1), 0) + pos.rep;
 }
 
+/** Chop in the song (item 75): no cell marked; the saved marks, checked (16 booleans; a project
+ * from before them, none) */
+export function emptyChainChop(): boolean[] {
+	return Array(CHAIN_LENGTH).fill(false);
+}
+export function chainChopFrom(saved: unknown): boolean[] {
+	const a = Array.isArray(saved) ? saved : [];
+	return Array.from({ length: CHAIN_LENGTH }, (_, i) => a[i] === true);
+}
+
+/** What the song's bar at `pos` asks of Chop (item 75): it plays there when its cell is marked,
+ * or no filled cell is (an emptied cell's mark is kept, hidden, as its repeats are); the bar
+ * ends a change when the next bar plays another pattern, or it's the song's last (round again
+ * after it). Null before the first bar. */
+export function chopSongBar(chain: Chain, repeats: readonly number[], marks: readonly boolean[], pos: ChainPos): { on: boolean; change: boolean } | null {
+	if (pos.cell < 0 || chain[pos.cell] == null) return null;
+	const marked = chainCells(chain).some((i) => marks[i]);
+	const next = nextChainPos(chain, repeats, pos);
+	const last = !next || chainBarAt(chain, repeats, next) === 0;
+	return { on: !marked || !!marks[pos.cell], change: last || chain[next!.cell] !== chain[pos.cell] };
+}
+
+/** chopSongBar() for each bar of the song, in order (the export's) */
+export function chopSongBars(chain: Chain, repeats: readonly number[], marks: readonly boolean[]): { on: boolean; change: boolean }[] {
+	return chainCells(chain).flatMap((cell) =>
+		Array.from({ length: repeats[cell] ?? 1 }, (_, rep) => chopSongBar(chain, repeats, marks, { cell, rep })!));
+}
+
 /** A cell clicked: — → A → B → … → F → — (back: the other way) */
 export function cycleCell(value: number | null, back = false): number | null {
 	const order = [null, ...SLOT_NAMES.map((_, i) => i)];
@@ -458,7 +497,7 @@ export function comparableProject(data: any): any {
 	// The noise mask is the current slot's too
 	if (c.synth?.noise) delete c.synth.noise.mask;
 	// The Bass lane's pattern is in its slot too
-	if (c.bass?.lane) for (const f of BASS_FIELDS) delete c.bass.lane[f];
+	if (c.bass?.lane) { for (const f of BASS_FIELDS) delete c.bass.lane[f]; delete c.bass.lane.every; }
 	// So are the Drums rows
 	if (c.drums?.lane) delete c.drums.lane.rows;
 	// And Drift's Pulse (the plan's item 40)
