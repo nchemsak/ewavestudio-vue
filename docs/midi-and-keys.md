@@ -58,8 +58,8 @@ Read it before changing MIDI, MIDI learn or a shortcut, and update it in the sam
 - 1–4 picked the big screen's view until PR 108, which removed the screen (see "The views").
 - Under 1200 px, the Sound / Effects / Compose tabs are one Tab stop: Left/Right (Home/End)
   move between them (`onTabKeydown` in `DrumSequencer.vue`).
-- Shift+click on a pattern slot (A–D): at once while playing too (PR 109). Shift+click on a
-  chain cell steps it back (D, C, B, A, empty; PR 110).
+- Shift+click on a pattern slot (A–F; E and F since item 70): at once while playing too (PR 109).
+  Shift+click on a chain cell steps it back (F, E, D, C, B, A, empty; PR 110).
 - The context-menu key (or Shift+F10) on a focused Drums step: its pop-up, as a right-click (item
   34, see "Drum variations"; the step's ⋮ isn't a Tab stop).
 - Shift+click on a Melody Maker key: at once, without waiting for the bar while playing (see

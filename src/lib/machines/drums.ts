@@ -7,7 +7,7 @@
 //
 // Saved as the snapshot's `drums` group: { slots, kept, muted, level, pedals, lane: { rows } }, a
 // slot { sound, tune, decay, level, muted, snap } (Snap since item 68)
-// (snapshot.ts); the pattern slots A–D keep a Drums track beside Rhythm's and Bass's
+// (snapshot.ts); the pattern slots A–F keep a Drums track beside Rhythm's and Bass's
 // (src/lib/patterns/slots.ts). `rows` is the current pattern slot's Drums track as it's being
 // edited, as the synth lane is Rhythm's.
 

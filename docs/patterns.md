@@ -1,17 +1,45 @@
 # Patterns, presets and the bar
 
-Patterns A–D and the chain, the Song dice, the Sound and Pattern presets and their dice, tap
+Patterns A–F and the chain, the Song dice, the Sound and Pattern presets and their dice, tap
 tempo and Move, and what waits for the bar. Moved here from CLAUDE.md word for word (PR 164, the
 plan's item 47; only a note's pointer to text now in another file was changed). Read it before
 changing the pattern slots, the chain, the presets, the dice, Pattern Tools' Move or the bar
 queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
 
-## Patterns A–D
+## Patterns A–F
 - PR 109 (the plan's item 2, part 1 of about three; the slots of option A of PR 108's
-  mockups): **four patterns per project**, under the rail's rows (`.mr-slots` in
-  `MachineRail.vue`): a "Pattern" caption, caps **A B C D** (the one playing down with its
-  letter in the LEDs' colour, an empty slot's letter dim) and **Copy**. The `PATTERN SLOTS`
-  section of `DrumSequencer.vue`; `src/lib/patterns/slots.ts` (unit-tested).
+  mockups): **four patterns per project** (six since item 70, below), under the rail's rows
+  (`.mr-slots` in `MachineRail.vue`): a "Pattern" caption, caps **A B C D** (the one playing
+  down with its letter in the LEDs' colour, an empty slot's letter dim; each in its own colour
+  since item 70) and **Copy**. The `PATTERN SLOTS` section of `DrumSequencer.vue`;
+  `src/lib/patterns/slots.ts` (unit-tested). This section was "Patterns A–D" until item 70.
+- **Six patterns, A–F, each in a colour of its own** (item 70, the maintainer's 7 after PR 182;
+  look B, "lit keys", of three mockups photographed at the five widths and tablet sizes; the
+  mockups' code is in commit 3c23531 on item 70's branch, without a PR). `SLOT_NAMES` and
+  `SLOT_COUNT` (6) in `slots.ts`. **E is the intro slot** of a rolled song (see "The Song
+  dice"); otherwise E and F are patterns like the others.
+  - **The colours**: `--slot-0` … `--slot-5` in `_themes.scss` (coral, amber, lime, cyan,
+    violet, magenta, in `oklch`, the same in every theme, with `--slot-ink`, a dark letter on a
+    lit one); `slotColour(i)` gives an element `--slot`, its pattern's. They name patterns as the
+    machines' colours name machines, so they aren't the theme's accent or the LEDs' colour
+    (docs/conventions.md, "Themes and colours").
+  - **The rail's keys**: a key not showing is a dark wash of its colour with a white letter (an
+    empty one fainter, its letter dim); **the key showing is lit in its colour**, a dark letter
+    and a glow. They set the cap's own colour variables (`--cap-hi`, `--cap-lo`, `--cap-ink`),
+    so the hardware styles still sink and light them (docs/conventions.md, "Buttons").
+  - **The chain's cells**: a filled cell a wash of its pattern's colour, **the cell playing lit
+    in it**, still outlined in the LEDs' colour (`.now`). And **the transport's display** draws the
+    song as a strip of its cells in their colours (see "The transport's display").
+  - **Sizes**: the rail, its patterns box and the transport card are as they were at 1600, 1280,
+    1024, 820 and 390 px (measured against the build before); the keys are narrower (30 px at
+    1600 and 1280, 23 at 1024, 19 at 820, 29 at 390; the one showing wider, for its die). Where
+    the patterns are under 420 px wide the "Song: …" note is a bubble over the row; under 350 the
+    caption hides and the keys share the row (under 260 until item 70).
+  - **Saved as six**: an older project's E and F are empty (`slotsFrom()` pads to six;
+    `comparableProject()` pads to six too, so an older project opened isn't unsaved, and its
+    `songParts` likewise). The chain's cells, Copy and Evolve, the dice, the MIDI file, Export
+    audio's Chain, share links, the Simple view's keys and Drift's bars (A–F while following the
+    patterns, see "The Drift machine") take E and F.
 - **A slot holds the pattern**: which steps are on, their velocities, pitches, repeats and what
   the repeats play, and since PR 131 (the plan's item 13) **the pads' waves and which pads get
   noise** (the noise mask) (`SLOT_FIELDS`, and the track's `noise`), and since item 42 the steps'
@@ -66,8 +94,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   projects. `buildSnapshot()` writes the lane into the current slot, so a saved project's
   current slot always matches its lane; `applySnapshot()` checks the slots (`slotsFrom()`: a
   damaged one is dropped, lists fitted to the bar) and takes the current one's pattern from the
-  lane, as before. A project saved before PR 109 opens with its pattern in A and B–D empty;
-  File → New gives four empty slots and A. A copy is one undo step. Share links include the
+  lane, as before. A project saved before PR 109 opens with its pattern in A and B–F empty;
+  File → New gives six empty slots (four until item 70) and A. A copy is one undo step. Share links include the
   slots.
 - **Which slot is showing isn't an edit** (PR 110, for the chain, which switches slots every
   bar): picking a slot makes no undo step and doesn't light the unsaved dot (PR 109 made it an
@@ -75,14 +103,16 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   `patterns.current`, without the synth lane's pattern fields and `synth.noise.mask`, the Bass
   lane's, the Drums rows and Drift's `pulseMode` and `pulseDepth` (they're in the current slot
   too), and with an empty pattern the same as a slot never used (every pad on one wave, with
-  noise, Pulse Off, as one loads: so waves mixed or noise taken off an empty pattern count). A state that differs from the
+  noise, Pulse Off, as one loads: so waves mixed or noise taken off an empty pattern count);
+  since item 70 an empty Synth track beside others is the same as none, as an empty Bass or
+  Drums track was (a slot without one gets one once it has been shown). A state that differs from the
   undo history's current entry only in that overwrites the entry (`replaceCurrent`) instead of
   adding one, so an undo still lands on the slot that was showing. The slot showing is still
   saved with the next Save.
 - **The chain** (PR 110, part 2; the row of option A of PR 108's mockups): under the slots,
   **Chain** (a toggle cap with an LED, `role="switch"`, disabled while every cell is empty) and
   **eight cells** (16 since item 53, each played ×1–×8: see "Longer songs"; `.mr-chain`): a
-  click steps a cell through — A B C D (Shift+click
+  click steps a cell through — A B C D E F (A–D until item 70; Shift+click
   the other way; `cycleCell()`), an empty cell dashed. While Chain is on and playing, each bar
   plays the next filled cell's slot (`nextChainCell()`: empty cells skipped, round again after
   the last; `nextChainPos()` since item 53), from the first cell on Play; `chainBar()` in `DrumSequencer.vue` switches the slot
@@ -108,8 +138,12 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   (changing just before its step 1), Shift+click and Stop; the chain (cells, the switch, playing
   a bar each from the first cell, no unsaved dot while it plays, a slot picked by hand turning it
   off, a cell as an undo step, saved, File → New); Evolve (Copy pressed twice, three times, Esc,
-  the cap's width, the slot a variation and the one showing, A as it was, one undo step). Unit
-  tests: `evolveSlot()` (six changes, Drift's Pulse and an empty machine as they were) and
+  the cap's width, the slot a variation and the one showing, A as it was, one undo step); item
+  70's: six keys, each its own colour (and a chain cell its pattern's), a rolled intro (below),
+  the display's strip, a project saved with four patterns opening with E and F empty and saved
+  as six. Unit tests (item 70): File → New's six slots, `cycleCell()` A–F, the chain taking E
+  and F, four saved slots loading as six, an older project comparing the same, an empty Synth
+  track as none. Unit tests: `evolveSlot()` (six changes, Drift's Pulse and an empty machine as they were) and
   `evolve()` (1 to 6 changes, A untouched) in `parts.test.ts`.
 
 ## Longer songs
@@ -146,29 +180,33 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   cells, ×1.
 - **Export audio's Chain renders the whole song**, stems and MIDI too; **on a tablet the mix
   alone** (four minutes of stems is about 100 MB a stem while rendering): see "Export audio".
-- **Drift follows the patterns** (Bars 4 | 8 | **A–D**): its bars A–D are patterns A–D's chords,
-  so a cell held ×8 holds its chord 8 bars: see "The Drift machine". The Song dice turns it on.
+- **Drift follows the patterns** (Bars 4 | 8 | **A–F**; A–D until item 70): its bars A–F are
+  patterns A–F's chords, so a cell held ×8 holds its chord 8 bars: see "The Drift machine". The
+  Song dice turns it on.
 - **The Song dice builds a whole song** (`songLayout()`): see "The Song dice".
 - Unit tests (`slots.test.ts`: 16 cells, `repeatsFrom()`, the position stepping through repeats
   and empty cells, `chainText()`, `chainLength()`, `chainBarAt()`, the saved `chainRepeats` and an
   eight-cell project loading; `song.test.ts`: the layouts). Browser tests: 16 cells, a ×N tab
   (Shift+click back), the song's bars under Chain and in the display, A×2 B played (A two bars,
   the display's bar), exported (6 s, the hits and the MIDI notes in their bars), saved, an
-  eight-cell project; Drift's A–D (below); a tablet in the Full view exporting the song's mix
+  eight-cell project; Drift's A–F (below); a tablet in the Full view exporting the song's mix
   alone; the Song dice's whole songs.
 
 ## The Song dice
 - PR 152, the plan's item 35 (no mockups: the item said where it goes). A dice beside the rail's
   Copy (`.mr-dice`, "Song dice"; the die every dice is since item 50, see "The die") makes **a short song around the pattern
   showing, which keeps its slot** (item 69; until then it was kept as A): the other three
-  patterns and the chain, the chain turned on (while playing, from its first cell at the next
+  of A–D, **an intro in E (and F) in about half the songs** (item 70, below) and the chain, the
+  chain turned on (while playing, from its first cell at the next
   bar: `chainCell` −1), the slot showing as it was. One undo step (all of it at once).
   `rollSongDice()` in `DrumSequencer.vue`'s PATTERN SLOTS section; `src/lib/patterns/song.ts`
   (pure, unit-tested). Below, **A is the main pattern** (the one the song is made from) and B,
   C, D the slots after it, round: a song rolled from C is **moved round** (`placeSong()`: each
   part and the chain's letters two slots on), so C plays where A did, D where B did, A where C
   did (the maintainer's 4, item 69: "the one worked on keeps its place, the others are made
-  from it"). Drift's bars follow the slots.
+  from it"). Drift's bars follow the slots. **The song's parts are in A–D** (`SONG_SLOTS`): rolled
+  from E or F, the song is made around that pattern in A (E then becomes the intro or empty, F
+  stays as it was unless the intro uses it).
 - **The source**: the pattern showing, **unless the chain put it there** (playing, or stopped
   where it was: `slotByChain`, set by `chainBar()`, cleared by a slot picked, Copy and the dice):
   then **the song's main pattern** (each slot's saved place, `songParts`, below; else the
@@ -177,7 +215,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   69 it was the chain's first cell's whenever Chain was on. **An empty pattern** (no step on in
   the Synth, Bass or Drums) is rolled first: the Synth's, Bass's and the Drums' pattern dice. A
   machine with nothing on in A stays empty in every slot.
-- **Each slot's place is saved** (item 69, the snapshot's `patterns.songParts`: four, each the
+- **Each slot's place is saved** (item 69, the snapshot's `patterns.songParts`: four, six since
+  item 70 (an older project's E and F none), each the
   part the Song dice made the slot as, its chord, energy, variation and seed, the main one
   marked `main`; `SlotPart`, `slotParts()`, `slotPartsFrom()` checks what it loads, one main at
   most): for **the pattern die** (the next section). A slot copied into (Copy, Evolve) has none
@@ -229,9 +268,10 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     (`REPEAT_CELLS`, `repeatLayout()`), 44 bars: **half the songs open with the groove, an
     intro** (B×8 A×8 A×8 C×4 C×2 C D A×8 B×4), the others full from the start (A×8 B×8 A×8 C×4
     C×2 C D A×8 B×4), as songs do (the maintainer, after PR 183). The audition's B (two chords,
-    the same lines) and C (four bars of one line) weren't picked. Intros in every other form
-    wait for item 70's slot E (the maintainer's "wait": "Intros: A + B + C", the stripped main,
-    the drums alone, a build of instruments coming in, none of which fits four slots).
+    the same lines) and C (four bars of one line) weren't picked. Intros in the other forms
+    waited for item 70's slot E (the maintainer's "wait": "Intros: A + B + C", the stripped main,
+    the drums alone, a build of instruments coming in, none of which fits four slots); since
+    item 70 they open there (below), and a Repetitive song keeps its own, the groove, with none in E.
   - **Borrowed chords** (`shift`, `quality` on a part): a chord from outside the key (♭VI,
     ♭VII, a secondary dominant, the Andalusian V). The Synth and Bass move by `shift` semitones,
     the nearer way (the other if that keeps every pad in range; `transposeBy()`), not along the
@@ -319,8 +359,33 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   chords) B is a new line with octaves in the bass, C call and response with half-time drums,
   D a new rhythm. `rollSong(…, Math.random)` draws them last, so the forms, chords and energies
   of a seed are as they were.
+- **An intro in E (and F)** (item 70; item 69's audition, the maintainer's "Intros: A + B + C"
+  and "Intro slot: wait"): **about half the rolls open with an intro**, four bars a slot
+  (`INTRO_CHANCE` 0.5, `INTRO_BARS`; in practice 40–45 %, as an intro must fit), the song after
+  it as long as one without, **40 to 56 bars** (`SONG_BARS`), so a song is 44 to 64 bars with
+  it. Three kinds (`INTROS`; the plan's `opening`):
+  - **the beat**: E the main pattern's drums and Bass alone (E×4 A×4 …);
+  - **the tune**: E the main's Synth and Drift, without the drums or Bass;
+  - **building**: E the drums and Bass, F the Synth joining them (E×4 F×4 A…), the instruments
+    coming in one by one.
+  An intro is **the main pattern stripped** (`songSlot()`: only the tracks its part `keep`s; the
+  Synth left out keeps its pads with every one off, so their waves stay the sound's and a pad
+  turned on there plays as in A), saved as an `intro` part with its `keep` (`introPart()`,
+  `slotPartFrom()`). **Drift sits it out** unless it keeps it (its bars E and F empty:
+  `partPlates()`), and its Pulse is A's (`songPulse()`). A kind is drawn only if it plays
+  something and leaves out something that plays (`introKinds()`; building needs the Synth and
+  Drift too, so all four play) and if the song still fits the 16 cells after it
+  (`songLayout()`'s strict form: `INTRO_SPEEDS`, the bars kept to 40–56; a speed of −2 is the
+  form from its last A in its first half, at ×2, so a build still leads into A); so Build & drop
+  never gets a building intro. The intro is drawn last in `rollSong()`, so a roll without one
+  is as it was, and a roll of 0 (the browser test's Four chords) has none. `withIntro()` puts
+  E×4 (and F×4) first; `placeSong()` moves A–D round and leaves E and F. **F** is the second
+  step of a building intro, else left as it was (a pattern of the user's: `makeSong()`'s
+  `keep`). Measured over 1000 rolls: Four chords' forms 44 bars with the beat or the tune, 48
+  building; the 8-bar forms 44–52; ♭VI ♭VII I and Climax 60.
 - **Drift** (its bars are the project's, not a slot's): while it holds a chord, its bars become
-  **A–D, following the patterns** (item 53, `songDriftFollow()`: `follow` on, 4 bars), each
+  **A–F, following the patterns** (item 53, `songDriftFollow()`: `follow` on, 6 bars; A–D and 4
+  until item 70), each
   pattern's chord as its plates can hold it (`chordPlates()`: the plates whose notes are in the
   triad, so IV and vi, which stacked thirds can't spell, are held as the notes they share: F in
   A minor as A·C); the slot playing picks the bar, so a cell ×8 holds its chord 8 bars. Until
@@ -353,7 +418,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   an empty pattern rolled (every slot filled, the chain on, the caption, the status with 40–56
   bars), one undo step back to nothing; a known Four chords roll (`Math.random` 0) in the
   project file (the Synth and Bass moved, B's new line and octaves, C's half time, D's new
-  rhythm and fill, Drift's bars A–D following, the 44-bar
+  rhythm and fill, Drift's bars A–F following (E and F empty: no intro), the 44-bar
   chain and its ×N); playing (cell 1 set to ×1: Drift's chord with each cell); rolled while
   playing (from A, not the B showing; A's ×4 back, still A in the song's bar 2) and Play again.
   Item 69's: unit tests of a Repetitive song (only in a style; its parts, 44 bars, intros about
@@ -362,6 +427,14 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   places (round trip, a project from before, one main); a browser test: A copied into C, the
   Song dice from C (C kept, Four chords as C D A B, Drift's bars, the places saved, C the main),
   from D picked by hand (D's song), and after playing, stopped on A (the song's main, D).
+  Item 70's: unit tests of the intros (about half of 1000 rolls, each kind seen, with and
+  without lush; the song after it 40–56 bars; `introKinds()`; `makeSong()`'s intro, F kept or a
+  building intro's second step, the Synth's pads all off, Drift's plates and Pulse, the names;
+  a song moved round keeping E and F; the pattern die on an intro); a browser test (`Math.random`
+  0.7: Climax with a building intro, E×4 F×4 A×8 …: E and F's instruments, their places saved,
+  Drift's bars E and F empty, E showing with the Synth's pads off, its die's caption "Roll E ·
+  intro", the MIDI file's first notes (Bass and the drums in bar 1, the Synth in bar 5, Drift in
+  bar 9), one undo step back, Redo).
   Exports measured by hand while building it (not a test): a Build & drop's breakdown about
   12 dB under its full bars, its build rising beat by beat, a Two chords breakdown about 5 dB under.
 
@@ -392,8 +465,12 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     Drift follows the patterns its bar for the slot is set to the chord (a groove's empty).
   - **A slot the Song dice didn't make** (copied into since, or no song rolled): a variation of
     the main pattern on its chord (the key's I).
+  - **E, the intro slot** (item 70), whatever it holds: **an intro**, the main pattern with
+    other instruments left out (`remakePart()` on an intro picks another `keep`, from the
+    instruments that play; `introPart()` for an E the Song dice didn't make).
 - **Places** (`placeName()`): main, variation (a full slot), breakdown, build, groove, and
-  **intro** for the groove that opens the song (the chain's first cell).
+  **intro** for the groove that opens the song (the chain's first cell) and since item 70 for
+  E (and a building intro's F).
 - The other mockups: 1, a die beside the Song dice with the letter on it; 3, a fourth section
   of Pattern Tools ("all four, again"). Counted as `dice/pattern` (see "Analytics"). Desktop
   only, as the slots (phone mode has none yet, item 62).
@@ -586,6 +663,11 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   cells (plan item 60 looks at the Simple view). Browser test: the clock stopped and playing
   (60 BPM: 0:02 in the bar's third beat), the length (A×2: 0:04 at 120, 0:08 at 60), "of 2", the
   height, no cells.
+- **Item 70: the song as a strip** (look B's): while Chain is on, a thin strip along the
+  display's foot (`.sd-strip`, 4 px, `aria-hidden`), each filled cell a segment as long as its
+  bars (its ×N) in its pattern's colour, dimmed, **the cell playing lit**, and a white head
+  (`.sd-head`) at the bar and step playing. It only shows, as the clock does; the display keeps
+  its size. Browser test (item 70's): a segment per filled cell, the first lit on Play, the head.
 
 ## Sounds and Patterns
 - **In the sections' headers** since item 50 (the maintainer's idea after PR 162; option A of
@@ -776,7 +858,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   throw it away (`cancelQueued()`). Clicking the key the pattern is in drops a waiting key.
 - **Pattern slots** (PR 109) wait too (kind `'slot'`, `queuedSlot`), and the chain (PR 110)
   switches slots at the same moment (`chainBar()`, just before `runQueued()`): see
-  "Patterns A–D".
+  "Patterns A–F".
 - Not waiting for the bar: a scale picked, Generate, Pattern Tools, patterns, sounds, Copy (and
   Evolve, since PR 180).
 - A browser test plays bars and checks the key changes just before the next bar's step 1 (not

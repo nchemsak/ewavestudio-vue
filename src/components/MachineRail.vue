@@ -4,15 +4,17 @@
      spectrogram (monitorViews.ts; the big screen's F1 and F3). Under it, one row per machine:
      its LED (a click mutes it), its name, its level and a tiny row of its 16 steps. There's one
      machine for now, Rhythm (the synth lane); Bass, Drums and Drift (the plan's items 4–6) add
-     rows, and patterns A–D (PR 109) and the chain (item 2) go under them, so the screens shrink
+     rows, and patterns A–F (PR 109; E and F since item 70) and the chain (item 2) go under them, so the screens shrink
      to a strip as they come. A row will pick which machine the pads and the Sound section show.
-     Patterns A–D: a cap per slot (the current one down, a slot waiting for the bar pulsing, an
-     empty slot's letter dim) and Copy (then a slot: it gets a copy of the current pattern).
-     The chain (PR 110) under them: a Chain toggle (the song's bars under it) and 16 cells (item 53)
-     in two rows, each a slot or empty (a click steps it through — A B C D, Shift+click back) over
-     how many times it plays (×1 ×2 ×4 ×8, the same); while it plays, the cell playing is lit.
-     The Song dice (the plan's item 35) beside Copy: DrumSequencer makes B, C, D and the chain
-     from the pattern showing (src/lib/patterns/song.ts); the caption names what it made. -->
+     Patterns A–F (six since item 70): a cap per slot, each in its colour (look B of item 70's
+     mockups, "lit keys": a wash of it, fainter while empty; the current one down and lit in it,
+     its letter dark; a slot waiting for the bar pulsing) and Copy (then a slot: it gets a copy of
+     the current pattern). The chain (PR 110) under them: a Chain toggle (the song's bars under
+     it) and 16 cells (item 53) in two rows, each a slot or empty (a click steps it through —
+     A B C D E F, Shift+click back) over how many times it plays (×1 ×2 ×4 ×8, the same), each in
+     its slot's colour; while it plays, the cell playing is lit. The Song dice (the plan's item
+     35) beside Copy: DrumSequencer makes the song's other slots, its intro and the chain from
+     the pattern showing (src/lib/patterns/song.ts); the caption names what it made. -->
 <template>
     <aside class="pt-card machine-rail" aria-label="Instruments">
         <div class="mr-monitor">
@@ -121,15 +123,15 @@
         <!-- Chop (the plan's item 65, ChopRow.vue): a row of its own, apart from the machines -->
         <slot name="chop" />
 
-        <!-- Patterns A–D and the chain; a container, so a narrow rail (beside the transport on a
-             tablet) tightens them -->
+        <!-- Patterns A–F and the chain, each pattern in its colour (item 70); a container, so a
+             narrow rail (beside the transport on a tablet) tightens them -->
         <div class="mr-patterns">
         <div ref="slotsEl" class="mr-slots" role="group" aria-label="Patterns">
             <!-- The caption: Pattern, Copy A to, or for a few seconds what the Song dice made (a
                  bubble over the row where the caption has no room); with the pointer on the
                  pattern die, what it rolls ("Roll B · breakdown") -->
             <span class="mr-cap" :class="{ 'is-song': (!!songNote || dieHover) && !copyArmed }" aria-hidden="true">{{ copyArmed ? `${copyEvolve ? 'Evolve' : 'Copy'} ${slots[currentSlot]?.name} to` : dieHover ? `Roll ${slots[currentSlot]?.name} · ${slotPlace}` : songNote || 'Pattern' }}</span>
-            <span v-for="(s, i) in slots" :key="s.name" class="mr-slot-key">
+            <span v-for="(s, i) in slots" :key="s.name" class="mr-slot-key" :style="slotColour(i)">
                 <button type="button" class="hw-cap hw-cap-sm mr-slot"
                     :class="{ 'hw-down': i === currentSlot, 'is-queued': i === queuedSlot, empty: !s.filled, target: copyArmed && i !== currentSlot, 'has-die': i === currentSlot }"
                     :aria-pressed="i === currentSlot ? 'true' : 'false'" :aria-label="`Pattern ${s.name}`" :title="slotTitle(i)"
@@ -160,7 +162,7 @@
                 :title="!chainUsable ? 'Chain (fill a cell first)' : chainOn ? 'Chain on' : 'Chain off'"
                 @click="emit('toggle-chain')">Chain<small v-if="songBars" aria-hidden="true">{{ songBars }} bars</small></button>
             <div class="mr-links">
-                <div v-for="(c, i) in chain" :key="i" class="mr-link" :class="{ filled: c != null, now: i === chainPlaying }">
+                <div v-for="(c, i) in chain" :key="i" class="mr-link" :class="{ filled: c != null, now: i === chainPlaying }" :style="slotColour(c)">
                     <button type="button" class="mr-link-slot"
                         :aria-label="`Chain cell ${i + 1}: ${c == null ? 'empty' : `pattern ${slots[c]?.name}`}`"
                         :title="`Cell ${i + 1}: ${c == null ? 'empty' : slots[c]?.name} (Shift+click: back)`"
@@ -189,6 +191,7 @@ import { startScope, startSpectrogram, type ScopeMode, type StereoScope } from '
 import { wakeViews } from '../lib/viewClock';
 import { storageKey } from '../lib/storage/namespace';
 import { railNamesFit } from '../lib/driftView';
+import { slotColour } from '../lib/patterns/slots';
 
 export type RailMachine = {
     id: string; name: string;
@@ -217,7 +220,7 @@ const props = defineProps<{
     currentStep: number;
     playing: boolean;
     meter?: (id: string) => number; // a machine's level now (the engine's machineLevel)
-    slots: { name: string; filled: boolean }[]; // patterns A–D
+    slots: { name: string; filled: boolean }[]; // patterns A–F
     currentSlot: number;
     queuedSlot: number | null;  // waiting for the bar
     copyArmed: boolean;
@@ -718,15 +721,19 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     border-radius: 1px;
 }
 
-/* Patterns A–D and the chain: a container (the Song dice, item 35, needed the room) */
+/* Patterns A–F and the chain: a container (the Song dice, item 35, needed the room). The dark
+   the patterns' colours are mixed with: the theme's caps, darker (item 70) */
 .mr-patterns {
     container: mr-patterns / inline-size;
     display: flex;
     flex-direction: column;
     gap: 8px; /* the rail's */
+    --slot-wash: color-mix(in oklab, var(--cap-lo), black 38%);
+    --slot-wash-2: color-mix(in oklab, var(--cap-lo), black 55%);
 }
 
-/* Patterns A–D (PR 109; option A of PR 108's mockups): a caption, four caps, Copy and the Song dice */
+/* Patterns A–F (PR 109; option A of PR 108's mockups; six since item 70): a caption, six caps,
+   Copy and the Song dice */
 .mr-slots {
     position: relative;
     display: flex;
@@ -831,9 +838,9 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     color: var(--hw-led, #7dffb0);
 }
 
-/* Where the caption has no room (the rail beside the transport, and a phone held upright), it's
-   a bubble over the row, as a knob's value pops up */
-@container mr-patterns (max-width: 349px) {
+/* Where the caption has no room (six keys since item 70: below 420 px; the rail beside the
+   transport, and a phone held upright), it's a bubble over the row, as a knob's value pops up */
+@container mr-patterns (max-width: 419px) {
     .mr-cap.is-song {
         position: absolute;
         left: 50%;
@@ -846,11 +853,16 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
         z-index: 5;
         pointer-events: none;
     }
+
+    /* What the Song dice made: the keys stay put under the bubble */
+    .mr-cap.is-song + .mr-slot-key {
+        margin-left: auto;
+    }
 }
 
-/* A narrow rail (720–1023 px): no caption, the slots share what's left (the row ran over by
-   7 px before the dice) */
-@container mr-patterns (max-width: 259px) {
+/* Below 350 px (six keys since item 70; 260 px with four): no caption, the slots share what's
+   left (the row ran over by 7 px before the dice) */
+@container mr-patterns (max-width: 349px) {
     .mr-slots {
         gap: 4px;
     }
@@ -877,20 +889,48 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
         min-width: 0;
         padding: 0 19px 0 4px;
     }
+}
+
+/* A narrow rail (720–1023 px): the keys closer, the die's key its own width, Copy narrower */
+@container mr-patterns (max-width: 259px) {
+    .mr-slots {
+        gap: 3px;
+        padding: 4px 6px;
+    }
+
+    .mr-slot-key:has(.has-die) {
+        flex: 0 0 32px;
+    }
 
     .mr-copy {
-        padding: 0 6px;
+        min-width: 44px;
+        padding: 0 3px;
+        margin-left: 0;
     }
 }
 
-/* An empty slot: its letter dim (until it's the one playing) */
-.mr-slot.empty:not(.hw-down) {
-    color: color-mix(in oklab, var(--cap-ink, #e8e2ff), transparent 50%);
+/* Each key in its pattern's colour (item 70, look B, "lit keys", as a pad controller's): its
+   cap's colours a wash of it, its letter white */
+.mr-slot {
+    --cap-hi: color-mix(in oklab, var(--slot) 52%, var(--slot-wash));
+    --cap-lo: color-mix(in oklab, var(--slot) 42%, var(--slot-wash-2));
+    --cap-ink: #fff;
 }
 
-/* The current one is down with its letter in the LEDs' colour, as every switch */
+/* An empty slot: fainter, its letter dim (until it's the one showing) */
+.mr-slot.empty:not(.hw-down) {
+    --cap-hi: color-mix(in oklab, var(--slot) 18%, var(--slot-wash));
+    --cap-lo: color-mix(in oklab, var(--slot) 12%, var(--slot-wash-2));
+    color: color-mix(in oklab, #fff, transparent 45%);
+}
+
+/* The one showing: down and lit in its colour, its letter dark (the LED's mint still marks a
+   slot waiting for the bar, and Copy's targets) */
 .mr-slot.hw-down {
-    color: var(--hw-led, #7dffb0);
+    --cap-hi: var(--slot);
+    --cap-lo: color-mix(in oklab, var(--slot), black 8%);
+    color: var(--slot-ink);
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.35), 0 0 10px color-mix(in oklab, var(--slot), transparent 50%);
 }
 
 /* Waiting for the bar: a pulsing ghost of the LEDs' colour, as a Melody Maker key's */
@@ -916,7 +956,7 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 
 
 /* The chain (PR 110; item 53): Chain (a toggle, the song's bars under it) and 16 cells in two
-   rows, each its letter over its ×N */
+   rows, each its letter over its ×N, in its pattern's colour (item 70) */
 .mr-transport {
     padding-top: 4px;
 }
@@ -973,13 +1013,14 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 
 .mr-link.filled {
     border-style: solid;
-    border-color: rgba(255, 255, 255, 0.14);
-    background: rgba(0, 0, 0, 0.28);
+    border-color: color-mix(in oklab, var(--slot) 55%, transparent);
+    background: color-mix(in oklab, var(--slot) 40%, var(--slot-wash-2));
 }
 
-/* The cell playing: its letter and outline in the LEDs' colour */
+/* The cell playing: lit in its colour, its letter dark, outlined in the LEDs' colour */
 .mr-link.now {
     border-color: var(--hw-led, #7dffb0);
+    background: var(--slot);
     box-shadow: 0 0 6px color-mix(in oklab, var(--hw-led, #7dffb0), transparent 55%);
 }
 
@@ -1002,8 +1043,12 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     font: 700 11px Cousine, ui-monospace, monospace;
 }
 
-.mr-link.now .mr-link-slot {
-    color: var(--hw-led, #7dffb0);
+.mr-link.now button {
+    color: var(--slot-ink);
+}
+
+.mr-link.now .mr-link-rep {
+    border-top-color: rgb(0 0 0 / 0.2) !important;
 }
 
 /* Its ×N: dim at ×1, lit above */

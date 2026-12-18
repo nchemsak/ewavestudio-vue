@@ -117,7 +117,13 @@ files.
     or more (part 1's sizes test caught 28 px at 600 × 960).
   - **The transport** (`.pv-transport`, on every page): Play (the accent's key), **Roll a song**
     (the big die and its words, ringed in the accent; the die alone where the bar is under
-    1120 px wide), tempo and swing (− / +, as phone mode's), the patterns A–D (a radio group; a
+    1120 px wide), tempo and swing (− / +, as phone mode's), the patterns A–D (A–F since item 70,
+    each key 36 px in its pattern's colour, the one picked lit in it with a dark letter, an empty
+    one faint; the song's cells in their patterns' colours, the one playing lit; the Pattern
+    caption hides from 1160 px down, and where the bottom is 1000 px or less (and upright under
+    640 px) the keys are 30 px with 2 px between, so the song's cells stay as wide as with four
+    keys: 19 px at 960 × 600, 23 at 600 × 960; the transport keeps its size at 1180 × 820,
+    1080 × 740, 810 × 1080 and 1366 × 1024; a radio group; a
     tap while playing waits for the bar, as the rail's) and the song's chain (its eight cells,
     the one playing lit; "Song: A A B C" or "Song off" to a screen reader; since item 53 its 16
     cells in two rows, each with its ×N, the song's bar of its bars under "Song", and "Song:

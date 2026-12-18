@@ -291,7 +291,7 @@
 		</div>
 
 		<!-- The Play view's transport along the bottom, on every page: Play, Roll a song, tempo and swing,
-			 the patterns A–D (a tap switches at the bar while playing, as the rail's), and the song's
+			 the patterns A–F (a tap switches at the bar while playing, as the rail's), and the song's
 			 chain, the cell playing lit -->
 		<footer v-if="play" class="pv-transport">
 			<button type="button" class="pv-play" :class="{ playing: ctx.isPlaying }" :aria-label="ctx.isPlaying ? 'Stop' : 'Play'"
@@ -317,18 +317,19 @@
 				<span :title="ctx.swing === TRIPLET_SWING ? 'Triplet swing' : undefined"><b>{{ Math.round(ctx.swing * 100) }}%</b><small>Swing</small></span>
 				<button type="button" aria-label="More swing" @click="ctx.swing = nextStop(ctx.swing, SWING_STOPS, 1)">+</button>
 			</div>
+			<!-- Patterns A–F, each in its colour (item 70, look B: lit keys) -->
 			<div class="pv-slots" role="radiogroup" aria-label="Pattern">
 				<span class="pv-cap">Pattern</span>
 				<button v-for="(n, i) in ctx.slotNames" :key="n" type="button" role="radio" class="pv-slot"
-					:class="{ on: ctx.currentSlot === i, queued: ctx.queuedSlot === i }" :aria-checked="ctx.currentSlot === i ? 'true' : 'false'"
-					:aria-label="`Pattern ${n}`" @click="ctx.chooseSlot(i)">{{ n }}</button>
+					:class="{ on: ctx.currentSlot === i, queued: ctx.queuedSlot === i, empty: !ctx.slots[i]?.filled }" :aria-checked="ctx.currentSlot === i ? 'true' : 'false'"
+					:style="slotColour(Number(i))" :aria-label="`Pattern ${n}`" @click="ctx.chooseSlot(i)">{{ n }}</button>
 			</div>
 			<!-- The song (item 53): the chain's 16 cells in two rows, each with its ×N above ×1, and
 				 under Song the song's bar of its bars while it plays (else its length) -->
 			<div class="pv-chain" :class="{ off: !ctx.chainOn }" role="img" :aria-label="chainLabel">
 				<span class="pv-cap" aria-hidden="true">Song<small v-if="songBarsNow">{{ songBarsNow }}</small></span>
 				<div class="pv-cells">
-					<i v-for="(c, i) in ctx.chain" :key="i" aria-hidden="true" :class="{ now: i === ctx.chainPlaying, filled: c != null }">{{ c == null ? '' : ctx.slotNames[c] }}<sub v-if="c != null && (ctx.chainRepeats[i] ?? 1) > 1">×{{ ctx.chainRepeats[i] }}</sub></i>
+					<i v-for="(c, i) in ctx.chain" :key="i" aria-hidden="true" :class="{ now: i === ctx.chainPlaying, filled: c != null }" :style="slotColour(c)">{{ c == null ? '' : ctx.slotNames[c] }}<sub v-if="c != null && (ctx.chainRepeats[i] ?? 1) > 1">×{{ ctx.chainRepeats[i] }}</sub></i>
 				</div>
 			</div>
 		</footer>
@@ -345,9 +346,9 @@
 					<button v-for="n in [4, 8]" :key="n" type="button" role="radio" class="pt-btn"
 						:aria-checked="!ctx.drift.follow && ctx.drift.length === n ? 'true' : 'false'" :aria-label="`${n} bars`"
 						@click="ctx.drift.length = n; ctx.drift.follow = false">{{ n }} bars</button>
-					<!-- Following the patterns (item 53): a bar for each of A–D -->
+					<!-- Following the patterns (item 53): a bar for each of A–F (A–D until item 70) -->
 					<button type="button" role="radio" class="pt-btn" :aria-checked="ctx.drift.follow ? 'true' : 'false'"
-						aria-label="A–D: a bar for each pattern" @click="ctx.drift.length = 4; ctx.drift.follow = true">A–D</button>
+						aria-label="A–F: a bar for each pattern" @click="ctx.drift.length = DRIFT_FOLLOW_LENGTH; ctx.drift.follow = true">A–F</button>
 				</div>
 				<span class="pl-cap">Copy</span>
 				<div class="pl-erow">
@@ -471,7 +472,7 @@ import { everyViewFrame, themeVersion, watchOnScreen, type OnScreen } from '../l
 import WaveIcon from './WaveIcon.vue';
 import { SCALES, NOTE_TO_SEMITONE, midiToFreq, freqToMidiExact } from '../lib/melody/theory';
 import { VELOCITY_SHAPES, velocityShape, type VelocityShapeId } from '../lib/patterns/velocityShapes';
-import { chainText } from '../lib/patterns/slots';
+import { chainText, slotColour } from '../lib/patterns/slots';
 import { SWING_STOPS, TRIPLET_SWING, nextStop } from '../lib/knobDetents';
 import { DRUM_RANGES, GHOST_VEL } from '../audio/drums';
 import DrumMarks from './DrumMarks.vue';
@@ -479,6 +480,7 @@ import StepStrips, { type StripRow } from './StepStrips.vue';
 import MachinePicture from './MachinePicture.vue';
 import { bassPlan } from '../audio/bass';
 import { toggleBassFlag } from '../lib/machines/bass';
+import { DRIFT_FOLLOW_LENGTH } from '../lib/machines/drift';
 
 // play: the Play view (usePlayView.ts), else phone mode
 const props = defineProps<{ ctx: any; play?: boolean }>();
@@ -2470,14 +2472,19 @@ function hzText(hz: number) {
 .pv-chain { display: flex; align-items: center; gap: var(--sp-1); height: var(--row); padding: 0 var(--sp-2); border-radius: var(--r-2); background: var(--c-well); }
 .pv-slots .pv-cap,
 .pv-chain .pv-cap { margin-right: var(--sp-1); }
-.pv-slot { width: var(--touch); height: var(--touch); border: 0; border-radius: var(--r-1); background: var(--c-key); color: var(--c-text); font: 700 var(--fs-4) Cousine, ui-monospace, monospace; box-shadow: var(--e-1); }
-.pv-slot.on { background: var(--c-led-soft); box-shadow: inset 0 0 0 2px var(--c-led); }
-.pv-slot.queued { box-shadow: var(--e-1), inset 0 0 0 2px var(--c-led-soft); }
+/* Six keys since item 70, each in its pattern's colour (look B, "lit keys"): a wash of it
+   (fainter while empty), the one showing lit in it, its letter dark. 36 px wide (still a finger's
+   height) where four were the touch size */
+.pv-slot { width: 36px; height: var(--touch); border: 0; border-radius: var(--r-1); background: color-mix(in oklch, var(--slot) 32%, var(--c-key)); color: var(--c-text); font: 700 var(--fs-4) Cousine, ui-monospace, monospace; box-shadow: var(--e-1); }
+.pv-slot.empty { background: color-mix(in oklch, var(--slot) 10%, var(--c-key)); color: color-mix(in oklch, var(--c-text), transparent 45%); }
+.pv-slot.on { background: var(--slot); color: var(--slot-ink); box-shadow: var(--e-1), 0 0 12px color-mix(in oklch, var(--slot), transparent 45%); }
+.pv-slot.queued { box-shadow: var(--e-1), inset 0 0 0 2px var(--c-led); }
 .pv-chain { flex: 1; min-width: 0; }
 .pv-chain i { flex: 1; display: grid; place-items: center; height: 36px; border-radius: var(--r-1); font: 700 var(--fs-2) Cousine, ui-monospace, monospace; font-style: normal; background: oklch(100% 0 0 / .05); color: var(--c-text); }
-.pv-chain i.filled { background: oklch(100% 0 0 / .12); }
+.pv-chain i.filled { background: color-mix(in oklch, var(--slot) 32%, transparent); }
 .pv-chain.off i { opacity: .5; }
-.pv-chain i.now { background: var(--c-led); color: #0c1118; opacity: 1; }
+/* The cell playing: lit in its pattern's colour, outlined in the LEDs' (item 70) */
+.pv-chain i.now { background: var(--slot); color: var(--slot-ink); box-shadow: inset 0 0 0 2px var(--c-led); opacity: 1; }
 /* The song's 16 cells, two rows of eight */
 .pv-chain .pv-cap { display: grid; justify-items: start; gap: 2px; }
 .pv-chain .pv-cap small { font-size: var(--fs-1); letter-spacing: .04em; text-transform: none; color: var(--c-text); font-variant-numeric: tabular-nums; }
@@ -2501,8 +2508,17 @@ function hzText(hz: number) {
 		.pv-play { padding: 0 var(--sp-3); }
 	}
 	@container pv-foot (max-width: 1040px) {
-		.pv-slots .pv-cap,
 		.pv-chain .pv-cap { display: none; }
+	}
+	/* Six patterns' keys (item 70): their caption gives way sooner, and where the bottom is
+	   1000 px or less (960 × 600) the keys are 30 px with 2 px between, so the song's cells
+	   keep the width four keys left them (19 px at 960 × 600, not 13) */
+	@container pv-foot (max-width: 1160px) {
+		.pv-slots .pv-cap { display: none; }
+	}
+	@container pv-foot (max-width: 1000px) {
+		.pv-slots { gap: 2px; }
+		.pv-slot { width: 30px; }
 	}
 }
 
@@ -2535,10 +2551,13 @@ function hzText(hz: number) {
 	}
 	.pv-transport { flex-wrap: wrap; }
 	.pv-chain { flex: 1 1 0; }
-	/* A small tablet upright (under 640 px across): Roll a song its die */
+	/* A small tablet upright (under 640 px across): Roll a song its die; the six patterns' keys
+	   30 px (item 70), as along a short bottom */
 	@container pv-foot (max-width: 640px) {
 		.pv-sw { display: none; }
 		.pv-song { padding: 0 var(--sp-2); }
+		.pv-slots { gap: 2px; }
+		.pv-slot { width: 30px; }
 	}
 }
 /* A size cap on wide screens (item 60, option A of two, the maintainer's 4c: "the entire app

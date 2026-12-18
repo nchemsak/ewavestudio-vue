@@ -4,7 +4,7 @@
 // src/audio/bass.ts plays. Like rhythm.ts.
 //
 // Saved as the snapshot's `bass` group: { sound, muted, level, lane } (snapshot.ts); the
-// pattern slots A–D keep a Bass track beside the Rhythm one (src/lib/patterns/slots.ts).
+// pattern slots A–F keep a Bass track beside the Rhythm one (src/lib/patterns/slots.ts).
 
 import { reactive, ref, type Ref } from 'vue';
 import { BASS_RANGES, clampBassWave, type BassPattern, type BassVoice, type BassWave } from '../../audio/bass';

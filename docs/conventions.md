@@ -141,6 +141,15 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     screen is no longer dimmed twice (FMModule's rule for Freq reached it). The plan's
     "9–10 px violet captions" were already near-white after the card redesigns. Labels stay
     monospace (a plain sans was mocked up and turned down).
+  - **The patterns' colours** (item 70, look B of three mockups: "lit keys"): each of the six
+    patterns A–F has a colour of its own, `--slot-0` … `--slot-5` in `_themes.scss`'s `:root`
+    (coral, amber, lime, cyan, violet, magenta, in `oklch`), the same in every theme, with
+    `--slot-ink` (#160a26) for a letter on a lit one; `slotColour(i)` (`slots.ts`) sets an
+    element's `--slot`. They name patterns, as each machine's colour names a machine, so they are
+    outside "one accent, one job": the rail's keys and chain cells, the display's strip and the
+    Simple view's keys and cells (see "Patterns A–F"). A key showing is lit in its colour and a
+    cell playing too (still outlined in the LEDs' colour); the rail's keys set their caps'
+    colour variables, so "A cap never changes the layout" holds.
   - **The effect pedals** (PR 79, option A of three mockups: B was the pedals in the theme's
     hues, C dark enclosures with a coloured band): each keeps its own colour (an orange delay,
     a yellow overdrive, a stone reverb; the tape deck, PR 90, green), shaded per theme in `_themes.scss` (Synthwave coral

@@ -1,4 +1,5 @@
-// Patterns A–D (the plan's item 2, part 1): four pattern slots per project. A slot holds the
+// Patterns A–F (the plan's item 2, part 1; E and F since item 70): six pattern slots per
+// project, four until item 70 (a project saved with four loads E and F empty). A slot holds the
 // pattern, not the sound: which steps are on, their velocities, pitches, repeats and what the
 // repeats play, and since the plan's item 13 the pads' waves and which pads get noise (the
 // noise mask), so a slot can be a different groove of the same sound. A sound preset sets
@@ -21,8 +22,14 @@ import type { BassPattern } from '../../audio/bass';
 import { DRUM_SLOTS, drumRow, fitDrumRow, savedDrumRow, type DrumRow, type SavedDrumRow } from '../../audio/drums';
 import { clampPulseMode, type PulseMode } from '../../audio/driftPulse';
 
-export const SLOT_NAMES = ['A', 'B', 'C', 'D'] as const;
+export const SLOT_NAMES = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
 export const SLOT_COUNT = SLOT_NAMES.length;
+
+/** A pattern's colour (item 70): `--slot` for its key, its chain cells and the display's strip
+ * (the palette is in _themes.scss, --slot-0 to --slot-5); none for an empty cell */
+export function slotColour(i: number | null | undefined): Record<string, string> | undefined {
+	return i == null || i < 0 || i >= SLOT_COUNT ? undefined : { '--slot': `var(--slot-${i})` };
+}
 
 /** The synth lane's per-step lists a slot keeps (with the noise mask, which isn't the lane's) */
 export const SLOT_FIELDS = ['steps', 'velocities', 'pitches', 'ratchets', 'repeatNotes', 'waveforms', 'accents', 'slides'] as const;
@@ -303,7 +310,7 @@ export function slotsFrom(saved: unknown, n: number, hz: number, bassHz = hz / 4
 	return before40 && shared?.pulse ? setSlotPulse(slots, shared.pulse) : slots;
 }
 
-/** A saved current slot, 0–3 (anything else: A) */
+/** A saved current slot, 0–5 (anything else: A) */
 export function slotIndexFrom(x: unknown): number {
 	return Number.isInteger(x) && (x as number) >= 0 && (x as number) < SLOT_COUNT ? (x as number) : 0;
 }
@@ -326,7 +333,7 @@ export function emptyChain(): Chain {
 	return Array(CHAIN_LENGTH).fill(null);
 }
 
-/** A saved chain, checked: 16 cells, each a slot 0–3 or null (a project's 8 as the first 8) */
+/** A saved chain, checked: 16 cells, each a slot 0–5 or null (a project's 8 as the first 8) */
 export function chainFrom(saved: unknown): Chain {
 	const a = Array.isArray(saved) ? saved : [];
 	return Array.from({ length: CHAIN_LENGTH }, (_, i) => {
@@ -385,7 +392,7 @@ export function chainBarAt(chain: Chain, repeats: readonly number[], pos: ChainP
 	return chainCells(chain).filter((i) => i < pos.cell).reduce((n, i) => n + (repeats[i] ?? 1), 0) + pos.rep;
 }
 
-/** A cell clicked: — → A → B → C → D → — (back: the other way) */
+/** A cell clicked: — → A → B → … → F → — (back: the other way) */
 export function cycleCell(value: number | null, back = false): number | null {
 	const order = [null, ...SLOT_NAMES.map((_, i) => i)];
 	const at = order.indexOf(value);
@@ -436,11 +443,15 @@ export function comparableProject(data: any): any {
 	const c = JSON.parse(JSON.stringify(data));
 	const { current, ...patterns } = c.patterns;
 	void current;
-	patterns.slots = patterns.slots.map((s: any) => {
+	// Six slots since item 70: a project saved with four has E and F empty
+	patterns.slots = Array.from({ length: Math.max(SLOT_COUNT, patterns.slots.length) }, (_, i) => patterns.slots[i] ?? null).map((s: any) => {
 		if (!s || (Array.isArray(s.tracks) && s.tracks.every(blankTrack))) return null;
-		// An empty Bass or Drums track, or Pulse Off, is the same as none (a slot from before them, or one they never played in)
-		return Array.isArray(s.tracks) ? { ...s, tracks: s.tracks.filter((t: any) => !((t?.machine === 'bass' || t?.machine === 'drums' || t?.machine === 'drift') && blankTrack(t))) } : s;
+		// An empty Bass or Drums track, or Pulse Off, is the same as none (a slot from before them, or
+		// one they never played in); so is an empty Synth track (item 70: an intro without the Synth
+		// has none, and gets an empty one once it has been played)
+		return Array.isArray(s.tracks) ? { ...s, tracks: s.tracks.filter((t: any) => !blankTrack(t)) } : s;
 	});
+	if (Array.isArray(patterns.songParts)) patterns.songParts = Array.from({ length: Math.max(SLOT_COUNT, patterns.songParts.length) }, (_, i) => patterns.songParts[i] ?? null);
 	c.patterns = patterns;
 	const lane = Array.isArray(c.instruments) ? c.instruments.find((i: any) => i?.name === 'synth-voice') : null;
 	if (lane) for (const f of SLOT_FIELDS) delete lane[f];

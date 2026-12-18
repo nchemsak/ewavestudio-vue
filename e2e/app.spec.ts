@@ -6982,7 +6982,7 @@ test('while playing, a key waits for the next bar (a ghost and a caption), a pat
 const slotButton = (page: Page, name: string) => page.locator('.mr-slots').getByRole('button', { name: `Pattern ${name}`, exact: true });
 const onPads = async (page: Page) => (await pads(page).evaluateAll((els) => els.map((el, i) => (el.classList.contains('selected') ? i : -1)))).filter((i) => i >= 0);
 
-test('Patterns A–D: each slot keeps its own pattern; Copy; a key moves every slot; saved, imported, one undo step', async ({ page }) => {
+test('Patterns A–F: each slot keeps its own pattern; Copy; a key moves every slot; saved, imported, one undo step', async ({ page }) => {
 	await turnOnPads(page, [0, 4]);
 	await expect(slotButton(page, 'A')).toHaveAttribute('aria-pressed', 'true');
 	await expect(slotButton(page, 'B')).toHaveClass(/empty/);
@@ -7028,7 +7028,7 @@ test('Patterns A–D: each slot keeps its own pattern; Copy; a key moves every s
 	const slots = file.data.patterns.slots;
 	expect(file.data.patterns.current).toBe(2);
 	expect(slots.map((s: any) => s?.tracks[0].steps.flatMap((on: boolean, i: number) => (on ? [i] : [])) ?? null))
-		.toEqual([[0, 4], [2], [0], null]);
+		.toEqual([[0, 4], [2], [0], null, null, null]);
 	expect(slots[0].tracks[0].machine).toBe('rhythm');
 
 	// Undo: back to before the pad (one step), then to A before the copy (one step)
@@ -7050,11 +7050,11 @@ test('Patterns A–D: each slot keeps its own pattern; Copy; a key moves every s
 	expect(await onPads(page)).toEqual([2]);
 	await expect(slotButton(page, 'B')).toHaveClass(/empty/);
 
-	// File → New: four empty slots, A
-	await slotButton(page, 'D').click();
+	// File → New: six empty slots, A (E and F since item 70)
+	await slotButton(page, 'F').click();
 	await chooseFromFileMenu(page, 'New');
 	await expect(slotButton(page, 'A')).toHaveAttribute('aria-pressed', 'true');
-	for (const n of ['A', 'B', 'C', 'D']) await expect(slotButton(page, n)).toHaveClass(/empty/);
+	for (const n of ['A', 'B', 'C', 'D', 'E', 'F']) await expect(slotButton(page, n)).toHaveClass(/empty/);
 });
 
 test('Copy pressed twice: Evolve, the slot clicked a variation of the pattern showing, played at once; a third press puts Copy up; one undo step', async ({ page }) => {
@@ -7185,7 +7185,7 @@ test("item 13: each pattern slot keeps its pads' waves and noise; a sound preset
 	expect(data.synth.noise.mask).toEqual(offbeats);
 });
 
-test('Patterns A–D: while playing, a slot waits for the next bar (a ghost); Shift+click is at once; Stop applies it', async ({ page }) => {
+test('Patterns A–F: while playing, a slot waits for the next bar (a ghost); Shift+click is at once; Stop applies it', async ({ page }) => {
 	// A: pad 1; B: pad 9. 120 BPM: a bar is 2 s
 	await turnOnPads(page, [0]);
 	await slotButton(page, 'B').click();
@@ -7257,9 +7257,8 @@ test('the chain: cells step through the slots; playing follows them a bar each, 
 	await expect(chainCell(page, 1)).toHaveAccessibleName('Chain cell 1: pattern A');
 	await expect(chainCell(page, 2)).toHaveAccessibleName('Chain cell 2: pattern B');
 	await expect(chainCell(page, 3)).toHaveAccessibleName('Chain cell 3: pattern C');
-	// C is empty: take it out again (C → D → empty)
-	await chainCell(page, 3).click();
-	await chainCell(page, 3).click();
+	// C is empty: take it out again (C → D → E → F → empty, item 70)
+	for (let i = 0; i < 4; i++) await chainCell(page, 3).click();
 	await expect(chainCell(page, 3)).toHaveAccessibleName('Chain cell 3: empty');
 	await chainSwitch.click();
 	await expect(chainSwitch).toHaveAttribute('aria-checked', 'true');
@@ -7473,7 +7472,7 @@ test('item 53: sixteen cells, each ×1, ×2, ×4 or ×8 (its tab; Shift+click ba
 	await expect(chainSwitch).toContainText('3 bars');
 });
 
-test('item 53: Drift\'s A–D follows the patterns, a bar each: the slot playing picks its chord, live and in the export, however long its cell', async ({ page }) => {
+test('item 53: Drift\'s A–F follows the patterns, a bar each: the slot playing picks its chord, live and in the export, however long its cell', async ({ page }) => {
 	// Drift: bar 1 Am (A C E), bar 2 G (G B D), bar 3 Am again; the chain A×2 B, on
 	await importDrift(page, 'Follow', [[0, 1, 2], [3, 4, 5], [0, 1, 2]], (d) => {
 		d.drift.length = 4;
@@ -7482,7 +7481,7 @@ test('item 53: Drift\'s A–D follows the patterns, a bar each: the slot playing
 		d.patterns.chainOn = true;
 	});
 	await page.getByRole('button', { name: 'Show Drift' }).click();
-	const follow = page.getByRole('radio', { name: 'A–D: a bar for each pattern' });
+	const follow = page.getByRole('radio', { name: 'A–F: a bar for each pattern' });
 	const bars = page.getByRole('radiogroup', { name: 'Bar the plates edit' }).getByRole('radio');
 	await expect(follow).toHaveAttribute('aria-checked', 'false');
 	await expect(page.getByRole('radio', { name: '4 bars' })).toHaveAttribute('aria-checked', 'true');
@@ -7495,18 +7494,18 @@ test('item 53: Drift\'s A–D follows the patterns, a bar each: the slot playing
 	};
 	expect((await driftNotes()).length).toBe(9);
 
-	// A–D: the bars are A, B, C, D; four of them; saved
+	// A–F: the bars are A to F; six of them (item 70); saved
 	await follow.click();
 	await expect(follow).toHaveAttribute('aria-checked', 'true');
 	await expect(page.getByRole('radio', { name: '4 bars' })).toHaveAttribute('aria-checked', 'false');
-	await expect(bars).toHaveCount(4);
+	await expect(bars).toHaveCount(6);
 	await expect(bars.nth(0)).toHaveAccessibleName('Bar A: Am');
 	await expect(bars.nth(1)).toHaveAccessibleName('Bar B: G');
-	await expect(bars.locator('.dr-bar-n')).toHaveText(['A', 'B', 'C', 'D']);
+	await expect(bars.locator('.dr-bar-n')).toHaveText(['A', 'B', 'C', 'D', 'E', 'F']);
 	await page.waitForTimeout(SETTLED);
 	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
 	expect(data.drift.follow).toBe(true);
-	expect(data.drift.length).toBe(4);
+	expect(data.drift.length).toBe(6);
 
 	// The export: Am held through A's two bars, then G in B's (six notes)
 	const notes = await driftNotes();
@@ -7579,14 +7578,17 @@ test("the Song dice: B, C, D and the chain from the pattern showing (rolled firs
 	await expect(chainCell(page, 1)).toHaveAccessibleName('Chain cell 1: pattern A');
 	await expect(chainSwitch).toHaveAttribute('aria-checked', 'true');
 	await expect(caption).toHaveText(/^Song: \S.+$/);
-	await expect(status).toHaveText(/^Song: .+; \d+ bars: A(×\d)?( [ABCD](×\d)?){3,15}$/);
-	const rolledBars = Number((await status.textContent())!.match(/; (\d+) bars/)![1]);
+	// Some songs open with an intro in E (and F), four bars each (item 70); the song after it 40–56 bars
+	await expect(status).toHaveText(/^Song: .+; \d+ bars: (E×4 (F×4 )?)?A(×\d)?( [ABCD](×\d)?){3,15}$/);
+	const said = (await status.textContent())!;
+	const intro = (said.match(/[EF]×4/g) ?? []).length * 4;
+	const rolledBars = Number(said.match(/; (\d+) bars/)![1]) - intro;
 	expect(rolledBars).toBeGreaterThanOrEqual(40);
 	expect(rolledBars).toBeLessThanOrEqual(56);
 	// One undo step takes all of it back
 	await page.waitForTimeout(SETTLED);
 	await page.keyboard.press('Control+z');
-	for (const s of 'ABCD') await expect(slotButton(page, s)).toHaveClass(/empty/);
+	for (const s of 'ABCDEF') await expect(slotButton(page, s)).toHaveClass(/empty/);
 	expect(await onPads(page)).toEqual([]);
 	for (let n = 1; n <= 16; n++) await expect(chainCell(page, n)).toHaveAccessibleName(`Chain cell ${n}: empty`);
 	await expect(chainSwitch).toBeDisabled();
@@ -7615,7 +7617,7 @@ test("the Song dice: B, C, D and the chain from the pattern showing (rolled firs
 	expect(await onPads(page)).toEqual([0, 4, 8, 12]);
 	for (let n = 1; n <= 16; n++) await expect(chainCell(page, n)).toHaveAccessibleName(`Chain cell ${n}: pattern ${'ABCD'[(n - 1) % 4]}`);
 	await expect(chainSwitch).toContainText('44 bars');
-	await expect(railRow(page, 'Drift').locator('.mr-bar')).toHaveText(['Am', 'A·C', 'C', 'G']);
+	await expect(railRow(page, 'Drift').locator('.mr-bar')).toHaveText(['Am', 'A·C', 'C', 'G', '·', '·']);
 	await page.waitForTimeout(SETTLED);
 	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
 	const track = (slot: number, machine: string) => data.patterns.slots[slot].tracks.find((t: any) => t.machine === machine);
@@ -7637,15 +7639,19 @@ test("the Song dice: B, C, D and the chain from the pattern showing (rolled firs
 	expect(data.patterns.chain).toEqual([0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3]);
 	expect(data.patterns.chainRepeats).toEqual([4, 4, 4, 4, 4, 4, 4, 4, 2, 2, 2, 2, 1, 1, 1, 1]);
 	expect(data.patterns.chainOn).toBe(true);
-	// Drift follows the patterns (item 53): bars A–D, A's chord while A plays, however long
-	expect(data.drift.length).toBe(4);
+	// Drift follows the patterns (item 53): bars A–F, A's chord while A plays, however long; no
+	// intro this time, so E and F are empty, and so are their bars (item 70)
+	expect(data.drift.length).toBe(6);
 	expect(data.drift.follow).toBe(true);
-	expect(data.drift.chords.slice(0, 4)).toEqual([
+	expect(data.drift.chords.slice(0, 6)).toEqual([
 		[true, true, true, false, false, false],  // Am: A C E
 		[true, true, false, false, false, false], // F, as the notes it shares with the plates: A C
 		[false, true, true, true, false, false],  // C: C E G
 		[false, false, false, true, true, true],  // G: G B D
+		Array(6).fill(false),
+		Array(6).fill(false),
 	]);
+	expect(data.patterns.slots.slice(4)).toEqual([null, null]);
 
 	// Playing: cell 1 shortened to ×1 (×4 → ×8 → ×1), so B comes in bar 2; Drift's chord with
 	// each pattern (F as the notes it shares with the plates, A·C)
@@ -7664,7 +7670,7 @@ test("the Song dice: B, C, D and the chain from the pattern showing (rolled firs
 	await unseed();
 	await expect(chainLink(page, 1)).toHaveClass(/now/, { timeout: 4000 });
 	await expect(railRow(page, 'Drift').locator('.mr-bar.now')).toHaveText('Am');
-	await expect(railRow(page, 'Drift').locator('.mr-bar')).toHaveText(['Am', 'A·C', 'C', 'G']);
+	await expect(railRow(page, 'Drift').locator('.mr-bar')).toHaveText(['Am', 'A·C', 'C', 'G', '·', '·']);
 	await expect(chainRep(page, 1)).toHaveAccessibleName('Cell 1 plays ×4');
 	expect(await onPads(page)).toEqual([0, 4, 8, 12]);
 	await expect(page.locator('.sd-bar-num')).toHaveText(/^2\.\d$/, { timeout: 4000 });
@@ -7706,7 +7712,8 @@ test('the Song dice gives each pattern its own Pulse while Drift holds a chord (
 	await expect(page.getByRole('slider', { name: 'Pulse depth' })).toHaveAttribute('aria-valuetext', '70%');
 	await page.waitForTimeout(SETTLED);
 	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
-	expect(data.patterns.slots.map((slot: any) => slot.tracks.find((t: any) => t.machine === 'drift').pulseMode)).toEqual(['duck', 'duck', 'off', '1/16']);
+	expect(data.patterns.slots.slice(0, 4).map((slot: any) => slot.tracks.find((t: any) => t.machine === 'drift').pulseMode)).toEqual(['duck', 'duck', 'off', '1/16']);
+	expect(data.patterns.slots.slice(4)).toEqual([null, null]);
 	// The build once, just before A comes round (it was C C D D, building up twice): the song
 	// A×4 B×4 A×4 B×4 C×8 C×4 C×2 C D A B A B C×2 C D (item 53), each D a bar
 	expect(data.patterns.chain).toEqual([0, 1, 0, 1, 2, 2, 2, 2, 3, 0, 1, 0, 1, 2, 2, 3]);
@@ -7765,13 +7772,14 @@ test('item 69: the Song dice builds around the pattern showing, its slot kept; t
 	// Four chords (Am F C G) from C: its letters follow, C playing where A did
 	await expect(status.filter({ hasText: 'Song:' })).toHaveText('Song: Four chords, C G Am F; 44 bars: C×4 D×4 A×4 B×4 C×4 D×4 A×4 B×4 C×2 D×2 A×2 B×2 C D A B');
 	await expect(chainCell(page, 1)).toHaveAccessibleName('Chain cell 1: pattern C');
-	await expect(railRow(page, 'Drift').locator('.mr-bar')).toHaveText(['C', 'G', 'Am', 'A·C']);
+	await expect(railRow(page, 'Drift').locator('.mr-bar')).toHaveText(['C', 'G', 'Am', 'A·C', '·', '·']);
 	expect(await onPads(page)).toEqual([0, 4, 8, 12]);
 	await page.waitForTimeout(SETTLED);
 	const song = await saved();
 	expect([0, 1, 2, 3].map((s) => first(song, s))).toEqual([60, 55, 57, 53]);
 	// Each slot's place is saved, C the main one
-	expect(song.patterns.songParts.map((p: any) => [p.degree, p.energy, !!p.main])).toEqual([[2, 'main', false], [6, 'main', false], [0, 'main', true], [5, 'main', false]]);
+	expect(song.patterns.songParts.slice(0, 4).map((p: any) => [p.degree, p.energy, !!p.main])).toEqual([[2, 'main', false], [6, 'main', false], [0, 'main', true], [5, 'main', false]]);
+	expect(song.patterns.songParts.slice(4)).toEqual([null, null]);
 	await die('C').hover();
 	await expect(caption).toHaveText('Roll C · main');
 
@@ -7836,6 +7844,112 @@ test('item 69: the Song dice builds around the pattern showing, its slot kept; t
 	await expect(chainCell(page, 1)).toHaveAccessibleName('Chain cell 1: pattern D');
 });
 
+// Item 70: patterns E and F, each key in a colour of its own (on its chain cells and the
+// display's strip too); E the intro slot of a rolled song; an older project's E and F empty.
+test('item 70: six patterns, a colour each; a rolled song can open with an intro in E and F; an older project opens with E and F empty', async ({ page }) => {
+	const dice = page.locator('.mr-slots').getByRole('button', { name: 'Song dice' });
+	const status = page.locator('.machine-rail [role="status"]').filter({ hasText: 'Song:' });
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const slotVar = (key: Locator) => key.evaluate((el) => getComputedStyle(el.parentElement!).getPropertyValue('--slot').trim());
+	// Six keys, A to F, E and F empty; each its own colour, the same in every theme
+	const names = ['A', 'B', 'C', 'D', 'E', 'F'];
+	await expect(page.locator('.mr-slots .mr-slot')).toHaveCount(6);
+	for (const n of ['E', 'F']) await expect(slotButton(page, n)).toHaveClass(/empty/);
+	const colours = await Promise.all(names.map((n) => slotVar(slotButton(page, n))));
+	expect(new Set(colours).size).toBe(6);
+	expect(colours.every((c) => c.length > 0)).toBe(true);
+	// The key showing lit in its colour; one empty and not showing, only a wash of it
+	const fill = (n: string) => slotButton(page, n).evaluate((el) => getComputedStyle(el).backgroundImage);
+	expect(await fill('A')).not.toEqual(await fill('E'));
+
+	// The Synth on every beat, Bass on 1 and 3, a kick, a snare and hats; Drift holding Am
+	const steps = (...k: number[]) => Array.from({ length: 16 }, (_, i) => k.includes(i));
+	await importDrift(page, 'Intro', [[0, 1, 2]], (d) => {
+		d.instruments.find((i: any) => i.name === 'synth-voice').steps = steps(0, 4, 8, 12);
+		d.bass.lane.steps = steps(0, 8);
+		d.drums.lane.rows = [steps(0, 8), steps(4, 12), steps(), steps(0, 2, 4, 6, 8, 10, 12, 14)]
+			.map((st) => ({ steps: st, velocities: Array(16).fill(1) }));
+	});
+	await page.waitForTimeout(SETTLED);
+	// Math.random 0.7: Climax, opening with a building intro: E the drums and Bass, F the Synth
+	// joining them, four bars each, then the song from A (40–56 bars, as one without)
+	await page.evaluate(() => { const w = window as any; w.__realRandom ??= Math.random; Math.random = () => 0.7; });
+	await dice.click();
+	await page.evaluate(() => { const w = window as any; Math.random = w.__realRandom; });
+	await expect(status).toHaveText(/^Song: .+; \d+ bars: E×4 F×4 A×8 /);
+	const bars = Number((await status.textContent())!.match(/; (\d+) bars/)![1]);
+	expect(bars - 8).toBeGreaterThanOrEqual(40);
+	expect(bars - 8).toBeLessThanOrEqual(56);
+	for (const n of names) await expect(slotButton(page, n)).not.toHaveClass(/empty/);
+	await expect(chainCell(page, 1)).toHaveAccessibleName('Chain cell 1: pattern E');
+	await expect(chainCell(page, 2)).toHaveAccessibleName('Chain cell 2: pattern F');
+	await expect(chainCell(page, 3)).toHaveAccessibleName('Chain cell 3: pattern A');
+	// A chain cell in its pattern's colour
+	expect(await chainCell(page, 1).evaluate((el) => getComputedStyle(el.parentElement!).getPropertyValue('--slot').trim())).toBe(colours[4]);
+	await page.waitForTimeout(SETTLED);
+	const data = await saved();
+	const machines = (s: number) => data.patterns.slots[s].tracks
+		.filter((t: any) => (t.steps ?? t.rows?.flatMap((r: any) => r.steps) ?? []).some(Boolean)).map((t: any) => t.machine).sort();
+	expect(machines(4)).toEqual(['bass', 'drums']);
+	expect(machines(5)).toEqual(['bass', 'drums', 'rhythm']);
+	expect(data.patterns.songParts.slice(4).map((p: any) => [p.energy, [...p.keep].sort()])).toEqual([['intro', ['bass', 'drums']], ['intro', ['bass', 'drums', 'rhythm']]]);
+	// Drift sits the intro out: bars E and F hold nothing
+	expect(data.drift.length).toBe(6);
+	expect(data.drift.chords.slice(4, 6)).toEqual([Array(6).fill(false), Array(6).fill(false)]);
+	await expect(railRow(page, 'Drift').locator('.mr-bar').nth(4)).toHaveText('·');
+	// E showing: the Synth's pads empty; its die rolls an intro
+	await slotButton(page, 'E').click();
+	expect(await onPads(page)).toEqual([]);
+	await page.locator('.mr-slots').getByRole('button', { name: 'Roll E again', exact: true }).hover();
+	await expect(page.locator('.mr-cap')).toHaveText('Roll E · intro');
+	await page.mouse.move(0, 0);
+
+	// The display: the song as a strip of its cells, each in its pattern's colour, the one playing lit
+	const strip = page.locator('.sd-strip i');
+	await expect(strip).toHaveCount(data.patterns.chain.filter((c: number | null) => c != null).length);
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect(strip.first()).toHaveClass(/now/);
+	await expect(page.locator('.sd-strip i.now')).toHaveCount(1);
+	await expect(page.locator('.sd-head')).toBeVisible();
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	// In the export (the MIDI file): Bass and the drums from bar 1; the Synth from bar 5, with F;
+	// Drift from bar 9, with A
+	const midi = (await exportAudio(page, { ending: 'Loop', mix: false, stems: false, machineStems: false, midi: true, oneShot: false })).bytes;
+	const firstBar = (on: number) => Math.min(...midiNoteOns(midi, on).map(([, t]) => Math.floor(t / 1920)));
+	expect([firstBar(0x91), firstBar(0x99), firstBar(0x90), firstBar(0x92)]).toEqual([0, 0, 4, 8]);
+	// The intro shown and played is no edit (its Synth track, empty once played, is as none): one
+	// undo step still takes the whole song back
+	await page.waitForTimeout(SETTLED);
+	await page.keyboard.press('Control+z');
+	for (const n of ['B', 'C', 'D', 'E', 'F']) await expect(slotButton(page, n)).toHaveClass(/empty/);
+	await expect(chainCell(page, 1)).toHaveAccessibleName('Chain cell 1: empty');
+	// and Redo brings it back
+	await page.keyboard.press('Control+Shift+z');
+	await expect(slotButton(page, 'E')).not.toHaveClass(/empty/);
+	await expect(chainCell(page, 1)).toHaveAccessibleName('Chain cell 1: pattern E');
+
+	// A project saved with four patterns (before item 70): six keys, E and F empty; saved as six
+	await importChanged(page, 'Four', (d) => {
+		d.patterns.slots = d.patterns.slots.slice(0, 4);
+		d.patterns.songParts = d.patterns.songParts.slice(0, 4);
+		d.patterns.chain = d.patterns.chain.map((c: number | null) => (c != null && c > 3 ? null : c));
+		d.patterns.current = 1;
+		d.drift.length = 4;
+	});
+	await expect(page.locator('.mr-slots .mr-slot')).toHaveCount(6);
+	await expect(slotButton(page, 'B')).toHaveAttribute('aria-pressed', 'true');
+	for (const n of ['A', 'C', 'D']) await expect(slotButton(page, n)).not.toHaveClass(/empty/);
+	for (const n of ['E', 'F']) await expect(slotButton(page, n)).toHaveClass(/empty/);
+	await page.waitForTimeout(SETTLED);
+	const four = await saved();
+	expect(four.patterns.slots).toHaveLength(6);
+	expect(four.patterns.slots.slice(4)).toEqual([null, null]);
+	expect(four.patterns.songParts.slice(4)).toEqual([null, null]);
+	// Drift following the patterns: a bar for each of the six
+	expect(four.drift.follow).toBe(true);
+	expect(four.drift.length).toBe(6);
+});
+
 test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song from them; "Rolled" in the steppers; one undo step; the display counts the bars', async ({ page }) => {
 	const roll = page.getByRole('button', { name: 'Roll a song', exact: true });
 	const chainSwitch = page.locator('.mr-chain').getByRole('switch', { name: 'Chain' });
@@ -7866,11 +7980,12 @@ test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song
 	// A song from them: B, C, D and the chain, on
 	for (const s of 'ABCD') await expect(slotButton(page, s)).not.toHaveClass(/empty/);
 	await expect(chainSwitch).toHaveAttribute('aria-checked', 'true');
-	await expect(chainCell(page, 1)).toHaveAccessibleName('Chain cell 1: pattern A');
+	// (A, or E when the song opens with an intro: item 70)
+	await expect(chainCell(page, 1)).toHaveAccessibleName(/^Chain cell 1: pattern [AE]$/);
 	await expect(page.locator('.mr-cap')).toHaveText(/^Song: /);
-	// The display: the song's length beside the clock (40–56 bars at 120 BPM: 1:20 to 1:52;
-	// the chain's cells until item 59)
-	await expect(display.locator('.sd-time')).toHaveText(/^0:00 \/ 1:[2-5]\d$/);
+	// The display: the song's length beside the clock (40–56 bars at 120 BPM, 1:20 to 1:52, and
+	// up to eight bars of intro since item 70: to 2:08; the chain's cells until item 59)
+	await expect(display.locator('.sd-time')).toHaveText(/^0:00 \/ (1:[2-5]\d|2:0\d)$/);
 	// Each machine's sound and pattern: "Rolled" in its steppers
 	await expect(shown(soundsBox(page))).toHaveText('Rolled');
 	await expect(shown(patternsBox(page))).toHaveText('Rolled');
@@ -7913,7 +8028,7 @@ test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song
 	// One more undo step takes the whole song back: nothing rolled, the slots empty
 	await page.waitForTimeout(SETTLED);
 	await page.keyboard.press('Control+z');
-	for (const s of 'ABCD') await expect(slotButton(page, s)).toHaveClass(/empty/);
+	for (const s of 'ABCDEF') await expect(slotButton(page, s)).toHaveClass(/empty/);
 	await expect.poll(() => on('Synth')).toBe(0);
 	expect(await on('Bass')).toBe(0);
 	expect(await on('Drums')).toBe(0);
@@ -8008,7 +8123,9 @@ test('item 64: a style from the ▾ joined to Roll a song: the song in one of it
 	expect(a.mixer).toEqual(start.mixer);
 	// A Repetitive song (item 69): one chord; A the main, B the groove, C a breakdown, D a build;
 	// 44 bars in cells of 8 and 4, opening with the groove or with A
-	expect(a.patterns.songParts.map((p: any) => [p.energy, p.degree])).toEqual([['main', 0], ['groove', 0], ['breakdown', 0], ['build', 0]]);
+	// (its own intro, the groove, so none in E: item 70)
+	expect(a.patterns.songParts.slice(0, 4).map((p: any) => [p.energy, p.degree])).toEqual([['main', 0], ['groove', 0], ['breakdown', 0], ['build', 0]]);
+	expect(a.patterns.songParts.slice(4)).toEqual([null, null]);
 	const cells = REPEAT_CELLS[a.patterns.chain[0] === 1 ? 'intro' : 'full'];
 	expect(a.patterns.chain).toEqual([...cells.map(([s]) => s), ...Array(16 - cells.length).fill(null)]);
 	expect(a.patterns.chainRepeats.slice(0, cells.length)).toEqual(cells.map(([, n]) => n));
@@ -10153,7 +10270,7 @@ test.describe('The Play view', () => {
 		const foot = page.locator('.pv-transport');
 		for (const name of ['Play', 'Roll a song']) await expect(foot.getByRole('button', { name, exact: true })).toBeVisible();
 		for (const name of ['Tempo', 'Swing']) await expect(foot.getByRole('group', { name, exact: true })).toBeVisible();
-		await expect(foot.getByRole('radiogroup', { name: 'Pattern' }).getByRole('radio')).toHaveCount(4);
+		await expect(foot.getByRole('radiogroup', { name: 'Pattern' }).getByRole('radio')).toHaveCount(6);
 		await expect(foot.getByRole('img', { name: 'Song off' })).toBeVisible();
 		// Undo and Redo always in view, on every page
 		for (const tab of ['Sound', 'FX', 'Key', 'Pads']) {
@@ -10348,7 +10465,8 @@ test.describe('The Play view', () => {
 		await slots.getByRole('radio', { name: 'Pattern A' }).click();
 		await page.waitForTimeout(700); // the undo history records a step once things are still
 		await foot.getByRole('button', { name: 'Roll a song' }).click();
-		await expect(foot.getByRole('img', { name: /^Song: [A-D](×\d)?( [A-D](×\d)?)+, \d+ bars$/ })).toBeVisible();
+		// (an intro in E and F since item 70)
+		await expect(foot.getByRole('img', { name: /^Song: [A-F](×\d)?( [A-F](×\d)?)+, \d+ bars$/ })).toBeVisible();
 		await expect(page.getByRole('group', { name: 'Sound', exact: true })).toContainText('Rolled');
 		await expect(page.locator('.pv .pl-pad[aria-pressed="true"]').first()).toBeVisible();
 		await page.waitForTimeout(700);
@@ -12596,7 +12714,7 @@ test('Pulse per pattern (item 40): the keys and Depth edit the pattern showing, 
 			}),
 		};
 	};
-	expect(await pulses()).toEqual({ sound: ['1/4', 0.7], slots: [['1/4', 0.7], ['duck', 0.65], ['1/4', 0.7], null] });
+	expect(await pulses()).toEqual({ sound: ['1/4', 0.7], slots: [['1/4', 0.7], ['duck', 0.65], ['1/4', 0.7], null, null, null] });
 	// One undo step takes the copy back (A showing, C never used)
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(slotButton(page, 'A')).toHaveAttribute('aria-pressed', 'true');
@@ -12610,7 +12728,7 @@ test('Pulse per pattern (item 40): the keys and Depth edit the pattern showing, 
 	await slotButton(page, 'B').click();
 	await expect(key(off)).toHaveAttribute('aria-checked', 'true');
 	await page.waitForTimeout(SETTLED);
-	expect((await pulses()).slots.map((p: any) => p?.[0] ?? null)).toEqual(['off', 'off', 'off', null]);
+	expect((await pulses()).slots.map((p: any) => p?.[0] ?? null)).toEqual(['off', 'off', 'off', null, null, null]);
 });
 
 test('Pulse per pattern (item 40) in the chain: each bar its pattern\'s, in the export and live', async ({ page }) => {

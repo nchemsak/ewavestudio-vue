@@ -11,7 +11,7 @@ notes, and docs/") lists the other files.
 - The settings stay refs in `DrumSequencer.vue`. It groups every saved one into `projectState`
   (type `ProjectState`), shaped like a snapshot:
   `{ meta, ui, transport, synth, fx, instruments[], patterns, melody, selectedWaveform }`
-  (`patterns`, the slots A–D, since PR 109: see "Patterns A–D").
+  (`patterns`, the slots A–D since PR 109, A–F since item 70: see "Patterns A–F").
 - `src/lib/project/snapshot.ts`: `buildSnapshot(state)` turns the settings into a plain object,
   `applySnapshot(state, s)` restores them (a missing or wrongly typed field keeps its current
   value), and `resetToFactoryDefaults(state)` is File → New (its synth and effects part is

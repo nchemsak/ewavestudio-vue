@@ -52,7 +52,8 @@ the upgrades later too; ask before starting one):
     TypeScript 7 waits until `vue-tsc` supports it.
 
 Put off after PR 93 (the maintainer's call: back to them after some of the items in CLAUDE.md's "Next"):
-- **Patterns A–D and the chain on the phone** (the maintainer's call after PR 109: later).
+- **Patterns A–F and the chain on the phone** (the maintainer's call after PR 109: later; A–D
+  until item 70; item 62 now).
   Phone mode plays and edits the slot showing, the chain plays while it's on, and its Export
   audio has Play; the slots' caps, Copy and the chain's cells aren't on its pages. The saved
   slots and chain need no change for it.
@@ -106,7 +107,7 @@ Maybe (the maintainer's answer in the review, or earlier; ask before starting on
 - **Evolve:** at each bar line one small thing changes (a note to its neighbour in the scale, a
   velocity, a hit a step along); Keep writes what's heard into the pattern, Back returns.
   (Item 63, PR 180, did the nearer half: Copy pressed twice is Evolve, a variation written
-  into a slot; see "Patterns A–D".)
+  into a slot; see "Patterns A–F".)
 - **A wave that talks** ("Voice"): the saw through three vowel filters, a mini knob sweeping
   A-E-I-O-U, an LFO target.
 - **Orbit:** the row of notes repeats every 5, 6 or 7 steps while the rhythm stays at 16.

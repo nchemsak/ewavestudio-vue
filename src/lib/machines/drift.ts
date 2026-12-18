@@ -10,6 +10,7 @@
 // key or scale moves them with it.
 
 import { reactive } from 'vue';
+import { SLOT_COUNT } from '../patterns/slots';
 import { clampGrain, clampOctave, clampVoicing, DRIFT_LENGTHS, DRIFT_MAX_BARS, DRIFT_PLATES, DRIFT_RANGES, type DriftBarMarks, type DriftVoice } from '../../audio/drift';
 import { clampRate, clampShape, type DriftMotion } from '../../audio/driftMotion';
 import { clampPulseMode } from '../../audio/driftPulse';
@@ -25,15 +26,15 @@ export type Drift = DriftVoice & {
 	muted: boolean;
 	level: number;
 	pedals: number; // how much goes into the reverb (0..1)
-	length: number; // 4 or 8 bars
+	length: number; // 4 or 8 bars; following the patterns, 6 (A–F)
 	chords: boolean[][]; // DRIFT_MAX_BARS bars × DRIFT_PLATES plates
 	// Strike and Lift (the plan's item 43), DRIFT_MAX_BARS each: a struck bar starts its notes
 	// again, a lifted one plays an octave up (src/audio/drift.ts, DriftBarMarks)
 	strikes: boolean[];
 	lifts: boolean[];
-	// Following the patterns (item 53): its first four bars are patterns A–D's chords, and the
-	// pattern showing picks the bar (the chain's repeats then hold a chord as long as its cell);
-	// off, the bars count from Play
+	// Following the patterns (item 53): a bar for each pattern, A–F (`length` DRIFT_FOLLOW_LENGTH,
+	// six since item 70; A–D until then), the pattern showing picking the bar (the chain's repeats
+	// then hold a chord as long as its cell); off, the bars count from Play
 	follow: boolean;
 };
 
@@ -95,7 +96,9 @@ export function driftMotion(v: Pick<DriftVoice, 'motionShape' | 'motionRate' | '
 	return { shape: v.motionShape, rate: v.motionRate, depth: v.motionDepth };
 }
 
-export const clampLength = (x: unknown) => (DRIFT_LENGTHS as readonly number[]).includes(x as number) ? (x as number) : DRIFT_LENGTH_DEFAULT;
+/** Following the patterns: a bar for each (six since item 70, A–F) */
+export const DRIFT_FOLLOW_LENGTH = SLOT_COUNT;
+export const clampLength = (x: unknown) => (DRIFT_LENGTHS as readonly number[]).includes(x as number) || x === DRIFT_FOLLOW_LENGTH ? (x as number) : DRIFT_LENGTH_DEFAULT;
 
 /** The chords as saved: 8 bars × 6 plates of booleans */
 export function chordsFrom(x: unknown): boolean[][] {
@@ -177,6 +180,9 @@ export function applyDrift(d: Drift, s: any) {
 		// Following the patterns (item 53) goes with them too: bars saved before it count from Play
 		d.follow = s.follow === true;
 	}
+	// Following them, a bar each: a project saved with four patterns (A–D, before item 70) gets E's
+	// and F's too, the bars it had after them (empty unless it once had 8)
+	if (d.follow) d.length = DRIFT_FOLLOW_LENGTH;
 }
 
 /** A bar's Strike or Lift set (a new list, so watchers see it) */
