@@ -36,7 +36,9 @@ import type { DrumEvery } from '../../audio/drums';
 import { DRIFT_RANGES } from '../../audio/drift';
 import { DRIFT_SOUNDS } from '../machines/driftPresets';
 import { SCALES, nearestInScale, type KeyScale } from '../melody/theory';
-import { harmonyScale, type SongForm } from '../patterns/song';
+import { harmonyScale, type Energy, type IntroKind, type SongForm } from '../patterns/song';
+import { CHAIN_LENGTH, type Chain } from '../patterns/slots';
+import type { Chop, ChopCut, ChopEvery, ChopFill } from '../machines/chop';
 
 export type Rng = () => number;
 export type Range = readonly [number, number];
@@ -163,8 +165,18 @@ export type SynthPatternRecipe = {
 	slidesUp?: boolean;
 	noise?: 'backbeat' | 'offbeat';
 	noiseNear?: number;
+	// A turn (item 76): the chance of a pickup into the next phrase, a note or two on the bar's
+	// last free sixteenths (14–16) playing on the 4th bar of 4 alone (Every 4/4)
+	turn?: number;
 	gain?: number;           // the flavour's trim (recipes.ts, LEVEL_DB): every velocity × it
 };
+// A turn's steps: one or two of the bar's last three free (none: no turn)
+const TURN_STEPS = [13, 14, 15];
+function turnSteps(r: Rng, free: (i: number) => boolean): number[] {
+	const open = TURN_STEPS.filter(free);
+	if (!open.length) return [];
+	return someOf(r, open, Math.min(open.length, pick(r, [1, 2, 2])));
+}
 const ACCENTED: Record<NonNullable<SynthPatternRecipe['accents']>, (i: number) => boolean> = {
 	beats: (i) => i % 4 === 0, offbeats: (i) => i % 4 >= 2, all: () => true, beats15: (i) => i % 4 === 0 || i === 14,
 };
@@ -241,6 +253,15 @@ export function styleSynthPattern(rc: SynthPatternRecipe, scale: KeyScale, r: Rn
 			if (h != null) steps[h] = { ...steps[h]!, noise: true };
 		}
 	}
+	// A turn (item 76): climbing into the next phrase on its 4th bar
+	if (chance(r, rc.turn)) {
+		const at = turnSteps(r, (i) => !steps[i] && !steps[i - 1]?.slide);
+		const run = pick(r, [[4], [6], [2, 4], [4, 6], [5, 6], [7, 9]]);
+		at.forEach((i, k) => {
+			const d = run[Math.max(0, run.length - at.length + k)];
+			steps[i] = { note: degreeSemis(d, scale) + oct, vel: trimmed(between(r, [0.7, 0.85], 0.05), rc.gain), repeats: 1, every: '4/4' };
+		});
+	}
 	return { id: 'style', label: 'Style', description: 'A pattern rolled in a style', steps };
 }
 
@@ -254,6 +275,7 @@ export type BassRecipe = {
 	rhythms: readonly string[];
 	vel?: Range;
 	ties?: Range;            // its rows (item 69): how many notes held over into a free next step
+	turn?: number;           // the chance of a turn (item 76): the fifth, octave or 7th into the next phrase, on its 4th bar
 	gain?: number;           // the flavour's trim: every velocity × it
 };
 
@@ -313,6 +335,12 @@ export function styleBassPattern(rc: BassRecipe, scale: KeyScale, r: Rng): BassS
 			steps[i + 1] = { note: steps[i]!.note, vel: steps[i]!.vel };
 		}
 	}
+	// A turn (item 76): a note or two leading into the next phrase, on its 4th bar alone
+	if (chance(r, rc.turn)) {
+		const at = turnSteps(r, (i) => !steps[i] && !steps[i - 1]?.slide && !steps[i - 1]?.tie);
+		const f = degreeSemis(4, scale), run = pick(r, [[f], [12], [f, 12], [degreeSemis(6, scale) - 12], [degreeSemis(2, scale), f]]);
+		at.forEach((i, k) => { steps[i] = { note: run[Math.max(0, run.length - at.length + k)], vel: trimmed(0.85, rc.gain), every: '4/4' }; });
+	}
 	// A slide or tie on the bar's last step would join the next bar's first: dropped
 	if (steps[15]) { delete steps[15]!.slide; delete steps[15]!.tie; }
 	return steps;
@@ -322,8 +350,9 @@ export function styleBassPattern(rc: BassRecipe, scale: KeyScale, r: Rng): BassS
 
 // Drums START
 
-// A slot's sounds and its knobs' ranges
-export type DrumSlotRecipe = { sounds: readonly KitId[]; tune: Range; decay: Range; level: Range };
+// A slot's sounds and its knobs' ranges; the chance of its Snap (item 76, the snap a snare's
+// crack gets: docs/drums.md, "Snap")
+export type DrumSlotRecipe = { sounds: readonly KitId[]; tune: Range; decay: Range; level: Range; snap?: number };
 export type Groove = { k: string; s: string; p: string; h: string };
 export type DrumsRecipe = {
 	kit: readonly [DrumSlotRecipe, DrumSlotRecipe, DrumSlotRecipe, DrumSlotRecipe];
@@ -343,6 +372,7 @@ export function styleDrumKit(rc: DrumsRecipe, r: Rng): DrumKitSlot[] {
 		tune: clamp(Math.round(between(r, s.tune)), DRUM_RANGES.tune),
 		decay: clamp(between(r, s.decay, 0.01), DRUM_RANGES.decay),
 		level: clamp(trimmed(between(r, s.level, 0.01), rc.gain), DRUM_RANGES.level),
+		...(chance(r, s.snap) ? { snap: true } : {}),
 	}));
 }
 
@@ -413,6 +443,9 @@ export type DriftRecipe = {
 	// Drift's Level in the rail that Roll a song sets (item 69, recipes.ts's DRIFT_LEVEL; else the
 	// default's, 0.6)
 	level?: number;
+	// The chance that a rolled song strikes Drift's chords (item 76): each bar starts them again,
+	// stabs instead of a held pad
+	strike?: number;
 };
 
 export function styleDriftSound(rc: DriftRecipe, r: Rng): DriftVoice {
@@ -448,6 +481,41 @@ export type StyleRecipe = {
 	bass: BassRecipe | null;  // null: Bass rests
 	drums: DrumsRecipe | null;
 	drift: DriftRecipe;
+	// How often its songs open with an intro, and which (item 76; else half of them, any)
+	intro?: { chance: number; kinds?: readonly IntroKind[] };
+	chop?: ChopRecipe;
 };
 
 // A whole recipe END
+
+// Chop START
+
+// Chop in a rolled song (item 76): the chance it's on, its Cut, Fill, Every and Depth, and the
+// song's parts it plays in (`in`: the chain's cells of those parts marked; else every cell).
+// Off when the chance fails: Roll a song in a style sets Chop, as it sets the tempo
+export type ChopRecipe = {
+	chance: number;
+	cut: readonly ChopCut[];
+	fill: readonly ChopFill[];
+	every: readonly ChopEvery[];
+	depth: Range;
+	in?: readonly Energy[];
+};
+
+export function styleChop(rc: ChopRecipe | undefined, r: Rng): Chop {
+	if (!rc || !chance(r, rc.chance)) return { enabled: false, cut: '1/16', fill: 'roll', every: 4, depth: 1 };
+	return { enabled: true, cut: pick(r, rc.cut), fill: pick(r, rc.fill), every: pick(r, rc.every), depth: between(r, rc.depth, 0.05) };
+}
+
+/** The chain's Chop marks for a song (item 75's): with a Cut, its cells of the recipe's parts (a
+ * cut in the builds alone); none marked (every cell) without `in`, with fills alone (a fill at
+ * every change), or where the song has none of those parts */
+export function styleChopMarks(rc: ChopRecipe | undefined, cut: ChopCut, chain: Chain, parts: readonly ({ energy: Energy } | null)[]): boolean[] {
+	const marks = Array.from({ length: CHAIN_LENGTH }, (_, i) => {
+		const s = chain[i];
+		return !!rc?.in && cut !== 'off' && s != null && !!parts[s] && rc.in.includes(parts[s]!.energy);
+	});
+	return marks.some(Boolean) ? marks : Array(CHAIN_LENGTH).fill(false);
+}
+
+// Chop END

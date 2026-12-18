@@ -16,10 +16,12 @@
 
 import type { ProjectState } from '../project/snapshot';
 import { clampRatchet } from '../../audio/ratchet';
+import type { DrumEvery } from '../../audio/drums';
 
 // A step that plays: semitones from the key's root, velocity 0–1, 1–4 quick hits; and its rows
-// (item 49): an Accent, a Slide into the next step, noise
-export type PatternStep = { note: number; vel: number; repeats: number; accent?: boolean; slide?: boolean; noise?: boolean };
+// (item 49): an Accent, a Slide into the next step, noise; and which bars it plays (item 76: Roll
+// a song's turns, a note on the 4th bar of 4; every bar when left out)
+export type PatternStep = { note: number; vel: number; repeats: number; accent?: boolean; slide?: boolean; noise?: boolean; every?: DrumEvery };
 
 export type StepPattern = {
 	id: string;          // stable name, for tests and analytics
@@ -62,8 +64,9 @@ export function applyPattern(st: ProjectState, pattern: StepPattern, range = PAD
 	// The Noise card stays as it is: on, the pattern's noise steps are heard; off, they wait
 	lane.accents = idx.map(i => at(i)?.accent === true);
 	lane.slides = idx.map(i => at(i)?.slide === true);
-	// Every step every bar (item 75: a step's Every is set on its pad)
-	if (lane.every) lane.every = idx.map(() => 'all');
+	// Every step every bar (item 75: a step's Every is set on its pad), but a rolled song's turns
+	// (item 76)
+	if (lane.every) lane.every = idx.map(i => at(i)?.every ?? 'all');
 	st.synth.noise.mask.value = idx.map(i => at(i)?.noise === true);
 }
 

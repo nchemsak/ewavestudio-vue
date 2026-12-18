@@ -252,7 +252,7 @@ export function changeEverything(st: ProjectState) {
 	// Chop in the song (item 75): two cells marked
 	st.patterns.chainChop.value = st.patterns.chainChop.value.map((_, i) => i === 1 || i === 9);
 	// The style and its flavour last rolled (item 64)
-	st.patterns.style.value = 'house';
+	st.patterns.style.value = 'club';
 	st.patterns.styleFlavor.value = 'house-acid';
 	// and each slot's place in the song (item 69)
 	st.patterns.songParts.value = [

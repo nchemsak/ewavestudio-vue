@@ -10,7 +10,7 @@ import type { DrumSlot } from './drums';
 import { bassPlan, type BassPattern } from '../../audio/bass';
 
 // A kit: per slot, its kit sound, Tune (semitones), Decay and Level
-export type DrumKitSlot = { sound: KitId; tune: number; decay: number; level: number };
+export type DrumKitSlot = { sound: KitId; tune: number; decay: number; level: number; snap?: boolean }; // snap: Roll a song's (item 76)
 export type DrumKitPreset = { id: string; label: string; description: string; slots: DrumKitSlot[] };
 
 const k = (sound: KitId, tune: number, decay: number, level: number): DrumKitSlot => ({ sound, tune, decay, level });
@@ -33,7 +33,7 @@ export const DRUM_KITS: readonly DrumKitPreset[] = [
 /** A kit's slots as the machine's (each slot's own mute kept; Snap off, item 68: it's part of
  * a slot's sound, and no kit has it) */
 export function kitSlots(p: DrumKitPreset, current: DrumSlot[]): DrumSlot[] {
-	return p.slots.map((s, i) => ({ sound: `kit:${s.sound}`, tune: s.tune, decay: s.decay, level: s.level, muted: current[i]?.muted ?? false, snap: false }));
+	return p.slots.map((s, i) => ({ sound: `kit:${s.sound}`, tune: s.tune, decay: s.decay, level: s.level, muted: current[i]?.muted ?? false, snap: s.snap ?? false }));
 }
 
 /** A key to compare the slots' sounds by (the mutes left out; a slot's Snap in, so a kit isn't
