@@ -6,7 +6,7 @@
 // Pure (no Vue), unit-tested.
 
 import { BASS_MAX_HZ, BASS_MIN_HZ, BASS_RANGES, type BassPattern, type BassVoice, type BassWave } from '../../audio/bass';
-import { everyUsed } from '../../audio/drums';
+import { everyUsed, type DrumEvery } from '../../audio/drums';
 import { BASS_DEFAULTS } from './bass';
 
 export type BassSoundPreset = { id: string; label: string; description: string; sound: Partial<BassVoice> };
@@ -31,8 +31,9 @@ export function bassSoundOf(p: Partial<BassVoice>): BassVoice {
 	return { ...BASS_DEFAULTS, ...p };
 }
 
-// A pattern's step: semitones from the key's root (in Bass's octave), velocity, and its flags
-export type BassStep = { note: number; vel: number; acc?: boolean; slide?: boolean; tie?: boolean } | null;
+// A pattern's step: semitones from the key's root (in Bass's octave), velocity, and its flags; and
+// which bars it plays (item 76: Roll a song's turns; every bar when left out)
+export type BassStep = { note: number; vel: number; acc?: boolean; slide?: boolean; tie?: boolean; every?: DrumEvery } | null;
 export type BassPatternPreset = { id: string; label: string; description: string; steps: BassStep[] };
 
 const _ = null;
@@ -75,8 +76,9 @@ export function bassPatternFrom(steps: BassStep[], rootHz: number, n = 16): Bass
 		accents: Array.from({ length: n }, (_, i) => !!at(i)?.acc),
 		slides: Array.from({ length: n }, (_, i) => !!at(i)?.slide),
 		ties: Array.from({ length: n }, (_, i) => !!at(i)?.tie),
-		// A pattern plays every bar (item 75: a step's Every is set on its pad)
-		every: Array(n).fill('all'),
+		// A pattern plays every bar (item 75: a step's Every is set on its pad), but a rolled
+		// song's turns (item 76)
+		every: Array.from({ length: n }, (_, i) => at(i)?.every ?? 'all'),
 	};
 }
 

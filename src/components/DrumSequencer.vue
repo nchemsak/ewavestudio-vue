@@ -3797,7 +3797,9 @@ function rollSongDice(track = true) {
 		// The song moved round so its main pattern stays in the slot showing (item 69)
 		// An intro (item 70) leaves out an instrument that plays, and keeps one that does
 		const has = laneHas(drifting);
-		const plan = placeSong(rollSong(scale, Math.random, { drifting, forms: styleRecipe('synth')?.forms, has }), main);
+		// and how often it opens with an intro (item 76)
+		const rc = styleRecipe('synth');
+		const plan = placeSong(rollSong(scale, Math.random, { drifting, forms: rc?.forms, has, intro: rc?.intro }), main);
 		const a = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
 		const before = patternSlots.value, placesBefore = songParts.value;
 		patternSlots.value = makeSong(a, plan, songContext(drifting), before);
@@ -3808,7 +3810,13 @@ function rollSongDice(track = true) {
 		Object.assign(drift, driftPulseOf(patternSlots.value[main], drift.pulseDepth));
 		chain.value = plan.chain;
 		chainRepeats.value = plan.repeats; // a whole song (item 53)
-		chainChop.value = emptyChainChop(); // Chop in every cell of a new song (item 75)
+		// Chop in every cell of a new song (item 75); in a style, where it plays: a fill at a turning
+		// point or two, a Cut in the build (item 76, roll.ts's styleChopSong())
+		if (rc?.chop && chop.enabled) {
+			const c = R().styleChopSong(rc.chop, chop.cut, plan.chain, plan.repeats, plan.parts, Math.random);
+			chainChop.value = c.marks;
+			chop.cut = c.cut;
+		} else chainChop.value = emptyChainChop();
 		chainOn.value = true;
 		restartChain(); // from A: on Play, or at the next bar while playing
 		if (drifting) {
@@ -3818,7 +3826,9 @@ function rollSongDice(track = true) {
 			drift.length = d.length;
 			drift.chords = d.chords;
 			drift.follow = true;
-			drift.strikes = emptyMarks();
+			// In a style, some songs strike its chords (item 76): each bar of A–D starts them again
+			const strike = !!rc?.drift.strike && Math.random() < rc.drift.strike;
+			drift.strikes = emptyMarks().map((_, i) => strike && i < SONG_SLOTS && !!plan.parts[i]);
 			drift.lifts = emptyMarks();
 		}
 		const names = songNames(plan, root, scale);
@@ -4032,6 +4042,9 @@ function rollStyledSong(rc: StyleRecipe) {
 	melodyUi.keyScale = rc.scale;
 	const scale = rc.scale;
 	applyPreset(projectState, R().styleSynthSound(rc.synth, r));
+	// Chop (item 76): the style's, or off, its knobs as they were (its marks come with the song,
+	// rollSongDice)
+	Object.assign(chop, R().styleChop(rc.chop, r) ?? { enabled: false });
 	applyPattern(projectState, R().styleSynthPattern(rc.synthPattern, scale, r), { min: MIN_PAD_HZ, max: MAX_PAD_HZ });
 	// Bass and the Drums rest in a flavour without them (their sounds stay)
 	if (rc.bass) { applyBassVoice(R().styleBassSound(rc.bass, r)); applyBassSteps(R().styleBassPattern(rc.bass, scale, r)); }

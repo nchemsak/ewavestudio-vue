@@ -427,8 +427,9 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
     `dice/drums_kit`, `dice/drums_pattern`, `dice/drift_sound`, `dice/drift_chords`
   - `preset/…`: the same eight names, for a preset picked from a list or stepped to
   - `style/…`: a style picked for Roll a song (item 64): `style/ambient`, `style/synthwave`,
-    `style/house`, `style/techno`, `style/trance`, `style/dnb`, `style/idm`, `style/pop`,
-    `style/trap`, `style/lofi`, `style/game` (not Any)
+    `style/club`, `style/dnb`, `style/idm` (Glitch), `style/trap`, `style/lofi`, `style/horror`,
+    `style/beach`, `style/game` (Boss battle), `style/underwater` (not Any; since item 76: until
+    then `style/house`, `style/techno`, `style/trance` and `style/pop` too)
   - `song/slot` (a pattern switched), `song/copy`, `song/evolve` (Copy pressed twice, PR 180),
     `song/chain`, `song/chop_mark` (a chain cell marked for Chop, item 75)
   - `export/opened` (the dialog), `export/mix`, `export/stems`, `export/midi`,

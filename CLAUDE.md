@@ -459,23 +459,13 @@ crackling) waits for that readout's numbers (the Maybe "Smooth playback"). Item 
 (patterns E and F, look B of three mockups, "lit keys": six slots each in a colour of its own,
 E the intro slot of a rolled song, Drift following six bars). Item 75 was PR 191 (Every on the
 Synth's and Bass's pads, look 1 of three mockups: squares along the pad's foot; Chop in the
-song, look B: a third row on each chain cell; At change as Chop Every's fifth step).
+song, look B: a third row on each chain cell; At change as Chop Every's fifth step). Item 76 was
+PR 192 (Roll a song, round 3, picked by ear: Club, Glitch, Horror, Beach, Boss battle and
+Underwater level among eleven styles, 37 flavours; turns, Snap, Strike, intros and Chop as an
+emphasis in some songs; D's fill on its last bar).
 
 Next, in this order:
 
-76. **Roll a song, round 3** (notes 21, 23, 25 and 7): an audition page first, picked by ear, as
-    item 64's. Still eleven styles, three new: Ambient; **Synthwave & synth-pop** (the two 80s
-    styles as one); **Club** (House, Techno and Trance as one: Deep, Acid, Driving, Hypnotic,
-    Industrial, Uplifting, Progressive); Drum and bass; **Glitch** (IDM with new flavours: it
-    has one left, Warm, so every IDM roll sounds alike, note 21; Hyperpop joins it); Trap & witch
-    house, as it is; Lo-fi hip-hop & trip hop; **Horror** (new: Haunted, Slasher, Dream);
-    **Beach** (new: Ska, Reggae, Dub); **Boss battle** (Video game renamed, its saved id `game`
-    kept: Boss, Chip boss, Final boss; Adventure retires or comes back by ear); **Underwater
-    level** (new: Lagoon, Coral, Deep sea, written fresh, never any game's tune). A saved
-    project's old style ids lead to the new ones. More rhythms, riffs and sounds in every
-    flavour, and what's new used: E as the intro, Every, Chop in the song, Drift's Strike, Snap.
-    After 70 and 75, so it can use them; before the visual rounds, as Roll a song is what a
-    beginner tries first. Moods later.
 71. **The Full view, round 2** (2, 3, 5, 8, 9, 18): mockups first, two or three ways each, at
     the five widths. (2) **Play easy to find** (bigger, a place or a glow of its own, within "one
     accent, one job"). (5) **The instruments as the top-level places they are** (a heading, the

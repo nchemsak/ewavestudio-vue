@@ -278,7 +278,10 @@ sharpens the start of whatever the slot plays, a kit sound or a kept one.
   cover a third of it.
 - **Saved** per slot (`DrumSlot.snap`; a project from before it, or a damaged value: off). A kit
   sets it off, as it sets the slot's sound (`kitSlots()`: the presets, the kit dice and Roll a
-  song), and a kit's button is lit only with it off (`drumKitKey()`). One undo step. Counted as
+  song), and a kit's button is lit only with it off (`drumKitKey()`); since item 76 **Roll a song
+  in a style** turns it on for the snare's slot in some songs of Drum and bass, Driving,
+  Industrial, Synth-pop, Boss and Final boss (the slot recipe's `snap`, a chance; `DrumKitSlot`'s
+  `snap`; docs/patterns.md, "Styles"). One undo step. Counted as
   `tool/snap` (see "Analytics"). Not MIDI-learnable (a toggle).
 - Tests: `src/audio/drums.test.ts` (its curve), `src/lib/machines/drums.test.ts` (saved, an
   older project), `drumPresets.test.ts` (a kit sets it off); a browser test (the switch, saved,

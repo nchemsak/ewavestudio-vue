@@ -832,7 +832,7 @@ export function applySnapshot(st: ProjectState, s: any) {
 		// Chop's marks (item 75): a project from before them, none (Chop plays in every cell)
 		chainChop.value = chainChopFrom(s.patterns.chainChop);
 		// The style (item 64): a project from before styles, or with one no longer offered, Any
-		style.value = styleIdFrom(s.patterns.style);
+		style.value = styleIdFrom(s.patterns.style, s.patterns.styleFlavor);
 		styleFlavor.value = flavorIdFrom(s.patterns.styleFlavor, style.value);
 		// Each slot's place (item 69): a project from before, none
 		songParts.value = slotPartsFrom(s.patterns.songParts);

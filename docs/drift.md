@@ -415,7 +415,10 @@ docs/") lists the other files.
   - **Saved** as `drift.strikes` and `drift.lifts` (8 booleans each; bars saved before have none).
     A progression and its dice clear them, and a progression with any lights nothing (the
     phone's stepper reads "Own"); the header's Reset and File → New clear them; the Song dice
-    leaves them alone; Copy → N (the phone's) copies the Lift, not the Strike. Share links
+    clears them with Drift following the song (they were bars 1–8's), and since item 76 **Roll a
+    song in a style** strikes the song's bars A–D in some songs of the flavours that ask for it
+    (Final boss 9 in 10, Uplifting 3 in 10: the recipe's `drift.strike`; docs/patterns.md,
+    "Styles"); Copy → N (the phone's) copies the Lift, not the Strike. Share links
     include them.
   - **On the phone** (P1; `DriftPhonePads.vue`): beside the bars a radiogroup "Drift rows",
     **STRIKE** and **OCT ↑** ("Lift an octave"), and under the bars that row's strip, a key per

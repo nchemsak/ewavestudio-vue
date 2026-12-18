@@ -10,7 +10,7 @@ import type { DrumSlot } from './drums';
 import { bassPlan, type BassPattern } from '../../audio/bass';
 
 // A kit: per slot, its kit sound, Tune (semitones), Decay and Level
-export type DrumKitSlot = { sound: KitId; tune: number; decay: number; level: number };
+export type DrumKitSlot = { sound: KitId; tune: number; decay: number; level: number; snap?: boolean }; // snap: Roll a song's (item 76)
 export type DrumKitPreset = { id: string; label: string; description: string; slots: DrumKitSlot[] };
 
 const k = (sound: KitId, tune: number, decay: number, level: number): DrumKitSlot => ({ sound, tune, decay, level });
@@ -30,10 +30,10 @@ export const DRUM_KITS: readonly DrumKitPreset[] = [
 		slots: [k('round', 0, 1, 1), k('rim', 0, 1, 0.55), k('tom', -3, 1, 0.55), k('shaker', 0, 1, 0.45)] },
 ];
 
-/** A kit's slots as the machine's (each slot's own mute kept; Snap off, item 68: it's part of
- * a slot's sound, and no kit has it) */
+/** A kit's slots as the machine's (each slot's own mute kept; Snap as the kit has it, item 68:
+ * it's part of a slot's sound; off in every preset kit, on in some of Roll a song's, item 76) */
 export function kitSlots(p: DrumKitPreset, current: DrumSlot[]): DrumSlot[] {
-	return p.slots.map((s, i) => ({ sound: `kit:${s.sound}`, tune: s.tune, decay: s.decay, level: s.level, muted: current[i]?.muted ?? false, snap: false }));
+	return p.slots.map((s, i) => ({ sound: `kit:${s.sound}`, tune: s.tune, decay: s.decay, level: s.level, muted: current[i]?.muted ?? false, snap: s.snap ?? false }));
 }
 
 /** A key to compare the slots' sounds by (the mutes left out; a slot's Snap in, so a kit isn't

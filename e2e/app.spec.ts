@@ -10,7 +10,8 @@ import { DETENT_HOLD, SWING_DETENTS, TEMPO_DETENTS } from '../src/lib/knobDetent
 import { waveSeries } from '../src/audio/waves';
 import { GOATCOUNTER_CODE, GOATCOUNTER_SCRIPT } from '../build-plugins/goatCounter.js';
 import { FEEDBACK_EMAIL, SUPPORT_URL, VERSION } from '../src/lib/about';
-import { DRIFT_LEVEL } from '../src/lib/styles/recipes';
+import { DRIFT_LEVEL, RECIPES } from '../src/lib/styles/recipes';
+import { STYLES } from '../src/lib/styles/styles';
 import { REPEAT_CELLS } from '../src/lib/patterns/song';
 
 // Injected before the app loads. Keeps a handle on the app's AudioContext (__ctx), records
@@ -7633,9 +7634,11 @@ test("the Song dice: B, C, D and the chain from the pattern showing (rolled firs
 	expect(track(1, 'bass').steps).toEqual(steps(0, 2, 4, 6, 8, 10, 12, 14));
 	expect(track(2, 'drums').rows[1].steps).toEqual(steps(8));
 	expect(lit(track(3, 'rhythm'))).not.toEqual([0, 4, 8, 12]);
-	// D's fill: the snare in sixteenths on the last beat, the hats out of it
+	// D's fill: the snare in sixteenths on the last beat, on D's last bar alone (item 76: each of
+	// D's cells ends on a 4th bar, so Every 4/4), the hats and the beat's own snare kept
 	expect(track(3, 'drums').rows[1].steps).toEqual(steps(4, 12, 13, 14, 15));
-	expect(track(3, 'drums').rows[3].steps).toEqual(steps(0, 2, 4, 6, 8, 10));
+	expect(track(3, 'drums').rows[1].every.slice(12)).toEqual(['all', '4/4', '4/4', '4/4']);
+	expect(track(3, 'drums').rows[3].steps).toEqual(steps(0, 2, 4, 6, 8, 10, 12, 14));
 	expect(data.patterns.chain).toEqual([0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3]);
 	expect(data.patterns.chainRepeats).toEqual([4, 4, 4, 4, 4, 4, 4, 4, 2, 2, 2, 2, 1, 1, 1, 1]);
 	expect(data.patterns.chainOn).toBe(true);
@@ -8066,22 +8069,25 @@ test('item 64: a style from the ▾ joined to Roll a song: the song in one of it
 
 	// The list: Any and the eleven, Any chosen
 	await style.click();
-	await expect(list.getByRole('option')).toHaveText(['Any style', 'Ambient', 'Synthwave', 'House', 'Techno', 'Trance', 'Drum and bass',
-		'IDM & glitch', 'Synth-pop & hyperpop', 'Trap & witch house', 'Lo-fi hip-hop & trip hop', 'Video game']);
+	// (round 3, item 76: Club, Glitch and the four new ones)
+	await expect(list.getByRole('option')).toHaveText(['Any style', 'Ambient', 'Synthwave & synth-pop', 'Club', 'Drum and bass',
+		'Glitch', 'Trap & witch house', 'Lo-fi hip-hop & trip hop', 'Horror', 'Beach', 'Boss battle', 'Underwater level']);
 	await expect(list.getByRole('option', { name: 'Any style' })).toHaveAttribute('aria-selected', 'true');
 	await expect(list.getByRole('option', { name: 'Any style' })).toBeFocused();
 	await page.keyboard.press('ArrowUp');
-	await expect(list.getByRole('option', { name: 'Video game' })).toBeFocused();
+	await expect(list.getByRole('option', { name: 'Underwater level' })).toBeFocused();
+	await page.keyboard.press('ArrowUp');
+	await expect(list.getByRole('option', { name: 'Boss battle' })).toBeFocused();
 	await page.keyboard.press('Enter');
 	await expect(list).toBeHidden();
-	await expect(style).toHaveAccessibleName('Style: Video game');
+	await expect(style).toHaveAccessibleName('Style: Boss battle');
 	await expect(style).toBeFocused();
 	// Its short name under the key's words; the longest moves nothing
-	await expect(songs.locator('.tk-song-style:not(.tk-song-sizer)')).toHaveText('Video game');
+	await expect(songs.locator('.tk-song-style:not(.tk-song-sizer)')).toHaveText('Boss battle');
 	expect(await songs.boundingBox()).toEqual(before.songs);
 	expect(await play.boundingBox()).toEqual(before.play);
 	await expect.poll(() => recipes.length).toBe(1);
-	await expect.poll(counted).toContain('style/game');
+	await expect.poll(counted).toContain('style/game'); // Video game's id, kept
 	// Esc, or a click elsewhere, closes the list
 	await style.click();
 	await expect(list).toBeVisible();
@@ -8091,34 +8097,37 @@ test('item 64: a style from the ▾ joined to Roll a song: the song in one of it
 	await page.locator('.ds-transport').click({ position: { x: 5, y: 5 } });
 	await expect(list).toBeHidden();
 
-	// House: Roll a song in one of its two flavours (Deep, Acid)
+	// Club (item 76: House, Techno and Trance as one): Roll a song in one of its seven flavours
 	await style.click();
-	await list.getByRole('option', { name: 'House', exact: true }).click();
-	await expect(songs.locator('.tk-song-style:not(.tk-song-sizer)')).toHaveText('House');
+	await list.getByRole('option', { name: 'Club', exact: true }).click();
+	await expect(songs.locator('.tk-song-style:not(.tk-song-sizer)')).toHaveText('Club');
 	const start = await saved();
-	expect(start.patterns.style).toBe('house');
+	expect(start.patterns.style).toBe('club');
 	expect(start.patterns.styleFlavor).toBe('');
 	await roll.click();
 	// The caption over the patterns names the flavour, for a few seconds
-	await expect(page.locator('.mr-cap')).toHaveText(/^(Deep|Acid): \S/);
+	const club = STYLES.find((st) => st.id === 'club')!.flavors;
+	await expect(page.locator('.mr-cap')).toHaveText(new RegExp(`^(${club.map((f) => f.name).join('|')}): \\S`));
 	const caption = await page.locator('.mr-cap').textContent();
 	const a = await saved();
-	expect(a.patterns.style).toBe('house');
-	expect(['house-deep', 'house-acid']).toContain(a.patterns.styleFlavor);
-	const deep = a.patterns.styleFlavor === 'house-deep';
-	expect(caption).toMatch(deep ? /^Deep: / : /^Acid: /);
-	expect(a.transport.tempo).toBeGreaterThanOrEqual(120);
-	expect(a.transport.tempo).toBeLessThanOrEqual(deep ? 124 : 126);
-	expect(a.transport.swing).toBeGreaterThanOrEqual(deep ? 0.1 : 0.05);
-	expect(a.transport.swing).toBeLessThanOrEqual(deep ? 0.18 : 0.12);
+	expect(a.patterns.style).toBe('club');
+	const flavour = club.find((f) => f.id === a.patterns.styleFlavor)!;
+	expect(flavour).toBeTruthy();
+	expect(caption!.startsWith(flavour.name + ': ')).toBe(true);
+	const rc = RECIPES[flavour.id]!.recipe;
+	expect(a.transport.tempo).toBeGreaterThanOrEqual(rc.tempo[0]);
+	expect(a.transport.tempo).toBeLessThanOrEqual(rc.tempo[1]);
+	expect(a.transport.swing).toBeGreaterThanOrEqual(rc.swing[0] - 1e-9);
+	expect(a.transport.swing).toBeLessThanOrEqual(rc.swing[1] + 1e-9);
 	expect(a.transport.volume).toBe(start.transport.volume);
 	// The flavour's scale; the key's root stays
-	expect(a.melody.keyScale).toBe(deep ? 'dorian' : 'naturalMinor');
+	expect(a.melody.keyScale).toBe(rc.scale);
 	expect(a.melody.keyRoot).toBe(start.melody.keyRoot);
-	await expect(page.getByRole('group', { name: 'Where the song is' })).toContainText(deep ? 'A dorian' : 'A min');
-	// House's kick: four on the floor; a song from it, the chain on
+	await expect(page.getByRole('group', { name: 'Where the song is' })).toContainText(rc.scale === 'dorian' ? 'A dorian' : 'A min');
+	// The club's kick: four on the floor; a song from it, the chain on
 	const kick = (d: any) => d.drums.lane.rows[0].steps.slice(0, 16).map((on: boolean, i: number) => (on ? i : -1)).filter((i: number) => i >= 0);
-	expect(kick(a)).toEqual([0, 4, 8, 12]);
+	const floor = (d: any) => [0, 4, 8, 12].every((i) => kick(d).includes(i));
+	expect(floor(a)).toBe(true);
 	expect(a.patterns.chainOn).toBe(true);
 	expect(a.mixer).toEqual(start.mixer);
 	// A Repetitive song (item 69): one chord; A the main, B the groove, C a breakdown, D a build;
@@ -8142,7 +8151,7 @@ test('item 64: a style from the ▾ joined to Roll a song: the song in one of it
 		const next = await saved();
 		expect(rows(next), `press ${i + 1}`).not.toBe(rows(b));
 		expect(next.patterns.styleFlavor).toBe(a.patterns.styleFlavor);
-		expect(kick(next)).toEqual([0, 4, 8, 12]);
+		expect(floor(next)).toBe(true);
 		expect(next.transport).toEqual(a.transport); // only Roll a song sets the tempo and swing
 		b = next;
 	}
@@ -8170,6 +8179,66 @@ test('item 64: a style from the ▾ joined to Roll a song: the song in one of it
 	expect(d.transport).toEqual(start.transport);
 	expect(d.melody).toEqual(start.melody);
 	expect(recipes).toHaveLength(1); // fetched once
+});
+
+// Item 76: Roll a song in a style uses what items 68–75 made, in some songs: Chop as an emphasis
+// (a fill at two turning points at most, its At change marking those cells; or a Cut in the build
+// alone), Drift's Strike on the song's bars (Final boss), and is off in the others.
+test('item 76: Roll a song in a style: Chop at a turning point or two, or a Cut in the build; Strike on the song\'s bars', async ({ page }) => {
+	await page.addInitScript(() => { let s = 7676; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; });
+	await page.goto('./');
+	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data; };
+	const rail = page.locator('.ds-rail');
+	const roll = rail.getByRole('button', { name: 'Roll a song', exact: true });
+	const pickStyle = async (name: string) => {
+		await rail.getByRole('button', { name: /^Style: / }).click();
+		await page.getByRole('listbox', { name: 'Style' }).getByRole('option', { name, exact: true }).click();
+	};
+	const cells = (d: any): number[] => d.patterns.chain.flatMap((s: number | null, i: number) => (s == null ? [] : [i]));
+	const marked = (d: any): number[] => (d.patterns.chainChop ?? []).flatMap((m: boolean, i: number) => (m ? [i] : []));
+
+	await pickStyle('Club');
+	let off = 0, fills = 0, cuts = 0;
+	for (let i = 0; i < 12 && !(off && (fills || cuts)); i++) {
+		await roll.click();
+		const d = await saved();
+		if (!d.chop.enabled) {
+			off++;
+			expect(marked(d)).toEqual([]);
+			continue;
+		}
+		const at = cells(d);
+		if (d.chop.cut === 'off') {
+			// a fill at change, at one or two cells, each one the next cell's pattern differs from
+			fills++;
+			expect(d.chop.every).toBe('change');
+			expect(marked(d).length).toBeGreaterThanOrEqual(1);
+			expect(marked(d).length).toBeLessThanOrEqual(2);
+			for (const i of marked(d)) {
+				const next = at[at.indexOf(i) + 1];
+				if (next != null) expect(d.patterns.chain[next]).not.toBe(d.patterns.chain[i]);
+			}
+		} else {
+			// a Cut in the build's cells alone
+			cuts++;
+			expect(marked(d)).toEqual(at.filter((i) => d.patterns.songParts[d.patterns.chain[i]]?.energy === 'build'));
+		}
+	}
+	expect(off).toBeGreaterThan(0);
+	expect(fills + cuts).toBeGreaterThan(0);
+
+	// Boss battle: Final boss strikes Drift's chord on the song's bars (its four parts, A–D)
+	await pickStyle('Boss battle');
+	let struck: any = null;
+	for (let i = 0; i < 20 && !struck; i++) {
+		await roll.click();
+		const d = await saved();
+		if (d.drift.strikes.some(Boolean)) struck = d;
+	}
+	expect(struck, 'a Final boss song with Strike').toBeTruthy();
+	expect(struck.patterns.styleFlavor).toBe('game-final');
+	expect(struck.drift.strikes.slice(0, 4)).toEqual([0, 1, 2, 3].map((s) => !!struck.patterns.songParts[s]));
+	expect(struck.drift.strikes.slice(4).some(Boolean)).toBe(false);
 });
 
 // Item 67 (the maintainer's 19): the style's list covers what's under it from its first frame.
@@ -10488,20 +10557,20 @@ test.describe('The Play view', () => {
 		const box = (await list.boundingBox())!;
 		expect(box.y + box.height).toBeLessThanOrEqual(tab.y);
 		expect(box.y).toBeGreaterThanOrEqual(0);
-		await list.getByRole('option', { name: 'Synthwave' }).click();
-		await expect(style).toHaveAccessibleName('Style: Synthwave');
+		await list.getByRole('option', { name: 'Synthwave & synth-pop' }).click();
+		await expect(style).toHaveAccessibleName('Style: Synthwave & synth-pop');
 		await expect(foot.locator('.pv-style')).toHaveText('Synthwave');
 		expect(await noScroll(page)).toBe(true);
 		expect(await smallText(page)).toEqual([]);
 		await foot.getByRole('button', { name: 'Roll a song' }).click();
-		// Synthwave's tempo (84–118 BPM; the app opens at 120)
-		const bpm = async () => Number(await foot.getByRole('group', { name: 'Tempo' }).locator('b').textContent());
-		await expect.poll(bpm).toBeLessThanOrEqual(118);
-		expect(await bpm()).toBeGreaterThanOrEqual(84);
 		await expect(foot.getByRole('img', { name: /^Song: / })).toBeVisible();
+		// a tempo of the style's (its flavours' ranges)
+		const tempos = STYLES.find((st) => st.id === 'synthwave')!.flavors.map((f) => RECIPES[f.id]!.recipe.tempo);
+		const bpm = Number(await foot.getByRole('group', { name: 'Tempo' }).locator('b').textContent());
+		expect(tempos.some(([lo, hi]) => bpm >= lo && bpm <= hi), `${bpm} BPM`).toBe(true);
 		// The Full view shows the same style
 		await page.getByRole('radiogroup', { name: 'View', exact: true }).getByRole('radio', { name: 'Full' }).click();
-		await expect(page.locator('.ds-grid').getByRole('button', { name: /^Style: / }).first()).toHaveAccessibleName('Style: Synthwave');
+		await expect(page.locator('.ds-grid').getByRole('button', { name: /^Style: / }).first()).toHaveAccessibleName('Style: Synthwave & synth-pop');
 	});
 
 	test('a tablet in the Full view exports the song as the mix alone (item 53); a pattern with its stems as before', async ({ page }) => {

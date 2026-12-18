@@ -126,6 +126,10 @@ export type SongPart = {
 	degree: number;          // the chord: steps of the scale above the key's root (0 I, 3 IV, 4 V, 5 vi)
 	energy: Energy;
 	fill: 'none' | 'snare' | 'toms'; // a drum fill on the bar's last beat
+	// Which of the part's bars its fill plays on (item 76): the last of each 4 or 2 where the
+	// song's cells of it end there (a D ×4 one fill, not four), the groove playing on under it;
+	// left out, every bar, the beat cleared for it (as before)
+	fillEvery?: '2/2' | '4/4';
 	openHats: boolean;       // the hats on the off-beats (a lift has them always)
 	drumsOut: 'kick' | 'all'; // a breakdown: the kick out, or every drum
 	bassHold: boolean;       // a breakdown's bass: one held note (else out)
@@ -180,7 +184,14 @@ const borrowed = (shift: number, degree: number, quality = MAJOR): Partial<SongP
  * `drifting`: the Drift machine holds a chord, so a roll may colour the chords (its plates hold
  * their 7ths and 9ths). `forms`: a style's forms (item 64), those the key's mode allows; all of
  * them when none is. One draw either way, so a roll without it stays as it was */
-export function rollSong(scale: KeyScale, r: Rng = Math.random, opts: { drifting?: boolean; forms?: readonly SongForm[]; has?: SongHas } = {}): SongPlan {
+export type RollSongOpts = { drifting?: boolean; forms?: readonly SongForm[]; has?: SongHas;
+	// A style's (item 76): how often its songs open with an intro, and which
+	intro?: { chance: number; kinds?: readonly IntroKind[] } };
+/** A song rolled: its form, parts and chain; each fill on its cells' last bar (item 76) */
+export function rollSong(scale: KeyScale, r: Rng = Math.random, opts: RollSongOpts = {}): SongPlan {
+	return fillsOnTheirBars(rolledSong(scale, r, opts));
+}
+function rolledSong(scale: KeyScale, r: Rng, opts: RollSongOpts): SongPlan {
 	const minor = isMinorScale(scale);
 	const allowed = songForms(minor);
 	const styled = opts.forms?.filter((f) => allowed.includes(f) || STYLE_ONLY_FORMS.includes(f)) ?? [];
@@ -286,8 +297,9 @@ export function rollSong(scale: KeyScale, r: Rng = Math.random, opts: { drifting
 	const lush = !!opts.drifting && chance(0.4);
 	if (lush) parts = parts.map((p) => (p.shift != null || p.color ? p : { ...p, color: lushColor(p, harmonyScale(scale), r) }));
 	const six = (list: SongPart[], e: SongPart | null = null, f: SongPart | null = null): (SongPart | null)[] => [...list, e, f];
+	const introChance = opts.intro?.chance ?? INTRO_CHANCE;
 	if (form === 'repeat') {
-		const intro = r() < 0.5;
+		const intro = r() < introChance;
 		return { form, minor, parts: six(parts), loop: chain, ...repeatLayout(intro), ...(lush ? { lush } : {}), ...(intro ? { intro } : {}) };
 	}
 	parts = partsThatDiffer(parts, r);
@@ -296,8 +308,8 @@ export function rollSong(scale: KeyScale, r: Rng = Math.random, opts: { drifting
 	const plain = songLayout(chain, parts);
 	// the song after an intro of n cells, 40–56 bars as one without (null: it doesn't fit)
 	const after = (n: number) => songLayout(chain, parts, INTRO_SPEEDS, CHAIN_LENGTH - n, SONG_BARS, true);
-	const kinds = introKinds(has).filter((k) => after(INTROS[k].length));
-	const opening = kinds.length && chance(INTRO_CHANCE) ? pick(r, kinds) : null;
+	const kinds = introKinds(has).filter((k) => after(INTROS[k].length) && (!opts.intro?.kinds || opts.intro.kinds.includes(k)));
+	const opening = kinds.length && chance(introChance) ? pick(r, kinds) : null;
 	if (!opening) return { form, minor, parts: six(parts), loop: chain, ...plain, ...(lush ? { lush } : {}) };
 	const steps = INTROS[opening];
 	const intro = (keep: readonly IntroMachine[]) => part(0, 'intro', { keep: [...keep] });
@@ -305,6 +317,30 @@ export function rollSong(scale: KeyScale, r: Rng = Math.random, opts: { drifting
 	return {
 		form, minor, parts: six(parts, intro(steps[0]), steps[1] ? intro(steps[1]) : null), loop: chain,
 		...withIntro(layout, steps.length), ...(lush ? { lush } : {}), opening,
+	};
+}
+
+// A fill on its bar (item 76, the maintainer's note: "a pattern set with 4 fills in a row"; B of
+// the audition, "its last bar only"): a part with a fill, laid out ×4, played it every bar. Now
+// each fill plays on the last bar of 4 (or of 2) where all its cells end on one, counted from the
+// song's first bar, as Every counts them; the groove plays on under it. Where the cells don't
+// line up, every bar, as before
+export function fillsOnTheirBars(plan: SongPlan): SongPlan {
+	const lastBars: number[][] = plan.parts.map(() => []);
+	let bar = 0;
+	plan.chain.forEach((slot, i) => {
+		if (slot == null) return;
+		bar += Math.max(1, plan.repeats[i] ?? 1);
+		lastBars[slot]?.push(bar - 1);
+	});
+	const ends = (b: number[], k: number) => bar % k === 0 && b.length > 0 && b.every((x) => x % k === k - 1);
+	return {
+		...plan,
+		parts: plan.parts.map((p, s) => {
+			if (!p || p.fill === 'none') return p;
+			const every = ends(lastBars[s], 4) ? '4/4' : ends(lastBars[s], 2) ? '2/2' : null;
+			return every ? { ...p, fillEvery: every } : p;
+		}),
 	};
 }
 
@@ -740,12 +776,20 @@ function drumsPart(a: DrumRow[], p: SongPart, ctx: SongContext): DrumRow[] {
 	if (p.fill !== 'none') {
 		// The last beat: the snare in sixteenths getting louder (its last doubled), or two snares and two toms
 		const from = n - 4;
-		rows.forEach((_, k) => { if (k !== kick) clear(k, from, n); });
-		clear(kick, from + 1, n);
+		// On its bar alone (item 76): the fill's hits on the steps free, playing that bar, the groove
+		// kept; else every bar, the beat cleared for it
+		const on = p.fillEvery;
+		const hit = on
+			? (row: number, i: number, vel: number, repeats = 1) => { if (rows[row] && !rows[row].steps[i]) { set(row, i, vel, repeats); rows[row].every[i] = on; } }
+			: set;
+		if (!on) {
+			rows.forEach((_, k) => { if (k !== kick) clear(k, from, n); });
+			clear(kick, from + 1, n);
+		}
 		if (p.fill === 'toms' && perc != null && perc !== snare) {
-			set(snare, from, 0.7); set(snare, from + 1, 0.8); set(perc, from + 2, 0.9); set(perc, from + 3, 1);
+			hit(snare, from, 0.7); hit(snare, from + 1, 0.8); hit(perc, from + 2, 0.9); hit(perc, from + 3, 1);
 		} else {
-			[0.55, 0.7, 0.85, 1].forEach((v, k) => set(snare, from + k, v, k === 3 ? 2 : 1));
+			[0.55, 0.7, 0.85, 1].forEach((v, k) => hit(snare, from + k, v, k === 3 ? 2 : 1));
 		}
 	}
 	return rows;
@@ -871,6 +915,7 @@ function slotPartFrom(x: any): SlotPart | null {
 		answerStep: x.answerStep === -1 ? -1 : 1,
 	});
 	if (x.push === true) p.push = true;
+	if (x.fillEvery === '2/2' || x.fillEvery === '4/4') p.fillEvery = x.fillEvery;
 	if (COLORS.includes(x.color)) p.color = x.color;
 	if (Number.isFinite(x.shift)) p.shift = mod(Math.round(x.shift), 12);
 	if (Array.isArray(x.quality) && x.quality.length && x.quality.every((i: unknown) => Number.isInteger(i))) p.quality = x.quality.map((i: number) => mod(i, 12));

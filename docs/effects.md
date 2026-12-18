@@ -313,6 +313,11 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
   - **Saved** as `patterns.chainChop` (16 booleans, only once one is marked; a project from
     before, none). Each click one undo step; counted `song/chop_mark`. A new song (the Song dice,
     Roll a song) clears the marks; File → New too.
+  - **Roll a song in a style** (item 76) sets Chop in some songs, off in the others, and marks
+    where it plays: a fill At change at two of the song's turning points at most (the drop, into
+    a breakdown, the intro's end...), or a Cut in the build alone; Cut-up scatters all through
+    (the maintainer: "It usually works better as an emphasis in a song, not as an overused effect
+    that repeats 10x per song"; docs/patterns.md, "Styles").
 - **How** (`src/audio/chop.ts`): a chopper is two read heads (a `DelayNode` and a gain each)
   summed into a gate (a gain), and Depth mixes that with the sound as it comes (`wet` Depth,
   `dry` 1 − Depth). A head at delay 0 plays the sound as it comes; a stutter reads from further

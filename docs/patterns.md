@@ -302,8 +302,9 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   the next speeds (`[4, 2, 1, 1]`, `[4, 2, 1]`, `[4, 2]`, `[4, 1]`, `[2, 1]`). A run of one slot
   in the loop (Climax's A A) is one cell, its bars added; a run longer than ×8 splits (8, 4, 2,
   1). A loop that is a smaller loop twice (Doo-wop's A B C D A B C D) counts as its half. **The
-  build stays one bar** (its extra bars go to the cell before), and **a fill repeats with its
-  cell** (a D ×4 is a fill each bar into A). The chain ends as the loop does, so it comes round
+  build stays one bar** (its extra bars go to the cell before), and **a fill plays on its cells'
+  last bar** (item 76, below: a D ×4 is three bars of its groove, then the fill into A; until
+  then a fill each bar). The chain ends as the loop does, so it comes round
   to A. Songs are **40 to 56 bars** (1½ to 2 minutes at 120 BPM; the maintainer: "40–56 bars is
   fine"): Four chords, Andalusian, Minor loop and Doo-wop **A×4 B×4 C×4 D×4 A×4 B×4 C×4 D×4 A×2
   B×2 C×2 D×2 A B C D** (44); Blues **A×8 B×4 A×4 C×4 B×4 A×4 D×4 A×4 B×2 A×2 C×2 B×2 A×2 D×2**
@@ -328,6 +329,17 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     the Synth's hits louder across the bar (with Filter's VEL switch on, its filter opens too).
   - **fill** (on the bar's last beat): the snare in sixteenths getting louder (its last doubled),
     or two snares and two toms (a Tom, Conga or Wood slot's).
+    **On its cells' last bar** (item 76, the maintainer's note: "many of the patterns that Roll a
+    Song creates repeats D 4x, which sounds a little strange to have a pattern set with 4 fills
+    in a row"; B of the audition, "its last bar only", over A, the fill's hits on every 4th bar
+    with D's last ×4 ×1): where every cell of the part's slot ends on a 4th bar, counted from the
+    song's first as Every counts (item 75), and the song is a whole number of 4 bars (so it stays
+    so as the chain comes round), the fill's hits are set **Every 4/4** on the steps free, the
+    groove kept under them (the beat's own hits stay, every bar); else on a 2nd bar, **Every
+    2/2**; else every bar, the beat cleared for it, as before (`fillsOnTheirBars()` in
+    `song.ts`, the part's `fillEvery`, saved with its place). A D ×1 after a D ×4 still ends on
+    a 4th bar: the fill plays there. Its marks show on the Drums' steps (Every's squares), so a
+    chain edited afterwards can be set right by hand.
   The Drums rows are found by their slots' sounds (`drumKind()`: kicks, snares, percussion,
   hats, the open hat, cymbals), else by position (kick 1, snare 2, hat 4; `drumRoles()`).
 - **Parts that differ** (PR 180, the plan's item 63, the maintainer's 1b: "B, C and D made from
@@ -421,7 +433,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   an empty pattern rolled (every slot filled, the chain on, the caption, the status with 40–56
   bars), one undo step back to nothing; a known Four chords roll (`Math.random` 0) in the
   project file (the Synth and Bass moved, B's new line and octaves, C's half time, D's new
-  rhythm and fill, Drift's bars A–F following (E and F empty: no intro), the 44-bar
+  rhythm and fill (since item 76 on its 4th bar, Every 4/4), Drift's bars A–F following (E and F empty: no intro), the 44-bar
   chain and its ×N); playing (cell 1 set to ×1: Drift's chord with each cell); rolled while
   playing (from A, not the B showing; A's ×4 back, still A in the song's bar 2) and Play again.
   Item 69's: unit tests of a Repetitive song (only in a style; its parts, 44 bars, intros about
@@ -529,19 +541,23 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   list ("Style"): **Any style**, then the eleven by
   their full names, the one chosen in the LEDs' colour; ↑ and ↓ move, Enter picks, Escape or a
   click outside closes it, the focus back on the ▾. It opens upwards when less than 330 px is
-  below (the Simple view's foot, 390 px wide). **The style's short name** (House, Drum&bass,
-  Video game...) shows under ROLL A SONG in the LEDs' colour; an invisible copy of the longest
+  below (the Simple view's foot, 390 px wide). **The style's short name** (Club, Drum&bass,
+  Boss battle...) shows under ROLL A SONG in the LEDs' colour; an invisible copy of the longest
   keeps the key one width, so picking a style moves nothing (a browser test). In the rail from
   1200 px, the transport card under it, and the Simple view's foot; not in phone mode, which has
   no Roll a song yet (item 62).
 - **The styles and their flavours** (`STYLES` in `src/lib/styles/styles.ts`; ids saved, never
-  renamed): Ambient (`ambient`: Float, Pulse, Bells), Synthwave (`synthwave`: Outrun, Night
-  drive, Sunset), House (`house`: Deep, Acid), Techno (`techno`: Driving, Hypnotic, Industrial),
-  Trance (`trance`: Uplifting, Progressive), Drum and bass (`dnb`: Liquid, Neuro, Jungle), IDM &
-  glitch (`idm`: Warm), Synth-pop & hyperpop (`pop`: Synth-pop, Hyperpop), Trap & witch house
-  (`trap`: Trap, Witch house, Dark trap), Lo-fi hip-hop & trip hop (`lofi`: Lo-fi, Trip hop,
-  Chillhop), **Video game** (`game`: Chiptune, Adventure, Boss battle; written fresh in the
-  genre's way, no real game's tune or name).
+  renamed; since round 3, item 76, below): Ambient (`ambient`: Float, Pulse, Bells),
+  **Synthwave & synth-pop** (`synthwave`: Outrun, Night drive, Sunset, Synth-pop), **Club**
+  (`club`: Deep, Acid, Driving, Hypnotic, Industrial, Uplifting, Progressive), Drum and bass
+  (`dnb`: Liquid, Neuro, Jungle), **Glitch** (`idm`, IDM's id kept: Warm, Cut-up, Wonky,
+  Clockwork, Hyperpop), Trap & witch house (`trap`: Trap, Witch house, Dark trap), Lo-fi hip-hop
+  & trip hop (`lofi`: Lo-fi, Trip hop, Chillhop), **Horror** (`horror`: Haunted, Dream),
+  **Beach** (`beach`: Reggae, Dub), **Boss battle** (`game`, Video game's id kept: Boss, Chip
+  boss, Final boss), **Underwater level** (`underwater`: Lagoon, Deep sea). The flavours' ids
+  are as before (`house-deep`, `pop-hyperpop`...): the first word says the style they were in,
+  whose rows they keep. Written fresh in each genre's way, no real game's or record's tune or
+  name.
 - **A flavour is a recipe** (`src/lib/styles/recipes.ts`, what one holds and how it rolls in
   `roll.ts`): ranges and lists, not a song. **Roll a song in a style** picks one of its flavours
   at random (`rollFlavor`) and rolls: **the tempo and swing** (in the flavour's ranges), **the
@@ -552,7 +568,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   a slide and Noise steps), **Bass's** sound and line, **the Drums'** kit (each slot's sounds
   and ranges; since item 68 the Crack among the snare slot's sounds in the flavours that want a
   sharp snare: Outrun, Night drive, Industrial, Liquid, Neuro, Jungle, Synth-pop, Hyperpop, Trap, Dark
-  trap, Adventure and Boss; Snap always off) and groove, **Drift's** sound and chords (or Drift resting, by the flavour's
+  trap and Boss, since item 76 Final boss too; Snap on in some songs, item 76) and groove, **Drift's** sound and chords (or Drift resting, by the flavour's
   chance), then **the Song dice** with the flavour's forms (only those the key's mode allows:
   `rollSong`'s `forms`). So every roll is a new song; the audition's three were examples. Some
   flavours rest a machine: Float has no drums, Bells neither Bass nor drums (empty rows).
@@ -591,14 +607,21 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     over, Drift wandering like old tape.
   - **Video game** (A): the chip's noise channel on the backbeat, the beats accented.
   - **IDM**: none (its repeats are in its grids).
+  Since item 76 a merged style's flavours keep their old style's rows (Club's Deep House's,
+  Driving Techno's...; Synth-pop and Hyperpop Synth-pop's), by the id's first word, and a
+  flavour can have its own (`STYLE_ROWS['game-final']`: Final boss isn't a chip tune). The new
+  styles' (written for them, not auditioned on their own): **Horror** Drift wandering (8 bars);
+  **Beach** every Synth hit accented (the skank), a bass held over now and then, ghost snares;
+  **Underwater** slides up, Drift sweeping (8 bars); **Final boss** the beats and 15 accented, a
+  slide up, a ghost snare.
   A noise row asks the sound for noise too (its Noise card on, a short burst): a pattern says
   where noise goes, the sound whether. What the recipes can now ask for (`roll.ts`): the
   Synth's `accents` (the beats, the off-beats, all, the beats and 15), `slides` (a range, `slidesUp`),
   `noise` near the backbeat or off-beats (`noiseNear`); Bass's `ties`; the Drums' `ghosts`,
   `chances` (the kick's or hats' off-beat hits, 75 or 50 %) and `every` (the open hat's row);
   Drift's `motion` and `pulse`. Any style: the plain dice as before.
-- **House, techno and trance roll Repetitive songs** (item 69; their flavours' `forms`: see
-  "The Song dice").
+- **Club's flavours roll Repetitive songs** (item 69's House, Techno and Trance; their
+  flavours' `forms`: see "The Song dice").
 - **Drift under the others** (item 69, the maintainer's 13a: "the instruments' balance per
   style, measured on the stems: Drift under the others"; picked by ear, A of two: 3 dB under,
   not 6). **Roll a song in a style sets Drift's Level** in the rail (`drift.level`) to its
@@ -609,7 +632,10 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   K-weighted windows; `scripts/audition-roll-song/`: roll.cjs, render.cjs, measure.py); the
   level is the median of the songs Drift played in: from 0.18 (Float, Jungle) and 0.19 (Trap,
   Witch house) to 0.54 (Deep). Where it was that far under already it stays at 0.6 (Acid, Neuro,
-  Industrial; Chiptune never plays Drift). Any style leaves the Level alone; a machine's dice
+  Industrial; Chiptune never plays Drift). Item 76's new flavours were measured the same way,
+  with their trims in (Drift isn't trimmed, so a trim puts it further over): from 0.18 (Deep sea)
+  and 0.23 (Haunted) to 0.41 (Dub); Chip boss never plays Drift
+  (`scripts/audition-roll-song-3/levels.py`). Any style leaves the Level alone; a machine's dice
   never touch it. It's a setting of the mix, so one undo step with the song, saved as always.
 - **Even levels** (item 64): the flavours' songs came out 10 dB apart (RMS over a song, the mean of three:
   Dark trap −11.6 dB, Progressive −21.8; the audition's page evened them by hand). Twelve
@@ -620,23 +646,82 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   does about half as much in the loudest (the limiter and the drive pedal were squeezing them),
   so theirs are the deepest. After: 6 dB apart, 27 of the 28 within 3 dB of the middle
   (−18.4 dB); Dark trap the loudest (−15.8), Progressive the quietest (no trim: only cuts).
+  **Item 76's new flavours**, measured on pattern A (8 bars, three songs each, its stems) beside
+  nine of the flavours above (their median −20.8 dB RMS): Haunted (−12.5), Deep sea (−14.0),
+  Wonky, Lagoon and Final boss (−15.6 to −16.3) the loudest; trimmed (Haunted −8, Deep sea −6,
+  Wonky and Lagoon −5, Final boss −4, Chip boss and Dub −1.5), rolled again with the trims in,
+  then Drift's Level set, which brings the Drift-led ones down further (Dream −24.6 at 0.24
+  with a 1 dB trim, so none). After, about −19 to −22 dB but Dream (about −23.6, as quiet as
+  its pad).
 - **Saved** in the snapshot's `patterns`: `style` (`'any'` or a style's id) and `styleFlavor`
   (a flavour's id, `''` before one is rolled). An older project, or a name not known, loads as
-  Any (`styleIdFrom`, `flavorIdFrom`). Picking a style is an undo step, as a setting is.
+  Any (`styleIdFrom`, `flavorIdFrom`). **A style merged in item 76 opens as the one it joined**
+  (`MERGED`: `house`, `techno` and `trance` → `club`; `pop` → `synthwave`, or `idm` when its
+  flavour is Hyperpop), its flavour kept; a flavour dropped (Adventure) loads as none, the
+  style's dice. Picking a style is an undo step, as a setting is.
 - **The recipes are a chunk of their own** (about 40 kB, as the drum kit's data is: see
   "Commands"), fetched when a style is first picked or a project with one opens
   (`loadRecipes()` in `styles.ts`); with Any nothing is fetched. A die pressed before it has
   arrived rolls once it has (`inStyle()` in `DrumSequencer.vue`'s STYLES section).
 - Counted: `style/<id>` when a style is picked (see "Analytics"). **Moods** come after, perhaps
   as the Maybe "Word seed"'s four sliders (docs/plan.md).
+- **Round 3** (the plan's item 76; notes 21, 23, 25 and 7 after PR 188, and the maintainer's two
+  notes: D's fills, and "make sure to utilize the previous update (Every on the Synth's and
+  Bass's pads, and Chop in the song) … (it doesn't necessarily have to be used on every single
+  roll)"). An audition page first (`scripts/audition-roll-song-3/`: songs rolled by the app,
+  seeded, rendered by its Export; each candidate flavour twice, the pairs with and without what
+  item 76 adds), the maintainer's picks:
+  - **Still eleven styles**: House, Techno and Trance as **Club**; the two 80s styles as one
+    (Synth-pop joins Synthwave); IDM renamed **Glitch**, with three new flavours (Cut-up,
+    Wonky, Clockwork: it had one left, Warm, so every IDM roll sounded alike, note 21) and
+    Hyperpop; Video game renamed **Boss battle** (Chiptune reworked as **Chip boss**, a minor
+    key and a driving bass; **Final boss**, an orchestral, struck-chord fight; Adventure
+    dropped); new: **Horror** (Haunted, Dream; Slasher dropped), **Beach** (Reggae, Dub; Ska
+    dropped), **Underwater level** (Lagoon, Deep sea; Coral dropped). 37 flavours.
+  - **More in every flavour** (`MORE` in `recipes.ts`, put in by `withMore()`): more Synth
+    rhythms, bass lines and grooves added to its own lists, so each roll picks from more.
+  - **A turn** (`turn`, `bassTurn`: a chance; "Turns: use"): the Synth or Bass climbing into the
+    next phrase, a note or two on the bar's last steps free (13–15), **Every 4/4** (item 75), so
+    only the 4th bar of 4 has it (`styleSynthPattern`, `styleBassPattern`; a pattern's step
+    carries `every`, `applyPattern()` and `bassPatternFrom()` set it). Nothing slides or ties
+    into one.
+  - **Snap** (item 68) on the snare's slot in some songs of Drum and bass, Driving,
+    Industrial, Synth-pop, Boss and Final boss (`snap`, a chance on the slot's recipe).
+  - **Drift's Strike** (item 43; "Strike: use"): Final boss (9 songs in 10) and Uplifting (3 in
+    10) strike the chord on each of the song's bars, A–D (`drift.strike`; the rail's strikes
+    on the slots with a part).
+  - **E as the intro** (item 70): how often a flavour's songs open with one, and which kinds
+    (`intro`, `rollSong`'s `intro`): Club 9 in 10 (the beat, or building), Ambient 6 in 10 (the
+    tune; Pulse the beat too), Dub 7 in 10 (the beat), Haunted and Dream 7 in 10 (Dream the
+    tune); else half, as before.
+  - **Chop in the song** (items 65 and 75; "Chop: use", the maintainer: "make sure to not overuse
+    chop in rolled songs. It usually works better as an emphasis in a song, not as an overused
+    effect that repeats 10x per song"). A flavour's `chop` (a chance, then its Cut, Fill, Every
+    and Depth; `styleChop()`): in some songs only (from 1 in 5 in Synthwave to half in Club and
+    Final boss), and off in the others, its knobs left as they were (Roll a song in a style
+    switches Chop, as it sets the tempo; Any leaves it alone).
+    Where it plays (`styleChopSong()`, the chain's marks): a **fill At change** at **two of the
+    song's turning points at most** — a build's end (the drop) first, then the bar into a
+    breakdown, the intro's end, a phrase of 2 bars or more ending in a drum fill, the song's end;
+    never a cell the same pattern follows. Or a **Cut in the build alone** (Club's trance gate,
+    Hyperpop's scatter; `in`), its fill at the build's end; a song without a build gets the
+    fills. **Cut-up** is Chop's own flavour: the scatter all through, in every song, a spin every
+    8 bars in half of them.
+  - **D's fill on its last bar** ("D's fill: B"; see "The Song dice").
+  - Counted as before (`style/<id>`: `club`, `horror`, `beach`, `underwater` new). Tests: below,
+    and `song.test.ts` (the fill's bar, the intro's chance); a browser test rolls Club songs
+    until Chop is on and off (a fill at one or two changing cells, or a Cut in the builds) and
+    Boss battle songs until Final boss strikes Drift's bars.
 - Tests: `src/lib/styles/styles.test.ts` (the names, saved values, the flavour each die uses,
   forty seeded rolls of every flavour within the app's ranges, the grids, the trims; item 69's
   rows over forty rolls of each flavour: where the accents, slides, noise, ties, ghosts, chances,
   Every and Drift's motion and Pulse fall, and none where a style asks for none; Drift's Level in
-  the flavours that have one, under the default); browser
-  tests: the ▾, its list and keys, the key's width, the chunk fetched once, a House song (its
-  tempo, swing, scale, four on the floor; since item 69 a Repetitive song and Drift's Level, the
-  flavour's; saved), the Drums' dice keeping the flavour, undo, Any
+  the flavours that have one, under the default; item 76's: the eleven and 37, the old ids, a
+  turn's steps and Every, Snap, Chop's chances, a fill At change at two cells at most, a Cut in
+  the build); browser
+  tests: the ▾, its list and keys, the key's width, the chunk fetched once, a Club song (its
+  flavour's tempo, swing, scale, four on the floor; since item 69 a Repetitive song and Drift's
+  Level, the flavour's; saved), the Drums' dice keeping the flavour, undo, Any
   as before; the Simple view's ▾ (its list upwards) and the Full view showing its style.
 
 ## The transport's display

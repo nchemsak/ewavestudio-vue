@@ -3,7 +3,7 @@ import {
 	chordName, chordPlates, drumKind, partName, partPcs, songForms, transposeBy, harmonyScale, isMinorScale, makeSong, moveToChord, nearestPcHz, rollSong,
 	songDriftFollow, songLayout, songNames, songPulse, stepHz, SONG_FORMS, SONG_GROOVES, SONG_SPEEDS, SONG_VARIATIONS, type SongContext, type SongPart, type SongPlan,
 	partPlates, placeName, placeSong, remakePart, REPEAT_CELLS, slotParts, slotPartsFrom, slotPartsSaved, songSlot, STYLE_ONLY_FORMS,
-	INTROS, INTRO_KEEPS, INTRO_SLOT, INTRO_SLOT_2, introKinds, introPart, type SongHas,
+	INTROS, INTRO_KEEPS, INTRO_SLOT, INTRO_SLOT_2, introKinds, introPart, type SongHas, fillsOnTheirBars,
 } from './song';
 import { SLOT_COUNT, CHAIN_LENGTH, CHAIN_REPEATS, bassOf, chainBarSlots, chainLength, chainText, driftOf, driftTrackFrom, drumRowsOf, rhythmOf, slotFromLane, type DriftPulse, type PatternSlot, type RhythmTrack } from './slots';
 import { drumRow } from '../../audio/drums';
@@ -383,6 +383,60 @@ describe('the Song dice: the slots', () => {
 		const t = drumRowsOf(song[2], N);
 		expect(on(t[1].steps)).toEqual([4, 12, 13]);
 		expect(on(t[2].steps)).toEqual([14, 15]);
+	});
+
+	it('a fill on its bar (item 76): the groove kept, the fill\'s hits on the free steps, played on the bar its Every names', () => {
+		const song = makeSong(source(), plan([{}, { fill: 'snare', fillEvery: '4/4' }, { fill: 'toms', fillEvery: '2/2' }]), ctx());
+		const s = drumRowsOf(song[1], N);
+		expect(on(s[0].steps)).toEqual([0, 8]); // the kick as it was
+		expect(on(s[1].steps)).toEqual([4, 12, 13, 14, 15]);
+		expect(s[1].every.slice(12)).toEqual(['all', '4/4', '4/4', '4/4']); // its own snare on 12 every bar
+		expect(s[1].repeats[15]).toBe(2);
+		expect(on(s[3].steps)).toEqual(on(drumRowsOf(source(), N)[3].steps)); // the hats kept
+		const t = drumRowsOf(song[2], N);
+		expect(on(t[2].steps)).toEqual([14, 15]);
+		expect(t[2].every.slice(14)).toEqual(['2/2', '2/2']);
+	});
+
+	it('puts each fill on its cells\' last bar where they line up (item 76: no four fills in a row)', () => {
+		const at = (chain: number[], repeats: number[]) => {
+			const p = plan([{}, {}, {}, { fill: 'snare' }]);
+			return fillsOnTheirBars({ ...p, chain: [...chain, ...Array(CHAIN_LENGTH - chain.length).fill(null)], repeats: [...repeats, ...Array(CHAIN_LENGTH - repeats.length).fill(1)] }).parts[3]!.fillEvery;
+		};
+		// D ×4 twice: its bars 12–15 and 28–31, the fill on the 4th of 4
+		expect(at([0, 1, 2, 3, 0, 1, 2, 3], [4, 4, 4, 4, 4, 4, 4, 4])).toBe('4/4');
+		// D ×4, then ×2: both end on a 4th bar (15, 23)
+		expect(at([0, 1, 2, 3, 0, 1, 2, 3], [4, 4, 4, 4, 2, 2, 2, 2])).toBe('4/4');
+		// ×2 cells ending on the 2nd of 2 (bars 3 and 9, 10 in all)
+		expect(at([0, 3, 0, 3], [2, 2, 4, 2])).toBe('2/2');
+		// 5 bars in all: a loop would move them, so every bar, as before
+		expect(at([0, 3], [4, 1])).toBeUndefined();
+		// a part without a fill: none
+		expect(fillsOnTheirBars(plan([{}, {}, {}, {}])).parts.every((x) => !x?.fillEvery)).toBe(true);
+		// A rolled song: every fill laid out ×2 or more plays on one bar of its cells
+		for (let seed = 1; seed <= 40; seed++) {
+			const q = rollSong('naturalMinor', seededRandom(seed));
+			q.chain.forEach((slot, i) => {
+				const p = slot == null ? null : q.parts[slot];
+				if (p && p.fill !== 'none' && (q.repeats[i] ?? 1) >= 4 && q.chain.every((x, j) => x !== slot || (q.repeats[j] ?? 1) % 4 === 0)) expect(p.fillEvery, `seed ${seed}`).toBeDefined();
+			});
+		}
+		// saved and loaded with its slot's place
+		const placed = slotParts(placeSong(fillsOnTheirBars(plan([{}, {}, {}, { fill: 'snare' }])), 0));
+		expect(placed.some((x) => x?.fillEvery)).toBe(true);
+		const back = slotPartsFrom(JSON.parse(JSON.stringify(slotPartsSaved(placed))));
+		expect(back.map((x) => x?.fillEvery)).toEqual(placed.map((x) => x?.fillEvery));
+		expect(slotPartsFrom([{ degree: 0, energy: 'main', fill: 'snare', fillEvery: '3/3' }])[0]!.fillEvery).toBeUndefined();
+	});
+
+	it('a style\'s intros (item 76): how often a song opens with one, and which', () => {
+		const has: SongHas = { rhythm: true, bass: true, drums: true, drift: true };
+		for (let seed = 1; seed <= 30; seed++) {
+			expect(rollSong('naturalMinor', seededRandom(seed), { has, intro: { chance: 0 } }).opening, `seed ${seed}`).toBeUndefined();
+			const q = rollSong('naturalMinor', seededRandom(seed), { has, intro: { chance: 1, kinds: ['beat'] } });
+			if (q.opening) expect(q.opening).toBe('beat');
+		}
+		expect(Array.from({ length: 30 }, (_, seed) => rollSong('naturalMinor', seededRandom(seed), { has, intro: { chance: 1, kinds: ['beat'] } }).opening).filter(Boolean).length).toBeGreaterThan(10);
 	});
 
 	it('a machine with nothing on in A stays empty', () => {
