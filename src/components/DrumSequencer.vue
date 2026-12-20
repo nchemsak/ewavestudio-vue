@@ -213,7 +213,13 @@
 								v-model:depth="lfoDepth" :target="lfoTarget" @update:target="chooseLfoTarget" v-model:waveform="lfoWaveform"
 								v-model:division="lfoDivision"
 								v-model:retrigger="lfoRetrigger" v-model:bipolar="lfoBipolar" :depthMax="lfoDepthMax"
-								:steps="steps" color="#00BCD4" />
+								:steps="steps" color="#00BCD4">
+								<!-- Item 72's mockups (no PR): what the LFO moves, shown moving -->
+								<template v-if="mock72 && playActive" #[m72Slot]>
+									<Mock72LfoTarget :look="mock72" :target="lfoTarget" :lfoView="lfoView" :cutoff="filterCutoff"
+										:volume="volume" :pulseWidth="pulseWidth" :fmAmount="fmIndex" />
+								</template>
+							</LFOGroup>
 						</SectionWrap>
 					</div>
 					<div class="module noise">
@@ -912,6 +918,9 @@ import { useLiveEngine } from '../audio/liveEngine';
 import { createRhythm, rhythmVoice } from '../lib/machines/rhythm';
 import { bassVoice, createBass, createBassLane } from '../lib/machines/bass';
 import { useLfoVisual } from '../composables/useLfoVisual';
+import Mock72LfoTarget from './Mock72LfoTarget.vue';
+import { mock72 } from '../lib/mock72';
+const m72Slot = mock72 === 'b' ? 'screen' : 'target';
 import { useDriftMotion } from '../composables/useDriftMotion';
 import { usePlayhead } from '../composables/usePlayhead';
 import PresetStepper from './PresetStepper.vue';

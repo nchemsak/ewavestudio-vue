@@ -68,7 +68,7 @@
 			</div>
 		</aside>
 
-		<div class="pl-pages">
+		<div class="pl-pages" :data-machine="mock72 && play ? ctx.machine : undefined">
 			<!-- Play -->
 			<section v-show="page === 'play'" class="pl-frame pl-play" :class="{ 'has-waves': waves }" aria-label="Play">
 				<!-- Drums (PR 121, option D1 of the mockups, D2's halves on a narrow phone): a row per
@@ -128,6 +128,8 @@
 							<span>{{ l.short }}</span>
 						</button>
 					</div>
+					<!-- Item 72's mockups (no PR): look c's beat numbers -->
+					<template v-if="play && mock72 === 'c'"><span v-for="r in 4" :key="'bn' + r" class="m72-bn" :style="{ gridColumn: 2, gridRow: r }" aria-hidden="true"><b>{{ r }}</b><small>beat</small></span></template>
 					<button v-for="(on, i) in (lane.steps as boolean[])" :key="i" type="button" class="pl-pad"
 						:class="{ on, beat: i % 4 === 0, now: ctx.isPlaying && i === ctx.currentStep }"
 						:aria-pressed="isOn(-1, i)" :aria-label="padLabel(i)" :data-i="i"
@@ -162,6 +164,8 @@
 					</template>
 				</div>
 				<div class="pl-side">
+					<!-- Item 72's mockups (no PR): look b, the instrument named in the strip's place -->
+					<div v-if="play && mock72 === 'b'" class="m72-who" :data-machine="ctx.machine"><MachinePicture class="m72-whopic" :machine="ctx.machine" /><b>{{ machineName }}</b></div>
 					<!-- The machine shown's channel strip (the plan's item 23, option B of three mockups), in the
 						 same place on every machine: its LED (on / off, as the rail's), Level and meter -->
 					<div class="pl-strip" role="group" :aria-label="`${ctx.strip.name} channel`">
@@ -310,7 +314,7 @@
 			</div>
 			<div class="pv-num" role="group" aria-label="Tempo">
 				<button type="button" aria-label="Tempo −1" @click="ctx.tempo = Math.max(20, ctx.tempo - 1)">−</button>
-				<span><b>{{ ctx.tempo }}</b><small>BPM</small></span>
+				<span class="m72-tnum" @click="m72Tempo = !m72Tempo"><b>{{ ctx.tempo }}</b><small>BPM</small></span>
 				<button type="button" aria-label="Tempo +1" @click="ctx.tempo = Math.min(300, ctx.tempo + 1)">+</button>
 			</div>
 			<div class="pv-num" role="group" aria-label="Swing">
@@ -334,6 +338,39 @@
 				</div>
 			</div>
 		</footer>
+
+		<!-- Item 72's mockups (no PR): tempo's number tapped, a list of common tempos three ways -->
+		<template v-if="play && mock72 && m72Tempo">
+			<div class="pl-scrim" @click="m72Tempo = false"></div>
+			<div class="pl-sheet m72-tempo" :class="`m72-tempo-${mock72}`" role="dialog" aria-label="Tempo">
+				<div class="m72-thead"><span class="pl-cap">Tempo</span><b>{{ ctx.tempo }} BPM</b>
+					<button type="button" class="pt-btn m72-tap">Tap</button>
+					<button type="button" class="pl-icon" aria-label="Close" @click="m72Tempo = false">✕</button></div>
+				<div v-if="mock72 === 'a'" class="m72-tkeys">
+					<button v-for="t in MOCK_TEMPOS" :key="t.bpm" type="button" class="m72-tkey" :class="{ on: ctx.tempo === t.bpm }"
+						@click="ctx.tempo = t.bpm"><b>{{ t.bpm }}</b><small>{{ t.name }}</small></button>
+				</div>
+				<svg v-else-if="mock72 === 'b'" class="m72-dial" viewBox="-130 -130 260 260">
+					<circle r="78" class="face" />
+					<g v-for="t in MOCK_TEMPOS" :key="t.bpm" class="mark" :class="{ on: ctx.tempo === t.bpm }" @click="ctx.tempo = t.bpm">
+						<line :x1="dialPt(t.bpm, 82).x" :y1="dialPt(t.bpm, 82).y" :x2="dialPt(t.bpm, 94).x" :y2="dialPt(t.bpm, 94).y" />
+						<text :x="dialPt(t.bpm, 112).x" :y="dialPt(t.bpm, 112).y + 4">{{ t.bpm }}</text>
+					</g>
+					<line :x1="dialPt(ctx.tempo, 10).x" :y1="dialPt(ctx.tempo, 10).y" :x2="dialPt(ctx.tempo, 66).x" :y2="dialPt(ctx.tempo, 66).y" class="needle" />
+					<circle r="8" class="hub" />
+					<text y="44" class="big">{{ ctx.tempo }}</text>
+				</svg>
+				<div v-else class="m72-ruler">
+					<div class="m72-rtrack">
+						<i v-for="b in 13" :key="b" class="tick" :style="{ left: `${(b - 1) / 12 * 100}%` }"><small>{{ 60 + (b - 1) * 10 }}</small></i>
+						<button v-for="(t, k) in MOCK_TEMPOS" :key="t.bpm" type="button" class="flag" :class="{ on: ctx.tempo === t.bpm, low: k % 2 }"
+							:style="{ left: `${(t.bpm - 60) / 120 * 100}%` }" @click="ctx.tempo = t.bpm"><b>{{ t.bpm }}</b>{{ t.name }}</button>
+						<span class="now" :style="{ left: `${Math.min(1, Math.max(0, (ctx.tempo - 60) / 120)) * 100}%` }"></span>
+					</div>
+				</div>
+				<p class="m72-thint">Hold − or + and it runs, faster the longer you hold; drag the number up or down; tap it for this list. Swing − / + in 5 % steps.</p>
+			</div>
+		</template>
 
 		<!-- All six sounds or patterns (a tap on the stepper's name), or Humanize's shapes -->
 		<div v-if="list" class="pl-scrim" @click="list = null"></div>
@@ -482,6 +519,15 @@ import MachinePicture from './MachinePicture.vue';
 import { bassPlan } from '../audio/bass';
 import { toggleBassFlag } from '../lib/machines/bass';
 import { DRIFT_FOLLOW_LENGTH } from '../lib/machines/drift';
+// Item 72's mockups (no PR)
+import { mock72, MOCK_TEMPOS } from '../lib/mock72';
+const m72Tempo = ref(false);
+// The dial's tempos round 300° of a circle, 60 at the bottom left to 180 at the bottom right
+function dialPt(bpm: number, r: number) {
+	const t = Math.min(1, Math.max(0, (bpm - 60) / 120));
+	const a = ((120 + t * 300) * Math.PI) / 180;
+	return { x: Math.cos(a) * r, y: Math.sin(a) * r };
+}
 
 // play: the Play view (usePlayView.ts), else phone mode
 const props = defineProps<{ ctx: any; play?: boolean }>();
@@ -596,7 +642,7 @@ function pickLane(id: string) {
 // Phone mode's strips: one under each row of 8 pads (the Play view has none since item 60)
 const padRows = [0, 1];
 function padPlace(i: number) {
-	return { gridColumn: (i % padCols.value) + 2, gridRow: Math.floor(i / padCols.value) * (props.play ? 1 : 2) + 1 };
+	return { gridColumn: (i % padCols.value) + 2 + (props.play && mock72 === 'c' ? 1 : 0), gridRow: Math.floor(i / padCols.value) * (props.play ? 1 : 2) + 1 };
 }
 const songRolls = ref(0);
 // The style Roll a song and every die roll in (item 64): its short name under the key's words

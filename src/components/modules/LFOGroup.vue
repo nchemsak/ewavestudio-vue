@@ -26,6 +26,8 @@
                     </svg>
                     <span class="lv-read lv-read--l">{{ localEnabled ? rateLabel : 'Off' }}<span v-if="localEnabled && plot.span > 1" class="lv-read-more"> · {{ plot.span }} bars shown</span></span>
                     <span class="lv-read lv-read--r lfo-status" :class="{ idle: !!idleText }" :title="idleTitle || undefined"><template v-if="idleText">{{ idleText }}</template><template v-else><span class="lv-read-more">{{ targetLabel }}&nbsp;</span>{{ depthShort }}</template></span>
+                    <!-- Item 72's mockups (no PR): look b's fader at the screen's edge -->
+                    <slot name="screen" />
                 </div>
 
                 <div class="lv-controls">
@@ -64,6 +66,8 @@
                                 name="LFO retrigger" tip="Each note starts the LFO from the beginning" :disabled="!localEnabled" />
                         </div>
                     </div>
+                    <!-- Item 72's mockups (no PR): looks a and c, what the LFO moves -->
+                    <slot name="target" />
                 </div>
 
                 <!-- The patch bay: one cable from "LFO out" to the target's socket (one target at a

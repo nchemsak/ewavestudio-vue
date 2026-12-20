@@ -1,0 +1,342 @@
+// Item 72's mockups (no PR): the Simple view, round 2. Three looks behind ?mock72=a|b|c (the
+// class on <html>, src/lib/mock72.ts), one way of each part in each, so the maintainer picks part
+// by part. Global, so it reaches the cards' scoped parts; every rule starts with html.mock72 and
+// .pv, which outranks their scoped rules.
+
+// ══ (note 7) Drift's Pads page without Strike and Oct ↑, the bars taking their room (all three) ══
+html.mock72 .pv {
+    .pdr-rows, .pdr-keys { display: none !important; }
+    .pdr-strip { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+// ══ (6a) The ☰ menu: its × where the ☰ was, in all three; the icons bigger ══
+html.mock72 .pv .pl-menu {
+    padding: var(--sp-3) var(--sp-4);
+    background: var(--c-panel);
+    font-family: Cousine, ui-monospace, monospace;
+    .pc-pm { gap: var(--sp-3); }
+    .pc-pm-head { gap: var(--sp-2); }
+    .pc-pm-body { margin-block: auto; }
+    .pc-pm-x { order: -1; width: var(--touch); height: var(--touch); border-radius: var(--r-2); font-size: 20px; border: 0; background: var(--c-key); box-shadow: var(--e-1); color: var(--c-text); }
+    .pc-name { height: var(--touch); font-size: 16px; border-radius: var(--r-2); }
+    .pc-pm-save { height: var(--touch); border-radius: var(--r-2); font-size: var(--fs-3); }
+    .pc-pm-tile { font-size: var(--fs-3); gap: var(--sp-2); }
+    .pc-pm-tile svg { width: 44px; height: 44px; stroke-width: 1.5; opacity: 1; }
+    .pc-pm-cap { font-size: var(--fs-1); letter-spacing: .12em; }
+    .pc-pm-pname { font-size: var(--fs-3); min-height: var(--touch); }
+    .pc-pm-install { min-height: var(--touch); font-size: var(--fs-2); }
+}
+// a: the tiles capped (at most 150 px tall, 1100 px for the whole), the room left under them
+html.mock72-a .pv .pl-menu {
+    .pc-pm { max-width: 1100px; }
+    .pc-pm-body { flex: none; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--sp-4); }
+    .pc-pm-tiles { flex: none; grid-template-rows: repeat(2, 140px); gap: var(--sp-2); }
+    .pc-pm-tile { border-radius: var(--r-2); background: var(--c-key); border: 0; box-shadow: var(--e-1); }
+    .pc-pm-left { gap: var(--sp-3); }
+    .pc-pm-side { padding: var(--sp-3); border-radius: var(--r-3); background: var(--c-well); }
+}
+// b: a drawer from the left, the app dimmed beside it: the actions as rows, the projects under
+html.mock72-b .pv .pl-menu {
+    right: auto;
+    width: min(460px, 92vw);
+    box-shadow: 0 0 0 100vmax rgb(20 16 34 / .45), var(--e-3);
+    border-radius: 0 var(--r-3) var(--r-3) 0;
+    .pc-pm-body { display: flex; flex-direction: column; gap: var(--sp-3); }
+    .pc-pm-left { flex: none; }
+    .pc-pm-tiles { flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, 56px); gap: var(--sp-2); }
+    .pc-pm-tile { flex-direction: row; justify-content: flex-start; padding: 0 var(--sp-3); gap: var(--sp-3); border-radius: var(--r-2); background: var(--c-key); border: 0; box-shadow: var(--e-1); text-align: left; }
+    .pc-pm-tile svg { width: 30px; height: 30px; flex: none; }
+    .pc-pm-foot { flex-wrap: wrap; }
+    .pc-pm-side { flex: 1; min-height: 0; }
+}
+// c: round icons, each in a colour of its own, over their words (a home screen), capped
+html.mock72-c .pv .pl-menu {
+    .pc-pm { max-width: 1100px; }
+    .pc-pm-body { flex: none; gap: var(--sp-5); }
+    .pc-pm-tiles { flex: none; grid-template-rows: repeat(2, 150px); gap: var(--sp-3); }
+    .pc-pm-tile { border: 0; background: none; box-shadow: none; font-weight: 700; }
+    .pc-pm-tile svg { box-sizing: content-box; width: 40px; height: 40px; padding: 18px; border-radius: 50%; color: #fff; background: var(--ic, #7a6aa8); box-shadow: 0 4px 0 color-mix(in oklch, var(--ic, #7a6aa8), black 30%), inset 0 2px 0 rgb(255 255 255 / .35); }
+    .pc-pm-tile:nth-child(1) { --ic: #23a36d; }
+    .pc-pm-tile:nth-child(2) { --ic: #3a7bd5; }
+    .pc-pm-tile:nth-child(3) { --ic: #d6246e; }
+    .pc-pm-tile:nth-child(4) { --ic: #e8801a; }
+    .pc-pm-tile:nth-child(5) { --ic: #7b52c9; }
+    .pc-pm-tile:nth-child(6) { --ic: #1b9aaa; }
+    .pc-pm-tile:nth-child(7) { --ic: #3d3a5c; }
+    .pc-pm-tile:nth-child(8) { --ic: #c0392b; }
+    .pc-pm-side { padding: var(--sp-3); border-radius: var(--r-3); background: var(--c-well); }
+}
+
+// ══ (note 8) The level strip over Sound gone (the cards on the left have the same LED and Level) ══
+html.mock72 .pv .pl-play {
+    .pl-strip { display: none; }
+}
+// a: nothing in its place, the steppers up a row, the knobs given the room
+@media (orientation: landscape) {
+    html.mock72-a .pv .pl-play {
+        grid-template-rows: repeat(3, var(--row)) minmax(0, 1fr);
+        grid-template-areas: "pads sound" "pads pattern" "pads time" "pads macros";
+        &.has-waves { grid-template-rows: repeat(3, var(--row)) auto minmax(0, 1fr); grid-template-areas: "pads sound" "pads pattern" "pads time" "pads waves" "pads macros"; }
+    }
+}
+@media (orientation: portrait) {
+    html.mock72-a .pv .pl-play {
+        grid-template-rows: minmax(0, 1fr) repeat(3, var(--row));
+        grid-template-areas: "pads pads" "sound macros" "pattern macros" "time macros";
+        &.has-waves { grid-template-rows: minmax(0, 1fr) auto repeat(3, var(--row)); grid-template-areas: "pads pads" "waves waves" "sound macros" "pattern macros" "time macros"; }
+    }
+}
+@media (orientation: portrait) and (max-height: 1099.98px) {
+    html.mock72-a .pv .pl-play.has-waves { grid-template-rows: minmax(0, 1fr) auto repeat(2, var(--row)); grid-template-areas: "pads pads" "waves waves" "sound time" "pattern time"; }
+}
+// b upright: the name across, over the steppers and the knobs
+@media (orientation: portrait) {
+    html.mock72-b .pv .pl-play {
+        grid-template-rows: minmax(0, 1fr) repeat(4, var(--row));
+        grid-template-areas: "pads pads" "strip strip" "sound macros" "pattern macros" "time macros";
+        &.has-waves { grid-template-rows: minmax(0, 1fr) auto repeat(4, var(--row)); grid-template-areas: "pads pads" "waves waves" "strip strip" "sound macros" "pattern macros" "time macros"; }
+    }
+}
+@media (orientation: portrait) and (max-height: 1099.98px) {
+    html.mock72-b .pv .pl-play.has-waves { grid-template-rows: minmax(0, 1fr) auto repeat(3, var(--row)); grid-template-areas: "pads pads" "waves waves" "strip strip" "sound time" "pattern time"; }
+}
+// b: the instrument named in its colour, with its picture
+html.mock72-b .pv .m72-who {
+    grid-area: strip;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: 0 var(--sp-3);
+    border-radius: var(--r-2);
+    background: color-mix(in oklch, var(--mc) 30%, var(--c-panel));
+    box-shadow: inset 0 0 0 2px color-mix(in oklch, var(--mc), black 15%);
+    b { font: 700 var(--fs-5) Cousine, ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--c-text); }
+}
+html.mock72-b .pv .m72-whopic { width: 60px; height: 40px; flex: none; }
+// c: the meter alone, across
+html.mock72-c .pv .pl-play {
+    .pl-strip { display: flex; padding: 0 var(--sp-3); }
+    .pl-sled, .pl-fader, .pl-slv { display: none; }
+    .pl-smeter { flex: 1; height: 18px; }
+}
+html.mock72-c .pv .pl-play .pl-smeter :is(canvas, .lm-bar, .lm) { width: 100% !important; }
+
+// ══ (note 19) Pads 1, 5, 9 and 13: the first column is the beat ══
+// a: a darker frame and lip, and the Drums' beat columns the same
+html.mock72-a .pv {
+    .pl-pad.beat { box-shadow: inset 0 0 0 3px color-mix(in oklch, var(--c-text) 55%, transparent), 0 4px 0 color-mix(in oklch, var(--c-text) 55%, transparent) !important; }
+    .pl-pad.beat::after { display: none; }
+    .pl-dcell.beat { border-color: color-mix(in oklch, var(--c-text) 60%, transparent) !important; border-width: 2px !important; }
+}
+html.mock72-a.theme-sunrise .pv .pl-pad.beat:not(.on) { background: linear-gradient(180deg, #efe9f6, #ddd3ea); }
+html.mock72-a:not(.theme-sunrise) .pv .pl-pad.beat { box-shadow: inset 0 0 0 3px rgb(255 255 255 / .35), 0 3px 0 rgb(0 0 0 / .5) !important; }
+// b: a bold number (and the Drums' beats numbered over their columns)
+html.mock72-b .pv {
+    .pl-pad.beat .pl-num { font-size: var(--fs-5); font-weight: 800; top: 4px; left: 8px; color: var(--c-text); opacity: 1; }
+    .pl-pad.beat::after { display: none; }
+    .pl-dcell.beat .pl-dnum, .pl-drums .pl-dcell.beat .pl-dnum { display: block; position: absolute; top: 3px; left: 0; right: 0; text-align: center; font-size: var(--fs-3); font-weight: 800; color: var(--c-text); z-index: 2; }
+}
+// c: a beat number beside each row (the pads one column on: PhoneLayout's padPlace)
+html.mock72-c .pv {
+    .pl-pads { grid-template-columns: 52px 30px repeat(4, minmax(0, 1fr)); }
+    .m72-bn { display: grid; align-content: center; justify-items: center; line-height: 1; color: var(--c-text); }
+    .m72-bn b { font-size: var(--fs-6); font-weight: 800; }
+    .m72-bn small { font-size: var(--fs-1); letter-spacing: .1em; text-transform: uppercase; color: var(--c-muted); }
+    .pl-pad.beat::after { display: none; }
+    .pl-dcell.beat { margin-left: 4px; }
+}
+
+// ══ (6f, note 10) Drums' pads: shorter ══
+// a: two lines a slot, 1–8 over 9–16, the name down the left of both
+//    (sideways; upright the 16 across are already a good shape)
+@media (orientation: landscape) {
+    html.mock72-a .pv .pl-play .pl-drow {
+        grid-template-columns: 110px repeat(8, minmax(0, 1fr));
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        row-gap: 4px;
+        .pl-dhead { grid-row: 1 / 3; }
+        .pl-dnum { display: block; position: absolute; top: 3px; left: 5px; font-size: var(--fs-1); color: var(--c-muted); z-index: 1; }
+    }
+    html.mock72-a .pv .pl-play .pl-drums { gap: var(--sp-3); }
+}
+// b: one drum at a time, its 16 steps four by four (a tap on a name shows it); the others small
+html.mock72-b .pv .pl-play {
+    .pl-drums { display: grid; grid-template-rows: auto; grid-auto-rows: 34px; gap: var(--sp-1); }
+    .pl-drow { grid-template-columns: 110px repeat(16, minmax(0, 1fr)); gap: 3px; height: 34px; }
+    .pl-drow .pl-dcell { border-radius: 4px; }
+    .pl-drow.picked { height: auto; grid-template-columns: 110px repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); order: 5; }
+    .pl-drow.picked .pl-dhead { grid-row: 1 / 5; }
+    .pl-drow.picked .pl-dcell { border-radius: var(--r-2); }
+    .pl-drow.picked .pl-dnum { display: block; position: absolute; top: 6px; left: 8px; font-size: var(--fs-2); color: var(--c-muted); z-index: 1; }
+    .pl-drums:has(.pl-drow.picked) { grid-template-rows: none; grid-auto-rows: 34px; }
+}
+html.mock72-b .pv .pl-play .pl-drums { grid-template-rows: repeat(3, 34px) minmax(0, 1fr) !important; }
+// the row's three knobs side by side, under its name
+html.mock72-b .pv .pl-play .pl-macros.pl-dmacros { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); align-content: center; }
+// c: 16 across the whole width, rows a pad's width and a half tall; the column under them, a row
+html.mock72-c .pv .pl-play:has(> .pl-drums) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-template-rows: minmax(0, 1fr) var(--row) auto !important;
+    grid-template-areas: "pads pads pads" "sound pattern time" "macros macros macros" !important;
+    .pl-strip { display: none !important; }
+    .pl-drow { grid-template-columns: 110px repeat(16, minmax(0, 1fr)); }
+    .pl-macros.pl-dmacros { grid-template-columns: auto repeat(3, minmax(0, 1fr)) !important; grid-template-rows: none !important; align-items: center; padding: var(--sp-1) var(--sp-3); --knob: 52px; }
+    .pl-dmacros .pl-dpicked { grid-column: auto !important; }
+    .pl-dmacros .pl-macro { display: flex; align-items: center; gap: var(--sp-2); }
+}
+
+// ══ (6d, 6g) The pages' backgrounds: whose they are ══
+// a: a wash of the instrument's colour, a band of it along the top; FX a pedalboard, Key lilac
+html.mock72-a .pv .pl-pages {
+    .pl-frame { background: color-mix(in oklch, var(--mc) 16%, var(--c-panel)); box-shadow: var(--e-2), inset 0 5px 0 var(--mc), inset 0 0 0 1px var(--c-line); }
+    .pl-frame[aria-label="FX"] { background: repeating-linear-gradient(90deg, #3a3545 0 3px, #34303f 3px 6px); box-shadow: var(--e-2), inset 0 0 0 6px #2a2633; }
+    .pl-frame[aria-label="Key"] { background: color-mix(in oklch, #b8a6e0 22%, var(--c-panel)); box-shadow: var(--e-2), inset 0 5px 0 #9a86d0, inset 0 0 0 1px var(--c-line); }
+}
+html.mock72-a:not(.theme-sunrise) .pv .pl-pages .pl-frame:not([aria-label="FX"]) { background: color-mix(in oklch, var(--mc) 9%, var(--c-panel)); }
+// b: a frame in the colour, the page paper inside
+html.mock72-b .pv .pl-pages {
+    // the band outside the frame, in the gap round it, so nothing inside loses room
+    .pl-frame { box-shadow: 0 0 0 6px var(--mc), 0 0 0 8px color-mix(in oklch, var(--mc), black 25%), var(--e-2); }
+    .pl-frame[aria-label="FX"] { box-shadow: 0 0 0 6px #3a3545, 0 0 0 8px #24202d, var(--e-2); }
+    .pl-frame[aria-label="Key"] { box-shadow: 0 0 0 6px #9a86d0, 0 0 0 8px #6f5ca8, var(--e-2); }
+}
+// c: the page in its colour, its groups on white cards
+html.mock72-c .pv .pl-pages {
+    .pl-frame { background: color-mix(in oklch, var(--mc) 55%, var(--c-panel)); }
+    .pl-frame[aria-label="FX"] { background: linear-gradient(180deg, #a0703f, #7d532b); box-shadow: var(--e-2), inset 0 0 0 1px #5b3a1c, inset 0 2px 0 rgb(255 255 255 / .2); }
+    .pl-frame[aria-label="Key"] { background: linear-gradient(180deg, #3b3567, #2a2550); }
+    .pv-page .pt-card, .pl-macros, .pl-pads .pl-lanes, .pv-page .df-kgroup, .pv-page .bs-kgroup, .pv-page .pl-mix { background: var(--c-key) !important; }
+}
+html.mock72-c:not(.theme-sunrise) .pv .pl-pages .pl-frame:not([aria-label="FX"]):not([aria-label="Key"]) { background: color-mix(in oklch, var(--mc) 22%, var(--c-panel)); }
+
+// ══ (6b, 6c) Sunrise's contrast: Drift's lit plates, Drift's graphs, the Synth's Sound labels ══
+// a: ink. Lines and words in the ink, lit plates a solid tint of their colour on a deep frame,
+//    an off card's controls left whole (its LED and its screen say it's off)
+html.mock72-a.theme-sunrise .pv {
+    .pdr-plate.held { background: linear-gradient(180deg, hsl(var(--h) 95% 90%), hsl(var(--h) 80% 76%)); border: 3px solid hsl(var(--h) 70% 34%); box-shadow: 0 5px 0 hsl(var(--h) 60% 30%), inset 0 1px 0 #fff; }
+    .pdr-plate.held .pdr-glow { display: none; }
+    .pdr-plate.held :is(.pdr-name, .pdr-deg) { color: hsl(var(--h) 80% 18%); }
+    .pdr-plate:not(.held) { border: 2px solid rgb(43 37 65 / .22); }
+    .df-screen svg g { filter: brightness(.55) saturate(1.6); }
+    .df-line { stroke-width: 2.4px; }
+    .df-env { stroke: #2b2541; stroke-opacity: .8; }
+    .df-xy-grid { background-image: linear-gradient(to right, rgb(43 37 65 / .2) 1px, transparent 1px), linear-gradient(to top, rgb(43 37 65 / .2) 1px, transparent 1px); }
+    .df-xy-cross { background: rgb(43 37 65 / .55); }
+    .df-xy-lab, .df-read { color: #2b2541; opacity: 1; }
+    .is-off .sp-key, .is-off .sp-mini, .is-off .sp-line { opacity: 1; stroke-opacity: 1; }
+    .sp-mini > span:not(.custom-tooltip), .knob-label, .sp-key { color: #2b2541 !important; opacity: 1 !important; }
+    .sp-title, .sp-hint { color: #2b2541; opacity: 1; }
+}
+// b: tinted. Drift's screens in its mint, lines deepened; lit plates a deeper tint; an off card
+//    only a little faded
+html.mock72-b.theme-sunrise .pv {
+    .df-screen, .df-xy { --sp-bg: color-mix(in oklch, #6fe0b4 22%, #fffdf8); background-color: var(--sp-bg) !important; }
+    .df-screen svg g { filter: brightness(.6) saturate(1.5); }
+    .df-line { stroke-width: 2px; }
+    .df-xy-grid { background-image: linear-gradient(to right, rgb(6 106 67 / .22) 1px, transparent 1px), linear-gradient(to top, rgb(6 106 67 / .22) 1px, transparent 1px); }
+    .df-xy-cross { background: rgb(6 106 67 / .6); }
+    .pdr-plate.held { background: linear-gradient(170deg, hsl(var(--h) 85% 80%), hsl(var(--h) 75% 64%)); border-color: hsl(var(--h) 70% 36%); }
+    .pdr-plate.held .pdr-glow { opacity: .4; }
+    .is-off .sp-key { opacity: .8; }
+    .sp-mini > span:not(.custom-tooltip), .knob-label { color: #3d3654 !important; }
+}
+// c: night screens, dark windows set in the paper (the lines as the dark themes draw them); lit
+//    plates dark with their colour glowing in them
+html.mock72-c.theme-sunrise .pv {
+    .df-screen, .df-xy, .sp-pad, .lv-screen { --sp-bg: #1e1733; --sp-ink: #e8dcff; --sp-line: #e8dcff; --lfo-lcd-bg: #1e1733; --lfo-lcd-ink: #f4ecff; background-color: #1e1733 !important; background-image: radial-gradient(circle, rgb(255 255 255 / .1) 1px, transparent 1.4px) !important; color: #f4ecff; }
+    .df-xy-grid { background-image: linear-gradient(to right, rgb(255 255 255 / .16) 1px, transparent 1px), linear-gradient(to top, rgb(255 255 255 / .16) 1px, transparent 1px); }
+    .df-xy-cross { background: rgb(255 255 255 / .5); }
+    .df-xy-lab, .df-read, .sp-title, .lv-read { color: #f4ecff !important; }
+    .df-env { stroke: #f4ecff; }
+    .sp-line.sp-fill { fill: color-mix(in oklab, var(--mc) 45%, transparent); }
+    .sp-line { stroke: #f4ecff; }
+    .pdr-plate.held { background: radial-gradient(ellipse at 50% 80%, hsl(var(--h) 90% 55% / .85), #2b2541 75%); border: 2px solid hsl(var(--h) 80% 60%); }
+    .pdr-plate.held :is(.pdr-name, .pdr-deg) { color: #fff; }
+    .is-off .sp-key { opacity: .85; }
+    .sp-mini > span:not(.custom-tooltip), .knob-label { color: #2b2541 !important; }
+}
+
+// ══ (6b) Drift's Sound page: fewer controls on show, the room used. Filter and Spread are the
+//    X/Y pad's (the Pads and Mod pages), Level the card's on the left ══
+html.mock72 .pv .pv-page.pv-drift {
+    --pv-knob: 72px;
+    .df-kgroup:nth-child(2) { display: none; }                         // Tone: the X/Y pad's
+    .pl-dfmix > :not(.df-kcap):not(.pl-mix-knobs), .pl-dfmix .pl-mix-knobs > :first-child { display: none; }   // its meter and Level
+    .pl-dfmix { grid-template-columns: auto !important; }
+}
+// a: the screen taller, the controls in one row under it
+html.mock72-a .pv .pv-page.pv-drift {
+    --pv-knob: 60px;
+    .drift-sound.compact { grid-template-rows: minmax(0, 1fr) auto !important; }
+    .df-knobcard { flex-wrap: nowrap !important; justify-content: center; gap: var(--sp-2) !important; }
+    .df-kgroup { padding-inline: var(--sp-3); }
+    .df-kgrid { gap: var(--sp-3); }
+    .df-chord .sp-keys { min-width: 0; }
+    .df-chord .sp-key { min-width: 56px; }
+}
+// b: the screen beside its controls, which stack in a column
+html.mock72-b .pv .pv-page.pv-drift .drift-sound.compact {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    grid-template-areas: "swarm knobs" !important;
+    --pv-knob: 52px;
+    .df-knobcard { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; gap: var(--sp-3) !important; }
+    .df-kgroup:first-child, .df-chord { grid-column: 1 / -1; }
+    .pl-dfmix { order: 1; }
+    .df-chord { order: 2; }
+    .df-kgroup { min-width: 0; padding-inline: var(--sp-2); }
+    .df-kgrid { gap: var(--sp-2); }
+    .df-chord .sp-keys { min-width: 0; }
+    .df-chord .sp-key { min-width: 0; flex: 1; }
+}
+// c: four big knobs (Wave, Drift, Attack, Release) and the voicing; Voices, Octave and Reverb
+//    left to the Full view
+html.mock72-c .pv .pv-page.pv-drift {
+    .df-kgroup:first-child .df-kcell:first-child { display: none; }    // Voices
+    .df-chord .sp-keys:first-of-type { display: none; }                 // Octave
+    .pl-dfmix { display: none; }
+    --pv-knob: 96px;
+    .df-kcap { font-size: var(--fs-3); }
+    .df-chord .sp-key { height: 64px; min-width: 96px; font-size: var(--fs-3); }
+    .df-knobcard { justify-content: center; gap: var(--sp-5) !important; }
+}
+
+// ══ (note 17) Tempo's number tapped: a list of common tempos ══
+html.mock72 .pv {
+    .m72-tnum { cursor: pointer; border-radius: var(--r-1); padding: 0 var(--sp-1); box-shadow: inset 0 -2px 0 color-mix(in oklch, var(--c-text) 30%, transparent); }
+    .m72-tempo { position: fixed; left: 50%; top: auto; bottom: 96px; max-height: calc(100vh - 120px); transform: translateX(-50%); width: min(720px, calc(100vw - 32px)); z-index: 70; display: grid; gap: var(--sp-3); padding: var(--sp-4); border-radius: var(--r-3); background: var(--c-panel); box-shadow: var(--e-3); color: var(--c-text); }
+    .m72-thead { display: flex; align-items: center; gap: var(--sp-3); }
+    .m72-thead b { font-size: var(--fs-5); flex: 1; }
+    .m72-tap { height: var(--touch); min-width: 88px; font-size: var(--fs-3); }
+    .m72-thint { margin: 0; font-size: var(--fs-2); color: var(--c-muted); }
+    .m72-tkeys { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-2); }
+    .m72-tkey { display: grid; justify-items: center; gap: 2px; height: 64px; align-content: center; border: 0; border-radius: var(--r-2); background: var(--c-key); box-shadow: var(--e-1); color: var(--c-text); font-family: inherit; }
+    .m72-tkey b { font-size: var(--fs-5); }
+    .m72-tkey small { font-size: var(--fs-1); letter-spacing: .06em; text-transform: uppercase; color: var(--c-muted); }
+    .m72-tkey.on { background: color-mix(in oklch, var(--c-led) 16%, var(--c-key)); box-shadow: inset 0 0 0 2px var(--c-led); }
+    .m72-dial { width: 300px; height: 300px; justify-self: center; font-family: Cousine, ui-monospace, monospace; }
+    .m72-dial .face { fill: var(--c-key); stroke: var(--c-line); stroke-width: 2; filter: drop-shadow(0 3px 0 rgb(0 0 0 / .2)); }
+    .m72-dial .mark { cursor: pointer; }
+    .m72-dial .mark line { stroke: var(--c-text); stroke-width: 3; stroke-linecap: round; }
+    .m72-dial .mark text { fill: var(--c-text); font-size: 15px; font-weight: 700; text-anchor: middle; }
+    .m72-dial .mark.on text { fill: var(--c-led); }
+    .m72-dial .needle { stroke: var(--c-accent); stroke-width: 6; stroke-linecap: round; }
+    .m72-dial .hub { fill: var(--c-accent); }
+    .m72-dial .big { fill: var(--c-text); font-size: 34px; font-weight: 800; text-anchor: middle; }
+    .m72-ruler { padding: 34px 24px 36px; }
+    .m72-rtrack { position: relative; height: 56px; border-radius: var(--r-2); background: var(--c-well); }
+    .m72-rtrack .tick { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: color-mix(in oklch, var(--c-text) 22%, transparent); }
+    .m72-rtrack .tick small { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: var(--fs-1); color: var(--c-muted); font-style: normal; }
+    .m72-rtrack .flag { position: absolute; top: -30px; transform: translateX(-50%); display: grid; justify-items: center; padding: 2px 6px; border: 0; border-radius: var(--r-1); background: var(--c-key); box-shadow: var(--e-1); color: var(--c-text); font: 700 var(--fs-1) Cousine, ui-monospace, monospace; white-space: nowrap; }
+    .m72-rtrack .flag b { font-size: var(--fs-2); }
+    .m72-rtrack .flag.low { top: 18px; }
+    .m72-rtrack .flag.on { box-shadow: inset 0 0 0 2px var(--c-led); }
+    .m72-rtrack .now { position: absolute; top: -6px; bottom: -6px; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--c-accent); }
+}
+
+// ══ (6e) What the LFO moves (Mock72LfoTarget.vue): its place in the card ══
+html.mock72 .pv .pv-page.pv-mod {
+    .lv-controls { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); }
+    .lv-screen { position: relative; }
+}
+html.mock72-b .pv .pv-page.pv-mod .lv-plot { width: calc(100% - 76px); }
