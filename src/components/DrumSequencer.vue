@@ -4974,8 +4974,13 @@ useAudioRest(audioCtx, {
 	margin-block: -2.5px;
 }
 
+/* Sound's: the old title's line (13 px × 1.3) under its 2 px, so the Synth's rows keep their
+   heights to the pixel; its room fixed too, so its presets don't move either */
 .ds-shead {
-	height: 17px;
+	height: calc(13px * 1.3);
+	margin-top: 2px;
+	flex: none;
+	min-width: 165px;
 }
 
 .ds-shead .ds-head-pic {
