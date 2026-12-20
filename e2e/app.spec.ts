@@ -365,7 +365,7 @@ test('the counter: its script in the build, and what a visit used, each counted 
 	await expect.poll(counted).toContain('visit/back_within_a_week');
 	expect(await page.evaluate(() => localStorage.getItem('ewave-studio2:last-visit'))).toBe(String(day));
 	// Simple: the view switch counts the view shown
-	await page.getByRole('radiogroup', { name: 'View', exact: true }).getByRole('radio', { name: 'Simple' }).click();
+	await toSimpleView(page);
 	await expect.poll(counted).toContain('view/simple');
 });
 
@@ -567,20 +567,21 @@ test('item 59: the transport\'s display: the bar, a clock of the song and its le
 	const display = page.getByRole('group', { name: 'Where the song is' });
 	await expect(display.locator('.sd-cells, .sd-slot')).toHaveCount(0);
 	await expect(display).not.toContainText('Pattern');
-	await expect(display.locator('.sd-time')).toHaveText('0:00');
-	await expect(display).toContainText('A min');
+	await expect(display.locator('.sd-now')).toHaveText('0:00');
+	await expect(display.locator('.sd-total')).toBeHidden();
+	await expect(display.locator('.sd-key')).toHaveText('A min');
 	const height = (await display.boundingBox())!.height;
 	// A two-bar song (A×2), Chain on: its length beside the clock, "of 2" under the bar, one height
 	await turnOnPads(page, [0]);
 	await chainCell(page, 1).click();
 	await chainRep(page, 1).click();
 	await page.locator('.mr-chain').getByRole('switch', { name: 'Chain' }).click();
-	await expect(display.locator('.sd-time')).toHaveText('0:00 / 0:04');
+	await expect(display.locator('.sd-total')).toHaveText('of 0:04');
 	await expect(display.locator('.sd-of')).toHaveText('of 2');
 	expect((await display.boundingBox())!.height).toBe(height);
 	// At 60 BPM, twice as long
 	await setTempo(page, 60);
-	await expect(display.locator('.sd-time')).toHaveText('0:00 / 0:08');
+	await expect(display.locator('.sd-total')).toHaveText('of 0:08');
 	// Playing: the clock agrees with the bar (60 BPM: a beat a second, 0:02 in beat 3)
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	await expect(display.locator('.sd-now')).toHaveText('0:02', { timeout: 5000 });
@@ -590,8 +591,9 @@ test('item 59: the transport\'s display: the bar, a clock of the song and its le
 	await expect(display.locator('.sd-now')).toHaveText('0:00');
 	// Chain off: no length, "of 2" hidden but its line kept
 	await page.locator('.mr-chain').getByRole('switch', { name: 'Chain' }).click();
-	await expect(display.locator('.sd-time')).toHaveText('0:00');
+	await expect(display.locator('.sd-now')).toHaveText('0:00');
 	await expect(display.locator('.sd-of')).toBeHidden();
+	await expect(display.locator('.sd-total')).toBeHidden();
 	expect((await display.boundingBox())!.height).toBe(height);
 });
 
@@ -1823,6 +1825,16 @@ async function openSettings(page: Page) {
 	if ((await gear.getAttribute('aria-expanded')) !== 'true') await gear.click();
 }
 
+// Item 71: the Full view's Simple view key; the Simple view's way back is its ☰ menu's Full view
+async function toSimpleView(page: Page) {
+	await page.getByRole('button', { name: 'Simple view', exact: true }).click();
+}
+async function toFullView(page: Page) {
+	const menu = page.getByRole('dialog', { name: 'Menu' });
+	if (!(await menu.isVisible())) await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	await menu.getByRole('button', { name: 'Full view' }).click();
+}
+
 async function chooseFromFileMenu(page: Page, item: string) {
 	if (!(await page.getByRole('menuitem', { name: item }).isVisible())) {
 		await page.getByRole('button', { name: 'File ▾' }).click();
@@ -2857,7 +2869,7 @@ test('a steady right side: switching machines moves nothing', async ({ page }) =
 	});
 	const show = async (name: string) => {
 		await page.getByRole('button', { name: `Show ${name}` }).click();
-		await expect(page.locator('.step-card .ds-which')).toHaveText(` · ${name}`);
+		await expect(page.locator('.step-card .ds-head b')).toHaveText(name);
 	};
 	for (const width of [1600, 1280, 1024, 820]) {
 		await page.setViewportSize({ width, height: 900 });
@@ -4710,8 +4722,11 @@ test('item 50: the presets in their sections\' headers, on one line; the display
 			expect(t.cardKeys, at).toBeNull();
 			expect(t.card!.height, at).toBeLessThan(130);
 		} else {
-			// A row of its own under the knobs and the keys, in the card
-			expect(t.display!.top, at).toBeGreaterThan(t.swing!.bottom);
+			// A row of its own in the card, with the keys: at the card's top beside the rail
+			// (720–1199 px, item 71's 9B: the empty band over Volume, Tempo and Swing closed), under
+			// the knobs on a phone's width
+			if (width >= 720) expect(t.display!.bottom, at).toBeLessThan(t.swing!.top);
+			else expect(t.display!.top, at).toBeGreaterThan(t.swing!.bottom);
 			expect(t.cardKeys, at).toEqual(['Record a take', 'Roll a song', 'Play']);
 			// Beside the rail (720–1199 px), the card as tall as the rail
 			if (width >= 720) expect(Math.abs(t.card!.height - t.rail!.height), at).toBeLessThanOrEqual(1);
@@ -4828,13 +4843,14 @@ test('the Pattern Tools, Sounds, Patterns and section captions are readable in e
 		await expect(page.locator('html')).toHaveClass(new RegExp(`theme-${theme}`));
 		const captions = [
 			...await page.locator('.pattern-tools .pt-section-title').all(),
-			...await page.locator('.ps .ps-cap').all(),
+			...await page.locator('.ps .ps-cap:visible').all(),
 			...await page.locator('.ds-section-title').all(),
 			...await page.locator('.sd .sd-k').all(),
 		];
 		// Step Fills, Humanize, Move, the headers' two "Presets" (the boxes' Sounds and Patterns
-		// until item 50), Sound, Compose, and the transport's display: Bar, Pattern, the key
-		expect(captions).toHaveLength(10);
+		// until item 50; the Step Sequencer's hidden since item 71, its name the heading), Sound,
+		// Compose, and the transport's display: Bar, Time, Key
+		expect(captions).toHaveLength(9);
 		for (const caption of captions) {
 			const name = (await caption.textContent())!.trim();
 			expect(await textContrast(page, caption), `${theme}: ${name}`).toBeGreaterThanOrEqual(4.5);
@@ -4899,7 +4915,6 @@ test('PR 89: the themes; a browser that had Sand, Slate or Light saved opens in 
 // unused). Each view keeps its own pick, so Simple | Full brings its look with it
 test('item 66: the Simple view opens in Sunrise, the Full view offers the dark themes only; each view keeps its own', async ({ page }) => {
 	const html = page.locator('html');
-	const view = page.getByRole('radiogroup', { name: 'View', exact: true });
 	const fontFetched = () => page.evaluate(() => performance.getEntriesByType('resource').some((e) => e.name.includes('recursive-casual')));
 	const stored = () => page.evaluate(() => [localStorage.getItem('ewave-studio2:ui-theme'), localStorage.getItem('ewave-studio2:ui-theme-simple')]);
 	// The Full view, a computer's first: Synthwave; the gear's three dark themes; Sunrise's font
@@ -4914,7 +4929,7 @@ test('item 66: the Simple view opens in Sunrise, the Full view offers the dark t
 	await expect(html).toHaveClass(/theme-synthwave/);
 
 	// The Simple view opens in Sunrise, its font fetched; the ☰ menu offers all four
-	await view.getByRole('radio', { name: 'Simple' }).click();
+	await toSimpleView(page);
 	await expect(page.locator('.phone-layout.pv')).toBeVisible();
 	await expect(html).toHaveClass(/theme-sunrise/);
 	await page.evaluate(() => document.fonts.ready);
@@ -4937,13 +4952,13 @@ test('item 66: the Simple view opens in Sunrise, the Full view offers the dark t
 	await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Analog' }).click();
 	await expect(html).toHaveClass(/theme-analog/);
 	expect(await stored()).toEqual(['analog', 'dark']);
-	await view.getByRole('radio', { name: 'Simple' }).click();
+	await toSimpleView(page);
 	await expect(html).toHaveClass(/theme-dark/);
 	// Remembered: the view and its theme
 	await page.reload();
 	await expect(page.locator('.phone-layout.pv')).toBeVisible();
 	await expect(html).toHaveClass(/theme-dark/);
-	await view.getByRole('radio', { name: 'Full' }).click();
+	await toFullView(page);
 	await expect(html).toHaveClass(/theme-analog/);
 });
 
@@ -7419,7 +7434,7 @@ test('item 53: sixteen cells, each ×1, ×2, ×4 or ×8 (its tab; Shift+click ba
 	await expect(display.locator('.sd-of')).toBeHidden();
 	await chainSwitch.click();
 	await expect(display.locator('.sd-of')).toHaveText('of 3');
-	await expect(display.locator('.sd-time')).toHaveText('0:00 / 0:06');
+	await expect(display.locator('.sd-total')).toHaveText('of 0:06');
 
 	// Saved
 	await page.waitForTimeout(SETTLED);
@@ -7988,7 +8003,7 @@ test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song
 	await expect(page.locator('.mr-cap')).toHaveText(/^Song: /);
 	// The display: the song's length beside the clock (40–56 bars at 120 BPM, 1:20 to 1:52, and
 	// up to eight bars of intro since item 70: to 2:08; the chain's cells until item 59)
-	await expect(display.locator('.sd-time')).toHaveText(/^0:00 \/ (1:[2-5]\d|2:0\d)$/);
+	await expect(display.locator('.sd-total')).toHaveText(/^of (1:[2-5]\d|2:0\d)$/);
 	// Each machine's sound and pattern: "Rolled" in its steppers
 	await expect(shown(soundsBox(page))).toHaveText('Rolled');
 	await expect(shown(patternsBox(page))).toHaveText('Rolled');
@@ -8270,7 +8285,7 @@ test('item 67: the style list covers Pattern Tools while its key sinks and comes
 	}
 	// The Simple view's key, pressed
 	await page.setViewportSize({ width: 1180, height: 820 });
-	await page.getByRole('radiogroup', { name: 'View', exact: true }).getByRole('radio', { name: 'Simple' }).click();
+	await toSimpleView(page);
 	await page.locator('.pv-songs').getByRole('button', { name: /^Style: / }).click();
 	await expect(list).toBeVisible();
 	await page.locator('.pv-songs').evaluate((el) => { (el as HTMLElement).style.transform = 'translateY(2px)'; });
@@ -9992,8 +10007,8 @@ test.describe('Phone mode', () => {
 		await expect(page.locator('.phone-layout')).toHaveCount(0);
 		await expect(page.locator('.ds-grid')).toBeVisible();
 		await expect(page.locator('.ds-topbar')).toBeVisible();
-		// A phone has no Simple | Full (item 51): phone mode is its Simple
-		await expect(page.getByRole('radiogroup', { name: 'View', exact: true })).toHaveCount(0);
+		// A phone has no Simple view key (item 51): phone mode is its Simple
+		await expect(page.getByRole('button', { name: 'Simple view', exact: true })).toHaveCount(0);
 		await page.reload();
 		await expect(page.locator('.ds-grid')).toBeVisible();
 		await expect(page.locator('.phone-layout')).toHaveCount(0);
@@ -10348,29 +10363,26 @@ test.describe('The Play view', () => {
 			await expect(foot.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
 		}
 
-		// Full: the whole synth, with Simple | Full in its top bar; remembered on this device
-		const view = page.getByRole('radiogroup', { name: 'View', exact: true });
-		await expect(view.getByRole('radio', { name: 'Simple' })).toHaveAttribute('aria-checked', 'true');
-		await view.getByRole('radio', { name: 'Full' }).click();
-		await expect(page.locator('.phone-layout')).toHaveCount(0);
-		await expect(page.locator('.ds-grid')).toBeVisible();
-		await expect(view.getByRole('radio', { name: 'Full' })).toHaveAttribute('aria-checked', 'true');
-		expect(await page.evaluate(() => document.documentElement.classList.contains('phone-mode'))).toBe(false);
-		await page.reload();
-		await expect(page.locator('.ds-grid')).toBeVisible();
-		await expect(page.locator('.phone-layout')).toHaveCount(0);
-		await view.getByRole('radio', { name: 'Simple' }).click();
-		await expect(page.locator('.phone-layout.pv')).toBeVisible();
-		expect(await page.evaluate(() => localStorage.getItem('ewave-studio2:view'))).toBe('simple');
-		await page.reload();
-		await expect(page.locator('.phone-layout.pv')).toBeVisible();
-		// The ☰ menu's tile says Full view, and goes there
+		// Full: the whole synth, reached only through the ☰ menu since item 71 (no stray tap leaves
+		// the Simple view); its top bar's Simple view key comes back; remembered on this device
+		await expect(page.getByRole('radiogroup', { name: 'View', exact: true })).toHaveCount(0);
+		await expect(page.getByRole('radio', { name: 'Full' })).toHaveCount(0);
 		await page.getByRole('button', { name: 'Menu', exact: true }).click();
 		const menu = page.getByRole('dialog', { name: 'Menu' });
 		await expect(menu.getByRole('button', { name: 'Desktop View' })).toHaveCount(0);
 		await menu.getByRole('button', { name: 'Full view' }).click();
+		await expect(page.locator('.phone-layout')).toHaveCount(0);
 		await expect(page.locator('.ds-grid')).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.classList.contains('phone-mode'))).toBe(false);
 		expect(await page.evaluate(() => localStorage.getItem('ewave-studio2:view'))).toBe('full');
+		await page.reload();
+		await expect(page.locator('.ds-grid')).toBeVisible();
+		await expect(page.locator('.phone-layout')).toHaveCount(0);
+		await toSimpleView(page);
+		await expect(page.locator('.phone-layout.pv')).toBeVisible();
+		expect(await page.evaluate(() => localStorage.getItem('ewave-studio2:view'))).toBe('simple');
+		await page.reload();
+		await expect(page.locator('.phone-layout.pv')).toBeVisible();
 	});
 
 	test('the machines down the side: a tap shows one, its LED mutes it, Level sets its level', async ({ page }) => {
@@ -10399,7 +10411,7 @@ test.describe('The Play view', () => {
 		expect(Number(await page.locator('.pv-mcard[data-machine="bass"] .mp').evaluate((e) => getComputedStyle(e).opacity))).toBeLessThan(0.6);
 		// Level: the rail's Level in the Full view says the same
 		await machines.getByRole('slider', { name: 'Bass level', exact: true }).fill('0.3');
-		await page.getByRole('radiogroup', { name: 'View', exact: true }).getByRole('radio', { name: 'Full' }).click();
+		await toFullView(page);
 		await expect(rail(page).getByRole('slider', { name: 'Bass level', exact: true })).toHaveAttribute('aria-valuenow', '0.3');
 		await expect(rail(page).getByRole('switch', { name: 'Bass on', exact: true })).toHaveAttribute('aria-checked', 'false');
 	});
@@ -10569,12 +10581,12 @@ test.describe('The Play view', () => {
 		const bpm = Number(await foot.getByRole('group', { name: 'Tempo' }).locator('b').textContent());
 		expect(tempos.some(([lo, hi]) => bpm >= lo && bpm <= hi), `${bpm} BPM`).toBe(true);
 		// The Full view shows the same style
-		await page.getByRole('radiogroup', { name: 'View', exact: true }).getByRole('radio', { name: 'Full' }).click();
+		await toFullView(page);
 		await expect(page.locator('.ds-grid').getByRole('button', { name: /^Style: / }).first()).toHaveAccessibleName('Style: Synthwave & synth-pop');
 	});
 
 	test('a tablet in the Full view exports the song as the mix alone (item 53); a pattern with its stems as before', async ({ page }) => {
-		await page.getByRole('radiogroup', { name: 'View', exact: true }).getByRole('radio', { name: 'Full' }).click();
+		await toFullView(page);
 		await expect(page.locator('.ds-grid')).toBeVisible();
 		await turnOnPads(page, [0]);
 		await chainCell(page, 1).click();
@@ -10724,22 +10736,26 @@ test.describe('The Play view', () => {
 			expect((await knob.boundingBox())!.width).toBeGreaterThanOrEqual(52);
 		}
 		// The Full view has it all as before
-		await page.getByRole('radiogroup', { name: 'View', exact: true }).getByRole('radio', { name: 'Full' }).click();
+		await toFullView(page);
 		await expect(page.getByRole('radiogroup', { name: 'Waveforms' }).getByRole('radio', { name: 'SQUARE', exact: true })).toHaveAttribute('aria-checked', 'true');
 	});
 
 	test('part 2: the pedals capped, PHONE on lo-fi, REV left to the Full view; Drift\'s Pulse without 1/32', async ({ page }) => {
 		await page.getByRole('tab', { name: 'FX', exact: true }).click();
 		const fx = page.locator('.pv-fx');
-		// Four pedals in a row, none bigger than 220 × 340
-		const pedals = fx.locator('.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal');
-		await expect(pedals).toHaveCount(4);
+		// Three pedals in a row, none wider than 240, in the Full view's shape; the lo-fi deck under
+		// them (item 71; four in a row until then, none bigger than 220 × 340)
+		const pedals = fx.locator('.delay-pedal, .drive-pedal, .reverb-pedal');
+		await expect(pedals).toHaveCount(3);
 		const boxes = await pedals.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
 		for (const b of boxes) {
-			expect(b.width).toBeLessThanOrEqual(221);
-			expect(b.height).toBeLessThanOrEqual(341);
+			expect(b.width).toBeLessThanOrEqual(241);
+			expect(b.height / b.width).toBeCloseTo(183 / 118, 1);
 			expect(Math.abs(b.y - boxes[0].y)).toBeLessThan(1);
+			expect(Math.abs(b.height - boxes[0].height)).toBeLessThan(1);
 		}
+		const deck = (await fx.locator('.tape-pedal.is-deck').boundingBox())!;
+		expect(deck.y).toBeGreaterThan(boxes[0].y + boxes[0].height);
 		// REV is the Full view's; PHONE is here, and works; the small switches a finger's size
 		await expect(fx.getByRole('switch', { name: 'Reverse reverb' })).toHaveCount(0);
 		const phone = fx.getByRole('switch', { name: 'Phone line' });
@@ -10882,13 +10898,13 @@ test.describe('The Play view', () => {
 	});
 });
 
-// A computer opens in the Full view; Simple shows the Play view, remembered; a window too small
-// for it keeps the Full view, without the switch
+// A computer opens in the Full view; its Simple view key shows the Play view, remembered; a window
+// too small for it keeps the Full view, without the key (item 71: a key, not Simple | Full)
 test('Simple | Full on a computer: Full first, Simple the Play view, remembered; not in a small window', async ({ page }) => {
-	const view = page.getByRole('radiogroup', { name: 'View', exact: true });
-	await expect(view.getByRole('radio', { name: 'Full' })).toHaveAttribute('aria-checked', 'true');
+	const key = page.getByRole('button', { name: 'Simple view', exact: true });
+	await expect(page.locator('.ds-grid')).toBeVisible();
 	await expect(page.locator('.phone-layout')).toHaveCount(0);
-	await view.getByRole('radio', { name: 'Simple' }).click();
+	await key.click();
 	await expect(page.locator('.phone-layout.pv')).toBeVisible();
 	await expect(page.locator('.ds-grid')).toBeHidden();
 	expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
@@ -10898,11 +10914,12 @@ test('Simple | Full on a computer: Full first, Simple the Play view, remembered;
 	await page.setViewportSize({ width: 500, height: 900 });
 	await expect(page.locator('.phone-layout')).toHaveCount(0);
 	await expect(page.locator('.ds-grid')).toBeVisible();
-	await expect(view).toHaveCount(0);
+	await expect(key).toHaveCount(0);
 	await page.setViewportSize({ width: 1600, height: 1200 });
 	await expect(page.locator('.phone-layout.pv')).toBeVisible();
-	await view.getByRole('radio', { name: 'Full' }).click();
+	await toFullView(page);
 	await expect(page.locator('.ds-grid')).toBeVisible();
+	await expect(key).toBeVisible();
 });
 
 test("Melody Maker: an arpeggio's Octaves aren't held back by Range (PR 97: Narrow kept 3 octaves to two)", async ({ page }) => {
@@ -11044,7 +11061,7 @@ test('the Bass machine: its rail row shows it on the pads and in Sound, with Acc
 	await expect(page.getByRole('button', { name: 'Show Bass' })).toHaveAttribute('aria-pressed', 'false');
 	await page.getByRole('button', { name: 'Show Bass' }).click();
 	await expect(page.getByRole('button', { name: 'Show Bass' })).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.locator('.step-card .ds-which')).toHaveText(' · Bass');
+	await expect(page.locator('.step-card .ds-head b')).toHaveText('Bass');
 	await expect(page.getByRole('radiogroup', { name: 'Bass wave' })).toBeVisible();
 	await expect(page.getByRole('slider', { name: 'Cutoff', exact: true }).first()).toBeVisible();
 	await expect(page.getByRole('group', { name: 'Repeats brush' })).toHaveCount(0);
@@ -11425,7 +11442,7 @@ async function importDrums(page: Page, id: string, on: number[][], change: (d: a
 
 test('the Drums machine: four rows on the pads; steps, velocity by dragging, mutes, the picked row for Pattern Tools; saved, one undo step each', async ({ page }) => {
 	await page.getByRole('button', { name: 'Show Drums' }).click();
-	await expect(page.locator('.step-card .ds-which')).toHaveText(' · Drums');
+	await expect(page.locator('.step-card .ds-head b')).toHaveText('Drums');
 	// (each step's ⋮ is named "Kick, step 3: settings", item 34)
 	for (const n of ['Kick', 'Snare', 'Tom', 'Hat']) await expect(page.getByRole('group', { name: `${n} steps` }).getByRole('button', { name: /, step \d+$/ })).toHaveCount(16);
 	await expect(page.getByRole('group', { name: 'Repeats brush' })).toHaveCount(0);
@@ -12104,7 +12121,7 @@ async function importDrift(page: Page, id: string, bars: number[][], change: (d:
 
 test('the Drift machine: six plates in the key, a chord a bar (4 or 8), named on the pads and in the rail; saved, one undo step each, not a pattern slot\'s', async ({ page }) => {
 	await page.getByRole('button', { name: 'Show Drift' }).click();
-	await expect(page.locator('.step-card .ds-which')).toHaveText(' · Drift');
+	await expect(page.locator('.step-card .ds-head b')).toHaveText('Drift');
 	await expect(page.locator('#sound-title')).toContainText('Drift');
 	const plates = page.getByRole('group', { name: /^Plates, bar / });
 	// A minor's chord in thirds: A C E G B D
@@ -13824,3 +13841,172 @@ test('item 75: Chop in the song, exported and live: At change stops the last bar
 });
 
 // Every on the pads, and Chop in the song END
+
+// The Full view, round 2 (item 71) START
+// The maintainer's picks from the mockups: Play lit in the LEDs' green (1B); the instrument's name
+// a heading in its colour with its picture, over the pads and over Sound, a line of its colour
+// along both cards' tops (2B); the display in three columns, BAR · TIME · KEY (3A); the header
+// steady, the presets in one place for all four (4C); ON / OFF by each treadle (5A)
+test('item 71: Play lit; the instrument named in its colour over the pads and Sound; the presets in one place for all four; BAR · TIME · KEY on one line; ON / OFF by each treadle', async ({ page }) => {
+	const machines = ['Synth', 'Bass', 'Drums', 'Drift'];
+	const colours: Record<string, string> = { Synth: 'rgb(124, 200, 255)', Bass: 'rgb(255, 210, 87)', Drums: 'rgb(255, 143, 122)', Drift: 'rgb(111, 224, 180)' };
+	// Play in the LEDs' colour
+	const led = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--hw-led').trim());
+	expect(led).not.toBe('');
+	const play = page.locator('.ds-rail .tk-play');
+	expect(await play.evaluate((e, led) => { const probe = document.createElement('i'); probe.style.color = led; document.body.append(probe); const c = getComputedStyle(probe).color; probe.remove(); return getComputedStyle(e).color === c; }, led)).toBe(true);
+	for (const width of [1600, 1024]) {
+		await page.setViewportSize({ width, height: 900 });
+		const at = `${width} px`;
+		const presetsAt: number[] = [];
+		for (const machine of machines) {
+			await page.getByRole('button', { name: `Show ${machine}`, exact: true }).click();
+			const head = page.locator('.step-card .ds-head');
+			await expect(head.locator('b')).toHaveText(machine);
+			await expect(head.locator('.ds-head-pic')).toBeVisible();
+			await expect(head, at).toHaveAccessibleName(`${machine} step sequencer`);
+			expect(await head.locator('b').evaluate((e) => getComputedStyle(e).color), `${at} ${machine}`).toBe(colours[machine]);
+			const shead = page.locator('.ds-shead');
+			await expect(shead.locator('b')).toHaveText(machine);
+			expect(await shead.locator('b').evaluate((e) => getComputedStyle(e).color), `${at} ${machine}`).toBe(colours[machine]);
+			// "Step Sequencer · Synth" gone, and its Presets caption (the name says whose)
+			await expect(page.locator('.step-card')).not.toContainText('Step Sequencer');
+			await expect(page.locator('.step-sequencer-subheader .ps-cap')).toBeHidden();
+			// The colour's line along the card's top
+			expect(await page.locator('.ds-steps').evaluate((e) => getComputedStyle(e).boxShadow), `${at} ${machine}`).toContain(colours[machine]);
+			const box = (await page.getByRole('group', { name: `Pattern presets · ${machine}`, exact: true }).boundingBox())!;
+			presetsAt.push(Math.round(box.x));
+		}
+		// The presets don't move from one instrument to the next
+		expect(new Set(presetsAt).size, `${at}: ${presetsAt}`).toBe(1);
+		// Drums' Ghost beside Reset
+		await page.getByRole('button', { name: 'Show Drums', exact: true }).click();
+		const ghost = (await page.locator('.ghost-brush').boundingBox())!;
+		const reset = (await page.locator('.steps-reset').boundingBox())!;
+		expect(reset.x - (ghost.x + ghost.width), at).toBeLessThan(20);
+		await page.getByRole('button', { name: 'Show Synth', exact: true }).click();
+		// The display's headings on one line, its numbers on another
+		const ys = (sel: string) => page.locator(`.ds-grid .sd ${sel}`).evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().top)));
+		const heads = await ys('.sd-k');
+		expect(heads, at).toHaveLength(3);
+		expect(new Set(heads).size, `${at}: ${heads}`).toBe(1);
+		await expect(page.locator('.ds-grid .sd .sd-k')).toHaveText(['Bar', 'Time', 'Key']);
+	}
+	// ON / OFF printed by each treadle, the deck's too
+	await page.setViewportSize({ width: 1600, height: 900 });
+	const words = await page.locator('.ds-grid .pedalboard .footswitch').evaluateAll((es) => es.map((e) => getComputedStyle(e, '::after').content));
+	expect(words).toHaveLength(4);
+	for (const w of words) expect(w).toMatch(/ON ?\/ ?OFF/);
+	// The words take no clicks from the treadle
+	await page.getByRole('button', { name: 'Delay pedal' }).click();
+	await expect(page.getByRole('button', { name: 'Delay pedal' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+// 7A: a pad's ⋮ out of sight until the pad is pointed at (a computer) or focused; 10B: on a narrow
+// view the Accent, Slide and Noise rows under pads 1–8 and again under 9–16, named once
+test('item 71: a pad\'s ⋮ shows on hover or focus; narrow, the rows under each eight pads', async ({ page }) => {
+	const dot = page.locator('.ds-steps .pad-settings-dot').nth(2);
+	await expect.poll(() => dot.evaluate((e) => getComputedStyle(e).opacity)).toBe('0');
+	await pads(page).nth(2).hover();
+	await expect.poll(() => dot.evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
+	await page.mouse.move(5, 5);
+	await expect.poll(() => dot.evaluate((e) => getComputedStyle(e).opacity)).toBe('0');
+	await pads(page).nth(2).focus();
+	await page.keyboard.press('ArrowRight');
+	await page.keyboard.press('ArrowLeft');
+	await expect.poll(() => dot.evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
+	// Still a click away: the pop-up opens
+	await dot.click();
+	await expect(page.getByRole('dialog', { name: /Step 3/ })).toBeVisible();
+	await page.keyboard.press('Escape');
+
+	// Wide: one set of rows, under all sixteen
+	await expect(page.locator('.ds-steps .synth-strips')).toHaveCount(1);
+	for (const [machine, sel] of [['Synth', '.synth-strips'], ['Bass', '.bp-strips']]) {
+		await page.setViewportSize({ width: 390, height: 900 });
+		await page.getByRole('button', { name: `Show ${machine}`, exact: true }).click();
+		const strips = page.locator(`.ds-steps ${sel}`);
+		await expect(strips).toHaveCount(2);
+		const r = await page.evaluate((sel) => {
+			const box = (e: Element) => e.getBoundingClientRect();
+			const cols = [...document.querySelectorAll('.ds-steps .pad-col')].filter((e) => (e as HTMLElement).offsetParent !== null);
+			const [first, second] = [...document.querySelectorAll(`.ds-steps ${sel}`)];
+			return {
+				pad8: box(cols[7]).bottom, pad9: box(cols[8]).top, pad16: box(cols[15]).bottom,
+				first: [box(first).top, box(first).bottom], second: box(second).top,
+				keys: [first.querySelectorAll('.rs-row')[0].querySelectorAll('.rs-key').length, second.querySelectorAll('.rs-row')[0].querySelectorAll('.rs-key').length],
+				names: [first.querySelectorAll('.rs-cap').length, second.querySelectorAll('.rs-cap').length],
+				scrolls: document.documentElement.scrollWidth > innerWidth,
+			};
+		}, sel);
+		expect(r.first[0], machine).toBeGreaterThan(r.pad8 - 1);
+		expect(r.first[1], machine).toBeLessThan(r.pad9 + 1);
+		expect(r.second, machine).toBeGreaterThan(r.pad16 - 1);
+		expect(r.keys, machine).toEqual([8, 8]);
+		expect(r.names[0], machine).toBeGreaterThan(0);
+		expect(r.names[1], machine).toBe(0);
+		expect(r.scrolls, machine).toBe(false);
+		// Step 9's Accent is under pad 9, step 1's under pad 1
+		await expect(strips.nth(1).getByRole('button', { name: 'Accent on step 9', exact: true })).toBeVisible();
+		await expect(strips.nth(0).getByRole('button', { name: 'Accent on step 1', exact: true })).toBeVisible();
+		await expect(strips.nth(0).getByRole('button', { name: 'Accent on step 9', exact: true })).toHaveCount(0);
+		const accent9 = strips.nth(1).getByRole('button', { name: 'Accent on step 9', exact: true });
+		const was = await accent9.getAttribute('aria-pressed');
+		await accent9.click();
+		await expect(accent9).not.toHaveAttribute('aria-pressed', was!);
+		await page.setViewportSize({ width: 1600, height: 900 });
+	}
+});
+
+// 6C: the Full view's one Simple view key in place of Simple | Full; the Simple view has no way
+// out but its ☰ menu's Full view. Its FX page (the maintainer, after the picks): delay, overdrive
+// and reverb across, the lo-fi deck as wide as the three under them, the group in the middle
+test('item 71: the Simple view key and the way back; the Simple view\'s FX page, the lo-fi deck under the three pedals, in the middle', async ({ page }) => {
+	await expect(page.getByRole('radiogroup', { name: 'View', exact: true })).toHaveCount(0);
+	await page.setViewportSize({ width: 1180, height: 820 });
+	await toSimpleView(page);
+	await expect(page.locator('.phone-layout.pv')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Full', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('radio', { name: 'Full', exact: true })).toHaveCount(0);
+	await page.getByRole('tab', { name: 'FX' }).click();
+	const m = await page.evaluate(() => {
+		const box = (e: Element) => e.getBoundingClientRect();
+		const fx = document.querySelector('.pv-page.pv-fx')!;
+		const kids = [...fx.children].map(box);
+		const deck = fx.querySelector('.tape-pedal')!;
+		return {
+			page: box(fx), kids: kids.map((k) => ({ left: k.left, right: k.right, top: k.top, bottom: k.bottom, width: k.width, height: k.height })),
+			deck: deck.classList.contains('is-deck'),
+			scrolls: document.documentElement.scrollHeight > innerHeight + 1,
+		};
+	});
+	expect(m.deck).toBe(true);
+	expect(m.scrolls).toBe(false);
+	const [delay, drive, reverb, lofi] = m.kids;
+	// Three across, the same size and the Full view's shape
+	for (const k of [drive, reverb]) {
+		expect(Math.abs(k.top - delay.top)).toBeLessThan(1);
+		expect(Math.abs(k.width - delay.width)).toBeLessThan(1);
+	}
+	expect(delay.height / delay.width).toBeCloseTo(183 / 118, 1);
+	expect(delay.width).toBeGreaterThan(200);
+	// The deck under them, as wide as the three
+	expect(lofi.top).toBeGreaterThan(delay.bottom);
+	expect(Math.abs(lofi.left - delay.left)).toBeLessThan(1);
+	expect(Math.abs(lofi.right - reverb.right)).toBeLessThan(1);
+	expect(lofi.width).toBeGreaterThan(lofi.height * 4);
+	// In the middle of the page
+	const top = delay.top - m.page.top, bottom = m.page.bottom - lofi.bottom;
+	const left = delay.left - m.page.left, right = m.page.right - reverb.right;
+	expect(Math.abs(top - bottom)).toBeLessThanOrEqual(2);
+	expect(Math.abs(left - right)).toBeLessThanOrEqual(2);
+	expect(Math.min(top, left)).toBeGreaterThanOrEqual(31);
+	// The deck's controls work
+	await page.getByRole('button', { name: 'Lo-fi pedal' }).click();
+	await expect(page.getByRole('button', { name: 'Lo-fi pedal' })).toHaveAttribute('aria-pressed', 'true');
+	// Back through the ☰ menu
+	await toFullView(page);
+	await expect(page.locator('.ds-grid')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Simple view', exact: true })).toBeVisible();
+});
+// The Full view, round 2 (item 71) END

@@ -242,10 +242,10 @@
 				</div>
 			</template>
 			<template #fx>
-				<!-- The Play view's (item 51, part 2): the four pedals in the Full view's shape, at most
-					 220 × 340, a row in the middle (two by two upright); REV left to the Full view -->
+				<!-- The Play view's (item 51, part 2): the pedals in the Full view's shape, REV left to the
+					 Full view; since item 71 as the Full view lays them out, three across and the lo-fi
+					 deck under them (phone mode keeps four stomp boxes in a row) -->
 				<div class="fx-pair pedalboard pl-fx" :class="{ 'pv-page pv-fx': playActive }">
-					<p v-if="mock71 === 'c' && m71AllOff && playActive" class="m71-fxhint m71-fxhint-pv">Every pedal is off · step on one ↓</p>
 					<DelayEffect :showToggle="false" :audioCtx="audioCtx" v-model:enabled="delayEnabled"
 						:tempo="tempo" v-model:division="delayDivision" v-model:delayTime="delayTime"
 						v-model:delayFeedback="delayFeedback"
@@ -259,7 +259,7 @@
 						v-model:reverse="reverbReverse" :noReverse="playActive"
 						v-model:swell="reverbSwell" />
 					<TapeEffect v-model:enabled="tapeEnabled" v-model:age="tapeAge" v-model:wobble="tapeWobble"
-						v-model:mode="tapeMode" v-model:phone="tapePhone" :playing="isPlaying" />
+						v-model:mode="tapeMode" v-model:phone="tapePhone" :playing="isPlaying" :layout="playActive ? 'deck' : 'pedal'" />
 				</div>
 			</template>
 			<template #key>
@@ -321,17 +321,14 @@
 					<!-- The gear: Theme and MIDI (SettingsMenu.vue; PR 92, option A of three mockups).
 						 Not in phone mode, where themes are in the ☰ menu and MIDI isn't offered. -->
 					<template v-if="!phoneActive" #tools-right>
-						<!-- Simple | Full (the plan's item 51): the Play view, or this; not on a phone,
-							 which has phone mode (File → Phone view), nor in a window too small for it -->
-						<!-- Item 71's mockup c (9): from the Full view, Simple a key with a picture -->
-						<button v-if="viewOffered && mock71 === 'c'" type="button" class="hw-cap m71-simple" title="Simple: the pads, the instruments and the song, made for a finger"
-							@click="chooseView('simple')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4Zm9 0h7v7h-7ZM4 13h7v7H4Zm9 0h7v7h-7Z" /></svg>Simple view</button>
-						<div v-else-if="viewOffered" class="pt-seg pt-seg-sm view-switch" role="radiogroup" aria-label="View">
-							<button type="button" role="radio" class="pt-seg-btn hw-led-top" aria-checked="false"
-								title="Simple: the pads, the instruments and the song, made for a finger" @click="chooseView('simple')">Simple</button>
-							<button type="button" role="radio" class="pt-seg-btn hw-led-top is-active" aria-checked="true"
-								title="Full: the whole synth">Full</button>
-						</div>
+						<!-- The Simple view's key (the plan's item 51; item 71, way C of three mockups: one key
+							 with a picture, in sight, where the switch Simple | Full was): the Play view. Not on
+							 a phone, which has phone mode (File → Phone view), nor in a window too small for it.
+							 Back from the Simple view is its ☰ menu's Full view, out of a child's stray tap -->
+						<button v-if="viewOffered" type="button" class="hw-cap simple-key"
+							title="The Simple view: the pads, the instruments and the song, made for a finger"
+							@click="chooseView('simple')"><svg viewBox="0 0 24 24" aria-hidden="true"><path
+								d="M4 4h7v7H4Zm9 0h7v7h-7ZM4 13h7v7H4Zm9 0h7v7h-7Z" /></svg>Simple view</button>
 						<!-- The About panel's key (item 56): what the app is, help, feedback, privacy -->
 						<button type="button" class="hw-cap about-key" aria-label="About and help"
 							title="About, help and feedback" @click="aboutOpen = true">?</button>
@@ -382,13 +379,6 @@
 			<!-- Transport: Volume, Tempo, Swing, then Sounds and Patterns side by side, then Play (under 1200 px) -->
 			<section class="pt-card transport-card ds-transport">
 				<div class="transport-row">
-					<!-- Item 71's mockup c: Play a place of its own, first in the transport card -->
-					<button v-if="mock71 === 'c'" type="button" class="m71-play" :class="{ playing: isPlaying }" data-keeps-pad-settings data-keeps-brush
-						:aria-label="isPlaying ? 'Stop' : 'Play'" :aria-pressed="isPlaying" @click="onPlayClick">
-						<i class="m71-play-led" :class="{ beat: isPlaying && currentStep % 4 === 0 }"></i>
-						<svg viewBox="0 0 24 24" aria-hidden="true"><path v-if="!isPlaying" d="M8.5 5.5v13l10.5-6.5z" /><rect v-else x="6.5" y="6.5" width="11" height="11" rx="2" /></svg>
-						<span>{{ isPlaying ? 'STOP' : 'PLAY' }}</span>
-					</button>
 					<div class="transport-knobs">
 						<!-- Volume -->
 						<div class="position-relative text-center knob-wrap">
@@ -453,20 +443,17 @@
 			</section>
 
 			<!-- Step Sequencer -->
-			<section class="pt-card step-card ds-steps" v-if="synthInstrument" :style="mock71 === 'b' ? m71Colour : undefined" :data-m71="mock71 === 'b' ? machine : undefined">
+			<section class="pt-card step-card ds-steps" v-if="synthInstrument">
 				<div class="pt-subheader step-sequencer-subheader">
 					<div class="channel-caption d-flex align-items-center gap-2">
 						<div class="mute-dot" :class="{ muted: machineMuted }"
 							@click="onRailMute(machine)" role="button"
 							:title="machineMuted ? 'Muted' : 'Playing'"></div>
-						<div v-if="mock71 === 'a'" class="pt-seg pt-seg-sm m71-tabs" role="radiogroup" aria-label="Instrument">
-							<button v-for="m in M71_MACHINES" :key="m.id" type="button" role="radio" class="pt-seg-btn hw-led-top"
-								:class="{ 'is-active': machine === m.id }" :aria-checked="machine === m.id" :style="{ '--mc': M71_COLOUR[m.id] }"
-								@click="machine = m.id">{{ m.name }}</button>
-						</div>
-						<h2 v-else-if="mock71 === 'b'" class="pt-title m71-head" :style="m71Colour">
-							<MachinePicture :machine="machine" class="m71-pic" /><b>{{ machineName }}</b></h2>
-						<h2 v-else class="pt-title" :class="{ 'm71-title': mock71 }">Step Sequencer<span class="ds-which"> · {{ machineName }}</span></h2>
+						<!-- The instrument shown, a place of its own (item 71, way B of three mockups): named
+							 big in its colour (--mc, _themes.scss) with its picture, as in the Simple view. Its
+							 room is fixed, so the presets never move from one instrument to the next -->
+						<h2 class="pt-title ds-head"><MachinePicture :machine="machine" class="ds-head-pic" /><b>{{ machineName }}</b><span
+							class="visually-hidden"> step sequencer</span></h2>
 						<!-- The machine's Pattern presets (item 50): a stepper and its dice -->
 						<PresetStepper :key="`pattern-${machine}`" class="head-presets" kind="pattern" :machine="machineName"
 							:presets="patternPresets.presets" :active="patternPresets.active" :rolled="isRolled(`pattern:${machine}`)"
@@ -487,14 +474,16 @@
 								:aria-label="`Repeats brush ×${n}`" @click="toggleRepeatBrush(n)">×{{ n }}</button>
 						</div>
 						<!-- The Drums machine's brushes (the plan's item 34): ×1–×4 repeats or Ghost, painted
-						     along a row as the Synth's Repeats brush is across its pads -->
-						<div v-if="drumsChosen" class="repeat-brush" role="group" aria-label="Drum brushes"
+						     along a row as the Synth's Repeats brush is across its pads. Repeats, which the
+						     Synth has too, right after the presets as on the Synth; Ghost, Drums' own, by
+						     Reset (item 71: the header steady) -->
+						<div v-if="drumsChosen" class="repeat-brush drum-brushes" role="group" aria-label="Drum brushes"
 							title="Pick one, then click or drag along a row: its steps get that many quick hits, or become ghost notes (soft, half the time). A step that has it already takes it off. Esc, the lit button or a click elsewhere puts the brush down.">
 							<span class="repeat-brush__label" aria-hidden="true">Repeats</span>
 							<button v-for="n in BRUSH_COUNTS" :key="n" type="button" class="vel-btn hw-cap hw-cap-sm hw-led-left"
 								:class="{ on: drumBrush === n }" :aria-pressed="drumBrush === n" :aria-label="`Drum repeats brush ×${n}`"
 								@click="drumBrush = drumBrush === n ? null : n">×{{ n }}</button>
-							<button type="button" class="vel-btn hw-cap hw-cap-sm hw-led-left" :class="{ on: drumBrush === 'ghost' }" :aria-pressed="drumBrush === 'ghost'"
+							<button type="button" class="vel-btn hw-cap hw-cap-sm hw-led-left ghost-brush" :class="{ on: drumBrush === 'ghost' }" :aria-pressed="drumBrush === 'ghost'"
 								aria-label="Ghost brush" @click="drumBrush = drumBrush === 'ghost' ? null : 'ghost'">Ghost</button>
 						</div>
 					</div>
@@ -525,25 +514,9 @@
 					<BassPads v-else-if="bassChosen" :lane="bassLane" :wave="bass.wave.value" :current-step="currentStep" :narrow="narrowPads"
 						:nearestNote="nearestNote"
 						@open-pad-settings="({ index, anchorRect }) => openBassPad(index, anchorRect)" />
-					<!-- Item 71's mockup (note 24): on a narrow Full view, pads 1–8 with their rows, then 9–16 with theirs -->
-					<template v-else-if="mock71 && narrowPads">
-						<div v-for="half in [0, 1]" :key="half" class="m71-half" :data-half="half">
-						<SynthStepGrid :name="synthInstrument.name" :current-step="currentStep" :min-hz="MIN_PAD_HZ"
-						:max-hz="MAX_PAD_HZ" v-model:steps="synthInstrument.steps"
-						v-model:velocities="synthInstrument.velocities" v-model:pitches="synthInstrument.pitches"
-						:nearestNote="nearestNote"
-						:waveforms="(synthInstrument as any).waveforms" v-model:ratchets="synthInstrument.ratchets"
-						:repeatNotes="synthInstrument.repeatNotes" :every="synthInstrument.every" :repeatBrush="repeatBrush"
-						:defaultWave="selectedWaveform" :noiseMask="noiseMask"
-						:noiseTint="noiseHexFromMorph(noiseColor)" noise-mode="static" :noise-alpha="0.32"
-						:noise-fps="14" :noise-speed="40" :noise-enabled="noiseEnabled" :pepper-alpha="0.2"
-						:pepper-scale="6" :lfoView="lfoView" @open-pad-settings="({ name, index, anchorRect }) =>
-							openPadSettings(name, index, { currentTarget: { getBoundingClientRect: () => anchorRect } } as any)" />
-						<StepStrips :rows="SYNTH_STRIPS" :values="synthStripValues" :steps="synthInstrument.steps" :pitches="synthInstrument.pitches"
-						:noiseOn="noiseEnabled" :noiseTint="noiseHexFromMorph(noiseColor)" :cols="8" :from="half * 8" :to="half * 8 + 8" class="synth-strips" @set="setSynthStrip" />
-						</div>
-					</template>
 					<template v-else>
+					<!-- On a narrow Full view (item 71, the maintainer's note 24): pads 1–8 with their rows
+						 under them (the grid's `split`), then 9–16 with theirs, the rows named once -->
 					<SynthStepGrid :name="synthInstrument.name" :current-step="currentStep" :min-hz="MIN_PAD_HZ"
 						:max-hz="MAX_PAD_HZ" v-model:steps="synthInstrument.steps"
 						v-model:velocities="synthInstrument.velocities" v-model:pitches="synthInstrument.pitches"
@@ -553,11 +526,17 @@
 						:defaultWave="selectedWaveform" :noiseMask="noiseMask"
 						:noiseTint="noiseHexFromMorph(noiseColor)" noise-mode="static" :noise-alpha="0.32"
 						:noise-fps="14" :noise-speed="40" :noise-enabled="noiseEnabled" :pepper-alpha="0.2"
-						:pepper-scale="6" :lfoView="lfoView" @open-pad-settings="({ name, index, anchorRect }) =>
-							openPadSettings(name, index, { currentTarget: { getBoundingClientRect: () => anchorRect } } as any)" />
+						:pepper-scale="6" :lfoView="lfoView" :split="narrowPads ? 8 : 0" @open-pad-settings="({ name, index, anchorRect }) =>
+							openPadSettings(name, index, { currentTarget: { getBoundingClientRect: () => anchorRect } } as any)">
+						<template #split>
+							<StepStrips :rows="SYNTH_STRIPS" :values="synthStripValues" :steps="synthInstrument.steps" :pitches="synthInstrument.pitches"
+								:noiseOn="noiseEnabled" :noiseTint="noiseHexFromMorph(noiseColor)" :cols="8" :from="0" :to="8" class="synth-strips strips-half" @set="setSynthStrip" />
+						</template>
+					</SynthStepGrid>
 					<!-- The Synth's rows (the plan's item 42): Accent, Slide and Noise, strips under the pads -->
 					<StepStrips :rows="SYNTH_STRIPS" :values="synthStripValues" :steps="synthInstrument.steps" :pitches="synthInstrument.pitches"
-						:noiseOn="noiseEnabled" :noiseTint="noiseHexFromMorph(noiseColor)" :cols="narrowPads ? 8 : 16" class="synth-strips" @set="setSynthStrip" />
+						:noiseOn="noiseEnabled" :noiseTint="noiseHexFromMorph(noiseColor)" :cols="narrowPads ? 8 : 16" :from="narrowPads ? 8 : 0"
+						:unnamed="narrowPads" class="synth-strips" @set="setSynthStrip" />
 					</template>
 
 				</div>
@@ -566,19 +545,17 @@
 			<!-- Tabs (under 1200 px): which of Sound, Effects and Compose shows -->
 			<div class="ds-tabs" role="tablist" aria-label="Panels" @keydown="onTabKeydown">
 				<button v-for="t in PANEL_TABS" :key="t.id" :id="`tab-${t.id}`" type="button" role="tab" class="ds-tab"
-					:class="{ on: activeTab === t.id, 'm71-tab': mock71, 'hw-led-top': mock71 === 'a', 'hw-led-left': mock71 === 'b' }" :aria-selected="activeTab === t.id"
+					:class="{ on: activeTab === t.id }" :aria-selected="activeTab === t.id"
 					:aria-controls="t.panel" :tabindex="activeTab === t.id ? 0 : -1" @click="activeTab = t.id">
-					<svg v-if="mock71 === 'b'" class="m71-tabicon" viewBox="0 0 24 24" aria-hidden="true"><path :d="M71_TAB_ICONS[t.id]" /></svg>
 					{{ t.label }}
 				</button>
 			</div>
 
 			<!-- Sound: three rows, each filled edge to edge -->
-			<section id="sound-panel" :style="mock71 === 'b' ? m71Colour : undefined" :data-m71="mock71 === 'b' ? machine : undefined" class="ds-section ds-sound" aria-labelledby="sound-title" :data-bass="bassChosen ? '' : undefined" :data-drums="drumsChosen ? '' : undefined" :data-drift="driftChosen ? '' : undefined">
+			<section id="sound-panel" class="ds-section ds-sound" aria-labelledby="sound-title" :data-bass="bassChosen ? '' : undefined" :data-drums="drumsChosen ? '' : undefined" :data-drift="driftChosen ? '' : undefined">
 				<div class="ds-sound-head">
-					<h2 v-if="mock71 === 'b'" id="sound-title" class="ds-section-title m71-shead" :style="m71Colour">
-						<MachinePicture :machine="machine" class="m71-pic" /><b>{{ machineName }}</b> Sound</h2>
-					<h2 v-else id="sound-title" class="ds-section-title">Sound<span class="ds-which"> · {{ machineName }}</span></h2>
+					<!-- Whose sound: the instrument in its colour with its picture, as over the pads (item 71) -->
+					<h2 id="sound-title" class="ds-section-title ds-shead"><MachinePicture :machine="machine" class="ds-head-pic" /><b>{{ machineName }}</b> Sound</h2>
 					<!-- The machine's Sound presets (item 50): a stepper and its dice -->
 					<PresetStepper :key="`sound-${machine}`" class="head-presets" kind="sound" :machine="machineName"
 						:presets="soundPresets.presets" :active="soundPresets.active" :rolled="isRolled(`sound:${machine}`)"
@@ -743,7 +720,6 @@
 						<SectionWrap id="fx" title="Effects" v-model="collapsibleState['fx']">
 							<!-- The master switch (the plan's item 68): the whole song, after the pedals -->
 							<template #tools>
-								<span v-if="mock71 === 'c' && m71AllOff" class="m71-fxhint">Pedals off · step on one ↓</span>
 								<PillSwitch v-model="masterEnabled" label="MASTER" name="Master"
 									tip="The whole song mastered: a low cut, gentle glue, a touch of air, and as loud as released music" />
 							</template>
@@ -908,8 +884,6 @@ import { useMidiLearn } from '../composables/useMidiLearn';
 import { storageKey } from "../lib/storage/namespace";
 import { count, countReturn } from '../lib/analytics';
 import ProjectControls from './ProjectControls.vue';
-// Item 71's mockups (no PR)
-import { mock71 } from '../lib/mock71';
 import MachinePicture from './MachinePicture.vue';
 import {
 	buildSnapshot,
@@ -1070,17 +1044,6 @@ const machineMuted = computed(() => (driftChosen.value ? drift.muted : drumsChos
 // The machines' names on screen: the Rhythm machine reads "Synth" since PR 136 (the plan's item
 // 18; its saved and code name stays `rhythm`)
 const machineName = computed(() => ({ rhythm: 'Synth', bass: 'Bass', drums: 'Drums', drift: 'Drift' })[machine.value]);
-// Item 71's mockups: the instruments as places (each in its colour, as the Simple view's), and the pedals' hint
-const M71_MACHINES = [{ id: 'rhythm', name: 'Synth' }, { id: 'bass', name: 'Bass' }, { id: 'drums', name: 'Drums' }, { id: 'drift', name: 'Drift' }] as const;
-const M71_COLOUR: Record<string, string> = { rhythm: '#7cc8ff', bass: '#ffd257', drums: '#ff8f7a', drift: '#6fe0b4' };
-const m71Colour = computed(() => ({ '--mc': M71_COLOUR[machine.value] }));
-// The tabs' pictures (mockup b): a knob, a pedal, two notes
-const M71_TAB_ICONS: Record<string, string> = {
-	sound: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17Zm0 2.4a6.1 6.1 0 1 1 0 12.2a6.1 6.1 0 1 1 0-12.2ZM11 6.5h2v6h-2Z',
-	fx: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm1 2.2v6h10v-6Zm2.2 1.6a1.4 1.4 0 1 1 0 2.8a1.4 1.4 0 1 1 0-2.8Zm5.6 0a1.4 1.4 0 1 1 0 2.8a1.4 1.4 0 1 1 0-2.8ZM7 15v4h10v-4Z',
-	compose: 'M9 4.5l10-2v12.6a2.6 2.6 0 1 1-1.8-2.5V6.3l-6.4 1.3v9.5a2.6 2.6 0 1 1-1.8-2.5Z',
-};
-const m71AllOff = computed(() => !delayEnabled.value && !driveEnabled.value && !reverbEnabled.value && !tapeEnabled.value);
 // The rail's mixer (PR 116): how much of Rhythm goes through the pedals (Bass's is bassLane.pedals)
 const rhythmPedals = ref(1);
 // FX and Solo per machine (the plan's item 12, src/lib/machines/mix.ts): the rail's two caps on
@@ -4593,6 +4556,12 @@ useAudioRest(audioCtx, {
 	.synth-strips {
 		padding-top: 24px;
 	}
+
+	/* Pads 1–8's rows, in the grid's row gap under them (item 71): the gap leaves room for the
+	   notes' names */
+	.synth-strips.strips-half {
+		padding-top: 0;
+	}
 }
 
 .ds-rail {
@@ -4759,34 +4728,49 @@ useAudioRest(audioCtx, {
 		grid-area: panel;
 	}
 
+	/* The tabs as hardware (item 71, the maintainer's note 14; way C of three mockups): one
+	   ribbon of caps in a well, the picked one sunk with its name lit in the LEDs' colour (until
+	   then tabs in the accent's glow, which blended into the theme) */
 	.ds-tabs {
 		grid-area: tabs;
 		display: flex;
-		gap: 8px;
-		margin-bottom: -4px;
+		gap: 0;
+		padding: 4px;
+		border-radius: 12px;
+		background: rgb(0 0 0 / .35);
+		box-shadow: inset 0 1px 3px rgb(0 0 0 / .6), 0 1px 0 rgb(255 255 255 / .06);
 	}
 
 	.ds-tab {
 		flex: 1;
-		padding: 10px 14px;
-		border-radius: 12px 12px 4px 4px;
-		border: 1px solid var(--pt-hairline);
-		background: var(--pt-surface-2);
-		color: var(--pt-text);
+		padding: 12px 14px;
+		border: 0;
+		border-radius: 0;
+		background: linear-gradient(var(--cap-hi), var(--cap-lo));
+		box-shadow: inset 0 1px 0 rgb(255 255 255 / .1), inset -1px 0 0 rgb(0 0 0 / .5);
+		color: color-mix(in oklab, var(--cap-ink) 72%, transparent);
 		font: inherit;
 		font-size: .8rem;
 		font-weight: 700;
 		letter-spacing: .14em;
 		text-transform: uppercase;
-		opacity: .7;
 		cursor: pointer;
 	}
 
+	.ds-tab:first-child {
+		border-radius: 8px 0 0 8px;
+	}
+
+	.ds-tab:last-child {
+		border-radius: 0 8px 8px 0;
+		box-shadow: inset 0 1px 0 rgb(255 255 255 / .1);
+	}
+
 	.ds-tab.on {
-		opacity: 1;
-		border-color: hsl(var(--pt-accent) 80% 62% / .8);
-		background: radial-gradient(circle at 50% 0%, hsl(var(--pt-accent) 70% 40% / .45), transparent 70%), var(--pt-surface-2);
-		box-shadow: 0 0 14px hsl(var(--pt-accent) 80% 60% / .25);
+		color: var(--hw-led);
+		text-shadow: 0 0 8px color-mix(in oklab, var(--hw-led), transparent 30%);
+		background: linear-gradient(color-mix(in oklab, var(--pt-surface-2), black 35%), color-mix(in oklab, var(--pt-surface-2), black 15%));
+		box-shadow: inset 0 2px 5px rgb(0 0 0 / .65), 0 0 10px color-mix(in oklab, var(--hw-led), transparent 80%);
 	}
 
 	.ds-tab:focus-visible {
@@ -4849,6 +4833,30 @@ useAudioRest(audioCtx, {
 	}
 }
 
+/* The top at 720–1199 px (item 71, the maintainer's note 15; way B of two mockups): the display
+   on top, as wide as the card, the knobs under it and the keys at the bottom, filling the card
+   (until then an empty band over the knobs, beside a rail squeezed into two lines a row); the
+   rail a little wider */
+@media (min-width: 720px) and (max-width: 1199.98px) {
+	.ds-grid {
+		grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+	}
+
+	.ds-transport {
+		justify-content: stretch;
+	}
+
+	.transport-row {
+		flex: 1;
+		align-content: space-between;
+		justify-content: space-evenly;
+	}
+
+	.transport-display {
+		order: -1;
+	}
+}
+
 /* Phones: one column, the screen on top */
 @media (max-width: 719.98px) {
 	.ds-grid {
@@ -4907,15 +4915,122 @@ useAudioRest(audioCtx, {
 	}
 
 	.ds-tab {
-		padding: 10px 6px;
-		letter-spacing: .08em;
+		padding: 12px 6px;
+		font-size: .72rem;
+		letter-spacing: .06em;
 	}
 }
+
+/* THE INSTRUMENT SHOWN START (item 71, way B of three mockups): a place of its own, named big in
+   its colour (--mc, per machine in _themes.scss) with its picture over the pads and over Sound,
+   and a line of its colour along the top of both, as the Simple view's cards are in their colours.
+   The colour is never the only sign: the name and the picture say it too. */
+.ds-head,
+.ds-shead {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+}
+
+.ds-head b,
+.ds-shead b {
+	color: var(--mc);
+	letter-spacing: .1em;
+	text-transform: uppercase;
+	text-shadow: 0 0 14px color-mix(in oklab, var(--mc) 35%, transparent);
+}
+
+.ds-head b {
+	font-size: 21px;
+	line-height: 1;
+}
+
+.ds-shead b {
+	font-size: 15px;
+	line-height: 1;
+}
+
+/* The name's room is fixed (the longest name and its picture fit), so the presets after it never
+   move from one instrument to the next (item 71, the header steady) */
+.ds-head {
+	flex: none;
+	min-width: 150px;
+}
+
+.ds-head-pic {
+	flex: none;
+	width: 42px;
+	height: 28px;
+}
+
+/* No taller than the headers were (the Step Sequencer's caps, 23 px; Sound's title, 17 px), so
+   no card grows: the picture reaches into the header's padding */
+.ds-head {
+	height: 23px;
+}
+
+.ds-head .ds-head-pic {
+	margin-block: -2.5px;
+}
+
+.ds-shead {
+	height: 17px;
+}
+
+.ds-shead .ds-head-pic {
+	margin-block: -2px;
+}
+
+.ds-shead .ds-head-pic {
+	width: 32px;
+	height: 21px;
+}
+
+/* The heading takes the room the presets' caption had: it says whose they are */
+.ds-steps :deep(.ps-cap) {
+	display: none;
+}
+
+.ds-steps {
+	box-shadow: inset 0 3px 0 var(--mc), inset 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+
+/* Under 720 px Sound has no frame of its own (the tabs frame it): no line there */
+@media (min-width: 720px) {
+	.ds-sound {
+		box-shadow: inset 0 3px 0 var(--mc);
+	}
+}
+
+/* Under 1200 px the tab says Sound; the heading still says whose */
+@media (max-width: 1199.98px) {
+	.ds-section-title.ds-shead {
+		display: flex;
+	}
+}
+
+/* The header steady (item 71, way A): after the name and the presets, what two or more
+   instruments share (Repeats, the Synth's and Drums'); an instrument's own (Drums' Ghost) by
+   Reset, which every instrument has in one place */
+.step-sequencer-subheader .channel-caption {
+	flex: 1;
+}
+
+.drum-brushes {
+	flex: 1;
+}
+
+.drum-brushes .ghost-brush {
+	margin-left: auto;
+	margin-right: 6px;
+}
+
+/* THE INSTRUMENT SHOWN END */
 
 /* THE BASS MACHINE CHOSEN (option K of the mockups): the Sound section is Bass's wave tiles
    and Sub, its screen, then its knobs beside the Effects card. The Rhythm machine's rows are
    hidden (v-show would unmount nothing either way: these are display rules). */
-.ds-which { color: var(--hw-led, #5dffb0); font-size: 0.85em; }
 .ds-sound[data-bass] {
 	display: grid;
 	gap: 12px;
@@ -6351,6 +6466,42 @@ useAudioRest(audioCtx, {
 	justify-self: center;
 }
 
+/* The footswitches say what they do (item 71, the maintainer's 8; way A of three mockups): ON /
+   OFF printed by each treadle, as on a real pedal. Under it on the desktop's pedals, where there's
+   no room over it (the arrows point up at it); over it on the phone's and the Simple view's taller
+   pedals (pointing down); under the lo-fi stomp box's, whose reels are over it, and the deck's */
+.fx-pair.pedalboard :deep(.footswitch::after) {
+	content: "▲ ON / OFF ▲";
+	position: absolute;
+	left: -10px;
+	right: -10px;
+	bottom: -8.5px;
+	text-align: center;
+	font: 700 6.5px/1 Cousine, ui-monospace, monospace;
+	letter-spacing: .14em;
+	color: rgb(30 22 40 / .75);
+	pointer-events: none;
+}
+
+.fx-pair.pedalboard :deep(.tape-pedal.is-deck .footswitch::after) {
+	content: "ON/OFF";
+	bottom: -9px;
+	color: rgb(255 255 255 / .8);
+	letter-spacing: .08em;
+}
+
+.fx-pair.pl-fx :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal) .footswitch::after) {
+	content: "▼ ON / OFF ▼";
+	bottom: auto;
+	top: -17px;
+	font-size: 10px;
+}
+
+.fx-pair.pl-fx :deep(.tape-pedal.is-pedal .footswitch::after) {
+	bottom: -9px;
+	font-size: 7px;
+}
+
 /* The phone's FX page (PR 106): the same pedals, kept tall (236 px; it has the height to
    spare at 568 × 320), with a taller treadle for a thumb, and the lo-fi pedal too (its stomp
    box, TapeEffect's `pedal` layout), whose reels or record turn in a window over its treadle */
@@ -6413,15 +6564,25 @@ useAudioRest(audioCtx, {
 
 /* EFFECTS PEDALS END */
 
-/* Simple | Full in the top bar (the plan's item 51): a small switch, as the Melody Maker's mode,
-   Full lit; Simple shows the Play view (PhoneLayout.vue with play) */
-.view-switch {
-	flex-wrap: nowrap;
-	gap: 4px;
+/* The Simple view's key in the top bar (the plan's item 51, a switch Simple | Full until item 71):
+   a cap with the Simple view's picture, four squares; it shows the Play view (PhoneLayout.vue with
+   play) */
+.simple-key {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 32px;
+	padding: 0 12px;
+	border-radius: 8px;
+	font-size: 12px;
+	font-weight: 700;
+	white-space: nowrap;
 }
 
-.view-switch .pt-seg-btn {
-	min-width: 58px;
+.simple-key svg {
+	width: 15px;
+	height: 15px;
+	fill: currentColor;
 }
 
 </style>

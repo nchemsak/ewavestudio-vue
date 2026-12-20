@@ -164,6 +164,30 @@ const bar = computed(() => props.playing && props.step === 0);
     height: 46px;
 }
 
+/* Play easy to find (item 71, way B of three mockups): a glow of its own, in the green of its own
+   LED, not the theme's accent, which is for what makes something (Roll a song, Generate). Down
+   while playing, lit brighter. */
+.tk-play {
+    color: var(--hw-led, #5effb0);
+    box-shadow: 0 5px 0 #121016, 0 6px 10px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .12),
+        inset 0 0 0 1.5px color-mix(in oklab, var(--hw-led, #5effb0) 65%, transparent),
+        0 0 18px color-mix(in oklab, var(--hw-led, #5effb0) 30%, transparent);
+}
+
+.tk-play:active,
+.playing .tk-play {
+    box-shadow: 0 2px 0 #121016, 0 3px 6px rgb(0 0 0 / .45),
+        inset 0 0 0 1.5px var(--hw-led, #5effb0), 0 0 24px color-mix(in oklab, var(--hw-led, #5effb0) 45%, transparent);
+}
+
+.tk-play .tk-icon {
+    filter: drop-shadow(0 0 5px var(--hw-led, #5effb0));
+}
+
+.tk-play .tk-word {
+    text-shadow: 0 0 8px color-mix(in oklab, var(--hw-led, #5effb0) 75%, transparent);
+}
+
 .long .tk-rec {
     height: 46px;
     width: 56px;

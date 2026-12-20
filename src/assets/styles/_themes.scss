@@ -186,6 +186,22 @@ $base: map.get($themes, synthwave);
     --slot-ink: #160a26;
 }
 
+/* The four machines' colours, by their saved ids (--mc on whatever names one: [data-machine]):
+   the Simple view's cards and Sunrise's rows (item 60), and since item 71 the instrument shown in
+   every theme, named in its colour over the pads and Sound. The same in every theme */
+$machines: (
+    rhythm: #7cc8ff,
+    bass: #ffd257,
+    drums: #ff8f7a,
+    drift: #6fe0b4,
+);
+
+@each $id, $c in $machines {
+    [data-machine="#{$id}"] {
+        --mc: #{$c};
+    }
+}
+
 /* Sunrise: light, so dark ink wherever the dark themes have white (header-fg, text-strong, the
    hairlines); the page a warm yellow, the wash pink to lilac */
 .theme-sunrise {

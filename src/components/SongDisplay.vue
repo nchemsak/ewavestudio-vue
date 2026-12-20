@@ -10,52 +10,25 @@
      keeps its line while Chain is off, so the display is one height.
      Item 70 (look B of its mockups): while Chain is on, the song as a strip along its foot, each
      cell a part as long as its bars, in its pattern's colour, the one playing lit and a mark
-     where the song is. -->
+     where the song is.
+     Item 71 (way A of three mockups, the maintainer's 3: the headings sat at three heights, with a
+     gap in the middle): three columns, BAR · TIME · KEY, the headings on one line, the values on
+     one line, and under the bar and the time the song's bars and length ("of 44", "of 1:28"). -->
 <template>
-    <!-- Item 71's mockups (3): a, three columns; b, two, the key on the headings' line; c, the
-         headings printed on the panel over the window -->
-    <div v-if="mock71" class="sd71" :class="`sd71-${mock71}`" role="group" aria-label="Where the song is">
-        <div v-if="mock71 === 'c'" class="sd71-legend" aria-hidden="true"><span>Bar</span><span>Time</span><span>Key</span></div>
-        <div class="sd sd71-lcd">
-            <div v-if="mock71 === 'b'" class="sd71-heads"><span class="sd-k">Bar</span><span class="sd-k">Time</span><span class="sd-k sd71-keyhead">{{ keyText }}</span></div>
-            <div class="sd71-cols">
-                <div class="sd71-col">
-                    <span v-if="mock71 === 'a'" class="sd-k">Bar</span>
-                    <b class="sd71-v">{{ barText }}</b>
-                    <span class="sd-of" :class="{ off: !songOn }">of {{ songOn ? songBars : 0 }}</span>
-                </div>
-                <div class="sd71-col">
-                    <span v-if="mock71 === 'a'" class="sd-k">Time</span>
-                    <b class="sd71-v">{{ clock(elapsed) }}</b>
-                    <span class="sd-of" :class="{ off: !songOn }">of {{ clock(songSeconds) }}</span>
-                </div>
-                <div v-if="mock71 !== 'b'" class="sd71-col sd71-keycol">
-                    <span v-if="mock71 === 'a'" class="sd-k">Key</span>
-                    <b class="sd71-v sd71-key">{{ keyText }}</b>
-                    <span class="sd-of off">·</span>
-                </div>
-            </div>
-            <div v-if="songOn" class="sd-strip" aria-hidden="true">
-                <i v-for="p in strip" :key="p.cell" :class="{ now: p.cell === chainCell }"
-                    :style="[slotColour(p.slot), { left: `${p.from * 100}%`, width: `calc(${p.bars * 100}% - 2px)` }]"></i>
-                <b v-if="songBar >= 0" class="sd-head" :style="{ left: `${headAt * 100}%` }"></b>
-            </div>
-        </div>
-    </div>
-    <div v-else class="sd" role="group" aria-label="Where the song is">
-        <div class="sd-bar">
+    <div class="sd" role="group" aria-label="Where the song is">
+        <div class="sd-col sd-bar">
             <span class="sd-k">Bar</span>
-            <b class="sd-bar-num">{{ barText }}</b>
-            <span class="sd-of" :class="{ off: !songOn }" :aria-hidden="songOn ? undefined : 'true'">of {{ songOn ? songBars : 0 }}</span>
+            <b class="sd-v sd-bar-num">{{ barText }}</b>
+            <span class="sd-sub sd-of" :class="{ off: !songOn }" :aria-hidden="songOn ? undefined : 'true'">of {{ songOn ? songBars : 0 }}</span>
         </div>
-        <div class="sd-side">
-            <div class="sd-line">
-                <span class="sd-k">Time</span>
-                <span class="sd-k sd-key">{{ keyText }}</span>
-            </div>
-            <div class="sd-time" :title="songOn ? `The song: ${songBars} bars at ${tempo} BPM` : undefined">
-                <b class="sd-now">{{ clock(elapsed) }}</b><span v-if="songOn" class="sd-total"> / {{ clock(songSeconds) }}</span>
-            </div>
+        <div class="sd-col sd-time" :title="songOn ? `The song: ${songBars} bars at ${tempo} BPM` : undefined">
+            <span class="sd-k">Time</span>
+            <b class="sd-v sd-now">{{ clock(elapsed) }}</b>
+            <span class="sd-sub sd-total" :class="{ off: !songOn }" :aria-hidden="songOn ? undefined : 'true'">of {{ clock(songOn ? songSeconds : 0) }}</span>
+        </div>
+        <div class="sd-col">
+            <span class="sd-k">Key</span>
+            <b class="sd-v sd-key" :class="{ long: keyText.length > 6 }">{{ keyText }}</b>
         </div>
         <!-- The song's parts (item 70), each in its pattern's colour, the one playing lit -->
         <div v-if="songOn" class="sd-strip" aria-hidden="true">
@@ -70,7 +43,6 @@
 import { computed, ref, watch } from 'vue';
 import { clockText, songSeconds as songLength } from '../lib/patterns/songClock';
 import { slotColour, type Chain } from '../lib/patterns/slots';
-import { mock71 } from '../lib/mock71';
 
 const props = defineProps<{
     playing: boolean;
@@ -87,12 +59,12 @@ const props = defineProps<{
     chainCell: number;     // the cell playing (−1: none)
 }>();
 
-// "A min"; the root alone ("Key A") with no scale
+// "A min"; the root alone ("A") with no scale (the column's heading says Key)
 const SCALES: Record<string, string> = {
     major: 'maj', naturalMinor: 'min', pentMajor: 'pent maj', pentMinor: 'pent min',
     lydian: 'lydian', dorian: 'dorian', mixolydian: 'mixolyd',
 };
-const keyText = computed(() => (SCALES[props.keyScale] ? `${props.keyRoot} ${SCALES[props.keyScale]}` : `Key ${props.keyRoot}`));
+const keyText = computed(() => (SCALES[props.keyScale] ? `${props.keyRoot} ${SCALES[props.keyScale]}` : props.keyRoot));
 
 // Bars since Play: one more each time the step goes back round
 const bars = ref(0);
@@ -131,14 +103,15 @@ const clock = clockText;
 </script>
 
 <style scoped>
-/* An LCD as the steppers' windows (amber in Analog) */
+/* An LCD as the steppers' windows (amber in Analog): three columns (item 71) */
 .sd {
-    display: flex;
-    align-items: stretch;
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
     gap: 14px;
     width: 100%;
     max-width: 430px;
-    padding: 10px 14px;
+    padding: 9px 14px 11px;
     border-radius: 8px;
     background: #0c1118;
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07), inset 0 2px 8px rgb(0 0 0 / .75);
@@ -151,6 +124,13 @@ const clock = clockText;
     color: #ffcf8a;
 }
 
+.sd-col {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
 .sd-k {
     font-size: 9px;
     letter-spacing: .1em;
@@ -158,84 +138,62 @@ const clock = clockText;
     opacity: .6;
 }
 
-.sd-bar {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-width: 76px;
-}
-
-.sd-bar-num {
-    font-size: 30px;
+.sd-v {
+    font-size: 26px;
     line-height: 1;
     letter-spacing: .04em;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
-.sd-side {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 7px;
-    min-width: 0;
-}
-
-.sd-line {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-}
-
+/* The key a little smaller than the numbers; a long one ("A pent min") smaller still, so it
+   keeps its column */
 .sd-key {
-    margin-left: auto;
-    font-size: 10px;
-    opacity: .8;
+    font-size: 22px;
 }
 
-/* The song's length under the bar: "of 44" (item 53) */
-.sd-of {
-    margin-top: 3px;
+.sd-key.long {
+    font-size: 16px;
+    line-height: 22px;
+}
+
+/* The song's bars and length (items 53 and 59): "of 44", "of 1:28" */
+.sd-sub {
     font-size: 9px;
     letter-spacing: .08em;
     opacity: .6;
 }
 
-/* "of 44" keeps its line while Chain is off (item 59), so the display is one height */
-.sd-of.off {
+/* They keep their line while Chain is off (item 59), so the display is one height */
+.sd-sub.off {
     visibility: hidden;
 }
 
-/* The clock (item 59): the time into the song, and its length beside it, smaller */
-.sd-time {
-    display: flex;
-    align-items: baseline;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-}
-
-.sd-now {
-    font-size: 24px;
-    line-height: 1;
-    letter-spacing: .04em;
-}
-
-.sd-total {
-    margin-left: 4px;
-    font-size: 15px;
-    opacity: .7;
-}
-
-/* Under 1200 px a row of its own under the knobs and Play: as wide as the card */
+/* Under 1200 px as wide as the card, on top of it (item 71, the maintainer's note 15): the
+   numbers bigger */
 @media (max-width: 1199.98px) {
-    .sd { max-width: none; }
+    .sd {
+        max-width: none;
+    }
 }
+
+@media (min-width: 720px) and (max-width: 1199.98px) {
+    .sd-v {
+        font-size: 34px;
+    }
+
+    .sd-key {
+        font-size: 28px;
+    }
+
+    .sd-key.long {
+        font-size: 20px;
+        line-height: 34px;
+    }
+}
+
 /* The song's parts (item 70): a strip along the foot, each in its pattern's colour, dim, the one
    playing lit; a white mark where the song is */
-.sd {
-    position: relative;
-}
-
 .sd-strip {
     position: absolute;
     left: 14px;
@@ -266,87 +224,5 @@ const clock = clockText;
     margin-left: -1px;
     border-radius: 1px;
     background: #fff;
-}
-
-/* Item 71's mockups (3) */
-.sd71 {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    width: 100%;
-    max-width: 430px;
-}
-
-.sd71 .sd71-lcd {
-    flex-direction: column;
-    gap: 4px;
-    max-width: none;
-    padding: 9px 14px 11px;
-}
-
-.sd71-cols {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 14px;
-}
-
-.sd71-b .sd71-cols,
-.sd71-b .sd71-heads {
-    grid-template-columns: 1fr 1.3fr auto;
-}
-
-.sd71-b .sd71-cols {
-    grid-template-columns: 1fr 1.3fr;
-}
-
-.sd71-heads {
-    display: grid;
-    grid-template-columns: 1fr 1.3fr auto;
-    gap: 14px;
-}
-
-.sd71-keyhead {
-    font-size: 10px;
-    opacity: .85;
-}
-
-.sd71-col {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
-}
-
-.sd71-v {
-    font-size: 26px;
-    line-height: 1;
-    letter-spacing: .04em;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
-.sd71-key {
-    font-size: 22px;
-}
-
-.sd71 .sd-of {
-    margin-top: 0;
-}
-
-/* c: the headings printed on the panel, over the window */
-.sd71-legend {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 14px;
-    padding: 0 14px;
-    font: 700 10px Cousine, ui-monospace, monospace;
-    letter-spacing: .16em;
-    text-transform: uppercase;
-    color: var(--pt-text, #fff);
-    opacity: .75;
-}
-
-@media (max-width: 1199.98px) {
-    .sd71 { max-width: none; }
 }
 </style>

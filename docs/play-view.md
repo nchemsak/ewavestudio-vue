@@ -12,7 +12,8 @@ files.
   under the pads at once; B phone mode grown, with Play and Roll a song in the top bar; C the
   four machines down the side. The mockups (behind `?mock51`, photographed at 1180 × 820,
   1133 × 744, 820 × 1180, 1366 × 1024 and 1600 × 1000) were removed when C was built.
-- **Part 1** (PR 168): the view, Simple | Full, its Pads page and its transport on the tokens.
+- **Part 1** (PR 168): the view, Simple | Full (a key and the ☰ menu since item 71), its Pads
+  page and its transport on the tokens.
   **Part 2** (PR 169): its Sound, Mod, FX and Key pages for a finger, the advanced controls left
   to the Full view (see "The Play view's pages").
 - **For children** (item 60, PR 178; the maintainer's 4, 4b and 4c: "if going to make it easy to
@@ -35,21 +36,25 @@ files.
     screen more than 500 px each way (`TABLET`: `pointer: coarse`, `min-width` and `min-height`
     501 px), read once as the app opens, so a trackpad attached to an iPad later doesn't swap
     the view under the hand.
-  - **Simple | Full** switches: in the Play view's top bar (`.pv-view`), in the desktop's top bar
-    beside the gear (`.view-switch`, a small switch as the Melody Maker's mode, the view showing
-    lit), and as the ☰ menu's **Full view** tile (phone mode's Desktop view tile, renamed
-    there). The choice is remembered on the device (`localStorage` `view`, through
-    `storageKey()`: `simple` or `full`). The counter counts each view a visit showed
+  - **Simple | Full, one way easy** (item 71, the maintainer's 9, way C of three mockups): the
+    Full view's top bar has a **Simple view** key beside the ? key (`.simple-key`, a cap with a
+    four-squares icon; on a computer it's the only way to find the Simple view, so it stays in
+    sight), and the Simple view's only way back is its ☰ menu's **Full view** tile (phone mode's
+    Desktop view tile, renamed there), so a child on a tablet can't leave it by a stray tap; back
+    to Simple is always one tap. Until item 71 both top bars had a Simple | Full switch
+    (`.view-switch`, `.pv-view`). The choice is remembered on the device (`localStorage` `view`,
+    through `storageKey()`: `simple` or `full`). The counter counts each view a visit showed
     (`view/simple`, `view/full`, `view/phone`; see "Analytics").
   - **It opens in Sunrise**, the light theme (item 66), on a tablet or a computer, until
     another is picked in the ☰ menu (all four are offered there). The pick is the Simple view's
-    own (`ui-theme-simple`), so Simple | Full switches the look too: the Full view keeps its
+    own (`ui-theme-simple`), so changing view changes the look too: the Full view keeps its
     dark one (docs/conventions.md, "A theme per view").
   - Never on a phone, whichever way it's held: phone mode is its small sibling. A phone keeps
     phone mode, or the desktop view it chose (File → Phone view), whatever `view` says, and
-    its desktop view has no Simple | Full.
+    its desktop view has no Simple view key.
   - Not in a window under 600 × 560 px (`FITS`, followed as the window changes; the smallest
-    tablets are about 600 × 960): the Full view, and no switch (at 390 px the top bar would wrap).
+    tablets are about 600 × 960): the Full view, and no Simple view key (at 390 px the top bar
+    would wrap).
 - **How**: `PhoneLayout.vue` with the `play` prop (its root gets `.pv`). In `DrumSequencer.vue`,
   `phoneActive` means "the layout covers the page" (phone mode or the Play view), so all that
   phone mode does applies: the desktop grid hidden with `v-show` (its canvases and panels stay
@@ -58,7 +63,8 @@ files.
   under it. No machine keys and no Play in its top bar; it adds the rack and the transport.
 - **Sideways**: a grid, "top top" / "rack pages" / "foot foot", the rack 210 px wide.
   - The top bar: ☰, the scope (the mini pads on the other pages), the tabs with their words
-    (only their icons under 460 px, a container query), Simple | Full, Undo and Redo. Since
+    (only their icons under 460 px, a container query), Undo and Redo (Simple | Full too until
+    item 71: the Full view is the ☰ menu's). Since
     item 59 the tabs are **Pads, Sound, FX, Key, Mod**, a page with nothing for the machine
     hidden in its place (Mod on Bass and Drums, Key on Drums), so no tab moves (phone mode's:
     docs/phone.md).
@@ -161,7 +167,8 @@ files.
   scrolling, the top bar on one line, pads at least 44 px, the machines' pictures at least 36 px
   tall, the song's cells at least 16 px, no text under 10 px in the top bar, the machines, the
   Pads page and the transport. The desktop's
-  top bar with Simple | Full is as tall as `main`'s at 1600, 1280, 1024 and 820 (81 px).
+  top bar with its Simple view key (Simple | Full until item 71) is as tall as `main`'s at 1600,
+  1280, 1024 and 820 (81 px).
 - Tests: "The Play view" (five tests for part 1: what a tablet opens, Full and back, the
   machines and their pictures, a tap's sound, the transport and Roll a song's one undo, the
   sizes; three for part 2, see "The Play view's pages"; two for item 60: "item 60: the brush…"
@@ -209,9 +216,24 @@ files.
 - **Mod, Drift's**: the X/Y pad square (at most 460 px) beside Motion and Pulse (over them
   upright). **Pulse without 1/32** (DriftModPage's `play` prop): a project that has it still
   plays it, with no key lit; the Full view has it.
-- **FX**: the four pedals in the Full view's shape (118 × 183), **at most 220 × 340**, a row in
-  the middle (two by two upright); knobs 60 px, the treadle 72 px tall (the lo-fi pedal's
-  window moved up over it). **REV is left out** (ReverbEffect's `noReverse` prop, TONE then in
+- **FX** (since item 71; the maintainer, after its picks: "a lot of space above and below the
+  pedals… moving the lo-fi pedal underneath the others and horizontally long (similar to how it
+  currently is in the Full desktop view)… evenly distributed and symmetrical"): **delay,
+  overdrive and reverb across, in the Full view's shape (118 × 183), the lo-fi deck under them**
+  (TapeEffect's `deck` layout, as the Full view's Effects card has it), as wide as the three. The
+  group is in the middle of the page, as large as it fits with at least 32 px round it, the
+  pedals at most 240 px wide (the same upright). The page is a size container (`cqw`, `cqh`):
+  `--pv-pedal` is the pedals' width from the page's size, the deck's height is `--pv-deck-h`
+  (140 px). Knobs 60 px, the treadle 72 px tall, ON / OFF over it (item 71) with room kept for it
+  (the knobs' names never touch it). The deck for a finger: its treadle 96 × 52 over its name,
+  the window with the reels (or the record) larger, AGE, WOBBLE, TAPE | VINYL and PHONE spread
+  along the rest, its light in its corner. On a small tablet: a short page (960 × 600, under
+  660 px tall) has a 112 px deck, 16 px between and round; a narrow one (600 × 960) 16 px; both
+  52 px knobs and a 50 px treadle, so the pedals keep their shape; the deck is at least 600 px
+  wide when it can be (the group then as wide as it, the pedals at its ends and in its middle),
+  and a deck under 660 px, then under 540 px, closes up (a smaller treadle and window, then
+  52 px knobs; container queries on the deck). Until item 71: four stomp boxes in a row, at most
+  220 × 340 (two by two upright), the lo-fi's window over its treadle. **REV is left out** (ReverbEffect's `noReverse` prop, TONE then in
   the middle of its row): its swells are the Full view's; a project with REV on still plays it
   (TONE's neighbour then reads SWELL). **PHONE stays** on the lo-fi pedal (round 3 hid it; the
   maintainer: "bring phone switch back"). PING PONG and CRUSH are a bigger lever (56 × 44 to
@@ -231,7 +253,9 @@ files.
   nothing past the page's frame, no text under 10 px.
 - Tests: "part 2: every page fits tablets either way…", "part 2: the Synth's Sound page in five
   rows, its waves on the Pads page…" and "part 2: the pedals capped, PHONE on lo-fi, REV left to
-  the Full view; Drift's Pulse without 1/32" in "The Play view" (`e2e/app.spec.ts`).
+  the Full view; Drift's Pulse without 1/32" in "The Play view", and "item 71: the Simple view
+  key and the way back; the Simple view's FX page, the lo-fi deck under the three pedals, in the
+  middle" (`e2e/app.spec.ts`).
 
 ## Design tokens
 - The Play view is built on tokens from its first line (`.pv` in `PhoneLayout.vue`'s styles);

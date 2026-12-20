@@ -126,7 +126,8 @@ lists the other files.
   again: the lane's `channelVolume`, hidden since PR 92, default 0.5) and a tiny row of its 16
   steps in their pads' colours (brighter when louder), the playing one outlined.
 - **"Synth" on screen** (PR 136, the plan's item 18): the Rhythm machine's row, the Step
-  Sequencer's and Sound's headers ("· Synth"), its switches' names ("Synth on", "Show Synth",
+  Sequencer's and Sound's headers ("· Synth" until item 71; its name in its colour since, see
+  "The instrument shown" in docs/conventions.md), its switches' names ("Synth on", "Show Synth",
   "Solo Synth", "Synth FX", "Synth level"), the phone's machine key (**SYN**, RHY before), the
   Drums machine's notes ("Kept from Synth") and MIDI learn's names ("Synth level", "Synth into
   the pedals") say Synth, and its machine stem is `_synth.wav` (`_rhythm.wav` before). "Rhythm"
@@ -256,6 +257,11 @@ lists the other files.
   while armed or recording); a hidden `role="status"` says "Recording armed", "Recording",
   "Finishing the take", "Take saved: …". Phone mode keeps its own Play in its top bar and has no
   REC yet (desktop first).
+- **Play lit** (item 71, the maintainer's 2, way B of three mockups): Play's word and ▶ in the
+  LEDs' green (`--hw-led`), glowing, a thin ring of it round the key and a soft glow outside
+  (stronger while it's down), so Play is the first thing the eye finds. In the LEDs' colour, not
+  the accent: Play doesn't make something (docs/conventions.md, "One accent, one job"). The
+  others were a bigger key (A) and Play in a place of its own over the rail (C).
 - **Roll a song** (item 50, option A of three mockups): a third key **between REC and Play**,
   the same rubber, ringed in the accent (it makes something), the die beside "ROLL A SONG"
   (TransportKeys' `song`; 46 px tall in the rail's row, which Play shares with it, 58 in the

@@ -8,23 +8,8 @@
      Slide and Tie are one or the other. Each click is one undo step, a drag one. -->
 <template>
     <div class="bass-pads">
-        <!-- Item 71's mockup (note 24): pads 1–8 with their rows, then 9–16 with theirs -->
-        <template v-if="mock71 && narrow">
-            <div v-for="half in [0, 1]" :key="half" class="m71-half" :data-half="half">
-                <SynthStepGrid name="bass" :current-step="currentStep" :min-hz="BASS_MIN_HZ * HUE" :max-hz="BASS_MAX_HZ * HUE"
-            :steps="lane.steps" @update:steps="(v: boolean[]) => (lane.steps = v)"
-            :velocities="lane.velocities" @update:velocities="(v: number[]) => (lane.velocities = v)"
-            :pitches="shownPitches" @update:pitches="(v: number[]) => (lane.pitches = v.map((hz) => hz / HUE))"
-            :nearestNote="(hz: number) => nearestNote(hz / HUE)"
-            :waveforms="waves" :ratchets="ones" :repeatNotes="sames" :every="lane.every" :repeatBrush="null" :defaultWave="wave === 'square' ? 'square' : 'sawtooth'"
-            :noiseMask="offs" noiseTint="#fff" noise-mode="static" :noise-alpha="0" :noise-fps="14" :noise-speed="40"
-            :noise-enabled="false" :pepper-alpha="0" :pepper-scale="6" :lfoView="null"
-            @open-pad-settings="(p: any) => emit('open-pad-settings', p)" />
-                <StepStrips class="bp-strips" :rows="STRIPS" :values="{ accents: lane.accents, slides: lane.slides, ties: lane.ties }"
-            :steps="lane.steps" :pitches="lane.pitches" :carried="carried" :cols="8" :from="half * 8" :to="half * 8 + 8" @set="setFlag" />
-            </div>
-        </template>
-        <template v-else>
+        <!-- On a narrow Full view (item 71, the maintainer's note 24): pads 1–8 with their rows under
+             them (the grid's `split`), then 9–16 with theirs, the rows named once -->
         <SynthStepGrid name="bass" :current-step="currentStep" :min-hz="BASS_MIN_HZ * HUE" :max-hz="BASS_MAX_HZ * HUE"
             :steps="lane.steps" @update:steps="(v: boolean[]) => (lane.steps = v)"
             :velocities="lane.velocities" @update:velocities="(v: number[]) => (lane.velocities = v)"
@@ -32,17 +17,21 @@
             :nearestNote="(hz: number) => nearestNote(hz / HUE)"
             :waveforms="waves" :ratchets="ones" :repeatNotes="sames" :every="lane.every" :repeatBrush="null" :defaultWave="wave === 'square' ? 'square' : 'sawtooth'"
             :noiseMask="offs" noiseTint="#fff" noise-mode="static" :noise-alpha="0" :noise-fps="14" :noise-speed="40"
-            :noise-enabled="false" :pepper-alpha="0" :pepper-scale="6" :lfoView="null"
-            @open-pad-settings="(p: any) => emit('open-pad-settings', p)" />
+            :noise-enabled="false" :pepper-alpha="0" :pepper-scale="6" :lfoView="null" :split="narrow ? 8 : 0"
+            @open-pad-settings="(p: any) => emit('open-pad-settings', p)">
+            <template #split>
+                <StepStrips class="bp-strips strips-half" :rows="STRIPS" :values="{ accents: lane.accents, slides: lane.slides, ties: lane.ties }"
+                    :steps="lane.steps" :pitches="lane.pitches" :carried="carried" :cols="8" :from="0" :to="8" @set="setFlag" />
+            </template>
+        </SynthStepGrid>
         <StepStrips class="bp-strips" :rows="STRIPS" :values="{ accents: lane.accents, slides: lane.slides, ties: lane.ties }"
-            :steps="lane.steps" :pitches="lane.pitches" :carried="carried" :cols="narrow ? 8 : 16" @set="setFlag" />
-    </template>
+            :steps="lane.steps" :pitches="lane.pitches" :carried="carried" :cols="narrow ? 8 : 16" :from="narrow ? 8 : 0"
+            :unnamed="narrow" @set="setFlag" />
     </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { mock71 } from '../lib/mock71';
 import SynthStepGrid from './SynthStepGrid.vue';
 import StepStrips, { type StripRow } from './StepStrips.vue';
 import { BASS_MAX_HZ, BASS_MIN_HZ, bassPlan, type BassWave } from '../audio/bass';
@@ -97,6 +86,11 @@ function setFlag(id: string, i: number, on: boolean) {
 @media (max-width: 639.98px) {
     .bp-strips {
         padding-top: 24px;
+    }
+
+    /* Pads 1–8's rows, in the grid's row gap under them (item 71) */
+    .bp-strips.strips-half {
+        padding-top: 0;
     }
 }
 </style>

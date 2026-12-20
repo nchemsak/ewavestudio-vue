@@ -7,11 +7,12 @@
      Enter or Space on a focused key toggles it. A step that's off has its key dimmed (it can
      still be set; Bass's steps a held note carries into aren't dimmed, `carried`).
      The phone (PhoneLayout, option P1) shows one row at a time (`only`), `compact`, a strip of 8
-     under each row of pads (`from`, `to`). -->
+     under each row of pads (`from`, `to`). A narrow Full view (item 71) has a strip of 8 under
+     each row of pads too, the rows named over the first eight only (`unnamed` on the second). -->
 <template>
-    <div class="rs" :class="{ compact }">
+    <div class="rs" :class="{ compact, unnamed }">
         <div v-for="row in shown" :key="row.id" class="rs-row" role="group" :aria-label="row.label">
-            <span v-if="!compact" class="rs-cap">{{ row.label }}<small v-if="row.hint"> {{ row.hint }}</small><em
+            <span v-if="!compact && !unnamed" class="rs-cap">{{ row.label }}<small v-if="row.hint"> {{ row.hint }}</small><em
                     v-if="row.kind === 'noise' && !noiseOn" class="rs-off">· the Noise card is off: a click turns it on</em></span>
             <div class="rs-strip" :data-row="row.id" :style="{ '--cols': cols }"
                 @pointerdown="down($event, row)" @pointermove="move($event, row)" @pointerup="up" @pointercancel="up">
@@ -56,6 +57,8 @@ const props = defineProps<{
     // Only these steps (the phone: a strip of 8 under each row of pads)
     from?: number;
     to?: number;
+    // Without the rows' names (the second half of a narrow Full view: named over the first)
+    unnamed?: boolean;
 }>();
 const emit = defineEmits<{ (e: 'set', id: string, i: number, on: boolean): void }>();
 
@@ -133,6 +136,11 @@ function up() { paint = null; }
 
 .compact .rs-row {
     padding-right: 0;
+}
+
+/* The second eight's rows, named over the first: closer together, as one block */
+.unnamed .rs-row + .rs-row {
+    margin-top: -1px;
 }
 
 .rs-cap {
