@@ -66,6 +66,8 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
       root, the rail's rows, the Play view's cards and phone mode's machine keys: Synth sky
       #7cc8ff, Bass sun #ffd257, Drums coral #ff8f7a, Drift mint #6fe0b4 (the rail's rows, the
       Play view's cards, the Step Sequencer card's wash, and the shapes' fill on the screens).
+      Since item 71 the colours (`--mc`) are set in every theme (`$machines` in `_themes.scss`),
+      for the Full view's headings (see "The instrument shown").
     - **The Simple view's and phone mode's pads are keys at any level** (item 66, option B of
       three mockups at an iPad's sizes, "the tinted cap"; A framed every pad in the ink, C filled
       a lit one wholly in its colour, its shade rising with the level, no fill). The maintainer:
@@ -394,6 +396,34 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   "No Pulse". Check a layout change at several widths (1600, 1280, 1024, 820, 390) against
   the build before it: not every space needs filling, but empty space needs balance, and
   columns end on one line, as on a piece of hardware.
+- **The Full view, round 2** (item 71; the maintainer's picks from three mockups each, behind
+  `?mock71`, photographed at the five widths and as colour blindness sees them; the mockups' code
+  is in commit 154a223, removed when the picks were built):
+  - **The instrument shown** (the maintainer's 5, way B): the instrument's name big in its colour
+    (`--mc`), uppercase, with its picture (MachinePicture.vue), as the Step Sequencer's title
+    (`.ds-head`, 21 px; its accessible name "Synth step sequencer") and Sound's (`.ds-shead`,
+    15 px: "SYNTH Sound"), and a 3 px line of its colour along both cards' tops. The colour is
+    never the only sign: the name and the picture say it too. "Step Sequencer · Synth" and the
+    pattern presets' "Presets" caption went (the name says whose they are). The headings are no
+    taller than the headers were (23 and 17 px: the pictures reach into the headers' padding), so
+    no card grows. A was a heading over the pads only, C tabs over the cards.
+  - **The header steady** (the maintainer's 18, way A, "4C"): the name's room fixed (150 px), so
+    the presets are in one place on all four instruments; then Repeats (the Synth's and Drums',
+    what two share) right after them; an instrument's own (Drums' Ghost) at the right by Reset.
+    A browser test checks the presets' place on all four.
+  - **Under 1200 px the tabs are one ribbon** (note 14, way C): Sound, Effects and Compose as one
+    row of caps in a dark well, the one showing sunk and its word lit in the LEDs' green, as the
+    hardware switches are.
+  - **Beside the rail (720–1199 px)** (note 15, way B): the transport card's columns 1.2 : 1 with
+    the rail, the display on top of the card (`order: -1`), its knobs and keys spread under it,
+    so the empty band over Volume, Tempo and Swing is gone.
+  - The others: Play lit (docs/rail.md, "Play and REC, Record a take"), the display in three
+    columns (docs/patterns.md, "The transport's display"), ON / OFF on the pedals (docs/effects.md,
+    "Effect switches"), the ⋮ on hover (docs/synth.md, "Pad settings (the ⋮ popover)"), the narrow
+    view's rows (docs/synth.md, "The Synth's rows"), the Simple view key (docs/play-view.md, "The
+    Play view").
+  - Tests: the four "item 71: …" tests in `e2e/app.spec.ts`, with "item 50: the presets in their
+    sections' headers…" (one line, the cards' heights, the display's place).
 
 ## Analytics
 
@@ -454,7 +484,8 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
 **The About panel** (item 56, PR 175; `AboutPanel.vue`): what the app is, help, feedback and the
 privacy note. Option A of three mockups, "the manual" (B was a card under the gear with
 everything on one page, C a back plate with screws, a spec strip and a privacy label).
-- **Where**: the top bar's **?** key, between Simple | Full and the gear (a cap as tall as the
+- **Where**: the top bar's **?** key, between the Simple view key (Simple | Full until item 71)
+  and the gear (a cap as tall as the
   gear, `.about-key`). Under 576 px, where the logo is hidden too, the key goes and the gear's
   panel has **About and help** above Return to Ephemeral Wave, so the project's name keeps its
   room (the top bar measured the same as main's at 1600, 1280, 1024, 820 and 390 px). In the

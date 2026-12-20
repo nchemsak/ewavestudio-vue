@@ -23,7 +23,7 @@ What it has, in short (in full: docs/architecture.md, "What the app is"):
 - Audio export: loops, stems, a MIDI file and a one-shot. Record a take records what's
   heard.
 - Web MIDI notes and MIDI learn. It installs as an app (a PWA) that works offline. A phone
-  held sideways gets phone mode; a tablet the Play view (Simple | Full on a computer).
+  held sideways gets phone mode; a tablet the Play view (a Simple view key on a computer).
 
 Design intent: a percussion synthesizer in the spirit of the Moog DFAM and Behringer Edge
 (sounds shaped by short envelopes on pitch, filter and level, played by a step sequencer), but
@@ -462,36 +462,24 @@ Synth's and Bass's pads, look 1 of three mockups: squares along the pad's foot; 
 song, look B: a third row on each chain cell; At change as Chop Every's fifth step). Item 76 was
 PR 192 (Roll a song, round 3, picked by ear: Club, Glitch, Horror, Beach, Boss battle and
 Underwater level among eleven styles, 37 flavours; turns, Snap, Strike, intros and Chop as an
-emphasis in some songs; D's fill on its last bar).
+emphasis in some songs; D's fill on its last bar). Item 71 was PR 193 (the Full view, round 2,
+from three mockups each: Play lit in the LEDs' green; the instrument named big in its colour with
+its picture over the pads and Sound; the display as BAR · TIME · KEY; the header steady; ON / OFF
+by each treadle; a Simple view key, and the Full view only in the Simple view's ☰ menu; the ⋮ on
+hover; the tabs a ribbon; the display on top at 720–1199 px; a narrow view's rows under each
+eight pads; and the maintainer's addition, the Simple view's FX page with the lo-fi deck under
+the three pedals).
 
 Next, in this order:
 
-71. **The Full view, round 2** (2, 3, 5, 8, 9, 18): mockups first, two or three ways each, at
-    the five widths. (2) **Play easy to find** (bigger, a place or a glow of its own, within "one
-    accent, one job"). (5) **The instruments as the top-level places they are** (a heading, the
-    one picked named over the pads and Sound, tabs, or the rail's strips bigger). (3) The
-    transport's display balanced: its headings (BAR, TIME, the key) on one line, the gap closed.
-    (18) **The Step Sequencer's header steady**: what two or more instruments share keeps one
-    place, as Reset does; an instrument's own controls have a place of their own. (8) **The
-    pedals' footswitches say they turn a pedal on and off** (a word on the pedal, as a real one's
-    ON / BYPASS, or a hint while all are off; no redesign), the Simple view's FX page too.
-    (9) **Simple | Full one-way easy**: from the Full view, Simple stays in sight (on a computer
-    it's the only way to find it); in the Simple view, Full goes into its ☰ menu or the gear, so
-    a child on a tablet can't leave it by a stray tap (the maintainer, after PR 183), and back
-    to Simple is always one tap. Not the File menu (it's the project's). Mocked. From the notes
-    after PR 188: (note 5) a Synth or Bass pad's ⋮ only on hover on a computer, as Drums' (on a
-    touch screen, on lit pads); (note 14) the Sound, Effects and Compose tabs under 1200 px
-    looking like the hardware switches, the picked one lit; (note 15) the top section at 1024 px
-    (an empty band over Volume, Tempo and Swing while the rail is squeezed); (note 24) on a
-    narrow Full view, pads 1–8 with their Accent, Slide and Noise rows, then 9–16 with theirs;
-    (note 22) every mockup also photographed as colour blindness sees it.
 72. **The Simple view, round 2** (6a–6g): mockups first, in Sunrise and a dark theme, at tablet
     sizes. (6a) The ☰ menu: bigger icons, a size cap as the view has, its × where the ☰ was.
     (6b, 6c) Sunrise's contrast: Drift's lit plates, the graphs on Drift's Sound and Mod pages,
     the Synth's Sound page's labels, none fading into the paper. (6b) **Drift's Sound page
     redesigned** for the Simple view: fewer controls on show, the space used. (6d, 6g) **The
     pages' backgrounds**: FX and Key not bare white, and the instrument's colour (Synth blue, Bass
-    yellow, Drums salmon, Drift mint) behind its pages, so it's clear whose they are. (6e) What
+    yellow, Drums salmon, Drift mint) behind its pages, so it's clear whose they are (the FX
+    page's layout, the lo-fi deck under the three pedals, came with item 71). (6e) What
     the LFO moves shown moving (its target named, the target's control drawn). (6f, note 10)
     **Shorter drum pads** in Sunrise's look (sideways on an iPad each is about 20 × 130 px:
     eight at a time, or shorter rows). From the notes after PR 188: (note 8) the level strip

@@ -369,17 +369,46 @@
     font-size: var(--fs-1);
 }
 
-// ── FX: the four pedals in the Full view's shape (118 × 183), at most 220 × 340 (the maintainer:
-//    "not stretched"), a row in the middle of the page; knobs 60 px, the treadle 72 px tall ──
+// ── FX: the pedals as the Full view has them (the maintainer, after item 71: "a lot of space
+//    above and below the pedals"; four stomp boxes in a row until then): delay, overdrive and
+//    reverb across, in the Full view's shape (118 × 183), and the lo-fi deck under them, as wide
+//    as the three (TapeEffect's `deck` layout). The group in the middle of the page, as large as it
+//    fits with at least 32 px round it, the pedals at most 240 px wide (not stretched: the knobs
+//    stay 60 px); the same in a tablet held upright. The pedals' width comes from the page's size
+//    (a size container: cqw, cqh) ──
 .pv-page.pv-fx {
     --pv-knob: 60px;
+    --pv-gap: var(--sp-5);
+    --pv-deck-h: 140px;
+    --pv-deck-w: 600px; // what the deck's controls need
+    --pv-edge: 32px;
+    // A pedal's width: three across and the deck under them fit with the edge round them
+    --pv-pedal: min(240px,
+        (100cqw - 2 * var(--pv-gap) - 2 * var(--pv-edge)) / 3,
+        (100cqh - var(--pv-deck-h) - var(--pv-gap) - 2 * var(--pv-edge)) * 118 / 183);
+    container-type: size;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 220px)) !important;
-    grid-template-rows: auto;
+    grid-template-columns: repeat(3, auto) !important;
+    grid-template-rows: auto auto;
     align-items: stretch !important;
     justify-content: center !important;
     align-content: center !important;
-    gap: var(--sp-3) !important;
+    gap: var(--pv-gap) !important;
+}
+// A narrow page (600 × 960 upright): less round the group, for the deck
+@media (max-width: 640px) {
+    .pv-page.pv-fx {
+        --pv-gap: var(--sp-4);
+        --pv-edge: var(--sp-4);
+    }
+}
+// A short page (a 960 × 600 window): a lower deck and less round the group
+@media (max-height: 660px) {
+    .pv-page.pv-fx {
+        --pv-gap: var(--sp-4);
+        --pv-deck-h: 112px;
+        --pv-edge: var(--sp-4);
+    }
 }
 .pv-page.pv-fx > * {
     min-width: 0;
@@ -390,11 +419,37 @@
     width: 100%;
     height: auto;
 }
+// (after the rule above, which it must outrank)
+.pv-page.pv-fx > :not(:last-child) {
+    width: var(--pv-pedal);
+}
+// The deck as wide as the three, or as its controls need on a small page (the group then as wide
+// as the deck, the pedals at its ends and in its middle), never past the edge
+.pv-page.pv-fx > :last-child {
+    grid-column: 1 / -1;
+    width: min(100cqw - 2 * var(--pv-edge), max(var(--pv-deck-w), 3 * var(--pv-pedal) + 2 * var(--pv-gap)));
+}
+.pv-page.pv-fx > :first-child {
+    justify-self: start;
+}
+.pv-page.pv-fx > :nth-child(2) {
+    justify-self: center;
+}
+.pv-page.pv-fx > :nth-child(3) {
+    justify-self: end;
+}
 .pv-page.pv-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal) {
     width: 100%;
     height: auto !important;
     aspect-ratio: 118 / 183;
-    max-height: 340px;
+}
+// The three one height, the tallest's (the reverb's knobs can need a few px more than its shape
+// on a small page): each fills its cell in the row
+.pv-page.pv-fx > :not(:last-child) .knob-stack {
+    height: 100%;
+}
+.pv-page.pv-fx > :not(:last-child) :is(.delay-pedal, .drive-pedal, .reverb-pedal) {
+    height: 100% !important;
 }
 .pv-page.pv-fx .knob-wrapper {
     width: var(--pv-knob) !important;
@@ -406,15 +461,26 @@
 .pv-page.pv-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal) .footswitch {
     height: 72px !important;
 }
+// Room over the treadle for its ON / OFF (item 71), clear of the lower knobs' names: the
+// treadle, its 25 px under it, 17 px of words over it and 8 px between
 .pv-page.pv-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal) .panel-top {
-    padding-bottom: 90px !important;
-}
-// With the treadle 72 px tall, the lo-fi pedal's window (its reels) over it, not under it
-.pv-page.pv-fx .tape-pedal.is-pedal .panel-seam {
-    bottom: 90px !important;
-}
-.pv-page.pv-fx .tape-pedal.is-pedal .panel-top {
     padding-bottom: 122px !important;
+}
+// The reverb's knobs in line with the others' (its rows 4 px apart in the Full view)
+.pv-page.pv-fx .reverb-pedal .panel-top {
+    row-gap: 0;
+}
+// A short or narrow page: smaller knobs and treadles, so the pedals keep their shape
+@media (max-height: 660px), (max-width: 640px) {
+    .pv-page.pv-fx {
+        --pv-knob: 52px;
+    }
+    .pv-page.pv-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal) .footswitch {
+        height: 50px !important;
+    }
+    .pv-page.pv-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal) .panel-top {
+        padding-bottom: 100px !important;
+    }
 }
 // The little switches for a finger: PING PONG and CRUSH (PedalSwitch.vue) a bigger lever over
 // 10 px words; TAPE | VINYL and PHONE (TapeEffect.vue) bigger words and slots
@@ -441,31 +507,154 @@
 .pv-page.pv-fx .ps-label {
     font-size: var(--fs-1);
 }
-.pv-page.pv-fx .tape-pedal.is-pedal .ms-word {
+.pv-page.pv-fx .tape-pedal .ms-word {
     font-size: var(--fs-1);
     padding: 8px;
 }
-.pv-page.pv-fx .tape-pedal.is-pedal .ms-slot {
+.pv-page.pv-fx .tape-pedal .ms-slot {
     width: 30px;
     height: 15px;
     margin: 8px 0;
     border-radius: 8px;
 }
-.pv-page.pv-fx .tape-pedal.is-pedal .ms-lever {
+.pv-page.pv-fx .tape-pedal .ms-lever {
     top: 2.5px;
     left: 2.5px;
     width: 10px;
     height: 10px;
 }
-.pv-page.pv-fx .tape-pedal.is-pedal.mode-vinyl .mode-switch:not(.phone-switch) .ms-lever,
-.pv-page.pv-fx .tape-pedal.is-pedal .phone-switch:not(.on) .ms-lever {
+.pv-page.pv-fx .tape-pedal.mode-vinyl .mode-switch:not(.phone-switch) .ms-lever,
+.pv-page.pv-fx .tape-pedal .phone-switch:not(.on) .ms-lever {
     left: 17.5px;
 }
-// Upright: the pedals two by two, which fills the page better than a row of four
-@media (orientation: portrait) {
-    .pv-page.pv-fx {
-        grid-template-columns: repeat(2, minmax(0, 220px)) !important;
-        gap: var(--sp-4) var(--sp-5) !important;
+
+// The lo-fi deck, for a finger: its stripe at the left with the treadle (96 × 52) over its name,
+// the window with the reels (or the record) larger, then AGE, WOBBLE, TAPE | VINYL and PHONE
+// spread evenly along the rest; its light in its top right corner. (The `.pedalboard` in each
+// selector outranks the Full view's deck rules, scoped in DrumSequencer.vue.)
+.pv-page.pv-fx.pedalboard .tape-pedal.is-deck {
+    height: var(--pv-deck-h);
+    border-radius: 10px;
+}
+.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .panel-bottom {
+    gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4) var(--sp-3) var(--sp-5);
+    border-radius: 10px 0 0 10px;
+}
+.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .effect-label {
+    font-size: var(--fs-4);
+}
+.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .footswitch {
+    width: 96px;
+    height: 52px;
+    border-radius: 8px;
+}
+.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .footswitch::after {
+    bottom: -13px;
+    font-size: 9px;
+}
+.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .panel-seam {
+    padding: 0 var(--sp-5);
+}
+.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .tape-window {
+    width: 168px;
+    height: 72px;
+    padding: 0 16px;
+    border-radius: 10px;
+}
+.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .reel {
+    width: 44px;
+    height: 44px;
+    background:
+        radial-gradient(circle, #2d2b2f 0 6px, transparent 6.5px),
+        conic-gradient(#d9d4c8 0 40deg, #6c655a 40deg 120deg, #d9d4c8 120deg 160deg, #6c655a 160deg 240deg, #d9d4c8 240deg 280deg, #6c655a 280deg 360deg);
+}
+.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .tape-run {
+    margin-top: 38px;
+    height: 3px;
+}
+.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .record {
+    width: 56px;
+    height: 56px;
+    background:
+        radial-gradient(circle, #e9c46a 0 8px, transparent 8.5px),
+        conic-gradient(#0f0e10 0 70deg, #3a373d 90deg, #0f0e10 110deg 250deg, #3a373d 270deg, #0f0e10 290deg);
+}
+.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .arm {
+    right: 28px;
+    top: 14px;
+    width: 46px;
+    height: 3px;
+}
+.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .panel-top {
+    grid-template-columns: repeat(4, auto);
+    justify-content: space-evenly;
+    column-gap: var(--sp-4);
+    padding: 0 var(--sp-5) 0 0;
+}
+.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .check-led {
+    top: 10px;
+    right: 12px;
+    width: 11px;
+    height: 11px;
+}
+.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .knob-cell {
+    padding-bottom: 18px;
+}
+// A narrower deck (a small tablet: 960 × 600, or 600 × 960 upright) closes up: a smaller
+// treadle and window, the controls closer; then smaller knobs (the deck is a container, its
+// width: TapeEffect.vue)
+@container (max-width: 660px) {
+    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .panel-bottom {
+        padding: var(--sp-3);
+    }
+    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .footswitch {
+        width: 84px;
+        height: 48px;
+    }
+    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .panel-seam {
+        padding: 0 var(--sp-3);
+    }
+    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .tape-window {
+        width: 140px;
+        height: 64px;
+        padding: 0 12px;
+    }
+    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .reel {
+        width: 40px;
+        height: 40px;
+    }
+    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .tape-run {
+        margin-top: 34px;
+    }
+    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .panel-top {
+        column-gap: 10px;
+        padding-right: 14px;
+    }
+}
+@container (max-width: 540px) {
+    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .panel-top {
+        --pv-knob: 52px;
+        column-gap: 8px;
+        padding-right: 12px;
+    }
+    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .footswitch {
+        width: 72px;
+    }
+    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .tape-window {
+        width: 116px;
+        padding: 0 8px;
+    }
+    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .reel {
+        width: 34px;
+        height: 34px;
+    }
+    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .tape-run {
+        margin-top: 31px;
+    }
+    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .record {
+        width: 48px;
+        height: 48px;
     }
 }
 

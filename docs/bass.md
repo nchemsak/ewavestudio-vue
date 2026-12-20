@@ -63,8 +63,10 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   the pad's foot; see "Every on the Synth's and Bass's pads". `bassBarPlan()` plays a bar with
   the steps it leaves out turned off, so a tie or slide into one ends there. The header's Reset
   resets the chosen machine's (Bass: every step off, A1, no accent, slide or tie); no Repeats
-  brush for Bass. The header says "Step Sequencer · Bass" (or · Rhythm), its
-  dot mutes the chosen machine.
+  brush for Bass. The header says **BASS** in its colour with its picture since item 71 ("Step
+  Sequencer · Bass" before; see "The instrument shown" in docs/conventions.md), its dot mutes the
+  chosen machine. On a narrow Full view its rows sit under pads 1–8 and again under 9–16, as the
+  Synth's (see "The Synth's rows").
 - **The Sound section** (`BassSound.vue`, `data-bass` on `.ds-sound`): Saw | Square tiles
   (`role="radio"`, "Bass wave") and Sub in a column, one big screen (`src/lib/bassView.ts`,
   unit-tested: a note of the sound worked out at a low rate, a state-variable filter

@@ -735,8 +735,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   above ×1 ("A⁴" as "A" and a small 4); while the chain plays the bar is **the song's** ("12.2",
   `songBar`), and while Chain is on **"of 44"** under it, the song's length.
 - From 1200 px it sits between Swing and the volume (at most 430 px wide); narrower, a row of
-  its own under the knobs and keys, as wide as the card, and the transport card is as tall as
-  the rail beside it (a browser test checks both).
+  its own under the knobs and keys (on top of the card at 720–1199 px since item 71), as wide as
+  the card, and the transport card is as tall as the rail beside it (a browser test checks both).
 - **Item 59** (the maintainer's 8: "I like the bar counter, but I don't like the pattern display.
   It seems like you'd be able to click it"): **the pattern showing and the chain's cells are
   gone** (the rail's A–D and chain show both, and a click there does something), and **a clock**
@@ -756,6 +756,16 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   bars (its ×N) in its pattern's colour, dimmed, **the cell playing lit**, and a white head
   (`.sd-head`) at the bar and step playing. It only shows, as the clock does; the display keeps
   its size. Browser test (item 70's): a segment per filled cell, the first lit on Play, the head.
+- **Item 71: three columns** (the maintainer's 3, way A of three mockups): **BAR · TIME · KEY**,
+  each its heading over its number (26 px; the key 22, 16 when long) and its small "of 44" or
+  "of 1:28" under it (`.sd-of`, `.sd-total`; hidden but kept while Chain is off, so the display
+  is one height), the headings on one line and the numbers on another, the gap closed. Until
+  item 71 the key sat at the caption line's end and the song's length beside the clock
+  ("0:24 / 1:28"); the key with no scale is now its root alone ("A"). At 720–1199 px it's on top
+  of the transport card, its numbers 34 px (see "The Full view, round 2" in docs/conventions.md).
+  B kept two rows with the key a box of its own; C put the three side by side with no captions.
+  Browser tests: "item 59: the transport's display…" (`.sd-now`, `.sd-total`) and "item 71: Play
+  lit; …" (the headings on one line).
 
 ## Sounds and Patterns
 - **In the sections' headers** since item 50 (the maintainer's idea after PR 162; option A of

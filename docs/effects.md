@@ -8,6 +8,14 @@ lists the other files. MASTER, in the Effects card's header, isn't a pedal: it's
 mix before the limiter (docs/engine.md, "The master switch", item 68).
 
 ## Effect switches
+- **ON / OFF by each treadle** (item 71, the maintainer's 8, way A of three mockups, "as a real
+  pedal's"): the footswitches say they turn a pedal on and off, printed on the pedal (a
+  `::after` on `.footswitch`, so it takes no click and no screen reader reads it twice: the
+  treadle's name is "Delay pedal"...). On the Full view's pedals "▲ ON / OFF ▲" under the treadle
+  (6.5 px, the ink's colour; there's no room over it), on the lo-fi deck "ON/OFF" over its name;
+  on the phone's and the Simple view's taller pedals "▼ ON / OFF ▼" over the treadle (10 px),
+  under the lo-fi stomp box's (its reels are over it). B was a hint while every pedal is off, C
+  ON and BYPASS on either side of the LED.
 - Two pedals have a mini toggle (`PedalSwitch.vue`, `role="switch"`, in the corner right of
   the TONE knob; greyed out while its pedal is off, like the knobs); the reverb's REV is the
   same switch (the lo-fi pedal's PHONE was until item 28, see "The tape pedal"). Saved as

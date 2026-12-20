@@ -142,7 +142,14 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   key it crosses that way (the keys between two moves on one line too), as the pads paint; one undo
   step (the pointer is held); Enter or Space on a focused key toggles it. They fill the room under
   the pads that item 38 left, so the Step Sequencer card is still 321 px; under 640 px (pads in two
-  rows of 8) each strip is two lines of 8.
+  rows of 8) each strip was two lines of 8 until item 71.
+- **On a narrow Full view** (under 640 px, pads in two rows of 8; item 71, the maintainer's note
+  24, way B of three mockups): **pads 1–8 with their rows under them, then 9–16 with theirs**, the
+  rows named over the first eight only (StepStrips' `from`, `to` and `unnamed`), so a row's key
+  sits under its pad. One pad grid still (SynthStepGrid's `split` and its `split` slot between
+  pad 8 and pad 9), so Tab, the arrow keys and a drag still cross from 8 to 9; Bass's pads the
+  same (BassPads.vue). A was two lines of 8 per strip, as before, under all 16; C named the rows
+  on both halves.
 - **Accent** (`src/audio/accent.ts`, both engines; `note.ts`'s `accent`): a harder hit, one fixed
   amount (as the VEL switch: no knob): **3 dB louder** (`ACCENT_GAIN`, √2), its **filter envelope an
   octave further** the way it goes (`accentFilterOctaves()`; with Env Amt at 0, an octave above the
@@ -201,6 +208,11 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   a Bass pad's, `openBassPad()`). The same ⋮ again closes it, another pad's moves it there (the
   popover ignores mouse-downs on a ⋮ and leaves that to `openPadSettings()`), and a click
   elsewhere, its ✕ or Esc closes it. Its title is "Step 3" ("Bass step 3"; "Pad 3" until item 33).
+- **The ⋮ out of sight until wanted** (item 71, the maintainer's note 5, way A): on a computer (a
+  pointer that hovers) a Synth or Bass pad's ⋮ shows while the pointer is over its pad, as Drums'
+  does; on a touch screen it shows on lit pads (`pointer: coarse` and the pad `.selected`); a
+  focused pad or ⋮ always shows it (SynthStepGrid.vue). Until item 71 every pad's ⋮ was half lit,
+  sixteen dots over the pads.
 - **Redesigned in item 33** (PR 150; option A of three mockups, "a screen on top": B was a wide
   pop-up with the note and the step side by side, C steppers with the keyboard behind a click).
   Until then it was 420 × 486 px, a heap of buttons beside a label column, and it opened over the

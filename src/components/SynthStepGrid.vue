@@ -3,7 +3,8 @@
     <div class="d-flex pad-row">
         <!-- One Tab stop for all pads: the arrow keys move between them, Enter turns one on or off -->
         <div class="padTEST-grid" :class="{ brushing: !!repeatBrush }" :data-brush="repeatBrush || null" data-equal-cols role="group" aria-label="Steps">
-            <div v-for="(active, index) in steps" :key="index" class="pad-col" @mouseleave="hovered = null">
+            <template v-for="(active, index) in steps" :key="index">
+            <div class="pad-col" @mouseleave="hovered = null">
                 <div class="pad-head">
                     <button class="pad-settings-dot" @mousedown.stop @click.stop="emitOpenSettings(index, $event)"
                         aria-label="Pad settings">
@@ -86,6 +87,11 @@
 
                 </div>
             </div>
+            <!-- A narrow Full view (item 71, the maintainer's note 24): what goes between the two
+                 rows of eight, across the grid (the rows under pads 1–8), so each half has its
+                 rows under it; one grid still, so a drag, the arrow keys and Tab cross over -->
+            <div v-if="split && index === split - 1 && $slots.split" class="pad-split"><slot name="split" /></div>
+            </template>
         </div>
     </div>
 </template>
@@ -146,6 +152,9 @@ const props = withDefaults(
 
         // The LFO visualizer (LfoBendMark on each lit pad)
         lfoView?: LfoView | null;
+
+        // A narrow Full view: the `split` slot goes across the grid after this many pads (item 71)
+        split?: number;
     }>(),
     {
         showIndices: true,
@@ -654,7 +663,9 @@ const nearestNote = props.nearestNote;
     font-weight: 700;
 }
 
-/* The ⋮: a small dark cap, dimmed until its pad is hovered */
+/* The ⋮: a small dark cap. On a computer it shows only while the pointer is on its pad (or the
+   pad has the keyboard), as on Drums; on a touch screen, on lit pads, as on Drums (item 71, the
+   maintainer's note 5; way A of two mockups). Hidden, it can still be clicked, as Drums' */
 .pad-head .pad-settings-dot {
     position: static;
     width: 22px;
@@ -670,12 +681,12 @@ const nearestNote = props.nearestNote;
     display: grid;
     place-items: center;
     cursor: pointer;
-    opacity: .55;
+    opacity: 0;
     transition: opacity .15s ease;
 }
 
 @media (pointer: coarse) {
-    .pad-head .pad-settings-dot {
+    .pad-col:has(.padTEST.selected) .pad-settings-dot {
         opacity: 1;
     }
 }
@@ -690,9 +701,24 @@ const nearestNote = props.nearestNote;
     }
 }
 
-.pad-col:hover .pad-settings-dot,
+@media (hover: hover) {
+    .pad-col:hover .pad-settings-dot {
+        opacity: 1;
+    }
+}
+
+.pad-col:has(.padTEST:focus-visible) .pad-settings-dot,
 .pad-settings-dot:focus-visible {
     opacity: 1;
+}
+
+/* The rows under pads 1–8 on a narrow Full view (`split`), across the grid */
+.pad-split {
+    grid-column: 1 / -1;
+    min-width: 0;
+    /* in the grid's row gap (35 px, room for the notes' names and the step numbers), a little
+       closer to the pads over it and under it */
+    margin-block: -14px -22px;
 }
 
 .padTESTwrap {

@@ -47,11 +47,9 @@
 				<svg v-else viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" /></svg>
 				<span aria-hidden="true">{{ ctx.isPlaying ? 'Stop' : 'Play' }}</span>
 			</button>
-			<!-- The Play view's Simple | Full (usePlayView.ts): Full is the whole synth, remembered -->
-			<div v-if="play" class="pv-view" role="radiogroup" aria-label="View">
-				<button type="button" role="radio" aria-checked="true" class="on" title="Simple: the pads, the instruments and the song">Simple</button>
-				<button type="button" role="radio" aria-checked="false" title="Full: the whole synth" @click="ctx.setView('full')">Full</button>
-			</div>
+			<!-- No Simple | Full here since item 71 (the maintainer, after PR 183: a child on a tablet
+				 left the view by a stray tap): the Full view is the ☰ menu's tile (ProjectControls.vue),
+				 and the Full view's Simple view key comes back in one tap -->
 			<button type="button" class="pl-icon" aria-label="Undo" title="Undo" :disabled="!ctx.canUndo" @click="ctx.undo()">↶</button>
 			<button type="button" class="pl-icon" aria-label="Redo" title="Redo" :disabled="!ctx.canRedo" @click="ctx.redo()">↷</button>
 		</header>
@@ -2259,21 +2257,6 @@ function hzText(hz: number) {
 .pv .pl-scope,
 .pv .pl-minipads { height: var(--touch); width: 96px; border-radius: var(--r-2); }
 .pv .pl-minipads { grid-template-columns: repeat(8, 1fr); padding: 6px; gap: 3px; }
-
-/* Simple | Full: a switch, the view showing lit */
-.pv-view { flex: none; display: flex; gap: var(--sp-1); padding: var(--sp-1); border-radius: var(--r-2); background: var(--c-well); }
-.pv-view button {
-	height: 36px;
-	padding: 0 var(--sp-3);
-	border: 0;
-	border-radius: var(--r-1);
-	background: transparent;
-	color: var(--c-muted);
-	font: 700 var(--fs-2) Cousine, ui-monospace, monospace;
-	letter-spacing: .06em;
-	text-transform: uppercase;
-}
-.pv-view button.on { color: var(--c-text); background: var(--c-led-soft); box-shadow: inset 0 0 0 1px var(--c-led); }
 
 /* The pages' frame */
 .pv .pl-frame { border-radius: var(--r-3); padding: var(--sp-3); background: var(--c-panel); box-shadow: var(--e-2), inset 0 0 0 1px var(--c-line); }
