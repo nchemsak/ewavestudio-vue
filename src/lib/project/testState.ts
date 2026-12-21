@@ -11,6 +11,8 @@ import { createDrift, DRIFT_FOLLOW_LENGTH } from '../machines/drift';
 import { createMix } from '../machines/mix';
 import { createChop } from '../machines/chop';
 import type { SlotPart } from '../patterns/song';
+import { noOwnSounds, type OwnSounds } from '../machines/ownSound';
+import { putOwnSound, readMix, readPedals, setOwn } from './ownSoundState';
 import {
 	buildSnapshot,
 	resetToFactoryDefaults,
@@ -103,7 +105,7 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 		master: { enabled: ref(false) },
 		patterns: { slots: ref<Slots>(emptySlots()), current: ref(0), chain: ref<Chain>(emptyChain()), chainOn: ref(false), repeats: ref<number[]>(emptyRepeats()),
 			style: ref('any'), styleFlavor: ref(''), songParts: ref<(SlotPart | null)[]>(Array(SLOT_COUNT).fill(null)),
-			chainChop: ref<boolean[]>(emptyChainChop().map((_, i) => i === 0)) },
+			chainChop: ref<boolean[]>(emptyChainChop().map((_, i) => i === 0)), own: ref<OwnSounds>(noOwnSounds()), songSound: {} },
 		melody: reactive({
 			keyRoot: 'C', keyScale: 'major', rangePreset: 'wide', arpPattern: 'down', arpRate: '1/16',
 			arpOctaves: 3, arpTones: 'scale', arpSkip: false, mode: 'random',
@@ -265,6 +267,19 @@ export function changeEverything(st: ProjectState) {
 		{ degree: 0, energy: 'intro', fill: 'none', openHats: false, drumsOut: 'kick', bassHold: false, answerStep: 1, keep: ['bass', 'drums'] },
 		null,
 	];
+	// A pattern's own pedals and mix (item 73): E both, B a mix, and C, showing, pedals (so the
+	// settings, as above, are C's, the song's kept aside, a little different)
+	const pedals = readPedals(st), mix = readMix(st);
+	putOwnSound(st, 4, {
+		pedals: { ...pedals, tape: { ...pedals.tape, enabled: !pedals.tape.enabled, phone: !pedals.tape.phone }, reverb: { ...pedals.reverb, decay: 6.5, mix: 0.61 } },
+		mix: { ...mix, drums: { level: 0.25, pedals: 0.9, fx: !mix.drums.fx }, drift: { ...mix.drift, level: 0.95 } },
+	});
+	putOwnSound(st, 1, { mix: { ...mix, rhythm: { level: 0.15, pedals: 0.35, fx: true }, bass: { ...mix.bass, pedals: 0.05 } } });
+	setOwn(st, 'pedals', true);
+	const song = st.patterns.songSound.pedals!;
+	song.delay.feedback = 0.66;
+	song.drive.amount = 0.83;
+	song.reverb.swell = '1/2';
 }
 
 // Leaf values of an object, by path ("synth.lfo.rate", "instruments.3.steps", ...)

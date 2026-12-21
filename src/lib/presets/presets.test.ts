@@ -7,6 +7,7 @@ import { STEPS, fresh, asSaved, changeEverything, leaves } from '../project/test
 import { WAVE_IDS } from '../../audio/waves';
 import { isDelayDivision } from '../delaySync';
 import { isSwell } from '../../audio/reverb/reverse';
+import { showingPedals } from '../machines/ownSound';
 import { VELOCITY_SWITCH_AMOUNT } from '../../audio/velocity';
 import { LFO_DEPTH_MAX } from '../../audio/lfo';
 
@@ -112,9 +113,10 @@ const presetLeaves = (p: (typeof PRESETS)[number]) => {
 	return own;
 };
 
-// Every sound setting of a snapshot (what soundKey compares), by path
+// Every sound setting of a snapshot (what soundKey compares: the pedals the pattern showing
+// plays, item 73), by path
 const soundLeaves = (snap: any) => {
-	const all = leaves({ synth: snap.synth, fx: snap.fx });
+	const all = leaves({ synth: snap.synth, fx: showingPedals(snap) });
 	return Object.fromEntries(Object.entries(all).filter(([path]) =>
 		!/^synth\.tuning\.|^synth\.sample(Length)?\b|^synth\.noise\.(mask|type)$|^fx\.delay\.time$/.test(path)));
 };
@@ -240,7 +242,9 @@ describe('resetting the sound', () => {
 			sampleLength: before.synth.sampleLength,
 		});
 		// The delay time is the division at this project's tempo (123 BPM)
-		expect(after.fx).toEqual({ ...factory.fx, delay: { ...factory.fx.delay, time: 60 / 123 * 0.75 } });
+		// (the pedals the pattern showing plays: C's own, item 73; the song's are as they were)
+		expect(showingPedals(after)).toEqual({ ...factory.fx, delay: { ...factory.fx.delay, time: 60 / 123 * 0.75 } });
+		expect(after.fx).toEqual(before.fx);
 		expect(after.transport).toEqual(before.transport);
 		expect(after.instruments).toEqual(before.instruments);
 		expect(after.selectedWaveform).toBe(before.selectedWaveform);

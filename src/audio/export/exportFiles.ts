@@ -55,7 +55,9 @@ async function render(state: StepSequencerState, seconds: number): Promise<Chann
 	const sr = state.sampleRate;
 	const OfflineAC = window.OfflineAudioContext || (window as any).webkitOfflineAudioContext;
 	const ctx: OfflineAudioContext = new OfflineAC(2, Math.ceil(seconds * sr), sr);
-	if (state.fx.drive.enabled && state.fx.drive.crush) await loadCrusher(ctx);
+	// (a song whose patterns have pedals of their own, item 73: any bar's)
+	const crushes = (fx: StepSequencerState['fx']) => fx.drive.enabled && !!fx.drive.crush;
+	if (crushes(state.fx) || state.barSounds?.some((b) => crushes(b.fx))) await loadCrusher(ctx);
 	scheduleStepSequencer(ctx, state, 0);
 	const buf = await ctx.startRendering();
 	return [buf.getChannelData(0), buf.getChannelData(1)];
@@ -108,7 +110,7 @@ export async function buildExportFiles(
 	const chain = o.play === 'chain' && !!state.barPatterns?.length;
 	const bars = chain ? state.barPatterns!.length : o.bars;
 	state = chain ? state : {
-		...state, barPatterns: undefined, chopSong: undefined,
+		...state, barPatterns: undefined, chopSong: undefined, barSounds: undefined,
 		bass: state.bass && { ...state.bass, barPatterns: undefined },
 		drums: state.drums && { ...state.drums, barRows: undefined },
 	};

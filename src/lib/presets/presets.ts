@@ -15,6 +15,8 @@
 // Like snapshot.ts, this only reads and writes the settings' refs, so it's unit-tested in Node.
 
 import { setSlotWaves } from '../patterns/slots';
+import { showingPedals } from '../machines/ownSound';
+import { readPedals } from '../project/ownSoundState';
 import {
 	applySnapshot,
 	buildSnapshot,
@@ -67,7 +69,8 @@ export function applyPreset(st: ProjectState, preset: SynthPreset) {
 	const base = buildSnapshot(st);
 	applySnapshot(st, {
 		synth: merge(base.synth, preset.synth),
-		fx: merge(base.fx, preset.fx),
+		// the pedals as they are now: the pattern showing's (its own, item 73, or the song's)
+		fx: merge(readPedals(st), preset.fx),
 		selectedWaveform: preset.wave,
 	});
 	// The wave on every pad, as clicking its tile does, in every pattern slot (each keeps its
@@ -90,11 +93,13 @@ export function soundKey(s: any): string {
 	// 'sample' wave) and how much of it plays stay through a preset: none is part of the sound
 	const { tuning, noise, randomWaves, sample, sampleLength, ...synth } = s.synth;
 	const { mask, type, ...noiseRest } = noise ?? {};
-	const { time, ...delay } = s.fx.delay ?? {};
+	// the pedals the pattern showing plays: its own (item 73), else the song's
+	const fx = showingPedals(s);
+	const { time, ...delay } = fx.delay ?? {};
 	const lane = Array.isArray(s.instruments) ? s.instruments.find((i: any) => i?.name === 'synth-voice') : null;
 	return JSON.stringify({
 		synth: { ...synth, noise: noiseRest },
-		fx: { ...s.fx, delay: delay.sync ? delay : { ...delay, time } },
+		fx: { ...fx, delay: delay.sync ? delay : { ...delay, time } },
 		wave: s.selectedWaveform,
 		padWaves: lane?.waveforms ?? null,
 	});

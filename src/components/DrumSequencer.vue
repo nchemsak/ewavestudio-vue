@@ -814,7 +814,7 @@
 		<AboutPanel :open="aboutOpen" :compact="phoneActive" :phone="phoneMode" @close="aboutOpen = false" />
 		<!-- File → Export audio… (src/audio/export/exportFiles.ts makes the files) -->
 		<ExportDialog v-if="exportUsed" :open="exportOpen" :options="exportOptions" :notes="oneShotNotes" :bpm="tempo"
-			:effectsOn="exportEffectsOn" :lfoBars="exportLfoBars" :chain="exportChain ? { text: exportChain.letters, bars: exportChain.bars } : null" :songMixOnly="playTablet" :slotName="SLOT_NAMES[currentSlot]" :bassOn="!!exportState.bass" :machinesOn="exportMachines" :driftBars="exportState.drift ? exportState.drift.length : 0" :motionBars="exportState.drift ? motionLoopBars(driftMotion(drift)) : 0" :bending="driveEnabled || tapeEnabled" :busy="isExporting" :progress="exportProgress" :simple="phoneActive"
+			:effectsOn="exportEffectsOn" :lfoBars="exportLfoBars" :chain="exportChain ? { text: exportChain.letters, bars: exportChain.bars } : null" :songMixOnly="playTablet" :slotName="SLOT_NAMES[currentSlot]" :bassOn="!!exportState.bass" :machinesOn="exportMachines" :driftBars="exportState.drift ? exportState.drift.length : 0" :motionBars="exportState.drift ? motionLoopBars(driftMotion(drift)) : 0" :bending="exportBending" :busy="isExporting" :progress="exportProgress" :simple="phoneActive"
 			@export="runExport" @close="exportOpen = false" />
 		<PadSettingsPopover :key="padSettings.name ? `${padSettings.name}-${padSettings.index}` : 'pad-popover'"
 			v-model:open="padPopover.open" v-model:hz="currentPadHz" :nearestNote="nearestNote" v-model:wave="currentPadWave" :hasSample="!!sample"
@@ -937,6 +937,8 @@ import DriftSoundPage from './DriftSoundPage.vue';
 import { motionLoopBars } from '../audio/driftMotion';
 import { createDrift, DRIFT_FOLLOW_LENGTH, DRIFT_LEVEL_DEFAULT, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
 import { anySolo, createMix, dry, heard, type MachineId } from '../lib/machines/mix';
+import { anyOwn, noOwnSounds, type OwnSounds, type Pedals } from '../lib/machines/ownSound';
+import { copyOwnSound, ownNow, readPedals, patternSound, swapOwnSound, type SongSound } from '../lib/project/ownSoundState';
 import { chopActive, createChop } from '../lib/machines/chop';
 import { railBarDots } from '../lib/driftView';
 import { DRIFT_PROGRESSIONS, DRIFT_SOUNDS, driftProgressionKey, driftSoundKey, progressionChords, randomDriftProgression, randomDriftSound } from '../lib/machines/driftPresets';
@@ -2124,6 +2126,11 @@ const styleFlavor = ref('');
 // Each slot's place in the song the Song dice last made (saved, item 69): the part it was made
 // as, or null, which the pattern die rolls it again for
 const songParts = ref<(SlotPart | null)[]>([null, null, null, null]);
+// A pattern's own pedals and mix (saved, item 73; src/lib/project/ownSoundState.ts): each slot's
+// (null: the song's), the one showing's being the settings themselves; and the song's, kept
+// aside while one with its own shows
+const ownSounds = ref<OwnSounds>(noOwnSounds());
+const songSound: SongSound = {};
 const steps = computed<boolean[]>({
 	get: () => synthInstrument.value?.steps ?? [],
 	set: v => { if (synthInstrument.value) synthInstrument.value.steps = v; }
@@ -2810,7 +2817,7 @@ const projectState: ProjectState = {
 	mixer: { rhythmPedals, mix: machineMix },
 	chop,
 	master: { enabled: masterEnabled },
-	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor, songParts, chainChop },
+	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor, songParts, chainChop, own: ownSounds, songSound },
 	melody: melodyUi,
 	selectedWaveform,
 	setStepLength,
@@ -3151,12 +3158,22 @@ const exportLfoBars = computed(() => (lfoEnabled.value && lfoDepth.value > 0 && 
 // The other machines that play, each a machine stem
 const exportMachines = computed(() => (['bass', 'drums', 'drift'] as const).filter((m) => !!exportState.value[m]));
 
+// (with each pattern's own pedals, item 73: in any of the song's)
+const exportPedalSets = computed(() => [readPedals(projectState), ...(exportChain.value?.sounds ?? []).map((x) => x.pedals)]);
 const exportEffectsOn = computed(() => ({
-	delay: delayEnabled.value && delayMix.value > 0,
-	reverb: reverbEnabled.value && reverbMix.value > 0,
+	delay: exportPedalSets.value.some((p) => p.delay.enabled && p.delay.mix > 0),
+	reverb: exportPedalSets.value.some((p) => p.reverb.enabled && p.reverb.mix > 0),
 	noise: noiseEnabled.value && noiseAmount.value > 0,
-	tape: tapeEnabled.value && tapeAge.value > 0,
+	tape: exportPedalSets.value.some((p) => p.tape.enabled && p.tape.age > 0),
 }));
+// The overdrive or lo-fi pedal on: they bend the sum, so the stems add up to the mix nearly
+const exportBending = computed(() => exportPedalSets.value.some((p) => p.drive.enabled || p.tape.enabled));
+
+// A pattern's pedals for the export (as exportState's `fx`)
+function exportFx(p: Pedals): StepSequencerState['fx'] {
+	const { division: _, ...delay } = p.delay;
+	return { delay, drive: { ...p.drive, type: 'overdrive' }, reverb: { ...p.reverb }, tape: { ...p.tape } };
+}
 
 // The chain for the Export dialog (PR 111): each bar's pattern, in order (the slot showing from
 // the lane; a slot never used is an empty bar), with its own waves and noise (item 13), Drift's
@@ -3189,7 +3206,12 @@ const exportChain = computed(() => {
 	}]));
 	const barSlots = chainBarSlots(chain.value, chainRepeats.value);
 	const bars = barSlots.map((slotIdx) => bySlot.get(slotIdx)!);
+	// Each pattern's own pedals and mix, or the song's (item 73): only once one has its own
+	const own = ownNow(projectState);
+	const sounds = anyOwn(own) ? used.map((slotIdx) => ({ slotIdx, ...patternSound(projectState, slotIdx) })) : null;
+	const soundOf = new Map(sounds?.map((x) => [x.slotIdx, { fx: exportFx(x.pedals), mix: x.mix }]) ?? []);
 	return {
+		sounds, barSounds: sounds ? barSlots.map((slotIdx) => soundOf.get(slotIdx)!) : undefined,
 		patterns: bars.map((b) => b.pattern), bassPatterns: bars.map((b) => b.bass), drumRows: bars.map((b) => b.drums),
 		pulses: bars.map((b) => b.pulse), barSlots,
 		letters: chainText(chain.value, chainRepeats.value), bars: barSlots.length,
@@ -3233,6 +3255,7 @@ async function runExport(options: ExportOptions) {
 			: undefined;
 		await loadDrumKit().then((k) => { drumKit.value = k; }).catch(() => { });
 		const files = await (await exportEngine()).buildExportFiles({ ...exportState.value, barPatterns: chainNow?.patterns, chopSong: chainNow?.chopSong,
+			barSounds: chainNow?.barSounds,
 			bass: chainNow ? bassChain : exportState.value.bass,
 			drums: chainNow ? drumsExport(chainNow.drumRows) : drumsExport(),
 			drift: chainNow ? driftExport(chainNow.drumRows, chainNow.pulses, chainNow.barSlots) : exportState.value.drift }, options, {
@@ -3651,6 +3674,8 @@ function switchToSlot(to: number) {
 	slots[currentSlot.value] = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
 	loadSlot(lane, slots[to]);
 	patternSlots.value = slots;
+	// its own pedals and mix, or the song's (item 73)
+	swapOwnSound(projectState, currentSlot.value, to);
 	currentSlot.value = to;
 }
 // A slot into the lanes
@@ -3692,6 +3717,8 @@ function copySlotTo(to: number) {
 	const from = currentSlot.value;
 	const slots = [...patternSlots.value];
 	slots[from] = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
+	// the pattern's own pedals and mix too (item 73), so it sounds the same
+	copyOwnSound(projectState, from, to);
 	if (evolving) {
 		const key = evolveKey(melodyUi.keyRoot, melodyUi.keyScale as KeyScale, [MIN_PAD_HZ, MAX_PAD_HZ]);
 		slots[to] = evolveSlot(slots[from]!, stepLength.value, key, drumRoles(drumSlotKinds()), Math.random);
@@ -3821,6 +3848,7 @@ function rollSongDice(track = true) {
 			const slots = [...patternSlots.value];
 			slots[currentSlot.value] = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
 			patternSlots.value = slots;
+			swapOwnSound(projectState, currentSlot.value, main);
 			currentSlot.value = main;
 		}
 		const n = stepLength.value;

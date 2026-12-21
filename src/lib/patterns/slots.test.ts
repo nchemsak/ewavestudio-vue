@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { driftOf, driftPulseOf, driftTrackFrom, setSlotPulse, bassOf, emptyBass, loadBassIntoLane, chainBarAt, chainBarSlots, chainCells, chainChopFrom, chainFrom, chopSongBar, chopSongBars, emptyChainChop, chainLength, chainText, comparableProject, cycleCell, cycleRepeat, emptyChain, emptyRepeats, nextChainPos, repeatsFrom, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainCell, rhythmOf, slotFromLane, slotHasSteps, slotIndexFrom, slotsFrom, setSlotWaves, SLOT_COUNT, drumRowsOf, drumsTrackFrom, emptyDrumRows, type RhythmTrack } from './slots';
 import { applySnapshot, buildSnapshot } from '../project/snapshot';
+import { swapOwnSound } from '../project/ownSoundState';
 import { STEPS, asSaved, changeEverything, fresh } from '../project/testState';
 
 const lane = () => ({
@@ -300,6 +301,7 @@ describe('which slot is showing is not a change', () => {
 		Object.assign(st.drift, driftPulseOf(slots[1], st.drift.pulseDepth));
 		expect(st.drift.pulseMode).toBe('duck'); // B's own Pulse (the plan's item 40), C's was 1/8
 		st.patterns.slots.value = slots;
+		swapOwnSound(st, 2, 1); // C's own pedals put away (item 73)
 		st.patterns.current.value = 1;
 		const after = asSaved(st);
 		expect(JSON.stringify(after)).not.toBe(JSON.stringify(before));

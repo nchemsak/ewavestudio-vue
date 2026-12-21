@@ -41,9 +41,10 @@ describe('share links', () => {
         // About 1.2 and 1.3 kB when written; the busy one about 2.6 kB since item 34, every
         // Drums step's variations set (a factory project's link didn't grow: an unused
         // variation isn't saved), 2.9 kB by item 68, and 3.1 kB with each slot's place in a
-        // rolled song (item 69; saved only once a song is rolled, as the variations)
+        // rolled song (item 69; saved only once a song is rolled, as the variations), 3.4 kB with
+        // three patterns' own pedals or mix (item 73; saved only once one has)
         expect(code.length).toBeLessThan(2000);
-        expect(busyCode.length).toBeLessThan(3300);
+        expect(busyCode.length).toBeLessThan(3600);
     });
 
     it('shares "Untitled" as no name, so the recipient\'s Save asks for one', async () => {
