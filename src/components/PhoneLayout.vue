@@ -2409,10 +2409,11 @@ function hzText(hz: number) {
 .pl-songkey:active:not(:disabled) { transform: translateY(1px); }
 .pl-songkey:disabled { opacity: .5; }
 /* Edit's pattern presets (phone mode) */
-.pl-epat { flex: 1; margin-right: 8px; height: 40px; }
-.pl-epat .pl-stepper { flex: 1; height: 40px; }
-.pl-epat .pl-arr { display: block; width: 40px; font-size: 16px; padding: 0; }
-.pl-epat .pl-dice { width: 40px; height: 40px; }
+/* Edit's 44 px, as its other buttons (item 23): the arrows inside the stepper's 1 px border */
+.pl-epat { flex: 1; margin-right: 8px; height: 46px; }
+.pl-epat .pl-stepper { flex: 1; height: 46px; }
+.pl-epat .pl-arr { display: block; width: 44px; font-size: 16px; padding: 0; }
+.pl-epat .pl-dice { width: 46px; height: 46px; }
 
 /* Small phones (an iPhone SE is 667 px wide sideways; the first one 568). Last in the file, so
    they win over the rules they change (until PR 73 they came first, and the 720 px ones never
