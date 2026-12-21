@@ -4249,6 +4249,9 @@ const phoneCtx = reactive({
 	slots: slotView, // each one's name and whether it has notes (item 70: an empty key fainter)
 	currentSlot, queuedSlot, chain, chainOn, chainPlaying, chainRepeats, songBarNow, songBars,
 	chooseSlot: (i: number) => chooseSlot(i),
+	// Item 62's mockups (Mock62Song.vue): Song on / off, a cell stepped, its ×N, a song set whole
+	toggleChain, setChainCell, setChainRepeat,
+	setSong: (cells: (number | null)[], reps: number[]) => { chain.value = cells; chainRepeats.value = reps; if (!chainUsable.value) chainOn.value = false; },
 	// The Play view's tap: a step turned on while stopped plays as it will (a beginner hears what a
 	// pad does); not while its machine or slot is muted
 	tapStep: (i: number, r: number) => {

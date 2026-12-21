@@ -6,7 +6,7 @@
 		 With `play`, the Play view (usePlayView.ts, the plan's item 51, option C of three mockups):
 		 the same parts laid out for a tablet or the computer's Simple, on design tokens (.pv): the
 		 four machines down the side, the pads four by four, the song along the bottom. -->
-	<div class="phone-layout" :class="{ pv: play }" @pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="swipe = null">
+	<div class="phone-layout" :class="{ pv: play, m62c: mock62Place === 'c' && !play }" @pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="swipe = null">
 		<header class="pl-top">
 			<!-- ☰ at the left end (the plan's item 22): its menu comes in from the left -->
 			<button type="button" class="pl-icon" aria-label="Menu" title="Menu" :aria-expanded="ctx.menuOpen ? 'true' : 'false'"
@@ -16,7 +16,8 @@
 				 are there to see; on the other pages a tiny copy of the pads (PR 73): the steps that
 				 are on, in their notes' colours, the beats marked and the playing step outlined
 				 (Drift's bars). Only to look at -->
-			<canvas v-show="page === 'play'" ref="scopeEl" class="pl-scope" aria-hidden="true"></canvas>
+			<canvas v-show="page === 'play' && (mock62Place !== 'b' || play)" ref="scopeEl" class="pl-scope" aria-hidden="true"></canvas>
+			<Mock62Song v-if="mock62Place === 'b' && !play" v-show="page === 'play'" :ctx="ctx" kind="roll" />
 			<div v-show="page !== 'play'" class="pl-minipads" aria-hidden="true">
 				<span v-for="(h, i) in minis" :key="i" class="pl-mp"
 					:class="{ on: h !== null, beat: i % 4 === 0, now: drift ? Math.floor(i / (16 / ctx.drift.length)) === ctx.driftPlaying : ctx.isPlaying && i === ctx.currentStep }"
@@ -188,7 +189,8 @@
 							<DiceFace :size="30" :rolls="soundRolls" song />
 						</button>
 					</div>
-					<div class="pl-pick pl-p-pattern">
+					<Mock62Song v-if="mock62Place === 'b' && !play" class="pl-p-pattern" :ctx="ctx" kind="column" />
+					<div v-else-if="mock62Place !== 'c' || play" class="pl-pick pl-p-pattern">
 						<div class="pl-stepper" role="group" aria-label="Pattern">
 							<button type="button" class="pl-arr" aria-label="Previous pattern" @click="stepPattern(-1)">◂</button>
 							<button type="button" class="pl-val" aria-label="All patterns" @click="list = 'pattern'"><span class="pl-cap" aria-hidden="true">Pattern</span>{{ patternName }}</button>
@@ -294,7 +296,10 @@
 			<section v-show="page === 'mod'" class="pl-frame pl-page" aria-label="Mod"><slot name="mod" /></section>
 			<section v-show="page === 'fx'" class="pl-frame pl-page pl-fxframe" aria-label="FX"><slot name="fx" /></section>
 			<section v-show="page === 'key'" class="pl-frame pl-page pl-keyframe" aria-label="Key"><slot name="key" /></section>
+			<section v-if="mock62Place === 'a' && !play" v-show="page === 'song'" class="pl-frame pl-page m62-frame" aria-label="Song"><Mock62Song :ctx="ctx" kind="page" :way="mock62Way || 1" /></section>
 		</div>
+		<!-- Item 62's mockup C: the song along the bottom -->
+		<Mock62Song v-if="mock62Place === 'c' && !play" v-show="page === 'play'" :ctx="ctx" kind="strip" @open="songSheet = true" />
 
 		<!-- The Play view's transport along the bottom, on every page: Play, Roll a song, tempo and swing,
 			 the patterns A–F (a tap switches at the bar while playing, as the rail's), and the song's
@@ -335,7 +340,8 @@
 			</div>
 			<!-- The song (item 53): the chain's 16 cells in two rows, each with its ×N above ×1, and
 				 under Song the song's bar of its bars while it plays (else its length) -->
-			<div class="pv-chain" :class="{ off: !ctx.chainOn }" role="img" :aria-label="chainLabel">
+			<Mock62Song v-if="mock62Way" :ctx="ctx" kind="box" :way="mock62Way" play @open="songSheet = true" />
+			<div v-else class="pv-chain" :class="{ off: !ctx.chainOn }" role="img" :aria-label="chainLabel">
 				<span class="pv-cap" aria-hidden="true">Song<small v-if="songBarsNow">{{ songBarsNow }}</small></span>
 				<div class="pv-cells">
 					<i v-for="(c, i) in ctx.chain" :key="i" aria-hidden="true" :class="{ now: i === ctx.chainPlaying, filled: c != null }" :style="slotColour(c)">{{ c == null ? '' : ctx.slotNames[c] }}<sub v-if="c != null && (ctx.chainRepeats[i] ?? 1) > 1">×{{ ctx.chainRepeats[i] }}</sub></i>
@@ -343,6 +349,15 @@
 			</div>
 		</footer>
 
+		<!-- Item 62's mockups: the Song sheet -->
+		<template v-if="songSheet">
+			<div class="pl-scrim" @click="songSheet = false"></div>
+			<div class="pl-sheet m62-sheetbox" role="dialog" aria-label="Song">
+				<div class="pl-ehead"><span class="pl-cap">Build the song</span>
+					<button type="button" class="pl-icon" aria-label="Close" title="Close" @click="songSheet = false">✕</button></div>
+				<Mock62Song :ctx="ctx" kind="sheet" :way="mock62Way || 1" :play="play" />
+			</div>
+		</template>
 		<!-- All six sounds or patterns (a tap on the stepper's name), or Humanize's shapes -->
 		<div v-if="list" class="pl-scrim" @click="list = null"></div>
 		<!-- The tempo's dial (item 72, note 17): the tempo's number tapped -->
@@ -356,6 +371,17 @@
 		<div v-if="list === 'edit'" class="pl-sheet pl-editsheet" role="dialog" :aria-label="drift ? 'Edit the bars' : 'Edit the pattern'">
 			<div class="pl-ehead"><span class="pl-cap">{{ drift ? 'Bars' : 'Octave' }}</span>
 				<button type="button" class="pl-icon" aria-label="Close" title="Close" @click="list = null">✕</button></div>
+			<!-- Item 62's mockup B: the pattern presets here, the Pads page's row being A–F and Song -->
+			<div v-if="(mock62Place === 'b' || mock62Place === 'c') && !play" class="pl-pick m62-epat">
+				<div class="pl-stepper" role="group" aria-label="Pattern">
+					<button type="button" class="pl-arr" aria-label="Previous pattern" @click="stepPattern(-1)">◂</button>
+					<button type="button" class="pl-val" aria-label="All patterns" @click="list = 'pattern'"><span class="pl-cap" aria-hidden="true">Pattern</span>{{ patternName }}</button>
+					<button type="button" class="pl-arr" aria-label="Next pattern" @click="stepPattern(1)">▸</button>
+				</div>
+				<button type="button" class="pl-dice" aria-label="Random pattern" title="Random pattern" @click="rollPattern(); patternRolls++">
+					<DiceFace :size="30" :rolls="patternRolls" :start="3" song />
+				</button>
+			</div>
 			<template v-if="drift">
 				<div class="pl-erow" role="radiogroup" aria-label="Drift bars">
 					<button v-for="n in [4, 8]" :key="n" type="button" role="radio" class="pt-btn"
@@ -476,6 +502,8 @@
 
 <script setup lang="ts">
 import DiceFace from './DiceFace.vue';
+import Mock62Song from './Mock62Song.vue';
+import { mock62Place, mock62Way } from '../lib/mock62';
 import StylePicker from './StylePicker.vue';
 import { styleById } from '../lib/styles/styles';
 import { ref, computed, provide, watch, onMounted, onBeforeUnmount, useSlots, defineAsyncComponent } from 'vue';
@@ -632,14 +660,16 @@ const chainLabel = computed(() => (ctx.chainOn && ctx.songBars
 // Mod and Key last (item 59, the maintainer's call): a page with nothing for the machine shown
 // is hidden, and at the end its going moves no other tab. Pads, Sound, Mod, FX, Key until then,
 // the greyed-out tabs in the middle.
-const PAGES = [
+const PAGES_ = [
 	{ id: 'play', label: 'Pads' },
 	{ id: 'sound', label: 'Sound' },
 	{ id: 'fx', label: 'FX' },
 	{ id: 'key', label: 'Key' },
 	{ id: 'mod', label: 'Mod' },
 ] as const;
-type PageId = typeof PAGES[number]['id'];
+type PageId = typeof PAGES_[number]['id'] | 'song';
+// Item 62's mockup A: a Song page after Pads
+const PAGES: { id: PageId; label: string }[] = mock62Place === 'a' && !props.play ? [PAGES_[0], { id: 'song', label: 'Song' }, ...PAGES_.slice(1)] : [...PAGES_];
 const page = ref<PageId>('play');
 // The tabs' icons (the plan's item 22; alone since item 24): four squares, a sine, a patch cable
 // (Mod: option A of three, the LFO card's patch bay; a triangle wave until then), keys
@@ -649,6 +679,7 @@ const TAB_ICONS: Record<PageId, string> = {
 	mod: 'M4 3v3M8 3v3M3 6h6v4H3zM6 10c0 6 12 0 12 7M15 17h6v4h-6z',
 	fx: '',
 	key: 'M3 5h18v14H3zM7.5 12v7M12 12v7M16.5 12v7M6 5v7h3V5M10.5 5v7h3V5M15 5v7h3V5',
+	song: 'M2 8h6v8H2zM10 8h4v8h-4zM16 8h6v8h-6z',
 };
 const tabIcon = (id: PageId) => TAB_ICONS[id];
 // Which pages have something for the machine shown (the plan's item 24): Mod, the Synth's LFO and
@@ -660,6 +691,7 @@ watch(() => ctx.machine, () => { if (!pageOn(page.value)) page.value = 'sound'; 
 // Leaving phone mode closes the menu, so it's shut when phone mode comes back
 onBeforeUnmount(() => { ctx.menuOpen = false; });
 const list = ref<null | 'sound' | 'pattern' | 'edit'>(null);
+const songSheet = ref(false);
 
 // Tempo and swing (item 72, note 17; src/lib/tempoKeys.ts): − / + run while held, the tempo's
 // number drags up or down and, tapped, opens the dial of common tempos; swing in 5 % steps
@@ -1607,6 +1639,18 @@ function hzText(hz: number) {
 .pl-dice:active {
 	transform: translateY(1px);
 }
+
+/* Item 62's mockups */
+.m62-frame { overflow: hidden; }
+.pl-sheet.m62-sheetbox { width: min(720px, calc(100vw - 40px)); height: min(360px, calc(100vh - 40px)); display: flex; flex-direction: column; gap: 8px; }
+.m62-sheetbox > .m62 { flex: 1; min-height: 0; }
+.pv .pl-sheet.m62-sheetbox { width: min(900px, calc(100vw - 80px)); height: min(440px, calc(100vh - 160px)); }
+/* C: the Pads page's column without the Pattern row (its presets in Edit), so the knobs keep their room */
+.phone-layout.m62c .pl-play { grid-template-rows: repeat(3, var(--row)) minmax(0, 1fr); grid-template-areas: "pads strip" "pads sound" "pads time" "pads macros"; }
+.m62-epat { display: flex; align-items: center; gap: 6px; }
+.m62-epat .pl-stepper { flex: 1; height: 40px; }
+.m62-epat .pl-arr { display: block; width: 40px; }
+.m62-epat .pl-val { flex: 1; }
 
 /* pages */
 .pl-pages {
