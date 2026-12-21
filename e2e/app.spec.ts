@@ -9097,7 +9097,9 @@ test.describe('Phone mode', () => {
 		};
 		await swipeLeft();
 		await expect(tab('FX')).toHaveAttribute('aria-selected', 'true');
-		// Drift's Mod page: Motion and Pulse beside the X/Y pad, saved
+		// Drift's Mod page: Motion and Pulse beside the X/Y pad, saved (picked from Sound: the FX
+		// page has SONG | JUST A where the instruments are, item 73)
+		await tab('Sound').click();
 		await pick('Drift');
 		await tab('Mod').click();
 		const mod = page.locator('section[aria-label="Mod"]');
