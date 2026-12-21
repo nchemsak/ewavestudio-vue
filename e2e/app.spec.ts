@@ -9194,6 +9194,8 @@ test.describe('Phone mode', () => {
 		for (const [width, height] of [[568, 320], [683, 331], [731, 331], [844, 390]]) {
 			await page.setViewportSize({ width, height });
 			for (const m of ['Synth', 'Bass', 'Drums', 'Drift']) {
+				// (from Pads: the FX page has SONG | JUST A where the instruments are, item 73)
+				await page.locator('.pl-tab[aria-label="Pads"]').click();
 				await page.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name: m, exact: true }).click();
 				for (const [tab, label] of [['Pads', 'Play'], ['Sound', 'Sound'], ['Mod', 'Mod'], ['FX', 'FX'], ['Key', 'Key']]) {
 					// By its label: a page with nothing for the machine is hidden (item 59), out of the
