@@ -9739,14 +9739,14 @@ test.describe('Phone mode', () => {
 		await page.getByRole('button', { name: 'Next sound' }).click();
 		await expect(page.getByRole('button', { name: 'All sounds' })).toContainText('Strings');
 		// It plays, and the tiny pads outline the bar playing (on the other pages: the Pads page
-		// shows the scope in their place since item 22)
+		// shows Roll a song in their place since item 62, the scope before it since item 22)
 		await page.getByRole('button', { name: 'Play', exact: true }).click();
 		expect(await page.evaluate(() => (window as any).__peakOver(2500) as Promise<number>)).toBeGreaterThan(0.02);
 		await expect(page.locator('.pl-minipads')).toBeHidden();
-		await expect(page.locator('.pl-scope')).toBeVisible();
+		await expect(page.locator('.pl-songs')).toBeVisible();
 		await page.getByRole('tab', { name: 'Sound' }).click();
 		await expect(page.locator('.pl-mp.now').first()).toBeVisible();
-		await expect(page.locator('.pl-scope')).toBeHidden();
+		await expect(page.locator('.pl-songs')).toBeHidden();
 		await page.getByRole('tab', { name: 'Pads' }).click();
 		await page.getByRole('button', { name: 'Stop', exact: true }).click();
 
@@ -9981,7 +9981,7 @@ test.describe('Phone mode', () => {
 		await expect(page.getByRole('tab', { name: 'Pads' })).toHaveAttribute('aria-selected', 'true');
 	});
 
-	test('octave buttons move every pad; the tiny scope draws while it plays; the playing pad stands out', async ({ page }) => {
+	test('octave buttons move every pad; the playing pad stands out (the tiny scope: the Play view\'s since item 62)', async ({ page }) => {
 		await phonePads(page).nth(0).click();
 		await expect(phonePads(page).nth(0)).toHaveAccessibleName('Step 1, A3');
 		const sheet = await edit(page);
@@ -9994,14 +9994,8 @@ test.describe('Phone mode', () => {
 
 		await page.getByRole('button', { name: 'Play', exact: true }).click();
 		await page.waitForTimeout(600);
-		// The scope has drawn something
-		const inked = await page.locator('.pl-scope').evaluate((c: HTMLCanvasElement) => {
-			const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
-			let n = 0;
-			for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
-			return n;
-		});
-		expect(inked).toBeGreaterThan(20);
+		// No scope on a phone since item 62 (Roll a song has its place); the Play view's draws
+		await expect(page.locator('.pl-scope')).toBeHidden();
 		// The playing pad: a bar along its top and a thick outline. Found and measured in one
 		// call: the playing step moves on every 125 ms, so a second round trip could read a pad
 		// it has just left (it failed that way once on GitHub, reading "auto")

@@ -56,8 +56,8 @@ lists the other files.
   view coming on screen or changing size (the same `IntersectionObserver`, and a
   `ResizeObserver`), the window's size, the theme, the scope switched between Wave and XY. A
   view whose draw returns nothing keeps it going (the playhead, the LFO's marks and Drift's
-  motion, which listen only while they move). Phone mode's tiny scope draws its flat line once
-  at rest (it drew 60 times a second always). The pads' light follows the steps (a class), not
+  motion, which listen only while they move). The Play view's tiny scope (phone mode's too until
+  item 62) draws its flat line once at rest (it drew 60 times a second always). The pads' light follows the steps (a class), not
   this clock, and the Generate hint waits while out of sight (see "Melody Maker"). Why 30: with
   the CPU slowed 4× (as a tablet's or a phone's), playing a song kept the computer's page 98 %
   busy at 38 fps and the Play view's 65 % (the plan's item 54); a scope or a meter at 30 a
