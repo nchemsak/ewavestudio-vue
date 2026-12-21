@@ -72,7 +72,10 @@ files.
     Pulse Width; Volume; FM's Amount) with the swing an arc round it and a dot riding it while
     something plays, and the value under it ("Cutoff 252 Hz"). When nothing swings it says why
     ("LFO off", "Depth 0", "Filter off", "no Pulse pads", "FM off"). It reads `lfoView` like the
-    Full view's indicators, through LFOGroup's `target` slot.
+    Full view's indicators, through LFOGroup's `target` slot. Upright, or under 720 px tall, the
+    LFO card is short, so the box lies sideways (a 48 px knob beside the words, about 70 px tall)
+    and under 640 px tall the LFO's knobs are 56 px: at 960 × 600 the box over the patch bay
+    failed the tablets' test.
   - **Tempo and swing, faster** (9B, note 17; A tempo keys with styles, C a ruler), here and in
     phone mode (`useHoldRepeat.ts`, `src/lib/tempoKeys.ts`): **− / + run while held**, after
     400 ms, every 150 ms, each wait 15 % shorter, down to 30 ms (about 33 BPM a second, reached

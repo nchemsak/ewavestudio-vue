@@ -353,6 +353,41 @@
 .pv-page.pv-mod .lfo-moves {
     align-self: center;
 }
+// Where the card is short (upright, or under 720 px tall: 960 × 600 left the knobs about 50 px
+// for it), the box's knob beside its words, 48 px: "Moves", the target, the value (wrapping)
+@media (orientation: portrait), (max-height: 719px) {
+    .pv-page.pv-mod .lv-controls {
+        gap: var(--sp-2);
+    }
+    .pv-page.pv-mod .lfo-moves {
+        grid-template-columns: auto minmax(0, auto);
+        justify-items: start;
+        align-items: center;
+        column-gap: var(--sp-2);
+        row-gap: 0;
+        padding: 6px 10px;
+    }
+    .pv-page.pv-mod .lfo-moves .lm-knob {
+        grid-column: 1;
+        grid-row: 1 / 4;
+        width: 48px;
+        height: 48px;
+    }
+    .pv-page.pv-mod .lfo-moves :is(.lm-cap, .lm-name, .lm-val) {
+        grid-column: 2;
+    }
+    .pv-page.pv-mod .lfo-moves .lm-name {
+        font-size: 16px;
+    }
+    .pv-page.pv-mod .lfo-moves .lm-val {
+        white-space: normal;
+    }
+}
+@media (orientation: landscape) and (max-height: 640px) {
+    .pv-page.pv-mod .lfo-knobs .knob-wrapper {
+        width: 56px !important;
+    }
+}
 .pv-page.pv-mod .lfo-knobs .knob-wrapper {
     width: 64px !important;
 }
