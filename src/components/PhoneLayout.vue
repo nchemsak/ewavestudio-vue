@@ -31,7 +31,14 @@
 			</div>
 			<!-- The machine the pages show (PR 118, option P of the mockups): RHY | BASS | DRUM (PR 121);
 				 the Play view has its machines down the side -->
-			<div v-if="!play" class="pl-machines" role="radiogroup" aria-label="Instrument">
+			<!-- Item 73's mockups, on the FX page: A a ribbon (the song's pedals or the pattern's), B a label
+				 while the pattern showing has its own (turned on on a computer or tablet) -->
+			<div v-if="!play && page === 'fx' && ctx.own73 === 'a'" class="pl-machines own73-rib" role="group" aria-label="These pedals play in">
+				<button type="button" class="pl-mkey" :class="{ on: !ctx.ownPedals }" @click="ctx.setOwnPedals(false)"><i class="pl-mled" aria-hidden="true"></i>SONG</button>
+				<button type="button" class="pl-mkey own73-slot" :class="{ on: ctx.ownPedals }" :style="ctx.ownStyle" @click="ctx.setOwnPedals(true)"><i class="pl-mled" aria-hidden="true"></i>JUST {{ ctx.showingName }}</button>
+			</div>
+			<div v-else-if="!play && page === 'fx' && ctx.own73 === 'b' && ctx.ownPedals" class="pl-machines own73-rib own73-label" :style="ctx.ownStyle">{{ ctx.showingName }}'s own pedals</div>
+			<div v-else-if="!play" class="pl-machines" role="radiogroup" aria-label="Instrument">
 				<button v-for="m in MACHINES" :key="m.id" type="button" role="radio" class="pl-mkey" :data-machine="m.id"
 					:class="{ on: ctx.machine === m.id }" :aria-checked="ctx.machine === m.id ? 'true' : 'false'"
 					:aria-label="m.name" @click="ctx.machine = m.id"><i class="pl-mled" aria-hidden="true"></i>{{ m.short }}</button>
@@ -1087,6 +1094,12 @@ function hzText(hz: number) {
 	border-radius: 50%;
 	background: var(--hw-led-off, #2c3a33);
 }
+
+/* Item 73's mockups */
+.own73-rib { width: 162px; }
+.own73-rib .pl-mkey { flex: 1 1 0; justify-content: center; }
+.own73-slot.on { --hw-led: var(--slot); color: var(--slot); }
+.own73-label { align-items: center; justify-content: center; height: 34px; font: 700 10px Cousine, ui-monospace, monospace; letter-spacing: .05em; text-transform: uppercase; color: var(--slot); box-shadow: inset 0 0 0 1px var(--slot); }
 
 .pl-mkey.on .pl-mled {
 	background: var(--hw-led, #5dffb0);

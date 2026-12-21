@@ -252,6 +252,15 @@
 				<!-- The Play view's (item 51, part 2): the pedals in the Full view's shape, REV left to the
 					 Full view; since item 71 as the Full view lays them out, three across and the lo-fi
 					 deck under them (phone mode keeps four stomp boxes in a row) -->
+				<!-- Item 73's mockups: the Simple view's (A a ribbon, B a key), under the lo-fi deck -->
+				<div v-if="playActive && simple73" class="own-pv">
+					<div v-if="simple73 === 'a'" class="pt-seg own-rib own-rib-pv" role="group" aria-label="The pedals play in">
+						<button type="button" class="pt-seg-btn hw-led-left" :class="{ 'is-active': !ownPedalsNow }" @click="setOwnPart('pedals', false)">Whole song</button>
+						<button type="button" class="pt-seg-btn hw-led-left own-slot" :class="{ 'is-active': ownPedalsNow }" :style="slotColour(currentSlot)" @click="setOwnPart('pedals', true)">Just {{ showingName }}</button>
+					</div>
+					<button v-else type="button" role="switch" class="hw-cap hw-led-left own-key" :class="{ 'hw-down': ownPedalsNow }" :style="slotColour(currentSlot)"
+						:aria-checked="ownPedalsNow ? 'true' : 'false'" @click="setOwnPart('pedals', !ownPedalsNow)">Just {{ showingName }}</button>
+				</div>
 				<div class="fx-pair pedalboard pl-fx" :class="{ 'pv-page pv-fx': playActive }">
 					<DelayEffect :showToggle="false" :audioCtx="audioCtx" v-model:enabled="delayEnabled"
 						:tempo="tempo" v-model:division="delayDivision" v-model:delayTime="delayTime"
@@ -367,7 +376,8 @@
 				@chain-cell="setChainCell" @chain-repeat="setChainRepeat" @toggle-chain="toggleChain"
 				:chainChop="chainChop" :chopOn="chop.enabled" @chain-chop="setChainChop"
 				:songNote="songNote" :songStatus="songStatus" @song="rollSongDice"
-				:slotPlace="slotPlaceNow" @roll-slot="rollSlotDie">
+				:slotPlace="slotPlaceNow" @roll-slot="rollSlotDie"
+				:mock73="mock73" :ownMarks="ownMarks" :ownMix="ownMixNow" @own-mix="(on: boolean) => setOwnPart('mix', on)" @own-slot="toggleOwnOf">
 				<!-- Chop (the plan's item 65): a row of its own under the machines -->
 				<template #chop>
 					<ChopRow :chop="chop" :playing="isPlaying" :step="currentStep" :bar="playBar" :tempo="tempo" :swing="swing"
@@ -727,6 +737,15 @@
 						<SectionWrap id="fx" title="Effects" v-model="collapsibleState['fx']">
 							<!-- The master switch (the plan's item 68): the whole song, after the pedals -->
 							<template #tools>
+								<!-- Item 73's mockups: A, the pedals' own switch; B, one key for the pedals and the mix;
+								     C, a tag (the lamps under the pattern keys turn it on) -->
+								<div v-if="mock73 === 'a'" class="pt-seg pt-seg-sm own-rib" role="group" aria-label="These pedals play in">
+									<button type="button" class="pt-seg-btn hw-led-left" :class="{ 'is-active': !ownPedalsNow }" @click="setOwnPart('pedals', false)">Song</button>
+									<button type="button" class="pt-seg-btn hw-led-left own-slot" :class="{ 'is-active': ownPedalsNow }" :style="slotColour(currentSlot)" @click="setOwnPart('pedals', true)">{{ showingName }}</button>
+								</div>
+								<PillSwitch v-else-if="mock73 === 'b'" class="own-pill" :style="slotColour(currentSlot)" :modelValue="ownPedalsNow" @update:modelValue="(v: boolean) => setOwnPart('both', v)"
+									:label="`JUST ${showingName}`" :name="`Just pattern ${showingName}`" :tip="`Pattern ${showingName}'s own pedals and mix (off: the whole song's)`" />
+								<span v-else-if="mock73 === 'c' && ownPedalsNow" class="own-tag" :style="slotColour(currentSlot)">{{ showingName }} only</span>
 								<PillSwitch v-model="masterEnabled" label="MASTER" name="Master"
 									tip="The whole song mastered: a low cut, gentle glue, a touch of air, and as loud as released music" />
 							</template>
@@ -938,7 +957,13 @@ import { motionLoopBars } from '../audio/driftMotion';
 import { createDrift, DRIFT_FOLLOW_LENGTH, DRIFT_LEVEL_DEFAULT, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
 import { anySolo, createMix, dry, heard, type MachineId } from '../lib/machines/mix';
 import { anyOwn, noOwnSounds, type OwnSounds, type Pedals } from '../lib/machines/ownSound';
-import { copyOwnSound, ownNow, readPedals, patternSound, swapOwnSound, type SongSound } from '../lib/project/ownSoundState';
+import { clearOwnSounds, copyOwnSound, ownNow, patternSound, putOwnSound, readMix, readPedals, setOwn, songMix, songPedals, swapOwnSound, type SongSound } from '../lib/project/ownSoundState';
+import { PART_SOUNDS_AUDITION, partSounds } from '../lib/patterns/partSounds';
+// Item 73's audition: Roll a song's parts with pedals and a mix of their own (?roll73=light | bold)
+{
+	const k = new URLSearchParams(location.search).get('roll73');
+	if (k === 'light' || k === 'bold') PART_SOUNDS_AUDITION.kind = k;
+}
 import { chopActive, createChop } from '../lib/machines/chop';
 import { railBarDots } from '../lib/driftView';
 import { DRIFT_PROGRESSIONS, DRIFT_SOUNDS, driftProgressionKey, driftSoundKey, progressionChords, randomDriftProgression, randomDriftSound } from '../lib/machines/driftPresets';
@@ -968,7 +993,7 @@ import { moveList, moveLinks, MOVED_LANE_FIELDS, LINKED_LANE_FIELDS, type MoveKi
 import { bassOf, drumRowsOf, drumsOf, emptyBass, loadBassIntoLane } from '../lib/patterns/slots';
 import { bassDefaultHz } from '../lib/project/snapshot';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../audio/bass';
-import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, chopSongBar, chopSongBars, cycleCell, cycleRepeat, driftPulseOf, emptyChain, emptyChainChop, emptyRepeats, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainPos, rhythmOf, setSlotPulse, slotFromLane, slotHasSteps, SLOT_NAMES, type Chain, type DriftPulse, type PatternSlot, type Slots } from '../lib/patterns/slots';
+import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, chopSongBar, chopSongBars, cycleCell, cycleRepeat, driftPulseOf, emptyChain, emptyChainChop, emptyRepeats, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainPos, rhythmOf, setSlotPulse, slotFromLane, slotColour, slotHasSteps, SLOT_NAMES, type Chain, type DriftPulse, type PatternSlot, type Slots } from '../lib/patterns/slots';
 import { addTap, tapBpm } from '../lib/tapTempo';
 import { padHue, spectrumColour, spectrumHue } from '../lib/padColour';
 import { randomPattern } from '../lib/patterns/random';
@@ -2131,6 +2156,35 @@ const songParts = ref<(SlotPart | null)[]>([null, null, null, null]);
 // aside while one with its own shows
 const ownSounds = ref<OwnSounds>(noOwnSounds());
 const songSound: SongSound = {};
+// ITEM 73 MOCKUPS START (?mock73=a | b | c, the Full view; &simple73=a | b, the Simple view's FX
+// page; &phone73=a | b, phone mode's): where a pattern gets its own pedals and mix. Not a PR.
+const mockQ = new URLSearchParams(location.search);
+const mock73 = mockQ.get('mock73') ?? '';
+const simple73 = mockQ.get('simple73') ?? '';
+const phone73 = mockQ.get('phone73') ?? '';
+const showingName = computed(() => SLOT_NAMES[currentSlot.value]);
+const ownPedalsNow = computed(() => !!ownSounds.value[currentSlot.value]?.pedals);
+const ownMixNow = computed(() => !!ownSounds.value[currentSlot.value]?.mix);
+const ownMarks = computed(() => ownSounds.value.map((o) => !!o));
+function setOwnPart(part: 'pedals' | 'mix' | 'both', on: boolean) {
+	if (part !== 'mix') setOwn(projectState, 'pedals', on);
+	if (part !== 'pedals') setOwn(projectState, 'mix', on);
+}
+function toggleOwnOf(slot: number) {
+	if (slot === currentSlot.value) { setOwnPart('both', !ownMarks.value[slot]); return; }
+	putOwnSound(projectState, slot, ownMarks.value[slot] ? null : { pedals: songPedals(projectState), mix: songMix(projectState) });
+}
+// &demo73: for the photos, E with its own, and B showing its own (a wetter reverb, the delay on)
+if (mockQ.has('demo73')) onMounted(() => setTimeout(() => {
+	putOwnSound(projectState, 4, { pedals: songPedals(projectState), mix: songMix(projectState) });
+	chooseSlot(1, true);
+	setOwnPart(mock73 === 'a' ? 'pedals' : 'both', true);
+	if (mock73 === 'a') setOwnPart('mix', true);
+	reverbEnabled.value = true;
+	reverbMix.value = 0.45;
+	delayEnabled.value = true;
+}, 900));
+// ITEM 73 MOCKUPS END
 const steps = computed<boolean[]>({
 	get: () => synthInstrument.value?.steps ?? [],
 	set: v => { if (synthInstrument.value) synthInstrument.value.steps = v; }
@@ -3871,6 +3925,14 @@ function rollSongDice(track = true) {
 		patternSlots.value = makeSong(a, plan, songContext(drifting), before);
 		// each slot's place, for the pattern die (F's kept with it where the song leaves it)
 		songParts.value = slotParts(plan).map((p, i) => (i === INTRO_SLOT_2 && !plan.parts[i] ? placesBefore[i] ?? null : p));
+		// The intro, breakdown and build with pedals and a mix of their own (item 73's audition,
+		// ?roll73=light | bold; src/lib/patterns/partSounds.ts)
+		const partKind = PART_SOUNDS_AUDITION.kind;
+		if (partKind) {
+			clearOwnSounds(projectState);
+			partSounds(songParts.value, readPedals(projectState), readMix(projectState), partKind, tempo.value)
+				.forEach((o, i) => { if (o) putOwnSound(projectState, i, o); });
+		}
 		// The lane holds the main pattern already, but its Drift Pulse may be new (a drop's Duck,
 		// the plan's item 40)
 		Object.assign(drift, driftPulseOf(patternSlots.value[main], drift.pulseDepth));
@@ -4130,6 +4192,9 @@ function rollWholeSong() {
 	songRolls.value++;
 	inStyle(() => {
 		chainOn.value = false;
+		// (item 73's audition: every pattern the song's pedals and mix first, so the sound dice set
+		// the song's)
+		if (PART_SOUNDS_AUDITION.kind) clearOwnSounds(projectState);
 		const flavor = loadedRecipes()?.rollFlavor(songStyle.value);
 		if (flavor) {
 			styleFlavor.value = flavor.id;
@@ -4305,6 +4370,9 @@ const phoneCtx = reactive({
 		else if (bassChosen.value) auditionBass(bassLane.pitches[i]);
 		else if (!synthInstrument.value?.muted) auditionPad(i, synthInstrument.value?.pitches?.[i]);
 	},
+	// Item 73's mockups (phone mode's FX page): A a ribbon in the machine switch's place, B a label there
+	own73: phone73, ownPedals: ownPedalsNow, showingName, ownStyle: computed(() => slotColour(currentSlot.value)),
+	setOwnPedals: (on: boolean) => setOwnPart('pedals', on),
 });
 // PHONE END
 
@@ -6648,4 +6716,66 @@ useAudioRest(audioCtx, {
 	fill: currentColor;
 }
 
+
+/* Item 73's mockups */
+.own-rib {
+	display: flex;
+	width: 96px;
+	margin-right: 6px;
+}
+.own-rib .pt-seg-btn {
+	flex: 1 1 0;
+	font-size: 0.66rem;
+}
+.own-slot.is-active {
+	color: var(--slot);
+	--hw-led: var(--slot);
+}
+.own-pill {
+	margin-right: 6px;
+	--hw-led: var(--slot);
+}
+.own-tag {
+	align-self: center;
+	margin-right: 6px;
+	padding: 1px 7px;
+	border-radius: 4px;
+	font-size: 0.66rem;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: #14101c;
+	background: var(--slot);
+}
+.own-pv {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 14px;
+	display: flex;
+	justify-content: center;
+	pointer-events: none;
+}
+.own-pv > * {
+	pointer-events: auto;
+}
+:global(.pl-fxframe:has(> .own-pv)) {
+	position: relative;
+}
+.own-rib-pv {
+	width: 300px;
+	margin: 0;
+}
+.own-rib-pv .pt-seg-btn {
+	font-size: 0.9rem;
+	min-height: 36px;
+}
+.own-key {
+	min-width: 140px;
+	min-height: 36px;
+	font-size: 0.9rem;
+	--hw-led: var(--slot);
+}
+.own-key.hw-down {
+	color: var(--slot);
+}
 </style>
