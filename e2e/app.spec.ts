@@ -14046,7 +14046,7 @@ test('item 71: the Simple view key and the way back; the Simple view\'s FX page,
 const simpleTempo = (page: Page) => page.locator('.pv-transport').getByRole('group', { name: 'Tempo' });
 
 test('item 72: the ☰ menu a home screen of coloured icons, its ✕ where the ☰ was, at most 1100 px wide', async ({ page }) => {
-	await page.setViewportSize({ width: 1366, height: 1024 });
+	await page.setViewportSize({ width: 1080, height: 740 });
 	await toSimpleView(page);
 	const burger = (await page.getByRole('button', { name: 'Menu', exact: true }).boundingBox())!;
 	await page.getByRole('button', { name: 'Menu', exact: true }).click();
@@ -14070,10 +14070,12 @@ test('item 72: the ☰ menu a home screen of coloured icons, its ✕ where the �
 	const tile = (await menu.getByRole('button', { name: 'New', exact: true }).boundingBox())!;
 	const icon = (await icons.first().boundingBox())!;
 	expect(icon.y).toBeLessThan(tile.y + tile.height / 2);
-	// At most 1100 px wide, in the middle
+	// Wider than that, at most 1100 px wide, in the middle, its ✕ at its left
+	await page.setViewportSize({ width: 1366, height: 1024 });
 	const box = (await menu.locator('.pc-pm').boundingBox())!;
 	expect(box.width).toBeLessThanOrEqual(1100);
 	expect(Math.abs(box.x + box.width / 2 - 683)).toBeLessThan(2);
+	expect(Math.abs((await menu.getByRole('button', { name: 'Close menu' }).boundingBox())!.x - box.x)).toBeLessThan(2);
 	// Its ✕ closes it
 	await menu.getByRole('button', { name: 'Close menu' }).click();
 	await expect(menu).toBeHidden();
@@ -14168,7 +14170,8 @@ test('item 72: Drift\'s Sound page side by side, without Tone and Level; its Sim
 	// The Full view keeps them all
 	await toFullView(page);
 	await page.getByRole('button', { name: 'Show Drift' }).click();
-	await expect(page.locator('.ds-grid').getByRole('slider', { name: 'Filter', exact: true }).first()).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Drift Sound' }).getByRole('slider', { name: 'Drift filter' })).toBeVisible();
+	await expect(page.getByRole('slider', { name: 'Drift level' })).toBeVisible();
 });
 
 test('item 72: the LFO\'s page says what it moves and shows it moving', async ({ page }) => {

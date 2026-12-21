@@ -42,7 +42,8 @@ files.
     audio orange, Export file violet, Import file teal, Full view slate, Reset… red, its name in
     red too), 150 px rows (120 under 700 px tall, the icons 60 px then). In all three: its ✕
     where the ☰ was (top left), the name box and Save 44 px tall, the whole at most 1100 px wide
-    in the middle of the screen, Open's list a well. Phone mode's menu is as it was.
+    in the middle of the screen (wider than about 1130 px, its ✕ at the column's left, in from
+    the ☰), Open's list a well. Phone mode's menu is as it was.
   - **No level strip over Sound** (2A, note 8: "wider for Drums than Synth"; B was a slim one in
     the machine's colour, C the strip and the steppers in one box): the machine's card on the
     left has the same LED and slider, so the Pads page's column is the steppers, Edit, the waves
