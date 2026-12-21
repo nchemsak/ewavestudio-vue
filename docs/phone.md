@@ -122,6 +122,11 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
       treadle), the lo-fi stomp box with its reels or record in a window. At most 150 px wide,
       centred (PR 72: the grid stretched them to 262 px). Until PR 106 the pedals of before
       PR 99, but for the name.
+      Since item 73, **SONG | JUST B** in the top bar on this page, in the instrument switch's
+      place (the instrument changes nothing here; the switch stays under it, hidden, so the bar
+      keeps its size): the pedals and the levels the whole song's, or the pattern showing's
+      own, lit in its colour (way A of two mockups; docs/effects.md, "A pattern's own pedals
+      and mix"). The rest of it (the rail's tag, the dots on the keys) stays off the phone.
     - **Key**: the Melody Maker, `compact` (see "Melody Maker"): the keyboard, Scale and the
       maker's settings beside the screen and Generate. It scrolled at 568 × 320 before PR 106.
     Their knobs don't take MIDI learn's links: `PhoneLayout` provides

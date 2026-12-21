@@ -470,7 +470,8 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
     `style/beach`, `style/game` (Boss battle), `style/underwater` (not Any; since item 76: until
     then `style/house`, `style/techno`, `style/trance` and `style/pop` too)
   - `song/slot` (a pattern switched), `song/copy`, `song/evolve` (Copy pressed twice, PR 180),
-    `song/chain`, `song/chop_mark` (a chain cell marked for Chop, item 75), `song/sheet` (the
+    `song/chain`, `song/chop_mark` (a chain cell marked for Chop, item 75), `song/own` (a
+    pattern's own pedals and mix turned on, JUST B, item 73), `song/sheet` (the
     Simple view's Song sheet opened, item 62)
   - `export/opened` (the dialog), `export/mix`, `export/stems`, `export/midi`,
     `export/one_shot`, `export/song` (the whole chain), `export/take` (Record a take)

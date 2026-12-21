@@ -1,4 +1,6 @@
-# Item 73's audition and mockups, the steps in order (each script says more). DIR is a working
+# Item 73's audition and mockups, the steps in order (each script says more). The app's switches
+# they use (?roll73, ?mock73, ?simple73, ?phone73, &demo73) are in commit 326cd32, not after it:
+# check it out to run them again. DIR is a working
 # folder outside the repo; the app built and served first: npm run build && npx vite preview --port 4190
 # 1. The songs, seeded, rolled three ways (the same songs; only their parts' own pedals and mix differ):
 #    IDS="synthwave-outrun@1:intro beach-dub@1:intro lofi-lofi@1:intro underwater-lagoon@1:intro

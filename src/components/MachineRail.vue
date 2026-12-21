@@ -35,13 +35,9 @@
         <!-- A click on a row (its name or its steps) picks the machine the pads and the Sound section show -->
         <div class="mr-rows" role="list">
             <div class="mr-heads" aria-hidden="true"><span></span><span></span><span></span><span>Level</span><span>Pedals</span><span></span><span></span><span>Steps</span></div>
-            <!-- Item 73's mockups: A, the mix's own switch (Song | B) over the steps; B and C, a tag
-                 while the pattern showing has its own mix -->
-            <div v-if="mock73 === 'a'" class="pt-seg pt-seg-sm mr-own-rib" role="group" aria-label="This mix plays in">
-                <button type="button" class="pt-seg-btn hw-led-left" :class="{ 'is-active': !ownMix }" @click="emit('own-mix', false)">Song</button>
-                <button type="button" class="pt-seg-btn hw-led-left mr-own-slot" :class="{ 'is-active': ownMix }" :style="slotColour(currentSlot)" @click="emit('own-mix', true)">{{ slots[currentSlot]?.name }}</button>
-            </div>
-            <span v-else-if="(mock73 === 'b' || mock73 === 'c') && ownMix" class="mr-own-tag" :style="slotColour(currentSlot)">{{ slots[currentSlot]?.name }} only</span>
+            <!-- A pattern's own mix (item 73, look B of three mockups): while the pattern showing has
+                 its own (the Effects card's JUST B), a tag over the steps says so, in its colour -->
+            <span v-if="ownMix" class="mr-own-tag" :style="slotColour(currentSlot)">{{ slots[currentSlot]?.name }} only</span>
             <div v-for="m in rows" :key="m.id" class="mr-row" :data-machine="m.id" :class="{ 'is-chosen': m.id === chosen, 'is-soloed-out': m.soloedOut }" role="listitem"
                 @click="onRowClick(m.id, $event)">
                 <button type="button" class="mr-led" :class="{ lit: !m.muted }" role="switch" :aria-checked="!m.muted"
@@ -149,11 +145,8 @@
                     :title="`Roll ${s.name} again: ${slotPlace} (Ctrl+Z goes back)`"
                     @mouseenter="dieHover = true" @mouseleave="dieHover = false" @focus="dieHover = true" @blur="dieHover = false"
                     @click="rollSlot"><DiceFace :size="15" :rolls="slotRolls" :start="3" /></button>
-                <!-- Item 73's mockups: a pattern with its own pedals and mix is marked (A, B); C, a lamp
-                     under each key turns them on -->
-                <i v-if="mock73 && mock73 !== 'c' && ownMarks?.[i]" class="mr-own-mark" aria-hidden="true"></i>
-                <button v-if="mock73 === 'c'" type="button" class="mr-own-lamp" :class="{ on: !!ownMarks?.[i] }" :aria-pressed="ownMarks?.[i] ? 'true' : 'false'"
-                    :aria-label="`Pattern ${s.name}'s own pedals and mix`" :title="`${s.name}'s own pedals and mix`" @click="emit('own-slot', i)"></button>
+                <!-- A pattern with its own pedals and mix (item 73): a dot in its colour -->
+                <i v-if="ownMarks?.[i]" class="mr-own-mark" aria-hidden="true"></i>
             </span>
             <!-- Copy; pressed again while down it reads Evolve (item 63): the slot clicked gets a
                  variation; a third press puts it back up. As wide as Evolve always -->
@@ -241,8 +234,7 @@ const props = defineProps<{
     queuedSlot: number | null;  // waiting for the bar
     copyArmed: boolean;
     copyEvolve: boolean; // Copy pressed again: Evolve (item 63)
-    mock73?: string;      // item 73's mockups
-    ownMarks?: boolean[]; // each pattern: its own pedals and mix
+    ownMarks?: boolean[]; // each pattern: has it pedals and a mix of its own (item 73)
     ownMix?: boolean;     // the pattern showing has its own mix
     chain: (number | null)[];   // the chain's cells (PR 110), 16 since item 53
     repeats: number[];          // each cell ×1, ×2, ×4 or ×8 (item 53)
@@ -271,8 +263,6 @@ const emit = defineEmits<{
     (e: 'toggle-solo', id: string): void;
     (e: 'song'): void;
     (e: 'roll-slot'): void;
-    (e: 'own-mix', on: boolean): void;
-    (e: 'own-slot', index: number): void;
 }>();
 
 // The song's length in bars (each filled cell's ×N), under Chain
@@ -1150,33 +1140,9 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     }
 }
 
-/* Item 73's mockups */
+/* A pattern's own pedals and mix (item 73): the tag over the steps, the dot on a key */
 .mr-rows {
     position: relative;
-}
-.mr-own-rib {
-    position: absolute;
-    top: -1px;
-    right: 2px;
-    display: flex;
-    width: 104px;
-    height: 20px;
-    padding: 1px;
-    gap: 2px;
-    z-index: 1;
-}
-.mr-own-rib.pt-seg.pt-seg-sm .pt-seg-btn {
-    flex: 1 1 0;
-    height: 18px;
-    min-height: 0;
-    padding: 0 4px;
-    font-size: 0.6rem;
-    line-height: 1;
-}
-.mr-own-slot.is-active,
-.own-slot.is-active {
-    color: var(--slot);
-    --hw-led: var(--slot);
 }
 .mr-own-tag {
     position: absolute;
@@ -1189,6 +1155,7 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     text-transform: uppercase;
     color: #14101c;
     background: var(--slot);
+    pointer-events: none;
 }
 .mr-own-mark {
     position: absolute;
@@ -1200,21 +1167,5 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     background: var(--slot);
     box-shadow: 0 0 5px var(--slot), 0 0 0 1px #0008;
     pointer-events: none;
-}
-.mr-own-lamp {
-    position: absolute;
-    left: 15%;
-    right: 15%;
-    bottom: -9px;
-    height: 6px;
-    padding: 0;
-    border: 1px solid #0006;
-    border-radius: 3px;
-    background: #2a2533;
-    cursor: pointer;
-}
-.mr-own-lamp.on {
-    background: var(--slot);
-    box-shadow: 0 0 6px var(--slot);
 }
 </style>

@@ -217,6 +217,8 @@ src/audio/
 src/stores/projectStore.ts  Pinia store: current projectId, name, data snapshot
 src/lib/project/snapshot.ts  Settings ↔ project snapshot, and factory defaults (see "Saving")
 src/lib/project/history.ts   Undo/redo history of snapshots (pure; see "Undo / redo")
+src/lib/project/ownSoundState.ts  A pattern's own pedals and mix in the settings: on and off, a
+                         slot switch swapping them, the song's kept aside (item 73)
 src/lib/project/testState.ts  Settings for unit tests (not used by the app)
 src/lib/presets/         Built-in sounds: library.ts (the sounds), presets.ts (applying one,
                          and matching the sound to one), random.ts (the dice's random sound);
@@ -236,6 +238,8 @@ src/lib/machines/drums.ts  The Drums machine: its slots, kept sounds, rows, savi
 src/lib/machines/drumPresets.ts  The Drums machine's kits and patterns, and their dice
 src/lib/machines/drumColours.ts  Each drum sound's colour on the pads' scale
 src/lib/machines/mix.ts  FX and Solo per machine: which machines are heard, which play dry
+src/lib/machines/ownSound.ts  A pattern's own pedals and mix: the types, a saved one read,
+                         `pedalsKey()` (item 73)
 src/lib/machines/drift.ts  The Drift machine: its settings (reactive), saving, a plate toggled
 src/lib/machines/driftPresets.ts  The Drift machine's sounds and progressions, and their dice
 src/lib/driftView.ts     What the Drift machine's swarm screen draws (and its fades' ruler, item
@@ -259,6 +263,8 @@ src/lib/patterns/song.ts  The Song dice: a roll (a form, a chord and an energy p
                          from A, the intro in E and F (item 70), Drift's bars A–F and each
                          slot's Pulse
                          (pure; see "The Song dice")
+src/lib/patterns/partSounds.ts  Roll a song's intro, breakdown and build with pedals and a mix
+                         of their own, or not, rolled (item 73)
 src/lib/patterns/parts.ts  Parts that differ (item 63): the Synth's variations, the Bass's lines,
                          the Drums' grooves, and Evolve, Copy pressed twice (pure; see "The Song
                          dice", "Patterns A–F")
@@ -348,6 +354,8 @@ scripts/audition-styles/  Item 64's audition page (the styles' flavours): songs 
 scripts/audition-chop/   Item 65's audition page (Chop): the app's renders through the picks, the page
 scripts/audition-snare-master/  Item 68's audition page (the Crack, Snap, the master switch): songs
                          rolled in the app, rendered by it through the picks, the page
+scripts/audition-own-sound/  Item 73's audition page (rolled songs' intros, breakdowns and
+                         builds, none, light and bold) and its mockups' photos (run.sh: the steps)
 .github/workflows/deploy-studio2.yml  Builds `main` and uploads it to /studio2/ (see Deploy)
 .github/workflows/checks.yml  Type check, unit tests and browser tests (every PR, every deploy)
 src/**/*.test.ts         Unit tests (Vitest; vitest.config.js)

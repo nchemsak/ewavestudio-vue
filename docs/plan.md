@@ -113,7 +113,8 @@ Maybe (the maintainer's answer in the review, or earlier; ask before starting on
 - **Tilt and shake** on the phone: tilt to sweep Tone, shake to roll the dice.
 - **From the quantum brainstorm (after PR 143):** sound moves per pattern for the Song dice (a
   pattern turning PHONE on, sweeping a knob: a new kind of setting, in both engines and saving;
-  item 73, the pedals and the mix per pattern, if time, would be its first part);
+  item 73, the pedals and the mix per pattern, PR 196, was its first part: a pattern's own
+  settings, switched at the bar; a knob swept within a pattern is the rest);
   chance on the Synth's and Bass's steps; a gravity groove (the bar as a rubber-sheet grid,
   masses making nearby steps late; swing one case of it); Orbital (a pattern maker from
   hydrogen's orbitals, a cloud of dots measured into 16 pads); a Universe view (a full-screen
@@ -232,6 +233,16 @@ marks, and the master switch. A rolled song still plays all of them. **The Simpl
 songs with a brush** (B of three ways: tapping a cell through A … F, as the Full view's, and
 adding to the end with a ⌫ were the others); the Song dice, Copy and Evolve and the Chop marks
 stay the Full view's there too.
+
+Decided in item 73 (a pattern's own pedals and mix; the maintainer's picks "Look Full view: B;
+Look Simple view: B; Look Phone: A; Sound Intros: Light; Sound Breakdowns: Light; Sound Builds:
+Light", and Bold's intro too, "a large variety of outcomes when rolling the dice"): **one switch
+for the pedals and the mix together** (JUST B; A's separate ribbons for each weren't picked).
+**Bold breakdowns and builds are out** (the overdrive in a build, a breakdown's echoes and
+bigger reverb: "sections that were suddenly disproportionately louder"); a rolled song's
+parts are none or light, an intro bold too. **Not per pattern**: Chop, MASTER, the tempo, the
+key, Mute and Solo, and the instruments' sounds (turned down, item 45). On the phone, only the
+FX page's SONG | JUST B (the rail's tag and the keys' dots aren't there).
 
 ## On hold
 

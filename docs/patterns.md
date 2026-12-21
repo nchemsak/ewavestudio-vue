@@ -519,6 +519,33 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   steppers' dice in sight (the machine shown's Sound and Pattern), the rail's Song dice and, in
   the Play view, the Pads page's two; `DiceFace`'s `song` (see "The die"). Counted as `dice/roll_a_song` alone (see "Analytics"): the nine dice's own
   counts aren't sent (`track` false), so a roll of the whole song isn't counted as nine.
+- **Roll a song's own pedals** (item 73, `src/lib/patterns/partSounds.ts`): every pattern plays
+  the song's pedals and mix first (so the sound dice set the song's); then the Song dice (on its
+  own too) gives the song's **intro, breakdown and build a sound of their own, or not**, worked
+  out from the song's: an intro **none** (30 %), **light** (40 %: as from an old tape or a
+  record, the tape or vinyl lo-fi on, or older where it's on already, the drums a little
+  softer) or **bold** (30 %: as from a radio, PHONE on, every instrument through the pedals); a
+  breakdown none or light (65 %: a bigger room, the reverb wetter and longer, Drift and the Synth
+  further into it); a build none or light (60 %: echoes, a 16th or an 8th, some ping-pong).
+  The amounts are rolled too (age, wobble, how much wetter, how long), the same in every slot of
+  a part (E and F, C and D), so two songs seldom sound their parts alike (the maintainer: "make
+  sure there are a large variety of outcomes when rolling the dice"). The main pattern keeps
+  its own, if it had one; the pattern die leaves them.
+  - **Picked by ear** (an audition page of the app's own renders, `scripts/audition-own-sound/`:
+    none, light and bold for intros, breakdowns and builds in eight songs): the maintainer
+    picked Light for all three and asked for Bold's intro too, with none among them. **Bold
+    breakdowns and builds were dropped**: their sections were "suddenly disproportionately
+    louder" (the overdrive in the build, +5 to +10 LU measured; the breakdown's delay and wetter
+    reverb). **The levels kept even**: each part measured against the same song without its
+    own (LUFS of each section, `ffmpeg`'s ebur128): a breakdown's wetter reverb was +1 to
+    +1.2 LU, so its instruments play a little softer (by a third of what the reverb's MIX went
+    up); a bold intro on an intro of only drums and bass was −5 to −16 LU (a telephone's band
+    leaves little of them), so **bold only where the Synth or Drift plays in the intro**
+    (`introCarries()`), else light, and plays its instruments a little softer (×0.85); the
+    build's echoes were within 1.3 LU. Measured again on ten songs rolled with the dice (the
+    exports with and without their parts' own, `patterns.own` taken out): every part within
+    1.4 LU of the song's (breakdowns +0.0 to +0.9, builds −1.1 to +0.1, light intros −0.4 to
+    −0.1, a bold one −1.4), the other parts the same to 0.0 LU.
 - In phone mode since item 62: the top bar's on the Pads page (docs/phone.md, "Songs on a
   phone"). Browser test: every machine's
   cells and bars after a roll, the dice tumbling with it (item 59), the slots and the chain, "Rolled" in all eight steppers, the

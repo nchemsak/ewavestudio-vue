@@ -1,7 +1,8 @@
 # The pedals
 
 The delay, overdrive, reverb and lo-fi pedals: their switches (CRUSH, PING PONG, REV, PHONE),
-the lo-fi pedal in full, and the delay's time; and Chop, the fifth pedal, in the rail (item 65). Moved here from CLAUDE.md word for word (PR 164,
+the lo-fi pedal in full, and the delay's time; Chop, the fifth pedal, in the rail (item 65); and a
+pattern's own pedals and mix (item 73). Moved here from CLAUDE.md word for word (PR 164,
 the plan's item 47; only a note's pointer to text now in another file was changed). Read it
 before changing a pedal, and update it in the same PR. CLAUDE.md ("These notes, and docs/")
 lists the other files. MASTER, in the Effects card's header, isn't a pedal: it's on the whole
@@ -375,3 +376,50 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
   B stopping bars 3 and 4, not 2), only B marked, a stop every bar in the single A cell alone,
   the stems adding up, and live, a tape stop's curve on bars 3 and 4, then on 4 alone with B
   marked).
+
+## A pattern's own pedals and mix
+- **A pattern can have pedals and a mix of its own** (the plan's item 73, the maintainer's 12
+  and 13b after PR 182): the four pedals (on or off, and every setting of each) and the rail's
+  mixer (each instrument's Level, Pedals and FX), **opt-in**: a pattern plays the song's until
+  it's given its own. The first part of the Maybe "sound moves per pattern"; **never the
+  instruments' sounds** (a sound per pattern was turned down, docs/plan.md, item 45). Chop,
+  MASTER, the tempo and the key stay the song's.
+- **The switch** (look B of three mockups; the maintainer: "Look Full view: B; Look Simple view:
+  B; Look Phone: A"): **JUST B** (the pattern showing's letter), a PillSwitch in the Effects
+  card's header beside MASTER, in the pattern's colour, for the pedals and the mix together.
+  On, the pattern starts with the song's as they are, so nothing changes until a knob is
+  turned; off, it plays the song's again and its own are gone (one undo step each way). While
+  the pattern showing has its own, a tag **B ONLY** over the rail's mixer (by STEPS) says so;
+  a pattern key with its own has **a dot** of its colour at its top-left corner. The Simple
+  view: a **Just B** key under the lo-fi deck on the FX page, lit in the pattern's colour.
+  Phone mode: on the FX page, **SONG | JUST B** in the instrument switch's place (the instrument
+  changes nothing there), the switch hidden under it so the bar keeps its size. Counted
+  `song/own` when turned on. The other mockups: A, a ribbon (Song | B) on the Effects card and
+  another over the mixer, one each; C, a lamp under each pattern key. Their code is in commit
+  326cd32 (no PR).
+- **The settings are the pattern showing's**, as the lanes are: the pedal and mixer refs hold
+  what the pattern showing plays, and a slot switch swaps them (`swapOwnSound()`), the song's
+  kept aside (`patterns.songSound`) while a pattern with its own shows. `patterns.own` holds
+  one entry a slot (null: the song's). In `src/lib/project/ownSoundState.ts` (`setOwn`,
+  `swapOwnSound`, `copyOwnSound`, `putOwnSound`, `clearOwnSounds`, `patternSound`) and
+  `src/lib/machines/ownSound.ts` (the types, reading a saved one, `pedalsKey`). Copy and Evolve
+  give the pattern copied to its own too (or the song's), so it sounds the same.
+- **A sound preset or a sound die** changes the pattern showing's pedals: its own while it has
+  them, else the song's (`showingPedals()`). Roll a song first gives every pattern the song's
+  again, so its dice set the song's (docs/patterns.md, "Roll a song's own pedals").
+- **Saved** as the snapshot's `patterns.own`, only when a pattern has its own, each pedal group
+  and the mix as the snapshot's `fx` and mixer save them; the snapshot's `fx` and mix fields are
+  always the song's, whichever pattern shows (`songMixIntoSnapshot()`). A project from before
+  has none: every pattern the song's. A field missing from a pattern's own plays as the song's.
+  Share links carry it.
+- **At the bar line, in both engines, the tails ringing on**: a pattern's own starts on its
+  first bar's line, and what was ringing goes on as it was (the echoes, the reverb's tail), so
+  a breakdown's long reverb rings into the drop. **The export** builds one pedalboard per set of
+  pedals the bars play (`pedalsKey()`), each bar's sound into its own board, the machines' gains
+  following the bars (a 2 ms ramp before each line); `barSounds` on the export's state. The
+  stems still add up. **Live**, see docs/engine.md, "Changes at the bar line".
+- **Turned by hand while playing**, a pedal does what it always did: off cuts its echoes or
+  its tail at once, a decay turned is heard as soon as the knob rests.
+- Tests: `ownSoundState.test.ts` (setting, swapping, saving, old projects), `partSounds.test.ts`;
+  the browser tests "item 73: …" (the switch in all three views, the export's tails and stems,
+  the live bar line).

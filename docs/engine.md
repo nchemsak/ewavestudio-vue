@@ -64,6 +64,28 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   (`viewTap`, PR 108, so the drive's DC offset doesn't show): `analyser` (2048 points) for the
   rail's scope and spectrogram and phone mode's tiny scope, and `fineAnalyser` (8192 points,
   about 6 Hz a bin) for the spectrum behind the Filter card (and the tuner until PR 125).
+- **Changes at the bar line** (item 73, a pattern's own pedals and mix: docs/effects.md). The
+  scheduler switches the lanes to the next pattern in `onBarStart`, about 100 ms before its bar
+  sounds; the pedal and mix watchers run straight after. While they do, `barChange` holds the
+  bar's time (set before `onBarStart`, cleared by a microtask after it), and `when()` gives it
+  in place of `currentTime`: every gain, filter and curve the watchers set (the delay, the
+  overdrive and its CRUSH, the reverb and REV, the lo-fi pedal and PHONE, each machine's Level,
+  Pedals and FX, Drift's sends) changes on the line, not 100 ms early (`atTime()` for what isn't
+  an AudioParam: the drive's curve). A knob turned changes at once, as ever.
+  - **The delay's lines**: the echoes go round a line (a mono loop and a ping-pong pair, each
+    fed by a send at MIX, the echoes coming back at full; the dry path shared, at 1 − MIX). A
+    bar line whose pattern has a delay of another shape (time, feedback or tone) feeds a fresh
+    line from the bar, and the old one's echoes finish as they were; a bar line that turns the
+    delay off shuts the sends only. Up to three lines, the quietest reused. Off with the switch
+    cuts the line's echoes, as before.
+  - **The reverb's chains**: the plain reverb is a send (MIX) → a convolver → a return, per
+    decay. A decay turned (120 ms after the knob rests) or a bar line with another opens a new
+    chain with that decay's impulse response (the last six kept, `irFor()`), and shuts the old
+    one's send, so its tail rings on; it's let go once the tail has died. Off at a bar line
+    shuts the send; off with the switch cuts the tail, as before. Until item 73 a decay change
+    crossfaded the whole reverb's output over 250 ms, cutting what was ringing.
+  - A browser test checks the bar line (B's own delay opens on B's line, set ahead of it, shuts
+    on the next A's) and that B's echoes are heard in the next A.
 - Scheduler: `schedule()` runs every 25 ms, driven by a ticker in a small Web Worker
   (`src/audio/ticker.ts`), so playback keeps going in background tabs; it falls back to
   `setInterval` if a worker can't be created. Each run schedules the steps that start within

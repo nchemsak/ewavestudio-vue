@@ -111,9 +111,8 @@ export function createCrusher(ctx: BaseAudioContext, amount: number): AudioWorkl
 	}
 }
 
-export function setCrusher(node: AudioWorkletNode, ctx: BaseAudioContext, amount: number) {
+export function setCrusher(node: AudioWorkletNode, ctx: BaseAudioContext, amount: number, t = ctx.currentTime) {
 	const { bits, hold } = crushSettings(amount, ctx.sampleRate);
-	const t = ctx.currentTime;
 	(node.parameters as any).get('bits').setValueAtTime(bits, t);
 	(node.parameters as any).get('hold').setValueAtTime(hold, t);
 }

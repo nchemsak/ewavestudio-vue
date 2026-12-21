@@ -57,7 +57,7 @@ They moved there word for word in PR 164; nothing was dropped.
 | docs/deploy.md | Deploy (automatic, to /studio2/); Install as an app (PWA); Testing a PR | the workflows, the service worker, the manifest |
 | docs/engine.md | Audio engine (live), in `src/audio/liveEngine.ts`; The master switch | `src/audio/`, a note, the LFO, the limiter, the export engine |
 | docs/synth.md | The shape cards; The pads (PR 127, the plan's item 9); The Synth's rows (Accent, Slide, Noise); Pad settings (the ⋮ popover); The Noise card's pad buttons; Sample a sound; LFO visualizer; Pad and spectrogram colours | the Synth's cards, pads and rows |
-| docs/effects.md | Effect switches; The tape pedal (named lo-fi since PR 99); Delay time; Chop | a pedal, Chop |
+| docs/effects.md | Effect switches; The tape pedal (named lo-fi since PR 99); Delay time; Chop; A pattern's own pedals and mix | a pedal, Chop, a pattern's own pedals and mix |
 | docs/rail.md | The views (the big screen, spread around); The machine rail; The rail's mixer; Play and REC, Record a take | the rail, its views, the mixer, Play, REC |
 | docs/bass.md | The Bass machine | Bass |
 | docs/drums.md | The Drums machine; Drum variations; Snap | Drums, the kit |
@@ -482,16 +482,14 @@ various options that the full desktop version has … Don't overload with option
 simple and as musical and as fun as possible"; picks 1B 2B 3 yes: Roll a song in phone mode's top
 bar, A–F and a Song key on its Pads page, the Pattern stepper in Edit, nothing else of the song
 on the phone; the Simple view's Song key and a Song sheet that builds with a brush; the export
-engine and its dialog split off the main chunk first: docs/plan.md, "Decided in item 62").
+engine and its dialog split off the main chunk first: docs/plan.md, "Decided in item 62"). Item
+73 was PR 196 (a pattern's own pedals and mix, picked from mockups and by ear: JUST B on the
+Effects card, the Simple view's key, the phone's SONG | JUST B; switched at the bar in both
+engines, the tails ringing on; Roll a song's intros none, light or bold, its breakdowns and
+builds none or light, the levels even: docs/plan.md, "Decided in item 73").
 
 Next, in this order:
 
-73. **Pedals and the mix per pattern, if time; else v3** (12, 13b): a pattern can have pedals
-    (on or off, and their settings) and a mix (Level, Pedals, FX) of its own, opt-in (the song's
-    otherwise), switched at the bar in both engines with the tails carrying on, saved per slot,
-    and used by Roll a song's intros and breakdowns. The first part of the Maybe "sound moves per
-    pattern"; never the instruments' sounds (turned down: docs/plan.md, item 45). The Simple
-    view edits the pattern showing; the phone only if it stays simple (item 62's direction).
 57. **A quick tour, if time**: five steps (Play, roll a song, a pad, a sound, export), lighting
     one control at a time, built on the Generate hint. The ten lessons come in v3 (they need the
     final layout, and a kids edition would rewrite them).
