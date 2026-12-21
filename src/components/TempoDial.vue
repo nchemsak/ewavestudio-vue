@@ -4,7 +4,7 @@
      needle shows the tempo. Tap is the Full view's TAP (four taps on the beat). PhoneLayout puts a
      scrim under it, as under its other sheets. -->
 <template>
-    <div class="tempo-dial" role="dialog" aria-label="Tempo" @keydown.esc.stop="emit('close')">
+    <div class="tempo-dial" role="dialog" aria-label="Tempo">
         <div class="td-head">
             <span class="td-cap">Tempo</span>
             <b class="td-now">{{ tempo }} BPM</b>
@@ -33,7 +33,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, onBeforeUnmount } from 'vue';
 import { COMMON_TEMPOS, tempoName, dialPoint, dialTempo, DIAL_LO, DIAL_HI } from '../lib/tempoKeys';
 
 const props = defineProps<{ tempo: number; tapLabel: string; tapCount: number }>();
@@ -77,9 +77,19 @@ function turnEnd() {
     turning = null;
 }
 
-// The keyboard lands in the sheet
+// The keyboard lands in the sheet; Esc closes it wherever the focus is (a finger on the dial
+// leaves it on the page)
 const closeKey = ref<HTMLButtonElement | null>(null);
-onMounted(() => closeKey.value?.focus({ preventScroll: true }));
+const onKey = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    emit('close');
+};
+onMounted(() => {
+    closeKey.value?.focus({ preventScroll: true });
+    window.addEventListener('keydown', onKey);
+});
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 </script>
 
 <style scoped>
