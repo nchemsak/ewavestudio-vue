@@ -974,7 +974,7 @@ import { drumNote, midiNoteOf, midiToHz, notesInRange } from '../lib/export/midi
 import { exportNames, keyLabel, takeName } from '../lib/export/names';
 import { zipFiles } from '../lib/export/zip';
 import { PRESETS } from '../lib/presets/library';
-import { applyPreset, soundKey } from '../lib/presets/presets';
+import { applyPreset, songSoundKey, soundKey } from '../lib/presets/presets';
 import { randomPreset, MIXED_WAVES_CHANCE } from '../lib/presets/random';
 import { PATTERNS } from '../lib/patterns/library';
 import { applyPattern, patternKey } from '../lib/patterns/patterns';
@@ -3405,7 +3405,9 @@ const activePresetId = computed<string | null>(() => {
 	if (choosingPreset.value) return choosingPreset.value;
 	const key = soundKey(project.data);
 	if (!key) return null;
-	return PRESETS.find(p => presetKeys[p.id] === key)?.id ?? null;
+	// with the pedals of the pattern showing, or the song's (item 73: see songSoundKey)
+	const song = songSoundKey(project.data);
+	return PRESETS.find(p => presetKeys[p.id] === key || presetKeys[p.id] === song)?.id ?? null;
 });
 
 async function choosePreset(id: string, track = true) {
@@ -4065,7 +4067,9 @@ async function noteRolled(...which: string[]) {
 		else delete rolledKeys[w];
 	}
 }
-const isRolled = (which: string) => !!rolledKeys[which] && rolledKeys[which] === presetKeyNow(which);
+// (the Synth's with the pedals of the pattern showing or the song's, item 73: see songSoundKey)
+const isRolled = (which: string) => !!rolledKeys[which] && (rolledKeys[which] === presetKeyNow(which)
+	|| (which === 'sound:rhythm' && rolledKeys[which] === songSoundKey(project.data)));
 type PresetChoice = { id: string; label: string; description: string };
 function presetsOf(kind: 'sound' | 'pattern', m: string, presets: readonly PresetChoice[], active: string | null,
 	choose: (id: string) => unknown, roll: () => unknown) {

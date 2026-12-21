@@ -406,7 +406,12 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
   give the pattern copied to its own too (or the song's), so it sounds the same.
 - **A sound preset or a sound die** changes the pattern showing's pedals: its own while it has
   them, else the song's (`showingPedals()`). Roll a song first gives every pattern the song's
-  again, so its dice set the song's (docs/patterns.md, "Roll a song's own pedals").
+  again, so its dice set the song's (docs/patterns.md, "Roll a song's own pedals"). **The
+  Synth's stepper names the sound** (a preset, or "Rolled") when it matches with the pedals of
+  the pattern showing **or the song's** (`songSoundKey()`): a sound picked or rolled for the
+  song stays named while a pattern with pedals of its own shows. Until the PR's last fix it
+  went to "—" whenever a rolled song played its intro (E showing, with its own tape), so the
+  name flickered as the song went round (the item 50 test caught it in one roll in three).
 - **Saved** as the snapshot's `patterns.own`, only when a pattern has its own, each pedal group
   and the mix as the snapshot's `fx` and mixer save them; the snapshot's `fx` and mix fields are
   always the song's, whichever pattern shows (`songMixIntoSnapshot()`). A project from before

@@ -14537,6 +14537,33 @@ test('item 73: JUST B on the Effects card (counted): B\'s own pedals and mix, a 
 	await expect(just('A')).toHaveAttribute('aria-checked', 'false');
 });
 
+// The Synth's sound named with the pedals of the pattern showing or the song's: a preset picked
+// for the song stays named while a pattern with its own shows (a rolled song's intro playing
+// made "Rolled" a "—")
+test('item 73: a Synth sound picked for the song stays named while a pattern with pedals of its own shows', async ({ page }) => {
+	const box = soundsBox(page);
+	const name = (await listed(box))[1];
+	await pick(box, name);
+	await expect(shown(box)).toHaveText(name);
+	await page.waitForTimeout(SETTLED);
+	await page.getByRole('button', { name: 'Pattern B' }).click();
+	await page.locator('#effects-panel .pt-subheader').getByRole('switch', { name: 'Just pattern B', exact: true }).click();
+	await expect(page.locator('.mr-own-tag')).toHaveText('B only');
+	// B's own reverb flipped, and settled into the project's copy (what the name is matched with)
+	const reverb = page.locator('.fx .reverb-pedal .footswitch');
+	const was = await reverb.getAttribute('aria-pressed');
+	await reverb.click();
+	await expect(reverb).not.toHaveAttribute('aria-pressed', was!);
+	await page.waitForTimeout(SETTLED);
+	await expect(shown(box)).toHaveText(name);
+	await page.getByRole('button', { name: 'Pattern A' }).click();
+	await page.waitForTimeout(SETTLED);
+	await expect(shown(box)).toHaveText(name);
+	// The song's pedals turned: no longer the preset
+	await page.locator('.fx .delay-pedal .footswitch').click();
+	await expect(shown(box)).toHaveText('—');
+});
+
 test('item 73: the Simple view\'s Just A key under the lo-fi deck, in A\'s colour', async ({ page }) => {
 	await page.setViewportSize({ width: 1180, height: 820 });
 	await toSimpleView(page);

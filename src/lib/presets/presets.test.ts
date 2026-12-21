@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyPreset, soundKey } from './presets';
+import { applyPreset, songSoundKey, soundKey } from './presets';
 import { PRESETS } from './library';
 import { randomPreset, OPEN_FROM_HZ, SWEEP_REF_HZ, SWEEP_SHARE } from './random';
 import { buildSnapshot, resetSoundToFactoryDefaults } from '../project/snapshot';
@@ -287,7 +287,23 @@ describe('sound keys', () => {
 		expect(soundKey(buildSnapshot(st))).not.toBe(unsynced);
 	});
 
+	it('take the pedals of the pattern showing, and the song\'s with songSoundKey (item 73)', () => {
+		const st = fresh();
+		applyPreset(st, PRESETS[0]);
+		const song = buildSnapshot(st);
+		expect(songSoundKey(song)).toBe(soundKey(song));
+		// A showing with pedals of its own: soundKey follows them, songSoundKey keeps the song's
+		const withOwn = JSON.parse(JSON.stringify(song));
+		withOwn.patterns.own = [{ pedals: { ...song.fx, reverb: { ...song.fx.reverb, enabled: true, mix: 0.5 } } }];
+		expect(soundKey(withOwn)).not.toBe(soundKey(song));
+		expect(songSoundKey(withOwn)).toBe(soundKey(song));
+		// Another pattern showing: both the song's
+		withOwn.patterns.current = 1;
+		expect(soundKey(withOwn)).toBe(soundKey(song));
+	});
+
 	it('are empty for an empty project', () => {
+		expect(songSoundKey({})).toBe('');
 		expect(soundKey({})).toBe('');
 		expect(soundKey(null)).toBe('');
 	});

@@ -105,4 +105,12 @@ export function soundKey(s: any): string {
 	});
 }
 
+/** soundKey with the song's pedals, whichever pattern shows (item 73). A sound is named, or
+ * "Rolled", when either key matches: one picked or rolled for the song stays named while a
+ * pattern with pedals of its own shows (a rolled song's intro playing), and one picked while
+ * such a pattern showed is named there */
+export function songSoundKey(s: any): string {
+	return s?.patterns ? soundKey({ ...s, patterns: { ...s.patterns, own: undefined } }) : soundKey(s);
+}
+
 // Matching END
