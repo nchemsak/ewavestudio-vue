@@ -52,11 +52,8 @@ the upgrades later too; ask before starting one):
     TypeScript 7 waits until `vue-tsc` supports it.
 
 Put off after PR 93 (the maintainer's call: back to them after some of the items in CLAUDE.md's "Next"):
-- **Patterns A–F and the chain on the phone** (the maintainer's call after PR 109: later; A–D
-  until item 70; item 62 now).
-  Phone mode plays and edits the slot showing, the chain plays while it's on, and its Export
-  audio has Play; the slots' caps, Copy and the chain's cells aren't on its pages. The saved
-  slots and chain need no change for it.
+- ~~Patterns A–F and the chain on the phone~~: done in item 62 (PR 195), as A–F, a Song key
+  and Roll a song, without building the chain (see "Decided in item 62").
 - **Show it** (put off after PR 96, the maintainer's call: wanted, but back to them once the
   features have settled; its signature, the tape pedal, was PR 90; the screen at rest, PR 94;
   Sample a sound, PR 95). **Planned now** (the December plan, in CLAUDE.md): the Simple view as the
@@ -167,8 +164,9 @@ climbs, once through a second reverb, an octave and a twelfth fed back), dropped
 Piccolo, Big and a Clap snare (the Crack was picked); Snap's crack of noise laid on a hit (its own
 attack louder was picked); a master that only turned the limiter's input up, and a gentler one
 (see "The master switch"). Their code is in git history (item 68's audition commit). **The master
-switch on the phone and in the Simple view** waits for those views' rounds (items 62 and 72):
-their FX pages are full with four pedals.
+switch on the phone and in the Simple view** waited for those views' rounds (items 62 and 72):
+their FX pages are full with four pedals, and item 62 left it off the phone (see "Decided in
+item 62"); it stays the Full view's.
 
 Not now (looked into after PR 37):
 - **A smart TV app with a phone as the controller.** Casting a tab already shows the app on a
@@ -222,6 +220,18 @@ was the name box's 15 px text (item 74). **IDM isn't merged with House, Techno a
 (23): its off-grid beats would make one roll in four undanceable; those three become one style,
 Club, and IDM becomes Glitch, with Hyperpop (item 76). **Trap & witch house stays as it is**
 (the maintainer: one of the best), not folded into Horror. Moods: still a Maybe ("Word seed").
+
+Decided in item 62 (the maintainer, starting it: "the phone view does NOT have to have all the
+various options that the full desktop version has … Don't overload with options, make it as
+simple and as musical and as fun as possible"; the picks "1B 2B 3 yes"): **the phone gets Roll a
+song, the patterns A–F and a Song key, on the Pads page, and nothing else of the song**. Left
+off the phone, not to be offered again as missing: building the chain (A's Song page and C's
+song strip, which could build, weren't picked), Copy and Evolve, the Song dice, the pattern die,
+Every on the pads (CLAUDE.md had it "coming with" item 62), Chop's controls and the chain's Chop
+marks, and the master switch. A rolled song still plays all of them. **The Simple view builds
+songs with a brush** (B of three ways: tapping a cell through A … F, as the Full view's, and
+adding to the end with a ⌫ were the others); the Song dice, Copy and Evolve and the Chop marks
+stay the Full view's there too.
 
 ## On hold
 

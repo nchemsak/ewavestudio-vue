@@ -813,7 +813,7 @@
 		<!-- The About panel (item 56): the top bar's "?" key, or the ☰ menu's About & help -->
 		<AboutPanel :open="aboutOpen" :compact="phoneActive" :phone="phoneMode" @close="aboutOpen = false" />
 		<!-- File → Export audio… (src/audio/export/exportFiles.ts makes the files) -->
-		<ExportDialog :open="exportOpen" :options="exportOptions" :notes="oneShotNotes" :bpm="tempo"
+		<ExportDialog v-if="exportUsed" :open="exportOpen" :options="exportOptions" :notes="oneShotNotes" :bpm="tempo"
 			:effectsOn="exportEffectsOn" :lfoBars="exportLfoBars" :chain="exportChain ? { text: exportChain.letters, bars: exportChain.bars } : null" :songMixOnly="playTablet" :slotName="SLOT_NAMES[currentSlot]" :bassOn="!!exportState.bass" :machinesOn="exportMachines" :driftBars="exportState.drift ? exportState.drift.length : 0" :motionBars="exportState.drift ? motionLoopBars(driftMotion(drift)) : 0" :bending="driveEnabled || tapeEnabled" :busy="isExporting" :progress="exportProgress" :simple="phoneActive"
 			@export="runExport" @close="exportOpen = false" />
 		<PadSettingsPopover :key="padSettings.name ? `${padSettings.name}-${padSettings.index}` : 'pad-popover'"
@@ -835,7 +835,7 @@
 
 <script setup lang="ts">
 // IMPORTS START
-import { ref, reactive, watch, onMounted, onBeforeUnmount, nextTick, computed, markRaw, shallowRef, provide } from 'vue';
+import { ref, reactive, watch, onMounted, onBeforeUnmount, nextTick, computed, markRaw, shallowRef, provide, defineAsyncComponent } from 'vue';
 import { SONG_ROLLS } from './diceRolls';
 import Knob from './Knob.vue';
 import PillSwitch from './PillSwitch.vue';
@@ -950,9 +950,8 @@ import { clampEvery, copyDrumRow, drumStepRepeats, fitEvery, hitPeaks, type Drum
 import type { DrumBrush } from './DrumPads.vue';
 import LevelMeter from './LevelMeter.vue';
 import DriftModPage from './DriftModPage.vue';
-import ExportDialog from './ExportDialog.vue';
 import ShareNotice from './ShareNotice.vue';
-import { buildExportFiles, renderHit, DEFAULT_EXPORT_OPTIONS, type ExportOptions } from '../audio/export/exportFiles';
+import { DEFAULT_EXPORT_OPTIONS, type ExportOptions } from '../audio/export/exportOptions';
 import { hitSeconds, formatLength, formatPeak, type HitPicture } from './hitView';
 import { peakOf } from '../lib/export/audio';
 import { drumNote, midiNoteOf, midiToHz, notesInRange } from '../lib/export/midi';
@@ -980,6 +979,11 @@ import {
 	lfoFmAmountAt, lfoFmAmountRange, lfoLevelAt, lfoLevelRange, type LfoView,
 } from '../lib/lfoVisual';
 import { lfoAlignBars, NOISE_STOPS, type NoiseKey } from '../audio/synthHelpers';
+
+// The export engine and the Export audio dialog are fetched when first used (item 62: the main
+// chunk had reached Vite's 800 kB, docs/checks.md); the Envelope card's hit fetches it at start
+const exportEngine = () => import('../audio/export/exportFiles');
+const ExportDialog = defineAsyncComponent(() => import('./ExportDialog.vue'));
 
 // IMPORTS END
 
@@ -1221,7 +1225,7 @@ async function keepAsDrum(k: number) {
 		// pedal (the drive stays: it's part of the hit's tone)
 		const state = dryState(exportState.value);
 		const hz = hitHz.value, wave = selectedWaveform.value;
-		const sound = hitToSound(await renderHit(state, hz, wave, hitSeconds(state, wave, hz)), state.sampleRate);
+		const sound = hitToSound(await (await exportEngine()).renderHit(state, hz, wave, hitSeconds(state, wave, hz)), state.sampleRate);
 		if (!sound) { showKeptNote('That sound is silent: nothing kept'); return; }
 		const kept = keepSound(drums, k, sound);
 		showKeptNote(`Kept as ${kept.name}, in Drums slot ${k + 1}`);
@@ -1262,7 +1266,7 @@ let keepHitDirty = false;
 async function renderKeepHit(st: any, hz: number, wave: any, name: string) {
 	keepHitDirty = false;
 	const dry = dryState(st);
-	const sound = hitToSound(await renderHit(dry, hz, wave, hitSeconds(dry, wave, hz)), dry.sampleRate);
+	const sound = hitToSound(await (await exportEngine()).renderHit(dry, hz, wave, hitSeconds(dry, wave, hz)), dry.sampleRate);
 	if (!sound) { keepHit.value = null; return; }
 	const x = decodeSample(sound.data);
 	keepHit.value = { sound, path: keepHitPath(x), name, length: formatLength((x.length / sound.sampleRate) * 1000) };
@@ -3125,6 +3129,8 @@ const takeStatus = computed(() => takeSaved.value || ({ off: '', armed: 'Recordi
 // choices (in memory only, not saved); File → New puts back the defaults
 // (resetUiToFactoryDefaults)
 const exportOpen = ref(false);
+// Whether it has been opened: it's fetched then, and kept
+const exportUsed = ref(false);
 // The About panel (item 56, AboutPanel.vue)
 const aboutOpen = ref(false);
 const exportOptions = reactive<ExportOptions>({ ...DEFAULT_EXPORT_OPTIONS, oneShotHz: 220 });
@@ -3198,6 +3204,7 @@ function openExportDialog() {
 	// The one-shot starts on the key's root in the pads' octave (A3 unless the key or octave
 	// changed), as an exact note of the list
 	exportOptions.oneShotHz = midiToHz(midiNoteOf(currentDefaultHz.value));
+	exportUsed.value = true;
 	exportOpen.value = true;
 }
 
@@ -3225,7 +3232,7 @@ async function runExport(options: ExportOptions) {
 			? { voice: bassVoice(bass), level: bassLane.level, pedals: bassLane.pedals, pattern: chainNow.bassPatterns[0], barPatterns: chainNow.bassPatterns }
 			: undefined;
 		await loadDrumKit().then((k) => { drumKit.value = k; }).catch(() => { });
-		const files = await buildExportFiles({ ...exportState.value, barPatterns: chainNow?.patterns, chopSong: chainNow?.chopSong,
+		const files = await (await exportEngine()).buildExportFiles({ ...exportState.value, barPatterns: chainNow?.patterns, chopSong: chainNow?.chopSong,
 			bass: chainNow ? bassChain : exportState.value.bass,
 			drums: chainNow ? drumsExport(chainNow.drumRows) : drumsExport(),
 			drift: chainNow ? driftExport(chainNow.drumRows, chainNow.pulses, chainNow.barSlots) : exportState.value.drift }, options, {
@@ -3746,6 +3753,12 @@ function restartChain() {
 watch(isPlaying, restartChain, { flush: 'sync' }); // before the engine builds the first bar
 watch(isPlaying, () => { playBar.value = -1; }, { flush: 'sync' });
 
+// The Simple view's Song sheet (item 62, the brush): a cell given a pattern, or emptied
+function paintChainCell(i: number, slot: number | null) {
+	if (chain.value[i] === slot) return;
+	chain.value = chain.value.map((c, k) => (k === i ? slot : c));
+	if (!chainUsable.value) chainOn.value = false;
+}
 function setChainCell(i: number, back: boolean) {
 	const next = [...chain.value];
 	next[i] = cycleCell(next[i], back);
@@ -4200,10 +4213,12 @@ const phoneCtx = reactive({
 	togglePlay: onPlayClick,
 	undo,
 	redo,
-	choosePreset: (id: string) => (driftChosen.value ? chooseDriftSound(id) : drumsChosen.value ? chooseDrumKit(id) : bassChosen.value ? chooseBassSound(id) : choosePreset(id)),
-	randomSound: () => (driftChosen.value ? rollDriftSound() : drumsChosen.value ? rollDrumKit() : bassChosen.value ? rollBassSound() : rollRandomSound()),
-	choosePattern: (id: string) => (driftChosen.value ? chooseDriftProgression(id) : drumsChosen.value ? chooseDrumPattern(id) : bassChosen.value ? chooseBassPattern(id) : choosePattern(id)),
-	randomPattern: () => (driftChosen.value ? rollDriftProgression() : drumsChosen.value ? rollDrumPattern() : bassChosen.value ? rollBassPattern() : rollRandomPattern()),
+	// The machine shown's presets and dice, as the Full view's steppers (a die's roll noted, so the
+	// name says Rolled: item 62)
+	choosePreset: (id: string) => soundPresets.value.choose(id),
+	randomSound: () => soundPresets.value.roll(),
+	choosePattern: (id: string) => patternPresets.value.choose(id),
+	randomPattern: () => patternPresets.value.roll(),
 	audition: auditionNote,
 	auditionPad: (i: number, hz: number) => (bassChosen.value ? auditionBass(hz) : auditionPad(i, hz)),
 	noteName: nearestNote,
@@ -4249,9 +4264,11 @@ const phoneCtx = reactive({
 	slots: slotView, // each one's name and whether it has notes (item 70: an empty key fainter)
 	currentSlot, queuedSlot, chain, chainOn, chainPlaying, chainRepeats, songBarNow, songBars,
 	chooseSlot: (i: number) => chooseSlot(i),
-	// Item 62's mockups (Mock62Song.vue): Song on / off, a cell stepped, its ×N, a song set whole
-	toggleChain, setChainCell, setChainRepeat,
-	setSong: (cells: (number | null)[], reps: number[]) => { chain.value = cells; chainRepeats.value = reps; if (!chainUsable.value) chainOn.value = false; },
+	// Song (item 62): the whole song, or the pattern showing over and over; a cell of the Simple
+	// view's Song sheet painted or cleared, and its ×N stepped
+	toggleChain,
+	paintCell: (i: number, slot: number | null) => paintChainCell(i, slot),
+	stepRepeat: (i: number) => setChainRepeat(i, false),
 	// The Play view's tap: a step turned on while stopped plays as it will (a beginner hears what a
 	// pad does); not while its machine or slot is muted
 	tapStep: (i: number, r: number) => {
@@ -4293,7 +4310,7 @@ async function renderHitNow() {
 		const state = exportState.value;
 		const hz = hitHz.value;
 		const wave = selectedWaveform.value;
-		const channels = await renderHit(state, hz, wave, hitSeconds(state, wave, hz));
+		const channels = await (await exportEngine()).renderHit(state, hz, wave, hitSeconds(state, wave, hz));
 		const name = `${nearestNote(hz)} ${padWaveLabel(wave)}`;
 		hitPicture.value = { channels, sampleRate: state.sampleRate, hz, title: name };
 		hitText.value = `Hit: ${name}, ${formatLength((channels[0].length / state.sampleRate) * 1000)}, peak ${formatPeak(peakOf(channels))}`;

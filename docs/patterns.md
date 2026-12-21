@@ -127,9 +127,10 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   filled cell marked, Chop plays only in those; see "Chop" (docs/effects.md). A new song (the
   Song dice, Roll a song) clears the marks.
 - **The chain in Export audio** (PR 111, part 3): see "Export audio" (Play: Pattern | Chain).
-- **Not on the phone, for now** (the maintainer's call after PR 109: later, once the chain and
-  its export are done; the saved slots and chain need no change for it). Phone mode plays and
-  edits the slot showing, and the chain plays while it's on.
+- **On the phone since item 62** (PR 195; the maintainer's call after PR 109 was "later, once
+  the chain and its export are done"): the patterns A–F and a Song key (the chain on or off) on
+  the Pads page, and Roll a song; no building the chain, no Copy or Evolve, no Song dice, no
+  Chop marks (docs/phone.md, "Songs on a phone"). The saved slots and chain needed no change.
 - The rail's screens may shrink to 32 px (44 until PR 110) and its gaps are 8 px (10), so with the
   chain's row it's still as tall as the transport card at 1024 px; at 1600 px it's the size it
   was; at 390 px, on top, it's 220 px (170 before PR 109).
@@ -175,7 +176,9 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - **The Play view's song** (`PhoneLayout.vue`, `.pv-cells`): the 16 cells in two rows of eight,
   each "A×4" above ×1, under "Song" the bar playing of the song's ("12/44") or its length
   ("44 bars"); a screen reader hears "Song: A×4 B×4 C×2, 10 bars" (`chainText()`). Mockup B
-  drew the song bar there too.
+  drew the song bar there too. Since item 62 "Song" is a key (the chain on or off) and the
+  cells open the Song sheet, which builds the song with a brush (docs/play-view.md, "The Song
+  sheet").
 - **Saved** as `patterns.chainRepeats` (16 numbers, beside `chain`; ProjectState's
   `patterns.repeats`), each 1, 2, 4 or 8 (`repeatsFrom()`: anything else is 1). **A project of
   eight cells loads them as the first eight, ×1** (`chainFrom()` pads with empty cells,
@@ -423,7 +426,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - **A narrow rail** (the patterns' container, `.mr-patterns`, under 260 px: 720–1023 px wide):
   the caption is hidden and the slot caps share what's left (about 21 px at 720; the row ran 7 px
   over its edge there before the dice). The rail is the size it was at every width.
-- Desktop only: phone mode has no slots yet. Counted as `dice/song` (see "Analytics").
+- Not in phone mode, nor the Simple view (item 62 left it to the Full view: docs/phone.md,
+  "Songs on a phone"). Counted as `dice/song` (see "Analytics").
 - Unit tests (`song.test.ts`: notes moved along the scale, the chords' names and plates, 2000
   rolls (every form, only its mode's; a build only in the chain's last cell), borrowed and
   coloured chords' names and moves, a push, lush only while Drift holds a chord, each energy, a fill, empty machines, pads kept in range over 200 rolls;
@@ -487,8 +491,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   **intro** for the groove that opens the song (the chain's first cell) and since item 70 for
   E (and a building intro's F).
 - The other mockups: 1, a die beside the Song dice with the letter on it; 3, a fourth section
-  of Pattern Tools ("all four, again"). Counted as `dice/pattern` (see "Analytics"). Desktop
-  only, as the slots (phone mode has none yet, item 62).
+  of Pattern Tools ("all four, again"). Counted as `dice/pattern` (see "Analytics"). Not in phone
+  mode, as the Song dice (item 62 gave the phone the slots, not their dice).
 - Tests: `song.test.ts` (`remakePart()` over 200 rolls: the chord kept, another variation, a
   bass line or a groove or neither; a breakdown, a build and a groove; a slot without a place;
   `songSlot()` the same as `makeSong()`'s); the browser test of "The Song dice" (item 69's): the
@@ -515,7 +519,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   steppers' dice in sight (the machine shown's Sound and Pattern), the rail's Song dice and, in
   the Play view, the Pads page's two; `DiceFace`'s `song` (see "The die"). Counted as `dice/roll_a_song` alone (see "Analytics"): the nine dice's own
   counts aren't sent (`track` false), so a roll of the whole song isn't counted as nine.
-- Desktop only, as the Song dice (phone mode has no slots yet). Browser test: every machine's
+- In phone mode since item 62: the top bar's on the Pads page (docs/phone.md, "Songs on a
+  phone"). Browser test: every machine's
   cells and bars after a roll, the dice tumbling with it (item 59), the slots and the chain, "Rolled" in all eight steppers, the
   project file (every machine changed; key, tempo and mixer not), the display counting while
   playing, a knob turned and undone, then one undo step back to the page before.
@@ -544,8 +549,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   below (the Simple view's foot, 390 px wide). **The style's short name** (Club, Drum&bass,
   Boss battle...) shows under ROLL A SONG in the LEDs' colour; an invisible copy of the longest
   keeps the key one width, so picking a style moves nothing (a browser test). In the rail from
-  1200 px, the transport card under it, and the Simple view's foot; not in phone mode, which has
-  no Roll a song yet (item 62).
+  1200 px, the transport card under it, and the Simple view's foot; in phone mode since item 62,
+  the ▾ joined to its top bar key (its list scrolls where the screen is shorter than it).
 - **The styles and their flavours** (`STYLES` in `src/lib/styles/styles.ts`; ids saved, never
   renamed; since round 3, item 76, below): Ambient (`ambient`: Float, Pulse, Bells),
   **Synthwave & synth-pop** (`synthwave`: Outrun, Night drive, Sunset, Synth-pop), **Club**
