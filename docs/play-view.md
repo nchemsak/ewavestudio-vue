@@ -31,6 +31,70 @@ files.
   an accordion, a violin on a cloud) and five more styles (flat, glossy, crayon, pixel, faces).
   Picked: the synth with the wave, the bass guitar, the kit, and the violin given the cloud (no
   notes), outlined in D's colours. The mockups were removed when they were built.
+- **The Simple view, round 2** (item 72, PR 194; the maintainer's 6a–6g and notes 7, 8, 17, 19 and 22 after PR
+  188). Picked from three mockups of each part (behind `?mock72=a|b|c`, photographed at
+  1080 × 740 and 810 × 1000 in Sunrise and Synthwave, and as colour blindness sees them; the code
+  kept on the branch as commit c018d6f, without a PR, and removed when the picks were built):
+  "1C 2A 3A 4A 5B 6B 7B 8A 9B".
+  - **The ☰ menu** (1C, a home screen; A was bigger line icons on keys, B a list): each action a
+    round icon in a colour of its own over its name (`data-tile` on ProjectControls' tiles, the
+    colours in `_playView.scss`, "The ☰ menu": New green, Save as… blue, Share link pink, Export
+    audio orange, Export file violet, Import file teal, Full view slate, Reset… red, its name in
+    red too), 150 px rows (120 under 700 px tall, the icons 60 px then). In all three: its ✕
+    where the ☰ was (top left), the name box and Save 44 px tall, the whole at most 1100 px wide
+    in the middle of the screen, Open's list a well. Phone mode's menu is as it was.
+  - **No level strip over Sound** (2A, note 8: "wider for Drums than Synth"; B was a slim one in
+    the machine's colour, C the strip and the steppers in one box): the machine's card on the
+    left has the same LED and slider, so the Pads page's column is the steppers, Edit, the waves
+    and the knobs, each up a row (`.pl-play`'s rows are `--row` × 3, then the rest). Phone mode
+    keeps its strip. It also ends the upright Drums' "Kick" caption touching a knob's name.
+  - **The beats stand out** (3A, note 19: "pads 1, 5, 9 and 13"; B a darker column, C a beat
+    number on each row): the beat pads' frame darker and their lip deeper, unlit or lit (`.beat`
+    on `.pl-pad` and Drums' `.pl-dcell`; Sunrise's in `_sunrise.scss`, a lilac key when off).
+  - **Drums sideways in two lines of eight** (4A, 6f and note 10: about 20 × 130 px each until
+    then; B 8 steps a page, C shorter rows): each row its name down the left, steps 1–8 over
+    9–16, each step numbered in its corner, so a step is about 40 × 62 px at 1080 × 740. Upright
+    (and under 700 px across) it stays 16 in a row.
+  - **Whose page it is** (5B, 6d and 6g: "the instrument's colour behind its pages"; A a band
+    across the top, C a tinted page): a 6 px ring round the page's frame in the machine's colour
+    (`--mc`, from `data-machine` on `.pl-pages`: Synth blue, Bass yellow, Drums salmon, Drift
+    mint), drawn outside the frame (a `box-shadow`) so nothing inside moves; the FX page's
+    charcoal and the Key page's lilac, as they're the whole song's.
+  - **Sunrise's contrast** (6B "tinted", 6b and 6c; A deeper lines alone, C ink): Drift's
+    screens (the swarm and the X/Y pad) in a mint tint, their lines deeper (`--df-sat`,
+    `--df-lit` on DriftSoundPage's lines); Drift's held plates a deeper tint in a dark frame; an
+    off card's keys less faded (0.8, not 0.5). The labels were already the ink.
+  - **Drift's Sound page** (7B, side by side; A the screen over two rows of boxes, C the screen
+    smaller): see "The Play view's pages".
+  - **What the LFO moves** (8A, 6e; B a fader at the screen's edge, C the target's own little
+    screen): a box under its knobs (`LfoMoves.vue`, `src/lib/lfoMoves.ts`), "Moves" over the
+    target's name in amber, a knob drawn for the control it moves (Cutoff, by octaves; Bend;
+    Pulse Width; Volume; FM's Amount) with the swing an arc round it and a dot riding it while
+    something plays, and the value under it ("Cutoff 252 Hz"). When nothing swings it says why
+    ("LFO off", "Depth 0", "Filter off", "no Pulse pads", "FM off"). It reads `lfoView` like the
+    Full view's indicators, through LFOGroup's `target` slot.
+  - **Tempo and swing, faster** (9B, note 17; A tempo keys with styles, C a ruler), here and in
+    phone mode (`useHoldRepeat.ts`, `src/lib/tempoKeys.ts`): **− / + run while held**, after
+    400 ms, every 150 ms, each wait 15 % shorter, down to 30 ms (about 33 BPM a second, reached
+    in under 2 s; the step lands when the finger does, a key from the keyboard steps once);
+    **the number drags**, up for faster, a BPM every 5 px (↑ / ↓ from the keyboard); **tapped, it
+    opens the dial** (`TempoDial.vue`, a chunk of its own): ten common tempos round a dial, each
+    named for its style (70 Ambient, 85 Lo-fi, 90 Hip-hop, 100 Pop, 110 Disco, 120 House,
+    128 Club, 140 Trap, 160 Footwork, 174 Drum & bass), a tap on one sets it, a finger on the
+    dial turns it (60–180 over 300°, landing on a named tempo within a BPM), the needle in the
+    accent, the style's name under the number, **Tap** (the Full view's TAP: four taps on the
+    beat) and ✕ (Esc too). Over the transport in the Simple view; on a phone the dial beside
+    its head. **Swing in 5 % steps**, 0 to 50, and the triplet swing (33 %) between 30 and 35
+    (`SWING_STEPS`; the knob's notches until then). The counter counts the dial opened
+    (`tool/tempo_dial`).
+  - **Drift's pads without Strike and Oct ↑** (note 7, one way): the Simple view's Pads page has
+    no Strike | Oct ↑ switch nor its keys (DriftPhonePads' `noRows`); the bars still show the
+    notes struck and lifted. The Full view and phone mode keep them.
+  - **As colour blindness sees it** (note 22): the mockups photographed with Chromium's
+    emulation of protanopia, deuteranopia, tritanopia and achromatopsia. The rings, like the
+    rack's cards, tell the machines apart by colour alone for no one: Drums' salmon and Bass's
+    yellow are close under red–green blindness, so the rack's pictures and names, and the tab
+    showing, still say whose page it is.
 - **When it shows** (`usePlayView.ts`):
   - A tablet opens in it, a computer in the **Full view** (the whole synth). A tablet is a touch
     screen more than 500 px each way (`TABLET`: `pointer: coarse`, `min-width` and `min-height`
@@ -84,9 +148,9 @@ files.
     Sideways under 700 px tall (960 × 600) the picture sits beside its name, 38 px tall; over it,
     it was a 15 px sliver.
   - **The Pads page**: the 16 pads four by four, a beat a row, the brush beside them (item 60;
-    no strips); then the machine's column, 320 px: its
-    channel strip (the same LED and Level as its card, with its meter), the Sound and Pattern
-    steppers with their dice, Edit, and the four knobs two by two (76 px; 100 px from 940 px
+    no strips); then the machine's column, 320 px: the Sound and Pattern
+    steppers with their dice, Edit, and the four knobs (its channel strip over them, the same LED
+    and Level as its card, until item 72) two by two (76 px; 100 px from 940 px
     tall; a row of four at 52 px under 700 px tall). Drums keeps phone mode's rows of 16, Drift
     its plates, bars and X/Y pad. Tempo and swing are in the transport instead of the column.
   - **The brush** (item 60, the maintainer's 4b: "it would seem that you'd click one of those and
@@ -123,7 +187,8 @@ files.
     or more (part 1's sizes test caught 28 px at 600 × 960).
   - **The transport** (`.pv-transport`, on every page): Play (the accent's key), **Roll a song**
     (the big die and its words, ringed in the accent; the die alone where the bar is under
-    1120 px wide), tempo and swing (− / +, as phone mode's), the patterns A–D (A–F since item 70,
+    1120 px wide), tempo and swing (− / +, as phone mode's; held, dragged and the dial since item 72, see
+    "The Simple view, round 2"), the patterns A–D (A–F since item 70,
     each key 36 px in its pattern's colour, the one picked lit in it with a dark letter, an empty
     one faint; the song's cells in their patterns' colours, the one playing lit; the Pattern
     caption hides from 1160 px down, and where the bottom is 1000 px or less (and upright under
@@ -169,6 +234,11 @@ files.
   Pads page and the transport. The desktop's
   top bar with its Simple view key (Simple | Full until item 71) is as tall as `main`'s at 1600,
   1280, 1024 and 820 (81 px).
+- Tests for round 2: "item 72: the ☰ menu…", "item 72: no strip, the beats framed, Drums in two
+  lines of eight, the pages ringed…", "item 72: Drift's Sound page side by side…", "item 72:
+  what the LFO moves…" and "item 72: tempo held, dragged and the dial; swing in 5 % steps…"
+  in "The Play view"; "tempo held and dragged, swing in 5 % steps" in phone mode's; and the
+  unit tests `src/lib/tempoKeys.test.ts` and `src/lib/lfoMoves.test.ts`.
 - Tests: "The Play view" (five tests for part 1: what a tablet opens, Full and back, the
   machines and their pictures, a tap's sound, the transport and Roll a song's one undo, the
   sizes; three for part 2, see "The Play view's pages"; two for item 60: "item 60: the brush…"
@@ -208,11 +278,17 @@ files.
   (wrapping on a narrow tablet upright; 52 px knobs under 700 px tall, so they stay in a row).
 - **Sound, Drums'**: a row a slot, its name (the arrows 32 px wide, the LED's reach a finger's),
   its hit, its Tune, Decay and Level; the Mix row under them.
-- **Sound, Drift's**: the swarm's screen, then its groups as boxes in rows in the middle:
-  **Swarm, Tone, In bars, Chord** (Octave and Voicing as keys, which phone mode leaves out:
-  DriftSoundPage's `play` prop), **Mix**. Wave ↔ particle and its Drops stay in the Full view.
+- **Sound, Drift's** (item 72, 7B; the maintainer's 6b: "fewer controls on show, the space
+  used"): the swarm's screen on the left, its groups as boxes beside it, two across: **Swarm**,
+  then **In bars** and **Mix** (Reverb alone), then **Chord** (Octave and Voicing as keys, which
+  phone mode leaves out: DriftSoundPage's `play` prop), the knobs 52 px (60 upright). **Tone**
+  (Filter, Spread) is the X/Y pad's, on the Pads and Mod pages, and **Level** and its meter the
+  card's on the left, so neither is here (DriftSoundPage's and DrumSequencer's `play`). Until
+  item 72 the screen over the groups in rows, Tone and Level among them. Wave ↔ particle and its
+  Drops stay in the Full view.
 - **Mod, the Synth's**: the LFO card, then Noise as tall as what's in it; their ribbons as the
-  Sound page's names; the LFO's Rate and Depth 64 px with its keys under them.
+  Sound page's names; the LFO's Rate and Depth 64 px with its keys under them, and under them
+  (item 72) the box that shows what it moves, moving (see "The Simple view, round 2").
 - **Mod, Drift's**: the X/Y pad square (at most 460 px) beside Motion and Pulse (over them
   upright). **Pulse without 1/32** (DriftModPage's `play` prop): a project that has it still
   plays it, with no key lit; the Full view has it.
@@ -247,8 +323,9 @@ files.
   page still fills its frame).
 - **Left to the Full view** (item 51's list): Wave ↔ particle and its Drops, REV's swells,
   Pulse's 1/32 and Pulse width (the Pulse wave's knob), Random's tick boxes, the XY scope, Keep
-  as drum, MIDI learn, drum Chance and Every, Pattern Tools. Strike and Lift stay on the Pads
-  page as in phone mode (part 1). The machine cards down the side are as in part 1.
+  as drum, MIDI learn, drum Chance and Every, Pattern Tools; since item 72 Drift's Strike | Oct ↑ switch and its keys (note 7),
+  Drift's Tone (Filter, Spread: the X/Y pad's) and Level (the card's) on its Sound page. Until
+  item 72 Strike and Lift stayed on the Pads page as in phone mode (part 1). The machine cards down the side are as in part 1.
 - **Sizes**: every page of every machine checked at the eight tablet sizes: no scrolling,
   nothing past the page's frame, no text under 10 px.
 - Tests: "part 2: every page fits tablets either way…", "part 2: the Synth's Sound page in five

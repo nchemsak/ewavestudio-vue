@@ -71,6 +71,10 @@ src/components/
                          its Sound, FX and Key pages are DrumSequencer's slots. With `play`, the
                          Play view (see "The Play view")
   LfoBendMark.vue        The LFO's pitch bend drawn on a lit pad (see "LFO visualizer")
+  LfoMoves.vue           The Simple view's Mod page: what the LFO moves, shown moving (item 72;
+                         see "LFO visualizer")
+  TempoDial.vue          The tempo's dial of common tempos: the Simple view's and phone mode's
+                         tempo number tapped (item 72; a chunk of its own)
   RollPlayhead.vue       The Melody Maker screen's playhead line (it alone redraws on each tick of the views' clock)
   MelodyMaker.vue        Key, scale and range, a screen, the makers' settings and Generate (the
                          card's last line); a key or scale picked moves the pattern (see "Melody Maker");
@@ -260,6 +264,9 @@ src/lib/styles/          Roll a song's styles (item 64; see "Styles"): styles.ts
                          recipe and trim, the flavour a die uses; a chunk of its own), roll.ts
                          (a recipe and what rolls in it: sounds, patterns, kits, chords) (pure)
 src/lib/tapTempo.ts      The TAP cap: four taps set the tempo (pure)
+src/lib/tempoKeys.ts     The Simple view's and phone mode's tempo and swing: hold to repeat, the
+                         number dragged, swing's 5 % steps, the dial's tempos (pure; item 72)
+src/lib/lfoMoves.ts      Each LFO target's name, knob and scale, for LfoMoves.vue (pure)
 src/lib/viewClock.ts     The views' clock: everything that moves with the sound draws on it, 30
                          times a second, and not while out of sight (item 54; see "The views'
                          clock")
@@ -298,6 +305,7 @@ src/composables/useUndoHistory.ts  When to record an undo step, and applying und
 src/composables/useLfoVisual.ts  The LFO visualizer's clock (on the views' clock)
 src/composables/useDriftMotion.ts  Where Drift's Motion has the X/Y pad's dot, on each tick
 src/composables/useFirstGenerate.ts  Whether Generate has been pressed in this browser (the hint)
+src/composables/useHoldRepeat.ts  − / + keys that run while held; the tempo's number dragged (item 72)
 src/composables/usePlayhead.ts  The Melody Maker screen's playhead: where the bar is, on each tick
 src/composables/useSampleRecorder.ts  Recording from the microphone (see "Sample a sound")
 src/composables/useTakeRecorder.ts  Record a take: arming, the bar it starts on, Stop's tail, the WAV

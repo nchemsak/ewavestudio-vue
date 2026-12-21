@@ -222,7 +222,8 @@ src/components/
                          feedback address and Ko-fi link in src/lib/about.ts (docs/conventions.md)
   PerfReadout.vue        The hidden ?perf readout, with src/lib/perf.ts (docs/checks.md)
   PhoneLayout.vue        Phone mode (docs/phone.md), and with `play` the Play view
-                         (docs/play-view.md); MachinePicture.vue, its machines' pictures
+                         (docs/play-view.md); MachinePicture.vue, its machines' pictures;
+                         TempoDial.vue, the tempo's dial; LfoMoves.vue, what the LFO moves
 src/audio/               The sound, for both engines (docs/engine.md unless named)
   liveEngine.ts          The live engine (`useLiveEngine`)
   export/                scheduleStepSequencer.ts (the export engine), exportFiles.ts (the
@@ -257,7 +258,8 @@ src/lib/                 Pure logic, unit-tested
                          backup.ts (File → Back up all projects: docs/projects.md)
   schema/projectSchema.ts  The project file's check and the v1 → v2 migration
   noise/, lfoVisual.ts, lfoPlot.ts, shapeViews.ts, padColour.ts, bassView.ts, driftView.ts,
-  tapTempo.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts, random.ts, meter.ts,
+  tapTempo.ts, tempoKeys.ts, lfoMoves.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts,
+  random.ts, meter.ts,
   analytics.ts           The counter: count(), once a visit (docs/conventions.md, "Analytics")
   themes.ts              The themes each view offers and opens in (docs/conventions.md,
                          "A theme per view")
@@ -267,7 +269,8 @@ src/stores/projectStore.ts  Pinia store: the open project's id, name and snapsho
 src/composables/         useProjectSync, useUndoHistory, useMidiInput, useMidiLearn, usePwa,
                          usePhoneMode, usePlayView, useTheme, useTakeRecorder,
                          useSampleRecorder, useLfoVisual, usePlayhead, useDriftMotion,
-                         useFirstGenerate, useMediaQuery, useAudioRest (the audio suspended
+                         useFirstGenerate, useMediaQuery, useHoldRepeat (− / + held, the
+                         tempo dragged), useAudioRest (the audio suspended
                          after a minute of silence: docs/engine.md, "The audio's rest")
 src/assets/styles/       Global SCSS: _bootstrap-custom.scss, _themes.scss, _hardware.scss
                          (the buttons), _sunrise.scss (the light theme's own parts),
@@ -468,36 +471,24 @@ its picture over the pads and Sound; the display as BAR · TIME · KEY; the head
 by each treadle; a Simple view key, and the Full view only in the Simple view's ☰ menu; the ⋮ on
 hover; the tabs a ribbon; the display on top at 720–1199 px; a narrow view's rows under each
 eight pads; and the maintainer's addition, the Simple view's FX page with the lo-fi deck under
-the three pedals).
+the three pedals). Item 72 was PR 194 (the Simple view, round 2, from three mockups each: the ☰
+menu a home screen of coloured icons; no level strip over Sound; the beats framed; Drums sideways
+in two lines of eight; each page ringed in its machine's colour; Sunrise's Drift tinted; Drift's
+Sound page side by side without Tone and Level; what the LFO moves shown moving; tempo held,
+dragged and a dial, swing in 5 % steps, phone mode too; no Strike on Drift's Simple pads).
 
 Next, in this order:
 
-72. **The Simple view, round 2** (6a–6g): mockups first, in Sunrise and a dark theme, at tablet
-    sizes. (6a) The ☰ menu: bigger icons, a size cap as the view has, its × where the ☰ was.
-    (6b, 6c) Sunrise's contrast: Drift's lit plates, the graphs on Drift's Sound and Mod pages,
-    the Synth's Sound page's labels, none fading into the paper. (6b) **Drift's Sound page
-    redesigned** for the Simple view: fewer controls on show, the space used. (6d, 6g) **The
-    pages' backgrounds**: FX and Key not bare white, and the instrument's colour (Synth blue, Bass
-    yellow, Drums salmon, Drift mint) behind its pages, so it's clear whose they are (the FX
-    page's layout, the lo-fi deck under the three pedals, came with item 71). (6e) What
-    the LFO moves shown moving (its target named, the target's control drawn). (6f, note 10)
-    **Shorter drum pads** in Sunrise's look (sideways on an iPad each is about 20 × 130 px:
-    eight at a time, or shorter rows). From the notes after PR 188: (note 8) the level strip
-    over Sound, wider for "Drums" than "Synth", gone on a tablet (the cards on the left have the
-    same LED and slider; the phone keeps it); (note 17) **faster tempo and swing**: hold to
-    repeat, speeding up, drag on the number, tap it for common tempos, swing in 5 % steps (phone
-    mode has the same buttons, so it gets them too); (note 19) **pads 1, 5, 9 and 13 stand out**
-    (the first column is the beat: a darker column, a bolder number, or a beat number per row);
-    (note 7) Drift's page without Strike and Oct ↑ (the Full view keeps them); (note 22) photos
-    as colour blindness sees them.
 62. **The phone catches up, and songs in the Play view** (the maintainer's "review the mobile
     version", and 6h): phone mode has no patterns, chain, Song dice, Roll a song or Chop, and
     the Simple view's Song box can't build a chain, nor go back to it once a pattern is picked
     (only the Full view's Chain key can). Audit what else the desktop gained since item 42;
     mockups at the four phone sizes and a tablet's; one PR, as both are `PhoneLayout.vue`.
     Moved here after PR 179 (the maintainer: "skip The phone catches up for now and come back
-    to it later", just before 57). The faster tempo and swing come from item 72 (note 17).
-    Setting a pad's Every (item 75) and the chain's Chop marks on a phone come with it.
+    to it later", just before 57). Phone mode has item 72's faster tempo and swing already.
+    Setting a pad's Every (item 75) and the chain's Chop marks on a phone come with it. The
+    main chunk is at Vite's 800 kB limit since item 72: split something off first
+    (docs/checks.md).
 73. **Pedals and the mix per pattern, if time; else v3** (12, 13b): a pattern can have pedals
     (on or off, and their settings) and a mix (Level, Pedals, FX) of its own, opt-in (the song's
     otherwise), switched at the bar in both engines with the tails carrying on, saved per slot,

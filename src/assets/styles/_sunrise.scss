@@ -371,6 +371,20 @@ html.theme-sunrise {
         background-position: 6px 6px;
     }
 
+    /* Item 72 (6b and 6c, way B of three, "tinted"): Drift's screens (the swarm, the X/Y pad) in
+       a tint of its mint, the swarm's lines deeper (DriftSoundPage's --df-sat and --df-lit) and
+       the X/Y pad's grid in a deep green; until then pastel lines and a faint grid on the paper */
+    .df-screen, .df-xy { --sp-bg: color-mix(in oklch, #6fe0b4 22%, var(--scr-bg)); --df-sat: 90%; --df-lit: 40%; }
+    .df-line { stroke-width: 2px; }
+    .df-xy-grid {
+        background-image:
+            linear-gradient(to right, rgb(6 106 67 / 0.22) 1px, transparent 1px),
+            linear-gradient(to top, rgb(6 106 67 / 0.22) 1px, transparent 1px);
+    }
+    .df-xy-cross { background: rgb(6 106 67 / 0.6); }
+    /* An off card's keys (FM's, Unison's) less faded: at half they melted into the paper */
+    .is-off .sp-key { opacity: 0.8; }
+
     .sp-line { stroke-width: 2; }
     .sp-line.sp-fill { fill: color-mix(in oklab, var(--mc) 50%, transparent); }
 
@@ -429,6 +443,23 @@ html.theme-sunrise {
 
     .pl-dcell:active { box-shadow: 0 0 0 #a194b9, inset 0 2px 4px rgb(60 40 90 / 0.25); }
     .pl-dcell.on:active { box-shadow: 0 0 0 hsl(var(--h) 60% 36%), inset 0 2px 4px hsl(var(--h) 60% 30% / 0.35); }
+
+    /* The Simple view's beats (item 72, note 19, way A): each beat's first pad and drum step
+       framed in the ink on a deeper lip, an off one a shade of lilac; lit, a deeper shade of its
+       colour (PhoneLayout.vue has the dark themes' light edge) */
+    .pv .pl-pad.beat { border-color: rgb(43 37 65 / 0.62); box-shadow: 0 4px 0 #6f6488, 0 6px 10px rgb(60 40 90 / 0.16), inset 0 1px 0 #fff; }
+    .pv .pl-pad.beat:not(.on) {
+        background:
+            radial-gradient(120% 70% at 50% 0%, rgb(255 255 255 / 0.85), transparent 60%),
+            linear-gradient(180deg, #efe9f6 0%, #e4dcee 55%, #dad0e8 100%);
+    }
+    .pv .pl-pad.beat.on { border-color: hsl(var(--h) 70% 26%); box-shadow: 0 4px 0 hsl(var(--h) 60% 22%), 0 6px 10px rgb(60 40 90 / 0.16), inset 0 1px 0 #fff; }
+    .pv .pl-pad.beat:active { box-shadow: 0 0 0 #6f6488, inset 0 2px 4px rgb(60 40 90 / 0.25); }
+    .pv .pl-pad.beat.on:active { box-shadow: 0 0 0 hsl(var(--h) 60% 22%), inset 0 2px 4px hsl(var(--h) 60% 30% / 0.35); }
+    .pv .pl-dcell.beat { border-color: rgb(43 37 65 / 0.62); box-shadow: 0 3px 0 #6f6488, inset 0 1px 0 #fff; }
+    .pv .pl-dcell.beat.on { border-color: hsl(var(--h) 70% 26%); box-shadow: 0 3px 0 hsl(var(--h) 60% 22%), inset 0 1px 0 #fff; }
+    .pv .pl-dcell.beat:active { box-shadow: 0 0 0 #6f6488, inset 0 2px 4px rgb(60 40 90 / 0.25); }
+    .pv .pl-dcell.beat.on:active { box-shadow: 0 0 0 hsl(var(--h) 60% 22%), inset 0 2px 4px hsl(var(--h) 60% 30% / 0.35); }
     .dp-cell.now { outline-color: #2b2541; }
 
     /* Drift's plates: glowing in the chord's colour when held */
@@ -445,6 +476,15 @@ html.theme-sunrise {
     }
 
     .pdr-glow, .dr-plate-glow { background: radial-gradient(ellipse at 50% 85%, hsl(var(--h) 90% 62% / 0.6), transparent 70%); }
+
+    /* Item 72 (the maintainer's 6b, way B of three, "tinted"): a held plate a deeper tint of its
+       colour in a deep frame, its glow fainter; until then a pale glow on paper, which nearly
+       vanished for the colour blind (note 22) */
+    .pdr-plate.held, .dr-plate.held {
+        border-color: hsl(var(--h) 70% 36%);
+        background: linear-gradient(170deg, hsl(var(--h) 85% 80%), hsl(var(--h) 75% 64%));
+    }
+    .pdr-plate.held .pdr-glow, .dr-plate.held .dr-plate-glow { opacity: 0.4; }
     .pdr-deg, .dr-plate-deg { color: rgb(43 37 65 / 0.6); }
 
     /* Drift's bars and roll: light wells */

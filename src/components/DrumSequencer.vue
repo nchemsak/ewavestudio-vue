@@ -61,11 +61,12 @@
 					<DriftSoundPage :play="playActive" :drift="drift" :notes="driftNotes" :bar="driftPick" :chord="driftLabels[driftPick] ?? ''"
 						@preview="previewDrift()">
 						<template #mix>
+							<!-- The Play view's: Reverb alone (item 72), its card on the left has the LED and Level -->
 							<div class="df-kgroup pl-dfmix" role="group" aria-label="Drift mix">
 								<span class="df-kcap">Mix</span>
-								<LevelMeter :read="() => machineLevel('drift')" :active="viewSource.active" label="Drift level meter" />
+								<LevelMeter v-if="!playActive" :read="() => machineLevel('drift')" :active="viewSource.active" label="Drift level meter" />
 								<div class="pl-mix-knobs">
-									<Knob v-model="drift.level" label="Level" :min="0" :max="1" :step="0.01" size="small"
+									<Knob v-if="!playActive" v-model="drift.level" label="Level" :min="0" :max="1" :step="0.01" size="small"
 										:value-text="`${Math.round(drift.level * 100)}%`" />
 									<Knob v-model="drift.pedals" label="Reverb" :min="0" :max="1" :step="0.01" size="small"
 										:value-text="`${Math.round(drift.pedals * 100)}%`" />
@@ -214,10 +215,10 @@
 								v-model:division="lfoDivision"
 								v-model:retrigger="lfoRetrigger" v-model:bipolar="lfoBipolar" :depthMax="lfoDepthMax"
 								:steps="steps" color="#00BCD4">
-								<!-- Item 72's mockups (no PR): what the LFO moves, shown moving -->
-								<template v-if="mock72 && playActive" #[m72Slot]>
-									<Mock72LfoTarget :look="mock72" :target="lfoTarget" :lfoView="lfoView" :cutoff="filterCutoff"
-										:volume="volume" :pulseWidth="pulseWidth" :fmAmount="fmIndex" />
+								<!-- The Play view's: what the LFO moves, shown moving (item 72) -->
+								<template v-if="playActive" #target>
+									<LfoMoves :target="lfoTarget" :lfoView="lfoView" :enabled="lfoEnabled" :depth="lfoDepth"
+										:cutoff="filterCutoff" :volume="volume" :pulseWidth="pulseWidth" :fmAmount="fmIndex" />
 								</template>
 							</LFOGroup>
 						</SectionWrap>
@@ -846,6 +847,7 @@ import { shortestInterval, transposePitches, remapScale, nearestRootHz, patternC
 import DriveEffect from './modules/DriveEffect.vue';
 import UnisonEffect from './modules/UnisonEffect.vue';
 import LFOGroup from './modules/LFOGroup.vue';
+import LfoMoves from './LfoMoves.vue';
 import MachineRail from './MachineRail.vue';
 import TransportKeys from './TransportKeys.vue';
 import { useTakeRecorder } from '../composables/useTakeRecorder';
@@ -918,9 +920,6 @@ import { useLiveEngine } from '../audio/liveEngine';
 import { createRhythm, rhythmVoice } from '../lib/machines/rhythm';
 import { bassVoice, createBass, createBassLane } from '../lib/machines/bass';
 import { useLfoVisual } from '../composables/useLfoVisual';
-import Mock72LfoTarget from './Mock72LfoTarget.vue';
-import { mock72 } from '../lib/mock72';
-const m72Slot = mock72 === 'b' ? 'screen' : 'target';
 import { useDriftMotion } from '../composables/useDriftMotion';
 import { usePlayhead } from '../composables/usePlayhead';
 import PresetStepper from './PresetStepper.vue';
@@ -4240,6 +4239,8 @@ const phoneCtx = reactive({
 	rollSong: rollWholeSong,
 	// The style (item 64): the Simple view's Roll a song has its ▾ too
 	songStyle, chooseStyle,
+	// Tap tempo, on the tempo's dial (item 72, TempoDial.vue): the Full view's TAP
+	tapTempo: onTap, tapLabel, tapCount,
 	rolled: (which: 'sound' | 'pattern') => isRolled(`${which}:${machine.value}`),
 	railMachines,
 	muteMachine: (id: string) => onRailMute(id),

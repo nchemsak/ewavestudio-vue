@@ -347,6 +347,11 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
+    gap: var(--sp-3);
+}
+// What the LFO moves (LfoMoves.vue, item 72): its box under the knobs and keys
+.pv-page.pv-mod .lfo-moves {
+    align-self: center;
 }
 .pv-page.pv-mod .lfo-knobs .knob-wrapper {
     width: 64px !important;
@@ -874,10 +879,16 @@
     font-size: var(--fs-2) !important;
 }
 
-// ── Drift: the swarm's screen, then its groups (Tone, Fades, Chord, Swarm, Mix) as boxes the
-//    size of what's in them, in rows in the middle ──
+// ── Drift (item 72, the maintainer's 6b, way B of three: fewer controls on show, the room used):
+//    the swarm's screen on the left, its groups as boxes beside it, two across: Swarm, then In bars
+//    and Mix (Reverb), then Chord. Tone (Filter, Spread) is the X/Y pad's (the Pads and Mod pages)
+//    and Level the card's on the left, so neither is here (DriftSoundPage's and DrumSequencer's
+//    `play`); the Full view has them all. Until item 72 the screen over the groups in rows ──
 .pv-page.pv-drift {
-    --pv-knob: 60px;
+    --pv-knob: 52px;
+}
+@media (orientation: portrait) {
+    .pv-page.pv-drift { --pv-knob: 60px; }
 }
 .pv-page.pv-drift :is(.df-kcap, .df-kval, .knob-label, .sp-key) {
     font-size: var(--fs-2) !important;
@@ -886,24 +897,31 @@
     font-size: var(--fs-1);
 }
 .pv-page.pv-drift .drift-sound.compact {
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "swarm knobs";
 }
 .pv-page.pv-drift .df-knobcard {
-    display: flex !important;
-    flex-wrap: wrap;
-    justify-content: center;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-content: center;
     gap: var(--sp-3) !important;
     padding: var(--sp-2) !important;
 }
+.pv-page.pv-drift .df-kgroup:first-child,
+.pv-page.pv-drift .df-chord {
+    grid-column: 1 / -1;
+}
+.pv-page.pv-drift .pl-dfmix { order: 1; }
+.pv-page.pv-drift .df-chord { order: 2; }
 .pv-page.pv-drift .df-kgroup {
-    flex: none;
+    min-width: 0;
     display: grid;
     grid-template-rows: auto auto;
     justify-items: center;
     align-content: center;
     gap: var(--sp-1);
-    padding: var(--sp-2) var(--sp-4) var(--sp-3);
+    padding: var(--sp-2) var(--sp-2) var(--sp-3);
     border-radius: var(--r-1);
     background: var(--c-well);
 }
@@ -916,7 +934,7 @@
 .pv-page.pv-drift .df-kgrid {
     grid-template-columns: none;
     grid-auto-flow: column;
-    gap: var(--sp-4);
+    gap: var(--sp-2);
 }
 .pv-page.pv-drift .df-chord {
     grid-template-rows: auto auto auto;
@@ -924,15 +942,15 @@
 .pv-page.pv-drift .df-chord .sp-keys {
     flex: 1;
     width: 100%;
-    min-width: 260px;
     gap: var(--sp-1);
 }
 .pv-page.pv-drift .df-chord .sp-key {
+    flex: 1;
+    min-width: 0;
     height: var(--touch);
-    min-width: 52px;
 }
 .pv-page.pv-drift .pl-dfmix {
-    grid-template-columns: auto auto;
+    grid-template-columns: auto;
     grid-template-rows: auto auto;
 }
 .pv-page.pv-drift .pl-dfmix .df-kcap {
@@ -1002,5 +1020,71 @@
     grid-template-columns: minmax(0, 1100px);
     grid-template-rows: minmax(0, 720px);
     place-content: center;
+}
+
+// ── The ☰ menu (item 72, way C of three mockups, the maintainer's 6a): its ✕ where the ☰ was,
+//    the name box and Save a finger high, the actions as round icons in colours of their own
+//    over their names (a home screen), the whole at most 1100 px wide in the middle of the screen.
+//    Phone mode's menu is as it was (ProjectControls' scoped styles). ──
+.pl-menu {
+    padding: var(--sp-3) var(--sp-4);
+    background: var(--c-panel);
+    .pc-pm { max-width: 1100px; margin-inline: auto; gap: var(--sp-3); }
+    .pc-pm-head { gap: var(--sp-2); }
+    .pc-pm-x { order: -1; width: var(--touch); height: var(--touch); border: 0; border-radius: var(--r-2); background: var(--c-key); box-shadow: var(--e-1); color: var(--c-text); font-size: var(--fs-5); }
+    .pc-name { height: var(--touch); border-radius: var(--r-2); font-size: var(--fs-4); }
+    .pc-pm-save { height: var(--touch); border-radius: var(--r-2); font-size: var(--fs-3); }
+    .pc-pm-body { flex: none; margin-block: auto; gap: var(--sp-5); }
+    .pc-pm-left { gap: var(--sp-3); }
+    .pc-pm-tiles { flex: none; grid-template-rows: repeat(2, 150px); gap: var(--sp-3); }
+    .pc-pm-tiles .pc-pm-tile { gap: var(--sp-2); border: 0; background: none; box-shadow: none; color: var(--c-text); font-size: var(--fs-3); font-weight: 700; }
+    .pc-pm-tiles .pc-pm-tile svg {
+        box-sizing: content-box;
+        width: 40px;
+        height: 40px;
+        padding: 18px;
+        border-radius: 50%;
+        color: #fff;
+        background: var(--ic);
+        box-shadow: 0 4px 0 color-mix(in oklch, var(--ic), black 30%), inset 0 2px 0 rgb(255 255 255 / .35);
+        stroke-width: 1.6;
+        opacity: 1;
+    }
+    // A press sinks the icon to its edge, as a key's cap does
+    .pc-pm-tiles .pc-pm-tile:active:not(:disabled) { transform: none; background: none; }
+    .pc-pm-tiles .pc-pm-tile:active:not(:disabled) svg { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in oklch, var(--ic), black 30%), inset 0 2px 0 rgb(255 255 255 / .35); }
+    // Each action's colour: fixed, whatever the theme, as the machines' pictures' are
+    [data-tile="new"] { --ic: #23a36d; }
+    [data-tile="saveas"] { --ic: #3a7bd5; }
+    [data-tile="share"] { --ic: #d6246e; }
+    [data-tile="audio"] { --ic: #e8801a; }
+    [data-tile="export"] { --ic: #7b52c9; }
+    [data-tile="import"] { --ic: #1b9aaa; }
+    [data-tile="full"] { --ic: #3d3a5c; }
+    [data-tile="reset"] { --ic: #c0392b; }
+    .pc-pm-tiles [data-tile="reset"] { color: color-mix(in oklch, #e5484d 75%, var(--c-text)); }
+    // Reset's question: its three answers as keys
+    .pc-pm-reset { flex: none; grid-template-rows: auto 150px; gap: var(--sp-3); }
+    .pc-pm-reset p { font-size: var(--fs-3); color: var(--c-muted); }
+    .pc-pm-reset .pc-pm-tile { border: 0; border-radius: var(--r-2); background: var(--c-key); box-shadow: var(--e-1); font-size: var(--fs-3); }
+    .pc-pm-foot { gap: var(--sp-2); }
+    .pc-pm-foot .pt-btn { min-height: var(--touch); }
+    .pc-pm-install { min-height: var(--touch); padding: 0 var(--sp-3); border-radius: var(--r-2); font-size: var(--fs-2); }
+    .pc-pm-side { padding: var(--sp-3); border-radius: var(--r-3); background: var(--c-well); }
+    .pc-pm-cap { font-size: var(--fs-1); }
+    .pc-pm-empty { font-size: var(--fs-2); }
+    .pc-pm-pname { min-height: var(--touch); }
+    .pc-pm-pname span { font-size: var(--fs-3); }
+    .pc-pm-pname small { font-size: var(--fs-1); }
+}
+// Upright: the icons across, the projects under them
+@media (orientation: portrait) {
+    .pl-menu .pc-pm-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(160px, 320px); }
+}
+// A short screen (960 × 600): the rows lower
+@media (orientation: landscape) and (max-height: 700px) {
+    .pl-menu .pc-pm-tiles, .pl-menu .pc-pm-reset { grid-template-rows: repeat(2, 120px); }
+    .pl-menu .pc-pm-reset { grid-template-rows: auto 120px; }
+    .pl-menu .pc-pm-tiles .pc-pm-tile svg { width: 32px; height: 32px; padding: 14px; }
 }
 }

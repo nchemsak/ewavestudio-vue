@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { detentTravel, DETENT_HOLD, CONTROLLER_DETENT_HOLD, SWING_DETENTS, TEMPO_DETENTS, TRIPLET_SWING, SWING_STOPS, nextStop } from './knobDetents';
+import { detentTravel, DETENT_HOLD, CONTROLLER_DETENT_HOLD, SWING_DETENTS, TEMPO_DETENTS, TRIPLET_SWING, nextStop } from './knobDetents';
 
 // A 20–300 BPM knob, as the Tempo knob
 const tempoPos = (bpm: number) => (bpm - 20) / 280;
@@ -81,18 +81,17 @@ describe('soft notches on a knob', () => {
 	});
 });
 
-describe("the phone's Swing stops", () => {
-	it('go from none to half a step by the notches', () => {
-		expect(SWING_STOPS).toEqual([0, 0.08, 0.16, 0.24, 0.33, 0.42, 0.5]);
-	});
+// The stops the phone's Swing − / + went by until item 72 (5 % steps since: tempoKeys.test.ts)
+describe('nextStop', () => {
+	const stops = [0, ...SWING_DETENTS, 0.5];
 
-	it('step to the next stop either way, from a stop or from between two', () => {
-		expect(nextStop(0, SWING_STOPS, 1)).toBe(0.08);
-		expect(nextStop(0.33, SWING_STOPS, 1)).toBe(0.42);
-		expect(nextStop(0.33, SWING_STOPS, -1)).toBe(0.24);
-		expect(nextStop(0.2, SWING_STOPS, 1)).toBe(0.24);
-		expect(nextStop(0.2, SWING_STOPS, -1)).toBe(0.16);
-		expect(nextStop(0.5, SWING_STOPS, 1)).toBe(0.5);
-		expect(nextStop(0, SWING_STOPS, -1)).toBe(0);
+	it('steps to the next stop either way, from a stop or from between two', () => {
+		expect(nextStop(0, stops, 1)).toBe(0.08);
+		expect(nextStop(0.33, stops, 1)).toBe(0.42);
+		expect(nextStop(0.33, stops, -1)).toBe(0.24);
+		expect(nextStop(0.2, stops, 1)).toBe(0.24);
+		expect(nextStop(0.2, stops, -1)).toBe(0.16);
+		expect(nextStop(0.5, stops, 1)).toBe(0.5);
+		expect(nextStop(0, stops, -1)).toBe(0);
 	});
 });

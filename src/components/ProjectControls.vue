@@ -5,7 +5,9 @@
          At the top the name (rename), Save with its dot, and ✕; on the left the actions as big
          tiles over the theme; on the right the saved projects, always shown (Open needs no page of
          its own), each with its date and a delete. The same component as the desktop's top bar,
-         so both use the same Save, Open, Share and Import (PhoneLayout opens it; `menu`). -->
+         so both use the same Save, Open, Share and Import (PhoneLayout opens it; `menu`). The
+         Simple view lays it out its own way (item 72: _playView.scss, "The ☰ menu"); `data-tile`
+         gives each action its colour there. -->
     <div v-if="props.menu" class="pc-pm" role="region" aria-label="Project controls">
         <div class="pc-pm-head">
             <input v-model="nameDraft" class="pc-name" :disabled="!store.loaded" @change="rename"
@@ -23,23 +25,23 @@
             <div class="pc-pm-left">
                 <!-- The actions; Reset… asks first, in their place (two taps, and Undo brings it back) -->
                 <div v-if="!resetAsk" class="pc-pm-tiles">
-                    <button class="pc-pm-tile" @click="newProject()">
+                    <button class="pc-pm-tile" data-tile="new" @click="newProject()">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M12 10v7M8.5 13.5h7" /></svg>New</button>
-                    <button class="pc-pm-tile" :disabled="!store.loaded" @click="saveAs">
+                    <button class="pc-pm-tile" data-tile="saveas" :disabled="!store.loaded" @click="saveAs">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h8l3 3v11H8z" /><path d="M5 17V4h8" /></svg>Save as…</button>
-                    <button class="pc-pm-tile" :disabled="!store.loaded" aria-label="Share link…" @click="shareLink">
+                    <button class="pc-pm-tile" data-tile="share" :disabled="!store.loaded" aria-label="Share link…" @click="shareLink">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="17" cy="5.5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="17" cy="18.5" r="2.5" /><path d="m8.2 10.8 6.6-4M8.2 13.2l6.6 4" /></svg>Share link</button>
-                    <button class="pc-pm-tile" :disabled="!store.loaded || props.exporting" aria-label="Export audio…" @click="exportAudioFromMenu">
+                    <button class="pc-pm-tile" data-tile="audio" :disabled="!store.loaded || props.exporting" aria-label="Export audio…" @click="exportAudioFromMenu">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2" /></svg>{{ props.exporting ? 'Exporting…' : 'Export audio' }}</button>
-                    <button class="pc-pm-tile" :disabled="!store.loaded" @click="exportJson">
+                    <button class="pc-pm-tile" data-tile="export" :disabled="!store.loaded" @click="exportJson">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5" /><path d="M4 16v4h16v-4" /></svg>Export file</button>
-                    <button class="pc-pm-tile" @click="triggerImport">
+                    <button class="pc-pm-tile" data-tile="import" @click="triggerImport">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5" /><path d="M4 16v4h16v-4" /></svg>Import file</button>
                     <!-- The whole synth: phone mode's desktop view, or the Play view's Full (item 51) -->
-                    <button class="pc-pm-tile" :aria-label="props.play ? 'Full view' : 'Desktop View'"
+                    <button class="pc-pm-tile" data-tile="full" :aria-label="props.play ? 'Full view' : 'Desktop View'"
                         :title="props.play ? 'The whole synth' : 'The whole synth, as on a computer'" @click="emit('desktop')">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5" /><path d="M9 20h6M12 16v4" /></svg>{{ props.play ? 'Full view' : 'Desktop view' }}</button>
-                    <button class="pc-pm-tile pc-pm-danger" title="Start over with blank pads (Undo brings them back)" @click="resetAsk = true">
+                    <button class="pc-pm-tile pc-pm-danger" data-tile="reset" title="Start over with blank pads (Undo brings them back)" @click="resetAsk = true">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" /><path d="M4 4v4.5h4.5" /></svg>Reset…</button>
                 </div>
                 <div v-else class="pc-pm-reset">

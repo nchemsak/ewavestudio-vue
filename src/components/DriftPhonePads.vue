@@ -11,7 +11,8 @@
      phone): a STRIKE | OCT ↑ switch beside the bars and that row's strip under them, a key per
      bar shown, tapped or painted with a finger (one undo step). A Strike key draws the notes that
      carry into its bar, cut and fresh once lit; a struck bar has a lit left edge, a lifted one
-     Oct ↑ on its top edge. -->
+     Oct ↑ on its top edge. The Play view has neither switch nor keys (`noRows`, item 72, the
+     maintainer's note 7): its bars still show a struck or lifted bar, the Full view sets them. -->
 <template>
     <div class="pl-drift" :class="{ halves }">
         <div class="pdr-plates" role="group" :aria-label="`Plates, bar ${picked + 1}`">
@@ -30,7 +31,7 @@
                     :class="{ on: half === h, now: playing >= 0 && Math.floor(playing / per) === h }"
                     :aria-checked="half === h ? 'true' : 'false'" @click="half = h">{{ halfName(h) }}</button>
             </div>
-            <div class="pdr-rows" role="radiogroup" aria-label="Drift rows">
+            <div v-if="!noRows" class="pdr-rows" role="radiogroup" aria-label="Drift rows">
                 <button v-for="r in ROWS" :key="r.id" type="button" role="radio" class="pdr-row" :class="{ on: row === r.id }"
                     :aria-checked="row === r.id ? 'true' : 'false'" :aria-label="r.name" @click="row = r.id">
                     <svg v-if="r.id === 'strike'" viewBox="0 0 16 12" aria-hidden="true"><line x1="3" x2="3" y1="1" y2="11" class="pdr-hm" /><line x1="6" x2="15" y1="4" y2="4" /><line x1="6" x2="15" y1="8" y2="8" /></svg>
@@ -49,7 +50,7 @@
                         :class="{ on: chords[b]?.[k], carry: carry[b]?.[k] }" :style="{ '--h': p.hue }"></i></span>
                 </button>
             </div>
-            <div class="pdr-keys" :class="{ eight: length > 4 && !halves, six: per === 3 }" role="group" :aria-label="row === 'strike' ? 'Strike' : 'Lift'"
+            <div v-if="!noRows" class="pdr-keys" :class="{ eight: length > 4 && !halves, six: per === 3 }" role="group" :aria-label="row === 'strike' ? 'Strike' : 'Lift'"
                 @pointerdown="paintDown" @pointermove="paintMove" @pointerup="paintUp" @pointercancel="paintUp">
                 <button v-for="b in shownBars" :key="b" type="button" class="pdr-key" :class="[row, { lit: rowList[b], idle: row === 'strike' && !carriedIn[b].some(Boolean) }]"
                     :data-bar="b" :aria-pressed="rowList[b] ? 'true' : 'false'" :aria-label="row === 'strike' ? `Strike bar ${follow ? SLOT_NAMES[b] : b + 1}` : `Lift bar ${follow ? SLOT_NAMES[b] : b + 1} an octave`"
@@ -82,6 +83,7 @@ const props = defineProps<{
     strikes: boolean[]; // Strike and Lift per bar (item 43)
     lifts: boolean[];
     follow?: boolean;   // following the patterns (item 53): bars A–F
+    noRows?: boolean;   // the Play view: no Strike | Oct ↑ switch nor its keys (item 72)
 }>();
 type Mark = 'strike' | 'lift';
 const emit = defineEmits<{

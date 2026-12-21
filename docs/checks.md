@@ -126,7 +126,12 @@ the app is one page that needs all of its code, and the main chunk passed Vite's
 Drums machine (520 kB, 176 kB gzipped; 641 kB with item 38); the Drums kit's data is a chunk of
 its own (726 kB since item 29: sounds as base64 strings, not code), and so are the styles'
 recipes (40 kB, item 64: fetched once a style is picked; the main chunk was 783 kB with them,
-744 kB without). The limit was 640 kB until
+744 kB without), and so is the tempo's dial (`TempoDial.vue`, 3 kB, item 72: fetched when first
+opened). **The main chunk is 799 kB since item 72** (790 kB before it), so the next item that
+adds code splits something off first: a part fetched when first used (`defineAsyncComponent`,
+or `import()` as the recipes are), such as the Export audio dialog and the export engine. The
+service worker precaches every file the build writes, so a split-off chunk still works
+offline. The limit was 640 kB until
 item 38, which the kit passed with item 29, so the build warned.
 
 Sass deprecation warnings from Bootstrap's own SCSS are silenced in `vite.config.js`
