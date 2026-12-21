@@ -152,6 +152,15 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     Simple view's keys and cells (see "Patterns A–F"). A key showing is lit in its colour and a
     cell playing too (still outlined in the LEDs' colour); the rail's keys set their caps'
     colour variables, so "A cap never changes the layout" holds.
+  - **The Simple view's ☰ menu** (item 72, way C of three mockups, "a home screen"): each of its
+    eight actions is a round icon in a colour of its own (`data-tile` on ProjectControls' tiles,
+    the colours in `_playView.scss`, "The ☰ menu"), the same in every theme, as an app's icons
+    on a phone's home screen. They name actions, as the patterns' colours name patterns, so they
+    are outside "one accent, one job" too (Save, beside them, keeps the accent); Reset… is red,
+    its name too. Phone mode's and the Full view's menus keep their line icons.
+  - **The Simple view's rings** (item 72, way B): its pages framed by a ring in the machine's
+    colour (`--mc`), FX's charcoal and Key's lilac (docs/play-view.md, "The Simple view, round
+    2"): a machine's colour names the machine, as on the rack's cards.
   - **The effect pedals** (PR 79, option A of three mockups: B was the pedals in the theme's
     hues, C dark enclosures with a coloured band): each keeps its own colour (an orange delay,
     a yellow overdrive, a stone reverb; the tape deck, PR 90, green), shaded per theme in `_themes.scss` (Synthwave coral
@@ -471,7 +480,7 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
   - `tool/tap_tempo`, `tool/move`, `tool/sample` (a sound recorded), `tool/keep_as_drum`,
     `tool/chop` (Chop switched on, item 65), `tool/master` (the master switch on, item 68),
     `tool/snap` (a Drums slot's Snap on, item 68), `tool/pad_every` (a Synth or Bass pad's Every
-    set, item 75), `project/save_as`, `project/backup` (File →
+    set, item 75), `tool/tempo_dial` (the tempo's dial opened, item 72), `project/save_as`, `project/backup` (File →
     Back up all projects, item 74)
   - `about/open`, `about/start`, `about/keys`, `about/privacy` (a page read),
     `about/feedback` (the address shown), `about/support` (the Ko-fi link followed)

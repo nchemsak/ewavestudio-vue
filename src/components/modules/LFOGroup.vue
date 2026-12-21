@@ -64,6 +64,8 @@
                                 name="LFO retrigger" tip="Each note starts the LFO from the beginning" :disabled="!localEnabled" />
                         </div>
                     </div>
+                    <!-- The Play view's "Moves" box under the knobs (LfoMoves.vue, item 72) -->
+                    <slot name="target" />
                 </div>
 
                 <!-- The patch bay: one cable from "LFO out" to the target's socket (one target at a

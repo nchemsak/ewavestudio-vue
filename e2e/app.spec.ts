@@ -8880,9 +8880,36 @@ test.describe('Phone mode', () => {
 		const swing = page.getByRole('group', { name: 'Swing' });
 		await expect(swing).toContainText('0% Swing');
 		for (let k = 0; k < 4; k++) await swing.getByRole('button', { name: 'More swing' }).click();
-		await expect(swing).toContainText('33% Swing');
+		await expect(swing).toContainText('20% Swing'); // 5 % steps since item 72
+		for (let k = 0; k < 3; k++) await swing.getByRole('button', { name: 'More swing' }).click();
+		await expect(swing).toContainText('33% Swing'); // the triplet, between 30 and 35
 		await swing.getByRole('button', { name: 'Less swing' }).click();
-		await expect(swing).toContainText('24% Swing');
+		await expect(swing).toContainText('30% Swing');
+		// Tempo (item 72): held, it runs; the number drags; tapped, the dial
+		const tempo = page.getByRole('group', { name: 'Tempo' });
+		const num = tempo.locator('.pl-tempo-num');
+		const plus = (await tempo.getByRole('button', { name: 'Tempo +1' }).boundingBox())!;
+		await page.mouse.move(plus.x + plus.width / 2, plus.y + plus.height / 2);
+		await page.mouse.down();
+		await page.waitForTimeout(1200);
+		await page.mouse.up();
+		const held = Number((await num.locator('b').textContent())!.trim());
+		expect(held).toBeGreaterThan(125);
+		const nb = (await num.boundingBox())!;
+		await page.mouse.move(nb.x + nb.width / 2, nb.y + nb.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(nb.x + nb.width / 2, nb.y + nb.height / 2 + 25, { steps: 4 });
+		await page.mouse.up();
+		await expect(num.locator('b')).toHaveText(String(held - 5));
+		await num.click();
+		const dial = page.getByRole('dialog', { name: 'Tempo' });
+		await dial.getByRole('button', { name: '90 BPM, Hip-hop' }).click();
+		await expect(num.locator('b')).toHaveText('90');
+		const fits = (await dial.boundingBox())!;
+		expect(fits.y).toBeGreaterThanOrEqual(0);
+		expect(fits.y + fits.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+		await dial.getByRole('button', { name: 'Close' }).click();
+		await expect(dial).toHaveCount(0);
 
 		// Humanize: the velocity shapes in the Edit sheet (item 23); Peaks makes the 2nd step of
 		// each beat softer
@@ -8904,7 +8931,7 @@ test.describe('Phone mode', () => {
 		await mod.getByRole('button', { name: 'Accents' }).click();
 		await page.waitForTimeout(700);
 		const data = await saved();
-		expect(data.transport.swing).toBe(0.24);
+		expect(data.transport.swing).toBe(0.3);
 		expect(data.instruments.find((l: any) => l.name === 'synth-voice').velocities.slice(0, 4)).toEqual([1, 0.55, 0.25, 0.55]);
 		expect(data.synth.noise.enabled).toBe(true);
 		const marked = (data.synth.noise.mask as boolean[]).map((m, i) => (m ? i : -1)).filter((i) => i >= 0);
@@ -10281,9 +10308,11 @@ test.describe('The Play view', () => {
 		// The Drums pads the same
 		await page.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name: 'Drums', exact: true }).click();
 		const cell = page.locator('.pv .pl-dcell');
-		const edges = await cell.evaluateAll((els) => els.map((e) => [e.classList.contains('on'), getComputedStyle(e).borderTopColor, getComputedStyle(e).borderTopWidth]));
+		const edges = await cell.evaluateAll((els) => els.map((e) => [e.classList.contains('on'), getComputedStyle(e).borderTopColor, getComputedStyle(e).borderTopWidth, e.classList.contains('beat')]));
 		for (const [, , w] of edges) expect(w).toBe('2px');
-		expect(new Set(edges.filter(([on]) => !on).map(([, c]) => c))).toEqual(new Set(['rgba(43, 37, 65, 0.24)']));
+		expect(new Set(edges.filter(([on, , , beat]) => !on && !beat).map(([, c]) => c))).toEqual(new Set(['rgba(43, 37, 65, 0.24)']));
+		// The beats' edge darker (item 72, note 19)
+		expect(new Set(edges.filter(([on, , , beat]) => !on && beat).map(([, c]) => c))).toEqual(new Set(['rgba(43, 37, 65, 0.62)']));
 		if (!edges.some(([on]) => on)) await cell.first().click();
 		const lit = await page.locator('.pv .pl-dcell.on').first().evaluate((e) => getComputedStyle(e).borderTopColor);
 		expect(lit).not.toBe('rgba(43, 37, 65, 0.24)');
@@ -10396,7 +10425,7 @@ test.describe('The Play view', () => {
 		await expect(page.locator('.pv-msteps')).toHaveCount(0);
 		await machines.getByRole('radio', { name: 'Bass', exact: true }).click();
 		await expect(machines.getByRole('radio', { name: 'Bass', exact: true })).toHaveAttribute('aria-checked', 'true');
-		await expect(page.locator('.pv .pl-strip')).toContainText('Bass');
+		await expect(page.locator('.pv .pl-pages')).toHaveAttribute('data-machine', 'bass'); // its ring (no strip since item 72)
 		await machines.getByRole('radio', { name: 'Drums', exact: true }).click();
 		await expect(page.locator('.pv .pl-drow')).toHaveCount(4);
 		await machines.getByRole('radio', { name: 'Drift', exact: true }).click();
@@ -14010,3 +14039,248 @@ test('item 71: the Simple view key and the way back; the Simple view\'s FX page,
 	await expect(page.getByRole('button', { name: 'Simple view', exact: true })).toBeVisible();
 });
 // The Full view, round 2 (item 71) END
+
+// The Simple view, round 2 (item 72) START
+// The maintainer's picks of three mockups each: "1C 2A 3A 4A 5B 6B 7B 8A 9B" (docs/play-view.md,
+// "The Simple view, round 2")
+const simpleTempo = (page: Page) => page.locator('.pv-transport').getByRole('group', { name: 'Tempo' });
+
+test('item 72: the ☰ menu a home screen of coloured icons, its ✕ where the ☰ was, at most 1100 px wide', async ({ page }) => {
+	await page.setViewportSize({ width: 1080, height: 740 });
+	await toSimpleView(page);
+	const burger = (await page.getByRole('button', { name: 'Menu', exact: true }).boundingBox())!;
+	await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	const menu = page.getByRole('dialog', { name: 'Menu' });
+	const x = (await menu.getByRole('button', { name: 'Close menu' }).boundingBox())!;
+	const name = (await menu.getByRole('textbox', { name: 'Project name' }).boundingBox())!;
+	// The ✕ first, where the ☰ was; the name box and Save 44 px tall
+	expect(x.x).toBeLessThan(name.x);
+	expect(Math.abs(x.x + x.width / 2 - (burger.x + burger.width / 2))).toBeLessThan(24);
+	expect(name.height).toBeGreaterThanOrEqual(44);
+	expect((await menu.getByRole('button', { name: /^Save/ }).first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
+	// Eight round icons, each a colour of its own, over their names
+	const icons = menu.locator('.pc-pm-tiles .pc-pm-tile svg');
+	await expect(icons).toHaveCount(8);
+	const looks = await icons.evaluateAll((els) => els.map((e) => {
+		const s = getComputedStyle(e);
+		return { bg: s.backgroundColor, round: parseFloat(s.borderRadius) >= e.getBoundingClientRect().width / 2 - 1, w: e.getBoundingClientRect().width };
+	}));
+	expect(new Set(looks.map((l) => l.bg)).size).toBe(8);
+	expect(looks.every((l) => l.round && l.w >= 60)).toBe(true);
+	const tile = (await menu.getByRole('button', { name: 'New', exact: true }).boundingBox())!;
+	const icon = (await icons.first().boundingBox())!;
+	expect(icon.y).toBeLessThan(tile.y + tile.height / 2);
+	// Wider than that, at most 1100 px wide, in the middle, its ✕ at its left
+	await page.setViewportSize({ width: 1366, height: 1024 });
+	const box = (await menu.locator('.pc-pm').boundingBox())!;
+	expect(box.width).toBeLessThanOrEqual(1100);
+	expect(Math.abs(box.x + box.width / 2 - 683)).toBeLessThan(2);
+	expect(Math.abs((await menu.getByRole('button', { name: 'Close menu' }).boundingBox())!.x - box.x)).toBeLessThan(2);
+	// Its ✕ closes it
+	await menu.getByRole('button', { name: 'Close menu' }).click();
+	await expect(menu).toBeHidden();
+});
+
+test('item 72: no strip over Sound, the beats framed, Drums sideways in two lines of eight, each page ringed in its machine\'s colour', async ({ page }) => {
+	await page.setViewportSize({ width: 1080, height: 740 });
+	await toSimpleView(page);
+	const machines = page.getByRole('radiogroup', { name: 'Instrument' });
+	const frameRing = () => page.locator('.pv .pl-frame:visible').evaluate((e) => getComputedStyle(e).boxShadow);
+	// No level strip in the Simple view (the rack's card has the LED and Level)
+	for (const m of ['Synth', 'Bass', 'Drums', 'Drift']) {
+		await machines.getByRole('radio', { name: m, exact: true }).click();
+		await expect(page.locator('.pv .pl-strip')).toHaveCount(0);
+	}
+	// The beats (pads 1, 5, 9, 13) framed: their edge darker than the others'
+	await machines.getByRole('radio', { name: 'Synth', exact: true }).click();
+	const pads = page.locator('.pv .pl-pad');
+	expect(await pads.evaluateAll((els) => els.map((e, i) => e.classList.contains('beat') ? i : -1).filter((i) => i >= 0))).toEqual([0, 4, 8, 12]);
+	// Compared unlit, a beat and a pad beside it (a fresh project's pads may be on)
+	const looks = await pads.evaluateAll((els) => els.map((e) => ({ beat: e.classList.contains('beat'), on: e.classList.contains('on'), shadow: getComputedStyle(e).boxShadow })));
+	const off = looks.filter((l) => !l.on);
+	const beatOff = off.find((l) => l.beat), plainOff = off.find((l) => !l.beat);
+	if (beatOff && plainOff) expect(beatOff.shadow).not.toBe(plainOff.shadow);
+	expect(looks.filter((l) => l.beat).every((l) => l.shadow.includes('inset'))).toBe(true);
+	// The column: the steppers at the top, where the strip was
+	const col = (await page.locator('.pv .pl-play').boundingBox())!;
+	const sound = (await page.locator('.pv .pl-p-sound').boundingBox())!;
+	expect(sound.y - col.y).toBeLessThan(24);
+	// Each page ringed in its machine's colour; FX and Key their own
+	const synthRing = await frameRing();
+	await machines.getByRole('radio', { name: 'Bass', exact: true }).click();
+	const bassRing = await frameRing();
+	expect(bassRing).not.toBe(synthRing);
+	await expect(page.locator('.pv .pl-pages')).toHaveAttribute('data-machine', 'bass');
+	await page.getByRole('tab', { name: 'FX' }).click();
+	const fxRing = await frameRing();
+	expect(fxRing).not.toBe(bassRing);
+	await page.getByRole('tab', { name: 'Key' }).click();
+	expect(await frameRing()).not.toBe(fxRing);
+	// The ring is outside the frame: nothing inside moved (the frame's padding is the tokens')
+	expect(await page.locator('.pv .pl-frame:visible').evaluate((e) => getComputedStyle(e).paddingTop)).not.toBe('0px');
+
+	// Drums sideways: each row's steps 1–8 over 9–16, numbered, the beats framed
+	await page.getByRole('tab', { name: 'Pads' }).click();
+	await machines.getByRole('radio', { name: 'Drums', exact: true }).click();
+	const row = page.locator('.pv .pl-drow').first();
+	const cells = row.locator('.pl-dcell');
+	await expect(cells).toHaveCount(16);
+	const c1 = (await cells.nth(0).boundingBox())!, c8 = (await cells.nth(7).boundingBox())!, c9 = (await cells.nth(8).boundingBox())!;
+	expect(c9.y).toBeGreaterThan(c1.y + c1.height - 1);
+	expect(Math.abs(c9.x - c1.x)).toBeLessThan(1);
+	expect(c8.x).toBeGreaterThan(c1.x);
+	expect(c1.width).toBeGreaterThanOrEqual(36);
+	expect(c1.height).toBeGreaterThanOrEqual(44);
+	await expect(cells.nth(8).locator('.pl-dnum')).toBeVisible();
+	await expect(cells.nth(8).locator('.pl-dnum')).toHaveText('9');
+	expect(await cells.evaluateAll((els) => els.map((e, i) => e.classList.contains('beat') ? i : -1).filter((i) => i >= 0))).toEqual([0, 4, 8, 12]);
+	const head = (await row.locator('.pl-dhead').boundingBox())!;
+	expect(head.x + head.width).toBeLessThanOrEqual(c1.x + 1);
+	// A cell still turns its step on
+	await cells.nth(9).click();
+	await expect(cells.nth(9)).toHaveClass(/\bon\b/);
+	// Upright: 16 in a row, as before
+	await page.setViewportSize({ width: 810, height: 1080 });
+	const u1 = (await cells.nth(0).boundingBox())!, u16 = (await cells.nth(15).boundingBox())!;
+	expect(Math.abs(u16.y - u1.y)).toBeLessThan(1);
+	expect(u16.x).toBeGreaterThan(u1.x);
+});
+
+test('item 72: Drift\'s Sound page side by side, without Tone and Level; its Simple pads without Strike', async ({ page }) => {
+	await page.setViewportSize({ width: 1080, height: 740 });
+	await toSimpleView(page);
+	await page.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name: 'Drift', exact: true }).click();
+	// The Pads page: no Strike | Oct ↑ switch nor its keys (note 7)
+	await expect(page.locator('.pv .pdr-plate')).toHaveCount(6);
+	await expect(page.getByRole('radiogroup', { name: 'Drift rows' })).toHaveCount(0);
+	await expect(page.locator('.pv .pdr-keys')).toHaveCount(0);
+	// The Sound page: the screen beside the groups; Swarm, In bars, Mix (Reverb) and Chord
+	await page.getByRole('tab', { name: 'Sound' }).click();
+	const pg = page.locator('.pv-page.pv-drift');
+	const screen = (await pg.locator('.df-screen').boundingBox())!;
+	const knobs = (await pg.locator('.df-knobcard').boundingBox())!;
+	expect(knobs.x).toBeGreaterThanOrEqual(screen.x + screen.width - 1);
+	expect(screen.height).toBeGreaterThan(knobs.height * 0.6);
+	for (const g of ['Drift swarm', 'Drift fades, in bars', 'Drift mix', 'Drift chord']) await expect(pg.getByRole('group', { name: g })).toBeVisible();
+	await expect(pg.getByRole('group', { name: 'Drift tone' })).toHaveCount(0);
+	await expect(pg.getByRole('slider', { name: 'Filter', exact: true })).toHaveCount(0);
+	await expect(pg.getByRole('slider', { name: 'Level', exact: true })).toHaveCount(0);
+	await expect(pg.getByRole('slider', { name: 'Reverb', exact: true })).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+	// The Full view keeps them all
+	await toFullView(page);
+	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await expect(page.getByRole('region', { name: 'Drift Sound' }).getByRole('slider', { name: 'Drift filter' })).toBeVisible();
+	await expect(page.getByRole('slider', { name: 'Drift level' })).toBeVisible();
+});
+
+test('item 72: the LFO\'s page says what it moves and shows it moving', async ({ page }) => {
+	await page.setViewportSize({ width: 1080, height: 740 });
+	await toSimpleView(page);
+	for (const i of [0, 4, 8, 12]) await page.locator('.pv .pl-pad').nth(i).click();
+	await page.getByRole('tab', { name: 'Mod' }).click();
+	const lfo = page.locator('.pv-mod .module.mod');
+	const box = page.locator('.pv-mod .lfo-moves');
+	await expect(box).toBeVisible();
+	await expect(box).toContainText('Moves');
+	await expect(box.locator('.lm-name')).toHaveText('Filter');
+	await expect(box).toContainText('Depth 0'); // a new project's LFO moves nothing yet
+	await expect(box.locator('.swing')).toHaveCount(0);
+	// Depth up: the swing drawn round the knob, the value in Hz
+	await lfo.getByRole('slider', { name: 'Depth' }).focus();
+	await page.keyboard.press('End');
+	await page.keyboard.press('PageDown');
+	await expect(box.locator('.swing')).toHaveCount(1);
+	await expect(box.locator('.lm-val')).toContainText(/Cutoff [\d.]+ k?Hz/);
+	// Playing, the dot rides the swing
+	await page.locator('.pv-play').click();
+	const dot = box.locator('.dot');
+	const seen = new Set<string | null>();
+	for (let t = 0; t < 1500; t += 60) {
+		seen.add(await dot.getAttribute('cx'));
+		await page.waitForTimeout(60);
+	}
+	expect(seen.size).toBeGreaterThan(3);
+	await page.locator('.pv-play').click();
+	// Another target: the box names it
+	await lfo.getByRole('radio', { name: 'Pitch', exact: true }).click();
+	await expect(box.locator('.lm-name')).toHaveText('Pitch');
+	await lfo.getByRole('radio', { name: 'FM amount' }).click();
+	await expect(box.locator('.lm-name')).toHaveText('FM');
+	await expect(box).toContainText('FM off');
+	// Switched off, it says so
+	await lfo.getByRole('button', { name: 'LFO on' }).click();
+	await expect(box).toContainText('LFO off');
+	// Not in the Full view
+	await toFullView(page);
+	await expect(page.locator('.lfo-moves')).toHaveCount(0);
+});
+
+test('item 72: tempo held, dragged and the dial; swing in 5 % steps', async ({ page }) => {
+	await page.setViewportSize({ width: 1080, height: 740 });
+	await toSimpleView(page);
+	const tempo = simpleTempo(page);
+	const plus = tempo.getByRole('button', { name: 'Tempo +1' });
+	const num = tempo.locator('.pv-tempo-num');
+	await expect(num).toContainText('120');
+	// A press steps once; held, it runs, faster the longer
+	await plus.click();
+	await expect(num).toContainText('121');
+	const p = (await plus.boundingBox())!;
+	await page.mouse.move(p.x + p.width / 2, p.y + p.height / 2);
+	await page.mouse.down();
+	await page.waitForTimeout(1600);
+	await page.mouse.up();
+	const held = Number((await num.locator('b').textContent())!.trim());
+	expect(held).toBeGreaterThan(121 + 10);
+	await page.waitForTimeout(300);
+	expect(Number((await num.locator('b').textContent())!.trim())).toBe(held); // stops when let go
+	// From the keyboard: one step
+	await tempo.getByRole('button', { name: 'Tempo −1' }).focus();
+	await page.keyboard.press('Enter');
+	await expect(num.locator('b')).toHaveText(String(held - 1));
+	// The number dragged: up is faster, a BPM every 5 px
+	const n = (await num.boundingBox())!;
+	await page.mouse.move(n.x + n.width / 2, n.y + n.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(n.x + n.width / 2, n.y + n.height / 2 - 30, { steps: 4 });
+	await page.mouse.move(n.x + n.width / 2, n.y + n.height / 2 - 50, { steps: 4 });
+	await page.mouse.up();
+	await expect(num.locator('b')).toHaveText(String(held - 1 + 10));
+	await expect(page.getByRole('dialog', { name: 'Tempo' })).toHaveCount(0); // a drag isn't a tap
+	// Tapped, the dial: common tempos named for their styles
+	await num.click();
+	const dial = page.getByRole('dialog', { name: 'Tempo' });
+	await expect(dial).toBeVisible();
+	await expect(dial.locator('.td-mark')).toHaveCount(10);
+	await dial.getByRole('button', { name: '140 BPM, Trap' }).click();
+	await expect(num.locator('b')).toHaveText('140');
+	await expect(dial.locator('.td-read')).toContainText('Trap');
+	await expect(dial.getByRole('button', { name: '140 BPM, Trap' })).toHaveAttribute('aria-pressed', 'true');
+	// A finger on the dial turns it: straight up is 120
+	const face = (await dial.locator('.td-face').boundingBox())!;
+	await page.mouse.click(face.x + face.width / 2, face.y + face.height * 0.2);
+	await expect(num.locator('b')).toHaveText('120');
+	// Tap: the Full view's TAP, counting down to four
+	await dial.getByRole('button', { name: /^Tap tempo/ }).click();
+	await expect(dial.getByRole('button', { name: /^Tap tempo/ })).toHaveAttribute('aria-label', 'Tap tempo: 3 more');
+	// Esc closes it; the counter counts it opened
+	await page.keyboard.press('Escape');
+	await expect(dial).toHaveCount(0);
+	expect(await page.evaluate(() => (window as any).__counted)).toContain('tool/tempo_dial');
+	// Swing in 5 % steps, the triplet between 30 and 35
+	const swing = page.locator('.pv-transport').getByRole('group', { name: 'Swing' });
+	const more = swing.getByRole('button', { name: 'More swing' });
+	const seen: string[] = [];
+	for (let k = 0; k < 8; k++) {
+		await more.click();
+		seen.push((await swing.locator('b').textContent())!.trim());
+	}
+	expect(seen).toEqual(['5%', '10%', '15%', '20%', '25%', '30%', '33%', '35%']);
+	await swing.getByRole('button', { name: 'Less swing' }).click();
+	await expect(swing.locator('b')).toHaveText('33%');
+	// The Full view's Swing knob says the same
+	await toFullView(page);
+	await expect(page.getByRole('slider', { name: 'Swing' }).first()).toHaveAttribute('aria-valuetext', /33%/);
+});
+// The Simple view, round 2 (item 72) END

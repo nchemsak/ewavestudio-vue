@@ -68,7 +68,8 @@
 			</div>
 		</aside>
 
-		<div class="pl-pages">
+		<!-- The Play view's pages in a ring of the instrument's colour (item 72: its data-machine) -->
+		<div class="pl-pages" :data-machine="play ? ctx.machine : undefined">
 			<!-- Play -->
 			<section v-show="page === 'play'" class="pl-frame pl-play" :class="{ 'has-waves': waves }" aria-label="Play">
 				<!-- Drums (PR 121, option D1 of the mockups, D2's halves on a narrow phone): a row per
@@ -78,7 +79,7 @@
 					 bars (DriftPhonePads.vue) -->
 				<DriftPhonePads v-if="drift" :plates="ctx.driftPlates" :chords="ctx.drift.chords" :length="ctx.drift.length"
 					:labels="ctx.driftLabels" :picked="ctx.driftPick" :playing="ctx.driftPlaying"
-					:strikes="ctx.drift.strikes" :lifts="ctx.drift.lifts" :follow="ctx.drift.follow" @mark="(k: 'strike' | 'lift', b: number, on: boolean) => ctx.setDriftMark(k, b, on)"
+					:strikes="ctx.drift.strikes" :lifts="ctx.drift.lifts" :follow="ctx.drift.follow" :noRows="play" @mark="(k: 'strike' | 'lift', b: number, on: boolean) => ctx.setDriftMark(k, b, on)"
 					@toggle="(b: number, k: number) => ctx.toggleDriftPlate(b, k)" @pick="(b: number) => ctx.pickDriftBar(b)" />
 				<div v-else-if="drums" class="pl-drums" :class="{ narrow }" role="group" aria-label="Drum steps" @pointermove="padMove">
 					<div v-if="narrow" class="pl-halves" role="radiogroup" aria-label="Steps shown">
@@ -163,8 +164,10 @@
 				</div>
 				<div class="pl-side">
 					<!-- The machine shown's channel strip (the plan's item 23, option B of three mockups), in the
-						 same place on every machine: its LED (on / off, as the rail's), Level and meter -->
-					<div class="pl-strip" role="group" :aria-label="`${ctx.strip.name} channel`">
+						 same place on every machine: its LED (on / off, as the rail's), Level and meter. Not in
+						 the Play view since item 72 (the maintainer's note 8, way A of three): its machine's card
+						 on the left has the same LED and Level -->
+					<div v-if="!play" class="pl-strip" role="group" :aria-label="`${ctx.strip.name} channel`">
 						<button type="button" class="pl-sled" role="switch" :class="{ lit: !ctx.strip.muted }"
 							:aria-checked="!ctx.strip.muted ? 'true' : 'false'" :aria-label="`${ctx.strip.name} on`"
 							@click="ctx.toggleStrip()"><i aria-hidden="true"></i><span>{{ ctx.strip.name }}</span></button>
@@ -197,16 +200,18 @@
 					</div>
 					<!-- Tempo and swing (the Play view's are along the bottom), then Edit -->
 					<div class="pl-pick pl-p-time">
+						<!-- Item 72 (note 17): − / + run while held, the number drags up or down, and tapped
+							 opens the tempo's dial (TempoDial.vue), as the Simple view's -->
 						<div v-if="!play" class="pl-mini" role="group" aria-label="Tempo">
-							<button type="button" aria-label="Tempo −1" @click="ctx.tempo = Math.max(20, ctx.tempo - 1)">−</button>
-							<span><b>{{ ctx.tempo }}</b> BPM</span>
-							<button type="button" aria-label="Tempo +1" @click="ctx.tempo = Math.min(300, ctx.tempo + 1)">+</button>
+							<button type="button" aria-label="Tempo −1" v-bind="hold(() => setTempo(ctx.tempo - 1))">−</button>
+							<button type="button" class="pl-tempo-num" :aria-label="tempoNumLabel" v-bind="drag(() => ctx.tempo, setTempo, openDial)"><b>{{ ctx.tempo }}</b> BPM</button>
+							<button type="button" aria-label="Tempo +1" v-bind="hold(() => setTempo(ctx.tempo + 1))">+</button>
 						</div>
-						<!-- Swing (PR 73): − / + by the Swing knob's notches, 0 to 50 % -->
+						<!-- Swing (PR 73): − / + in 5 % steps since item 72 (and the triplet swing), 0 to 50 % -->
 						<div v-if="!play" class="pl-mini" role="group" aria-label="Swing">
-							<button type="button" aria-label="Less swing" @click="ctx.swing = nextStop(ctx.swing, SWING_STOPS, -1)">−</button>
+							<button type="button" aria-label="Less swing" v-bind="hold(() => stepSwing(-1))">−</button>
 							<span :title="ctx.swing === TRIPLET_SWING ? 'Triplet swing' : undefined"><b>{{ Math.round(ctx.swing * 100) }}%</b> Swing</span>
-							<button type="button" aria-label="More swing" @click="ctx.swing = nextStop(ctx.swing, SWING_STOPS, 1)">+</button>
+							<button type="button" aria-label="More swing" v-bind="hold(() => stepSwing(1))">+</button>
 						</div>
 						<!-- Edit (item 23): Oct, Shift, Reverse and Humanize (Drift: Bars and Copy) in a sheet -->
 						<button type="button" class="pl-mini pl-edit" aria-haspopup="dialog"
@@ -287,8 +292,8 @@
 
 			<section v-show="page === 'sound'" class="pl-frame pl-page" aria-label="Sound"><slot name="sound" /></section>
 			<section v-show="page === 'mod'" class="pl-frame pl-page" aria-label="Mod"><slot name="mod" /></section>
-			<section v-show="page === 'fx'" class="pl-frame pl-page" aria-label="FX"><slot name="fx" /></section>
-			<section v-show="page === 'key'" class="pl-frame pl-page" aria-label="Key"><slot name="key" /></section>
+			<section v-show="page === 'fx'" class="pl-frame pl-page pl-fxframe" aria-label="FX"><slot name="fx" /></section>
+			<section v-show="page === 'key'" class="pl-frame pl-page pl-keyframe" aria-label="Key"><slot name="key" /></section>
 		</div>
 
 		<!-- The Play view's transport along the bottom, on every page: Play, Roll a song, tempo and swing,
@@ -308,15 +313,18 @@
 				</button>
 				<StylePicker class="pv-style-btn" big :model-value="ctx.songStyle" @update:model-value="ctx.chooseStyle" />
 			</div>
+			<!-- Tempo and swing (item 72, note 17): − / + run while held, faster the longer; the
+				 number drags up or down, and tapped opens the dial of common tempos (TempoDial.vue);
+				 swing in 5 % steps -->
 			<div class="pv-num" role="group" aria-label="Tempo">
-				<button type="button" aria-label="Tempo −1" @click="ctx.tempo = Math.max(20, ctx.tempo - 1)">−</button>
-				<span><b>{{ ctx.tempo }}</b><small>BPM</small></span>
-				<button type="button" aria-label="Tempo +1" @click="ctx.tempo = Math.min(300, ctx.tempo + 1)">+</button>
+				<button type="button" aria-label="Tempo −1" v-bind="hold(() => setTempo(ctx.tempo - 1))">−</button>
+				<button type="button" class="pv-tempo-num" :aria-label="tempoNumLabel" v-bind="drag(() => ctx.tempo, setTempo, openDial)"><b>{{ ctx.tempo }}</b><small>BPM</small></button>
+				<button type="button" aria-label="Tempo +1" v-bind="hold(() => setTempo(ctx.tempo + 1))">+</button>
 			</div>
 			<div class="pv-num" role="group" aria-label="Swing">
-				<button type="button" aria-label="Less swing" @click="ctx.swing = nextStop(ctx.swing, SWING_STOPS, -1)">−</button>
+				<button type="button" aria-label="Less swing" v-bind="hold(() => stepSwing(-1))">−</button>
 				<span :title="ctx.swing === TRIPLET_SWING ? 'Triplet swing' : undefined"><b>{{ Math.round(ctx.swing * 100) }}%</b><small>Swing</small></span>
-				<button type="button" aria-label="More swing" @click="ctx.swing = nextStop(ctx.swing, SWING_STOPS, 1)">+</button>
+				<button type="button" aria-label="More swing" v-bind="hold(() => stepSwing(1))">+</button>
 			</div>
 			<!-- Patterns A–F, each in its colour (item 70, look B: lit keys) -->
 			<div class="pv-slots" role="radiogroup" aria-label="Pattern">
@@ -337,6 +345,12 @@
 
 		<!-- All six sounds or patterns (a tap on the stepper's name), or Humanize's shapes -->
 		<div v-if="list" class="pl-scrim" @click="list = null"></div>
+		<!-- The tempo's dial (item 72, note 17): the tempo's number tapped -->
+		<template v-if="dialOpen">
+			<div class="pl-scrim" @click="dialOpen = false"></div>
+			<TempoDial :tempo="ctx.tempo" :tapLabel="ctx.tapLabel" :tapCount="ctx.tapCount"
+				@update:tempo="setTempo" @tap="ctx.tapTempo()" @close="closeDial" />
+		</template>
 		<!-- Edit (the plan's item 23): what the Pads page had on a row of small buttons, in big ones.
 			 It stays open, for Oct or Shift pressed a few times; ✕ or a tap outside closes it -->
 		<div v-if="list === 'edit'" class="pl-sheet pl-editsheet" role="dialog" :aria-label="drift ? 'Edit the bars' : 'Edit the pattern'">
@@ -464,7 +478,7 @@
 import DiceFace from './DiceFace.vue';
 import StylePicker from './StylePicker.vue';
 import { styleById } from '../lib/styles/styles';
-import { ref, computed, provide, watch, onMounted, onBeforeUnmount, useSlots } from 'vue';
+import { ref, computed, provide, watch, onMounted, onBeforeUnmount, useSlots, defineAsyncComponent } from 'vue';
 import Knob from './Knob.vue';
 import DriftPhonePads from './DriftPhonePads.vue';
 import DriftXYPad from './DriftXYPad.vue';
@@ -474,7 +488,10 @@ import WaveIcon from './WaveIcon.vue';
 import { SCALES, NOTE_TO_SEMITONE, midiToFreq, freqToMidiExact } from '../lib/melody/theory';
 import { VELOCITY_SHAPES, velocityShape, type VelocityShapeId } from '../lib/patterns/velocityShapes';
 import { chainText, slotColour } from '../lib/patterns/slots';
-import { SWING_STOPS, TRIPLET_SWING, nextStop } from '../lib/knobDetents';
+import { TRIPLET_SWING, nextStop } from '../lib/knobDetents';
+import { SWING_STEPS, MIN_BPM, MAX_BPM } from '../lib/tempoKeys';
+import { useHoldRepeat } from '../composables/useHoldRepeat';
+import { count } from '../lib/analytics';
 import { DRUM_RANGES, GHOST_VEL, everyBars } from '../audio/drums';
 import DrumMarks from './DrumMarks.vue';
 import StepStrips, { type StripRow } from './StepStrips.vue';
@@ -482,6 +499,9 @@ import MachinePicture from './MachinePicture.vue';
 import { bassPlan } from '../audio/bass';
 import { toggleBassFlag } from '../lib/machines/bass';
 import { DRIFT_FOLLOW_LENGTH } from '../lib/machines/drift';
+// The tempo's dial, a chunk of its own: fetched when first opened (the main chunk was at Vite's
+// 800 kB limit: docs/checks.md)
+const TempoDial = defineAsyncComponent(() => import('./TempoDial.vue'));
 
 // play: the Play view (usePlayView.ts), else phone mode
 const props = defineProps<{ ctx: any; play?: boolean }>();
@@ -640,6 +660,24 @@ watch(() => ctx.machine, () => { if (!pageOn(page.value)) page.value = 'sound'; 
 // Leaving phone mode closes the menu, so it's shut when phone mode comes back
 onBeforeUnmount(() => { ctx.menuOpen = false; });
 const list = ref<null | 'sound' | 'pattern' | 'edit'>(null);
+
+// Tempo and swing (item 72, note 17; src/lib/tempoKeys.ts): − / + run while held, the tempo's
+// number drags up or down and, tapped, opens the dial of common tempos; swing in 5 % steps
+const { hold, drag } = useHoldRepeat();
+const setTempo = (v: number) => { ctx.tempo = Math.max(MIN_BPM, Math.min(MAX_BPM, Math.round(v))); };
+const stepSwing = (dir: 1 | -1) => { ctx.swing = nextStop(ctx.swing, SWING_STEPS, dir); };
+const tempoNumLabel = computed(() => `Tempo ${ctx.tempo} BPM: tap for common tempos, drag up or down to change`);
+const dialOpen = ref(false);
+let dialFrom: HTMLElement | null = null;
+function openDial() {
+	dialFrom = document.activeElement as HTMLElement | null;
+	dialOpen.value = true;
+	count('tool/tempo_dial');
+}
+function closeDial() {
+	dialOpen.value = false;
+	dialFrom?.focus?.({ preventScroll: true });
+}
 // Humanize: a velocity shape for all 16 steps, one undo step
 function humanize(id: VelocityShapeId) { lane.value.velocities = velocityShape(id, lane.value.velocities.length); }
 
@@ -648,7 +686,7 @@ function humanize(id: VelocityShapeId) { lane.value.velocities = velocityShape(i
 let swipe: null | { x: number; y: number } = null;
 function swipeStart(e: PointerEvent) {
 	const t = e.target as HTMLElement;
-	swipe = t.closest('[role="slider"], input, .pl-sheet, .pl-menu, .pl-pads, .pl-drums, .pl-drift, .df-xy, .sp-pad[data-held]') ? null : { x: e.clientX, y: e.clientY };
+	swipe = t.closest('[role="slider"], input, .pl-sheet, .tempo-dial, .pl-tempo-num, .pv-tempo-num, .pl-menu, .pl-pads, .pl-drums, .pl-drift, .df-xy, .sp-pad[data-held]') ? null : { x: e.clientX, y: e.clientY };
 }
 function swipeEnd(e: PointerEvent) {
 	if (!swipe) return;
@@ -2016,6 +2054,21 @@ function hzText(hz: number) {
 .pl-play .pl-mini { grid-template-columns: 34px minmax(0, 1fr) 34px; font-size: 9px; line-height: 1.1; white-space: normal; }
 .pl-play .pl-mini > span b { display: block; font-size: 14px; }
 .pl-play .pl-mini button { font-size: 18px; }
+/* The tempo's number (item 72): a key to drag up or down, or tap for the dial */
+.pl-mini .pl-tempo-num {
+	min-width: 0;
+	font-size: 10px;
+	color: var(--pt-muted);
+	white-space: nowrap;
+	touch-action: none;
+	cursor: ns-resize;
+	user-select: none;
+	-webkit-user-select: none;
+}
+.pl-play .pl-mini .pl-tempo-num { font-size: 9px; line-height: 1.1; white-space: normal; }
+.pl-play .pl-mini .pl-tempo-num b { display: block; font-size: 14px; }
+/* − / + run while held: no text picked, no menu on a long press */
+.pl-mini button, .pv-num button { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 .pl-p-time > .pl-mini { flex: 1 1 0; }
 
 .pl-mini.pl-edit {
@@ -2260,12 +2313,37 @@ function hzText(hz: number) {
 
 /* The pages' frame */
 .pv .pl-frame { border-radius: var(--r-3); padding: var(--sp-3); background: var(--c-panel); box-shadow: var(--e-2), inset 0 0 0 1px var(--c-line); }
+/* Whose page it is (item 72, the maintainer's 6d and 6g, way B of three): a ring round the page
+   in the instrument's colour (Synth blue, Bass yellow, Drums salmon, Drift mint: --mc from
+   .pl-pages' data-machine, _themes.scss), drawn outside the frame in the gap round it, so nothing
+   inside loses room; FX's a pedalboard's charcoal and Key's lilac, as they are everyone's */
+.pv .pl-frame { box-shadow: 0 0 0 6px var(--mc), 0 0 0 8px color-mix(in oklch, var(--mc), black 25%), var(--e-2), inset 0 0 0 1px var(--c-line); }
+.pv .pl-frame.pl-fxframe { box-shadow: 0 0 0 6px #3a3545, 0 0 0 8px #24202d, var(--e-2), inset 0 0 0 1px var(--c-line); }
+.pv .pl-frame.pl-keyframe { box-shadow: 0 0 0 6px #9a86d0, 0 0 0 8px #6f5ca8, var(--e-2), inset 0 0 0 1px var(--c-line); }
 
 /* The Pads page: the pads four by four (a beat a row), the brush beside them (item 60; no strips);
    then the machine's column */
-.pv .pl-play { --row: 56px; grid-template-columns: minmax(0, 1fr) 320px; column-gap: var(--sp-3); row-gap: var(--sp-2); }
+/* No channel strip (item 72, note 8): the steppers a row up, the knobs given the room */
+.pv .pl-play {
+	--row: 56px;
+	grid-template-columns: minmax(0, 1fr) 320px;
+	grid-template-rows: repeat(3, var(--row)) minmax(0, 1fr);
+	grid-template-areas: "pads sound" "pads pattern" "pads time" "pads macros";
+	column-gap: var(--sp-3);
+	row-gap: var(--sp-2);
+}
 .pv .pl-pads { gap: var(--sp-2); grid-template-columns: 52px repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); }
 .pv .pl-pad { border-radius: var(--r-2); }
+/* Each beat's first pad (1, 5, 9 and 13) framed, on a deeper lip (item 72, the maintainer's note
+   19, way A of three; until then a faint dot): a light edge in the dark themes, an ink one in
+   Sunrise (_sunrise.scss). The Drums' beat steps the same. The playing step and a press as
+   every pad's */
+.pv .pl-pad.beat { box-shadow: inset 0 0 0 2px rgb(255 255 255 / .34), 0 3px 0 #0b0910, 0 5px 8px rgba(0, 0, 0, .45); }
+.pv .pl-pad.beat::after { display: none; }
+.pv .pl-pad.beat:active { box-shadow: inset 0 0 0 2px rgb(255 255 255 / .34), inset 0 2px 4px rgba(0, 0, 0, .45); }
+.pv .pl-pad.beat.now { box-shadow: 0 0 16px var(--pl-now); }
+.pv .pl-dcell.beat { box-shadow: inset 0 0 0 2px rgb(255 255 255 / .3), 0 2px 0 #0b0910; }
+.pv .pl-dcell.beat:active { box-shadow: inset 0 0 0 2px rgb(255 255 255 / .3), inset 0 2px 3px rgba(0, 0, 0, .45); }
 .pv .pl-num { font-size: var(--fs-1); top: 6px; left: 8px; }
 .pv .pl-note { font-size: var(--fs-3); margin-bottom: var(--sp-2); }
 .pv .pl-wave { top: 6px; }
@@ -2288,6 +2366,17 @@ function hzText(hz: number) {
 .pv .pl-dcell :deep(.dm-x),
 .pv .pl-drums.narrow .pl-dnum { font-size: var(--fs-1); }
 .pv .pl-drums { gap: var(--sp-2); }
+/* Sideways, each drum in two lines of eight, 1–8 over 9–16, its name down the left of both, each
+   step numbered (item 72, the maintainer's 6f and note 10, way A of three: 16 across, the steps
+   were slivers about 24 × 150 px on an iPad). Upright the 16 across are already a good shape */
+@media (orientation: landscape) {
+	.pv .pl-drums:not(.narrow) { gap: var(--sp-3); }
+	.pv .pl-drums:not(.narrow) .pl-drow { grid-template-columns: 110px repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+	.pv .pl-drums:not(.narrow) .pl-dhead { grid-row: 1 / 3; }
+	.pv .pl-drums:not(.narrow) .pl-dnum { display: block; position: absolute; top: 3px; left: 6px; z-index: 1; font-size: var(--fs-1); color: var(--pt-muted); }
+	.pv .pl-drums:not(.narrow) .pl-dcell.on .pl-dnum { color: rgba(255, 255, 255, .8); }
+	.theme-sunrise .pv .pl-drums:not(.narrow) .pl-dcell.on .pl-dnum { color: rgb(43 37 65 / .7); }
+}
 /* Drift's plates, bars and rows (DriftPhonePads.vue) and its X/Y pad: their captions at the
    scale's smallest, 10 px (phone mode keeps its 7–9 px) */
 .pv :deep(.pdr-deg),
@@ -2301,11 +2390,9 @@ function hzText(hz: number) {
 .pv :deep(.pdr-bar.picked .pdr-chord.empty),
 .pv :deep(.df-xy-lab) { font-size: var(--fs-1); }
 
-/* The machine's column: its strip, the Sound and Pattern steppers with their dice, Edit, and the
-   four knobs two by two, big enough for a finger (tempo and swing are along the bottom) */
-.pv .pl-strip { border-radius: var(--r-2); background: var(--c-well); box-shadow: none; gap: var(--sp-2); padding-right: var(--sp-3); }
-.pv .pl-sled { border-radius: var(--r-2); font-size: var(--fs-2); background: var(--c-key); box-shadow: var(--e-1); }
-.pv .pl-slv { font-size: var(--fs-2); width: 28px; }
+/* The machine's column: the Sound and Pattern steppers with their dice, Edit, and the four knobs
+   two by two, big enough for a finger (tempo and swing are along the bottom; its strip went in
+   item 72, its card on the left has the same LED and Level) */
 .pv .pl-fader::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: -11px; }
 .pv .pl-stepper { border-radius: var(--r-2); background: var(--c-key); border: 0; box-shadow: var(--e-1); }
 .pv .pl-play .pl-arr { width: var(--touch); font-size: var(--fs-4); }
@@ -2329,8 +2416,8 @@ function hzText(hz: number) {
    then in a row, a little smaller */
 .pl-wavecol { grid-area: waves; min-width: 0; min-height: 0; }
 .pv .pl-play.has-waves {
-	grid-template-rows: repeat(4, var(--row)) auto minmax(0, 1fr);
-	grid-template-areas: "pads strip" "pads sound" "pads pattern" "pads time" "pads waves" "pads macros";
+	grid-template-rows: repeat(3, var(--row)) auto minmax(0, 1fr);
+	grid-template-areas: "pads sound" "pads pattern" "pads time" "pads waves" "pads macros";
 }
 .pv .pl-play.has-waves .pl-macros { --knob: 60px; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
 /* A tall screen sideways (940 px and up): the knobs two by two again, bigger */
@@ -2346,8 +2433,8 @@ function hzText(hz: number) {
 	   place (the same four are on the Sound and FX pages: Decay, Tone, Sweep, Space) */
 	.pv .pl-play.has-waves {
 		--row: 52px;
-		grid-template-rows: repeat(4, var(--row)) minmax(0, 1fr);
-		grid-template-areas: "pads strip" "pads sound" "pads pattern" "pads time" "pads waves";
+		grid-template-rows: repeat(3, var(--row)) minmax(0, 1fr);
+		grid-template-areas: "pads sound" "pads pattern" "pads time" "pads waves";
 	}
 	.pv .pl-play.has-waves .pl-macros { display: none; }
 }
@@ -2477,7 +2564,9 @@ function hzText(hz: number) {
 	background: var(--c-well);
 }
 .pv-num button { height: 100%; border: 0; background: none; color: var(--c-text); font-size: var(--fs-5); }
-.pv-num span { display: grid; justify-items: center; min-width: 56px; line-height: 1.1; }
+.pv-num span,
+.pv-num .pv-tempo-num { display: grid; justify-items: center; align-content: center; min-width: 56px; line-height: 1.1; }
+.pv-num .pv-tempo-num { padding: 0; font-size: inherit; touch-action: none; cursor: ns-resize; }
 .pv-num b { font-size: var(--fs-5); }
 .pv-num small { font-size: var(--fs-1); letter-spacing: .12em; text-transform: uppercase; color: var(--c-muted); }
 .pv-cap { font-size: var(--fs-1); letter-spacing: .12em; text-transform: uppercase; color: var(--c-muted); }
@@ -2513,7 +2602,7 @@ function hzText(hz: number) {
 	@container pv-foot (max-width: 1160px) {
 		.pv-play { padding: 0 var(--sp-4) 0 var(--sp-3); }
 		/* Tempo's and swing's words are about 40 px: 44 still keeps "300" and "Swing" from moving */
-		.pv-num span { min-width: 44px; }
+		.pv-num span, .pv-num .pv-tempo-num { min-width: 44px; }
 	}
 	@container pv-foot (max-width: 1120px) {
 		.pv-sw { display: none; }
@@ -2553,14 +2642,14 @@ function hzText(hz: number) {
 	.pv .pl-play {
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		grid-template-rows: minmax(0, 1fr) repeat(3, var(--row));
-		grid-template-areas: "pads pads" "strip macros" "sound macros" "pattern time";
+		grid-template-areas: "pads pads" "sound macros" "pattern macros" "time macros";
 	}
 	.pv .pl-play .pl-macros { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
 	.pv .pl-play .pl-macros.pl-dmacros { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); }
 	/* The Synth's waves: a row across, under the pads */
 	.pv .pl-play.has-waves {
 		grid-template-rows: minmax(0, 1fr) auto repeat(3, var(--row));
-		grid-template-areas: "pads pads" "waves waves" "strip macros" "sound macros" "pattern time";
+		grid-template-areas: "pads pads" "waves waves" "sound macros" "pattern macros" "time macros";
 	}
 	.pv-transport { flex-wrap: wrap; }
 	.pv-chain { flex: 1 1 0; }
@@ -2589,7 +2678,7 @@ function hzText(hz: number) {
 @media (orientation: portrait) and (max-height: 1099.98px) {
 	.pv .pl-play.has-waves {
 		grid-template-rows: minmax(0, 1fr) auto repeat(2, var(--row));
-		grid-template-areas: "pads pads" "waves waves" "strip sound" "pattern time";
+		grid-template-areas: "pads pads" "waves waves" "sound time" "pattern time";
 	}
 	.pv .pl-play.has-waves .pl-macros { display: none; }
 }

@@ -527,7 +527,10 @@ docs/") lists the other files.
     playing, the moving dot, and can be dragged as on the Pads page. **FX** is everyone's.
     The Play view uses the same Sound and Mod pages, laid out for a tablet, with Chord on Sound
     (DriftSoundPage's `play`) and Pulse without 1/32 (DriftModPage's `play`): see "The Play view's
-    pages".
+    pages". Since item 72 its Sound page is the screen beside the groups, without Tone and Level,
+    and its Pads page has no Strike | Oct ↑ switch (DriftPhonePads' `noRows`; the bars still mark
+    the notes struck and lifted): see "The Simple view, round 2". In Sunrise its screens are a mint
+    tint with deeper lines, its held plates a deeper tint in a dark frame (item 72, 6B).
   Nothing scrolls at 568 × 320 or 844 × 390 (a browser test checks). A stepper's "Random" no longer
   carries over to the next machine shown.
 - Unit tests: `drift.test.ts` (the plates, their spelling, chord names, the runs, a loop's carried

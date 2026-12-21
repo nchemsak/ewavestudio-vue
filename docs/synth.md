@@ -428,6 +428,14 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   the tick box (Random with only it ticked puts the recording on every pad).
 
 ## LFO visualizer
+- **The Simple view's Mod page** (item 72, 8A) also has a box under the LFO's knobs that says
+  what it moves and shows it moving: "Moves" over the target's name in amber, a knob drawn for
+  that control with the swing round it and a dot riding it, its value under it, or why nothing
+  swings ("LFO off", "Depth 0", "Filter off", "no Pulse pads", "FM off"). `LfoMoves.vue`, with
+  each target's name, knob and scale in `src/lib/lfoMoves.ts` (Cutoff drawn by octaves, FM's
+  Amount over the knob's 0–50, Pulse Width over 5–50 %); it reaches the card through LFOGroup's
+  `target` slot, only while `playActive`, and reads `lfoView` as the indicators below do (see
+  docs/play-view.md, "The Simple view, round 2").
 - While the LFO moves something, its movement is drawn on the control it moves, in amber
   (`--lfo-mod`; the themes' knob arcs are blue to purple or
   pink),

@@ -43,8 +43,11 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     30 px, since item 50, see "The die"; the desktop's headers work this way now); the name
     reads Random after a roll; the two rows alike since PR 72, which removed Pattern's Clear:
     ☰ → Reset… clears the pads), the tempo (− / +) beside **Swing** (PR 73: − / + by the Swing
-    knob's notches, 0, 8, 16, 24, 33, 42, 50 %, `SWING_STOPS` and `nextStop()` in
-    `knobDetents.ts`) and **Edit**: a sheet ("Edit the pattern", `.pl-editsheet`; item 23)
+    knob's notches, 0, 8, 16, 24, 33, 42, 50 %, until item 72; since, 5 % steps and the triplet
+    swing, `SWING_STEPS` in `tempoKeys.ts`, with `nextStop()` in `knobDetents.ts`; item 72 also
+    made − / + run while held, faster the longer, and the tempo's number a key that drags up or
+    down and, tapped, opens the dial of common tempos, its head beside it on a phone: see docs/play-view.md,
+    "The Simple view, round 2") and **Edit**: a sheet ("Edit the pattern", `.pl-editsheet`; item 23)
     with **Octave** ↓ / ↑ (every pad, as Pattern Tools' arrows), **Move** (◂ Shift, ⇄ Reverse,
     Shift ▸) and **Humanize** (PR 73: Pattern Tools' velocity shapes, Peaks … Reset, from
     `src/lib/patterns/velocityShapes.ts`, which Pattern Tools uses too; one undo step), 44 px

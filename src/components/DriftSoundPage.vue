@@ -23,7 +23,7 @@
                         <mask :id="maskId"><rect x="0" y="0" :width="VIEW_W" :height="VIEW_H" :fill="`url(#${fadeId})`" /></mask>
                     </defs>
                     <g :mask="`url(#${maskId})`">
-                        <path v-for="(l, i) in lines" :key="i" :d="l.d" class="df-line" :style="{ stroke: `hsl(${l.hue} 85% 70%)`, strokeDasharray: dash }" />
+                        <path v-for="(l, i) in lines" :key="i" :d="l.d" class="df-line" :style="{ stroke: `hsl(${l.hue} var(--df-sat, 85%) var(--df-lit, 70%))`, strokeDasharray: dash }" />
                     </g>
                     <path :d="env" class="df-env" />
                 </svg>
@@ -57,8 +57,9 @@
                 </div>
             </div>
             <!-- The X/Y pad is on the Pads page (phone) or the Mod page (the Play view), so Filter and
-                 Spread are knobs here -->
-            <div class="df-kgroup" role="group" aria-label="Drift tone">
+                 Spread are knobs here; not in the Play view since item 72 (the maintainer's 6b, way B
+                 of three: fewer controls on show), whose Pads page has the X/Y pad as well -->
+            <div v-if="!play" class="df-kgroup" role="group" aria-label="Drift tone">
                 <span class="df-kcap">Tone</span>
                 <div class="df-kgrid two">
                     <div class="df-kcell">
