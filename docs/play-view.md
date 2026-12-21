@@ -210,6 +210,30 @@ files.
     40). That keeps the cells at 19 px or more at 1180 × 820 and 960 × 600 (18 on main). The
     Checks' Chromium sets the words about 8 px wider than Claude's cloud browser, so without it
     the cells were 15.7 there and 16.7 here.
+  - **The Song box since item 62** (PR 195): "Song" and its bars gave way to the **Song key**
+    (`.pl-songkey`, phone mode's, on the tokens: an LED lit while the song plays, under its name
+    the bar playing or the song's length; `toggleChain`), so a song can be gone back to after a
+    pattern was picked (only the Full view's Chain key could until then). The cells became a
+    button ("Song: A×4 B×4 …, 44 bars. Build the song", or "Song off. Build the song") that
+    opens **the Song sheet** (see "The Song sheet"). The key is wider than the caption was, so
+    where the bar is under 1040 px across (sideways) the transport's gaps and padding are 8 px,
+    not 12, the box's padding 4 px and the cells' gaps 2 px: the cells measured 18 px at
+    960 × 600, 18 at 1180 × 820, 21 at 1080 × 740, 26 at 1024 × 768 (17 at 960 × 600 without the
+    narrower cell gaps).
+  - **The Song sheet** (item 62, the brush: B of three ways the maintainer was shown, "Tap a
+    cell" stepping it A … F and "Add to the end" being the other two): a sheet over the page
+    (`.pv-songsheet`, 900 × 440 at most): "Build the song", the patterns A–F (the brush, a
+    radio group, starting as the pattern showing each time it opens) and the Song key, the 16
+    cells in two rows of eight, and a line: "Tap a cell to put B there, again to take it out.
+    Hold a cell for ×2, ×4, ×8." A tap paints the brush's pattern into a cell, or empties it
+    where it's there already (`phoneCtx.paintCell`, which turns the song off when no cell is
+    left, as the Full view's cells do); a hold (400 ms, as a pad's) steps its ×N, ×1 → ×2 → ×4
+    → ×8 → ×1 (`setChainRepeat`), and the tap that ends the hold does nothing. Picking the brush
+    doesn't change what plays (a pattern picked would stop the song while it plays: the brush
+    is only the brush). The cell playing is lit, those with the brush's pattern ringed. Each
+    change is one undo step. ✕, Esc or a tap outside closes it. Counted as `song/sheet`. Like
+    the Full view's chain, the cells' Chop marks stay the Full view's. Phone mode has none: Roll
+    a song makes its songs (docs/phone.md, "Songs on a phone").
 - **Upright** (`orientation: portrait`): "top" / "rack" / "pages" / "foot". The tabs in a row of
   their own; the machines in a row of four, 136 px tall for their pictures (98 before item 60);
   the pads over the column (the strip and the steppers on the left; the knobs in a row of four,
@@ -230,6 +254,8 @@ files.
   turns it off, not while its machine or slot is muted, and while playing the pattern plays it.
   Drift's plates played when toggled already. Undo and Redo are always in the top bar; icons
   carry their words only where there's room.
+- Test: `item 62: the Song key, and the Song sheet builds a song with a brush` (in "The Play
+  view").
 - **Sizes**: checked at 1180 × 820 (an iPad Air sideways), 1133 × 744 (an iPad mini),
   820 × 1180, 1366 × 1024 (an iPad Pro), 1024 × 768, 768 × 1024, 960 × 600 and 600 × 960 (small
   Android tablets), and the computer's Simple at 1600 × 1000, 1280 × 800 and 1024 × 768: no
@@ -327,7 +353,9 @@ files.
   page still fills its frame).
 - **Left to the Full view** (item 51's list): Wave ↔ particle and its Drops, REV's swells,
   Pulse's 1/32 and Pulse width (the Pulse wave's knob), Random's tick boxes, the XY scope, Keep
-  as drum, MIDI learn, drum Chance and Every, Pattern Tools; since item 72 Drift's Strike | Oct ↑ switch and its keys (note 7),
+  as drum, MIDI learn, drum Chance and Every, Pattern Tools, Copy and Evolve, the Song dice,
+  the pattern die and the chain's Chop marks (item 62 built songs here with the Song sheet, and
+  left these); since item 72 Drift's Strike | Oct ↑ switch and its keys (note 7),
   Drift's Tone (Filter, Spread: the X/Y pad's) and Level (the card's) on its Sound page. Until
   item 72 Strike and Lift stayed on the Pads page as in phone mode (part 1). The machine cards down the side are as in part 1.
 - **Sizes**: every page of every machine checked at the eight tablet sizes: no scrolling,

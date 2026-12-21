@@ -28,8 +28,8 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     out of the playing step; with the Play view's pads, which are these, that took a tablet's
     drawing while playing from 52 % to 25 % of a core (every thread; on the computer's pads a
     layer each cost more than it saved, and the Play view's Drums cells, already cheap, too);
-    a step with Every, set on a computer, shows its squares under the note, `.pl-ev`, item 75:
-    setting it on a phone comes with item 62);
+    a step with Every, set on a computer, shows its squares under the note, `.pl-ev`, item 75;
+    setting it stays the computer's: item 62 left it off the phone, see "Songs on a phone");
     beside them, **the right-hand column** (the plan's item 23, option B of three
     mockups: A put the strip in a column beside the pads, which took their width, C under them,
     which took their height): its rows are **44 px tall** (40 on a phone 320 px tall; until
@@ -38,20 +38,24 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     At its top **the machine's channel strip**, the same on every machine (`.pl-strip`; the
     rail's row, `phoneCtx.strip`): its name with an LED, a tap turning it on or off ("Synth
     on", as the rail's), a **Level** slider ("Bass level", the rail's Level) and its meter
-    (`LevelMeter`) and the level as a number; one undo step each. Then the Sound and Pattern steppers (◂ name ▸ steps through the six, the
-    caption small above the name, a tap on the name lists them, a dice beside each (the die,
+    (`LevelMeter`) and the level as a number; one undo step each. Then the Sound stepper (◂ name ▸ steps through the six, the
+    caption small above the name, a tap on the name lists them, a dice beside it (the die,
     30 px, since item 50, see "The die"; the desktop's headers work this way now); the name
-    reads Random after a roll; the two rows alike since PR 72, which removed Pattern's Clear:
-    ☰ → Reset… clears the pads), the tempo (− / +) beside **Swing** (PR 73: − / + by the Swing
+    reads **Rolled** after its die or Roll a song while the sound is still what was rolled, as
+    the desktop's (item 62; "Random", and only after its own die, until then); the Pattern
+    stepper was the row under it, alike since PR 72, which removed Pattern's Clear: ☰ → Reset…
+    clears the pads). Under it since item 62 **the patterns A–F and Song** (see "Songs on a
+    phone"; the Pattern stepper moved into Edit), then the tempo (− / +) beside **Swing** (PR 73: − / + by the Swing
     knob's notches, 0, 8, 16, 24, 33, 42, 50 %, until item 72; since, 5 % steps and the triplet
     swing, `SWING_STEPS` in `tempoKeys.ts`, with `nextStop()` in `knobDetents.ts`; item 72 also
     made − / + run while held, faster the longer, and the tempo's number a key that drags up or
     down and, tapped, opens the dial of common tempos, its head beside it on a phone: see docs/play-view.md,
     "The Simple view, round 2") and **Edit**: a sheet ("Edit the pattern", `.pl-editsheet`; item 23)
-    with **Octave** ↓ / ↑ (every pad, as Pattern Tools' arrows), **Move** (◂ Shift, ⇄ Reverse,
+    with **the Pattern stepper** and its die at its top (item 62), **Octave** ↓ / ↑ (every pad, as Pattern Tools' arrows), **Move** (◂ Shift, ⇄ Reverse,
     Shift ▸) and **Humanize** (PR 73: Pattern Tools' velocity shapes, Peaks … Reset, from
-    `src/lib/patterns/velocityShapes.ts`, which Pattern Tools uses too; one undo step), 44 px
-    buttons with their names; it stays open for a few presses, ✕ or a tap outside closes it
+    `src/lib/patterns/velocityShapes.ts`, which Pattern Tools uses too; one undo step; its six
+    on one line where they fit since item 62, whose Pattern row ran a second line off a 320 px
+    tall screen), 44 px buttons with their names; it stays open for a few presses, ✕ or a tap outside closes it
     (until item 23 the three were a row of small buttons of their own and Humanize a list).
     Then four knobs on one line in what's left (scaled to 0.82 on a phone under 360 px tall,
     about 60 px; 119 before item 23):
@@ -59,9 +63,9 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     turns the filter on), **Sweep** (the pitch envelope's amount, −48…+48, as the Pitch card's
     knob) and **Space** (`reverbMix`, turning the reverb on above 0 and off at 0, and the delay's
     mix at 0.6 times it while the delay is on). The top bar: **☰** at its left end (the
-    plan's item 22; its right end until then), a tiny oscilloscope of the output (the
-    analyser's waveform from a rising zero crossing, in each theme's screen colours) **on the
-    Pads page only**, and in its place on the other pages **tiny pads** (PR 73: the 16 pads in
+    plan's item 22; its right end until then), **Roll a song** on the Pads page (item 62, in
+    the place of a tiny oscilloscope of the output, the analyser's waveform from a rising zero
+    crossing, which the Play view keeps), and in its place on the other pages **tiny pads** (PR 73: the 16 pads in
     two rows of 8 on the same screen, only to look at: the steps that are on in their notes'
     colours, each beat's first step a little brighter, the playing step outlined; Drift's bars).
     One at a time since item 22 (the maintainer's idea; both on every page before): the Pads
@@ -170,4 +174,35 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
 - Browser tests run on an emulated iPhone (844 × 390, touch) in landscape and portrait: the
   layout, tap and hold, steppers, the knobs, swipes, the menu and its File menu, Full layout
   and back, the upright hint, the tiny pads, Swing, Humanize and the Mod page (and the top
-  bar and every page but Key fitting at 568 × 320).
+  bar and every page but Key fitting at 568 × 320), and the songs (item 62).
+- **Songs on a phone** (item 62, PR 195; B of three mockups at the four phone sizes, the
+  maintainer: "the phone view does NOT have to have all the various options that the full
+  desktop version has … just what can reasonably fit that is easy to understand for the
+  average phone user. Don't overload with options, make it as simple and as musical and as fun
+  as possible"). Until then phone mode had no patterns, no song and no Roll a song: one
+  pattern, the slot showing.
+  - **Roll a song** in the top bar on the Pads page, where the scope was (`.pl-songs`, 70 × 30,
+    as wide as the tiny pads, so the bar doesn't move): the die and SONG, ringed in the accent,
+    with the style's ▾ joined to it (`StylePicker`, as the Simple view's; its list scrolls where
+    the screen is shorter than it). The same Roll a song as everywhere (`rollWholeSong`).
+  - **The patterns A–F and Song** in the right-hand column, the row under Sound
+    (`.pl-songrow`): the six keys in a well, each in its colour (item 70's lit keys; an empty
+    one fainter, the one queued ringed in the LEDs' colour), a tap switching at the bar while
+    playing, as the rail's (`chooseSlot`: one picked by hand while the song plays turns the
+    song off); then **Song**, a toggle with an LED (`toggleChain`, the Full view's Chain): lit,
+    the whole song plays, under its name the bar playing ("12/44") or its length ("44 bars");
+    off, the pattern picked plays over and over. Greyed out with no song yet (its title says
+    Roll a song makes one). Each key at least 34 × 26 px at 568 × 320.
+  - **The Pattern stepper moved into Edit** (its top row, with its die), to make the room; the
+    Sound stepper stays on the page. Both names say Rolled, as the desktop's.
+  - **Left off the phone** (agreed in the pick: "3 yes"): building a song (Roll a song makes
+    one; a song made on a tablet or computer plays), Copy and Evolve, the Song dice, the pattern
+    die on the slot's key, Every on the pads, Chop's controls and the chain's Chop marks (a
+    rolled song still chops where it was rolled to), and the master switch. Turned down for the
+    phone in docs/plan.md, "Decided in item 62".
+  - The other two mockups: A, a sixth tab, **Song**, with Roll a song, A–F, the 16 cells to build
+    on and the Song key (roomy, but Roll a song two taps from the pads and no A–F on the Pads
+    page); C, a strip under the pads on the Pads page with a bar of the song's cells, each as
+    wide as it is long, opening a Song sheet (the pads shorter, the Pattern stepper in Edit too).
+  - Test: `item 62: Roll a song, A–F and Song on a phone; the pattern presets in Edit` (the four
+    sizes: no scrolling, the keys' sizes, the Edit sheet and the style's list on the screen).

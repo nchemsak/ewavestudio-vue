@@ -127,7 +127,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from 'vue';
-import { EXPORT_BARS, type ExportOptions } from '../audio/export/exportFiles';
+import { EXPORT_BARS, type ExportOptions } from '../audio/export/exportOptions';
 
 const props = defineProps<{
 	open: boolean;
@@ -165,20 +165,6 @@ const emit = defineEmits<{
 
 const o = reactive<ExportOptions>({ ...props.options });
 const panel = ref<HTMLElement | null>(null);
-
-// Each time it opens: the starting choices, and focus in the dialog
-watch(() => props.open, async (isOpen) => {
-	if (!isOpen) return;
-	Object.assign(o, props.options);
-	if (!props.chain) o.play = 'pattern';
-	// A loop starts out at least as long as the LFO's cycle, when one of the lengths fits it
-	if (!playChain.value && lfoUneven.value && lfoFit.value && lfoFit.value > o.bars) o.bars = lfoFit.value;
-	// And at least as long as Drift's chords, and its Motion's cycle
-	if (!playChain.value && driftUneven.value && driftBars.value > o.bars) o.bars = driftBars.value as any;
-	if (!playChain.value && motionUneven.value && motionFit.value && motionFit.value > o.bars) o.bars = motionFit.value;
-	await nextTick();
-	panel.value?.focus();
-}, { immediate: true });
 
 function close() {
 	if (!props.busy) emit('close');
@@ -244,6 +230,21 @@ const statusText = computed(() => {
 	const n = fileCount.value;
 	return n === 0 ? 'Choose at least one file' : n === 1 ? '1 file' : `${n} files, in one .zip`;
 });
+
+// Each time it opens: the starting choices, and focus in the dialog. Last, after what it reads:
+// since item 62 the dialog is mounted the first time it opens, so this runs at once
+watch(() => props.open, async (isOpen) => {
+	if (!isOpen) return;
+	Object.assign(o, props.options);
+	if (!props.chain) o.play = 'pattern';
+	// A loop starts out at least as long as the LFO's cycle, when one of the lengths fits it
+	if (!playChain.value && lfoUneven.value && lfoFit.value && lfoFit.value > o.bars) o.bars = lfoFit.value;
+	// And at least as long as Drift's chords, and its Motion's cycle
+	if (!playChain.value && driftUneven.value && driftBars.value > o.bars) o.bars = driftBars.value as any;
+	if (!playChain.value && motionUneven.value && motionFit.value && motionFit.value > o.bars) o.bars = motionFit.value;
+	await nextTick();
+	panel.value?.focus();
+}, { immediate: true });
 </script>
 
 <style scoped>

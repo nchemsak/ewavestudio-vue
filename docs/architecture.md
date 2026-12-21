@@ -208,7 +208,10 @@ src/audio/
                          impulse response (see "Effect switches")
   export/scheduleStepSequencer.ts  Separate offline engine used for audio export
   export/exportFiles.ts  The Export audio dialog's files: renders, loops, stems, one-shot; and
-                         renderHit(), the hit behind the Envelope card
+                         renderHit(), the hit behind the Envelope card. With the offline engine
+                         and encodeWav.ts, a chunk fetched when first used (item 62)
+  export/exportOptions.ts  The dialog's choices (EXPORT_BARS, DEFAULT_EXPORT_OPTIONS), which the
+                         app starts with
   export/encodeWav.ts    AudioBuffer (or plain channels) → 32-bit float WAV; its header alone
                          (`wavHeaderFloat32()`, a take's)
 src/stores/projectStore.ts  Pinia store: current projectId, name, data snapshot

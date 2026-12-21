@@ -227,7 +227,8 @@ src/components/
 src/audio/               The sound, for both engines (docs/engine.md unless named)
   liveEngine.ts          The live engine (`useLiveEngine`)
   export/                scheduleStepSequencer.ts (the export engine), exportFiles.ts (the
-                         dialog's files, renderHit), encodeWav.ts
+                         dialog's files, renderHit), encodeWav.ts: fetched when first used
+                         (item 62); exportOptions.ts, the dialog's choices
   note.ts, ticker.ts, synthHelpers.ts, waves.ts, pitchEnv.ts, filterEnv.ts, fm.ts,
   unison.ts, velocity.ts, ratchet.ts, lfo.ts, limiter.ts  The Synth's voice and the engines' parts
   master.ts              The master switch, before the limiter (docs/engine.md)
@@ -475,26 +476,22 @@ the three pedals). Item 72 was PR 194 (the Simple view, round 2, from three mock
 menu a home screen of coloured icons; no level strip over Sound; the beats framed; Drums sideways
 in two lines of eight; each page ringed in its machine's colour; Sunrise's Drift tinted; Drift's
 Sound page side by side without Tone and Level; what the LFO moves shown moving; tempo held,
-dragged and a dial, swing in 5 % steps, phone mode too; no Strike on Drift's Simple pads).
+dragged and a dial, swing in 5 % steps, phone mode too; no Strike on Drift's Simple pads). Item
+62 was PR 195 (the phone catches up; the maintainer: "the phone view does NOT have to have all the
+various options that the full desktop version has … Don't overload with options, make it as
+simple and as musical and as fun as possible"; picks 1B 2B 3 yes: Roll a song in phone mode's top
+bar, A–F and a Song key on its Pads page, the Pattern stepper in Edit, nothing else of the song
+on the phone; the Simple view's Song key and a Song sheet that builds with a brush; the export
+engine and its dialog split off the main chunk first: docs/plan.md, "Decided in item 62").
 
 Next, in this order:
 
-62. **The phone catches up, and songs in the Play view** (the maintainer's "review the mobile
-    version", and 6h): phone mode has no patterns, chain, Song dice, Roll a song or Chop, and
-    the Simple view's Song box can't build a chain, nor go back to it once a pattern is picked
-    (only the Full view's Chain key can). Audit what else the desktop gained since item 42;
-    mockups at the four phone sizes and a tablet's; one PR, as both are `PhoneLayout.vue`.
-    Moved here after PR 179 (the maintainer: "skip The phone catches up for now and come back
-    to it later", just before 57). Phone mode has item 72's faster tempo and swing already.
-    Setting a pad's Every (item 75) and the chain's Chop marks on a phone come with it. The
-    main chunk is at Vite's 800 kB limit since item 72: split something off first
-    (docs/checks.md).
 73. **Pedals and the mix per pattern, if time; else v3** (12, 13b): a pattern can have pedals
     (on or off, and their settings) and a mix (Level, Pedals, FX) of its own, opt-in (the song's
     otherwise), switched at the bar in both engines with the tails carrying on, saved per slot,
     and used by Roll a song's intros and breakdowns. The first part of the Maybe "sound moves per
-    pattern"; never the instruments' sounds (turned down: docs/plan.md, item 45). The phone and
-    the Simple view edit the pattern showing.
+    pattern"; never the instruments' sounds (turned down: docs/plan.md, item 45). The Simple
+    view edits the pattern showing; the phone only if it stays simple (item 62's direction).
 57. **A quick tour, if time**: five steps (Play, roll a song, a pad, a sound, export), lighting
     one control at a time, built on the Generate hint. The ten lessons come in v3 (they need the
     final layout, and a kids edition would rewrite them).

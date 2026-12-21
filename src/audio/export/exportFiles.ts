@@ -24,29 +24,10 @@ import { patternToMidi } from '../../lib/export/midi';
 import { exportNames, type Ending } from '../../lib/export/names';
 import { seededRandom } from '../../lib/random';
 
-export const EXPORT_BARS = [1, 2, 4, 8] as const;
-export type ExportBars = typeof EXPORT_BARS[number];
-
-// What plays: the pattern showing, its bars times over, or the chain (PR 111), once through,
-// a bar per filled cell
-export type ExportPlay = 'pattern' | 'chain';
-
-export type ExportOptions = {
-	play: ExportPlay;
-	bars: ExportBars;
-	ending: Ending;
-	mix: boolean;
-	stems: boolean;      // dry, delay, reverb, noise, tape
-	machineStems?: boolean; // a file per machine, rhythm, bass, drums and drift (and the lo-fi pedal's noise)
-	midi: boolean;
-	oneShot: boolean;
-	oneShotHz: number;   // the one-shot's note
-	normalize: boolean;
-};
-
-export const DEFAULT_EXPORT_OPTIONS: Omit<ExportOptions, 'oneShotHz'> = {
-	play: 'pattern', bars: 1, ending: 'loop', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: true,
-};
+// The dialog's choices are in exportOptions.ts (a module of their own, so the app can start
+// without this one: it's fetched when first used, item 62)
+export { EXPORT_BARS, DEFAULT_EXPORT_OPTIONS, type ExportBars, type ExportPlay, type ExportOptions } from './exportOptions';
+import type { ExportOptions } from './exportOptions';
 
 export const STEM_PARTS: ExportPart[] = ['dry', 'delay', 'reverb', 'noise', 'tape'];
 

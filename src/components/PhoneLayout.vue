@@ -15,8 +15,15 @@
 				 their names): on the Pads page a tiny oscilloscope of what's playing, since the pads
 				 are there to see; on the other pages a tiny copy of the pads (PR 73): the steps that
 				 are on, in their notes' colours, the beats marked and the playing step outlined
-				 (Drift's bars). Only to look at -->
-			<canvas v-show="page === 'play'" ref="scopeEl" class="pl-scope" aria-hidden="true"></canvas>
+				 (Drift's bars). Only to look at. Phone mode has Roll a song in the scope's place (item 62,
+				 B of three mockups): the die, and its style's ▾ joined to it, as the Simple view's -->
+			<canvas v-show="page === 'play' && play" ref="scopeEl" class="pl-scope" aria-hidden="true"></canvas>
+			<div v-if="!play" v-show="page === 'play'" class="pl-songs">
+				<button type="button" class="pl-song" aria-label="Roll a song" :title="songTitle" @click="ctx.rollSong(); songRolls++">
+					<DiceFace :size="20" :rolls="songRolls" /><span aria-hidden="true">Song</span>
+				</button>
+				<StylePicker class="pl-style-btn" :model-value="ctx.songStyle" @update:model-value="ctx.chooseStyle" />
+			</div>
 			<div v-show="page !== 'play'" class="pl-minipads" aria-hidden="true">
 				<span v-for="(h, i) in minis" :key="i" class="pl-mp"
 					:class="{ on: h !== null, beat: i % 4 === 0, now: drift ? Math.floor(i / (16 / ctx.drift.length)) === ctx.driftPlaying : ctx.isPlaying && i === ctx.currentStep }"
@@ -188,7 +195,20 @@
 							<DiceFace :size="30" :rolls="soundRolls" song />
 						</button>
 					</div>
-					<div class="pl-pick pl-p-pattern">
+					<!-- Phone mode (item 62, B of three mockups): the patterns A–F, a tap switching at the bar
+						 while playing, as the rail's, then Song: the whole song, or the pattern tapped over and
+						 over. The pattern presets are in Edit. The Play view has A–F along the bottom, and its
+						 presets here -->
+					<div v-if="!play" class="pl-p-pattern pl-songrow">
+						<div class="pl-slots" role="radiogroup" aria-label="Pattern">
+							<button v-for="(n, i) in ctx.slotNames" :key="n" type="button" role="radio" class="pl-slot"
+								:class="{ on: ctx.currentSlot === i, queued: ctx.queuedSlot === i, empty: !ctx.slots[i]?.filled }" :aria-checked="ctx.currentSlot === i ? 'true' : 'false'"
+								:style="slotColour(Number(i))" :aria-label="`Pattern ${n}`" @click="ctx.chooseSlot(i)">{{ n }}</button>
+						</div>
+						<button type="button" class="pl-songkey" role="switch" :class="{ lit: ctx.chainOn }" :aria-checked="ctx.chainOn ? 'true' : 'false'"
+							aria-label="Song" :title="songKeyTitle" :disabled="!ctx.songBars" @click="ctx.toggleChain()"><i aria-hidden="true"></i><span aria-hidden="true">Song<small>{{ songKeyText }}</small></span></button>
+					</div>
+					<div v-else class="pl-pick pl-p-pattern">
 						<div class="pl-stepper" role="group" aria-label="Pattern">
 							<button type="button" class="pl-arr" aria-label="Previous pattern" @click="stepPattern(-1)">◂</button>
 							<button type="button" class="pl-val" aria-label="All patterns" @click="list = 'pattern'"><span class="pl-cap" aria-hidden="true">Pattern</span>{{ patternName }}</button>
@@ -213,9 +233,10 @@
 							<span :title="ctx.swing === TRIPLET_SWING ? 'Triplet swing' : undefined"><b>{{ Math.round(ctx.swing * 100) }}%</b> Swing</span>
 							<button type="button" aria-label="More swing" v-bind="hold(() => stepSwing(1))">+</button>
 						</div>
-						<!-- Edit (item 23): Oct, Shift, Reverse and Humanize (Drift: Bars and Copy) in a sheet -->
+						<!-- Edit (item 23): Oct, Shift, Reverse and Humanize (Drift: Bars and Copy) in a sheet; in
+							 phone mode the pattern presets too (item 62) -->
 						<button type="button" class="pl-mini pl-edit" aria-haspopup="dialog"
-							:title="drift ? 'Bars and Copy' : 'Octave, Shift, Reverse and Humanize'" @click="list = 'edit'">Edit</button>
+							:title="`${play ? '' : 'Pattern presets, '}${drift ? 'bars and Copy' : 'octave, Shift, Reverse and Humanize'}`" @click="list = 'edit'">Edit</button>
 					</div>
 					<!-- The Play view (item 51, part 2): the Synth's waves, Random and the Sample strip under Edit
 						 (DrumSequencer's #padwaves), so its Sound page keeps five rows -->
@@ -333,16 +354,47 @@
 					:class="{ on: ctx.currentSlot === i, queued: ctx.queuedSlot === i, empty: !ctx.slots[i]?.filled }" :aria-checked="ctx.currentSlot === i ? 'true' : 'false'"
 					:style="slotColour(Number(i))" :aria-label="`Pattern ${n}`" @click="ctx.chooseSlot(i)">{{ n }}</button>
 			</div>
-			<!-- The song (item 53): the chain's 16 cells in two rows, each with its ×N above ×1, and
-				 under Song the song's bar of its bars while it plays (else its length) -->
-			<div class="pv-chain" :class="{ off: !ctx.chainOn }" role="img" :aria-label="chainLabel">
-				<span class="pv-cap" aria-hidden="true">Song<small v-if="songBarsNow">{{ songBarsNow }}</small></span>
-				<div class="pv-cells">
+			<!-- The song (item 53): the Song key (item 62: back to the song once a pattern was picked;
+				 its LED lit while the song plays, under its name the song's bar of its bars, else its
+				 length), then the chain's 16 cells in two rows, each with its ×N above ×1; a tap on them
+				 opens the Song sheet, to build it -->
+			<div class="pv-chain" :class="{ off: !ctx.chainOn }">
+				<button type="button" class="pl-songkey" role="switch" :class="{ lit: ctx.chainOn }" :aria-checked="ctx.chainOn ? 'true' : 'false'"
+					aria-label="Song" :title="songKeyTitle" :disabled="!ctx.songBars" @click="ctx.toggleChain()"><i aria-hidden="true"></i><span aria-hidden="true">Song<small>{{ songKeyText }}</small></span></button>
+				<button type="button" class="pv-cells" aria-haspopup="dialog" :aria-label="`${chainLabel}. Build the song`" title="Build the song" @click="openSongSheet">
 					<i v-for="(c, i) in ctx.chain" :key="i" aria-hidden="true" :class="{ now: i === ctx.chainPlaying, filled: c != null }" :style="slotColour(c)">{{ c == null ? '' : ctx.slotNames[c] }}<sub v-if="c != null && (ctx.chainRepeats[i] ?? 1) > 1">×{{ ctx.chainRepeats[i] }}</sub></i>
-				</div>
+				</button>
 			</div>
 		</footer>
 
+		<!-- The Song sheet (item 62, the brush: B of three mockups): a pattern picked above, then a cell
+			 tapped puts it there, or takes it out where it's there already; a cell held steps its ×N
+			 (×1, ×2, ×4, ×8). The pattern picked is only the brush: what plays doesn't change. Song,
+			 beside it, plays the song. The Simple view's; phone mode builds no song (Roll a song makes
+			 one) -->
+		<template v-if="songSheet">
+			<div class="pl-scrim" @click="songSheet = false"></div>
+			<div class="pl-sheet pv-songsheet" role="dialog" aria-label="Build the song" @keydown.esc="songSheet = false">
+				<div class="pl-ehead"><span class="pl-cap">Build the song</span>
+					<button type="button" class="pl-icon" aria-label="Close" title="Close" @click="songSheet = false">✕</button></div>
+				<div class="pv-ss-top">
+					<div class="pv-ss-pats" role="radiogroup" aria-label="The pattern a tap puts in">
+						<button v-for="(n, i) in ctx.slotNames" :key="n" type="button" role="radio" class="pv-slot"
+							:class="{ on: brushSlot === i, empty: !ctx.slots[i]?.filled }" :aria-checked="brushSlot === i ? 'true' : 'false'"
+							:style="slotColour(Number(i))" :aria-label="`Pattern ${n}`" @click="brushSlot = +i">{{ n }}</button>
+					</div>
+					<button type="button" class="pl-songkey" role="switch" :class="{ lit: ctx.chainOn }" :aria-checked="ctx.chainOn ? 'true' : 'false'"
+						aria-label="Song" :title="songKeyTitle" :disabled="!ctx.songBars" @click="ctx.toggleChain()"><i aria-hidden="true"></i><span aria-hidden="true">Song<small>{{ songKeyText }}</small></span></button>
+				</div>
+				<div class="pv-ss-cells" :class="{ off: !ctx.chainOn }">
+					<button v-for="(c, i) in ctx.chain" :key="i" type="button" class="pv-ss-cell" :aria-label="cellLabel(+i)"
+						:class="{ now: i === ctx.chainPlaying, filled: c != null, brush: c === brushSlot }" :style="slotColour(c)"
+						@pointerdown="cellDown(+i)" @pointerup="cellUp" @pointerleave="cellUp" @pointercancel="cellUp" @click="cellTap(+i)"
+						@contextmenu.prevent>{{ c == null ? '+' : ctx.slotNames[c] }}<sub v-if="c != null && (ctx.chainRepeats[i] ?? 1) > 1">×{{ ctx.chainRepeats[i] }}</sub></button>
+				</div>
+				<p class="pv-ss-how">Tap a cell to put {{ ctx.slotNames[brushSlot] }} there, again to take it out. Hold a cell for ×2, ×4, ×8.</p>
+			</div>
+		</template>
 		<!-- All six sounds or patterns (a tap on the stepper's name), or Humanize's shapes -->
 		<div v-if="list" class="pl-scrim" @click="list = null"></div>
 		<!-- The tempo's dial (item 72, note 17): the tempo's number tapped -->
@@ -354,8 +406,22 @@
 		<!-- Edit (the plan's item 23): what the Pads page had on a row of small buttons, in big ones.
 			 It stays open, for Oct or Shift pressed a few times; ✕ or a tap outside closes it -->
 		<div v-if="list === 'edit'" class="pl-sheet pl-editsheet" role="dialog" :aria-label="drift ? 'Edit the bars' : 'Edit the pattern'">
-			<div class="pl-ehead"><span class="pl-cap">{{ drift ? 'Bars' : 'Octave' }}</span>
-				<button type="button" class="pl-icon" aria-label="Close" title="Close" @click="list = null">✕</button></div>
+			<!-- Phone mode's pattern presets (item 62): here, the Pads page's row being A–F and Song -->
+			<div class="pl-ehead">
+				<div v-if="!play" class="pl-pick pl-epat">
+					<div class="pl-stepper" role="group" aria-label="Pattern">
+						<button type="button" class="pl-arr" aria-label="Previous pattern" @click="stepPattern(-1)">◂</button>
+						<button type="button" class="pl-val" aria-label="All patterns" @click="list = 'pattern'"><span class="pl-cap" aria-hidden="true">Pattern</span>{{ patternName }}</button>
+						<button type="button" class="pl-arr" aria-label="Next pattern" @click="stepPattern(1)">▸</button>
+					</div>
+					<button type="button" class="pl-dice" aria-label="Random pattern" title="Random pattern" @click="rollPattern(); patternRolls++">
+						<DiceFace :size="30" :rolls="patternRolls" :start="3" song />
+					</button>
+				</div>
+				<span v-else class="pl-cap">{{ drift ? 'Bars' : 'Octave' }}</span>
+				<button type="button" class="pl-icon" aria-label="Close" title="Close" @click="list = null">✕</button>
+			</div>
+			<span v-if="!play" class="pl-cap">{{ drift ? 'Bars' : 'Octave' }}</span>
 			<template v-if="drift">
 				<div class="pl-erow" role="radiogroup" aria-label="Drift bars">
 					<button v-for="n in [4, 8]" :key="n" type="button" role="radio" class="pt-btn"
@@ -622,8 +688,11 @@ const songRolls = ref(0);
 // The style Roll a song and every die roll in (item 64): its short name under the key's words
 const songStyle = computed(() => styleById(ctx.songStyle));
 const songTitle = computed(() => `Roll a song${songStyle.value ? ` in ${songStyle.value.name}` : ''}: every instrument's sound and pattern, and a song from them`);
-// Under Song: "12/44" while the chain plays, "44 bars" while it's on, nothing while it's off
-const songBarsNow = computed(() => (!ctx.chainOn || !ctx.songBars ? '' : ctx.songBarNow >= 0 ? `${ctx.songBarNow + 1}/${ctx.songBars}` : `${ctx.songBars} bars`));
+// The Song key (item 62): lit while the song plays, else the pattern picked plays over and over;
+// under its name the bar playing ("12/44"), or the song's length
+const songKeyText = computed(() => (!ctx.songBars ? '—' : ctx.songBarNow >= 0 ? `${ctx.songBarNow + 1}/${ctx.songBars}` : `${ctx.songBars} bars`));
+const songKeyTitle = computed(() => (!ctx.songBars ? 'No song yet: Roll a song makes one'
+	: `The whole song, ${ctx.songBars} bars (${chainText(ctx.chain, ctx.chainRepeats, ctx.slotNames)}). Off, the pattern picked plays over and over`));
 // The song's chain, read out: "Song: A×4 B C×2, 7 bars", or "Song off"
 const chainLabel = computed(() => (ctx.chainOn && ctx.songBars
 	? `Song: ${chainText(ctx.chain, ctx.chainRepeats, ctx.slotNames)}, ${ctx.songBars} bars`
@@ -660,6 +729,41 @@ watch(() => ctx.machine, () => { if (!pageOn(page.value)) page.value = 'sound'; 
 // Leaving phone mode closes the menu, so it's shut when phone mode comes back
 onBeforeUnmount(() => { ctx.menuOpen = false; });
 const list = ref<null | 'sound' | 'pattern' | 'edit'>(null);
+
+// The Song sheet (item 62): the brush starts as the pattern showing, each time it opens
+const songSheet = ref(false);
+const brushSlot = ref(0);
+function openSongSheet() {
+	brushSlot.value = ctx.currentSlot;
+	songSheet.value = true;
+	count('song/sheet');
+}
+const cellLabel = (i: number) => {
+	const c = ctx.chain[i];
+	return c == null ? `Cell ${i + 1}: empty` : `Cell ${i + 1}: pattern ${ctx.slotNames[c]}${(ctx.chainRepeats[i] ?? 1) > 1 ? ` ×${ctx.chainRepeats[i]}` : ''}`;
+};
+// A cell tapped: the brush's pattern there, or the cell emptied where it's there already. Held
+// (HOLD_MS, as a pad): its ×N, and the tap that ends the hold does nothing
+let cellTimer: ReturnType<typeof setTimeout> | null = null;
+let cellHeld = false;
+function cellDown(i: number) {
+	cellHeld = false;
+	cellUp();
+	cellTimer = setTimeout(() => {
+		cellTimer = null;
+		if (ctx.chain[i] == null) return;
+		cellHeld = true;
+		ctx.stepRepeat(i);
+	}, HOLD_MS);
+}
+function cellUp() {
+	if (cellTimer) clearTimeout(cellTimer);
+	cellTimer = null;
+}
+function cellTap(i: number) {
+	if (cellHeld) { cellHeld = false; return; }
+	ctx.paintCell(i, ctx.chain[i] === brushSlot.value ? null : brushSlot.value);
+}
 
 // Tempo and swing (item 72, note 17; src/lib/tempoKeys.ts): − / + run while held, the tempo's
 // number drags up or down and, tapped, opens the dial of common tempos; swing in 5 % steps
@@ -701,35 +805,33 @@ function swipeEnd(e: PointerEvent) {
 }
 
 // Sounds and Patterns: step through the six, or a dice
-const soundRolled = ref(false);
-const patternRolled = ref(false);
 const soundRolls = ref(0), patternRolls = ref(0); // the dice's tumbles (DiceFace.vue, item 50)
 const lastSound = ref(-1);
 const lastPattern = ref(-1);
 // "Random" belongs to the machine whose dice rolled it, not the next one shown
-watch(() => ctx.machine, () => { soundRolled.value = false; patternRolled.value = false; lastSound.value = -1; lastPattern.value = -1; });
+watch(() => ctx.machine, () => { lastSound.value = -1; lastPattern.value = -1; });
+// Rolled after a die or Roll a song while it's still what was rolled, as the desktop's (item 50;
+// phone mode too since item 62, "Random" and only after its own die before)
 const soundName = computed(() => {
 	const p = ctx.presets.find((x: any) => x.id === ctx.activePresetId);
-	// The Play view's say Rolled after a die, as the desktop's (item 50)
-	if (props.play && !p) return ctx.rolled('sound') ? 'Rolled' : '—';
-	return p ? p.label : soundRolled.value ? 'Random' : 'Sound';
+	if (p) return p.label;
+	if (ctx.rolled('sound')) return 'Rolled';
+	return props.play ? '—' : 'Sound';
 });
 const patternName = computed(() => {
 	const p = ctx.patterns.find((x: any) => x.id === ctx.activePatternId);
 	if (p) return p.label;
-	if (props.play && !drift.value) return ctx.rolled('pattern') ? 'Rolled' : '—';
-	if (patternRolled.value) return 'Random';
+	if (ctx.rolled('pattern')) return 'Rolled';
+	if (props.play && !drift.value) return '—';
 	// Drift's bars that aren't a progression: your own, or nothing held yet
 	if (drift.value) return (ctx.drift.chords as boolean[][]).slice(0, ctx.drift.length).some((r) => r.some(Boolean)) ? 'Own' : 'None';
 	return 'Pattern';
 });
 function chooseSound(id: string) {
-	soundRolled.value = false;
 	lastSound.value = ctx.presets.findIndex((p: any) => p.id === id);
 	ctx.choosePreset(id);
 }
 function choosePattern(id: string) {
-	patternRolled.value = false;
 	lastPattern.value = ctx.patterns.findIndex((p: any) => p.id === id);
 	ctx.choosePattern(id);
 }
@@ -745,8 +847,8 @@ function stepPattern(d: number) {
 	const n = ctx.patterns.length;
 	choosePattern(ctx.patterns[((from < 0 ? (d > 0 ? -1 : 0) : from) + d + n) % n].id);
 }
-function rollSound() { soundRolled.value = true; ctx.randomSound(); }
-function rollPattern() { patternRolled.value = true; ctx.randomPattern(); }
+function rollSound() { ctx.randomSound(); }
+function rollPattern() { ctx.randomPattern(); }
 
 // Pads: a tap turns a step on or off; a hold (400 ms) opens its note; a finger drawn across
 // pads paints them all the way the first one went (on, or off), as a drag does on the desktop.
@@ -2218,12 +2320,100 @@ function hzText(hz: number) {
 .pl-ehead { display: flex; align-items: center; justify-content: space-between; }
 .pl-erow { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
 .pl-erow .pt-btn { min-height: 44px; }
-.pl-ehum { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); }
+/* Humanize's six on one line where they fit (item 62: Edit holds the pattern presets too, and at
+   568 × 320 a second line ran off the screen) */
+.pl-ehum { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); }
 
 /* One small screen in the top bar, the scope or the tiny pads, as wide as each other, so the bar
    doesn't move when the page changes (the scope was 64, 48 or 32 px wide, the tiny pads 70) */
 .pl-top .pl-scope,
 .pl-top .pl-minipads { width: 70px; box-sizing: border-box; }
+
+/* Phone mode's songs (item 62, B of three mockups). Roll a song in the scope's place and size, a
+   key ringed in the accent with its style's ▾ joined to it, as the Simple view's; the list scrolls
+   where the screen is shorter than it */
+.pl-songs {
+	flex: none;
+	display: flex;
+	align-items: stretch;
+	width: 70px;
+	height: 30px;
+	box-sizing: border-box;
+	border-radius: 8px;
+	background: var(--pt-panel);
+	color: var(--pt-text);
+	box-shadow: inset 0 0 0 1.5px hsl(var(--pt-accent) 80% 62%);
+}
+.pl-songs:has(.sp-list) { position: relative; z-index: 60; }
+.pl-songs:has(> .pl-song:active),
+.pl-songs:has(.sp-btn:active) { transform: translateY(1px); }
+.pl-song {
+	flex: 1;
+	min-width: 0;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 0 2px 0 5px;
+	border: 0;
+	border-radius: 8px 0 0 8px;
+	background: none;
+	color: inherit;
+	font: 700 9px Cousine, ui-monospace, monospace;
+	letter-spacing: .06em;
+	text-transform: uppercase;
+}
+.pl-style-btn {
+	width: 18px;
+	border-radius: 0 8px 8px 0;
+	box-shadow: inset 1.5px 0 0 color-mix(in oklab, var(--pt-text) 16%, transparent);
+}
+.pl-songs :deep(.sp-list) { max-height: calc(100vh - 52px); overflow-y: auto; }
+/* The Pads page's row: A–F in a well, each in its colour (item 70's lit keys), then Song */
+.pl-songrow { display: flex; align-items: stretch; gap: 5px; height: var(--row); min-width: 0; }
+.pl-slots { flex: 1; min-width: 0; display: flex; gap: 3px; padding: 2px; border-radius: 9px; background: var(--pt-inset); }
+.pl-slot {
+	flex: 1 1 0;
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: color-mix(in oklch, var(--slot) 32%, var(--pt-panel));
+	color: var(--pt-text);
+	font: 700 13px Cousine, ui-monospace, monospace;
+	box-shadow: 0 2px 0 rgba(0, 0, 0, .35);
+}
+.pl-slot.empty { background: color-mix(in oklch, var(--slot) 10%, var(--pt-panel)); color: color-mix(in oklch, var(--pt-text), transparent 45%); }
+.pl-slot.on { background: var(--slot); color: var(--slot-ink); box-shadow: 0 2px 0 rgba(0, 0, 0, .35), 0 0 10px color-mix(in oklch, var(--slot), transparent 45%); }
+.pl-slot.queued { box-shadow: 0 2px 0 rgba(0, 0, 0, .35), inset 0 0 0 2px var(--hw-led); }
+.pl-slot:active { transform: translateY(1px); }
+/* Song: a toggle, its LED lit while the song plays (the Simple view's Song box and sheet too) */
+.pl-songkey {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 0 8px;
+	border: 0;
+	border-radius: 9px;
+	background: var(--pt-panel);
+	color: var(--pt-text);
+	box-shadow: 0 2px 0 rgba(0, 0, 0, .35), inset 0 0 0 1px color-mix(in oklab, var(--pt-btn-border), transparent 55%);
+	font: 700 10px Cousine, ui-monospace, monospace;
+	letter-spacing: .06em;
+	text-transform: uppercase;
+}
+.pl-songkey i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--hw-led-off, #2c3a33); }
+.pl-songkey.lit i { background: var(--hw-led); box-shadow: 0 0 6px var(--hw-led); }
+.pl-songkey span { display: grid; justify-items: start; line-height: 1.15; }
+.pl-songkey small { font-size: 9px; font-weight: 400; letter-spacing: .02em; text-transform: none; color: var(--pt-muted); font-variant-numeric: tabular-nums; }
+.pl-songkey:active:not(:disabled) { transform: translateY(1px); }
+.pl-songkey:disabled { opacity: .5; }
+/* Edit's pattern presets (phone mode) */
+/* Edit's 44 px, as its other buttons (item 23): the arrows inside the stepper's 1 px border */
+.pl-epat { flex: 1; margin-right: 8px; height: 46px; }
+.pl-epat .pl-stepper { flex: 1; height: 46px; }
+.pl-epat .pl-arr { display: block; width: 44px; font-size: 16px; padding: 0; }
+.pl-epat .pl-dice { width: 46px; height: 46px; }
 
 /* Small phones (an iPhone SE is 667 px wide sideways; the first one 568). Last in the file, so
    they win over the rules they change (until PR 73 they came first, and the 720 px ones never
@@ -2572,8 +2762,8 @@ function hzText(hz: number) {
 .pv-cap { font-size: var(--fs-1); letter-spacing: .12em; text-transform: uppercase; color: var(--c-muted); }
 .pv-slots,
 .pv-chain { display: flex; align-items: center; gap: var(--sp-1); height: var(--row); padding: 0 var(--sp-2); border-radius: var(--r-2); background: var(--c-well); }
-.pv-slots .pv-cap,
-.pv-chain .pv-cap { margin-right: var(--sp-1); }
+.pv-slots .pv-cap { margin-right: var(--sp-1); }
+
 /* Six keys since item 70, each in its pattern's colour (look B, "lit keys"): a wash of it
    (fainter while empty), the one showing lit in it, its letter dark. 36 px wide (still a finger's
    height) where four were the touch size */
@@ -2582,15 +2772,53 @@ function hzText(hz: number) {
 .pv-slot.on { background: var(--slot); color: var(--slot-ink); box-shadow: var(--e-1), 0 0 12px color-mix(in oklch, var(--slot), transparent 45%); }
 .pv-slot.queued { box-shadow: var(--e-1), inset 0 0 0 2px var(--c-led); }
 .pv-chain { flex: 1; min-width: 0; }
-.pv-chain i { flex: 1; display: grid; place-items: center; height: 36px; border-radius: var(--r-1); font: 700 var(--fs-2) Cousine, ui-monospace, monospace; font-style: normal; background: oklch(100% 0 0 / .05); color: var(--c-text); }
-.pv-chain i.filled { background: color-mix(in oklch, var(--slot) 32%, transparent); }
-.pv-chain.off i { opacity: .5; }
+.pv-cells i { flex: 1; display: grid; place-items: center; height: 36px; border-radius: var(--r-1); font: 700 var(--fs-2) Cousine, ui-monospace, monospace; font-style: normal; background: oklch(100% 0 0 / .05); color: var(--c-text); }
+.pv-cells i.filled { background: color-mix(in oklch, var(--slot) 32%, transparent); }
+.pv-chain.off .pv-cells i { opacity: .5; }
 /* The cell playing: lit in its pattern's colour, outlined in the LEDs' (item 70) */
-.pv-chain i.now { background: var(--slot); color: var(--slot-ink); box-shadow: inset 0 0 0 2px var(--c-led); opacity: 1; }
+.pv-cells i.now { background: var(--slot); color: var(--slot-ink); box-shadow: inset 0 0 0 2px var(--c-led); opacity: 1; }
 /* The song's 16 cells, two rows of eight */
-.pv-chain .pv-cap { display: grid; justify-items: start; gap: 2px; }
-.pv-chain .pv-cap small { font-size: var(--fs-1); letter-spacing: .04em; text-transform: none; color: var(--c-text); font-variant-numeric: tabular-nums; }
-.pv-cells { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
+.pv-cells { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.pv-cells:focus-visible { outline: 2px solid var(--c-led); outline-offset: 3px; border-radius: var(--r-1); }
+/* The Song key (item 62), on the Simple view's tokens: in the box, and in the Song sheet */
+.pv .pl-songkey { height: var(--touch); padding: 0 var(--sp-2); border-radius: var(--r-1); background: var(--c-key); color: var(--c-text); box-shadow: var(--e-1); font-size: var(--fs-1); }
+.pv .pl-songkey i { background: var(--hw-led-off); }
+.pv .pl-songkey.lit i { background: var(--c-led); box-shadow: 0 0 6px var(--c-led); }
+.pv .pl-songkey small { font-size: var(--fs-1); color: var(--c-muted); }
+/* The Song sheet (item 62): the patterns (the brush) and Song, the 16 cells in two rows, a how-to */
+.pv-songsheet { width: min(900px, calc(100vw - 80px)); height: min(440px, calc(100vh - 160px)); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.pv .pv-songsheet { padding: var(--sp-3); border-radius: var(--r-3); background: var(--c-panel); color: var(--c-text); border: 0; box-shadow: var(--e-2), inset 0 0 0 1px var(--c-line); }
+.pv-ss-top { display: flex; align-items: stretch; gap: var(--sp-2); }
+.pv-ss-pats { flex: 1; min-width: 0; display: flex; gap: var(--sp-1); }
+.pv-ss-pats .pv-slot { flex: 1; width: auto; }
+.pv-songsheet .pl-songkey { height: var(--touch); padding: 0 var(--sp-3); }
+.pv-ss-cells { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: var(--sp-1); min-height: 0; }
+.pv-ss-cell {
+	display: flex;
+	align-items: baseline;
+	justify-content: center;
+	padding-top: var(--sp-1);
+	border: 0;
+	border-radius: var(--r-1);
+	background: oklch(100% 0 0 / .05);
+	color: var(--c-muted);
+	font: 400 var(--fs-4) Cousine, ui-monospace, monospace;
+	box-shadow: inset 0 0 0 1px var(--c-line);
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+	touch-action: manipulation;
+}
+.pv-ss-cell.filled { background: color-mix(in oklch, var(--slot) 34%, transparent); color: var(--c-text); font-weight: 700; box-shadow: none; }
+.pv-ss-cell.brush { box-shadow: inset 0 0 0 2px color-mix(in oklch, var(--slot), var(--c-text) 25%); }
+.pv-ss-cell sub { font-size: var(--fs-1); vertical-align: baseline; opacity: .8; }
+.pv-ss-cells.off .pv-ss-cell.filled { opacity: .7; }
+.pv-ss-cells .pv-ss-cell.now,
+.theme-sunrise .pv-ss-cell.now { background: var(--slot); color: var(--slot-ink); box-shadow: inset 0 0 0 2px var(--c-led); opacity: 1; }
+.pv-ss-cell:active { transform: translateY(1px); }
+.pv-ss-how { margin: 0; font-size: var(--fs-2); color: var(--c-muted); }
+.theme-sunrise .pv-ss-cell { background: color-mix(in oklch, var(--c-text) 4%, transparent); }
+.theme-sunrise .pv-ss-cell.filled { background: color-mix(in oklch, var(--slot) 34%, transparent); }
 .pv-chain .pv-cells i { height: 21px; display: flex; align-items: baseline; justify-content: center; line-height: 21px; font-size: var(--fs-1); }
 .pv-chain .pv-cells i sub { font-size: 8px; vertical-align: baseline; opacity: .75; }
 
@@ -2610,7 +2838,7 @@ function hzText(hz: number) {
 		.pv-play { padding: 0 var(--sp-3); }
 	}
 	@container pv-foot (max-width: 1040px) {
-		.pv-chain .pv-cap { display: none; }
+		.pv-chain .pl-songkey { padding: 0 var(--sp-1); gap: 4px; }
 	}
 	/* Six patterns' keys (item 70): their caption gives way sooner, and where the bottom is
 	   1000 px or less (960 × 600) the keys are 30 px with 2 px between, so the song's cells
@@ -2622,6 +2850,13 @@ function hzText(hz: number) {
 		.pv-slots { gap: 2px; }
 		.pv-slot { width: 30px; }
 	}
+}
+/* Narrower still (960 × 600): the transport's gaps smaller, so the song's cells keep 16 px beside
+   the Song key (item 62) */
+@media (orientation: landscape) and (max-width: 1040px) {
+	.pv-transport { gap: var(--sp-2); padding: var(--sp-2); }
+	.pv-chain { padding: 0 var(--sp-1); }
+	.pv-chain .pv-cells { gap: 2px; }
 }
 
 /* Upright: stacked. The top bar in two rows (the tabs under), the machines in a row over the

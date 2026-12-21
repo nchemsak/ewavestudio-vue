@@ -9,7 +9,8 @@ files.
 ## Export audio
 - File → **Export audio…** opens `ExportDialog.vue`; `buildExportFiles()` in
   `src/audio/export/exportFiles.ts` makes the files and `runExport()` in `DrumSequencer.vue`
-  downloads them: one file as itself, several as one `.zip` (`src/lib/export/zip.ts`, stored,
+  downloads them (since item 62 the dialog and the export engine are chunks of their own,
+  fetched the first time they're used, the choices in `exportOptions.ts`: docs/checks.md): one file as itself, several as one `.zip` (`src/lib/export/zip.ts`, stored,
   not compressed: WAV audio hardly compresses, and it needs no library). The dialog starts from
   the last export's choices (in memory, not saved), also after opening another project; File →
   New puts back the defaults (1 bar, Loop, the mix only, Normalize on), as it does everything
