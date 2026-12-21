@@ -10308,9 +10308,11 @@ test.describe('The Play view', () => {
 		// The Drums pads the same
 		await page.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name: 'Drums', exact: true }).click();
 		const cell = page.locator('.pv .pl-dcell');
-		const edges = await cell.evaluateAll((els) => els.map((e) => [e.classList.contains('on'), getComputedStyle(e).borderTopColor, getComputedStyle(e).borderTopWidth]));
+		const edges = await cell.evaluateAll((els) => els.map((e) => [e.classList.contains('on'), getComputedStyle(e).borderTopColor, getComputedStyle(e).borderTopWidth, e.classList.contains('beat')]));
 		for (const [, , w] of edges) expect(w).toBe('2px');
-		expect(new Set(edges.filter(([on]) => !on).map(([, c]) => c))).toEqual(new Set(['rgba(43, 37, 65, 0.24)']));
+		expect(new Set(edges.filter(([on, , , beat]) => !on && !beat).map(([, c]) => c))).toEqual(new Set(['rgba(43, 37, 65, 0.24)']));
+		// The beats' edge darker (item 72, note 19)
+		expect(new Set(edges.filter(([on, , , beat]) => !on && beat).map(([, c]) => c))).toEqual(new Set(['rgba(43, 37, 65, 0.62)']));
 		if (!edges.some(([on]) => on)) await cell.first().click();
 		const lit = await page.locator('.pv .pl-dcell.on').first().evaluate((e) => getComputedStyle(e).borderTopColor);
 		expect(lit).not.toBe('rgba(43, 37, 65, 0.24)');
