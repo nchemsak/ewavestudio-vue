@@ -81,8 +81,30 @@
 					:aria-label="`${m.name} on`" @click="ctx.muteMachine(m.id)"><i aria-hidden="true"></i></button>
 				<button type="button" class="pv-mpick" role="radio" :aria-checked="ctx.machine === m.id ? 'true' : 'false'"
 					@click="ctx.machine = m.id"><MachinePicture class="pv-mpic" :machine="m.id" /><b>{{ m.name }}</b></button>
-				<input type="range" class="pl-fader pv-mlevel" min="0" max="1" step="0.01" :value="m.level"
+				<input v-if="!mock80" type="range" class="pl-fader pv-mlevel" min="0" max="1" step="0.01" :value="m.level"
 					:aria-label="`${m.name} level`" @input="ctx.setMachineLevel(m.id, +($event.target as HTMLInputElement).value)" />
+				<!-- MOCK 80 START (no PR): the level's face, the slider under it -->
+				<div v-else class="pv-mlevel m80-lv" :class="`m80-lv-${mock80}`" :style="{ '--lv': m.level }">
+					<span v-if="mock80 === 'a'" class="m80-stairs" aria-hidden="true">
+						<i v-for="k in STAIRS" :key="k" :class="{ lit: m.level >= (k - 0.5) / STAIRS }" :style="{ height: `${30 + 70 * (k - 1) / (STAIRS - 1)}%` }"></i>
+					</span>
+					<span v-else-if="mock80 === 'b'" class="m80-fader" aria-hidden="true">
+						<span class="m80-notches"><i v-for="k in 5" :key="k" :style="{ left: `calc(13px + (100% - 26px) * ${(k - 1) / 4})` }"></i></span>
+						<span class="m80-track"><span class="m80-fill"></span></span>
+						<span class="m80-cap"><i></i><i></i><i></i></span>
+					</span>
+					<svg v-else class="m80-speaker" viewBox="0 0 140 44" aria-hidden="true">
+						<path class="m80-cone" d="M6 16h8l10-9v30l-10-9H6z" />
+						<template v-if="m.level > 0.02">
+							<path v-for="k in 6" :key="k" class="m80-wave" :class="{ lit: m.level >= (k - 0.5) / 6 }"
+								:d="`M${20 + k * 17} ${22 - (5 + k * 2.6)} Q${28 + k * 17} 22 ${20 + k * 17} ${22 + (5 + k * 2.6)}`" />
+						</template>
+						<path v-else class="m80-x" d="M34 16l12 12M46 16l-12 12" />
+					</svg>
+					<input type="range" class="m80-input" min="0" max="1" step="0.01" :value="m.level"
+						:aria-label="`${m.name} level`" :aria-valuetext="`${Math.round(m.level * 100)}%`" @input="ctx.setMachineLevel(m.id, +($event.target as HTMLInputElement).value)" />
+				</div>
+				<!-- MOCK 80 END -->
 			</div>
 		</aside>
 
@@ -387,8 +409,13 @@
 			<div class="pl-scrim" @click="songSheet = false"></div>
 			<div class="pl-sheet pv-songsheet" role="dialog" aria-label="Build the song" @keydown.esc="songSheet = false">
 				<div class="pl-ehead"><span class="pl-cap">Build the song</span>
+					<!-- MOCK 80 (b): Build | Jump -->
+					<div v-if="mock80 === 'b'" class="m80-mode" role="radiogroup" aria-label="What a tap does">
+						<button type="button" role="radio" :aria-checked="!m80Jumping ? 'true' : 'false'" :class="{ on: !m80Jumping }" @click="m80Jumping = false">✎ Build</button>
+						<button type="button" role="radio" :aria-checked="m80Jumping ? 'true' : 'false'" :class="{ on: m80Jumping }" @click="m80Jumping = true">▶ Jump</button>
+					</div>
 					<button type="button" class="pl-icon" aria-label="Close" title="Close" @click="songSheet = false">✕</button></div>
-				<div class="pv-ss-top">
+				<div class="pv-ss-top" :class="{ 'm80-dim': mock80 === 'b' && m80Jumping }">
 					<div class="pv-ss-pats" role="radiogroup" aria-label="The pattern a tap puts in">
 						<button v-for="(n, i) in ctx.slotNames" :key="n" type="button" role="radio" class="pv-slot"
 							:class="{ on: brushSlot === i, empty: !ctx.slots[i]?.filled }" :aria-checked="brushSlot === i ? 'true' : 'false'"
@@ -397,13 +424,31 @@
 					<button type="button" class="pl-songkey" role="switch" :class="{ lit: ctx.chainOn }" :aria-checked="ctx.chainOn ? 'true' : 'false'"
 						aria-label="Song" :title="songKeyTitle" :disabled="!ctx.songBars" @click="ctx.toggleChain()"><i aria-hidden="true"></i><span aria-hidden="true">Song<small>{{ songKeyText }}</small></span></button>
 				</div>
-				<div class="pv-ss-cells" :class="{ off: !ctx.chainOn }">
-					<button v-for="(c, i) in ctx.chain" :key="i" type="button" class="pv-ss-cell" :aria-label="cellLabel(+i)"
-						:class="{ now: i === ctx.chainPlaying, filled: c != null, brush: c === brushSlot }" :style="slotColour(c)"
-						@pointerdown="cellDown(+i)" @pointerup="cellUp" @pointerleave="cellUp" @pointercancel="cellUp" @click="cellTap(+i)"
-						@contextmenu.prevent>{{ c == null ? '+' : ctx.slotNames[c] }}<sub v-if="c != null && (ctx.chainRepeats[i] ?? 1) > 1">×{{ ctx.chainRepeats[i] }}</sub></button>
+				<!-- MOCK 80 (c): the song as one strip, each part as long as its bars; a tap jumps there -->
+				<div v-if="mock80 === 'c'" class="m80-ssstrip" role="group" aria-label="Play the song from">
+					<button v-for="p in m80Parts" :key="p.cell" type="button" class="m80-sspart" :class="{ now: p.cell === ctx.chainPlaying, next: p.cell === m80Next }"
+						:style="[slotColour(p.slot), { flexGrow: p.bars }]" :aria-label="`Play from cell ${p.cell + 1}, pattern ${ctx.slotNames[p.slot]}`" @click="m80Jump(p.cell)">
+						<b>{{ ctx.slotNames[p.slot] }}</b>
+					</button>
 				</div>
-				<p class="pv-ss-how">Tap a cell to put {{ ctx.slotNames[brushSlot] }} there, again to take it out. Hold a cell for ×2, ×4, ×8.</p>
+				<div class="pv-ss-cells" :class="{ off: !ctx.chainOn, 'm80-jumping': mock80 === 'b' && m80Jumping }">
+					<template v-for="(c, i) in ctx.chain" :key="i">
+						<button type="button" class="pv-ss-cell" :aria-label="cellLabel(+i)"
+							:class="{ now: i === ctx.chainPlaying, filled: c != null, brush: c === brushSlot && !(mock80 === 'b' && m80Jumping), 'm80-next': mock80 && i === m80Next }" :style="[slotColour(c), mock80 ? { gridColumn: (+i % 8) + 1, gridRow: Math.floor(+i / 8) + 1 } : {}]"
+							@pointerdown="cellDown(+i)" @pointerup="cellUp" @pointerleave="cellUp" @pointercancel="cellUp" @click="mock80 === 'b' && m80Jumping ? (c != null && m80Jump(+i)) : cellTap(+i)"
+							@contextmenu.prevent>{{ c == null ? '+' : ctx.slotNames[c] }}<sub v-if="c != null && (ctx.chainRepeats[i] ?? 1) > 1">×{{ ctx.chainRepeats[i] }}</sub>
+							<i v-if="mock80 === 'b' && m80Jumping && c != null" class="m80-playglyph" aria-hidden="true">▶</i>
+							<small v-if="mock80 && i === m80Next" class="m80-nexttag">next</small></button>
+						<!-- MOCK 80 (a): a ▶ on each cell, in its corner -->
+						<button v-if="mock80 === 'a' && c != null" type="button" class="m80-cellplay" :class="{ on: i === m80Next }"
+							:style="{ gridColumn: (+i % 8) + 1, gridRow: Math.floor(+i / 8) + 1 }" :aria-label="`Play from cell ${+i + 1}`" @click="m80Jump(+i)">▶</button>
+					</template>
+				</div>
+				<p class="pv-ss-how">
+					<template v-if="mock80 === 'b' && m80Jumping">Tap a cell to play the song from there: it jumps at the next bar.</template>
+					<template v-else-if="mock80 === 'c'">Tap the song's strip to play from there. Tap a cell to put {{ ctx.slotNames[brushSlot] }} there; hold for ×2, ×4, ×8.</template>
+					<template v-else>Tap a cell to put {{ ctx.slotNames[brushSlot] }} there, again to take it out. Hold a cell for ×2, ×4, ×8.<template v-if="mock80 === 'a'"> ▶ plays from that cell.</template></template>
+				</p>
 			</div>
 		</template>
 		<!-- All six sounds or patterns (a tap on the stepper's name), or Humanize's shapes -->
@@ -565,6 +610,7 @@ import WaveIcon from './WaveIcon.vue';
 import { SCALES, NOTE_TO_SEMITONE, midiToFreq, freqToMidiExact } from '../lib/melody/theory';
 import { VELOCITY_SHAPES, velocityShape, type VelocityShapeId } from '../lib/patterns/velocityShapes';
 import { chainText, slotColour } from '../lib/patterns/slots';
+import { mock80, STAIRS } from '../lib/mock80';
 import { TRIPLET_SWING, nextStop } from '../lib/knobDetents';
 import { SWING_STEPS, MIN_BPM, MAX_BPM } from '../lib/tempoKeys';
 import { useHoldRepeat } from '../composables/useHoldRepeat';
@@ -744,6 +790,13 @@ const list = ref<null | 'sound' | 'pattern' | 'edit'>(null);
 // The Song sheet (item 62): the brush starts as the pattern showing, each time it opens
 const songSheet = ref(false);
 const brushSlot = ref(0);
+// MOCK 80 START (no PR): a jump only shown, marked as the next until the song gets there
+const m80Jumping = ref(true);
+const m80Next = ref<number | null>(null);
+function m80Jump(cell: number) { m80Next.value = cell; }
+watch(() => ctx.chainPlaying, (c) => { if (c === m80Next.value) m80Next.value = null; });
+const m80Parts = computed(() => (ctx.chain as (number | null)[]).flatMap((slot, cell) => (slot == null ? [] : [{ cell, slot, bars: ctx.chainRepeats[cell] ?? 1 }])));
+// MOCK 80 END
 function openSongSheet() {
 	brushSlot.value = ctx.currentSlot;
 	songSheet.value = true;

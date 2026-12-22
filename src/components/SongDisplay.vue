@@ -15,11 +15,12 @@
      gap in the middle): three columns, BAR · TIME · KEY, the headings on one line, the values on
      one line, and under the bar and the time the song's bars and length ("of 44", "of 1:28"). -->
 <template>
-    <div class="sd" role="group" aria-label="Where the song is">
+    <div class="sd" :class="mock80 && songOn ? `m80-sd m80-sd-${mock80}` : undefined" role="group" aria-label="Where the song is"
+        @pointermove="m80Move" @pointerleave="m80Hover = null" @click="m80Click">
         <div class="sd-col sd-bar">
             <span class="sd-k">Bar</span>
             <b class="sd-v sd-bar-num">{{ barText }}</b>
-            <span class="sd-sub sd-of" :class="{ off: !songOn }" :aria-hidden="songOn ? undefined : 'true'">of {{ songOn ? songBars : 0 }}</span>
+            <span class="sd-sub sd-of" :class="{ off: !songOn }" :aria-hidden="songOn ? undefined : 'true'">of {{ songOn ? songBars : 0 }}<b v-if="mock80 && m80NextPart" class="m80-nextword"> · next {{ letter(m80NextPart.slot) }}</b></span>
         </div>
         <div class="sd-col sd-time" :title="songOn ? `The song: ${songBars} bars at ${tempo} BPM` : undefined">
             <span class="sd-k">Time</span>
@@ -31,11 +32,17 @@
             <b class="sd-v sd-key" :class="{ long: keyText.length > 6 }">{{ keyText }}</b>
         </div>
         <!-- The song's parts (item 70), each in its pattern's colour, the one playing lit -->
-        <div v-if="songOn" class="sd-strip" aria-hidden="true">
-            <i v-for="p in strip" :key="p.cell" :class="{ now: p.cell === chainCell }"
-                :style="[slotColour(p.slot), { left: `${p.from * 100}%`, width: `calc(${p.bars * 100}% - 2px)` }]"></i>
+        <div v-if="songOn" ref="stripEl" class="sd-strip" aria-hidden="true">
+            <i v-for="p in strip" :key="p.cell" :class="{ now: p.cell === chainCell, 'm80-hover': mock80 && p.cell === m80Hover, 'm80-next': mock80 && p.cell === m80Next }"
+                :style="[slotColour(p.slot), { left: `${p.from * 100}%`, width: `calc(${p.bars * 100}% - 2px)` }]"><span v-if="mock80 === 'b' || (mock80 === 'a' && p.cell === m80Hover)">{{ letter(p.slot) }}</span></i>
             <b v-if="songBar >= 0" class="sd-head" :style="{ left: `${headAt * 100}%` }"></b>
+            <!-- MOCK 80 (c): a ghost head where a click would land, a ▼ where the song goes next -->
+            <b v-if="mock80 === 'c' && m80HoverPart" class="m80-ghost" :style="{ left: `${m80HoverPart.from * 100}%` }"></b>
+            <b v-if="mock80 === 'c' && m80NextPart" class="m80-flag" :style="{ left: `${m80NextPart.from * 100}%` }">▼</b>
+            <!-- MOCK 80 (a): the part under the mouse named over it -->
+            <span v-if="mock80 === 'a' && m80HoverPart" class="m80-tip" :style="{ left: `${(m80HoverPart.from + m80HoverPart.bars / 2) * 100}%` }">Jump to {{ letter(m80HoverPart.slot) }} · bar {{ barOf(m80HoverPart) }}</span>
         </div>
+        <span v-if="mock80 === 'c' && songOn && (m80HoverPart || m80NextPart)" class="m80-chip">{{ m80HoverPart && m80HoverPart !== m80NextPart ? `▸ ${letter(m80HoverPart.slot)} · bar ${barOf(m80HoverPart)}` : `next ▸ ${letter(m80NextPart!.slot)} · bar ${barOf(m80NextPart!)}` }}</span>
     </div>
 </template>
 
@@ -43,6 +50,7 @@
 import { computed, ref, watch } from 'vue';
 import { clockText, songSeconds as songLength } from '../lib/patterns/songClock';
 import { slotColour, type Chain } from '../lib/patterns/slots';
+import { mock80 } from '../lib/mock80';
 
 const props = defineProps<{
     playing: boolean;
@@ -100,6 +108,30 @@ const secPerStep = computed(() => 60 / Math.max(1, props.tempo) / 4);
 const elapsed = computed(() => (going.value ? ((barNow.value - 1) * props.steps + props.step) * secPerStep.value : 0));
 const songSeconds = computed(() => songLength(props.songBars, props.tempo, props.steps));
 const clock = clockText;
+
+// MOCK 80 START (no PR): a jump from the strip, only shown (marked as next until the song gets
+// there). a and b: the strip's parts; c: the display's foot, a seek bar
+const stripEl = ref<HTMLElement | null>(null);
+const m80Hover = ref<number | null>(null);
+const m80Next = ref<number | null>(null);
+const letter = (slot: number) => 'ABCDEF'[slot] ?? '?';
+const barOf = (p: { from: number }) => Math.round(p.from * Math.max(1, props.songBars)) + 1;
+function partAt(e: PointerEvent | MouseEvent) {
+    const el = stripEl.value;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    // a: the strip and a little round it; b: its ribbon; c: the display's bottom half
+    const reach = mock80 === 'c' ? r.bottom - (e.currentTarget as HTMLElement).getBoundingClientRect().height / 2 : r.top - (mock80 === 'b' ? 4 : 10);
+    if (e.clientY < reach || e.clientY > r.bottom + 6) return null;
+    const f = (e.clientX - r.left) / r.width;
+    return strip.value.find((p) => f >= p.from && f < p.from + p.bars) ?? null;
+}
+function m80Move(e: PointerEvent) { if (mock80 && songOn.value) m80Hover.value = partAt(e)?.cell ?? null; }
+function m80Click(e: MouseEvent) { const p = mock80 && songOn.value ? partAt(e) : null; if (p) m80Next.value = p.cell; }
+watch(() => props.chainCell, (c) => { if (c === m80Next.value) m80Next.value = null; });
+const m80HoverPart = computed(() => strip.value.find((p) => p.cell === m80Hover.value) ?? null);
+const m80NextPart = computed(() => strip.value.find((p) => p.cell === m80Next.value) ?? null);
+// MOCK 80 END
 </script>
 
 <style scoped>
