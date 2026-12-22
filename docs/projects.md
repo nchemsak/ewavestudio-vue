@@ -68,6 +68,29 @@ notes, and docs/") lists the other files.
   On a computer the list stops at the window's bottom, with its own scroll bar (item 74, note
   3: a long list ran past it, and the page's scroll bar came and went, shifting the app; its
   height is set as it opens, `--open-max`). The phone's list has its own, 70% of the screen.
+- **Stars, the Starred filter and a search box** (item 78, the maintainer's note 6 after PR 196:
+  rolled songs are quick to make, so saves pile up; albums, the note's other idea, a Maybe:
+  docs/plan.md). Every Open list (File → Open, the Simple view's and the phone's ☰ menus) has a
+  **☆** on each save, before its name; a tap stars it (★, in the LEDs' colour, as what's lit
+  is) or takes the star off. Starred saves come first, each part newest first
+  (`orderSaves()`, `src/lib/storage/saveList.ts`, unit-tested). A row starred stays where it is
+  until the list opens again, so nothing jumps from under the pointer. **★ Starred** shows the
+  starred saves alone, once one is (and while it's on, so it can be turned off when the last
+  star goes); a **search box** ("Find a save") from 10 saves (`SEARCH_FROM`) finds the names
+  holding every word typed, in any order, case and accents aside ("drive 2" finds "Night drive
+  2", "cafe" "Café"); Enter opens the first found. Both start empty each time the list opens. On
+  a computer they sit at the list's top as it scrolls, and the list stays open while the search
+  box is typed in, the mouse elsewhere (it closes on a click outside or Escape); the Simple
+  view's are a finger's size (44 px), the phone's beside "Open". **The star is kept with the
+  save**, on its IndexedDB record (`meta.starred`, only when on; `setStarred()` in
+  `projects.ts`), not in the song: a Save keeps it (`saveProject()` reads the record's), its date
+  doesn't change (a star isn't a change), Save as… makes a save without one (over another save
+  of that name, that one's stays), a share link and File → Export file don't carry it, and
+  **Back up all projects** does (its files' `meta.starred`, which File → Import file brings back).
+  Undo after a delete puts it back with the record. Counted: `project/star`,
+  `project/starred_filter`, `project/find`. Browser tests: "item 78: a ☆ on each save in File →
+  Open…", "…the Simple view's ☰ menu stars, filters and finds its saves…", and phone mode's "item
+  78: the ☰ menu's saves have their ☆…".
 - **New and a deleted open project start from factory defaults** (item 74, note 26: a delete
   wiped the next project opened). File → New, deleting the open project and Clear all call
   `projectStore.newProject(name, data, { reset: true })`, which builds the new project from the
@@ -91,7 +114,8 @@ notes, and docs/") lists the other files.
   has no Undo: it asks first, and Back up is there.
 - **File → Back up all projects** (item 74; the phone menu's, above Clear all saves): one zip of
   every named project, one `.json` each, as File → Export file makes it (so each one imports
-  back on its own), named after the project (two of one name get " (2)"); the zip is
+  back on its own; with its ☆ since item 78, which Import file brings back), named after the
+  project (two of one name get " (2)"); the zip is
   "Ephemeral Wave projects YYYY-MM-DD.zip" (`src/lib/storage/backup.ts`, unit-tested, and
   `zipFiles()` from the export's zip). Nothing saved: it says so. Counted: `project/backup`.
 - The project name box is at most as wide as the room between Undo/Redo and Save (at 820 px it
@@ -104,8 +128,9 @@ notes, and docs/") lists the other files.
   code is the export file's shape (`{ version, meta: { name }, data }`, without the project id
   and `ui`, so the theme and open panels stay the recipient's, and without the recorded
   sound, `synth.sample`), as JSON, deflated
-  (`CompressionStream('deflate-raw')`) and in base64url, its first letter `z` (or `j`, plain
-  JSON, where a browser has no CompressionStream): about 1.2 kB for a factory project. A touch
+  (`CompressionStream('deflate-raw')`) and in base64url. Its first letter says how: `d` since
+  item 78 (below), `z` from PR 84 to item 78, the whole project (still opened: a unit test and the
+  browser test open one), or `j`, plain JSON, where a browser has no CompressionStream. A touch
   device gets its share sheet (`navigator.share`); a computer gets the link copied ("Link
   copied" at the bottom), or a box to copy it from if the clipboard is refused.
   Opening one (`SHARE LINK` section of `useProjectSync.ts`): at startup, instead of the last
@@ -120,6 +145,33 @@ notes, and docs/") lists the other files.
   are unsaved changes (`projectStore.hasUnsavedChanges()`, ProjectControls' dot). A damaged or
   cut-short link says so and the last project opens. A browser test covers it. Not built yet:
   a "pattern only" link that keeps the recipient's sound. JSON stays the file format.
+  **Shorter links, `d`** (item 78, the maintainer's note 8 after PR 196: a texted link was very
+  long, and some phones cut it short): the link carries only what differs from a new project.
+  A rolled song's link went from about 3,560 characters to 2,500 (measured on 24 songs, the
+  longest 2,900; 28 % shorter, the review's ~2,400 and 27 % before item 73's songs grew), a
+  new project's from 2,040 to about 80, four pads and a tempo from 2,100 to about 220.
+  - **The new project is a frozen copy**, `src/lib/storage/shareBaseD.json` (7.7 kB: what a
+    computer's and a phone's new project share, as this version makes it, the link's way: no
+    `ui`, no recordings), never today's factory settings, which a later version can change: a
+    link keeps opening as it was made. **Never change it**: a unit test checks its SHA-256 and
+    opens a `d` link made with item 78. A later version whose new project differs keeps it (its
+    links are a little longer) or brings a base of its own under a new letter, keeping this one.
+  - **The changes** (`src/lib/storage/shareDiff.ts`, unit-tested with 5,000 random values): an
+    object holds only its keys that differ (`'-'` lists those gone); a list of objects (the
+    lanes, the pattern slots, a slot's tracks) only the items that differ, by place, with `'l'`
+    its length if that changed; anything else, a list of numbers, words or on/off included, is
+    the value whole (by place came out longer once deflated: a rolled song changes most of a
+    row); `{ '=': value }` where a change could mean two things. Then each list of on/off is
+    written as `!` and 1s and 0s (a string that starts with `!` gets another). Measured on the
+    24 songs: changes alone 2,710, on/off as digits 2,550, lists of objects by place too 2,500
+    (and four pads 540, then 190).
+  - A link asking for a list longer than 4,096 is refused, and a key `__proto__` is ignored (a
+    link is anyone's).
+  - **Its own chunk**: `share.ts`, `shareDiff.ts` and the base (4 and 6 kB) are fetched when the
+    File menu or the ☰ menu opens (a phone's share sheet wants a recent tap, so it's ready before
+    one) and when a link is opened; `shareCode.ts` (where a code sits in a link) stays in the
+    main chunk, which every start uses. The main chunk was 800.2 kB with item 78, over the
+    limit, 796.5 kB after (docs/checks.md).
   Counted (see "Analytics"): `share/made` and `share/opened`, never what the link carries.
 - A saved project that fails the project check (damaged, or unreadable by this version) is
   never opened: `loadProject()` throws a `BrokenProjectError` (with the project's name). At

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { backupEntries, backupFileName } from './backup';
+import { buildExportFile } from './exportImport';
 import { validateAndMigrate } from '../schema/projectSchema';
 import { buildSnapshot } from '../project/snapshot';
 import { makeState } from '../project/testState';
@@ -19,6 +20,18 @@ describe('Back up all projects (item 74)', () => {
 		expect(file.projectId).toBe('a');
 		// What File → Import file does with it
 		expect(validateAndMigrate(file).data).toEqual(data);
+	});
+
+	it("keeps a save's star (item 78), which Export file leaves out", () => {
+		const files = backupEntries([
+			{ projectId: 'a', meta: { name: 'Starred', starred: true }, data: {} },
+			{ projectId: 'b', meta: { name: 'Plain' }, data: {} },
+		]);
+		expect(JSON.parse(dec.decode(files[0].data)).meta.starred).toBe(true);
+		expect('starred' in JSON.parse(dec.decode(files[1].data)).meta).toBe(false);
+		expect('starred' in buildExportFile({ name: 'Starred', data: {} }).meta!).toBe(false);
+		// Import file reads it (validateAndMigrate keeps the file's meta)
+		expect(validateAndMigrate(JSON.parse(dec.decode(files[0].data))).meta.starred).toBe(true);
 	});
 
 	it('never gives two files the same name', () => {

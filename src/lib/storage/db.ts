@@ -5,7 +5,8 @@ import { STORAGE_NS } from './namespace';
 export interface ProjectSnapshot {
     version: number;
     projectId: string;
-    meta: { name: string; createdAt: number; updatedAt: number; appVersion?: string };
+    // starred: the ☆ in the Open lists (item 78), only when on
+    meta: { name: string; createdAt: number; updatedAt: number; appVersion?: string; starred?: true };
     data: unknown;     
 }
 

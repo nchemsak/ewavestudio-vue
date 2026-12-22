@@ -4,7 +4,8 @@ import { CURRENT_VERSION, validateAndMigrate } from '../schema/projectSchema';
 export type ExportFile = {
     version: number;                     // always CURRENT_VERSION
     projectId?: string;
-    meta?: { name?: string; exportedAt?: number; appVersion?: string };
+    // starred: only in Back up's files (item 78), so a restored save keeps its ☆
+    meta?: { name?: string; exportedAt?: number; appVersion?: string; starred?: true };
     data: unknown;                       // the snapshot (buildSnapshot())
 };
 
@@ -14,11 +15,12 @@ export function buildExportFile(args: {
     name?: string;
     data: unknown;
     appVersion?: string;
+    starred?: boolean;
 }): ExportFile {
     return {
         version: CURRENT_VERSION,
         projectId: args.projectId,
-        meta: { name: args.name, exportedAt: Date.now(), appVersion: args.appVersion },
+        meta: { name: args.name, exportedAt: Date.now(), appVersion: args.appVersion, ...(args.starred ? { starred: true as const } : {}) },
         data: args.data,
     };
 }

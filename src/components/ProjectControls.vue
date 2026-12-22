@@ -59,12 +59,22 @@
                 </div>
             </div>
 
-            <!-- The saved projects: a tap opens one (the open one marked), 🗑 deletes -->
+            <!-- The saved projects: a tap opens one (the open one marked), ☆ stars it, 🗑 deletes;
+                 the Starred filter once one is starred, a search box once the list is long (item 78) -->
             <div class="pc-pm-side" role="group" aria-label="Open">
-                <span class="pc-pm-cap">Open</span>
+                <div class="pc-pm-capbar">
+                    <span class="pc-pm-cap">Open</span>
+                    <input v-if="showFind" v-model="findQuery" type="search" class="pc-pm-find-box" placeholder="Find a save"
+                        aria-label="Find a save" enterkeyhint="search" @keydown.enter.prevent="openFirstFound" />
+                    <button v-if="showStarredFilter" type="button" class="pc-pm-find-starred"
+                        :aria-pressed="starredOnly ? 'true' : 'false'" @click="toggleStarredOnly">★ Starred</button>
+                </div>
                 <div class="pc-pm-list">
                     <p v-if="projects.length === 0" class="pc-pm-empty">No saved projects yet. Save keeps this one here.</p>
-                    <div v-for="p in projects" :key="p.projectId" class="pc-pm-proj" :class="{ cur: p.projectId === store.projectId }">
+                    <p v-else-if="shownProjects.length === 0" class="pc-pm-empty">{{ noneFound }}</p>
+                    <div v-for="p in shownProjects" :key="p.projectId" class="pc-pm-proj" :class="{ cur: p.projectId === store.projectId }">
+                        <button class="pc-pm-star" :class="{ on: p.meta?.starred }" :aria-pressed="p.meta?.starred ? 'true' : 'false'"
+                            :aria-label="`Star ${p.meta?.name || 'Untitled'}`" @click.stop="toggleStar(p)">{{ p.meta?.starred ? '★' : '☆' }}</button>
                         <button class="pc-pm-pname" :aria-current="p.projectId === store.projectId ? 'true' : undefined"
                             :aria-label="`Open ${p.meta?.name || 'Untitled'}, saved ${shortDate(p.meta?.updatedAt)}`"
                             @click="openProject(p.projectId, p.meta?.name)"><span>{{ p.meta?.name || 'Untitled' }}</span><small>{{ shortDate(p.meta?.updatedAt) }}</small></button>
@@ -114,8 +124,21 @@
                                 No named projects yet.
                             </div>
 
-                            <div v-else class="pc-list">
-                                <div v-for="p in projects" :key="p.projectId" class="pc-row">
+                            <!-- A search box once the list is long, and Starred once a save is (item 78) -->
+                            <div v-if="projects.length && (showFind || showStarredFilter)" class="pc-find">
+                                <input v-if="showFind" v-model="findQuery" type="search" class="pc-find-box" placeholder="Find a save"
+                                    aria-label="Find a save" @keydown.enter.prevent="openFirstFound" />
+                                <button v-if="showStarredFilter" type="button" class="pc-find-starred"
+                                    :aria-pressed="starredOnly ? 'true' : 'false'" @click.stop="toggleStarredOnly">★ Starred</button>
+                            </div>
+
+                            <div v-if="projects.length" class="pc-list">
+                                <div v-if="shownProjects.length === 0" class="pc-empty">{{ noneFound }}</div>
+                                <div v-for="p in shownProjects" :key="p.projectId" class="pc-row">
+                                    <button class="pc-star" :class="{ on: p.meta?.starred }" :aria-pressed="p.meta?.starred ? 'true' : 'false'"
+                                        :aria-label="`Star ${p.meta?.name || 'Untitled'}`"
+                                        :title="p.meta?.starred ? 'Starred: first in the list' : 'Star it: starred saves come first'"
+                                        @click.stop="toggleStar(p)">{{ p.meta?.starred ? '★' : '☆' }}</button>
                                     <button class="pc-menu-item" role="menuitem" @click="openProject(p.projectId, p.meta?.name)"
                                         :title="(p.meta?.name || 'Untitled') + ' • ' + formatDate(p.meta?.updatedAt)">
                                         <span class="pc-title">
@@ -257,13 +280,15 @@ import {
     clearAllProjects as repoClearAll,
     getProjectRecord,
     restoreProject,
+    setStarred,
     BrokenProjectError,
     brokenProjectMessage
 } from '../lib/storage/projects';
 import { buildExportFile, downloadJson, importJson } from '../lib/storage/exportImport';
 import { backupEntries, backupFileName } from '../lib/storage/backup';
 import { zipFiles } from '../lib/export/zip';
-import { buildSharePayload, encodeShare, shareUrl } from '../lib/storage/share';
+import { shareUrl } from '../lib/storage/shareCode';
+import { orderSaves, filterSaves, SEARCH_FROM } from '../lib/storage/saveList';
 import { usePwa } from '../composables/usePwa';
 import { usePhoneMode } from '../composables/usePhoneMode';
 import { comparableProject } from '../lib/patterns/slots';
@@ -345,8 +370,46 @@ function isNamedProject(p: any) {
 
 async function refreshList() {
     const all = await repoList();
-    projects.value = (Array.isArray(all) ? all : []).filter(isNamedProject);
+    projects.value = orderSaves((Array.isArray(all) ? all : []).filter(isNamedProject));
 }
+
+// STARS START
+// The Open lists' stars, Starred filter and search box (item 78, the maintainer's note 6; the order
+// and search in src/lib/storage/saveList.ts). A row starred stays where it is until the list opens
+// again (refreshList() orders it), so it doesn't jump from under the pointer. The filter and the
+// search start empty each time the list opens.
+const findQuery = ref('');
+const starredOnly = ref(false);
+const showFind = computed(() => projects.value.length >= SEARCH_FROM);
+// (still there while it's on, so it can be turned off when the last star goes)
+const showStarredFilter = computed(() => starredOnly.value || projects.value.some((p) => p.meta?.starred));
+const shownProjects = computed(() => filterSaves(projects.value, findQuery.value, starredOnly.value));
+const noneFound = computed(() => {
+    const q = findQuery.value.trim();
+    if (!q) return 'No starred saves yet: ☆ stars one.';
+    return `No ${starredOnly.value ? 'starred ' : ''}saves match “${q}”.`;
+});
+function resetFind() { findQuery.value = ''; starredOnly.value = false; }
+watch(showOpen, (open) => { if (!open) resetFind(); });
+watch(() => props.menuOpen, (open) => { if (open) resetFind(); });
+let counted = false;
+watch(findQuery, (q) => { if (q.trim() && !counted) { counted = true; count('project/find'); } });
+function toggleStarredOnly() {
+    starredOnly.value = !starredOnly.value;
+    if (starredOnly.value) count('project/starred_filter');
+}
+async function toggleStar(p: any) {
+    const on = !p.meta?.starred;
+    if (!(await setStarred(p.projectId, on))) return;
+    p.meta = { ...p.meta, starred: on || undefined };
+    if (on) count('project/star');
+}
+// Enter in the search box opens the first save found
+function openFirstFound() {
+    const first = shownProjects.value[0];
+    if (first) openProject(first.projectId, first.meta?.name);
+}
+// STARS END
 
 function toggleFileMenu() {
     showFile.value = !showFile.value;
@@ -410,6 +473,8 @@ function onSubPointerLeave(e: PointerEvent) {
     // Left into the list itself (it sits inside the row's element): nothing to do
     const to = e.relatedTarget as Node | null;
     if (to && openMenu.value?.contains(to)) return;
+    // Typing in its search box (item 78): it stays open until a click elsewhere or Escape
+    if (document.activeElement instanceof HTMLInputElement && openMenu.value?.contains(document.activeElement)) return;
     stopAim();
     aimFrom = { x: e.clientX, y: e.clientY };
     if (!showOpen.value || !headingForList(e.clientX + 1, e.clientY)) { aimFrom = null; openSub(false); return; }
@@ -736,6 +801,10 @@ function triggerImport() {
 // link less than the clipboard does), and if that's refused, a box to copy it from.
 // Opening a link: useProjectSync.
 const shareToast = ref('');
+// The code's packing is a chunk of its own (item 78), fetched as a menu opens, before Share link…
+const loadShare = () => import('../lib/storage/share');
+function preloadShare() { loadShare().then((m) => m.preloadShare()).catch(() => {}); }
+watch(() => showFile.value || !!props.menuOpen, (open) => { if (open) preloadShare(); });
 let shareToastTimer: ReturnType<typeof setTimeout> | null = null;
 function showShareToast(msg: string) {
     shareToast.value = msg;
@@ -749,6 +818,7 @@ async function shareLink() {
     closeAllMenus();
     store.flushPending();
     const name = (store.name || '').trim();
+    const { buildSharePayload, encodeShare } = await loadShare();
     const url = shareUrl(window.location.href, await encodeShare(buildSharePayload(name, store.data)));
     const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     const nav: any = navigator;
@@ -786,6 +856,8 @@ async function onImport(e: Event) {
         const importing = store.newProject(importedName, normalized.data);
         const id = store.projectId;
         await importing;
+        // A file from Back up all projects keeps its save's ☆ (item 78)
+        if (normalized?.meta?.starred === true) await setStarred(id, true);
         if (store.projectId === id) {
             isNewUnsaved.value = false;
             nextTick(() => {
@@ -1006,6 +1078,44 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     gap: 4px;
 }
 
+/* "Open", and once wanted its search box and Starred filter (item 78) */
+.pc-pm-capbar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.pc-pm-find-box,
+.pc-pm-find-starred {
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid color-mix(in oklab, var(--pt-btn-border), transparent 55%);
+    background: var(--pt-inset);
+    color: var(--pt-text);
+    font: inherit;
+    font-size: 12px;
+}
+
+.pc-pm-find-box {
+    flex: 1;
+    min-width: 0;
+    padding: 0 10px;
+}
+
+.pc-pm-find-starred {
+    flex: none;
+    margin-left: auto;
+    padding: 0 10px;
+}
+
+/* On: lit in the LEDs' colour, as what's chosen is */
+.pc-pm-find-starred[aria-pressed='true'],
+.pc-find-starred[aria-pressed='true'] {
+    color: var(--hw-led, #6fe3b4);
+    border-color: color-mix(in oklab, var(--hw-led, #6fe3b4), transparent 45%);
+}
+
 .pc-pm-cap {
     flex: none;
     font-size: 10px;
@@ -1068,6 +1178,22 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
 .pc-pm-pname small {
     font-size: 10px;
     color: var(--pt-muted);
+}
+
+/* A save's ☆ (item 78): ★ lit in the LEDs' colour */
+.pc-pm-star {
+    flex: none;
+    width: 40px;
+    border: 0;
+    background: transparent;
+    color: var(--pt-muted);
+    font-size: 18px;
+    line-height: 1;
+}
+
+.pc-pm-star.on,
+.pc-star.on {
+    color: var(--hw-led, #6fe3b4);
 }
 
 .pc-pm-del {
@@ -1289,9 +1415,62 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
 
 .pc-row {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     gap: .35rem;
     align-items: center;
+}
+
+/* The search box and Starred filter, at the list's top as it scrolls (item 78) */
+.pc-find {
+    position: sticky;
+    top: -.25rem;
+    z-index: 1;
+    display: flex;
+    gap: .35rem;
+    margin: -.25rem -.25rem .25rem;
+    padding: .5rem;
+    background: var(--pc-panel);
+    border-bottom: 1px solid var(--pc-border);
+}
+
+.pc-find-box,
+.pc-find-starred {
+    padding: .4rem .55rem;
+    border-radius: .35rem;
+    border: 1px solid var(--pc-surface-1);
+    background: var(--pc-surface-2);
+    color: var(--pc-text);
+    font: inherit;
+}
+
+.pc-find-box {
+    flex: 1;
+    min-width: 0;
+}
+
+.pc-find-starred {
+    flex: none;
+    margin-left: auto;
+    cursor: pointer;
+}
+
+.pc-star {
+    padding: .4rem .3rem;
+    border: 0;
+    background: transparent;
+    color: var(--pt-muted, #9aa0b4);
+    font: inherit;
+    font-size: 1.1em;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.pc-star:hover {
+    color: var(--pc-text);
+}
+
+.pc-star.on:hover {
+    color: var(--hw-led, #6fe3b4);
 }
 
 .pc-menu-item {
@@ -1454,7 +1633,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     }
 
     .pc-row {
-        grid-template-columns: 1fr auto;
+        grid-template-columns: auto minmax(0, 1fr) auto;
     }
 
     .pc-menu-item {
@@ -1488,7 +1667,9 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
    when the box takes focus, and stays zoomed (item 74, note 12) */
 @media (pointer: coarse) {
     .pc-name,
-    .pc-pm .pc-name {
+    .pc-pm .pc-name,
+    .pc-find-box,
+    .pc-pm-find-box {
         font-size: 16px;
     }
 }

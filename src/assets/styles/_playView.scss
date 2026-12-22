@@ -1151,6 +1151,10 @@
     .pc-pm-pname { min-height: var(--touch); }
     .pc-pm-pname span { font-size: var(--fs-3); }
     .pc-pm-pname small { font-size: var(--fs-1); }
+    // Item 78: each save's ☆, the search box and the Starred filter, a finger's size
+    .pc-pm-star { width: var(--touch); font-size: var(--fs-5); }
+    .pc-pm-capbar { gap: var(--sp-2); }
+    .pc-pm-find-box, .pc-pm-find-starred { height: var(--touch); border-radius: var(--r-2); font-size: var(--fs-3); }
 }
 // Upright: the icons across, the projects under them in the height left (at least 160 px); the
 // top bar is two rows there, the ☰ at the top of the first
