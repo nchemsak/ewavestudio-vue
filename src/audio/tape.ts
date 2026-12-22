@@ -179,8 +179,8 @@ export function phoneGainAt(hz: number): number {
 export type PhoneBand = {
 	input: GainNode;
 	output: GainNode;
-	// On: through the band, in mono; off: as it came. `smooth`: a 5 ms crossfade, not at once
-	set(on: boolean, smooth?: boolean): void;
+	// On: through the band, in mono; off: as it came. `smooth`: a 5 ms crossfade, not at once; `at`: from then
+	set(on: boolean, smooth?: boolean, at?: number): void;
 };
 
 export function createPhoneBand(ctx: BaseAudioContext): PhoneBand {
@@ -207,8 +207,7 @@ export function createPhoneBand(ctx: BaseAudioContext): PhoneBand {
 	}
 	at.connect(narrow).connect(output);
 	input.connect(wide).connect(output);
-	function set(on: boolean, smooth = false) {
-		const t = ctx.currentTime;
+	function set(on: boolean, smooth = false, t = ctx.currentTime) {
 		for (const [g, v] of [[wide, on ? 0 : 1], [narrow, on ? 1 : 0]] as const) {
 			if (smooth) g.gain.setTargetAtTime(v, t, 0.005);
 			else g.gain.setValueAtTime(v, t);
@@ -227,9 +226,10 @@ export type Tape = {
 	output: GainNode;
 	noise: GainNode;     // the tape's own noise (hiss, crackle), to add after `output`
 	// Sets the knobs. `smooth`: glide there (a knob turned while playing), not at once
-	apply(s: TapeSettings, smooth?: boolean): void;
-	// PHONE on or off (`smooth`: a crossfade, while playing)
-	setPhone(on: boolean, smooth?: boolean): void;
+	// (`at`: from then, the live engine's bar line; its saturation curve changes at once)
+	apply(s: TapeSettings, smooth?: boolean, at?: number): void;
+	// PHONE on or off (`smooth`: a crossfade, while playing; `at`: from then)
+	setPhone(on: boolean, smooth?: boolean, at?: number): void;
 	// Starts the noise at `when`. With `stopAt` it ends there, fading for `fade` seconds after it
 	startNoise(random: () => number, when?: number, stopAt?: number, fade?: number): void;
 };
@@ -283,8 +283,7 @@ export function createTape(ctx: BaseAudioContext): Tape {
 	hissHP.connect(hissLP).connect(hissGain).connect(noiseIn);
 	crackleGain.connect(noiseIn);
 
-	function apply(s: TapeSettings, smooth = false) {
-		const t = ctx.currentTime;
+	function apply(s: TapeSettings, smooth = false, t = ctx.currentTime) {
 		const set = (p: AudioParam, v: number) => {
 			if (smooth) p.setTargetAtTime(v, t, 0.02);
 			else p.setValueAtTime(v, t);
@@ -321,9 +320,9 @@ export function createTape(ctx: BaseAudioContext): Tape {
 		}
 	}
 
-	function setPhone(on: boolean, smooth = false) {
-		phone.set(on, smooth);
-		noisePhone.set(on, smooth);
+	function setPhone(on: boolean, smooth = false, at = ctx.currentTime) {
+		phone.set(on, smooth, at);
+		noisePhone.set(on, smooth, at);
 	}
 
 	return { input, sidechain, output, noise, apply, setPhone, startNoise };

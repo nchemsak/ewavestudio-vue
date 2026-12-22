@@ -31,10 +31,21 @@
 			</div>
 			<!-- The machine the pages show (PR 118, option P of the mockups): RHY | BASS | DRUM (PR 121);
 				 the Play view has its machines down the side -->
-			<div v-if="!play" class="pl-machines" role="radiogroup" aria-label="Instrument">
-				<button v-for="m in MACHINES" :key="m.id" type="button" role="radio" class="pl-mkey" :data-machine="m.id"
-					:class="{ on: ctx.machine === m.id }" :aria-checked="ctx.machine === m.id ? 'true' : 'false'"
-					:aria-label="m.name" @click="ctx.machine = m.id"><i class="pl-mled" aria-hidden="true"></i>{{ m.short }}</button>
+			<!-- On the FX page, where the instrument changes nothing, the pedals' switch takes its place
+				 (item 73, way A of two mockups): the whole song's, or the pattern showing's own. The
+				 instrument switch stays under it, unseen, so the bar keeps its size -->
+			<div v-if="!play" class="pl-mwrap">
+				<div class="pl-machines" :class="{ 'pl-hid': page === 'fx' }" role="radiogroup" aria-label="Instrument" :aria-hidden="page === 'fx' ? 'true' : undefined">
+					<button v-for="m in MACHINES" :key="m.id" type="button" role="radio" class="pl-mkey" :data-machine="m.id"
+						:class="{ on: ctx.machine === m.id }" :aria-checked="ctx.machine === m.id ? 'true' : 'false'"
+						:aria-label="m.name" @click="ctx.machine = m.id"><i class="pl-mled" aria-hidden="true"></i>{{ m.short }}</button>
+				</div>
+				<div v-if="page === 'fx'" class="pl-machines pl-own" role="radiogroup" aria-label="These pedals play in">
+					<button type="button" role="radio" class="pl-mkey" :class="{ on: !ctx.ownNow }" :aria-checked="ctx.ownNow ? 'false' : 'true'"
+						@click="ctx.setJust(false)"><i class="pl-mled" aria-hidden="true"></i>SONG</button>
+					<button type="button" role="radio" class="pl-mkey pl-own-slot" :class="{ on: ctx.ownNow }" :style="ctx.ownStyle" :aria-checked="ctx.ownNow ? 'true' : 'false'"
+						:title="`Pattern ${ctx.showingName}'s own pedals and levels`" @click="ctx.setJust(true)"><i class="pl-mled" aria-hidden="true"></i>JUST {{ ctx.showingName }}</button>
+				</div>
 			</div>
 			<div class="pl-tabs" role="tablist" aria-label="Pages">
 				<!-- Icons (FX as its letters), the maintainer's call in item 24; a page with nothing for
@@ -1087,6 +1098,13 @@ function hzText(hz: number) {
 	border-radius: 50%;
 	background: var(--hw-led-off, #2c3a33);
 }
+
+/* The FX page's SONG | JUST B (item 73), over the instrument switch it stands in for */
+.pl-mwrap { position: relative; display: flex; flex: none; }
+.pl-hid { visibility: hidden; }
+.pl-own { position: absolute; inset: 0; }
+.pl-own .pl-mkey { flex: 1 1 0; justify-content: center; white-space: nowrap; }
+.pl-own-slot.on { --hw-led: var(--slot); color: var(--slot); }
 
 .pl-mkey.on .pl-mled {
 	background: var(--hw-led, #5dffb0);

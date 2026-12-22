@@ -35,6 +35,9 @@
         <!-- A click on a row (its name or its steps) picks the machine the pads and the Sound section show -->
         <div class="mr-rows" role="list">
             <div class="mr-heads" aria-hidden="true"><span></span><span></span><span></span><span>Level</span><span>Pedals</span><span></span><span></span><span>Steps</span></div>
+            <!-- A pattern's own mix (item 73, look B of three mockups): while the pattern showing has
+                 its own (the Effects card's JUST B), a tag over the steps says so, in its colour -->
+            <span v-if="ownMix" class="mr-own-tag" :style="slotColour(currentSlot)">{{ slots[currentSlot]?.name }} only</span>
             <div v-for="m in rows" :key="m.id" class="mr-row" :data-machine="m.id" :class="{ 'is-chosen': m.id === chosen, 'is-soloed-out': m.soloedOut }" role="listitem"
                 @click="onRowClick(m.id, $event)">
                 <button type="button" class="mr-led" :class="{ lit: !m.muted }" role="switch" :aria-checked="!m.muted"
@@ -142,6 +145,8 @@
                     :title="`Roll ${s.name} again: ${slotPlace} (Ctrl+Z goes back)`"
                     @mouseenter="dieHover = true" @mouseleave="dieHover = false" @focus="dieHover = true" @blur="dieHover = false"
                     @click="rollSlot"><DiceFace :size="15" :rolls="slotRolls" :start="3" /></button>
+                <!-- A pattern with its own pedals and mix (item 73): a dot in its colour -->
+                <i v-if="ownMarks?.[i]" class="mr-own-mark" aria-hidden="true"></i>
             </span>
             <!-- Copy; pressed again while down it reads Evolve (item 63): the slot clicked gets a
                  variation; a third press puts it back up. As wide as Evolve always -->
@@ -229,6 +234,8 @@ const props = defineProps<{
     queuedSlot: number | null;  // waiting for the bar
     copyArmed: boolean;
     copyEvolve: boolean; // Copy pressed again: Evolve (item 63)
+    ownMarks?: boolean[]; // each pattern: has it pedals and a mix of its own (item 73)
+    ownMix?: boolean;     // the pattern showing has its own mix
     chain: (number | null)[];   // the chain's cells (PR 110), 16 since item 53
     repeats: number[];          // each cell ×1, ×2, ×4 or ×8 (item 53)
     chainOn: boolean;
@@ -1131,5 +1138,34 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
         animation: none;
         opacity: 0.45;
     }
+}
+
+/* A pattern's own pedals and mix (item 73): the tag over the steps, the dot on a key */
+.mr-rows {
+    position: relative;
+}
+.mr-own-tag {
+    position: absolute;
+    top: -2px;
+    right: 4px;
+    padding: 0 6px;
+    border-radius: 4px;
+    font-size: 0.6rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #14101c;
+    background: var(--slot);
+    pointer-events: none;
+}
+.mr-own-mark {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--slot);
+    box-shadow: 0 0 5px var(--slot), 0 0 0 1px #0008;
+    pointer-events: none;
 }
 </style>

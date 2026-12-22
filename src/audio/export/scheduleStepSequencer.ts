@@ -16,7 +16,7 @@ import { ratchetHits, ratchetPitches, stepSpan } from "../ratchet";
 import { slideFromHz } from "../accent";
 import { createCrusher } from "../crusher";
 import { createPingPong } from "../pingPong";
-import { createTape, tapeSettings, type TapeMode } from "../tape";
+import { createTape, tapeSettings, type Tape, type TapeMode } from "../tape";
 import { sampleBuffer, type SampleData } from "../sample";
 import { bassNotesForBar, playBassNote, type BassPattern, type BassSounding, type BassVoice } from "../bass";
 import { DRUM_SLOTS, drumHitsForBar, everyPlays, everyUsed, playDrumHit, type DrumRow, type DrumSounding } from "../drums";
@@ -28,6 +28,8 @@ import { applyPulse, duckHits, pulseOn, pulseStepEvents, releasePulse, type Puls
 import { seededRandom } from "../../lib/random";
 import { chopBarPlan, createChopper, layChopPlan, restingHeads, setChopperDepth, wakeChopper } from "../chop";
 import { chopMoves, type ChopCut, type ChopEvery, type ChopFill, type ChopSongBar } from "../../lib/machines/chop";
+import type { MachineId } from "../../lib/machines/mix";
+import type { SoundMix } from "../../lib/machines/ownSound";
 
 export type StepPattern = {
 	active: boolean[];
@@ -105,6 +107,10 @@ export type StepSequencerState = {
 	// Chop in the song (item 75): with the chain, each bar's (slots.ts, chopSongBars): Chop there or
 	// not, a change after it; missing: Chop in every bar, and At change with no fill
 	chopSong?: ChopSongBar[];
+	// Each bar's pedals and mix (the plan's item 73, ownSound.ts): with the chain, each cell's
+	// pattern's own or the song's; bar b plays barSounds[b % length], its tails ringing on in its
+	// own pedals (missing: the song's, `fx` and the machines' levels, Pedals and FX, every bar)
+	barSounds?: { fx: StepSequencerState['fx']; mix: SoundMix }[];
 	// One machine only (a machine's stem, PR 116): the others' notes aren't played (missing: all)
 	machine?: 'rhythm' | 'bass' | 'drums' | 'drift';
 
@@ -175,6 +181,8 @@ export type ExportPart = 'mix' | 'dry' | 'delay' | 'reverb' | 'noise' | 'tape';
 
 // A Drift note held round a seamless loop's end fades out past the end, and in at the start, over this
 const LOOP_SEAM_S = 0.05;
+// A bar's own pedals and mix (item 73) come in over this, just before the bar
+const BAR_FADE_S = 0.002;
 
 function clamp01(x: number) {
 	return Math.max(0, Math.min(1, x));
@@ -287,6 +295,7 @@ export function scheduleStepSequencer(
 	// because the tape pedal's saturation follows the level of the whole mix (tape.ts), which
 	// is what lets the parts still add up to it.
 	const part = state.part ?? 'mix';
+	let tapePart: GainNode | null = null; // the tape's noise, a part of its own
 	const partBus = ctx.createGain();
 	const fullBus = ctx.createGain();
 	const gate = (name: ExportPart, to: AudioNode) => {
@@ -311,217 +320,306 @@ export function scheduleStepSequencer(
 	// A machine whose FX is off (dryMachines): its part goes round every pedal, the lo-fi one too,
 	// straight to the master as live; not into fullBus (the tape's saturation doesn't hear it, as
 	// live, where it skips preMaster)
-	const isDry = (id: 'rhythm' | 'bass' | 'drums' | 'drift') => !!state.dryMachines?.[id];
 	const dryAround = gate('dry', masterGain);
 	const noiseAround = gate('noise', masterGain);
 
-	// The tape pedal, last in the chain: everything goes through it, and its own noise is a
-	// part of its own. Its sways are fitted to the bars, so a loop repeats without a jump.
-	const tapeState = state.fx.tape;
-	const barsSeconds = bars * state.stepsCount * (60 / state.bpm / 4);
-	const tape = tapeState?.enabled ? createTape(ctx) : null;
-	if (tape && tapeState) {
-		tape.apply(tapeSettings(tapeState.age, tapeState.wobble, tapeState.mode, barsSeconds));
-		tape.setPhone(tapeState.phone === true);
-		partBus.connect(tape.input);
-		fullBus.connect(tape.sidechain);
-		tape.output.connect(masterGain);
-		tape.noise.connect(gate('tape', masterGain));
-	} else {
-		partBus.connect(masterGain);
-	}
-
-	// Noise buffers (shared by all notes)
-	const noiseBuffers = generateNoiseBuffers(ctx, random);
-
-	// -------------------------------------------------------------------------
-	// FX: Drive
-	// -------------------------------------------------------------------------
-	const drive = state.fx.drive;
-	const driveEnabled = !!drive.enabled;
-	const driveShaper = ctx.createWaveShaper();
-	const driveToneFilter = ctx.createBiquadFilter();
-	driveToneFilter.type = "lowpass";
-
-	const driveDry = ctx.createGain();
-	const driveWet = ctx.createGain();
-	const driveMakeup = ctx.createGain();
-	const driveSum = ctx.createGain();
+	// Each bar's pedals and mix (the plan's item 73): its pattern's own, else the song's (`fx`, and
+	// the machines' levels, Pedals and FX caps). Bar b plays barSounds[b % length]; without them
+	// every bar plays the song's, as before.
+	const t0 = ctx.currentTime + offsetSeconds;
+	const barS = state.stepsCount * (60 / state.bpm / 4);
+	const barAt = (b: number) => t0 + b * barS;
+	const songMix: SoundMix = {
+		rhythm: { level: clamp01(state.channelVolume), pedals: clamp01(state.rhythmPedals ?? 1), fx: !state.dryMachines?.rhythm },
+		bass: { level: clamp01(state.bass?.level ?? 0), pedals: clamp01(state.bass?.pedals ?? 1), fx: !state.dryMachines?.bass },
+		drums: { level: clamp01(state.drums?.level ?? 0), pedals: clamp01(state.drums?.pedals ?? 1), fx: !state.dryMachines?.drums },
+		drift: { level: clamp01(state.drift?.level ?? 0), pedals: clamp01(state.drift?.pedals ?? 0), fx: !state.dryMachines?.drift },
+	};
+	const sounds = state.barSounds?.length && !state.oneShot ? state.barSounds : null;
+	const barFx = (b: number) => (sounds ? sounds[b % sounds.length].fx : state.fx);
+	const barMix = (b: number): SoundMix => (sounds ? sounds[b % sounds.length].mix : songMix);
+	const isDry = (id: MachineId, b: number) => !barMix(b)[id].fx;
+	const barList = Array.from({ length: bars }, (_, b) => b);
+	const anyWet = (id: MachineId) => barList.some((b) => !isDry(id, b));
+	// A gain that follows the bars: each bar's value from its start (a 2 ms ramp just before it,
+	// so its first hit is all in its own and a held note doesn't click); a bar's tail, and the
+	// render's after the last bar, keep the last
+	const followBars = (param: AudioParam, value: (b: number) => number) => {
+		let last = value(0);
+		param.value = last;
+		param.setValueAtTime(last, t0);
+		for (let b = 1; b < bars; b++) {
+			const v = value(b);
+			if (v === last) continue;
+			param.setValueAtTime(last, barAt(b) - BAR_FADE_S);
+			param.linearRampToValueAtTime(v, barAt(b));
+			last = v;
+		}
+	};
 
 	// Keeps the effects running to the end of the render. Chrome stops processing a node once
 	// every source feeding it has finished, at a moment that depends on how busy the browser is,
 	// so a delay's echoes, the reverb's tail or the tape pedal's path could be cut short in one
 	// render and not in another, and the stems then missed the mix (by 0.2 on a loaded machine).
-	// A silent source into driveSum and the parts' buses keeps everything after them going.
+	// A silent source into each board's driveSum and the parts' buses keeps everything after them going.
 	const keepAlive = ctx.createConstantSource();
 	keepAlive.offset.value = 0;
-	for (const n of [driveSum, dryOut, delayOut, reverbOut, noiseOut, dryAround, noiseAround]) keepAlive.connect(n);
-	keepAlive.start(ctx.currentTime + offsetSeconds);
+	for (const n of [dryOut, delayOut, reverbOut, noiseOut, dryAround, noiseAround]) keepAlive.connect(n);
+	keepAlive.start(t0);
 
-	// CRUSH: shaper → tone → bit crusher → makeup (crusher.ts). The caller loads the crusher's
-	// worklet into ctx first (loadCrusher); without it the tone filter goes straight on.
-	driveShaper.connect(driveToneFilter);
-	const crusher = driveEnabled && drive.crush ? createCrusher(ctx, clamp01(drive.amount)) : null;
-	if (crusher) driveToneFilter.connect(crusher).connect(driveMakeup);
-	else driveToneFilter.connect(driveMakeup);
-	driveMakeup.connect(driveWet);
-
-	driveDry.connect(driveSum);
-	driveWet.connect(driveSum);
-
-	if (driveEnabled) {
-		driveShaper.curve = generateDriveCurve(drive.type, clamp01(drive.amount));
-		driveMakeup.gain.value = 1 + clamp01(drive.amount) * 0.1;
-	} else {
-		// passthrough curve
-		const n = 1024;
-		const c = new Float32Array(n);
-		for (let i = 0; i < n; i++) c[i] = (i * 2) / n - 1;
-		driveShaper.curve = c;
-		driveMakeup.gain.value = 1;
-	}
-
-	driveToneFilter.frequency.value = drive.tone || 5000;
-
-	const driveMix = clamp01(drive.mix);
-	driveWet.gain.value = driveEnabled ? driveMix : 0;
-	driveDry.gain.value = driveEnabled ? 1 - driveMix : 1;
-
-	// -------------------------------------------------------------------------
-	// FX: Delay
-	// -------------------------------------------------------------------------
-	const delay = state.fx.delay;
-	const delayEnabled = !!delay.enabled && delay.mix > 0;
-
-	const delayDry = ctx.createGain();
-	const delayWet = ctx.createGain();
-	const delayNode = ctx.createDelay(5.0);
-	const feedbackGain = ctx.createGain();
-	const fbTone = ctx.createBiquadFilter();
-	const wetTone = ctx.createBiquadFilter();
-
-	delayNode.connect(fbTone);
-	fbTone.connect(feedbackGain);
-	feedbackGain.connect(delayNode);
-
-	delayNode.connect(wetTone);
-	wetTone.connect(delayWet);
-
-	const delayTime = Math.max(0.001, Math.min(5, delay.time || 0));
-	delayNode.delayTime.value = delayTime;
-
-	feedbackGain.gain.value = Math.max(0, Math.min(0.95, delay.feedback));
-
-	const delayMixClamped = clamp01(delay.mix);
-	delayWet.gain.value = delayEnabled ? delayMixClamped : 0;
-	delayDry.gain.value = delayEnabled ? 1 - delayMixClamped : 1;
-
-	const delayToneType = delay.toneEnabled
-		? (delay.toneType === "highpass" ? "highpass" : "lowpass")
-		: "allpass";
-
-	fbTone.type = delayToneType;
-	wetTone.type = delayToneType;
-
-	const toneHz = delay.toneEnabled ? delay.toneHz : 20000;
-	fbTone.frequency.value = toneHz;
-	wetTone.frequency.value = toneHz;
-
-	// drive → delay: the plain one, or the ping-pong (pingPong.ts)
-	driveSum.connect(delayDry);
-	if (delay.pingPong) {
-		const pp = createPingPong(ctx);
-		for (const d of pp.delays) d.delayTime.value = delayTime;
-		for (const g of pp.feedback) g.gain.value = feedbackGain.gain.value;
-		for (const f of pp.tones) {
-			f.type = delayToneType;
-			f.frequency.value = toneHz;
+	// The tape pedal, last in the chain: everything goes through it, and its own noise is a
+	// part of its own. Its sways are fitted to the bars, so a loop repeats without a jump. One per
+	// setting the bars play (off: round it), each bar's open (item 73): it bends the whole mix, so
+	// it switches at the bar line, tails and all.
+	const barsSeconds = bars * barS;
+	const tapeKey = (t: StepSequencerState['fx']['tape']) => (t?.enabled ? JSON.stringify([t.age, t.wobble, t.mode, t.phone === true]) : 'off');
+	const tapes: { key: string; tape: Tape | null; out: GainNode; noise: GainNode | null }[] = [];
+	const tapeOfBar = barList.map((b) => {
+		const t = barFx(b).tape;
+		const key = tapeKey(t);
+		let i = tapes.findIndex((x) => x.key === key);
+		if (i >= 0) return i;
+		const out = ctx.createGain();
+		out.connect(masterGain);
+		let tape: Tape | null = null, noise: GainNode | null = null;
+		if (t && key !== 'off') {
+			tape = createTape(ctx);
+			tape.apply(tapeSettings(t.age, t.wobble, t.mode, barsSeconds));
+			tape.setPhone(t.phone === true);
+			partBus.connect(tape.input);
+			fullBus.connect(tape.sidechain);
+			tape.output.connect(out);
+			noise = ctx.createGain();
+			tape.noise.connect(noise).connect(tapePart ??= gate('tape', masterGain));
+		} else {
+			partBus.connect(out);
 		}
-		pp.output.connect(delayWet);
-		driveSum.connect(pp.input);
-	} else {
-		driveSum.connect(delayNode);
-	}
+		tapes.push({ key, tape, out, noise });
+		return tapes.length - 1;
+	});
+	tapes.forEach((x, i) => {
+		followBars(x.out.gain, (b) => (tapeOfBar[b] === i ? 1 : 0));
+		if (x.noise) followBars(x.noise.gain, (b) => (tapeOfBar[b] === i ? 1 : 0));
+	});
 
-	// -------------------------------------------------------------------------
-	// FX: Reverb
-	// -------------------------------------------------------------------------
-	const rev = state.fx.reverb;
-	const reverbEnabled = !!rev.enabled && rev.mix > 0 && rev.decay > 0.05;
+	// Noise buffers (shared by all notes)
+	const noiseBuffers = generateNoiseBuffers(ctx, random);
 
-	const reverbToneFilter = ctx.createBiquadFilter();
-	reverbToneFilter.type = "lowpass";
-	const reverbConvolver = ctx.createConvolver();
-	const reverbWet = ctx.createGain();
-	driveSum.connect(reverbToneFilter);
-	reverbToneFilter.connect(reverbConvolver);
-	reverbConvolver.connect(reverbWet);
+	// The pedalboard: the overdrive, then the delay and the reverb (and REV), as live. One per set
+	// of pedals the bars play (item 73: a pattern's own, the song's), each bar's sound into its
+	// own; the echoes and the reverb of the bars before ring on in theirs, so the tails carry on.
+	// What goes in comes through `gate` (the machines' Pedals, after Chop) and Drift's reverb send
+	// through `driftGate` (Drift skips the overdrive and the delay); both open in the board's bars.
+	type Board = { key: string; gate: GainNode; driftGate: GainNode; revOn: boolean; revSwell: string; openRev: (irSeconds: number, at: number) => void };
+	const buildBoard = (fx: StepSequencerState['fx'], key: string): Board => {
+		// -------------------------------------------------------------------------
+		// FX: Drive
+		// -------------------------------------------------------------------------
+		const drive = fx.drive;
+		const driveEnabled = !!drive.enabled;
+		const driveShaper = ctx.createWaveShaper();
+		const driveToneFilter = ctx.createBiquadFilter();
+		driveToneFilter.type = "lowpass";
 
-	if (reverbEnabled) {
-		const ir = generateReverbIR(ctx as any, {
-			decaySeconds: Math.max(0.1, rev.decay),
-			sampleRate: sr,
-			stereo: true,
-			seed: 1337,
-		});
-		reverbConvolver.buffer = ir;
+		const driveDry = ctx.createGain();
+		const driveWet = ctx.createGain();
+		const driveMakeup = ctx.createGain();
+		const driveSum = ctx.createGain();
+		keepAlive.connect(driveSum);
 
-		const t = clamp01(rev.tone);
-		const minHz = 800;
-		const maxHz = 12000;
-		const freq = minHz * Math.pow(maxHz / minHz, t);
-		reverbToneFilter.frequency.value = freq;
+		// CRUSH: shaper → tone → bit crusher → makeup (crusher.ts). The caller loads the crusher's
+		// worklet into ctx first (loadCrusher); without it the tone filter goes straight on.
+		driveShaper.connect(driveToneFilter);
+		const crusher = driveEnabled && drive.crush ? createCrusher(ctx, clamp01(drive.amount)) : null;
+		if (crusher) driveToneFilter.connect(crusher).connect(driveMakeup);
+		else driveToneFilter.connect(driveMakeup);
+		driveMakeup.connect(driveWet);
 
-		reverbWet.gain.value = clamp01(rev.mix);
-	} else {
-		reverbWet.gain.value = 0;
-		reverbToneFilter.frequency.value = 20000;
-	}
+		driveDry.connect(driveSum);
+		driveWet.connect(driveSum);
 
-	// REV (reverb/reverse.ts): the reverb backwards instead, as live: one reversed
-	// impulse response per swell length behind a gate, each hit opening its own as it reaches
-	// it. Inside the reverb's stem.
-	const revOn = reverbEnabled && rev.reverse === true;
-	const revSwell = isSwell(rev.swell) ? rev.swell : DEFAULT_SWELL;
-	const revGates = new Map<number, GainNode>();
-	const revWet = ctx.createGain(); // MIX, as the plain reverb's
-	revWet.gain.value = clamp01(rev.mix);
-	revWet.connect(reverbReturn);
-	const revGate = (irSeconds: number) => {
-		const key = revKey(irSeconds);
-		let gate = revGates.get(key);
-		if (!gate) {
-			gate = ctx.createGain();
-			gate.gain.value = 0;
-			const conv = ctx.createConvolver();
-			conv.normalize = false;
-			const chs = reverseIrChannels(key / 1000, sr);
-			const buf = ctx.createBuffer(2, chs[0].length, sr);
-			chs.forEach((d, i) => buf.copyToChannel(d as Float32Array<ArrayBuffer>, i));
-			conv.buffer = buf;
-			reverbToneFilter.connect(gate).connect(conv).connect(revWet);
-			revGates.set(key, gate);
+		if (driveEnabled) {
+			driveShaper.curve = generateDriveCurve(drive.type, clamp01(drive.amount));
+			driveMakeup.gain.value = 1 + clamp01(drive.amount) * 0.1;
+		} else {
+			// passthrough curve
+			const n = 1024;
+			const c = new Float32Array(n);
+			for (let i = 0; i < n; i++) c[i] = (i * 2) / n - 1;
+			driveShaper.curve = c;
+			driveMakeup.gain.value = 1;
 		}
-		return { key, gate };
-	};
-	const openRev = (irSeconds: number, at: number) => {
-		const { key } = revGate(irSeconds);
-		for (const [k, g] of revGates) g.gain.setTargetAtTime(k === key ? 1 : 0, at, 0.003);
-	};
-	if (revOn) {
-		reverbWet.gain.value = 0; // the plain reverb is off while REV plays it backwards
-		const stepS = 60 / state.bpm / 4;
-		// SWELL's fixed length, or a beat (for one note, and with Next hit until the first hit, as
-		// live, where that gate is open at rest): open from the start (Next hit: per hit, below)
-		openRev(revIrSeconds(swellSeconds(revSwell, stepS, null)), ctx.currentTime + offsetSeconds);
-	}
 
-	// -------------------------------------------------------------------------
-	// Connect FX to master
-	// -------------------------------------------------------------------------
-	delayDry.connect(dryOut);
-	delayWet.connect(delayOut);
-	reverbWet.connect(reverbReturn);
+		driveToneFilter.frequency.value = drive.tone || 5000;
+
+		const driveMix = clamp01(drive.mix);
+		driveWet.gain.value = driveEnabled ? driveMix : 0;
+		driveDry.gain.value = driveEnabled ? 1 - driveMix : 1;
+
+		// What the machines send into the pedals: through the drive while it's on, round it while off
+		const gateIn = ctx.createGain();
+		const driveIn = ctx.createGain();
+		gateIn.connect(driveIn);
+		if (driveEnabled) { driveIn.connect(driveDry); driveIn.connect(driveShaper); } else driveIn.connect(driveSum);
+
+		// -------------------------------------------------------------------------
+		// FX: Delay
+		// -------------------------------------------------------------------------
+		const delay = fx.delay;
+		const delayEnabled = !!delay.enabled && delay.mix > 0;
+
+		const delayDry = ctx.createGain();
+		const delayWet = ctx.createGain();
+		const delayNode = ctx.createDelay(5.0);
+		const feedbackGain = ctx.createGain();
+		const fbTone = ctx.createBiquadFilter();
+		const wetTone = ctx.createBiquadFilter();
+
+		delayNode.connect(fbTone);
+		fbTone.connect(feedbackGain);
+		feedbackGain.connect(delayNode);
+
+		delayNode.connect(wetTone);
+		wetTone.connect(delayWet);
+
+		const delayTime = Math.max(0.001, Math.min(5, delay.time || 0));
+		delayNode.delayTime.value = delayTime;
+
+		feedbackGain.gain.value = Math.max(0, Math.min(0.95, delay.feedback));
+
+		const delayMixClamped = clamp01(delay.mix);
+		delayWet.gain.value = delayEnabled ? delayMixClamped : 0;
+		delayDry.gain.value = delayEnabled ? 1 - delayMixClamped : 1;
+
+		const delayToneType = delay.toneEnabled
+			? (delay.toneType === "highpass" ? "highpass" : "lowpass")
+			: "allpass";
+
+		fbTone.type = delayToneType;
+		wetTone.type = delayToneType;
+
+		const toneHz = delay.toneEnabled ? delay.toneHz : 20000;
+		fbTone.frequency.value = toneHz;
+		wetTone.frequency.value = toneHz;
+
+		// drive → delay: the plain one, or the ping-pong (pingPong.ts)
+		driveSum.connect(delayDry);
+		if (delay.pingPong) {
+			const pp = createPingPong(ctx);
+			for (const d of pp.delays) d.delayTime.value = delayTime;
+			for (const g of pp.feedback) g.gain.value = feedbackGain.gain.value;
+			for (const f of pp.tones) {
+				f.type = delayToneType;
+				f.frequency.value = toneHz;
+			}
+			pp.output.connect(delayWet);
+			driveSum.connect(pp.input);
+		} else {
+			driveSum.connect(delayNode);
+		}
+
+		// -------------------------------------------------------------------------
+		// FX: Reverb
+		// -------------------------------------------------------------------------
+		const rev = fx.reverb;
+		const reverbEnabled = !!rev.enabled && rev.mix > 0 && rev.decay > 0.05;
+
+		const reverbToneFilter = ctx.createBiquadFilter();
+		reverbToneFilter.type = "lowpass";
+		const reverbConvolver = ctx.createConvolver();
+		const reverbWet = ctx.createGain();
+		driveSum.connect(reverbToneFilter);
+		reverbToneFilter.connect(reverbConvolver);
+		reverbConvolver.connect(reverbWet);
+		// Drift's send, into the reverb alone
+		const driftGate = ctx.createGain();
+		driftGate.connect(reverbToneFilter);
+
+		if (reverbEnabled) {
+			const ir = generateReverbIR(ctx as any, {
+				decaySeconds: Math.max(0.1, rev.decay),
+				sampleRate: sr,
+				stereo: true,
+				seed: 1337,
+			});
+			reverbConvolver.buffer = ir;
+
+			const t = clamp01(rev.tone);
+			const minHz = 800;
+			const maxHz = 12000;
+			const freq = minHz * Math.pow(maxHz / minHz, t);
+			reverbToneFilter.frequency.value = freq;
+
+			reverbWet.gain.value = clamp01(rev.mix);
+		} else {
+			reverbWet.gain.value = 0;
+			reverbToneFilter.frequency.value = 20000;
+		}
+
+		// REV (reverb/reverse.ts): the reverb backwards instead, as live: one reversed
+		// impulse response per swell length behind a gate, each hit opening its own as it reaches
+		// it. Inside the reverb's stem.
+		const revOn = reverbEnabled && rev.reverse === true;
+		const revSwell = isSwell(rev.swell) ? rev.swell : DEFAULT_SWELL;
+		const revGates = new Map<number, GainNode>();
+		const revWet = ctx.createGain(); // MIX, as the plain reverb's
+		revWet.gain.value = clamp01(rev.mix);
+		revWet.connect(reverbReturn);
+		const revGate = (irSeconds: number) => {
+			const key = revKey(irSeconds);
+			let gate = revGates.get(key);
+			if (!gate) {
+				gate = ctx.createGain();
+				gate.gain.value = 0;
+				const conv = ctx.createConvolver();
+				conv.normalize = false;
+				const chs = reverseIrChannels(key / 1000, sr);
+				const buf = ctx.createBuffer(2, chs[0].length, sr);
+				chs.forEach((d, i) => buf.copyToChannel(d as Float32Array<ArrayBuffer>, i));
+				conv.buffer = buf;
+				reverbToneFilter.connect(gate).connect(conv).connect(revWet);
+				revGates.set(key, gate);
+			}
+			return { key, gate };
+		};
+		const openRev = (irSeconds: number, at: number) => {
+			const { key } = revGate(irSeconds);
+			for (const [k, g] of revGates) g.gain.setTargetAtTime(k === key ? 1 : 0, at, 0.003);
+		};
+		if (revOn) {
+			reverbWet.gain.value = 0; // the plain reverb is off while REV plays it backwards
+			const stepS = 60 / state.bpm / 4;
+			// SWELL's fixed length, or a beat (for one note, and with Next hit until the first hit, as
+			// live, where that gate is open at rest): open from the start (Next hit: per hit, below)
+			openRev(revIrSeconds(swellSeconds(revSwell, stepS, null)), t0);
+		}
+
+		// -------------------------------------------------------------------------
+		// Connect FX to master
+		// -------------------------------------------------------------------------
+		delayDry.connect(dryOut);
+		delayWet.connect(delayOut);
+		reverbWet.connect(reverbReturn);
+		return { key, gate: gateIn, driftGate, revOn, revSwell, openRev };
+	};
+	const boardKey = (fx: StepSequencerState['fx']) => JSON.stringify([fx.drive, fx.delay, fx.reverb]);
+	const boards: Board[] = [];
+	const boardOfBar = barList.map((b) => {
+		const fx = barFx(b), key = boardKey(fx);
+		const i = boards.findIndex((x) => x.key === key);
+		if (i >= 0) return i;
+		boards.push(buildBoard(fx, key));
+		return boards.length - 1;
+	});
+	// Into the boards: the machines' Pedals (after Chop), and Drift's reverb send
+	const boardsIn = ctx.createGain();
+	const driftIn = ctx.createGain();
+	boards.forEach((bd, i) => {
+		boardsIn.connect(bd.gate);
+		driftIn.connect(bd.driftGate);
+		followBars(bd.gate.gain, (b) => (boardOfBar[b] === i ? 1 : 0));
+		followBars(bd.driftGate.gain, (b) => (boardOfBar[b] === i ? 1 : 0));
+	});
 
 	// -------------------------------------------------------------------------
 	// Global LFO (audio-rate) – optional, minimal parity
@@ -558,12 +656,10 @@ export function scheduleStepSequencer(
 
 	const secondsPerBeat = 60 / state.bpm;
 	const stepDuration = secondsPerBeat / 4; // 16th notes
-	const chanVol = clamp01(state.channelVolume);
 
 	// The machines' buses, as live (liveEngine.ts, "Machine buses"): Pedals of each goes into
-	// the pedals (through the drive while it's on), the rest straight to the dry part
-	const driveIn = ctx.createGain();
-	if (driveEnabled) { driveIn.connect(driveDry); driveIn.connect(driveShaper); } else driveIn.connect(driveSum);
+	// the pedals (the boards, after Chop), the rest straight to the dry part; its FX off, all of it
+	// round every pedal. Each bar's (item 73).
 
 	// Chop (the plan's item 65, src/audio/chop.ts), as live: what the machines send into the
 	// pedals goes through it first; the Synth's noise layer, which skips the pedals, as much of it
@@ -579,12 +675,11 @@ export function scheduleStepSequencer(
 		return c;
 	};
 	const chopMain = chopSet ? chopper() : null;
-	const chopNoise = chopSet && !isDry('rhythm') ? chopper() : null;
-	const chopDrift = chopSet && !isDry('drift') ? chopper() : null;
-	if (chopMain) chopMain.output.connect(driveIn);
+	const chopNoise = chopSet && anyWet('rhythm') ? chopper() : null;
+	const chopDrift = chopSet && anyWet('drift') ? chopper() : null;
+	if (chopMain) chopMain.output.connect(boardsIn);
 	if (chopSet) {
 		const heads = restingHeads();
-		const t0 = ctx.currentTime + offsetSeconds, barS = state.stepsCount * stepDuration;
 		for (let b = 0; b < bars; b++) {
 			// The song's marks and changes (item 75), as live: the chain's bar b
 			const song = state.chopSong?.length ? state.chopSong[b % state.chopSong.length] : null;
@@ -592,35 +687,39 @@ export function scheduleStepSequencer(
 			for (const c of [chopMain, chopNoise, chopDrift]) if (c) layChopPlan(c, plan);
 		}
 	}
-	// The noise layer into the dry part, Pedals of it through its chopper
-	let noiseIn: AudioNode = isDry('rhythm') ? noiseAround : noiseOut;
-	if (chopNoise) {
-		const p = clamp01(state.rhythmPedals ?? 1);
-		const split = ctx.createGain();
-		const send = ctx.createGain();
-		const direct = ctx.createGain();
-		send.gain.value = p;
-		direct.gain.value = 1 - p;
-		split.connect(send).connect(chopNoise.input);
-		split.connect(direct).connect(noiseOut);
-		chopNoise.output.connect(noiseOut);
-		noiseIn = split;
+	// The noise layer into the dry part (Pedals of it through its chopper), or round every pedal
+	// while the Synth's FX is off, bar by bar
+	const noiseIn = ctx.createGain();
+	{
+		const m = (b: number) => barMix(b).rhythm;
+		const around = ctx.createGain(), direct = ctx.createGain();
+		followBars(around.gain, (b) => (isDry('rhythm', b) ? 1 : 0));
+		followBars(direct.gain, (b) => (isDry('rhythm', b) ? 0 : chopNoise ? 1 - m(b).pedals : 1));
+		noiseIn.connect(around).connect(noiseAround);
+		noiseIn.connect(direct).connect(noiseOut);
+		if (chopNoise) {
+			const send = ctx.createGain();
+			followBars(send.gain, (b) => (isDry('rhythm', b) ? 0 : m(b).pedals));
+			noiseIn.connect(send).connect(chopNoise.input);
+			chopNoise.output.connect(noiseOut);
+		}
 	}
-	const machineBus = (pedals: number | undefined, dryOnly: boolean) => {
-		const p = clamp01(pedals ?? 1);
+	const pedalsIn = chopMain ? chopMain.input : boardsIn;
+	const machineBus = (id: MachineId) => {
+		const m = (b: number) => barMix(b)[id];
 		const bus = ctx.createGain();
-		if (dryOnly) { bus.connect(dryAround); return bus; }
-		const send = ctx.createGain();
-		const direct = ctx.createGain();
-		send.gain.value = p;
-		direct.gain.value = 1 - p;
-		bus.connect(send).connect(chopMain ? chopMain.input : driveIn);
+		const send = ctx.createGain(), direct = ctx.createGain(), around = ctx.createGain();
+		followBars(send.gain, (b) => (isDry(id, b) ? 0 : m(b).pedals));
+		followBars(direct.gain, (b) => (isDry(id, b) ? 0 : 1 - m(b).pedals));
+		followBars(around.gain, (b) => (isDry(id, b) ? 1 : 0));
+		bus.connect(send).connect(pedalsIn);
 		bus.connect(direct).connect(dryOut);
+		bus.connect(around).connect(dryAround);
 		return bus;
 	};
-	const rhythmBus = machineBus(state.rhythmPedals, isDry('rhythm'));
-	const bassBus = machineBus(state.bass?.pedals, isDry('bass'));
-	const drumsBus = machineBus(state.drums?.pedals, isDry('drums'));
+	const rhythmBus = machineBus('rhythm');
+	const bassBus = machineBus('bass');
+	const drumsBus = machineBus('drums');
 	const playRhythm = !state.machine || state.machine === 'rhythm';
 	const playBass = !state.machine || state.machine === 'bass';
 	const playDrums = !state.machine || state.machine === 'drums';
@@ -643,7 +742,7 @@ export function scheduleStepSequencer(
 		for (let bar = 0; bar < bars; bar++) {
 			const pat = b.barPatterns?.length ? b.barPatterns[bar % b.barPatterns.length] : b.pattern;
 			const barStart = ctx.currentTime + offsetSeconds + bar * state.stepsCount * stepDuration;
-			for (const note of bassNotesForBar(pat, state.stepsCount, barStart, stepDuration, clamp01(state.swing), clamp01(b.level), bar)) {
+			for (const note of bassNotesForBar(pat, state.stepsCount, barStart, stepDuration, clamp01(state.swing), barMix(bar).bass.level, bar)) {
 				sounding?.cut(note.time);
 				sounding = playBassNote(b.voice, note, { ctx, out: [bassBus] });
 			}
@@ -664,7 +763,7 @@ export function scheduleStepSequencer(
 				if (!sl || !buffer) continue;
 				sounding[hit.slot]?.cut(hit.time);
 				sounding[hit.slot] = playDrumHit(ctx, buffer, {
-					time: hit.time, amp: hit.vel * clamp01(sl.level) * clamp01(d.level), tune: sl.tune, decay: sl.decay, snap: sl.snap === true,
+					time: hit.time, amp: hit.vel * clamp01(sl.level) * barMix(bar).drums.level, tune: sl.tune, decay: sl.decay, snap: sl.snap === true,
 				}, [drumsBus]);
 			}
 		}
@@ -707,13 +806,12 @@ export function scheduleStepSequencer(
 	// other machines' are the same with Drift or without it.
 	if (state.drift && !state.oneShot && (!state.machine || state.machine === 'drift')) {
 		const d = state.drift;
-		const barS = state.stepsCount * stepDuration;
-		const t0 = ctx.currentTime + offsetSeconds;
 		const filter = createDriftFilter(ctx, d.voice.cutoff);
+		// Its level, Pedals (the reverb send) and FX, each bar's (item 73)
 		const level = ctx.createGain();
-		level.gain.value = clamp01(d.level);
+		followBars(level.gain, (b) => barMix(b).drift.level);
 		const send = ctx.createGain();
-		send.gain.value = clamp01(d.pedals);
+		followBars(send.gain, (b) => (isDry('drift', b) ? 0 : barMix(b).drift.pedals));
 		// Pulse (the plan's item 20), after the level, as live
 		const pulse = ctx.createGain();
 		// Wave ↔ particle (the plan's item 36), after the filter, from the render's start, as live from Play
@@ -735,15 +833,16 @@ export function scheduleStepSequencer(
 		}
 		filter.connect(particle.input);
 		particle.output.connect(level).connect(pulse);
-		if (isDry('drift')) pulse.connect(dryAround);
-		else {
-			// Chop: its chords through a chopper of their own, then on as ever (all of it to the
-			// dry part, Pedals of it into the reverb)
-			const out = chopDrift ? chopDrift.output : pulse;
-			if (chopDrift) pulse.connect(chopDrift.input);
-			out.connect(dryOut);
-			out.connect(send).connect(reverbToneFilter);
-		}
+		// Its FX off: round every pedal; on: Chop's chopper of its own, then all of it to the dry
+		// part and Pedals of it into the reverb (its bar's board)
+		const around = ctx.createGain(), wet = ctx.createGain();
+		followBars(around.gain, (b) => (isDry('drift', b) ? 1 : 0));
+		followBars(wet.gain, (b) => (isDry('drift', b) ? 0 : 1));
+		pulse.connect(around).connect(dryAround);
+		const out = chopDrift ? chopDrift.output : pulse;
+		if (chopDrift) pulse.connect(chopDrift.input);
+		out.connect(wet).connect(dryOut);
+		out.connect(send).connect(driftIn);
 		layPulse(d, pulse.gain);
 		const driftRandom = seededRandom(6);
 		const attackS = d.voice.attack * barS, releaseS = d.voice.release * barS;
@@ -793,21 +892,24 @@ export function scheduleStepSequencer(
 	// (pedalHitSteps; with the chain, each bar's own patterns, so a swell at a bar's end comes
 	// round to its own first hit, not the next bar's). Whatever is rendered (one machine's stem
 	// too), the gates open as in the mix, so the stems still add up.
-	if (revOn && revSwell === 'next' && !state.oneShot) {
+	// With pedals per pattern (item 73), each bar's board's REV, and each bar's Pedals.
+	if (!state.oneShot) {
 		const n = state.stepsCount, swingNow = clamp01(state.swing);
 		for (let bar = 0; bar < bars; bar++) {
+			const board = boards[boardOfBar[bar]];
+			if (!board.revOn || board.revSwell !== 'next') continue;
 			const pat = patternForBar(state, bar);
-			const b = state.bass, d = state.drums;
+			const b = state.bass, d = state.drums, mix = barMix(bar);
 			const hits = pedalHitSteps({
-				rhythm: { steps: pat.active.slice(0, n).map(Boolean), velocities: pat.velocities, every: pat.every, pedals: isDry('rhythm') ? 0 : state.rhythmPedals, bar },
-				bass: b ? { pattern: b.barPatterns?.length ? b.barPatterns[bar % b.barPatterns.length] : b.pattern, pedals: isDry('bass') ? 0 : b.pedals, bar } : undefined,
-				drums: d ? { rows: d.barRows?.length ? d.barRows[bar % d.barRows.length] : d.rows, slotMuted: d.slots.map((sl) => sl.muted), pedals: isDry('drums') ? 0 : d.pedals, bar } : undefined,
+				rhythm: { steps: pat.active.slice(0, n).map(Boolean), velocities: pat.velocities, every: pat.every, pedals: isDry('rhythm', bar) ? 0 : mix.rhythm.pedals, bar },
+				bass: b ? { pattern: b.barPatterns?.length ? b.barPatterns[bar % b.barPatterns.length] : b.pattern, pedals: isDry('bass', bar) ? 0 : mix.bass.pedals, bar } : undefined,
+				drums: d ? { rows: d.barRows?.length ? d.barRows[bar % d.barRows.length] : d.rows, slotMuted: d.slots.map((sl) => sl.muted), pedals: isDry('drums', bar) ? 0 : mix.drums.pedals, bar } : undefined,
 			}, n);
 			const gaps = nextHitGaps(hits, stepDuration, swingNow);
 			const barStart = ctx.currentTime + offsetSeconds + bar * n * stepDuration;
 			gaps.forEach((gap, i) => {
 				if (gap == null) return;
-				openRev(revIrSeconds(swellSeconds('next', stepDuration, gap)), barStart + stepTime(i, stepDuration, swingNow));
+				board.openRev(revIrSeconds(swellSeconds('next', stepDuration, gap)), barStart + stepTime(i, stepDuration, swingNow));
 			});
 		}
 	}
@@ -853,7 +955,7 @@ export function scheduleStepSequencer(
 		const slideFrom = slideFromHz(heardPattern, bar, stepIndex, state.stepsCount, bars, !!state.loop);
 		ratchetHits(t, span, pat.ratchets?.[stepIndex]).forEach((hit, k) => playNote(state.synth, {
 			freq: hitHz[k] ?? freq,
-			amp: baseVel * chanVol,
+			amp: baseVel * barMix(bar).rhythm.level,
 			vel: baseVel,
 			time: hit.time,
 			wave,
@@ -867,8 +969,7 @@ export function scheduleStepSequencer(
 
 	// The tape's noise takes its random numbers last, so the notes' are the same with the
 	// pedal on or off
-	if (tape) {
-		const t0 = ctx.currentTime + offsetSeconds;
-		tape.startNoise(random, t0, t0 + (state.tapeNoise?.seconds ?? barsSeconds), state.tapeNoise?.fade ?? 0);
+	for (const { tape } of tapes) {
+		if (tape) tape.startNoise(random, t0, t0 + (state.tapeNoise?.seconds ?? barsSeconds), state.tapeNoise?.fade ?? 0);
 	}
 }

@@ -338,7 +338,15 @@ files.
   52 px knobs and a 50 px treadle, so the pedals keep their shape; the deck is at least 600 px
   wide when it can be (the group then as wide as it, the pedals at its ends and in its middle),
   and a deck under 660 px, then under 540 px, closes up (a smaller treadle and window, then
-  52 px knobs; container queries on the deck). Until item 71: four stomp boxes in a row, at most
+  52 px knobs; container queries on the deck). Under the deck, a **Just B** key (item 73, way B
+  of two mockups): the pattern showing's own pedals and levels, lit in its colour while it has
+  them (docs/effects.md, "A pattern's own pedals and mix"). It sits in the frame's one grid cell
+  with the page, at its foot and over it (`.own-pv`; the page's grid is untouched), and the page
+  keeps a 44 px band for it in place of its bottom edge (`.pv-own`), the group centred above it.
+  A page under 700 px tall tightens up for it (6 px round the group, 10 px between, a 100 px
+  deck), so the pedals keep the height their knobs need: about 250 px (at 960 × 600 the
+  treadles had covered the TONE knobs with the band and the old edge; at 1024 × 680 the pedals
+  are now 211 px wide, 168 without the key). Until item 71: four stomp boxes in a row, at most
   220 × 340 (two by two upright), the lo-fi's window over its treadle. **REV is left out** (ReverbEffect's `noReverse` prop, TONE then in
   the middle of its row): its swells are the Full view's; a project with REV on still plays it
   (TONE's neighbour then reads SWELL). **PHONE stays** on the lo-fi pedal (round 3 hid it; the

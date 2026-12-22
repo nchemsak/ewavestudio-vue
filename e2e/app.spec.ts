@@ -2180,6 +2180,15 @@ test('delay, drive and reverb are in the signal path', async ({ page }) => {
 });
 
 // Imports the current project with `change` applied to its data (a fresh project id)
+// The project as File → Export file saves it, from the ☰ menu of phone mode or the Simple view
+async function exportFromMenu(page: Page) {
+	await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	const menu = page.getByRole('dialog', { name: 'Menu' });
+	const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Export file' }).click()]);
+	await expect(menu).toBeHidden();
+	return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
+}
+
 async function importChanged(page: Page, id: string, change: (data: any) => void) {
 	const project = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
 	project.projectId = id;
@@ -9088,7 +9097,9 @@ test.describe('Phone mode', () => {
 		};
 		await swipeLeft();
 		await expect(tab('FX')).toHaveAttribute('aria-selected', 'true');
-		// Drift's Mod page: Motion and Pulse beside the X/Y pad, saved
+		// Drift's Mod page: Motion and Pulse beside the X/Y pad, saved (picked from Sound: the FX
+		// page has SONG | JUST A where the instruments are, item 73)
+		await tab('Sound').click();
 		await pick('Drift');
 		await tab('Mod').click();
 		const mod = page.locator('section[aria-label="Mod"]');
@@ -9183,6 +9194,8 @@ test.describe('Phone mode', () => {
 		for (const [width, height] of [[568, 320], [683, 331], [731, 331], [844, 390]]) {
 			await page.setViewportSize({ width, height });
 			for (const m of ['Synth', 'Bass', 'Drums', 'Drift']) {
+				// (from Pads: the FX page has SONG | JUST A where the instruments are, item 73)
+				await page.locator('.pl-tab[aria-label="Pads"]').click();
 				await page.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name: m, exact: true }).click();
 				for (const [tab, label] of [['Pads', 'Play'], ['Sound', 'Sound'], ['Mod', 'Mod'], ['FX', 'FX'], ['Key', 'Key']]) {
 					// By its label: a page with nothing for the machine is hidden (item 59), out of the
@@ -10188,6 +10201,35 @@ test.describe('Phone mode', () => {
 			await page.keyboard.press('Escape');
 			expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1), `${w}`).toBe(true);
 		}
+	});
+
+	test("item 73: on the FX page, SONG | JUST A in the instrument switch's place: A's own pedals and mix, the bar steady", async ({ page }) => {
+		const bar = async () => (await page.locator('.pl-mwrap').boundingBox())!;
+		const before = await bar();
+		await expect(page.getByRole('radiogroup', { name: 'Instrument' })).toBeVisible();
+		await page.getByRole('tab', { name: 'FX' }).click();
+		const own = page.getByRole('radiogroup', { name: 'These pedals play in' });
+		await expect(own.getByRole('radio')).toHaveText(['SONG', 'JUST A']);
+		await expect(own.getByRole('radio', { name: 'SONG' })).toHaveAttribute('aria-checked', 'true');
+		// The instrument switch under it, unseen and out of reach, so nothing moves
+		await expect(page.getByRole('radiogroup', { name: 'Instrument' })).toBeHidden();
+		expect(await bar()).toEqual(before);
+		await own.getByRole('radio', { name: 'JUST A' }).click();
+		await expect(own.getByRole('radio', { name: 'JUST A' })).toHaveAttribute('aria-checked', 'true');
+		expect(await page.evaluate(() => (window as any).__counted)).toContain('song/own');
+		// A's own reverb; the song's off
+		await page.locator('.pl-fx .reverb-pedal .footswitch').click();
+		await page.waitForTimeout(SETTLED);
+		const data = await exportFromMenu(page);
+		expect(data.patterns.own[0].pedals.reverb.enabled).toBe(true);
+		expect(data.fx.reverb.enabled).toBe(false);
+		// SONG: the song's again
+		await own.getByRole('radio', { name: 'SONG' }).click();
+		await expect(page.locator('.pl-fx .reverb-pedal .footswitch')).toHaveAttribute('aria-pressed', 'false');
+		// The other pages show the instruments again
+		await page.getByRole('tab', { name: 'Sound' }).click();
+		await expect(page.getByRole('radiogroup', { name: 'Instrument' })).toBeVisible();
+		await expect(own).toHaveCount(0);
 	});
 });
 
@@ -14146,6 +14188,8 @@ test('item 71: the Simple view key and the way back; the Simple view\'s FX page,
 			page: box(fx), kids: kids.map((k) => ({ left: k.left, right: k.right, top: k.top, bottom: k.bottom, width: k.width, height: k.height })),
 			deck: deck.classList.contains('is-deck'),
 			scrolls: document.documentElement.scrollHeight > innerHeight + 1,
+			// the band under the deck kept for the Just A key (item 73)
+			band: parseFloat(getComputedStyle(fx).paddingBottom),
 		};
 	});
 	expect(m.deck).toBe(true);
@@ -14163,8 +14207,8 @@ test('item 71: the Simple view key and the way back; the Simple view\'s FX page,
 	expect(Math.abs(lofi.left - delay.left)).toBeLessThan(1);
 	expect(Math.abs(lofi.right - reverb.right)).toBeLessThan(1);
 	expect(lofi.width).toBeGreaterThan(lofi.height * 4);
-	// In the middle of the page
-	const top = delay.top - m.page.top, bottom = m.page.bottom - lofi.bottom;
+	// In the middle of the page, over the band kept for the Just A key (item 73)
+	const top = delay.top - m.page.top, bottom = m.page.bottom - m.band - lofi.bottom;
 	const left = delay.left - m.page.left, right = m.page.right - reverb.right;
 	expect(Math.abs(top - bottom)).toBeLessThanOrEqual(2);
 	expect(Math.abs(left - right)).toBeLessThanOrEqual(2);
@@ -14423,3 +14467,199 @@ test('item 72: tempo held, dragged and the dial; swing in 5 % steps', async ({ p
 	await expect(page.getByRole('slider', { name: 'Swing' }).first()).toHaveAttribute('aria-valuetext', /33%/);
 });
 // The Simple view, round 2 (item 72) END
+
+// A pattern's own pedals and mix (item 73) START
+// The maintainer's picks from the mockups: JUST B on the Effects card's header, a tag over the
+// rail's mixer and a dot on the pattern's key (look B); the Simple view's key under the lo-fi
+// deck (B); phone mode's SONG | JUST B on its FX page (A). Both engines switch at the bar line,
+// the tails ringing on; Roll a song gives the intro, breakdown and build their own, or not.
+
+test('item 73: JUST B on the Effects card (counted): B\'s own pedals and mix, a dot on its key, B ONLY over the mixer; A keeps the song\'s; saved, one undo step; File → New and a project from before have none', async ({ page }) => {
+	const just = (n: string) => page.locator('#effects-panel .pt-subheader').getByRole('switch', { name: `Just pattern ${n}`, exact: true });
+	const reverb = page.locator('.fx .reverb-pedal .footswitch');
+	const marks = page.locator('.mr-own-mark');
+	const tag = page.locator('.mr-own-tag');
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	await expect(just('A')).toHaveAttribute('aria-checked', 'false');
+	await page.waitForTimeout(SETTLED); // the opened project becomes the starting point
+	await page.getByRole('button', { name: 'Pattern B' }).click();
+	await expect(just('B')).toHaveAttribute('aria-checked', 'false');
+	await expect(marks).toHaveCount(0);
+	await page.waitForTimeout(SETTLED); // B showing, a step of its own
+	await just('B').click();
+	await expect(just('B')).toHaveAttribute('aria-checked', 'true');
+	expect(await page.evaluate(() => (window as any).__counted)).toContain('song/own');
+	await expect(marks).toHaveCount(1);
+	await expect(tag).toHaveText('B only');
+	// One undo step, and back
+	await page.waitForTimeout(SETTLED);
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(just('B')).toHaveAttribute('aria-checked', 'false');
+	await expect(marks).toHaveCount(0);
+	await page.getByRole('button', { name: 'Redo', exact: true }).click();
+	await expect(just('B')).toHaveAttribute('aria-checked', 'true');
+	// B's own reverb, and its own mix (the Synth through the pedals less)
+	await reverb.click();
+	await expect(reverb).toHaveAttribute('aria-pressed', 'true');
+	await page.waitForTimeout(SETTLED);
+	let d = await saved();
+	expect(d.patterns.own[1].pedals.reverb.enabled).toBe(true);
+	expect(d.patterns.own[1].mix.rhythm).toBeTruthy();
+	expect(d.fx.reverb.enabled).toBe(false); // the song's
+	expect(d.patterns.own.filter(Boolean)).toHaveLength(1);
+	// A plays the song's: no reverb, no tag, JUST A off; B its own again
+	await page.getByRole('button', { name: 'Pattern A' }).click();
+	await expect(reverb).toHaveAttribute('aria-pressed', 'false');
+	await expect(just('A')).toHaveAttribute('aria-checked', 'false');
+	await expect(tag).toHaveCount(0);
+	await expect(marks).toHaveCount(1);
+	await page.getByRole('button', { name: 'Pattern B' }).click();
+	await expect(reverb).toHaveAttribute('aria-pressed', 'true');
+	// Off: the song's again, kept nowhere
+	await just('B').click();
+	await expect(reverb).toHaveAttribute('aria-pressed', 'false');
+	await expect(marks).toHaveCount(0);
+	await page.waitForTimeout(SETTLED);
+	d = await saved();
+	expect(d.patterns.own).toBeUndefined();
+	// A project from before the feature has none; one saved with it keeps it (A showing)
+	await page.getByRole('button', { name: 'Pattern A' }).click();
+	await importChanged(page, 'With own', (x) => { x.patterns.own = [null, null, { pedals: { reverb: { enabled: true, mix: 0.4 } } }]; });
+	await expect(marks).toHaveCount(1);
+	await importChanged(page, 'Before own', (x) => { delete x.patterns.own; });
+	await expect(marks).toHaveCount(0);
+	// File → New: none
+	await importChanged(page, 'With own again', (x) => { x.patterns.own = [{ mix: { drums: { level: 0.3 } } }]; });
+	await expect(just('A')).toHaveAttribute('aria-checked', 'true');
+	await chooseFromFileMenu(page, 'New');
+	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
+	await expect(marks).toHaveCount(0);
+	await expect(just('A')).toHaveAttribute('aria-checked', 'false');
+});
+
+// The Synth's sound named with the pedals of the pattern showing or the song's: a preset picked
+// for the song stays named while a pattern with its own shows (a rolled song's intro playing
+// made "Rolled" a "—")
+test('item 73: a Synth sound picked for the song stays named while a pattern with pedals of its own shows', async ({ page }) => {
+	const box = soundsBox(page);
+	const name = (await listed(box))[1];
+	await pick(box, name);
+	await expect(shown(box)).toHaveText(name);
+	await page.waitForTimeout(SETTLED);
+	await page.getByRole('button', { name: 'Pattern B' }).click();
+	await page.locator('#effects-panel .pt-subheader').getByRole('switch', { name: 'Just pattern B', exact: true }).click();
+	await expect(page.locator('.mr-own-tag')).toHaveText('B only');
+	// B's own reverb flipped, and settled into the project's copy (what the name is matched with)
+	const reverb = page.locator('.fx .reverb-pedal .footswitch');
+	const was = await reverb.getAttribute('aria-pressed');
+	await reverb.click();
+	await expect(reverb).not.toHaveAttribute('aria-pressed', was!);
+	await page.waitForTimeout(SETTLED);
+	await expect(shown(box)).toHaveText(name);
+	await page.getByRole('button', { name: 'Pattern A' }).click();
+	await page.waitForTimeout(SETTLED);
+	await expect(shown(box)).toHaveText(name);
+	// The song's pedals turned: no longer the preset
+	await page.locator('.fx .delay-pedal .footswitch').click();
+	await expect(shown(box)).toHaveText('—');
+});
+
+test('item 73: the Simple view\'s Just A key under the lo-fi deck, in A\'s colour', async ({ page }) => {
+	await page.setViewportSize({ width: 1180, height: 820 });
+	await toSimpleView(page);
+	await page.getByRole('tab', { name: 'FX' }).click();
+	const key = page.getByRole('switch', { name: 'Just A', exact: true });
+	await expect(key).toHaveAttribute('aria-checked', 'false');
+	// Under the lo-fi deck, inside the page, overlapping nothing
+	const k = (await key.boundingBox())!, deck = (await page.locator('.pl-fx .tape-pedal').boundingBox())!;
+	const frame = (await page.locator('.pl-fxframe').boundingBox())!;
+	expect(k.y).toBeGreaterThanOrEqual(deck.y + deck.height - 1);
+	expect(k.y + k.height).toBeLessThanOrEqual(frame.y + frame.height);
+	await key.click();
+	await expect(key).toHaveAttribute('aria-checked', 'true');
+	await page.waitForTimeout(SETTLED);
+	const d = await exportFromMenu(page);
+	expect(d.patterns.own[0]).toMatchObject({ pedals: expect.any(Object), mix: expect.any(Object) });
+	// The Full view's switch says the same (the Effects card in sight from 1200 px)
+	await toFullView(page);
+	await page.setViewportSize({ width: 1600, height: 900 });
+	await expect(page.getByRole('switch', { name: 'Just pattern A', exact: true })).toHaveAttribute('aria-checked', 'true');
+});
+
+// The song A B A at 120 BPM (a bar 2 s), pad 1 on beat 1 of each bar; B's own delay, long echoes
+async function ownDelaySong(page: Page, id: string) {
+	await setTempo(page, 120);
+	await turnOnPads(page, [0]);
+	await importChanged(page, id, (d) => {
+		for (const p of ['delay', 'reverb', 'drive', 'tape']) d.fx[p].enabled = false;
+		const lane = d.instruments.find((i: any) => i.type === 'synth');
+		d.patterns.slots = [null, { tracks: [{ machine: 'rhythm', steps: lane.steps, velocities: lane.velocities, pitches: lane.pitches }] }];
+		d.patterns.chain = [0, 1, 0, ...Array(13).fill(null)];
+		d.patterns.chainRepeats = Array(16).fill(1);
+		d.patterns.chainOn = true;
+		d.patterns.own = [null, { pedals: { delay: { enabled: true, sync: false, time: 0.5, feedback: 0.7, mix: 0.73, pingPong: false } } }];
+	});
+}
+
+test('item 73: B\'s own delay in the export: A dry, B\'s echoes, which ring on into A; the stems add up', async ({ page }) => {
+	await ownDelaySong(page, 'Own delay');
+	const zip = await exportAudio(page, { ending: 'With tail', mix: true, stems: false, machineStems: true, midi: false, oneShot: false, normalize: false });
+	const files = unzip(zip.bytes);
+	const mix = files[Object.keys(files).find((k) => k.endsWith('_mix.wav'))!];
+	const synth = files[Object.keys(files).find((k) => /_(synth|rhythm)\.wav$/i.test(k))!];
+	const rms = (a: number, b: number) => wavWindow(mix, a, b).rms;
+	// A: nothing once its note has ended; B: echoes; the next A: B's echoes still ringing
+	expect(rms(0.8, 1.9)).toBeLessThan(1e-4);
+	expect(rms(2.8, 3.9)).toBeGreaterThan(0.003);
+	expect(rms(4.8, 5.9)).toBeGreaterThan(rms(0.8, 1.9) * 10 + 3e-4);
+	const m = wavSamples(mix).samples, s = wavSamples(synth).samples;
+	let worst = 0;
+	for (let i = 0; i < m.length; i++) worst = Math.max(worst, Math.abs(s[i] - m[i]));
+	expect(worst).toBeLessThan(1e-3);
+});
+
+test('item 73: live, B\'s own delay starts at B\'s bar line, not when the lane switches; leaving it, its echoes ring on', async ({ page }) => {
+	await ownDelaySong(page, 'Own delay live');
+	await page.evaluate(() => {
+		const w = window as any;
+		w.__sets = [];
+		const ids = new Map<AudioParam, number>();
+		const id = (p: AudioParam) => { if (!ids.has(p)) ids.set(p, ids.size); return ids.get(p)!; };
+		const orig = AudioParam.prototype.setTargetAtTime;
+		AudioParam.prototype.setTargetAtTime = function (this: AudioParam, v: number, t: number, tau: number) {
+			w.__sets.push({ p: id(this), v, t, now: w.__ctx?.currentTime ?? 0 });
+			return orig.call(this, v, t, tau);
+		};
+		w.__starts.length = 0;
+	});
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	// What's heard: A once its note has ended (dry: nothing), then the next A, where B's echoes
+	// ring on (before item 73 the delay going off cut them)
+	const heard = await page.evaluate(async () => {
+		const w = window as any;
+		const wait = async (ok: () => boolean) => { while (!ok()) await new Promise((r) => setTimeout(r, 10)); };
+		const notes = () => (w.__starts as { osc: boolean; when: number }[]).filter((x) => x.osc && x.when > 0).map((x) => x.when);
+		await wait(() => notes().length > 0);
+		const t0 = Math.min(...notes());
+		await wait(() => w.__ctx.currentTime >= t0 + 0.7);
+		const a = await w.__swingOver(1000);
+		await wait(() => w.__ctx.currentTime >= t0 + 4.7);
+		const tail = await w.__swingOver(600);
+		return { a, tail };
+	});
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	expect(heard.a).toBeLessThan(1e-4);
+	expect(heard.tail).toBeGreaterThan(0.002);
+	const { sets, starts } = await page.evaluate(() => ({
+		sets: (window as any).__sets as { p: number; v: number; t: number; now: number }[],
+		starts: ((window as any).__starts as { osc: boolean; when: number }[]).filter((s) => s.osc && s.when > 0).map((s) => s.when),
+	}));
+	const t0 = Math.min(...starts);
+	// The send opens to MIX (0.73) on B's bar line, set ahead of it, and shuts on A's
+	const open = sets.filter((x) => x.v === 0.73);
+	expect(open.length).toBeGreaterThan(0);
+	expect(Math.abs(open[0].t - (t0 + 2))).toBeLessThan(0.002);
+	expect(open[0].now).toBeLessThan(open[0].t - 0.01);
+	expect(sets.some((x) => x.p === open[0].p && x.v === 0 && Math.abs(x.t - (t0 + 4)) < 0.002)).toBe(true);
+});
+// A pattern's own pedals and mix (item 73) END

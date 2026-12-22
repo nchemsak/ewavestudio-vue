@@ -252,7 +252,15 @@
 				<!-- The Play view's (item 51, part 2): the pedals in the Full view's shape, REV left to the
 					 Full view; since item 71 as the Full view lays them out, three across and the lo-fi
 					 deck under them (phone mode keeps four stomp boxes in a row) -->
-				<div class="fx-pair pedalboard pl-fx" :class="{ 'pv-page pv-fx': playActive }">
+				<!-- A pattern's own pedals and mix (item 73, way B of two mockups): the Simple view's key
+					 under the lo-fi deck, lit in the pattern's colour while it has them, in the page's grid
+					 cell at its foot (the page keeps a band for it, .pv-own) -->
+				<div v-if="playActive" class="own-pv">
+					<button type="button" role="switch" class="hw-cap hw-led-left own-key" :class="{ 'hw-down': justNow }" :style="slotColour(currentSlot)"
+						:aria-checked="justNow ? 'true' : 'false'" :title="`Pattern ${showingName}'s own pedals and levels (off: the whole song's)`"
+						@click="setJust(!justNow)">Just {{ showingName }}</button>
+				</div>
+				<div class="fx-pair pedalboard pl-fx" :class="{ 'pv-page pv-fx pv-own': playActive }">
 					<DelayEffect :showToggle="false" :audioCtx="audioCtx" v-model:enabled="delayEnabled"
 						:tempo="tempo" v-model:division="delayDivision" v-model:delayTime="delayTime"
 						v-model:delayFeedback="delayFeedback"
@@ -367,7 +375,8 @@
 				@chain-cell="setChainCell" @chain-repeat="setChainRepeat" @toggle-chain="toggleChain"
 				:chainChop="chainChop" :chopOn="chop.enabled" @chain-chop="setChainChop"
 				:songNote="songNote" :songStatus="songStatus" @song="rollSongDice"
-				:slotPlace="slotPlaceNow" @roll-slot="rollSlotDie">
+				:slotPlace="slotPlaceNow" @roll-slot="rollSlotDie"
+				:ownMarks="ownMarks" :ownMix="ownMixNow">
 				<!-- Chop (the plan's item 65): a row of its own under the machines -->
 				<template #chop>
 					<ChopRow :chop="chop" :playing="isPlaying" :step="currentStep" :bar="playBar" :tempo="tempo" :swing="swing"
@@ -727,6 +736,10 @@
 						<SectionWrap id="fx" title="Effects" v-model="collapsibleState['fx']">
 							<!-- The master switch (the plan's item 68): the whole song, after the pedals -->
 							<template #tools>
+								<!-- A pattern's own pedals and mix (item 73, look B of three mockups): on, the pedals
+								     and the rail's mixer play in the pattern showing only -->
+								<PillSwitch class="own-pill" :style="slotColour(currentSlot)" :modelValue="justNow" @update:modelValue="setJust"
+									:label="`JUST ${showingName}`" :name="`Just pattern ${showingName}`" :tip="`Pattern ${showingName}'s own pedals and mix (off: the whole song's)`" />
 								<PillSwitch v-model="masterEnabled" label="MASTER" name="Master"
 									tip="The whole song mastered: a low cut, gentle glue, a touch of air, and as loud as released music" />
 							</template>
@@ -814,7 +827,7 @@
 		<AboutPanel :open="aboutOpen" :compact="phoneActive" :phone="phoneMode" @close="aboutOpen = false" />
 		<!-- File → Export audio… (src/audio/export/exportFiles.ts makes the files) -->
 		<ExportDialog v-if="exportUsed" :open="exportOpen" :options="exportOptions" :notes="oneShotNotes" :bpm="tempo"
-			:effectsOn="exportEffectsOn" :lfoBars="exportLfoBars" :chain="exportChain ? { text: exportChain.letters, bars: exportChain.bars } : null" :songMixOnly="playTablet" :slotName="SLOT_NAMES[currentSlot]" :bassOn="!!exportState.bass" :machinesOn="exportMachines" :driftBars="exportState.drift ? exportState.drift.length : 0" :motionBars="exportState.drift ? motionLoopBars(driftMotion(drift)) : 0" :bending="driveEnabled || tapeEnabled" :busy="isExporting" :progress="exportProgress" :simple="phoneActive"
+			:effectsOn="exportEffectsOn" :lfoBars="exportLfoBars" :chain="exportChain ? { text: exportChain.letters, bars: exportChain.bars } : null" :songMixOnly="playTablet" :slotName="SLOT_NAMES[currentSlot]" :bassOn="!!exportState.bass" :machinesOn="exportMachines" :driftBars="exportState.drift ? exportState.drift.length : 0" :motionBars="exportState.drift ? motionLoopBars(driftMotion(drift)) : 0" :bending="exportBending" :busy="isExporting" :progress="exportProgress" :simple="phoneActive"
 			@export="runExport" @close="exportOpen = false" />
 		<PadSettingsPopover :key="padSettings.name ? `${padSettings.name}-${padSettings.index}` : 'pad-popover'"
 			v-model:open="padPopover.open" v-model:hz="currentPadHz" :nearestNote="nearestNote" v-model:wave="currentPadWave" :hasSample="!!sample"
@@ -937,6 +950,9 @@ import DriftSoundPage from './DriftSoundPage.vue';
 import { motionLoopBars } from '../audio/driftMotion';
 import { createDrift, DRIFT_FOLLOW_LENGTH, DRIFT_LEVEL_DEFAULT, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
 import { anySolo, createMix, dry, heard, type MachineId } from '../lib/machines/mix';
+import { anyOwn, noOwnSounds, type OwnSounds, type Pedals } from '../lib/machines/ownSound';
+import { clearOwnSounds, copyOwnSound, ownNow, patternSound, putOwnSound, readMix, readPedals, setOwn, swapOwnSound, type SongSound } from '../lib/project/ownSoundState';
+import { partSounds } from '../lib/patterns/partSounds';
 import { chopActive, createChop } from '../lib/machines/chop';
 import { railBarDots } from '../lib/driftView';
 import { DRIFT_PROGRESSIONS, DRIFT_SOUNDS, driftProgressionKey, driftSoundKey, progressionChords, randomDriftProgression, randomDriftSound } from '../lib/machines/driftPresets';
@@ -958,7 +974,7 @@ import { drumNote, midiNoteOf, midiToHz, notesInRange } from '../lib/export/midi
 import { exportNames, keyLabel, takeName } from '../lib/export/names';
 import { zipFiles } from '../lib/export/zip';
 import { PRESETS } from '../lib/presets/library';
-import { applyPreset, soundKey } from '../lib/presets/presets';
+import { applyPreset, songSoundKey, soundKey } from '../lib/presets/presets';
 import { randomPreset, MIXED_WAVES_CHANCE } from '../lib/presets/random';
 import { PATTERNS } from '../lib/patterns/library';
 import { applyPattern, patternKey } from '../lib/patterns/patterns';
@@ -966,7 +982,7 @@ import { moveList, moveLinks, MOVED_LANE_FIELDS, LINKED_LANE_FIELDS, type MoveKi
 import { bassOf, drumRowsOf, drumsOf, emptyBass, loadBassIntoLane } from '../lib/patterns/slots';
 import { bassDefaultHz } from '../lib/project/snapshot';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../audio/bass';
-import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, chopSongBar, chopSongBars, cycleCell, cycleRepeat, driftPulseOf, emptyChain, emptyChainChop, emptyRepeats, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainPos, rhythmOf, setSlotPulse, slotFromLane, slotHasSteps, SLOT_NAMES, type Chain, type DriftPulse, type PatternSlot, type Slots } from '../lib/patterns/slots';
+import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, chopSongBar, chopSongBars, cycleCell, cycleRepeat, driftPulseOf, emptyChain, emptyChainChop, emptyRepeats, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainPos, rhythmOf, setSlotPulse, slotFromLane, slotColour, slotHasSteps, SLOT_NAMES, type Chain, type DriftPulse, type PatternSlot, type Slots } from '../lib/patterns/slots';
 import { addTap, tapBpm } from '../lib/tapTempo';
 import { padHue, spectrumColour, spectrumHue } from '../lib/padColour';
 import { randomPattern } from '../lib/patterns/random';
@@ -2124,6 +2140,27 @@ const styleFlavor = ref('');
 // Each slot's place in the song the Song dice last made (saved, item 69): the part it was made
 // as, or null, which the pattern die rolls it again for
 const songParts = ref<(SlotPart | null)[]>([null, null, null, null]);
+// A pattern's own pedals and mix (saved, item 73; src/lib/project/ownSoundState.ts): each slot's
+// (null: the song's), the one showing's being the settings themselves; and the song's, kept
+// aside while one with its own shows
+const ownSounds = ref<OwnSounds>(noOwnSounds());
+const songSound: SongSound = {};
+// A PATTERN'S OWN START (item 73; src/lib/project/ownSoundState.ts, docs/effects.md, "A pattern's
+// own pedals and mix"): JUST B (the Effects card's switch, the Simple view's key under the lo-fi
+// deck, phone mode's SONG | JUST B on its FX page) gives the pattern showing pedals and a mix of
+// its own, the song's as they are to start with; off, it plays the song's again. Both engines
+// switch them at the bar line, the tails ringing on.
+const showingName = computed(() => SLOT_NAMES[currentSlot.value]);
+const justNow = computed(() => !!ownSounds.value[currentSlot.value]);
+const ownMixNow = computed(() => !!ownSounds.value[currentSlot.value]?.mix);
+const ownMarks = computed(() => ownSounds.value.map((o) => !!o));
+function setJust(on: boolean) {
+	if (on === justNow.value && (!on || ownMixNow.value)) return;
+	setOwn(projectState, 'pedals', on);
+	setOwn(projectState, 'mix', on);
+	if (on) count('song/own');
+}
+// A PATTERN'S OWN END
 const steps = computed<boolean[]>({
 	get: () => synthInstrument.value?.steps ?? [],
 	set: v => { if (synthInstrument.value) synthInstrument.value.steps = v; }
@@ -2810,7 +2847,7 @@ const projectState: ProjectState = {
 	mixer: { rhythmPedals, mix: machineMix },
 	chop,
 	master: { enabled: masterEnabled },
-	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor, songParts, chainChop },
+	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor, songParts, chainChop, own: ownSounds, songSound },
 	melody: melodyUi,
 	selectedWaveform,
 	setStepLength,
@@ -3151,12 +3188,22 @@ const exportLfoBars = computed(() => (lfoEnabled.value && lfoDepth.value > 0 && 
 // The other machines that play, each a machine stem
 const exportMachines = computed(() => (['bass', 'drums', 'drift'] as const).filter((m) => !!exportState.value[m]));
 
+// (with each pattern's own pedals, item 73: in any of the song's)
+const exportPedalSets = computed(() => [readPedals(projectState), ...(exportChain.value?.sounds ?? []).map((x) => x.pedals)]);
 const exportEffectsOn = computed(() => ({
-	delay: delayEnabled.value && delayMix.value > 0,
-	reverb: reverbEnabled.value && reverbMix.value > 0,
+	delay: exportPedalSets.value.some((p) => p.delay.enabled && p.delay.mix > 0),
+	reverb: exportPedalSets.value.some((p) => p.reverb.enabled && p.reverb.mix > 0),
 	noise: noiseEnabled.value && noiseAmount.value > 0,
-	tape: tapeEnabled.value && tapeAge.value > 0,
+	tape: exportPedalSets.value.some((p) => p.tape.enabled && p.tape.age > 0),
 }));
+// The overdrive or lo-fi pedal on: they bend the sum, so the stems add up to the mix nearly
+const exportBending = computed(() => exportPedalSets.value.some((p) => p.drive.enabled || p.tape.enabled));
+
+// A pattern's pedals for the export (as exportState's `fx`)
+function exportFx(p: Pedals): StepSequencerState['fx'] {
+	const { division: _, ...delay } = p.delay;
+	return { delay, drive: { ...p.drive, type: 'overdrive' }, reverb: { ...p.reverb }, tape: { ...p.tape } };
+}
 
 // The chain for the Export dialog (PR 111): each bar's pattern, in order (the slot showing from
 // the lane; a slot never used is an empty bar), with its own waves and noise (item 13), Drift's
@@ -3189,7 +3236,12 @@ const exportChain = computed(() => {
 	}]));
 	const barSlots = chainBarSlots(chain.value, chainRepeats.value);
 	const bars = barSlots.map((slotIdx) => bySlot.get(slotIdx)!);
+	// Each pattern's own pedals and mix, or the song's (item 73): only once one has its own
+	const own = ownNow(projectState);
+	const sounds = anyOwn(own) ? used.map((slotIdx) => ({ slotIdx, ...patternSound(projectState, slotIdx) })) : null;
+	const soundOf = new Map(sounds?.map((x) => [x.slotIdx, { fx: exportFx(x.pedals), mix: x.mix }]) ?? []);
 	return {
+		sounds, barSounds: sounds ? barSlots.map((slotIdx) => soundOf.get(slotIdx)!) : undefined,
 		patterns: bars.map((b) => b.pattern), bassPatterns: bars.map((b) => b.bass), drumRows: bars.map((b) => b.drums),
 		pulses: bars.map((b) => b.pulse), barSlots,
 		letters: chainText(chain.value, chainRepeats.value), bars: barSlots.length,
@@ -3233,6 +3285,7 @@ async function runExport(options: ExportOptions) {
 			: undefined;
 		await loadDrumKit().then((k) => { drumKit.value = k; }).catch(() => { });
 		const files = await (await exportEngine()).buildExportFiles({ ...exportState.value, barPatterns: chainNow?.patterns, chopSong: chainNow?.chopSong,
+			barSounds: chainNow?.barSounds,
 			bass: chainNow ? bassChain : exportState.value.bass,
 			drums: chainNow ? drumsExport(chainNow.drumRows) : drumsExport(),
 			drift: chainNow ? driftExport(chainNow.drumRows, chainNow.pulses, chainNow.barSlots) : exportState.value.drift }, options, {
@@ -3352,7 +3405,9 @@ const activePresetId = computed<string | null>(() => {
 	if (choosingPreset.value) return choosingPreset.value;
 	const key = soundKey(project.data);
 	if (!key) return null;
-	return PRESETS.find(p => presetKeys[p.id] === key)?.id ?? null;
+	// with the pedals of the pattern showing, or the song's (item 73: see songSoundKey)
+	const song = songSoundKey(project.data);
+	return PRESETS.find(p => presetKeys[p.id] === key || presetKeys[p.id] === song)?.id ?? null;
 });
 
 async function choosePreset(id: string, track = true) {
@@ -3651,6 +3706,8 @@ function switchToSlot(to: number) {
 	slots[currentSlot.value] = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
 	loadSlot(lane, slots[to]);
 	patternSlots.value = slots;
+	// its own pedals and mix, or the song's (item 73)
+	swapOwnSound(projectState, currentSlot.value, to);
 	currentSlot.value = to;
 }
 // A slot into the lanes
@@ -3692,6 +3749,8 @@ function copySlotTo(to: number) {
 	const from = currentSlot.value;
 	const slots = [...patternSlots.value];
 	slots[from] = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
+	// the pattern's own pedals and mix too (item 73), so it sounds the same
+	copyOwnSound(projectState, from, to);
 	if (evolving) {
 		const key = evolveKey(melodyUi.keyRoot, melodyUi.keyScale as KeyScale, [MIN_PAD_HZ, MAX_PAD_HZ]);
 		slots[to] = evolveSlot(slots[from]!, stepLength.value, key, drumRoles(drumSlotKinds()), Math.random);
@@ -3821,6 +3880,7 @@ function rollSongDice(track = true) {
 			const slots = [...patternSlots.value];
 			slots[currentSlot.value] = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
 			patternSlots.value = slots;
+			swapOwnSound(projectState, currentSlot.value, main);
 			currentSlot.value = main;
 		}
 		const n = stepLength.value;
@@ -3843,6 +3903,13 @@ function rollSongDice(track = true) {
 		patternSlots.value = makeSong(a, plan, songContext(drifting), before);
 		// each slot's place, for the pattern die (F's kept with it where the song leaves it)
 		songParts.value = slotParts(plan).map((p, i) => (i === INTRO_SLOT_2 && !plan.parts[i] ? placesBefore[i] ?? null : p));
+		// The intro, the breakdown and the build with pedals and a mix of their own, or not, rolled
+		// (item 73, src/lib/patterns/partSounds.ts); the main pattern keeps its own, if it has one
+		const keepOwn = ownNow(projectState)[main] ?? null;
+		clearOwnSounds(projectState);
+		partSounds(songParts.value, readPedals(projectState), readMix(projectState), tempo.value)
+			.forEach((o, i) => { if (o) putOwnSound(projectState, i, o); });
+		if (keepOwn) putOwnSound(projectState, main, keepOwn);
 		// The lane holds the main pattern already, but its Drift Pulse may be new (a drop's Duck,
 		// the plan's item 40)
 		Object.assign(drift, driftPulseOf(patternSlots.value[main], drift.pulseDepth));
@@ -4000,7 +4067,9 @@ async function noteRolled(...which: string[]) {
 		else delete rolledKeys[w];
 	}
 }
-const isRolled = (which: string) => !!rolledKeys[which] && rolledKeys[which] === presetKeyNow(which);
+// (the Synth's with the pedals of the pattern showing or the song's, item 73: see songSoundKey)
+const isRolled = (which: string) => !!rolledKeys[which] && (rolledKeys[which] === presetKeyNow(which)
+	|| (which === 'sound:rhythm' && rolledKeys[which] === songSoundKey(project.data)));
 type PresetChoice = { id: string; label: string; description: string };
 function presetsOf(kind: 'sound' | 'pattern', m: string, presets: readonly PresetChoice[], active: string | null,
 	choose: (id: string) => unknown, roll: () => unknown) {
@@ -4102,6 +4171,8 @@ function rollWholeSong() {
 	songRolls.value++;
 	inStyle(() => {
 		chainOn.value = false;
+		// Every pattern the song's pedals and mix first (item 73), so the sound dice set the song's
+		clearOwnSounds(projectState);
 		const flavor = loadedRecipes()?.rollFlavor(songStyle.value);
 		if (flavor) {
 			styleFlavor.value = flavor.id;
@@ -4277,6 +4348,9 @@ const phoneCtx = reactive({
 		else if (bassChosen.value) auditionBass(bassLane.pitches[i]);
 		else if (!synthInstrument.value?.muted) auditionPad(i, synthInstrument.value?.pitches?.[i]);
 	},
+	// Item 73's mockups (phone mode's FX page): A a ribbon in the machine switch's place, B a label there
+	// A pattern's own pedals and mix (item 73): the FX page's SONG | JUST B
+	ownNow: justNow, showingName, ownStyle: computed(() => slotColour(currentSlot.value)), setJust,
 });
 // PHONE END
 
@@ -6620,4 +6694,36 @@ useAudioRest(audioCtx, {
 	fill: currentColor;
 }
 
+
+/* A pattern's own pedals and mix (item 73): JUST B on the Effects card; the Simple view's key under
+   the lo-fi deck: in the frame's one grid cell with the page, at its foot, over it (so a finger
+   reaches it), the page's pedals centred above the band it keeps for the key */
+.own-pill {
+	margin-right: 6px;
+	--hw-led: var(--slot);
+}
+.own-pv {
+	grid-area: 1 / 1;
+	align-self: end;
+	justify-self: center;
+	z-index: 1;
+	display: flex;
+	margin-bottom: 4px;
+	pointer-events: none;
+}
+.own-pv > * {
+	pointer-events: auto;
+}
+.pv-fx.pv-own {
+	grid-area: 1 / 1;
+}
+.own-key {
+	min-width: 140px;
+	min-height: 36px;
+	font-size: 0.9rem;
+	--hw-led: var(--slot);
+}
+.own-key.hw-down {
+	color: var(--slot);
+}
 </style>

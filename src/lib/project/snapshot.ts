@@ -40,6 +40,8 @@ import { applyMix, mixSnapshot, resetMix, type MachineMix } from '../machines/mi
 import { applyChop, chopSnapshot, resetChop, type Chop } from '../machines/chop';
 import { ANY_STYLE, flavorIdFrom, styleIdFrom } from '../styles/styles';
 import { slotPartsFrom, slotPartsSaved, type SlotPart } from '../patterns/song';
+import { anyOwn, ownSoundsSnapshot, type OwnSounds } from '../machines/ownSound';
+import { clearOwnSounds, loadOwnSounds, ownNow, showsOwn, songMix, songMixIntoSnapshot, songPedals, type SongSound } from './ownSoundState';
 export type { Wave };
 
 // The synth lane, 'synth-voice' (the Rhythm machine's pattern as it's being edited). Saved as
@@ -127,8 +129,11 @@ export type ProjectState = {
 	// Each slot's place in the song (item 69, src/lib/patterns/song.ts's SlotPart): the part the
 	// Song dice made it as, or null, for the pattern die
 	// Chop in the song (item 75): which of the chain's cells Chop plays in (none marked: all)
+	// A pattern's own pedals and mix (item 73, ownSoundState.ts): each slot's (null: the song's),
+	// the one showing's in the settings; and the song's, kept aside while one with its own shows
 	patterns: { slots: Ref<Slots>; current: Ref<number>; chain: Ref<Chain>; chainOn: Ref<boolean>; repeats: Ref<number[]>;
-		style: Ref<string>; styleFlavor: Ref<string>; songParts: Ref<(SlotPart | null)[]>; chainChop: Ref<boolean[]> };
+		style: Ref<string>; styleFlavor: Ref<string>; songParts: Ref<(SlotPart | null)[]>; chainChop: Ref<boolean[]>;
+		own: Ref<OwnSounds>; songSound: SongSound };
 	// The Bass machine (src/lib/machines/bass.ts): its sound, and its lane (the current slot's
 	// Bass track as it's being edited, with the machine's mute and level), reactive
 	bass: { sound: BassSettings; lane: BassLane };
@@ -274,7 +279,7 @@ export function buildSnapshot(st: ProjectState) {
 		instruments, patternSlots, currentSlot, chain, chainOn, chainRepeats, chainChop, style, styleFlavor, songParts, melodyUi, selectedWaveform,
 	} = byName(st);
 
-	return {
+	const snap = {
 		meta: {
 
 		},
@@ -478,6 +483,13 @@ export function buildSnapshot(st: ProjectState) {
 
 		selectedWaveform: selectedWaveform.value,
 	};
+	// A pattern's own pedals and mix (item 73): `fx` and the mix's fields are the song's (kept
+	// aside while the pattern showing has its own), and each pattern's own is `patterns.own`, only
+	// once one has (an older project, or one without, stays as it was)
+	if (showsOwn(st, 'pedals')) snap.fx = songPedals(st);
+	if (showsOwn(st, 'mix')) songMixIntoSnapshot(snap, songMix(st));
+	const own = ownNow(st);
+	return anyOwn(own) ? { ...snap, patterns: { ...snap.patterns, own: ownSoundsSnapshot(own) } } : snap;
 }
 
 export type ProjectSnapshot = ReturnType<typeof buildSnapshot>;
@@ -508,6 +520,12 @@ export function applySnapshot(st: ProjectState, s: any) {
 	} = byName(st);
 
 	if (!s || typeof s !== 'object') return;
+	// Each pattern's own pedals and mix (item 73): a whole project (one that has its patterns)
+	// puts them away first, so the settings are the song's and a field it lacks keeps the song's
+	// value, and loads its own at the end (loadOwnSounds). A part of one (a preset's pedals, a
+	// share link's settings) changes what the pattern showing plays, as the screen shows it.
+	const whole = (s.patterns && typeof s.patterns === 'object') || (Array.isArray(s.instruments) && s.instruments.length > 0);
+	if (whole) clearOwnSounds(st);
 
 	// UI
 	if (s.ui) {
@@ -849,6 +867,10 @@ export function applySnapshot(st: ProjectState, s: any) {
 	}
 
 	if (typeof s.selectedWaveform === 'string') selectedWaveform.value = s.selectedWaveform as any;
+
+	// A pattern's own pedals and mix (item 73), each read onto the song's; the pattern showing's
+	// into the settings. A project from before, or without: none
+	if (whole) loadOwnSounds(st, s.patterns?.own);
 }
 
 // The Bass lane's default note: the key's root two octaves under the pads' (A1, 55 Hz), in its range
@@ -908,6 +930,8 @@ export function resetToFactoryDefaults(st: ProjectState) {
 		instruments, patternSlots, currentSlot, chain, chainOn, chainRepeats, chainChop, style, styleFlavor, songParts, melodyUi, selectedWaveform,
 	} = byName(st);
 
+	// Every pattern the song's pedals and mix again (item 73), before they reset
+	clearOwnSounds(st);
 	currentTheme.value = '';
 	seqOpen.value = false;
 	(Object.keys(collapsibleState) as Array<keyof typeof collapsibleState>)

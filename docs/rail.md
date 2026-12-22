@@ -231,6 +231,11 @@ lists the other files.
   `slots.test.ts` (the Bass track). Browser tests: the rail picks Bass, its pads and toggles,
   saved, undo; Bass alone in the export at its pitch, live, a slide that doesn't start again,
   muted from the rail; slots and a project from before.
+- **A pattern's own mix** (item 73; docs/effects.md, "A pattern's own pedals and mix"): with
+  JUST B on, the mixer's Level, Pedals and FX are pattern B's own, and a tag in B's colour,
+  **B ONLY**, sits over the mixer by STEPS (`.mr-own-tag`) while B shows; a pattern key whose
+  pattern has its own has a dot of its colour at its top-left corner (`.mr-own-mark`). Mute and
+  Solo stay the song's.
 
 ## Play and REC, Record a take
 - PR 149, the plan's item 32: three rounds of mockups. Round 1: a ring of 16 LEDs round Play, a
