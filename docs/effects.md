@@ -260,13 +260,13 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
   rows**, set apart from them (an inset panel of its own) as the patterns are, and not a
   machine (a click on it picks none; it isn't a fifth row of the mixer). From the left: the **Chop** toggle (a cap
   with its LED, as Chain's, where the machines' LED and name are), **Cut** and **Fill** (windows
-  in the LCD colours of the headers' preset steppers, each opening a list of its five with a
-  word or two on each; ← → on a window steps it, ↑ ↓ move in the list, Esc or a click elsewhere
+  in the LCD colours of the headers' preset steppers, each opening a list of its own (Fill's
+  five, Cut's seven since item 79) with a word or two on each; ← → on a window steps it, ↑ ↓ move in the list, Esc or a click elsewhere
   closes it; with Chop off the windows fade, but a list opens solid and on top: item 74, note
   6b, as it faded with its window it was see-through and under the things nearby), **Every** (a cap: 1, 2, 4, 8 bars and At change, item 75; Shift+click back) and **Depth** (a mini knob,
   `chop.depth` "Chop depth", MIDI-learnable: 71 knobs), and **a small screen** under the
   machines' Steps column: the bar, its open parts high and its shut parts as low as Depth
-  leaves them, Scatter's repeats as ticks, the fill over the bar's end (a roll's slices, a
+  leaves them, Scatter's, Skip's and Spread's repeats as ticks (`cutRepeats()`), the fill over the bar's end (a roll's slices, a
   stop's falling speed), a dash a bar of the fill's cycle (the fill's bar lit, the short roll's
   halfway, the bar playing bright) and the playhead. Under 1200 px, where the rail is narrower
   (a container query on `.chop-box`, 340 px), it takes two lines (toggle, Cut and Fill; the
@@ -276,10 +276,22 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
 - **Cut**, through every bar (`gateWindows()`): **Off**; **1/16**, open for the first half of
   each 16th (2 ms edges); **1/8**, open for 60 % of each 8th (12 ms edges, softer); **Trance**,
   runs of open 16ths (`TRANCE`, 1 0 1 1 0 1 0 1 1 0 1 1 0 1 1 0; 3 ms edges, shut 4 ms before
-  the next step); **Scatter**, the gate open but a beat in three (seeded by the bar and the
-  beat, `barRandom()`, so live and the export agree) repeats its first 16th, 32nd or 8th
-  through the beat (never the first beat of all, a beat a stop comes back on, or a beat inside
-  the fill). Every cut follows the swing (`stepTime()`, as the notes do).
+  the next step); **Skip** (item 79), the gate open but now and then (a beat in four) the
+  beat's 2nd or 3rd 16th plays the one before it again, a record catching; **Spread** (item 79),
+  Scatter's beats (the same a beat in three, the same seed) but gentler: the beat's first 16th
+  twice, or its first 8th twice (never Scatter's 32nds); **Scatter**, the gate open but a beat in
+  three (seeded by the bar and the beat, `barRandom()`, so live and the export agree) repeats its
+  first 16th, 32nd or 8th through the beat (never the first beat of all, a beat a stop comes back
+  on, or a beat inside the fill; Skip and Spread neither). Every cut follows the swing
+  (`stepTime()`, as the notes do). The three stutters' repeats are one list, `cutRepeats()`,
+  which the plan and the screen both read.
+- **A gentler Cut** (item 79, the maintainer's note 3 after PR 196: Scatter is a lot; "beside
+  Scatter, not instead of it", as agreed in the review). Picked by ear from an audition page
+  (`scripts/audition-sounds-79/`, the app's own renders of three songs with each): **Skip**
+  (A), **Drop-out** (B, a 16th or an 8th gone silent now and then: dropped) and **Spread** (C);
+  the maintainer kept A and C. In the list between the gates and Scatter, from gentlest to
+  most. Roll a song's own use of Chop is as it was (Hyperpop's and Cut-up's Scatter): not asked
+  to change.
 - **Fill**, at the end of every 1, 2, 4 or 8 bars (`barMove()`, `moveStart()`): **Roll**, the
   last half bar from beat 3: its first 8th twice, its first 16th twice, then its first 32nd to
   the bar line (with Every 2 or more, a **short roll** halfway: the last 8th repeats its first
@@ -362,12 +374,14 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
   the Play view and phone mode don't show it, though a project with it on plays chopped there
   (the phone's catching up is item 62).
 - Tests: unit (`src/audio/chop.test.ts`: the gate windows, each fill's plan, the roll's repeats,
-  the stops' curves, Scatter seeded and about a beat in three, and every Cut × Fill × Every ×
+  the stops' curves, Scatter seeded and about a beat in three, Skip's one 16th again on a beat's
+  2nd or 3rd, Spread on Scatter's beats with lags of a 16th or an 8th, within the fill, and
+  every Cut × Fill × Every ×
   swing for 17 bars with nothing laid inside a curve or before its bar and no head past 3 s;
   `src/lib/machines/chop.test.ts`, with At change and `chopMoves()`; `slots.test.ts`, the song's
   marks and changes; `snapshot.test.ts`, a project from before), browser (the row
   under Drift's and over the patterns, its screen under the Steps, picking no machine, the
-  lists, Every, Depth, saved, one undo step each, File → New; the export: 1/16 halving each
+  lists (Cut's seven, Skip's and Spread's words), Every, Depth, saved, one undo step each, File → New; the export: 1/16 halving each
   16th, Depth 50 % mixing it back, Stop's pitch falling and fading by the bar line, Drift with
   its FX off and Bass at Pedals 0 uncut, the machine stems adding up with Trance and a roll; live:
   1/16 shutting half of every 16th while playing, and off, the chord holding; item 75's: the

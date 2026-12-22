@@ -125,7 +125,35 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   `patterns.chainOn`; a project from PR 109 or before gets an empty chain, off; File → New too.
   Since item 75 each cell has a **third row**, Chop's mark (`patterns.chainChop`): with any
   filled cell marked, Chop plays only in those; see "Chop" (docs/effects.md). A new song (the
-  Song dice, Roll a song) clears the marks.
+  Song dice, Roll a song) clears the marks. Since item 79 the row is two marks, Chop's and the
+  crash's (below).
+- **The song's crash** (item 79; the maintainer, on the drop's cymbal: "If a drum kit doesn't
+  have a cymbol, can we just leave it off those patterns? … What do you suggest?"; Claude's
+  suggestion, "yes, proceed"): **beside Chop's mark on each cell** (`.mr-link-crash` in
+  `MachineRail.vue`: the third row split, Chop's three fifths, the crash's two, so the rail is as
+  tall as before), a cymbal drawn, faint, lit white on a dark band where marked (none on an empty
+  cell). **A marked cell starts with the Sizzle** (the kit's, `CRASH_SOUND` in `drums.ts`) on its
+  first bar's beat 1, **whatever the kit**: no Drums slot is given up for it, and a kit without a
+  cymbal still crashes. Each time the cell comes round, on its first bar only (a cell ×4 once).
+  Through the Drums machine (its level, a pattern's own mix, its pedals and FX, its mute and
+  solo) at `CRASH_LEVEL`, 0.8 of a full hit; one sounding at a time, a new crash cutting the
+  last (5 ms), as a slot's hits.
+  - How: `crashSongBar(chain, marks, pos)` and `crashSongBars()` in `src/lib/patterns/slots.ts`.
+    **Live**, the engine's `crashSong`, asked at each bar line after `chainBar()` (as Chop's
+    `chopSong`), with the Chain on; the **export** of the chain, `drums.crash` (the Sizzle's data
+    and each bar's mark), so the drums stem holds it and the stems add up; an export of the
+    pattern showing has none. **The MIDI file** plays it on channel 10 as note 57
+    (`CRASH_NOTE`, General MIDI's Crash Cymbal 2, apart from a Crash slot's 49) at velocity 102.
+  - **Saved** as `patterns.chainCrash` (16 booleans, only once one is marked; a project from
+    before, none). Each click one undo step; counted `song/crash_mark`. An emptied cell keeps
+    its mark, hidden, as Chop's. **A new song** (the Song dice, Roll a song) marks its drop's
+    cells and clears the others (see "The drop"); File → New clears them.
+  - The Simple view and the phone play it but don't show it, as Chop's marks. Not
+    MIDI-learnable (a toggle per cell).
+  - Tests: `slots.test.ts` (its bars, saved and loaded, a project from before),
+    `export.test.ts` (the MIDI note); a browser test (beside Chop's mark, counted, saved, one
+    undo step; exported on bars 1 and 3 of A×2 B and not 2, the drums stem holding it, the MIDI
+    file's 57; live on the same bars; Drums muted, none).
 - **The chain in Export audio** (PR 111, part 3): see "Export audio" (Play: Pattern | Chain).
 - **On the phone since item 62** (PR 195; the maintainer's call after PR 109 was "later, once
   the chain and its export are done"): the patterns A–F and a Song key (the chain on or off) on
@@ -546,6 +574,27 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     exports with and without their parts' own, `patterns.own` taken out): every part within
     1.4 LU of the song's (breakdowns +0.0 to +0.9, builds −1.1 to +0.1, light intros −0.4 to
     −0.1, a bold one −1.4), the other parts the same to 0.0 LU.
+- **The drop** (item 79, the maintainer's note 7 after PR 196; picked by ear, B of three on an
+  audition page, `scripts/audition-sounds-79/`: A, the 808 drop under a china; **B, the 808
+  drop under the Sizzle**; C, the gap drop, the build's last beat silent first). Where a song's
+  main pattern comes back after a build (Build & drop; Club's Repetitive), **its first bar is
+  slot F, the drop** (`withDrop()` in `song.ts`, the Song dice's, so Roll a song's too): the
+  main pattern's Synth and Drift's chord over **one long bass note**, accented, an octave up
+  where it fits, sliding down to the root on beat 3 and held to the bar's end (an 808's long
+  note); **the beat half time**, the kick on 1, the snare on 3, the hats in 8ths, softer; and
+  **the crash** on its cell ("The song's crash", above). **The build before it is thin**: its
+  bass out (`thin`), so the low end comes back with the drop. The main pattern's cell is split
+  (F ×1, then its other bars as ×4, ×2, ×1), so the song is as long, bar for bar; where the 16
+  cells can't hold the split (a Build & drop opening with an intro in E: the A ×2 after its
+  build), **F takes the cell, a drop of two bars** (the note struck again, one crash). Not
+  where a building intro holds F: no drop there. It draws no random numbers, so a song rolls as
+  before but for its drop. Saved as F's place (`songParts`, energy `'drop'`; a build's `thin`);
+  the pattern die on F rolls it again as a drop (the Synth varied; its bass and beat kept), its
+  caption "Roll F · drop". Its pedals and mix are the song's (`partSounds()` leaves it), and
+  Chop in a style leaves it (a fill at the build's end, before it, or a Cut in the build). Tests: `song.test.ts` ("the drop": F after
+  every build, the build thin, the song bar for bar as without it, a two-bar drop only with an
+  intro, the bass, beat and Synth of the drop, its place saved, the die); a browser test (Club's
+  roll: F after the build, its cell crashed, the die's caption).
 - In phone mode since item 62: the top bar's on the Pads page (docs/phone.md, "Songs on a
   phone"). Browser test: every machine's
   cells and bars after a roll, the dice tumbling with it (item 59), the slots and the chain, "Rolled" in all eight steppers, the

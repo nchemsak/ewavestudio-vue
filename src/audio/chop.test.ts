@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-	barMove, chopBarPlan, gateWindows, moveStart, restingHeads, TRANCE, XF, MAX_LAG_S,
+	barMove, chopBarPlan, cutRepeats, gateWindows, moveStart, restingHeads, TRANCE, XF, MAX_LAG_S,
 	type Auto, type ChopHeads, type ChopMoves, type ChopPlan,
 } from './chop';
 import { CHOP_CUTS, CHOP_EVERY, CHOP_FILLS, chopMoves } from '../lib/machines/chop';
@@ -128,6 +128,44 @@ describe('Chop: Scatter', () => {
 		for (let n = 1; n < 60; n++) {
 			const p = chopBarPlan(m, bar(n), { ...st, lag: [0, 0] });
 			expect([...p.heads[0].gain, ...p.heads[1].gain].every((e) => e.t - bar(n).t0 >= 4 * STEP - XF - 0.001)).toBe(true);
+		}
+	});
+});
+
+describe('Chop: Skip and Spread (item 79)', () => {
+	// The heads' moves in a bar, from its start: a repeat is a switch to a head reading back
+	const moves = (m: ChopMoves, n: number) => {
+		const p = chopBarPlan(m, bar(n), restingHeads());
+		return [...p.heads[0].lag, ...p.heads[1].lag].filter((e) => e.kind === 'set' && e.v > 0).map((e) => ({ t: e.t - bar(n).t0, lag: (e as { v: number }).v }));
+	};
+	it('Skip plays a beat\'s 2nd or 3rd 16th twice, about a beat in four, the same for the same bar', () => {
+		const m: ChopMoves = { cut: 'skip', fill: 'off', every: 4 };
+		expect(JSON.stringify(chopBarPlan(m, bar(7), restingHeads()))).toBe(JSON.stringify(chopBarPlan(m, bar(7), restingHeads())));
+		let skips = 0;
+		for (let n = 0; n < 200; n++) for (const r of moves(m, n)) {
+			skips++;
+			// Each one reads a 16th back, on the beat's 3rd or 4th 16th (the one after the 2nd or 3rd)
+			expect(r.lag).toBeCloseTo(STEP, 6);
+			const at = Math.round((r.t + XF + 0.0005) / STEP) % 4;
+			expect([2, 3]).toContain(at);
+		}
+		expect(skips / 800).toBeGreaterThan(0.18);
+		expect(skips / 800).toBeLessThan(0.32);
+	});
+	it('Spread repeats Scatter\'s beats, never more than an 8th back nor a 32nd at a time', () => {
+		const spread: ChopMoves = { cut: 'spread', fill: 'off', every: 4 }, scatter: ChopMoves = { cut: 'scatter', fill: 'off', every: 4 };
+		const beats = (m: ChopMoves, n: number) => [...new Set(moves(m, n).map((r) => Math.floor((r.t + XF + 0.001) / (4 * STEP))))].sort();
+		for (let n = 0; n < 100; n++) {
+			expect(beats(spread, n)).toEqual(beats(scatter, n));
+			for (const r of moves(spread, n)) expect([1, 2].some((k) => Math.abs(r.lag - k * STEP) < 1e-6)).toBe(true);
+		}
+		// Off the first beat of all, as Scatter
+		expect(moves(spread, 0).every((r) => r.t >= 4 * STEP - XF - 0.001)).toBe(true);
+	});
+	it('the screen\'s repeats are the plan\'s (cutRepeats), and leave the fill alone', () => {
+		for (const cut of ['skip', 'spread', 'scatter'] as const) for (let n = 0; n < 40; n++) {
+			const g = bar(n);
+			for (const r of cutRepeats(cut, g, g.t0 + 12 * STEP, false)) expect(r.to).toBeLessThanOrEqual(g.t0 + 12 * STEP + 1e-6);
 		}
 	});
 });

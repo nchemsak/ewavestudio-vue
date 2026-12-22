@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { driftOf, driftPulseOf, driftTrackFrom, setSlotPulse, bassOf, emptyBass, loadBassIntoLane, chainBarAt, chainBarSlots, chainCells, chainChopFrom, chainFrom, chopSongBar, chopSongBars, emptyChainChop, chainLength, chainText, comparableProject, cycleCell, cycleRepeat, emptyChain, emptyRepeats, nextChainPos, repeatsFrom, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainCell, rhythmOf, slotFromLane, slotHasSteps, slotIndexFrom, slotsFrom, setSlotWaves, SLOT_COUNT, drumRowsOf, drumsTrackFrom, emptyDrumRows, type RhythmTrack } from './slots';
+import { driftOf, driftPulseOf, driftTrackFrom, setSlotPulse, bassOf, emptyBass, loadBassIntoLane, chainBarAt, chainBarSlots, chainCells, chainChopFrom, chainCrashFrom, chainFrom, chopSongBar, chopSongBars, crashSongBar, crashSongBars, emptyChainChop, emptyChainCrash, chainLength, chainText, comparableProject, cycleCell, cycleRepeat, emptyChain, emptyRepeats, nextChainPos, repeatsFrom, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainCell, rhythmOf, slotFromLane, slotHasSteps, slotIndexFrom, slotsFrom, setSlotWaves, SLOT_COUNT, drumRowsOf, drumsTrackFrom, emptyDrumRows, type RhythmTrack } from './slots';
 import { applySnapshot, buildSnapshot } from '../project/snapshot';
 import { swapOwnSound } from '../project/ownSoundState';
 import { STEPS, asSaved, changeEverything, fresh } from '../project/testState';
@@ -283,6 +283,38 @@ describe('Chop in the song (item 75)', () => {
 		delete saved.patterns.chainChop;
 		applySnapshot(b, saved);
 		expect(b.patterns.chainChop.value).toEqual(none);
+	});
+});
+
+describe('the song\'s crash (item 79)', () => {
+	// bars: A A A A | A | B | C C (as Chop's above)
+	const chain = [0, null, 0, 1, null, 2, ...Array(10).fill(null)];
+	const repeats = [4, 8, 1, 1, 1, 2, ...Array(10).fill(1)];
+	const none = emptyChainCrash();
+
+	it('a marked cell starts with it: its first bar only, each time round; an empty cell\'s mark nothing', () => {
+		expect(crashSongBars(chain, repeats, none)).toEqual(Array(8).fill(false));
+		const marks = none.map((_, i) => i === 0 || i === 5 || i === 1);
+		expect(crashSongBars(chain, repeats, marks)).toEqual([true, false, false, false, false, false, true, false]);
+		expect(crashSongBar(chain, marks, { cell: 0, rep: 0 })).toBe(true);
+		expect(crashSongBar(chain, marks, { cell: 0, rep: 1 })).toBe(false);
+		expect(crashSongBar(chain, marks, { cell: -1, rep: 0 })).toBe(false);
+		expect(crashSongBar(chain, marks, { cell: 1, rep: 0 })).toBe(false);
+	});
+
+	it('the marks are saved only once one is, and load; a project from before them has none', () => {
+		const a = fresh();
+		expect(asSaved(a).patterns.chainCrash).toBeUndefined();
+		changeEverything(a);
+		const saved = asSaved(a);
+		expect(saved.patterns.chainCrash).toEqual(none.map((_, i) => i === 4 || i === 12));
+		const b = fresh();
+		applySnapshot(b, saved);
+		expect(b.patterns.chainCrash.value).toEqual(saved.patterns.chainCrash);
+		delete saved.patterns.chainCrash;
+		applySnapshot(b, saved);
+		expect(b.patterns.chainCrash.value).toEqual(none);
+		expect(chainCrashFrom([true, 1, 'yes'])).toEqual([true, ...Array(15).fill(false)]);
 	});
 });
 

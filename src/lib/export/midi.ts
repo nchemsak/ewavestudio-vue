@@ -8,7 +8,7 @@
 
 import { clampRatchet, ratchetPitches, stepSpan } from '../../audio/ratchet';
 import { bassBarPlan, type BassPattern } from '../../audio/bass';
-import { drumHitsForBar, everyPlays, type DrumRow } from '../../audio/drums';
+import { CRASH_LEVEL, CRASH_NOTE, drumHitsForBar, everyPlays, type DrumRow } from '../../audio/drums';
 import { driftNoteRuns, type DriftVoicing } from '../../audio/drift';
 
 export const PPQ = 480;              // ticks per quarter note
@@ -39,7 +39,9 @@ export type MidiPattern = {
 	// slot's note is its sound's (`notes`, from drumNote(); since PR 135), or by its place
 	// (DRUM_NOTES: Kick 36, Snare 38, Low tom 45, Closed hi-hat 42), a 16th long; muted slots
 	// left out; with the chain, rows per bar as above
-	drums?: { rows: DrumRow[]; barRows?: DrumRow[][]; muted?: boolean[]; notes?: number[] };
+	// `crash`: the song's crash marks (item 79), each bar's (bar b: crash[b % length]), a
+	// CRASH_NOTE on its first step at velocity 102 (the engines' CRASH_LEVEL)
+	drums?: { rows: DrumRow[]; barRows?: DrumRow[][]; muted?: boolean[]; notes?: number[]; crash?: boolean[] };
 	// The Drift machine (the plan's item 6), on MIDI channel 3: each plate held through a run of
 	// bars one note, from its first bar's start to its last bar's end (driftRuns), velocity 90
 	drift?: { chords: boolean[][]; length: number; plateHz: number[]; voicing?: DriftVoicing; octave?: number; strikes?: boolean[]; lifts?: boolean[] };
@@ -54,7 +56,7 @@ const DRIFT_CHANNEL = 2;
 export const DRUM_NOTES = [36, 38, 45, 42];
 const KIT_GM_NOTES: Record<string, number> = {
 	kick: 36, sub: 35, subclick: 36, round: 35, snare: 38, clap: 39, rim: 37,
-	tom: 45, conga: 64, wood: 76, shaker: 82, closed: 42, open: 46, metal: 56, hat: 42, crash: 49, china: 52, pang: 55, crack: 40,
+	tom: 45, conga: 64, wood: 76, shaker: 82, closed: 42, open: 46, metal: 56, hat: 42, crash: 49, china: 52, pang: 55, crack: 40, sizzle: 57,
 };
 /** The General MIDI drum note for a slot's sound ('kit:tom'…), else its place's */
 export function drumNote(ref: string, slot: number): number {
@@ -136,6 +138,12 @@ function drumsEvents(p: MidiPattern, bars: number, swing: number): Event[] {
 			// A 16th long, or a repeat's share of its step
 			const ticks = (rows[hit.slot]?.repeats?.[hit.step] ?? 1) > 1 ? Math.round(hit.len * STEP_TICKS) : STEP_TICKS;
 			out.push({ tick: on + Math.max(1, ticks - 1), order: 1, bytes: [0x80 | DRUMS_CHANNEL, note, 0] });
+		}
+		const crash = p.drums!.crash;
+		if (crash?.length && crash[bar % crash.length]) {
+			const on = bar * n * STEP_TICKS;
+			out.push({ tick: on, order: 2, bytes: [0x90 | DRUMS_CHANNEL, CRASH_NOTE, Math.round(CRASH_LEVEL * 127)] });
+			out.push({ tick: on + STEP_TICKS - 1, order: 1, bytes: [0x80 | DRUMS_CHANNEL, CRASH_NOTE, 0] });
 		}
 	}
 	return out;

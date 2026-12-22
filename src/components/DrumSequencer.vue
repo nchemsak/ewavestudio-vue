@@ -374,6 +374,7 @@
 				:chain="chain" :repeats="chainRepeats" :chainOn="chainOn" :chainUsable="chainUsable" :chainPlaying="chainPlaying"
 				@chain-cell="setChainCell" @chain-repeat="setChainRepeat" @toggle-chain="toggleChain"
 				:chainChop="chainChop" :chopOn="chop.enabled" @chain-chop="setChainChop"
+				:chainCrash="chainCrash" @chain-crash="setChainCrash"
 				:songNote="songNote" :songStatus="songStatus" @song="rollSongDice"
 				:slotPlace="slotPlaceNow" @roll-slot="rollSlotDie"
 				:ownMarks="ownMarks" :ownMix="ownMixNow">
@@ -824,7 +825,7 @@
 		<!-- The hidden ?perf readout (item 74): how the scheduler keeps up, on a slow device -->
 		<PerfReadout v-if="perf" :ctx="audioCtx" :perf="perf" :playing="isPlaying" />
 		<!-- The About panel (item 56): the top bar's "?" key, or the ☰ menu's About & help -->
-		<AboutPanel :open="aboutOpen" :compact="phoneActive" :phone="phoneMode" @close="aboutOpen = false" />
+		<AboutPanel v-if="aboutUsed" :open="aboutOpen" :compact="phoneActive" :phone="phoneMode" @close="aboutOpen = false" />
 		<!-- File → Export audio… (src/audio/export/exportFiles.ts makes the files) -->
 		<ExportDialog v-if="exportUsed" :open="exportOpen" :options="exportOptions" :notes="oneShotNotes" :bpm="tempo"
 			:effectsOn="exportEffectsOn" :lfoBars="exportLfoBars" :chain="exportChain ? { text: exportChain.letters, bars: exportChain.bars } : null" :songMixOnly="playTablet" :slotName="SLOT_NAMES[currentSlot]" :bassOn="!!exportState.bass" :machinesOn="exportMachines" :driftBars="exportState.drift ? exportState.drift.length : 0" :motionBars="exportState.drift ? motionLoopBars(driftMotion(drift)) : 0" :bending="exportBending" :busy="isExporting" :progress="exportProgress" :simple="phoneActive"
@@ -884,7 +885,6 @@ import '../assets/styles/_playView.scss';
 import VelSwitch from './VelSwitch.vue';
 import LfoModKnob from './LfoModKnob.vue';
 import SettingsMenu from './SettingsMenu.vue';
-import AboutPanel from './AboutPanel.vue';
 import PerfReadout from './PerfReadout.vue';
 import { usePwa } from '../composables/usePwa';
 import { LFO_DEPTH_MAX, LFO_DEFAULT_DEPTH, type LfoTarget } from '../audio/lfo';
@@ -962,7 +962,7 @@ import { createDrums, hitToSound, keepSound, slotData, slotSound, soundName, typ
 import { soundHue } from '../lib/machines/drumColours';
 import { DRUM_KITS, DRUM_PATTERNS, drumKitKey, followBass, drumRowsFrom, drumRowsKey, kitSlots, randomDrumKit, randomDrumPattern, type DrumHit } from '../lib/machines/drumPresets';
 import { loadDrumKit } from '../audio/drumKit';
-import { clampEvery, copyDrumRow, drumStepRepeats, fitEvery, hitPeaks, type DrumEvery, type DrumRow, type KitId } from '../audio/drums';
+import { clampEvery, copyDrumRow, CRASH_SOUND, drumStepRepeats, fitEvery, hitPeaks, type DrumEvery, type DrumRow, type KitId } from '../audio/drums';
 import type { DrumBrush } from './DrumPads.vue';
 import LevelMeter from './LevelMeter.vue';
 import DriftModPage from './DriftModPage.vue';
@@ -982,7 +982,7 @@ import { moveList, moveLinks, MOVED_LANE_FIELDS, LINKED_LANE_FIELDS, type MoveKi
 import { bassOf, drumRowsOf, drumsOf, emptyBass, loadBassIntoLane } from '../lib/patterns/slots';
 import { bassDefaultHz } from '../lib/project/snapshot';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../audio/bass';
-import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, chopSongBar, chopSongBars, cycleCell, cycleRepeat, driftPulseOf, emptyChain, emptyChainChop, emptyRepeats, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainPos, rhythmOf, setSlotPulse, slotFromLane, slotColour, slotHasSteps, SLOT_NAMES, type Chain, type DriftPulse, type PatternSlot, type Slots } from '../lib/patterns/slots';
+import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, chopSongBar, chopSongBars, crashSongBar, crashSongBars, cycleCell, cycleRepeat, driftPulseOf, emptyChain, emptyChainChop, emptyChainCrash, emptyRepeats, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainPos, rhythmOf, setSlotPulse, slotFromLane, slotColour, slotHasSteps, SLOT_NAMES, type Chain, type DriftPulse, type PatternSlot, type Slots } from '../lib/patterns/slots';
 import { addTap, tapBpm } from '../lib/tapTempo';
 import { padHue, spectrumColour, spectrumHue } from '../lib/padColour';
 import { randomPattern } from '../lib/patterns/random';
@@ -1000,6 +1000,8 @@ import { lfoAlignBars, NOISE_STOPS, type NoiseKey } from '../audio/synthHelpers'
 // chunk had reached Vite's 800 kB, docs/checks.md); the Envelope card's hit fetches it at start
 const exportEngine = () => import('../audio/export/exportFiles');
 const ExportDialog = defineAsyncComponent(() => import('./ExportDialog.vue'));
+// The About panel too, fetched when first opened (item 79, the main chunk at 800 kB again)
+const AboutPanel = defineAsyncComponent(() => import('./AboutPanel.vue'));
 
 // IMPORTS END
 
@@ -1297,11 +1299,14 @@ function showKeptNote(text: string) {
 	keptNoteTimer = setTimeout(() => { keptNote.value = ''; }, 3500);
 }
 // What the export plays: each slot's recording and settings, the rows (or one set per bar)
-function drumsExport(barRows?: DrumRow[][]) {
+// With the chain, `crash`: each bar's crash mark (item 79), the kit's Sizzle on its first step
+function drumsExport(barRows?: DrumRow[][], crash?: boolean[]) {
 	if (!isHeard('drums')) return undefined;
 	const rowsPlay = (rows: DrumRow[]) => rows.some((r, k) => !drums.slots[k]?.muted && r.steps.some(Boolean));
-	if (!(barRows ?? [drums.rows]).some(rowsPlay)) return undefined;
+	const crashes = !!crash?.some(Boolean) && !!drumKit.value;
+	if (!(barRows ?? [drums.rows]).some(rowsPlay) && !crashes) return undefined;
 	return {
+		...(crashes ? { crash: { data: drumKit.value![CRASH_SOUND] ?? null, bars: crash! } } : {}),
 		slots: drums.slots.map((sl, k) => ({ data: slotData(drums, k, drumKit.value), tune: sl.tune, decay: sl.decay, level: sl.level, muted: sl.muted, snap: sl.snap, note: drumNote(slotSound(drums, k), k) })),
 		level: drums.level, pedals: drums.pedals,
 		rows: (barRows?.[0] ?? drums.rows).map(copyDrumRow),
@@ -2133,6 +2138,8 @@ const chainOn = ref(false);
 const chainRepeats = ref<number[]>(emptyRepeats());
 // Chop in the song (saved, item 75): the cells Chop plays in (none marked: every cell)
 const chainChop = ref<boolean[]>(emptyChainChop());
+// The song's crash (saved, item 79): the cells that start with the Sizzle on beat 1
+const chainCrash = ref<boolean[]>(emptyChainCrash());
 // The style (saved; see STYLES): Any or one of src/lib/styles/styles.ts's, and the flavour last
 // rolled in it ('' for none)
 const songStyle = ref(ANY_STYLE);
@@ -2847,7 +2854,7 @@ const projectState: ProjectState = {
 	mixer: { rhythmPedals, mix: machineMix },
 	chop,
 	master: { enabled: masterEnabled },
-	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor, songParts, chainChop, own: ownSounds, songSound },
+	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor, songParts, chainChop, chainCrash, own: ownSounds, songSound },
 	melody: melodyUi,
 	selectedWaveform,
 	setStepLength,
@@ -2898,6 +2905,8 @@ const {
 	driftFollow: () => (drift.follow ? currentSlot.value : null),
 	// Chop in the song (item 75): the bar the chain is on (after chainBar()), or null with the Chain off
 	chopSong: () => chopSongNow.value,
+	// The song's crash (item 79): whether the chain's bar (after chainBar()) starts with it
+	crashSong: () => chainOn.value && crashSongBar(chain.value, chainCrash.value, { cell: chainCell.value, rep: chainRep.value }),
 	rhythmPedals,
 	mix: machineMix,
 	chop,
@@ -3168,8 +3177,11 @@ const takeStatus = computed(() => takeSaved.value || ({ off: '', armed: 'Recordi
 const exportOpen = ref(false);
 // Whether it has been opened: it's fetched then, and kept
 const exportUsed = ref(false);
-// The About panel (item 56, AboutPanel.vue)
+// The About panel (item 56, AboutPanel.vue); whether it has been opened: it's fetched then (its
+// watch on `open` runs as it mounts, open), and kept
 const aboutOpen = ref(false);
+const aboutUsed = ref(false);
+watch(aboutOpen, (open) => { if (open) aboutUsed.value = true; }, { flush: 'sync' });
 const exportOptions = reactive<ExportOptions>({ ...DEFAULT_EXPORT_OPTIONS, oneShotHz: 220 });
 const exportProgress = ref('');
 
@@ -3247,6 +3259,8 @@ const exportChain = computed(() => {
 		letters: chainText(chain.value, chainRepeats.value), bars: barSlots.length,
 		// Chop in the song (item 75): each bar, whether Chop plays and whether it ends a change
 		chopSong: chopSongBars(chain.value, chainRepeats.value, chainChop.value),
+		// The song's crash (item 79): each bar, whether it starts with it
+		crashSong: crashSongBars(chain.value, chainRepeats.value, chainCrash.value),
 	};
 });
 
@@ -3287,7 +3301,7 @@ async function runExport(options: ExportOptions) {
 		const files = await (await exportEngine()).buildExportFiles({ ...exportState.value, barPatterns: chainNow?.patterns, chopSong: chainNow?.chopSong,
 			barSounds: chainNow?.barSounds,
 			bass: chainNow ? bassChain : exportState.value.bass,
-			drums: chainNow ? drumsExport(chainNow.drumRows) : drumsExport(),
+			drums: chainNow ? drumsExport(chainNow.drumRows, chainNow.crashSong) : drumsExport(),
 			drift: chainNow ? driftExport(chainNow.drumRows, chainNow.pulses, chainNow.barSlots) : exportState.value.drift }, options, {
 			project: project.name || 'Untitled',
 			key: keyLabel(melodyUi.keyRoot, melodyUi.keyScale),
@@ -3840,6 +3854,13 @@ function setChainChop(i: number) {
 	chainChop.value = chainChop.value.map((m, k) => (k === i ? !m : m));
 	count('song/chop_mark');
 }
+// The song's crash (item 79): a cell's cymbal mark clicked. The cell starts with the Sizzle on its
+// first bar's beat 1, whatever the kit (an emptied cell's mark kept, hidden, as Chop's)
+function setChainCrash(i: number) {
+	if (chain.value[i] == null) return;
+	chainCrash.value = chainCrash.value.map((m, k) => (k === i ? !m : m));
+	count('song/crash_mark');
+}
 function toggleChain() {
 	if (!chainUsable.value) return;
 	chainOn.value = !chainOn.value;
@@ -3922,6 +3943,8 @@ function rollSongDice(track = true) {
 			chainChop.value = c.marks;
 			chop.cut = c.cut;
 		} else chainChop.value = emptyChainChop();
+		// The drop's crash (item 79): the cells of F where the song has a drop there
+		chainCrash.value = plan.chain.map((c) => c === INTRO_SLOT_2 && plan.parts[INTRO_SLOT_2]?.energy === 'drop');
 		chainOn.value = true;
 		restartChain(); // from A: on Play, or at the next bar while playing
 		if (drifting) {

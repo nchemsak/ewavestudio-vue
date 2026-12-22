@@ -19,7 +19,7 @@ import { createPingPong } from "../pingPong";
 import { createTape, tapeSettings, type Tape, type TapeMode } from "../tape";
 import { sampleBuffer, type SampleData } from "../sample";
 import { bassNotesForBar, playBassNote, type BassPattern, type BassSounding, type BassVoice } from "../bass";
-import { DRUM_SLOTS, drumHitsForBar, everyPlays, everyUsed, playDrumHit, type DrumRow, type DrumSounding } from "../drums";
+import { CRASH_LEVEL, DRUM_SLOTS, drumHitsForBar, everyPlays, everyUsed, playDrumHit, type DrumRow, type DrumSounding } from "../drums";
 import { soundBuffer } from "../drumKit";
 import { barChordKey, createDriftFilter, createParticleGate, driftNoteRuns, GRAIN_RATE, playDriftNote, type DriftVoice } from "../drift";
 import { spinBarEnvelopes, spinRun, spinStarts } from "../driftSpin";
@@ -85,6 +85,9 @@ export type StepSequencerState = {
 		// (drums.ts, the plan's item 68; missing: off)
 		slots: { data: SampleData | null; tune: number; decay: number; level: number; muted: boolean; note?: number; snap?: boolean }[];
 		level: number; pedals?: number; rows: DrumRow[]; barRows?: DrumRow[][];
+		// The song's crash (item 79, drums.ts's CRASH_SOUND): its sound and each bar's mark (bar b:
+		// bars[b % length]), on the bar's first step at CRASH_LEVEL (missing: none)
+		crash?: { data: SampleData | null; bars: boolean[] };
 	};
 	// The Drift machine (src/audio/drift.ts; missing: none): its voice, level, Pedals (its reverb
 	// send), and chords (a bar's plates, repeating every `length` bars, counted from the first
@@ -765,6 +768,17 @@ export function scheduleStepSequencer(
 				sounding[hit.slot] = playDrumHit(ctx, buffer, {
 					time: hit.time, amp: hit.vel * clamp01(sl.level) * barMix(bar).drums.level, tune: sl.tune, decay: sl.decay, snap: sl.snap === true,
 				}, [drumsBus]);
+			}
+		}
+		// The song's crash (item 79): a marked cell's first bar starts with it, one sounding at a time, as live
+		const crash = d.crash?.bars.length ? soundBuffer(d.crash.data) : null;
+		let crashing: DrumSounding | null = null;
+		if (crash) {
+			for (let bar = 0; bar < bars; bar++) {
+				if (!d.crash!.bars[bar % d.crash!.bars.length]) continue;
+				const barStart = ctx.currentTime + offsetSeconds + bar * state.stepsCount * stepDuration;
+				crashing?.cut(barStart);
+				crashing = playDrumHit(ctx, crash, { time: barStart, amp: CRASH_LEVEL * barMix(bar).drums.level, tune: 0, decay: 1 }, [drumsBus]);
 			}
 		}
 	}

@@ -105,7 +105,7 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 		master: { enabled: ref(false) },
 		patterns: { slots: ref<Slots>(emptySlots()), current: ref(0), chain: ref<Chain>(emptyChain()), chainOn: ref(false), repeats: ref<number[]>(emptyRepeats()),
 			style: ref('any'), styleFlavor: ref(''), songParts: ref<(SlotPart | null)[]>(Array(SLOT_COUNT).fill(null)),
-			chainChop: ref<boolean[]>(emptyChainChop().map((_, i) => i === 0)), own: ref<OwnSounds>(noOwnSounds()), songSound: {} },
+			chainChop: ref<boolean[]>(emptyChainChop().map((_, i) => i === 0)), chainCrash: ref<boolean[]>(emptyChainChop()), own: ref<OwnSounds>(noOwnSounds()), songSound: {} },
 		melody: reactive({
 			keyRoot: 'C', keyScale: 'major', rangePreset: 'wide', arpPattern: 'down', arpRate: '1/16',
 			arpOctaves: 3, arpTones: 'scale', arpSkip: false, mode: 'random',
@@ -253,6 +253,7 @@ export function changeEverything(st: ProjectState) {
 	st.patterns.repeats.value = [1, 2, 1, 4, 1, 8, 1, 1, 1, 1, 2, 1, 1, 1, 1, 4];
 	// Chop in the song (item 75): two cells marked
 	st.patterns.chainChop.value = st.patterns.chainChop.value.map((_, i) => i === 1 || i === 9);
+	st.patterns.chainCrash.value = st.patterns.chainCrash.value.map((_, i) => i === 4 || i === 12);
 	// The style and its flavour last rolled (item 64)
 	st.patterns.style.value = 'club';
 	st.patterns.styleFlavor.value = 'house-acid';

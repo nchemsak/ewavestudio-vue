@@ -21,12 +21,18 @@
 // noise laid on top): a slot's switch that sharpens the start of whatever it plays, the hit's own
 // attack made louder: ×3 (+9.5 dB) at its first sample, back to the sound with a 6 ms time
 // constant (`snapCurve()`). Nothing is added, so a kept sound or the Clap keeps its character.
+// Snap evened (item 79; the maintainer's pick, the audition's Matched): the louder start made the
+// hit louder too (the Snare +4.2 dB alone, the Crack +3.6, the Clap +1), so a hit with Snap on is
+// trimmed by its own amount, as loud as without Snap (`snapTrimOf()`: its energy as heard, with
+// the curve and without, for its sound, Tune and Decay). Snap sharpens the start alone; a song
+// saved with Snap on has a quieter snare than before.
 
 // The slots, and the kit's sounds: their ids (saved in projects as 'kit:<id>', so never renamed)
 // in the order a slot's ◂ ▸ steps through them, and their names. Kick, Snare, Metal and Hat were
 // the first kit (PR 119); the others came with PR 135 (the plan's item 17), and the factory
 // slots moved to the Tom and the new Hat (`closed`), so the old Hat reads "Tin hat" now; item 29
-// added the Crash, China and Pang, item 68 the Crack (a snare with a sharp crack). Saved
+// added the Crash, China and Pang, item 68 the Crack (a snare with a sharp crack), item 79 the
+// Sizzle (a cymbal with rivets: the drop's, and the chain's crash marks). Saved
 // projects keep whatever their slots name.
 export const DRUM_SLOTS = 4;
 export const KIT_IDS = [
@@ -37,6 +43,7 @@ export const KIT_IDS = [
 	'metal', 'hat',
 	'crash', 'china', 'pang',
 	'crack',
+	'sizzle',
 ] as const;
 export type KitId = (typeof KIT_IDS)[number];
 // The kit's sounds by kind (the plan's item 29): the Sounds shelf shows a row per kind, and a
@@ -47,7 +54,7 @@ export const KIT_ROWS: readonly { kind: string; ids: readonly KitId[] }[] = [
 	{ kind: 'Kicks', ids: ['kick', 'sub', 'subclick', 'round'] },
 	{ kind: 'Snares', ids: ['snare', 'crack', 'clap', 'rim', 'pang'] },
 	{ kind: 'Percussion', ids: ['tom', 'conga', 'wood', 'shaker'] },
-	{ kind: 'Cymbals', ids: ['closed', 'open', 'crash', 'china'] },
+	{ kind: 'Cymbals', ids: ['closed', 'open', 'crash', 'china', 'sizzle'] },
 ];
 export const OFFERED_KIT: readonly KitId[] = KIT_ROWS.flatMap((r) => r.ids);
 export const KIT_NAMES: Record<KitId, string> = {
@@ -58,7 +65,17 @@ export const KIT_NAMES: Record<KitId, string> = {
 	metal: 'Metal', hat: 'Tin hat',
 	crash: 'Crash', china: 'China', pang: 'Pang',
 	crack: 'Crack',
+	sizzle: 'Sizzle',
 };
+// The song's crash (item 79; slots.ts, crashSongBar): a chain cell marked starts with this kit
+// sound on its first beat, whatever the kit, through the Drums machine (its level, its mute and
+// solo, its pedals), at CRASH_LEVEL of a full hit. Each engine keeps one sounding: a new crash
+// cuts the last, as a slot's hits do. The MIDI file plays it as CRASH_NOTE (General MIDI's Crash
+// Cymbal 2), apart from a Crash slot's 49.
+export const CRASH_SOUND: KitId = 'sizzle';
+export const CRASH_LEVEL = 0.8;
+export const CRASH_NOTE = 57;
+
 // The kit sound each slot starts with (a fresh page, File → New, the Kit button) and falls back
 // to (a kept sound deleted, or left out of a share link)
 export const FACTORY_KIT: readonly KitId[] = ['kick', 'snare', 'tom', 'closed'];
@@ -272,6 +289,56 @@ export function snapCurve(amp: number, seconds: number, n = 64): Float32Array {
 	});
 }
 
+/**
+ * Snap's trim (item 79): what a hit with Snap on is multiplied by, so it's as loud as without:
+ * √(E without / E with), E the hit's energy as heard (K-weighted, as a loudness meter weighs it,
+ * at the sound's own rate) over the part a slot plays (its Tune and Decay, its fade), Snap's
+ * curve as playDrumHit() lays it. 1 for a sound too short to snap.
+ */
+export function snapTrimOf(x: ArrayLike<number>, sampleRate: number, tune = 0, decay = 1): number {
+	if (!x.length || !(sampleRate > 0)) return 1;
+	const { rate, seconds, fade } = drumHitShape(x.length / sampleRate, tune, decay);
+	const snapS = Math.min(SNAP_S, seconds - fade - 0.0001);
+	if (snapS <= 0.001) return 1;
+	const k = kWeighted(x, sampleRate);
+	const end = Math.exp(-snapS / SNAP_TAU_S);
+	let off = 0, on = 0;
+	for (let i = 0; i < k.length; i++) {
+		const t = i / sampleRate / rate; // when sample i plays
+		if (t >= seconds) break;
+		const f = t > seconds - fade ? (seconds - t) / fade : 1;
+		const g = t < snapS ? 1 + (SNAP_GAIN - 1) * Math.max(0, (Math.exp(-t / SNAP_TAU_S) - end) / (1 - end)) : 1;
+		const e = (k[i]! * f) ** 2;
+		off += e;
+		on += e * g * g;
+	}
+	return on > 0 ? Math.sqrt(off / on) : 1;
+}
+
+/** K-weighting (BS.1770's two filters, a high shelf and a high-pass) at any sample rate */
+export function kWeighted(x: ArrayLike<number>, sr: number): Float64Array {
+	const biquad = (inp: ArrayLike<number>, b: number[], a: number[]) => {
+		const out = new Float64Array(inp.length);
+		let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+		for (let i = 0; i < inp.length; i++) {
+			const v = inp[i]!;
+			const y = b[0]! * v + b[1]! * x1 + b[2]! * x2 - a[1]! * y1 - a[2]! * y2;
+			x2 = x1; x1 = v; y2 = y1; y1 = y;
+			out[i] = y;
+		}
+		return out;
+	};
+	let K = Math.tan((Math.PI * 1681.974450955533) / sr);
+	const Vh = 10 ** (4 / 20), Vb = Vh ** 0.4996667741545416, Q = 1 / Math.SQRT2;
+	let a0 = 1 + K / Q + K * K;
+	const y = biquad(x, [(Vh + (Vb * K) / Q + K * K) / a0, (2 * (K * K - Vh)) / a0, (Vh - (Vb * K) / Q + K * K) / a0],
+		[1, (2 * (K * K - 1)) / a0, (1 - K / Q + K * K) / a0]);
+	K = Math.tan((Math.PI * 38.13547087602444) / sr);
+	const Q2 = 0.5003270373238773;
+	a0 = 1 + K / Q2 + K * K;
+	return biquad(y, [1, -2, 1], [1, (2 * (K * K - 1)) / a0, (1 - K / Q2 + K * K) / a0]);
+}
+
 // The pure parts END
 
 // Playing START
@@ -281,8 +348,25 @@ export type DrumSounding = {
 	cut: (at: number) => void;
 };
 
+// Snap's trims, per buffer, for each Tune and Decay a hit has played at (a few milliseconds
+// each the first time; a dragged knob's values, at most TRIMS_KEPT of them, then started again)
+const snapTrims = new WeakMap<AudioBuffer, Map<string, number>>();
+const TRIMS_KEPT = 256;
+export function snapTrim(buffer: AudioBuffer, tune: number, decay: number): number {
+	let m = snapTrims.get(buffer);
+	if (!m) snapTrims.set(buffer, (m = new Map()));
+	const key = `${tune}|${decay}`;
+	let v = m.get(key);
+	if (v == null) {
+		if (m.size >= TRIMS_KEPT) m.clear();
+		v = snapTrimOf(buffer.getChannelData(0), buffer.sampleRate, tune, decay);
+		m.set(key, v);
+	}
+	return v;
+}
+
 /** Plays one hit of `buffer` at `time`, `amp` loud (its velocity × the slot's and the machine's
- * levels), into `out`, with its slot's Snap (item 68) if it's on; returns when it ends and a way
+ * levels), into `out`, with its slot's Snap (item 68, evened: item 79) if it's on; returns when it ends and a way
  * to cut it short */
 export function playDrumHit(ctx: BaseAudioContext, buffer: AudioBuffer,
 	hit: { time: number; amp: number; tune: number; decay: number; snap?: boolean }, out: AudioNode[]): DrumSounding {
@@ -291,7 +375,8 @@ export function playDrumHit(ctx: BaseAudioContext, buffer: AudioBuffer,
 	const src = ctx.createBufferSource();
 	src.buffer = buffer;
 	src.playbackRate.value = rate;
-	const amp = Math.max(0, hit.amp);
+	// Snap evened (item 79): the hit trimmed so it's as loud as without
+	const amp = Math.max(0, hit.amp) * (hit.snap ? snapTrim(buffer, hit.tune, hit.decay) : 1);
 	const env = ctx.createGain();
 	// Snap: the start louder, falling back to the hit's level before its fade begins (the curve
 	// ends a moment before, so the two never overlap)

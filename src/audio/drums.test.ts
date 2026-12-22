@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { drumHitShape, drumHitsForBar, drumRoll, drumRow, drumStepPlays, drumStepRepeats, everyBars, everyPlays, everyUsed, fitDrumRow, fitEvery, clampChance, hitPeaks, savedDrumRow, snapCurve, DRUM_DECAY_FADE, GHOST_VEL, SNAP_GAIN, SNAP_S, type DrumRow } from './drums';
+import { drumHitShape, drumHitsForBar, drumRoll, drumRow, drumStepPlays, drumStepRepeats, everyBars, everyPlays, everyUsed, fitDrumRow, fitEvery, clampChance, hitPeaks, savedDrumRow, snapCurve, snapTrimOf, kWeighted, DRUM_DECAY_FADE, GHOST_VEL, SNAP_GAIN, SNAP_S, type DrumRow } from './drums';
 
 const row = (on: number[], v = 1): DrumRow => drumRow(16, Array.from({ length: 16 }, (_, i) => on.includes(i)), Array(16).fill(v));
 
@@ -42,6 +42,37 @@ describe('a drum hit', () => {
 		const short = snapCurve(1, 0.01, 16);
 		expect(short[0]).toBeCloseTo(SNAP_GAIN, 6);
 		expect(short[15]).toBeCloseTo(1, 6);
+	});
+
+	it('Snap evened (item 79): a snapped hit trimmed to be as loud as without, by its own amount', () => {
+		// Hits of noise: a sharp one (most of it in the first milliseconds) and a long one
+		let seed = 1;
+		const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296) * 2 - 1;
+		const sr = 44100;
+		const hitOf = (tau: number, secs: number) => Float32Array.from({ length: Math.round(secs * sr) }, (_, i) => rnd() * Math.exp(-i / sr / tau));
+		const sharp = hitOf(0.01, 0.2), long = hitOf(0.4, 1);
+		// The energy as heard, with Snap's curve (× the trim) and without, as snapTrimOf() weighs it
+		const energy = (x: Float32Array, gain: (t: number) => number) => {
+			const k = kWeighted(x, sr), { seconds, fade } = drumHitShape(x.length / sr, 0, 1);
+			let e = 0;
+			for (let i = 0; i < k.length; i++) { const t = i / sr, f = t > seconds - fade ? (seconds - t) / fade : 1; e += (k[i]! * f * gain(t)) ** 2; }
+			return e;
+		};
+		for (const x of [sharp, long]) {
+			const trim = snapTrimOf(x, sr);
+			expect(trim).toBeLessThan(1);
+			const s = Math.min(SNAP_S, x.length / sr - 0.005 - 0.0001), end = Math.exp(-s / 0.006);
+			const curve = (t: number) => trim * (t < s ? 1 + (SNAP_GAIN - 1) * Math.max(0, (Math.exp(-t / 0.006) - end) / (1 - end)) : 1);
+			expect(10 * Math.log10(energy(x, curve) / energy(x, () => 1))).toBeCloseTo(0, 2);
+		}
+		// The sharp hit is trimmed more (Snap makes more of it louder)
+		expect(snapTrimOf(sharp, sr)).toBeLessThan(snapTrimOf(long, sr));
+		expect(20 * Math.log10(snapTrimOf(long, sr))).toBeGreaterThan(-1);
+		// Decay shortens the hit: a larger share of it is snapped, so the trim is deeper
+		expect(snapTrimOf(long, sr, 0, 0.1)).toBeLessThan(snapTrimOf(long, sr, 0, 1));
+		// Nothing to snap: no trim; a blip (it plays 10 ms at the least), most of it snapped
+		expect(snapTrimOf(new Float32Array(0), sr)).toBe(1);
+		expect(snapTrimOf(Float32Array.from({ length: 40 }, () => 0.5), sr)).toBeLessThan(0.5);
 	});
 });
 

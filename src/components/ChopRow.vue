@@ -71,7 +71,7 @@ import {
     CHOP_CUTS, CHOP_CUT_TIPS, CHOP_CUT_WORDS, CHOP_EVERY, CHOP_FILLS, CHOP_FILL_TIPS, CHOP_FILL_WORDS, chopMoves, stepIn, type Chop,
     type ChopSongBar,
 } from '../lib/machines/chop';
-import { barMove, barRandom, gateWindows, moveStart } from '../audio/chop';
+import { barMove, cutRepeats, gateWindows, moveStart } from '../audio/chop';
 
 const props = defineProps<{
     chop: Chop;
@@ -182,15 +182,10 @@ const view = computed(() => {
         if (!w.open) gate += ` L${x(at)} ${y(false)}`;
     }
     if (at < (from ?? 16)) gate += ` L${x(from ?? 16)} ${y(false)}`;
-    // Scatter: the beats that repeat, a tick at each repeat
+    // Scatter, Spread and Skip: a tick at each repeat (the plan's own, cutRepeats())
     let slices = '';
-    if (c.cut === 'scatter') {
-        for (let k = 0; k < 4; k++) {
-            if ((k + 1) * 4 > (from ?? 16) || (k === 0 && shownBar.value === 0)) continue;
-            if (barRandom(shownBar.value, k) >= 1 / 3) continue;
-            const len = [1, 0.5, 2][Math.floor(barRandom(shownBar.value, k + 10) * 3)]!;
-            for (let s = 4 * k + len; s < 4 * k + 4 - 1e-6; s += len) slices += ` M${x(s)} ${TOP + 7} L${x(s)} ${H}`;
-        }
+    for (const r of cutRepeats(c.cut, { t0: 0, stepS: 1, swing: props.swing, steps: 16, bar: shownBar.value }, from, false)) {
+        for (let s = r.from; s < r.to - 1e-6; s += r.len) if (s - r.src > 1e-6) slices += ` M${x(s)} ${TOP + 7} L${x(s)} ${H}`;
     }
     // The fill over the bar's end: a roll's slices, or the stop's speed falling (and spinning back)
     let fill = '';

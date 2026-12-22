@@ -7789,11 +7789,12 @@ test('the Song dice gives each pattern its own Pulse while Drift holds a chord (
 	await expect(page.getByRole('slider', { name: 'Pulse depth' })).toHaveAttribute('aria-valuetext', '70%');
 	await page.waitForTimeout(SETTLED);
 	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
-	expect(data.patterns.slots.slice(0, 4).map((slot: any) => slot.tracks.find((t: any) => t.machine === 'drift').pulseMode)).toEqual(['duck', 'duck', 'off', '1/16']);
-	expect(data.patterns.slots.slice(4)).toEqual([null, null]);
+	// F, the drop (item 79): A's, so Duck too
+	expect(data.patterns.slots.map((slot: any) => slot?.tracks.find((t: any) => t.machine === 'drift').pulseMode ?? null)).toEqual(['duck', 'duck', 'off', '1/16', null, 'duck']);
 	// The build once, just before A comes round (it was C C D D, building up twice): the song
-	// A×4 B×4 A×4 B×4 C×8 C×4 C×2 C D A B A B C×2 C D (item 53), each D a bar
-	expect(data.patterns.chain).toEqual([0, 1, 0, 1, 2, 2, 2, 2, 3, 0, 1, 0, 1, 2, 2, 3]);
+	// A×4 B×4 A×4 B×4 C×8 C×4 C×2 C D A B A B C×2 C D (item 53), each D a bar; since item 79 the
+	// A after the build is F, the drop
+	expect(data.patterns.chain).toEqual([0, 1, 0, 1, 2, 2, 2, 2, 3, 5, 1, 0, 1, 2, 2, 3]);
 	expect(data.patterns.chainRepeats).toEqual([4, 4, 4, 4, 8, 4, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1]);
 	for (const [slot, mode] of [['C', /^Pulse off/], ['D', /a gate every step/]] as const) {
 		await slotButton(page, slot).click();
@@ -8208,8 +8209,13 @@ test('item 64: a style from the ▾ joined to Roll a song: the song in one of it
 	// 44 bars in cells of 8 and 4, opening with the groove or with A
 	// (its own intro, the groove, so none in E: item 70)
 	expect(a.patterns.songParts.slice(0, 4).map((p: any) => [p.energy, p.degree])).toEqual([['main', 0], ['groove', 0], ['breakdown', 0], ['build', 0]]);
-	expect(a.patterns.songParts.slice(4)).toEqual([null, null]);
-	const cells = REPEAT_CELLS[a.patterns.chain[0] === 1 ? 'intro' : 'full'];
+	// and since item 79 F, the drop: A×8 after the build is F, then A×4, ×2 and ×1
+	expect(a.patterns.songParts[4]).toBeNull();
+	expect([a.patterns.songParts[5].energy, a.patterns.songParts[5].degree]).toEqual(['drop', 0]);
+	const layout = REPEAT_CELLS[a.patterns.chain[0] === 1 ? 'intro' : 'full'];
+	const after = layout.findIndex(([s]) => s === 3) + 1;
+	expect(layout[after]).toEqual([0, 8]);
+	const cells = [...layout.slice(0, after), [5, 1], [0, 4], [0, 2], [0, 1], ...layout.slice(after + 1)];
 	expect(a.patterns.chain).toEqual([...cells.map(([s]) => s), ...Array(16 - cells.length).fill(null)]);
 	expect(a.patterns.chainRepeats.slice(0, cells.length)).toEqual(cells.map(([, n]) => n));
 	// and Drift's Level, the flavour's: under the others
@@ -12150,7 +12156,8 @@ test('item 68: the Crack beside the Snare, heard, in a slot\'s list and the MIDI
 	await expect(page.getByRole('button', { name: 'Hear slot 2: Snare' })).toBeVisible();
 
 	// The export: the Snare alone on step 1, with Snap and without. With it, its first few
-	// milliseconds are about three times as loud; from 30 ms on, the same
+	// milliseconds are louder; since item 79 (Snap evened) the hit is as loud as without: its body
+	// from 30 ms on trimmed (about 4 dB on the Snare), its energy over the hit the same
 	await setTempo(page, 120);
 	const hit = async (on: boolean) => {
 		await importDrums(page, on ? 'Snapped' : 'Unsnapped', [[], [0], [], []], (d) => {
@@ -12162,10 +12169,14 @@ test('item 68: the Crack beside the Snare, heard, in a slot\'s list and the MIDI
 	const [plain, snapped] = [await hit(false), await hit(true)];
 	// The loudest sample from `a` to `b` ms
 	const peak = (w: ReturnType<typeof wavSamples>, a: number, b: number) => w.samples.subarray(Math.round((a * w.rate) / 1000), Math.round((b * w.rate) / 1000)).reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-	expect(peak(snapped, 0, 4)).toBeGreaterThan(peak(plain, 0, 4) * 1.8);
+	expect(peak(snapped, 0, 4)).toBeGreaterThan(peak(plain, 0, 4) * 1.25);
 	expect(peak(snapped, 0, 4)).toBeLessThanOrEqual(0.8915);
-	expect(Math.abs(peak(snapped, 40, 150) - peak(plain, 40, 150))).toBeLessThan(0.002);
+	const body = peak(snapped, 40, 150) / peak(plain, 40, 150);
+	expect(body).toBeGreaterThan(0.55);
+	expect(body).toBeLessThan(0.75);
 	expect(peak(plain, 40, 150)).toBeGreaterThan(0.01);
+	const energy = (w: ReturnType<typeof wavSamples>) => w.samples.subarray(0, Math.round(0.4 * w.rate)).reduce((t, v) => t + v * v, 0);
+	expect(Math.abs(10 * Math.log10(energy(snapped) / energy(plain)))).toBeLessThan(1);
 
 	// A kit puts Snap off, as a project saved before it has it
 	await page.getByRole('button', { name: 'Show Drums' }).click();
@@ -13598,10 +13609,13 @@ test('Chop (item 65): the rail\'s row under the machines, picking none; its togg
 	await expect(toggle).toHaveAttribute('aria-checked', 'true');
 	expect(await counted()).toContain('tool/chop');
 	await page.waitForTimeout(SETTLED);
-	// Cut: its window opens a list of five, each with its words; a pick closes it
+	// Cut: its window opens a list of seven (Skip and Spread since item 79, gentler than Scatter,
+	// before it), each with its words; a pick closes it
 	await row.getByRole('button', { name: 'Cut: 1/16' }).click();
 	const cuts = page.getByRole('listbox', { name: 'Cut' });
-	await expect(cuts.getByRole('option')).toHaveCount(5);
+	await expect(cuts.getByRole('option')).toHaveCount(7);
+	await expect(cuts.getByRole('option', { name: /^Skip/ })).toContainText('a record catching');
+	await expect(cuts.getByRole('option', { name: /^Spread/ })).toContainText('first 16th or 8th twice');
 	await expect(cuts.getByRole('option', { selected: true })).toContainText('1/16');
 	await expect(cuts.getByRole('option', { name: /^Trance/ })).toContainText('A trance gate');
 	await cuts.getByRole('option', { name: /^Trance/ }).click();
@@ -14132,6 +14146,109 @@ test('item 75: Chop in the song, exported and live: At change stops the last bar
 	expect(await live()).toEqual([3]);
 });
 
+// Item 79: the song's crash, a cymbal mark on each chain cell beside Chop's (the maintainer's
+// pick: the drop's cymbal lives on the song's cells, whatever the kit)
+test('item 79: the crash marks beside Chop\'s on the chain\'s cells: counted, saved, one undo step; a marked cell starts with the Sizzle, its first bar only, exported (the MIDI file\'s note 57) and live; Drums muted, none', async ({ page }) => {
+	const project = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data; };
+	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
+	const crash = (n: number) => chainLink(page, n).getByRole('button', { name: `Cell ${n}: Crash`, exact: true });
+	const chop = (n: number) => chainLink(page, n).getByRole('button', { name: `Cell ${n}: Chop`, exact: true });
+	await setTempo(page, 120); // a bar 2 s
+	// The song A×2 B (three bars), no drum steps: only the crash plays
+	await importDrums(page, 'Crash marks', [[], [], [], []], (d) => {
+		for (const p of ['delay', 'reverb', 'drive', 'tape']) d.fx[p].enabled = false;
+		d.patterns.chain = [0, 1, ...Array(14).fill(null)];
+		d.patterns.chainRepeats = [2, 1, ...Array(14).fill(1)];
+		d.patterns.chainOn = true;
+	});
+	// Beside Chop's mark, in its row; on the filled cells only
+	await expect(crash(1)).toBeVisible();
+	await expect(crash(3)).toBeHidden();
+	const c = (await crash(1).boundingBox())!, m = (await chop(1).boundingBox())!;
+	expect(Math.abs(c.y - m.y)).toBeLessThan(1);
+	expect(c.x).toBeGreaterThanOrEqual(m.x + m.width - 1);
+	expect(c.height).toBeGreaterThanOrEqual(7);
+
+	// A click marks the cell, counted; saved only once one is; one undo step
+	expect((await project()).patterns.chainCrash).toBeUndefined();
+	await crash(1).click();
+	await expect(crash(1)).toHaveAttribute('aria-pressed', 'true');
+	await expect(crash(1)).toHaveAttribute('title', 'Cell 1: a crash on its beat 1');
+	expect(await counted()).toContain('song/crash_mark');
+	expect((await project()).patterns.chainCrash).toEqual([true, ...Array(15).fill(false)]);
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(crash(1)).toHaveAttribute('aria-pressed', 'false');
+	await page.getByRole('button', { name: 'Redo', exact: true }).click();
+	await expect(crash(1)).toHaveAttribute('aria-pressed', 'true');
+	await crash(2).click();
+	await page.waitForTimeout(SETTLED);
+
+	// Exported: bar 1 (A's first) and bar 3 (B) start with it, bar 2 (A's second) doesn't; the
+	// drums stem holds it; the MIDI file plays note 57 on those bars' step 1
+	const files = unzip((await exportAudio(page, { ending: 'With tail', mix: true, stems: false, machineStems: true, midi: true, oneShot: false, normalize: false })).bytes);
+	const file = (end: string) => files[Object.keys(files).find((k) => k.endsWith(end))!];
+	const mix = file('_mix.wav');
+	expect(wavWindow(mix, 0, 0.05).peak).toBeGreaterThan(0.1);
+	expect(wavWindow(mix, 2.01, 2.06).peak).toBeLessThan(wavWindow(mix, 0, 0.05).peak * 0.2);
+	expect(wavWindow(mix, 4, 4.05).peak).toBeGreaterThan(0.1);
+	const d = wavSamples(file('_drums.wav')).samples, s = wavSamples(mix).samples;
+	let worst = 0;
+	for (let i = 0; i < s.length; i++) worst = Math.max(worst, Math.abs(d[i] - s[i]));
+	expect(worst).toBeLessThan(1e-3);
+	expect(midiNoteOns(new Uint8Array(file('.mid')), 0x99).map(([n, t]) => [n, t / 1920])).toEqual([[57, 0], [57, 2]]);
+
+	// Live: the Sizzle (2.03 s) on bars 1 and 3, counted from Play (300 BPM: a bar 0.8 s)
+	await page.evaluate(() => {
+		const w = window as any;
+		w.__drumHits = [];
+		const orig = AudioBufferSourceNode.prototype.start;
+		AudioBufferSourceNode.prototype.start = function (this: AudioBufferSourceNode, when = 0, ...rest: any[]) {
+			if (this.context instanceof AudioContext && this.buffer) w.__drumHits.push({ when, dur: this.buffer.duration });
+			return (orig as any).call(this, when, ...rest);
+		};
+	});
+	await setTempo(page, 300);
+	const play = async () => {
+		await page.evaluate(() => { (window as any).__drumHits = []; });
+		await page.getByRole('button', { name: 'Play', exact: true }).click();
+		await page.waitForTimeout(2100); // bars 1–3 and a bit
+		await page.getByRole('button', { name: 'Stop', exact: true }).click();
+		const hits = (await page.evaluate(() => (window as any).__drumHits as { when: number; dur: number }[])).filter((h) => Math.abs(h.dur - 2.032) < 0.01);
+		return hits.map((h) => h.when - hits[0].when);
+	};
+	const live = await play();
+	expect(live).toHaveLength(2);
+	expect(live[1]).toBeCloseTo(1.6, 2);
+	// Drums muted: none
+	await page.getByRole('switch', { name: 'Drums on' }).click();
+	expect(await play()).toEqual([]);
+});
+
+// Item 79: the drop in Roll a song (the maintainer's pick by ear: the 808 drop under the Sizzle)
+test('item 79: Roll a song in Club: after each build, F the drop (one long bass note, the beat half time), its cell marked with the crash; the build before it without its bass', async ({ page }) => {
+	await page.addInitScript(() => { let s = 7979; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; });
+	await page.goto('./');
+	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data; };
+	const rail = page.locator('.ds-rail');
+	await rail.getByRole('button', { name: /^Style: / }).click();
+	await page.getByRole('listbox', { name: 'Style' }).getByRole('option', { name: 'Club', exact: true }).click();
+	await rail.getByRole('button', { name: 'Roll a song', exact: true }).click();
+	const d = await saved();
+	const parts = d.patterns.songParts;
+	expect(parts[5]).toMatchObject({ energy: 'drop' });
+	expect(parts[3]).toMatchObject({ energy: 'build', thin: true });
+	// F after the build, its cell marked; no other cell marked
+	const cells: number[] = d.patterns.chain.flatMap((s: number | null, i: number) => (s == null ? [] : [i]));
+	const at = cells.filter((i) => d.patterns.chain[i] === 5);
+	expect(at.length).toBeGreaterThan(0);
+	for (const i of at) expect(d.patterns.chain[cells[cells.indexOf(i) - 1]]).toBe(3);
+	expect((d.patterns.chainCrash as boolean[]).flatMap((m, i) => (m ? [i] : []))).toEqual(at);
+	await expect(chainLink(page, at[0] + 1).getByRole('button', { name: `Cell ${at[0] + 1}: Crash`, exact: true })).toHaveAttribute('aria-pressed', 'true');
+	// F's die names its place (and rolls it as a drop again)
+	await slotButton(page, 'F').click();
+	await expect(rail.getByRole('button', { name: 'Roll F again', exact: true })).toHaveAttribute('title', /^Roll F again: drop/);
+});
+
 // Every on the pads, and Chop in the song END
 
 // The Full view, round 2 (item 71) START
@@ -14455,13 +14572,15 @@ test('item 78: a ☆ on each save in File → Open, starred ones first, a Starre
 		await page.getByRole('button', { name: 'Open ▸' }).hover();
 		await expect(list).toBeVisible();
 	};
+	// The list is read again from storage each time it opens (refreshList()), so its names are
+	// polled: read at once, they can be the list from before
 	const names = async () => (await list.locator('.pc-title').allInnerTexts()).map((t) => t.trim());
 	const star = (name: string) => list.getByRole('button', { name: `Star ${name}`, exact: true });
 	const find = list.getByRole('searchbox', { name: 'Find a save' });
 	const starred = list.getByRole('button', { name: '★ Starred' });
 
 	await openList();
-	expect(await names()).toEqual(songs(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12));
+	await expect.poll(names).toEqual(songs(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12));
 	// 12 saves: a search box (from 10); nothing starred: no Starred filter
 	await expect(find).toBeVisible();
 	await expect(starred).toHaveCount(0);
@@ -14470,11 +14589,11 @@ test('item 78: a ☆ on each save in File → Open, starred ones first, a Starre
 	await star('Song 07').click();
 	await expect(star('Song 07')).toHaveAttribute('aria-pressed', 'true');
 	await expect(star('Song 07')).toHaveText('★');
-	expect((await names())[6]).toBe('Song 07');
+	await expect.poll(async () => (await names())[6]).toBe('Song 07');
 	await star('Song 10').click();
 	await expect(starred).toBeVisible();
 	await openList();
-	expect(await names()).toEqual(songs(7, 10, 1, 2, 3, 4, 5, 6, 8, 9, 11, 12));
+	await expect.poll(names).toEqual(songs(7, 10, 1, 2, 3, 4, 5, 6, 8, 9, 11, 12));
 	// Kept with the save, its date as it was (a star isn't a change)
 	const meta = await savedMeta(page, 'many-7');
 	expect(meta.starred).toBe(true);
@@ -14483,13 +14602,13 @@ test('item 78: a ☆ on each save in File → Open, starred ones first, a Starre
 	// Starred: only those
 	await starred.click();
 	await expect(starred).toHaveAttribute('aria-pressed', 'true');
-	expect(await names()).toEqual(songs(7, 10));
+	await expect.poll(names).toEqual(songs(7, 10));
 	await starred.click();
-	expect(await names()).toHaveLength(12);
+	await expect.poll(names).toHaveLength(12);
 
 	// The search box: every word typed, any case; a space typed there doesn't start Play
 	await find.pressSequentially('SONG 1');
-	expect(await names()).toEqual(songs(10, 1, 11, 12));
+	await expect.poll(names).toEqual(songs(10, 1, 11, 12));
 	await expect(page.getByRole('button', { name: 'Stop', exact: true })).toHaveCount(0);
 	await expect(list).toBeVisible(); // the mouse away, still open while typing
 	await find.fill('no such song');
@@ -14511,7 +14630,7 @@ test('item 78: a ☆ on each save in File → Open, starred ones first, a Starre
 	await page.keyboard.press('Control+s');
 	await expect(page.locator('.pc-primary')).toHaveText('Saved');
 	await openList();
-	expect((await names()).slice(0, 3)).toEqual(songs(12, 7, 10));
+	await expect.poll(async () => (await names()).slice(0, 3)).toEqual(songs(12, 7, 10));
 	expect((await savedMeta(page, 'many-12')).starred).toBe(true);
 
 	// Unstarred, the save loses it; with the Starred filter on, the filter stays to be turned off
@@ -14520,7 +14639,7 @@ test('item 78: a ☆ on each save in File → Open, starred ones first, a Starre
 	await expect(list.locator('.pc-row')).toHaveCount(0);
 	await expect(list.locator('.pc-empty')).toHaveText('No starred saves yet: ☆ stars one.');
 	await starred.click();
-	expect(await names()).toHaveLength(12);
+	await expect.poll(names).toHaveLength(12);
 	expect('starred' in (await savedMeta(page, 'many-7'))).toBe(false);
 });
 
@@ -14533,13 +14652,14 @@ test('item 78: the Simple view\'s ☰ menu stars, filters and finds its saves, e
 		await page.getByRole('button', { name: 'Menu', exact: true }).click();
 		await expect(menu).toBeVisible();
 	};
+	// Polled, as in the test before: the list is read again from storage each time the menu opens
 	const names = async () => (await menu.locator('.pc-pm-pname span').allInnerTexts()).map((t) => t.trim());
 	const star = (name: string) => menu.getByRole('button', { name: `Star ${name}`, exact: true });
 	const find = menu.getByRole('searchbox', { name: 'Find a save' });
 	const starred = menu.getByRole('button', { name: '★ Starred' });
 
 	await open();
-	expect(await names()).toEqual(songs(3, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12));
+	await expect.poll(names).toEqual(songs(3, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12));
 	await expect(star('Song 03')).toHaveText('★');
 	// A finger's size: the ☆, the search box and the filter at least 44 px
 	for (const el of [star('Song 05'), find, starred]) {
@@ -14554,18 +14674,18 @@ test('item 78: the Simple view\'s ☰ menu stars, filters and finds its saves, e
 	expect(bar.height).toBeLessThan(60);
 
 	await star('Song 05').click();
-	expect((await names())[4]).toBe('Song 05'); // in its place until the menu opens again
+	await expect.poll(async () => (await names())[4]).toBe('Song 05'); // in its place until the menu opens again
 	await starred.click();
-	expect(await names()).toEqual(songs(3, 5));
+	await expect.poll(names).toEqual(songs(3, 5));
 	await find.fill('song 5');
-	expect(await names()).toEqual(songs(5));
+	await expect.poll(names).toEqual(songs(5));
 	await find.fill('nothing');
 	await expect(menu.locator('.pc-pm-empty')).toHaveText('No starred saves match “nothing”.');
 	// Closed and opened again: nothing typed, no filter, the starred first
 	await menu.getByRole('button', { name: 'Close menu' }).click();
 	await open();
 	await expect(find).toHaveValue('');
-	expect(await names()).toEqual(songs(3, 5, 1, 2, 4, 6, 7, 8, 9, 10, 11, 12));
+	await expect.poll(names).toEqual(songs(3, 5, 1, 2, 4, 6, 7, 8, 9, 10, 11, 12));
 	// A tap on a name opens it
 	await menu.getByRole('button', { name: /^Open Song 05,/ }).click();
 	await expect(menu).toBeHidden();

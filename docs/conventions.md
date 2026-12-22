@@ -476,7 +476,8 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
     `style/beach`, `style/game` (Boss battle), `style/underwater` (not Any; since item 76: until
     then `style/house`, `style/techno`, `style/trance` and `style/pop` too)
   - `song/slot` (a pattern switched), `song/copy`, `song/evolve` (Copy pressed twice, PR 180),
-    `song/chain`, `song/chop_mark` (a chain cell marked for Chop, item 75), `song/own` (a
+    `song/chain`, `song/chop_mark` (a chain cell marked for Chop, item 75), `song/crash_mark`
+    (a chain cell marked for the crash, item 79), `song/own` (a
     pattern's own pedals and mix turned on, JUST B, item 73), `song/sheet` (the
     Simple view's Song sheet opened, item 62)
   - `export/opened` (the dialog), `export/mix`, `export/stems`, `export/midi`,
@@ -509,7 +510,9 @@ everything on one page, C a back plate with screws, a spec strip and a privacy l
   room (the top bar measured the same as main's at 1600, 1280, 1024, 820 and 390 px). In the
   Play view and phone mode, the ☰ menu's foot has **About & help** beside the theme buttons.
 - **The panel**: a dialog 720 × 470 (`role="dialog"`, `aria-modal`; Escape, ✕ or a click
-  outside closes it, and focus goes back to the key that opened it). An index down the side,
+  outside closes it, and focus goes back to the key that opened it). A chunk of its own since
+  item 79, fetched the first time it opens and kept (`aboutUsed`; its watch on `open` runs as it
+  mounts, open), as the main chunk had reached 800 kB again (docs/checks.md). An index down the side,
   four tabs (Up/Down, Home/End move between them), a page beside it that scrolls, and a foot
   always in view: **Send feedback**, **Support on Ko-fi** and the version. It opens on its
   first page each time.

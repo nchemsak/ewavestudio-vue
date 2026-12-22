@@ -4,6 +4,8 @@
 // higher, each rendered once, dry, by scripts/render-drum-kit.mjs), kept in drumKitData.ts as
 // 16-bit PCM in base64, as a recorded sample is. That module is loaded on its own when the app
 // first needs it (a chunk of its own in the build), so the page's first load doesn't carry it.
+// Since item 79 the kit is two modules (drumKitData2.ts the Sizzle on), each under Vite's 800 kB
+// chunk limit, fetched together.
 //
 // "Frozen": the kit doesn't follow later changes to the presets or the synth, so a saved
 // project's drums sound the same tomorrow.
@@ -16,7 +18,8 @@ let loading: Promise<Record<KitId, SampleData>> | null = null;
 
 /** The kit, loading it the first time */
 export function loadDrumKit(): Promise<Record<KitId, SampleData>> {
-	loading ??= import('./drumKitData').then((m) => (kit = m.DRUM_KIT));
+	loading ??= Promise.all([import('./drumKitData'), import('./drumKitData2')])
+		.then(([a, b]) => (kit = { ...a.DRUM_KIT, ...b.DRUM_KIT2 } as Record<KitId, SampleData>));
 	return loading;
 }
 

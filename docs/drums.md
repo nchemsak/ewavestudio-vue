@@ -54,12 +54,24 @@ lists the other files.
   as the audition matched them); the kit is 746 kB. Named Crack, not the item's `'kit:snap'`, so
   the kit's sound and the Snap switch don't share a name. The others (Piccolo, Big, a Clap snare)
   weren't picked; their recipes are in git history (item 68's audition commit). The styles that
-  roll a snare have it in their snare slot's sounds (see "Styles"). **Metal and Tin hat aren't offered** any more (the
+  roll a snare have it in their snare slot's sounds (see "Styles"). **Item 79** (the maintainer's
+  pick by ear, A of three cymbals on an audition page, `scripts/audition-sounds-79/`): **Sizzle**
+  (`'kit:sizzle'`: a bright ride, bands of noise round 6 and 9 kHz with rivets riding on it,
+  tiny clicks a few milliseconds apart that thin out as it rings; 2.03 s at 44.1 kHz, 2 dB under
+  the kit's peak, its recipe's `trimDb`), the song's crash (see "The song's crash" in
+  docs/patterns.md) and a sound for any slot, in the Cymbals; the MIDI file's 57 (General MIDI's
+  Crash Cymbal 2). The others (B, darker; C, with more rivets) weren't picked. **The kit is two
+  files since**: the Sizzle (239 kB) would have taken `drumKitData.ts` to 986 kB, past Vite's
+  800 kB chunk warning, so `render-drum-kit.mjs` writes a second, `drumKitData2.ts`
+  (`DRUM_KIT2`), where a new sound goes; each sound stays in the file it was first written to
+  (`fileOf`), the first file as it was (746 kB). `loadDrumKit()` fetches both together and
+  merges them. A recipe may say how many `seconds` to render (2 before; the Sizzle 3.5, cut
+  where it fades). **Metal and Tin hat aren't offered** any more (the
   maintainer's call): not in a slot's ◂ ▸ or list, not on the shelf; they stay in `KIT_IDS` and the
   data, so a project that uses them plays as saved and its slot names them. **The sounds by kind**
   (`KIT_ROWS` in `drums.ts`; `OFFERED_KIT`, which `soundsOffered()` steps through): Kicks (Kick,
   Sub, Sub click, Round), Snares (Snare, Crack, Clap, Rim, Pang), Percussion (Tom, Conga, Wood, Shaker),
-  Cymbals (Hat, Open hat, Crash, China); a slot's ◂ ▸ steps through them in that order, then the
+  Cymbals (Hat, Open hat, Crash, China, Sizzle); a slot's ◂ ▸ steps through them in that order, then the
   kept sounds (a slot on Metal steps on from the first). Not in the dice's pools (a crash on every
   hat step would be loud), nor in any kit preset.
 - **Keep as drum** (the maintainer's call: only on Rhythm's side, not a button per slot): caps
@@ -272,6 +284,20 @@ sharpens the start of whatever the slot plays, a kit sound or a kept one.
   both engines (and the preview click) play it. Nothing is added, so a sound keeps its
   character; the output limiter catches what goes over. The audition's A of two: B laid a 40 ms
   burst of noise round 3 kHz on the hit's start, a click any sound could take.
+- **Snap evened** (item 79, the maintainer's note 5 after PR 196: with Snap on, the Snare came
+  out louder, and a song saved with it should come out a little quieter). Candidates on an
+  audition page (`scripts/audition-sounds-79/`): A, Snap as it was; B, **Matched**; C, a fixed
+  −3 dB; D, half the rise. The maintainer couldn't hear a difference between them in the songs
+  and asked for Claude's suggestion: **B, Matched**, measured to keep each hit exactly as loud
+  as with Snap off (within 0.1 LU on the Snare, the Crack and the Clap). How: with Snap on, the
+  hit's level is trimmed by its own amount, `snapTrimOf()` in `drums.ts`, √(E off / E on), the
+  hit's energy K-weighted (`kWeighted()`, BS.1770's two filters at the buffer's rate) with and
+  without Snap's curve, over what plays (`drumHitShape()`: its Tune and Decay). Worked out on
+  the hit's first play with each Tune and Decay and kept (`snapTrim()`, per buffer, at most 256
+  each, a dragged knob's values), in `playDrumHit()`, so both engines play it. About 4 dB off the
+  Snare, 3.5 the Crack, 1 the Clap; a long hit (a kick, a crash) hardly any. Its start is still
+  sharper, about 1.4× the Snare's peak; its body quieter. A song saved with Snap on plays its
+  snare a little quieter than it did, as agreed.
 - **Where**: in the screen's top-right corner, beside its reading; on the phone's narrow cards
   (`.compact`) in its bottom corner, under the reading, where a hit has faded; in the Simple view
   beside the screen (`_playView.scss`), as the Play view's caps are a finger's size and would
@@ -283,8 +309,9 @@ sharpens the start of whatever the slot plays, a kit sound or a kept one.
   Industrial, Synth-pop, Boss and Final boss (the slot recipe's `snap`, a chance; `DrumKitSlot`'s
   `snap`; docs/patterns.md, "Styles"). One undo step. Counted as
   `tool/snap` (see "Analytics"). Not MIDI-learnable (a toggle).
-- Tests: `src/audio/drums.test.ts` (its curve), `src/lib/machines/drums.test.ts` (saved, an
-  older project), `drumPresets.test.ts` (a kit sets it off); a browser test (the switch, saved,
-  undone, counted; an export of the Snare with it about three times as loud in its first
-  milliseconds and the same from 30 ms; a kit and an older project leaving it off; the Crack on
+- Tests: `src/audio/drums.test.ts` (its curve; the trim keeping a sharp and a long hit's
+  K-weighted energy, a deeper one for a shorter Decay), `src/lib/machines/drums.test.ts` (saved,
+  an older project), `drumPresets.test.ts` (a kit sets it off); a browser test (the switch, saved,
+  undone, counted; an export of the Snare with it louder in its first milliseconds, its body
+  quieter and its energy within 1 dB; a kit and an older project leaving it off; the Crack on
   the shelf, in a slot's list and the MIDI file).

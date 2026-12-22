@@ -184,8 +184,11 @@ describe('the MIDI file', () => {
 		// Each slot's own sound's note: a sub kick 35, a clap 39, a wood block 76
 		const m3 = readMidi(patternToMidi({ ...base, active: steps([]), drums: { rows, notes: [drumNote('kit:sub', 0), drumNote('kit:clap', 1), drumNote('kit:wood', 2), drumNote('kept:1', 3)] } }));
 		expect(m3.notes.filter((n) => n.channel === 9).map((n) => [n.on / T, n.note])).toEqual([[0, 35], [1, 42], [2, 76], [3, 42], [4, 39], [8, 35], [12, 39]]);
-		// The cymbals of item 29: a crash 49, a china 52, the Pang a splash 55
-		expect([drumNote('kit:crash', 3), drumNote('kit:china', 3), drumNote('kit:pang', 1)]).toEqual([49, 52, 55]);
+		// The cymbals of item 29: a crash 49, a china 52, the Pang a splash 55; item 79's Sizzle 57
+		expect([drumNote('kit:crash', 3), drumNote('kit:china', 3), drumNote('kit:pang', 1), drumNote('kit:sizzle', 3)]).toEqual([49, 52, 55, 57]);
+		// The song's crash (item 79): a marked bar's first step, CRASH_NOTE at 102, a 16th long
+		const mc = readMidi(patternToMidi({ ...base, active: steps([]), bars: 3, drums: { rows: [row([]), row([]), row([]), row([])], crash: [false, true, true] } }));
+		expect(mc.notes.filter((n) => n.channel === 9).map((n) => [n.on / T, n.off - n.on + 1, n.note, n.velocity])).toEqual([[16, T, 57, 102], [32, T, 57, 102]]);
 		// The chain: bar 2 plays the second set of rows
 		const m2 = readMidi(patternToMidi({ ...base, active: steps([]), bars: 2, drums: { rows, barRows: [[row([0]), row([]), row([]), row([])], [row([]), row([]), row([]), row([15])]] } }));
 		expect(m2.notes.filter((n) => n.channel === 9).map((n) => [n.on / T, n.note])).toEqual([[0, 36], [31, 42]]);
