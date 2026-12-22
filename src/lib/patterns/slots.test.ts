@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { driftOf, driftPulseOf, driftTrackFrom, setSlotPulse, bassOf, emptyBass, loadBassIntoLane, chainBarAt, chainBarSlots, chainCells, chainChopFrom, chainCrashFrom, chainFrom, chopSongBar, chopSongBars, crashSongBar, crashSongBars, emptyChainChop, emptyChainCrash, chainLength, chainText, comparableProject, cycleCell, cycleRepeat, emptyChain, emptyRepeats, nextChainPos, repeatsFrom, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainCell, rhythmOf, slotFromLane, slotHasSteps, slotIndexFrom, slotsFrom, setSlotWaves, SLOT_COUNT, drumRowsOf, drumsTrackFrom, emptyDrumRows, type RhythmTrack } from './slots';
+import { driftOf, driftPulseOf, driftTrackFrom, setSlotPulse, bassOf, emptyBass, loadBassIntoLane, chainBarAt, chainBarSlots, chainCells, chainChopFrom, chainCrashFrom, chainFrom, chopSongBar, chopSongBars, crashSongBar, crashSongBars, emptyChainChop, emptyChainCrash, chainLength, chainText, comparableProject, cycleCell, cycleRepeat, emptyChain, emptyRepeats, nextChainPos, jumpChainPos, repeatsFrom, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainCell, rhythmOf, slotFromLane, slotHasSteps, slotIndexFrom, slotsFrom, setSlotWaves, SLOT_COUNT, drumRowsOf, drumsTrackFrom, emptyDrumRows, type RhythmTrack } from './slots';
 import { applySnapshot, buildSnapshot } from '../project/snapshot';
 import { swapOwnSound } from '../project/ownSoundState';
 import { STEPS, asSaved, changeEverything, fresh } from '../project/testState';
@@ -193,6 +193,20 @@ describe('the chain', () => {
 		expect(chainText(chain, repeats)).toBe('A×4 B C×2');
 		// Sixteen cells ×8: 128 bars
 		expect(chainLength(Array(16).fill(0), Array(16).fill(8))).toBe(128);
+	});
+
+	it('a jump (item 80) takes the next bar to its cell\'s first bar, then the song goes on from there', () => {
+		const chain = [0, null, 1, 2, ...Array(12).fill(null)];
+		const repeats = [4, 8, 1, 2, ...Array(12).fill(1)];
+		// From the middle of A×4 to the second cell filled (C×2), not A's next repeat
+		expect(jumpChainPos(chain, repeats, { cell: 0, rep: 1 }, 3)).toEqual({ cell: 3, rep: 0 });
+		// Stopped (cell −1): Play starts there
+		expect(jumpChainPos(chain, repeats, { cell: -1, rep: 0 }, 2)).toEqual({ cell: 2, rep: 0 });
+		// To the cell playing: it starts again
+		expect(jumpChainPos(chain, repeats, { cell: 3, rep: 1 }, 3)).toEqual({ cell: 3, rep: 0 });
+		// None, or an empty cell (emptied since): the bar after, as always
+		expect(jumpChainPos(chain, repeats, { cell: 0, rep: 1 }, null)).toEqual({ cell: 0, rep: 2 });
+		expect(jumpChainPos(chain, repeats, { cell: 0, rep: 3 }, 1)).toEqual({ cell: 2, rep: 0 });
 	});
 
 	it('a repeat clicked steps ×1 → ×2 → ×4 → ×8, Shift+click the other way', () => {

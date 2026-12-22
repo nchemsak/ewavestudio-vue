@@ -13,13 +13,19 @@
      where the song is.
      Item 71 (way A of three mockups, the maintainer's 3: the headings sat at three heights, with a
      gap in the middle): three columns, BAR · TIME · KEY, the headings on one line, the values on
-     one line, and under the bar and the time the song's bars and length ("of 44", "of 1:28"). -->
+     one line, and under the bar and the time the song's bars and length ("of 44", "of 1:28").
+     Item 80 (look A of three mockups, the maintainer's note 4): a jump. The strip a little taller;
+     the part under the mouse (or focused: arrows move along, Enter or Space picks) lifts and shows
+     its letter, "Jump to A · bar 17" over it. A click asks for it: playing, the song goes there at
+     the next bar line; stopped, Play starts there. Until then it's ringed, "· next A" beside "of
+     56"; clicked again, the jump is taken back. -->
 <template>
-    <div class="sd" role="group" aria-label="Where the song is">
+    <div class="sd" :class="{ aim: aimed != null }" role="group" aria-label="Where the song is"
+        @pointermove="onMove" @pointerleave="hover = null" @click="onClick">
         <div class="sd-col sd-bar">
             <span class="sd-k">Bar</span>
             <b class="sd-v sd-bar-num">{{ barText }}</b>
-            <span class="sd-sub sd-of" :class="{ off: !songOn }" :aria-hidden="songOn ? undefined : 'true'">of {{ songOn ? songBars : 0 }}</span>
+            <span class="sd-sub sd-of" :class="{ off: !songOn }" :aria-hidden="songOn ? undefined : 'true'">of {{ songOn ? songBars : 0 }}<b v-if="nextPart" class="sd-next"> · next {{ letter(nextPart.slot) }}</b></span>
         </div>
         <div class="sd-col sd-time" :title="songOn ? `The song: ${songBars} bars at ${tempo} BPM` : undefined">
             <span class="sd-k">Time</span>
@@ -30,11 +36,17 @@
             <span class="sd-k">Key</span>
             <b class="sd-v sd-key" :class="{ long: keyText.length > 6 }">{{ keyText }}</b>
         </div>
-        <!-- The song's parts (item 70), each in its pattern's colour, the one playing lit -->
-        <div v-if="songOn" class="sd-strip" aria-hidden="true">
-            <i v-for="p in strip" :key="p.cell" :class="{ now: p.cell === chainCell }"
-                :style="[slotColour(p.slot), { left: `${p.from * 100}%`, width: `calc(${p.bars * 100}% - 2px)` }]"></i>
+        <!-- The song's parts (item 70), each in its pattern's colour, the one playing lit; each a
+             jump (item 80), one stop for Tab, the arrows along -->
+        <div v-if="songOn" ref="stripEl" class="sd-strip" role="toolbar" aria-label="Jump in the song" @keydown="onKey">
+            <button v-for="p in strip" :key="p.cell" type="button" class="sd-part"
+                :class="{ now: p.cell === chainCell, lift: p.cell === aimed, next: p.cell === next }"
+                :style="[slotColour(p.slot), { left: `${p.from * 100}%`, width: `calc(${p.bars * 100}% - 2px)` }]"
+                :tabindex="p.cell === tabCell ? 0 : -1" :aria-label="partLabel(p)" :aria-pressed="p.cell === next ? 'true' : 'false'"
+                @focus="onFocus($event, p.cell)" @blur="focused = null" @click.stop="emit('jump', p.cell)">{{ p.cell === aimed ? letter(p.slot) : '' }}</button>
             <b v-if="songBar >= 0" class="sd-head" :style="{ left: `${headAt * 100}%` }"></b>
+            <span v-if="aimedPart" class="sd-tip" aria-hidden="true"
+                :style="{ left: `clamp(52px, ${(aimedPart.from + aimedPart.bars / 2) * 100}%, calc(100% - 52px))` }">{{ tipText }}</span>
         </div>
     </div>
 </template>
@@ -42,8 +54,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { clockText, songSeconds as songLength } from '../lib/patterns/songClock';
-import { slotColour, type Chain } from '../lib/patterns/slots';
+import { SLOT_NAMES, slotColour, type Chain } from '../lib/patterns/slots';
 
+const emit = defineEmits<{ jump: [cell: number] }>();
 const props = defineProps<{
     playing: boolean;
     step: number;          // the step playing (−1 before the first)
@@ -57,6 +70,7 @@ const props = defineProps<{
     chain: Chain;          // the chain's cells (item 70: the strip)
     repeats: number[];     // and their repeats
     chainCell: number;     // the cell playing (−1: none)
+    next: number | null;   // the cell a jump goes to (item 80), or none
 }>();
 
 // "A min"; the root alone ("A") with no scale (the column's heading says Key)
@@ -86,11 +100,58 @@ const strip = computed(() => {
     return props.chain.flatMap((slot, cell) => {
         if (slot == null) return [];
         const n = props.repeats[cell] ?? 1;
-        const part = { cell, slot, from: at / total, bars: n / total };
+        const part = { cell, slot, from: at / total, bars: n / total, bar: at + 1 };
         at += n;
         return [part];
     });
 });
+// A jump (item 80): the part under the mouse (up to 10 px over the strip, and its foot), or the
+// one focused; the one asked for
+type Part = (typeof strip.value)[number];
+const stripEl = ref<HTMLElement | null>(null);
+const hover = ref<number | null>(null);
+const focused = ref<number | null>(null);
+const aimed = computed(() => hover.value ?? focused.value);
+const aimedPart = computed(() => strip.value.find((p) => p.cell === aimed.value) ?? null);
+const nextPart = computed(() => strip.value.find((p) => p.cell === props.next) ?? null);
+const letter = (slot: number) => SLOT_NAMES[slot] ?? '?';
+function partAt(e: MouseEvent): number | null {
+    const el = stripEl.value;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (e.clientY < r.top - 10 || e.clientY > r.bottom + 4 || e.clientX < r.left || e.clientX > r.right) return null;
+    const x = (e.clientX - r.left) / Math.max(1, r.width);
+    return strip.value.find((p) => x >= p.from && x < p.from + p.bars)?.cell ?? strip.value[strip.value.length - 1]?.cell ?? null;
+}
+// Focused from the keys only: a part clicked keeps the focus, but not its name once the mouse goes
+function onFocus(e: FocusEvent, cell: number) {
+    focused.value = (e.target as HTMLElement).matches(':focus-visible') ? cell : null;
+}
+function onMove(e: PointerEvent) { hover.value = songOn.value ? partAt(e) : null; }
+function onClick(e: MouseEvent) {
+    const cell = songOn.value ? partAt(e) : null;
+    if (cell != null) emit('jump', cell);
+}
+// One stop for Tab: the part asked for, else the one playing, else the first
+const tabCell = computed(() => (nextPart.value ?? strip.value.find((p) => p.cell === props.chainCell) ?? strip.value[0])?.cell ?? -1);
+function onKey(e: KeyboardEvent) {
+    const all = [...(stripEl.value?.querySelectorAll<HTMLElement>('.sd-part') ?? [])];
+    const i = all.indexOf(e.target as HTMLElement);
+    if (i < 0) return;
+    const to = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? strip.value.length - 1 : null;
+    if (to == null) return;
+    e.preventDefault();
+    const n = Math.max(0, Math.min(strip.value.length - 1, to));
+    all[n]?.focus();
+}
+const partLabel = (p: Part) => `${letter(p.slot)}, bar ${p.bar}${p.cell === props.chainCell ? ', playing' : ''}`;
+const tipText = computed(() => {
+    const p = aimedPart.value;
+    if (!p) return '';
+    if (p.cell === props.next) return 'Take the jump back';
+    return `${props.playing ? 'Jump to' : 'Start at'} ${letter(p.slot)} · bar ${p.bar}`;
+});
+
 // Where the song is: the bar playing and the step into it
 const headAt = computed(() => Math.min(1, (Math.max(0, props.songBar) + Math.max(0, props.step) / Math.max(1, props.steps)) / Math.max(1, props.songBars)));
 
@@ -199,30 +260,86 @@ const clock = clockText;
     left: 14px;
     right: 14px;
     bottom: 4px;
-    height: 4px;
+    height: 6px;
 }
 
-.sd-strip i {
+/* A jump (item 80): over the strip, a pointer; the part aimed at lifts, its letter on it */
+.sd.aim {
+    cursor: pointer;
+}
+
+.sd-part {
     position: absolute;
     top: 0;
     bottom: 0;
     min-width: 1px;
+    padding: 0;
+    border: 0;
     border-radius: 1px;
     background: color-mix(in oklab, var(--slot), #0c1118 55%);
+    color: #0c1118;
+    font: 700 10px/1 Cousine, ui-monospace, monospace;
+    cursor: pointer;
 }
 
-.sd-strip i.now {
+.sd-part.now {
     background: var(--slot);
     box-shadow: 0 0 6px var(--slot);
 }
 
+.sd-part.lift {
+    z-index: 2;
+    top: -10px;
+    bottom: -2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 3px;
+    background: var(--slot);
+}
+
+/* The part a jump goes to: ringed */
+.sd-part.next {
+    z-index: 1;
+    box-shadow: 0 0 0 2px #fff;
+}
+
+.sd-part:focus-visible {
+    outline: none;
+}
+
+.sd-strip:focus-within .sd-part:focus-visible {
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px #4a90ff;
+}
+
+.sd-next {
+    color: #fff;
+    font-weight: 700;
+}
+
+.sd-tip {
+    position: absolute;
+    z-index: 3;
+    bottom: 20px;
+    transform: translateX(-50%);
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: #e8f0ff;
+    color: #0c1118;
+    font: 700 10px/1.3 Cousine, ui-monospace, monospace;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
 .sd-head {
     position: absolute;
-    top: -3px;
+    z-index: 2;
+    top: -2px;
     width: 2px;
     height: 10px;
     margin-left: -1px;
     border-radius: 1px;
     background: #fff;
+    pointer-events: none;
 }
 </style>

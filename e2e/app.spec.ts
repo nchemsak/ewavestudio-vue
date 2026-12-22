@@ -7983,11 +7983,11 @@ test('item 70: six patterns, a colour each; a rolled song can open with an intro
 	await page.mouse.move(0, 0);
 
 	// The display: the song as a strip of its cells, each in its pattern's colour, the one playing lit
-	const strip = page.locator('.sd-strip i');
+	const strip = page.locator('.sd-strip .sd-part');
 	await expect(strip).toHaveCount(data.patterns.chain.filter((c: number | null) => c != null).length);
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	await expect(strip.first()).toHaveClass(/now/);
-	await expect(page.locator('.sd-strip i.now')).toHaveCount(1);
+	await expect(page.locator('.sd-strip .sd-part.now')).toHaveCount(1);
 	await expect(page.locator('.sd-head')).toBeVisible();
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 	// In the export (the MIDI file): Bass and the drums from bar 1; the Synth from bar 5, with F;
@@ -11193,6 +11193,73 @@ test.describe('The Play view', () => {
 		await toFullView(page);
 		await expect(chainCell(page, 1)).toHaveAccessibleName('Chain cell 1: pattern B');
 		await expect(chainCell(page, 2)).toHaveAccessibleName('Chain cell 2: pattern B');
+	});
+
+	// Item 80 (look A of three mockups each, the maintainer's notes 1 and 4): each card's level as
+	// Stairs, a finger's height (a tap sets a stair, a drag slides along, the keys a stair at a
+	// time); in the Song sheet a ▶ on each cell, a jump there at the next bar line
+	test('item 80: each card\'s level is ten Stairs; the Song sheet\'s ▶ on a cell jumps there at the next bar line', async ({ page }) => {
+		const card = page.locator('.pv-mcard[data-machine="bass"]');
+		const stairs = card.locator('.pv-stairs');
+		const level = card.getByRole('slider', { name: 'Bass level', exact: true });
+		const box = (await stairs.boundingBox())!;
+		expect(box.height).toBeGreaterThanOrEqual(44);
+		await expect(stairs.locator('i')).toHaveCount(10);
+		// The third stair tapped: 30 %, three lit
+		await page.touchscreen.tap(box.x + box.width * 0.25, box.y + box.height / 2);
+		await expect(level).toHaveValue('0.3');
+		await expect(stairs.locator('i.lit')).toHaveCount(3);
+		await expect(level).toHaveAttribute('aria-valuetext', '30%');
+		// A drag along to the eighth
+		await page.mouse.move(box.x + 4, box.y + box.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(box.x + box.width * 0.75, box.y + box.height / 2, { steps: 6 });
+		await page.mouse.up();
+		await expect(level).toHaveValue('0.8');
+		// The keys: a stair down; Home, silence; End, all ten
+		await level.focus();
+		await page.keyboard.press('ArrowLeft');
+		await expect(level).toHaveValue('0.7');
+		await page.keyboard.press('Home');
+		await expect(stairs.locator('i.lit')).toHaveCount(0);
+		await page.keyboard.press('End');
+		await expect(level).toHaveValue('1');
+		await expect(stairs.locator('i.lit')).toHaveCount(10);
+		// Muted, they grey out
+		const led = card.getByRole('switch', { name: 'Bass on', exact: true });
+		await led.click();
+		expect(Number(await stairs.locator('.pv-stair-row').evaluate((e) => getComputedStyle(e).opacity))).toBeLessThan(0.6);
+		await led.click();
+		expect(await noScroll(page)).toBe(true);
+
+		// The Song sheet while the song plays: a ▶ on each filled cell, a finger's size
+		await page.getByRole('button', { name: /^Roll a song/ }).first().click();
+		await page.getByRole('button', { name: 'Play', exact: true }).click();
+		await page.locator('.pv-transport .pv-cells').click();
+		const sheet = page.getByRole('dialog', { name: 'Build the song' });
+		const go = sheet.getByRole('button', { name: /^Play from cell / });
+		const cells = sheet.locator('.pv-ss-cell');
+		expect(await go.count()).toBe(await sheet.locator('.pv-ss-cell.filled').count());
+		const gb = (await go.first().boundingBox())!;
+		expect(Math.min(gb.width, gb.height)).toBeGreaterThanOrEqual(44);
+		await expect(sheet.locator('.pv-ss-how')).toContainText('▶ goes there at the next bar.');
+		// Its fourth: marked next, then playing at the next bar line
+		const target = go.nth(3);
+		const at = Number((await target.getAttribute('aria-label'))!.match(/cell (\d+)/)![1]) - 1;
+		await target.click();
+		await expect(target).toHaveAttribute('aria-pressed', 'true');
+		await expect(cells.nth(at)).toHaveClass(/next/);
+		await expect(cells.nth(at)).toContainText('next');
+		await expect(cells.nth(at)).toHaveClass(/now/, { timeout: 8000 });
+		await expect(cells.nth(at)).not.toHaveClass(/next/);
+		await expect(target).toHaveAttribute('aria-pressed', 'false');
+		// Its ▶ took nothing from the cell: still the same pattern
+		await expect(cells.nth(at)).toHaveClass(/filled/);
+		// Song off: no ▶
+		await sheet.getByRole('switch', { name: 'Song', exact: true }).click();
+		await expect(go).toHaveCount(0);
+		await page.keyboard.press('Escape');
+		await page.getByRole('button', { name: 'Stop', exact: true }).click();
 	});
 });
 
@@ -14691,6 +14758,74 @@ test('item 78: the Simple view\'s ☰ menu stars, filters and finds its saves, e
 	await expect(menu).toBeHidden();
 	await page.getByRole('button', { name: 'Menu', exact: true }).click();
 	await expect(menu.getByRole('textbox', { name: 'Project name' })).toHaveValue('Song 05');
+});
+
+// Item 80 (look A of three mockups, the maintainer's note 4): a jump from the display's strip. The
+// part under the mouse lifts, named; a click asks for it: stopped, Play starts there; playing, the
+// song goes there at the next bar line; clicked again, taken back. The keys: one Tab stop, the
+// arrows along, Enter
+test('item 80: a part of the display\'s strip clicked: stopped, Play starts there; playing, the song goes there at the next bar line; again, taken back; by the keys too', async ({ page }) => {
+	await page.addInitScript(() => { let s = 8080; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; });
+	await page.goto('./');
+	await page.locator('.ds-rail').getByRole('button', { name: 'Roll a song', exact: true }).click();
+	const display = page.getByRole('group', { name: 'Where the song is' });
+	const parts = display.getByRole('toolbar', { name: 'Jump in the song' }).getByRole('button');
+	const n = await parts.count();
+	expect(n).toBeGreaterThan(4);
+	const barOf = async (i: number) => Number((await parts.nth(i).getAttribute('aria-label'))!.match(/bar (\d+)/)![1]);
+	const barNum = display.locator('.sd-bar-num');
+	// The mouse over a part: it lifts, its letter on it, and what a click does over it
+	await parts.nth(3).hover();
+	await expect(parts.nth(3)).toHaveClass(/lift/);
+	await expect(parts.nth(3)).toHaveText(/^[A-F]$/);
+	await expect(display.locator('.sd-tip')).toHaveText(new RegExp(`^Start at [A-F] · bar ${await barOf(3)}$`));
+	// Stopped: marked next ("· next A" beside "of 56"); Play starts there
+	await parts.nth(3).click();
+	await expect(parts.nth(3)).toHaveAttribute('aria-pressed', 'true');
+	await expect(parts.nth(3)).toHaveClass(/next/);
+	await expect(display.locator('.sd-of')).toContainText('· next');
+	expect(await page.evaluate(() => (window as any).__counted)).toContain('song/jump');
+	await page.mouse.move(0, 0);
+	await expect(display.locator('.sd-tip')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect(barNum).toHaveText(new RegExp(`^${await barOf(3)}\\.`));
+	await expect(parts.nth(3)).toHaveClass(/now/);
+	await expect(parts.nth(3)).toHaveAttribute('aria-pressed', 'false');
+	// Playing: "Jump to"; at the next bar line, the song goes there and on from it
+	await parts.nth(1).hover();
+	await expect(display.locator('.sd-tip')).toHaveText(new RegExp(`^Jump to [A-F] · bar ${await barOf(1)}$`));
+	await parts.nth(1).click();
+	await expect(parts.nth(1)).toHaveAttribute('aria-pressed', 'true');
+	await expect(parts.nth(1)).toHaveClass(/now/, { timeout: 8000 });
+	await expect(barNum).toHaveText(new RegExp(`^${await barOf(1)}\\.`));
+	await expect(parts.nth(1)).toHaveAttribute('aria-pressed', 'false');
+	await expect(display.locator('.sd-of')).not.toContainText('next');
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	// Clicked again: taken back
+	await parts.nth(n - 1).click();
+	await expect(display.locator('.sd-tip')).toHaveText('Take the jump back');
+	await parts.nth(n - 1).click();
+	await expect(parts.nth(n - 1)).toHaveAttribute('aria-pressed', 'false');
+	await expect(display.locator('.sd-of')).not.toContainText('next');
+	await page.mouse.move(0, 0);
+	// By the keys: one stop for Tab (the first part, stopped), the arrows along, Enter picks
+	expect(await parts.evaluateAll((els) => els.filter((e) => e.getAttribute('tabindex') === '0').length)).toBe(1);
+	await parts.first().focus();
+	await page.keyboard.press('ArrowRight');
+	await page.keyboard.press('ArrowRight');
+	await expect(parts.nth(2)).toBeFocused();
+	await expect(display.locator('.sd-tip')).toHaveText(new RegExp(`^Start at [A-F] · bar ${await barOf(2)}$`));
+	await page.keyboard.press('Enter');
+	await expect(parts.nth(2)).toHaveAttribute('aria-pressed', 'true');
+	await page.keyboard.press('End');
+	await expect(parts.nth(n - 1)).toBeFocused();
+	// Chain off: no strip, and the jump asked for is gone with it
+	const chainKey = page.locator('.mr-chain').getByRole('switch', { name: 'Chain' });
+	await chainKey.click();
+	await expect(parts).toHaveCount(0);
+	await chainKey.click();
+	await expect(parts).toHaveCount(n);
+	expect(await parts.evaluateAll((els) => els.filter((e) => e.getAttribute('aria-pressed') === 'true').length)).toBe(0);
 });
 
 test('item 72: no strip over Sound, the beats framed, Drums sideways in two lines of eight, each page ringed in its machine\'s colour', async ({ page }) => {

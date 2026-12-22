@@ -147,6 +147,16 @@ files.
   - **The machines** (`.pv-rack`, a radio group "Machine"): four cards, each **its picture over
     its name** (item 60; a tap shows the machine on the pads), its LED ("Synth on", mutes it, as
     the rail's) and a Level slider ("Bass level", the rail's Level) side by side along the bottom.
+    **The Level is Stairs** since item 80 (look A of three mockups, the maintainer's note 1, "a
+    fader for children"; B was a big fader with a grip cap, C a speaker whose waves light up,
+    Claude had recommended B): **ten bars rising**, 44 px tall (the slider was 32), lit in the
+    instrument's colour up to the level (`--mc`; in Sunrise, where the card is that colour
+    already, a deeper shade of it, `--mc-deep` in `_sunrise.scss`), greyed while muted. **A tap
+    on a stair sets its level** (the third, 30 %), **a drag slides along them** (left of the
+    first: silence), on an iPad too (pointer events on the stairs, captured). The slider is
+    still there under them, unseen and untouchable, for the keys (the arrows a stair up or
+    down, Home and End) and screen readers ("30%"); the card keeps its size. MIDI learn stays
+    the rail's Level's, the same setting.
     The one shown is lit in the LEDs' colour (in Sunrise its colour, in the ink's frame). One undo
     step each, as the rail's. Until item 60 the card was its name over its 16 steps in its notes'
     colours, the LED beside them.
@@ -242,6 +252,16 @@ files.
     change is one undo step. ✕, Esc or a tap outside closes it. Counted as `song/sheet`. Like
     the Full view's chain, the cells' Chop marks stay the Full view's. Phone mode has none: Roll
     a song makes its songs (docs/phone.md, "Songs on a phone").
+  - **A jump** (item 80, look A of three mockups, the maintainer's note 4): with Song on, **a
+    round ▶ in each filled cell's corner**, 44 px ("Play from cell 6, C"; beside the cell on the
+    grid, not in it: a button can't hold one). A tap asks for that cell, as the Full view's
+    strip does (docs/patterns.md, "The transport's display"): playing, the song goes there at
+    the next bar line; stopped, Play starts there. Until then the cell is ringed (dashed, in the
+    LEDs' colour; Sunrise's ink), "next" in its corner, its ▶ lit; tapped again, taken back. A
+    tap on the cell itself still paints, as before. The line under the cells adds "▶ goes there
+    at the next bar." (stopped: "▶ is where Play starts."). B, a Build | Jump switch, and C, the
+    song as one strip over the cells, were the other two; Claude recommended A too (no modes;
+    C's short parts narrower than a finger).
 - **Upright** (`orientation: portrait`): "top" / "rack" / "pages" / "foot". The tabs in a row of
   their own; the machines in a row of four, 136 px tall for their pictures (98 before item 60);
   the pads over the column (the strip and the steppers on the left; the knobs in a row of four,
@@ -263,7 +283,8 @@ files.
   Drift's plates played when toggled already. Undo and Redo are always in the top bar; icons
   carry their words only where there's room.
 - Test: `item 62: the Song key, and the Song sheet builds a song with a brush` (in "The Play
-  view").
+  view"); `item 80: each card's level is ten Stairs; the Song sheet's ▶ on a cell jumps there at
+  the next bar line` (a tap, a drag, the keys, muted; the ▶'s size, next, then playing).
 - **Sizes**: checked at 1180 × 820 (an iPad Air sideways), 1133 × 744 (an iPad mini),
   820 × 1180, 1366 × 1024 (an iPad Pro), 1024 × 768, 768 × 1024, 960 × 600 and 600 × 960 (small
   Android tablets), and the computer's Simple at 1600 × 1000, 1280 × 800 and 1024 × 768: no
