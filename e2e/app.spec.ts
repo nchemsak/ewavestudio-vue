@@ -14572,13 +14572,15 @@ test('item 78: a ☆ on each save in File → Open, starred ones first, a Starre
 		await page.getByRole('button', { name: 'Open ▸' }).hover();
 		await expect(list).toBeVisible();
 	};
+	// The list is read again from storage each time it opens (refreshList()), so its names are
+	// polled: read at once, they can be the list from before
 	const names = async () => (await list.locator('.pc-title').allInnerTexts()).map((t) => t.trim());
 	const star = (name: string) => list.getByRole('button', { name: `Star ${name}`, exact: true });
 	const find = list.getByRole('searchbox', { name: 'Find a save' });
 	const starred = list.getByRole('button', { name: '★ Starred' });
 
 	await openList();
-	expect(await names()).toEqual(songs(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12));
+	await expect.poll(names).toEqual(songs(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12));
 	// 12 saves: a search box (from 10); nothing starred: no Starred filter
 	await expect(find).toBeVisible();
 	await expect(starred).toHaveCount(0);
@@ -14587,11 +14589,11 @@ test('item 78: a ☆ on each save in File → Open, starred ones first, a Starre
 	await star('Song 07').click();
 	await expect(star('Song 07')).toHaveAttribute('aria-pressed', 'true');
 	await expect(star('Song 07')).toHaveText('★');
-	expect((await names())[6]).toBe('Song 07');
+	await expect.poll(async () => (await names())[6]).toBe('Song 07');
 	await star('Song 10').click();
 	await expect(starred).toBeVisible();
 	await openList();
-	expect(await names()).toEqual(songs(7, 10, 1, 2, 3, 4, 5, 6, 8, 9, 11, 12));
+	await expect.poll(names).toEqual(songs(7, 10, 1, 2, 3, 4, 5, 6, 8, 9, 11, 12));
 	// Kept with the save, its date as it was (a star isn't a change)
 	const meta = await savedMeta(page, 'many-7');
 	expect(meta.starred).toBe(true);
@@ -14600,13 +14602,13 @@ test('item 78: a ☆ on each save in File → Open, starred ones first, a Starre
 	// Starred: only those
 	await starred.click();
 	await expect(starred).toHaveAttribute('aria-pressed', 'true');
-	expect(await names()).toEqual(songs(7, 10));
+	await expect.poll(names).toEqual(songs(7, 10));
 	await starred.click();
-	expect(await names()).toHaveLength(12);
+	await expect.poll(names).toHaveLength(12);
 
 	// The search box: every word typed, any case; a space typed there doesn't start Play
 	await find.pressSequentially('SONG 1');
-	expect(await names()).toEqual(songs(10, 1, 11, 12));
+	await expect.poll(names).toEqual(songs(10, 1, 11, 12));
 	await expect(page.getByRole('button', { name: 'Stop', exact: true })).toHaveCount(0);
 	await expect(list).toBeVisible(); // the mouse away, still open while typing
 	await find.fill('no such song');
@@ -14628,7 +14630,7 @@ test('item 78: a ☆ on each save in File → Open, starred ones first, a Starre
 	await page.keyboard.press('Control+s');
 	await expect(page.locator('.pc-primary')).toHaveText('Saved');
 	await openList();
-	expect((await names()).slice(0, 3)).toEqual(songs(12, 7, 10));
+	await expect.poll(async () => (await names()).slice(0, 3)).toEqual(songs(12, 7, 10));
 	expect((await savedMeta(page, 'many-12')).starred).toBe(true);
 
 	// Unstarred, the save loses it; with the Starred filter on, the filter stays to be turned off
@@ -14637,7 +14639,7 @@ test('item 78: a ☆ on each save in File → Open, starred ones first, a Starre
 	await expect(list.locator('.pc-row')).toHaveCount(0);
 	await expect(list.locator('.pc-empty')).toHaveText('No starred saves yet: ☆ stars one.');
 	await starred.click();
-	expect(await names()).toHaveLength(12);
+	await expect.poll(names).toHaveLength(12);
 	expect('starred' in (await savedMeta(page, 'many-7'))).toBe(false);
 });
 
@@ -14650,13 +14652,14 @@ test('item 78: the Simple view\'s ☰ menu stars, filters and finds its saves, e
 		await page.getByRole('button', { name: 'Menu', exact: true }).click();
 		await expect(menu).toBeVisible();
 	};
+	// Polled, as in the test before: the list is read again from storage each time the menu opens
 	const names = async () => (await menu.locator('.pc-pm-pname span').allInnerTexts()).map((t) => t.trim());
 	const star = (name: string) => menu.getByRole('button', { name: `Star ${name}`, exact: true });
 	const find = menu.getByRole('searchbox', { name: 'Find a save' });
 	const starred = menu.getByRole('button', { name: '★ Starred' });
 
 	await open();
-	expect(await names()).toEqual(songs(3, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12));
+	await expect.poll(names).toEqual(songs(3, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12));
 	await expect(star('Song 03')).toHaveText('★');
 	// A finger's size: the ☆, the search box and the filter at least 44 px
 	for (const el of [star('Song 05'), find, starred]) {
@@ -14671,18 +14674,18 @@ test('item 78: the Simple view\'s ☰ menu stars, filters and finds its saves, e
 	expect(bar.height).toBeLessThan(60);
 
 	await star('Song 05').click();
-	expect((await names())[4]).toBe('Song 05'); // in its place until the menu opens again
+	await expect.poll(async () => (await names())[4]).toBe('Song 05'); // in its place until the menu opens again
 	await starred.click();
-	expect(await names()).toEqual(songs(3, 5));
+	await expect.poll(names).toEqual(songs(3, 5));
 	await find.fill('song 5');
-	expect(await names()).toEqual(songs(5));
+	await expect.poll(names).toEqual(songs(5));
 	await find.fill('nothing');
 	await expect(menu.locator('.pc-pm-empty')).toHaveText('No starred saves match “nothing”.');
 	// Closed and opened again: nothing typed, no filter, the starred first
 	await menu.getByRole('button', { name: 'Close menu' }).click();
 	await open();
 	await expect(find).toHaveValue('');
-	expect(await names()).toEqual(songs(3, 5, 1, 2, 4, 6, 7, 8, 9, 10, 11, 12));
+	await expect.poll(names).toEqual(songs(3, 5, 1, 2, 4, 6, 7, 8, 9, 10, 11, 12));
 	// A tap on a name opens it
 	await menu.getByRole('button', { name: /^Open Song 05,/ }).click();
 	await expect(menu).toBeHidden();
