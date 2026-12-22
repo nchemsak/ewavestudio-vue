@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parse } from 'vue/compiler-sfc';
+import { compileStyle, parse } from 'vue/compiler-sfc';
 
 // Every attribute a template writes must have a name WebKit takes. Vue sets each one with
 // setAttribute(), and WebKit (Safari, and every browser on an iPhone or iPad, Chrome included)
@@ -54,6 +54,33 @@ describe('templates', () => {
 			if (!ast) continue;
 			for (const { name, line } of attributeNames(ast.children as unknown as Node[])) {
 				if (!XML_NAME.test(name)) bad.push(`${file}:${line} ${JSON.stringify(name)}`);
+			}
+		}
+		expect(bad).toEqual([]);
+	});
+});
+
+// A scoped style that writes `:global(.theme-analog) .sd` gets `.theme-analog` alone from Vue:
+// whatever follows `:global()` is dropped, so the rule lands on <html>, which carries the theme's
+// class. Item 50's display and preset steppers did that (PR 167 to item 77): Analog's page was
+// painted the display's flat brown below the app, and the display and steppers kept Synthwave's
+// navy. Write `.theme-analog .sd` (docs/conventions.md, "Themes and colours").
+describe('scoped styles', () => {
+	it("Vue drops what follows :global() (so it's never written)", () => {
+		const css = compileStyle({ source: ':global(.theme-analog) .sd { color: red }', id: 'data-v-x', scoped: true, filename: 'x.vue' }).code;
+		expect(css.replace(/\s+/g, ' ').trim()).toBe('.theme-analog { color: red }');
+	});
+
+	it('never follow :global() with more of a selector', () => {
+		const bad: string[] = [];
+		for (const [file, text] of Object.entries(sources)) {
+			for (const style of parse(text, { filename: file }).descriptor.styles) {
+				if (!style.scoped) continue;
+				const css = style.content.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+				for (const m of css.matchAll(/:global\([^)]*\)\s*[^\s,{]/g)) {
+					const line = style.loc.start.line + css.slice(0, m.index).split('\n').length - 1;
+					bad.push(`${file}:${line} ${m[0]}`);
+				}
 			}
 		}
 		expect(bad).toEqual([]);

@@ -123,7 +123,7 @@ onBeforeUnmount(() => {
     min-width: 0;
 }
 
-:global(.theme-analog) .ps {
+.theme-analog .ps {
     --lcd-bg: #160f05;
     --lcd-ink: #ffcf8a;
 }

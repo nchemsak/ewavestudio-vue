@@ -74,6 +74,11 @@ Put off after PR 93 (the maintainer's call: back to them after some of the items
 ## Maybe
 
 Maybe (the maintainer's answer in the review, or earlier; ask before starting one):
+- **Albums** (the maintainer's 6 after PR 196, a brainstorm): three album slots, each about ten
+  saves dragged into an order. Put off to v3 in that review: an album is a new kind of thing
+  (what it does first: play its songs in a row? export them as a set?), drag and drop for a
+  finger and a mouse, and the break's numbers will show whether people save enough songs for it;
+  stars and a Starred filter (item 78) answer "too many saves" first.
 - **A bank of CC0 sounds** (after item 44; the brainstorm after PR 154): sounds by kind (vocal
   chops, nature, textures, percussion), picked by the maintainer on an audition page, shipped with
   the app and loaded on demand, a dice per kind: the random dice of the online-library idea
@@ -94,6 +99,9 @@ Maybe (the maintainer's answer in the review, or earlier; ask before starting on
   them, steering a style's roll. Asked again after PR 188, the maintainer's 23b, "moods later":
   a light version would bend only the scale, tempo, brightness and how busy a roll is, each
   style offering the moods that suit it, Horror dark, tense or sad, Beach happy or chill.)
+  Not a way to share a song (the maintainer's 8 after PR 196 asked): a seed remakes a roll only
+  while Roll a song's code stays as it is, and every round of tuning changes what a seed makes,
+  so a seed link would play another song after the next update. A share link carries the song.
 - **Smooth playback** (the maintainer's 18, after PR 188: an older iPad, 2019, an A10 chip,
   crackled and lagged): a switch, or the same on slow devices by itself, trading a little delay
   for steadier sound: `latencyHint: 'playback'` (a bigger audio buffer: pads and MIDI keys
@@ -243,6 +251,25 @@ bigger reverb: "sections that were suddenly disproportionately louder"); a rolle
 parts are none or light, an intro bold too. **Not per pattern**: Chop, MASTER, the tempo, the
 key, Mute and Solo, and the instruments' sounds (turned down, item 45). On the phone, only the
 FX page's SONG | JUST B (the rail's tag and the keys' dots aren't there).
+
+Decided in the review after PR 196 (the maintainer's ten notes, "quick notes I make while
+playing"; Claude's review page "Ephemeral Wave: your notes after PR 196", each checked on the
+built app, 22 December 2026; the maintainer: "yes" to the four items, their order and the drop
+as Claude read it; the rest as Claude recommended). **No short link from a server** (8): a link
+of about 40 characters means a server keeping every shared song (strangers' songs on the web
+host, spam, something to look after through the break), and the app has no backend; the link
+loses what a new project already has instead (item 78, about 27 % shorter: a rolled song's
+3,288 characters on average to about 2,400; packing the steps saves little more, deflate already
+squeezes the repetition, so about 2,000 is the floor). **A seed isn't a share link** (8, "Word
+seed" above). **Stars before albums** (6: albums a Maybe). **Snap evened in Snap itself** (5,
+not a lower Level in rolled songs): so a Snap switched on by hand is even too, and Level keeps
+meaning the slot's level (measured: the Snare 4.3 LU louder with it, the Crack 3.6, the Clap 1.1).
+**Chop's gentler cut beside Scatter**, not Scatter changed (3): songs that use it keep their
+sound, and saved names never change. **The drop in Roll a song** (7), not a separate fill tool:
+a thin low end, then on beat 1 a long 808 note sliding down under a ringing sizzle or china, the
+beat half-time. **Jumps in the song at the bar line** (4), from the Full view's display strip
+(the chain's cells keep their clicks), not mid-bar and not a timeline; none on the phone (item
+62).
 
 ## On hold
 

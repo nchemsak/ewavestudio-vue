@@ -4898,6 +4898,41 @@ test('PR 79: the pedals and the screen\'s keys follow the theme, the pedals\' na
 	expect(Math.max(...stops)).toBeLessThan(48);
 });
 
+test('item 77: the page below the app keeps its theme\'s gradient; Analog\'s display and preset steppers are amber', async ({ page }) => {
+	// A window taller than the app: <html> has no colour of its own in any theme, so the body's
+	// gradient fills the page. Item 50's `:global(.theme-analog) .sd` gave <html> the display's
+	// flat brown in Analog, and the display and steppers stayed navy
+	await page.setViewportSize({ width: 1600, height: 1900 });
+	const look = () => page.evaluate(() => ({
+		html: getComputedStyle(document.documentElement).backgroundColor,
+		htmlImage: getComputedStyle(document.documentElement).backgroundImage,
+		body: getComputedStyle(document.body).backgroundImage,
+		display: getComputedStyle(document.querySelector('.sd')!).backgroundColor,
+		stepper: getComputedStyle(document.querySelector('.ps-name')!).backgroundColor,
+	}));
+	for (const theme of ['synthwave', 'dark', 'analog']) {
+		await page.evaluate((t) => localStorage.setItem('ewave-studio2:ui-theme', t), theme);
+		await page.reload();
+		await expect(page.locator('html')).toHaveClass(new RegExp(`theme-${theme}`));
+		const l = await look();
+		expect(l.html, theme).toBe('rgba(0, 0, 0, 0)');
+		expect(l.htmlImage, theme).toBe('none');
+		expect(l.body, theme).toContain('gradient');
+		if (theme === 'analog') {
+			expect(l.display).toBe('rgb(22, 15, 5)');
+			expect(l.stepper).toBe('rgb(22, 15, 5)');
+		} else {
+			expect(l.display, theme).toBe('rgb(12, 17, 24)');
+			expect(l.stepper, theme).toBe('rgb(12, 17, 24)');
+		}
+	}
+	// The Simple view's Sunrise too
+	await page.evaluate(() => { localStorage.setItem('ewave-studio2:view', 'simple'); localStorage.setItem('ewave-studio2:ui-theme-simple', 'sunrise'); });
+	await page.reload();
+	await expect(page.locator('html')).toHaveClass(/theme-sunrise/);
+	expect((await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor))).toBe('rgba(0, 0, 0, 0)');
+});
+
 test('PR 89: the themes; a browser that had Sand, Slate or Light saved opens in Synthwave', async ({ page }) => {
 	await openSettings(page);
 	const themes = page.getByRole('group', { name: 'Theme' }).getByRole('button');
@@ -8858,6 +8893,18 @@ test.describe('Phone mode', () => {
 		await expect(note).toBeVisible();
 		expect(await note.evaluate((el) => (el as HTMLElement).innerText.trim())).toBe('· D at the next bar');
 		await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	});
+
+	test('item 77: the Key page\'s Scale list shows its eight scales with no scroll bars', async ({ page }) => {
+		// It was 96 px tall with a scroll, a pixel short of them
+		await page.getByRole('tab', { name: 'Key' }).click();
+		await page.getByRole('button', { name: /^Scale:/ }).click();
+		const list = page.getByRole('listbox', { name: 'Scale' });
+		await expect(list.getByRole('option')).toHaveCount(8);
+		expect(await list.evaluate((el) => el.scrollHeight <= el.clientHeight && getComputedStyle(el).overflowY === 'visible')).toBe(true);
+		const box = (await list.boundingBox())!;
+		expect(box.y).toBeGreaterThanOrEqual(0);
+		expect(box.y + box.height).toBeLessThanOrEqual(390);
 	});
 
 	test('PR 73: tiny pads in the top bar, Swing and Humanize on Pads, the LFO and Noise cards on Mod', async ({ page }) => {
@@ -14253,15 +14300,87 @@ test('item 72: the ☰ menu a home screen of coloured icons, its ✕ where the �
 	const tile = (await menu.getByRole('button', { name: 'New', exact: true }).boundingBox())!;
 	const icon = (await icons.first().boundingBox())!;
 	expect(icon.y).toBeLessThan(tile.y + tile.height / 2);
-	// Wider than that, at most 1100 px wide, in the middle, its ✕ at its left
+	// Wider than that, the icons and the saves at most 1100 px wide, in the middle (since item 77
+	// the head is the top bar's, its ✕ exactly where the ☰ is: the next test)
 	await page.setViewportSize({ width: 1366, height: 1024 });
-	const box = (await menu.locator('.pc-pm').boundingBox())!;
+	const box = (await menu.locator('.pc-pm-body').boundingBox())!;
 	expect(box.width).toBeLessThanOrEqual(1100);
 	expect(Math.abs(box.x + box.width / 2 - 683)).toBeLessThan(2);
-	expect(Math.abs((await menu.getByRole('button', { name: 'Close menu' }).boundingBox())!.x - box.x)).toBeLessThan(2);
 	// Its ✕ closes it
 	await menu.getByRole('button', { name: 'Close menu' }).click();
 	await expect(menu).toBeHidden();
+});
+
+test('item 77: the ☰ menu is the app\'s frame, its ✕ exactly where the ☰ is; 40 saves scroll in it', async ({ page }) => {
+	// 40 saves, Song 01 the newest, Song 40 the oldest (the list's last)
+	await page.evaluate(() => new Promise<void>((resolve, reject) => {
+		const req = indexedDB.open('ewave-studio2-db');
+		req.onsuccess = () => {
+			const tx = req.result.transaction('projects', 'readwrite');
+			for (let i = 1; i <= 40; i++) {
+				const name = `Song ${String(i).padStart(2, '0')}`;
+				tx.objectStore('projects').put({ version: 2, projectId: `many-${i}`, meta: { name, createdAt: 1, updatedAt: Date.now() - i * 60000 }, data: {} });
+			}
+			tx.oncomplete = () => resolve();
+			tx.onerror = () => reject(tx.error);
+		};
+		req.onerror = () => reject(req.error);
+	}));
+	await toSimpleView(page);
+	const menu = page.getByRole('dialog', { name: 'Menu' });
+	// Sideways and upright, a short screen, and past the frame's size cap (1440 × 960)
+	for (const [w, h] of [[1024, 768], [1180, 820], [1366, 1024], [1600, 1000], [960, 600], [820, 1180]]) {
+		await page.setViewportSize({ width: w, height: h });
+		const at = `${w} × ${h}`;
+		const burger = (await page.getByRole('button', { name: 'Menu', exact: true }).boundingBox())!;
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
+		await expect(menu.getByRole('button', { name: 'Song 40', exact: false }).first()).toBeAttached();
+		// The ✕ on the ☰ (it was 16 to 250 px in, at the 1100 px column's left)
+		const x = (await menu.getByRole('button', { name: 'Close menu' }).boundingBox())!;
+		for (const k of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(x[k] - burger[k]), `${at}: the ✕'s ${k}`).toBeLessThan(1);
+		// The list ends on the screen and scrolls (it ran off the bottom in landscape, nothing to
+		// scroll); scrolled to its end, the oldest save is on the screen; the page itself doesn't scroll
+		const list = menu.locator('.pc-pm-list');
+		const l = await list.evaluate((el) => ({ bottom: el.getBoundingClientRect().bottom, scrolls: el.scrollHeight > el.clientHeight + 1 }));
+		expect(l.bottom, at).toBeLessThanOrEqual(h);
+		expect(l.scrolls, at).toBe(true);
+		await list.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+		const oldest = (await menu.locator('.pc-pm-pname', { hasText: 'Song 40' }).boundingBox())!;
+		expect(oldest.y, at).toBeGreaterThanOrEqual(0);
+		expect(oldest.y + oldest.height, at).toBeLessThanOrEqual(h);
+		expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), at).toBe(true);
+		// The ✕ closes it: a second tap where the ☰ was
+		await page.mouse.click(burger.x + burger.width / 2, burger.y + burger.height / 2);
+		await expect(menu, at).toBeHidden();
+	}
+});
+
+test('item 77: the Scale list shows its eight scales with no scroll bars, a finger\'s size in the Simple view', async ({ page }) => {
+	const list = page.getByRole('listbox', { name: 'Scale' });
+	const look = () => list.evaluate((el) => {
+		const item = el.querySelector('[role="option"]')!;
+		return { fits: el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth, font: parseFloat(getComputedStyle(item).fontSize), row: item.getBoundingClientRect().height };
+	});
+	// The Simple view: the page's type (it was 10.9 px in a box a pixel short), rows 40 px tall
+	await page.setViewportSize({ width: 1180, height: 820 });
+	await toSimpleView(page);
+	await page.getByRole('tab', { name: 'Key' }).click();
+	for (const [w, h] of [[1180, 820], [1024, 768], [820, 1180]]) {
+		await page.setViewportSize({ width: w, height: h });
+		await page.locator('.pv').getByRole('button', { name: /^Scale:/ }).click();
+		await expect(list.getByRole('option')).toHaveCount(8);
+		const l = await look();
+		expect(l.fits, `${w} × ${h}`).toBe(true);
+		expect(l.font).toBeGreaterThanOrEqual(13);
+		expect(l.row).toBeGreaterThanOrEqual(40);
+		const box = (await list.boundingBox())!;
+		expect(box.y).toBeGreaterThanOrEqual(0);
+		await list.getByRole('option', { name: 'Dorian' }).click();
+		await expect(list).toBeHidden();
+		await expect(page.locator('.pv').getByRole('button', { name: 'Scale: Dorian' })).toBeVisible();
+		await page.locator('.pv').getByRole('button', { name: /^Scale:/ }).click();
+		await list.getByRole('option', { name: 'Minor', exact: true }).click();
+	}
 });
 
 test('item 72: no strip over Sound, the beats framed, Drums sideways in two lines of eight, each page ringed in its machine\'s colour', async ({ page }) => {

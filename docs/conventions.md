@@ -188,7 +188,13 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     granted: Sunrise's are in `_sunrise.scss`, by part (Light had `.theme-light` rules for
     them before PR 89; see git history).
   - In a scoped `<style>`, write `.theme-analog .x` (Vue scopes the last part only, so the class
-    on `<html>` still matches); `:global(.theme-analog) .x` drops the `.x`.
+    on `<html>` still matches); `:global(.theme-analog) .x` drops the `.x`. Item 50's display
+    and preset steppers did (PR 167 to item 77, the maintainer's note 2 after PR 196): the rule
+    landed on `<html>`, so in a window taller than the app Analog's page was the display's flat
+    brown below it, and the display and steppers kept Synthwave's navy. A unit test now fails a
+    scoped style that follows `:global()` with more of a selector ("scoped styles" in
+    `src/templates.test.ts`), and a browser test checks `<html>` has no colour of its own in any
+    theme ("item 77: the page below the app keeps its theme's gradient…").
   - Browser tests check that those panels' captions and the pedals' names are readable in every theme, and
     that each button applies and remembers its theme, each view its own (item 66).
 

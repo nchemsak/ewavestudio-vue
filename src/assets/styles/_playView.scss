@@ -766,6 +766,26 @@
 .pv-page.pv-key .mm-oct {
     font-size: var(--fs-1);
 }
+// The lists (Scale; the arpeggio's Pattern and Tones): the page's type, rows a finger can take,
+// every choice showing (the maintainer's note 9 after PR 196: the Full view's compact list, its
+// type 10.9 px, in a box 96 px tall a pixel short of the eight scales, showed scroll bars)
+.pv-page.pv-key .melody-maker .mm-list {
+    gap: 2px 6px;
+    padding: 6px;
+    border-radius: var(--r-1);
+}
+.pv-page.pv-key .melody-maker .mm-list-item {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: calc(var(--r-1) - 4px);
+    font-size: var(--fs-3);
+}
+.pv-page.pv-key .melody-maker .mm-list-item.on::before {
+    margin-right: .35em;
+    font-size: .6em;
+}
 // Upright: the keyboard and its settings across the page, then the screen and Generate (side by
 // side, a narrow tablet's black keys were 22 px wide); the keyboard and the screen share the
 // height left, the keys still at most 320 px tall
@@ -1073,18 +1093,23 @@
 
 // ── The ☰ menu (item 72, way C of three mockups, the maintainer's 6a): its ✕ where the ☰ was,
 //    the name box and Save a finger high, the actions as round icons in colours of their own
-//    over their names (a home screen), the whole at most 1100 px wide in the middle of the screen.
-//    Phone mode's menu is as it was (ProjectControls' scoped styles). ──
+//    over their names (a home screen) at most 1100 px wide in the middle of the screen.
+//    Phone mode's menu is as it was (ProjectControls' scoped styles).
+//    Since item 77 (the maintainer's note 10 after PR 196) the menu is the app's frame: its
+//    padding the frame's (.pv's, the size cap's too), its head the top bar's height, so the ✕ is
+//    exactly where the ☰ was at every size (it was 16 to 250 px in, the head inside the 1100 px
+//    column). And the body shrinks to the screen, its list scrolling: it was as tall as its
+//    content, so in landscape 40 saves ran off the bottom with nothing to scroll. ──
 .pl-menu {
     padding: var(--sp-3) var(--sp-4);
     background: var(--c-panel);
-    .pc-pm { max-width: 1100px; margin-inline: auto; gap: var(--sp-3); }
-    .pc-pm-head { gap: var(--sp-2); }
+    .pc-pm { gap: var(--sp-3); }
+    .pc-pm-head { min-height: 48px; gap: var(--sp-2); }
     .pc-pm-x { order: -1; width: var(--touch); height: var(--touch); border: 0; border-radius: var(--r-2); background: var(--c-key); box-shadow: var(--e-1); color: var(--c-text); font-size: var(--fs-5); }
     // Over ProjectControls' .pc-pm .pc-name; 16 px, or an iPad zooms in when it takes focus (item 74)
     .pc-pm-head .pc-name { height: var(--touch); border-radius: var(--r-2); font-size: 16px; }
     .pc-pm-save { height: var(--touch); border-radius: var(--r-2); font-size: var(--fs-3); }
-    .pc-pm-body { flex: none; margin-block: auto; gap: var(--sp-5); }
+    .pc-pm-body { flex: 0 1 auto; min-height: 0; width: 100%; max-width: 1100px; margin: auto; grid-template-rows: minmax(0, 1fr); gap: var(--sp-5); }
     .pc-pm-left { gap: var(--sp-3); }
     .pc-pm-tiles { flex: none; grid-template-rows: repeat(2, 150px); gap: var(--sp-3); }
     .pc-pm-tiles .pc-pm-tile { gap: var(--sp-2); border: 0; background: none; box-shadow: none; color: var(--c-text); font-size: var(--fs-3); font-weight: 700; }
@@ -1127,9 +1152,18 @@
     .pc-pm-pname span { font-size: var(--fs-3); }
     .pc-pm-pname small { font-size: var(--fs-1); }
 }
-// Upright: the icons across, the projects under them
+// Upright: the icons across, the projects under them in the height left (at least 160 px); the
+// top bar is two rows there, the ☰ at the top of the first
 @media (orientation: portrait) {
-    .pl-menu .pc-pm-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(160px, 320px); }
+    .pl-menu .pc-pm-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(160px, 1fr); }
+    .pl-menu .pc-pm-head { min-height: 44px; }
+}
+// The frame's size cap on wide screens (PhoneLayout's, item 60), so the ✕ follows the ☰
+@media (orientation: landscape) and (min-width: 1440px) {
+    .pl-menu { padding: max(var(--sp-3), calc((100vh - 960px) / 2)) max(var(--sp-4), calc((100vw - 1440px) / 2)); }
+}
+@media (orientation: portrait) and (min-height: 1440px) {
+    .pl-menu { padding: max(var(--sp-3), calc((100vh - 1440px) / 2)) max(var(--sp-4), calc((100vw - 1100px) / 2)); }
 }
 // A short screen (960 × 600): the rows lower
 @media (orientation: landscape) and (max-height: 700px) {

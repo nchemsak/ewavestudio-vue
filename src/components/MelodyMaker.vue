@@ -1243,13 +1243,13 @@ defineExpose({ getUi, setUi, generate });
 
 /* The scale list in two columns, so it stays on the page */
 /* (Opening upwards over the keyboard since item 24: Scale's row sits near the card's foot) */
+/* As tall as its eight scales: it was 96 px with a scroll, a pixel short of them, so it showed
+   scroll bars (item 77, the maintainer's note 9 after PR 196) */
 .melody-maker.is-compact .mm-scale-row .mm-list {
     top: auto;
     bottom: calc(100% + 4px);
     display: grid;
     grid-template-columns: auto auto;
-    max-height: 96px;
-    overflow-y: auto;
 }
 
 .melody-maker.is-compact .mm-list-item {

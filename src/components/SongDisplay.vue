@@ -119,7 +119,7 @@ const clock = clockText;
     font-family: Cousine, ui-monospace, monospace;
 }
 
-:global(.theme-analog) .sd {
+.theme-analog .sd {
     background: #160f05;
     color: #ffcf8a;
 }
