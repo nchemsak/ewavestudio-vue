@@ -123,7 +123,11 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     the maker's settings in a column, beside the screen with Generate under it (the `.mm-group`
     is `display: contents` there), a tighter Scale row (so the arpeggio's Octaves 1 | 2 | 3
     fit) and the Scale list in two columns, opening upwards over the keys: nothing scrolls at
-    568 × 320, the list open or not. **The keyboard takes the height left** (the plan's item
+    568 × 320, the list open or not. The list is as tall as its eight scales (item 77, the
+    maintainer's note 9 after PR 196: it was 96 px with a scroll, a pixel short of them, so it
+    showed scroll bars); in the Simple view's Key page the lists (Scale, the arpeggio's Pattern
+    and Tones) take the page's type in rows 40 px tall (`_playView.scss`; tests "item 77: the
+    Scale list…" in the Simple view and phone mode). **The keyboard takes the height left** (the plan's item
     24), **as tall in both modes** (the plan's item 27: from item 24 a melody's keys were taller,
     Melody's note left out and Scale level with Generate, and an arpeggio's screen shorter):
     under Scale the maker's settings, Melody's note or the arpeggio's, in one cell as tall as the

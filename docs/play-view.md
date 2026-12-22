@@ -41,9 +41,16 @@ files.
     colours in `_playView.scss`, "The ☰ menu": New green, Save as… blue, Share link pink, Export
     audio orange, Export file violet, Import file teal, Full view slate, Reset… red, its name in
     red too), 150 px rows (120 under 700 px tall, the icons 60 px then). In all three: its ✕
-    where the ☰ was (top left), the name box and Save 44 px tall, the whole at most 1100 px wide
-    in the middle of the screen (wider than about 1130 px, its ✕ at the column's left, in from
-    the ☰), Open's list a well. Phone mode's menu is as it was.
+    where the ☰ was (top left), the name box and Save 44 px tall, the icons and the saves at most
+    1100 px wide in the middle of the screen, Open's list a well. Phone mode's menu is as it was.
+    **Since item 77** (the maintainer's note 10 after PR 196) the menu is the app's frame: the
+    frame's padding (its size cap from 1440 × 960 too) and a head the top bar's height (48 px,
+    44 upright, where the top bar is two rows), so the ✕ is exactly on the ☰ at every size; it
+    was in the 1100 px column, 16 to 250 px in. And its body shrinks to the screen (`flex: 0 1
+    auto`, one `minmax(0, 1fr)` row; upright the list takes the height left, at least 160 px):
+    it was as tall as its content, so in landscape a long list of saves ran off the bottom with
+    nothing to scroll (40 saves: the last 2,255 px down an 820 px screen). A short list is in the
+    middle of the screen as before.
   - **No level strip over Sound** (2A, note 8: "wider for Drums than Synth"; B was a slim one in
     the machine's colour, C the strip and the steppers in one box): the machine's card on the
     left has the same LED and slider, so the Pads page's column is the steppers, Edit, the waves
@@ -264,7 +271,8 @@ files.
   Pads page and the transport. The desktop's
   top bar with its Simple view key (Simple | Full until item 71) is as tall as `main`'s at 1600,
   1280, 1024 and 820 (81 px).
-- Tests for round 2: "item 72: the ☰ menu…", "item 72: no strip, the beats framed, Drums in two
+- Tests for round 2: "item 72: the ☰ menu…" (and item 77's "the ☰ menu is the app's frame…",
+  40 saves at six sizes), "item 72: no strip, the beats framed, Drums in two
   lines of eight, the pages ringed…", "item 72: Drift's Sound page side by side…", "item 72:
   what the LFO moves…" and "item 72: tempo held, dragged and the dial; swing in 5 % steps…"
   in "The Play view"; "tempo held and dragged, swing in 5 % steps" in phone mode's; and the

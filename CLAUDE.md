@@ -488,8 +488,38 @@ Effects card, the Simple view's key, the phone's SONG | JUST B; switched at the 
 engines, the tails ringing on; Roll a song's intros none, light or bold, its breakdowns and
 builds none or light, the levels even: docs/plan.md, "Decided in item 73").
 
+**After PR 196, the maintainer's ten notes** ("quick notes I make while playing with the app";
+Claude's review page "Ephemeral Wave: your notes after PR 196", each checked on the built app,
+22 December 2026; the maintainer: "yes" to the four items, their order, and the drop as Claude
+read it; the rest as Claude recommended: docs/plan.md, "Decided in the review after PR 196").
+Claude's pushback, agreed: albums wait for v3 (a Maybe), stars first; no short link from a
+server; a word seed isn't a share link; Snap evened in Snap itself; Chop's gentler cut beside
+Scatter, not instead of it; jumps at the bar line, not a timeline. Item 77 was PR 197 (the fixes:
+Analog's page brown below the app, the Scale list's scroll bars, the Simple view's ☰ menu).
+
 Next, in this order:
 
+78. **Saves and sharing** (notes 6 and 8): a ☆ on each save in every Open list (File → Open,
+    the Simple view's and the phone's ☰ menus), starred ones first and a **Starred** filter, a
+    search box once the list is long; the star kept with the save, not in the song (a link or
+    file doesn't carry it; Back up keeps it). The share link leaves out what equals a new project
+    (a rolled song about 27 % shorter, ~2,400 characters), as a new kind (a letter of its own) so
+    old links still open.
+79. **Sounds, by ear** (notes 3, 7 and 5), one audition page first: **Chop's gentler cut** beside
+    Scatter (candidates: Skip, a 16th now and then twice; Drop-out, a 16th or 8th gone silent;
+    Spread, Scatter's spacing with repeats at most an 8th), maybe the cut Roll a song reaches
+    for; **the drop** in Roll a song where a form has one (the build before it thin in the low
+    end; on beat 1 a long 808 note held and sliding down under a ringing china or a new
+    **Sizzle** cymbal for the kit, the beat half-time; candidates the 808 drop, the sizzle drop
+    and a gap drop, a silent last beat first); **Snap evened** (a trim with it on, fixed or per
+    kit sound, beside Snap off; songs saved with Snap get a slightly quieter snare).
+80. **The Simple view's level faders and jumps in the song** (notes 1 and 4), one mockup page
+    first: the instrument cards' faders for children (candidates: Stairs, bars rising lit in the
+    instrument's colour; a big fader with grip lines, the track filled in its colour; a speaker
+    whose waves grow), each card its size, its LED key and MIDI learn kept, 44 px to a finger;
+    **a jump** from the Full view's display strip (one stretch per chain cell: playing, at the
+    next bar line; stopped, Play starts there), and the Simple view's place for it in the
+    mockups (the Song sheet, perhaps); none on the phone.
 57. **A quick tour, if time**: five steps (Play, roll a song, a pad, a sound, export), lighting
     one control at a time, built on the Generate hint. The ten lessons come in v3 (they need the
     final layout, and a kids edition would rewrite them).
