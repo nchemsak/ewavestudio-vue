@@ -504,17 +504,13 @@ box; share links as their changes from a frozen new project, 28 % shorter, old l
 Item 79 was PR 199 (sounds, picked by ear: Chop's Skip and Spread beside Scatter; the Sizzle in
 the kit; Snap evened, each hit as loud as without it; the song's crash, a cymbal mark on each
 chain cell; the drop in Roll a song, slot F after a build, its bass note sliding down under the
-Sizzle).
+Sizzle). Item 80 was PR 200 (picked from three mockups each: the Simple view's levels as Stairs;
+jumps in the song, the Full view's display strip lifting the part under the mouse and the Song
+sheet's ▶ on each cell; playing, at the next bar line; stopped, where Play starts; none on the
+phone).
 
 Next, in this order:
 
-80. **The Simple view's level faders and jumps in the song** (notes 1 and 4), one mockup page
-    first: the instrument cards' faders for children (candidates: Stairs, bars rising lit in the
-    instrument's colour; a big fader with grip lines, the track filled in its colour; a speaker
-    whose waves grow), each card its size, its LED key and MIDI learn kept, 44 px to a finger;
-    **a jump** from the Full view's display strip (one stretch per chain cell: playing, at the
-    next bar line; stopped, Play starts there), and the Simple view's place for it in the
-    mockups (the Song sheet, perhaps); none on the phone.
 57. **A quick tour, if time**: five steps (Play, roll a song, a pad, a sound, export), lighting
     one control at a time, built on the Generate hint. The ten lessons come in v3 (they need the
     final layout, and a kids edition would rewrite them).

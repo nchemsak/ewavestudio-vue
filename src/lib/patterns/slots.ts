@@ -387,6 +387,13 @@ export function nextChainPos(chain: Chain, repeats: readonly number[], pos: Chai
 	return cell == null ? null : { cell, rep: 0 };
 }
 
+/** The bar after `pos` with a jump asked for (item 80): the jump's cell from its first bar, if it's
+ * still filled; else the bar after `pos` as always */
+export function jumpChainPos(chain: Chain, repeats: readonly number[], pos: ChainPos, jump: number | null): ChainPos | null {
+	if (jump != null && chain[jump] != null) return { cell: jump, rep: 0 };
+	return nextChainPos(chain, repeats, pos);
+}
+
 /** The song's bars: each filled cell's slot as many times as it repeats */
 export function chainBarSlots(chain: Chain, repeats: readonly number[]): number[] {
 	return chainCells(chain).flatMap((i) => Array(repeats[i] ?? 1).fill(chain[i]));

@@ -288,6 +288,16 @@ reached for: not asked). **A Build & drop with an intro gets a drop of two bars*
 16 cells can't hold the split (Claude's call, so it doesn't go without one); a building intro
 (E and F) leaves no room for a drop.
 
+Decided in item 80 (the maintainer's picks on the mockup page "Ephemeral Wave: item 80 mockups":
+"stairs, A · Lift on hover, A · A ▶ on each cell"). **Stairs for the Simple view's levels**, not
+a big fader nor a speaker (Claude had recommended the big fader). **The Full view's jump a lift
+on hover**, not a lettered ribbon (Claude's recommendation) nor a seek bar: nothing on the
+display changes until the mouse is on the strip, and its label covers the numbers while it's
+there. **The Simple view's jump a ▶ on each cell** of the Song sheet, not a Build | Jump switch
+nor a strip over the cells. A jump waits for the bar line, playing; stopped, it's where Play
+starts (as the mockup page said); a ▶ tapped while stopped doesn't start the song. None on the
+phone (item 62).
+
 ## On hold
 
 On hold (ask the maintainer before starting; put on hold after PR 33, "not now"):

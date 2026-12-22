@@ -139,7 +139,10 @@ split off **the share link's packing** (`share.ts` with `shareDiff.ts`, 4 kB, an
 project, 6 kB: fetched when the File or ☰ menu opens and when a link is opened; `shareCode.ts`,
 where a code sits in a link, stays): 796.5 kB. Item 79 passed it (801.5 kB) and split off **the
 About panel** (`AboutPanel.vue`, 6 kB and its 5.5 kB of CSS: fetched the first time it opens):
-795.6 kB. Item 79 also made the kit **two chunks** (`drumKitData.ts`, 746 kB, and
+795.6 kB. Item 80 passed it (800.2 kB) and split off **a pad's ⋮ pop-up**
+(`PadSettingsPopover.vue`, 13 kB and its 7 kB of CSS: the Synth's and Bass's pop-ups are always
+mounted, so it's fetched at start, beside the app, and opens on a tap) and **the hidden ?perf
+readout** (`PerfReadout.vue`, 1.5 kB: only with `?perf`): 785.8 kB. Item 79 also made the kit **two chunks** (`drumKitData.ts`, 746 kB, and
 `drumKitData2.ts`, 239 kB with the Sizzle; one file would have been 986 kB), fetched together.
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The

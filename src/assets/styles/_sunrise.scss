@@ -304,6 +304,17 @@ html.theme-sunrise {
 html.theme-sunrise {
     .pv-mcard { background: color-mix(in oklch, var(--mc) 45%, #fffcf6); }
 
+    /* The Stairs (item 80): on a card already in its colour, the lit stairs a deeper shade of it */
+    .pv-mcard { --stair-off: rgb(43 37 65 / 0.15); }
+    .pv-mcard[data-machine="rhythm"] { --mc-deep: #2a7bd2; }
+    .pv-mcard[data-machine="bass"] { --mc-deep: #dc9300; }
+    .pv-mcard[data-machine="drums"] { --mc-deep: #df4f37; }
+    .pv-mcard[data-machine="drift"] { --mc-deep: #14a071; }
+
+    /* The Song sheet's jump (item 80): the cell to come ringed in the ink */
+    .pv-ss-cell.next { outline-color: #2b2541; }
+    .pv-ss-go.on { background: #2b2541; color: #fff; }
+
     .pv-mcard.on {
         background: var(--mc);
         box-shadow: var(--e-2), inset 0 0 0 3px #2b2541;

@@ -447,7 +447,8 @@
 						 1200 px; a row of its own under the knobs and Play narrower. -->
 					<SongDisplay class="transport-display" :playing="isPlaying" :step="currentStep" :steps="stepLength" :tempo="tempo"
 						:key-root="melodyUi.keyRoot" :key-scale="melodyUi.keyScale" :chain-on="chainOn"
-						:song-bar="songBarNow" :song-bars="songBars" :chain="chain" :repeats="chainRepeats" :chain-cell="chainPlaying" />
+						:song-bar="songBarNow" :song-bars="songBars" :chain="chain" :repeats="chainRepeats" :chain-cell="chainPlaying"
+						:next="chainJump" @jump="jumpChain" />
 
 					<!-- Play, Roll a song and REC (TransportKeys.vue, the plan's item 32) under 1200 px; from
 						 1200 px they're a long key under the rail's chain, and the display gets their room -->
@@ -875,7 +876,6 @@ import FMModule from './modules/FMModule.vue';
 import FilterModule from './modules/FilterModule.vue';
 import EnvelopeModule from './modules/EnvelopeModule.vue';
 import NoiseModule from './modules/NoiseModule.vue';
-import PadSettingsPopover from './PadSettingsPopover.vue';
 import PatternTools from './PatternTools.vue';
 import SynthStepGrid from './SynthStepGrid.vue'
 import SectionWrap from './SectionWrap.vue';
@@ -885,7 +885,6 @@ import '../assets/styles/_playView.scss';
 import VelSwitch from './VelSwitch.vue';
 import LfoModKnob from './LfoModKnob.vue';
 import SettingsMenu from './SettingsMenu.vue';
-import PerfReadout from './PerfReadout.vue';
 import { usePwa } from '../composables/usePwa';
 import { LFO_DEPTH_MAX, LFO_DEFAULT_DEPTH, type LfoTarget } from '../audio/lfo';
 import { clampRatchet, ratchetHits, ratchetPitches, clampRepeatNotes, stepSpan, type RepeatNotes } from '../audio/ratchet';
@@ -982,7 +981,7 @@ import { moveList, moveLinks, MOVED_LANE_FIELDS, LINKED_LANE_FIELDS, type MoveKi
 import { bassOf, drumRowsOf, drumsOf, emptyBass, loadBassIntoLane } from '../lib/patterns/slots';
 import { bassDefaultHz } from '../lib/project/snapshot';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../audio/bass';
-import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, chopSongBar, chopSongBars, crashSongBar, crashSongBars, cycleCell, cycleRepeat, driftPulseOf, emptyChain, emptyChainChop, emptyChainCrash, emptyRepeats, emptyRhythm, emptySlots, loadIntoLane, mapSlotPitches, nextChainPos, rhythmOf, setSlotPulse, slotFromLane, slotColour, slotHasSteps, SLOT_NAMES, type Chain, type DriftPulse, type PatternSlot, type Slots } from '../lib/patterns/slots';
+import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, chopSongBar, chopSongBars, crashSongBar, crashSongBars, cycleCell, cycleRepeat, driftPulseOf, emptyChain, emptyChainChop, emptyChainCrash, emptyRepeats, emptyRhythm, emptySlots, jumpChainPos, loadIntoLane, mapSlotPitches, nextChainPos, rhythmOf, setSlotPulse, slotFromLane, slotColour, slotHasSteps, SLOT_NAMES, type Chain, type DriftPulse, type PatternSlot, type Slots } from '../lib/patterns/slots';
 import { addTap, tapBpm } from '../lib/tapTempo';
 import { padHue, spectrumColour, spectrumHue } from '../lib/padColour';
 import { randomPattern } from '../lib/patterns/random';
@@ -1002,6 +1001,10 @@ const exportEngine = () => import('../audio/export/exportFiles');
 const ExportDialog = defineAsyncComponent(() => import('./ExportDialog.vue'));
 // The About panel too, fetched when first opened (item 79, the main chunk at 800 kB again)
 const AboutPanel = defineAsyncComponent(() => import('./AboutPanel.vue'));
+// A pad's ⋮ pop-up and the hidden ?perf readout, chunks of their own too (item 80: the main chunk
+// had reached the build's limit): the pop-ups load at start, beside the app, and open on a tap
+const PadSettingsPopover = defineAsyncComponent(() => import('./PadSettingsPopover.vue'));
+const PerfReadout = defineAsyncComponent(() => import('./PerfReadout.vue'));
 
 // IMPORTS END
 
@@ -3787,13 +3790,18 @@ function mapOtherSlots(f: (pitches: number[]) => number[], fBass?: (pitches: num
 // The chain (PR 110, part 2 of the plan's item 2): cells under the slots, 16 since item 53, each
 // repeated ×1, ×2, ×4 or ×8. While Chain is on and a cell is filled, each bar plays the cell's
 // slot, its repeats over, then the next filled cell's (round again after the last), from the
-// first cell on Play; the slot switches at the bar line, as a slot clicked does (chainBar()
+// first cell on Play (or a jump's: item 80, below); the slot switches at the bar line, as a slot clicked does (chainBar()
 // from the engine's onBarStart, before the bar queue). A slot picked by hand while it plays
 // turns Chain off. A cell clicked steps through — A B C D E F (Shift+click: back), its repeats ×1
 // ×2 ×4 ×8; each change is one undo step. The chain playing isn't an edit (comparableProject()
 // in slots.ts).
 const chainCell = ref(-1); // the cell playing; −1 before the first bar
 const chainRep = ref(0);   // which of its repeats, from 0
+// A jump (item 80): the cell the song goes to at the next bar line, from its first bar; while
+// stopped, the cell Play starts at. Asked for from the display's strip (SongDisplay.vue) or the
+// Simple view's Song sheet (its ▶); the same cell again takes it back. Not an edit, not saved:
+// gone with the Song off, another project, or its cell emptied
+const chainJump = ref<number | null>(null);
 // The slot showing was put there by the chain (playing, or stopped where it was), not picked: the
 // Song dice then builds around the song's main pattern (item 69)
 let slotByChain = false;
@@ -3810,7 +3818,8 @@ const songBarNow = computed(() => (chainPlaying.value < 0 ? -1 : chainBarAt(chai
 
 function chainBar() {
 	if (!chainOn.value) return;
-	const pos = nextChainPos(chain.value, chainRepeats.value, { cell: chainCell.value, rep: chainRep.value });
+	const pos = jumpChainPos(chain.value, chainRepeats.value, { cell: chainCell.value, rep: chainRep.value }, chainJump.value);
+	chainJump.value = null;
 	if (pos == null) return;
 	chainCell.value = pos.cell;
 	chainRep.value = pos.rep;
@@ -3823,6 +3832,14 @@ function restartChain() {
 	chainCell.value = -1;
 	chainRep.value = 0;
 }
+function jumpChain(cell: number) {
+	if (!chainOn.value || chain.value[cell] == null) return;
+	chainJump.value = chainJump.value === cell ? null : cell;
+	if (chainJump.value != null) count('song/jump');
+}
+watch(chainOn, () => { chainJump.value = null; });
+watch(() => project.projectId, () => { chainJump.value = null; });
+watch(chain, (c) => { if (chainJump.value != null && c[chainJump.value] == null) chainJump.value = null; });
 watch(isPlaying, restartChain, { flush: 'sync' }); // before the engine builds the first bar
 watch(isPlaying, () => { playBar.value = -1; }, { flush: 'sync' });
 
@@ -4363,6 +4380,9 @@ const phoneCtx = reactive({
 	toggleChain,
 	paintCell: (i: number, slot: number | null) => paintChainCell(i, slot),
 	stepRepeat: (i: number) => setChainRepeat(i, false),
+	// A jump (item 80): the Song sheet's ▶ on a cell; the cell asked for, marked "next"
+	jumpTo: (i: number) => jumpChain(i),
+	chainNext: chainJump,
 	// The Play view's tap: a step turned on while stopped plays as it will (a beginner hears what a
 	// pad does); not while its machine or slot is muted
 	tapStep: (i: number, r: number) => {

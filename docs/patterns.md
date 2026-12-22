@@ -115,7 +115,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   click steps a cell through — A B C D E F (A–D until item 70; Shift+click
   the other way; `cycleCell()`), an empty cell dashed. While Chain is on and playing, each bar
   plays the next filled cell's slot (`nextChainCell()`: empty cells skipped, round again after
-  the last; `nextChainPos()` since item 53), from the first cell on Play; `chainBar()` in `DrumSequencer.vue` switches the slot
+  the last; `nextChainPos()` since item 53), from the first cell on Play (or the cell a jump
+  asked for, item 80: see "The transport's display"); `chainBar()` in `DrumSequencer.vue` switches the slot
   from the engine's `onBarStart`, before the bar queue, as a slot clicked would at the bar. The
   cell playing is outlined in the LEDs' colour (`.now`). Turned on while playing, it starts from
   the first cell at the next bar. A slot picked by hand while it plays turns Chain off (and
@@ -833,7 +834,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   (60 BPM: 0:02 in the bar's third beat), the length (A×2: 0:04 at 120, 0:08 at 60), "of 2", the
   height, no cells.
 - **Item 70: the song as a strip** (look B's): while Chain is on, a thin strip along the
-  display's foot (`.sd-strip`, 4 px, `aria-hidden`), each filled cell a segment as long as its
+  display's foot (`.sd-strip`, 4 px, `aria-hidden`; 6 px and a toolbar since item 80, below),
+  each filled cell a segment as long as its
   bars (its ×N) in its pattern's colour, dimmed, **the cell playing lit**, and a white head
   (`.sd-head`) at the bar and step playing. It only shows, as the clock does; the display keeps
   its size. Browser test (item 70's): a segment per filled cell, the first lit on Play, the head.
@@ -847,6 +849,30 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   B kept two rows with the key a box of its own; C put the three side by side with no captions.
   Browser tests: "item 59: the transport's display…" (`.sd-now`, `.sd-total`) and "item 71: Play
   lit; …" (the headings on one line).
+- **Item 80: a jump** (look A of three mockups, the maintainer's note 4 after PR 196, "jumps in
+  the song"): the strip is **6 px** (4 before), and **the part under the mouse** (up to 10 px over
+  the strip, and its foot) **lifts** 10 px in its colour, **its letter on it**, with a label over
+  it: "Jump to A · bar 17" (stopped, "Start at A · bar 17"; over the one asked for, "Take the
+  jump back"), held inside the display at its ends. It covers the numbers over it while the
+  mouse is there, as in the mockup picked. **A click asks for it** (`jump`, `jumpChain()` in
+  `DrumSequencer.vue`): **playing, the song goes there at the next bar line**, from its first
+  bar, and on from it (`chainJump`, taken by `chainBar()` through `jumpChainPos()` in
+  `slots.ts`, unit-tested), so the bar, the clock, the pads, Chop's and the crash's marks, a
+  pattern's own pedals and Drift follow as at any bar line; to the part playing, it starts it
+  again. **Stopped, Play starts there.** Until then the part is ringed in white and **"· next
+  A"** stands beside "of 56". **Clicked again, the jump is taken back.** Not an edit and not
+  saved; gone with Chain off, another project, or its cell emptied. Counted as `song/jump`.
+  - **By the keys**: the strip is a toolbar, "Jump in the song", of buttons ("A, bar 17", ",
+    playing"; `aria-pressed` on the one asked for), **one Tab stop** (the part asked for, else the
+    one playing, else the first), the arrows along, Home and End, Enter or Space picks. A part
+    focused from the keys shows as the mouse's does (`:focus-visible`: a part clicked keeps the
+    focus, not its label).
+  - B, a ribbon of lettered parts 16 px tall under the numbers (the display 18 px taller), and C,
+    a seek bar over the display's lower half with a ghost head, were the other two; Claude had
+    recommended B (always in sight). The Simple view's jump is the Song sheet's ▶
+    (docs/play-view.md, "The Song sheet"); the phone has none.
+  - Browser test: "item 80: a part of the display's strip clicked…" (the label, stopped and
+    playing, taken back, the keys, Chain off); unit test: "a jump (item 80)…" in `slots.test.ts`.
 
 ## Sounds and Patterns
 - **In the sections' headers** since item 50 (the maintainer's idea after PR 162; option A of
