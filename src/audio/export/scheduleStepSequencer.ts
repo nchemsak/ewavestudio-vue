@@ -19,9 +19,8 @@ import { createPingPong } from "../pingPong";
 import { createTape, tapeSettings, type Tape, type TapeMode } from "../tape";
 import { sampleBuffer, type SampleData } from "../sample";
 import { bassNotesForBar, playBassNote, type BassPattern, type BassSounding, type BassVoice } from "../bass";
-import { DRUM_SLOTS, drumHitsForBar, everyPlays, everyUsed, playDrumHit, type DrumRow, type DrumSounding } from "../drums";
+import { CRASH_LEVEL, DRUM_SLOTS, drumHitsForBar, everyPlays, everyUsed, playDrumHit, type DrumRow, type DrumSounding } from "../drums";
 import { soundBuffer } from "../drumKit";
-import { audition79, snapTrim } from "../audition79"; // AUDITION 79
 import { barChordKey, createDriftFilter, createParticleGate, driftNoteRuns, GRAIN_RATE, playDriftNote, type DriftVoice } from "../drift";
 import { spinBarEnvelopes, spinRun, spinStarts } from "../driftSpin";
 import { motionAt, motionOn, motionParams, MOTION_POINTS_PER_STEP, padX, rampTo, type DriftMotion } from "../driftMotion";
@@ -86,6 +85,9 @@ export type StepSequencerState = {
 		// (drums.ts, the plan's item 68; missing: off)
 		slots: { data: SampleData | null; tune: number; decay: number; level: number; muted: boolean; note?: number; snap?: boolean }[];
 		level: number; pedals?: number; rows: DrumRow[]; barRows?: DrumRow[][];
+		// The song's crash (item 79, drums.ts's CRASH_SOUND): its sound and each bar's mark (bar b:
+		// bars[b % length]), on the bar's first step at CRASH_LEVEL (missing: none)
+		crash?: { data: SampleData | null; bars: boolean[] };
 	};
 	// The Drift machine (src/audio/drift.ts; missing: none): its voice, level, Pedals (its reverb
 	// send), and chords (a bar's plates, repeating every `length` bars, counted from the first
@@ -684,11 +686,7 @@ export function scheduleStepSequencer(
 		for (let b = 0; b < bars; b++) {
 			// The song's marks and changes (item 75), as live: the chain's bar b
 			const song = state.chopSong?.length ? state.chopSong[b % state.chopSong.length] : null;
-			const moves = chopMoves(chopSet, song);
-			// AUDITION 79: another Cut in place of the project's (src/audio/audition79.ts)
-			const aud = audition79();
-			if (aud?.cut && moves.cut !== 'off') moves.cut = aud.cut as ChopCut;
-			const plan = chopBarPlan(moves, { t0: t0 + b * barS, stepS: stepDuration, swing: clamp01(state.swing), steps: state.stepsCount, bar: b }, heads);
+			const plan = chopBarPlan(chopMoves(chopSet, song), { t0: t0 + b * barS, stepS: stepDuration, swing: clamp01(state.swing), steps: state.stepsCount, bar: b }, heads);
 			for (const c of [chopMain, chopNoise, chopDrift]) if (c) layChopPlan(c, plan);
 		}
 	}
@@ -768,18 +766,19 @@ export function scheduleStepSequencer(
 				if (!sl || !buffer) continue;
 				sounding[hit.slot]?.cut(hit.time);
 				sounding[hit.slot] = playDrumHit(ctx, buffer, {
-					time: hit.time, amp: hit.vel * clamp01(sl.level) * barMix(bar).drums.level * (sl.snap === true ? snapTrim(buffer, sl.tune, sl.decay) : 1), tune: sl.tune, decay: sl.decay, snap: sl.snap === true,
+					time: hit.time, amp: hit.vel * clamp01(sl.level) * barMix(bar).drums.level, tune: sl.tune, decay: sl.decay, snap: sl.snap === true,
 				}, [drumsBus]);
 			}
 		}
-		// AUDITION 79: the drop's cymbal on the first step of its bars (src/audio/audition79.ts)
-		const aud = audition79();
-		const cymbal = aud?.cymbal ? soundBuffer(aud.cymbal) : null;
-		if (cymbal) {
-			for (const bar of aud!.dropBars ?? []) {
-				if (bar >= bars) continue;
+		// The song's crash (item 79): a marked cell's first bar starts with it, one sounding at a time, as live
+		const crash = d.crash?.bars.length ? soundBuffer(d.crash.data) : null;
+		let crashing: DrumSounding | null = null;
+		if (crash) {
+			for (let bar = 0; bar < bars; bar++) {
+				if (!d.crash!.bars[bar % d.crash!.bars.length]) continue;
 				const barStart = ctx.currentTime + offsetSeconds + bar * state.stepsCount * stepDuration;
-				playDrumHit(ctx, cymbal, { time: barStart, amp: (aud!.cymbalLevel ?? 0.8) * barMix(bar).drums.level, tune: 0, decay: 1 }, [drumsBus]);
+				crashing?.cut(barStart);
+				crashing = playDrumHit(ctx, crash, { time: barStart, amp: CRASH_LEVEL * barMix(bar).drums.level, tune: 0, decay: 1 }, [drumsBus]);
 			}
 		}
 	}

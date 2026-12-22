@@ -91,11 +91,12 @@ export function songForms(minor: boolean): SongForm[] {
 
 /** What a slot does besides its chord; a groove (item 69) is the drums and bass alone, an intro
  * (item 70) the main pattern with only some instruments (`keep`) */
-export type Energy = 'main' | 'answer' | 'lift' | 'breakdown' | 'build' | 'groove' | 'intro';
-export const ENERGIES: readonly Energy[] = ['main', 'answer', 'lift', 'breakdown', 'build', 'groove', 'intro'];
+// 'drop' (item 79): the main pattern's first bar after a build, in F (withDrop())
+export type Energy = 'main' | 'answer' | 'lift' | 'breakdown' | 'build' | 'groove' | 'intro' | 'drop';
+export const ENERGIES: readonly Energy[] = ['main', 'answer', 'lift', 'breakdown', 'build', 'groove', 'intro', 'drop'];
 
 /** The slots a song's parts take: A–D (its main pattern among them); E is the intro slot and F a
- * building intro's second step (item 70) */
+ * building intro's second step (item 70), or the drop (item 79) */
 export const SONG_SLOTS = 4;
 export const INTRO_SLOT = 4;
 export const INTRO_SLOT_2 = 5;
@@ -149,6 +150,8 @@ export type SongPart = {
 	seed?: number;
 	// An intro (item 70): the instruments that play in it
 	keep?: IntroMachine[];
+	// A build before a drop (item 79): thin in the low end, its bass out
+	thin?: boolean;
 };
 
 /** A roll: its form and parts; `loop`, the form once round (4 or 8 cells, a bar each); and the
@@ -189,34 +192,38 @@ export type RollSongOpts = { drifting?: boolean; forms?: readonly SongForm[]; ha
 	intro?: { chance: number; kinds?: readonly IntroKind[] } };
 /** A song rolled: its form, parts and chain; each fill on its cells' last bar (item 76) */
 export function rollSong(scale: KeyScale, r: Rng = Math.random, opts: RollSongOpts = {}): SongPlan {
-	// AUDITION 79: the form the switch asks for, and the drop (auditionDrop())
-	const aud = aud79();
-	if (aud?.forms) opts = { ...opts, forms: aud.forms as SongForm[] };
-	return auditionDrop(fillsOnTheirBars(rolledSong(scale, r, opts)));
+	return withDrop(fillsOnTheirBars(rolledSong(scale, r, opts)));
 }
 
-// AUDITION 79 START (src/audio/audition79.ts): the drop in a rolled song. Where A comes back
-// after a build (Build & drop, Repetitive), its first bar is slot F, the drop: A's Synth and
-// Drift's chord, one long bass note sliding down an octave, the beat half time (the kick on 1,
-// the snare on 3, the hats in 8ths, softer); the build before it without its bass ('on'), and
-// with 'gap' its last beat silent. The cell A was in split (F ×1, then A for the rest), if the
-// 16 cells hold it; not where a building intro holds F. The export plays the drop's cymbal.
-const aud79 = (): { drop?: 'on' | 'gap'; forms?: string[] } | null => (globalThis as any).__audition79 ?? null;
-export function auditionDrop(plan: SongPlan): SongPlan {
-	const a = aud79();
-	if (!a?.drop || plan.parts[INTRO_SLOT_2]) return plan;
+/**
+ * The drop (item 79; the maintainer's pick by ear, the audition's sizzle drop): where the main
+ * pattern comes back after a build (Build & drop, Repetitive), its first bar is slot F, the drop:
+ * the main pattern's Synth and Drift's chord over one long bass note sliding down an octave on
+ * beat 3, the beat half time (the kick on 1, the snare on 3, the hats in 8ths, softer), the
+ * chain's crash mark on it (the Sizzle on its beat 1: DrumSequencer.vue). The build before it is
+ * thin in the low end (`thin`: its bass out). The cell the main pattern was in is split (F ×1,
+ * then the main for the rest of its bars), where the 16 cells hold it, else (an A ×2 in a song
+ * with an intro) F takes the cell: a drop of two bars, its note struck again on the second; not
+ * where a building intro holds F. Draws no random numbers, so a song rolls as before but for its
+ * drop.
+ */
+export function withDrop(plan: SongPlan): SongPlan {
+	if (plan.parts[INTRO_SLOT_2]) return plan;
 	const main = plan.main ?? 0;
 	const cells: [number, number][] = [];
 	plan.chain.forEach((slot, i) => { if (slot != null) cells.push([slot, plan.repeats[i] ?? 1]); });
+	// n bars of a slot as cells of 8, 4, 2 and 1
 	const cellsOf = (slot: number, bars: number): [number, number][] =>
-		[8, 4, 2, 1].flatMap((n) => { const k = Math.floor(bars / n); bars -= k * n; return Array(k).fill([slot, n]); });
+		[8, 4, 2, 1].flatMap((k) => { const m = Math.floor(bars / k); bars -= m * k; return Array(m).fill([slot, k]); });
 	let dropped = false;
 	const out: [number, number][] = [];
 	cells.forEach(([slot, n], i) => {
-		const before = i > 0 ? plan.parts[cells[i - 1][0]] : null;
+		const before = i > 0 ? plan.parts[cells[i - 1]![0]] : null;
 		if (slot === main && before?.energy === 'build') {
 			const split: [number, number][] = [[INTRO_SLOT_2, 1], ...cellsOf(main, n - 1)];
 			if (out.length + split.length + cells.length - i - 1 <= CHAIN_LENGTH) { out.push(...split); dropped = true; return; }
+			// No room (an intro's cell before a Build & drop): a drop of two bars, the cell as it is
+			if (n <= 2) { out.push([INTRO_SLOT_2, n]); dropped = true; return; }
 		}
 		out.push([slot, n]);
 	});
@@ -224,11 +231,13 @@ export function auditionDrop(plan: SongPlan): SongPlan {
 	const chain = emptyChain(), repeats = emptyRepeats();
 	out.forEach(([slot, n], i) => { chain[i] = slot; repeats[i] = n; });
 	const parts = plan.parts.map((p) => (p ? { ...p } : p));
-	parts[INTRO_SLOT_2] = { ...(parts[main] ?? part(0, 'main')), energy: 'drop' as Energy };
-	parts.forEach((p) => { if (p?.energy === 'build') Object.assign(p, { thin: true, gap: a.drop === 'gap' }); });
+	const drop: SongPart = { ...(parts[main] ?? part(0, 'main')), energy: 'drop', fill: 'none' };
+	delete drop.fillEvery;
+	parts[INTRO_SLOT_2] = drop;
+	parts.forEach((p) => { if (p?.energy === 'build') p.thin = true; });
 	return { ...plan, parts, chain, repeats };
 }
-// AUDITION 79 END
+
 function rolledSong(scale: KeyScale, r: Rng, opts: RollSongOpts): SongPlan {
 	const minor = isMinorScale(scale);
 	const allowed = songForms(minor);
@@ -654,7 +663,7 @@ const KINDS: Partial<Record<KitId, DrumKind>> = {
 	snare: 'snare', clap: 'snare', rim: 'snare', pang: 'snare', crack: 'snare',
 	tom: 'perc', conga: 'perc', wood: 'perc',
 	closed: 'hat', shaker: 'hat', hat: 'hat', metal: 'hat',
-	open: 'open', crash: 'crash', china: 'crash',
+	open: 'open', crash: 'crash', china: 'crash', sizzle: 'crash',
 };
 /** What a Drums slot's sound is ('kit:snare' a snare); a kept sound's is unknown (null) */
 export function drumKind(ref: string): DrumKind | null {
@@ -719,7 +728,6 @@ function rhythmPart(a: RhythmTrack, p: SongPart, ctx: SongContext): RhythmTrack 
 	} else if (p.energy === 'build') {
 		// Louder and louder across the bar (with VEL on, brighter too)
 		for (const i of lit()) t.velocities[i] = r05(0.25 + 0.75 * (i / Math.max(1, n - 1)));
-		if ((p as any).gap) for (let i = n - 4; i < n; i++) t.steps[i] = false; // AUDITION 79
 	} else if (p.energy === 'groove') {
 		// The drums and bass alone (item 69)
 		t.steps = t.steps.map(() => false);
@@ -754,10 +762,11 @@ function bassPart(a: BassTrack, p: SongPart, ctx: SongContext): BassTrack {
 	});
 	// A held note is soft: held all bar, it would be as loud as the full slots' bass
 	if (p.energy === 'breakdown') return p.bassHold ? plain((i) => i === 0, () => 0.4, true) : { ...t, steps: Array(n).fill(false) };
-	// AUDITION 79: the build thin before the drop (no bass); the drop one long note, an octave
-	// up where it fits, accented, sliding down to the root on beat 3 and held to the bar's end
-	if (p.energy === 'build' && (p as any).thin) return plain(() => false, () => 1);
-	if ((p.energy as string) === 'drop') {
+	// The build thin before a drop (item 79: no bass); the drop one long note, an octave up where
+	// it fits (else the root, sliding down a fourth), accented, sliding down to the root on beat 3
+	// and held to the bar's end
+	if (p.energy === 'build' && p.thin) return plain(() => false, () => 1);
+	if (p.energy === 'drop') {
 		const hi = root * 2 <= max + 1e-6 ? root * 2 : root;
 		const lo = hi === root ? (root * 2 ** (-5 / 12) >= min - 1e-6 ? root * 2 ** (-5 / 12) : root) : root;
 		const d = plain((i) => i === 0 || i === 8, () => 1);
@@ -817,9 +826,8 @@ function drumsPart(a: DrumRow[], p: SongPart, ctx: SongContext): DrumRow[] {
 			const beat = Math.floor(i / 4);
 			if (beat < 2 ? i % 2 === 0 : true) set(snare, i, r05(0.3 + 0.7 * (i / Math.max(1, n - 1))), beat >= 3 ? 2 : 1);
 		}
-		if ((p as any).gap) rows.forEach((_, k) => clear(k, n - 4, n)); // AUDITION 79
-	} else if ((p.energy as string) === 'drop') {
-		// AUDITION 79: half time, the kick on 1, the snare on 3, the hats in 8ths, softer
+	} else if (p.energy === 'drop') {
+		// The drop (item 79): half time, the kick on 1, the snare on 3, the hats in 8ths, softer
 		rows.forEach((_, k) => { rows[k] = empty(); });
 		set(kick, 0, 1);
 		set(snare, n / 2, 0.9);
@@ -983,6 +991,7 @@ function slotPartFrom(x: any): SlotPart | null {
 	if ((GROOVES as readonly unknown[]).includes(x.groove)) p.groove = x.groove;
 	if (Number.isInteger(x.seed)) p.seed = x.seed;
 	if (Array.isArray(x.keep)) p.keep = INTRO_MACHINES.filter((m) => x.keep.includes(m));
+	if (x.thin === true) p.thin = true;
 	if (x.main === true) p.main = true;
 	return p;
 }
@@ -1020,6 +1029,9 @@ export function remakePart(p: SongPart | null, r: Rng = Math.random, opts: { sam
 		const fill = other(FILLS, p.fill);
 		return opts.sameLines ? { ...q, fill } : vary({ ...q, fill });
 	}
+	// A drop (item 79): its long bass note and half-time beat as they are, the Synth varied (in a
+	// song of one line too: the drop is its own bar, and a roll that changed nothing would seem broken)
+	if (p.energy === 'drop') return vary(q);
 	const out = vary(q);
 	if (p.energy === 'answer') out.answerStep = r() < 0.5 ? 1 : -1;
 	const x = r();
@@ -1046,6 +1058,7 @@ export function placeName(p: SlotPart | null, opening = false): string {
 	if (p.energy === 'groove') return opening ? 'intro' : 'groove';
 	if (p.energy === 'breakdown') return 'breakdown';
 	if (p.energy === 'build') return 'build';
+	if (p.energy === 'drop') return 'drop';
 	return 'variation';
 }
 

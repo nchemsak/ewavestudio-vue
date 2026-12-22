@@ -25,7 +25,7 @@ import { playNote } from './note';
 import { rhythmVoice, type RhythmSettings } from '../lib/machines/rhythm';
 import { bassVoice, type BassLane, type BassSettings } from '../lib/machines/bass';
 import { bassBarPlan, bassNoteFromHit, playBassNote, type BassNote, type BassSounding } from './bass';
-import { DRUM_SLOTS, drumStepHits, everyPlays, playDrumHit, type DrumSounding } from './drums';
+import { CRASH_LEVEL, CRASH_SOUND, DRUM_SLOTS, drumStepHits, everyPlays, playDrumHit, type DrumSounding } from './drums';
 import { loadDrumKit, drumKitNow, soundBuffer } from './drumKit';
 import { slotData, type Drums } from '../lib/machines/drums';
 import { barChordKey, barPitches, clampCutoff, createDriftFilter, createParticleGate, driftHasNotes, FILTER_GLIDE_S, GRAIN_RATE, playDriftNote, struckBar, type DriftSounding } from './drift';
@@ -110,6 +110,9 @@ export type LiveEngineSettings = {
 	// Chop in the song (item 75): asked at each bar line after onBarStart, the chain's bar (Chop
 	// there or not, a change of pattern after it); null with the Chain off (missing: none)
 	chopSong?: () => ChopSongBar | null;
+	// The song's crash (item 79): asked at each bar line after onBarStart, whether the chain's bar
+	// starts with it (slots.ts, crashSongBar; missing: never)
+	crashSong?: () => boolean;
 	// The master switch (master.ts, the plan's item 68; missing: off)
 	master?: { enabled: R<boolean> };
 	delay: {
@@ -1133,6 +1136,19 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		if (s.tape.enabled.value && !isPlaying.value) holdTapeNoise(t, h.end);
 	}
 
+	// The song's crash (item 79, drums.ts): the kit's CRASH_SOUND on a marked cell's first beat,
+	// through the Drums machine (heard or not, as its hits), one sounding at a time, as the export
+	let crashing: DrumSounding | null = null;
+	function playCrash(time: number) {
+		const d = s.drums;
+		if (!d || !machineHeard('drums')) return;
+		const buffer = soundBuffer(drumKitNow()?.[CRASH_SOUND] ?? null);
+		if (!buffer) return;
+		noteStarted();
+		crashing?.cut(time);
+		crashing = playDrumHit(audioCtx, buffer, { time, amp: CRASH_LEVEL * d.level, tune: 0, decay: 1 }, [drumsBus.bus]);
+	}
+
 	// Drums voice END
 
 	/** The recording itself now (a click on the Sample strip's picture, item 38): as the pads play
@@ -1579,6 +1595,8 @@ export function useLiveEngine(s: LiveEngineSettings) {
 				driftBar(barCount, startTime);
 				// Chop: this bar's cuts and its fill
 				chopBar(barCount, startTime, stepDuration);
+				// The song's crash (item 79), where the chain's bar starts with it
+				if (s.crashSong?.()) playCrash(startTime);
 				barCount++;
 			}
 			// Drift's Motion: this step's points; its Pulse: this step's gate or dip

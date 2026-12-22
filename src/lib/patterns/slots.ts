@@ -431,6 +431,21 @@ export function chopSongBars(chain: Chain, repeats: readonly number[], marks: re
 		Array.from({ length: repeats[cell] ?? 1 }, (_, rep) => chopSongBar(chain, repeats, marks, { cell, rep })!));
 }
 
+/** The crash marks (item 79): a marked cell starts with the Sizzle, a cymbal on its first bar's
+ * beat 1, whatever the kit (both engines play it through the Drums machine: its level, mute and
+ * pedals). Saved as `patterns.chainCrash` (16 booleans) where any is marked; a project from
+ * before them has none. Roll a song marks its drop's cell. */
+export const emptyChainCrash = emptyChainChop;
+export const chainCrashFrom = chainChopFrom;
+/** Whether the song's bar at `pos` starts with a crash: its cell's first bar, the cell marked */
+export function crashSongBar(chain: Chain, marks: readonly boolean[], pos: ChainPos): boolean {
+	return pos.cell >= 0 && chain[pos.cell] != null && pos.rep === 0 && !!marks[pos.cell];
+}
+/** crashSongBar() for each bar of the song, in order (the export's) */
+export function crashSongBars(chain: Chain, repeats: readonly number[], marks: readonly boolean[]): boolean[] {
+	return chainCells(chain).flatMap((cell) => Array.from({ length: repeats[cell] ?? 1 }, (_, rep) => crashSongBar(chain, marks, { cell, rep })));
+}
+
 /** A cell clicked: — → A → B → … → F → — (back: the other way) */
 export function cycleCell(value: number | null, back = false): number | null {
 	const order = [null, ...SLOT_NAMES.map((_, i) => i)];

@@ -112,7 +112,7 @@ export async function buildExportFiles(
 	state = chain ? state : {
 		...state, barPatterns: undefined, chopSong: undefined, barSounds: undefined,
 		bass: state.bass && { ...state.bass, barPatterns: undefined },
-		drums: state.drums && { ...state.drums, barRows: undefined },
+		drums: state.drums && { ...state.drums, barRows: undefined, crash: undefined },
 	};
 	// Drift: a seamless loop carries its held notes round the loop's end
 	if (state.drift) state = { ...state, drift: { ...state.drift, loop: o.ending === 'loop' } };
@@ -193,7 +193,7 @@ export async function buildExportFiles(
 				pitches: state.pattern.pitches, ratchets: state.pattern.ratchets, accents: state.pattern.accents, every: state.pattern.every,
 				repeatNotes: state.pattern.repeatNotes, repeatChord: state.pattern.repeatChord, name: meta.project,
 				bass: state.bass && { pattern: state.bass.pattern, barPatterns: state.bass.barPatterns },
-				drums: state.drums && { rows: state.drums.rows, barRows: state.drums.barRows, muted: state.drums.slots.map((sl) => sl.muted), notes: state.drums.slots.map((sl) => sl.note) },
+				drums: state.drums && { rows: state.drums.rows, barRows: state.drums.barRows, muted: state.drums.slots.map((sl) => sl.muted), notes: state.drums.slots.map((sl) => sl.note), crash: state.drums.crash?.bars },
 				drift: state.drift && { chords: state.drift.chords, length: state.drift.length, plateHz: state.drift.plateHz,
 					voicing: state.drift.voice.voicing, octave: state.drift.voice.octave, strikes: state.drift.strikes, lifts: state.drift.lifts },
 			}),

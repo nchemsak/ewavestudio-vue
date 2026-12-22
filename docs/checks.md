@@ -137,9 +137,12 @@ no loop to the LFO, which "LFO rates are locked to the bar" caught):
 the main chunk was 776 kB after the split, 780 kB with item 62. Item 78 passed it (800.2 kB) and
 split off **the share link's packing** (`share.ts` with `shareDiff.ts`, 4 kB, and its frozen new
 project, 6 kB: fetched when the File or ☰ menu opens and when a link is opened; `shareCode.ts`,
-where a code sits in a link, stays): 796.5 kB. The next item that passes 800
-kB splits something else off the same way (`defineAsyncComponent`, or `import()`; the About
-panel, 15 kB of source, is opened by few). The
+where a code sits in a link, stays): 796.5 kB. Item 79 passed it (801.5 kB) and split off **the
+About panel** (`AboutPanel.vue`, 6 kB and its 5.5 kB of CSS: fetched the first time it opens):
+795.6 kB. Item 79 also made the kit **two chunks** (`drumKitData.ts`, 746 kB, and
+`drumKitData2.ts`, 239 kB with the Sizzle; one file would have been 986 kB), fetched together.
+The next item that passes 800 kB splits something else off the same way
+(`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works
 offline. The limit was 640 kB until
 item 38, which the kit passed with item 29, so the build warned.

@@ -6,7 +6,8 @@
 // higher, shorter Metal. A recipe gets the context, where to play and seeded random numbers,
 // and returns how long it rings (s); `rate` is the sample rate it's kept at (22.05 kHz for the
 // kicks, tom and conga, which have nothing above 11 kHz, so the kit's download stays small), and
-// `trimDb`, if it has one, how far under −1 dBFS its peak is kept (the Crack's, item 68).
+// `trimDb`, if it has one, how far under −1 dBFS its peak is kept (the Crack's, item 68), and
+// `seconds`, if it has one, how long it's rendered (2 s otherwise: the Sizzle's, item 79).
 // The maintainer picked these by ear from an audition page of candidates (the hats: filtered
 // noise, picked over the 808's six square waves; the slot 3 sound: the Tom).
 //
@@ -71,6 +72,20 @@ const DRUM_RECIPES = (() => {
 		o.frequency.setTargetAtTime(to, t, fall);
 		return o;
 	}
+	// A cymbal's rivets (item 79's Sizzle): ticks at random gaps (`gap` s on average), each a short
+	// burst of noise, thinning as the cymbal rings (the rivets bounce less), for `seconds`
+	function rivets(ctx, seconds, random, gap, len = 0.0004) {
+		const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * seconds), ctx.sampleRate);
+		const d = b.getChannelData(0), n = Math.round(len * ctx.sampleRate);
+		for (let t = 0.002; t < seconds;) {
+			const at = Math.round(t * ctx.sampleRate), amp = 0.5 + 0.5 * random();
+			for (let i = 0; i < n && at + i < d.length; i++) d[at + i] += amp * (random() * 2 - 1) * (1 - i / n);
+			t += gap * (0.3 + 1.4 * random()) * (1 + t / seconds);
+		}
+		const s = ctx.createBufferSource();
+		s.buffer = b;
+		return s;
+	}
 	// A drum's body: a tone falling from `from` to `to`, at `peak`, ringing `decay` s, into `sum`
 	function body(ctx, t, to, from, fall, peak, decay, type, sum) {
 		const o = drop(ctx, t, from, to, fall, type);
@@ -91,6 +106,19 @@ const DRUM_RECIPES = (() => {
 			const t = 0.002, d = 1.0, n = noise(ctx, 1.3, r);
 			chain(n, filter(ctx, 'bandpass', 2800, 1.5), shaper(ctx, 4), filter(ctx, 'highpass', 1500, 0.7), hit(ctx, t, 0.8, d, 0.002), out);
 			n.start(t);
+			return d;
+		} },
+		// The plan's item 79: a sizzle cymbal (the audition's Sizzle A, bright, picked by ear over a
+		// trashier one) for the drop in a rolled song and the chain's crash marks, and a slot's
+		// list: a bright crash with a rattle of rivets riding on it, ringing about 2 s. `seconds`:
+		// rendered 3.5 s long (the others 2). `trimDb`: 2 dB under −1 dBFS, as loud as the China at
+		// its hit (K-weighted, its first 400 ms).
+		sizzle: { name: 'Sizzle (bright, rivets riding on it)', rate: 44100, seconds: 3.5, trimDb: -2, play(ctx, out, r) {
+			const t = 0.002, d = 2.6, n = noise(ctx, 3, r), rv = rivets(ctx, 3, r, 0.004);
+			chain(n, filter(ctx, 'highpass', 2800, 0.7), filter(ctx, 'peaking', 7000, 0.8, 4), filter(ctx, 'lowpass', 13000, 0.7), hit(ctx, t, 0.75, d, 0.015), out);
+			chain(squares(ctx, t, [205.3, 304.4, 369.6, 522.7, 540, 800].map((f) => f * 2.6), 0.07, t + 2), filter(ctx, 'highpass', 6500, 0.7), hit(ctx, t, 0.7, 1.6, 0.01), out);
+			chain(rv, filter(ctx, 'bandpass', 6500, 0.9), filter(ctx, 'highpass', 3500, 0.7), hit(ctx, t, 1.1, d * 0.9, 0.03), out);
+			n.start(t); rv.start(t);
 			return d;
 		} },
 		// The audition's China C, in the snares row's fourth place (the maintainer's call): a sharp

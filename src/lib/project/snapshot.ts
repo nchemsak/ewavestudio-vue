@@ -30,7 +30,7 @@ import { arpRateFrom, type ArpRate } from '../melody/arp';
 import { clampTapeMode, TAPE_DEFAULTS, type TapeMode } from '../../audio/tape';
 import { clampSampleLength, sampleFrom, SAMPLE_LENGTH_DEFAULT } from '../../audio/sample';
 import { DEFAULT_SWELL, isSwell } from '../../audio/reverb/reverse';
-import { BASS_FIELDS, chainChopFrom, chainFrom, emptyChain, emptyChainChop, emptyRepeats, emptySlots, repeatsFrom, slotFromLane, slotIndexFrom, slotsFrom, type Chain, type Slots } from '../patterns/slots';
+import { BASS_FIELDS, chainChopFrom, chainCrashFrom, chainFrom, emptyChain, emptyChainChop, emptyChainCrash, emptyRepeats, emptySlots, repeatsFrom, slotFromLane, slotIndexFrom, slotsFrom, type Chain, type Slots } from '../patterns/slots';
 import { applyBassSound, bassSoundSnapshot, BASS_LEVEL_DEFAULT, resetBassSound, type BassLane, type BassSettings } from '../machines/bass';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../../audio/bass';
 import { applyDrums, drumsSnapshot, resetDrums, type Drums } from '../machines/drums';
@@ -132,7 +132,7 @@ export type ProjectState = {
 	// A pattern's own pedals and mix (item 73, ownSoundState.ts): each slot's (null: the song's),
 	// the one showing's in the settings; and the song's, kept aside while one with its own shows
 	patterns: { slots: Ref<Slots>; current: Ref<number>; chain: Ref<Chain>; chainOn: Ref<boolean>; repeats: Ref<number[]>;
-		style: Ref<string>; styleFlavor: Ref<string>; songParts: Ref<(SlotPart | null)[]>; chainChop: Ref<boolean[]>;
+		style: Ref<string>; styleFlavor: Ref<string>; songParts: Ref<(SlotPart | null)[]>; chainChop: Ref<boolean[]>; chainCrash: Ref<boolean[]>;
 		own: Ref<OwnSounds>; songSound: SongSound };
 	// The Bass machine (src/lib/machines/bass.ts): its sound, and its lane (the current slot's
 	// Bass track as it's being edited, with the machine's mute and level), reactive
@@ -249,6 +249,7 @@ function byName(st: ProjectState) {
 		chainOn: st.patterns.chainOn,
 		chainRepeats: st.patterns.repeats,
 		chainChop: st.patterns.chainChop,
+		chainCrash: st.patterns.chainCrash,
 		style: st.patterns.style,
 		styleFlavor: st.patterns.styleFlavor,
 		songParts: st.patterns.songParts,
@@ -276,7 +277,7 @@ export function buildSnapshot(st: ProjectState) {
 		driveEnabled, driveType, driveAmount, driveTone, driveMix, driveCrush,
 		reverbEnabled, reverbMix, reverbDecay, reverbTone, reverbReverse, reverbSwell,
 		tapeEnabled, tapeAge, tapeWobble, tapeMode, tapePhone,
-		instruments, patternSlots, currentSlot, chain, chainOn, chainRepeats, chainChop, style, styleFlavor, songParts, melodyUi, selectedWaveform,
+		instruments, patternSlots, currentSlot, chain, chainOn, chainRepeats, chainChop, chainCrash, style, styleFlavor, songParts, melodyUi, selectedWaveform,
 	} = byName(st);
 
 	const snap = {
@@ -434,6 +435,8 @@ export function buildSnapshot(st: ProjectState) {
 			chainRepeats: [...chainRepeats.value],
 			// Chop in the song (item 75): the cells marked, only once one is
 			...(chainChop.value.some(Boolean) ? { chainChop: [...chainChop.value] } : {}),
+			// The crash marks (item 79), where any is marked
+			...(chainCrash.value.some(Boolean) ? { chainCrash: [...chainCrash.value] } : {}),
 			// The style the dice roll in (item 64), and its flavour last rolled
 			style: style.value,
 			styleFlavor: styleFlavor.value,
@@ -516,7 +519,7 @@ export function applySnapshot(st: ProjectState, s: any) {
 		driveEnabled, driveType, driveAmount, driveTone, driveMix, driveCrush,
 		reverbEnabled, reverbMix, reverbDecay, reverbTone, reverbReverse, reverbSwell,
 		tapeEnabled, tapeAge, tapeWobble, tapeMode, tapePhone,
-		instruments, patternSlots, currentSlot, chain, chainOn, chainRepeats, chainChop, style, styleFlavor, songParts, melodyUi, selectedWaveform,
+		instruments, patternSlots, currentSlot, chain, chainOn, chainRepeats, chainChop, chainCrash, style, styleFlavor, songParts, melodyUi, selectedWaveform,
 	} = byName(st);
 
 	if (!s || typeof s !== 'object') return;
@@ -849,6 +852,8 @@ export function applySnapshot(st: ProjectState, s: any) {
 		chainRepeats.value = repeatsFrom(s.patterns.chainRepeats);
 		// Chop's marks (item 75): a project from before them, none (Chop plays in every cell)
 		chainChop.value = chainChopFrom(s.patterns.chainChop);
+		// The crash marks (item 79): a project from before them, none
+		chainCrash.value = chainCrashFrom(s.patterns.chainCrash);
 		// The style (item 64): a project from before styles, or with one no longer offered, Any
 		style.value = styleIdFrom(s.patterns.style, s.patterns.styleFlavor);
 		styleFlavor.value = flavorIdFrom(s.patterns.styleFlavor, style.value);
@@ -861,6 +866,7 @@ export function applySnapshot(st: ProjectState, s: any) {
 		chainOn.value = false;
 		chainRepeats.value = emptyRepeats();
 		chainChop.value = emptyChainChop();
+		chainCrash.value = emptyChainCrash();
 		style.value = ANY_STYLE;
 		styleFlavor.value = '';
 		songParts.value = slotPartsFrom(null);
@@ -927,7 +933,7 @@ export function resetToFactoryDefaults(st: ProjectState) {
 		volume, tempo, swing,
 		noiseMask, sample, sampleLength,
 		selectedKeyRoot, globalOctaveOffset, currentDefaultHz,
-		instruments, patternSlots, currentSlot, chain, chainOn, chainRepeats, chainChop, style, styleFlavor, songParts, melodyUi, selectedWaveform,
+		instruments, patternSlots, currentSlot, chain, chainOn, chainRepeats, chainChop, chainCrash, style, styleFlavor, songParts, melodyUi, selectedWaveform,
 	} = byName(st);
 
 	// Every pattern the song's pedals and mix again (item 73), before they reset
@@ -986,6 +992,7 @@ export function resetToFactoryDefaults(st: ProjectState) {
 	chainOn.value = false;
 	chainRepeats.value = emptyRepeats();
 	chainChop.value = emptyChainChop();
+	chainCrash.value = emptyChainCrash();
 	style.value = ANY_STYLE;
 	styleFlavor.value = '';
 	songParts.value = slotPartsFrom(null);

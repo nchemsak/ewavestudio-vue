@@ -161,7 +161,9 @@
         <!-- The chain (PR 110; 16 cells since item 53): Chain, a toggle with the song's length
              under it, and two rows of eight cells, each its pattern's letter over how many times
              it plays (×1 ×2 ×4 ×8), over Chop's mark (item 75, look B of three mockups: a click
-             marks the cell, a cut edge drawn; with any cell marked, Chop plays only in those) -->
+             marks the cell, a cut edge drawn; with any cell marked, Chop plays only in those) and
+             beside it the crash's (item 79: a cymbal drawn; marked, the cell starts with the
+             Sizzle on its beat 1) -->
         <div class="mr-chain" role="group" aria-label="Chain">
             <button type="button" class="hw-cap hw-cap-sm hw-led-left mr-chain-on" :class="{ 'hw-down': chainOn }"
                 role="switch" :aria-checked="chainOn ? 'true' : 'false'" aria-label="Chain" :disabled="!chainUsable"
@@ -179,6 +181,9 @@
                     <button type="button" class="mr-link-chop" :class="{ on: !!chainChop?.[i], idle: !chopOn }" :disabled="c == null"
                         :aria-pressed="chainChop?.[i] ? 'true' : 'false'" :aria-label="`Cell ${i + 1}: Chop`"
                         :title="chopTitle(i)" @click="emit('chain-chop', i)"></button>
+                    <button type="button" class="mr-link-crash" :class="{ on: !!chainCrash?.[i] }" :disabled="c == null"
+                        :aria-pressed="chainCrash?.[i] ? 'true' : 'false'" :aria-label="`Cell ${i + 1}: Crash`"
+                        :title="`Cell ${i + 1}: ${chainCrash?.[i] ? 'a crash on its beat 1' : 'no crash'}`" @click="emit('chain-crash', i)"></button>
                 </div>
             </div>
         </div>
@@ -243,6 +248,7 @@ const props = defineProps<{
     chainPlaying: number;       // the cell playing, −1 for none
     chainChop?: boolean[];      // Chop's marks on the cells (item 75; none marked: Chop plays in all)
     chopOn?: boolean;           // Chop is on (its row under the machines), else the marks are dim
+    chainCrash?: boolean[];     // the crash's marks on the cells (item 79): the Sizzle on a cell's beat 1
     songNote?: string;          // what the Song dice made, for a few seconds ("Song: Blues")
     songStatus?: string;        // the same with its chords and chain, for screen readers
     slotPlace?: string;         // the slot showing's place in the song, which the pattern die rolls (item 69): "breakdown"
@@ -259,6 +265,7 @@ const emit = defineEmits<{
     (e: 'chain-repeat', index: number, back: boolean): void;
     (e: 'toggle-chain'): void;
     (e: 'chain-chop', index: number): void;
+    (e: 'chain-crash', index: number): void;
     (e: 'toggle-fx', id: string): void;
     (e: 'toggle-solo', id: string): void;
     (e: 'song'): void;
@@ -1025,8 +1032,9 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 }
 
 .mr-link {
-    display: flex;
-    flex-direction: column;
+    /* Three rows: the letter, ×N, and Chop's mark beside the crash's (item 79) */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.75fr);
     min-width: 0;
     border: 1px dashed rgba(255, 255, 255, 0.22);
     border-radius: 4px;
@@ -1062,6 +1070,11 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 
 /* 16 px since item 75 (18 before): with ×N's row 2 px shorter, the third row keeps the rail
    level with the pads */
+.mr-link-slot,
+.mr-link-rep {
+    grid-column: 1 / -1;
+}
+
 .mr-link-slot {
     height: 16px;
     font: 700 11px Cousine, ui-monospace, monospace;
@@ -1118,6 +1131,30 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 }
 
 .mr-link-chop:disabled {
+    visibility: hidden;
+}
+
+/* The crash's mark (item 79): a cymbal drawn, beside Chop's, lit where the cell starts with it */
+.mr-link-crash {
+    height: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-left: 1px solid rgba(255, 255, 255, 0.08) !important;
+    background: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0.5 5 L4 3 L6 3 L9.5 5 M4 3 Q5 0.6 6 3' fill='none' stroke='%23fff' stroke-opacity='.22' stroke-width='1'/%3E%3C/svg%3E") no-repeat center / 10px 6px !important;
+}
+
+.mr-link-crash:hover {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.mr-link-crash.on {
+    background: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0.5 5 L4 3 L6 3 L9.5 5 M4 3 Q5 0.6 6 3' fill='none' stroke='%23fff' stroke-width='1.2'/%3E%3C/svg%3E") no-repeat center / 10px 6px, rgba(0, 0, 0, 0.25) !important;
+}
+
+.mr-link.now .mr-link-crash {
+    border-color: rgb(0 0 0 / 0.2) !important;
+}
+
+.mr-link-crash:disabled {
     visibility: hidden;
 }
 

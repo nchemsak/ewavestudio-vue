@@ -3,7 +3,7 @@ import {
 	chordName, chordPlates, drumKind, partName, partPcs, songForms, transposeBy, harmonyScale, isMinorScale, makeSong, moveToChord, nearestPcHz, rollSong,
 	songDriftFollow, songLayout, songNames, songPulse, stepHz, SONG_FORMS, SONG_GROOVES, SONG_SPEEDS, SONG_VARIATIONS, type SongContext, type SongPart, type SongPlan,
 	partPlates, placeName, placeSong, remakePart, REPEAT_CELLS, slotParts, slotPartsFrom, slotPartsSaved, songSlot, STYLE_ONLY_FORMS,
-	INTROS, INTRO_KEEPS, INTRO_SLOT, INTRO_SLOT_2, introKinds, introPart, type SongHas, fillsOnTheirBars,
+	INTROS, INTRO_KEEPS, INTRO_SLOT, INTRO_SLOT_2, introKinds, introPart, type SongHas, fillsOnTheirBars, withDrop,
 } from './song';
 import { SLOT_COUNT, CHAIN_LENGTH, CHAIN_REPEATS, bassOf, chainBarSlots, chainLength, chainText, driftOf, driftTrackFrom, drumRowsOf, rhythmOf, slotFromLane, type DriftPulse, type PatternSlot, type RhythmTrack } from './slots';
 import { drumRow } from '../../audio/drums';
@@ -137,7 +137,9 @@ describe('the Song dice: a roll', () => {
 			expect(p.chain.slice(0, lead)).toEqual([INTRO_SLOT, INTRO_SLOT_2].slice(0, lead));
 			expect(p.repeats.slice(0, lead)).toEqual(Array(lead).fill(4));
 			const all = p.chain.filter((c) => c != null) as number[];
-			const cells = all.slice(lead);
+			// (F the drop, item 79, A's first bar after a build)
+			const drop = p.parts[INTRO_SLOT_2]?.energy === 'drop';
+			const cells = all.slice(lead).filter((c) => !(drop && c === INTRO_SLOT_2));
 			expect(p.chain[lead]).toBe(0);
 			expect(p.chain.slice(all.length).every((c) => c == null)).toBe(true);
 			expect(new Set(cells)).toEqual(new Set([0, 1, 2, 3]));
@@ -182,8 +184,9 @@ describe('the Song dice: a roll', () => {
 			const bars = chainBarSlots(p.chain, p.repeats);
 			bars.forEach((slot, i) => {
 				if (p.parts[slot].energy !== 'build') return;
-				// into A, or at the song's end round to its intro
-				expect(i + 1 < bars.length || !p.opening ? bars[(i + 1) % bars.length] : 0).toBe(0);
+				// into A (or its drop, F: item 79), or at the song's end round to its intro
+				const next = i + 1 < bars.length || !p.opening ? bars[(i + 1) % bars.length] : 0;
+				expect(next === 0 || (next === INTRO_SLOT_2 && p.parts[next].energy === 'drop')).toBe(true);
 				if (i + 1 === bars.length && p.opening) expect(bars[0]).toBe(INTRO_SLOT);
 				expect(p.parts[bars[i - 1]].energy).not.toBe('build');
 			});
@@ -592,11 +595,15 @@ describe('Roll a song, round 2 (item 69)', () => {
 		let intros = 0;
 		for (let seed = 1; seed <= 400; seed++) {
 			const p = repeat(seed);
-			expect(p.parts.map((x) => x?.energy)).toEqual(['main', 'groove', 'breakdown', 'build', undefined, undefined]); // no intro in E: it opens with its groove
+			// no intro in E: it opens with its groove; F the drop (item 79)
+			expect(p.parts.map((x) => x?.energy)).toEqual(['main', 'groove', 'breakdown', 'build', undefined, 'drop']);
 			expect(p.parts.slice(0, 4).every((x) => x.degree === 0 && x.shift == null && !x.vary && !x.bassLine && !x.groove)).toBe(true);
 			// 44 bars in cells of 8 and 4, half of them opening with the groove
 			expect(chainLength(p.chain, p.repeats)).toBe(44);
-			const cells = REPEAT_CELLS[p.intro ? 'intro' : 'full'];
+			// A's 8 bars after the build: F (the drop) ×1, then A ×4, ×2 and ×1 (item 79)
+			const cells = REPEAT_CELLS[p.intro ? 'intro' : 'full'].flatMap((c, i, all) =>
+				(i > 0 && all[i - 1][0] === 3 ? [[INTRO_SLOT_2, 1], [0, 4], [0, 2], [0, 1]] as const : [c]));
+			expect(cells).toHaveLength(12);
 			expect(p.chain.slice(0, cells.length)).toEqual(cells.map(([s]) => s));
 			expect(p.repeats.slice(0, cells.length)).toEqual(cells.map(([, n]) => n));
 			expect(p.chain.slice(cells.length).every((c) => c == null)).toBe(true);
@@ -730,16 +737,18 @@ describe('Patterns E and F: the intro (item 70)', () => {
 		for (let seed = 1; seed <= 1000; seed++) {
 			const drifting = seed % 2 === 0;
 			const p = rollSong(seed % 3 ? 'major' : 'naturalMinor', seededRandom(seed), { drifting });
-			if (!p.opening) { expect(p.parts.slice(4)).toEqual([null, null]); continue; }
+			// (F a drop where it's free, item 79)
+			const drop = p.parts[INTRO_SLOT_2]?.energy === 'drop';
+			if (!p.opening) { expect(p.parts.slice(4)).toEqual([null, drop ? p.parts[INTRO_SLOT_2] : null]); continue; }
 			n++;
 			kinds[`${p.opening} ${drifting}`] = (kinds[`${p.opening} ${drifting}`] ?? 0) + 1;
 			const steps = INTROS[p.opening];
 			expect(p.parts[INTRO_SLOT]).toEqual(introPart(steps[0]));
-			expect(p.parts[INTRO_SLOT_2]).toEqual(steps[1] ? introPart(steps[1]) : null);
+			expect(p.parts[INTRO_SLOT_2]).toEqual(steps[1] ? introPart(steps[1]) : drop ? p.parts[INTRO_SLOT_2] : null);
 			expect(p.chain.slice(0, steps.length)).toEqual(steps.map((_, k) => INTRO_SLOT + k));
 			expect(p.chain[steps.length]).toBe(0);
-			// E and F nowhere else in the song
-			expect(p.chain.slice(steps.length).every((c) => c == null || c < 4)).toBe(true);
+			// E and F nowhere else in the song (but F the drop)
+			expect(p.chain.slice(steps.length).every((c) => c == null || c < 4 || (drop && c === INTRO_SLOT_2))).toBe(true);
 		}
 		expect(n).toBeGreaterThan(350);
 		expect(n).toBeLessThan(550);
@@ -816,5 +825,88 @@ describe('Patterns E and F: the intro (item 70)', () => {
 		expect(seen.size).toBe(INTRO_KEEPS.length - 1);
 		expect(placeName(beat)).toBe('intro');
 		expect(partPlates(beat, 'C', 'major').some(Boolean)).toBe(false);
+	});
+});
+
+describe('the drop (item 79)', () => {
+	const repeat = (seed: number) => rollSong('naturalMinor', seededRandom(seed), { forms: ['repeat'] });
+	const build = (seed: number) => rollSong('naturalMinor', seededRandom(seed), { forms: ['build'], drifting: true });
+
+	it('after a build the main pattern\'s first bar is F, the drop (two where the cells are full); the build before it thin; the song as long', () => {
+		let drops = 0, long = 0;
+		for (let seed = 1; seed <= 300; seed++) {
+			for (const p of [repeat(seed), build(seed)]) {
+				const bars = chainBarSlots(p.chain, p.repeats);
+				if (p.opening === 'building') {
+					// F holds the intro's second step: no drop
+					expect(p.parts[INTRO_SLOT_2]!.energy).toBe('intro');
+					continue;
+				}
+				drops++;
+				const drop = p.parts[INTRO_SLOT_2]!;
+				expect(drop).toMatchObject({ energy: 'drop', degree: p.parts[0]!.degree, fill: 'none' });
+				expect(drop.fillEvery).toBeUndefined();
+				// every bar after a build is the drop (but round the song's end), and the drop only there:
+				// one bar, or two in a song whose 16 cells can't hold the split (an intro's)
+				p.chain.forEach((c, i) => { if (c === INTRO_SLOT_2) { expect([1, 2]).toContain(p.repeats[i]); if (p.repeats[i] === 2) { long++; expect(p.opening).toBeDefined(); } } });
+				bars.forEach((slot, i) => {
+					if (slot === INTRO_SLOT_2 && bars[i - 1] !== INTRO_SLOT_2) expect(p.parts[bars[i - 1]]!.energy).toBe('build');
+					if (p.parts[slot]?.energy === 'build' && i + 1 < bars.length) expect(bars[i + 1]).toBe(INTRO_SLOT_2);
+				});
+				// bar for bar the song without it, the drop in A's first bar (A ×1: all of it); a song with
+				// an intro in E is laid out shorter (rolledSong()), so only those without
+				const laid = p.form === 'repeat' ? REPEAT_CELLS[p.intro ? 'intro' : 'full'].flatMap(([slot, n]) => Array(n).fill(slot))
+					: p.opening ? null : (() => { const l = songLayout(p.loop, p.parts.slice(0, 4) as SongPart[]); return chainBarSlots(l.chain, l.repeats); })();
+				if (laid) expect(bars.map((slot) => (slot === INTRO_SLOT_2 ? 0 : slot))).toEqual(laid);
+				expect(p.parts.filter((x) => x?.energy === 'build').every((x) => x!.thin)).toBe(true);
+				p.repeats.forEach((n) => expect(CHAIN_REPEATS).toContain(n));
+				if (p.form === 'repeat') expect(chainLength(p.chain, p.repeats)).toBe(44);
+			}
+		}
+		expect(drops).toBeGreaterThan(500);
+		expect(long).toBeGreaterThan(50);
+	});
+
+	it('the song bar for bar as without it, the drop A\'s first bar; no drop without a build', () => {
+		const strip = (p: SongPlan) => chainBarSlots(p.chain, p.repeats).map((s) => (s === INTRO_SLOT_2 && p.parts[s]?.energy === 'drop' ? 0 : s));
+		for (let seed = 1; seed <= 200; seed++) {
+			const p = repeat(seed);
+			expect(strip(p)).toEqual(REPEAT_CELLS[p.intro ? 'intro' : 'full'].flatMap(([slot, n]) => Array(n).fill(slot)));
+			const any = rollSong('major', seededRandom(seed));
+			if (!any.parts.some((x) => x?.energy === 'build')) expect(any.parts[INTRO_SLOT_2]?.energy).not.toBe('drop');
+		}
+		// A plan with a building intro, or no build: as it is
+		const none = plan([{}, {}, {}, { fill: 'snare' }]);
+		expect(withDrop(none)).toBe(none);
+	});
+
+	it('the drop: one long bass note sliding down on beat 3, the beat half time, the Synth the main\'s; the build without its bass', () => {
+		const p = plan([{}, {}, { energy: 'breakdown' }, { energy: 'build', thin: true }, null as any, { energy: 'drop' }]);
+		const song = makeSong(source(), p, ctx());
+		const b = bassOf(song[INTRO_SLOT_2])!;
+		expect(on(b.steps)).toEqual([0, 8]);
+		expect(b.accents[0]).toBe(true);
+		expect(b.slides[7]).toBe(true);
+		expect(on(b.ties)).toEqual(Array.from({ length: N - 1 }, (_, i) => i).filter((i) => i !== 7));
+		expect(b.pitches[0]).toBeGreaterThan(b.pitches[8]);
+		const rows = drumRowsOf(song[INTRO_SLOT_2], N);
+		expect(on(rows[0].steps)).toEqual([0]);
+		expect(on(rows[1].steps)).toEqual([8]);
+		expect(on(rows[3].steps)).toEqual([0, 2, 4, 6, 8, 10, 12, 14]);
+		expect(rhythmOf(song[INTRO_SLOT_2])!.steps).toEqual(rhythmOf(song[0])!.steps);
+		expect(bassOf(song[3])!.steps.some(Boolean)).toBe(false);
+		// a build not before a drop keeps its bass
+		expect(bassOf(makeSong(source(), plan([{}, {}, {}, { energy: 'build' }]), ctx())[3])!.steps.some(Boolean)).toBe(true);
+	});
+
+	it('its place is saved and read back; the pattern die keeps it a drop', () => {
+		const p = repeat(2);
+		const saved = slotPartsSaved(slotParts(p));
+		const back = slotPartsFrom(JSON.parse(JSON.stringify(saved)));
+		expect(back[INTRO_SLOT_2]!.energy).toBe('drop');
+		expect(back[3]!.thin).toBe(true);
+		expect(placeName(back[INTRO_SLOT_2])).toBe('drop');
+		expect(remakePart(back[INTRO_SLOT_2], seededRandom(1), { sameLines: true }).energy).toBe('drop');
+		expect(remakePart(back[INTRO_SLOT_2], seededRandom(1)).energy).toBe('drop');
 	});
 });

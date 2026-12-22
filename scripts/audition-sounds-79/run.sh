@@ -1,6 +1,8 @@
 # Item 79's audition, the steps in order (each script says more). DIR is a working folder outside
 # the repo; the app built and served first (with the audition code: src/audio/audition79.ts and
 # the `// AUDITION 79` blocks): npm run build && npx vite preview --port 4190
+# The audition code is gone since the picks were built (PR 199): to run these again, check out
+# commit 7913d3c, where the switch (`__audition79`) is.
 # NODE_PATH is where playwright is (npm root -g in a cloud session).
 # 1. The cymbals: node render_sizzles.mjs DIR/cym (the China copied from the kit, two Sizzles)
 # 2. The drop's songs, the same seeds as rolled today, with the drop and with the gap (Trap,

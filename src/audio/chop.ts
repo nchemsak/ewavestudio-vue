@@ -234,21 +234,11 @@ export function moveStart(move: ChopMove, end: number, stepS: number): number {
 /** The gate's openings in a bar: [start, end, edge, stays open into what follows]. The fill takes
  * the gate over from its start (open), so an opening that reaches it runs on into it */
 export type GateWindow = { a: number; b: number; e: number; open: boolean };
-export function gateWindows(cut: ChopCut, g: Pick<ChopBar, 't0' | 'stepS' | 'swing' | 'steps'> & { bar?: number }, fillFrom: number | null): GateWindow[] {
+export function gateWindows(cut: ChopCut, g: Pick<ChopBar, 't0' | 'stepS' | 'swing' | 'steps'>, fillFrom: number | null): GateWindow[] {
 	const end = g.t0 + g.steps * g.stepS;
 	const step = (i: number) => (i >= g.steps ? end : g.t0 + stepTime(i, g.stepS, g.swing));
-	// AUDITION 79 START (src/audio/audition79.ts): Skip and Spread leave the gate open (their
-	// repeats are the heads'); Drop-out shuts it for a 16th or an 8th now and then
-	if ((cut as string) === 'skip' || (cut as string) === 'spread') return [{ a: g.t0, b: end, e: XF, open: true }];
-	if ((cut as string) === 'dropout') {
-		const out: GateWindow[] = [];
-		let a = g.t0;
-		for (const [da, db] of dropoutGaps(g, fillFrom ?? end)) { out.push({ a, b: da, e: 0.003, open: false }); a = db; }
-		out.push({ a, b: end, e: 0.003, open: true });
-		return out;
-	}
-	// AUDITION 79 END
-	if (cut === 'off' || cut === 'scatter') return [{ a: g.t0, b: end, e: XF, open: true }];
+	// The Cuts that repeat (the heads') leave the gate open
+	if (cut === 'off' || cut === 'scatter' || cut === 'skip' || cut === 'spread') return [{ a: g.t0, b: end, e: XF, open: true }];
 	const opens: [number, number, number][] = [];
 	if (cut === '1/16') for (let i = 0; i < g.steps; i++) opens.push([step(i), step(i) + (step(i + 1) - step(i)) * 0.5, 0.002]);
 	if (cut === '1/8') for (let i = 0; i < g.steps; i += 2) opens.push([step(i), step(i) + (step(i + 2) - step(i)) * 0.6, 0.012]);
@@ -273,23 +263,45 @@ export function gateWindows(cut: ChopCut, g: Pick<ChopBar, 't0' | 'stepS' | 'swi
 	return out;
 }
 
-// AUDITION 79 START: Drop-out's gaps, a beat in four (not the first of all, nor in the fill): a
-// 16th on the beat's 2nd, 3rd or 4th, or its second 8th
-export function dropoutGaps(g: Pick<ChopBar, 't0' | 'stepS' | 'swing' | 'steps'> & { bar?: number }, to: number): [number, number][] {
-	const end = g.t0 + g.steps * g.stepS;
-	const step = (i: number) => (i >= g.steps ? end : g.t0 + stepTime(i, g.stepS, g.swing));
-	const bar = g.bar ?? 0, gaps: [number, number][] = [];
-	for (let k = 0; k < g.steps / 4; k++) {
-		if (k === 0 && bar === 0) continue;
-		if (barRandom(bar, k + 40) >= 1 / 4) continue;
-		const x = barRandom(bar, k + 50);
-		const [i, len] = x < 0.5 ? [4 * k + 1 + Math.floor(x * 6), 1] : [4 * k + 2, 2];
-		if (step(i + len) > to + 1e-6) continue;
-		gaps.push([step(i), step(i + len)]);
+/** One of a Cut's repeats: the slice [src, src + len) played again from `from` to `to` (each
+ * repeat on from + k·len), in seconds */
+export type CutRepeat = { src: number; len: number; from: number; to: number };
+
+/**
+ * The repeats a Cut makes in a bar, before the fill (`fillFrom`), seeded by the bar and the beat
+ * so Play, the export and Chop's screen agree:
+ * - Scatter: a beat in three repeats its first 16th, 32nd or 8th through the beat.
+ * - Spread (item 79): Scatter's beats, each repeat at most an 8th: its first 16th twice, or its
+ *   first 8th twice.
+ * - Skip (item 79): a beat in four plays its 2nd or 3rd 16th twice (the next 16th plays it again),
+ *   a record catching.
+ * Scatter and Spread leave out the first beat of all and one a stop comes back on (`returning`).
+ */
+export function cutRepeats(cut: ChopCut, g: ChopBar, fillFrom: number | null, returning: boolean): CutRepeat[] {
+	const beatS = 4 * g.stepS, end = g.t0 + g.steps * g.stepS, to = (fillFrom ?? end) + 1e-6;
+	const out: CutRepeat[] = [];
+	if (cut === 'scatter' || cut === 'spread') {
+		for (let k = 0; k < g.steps / 4; k++) {
+			const s = g.t0 + k * beatS;
+			if (s + beatS > to) break;
+			if (k === 0 && (g.bar === 0 || returning)) continue;
+			if (barRandom(g.bar, k) >= 1 / 3) continue;
+			const x = barRandom(g.bar, k + 10);
+			if (cut === 'scatter') out.push({ src: s, len: [g.stepS, g.stepS / 2, 2 * g.stepS][Math.floor(x * 3)]!, from: s, to: s + beatS });
+			else if (x < 0.5) out.push({ src: s, len: g.stepS, from: s, to: s + 2 * g.stepS });
+			else out.push({ src: s, len: 2 * g.stepS, from: s, to: s + beatS });
+		}
+	} else if (cut === 'skip') {
+		const step = (i: number) => (i >= g.steps ? end : g.t0 + stepTime(i, g.stepS, g.swing));
+		for (let k = 0; k < g.steps / 4; k++) {
+			if (barRandom(g.bar, k + 20) >= 1 / 4) continue;
+			const i = 4 * k + (barRandom(g.bar, k + 30) < 0.5 ? 1 : 2);
+			if (step(i + 2) > to) break;
+			out.push({ src: step(i), len: step(i + 2) - step(i + 1), from: step(i + 1), to: step(i + 2) });
+		}
 	}
-	return gaps;
+	return out;
 }
-// AUDITION 79 END
 
 /** The plan of one bar: its Cut through it, its fill at its end; `st` is where the heads and the
  * gate are at its start, and is left where they are at its end */
@@ -312,41 +324,8 @@ export function chopBarPlan(m: ChopMoves, g: ChopBar, st: ChopHeads): ChopPlan {
 	}
 	st.gateOpen = open;
 
-	// Scatter: a beat in three repeats its first 16th, 32nd or 8th through the beat, seeded by the
-	// bar and the beat; not the first beat of all, nor one a stop comes back on, nor in the fill
-	if (m.cut === 'scatter') {
-		for (let k = 0; k < g.steps / 4; k++) {
-			const s = g.t0 + k * beatS;
-			if (s + beatS > (from ?? end) + 1e-6) break;
-			if (k === 0 && (g.bar === 0 || st.returning)) continue;
-			if (barRandom(g.bar, k) >= 1 / 3) continue;
-			const len = [g.stepS, g.stepS / 2, 2 * g.stepS][Math.floor(barRandom(g.bar, k + 10) * 3)]!;
-			P.repeat(s, len, s, s + beatS);
-		}
-	}
-	// AUDITION 79 START: Skip, a beat in four: its 2nd or 3rd 16th heard twice (the next 16th
-	// plays it again); Spread, Scatter's beats (the same ones): its first 16th twice, or its first
-	// 8th twice, never a 32nd's roll
-	const step = (i: number) => (i >= g.steps ? end : g.t0 + stepTime(i, g.stepS, g.swing));
-	if ((m.cut as string) === 'skip') {
-		for (let k = 0; k < g.steps / 4; k++) {
-			if (barRandom(g.bar, k + 20) >= 1 / 4) continue;
-			const i = 4 * k + (barRandom(g.bar, k + 30) < 0.5 ? 1 : 2);
-			if (step(i + 2) > (from ?? end) + 1e-6) break;
-			P.repeat(step(i), step(i + 2) - step(i + 1), step(i + 1), step(i + 2));
-		}
-	}
-	if ((m.cut as string) === 'spread') {
-		for (let k = 0; k < g.steps / 4; k++) {
-			const s = g.t0 + k * beatS;
-			if (s + beatS > (from ?? end) + 1e-6) break;
-			if (k === 0 && (g.bar === 0 || st.returning)) continue;
-			if (barRandom(g.bar, k) >= 1 / 3) continue;
-			if (barRandom(g.bar, k + 10) < 0.5) P.repeat(s, g.stepS, s, s + 2 * g.stepS);
-			else P.repeat(s, 2 * g.stepS, s, s + beatS);
-		}
-	}
-	// AUDITION 79 END
+	// Scatter, Spread and Skip: their repeats (cutRepeats() above)
+	for (const r of cutRepeats(m.cut, g, from, st.returning)) P.repeat(r.src, r.len, r.from, r.to);
 	st.returning = false;
 
 	// The fill

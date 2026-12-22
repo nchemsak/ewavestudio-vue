@@ -271,6 +271,23 @@ beat half-time. **Jumps in the song at the bar line** (4), from the Full view's 
 (the chain's cells keep their clicks), not mid-bar and not a timeline; none on the phone (item
 62).
 
+Decided in item 79 (sounds by ear; the maintainer's picks on the audition page "Chop, Drop and
+Snap Audition": "For A gentler Chop I like both A and C. … The drop: B; The Sizzle cymbal: A",
+then Claude's suggestions for the two left, "yes, proceed"). **Skip and Spread, not Drop-out**
+(a 16th or an 8th gone silent now and then). **The sizzle drop, not the china drop nor the gap
+drop** (the build's last beat silent first): the build thin, the drop's 808 note under the
+Sizzle. **Snap evened Matched** (each hit trimmed by its own amount, as loud as without), not a
+fixed −3 dB nor half the rise: the maintainer heard no difference between them in songs, and
+Matched keeps the rule exact for any sound. **The drop's cymbal on the song's cells**, not in
+the kit's slots: the maintainer asked what happens when a kit has no cymbal ("If a drum kit
+doesn't have a cymbol, can we just leave it off those patterns? It could drop without a
+cymbol..."); a crash mark on each chain cell plays the Sizzle whatever the kit, so no slot is
+given up and every drop has its cymbal (Roll a song marks the drop; anyone can mark any cell).
+**Roll a song's own Chop as it was** (Hyperpop's and Cut-up's Scatter; the gentler cuts not
+reached for: not asked). **A Build & drop with an intro gets a drop of two bars** where its
+16 cells can't hold the split (Claude's call, so it doesn't go without one); a building intro
+(E and F) leaves no room for a drop.
+
 ## On hold
 
 On hold (ask the maintainer before starting; put on hold after PR 33, "not now"):
