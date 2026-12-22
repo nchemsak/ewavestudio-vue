@@ -61,7 +61,12 @@ lists the other files.
   this clock, and the Generate hint waits while out of sight (see "Melody Maker"). Why 30: with
   the CPU slowed 4× (as a tablet's or a phone's), playing a song kept the computer's page 98 %
   busy at 38 fps and the Play view's 65 % (the plan's item 54); a scope or a meter at 30 a
-  second still looks smooth (film is 24), and draws half as often. Measured before and after
+  second still looks smooth (film is 24), and draws half as often. **A screen that can't keep up
+  gets 15** (PR 201, "Smooth playback", docs/engine.md: an older iPad's was up to 150 ms late while
+  its sound crackled): four or more frames in a second each over 50 ms after the one before, two
+  seconds in a row (`createPace()`, `SLOW`), and the views draw half as often for a minute, then
+  try the full rate again, two minutes the next time, and so on. A busy moment isn't enough, nor
+  is a phone saving power, whose screen asks for 30 frames a second. Measured before and after
   (the figures in its Done row, docs/history.md): see "Measuring how hard the page works"
   (docs/checks.md). Unit tests:
   `viewClock.test.ts` (the rate on 60, 90, 120 and 144 Hz screens, `dt`, the rest and the wakes).

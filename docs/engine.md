@@ -82,7 +82,8 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     decay. A decay turned (120 ms after the knob rests) or a bar line with another opens a new
     chain with that decay's impulse response (the last six kept, `irFor()`), and shuts the old
     one's send, so its tail rings on; it's let go once the tail has died. Off at a bar line
-    shuts the send; off with the switch cuts the tail, as before. Until item 73 a decay change
+    shuts the send; off with the switch cuts the tail, as before. A chain is in the graph only
+    while it's fed or ringing ("Smooth playback"). Until item 73 a decay change
     crossfaded the whole reverb's output over 250 ms, cutting what was ringing.
   - A browser test checks the bar line (B's own delay opens on B's line, set ahead of it, shuts
     on the next A's) and that B's echoes are heard in the next A.
@@ -165,7 +166,9 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
 - Waves (`waves.ts`, shared by both engines): `createVoiceSource()` builds each voice's
   source; the engines set its `osc` (frequency, detune, FM, LFO pitch) and connect its `output`
   to the voice's filter. sine, triangle, sawtooth and square are the oscillator's own; `pulse`
-  is the voice's sawtooth through a steep, oversampled tanh comparator whose threshold a
+  is one oscillator with a wave of its own for each width (PR 201, "Smooth playback"); while
+  the LFO moves the width (PW), and under 10 %, it's
+  the voice's sawtooth through a steep, oversampled tanh comparator whose threshold a
   `ConstantSourceNode` sets from Pulse Width (`synth.pulse.width`, 5–50 %, default 50 = a
   square; a width w and 100 − w sound the same, the wave upside down, so the knob covers one
   side: 5 % thinnest to 50 % fullest, and `foldPulseWidth()` mirrors an older project's width
@@ -406,3 +409,63 @@ mastering engineer's first pass would give it:
   a quiet sound 6 dB louder, a loop primed), `snapshot.test.ts` (saved, older projects, presets);
   browser tests (the switch saved, undone, counted, File → New; a quiet song about twice as loud
   exported and live, under the limiter, and as it was once off; a loop's stems adding up).
+
+## Smooth playback
+
+**Smooth playback** (PR 201; the maintainer's 18 after PR 188: an older iPad, 2019, an A10 chip,
+crackled and lagged, the Simple view as much as the Full one). The ?perf readout's photo from that
+iPad (docs/checks.md) showed the scheduler on time (ticks 47 ms apart at most, steps 73 ms ahead,
+none skipped) and the screen up to 154 ms late: it's the sound's own thread, and the drawing beside
+it, that run short of time. An A10 runs on two fast cores, so one takes from the other.
+
+**A bigger buffer isn't on offer in Safari**: `latencyHint: 'playback'` was the first idea, and
+WebKit ignores it (measured: every hint gives the same 2.9 ms blocks). So the way to steadier sound
+there is less to work out for each block. Measured in WebKitGTK, one core of a 2.8 GHz Xeon, with
+the drawing hidden, a seeded song in the Simple view (the sound's thread and its reverb helper):
+
+| Seed | Before, playing | After, playing | Before, after Stop | After, after Stop |
+|---|---|---|---|---|
+| 7979 | 61 % | 30 % | 39 % | 14 % |
+| 5 | 71 % | 33 % | 42 % | 12 % |
+| 23 | 46 % | 38 % | 19 % | 12 % |
+
+What a part costs there: the reverb's convolver 8–12 % (as much on silence); the drive's shaper,
+worked out at twice the sample rate, 3 %; a Pulse voice's comparator, at four times, 11 % for each
+voice of each note; the lo-fi pedal 2 %; a Drift chord of 4 notes × 5 voices 8 %; the limiter 1 %;
+a filter or a delay 0.1 %. Apple's own devices do convolution and the oversampling faster than
+WebKitGTK, so the iPad's share may differ: only it can say.
+
+- **What's off is out of the graph** (`src/audio/idlePath.ts`, unit-tested: `createIdlePath()`).
+  A pedal that was off was passed round, but still fed and still worked out. Now each has a path
+  that joins just before it's needed (`use()`, about 100 ms ahead at a bar line) and leaves once its
+  tail has died away (`rest(at, tail)`, on the audio's clock, so a suspended context waits):
+  the lo-fi pedal, the overdrive, its CRUSH, each reverb chain (its decay and 2 s), each REV swell,
+  each delay line (its echoes' length). Nothing changes in the sound: it leaves only when silent.
+  The overdrive fades in and out of it (`driveOut`): its shaper gives a constant offset of about
+  0.004 even on silence, which would tick joining at once (measured: no step over −95 dB).
+  `rest()` told again on the way keeps its first time (REV tells its other swells at every step).
+  A new effect should get one too. MASTER off costs 0.2 % and stays where it is.
+- **Pulse as one oscillator** (`pulseSeries()` in `waves.ts`; both engines, through
+  `createVoiceSource()`): for a width that stands still, the comparator's own shape as a
+  `PeriodicWave`, not normalized, so it's as loud: the harmonics are within about 0.3 dB of the
+  comparator's from 15 to 50 %, and 1.5 dB at 10 % (checked against it in Chromium). Two things it
+  copies: the curve's steepness (`EDGE`) and the browser's own sawtooth, which reaches only 0.849
+  (`sawHeight()`), so a pulse is thinner than its Width says, as it always was. The comparator
+  stays while the LFO moves the width (PW), and under 10 %, where the sawtooth crosses the
+  threshold only by its ripple, which no one wave has (the app's own sounds use 10–50 %).
+- **Drift's voices** (`playDriftNote()`): each voice's detune is worked out once a block
+  (`automationRate = 'k-rate'`: what moves it, its wander and Motion, is slow), and the taps for
+  Motion's spread are made only once it moves (`follow()`), not for every note. A chord costs
+  about half. Both engines.
+- **Fewer frames on a slow screen**: the views' clock gives half as many ticks while the screen
+  keeps coming late (docs/rail.md, "The views' clock").
+- **Not done**, as each changes the sound or the feel: the sound at 32 kHz (duller), a shorter or
+  lighter reverb, fewer unison voices or Drift voices on slow devices. `?perf=32k` and
+  `?perf=plain` try two of the ways on the device itself (docs/checks.md, "The ?perf readout").
+- **Possibly also in it**: a WebKit fault in iPadOS 17.5 (bug 274507: distortion with a worklet
+  and a 44.1 kHz context, fixed later in 2024). The app always uses worklets (the limiter). The
+  readout names the Safari version, and `?perf=plain` plays without them.
+- Tests: `idlePath.test.ts`, `waves.test.ts` (the wave is the comparator's; one oscillator),
+  `viewClock.test.ts` (the pace), `perf.test.ts`; browser tests: "Smooth playback: what's off is out
+  of the graph…" (each pedal joins switched on, and leaves after its tail) and "Smooth playback: a
+  Pulse is one oscillator…" (as loud as with the comparator).

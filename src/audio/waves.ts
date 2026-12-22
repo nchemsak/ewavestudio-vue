@@ -6,7 +6,8 @@
 // - pulse: a square whose width (the share of each cycle spent high) is the Width knob
 //   5–50%: from the thinnest to the square (50%, the fullest). A width w and 100 − w are the
 //   same wave upside down and sound the same, so the knob covers one side only. Web Audio
-//   has no such oscillator, so the voice's sawtooth goes
+//   has no such oscillator, so each width is a wave of its own (pulseSeries, "Smooth playback").
+//   While the LFO moves the width ("PW") no fixed wave will do: the voice's sawtooth goes
 //   through a comparator (a steep, smooth WaveShaper curve, oversampled to keep aliasing down)
 //   whose threshold a ConstantSourceNode moves. The same source also cancels the pulse's DC
 //   (a narrow pulse sits mostly at −1), so it can't push the drive or speakers off-centre.
@@ -119,16 +120,87 @@ export function lfoPwmTapGain(widthPct: number, depthPct: number): number {
 }
 
 // The comparator: −1 below 0, +1 above, with a short smooth edge (steep tanh)
+const EDGE = 40; // tanh's steepness: how sharp the pulse's rise is
 const comparatorCurves = new WeakMap<BaseAudioContext, Float32Array<ArrayBuffer>>();
 function comparatorCurve(ctx: BaseAudioContext) {
 	let c = comparatorCurves.get(ctx);
 	if (!c) {
 		const n = 4097; // odd: 0 maps to exactly 0
 		c = new Float32Array(new ArrayBuffer(n * 4));
-		for (let i = 0; i < n; i++) c[i] = Math.tanh(((i / (n - 1)) * 2 - 1) * 40);
+		for (let i = 0; i < n; i++) c[i] = Math.tanh(((i / (n - 1)) * 2 - 1) * EDGE);
 		comparatorCurves.set(ctx, c);
 	}
 	return c;
+}
+
+// The comparator's pulse as a series, so a pulse whose width stands still is one oscillator with
+// a wave of its own ("Smooth playback"): the comparator is worked out at four times the sample
+// rate, 11 % of a computer's core for each voice of each note in WebKit, an oscillator 0.1 %.
+// It's the same shape, so it sounds the same: one cycle of the sawtooth, as high as browsers
+// make it (sawHeight), through the comparator, its harmonics found by Fourier transform. The
+// drop where the sawtooth falls is taken out first as a ramp, whose harmonics are a formula, so
+// what's left has no jump for the transform to blur. Its DC is left out, as the comparator's is
+// cancelled. Not normalized: as loud as the comparator's.
+// (sawHeight: a browser scales a wave so the ripple at the sawtooth's drop just fits in ±1, as its
+// table of WAVE_TABLE points happens to catch it: the slope then reaches 0.849, up to 0.98 for a
+// unison voice starting elsewhere in its cycle; measured in Chromium and WebKit. So a pulse was
+// always thinner than its Width says, and near 5 % almost silent; projects are made with that.)
+const WAVE_TABLE = 4096;
+export function sawHeight(phase: number): number {
+	const f = (phase * WAVE_TABLE) % 1;
+	let peak = 0;
+	for (const d of [f, 1 - f, 1 + f, 2 - f]) { // points from the drop
+		const t = 0.5 - d / WAVE_TABLE;
+		let x = 0;
+		for (let n = 1; n < WAVE_TABLE / 2; n++) x += ((n % 2 ? 2 : -2) / (n * Math.PI)) * Math.sin(2 * Math.PI * n * t);
+		peak = Math.max(peak, Math.abs(x));
+	}
+	return 1 / peak;
+}
+const PULSE_POINTS = 8192;
+// Under this width the sawtooth barely crosses the threshold, by its ripple alone, which changes
+// with the note: no one wave has that, so the comparator stays (the app's own sounds use 10–50 %)
+const PULSE_WAVE_MIN = 10;
+const oneWavePulse = (widthPct: number) => clampWidth(widthPct) >= PULSE_WAVE_MIN;
+export function pulseSeries(widthPct: number, height = sawHeight(0)): { real: Float32Array; imag: Float32Array } {
+	const N = PULSE_POINTS, offset = pulseOffset(widthPct);
+	const y = (t: number) => Math.tanh(EDGE * Math.max(-1, Math.min(1, height * 2 * t + offset))); // t: −½..½
+	const drop = y(0.5) - y(-0.5);
+	const re = new Float64Array(N), im = new Float64Array(N);
+	for (let i = 0; i < N; i++) {
+		const t = i < N / 2 ? i / N : i / N - 1;
+		re[i] = y(t) - drop * t;
+	}
+	re[N / 2] = (y(0.5) + y(-0.5)) / 2; // the ramp's middle, where it falls
+	fft(re, im);
+	const real = new Float32Array(SERIES_LENGTH), imag = new Float32Array(SERIES_LENGTH);
+	for (let n = 1; n < SERIES_LENGTH; n++) {
+		real[n] = (2 * re[n]) / N;
+		imag[n] = (-2 * im[n]) / N + (drop * (n % 2 ? 1 : -1)) / (n * Math.PI);
+	}
+	return { real, imag };
+}
+
+// A Fourier transform in place (radix 2: the length a power of two)
+function fft(re: Float64Array, im: Float64Array) {
+	const n = re.length;
+	for (let i = 1, j = 0; i < n; i++) {
+		let bit = n >> 1;
+		for (; j & bit; bit >>= 1) j ^= bit;
+		j ^= bit;
+		if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+	}
+	for (let len = 2; len <= n; len <<= 1) {
+		const half = len / 2, step = (-2 * Math.PI) / len;
+		for (let k = 0; k < half; k++) {
+			const c = Math.cos(step * k), s = Math.sin(step * k);
+			for (let i = k; i < n; i += len) {
+				const h = i + half, a = re[h] * c - im[h] * s, b = re[h] * s + im[h] * c;
+				re[h] = re[i] - a; im[h] = im[i] - b;
+				re[i] += a; im[i] += b;
+			}
+		}
+	}
 }
 
 // Pulse width END
@@ -192,15 +264,17 @@ export function shiftSeries(real: Float32Array, imag: Float32Array, phase: numbe
 
 const SHIFTED_CACHE = 64;
 const shiftedWaves = new WeakMap<BaseAudioContext, Map<string, PeriodicWave>>();
-function shiftedWaveFor(ctx: BaseAudioContext, w: string, phase: number): PeriodicWave {
+function shiftedWaveFor(ctx: BaseAudioContext, w: string, phase: number, pulseWidth: number | null = null): PeriodicWave {
 	let byKey = shiftedWaves.get(ctx);
 	if (!byKey) shiftedWaves.set(ctx, (byKey = new Map()));
-	const key = `${w}@${phase}`;
+	const width = w === 'pulse' && pulseWidth != null ? Math.round(clampWidth(pulseWidth) * 10) / 10 : null;
+	const key = `${w}@${phase}` + (width != null ? `/${width}` : '');
 	let pw = byKey.get(key);
 	if (!pw) {
-		const { real, imag } = waveSeries(w);
-		const shifted = shiftSeries(real, imag, phase);
-		pw = ctx.createPeriodicWave(shifted.real, shifted.imag); // peak-normalized, as the built-ins
+		const { real, imag } = width != null ? pulseSeries(width, sawHeight(phase)) : waveSeries(w);
+		const shifted = phase ? shiftSeries(real, imag, phase) : { real, imag };
+		// peak-normalized, as the built-ins; a pulse of its own width as it is (pulseSeries)
+		pw = ctx.createPeriodicWave(shifted.real, shifted.imag, { disableNormalization: width != null });
 		// Kept for the next notes, the oldest let go past SHIFTED_CACHE (notes playing keep theirs)
 		if (byKey.size >= SHIFTED_CACHE) byKey.delete(byKey.keys().next().value!);
 		byKey.set(key, pw);
@@ -209,8 +283,9 @@ function shiftedWaveFor(ctx: BaseAudioContext, w: string, phase: number): Period
 }
 
 // Builds (and keeps) the wave a voice starting at `phase` would use, before a note needs it
-export function prepareVoiceWave(ctx: BaseAudioContext, w: string, phase: number): void {
-	if (phase) shiftedWaveFor(ctx, isWave(w) ? w : 'sine', phase);
+// (`pulseWidth`: a pulse's, or null while the LFO moves it)
+export function prepareVoiceWave(ctx: BaseAudioContext, w: string, phase: number, pulseWidth: number | null = null): void {
+	if (phase || (w === 'pulse' && pulseWidth != null && oneWavePulse(pulseWidth))) shiftedWaveFor(ctx, isWave(w) ? w : 'sine', phase, pulseWidth != null && oneWavePulse(pulseWidth) ? pulseWidth : null);
 }
 
 // Phase-shifted waves END
@@ -218,21 +293,22 @@ export function prepareVoiceWave(ctx: BaseAudioContext, w: string, phase: number
 export type VoiceSource = {
 	osc: PitchedSource;       // set its frequency and detune; connect FM/LFO pitch to it
 	output: AudioNode;        // connect this onward (to the voice's filter)
-	width: AudioParam | null; // pulse only: the threshold offset, for the LFO's PW tap
+	width: AudioParam | null; // a pulse whose width moves: the threshold offset, for the LFO's PW tap
 	start(t: number): void;
 	stop(t: number): void;
 };
 
 // The source for one voice of a note, for wave `w` (an unknown name plays a sine), starting
-// `phase` cycles into its wave (unison voices; 0 for one voice)
+// `phase` cycles into its wave (unison voices; 0 for one voice). `widthMoves`: the LFO will move a
+// pulse's width, so it's made with the comparator, which has a `width` to move
 export function createVoiceSource(ctx: BaseAudioContext, w: string, widthPct = PULSE_WIDTH_DEFAULT, phase = 0,
-	sample: AudioBuffer | null = null): VoiceSource {
+	sample: AudioBuffer | null = null, widthMoves = true): VoiceSource {
 	// The recorded sound (sample.ts): a buffer played at the note's pitch; without a
 	// recording, a sine. Unison voices start together (a recording has no cycle to shift).
 	if (w === SAMPLE_WAVE && sample) return { ...createSampleVoice(ctx, sample), width: null };
 	const osc = ctx.createOscillator();
 	const known = isWave(w) ? w : 'sine';
-	if (w === 'pulse') {
+	if (w === 'pulse' && (widthMoves || !oneWavePulse(widthPct))) {
 		if (phase) osc.setPeriodicWave(shiftedWaveFor(ctx, 'pulse', phase));
 		else osc.type = 'sawtooth';
 		const offset = ctx.createConstantSource();
@@ -254,7 +330,7 @@ export function createVoiceSource(ctx: BaseAudioContext, w: string, widthPct = P
 			stop(t) { osc.stop(t); offset.stop(t); },
 		};
 	}
-	if (phase) osc.setPeriodicWave(shiftedWaveFor(ctx, known, phase));
+	if (phase || w === 'pulse') osc.setPeriodicWave(shiftedWaveFor(ctx, known, phase, widthPct));
 	else if (w === 'organ' || w === 'hollow' || w === 'glass') osc.setPeriodicWave(periodicWaveFor(ctx, w));
 	else osc.type = (['sine', 'triangle', 'sawtooth', 'square'] as string[]).includes(w) ? (w as OscillatorType) : 'sine';
 	return {

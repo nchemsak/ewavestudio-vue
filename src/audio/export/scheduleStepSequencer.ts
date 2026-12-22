@@ -869,6 +869,7 @@ export function scheduleStepSequencer(
 		// cut at a struck bar, a lifted bar an octave up (item 43)
 		const runs = driftNoteRuns(d.chords, d.length, bars, !!d.loop, d.plateHz, d.voice.voicing, d.voice.octave, d);
 		const motion: DriftMotion = { shape: d.voice.motionShape, rate: d.voice.motionRate, depth: d.voice.motionDepth ?? 0 };
+		let spreadMoves = false; // as live: the notes follow it only if it moves
 		if (motionOn(motion)) {
 			const chordBars = new Set(runs.filter((r) => !r.carriedIn).map((r) => r.start));
 			const base = { x: padX(d.voice.cutoff), y: d.voice.spread };
@@ -886,6 +887,7 @@ export function scheduleStepSequencer(
 						const t = t0 + b * barS + k * stepDuration;
 						rampTo(filter.detune, t, p.cents, first);
 						rampTo(spreadMod.offset, t, p.spread, first);
+						if (p.spread !== 0) spreadMoves = true;
 						first = false;
 					}
 				}
@@ -897,7 +899,7 @@ export function scheduleStepSequencer(
 				time: t0 + run.start * barS,
 				amp: 1,
 				attackS: run.carriedIn ? LOOP_SEAM_S : attackS,
-			}, filter, driftRandom, spreadMod);
+			}, filter, driftRandom, spreadMoves ? spreadMod : undefined);
 			note.release(t0 + run.end * barS, run.carriedOut ? LOOP_SEAM_S : releaseS);
 		}
 	}

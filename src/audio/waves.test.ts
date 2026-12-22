@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
 	WAVE_IDS, isWave, waveGain, harmonicCycle, HARMONICS, pulseOffset, lfoPwmTapGain,
-	createVoiceSource, PULSE_WIDTH_DEFAULT, PULSE_WIDTH_MAX, foldPulseWidth,
+	createVoiceSource, prepareVoiceWave, pulseSeries, sawHeight, PULSE_WIDTH_DEFAULT, PULSE_WIDTH_MAX, foldPulseWidth,
 } from './waves';
 
 const rms = (a: Float32Array) => Math.sqrt(a.reduce((s, x) => s + x * x, 0) / a.length);
@@ -101,5 +101,62 @@ describe('pulse wave', () => {
 		expect((createVoiceSource(ctx, 'nonsense').osc as any).type).toBe('sine');
 		expect(PULSE_WIDTH_DEFAULT).toBe(50);
 		expect(PULSE_WIDTH_MAX).toBe(50); // the knob goes from 5% (thinnest) to the square
+	});
+
+	// "Smooth playback": a width that stands still is one oscillator with a wave of its own
+	it('its own wave, for a width that stands still, is the comparator\'s pulse', () => {
+		for (const width of [50, 30, 25, 15, 10]) {
+			const { real, imag } = pulseSeries(width);
+			// A cycle of each at points clear of the two edges, the comparator's without its DC
+			const h = sawHeight(0), off = pulseOffset(width);
+			const shape = (t: number) => Math.tanh(40 * Math.max(-1, Math.min(1, 2 * h * t + off)));
+			let dc = 0;
+			for (let i = 0; i < 4000; i++) dc += shape((i + 0.5) / 4000 - 0.5) / 4000;
+			const edge = -off / (2 * h);
+			for (let i = 0; i < 200; i++) {
+				const t = (i + 0.5) / 200 - 0.5;
+				if (Math.abs(t - edge) < 0.02 || 0.5 - Math.abs(t) < 0.02) continue;
+				let x = 0;
+				for (let n = 1; n < real.length; n++) x += real[n] * Math.cos(2 * Math.PI * n * t) + imag[n] * Math.sin(2 * Math.PI * n * t);
+				expect(Math.abs(x - (shape(t) - dc)), `${width} % at ${t}`).toBeLessThan(0.03);
+			}
+		}
+	});
+
+	it("a browser's own sawtooth reaches 0.849 (measured in Chromium and WebKit), more at another phase", () => {
+		expect(sawHeight(0)).toBeCloseTo(0.8486, 3);
+		expect(sawHeight(0.37)).toBeGreaterThan(0.8486);
+		expect(sawHeight(0.37)).toBeLessThan(1);
+	});
+
+	it('is one oscillator unless the LFO moves the width, or it is under 10 %', () => {
+		const made: string[] = [];
+		const node = (kind: string, extra: any = {}) => { made.push(kind); return { kind, connect(n: any) { return n; }, start() {}, stop() {}, ...extra }; };
+		const waves: any[] = [];
+		const ctx: any = {
+			createOscillator: () => node('osc', { type: 'sine', setPeriodicWave(w: any) { this.periodic = w; } }),
+			createConstantSource: () => node('const', { offset: { value: 0 } }),
+			createGain: () => node('gain', { gain: { value: 1 } }),
+			createWaveShaper: () => node('shaper'),
+			createPeriodicWave: (_r: any, _i: any, o: any) => { waves.push(o); return { n: waves.length }; },
+		};
+		const still = createVoiceSource(ctx, 'pulse', 25, 0, null, false);
+		expect(made).toEqual(['osc']);
+		expect(still.width).toBeNull();
+		expect(waves).toEqual([{ disableNormalization: true }]); // as loud as the comparator's
+		// The same width again: the same wave; another width or phase, its own
+		createVoiceSource(ctx, 'pulse', 25, 0, null, false);
+		expect(waves.length).toBe(1);
+		createVoiceSource(ctx, 'pulse', 26, 0, null, false);
+		createVoiceSource(ctx, 'pulse', 25, 0.3, null, false);
+		expect(waves.length).toBe(3);
+		// Made ready ahead of its first note
+		prepareVoiceWave(ctx, 'pulse', 0, 40);
+		createVoiceSource(ctx, 'pulse', 40, 0, null, false);
+		expect(waves.length).toBe(4);
+		expect(made).not.toContain('shaper');
+		createVoiceSource(ctx, 'pulse', 25, 0, null, true);
+		createVoiceSource(ctx, 'pulse', 6, 0, null, false);
+		expect(made.filter((k) => k === 'shaper').length).toBe(2);
 	});
 });

@@ -528,12 +528,15 @@ export type DriftSounding = {
 	release: (at: number, seconds: number) => void;
 	/** Follows Spread and Drift while it sounds (the X/Y pad, the knob) */
 	update: (v: Pick<DriftVoice, 'spread' | 'drift'>, at: number) => void;
+	/** Every voice follows `mod`, a signal added to Spread (Motion's), from now on (once) */
+	follow: (mod: AudioNode) => void;
 	released: boolean;
 };
 
 /** One held note, a swarm of `voices` oscillators, into `out`; `random` places each voice's wander.
  * `spreadMod`: a signal added to Spread (Motion's, src/audio/driftMotion.ts), which every voice
- * follows: its detune and pan move with it as with the knob. */
+ * follows: its detune and pan move with it as with the knob. Given only while it moves; one that
+ * starts to move under a held note comes by follow(). */
 export function playDriftNote(ctx: BaseAudioContext, voice: DriftVoice, note: DriftNote, out: AudioNode, random: () => number = Math.random,
 	spreadMod?: AudioNode): DriftSounding {
 	const t = note.time;
@@ -550,11 +553,14 @@ export function playDriftNote(ctx: BaseAudioContext, voice: DriftVoice, note: Dr
 	env.connect(out);
 	const wave = periodicWave(ctx, voice.wave);
 	const layout = swarmLayout(n, voice.spread);
-	const parts = layout.map((l, li) => {
+	const parts = layout.map((l) => {
 		const osc = ctx.createOscillator();
 		osc.setPeriodicWave(wave);
 		osc.frequency.value = note.freq;
 		osc.detune.value = l.cents;
+		// Worked out once a block (2.9 ms), not for every sample: what moves it is slow, and a chord
+		// of twenty voices costs a third less for it ("Smooth playback")
+		osc.detune.automationRate = 'k-rate';
 		// Each voice wanders on its own: a slow sine on its detune, from a random point of its cycle
 		const wander = ctx.createOscillator();
 		wander.frequency.value = WANDER_HZ[0] + random() * (WANDER_HZ[1] - WANDER_HZ[0]);
@@ -566,21 +572,27 @@ export function playDriftNote(ctx: BaseAudioContext, voice: DriftVoice, note: Dr
 		g.gain.value = 1 / Math.sqrt(n);
 		wander.connect(depth).connect(osc.detune);
 		osc.connect(g).connect(pan).connect(env);
-		// Motion's spread: this voice's share of it, in cents and in pan (as swarmLayout's)
-		let mods: GainNode[] = [];
-		if (spreadMod) {
-			const unit = swarmLayout(n, 1)[li];
+		osc.start(t);
+		wander.start(t);
+		return { osc, wander, depth, pan };
+	});
+	// Motion's spread: each voice's share of it, in cents and in pan (as swarmLayout's). Only once
+	// it moves: the taps cost as much as the voices
+	let followed: AudioNode | null = null;
+	const taps: GainNode[] = [];
+	const follow = (mod: AudioNode) => {
+		if (followed) return;
+		followed = mod;
+		swarmLayout(n, 1).forEach((unit, i) => {
 			const toCents = ctx.createGain(), toPan = ctx.createGain();
 			toCents.gain.value = unit.cents;
 			toPan.gain.value = unit.pan;
-			spreadMod.connect(toCents).connect(osc.detune);
-			spreadMod.connect(toPan).connect(pan.pan);
-			mods = [toCents, toPan];
-		}
-		osc.start(t);
-		wander.start(t);
-		return { osc, wander, depth, pan, mods };
-	});
+			mod.connect(toCents).connect(parts[i].osc.detune);
+			mod.connect(toPan).connect(parts[i].pan.pan);
+			taps.push(toCents, toPan);
+		});
+	};
+	if (spreadMod) follow(spreadMod);
 	// Every other voice wanders the other way first, so the swarm spreads out from the start
 	parts.forEach((p, i) => { if (i % 2) p.depth.gain.value *= -1; });
 
@@ -588,6 +600,7 @@ export function playDriftNote(ctx: BaseAudioContext, voice: DriftVoice, note: Dr
 	const sounding: DriftSounding = {
 		freq: note.freq,
 		get released() { return released; },
+		follow,
 		release(at: number, seconds: number) {
 			if (released) return;
 			released = true;
@@ -610,7 +623,7 @@ export function playDriftNote(ctx: BaseAudioContext, voice: DriftVoice, note: Dr
 			// The spread's signal lives on: let go of this note's taps on it, so the note can go
 			parts[0].osc.onended = () => {
 				try { env.disconnect(); } catch { /* gone */ }
-				if (spreadMod) for (const p of parts) for (const m of p.mods) { try { spreadMod.disconnect(m); } catch { /* gone */ } }
+				if (followed) for (const m of taps) { try { followed.disconnect(m); } catch { /* gone */ } }
 			};
 		},
 		update(v, at: number) {

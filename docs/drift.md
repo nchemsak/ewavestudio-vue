@@ -181,7 +181,8 @@ docs/") lists the other files.
   (`MOTION_POINTS_PER_STEP`, `motionAt()`), joined by straight lines: the filter's offset in cents
   on its `detune` (the knob stays on its `frequency`, so the two never fight) and the spread's on a
   `ConstantSourceNode` every voice of every note follows (`playDriftNote()`'s `spreadMod`: a gain
-  per voice into its detune and its pan, let go when the note ends). Live, `schedule()` adds each
+  per voice into its detune and its pan, let go when the note ends; made only once the spread moves,
+  `follow()`, since PR 201: see "Smooth playback"). Live, `schedule()` adds each
   step's points as it builds the step (`motionStep()`), about 100 ms ahead, so a turn of the pad or
   a Motion setting is followed within that; Swell counts the bar lines that start a note
   (`driftHold()` returns how many it started; an edit while playing doesn't swell); Stop glides the

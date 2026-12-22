@@ -55,7 +55,7 @@ They moved there word for word in PR 164; nothing was dropped.
 | docs/architecture.md | What the app is; Architecture | (the full file map) |
 | docs/checks.md | Commands; Cross-browser checklist | tests, the Checks, the build, dependencies, a browser |
 | docs/deploy.md | Deploy (automatic, to /studio2/); Install as an app (PWA); Testing a PR | the workflows, the service worker, the manifest |
-| docs/engine.md | Audio engine (live), in `src/audio/liveEngine.ts`; The master switch | `src/audio/`, a note, the LFO, the limiter, the export engine |
+| docs/engine.md | Audio engine (live), in `src/audio/liveEngine.ts`; The master switch; Smooth playback | `src/audio/`, a note, the LFO, the limiter, the export engine, what the sound costs |
 | docs/synth.md | The shape cards; The pads (PR 127, the plan's item 9); The Synth's rows (Accent, Slide, Noise); Pad settings (the ⋮ popover); The Noise card's pad buttons; Sample a sound; LFO visualizer; Pad and spectrogram colours | the Synth's cards, pads and rows |
 | docs/effects.md | Effect switches; The tape pedal (named lo-fi since PR 99); Delay time; Chop; A pattern's own pedals and mix | a pedal, Chop, a pattern's own pedals and mix |
 | docs/rail.md | The views (the big screen, spread around); The machine rail; The rail's mixer; Play and REC, Record a take | the rail, its views, the mixer, Play, REC |
@@ -232,6 +232,8 @@ src/audio/               The sound, for both engines (docs/engine.md unless name
   note.ts, ticker.ts, synthHelpers.ts, waves.ts, pitchEnv.ts, filterEnv.ts, fm.ts,
   unison.ts, velocity.ts, ratchet.ts, lfo.ts, limiter.ts  The Synth's voice and the engines' parts
   master.ts              The master switch, before the limiter (docs/engine.md)
+  idlePath.ts            A pedal joins the graph only while used (docs/engine.md, "Smooth
+                         playback"); a new effect needs one too
   accent.ts              The Synth's Accent and Slide (docs/synth.md, "The Synth's rows")
   sample.ts              The recorded sound (docs/synth.md, "Sample a sound")
   crusher.ts, pingPong.ts, tape.ts, reverb/  The pedals' parts (docs/effects.md)
@@ -462,7 +464,7 @@ Claude's pushback, agreed: Drift's Strike stays (note 7), no forced landscape on
 (docs/plan.md, "Decided in the review after PR 188"). Item 74 was PR 189 (the fixes: a delete
 wiping the next project opened, asking before work is lost, Undo, Back up, a phone's screen
 turning off while playing, the layout notes, https, the ?perf readout). Note 18 (an older iPad
-crackling) waits for that readout's numbers (the Maybe "Smooth playback"). Item 70 was PR 190
+crackling) waited for that readout's numbers (PR 201, "Smooth playback"). Item 70 was PR 190
 (patterns E and F, look B of three mockups, "lit keys": six slots each in a colour of its own,
 E the intro slot of a rolled song, Drift following six bars). Item 75 was PR 191 (Every on the
 Synth's and Bass's pads, look 1 of three mockups: squares along the pad's foot; Chop in the
@@ -507,7 +509,9 @@ chain cell; the drop in Roll a song, slot F after a build, its bass note sliding
 Sizzle). Item 80 was PR 200 (picked from three mockups each: the Simple view's levels as Stairs;
 jumps in the song, the Full view's display strip lifting the part under the mouse and the Song
 sheet's ▶ on each cell; playing, at the next bar line; stopped, where Play starts; none on the
-phone).
+phone). Then, before item 57, **Smooth playback** was PR 201 (the maintainer's older iPad,
+crackling: what's off leaves the graph, Pulse and Drift made cheaper, fewer frames on a slow
+screen, ?perf showing the sound lost).
 
 Next, in this order:
 

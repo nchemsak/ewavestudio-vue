@@ -14,6 +14,11 @@
 // starting (the engine), a view coming on screen or changing size, the theme and the window's
 // size start it again (wakeViews), and each view draws once more.
 
+//
+// A device that can't keep up gets half as many ticks ("Smooth playback": an older iPad's screen
+// was up to 150 ms late while its sound crackled; drawing takes from the sound's time). It's
+// judged by the screen's frames, a second at a time: see SLOW, below.
+
 export const VIEW_FPS = 30;
 export const VIEW_FRAME_MS = 1000 / VIEW_FPS;
 // A frame this much early still counts: the screen's frames don't come exactly on time, and a
@@ -30,19 +35,59 @@ let raf = 0;
 let last = -Infinity;
 
 /** Whether a frame at `now` is a tick, the last tick having been at `last` */
-export function isViewTick(now: number, lastTick: number): boolean {
-	return now - lastTick >= VIEW_FRAME_MS - EARLY_MS;
+export function isViewTick(now: number, lastTick: number, frameMs = VIEW_FRAME_MS): boolean {
+	return now - lastTick >= frameMs - EARLY_MS;
 }
+
+// Too slow: SLOW.late of a second's frames each more than SLOW.gapMs after the one before, SLOW.seconds
+// in a row (one busy moment, as the page opens or a project loads, isn't enough; nor is a phone
+// saving power, whose screen asks for 30 frames a second: 33 ms). Then the views tick every
+// SLOW_FRAME_MS, and after a while they try the full rate again: a minute the first time,
+// twice as long each time after.
+export const SLOW = { gapMs: 50, late: 4, seconds: 2, restMs: 60_000 };
+export const SLOW_FRAME_MS = VIEW_FRAME_MS * 2;
+// A gap this long isn't a late frame: the clock was at rest, or the tab hidden
+const PAUSE_MS = 1000;
+
+/** Follows the screen's frames, and says how long a tick should be */
+export function createPace() {
+	let prev = -Infinity, from = 0, late = 0, bad = 0;
+	let slowUntil = -Infinity, rest = SLOW.restMs;
+	return {
+		/** A frame at `now`: the tick's length from here */
+		frame(now: number): number {
+			const gap = now - prev;
+			prev = now;
+			if (now < slowUntil) return SLOW_FRAME_MS;
+			if (gap > PAUSE_MS) { from = now; late = 0; bad = 0; return VIEW_FRAME_MS; }
+			if (gap > SLOW.gapMs) late++;
+			if (now - from >= 1000) {
+				bad = late >= SLOW.late ? bad + 1 : 0;
+				from = now;
+				late = 0;
+				if (bad >= SLOW.seconds) { slowUntil = now + rest; rest *= 2; bad = 0; return SLOW_FRAME_MS; }
+			}
+			return VIEW_FRAME_MS;
+		},
+		/** The clock stopped at rest: the next frame isn't late */
+		pause() { prev = -Infinity; },
+	};
+}
+const pace = createPace();
+let frameMs = VIEW_FRAME_MS;
+/** Ticks a second now (the ?perf readout) */
+export const viewFps = () => Math.round(1000 / frameMs);
 
 function frame(now: number) {
 	raf = 0;
 	if (!draws.size) return;
-	if (!isViewTick(now, last)) { wakeViews(); return; }
+	frameMs = pace.frame(now);
+	if (!isViewTick(now, last, frameMs)) { wakeViews(); return; }
 	const dt = Math.min(VIEW_MAX_DT_MS, now - last);
 	last = now;
 	let busy = false;
 	for (const draw of Array.from(draws)) if (draw(now, dt) !== false) busy = true;
-	if (busy) wakeViews();
+	if (busy) wakeViews(); else pace.pause();
 }
 
 /** Starts the clock if it stopped at rest: every view draws on its next tick */
