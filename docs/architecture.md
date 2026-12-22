@@ -299,8 +299,11 @@ src/lib/midiLearn.ts     MIDI learn's bookkeeping (pure): the learnable knobs (M
                          which controller knob drives which
 src/lib/storage/         IndexedDB via `idb` (db.ts, projects.ts), JSON import/export,
                          namespace.ts (storage names, one set per site folder), share.ts (share
-                         links, see "Share links"), backup.ts (File → Back up all projects: a zip
-                         of every named project, see "Saving / projects")
+                         links, see "Share links": a chunk of its own since item 78, with
+                         shareDiff.ts and shareBaseD.json, the frozen new project a `d` link is
+                         read against; shareCode.ts, where a code sits in a link), backup.ts (File →
+                         Back up all projects: a zip of every named project, see "Saving /
+                         projects"), saveList.ts (the Open lists' stars and search, item 78)
 src/lib/schema/projectSchema.ts  Project file check (hand-written, no library) + v1→v2
                          migration (CURRENT_VERSION = 2)
 src/composables/useTheme.ts      synthwave | dark | analog theme, in localStorage

@@ -23,7 +23,7 @@ import { useProjectStore } from '../stores/projectStore';
 import { storageKey } from '../lib/storage/namespace';
 import { count } from '../lib/analytics';
 import { BrokenProjectError, brokenProjectMessage } from '../lib/storage/projects';
-import { readShare, shareCodeFrom } from '../lib/storage/share';
+import { shareCodeFrom } from '../lib/storage/shareCode';
 
 export const BROKEN_SHARE_MESSAGE =
 	'This share link couldn’t be opened: it is incomplete (perhaps cut short when it was sent) or damaged, ' +
@@ -137,7 +137,8 @@ export function useProjectSync(opts: {
 	async function openShareCode(code: string): Promise<boolean> {
 		let shared: { name: string; data: any };
 		try {
-			shared = await readShare(code);
+			// (the code's unpacking is a chunk of its own: item 78)
+			shared = await (await import('../lib/storage/share')).readShare(code);
 		} catch (err) {
 			console.error('Share link failed:', err);
 			setTimeout(() => window.alert(BROKEN_SHARE_MESSAGE), 0);

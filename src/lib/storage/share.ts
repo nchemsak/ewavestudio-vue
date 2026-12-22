@@ -5,12 +5,32 @@
 // The code is the export file's shape ({ version, meta: { name }, data }, as File → Export
 // file writes it, without the project id and `ui`: the theme and open panels are the
 // recipient's own; and without the recorded sound, synth.sample), as JSON, compressed with deflate (CompressionStream) and written in
-// base64url. Its first letter says how: 'z' deflated, 'j' plain JSON (a browser without
-// CompressionStream). Opening one goes through validateAndMigrate(), as an import does.
+// base64url. Its first letter says how:
+// - 'd' (since item 78): `data` as its changes from a new project, a frozen copy of one
+//   (shareBaseD.json, fetched with the first link made or opened), deflated: shareDiff.ts. A
+//   rolled song's link about 28 % shorter (3,560 characters to 2,550), a new project's about 80.
+//   NEVER change shareBaseD.json: every 'd' link is read against it. A later version whose new
+//   project differs can keep it (its links are a little longer) or bring a base of its own
+//   under a new letter, keeping this one for the links already sent.
+// - 'z' (PR 84 to item 78): the whole of it, deflated. Still opened.
+// - 'j': plain JSON (a browser without CompressionStream).
+// Opening one goes through validateAndMigrate(), as an import does.
 
 import { CURRENT_VERSION, validateAndMigrate } from '../schema/projectSchema';
+import { diffFrom, applyDiff, packBools, unpackBools } from './shareDiff';
 
-export const SHARE_PREFIX = '#p=';
+// The project version shareBaseD.json is in: only a payload in it is written as 'd'
+const BASE_D_VERSION = 2;
+// The frozen new project, a chunk of its own (7.7 kB) fetched once
+let baseD: Promise<Record<string, unknown>> | null = null;
+const loadBaseD = () => (baseD ??= import('./shareBaseD.json').then((m: any) => m.default));
+/** Fetches what making or reading a 'd' link needs, ahead of a tap (a phone's share sheet wants one
+ *  that's recent) */
+export function preloadShare() { loadBaseD().catch(() => { baseD = null; }); }
+
+// Where a code sits in a link, and the link itself: shareCode.ts, in the main chunk (this module is
+// fetched when a menu opens or a link is opened: item 78)
+export { SHARE_PREFIX, shareCodeFrom, shareUrl } from './shareCode';
 
 export type SharePayload = {
     version: number;
@@ -58,11 +78,21 @@ async function pipe(bytes: Uint8Array, stream: CompressionStream | Decompression
 
 const canCompress = () => typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
 
-// The project as a share code (without the '#p=')
-export async function encodeShare(payload: unknown, compress = canCompress()): Promise<string> {
-    const json = new TextEncoder().encode(JSON.stringify(payload));
-    if (!compress) return 'j' + toBase64Url(json);
-    return 'z' + toBase64Url(await pipe(json, new CompressionStream('deflate-raw')));
+const deflate = (o: unknown) => pipe(new TextEncoder().encode(JSON.stringify(o)), new CompressionStream('deflate-raw'));
+const inflate = async (bytes: Uint8Array) => {
+    if (typeof DecompressionStream !== 'function') throw new Error('This browser can’t unpack share links');
+    return JSON.parse(new TextDecoder().decode(await pipe(bytes, new DecompressionStream('deflate-raw'))));
+};
+
+// The project as a share code (without the '#p='): 'd' (its changes from a new project), or 'j'
+// where the browser can't compress
+export async function encodeShare(payload: { version?: number; meta?: object; data?: unknown }, compress = canCompress()): Promise<string> {
+    if (!compress) return 'j' + toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
+    if (payload?.version !== BASE_D_VERSION || !payload.data || typeof payload.data !== 'object') {
+        return 'z' + toBase64Url(await deflate(payload)); // (none yet: every payload is version 2)
+    }
+    const changes = diffFrom(JSON.parse(JSON.stringify(payload.data)), await loadBaseD()) ?? {};
+    return 'd' + toBase64Url(await deflate({ ...payload, data: packBools(changes) }));
 }
 
 // A share code back to the object it was made from (not yet checked). Throws when the code
@@ -70,26 +100,14 @@ export async function encodeShare(payload: unknown, compress = canCompress()): P
 export async function decodeShare(code: string): Promise<unknown> {
     const kind = code.charAt(0);
     const bytes = fromBase64Url(code.slice(1));
-    let json: Uint8Array;
-    if (kind === 'j') json = bytes;
-    else if (kind === 'z') {
-        if (typeof DecompressionStream !== 'function') throw new Error('This browser can’t unpack share links');
-        json = await pipe(bytes, new DecompressionStream('deflate-raw'));
-    } else throw new Error('Not a share code');
-    return JSON.parse(new TextDecoder().decode(json));
-}
-
-// The share code in a location's fragment ('#p=…'), or null
-export function shareCodeFrom(hash: string): string | null {
-    if (!hash || !hash.startsWith(SHARE_PREFIX)) return null;
-    const code = hash.slice(SHARE_PREFIX.length);
-    return code.length > 1 ? code : null;
-}
-
-// The link: this page (without its own fragment or query) and the code
-export function shareUrl(pageUrl: string, code: string): string {
-    const u = new URL(pageUrl);
-    return u.origin + u.pathname + SHARE_PREFIX + code;
+    if (kind === 'j') return JSON.parse(new TextDecoder().decode(bytes));
+    if (kind === 'z') return inflate(bytes);
+    if (kind === 'd') {
+        const raw = await inflate(bytes);
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Not a share code');
+        return { ...raw, data: applyDiff(await loadBaseD(), unpackBools(raw.data)) };
+    }
+    throw new Error('Not a share code');
 }
 
 // A share code, unpacked and checked as an import is: { name, data }. Throws if it isn't a

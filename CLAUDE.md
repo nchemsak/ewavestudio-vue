@@ -255,8 +255,11 @@ src/lib/                 Pure logic, unit-tested
   styles/                Roll a song's styles: styles.ts (names, loadRecipes), recipes.ts (a
                          chunk of its own), roll.ts (docs/patterns.md, "Styles")
   export/                audio.ts, midi.ts, zip.ts, names.ts (docs/export.md)
-  storage/               IndexedDB (idb), JSON files, namespace.ts (storage names), share.ts,
-                         backup.ts (File → Back up all projects: docs/projects.md)
+  storage/               IndexedDB (idb), JSON files, namespace.ts (storage names), share.ts
+                         (a chunk of its own, with shareDiff.ts and shareBaseD.json, the frozen
+                         new project a link is read against: NEVER change it), shareCode.ts,
+                         backup.ts (File → Back up all projects), saveList.ts (the Open lists'
+                         stars and search): docs/projects.md
   schema/projectSchema.ts  The project file's check and the v1 → v2 migration
   noise/, lfoVisual.ts, lfoPlot.ts, shapeViews.ts, padColour.ts, bassView.ts, driftView.ts,
   tapTempo.ts, tempoKeys.ts, lfoMoves.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts,
@@ -496,15 +499,11 @@ Claude's pushback, agreed: albums wait for v3 (a Maybe), stars first; no short l
 server; a word seed isn't a share link; Snap evened in Snap itself; Chop's gentler cut beside
 Scatter, not instead of it; jumps at the bar line, not a timeline. Item 77 was PR 197 (the fixes:
 Analog's page brown below the app, the Scale list's scroll bars, the Simple view's ☰ menu).
+Item 78 was PR 198 (saves and sharing: a ☆ on each save, starred first, ★ Starred and a search
+box; share links as their changes from a frozen new project, 28 % shorter, old links still open).
 
 Next, in this order:
 
-78. **Saves and sharing** (notes 6 and 8): a ☆ on each save in every Open list (File → Open,
-    the Simple view's and the phone's ☰ menus), starred ones first and a **Starred** filter, a
-    search box once the list is long; the star kept with the save, not in the song (a link or
-    file doesn't carry it; Back up keeps it). The share link leaves out what equals a new project
-    (a rolled song about 27 % shorter, ~2,400 characters), as a new kind (a letter of its own) so
-    old links still open.
 79. **Sounds, by ear** (notes 3, 7 and 5), one audition page first: **Chop's gentler cut** beside
     Scatter (candidates: Skip, a 16th now and then twice; Drop-out, a 16th or 8th gone silent;
     Spread, Scatter's spacing with repeats at most an 8th), maybe the cut Roll a song reaches

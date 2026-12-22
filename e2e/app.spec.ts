@@ -536,29 +536,32 @@ test('item 59: Drift\'s plates follow the bar playing; a bar picked holds them; 
 	await expect(bars).toHaveCount(4);
 	const picked = () => bars.evaluateAll((els) => els.findIndex((e) => e.classList.contains('picked')));
 	const now = () => bars.evaluateAll((els) => els.findIndex((e) => e.classList.contains('now')));
+	// Polled every 100 ms: a bar is 0.8 s, and expect.poll's own steps grow to a second, so they
+	// could step over one (in item 78's run they did, every time, on main too)
+	const often = { timeout: 4000, intervals: [100] };
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	// Following: bar 2, 3, 4 in turn
 	for (const b of [1, 2, 3]) {
-		await expect.poll(now, { timeout: 4000 }).toBe(b);
-		await expect.poll(picked).toBe(b);
+		await expect.poll(now, often).toBe(b);
+		await expect.poll(picked, often).toBe(b);
 	}
 	// Bar 1 picked while bar 4 plays: held there while the others play
 	await bars.nth(0).click();
-	await expect.poll(now, { timeout: 4000 }).toBe(1);
-	await expect.poll(now, { timeout: 4000 }).toBe(2);
+	await expect.poll(now, often).toBe(1);
+	await expect.poll(now, often).toBe(2);
 	expect(await picked()).toBe(0);
 	await expect(page.getByRole('group', { name: 'Plates, bar 1' })).toBeVisible();
 	// The bar playing picked: following again
 	await bars.nth(2).click();
-	await expect.poll(now, { timeout: 4000 }).toBe(3);
-	await expect.poll(picked).toBe(3);
+	await expect.poll(now, often).toBe(3);
+	await expect.poll(picked, often).toBe(3);
 	// Stopped: the plates stay where they were; Play follows from bar 1
 	await bars.nth(1).click();
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 	expect(await picked()).toBe(1);
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
-	await expect.poll(picked, { timeout: 4000 }).toBe(0);
-	await expect.poll(picked, { timeout: 4000 }).toBe(1);
+	await expect.poll(picked, often).toBe(0);
+	await expect.poll(picked, often).toBe(1);
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 });
 
@@ -1719,8 +1722,10 @@ test('File → Share link… copies a link that opens the project as an unsaved 
 	await chooseFromFileMenu(page, 'Share link…');
 	await expect(page.locator('.pc-toast')).toContainText('Link copied');
 	const url = await page.evaluate(() => (window as any).__copied as string);
-	expect(url).toMatch(/\/studio2\/#p=z[A-Za-z0-9_-]+$/);
-	expect(url.length).toBeLessThan(2200);
+	// Its changes from a new project (item 78): about 210 characters (a whole project, 'z', until
+	// then: about 2,100)
+	expect(url).toMatch(/\/studio2\/#p=d[A-Za-z0-9_-]+$/);
+	expect(url.length).toBeLessThan(300);
 
 	// Opened in another tab of this browser: the project as shared (unsaved step included),
 	// unsaved here, saying to press Play; the link leaves the address bar
@@ -1775,10 +1780,20 @@ test('File → Share link… copies a link that opens the project as an unsaved 
 	await expect(other.locator('.pc-primary')).toHaveText('Saved');
 
 	// A link cut short says so, and the last project opens instead
-	await other.goto(url.slice(0, url.length - 200));
+	await other.goto(url.slice(0, url.length - Math.floor(hash.length / 2)));
 	await expect.poll(() => asked.length).toBe(3);
 	expect(asked[2]).toContain('This share link couldn’t be opened');
 	await expect(selected(other)).toHaveCount(4);
+
+	// A link made before item 78 (the whole project, deflated: 'z') still opens
+	const oldLink = await other.evaluate(async () => {
+		const json = new TextEncoder().encode(JSON.stringify({ version: 2, meta: { name: 'Old link' }, data: { transport: { tempo: 88 } } }));
+		const z = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+		return location.origin + location.pathname + '#p=z' + btoa(String.fromCharCode(...z)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+	});
+	await other.goto(oldLink);
+	await expect(other.getByRole('textbox', { name: 'Project name' })).toHaveValue('Old link');
+	await expect(other.getByRole('slider', { name: 'Tempo', exact: true })).toHaveAttribute('aria-valuenow', '88');
 	await other.close();
 });
 
@@ -8895,6 +8910,26 @@ test.describe('Phone mode', () => {
 		await page.getByRole('button', { name: 'Stop', exact: true }).click();
 	});
 
+	test('item 78: the ☰ menu\'s saves have their ☆, a Starred filter and a search box, on the screen', async ({ page }) => {
+		await seedSaves(page, 12, Date.now(), [9]);
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
+		const menu = page.getByRole('dialog', { name: 'Menu' });
+		await expect(menu.locator('.pc-pm-proj').first()).toContainText('Song 09');
+		const find = menu.getByRole('searchbox', { name: 'Find a save' });
+		// On the screen, beside "Open"; 16 px type, or an iPhone zooms the page in on a tap
+		for (const el of [find, menu.getByRole('button', { name: '★ Starred' }), menu.getByRole('button', { name: 'Star Song 09', exact: true })]) {
+			const box = (await el.boundingBox())!;
+			expect(box.y).toBeGreaterThanOrEqual(0);
+			expect(box.y + box.height).toBeLessThanOrEqual(390);
+			expect(box.x + box.width).toBeLessThanOrEqual(844);
+		}
+		expect(await find.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBe(16);
+		expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
+		await menu.getByRole('button', { name: 'Star Song 02', exact: true }).click();
+		await menu.getByRole('button', { name: '★ Starred' }).click();
+		await expect(menu.locator('.pc-pm-proj')).toHaveCount(2);
+	});
+
 	test('item 77: the Key page\'s Scale list shows its eight scales with no scroll bars', async ({ page }) => {
 		// It was 96 px tall with a scroll, a pixel short of them
 		await page.getByRole('tab', { name: 'Key' }).click();
@@ -14381,6 +14416,161 @@ test('item 77: the Scale list shows its eight scales with no scroll bars, a fing
 		await page.locator('.pv').getByRole('button', { name: /^Scale:/ }).click();
 		await list.getByRole('option', { name: 'Minor', exact: true }).click();
 	}
+});
+
+// Item 78: `n` saves put straight into IndexedDB, Song 01 the newest (saved `t0` less a minute per
+// place), those numbered in `starred` starred
+async function seedSaves(page: Page, n: number, t0: number, starred: number[] = []) {
+	await page.evaluate(([n, t0, starred]) => new Promise<void>((resolve, reject) => {
+		const req = indexedDB.open('ewave-studio2-db');
+		req.onsuccess = () => {
+			const tx = req.result.transaction('projects', 'readwrite');
+			for (let i = 1; i <= n; i++) {
+				const meta: any = { name: `Song ${String(i).padStart(2, '0')}`, createdAt: 1, updatedAt: t0 - i * 60000 };
+				if (starred.includes(i)) meta.starred = true;
+				tx.objectStore('projects').put({ version: 2, projectId: `many-${i}`, meta, data: {} });
+			}
+			tx.oncomplete = () => resolve();
+			tx.onerror = () => reject(tx.error);
+		};
+		req.onerror = () => reject(req.error);
+	}), [n, t0, starred] as const);
+}
+const songs = (...n: number[]) => n.map((i) => `Song ${String(i).padStart(2, '0')}`);
+const savedMeta = (page: Page, id: string) => page.evaluate((id) => new Promise<any>((resolve) => {
+	const req = indexedDB.open('ewave-studio2-db');
+	req.onsuccess = () => {
+		const get = req.result.transaction('projects').objectStore('projects').get(id);
+		get.onsuccess = () => resolve(get.result?.meta);
+	};
+}), id);
+
+test('item 78: a ☆ on each save in File → Open, starred ones first, a Starred filter and a search box', async ({ page }) => {
+	const t0 = Date.now();
+	await seedSaves(page, 12, t0);
+	const list = page.locator('.pc-open-submenu');
+	const openList = async () => {
+		await page.locator('body').click({ position: { x: 5, y: 5 } }); // any menu closed
+		await page.getByRole('button', { name: 'File ▾' }).click();
+		await page.getByRole('button', { name: 'Open ▸' }).hover();
+		await expect(list).toBeVisible();
+	};
+	const names = async () => (await list.locator('.pc-title').allInnerTexts()).map((t) => t.trim());
+	const star = (name: string) => list.getByRole('button', { name: `Star ${name}`, exact: true });
+	const find = list.getByRole('searchbox', { name: 'Find a save' });
+	const starred = list.getByRole('button', { name: '★ Starred' });
+
+	await openList();
+	expect(await names()).toEqual(songs(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12));
+	// 12 saves: a search box (from 10); nothing starred: no Starred filter
+	await expect(find).toBeVisible();
+	await expect(starred).toHaveCount(0);
+
+	// ☆ stars a save, lit, and it stays in its place until the list opens again
+	await star('Song 07').click();
+	await expect(star('Song 07')).toHaveAttribute('aria-pressed', 'true');
+	await expect(star('Song 07')).toHaveText('★');
+	expect((await names())[6]).toBe('Song 07');
+	await star('Song 10').click();
+	await expect(starred).toBeVisible();
+	await openList();
+	expect(await names()).toEqual(songs(7, 10, 1, 2, 3, 4, 5, 6, 8, 9, 11, 12));
+	// Kept with the save, its date as it was (a star isn't a change)
+	const meta = await savedMeta(page, 'many-7');
+	expect(meta.starred).toBe(true);
+	expect(meta.updatedAt).toBe(t0 - 7 * 60000);
+
+	// Starred: only those
+	await starred.click();
+	await expect(starred).toHaveAttribute('aria-pressed', 'true');
+	expect(await names()).toEqual(songs(7, 10));
+	await starred.click();
+	expect(await names()).toHaveLength(12);
+
+	// The search box: every word typed, any case; a space typed there doesn't start Play
+	await find.pressSequentially('SONG 1');
+	expect(await names()).toEqual(songs(10, 1, 11, 12));
+	await expect(page.getByRole('button', { name: 'Stop', exact: true })).toHaveCount(0);
+	await expect(list).toBeVisible(); // the mouse away, still open while typing
+	await find.fill('no such song');
+	await expect(list.locator('.pc-empty')).toHaveText('No saves match “no such song”.');
+	// Enter opens the first save found
+	await find.fill('12');
+	await find.press('Enter');
+	await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('Song 12');
+	await expect(list).toBeHidden();
+
+	// The list opens again with nothing typed and no filter; a save starred keeps its star when
+	// saved, and comes first as the newest starred
+	await openList();
+	await expect(find).toHaveValue('');
+	await expect(starred).toHaveAttribute('aria-pressed', 'false');
+	await star('Song 12').click();
+	await page.locator('body').click({ position: { x: 5, y: 5 } });
+	await setTempo(page, 101);
+	await page.keyboard.press('Control+s');
+	await expect(page.locator('.pc-primary')).toHaveText('Saved');
+	await openList();
+	expect((await names()).slice(0, 3)).toEqual(songs(12, 7, 10));
+	expect((await savedMeta(page, 'many-12')).starred).toBe(true);
+
+	// Unstarred, the save loses it; with the Starred filter on, the filter stays to be turned off
+	await starred.click();
+	for (const n of ['Song 12', 'Song 07', 'Song 10']) await star(n).click();
+	await expect(list.locator('.pc-row')).toHaveCount(0);
+	await expect(list.locator('.pc-empty')).toHaveText('No starred saves yet: ☆ stars one.');
+	await starred.click();
+	expect(await names()).toHaveLength(12);
+	expect('starred' in (await savedMeta(page, 'many-7'))).toBe(false);
+});
+
+test('item 78: the Simple view\'s ☰ menu stars, filters and finds its saves, each a finger\'s size', async ({ page }) => {
+	await page.setViewportSize({ width: 1180, height: 820 });
+	await seedSaves(page, 12, Date.now(), [3]);
+	await toSimpleView(page);
+	const menu = page.getByRole('dialog', { name: 'Menu' });
+	const open = async () => {
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
+		await expect(menu).toBeVisible();
+	};
+	const names = async () => (await menu.locator('.pc-pm-pname span').allInnerTexts()).map((t) => t.trim());
+	const star = (name: string) => menu.getByRole('button', { name: `Star ${name}`, exact: true });
+	const find = menu.getByRole('searchbox', { name: 'Find a save' });
+	const starred = menu.getByRole('button', { name: '★ Starred' });
+
+	await open();
+	expect(await names()).toEqual(songs(3, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12));
+	await expect(star('Song 03')).toHaveText('★');
+	// A finger's size: the ☆, the search box and the filter at least 44 px
+	for (const el of [star('Song 05'), find, starred]) {
+		const box = (await el.boundingBox())!;
+		expect(box.height).toBeGreaterThanOrEqual(44);
+		expect(box.width).toBeGreaterThanOrEqual(44);
+	}
+	// The search box and filter share a line with "Open", inside the list's column
+	const bar = (await menu.locator('.pc-pm-capbar').boundingBox())!;
+	const side = (await menu.locator('.pc-pm-side').boundingBox())!;
+	expect(bar.x + bar.width).toBeLessThanOrEqual(side.x + side.width + 0.5);
+	expect(bar.height).toBeLessThan(60);
+
+	await star('Song 05').click();
+	expect((await names())[4]).toBe('Song 05'); // in its place until the menu opens again
+	await starred.click();
+	expect(await names()).toEqual(songs(3, 5));
+	await find.fill('song 5');
+	expect(await names()).toEqual(songs(5));
+	await find.fill('nothing');
+	await expect(menu.locator('.pc-pm-empty')).toHaveText('No starred saves match “nothing”.');
+	// Closed and opened again: nothing typed, no filter, the starred first
+	await menu.getByRole('button', { name: 'Close menu' }).click();
+	await open();
+	await expect(find).toHaveValue('');
+	expect(await names()).toEqual(songs(3, 5, 1, 2, 4, 6, 7, 8, 9, 10, 11, 12));
+	// A tap on a name opens it
+	await menu.getByRole('button', { name: /^Open Song 05,/ }).click();
+	await expect(menu).toBeHidden();
+	await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	await expect(menu.getByRole('textbox', { name: 'Project name' })).toHaveValue('Song 05');
 });
 
 test('item 72: no strip over Sound, the beats framed, Drums sideways in two lines of eight, each page ringed in its machine\'s colour', async ({ page }) => {

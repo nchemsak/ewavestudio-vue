@@ -144,7 +144,10 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     Reset…; at least 44 px tall, about 76 × 103 at 568 × 320) over the **theme** buttons (four across), Install app… while the browser offers it, and
     **About & help** (the About panel, item 56: see "The About panel"); on the right **Open**: the saved projects, always
     shown (newest first, each its name and a short date, "Today 14:02", "Yesterday", "Nov 24",
-    the open one with an edge in the LEDs' colour, a tap opens it, 🗑 deletes it after asking),
+    the open one with an edge in the LEDs' colour, a tap opens it, 🗑 deletes it after asking;
+    since item 78 a ☆ before each name, starred saves first, and beside "Open" a search box from
+    10 saves and ★ Starred once one is: docs/projects.md, "Stars, the Starred filter and a search
+    box"),
     and Clear all saves…; only the list scrolls, past about five projects. An action that's done
     with the menu closes it (New, Open, Export audio, Export file, Import, Desktop view, Reset);
     Save, Save as… and Share link leave it open. **Reset…** asks first, in the tiles' place:

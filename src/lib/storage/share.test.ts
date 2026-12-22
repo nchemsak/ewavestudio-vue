@@ -2,6 +2,15 @@ import { describe, it, expect } from 'vitest';
 import { buildSharePayload, encodeShare, decodeShare, readShare, shareCodeFrom, shareUrl, SHARE_PREFIX } from './share';
 import { buildSnapshot, applySnapshot } from '../project/snapshot';
 import { fresh, changeEverything } from '../project/testState';
+import baseD from './shareBaseD.json';
+import baseDText from './shareBaseD.json?raw';
+
+// A code as PR 84 to item 78 made them: the whole payload, deflated ('z')
+async function oldCode(payload: unknown) {
+    const bytes = new TextEncoder().encode(JSON.stringify(payload));
+    const out = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+    return 'z' + btoa(String.fromCharCode(...out)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
 
 describe('share links', () => {
     it('round-trips a project, without its ui, and keeps its name', async () => {
@@ -9,7 +18,7 @@ describe('share links', () => {
         changeEverything(st);
         const snap = buildSnapshot(st);
         const code = await encodeShare(buildSharePayload('  My beat ', snap));
-        expect(code[0]).toBe('z');
+        expect(code[0]).toBe('d'); // its changes from a new project (item 78)
         expect(code).toMatch(/^[A-Za-z0-9_-]+$/); // safe in a URL fragment as it is
         const { name, data } = await readShare(code);
         expect(name).toBe('My beat');
@@ -33,18 +42,48 @@ describe('share links', () => {
         expect(back).toEqual(rest);
     });
 
-    it('keeps a factory project within about 2 kB of link', async () => {
+    it('keeps a new project to a few hundred characters of link', async () => {
+        // A new project as the app makes it is the base: nothing but its name and version
+        const none = await encodeShare({ version: 2, meta: {}, data: JSON.parse(JSON.stringify(baseD)) });
+        expect(none.length).toBeLessThan(60); // 41
+        // The tests' own new project (its lanes named differently), and one with every setting
+        // changed. As 'z' codes (PR 84 to item 78) they were about 2,000 and 3,400 characters:
+        // about 1.2 and 1.3 kB when written, the busy one 2.6 kB by item 34 (every Drums step's
+        // variations set), 2.9 kB by item 68, 3.1 kB with each slot's place in a rolled song
+        // (item 69), 3.4 kB with three patterns' own pedals or mix (item 73)
         const code = await encodeShare(buildSharePayload('Untitled', buildSnapshot(fresh())));
         const busy = fresh();
         changeEverything(busy);
         const busyCode = await encodeShare(buildSharePayload('Busy', buildSnapshot(busy)));
-        // About 1.2 and 1.3 kB when written; the busy one about 2.6 kB since item 34, every
-        // Drums step's variations set (a factory project's link didn't grow: an unused
-        // variation isn't saved), 2.9 kB by item 68, and 3.1 kB with each slot's place in a
-        // rolled song (item 69; saved only once a song is rolled, as the variations), 3.4 kB with
-        // three patterns' own pedals or mix (item 73; saved only once one has)
-        expect(code.length).toBeLessThan(2000);
-        expect(busyCode.length).toBeLessThan(3600);
+        expect(code.length).toBeLessThan(400);
+        expect(busyCode.length).toBeLessThan(3400);
+        expect(busyCode.length).toBeLessThan((await oldCode(buildSharePayload('Busy', buildSnapshot(busy)))).length);
+    });
+
+    it('still opens a link made before item 78 (a whole project, deflated)', async () => {
+        const st = fresh();
+        changeEverything(st);
+        const payload = buildSharePayload('Old link', buildSnapshot(st));
+        const old = await readShare(await oldCode(payload));
+        expect(old.name).toBe('Old link');
+        expect(old.data).toEqual(JSON.parse(JSON.stringify(payload.data)));
+        expect(old).toEqual(await readShare(await encodeShare(payload)));
+    });
+
+    it('reads a d link against its frozen new project, whatever a new project is later', async () => {
+        // shareBaseD.json is never changed: every 'd' link ever sent is read against it
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(baseDText));
+        const hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+        expect(hash, 'shareBaseD.json changed: put it back, and bring a new base under a new letter').toBe(
+            '11e2326d69d17b89abde7250cb7652e07f5142839ef59ef7129c5ac8a6146402');
+        // A link made with item 78: the base at 97 BPM, the first Drums row on each beat, "Golden"
+        const golden = 'dTUo5DsMwDHtLOXtwuhTVB_oOAdFQIJYMyUmGwH8v7C4hQBI8Lhzi8TUFPROKNAZdUC4Cwse2VRQ9YeX_0Jw1qnmbQUo10Ps1Dr6XGOXGKsPdzpnzkGhSA4THknO-E33iBw';
+        const { name, data } = await readShare(golden);
+        expect(name).toBe('Golden');
+        const want: any = JSON.parse(JSON.stringify(baseD));
+        want.transport.tempo = 97;
+        want.drums.lane.rows[0].steps = Array.from({ length: 16 }, (_, i) => i % 4 === 0);
+        expect(data).toEqual(want);
     });
 
     it('shares "Untitled" as no name, so the recipient\'s Save asks for one', async () => {

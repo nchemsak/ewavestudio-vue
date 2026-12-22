@@ -10,7 +10,7 @@ import { buildExportFile } from './exportImport';
 import { safeName } from '../export/names';
 import type { ZipEntry } from '../export/zip';
 
-type SavedRecord = { projectId: string; meta?: { name?: string }; data: unknown };
+type SavedRecord = { projectId: string; meta?: { name?: string; starred?: boolean }; data: unknown };
 
 /** One .json file per project, named after it (made safe for a file name, never twice the same) */
 export function backupEntries(records: SavedRecord[]): ZipEntry[] {
@@ -21,7 +21,8 @@ export function backupEntries(records: SavedRecord[]): ZipEntry[] {
 		let name = `${base}.json`;
 		for (let n = 2; used.has(name.toLowerCase()); n++) name = `${base} (${n}).json`;
 		used.add(name.toLowerCase());
-		const file = buildExportFile({ projectId: r.projectId, name: r.meta?.name, data: r.data });
+		// Its ☆ too (item 78): Import file brings it back
+		const file = buildExportFile({ projectId: r.projectId, name: r.meta?.name, data: r.data, starred: r.meta?.starred === true });
 		return { name, data: enc.encode(JSON.stringify(file, null, 2)) };
 	});
 }

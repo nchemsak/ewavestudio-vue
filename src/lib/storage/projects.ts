@@ -6,7 +6,7 @@ export async function saveProject(snapshot: {
     projectId: string;
     // allow either shape:
     name?: string;
-    meta?: { name?: string; createdAt?: number | string; updatedAt?: number | string; appVersion?: string };
+    meta?: { name?: string; createdAt?: number | string; updatedAt?: number | string; appVersion?: string; starred?: boolean };
     data: unknown;
     appVersion?: string;
 }) {
@@ -19,6 +19,8 @@ export async function saveProject(snapshot: {
     const existing = await db.get('projects', snapshot.projectId);
     const createdAt = existing?.meta.createdAt
         ?? (typeof snapshot.meta?.createdAt === 'number' ? snapshot.meta!.createdAt : now);
+    // A save keeps its star (item 78); a backup's file brings one back
+    const starred = snapshot.meta?.starred === true || existing?.meta.starred === true;
 
     await db.put('projects', {
         version: CURRENT_VERSION,
@@ -28,6 +30,7 @@ export async function saveProject(snapshot: {
             createdAt,
             updatedAt: now,
             appVersion: snapshot.appVersion ?? snapshot.meta?.appVersion,
+            ...(starred ? { starred: true as const } : {}),
         },
         data: snapshot.data,
     });
@@ -84,6 +87,18 @@ export async function getProjectRecord(projectId: string) {
 export async function restoreProject(record: any) {
     const db = await getDb();
     await db.put('projects', record);
+}
+
+// The ☆ on a save in the Open lists (item 78, the maintainer's note 6: quick songs pile up). Kept
+// on its record beside its name and dates, never in the project's settings, so a share link or
+// Export file doesn't carry it (Back up does: backup.ts). Its date stays: a star isn't a change.
+export async function setStarred(projectId: string, starred: boolean) {
+    const db = await getDb();
+    const row = await db.get('projects', projectId);
+    if (!row) return false;
+    const { starred: _was, ...meta } = row.meta;
+    await db.put('projects', { ...row, meta: starred ? { ...meta, starred: true } : meta });
+    return true;
 }
 
 export async function deleteProject(projectId: string) {
