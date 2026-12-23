@@ -642,6 +642,15 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - **A shorter song** (`shorter()`): the form's loop at ×2 throughout (`SHORTER_SPEEDS`), or ×4 on its
   long forms, so 28 to 36 bars instead of 40 to 60, up to 40 with a building intro: each pattern
   comes round sooner.
+- **Ambient sounds under some songs** (part 2, `rollAmbience()` in `src/lib/patterns/songAmbience.ts`;
+  what they are: docs/effects.md, "Ambient sounds"): a style whose place has one asks for it in its
+  recipe (`AMBIENT` in `recipes.ts`: rain or crickets in Lo-fi, waves at the Beach and in Sunset,
+  wind and thunder in Haunted, a storm in dark Trap…), in 3 to 7 of its songs in ten; the others
+  never have one, and without a style one song in eight does. **Mostly where the song is quiet**, its
+  intro and breakdown, so it comes and goes; in three songs in ten all through (always, where there's
+  neither). Their Level stays where it is (someone who turned it down
+  wants it down); every rolled song sets which are on, so the next one without takes them away. The Song dice alone gives the parts it makes the sounds of the
+  pattern it starts from. Claude's choice of which styles, for the maintainer's ear.
 - **Saved**: each slot's place holds its kinds (`songParts[].changes`; missing in an older project:
   none). **The pattern die** in a song that has them (`keepsChanging()`) gives the slot new ones: the
   main pattern after its new notes (`remadeMain()`), another slot made from the main one with its

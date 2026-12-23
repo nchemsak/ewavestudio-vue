@@ -155,6 +155,9 @@ lists the other files.
 - **Chop's row** (item 65, `ChopRow.vue`, MachineRail's `chop` slot) is under the machines' rows
   and over the patterns, an inset panel of its own: not a machine (a click picks none) and not
   part of the mixer. Its screen is under the machines' Steps column. See "Chop".
+- **The ambient sounds' row** (item 82, `AmbienceRow.vue`, MachineRail's `ambience` slot) is under
+  Chop's, over the pattern keys, whose sounds they are; the rail is 49 px taller for it. See "Ambient
+  sounds".
 
 ## The rail's mixer
 - PR 116 (the plan's item 4, part 2a). Each machine's row in the rail is a channel strip: its

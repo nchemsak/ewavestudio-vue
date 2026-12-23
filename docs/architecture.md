@@ -24,7 +24,8 @@ unison and LFO; delay (with a ping-pong switch), overdrive (with a bit-crusher s
 input, and MIDI learn (a controller's knobs turn the app's); a melody maker (random notes or an
 arpeggio in a key and scale; a new key or scale moves the pattern with it); six patterns per
 project (A–F since item 70, each in its colour, with Copy) and a chain that plays them in order (16 cells, each ×1 to ×8: a song of up to 128 bars); a machine rail (a small scope and
-spectrogram, and a row per machine: Synth (the Rhythm machine), Bass, Drums and Drift), the live spectrum behind the Filter card's
+spectrogram, and a row per machine: Synth (the Rhythm machine), Bass, Drums and Drift; ambient sounds, rain, waves, crickets, wind and
+thunder, on or off in each pattern, item 82), the live spectrum behind the Filter card's
 curve, one hit of the sound behind the Envelope card's, and the note playing in the Melody Maker; six built-in sounds that set the sound (not the pattern) and six built-in patterns
 that set the pattern (not the sound), each with a dice for a random one; audio export (seamless N-bar loops, effects stems, a MIDI file and a one-shot), and Record a take (what's heard, to a WAV); projects
 saved in IndexedDB with JSON import and export, and share links (the project in the URL); undo/redo; it installs as an app that
@@ -131,6 +132,9 @@ src/components/
   MachineRail.vue        The machine rail, where the big screen was (PR 108): the scope and the
                          spectrogram (monitorViews.ts), a row per machine (see "The machine rail"),
                          and from 1200 px Play and REC under the chain (its `transport` slot)
+  AmbienceRow.vue        The ambient sounds' row over the pattern keys (item 82); AmbienceStrip.vue,
+                         the Simple view's strip of them (a chunk of its own); Stairs.vue, the
+                         Simple view's levels, that strip's and the rack's
   TransportKeys.vue      Play, REC and Roll a song, rubber keys: long in the rail from 1200 px, in
                          the transport card under it (see "Play and REC, Record a take"); Roll a
                          song's key holds its style's ▾
@@ -181,6 +185,9 @@ src/audio/
   pingPong.ts            The ping-pong delay network, see "Effect switches"
   tape.ts                The tape pedal: what its knobs mean, its nodes, its hiss and crackle
                          (see "The tape pedal")
+  ambience.ts            The ambient sounds (item 82): a sound's loop faded in and out, their Level,
+                         for both engines; ambienceSounds.ts makes the loops (a chunk of its own;
+                         see "Ambient sounds"); their settings in src/lib/machines/ambience.ts
   unison.ts              Unison: 2–4 voices, where each sits and starts in its cycle (see
                          "Audio engine (live)")
   drift.ts               The Drift machine's voice (a held note's swarm), its plates in the key, a
@@ -272,6 +279,8 @@ src/lib/patterns/song.ts  The Song dice: a roll (a form, a chord and an energy p
 src/lib/patterns/changes.ts  Songs that keep changing (item 82): the small changes on some of a
                          pattern's bars, the beat's, a layer's and the melody's ending (pure; see
                          "Songs that keep changing")
+src/lib/patterns/songAmbience.ts  The ambient sounds under some of Roll a song's songs, and where in
+                         them (item 82; pure)
 src/lib/patterns/partSounds.ts  Roll a song's intro, breakdown and build with pedals and a mix
                          of their own, or not, rolled (item 73)
 src/lib/patterns/parts.ts  Parts that differ (item 63): the Synth's variations, the Bass's lines,

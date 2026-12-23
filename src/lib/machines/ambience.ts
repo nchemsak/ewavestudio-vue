@@ -1,0 +1,40 @@
+// src/lib/machines/ambience.ts
+// Ambient sounds (the plan's item 82, part 2; docs/effects.md, "Ambient sounds"): rain, waves,
+// crickets, wind and thunder under the song, each on or off for each pattern (the row over the
+// pattern keys, the Simple view's FX page), and one Level for all of them. Made from noise and
+// tones (src/audio/ambienceSounds.ts), played round every pedal (src/audio/ambience.ts).
+// Saved as `patterns.ambience`, a list of sounds a slot (null: none), only once one is on; and the
+// Level as the snapshot's `ambience` group ({ level }), only with a sound on or once it's turned. A
+// project from before has none on (File → New the same). Not part of a sound: presets and the
+// machines' dice leave them; Roll a song puts them in some songs (src/lib/patterns/songAmbience.ts).
+
+/** (saved: never rename one) */
+export const AMBIENT_SOUNDS = ['rain', 'waves', 'crickets', 'wind', 'thunder'] as const;
+export type AmbientSound = (typeof AMBIENT_SOUNDS)[number];
+/** The sounds on in each pattern, A first, each list in AMBIENT_SOUNDS' order */
+export type SlotAmbience = AmbientSound[][];
+
+export const AMBIENT_NAMES: Record<AmbientSound, string> = { rain: 'Rain', waves: 'Waves', crickets: 'Crickets', wind: 'Wind', thunder: 'Thunder' };
+
+/** Halfway: well under the instruments (AMBIENCE_FULL in src/audio/ambience.ts), with room to turn it up */
+export const AMBIENCE_LEVEL_DEFAULT = 0.5;
+
+/** A list's sounds, known ones, each once, in AMBIENT_SOUNDS' order */
+export const ambientList = (list: unknown): AmbientSound[] => (Array.isArray(list) ? AMBIENT_SOUNDS.filter((s) => list.includes(s)) : []);
+
+/** No pattern with a sound on */
+export const noAmbience = (slots: number): SlotAmbience => Array.from({ length: slots }, () => []);
+
+/** The saved lists, checked */
+export const ambienceFrom = (saved: unknown, slots: number): SlotAmbience =>
+	Array.from({ length: slots }, (_, i) => ambientList(Array.isArray(saved) ? saved[i] : null));
+
+export const anyAmbience = (a: SlotAmbience): boolean => a.some((l) => l.length > 0);
+
+/** A sound switched on or off in one pattern (a new list of lists) */
+export function toggleAmbient(a: SlotAmbience, slot: number, sound: AmbientSound): SlotAmbience {
+	return a.map((l, i) => (i !== slot ? l : l.includes(sound) ? l.filter((s) => s !== sound) : ambientList([...l, sound])));
+}
+
+export const ambienceLevelFrom = (v: unknown): number =>
+	(typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : AMBIENCE_LEVEL_DEFAULT);

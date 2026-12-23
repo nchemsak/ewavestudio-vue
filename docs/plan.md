@@ -345,7 +345,12 @@ with a level of their own, softer than the audition's, and each on or off for a 
 in building it: **the Song dice alone adds no changes** (the pattern it starts from is the user's);
 **no switch for it** (the changes are steps, taken out by hand); **no 8 bars of one pattern in one
 go** for every song, the Song dice's too. City traffic, a jungle and whales still need recordings
-("A bank of CC0 sounds", under Maybe).
+("A bank of CC0 sounds", under Maybe). **Where the ambient sounds go** (two mockups; the maintainer:
+"A above the patterns"): a row of the rail over the pattern keys, not a strip under the lo-fi pedal;
+the Simple view's on its FX page; a phone plays them without keys for them. Claude's, in building
+them: **about 16 dB under a song by default** (10 in the audition), one Level for all five, not one
+each; silent while an instrument is soloed; which styles have one, and that it's mostly in the intro
+and the breakdown.
 
 ## On hold
 

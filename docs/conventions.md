@@ -343,7 +343,8 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   before, when each had its tall footswitch).
   **A steady right side** (PR 128, the plan's item 10): over 640 px (`min-width: 640.02px`, as
   Rhythm's pads wrap at `max-width: 640px`) `.ds-steps` is a flex column at least `--steps-h`
-  (321 px, Drums', the tallest) and its pads are at the top under the header (`margin-block: 0
+  (321 px, Drums', the tallest; from 1200 px, beside the rail, 370 since item 82, as tall as the
+  rail with the ambient sounds' row, so both columns end on one line) and its pads are at the top under the header (`margin-block: 0
   auto`; centred until item 38, so Synth → Bass moved the pads 64 px), **every machine's first row
   75 px from the card's top** (item 38): where the Synth's and Bass's pads are under their ⋮ and
   step numbers, Drums' cells (its grid 11 px shorter at the bottom, so the card stays 321 px) and
@@ -488,7 +489,7 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
   - `midi/connected`, `midi/learn`
   - `theme/synthwave`, `theme/dark`, `theme/analog`, `theme/sunrise`: each theme a visit showed
   - `tool/tap_tempo`, `tool/move`, `tool/sample` (a sound recorded), `tool/keep_as_drum`,
-    `tool/chop` (Chop switched on, item 65), `tool/master` (the master switch on, item 68),
+    `tool/chop` (Chop switched on, item 65), `tool/ambience` (an ambient sound switched on, item 82), `tool/master` (the master switch on, item 68),
     `tool/snap` (a Drums slot's Snap on, item 68), `tool/pad_every` (a Synth or Bass pad's Every
     set, item 75), `tool/tempo_dial` (the tempo's dial opened, item 72), `project/save_as`, `project/backup` (File →
     Back up all projects, item 74), `project/restore` (a backup, or several files, brought back

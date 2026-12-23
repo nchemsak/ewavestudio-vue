@@ -8,6 +8,7 @@ import type { BassRecipe, ChopRecipe, DriftRecipe, DrumSlotRecipe, DrumsRecipe, 
 import type { Wave } from '../../audio/waves';
 import type { KitId } from '../../audio/drums';
 import { styleById, STYLES, type StyleName } from './styles';
+import type { AmbientRecipe } from '../patterns/songAmbience';
 
 export * from './roll';
 
@@ -853,7 +854,32 @@ export const MORE: Readonly<Record<string, More>> = {
 	'underwater-lagoon': { turn: 0.4, bassTurn: 0.3, intro: { chance: 0.5 } },
 	'underwater-deep': { intro: { chance: 0.5 } },
 };
-/** A flavour's recipe with round 3's additions (MORE) */
+// The ambient sounds under some songs of the styles whose place has one (item 82; songAmbience.ts
+// says where in the song). The others have none.
+const RAIN = ['rain'] as const, WAVES = ['waves'] as const, CRICKETS = ['crickets'] as const, WIND = ['wind'] as const;
+const STORM = ['rain', 'thunder'] as const, GALE = ['wind', 'thunder'] as const;
+export const AMBIENT: Readonly<Record<string, AmbientRecipe>> = {
+	'ambient-float': { chance: 0.6, sounds: [RAIN, WIND, WAVES] },
+	'ambient-pulse': { chance: 0.4, sounds: [RAIN, CRICKETS, WIND] },
+	'ambient-bells': { chance: 0.6, sounds: [WIND, CRICKETS, RAIN] },
+	'synthwave-night': { chance: 0.4, sounds: [CRICKETS, RAIN] },
+	'synthwave-sunset': { chance: 0.4, sounds: [WAVES, CRICKETS] },
+	'dnb-liquid': { chance: 0.3, sounds: [RAIN] },
+	'idm-warm': { chance: 0.3, sounds: [RAIN, CRICKETS] },
+	'trap-witch': { chance: 0.4, sounds: [WIND, STORM] },
+	'trap-dark': { chance: 0.3, sounds: [STORM, RAIN] },
+	'lofi-lofi': { chance: 0.6, sounds: [RAIN, RAIN, CRICKETS] },
+	'lofi-triphop': { chance: 0.4, sounds: [RAIN, STORM] },
+	'lofi-chill': { chance: 0.5, sounds: [RAIN, WAVES, CRICKETS] },
+	'horror-haunted': { chance: 0.7, sounds: [WIND, GALE, STORM] },
+	'horror-dream': { chance: 0.5, sounds: [WIND, CRICKETS] },
+	'beach-reggae': { chance: 0.7, sounds: [WAVES] },
+	'beach-dub': { chance: 0.6, sounds: [WAVES, WAVES, CRICKETS] },
+	'game-final': { chance: 0.3, sounds: [GALE] },
+	'underwater-lagoon': { chance: 0.4, sounds: [WAVES] },
+};
+
+/** A flavour's recipe with round 3's additions (MORE) and its ambient sounds */
 export function withMore(flavorId: string, rc: StyleRecipe): StyleRecipe {
 	const m = MORE[flavorId];
 	if (!m) return rc;
@@ -871,6 +897,7 @@ export function withMore(flavorId: string, rc: StyleRecipe): StyleRecipe {
 		drift: m.strike ? { ...rc.drift, strike: m.strike } : rc.drift,
 		...(m.intro ? { intro: m.intro } : {}),
 		...(m.chop ? { chop: m.chop } : {}),
+		...(AMBIENT[flavorId] ? { ambient: AMBIENT[flavorId] } : {}),
 	};
 }
 

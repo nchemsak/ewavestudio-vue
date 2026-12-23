@@ -364,20 +364,20 @@ files.
   (140 px). Knobs 60 px, the treadle 72 px tall, ON / OFF over it (item 71) with room kept for it
   (the knobs' names never touch it). The deck for a finger: its treadle 96 × 52 over its name,
   the window with the reels (or the record) larger, AGE, WOBBLE, TAPE | VINYL and PHONE spread
-  along the rest, its light in its corner. On a small tablet: a short page (960 × 600, under
-  660 px tall) has a 112 px deck, 16 px between and round; a narrow one (600 × 960) 16 px; both
-  52 px knobs and a 50 px treadle, so the pedals keep their shape; the deck is at least 600 px
-  wide when it can be (the group then as wide as it, the pedals at its ends and in its middle),
-  and a deck under 660 px, then under 540 px, closes up (a smaller treadle and window, then
-  52 px knobs; container queries on the deck). Under the deck, a **Just B** key (item 73, way B
-  of two mockups): the pattern showing's own pedals and levels, lit in its colour while it has
-  them (docs/effects.md, "A pattern's own pedals and mix"). It sits in the frame's one grid cell
-  with the page, at its foot and over it (`.own-pv`; the page's grid is untouched), and the page
-  keeps a 44 px band for it in place of its bottom edge (`.pv-own`), the group centred above it.
-  A page under 700 px tall tightens up for it (6 px round the group, 10 px between, a 100 px
-  deck), so the pedals keep the height their knobs need: about 250 px (at 960 × 600 the
-  treadles had covered the TONE knobs with the band and the old edge; at 1024 × 680 the pedals
-  are now 211 px wide, 168 without the key). Until item 71: four stomp boxes in a row, at most
+  along the rest, its light in its corner. **At its foot** (`.fx-foot`, as wide as the deck), since
+  item 82: **the ambient sounds' strip** (`AmbienceStrip.vue`, 88 px: a picture key a sound and
+  their level as Stairs, for the pattern showing; docs/effects.md, "Ambient sounds") and under it
+  the **Just B** key (item 73, way B of two mockups): the pattern showing's own pedals and levels,
+  lit in its colour while it has them (docs/effects.md, "A pattern's own pedals and mix"; until item
+  82 in a band of its own at the page's foot). To make room the deck is 116 px, not 140, with 14 px
+  between and at least 12 round the group (24 and 32 before): the pedals are 177 to 240 px wide.
+  **A short or narrow page** (under 700 px tall or 640 wide): the strip and the key are side by side,
+  56 px, a 104 px deck, 10 px between and 6 round, so the pedals keep the height their knobs need;
+  52 px knobs and a 50 px treadle under 660 px tall or 640 wide, 44 and 42 under 640 px tall (at 960
+  × 600). That treadle's size never took effect before item 82 (another rule outranked it). The deck
+  is at least 600 px wide when it can be (the group then as wide as it, the pedals at its ends and in
+  its middle), and a deck under 660 px, then under 540 px, closes up (a smaller treadle and window,
+  then 52 px knobs; container queries on the deck). Until item 71: four stomp boxes in a row, at most
   220 × 340 (two by two upright), the lo-fi's window over its treadle. **REV is left out** (ReverbEffect's `noReverse` prop, TONE then in
   the middle of its row): its swells are the Full view's; a project with REV on still plays it
   (TONE's neighbour then reads SWELL). **PHONE stays** on the lo-fi pedal (round 3 hid it; the

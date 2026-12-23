@@ -1,8 +1,8 @@
 # The pedals
 
 The delay, overdrive, reverb and lo-fi pedals: their switches (CRUSH, PING PONG, REV, PHONE),
-the lo-fi pedal in full, and the delay's time; Chop, the fifth pedal, in the rail (item 65); and a
-pattern's own pedals and mix (item 73). Moved here from CLAUDE.md word for word (PR 164,
+the lo-fi pedal in full, and the delay's time; Chop, the fifth pedal, in the rail (item 65);
+the ambient sounds, in the rail too (item 82); and a pattern's own pedals and mix (item 73). Moved here from CLAUDE.md word for word (PR 164,
 the plan's item 47; only a note's pointer to text now in another file was changed). Read it
 before changing a pedal, and update it in the same PR. CLAUDE.md ("These notes, and docs/")
 lists the other files. MASTER, in the Effects card's header, isn't a pedal: it's on the whole
@@ -264,7 +264,7 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
   five, Cut's seven since item 79) with a word or two on each; ← → on a window steps it, ↑ ↓ move in the list, Esc or a click elsewhere
   closes it; with Chop off the windows fade, but a list opens solid and on top: item 74, note
   6b, as it faded with its window it was see-through and under the things nearby), **Every** (a cap: 1, 2, 4, 8 bars and At change, item 75; Shift+click back) and **Depth** (a mini knob,
-  `chop.depth` "Chop depth", MIDI-learnable: 71 knobs), and **a small screen** under the
+  `chop.depth` "Chop depth", MIDI-learnable: 72 knobs since item 82), and **a small screen** under the
   machines' Steps column: the bar, its open parts high and its shut parts as low as Depth
   leaves them, Scatter's, Skip's and Spread's repeats as ticks (`cutRepeats()`), the fill over the bar's end (a roll's slices, a
   stop's falling speed), a dash a bar of the fill's cycle (the fill's bar lit, the short roll's
@@ -390,6 +390,55 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
   B stopping bars 3 and 4, not 2), only B marked, a stop every bar in the single A cell alone,
   the stems adding up, and live, a tape stop's curve on bars 3 and 4, then on 4 alone with B
   marked).
+
+## Ambient sounds
+- **Rain, waves, crickets, wind and thunder** under the song (the plan's item 82, part 2; the
+  maintainer's note 1 after PR 200, and after the audition: "Ambient sounds: Add now … make sure
+  there is a level control (right now in the examples you provided, the ambient sounds were too
+  loud) and that each sound can be turned on or off for a pattern"). Not a pedal: they play round
+  every pedal, Chop and the lo-fi tape, straight to the master, as weather outside the window.
+- **Each sound is on or off in each pattern**, any number together (rain with thunder), and **one
+  Level** is for all of them (`ambience.level` "Ambience level", MIDI-learnable: the 72nd knob).
+  Settings in `src/lib/machines/ambience.ts`; saved as `patterns.ambience` (a list a slot) and
+  `ambience.level`, only once there's something to say (docs/projects.md).
+- **Where** (two mockups of the Full view, `scripts/audition-changes/place-full.cjs`; the
+  maintainer: "A above the patterns"): **a row of the rail between Chop's and the pattern keys**
+  (`AmbienceRow.vue`): AMBIENCE, "in pattern A" in its colour, five keys with a picture each, lit in
+  the LEDs' colour, and the Level. B was a strip under the lo-fi pedal in the Effects card. The rail
+  is 49 px taller with it, so from 1200 px the pads' card is 370 px, not 321, and the two columns
+  still end on one line; in a rail under 340 px its caption is over the keys. **The Simple view**
+  has them on its FX page (`AmbienceStrip.vue`, a chunk of its own), a sky-blue strip under the
+  lo-fi deck (muted in Dark and Analog, as the pedals are there), big pictures in colour and the level as Stairs, as the instruments' are. **A phone
+  plays them but has no keys for them** ("Don't overload with options", item 62).
+- **When they come in**: at the bar line of the first bar whose pattern has the sound, over 0.6 s,
+  and out at the first whose pattern hasn't; a pattern that has it after one that has it changes
+  nothing. A key pressed while playing: at once. Stop fades them in 0.25 s. **Each starts from its
+  loop's start** each time, so the thunder comes at the start of the part it's in, not up to 24 s
+  later. **An instrument soloed silences them.** Switched on while stopped, a sound is heard for two
+  seconds (a key that does nothing you can hear would look broken).
+- **Made in code** (`src/audio/ambienceSounds.ts`, fetched the first time a pattern has one): seeded
+  noise and tones shaped by filters, as the audition's (`ambience.py`), 16 to 24 s long, their ends
+  crossfaded onto their starts, at 22 or 32 kHz. Each is made once, a few ms at a time, so playing
+  doesn't stutter; no sound files. City traffic, a jungle and whales would need recordings
+  (docs/plan.md, "A bank of CC0 sounds").
+- **How loud** (`AMBIENCE_FULL` in `src/audio/ambience.ts`): each loop is −23 LUFS at gain 1. Six
+  songs rolled in six styles, exported by the app, are −19.5 to −21.9 LUFS, their intros −23 to −33.
+  Level at **50 %, the default, is about 16 dB under a song** (10 in the audition, "too loud"), at
+  the top 4 or 5.
+- **Both engines** play them with `startAmbient()` and `stopAmbient()`: a voice has a gain that
+  fades it in and another that fades it out, so nothing is cancelled. A sound that's off isn't in the
+  graph (docs/engine.md, "Smooth playback"). In the export they are a stem of their own,
+  `_ambience.wav`, with either kind of stems (docs/export.md); not in the MIDI file or the one-shot.
+  A loop's last fade is folded onto its start, where they come in: equal power, so the seam is as
+  loud.
+- **Copy, Evolve and the Song dice** give the new patterns the sounds of the one they're made from.
+  Roll a song uses them in some songs: docs/patterns.md, "Songs that keep changing". Presets and
+  the machines' dice leave them alone.
+- Tests: `ambience.test.ts` (which are on, saving, a project from before, where each plays, each loop
+  joins its own start, Roll a song's choice); in the browser: the keys for each pattern, undo, copy,
+  File → New; live, in at the bar line and out at the next pattern's, at once while playing, Solo,
+  Stop, the two seconds; exported, only in its pattern's bars and the stems adding up, a loop's too;
+  the Simple view's strip at seven sizes; a rolled song in Horror with one, and one without.
 
 ## A pattern's own pedals and mix
 - **A pattern can have pedals and a mix of its own** (the plan's item 73, the maintainer's 12

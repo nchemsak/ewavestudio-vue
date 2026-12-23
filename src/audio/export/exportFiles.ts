@@ -5,6 +5,7 @@
 // - effects stems: dry, delay, reverb, noise and the tape pedal's own noise, rendered one at a
 //   time with the same random numbers as the mix, so they add up to it (a stem that would be
 //   silent, an effect that's off, is left out);
+//   The ambient sounds (item 82) are a stem of their own, 'ambience', with either kind of stems;
 // - a MIDI file of the same bars (src/lib/export/midi.ts);
 // - a one-shot: one hit of the sound at a chosen note, effects included, until it fades (the
 //   tape pedal's hiss never does, so it ends where the hit has faded under it).
@@ -14,6 +15,8 @@
 // one-shot on its own, to −1 dBFS. Rendering uses the offline engine (scheduleStepSequencer)
 // in an OfflineAudioContext, faster than real time.
 
+import { loadAmbient } from '../ambience';
+import type { AmbientSound } from '../../lib/machines/ambience';
 import { loadCrusher } from '../crusher';
 import { applyGains, limit, limiterGains } from '../limiter';
 import { masterFiles } from '../master';
@@ -77,6 +80,7 @@ function oneShotState(state: StepSequencerState, hz: number, wave: string, part:
 		tapeNoise: { seconds: noiseSeconds },
 		oneShot: true,
 		barPatterns: undefined, // one hit, never the chain
+		ambience: undefined,
 		pattern: {
 			active: Array.from({ length: n }, (_, i) => i === 0),
 			velocities: Array(n).fill(1),
@@ -113,7 +117,18 @@ export async function buildExportFiles(
 		...state, barPatterns: undefined, chopSong: undefined, barSounds: undefined,
 		bass: state.bass && { ...state.bass, barPatterns: undefined },
 		drums: state.drums && { ...state.drums, barRows: undefined, crash: undefined },
+		ambience: state.ambience && { ...state.ambience, bars: undefined },
 	};
+	// The ambient sounds that play, made if they aren't yet (none: no stem of them)
+	const ambient = [...new Set(state.ambience ? state.ambience.bars?.flat() ?? state.ambience.sounds : [])];
+	if (ambient.length) {
+		const loops = new Map<AmbientSound, AudioBuffer>();
+		for (const id of ambient) {
+			const b = await loadAmbient(id);
+			if (b) loops.set(id, b);
+		}
+		state = { ...state, ambience: { ...state.ambience!, loops } };
+	} else state = { ...state, ambience: undefined };
 	// Drift: a seamless loop carries its held notes round the loop's end
 	if (state.drift) state = { ...state, drift: { ...state.drift, loop: o.ending === 'loop' } };
 	// A seamless loop: the Synth's last step slides into the first (accent.ts)
@@ -139,6 +154,7 @@ export async function buildExportFiles(
 		if (state.drift) jobs.push({ name: 'drift', part: 'mix', machine: 'drift' });
 		if (!o.stems) jobs.push({ name: 'tape', part: 'tape' });
 	}
+	if (state.ambience && (o.stems || o.machineStems)) jobs.push({ name: 'ambience', part: 'ambience' });
 	const total = jobs.length + (o.oneShot ? 1 : 0);
 	let done = 0;
 	progress(done, total);

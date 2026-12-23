@@ -50,7 +50,8 @@ files.
   the sound rings out after the bars until it fades below −80 dBFS (`trimTail()`, 5 s at most).
 - **Files**: the **mix**; **effects stems** (dry, delay, reverb, noise, and the tape pedal's own noise; the engine renders one
   `part` at a time, each through its own gate to the master, so they add up to the mix: a
-  browser test sums them sample for sample. A stem that's silent, its effect off, is left out;
+  browser test sums them sample for sample. The ambient sounds (item 82) are a stem of their own,
+  `_ambience.wav`, with either kind of stems. A stem that's silent, its effect off, is left out;
   dry is always there. With the tail, every file ends where the last of them fades, so they
   line up); a **MIDI file** (`src/lib/export/midi.ts`: type 0, 480 ticks a quarter, tempo and
   4/4, each step's nearest note and velocity (an accented step at 127, item 42), swing and ratchets timed as the audio, a note

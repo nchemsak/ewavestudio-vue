@@ -26,6 +26,8 @@ import { spinBarEnvelopes, spinRun, spinStarts } from "../driftSpin";
 import { motionAt, motionOn, motionParams, MOTION_POINTS_PER_STEP, padX, rampTo, type DriftMotion } from "../driftMotion";
 import { applyPulse, duckHits, pulseOn, pulseStepEvents, releasePulse, type PulseMode } from "../driftPulse";
 import { seededRandom } from "../../lib/random";
+import { AMBIENCE_FADE_S, ambienceGain, ambientSpans, startAmbient, stopAmbient } from "../ambience";
+import type { AmbientSound } from "../../lib/machines/ambience";
 import { chopBarPlan, createChopper, layChopPlan, restingHeads, setChopperDepth, wakeChopper } from "../chop";
 import { chopMoves, type ChopCut, type ChopEvery, type ChopFill, type ChopSongBar } from "../../lib/machines/chop";
 import type { MachineId } from "../../lib/machines/mix";
@@ -110,6 +112,11 @@ export type StepSequencerState = {
 	// Chop in the song (item 75): with the chain, each bar's (slots.ts, chopSongBars): Chop there or
 	// not, a change after it; missing: Chop in every bar, and At change with no fill
 	chopSong?: ChopSongBar[];
+	// Ambient sounds (the plan's item 82, src/audio/ambience.ts): their Level, those on in the pattern,
+	// or each bar's with the chain (bar b: bars[b % length]), and their loops, made by exportFiles.ts
+	// before it renders. Not in a one-shot, nor in a machine's stem: a part of the mix of their own
+	// (missing: none)
+	ambience?: { level: number; sounds: AmbientSound[]; bars?: AmbientSound[][]; loops?: Map<AmbientSound, AudioBuffer> };
 	// Each bar's pedals and mix (the plan's item 73, ownSound.ts): with the chain, each cell's
 	// pattern's own or the song's; bar b plays barSounds[b % length], its tails ringing on in its
 	// own pedals (missing: the song's, `fx` and the machines' levels, Pedals and FX, every bar)
@@ -176,7 +183,8 @@ export type StepSequencerState = {
 // without the delay's echoes or the reverb; the noise layer skips those effects, as live.
 // With the tape pedal on, each of those is as it comes off the tape, and 'tape' is the
 // tape's own noise.
-export type ExportPart = 'mix' | 'dry' | 'delay' | 'reverb' | 'noise' | 'tape';
+// The ambient sounds ('ambience') skip the tape too.
+export type ExportPart = 'mix' | 'dry' | 'delay' | 'reverb' | 'noise' | 'tape' | 'ambience';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -186,6 +194,8 @@ export type ExportPart = 'mix' | 'dry' | 'delay' | 'reverb' | 'noise' | 'tape';
 const LOOP_SEAM_S = 0.05;
 // A bar's own pedals and mix (item 73) come in over this, just before the bar
 const BAR_FADE_S = 0.002;
+// With its tail, an export's ambient sounds fade for this long after the bars, as the tape's noise does
+const AMBIENCE_TAIL_S = 1.5;
 
 function clamp01(x: number) {
 	return Math.max(0, Math.min(1, x));
@@ -332,6 +342,22 @@ export function scheduleStepSequencer(
 	const t0 = ctx.currentTime + offsetSeconds;
 	const barS = state.stepsCount * (60 / state.bpm / 4);
 	const barAt = (b: number) => t0 + b * barS;
+
+	// Ambient sounds (item 82), as live: each from the first bar whose pattern has it to the first
+	// that hasn't, straight to the master. The last bar's fade out after it: in a seamless loop, that
+	// is folded onto the start, where the first bar's come in. Their stem needs nothing else.
+	const amb = state.ambience;
+	if (amb && !state.oneShot && !state.machine && (part === 'mix' || part === 'ambience')) {
+		const out = ctx.createGain();
+		out.gain.value = ambienceGain(amb.level);
+		out.connect(masterGain);
+		const heard = Array.from({ length: bars }, (_, b) => (amb.bars?.length ? amb.bars[b % amb.bars.length] : amb.sounds));
+		for (const { sound, from, to } of ambientSpans(heard)) {
+			const loop = amb.loops?.get(sound);
+			if (loop) stopAmbient(startAmbient(ctx, loop, out, barAt(from)), barAt(to), to === bars && !state.loop ? AMBIENCE_TAIL_S : AMBIENCE_FADE_S);
+		}
+	}
+	if (part === 'ambience') return;
 	const songMix: SoundMix = {
 		rhythm: { level: clamp01(state.channelVolume), pedals: clamp01(state.rhythmPedals ?? 1), fx: !state.dryMachines?.rhythm },
 		bass: { level: clamp01(state.bass?.level ?? 0), pedals: clamp01(state.bass?.pedals ?? 1), fx: !state.dryMachines?.bass },

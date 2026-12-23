@@ -37,6 +37,7 @@ import { applyDrums, drumsSnapshot, resetDrums, type Drums } from '../machines/d
 import { everyUsed, fitDrumRow, fitEvery, type DrumEvery } from '../../audio/drums';
 import { applyDrift, driftSnapshot, resetDrift, type Drift } from '../machines/drift';
 import { applyMix, mixSnapshot, resetMix, type MachineMix } from '../machines/mix';
+import { AMBIENCE_LEVEL_DEFAULT, ambienceFrom, ambienceLevelFrom, anyAmbience, noAmbience, type SlotAmbience } from '../machines/ambience';
 import { applyChop, chopSnapshot, resetChop, type Chop } from '../machines/chop';
 import { ANY_STYLE, flavorIdFrom, styleIdFrom } from '../styles/styles';
 import { slotPartsFrom, slotPartsSaved, type SlotPart } from '../patterns/song';
@@ -133,7 +134,9 @@ export type ProjectState = {
 	// the one showing's in the settings; and the song's, kept aside while one with its own shows
 	patterns: { slots: Ref<Slots>; current: Ref<number>; chain: Ref<Chain>; chainOn: Ref<boolean>; repeats: Ref<number[]>;
 		style: Ref<string>; styleFlavor: Ref<string>; songParts: Ref<(SlotPart | null)[]>; chainChop: Ref<boolean[]>; chainCrash: Ref<boolean[]>;
-		own: Ref<OwnSounds>; songSound: SongSound };
+		own: Ref<OwnSounds>; songSound: SongSound;
+		// The ambient sounds on in each pattern (item 82; src/lib/machines/ambience.ts)
+		ambience: Ref<SlotAmbience> };
 	// The Bass machine (src/lib/machines/bass.ts): its sound, and its lane (the current slot's
 	// Bass track as it's being edited, with the machine's mute and level), reactive
 	bass: { sound: BassSettings; lane: BassLane };
@@ -148,6 +151,8 @@ export type ProjectState = {
 	mixer: { rhythmPedals: Ref<number>; mix: MachineMix };
 	// Chop (the rail's row under the machines, the plan's item 65; src/lib/machines/chop.ts), reactive
 	chop: Chop;
+	// The ambient sounds' Level (item 82), reactive
+	ambience: { level: number };
 	// The master switch (src/audio/master.ts, the plan's item 68): on the output, before the
 	// limiter. Not part of a sound (a preset leaves it), so a group of its own, not in `fx`
 	master: { enabled: Ref<boolean> };
@@ -437,6 +442,8 @@ export function buildSnapshot(st: ProjectState) {
 			...(chainChop.value.some(Boolean) ? { chainChop: [...chainChop.value] } : {}),
 			// The crash marks (item 79), where any is marked
 			...(chainCrash.value.some(Boolean) ? { chainCrash: [...chainCrash.value] } : {}),
+			// The ambient sounds on in each pattern (item 82), where any is
+			...(anyAmbience(st.patterns.ambience.value) ? { ambience: st.patterns.ambience.value.map((l) => (l.length ? [...l] : null)) } : {}),
 			// The style the dice roll in (item 64), and its flavour last rolled
 			style: style.value,
 			styleFlavor: styleFlavor.value,
@@ -469,6 +476,8 @@ export function buildSnapshot(st: ProjectState) {
 
 		// Chop (item 65): on or off, its Cut, Fill, Every and Depth
 		chop: chopSnapshot(st.chop),
+		// The ambient sounds' Level (item 82): only with one on, or once it's turned
+		...(anyAmbience(st.patterns.ambience.value) || st.ambience.level !== AMBIENCE_LEVEL_DEFAULT ? { ambience: { level: st.ambience.level } } : {}),
 		master: { enabled: st.master.enabled.value },
 
 		// melodyUi mirrors the Melody Maker panel, which reports every change through events
@@ -830,6 +839,8 @@ export function applySnapshot(st: ProjectState, s: any) {
 	// Chop (item 65): a project from before has it off (as File → New)
 	if (s.chop && typeof s.chop === 'object') applyChop(st.chop, s.chop);
 	else if (Array.isArray(s.instruments) && s.instruments.length) resetChop(st.chop);
+	// The ambient sounds' Level (item 82): a whole project without one has the default
+	if (whole || s.ambience) st.ambience.level = ambienceLevelFrom(s.ambience?.level);
 	// The master switch (item 68): off in a project saved before it, as Chop is
 	if (s.master && typeof s.master === 'object') st.master.enabled.value = s.master.enabled === true;
 	else if (Array.isArray(s.instruments) && s.instruments.length) st.master.enabled.value = false;
@@ -859,6 +870,8 @@ export function applySnapshot(st: ProjectState, s: any) {
 		styleFlavor.value = flavorIdFrom(s.patterns.styleFlavor, style.value);
 		// Each slot's place (item 69): a project from before, none
 		songParts.value = slotPartsFrom(s.patterns.songParts);
+		// The ambient sounds (item 82): a project from before, none
+		st.patterns.ambience.value = ambienceFrom(s.patterns.ambience, patternSlots.value.length);
 	} else if (Array.isArray(s.instruments) && s.instruments.length) {
 		patternSlots.value = emptySlots();
 		currentSlot.value = 0;
@@ -870,6 +883,7 @@ export function applySnapshot(st: ProjectState, s: any) {
 		style.value = ANY_STYLE;
 		styleFlavor.value = '';
 		songParts.value = slotPartsFrom(null);
+		st.patterns.ambience.value = noAmbience(patternSlots.value.length);
 	}
 
 	if (typeof s.selectedWaveform === 'string') selectedWaveform.value = s.selectedWaveform as any;
@@ -1002,6 +1016,8 @@ export function resetToFactoryDefaults(st: ProjectState) {
 	st.mixer.rhythmPedals.value = 1;
 	resetMix(st.mixer.mix);
 	resetChop(st.chop);
+	st.patterns.ambience.value = noAmbience(patternSlots.value.length);
+	st.ambience.level = AMBIENCE_LEVEL_DEFAULT;
 	st.master.enabled.value = false;
 
 	selectedWaveform.value = 'sine';

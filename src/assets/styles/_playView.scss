@@ -411,57 +411,66 @@
 
 // ── FX: the pedals as the Full view has them (the maintainer, after item 71: "a lot of space
 //    above and below the pedals"; four stomp boxes in a row until then): delay, overdrive and
-//    reverb across, in the Full view's shape (118 × 183), and the lo-fi deck under them, as wide
-//    as the three (TapeEffect's `deck` layout). The group in the middle of the page, as large as it
-//    fits with at least 32 px round it, the pedals at most 240 px wide (not stretched: the knobs
+//    reverb across, in the Full view's shape (118 × 183), the lo-fi deck under them, as wide as the
+//    three (TapeEffect's `deck` layout), and since item 82 the ambient sounds under it. The group in
+//    the middle of the page, as large as it fits with at least 12 px round it, the pedals at most 240 px wide (not stretched: the knobs
 //    stay 60 px); the same in a tablet held upright. The pedals' width comes from the page's size
 //    (a size container: cqw, cqh) ──
 .pv-page.pv-fx {
     --pv-knob: 60px;
-    --pv-gap: var(--sp-5);
-    --pv-deck-h: 140px;
+    --pv-gap: 14px;
+    --pv-deck-h: 116px;
+    --pv-amb-h: 88px; // the ambient sounds under it (item 82)...
+    --pv-foot-h: 134px; // ...and the Just A key under them
     --pv-deck-w: 600px; // what the deck's controls need
-    --pv-edge: 32px;
+    --pv-edge: 12px;
     // A pedal's width: three across and the deck under them fit with the edge round them
     --pv-pedal: min(240px,
         (100cqw - 2 * var(--pv-gap) - 2 * var(--pv-edge)) / 3,
-        (100cqh - var(--pv-deck-h) - var(--pv-gap) - 2 * var(--pv-edge)) * 118 / 183);
+        (100cqh - var(--pv-deck-h) - var(--pv-foot-h) - 2 * var(--pv-gap) - 2 * var(--pv-edge)) * 118 / 183);
     container-type: size;
     display: grid;
     grid-template-columns: repeat(3, auto) !important;
-    grid-template-rows: auto auto;
+    grid-template-rows: auto auto auto;
     align-items: stretch !important;
     justify-content: center !important;
     align-content: center !important;
     gap: var(--pv-gap) !important;
 }
-// A narrow page (600 × 960 upright): less round the group, for the deck
-@media (max-width: 640px) {
+// Under the deck, as wide as it (item 82): the ambient sounds' strip (AmbienceStrip.vue), and the
+// Just A key (item 73: a pattern's own pedals and mix). On a short or narrow page they are side by
+// side and lower, with less round the group and between, so the pedals keep the height their knobs
+// need
+.pv-page.pv-fx .fx-foot {
+    height: var(--pv-foot-h);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+}
+.pv-page.pv-fx .fx-foot > .ambs {
+    width: 100%;
+}
+@media (max-height: 700px), (max-width: 640px) {
     .pv-page.pv-fx {
-        --pv-gap: var(--sp-4);
-        --pv-edge: var(--sp-4);
-    }
-}
-// A short page (a 960 × 600 window): a lower deck and less round the group
-@media (max-height: 660px) {
-    .pv-page.pv-fx {
-        --pv-gap: var(--sp-4);
-        --pv-deck-h: 112px;
-        --pv-edge: var(--sp-4);
-    }
-}
-// The Just A key under the deck (item 73: a pattern's own pedals and mix; DrumSequencer.vue's
-// `.own-pv`, in the frame's grid cell with the page, at its foot): the page keeps a band of 44 px
-// for it in place of its bottom edge, and a page under 700 px tall tightens up (less round the
-// group and between, a lower deck), so the pedals keep the height their knobs need (about 250 px)
-.pv-page.pv-fx.pv-own {
-    padding-bottom: calc(44px - var(--pv-edge));
-}
-@media (max-height: 700px) {
-    .pv-page.pv-fx.pv-own {
         --pv-edge: 6px;
         --pv-gap: 10px;
-        --pv-deck-h: 100px;
+        --pv-deck-h: 104px;
+        --pv-amb-h: 56px;
+        --pv-foot-h: 56px;
+    }
+    .pv-page.pv-fx .fx-foot {
+        flex-direction: row;
+        gap: 10px;
+    }
+    .pv-page.pv-fx .fx-foot > .ambs {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+    }
+    .pv-page.pv-fx .own-key {
+        min-width: 92px;
+        min-height: var(--touch);
     }
 }
 .pv-page.pv-fx > * {
@@ -474,12 +483,12 @@
     height: auto;
 }
 // (after the rule above, which it must outrank)
-.pv-page.pv-fx > :not(:last-child) {
+.pv-page.pv-fx > :nth-child(-n + 3) {
     width: var(--pv-pedal);
 }
 // The deck as wide as the three, or as its controls need on a small page (the group then as wide
 // as the deck, the pedals at its ends and in its middle), never past the edge
-.pv-page.pv-fx > :last-child {
+.pv-page.pv-fx > :nth-child(n + 4) {
     grid-column: 1 / -1;
     width: min(100cqw - 2 * var(--pv-edge), max(var(--pv-deck-w), 3 * var(--pv-pedal) + 2 * var(--pv-gap)));
 }
@@ -499,10 +508,10 @@
 }
 // The three one height, the tallest's (the reverb's knobs can need a few px more than its shape
 // on a small page): each fills its cell in the row
-.pv-page.pv-fx > :not(:last-child) .knob-stack {
+.pv-page.pv-fx > :nth-child(-n + 3) .knob-stack {
     height: 100%;
 }
-.pv-page.pv-fx > :not(:last-child) :is(.delay-pedal, .drive-pedal, .reverb-pedal) {
+.pv-page.pv-fx > :nth-child(-n + 3) :is(.delay-pedal, .drive-pedal, .reverb-pedal) {
     height: 100% !important;
 }
 .pv-page.pv-fx .knob-wrapper {
@@ -524,16 +533,29 @@
 .pv-page.pv-fx .reverb-pedal .panel-top {
     row-gap: 0;
 }
-// A short or narrow page: smaller knobs and treadles, so the pedals keep their shape
+// A short or narrow page: smaller knobs and treadles, so the pedals keep their shape (`.pedalboard`
+// outranks the treadle's 72 px above); shorter still (a 960 × 600 window), smaller again
 @media (max-height: 660px), (max-width: 640px) {
     .pv-page.pv-fx {
         --pv-knob: 52px;
     }
-    .pv-page.pv-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal) .footswitch {
+    .pv-page.pv-fx.pedalboard :is(.delay-pedal, .drive-pedal, .reverb-pedal) .footswitch {
         height: 50px !important;
     }
     .pv-page.pv-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal) .panel-top {
         padding-bottom: 100px !important;
+    }
+}
+@media (max-height: 640px) {
+    .pv-page.pv-fx {
+        --pv-knob: 44px;
+    }
+    .pv-page.pv-fx.pedalboard :is(.delay-pedal, .drive-pedal, .reverb-pedal) .footswitch {
+        height: 42px !important;
+    }
+    .pv-page.pv-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal) .panel-top {
+        padding-bottom: 86px !important;
+        row-gap: 0;
     }
 }
 // The little switches for a finger: PING PONG and CRUSH (PedalSwitch.vue) a bigger lever over
@@ -606,6 +628,16 @@
 .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .footswitch::after {
     bottom: -13px;
     font-size: 9px;
+}
+// (on a lower deck, beside the Just A key: a lower treadle, so the name fits under it)
+@media (max-height: 700px), (max-width: 640px) {
+    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .panel-bottom {
+        gap: var(--sp-2);
+        padding-block: var(--sp-2);
+    }
+    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .footswitch {
+        height: 44px;
+    }
 }
 .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .panel-seam {
     padding: 0 var(--sp-5);

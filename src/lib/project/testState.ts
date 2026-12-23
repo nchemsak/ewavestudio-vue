@@ -9,6 +9,7 @@ import { createBass } from '../machines/bass';
 import { createDrums } from '../machines/drums';
 import { createDrift, DRIFT_FOLLOW_LENGTH } from '../machines/drift';
 import { createMix } from '../machines/mix';
+import { noAmbience, type SlotAmbience } from '../machines/ambience';
 import { createChop } from '../machines/chop';
 import type { SlotPart } from '../patterns/song';
 import { noOwnSounds, type OwnSounds } from '../machines/ownSound';
@@ -105,7 +106,9 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 		master: { enabled: ref(false) },
 		patterns: { slots: ref<Slots>(emptySlots()), current: ref(0), chain: ref<Chain>(emptyChain()), chainOn: ref(false), repeats: ref<number[]>(emptyRepeats()),
 			style: ref('any'), styleFlavor: ref(''), songParts: ref<(SlotPart | null)[]>(Array(SLOT_COUNT).fill(null)),
-			chainChop: ref<boolean[]>(emptyChainChop().map((_, i) => i === 0)), chainCrash: ref<boolean[]>(emptyChainChop()), own: ref<OwnSounds>(noOwnSounds()), songSound: {} },
+			chainChop: ref<boolean[]>(emptyChainChop().map((_, i) => i === 0)), chainCrash: ref<boolean[]>(emptyChainChop()), own: ref<OwnSounds>(noOwnSounds()), songSound: {},
+			ambience: ref<SlotAmbience>(noAmbience(SLOT_COUNT).map((l, i) => (i === 1 ? ['wind'] : l))) },
+		ambience: { level: 0.9 },
 		melody: reactive({
 			keyRoot: 'C', keyScale: 'major', rangePreset: 'wide', arpPattern: 'down', arpRate: '1/16',
 			arpOctaves: 3, arpTones: 'scale', arpSkip: false, mode: 'random',
@@ -189,6 +192,9 @@ export function changeEverything(st: ProjectState) {
 	st.mixer.mix.fx.drums = false; st.mixer.mix.solo.bass = true;
 	// Chop (item 65)
 	Object.assign(st.chop, { enabled: true, cut: 'trance', fill: 'spin', every: 8, depth: 0.6 });
+	// The ambient sounds (item 82)
+	st.patterns.ambience.value = [['rain', 'thunder'], [], ['waves'], [], ['crickets', 'wind'], []];
+	st.ambience.level = 0.25;
 	// The master switch (item 68)
 	st.master.enabled.value = true;
 	bl.steps = bl.steps.map((_, i) => i % 3 === 0);

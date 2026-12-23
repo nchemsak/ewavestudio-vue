@@ -274,6 +274,10 @@ notes, and docs/") lists the other files.
   that a sound preset mustn't touch goes in a group of its own, not in `fx`, which a Synth sound
   preset sets whole: `chop` (item 65) and `master` (item 68), each off when a whole project saved
   before it opens (it has `instruments`) and left as it is by a part of one.
+- **The ambient sounds** (item 82) are saved only once there's something to say: `patterns.ambience`,
+  a list of names a slot (null for none), with one on in any pattern; `ambience: { level }` with one
+  on, or once Level is off its 50 %. Missing: none on, 50 %. So a share link without them is as long
+  as before.
 
 ## Undo / redo
 - `src/composables/useUndoHistory.ts` (called once from `DrumSequencer.vue`) keeps a history of
