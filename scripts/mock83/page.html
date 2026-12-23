@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Full view in pieces</title>
+<meta name="claude:search" content="Three mockups of a music app's full layout split into separate pieces: A with gaps, B with patch cables that light up with the music, C with lids over two of the pieces. Photos, two short clips and the three versions running live, to pick one letter. A dark purple page with large screenshots of synth pads, knobs and a song rail.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL@0,400..800,1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#170b2a;--band:#241142;--card:#1e0f36;--ink:#f1ebff;--muted:#bfb3da;--line:#3a2560;--led:#7dffb0;--pink:#ff6fe0;--blue:#7cc8ff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Recursive,system-ui,sans-serif;font-variation-settings:"CASL" 1;overflow-x:clip}
+img,video{display:block;width:100%;height:auto;border-radius:8px;background:#0c0618}
+.w{max-width:1272px;margin:0 auto;padding:0 16px}
+header{background:var(--band);padding:40px 0 34px}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0 0 14px;font-weight:800}
+h2{font-size:clamp(27px,3.6vw,36px);line-height:1.1;margin:0 0 12px;font-weight:800}
+h3{font-size:20px;line-height:1.25;margin:30px 0 8px;font-weight:800}
+p{max-width:68ch;margin:0 0 12px}
+.lead{font-size:20px;line-height:1.45}
+h1,h2,h3,.lead{text-wrap:balance}
+p,li,dd,figcaption{text-wrap:pretty}
+.intro{display:grid;gap:4px 44px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--card);color:var(--ink);font-weight:700;font-size:16px;text-decoration:none}
+nav a:hover{background:#2a1650}
+section{padding:46px 0}
+section:nth-of-type(even){background:var(--band)}
+.four{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;margin-top:26px}
+.four a{display:block;color:inherit;text-decoration:none;background:var(--card);border-radius:12px;padding:8px 8px 12px}
+.four a:hover{background:#2a1650}
+.four b{display:block;font-size:19px;margin:10px 4px 2px}
+.four span{display:block;margin:0 4px;font-size:15px;line-height:1.4;color:var(--muted)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--led);outline-offset:3px;border-radius:10px}
+figure{margin:18px 0 0}
+figcaption{font-size:15px;line-height:1.45;color:var(--muted);margin-top:8px;max-width:78ch}
+.two{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));align-items:start}
+.pros{display:grid;gap:2px 14px;grid-template-columns:auto minmax(0,1fr);max-width:72ch;margin:16px 0 0}
+.pros dt{font-weight:800}
+.pros dd{margin:0}
+ul{max-width:70ch;margin:0 0 12px;padding:0;list-style:none}
+li{padding:5px 0 5px 40px;position:relative}
+li::before{content:"";position:absolute;left:0;top:14px;width:27px;height:8px;border-radius:4px;background:var(--c)}
+.bars{display:grid;gap:8px 14px;grid-template-columns:auto minmax(0,1fr);align-items:center;max-width:760px;margin:14px 0 6px;font-size:16px}
+.bars i{display:block;height:30px;border-radius:6px;background:#5b4390;font-style:normal;font-weight:800;line-height:30px;padding-left:10px;white-space:nowrap}
+.bars i.on{background:var(--led);color:#0b2616}
+.keys{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 14px}
+button{min-height:48px;padding:0 20px;border:0;border-radius:10px;background:linear-gradient(#4b2688,#321363);color:var(--ink);font:inherit;font-weight:800;box-shadow:inset 0 1px 0 rgb(255 255 255/.2),0 3px 0 #0b021c;cursor:pointer}
+button[aria-pressed=true]{background:#160a2b;color:var(--led);box-shadow:inset 0 2px 6px #000,0 1px 0 #0b021c}
+#stage{position:relative;overflow:hidden;border-radius:12px;background:#0c0618;min-height:120px;display:grid;place-items:center}
+#stage p{margin:0;padding:40px 20px;color:var(--muted);text-align:center}
+#stuck{margin-top:12px}
+#stage iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0}
+.ask{background:var(--led)!important;color:#0b2616}
+.ask p{font-size:20px;line-height:1.45}
+@media(max-width:860px){.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){body{font-size:16px}.lead,.ask p{font-size:18px}}
+</style>
+</head>
+<body>
+<header><div class="w">
+<h1>The Full view in pieces</h1>
+<div class="intro">
+<p class="lead">You asked how the Full view would look as separate pieces, joined by patch cables, so it's easier to take in. Here are three versions. Please pick one: A, B or C.</p>
+<p>These are real screens of the app, playing the same rolled song. Every control works as it does now and keeps its place inside its piece. The Simple view and phone mode don't change.</p>
+</div>
+<div class="four">
+<a href="#today"><img src="img/now-1600.webp" width="2000" height="2067" alt="Today: every part in one big dark panel"><b>Today</b><span>One big panel. 280 controls on the page.</span></a>
+<a href="#a"><img src="img/a-1600.webp" width="2000" height="2081" alt="A: five separate pieces with space between them"><b>A: gaps</b><span>Separate pieces. Still 280 controls.</span></a>
+<a href="#b"><img src="img/b-1600.webp" width="2000" height="2081" alt="B: the same pieces, joined by short coloured patch cables"><b>B: gaps and cables</b><span>Cables that light up with the music. Still 280 controls.</span></a>
+<a href="#c"><img src="img/c-1600.webp" width="2000" height="1161" alt="C: the pieces and cables, with Sound and Compose closed under slim lids"><b>C: gaps, cables and lids</b><span>Sound and Compose start closed. 166 controls. My pick.</span></a>
+</div>
+<nav><a href="#a">A</a><a href="#b">B</a><a href="#c">C</a><a href="#try">Try them live</a><a href="#screens">Other screens</a><a href="#pick">What I need</a></nav>
+</div></header>
+
+<main>
+<section id="a"><div class="w">
+<h2>A: gaps</h2>
+<p>The big panel is gone. There are five pieces instead: the top bar, the pads, the song piece (the four instruments, Chop, Ambience, the patterns, the chain, Roll a song and Play), Sound, and Compose. Volume, Tempo, Swing and the display sit on top of the pads as part of that piece.</p>
+<dl class="pros"><dt>For</dt><dd>You can tell the parts apart at a glance.</dd><dt>Against</dt><dd>It's tidier, but there's just as much to look at as today.</dd></dl>
+<div class="two">
+<figure id="today"><img src="img/now-1600.webp" width="2000" height="2067" loading="lazy" alt="Today's Full view at 1600 pixels: one panel"><figcaption>Today.</figcaption></figure>
+<figure><img src="img/a-1600.webp" width="2000" height="2081" loading="lazy" alt="Version A at 1600 pixels: five pieces with gaps"><figcaption>A.</figcaption></figure>
+</div>
+</div></section>
+
+<section id="b"><div class="w">
+<h2>B: gaps and cables</h2>
+<p>A, plus four short patch cables. They stay in the gaps, so they never cover a control. They're fixed: you can't unplug them, and the LFO's cable is still the only one you move. What lights them up is real:</p>
+<ul>
+<li style="--c:#5effb0">Song piece to pads: the beat.</li>
+<li style="--c:#7cc8ff">Pads to Sound: every note. It's in the instrument's colour, so blue here for the Synth.</li>
+<li style="--c:#7cc8ff">Sound back to the song piece: the sound itself, brighter when it's louder.</li>
+<li style="--c:#ff6fe0">Compose to pads: new notes, when you press Generate or a Pattern Tool.</li>
+</ul>
+<p>When the music stops, they go dark.</p>
+<dl class="pros"><dt>For</dt><dd>The most fun to watch, and it shows what feeds what.</dd><dt>Against</dt><dd>As in A, there's just as much to look at as today.</dd></dl>
+<figure><video src="img/b-play.mp4" poster="img/b-poster.webp" width="1360" height="860" autoplay muted loop playsinline controls aria-label="Version B playing: lights run along the cables with the beat and the notes; Generate sends pink lights from Compose to the pads"></video><figcaption>B playing (no sound in this clip). Partway through, Generate is pressed: pink lights run up to the pads and their notes change.</figcaption></figure>
+<figure><img src="img/b-close.webp" width="1720" height="1120" loading="lazy" alt="The cables close up, between the pads, the song piece, Sound and Compose"><figcaption>The cables close up.</figcaption></figure>
+</div></section>
+
+<section id="c"><div class="w">
+<h2>C: gaps, cables and lids</h2>
+<p>B, plus a roll-top lid over Sound and another over Compose. Both start closed, and one click opens a lid. The finished version would remember how you left them.</p>
+<p>A closed piece keeps its name and its quick key: Sound has its presets and their dice, Compose has Generate melody. The lid lists what's under it, with a green light beside whatever is switched on.</p>
+<dl class="pros"><dt>For</dt><dd>Much less to face at first, and the whole app fits on one desktop screen. Open both lids and you have B.</dd><dt>Against</dt><dd>One more click to reach a filter or a pedal. With only one lid open, the other becomes a tall blank cover.</dd></dl>
+<figure><video src="img/c-play.mp4" poster="img/c-poster.webp" width="1360" height="860" autoplay muted loop playsinline controls aria-label="Version C playing: Sound's lid rolls up to show its cards, rolls down again, then Generate melody is pressed"></video><figcaption>C playing (no sound in this clip): Sound's lid opens and closes, then Generate melody is pressed.</figcaption></figure>
+<div class="two">
+<div>
+<h3>Controls on the page</h3>
+<div class="bars"><span>Today, A and B</span><i style="width:100%">280</i><span>C, both closed</span><i class="on" style="width:59%">166</i><span>Simple view</span><i style="width:27.5%">77</i></div>
+</div>
+<div>
+<h3>How tall the page is, in pixels</h3>
+<div class="bars"><span>Today</span><i style="width:99%">1410</i><span>A and B</span><i style="width:100%">1419</i><span>C, both closed</span><i class="on" style="width:54.5%">774</i></div>
+</div>
+</div>
+<div class="two">
+<figure><img src="img/c-1600.webp" width="2000" height="1161" loading="lazy" alt="Version C with both lids closed"><figcaption>Both lids closed.</figcaption></figure>
+<figure><img src="img/c-sound-1600.webp" width="2000" height="2082" loading="lazy" alt="Version C with Sound open and Compose's lid stretched beside it"><figcaption>Sound open, Compose closed: its lid stretches so the two still end on one line.</figcaption></figure>
+</div>
+</div></section>
+
+<section id="try"><div class="w">
+<h2>Try them</h2>
+<p>Press a letter, wait for the song to roll, then press Play. It has sound. This copy is separate from the website, so your saved projects aren't touched. In a narrow window the app is shown smaller; open this page in its own tab for full size.</p>
+<div class="keys" role="group" aria-label="Which version to load">
+<button type="button" id="load-a" data-look="a" aria-pressed="false">Load A</button>
+<button type="button" id="load-b" data-look="b" aria-pressed="false">Load B</button>
+<button type="button" id="load-c" data-look="c" aria-pressed="false">Load C</button>
+</div>
+<div id="stage"><p>The version you load appears here.</p></div>
+<p id="stuck" role="status" hidden>If nothing has appeared above, this window can't run the app. The photos and clips on this page show the same three versions.</p>
+</div></section>
+
+<section id="screens"><div class="w">
+<h2>Other screens and colours</h2>
+<h3>A small laptop, before any scrolling</h3>
+<div class="two">
+<figure><img src="img/now-1280.webp" width="1800" height="1012" loading="lazy" alt="Today at 1280 by 720 pixels"><figcaption>Today.</figcaption></figure>
+<figure><img src="img/c-1280.webp" width="1800" height="1012" loading="lazy" alt="Version C at 1280 by 720 pixels, with both lids in reach at the bottom"><figcaption>C: both lids are already in reach.</figcaption></figure>
+</div>
+<h3>The other two themes</h3>
+<div class="two">
+<figure><img src="img/c-analog-1600.webp" width="2000" height="1161" loading="lazy" alt="Version C in the Analog theme with Drift showing"><figcaption>C in Analog, with Drift showing.</figcaption></figure>
+<figure><img src="img/b-dark-1600.webp" width="2000" height="2081" loading="lazy" alt="Version B in the Dark theme with Drums showing"><figcaption>B in Dark, with Drums showing.</figcaption></figure>
+</div>
+<h3>Narrower windows</h3>
+<p>Below 1200 pixels, Sound, Effects and Compose are already tabs that show one at a time. So C needs no lids there and looks like B.</p>
+<div class="two">
+<figure><img src="img/b-1024.webp" width="1300" height="2005" loading="lazy" alt="Version B at 1024 pixels: the pieces stacked, the tabs and their panel one piece"><figcaption>1024 pixels wide.</figcaption></figure>
+<figure style="max-width:300px"><img src="img/b-390.webp" width="780" height="3080" loading="lazy" alt="Version B at 390 pixels: one column of pieces"><figcaption>390 pixels: the top of the Full view on a phone held upright.</figcaption></figure>
+</div>
+</div></section>
+
+<section class="ask" id="pick"><div class="w">
+<h2>What I need from you</h2>
+<p>One letter: A, B or C. If you like the lids but not the cables, say "C without cables".</p>
+<p>I'd go with C. You said the Full view can feel overwhelming, and C is the only one that puts less in front of a new user.</p>
+</div></section>
+</main>
+
+<script>
+{
+const stage = document.getElementById('stage'), stuck = document.getElementById('stuck');
+const keys = [...document.querySelectorAll('[data-look]')];
+const WIDE = 1240, TALL = 860; // the app's own size: its two-column layout needs 1200 px
+let frame = null, up = false, wait = 0;
+// (the app's copy says when it has started)
+addEventListener('message', (e) => { if (frame && e.source === frame.contentWindow && e.data === 'the app is up') { up = true; stuck.hidden = true; } });
+const fit = () => {
+    if (!frame) return;
+    const k = Math.min(1, stage.clientWidth / WIDE);
+    frame.style.width = Math.max(WIDE, stage.clientWidth) + 'px';
+    frame.style.height = TALL + 'px';
+    frame.style.transform = `scale(${k})`;
+    stage.style.height = Math.round(TALL * k) + 'px';
+};
+for (const key of keys) key.addEventListener('click', () => {
+    frame = document.createElement('iframe');
+    frame.title = `Version ${key.dataset.look.toUpperCase()} of the app, running`;
+    frame.allow = 'autoplay';
+    frame.src = `app/index.html#mock83=${key.dataset.look}&roll=1`;
+    stage.replaceChildren(frame);
+    for (const k of keys) k.setAttribute('aria-pressed', String(k === key));
+    fit();
+    up = false;
+    stuck.hidden = true;
+    clearTimeout(wait);
+    wait = setTimeout(() => { stuck.hidden = up; }, 8000);
+});
+const sizes = new ResizeObserver(fit);
+sizes.observe(stage);
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) for (const v of document.querySelectorAll('video')) { v.autoplay = false; v.pause(); }
+}
+</script>
+</body>
+</html>

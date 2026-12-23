@@ -1,0 +1,149 @@
+/* Item 83's mockups (no PR): the Full view in pieces, behind ?mock83=a|b|c (src/lib/mock83.ts).
+   The Full view only: phone mode and the Simple view (html.phone-mode) are left alone. */
+
+html.mock83:not(.phone-mode) {
+    /* The gap between two pieces; the page shows in it */
+    --piece-gap: 28px;
+    --piece-r: 18px;
+    --piece-hi: rgb(255 255 255 / .13);
+    --piece-body: linear-gradient(165deg, var(--pt-surface-1), var(--pt-surface-2) 75%);
+
+    /* The one big frame goes: its body, its shadow and its light edge */
+    .drum-sequencer {
+        background: none;
+        box-shadow: none;
+        border-radius: 0;
+    }
+
+    /* A piece: a body of its own, a light top edge, and a shadow on the page */
+    .ds-topbar,
+    .ds-transport,
+    .ds-steps,
+    .ds-rail,
+    .ds-tabs,
+    .ds-sound,
+    .ds-compose {
+        background: var(--piece-body);
+        border: 1px solid rgb(255 255 255 / .1);
+        border-radius: var(--piece-r);
+        box-shadow: inset 0 1px 0 var(--piece-hi), 0 2px 0 rgb(0 0 0 / .55), 0 12px 24px rgb(0 0 0 / .42);
+    }
+
+    /* The instrument's colour along the top of its two pieces, as now (item 71) */
+    .ds-steps,
+    .ds-sound { box-shadow: inset 0 3px 0 var(--mc), 0 2px 0 rgb(0 0 0 / .55), 0 12px 24px rgb(0 0 0 / .42); }
+
+    .ds-topbar { margin-bottom: var(--piece-gap); padding: 8px 10px; }
+    .ds-grid { gap: var(--piece-gap); position: relative; }
+
+    /* The top bar was a frame in a frame */
+    .ds-topbar .pc-toolbar {
+        border-color: transparent;
+        background: none;
+        padding: .35rem .5rem;
+    }
+}
+
+/* Dark's pieces were nearly the page's own black: a step lighter */
+html.mock83.theme-dark:not(.phone-mode) {
+    --piece-body: linear-gradient(165deg, #262933, #1a1c23 75%);
+}
+
+@media (min-width: 1200px) {
+    html.mock83:not(.phone-mode) {
+        /* As wide as the columns were, and the wider gap beside them */
+        .container.app-frame { max-width: calc(1320px + var(--piece-gap) - 14px); }
+
+        /* The knobs and the display are the top of the pads' piece: one body, a groove between */
+        .ds-grid { grid-template-rows: auto minmax(0, 1fr) auto; }
+        .ds-transport {
+            border-radius: var(--piece-r) var(--piece-r) 0 0;
+            border-bottom: 0;
+            box-shadow: inset 0 1px 0 var(--piece-hi);
+            z-index: 1;
+        }
+        .ds-steps {
+            align-self: stretch;
+            margin-top: calc(-1 * var(--piece-gap));
+            border-radius: 0 0 var(--piece-r) var(--piece-r);
+            border-top: 0;
+            background: linear-gradient(180deg, color-mix(in oklab, var(--pt-surface-1), var(--pt-surface-2) 35%), var(--pt-surface-2) 80%);
+            box-shadow: inset 0 3px 0 var(--mc), 0 2px 0 rgb(0 0 0 / .55), 0 12px 24px rgb(0 0 0 / .42);
+        }
+    }
+}
+
+/* Under 1200 px the tabs and the panel they show are one piece */
+@media (max-width: 1199.98px) {
+    html.mock83:not(.phone-mode) {
+        --piece-gap: 22px;
+
+        .ds-tabs {
+            border-radius: var(--piece-r) var(--piece-r) 0 0;
+            border-bottom: 0;
+            z-index: 1;
+        }
+        .ds-sound,
+        .ds-compose {
+            margin-top: calc(-1 * var(--piece-gap));
+            border-radius: 0 0 var(--piece-r) var(--piece-r);
+            border-top: 0;
+        }
+    }
+}
+
+@media (max-width: 719.98px) {
+    html.mock83:not(.phone-mode) {
+        --piece-gap: 18px;
+        /* The panel had no frame of its own here; as a piece it needs an edge round its cards */
+        .ds-sound,
+        .ds-compose { padding: 12px 8px 8px; }
+        .ds-sound { box-shadow: 0 2px 0 rgb(0 0 0 / .55), 0 12px 24px rgb(0 0 0 / .42); }
+    }
+}
+
+/* C: a lid over Sound and over Compose, from 1200 px (under that the tabs show one at a time) */
+.m83-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 20px;
+    padding: 0;
+    border-radius: 5px;
+    path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+}
+.ds-sound-head > .m83-close { margin-left: auto; margin-right: 6px; }
+.ds-sound-head > .keep-drum + .m83-close { margin-left: 2px; }
+.ds-sound,
+.ds-compose { position: relative; }
+.m83-ctools { position: absolute; top: 9px; right: 14px; }
+.m83-gen {
+    --cap-hi: hsl(var(--pt-accent) 80% 58%);
+    --cap-lo: hsl(var(--pt-accent) 74% 44%);
+    --cap-ink: #fff;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 26px;
+    padding: 0 12px 0 7px;
+    border-radius: 7px;
+    font: 700 12px Cousine, ui-monospace, monospace;
+    &:disabled { opacity: .4; filter: grayscale(.6); }
+}
+
+@media (min-width: 1200px) {
+    html.mock83-c:not(.phone-mode) .m83-shut {
+        display: flex !important;
+        min-height: 0;
+        gap: 12px;
+        > :not(.ds-sound-head):not(.ds-section-title):not(.m83-ctools):not(.m83-lid) { display: none !important; }
+    }
+    html.mock83-c:not(.phone-mode) .ds-compose > .ds-section-title { min-height: 24px; display: flex; align-items: center; margin-top: 0; }
+}
+
+@media (max-width: 1199.98px) {
+    .m83-lid,
+    .m83-close,
+    .m83-ctools { display: none !important; }
+}

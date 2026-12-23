@@ -576,7 +576,7 @@
 			</div>
 
 			<!-- Sound: three rows, each filled edge to edge -->
-			<section id="sound-panel" class="ds-section ds-sound" aria-labelledby="sound-title" :data-bass="bassChosen ? '' : undefined" :data-drums="drumsChosen ? '' : undefined" :data-drift="driftChosen ? '' : undefined">
+			<section id="sound-panel" class="ds-section ds-sound" :class="{ 'm83-shut': mock83Shut.sound }" aria-labelledby="sound-title" :data-bass="bassChosen ? '' : undefined" :data-drums="drumsChosen ? '' : undefined" :data-drift="driftChosen ? '' : undefined">
 				<div class="ds-sound-head">
 					<!-- Whose sound: the instrument in its colour with its picture, as over the pads (item 71) -->
 					<h2 id="sound-title" class="ds-section-title ds-shead"><MachinePicture :machine="machine" class="ds-head-pic" /><b>{{ machineName }}</b> Sound</h2>
@@ -600,7 +600,10 @@
 							:title="`Keep a hit of this sound as a drum, in Drums slot ${k + 1} (now ${n})`" @click="keepAsDrum(k)">{{ k + 1 }}</button>
 						<span class="visually-hidden" role="status">{{ keptNote }}</span>
 					</div>
+					<button v-if="mock83 === 'c' && !mock83Shut.sound" type="button" class="hw-cap hw-cap-sm m83-close" aria-expanded="true" aria-controls="sound-panel"
+						aria-label="Close Sound's lid" title="Close the lid" @click="mock83Lid('sound', true)"><svg viewBox="0 0 12 8" width="11" height="8" aria-hidden="true"><path d="M1.5 6.5 L6 2 L10.5 6.5" /></svg></button>
 				</div>
+				<Mock83Lid v-if="mock83Shut.sound || mock83Roll.sound" :roll="mock83Roll.sound" name="Sound" controls="sound-panel" :inside="mock83Inside" @open="mock83Lid('sound', false)" />
 				<!-- The Drums machine's: a card per slot, and the Sounds shelf beside the pedals. Kept
 					 mounted (v-show) so MIDI learn sees its knobs -->
 				<!-- The Drift machine's (item 52): Swarm, Chord, Movement. Kept mounted (v-show) so MIDI learn
@@ -775,8 +778,14 @@
 			</section>
 
 			<!-- Compose: Pattern Tools and Melody Maker -->
-			<section id="compose-panel" class="ds-section ds-compose" aria-labelledby="compose-title">
+			<section id="compose-panel" class="ds-section ds-compose" :class="{ 'm83-shut': mock83Shut.compose }" aria-labelledby="compose-title">
 				<h2 id="compose-title" class="ds-section-title">Compose</h2>
+				<div v-if="mock83 === 'c'" class="m83-ctools">
+					<button v-if="mock83Shut.compose" type="button" class="hw-cap hw-cap-sm m83-gen" :disabled="drumsChosen || driftChosen" title="A new melody in the key" @click="mock83Gen++; melodyRef?.generate()"><DiceFace :size="18" :rolls="mock83Gen" :start="5" song />Generate melody</button>
+					<button v-else type="button" class="hw-cap hw-cap-sm m83-close" aria-expanded="true" aria-controls="compose-panel"
+						aria-label="Close Compose's lid" title="Close the lid" @click="mock83Lid('compose', true)"><svg viewBox="0 0 12 8" width="11" height="8" aria-hidden="true"><path d="M1.5 6.5 L6 2 L10.5 6.5" /></svg></button>
+				</div>
+				<Mock83Lid v-if="mock83Shut.compose || mock83Roll.compose" :roll="mock83Roll.compose" name="Compose" controls="compose-panel" :inside="[{ label: 'Pattern Tools' }, { label: 'Melody Maker' }]" @open="mock83Lid('compose', false)" />
 
 				<div class="module pattern-tools" :class="{ 'is-off': driftChosen }">
 					<p v-if="driftChosen" class="melody-off-note">Pattern Tools work on the Synth, Bass and Drums: Drift's plates and bars are on its pads.</p>
@@ -826,6 +835,9 @@
 			</section>
 			<!-- LAYOUT END -->
 
+			<!-- Item 83's mockups B and C (no PR): the cables between the pieces -->
+			<Mock83Cables v-if="(mock83 === 'b' || mock83 === 'c') && !phoneActive" :step="currentStep" :playing="isPlaying"
+				:hits="mock83Hits" :level="() => machineLevel(machine)" :layout="[activeTab, machine, { ...mock83Shut }]" />
 		</div>
 		<!-- A share link's project just opened: press Play (ShareNotice.vue) -->
 		<ShareNotice :playing="isPlaying" @play="onSharePlay" />
@@ -858,6 +870,11 @@
 // IMPORTS START
 import { ref, reactive, watch, onMounted, onBeforeUnmount, nextTick, computed, markRaw, shallowRef, provide, defineAsyncComponent } from 'vue';
 import { SONG_ROLLS } from './diceRolls';
+// Item 83's mockups (no PR)
+import Mock83Cables from './Mock83Cables.vue';
+import Mock83Lid from './Mock83Lid.vue';
+import DiceFace from './DiceFace.vue';
+import { mock83, mock83Lids, mock83Roll1 } from '../lib/mock83';
 import Knob from './Knob.vue';
 import PillSwitch from './PillSwitch.vue';
 import DelayEffect from './modules/DelayEffect.vue';
@@ -1124,6 +1141,39 @@ function machineIsMuted(id: MachineId) {
 const isHeard = (id: MachineId) => heard(id, machineIsMuted(id), machineMix.solo);
 
 // The rail's rows (MachineRail.vue): Rhythm (the synth lane) and Bass
+// Item 83's mockups (no PR): whether the instrument shown plays at a step, for the cables' lights;
+// and c's lids, down or up (from 1200 px)
+function mock83Hits(step: number): boolean {
+	const m = railMachines.value.find((x) => x.id === machine.value) as any;
+	if (!m || m.muted || m.soloedOut) return false;
+	if (m.stack) return m.stack[step]?.some((h: unknown) => h !== null);
+	if (m.bars) return step === 0 && !!m.barDots[m.barNow]?.length;
+	return !!m.steps[step];
+}
+const mock83Gen = ref(0);
+// What's under Sound's lid, by instrument, with what's switched on
+const mock83Inside = computed(() => {
+	const fx = [{ label: 'Delay', on: delayEnabled.value }, { label: 'Drive', on: driveEnabled.value }, { label: 'Reverb', on: reverbEnabled.value }, { label: 'Lo-fi', on: tapeEnabled.value }];
+	if (machine.value === 'bass') return [{ label: 'Waves' }, { label: 'Filter' }, { label: 'Envelope' }, ...fx];
+	if (machine.value === 'drums') return [{ label: 'Four sounds' }, { label: 'Sounds shelf' }, ...fx];
+	if (machine.value === 'drift') return [{ label: 'Swarm' }, { label: 'Chord' }, { label: 'Movement' }, ...fx];
+	return [{ label: 'Waves' }, { label: 'Shape' }, { label: 'FM', on: fmEnabled.value }, { label: 'Unison', on: unisonEnabled.value }, { label: 'Noise', on: noiseEnabled.value }, { label: 'LFO', on: lfoEnabled.value }, ...fx];
+});
+const mock83Shut = reactive({
+	sound: mock83 === 'c' && mock83Lids !== 'open' && mock83Lids !== 'sound',
+	compose: mock83 === 'c' && mock83Lids !== 'open' && mock83Lids !== 'compose',
+});
+// The lid on its way: over the cards, rolling up or down (it covers them, then the piece closes up)
+const mock83Roll = reactive<{ sound: '' | 'up' | 'down'; compose: '' | 'up' | 'down' }>({ sound: '', compose: '' });
+function mock83Lid(which: 'sound' | 'compose', shut: boolean) {
+	if (mock83Roll[which]) return;
+	if (matchMedia('(prefers-reduced-motion: reduce)').matches) { mock83Shut[which] = shut; return; }
+	mock83Roll[which] = shut ? 'down' : 'up';
+	if (!shut) mock83Shut[which] = false;
+	setTimeout(() => { mock83Roll[which] = ''; mock83Shut[which] = shut; }, 320);
+}
+// A song rolled as the page opens (?roll), so a mockup tried live only needs Play
+if (mock83 && mock83Roll1) onMounted(() => setTimeout(() => rollWholeSong(), 500));
 const railMachines = computed(() => {
 	const r = synthInstrument.value;
 	return [
