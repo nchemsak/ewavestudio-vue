@@ -19,7 +19,7 @@
 
     <div class="m83f-parts" role="tablist" aria-label="What's under the pads">
         <button v-for="p in parts" :key="p.id" type="button" role="tab" class="m83f-part" :class="{ on: p.id === open }" :aria-selected="p.id === open"
-            :title="`Open ${p.name}`" @click="emit('open', p.id)">
+            :title="turnTo && p.id === open ? `Turn ${p.name} round to its ${turnTo}` : `Open ${p.name}`" @click="turnTo && p.id === open ? emit('turn') : emit('open', p.id)">
             <i class="m83f-jack" :data-part="p.id" aria-hidden="true"></i>
             <span class="m83f-screen" aria-hidden="true">
                 <span v-if="p.id === 'song'" class="m83f-chain"><i v-for="(c, i) in cells" :key="i" :style="c.style" :class="{ now: c.now, empty: c.empty }">{{ c.name }}</i></span>
@@ -27,11 +27,12 @@
                 <svg v-else-if="p.id === 'sound'" viewBox="0 0 120 40" preserveAspectRatio="none" :data-machine="chosen"><path ref="wave" class="m83f-wave" d="M0 20 H120" /></svg>
                 <span v-else class="m83f-pedals"><i v-for="f in fx" :key="f.id" :class="[f.id, { lit: f.on }]"></i></span>
             </span>
-            <span class="m83f-words"><b>{{ p.name }}</b><small>{{ p.says }}</small></span>
+            <!-- H: the open box is the key that turns its part round -->
+            <span class="m83f-words"><b>{{ p.name }}</b><span v-if="turnTo && p.id === open" class="hw-cap hw-cap-sm m83f-turn"><svg viewBox="0 0 20 14" aria-hidden="true"><path d="M16.500 5.200C15.400 3.300 12.900 2 10 2 5.900 2 2.500 4.200 2.500 7S5.900 12 10 12c1.400 0 2.700-.3 3.800-.7" /><path d="M17.400 1.500v4h-4" /></svg>See the {{ turnTo }}</span><small v-else>{{ p.says }}</small></span>
         </button>
     </div>
 
-    <svg ref="svg" class="m83-cords" :width="size.w" :height="size.h" aria-hidden="true">
+    <svg ref="svg" class="m83-cords" :class="{ 'm83f-bare': bare }" :width="size.w" :height="size.h" aria-hidden="true">
         <g v-for="(c, i) in cords" :key="c.id">
             <Mock83Cord :d="paths[i] ?? ''" :r="backs[i] ?? ''" :colour="c.colour" :width="c.width" :plugs="plugs[i]" />
             <path v-for="k in 3" :key="k" class="m83-run" :data-light="c.id" :style="{ '--k': c.colour }" pathLength="100" />
@@ -65,8 +66,12 @@ const props = defineProps<{
     fx: { id: string; name: string; on: boolean }[];
     step: number;
     playing: boolean;
+    /** H: the side a click on the open box turns its part to */
+    turnTo?: 'back' | 'front';
+    /** G: the parts are turned round, so the cord's gone */
+    bare?: boolean;
 }>();
-const emit = defineEmits<{ (e: 'choose', id: string): void; (e: 'mute', id: string): void; (e: 'open', part: string): void }>();
+const emit = defineEmits<{ (e: 'choose', id: string): void; (e: 'mute', id: string): void; (e: 'open', part: string): void; (e: 'turn'): void }>();
 
 const cells = computed(() => {
     const used = props.chain.some((c) => c != null);
@@ -233,6 +238,21 @@ onBeforeUnmount(() => { ro?.disconnect(); stop?.(); });
     .m83f-words b { font: 700 17px/1 Cousine, ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; }
     .m83f-words small { font: 700 11px/1.25 Cousine, ui-monospace, monospace; opacity: .72; }
     .m83f-part.on b { color: var(--hw-led); text-shadow: 0 0 10px color-mix(in oklab, var(--hw-led), transparent 45%); }
+
+    .m83f-turn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        justify-self: start;
+        height: 25px;
+        padding: 0 10px 0 8px;
+        border-radius: 7px;
+        font: 700 11.500px/1 Cousine, ui-monospace, monospace;
+        white-space: nowrap;
+    }
+    .m83f-turn svg { width: 17px; height: 12px; }
+    .m83f-turn path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .m83f-bare { opacity: 0; transition: opacity .12s; }
 
     /* A socket on the box's top edge: its nut, seen from the side */
     .m83f-jack {

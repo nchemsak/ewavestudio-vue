@@ -314,3 +314,65 @@ html.mock83.theme-dark:not(.phone-mode) {
         }
     }
 }
+
+/* G and H: F's front, E's cables on the backs (Mock83Wires.vue). In G the four boxes and the open
+   part turn away and four plates turn in; in H the open part alone, its box turning metal with it */
+@media (min-width: 1200px) {
+    html:is(.mock83-g, .mock83-h):not(.phone-mode) .ds-grid {
+        --turn: 0deg;
+        perspective: 2400px;
+        perspective-origin: 50% 76%;
+
+        &.m83-turned { --turn: 180deg; }
+
+        > .ds-rail, > .ds-sound, > .ds-compose, .m83w-plate {
+            transform: rotateY(var(--turn));
+            transition: transform .46s cubic-bezier(.45, .05, .3, 1) calc(var(--i, 0) * 65ms), visibility 0s;
+            backface-visibility: hidden;
+        }
+        /* The backs have a height of their own; a front taller than that gives way once it's turned */
+        &.m83-turned > :is(.ds-rail, .ds-sound, .ds-compose) { height: 379px; min-height: 0; }
+        .m83w-plate { transform: rotateY(calc(var(--turn) - 180deg)); }
+        /* Turned away and still: not drawn at all */
+        &:not(.m83-turned) .m83w-plate,
+        &.m83-turned > :is(.ds-rail, .ds-sound, .ds-compose) { visibility: hidden; transition-delay: calc(var(--i, 0) * 65ms), .72s; }
+    }
+    html.theme-analog { --m83-plate: #322e29; }
+    html.theme-dark { --m83-plate: #2b2d34; }
+    html.mock83-g:not(.phone-mode) .ds-grid {
+        .m83f-parts { perspective: 2400px; }
+        .m83f-part {
+            transform: rotateY(var(--turn));
+            transition: transform .46s cubic-bezier(.45, .05, .3, 1) calc(var(--i, 0) * 65ms), visibility 0s;
+            backface-visibility: hidden;
+            @for $k from 1 through 4 { &:nth-child(#{$k}) { --i: #{$k - 1}; } }
+        }
+        &.m83-turned .m83f-part { visibility: hidden; transition-delay: calc(var(--i, 0) * 65ms), .72s; }
+        
+    }
+    html.mock83-h:not(.phone-mode) .ds-grid {
+        /* The box and its part are one piece, so the box is metal too while its back shows (halfway
+           through the turn, when the part's edge is all there is of it) */
+        .m83f-part > * { position: relative; z-index: 3; }
+        .m83f-part > .m83f-jack { position: absolute; }
+        .m83f-part.on::before {
+            --m: var(--m83-plate, #2a2c36);
+            content: "";
+            position: absolute;
+            inset: -1px -1px -18px;
+            border: 1px solid rgb(255 255 255 / .12);
+            border-bottom: 0;
+            border-radius: 16px 16px 0 0;
+            background: linear-gradient(180deg, color-mix(in oklab, var(--m), white 9%), color-mix(in oklab, var(--m), white 6%));
+            opacity: 0;
+            transition: opacity .08s .2s;
+            z-index: 2;
+        }
+        &.m83-turned .m83f-part.on::before { opacity: 1; }
+        &.m83-turned[data-open="song"] .m83w-plate { border-top-left-radius: 0; }
+        &.m83-turned[data-open="fx"] .m83w-plate { border-top-right-radius: 0; }
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    html:is(.mock83-g, .mock83-h):not(.phone-mode) .ds-grid :is(.ds-rail, .ds-sound, .ds-compose, .m83w-plate, .m83f-part) { transition: none !important; }
+}

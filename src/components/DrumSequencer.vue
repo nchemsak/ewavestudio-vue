@@ -363,7 +363,7 @@
 			 machine rail beside them (the big screen until PR 108); under them Sound (three rows, each filled edge to edge) and Compose,
 			 ending on one line. Under 1200 px, Sound, Effects and Compose are tabs under the steps
 			 (data-tab says which one shows). -->
-		<div v-show="!phoneActive" class="ds-grid" :data-tab="activeTab" :data-open="mock83 === 'f' ? mock83Part : undefined">
+		<div v-show="!phoneActive" class="ds-grid" :data-tab="activeTab" :data-open="mock83Front ? mock83Part : undefined">
 
 			<!-- The machine rail (PR 108, where the big screen was): the scope and the spectrogram,
 				 then a row per machine (only Rhythm, the synth lane, so far: its LED mutes it, its
@@ -393,7 +393,7 @@
 					<AmbienceRow :on="ambientNow" :slot-index="currentSlot" :level="ambience.level" @toggle="toggleAmbientNow" @level="(v: number) => { ambience.level = v; }" />
 				</template>
 				<!-- Play and REC from 1200 px (the plan's item 32): a long key under the chain -->
-				<template v-if="wideLayout && mock83 !== 'f'" #transport>
+				<template v-if="wideLayout && !mock83Front" #transport>
 					<TransportKeys long song :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
 						:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" @song="rollWholeSong"
 						:song-style="songStyle" @style="chooseStyle" />
@@ -461,7 +461,7 @@
 
 					<!-- Play, Roll a song and REC (TransportKeys.vue, the plan's item 32) under 1200 px; from
 						 1200 px they're a long key under the rail's chain, and the display gets their room -->
-					<div v-if="!wideLayout || mock83 === 'f'" class="transport-right">
+					<div v-if="!wideLayout || mock83Front" class="transport-right">
 						<TransportKeys wide-label song :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
 							:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" @song="rollWholeSong"
 							:song-style="songStyle" @style="chooseStyle" />
@@ -844,12 +844,16 @@
 			<Mock83Back v-if="mock83 === 'e' && !phoneActive" :open="mock83Turned" :machines="railMachines" :chosen="machine" :lfo="lfoTarget" :lfo-on="lfoEnabled"
 				:step="currentStep" :playing="isPlaying" :hits="mock83Hits"
 				@fx="(id) => { machineMix.fx[id] = !machineMix.fx[id]; }" @choose="(id) => { machine = id as any; }" @lfo="(t) => chooseLfoTarget(t as any)" />
-			<Mock83Picks v-if="mock83 === 'f' && !phoneActive" :machines="railMachines" :chosen="machine" :open="mock83Part"
+			<Mock83Picks v-if="mock83Front && !phoneActive" :machines="railMachines" :chosen="machine" :open="mock83Part"
 				:level="(id) => machineLevel(id as MachineId)" :active="viewSource.active" :chain="chain" :slot-names="slotView.map((x) => x.name)" :slot-style="slotColour"
 				:cell="chainPlaying" :bars="chainOn ? songBars : 0" :root="melodyUi.keyRoot" :scale="melodyUi.keyScale === 'none' ? '' : melodyUi.keyScale" :sound="mock83SoundName"
 				:fx="[{ id: 'delay', name: 'Delay', on: delayEnabled }, { id: 'drive', name: 'Overdrive', on: driveEnabled }, { id: 'reverb', name: 'Reverb', on: reverbEnabled }, { id: 'tape', name: 'Lo-fi', on: tapeEnabled }]"
 				:step="currentStep" :playing="isPlaying"
-				@choose="(id) => { machine = id as any; }" @mute="onRailMute" @open="(p) => { mock83Part = p; }" />
+				:turn-to="mock83 === 'h' ? (mock83Turned ? 'front' : 'back') : undefined" :bare="mock83 === 'g' && mock83Turned"
+				@choose="(id) => { machine = id as any; }" @mute="onRailMute" @open="(p) => { mock83Part = p; }" @turn="mock83Turned = !mock83Turned" />
+			<!-- Mockups G and H: E's cables behind F's front -->
+			<Mock83Wires v-if="(mock83 === 'g' || mock83 === 'h') && !phoneActive" :look="mock83" :open="mock83Turned" :part="mock83Part" :state="mock83State"
+				:step="currentStep" :playing="isPlaying" :hits="mock83Hits" @turn="mock83Turned = !mock83Turned" @patch="mock83Patch" />
 			<Mock83Sides v-if="mock83 === 'd' && !phoneActive" :step="currentStep" :playing="isPlaying" :hits="mock83Hits" :layout="[activeTab, machine]" />
 		</div>
 		<!-- A share link's project just opened: press Play (ShareNotice.vue) -->
@@ -889,8 +893,9 @@ import Mock83Lid from './Mock83Lid.vue';
 import Mock83Sides from './Mock83Sides.vue';
 import Mock83Back from './Mock83Back.vue';
 import Mock83Picks from './Mock83Picks.vue';
+import Mock83Wires from './Mock83Wires.vue';
 import DiceFace from './DiceFace.vue';
-import { mock83, mock83Back, mock83Lids, mock83Open, mock83Roll1 } from '../lib/mock83';
+import { mock83, mock83Back, mock83Front, mock83Lids, mock83Open, mock83Roll1 } from '../lib/mock83';
 import Knob from './Knob.vue';
 import PillSwitch from './PillSwitch.vue';
 import DelayEffect from './modules/DelayEffect.vue';
@@ -1160,7 +1165,7 @@ const isHeard = (id: MachineId) => heard(id, machineIsMuted(id), machineMix.solo
 // Item 83's mockups (no PR): whether the instrument shown plays at a step, for the cables' lights;
 // and c's lids, down or up (from 1200 px)
 const mock83Turned = ref(false);
-if (mock83 === 'e' && mock83Back) onMounted(() => setTimeout(() => { mock83Turned.value = true; }, 900));
+if ((mock83 === 'e' || mock83 === 'g' || mock83 === 'h') && mock83Back) onMounted(() => setTimeout(() => { mock83Turned.value = true; }, 900));
 const mock83Part = ref<string>(mock83Open);
 const mock83SoundName = computed(() => {
 	const p = soundPresets.value;
@@ -1172,6 +1177,33 @@ function mock83Hits(step: number, id: string = machine.value): boolean {
 	if (m.stack) return m.stack[step]?.some((h: unknown) => h !== null);
 	if (m.bars) return step === 0 && !!m.barDots[m.barNow]?.length;
 	return !!m.steps[step];
+}
+// G and H: what the cables on the backs show, and what plugging one in or pulling it out does
+const mock83State = computed(() => ({
+	machines: railMachines.value.map((m) => ({ id: m.id, name: m.name, fx: m.fx, muted: m.muted })), chosen: machine.value, slot: slotView.value[currentSlot.value]?.name ?? 'A',
+	lfo: lfoTarget.value, lfoOn: lfoEnabled.value, fm: fmEnabled.value, unison: unisonEnabled.value, noise: noiseEnabled.value,
+	bassWave: bass.wave.value, pulse: drift.pulseMode, drums: drums.slots.map((x, k) => ({ name: drumNames.value[k], hue: drumHues.value[k], muted: x.muted, snap: x.snap })),
+	pedals: [{ id: 'drive', name: 'Overdrive', on: driveEnabled.value }, { id: 'delay', name: 'Delay', on: delayEnabled.value }, { id: 'reverb', name: 'Reverb', on: reverbEnabled.value }, { id: 'tape', name: 'Lo-fi', on: tapeEnabled.value }],
+	chop: chop.enabled, chain: chainOn.value, master: masterEnabled.value, ambience: ambientNow.value, mode: melodyUi.mode, wide: melodyUi.rangePreset === 'wide', root: melodyUi.keyRoot,
+}));
+function mock83Patch(kind: string, id: string) {
+	const m = railMachines.value.find((x) => x.id === id), k = +id;
+	const flip = { drive: driveEnabled, delay: delayEnabled, reverb: reverbEnabled, tape: tapeEnabled, fm: fmEnabled, unison: unisonEnabled, noise: noiseEnabled, master: masterEnabled }[kind === 'pedal' ? id : kind];
+	if (flip) flip.value = !flip.value;
+	else if (kind === 'mute') onRailMute(id);
+	else if (kind === 'through' || kind === 'past') { if (m.fx !== (kind === 'through')) machineMix.fx[id] = !machineMix.fx[id]; if (m.muted) onRailMute(id); }
+	else if (kind === 'choose') machine.value = id as any;
+	else if (kind === 'lfo') { if (lfoEnabled.value && lfoTarget.value === id) lfoEnabled.value = false; else { lfoEnabled.value = true; chooseLfoTarget(id as any); } }
+	else if (kind === 'wave') bass.wave.value = id as any;
+	else if (kind === 'pulse') drift.pulseMode = (drift.pulseMode === id ? 'off' : id) as any;
+	else if (kind === 'snap') drums.slots[k].snap = !drums.slots[k].snap;
+	else if (kind === 'slot') drums.slots[k].muted = !drums.slots[k].muted;
+	else if (kind === 'chop') setChop({ enabled: !chop.enabled });
+	else if (kind === 'chain') toggleChain();
+	else if (kind === 'ambient') toggleAmbientNow(id as any);
+	else if (kind === 'mode') melodyUi.mode = id as any;
+	else if (kind === 'range') melodyUi.rangePreset = id as any;
+	else if (kind === 'key') { onKeyRootChange(id as any); melodyUi.keyRoot = id as any; }
 }
 const mock83Gen = ref(0);
 // What's under Sound's lid, by instrument, with what's switched on
