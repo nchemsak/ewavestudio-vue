@@ -1167,6 +1167,16 @@ const isHeard = (id: MachineId) => heard(id, machineIsMuted(id), machineMix.solo
 const mock83Turned = ref(false);
 if ((mock83 === 'e' || mock83 === 'g' || mock83 === 'h') && mock83Back) onMounted(() => setTimeout(() => { mock83Turned.value = true; }, 900));
 const mock83Part = ref<string>(mock83Open);
+// F, G and H: what a click opens is often under the window's edge (a laptop's is 720 px), so the page
+// moves just enough to show it, the boxes (or G's key) still in sight
+if (mock83Front) watch([mock83Part, mock83Turned], async () => {
+	await nextTick();
+	const grid = document.querySelector('.ds-grid')?.getBoundingClientRect();
+	const key = document.querySelector(mock83 === 'g' ? '.m83w-key' : '.m83f-parts')?.getBoundingClientRect();
+	if (!grid || !key) return;
+	const by = Math.min(grid.bottom + 16 - innerHeight, key.top - 12);
+	if (by > 0) window.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+});
 const mock83SoundName = computed(() => {
 	const p = soundPresets.value;
 	return isRolled(`sound:${machine.value}`) ? 'Rolled' : (p.presets as any[]).find((x) => x.id === p.active)?.name ?? 'Your own';

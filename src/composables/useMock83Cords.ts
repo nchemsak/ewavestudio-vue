@@ -59,7 +59,7 @@ export function useMock83Cords(root: Ref<SVGSVGElement | null>) {
             svg?.querySelectorAll<SVGPathElement>(`[data-light="${c.id}"]`).forEach((el, k) => {
                 const t = list[list.length - 1 - k];
                 if (t === undefined || now < t) { el.style.display = 'none'; return; }
-                el.style.display = '';
+                el.style.display = 'inline'; // (the stylesheet hides one at rest, so clearing this showed none)
                 el.setAttribute('d', paths.value[i]);
                 el.style.strokeDasharray = `${LONG} 400`;
                 el.style.strokeDashoffset = String((LONG - (now - t) / RUN_MS * (100 + LONG)).toFixed(1));

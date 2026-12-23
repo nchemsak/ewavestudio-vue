@@ -252,7 +252,9 @@ onBeforeUnmount(() => { ro?.disconnect(); stop?.(); });
     }
     .m83f-turn svg { width: 17px; height: 12px; }
     .m83f-turn path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .m83f-bare { opacity: 0; transition: opacity .12s; }
+    /* (it's back once the boxes are) */
+    .m83-cords { transition: opacity .15s .5s; }
+    .m83-cords.m83f-bare { opacity: 0; transition: opacity .12s; }
 
     /* A socket on the box's top edge: its nut, seen from the side */
     .m83f-jack {
