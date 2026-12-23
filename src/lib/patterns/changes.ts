@@ -1,22 +1,24 @@
 // src/lib/patterns/changes.ts
-// AUDITION 82 (the plan's item 82, "songs that keep changing"; the maintainer: "it could be the
-// addition of another sound while keeping the same melody (layering), a slight change to the drum
-// beat, a drum fill"): a rolled song's pattern repeated, with small changes on some of its bars.
-// The changes are steps that play in some bars only (Every): bar 2 of 2, bar 4 of 4, the last two
-// of 4 ('3-4/4'), all but the 4th ('1-3/4'). Pure (no Vue). Three kinds:
-// - beat: the drums. Every second bar a small one (a kick pickup, an open hat, two soft snares);
-//   every fourth a bigger one (a snare or tom fill, a hat roll, or the kick and hats stopping for
-//   the last beat).
+// Songs that keep changing (the plan's item 82; the maintainer: "it could be the addition of
+// another sound while keeping the same melody (layering), a slight change to the drum beat, a
+// drum fill"): small changes on some of a pattern's bars as it repeats. They are steps that play
+// in some bars only (Every): bar 2 of 2, bar 4 of 4, the last two of 4 ('3-4/4'), all but the 4th
+// ('1-3/4'), so they show on the pads and can be edited. Pure (no Vue), unit-tested. Three kinds,
+// all picked by ear (scripts/audition-changes/):
+// - beat: the drums. Every second bar a small one (an extra kick, an open hat, two soft snares);
+//   every fourth a bigger one (a snare or tom fill, a hat roll, or the beat stopping for a
+//   moment), but where the pattern has a fill already.
 // - layer: something more in bars 3 and 4, the melody as it is: a Drums slot that was (nearly)
-//   silent, sixteenths between the hats, the hats held back until then, the Synth's notes echoed an
-//   octave up, the Bass's root popping an octave up.
-// - ending: the melody's last note or two. Every second bar a soft note more; every fourth the last
-//   note swapped for a short run into the next phrase.
-import { copyDrumRow, type DrumEvery, type DrumRow } from '../../audio/drums';
+//   silent, sixteenths between the hats, the hats held back until then, the Synth's notes echoed
+//   an octave up, the Bass's root popping an octave up.
+// - ending: the melody's last note or two. Every second bar a soft note more; every fourth the
+//   last note swapped for a short run into the next phrase, on the chord's notes.
+// Roll a song's (song.ts, rollSong()'s `changing`); docs/patterns.md, "Songs that keep changing".
+import { copyDrumRow, everyUsed, type DrumEvery, type DrumRow } from '../../audio/drums';
 import { BASS_MAX_HZ } from '../../audio/bass';
 import { foldIntoRange } from '../melody/theory';
 import { hzAt, scaleIndex, type PartKey } from './parts';
-import type { DrumKind } from './song';
+import type { DrumKind, Energy } from './song';
 import { bassOf, drumRowsOf, drumsTrackFrom, rhythmOf, type BassTrack, type PatternSlot, type RhythmTrack } from './slots';
 import type { Rng } from './random';
 
@@ -25,17 +27,52 @@ const r05 = (v: number) => Math.round(v * 20) / 20;
 const lit = (steps: readonly boolean[]) => steps.flatMap((on, i) => (on ? [i] : []));
 const mean = (list: number[]) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0);
 
-export type ChangeKind = 'beat' | 'layer' | 'ending';
+/** (saved, in a slot's place: never rename one) */
+export const CHANGE_KINDS = ['beat', 'layer', 'ending'] as const;
+export type ChangeKind = typeof CHANGE_KINDS[number];
 export type ChangeRoles = { kick: number; snare: number; hat: number; open: number };
-export type ChangeCtx = { n: number; sounds?: readonly string[]; // each Drums slot's sound ('kit:shaker')
-	 kinds: readonly (DrumKind | null)[]; roles: ChangeRoles; key: PartKey;
+export type ChangeCtx = { n: number; kinds: readonly (DrumKind | null)[]; roles: ChangeRoles; key: PartKey;
 	fill?: boolean; // the pattern ends in a fill already (a D's), so no bigger beat change
 	first?: boolean }; // the song's main pattern: its hats may wait for bar 3
-/** What was changed, for the page: the bars (of 4) and a few words */
-export type Change = { kind: ChangeKind; bars: number[]; what: string };
 
-/** The changes of these kinds made in a slot (a copy); `log` gets what they were */
-export function changeSlot(slot: PatternSlot, want: readonly ChangeKind[], ctx: ChangeCtx, r: Rng, log: Change[] = []): PatternSlot {
+/** What changes in a part, by its energy: one or two kinds in a full one, a layer sometimes in a
+ * quiet one, nothing in a build or a drop */
+export function rollChanges(energy: Energy, r: Rng): ChangeKind[] {
+	if (energy === 'build' || energy === 'drop') return [];
+	const kinds = ([['beat', 0.8], ['layer', 0.7], ['ending', 0.35]] as const).filter(([, c]) => r() < c).map(([k]) => k);
+	if (energy !== 'main' && energy !== 'answer' && energy !== 'lift') return kinds.filter((k) => k === 'layer');
+	return kinds.length > 2 ? [kinds[0]!, kinds[1 + Math.floor(r() * 2)]!] : kinds.length ? kinds : ['beat'];
+}
+
+/** A lane keeps its Every only while a step uses it, as a saved one does (slots.ts) */
+function tidy<T extends { every?: DrumEvery[] }>(t: T): T {
+	if (!everyUsed(t.every)) delete t.every;
+	return t;
+}
+
+/** A slot without what plays in some of its bars only, for making another part from it (the
+ * pattern die): what a change added is off, and what one held back (the kick and hats a fill
+ * stops, the hats that wait for bar 3; `hat` their Drums slot) plays every bar */
+export function withoutChanges(slot: PatternSlot, hat: number): PatternSlot {
+	const only = ['2/2', '4/4', '3-4/4'];
+	const clean = <T extends { steps: boolean[]; every?: DrumEvery[] }>(t: T, waited = false): T => (!t.every ? t : tidy({
+		...t, steps: t.steps.map((on, i) => on && ((waited && t.every![i] === '3-4/4') || !only.includes(t.every![i]!))),
+		every: t.every.map((e) => (e === '1-3/4' || only.includes(e) ? 'all' : e)),
+	}));
+	return {
+		tracks: slot.tracks.map((t) => {
+			if (t.machine === 'rhythm' || t.machine === 'bass') return clean(t);
+			if (t.machine !== 'drums') return t;
+			const rows = drumRowsOf(slot, t.rows[0]?.steps.length ?? 16);
+			const hats = rows[hat], at = hats ? lit(hats.steps) : [];
+			const waited = at.length > 0 && at.every((i) => only.includes(hats!.every[i]!)); // none plays every bar: they were held back
+			return drumsTrackFrom(rows.map((d) => clean(d, waited)));
+		}),
+	};
+}
+
+/** The changes of these kinds made in a slot (a copy) */
+export function changeSlot(slot: PatternSlot, want: readonly ChangeKind[], ctx: ChangeCtx, r: Rng): PatternSlot {
 	const rhythm0 = rhythmOf(slot), bass0 = bassOf(slot);
 	const n = ctx.n;
 	const all = (): DrumEvery[] => Array(n).fill('all');
@@ -44,25 +81,24 @@ export function changeSlot(slot: PatternSlot, want: readonly ChangeKind[], ctx: 
 	if (rhythm) rhythm.every ??= all();
 	if (bass) bass.every ??= all();
 	const drums = slot.tracks.some((t) => t.machine === 'drums') ? drumRowsOf(slot, n).map(copyDrumRow) : null;
-	const c: Work = { rhythm, bass, drums: drums?.some((x) => x.steps.some(Boolean)) ? drums : null, ctx, r, log };
+	const c: Work = { rhythm, bass, drums: drums?.some((x) => x.steps.some(Boolean)) ? drums : null, ctx, r };
 	if (want.includes('layer')) layer(c);
 	if (want.includes('ending')) ending(c);
 	if (want.includes('beat')) beat(c);
 	return {
-		tracks: slot.tracks.map((t) => (t.machine === 'rhythm' && rhythm ? rhythm : t.machine === 'bass' && bass ? bass
+		tracks: slot.tracks.map((t) => (t.machine === 'rhythm' && rhythm ? tidy(rhythm) : t.machine === 'bass' && bass ? tidy(bass)
 			: t.machine === 'drums' && c.drums ? drumsTrackFrom(c.drums) : t)),
 	};
 }
 
-type Work = { rhythm: RhythmTrack | null; bass: BassTrack | null; drums: DrumRow[] | null; ctx: ChangeCtx; r: Rng; log: Change[] };
-type Way = () => string | false;
+type Work = { rhythm: RhythmTrack | null; bass: BassTrack | null; drums: DrumRow[] | null; ctx: ChangeCtx; r: Rng };
+type Way = () => boolean;
 /** The first way that has something to do, in a random order (weights by repeating one) */
-function oneOf(c: Work, kind: ChangeKind, ways: Way[], bars: number[]): boolean {
+function oneOf(c: Work, ways: Way[]): boolean {
 	const left = [...ways];
 	while (left.length) {
 		const w = pick(c.r, left);
-		const what = w();
-		if (what) { c.log.push({ kind, bars, what }); return true; }
+		if (w()) return true;
 		for (let i = left.length - 1; i >= 0; i--) if (left[i] === w) left.splice(i, 1);
 	}
 	return false;
@@ -90,17 +126,17 @@ function beat(c: Work) {
 	// Every second bar: something small
 	const pickup: Way = () => {
 		const at = [10, 14, 7, 11, 3, 6].filter((i) => free(kick, i) && !drums[snare]?.steps[i] && !drums[kick]!.steps[i - 1] && !drums[kick]!.steps[i + 1]);
-		return at.length > 0 && lit(drums[kick]!.steps).length > 0 && hit(c, kick, pick(r, at.slice(0, 3)), rowVel(drums[kick]) * 0.8, '2/2') && 'an extra kick';
+		return at.length > 0 && lit(drums[kick]!.steps).length > 0 && hit(c, kick, pick(r, at.slice(0, 3)), rowVel(drums[kick]) * 0.8, '2/2');
 	};
-	oneOf(c, 'beat', [pickup, pickup,
-		() => open >= 0 && free(open, 14) && lit(drums[open]!.steps).length < 4 && hit(c, open, 14, 0.6, '2/2') && 'an open hat',
+	oneOf(c, [pickup, pickup,
+		() => open >= 0 && free(open, 14) && lit(drums[open]!.steps).length < 4 && hit(c, open, 14, 0.6, '2/2'),
 		() => {
 			const pair = [[7, 9], [6, 7], [9, 10], [15]].filter((p) => p.every((i) => free(snare, i)));
 			if (!pair.length || !lit(drums[snare]!.steps).length) return false;
 			pick(r, pair).forEach((i) => hit(c, snare, i, rowVel(drums[snare]) * 0.6, '2/2'));
-			return 'soft snares';
+			return true;
 		},
-	], [2, 4]);
+	]);
 	if (ctx.fill) return;
 	// Every fourth: something bigger, on the last beat
 	const perc = ctx.kinds.findIndex((k, i) => k === 'perc' && i !== kick && i !== snare);
@@ -114,27 +150,27 @@ function beat(c: Work) {
 			if (!d || row === snare) continue;
 			for (let i = last ? 12 : 8; i < ctx.n; i++) if (d.steps[i] && d.every[i] === 'all') { d.every[i] = '1-3/4'; any = true; }
 		}
-		return any && (last ? 'the beat stops for a beat' : 'the beat stops for half a bar');
+		return any;
 	};
 	const snares: Way = () => {
 		const at = [12, 13, 14, 15].filter((i) => free(snare, i));
 		if (at.length < 2 || !lit(drums[snare]!.steps).length) return false;
 		const v = rowVel(drums[snare]);
 		at.slice(-3).forEach((i, k, l) => hit(c, snare, i, v * (0.55 + (0.4 * (k + 1)) / l.length), '4/4', k === l.length - 1 ? 2 : 1));
-		return 'a snare fill';
+		return true;
 	};
 	const toms: Way = () => {
 		if (perc < 0) return false;
 		const at = [10, 11, 13, 14, 15].filter((i) => free(perc, i));
 		if (at.length < 3) return false;
 		at.slice(-4).forEach((i, k) => hit(c, perc, i, 0.7 + 0.08 * k, '4/4'));
-		return 'a drum fill';
+		return true;
 	};
 	const roll: Way = () => {
 		const i = [15, 13, 11].find((x) => free(hat, x));
-		return i != null && lit(drums[hat]?.steps ?? []).length > 0 && hit(c, hat, i, rowVel(drums[hat]) * 0.7, '4/4', 3) && 'a hat roll';
+		return i != null && lit(drums[hat]?.steps ?? []).length > 0 && hit(c, hat, i, rowVel(drums[hat]) * 0.7, '4/4', 3);
 	};
-	oneOf(c, 'beat', [snares, snares, stop, stop, toms, toms, roll], [4]);
+	oneOf(c, [snares, snares, stop, stop, toms, toms, roll]);
 }
 
 // The beat END
@@ -152,10 +188,10 @@ function layer(c: Work) {
 		ctx.kinds.forEach((k, row) => {
 			const d = drums[row];
 			if (!d || row === kick || row === snare || row === hat || lit(d.steps).length > 3) return;
-			const put = (at: readonly number[], vel: (i: number) => number, what: string): Way => () => at.filter((i) => hit(c, row, i, vel(i), L)).length >= 2 && what;
-			const w = k === 'open' ? put([2, 6, 10, 14], () => 0.55, 'open hats join')
-				: k === 'hat' ? put(Array.from({ length: ctx.n }, (_, i) => i), (i) => (i % 4 === 2 ? 0.6 : i % 2 ? 0.35 : 0.45), 'a shaker joins')
-				: k === 'perc' ? put(pick(r, PERC), (i) => (i % 2 ? 0.6 : 0.7), 'a drum joins') : null;
+			const put = (at: readonly number[], vel: (i: number) => number): Way => () => at.filter((i) => hit(c, row, i, vel(i), L)).length >= 2;
+			const w = k === 'open' ? put([2, 6, 10, 14], () => 0.55)
+				: k === 'hat' ? put(Array.from({ length: ctx.n }, (_, i) => i), (i) => (i % 4 === 2 ? 0.6 : i % 2 ? 0.35 : 0.45))
+				: k === 'perc' ? put(pick(r, PERC), (i) => (i % 2 ? 0.6 : 0.7)) : null;
 			if (w) drumWays.push(w, w, w);
 		});
 		const h = drums[hat];
@@ -166,12 +202,12 @@ function layer(c: Work) {
 				const v = rowVel(h) * 0.7;
 				const at = Array.from({ length: ctx.n }, (_, i) => i).filter((i) => i % 2 && !h.steps[i]);
 				at.forEach((i) => hit(c, hat, i, v, L));
-				return at.length >= 4 && (ctx.sounds?.[hat] === 'kit:shaker' ? 'the shaker doubles up' : 'the hats double up');
+				return at.length >= 4;
 			});
 			// The hats wait for bar 3 (the main pattern's, where the beat goes on without them)
 			if (ctx.first && hats.length >= 4 && lit(drums[snare]?.steps ?? []).length) drumWays.push(() => {
 				for (const row of new Set([hat, ...hatRows(ctx)])) { const d = drums[row]!; lit(d.steps).forEach((i) => { if (d.every[i] === 'all') d.every[i] = L; }); }
-				return 'the hats come in';
+				return true;
 			});
 		}
 	}
@@ -191,7 +227,7 @@ function layer(c: Work) {
 			if (rhythm.noise) rhythm.noise[to] = false;
 			added++;
 		}
-		return added >= 2 && 'an echo an octave up';
+		return added >= 2;
 	});
 	if (bass && lit(bass.steps).length) noteWays.push(() => {
 		const hits = lit(bass.steps);
@@ -204,10 +240,10 @@ function layer(c: Work) {
 			if (hz > BASS_MAX_HZ) return false;
 			bass.steps[i] = true; bass.velocities[i] = r05(v); bass.pitches[i] = hz; bass.accents[i] = false; bass.slides[i] = false; bass.ties[i] = false; bass.every![i] = L;
 		}
-		return 'the bass pops up an octave';
+		return true;
 	});
-	const drum = drumWays.length > 0 && oneOf(c, 'layer', drumWays, [3, 4]);
-	if (noteWays.length && (!drum || r() < 0.5)) oneOf(c, 'layer', noteWays, [3, 4]);
+	const drum = drumWays.length > 0 && oneOf(c, drumWays);
+	if (noteWays.length && (!drum || r() < 0.5)) oneOf(c, noteWays);
 }
 
 // Layers END
@@ -233,7 +269,7 @@ function ending(c: Work) {
 	const open = Array.from({ length: ctx.n }, (_, i) => i).filter((i) => i >= 10 && !t.steps[i] && !t.slides[i - 1]);
 	// Every second bar: a soft note after the last, the chord's next one up or down (or the same again)
 	const small = open.filter((i) => i > last || i === 15).concat(open.filter((i) => i < last));
-	if (small.length >= 3) { const way = r() < 0.5 ? 1 : -1; let to = from; if (r() < 0.75) do to += way; while (!inChord(to)); put(small[0]!, to, v * 0.65, '2/2'); c.log.push({ kind: 'ending', bars: [2, 4], what: 'a note more' }); }
+	if (small.length >= 3) { const way = r() < 0.5 ? 1 : -1; let to = from; if (r() < 0.75) do to += way; while (!inChord(to)); put(small[0]!, to, v * 0.65, '2/2'); }
 	// Every fourth: the last note out, a run up or down onto the chord in its place
 	const run = open.filter((i) => !t.steps[i] && i >= 12);
 	if (!run.length) return;
@@ -244,7 +280,6 @@ function ending(c: Work) {
 		do at += dir; while (!inChord(at));
 		put(i, at, v * 0.95, '4/4');
 	});
-	c.log.push({ kind: 'ending', bars: [4], what: dir > 0 ? 'the melody turns up' : 'the melody turns down' });
 }
 
 // Endings END

@@ -10,6 +10,9 @@ import { clampRatchet, ratchetPitches, stepSpan } from '../../audio/ratchet';
 import { bassBarPlan, type BassPattern } from '../../audio/bass';
 import { CRASH_LEVEL, CRASH_NOTE, drumHitsForBar, everyPlays, type DrumRow } from '../../audio/drums';
 import { driftNoteRuns, type DriftVoicing } from '../../audio/drift';
+import { DRUM_NOTES, midiNoteOf } from './midiNotes';
+
+export * from './midiNotes';
 
 export const PPQ = 480;              // ticks per quarter note
 export const STEP_TICKS = PPQ / 4;   // a 16th, one step
@@ -52,36 +55,7 @@ const BASS_CHANNEL = 1;
 const DRUMS_CHANNEL = 9;
 // MIDI channel 3 (0-based 2): Drift
 const DRIFT_CHANNEL = 2;
-// A slot's note by its place (a kept sound's), and each kit sound's General MIDI note
-export const DRUM_NOTES = [36, 38, 45, 42];
-const KIT_GM_NOTES: Record<string, number> = {
-	kick: 36, sub: 35, subclick: 36, round: 35, snare: 38, clap: 39, rim: 37,
-	tom: 45, conga: 64, wood: 76, shaker: 82, closed: 42, open: 46, metal: 56, hat: 42, crash: 49, china: 52, pang: 55, crack: 40, sizzle: 57,
-};
-/** The General MIDI drum note for a slot's sound ('kit:tom'…), else its place's */
-export function drumNote(ref: string, slot: number): number {
-	return (ref.startsWith('kit:') ? KIT_GM_NOTES[ref.slice(4)] : undefined) ?? DRUM_NOTES[slot] ?? 36;
-}
-
 export type MidiBarPattern = Pick<MidiPattern, 'active' | 'velocities' | 'pitches' | 'ratchets' | 'repeatNotes' | 'accents' | 'every'>;
-
-export function midiNoteOf(hz: number): number {
-	return Math.max(0, Math.min(127, Math.round(69 + 12 * Math.log2(hz / 440))));
-}
-
-export function midiToHz(note: number): number {
-	return 440 * 2 ** ((note - 69) / 12);
-}
-
-// The MIDI notes whose pitch lies within [minHz, maxHz] (the pads' range), low to high
-export function notesInRange(minHz: number, maxHz: number): number[] {
-	const out: number[] = [];
-	for (let n = 0; n <= 127; n++) {
-		const hz = midiToHz(n);
-		if (hz >= minHz && hz <= maxHz) out.push(n);
-	}
-	return out;
-}
 
 type Event = { tick: number; order: number; bytes: number[] };
 

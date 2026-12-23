@@ -23,7 +23,7 @@ import {
 } from './snapshot';
 
 export const STEPS = 16;
-const EVERY_FIVE = ['all', '1/2', '2/2', '1/4', '4/4'] as const;
+const EVERY_ALL = ['all', '1/2', '2/2', '1/4', '4/4', '1-3/4', '3-4/4'] as const;
 const lane = (name: string, type: Instrument['type'], extra: Partial<Instrument> = {}): Instrument => ({
 	name, label: name, type, isCustom: false, muted: true, channelVolume: 0.9,
 	steps: Array(STEPS).fill(true), velocities: Array(STEPS).fill(0.3), ...extra,
@@ -178,7 +178,7 @@ export function changeEverything(st: ProjectState) {
 	synth.accents = synth.accents!.map((_, i) => i % 3 === 0);
 	synth.slides = synth.slides!.map((_, i) => i % 5 === 1);
 	// Every, as a drum step's (item 75)
-	synth.every = synth.every!.map((_, i) => EVERY_FIVE[(i + 1) % 5]);
+	synth.every = synth.every!.map((_, i) => EVERY_ALL[(i + 1) % 7]);
 	// The Bass machine
 	const bs = st.bass.sound;
 	bs.wave.value = 'square'; bs.sub.value = 0.2; bs.cutoff.value = 900; bs.resonance.value = 0.9; bs.envAmount.value = 1.5;
@@ -197,7 +197,7 @@ export function changeEverything(st: ProjectState) {
 	bl.accents = bl.accents.map((_, i) => i % 5 === 0);
 	bl.slides = bl.slides.map((_, i) => i % 7 === 0);
 	bl.ties = bl.ties.map((_, i) => i === 9);
-	bl.every = bl.every.map((_, i) => EVERY_FIVE[(i + 3) % 5]);
+	bl.every = bl.every.map((_, i) => EVERY_ALL[(i + 3) % 7]);
 	// The Drums machine: every slot changed, two kept sounds (one in slot 4), every row
 	const dr = st.drums;
 	dr.kept = [{ id: 'kept:2', name: 'Kept 2', data: 'AAAAAAEAAgADAA==', sampleRate: 22050 }, { id: 'kept:5', name: 'Boom', data: 'AQACAAMA', sampleRate: 48000 }];
@@ -207,7 +207,7 @@ export function changeEverything(st: ProjectState) {
 	dr.rows = dr.rows.map((r, k) => ({
 		steps: r.steps.map((_, i) => (i + k) % 3 === 0), velocities: r.velocities.map((_, i) => 0.3 + (i + k) / 40),
 		repeats: r.repeats.map((_, i) => 1 + ((i + k) % 4)), chances: r.chances.map((_, i) => [100, 75, 50, 25][(i + 2 * k) % 4]),
-		every: r.every.map((_, i) => EVERY_FIVE[(i + k) % 5]), ghosts: r.ghosts.map((_, i) => (i + k) % 7 === 2),
+		every: r.every.map((_, i) => EVERY_ALL[(i + k) % 7]), ghosts: r.ghosts.map((_, i) => (i + k) % 7 === 2),
 	}));
 	// The Drift machine: every setting, and chords in all 8 bars
 	const df = st.drift;
@@ -235,7 +235,7 @@ export function changeEverything(st: ProjectState) {
 	b.repeatNotes = b.repeatNotes.map((_, i) => (i % 2 ? 'up' : 'same'));
 	b.accents = b.accents.map((_, i) => i % 4 === 2);
 	b.slides = b.slides.map((_, i) => i === 7);
-	b.every = b.steps.map((_, i) => EVERY_FIVE[(i + 2) % 5]);
+	b.every = b.steps.map((_, i) => EVERY_ALL[(i + 2) % 7]);
 	// Its own waves and noise (the plan's item 13)
 	b.waveforms = b.steps.map((_, i) => (i % 2 ? 'square' : 'glass'));
 	b.noise = b.steps.map((_, i) => i % 4 !== 1);
@@ -245,7 +245,7 @@ export function changeEverything(st: ProjectState) {
 	// and a bass line of its own, with Every (item 75)
 	const eBass = { machine: 'bass' as const, steps: b.steps.map((_, i) => i % 4 === 1), velocities: b.steps.map(() => 0.7),
 		pitches: b.steps.map((_, i) => 55 + i), accents: b.steps.map((_, i) => i === 5), slides: b.steps.map(() => false),
-		ties: b.steps.map(() => false), every: b.steps.map((_, i) => EVERY_FIVE[i % 5]) };
+		ties: b.steps.map(() => false), every: b.steps.map((_, i) => EVERY_ALL[i % 7]) };
 	st.patterns.slots.value = [null, { tracks: [b, { machine: 'drift', pulseMode: 'duck', pulseDepth: 0.3 }] }, null, null, { tracks: [e, eBass] }, null];
 	st.patterns.chain.value = [4, 2, 1, 2, null, 3, null, null, null, 5, 0, null, null, null, null, 1];
 	st.patterns.chainOn.value = true;

@@ -94,7 +94,7 @@ const CUT_S = 0.005;
 
 // A step's variations (item 34). The ids are saved: never rename one.
 export const DRUM_CHANCES = [100, 75, 50, 25] as const;
-// '1-3/4' and '3-4/4' (AUDITION 82, the plan's item 82): every bar but the 4th of 4; its last two
+// '1-3/4' and '3-4/4' (item 82, songs that keep changing): every bar but the 4th of 4; its last two
 export const DRUM_EVERY = ['all', '1/2', '2/2', '1/4', '4/4', '1-3/4', '3-4/4'] as const;
 export type DrumEvery = (typeof DRUM_EVERY)[number];
 export const GHOST_VEL = 0.3;

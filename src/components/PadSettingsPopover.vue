@@ -143,6 +143,7 @@ import { SAMPLE_WAVE } from '../audio/sample';
 import { RATCHET_COUNTS, type RepeatNotes } from '../audio/ratchet';
 import { padHue } from '../lib/padColour';
 import { DRUM_CHANCES, type DrumEvery } from '../audio/drums';
+import { EVERY, EVERY_SHORT } from './everyChoices';
 
 type AnchorRect = { left: number; top: number; right: number; bottom: number; width: number; height: number };
 
@@ -192,13 +193,6 @@ const emit = defineEmits<{
 // A Drums step (item 34; src/audio/drums.ts plays it): Repeats and Ghost, Chance, and Every as
 // keys showing which bar of 2 or 4 it plays on
 const CHANCES = DRUM_CHANCES;
-const EVERY: { id: DrumEvery; long: string; dots: boolean[] }[] = [
-    { id: 'all', long: 'Every bar', dots: [true] },
-    { id: '1/2', long: 'The 1st bar of every 2', dots: [true, false] },
-    { id: '2/2', long: 'The 2nd bar of every 2', dots: [false, true] },
-    { id: '1/4', long: 'The 1st bar of every 4', dots: [true, false, false, false] },
-    { id: '4/4', long: 'The 4th bar of every 4', dots: [false, false, false, true] },
-];
 const drum = computed(() => !!props.drumStep);
 function setDrum(p: Partial<{ repeats: number; chance: number; every: DrumEvery; ghost: boolean }>) {
     emit('update:drumStep', { ...props.drumStep!, ...p });
@@ -207,7 +201,6 @@ const drumChanceText = computed(() => {
     const d = props.drumStep!;
     return d.ghost ? 'Half the time' : d.chance < 100 ? `${d.chance}% of the time` : 'Every time';
 });
-const EVERY_SHORT: Record<string, string> = { all: 'Every bar', '1/2': 'Bar 1 of 2', '2/2': 'Bar 2 of 2', '1/4': 'Bar 1 of 4', '4/4': 'Bar 4 of 4' };
 const everyText = computed(() => EVERY_SHORT[props.drumStep?.every ?? 'all'] ?? 'Every bar');
 // A Synth or Bass pad's Every (item 75): the row and the screen's line, never on a drum step
 const padEvery = computed<DrumEvery | null>(() => (!props.drumStep && props.every ? (EVERY_SHORT[props.every] ? props.every : 'all') : null));

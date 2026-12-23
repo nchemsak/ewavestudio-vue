@@ -8054,6 +8054,66 @@ test('item 69: the Song dice builds around the pattern showing, its slot kept; t
 	await expect(chainCell(page, 1)).toHaveAccessibleName('Chain cell 1: pattern D');
 });
 
+// Item 82: songs that keep changing. Two of Roll a song's songs in three have small changes on some
+// of each pattern's bars (steps with an Every: an extra kick on bar 2, a fill on bar 4, a drum that
+// joins for bars 3 and 4), the main pattern's too; the pattern die gives new ones; one undo step.
+test('item 82: Roll a song changes a pattern as it repeats, on the pads as Every; the pattern die keeps a changing song changing; the Song dice adds none; undo', async ({ page }) => {
+	await page.addInitScript(() => { let s = 22; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; });
+	await page.goto('./');
+	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data; };
+	const roll = page.locator('.ds-rail').getByRole('button', { name: 'Roll a song', exact: true });
+	const changing = (d: any): boolean => (d.patterns.songParts ?? []).some((p: any) => p?.changes?.length);
+	// each lit step's Every, but every bar's
+	const everies = (tracks: any[]): string[] => tracks.flatMap((t) => (t.machine === 'drums' ? t.rows : t.machine === 'drift' ? [] : [t]))
+		.flatMap((l: any) => (l.every ?? []).filter((e: string, i: number) => l.steps[i] && e !== 'all'));
+	const lane = (d: any) => [d.instruments.find((i: any) => i.name === 'synth-voice'), d.bass.lane, ...d.drums.lane.rows];
+	let song: any = null, still = 0;
+	for (let i = 0; i < 12 && !(song && still); i++) {
+		await roll.click();
+		const d = await saved();
+		if (!changing(d)) still++;
+		else song ??= d;
+	}
+	expect(still).toBeGreaterThan(0); // some songs are as they were
+	expect(song).not.toBeNull();
+
+	// The song again, from its file: the changes and which kinds each pattern has are saved
+	await importChanged(page, 'Changing', (d) => { for (const k of Object.keys(d)) delete d[k]; Object.assign(d, song); });
+	const kinds = (d: any) => d.patterns.songParts.map((p: any) => p?.changes ?? null);
+	expect(kinds(await saved())).toEqual(kinds(song));
+	const slots: any[] = song.patterns.slots;
+	const full = song.patterns.songParts.flatMap((p: any, s: number) => (p && ['main', 'answer', 'lift'].includes(p.energy) ? [s] : []));
+	expect(full.length).toBeGreaterThan(1);
+	for (const s of full) {
+		expect(song.patterns.songParts[s].changes.length).toBeGreaterThanOrEqual(1);
+		expect(everies(slots[s].tracks).length, `pattern ${'ABCDEF'[s]}`).toBeGreaterThan(0);
+	}
+	// The pattern showing (A, the main one) has its own on the pads or the drums' steps
+	expect(everies(lane(song)).length).toBeGreaterThan(0);
+
+	// The die on B: B again, with changes of its own; the others as they were
+	await slotButton(page, 'B').click();
+	const die = (s: string) => page.locator('.mr-slots').getByRole('button', { name: `Roll ${s} again`, exact: true });
+	await die('B').click();
+	const b = await saved();
+	expect(b.patterns.songParts[1].changes?.length ?? 0).toBeGreaterThan(['main', 'answer', 'lift'].includes(song.patterns.songParts[1].energy) ? 0 : -1);
+	expect(b.patterns.slots[2]).toEqual(slots[2]);
+	expect(changing(b)).toBe(true);
+	// and on A: a new main pattern, changing too
+	await slotButton(page, 'A').click();
+	await die('A').click();
+	const a = await saved();
+	expect(a.patterns.songParts[0]).toMatchObject({ main: true, energy: 'main' });
+	expect(a.patterns.songParts[0].changes.length).toBeGreaterThan(0);
+	expect(everies(lane(a)).length).toBeGreaterThan(0);
+	await page.keyboard.press('Control+z');
+	expect((await saved()).patterns.songParts).toEqual(b.patterns.songParts);
+
+	// The Song dice alone: around the pattern showing as it is, with none of its own
+	await page.locator('.mr-slots').getByRole('button', { name: 'Song dice' }).click();
+	expect(changing(await saved())).toBe(false);
+});
+
 // Item 70: patterns E and F, each key in a colour of its own (on its chain cells and the
 // display's strip too); E the intro slot of a rolled song; an older project's E and F empty.
 test('item 70: six patterns, a colour each; a rolled song can open with an intro in E and F; an older project opens with E and F empty', async ({ page }) => {
@@ -8193,9 +8253,9 @@ test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song
 	// (A, or E when the song opens with an intro: item 70)
 	await expect(chainCell(page, 1)).toHaveAccessibleName(/^Chain cell 1: pattern [AE]$/);
 	await expect(page.locator('.mr-cap')).toHaveText(/^Song: /);
-	// The display: the song's length beside the clock (40–56 bars at 120 BPM, 1:20 to 1:52, and
-	// up to eight bars of intro since item 70: to 2:08; the chain's cells until item 59)
-	await expect(display.locator('.sd-total')).toHaveText(/^of (1:[2-5]\d|2:0\d)$/);
+	// The display: the song's length beside the clock (40–60 bars at 120 BPM with its intro, or a
+	// shorter song's 28–40, item 82: 0:56 to 2:00; the chain's cells until item 59)
+	await expect(display.locator('.sd-total')).toHaveText(/^of (0:5[6-9]|1:[0-5]\d|2:0\d)$/);
 	// Each machine's sound and pattern: "Rolled" in its steppers
 	await expect(shown(soundsBox(page))).toHaveText('Rolled');
 	await expect(shown(patternsBox(page))).toHaveText('Rolled');
@@ -14115,10 +14175,11 @@ test("item 75: Every on a Synth and a Bass pad: its ⋮ menu's row (the screen n
 	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
 	await turnOnPads(page, [0, 8]);
 	await page.waitForTimeout(SETTLED);
-	// Pad 9's ⋮: the drum step's five keys, Every bar lit
+	// Pad 9's ⋮: the drum step's seven keys (item 82's two last), Every bar lit
 	await page.locator('.pad-settings-dot').nth(8).click();
 	const every = page.locator('.pad-popover').getByRole('group', { name: 'Every', exact: true });
-	await expect(every.getByRole('button')).toHaveCount(5);
+	await expect(every.getByRole('button')).toHaveCount(7);
+	expect(await every.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0); // on one line
 	await expect(every.getByRole('button', { name: 'Every bar' })).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.locator('.pad-popover .pp-every-read')).toHaveText('Every bar');
 	expect(await counted()).not.toContain('tool/pad_every');
