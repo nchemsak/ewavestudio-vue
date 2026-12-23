@@ -19,7 +19,8 @@ third-party analytics or ads, parental gates; GarageBand, Chrome Music Lab and L
 free); **D**, a native iPad app (Swift and AudioKit or JUCE, AUv3), only with clear demand from
 musicians. Claude's recommendation: A now; in v3 B if tablets and return visits show up, with C a
 mode and theme of the same app; D only with evidence. The engine is the asset: wrap it, don't
-rewrite it.
+rewrite it. The vocal melody maker (under "Maybe") would be its headline feature, if its clips
+make the maintainer want to sing.
 
 ## Put off
 
@@ -107,7 +108,19 @@ Maybe (the maintainer's answer in the review, or earlier; ask before starting on
   (Item 63, PR 180, did the nearer half: Copy pressed twice is Evolve, a variation written
   into a slot; see "Patterns A–F".)
 - **A wave that talks** ("Voice"): the saw through three vowel filters, a mini knob sweeping
-  A-E-I-O-U, an LFO target.
+  A-E-I-O-U, an LFO target. The voice of the vocal melody maker (next), if that's built.
+- **A vocal melody maker** (the maintainer's 2 after PR 200: "to assist with coming up with vocal
+  rhythm and melody and harmony"; for v3): a singer's line over the song's chords. A voice range
+  (low, middle, high); a line rolled in it, on the chord's notes on strong beats, mostly by step,
+  with room to breathe and an answer in its second half; words typed in, cut into syllables, one a
+  note, the strong ones on strong beats; a harmony a third above or below; a guide to sing over,
+  switched off after, with its own MIDI track and stem. It sings "ooh" and "la" ("A wave that
+  talks"), not text to speech (a browser's speaking voice can't be put on a note or brought into the
+  song). Beside it, **Hum it**: a hummed bar as notes on the pads, in key. Not before the break: a
+  pattern is one bar and a sung line two to four, so it's a fifth part with a length of its own, in
+  both engines, the export, the saves, the share links and three views; and it makes a percussion
+  synth a songwriting tool, to be decided on purpose. **First, a page of clips**: about six rolled
+  songs with a sung guide line, made outside the app.
 - **Orbit:** the row of notes repeats every 5, 6 or 7 steps while the rhythm stays at 16.
 - **Strum** (Drift; after PR 132): a new chord's notes enter one after another, low to high,
   over up to a beat. With Drift's slow fade-ins it would sound much like Attack.
@@ -298,6 +311,33 @@ switch, and nothing that changes the sound**: what's off is taken out of the gra
 Drift are worked out another way with the same result, and a slow screen draws less by itself.
 A lower sample rate, a lighter reverb or fewer voices on slow devices wait for that iPad's
 numbers after PR 201 (`?perf`, `?perf=32k`, `?perf=plain`), and would start with an audition.
+
+Decided in the review after PR 200 (the maintainer's six notes, numbered 1, 2, 3, 5, 6 and 7;
+Claude's review page "Ephemeral Wave: your notes after PR 200", 22 December 2026; the maintainer:
+"yes" to items 81–83 in that order; the rest is what Claude recommended there):
+- **Note 1, too many loops the same**: right. Of 96 songs rolled in the app (eight a style, eight
+  with none), leaving out Club, 85 of 88 play the same bar three times or more in a row, 73 four
+  or more, 12 for 8 to 15 bars (a form's ×8 then ×4 of one pattern); 29 % of the bars are at
+  least the third the same (notes only: pedals, Chop and crashes not counted). Ghosts and chance
+  already vary Beach, Drum and bass, Lo-fi, Trap and Synthwave, quietly. Item 82, with Every rather
+  than a new control. **No fill or layer button**: not needed if Roll a song does it by itself.
+  **Ambient sounds** don't break up a loop (the rain repeats too), and add controls just as note 7
+  finds the Full view too full: heard in item 82's audition, then now or v3. City traffic, a jungle
+  and whales need recordings ("A bank of CC0 sounds", under Maybe).
+- **Note 2, a vocal melody maker**: v3, its headline (under "Maybe", "A vocal melody maker").
+- **Note 3, what to bring back**: item 44 first, if 81–83 go quickly, or first in v3 (a recording is
+  one second at most, so a drum or a vocal chop, not a rain loop). Item 45 waits; moods, the word
+  seed and albums wait for the break's numbers; item 26 not before the break.
+- **Note 5, where saves live**: only in the browser they were made in. Clearing the site's data
+  deletes them (in Chrome, not history or cached images alone); another browser or device starts
+  empty; Safari may delete a site's data after seven days of use without a visit, an app on the
+  Home Screen counting its own days. A backup could be made but not put back whole: item 81.
+- **Note 6, the share link is long**: it's the song itself. The other way today is File → Export
+  file. **No short link from a server** (strangers' songs, spam, upkeep through the break): v3, if
+  the counter's `share/made` and `share/opened` say so.
+- **Note 7, the Full view in pieces**: item 83. Splitting makes it tidier, but takes nothing away
+  (about 300 controls on show, the Simple view about 80), so one mockup has lids.
+- **The last round before the launch**: Claude's advice; new notes go to v3.
 
 ## On hold
 
