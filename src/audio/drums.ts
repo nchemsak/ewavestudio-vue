@@ -94,7 +94,8 @@ const CUT_S = 0.005;
 
 // A step's variations (item 34). The ids are saved: never rename one.
 export const DRUM_CHANCES = [100, 75, 50, 25] as const;
-export const DRUM_EVERY = ['all', '1/2', '2/2', '1/4', '4/4'] as const;
+// '1-3/4' and '3-4/4' (AUDITION 82, the plan's item 82): every bar but the 4th of 4; its last two
+export const DRUM_EVERY = ['all', '1/2', '2/2', '1/4', '4/4', '1-3/4', '3-4/4'] as const;
 export type DrumEvery = (typeof DRUM_EVERY)[number];
 export const GHOST_VEL = 0.3;
 export const GHOST_CHANCE = 50;
@@ -191,8 +192,15 @@ export function drumRoll(bar: number, slot: number, step: number): number {
 export function everyPlays(every: string | undefined, bar: number): boolean {
 	const e = clampEvery(every); // an unknown value plays every bar
 	if (e === 'all') return true;
-	const [k, of] = e.split('/').map(Number);
-	return ((bar % of) + of) % of === k - 1;
+	const { from, to, of } = everyRange(e);
+	const m = ((bar % of) + of) % of;
+	return m >= from - 1 && m < to;
+}
+// '3-4/4': the bars from 3 to 4 of 4; '1/2': bar 1 of 2
+function everyRange(e: string): { from: number; to: number; of: number } {
+	const [k, of] = e.split('/');
+	const [from, to] = k!.split('-').map(Number);
+	return { from, to: to ?? from, of: Number(of) };
 }
 
 /** Every's squares: the bars of its group (2 or 4), the one it plays on lit; null for every
@@ -200,8 +208,8 @@ export function everyPlays(every: string | undefined, bar: number): boolean {
 export function everyBars(every: string | undefined): boolean[] | null {
 	const e = clampEvery(every);
 	if (e === 'all') return null;
-	const [k, of] = e.split('/').map(Number);
-	return Array.from({ length: of }, (_, m) => m === k - 1);
+	const { from, to, of } = everyRange(e);
+	return Array.from({ length: of }, (_, m) => m >= from - 1 && m < to);
 }
 
 /** Whether a step that's on plays in bar `bar`: its Every, then its chance (a ghost's: half) */
