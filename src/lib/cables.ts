@@ -38,8 +38,9 @@ export type Act =
 /** A socket. With `act` it's a button, down while it's `on`, named by `says`, which is true then
     ("The LFO moves Pitch"). `also`: another socket is the same switch, so this one is for the mouse
     only. `pair`: two holes, a short cord between them while it's on. `ends`: two holes with a word
-    each, a pedal's In and Out. A second hole's id is the socket's with -b. `waits`: at the next bar */
-export type Jack = { id: string; name: string; colour?: string; on?: boolean; act?: Act; says?: string; also?: boolean; pair?: boolean; ends?: [string, string]; waits?: boolean };
+    each, a pedal's In and Out. A second hole's id is the socket's with -b. `waits`: at the next bar.
+    `why`: what's missing for it to do anything now, so it's dimmed, as the front's switch is */
+export type Jack = { id: string; name: string; colour?: string; on?: boolean; act?: Act; says?: string; also?: boolean; pair?: boolean; ends?: [string, string]; waits?: boolean; why?: string };
 /** `size`: its share of the row; `px`: a width of its own instead, at the row's right. A pedal's is its colour (`tone`), its light on while `lit` */
 export type Bay = { title: string; jacks: Jack[]; size?: number; px?: number; tone?: string; lit?: boolean };
 /** `corner`: a bay down in the plate's corner */
@@ -60,6 +61,9 @@ export type PatchState = {
     slot: string;
     lfo: LfoTarget;
     lfoOn: boolean;
+    /** Something plays the Pulse wave; notes have FM: what the LFO needs to move them */
+    pulseInUse: boolean;
+    fmInUse: boolean;
     fm: boolean;
     unison: boolean;
     noise: boolean;
@@ -68,6 +72,8 @@ export type PatchState = {
     pulse: PulseMode;
     pedals: Record<PedalId, boolean>;
     chain: boolean;
+    /** A cell of the chain is filled: without one it can't be on */
+    chainUsable: boolean;
     chop: boolean;
     master: boolean;
     ambience: readonly AmbientSound[];
@@ -106,7 +112,11 @@ const drumColour = (d: { hue: number }) => `hsl(${d.hue} 88% 68%)`;
 function parts(s: PatchState) {
     const each = (prefix: string, more: (m: PatchState['machines'][number]) => Partial<Jack>): Jack[] =>
         s.machines.map((m) => ({ id: `${prefix}-${m.id}`, name: m.name, colour: MACHINE_COLOURS[m.id], ...more(m) }));
-    const target = (id: LfoTarget, name: string, moves = name): Jack => ({ id: `lfo-${id}`, name, colour: LFO, on: s.lfoOn && s.lfo === id, act: ['lfo', id], says: `The LFO moves ${moves}` });
+    const missing: Partial<Record<LfoTarget, string | false>> = {
+        pwm: !s.pulseInUse && 'Only affects pads playing Pulse. None do right now.', // (the LFO card's words)
+        fm: !s.fmInUse && 'Only affects notes while FM is on. It is off now.',
+    };
+    const target = (id: LfoTarget, name: string, moves = name): Jack => ({ id: `lfo-${id}`, name, colour: LFO, on: s.lfoOn && s.lfo === id, act: ['lfo', id], says: `The LFO moves ${moves}`, why: missing[id] || undefined });
     const targets = [target('pitch', 'Pitch'), target('filter', 'Filter'), target('pwm', 'Pulse', "the pulse's width"), target('amp', 'Level'), target('fm', 'FM')];
     const pulses = PULSE_MODES.filter((p) => p !== 'off').map((p): Jack => ({ id: `pulse-${p}`, name: PULSE_NAMES[p], colour: MACHINE_COLOURS.drift, on: s.pulse === p, act: ['pulse', p], says: p === 'duck' ? 'Drift ducks under the kick' : `Drift pulses in ${p}` }));
     const waves = (['saw', 'square'] as const).map((w): Jack => ({ id: `wave-${w}`, name: w === 'saw' ? 'Saw' : 'Square', colour: MACHINE_COLOURS.bass, on: s.bassWave === w, act: ['wave', w], says: `Bass plays a ${w} wave` }));
@@ -117,7 +127,7 @@ function parts(s: PatchState) {
         each, targets, target, pulses, waves, pair, tunes, heard,
         wet: heard.filter((m) => m.fx).map((m) => m.id),
         /** Chain, Chop and Master */
-        song: [pair('chain', 'Chain', s.chain, LED, ['chain']), pair('chop', 'Chop', s.chop, LED, ['chop']), pair('master', 'Master', s.master, LED, ['master'])],
+        song: [s.chainUsable ? pair('chain', 'Chain', s.chain, LED, ['chain']) : { id: 'chain', name: 'Chain', pair: true, why: 'Chain (fill a cell first)' }, pair('chop', 'Chop', s.chop, LED, ['chop']), pair('master', 'Master', s.master, LED, ['master'])],
         mode: [
             { id: 'notes', name: 'Generate', colour: TUNE, on: true },
             { id: 'mode-random', name: 'Melody', colour: TUNE, on: s.mode !== 'arp', act: ['mode', 'random'], says: 'It writes a melody' },

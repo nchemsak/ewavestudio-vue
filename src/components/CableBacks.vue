@@ -27,8 +27,8 @@
                     :style="b.px ? { flex: `0 0 ${b.px}px`, marginLeft: 'auto' } : { flexGrow: b.size ?? 1, '--tone': b.tone }">
                     <span class="cb-title">{{ b.title }}</span>
                     <component :is="j.act ? 'button' : 'span'" v-for="j in b.jacks" :key="j.id" :type="j.act ? 'button' : undefined" class="cb-jack"
-                        :class="{ on: j.on, pair: j.pair, ends: j.ends, may: may.includes(j.id), waits: j.waits }" :style="{ '--jc': j.colour, flexGrow: j.pair ? 1.7 : 1 }"
-                        :aria-pressed="j.act && !j.also ? !!j.on : undefined" :aria-label="j.act && !j.also ? j.says : undefined" :title="j.says && (j.on ? j.says : `Plug in: ${j.says}`)"
+                        :class="{ on: j.on, pair: j.pair, ends: j.ends, may: may.includes(j.id), waits: j.waits, idle: j.why }" :style="{ '--jc': j.colour, flexGrow: j.pair ? 1.7 : 1 }"
+                        :aria-pressed="j.act && !j.also ? !!j.on : undefined" :aria-label="j.act && !j.also ? j.says : undefined" :title="j.why ?? (j.says && (j.on ? j.says : `Plug in: ${j.says}`))"
                         :tabindex="j.also ? -1 : undefined" :aria-hidden="j.also || !j.act || undefined" @click="j.act && emit('patch', j.act)">
                         <span class="cb-word"><b v-for="w in j.ends ?? [j.name]" :key="w">{{ w }}</b></span>
                         <span class="cb-holes"><i :data-jack="j.id" @pointerdown="grab($event, j.id)"></i><i v-if="j.pair || j.ends" :data-jack="`${j.id}-b`" @pointerdown="grab($event, `${j.id}-b`)"></i></span>
@@ -567,6 +567,9 @@ button.cb-jack.on i { cursor: grab; }
 
 .holding,
 .holding * { cursor: grabbing !important; }
+
+/* It would do nothing now (its title says what's missing) */
+.cb-jack.idle { opacity: .5; }
 
 /* The key picked, on its way to the next bar */
 .cb-jack.waits { animation: cb-waits .5s ease-in-out infinite alternate; }

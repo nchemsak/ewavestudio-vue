@@ -278,6 +278,7 @@ async function setTempo(page: Page, bpm: number) {
 
 test('loads as version 2 with the synth lane and the machine rail', async ({ page }) => {
 	await expect(page).toHaveTitle('Ephemeral Wave Synth 2');
+	await openPart(page, 'Song');
 	await expect(rail(page)).toBeVisible();
 	await expect(rail(page).locator('.mr-row')).toHaveCount(4); // Rhythm, Bass (PR 115), Drums (PR 119) and Drift (PR 122)
 	await expect(rail(page).locator('.mr-name')).toHaveText(['Synth', 'Bass', 'Drums', 'Drift']);
@@ -591,6 +592,7 @@ test('item 59: the transport\'s display: the bar, a clock of the song and its le
 	const height = (await display.boundingBox())!.height;
 	// A two-bar song (A×2), Chain on: its length beside the clock, "of 2" under the bar, one height
 	await turnOnPads(page, [0]);
+	await openPart(page, 'Song');
 	await chainCell(page, 1).click();
 	await chainRep(page, 1).click();
 	await page.locator('.mr-chain').getByRole('switch', { name: 'Chain' }).click();
@@ -620,6 +622,7 @@ test('the machine rail: its screens draw while something plays, and Rhythm mutes
 	await expect(page.locator('.fkey')).toHaveCount(0);
 	const scope = rail(page).locator('.mr-screen canvas').nth(0);
 	const spec = rail(page).locator('.mr-screen canvas').nth(1);
+	await openPart(page, 'Song');
 	await expect(scope).toBeVisible();
 	await expect(spec).toBeVisible();
 	// How much of a canvas differs from its own corner (the screen's background), and the most
@@ -664,7 +667,7 @@ test('the machine rail: its screens draw while something plays, and Rhythm mutes
 	await expect(led).toHaveAttribute('aria-checked', 'true');
 	await led.click();
 	await expect(led).toHaveAttribute('aria-checked', 'false');
-	await expect(page.locator('.mute-dot')).toHaveClass(/muted/);
+	await expect(page.locator('.ik').getByRole('switch', { name: 'Synth on' })).toHaveAttribute('aria-checked', 'false'); // (its key beside the pads says so too)
 	await page.waitForTimeout(300);
 	const before = await notes();
 	await page.waitForTimeout(2100);
@@ -686,6 +689,7 @@ test('the machine rail: its screens draw while something plays, and Rhythm mutes
 
 test('the XY scope (item 31): a click on the rail\'s scope switches Wave | XY, remembered; a mono sound on the diagonal, unison off it', async ({ page }) => {
 	const xy = rail(page).getByRole('switch', { name: 'XY scope' });
+	await openPart(page, 'Song');
 	await expect(xy).toHaveAttribute('aria-checked', 'false');
 	await expect(xy.locator('.mr-label')).toHaveText('Scope');
 	await xy.click();
@@ -727,14 +731,17 @@ test('the XY scope (item 31): a click on the rail\'s scope switches Wave | XY, r
 	expect(mono.lit, 'the XY view draws while playing').toBeGreaterThan(30);
 	expect(mono.share, 'a mono sound is the rising diagonal').toBeGreaterThan(0.9);
 	// Unison spreads the voices left to right: the shape leaves the diagonal
+	await openPart(page, 'Sound');
 	await page.getByRole('switch', { name: 'Unison' }).click();
 	await page.waitForTimeout(1200);
+	await openPart(page, 'Song');
 	const wide = await onDiagonal();
 	expect(wide.share, 'a wide sound leaves the diagonal').toBeLessThan(mono.share - 0.2);
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 
 	// Remembered in this browser, and back to the wave with another click
 	await page.reload();
+	await openPart(page, 'Song');
 	await expect(rail(page).getByRole('switch', { name: 'XY scope' })).toHaveAttribute('aria-checked', 'true');
 	await rail(page).getByRole('switch', { name: 'XY scope' }).click();
 	await expect(rail(page).getByRole('switch', { name: 'XY scope' })).toHaveAttribute('aria-checked', 'false');
@@ -742,6 +749,7 @@ test('the XY scope (item 31): a click on the rail\'s scope switches Wave | XY, r
 });
 
 test('the views draw 30 times a second, and nothing while out of sight (item 54)', async ({ page }) => {
+	await openPart(page, 'Song');
 	// Counts the spectrogram's ticks: it scrolls its picture (one drawImage) on each
 	await page.evaluate(() => {
 		const w = window as any;
@@ -761,18 +769,23 @@ test('the views draw 30 times a second, and nothing while out of sight (item 54)
 	const ticks = await ticksOver(2000);
 	expect(ticks, 'about 60 in two seconds (every frame of a 60 Hz screen was 120)').toBeGreaterThan(30);
 	expect(ticks).toBeLessThan(85);
-	// The rail scrolled out of sight: it draws nothing, and again once it's back
+	// The rail scrolled out of sight (it's under the pads, item 83), or another part open in its
+	// place: it draws nothing, and again once it's back
 	await page.setViewportSize({ width: 1600, height: 500 });
-	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-	await page.waitForTimeout(300);
-	expect(await ticksOver(1000)).toBe(0);
 	await page.evaluate(() => window.scrollTo(0, 0));
 	await page.waitForTimeout(300);
+	expect(await ticksOver(1000)).toBe(0);
+	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+	await page.waitForTimeout(300);
 	expect(await ticksOver(1000)).toBeGreaterThan(10);
+	await openPart(page, 'Compose');
+	await page.waitForTimeout(300);
+	expect(await ticksOver(1000)).toBe(0);
+	await openPart(page, 'Song');
 	// At rest the clock stops: once the views' resting pictures are up (they show the sound for
-	// 1.5 s after the last note, then the meters fall), no frame is asked for at all. (The window
-	// as tall as before: clicking Play would scroll the rail away.)
-	await page.setViewportSize({ width: 1600, height: 1000 });
+	// 1.5 s after the last note, then the meters fall), no frame is asked for at all. (A window
+	// that shows the pads and the rail: clicking Play would scroll the rail away.)
+	await page.setViewportSize({ width: 1600, height: 1200 });
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 	await page.waitForTimeout(2500);
 	await page.evaluate(() => {
@@ -790,20 +803,21 @@ test('the views draw 30 times a second, and nothing while out of sight (item 54)
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 });
 
-test('Play and REC (item 32): rubber keys in the rail from 1200 px, in the transport under it; Record a take', async ({ page }) => {
-	// Where they sit: a long Play key under the rail's chain from 1200 px (the rail as tall as
-	// before: its bottom level with the pads'), both keys in the transport card under 1200 px
-	const keys = () => page.locator('.tk');
-	await expect(rail(page).locator('.tk.long')).toHaveCount(1);
-	await expect(page.locator('.ds-transport .tk')).toHaveCount(0);
-	await expect(rail(page).locator('.tk-word')).toHaveText('PLAY');
-	const bottoms = await page.evaluate(() => [document.querySelector('.ds-rail')!, document.querySelector('.ds-steps')!].map((e) => Math.round(e.getBoundingClientRect().bottom)));
-	expect(bottoms[0]).toBe(bottoms[1]);
-	await page.setViewportSize({ width: 1024, height: 900 });
-	await expect(page.locator('.ds-transport .tk')).toHaveCount(1);
-	await expect(rail(page).locator('.tk')).toHaveCount(0);
-	await page.setViewportSize({ width: 1600, height: 900 });
-	await expect(keys()).toHaveCount(1);
+test('Play and REC (item 32): rubber keys at the transport\'s right end, over the pads (item 83; in the rail until then); Record a take', async ({ page }) => {
+	// Where they sit: in the transport at every width, one set of them; from 1200 px in sight
+	// whichever part is open
+	for (const [width, height] of [[1024, 900], [1600, 900]]) {
+		await page.setViewportSize({ width, height });
+		await expect(page.locator('.ds-transport .tk')).toHaveCount(1);
+		await expect(page.locator('.tk')).toHaveCount(1);
+		await expect(page.locator('.ds-transport .tk-word')).toHaveText('PLAY');
+	}
+	for (const part of ['Song', 'Compose', 'Pedals', 'Sound'] as const) {
+		await openPart(page, part);
+		await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeInViewport();
+	}
+	const [play, transport] = await page.evaluate(() => ['.tk-play', '.ds-transport'].map((q) => document.querySelector(q)!.getBoundingClientRect().right));
+	expect(transport - play, 'at the right end').toBeLessThan(40);
 
 	const rec = page.getByRole('button', { name: 'Record a take', exact: true });
 	const recText = rec.locator('.tk-rec-text');
@@ -1170,6 +1184,7 @@ test('Sample: a blocked microphone says so and changes nothing', async ({ page }
 });
 
 test('the spectrogram draws a note in its pad\'s colour', async ({ page }) => {
+	await openPart(page, 'Song');
 	// Every pad on A3 (220 Hz, a blue pad), the default sine
 	await turnOnPads(page, [0, 4, 8, 12]);
 	const padHueNow = await pads(page).nth(0).evaluate((el) => Number(getComputedStyle(el).getPropertyValue('--heat-h')));
@@ -1380,6 +1395,7 @@ test('the step pads are one Tab stop: arrows move, Enter switches a pad, Space s
 
 test("saves a project, restores it after a reload, and keeps it in /studio2/'s own storage", async ({ page }) => {
 	await turnOnPads(page, [0, 5, 10]);
+	await openPart(page, 'Compose');
 	await page.getByRole('button', { name: 'Arpeggio', exact: true }).click();
 	await page.getByRole('button', { name: 'Arp pattern' }).click();
 	await page.getByRole('option', { name: 'Down', exact: true }).click();
@@ -1414,6 +1430,7 @@ test("saves a project, restores it after a reload, and keeps it in /studio2/'s o
 	await expect(pads(page)).toHaveCount(16);
 	await expect(name).toHaveValue('E2E Song');
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(3);
+	await openPart(page, 'Compose');
 	await expect(page.getByRole('button', { name: 'Arpeggio', exact: true })).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.getByRole('button', { name: 'Arp pattern' })).toContainText('Down');
 	await expect(arpRate(page, '1/8')).toHaveAttribute('aria-checked', 'true');
@@ -1706,6 +1723,7 @@ test('a long Open list scrolls inside the window; the name box clears Redo at 82
 
 	await page.setViewportSize({ width: 1280, height: 900 });
 	const chop = page.getByRole('group', { name: 'Chop' });
+	await openPart(page, 'Song');
 	await expect(chop.getByRole('switch', { name: 'Chop' })).toHaveAttribute('aria-checked', 'false');
 	const opacity = (el: Element) => { let o = 1; for (let p: Element | null = el; p; p = p.parentElement) o *= parseFloat(getComputedStyle(p).opacity); return o; };
 	const cut = chop.getByRole('button', { name: /^Cut:/ });
@@ -1713,6 +1731,7 @@ test('a long Open list scrolls inside the window; the name box clears Redo at 82
 	await cut.click();
 	const cuts = page.getByRole('listbox', { name: 'Cut' });
 	expect(await cuts.evaluate(opacity)).toBe(1);
+	// Every choice can be clicked: the list opens upwards where the window ends too soon (item 83)
 	expect(await cuts.getByRole('option').evaluateAll((els) => els.every((it) => {
 		const r = it.getBoundingClientRect();
 		return it.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
@@ -2196,6 +2215,7 @@ test('Smooth playback: what\'s off is out of the graph; a pedal joins switched o
 	const pedal = (name: string) => page.getByRole('button', { name: `${name} pedal` }).first();
 	const isOn = async (name: string) => (await pedal(name).getAttribute('aria-pressed')) === 'true';
 	const all = ['Delay', 'Overdrive', 'Reverb', 'Lo-fi'];
+	await openPart(page, 'Pedals');
 	for (const name of all) if (await isOn(name)) await pedal(name).click();
 	await turnOnPads(page, [0, 4, 8, 12]);
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
@@ -2321,6 +2341,7 @@ test('delay, drive and reverb are in the signal path', async ({ page }) => {
 	expect(await tailSwing()).toBeLessThan(0.0001); // dry: silent once the note has ended
 
 	const reverbSwitch = page.locator('.fx .reverb-pedal .footswitch');
+	await openPart(page, 'Pedals');
 	await reverbSwitch.click();
 	await expect(reverbSwitch).toHaveAttribute('aria-pressed', 'true');
 	// the reverb tail is quiet at the default mix, and its impulse response is random on each page
@@ -2367,6 +2388,7 @@ test('the pedals’ CRUSH and PING PONG switches: greyed out while the pedal is 
 		JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.fx;
 	const pingPong = page.getByRole('switch', { name: 'Ping-pong delay' });
 	const crush = page.getByRole('switch', { name: 'Bit crusher' });
+	await openPart(page, 'Pedals');
 	await expect(pingPong).toHaveAttribute('aria-checked', 'false');
 	await expect(crush).toHaveAttribute('aria-checked', 'false');
 	await expect(pingPong).toBeDisabled();
@@ -2474,6 +2496,7 @@ test('ping-pong echoes alternate left and right, live and in the export', async 
 	expect(live.right).toBeGreaterThan(0);
 	expect(live.both).toBe(0);
 	expect(live.firstLeft).toBe(true);
+	await openPart(page, 'Pedals');
 	await page.getByRole('switch', { name: 'Ping-pong delay' }).click();
 	const liveOff = await liveEchoes();
 	expect(liveOff.both).toBeGreaterThan(1);
@@ -2683,6 +2706,7 @@ test('the bit crusher changes the driven sound, live and in the export, without 
 		await page.waitForTimeout(500);
 		return r;
 	};
+	await openPart(page, 'Pedals');
 	await expect(page.getByRole('switch', { name: 'Bit crusher' })).toHaveAttribute('aria-checked', 'true');
 	const live = await levelsLive();
 	expect(live.swing).toBeGreaterThan(0.1);
@@ -2741,6 +2765,7 @@ test("the first visit opens a starter beat; File → New stays empty; no drum sa
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(0);
 	const factory = await projectData(page);
 	expect(factory.melody.keyScale).toBe('naturalMinor');
+	await openPart(page, 'Compose');
 	await expect(page.getByRole('button', { name: 'Scale: Minor' }).first()).toBeVisible();
 
 	// A browser that has never opened the app (a context of its own, without the test's
@@ -2830,6 +2855,7 @@ test('PR 88: TAP sets the tempo from four taps; Move rotates and reverses the wh
 	const each = (f: any, fn: (l: any[]) => any[]) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, fn(v as any[])]));
 
 	// Shift later: every step one later, the last round to the first; all the lists together
+	await openPart(page, 'Compose');
 	await page.getByRole('button', { name: 'Shift later' }).click();
 	await expect(page.locator('.pad-row .padTEST').nth(1)).toHaveClass(/\bselected\b/);
 	expect(fields(await projectData())).toEqual(each(before, (l) => rotated(l, 1)));
@@ -2855,6 +2881,7 @@ test('the synced delay time follows the TIME knob, the tempo and a loaded projec
 		JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
 	const time = page.getByRole('slider', { name: 'TIME', exact: true });
 	const tempo = page.getByRole('slider', { name: 'Tempo', exact: true });
+	await openPart(page, 'Pedals');
 	await expect(time).toHaveAttribute('aria-valuetext', '1/8., 375 ms'); // at 120 BPM, the starting tempo
 	await setTempo(page, 80); // the times below are at 80 BPM
 	await expect(time).toHaveAttribute('aria-valuetext', '1/8., 563 ms');
@@ -3014,13 +3041,11 @@ test('the pitch envelope sweeps each note down from Amount, and short decays are
 // The plan's item 10: switching machines moves nothing. The Step Sequencer card is as tall on
 // every machine (Drums', the tallest), so the rail beside it, its screens and the sections under
 // it stay put; from 1200 px Sound and Compose are as tall on every machine too (Rhythm's)
-test('a steady right side: switching machines moves nothing', async ({ page }) => {
+test('steady: switching instruments moves nothing', async ({ page }) => {
 	const boxes = () => page.evaluate(() => {
 		const r = (sel: string) => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(); return b.height ? [Math.round(b.top), Math.round(b.left), Math.round(b.width), Math.round(b.height)].join() : 'hidden'; };
 		const screens = [...document.querySelectorAll('.machine-rail .mr-screen')].map((e) => Math.round(e.getBoundingClientRect().height)).join();
-		// The Effects card and its pedals (item 38: one width on every machine)
-		const fx = ['#effects-panel', '.delay-pedal', '.drive-pedal', '.reverb-pedal', '.tape-pedal'].map((sel) => r(`.ds-sound ${sel}`)).join(' | ');
-		return { steps: r('.ds-steps'), rail: r('.ds-rail'), screens, tabs: r('.ds-tabs'), sound: r('.ds-sound'), compose: r('.ds-compose'), fx, page: document.documentElement.scrollHeight };
+		return { steps: r('.ds-steps'), keys: r('.ds-instruments'), boxes: r('.parts'), rail: r('.ds-rail'), screens, tabs: r('.ds-tabs'), sound: r('.ds-sound'), page: document.documentElement.scrollHeight };
 	});
 	// Item 38: each machine's first row (the Synth's and Bass's pads, Drums' cells, Drift's plates)
 	// at one height from the card's top, under the header, the pads at the top
@@ -3030,12 +3055,12 @@ test('a steady right side: switching machines moves nothing', async ({ page }) =
 			.find((e) => (e as HTMLElement).offsetParent !== null)!.getBoundingClientRect();
 		return Math.round(row.top - card.top);
 	});
-	// Under 1200 px the Effects tab: the pedals alone, in one place on every machine (on the page:
-	// a click on the tab or a rail row may scroll it)
-	const effectsTab = () => page.evaluate(() => {
+	// The pedals' part (the Effects tab under 1200 px): the pedals alone, in one place on every
+	// machine (on the page: opening a part or a click on a rail row may scroll it)
+	const pedals = () => page.evaluate(() => {
 		const seen = (sel: string) => [...document.querySelectorAll(`.ds-sound ${sel}`)].filter((e) => (e as HTMLElement).offsetParent !== null).length;
-		const b = document.querySelector('#effects-panel')!.getBoundingClientRect();
-		return { fx: [b.top + window.scrollY, b.left + window.scrollX, b.width, b.height].map(Math.round).join(), others: seen('.bs-card, .ds-slots, .ds-shelf, .df-card, .keep-drum, .module.generators') };
+		const at = (sel: string) => { const b = document.querySelector(`.ds-sound ${sel}`)!.getBoundingClientRect(); return [b.top + window.scrollY, b.left + window.scrollX, b.width, b.height].map(Math.round).join(); };
+		return { at: ['#effects-panel', '.delay-pedal', '.drive-pedal', '.reverb-pedal', '.tape-pedal'].map(at), others: seen('.bs-card, .ds-slots, .ds-shelf, .df-card, .keep-drum, .module.generators') };
 	});
 	const show = async (name: string) => {
 		await showKey(page, name).click();
@@ -3043,17 +3068,19 @@ test('a steady right side: switching machines moves nothing', async ({ page }) =
 	};
 	for (const width of [1600, 1280, 1024, 820]) {
 		await page.setViewportSize({ width, height: 900 });
-		const at = `${width} px`;
+		const at = `${width} px`, wide = width >= 1200;
+		await openPart(page, 'Sound');
 		await show('Synth');
 		const rhythm = await boxes();
-		// Wide: everything holds still. Tablets: the tab showing (Sound) is each machine's own
-		// size, but nothing above it moves
-		const steady = (b: any) => (width >= 1200 ? b : { steps: b.steps, rail: b.rail, screens: b.screens, tabs: b.tabs });
-		expect(await firstRow(), `${at}: the Synth's first row`).toBe(75);
+		// Wide: everything holds still, every instrument's Sound as tall as the Synth's. Tablets: the
+		// tab showing (Sound) is each machine's own size, but nothing above it moves
+		const steady = (b: any) => (wide ? b : { steps: b.steps, rail: b.rail, screens: b.screens, tabs: b.tabs });
+		const row = await firstRow(); // 75 px, or a pixel less in the pads' piece, whose card has no edge of its own on top
+		expect(Math.abs(row - 75), `${at}: the Synth's first row, ${row} px down`).toBeLessThanOrEqual(1);
 		for (const name of ['Bass', 'Drums', 'Drift', 'Synth']) {
 			await show(name);
 			expect(steady(await boxes()), `${at}: ${name}`).toEqual(steady(rhythm));
-			expect(await firstRow(), `${at}: ${name}'s first row`).toBe(75);
+			expect(await firstRow(), `${at}: ${name}'s first row`).toBe(row);
 		}
 		// The Synth's pads at the top: the room under them is for its rows (item 42)
 		const under = await page.evaluate(() => {
@@ -3062,17 +3089,14 @@ test('a steady right side: switching machines moves nothing', async ({ page }) =
 			return card.bottom - Math.max(...pads);
 		});
 		expect(under, `${at}: room under the Synth's pads`).toBeGreaterThan(100);
-		// Under 1200 px: the Effects tab shows the pedals alone, in one place, on every machine
-		// (Bass's showed its Sound cards beside the pedals, Drums' over them, since PRs 115 and 119)
-		if (width < 1200) {
-			await page.getByRole('tab', { name: 'Effects', exact: true }).click();
-			const synthFx = await effectsTab();
-			expect(synthFx.others, `${at}: the Synth's Effects tab`).toBe(0);
-			for (const name of ['Bass', 'Drums', 'Drift', 'Synth']) {
-				await show(name);
-				expect(await effectsTab(), `${at}: ${name}'s Effects tab`).toEqual(synthFx);
-			}
-			await page.getByRole('tab', { name: 'Sound', exact: true }).click();
+		// The pedals alone, in one place, on every machine (Bass's Effects tab showed its Sound cards
+		// beside the pedals, Drums' over them, from PRs 115 and 119 to item 38)
+		await openPart(page, 'Pedals');
+		const synthFx = await pedals();
+		expect(synthFx.others, `${at}: only the pedals`).toBe(0);
+		for (const name of ['Bass', 'Drums', 'Drift', 'Synth']) {
+			await show(name);
+			expect(await pedals(), `${at}: the pedals with ${name}`).toEqual(synthFx);
 		}
 	}
 	// A phone held upright (one column, pads in two rows): each machine's own height (the
@@ -3085,27 +3109,78 @@ test('a steady right side: switching machines moves nothing', async ({ page }) =
 	expect(await h()).toBeGreaterThan(upright + 100);
 });
 
-test('laid out like hardware: Sound in rows beside Compose, ending on one line; tabs on tablets', async ({ page }) => {
+test('laid out like hardware: the pads\' piece, four boxes, the open part, their columns ending on one line (item 83); tabs on tablets', async ({ page }) => {
+	// (on the page, not in the window: opening a part may scroll it)
 	const rect = (sel: string) => page.locator(sel).first().evaluate((el) => {
-		const b = el.getBoundingClientRect();
-		return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, height: b.height };
+		const b = el.getBoundingClientRect(), y = window.scrollY;
+		return { left: b.left, right: b.right, top: b.top + y, bottom: b.bottom + y, height: b.height };
 	});
 	const near = (a: number, b: number) => Math.abs(a - b) <= 1;
-	for (const width of [1600, 1280]) {
+	/** Whether what's in a part ends on one line, and starts on one */
+	const level = async (part: string, sels: string[]) => {
+		const boxes = await Promise.all(sels.map(rect));
+		expect(boxes.every((b) => near(b.bottom, boxes[0].bottom)), `${part} ends on one line: ${boxes.map((b) => b.bottom)}`).toBe(true);
+		expect(boxes.every((b) => near(b.top, boxes[0].top)), `${part} starts on one line`).toBe(true);
+	};
+	// Titles on one line, every control inside its card, and nothing wider than the window
+	const tidy = async (at: string) => {
+		const cards = await page.locator('.ds-section .module').evaluateAll((els) => els.filter((el) => el.getClientRects().length).map((el) => {
+			const box = el.getBoundingClientRect();
+			const title = el.querySelector('.pt-title') as HTMLElement | null;
+			const lh = title ? parseFloat(getComputedStyle(title).lineHeight) || parseFloat(getComputedStyle(title).fontSize) * 1.3 : 0;
+			const inside = [...el.querySelectorAll('.knob-wrapper, .pt-btn, button')].every((c) => {
+				const b = c.getBoundingClientRect();
+				return b.width === 0 || (b.left >= box.left - 0.5 && b.right <= box.right + 0.5);
+			});
+			return { cls: el.className, oneLine: !title || title.textContent!.trim() === '' || title.getBoundingClientRect().height < lh * 1.5, inside };
+		}));
+		for (const c of cards) expect(c, at).toMatchObject({ oneLine: true, inside: true });
+		expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), `${at}: no sideways scroll`).toBe(false);
+	};
+	for (const width of [1600, 1280, 1200]) {
 		await page.setViewportSize({ width, height: 900 });
 		const at = `${width} px`;
-		const [transport, steps, screen, sound, compose] = await Promise.all(
-			['.ds-transport', '.ds-steps', '.ds-rail', '.ds-sound', '.ds-compose'].map(rect));
-		// The machine rail beside the transport and the steps, as tall as both (the big screen's place)
-		expect(screen.left, at).toBeGreaterThan(transport.right);
-		expect(near(screen.top, transport.top) && near(screen.bottom, steps.bottom), `${at}: rail spans both`).toBe(true);
-		// Sound and Compose side by side, ending on one line
-		expect(compose.left, at).toBeGreaterThan(sound.right);
-		expect(near(sound.top, compose.top) && near(sound.bottom, compose.bottom), `${at}: one bottom line`).toBe(true);
+		await expect(page.locator('.ds-tabs'), `${at}: no tabs`).toBeHidden();
+		// The pads' piece: the transport over the instruments' keys and the steps, which end on one line
+		const [transport, keys, steps, boxes] = await Promise.all(['.ds-transport', '.ds-instruments', '.ds-steps', '.parts-boxes'].map(rect));
+		expect([keys.left, steps.right, keys.top, steps.top].map((v, i) => near(v, [transport.left, transport.right, transport.bottom, transport.bottom][i])), `${at}: one piece`).toEqual([true, true, true, true]);
+		expect(near(keys.right, steps.left) && near(keys.bottom, steps.bottom), `${at}: the keys beside the steps, as tall`).toBe(true);
+		// A gap for the cord, then four boxes across the page
+		expect(boxes.top - steps.bottom, `${at}: the gap`).toBeGreaterThan(80);
+		expect(near(boxes.left, transport.left) && near(boxes.right, transport.right), `${at}: the boxes as wide as the pads' piece`).toBe(true);
+		const each = await page.locator('.parts-box').evaluateAll((els) => els.map((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.top), Math.round(b.height)].join(); }));
+		expect(each, at).toHaveLength(4);
+		expect(new Set(each).size, `${at}: four alike: ${each}`).toBe(1);
 
-		// Each row of Sound is filled edge to edge: its cells end on one line
-		for (const row of ['.sound-row-1', '.sound-row-2', '.sound-row-3']) {
-			const bottoms = await page.locator(`${row} > *`).evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().bottom)));
+		// One part at a time, as wide as all of it, 12 px under its box
+		for (const [part, sel] of [['Song', '.ds-rail'], ['Compose', '.ds-compose'], ['Pedals', '.ds-sound'], ['Sound', '.ds-sound']] as const) {
+			await openPart(page, part);
+			const [its, over] = await Promise.all([sel, '.parts-boxes'].map(rect));
+			expect(near(its.left, transport.left) && near(its.right, transport.right), `${at}: ${part} as wide as the page`).toBe(true);
+			expect(near(its.top, over.bottom + 12), `${at}: ${part} right under the boxes`).toBe(true);
+			for (const other of ['.ds-rail', '.ds-compose', '.ds-sound'].filter((o) => o !== sel)) await expect(page.locator(other), `${at}: ${part} alone`).toBeHidden();
+			await tidy(`${at}, ${part}`);
+			if (part === 'Song') {
+				// The instruments' rows over the screens, beside Chop, the ambient sounds and the patterns
+				const [rows, screens, chop, patterns] = await Promise.all(['.mr-rows', '.mr-monitor', '.chop-box', '.mr-patterns'].map(rect));
+				expect(near(rows.top, chop.top) && near(screens.bottom, patterns.bottom), `${at}: Song's two columns`).toBe(true);
+				expect(chop.left, at).toBeGreaterThan(rows.right);
+			}
+			if (part === 'Compose') await level(`${at}: Compose`, ['.module.pattern-tools', '.module.melody']);
+			if (part === 'Pedals') {
+				// The three pedals and the lo-fi deck in one row, in the middle
+				const four = await Promise.all(['.delay-pedal', '.drive-pedal', '.reverb-pedal', '.tape-pedal'].map((p) => rect(`.ds-grid .module.fx ${p}`)));
+				for (let i = 1; i < 4; i++) expect(four[i].left, at).toBeGreaterThan(four[i - 1].right);
+				expect(Math.abs((four[0].left - its.left) - (its.right - four[3].right)), `${at}: in the middle`).toBeLessThanOrEqual(2);
+				expect(Math.abs((four[0].top + four[0].bottom) / 2 - (four[3].top + four[3].bottom) / 2), `${at}: the deck level with them`).toBeLessThanOrEqual(1);
+			}
+		}
+
+		// Sound: the waves, FM and Unison at the left, as tall as the shapes over Noise and the LFO
+		const [one, two, three] = await Promise.all(['.sound-row-1', '.sound-row-2', '.sound-row-3'].map(rect));
+		expect(near(one.top, two.top) && near(one.bottom, three.bottom), `${at}: Sound's two columns`).toBe(true);
+		for (const row of ['.sound-row-1', '.sound-row-2', '.sound-row-3>.sound-stack']) {
+			const bottoms = await page.locator(`${row} > *`).evaluateAll((els) => els.filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().bottom)));
 			expect(Math.max(...bottoms) - Math.min(...bottoms), `${at}: ${row} cells end level`).toBeLessThanOrEqual(1);
 		}
 		// Envelope, Pitch and Filter (PR 77): three screens on one line, as tall as each other,
@@ -3117,28 +3192,11 @@ test('laid out like hardware: Sound in rows beside Compose, ending on one line; 
 		// FM and Unison: cards of their own, a ribbon as the switch, off at first
 		await expect(page.getByRole('switch', { name: 'FM' })).toHaveAttribute('aria-checked', 'false');
 		await expect(page.getByRole('switch', { name: 'Unison' })).toHaveAttribute('aria-checked', 'false');
-		for (const card of ['.module.envelope', '.module.pitch-env', '.module.filter', '.module.fm', '.module.unison']) {
+		for (const card of ['.module.envelope', '.module.pitch-env', '.module.filter']) {
 			expect(Math.abs((await rect(card)).height - 115), `${at}: ${card}'s height`).toBeLessThanOrEqual(1);
 		}
-		// The LFO's knobs, Wave switch and RETRIG stay on one line, and the card and Noise above
-		// it are the size they were before the card's redesign (PR 75)
+		// The LFO's knobs, Wave switch and RETRIG stay on one line
 		expect((await rect('.module.mod .lfo-row')).height, `${at}: LFO one row`).toBeLessThan(80);
-		expect(Math.abs((await rect('.module.mod')).height - 189), `${at}: LFO card's height`).toBeLessThanOrEqual(1);
-		expect(Math.abs((await rect('.module.noise')).height - 119), `${at}: Noise card's height`).toBeLessThanOrEqual(1);
-		// Titles on one line, and every control inside its card
-		const cards = await page.locator('.ds-section .module').evaluateAll((els) => els.map((el) => {
-			const box = el.getBoundingClientRect();
-			const title = el.querySelector('.pt-title') as HTMLElement | null;
-			const lh = title ? parseFloat(getComputedStyle(title).lineHeight) || parseFloat(getComputedStyle(title).fontSize) * 1.3 : 0;
-			const inside = [...el.querySelectorAll('.knob-wrapper, .pt-btn, button')].every((c) => {
-				const b = c.getBoundingClientRect();
-				return b.width === 0 || (b.left >= box.left - 0.5 && b.right <= box.right + 0.5);
-			});
-			return { cls: el.className, oneLine: !title || title.textContent!.trim() === '' || title.getBoundingClientRect().height < lh * 1.5, inside };
-		}));
-		for (const c of cards) expect(c, at).toMatchObject({ oneLine: true, inside: true });
-		await expect(page.locator('.ds-tabs'), `${at}: no tabs`).toBeHidden();
-		expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), `${at}: no sideways scroll`).toBe(false);
 	}
 
 	// Tablets and phones: Sound, Effects and Compose as tabs under the steps
@@ -3226,6 +3284,7 @@ test('every control can be clicked, none drawn over by another, at every width, 
 	// The Noise switch turns noise on and off with a real click (its card shows the static)
 	await page.setViewportSize({ width: 1600, height: 900 });
 	const noise = page.getByRole('button', { name: 'Toggle noise' });
+	await openPart(page, 'Sound');
 	await noise.click();
 	await expect(noise).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.locator('.module.noise .noise-overlay')).toBeVisible();
@@ -3857,6 +3916,7 @@ test('the tape pedal: its noise is a stem of its own and the stems still add up;
 	// miss the mix by that much
 	await pick(soundsBox(page), 'Pizz');
 	await page.getByRole('button', { name: 'Toggle noise' }).click();
+	await openPart(page, 'Pedals');
 	await page.locator('.fx .footswitch').nth(0).click();
 
 	const stemsOf = async (id: string, mode: string, ending: 'Loop' | 'With tail') => {
@@ -3918,6 +3978,7 @@ test("item 28: PHONE matches TAPE | VINYL; the rail's short titles and Level pop
 		const word = (await scope.locator('.phone-switch .ms-on').boundingBox())!;
 		expect(Math.abs(word.y - tape.y), what).toBeLessThan(2);
 	};
+	await openPart(page, 'Pedals');
 	await page.getByRole('button', { name: 'Lo-fi pedal' }).first().click();
 	const deck = page.locator('.ds-grid .tape-pedal.is-deck');
 	await sameSwitch(deck, 'deck at 1600');
@@ -3934,6 +3995,7 @@ test("item 28: PHONE matches TAPE | VINYL; the rail's short titles and Level pop
 
 	// The rail: short titles
 	const rail = page.locator('.machine-rail');
+	await openPart(page, 'Song');
 	await expect(rail.getByRole('switch', { name: 'Bass on' })).toHaveAttribute('title', 'Mute Bass');
 	await expect(rail.getByRole('switch', { name: 'Bass FX' })).toHaveAttribute('title', 'FX on');
 	await expect(rail.getByRole('switch', { name: 'Solo Bass' })).toHaveAttribute('title', 'Solo');
@@ -3952,6 +4014,7 @@ test("the lo-fi pedal's PHONE switch: 300 Hz–3.4 kHz in mono, in the export, i
 	// The switch: beside TAPE | VINYL on the deck, greyed out while the pedal is off
 	const deck = page.locator('.ds-grid .tape-pedal.is-deck');
 	const phone = deck.getByRole('switch', { name: 'Phone line' });
+	await openPart(page, 'Pedals');
 	await expect(phone).toHaveAttribute('aria-checked', 'false');
 	await expect(phone).toBeDisabled();
 	await page.getByRole('button', { name: 'Lo-fi pedal' }).first().click();
@@ -4067,6 +4130,7 @@ test("REV on the reverb: its switch, SWELL's lengths, saved, one undo step; each
 	const rev = pedal.getByRole('switch', { name: 'Reverse reverb' });
 	const knob = pedal.getByRole('slider', { name: /^(DECAY|SWELL)$/ });
 	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.fx.reverb;
+	await openPart(page, 'Pedals');
 	await expect(rev).toBeDisabled();
 	await expect(rev).toHaveAttribute('aria-checked', 'false');
 	await page.waitForTimeout(SETTLED); // the opened project becomes the starting point
@@ -4174,6 +4238,7 @@ test('the tape pedal: on the panel, saved, one undo step a change, reset by File
 	// It's the last pedal, off, with its knobs and switch greyed out
 	await expect(page.locator('.ds-grid .fx-pair > *').last().locator('.tape-pedal')).toHaveCount(1);
 	await expect(footswitch).toHaveAttribute('aria-pressed', 'false');
+	await openPart(page, 'Pedals');
 	await expect(age).toHaveAttribute('aria-disabled', 'true');
 	await expect(mode('Vinyl')).toBeDisabled();
 	expect(await saved()).toEqual({ enabled: false, age: 0.4, wobble: 0.3, mode: 'tape', phone: false });
@@ -4216,9 +4281,11 @@ test('the tape pedal: on the panel, saved, one undo step a change, reset by File
 	await expect(footswitch).toHaveAttribute('aria-pressed', 'true');
 
 	// A sound preset starts from the factory sound: the pedal goes off
+	await openPart(page, 'Sound');
 	await pick(soundsBox(page), 'Keys');
 	await expect(footswitch).toHaveAttribute('aria-pressed', 'false');
 	// And File → New
+	await openPart(page, 'Pedals');
 	await footswitch.click();
 	await mode('Vinyl').click();
 	await chooseFromFileMenu(page, 'New');
@@ -4241,6 +4308,7 @@ test('the tape pedal is last in the live path: its hiss plays while the pattern 
 	await page.waitForTimeout(3300); // the noise stays 1 s after Stop, then fades for 2
 
 	// The pedal on, AGE at full: hiss while it plays, and the reels turn
+	await openPart(page, 'Pedals');
 	await tape.locator('.footswitch').click();
 	await page.getByRole('slider', { name: 'AGE' }).focus();
 	await page.keyboard.press('End');
@@ -4379,6 +4447,7 @@ test("Pattern Tools' octave arrows move every pad; no Active Pads Only toggle (P
 	const before = await pitches();
 
 	// The pad that's on and the ones that are off alike
+	await openPart(page, 'Compose');
 	await page.getByRole('button', { name: 'Octave up' }).click();
 	let after = await pitches();
 	expect(after[0]).toBeCloseTo(before[0] * 2, 3);
@@ -4474,6 +4543,7 @@ test('starting new projects does not leave old keyboard listeners behind', async
 		await chooseFromFileMenu(page, 'New');
 		// The menu closes once the new project has been created
 		await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
+		await openPart(page, 'Compose');
 		await expect(page.getByRole('button', { name: /^Generate (melody|arpeggio)$/ })).toBeVisible();
 	}
 	await page.waitForTimeout(500);
@@ -5024,6 +5094,7 @@ test('the Pattern Tools, Sounds, Patterns and section captions are readable in e
 		expect(captions).toHaveLength(9);
 		for (const caption of captions) {
 			const name = (await caption.textContent())!.trim();
+			await openPart(page, 'Compose');
 			expect(await textContrast(page, caption), `${theme}: ${name}`).toBeGreaterThanOrEqual(4.5);
 		}
 	}
@@ -5036,6 +5107,7 @@ test('PR 79: the pedals and the screen\'s keys follow the theme, the pedals\' na
 		await page.reload();
 		await expect(page.locator('html')).toHaveClass(new RegExp(`theme-${theme}`));
 		// Each pedal's name, and its knobs' captions while it's on (the overdrive switched on)
+		await openPart(page, 'Pedals');
 		await page.locator('.ds-grid .drive-pedal .footswitch').click();
 		for (const pedal of ['delay', 'drive', 'reverb', 'tape']) {
 			const name = page.locator(`.ds-grid .${pedal}-pedal .effect-label`);
@@ -5246,6 +5318,7 @@ test('Analog: its button applies its own colours, and is remembered', async ({ p
 		await expect(button).toHaveAttribute('aria-pressed', 'true');
 		await expect(page.locator('html')).toHaveClass(new RegExp(`theme-${name.toLowerCase()}`));
 		expect(await page.evaluate(() => getComputedStyle(document.body).backgroundImage)).toContain(page1);
+		await openPart(page, 'Song');
 		expect(await page.locator('.machine-rail').evaluate((el) => getComputedStyle(el).getPropertyValue('--mr-lcd-bg').trim()))
 			.toBe(screen);
 		await page.reload();
@@ -5284,6 +5357,7 @@ test('hardware buttons: a push button sinks and springs back; a chosen option an
 
 	// A push button: down only while the mouse holds it
 	const push = page.locator('.pattern-tools').getByRole('button', { name: 'Every 2' });
+	await openPart(page, 'Compose');
 	await push.scrollIntoViewIfNeeded();
 	const up = await capState(push);
 	expect(up.down).toBe(0);
@@ -5313,6 +5387,7 @@ test('hardware buttons: a push button sinks and springs back; a chosen option an
 
 	// A toggle (Filter's VEL switch, a small cap): down and lit while on
 	const vel = page.getByRole('switch', { name: 'Velocity shapes Cutoff' });
+	await openPart(page, 'Sound');
 	const velOff = await capState(vel);
 	expect(velOff.down).toBe(0);
 	await vel.click();
@@ -5455,6 +5530,7 @@ test('patterns set the pattern from the key and its rows, never the sound, light
 
 	// In another key, a pattern starts on that key's root
 	await page.waitForTimeout(SETTLED);
+	await openPart(page, 'Compose');
 	await keyButton(page, 'C').click();
 	await pick(patternsBox(page), 'Tresillo');
 	await page.waitForTimeout(SETTLED);
@@ -6098,6 +6174,7 @@ test("the Synth's rows: Accent and Slide strips, a drag one undo step, saved per
 	expect(saved.slides.slice(0, 6)).toEqual([true, true, true, true, false, false]);
 
 	// Pattern B has its own (none), and keeps one set there; back to A, A's
+	await openPart(page, 'Song');
 	await page.getByRole('button', { name: 'Pattern B' }).click();
 	await expect(lit('accents')).toHaveCount(0);
 	await expect(lit('slides')).toHaveCount(0);
@@ -6112,6 +6189,7 @@ test("the Synth's rows: Accent and Slide strips, a drag one undo step, saved per
 	expect(trackB.slides.some(Boolean)).toBe(false);
 
 	// Shift later moves them with their steps; Reverse keeps a slide joining the same two notes
+	await openPart(page, 'Compose');
 	await page.getByRole('button', { name: 'Shift later' }).click();
 	await expect(acc(6)).toHaveAttribute('aria-pressed', 'true');
 	for (const i of [2, 3, 4, 5]) await expect(slide(i)).toHaveAttribute('aria-pressed', 'true');
@@ -6445,6 +6523,7 @@ test('Export audio: a loop is exactly N bars, with the echoes from its end folde
 	// crosses the loop's end
 	await turnOnPads(page, [12]);
 	const delaySwitch = page.locator('.fx .footswitch').first();
+	await openPart(page, 'Pedals');
 	await delaySwitch.click();
 	await expect(delaySwitch).toHaveAttribute('aria-pressed', 'true');
 
@@ -6528,7 +6607,9 @@ test('Export audio: effects stems add up to the mix; a MIDI file and a one-shot 
 	// every stem has sound, and each is rendered with the same random numbers as the mix
 	await pick(soundsBox(page), 'Pizz');
 	await page.getByRole('button', { name: 'Toggle noise' }).click();
+	await openPart(page, 'Pedals');
 	await page.locator('.fx .footswitch').first().click();
+	await openPart(page, 'Sound');
 	await page.getByRole('button', { name: 'Scatter', exact: true }).click();
 
 	const zip = await exportAudio(page, {
@@ -6744,6 +6825,7 @@ test('MIDI learn: one controller knob per knob; Delete, Clear all and Escape; gr
 	// A greyed-out knob (the delay is off) can be linked; it moves once its module is on
 	const delayMix = page.locator('[data-midi-id="delay.mix"]');
 	await expect(delayMix).toHaveAttribute('aria-disabled', 'true');
+	await openPart(page, 'Pedals');
 	await delayMix.focus();
 	await page.keyboard.press('Enter');
 	await turn(23, 127);
@@ -6753,6 +6835,7 @@ test('MIDI learn: one controller knob per knob; Delete, Clear all and Escape; gr
 	await bar.getByRole('button', { name: 'Clear all' }).click();
 	await expect(page.locator('.knob-midi-badge')).toHaveCount(0);
 	await expect(bar.getByRole('button', { name: 'Clear all' })).toHaveCount(0);
+	await openPart(page, 'Sound');
 	const q = (await resonance.getAttribute('aria-valuenow'))!;
 	await turn(30, 0);
 	await page.waitForTimeout(100);
@@ -7021,6 +7104,7 @@ test("Melody Maker: no ⋯ menu and no Active Pads Only; Skip (Arpeggio) is a to
 	await expect(card.getByRole('button', { name: 'Advanced options' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Active Pads Only' })).toHaveCount(0); // PR 98
 	const skip = card.getByRole('button', { name: 'Skip', exact: true });
+	await openPart(page, 'Compose');
 	const height = (await card.boundingBox())!.height;
 
 	// Arpeggio shows its toggle; the card keeps its height in both modes
@@ -7052,6 +7136,7 @@ test('Melody Maker: Generate gives new notes to the pads that are on; with none 
 	const empty = await lane();
 	expect(empty.steps.some(Boolean)).toBe(false);
 	await page.waitForTimeout(600); // let the undo history note the starting pattern
+	await openPart(page, 'Compose');
 	await generate.click();
 	let after = await lane();
 	expect(after.steps).toEqual(Array(16).fill(true));
@@ -7083,6 +7168,7 @@ test('Melody Maker: clicking a key moves the pattern there, the shorter way, pla
 	await page.waitForTimeout(600); // let the undo history note the starting pattern
 
 	const before = await notesPlayed(page);
+	await openPart(page, 'Compose');
 	await keyButton(page, 'C').click();
 	await expect(keyButton(page, 'C')).toHaveAttribute('aria-checked', 'true');
 	expect(await padNotes(page, on)).toEqual(['C4', 'C4', 'C4', 'C4']); // A → C: up 3, not down 9
@@ -7135,6 +7221,7 @@ test('while playing, a key waits for the next bar (a ghost and a caption), a pat
 	const clickedAt = await ctxTime();
 	const notesBefore = await notesPlayed(page);
 	const changed = changeTime();
+	await openPart(page, 'Compose');
 	await keyButton(page, 'C').click();
 	await expect(keyButton(page, 'C')).toHaveClass(/is-queued/);
 	await expect(keyButton(page, 'A')).toHaveAttribute('aria-checked', 'true');
@@ -7206,6 +7293,7 @@ const onPads = async (page: Page) => (await pads(page).evaluateAll((els) => els.
 
 test('Patterns A–F: each slot keeps its own pattern; Copy; a key moves every slot; saved, imported, one undo step', async ({ page }) => {
 	await turnOnPads(page, [0, 4]);
+	await openPart(page, 'Song');
 	await expect(slotButton(page, 'A')).toHaveAttribute('aria-pressed', 'true');
 	await expect(slotButton(page, 'B')).toHaveClass(/empty/);
 
@@ -7223,8 +7311,10 @@ test('Patterns A–F: each slot keeps its own pattern; Copy; a key moves every s
 	expect(await padNotes(page, [2])).toEqual(['A3']);
 
 	// A key picked moves every slot, not only the one playing
+	await openPart(page, 'Compose');
 	await keyButton(page, 'C').click();
 	expect(await padNotes(page, [2])).toEqual(['C4']);
+	await openPart(page, 'Song');
 	await slotButton(page, 'A').click();
 	expect(await padNotes(page, [0, 4])).toEqual(['C4', 'C4']);
 
@@ -7285,6 +7375,7 @@ test('Copy pressed twice: Evolve, the slot clicked a variation of the pattern sh
 	const notes = (t: any) => t.steps.flatMap((on: boolean, i: number) => (on ? [`${i}:${Math.round(t.pitches[i])}:${t.ratchets[i]}`] : []));
 	await turnOnPads(page, [0, 4, 8, 12]);
 	await page.waitForTimeout(SETTLED);
+	await openPart(page, 'Song');
 	const width = (await copy.boundingBox())!.width;
 
 	// Down: Copy A to; again: Evolve A to, the cap as wide; again: up
@@ -7354,8 +7445,10 @@ test("item 13: each pattern slot keeps its pads' waves and noise; a sound preset
 	await expect(page.getByRole('button', { name: 'Toggle noise' })).toHaveAttribute('aria-pressed', 'true');
 
 	// B, never used: every pad on the main wave (Square), noise on every pad; then Saw
+	await openPart(page, 'Song');
 	await slotButton(page, 'B').click();
 	await expect(lit).toHaveCount(1);
+	await openPart(page, 'Sound');
 	await expect(tile('SQUARE')).toHaveAttribute('aria-checked', 'true');
 	await turnOnPads(page, [0]);
 	await tile('SAW').click();
@@ -7363,7 +7456,9 @@ test("item 13: each pattern slot keeps its pads' waves and noise; a sound preset
 	expect(data.synth.noise.mask).toEqual(Array(16).fill(true));
 
 	// Back to A: its own waves and noise
+	await openPart(page, 'Song');
 	await slotButton(page, 'A').click();
+	await openPart(page, 'Sound');
 	await expect(tile('SQUARE')).toHaveAttribute('aria-checked', 'true');
 	data = await saved();
 	expect(data.synth.noise.mask).toEqual(offbeats);
@@ -7374,6 +7469,7 @@ test("item 13: each pattern slot keeps its pads' waves and noise; a sound preset
 	expect(b.noise).toEqual(Array(16).fill(true));
 
 	// The chain A B: bar 1's hit has no noise, bar 2's has (each bar its own slot's mask)
+	await openPart(page, 'Song');
 	await chainCell(page, 1).click();
 	await chainCell(page, 2).click();
 	await chainCell(page, 2).click();
@@ -7386,9 +7482,12 @@ test("item 13: each pattern slot keeps its pads' waves and noise; a sound preset
 	expect(bar1).toBeLessThan(bar2 / 20);
 
 	// A sound preset sets every slot's waves, and leaves their noise
+	await openPart(page, 'Sound');
 	await pick(soundsBox(page), 'Bell');
 	await expect(tile('GLASS')).toHaveAttribute('aria-checked', 'true');
+	await openPart(page, 'Song');
 	await slotButton(page, 'B').click();
+	await openPart(page, 'Sound');
 	await expect(tile('GLASS')).toHaveAttribute('aria-checked', 'true');
 	data = await saved();
 	expect(data.synth.noise.mask).toEqual(Array(16).fill(true));
@@ -7401,7 +7500,9 @@ test("item 13: each pattern slot keeps its pads' waves and noise; a sound preset
 		d.synth.noise.mask = offbeats;
 		for (const s of d.patterns.slots) if (s) for (const t of s.tracks) { delete t.waveforms; delete t.noise; }
 	});
+	await openPart(page, 'Song');
 	await slotButton(page, 'A').click();
+	await openPart(page, 'Sound');
 	await expect(tile('ORGAN')).toHaveAttribute('aria-checked', 'true');
 	data = await saved();
 	expect(data.synth.noise.mask).toEqual(offbeats);
@@ -7410,6 +7511,7 @@ test("item 13: each pattern slot keeps its pads' waves and noise; a sound preset
 test('Patterns A–F: while playing, a slot waits for the next bar (a ghost); Shift+click is at once; Stop applies it', async ({ page }) => {
 	// A: pad 1; B: pad 9. 120 BPM: a bar is 2 s
 	await turnOnPads(page, [0]);
+	await openPart(page, 'Song');
 	await slotButton(page, 'B').click();
 	await turnOnPads(page, [8]);
 	await slotButton(page, 'A').click();
@@ -7463,6 +7565,7 @@ const chainLink = (page: Page, n: number) => chainCell(page, n).locator('xpath=.
 test('the chain: cells step through the slots; playing follows them a bar each, without undo steps or the unsaved dot; a slot picked by hand stops it', async ({ page }) => {
 	// A: pad 1; B: pad 9
 	await turnOnPads(page, [0]);
+	await openPart(page, 'Song');
 	await slotButton(page, 'B').click();
 	await turnOnPads(page, [8]);
 	await slotButton(page, 'A').click();
@@ -7537,6 +7640,7 @@ test('the chain: cells step through the slots; playing follows them a bar each, 
 test('Export audio plays the chain: a bar per cell, in the WAV and the MIDI file; Pattern exports the slot showing', async ({ page }) => {
 	// A: pad 1; B: pad 9 (a pattern of its own)
 	await turnOnPads(page, [0]);
+	await openPart(page, 'Song');
 	await slotButton(page, 'B').click();
 	await turnOnPads(page, [8]);
 	await slotButton(page, 'A').click();
@@ -7616,6 +7720,7 @@ function midiNoteOns(midi: Uint8Array, on: number): [number, number][] {
 test('item 53: sixteen cells, each ×1, ×2, ×4 or ×8 (its tab; Shift+click back): played, counted, exported and saved; a project of eight cells loads as the first eight, ×1', async ({ page }) => {
 	// A: pad 1; B: pad 9. 120 BPM: a bar is 2 s
 	await turnOnPads(page, [0]);
+	await openPart(page, 'Song');
 	await slotButton(page, 'B').click();
 	await turnOnPads(page, [8]);
 	await slotButton(page, 'A').click();
@@ -7738,6 +7843,7 @@ test('item 53: Drift\'s A–F follows the patterns, a bar each: the slot playing
 	// Live: bar A's chord through A's two bars, then B's
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	const now = railRow(page, 'Drift').locator('.mr-bar.now');
+	await openPart(page, 'Song');
 	await expect(now).toHaveText('Am');
 	await expect(page.locator('.sd-bar-num')).toHaveText(/^2\.\d$/, { timeout: 4000 });
 	await expect(now).toHaveText('Am');
@@ -7786,6 +7892,7 @@ test("the Song dice: B, C, D and the chain from the pattern showing (rolled firs
 		};
 	}, s);
 	const unseed = () => page.evaluate(() => { const w = window as any; if (w.__realRandom) Math.random = w.__realRandom; });
+	await openPart(page, 'Song');
 	await expect(dice).toBeVisible();
 	await expect(caption).toHaveText('Pattern');
 
@@ -7928,10 +8035,12 @@ test('the Song dice gives each pattern its own Pulse while Drift holds a chord (
 	// Math.random 0.25: the fourth of A minor's 15 forms, Build & drop (A B A B C C C D: C a
 	// breakdown, D a build), not lush (that takes 0.6 or more); 40 bars since item 53
 	await page.evaluate(() => { const w = window as any; w.__realRandom ??= Math.random; Math.random = () => 0.25; });
+	await openPart(page, 'Song');
 	await page.locator('.mr-slots').getByRole('button', { name: 'Song dice' }).click();
 	await page.evaluate(() => { const w = window as any; Math.random = w.__realRandom; });
 	await expect(page.locator('.mr-cap')).toHaveText('Song: Build & drop');
 	// A, the drop, showing: Duck, at the Depth the knob had
+	await openPart(page, 'Sound');
 	await expect(pulse.getByRole('radio', { name: /^Pulse: Duck/ })).toHaveAttribute('aria-checked', 'true');
 	await expect(page.getByRole('slider', { name: 'Pulse depth' })).toHaveAttribute('aria-valuetext', '70%');
 	await page.waitForTimeout(SETTLED);
@@ -7944,13 +8053,17 @@ test('the Song dice gives each pattern its own Pulse while Drift holds a chord (
 	expect(data.patterns.chain).toEqual([0, 1, 0, 1, 2, 2, 2, 3, 5, 1, 0, 1, 2, 2, 2, 3]);
 	expect(data.patterns.chainRepeats).toEqual([4, 4, 4, 4, 4, 2, 1, 1, 2, 2, 2, 2, 4, 2, 1, 1]);
 	for (const [slot, mode] of [['C', /^Pulse off/], ['D', /a gate every step/]] as const) {
+		await openPart(page, 'Song');
 		await slotButton(page, slot).click();
+		await openPart(page, 'Sound');
 		await expect(pulse.getByRole('radio', { name: mode })).toHaveAttribute('aria-checked', 'true');
 	}
 	// One undo step takes it all back: A showing, no Pulse
 	await page.waitForTimeout(SETTLED);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await openPart(page, 'Song');
 	await expect(slotButton(page, 'A')).toHaveAttribute('aria-pressed', 'true');
+	await openPart(page, 'Sound');
 	await expect(pulse.getByRole('radio', { name: /^Pulse off/ })).toHaveAttribute('aria-checked', 'true');
 });
 
@@ -7977,6 +8090,7 @@ test('item 69: the Song dice builds around the pattern showing, its slot kept; t
 	});
 	// The die is on the slot showing's key only
 	await expect(page.locator('.mr-slot-die')).toHaveCount(1);
+	await openPart(page, 'Song');
 	await expect(die('A')).toBeVisible();
 	await die('A').hover();
 	await expect(caption).toHaveText('Roll A · main');
@@ -8139,6 +8253,7 @@ test('item 70: six patterns, a colour each; a rolled song can open with an intro
 	// Six keys, A to F, E and F empty; each its own colour, the same in every theme
 	const names = ['A', 'B', 'C', 'D', 'E', 'F'];
 	await expect(page.locator('.mr-slots .mr-slot')).toHaveCount(6);
+	await openPart(page, 'Song');
 	for (const n of ['E', 'F']) await expect(slotButton(page, n)).toHaveClass(/empty/);
 	const colours = await Promise.all(names.map((n) => slotVar(slotButton(page, n))));
 	expect(new Set(colours).size).toBe(6);
@@ -8612,6 +8727,7 @@ test('item 50: one die for every dice; Pattern Tools\' Random steps and velociti
 test('Melody Maker: a new scale keeps each note on its degree; a project opening keeps its notes', async ({ page }) => {
 	const on = [0, 1, 2, 3, 4, 5, 6, 7];
 	await turnOnPads(page, on);
+	await openPart(page, 'Compose');
 	await keyButton(page, 'C').click();
 	await chooseOption(page, 'Scale', 'Minor');
 	// An arpeggio up the C minor scale: C D Eb F G Ab Bb C
@@ -8652,6 +8768,7 @@ test('Melody Maker: no dropdowns; steppers with lists, Narrow | Wide, and a scre
 	const scaleName = scale.getByRole('button', { name: /^Scale:/ });
 	const generate = card.getByRole('button', { name: /^Generate (melody|arpeggio)$/ });
 	const size = async () => { const b = (await card.boundingBox())!; return [b.width, b.height]; };
+	await openPart(page, 'Compose');
 	const cardSize = await size();
 
 	// Not one dropdown; the captions left are Key, Scale and (an arpeggio's) Octaves
@@ -8760,6 +8877,7 @@ test("Melody Maker: the screen fits the notes, its octaves named; the pool's rea
 	await expect(card.locator('.mm-oct')).toHaveText(['A3', 'A4']);
 
 	// Generate: every note inside the band, so the screen doesn't move
+	await openPart(page, 'Compose');
 	await card.getByRole('button', { name: 'Generate melody' }).click();
 	const ys = await notes();
 	expect(ys.length).toBeGreaterThan(0);
@@ -8823,6 +8941,7 @@ test('Melody Maker: while playing, a playhead crosses the screen and the soundin
 
 	// The scale's notes on the white keys: a bigger dot than the black keys' LED
 	const dot = (key: string) => card.getByRole('radio', { name: key, exact: true }).evaluate((el) => getComputedStyle(el, '::before').width);
+	await openPart(page, 'Compose');
 	expect(await dot('C')).toBe('9px');
 	expect(await dot('C#')).not.toBe('9px'); // not in A minor: no dot
 
@@ -8874,6 +8993,7 @@ test('Melody Maker: Generate is the card\'s last line, and the screen says to pr
 	const generate = card.getByRole('button', { name: /^Generate (melody|arpeggio)$/ });
 	const hint = card.locator('.mm-hint-lcd');
 	const screen = card.locator('.mm-screen');
+	await openPart(page, 'Compose');
 	await expect(hint).toBeVisible();
 	await expect(hint).toContainText('Press Generate');
 	await expect(hint).toContainText('for a melody in A Minor'); // the starting scale (PR 87)
@@ -11521,6 +11641,7 @@ test('Simple | Full on a computer: Full first, Simple the Play view, remembered;
 
 test("Melody Maker: an arpeggio's Octaves aren't held back by Range (PR 97: Narrow kept 3 octaves to two)", async ({ page }) => {
 	const card = page.locator('.module.melody');
+	await openPart(page, 'Compose');
 	await expect(card.getByRole('radiogroup', { name: 'Range' }).getByRole('radio', { name: 'Narrow' })).toHaveAttribute('aria-checked', 'true');
 	await card.getByRole('button', { name: 'Arpeggio', exact: true }).click();
 	const NOTE: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -11543,6 +11664,7 @@ test("Melody Maker: an arpeggio's Octaves aren't held back by Range (PR 97: Narr
 });
 
 test('a knob drag ends when the button turns out to be up, even if its release never reached the page', async ({ page }) => {
+	await openPart(page, 'Pedals');
 	await page.getByRole('button', { name: 'Lo-fi pedal' }).first().click();
 	const knob = page.locator('[data-midi-id="tape.wobble"]').first();
 	const box = (await knob.boundingBox())!;
@@ -11631,6 +11753,7 @@ test('Move: labelled caps whose rows line up with Step Fills\'; the Melody Maker
 		await page.setViewportSize({ width, height: 1000 });
 		if (width < 1200) await page.getByRole('tab', { name: 'Compose' }).click();
 		await expect(move).toHaveText(['↓ Oct', 'Oct ↑', '◂ Shift', 'Shift ▸', '⇄ Reverse']);
+		await openPart(page, 'Compose');
 		const t = await tops('.pt-section-move .pt-btn');
 		if (width === 1600) {
 			// Three rows, two by two and Reverse across, level with Step Fills' three rows
@@ -11741,6 +11864,7 @@ test('the Bass machine plays: live (muted from the rail), in the export at its p
 	expect(whens.length).toBeGreaterThan(0);
 	expect(Math.max(...whens) - Math.min(...whens)).toBeLessThan(0.01);
 	// The rail's LED mutes it
+	await openPart(page, 'Song');
 	await railRow(page, 'Bass').getByRole('switch', { name: 'Bass on' }).click();
 	await page.waitForTimeout(3200); // the held note dies away
 	const after = await page.evaluate(() => (window as any).__swingOver(800) as Promise<number>); // the drive's steady offset aside
@@ -11752,6 +11876,7 @@ test('the Bass machine: a project from before it opens with an empty Bass lane; 
 	await showKey(page, 'Bass').click();
 	await turnOnPads(page, [0, 5]);
 	// Pattern B: Bass empty; back to A: its two steps
+	await openPart(page, 'Song');
 	await page.getByRole('button', { name: 'Pattern B' }).click();
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(0);
 	await pads(page).nth(3).click();
@@ -11793,6 +11918,7 @@ test('the rail mixer: each machine has a meter that lights while it plays, and P
 	await importBassMix(page, 'Mixer');
 	await expect(page.locator('.mr-heads')).toContainText('Pedals');
 	const meter = (name: string) => railRow(page, name).getByRole('meter', { name: `${name} level meter` });
+	await openPart(page, 'Song');
 	await expect(meter('Bass')).toHaveAttribute('aria-valuenow', '0');
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	await expect.poll(async () => Number(await meter('Bass').getAttribute('aria-valuenow')), { timeout: 3000 }).toBeGreaterThan(2);
@@ -11856,6 +11982,7 @@ test('FX and Solo: caps on each rail row; saved, one undo step each, File → Ne
 	const fx = (name: string) => railRow(page, name).getByRole('switch', { name: `${name} FX` });
 	const solo = (name: string) => railRow(page, name).getByRole('switch', { name: `Solo ${name}` });
 	for (const name of ['Synth', 'Bass', 'Drums', 'Drift']) {
+		await openPart(page, 'Song');
 		await expect(fx(name)).toHaveAttribute('aria-checked', 'true');
 		await expect(solo(name)).toHaveAttribute('aria-checked', 'false');
 	}
@@ -11941,6 +12068,7 @@ test('FX off plays a machine dry, round every pedal; Solo leaves the others out,
 	});
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	expect(await page.evaluate(() => (window as any).__swingOver(1200) as Promise<number>)).toBeLessThan(0.01);
+	await openPart(page, 'Song');
 	await railRow(page, 'Drums').getByRole('switch', { name: 'Solo Drums' }).click();
 	expect(await page.evaluate(() => (window as any).__swingOver(1200) as Promise<number>)).toBeGreaterThan(0.05);
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
@@ -12000,6 +12128,7 @@ test('Pattern Tools and Generate edit the machine shown: Bass\'s steps, its note
 	const before = (await bass()).bass.lane;
 
 	// Shift later: Bass's lists move a step, its slide too; Rhythm's don't
+	await openPart(page, 'Compose');
 	await page.getByRole('button', { name: 'Shift later' }).click();
 	await page.waitForTimeout(SETTLED);
 	const after = await bass();
@@ -12047,6 +12176,7 @@ test('the Drums machine: four rows on the pads; steps, velocity by dragging, mut
 	await expect(page.getByRole('group', { name: 'Sound presets · Synth' })).toHaveCount(0);
 	await expect(page.getByRole('group', { name: 'Sound presets · Drums' })).toBeVisible();
 	// The Melody Maker has nothing to do here; Pattern Tools' octave arrows neither
+	await openPart(page, 'Compose');
 	await expect(page.getByText('The Melody Maker works on Synth and Bass')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Octave up' }).first()).toBeDisabled();
 	await page.waitForTimeout(SETTLED);
@@ -12057,6 +12187,7 @@ test('the Drums machine: four rows on the pads; steps, velocity by dragging, mut
 	await step('Snare', 5).click();
 	await expect(step('Kick', 1)).toHaveAttribute('aria-pressed', 'true');
 	// The rail's Drums row shows them, stacked (Kick on top)
+	await openPart(page, 'Song');
 	await expect(railRow(page, 'Drums').locator('.mr-stack').nth(0).locator('b').first()).toHaveAttribute('style', /background/);
 	await expect(railRow(page, 'Drums').locator('.mr-stack').nth(4).locator('b').nth(1)).toHaveAttribute('style', /background/);
 	// Rhythm's pads stayed off
@@ -12074,6 +12205,7 @@ test('the Drums machine: four rows on the pads; steps, velocity by dragging, mut
 
 	// Pick the Snare row: Step Fills work on it, Shift moves every row
 	await page.getByRole('button', { name: 'Pick Snare' }).click();
+	await openPart(page, 'Compose');
 	await expect(page.getByRole('heading', { name: 'Pattern Tools · Snare' })).toBeVisible();
 	await page.getByRole('button', { name: 'Every 4', exact: true }).click();
 	for (const i of [1, 5, 9, 13]) await expect(step('Snare', i)).toHaveAttribute('aria-pressed', 'true');
@@ -12091,7 +12223,9 @@ test('the Drums machine: four rows on the pads; steps, velocity by dragging, mut
 
 	// A slot's LED mutes it; the rail's mutes the machine
 	await page.getByRole('group', { name: 'Hat steps' }).getByRole('switch', { name: 'Hat on' }).click();
+	await openPart(page, 'Song');
 	await railRow(page, 'Drums').getByRole('switch', { name: 'Drums on' }).click();
+	await openPart(page, 'Sound');
 	await page.getByRole('slider', { name: 'Hat tune' }).focus();
 	await page.keyboard.press('ArrowUp');
 	await page.keyboard.press('ArrowUp');
@@ -12106,6 +12240,7 @@ test('the Drums machine: four rows on the pads; steps, velocity by dragging, mut
 	expect(data.patterns.slots[0].tracks.find((t: any) => t.machine === 'drums').rows[1].steps[4]).toBe(true);
 
 	// Pattern B has its own (empty) rows; back to A brings them back
+	await openPart(page, 'Song');
 	await page.getByRole('button', { name: 'Pattern B' }).click();
 	await expect(step('Kick', 1)).toHaveAttribute('aria-pressed', 'false');
 	await page.getByRole('button', { name: 'Pattern A' }).click();
@@ -12146,6 +12281,7 @@ test('the Drums machine plays: the kit at its steps in the export, its stem and 
 	await showKey(page, 'Drums').click();
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	expect(await page.evaluate(() => (window as any).__peakOver(1100) as Promise<number>)).toBeGreaterThan(0.05);
+	await openPart(page, 'Song');
 	await railRow(page, 'Drums').getByRole('switch', { name: 'Drums on' }).click();
 	await page.waitForTimeout(500);
 	expect(await page.evaluate(() => (window as any).__swingOver(800) as Promise<number>)).toBeLessThan(0.002);
@@ -12154,6 +12290,7 @@ test('the Drums machine plays: the kit at its steps in the export, its stem and 
 
 	// Stopped, a click on a slot's picture plays its hit, and one of the shelf's sounds too
 	await page.waitForTimeout(500);
+	await openPart(page, 'Sound');
 	await page.getByRole('button', { name: 'Hear slot 1: Kick' }).click();
 	expect(await page.evaluate(() => (window as any).__peakOver(300) as Promise<number>)).toBeGreaterThan(0.05);
 	await page.waitForTimeout(500);
@@ -12245,12 +12382,14 @@ test("item 34: a Drums step's variations: the brushes along a row, its pop-up (�
 	await expect(cell('Kick', 1).locator('.dm-bars i')).toHaveCount(4);
 
 	// Another pattern slot: its own rows, without them; back to A, they're there
+	await openPart(page, 'Song');
 	await page.getByRole('button', { name: 'Pattern B' }).click();
 	await expect(page.locator('.drum-pads .dm-x, .drum-pads .dm-ghost')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Pattern A' }).click();
 	await expect(cell('Hat', 5).locator('.dm-x')).toHaveText('×3');
 
 	// Shift moves a step's variations with it
+	await openPart(page, 'Compose');
 	await page.getByRole('button', { name: 'Shift later' }).click();
 	await expect(cell('Hat', 6).locator('.dm-x')).toHaveText('×3');
 	await expect(cell('Kick', 2).locator('.dm-bars i')).toHaveCount(4);
@@ -12732,6 +12871,7 @@ test('the Drift machine: six plates in the key, a chord a bar (4 or 8), named on
 	await expect(bars).toHaveCount(4);
 	await expect(page.getByRole('group', { name: 'Repeats brush' })).toHaveCount(0);
 	// Pattern Tools work on the step machines; the Melody Maker's key stays live (it moves the plates)
+	await openPart(page, 'Compose');
 	await expect(page.getByText('Pattern Tools work on the Synth, Bass and Drums')).toBeVisible();
 	await page.waitForTimeout(SETTLED);
 
@@ -12745,6 +12885,7 @@ test('the Drift machine: six plates in the key, a chord a bar (4 or 8), named on
 	await expect(plate('G')).toHaveAttribute('aria-pressed', 'true');
 	await expect(bars.nth(0)).toHaveAccessibleName('Bar 1: Am');
 	await expect(bars.nth(1)).toHaveAccessibleName('Bar 2: C');
+	await openPart(page, 'Song');
 	await expect(railRow(page, 'Drift').locator('.mr-bar')).toHaveText(['Am', 'C', '·', '·']);
 	await page.waitForTimeout(SETTLED);
 	// Bar 2 a 7th chord; then undo takes it back (one step)
@@ -12759,6 +12900,7 @@ test('the Drift machine: six plates in the key, a chord a bar (4 or 8), named on
 	await expect(bars).toHaveCount(8);
 	await expect(railRow(page, 'Drift').locator('.mr-bar')).toHaveCount(8);
 	// The X/Y pad's knobs, and the swarm's
+	await openPart(page, 'Sound');
 	await page.getByRole('slider', { name: 'Drift spread' }).focus();
 	await page.keyboard.press('End');
 	await page.getByRole('slider', { name: 'Attack' }).focus();
@@ -12766,6 +12908,7 @@ test('the Drift machine: six plates in the key, a chord a bar (4 or 8), named on
 	await page.waitForTimeout(SETTLED);
 
 	// A pattern slot doesn't change Drift (its chords are the project's)
+	await openPart(page, 'Song');
 	await page.getByRole('button', { name: 'Pattern B' }).click();
 	await expect(bars.nth(0)).toHaveAccessibleName('Bar 1: Am');
 	await page.getByRole('button', { name: 'Pattern A' }).click();
@@ -12778,6 +12921,7 @@ test('the Drift machine: six plates in the key, a chord a bar (4 or 8), named on
 
 	// A new key moves the plates: C minor's chord is C Eb G Bb D F (flats: a letter each), bar 1
 	// holds C Eb G now
+	await openPart(page, 'Compose');
 	await page.locator('.ds-compose .mm-kb').getByRole('radio', { name: 'C', exact: true }).click();
 	await expect(plates.locator('.dr-plate-name')).toHaveText(['CC3', 'EbEb3', 'GG3', 'BbBb3', 'DD4', 'FF4']);
 	await expect(bars.nth(0)).toHaveAccessibleName('Bar 1: Cm');
@@ -12946,7 +13090,9 @@ test('Drift sounds and Progressions: the headers\' steppers while Drift is shown
 	await expect(shown(progs)).toHaveText('Rise');
 	await expect(bars).toHaveCount(4);
 	for (const [i, name] of ['Am', 'C', 'Em', 'G'].entries()) await expect(bars.nth(i)).toHaveAccessibleName(`Bar ${i + 1}: ${name}`);
+	await openPart(page, 'Song');
 	await expect(railRow(page, 'Drift').locator('.mr-bar')).toHaveText(['Am', 'C', 'Em', 'G']);
+	await openPart(page, 'Sound');
 	await expect(page.getByRole('slider', { name: 'Voices' })).toHaveAttribute('aria-valuenow', '5');
 	await page.waitForTimeout(SETTLED);
 	// Eight bars
@@ -13053,10 +13199,14 @@ test('item 41: Drift\'s six sounds use its newer features (Motion, Pulse, Octave
 	await choose('Pump');
 	await checked(pulse(/^Pulse: Duck/));
 	await checked(radio('Drift octave', 'Octave as the plates'));
+	await openPart(page, 'Song');
 	await slotButton(page, 'B').click();
+	await openPart(page, 'Sound');
 	await checked(pulse(/^Pulse: Duck/));
+	await openPart(page, 'Song');
 	await slotButton(page, 'A').click();
 	// Trance: sixteenths, open
+	await openPart(page, 'Sound');
 	await choose('Trance');
 	await checked(pulse(/a gate every step,/));
 	await checked(radio('Drift voicing', 'Open'));
@@ -13372,7 +13522,9 @@ test('Pulse per pattern (item 40): the keys and Depth edit the pattern showing, 
 	await key(gate).click();
 	await page.waitForTimeout(SETTLED);
 	// B, never used: Off, the Depth where it was; Duck at 65 % there
+	await openPart(page, 'Song');
 	await slotButton(page, 'B').click();
+	await openPart(page, 'Sound');
 	await expect(pulse.locator('.df-ptitle')).toHaveText('Pulse · B');
 	await expect(key(off)).toHaveAttribute('aria-checked', 'true');
 	await expect(depth).toHaveAttribute('aria-valuetext', '70%');
@@ -13381,13 +13533,17 @@ test('Pulse per pattern (item 40): the keys and Depth edit the pattern showing, 
 	for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowDown');
 	await page.waitForTimeout(SETTLED);
 	// Back to A: its gate at 70 %
+	await openPart(page, 'Song');
 	await slotButton(page, 'A').click();
+	await openPart(page, 'Sound');
 	await expect(key(gate)).toHaveAttribute('aria-checked', 'true');
 	await expect(depth).toHaveAttribute('aria-valuetext', '70%');
 	// Copy A to C: C gates too
 	await page.waitForTimeout(SETTLED);
+	await openPart(page, 'Song');
 	await page.locator('.mr-copy').click();
 	await slotButton(page, 'C').click();
+	await openPart(page, 'Sound');
 	await expect(pulse.locator('.df-ptitle')).toHaveText('Pulse · C');
 	await expect(key(gate)).toHaveAttribute('aria-checked', 'true');
 	await page.waitForTimeout(SETTLED);
@@ -13405,15 +13561,21 @@ test('Pulse per pattern (item 40): the keys and Depth edit the pattern showing, 
 	expect(await pulses()).toEqual({ sound: ['1/4', 0.7], slots: [['1/4', 0.7], ['duck', 0.65], ['1/4', 0.7], null, null, null] });
 	// One undo step takes the copy back (A showing, C never used)
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await openPart(page, 'Song');
 	await expect(slotButton(page, 'A')).toHaveAttribute('aria-pressed', 'true');
 	await slotButton(page, 'C').click();
+	await openPart(page, 'Sound');
 	await expect(key(off)).toHaveAttribute('aria-checked', 'true');
 	// A Drift sound sets every pattern's: Tide (no Pulse) turns B's Duck off too
+	await openPart(page, 'Song');
 	await slotButton(page, 'A').click();
 	await page.waitForTimeout(SETTLED);
+	await openPart(page, 'Sound');
 	await pick(page.getByRole('group', { name: 'Sound presets · Drift' }), 'Tide');
 	await expect(key(off)).toHaveAttribute('aria-checked', 'true');
+	await openPart(page, 'Song');
 	await slotButton(page, 'B').click();
+	await openPart(page, 'Sound');
 	await expect(key(off)).toHaveAttribute('aria-checked', 'true');
 	await page.waitForTimeout(SETTLED);
 	expect((await pulses()).slots.map((p: any) => p?.[0] ?? null)).toEqual(['off', 'off', 'off', null, null, null]);
@@ -13453,6 +13615,7 @@ test('Pulse per pattern (item 40) in the chain: each bar its pattern\'s, in the 
 		for (let i = 0; i < 30; i++) levels.push(await page.evaluate(() => (window as any).__swingOver(40) as Promise<number>));
 		return levels;
 	};
+	await openPart(page, 'Song');
 	const b = await listen('B');
 	const a = await listen('A');
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
@@ -13881,6 +14044,7 @@ test('Chop (item 65): the rail\'s row under the machines, picking none; its togg
 	const row = page.getByRole('group', { name: 'Chop' });
 	const toggle = row.getByRole('switch', { name: 'Chop' });
 	// Under Drift's row, over the patterns; its screen where the machines' steps are
+	await openPart(page, 'Song');
 	const box = (await row.boundingBox())!;
 	const drift = (await page.locator('.mr-row[data-machine="drift"]').boundingBox())!;
 	const patterns = (await page.getByRole('group', { name: 'Patterns' }).boundingBox())!;
@@ -14070,6 +14234,7 @@ test('Chop live (item 65): 1/16 on a held chord shuts half of every 16th while p
 	await page.waitForTimeout(1500);
 	expect(await quiet()).toBeGreaterThan(0.2);
 	// Off while playing: the chord holds
+	await openPart(page, 'Song');
 	await page.getByRole('group', { name: 'Chop' }).getByRole('switch', { name: 'Chop' }).click();
 	await page.waitForTimeout(300);
 	const held = await quiet();
@@ -14083,6 +14248,7 @@ test('Chop live (item 65): 1/16 on a held chord shuts half of every 16th while p
 
 test('item 68: MASTER in the Effects card\'s header (counted), off to begin with: saved, one undo step; a sound preset leaves it; File → New and a project from before it have it off', async ({ page }) => {
 	const sw = page.getByRole('switch', { name: 'Master', exact: true });
+	await openPart(page, 'Pedals');
 	await expect(page.locator('#effects-panel .pt-subheader').getByRole('switch', { name: 'Master', exact: true })).toBeVisible();
 	await expect(sw).toHaveAttribute('aria-checked', 'false');
 	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.master;
@@ -14100,7 +14266,9 @@ test('item 68: MASTER in the Effects card\'s header (counted), off to begin with
 	await page.getByRole('button', { name: 'Redo', exact: true }).click();
 	await expect(sw).toHaveAttribute('aria-checked', 'true');
 	// It's the song's, not the pedals': a Synth sound preset (which sets the pedals) leaves it on
+	await openPart(page, 'Sound');
 	await pick(soundsBox(page), 'Pizz');
+	await openPart(page, 'Pedals');
 	await expect(sw).toHaveAttribute('aria-checked', 'true');
 	// File → New: off
 	await chooseFromFileMenu(page, 'New');
@@ -14124,6 +14292,7 @@ test('item 68: MASTER makes a quiet song about twice as loud, exported and live,
 	const sw = page.getByRole('switch', { name: 'Master', exact: true });
 	const mix = async () => wavWindow(await exportWav(page), 0, 2);
 	const off = await mix();
+	await openPart(page, 'Pedals');
 	await sw.click();
 	await expect(sw).toHaveAttribute('aria-checked', 'true');
 	const on = await mix();
@@ -14237,6 +14406,7 @@ test("item 75: Every on a Synth and a Bass pad: its ⋮ menu's row (the screen n
 	expect((await project()).bass.lane.every[12]).toBe('4/4');
 
 	// Kept by its pattern: B has none, back to A has them
+	await openPart(page, 'Song');
 	await slotButton(page, 'B').click();
 	await expect(pads(page).nth(12).locator('.ev-dots')).toHaveCount(0);
 	await slotButton(page, 'A').click();
@@ -14310,6 +14480,7 @@ test('item 75: Chop in the song: a third row on each chain cell marks it (counte
 		d.patterns.chainOn = true;
 	});
 	// A third row under ×N, on the filled cells only; dim while Chop is off
+	await openPart(page, 'Song');
 	await expect(mark(1)).toBeVisible();
 	await expect(mark(4)).toBeHidden();
 	const rep = (await chainRep(page, 1).boundingBox())!, row = (await mark(1).boundingBox())!;
@@ -14443,6 +14614,7 @@ test('item 75: Chop in the song, exported and live: At change stops the last bar
 	};
 	expect(await live()).toEqual([2, 3]);
 	// B marked: its change alone
+	await openPart(page, 'Song');
 	await chainLink(page, 3).getByRole('button', { name: 'Cell 3: Chop', exact: true }).click();
 	expect(await live()).toEqual([3]);
 });
@@ -14463,6 +14635,7 @@ test('item 79: the crash marks beside Chop\'s on the chain\'s cells: counted, sa
 		d.patterns.chainOn = true;
 	});
 	// Beside Chop's mark, in its row; on the filled cells only
+	await openPart(page, 'Song');
 	await expect(crash(1)).toBeVisible();
 	await expect(crash(3)).toBeHidden();
 	const c = (await crash(1).boundingBox())!, m = (await chop(1).boundingBox())!;
@@ -15465,9 +15638,12 @@ test('item 73: JUST B on the Effects card (counted): B\'s own pedals and mix, a 
 	const marks = page.locator('.mr-own-mark');
 	const tag = page.locator('.mr-own-tag');
 	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	await openPart(page, 'Pedals');
 	await expect(just('A')).toHaveAttribute('aria-checked', 'false');
 	await page.waitForTimeout(SETTLED); // the opened project becomes the starting point
+	await openPart(page, 'Song');
 	await page.getByRole('button', { name: 'Pattern B' }).click();
+	await openPart(page, 'Pedals');
 	await expect(just('B')).toHaveAttribute('aria-checked', 'false');
 	await expect(marks).toHaveCount(0);
 	await page.waitForTimeout(SETTLED); // B showing, a step of its own
@@ -15493,14 +15669,18 @@ test('item 73: JUST B on the Effects card (counted): B\'s own pedals and mix, a 
 	expect(d.fx.reverb.enabled).toBe(false); // the song's
 	expect(d.patterns.own.filter(Boolean)).toHaveLength(1);
 	// A plays the song's: no reverb, no tag, JUST A off; B its own again
+	await openPart(page, 'Song');
 	await page.getByRole('button', { name: 'Pattern A' }).click();
 	await expect(reverb).toHaveAttribute('aria-pressed', 'false');
+	await openPart(page, 'Pedals');
 	await expect(just('A')).toHaveAttribute('aria-checked', 'false');
 	await expect(tag).toHaveCount(0);
 	await expect(marks).toHaveCount(1);
+	await openPart(page, 'Song');
 	await page.getByRole('button', { name: 'Pattern B' }).click();
 	await expect(reverb).toHaveAttribute('aria-pressed', 'true');
 	// Off: the song's again, kept nowhere
+	await openPart(page, 'Pedals');
 	await just('B').click();
 	await expect(reverb).toHaveAttribute('aria-pressed', 'false');
 	await expect(marks).toHaveCount(0);
@@ -15508,6 +15688,7 @@ test('item 73: JUST B on the Effects card (counted): B\'s own pedals and mix, a 
 	d = await saved();
 	expect(d.patterns.own).toBeUndefined();
 	// A project from before the feature has none; one saved with it keeps it (A showing)
+	await openPart(page, 'Song');
 	await page.getByRole('button', { name: 'Pattern A' }).click();
 	await importChanged(page, 'With own', (x) => { x.patterns.own = [null, null, { pedals: { reverb: { enabled: true, mix: 0.4 } } }]; });
 	await expect(marks).toHaveCount(1);
@@ -15515,6 +15696,7 @@ test('item 73: JUST B on the Effects card (counted): B\'s own pedals and mix, a 
 	await expect(marks).toHaveCount(0);
 	// File → New: none
 	await importChanged(page, 'With own again', (x) => { x.patterns.own = [{ mix: { drums: { level: 0.3 } } }]; });
+	await openPart(page, 'Pedals');
 	await expect(just('A')).toHaveAttribute('aria-checked', 'true');
 	await chooseFromFileMenu(page, 'New');
 	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
@@ -15531,7 +15713,9 @@ test('item 73: a Synth sound picked for the song stays named while a pattern wit
 	await pick(box, name);
 	await expect(shown(box)).toHaveText(name);
 	await page.waitForTimeout(SETTLED);
+	await openPart(page, 'Song');
 	await page.getByRole('button', { name: 'Pattern B' }).click();
+	await openPart(page, 'Pedals');
 	await page.locator('#effects-panel .pt-subheader').getByRole('switch', { name: 'Just pattern B', exact: true }).click();
 	await expect(page.locator('.mr-own-tag')).toHaveText('B only');
 	// B's own reverb flipped, and settled into the project's copy (what the name is matched with)
@@ -15540,12 +15724,17 @@ test('item 73: a Synth sound picked for the song stays named while a pattern wit
 	await reverb.click();
 	await expect(reverb).not.toHaveAttribute('aria-pressed', was!);
 	await page.waitForTimeout(SETTLED);
+	await openPart(page, 'Sound');
 	await expect(shown(box)).toHaveText(name);
+	await openPart(page, 'Song');
 	await page.getByRole('button', { name: 'Pattern A' }).click();
 	await page.waitForTimeout(SETTLED);
+	await openPart(page, 'Sound');
 	await expect(shown(box)).toHaveText(name);
 	// The song's pedals turned: no longer the preset
+	await openPart(page, 'Pedals');
 	await page.locator('.fx .delay-pedal .footswitch').click();
+	await openPart(page, 'Sound');
 	await expect(shown(box)).toHaveText('—');
 });
 
@@ -15568,6 +15757,7 @@ test('item 73: the Simple view\'s Just A key under the lo-fi deck, in A\'s colou
 	// The Full view's switch says the same (the Effects card in sight from 1200 px)
 	await toFullView(page);
 	await page.setViewportSize({ width: 1600, height: 900 });
+	await openPart(page, 'Pedals');
 	await expect(page.getByRole('switch', { name: 'Just pattern A', exact: true })).toHaveAttribute('aria-checked', 'true');
 });
 
@@ -15668,6 +15858,7 @@ const loopsStarted = (page: Page) => page.evaluate(() => (window as any).__loops
 
 test('item 82: a key for each ambient sound, on or off for the pattern showing (counted), and one Level; saved, undone, copied with the pattern; none in a project from before, nor after File → New', async ({ page }) => {
 	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	await openPart(page, 'Song');
 	for (const n of AMBIENT) await expect(ambientKey(page, n, 'A')).toHaveAttribute('aria-pressed', 'false');
 	// Between Chop's row and the pattern keys
 	const y = async (q: string) => (await page.locator(q).boundingBox())!.y;
@@ -15750,6 +15941,7 @@ test('item 82: live, a pattern\'s sound comes in at its bar line and goes out at
 	expect(heard.ahead).toBeGreaterThan(0.01); // laid ahead, at the bar line
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 	// Switched on while playing, at once: A alone, over and over
+	await openPart(page, 'Song');
 	await page.getByRole('switch', { name: 'Chain', exact: true }).click();
 	await slotButton(page, 'A').click();
 	await page.getByRole('button', { name: 'Play', exact: true }).click();

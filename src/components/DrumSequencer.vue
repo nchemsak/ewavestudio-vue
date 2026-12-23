@@ -4605,11 +4605,11 @@ function playsAt(step: number, id: MachineId): boolean {
 const cableState = computed<PatchState>(() => ({
 	machines: MACHINE_IDS.map((id) => ({ id, name: MACHINE_NAMES[id], fx: machineMix.fx[id], muted: machineIsMuted(id) })),
 	chosen: machine.value, slot: showingName.value,
-	lfo: lfoTarget.value, lfoOn: lfoEnabled.value, fm: fmEnabled.value, unison: unisonEnabled.value, noise: noiseEnabled.value,
+	lfo: lfoTarget.value, lfoOn: lfoEnabled.value, pulseInUse: pulseInUse.value, fmInUse: fmInUse.value, fm: fmEnabled.value, unison: unisonEnabled.value, noise: noiseEnabled.value,
 	bassWave: bass.wave.value, pulse: drift.pulseMode,
 	drums: drums.slots.map((x, k) => ({ name: drumNames.value[k], hue: drumHues.value[k], muted: x.muted, snap: x.snap })),
 	pedals: { drive: driveEnabled.value, delay: delayEnabled.value, reverb: reverbEnabled.value, tape: tapeEnabled.value },
-	chain: chainOn.value, chop: chop.enabled, master: masterEnabled.value, ambience: ambientNow.value,
+	chain: chainOn.value, chainUsable: chainUsable.value, chop: chop.enabled, master: masterEnabled.value, ambience: ambientNow.value,
 	mode: melodyUi.mode, wide: melodyUi.rangePreset === 'wide', key: (queuedKey.value as KeyRoot | null) ?? melodyUi.keyRoot, keyWaits: !!queuedKey.value,
 }));
 function patch(act: Act) {
@@ -5288,7 +5288,7 @@ useAudioRest(audioCtx, {
 
 	.sound-row-2 {
 		grid-area: two;
-		grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.2fr) minmax(0, 1.6fr);
+		grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.24fr) minmax(0, 1.56fr);
 	}
 
 	.sound-row-3 {
@@ -5298,7 +5298,37 @@ useAudioRest(audioCtx, {
 
 	.sound-row-3>.sound-stack {
 		display: grid;
-		grid-template-columns: minmax(0, .82fr) minmax(0, 1fr);
+		grid-template-columns: minmax(0, .78fr) minmax(0, 1fr);
+	}
+
+	/* The waves, FM and Unison share half the page: closer together and smaller letters, so no name
+	   runs over its cap; the tiles a little taller, in the card's taller room */
+	.ds-grid .module.generators :deep(.pt-card) {
+		padding-inline: 10px;
+	}
+
+	.ds-grid .wave-row {
+		grid-template-columns: repeat(4, minmax(0, 1fr)) 50px;
+		gap: 7px;
+	}
+
+	.ds-grid .wave-row :deep(.wave-btn) {
+		padding: 9px 1px 8px;
+	}
+
+	.ds-grid .wave-row :deep(.wave-svg) {
+		width: 46px;
+		height: 46px;
+	}
+
+	.ds-grid .wave-row :deep(.wave-label) {
+		gap: 3px;
+		font-size: 9px;
+		letter-spacing: .04em;
+	}
+
+	.ds-grid .sound-row-1 :deep(.sp-key) {
+		letter-spacing: .02em;
 	}
 
 	/* Pedals: larger, in one row with the lo-fi deck */
@@ -5322,6 +5352,38 @@ useAudioRest(audioCtx, {
 		column-gap: 18px;
 	}
 
+}
+
+/* A small laptop: the page is narrower than its widest (1302 px), Sound's cards with it */
+@media (min-width: 1200px) and (max-width: 1333px) {
+	/* (Detune and Spread are named by their knobs) */
+	.ds-grid :deep(.uni-unit .sp-hint) {
+		display: none;
+	}
+
+	.ds-grid .module.mod :deep(.lfo-row) {
+		gap: 7px;
+	}
+
+	.ds-grid .module.mod :deep(.lk-key) {
+		width: 46px;
+	}
+}
+
+@media (min-width: 1200px) and (max-width: 1279px) {
+	.ds-grid .wave-row :deep(.wave-label) {
+		gap: 2px;
+		letter-spacing: 0;
+	}
+
+	.ds-grid .sound-row-1 :deep(.sp-key) {
+		font-size: 8px;
+		letter-spacing: 0;
+	}
+
+	.ds-grid .module.mod :deep(.lv-lab) {
+		letter-spacing: .03em;
+	}
 }
 
 /* THE TURN START: the open part's front turns away as its back comes round, or all four's

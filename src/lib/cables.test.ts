@@ -11,9 +11,9 @@ const names: Record<MachineId, string> = { rhythm: 'Synth', bass: 'Bass', drums:
 function state(over: Partial<PatchState> = {}): PatchState {
 	return {
 		machines: MACHINE_IDS.map((id) => ({ id, name: names[id], fx: true, muted: false })),
-		chosen: 'rhythm', slot: 'A', lfo: 'filter', lfoOn: true, fm: false, unison: false, noise: false, bassWave: 'saw',
+		chosen: 'rhythm', slot: 'A', lfo: 'filter', lfoOn: true, pulseInUse: true, fmInUse: false, fm: false, unison: false, noise: false, bassWave: 'saw',
 		drums: ['Kick', 'Snare', 'Tom', 'Hat'].map((name, k) => ({ name, hue: k * 90, muted: false, snap: false })),
-		pulse: 'off', pedals: { drive: false, delay: false, reverb: true, tape: false }, chain: false, chop: false, master: false,
+		pulse: 'off', pedals: { drive: false, delay: false, reverb: true, tape: false }, chain: false, chainUsable: true, chop: false, master: false,
 		ambience: [], mode: 'random', wide: false, key: 'A', keyWaits: false, ...over,
 	};
 }
@@ -115,6 +115,23 @@ describe('the cables that are switches', () => {
 		expect(cable(allBacks(state({ chosen: 'bass' })), 'tunes')).toMatchObject({ to: 'tunes-bass', out: false });
 		expect(cable(allBacks(state({ chosen: 'drums' })), 'tunes').out).toBe(true);
 		expect(cable(allBacks(state({ chosen: 'drift' })), 'tunes').out).toBe(true);
+	});
+
+	it('a socket that would do nothing now says what\'s missing, as the front\'s switch does', () => {
+		const at = (b: Back, id: string) => jacks(b).find((j) => j.id === id)!;
+		for (const back of [allBacks, (s: PatchState) => partBack('song', s)]) {
+			expect(at(back(state({ chainUsable: false })), 'chain')).toMatchObject({ why: 'Chain (fill a cell first)' });
+			expect(at(back(state({ chainUsable: false })), 'chain').act).toBeUndefined(); // (greyed out on the front)
+			expect(at(back(state()), 'chain')).toMatchObject({ act: ['chain'] });
+			expect(at(back(state()), 'chain').why).toBeUndefined();
+		}
+		for (const back of [allBacks, (s: PatchState) => partBack('sound', s)]) {
+			// The LFO on Pulse with no pad playing Pulse, or on FM with FM off: dimmed, but it can be plugged in
+			const idle = back(state({ pulseInUse: false, fmInUse: false })), used = back(state({ pulseInUse: true, fmInUse: true }));
+			expect(['pitch', 'filter', 'pwm', 'amp', 'fm'].filter((t) => at(idle, `lfo-${t}`).why)).toEqual(['pwm', 'fm']);
+			expect(at(idle, 'lfo-pwm').act).toEqual(['lfo', 'pwm']);
+			expect(jacks(used).filter((j) => j.why)).toEqual([]);
+		}
 	});
 
 	it('each part\'s cables have names of their own, so one back\'s never fly over to another\'s', () => {

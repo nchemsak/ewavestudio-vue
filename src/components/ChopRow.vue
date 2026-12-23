@@ -23,7 +23,7 @@
                 :aria-label="`${k === 'cut' ? 'Cut' : 'Fill'}: ${words(k, chop[k])}`" aria-haspopup="listbox"
                 :aria-expanded="open === k ? 'true' : 'false'" :title="tips(k, chop[k])" @click="toggle(k)"
                 @keydown="onWinKey(k, $event)">{{ words(k, chop[k]) }}</button>
-            <div v-if="open === k" :ref="(el) => { listEl = el as HTMLElement | null; }" class="cr-list" role="listbox"
+            <div v-if="open === k" :ref="(el) => { listEl = el as HTMLElement | null; }" class="cr-list" :class="{ up }" role="listbox"
                 :aria-label="k === 'cut' ? 'Cut' : 'Fill'" @keydown="onListKey">
                 <button v-for="v in (k === 'cut' ? CHOP_CUTS : CHOP_FILLS)" :key="v" type="button" role="option" class="cr-item"
                     :class="{ on: v === chop[k] }" :aria-selected="v === chop[k] ? 'true' : 'false'"
@@ -96,15 +96,20 @@ const atChange = computed(() => props.chop.every === 'change');
 const everyN = computed(() => (typeof props.chop.every === 'number' ? props.chop.every : 1));
 const everyWords = computed(() => (atChange.value ? 'at each change' : `every ${barsWord(everyN.value)}`));
 
-// The lists: a click elsewhere or Esc closes one; ↑ ↓ move through it; ← → on a window step it
+// The lists: a click elsewhere or Esc closes one; ↑ ↓ move through it; ← → on a window step it.
+// One opens upwards where the window ends too soon (item 83: the rail is under the pads)
 const open = ref<Kind | null>(null);
+const up = ref(false);
 const root = ref<HTMLElement | null>(null);
 const winEls: Record<Kind, HTMLButtonElement | null> = { cut: null, fill: null };
 let listEl: HTMLElement | null = null;
 function toggle(k: Kind) {
     if (open.value === k) { close(); return; }
     open.value = k;
+    up.value = false;
     nextTick(() => {
+        const list = listEl?.getBoundingClientRect(), key = winEls[k]?.getBoundingClientRect();
+        up.value = !!list && !!key && list.bottom > window.innerHeight - 8 && key.top > list.height + 12;
         const items = [...(listEl?.querySelectorAll<HTMLElement>('.cr-item') ?? [])];
         (items.find((b) => b.classList.contains('on')) ?? items[0])?.focus({ preventScroll: true });
     });
@@ -333,6 +338,11 @@ const summary = computed(() => {
     border-radius: 8px;
     background: var(--lcd-bg);
     box-shadow: 0 0 0 1px hsl(var(--pt-accent) 80% 65% / 0.6), 0 10px 24px rgb(0 0 0 / 0.6);
+}
+
+.cr-list.up {
+    top: auto;
+    bottom: calc(100% + 4px);
 }
 
 /* Fill's list opens leftwards, so it stays in the rail */
