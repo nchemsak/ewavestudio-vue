@@ -197,8 +197,23 @@ const pads = (page: Page) => page.locator('.pad-row .padTEST');
 const envelopeCard = (page: Page) => page.locator('.ds-sound section[aria-label="Envelope"]');
 const hitCanvas = (page: Page) => envelopeCard(page).locator('canvas.env-hit');
 const hitCaption = (page: Page) => envelopeCard(page).locator('.visually-hidden');
-// The machine rail (PR 108), where the big screen was
+// The machine rail (PR 108), where the big screen was; from 1200 px it's the Song part (item 83)
 const rail = (page: Page) => page.locator('.machine-rail');
+// From 1200 px one part of the Full view is open at a time under the pads, by its box (item 83), and
+// a test opens the one it works on, as anyone would. In a narrower window they're the tabs, and the
+// rail is always in sight
+type Part = 'Song' | 'Compose' | 'Sound' | 'Pedals';
+async function openPart(page: Page, part: Part) {
+	const wide = page.viewportSize()!.width >= 1200;
+	if (!wide && part === 'Song') return;
+	const tab = wide ? page.getByRole('tablist', { name: 'Parts' }).getByRole('tab', { name: part })
+		: page.getByRole('tab', { name: part === 'Pedals' ? 'Effects' : part, exact: true });
+	// (a click on the box that's open already turns its part round)
+	if (await tab.getAttribute('aria-selected') !== 'true') await tab.click();
+	await expect(tab).toHaveAttribute('aria-selected', 'true');
+}
+// An instrument's key: beside the pads from 1200 px (item 83), its name in the rail in a narrower window
+const showKey = (page: Page, name: string) => page.getByRole('button', { name: `Show ${name}`, exact: true }).first();
 // Each machine's presets (item 50; two boxes of buttons in the transport card until then): a
 // stepper in the header of the section they change, Sound's or the Step Sequencer's (◂ name ▸,
 // the name opening the list), its dice beside it
@@ -510,7 +525,7 @@ test('item 59: the Synth\'s Sounds dice sometimes gives the pads a mix of waves,
 // 5: Drift's Particle knob over Fine | Drops (item 52 put it among the knobs beside the screen,
 // the grains under the screen's left end)
 test('item 59: Drift\'s Particle knob is right over Fine | Drops, at every width', async ({ page }) => {
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	for (const width of [1600, 1280, 1024, 820]) {
 		await page.setViewportSize({ width, height: 1000 });
 		const knob = (await page.locator('.df-swarm .sp-mini').filter({ hasText: 'Particle' }).boundingBox())!;
@@ -531,7 +546,7 @@ test('item 59: Drift\'s plates follow the bar playing; a bar picked holds them; 
 	await tempo.focus();
 	await page.keyboard.press('End'); // 300 BPM: a bar is 0.8 s
 	await tempo.blur();
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	const bars = page.getByRole('radiogroup', { name: 'Bar the plates edit' }).getByRole('radio');
 	await expect(bars).toHaveCount(4);
 	const picked = () => bars.evaluateAll((els) => els.findIndex((e) => e.classList.contains('picked')));
@@ -1285,7 +1300,7 @@ test('PR 125: the note badge names the written notes, steady with FM and unison 
 	expect(seen.size).toBeGreaterThan(1);
 	await expect(badge).not.toContainText('¢');
 	// Drift shown: the chord playing
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	await pick(page.getByRole('group', { name: 'Pattern presets · Drift', exact: true }), 'Rise');
 	await expect(badge).toHaveText(/^(Am|C|Em|G)$/, { timeout: 5000 });
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
@@ -3023,7 +3038,7 @@ test('a steady right side: switching machines moves nothing', async ({ page }) =
 		return { fx: [b.top + window.scrollY, b.left + window.scrollX, b.width, b.height].map(Math.round).join(), others: seen('.bs-card, .ds-slots, .ds-shelf, .df-card, .keep-drum, .module.generators') };
 	});
 	const show = async (name: string) => {
-		await page.getByRole('button', { name: `Show ${name}` }).click();
+		await showKey(page, name).click();
 		await expect(page.locator('.step-card .ds-head b')).toHaveText(name);
 	};
 	for (const width of [1600, 1280, 1024, 820]) {
@@ -3199,13 +3214,13 @@ test('every control can be clicked, none drawn over by another, at every width, 
 	for (const [width, tabs] of [[1600, ['']], [1280, ['']], [1024, ['Sound', 'Effects', 'Compose']], [390, ['Sound', 'Effects', 'Compose']]] as const) {
 		await page.setViewportSize({ width, height: 900 });
 		for (const machine of ['Synth', 'Bass', 'Drums', 'Drift']) {
-			await page.getByRole('button', { name: `Show ${machine}`, exact: true }).click();
+			await showKey(page, machine).click();
 			for (const tab of tabs) {
 				if (tab) await page.getByRole('tab', { name: tab, exact: true }).click();
 				expect(await covered(), `${width} px, ${machine}${tab ? `, ${tab} tab` : ''}`).toEqual([]);
 			}
 		}
-		await page.getByRole('button', { name: 'Show Synth', exact: true }).click();
+		await showKey(page, 'Synth').click();
 	}
 
 	// The Noise switch turns noise on and off with a real click (its card shows the static)
@@ -4800,7 +4815,7 @@ test('item 50: the presets in their sections\' headers, on one line; the display
 		await page.setViewportSize({ width, height: 900 });
 		const at = `${width} px`;
 		for (const machine of machines) {
-			await page.getByRole('button', { name: `Show ${machine}`, exact: true }).click();
+			await showKey(page, machine).click();
 			const sound = page.getByRole('group', { name: `Sound presets · ${machine}`, exact: true });
 			const pattern = page.getByRole('group', { name: `Pattern presets · ${machine}`, exact: true });
 			// Each in the header of the section it changes, with its dice
@@ -4836,12 +4851,12 @@ test('item 50: the presets in their sections\' headers, on one line; the display
 			}
 		}
 		// The longest names fit their windows
-		await page.getByRole('button', { name: 'Show Synth', exact: true }).click();
+		await showKey(page, 'Synth').click();
 		await pick(patternsBox(page), 'Bassline');
-		await page.getByRole('button', { name: 'Show Drums', exact: true }).click();
+		await showKey(page, 'Drums').click();
 		await pick(page.getByRole('group', { name: 'Pattern presets · Drums', exact: true }), 'Backbeat');
 		expect(await page.locator('.step-sequencer-subheader .ps-name').evaluate((e) => e.scrollWidth <= e.clientWidth), at).toBe(true);
-		await page.getByRole('button', { name: 'Show Synth', exact: true }).click();
+		await showKey(page, 'Synth').click();
 		expect(await page.locator('.step-sequencer-subheader .ps-name').evaluate((e) => e.scrollWidth <= e.clientWidth), at).toBe(true);
 
 		const t = await page.evaluate(() => {
@@ -5677,9 +5692,9 @@ test('the pads: a lit pad dragged up or down sets its velocity, a sideways drag 
 	await page.waitForTimeout(SETTLED);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	expect((await lane()).steps[4]).toBe(true);
-	await page.getByRole('button', { name: 'Show Bass' }).click();
+	await showKey(page, 'Bass').click();
 	await expect(page.getByRole('button', { name: "Reset Bass's pads" })).toBeVisible();
-	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await showKey(page, 'Drums').click();
 	await expect(page.getByRole('button', { name: "Reset Drums's pads" })).toBeVisible();
 
 	// Drums: a sideways drag paints the row it started in
@@ -5889,7 +5904,7 @@ test("item 33: a pad's settings open under it, a screen showing its note; the ke
 
 	// A Bass pad: the screen and the keys only
 	await page.setViewportSize({ width: 1600, height: 1000 });
-	await page.getByRole('button', { name: 'Show Bass' }).click();
+	await showKey(page, 'Bass').click();
 	await page.locator('.pad-settings-dot:visible').nth(2).click();
 	await expect(popover).toContainText('Bass step 3');
 	await expect(screen).toHaveAccessibleName('Hear A1');
@@ -6169,7 +6184,7 @@ test("item 49: patterns and dice use the rows: a Synth pattern sets Accent, Slid
 	await expect(page.locator('.synth-strips .rs-strip[data-row="noise"] .rs-key.lit').first()).toBeVisible();
 
 	// Drums: Backbeat's ghost snares and its snare roll ending every 4th bar, Halftime's hat rolls
-	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await showKey(page, 'Drums').click();
 	const drumPatterns = page.getByRole('group', { name: 'Pattern presets · Drums' });
 	const cell = (n: string, i: number) => page.getByRole('button', { name: `${n}, step ${i}`, exact: true });
 	await pick(drumPatterns, 'Backbeat');
@@ -7687,7 +7702,7 @@ test('item 53: Drift\'s A–F follows the patterns, a bar each: the slot playing
 		d.patterns.chainRepeats = [2, ...Array(15).fill(1)];
 		d.patterns.chainOn = true;
 	});
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	const follow = page.getByRole('radio', { name: 'A–F: a bar for each pattern' });
 	const bars = page.getByRole('radiogroup', { name: 'Bar the plates edit' }).getByRole('radio');
 	await expect(follow).toHaveAttribute('aria-checked', 'false');
@@ -7906,7 +7921,7 @@ test('the Song dice gives each pattern its own Pulse while Drift holds a chord (
 		d.drums.lane.rows = [steps(0, 8), steps(4, 12), steps(), steps(0, 2, 4, 6, 8, 10, 12, 14)]
 			.map((st) => ({ steps: st, velocities: Array(16).fill(1) }));
 	});
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	const pulse = page.getByRole('group', { name: /^Drift pulse/ });
 	await expect(pulse.getByRole('radio', { name: /^Pulse off/ })).toHaveAttribute('aria-checked', 'true');
 	await page.waitForTimeout(SETTLED);
@@ -8260,11 +8275,11 @@ test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song
 	await expect(shown(soundsBox(page))).toHaveText('Rolled');
 	await expect(shown(patternsBox(page))).toHaveText('Rolled');
 	for (const m of ['Bass', 'Drums', 'Drift']) {
-		await page.getByRole('button', { name: `Show ${m}` }).click();
+		await showKey(page, m).click();
 		await expect(shown(page.getByRole('group', { name: `Sound presets · ${m}`, exact: true }))).toHaveText('Rolled');
 		await expect(shown(page.getByRole('group', { name: `Pattern presets · ${m}`, exact: true }))).toHaveText('Rolled');
 	}
-	await page.getByRole('button', { name: 'Show Synth' }).click();
+	await showKey(page, 'Synth').click();
 	// Saved: every machine's sound and pattern changed; the key, tempo and mixer didn't
 	await page.waitForTimeout(SETTLED);
 	const after = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
@@ -8415,7 +8430,7 @@ test('item 64: a style from the ▾ joined to Roll a song: the song in one of it
 
 	// A machine's dice keeps to the flavour: the Drums' pattern dice, four on the floor again. Each
 	// press changes the rows, though a flavour has two or three grooves (it rolls again)
-	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await showKey(page, 'Drums').click();
 	const rows = (d: any) => JSON.stringify(d.drums.lane.rows);
 	let b = a;
 	for (let i = 0; i < 4; i++) {
@@ -8437,7 +8452,7 @@ test('item 64: a style from the ▾ joined to Roll a song: the song in one of it
 	expect(c.patterns.styleFlavor).toBe('');
 	expect(c.patterns.chainOn).toBe(false);
 	expect(c.drift.level).toBe(start.drift.level);
-	await page.getByRole('button', { name: 'Show Synth' }).click();
+	await showKey(page, 'Synth').click();
 
 	// Any again: Roll a song as before, the tempo, swing and key as they are
 	await style.click();
@@ -11640,9 +11655,9 @@ test('Move: labelled caps whose rows line up with Step Fills\'; the Melody Maker
 const railRow = (page: Page, name: string) => page.locator('.mr-row', { has: page.getByRole('button', { name: `Show ${name}` }) });
 
 test('the Bass machine: its rail row shows it on the pads and in Sound, with Accent, Slide and Tie; saved, one undo step each', async ({ page }) => {
-	await expect(page.getByRole('button', { name: 'Show Bass' })).toHaveAttribute('aria-pressed', 'false');
-	await page.getByRole('button', { name: 'Show Bass' }).click();
-	await expect(page.getByRole('button', { name: 'Show Bass' })).toHaveAttribute('aria-pressed', 'true');
+	await expect(showKey(page, 'Bass')).toHaveAttribute('aria-pressed', 'false');
+	await showKey(page, 'Bass').click();
+	await expect(showKey(page, 'Bass')).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.locator('.step-card .ds-head b')).toHaveText('Bass');
 	await expect(page.getByRole('radiogroup', { name: 'Bass wave' })).toBeVisible();
 	await expect(page.getByRole('slider', { name: 'Cutoff', exact: true }).first()).toBeVisible();
@@ -11681,7 +11696,7 @@ test('the Bass machine: its rail row shows it on the pads and in Sound, with Acc
 	await expect(page.getByRole('button', { name: 'Tie on step 1', exact: true })).toHaveAttribute('aria-pressed', 'false');
 
 	// Back to Rhythm: its pads and Sound section
-	await page.getByRole('button', { name: 'Show Synth' }).click();
+	await showKey(page, 'Synth').click();
 	await expect(page.getByRole('radiogroup', { name: 'Bass wave' })).toBeHidden();
 	await expect(page.getByRole('radiogroup', { name: 'Waveforms' })).toBeVisible();
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(0);
@@ -11712,7 +11727,7 @@ test('the Bass machine plays: live (muted from the rail), in the export at its p
 
 	// Now step 2 on too, step 1 sliding into it: one note gliding A1 → A1 (its own pitch), then
 	// step 3; live, two notes a bar (two oscillators each), not three
-	await page.getByRole('button', { name: 'Show Bass' }).click();
+	await showKey(page, 'Bass').click();
 	await pads(page).nth(1).click();
 	await page.getByRole('button', { name: 'Slide on step 2', exact: true }).click();
 	const playAt = await page.evaluate(() => (window as any).__ctx.currentTime as number);
@@ -11734,7 +11749,7 @@ test('the Bass machine plays: live (muted from the rail), in the export at its p
 });
 
 test('the Bass machine: a project from before it opens with an empty Bass lane; File → New empties it; slots keep their own', async ({ page }) => {
-	await page.getByRole('button', { name: 'Show Bass' }).click();
+	await showKey(page, 'Bass').click();
 	await turnOnPads(page, [0, 5]);
 	// Pattern B: Bass empty; back to A: its two steps
 	await page.getByRole('button', { name: 'Pattern B' }).click();
@@ -11847,7 +11862,7 @@ test('FX and Solo: caps on each rail row; saved, one undo step each, File → Ne
 	// The caps don't pick the row (as the LED and the knobs don't)
 	await fx('Bass').click();
 	await expect(fx('Bass')).toHaveAttribute('aria-checked', 'false');
-	await expect(page.getByRole('button', { name: 'Show Bass' })).toHaveAttribute('aria-pressed', 'false');
+	await expect(showKey(page, 'Bass')).toHaveAttribute('aria-pressed', 'false');
 	await page.waitForTimeout(SETTLED);
 	await solo('Drums').click();
 	await expect(solo('Drums')).toHaveAttribute('aria-checked', 'true');
@@ -11939,7 +11954,7 @@ test('Bass sounds and patterns: the headers\' steppers are Bass\'s while Bass is
 	const sounds = page.getByRole('group', { name: 'Sound presets · Bass', exact: true });
 	const patterns = page.getByRole('group', { name: 'Pattern presets · Bass', exact: true });
 	await expect(soundsBox(page)).toBeVisible();
-	await page.getByRole('button', { name: 'Show Bass' }).click();
+	await showKey(page, 'Bass').click();
 	await expect(soundsBox(page)).toHaveCount(0);
 	await expect(sounds).toBeVisible();
 	await page.waitForTimeout(SETTLED);
@@ -11971,14 +11986,14 @@ test('Bass sounds and patterns: the headers\' steppers are Bass\'s while Bass is
 	await expect(shown(sounds)).toHaveText('Rolled');
 
 	// Back to Rhythm: its steppers, which no dice rolled
-	await page.getByRole('button', { name: 'Show Synth' }).click();
+	await showKey(page, 'Synth').click();
 	await expect(soundsBox(page)).toBeVisible();
 	await expect(shown(soundsBox(page))).not.toHaveText('Rolled');
 });
 
 test('Pattern Tools and Generate edit the machine shown: Bass\'s steps, its notes in its range', async ({ page }) => {
 	await turnOnPads(page, [0, 4]); // Rhythm
-	await page.getByRole('button', { name: 'Show Bass' }).click();
+	await showKey(page, 'Bass').click();
 	await pick(page.getByRole('group', { name: 'Pattern presets · Bass', exact: true }), 'Walk');
 	await page.waitForTimeout(SETTLED);
 	const bass = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
@@ -12023,7 +12038,7 @@ async function importDrums(page: Page, id: string, on: number[][], change: (d: a
 }
 
 test('the Drums machine: four rows on the pads; steps, velocity by dragging, mutes, the picked row for Pattern Tools; saved, one undo step each', async ({ page }) => {
-	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await showKey(page, 'Drums').click();
 	await expect(page.locator('.step-card .ds-head b')).toHaveText('Drums');
 	// (each step's ⋮ is named "Kick, step 3: settings", item 34)
 	for (const n of ['Kick', 'Snare', 'Tom', 'Hat']) await expect(page.getByRole('group', { name: `${n} steps` }).getByRole('button', { name: /, step \d+$/ })).toHaveCount(16);
@@ -12098,7 +12113,7 @@ test('the Drums machine: four rows on the pads; steps, velocity by dragging, mut
 
 	// File → New: the kit again, empty rows
 	await chooseFromFileMenu(page, 'New');
-	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await showKey(page, 'Drums').click();
 	await expect(step('Kick', 1)).toHaveAttribute('aria-pressed', 'false');
 	await expect(page.getByRole('group', { name: 'Hat steps' }).getByRole('switch', { name: 'Hat on' })).toHaveAttribute('aria-checked', 'true');
 });
@@ -12128,7 +12143,7 @@ test('the Drums machine plays: the kit at its steps in the export, its stem and 
 	expect([ons(36), ons(38)]).toEqual([2, 1]);
 
 	// Live: it plays; the rail's LED mutes it
-	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await showKey(page, 'Drums').click();
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	expect(await page.evaluate(() => (window as any).__peakOver(1100) as Promise<number>)).toBeGreaterThan(0.05);
 	await railRow(page, 'Drums').getByRole('switch', { name: 'Drums on' }).click();
@@ -12149,7 +12164,7 @@ test('the Drums machine plays: the kit at its steps in the export, its stem and 
 // --- Drum variations (the plan's item 34) ------------------------------------------------------
 
 test("item 34: a Drums step's variations: the brushes along a row, its pop-up (⋮ or right-click), saved per slot, an undo step", async ({ page }) => {
-	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await showKey(page, 'Drums').click();
 	await page.waitForTimeout(SETTLED);
 	const cell = (n: string, i: number) => page.getByRole('button', { name: `${n}, step ${i}`, exact: true });
 	const box = async (n: string, i: number) => (await cell(n, i).boundingBox())!;
@@ -12308,7 +12323,7 @@ test('item 34: drum variations in the export and live: repeats, the 4th bar of 4
 		};
 	});
 	await setTempo(page, 300); // a bar 0.8 s
-	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await showKey(page, 'Drums').click();
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	await page.waitForTimeout(3600); // four bars and a bit
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
@@ -12330,7 +12345,7 @@ test('item 34: drum variations in the export and live: repeats, the 4th bar of 4
 // and Hat in the factory slots, Sub and Dub in Tight's and Click's places; a project saved with
 // the first kit keeps its Metal and old Hat, which still play and export
 test('PR 135: the new kit sounds, Tom and Hat in a fresh kit, the Sub and Dub kits; a project with the first kit\'s Metal and Hat keeps them', async ({ page }) => {
-	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await showKey(page, 'Drums').click();
 	await expect(page.getByRole('button', { name: 'Hear slot 3: Tom' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Hear slot 4: Hat' })).toBeVisible();
 	const kits = page.getByRole('group', { name: 'Sound presets · Drums' });
@@ -12354,7 +12369,7 @@ test('PR 135: the new kit sounds, Tom and Hat in a fresh kit, the Sub and Dub ki
 		d.drums.slots[2].sound = 'kit:metal';
 		d.drums.slots[3].sound = 'kit:hat';
 	});
-	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await showKey(page, 'Drums').click();
 	await expect(page.getByRole('button', { name: 'Hear slot 3: Metal' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Hear slot 4: Tin hat' })).toBeVisible();
 	const zip = await exportAudio(page, { bars: 1, ending: 'With tail', mix: true, stems: false, machineStems: false, midi: true, oneShot: false, normalize: false });
@@ -12406,7 +12421,7 @@ test('PR 135: the new kit sounds, Tom and Hat in a fresh kit, the Sub and Dub ki
 });
 
 test('item 68: the Crack beside the Snare, heard, in a slot\'s list and the MIDI file; Snap on a slot (counted) sharpens each hit\'s start in the export, saved, one undo step; a kit or an older project leaves it off', async ({ page }) => {
-	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await showKey(page, 'Drums').click();
 	const chip = async (n: string) => (await page.getByRole('button', { name: `Hear ${n}`, exact: true }).boundingBox())!;
 	expect(Math.abs((await chip('Crack')).y - (await chip('Snare')).y)).toBeLessThan(1);
 	expect((await chip('Crack')).x).toBeGreaterThan((await chip('Snare')).x + 10);
@@ -12463,14 +12478,14 @@ test('item 68: the Crack beside the Snare, heard, in a slot\'s list and the MIDI
 	expect(Math.abs(10 * Math.log10(energy(snapped) / energy(plain)))).toBeLessThan(1);
 
 	// A kit puts Snap off, as a project saved before it has it
-	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await showKey(page, 'Drums').click();
 	await expect(page.getByRole('switch', { name: 'Slot 2 snap', exact: true })).toHaveAttribute('aria-checked', 'true');
 	await pick(page.getByRole('group', { name: 'Sound presets · Drums' }), 'Deep');
 	await expect(page.getByRole('switch', { name: 'Slot 2 snap', exact: true })).toHaveAttribute('aria-checked', 'false');
 	await importChanged(page, 'Before Snap', (d) => {
 		d.drums.slots = d.drums.slots.map((sl: any) => { const { snap: _, ...rest } = sl; return { ...rest, sound: 'kit:crack' }; });
 	});
-	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await showKey(page, 'Drums').click();
 	for (const k of [1, 2, 3, 4]) await expect(page.getByRole('switch', { name: `Slot ${k} snap`, exact: true })).toHaveAttribute('aria-checked', 'false');
 	await expect(page.getByRole('button', { name: 'Hear slot 1: Crack' })).toBeVisible();
 	// The MIDI file: the Crack as General MIDI's Electric Snare (40)
@@ -12488,7 +12503,7 @@ test('Keep as drum: a hit of Rhythm\'s sound on the shelf and in a slot, one und
 	await page.getByRole('button', { name: 'Keep as drum in slot 4' }).click();
 	await expect(page.getByRole('group', { name: 'Keep as drum' })).toContainText('Kept as Kept 1, in Drums slot 4');
 	await page.waitForTimeout(SETTLED);
-	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await showKey(page, 'Drums').click();
 	await expect(page.getByRole('button', { name: 'Hear slot 4: Kept 1' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Pick Kept 1' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Hear Kept 1' })).toBeVisible();
@@ -12513,7 +12528,7 @@ test('Keep as drum: a hit of Rhythm\'s sound on the shelf and in a slot, one und
 	await expect(page.getByRole('button', { name: 'Hear slot 1: Sub' })).toBeVisible();
 
 	// Bass's screen: a click plays the note it draws
-	await page.getByRole('button', { name: 'Show Bass' }).click();
+	await showKey(page, 'Bass').click();
 	await page.waitForTimeout(400);
 	await page.getByRole('button', { name: 'Hear A1' }).click();
 	expect(await page.evaluate(() => (window as any).__peakOver(300) as Promise<number>)).toBeGreaterThan(0.02);
@@ -12554,7 +12569,7 @@ test('Keep as drum: the chip draws and plays the hit Keep would save', async ({ 
 	expect(await page.evaluate(() => (window as any).__swingOver(300) as Promise<number>)).toBeLessThan(0.01);
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 	// Rhythm's only
-	await page.getByRole('button', { name: 'Show Bass' }).click();
+	await showKey(page, 'Bass').click();
 	await expect(page.locator('.keep-hit')).toHaveCount(0);
 });
 
@@ -12563,7 +12578,7 @@ test('the Drums machine: a project from before it opens with the kit and empty r
 		delete d.drums;
 		for (const s of d.patterns.slots) if (s) s.tracks = s.tracks.filter((t: any) => t.machine !== 'drums');
 	});
-	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await showKey(page, 'Drums').click();
 	await expect(page.getByRole('button', { name: 'Hear slot 1: Kick' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Hear slot 4: Hat' })).toBeVisible();
 	await expect(page.getByRole('group', { name: 'Kick steps' }).locator('.dp-cell[aria-pressed="true"]')).toHaveCount(0);
@@ -12572,7 +12587,7 @@ test('the Drums machine: a project from before it opens with the kit and empty r
 });
 
 test('Drum kits and Drum patterns: the headers\' steppers while Drums is shown; named, the dice, one undo step each', async ({ page }) => {
-	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await showKey(page, 'Drums').click();
 	const kits = page.getByRole('group', { name: 'Sound presets · Drums' });
 	const patterns = page.getByRole('group', { name: 'Pattern presets · Drums' });
 	await expect(kits).toBeVisible();
@@ -12624,7 +12639,7 @@ test('Drum kits and Drum patterns: the headers\' steppers while Drums is shown; 
 	await expect(shown(kits)).toHaveText('Rolled');
 
 	// Back to Rhythm: its steppers
-	await page.getByRole('button', { name: 'Show Synth' }).click();
+	await showKey(page, 'Synth').click();
 	await expect(page.getByRole('group', { name: 'Sound presets · Synth' })).toBeVisible();
 });
 
@@ -12634,14 +12649,14 @@ test('Gallop replaced (item 30): Bounce, Rolling, and Follow, a drum pattern fro
 	expect(await listed(synthPatterns)).toEqual(['Tresillo', 'Halftime', 'Bounce', 'Rolls', 'Bassline', 'Breaks']);
 	await pick(synthPatterns, 'Bounce');
 	await expect(railRow(page, 'Synth').locator('.mr-cells i.on')).toHaveCount(8);
-	await page.getByRole('button', { name: 'Show Bass' }).click();
+	await showKey(page, 'Bass').click();
 	const bassPatterns = page.getByRole('group', { name: 'Pattern presets · Bass' });
 	expect(await listed(bassPatterns)).toEqual(['Root', 'Octaves', 'Offbeat', 'Rolling', 'Walk', 'Squelch']);
 	await pick(bassPatterns, 'Rolling');
 	await page.waitForTimeout(SETTLED);
 
 	// Follow: four on the floor under a rolling bass, the snare on 2 and 4, the hats between
-	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await showKey(page, 'Drums').click();
 	const patterns = page.getByRole('group', { name: 'Pattern presets · Drums' });
 	expect(await listed(patterns)).toEqual(['Four', 'Backbeat', 'Halftime', 'Breaks', 'Electro', 'Follow']);
 	await expect(shown(patterns)).not.toHaveText('Follow');
@@ -12659,10 +12674,10 @@ test('Gallop replaced (item 30): Bounce, Rolling, and Follow, a drum pattern fro
 	await page.waitForTimeout(SETTLED);
 
 	// A new bassline: Follow no longer matches until pressed again, then follows it
-	await page.getByRole('button', { name: 'Show Bass' }).click();
+	await showKey(page, 'Bass').click();
 	await pick(bassPatterns, 'Root');
 	await page.waitForTimeout(SETTLED);
-	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await showKey(page, 'Drums').click();
 	await expect(shown(patterns)).not.toHaveText('Follow');
 	await pick(patterns, 'Follow');
 	expect(await lit('Kick')).toEqual([1, 9]);
@@ -12682,7 +12697,7 @@ test('the old hidden drum lanes: a project from before the Drums machine gets th
 			{ name: 'hihat', label: 'Hi-Hat', type: 'sample', isCustom: false, muted: false, channelVolume: 0.5, steps: steps(2, 6), velocities: Array(16).fill(1) },
 		);
 	});
-	await page.getByRole('button', { name: 'Show Drums' }).click();
+	await showKey(page, 'Drums').click();
 	const on = (row: string) => page.getByRole('group', { name: `${row} steps` }).locator('.dp-cell[aria-pressed="true"]');
 	await expect(on('Kick')).toHaveCount(2);
 	await expect(on('Hat')).toHaveCount(2);
@@ -12707,7 +12722,7 @@ async function importDrift(page: Page, id: string, bars: number[][], change: (d:
 }
 
 test('the Drift machine: six plates in the key, a chord a bar (4 or 8), named on the pads and in the rail; saved, one undo step each, not a pattern slot\'s', async ({ page }) => {
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	await expect(page.locator('.step-card .ds-head b')).toHaveText('Drift');
 	await expect(page.locator('#sound-title')).toContainText('Drift');
 	const plates = page.getByRole('group', { name: /^Plates, bar / });
@@ -12769,7 +12784,7 @@ test('the Drift machine: six plates in the key, a chord a bar (4 or 8), named on
 
 	// File → New: nothing held, 4 bars
 	await chooseFromFileMenu(page, 'New');
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	await expect(bars).toHaveCount(4);
 	await expect(bars.nth(0)).toHaveAccessibleName('Bar 1: nothing held');
 });
@@ -12822,7 +12837,7 @@ test('the Drift machine plays: held notes carry over the bar line, fade out over
 
 	// Live: it plays; the rail's LED mutes it; Stop fades it
 	await importDrift(page, 'Drift live', [[0, 2, 4], [0, 2, 4]], (d) => { d.drift.sound.attack = 0.25; });
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	await page.waitForTimeout(600);
 	expect(await page.evaluate(() => (window as any).__peakOver(800) as Promise<number>)).toBeGreaterThan(0.03);
@@ -12876,7 +12891,7 @@ test('PR 133: a Drift note whose fade-in lasts its whole bar is heard all throug
 
 test('the Drift machine: a project from before it opens with nothing held, and the export dialog fits a loop to its bars', async ({ page }) => {
 	await importChanged(page, 'Before Drift', (d) => { delete d.drift; });
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	await expect(page.getByRole('radiogroup', { name: 'Bar the plates edit' }).getByRole('radio')).toHaveCount(4);
 	await expect(railRow(page, 'Drift').locator('.mr-bar.on')).toHaveCount(0);
 
@@ -12914,7 +12929,7 @@ test('the Drift machine goes straight to the reverb: its Pedals is its send, the
 });
 
 test('Drift sounds and Progressions: the headers\' steppers while Drift is shown; named, the dice, one undo step each', async ({ page }) => {
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	const sounds = page.getByRole('group', { name: 'Sound presets · Drift' });
 	const progs = page.getByRole('group', { name: 'Pattern presets · Drift' });
 	await expect(sounds).toBeVisible();
@@ -12984,7 +12999,7 @@ test('Drift sounds and Progressions: the headers\' steppers while Drift is shown
 test('every Drift sound is heard and stays under the limiter, on a four-note chord', async ({ page }) => {
 	await setTempo(page, 120);
 	await importDrift(page, 'Drift sounds loud', [[0, 1, 2, 3], [0, 1, 2, 3]], (d) => { d.drift.pedals = 0; });
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	const peaks: Record<string, number> = {};
 	for (const name of ['Strings', 'Haze', 'Glass', 'Tide', 'Pump', 'Trance']) {
 		await pick(page.getByRole('group', { name: 'Sound presets · Drift' }), name);
@@ -12999,7 +13014,7 @@ test('every Drift sound is heard and stays under the limiter, on a four-note cho
 });
 
 test('item 41: Drift\'s six sounds use its newer features (Motion, Pulse, Octave, Voicing, Wave ↔ particle), each lit once picked', async ({ page }) => {
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	const sounds = page.getByRole('group', { name: 'Sound presets · Drift' });
 	expect(await listed(sounds)).toEqual(['Strings', 'Haze', 'Glass', 'Tide', 'Pump', 'Trance']);
 	const radio = (group: string, name: string | RegExp) => page.getByRole('radiogroup', { name: group }).getByRole('radio', { name, exact: typeof name === 'string' });
@@ -13052,7 +13067,7 @@ test('item 41: Drift\'s six sounds use its newer features (Motion, Pulse, Octave
 });
 
 test('item 37: Drift\'s Depth knobs stay put, Swell has no Rate, its presets play nothing, and the rail draws plates where a chord\'s name doesn\'t fit', async ({ page }) => {
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	const motion = page.getByRole('group', { name: 'Drift motion' });
 	const x = async (name: string) => (await page.getByRole('slider', { name }).boundingBox())!.x;
 
@@ -13111,7 +13126,7 @@ test('item 37: Drift\'s Depth knobs stay put, Swell has no Rate, its presets pla
 	// plates as dashes, lowest first, its name on hover; at 4 bars the names fit again
 	await importDrift(page, 'Drift rail', [[0, 1, 2], [1, 2, 3, 4, 5], [0, 2, 4], [0, 1, 2], [1, 2, 3], [2, 3, 4], [3, 4, 5], [0, 1, 2, 3]],
 		(d) => { d.drift.length = 8; });
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	const row = railRow(page, 'Drift');
 	const cells = row.locator('.mr-bar');
 	await expect(cells).toHaveCount(8);
@@ -13142,7 +13157,7 @@ test('item 37: Drift\'s Depth knobs stay put, Swell has no Rate, its presets pla
 // The Drift machine END
 
 test('Drift\'s Motion: its keys and Depth under the X/Y pad, saved, one undo step; the dot moves while playing; the export dialog fits a loop to its cycle', async ({ page }) => {
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	const motion = page.getByRole('group', { name: 'Drift motion' });
 	await expect(motion.getByRole('radio', { name: 'Circle' })).toHaveAttribute('aria-checked', 'true');
 	await expect(motion.getByRole('radio', { name: '4-bar cycle' })).toHaveAttribute('aria-checked', 'true');
@@ -13231,7 +13246,7 @@ test('Drift\'s Motion in the export: Sweep opens and closes the filter every cyc
 });
 
 test('Drift\'s Pulse: its keys and Depth under its screen in Movement, saved, one undo step each', async ({ page }) => {
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	const pulse = page.getByRole('group', { name: 'Drift pulse' });
 	await expect(pulse.getByRole('radio')).toHaveText(['Off', '1/4', '1/8', '1/16', '1/32', 'Duck']);
 	await expect(pulse.getByRole('radio', { name: /^Pulse off/ })).toHaveAttribute('aria-checked', 'true');
@@ -13344,7 +13359,7 @@ test('Drift\'s Pulse live: a 1/4 gate at full Depth opens and shuts while playin
 });
 
 test('Pulse per pattern (item 40): the keys and Depth edit the pattern showing, Copy copies it, a Drift sound sets every pattern\'s; saved, one undo step', async ({ page }) => {
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	const pulse = page.getByRole('group', { name: /^Drift pulse/ });
 	const key = (name: RegExp) => pulse.getByRole('radio', { name });
 	const depth = page.getByRole('slider', { name: 'Pulse depth' });
@@ -13470,7 +13485,7 @@ test('Drift\'s Drops live (item 39): a Spin a bar from Play, resting before each
 });
 
 test('Drift\'s Octave and Voicing: keys under the Chord keyboard, saved, one undo step; the export (audio and MIDI) plays the chord as voiced', async ({ page }) => {
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	const chord = page.getByRole('group', { name: 'Drift chord' });
 	await expect(chord.getByRole('radiogroup', { name: 'Drift octave' }).getByRole('radio')).toHaveText(['−1', '0', '+1']);
 	await expect(chord.getByRole('radiogroup', { name: 'Drift voicing' }).getByRole('radio')).toHaveText(['Close', 'Open', 'Low']);
@@ -13512,7 +13527,7 @@ test('Drift\'s Octave and Voicing: keys under the Chord keyboard, saved, one und
 });
 
 test('item 43: Drift\'s rows: a click on a bar line strikes the bar (its notes start again), Oct ↑ lifts it; a drag paints, one undo step; saved; a progression and Reset clear them', async ({ page }) => {
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	const progs = page.getByRole('group', { name: 'Pattern presets · Drift', exact: true });
 	await pick(progs, 'Rise');
 	await expect(shown(progs)).toHaveText('Rise');
@@ -13618,7 +13633,7 @@ test('item 43: Drift\'s Strike and Lift play in both engines: a struck bar start
 		};
 	});
 	await setTempo(page, 300); // a bar is 0.8 s
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	await page.waitForTimeout(3600);
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
@@ -13636,7 +13651,7 @@ test('item 43: Drift\'s Strike and Lift play in both engines: a struck bar start
 });
 
 test('Drift\'s Wave ↔ particle: a mini knob and Fine | Drops under the swarm\'s screen, Drops\' keys only with Drops; saved, one undo step; the lines turn to dots', async ({ page }) => {
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	const group = page.getByRole('group', { name: 'Drift wave or particle' });
 	await expect(group.getByRole('radio')).toHaveText(['Fine', 'Drops']);
 	await expect(group.getByRole('radio', { name: 'Fine' })).toHaveAttribute('aria-checked', 'true');
@@ -13691,7 +13706,7 @@ test('Drift\'s Wave ↔ particle: a mini knob and Fine | Drops under the swarm\'
 test('item 52: Drift\'s fades dragged on the swarm\'s screen (9 bars spaced by the square root), one undo step a drag; a click away from the grips plays the chord', async ({ page }) => {
 	// Tall enough for the whole screen: the drags are by mouse, its lower grip about 1000 px down (item 82)
 	await page.setViewportSize({ width: 1600, height: 1100 });
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	const plates = page.getByRole('group', { name: /^Plates, bar / });
 	for (const n of ['A', 'C', 'E']) await plates.getByRole('button', { name: new RegExp(`^${n} \\(`) }).click();
 	const screen = page.locator('.df-swarm .df-big');
@@ -13748,7 +13763,7 @@ test('item 52: Drift\'s fades dragged on the swarm\'s screen (9 bars spaced by t
 
 test('item 52: Drift\'s Chord keyboard lights and names the voiced notes (upright from 1200 px, across under it) and plays them; Pulse\'s screen draws its gate or duck over a bar', async ({ page }) => {
 	await page.setViewportSize({ width: 1600, height: 1000 });
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	const chord = page.getByRole('group', { name: 'Drift chord' });
 	await expect(chord.getByRole('button', { name: 'Nothing held in this bar' })).toBeVisible();
 	await expect(chord.locator('.df-kname')).toHaveCount(0);
@@ -14210,7 +14225,7 @@ test("item 75: Every on a Synth and a Bass pad: its ⋮ menu's row (the screen n
 	await expect(pad9.locator('.ev-dots i')).toHaveCount(2);
 
 	// Bass's pad 13: the 4th bar of every 4, a turn before the loop repeats
-	await page.getByRole('button', { name: 'Show Bass' }).click();
+	await showKey(page, 'Bass').click();
 	await turnOnPads(page, [12]);
 	await page.locator('.pad-settings-dot').nth(12).click();
 	await page.locator('.pad-popover').getByRole('group', { name: 'Every', exact: true }).getByRole('button', { name: 'The 4th bar of every 4' }).click();
@@ -14226,7 +14241,7 @@ test("item 75: Every on a Synth and a Bass pad: its ⋮ menu's row (the screen n
 	await expect(pads(page).nth(12).locator('.ev-dots')).toHaveCount(0);
 	await slotButton(page, 'A').click();
 	await expect(pads(page).nth(12).locator('.ev-dots i')).toHaveCount(4);
-	await page.getByRole('button', { name: 'Show Synth' }).click();
+	await showKey(page, 'Synth').click();
 	await expect(pads(page).nth(8).locator('.ev-dots i')).toHaveCount(2);
 
 	// A project saved before Every: every step every bar
@@ -14555,7 +14570,7 @@ test('item 71: Play lit; the instrument named in its colour over the pads and So
 		const at = `${width} px`;
 		const presetsAt: number[] = [];
 		for (const machine of machines) {
-			await page.getByRole('button', { name: `Show ${machine}`, exact: true }).click();
+			await showKey(page, machine).click();
 			const head = page.locator('.step-card .ds-head');
 			await expect(head.locator('b')).toHaveText(machine);
 			await expect(head.locator('.ds-head-pic')).toBeVisible();
@@ -14575,11 +14590,11 @@ test('item 71: Play lit; the instrument named in its colour over the pads and So
 		// The presets don't move from one instrument to the next
 		expect(new Set(presetsAt).size, `${at}: ${presetsAt}`).toBe(1);
 		// Drums' Ghost beside Reset
-		await page.getByRole('button', { name: 'Show Drums', exact: true }).click();
+		await showKey(page, 'Drums').click();
 		const ghost = (await page.locator('.ghost-brush').boundingBox())!;
 		const reset = (await page.locator('.steps-reset').boundingBox())!;
 		expect(reset.x - (ghost.x + ghost.width), at).toBeLessThan(20);
-		await page.getByRole('button', { name: 'Show Synth', exact: true }).click();
+		await showKey(page, 'Synth').click();
 		// The display's headings on one line, its numbers on another
 		const ys = (sel: string) => page.locator(`.ds-grid .sd ${sel}`).evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().top)));
 		const heads = await ys('.sd-k');
@@ -14619,7 +14634,7 @@ test('item 71: a pad\'s ⋮ shows on hover or focus; narrow, the rows under each
 	await expect(page.locator('.ds-steps .synth-strips')).toHaveCount(1);
 	for (const [machine, sel] of [['Synth', '.synth-strips'], ['Bass', '.bp-strips']]) {
 		await page.setViewportSize({ width: 390, height: 900 });
-		await page.getByRole('button', { name: `Show ${machine}`, exact: true }).click();
+		await showKey(page, machine).click();
 		const strips = page.locator(`.ds-steps ${sel}`);
 		await expect(strips).toHaveCount(2);
 		const r = await page.evaluate((sel) => {
@@ -15322,7 +15337,7 @@ test('item 72: Drift\'s Sound page side by side, without Tone and Level; its Sim
 	expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 	// The Full view keeps them all
 	await toFullView(page);
-	await page.getByRole('button', { name: 'Show Drift' }).click();
+	await showKey(page, 'Drift').click();
 	await expect(page.getByRole('region', { name: 'Drift Sound' }).getByRole('slider', { name: 'Drift filter' })).toBeVisible();
 	await expect(page.getByRole('slider', { name: 'Drift level' })).toBeVisible();
 });

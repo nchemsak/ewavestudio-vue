@@ -883,7 +883,6 @@ import { shortestInterval, transposePitches, remapScale, nearestRootHz, patternC
 import DriveEffect from './modules/DriveEffect.vue';
 import UnisonEffect from './modules/UnisonEffect.vue';
 import LFOGroup from './modules/LFOGroup.vue';
-import LfoMoves from './LfoMoves.vue';
 import MachineRail from './MachineRail.vue';
 import TransportKeys from './TransportKeys.vue';
 import InstrumentKeys from './InstrumentKeys.vue';
@@ -969,7 +968,6 @@ import BassSound from './BassSound.vue';
 import DrumPads from './DrumPads.vue';
 import DrumSound from './DrumSound.vue';
 import DriftPads from './DriftPads.vue';
-import DriftSound from './DriftSound.vue';
 import { motionLoopBars } from '../audio/driftMotion';
 import { createDrift, DRIFT_FOLLOW_LENGTH, DRIFT_LEVEL_DEFAULT, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
 import { anySolo, createMix, dry, heard, MACHINE_IDS, type MachineId } from '../lib/machines/mix';
@@ -1038,8 +1036,12 @@ const loadDriftSoundPage = () => import('./DriftSoundPage.vue');
 const loadDriftModPage = () => import('./DriftModPage.vue');
 const DriftSoundPage = defineAsyncComponent(loadDriftSoundPage);
 const DriftModPage = defineAsyncComponent(loadDriftModPage);
-// The ambient sounds' strip on the Simple view's FX page (item 82)
+// The ambient sounds' strip on the Simple view's FX page (item 82), and what the LFO moves on its
+// Mod page (item 83)
 const AmbienceStrip = defineAsyncComponent(() => import('./AmbienceStrip.vue'));
+const LfoMoves = defineAsyncComponent(() => import('./LfoMoves.vue'));
+// Drift's Sound cards in the Full view (item 83): always mounted, so fetched at start, beside the app
+const DriftSound = defineAsyncComponent(() => import('./DriftSound.vue'));
 
 // IMPORTS END
 
@@ -4498,6 +4500,7 @@ const wideFull = computed(() => wideLayout.value && !phoneActive.value);
 const songOpen = ref(false);
 const openPart = computed<PartId>(() => (songOpen.value && wideFull.value ? 'song' : activeTab.value));
 function openThePart(part: PartId) {
+	count(`part/${part === 'fx' ? 'pedals' : part}`);
 	songOpen.value = part === 'song';
 	if (part !== 'song') activeTab.value = part;
 }
@@ -4534,7 +4537,7 @@ async function showBacks(to: CablesView) {
 		// Two frames, so a back drawn for the first time starts turned away
 		await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
 		if (turn !== turns) return;
-		count('tool/cables');
+		count(`cables/${to}`);
 	}
 	turned.value = to;
 	if (to === 'off') turnedBack = setTimeout(() => { turning.value = false; }, TURN_MS);
@@ -4610,6 +4613,7 @@ const cableState = computed<PatchState>(() => ({
 	mode: melodyUi.mode, wide: melodyUi.rangePreset === 'wide', key: (queuedKey.value as KeyRoot | null) ?? melodyUi.keyRoot, keyWaits: !!queuedKey.value,
 }));
 function patch(act: Act) {
+	count('cables/patch');
 	switch (act[0]) {
 		case 'mute': return onRailMute(act[1]);
 		case 'choose': return chooseMachine(act[1]);

@@ -566,7 +566,6 @@ import StylePicker from './StylePicker.vue';
 import { styleById } from '../lib/styles/styles';
 import { ref, computed, provide, watch, onMounted, onBeforeUnmount, useSlots, defineAsyncComponent } from 'vue';
 import Knob from './Knob.vue';
-import DriftPhonePads from './DriftPhonePads.vue';
 import DriftXYPad from './DriftXYPad.vue';
 import LevelMeter from './LevelMeter.vue';
 import { everyViewFrame, themeVersion, watchOnScreen, type OnScreen } from '../lib/viewClock';
@@ -590,6 +589,10 @@ import { DRIFT_FOLLOW_LENGTH } from '../lib/machines/drift';
 // The tempo's dial, a chunk of its own: fetched when first opened (the main chunk was at Vite's
 // 800 kB limit: docs/checks.md)
 const TempoDial = defineAsyncComponent(() => import('./TempoDial.vue'));
+// Drift's pads too (item 83): fetched as this layout shows, so they're there before Drift is picked
+const loadDriftPhonePads = () => import('./DriftPhonePads.vue');
+const DriftPhonePads = defineAsyncComponent(loadDriftPhonePads);
+onMounted(() => { loadDriftPhonePads().catch(() => { /* asked for again when Drift is picked */ }); });
 
 // play: the Play view (usePlayView.ts), else phone mode
 const props = defineProps<{ ctx: any; play?: boolean }>();
