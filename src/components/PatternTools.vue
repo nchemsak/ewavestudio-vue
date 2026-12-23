@@ -1,6 +1,6 @@
 <!-- components/PatternTools.vue -->
 <template>
-	<div class="pattern-tools" :class="props.currentTheme">
+	<div class="pattern-tools" :class="[props.currentTheme, { stacked: props.stacked }]">
 		<div class="pt-tools-grid">
 			<!-- Step Fills -->
 			<section class="pt-section">
@@ -70,6 +70,7 @@ const props = defineProps<{
 	currentTheme?: string;
 	nudge?: number; // a new value makes Humanize glow for a moment
 	noOctave?: boolean; // Drums: the octave arrows greyed out (a drum hit has no note)
+	stacked?: boolean; // the sections one under another in a tall card: the Full view's Compose part (item 83)
 }>();
 
 const nudged = ref(false);
@@ -235,6 +236,41 @@ const shapeReset = () => applyShape('reset');
 	.pt-btn-move .pt-btn-wide {
 		grid-column: auto;
 	}
+}
+
+/* The same in a tall, wide card, its caps larger (item 83: beside the Melody Maker, as tall as it) */
+.stacked .pt-tools-grid {
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+}
+
+.stacked .pt-section {
+	gap: 6px;
+	padding-block: 8px 14px;
+}
+
+.stacked .pt-btn-group {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 10px 12px;
+	padding: 0 12px;
+}
+
+.stacked .pt-btn {
+	padding-block: 6px;
+	font-size: .74rem;
+}
+
+.stacked .pt-btn-move {
+	grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr);
+	gap: 10px 6px;
+}
+
+.stacked .pt-btn-move .pt-btn {
+	font-size: .68rem;
+}
+
+.stacked .pt-btn-move .pt-btn-wide {
+	grid-column: auto;
 }
 
 /* Random steps and velocities: the die in a button's place (item 50); it sinks a pixel when pressed */

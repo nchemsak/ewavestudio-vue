@@ -14,9 +14,12 @@
      A B C D E F, Shift+click back) over how many times it plays (×1 ×2 ×4 ×8, the same), each in
      its slot's colour; while it plays, the cell playing is lit. The Song dice (the plan's item
      35) beside Copy: DrumSequencer makes the song's other slots, its intro and the chain from
-     the pattern showing (src/lib/patterns/song.ts); the caption names what it made. -->
+     the pattern showing (src/lib/patterns/song.ts); the caption names what it made.
+     Since item 83 the Full view has it as its Song part from 1200 px (`song`; docs/cables.md): the
+     page's width, the mixer and the screens at the left, Chop, the ambient sounds, the patterns
+     and the chain at the right. -->
 <template>
-    <aside class="pt-card machine-rail" aria-label="Instruments">
+    <aside class="pt-card machine-rail" :class="{ 'is-part': song }" :id="song ? 'song-panel' : undefined" :aria-label="song ? 'Song' : 'Instruments'">
         <div class="mr-monitor">
             <!-- A click switches the scope between the wave and XY (the plan's item 31): the left
                  channel across, the right up -->
@@ -191,8 +194,6 @@
         </div>
         <p v-if="queuedSlot != null" class="visually-hidden" role="status">Pattern {{ slots[queuedSlot]?.name }} at the next bar</p>
         <p class="visually-hidden" role="status">{{ songNote ? songStatus : '' }}</p>
-        <!-- Play and REC from 1200 px (the plan's item 32; mockup round 3) -->
-        <div v-if="$slots.transport" class="mr-transport"><slot name="transport" /></div>
     </aside>
 </template>
 
@@ -253,6 +254,7 @@ const props = defineProps<{
     songNote?: string;          // what the Song dice made, for a few seconds ("Song: Blues")
     songStatus?: string;        // the same with its chords and chain, for screen readers
     slotPlace?: string;         // the slot showing's place in the song, which the pattern die rolls (item 69): "breakdown"
+    song?: boolean;             // the Full view's Song part, the page's width (item 83)
 }>();
 const emit = defineEmits<{
     (e: 'toggle-mute', id: string): void;
@@ -431,6 +433,24 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     --mr-lcd-bg: #2a0f52;
     --mr-ink: #e8dcff;
 }
+
+/* The Full view's Song part (item 83): the mixer over the screens, beside Chop, the ambient sounds,
+   the patterns and the chain (the rows Chop and the sounds bring are in their own components) */
+.machine-rail.is-part {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-areas: "rows chop" "rows ambience" "rows patterns" "monitor patterns";
+    gap: 10px 26px;
+    padding: 18px;
+}
+
+.is-part > .mr-rows { grid-area: rows; }
+.is-part > .mr-monitor { grid-area: monitor; min-height: 74px; }
+.is-part > .mr-patterns { grid-area: patterns; }
+.is-part > :deep(.chop-box) { grid-area: chop; }
+.is-part > :deep(.amb-box) { grid-area: ambience; }
+.is-part .mr-chain { flex: 1 1 auto; } /* (down to the screens' foot) */
 
 /* The monitor takes whatever the rows leave: two screens, the scope beside the spectrogram
    (over it until item 65, whose Chop row took a screen's height) */
@@ -987,10 +1007,6 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 
 /* The chain (PR 110; item 53): Chain (a toggle, the song's bars under it) and 16 cells in two
    rows, each its letter over its ×N, in its pattern's colour (item 70) */
-.mr-transport {
-    padding-top: 4px;
-}
-
 .mr-chain {
     display: flex;
     align-items: stretch;

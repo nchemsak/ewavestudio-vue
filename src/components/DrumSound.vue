@@ -78,9 +78,10 @@
             <div class="ds-group">
                 <span class="ds-cap">Kit</span>
                 <!-- A row per kind (KIT_ROWS): kicks, snares, percussion, cymbals; as many columns as
-                     the longest row (five since item 68's Crack), so each kind stays on one line -->
-                <div class="ds-chips" :style="{ '--kit-cols': KIT_COLS }">
-                    <button v-for="c in kitChips" :key="c.ref" type="button" class="ds-chip" :class="{ used: c.used, 'row-start': c.rowStart }" :style="{ '--h': c.hue }"
+                     the longest row (five since item 68's Crack), so each kind stays on one line.
+                     From 1200 px two kinds a row, so the shelf is a flat strip (item 83) -->
+                <div class="ds-chips ds-kit" :style="{ '--kit-cols': KIT_COLS, '--kit-wide': KIT_WIDE }">
+                    <button v-for="c in kitChips" :key="c.ref" type="button" class="ds-chip" :class="{ used: c.used, 'row-start': c.rowStart, 'pair-start': c.pairStart }" :style="{ '--h': c.hue }"
                         :aria-label="`Hear ${c.name}`" :title="c.used ? `${c.name}: in a slot` : c.name" @click="emit('preview-sound', c.ref)">
                         <svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path :d="c.picture" /></svg>{{ c.name }}</button>
                 </div>
@@ -229,9 +230,10 @@ const pictures = computed(() => props.drums.slots.map((s, k) => picture(datas.va
 
 const used = computed(() => new Set(refs.value));
 const KIT_COLS = Math.max(...KIT_ROWS.map((r) => r.ids.length));
-const kitChips = computed(() => KIT_ROWS.flatMap((r) => r.ids.map((id, i) => {
+const KIT_WIDE = Math.max(...KIT_ROWS.map((r, i) => (i % 2 ? 0 : r.ids.length + (KIT_ROWS[i + 1]?.ids.length ?? 0))));
+const kitChips = computed(() => KIT_ROWS.flatMap((r, row) => r.ids.map((id, i) => {
     const ref = kitRef(id);
-    return { ref, name: soundName(ref, []), hue: soundHue(ref), used: used.value.has(ref), rowStart: i === 0, picture: picture(props.kit?.[id] ?? null, 0, 1, 60) };
+    return { ref, name: soundName(ref, []), hue: soundHue(ref), used: used.value.has(ref), rowStart: i === 0, pairStart: i === 0 && row % 2 === 0, picture: picture(props.kit?.[id] ?? null, 0, 1, 60) };
 })));
 const keptChips = computed(() => props.drums.kept.map((k) => ({
     ref: k.id, name: k.name, hue: soundHue(k.id), used: used.value.has(k.id), picture: picture(k, 0, 1, 60),
@@ -604,6 +606,51 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
 @media (max-width: 719.98px) {
     .ds-slots {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* From 1200 px (item 83, the page's width): a flat strip under the slots, two kinds of the kit a row,
+   the kept sounds beside them, their headings in one line */
+@media (min-width: 1200px) {
+    .ds-shelf {
+        display: grid;
+        grid-template-columns: minmax(0, 9fr) minmax(0, 4fr);
+        gap: 6px 22px;
+        padding: 9px 14px 12px;
+    }
+
+    .ds-shelf-head {
+        grid-area: 1 / 1;
+    }
+
+    .ds-shelf > .ds-group {
+        display: contents;
+    }
+
+    .ds-shelf > .ds-group > .ds-cap {
+        grid-area: 1 / 2;
+        align-self: end;
+        margin: 0;
+    }
+
+    .ds-shelf-head + .ds-group > .ds-cap {
+        display: none; /* (the kit is what's under Sounds) */
+    }
+
+    .ds-shelf > .ds-group > .ds-chips {
+        align-content: start;
+    }
+
+    .ds-shelf .ds-kit {
+        grid-template-columns: repeat(var(--kit-wide), minmax(0, 1fr));
+    }
+
+    .ds-chip.row-start {
+        grid-column-start: auto;
+    }
+
+    .ds-chip.pair-start {
+        grid-column-start: 1;
     }
 }
 

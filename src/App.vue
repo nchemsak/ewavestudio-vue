@@ -47,10 +47,11 @@ watchEffect(() => document.documentElement.classList.toggle('phone-back-on', pho
 </script>
 
 <style scoped>
-/* The frame fills the window, less a margin, up to 1320 px wide (Bootstrap's container steps
-   between 540, 720, 960, 1140 and 1320 px, which left wide empty sides at in-between widths) */
+/* The frame fills the window, less a margin, up to 1334 px wide (1320 until item 83's gaps;
+   Bootstrap's container steps between 540, 720, 960, 1140 and 1320 px, which left wide empty sides
+   at in-between widths) */
 .container.app-frame {
-	max-width: 1320px;
+	max-width: 1334px;
 	padding-left: 16px;
 	padding-right: 16px;
 }
