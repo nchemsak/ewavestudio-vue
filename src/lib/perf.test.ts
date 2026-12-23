@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createPerfStats, perfWanted } from './perf';
+import { browserName, createLostClock, createPerfStats, perfTry, perfWanted } from './perf';
 
 describe('the ?perf readout (item 74)', () => {
     it('is wanted only when the address says ?perf', () => {
@@ -27,5 +27,26 @@ describe('the ?perf readout (item 74)', () => {
         p.stop();
         p.tick(5000); p.tick(5025);
         expect(p.take().tickGapMs).toBe(25);
+    });
+
+    it('names what ?perf=… tries, and the browser', () => {
+        expect(perfTry('?perf')).toBeNull();
+        expect(perfTry('?perf=32k')).toBe('32k');
+        expect(perfTry('?perf=plain')).toBe('plain');
+        expect(perfTry('?perf=other')).toBeNull();
+        expect(browserName('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15')).toBe('Safari 17.5');
+        expect(browserName('Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36')).toBe('Chrome 141');
+        expect(browserName('x')).toBe('');
+    });
+
+    it('counts how far the sound falls behind, from each Play', () => {
+        const c = createLostClock();
+        expect(c.read(0, 5, false)).toBe(0);
+        expect(c.read(1000, 5, true)).toBe(0);
+        expect(c.read(2000, 6, true)).toBeCloseTo(0);
+        expect(c.read(3000, 6.9, true)).toBeCloseTo(100);
+        expect(c.read(4000, 7.9, true)).toBeCloseTo(100);
+        expect(c.read(5000, 7.9, false), 'stopped: the last count stays up').toBeCloseTo(100);
+        expect(c.read(9000, 8, true), 'Play: from 0').toBe(0);
     });
 });

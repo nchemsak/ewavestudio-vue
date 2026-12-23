@@ -102,13 +102,6 @@ Maybe (the maintainer's answer in the review, or earlier; ask before starting on
   Not a way to share a song (the maintainer's 8 after PR 196 asked): a seed remakes a roll only
   while Roll a song's code stays as it is, and every round of tuning changes what a seed makes,
   so a seed link would play another song after the next update. A share link carries the song.
-- **Smooth playback** (the maintainer's 18, after PR 188: an older iPad, 2019, an A10 chip,
-  crackled and lagged): a switch, or the same on slow devices by itself, trading a little delay
-  for steadier sound: `latencyHint: 'playback'` (a bigger audio buffer: pads and MIDI keys
-  20–40 ms later, the sequencer's timing as it is), a longer look-ahead (0.2 s: a knob heard a
-  moment later), fewer views drawing while playing, the master switch's worklet out of the path
-  while it's off. It waits for the ?perf readout's numbers from that iPad (item 74: see "The
-  ?perf readout"), which say whether the scheduler or the audio thread is short of time.
 - **Evolve:** at each bar line one small thing changes (a note to its neighbour in the scale, a
   velocity, a hit a step along); Keep writes what's heard into the pattern, Back returns.
   (Item 63, PR 180, did the nearer half: Copy pressed twice is Evolve, a variation written
@@ -297,6 +290,14 @@ there. **The Simple view's jump a ▶ on each cell** of the Song sheet, not a Bu
 nor a strip over the cells. A jump waits for the bar line, playing; stopped, it's where Play
 starts (as the mockup page said); a ▶ tapped while stopped doesn't start the song. None on the
 phone (item 62).
+
+Decided in Smooth playback (PR 201; it was a Maybe until the maintainer's ?perf photo: "yes, do
+Smooth playback next"). **No bigger audio buffer**: Safari ignores `latencyHint` (measured), and
+that's where the crackle is; the longer look-ahead isn't needed, the scheduler was on time. **No
+switch, and nothing that changes the sound**: what's off is taken out of the graph, Pulse and
+Drift are worked out another way with the same result, and a slow screen draws less by itself.
+A lower sample rate, a lighter reverb or fewer voices on slow devices wait for that iPad's
+numbers after PR 201 (`?perf`, `?perf=32k`, `?perf=plain`), and would start with an audition.
 
 ## On hold
 

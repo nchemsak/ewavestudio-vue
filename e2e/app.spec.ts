@@ -2103,8 +2103,128 @@ test('?perf shows the scheduler\'s readout; without it there is none (item 74)',
 	await expect(readout).toContainText('playing');
 	// A second's ticks: their longest gap, and the margin, in ms
 	await expect(readout).toContainText(/tick gap \d+(\.\d)? ms · margin -?\d+(\.\d)? ms/);
+	// The sound itself (PR 201): what's lost, the audio thread's longest wait, the views' rate, the browser
+	await expect(readout).toContainText(/sound lost \d+(\.\d)? ms · audio gap \d+(\.\d)? ms · views (30|15)\/s/);
+	await expect(readout).toContainText(/playing · running · Chrome \d+/);
+	expect(Number(/sound lost ([\d.]+)/.exec(await readout.innerText())![1])).toBeLessThan(250);
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 	await expect(readout).toContainText('stopped');
+	// The ways to try: the sound at 32 kHz; no worklets
+	await page.goto('./?perf=32k');
+	await expect(readout).toContainText(/^32000 Hz · base/);
+	await expect(readout).toContainText(/ · 32k/);
+	await page.goto('./?perf=plain');
+	await expect(readout).toContainText(/ · plain/);
+	await turnOnPads(page, [0, 4]);
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	expect(await page.evaluate(() => (window as any).__swingOver(900) as Promise<number>)).toBeGreaterThan(0.01);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+});
+
+// "Smooth playback" (PR 201): an older iPad's sound crackled, and a pedal that was off was still
+// worked out. Which parts of the pedals can reach the speakers now, by the app's own connections
+function trackGraph() {
+	const w = window as any;
+	const live = (n: any) => n.context instanceof AudioContext;
+	const to = new Map<AudioNode, Set<AudioNode>>();
+	const P = AudioNode.prototype as any, connect = P.connect, disconnect = P.disconnect;
+	P.connect = function (this: AudioNode, dest: any, ...rest: any[]) {
+		if (live(this) && dest instanceof AudioNode) { if (!to.has(this)) to.set(this, new Set()); to.get(this)!.add(dest); }
+		return connect.call(this, dest, ...rest);
+	};
+	P.disconnect = function (this: AudioNode, dest?: any, ...rest: any[]) {
+		if (dest === undefined) { to.delete(this); return disconnect.call(this); }
+		if (dest instanceof AudioNode) to.get(this)?.delete(dest);
+		return disconnect.call(this, dest, ...rest);
+	};
+	const parts: [AudioNode, string | (() => string)][] = [];
+	const B = BaseAudioContext.prototype as any;
+	for (const [make, name] of [
+		['createConvolver', () => 'reverb'],
+		['createDelay', (_n: any, max: number) => (max === 5 ? 'delay' : max === 0.1 ? 'lo-fi' : '')],
+		['createWaveShaper', (n: WaveShaperNode) => () => (n.oversample === '2x' ? 'drive' : n.oversample === '4x' ? 'comparator' : '')],
+	] as [string, (n: any, ...a: any[]) => string | (() => string)][]) {
+		const orig = B[make];
+		B[make] = function (this: BaseAudioContext, ...a: any[]) { const n = orig.apply(this, a); if (this instanceof AudioContext) parts.push([n, name(n, ...a)]); return n; };
+	}
+	const Worklet = window.AudioWorkletNode;
+	w.AudioWorkletNode = class extends Worklet {
+		constructor(ctx: BaseAudioContext, name: string, opts?: AudioWorkletNodeOptions) { super(ctx, name, opts); if (/crush/.test(name) && ctx instanceof AudioContext) parts.push([this, 'crush']); }
+	};
+	w.__made = () => parts.map(([, name]) => (typeof name === 'function' ? name() : name));
+	w.__inGraph = () => {
+		const reaches = (from: AudioNode) => {
+			const seen = new Set<AudioNode>([from]), todo = [from];
+			while (todo.length) for (const d of to.get(todo.pop()!) ?? []) { if (d instanceof AudioDestinationNode) return true; if (!seen.has(d)) { seen.add(d); todo.push(d); } }
+			return false;
+		};
+		return [...new Set(parts.filter(([n]) => reaches(n)).map(([, name]) => (typeof name === 'function' ? name() : name)).filter(Boolean))].sort();
+	};
+}
+
+test('Smooth playback: what\'s off is out of the graph; a pedal joins switched on, and leaves once its tail is out', async ({ page }) => {
+	await page.addInitScript(trackGraph);
+	await page.goto('./');
+	await expect(pads(page)).toHaveCount(16);
+	const inGraph = () => page.evaluate(() => (window as any).__inGraph() as string[]);
+	const pedal = (name: string) => page.getByRole('button', { name: `${name} pedal` }).first();
+	const isOn = async (name: string) => (await pedal(name).getAttribute('aria-pressed')) === 'true';
+	const all = ['Delay', 'Overdrive', 'Reverb', 'Lo-fi'];
+	for (const name of all) if (await isOn(name)) await pedal(name).click();
+	await turnOnPads(page, [0, 4, 8, 12]);
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect.poll(() => notesPlayed(page)).toBeGreaterThan(0);
+	await expect.poll(inGraph, { timeout: 15_000 }).toEqual([]);
+	// Each in turn, on at once
+	const parts: Record<string, string> = { Delay: 'delay', Overdrive: 'drive', Reverb: 'reverb', 'Lo-fi': 'lo-fi' };
+	for (const name of all) {
+		await pedal(name).click();
+		expect(await isOn(name)).toBe(true);
+		await expect.poll(inGraph).toContain(parts[name]);
+		// Off, and on again before its tail is over: it stays
+		await pedal(name).click();
+		await pedal(name).click();
+		await page.waitForTimeout(700);
+		expect(await inGraph()).toContain(parts[name]);
+		await pedal(name).click();
+	}
+	// CRUSH only with its own switch on
+	await expect.poll(inGraph, { timeout: 15_000 }).toEqual([]);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+});
+
+test('Smooth playback: a Pulse is one oscillator, as loud as with the comparator, which the LFO on its width brings back', async ({ page }) => {
+	await page.addInitScript(trackGraph);
+	await page.goto('./');
+	await expect(pads(page)).toHaveCount(16);
+	await turnOnPads(page, [0]);
+	await page.locator('.wave-row').getByRole('radio', { name: 'PULSE', exact: true }).click();
+	const comparators = () => page.evaluate(() => ((window as any).__made() as string[]).filter((x) => x === 'comparator').length);
+	const play = async () => {
+		const from = await notesPlayed(page);
+		await page.getByRole('button', { name: 'Play', exact: true }).click();
+		await expect.poll(() => notesPlayed(page)).toBeGreaterThan(from);
+		await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	};
+	const width = page.getByRole('slider', { name: 'Pulse Width', exact: true });
+	await width.focus();
+	await page.keyboard.press('Home'); // 5 %
+	for (let i = 0; i < 25; i++) await page.keyboard.press('ArrowUp');
+	await expect(width).toHaveAttribute('aria-valuenow', '30');
+	await play();
+	expect(await comparators()).toBe(0);
+	const one = wavStats(await exportWav(page), 40, 200);
+	// The LFO on the width, at almost no depth: the comparator, at the same width
+	await page.locator('button[title="Modulate the pulse wave\'s width"]').click();
+	const depth = page.getByRole('slider', { name: 'Depth', exact: true });
+	await depth.focus();
+	await page.keyboard.press('Home');
+	await page.keyboard.press('ArrowUp');
+	await play();
+	expect(await comparators()).toBeGreaterThan(0);
+	const two = wavStats(await exportWav(page), 40, 200);
+	expect(20 * Math.log10(one.rms / two.rms), 'dB apart').toBeGreaterThan(-0.5);
+	expect(20 * Math.log10(one.rms / two.rms), 'dB apart').toBeLessThan(0.5);
 });
 
 test('with the envelope off, notes are as loud as with it on, live and in WAV exports', async ({ page }) => {

@@ -179,6 +179,8 @@ export function playNote(voice: VoiceSettings, note: NoteRequest, w: NoteWiring)
 	const lfoSrc: AudioNode | null = !(lfo.enabled && lfo.depth !== 0 && w.lfo) ? null
 		: lfo.retrigger ? startNoteLfo(ctx, lfo.waveform, lfo.rateHz, lfo.depth, time, end)
 		: w.lfo;
+	// Only an LFO on the width needs the pulse whose width can move (waves.ts)
+	const widthMoves = !!lfoSrc && lfo.target === 'pwm';
 	const lfoTap = (gain: number) => {
 		const tap = ctx.createGain();
 		tap.gain.value = gain;
@@ -198,9 +200,9 @@ export function playNote(voice: VoiceSettings, note: NoteRequest, w: NoteWiring)
 	let firstOsc: PitchedSource | null = null;
 
 	for (let i = 0; i < voices; i++) {
-		// The voice's sound source: the oscillator, plus the pulse network for 'pulse' (each
+		// The voice's sound source: the oscillator (and what moves a pulse's width; each
 		// unison voice starting at its own point of its cycle, unison.ts)
-		const source = createVoiceSource(ctx, note.wave, pulseWidth, unisonPhase(i, voices, spreadPct), sampleBuf);
+		const source = createVoiceSource(ctx, note.wave, pulseWidth, unisonPhase(i, voices, spreadPct), sampleBuf, widthMoves);
 		const osc = source.osc;
 		if (!firstOsc) firstOsc = osc;
 		const voiceFilter = ctx.createBiquadFilter();

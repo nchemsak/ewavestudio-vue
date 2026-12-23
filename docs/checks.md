@@ -86,10 +86,17 @@ after another took 12.3 of the 13.2 minutes (PR 161), and they ran in one job un
   is well; past 100 ms, `SCHEDULE_AHEAD_S`, notes come late) and the margin (the least time a step
   was scheduled before its sound; under 0, late); the longest gap between the screen's frames
   (the page's own work: the views); and since the page opened, the steps scheduled late and the
-  steps skipped. Numbers past those limits show red. A photo of it while a rolled song plays says
-  whether the scheduler or the audio thread is short of time, and so which change to try (a
-  longer look-ahead, `latencyHint: 'playback'`, fewer views moving). Without `?perf` nothing is
-  measured. A browser test opens it.
+  steps skipped. Since PR 201 also the sound itself: **sound lost**, how far the audio's clock has
+  fallen behind the page's since Play (a browser that can't work out the sound in time plays a
+  gap, and its clock stands still for it: 0–10 ms when all is well); the **audio gap**, the
+  longest wait between two blocks this second (`audioProbe()`, a small worklet of its own: a few
+  ms to about 25); how many times a second the views draw (30, or 15 on a screen that keeps
+  coming late); and the browser's version. Numbers past those limits show red. A photo of it
+  while a rolled song plays says whether the scheduler or the audio thread is short of time, and
+  so which change to try: see "Smooth playback" (docs/engine.md), where the first photo led.
+  Two more addresses try the app another way on the device: `?perf=32k` (the sound at 32,000
+  samples a second: duller, a quarter less to work out) and `?perf=plain` (no worklets: no
+  limiter, MASTER, Crush or takes). Without `?perf` nothing is measured. A browser test opens it.
 - **WebKit in a cloud session** (PR 186; not one of the Checks): WebKit is the engine of Safari
   and of every browser on an iPhone or iPad, Chrome included, and it rejects things Chromium
   lets through. From PR 135 to PR 186 a stray quote in `DrumSequencer.vue`'s template

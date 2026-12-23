@@ -48,7 +48,8 @@ import { chopActive, chopMoves, type Chop, type ChopSongBar } from '../lib/machi
 import { chopBarPlan, createChopper, layChopPlan, restChopper, restingHeads, setChopperDepth, sleepChopper, wakeChopper } from './chop';
 import { clampUnisonVoices, unisonPhase } from './unison';
 import { wakeViews } from '../lib/viewClock';
-import { createPerfStats, perfWanted } from '../lib/perf';
+import { createPerfStats, perfTry, perfWanted } from '../lib/perf';
+import { createIdlePath, type IdlePath } from './idlePath';
 import {
 	divisionToHz,
 	lfoAlignBars,
@@ -149,7 +150,10 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// iPhone, the page says it plays music, so the silent switch doesn't mute it (audioSession.ts)
 	setAudioSession('playback');
 	const AC = window.AudioContext || (window as any).webkitAudioContext;
-	const audioCtx: AudioContext = new AC();
+	// (?perf=32k and ?perf=plain: ways to try on a slow device, src/lib/perf.ts)
+	const trying = typeof location !== 'undefined' ? perfTry(location.search) : null;
+	const audioCtx: AudioContext = trying === '32k' ? new AC({ sampleRate: 32000 }) : new AC();
+	if (trying === 'plain') Object.defineProperty(audioCtx, 'audioWorklet', { value: undefined });
 
 	// When a change sounds (item 73): what a bar line brings (onBarStart: a pattern switched in,
 	// with pedals and a mix of its own) at the bar's time, about 100 ms ahead; anything else, a
@@ -253,9 +257,18 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	const tapeThrough = audioCtx.createGain();
 	const tape = createTape(audioCtx);
 	preMaster.connect(tapeAround).connect(masterGain);
-	preMaster.connect(tape.input);
-	preMaster.connect(tape.sidechain);
-	tape.output.connect(tapeThrough).connect(masterGain);
+	tape.output.connect(tapeThrough);
+	// Off, the pedal is out of the graph (idlePath.ts), once the moment of sound in its delay is out
+	const TAPE_TAIL_S = 0.5;
+	const tapePath = createIdlePath(audioCtx, () => {
+		preMaster.connect(tape.input);
+		preMaster.connect(tape.sidechain);
+		tapeThrough.connect(masterGain);
+	}, () => {
+		preMaster.disconnect(tape.input);
+		preMaster.disconnect(tape.sidechain);
+		tapeThrough.disconnect(masterGain);
+	});
 
 	// The tape's own noise (hiss, crackle) plays while something does: the sequencer, or a
 	// note played by hand until a second after it ends. Its buffers are made when the pedal is
@@ -275,6 +288,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			tape.startNoise(Math.random);
 		}
 		const t = when();
+		if (on) tapePath.use(); else tapePath.rest(t, TAPE_TAIL_S);
 		if (now) {
 			tapeAround.gain.setValueAtTime(on ? 0 : 1, t);
 			tapeThrough.gain.setValueAtTime(on ? 1 : 0, t);
@@ -321,7 +335,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// finish as they were. The dry path is shared. Everything going into the delay meets at
 	// delayIn (the drive's sum, in its section).
 	type DelaySet = { on: boolean; time: number; feedback: number; mix: number; toneOn: boolean; toneHz: number; toneType: 'lowpass' | 'highpass'; pingPong: boolean };
-	type DelayLine = { mono: GainNode; node: DelayNode; fb: GainNode; tones: BiquadFilterNode[]; pp: ReturnType<typeof createPingPong>; ret: GainNode; set: DelaySet; quietAt: number };
+	type DelayLine = { mono: GainNode; node: DelayNode; fb: GainNode; tones: BiquadFilterNode[]; pp: ReturnType<typeof createPingPong>; ret: GainNode; set: DelaySet; quietAt: number; path: IdlePath };
 	const delayNow = (): DelaySet => ({
 		on: delayEnabled.value, time: delayTime.value, feedback: delayFeedback.value, mix: delayMix.value,
 		toneOn: s.delay.toneEnabled.value, toneHz: s.delay.toneHz.value, toneType: s.delay.toneType.value === 'highpass' ? 'highpass' : 'lowpass',
@@ -344,13 +358,21 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		const pp = createPingPong(audioCtx);
 		pp.input.gain.value = 0;
 		const ret = audioCtx.createGain();
-		delayIn.connect(mono).connect(node);
+		mono.connect(node);
 		node.connect(fbTone).connect(fb).connect(node);
 		node.connect(wetTone).connect(ret);
-		delayIn.connect(pp.input);
 		pp.output.connect(ret);
-		ret.connect(delayWet);
-		const line: DelayLine = { mono, node, fb, tones: [fbTone, wetTone, ...pp.tones], pp, ret, set: delayNow(), quietAt: 0 };
+		// In the graph only while fed or echoing (idlePath.ts)
+		const path = createIdlePath(audioCtx, () => {
+			delayIn.connect(mono);
+			delayIn.connect(pp.input);
+			ret.connect(delayWet);
+		}, () => {
+			delayIn.disconnect(mono);
+			delayIn.disconnect(pp.input);
+			ret.disconnect(delayWet);
+		});
+		const line: DelayLine = { mono, node, fb, tones: [fbTone, wetTone, ...pp.tones], pp, ret, set: delayNow(), quietAt: 0, path };
 		shapeLine(line, line.set, audioCtx.currentTime, false);
 		delayLines.push(line);
 		return line;
@@ -380,6 +402,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	}
 	// What goes into a line (MIX, into the mono loop or the ping-pong pair), with time constant `tc`
 	function feedLine(l: DelayLine, d: DelaySet, t: number, tc: number) {
+		if (d.on) l.path.use(); else l.path.rest(t, echoesLast(l.set));
 		l.mono.gain.setTargetAtTime(d.on && !d.pingPong ? d.mix : 0, t, tc);
 		l.pp.input.gain.setTargetAtTime(d.on && d.pingPong ? d.mix : 0, t, tc);
 		l.set = { ...l.set, on: d.on, mix: d.mix, pingPong: d.pingPong };
@@ -450,9 +473,11 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	driveToneFilter.connect(crushBypass).connect(driveMakeup);
 	crushWet.connect(driveMakeup);
 	let crusher: AudioWorkletNode | null = null;
+	const crushPath = createIdlePath(audioCtx, () => { driveToneFilter.connect(crusher!); }, () => { driveToneFilter.disconnect(crusher!); });
 	function applyCrush() {
 		const on = driveCrush.value && !!crusher;
 		const t = when();
+		if (on) crushPath.use(); else crushPath.rest(t, 0.1);
 		crushBypass.gain.setTargetAtTime(on ? 0 : 1, t, 0.005);
 		crushWet.gain.setTargetAtTime(on ? 1 : 0, t, 0.005);
 	}
@@ -460,7 +485,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		if (!ok) return;
 		crusher = createCrusher(audioCtx, driveAmount.value);
 		if (!crusher) return;
-		driveToneFilter.connect(crusher).connect(crushWet);
+		crusher.connect(crushWet);
 		applyCrush();
 	});
 	watch(driveCrush, applyCrush);
@@ -473,9 +498,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	driveWet.gain.value = driveMix.value;
 	driveDry.gain.value = 1 - driveMix.value;
 
-	//  IMPORTANT: feed the sum, not the delay directly
-	driveDry.connect(driveSum);
-	driveWet.connect(driveSum);
+	//  IMPORTANT: feed the sum, not the delay directly (drivePath, below, joins both to it)
 
 	// Now feed delay chain **from the sum** (same for all cases)
 	driveSum.connect(delayIn);
@@ -530,9 +553,23 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	const driveIn = audioCtx.createGain();
 	const driveVia = audioCtx.createGain();
 	const driveRound = audioCtx.createGain();
-	driveIn.connect(driveVia);
 	driveVia.connect(driveDry);
 	driveVia.connect(driveShaper);
+	// Off, the drive is out of the graph (idlePath.ts): its shaper, worked out at twice the sample
+	// rate, costs most of what's left once the reverb is. driveOut fades it in and out: the shaper
+	// gives a small constant offset even on silence, which would tick joining at once
+	const driveOut = audioCtx.createGain();
+	driveOut.gain.value = 0;
+	driveWet.connect(driveOut);
+	const drivePath = createIdlePath(audioCtx, () => {
+		driveIn.connect(driveVia);
+		driveDry.connect(driveSum);
+		driveOut.connect(driveSum);
+	}, () => {
+		driveIn.disconnect(driveVia);
+		driveDry.disconnect(driveSum);
+		driveOut.disconnect(driveSum);
+	});
 	driveIn.connect(driveRound).connect(driveSum);
 	// Chop (the plan's item 65, src/audio/chop.ts): what the machines send into the pedals goes
 	// through it first (its heads made and fed only while it cuts, see "Chop")
@@ -540,12 +577,15 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	chopMain.output.connect(driveIn);
 	function applyDriveRoute(now = false) {
 		const on = driveEnabled.value;
-		const t = when();
+		// Switched on by hand, it has a moment to join before its fade (a bar line gives it 100 ms)
+		const t = on && !atBar() ? audioCtx.currentTime + 0.012 : when();
+		if (on) drivePath.use(); else drivePath.rest(t, 0.1);
 		if (now) {
-			driveVia.gain.value = on ? 1 : 0;
+			driveVia.gain.value = driveOut.gain.value = on ? 1 : 0;
 			driveRound.gain.value = on ? 0 : 1;
 		} else {
 			driveVia.gain.setTargetAtTime(on ? 1 : 0, t, 0.005);
+			driveOut.gain.setTargetAtTime(on ? 1 : 0, t, 0.005);
 			driveRound.gain.setTargetAtTime(on ? 0 : 1, t, 0.005);
 		}
 	}
@@ -677,15 +717,24 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// line shuts the send and the tail rings on; off with the switch cuts it, as it always has.
 	const reverbToneFilter = audioCtx.createBiquadFilter();
 	reverbToneFilter.type = 'lowpass';
-	type PlainChain = { send: GainNode; conv: ConvolverNode; ret: GainNode; decay: number };
+	// A chain is in the graph only while it's fed or ringing (idlePath.ts): a convolver works as
+	// hard on silence
+	type PlainChain = { send: GainNode; conv: ConvolverNode; ret: GainNode; decay: number; path: IdlePath };
 	function plainChain(decay: number, buffer: AudioBuffer | null): PlainChain {
 		const send = audioCtx.createGain();
 		send.gain.value = 0;
 		const conv = audioCtx.createConvolver();
 		if (buffer) conv.buffer = buffer;
 		const ret = audioCtx.createGain();
-		reverbToneFilter.connect(send).connect(conv).connect(ret).connect(reverbReturn);
-		return { send, conv, ret, decay };
+		send.connect(conv).connect(ret);
+		const path = createIdlePath(audioCtx, () => {
+			reverbToneFilter.connect(send);
+			ret.connect(reverbReturn);
+		}, () => {
+			reverbToneFilter.disconnect(send);
+			ret.disconnect(reverbReturn);
+		});
+		return { send, conv, ret, decay, path };
 	}
 	// The impulse response for a decay (seconds), the last few kept
 	const irs = new Map<number, AudioBuffer>();
@@ -699,20 +748,14 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		return buf;
 	}
 	let plain = plainChain(reverbDecay.value, null);
+	const REVERB_TAIL_S = 2; // past a decay, when its tail is surely gone
 
 	// A chain for the decay now, from `t`; the old one's tail rings on, then it goes
 	function switchPlain(t: number) {
 		const old = plain;
 		old.send.gain.setTargetAtTime(0, t, 0.004);
+		old.path.rest(t, old.decay + REVERB_TAIL_S);
 		plain = plainChain(reverbDecay.value, irFor(reverbDecay.value));
-		const ms = (t - audioCtx.currentTime + old.decay + 2) * 1000;
-		setTimeout(() => {
-			if (old === plain) return;
-			try { reverbToneFilter.disconnect(old.send); } catch { }
-			old.send.disconnect();
-			old.conv.disconnect();
-			old.ret.disconnect();
-		}, ms);
 	}
 
 	// The plain reverb at `t`: its decay, then its send (MIX, or none while it's off or REV plays)
@@ -724,7 +767,8 @@ export function useLiveEngine(s: LiveEngineSettings) {
 				plain.conv.buffer = irFor(reverbDecay.value);
 				plain.decay = reverbDecay.value;
 			} else if (plain.decay !== reverbDecay.value) switchPlain(t);
-		}
+			plain.path.use();
+		} else plain.path.rest(t, plain.decay + REVERB_TAIL_S);
 		plain.send.gain.setTargetAtTime(wet, t, bar ? 0.002 : 0.03);
 		if (bar) {
 			if (wet > 0) plain.ret.gain.setTargetAtTime(1, t, 0.002);
@@ -783,7 +827,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	const revWet = audioCtx.createGain();
 	revWet.gain.value = 0;
 	revWet.connect(reverbReturn);
-	type RevChain = { gate: GainNode; conv: ConvolverNode; usedAt: number };
+	type RevChain = { gate: GainNode; conv: ConvolverNode; usedAt: number; path: IdlePath };
 	const revChains = new Map<number, RevChain>();
 	const REV_CHAINS_MAX = 10;
 
@@ -803,9 +847,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 				const old = [...revChains.entries()].filter(([k, ch]) => ch.usedAt + k / 1000 + 1 < now)
 					.sort((a, b) => a[1].usedAt - b[1].usedAt)[0];
 				if (old) {
-					try { reverbToneFilter.disconnect(old[1].gate); } catch { }
-					old[1].gate.disconnect();
-					old[1].conv.disconnect();
+					old[1].path.rest(now, 0);
 					revChains.delete(old[0]);
 				}
 			}
@@ -814,8 +856,16 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			const conv = audioCtx.createConvolver();
 			conv.normalize = false;
 			conv.buffer = revBuffer(key / 1000);
-			reverbToneFilter.connect(gate).connect(conv).connect(revWet);
-			c = { gate, conv, usedAt: audioCtx.currentTime };
+			gate.connect(conv);
+			// In the graph only while its gate is open or its swell rises (idlePath.ts)
+			const path = createIdlePath(audioCtx, () => {
+				reverbToneFilter.connect(gate);
+				conv.connect(revWet);
+			}, () => {
+				reverbToneFilter.disconnect(gate);
+				conv.disconnect(revWet);
+			});
+			c = { gate, conv, usedAt: audioCtx.currentTime, path };
 			revChains.set(key, c);
 		}
 		return c;
@@ -826,7 +876,10 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		const key = revKey(irSeconds);
 		const chain = revChain(key);
 		chain.usedAt = Math.max(chain.usedAt, at);
-		for (const [k, c] of revChains) c.gate.gain.setTargetAtTime(k === key ? 1 : 0, at, 0.003);
+		for (const [k, c] of revChains) {
+			c.gate.gain.setTargetAtTime(k === key ? 1 : 0, at, 0.003);
+			if (k === key) c.path.use(); else c.path.rest(at, k / 1000 + 1);
+		}
 	}
 
 	const revStepS = () => 60 / tempo.value / 4;
@@ -862,6 +915,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		const on = reverbEnabled.value && reverbReverse.value;
 		revWet.gain.setTargetAtTime(on ? reverbMix.value : 0, when(), atBar() ? 0.002 : 0.03);
 		if (on) openRevAtRest();
+		else for (const [k, c] of revChains) c.path.rest(when(), k / 1000 + 1);
 	}
 	// A new length or tempo: the gate for it (the sequencer's next hits take over again)
 	watch([reverbSwell, tempo], openRevAtRest);
@@ -1060,10 +1114,11 @@ export function useLiveEngine(s: LiveEngineSettings) {
 
 	// Unison: build the waves its voices start with as soon as the setting changes, rather
 	// than on the first note (a few ms each, too long for a MIDI note played 3 ms ahead)
-	watch([s.rhythm.unison.enabled, s.rhythm.unison.voices, s.rhythm.unison.stereoSpread, s.rhythm.unison.maxVoices, selectedWaveform], () => {
-		if (!s.rhythm.unison.enabled.value) return;
-		const n = Math.min(s.rhythm.unison.maxVoices.value, clampUnisonVoices(s.rhythm.unison.voices.value));
-		for (let i = 0; i < n; i++) prepareVoiceWave(audioCtx, selectedWaveform.value, unisonPhase(i, n, s.rhythm.unison.stereoSpread.value));
+	// (a pulse's wave is its Width's, unison or not; none while the LFO moves the width)
+	const pulseWave = () => (selectedWaveform.value !== 'pulse' || (s.rhythm.lfo.enabled.value && s.rhythm.lfo.target.value === 'pwm') ? null : s.rhythm.pulse.width.value);
+	watch([s.rhythm.unison.enabled, s.rhythm.unison.voices, s.rhythm.unison.stereoSpread, s.rhythm.unison.maxVoices, selectedWaveform, pulseWave], () => {
+		const n = s.rhythm.unison.enabled.value ? Math.min(s.rhythm.unison.maxVoices.value, clampUnisonVoices(s.rhythm.unison.voices.value)) : 1;
+		for (let i = 0; i < n; i++) prepareVoiceWave(audioCtx, selectedWaveform.value, unisonPhase(i, n, n > 1 ? s.rhythm.unison.stereoSpread.value : 0), pulseWave());
 	}, { immediate: true });
 
 	// Synth voice END
@@ -1242,7 +1297,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		const voice = driftVoice(d);
 		for (const [k, hz] of want) {
 			if (driftSounding.has(k)) continue;
-			driftSounding.set(k, playDriftNote(audioCtx, voice, { freq: hz, time, amp: 1, attackS: d.attack * barSeconds() }, driftFilter, Math.random, driftSpreadMod));
+			driftSounding.set(k, playDriftNote(audioCtx, voice, { freq: hz, time, amp: 1, attackS: d.attack * barSeconds() }, driftFilter, Math.random, spreadMoves ? driftSpreadMod : undefined));
 			started++;
 		}
 		if (want.size) noteStarted();
@@ -1347,7 +1402,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		driftParticle.stopSpin(t);
 		spinFrom(t, attack + hold + release);
 		driftPreviewNotes = pitches.map((freq) => {
-			const n = playDriftNote(audioCtx, voice, { freq, time: t, amp: 1, attackS: attack }, driftFilter, Math.random, driftSpreadMod);
+			const n = playDriftNote(audioCtx, voice, { freq, time: t, amp: 1, attackS: attack }, driftFilter, Math.random, spreadMoves ? driftSpreadMod : undefined);
 			n.release(t + attack + hold, release);
 			return n;
 		});
@@ -1367,6 +1422,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	let motionChordBar: number | null = null;
 	let motionFirst = true;
 	let motionIdle = true; // the last point moved nothing
+	let spreadMoves = false; // the notes follow driftSpreadMod only then (drift.ts, follow())
 	// The points scheduled lately, for the pad's drawing (driftMotionNow())
 	let motionPoints: { t: number; x: number; y: number }[] = [];
 	let motionEnd = 0; // after Stop: when the dot is back at its point
@@ -1381,6 +1437,11 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		const still = p.cents === 0 && p.spread === 0;
 		if (still && motionIdle) { motionFirst = true; return; }
 		motionIdle = still;
+		if (still) spreadMoves = false;
+		else if (p.spread !== 0 && !spreadMoves) {
+			spreadMoves = true;
+			for (const n of driftSounding.values()) n.follow(driftSpreadMod);
+		}
 		rampTo(driftFilter.detune, t, p.cents, motionFirst);
 		rampTo(driftSpreadMod.offset, t, p.spread, motionFirst);
 		motionFirst = false;
@@ -1406,6 +1467,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		motionChordBar = null;
 		motionFirst = true;
 		motionIdle = true;
+		spreadMoves = false;
 		motionPoints = [];
 		motionEnd = 0;
 	}
@@ -1420,6 +1482,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		motionPoints.push({ t, x: d ? padX(d.cutoff) : last.x, y: d ? d.spread : last.y });
 		motionEnd = t;
 		motionFirst = true;
+		spreadMoves = false;
 	}
 
 	/** Where Motion has the pad's dot now (pad units, 0..1 across and up), or null at rest */

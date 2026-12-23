@@ -127,4 +127,33 @@ describe('the views clock', () => {
 		expect(fallAfter(0.88, 1000 / 60)).toBeCloseTo(0.88);
 		expect(fallAfter(0.88, 2000 / 60)).toBeCloseTo(0.88 * 0.88);
 	});
+
+	// "Smooth playback": an older iPad's screen was far behind while its sound crackled
+	it('a screen that keeps coming late gets half the ticks, for a minute, then two', async () => {
+		const { createPace, SLOW_FRAME_MS, VIEW_FRAME_MS } = await import('./viewClock');
+		const pace = createPace();
+		let now = 1000, len = 0;
+		const run = (gap: number, seconds: number) => { for (let t = 0; t < seconds * 1000; t += gap) { now += gap; len = pace.frame(now); } return len; };
+		expect(run(1000 / 60, 5), '60 Hz').toBe(VIEW_FRAME_MS);
+		expect(run(1000 / 30, 5), 'saving power, 30 a second').toBe(VIEW_FRAME_MS);
+		run(120, 1); // one busy moment
+		expect(run(1000 / 60, 3)).toBe(VIEW_FRAME_MS);
+		expect(run(80, 4), 'late, second after second').toBe(SLOW_FRAME_MS);
+		expect(run(1000 / 60, 50), 'and for a while').toBe(SLOW_FRAME_MS);
+		expect(run(1000 / 60, 15), 'then the full rate again').toBe(VIEW_FRAME_MS);
+		expect(run(80, 4)).toBe(SLOW_FRAME_MS);
+		expect(run(1000 / 60, 100), 'twice as long the second time').toBe(SLOW_FRAME_MS);
+		expect(run(1000 / 60, 25)).toBe(VIEW_FRAME_MS);
+	});
+
+	it('a clock starting again after a rest is not a late screen', async () => {
+		const { createPace, VIEW_FRAME_MS } = await import('./viewClock');
+		const pace = createPace();
+		let now = 0;
+		for (let i = 0; i < 60; i++) {
+			for (let k = 0; k < 4; k++) { now += 17; expect(pace.frame(now)).toBe(VIEW_FRAME_MS); }
+			pace.pause();
+			now += 200;
+		}
+	});
 });
