@@ -88,16 +88,16 @@ function beat(c: Work) {
 	const { kick, snare, hat, open } = ctx.roles;
 	const free = (row: number, i: number) => !!drums[row] && !drums[row]!.steps[i];
 	// Every second bar: something small
-	oneOf(c, 'beat', [
-		() => {
-			const at = [10, 14, 7, 11, 3, 6].filter((i) => free(kick, i) && !drums[snare]?.steps[i] && !drums[kick]!.steps[i - 1] && !drums[kick]!.steps[i + 1]);
-			return at.length > 0 && lit(drums[kick]!.steps).length > 0 && hit(c, kick, pick(r, at.slice(0, 3)), rowVel(drums[kick]) * 0.8, '2/2') && 'an extra kick';
-		},
+	const pickup: Way = () => {
+		const at = [10, 14, 7, 11, 3, 6].filter((i) => free(kick, i) && !drums[snare]?.steps[i] && !drums[kick]!.steps[i - 1] && !drums[kick]!.steps[i + 1]);
+		return at.length > 0 && lit(drums[kick]!.steps).length > 0 && hit(c, kick, pick(r, at.slice(0, 3)), rowVel(drums[kick]) * 0.8, '2/2') && 'an extra kick';
+	};
+	oneOf(c, 'beat', [pickup, pickup,
 		() => open >= 0 && free(open, 14) && lit(drums[open]!.steps).length < 4 && hit(c, open, 14, 0.6, '2/2') && 'an open hat',
 		() => {
 			const pair = [[7, 9], [6, 7], [9, 10], [15]].filter((p) => p.every((i) => free(snare, i)));
 			if (!pair.length || !lit(drums[snare]!.steps).length) return false;
-			pick(r, pair).forEach((i) => hit(c, snare, i, rowVel(drums[snare]) * 0.4, '2/2'));
+			pick(r, pair).forEach((i) => hit(c, snare, i, rowVel(drums[snare]) * 0.6, '2/2'));
 			return 'soft snares';
 		},
 	], [2, 4]);
@@ -106,12 +106,15 @@ function beat(c: Work) {
 	const perc = ctx.kinds.findIndex((k, i) => k === 'perc' && i !== kick && i !== snare);
 	const stop: Way = () => {
 		let any = false;
+		// The last beat, or the bar's second half where the kick isn't in the last beat to be missed
+		const last = lit(drums[kick]?.steps ?? []).some((i) => i >= 12);
+		if (!last && !lit(drums[kick]?.steps ?? []).some((i) => i >= 8)) return false;
 		for (const row of new Set([kick, hat, open, ...hatRows(ctx)])) {
 			const d = drums[row];
 			if (!d || row === snare) continue;
-			for (let i = 12; i < ctx.n; i++) if (d.steps[i] && d.every[i] === 'all') { d.every[i] = '1-3/4'; any = true; }
+			for (let i = last ? 12 : 8; i < ctx.n; i++) if (d.steps[i] && d.every[i] === 'all') { d.every[i] = '1-3/4'; any = true; }
 		}
-		return any && 'the beat stops for a beat';
+		return any && (last ? 'the beat stops for a beat' : 'the beat stops for half a bar');
 	};
 	const snares: Way = () => {
 		const at = [12, 13, 14, 15].filter((i) => free(snare, i));
@@ -160,7 +163,7 @@ function layer(c: Work) {
 		if (h && hat !== kick && hat !== snare) {
 			drumWays.push(() => {
 				if (hats.length < 3 || hats.length > 10) return false;
-				const v = rowVel(h) * 0.5;
+				const v = rowVel(h) * 0.7;
 				const at = Array.from({ length: ctx.n }, (_, i) => i).filter((i) => i % 2 && !h.steps[i]);
 				at.forEach((i) => hit(c, hat, i, v, L));
 				return at.length >= 4 && (ctx.sounds?.[hat] === 'kit:shaker' ? 'the shaker doubles up' : 'the hats double up');
@@ -175,7 +178,7 @@ function layer(c: Work) {
 	if (rhythm && lit(rhythm.steps).length) noteWays.push(() => {
 		// Each note again an octave up, three sixteenths later, softer, where there's room
 		const hits = lit(rhythm.steps);
-		const v = mean(hits.map((i) => rhythm.velocities[i]!)) * 0.6;
+		const v = mean(hits.map((i) => rhythm.velocities[i]!)) * 0.75;
 		let added = 0;
 		for (const i of hits) {
 			const to = [i + 3, i + 2].find((x) => x < ctx.n && !rhythm.steps[x] && !hits.includes(x));

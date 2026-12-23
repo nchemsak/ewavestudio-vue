@@ -80,7 +80,7 @@ def lufs(path):
 # Each sound's song, and how loud it is over the 16 bars, 4 at a time (1 full, 0 silent)
 PLACES = {'rain': ('lofi-lofi@1', (1, 0.9, 0.35, 0.35)), 'waves': ('beach-reggae@1', (1, 0.4, 0.4, 0.8)),
           'crickets': ('synthwave-night@1', (1, 0.35, 0.25, 0.25)), 'wind': ('ambient-float@1', (1, 0.8, 0.5, 0.8)),
-          'thunder': ('horror-haunted@1', (1, 0.6, 0.4, 0.6))}
+          'thunder': ('horror-haunted@1', (0.7, 0.6, 0.4, 0.6))}
 CL = {c['id']: c for c in json.load(open(os.path.join(D, 'clips.json')))}
 if __name__ == '__main__':
     for name, (song, levels) in PLACES.items():

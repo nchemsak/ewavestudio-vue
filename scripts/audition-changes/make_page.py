@@ -41,11 +41,11 @@ def clip(id, meta=None):
     return id
 
 VERSIONS = ['now', 'beat', 'layer', 'ending', 'short', 'mix']
-SONGS = [('any@1', 'Any style', 'Blues: A alone for 8 bars'), ('any@5', 'Any style, another', 'Rondo'), ('synthwave-night@1', 'Synthwave (Night drive)', ''),
+SONGS = [('any@1', 'No style (Any)', ''), ('any@5', 'No style, another', ''), ('synthwave-night@1', 'Synthwave (Night drive)', ''),
          ('lofi-lofi@1', 'Lo-fi', ''), ('beach-reggae@1', 'Beach (Reggae)', ''), ('game-boss@1', 'Boss battle (Boss)', '')]
 songs = [{'id': s, 'name': n, 'bpm': CL['now~' + s]['tempo'], 'v': {v: clip(f'{v}~{s}') for v in VERSIONS}} for s, n, _ in SONGS]
 whole = [{'id': s, 'name': n, 'bpm': CL['now~' + s]['tempo'], 'v': {v: clip(f'whole-{v}~{s}') for v in ('now', 'mix')}} for s, n in
-         (('any@5', 'Any style, another'), ('synthwave-night@1', 'Synthwave (Night drive)'), ('lofi-lofi@1', 'Lo-fi'))]
+         (('any@5', 'No style, another'), ('synthwave-night@1', 'Synthwave (Night drive)'), ('lofi-lofi@1', 'Lo-fi'))]
 AMB = [('rain', 'lofi-lofi@1', 'Rain', 'Lo-fi'), ('waves', 'beach-reggae@1', 'Waves', 'Beach (Reggae)'), ('crickets', 'synthwave-night@1', 'Crickets', 'Synthwave (Night drive)'),
        ('wind', 'ambient-float@1', 'Wind', 'Ambient (Float)'), ('thunder', 'horror-haunted@1', 'Thunder, with rain', 'Horror (Haunted)')]
 amb = [{'id': a, 'name': n, 'song': sn, 'bpm': CL['amb~' + s]['tempo'], 'v': {'without': clip('amb~' + s), 'with': clip(f'amb-{a}~{s}', 'amb~' + s)}} for a, s, n, sn in AMB]

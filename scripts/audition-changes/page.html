@@ -22,7 +22,7 @@ p{margin:0 0 12px;max-width:70ch}
 .dim{color:var(--dim)}
 section{border-top:1px solid var(--edge);padding-block:clamp(26px,3.5vw,44px)}
 section:nth-of-type(even){background:var(--band)}
-.kinds{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));margin:18px 0 0;padding:0;list-style:none}
+.kinds{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin:18px 0 0;padding:0;list-style:none}
 .kinds li{padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--edge);font-size:15px;line-height:1.45}
 .kinds b{display:flex;align-items:center;gap:8px;font-size:16px;margin-bottom:2px}
 .dot{width:14px;height:14px;border-radius:4px;flex:none;background:var(--k,var(--edge))}
@@ -55,7 +55,6 @@ button:focus-visible,a:focus-visible,.strip:focus-visible{outline:2px solid var(
 .song.on .head{opacity:1}
 .now{min-height:48px;margin:10px 0 0;font-size:15px;color:var(--dim);max-width:none}
 .now b{color:var(--ink)}
-.lufs{font-size:14px;color:var(--dim);margin-left:auto}
 .qs{display:grid;gap:22px;margin-top:20px}
 .q{display:grid;gap:10px}
 @media(min-width:860px){.q{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:start;gap:28px}}
@@ -73,10 +72,10 @@ footer{padding-block:28px;color:var(--dim);font-size:15px}
 
 <header class="wrap">
   <h1>Songs that keep changing</h1>
-  <p>Item 82, your note 1, with your last message in it: a change can be another sound, the beat, a fill or the melody's ending, and not every song needs one. These are real rolled songs, played by the app. In every version but Shorter, the only difference is the extra hits, so press Play and switch versions while it plays: it carries on from the same bar.</p>
+  <p>Your note 1: a song shouldn't play the same loop over and over. A change can be another sound, a different beat, a fill, or the end of the melody, and not every song needs them. These are songs the app rolled, played by the app, each made six ways at the same loudness. Press Play, then switch versions while it plays: it carries on from the same bar.</p>
   <ul class="kinds" aria-label="The versions">
     <li><b><span class="dot"></span>As now</b>The song as the app rolls it today: each pattern 4 or 8 bars, all the same.</li>
-    <li class="k-beat"><b><span class="dot"></span>Beat</b>Every 2nd bar a small thing: an extra kick or soft snares. Every 4th a bigger one: a fill, a hat roll, or the beat stopping for its last beat.</li>
+    <li class="k-beat"><b><span class="dot"></span>Beat</b>Every 2nd bar a small thing: an extra kick or soft snares. Every 4th a bigger one: a fill, a hat roll, or the beat stopping for a moment.</li>
     <li class="k-layer"><b><span class="dot"></span>Layers</b>In bars 3 and 4 another part joins, under the same melody: a drum, busier hats, an echo an octave up, bass pops.</li>
     <li class="k-ending"><b><span class="dot"></span>Endings</b>The melody stays, but its last note or two change: a soft extra note, then a short run on the 4th bar.</li>
     <li><b><span class="dot short"></span>Shorter</b>No new hits: each pattern plays half as long, so the song moves on sooner.</li>
@@ -139,7 +138,7 @@ const decks = [];
 function deck(host, song, versions, extra) {
   const el = document.createElement('article');
   el.className = 'song';
-  el.innerHTML = `<div class="top"><h3>${esc(song.name)}</h3><span class="dim">${esc(extra)}</span><span class="lufs"></span></div>
+  el.innerHTML = `<div class="top"><h3>${esc(song.name)}</h3><span class="dim">${esc(extra)}</span></div>
     <div class="vs" role="group" aria-label="Version of ${esc(song.name)}">${versions.map(v => `<button class="v" type="button" data-v="${v}"><span class="led"></span>${NAMES[v]}</button>`).join('')}</div>
     <div class="deck"><button class="pb" type="button"></button><div><div class="strip"></div><p class="now"></p></div></div>`;
   host.append(el);
@@ -150,7 +149,7 @@ function deck(host, song, versions, extra) {
   el.querySelector('.strip').addEventListener('click', (e) => {
     const r = e.currentTarget.getBoundingClientRect(), c = clipOf(d);
     d.at = Math.max(0, Math.min(0.999, (e.clientX - r.left) / r.width)) * c.music;
-    if (d.playing) d.audio[d.v].currentTime = d.at; else play(d);
+    if (!d.playing) play(d); else if (!d.loading) d.audio[d.v].currentTime = d.at;
     place(d);
   });
   draw(d);
@@ -165,7 +164,6 @@ function draw(d) {
     ${used.map(([k, name]) => `<div class="lane k-${k}" style="--n:${n}" role="img" aria-label="${name}: bars ${c.changes.flatMap((b, i) => (b.some(([x]) => x === k) ? [i + 1] : [])).join(', ')}">${c.changes.map(b => `<i class="${b.some(([x]) => x === k) ? 'on' : ''}"></i>`).join('')}</div>`).join('')}
     <div class="head"></div>`;
   d.el.querySelectorAll('.v').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v));
-  d.el.querySelector('.lufs').textContent = c.lufs == null ? '' : `${c.lufs.toFixed(1)} LUFS`;
   place(d); button(d);
 }
 function button(d) {
@@ -189,8 +187,7 @@ let raf = 0;
 function tick() {
   const d = decks.find(x => x.playing);
   if (!d) return;
-  d.at = Math.min(d.audio[d.v].currentTime, clipOf(d).music);
-  place(d);
+  if (!d.loading) { d.at = Math.min(d.audio[d.v].currentTime, clipOf(d).music); place(d); }
   raf = requestAnimationFrame(tick);
 }
 function source(d) {
@@ -206,8 +203,9 @@ function play(d) {
   decks.forEach(x => { if (x !== d && x.playing) pause(x); });
   const a = source(d);
   if (d.at >= clipOf(d).music - 0.05) d.at = 0;
-  d.playing = true;
-  const go = () => { if (!d.playing || a !== d.audio[d.v]) return; a.currentTime = d.at; a.play().catch(() => { d.playing = false; button(d); }); };
+  // (a version loading holds its place: its own clock is still at 0)
+  d.playing = d.loading = true;
+  const go = () => { if (!d.playing || a !== d.audio[d.v]) return; a.currentTime = d.at; d.loading = false; a.play().catch(() => { d.playing = false; button(d); }); };
   if (a.readyState >= 1) go(); else { a.addEventListener('loadedmetadata', go, { once: true }); a.load(); }
   button(d);
   cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
@@ -217,7 +215,7 @@ function pause(d) { d.audio[d.v]?.pause(); d.playing = false; button(d); }
 function choose(d, v) {
   if (v === d.v) return;
   const was = d.playing, old = d.audio[d.v];
-  if (was) { d.at = old.currentTime; old.pause(); }
+  if (was) { if (!d.loading) d.at = old.currentTime; old.pause(); }
   d.v = v;
   draw(d);
   if (was) play(d);
