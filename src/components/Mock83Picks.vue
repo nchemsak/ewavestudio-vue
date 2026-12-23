@@ -251,6 +251,11 @@ onBeforeUnmount(() => { ro?.disconnect(); stop?.(); });
         white-space: nowrap;
     }
     .m83f-turn svg { width: 17px; height: 12px; }
+    /* (a narrower box: the key keeps clear of its edge) */
+    @media (max-width: 1320px) {
+        .m83f-part { gap: 10px; padding-inline: 12px; }
+        .m83f-turn { gap: 5px; padding: 0 8px 0 7px; font-size: 11px; }
+    }
     .m83f-turn path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     /* (it's back once the boxes are) */
     .m83-cords { transition: opacity .15s .5s; }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Full view in pieces</title>
-<meta name="claude:search" content="Three new mockups of a music app's full layout, beside an earlier one (A, separate pieces): D with long patch cables hanging around the pieces, E with the cables on the back of the pieces, F showing one part at a time under the pads. Photos, three short clips and the four versions running live, to pick one letter. A dark purple page with large screenshots of synth pads, knobs, sockets and cables.">
+<meta name="claude:search" content="Two mockups of a music app's full layout to pick between, G and H. Both have the pads on top, four boxes under them, and patch cables on the back of each part. In G one key turns all four parts round together; in H only the open part turns round, with bigger sockets. Photos, two short clips and both versions running live. A dark purple page with large screenshots of synth pads, sockets and coloured cables.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL@0,400..800,1&display=swap" rel="stylesheet">
 <style>
@@ -28,11 +28,11 @@ nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;bord
 nav a:hover{background:#2a1650}
 section{padding:46px 0}
 section:nth-of-type(even){background:var(--band)}
-.four{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;margin-top:26px}
-.four a{display:block;color:inherit;text-decoration:none;background:var(--card);border-radius:12px;padding:8px 8px 12px}
-.four a:hover{background:#2a1650}
-.four b{display:block;font-size:19px;margin:10px 4px 2px}
-.four span{display:block;margin:0 4px;font-size:15px;line-height:1.4;color:var(--muted)}
+.pair{display:grid;gap:18px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;margin-top:26px}
+.pair a{display:block;color:inherit;text-decoration:none;background:var(--card);border-radius:12px;padding:10px 10px 14px}
+.pair a:hover{background:#2a1650}
+.pair b{display:block;font-size:23px;margin:12px 6px 4px}
+.pair span{display:block;margin:0 6px;color:var(--muted)}
 a:focus-visible,button:focus-visible{outline:3px solid var(--led);outline-offset:3px;border-radius:10px}
 figure{margin:18px 0 0}
 figcaption{font-size:15px;line-height:1.45;color:var(--muted);margin-top:8px;max-width:78ch}
@@ -43,9 +43,6 @@ figcaption{font-size:15px;line-height:1.45;color:var(--muted);margin-top:8px;max
 ul{max-width:70ch;margin:0 0 12px;padding:0;list-style:none}
 li{padding:5px 0 5px 40px;position:relative}
 li::before{content:"";position:absolute;left:0;top:14px;width:27px;height:8px;border-radius:4px;background:var(--c)}
-.bars{display:grid;gap:8px 14px;grid-template-columns:auto minmax(0,1fr);align-items:center;max-width:760px;margin:14px 0 6px;font-size:16px}
-.bars i{display:block;height:30px;border-radius:6px;background:#5b4390;font-style:normal;font-weight:800;line-height:30px;padding-left:10px;white-space:nowrap}
-.bars i.on{background:var(--led);color:#0b2616}
 .keys{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 14px}
 button{min-height:48px;padding:0 20px;border:0;border-radius:10px;background:linear-gradient(#4b2688,#321363);color:var(--ink);font:inherit;font-weight:800;box-shadow:inset 0 1px 0 rgb(255 255 255/.2),0 3px 0 #0b021c;cursor:pointer}
 button[aria-pressed=true]{background:#160a2b;color:var(--led);box-shadow:inset 0 2px 6px #000,0 1px 0 #0b021c}
@@ -57,90 +54,65 @@ main a{color:var(--blue)}
 .tip{margin-top:12px}
 .ask{background:var(--led)!important;color:#0b2616}
 .ask p{font-size:20px;line-height:1.45}
-@media(max-width:860px){.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.pair{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){body{font-size:16px}.lead,.ask p{font-size:18px}}
 </style>
 </head>
 <body>
 <header><div class="w">
-<h1>The Full view in pieces: three new versions</h1>
+<h1>E and F together: G and H</h1>
 <div class="intro">
-<p class="lead">You liked A the most, and the idea of cables but not how I drew them. So here is A again with three new versions: D, E and F. Please pick one letter.</p>
-<p>These are real screens of the app, all playing the same rolled song. D, E and F start from A's separate pieces. The Simple view and phone mode don't change. In a window narrower than 1200 pixels, all four look the same.</p>
+<p class="lead">You liked F's order and layout, and E's cables on the back. G and H each have both. Please pick one letter.</p>
+<p>From the front, both are F: the pads on top, four boxes under them, and one part open below. The difference is how you see the backs. These are real screens of the app, all playing the same rolled song.</p>
 </div>
-<div class="four">
-<a href="#a"><img src="img/a-1600.webp" width="2000" height="1774" alt="A: five separate pieces with space between them"><b>A: separate pieces</b><span>From last time. No cables.</span></a>
-<a href="#d"><img src="img/d-1600.webp" width="2000" height="1821" alt="D: the same pieces, with three long cables hanging around them"><b>D: cables round the outside</b><span>Three long cables that never cover a control.</span></a>
-<a href="#e"><img src="img/e-back-1600.webp" width="2000" height="1794" alt="E: the pieces turned round, showing metal backs with sockets and cables"><b>E: cables on the back</b><span>The front is A. A key turns everything round to show this.</span></a>
-<a href="#f"><img src="img/f-sound-1600.webp" width="2000" height="1428" alt="F: the pads on top, four boxes under them, and one part open below"><b>F: one part at a time</b><span>The cable picks which part you see. About half as much on the page. My&nbsp;pick.</span></a>
+<div class="pair">
+<a href="#g"><img src="img/g-back-1600.webp" width="2000" height="1475" alt="G: the pads on top, and under them the metal backs of all four parts side by side, with cables running between them"><b>G: all four backs at once</b><span>One Cables key turns every part round. You see every cable together. My&nbsp;pick.</span></a>
+<a href="#h"><img src="img/h-sound-1600.webp" width="2000" height="1475" alt="H: the pads and the four boxes on top, and under them one wide metal back, the Sound part's, with larger sockets"><b>H: one back at a time</b><span>Only the part you have open turns round. Its back is bigger, with more to plug in.</span></a>
 </div>
-<nav><a href="#d">D</a><a href="#e">E</a><a href="#f">F</a><a href="#a">A</a><a href="#try">Try them live</a><a href="#screens">Other screens</a><a href="#pick">What I need</a></nav>
+<nav><a href="#both">The same in both</a><a href="#g">G</a><a href="#h">H</a><a href="#try">Try them live</a><a href="#screens">Other screens</a><a href="#pick">What I need</a></nav>
 </div></header>
 
 <main>
-<section id="d"><div class="w">
-<h2>D: cables round the outside</h2>
-<p>A, plus three long cables. They hang in the empty space around the pieces, so they never cover a control. Lights run along them with the music:</p>
+<section id="both"><div class="w">
+<h2>The same in both</h2>
 <ul>
-<li style="--c:#7cc8ff">Pads to Sound: every note, in the instrument's colour (blue is the Synth).</li>
-<li style="--c:#5effb0">Song to pads: the beat.</li>
-<li style="--c:#ff6fe0">Compose to song: new notes, when you press Generate or a Pattern Tool.</li>
+<li style="--c:var(--led)">The pads and Play stay at the front, so you can hear what each cable does.</li>
+<li style="--c:var(--led)">Click a socket and the cable goes there. Or drag a plug: drop it on a socket, or drop it anywhere else to leave it unplugged.</li>
+<li style="--c:var(--led)">Nearly every cable is a real switch of the app. A few are fixed and only show the sound's way, such as the one to the speakers.</li>
+<li style="--c:var(--led)">Lights run along the cables as the notes play. They were broken last time, so you didn't see them.</li>
 </ul>
-<p>They swing when you press Play, or when your pointer brushes past. They're only for show: you can't unplug them.</p>
-<p>Why round the outside: in VCV Rack, where cables hang over the controls, <a href="https://community.vcvrack.com/t/keystroke-to-hide-show-cables/19048" target="_blank" rel="noopener">people ask for a key to hide them</a>.</p>
-<dl class="pros"><dt>For</dt><dd>You see the cables right away, and every control stays where it is in A.</dd><dt>Against</dt><dd>There's just as much to look at as today.</dd></dl>
-<figure><video src="img/d-play.mp4" poster="img/d-poster.webp" width="1360" height="850" autoplay muted loop playsinline controls aria-label="Version D playing: lights run along the blue and green cables; a Pattern Tool sends a light up the pink one; the cables swing as the pointer passes"></video><figcaption>D playing (no sound in this clip). A Pattern Tool sends a light up the pink cable, then the pointer brushes past two of them.</figcaption></figure>
-<figure><img src="img/d-1600.webp" width="2000" height="1821" loading="lazy" alt="Version D at 1600 pixels: the whole page"><figcaption>The whole page.</figcaption></figure>
+<div class="two">
+<figure><img src="img/g-front-1600.webp" width="1600" height="1180" alt="G from the front, with a Cables key at the right under the pads"><figcaption>G from the front. The Cables key is at the right, under the pads.</figcaption></figure>
+<figure><img src="img/h-front-1600.webp" width="1600" height="1180" alt="H from the front, with a small key, See the back, on the open box"><figcaption>H from the front. The open box has a small key, See the back.</figcaption></figure>
+</div>
 </div></section>
 
-<section id="e"><div class="w">
-<h2>E: cables on the back</h2>
-<p>The front is A, with no cables at all. A new Cables key at the top turns every piece round, and the wiring is on the back. Press it again and they turn back. The music keeps playing.</p>
-<p>Reason, a music app for computers, <a href="https://docs.reasonstudios.com/reason13/key-commands" target="_blank" rel="noopener">turns its rack round like this</a>.</p>
-<p>Here you can move the cables. Click a socket and the plug goes there:</p>
+<section id="g"><div class="w">
+<h2>G: all four backs at once</h2>
+<p>Press Cables and the four parts turn round together. Press it again and they turn back.</p>
+<p>What you can plug:</p>
 <ul>
-<li style="--c:#7cc8ff">Each instrument's cable: through the pedals, or straight past them.</li>
-<li style="--c:#6fe0b4">The pads' cable: which instrument the pads play.</li>
-<li style="--c:#ffc53d">The LFO's cable: what the LFO moves.</li>
+<li style="--c:#7cc8ff">Each instrument: through the pedals, or straight past them. Unplugged, it's muted.</li>
+<li style="--c:#ffc53d">The LFO: what it moves. With Bass, Drums or Drift on the pads, you get their own switches here.</li>
+<li style="--c:#ff6fe0">Compose: a melody or an arpeggio, for the Synth or Bass.</li>
+<li style="--c:#5effb0">The short ones: each pedal, Chain, Chop and Master. Plugged in is on.</li>
 </ul>
-<dl class="pros"><dt>For</dt><dd>The front stays as calm as A, and the cables really do something. It's a nice surprise to find.</dd><dt>Against</dt><dd>Many people won't find it, and the front is no simpler than A. Everything the cables do, the front can do too.</dd></dl>
-<figure><video src="img/e-turn.mp4" poster="img/e-poster.webp" width="1360" height="850" autoplay muted loop playsinline controls aria-label="Version E: the pieces turn round to their backs, three plugs move to other sockets, and the pieces turn back"></video><figcaption>The pieces turn round. Bass is unplugged from the pedals, the LFO moves to Pitch, and the pads change to Drums. Then everything turns back, with Drums showing.</figcaption></figure>
-<figure><img src="img/e-back-1600.webp" width="2000" height="1794" loading="lazy" alt="Version E at 1600 pixels, turned round: metal backs with sockets, cables, a fan and a sticker"><figcaption>The back, whole.</figcaption></figure>
+<dl class="pros"><dt>For</dt><dd>One look shows the sound's whole way: from each instrument, through the pedals, to the speakers. The cables join the parts together, as in your first idea. And there's only one key to learn.</dd><dt>Against</dt><dd>The sockets are smaller. While you see the backs, all the knobs under the pads are hidden.</dd></dl>
+<figure><video src="img/g-play.mp4" poster="img/g-poster.webp" width="1360" height="986" autoplay muted loop playsinline controls aria-label="Version G playing: the four parts turn round, cables move from socket to socket with lights running along them, and the parts turn back"></video><figcaption>No sound in this clip. The parts turn round. Drums goes straight past the pedals, the LFO moves to Pitch, Delay is plugged in, and Bass is pulled out and put back.</figcaption></figure>
+<figure><img src="img/g-back-1600.webp" width="2000" height="1475" loading="lazy" alt="Version G at 1600 pixels, turned round: Song, Compose, Sound and Pedals side by side with their cables"><figcaption>The whole page, turned round.</figcaption></figure>
 </div></section>
 
-<section id="f"><div class="w">
-<h2>F: one part at a time</h2>
-<p>This is the different approach. The pads, the four instruments and Play stay at the top. Everything else is in four boxes: Song, Compose, Sound and Pedals. Click a box: the cable plugs into it, and that part opens below.</p>
-<p>The small pictures on the boxes are live. They show the song's patterns, the key, the sound's wave and which pedals are on.</p>
-<p>Korg's Gadget app is laid out in a similar way: <a href="https://www.musicradar.com/reviews/tech/korg-gadget-for-ios-598763" target="_blank" rel="noopener">the notes on top, the mixer or an instrument below</a>.</p>
-<dl class="pros"><dt>For</dt><dd>About half as much on the page at once, so a new user meets the pads and Play first. And the cable has a job.</dd><dt>Against</dt><dd>You can't see two parts together: while you shape a sound, the mixer is one click away. It's also the biggest change to build, because some controls move.</dd></dl>
-<figure><video src="img/f-play.mp4" poster="img/f-poster.webp" width="1360" height="986" autoplay muted loop playsinline controls aria-label="Version F playing: the cable's plug moves from Sound to Song, Compose, Pedals and back, and each part opens below"></video><figcaption>F playing (no sound in this clip): the cable moves to Song, Compose, Pedals and back to Sound.</figcaption></figure>
+<section id="h"><div class="w">
+<h2>H: one back at a time</h2>
+<p>Click the open box and only that part turns round, as wide as the page. Click another box and you see that part's back. Click it once more for the front.</p>
+<dl class="pros"><dt>For</dt><dd>Bigger sockets, and more to plug in. The Synth's back is like a small modular synth.</dd><dt>Against</dt><dd>You never see the whole way at once, and no cable joins one part to another. There are four backs to learn, and it takes longer to build. Bass's own back has only one cable to move.</dd></dl>
+<figure><video src="img/h-play.mp4" poster="img/h-poster.webp" width="1360" height="986" autoplay muted loop playsinline controls aria-label="Version H playing: the Sound part turns round, the LFO's cable and Unison's are plugged in, then the Pedals part's back opens and the pedals join the line"></video><figcaption>No sound in this clip. Sound turns round, the LFO moves to Pitch, and Unison is plugged in. Then Pedals: three more pedals join the line, and Bass goes straight past them.</figcaption></figure>
+<h3>The four backs</h3>
+<figure><img src="img/h-sound-1600-part.webp" width="1800" height="685" loading="lazy" alt="The back of Sound for the Synth: LFO, FM, Unison, Waves, Filter, Envelope, Noise and Synth, joined by cables"><figcaption>Sound, here the Synth's: the LFO, FM, Unison and Noise plug in and out. The blue cables are fixed. Each instrument has its own back.</figcaption></figure>
+<figure><img src="img/h-fx-1600-part.webp" width="1800" height="685" loading="lazy" alt="The back of Pedals: the four instruments, then overdrive, delay, reverb and lo-fi in a line, then the mix"><figcaption>Pedals: plug one in and it joins the line. Here Bass goes straight past them. (It's drawn as one line, but in the app Delay and Reverb work side by side.)</figcaption></figure>
 <div class="two">
-<div>
-<h3>Controls on the page at once</h3>
-<div class="bars"><span>Today, A, D, E</span><i style="width:100%">280</i><span>F, the most</span><i class="on" style="width:60.7%">170</i><span>F, the least</span><i class="on" style="width:45.4%">127</i><span>Simple view</span><i style="width:27.5%">77</i></div>
-</div>
-<div>
-<h3>How tall the page is, in pixels</h3>
-<div class="bars"><span>Today</span><i style="width:96.8%">1410</i><span>A and E</span><i style="width:97.4%">1419</i><span>D</span><i style="width:100%">1457</i><span>F, the tallest</span><i class="on" style="width:81.4%">1186</i></div>
-</div>
-</div>
-<h3>The four parts</h3>
-<div class="two">
-<figure><img src="img/f-sound-1600.webp" width="2000" height="1428" loading="lazy" alt="Version F with Sound open"><figcaption>Sound.</figcaption></figure>
-<figure><img src="img/f-song-1600.webp" width="1600" height="1042" loading="lazy" alt="Version F with Song open: the mixer, Chop, Ambience, the patterns and the chain"><figcaption>Song: the mixer, Chop, Ambience, the patterns and the chain.</figcaption></figure>
-<figure><img src="img/f-compose-1600.webp" width="1600" height="1186" loading="lazy" alt="Version F with Compose open: Pattern Tools beside the Melody Maker"><figcaption>Compose: Pattern Tools and the Melody Maker.</figcaption></figure>
-<figure><img src="img/f-fx-1600.webp" width="1600" height="1101" loading="lazy" alt="Version F with Pedals open: delay, overdrive, reverb and lo-fi, larger"><figcaption>Pedals, larger than today.</figcaption></figure>
-</div>
-</div></section>
-
-<section id="a"><div class="w">
-<h2>A: separate pieces, no cables</h2>
-<p>The one you liked most last time, unchanged. The big panel is split into five pieces with space between them.</p>
-<dl class="pros"><dt>For</dt><dd>The parts are easy to tell apart, nothing moves, and it's the quickest to build.</dd><dt>Against</dt><dd>There's just as much to look at as today.</dd></dl>
-<div class="two">
-<figure><img src="img/now-1600.webp" width="2000" height="1762" loading="lazy" alt="Today's Full view at 1600 pixels: one panel"><figcaption>Today.</figcaption></figure>
-<figure><img src="img/a-1600.webp" width="2000" height="1774" loading="lazy" alt="Version A at 1600 pixels: five pieces with gaps"><figcaption>A.</figcaption></figure>
+<figure><img src="img/h-song-1600-part.webp" width="1800" height="685" loading="lazy" alt="The back of Song: the instruments into the mix, five ambient sounds, Chain, Chop, Master and the speakers"><figcaption>Song: who's in the mix, the ambient sounds, Chain, Chop and Master.</figcaption></figure>
+<figure><img src="img/h-compose-1600-part.webp" width="1800" height="685" loading="lazy" alt="The back of Compose: twelve sockets for the key, then melody or arpeggio, the range and the instrument"><figcaption>Compose: the key, a melody or an arpeggio, the range, and which instrument it writes for.</figcaption></figure>
 </div>
 </div></section>
 
@@ -148,34 +120,34 @@ main a{color:var(--blue)}
 <h2>Try them</h2>
 <p>Press a letter, wait for the song to roll, then press Play. It has sound. This copy is separate from the website, so your saved projects aren't touched. In a narrow window the app is shown smaller; open this page in its own tab for full size.</p>
 <div class="keys" role="group" aria-label="Which version to load">
-<button type="button" id="load-a" data-look="a" aria-pressed="false">Load A</button>
-<button type="button" id="load-d" data-look="d" aria-pressed="false">Load D</button>
-<button type="button" id="load-e" data-look="e" aria-pressed="false">Load E</button>
-<button type="button" id="load-f" data-look="f" aria-pressed="false">Load F</button>
+<button type="button" id="load-g" data-look="g" aria-pressed="false">Load G</button>
+<button type="button" id="load-h" data-look="h" aria-pressed="false">Load H</button>
 </div>
 <div id="stage"><p>The version you load appears here.</p></div>
-<p id="stuck" role="status" hidden>If nothing has appeared above, this window can't run the app. The photos and clips on this page show the same four versions.</p>
-<p class="tip">In E, press Cables at the top. In F, click the four boxes under the pads.</p>
+<p id="stuck" role="status" hidden>If nothing has appeared above, this window can't run the app. The photos and clips on this page show the same two versions.</p>
+<p class="tip">In G, press Cables, at the right under the pads. In H, click the open box. The space bar plays and stops.</p>
 </div></section>
 
 <section id="screens"><div class="w">
 <h2>Other screens and colours</h2>
-<h3>A small laptop, before any scrolling</h3>
+<h3>A small laptop</h3>
+<p>The page moves down by itself to show the backs. The pads go out of sight there, but the music plays on.</p>
 <div class="two">
-<figure><img src="img/now-1280.webp" width="1800" height="1012" loading="lazy" alt="Today at 1280 by 720 pixels"><figcaption>Today.</figcaption></figure>
-<figure><img src="img/f-1280.webp" width="1800" height="1012" loading="lazy" alt="Version F at 1280 by 720 pixels: the pads and the four boxes"><figcaption>F: wider pads, and all four boxes in sight.</figcaption></figure>
+<figure><img src="img/g-1280.webp" width="1800" height="1012" loading="lazy" alt="Version G at 1280 by 720 pixels, turned round: all four backs fit in the window"><figcaption>G.</figcaption></figure>
+<figure><img src="img/h-1280.webp" width="1800" height="1012" loading="lazy" alt="Version H at 1280 by 720 pixels, turned round: the four boxes and the Sound part's back fit in the window"><figcaption>H.</figcaption></figure>
 </div>
 <h3>The other two themes</h3>
 <div class="two">
-<figure><img src="img/d-analog-1600.webp" width="1600" height="1457" loading="lazy" alt="Version D in the Analog theme with Drift showing"><figcaption>D in Analog, with Drift showing.</figcaption></figure>
-<figure><img src="img/f-dark-1600.webp" width="1600" height="1292" loading="lazy" alt="Version F in the Dark theme with Drums showing"><figcaption>F in Dark, with Drums showing.</figcaption></figure>
+<figure><img src="img/g-analog-1600.webp" width="1600" height="1180" loading="lazy" alt="Version G in the Analog theme with Drift on the pads"><figcaption>G in Analog, with Drift on the pads.</figcaption></figure>
+<figure><img src="img/h-dark-1600.webp" width="1600" height="1180" loading="lazy" alt="Version H in the Dark theme with Drums on the pads: each drum's cable in its own colour"><figcaption>H in Dark, with Drums on the pads. Each drum's cable is in its pads' colour.</figcaption></figure>
 </div>
+<p class="tip">The Simple view and phone mode don't change. In a window narrower than 1200 pixels there are no boxes and no cables, only separate pieces, as in A.</p>
 </div></section>
 
 <section class="ask" id="pick"><div class="w">
 <h2>What I need from you</h2>
-<p>One letter: A, D, E or F.</p>
-<p>I'd go with F. You said the Full view can feel overwhelming, and F is the only one that shows less at once. If you'd rather keep everything in sight, I'd go with D.</p>
+<p>One letter: G or H.</p>
+<p>I'd go with G. It's the closest to what you asked for: F's layout with E's cables behind it, and every cable in one look. H has more to plug in, but you only ever see a part of it.</p>
 </div></section>
 </main>
 
@@ -183,7 +155,7 @@ main a{color:var(--blue)}
 {
 const stage = document.getElementById('stage'), stuck = document.getElementById('stuck');
 const keys = [...document.querySelectorAll('[data-look]')];
-const WIDE = 1240, TALL = 860; // the app's own size: its two-column layout needs 1200 px
+const WIDE = 1240, TALL = 920; // the app's own size: its two-column layout needs 1200 px
 let frame = null, up = false, wait = 0;
 // (the app's copy says when it has started)
 addEventListener('message', (e) => { if (frame && e.source === frame.contentWindow && e.data === 'the app is up') { up = true; stuck.hidden = true; } });

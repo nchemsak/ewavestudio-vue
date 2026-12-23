@@ -1171,10 +1171,10 @@ const mock83Part = ref<string>(mock83Open);
 // moves just enough to show it, the boxes (or G's key) still in sight
 if (mock83Front) watch([mock83Part, mock83Turned], async () => {
 	await nextTick();
-	const grid = document.querySelector('.ds-grid')?.getBoundingClientRect();
+	const shown = document.querySelector(mock83Turned.value ? '.m83w' : '.ds-grid')?.getBoundingClientRect(); // (a back isn't as tall as its front)
 	const key = document.querySelector(mock83 === 'g' ? '.m83w-key' : '.m83f-parts')?.getBoundingClientRect();
-	if (!grid || !key) return;
-	const by = Math.min(grid.bottom + 16 - innerHeight, key.top - 12);
+	if (!shown || !key) return;
+	const by = Math.min(shown.bottom + 16 - innerHeight, key.top - 12);
 	if (by > 0) window.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 });
 const mock83SoundName = computed(() => {
