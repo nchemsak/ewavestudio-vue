@@ -16,6 +16,9 @@ export function cordPath(a: End, b: End, h: Hang, sway: { x: number; y: number }
     return `M${n(a.x)} ${n(a.y)} C${n(c1.x)} ${n(c1.y)}, ${n(c2.x)} ${n(c2.y)}, ${n(b.x)} ${n(b.y)}`;
 }
 
+/** The same cord from its other end */
+export const cordBack = (a: End, b: End, h: Hang, sway?: { x: number; y: number }) => cordPath(b, a, { reach: h.reach, sagA: h.sagB ?? h.sagA, sagB: h.sagA }, sway);
+
 /** A damped spring in two directions: push it, then step it until it's still */
 export function createSway(stiffness = 95, damping = 5.2) {
     const s = { x: 0, y: 0, vx: 0, vy: 0 };

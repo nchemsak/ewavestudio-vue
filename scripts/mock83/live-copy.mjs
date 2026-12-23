@@ -1,6 +1,6 @@
 // The pick page's live copy of the app (item 83's mockups; no PR): node scripts/mock83/live-copy.mjs OUT
 // One plain script and relative paths, so it also runs in a frame that allows no modules, storage or
-// service workers (an artifact's). The page loads it as app/index.html#mock83=a|b|c&roll=1.
+// service workers (an artifact's). The page loads it as app/index.html#mock83=a|b|c|d|e|f&roll=1.
 import { build, loadConfigFromFile, mergeConfig } from 'vite';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';

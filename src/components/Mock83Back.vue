@@ -67,7 +67,7 @@
         </section>
         <svg ref="root" class="m83-cords m83b-cords" :class="{ up: corded }" :width="size.w" :height="size.h" aria-hidden="true">
             <g v-for="(c, i) in cords" :key="c.id">
-                <Mock83Cord :d="paths[i] ?? ''" :colour="c.colour" :width="c.width" :plugs="plugs[i]" />
+                <Mock83Cord :d="paths[i] ?? ''" :r="backs[i] ?? ''" :colour="c.colour" :width="c.width" :plugs="plugs[i]" />
                 <path v-for="k in 3" :key="k" class="m83-run" :data-light="c.id" :style="{ '--k': c.colour }" pathLength="100" />
             </g>
         </svg>
@@ -103,7 +103,7 @@ const FRONTS = '.ds-transport, .ds-steps, .ds-rail, .ds-sound, .ds-compose';
 const used = ref(false), corded = ref(false);
 const root = ref<SVGSVGElement | null>(null);
 const size = ref({ w: 0, h: 0 });
-const { cords, paths, plugs, set, run, push } = useMock83Cords(root);
+const { cords, paths, backs, plugs, set, run, push } = useMock83Cords(root);
 
 function lay(move = false) {
     const grid = root.value?.parentElement;
@@ -130,20 +130,26 @@ function lay(move = false) {
     set(list, move);
 }
 
-let timer = 0;
+let turns = 0;
 watch(() => props.open, async (open) => {
     if (open) used.value = true;
     await nextTick();
-    const grid = document.querySelector('.ds-grid');
-    clearTimeout(timer);
+    const grid = document.querySelector<HTMLElement>('.ds-grid');
+    if (!grid) return;
+    const turn = ++turns;
+    grid.querySelectorAll<HTMLElement>(FRONTS).forEach((e) => { e.inert = open; });
+    if (!open) corded.value = false;
     // (a frame, so a back drawn for the first time starts turned away)
-    requestAnimationFrame(() => grid?.classList.toggle('m83-turned', open));
-    grid?.querySelectorAll<HTMLElement>(FRONTS).forEach((e) => { e.inert = open; });
-    if (!open) { corded.value = false; return; }
-    timer = window.setTimeout(() => {
-        corded.value = true;
-        nextTick(() => { lay(); cords.value.forEach((c, i) => push(c.id, (i % 2 ? 1 : -1) * 150, 190)); });
-    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 640);
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    grid.classList.toggle('m83-turned', open);
+    if (!open) return;
+    // The cords swing in once every piece has turned
+    await Promise.allSettled(Array.from(grid.children).flatMap((e) => e.getAnimations()).filter((a) => (a as CSSTransition).transitionProperty === 'transform').map((a) => a.finished));
+    if (turn !== turns) return;
+    corded.value = true;
+    await nextTick();
+    lay();
+    cords.value.forEach((c, i) => push(c.id, (i % 2 ? 1 : -1) * 150, 190));
 });
 watch(() => [props.chosen, props.lfo, props.lfoOn, props.machines.map((m) => m.fx).join()], () => lay(true));
 
@@ -157,7 +163,7 @@ watch(() => (props.playing && props.open ? props.step : -1), (s) => {
 });
 const onSize = () => lay();
 onMounted(() => addEventListener('resize', onSize));
-onBeforeUnmount(() => { clearTimeout(timer); removeEventListener('resize', onSize); });
+onBeforeUnmount(() => { turns++; removeEventListener('resize', onSize); });
 </script>
 
 <style scoped>

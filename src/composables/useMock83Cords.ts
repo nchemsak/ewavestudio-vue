@@ -3,7 +3,7 @@
 // frames while anything moves; none at rest, and none with reduced motion.
 import { onBeforeUnmount, ref, shallowRef, type Ref } from 'vue';
 import type { CordPlug } from '../components/Mock83Cord.vue';
-import { cordPath, createSway, type End, type Hang } from '../lib/mock83Cord';
+import { cordBack, cordPath, createSway, type End, type Hang } from '../lib/mock83Cord';
 
 export type CordSpec = { id: string; colour: string; width: number; a: End; b: End; hang: Hang; plugs: CordPlug[] };
 type Cord = CordSpec & { sway: ReturnType<typeof createSway>; from?: { a: End; b: End; at: number } };
@@ -14,6 +14,7 @@ const ease = (t: number) => 1 - (1 - t) ** 3;
 export function useMock83Cords(root: Ref<SVGSVGElement | null>) {
     const cords = shallowRef<Cord[]>([]);
     const paths = ref<string[]>([]);
+    const backs = ref<string[]>([]);
     const plugs = ref<CordPlug[][]>([]);
     const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const runs: Record<string, number[]> = {};
@@ -28,16 +29,18 @@ export function useMock83Cords(root: Ref<SVGSVGElement | null>) {
         return { a: go(c.from.a, c.a), b: go(c.from.b, c.b), moving: true };
     }
     function drawAll(now = performance.now()) {
-        const p: string[] = [], g: CordPlug[][] = [];
+        const p: string[] = [], r: string[] = [], g: CordPlug[][] = [];
         for (const c of cords.value) {
             const e = ends(c, now);
             p.push(cordPath(e.a, e.b, c.hang, c.sway.at));
+            r.push(cordBack(e.a, e.b, c.hang, c.sway.at));
             g.push(c.plugs.map((q, i) => {
                 const to = i ? c.b : c.a, at = i ? e.b : e.a;
                 return { ...q, x: q.x + at.x - to.x, y: q.y + at.y - to.y };
             }));
         }
         paths.value = p;
+        backs.value = r;
         plugs.value = g;
     }
     function tick(now: number) {
@@ -68,7 +71,7 @@ export function useMock83Cords(root: Ref<SVGSVGElement | null>) {
     const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
 
     return {
-        cords, paths, plugs,
+        cords, paths, backs, plugs,
         /** The cords as they should be. `move`: a cord whose end is elsewhere goes there, plug in hand */
         set(list: CordSpec[], move = false) {
             const old = new Map(cords.value.map((c) => [c.id, c]));

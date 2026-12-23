@@ -33,7 +33,7 @@
 
     <svg ref="svg" class="m83-cords" :width="size.w" :height="size.h" aria-hidden="true">
         <g v-for="(c, i) in cords" :key="c.id">
-            <Mock83Cord :d="paths[i] ?? ''" :colour="c.colour" :width="c.width" :plugs="plugs[i]" />
+            <Mock83Cord :d="paths[i] ?? ''" :r="backs[i] ?? ''" :colour="c.colour" :width="c.width" :plugs="plugs[i]" />
             <path v-for="k in 3" :key="k" class="m83-run" :data-light="c.id" :style="{ '--k': c.colour }" pathLength="100" />
         </g>
     </svg>
@@ -107,8 +107,8 @@ function draw(_now: number, dt: number) {
 // THE CORD START
 const svg = ref<SVGSVGElement | null>(null);
 const size = ref({ w: 0, h: 0 });
-const { cords, paths, plugs, set, run, push } = useMock83Cords(svg);
-const S = .82, OUT = 37 * S;
+const { cords, paths, backs, plugs, set, run, push } = useMock83Cords(svg);
+const S = .82, OUT = 30 * S;
 function lay(move = false) {
     const grid = svg.value?.parentElement;
     const pads = grid?.querySelector('.ds-steps')?.getBoundingClientRect(), jack = grid?.querySelector(`.m83f-jack[data-part="${props.open}"]`)?.getBoundingClientRect();
@@ -120,7 +120,7 @@ function lay(move = false) {
     set([{
         id: 'open', colour: 'var(--hw-led)', width: 9.5,
         a: { x: from.x, y: from.y + OUT, dx: 0, dy: 1 }, b: { x: to.x, y: to.y - OUT, dx: 0, dy: -1 },
-        hang: { reach: 14 + 22 * far, sagA: 6, sagB: 8 },
+        hang: { reach: 24 + 22 * far, sagA: 6, sagB: 8 },
         plugs: [{ kind: 'side', x: from.x, y: from.y, turn: 90, size: S }, { kind: 'side', x: to.x, y: to.y, turn: 270, size: S }],
     }], move);
 }
@@ -224,7 +224,7 @@ onBeforeUnmount(() => { ro?.disconnect(); stop?.(); });
         left: -1px;
         right: -1px;
         top: 100%;
-        height: 16px;
+        height: 17px;
         border-inline: 1px solid rgb(255 255 255 / .1);
         background: var(--pt-surface-2);
         z-index: 1;

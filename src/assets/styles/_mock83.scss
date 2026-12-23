@@ -230,7 +230,7 @@ html.mock83.theme-dark:not(.phone-mode) {
             background: linear-gradient(180deg, color-mix(in oklab, var(--pt-surface-1), var(--pt-surface-2) 35%), var(--pt-surface-2) 80%);
             box-shadow: inset 0 3px 0 var(--mc), 0 2px 0 rgb(0 0 0 / .55), 0 12px 24px rgb(0 0 0 / .42);
         }
-        .m83f-parts { margin-top: 78px; }
+        .m83f-parts { margin-top: 92px; }
 
         .ds-rail, .ds-sound, .ds-compose { grid-area: part; margin-top: 12px; min-height: 0; }
         .ds-grid:not([data-open="song"]) > .ds-rail,
@@ -246,6 +246,7 @@ html.mock83.theme-dark:not(.phone-mode) {
             grid-template-areas: "rows chop" "rows amb" "rows pats" "mon pats";
             gap: 10px 26px;
             padding: 18px;
+            border-top-left-radius: 0; // (its box stands on this corner)
 
             > .mr-rows { grid-area: rows; }
             > .mr-monitor { grid-area: mon; min-height: 74px; }
@@ -297,6 +298,7 @@ html.mock83.theme-dark:not(.phone-mode) {
         .ds-grid[data-open="fx"] > .ds-sound {
             display: block;
             padding: 16px;
+            border-top-right-radius: 0; // (its box stands on this corner)
             box-shadow: inset 0 1px 0 var(--piece-hi), 0 2px 0 rgb(0 0 0 / .55), 0 12px 24px rgb(0 0 0 / .42);
             > :not(.sound-row-3), > .sound-row-3 > .sound-stack { display: none; }
             > .sound-row-3 { display: block; }

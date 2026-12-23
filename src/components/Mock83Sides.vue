@@ -9,7 +9,7 @@
 <template>
     <svg ref="root" class="m83-cords" :width="size.w" :height="size.h" aria-hidden="true">
         <g v-for="(c, i) in cords" :key="c.id">
-            <Mock83Cord :d="paths[i] ?? ''" :colour="c.colour" :width="c.width" :plugs="plugs[i]" />
+            <Mock83Cord :d="paths[i] ?? ''" :r="backs[i] ?? ''" :colour="c.colour" :width="c.width" :plugs="plugs[i]" />
             <path v-for="k in 3" :key="k" class="m83-run" :data-light="c.id" :style="{ '--k': c.colour }" pathLength="100" />
         </g>
     </svg>
@@ -33,9 +33,9 @@ const props = defineProps<{
 
 const root = ref<SVGSVGElement | null>(null);
 const size = ref({ w: 0, h: 0 });
-const { cords, paths, plugs, set, run, push } = useMock83Cords(root);
+const { cords, paths, backs, plugs, set, run, push } = useMock83Cords(root);
 
-const BARREL = 37; // from a piece's edge to where the cord leaves its plug
+const BARREL = 30; // from a piece's edge to where the cord leaves its plug
 function lay() {
     const grid = root.value?.parentElement;
     if (!grid) return;
@@ -53,9 +53,9 @@ function lay() {
     };
     const plug = (x: number, y: number, turn: number): CordPlug => ({ kind: 'side', x, y, turn });
     set([
-        cord('notes', 'var(--mc)', plug(pads.l, pads.b - 92, 180), plug(sound.l, sound.t + 92, 180), [-1, 0], { reach, sagA: 34, sagB: 96 }),
-        cord('beat', 'var(--hw-led)', plug(rail.l + 52, rail.b, 90), plug(pads.r - 52, pads.b, 90), [0, 1], { reach: 26, sagA: 8 }),
-        cord('melody', 'hsl(var(--pt-accent) 82% 62%)', plug(compose.r, compose.t + 92, 0), plug(rail.r, rail.b - 92, 0), [1, 0], { reach, sagA: 96, sagB: 34 }),
+        cord('notes', 'var(--mc)', plug(pads.l, pads.b - 92, 180), plug(sound.l, sound.t + 92, 180), [-1, 0], { reach, sagA: 26, sagB: 84 }),
+        cord('beat', 'var(--hw-led)', plug(rail.l + 74, rail.b, 90), plug(pads.r - 74, pads.b, 90), [0, 1], { reach: 30, sagA: 4 }),
+        cord('melody', 'hsl(var(--pt-accent) 82% 62%)', plug(compose.r, compose.t + 92, 0), plug(rail.r, rail.b - 92, 0), [1, 0], { reach, sagA: 84, sagB: 26 }),
     ]);
 }
 
