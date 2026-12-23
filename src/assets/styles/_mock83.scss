@@ -147,3 +147,168 @@ html.mock83.theme-dark:not(.phone-mode) {
     .m83-close,
     .m83-ctools { display: none !important; }
 }
+
+/* D: cables at the sides. The gap between the rows has room for the cord that hangs in it, and a
+   window with no margin of its own gives the side cords some */
+@media (min-width: 1200px) {
+    html.mock83-d:not(.phone-mode) {
+        .ds-grid { row-gap: 66px; }
+        .ds-steps { margin-top: -66px; }
+    }
+}
+@media (min-width: 1200px) and (max-width: 1479.98px) {
+    html.mock83-d:not(.phone-mode) .container.app-frame { max-width: calc(100vw - 78px); }
+}
+
+/* The cords (D, E, F), over the page and never in a pointer's way */
+.m83-cords {
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 3;
+}
+.m83-run {
+    fill: none;
+    stroke: color-mix(in oklab, var(--k), white 62%);
+    stroke-width: 4.5;
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 5px var(--k));
+    display: none;
+}
+
+/* E: the pieces turn round, one after the other (Mock83Back.vue); the front is A's */
+@media (min-width: 1200px) {
+    html.mock83-e:not(.phone-mode) .ds-grid {
+        --turn: 0deg;
+        perspective: 2400px;
+        perspective-origin: 50% 420px;
+
+        > .ds-transport, > .ds-steps, > .ds-rail, > .ds-sound, > .ds-compose, > .m83b {
+            transform: rotateY(var(--turn));
+            transition: transform .46s cubic-bezier(.45, .05, .3, 1) calc(var(--i, 0) * 65ms), visibility 0s;
+            backface-visibility: hidden;
+        }
+        > .m83b { transform: rotateY(calc(var(--turn) - 180deg)); }
+        /* Turned away and still: not drawn at all */
+        &:not(.m83-turned) > .m83b,
+        &.m83-turned > :not(.m83b, svg) { visibility: hidden; transition-delay: calc(var(--i, 0) * 65ms), .72s; }
+        > .ds-rail { --i: 1; }
+        > .ds-sound { --i: 2; }
+        > .ds-compose { --i: 3; }
+        &.m83-turned { --turn: 180deg; }
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    html.mock83-e:not(.phone-mode) .ds-grid > * { transition: none !important; }
+}
+.m83-turn { height: 34px; padding: 0 14px 0 26px; font: 700 12px Cousine, ui-monospace, monospace; }
+
+/* F: one part at a time (Mock83Picks.vue). The pads' piece across the page, the knobs, the display
+   and the keys on top of it, the instruments down its left; four boxes under it; and the part whose
+   box the cable is in, the page's width, so each lies flatter than it did in its column */
+@media (min-width: 1200px) {
+    html.mock83-f:not(.phone-mode) {
+        .ds-grid {
+            grid-template-columns: 206px minmax(0, 1fr);
+            grid-template-rows: auto auto auto auto;
+            grid-template-areas: "transport transport" "players steps" "parts parts" "part part";
+            gap: 0;
+            --steps-h: 326px;
+        }
+        .ds-transport { padding-inline: 22px; }
+        .transport-row { gap: 26px; }
+        .transport-display { max-width: 470px; }
+        .ds-steps { margin-top: 0; border-radius: 0 0 var(--piece-r) 0; border-left: 0; }
+        .ds-steps .mute-dot, .ds-steps .ds-head-pic { display: none; }
+        .ds-steps .ds-head { min-width: 86px; }
+        .m83f-players {
+            border: 1px solid rgb(255 255 255 / .1);
+            border-width: 0 0 1px 1px;
+            border-radius: 0 0 0 var(--piece-r);
+            background: linear-gradient(180deg, color-mix(in oklab, var(--pt-surface-1), var(--pt-surface-2) 35%), var(--pt-surface-2) 80%);
+            box-shadow: inset 0 3px 0 var(--mc), 0 2px 0 rgb(0 0 0 / .55), 0 12px 24px rgb(0 0 0 / .42);
+        }
+        .m83f-parts { margin-top: 78px; }
+
+        .ds-rail, .ds-sound, .ds-compose { grid-area: part; margin-top: 12px; min-height: 0; }
+        .ds-grid:not([data-open="song"]) > .ds-rail,
+        .ds-grid:not([data-open="compose"]) > .ds-compose,
+        .ds-grid:is([data-open="song"], [data-open="compose"]) > .ds-sound { display: none; }
+        .ds-section-title:not(.ds-shead) { display: none; }
+
+        /* Song: the mixer at the left, the patterns and the chain at the right */
+        .ds-grid[data-open="song"] > .ds-rail {
+            display: grid;
+            grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+            grid-template-rows: auto auto auto minmax(0, 1fr);
+            grid-template-areas: "rows chop" "rows amb" "rows pats" "mon pats";
+            gap: 10px 26px;
+            padding: 18px;
+
+            > .mr-rows { grid-area: rows; }
+            > .mr-monitor { grid-area: mon; min-height: 74px; }
+            > .chop-box { grid-area: chop; }
+            > .amb-box { grid-area: amb; }
+            > .mr-patterns { grid-area: pats; }
+        }
+
+        /* Compose: Pattern Tools beside the Melody Maker */
+        .ds-grid[data-open="compose"] > .ds-compose {
+            display: grid;
+            grid-template-columns: minmax(0, .52fr) minmax(0, 1fr);
+            gap: 14px;
+            padding: 16px;
+
+            /* (its narrow layout, one group under another, fills the card's height) */
+            .pt-tools-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+            .pt-section { padding-block: 8px 14px; gap: 6px; }
+            .pt-btn-group { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 12px; gap: 10px 12px; }
+            .pt-btn { font-size: .74rem; padding-block: 6px; }
+            .pt-btn-move { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr); gap: 10px 6px; }
+            .pt-btn-move .pt-btn { font-size: .68rem; }
+            .pt-btn-move .pt-btn-wide { grid-column: auto; }
+        }
+
+        /* Sound: the waves, FM and Unison at the left; the shapes over Noise and the LFO at the right */
+        .ds-grid[data-open="sound"] > .ds-sound {
+            padding: 14px 16px 16px;
+            #effects-panel { display: none; }
+
+            &:not([data-bass], [data-drums], [data-drift]) {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+                grid-template-rows: auto auto minmax(0, 1fr);
+                grid-template-areas: "head head" "one two" "one three";
+                gap: 14px;
+                > .ds-sound-head { grid-area: head; }
+                > .sound-row-1 { grid-area: one; grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr); }
+                > .sound-row-2 { grid-area: two; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.2fr) minmax(0, 1.6fr); }
+                > .sound-row-3 { grid-area: three; grid-template-columns: minmax(0, 1fr); }
+                > .sound-row-3 > .sound-stack { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1fr); }
+            }
+            &[data-bass] { grid-template-columns: minmax(0, .5fr) minmax(0, .8fr) minmax(0, 1fr); grid-template-areas: "title title title" "osc big big" "knobs knobs knobs"; }
+            &[data-drums] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "title" "slots" "shelf"; }
+            &[data-drift] { grid-template-columns: minmax(0, 1fr) 230px; grid-template-areas: "title title" "swarm chord" "move move"; }
+        }
+
+        /* The pedals alone, larger, in one row with the lo-fi deck */
+        .ds-grid[data-open="fx"] > .ds-sound {
+            display: block;
+            padding: 16px;
+            box-shadow: inset 0 1px 0 var(--piece-hi), 0 2px 0 rgb(0 0 0 / .55), 0 12px 24px rgb(0 0 0 / .42);
+            > :not(.sound-row-3), > .sound-row-3 > .sound-stack { display: none; }
+            > .sound-row-3 { display: block; }
+            .fx-pair {
+                zoom: 1.32;
+                grid-template-columns: repeat(3, 128px) minmax(0, 372px);
+                justify-content: center;
+                align-items: center;
+                column-gap: 18px;
+
+                > :last-child { grid-column: 4; }
+            }
+        }
+    }
+}

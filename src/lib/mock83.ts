@@ -1,12 +1,17 @@
-// Item 83's mockups (no PR): the Full view in pieces, three looks behind ?mock83=a|b|c, for the
+// Item 83's mockups (no PR): the Full view in pieces, behind ?mock83=a|b|c|d|e|f, for the
 // maintainer to pick from. Only the look: every control keeps its place in its piece and works as it
 // does, and nothing is saved.
 //   a: separate pieces with gaps between them (the song's rail, the pads, Sound, Compose, the top bar).
 //   b: a, with patch cables between the pieces (Mock83Cables.vue), lit by what passes along them.
 //   c: b, with a lid over Sound and over Compose (&lids=open starts with both open).
+// The second round, after the maintainer's "I think I like A the most… I liked the idea of cables, but
+// I don't like your implementation": all three on a's pieces, the cables in the LFO card's look.
+//   d: cables that hang at the sides of the pieces (Mock83Sides.vue).
+//   e: the front as a; a key turns the pieces round, the cables on their backs (Mock83Back.vue).
+//   f: the pads on top, and one cable that picks the part shown under them (Mock83Picks.vue).
 import { storageKey } from './storage/namespace';
 
-export type Mock83 = 'a' | 'b' | 'c';
+export type Mock83 = 'a' | 'b' | 'c' | 'd' | 'e' | 'f';
 
 const query = (() => {
     try {
@@ -18,11 +23,15 @@ const query = (() => {
 
 export const mock83: Mock83 | null = (() => {
     const v = query.get('mock83');
-    return v === 'a' || v === 'b' || v === 'c' ? v : null;
+    return v && 'abcdef'.includes(v) && v.length === 1 ? v as Mock83 : null;
 })();
 
 /** c: which lids start open: none, 'open' (both), 'sound' or 'compose' */
 export const mock83Lids = query.get('lids');
+
+/** e: starts turned round (?back); f: the part open at first (?open=song|compose|sound|fx) */
+export const mock83Back = query.has('back');
+export const mock83Open = ['song', 'compose', 'sound', 'fx'].includes(query.get('open') ?? '') ? query.get('open')! : 'sound';
 
 /** Roll a song as the page opens (the pick page's live copy) */
 export const mock83Roll1 = query.has('roll');

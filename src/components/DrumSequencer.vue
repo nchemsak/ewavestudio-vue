@@ -338,6 +338,9 @@
 					<!-- The gear: Theme and MIDI (SettingsMenu.vue; PR 92, option A of three mockups).
 						 Not in phone mode, where themes are in the ☰ menu and MIDI isn't offered. -->
 					<template v-if="!phoneActive" #tools-right>
+						<!-- Item 83's mockup E (no PR): the pieces turn round -->
+						<button v-if="mock83 === 'e' && wideLayout" type="button" class="hw-cap hw-led-left m83-turn" :class="{ 'hw-down': mock83Turned }" :aria-pressed="mock83Turned ? 'true' : 'false'"
+							title="Turn the pieces round: the cables are on the back" @click="mock83Turned = !mock83Turned">Cables</button>
 						<!-- The Simple view's key (the plan's item 51; item 71, way C of three mockups: one key
 							 with a picture, in sight, where the switch Simple | Full was): the Play view. Not on
 							 a phone, which has phone mode (File → Phone view), nor in a window too small for it.
@@ -360,7 +363,7 @@
 			 machine rail beside them (the big screen until PR 108); under them Sound (three rows, each filled edge to edge) and Compose,
 			 ending on one line. Under 1200 px, Sound, Effects and Compose are tabs under the steps
 			 (data-tab says which one shows). -->
-		<div v-show="!phoneActive" class="ds-grid" :data-tab="activeTab">
+		<div v-show="!phoneActive" class="ds-grid" :data-tab="activeTab" :data-open="mock83 === 'f' ? mock83Part : undefined">
 
 			<!-- The machine rail (PR 108, where the big screen was): the scope and the spectrogram,
 				 then a row per machine (only Rhythm, the synth lane, so far: its LED mutes it, its
@@ -390,7 +393,7 @@
 					<AmbienceRow :on="ambientNow" :slot-index="currentSlot" :level="ambience.level" @toggle="toggleAmbientNow" @level="(v: number) => { ambience.level = v; }" />
 				</template>
 				<!-- Play and REC from 1200 px (the plan's item 32): a long key under the chain -->
-				<template v-if="wideLayout" #transport>
+				<template v-if="wideLayout && mock83 !== 'f'" #transport>
 					<TransportKeys long song :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
 						:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" @song="rollWholeSong"
 						:song-style="songStyle" @style="chooseStyle" />
@@ -458,7 +461,7 @@
 
 					<!-- Play, Roll a song and REC (TransportKeys.vue, the plan's item 32) under 1200 px; from
 						 1200 px they're a long key under the rail's chain, and the display gets their room -->
-					<div v-if="!wideLayout" class="transport-right">
+					<div v-if="!wideLayout || mock83 === 'f'" class="transport-right">
 						<TransportKeys wide-label song :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
 							:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" @song="rollWholeSong"
 							:song-style="songStyle" @style="chooseStyle" />
@@ -838,6 +841,16 @@
 			<!-- Item 83's mockups B and C (no PR): the cables between the pieces -->
 			<Mock83Cables v-if="(mock83 === 'b' || mock83 === 'c') && !phoneActive" :step="currentStep" :playing="isPlaying"
 				:hits="mock83Hits" :level="() => machineLevel(machine)" :layout="[activeTab, machine, { ...mock83Shut }]" />
+			<Mock83Back v-if="mock83 === 'e' && !phoneActive" :open="mock83Turned" :machines="railMachines" :chosen="machine" :lfo="lfoTarget" :lfo-on="lfoEnabled"
+				:step="currentStep" :playing="isPlaying" :hits="mock83Hits"
+				@fx="(id) => { machineMix.fx[id] = !machineMix.fx[id]; }" @choose="(id) => { machine = id as any; }" @lfo="(t) => chooseLfoTarget(t as any)" />
+			<Mock83Picks v-if="mock83 === 'f' && !phoneActive" :machines="railMachines" :chosen="machine" :open="mock83Part"
+				:level="(id) => machineLevel(id as MachineId)" :active="viewSource.active" :chain="chain" :slot-names="slotView.map((x) => x.name)" :slot-style="slotColour"
+				:cell="chainPlaying" :bars="chainOn ? songBars : 0" :root="melodyUi.keyRoot" :scale="melodyUi.keyScale === 'none' ? '' : melodyUi.keyScale" :sound="mock83SoundName"
+				:fx="[{ id: 'delay', name: 'Delay', on: delayEnabled }, { id: 'drive', name: 'Overdrive', on: driveEnabled }, { id: 'reverb', name: 'Reverb', on: reverbEnabled }, { id: 'tape', name: 'Lo-fi', on: tapeEnabled }]"
+				:step="currentStep" :playing="isPlaying"
+				@choose="(id) => { machine = id as any; }" @mute="onRailMute" @open="(p) => { mock83Part = p; }" />
+			<Mock83Sides v-if="mock83 === 'd' && !phoneActive" :step="currentStep" :playing="isPlaying" :hits="mock83Hits" :layout="[activeTab, machine]" />
 		</div>
 		<!-- A share link's project just opened: press Play (ShareNotice.vue) -->
 		<ShareNotice :playing="isPlaying" @play="onSharePlay" />
@@ -873,8 +886,11 @@ import { SONG_ROLLS } from './diceRolls';
 // Item 83's mockups (no PR)
 import Mock83Cables from './Mock83Cables.vue';
 import Mock83Lid from './Mock83Lid.vue';
+import Mock83Sides from './Mock83Sides.vue';
+import Mock83Back from './Mock83Back.vue';
+import Mock83Picks from './Mock83Picks.vue';
 import DiceFace from './DiceFace.vue';
-import { mock83, mock83Lids, mock83Roll1 } from '../lib/mock83';
+import { mock83, mock83Back, mock83Lids, mock83Open, mock83Roll1 } from '../lib/mock83';
 import Knob from './Knob.vue';
 import PillSwitch from './PillSwitch.vue';
 import DelayEffect from './modules/DelayEffect.vue';
@@ -1143,8 +1159,15 @@ const isHeard = (id: MachineId) => heard(id, machineIsMuted(id), machineMix.solo
 // The rail's rows (MachineRail.vue): Rhythm (the synth lane) and Bass
 // Item 83's mockups (no PR): whether the instrument shown plays at a step, for the cables' lights;
 // and c's lids, down or up (from 1200 px)
-function mock83Hits(step: number): boolean {
-	const m = railMachines.value.find((x) => x.id === machine.value) as any;
+const mock83Turned = ref(false);
+if (mock83 === 'e' && mock83Back) onMounted(() => setTimeout(() => { mock83Turned.value = true; }, 900));
+const mock83Part = ref<string>(mock83Open);
+const mock83SoundName = computed(() => {
+	const p = soundPresets.value;
+	return isRolled(`sound:${machine.value}`) ? 'Rolled' : (p.presets as any[]).find((x) => x.id === p.active)?.name ?? 'Your own';
+});
+function mock83Hits(step: number, id: string = machine.value): boolean {
+	const m = railMachines.value.find((x) => x.id === id) as any;
 	if (!m || m.muted || m.soloedOut) return false;
 	if (m.stack) return m.stack[step]?.some((h: unknown) => h !== null);
 	if (m.bars) return step === 0 && !!m.barDots[m.barNow]?.length;
