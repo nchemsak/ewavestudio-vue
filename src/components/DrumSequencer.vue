@@ -252,15 +252,7 @@
 				<!-- The Play view's (item 51, part 2): the pedals in the Full view's shape, REV left to the
 					 Full view; since item 71 as the Full view lays them out, three across and the lo-fi
 					 deck under them (phone mode keeps four stomp boxes in a row) -->
-				<!-- A pattern's own pedals and mix (item 73, way B of two mockups): the Simple view's key
-					 under the lo-fi deck, lit in the pattern's colour while it has them, in the page's grid
-					 cell at its foot (the page keeps a band for it, .pv-own) -->
-				<div v-if="playActive" class="own-pv">
-					<button type="button" role="switch" class="hw-cap hw-led-left own-key" :class="{ 'hw-down': justNow }" :style="slotColour(currentSlot)"
-						:aria-checked="justNow ? 'true' : 'false'" :title="`Pattern ${showingName}'s own pedals and levels (off: the whole song's)`"
-						@click="setJust(!justNow)">Just {{ showingName }}</button>
-				</div>
-				<div class="fx-pair pedalboard pl-fx" :class="{ 'pv-page pv-fx pv-own': playActive }">
+				<div class="fx-pair pedalboard pl-fx" :class="{ 'pv-page pv-fx': playActive }">
 					<DelayEffect :showToggle="false" :audioCtx="audioCtx" v-model:enabled="delayEnabled"
 						:tempo="tempo" v-model:division="delayDivision" v-model:delayTime="delayTime"
 						v-model:delayFeedback="delayFeedback"
@@ -275,6 +267,16 @@
 						v-model:swell="reverbSwell" />
 					<TapeEffect v-model:enabled="tapeEnabled" v-model:age="tapeAge" v-model:wobble="tapeWobble"
 						v-model:mode="tapeMode" v-model:phone="tapePhone" :playing="isPlaying" :layout="playActive ? 'deck' : 'pedal'" />
+					<!-- The Simple view's only, under the deck: the ambient sounds (item 82) and the Just A
+						 key (a pattern's own pedals and mix, item 73), lit in the pattern's colour while it
+						 has them; side by side on a short or narrow page (_playView.scss) -->
+					<div v-if="playActive" class="fx-foot">
+						<AmbienceStrip :on="ambientNow" :slot-index="currentSlot" :level="ambience.level"
+							@toggle="toggleAmbientNow" @level="(v: number) => { ambience.level = v; }" />
+						<button type="button" role="switch" class="hw-cap hw-led-left own-key" :class="{ 'hw-down': justNow }" :style="slotColour(currentSlot)"
+							:aria-checked="justNow ? 'true' : 'false'" :title="`Pattern ${showingName}'s own pedals and levels (off: the whole song's)`"
+							@click="setJust(!justNow)">Just {{ showingName }}</button>
+					</div>
 				</div>
 			</template>
 			<template #key>
@@ -382,6 +384,10 @@
 				<template #chop>
 					<ChopRow :chop="chop" :playing="isPlaying" :step="currentStep" :bar="playBar" :tempo="tempo" :swing="swing"
 						:song="chopSongNow" @set="setChop" />
+				</template>
+				<!-- Ambient sounds (item 82; look A of two mockups): over the pattern keys, whose sounds they are -->
+				<template #ambience>
+					<AmbienceRow :on="ambientNow" :slot-index="currentSlot" :level="ambience.level" @toggle="toggleAmbientNow" @level="(v: number) => { ambience.level = v; }" />
 				</template>
 				<!-- Play and REC from 1200 px (the plan's item 32): a long key under the chain -->
 				<template v-if="wideLayout" #transport>
@@ -937,6 +943,7 @@ import { usePlayhead } from '../composables/usePlayhead';
 import PresetStepper from './PresetStepper.vue';
 import SongDisplay from './SongDisplay.vue';
 import ChopRow from './ChopRow.vue';
+import AmbienceRow from './AmbienceRow.vue';
 import { BASS_PATTERNS, BASS_SOUNDS, bassPatternFrom, bassPatternKey, bassSoundKey, bassSoundOf, randomBassPattern, randomBassSound, type BassStep } from '../lib/machines/bassPresets';
 import BassPads from './BassPads.vue';
 import StepStrips from './StepStrips.vue';
@@ -951,6 +958,9 @@ import { anySolo, createMix, dry, heard, type MachineId } from '../lib/machines/
 import { anyOwn, noOwnSounds, type OwnSounds, type Pedals } from '../lib/machines/ownSound';
 import { clearOwnSounds, copyOwnSound, ownNow, patternSound, putOwnSound, readMix, readPedals, setOwn, swapOwnSound, type SongSound } from '../lib/project/ownSoundState';
 import { partSounds } from '../lib/patterns/partSounds';
+import { AMBIENCE_LEVEL_DEFAULT, noAmbience, toggleAmbient, type AmbientSound, type SlotAmbience } from '../lib/machines/ambience';
+import { loadAmbient } from '../audio/ambience';
+import { rollAmbience } from '../lib/patterns/songAmbience';
 import { chopActive, createChop } from '../lib/machines/chop';
 import { railBarDots } from '../lib/driftView';
 import { DRIFT_PROGRESSIONS, DRIFT_SOUNDS, driftProgressionKey, driftSoundKey, progressionChords, randomDriftProgression, randomDriftSound } from '../lib/machines/driftPresets';
@@ -1010,6 +1020,8 @@ const loadDriftSoundPage = () => import('./DriftSoundPage.vue');
 const loadDriftModPage = () => import('./DriftModPage.vue');
 const DriftSoundPage = defineAsyncComponent(loadDriftSoundPage);
 const DriftModPage = defineAsyncComponent(loadDriftModPage);
+// The ambient sounds' strip on the Simple view's FX page (item 82)
+const AmbienceStrip = defineAsyncComponent(() => import('./AmbienceStrip.vue'));
 
 // IMPORTS END
 
@@ -1096,6 +1108,9 @@ function setChop(v: Partial<typeof chop>) {
 	if (v.enabled) count('tool/chop');
 	Object.assign(chop, v);
 }
+// Ambient sounds (item 82, src/lib/machines/ambience.ts): their one Level (saved); which are on in
+// each pattern is `slotAmbience`, with the patterns
+const ambience = reactive({ level: AMBIENCE_LEVEL_DEFAULT });
 // The bar playing, counted from Play as the engine counts Chop's (−1 stopped): Chop's screen
 const playBar = ref(-1);
 // The master switch (the plan's item 68, src/audio/master.ts): MASTER in the Effects card's
@@ -2160,6 +2175,18 @@ const songParts = ref<(SlotPart | null)[]>([null, null, null, null]);
 // aside while one with its own shows
 const ownSounds = ref<OwnSounds>(noOwnSounds());
 const songSound: SongSound = {};
+// The ambient sounds on in each pattern (saved, item 82): the keys over the pattern keys and on the
+// Simple view's FX page switch the pattern showing's. Switched on while stopped, one is heard for two
+// seconds; each is made the first time a pattern has it (src/audio/ambience.ts), ready for Play
+const slotAmbience = ref<SlotAmbience>(noAmbience(SLOT_NAMES.length));
+const ambientNow = computed(() => slotAmbience.value[currentSlot.value] ?? []);
+function toggleAmbientNow(sound: AmbientSound) {
+	slotAmbience.value = toggleAmbient(slotAmbience.value, currentSlot.value, sound);
+	const on = ambientNow.value.includes(sound);
+	hearAmbient(on ? sound : null);
+	if (on) count('tool/ambience');
+}
+watch(slotAmbience, (lists) => { for (const sound of new Set(lists.flat())) loadAmbient(sound); }, { immediate: true });
 // A PATTERN'S OWN START (item 73; src/lib/project/ownSoundState.ts, docs/effects.md, "A pattern's
 // own pedals and mix"): JUST B (the Effects card's switch, the Simple view's key under the lo-fi
 // deck, phone mode's SONG | JUST B on its FX page) gives the pattern showing pedals and a mix of
@@ -2769,6 +2796,8 @@ const exportState = computed<StepSequencerState>(() => {
 		dryMachines: { ...Object.fromEntries((['rhythm', 'bass', 'drums', 'drift'] as const).map((id) => [id, dry(id, machineMix)])) },
 		// Chop, while it changes the sound
 		chop: chopActive(chop) ? { cut: chop.cut, fill: chop.fill, every: chop.every, depth: chop.depth } : undefined,
+		// The ambient sounds of the pattern showing (item 82), unless an instrument is soloed
+		ambience: ambienceExport(),
 		// The master switch, while it's on
 		master: masterEnabled.value ? { enabled: true } : undefined,
 
@@ -2777,6 +2806,13 @@ const exportState = computed<StepSequencerState>(() => {
 		tailSeconds: Math.max(5, drift.release * (stepsCount * 60 / tempo.value / 4) + 3),
 	};
 });
+
+// The ambient sounds (item 82), with the chain each bar's (`bars`); silent, as live, while an
+// instrument is soloed
+function ambienceExport(bars?: AmbientSound[][]) {
+	if (anySolo(machineMix.solo) || !(bars ? bars.some((l) => l.length) : ambientNow.value.length)) return undefined;
+	return { level: ambience.level, sounds: [...ambientNow.value], bars };
+}
 
 // A Bass pattern's lists, copied
 function bassPatternOf(t: { steps: boolean[]; velocities: number[]; pitches: number[]; accents: boolean[]; slides: boolean[]; ties: boolean[]; every?: DrumEvery[] }) {
@@ -2862,7 +2898,8 @@ const projectState: ProjectState = {
 	mixer: { rhythmPedals, mix: machineMix },
 	chop,
 	master: { enabled: masterEnabled },
-	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor, songParts, chainChop, chainCrash, own: ownSounds, songSound },
+	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor, songParts, chainChop, chainCrash, own: ownSounds, songSound, ambience: slotAmbience },
+	ambience,
 	melody: melodyUi,
 	selectedWaveform,
 	setStepLength,
@@ -2891,6 +2928,7 @@ const {
 	playDrumSound,
 	playSampleNow,
 	previewDriftBar,
+	hearAmbient,
 	driftBarNow,
 	driftMotionNow,
 	machineLevel,
@@ -2915,6 +2953,9 @@ const {
 	chopSong: () => chopSongNow.value,
 	// The song's crash (item 79): whether the chain's bar (after chainBar()) starts with it
 	crashSong: () => chainOn.value && crashSongBar(chain.value, chainCrash.value, { cell: chainCell.value, rep: chainRep.value }),
+	// The ambient sounds (item 82): the pattern showing's, the one playing
+	ambience,
+	ambientSounds: () => ambientNow.value,
 	rhythmPedals,
 	mix: machineMix,
 	chop,
@@ -3264,6 +3305,7 @@ const exportChain = computed(() => {
 		sounds, barSounds: sounds ? barSlots.map((slotIdx) => soundOf.get(slotIdx)!) : undefined,
 		patterns: bars.map((b) => b.pattern), bassPatterns: bars.map((b) => b.bass), drumRows: bars.map((b) => b.drums),
 		pulses: bars.map((b) => b.pulse), barSlots,
+		ambience: barSlots.map((slotIdx) => [...(slotAmbience.value[slotIdx] ?? [])]),
 		letters: chainText(chain.value, chainRepeats.value), bars: barSlots.length,
 		// Chop in the song (item 75): each bar, whether Chop plays and whether it ends a change
 		chopSong: chopSongBars(chain.value, chainRepeats.value, chainChop.value),
@@ -3307,7 +3349,7 @@ async function runExport(options: ExportOptions) {
 			: undefined;
 		await loadDrumKit().then((k) => { drumKit.value = k; }).catch(() => { });
 		const files = await (await exportEngine()).buildExportFiles({ ...exportState.value, barPatterns: chainNow?.patterns, chopSong: chainNow?.chopSong,
-			barSounds: chainNow?.barSounds,
+			barSounds: chainNow?.barSounds, ambience: ambienceExport(chainNow?.ambience),
 			bass: chainNow ? bassChain : exportState.value.bass,
 			drums: chainNow ? drumsExport(chainNow.drumRows, chainNow.crashSong) : drumsExport(),
 			drift: chainNow ? driftExport(chainNow.drumRows, chainNow.pulses, chainNow.barSlots) : exportState.value.drift }, options, {
@@ -3773,6 +3815,7 @@ function copySlotTo(to: number) {
 	slots[from] = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
 	// the pattern's own pedals and mix too (item 73), so it sounds the same
 	copyOwnSound(projectState, from, to);
+	copyAmbience(from, to);
 	if (evolving) {
 		const key = evolveKey(melodyUi.keyRoot, melodyUi.keyScale as KeyScale, [MIN_PAD_HZ, MAX_PAD_HZ]);
 		slots[to] = evolveSlot(slots[from]!, stepLength.value, key, drumRoles(drumSlotKinds()), Math.random);
@@ -3785,6 +3828,11 @@ function copySlotTo(to: number) {
 	patternSlots.value = slots;
 	currentSlot.value = to; // the lane already holds the copy
 	count('song/copy');
+}
+
+// A pattern's ambient sounds (item 82) go with it where it's copied
+function copyAmbience(from: number, to: number) {
+	slotAmbience.value = slotAmbience.value.map((l, i) => (i === to ? [...slotAmbience.value[from]!] : l));
 }
 
 // The slots other than the current one (the lane is moved by the caller) with their pitches
@@ -3924,6 +3972,7 @@ function rollSongDice(track = true, changing = false) {
 			slots[currentSlot.value] = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
 			patternSlots.value = slots;
 			swapOwnSound(projectState, currentSlot.value, main);
+			copyAmbience(currentSlot.value, main);
 			currentSlot.value = main;
 		}
 		const n = stepLength.value;
@@ -3953,6 +4002,10 @@ function rollSongDice(track = true, changing = false) {
 		partSounds(songParts.value, readPedals(projectState), readMix(projectState), tempo.value)
 			.forEach((o, i) => { if (o) putOwnSound(projectState, i, o); });
 		if (keepOwn) putOwnSound(projectState, main, keepOwn);
+		// Its ambient sounds (item 82; their Level stays): Roll a song's own, in some songs; the Song dice's, the main
+		// pattern's in every part made from it (the slots it leaves keep theirs)
+		const under = changing ? rollAmbience(rc?.ambient, !!rc, plan.parts, Math.random) ?? noAmbience(SLOT_NAMES.length) : null;
+		slotAmbience.value = slotAmbience.value.map((l, i, all) => (under ? under[i]! : plan.parts[i] ? [...all[main]!] : l));
 		// The main pattern as it changes while it repeats (item 82, Roll a song's alone)
 		if (plan.parts[main]?.changes) loadSlot(lane, patternSlots.value[main]!);
 		// The lane holds the main pattern already, but its Drift Pulse may be new (a drop's Duck,
@@ -4733,6 +4786,14 @@ useAudioRest(audioCtx, {
 .ds-rail {
 	grid-area: rail;
 	align-self: stretch;
+}
+
+/* Beside the rail (item 82: the ambient sounds' row made it 49 px taller): the pads' card as much
+   taller, so the two columns' first cards end on one line */
+@media (min-width: 1200px) {
+	.ds-grid {
+		--steps-h: 370px;
+	}
 }
 
 .ds-sound {
@@ -6757,27 +6818,11 @@ useAudioRest(audioCtx, {
 }
 
 
-/* A pattern's own pedals and mix (item 73): JUST B on the Effects card; the Simple view's key under
-   the lo-fi deck: in the frame's one grid cell with the page, at its foot, over it (so a finger
-   reaches it), the page's pedals centred above the band it keeps for the key */
+/* A pattern's own pedals and mix (item 73): JUST B on the Effects card; the Simple view's key at
+   the FX page's foot, under the ambient sounds' strip (_playView.scss's .fx-foot) */
 .own-pill {
 	margin-right: 6px;
 	--hw-led: var(--slot);
-}
-.own-pv {
-	grid-area: 1 / 1;
-	align-self: end;
-	justify-self: center;
-	z-index: 1;
-	display: flex;
-	margin-bottom: 4px;
-	pointer-events: none;
-}
-.own-pv > * {
-	pointer-events: auto;
-}
-.pv-fx.pv-own {
-	grid-area: 1 / 1;
 }
 .own-key {
 	min-width: 140px;

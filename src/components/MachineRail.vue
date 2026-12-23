@@ -125,6 +125,7 @@
         </div>
         <!-- Chop (the plan's item 65, ChopRow.vue): a row of its own, apart from the machines -->
         <slot name="chop" />
+        <slot name="ambience" />
 
         <!-- Patterns A–F and the chain, each pattern in its colour (item 70); a container, so a
              narrow rail (beside the transport on a tablet) tightens them -->

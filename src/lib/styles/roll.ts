@@ -39,6 +39,7 @@ import { SCALES, nearestInScale, type KeyScale } from '../melody/theory';
 import { harmonyScale, type Energy, type IntroKind, type SongForm } from '../patterns/song';
 import { CHAIN_LENGTH, type Chain } from '../patterns/slots';
 import type { Chop, ChopCut, ChopEvery, ChopFill } from '../machines/chop';
+import type { AmbientRecipe } from '../patterns/songAmbience';
 
 export type Rng = () => number;
 export type Range = readonly [number, number];
@@ -484,6 +485,7 @@ export type StyleRecipe = {
 	// How often its songs open with an intro, and which (item 76; else half of them, any)
 	intro?: { chance: number; kinds?: readonly IntroKind[] };
 	chop?: ChopRecipe;
+	ambient?: AmbientRecipe; // the ambient sounds under some of its songs (item 82; else none)
 };
 
 // A whole recipe END

@@ -158,6 +158,8 @@ Simple view (`DriftSoundPage.vue` and `DriftModPage.vue`, 9.6 kB and 5 kB of CSS
 view shows, so they're there before Drift is opened; 32 photos of them, four sizes in four themes, the
 same to the pixel as before) and **the MIDI file's writer** (`midi.ts`, into the export engine's chunk;
 the note numbers the app starts with are `midiNotes.ts`): 788.5 kB.
+Its part 2, the ambient sounds, made it 796 kB, their generators (`ambienceSounds.ts`, 4 kB: fetched
+the first time a pattern has one) and the Simple view's strip (`AmbienceStrip.vue`) apart from it.
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works

@@ -4831,7 +4831,7 @@ test('item 50: the presets in their sections\' headers, on one line; the display
 				// One line, as on a piece of hardware; no card grows (the steppers are no taller than the caps)
 				expect(m.stepLines, `${at} ${machine}: the Step Sequencer header on one line`).toBe(1);
 				expect(m.soundLines, `${at} ${machine}: the Sound header on one line`).toBe(1);
-				expect(Math.round(m.stepsH), at).toBe(321);
+				expect(Math.round(m.stepsH), at).toBe(width >= 1200 ? 370 : 321); // beside the rail as tall as it (item 82)
 				if (width >= 1280) expect(Math.round(m.soundH), at).toBe(763);
 			}
 		}
@@ -6636,7 +6636,7 @@ test("MIDI learn: a controller knob turns the knob it's linked to, along its ran
 	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeHidden();
 	await openSettings(page);
 	await expect(learn).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.locator('.knob-wrapper.midi-learnable')).toHaveCount(71); // Bass's eight since PR 115, the rail's Pedals since PR 116, Drums' 14 since PR 119, Drift's 9 since PR 122, less the reverb's PRE since PR 126, Drift's Motion depth since PR 137, its Pulse depth since PR 138, its Particle since item 36, Chop's Depth since item 65
+	await expect(page.locator('.knob-wrapper.midi-learnable')).toHaveCount(72); // the ambient sounds' Level since item 82, Bass's eight since PR 115, the rail's Pedals since PR 116, Drums' 14 since PR 119, Drift's 9 since PR 122, less the reverb's PRE since PR 126, Drift's Motion depth since PR 137, its Pulse depth since PR 138, its Particle since item 36, Chop's Depth since item 65
 	await cutoff.click();
 	await expect(cutoff).toHaveClass(/\bmidi-armed\b/);
 	await expect(bar).toContainText('Cutoff: turn a knob on your controller.');
@@ -13526,7 +13526,7 @@ test('item 43: Drift\'s rows: a click on a bar line strikes the bar (its notes s
 	await expect(cell(2).locator('.dr-line.in')).toHaveCount(2);
 	// The card is the size it was (a steady right side)
 	const card = await page.locator('.ds-steps').boundingBox();
-	expect(Math.round(card!.height)).toBe(321);
+	expect(Math.round(card!.height)).toBe(370);
 
 	// A bar line: bar 2 starts its notes again, the lines cut there; the progression no longer named
 	await strike(2).click();
@@ -13689,7 +13689,8 @@ test('Drift\'s Wave ↔ particle: a mini knob and Fine | Drops under the swarm\'
 // Item 52: Drift's Sound section from the Synth's cards' parts (option C of three mockups): the
 // fades on the swarm's screen, a keyboard of the chord, Pulse's screen
 test('item 52: Drift\'s fades dragged on the swarm\'s screen (9 bars spaced by the square root), one undo step a drag; a click away from the grips plays the chord', async ({ page }) => {
-	await page.setViewportSize({ width: 1600, height: 1000 });
+	// Tall enough for the whole screen: the drags are by mouse, its lower grip about 1000 px down (item 82)
+	await page.setViewportSize({ width: 1600, height: 1100 });
 	await page.getByRole('button', { name: 'Show Drift' }).click();
 	const plates = page.getByRole('group', { name: /^Plates, bar / });
 	for (const n of ['A', 'C', 'E']) await plates.getByRole('button', { name: new RegExp(`^${n} \\(`) }).click();
@@ -14672,13 +14673,11 @@ test('item 71: the Simple view key and the way back; the Simple view\'s FX page,
 			page: box(fx), kids: kids.map((k) => ({ left: k.left, right: k.right, top: k.top, bottom: k.bottom, width: k.width, height: k.height })),
 			deck: deck.classList.contains('is-deck'),
 			scrolls: document.documentElement.scrollHeight > innerHeight + 1,
-			// the band under the deck kept for the Just A key (item 73)
-			band: parseFloat(getComputedStyle(fx).paddingBottom),
 		};
 	});
 	expect(m.deck).toBe(true);
 	expect(m.scrolls).toBe(false);
-	const [delay, drive, reverb, lofi] = m.kids;
+	const [delay, drive, reverb, lofi, foot] = m.kids;
 	// Three across, the same size and the Full view's shape
 	for (const k of [drive, reverb]) {
 		expect(Math.abs(k.top - delay.top)).toBeLessThan(1);
@@ -14691,12 +14690,15 @@ test('item 71: the Simple view key and the way back; the Simple view\'s FX page,
 	expect(Math.abs(lofi.left - delay.left)).toBeLessThan(1);
 	expect(Math.abs(lofi.right - reverb.right)).toBeLessThan(1);
 	expect(lofi.width).toBeGreaterThan(lofi.height * 4);
-	// In the middle of the page, over the band kept for the Just A key (item 73)
-	const top = delay.top - m.page.top, bottom = m.page.bottom - m.band - lofi.bottom;
+	// Under it, as wide, the ambient sounds and the Just A key (items 82 and 73)
+	expect(foot.top).toBeGreaterThan(lofi.bottom);
+	expect(Math.abs(foot.width - lofi.width)).toBeLessThan(1);
+	// The group in the middle of the page
+	const top = delay.top - m.page.top, bottom = m.page.bottom - foot.bottom;
 	const left = delay.left - m.page.left, right = m.page.right - reverb.right;
 	expect(Math.abs(top - bottom)).toBeLessThanOrEqual(2);
 	expect(Math.abs(left - right)).toBeLessThanOrEqual(2);
-	expect(Math.min(top, left)).toBeGreaterThanOrEqual(31);
+	expect(Math.min(top, left)).toBeGreaterThanOrEqual(11);
 	// The deck's controls work
 	await page.getByRole('button', { name: 'Lo-fi pedal' }).click();
 	await expect(page.getByRole('button', { name: 'Lo-fi pedal' })).toHaveAttribute('aria-pressed', 'true');
@@ -15631,3 +15633,240 @@ test('item 73: live, B\'s own delay starts at B\'s bar line, not when the lane s
 	expect(sets.some((x) => x.p === open[0].p && x.v === 0 && Math.abs(x.t - (t0 + 4)) < 0.002)).toBe(true);
 });
 // A pattern's own pedals and mix (item 73) END
+
+// Ambient sounds (item 82, part 2) START
+// The maintainer: "make sure there is a level control … and that each sound can be turned on or off
+// for a pattern"; the Full view's row over the pattern keys is look A of two mockups.
+const AMBIENT = ['Rain', 'Waves', 'Crickets', 'Wind', 'Thunder'];
+const ambientKey = (page: Page, sound: string, pattern: string) => page.locator('.amb-row').getByRole('button', { name: `${sound} in pattern ${pattern}`, exact: true });
+/** Notes each ambient sound's loop (16 to 24 s) as it starts, in `__loops`: when, and when it was laid */
+const watchLoops = (page: Page) => page.evaluate(() => {
+	const w = window as any;
+	w.__loops = [];
+	const start = AudioBufferSourceNode.prototype.start;
+	AudioBufferSourceNode.prototype.start = function (this: AudioBufferSourceNode, when = 0, ...rest: any[]) {
+		if (this.loop && this.buffer!.duration > 10 && this.context instanceof AudioContext) w.__loops.push({ when, now: this.context.currentTime });
+		return (start as any).call(this, when, ...rest);
+	};
+});
+const loopsStarted = (page: Page) => page.evaluate(() => (window as any).__loops.length as number);
+
+test('item 82: a key for each ambient sound, on or off for the pattern showing (counted), and one Level; saved, undone, copied with the pattern; none in a project from before, nor after File → New', async ({ page }) => {
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	for (const n of AMBIENT) await expect(ambientKey(page, n, 'A')).toHaveAttribute('aria-pressed', 'false');
+	// Between Chop's row and the pattern keys
+	const y = async (q: string) => (await page.locator(q).boundingBox())!.y;
+	expect(await y('.amb-row')).toBeGreaterThan(await y('.chop-row'));
+	expect(await y('.amb-row')).toBeLessThan(await y('.mr-slots'));
+	let d = await saved();
+	expect([d.patterns.ambience, d.ambience]).toEqual([undefined, undefined]);
+	await page.waitForTimeout(SETTLED);
+	await ambientKey(page, 'Rain', 'A').click();
+	await ambientKey(page, 'Crickets', 'A').click();
+	await expect(ambientKey(page, 'Rain', 'A')).toHaveAttribute('aria-pressed', 'true');
+	expect(await page.evaluate(() => (window as any).__counted)).toContain('tool/ambience');
+	await page.waitForTimeout(SETTLED);
+	// B has none until it's given one
+	await slotButton(page, 'B').click();
+	for (const n of AMBIENT) await expect(ambientKey(page, n, 'B')).toHaveAttribute('aria-pressed', 'false');
+	await page.waitForTimeout(SETTLED);
+	await ambientKey(page, 'Thunder', 'B').click();
+	await page.waitForTimeout(SETTLED);
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(ambientKey(page, 'Thunder', 'B')).toHaveAttribute('aria-pressed', 'false');
+	await page.getByRole('button', { name: 'Redo', exact: true }).click();
+	await expect(ambientKey(page, 'Thunder', 'B')).toHaveAttribute('aria-pressed', 'true');
+	// Level: half until it's turned
+	const level = page.locator('.amb-row').getByRole('slider', { name: 'Ambience level' });
+	await expect(level).toHaveAttribute('aria-valuetext', '50%');
+	await level.focus();
+	await page.keyboard.press('End');
+	await expect(level).toHaveAttribute('aria-valuetext', '100%');
+	await page.waitForTimeout(SETTLED);
+	d = await saved();
+	expect(d.patterns.ambience).toEqual([['rain', 'crickets'], ['thunder'], null, null, null, null]);
+	expect(d.ambience).toEqual({ level: 1 });
+	// Copied with its pattern
+	await slotButton(page, 'A').click();
+	await page.locator('.mr-copy').click();
+	await slotButton(page, 'C').click();
+	await page.waitForTimeout(SETTLED);
+	expect((await saved()).patterns.ambience[2]).toEqual(['rain', 'crickets']);
+	// A project from before has none; saved with one, it opens with it
+	await importChanged(page, 'Before ambience', (x) => { delete x.patterns.ambience; delete x.ambience; });
+	await expect(page.locator('.amb-key[aria-pressed="true"]')).toHaveCount(0);
+	await expect(level).toHaveAttribute('aria-valuetext', '50%');
+	await importChanged(page, 'With ambience', (x) => { x.patterns.ambience = [['wind', 'nonsense']]; x.ambience = { level: 0.2 }; });
+	await slotButton(page, 'A').click();
+	await expect(page.locator('.amb-key[aria-pressed="true"]')).toHaveCount(1);
+	await expect(level).toHaveAttribute('aria-valuetext', '20%');
+	await chooseFromFileMenu(page, 'New');
+	await expect(page.locator('.amb-key[aria-pressed="true"]')).toHaveCount(0);
+	await expect(level).toHaveAttribute('aria-valuetext', '50%');
+});
+
+test('item 82: live, a pattern\'s sound comes in at its bar line and goes out at the next pattern\'s; one switched on while playing comes in at once; Solo and Stop silence it; switched on while stopped, it\'s heard for two seconds', async ({ page }) => {
+	await setTempo(page, 120);
+	await importChanged(page, 'Ambience live', (d) => {
+		d.patterns.chain = [0, 1, ...Array(14).fill(null)];
+		d.patterns.chainOn = true;
+		d.patterns.ambience = [null, ['rain']];
+		d.ambience = { level: 1 };
+	});
+	await page.waitForTimeout(1500); // the rain is made
+	await watchLoops(page);
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	// A silent (1 s of it), B's rain (its second second), then A silent again once it's faded
+	const heard = await page.evaluate(async () => {
+		const w = window as any;
+		const until = async (ok: () => boolean) => { while (!ok()) await new Promise((r) => setTimeout(r, 10)); };
+		const a = await w.__swingOver(1000);
+		const rain = () => w.__loops[0];
+		await until(rain);
+		const { when, now } = rain();
+		await until(() => w.__ctx.currentTime >= when + 0.8);
+		const b = await w.__swingOver(900);
+		await until(() => w.__ctx.currentTime >= when + 2.9);
+		return { a, b, after: await w.__swingOver(700), when, ahead: when - now };
+	});
+	expect(heard.a).toBeLessThan(1e-3);
+	expect(heard.b).toBeGreaterThan(0.02);
+	expect(heard.after).toBeLessThan(1e-3);
+	expect(heard.ahead).toBeGreaterThan(0.01); // laid ahead, at the bar line
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	// Switched on while playing, at once: A alone, over and over
+	await page.getByRole('switch', { name: 'Chain', exact: true }).click();
+	await slotButton(page, 'A').click();
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await page.waitForTimeout(700);
+	const n = await loopsStarted(page);
+	await ambientKey(page, 'Wind', 'A').click();
+	await expect.poll(() => loopsStarted(page), { timeout: 5000 }).toBe(n + 1);
+	await page.waitForTimeout(700);
+	expect(await page.evaluate(() => (window as any).__swingOver(700))).toBeGreaterThan(0.01);
+	// Bars go by, and it isn't started again
+	await page.waitForTimeout(2200);
+	expect(await loopsStarted(page)).toBe(n + 1);
+	// An instrument soloed: only it is heard
+	await rail(page).getByRole('switch', { name: 'Solo Bass', exact: true }).click();
+	await page.waitForTimeout(300);
+	expect(await page.evaluate(() => (window as any).__swingOver(400))).toBeLessThan(1e-3);
+	await rail(page).getByRole('switch', { name: 'Solo Bass', exact: true }).click();
+	await page.waitForTimeout(300);
+	expect(await page.evaluate(() => (window as any).__swingOver(400))).toBeGreaterThan(0.01);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	await page.waitForTimeout(500);
+	expect(await page.evaluate(() => (window as any).__swingOver(300))).toBeLessThan(1e-3);
+	// Stopped: a sound switched on is heard, and stops by itself
+	await page.getByRole('button', { name: 'Rain in pattern A' }).click();
+	await page.waitForTimeout(400);
+	expect(await page.evaluate(() => (window as any).__swingOver(700))).toBeGreaterThan(0.02);
+	await page.waitForTimeout(2300);
+	expect(await page.evaluate(() => (window as any).__swingOver(300))).toBeLessThan(1e-3);
+});
+
+test('item 82: exported, the sound plays in its pattern\'s bars, round the pedals; a stem of its own, and the stems add up, a loop\'s too', async ({ page }) => {
+	await setTempo(page, 120);
+	await turnOnPads(page, [0]);
+	const song = (own: any) => importChanged(page, 'Ambience export', (d) => {
+		for (const p of ['delay', 'reverb', 'drive', 'tape']) d.fx[p].enabled = p === own;
+		d.patterns.chain = [0, 1, 0, ...Array(13).fill(null)];
+		d.patterns.chainOn = true;
+		d.patterns.ambience = [null, ['waves']];
+		d.ambience = { level: 1 };
+	});
+	const stems = async (ending: 'With tail' | 'Loop') => {
+		const zip = await exportAudio(page, { ending, mix: true, stems: true, machineStems: true, midi: false, oneShot: false, normalize: false });
+		const files = unzip(zip.bytes);
+		const of = (end: RegExp) => files[Object.keys(files).find((k) => end.test(k))!];
+		return { mix: of(/_mix\.wav$/i), ambience: of(/_ambience\.wav$/i), synth: of(/_(synth|rhythm)\.wav$/i), dry: of(/_dry\.wav$/i), reverb: of(/_reverb\.wav$/i), names: Object.keys(files) };
+	};
+	await song('reverb');
+	const f = await stems('With tail');
+	const rms = (w: Buffer, a: number, b: number) => wavWindow(w, a, b).rms;
+	// B is bar 2 (2 s to 4 s): the waves come in there, and fade in A's first 0.6 s
+	expect(rms(f.ambience, 0, 1.99)).toBeLessThan(1e-5);
+	expect(rms(f.ambience, 2.7, 4)).toBeGreaterThan(0.005);
+	expect(rms(f.ambience, 4.65, 6)).toBeLessThan(1e-5);
+	const worst = (mix: Buffer, parts: Buffer[]) => {
+		const m = wavSamples(mix).samples, p = parts.map((x) => wavSamples(x).samples);
+		let w = 0;
+		for (let i = 0; i < m.length; i++) w = Math.max(w, Math.abs(p.reduce((t, x) => t + x[i], 0) - m[i]));
+		return w;
+	};
+	expect(worst(f.mix, [f.ambience, f.dry, f.reverb])).toBeLessThan(1e-3);
+	expect(worst(f.mix, [f.ambience, f.synth])).toBeLessThan(1e-3);
+	// A seamless loop of the waves all through: as loud at its seam as in it
+	await importChanged(page, 'Ambience loop', (d) => { d.patterns.chainOn = false; d.patterns.ambience = [['rain']]; d.patterns.slots[0] = null; });
+	const l = await stems('Loop');
+	const loud = rms(l.ambience, 0.7, 1.3), seam = rms(l.ambience, 0, 0.5);
+	expect(seam / loud).toBeGreaterThan(0.75);
+	expect(seam / loud).toBeLessThan(1.35);
+	// None on: no stem of them
+	await importChanged(page, 'No ambience', (d) => { delete d.patterns.ambience; });
+	expect((await stems('Loop')).names.some((n) => /_ambience\.wav$/i.test(n))).toBe(false);
+});
+
+test('item 82: the Simple view\'s FX page has them on a strip under the lo-fi deck, with Stairs; a phone hasn\'t', async ({ page }) => {
+	await page.setViewportSize({ width: 1180, height: 820 });
+	await toSimpleView(page);
+	await page.getByRole('tab', { name: 'FX' }).click();
+	const strip = page.locator('.pv-fx .ambs');
+	const key = (n: string, p: string) => strip.getByRole('button', { name: `${n} in pattern ${p}`, exact: true });
+	const level = strip.getByRole('slider', { name: 'Ambience level' });
+	await expect(level).toHaveAttribute('aria-valuetext', '50%');
+	await key('Waves', 'A').click();
+	await expect(key('Waves', 'A')).toHaveAttribute('aria-pressed', 'true');
+	const stairs = (await strip.locator('.pv-stairs').boundingBox())!;
+	await page.mouse.click(stairs.x + stairs.width * 0.25, stairs.y + stairs.height / 2);
+	await expect(level).toHaveAttribute('aria-valuetext', '30%');
+	await page.waitForTimeout(SETTLED);
+	const d = await exportFromMenu(page);
+	expect(d.patterns.ambience[0]).toEqual(['waves']);
+	expect(d.ambience.level).toBeCloseTo(0.3, 5);
+	// At each tablet's size: every key a finger's, on the page, over nothing else
+	for (const [width, height] of [[1180, 820], [1024, 768], [1024, 690], [960, 600], [810, 1080], [744, 1133], [600, 960]]) {
+		await page.setViewportSize({ width, height });
+		await page.waitForTimeout(150);
+		const m = await page.evaluate(() => {
+			const box = (e: Element) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
+			const pg = document.querySelector('.pv-page.pv-fx')!;
+			return {
+				page: box(pg), deck: box(pg.querySelector('.tape-pedal.is-deck .panel-bottom')!), pedals: [...pg.children].slice(0, 3).map(box),
+				reverb: box(pg.querySelector('.reverb-pedal')!), keys: [...pg.querySelectorAll('.ambs-key, .ambs .pv-stairs, .own-key')].map(box),
+				scrolls: document.documentElement.scrollHeight > innerHeight + 1,
+			};
+		});
+		const at = `${width} x ${height}`;
+		expect(m.scrolls, at).toBe(false);
+		expect(m.keys, at).toHaveLength(7);
+		m.keys.forEach((k, i) => {
+			expect(k.r - k.l, `${at}: key ${i} wide`).toBeGreaterThanOrEqual(43.5);
+			expect(k.b - k.t, `${at}: key ${i} tall`).toBeGreaterThanOrEqual(35.5);
+			expect(k.t, `${at}: key ${i} under the deck`).toBeGreaterThanOrEqual(m.deck.b - 3.5);
+			expect(k.b, `${at}: key ${i} on the page`).toBeLessThanOrEqual(m.page.b);
+			expect(k.r, `${at}: key ${i} on the page`).toBeLessThanOrEqual(m.page.r);
+		});
+		for (let i = 1; i < 6; i++) expect(m.keys[i].l, `${at}: key ${i}`).toBeGreaterThanOrEqual(m.keys[i - 1].r);
+		for (const p of m.pedals) expect(m.deck.t, `${at}: the deck under the pedals`).toBeGreaterThanOrEqual(p.b);
+	}
+});
+
+test('item 82: Roll a song puts an ambient sound under some songs of a style that has one, and takes it away in the next that hasn\'t', async ({ page }) => {
+	await importChanged(page, 'Haunted', (d) => { d.patterns.style = 'horror'; });
+	let some: any = null, none = false;
+	for (let i = 0; i < 14 && !(some && none); i++) {
+		await page.locator('.ds-rail').getByRole('button', { name: 'Roll a song', exact: true }).click();
+		await page.waitForTimeout(SETTLED);
+		const d = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.patterns;
+		if (d.ambience) some ??= d; else none = true;
+	}
+	expect(some, 'a song with one').toBeTruthy();
+	expect(none, 'and one without').toBe(true);
+	// Where the song is quiet, its intro and breakdown, or in every pattern it made
+	const has = some.songParts.map((p: any, i: number) => (p && some.ambience[i]?.length ? p.energy : null)).filter(Boolean);
+	const made = some.songParts.filter(Boolean).length;
+	expect(has.length).toBeGreaterThan(0);
+	expect(has.length === made || has.every((e: string) => e === 'intro' || e === 'breakdown')).toBe(true);
+});
+// Ambient sounds (item 82, part 2) END

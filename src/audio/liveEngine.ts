@@ -43,8 +43,10 @@ import { createLimiter, loadLimiter, LOOKAHEAD_S } from './limiter';
 import { createMaster, loadMaster, setMaster } from './master';
 import { createPingPong } from './pingPong';
 import { createTape, tapeSettings, type TapeMode } from './tape';
-import { dry, heard, type MachineId, type MachineMix } from '../lib/machines/mix';
+import { anySolo, dry, heard, type MachineId, type MachineMix } from '../lib/machines/mix';
 import { chopActive, chopMoves, type Chop, type ChopSongBar } from '../lib/machines/chop';
+import { AMBIENCE_STOP_S, ambienceGain, ambientNow, loadAmbient, startAmbient, stopAmbient, type AmbientVoice } from './ambience';
+import type { AmbientSound } from '../lib/machines/ambience';
 import { chopBarPlan, createChopper, layChopPlan, restChopper, restingHeads, setChopperDepth, sleepChopper, wakeChopper } from './chop';
 import { clampUnisonVoices, unisonPhase } from './unison';
 import { wakeViews } from '../lib/viewClock';
@@ -111,6 +113,10 @@ export type LiveEngineSettings = {
 	// Chop in the song (item 75): asked at each bar line after onBarStart, the chain's bar (Chop
 	// there or not, a change of pattern after it); null with the Chain off (missing: none)
 	chopSong?: () => ChopSongBar | null;
+	// Ambient sounds (item 82, src/audio/ambience.ts): their Level, reactive, and which are on in the
+	// pattern playing, asked at each bar line after onBarStart (missing: none)
+	ambience?: { level: number };
+	ambientSounds?: () => readonly AmbientSound[];
 	// The song's crash (item 79): asked at each bar line after onBarStart, whether the chain's bar
 	// starts with it (slots.ts, crashSongBar; missing: never)
 	crashSong?: () => boolean;
@@ -1579,6 +1585,50 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	}
 	// Chop END
 
+	// Ambient sounds START
+	// Rain, waves, crickets, wind and thunder (the plan's item 82, src/audio/ambience.ts): those on
+	// in the pattern playing, faded in and out at its bar lines, straight to masterGain: round every
+	// pedal and Chop, silent while an instrument is soloed. One that's off isn't in the graph. They
+	// start with Play and stop with it; switched on while stopped, one is heard for two seconds.
+	const ambientOut = audioCtx.createGain();
+	const ambientLevel = () => (s.mix && anySolo(s.mix.solo) ? 0 : ambienceGain(s.ambience?.level ?? 0));
+	ambientOut.gain.value = ambientLevel();
+	ambientOut.connect(masterGain);
+	watch(ambientLevel, (g) => { ambientOut.gain.setTargetAtTime(g, audioCtx.currentTime, 0.02); });
+	const ambient = new Map<AmbientSound, AmbientVoice>();
+	/** From t, the pattern's sounds: those new to it come in, those it hasn't go out */
+	function applyAmbient(t: number, fade?: number) {
+		const want = isPlaying.value ? s.ambientSounds?.() ?? [] : [];
+		for (const [id, v] of ambient) if (!want.includes(id)) { stopAmbient(v, t, fade); ambient.delete(id); }
+		for (const id of want) {
+			if (ambient.has(id)) continue;
+			const b = ambientNow(id);
+			if (b) ambient.set(id, startAmbient(audioCtx, b, ambientOut, t));
+			// not made yet (its first time): it joins as soon as it is, if it's still wanted
+			else loadAmbient(id).then((made) => { if (made && isPlaying.value) applyAmbient(audioCtx.currentTime); });
+		}
+	}
+	// A key pressed while playing: now (a slot switched at the bar line has been seen to by then)
+	watch(() => (s.ambientSounds?.() ?? []).join(), () => { if (isPlaying.value) applyAmbient(when()); });
+
+	let tasted: { voice: AmbientVoice; timer: ReturnType<typeof setTimeout> } | null = null;
+	function endTaste(fade: number) {
+		if (!tasted) return;
+		clearTimeout(tasted.timer);
+		stopAmbient(tasted.voice, audioCtx.currentTime, fade);
+		tasted = null;
+	}
+	/** Switched on while stopped: two seconds of it, so its key isn't silent; null: none, now */
+	async function hearAmbient(id: AmbientSound | null) {
+		endTaste(0.15);
+		if (!id || isPlaying.value) return;
+		const [b] = await Promise.all([loadAmbient(id), wake()]);
+		if (!b || isPlaying.value || !s.ambientSounds?.().includes(id)) return;
+		endTaste(0.15);
+		tasted = { voice: startAmbient(audioCtx, b, ambientOut, audioCtx.currentTime, 0.2), timer: setTimeout(() => endTaste(0.8), 2000) };
+	}
+	// Ambient sounds END
+
 	// Sequencer clock START
 
 	// Every tick schedules the steps that start within the next SCHEDULE_AHEAD_S seconds. The
@@ -1612,6 +1662,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		stepIndex = 0;
 		startTime = audioCtx.currentTime;
 		applyChop(); // Chop: the sound as it comes
+		applyAmbient(startTime, AMBIENCE_STOP_S);
 	}
 
 	// Where the bar is now, in steps from its start (2.5: halfway through the third step), or
@@ -1658,6 +1709,8 @@ export function useLiveEngine(s: LiveEngineSettings) {
 				driftBar(barCount, startTime);
 				// Chop: this bar's cuts and its fill
 				chopBar(barCount, startTime, stepDuration);
+				// The pattern's ambient sounds (item 82)
+				applyAmbient(startTime);
 				// The song's crash (item 79), where the chain's bar starts with it
 				if (s.crashSong?.()) playCrash(startTime);
 				barCount++;
@@ -1758,6 +1811,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			driftFollowed.clear();
 			isPlaying.value = true;
 			applyChop(); // Chop: from bar 1
+			endTaste(0.15);
 			schedule();
 			sequencerTicker.start();
 		}
@@ -1813,6 +1867,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		playDrumSound,
 		playSampleNow,
 		previewDriftBar,
+		hearAmbient,
 		driftBarNow,
 		driftMotionNow,
 		machineLevel,
