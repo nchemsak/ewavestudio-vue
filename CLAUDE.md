@@ -256,12 +256,12 @@ src/lib/                 Pure logic, unit-tested
   melody/                theory.ts, roll.ts, arp.ts (docs/melody-maker.md)
   styles/                Roll a song's styles: styles.ts (names, loadRecipes), recipes.ts (a
                          chunk of its own), roll.ts (docs/patterns.md, "Styles")
-  export/                audio.ts, midi.ts, zip.ts, names.ts (docs/export.md)
+  export/                audio.ts, midi.ts, zip.ts, unzip.ts, names.ts (docs/export.md)
   storage/               IndexedDB (idb), JSON files, namespace.ts (storage names), share.ts
                          (a chunk of its own, with shareDiff.ts and shareBaseD.json, the frozen
                          new project a link is read against: NEVER change it), shareCode.ts,
-                         backup.ts (File → Back up all projects), saveList.ts (the Open lists'
-                         stars and search): docs/projects.md
+                         backup.ts (File → Back up all projects, and bringing one back), saveList.ts
+                         (the Open lists' stars and search): docs/projects.md
   schema/projectSchema.ts  The project file's check and the v1 → v2 migration
   noise/, lfoVisual.ts, lfoPlot.ts, shapeViews.ts, padColour.ts, bassView.ts, driftView.ts,
   tapTempo.ts, tempoKeys.ts, lfoMoves.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts,
@@ -519,15 +519,11 @@ checked on the built app, 22 December 2026; the maintainer: "yes" to items 81–
 the rest as Claude recommended: docs/plan.md, "Decided in the review after PR 200"). The vocal
 melody maker (note 2) is v3's, starting with clips to listen to; no short link from a server; no
 fill or layer button. Claude advised that this be the last round before the launch, new notes
-going to v3.
+going to v3. Item 81 was PR 203 (saves you can't lose: Import file brings a whole backup back,
+"Saved in this browser only" with Back up in every Open list, one reminder at ten saves).
 
 Next, in this order:
 
-81. **Saves you can't lose** (notes 5 and 6; no mockups, nothing for the maintainer to pick):
-    File → Import file takes a whole backup .zip (File → Back up all projects), or many files at
-    once: a save already there is left alone, and stars come back. A plain line in the Open lists,
-    "Saved in this browser only", with Back up beside it. One gentle reminder once there are about
-    ten saves and no backup, never again after a No.
 82. **Songs that keep changing** (note 1: "something in the song should change every 2 loops").
     An audition page first, the same songs four ways: **answers** (Claude's pick: Every, item 75,
     on more hits Roll a song writes, an extra hit or a moved note every second bar and a bigger
@@ -553,7 +549,7 @@ the break's data (docs/plan.md, "After the December plan: v3").
 
 Put off after PR 161 (the maintainer's call; ask before starting one; in full in docs/plan.md,
 "Put off"): **44**, load a sound from a file (the Sample strip or a Drums slot; the first to bring
-back, if 81–83 go quickly); **45**, Import patterns from another project; **26**, the
+back, if 82 and 83 go quickly); **45**, Import patterns from another project; **26**, the
 major-version upgrades (Vite 8, Pinia 4, Vitest 5, Playwright), last, or sooner if Vite 7 stops getting fixes or `npm audit` needs a new major.
 
 ## Testing a PR

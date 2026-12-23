@@ -104,7 +104,9 @@ notes, and docs/") lists the other files.
 - **Asking before work is lost** (item 74): with unsaved changes (the dot), File → New, Open (of
   another project, or of the open one, "Go back to “Name” as it was last saved") and Import file
   ask first ("“Name” has changes that aren't saved. Open “Other” anyway?"; `keepWork()` in
-  `ProjectControls.vue`), as a share link pasted into an open page does. A new project that
+  `ProjectControls.vue`), as a share link pasted into an open page does. Import file asks once a
+  file is chosen, by its name, and only when it opens one project (item 81; it asked before the
+  picker): a backup, or several files, replaces nothing. A new project that
   nothing has been done to asks nothing. The browser tests' `chooseFromFileMenu` says yes to
   these unless a test listens for the question itself.
 - **Undo a delete** (item 74): a delete (the 🗑 in Open's list, or the phone menu's) shows
@@ -114,10 +116,52 @@ notes, and docs/") lists the other files.
   has no Undo: it asks first, and Back up is there.
 - **File → Back up all projects** (item 74; the phone menu's, above Clear all saves): one zip of
   every named project, one `.json` each, as File → Export file makes it (so each one imports
-  back on its own; with its ☆ since item 78, which Import file brings back), named after the
-  project (two of one name get " (2)"); the zip is
+  back on its own; with its ☆ since item 78 and its dates since item 81, which Import file brings
+  back), named after the project (two of one name get " (2)"); the zip is
   "Ephemeral Wave projects YYYY-MM-DD.zip" (`src/lib/storage/backup.ts`, unit-tested, and
   `zipFiles()` from the export's zip). Nothing saved: it says so. Counted: `project/backup`.
+- **Bringing a backup back** (item 81, the maintainer's note 5 after PR 200: "what will happen to
+  my saves if I clear cache or browser history? … what if I want to use a different browser?"; a
+  backup could be made, but only opened one file at a time). **File → Import file** (and the ☰
+  menus') takes one project's `.json`, which opens as it always has, a new save of its own; or a
+  backup's **.zip**, or **several files** at once, whose saves go into the list
+  (`restoreSaves()` in `backup.ts`; `bringBack()` in `ProjectControls.vue`). Several files, since
+  Safari unpacks a .zip as it downloads it.
+  - **A save already here is left alone**: the same project (its id), whatever the file has, or one
+    of the same name with the same settings (a backup's file imported alone before: another id).
+    "The same settings" is the unsaved dot's own comparison (`comparableProject()`). To have a
+    backup's version of a save beside the one here, unpack the .zip and import that file alone.
+    A project here that has no name (not listed) or can't be opened (damaged) doesn't stand in the
+    way: the file's comes in beside it. Of two copies of one project in the files, the newest.
+  - **It comes back as it was**: id, name, ☆ and dates, so the list is in its old order. A backup
+    made before item 81 has no dates of its saves: they get its own day, in its order (newest
+    first).
+  - **The open project stays open**, unsaved changes and all, so nothing is asked. The list opens
+    (File → Open; the ☰ menu's is there already) with a line on top: "3 saves added. 1 was here
+    already. “Song 05” is here in another version, which was left alone." (`restoreMessage()`),
+    a file that couldn't be read by its name. It goes when the list closes. Nothing usable at all:
+    an alert, as a file that can't be imported always had.
+  - All of it is one IndexedDB transaction: with no room left, none of it.
+  - `src/lib/export/unzip.ts` reads the .zip: the app's own, and one packed again by Finder or
+    Windows (its files deflated, in a folder, with macOS' `__MACOSX` files, which are skipped). It
+    checks each file's CRC. No library: the reader is 1 kB. `backup.ts` with it is a chunk of its
+    own (4 kB), fetched as the File or ☰ menu opens, as the share link's packing is.
+  - Counted: `project/restore`. Browser test: "item 81: Import file brings a whole backup back…".
+- **"Saved in this browser only"** (item 81, note 5): a plain line at the foot of every Open list,
+  in sight as the list scrolls, with **Back up** beside it (Back up all projects, which the ☰
+  menus had at their list's end). Once there are saves, not on an empty list. The About panel's
+  Privacy page says it in full: clearing the browser's data deletes them, another browser has its
+  own, a backup is a copy.
+- **One reminder** (item 81): a save that makes ten of them (`REMIND_FROM`) or more, with no backup
+  ever made in this browser, shows "Your 10 saves are in this browser only: clearing its data
+  deletes them." with **Back up** and **No thanks**: at the bottom of the Full view's window, and
+  in the ☰ menus in the line's place (nothing covered). It waits for an answer (hidden while the
+  File menu or the update notice is up, gone if deletes leave fewer than ten; after a reload the
+  next save asks). Back up, a backup
+  brought back, or No thanks, and it never comes again (`localStorage` `backup-reminder`: `made`
+  or `no`). A browser that can't keep a No isn't asked. Counted: `project/backup_reminder`.
+  Browser tests: "item 81: one reminder to back up…", "…the Simple view's ☰ menu says where its
+  saves are…", and phone mode's "item 81: the ☰ menu says where its saves are…".
 - The project name box is at most as wide as the room between Undo/Redo and Save (at 820 px it
   ran over Redo), and its text is 16 px on a touch screen, where iOS zooms the page in when a
   box with smaller text takes focus and stays zoomed (item 74, note 12; the Export dialog's note
@@ -195,7 +239,8 @@ notes, and docs/") lists the other files.
   `midi-map` (MIDI learn's links, see "MIDI learn"), `mm-generated` (Generate has been
   pressed: no more hint, see "Melody Maker"), `scope-mode` (the rail's scope: `wave` or `xy`),
   `last-visit` (the day of the last visit, a day number, for the counter's returns; never sent:
-  see "Analytics").
+  see "Analytics"), `backup-reminder` (the reminder to back up is settled: `made` or `no`, item
+  81).
 - `instruments[]` holds only the synth lane (`synth-voice`) since PR 120, which removed the
   hidden kick, snare, hihat and custom sample lanes. An older project's lanes of those names
   aren't loaded: if it has no `drums` group, their steps, velocities and mutes go into the Drums

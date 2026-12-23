@@ -34,7 +34,7 @@ async function fileMenu(p, item) {
 const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 async function render(p, file, proj) {
 	if (only && !only.test(file)) return;
-	await p.locator('input[type="file"][accept="application/json"]').setInputFiles({
+	await p.locator('input[type="file"][accept*="json"]').setInputFiles({
 		name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(proj)),
 	});
 	await p.waitForTimeout(1200);

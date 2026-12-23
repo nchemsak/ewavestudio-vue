@@ -69,7 +69,7 @@ async function save(p, to) {
 		await p.waitForTimeout(1500);
 		const proj = JSON.parse(JSON.stringify(fresh));
 		proj.data.patterns = { ...(proj.data.patterns ?? {}), style: styleOf(id), styleFlavor: '' };
-		await p.locator('input[type="file"][accept="application/json"]').setInputFiles({
+		await p.locator('input[type="file"][accept*="json"]').setInputFiles({
 			name: id + '.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(proj)),
 		});
 		await p.waitForTimeout(1000);

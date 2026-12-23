@@ -34,7 +34,7 @@ async function projectJson(p) {
 }
 async function importJson(p, project) {
 	project.projectId = 'audition-' + Date.now();
-	await p.locator('input[type="file"][accept="application/json"]').setInputFiles({
+	await p.locator('input[type="file"][accept*="json"]').setInputFiles({
 		name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)),
 	});
 	await p.waitForTimeout(1500);

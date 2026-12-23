@@ -2,6 +2,12 @@
 import { getDb } from './db';
 import { CURRENT_VERSION, validateAndMigrate } from '../schema/projectSchema';
 
+/** An id for a new project */
+export const newProjectId = (): string =>
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+
 export async function saveProject(snapshot: {
     projectId: string;
     // allow either shape:

@@ -2,6 +2,7 @@
 // A .zip of several files, so the Export audio dialog downloads one file instead of asking
 // the browser for several downloads. Files are stored, not compressed: WAV audio hardly
 // compresses, and this keeps the code small (no library). Readable by every unzip tool.
+// unzip.ts reads one: a backup of the projects, for File → Import file.
 
 const CRC_TABLE = (() => {
 	const t = new Uint32Array(256);

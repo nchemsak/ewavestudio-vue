@@ -106,7 +106,8 @@ const keys = [
 ];
 
 const PRIVACY = [
-    'Your projects, settings and recordings stay in this browser. A share link carries the project in the link itself, after the #, which a browser never sends to a server.',
+    'Your projects, settings and recordings stay in this browser: clearing its data deletes them, and another browser has its own. Back up all projects keeps a copy, and Import file brings it back, here or in any other browser.',
+    'A share link carries the project in the link itself, after the #, which a browser never sends to a server.',
     'A cookieless counter, GoatCounter, counts visits and which features get used, such as “pressed Play” or “exported stems”: the page, the site you came from, the browser, the screen size and the country. It stores no IP address and never sees what you make.',
     'To count a return visit, this browser keeps the day of your last visit and sends only “back within a week” or “within a month”.',
     'The microphone is used only while you record a sound, and the recording stays in this browser. The website’s host keeps the usual server logs.',

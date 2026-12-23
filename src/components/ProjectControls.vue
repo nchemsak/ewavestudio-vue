@@ -70,6 +70,7 @@
                         :aria-pressed="starredOnly ? 'true' : 'false'" @click="toggleStarredOnly">★ Starred</button>
                 </div>
                 <div class="pc-pm-list">
+                    <p v-if="restored" class="pc-restored" role="status">{{ restored }}</p>
                     <p v-if="projects.length === 0" class="pc-pm-empty">No saved projects yet. Save keeps this one here.</p>
                     <p v-else-if="shownProjects.length === 0" class="pc-pm-empty">{{ noneFound }}</p>
                     <div v-for="p in shownProjects" :key="p.projectId" class="pc-pm-proj" :class="{ cur: p.projectId === store.projectId }">
@@ -81,13 +82,18 @@
                         <button class="pc-pm-del" :aria-label="`Delete ${p.meta?.name || 'Untitled'}`"
                             @click.stop="deleteOne(p.projectId, p.meta?.name)">🗑</button>
                     </div>
-                    <button v-if="projects.length" class="pc-pm-clear" @click="backupAll">Back up all projects</button>
                     <button v-if="projects.length" class="pc-pm-clear" @click="clearAll">Clear all saves…</button>
+                </div>
+                <!-- Where they live, and a copy of them (item 81); in its place, once, the reminder -->
+                <div v-if="projects.length" class="pc-pm-keep" :class="{ ask: remind }">
+                    <span :role="remind ? 'status' : undefined">{{ remind ? reminder : 'Saved in this browser only' }}</span>
+                    <button type="button" aria-label="Back up all projects" @click="backupAll">Back up</button>
+                    <button v-if="remind" type="button" @click="settleReminder('no')">No thanks</button>
                 </div>
             </div>
         </div>
 
-        <input ref="fileInput" type="file" accept="application/json" class="pc-hidden" @change="onImport" />
+        <input ref="fileInput" type="file" multiple :accept="IMPORTS" class="pc-hidden" @change="onImport" />
         <div v-if="shareToast" class="pc-toast" role="status">{{ shareToast }}</div>
         <div v-if="deleted" class="pc-toast pc-undo" role="status">Deleted “{{ deleted.name }}”
             <button type="button" class="pt-btn pt-btn-sm" @click="undoDelete">Undo</button></div>
@@ -120,6 +126,7 @@
 
                         <div v-if="showOpen" ref="openMenu" class="pc-menu pc-open-submenu" role="menu" tabindex="0"
                             @keydown.escape.stop.prevent="showOpen = false">
+                            <p v-if="restored" class="pc-restored" role="status">{{ restored }}</p>
                             <div v-if="projects.length === 0" class="pc-empty">
                                 No named projects yet.
                             </div>
@@ -161,6 +168,12 @@
                                     Clear all saves…
                                 </button>
                             </div>
+
+                            <!-- Where they live, and a copy of them (item 81) -->
+                            <div v-if="projects.length" class="pc-keep" title="Clearing this browser's data deletes them, and another browser has its own. Import file brings a backup back.">
+                                <span>Saved in this browser only</span>
+                                <button type="button" class="pc-find-starred" aria-label="Back up all projects" @click.stop="backupAll">Back up</button>
+                            </div>
                         </div>
                     </div>
 
@@ -175,13 +188,15 @@
                         Export file
                     </button>
 
-                    <button class="pc-menu-row" role="menuitem" @click="triggerImport">
+                    <!-- One project's .json file opens; a backup's .zip, or several files, go into the list -->
+                    <button class="pc-menu-row" role="menuitem" @click="triggerImport"
+                        title="A project's .json file, or a whole backup (.zip): the saves you have stay as they are">
                         Import file
                     </button>
 
                     <!-- Every saved project, each as its own .json file, in one .zip -->
                     <button class="pc-menu-row" role="menuitem" @click="backupAll"
-                        title="Every saved project as a file, in one .zip (each opens with Import file)">
+                        title="Every saved project as a file, in one .zip, which Import file brings back">
                         Back up all projects
                     </button>
 
@@ -235,13 +250,17 @@
                 </button>
             </div>
 
-            <input ref="fileInput" type="file" accept="application/json" class="pc-hidden" @change="onImport" />
+            <input ref="fileInput" type="file" multiple :accept="IMPORTS" class="pc-hidden" @change="onImport" />
 
             <!-- Share link's result: "Link copied" (no other notice: a share sheet speaks for itself) -->
             <div v-if="shareToast" class="pc-toast" role="status">{{ shareToast }}</div>
             <!-- A delete's Undo, for a few seconds -->
             <div v-if="deleted" class="pc-toast pc-undo" role="status">Deleted “{{ deleted.name }}”
                 <button type="button" class="pt-btn pt-btn-sm" @click="undoDelete">Undo</button></div>
+            <!-- The one reminder to back up (item 81), until it's answered -->
+            <div v-else-if="remind && !showFile && !shareToast && !pwa.state.updateReady" class="pc-toast pc-undo pc-remind" role="status">{{ reminder }}
+                <button type="button" class="pt-btn pt-btn-sm" @click="backupAll">Back up</button>
+                <button type="button" class="pt-btn pt-btn-sm" @click="settleReminder('no')">No thanks</button></div>
         </div>
 
         <div class="pc-center">
@@ -284,11 +303,10 @@ import {
     BrokenProjectError,
     brokenProjectMessage
 } from '../lib/storage/projects';
-import { buildExportFile, downloadJson, importJson } from '../lib/storage/exportImport';
-import { backupEntries, backupFileName } from '../lib/storage/backup';
-import { zipFiles } from '../lib/export/zip';
+import { buildExportFile, downloadJson, importJson, importedName } from '../lib/storage/exportImport';
+import { storageKey } from '../lib/storage/namespace';
 import { shareUrl } from '../lib/storage/shareCode';
-import { orderSaves, filterSaves, SEARCH_FROM } from '../lib/storage/saveList';
+import { orderSaves, filterSaves, isNamed, SEARCH_FROM, REMIND_FROM } from '../lib/storage/saveList';
 import { usePwa } from '../composables/usePwa';
 import { usePhoneMode } from '../composables/usePhoneMode';
 import { comparableProject } from '../lib/patterns/slots';
@@ -363,14 +381,11 @@ function formatDate(ms?: number) {
     try { return new Date(ms).toLocaleString(); } catch { return ''; }
 }
 
-function isNamedProject(p: any) {
-    const n = (p?.meta?.name ?? '').trim();
-    return n.length > 0 && n.toLowerCase() !== 'untitled';
-}
-
 async function refreshList() {
     const all = await repoList();
-    projects.value = orderSaves((Array.isArray(all) ? all : []).filter(isNamedProject));
+    projects.value = orderSaves((Array.isArray(all) ? all : []).filter(isNamed));
+    // The reminder's count follows, and it goes when they do (a delete, Clear all)
+    if (remind.value) remind.value = projects.value.length >= REMIND_FROM ? projects.value.length : 0;
 }
 
 // STARS START
@@ -390,8 +405,8 @@ const noneFound = computed(() => {
     return `No ${starredOnly.value ? 'starred ' : ''}saves match “${q}”.`;
 });
 function resetFind() { findQuery.value = ''; starredOnly.value = false; }
-watch(showOpen, (open) => { if (!open) resetFind(); });
-watch(() => props.menuOpen, (open) => { if (open) resetFind(); });
+watch(showOpen, (open) => { if (!open) { resetFind(); restored.value = ''; } });
+watch(() => props.menuOpen, (open) => { if (open) { resetFind(); restored.value = ''; } });
 let counted = false;
 watch(findQuery, (q) => { if (q.trim() && !counted) { counted = true; count('project/find'); } });
 function toggleStarredOnly() {
@@ -569,19 +584,44 @@ onUnmounted(() => { if (deletedTimer) clearTimeout(deletedTimer); });
 
 // BACKUP START
 // File → Back up all projects: every saved (named) project as its own .json file, the same as
-// File → Export file makes, in one .zip; each file opens with File → Import file
+// File → Export file makes, in one .zip; File → Import file brings it back, whole (item 81) or one
+// file of it. src/lib/storage/backup.ts, a chunk of its own, fetched as a menu opens
+const loadBackup = () => import('../lib/storage/backup');
 async function backupAll() {
+    const { backupZip, backupFileName } = await loadBackup();
     const all = await repoList();
-    const entries = backupEntries((Array.isArray(all) ? all : []).filter(isNamedProject));
+    const zip = backupZip(Array.isArray(all) ? all : []);
     done();
-    if (!entries.length) { alert('There are no saved projects to back up yet.'); return; }
-    const url = URL.createObjectURL(new Blob([zipFiles(entries) as BlobPart], { type: 'application/zip' }));
+    if (!zip) { alert('There are no saved projects to back up yet.'); return; }
+    const url = URL.createObjectURL(new Blob([zip as BlobPart], { type: 'application/zip' }));
     const a = Object.assign(document.createElement('a'), { href: url, download: backupFileName(new Date()) });
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
+    settleReminder('made');
     count('project/backup');
+}
+
+// One reminder (item 81, the maintainer's note 5: are the saves gone if I clear the browser?):
+// after a save that makes REMIND_FROM of them, with no backup made yet. It stays until it's
+// answered; a backup made or brought back, or a No, and it never comes again (`backup-reminder`).
+const REMINDER_KEY = storageKey('backup-reminder');
+const remind = ref(0); // how many saves there are, while it asks
+const reminder = computed(() => `Your ${remind.value} saves are in this browser only: clearing its data deletes them.`);
+function settleReminder(answer: 'made' | 'no') {
+    remind.value = 0;
+    try { localStorage.setItem(REMINDER_KEY, answer); } catch { /* private mode */ }
+}
+async function maybeRemind() {
+    try {
+        // (where a No can't be kept, it doesn't ask)
+        if (localStorage.getItem(REMINDER_KEY)) return;
+        const saves = ((await repoList()) as any[]).filter(isNamed).length;
+        if (saves < REMIND_FROM) return;
+        if (!remind.value) count('project/backup_reminder');
+        remind.value = saves;
+    } catch { /* the save itself is done */ }
 }
 // BACKUP END
 
@@ -708,6 +748,7 @@ async function saveNow() {
         status.value = 'saved';
         pwa.keepProjects(); // ask the browser to keep saved projects when the disk runs low
         if (showOpen.value || showFile.value || props.menuOpen) await refreshList();
+        maybeRemind();
     } catch (err) {
         console.error('Save failed:', err);
         alert('Save failed. See console for details.');
@@ -754,6 +795,7 @@ async function saveAs() {
         pwa.keepProjects();
         if (props.menuOpen) await refreshList();
         count('project/save_as');
+        maybeRemind();
     } catch (err) {
         console.error('Save as failed:', err);
         alert('Save failed. See console for details.');
@@ -789,10 +831,7 @@ function exportJson() {
     downloadJson(file, `${store.name || 'project'}.json`);
     done(); // as every other File item does: the menu doesn't stay open over the page
 }
-function triggerImport() {
-    if (!keepWork('Import a project')) return;
-    fileInput.value?.click();
-}
+function triggerImport() { fileInput.value?.click(); }
 
 // SHARE LINK START
 // File → Share link…: the project as it is now (unsaved changes included), packed into the
@@ -804,7 +843,8 @@ const shareToast = ref('');
 // The code's packing is a chunk of its own (item 78), fetched as a menu opens, before Share link…
 const loadShare = () => import('../lib/storage/share');
 function preloadShare() { loadShare().then((m) => m.preloadShare()).catch(() => {}); }
-watch(() => showFile.value || !!props.menuOpen, (open) => { if (open) preloadShare(); });
+// (and the backup's, item 81)
+watch(() => showFile.value || !!props.menuOpen, (open) => { if (open) { preloadShare(); loadBackup().catch(() => {}); } });
 let shareToastTimer: ReturnType<typeof setTimeout> | null = null;
 function showShareToast(msg: string) {
     shareToast.value = msg;
@@ -842,18 +882,27 @@ async function shareLink() {
     }
 }
 // SHARE LINK END
+
+// IMPORT START
+// File → Import file: one project's .json file opens, as a new save. A backup's .zip, or several
+// files at once (Safari unpacks a downloaded .zip by itself), go into the list instead (item 81):
+// a save already there stays as it is, stars come back, the open project stays open, and the list
+// says what came of it.
+const IMPORTS = '.json,application/json,.zip,application/zip,application/x-zip-compressed';
+const restored = ref('');
 async function onImport(e: Event) {
-    const file = (e.target as HTMLInputElement).files?.[0];
-    if (!file) return;
+    const input = e.target as HTMLInputElement;
+    const files = [...(input.files ?? [])];
+    input.value = ''; // so the same file can be chosen again
+    if (!files.length) return;
+    if (files.length > 1 || /\.zip$/i.test(files[0].name) || files[0].type.includes('zip')) await bringBack(files);
+    else if (keepWork(`Open “${files[0].name}”`)) await openFile(files[0]);
+}
+async function openFile(file: File) {
     try {
         const normalized = await importJson(file);
-        const topLevel = typeof normalized?.meta?.name === 'string' ? normalized.meta.name.trim() : '';
-        const fromFilename = file.name.replace(/\.json$/i, '').trim();
-        const insideData = typeof normalized?.data?.meta?.name === 'string' ? normalized.data.meta.name.trim() : '';
-        const importedName = topLevel || fromFilename || insideData || 'Imported';
-
         // Same guard as in newProject(): skip if another project replaced this one meanwhile
-        const importing = store.newProject(importedName, normalized.data);
+        const importing = store.newProject(importedName(normalized, file.name), normalized.data);
         const id = store.projectId;
         await importing;
         // A file from Back up all projects keeps its save's ☆ (item 78)
@@ -869,10 +918,30 @@ async function onImport(e: Event) {
     } catch (err) {
         console.error('Import failed:', err);
         alert('Import failed: invalid or unsupported file.');
-    } finally {
-        if (fileInput.value) fileInput.value.value = '';
     }
 }
+async function bringBack(files: File[]) {
+    try {
+        const { restoreSaves, restoreMessage } = await loadBackup();
+        const r = await restoreSaves(files);
+        if (!r.added && !r.same && !r.kept.length) {
+            alert(r.failed.length ? 'Import failed: invalid or unsupported file.' : 'Import failed: there are no saved projects in that file.');
+            return;
+        }
+        // The list, with what was added in it (the ☰ menu's is always there)
+        if (!props.menu) showFile.value = showOpen.value = true;
+        await refreshList();
+        restored.value = restoreMessage(r);
+        if (!r.added) return;
+        settleReminder('made'); // these files are a copy
+        pwa.keepProjects();
+        count('project/restore');
+    } catch (err) {
+        console.error('Import failed:', err);
+        alert('Import failed. See console for details.');
+    }
+}
+// IMPORT END
 
 function onKeydown(e: KeyboardEvent) {
     const isMac = /Mac|iPod|iPhone|iPad/.test(navigator.platform);
@@ -1060,6 +1129,24 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     min-height: 36px;
 }
 
+/* Phones up to 720 px wide: each theme's key as wide as its name ("Synthwave" ran under the next) */
+@media (max-width: 720px) {
+    .pc-pm-foot :deep(.pt-btn-group) {
+        grid-template-columns: repeat(4, auto);
+    }
+
+    .pc-pm-foot :deep(.pt-btn) {
+        min-width: 0;
+        padding-inline: 0;
+    }
+}
+
+@media (max-width: 600px) {
+    .pc-pm-foot :deep(.pt-btn) {
+        font-size: 10px;
+    }
+}
+
 .pc-pm-install {
     flex: none;
     padding: 0 12px;
@@ -1215,6 +1302,59 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     font-size: 12px;
 }
 
+/* Where the saves live, with Back up (item 81), under the list as it scrolls; the reminder in its
+   place, edged in the LEDs' colour */
+.pc-pm-keep {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--pt-muted);
+}
+
+.pc-pm-keep span {
+    flex: 1 1 0;
+}
+
+.pc-pm-keep button {
+    flex: none;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid color-mix(in oklab, var(--pt-btn-border), transparent 55%);
+    background: var(--pt-inset);
+    color: var(--pt-text);
+    font: inherit;
+    font-size: 12px;
+}
+
+.pc-pm-keep.ask {
+    flex-wrap: wrap;
+    padding: 6px 8px;
+    border-radius: 10px;
+    color: var(--pt-text);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hw-led, #6fe3b4), transparent 45%);
+}
+
+.pc-pm-keep.ask span {
+    flex-basis: 100%;
+}
+
+/* What Import file added, over the list */
+.pc-restored {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--pt-text);
+    box-shadow: inset 3px 0 0 var(--hw-led, #6fe3b4);
+}
+
+.pc-open-submenu .pc-restored {
+    margin: .25rem .25rem .5rem;
+}
+
 .pc-toolbar {
     --pc-text: var(--pt-text, #e9e9ef);
     --pc-panel: var(--pt-panel, #171a21);
@@ -1269,6 +1409,17 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     gap: 12px;
     pointer-events: auto;
     z-index: 2700; /* over phone mode's menu and the Phone view button */
+}
+
+.pc-toast.pc-remind {
+    width: max-content;
+    max-width: min(560px, calc(100vw - 32px));
+    z-index: 1060; /* (under a phone's Phone view button) */
+}
+
+.pc-toast.pc-remind .pt-btn {
+    flex: none;
+    white-space: nowrap;
 }
 
 .pc-toast {
@@ -1452,6 +1603,22 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     flex: none;
     margin-left: auto;
     cursor: pointer;
+}
+
+/* Where the saves live, with Back up (item 81), at the list's foot as it scrolls */
+.pc-keep {
+    position: sticky;
+    bottom: -.25rem;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin: .25rem -.25rem -.25rem;
+    padding: .5rem .5rem .5rem .85rem;
+    background: var(--pc-panel);
+    border-top: 1px solid var(--pc-border);
+    font-size: .85em;
+    color: var(--pt-muted, #9aa0b4);
 }
 
 .pc-star {

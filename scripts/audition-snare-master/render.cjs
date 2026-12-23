@@ -72,7 +72,7 @@ const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 	for (const c of clips) {
 		const to = path.join(OUT, c.id + '.wav');
 		if (only ? !only.test(c.id) : fs.existsSync(to)) continue;
-		await p.locator('input[type="file"][accept="application/json"]').setInputFiles({
+		await p.locator('input[type="file"][accept*="json"]').setInputFiles({
 			name: c.id + '.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project(c))),
 		});
 		await p.waitForTimeout(1200);

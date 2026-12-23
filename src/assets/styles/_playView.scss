@@ -1155,6 +1155,11 @@
     .pc-pm-star { width: var(--touch); font-size: var(--fs-5); }
     .pc-pm-capbar { gap: var(--sp-2); }
     .pc-pm-find-box, .pc-pm-find-starred { height: var(--touch); border-radius: var(--r-2); font-size: var(--fs-3); }
+    // Item 81: where the saves live, and Back up; the reminder; what Import file added
+    .pc-pm-keep { gap: var(--sp-2); font-size: var(--fs-2); }
+    .pc-pm-keep button { height: var(--touch); padding: 0 var(--sp-3); border-radius: var(--r-2); font-size: var(--fs-2); }
+    .pc-pm-keep.ask { padding: var(--sp-2) var(--sp-3) var(--sp-3); border-radius: var(--r-2); }
+    .pc-restored { font-size: var(--fs-2); }
 }
 // Upright: the icons across, the projects under them in the height left (at least 160 px); the
 // top bar is two rows there, the ☰ at the top of the first
