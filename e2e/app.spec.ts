@@ -7924,10 +7924,10 @@ test('the Song dice gives each pattern its own Pulse while Drift holds a chord (
 	// F, the drop (item 79): A's, so Duck too
 	expect(data.patterns.slots.map((slot: any) => slot?.tracks.find((t: any) => t.machine === 'drift').pulseMode ?? null)).toEqual(['duck', 'duck', 'off', '1/16', null, 'duck']);
 	// The build once, just before A comes round (it was C C D D, building up twice): the song
-	// A×4 B×4 A×4 B×4 C×8 C×4 C×2 C D A B A B C×2 C D (item 53), each D a bar; since item 79 the
-	// A after the build is F, the drop
-	expect(data.patterns.chain).toEqual([0, 1, 0, 1, 2, 2, 2, 2, 3, 5, 1, 0, 1, 2, 2, 3]);
-	expect(data.patterns.chainRepeats).toEqual([4, 4, 4, 4, 8, 4, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1]);
+	// A×4 B×4 A×4 B×4 C×4 C×2 C D A×2 B×2 A×2 B×2 C×4 C×2 C D (C held for 7 bars, no longer 15:
+	// item 82), each D a bar; since item 79 the A after the build is F, the drop
+	expect(data.patterns.chain).toEqual([0, 1, 0, 1, 2, 2, 2, 3, 5, 1, 0, 1, 2, 2, 2, 3]);
+	expect(data.patterns.chainRepeats).toEqual([4, 4, 4, 4, 4, 2, 1, 1, 2, 2, 2, 2, 4, 2, 1, 1]);
 	for (const [slot, mode] of [['C', /^Pulse off/], ['D', /a gate every step/]] as const) {
 		await slotButton(page, slot).click();
 		await expect(pulse.getByRole('radio', { name: mode })).toHaveAttribute('aria-checked', 'true');
@@ -8146,7 +8146,7 @@ test('item 70: six patterns, a colour each; a rolled song can open with an intro
 	await page.evaluate(() => { const w = window as any; w.__realRandom ??= Math.random; Math.random = () => 0.7; });
 	await dice.click();
 	await page.evaluate(() => { const w = window as any; Math.random = w.__realRandom; });
-	await expect(status).toHaveText(/^Song: .+; \d+ bars: E×4 F×4 A×8 /);
+	await expect(status).toHaveText(/^Song: .+; \d+ bars: E×4 F×4 A×4 B×4 /);
 	const bars = Number((await status.textContent())!.match(/; (\d+) bars/)![1]);
 	expect(bars - 8).toBeGreaterThanOrEqual(40);
 	expect(bars - 8).toBeLessThanOrEqual(56);

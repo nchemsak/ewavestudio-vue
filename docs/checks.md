@@ -153,6 +153,11 @@ readout** (`PerfReadout.vue`, 1.5 kB: only with `?perf`): 785.8 kB. Item 81 put 
 (`backup.ts` with the .zip's reader, 4 kB) in a chunk fetched as the File or ☰ menu opens: 792.5 kB
 (790.4 kB before it). Item 79 also made the kit **two chunks** (`drumKitData.ts`, 746 kB, and
 `drumKitData2.ts`, 239 kB with the Sizzle; one file would have been 986 kB), fetched together.
+Item 82 passed 800 kB (800.5 kB) and split off **Drift's Sound and Mod pages** of phone mode and the
+Simple view (`DriftSoundPage.vue` and `DriftModPage.vue`, 9.6 kB and 5 kB of CSS: fetched as either
+view shows, so they're there before Drift is opened; 32 photos of them, four sizes in four themes, the
+same to the pixel as before) and **the MIDI file's writer** (`midi.ts`, into the export engine's chunk;
+the note numbers the app starts with are `midiNotes.ts`): 788.5 kB.
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works

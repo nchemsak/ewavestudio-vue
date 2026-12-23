@@ -269,7 +269,9 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
 ### Every on the Synth's and Bass's pads
 - Item 75 (PR 191): a Synth or Bass pad plays in every bar, or only in bar 1 or 2 of every 2, or
   bar 1 or 4 of every 4, as a drum step's Every (item 34; `DRUM_EVERY`, `everyPlays()` in
-  `src/audio/drums.ts`). The maintainer's yes for Bass: "a bass note only on the 4th bar, a turn
+  `src/audio/drums.ts`); since item 82 also in **the first 3 or the last 2 of every 4** (docs/patterns.md,
+  "Songs that keep changing"). The choices, their names and squares are one list for every view,
+  `src/components/everyChoices.ts`. The maintainer's yes for Bass: "a bass note only on the 4th bar, a turn
   before the loop repeats".
 - **Marked on the pad** as Drums marks it (look 1 of three mockups, the maintainer's pick: B put
   the squares on the pad's top, moving ×N under them; C under the note's name, off the pad): 5 px

@@ -332,16 +332,19 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   speeding up**: each slot's run first ×4, then ×4 again, then ×2, then a bar each
   (`SONG_SPEEDS`' first, `[4, 4, 2, 1]`), as many rounds as fit in 16 cells; if they don't fit,
   the next speeds (`[4, 2, 1, 1]`, `[4, 2, 1]`, `[4, 2]`, `[4, 1]`, `[2, 1]`). A run of one slot
-  in the loop (Climax's A A) is one cell, its bars added; a run longer than ×8 splits (8, 4, 2,
-  1). A loop that is a smaller loop twice (Doo-wop's A B C D A B C D) counts as its half. **The
+  in the loop (Climax's A A) is one cell, its bars added, **but never 8 bars or more in one go**
+  (`LONG_RUN`, item 82: a run that would be is held 4 bars; until then Climax held A for 12 and
+  Build & drop C for 15, 12 of 88 songs rolled having such a stretch; Club's Repetitive songs
+  repeat on purpose and keep theirs). A loop that is a smaller loop twice (Doo-wop's A B C D A B C D) counts as its half. **The
   build stays one bar** (its extra bars go to the cell before), and **a fill plays on its cells'
   last bar** (item 76, below: a D ×4 is three bars of its groove, then the fill into A; until
   then a fill each bar). The chain ends as the loop does, so it comes round
-  to A. Songs are **40 to 56 bars** (1½ to 2 minutes at 120 BPM; the maintainer: "40–56 bars is
-  fine"): Four chords, Andalusian, Minor loop and Doo-wop **A×4 B×4 C×4 D×4 A×4 B×4 C×4 D×4 A×2
-  B×2 C×2 D×2 A B C D** (44); Blues **A×8 B×4 A×4 C×4 B×4 A×4 D×4 A×4 B×2 A×2 C×2 B×2 A×2 D×2**
-  (48); Build & drop **A×4 B×4 A×4 B×4 C×8 C×4 C×2 C D A B A B C×2 C D** (40); Climax and ♭VI
-  ♭VII I 56; the others 48. A roll's ×N are set too (`SongPlan`'s `repeats`), and a roll's
+  to A. Songs are **40 to 56 bars** with their intro, a few 60 (1½ to 2 minutes at 120 BPM; the
+  maintainer: "40–56 bars is fine"; Roll a song makes some shorter, item 82: see "Songs that
+  keep changing"): Four chords, Andalusian, Minor loop and Doo-wop **A×4 B×4 C×4 D×4 A×4 B×4 C×4 D×4 A×2
+  B×2 C×2 D×2 A B C D** (44); Blues **A×4 B×4 A×4 C×4 B×4 A×4 D×4 A×4 B×2 A×2 C×2 B×2 A×2 D×2**
+  (44); Build & drop **A×4 B×4 A×4 B×4 C×4 C×2 C D F×2 B×2 A×2 B×2 C×4 C×2 C D** (40, F the drop);
+  Climax 40; ♭VI ♭VII I and AABA 44; the others 48. A roll's ×N are set too (`SongPlan`'s `repeats`), and a roll's
   Strike and Lift on Drift cleared (they were bars 1–8's). B, C, D: **the Synth and Bass moved to the chord by
   steps of the scale** (`moveToChord()`, `stepHz()`: IV three steps up, V three down, vi two
   down: the nearer way, the other way if that keeps every pad in range, a pad still out of it
@@ -601,6 +604,55 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   cells and bars after a roll, the dice tumbling with it (item 59), the slots and the chain, "Rolled" in all eight steppers, the
   project file (every machine changed; key, tempo and mixer not), the display counting while
   playing, a knob turned and undone, then one undo step back to the page before.
+
+### Songs that keep changing
+- Item 82 (the maintainer's note 1 after PR 200: "something in the song should change every 2
+  loops"; then: "I don't necessarily mean every 2 loops there has to be a melody change… It could be
+  the addition of another sound while keeping the same melody (layering), a slight change to the drum
+  beat, a drum fill… And this doesn't necessarily have to be a 'rule' that every single roll of the
+  Roll a Song produces"). An audition page first (`scripts/audition-changes/`: the same songs each
+  way); the maintainer kept all three kinds, "Shorter: In some songs", "How often: Two songs in
+  three".
+- **Two of Roll a song's songs in three keep changing** (`CHANGING_CHANCE`), **one in six is
+  shorter** (`SHORTER_CHANCE`), one in six is as before. The draw comes last in `rollSong()`
+  (`changing: true`, which only `rollWholeSong()` passes), so every other part of a roll is what it
+  was. **The Song dice alone adds none**: it's built around a pattern the user made, which stays as
+  it is. **Club's Repetitive songs never do** (they repeat on purpose, item 69).
+- **A change is a step that plays in some bars only** (Every, item 75), so it shows on the pads and
+  the Drums' steps as squares, can be moved or taken out by hand, and plays the same live, in an
+  export and in the MIDI file. **No new control.** Every got two choices for it: **the first 3 bars
+  of every 4** (`'1-3/4'`: a hit that stops for the 4th) and **the last 2 of every 4** (`'3-4/4'`: a
+  part that joins for bars 3 and 4).
+- **Three kinds** (`changeSlot()` in `src/lib/patterns/changes.ts`):
+  - **beat**: every second bar a small one (an extra kick, an open hat, two soft snares), every
+    fourth a bigger one (a snare or tom fill, a hat roll, or the beat stopping for a beat or half a
+    bar). Where the pattern has a fill already (D's), only the small one.
+  - **layer**: something more in bars 3 and 4, the melody as it is: a Drums slot that was silent, the
+    hats doubled, the hats held back until then (the main pattern only), the Synth's notes echoed an
+    octave up, or the Bass's root popping an octave up.
+  - **ending**: the melody's last note or two: a soft note more every second bar, the last note
+    swapped for a short run every fourth, on the chord's notes. Left alone where a style's own turn
+    is there (item 76).
+- **What each pattern gets** (`rollChanges()`): a full one (the main one, A, too) one or two kinds,
+  the beat most often; a breakdown, an intro or a groove a layer or nothing; a build and a drop
+  nothing. Added notes are as loud as the audition's second round: soft snares and hat rolls were
+  25–30 dB under the song at first, not heard at all.
+- **Measured** in the audition (18 songs; notes only): bars that are at least the third the same in a
+  row, 29 % before; 8 % with the beat alone, 0 % with layers, 10 % with endings, 4 % mixed as here.
+- **A shorter song** (`shorter()`): the form's loop at ×2 throughout (`SHORTER_SPEEDS`), or ×4 on its
+  long forms, so 28 to 36 bars instead of 40 to 60, up to 40 with a building intro: each pattern
+  comes round sooner.
+- **Saved**: each slot's place holds its kinds (`songParts[].changes`; missing in an older project:
+  none). **The pattern die** in a song that has them (`keepsChanging()`) gives the slot new ones: the
+  main pattern after its new notes (`remadeMain()`), another slot made from the main one with its
+  changes taken off first (`withoutChanges()`), so they don't add up.
+- An Every that no step uses is left off a slot, as the app saves one: kept, it made the pattern
+  showing differ from its slot once the song had played, an undo step nobody made.
+- Tests: `changes.test.ts` (each kind over 200 rolls: the bars it leaves alone, the melody kept, the
+  snare's backbeat kept, notes on the chord; taken off again, the pattern of before), `song.test.ts`
+  (two in three and one in six over 3,000 rolls, the rest as before, no 8 bars in one go, a shorter
+  song's bars, saved and read, the die), `drums.test.ts` (Every's two); a browser test (Roll a song:
+  its changes on the pads and saved, the die on B and on A, undo, the Song dice adding none).
 
 ## Styles
 - The plan's item 64 (the maintainer's 1 after PR 175): **a style for Roll a song**. An audition
