@@ -47,6 +47,7 @@
 </template>
 
 <script setup lang="ts">
+import { EVERY_SHORT } from './everyChoices';
 import { computed } from 'vue';
 import DrumMarks from './DrumMarks.vue';
 import { GHOST_VEL, hasVariation, type DrumRow } from '../audio/drums';
@@ -73,14 +74,13 @@ const emit = defineEmits<{
 
 const n = computed(() => props.rows[0]?.steps.length ?? 16);
 
-const EVERY_TEXT: Record<string, string> = { '1/2': 'bar 1 of 2', '2/2': 'bar 2 of 2', '1/4': 'bar 1 of 4', '4/4': 'bar 4 of 4' };
 function cellTitle(k: number, i: number) {
     const r = props.rows[k], name = `${props.names[k]}, step ${i + 1}`;
     if (!r.steps[i]) return name;
     const bits = [r.ghosts[i] ? 'ghost' : `${Math.round((r.velocities[i] ?? 1) * 100)}%`];
     if (r.repeats[i] > 1) bits.push(`×${r.repeats[i]}`);
     if (!r.ghosts[i] && r.chances[i] < 100) bits.push(`${r.chances[i]}% of the time`);
-    if (r.every[i] !== 'all') bits.push(EVERY_TEXT[r.every[i]]);
+    if (r.every[i] !== 'all') bits.push(EVERY_SHORT[r.every[i]].toLowerCase());
     return `${name}: ${bits.join(', ')} (drag up or down${hasVariation(r, i) ? '' : '; ⋮ or right-click for more'})`;
 }
 

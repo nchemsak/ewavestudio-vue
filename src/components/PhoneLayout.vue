@@ -525,7 +525,7 @@
 				</div>
 				<div class="pl-row pl-dv" role="group" aria-label="Every">
 					<span class="pl-cap">Every</span>
-					<button v-for="e in DRUM_EVERY" :key="e.id" type="button" class="sp-key pl-dk pl-dbars" :class="{ on: heldVar.every === e.id }"
+					<button v-for="e in EVERY" :key="e.id" type="button" class="sp-key pl-dk pl-dbars" :class="{ on: heldVar.every === e.id }"
 						:aria-pressed="heldVar.every === e.id" :aria-label="e.long" @click="ctx.setDrumVar(heldRow, held, { every: e.id })"><i v-for="(lit, m) in e.dots" :key="m" :class="{ lit }"></i></button>
 				</div>
 			</template>
@@ -588,6 +588,7 @@ import { SWING_STEPS, MIN_BPM, MAX_BPM } from '../lib/tempoKeys';
 import { useHoldRepeat } from '../composables/useHoldRepeat';
 import { count } from '../lib/analytics';
 import { DRUM_RANGES, GHOST_VEL, everyBars } from '../audio/drums';
+import { EVERY } from './everyChoices';
 import DrumMarks from './DrumMarks.vue';
 import StepStrips, { type StripRow } from './StepStrips.vue';
 import MachinePicture from './MachinePicture.vue';
@@ -920,13 +921,6 @@ const held = ref<number | null>(null);
 const heldRow = ref(-1);
 // A held drum step's variations (item 34), and its Every as squares (which bar of 2 or 4)
 const heldVar = computed(() => (held.value !== null && heldRow.value >= 0 ? ctx.drumVar(heldRow.value, held.value) : { repeats: 1, chance: 100, every: 'all', ghost: false, velocity: 1 }));
-const DRUM_EVERY = [
-	{ id: 'all', long: 'Every bar', dots: [true] },
-	{ id: '1/2', long: 'The 1st bar of every 2', dots: [true, false] },
-	{ id: '2/2', long: 'The 2nd bar of every 2', dots: [false, true] },
-	{ id: '1/4', long: 'The 1st bar of every 4', dots: [true, false, false, false] },
-	{ id: '4/4', long: 'The 4th bar of every 4', dots: [false, false, false, true] },
-];
 let holdTimer: ReturnType<typeof setTimeout> | null = null;
 let press: null | { r: number; i: number; x: number; y: number; held: boolean; paint: boolean | null; last: number } = null;
 // A pad's state: its note, or with a row's brush (the Play view, item 60) that row on its step

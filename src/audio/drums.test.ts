@@ -120,6 +120,9 @@ describe('a step\'s variations', () => {
 		expect([0, 1, 2, 3].map((b) => everyPlays('2/2', b))).toEqual([false, true, false, true]);
 		expect([0, 1, 2, 3, 4, 5, 6, 7].map((b) => everyPlays('1/4', b))).toEqual([true, false, false, false, true, false, false, false]);
 		expect([0, 1, 2, 3, 4, 5, 6, 7].map((b) => everyPlays('4/4', b))).toEqual([false, false, false, true, false, false, false, true]);
+		// item 82's: a hit that stops for the 4th bar, a part that joins for the last two
+		expect([0, 1, 2, 3, 4, 5, 6, 7].map((b) => everyPlays('1-3/4', b))).toEqual([true, true, true, false, true, true, true, false]);
+		expect([0, 1, 2, 3, 4, 5, 6, 7].map((b) => everyPlays('3-4/4', b))).toEqual([false, false, true, true, false, false, true, true]);
 	});
 
 	it('Every\'s helpers (item 75): an unknown value plays every bar; a list fitted, saved only when used; its squares', () => {
@@ -133,6 +136,8 @@ describe('a step\'s variations', () => {
 		expect(everyBars('all')).toBeNull();
 		expect(everyBars('2/2')).toEqual([false, true]);
 		expect(everyBars('4/4')).toEqual([false, false, false, true]);
+		expect(everyBars('1-3/4')).toEqual([true, true, true, false]);
+		expect(everyBars('3-4/4')).toEqual([false, false, true, true]);
 	});
 
 	it('Chance plays about that share of bars; a ghost half of them, at 30 %', () => {

@@ -251,7 +251,8 @@ src/lib/                 Pure logic, unit-tested
                          (undo), testState.ts (unit tests only)
   presets/, patterns/    The Synth's sounds and patterns and their dice; patterns/slots.ts
                          (A–F, the chain), song.ts (the Song dice), parts.ts (its parts that
-                         differ, Copy's Evolve), songClock.ts (the
+                         differ, Copy's Evolve), changes.ts (what changes as a pattern
+                         repeats), songClock.ts (the
                          display's clock), move.ts, velocityShapes.ts
   melody/                theory.ts, roll.ts, arp.ts (docs/melody-maker.md)
   styles/                Roll a song's styles: styles.ts (names, loadRecipes), recipes.ts (a
@@ -524,14 +525,14 @@ going to v3. Item 81 was PR 203 (saves you can't lose: Import file brings a whol
 
 Next, in this order:
 
-82. **Songs that keep changing** (note 1: "something in the song should change every 2 loops").
-    An audition page first, the same songs four ways: **answers** (Claude's pick: Every, item 75,
-    on more hits Roll a song writes, an extra hit or a moved note every second bar and a bigger
-    answer on the fourth; no new control), a **layer** (bars 3 and 4 bring in one more part),
-    **shorter** (some patterns ×2, not ×4), and **ambient sounds** (rain, wind, waves, crickets,
-    thunder, in and out with the song's parts; to hear, then decide now or v3). Also: outside
-    Club, no pattern's cells side by side for 8 to 15 bars of the same notes (12 of 88 songs).
-    Club keeps repeating on purpose (item 69).
+82. **Songs that keep changing, part 2: ambient sounds** (note 1; part 1, PR 204: Roll a song's
+    songs change as their patterns repeat, two in three, one in six shorter, no pattern for 8 bars
+    in one go: docs/patterns.md, "Songs that keep changing"). The maintainer, after the audition:
+    "Add now … make sure there is a level control (right now in the examples you provided, the
+    ambient sounds were too loud) and that each sound can be turned on or off for a pattern". Rain,
+    waves, crickets, wind and thunder, made from noise and tones (`ambience.py` in
+    `scripts/audition-changes/`), both engines, a stem of their own. **Mockups first**: where they go in the Full
+    view, the Simple view and phone mode, one plain question.
 83. **The Full view in pieces** (note 7), from three mockups: **A**, separate pieces with gaps, no
     cables; **B**, with patch cables between them that light as the notes pass (the LFO's cable is
     a real one, so these must be plainly fixed or show something true); **C**, B with a lid on

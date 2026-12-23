@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Where the ambient sounds go</title>
+<meta name="claude:search" content="A page with one question about a music app's layout: where its new row of ambient sounds (rain, waves, crickets, wind, thunder and a level knob) should sit, either beside the pattern keys or under the effect pedals. Each choice is shown close up and in the whole screen, with a picture of the tablet view below. The reader taps A or B to copy their answer. Dark violet with yellow rings around the new part.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#140a29;--band:#1e1240;--card:#24164a;--edge:#46347c;--ink:#f3eeff;--dim:#cbbde8;--led:#7dffb0;--ring:#ffd65c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1160px;margin:0 auto;padding-inline:max(16px,4vw,env(safe-area-inset-left,0px))}
+header{padding-block:calc(clamp(24px,4vw,44px) + env(safe-area-inset-top,0px)) 20px}
+h1{font-size:clamp(32px,5vw,46px);font-stretch:116%;font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+h2{font-size:26px;font-stretch:110%;font-weight:800;line-height:1.15;letter-spacing:-.01em;margin:0 0 6px}
+p{margin:0 0 12px;max-width:66ch}.dim{color:var(--dim)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;padding-bottom:36px}
+.way{background:var(--card);border:1px solid var(--edge);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.way p{margin:0}
+img{display:block;width:100%;height:auto;border-radius:10px}
+figure{margin:0}figcaption{font-size:15px;color:var(--dim);margin-top:8px}
+button{font:700 18px Archivo,system-ui,sans-serif;min-height:54px;border-radius:12px;border:2px solid var(--led);background:#17102f;color:var(--led);cursor:pointer;margin-top:auto}
+button[aria-pressed=true]{background:var(--led);color:#0d2417}
+button:focus-visible{outline:3px solid var(--ring);outline-offset:3px}
+.said{min-height:28px;margin:0 0 30px;font-weight:700;color:var(--led)}
+.band{background:var(--band);padding-block:clamp(28px,4vw,46px)}
+.side{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px;align-items:center}
+.side figure{grid-column:span 1}
+@media(min-width:900px){.side{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}}
+</style></head><body>
+<header class="wrap">
+<h1>Where should the ambient sounds go?</h1>
+<p>Five keys (rain, waves, crickets, wind, thunder) and one level knob. A key turns its sound on or off for the pattern that's showing: in these pictures, rain and crickets are on in pattern A. Pick the place you like better, A or B. Either way the screen gets a little taller.</p>
+</header>
+<main>
+<div class="wrap">
+<div class="two">
+<section class="way"><h2>A: above the pattern keys</h2>
+<p>You pick a pattern, and its sounds are right there.</p>
+<img src="a-close.jpg" alt="Close up: a row named Ambience, in pattern A, with five picture keys and a Level knob, between Chop and the pattern keys A to F" width="830" height="730">
+<figure><img src="a-whole.jpg" alt="The whole Full view with the new row ringed in yellow at the top right" width="1032" height="1152"><figcaption>The whole screen, the new row ringed in yellow.</figcaption></figure>
+<button type="button" data-p="A" aria-pressed="false">I pick A</button></section>
+<section class="way"><h2>B: under the pedals</h2>
+<p>It looks like one more pedal, but it's further down, so you scroll to it after changing patterns.</p>
+<img src="b-close.jpg" alt="Close up: a light blue strip named ambience with five picture keys and a Level knob, under the lo-fi pedal on the Effects card" width="830" height="730">
+<figure><img src="b-whole.jpg" alt="The whole Full view with the new strip ringed in yellow at the bottom, in the middle" width="1032" height="1152"><figcaption>The whole screen, the new strip ringed in yellow.</figcaption></figure>
+<button type="button" data-p="B" aria-pressed="false">I pick B</button></section>
+</div>
+<p class="said" role="status" id="said"></p>
+</div>
+<div class="band"><div class="wrap side">
+<figure><img src="simple.jpg" alt="The Simple view's FX page: three pedals, the lo-fi deck, and under it a light blue strip with colour pictures of rain, waves, a cricket, wind and a thundercloud, and level steps" width="1416" height="984"></figure>
+<div><h2>On the tablet, nothing to pick</h2>
+<p>The Simple view gets them on its FX page, with bigger colour pictures and the same level steps as the instruments.</p>
+<p class="dim">A phone plays them too, but has no keys for them: its FX page is full.</p>
+<p class="dim">These are pictures. The keys don't work yet, and they'll start much softer than on the last page.</p></div>
+</div></div>
+</main>
+<script>
+{
+  const said = document.getElementById('said'), keys = [...document.querySelectorAll('button[data-p]')];
+  for (const k of keys) k.addEventListener('click', async () => {
+    keys.forEach((x) => x.setAttribute('aria-pressed', String(x === k)));
+    const text = `Ambient sounds: ${k.dataset.p}`;
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch { /* not allowed here */ }
+    said.textContent = ok ? `Copied "${text}". Paste it in the chat.` : `Tell me "${text}" in the chat.`;
+  });
+}
+</script>
+</body></html>

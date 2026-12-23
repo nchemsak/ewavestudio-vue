@@ -945,7 +945,6 @@ import DrumPads from './DrumPads.vue';
 import DrumSound from './DrumSound.vue';
 import DriftPads from './DriftPads.vue';
 import DriftSound from './DriftSound.vue';
-import DriftSoundPage from './DriftSoundPage.vue';
 import { motionLoopBars } from '../audio/driftMotion';
 import { createDrift, DRIFT_FOLLOW_LENGTH, DRIFT_LEVEL_DEFAULT, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
 import { anySolo, createMix, dry, heard, type MachineId } from '../lib/machines/mix';
@@ -964,12 +963,11 @@ import { loadDrumKit } from '../audio/drumKit';
 import { clampEvery, copyDrumRow, CRASH_SOUND, drumStepRepeats, fitEvery, hitPeaks, type DrumEvery, type DrumRow, type KitId } from '../audio/drums';
 import type { DrumBrush } from './DrumPads.vue';
 import LevelMeter from './LevelMeter.vue';
-import DriftModPage from './DriftModPage.vue';
 import ShareNotice from './ShareNotice.vue';
 import { DEFAULT_EXPORT_OPTIONS, type ExportOptions } from '../audio/export/exportOptions';
 import { hitSeconds, formatLength, formatPeak, type HitPicture } from './hitView';
 import { peakOf } from '../lib/export/audio';
-import { drumNote, midiNoteOf, midiToHz, notesInRange } from '../lib/export/midi';
+import { drumNote, midiNoteOf, midiToHz, notesInRange } from '../lib/export/midiNotes';
 import { exportNames, keyLabel, takeName } from '../lib/export/names';
 import { zipFiles } from '../lib/export/zip';
 import { PRESETS } from '../lib/presets/library';
@@ -985,7 +983,8 @@ import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, chopSong
 import { addTap, tapBpm } from '../lib/tapTempo';
 import { padHue, spectrumColour, spectrumHue } from '../lib/padColour';
 import { randomPattern } from '../lib/patterns/random';
-import { drumKind, drumRoles, evolveKey, INTRO_SLOT, INTRO_SLOT_2, introPart, makeSong, partPlates, placeName, placeSong, remakePart, rollSong, slotParts, songDriftFollow, songNames, songSlot, SONG_SLOTS, type SlotPart, type SongContext, type SongHas } from '../lib/patterns/song';
+import { drumKind, drumRoles, evolveKey, INTRO_SLOT, INTRO_SLOT_2, introPart, keepsChanging, makeSong, partPlates, placeName, placeSong, remadeMain, remakePart, rollSong, slotParts, songDriftFollow, songNames, songSlot, SONG_SLOTS, type SlotPart, type SongContext, type SongHas } from '../lib/patterns/song';
+import { withoutChanges } from '../lib/patterns/changes';
 import { ANY_STYLE, loadedRecipes, loadRecipes, styleById } from '../lib/styles/styles';
 import type { StylePart, StyleRecipe } from '../lib/styles/recipes';
 import { evolveSlot } from '../lib/patterns/parts';
@@ -1005,6 +1004,12 @@ const AboutPanel = defineAsyncComponent(() => import('./AboutPanel.vue'));
 // had reached the build's limit): the pop-ups load at start, beside the app, and open on a tap
 const PadSettingsPopover = defineAsyncComponent(() => import('./PadSettingsPopover.vue'));
 const PerfReadout = defineAsyncComponent(() => import('./PerfReadout.vue'));
+// Drift's Sound and Mod pages in phone mode and the Play view (item 82, the same limit): fetched as
+// either view shows (below, "Phone mode"), so they're there before Drift is opened
+const loadDriftSoundPage = () => import('./DriftSoundPage.vue');
+const loadDriftModPage = () => import('./DriftModPage.vue');
+const DriftSoundPage = defineAsyncComponent(loadDriftSoundPage);
+const DriftModPage = defineAsyncComponent(loadDriftModPage);
 
 // IMPORTS END
 
@@ -3901,7 +3906,7 @@ function toggleChain() {
 const songNote = ref('');   // the caption: "Song: Four chords" (in a style, the flavour's name: "Hypnotic: Four chords")
 const songStatus = ref(''); // for screen readers: its chords and chain
 let songNoteTimer: ReturnType<typeof setTimeout> | null = null;
-function rollSongDice(track = true) {
+function rollSongDice(track = true, changing = false) {
 	inStyle(() => {
 		const lane = synthInstrument.value;
 		if (!lane) return;
@@ -3935,7 +3940,7 @@ function rollSongDice(track = true) {
 		const has = laneHas(drifting);
 		// and how often it opens with an intro (item 76)
 		const rc = styleRecipe('synth');
-		const plan = placeSong(rollSong(scale, Math.random, { drifting, forms: rc?.forms, has, intro: rc?.intro }), main);
+		const plan = placeSong(rollSong(scale, Math.random, { drifting, forms: rc?.forms, has, intro: rc?.intro, changing }), main);
 		const a = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
 		const before = patternSlots.value, placesBefore = songParts.value;
 		patternSlots.value = makeSong(a, plan, songContext(drifting), before);
@@ -3948,6 +3953,8 @@ function rollSongDice(track = true) {
 		partSounds(songParts.value, readPedals(projectState), readMix(projectState), tempo.value)
 			.forEach((o, i) => { if (o) putOwnSound(projectState, i, o); });
 		if (keepOwn) putOwnSound(projectState, main, keepOwn);
+		// The main pattern as it changes while it repeats (item 82, Roll a song's alone)
+		if (plan.parts[main]?.changes) loadSlot(lane, patternSlots.value[main]!);
 		// The lane holds the main pattern already, but its Drift Pulse may be new (a drop's Duck,
 		// the plan's item 40)
 		Object.assign(drift, driftPulseOf(patternSlots.value[main], drift.pulseDepth));
@@ -4048,13 +4055,24 @@ function rollSlotDie() {
 			if (all || has[0]) rollRandomPattern(false);
 			if (all || has[1]) rollBassPattern(false);
 			if (all || has[2]) rollDrumPattern(false);
+			// In a song that keeps changing (item 82), the new pattern does too
+			const p = parts[s];
+			if (p && keepsChanging(parts)) {
+				parts[s] = remadeMain(p);
+				const slot = songSlot(slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift), parts, s, s, songContext(driftHasNotes(drift.chords, drift.length)));
+				patternSlots.value = patternSlots.value.map((x, i) => (i === s ? slot : x));
+				loadSlot(lane, slot);
+				songParts.value = parts;
+			}
 		} else {
 			const drifting = driftHasNotes(drift.chords, drift.length);
 			// E rolled as the intro (item 70), whatever it held; an intro the main with other instruments in it
 			const now = parts[s]?.energy !== 'intro' && s === INTRO_SLOT ? introPart([]) : parts[s] ?? null;
-			const p = remakePart(now, Math.random, { sameLines: parts.some((x) => x?.energy === 'groove'), has: slotHasNow(from, drifting) });
+			const p = remakePart(now, Math.random, { sameLines: parts.some((x) => x?.energy === 'groove'), has: slotHasNow(from, drifting), changing: keepsChanging(parts) });
 			parts[s] = p;
-			const slot = songSlot(from, parts, s, main, songContext(drifting));
+			// (made from the main pattern without its own changes: item 82)
+			const base = parts[main]?.changes ? withoutChanges(from, drumRoles(drumSlotKinds()).hat) : from;
+			const slot = songSlot(base, parts, s, main, songContext(drifting));
 			const slots = [...patternSlots.value];
 			slots[s] = slot;
 			patternSlots.value = slots;
@@ -4223,7 +4241,7 @@ function rollWholeSong() {
 			rollDrumKit(false); rollDrumPattern(false);
 			rollDriftSound(false); rollDriftProgression(false);
 		}
-		rollSongDice(false);
+		rollSongDice(false, true);
 		noteRolled(...['rhythm', 'bass', 'drums', 'drift'].flatMap((m) => [`sound:${m}`, `pattern:${m}`]));
 		count('dice/roll_a_song');
 	});
@@ -4243,6 +4261,7 @@ const { active: phoneMode, setFull: setPhoneFull } = usePhoneMode();
 // covers the page, the top bar is its ☰ menu, no hit renders, Export audio is the simple one.
 const { active: playActive, offered: viewOffered, view, setView, tablet: playTablet } = usePlayView();
 const phoneActive = computed(() => phoneMode.value || playActive.value);
+watch(phoneActive, (on) => { if (on) { loadDriftSoundPage(); loadDriftModPage(); } }, { immediate: true });
 // Simple | Full (either top bar), remembered on the device
 function chooseView(v: 'simple' | 'full') {
 	if (v === view.value) return;

@@ -117,7 +117,9 @@ src/components/
   DriftXYPad.vue         Drift's X/Y pad (Filter across, Spread up): DriftSound's and the phone's
   DriftPhonePads.vue     Phone mode's Pads page for Drift: the plates 3 × 2 over its bars, the
                          STRIKE | OCT ↑ switch and its strip
-  DriftModPage.vue       Phone mode's Mod page for Drift: Motion and Pulse beside its X/Y pad
+  DriftModPage.vue       Phone mode's Mod page for Drift: Motion and Pulse beside its X/Y pad (this
+                         and DriftSoundPage chunks of their own since item 82)
+  everyChoices.ts        Every's seven choices, their names and squares, for each view's pads
   DrumPads.vue, DrumSound.vue  The Drums machine's pads (a row per slot) and Sound section
                          (the slot cards and the Sounds shelf; see "The Drums machine")
   DrumMarks.vue          A Drums step's variations drawn on its cell (×3, specks, squares,
@@ -229,7 +231,8 @@ src/lib/patterns/        Built-in patterns: library.ts (the patterns), patterns.
                          one from the key, and matching the pattern to one), random.ts (the
                          dice's random pattern); see "Sounds and Patterns"
 src/lib/export/          Export helpers (pure, unit-tested): audio.ts (loop folding, tail
-                         trimming, normalizing), midi.ts (MIDI file), zip.ts, unzip.ts (a backup's, item
+                         trimming, normalizing), midi.ts (MIDI file; in the export engine's chunk),
+                         midiNotes.ts (note numbers, the app's own), zip.ts, unzip.ts (a backup's, item
                          81), names.ts
 src/lib/random.ts        Seeded random numbers (export stems; tests)
 src/lib/about.ts         The About panel's feedback address, Ko-fi link and version (each part
@@ -266,6 +269,9 @@ src/lib/patterns/song.ts  The Song dice: a roll (a form, a chord and an energy p
                          from A, the intro in E and F (item 70), Drift's bars A–F and each
                          slot's Pulse
                          (pure; see "The Song dice")
+src/lib/patterns/changes.ts  Songs that keep changing (item 82): the small changes on some of a
+                         pattern's bars, the beat's, a layer's and the melody's ending (pure; see
+                         "Songs that keep changing")
 src/lib/patterns/partSounds.ts  Roll a song's intro, breakdown and build with pedals and a mix
                          of their own, or not, rolled (item 73)
 src/lib/patterns/parts.ts  Parts that differ (item 63): the Synth's variations, the Bass's lines,
@@ -361,6 +367,8 @@ scripts/audition-styles/  Item 64's audition page (the styles' flavours): songs 
 scripts/audition-chop/   Item 65's audition page (Chop): the app's renders through the picks, the page
 scripts/audition-snare-master/  Item 68's audition page (the Crack, Snap, the master switch): songs
                          rolled in the app, rendered by it through the picks, the page
+scripts/audition-changes/  Item 82's audition page (songs that keep changing, ambient sounds): songs
+                         rolled in the app, changed, rendered by it, the page (run.sh: the steps)
 scripts/audition-own-sound/  Item 73's audition page (rolled songs' intros, breakdowns and
                          builds, none, light and bold) and its mockups' photos (run.sh: the steps)
 .github/workflows/deploy-studio2.yml  Builds `main` and uploads it to /studio2/ (see Deploy)

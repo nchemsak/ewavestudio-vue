@@ -229,8 +229,9 @@ lists the other files.
     as loud as the step, the slot cutting its last as ever (trap hat rolls, snare rolls).
   - **Chance** (100, 75, 50, 25 %): the share of bars it plays in.
   - **Every** (the maintainer's call, all five): every bar, **bar 1 or 2 of every 2**, **bar 1 or
-    4 of every 4** (a crash on a phrase's downbeat, a fill on its last bar), counted from Play
-    across the chain live and from the export's first bar. Since item 75 the Synth's and Bass's
+    4 of every 4** (a crash on a phrase's downbeat, a fill on its last bar), since item 82 also **the
+    first 3 or the last 2 of every 4** (a hit that stops for a fill, a drum that joins), counted from
+    Play across the chain live and from the export's first bar. Since item 75 the Synth's and Bass's
     pads have it too, with the same keys and squares (see "Every on the Synth's and Bass's
     pads"; `everyBars()`, `fitEvery()` and `everyUsed()` in drums.ts are shared).
   - **Ghost**: a soft hit (30 %, `GHOST_VEL`) that plays half the time (`GHOST_CHANCE`); the step

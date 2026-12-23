@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Songs that keep changing</title>
+<meta name="claude:search" content="A listening page for picking how a song generator breaks up its loops: the same six short songs, each with drum changes, layers, changed endings, shorter patterns or a mix, switched while they play, with a strip showing what changes in every bar. Also whole songs before and after, and rain, wind, waves, crickets and thunder under a song. The listener keeps or drops each kind and copies a line of picks. Dark synth-panel look with pink play buttons and mint lights.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* Item 82's audition, made like item 79's: the app's own panel, dark violet hardware, mint for
+   what's chosen, pink for play; the picture is each song's strip: its waveform, bar by bar, over
+   what changes in each bar */
+:root{color-scheme:dark;--bg:#140a29;--band:#1b0f37;--card:#24164a;--edge:#3a2a6b;--ink:#f1ebff;--dim:#c3b4e2;--led:#7dffb0;--play:#ff5fd8;--wave:#9db8ff;--beat:#ffb25e;--layer:#5fd9ff;--ending:#ff9ad5}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;margin:0;padding-bottom:96px}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{padding-block:calc(clamp(28px,4vw,52px) + env(safe-area-inset-top,0px)) 24px}
+h1{font-size:clamp(32px,5vw,48px);font-stretch:118%;font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+h2{font-size:28px;font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:0 0 8px}
+h3{font-size:19px;font-stretch:108%;margin:0;line-height:1.25}
+p{margin:0 0 12px;max-width:70ch}
+.dim{color:var(--dim)}
+section{border-top:1px solid var(--edge);padding-block:clamp(26px,3.5vw,44px)}
+section:nth-of-type(even){background:var(--band)}
+.kinds{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin:18px 0 0;padding:0;list-style:none}
+.kinds li{padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--edge);font-size:15px;line-height:1.45}
+.kinds b{display:flex;align-items:center;gap:8px;font-size:16px;margin-bottom:2px}
+.dot{width:14px;height:14px;border-radius:4px;flex:none;background:var(--k,var(--edge))}
+.k-beat{--k:var(--beat)}.k-layer{--k:var(--layer)}.k-ending{--k:var(--ending)}
+.dot.mix{background:linear-gradient(90deg,var(--beat) 0 33%,var(--layer) 33% 66%,var(--ending) 66%)}
+.dot.short{background:repeating-linear-gradient(90deg,var(--wave) 0 5px,transparent 5px 7px)}
+.songs{display:grid;gap:16px;margin-top:20px}
+.song{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:16px}
+.top{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-bottom:12px}
+.vs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+button{font:600 15px Archivo,system-ui,sans-serif;color:var(--ink);cursor:pointer}
+button:focus-visible,a:focus-visible,.strip:focus-visible{outline:2px solid var(--led);outline-offset:2px}
+.v,.pick{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--edge);background:#1a1036;display:flex;align-items:center;gap:8px}
+.v[aria-pressed=true],.pick[aria-pressed=true]{border-color:var(--led);color:var(--led);box-shadow:0 0 0 1px var(--led) inset}
+.led{width:10px;height:10px;border-radius:50%;background:#2c2448;box-shadow:inset 0 1px 2px #000;flex:none}
+[aria-pressed=true]>.led{background:var(--led);box-shadow:0 0 8px var(--led)}
+.deck{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start}
+.pb{width:52px;height:52px;border-radius:50%;border:0;background:var(--play);color:#22063a;display:grid;place-items:center;margin-top:14px}
+.pb svg{width:20px;height:20px}
+.strip{position:relative;cursor:pointer;touch-action:pan-y}
+.letters,.lane{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px}
+.letters span{font-size:13px;font-weight:700;color:var(--dim);text-align:center;border-left:1px solid transparent}
+.letters .new{color:var(--ink)}
+.wv{position:relative;height:64px;margin-block:4px 6px}
+.wv svg{position:absolute;inset:0;width:100%;height:100%}
+.lane{margin-top:3px}
+.lane i{height:12px;border-radius:3px;background:#1a1036}
+.lane i.on{background:var(--k)}
+.head{position:absolute;top:22px;bottom:0;width:2px;background:var(--led);left:0;pointer-events:none;opacity:0}
+.song.on .head{opacity:1}
+.now{min-height:48px;margin:10px 0 0;font-size:15px;color:var(--dim);max-width:none}
+.now b{color:var(--ink)}
+.qs{display:grid;gap:22px;margin-top:20px}
+.q{display:grid;gap:10px}
+@media(min-width:860px){.q{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:start;gap:28px}}
+.q p{margin:4px 0 0;font-size:15px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.two{display:grid;gap:16px;margin-top:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr))}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d061d;border-top:1px solid var(--edge);padding-block:12px calc(12px + env(safe-area-inset-bottom,0px));z-index:2}
+.bar .wrap{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap}
+#sum{flex:1 1 260px;font-weight:600;font-size:15px;line-height:1.35}
+#copy{min-height:44px;padding:8px 18px;border-radius:10px;border:0;background:var(--led);color:#06210f;font-weight:700}
+footer{padding-block:28px;color:var(--dim);font-size:15px}
+@media(max-width:560px){.deck{grid-template-columns:minmax(0,1fr)}.pb{margin:0}.letters span{font-size:13px}.wv{height:52px}.v{padding:8px 11px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+
+<header class="wrap">
+  <h1>Songs that keep changing</h1>
+  <p>Your note 1: a song shouldn't play the same loop over and over. A change can be another sound, a different beat, a fill, or the end of the melody, and not every song needs them. These are songs the app rolled, played by the app, each made six ways, all set to about the same loudness here. Press Play, then switch versions while it plays: it carries on from the same bar.</p>
+  <ul class="kinds" aria-label="The versions">
+    <li><b><span class="dot"></span>As now</b>The song as the app rolls it today: each pattern 4 or 8 bars, all the same.</li>
+    <li class="k-beat"><b><span class="dot"></span>Beat</b>Every 2nd bar a small thing: an extra kick or soft snares. Every 4th a bigger one: a fill, a hat roll, or the beat stopping for a moment.</li>
+    <li class="k-layer"><b><span class="dot"></span>Layers</b>In bars 3 and 4 another part joins, under the same melody: a drum, busier hats, an echo an octave up, bass pops.</li>
+    <li class="k-ending"><b><span class="dot"></span>Endings</b>The melody stays, but its last note or two change: a soft extra note, then a short run on the 4th bar.</li>
+    <li><b><span class="dot short"></span>Shorter</b>No new hits: each pattern plays half as long, so the song moves on sooner.</li>
+    <li><b><span class="dot mix"></span>Mix</b>One or two of Beat, Layers and Endings in each pattern, picked at random. What I'd build.</li>
+  </ul>
+</header>
+<main>
+<section id="songs"><div class="wrap">
+  <h2>Six songs, six ways each</h2>
+  <p class="dim">16 bars of each, from where its first full pattern starts. The coloured blocks are the bars where something changes; the line under them says what.</p>
+  <div class="songs" id="songList"></div>
+</div></section>
+<section id="whole"><div class="wrap">
+  <h2>Three whole songs, as now and with the Mix</h2>
+  <p class="dim">A minute and a half to two and a half minutes each: does it hold your interest longer, or is it too busy?</p>
+  <div class="songs" id="wholeList"></div>
+</div></section>
+<section id="picks"><div class="wrap">
+  <h2>What to keep</h2>
+  <div class="qs" id="qs"></div>
+</div></section>
+<section id="ambient"><div class="wrap">
+  <h2>Ambient sounds</h2>
+  <p class="dim">Rain, waves, crickets, wind and thunder, each made from noise and tones (no recordings, nothing to download), up in the quiet parts and down under the beat. They set a scene more than they break up a loop, and they'd need a control of their own, so I'd leave them for v3 unless one wins you over.</p>
+  <div class="two" id="ambList"></div>
+  <div class="qs" id="aqs"></div>
+</div></section>
+</main>
+<footer class="wrap">
+  <p>What stays as it is: Club keeps repeating on purpose (you picked that by ear), and patterns you make yourself are never touched, only what Roll a song writes. The changes would show on the pads as the small squares Every already uses, so you can see and edit them.</p>
+  <p>Fixed whichever you pick: outside Club, some songs play one pattern for 8 to 15 bars in a row. That stops.</p>
+</footer>
+<div class="bar"><div class="wrap"><span id="sum" aria-live="polite"></span><button id="copy" type="button">Copy my picks</button></div></div>
+
+<script>
+{
+const CLIPS = /*CLIPS*/;
+const SONGS = /*SONGS*/;
+const WHOLE = /*WHOLE*/;
+const AMB = /*AMB*/;
+const NAMES = { now: 'As now', beat: 'Beat', layer: 'Layers', ending: 'Endings', short: 'Shorter', mix: 'Mix', without: 'Song alone', with: 'With it' };
+const KINDS = [['beat', 'Beat'], ['layer', 'Layers'], ['ending', 'Endings']];
+const QS = [
+  { id: 'beat', name: 'Beat', note: 'Small drum changes and fills.', opts: ['Keep', 'Leave out'] },
+  { id: 'layer', name: 'Layers', note: 'Another part joins in bars 3 and 4.', opts: ['Keep', 'Leave out'] },
+  { id: 'ending', name: 'Endings', note: 'The melody\'s last notes change.', opts: ['Keep', 'Only now and then', 'Leave out'] },
+  { id: 'short', name: 'Shorter', note: 'Patterns half as long make a shorter song: about 32 bars, not 44. In some songs only is my pick.', opts: ['In some songs', 'In every song', 'Leave out'] },
+  { id: 'often', name: 'How often', note: 'Your point that it needn\'t be a rule. The other songs stay as they are now. I\'d say two songs in three.', opts: ['Every song', 'Two songs in three', 'Half the songs'] },
+];
+const AQS = [{ id: 'ambient', name: 'Ambient sounds', note: 'If you\'d keep only some, say which when you paste your picks.', opts: ['Leave for v3', 'Add now', 'No, never'] }];
+let picks = {};
+try { picks = JSON.parse(localStorage.getItem('a82-picks') || '{}') || {}; } catch (e) { picks = {}; }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>';
+const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg>';
+const $ = id => document.getElementById(id);
+
+// A deck: one song, its versions, the strip and one <audio> per version (loaded when first played)
+const decks = [];
+function deck(host, song, versions, extra) {
+  const el = document.createElement('article');
+  el.className = 'song';
+  el.innerHTML = `<div class="top"><h3>${esc(song.name)}</h3><span class="dim">${esc(extra)}</span></div>
+    <div class="vs" role="group" aria-label="Version of ${esc(song.name)}">${versions.map(v => `<button class="v" type="button" data-v="${v}"><span class="led"></span>${NAMES[v]}</button>`).join('')}</div>
+    <div class="deck"><button class="pb" type="button"></button><div><div class="strip"></div><p class="now"></p></div></div>`;
+  host.append(el);
+  const d = { el, song, versions, v: versions[0], audio: {}, playing: false, at: 0 };
+  decks.push(d);
+  el.querySelectorAll('.v').forEach(b => b.addEventListener('click', () => choose(d, b.dataset.v)));
+  el.querySelector('.pb').addEventListener('click', () => (d.playing ? pause(d) : play(d)));
+  el.querySelector('.strip').addEventListener('click', (e) => {
+    const r = e.currentTarget.getBoundingClientRect(), c = clipOf(d);
+    d.at = Math.max(0, Math.min(0.999, (e.clientX - r.left) / r.width)) * c.music;
+    if (!d.playing) play(d); else if (!d.loading) d.audio[d.v].currentTime = d.at;
+    place(d);
+  });
+  draw(d);
+}
+const clipOf = d => CLIPS[d.song.v[d.v]];
+function draw(d) {
+  const c = clipOf(d), n = c.letters.length, small = n > 20;
+  const w = 100 / c.peaks.length;
+  const used = KINDS.filter(([k]) => c.changes.some(b => b.some(([x]) => x === k)));
+  d.el.querySelector('.strip').innerHTML = `<div class="letters" style="--n:${n}">${[...c.letters].map((l, i) => { const first = !i || l !== c.letters[i - 1]; return `<span class="${first ? 'new' : ''}">${first || !small ? l : ''}</span>`; }).join('')}</div>
+    <div class="wv"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${c.peaks.map((v, i) => `<rect x="${(i * w).toFixed(2)}" y="${(50 - Math.max(2, v * 48)).toFixed(1)}" width="${(w * 0.62).toFixed(2)}" height="${Math.max(4, v * 96).toFixed(1)}" fill="var(--wave)" opacity=".8"/>`).join('')}${Array.from({ length: n - 1 }, (_, i) => `<rect x="${(100 * (i + 1) / n - 0.06).toFixed(2)}" y="0" width=".12" height="100" fill="#fff" opacity="${c.letters[i] !== c.letters[i + 1] ? '.7' : '.2'}"/>`).join('')}</svg></div>
+    ${used.map(([k, name]) => `<div class="lane k-${k}" style="--n:${n}" role="img" aria-label="${name}: bars ${c.changes.flatMap((b, i) => (b.some(([x]) => x === k) ? [i + 1] : [])).join(', ')}">${c.changes.map(b => `<i class="${b.some(([x]) => x === k) ? 'on' : ''}"></i>`).join('')}</div>`).join('')}
+    <div class="head"></div>`;
+  d.el.querySelectorAll('.v').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v));
+  place(d); button(d);
+}
+function button(d) {
+  const b = d.el.querySelector('.pb');
+  b.innerHTML = d.playing ? PAUSE : PLAY;
+  b.setAttribute('aria-label', `${d.playing ? 'Pause' : 'Play'} ${d.song.name}, ${NAMES[d.v]}`);
+  d.el.classList.toggle('on', d.playing || d.at > 0);
+}
+// Where it is: the line, and what this bar has that the last didn't
+function place(d) {
+  const c = clipOf(d), n = c.letters.length, bar = Math.min(n - 1, Math.floor((d.at / c.music) * n + 1e-6));
+  const h = d.el.querySelector('.head'); if (h) h.style.left = `${Math.min(100, (100 * d.at) / c.music)}%`;
+  const list = c.changes[bar].map(([k, what]) => what);
+  const quiet = d.v === 'with' || d.v === 'without';
+  const text = quiet ? '' : `<b>Bar ${bar + 1}, ${c.letters[bar]}:</b> ${list.length ? esc(list.join(', ')) : d.v === 'now' || d.v === 'short' ? 'the pattern as written' : 'the pattern as it is'}`;
+  const p = d.el.querySelector('.now');
+  if (p.dataset.t !== text) { p.dataset.t = text; p.innerHTML = text; }
+  p.hidden = quiet;
+}
+let raf = 0;
+function tick() {
+  const d = decks.find(x => x.playing);
+  if (!d) return;
+  if (!d.loading) { d.at = Math.min(d.audio[d.v].currentTime, clipOf(d).music); place(d); }
+  raf = requestAnimationFrame(tick);
+}
+function source(d) {
+  const v = d.v;
+  if (!d.audio[v]) {
+    const a = d.audio[v] = new Audio('audio/' + clipOf(d).f);
+    a.preload = 'auto';
+    a.addEventListener('ended', () => { if (d.v !== v) return; d.playing = false; d.at = 0; place(d); button(d); });
+  }
+  return d.audio[v];
+}
+function play(d) {
+  decks.forEach(x => { if (x !== d && x.playing) pause(x); });
+  const a = source(d);
+  if (d.at >= clipOf(d).music - 0.05) d.at = 0;
+  // (a version loading holds its place: its own clock is still at 0)
+  d.playing = d.loading = true;
+  const go = () => { if (!d.playing || a !== d.audio[d.v]) return; a.currentTime = d.at; d.loading = false; a.play().catch(() => { d.playing = false; button(d); }); };
+  if (a.readyState >= 1) go(); else { a.addEventListener('loadedmetadata', go, { once: true }); a.load(); }
+  button(d);
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+}
+function pause(d) { d.audio[d.v]?.pause(); d.playing = false; button(d); }
+// Another version: from the same bar, playing on if it was
+function choose(d, v) {
+  if (v === d.v) return;
+  const was = d.playing, old = d.audio[d.v];
+  if (was) { if (!d.loading) d.at = old.currentTime; old.pause(); }
+  d.v = v;
+  draw(d);
+  if (was) play(d);
+}
+SONGS.forEach(s => deck($('songList'), s, ['now', 'beat', 'layer', 'ending', 'short', 'mix'], `${s.bpm} BPM`));
+WHOLE.forEach(s => deck($('wholeList'), s, ['now', 'mix'], `${s.bpm} BPM, ${CLIPS[s.v.now].letters.length} bars`));
+AMB.forEach(s => deck($('ambList'), s, ['without', 'with'], `under ${s.song}, ${s.bpm} BPM`));
+
+const question = q => `<div class="q"><div><h3>${esc(q.name)}</h3><p class="dim">${esc(q.note)}</p></div><div class="opts" role="group" aria-label="${esc(q.name)}">${q.opts.map(o => `<button class="pick" type="button" data-q="${q.id}" data-o="${esc(o)}"><span class="led"></span>${esc(o)}</button>`).join('')}</div></div>`;
+$('qs').innerHTML = QS.map(question).join('');
+$('aqs').innerHTML = AQS.map(question).join('');
+const ALL = [...QS, ...AQS];
+const line = () => ALL.filter(q => picks[q.id]).map(q => `${q.name}: ${picks[q.id]}`).join('. ');
+function show() {
+  document.querySelectorAll('.pick').forEach(b => b.setAttribute('aria-pressed', picks[b.dataset.q] === b.dataset.o));
+  const left = ALL.filter(q => !picks[q.id]).length;
+  $('sum').textContent = left === ALL.length ? 'No picks yet: six quick questions under the songs.' : line() + (left ? `. (${left} to go)` : '.');
+}
+document.querySelectorAll('.pick').forEach(b => b.addEventListener('click', () => {
+  const { q, o } = b.dataset;
+  if (picks[q] === o) delete picks[q]; else picks[q] = o;
+  try { localStorage.setItem('a82-picks', JSON.stringify(picks)); } catch (e) { /* not kept */ }
+  show();
+}));
+$('copy').addEventListener('click', async () => {
+  const text = `Item 82. ${line() || 'No picks'}.`, b = $('copy');
+  try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; }
+  catch (e) { $('sum').textContent = text; const r = document.createRange(); r.selectNodeContents($('sum')); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = 'Selected: copy it'; }
+  setTimeout(() => { b.textContent = 'Copy my picks'; }, 2500);
+});
+show();
+}
+</script>
+</body></html>

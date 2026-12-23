@@ -339,6 +339,14 @@ Claude's review page "Ephemeral Wave: your notes after PR 200", 22 December 2026
   (about 300 controls on show, the Simple view about 80), so one mockup has lids.
 - **The last round before the launch**: Claude's advice; new notes go to v3.
 
+Decided in item 82 (the maintainer, after the audition page, 23 December 2026: "Beat: Keep. Layers:
+Keep. Endings: Keep. Shorter: In some songs. How often: Two songs in three. Ambient sounds: Add now",
+with a level of their own, softer than the audition's, and each on or off for a pattern). Claude's,
+in building it: **the Song dice alone adds no changes** (the pattern it starts from is the user's);
+**no switch for it** (the changes are steps, taken out by hand); **no 8 bars of one pattern in one
+go** for every song, the Song dice's too. City traffic, a jungle and whales still need recordings
+("A bank of CC0 sounds", under Maybe).
+
 ## On hold
 
 On hold (ask the maintainer before starting; put on hold after PR 33, "not now"):

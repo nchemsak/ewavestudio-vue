@@ -60,6 +60,7 @@ import { CHAIN_LENGTH, SLOT_COUNT, bassOf, chainLength, chainText, driftOf, drif
 import type { Rng } from './random';
 import { BASS_LINES, GROOVES, SYNTH_VARIATIONS, bassLine, groove, partKey, varySynth, type BassLine, type DrumRoles, type Groove, type PartKey, type SynthVariation } from './parts';
 import { seededRandom } from '../random';
+import { CHANGE_KINDS, changeSlot, rollChanges, type ChangeKind } from './changes';
 
 const mod = (n: number, m: number) => ((n % m) + m) % m;
 const pick = <T,>(r: Rng, list: readonly T[]) => list[Math.min(list.length - 1, Math.floor(r() * list.length))];
@@ -152,6 +153,10 @@ export type SongPart = {
 	keep?: IntroMachine[];
 	// A build before a drop (item 79): thin in the low end, its bass out
 	thin?: boolean;
+	// What changes on some of its bars as it repeats (item 82, changes.ts), in a song that keeps
+	// changing, and the seed they're drawn from (not saved: the pattern die rolls new ones)
+	changes?: ChangeKind[];
+	changeSeed?: number;
 };
 
 /** A roll: its form and parts; `loop`, the form once round (4 or 8 cells, a bar each); and the
@@ -189,10 +194,39 @@ const borrowed = (shift: number, degree: number, quality = MAJOR): Partial<SongP
  * them when none is. One draw either way, so a roll without it stays as it was */
 export type RollSongOpts = { drifting?: boolean; forms?: readonly SongForm[]; has?: SongHas;
 	// A style's (item 76): how often its songs open with an intro, and which
-	intro?: { chance: number; kinds?: readonly IntroKind[] } };
+	intro?: { chance: number; kinds?: readonly IntroKind[] };
+	changing?: boolean }; // Roll a song's (item 82): some songs keep changing, some are shorter
 /** A song rolled: its form, parts and chain; each fill on its cells' last bar (item 76) */
 export function rollSong(scale: KeyScale, r: Rng = Math.random, opts: RollSongOpts = {}): SongPlan {
-	return withDrop(fillsOnTheirBars(rolledSong(scale, r, opts)));
+	const plan = rolledSong(scale, r, opts);
+	// (drawn last, so a song is otherwise the roll it was; a roll of 0 is as before)
+	const x = opts.changing && plan.form !== 'repeat' ? r() : 0;
+	const done = withDrop(fillsOnTheirBars(x >= 1 - CHANGING_CHANCE - SHORTER_CHANCE && x < 1 - CHANGING_CHANCE ? shorter(plan) : plan));
+	return x >= 1 - CHANGING_CHANCE ? { ...done, parts: done.parts.map((p) => (p ? withNewChanges(p, r) : p)) } : done;
+}
+
+/**
+ * Songs that keep changing (item 82, the maintainer's note 1 after PR 200 and their picks by ear:
+ * Beat, Layers and Endings kept, "two songs in three", Shorter "in some songs"): in two of Roll a
+ * song's songs in three, each pattern changes a little as it repeats (changes.ts); one in six is
+ * shorter instead, each pattern two bars; the rest as before. Never a Repetitive one (Club's,
+ * which repeats on purpose), and never the Song dice's own (the pattern it starts from is yours).
+ */
+export const CHANGING_CHANCE = 2 / 3;
+export const SHORTER_CHANCE = 1 / 6;
+/** A part with changes of its own, by its energy (none: the part as it is) */
+function withNewChanges<P extends SongPart>(p: P, r: Rng): P {
+	const { changes: _, changeSeed: __, ...rest } = p;
+	const changes = rollChanges(p.energy, r);
+	return (changes.length ? { ...rest, changes, changeSeed: Math.floor(r() * 2 ** 31) } : rest) as P;
+}
+export const SHORTER_SPEEDS: number[][] = [[2, 2, 2, 2], [2, 2, 2], [2, 2], [2, -2]];
+export const SHORTER_BARS: [number, number] = [24, 36];
+/** The same song, each pattern two bars: about 32 bars (28 and an intro), not 44 */
+function shorter(plan: SongPlan): SongPlan {
+	const steps = plan.opening ? INTROS[plan.opening].length : 0;
+	const layout = songLayout(plan.loop, plan.parts, SHORTER_SPEEDS, CHAIN_LENGTH - steps, SHORTER_BARS, true);
+	return layout ? { ...plan, ...(steps ? withIntro(layout, steps) : layout) } : plan;
 }
 
 /**
@@ -353,9 +387,10 @@ function rolledSong(scale: KeyScale, r: Rng, opts: RollSongOpts): SongPlan {
 	// An intro (item 70), drawn last, so a roll without one is the roll it was. A roll of 0 has none
 	const has: SongHas = opts.has ?? { rhythm: true, bass: true, drums: true, drift: !!opts.drifting };
 	const plain = songLayout(chain, parts);
-	// the song after an intro of n cells, 40–56 bars as one without (null: it doesn't fit)
-	const after = (n: number) => songLayout(chain, parts, INTRO_SPEEDS, CHAIN_LENGTH - n, SONG_BARS, true);
-	const kinds = introKinds(has).filter((k) => after(INTROS[k].length) && (!opts.intro?.kinds || opts.intro.kinds.includes(k)));
+	// the song after an intro of n cells, about as long as one without (null: it doesn't fit)
+	const after = (n: number) => songLayout(chain, parts, INTRO_SPEEDS, CHAIN_LENGTH - n, INTRO_SONG_BARS, true);
+	// (a building intro takes F, which a Build & drop needs for its drop)
+	const kinds = introKinds(has).filter((k) => after(INTROS[k].length) && (k !== 'building' || form !== 'build') && (!opts.intro?.kinds || opts.intro.kinds.includes(k)));
 	const opening = kinds.length && chance(introChance) ? pick(r, kinds) : null;
 	if (!opening) return { form, minor, parts: six(parts), loop: chain, ...plain, ...(lush ? { lush } : {}) };
 	const steps = INTROS[opening];
@@ -484,6 +519,10 @@ export const SONG_SPEEDS: number[][] = [[4, 4, 2, 1], [4, 2, 1, 1], [4, 2, 1], [
 // as the loop does, and a build still leads into A), 40–44 bars. A Build & drop song doesn't fit
 // beside a building intro's two cells (`strict`: null, and the roll picks another intro)
 export const SONG_BARS: [number, number] = [40, 56];
+export const INTRO_SONG_BARS: [number, number] = [36, 56]; // (with its intro's four, 40 at least)
+/** No pattern plays for longer than 7 bars in one go (item 82; 8 to 15 in one song in eight
+ * before): a run of the same slot (A A) that would is held 4, as the others are */
+const LONG_RUN = 8;
 export const INTRO_SPEEDS: number[][] = [[4, 4, 2, 1], [4, 4, 2], [4, 2, 1, 1], [4, 2, 1], [4, 2], [4, -2], [4, 1], [2, 1]];
 export function songLayout(loop: number[], parts: readonly (SongPart | null)[], speedsTried?: number[][], cells?: number,
 	bars?: readonly [number, number]): { chain: Chain; repeats: number[] };
@@ -509,7 +548,7 @@ export function songLayout(loop: number[], parts: readonly (SongPart | null)[], 
 	const cellsOf = (slot: number, bars: number): [number, number][] =>
 		[8, 4, 2, 1].flatMap((n) => { const k = Math.floor(bars / n); bars -= k * n; return Array(k).fill([slot, n]); });
 	const round = (speed: number) => {
-		const bars = (speed < 0 ? tail : runs).map(([slot, n]) => [slot, n * Math.abs(speed)]);
+		const bars = (speed < 0 ? tail : runs).map(([slot, n]) => [slot, n > 1 && n * Math.abs(speed) >= LONG_RUN ? 4 : n * Math.abs(speed)]);
 		bars.forEach((r, i) => {
 			if (parts[r[0]]?.energy !== 'build' || r[1] === 1 || i === 0) return;
 			bars[i - 1][1] += r[1] - 1;
@@ -898,6 +937,18 @@ export function makeSong(a: PatternSlot, plan: SongPlan, ctx: SongContext, keep?
 /** One slot of a song made from the main pattern `a` (the pattern die, item 69, makes one alone):
  * the main slot (or one without a part) a copy of it */
 export function songSlot(a: PatternSlot, parts: readonly (SongPart | null)[], s: number, main: number, ctx: SongContext): PatternSlot {
+	const slot = plainSlot(a, parts, s, main, ctx);
+	const p = parts[s];
+	if (!p?.changes?.length) return slot;
+	const [min, max] = ctx.padRange;
+	return changeSlot(slot, p.changes, {
+		n: ctx.n, kinds: ctx.drumKinds, roles: drumRoles(ctx.drumKinds), key: partKeyOf(p, ctx, [min, Math.min(max, CHANGE_MAX_HZ)]),
+		fill: p.fill !== 'none', first: s === main,
+	}, seededRandom(p.changeSeed ?? 0));
+}
+const CHANGE_MAX_HZ = 2000; // an echo an octave up goes no higher
+/** The slot without what changes as it repeats */
+function plainSlot(a: PatternSlot, parts: readonly (SongPart | null)[], s: number, main: number, ctx: SongContext): PatternSlot {
 	const rhythm = rhythmOf(a), bass = bassOf(a), drift = driftOf(a);
 	const p = parts[s];
 	const pulse = drift ? [driftTrackFrom(songPulse(drift, { parts }, s, !!ctx.drifting))] : [];
@@ -958,7 +1009,7 @@ export function slotParts(plan: SongPlan): (SlotPart | null)[] {
  * in), so a share link grows less */
 export function slotPartsSaved(list: readonly (SlotPart | null)[]): (Partial<SlotPart> | null)[] {
 	const plain = part(0, 'main');
-	return list.map((p) => (p ? Object.fromEntries(Object.entries(p).filter(([k, v]) => v !== undefined
+	return list.map((p) => (p ? Object.fromEntries(Object.entries(p).filter(([k, v]) => v !== undefined && k !== 'changeSeed'
 		&& (k === 'degree' || k === 'energy' || JSON.stringify(v) !== JSON.stringify((plain as any)[k])))) as Partial<SlotPart> : null));
 }
 /** Saved places, checked: six (an older project's four, E and F none), each a part or null, one
@@ -992,6 +1043,7 @@ function slotPartFrom(x: any): SlotPart | null {
 	if (Number.isInteger(x.seed)) p.seed = x.seed;
 	if (Array.isArray(x.keep)) p.keep = INTRO_MACHINES.filter((m) => x.keep.includes(m));
 	if (x.thin === true) p.thin = true;
+	if (Array.isArray(x.changes)) { const c = CHANGE_KINDS.filter((k) => x.changes.includes(k)); if (c.length) p.changes = c; }
 	if (x.main === true) p.main = true;
 	return p;
 }
@@ -1001,8 +1053,17 @@ function slotPartFrom(x: any): SlotPart | null {
  * third of the time a new bass line, a third a new groove); a breakdown: other instruments out;
  * a build: another fill; a groove: another groove. In a song of one line (`sameLines`, a
  * Repetitive one) a breakdown and a build keep the main's lines; elsewhere they vary them too. A
- * slot the Song dice didn't make (null): a variation of the main pattern */
-export function remakePart(p: SongPart | null, r: Rng = Math.random, opts: { sameLines?: boolean; has?: SongHas } = {}): SongPart {
+ * slot the Song dice didn't make (null): a variation of the main pattern. In a song that keeps
+ * changing (`changing`, item 82), with new changes */
+export function remakePart(p: SongPart | null, r: Rng = Math.random, opts: { sameLines?: boolean; has?: SongHas; changing?: boolean } = {}): SongPart {
+	const q = remade(p, r, opts);
+	return opts.changing ? withNewChanges(q, r) : q;
+}
+/** Whether a song keeps changing (item 82): the pattern die's slot then does too */
+export const keepsChanging = (parts: readonly (SlotPart | null)[]) => parts.some((p) => p?.changes?.length);
+/** The main pattern's place with new changes, for a new pattern in it (the pattern die) */
+export function remadeMain(p: SlotPart, r: Rng = Math.random): SlotPart { return withNewChanges(p, r); }
+function remade(p: SongPart | null, r: Rng, opts: { sameLines?: boolean; has?: SongHas }): SongPart {
 	const other = <T>(list: readonly T[], not: T | undefined): T => pick(r, list.filter((x) => x !== not));
 	const vary = (q: SongPart) => ({ ...q, vary: other(SONG_VARIATIONS, q.vary), seed: Math.floor(r() * 2 ** 31) });
 	if (!p) return vary(part(0, 'main'));
