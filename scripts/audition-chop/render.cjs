@@ -51,7 +51,7 @@ const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 			if (opt.drumsPedals != null) j.data.drums.pedals = opt.drumsPedals;
 			j.data.chop = chop ?? { enabled: false };
 			j.projectId = 'audition-65-' + Math.random().toString(36).slice(2);
-			await p.locator('input[type="file"][accept="application/json"]').setInputFiles({
+			await p.locator('input[type="file"][accept*="json"]').setInputFiles({
 				name: id + '.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(j)),
 			});
 			await p.waitForTimeout(1200);

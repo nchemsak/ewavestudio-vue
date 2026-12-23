@@ -1,11 +1,6 @@
 // src/stores/projectStore.ts
 import { defineStore } from 'pinia';
-import { saveProject, loadProject, listProjects } from '../lib/storage/projects';
-
-const genId = (): string =>
-    typeof crypto !== 'undefined' && 'randomUUID' in crypto
-        ? crypto.randomUUID()
-        : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+import { saveProject, loadProject, listProjects, newProjectId as genId } from '../lib/storage/projects';
 
 // Strip Vue proxies / methods / DOM nodes so IDB structured clone never fails
 const toSerializable = <T>(v: T): T =>

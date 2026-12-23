@@ -4,8 +4,9 @@ import { CURRENT_VERSION, validateAndMigrate } from '../schema/projectSchema';
 export type ExportFile = {
     version: number;                     // always CURRENT_VERSION
     projectId?: string;
-    // starred: only in Back up's files (item 78), so a restored save keeps its ☆
-    meta?: { name?: string; exportedAt?: number; appVersion?: string; starred?: true };
+    // starred, createdAt, updatedAt: only in Back up's files, so a save brought back keeps its ☆
+    // (item 78) and its dates (item 81)
+    meta?: { name?: string; exportedAt?: number; appVersion?: string; starred?: true; createdAt?: number; updatedAt?: number };
     data: unknown;                       // the snapshot (buildSnapshot())
 };
 
@@ -16,11 +17,17 @@ export function buildExportFile(args: {
     data: unknown;
     appVersion?: string;
     starred?: boolean;
+    createdAt?: number;
+    updatedAt?: number;
 }): ExportFile {
     return {
         version: CURRENT_VERSION,
         projectId: args.projectId,
-        meta: { name: args.name, exportedAt: Date.now(), appVersion: args.appVersion, ...(args.starred ? { starred: true as const } : {}) },
+        meta: {
+            name: args.name, exportedAt: Date.now(), appVersion: args.appVersion,
+            ...(args.starred ? { starred: true as const } : {}),
+            ...(args.updatedAt ? { createdAt: args.createdAt, updatedAt: args.updatedAt } : {}),
+        },
         data: args.data,
     };
 }
@@ -44,4 +51,12 @@ export async function importJson(file: File) {
         throw new Error('Selected file is not valid JSON.');
     }
     return validateAndMigrate(raw);
+}
+
+/** The name a file's project gets: its own, else the file's ("Untitled" is no name: the Open lists
+    leave those out) */
+export function importedName(project: any, fileName: string): string {
+    const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+    return [text(project?.meta?.name), fileName.replace(/\.json$/i, '').trim(), text(project?.data?.meta?.name)]
+        .find((n) => n && n.toLowerCase() !== 'untitled') ?? 'Imported';
 }

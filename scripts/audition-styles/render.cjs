@@ -19,7 +19,7 @@ const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 async function render(p, id) {
 	const to = path.join(OUT, 'wav', id + '.wav');
 	if ((only && !only.test(id)) || (!only && fs.existsSync(to))) return;
-	await p.locator('input[type="file"][accept="application/json"]').setInputFiles({
+	await p.locator('input[type="file"][accept*="json"]').setInputFiles({
 		name: id + '.json', mimeType: 'application/json', buffer: fs.readFileSync(path.join(OUT, 'proj', id + '.json')),
 	});
 	await p.waitForTimeout(1200);

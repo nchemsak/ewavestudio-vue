@@ -148,7 +148,10 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     since item 78 a ☆ before each name, starred saves first, and beside "Open" a search box from
     10 saves and ★ Starred once one is: docs/projects.md, "Stars, the Starred filter and a search
     box"),
-    and Clear all saves…; only the list scrolls, past about five projects. An action that's done
+    and Clear all saves…; under the list, in sight, "Saved in this browser only" with **Back up**
+    (item 81; the one reminder to back up takes its place: docs/projects.md, "One reminder"); only
+    the list scrolls, past about five projects. Since item 81 the theme keys are as wide as their
+    names on a phone up to 720 px ("Synthwave" ran under the next key at 568 and 683 px). An action that's done
     with the menu closes it (New, Open, Export audio, Export file, Import, Desktop view, Reset);
     Save, Save as… and Share link leave it open. **Reset…** asks first, in the tiles' place:
     **Reset pads** (the Step Sequencer's Reset: every pad off, full velocity, on A, one hit,

@@ -7,8 +7,16 @@
 
 /** The search box shows from this many saves */
 export const SEARCH_FROM = 10;
+/** With this many saves and no backup made, one reminder (item 81) */
+export const REMIND_FROM = 10;
 
 type Save = { projectId: string; meta?: { name?: string; updatedAt?: unknown; starred?: boolean } };
+
+/** A save with a name: the others (a new project nobody has saved yet) aren't listed or backed up */
+export function isNamed(p: { meta?: { name?: string } } | null | undefined): boolean {
+    const n = (p?.meta?.name ?? '').trim();
+    return n.length > 0 && n.toLowerCase() !== 'untitled';
+}
 
 const time = (v: unknown) => (typeof v === 'number' ? v : Date.parse(String(v)) || 0);
 

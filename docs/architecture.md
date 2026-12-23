@@ -229,7 +229,8 @@ src/lib/patterns/        Built-in patterns: library.ts (the patterns), patterns.
                          one from the key, and matching the pattern to one), random.ts (the
                          dice's random pattern); see "Sounds and Patterns"
 src/lib/export/          Export helpers (pure, unit-tested): audio.ts (loop folding, tail
-                         trimming, normalizing), midi.ts (MIDI file), zip.ts, names.ts
+                         trimming, normalizing), midi.ts (MIDI file), zip.ts, unzip.ts (a backup's, item
+                         81), names.ts
 src/lib/random.ts        Seeded random numbers (export stems; tests)
 src/lib/about.ts         The About panel's feedback address, Ko-fi link and version (each part
                          shows once set)
@@ -304,8 +305,9 @@ src/lib/storage/         IndexedDB via `idb` (db.ts, projects.ts), JSON import/e
                          links, see "Share links": a chunk of its own since item 78, with
                          shareDiff.ts and shareBaseD.json, the frozen new project a `d` link is
                          read against; shareCode.ts, where a code sits in a link), backup.ts (File →
-                         Back up all projects: a zip of every named project, see "Saving /
-                         projects"), saveList.ts (the Open lists' stars and search, item 78)
+                         Back up all projects: a zip of every named project, and Import file
+                         bringing one back, item 81: see "Saving / projects"; a chunk of its
+                         own), saveList.ts (the Open lists' stars and search, item 78)
 src/lib/schema/projectSchema.ts  Project file check (hand-written, no library) + v1→v2
                          migration (CURRENT_VERSION = 2)
 src/composables/useTheme.ts      synthwave | dark | analog theme, in localStorage

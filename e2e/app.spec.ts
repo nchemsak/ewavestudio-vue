@@ -987,7 +987,7 @@ test('Sample: a sound recorded from the microphone plays on every pad at its pit
 	// File → New leaves no recording; the project file brings it back
 	await chooseFromFileMenu(page, 'New');
 	await expect(strip).toHaveAttribute('aria-label', 'Sample: record a sound');
-	await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
+	await importFiles(page, {
 		name: 'With sample.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)),
 	});
 	await expect(strip).toHaveAttribute('aria-pressed', 'true');
@@ -1607,9 +1607,15 @@ test('a delete has Undo; New, Open and Import ask before unsaved changes are los
 	await closeMenus();
 	await expect(name).toHaveValue('Mine');
 	// And Import file
+	const pick = async (files: { name: string; mimeType: string; buffer: Buffer }[]) => {
+		const [chooser] = await Promise.all([page.waitForEvent('filechooser'), chooseFromFileMenu(page, 'Import file')]);
+		await chooser.setFiles(files);
+	};
 	answers.push(false);
-	await chooseFromFileMenu(page, 'Import file');
-	expect(asked.pop()).toBe('“Mine” has changes that aren\'t saved. Import a project anyway?');
+	await pick([{ name: 'Theirs.json', mimeType: 'application/json', buffer: Buffer.from('{"version":2,"data":{}}') }]);
+	expect(asked.pop()).toBe('“Mine” has changes that aren\'t saved. Open “Theirs.json” anyway?');
+	await expect(name).toHaveValue('Mine');
+	await expect(selected).toHaveCount(2);
 	await closeMenus();
 	await page.keyboard.press('Control+s');
 	await expect(page.locator('.pc-primary')).toHaveText('Saved');
@@ -1823,7 +1829,7 @@ test('exports a WAV file with sound in it, and a project file that imports again
 	await chooseFromFileMenu(page, 'New');
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(0);
 
-	await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
+	await importFiles(page, {
 		name: 'Export Test.json',
 		mimeType: 'application/json',
 		buffer: readFileSync(projectFile),
@@ -1864,6 +1870,11 @@ async function sayYes(page: Page, act: () => Promise<unknown>) {
 	const yes = (d: Dialog) => d.accept();
 	page.on('dialog', yes);
 	try { await act(); } finally { page.off('dialog', yes); }
+}
+
+// File → Import file, with these files chosen in the browser's picker
+async function importFiles(page: Page, files: Parameters<ReturnType<Page['locator']>['setInputFiles']>[0]) {
+	await sayYes(page, () => page.locator('input[type="file"][accept*="json"]').setInputFiles(files));
 }
 
 async function downloadFromFileMenu(page: Page, item: string) {
@@ -2247,7 +2258,7 @@ test('with the envelope off, notes are as loud as with it on, live and in WAV ex
 	const project = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
 	expect(project.data.synth.envelope.enabled).toBe(true);
 	project.data.synth.envelope.enabled = false;
-	await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
+	await importFiles(page, {
 		name: 'envelope-off.json',
 		mimeType: 'application/json',
 		buffer: Buffer.from(JSON.stringify(project)),
@@ -2284,7 +2295,7 @@ test('delay, drive and reverb are in the signal path', async ({ page }) => {
 	const importWith = async (name: string, fx: Record<string, any>) => {
 		const project = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
 		for (const [key, on] of Object.entries(fx)) project.data.fx[key].enabled = on;
-		await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
+		await importFiles(page, {
 			name: `${name}.json`,
 			mimeType: 'application/json',
 			buffer: Buffer.from(JSON.stringify(project)),
@@ -2330,7 +2341,7 @@ async function importChanged(page: Page, id: string, change: (data: any) => void
 	if (project.meta) project.meta.name = id;
 	project.data.meta = { ...project.data.meta, name: id };
 	change(project.data);
-	await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
+	await importFiles(page, {
 		name: `${id}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)),
 	});
 	await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue(id);
@@ -2684,7 +2695,7 @@ test('File → New gives the same settings as a freshly opened page', async ({ p
 	changed.fx.delay.division = '1/4';
 	changed.fx.delay.toneHz = 2000;
 	changed.instruments.find((i: any) => i.name === 'synth-voice').steps[0] = true;
-	await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
+	await importFiles(page, {
 		name: 'Changed.json',
 		mimeType: 'application/json',
 		buffer: Buffer.from(JSON.stringify({ version: 2, projectId: 'changed', meta: { name: 'Changed' }, data: changed })),
@@ -2786,7 +2797,7 @@ test('PR 88: TAP sets the tempo from four taps; Move rotates and reverses the wh
 	lane.ratchets = lane.steps.map((_: any, i: number) => (i === 9 ? 3 : 1));
 	lane.repeatNotes = lane.steps.map((_: any, i: number) => (i === 9 ? 'up' : 'same'));
 	base.synth.noise.mask = lane.steps.map((_: any, i: number) => i === 3);
-	await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
+	await importFiles(page, {
 		name: 'Move.json', mimeType: 'application/json',
 		buffer: Buffer.from(JSON.stringify({ version: 2, projectId: 'move', meta: { name: 'Move' }, data: base })),
 	});
@@ -2854,7 +2865,7 @@ test('the synced delay time follows the TIME knob, the tempo and a loaded projec
 	project.projectId = 'delay-div';
 	project.data.transport.tempo = 120;
 	project.data.fx.delay = { ...project.data.fx.delay, sync: true, division: '1/16', time: 0.2 };
-	await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
+	await importFiles(page, {
 		name: 'delay-div.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)),
 	});
 	await expect(time).toHaveAttribute('aria-valuetext', '1/16, 125 ms');
@@ -2864,7 +2875,7 @@ test('the synced delay time follows the TIME knob, the tempo and a loaded projec
 	delete project.data.fx.delay.division;
 	project.projectId = 'delay-old';
 	project.data.fx.delay.time = 0.25;
-	await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
+	await importFiles(page, {
 		name: 'delay-old.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)),
 	});
 	await expect(time).toHaveAttribute('aria-valuetext', '1/8, 250 ms');
@@ -3651,7 +3662,7 @@ test('each LFO target remembers its depth: a new one starts at a little, an old 
 	expect(project.data.synth.lfo.depths).toEqual({ pitch: pitchDepth, filter: filterDepth, pwm: 15, amp: 40, fm: 40 });
 	project.data.synth.lfo.depths.amp = 70;
 	project.projectId = 'lfo-depths';
-	await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
+	await importFiles(page, {
 		name: 'lfo.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)),
 	});
 	await expect(depth).toHaveAttribute('aria-valuetext', pitchText);
@@ -4262,7 +4273,7 @@ async function importOneStep(page: Page, vel: number, velocity?: Record<string, 
 	if (velocity) project.data.synth.velocity = velocity;
 	change?.(project.data);
 	project.projectId = `vel-${vel}-${Math.random().toString(36).slice(2, 8)}`;
-	await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
+	await importFiles(page, {
 		name: 'vel.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)),
 	});
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(1);
@@ -4474,7 +4485,7 @@ test('a project imported right after File → New keeps its name and counts as s
 	});
 	const project = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
 	await chooseFromFileMenu(page, 'New');
-	await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
+	await importFiles(page, {
 		name: 'Imported Name.json',
 		mimeType: 'application/json',
 		buffer: Buffer.from(JSON.stringify({ ...project, meta: { ...project.meta, name: 'Imported Name' } })),
@@ -4489,7 +4500,7 @@ test('refuses a broken project file with a message, and keeps the current patter
 	const name = page.getByRole('textbox', { name: 'Project name' });
 	const nameBefore = await name.inputValue();
 	const alerts: string[] = [];
-	page.on('dialog', (d) => { alerts.push(d.message()); void d.dismiss(); });
+	page.on('dialog', (d) => { alerts.push(d.message()); void d.accept(); });
 	const consoleErrors: string[] = [];
 	page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
 
@@ -4498,12 +4509,13 @@ test('refuses a broken project file with a message, and keeps the current patter
 		name: 'synth-voice', label: 'Synth', type: 'synth', isCustom: false, muted: 'no',
 		channelVolume: 0.5, steps: Array(16).fill(true), velocities: Array(16).fill(1),
 	};
-	await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
+	await importFiles(page, {
 		name: 'Broken.json',
 		mimeType: 'application/json',
 		buffer: Buffer.from(JSON.stringify({ version: 2, data: { instruments: [lane] } })),
 	});
-	await expect.poll(() => alerts).toEqual(['Import failed: invalid or unsupported file.']);
+	// (the two pads aren't saved, so it asks first; yes)
+	await expect.poll(() => alerts).toEqual(['“Untitled” has changes that aren\'t saved. Open “Broken.json” anyway?', 'Import failed: invalid or unsupported file.']);
 	expect(consoleErrors.join('\n')).toContain('instruments[0].muted');
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(2);
 	await expect(name).toHaveValue(nameBefore);
@@ -4686,7 +4698,7 @@ test('opening another project starts a fresh undo history', async ({ page }) => 
 	await expect(undoBtn).toBeEnabled();
 
 	project.data.instruments.find((i: any) => i.name === 'synth-voice').steps[5] = true;
-	await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
+	await importFiles(page, {
 		name: 'Other.json',
 		mimeType: 'application/json',
 		buffer: Buffer.from(JSON.stringify({ ...project, meta: { name: 'Other' } })),
@@ -5850,7 +5862,7 @@ test("item 33: a pad's settings open under it, a screen showing its note; the ke
 	// move it, and the screen says how far off it is
 	const base = await projectData();
 	synthLane(base).pitches[0] = 223;
-	await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
+	await importFiles(page, {
 		name: 'Detuned.json', mimeType: 'application/json',
 		buffer: Buffer.from(JSON.stringify({ version: 2, projectId: 'detuned', meta: { name: 'Detuned' }, data: base })),
 	});
@@ -5959,7 +5971,7 @@ test('PR 85: the waves Random picks from are saved with the project; File → Ne
 	exported.projectId = 'pool-test';
 	exported.meta = { ...exported.meta, name: 'pool-test' };
 	exported.data.meta = { ...exported.data.meta, name: 'pool-test' };
-	await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
+	await importFiles(page, {
 		name: 'pool-test.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(exported)),
 	});
 	await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('pool-test');
@@ -6459,7 +6471,7 @@ test('the output limiter keeps a loud sound under −1 dBFS, live and exported, 
 	// main too); white is near full scale within its first samples, so it reaches it every time
 	Object.assign(d.synth.noise, { enabled: true, amount: 1, color: 0.5 });
 	d.instruments.find((l: any) => l.type === 'synth').channelVolume = 1;
-	await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
+	await importFiles(page, {
 		name: 'loud.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)),
 	});
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(4);
@@ -6571,7 +6583,7 @@ test("Export audio: the dialog keeps the last export's choices, until File → N
 
 	// Opening another project keeps them
 	const project = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
-	await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
+	await importFiles(page, {
 		name: 'Other.json', mimeType: 'application/json',
 		buffer: Buffer.from(JSON.stringify({ ...project, projectId: 'other', meta: { name: 'Other' } })),
 	});
@@ -8549,7 +8561,7 @@ test('Melody Maker: a new scale keeps each note on its degree; a project opening
 	await chooseOption(page, 'Scale', 'Minor');
 	const project = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
 	await keyButton(page, 'E').click();
-	await page.locator('input[type="file"][accept="application/json"]').setInputFiles({
+	await importFiles(page, {
 		name: 'Minor.json', mimeType: 'application/json',
 		buffer: Buffer.from(JSON.stringify({ ...project, projectId: 'minor', meta: { name: 'Minor' } })),
 	});
@@ -9054,6 +9066,31 @@ test.describe('Phone mode', () => {
 		await menu.getByRole('button', { name: 'Star Song 02', exact: true }).click();
 		await menu.getByRole('button', { name: '★ Starred' }).click();
 		await expect(menu.locator('.pc-pm-proj')).toHaveCount(2);
+	});
+
+	test('item 81: the ☰ menu says where its saves are, with Back up, and holds the reminder, on the smallest phone', async ({ page }) => {
+		await seedSaves(page, 12, Date.now());
+		await page.setViewportSize({ width: 568, height: 320 });
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
+		const menu = page.getByRole('dialog', { name: 'Menu' });
+		const keep = menu.locator('.pc-pm-keep');
+		const fits = async () => {
+			const box = (await keep.boundingBox())!;
+			expect(box.y + box.height).toBeLessThanOrEqual(320);
+			expect(box.x + box.width).toBeLessThanOrEqual(568);
+			expect((await menu.locator('.pc-pm-list').boundingBox())!.height).toBeGreaterThanOrEqual(88); // two saves
+			expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
+		};
+		await expect(keep).toHaveText(/Saved in this browser only\s*Back up/);
+		await fits();
+		await menu.getByRole('textbox', { name: 'Project name' }).fill('Mine');
+		await menu.getByRole('textbox', { name: 'Project name' }).press('Enter');
+		await menu.locator('.pc-pm-save').click();
+		await expect(keep.getByRole('status')).toContainText('Your 13 saves are in this browser only');
+		await fits();
+		await keep.getByRole('button', { name: 'No thanks' }).click();
+		await expect(keep).toContainText('Saved in this browser only');
+		expect(await page.evaluate(() => localStorage.getItem('ewave-studio2:backup-reminder'))).toBe('no');
 	});
 
 	test('item 77: the Key page\'s Scale list shows its eight scales with no scroll bars', async ({ page }) => {
@@ -14878,6 +14915,192 @@ test('item 78: the Simple view\'s ☰ menu stars, filters and finds its saves, e
 	await expect(menu).toBeHidden();
 	await page.getByRole('button', { name: 'Menu', exact: true }).click();
 	await expect(menu.getByRole('textbox', { name: 'Project name' })).toHaveValue('Song 05');
+});
+
+// Item 81 (the maintainer's note 5: are the saves gone if I clear the browser, or change it?): the
+// whole backup .zip, or several files, given to File → Import file
+const saveRecords = (page: Page) => page.evaluate(() => new Promise<any[]>((resolve) => {
+	const req = indexedDB.open('ewave-studio2-db');
+	req.onsuccess = () => {
+		const get = req.result.transaction('projects').objectStore('projects').getAll();
+		get.onsuccess = () => { req.result.close(); resolve(get.result.filter((r: any) => r.meta.name && r.meta.name !== 'Untitled')); };
+	};
+}));
+const deleteSaves = (page: Page, ids: string[]) => page.evaluate((ids) => new Promise<void>((resolve) => {
+	const req = indexedDB.open('ewave-studio2-db');
+	req.onsuccess = () => {
+		const tx = req.result.transaction('projects', 'readwrite');
+		for (const id of ids) tx.objectStore('projects').delete(id);
+		tx.oncomplete = () => { req.result.close(); resolve(); };
+	};
+}), ids);
+const savesList = (page: Page) => page.locator('.pc-open-submenu');
+async function openSavesList(page: Page) {
+	await page.locator('body').click({ position: { x: 5, y: 5 } }); // any menu closed
+	await page.getByRole('button', { name: 'File ▾' }).click();
+	await page.getByRole('button', { name: 'Open ▸' }).hover();
+	await expect(savesList(page)).toBeVisible();
+}
+
+test('item 81: Import file brings a whole backup back: saves gone return with their dates and stars, those here stay as they are, the open project stays open', async ({ page }) => {
+	const asked: string[] = [];
+	page.on('dialog', (d) => { asked.push(d.message()); return d.accept(); });
+	const t0 = Date.now();
+	await seedSaves(page, 5, t0, [2, 4]);
+	const before = await saveRecords(page);
+
+	// The list says where the saves are, with Back up beside it
+	await openSavesList(page);
+	const keep = savesList(page).locator('.pc-keep');
+	await expect(keep).toContainText('Saved in this browser only');
+	const [download] = await Promise.all([page.waitForEvent('download'), keep.getByRole('button', { name: 'Back up all projects' }).click()]);
+	const zip = readFileSync((await download.path())!);
+	expect(Object.keys(unzip(zip))).toHaveLength(5);
+
+	// The browser's data gone but for two, one of them changed since; and unsaved work open
+	await deleteSaves(page, ['many-1', 'many-2', 'many-4']);
+	await page.evaluate(() => new Promise<void>((resolve) => {
+		const req = indexedDB.open('ewave-studio2-db');
+		req.onsuccess = () => {
+			const tx = req.result.transaction('projects', 'readwrite');
+			tx.objectStore('projects').put({ version: 2, projectId: 'many-5', meta: { name: 'Song 05', createdAt: 1, updatedAt: 2 }, data: { transport: { tempo: 99 } } });
+			tx.oncomplete = () => { req.result.close(); resolve(); };
+		};
+	}));
+	await turnOnPads(page, [3]);
+	await importFiles(page, { name: 'backup.zip', mimeType: 'application/zip', buffer: zip });
+
+	// The list opens and says what came of it; nothing was asked, as nothing open was replaced
+	const said = savesList(page).getByRole('status');
+	await expect(said).toHaveText('3 saves added. 1 was here already. “Song 05” is here in another version, which was left alone.');
+	expect(asked).toEqual([]);
+	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(1);
+	const names = (await savesList(page).locator('.pc-title').allInnerTexts()).map((t) => t.trim());
+	expect(names).toEqual(songs(2, 4, 1, 3, 5));
+	const after = await saveRecords(page);
+	const byId = (list: any[], id: string) => list.find((r) => r.projectId === id);
+	for (const id of ['many-1', 'many-2', 'many-3', 'many-4']) expect(byId(after, id)).toEqual(byId(before, id));
+	expect(byId(after, 'many-5').data.transport.tempo).toBe(99);
+	await expect.poll(() => page.evaluate(() => (window as any).__counted)).toContain('project/restore');
+
+	// The list closed and opened again: said once
+	await openSavesList(page);
+	await expect(said).toHaveCount(0);
+	// The same backup again: nothing twice
+	await importFiles(page, { name: 'backup.zip', mimeType: 'application/zip', buffer: zip });
+	await expect(said).toHaveText('4 saves were here already. “Song 05” is here in another version, which was left alone.');
+	expect(await saveRecords(page)).toHaveLength(5);
+
+	// Several files at once, as Safari unpacks a .zip; one that isn't a project is named
+	await deleteSaves(page, ['many-1', 'many-2']);
+	const files = Object.entries(unzip(zip)).map(([name, buffer]) => ({ name, mimeType: 'application/json', buffer }));
+	await importFiles(page, [...files, { name: 'other.json', mimeType: 'application/json', buffer: Buffer.from('[1]') }]);
+	await expect(said).toContainText('2 saves added.');
+	await expect(said).toContainText('“other.json” couldn\'t be read.');
+	// A .zip with no projects in it says so, and changes nothing
+	expect(asked).toEqual([]);
+	await importFiles(page, { name: 'song.zip', mimeType: 'application/zip', buffer: Buffer.from('504b0506' + '00'.repeat(18), 'hex') });
+	await expect.poll(() => asked).toEqual(['Import failed: there are no saved projects in that file.']);
+	expect(await saveRecords(page)).toHaveLength(5);
+
+	// One of the backup's files alone opens, as a save of its own, with its star
+	await importFiles(page, files.find((f) => f.name === 'Song 02.json')!);
+	expect(asked.pop()).toContain('Open “Song 02.json” anyway?');
+	await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('Song 02');
+	await expect.poll(async () => (await saveRecords(page)).filter((r) => r.meta.name === 'Song 02' && r.meta.starred).length).toBe(2);
+});
+
+test('item 81: one reminder to back up, at ten saves with none made; No thanks, or a backup, and it never comes again', async ({ page }) => {
+	const name = page.getByRole('textbox', { name: 'Project name' });
+	const save = async (n: string) => {
+		await name.fill(n);
+		await name.press('Enter');
+		await page.locator('body').click({ position: { x: 5, y: 5 } });
+		await page.keyboard.press('Control+s');
+		await expect(page.locator('.pc-primary')).toHaveText('Saved');
+	};
+	const reminder = page.getByRole('status').filter({ hasText: 'in this browser only' });
+	const kept = () => page.evaluate(() => localStorage.getItem('ewave-studio2:backup-reminder'));
+
+	await seedSaves(page, 8, Date.now());
+	await save('Nine');
+	await page.waitForTimeout(300);
+	await expect(reminder).toHaveCount(0); // nine saves
+	await seedSaves(page, 9, Date.now());
+	await save('Ten');
+	await expect(reminder).toContainText('Your 10 saves are in this browser only: clearing its data deletes them.');
+	await expect.poll(() => page.evaluate(() => (window as any).__counted)).toContain('project/backup_reminder');
+	// It waits for an answer, out of the way of the File menu
+	await page.getByRole('button', { name: 'File ▾' }).click();
+	await expect(reminder).toHaveCount(0);
+	await page.locator('body').click({ position: { x: 5, y: 5 } });
+	await reminder.getByRole('button', { name: 'No thanks' }).click();
+	await expect(reminder).toHaveCount(0);
+	expect(await kept()).toBe('no');
+	await save('Eleven');
+	await page.waitForTimeout(300);
+	await expect(reminder).toHaveCount(0);
+
+	// Another browser: its Back up makes the .zip, and settles it
+	await page.evaluate(() => localStorage.removeItem('ewave-studio2:backup-reminder'));
+	await save('Twelve');
+	await expect(reminder).toContainText('Your 10 saves');
+	// It goes with fewer than ten, and the next save that makes ten asks again
+	await openSavesList(page);
+	page.once('dialog', (d) => d.accept());
+	await savesList(page).locator('.pc-row', { hasText: 'Song 09' }).getByRole('button', { name: 'Delete project' }).click();
+	await expect(savesList(page).locator('.pc-row', { hasText: 'Song 09' })).toHaveCount(0);
+	await page.locator('body').click({ position: { x: 5, y: 5 } });
+	await page.getByRole('status').filter({ hasText: 'Deleted “Song 09”' }).getByRole('button', { name: 'Undo' }).click();
+	await expect(page.locator('.pc-toast')).toHaveCount(0);
+	await save('Twelve again');
+	const [download] = await Promise.all([page.waitForEvent('download'), reminder.getByRole('button', { name: 'Back up' }).click()]);
+	expect(Object.keys(unzip(readFileSync((await download.path())!)))).toHaveLength(10);
+	await expect(reminder).toHaveCount(0);
+	expect(await kept()).toBe('made');
+	await save('Thirteen');
+	await page.waitForTimeout(300);
+	await expect(reminder).toHaveCount(0);
+});
+
+test('item 81: the Simple view\'s ☰ menu says where its saves are; the reminder takes the line\'s place; a backup comes back into its list', async ({ page }) => {
+	await page.setViewportSize({ width: 1180, height: 820 });
+	await seedSaves(page, 12, Date.now(), [3]);
+	await toSimpleView(page);
+	const menu = page.getByRole('dialog', { name: 'Menu' });
+	const open = async () => {
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
+		await expect(menu).toBeVisible();
+	};
+	await open();
+	const keep = menu.locator('.pc-pm-keep');
+	await expect(keep).toContainText('Saved in this browser only');
+	// In sight under a list that scrolls, each key a finger's size
+	const inSight = async () => {
+		const box = (await keep.boundingBox())!, side = (await menu.locator('.pc-pm-side').boundingBox())!, list = (await menu.locator('.pc-pm-list').boundingBox())!;
+		expect(box.y).toBeGreaterThanOrEqual(list.y + list.height);
+		expect(box.y + box.height).toBeLessThanOrEqual(side.y + side.height + 0.5);
+		for (const b of await keep.getByRole('button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+	};
+	await inSight();
+
+	await menu.getByRole('textbox', { name: 'Project name' }).fill('Mine');
+	await menu.getByRole('textbox', { name: 'Project name' }).press('Enter');
+	await menu.locator('.pc-pm-save').click();
+	await expect(keep).toContainText('Your 13 saves are in this browser only: clearing its data deletes them.');
+	await inSight();
+	const [download] = await Promise.all([page.waitForEvent('download'), keep.getByRole('button', { name: 'Back up all projects' }).click()]);
+	const zip = readFileSync((await download.path())!);
+	await expect(menu).toBeHidden();
+
+	await deleteSaves(page, ['many-3', 'many-7']);
+	await open();
+	await expect(keep).toContainText('Saved in this browser only');
+	await expect(menu.locator('.pc-pm-proj')).toHaveCount(11);
+	await importFiles(page, { name: 'backup.zip', mimeType: 'application/zip', buffer: zip });
+	await expect(menu.getByRole('status')).toHaveText('2 saves added. 11 were here already.');
+	await expect(menu.locator('.pc-pm-proj')).toHaveCount(13);
+	await expect(menu.locator('.pc-pm-proj').first()).toContainText('Song 03');
 });
 
 // Item 80 (look A of three mockups, the maintainer's note 4): a jump from the display's strip. The
