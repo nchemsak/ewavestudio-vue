@@ -1939,6 +1939,9 @@ async function sayYes(page: Page, act: () => Promise<unknown>) {
 	try { await act(); } finally { page.off('dialog', yes); }
 }
 
+// A first Save asks for a name (item 84): take the one it fills in
+const takeTheName = (page: Page) => page.once('dialog', (d) => d.accept(d.defaultValue()));
+
 // File → Import file, with these files chosen in the browser's picker
 async function importFiles(page: Page, files: Parameters<ReturnType<Page['locator']>['setInputFiles']>[0]) {
 	await sayYes(page, () => page.locator('input[type="file"][accept*="json"]').setInputFiles(files));
@@ -2079,7 +2082,8 @@ test('asks before leaving with unsaved changes, and not once they are saved', as
 	const dialogs: string[] = [];
 	page.on('dialog', async (dialog) => {
 		dialogs.push(dialog.type());
-		await dialog.dismiss(); // "Stay on page"
+		if (dialog.type() === 'prompt') await dialog.accept(dialog.defaultValue()); // (Save's: a name)
+		else await dialog.dismiss(); // "Stay on page"
 	});
 	await page.close({ runBeforeUnload: true });
 	await expect.poll(() => dialogs).toEqual(['beforeunload']);
@@ -2090,7 +2094,7 @@ test('asks before leaving with unsaved changes, and not once they are saved', as
 	await expect(page.locator('.pc-dot')).toHaveClass(/\bsaved\b/);
 	await page.close({ runBeforeUnload: true });
 	await expect.poll(() => page.isClosed()).toBe(true);
-	expect(dialogs).toEqual(['beforeunload']); // no second prompt
+	expect(dialogs).toEqual(['beforeunload', 'prompt']); // not asked a second time
 });
 
 test('MIDI notes wake the audio engine, even before Play has been pressed', async ({ page }) => {
@@ -2193,7 +2197,8 @@ test('?perf shows the scheduler\'s readout; without it there is none (item 74)',
 	await expect(readout).toContainText(/ · 32k/);
 	await page.goto('./?perf=plain');
 	await expect(readout).toContainText(/ · plain/);
-	await turnOnPads(page, [0, 4]);
+	// (The pads are on as they were left, item 84's safety copy: a click would turn them off)
+	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(4);
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	expect(await page.evaluate(() => (window as any).__swingOver(900) as Promise<number>)).toBeGreaterThan(0.01);
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
@@ -5167,9 +5172,12 @@ test('PR 79: the pedals and the screen\'s keys follow the theme, the pedals\' na
 		await page.evaluate((t) => localStorage.setItem('ewave-studio2:ui-theme', t), theme);
 		await page.reload();
 		await expect(page.locator('html')).toHaveClass(new RegExp(`theme-${theme}`));
-		// Each pedal's name, and its knobs' captions while it's on (the overdrive switched on)
+		// Each pedal's name, and its knobs' captions while it's on (the overdrive switched on once: the
+		// next pages open with it on, item 84's safety copy)
 		await openPart(page, 'Pedals');
-		await page.locator('.ds-grid .drive-pedal .footswitch').click();
+		const overdrive = page.locator('.ds-grid .drive-pedal .footswitch');
+		if (theme === 'synthwave') await overdrive.click();
+		await expect(overdrive).toHaveAttribute('aria-pressed', 'true');
 		for (const pedal of ['delay', 'drive', 'reverb', 'tape']) {
 			const name = page.locator(`.ds-grid .${pedal}-pedal .effect-label`);
 			await name.scrollIntoViewIfNeeded();
@@ -6838,6 +6846,7 @@ test("MIDI learn: a controller knob turns the knob it's linked to, along its ran
 
 	// The links belong to this browser, not to the project: kept after a reload
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
+	takeTheName(page);
 	await page.keyboard.press('Control+s');
 	await expect(page.locator('.pc-dot')).toHaveClass(/\bsaved\b/);
 	expect(JSON.parse((await page.evaluate(() => localStorage.getItem('ewave-studio2:midi-map')))!))
@@ -7660,6 +7669,7 @@ test('the chain: cells step through the slots; playing follows them a bar each, 
 	// Saved, with the chain: the dot says saved, and nothing waits to be undone past this point
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
 	await page.waitForTimeout(600);
+	takeTheName(page);
 	await page.keyboard.press('Control+s');
 	await expect(page.locator('.pc-dot')).toHaveClass(/saved/);
 	await expect(page.locator('.pc-dot')).not.toHaveClass(/unsaved/);
@@ -9377,6 +9387,43 @@ test.describe('Phone mode', () => {
 		await keep.getByRole('button', { name: 'No thanks' }).click();
 		await expect(keep).toContainText('Saved in this browser only');
 		expect(await page.evaluate(() => localStorage.getItem('ewave-studio2:backup-reminder'))).toBe('no');
+	});
+
+	test('item 84: the phone\'s ☰ has a dot while a song isn\'t saved, and its menu the three albums, on the smallest phone', async ({ page }) => {
+		page.on('dialog', (d) => d.accept(d.defaultValue()));
+		await seedSaves(page, 12, Date.now());
+		await page.setViewportSize({ width: 568, height: 320 });
+		const dot = page.locator('.pl-unsaved');
+		const menu = page.getByRole('dialog', { name: 'Menu' });
+		await expect(dot).toHaveCount(0);
+		await phonePads(page).nth(0).click();
+		await expect(dot).toBeVisible();
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
+		await expect(menu.getByText('Clear all saves')).toHaveCount(0);
+		const bar = menu.getByRole('group', { name: 'Albums' });
+		const inside = async (box: { x: number; width: number } | null) => {
+			expect(box!.x + box!.width).toBeLessThanOrEqual(568);
+			expect(box!.width).toBeGreaterThanOrEqual(36);
+		};
+		for (const b of await bar.getByRole('button').all()) await inside(await b.boundingBox());
+		await menu.getByRole('button', { name: 'Album of Song 01: none' }).click();
+		const choices = menu.getByRole('group', { name: 'Album for Song 01' });
+		for (const b of await choices.getByRole('button').all()) await inside(await b.boundingBox());
+		await choices.getByRole('button', { name: 'Album 1' }).click();
+		await bar.getByRole('button', { name: 'Album 1, 1 song' }).click();
+		await expect(menu.locator('.pc-pm-proj')).toHaveCount(1);
+		// The album's name, to change (16 px type, or an iPhone zooms the page in on a tap)
+		const title = menu.getByRole('textbox', { name: 'Album name' });
+		expect(await title.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBe(16);
+		await title.fill('Bus songs');
+		await title.press('Enter');
+		await expect(bar.getByRole('button', { name: 'Bus songs, 1 song' })).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
+		// Saved from here, under the name it offers: the dot goes
+		await menu.locator('.pc-pm-save').click();
+		await expect(menu.getByRole('textbox', { name: 'Project name' })).toHaveValue('My song 1');
+		await menu.getByRole('button', { name: 'Close menu' }).click();
+		await expect(dot).toHaveCount(0);
 	});
 
 	test('item 77: the Key page\'s Scale list shows its eight scales with no scroll bars', async ({ page }) => {
@@ -13083,8 +13130,9 @@ test('the Drift machine plays: held notes carry over the bar line, fade out over
 	const loop = await exportAudio(page, { bars: 2, ending: 'Loop', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: false });
 	expect(wavWindow(loop.bytes, 0.05, 0.3).rms).toBeGreaterThan(wavWindow(loop.bytes, 2, 3).rms * 0.7);
 
-	// Live: it plays; the rail's LED mutes it; Stop fades it
-	await importDrift(page, 'Drift live', [[0, 2, 4], [0, 2, 4]], (d) => { d.drift.sound.attack = 0.25; });
+	// Live: it plays; the rail's LED mutes it; Stop fades it (the chord in all four bars: on a busy
+	// machine this takes longer than two of them, and stopped, the bar it got to is the one shown)
+	await importDrift(page, 'Drift live', [[0, 2, 4], [0, 2, 4], [0, 2, 4], [0, 2, 4]], (d) => { d.drift.sound.attack = 0.25; });
 	await showKey(page, 'Drift').click();
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	await page.waitForTimeout(600);
@@ -15486,6 +15534,597 @@ test('item 81: the Simple view\'s ☰ menu says where its saves are; the reminde
 	await expect(menu.getByRole('status')).toHaveText('2 saves added. 11 were here already.');
 	await expect(menu.locator('.pc-pm-proj')).toHaveCount(13);
 	await expect(menu.locator('.pc-pm-proj').first()).toContainText('Song 03');
+});
+
+// Item 84 (after the review of PR 206: songs that were saved where no list showed them, and work lost
+// with its tab). The page's dialogs, answered in turn (none left: yes, a name as it's filled in)
+function answerDialogs(page: Page) {
+	const asked: string[] = [], answers: (string | boolean)[] = [];
+	page.on('dialog', async (d) => {
+		if (d.type() === 'beforeunload') return d.accept();
+		asked.push(d.type() === 'prompt' ? `${d.message()} [${d.defaultValue()}]` : d.message());
+		const a = answers.shift();
+		await new Promise((r) => setTimeout(r, 100)); // (nobody answers at once, and Save counts on it)
+		if (a === false) await d.dismiss();
+		else await d.accept(typeof a === 'string' ? a : d.defaultValue());
+	});
+	return { asked, answers };
+}
+async function saveByKeys(page: Page) {
+	await page.locator('body').click({ position: { x: 5, y: 5 } });
+	await page.keyboard.press('Control+s');
+}
+const saveKey = (page: Page) => page.locator('.pc-primary');
+const projectName = (page: Page) => page.getByRole('textbox', { name: 'Project name' });
+const listedSaves = async (page: Page) => (await savesList(page).locator('.pc-title').allInnerTexts()).map((t) => t.trim());
+const putSaves = (page: Page, rows: any[]) => page.evaluate((rows) => new Promise<void>((resolve, reject) => {
+	const req = indexedDB.open('ewave-studio2-db');
+	req.onsuccess = () => {
+		const tx = req.result.transaction('projects', 'readwrite');
+		for (const r of rows) tx.objectStore('projects').put({ version: 2, data: {}, ...r });
+		tx.oncomplete = () => { req.result.close(); resolve(); };
+		tx.onerror = () => reject(tx.error);
+	};
+}), rows);
+// The safety copies (a database of their own)
+const safetyCopies = (page: Page) => page.evaluate(() => new Promise<any[]>((resolve) => {
+	const req = indexedDB.open('ewave-studio2-draft');
+	req.onupgradeneeded = () => req.transaction!.abort(); // (none was ever made)
+	req.onerror = () => resolve([]);
+	req.onsuccess = () => {
+		const get = req.result.transaction('drafts').objectStore('drafts').getAll();
+		get.onsuccess = () => { req.result.close(); resolve(get.result); };
+	};
+}));
+const leftOpen = (page: Page) => page.getByRole('region', { name: 'Unsaved work' });
+
+test('item 84: a first Save asks for a name, with one filled in; a song saved before it asked is in the list again, and in the backup', async ({ page }) => {
+	const { asked, answers } = answerDialogs(page);
+	await turnOnPads(page, [0, 4]);
+	// Cancelled: nothing saved, nothing renamed
+	answers.push(false);
+	await saveByKeys(page);
+	await expect.poll(() => asked).toEqual(['Name your project: [My song 1]']);
+	await expect(saveKey(page)).toHaveText('Save');
+	await expect(projectName(page)).toHaveValue('Untitled');
+	expect(await saveRecords(page)).toHaveLength(0);
+	// OK is enough; from then on it just saves
+	await saveByKeys(page);
+	await expect(saveKey(page)).toHaveText('Saved');
+	await expect(projectName(page)).toHaveValue('My song 1');
+	await turnOnPads(page, [8]);
+	await saveByKeys(page);
+	await expect(saveKey(page)).toHaveText('Saved');
+	expect(asked).toHaveLength(2);
+	expect((await saveRecords(page)).map((r) => [r.meta.name, r.data.instruments[0].steps.filter(Boolean).length])).toEqual([['My song 1', 3]]);
+	// A new project: the next number, or the name typed (one with only a name in the box isn't asked)
+	await chooseFromFileMenu(page, 'New');
+	await expect(projectName(page)).toHaveValue('');
+	await turnOnPads(page, [2]);
+	answers.push('Night bus');
+	await saveByKeys(page);
+	await expect(projectName(page)).toHaveValue('Night bus');
+	expect(asked.pop()).toBe('Name your project: [My song 2]');
+
+	// Until item 84 a first visit's project was saved as "Untitled", with no question, and no list
+	// showed it. New projects nobody saved (their dates the same; or no name at all) still aren't there
+	await putSaves(page, [
+		{ projectId: 'hidden', meta: { name: 'Untitled', createdAt: 1000, updatedAt: 900_000 }, data: { transport: { tempo: 97 } } },
+		{ projectId: 'never', meta: { name: 'Untitled', createdAt: 5000, updatedAt: 5000 } },
+		{ projectId: 'twice', meta: { name: '', createdAt: 5000, updatedAt: 6000 } },
+	]);
+	await openSavesList(page);
+	await expect.poll(() => listedSaves(page)).toEqual(['Night bus', 'My song 1', 'Untitled']);
+	const [download] = await Promise.all([page.waitForEvent('download'), savesList(page).getByRole('button', { name: 'Back up all projects' }).click()]);
+	expect(Object.keys(unzip(readFileSync((await download.path())!))).sort()).toEqual(['My song 1.json', 'Night bus.json', 'Untitled.json']);
+	// It opens as it was, and Save goes on saving it
+	await openSavesList(page);
+	await savesList(page).locator('.pc-menu-item', { hasText: 'Untitled' }).click();
+	await expect(page.getByRole('slider', { name: 'Tempo', exact: true })).toHaveAttribute('aria-valuenow', '97');
+	await turnOnPads(page, [1]);
+	const before = asked.length;
+	await saveByKeys(page);
+	await expect(saveKey(page)).toHaveText('Saved');
+	expect(asked).toHaveLength(before);
+	expect((await savedMeta(page, 'hidden')).updatedAt).toBeGreaterThan(900_000);
+});
+
+test('item 84: a browser that shows no questions still saves, under the name Save would have proposed', async ({ page }) => {
+	await page.evaluate(() => { window.prompt = () => null; });
+	await turnOnPads(page, [0, 4]);
+	await saveByKeys(page);
+	await expect(saveKey(page)).toHaveText('Saved');
+	await expect(projectName(page)).toHaveValue('My song 1');
+	expect((await saveRecords(page)).map((r) => r.meta.name)).toEqual(['My song 1']);
+});
+
+test('item 84: work that isn\'t saved comes back after a reload, marked as not saved; once it\'s saved or given up, it doesn\'t', async ({ page }) => {
+	const { asked } = answerDialogs(page);
+	const selected = page.locator('.pad-row .padTEST.selected');
+	// Three pads, not saved: a copy is made by itself, and the reload opens it
+	await turnOnPads(page, [0, 4, 8]);
+	await expect.poll(async () => (await safetyCopies(page)).length).toBe(1);
+	await page.reload();
+	await expect(selected).toHaveCount(3);
+	await expect(leftOpen(page)).toContainText('Your song is as you left it, not saved yet');
+	await expect(saveKey(page)).toHaveText('Save');
+	await expect(page.locator('.pc-dot')).toHaveClass(/\bunsaved\b/);
+	await expect.poll(() => page.evaluate(() => (window as any).__counted)).toContain('project/unsaved_back');
+	expect(await saveRecords(page)).toHaveLength(0); // it's no save: no list or backup has it
+	// Again, untouched: still there
+	await page.reload();
+	await expect(selected).toHaveCount(3);
+	// Save, in the note: it asks for a name, and the copy goes
+	await leftOpen(page).getByRole('button', { name: 'Save' }).click();
+	await expect(saveKey(page)).toHaveText('Saved');
+	expect(asked).toEqual(['Name your project: [My song 1]']);
+	await expect(leftOpen(page)).toHaveCount(0);
+	await expect.poll(() => safetyCopies(page)).toEqual([]);
+	await page.reload();
+	await expect(projectName(page)).toHaveValue('My song 1');
+	await expect(selected).toHaveCount(3);
+	await expect(leftOpen(page)).toHaveCount(0);
+	await expect(saveKey(page)).toHaveText('Saved');
+
+	// A saved song changed: kept at once as the page is hidden (a phone's app switched), and named
+	await turnOnPads(page, [12]);
+	await page.evaluate(() => document.addEventListener('visibilitychange', () => { (window as any).__hiddenAt = Date.now(); }, { once: true, capture: true }));
+	await setHidden(page, true);
+	await expect.poll(async () => (await safetyCopies(page)).length).toBe(1);
+	// (at once, not half a second after the change)
+	expect((await safetyCopies(page))[0].at - await page.evaluate(() => (window as any).__hiddenAt)).toBeLessThan(200);
+	await page.reload();
+	await expect(selected).toHaveCount(4);
+	await expect(leftOpen(page)).toContainText('My song 1 is as you left it, not saved yet');
+	// Opened again from the list: as it was last saved, once that's agreed to
+	await openSavesList(page);
+	await savesList(page).locator('.pc-menu-item', { hasText: 'My song 1' }).click();
+	await expect(selected).toHaveCount(3);
+	expect(asked.pop()).toBe('“My song 1” has changes that aren\'t saved. Go back to “My song 1” as it was last saved anyway?');
+	await expect(leftOpen(page)).toHaveCount(0);
+	await expect.poll(() => safetyCopies(page)).toEqual([]);
+	await page.reload();
+	await expect(selected).toHaveCount(3);
+	await expect(leftOpen(page)).toHaveCount(0);
+
+	// Given up with File → New: gone; and an empty new project leaves no copy
+	await turnOnPads(page, [13]);
+	await expect.poll(async () => (await safetyCopies(page)).length).toBe(1);
+	await chooseFromFileMenu(page, 'New');
+	await expect(selected).toHaveCount(0);
+	await expect.poll(() => safetyCopies(page)).toEqual([]);
+	// The note goes once playing starts
+	await turnOnPads(page, [0]);
+	await expect.poll(async () => (await safetyCopies(page)).length).toBe(1);
+	await page.reload();
+	await expect(leftOpen(page)).toBeVisible();
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect(leftOpen(page)).toHaveCount(0);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+});
+
+// (A fault the safety copy's start made likelier: two tests lost a key press now and then)
+test('item 84: a change made just before a reload is kept too; a start that keeps closing asks before it tries again', async ({ page }) => {
+	const { asked, answers } = answerDialogs(page);
+	const pads = page.locator('.pad-row .padTEST'), selected = page.locator('.pad-row .padTEST.selected');
+	await turnOnPads(page, [0]);
+	await expect.poll(async () => (await safetyCopies(page)).length).toBe(1);
+	// The page is gone at once: its copy has to be on its way by then
+	for (const pad of [4, 8, 12]) {
+		await page.evaluate((i) => {
+			(window as any).__old = true;
+			const p = document.querySelectorAll('.pad-row .padTEST')[i];
+			for (const k of ['pointerdown', 'pointerup', 'click']) p.dispatchEvent(new PointerEvent(k, { bubbles: true, button: 0 }));
+			setTimeout(() => location.reload());
+		}, pad);
+		await page.waitForFunction(() => !(window as any).__old);
+		await expect(leftOpen(page)).toBeVisible();
+		await expect(pads.nth(pad)).toHaveClass(/selected/);
+	}
+	await expect(selected).toHaveCount(4);
+	// Someone reloading in a hurry isn't a start that failed
+	for (let k = 0; k < 5; k++) {
+		await page.reload();
+		await expect(selected).toHaveCount(4);
+	}
+	expect(asked).toEqual([]);
+
+	// Three starts in a row that never got as far as a copy of their own: it asks first
+	const failed = () => page.evaluate(() => new Promise<void>((resolve) => {
+		const put = IDBObjectStore.prototype.put;
+		IDBObjectStore.prototype.put = () => { throw new Error('gone'); }; // (this page keeps nothing more)
+		const req = indexedDB.open('ewave-studio2-draft');
+		req.onsuccess = () => {
+			const tx = req.result.transaction('drafts', 'readwrite'), store = tx.objectStore('drafts');
+			const get = store.getAll();
+			get.onsuccess = () => put.call(store, { ...get.result[0], tries: 3 });
+			tx.oncomplete = () => { req.result.close(); resolve(); };
+		};
+	}));
+	await failed();
+	await page.reload();
+	await expect(selected).toHaveCount(4);
+	const ASK = 'The app has closed a few times while opening the song you hadn’t saved. Try it again? Cancel gives it up.';
+	expect(asked).toEqual([ASK]);
+	await failed();
+	answers.push(false);
+	await page.reload();
+	await expect(page.locator('.pc-dot')).toHaveClass(/\bsaved\b/);
+	await expect(selected).toHaveCount(0);
+	expect(asked).toEqual([ASK, ASK]);
+	await expect.poll(() => safetyCopies(page)).toEqual([]);
+});
+
+test('item 84: a rolled song that\'s saved stays saved while its patterns play, and once a change is undone; one Undo still takes the roll back', async ({ page }) => {
+	// (Each pattern shown is written back with its fields in another order: 23 rolled songs in 24
+	// lit the dot by playing, and playing was an undo step)
+	await expect(projectName(page)).toBeEnabled(); // (the project is there)
+	await openPart(page, 'Song');
+	await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
+	await expect(slotButton(page, 'B')).not.toHaveClass(/empty/);
+	await page.waitForTimeout(SETTLED);
+	takeTheName(page);
+	await page.keyboard.press('Control+s');
+	const dot = page.locator('.pc-dot');
+	await expect(dot).toHaveClass(/\bsaved\b/);
+	for (const s of 'EABCDFA') {
+		await slotButton(page, s).click();
+		await expect(slotButton(page, s)).toHaveAttribute('aria-pressed', 'true');
+		await page.waitForTimeout(200); // (in the project after 100 ms still)
+		await expect(dot).toHaveClass(/\bsaved\b/);
+	}
+	await page.waitForTimeout(SETTLED);
+	// A change to it, undone: as saved again
+	const tempo = page.getByRole('slider', { name: 'Tempo', exact: true });
+	await tempo.press('ArrowUp');
+	await tempo.blur();
+	await expect(dot).not.toHaveClass(/\bsaved\b/);
+	await page.waitForTimeout(SETTLED);
+	await page.keyboard.press('Control+z');
+	await expect(dot).toHaveClass(/\bsaved\b/);
+	// One more takes the roll back
+	await page.keyboard.press('Control+z');
+	for (const s of 'ABCDEF') await expect(slotButton(page, s)).toHaveClass(/empty/);
+	await expect(dot).not.toHaveClass(/\bsaved\b/);
+});
+
+test('item 84: a song rolled the moment a project opens can be undone: at the start, and after New', async ({ page }) => {
+	// (A project's start was noted once nothing had moved for 0.4 s, so what was done before that
+	// had no step and Undo stayed grey. The page itself clicks, so nothing is waited for)
+	await page.addInitScript(() => {
+		(window as any).__rollAtOnce = () => new Promise<void>((done) => {
+			const id = setInterval(() => {
+				if (document.querySelector<HTMLInputElement>('.pc-name')?.disabled !== false) return; // no project yet
+				clearInterval(id);
+				document.querySelector<HTMLElement>('.tk-song')!.click();
+				done();
+			}, 5);
+		});
+	});
+	const undone = async (when: string) => {
+		await expect(slotButton(page, 'B'), when).not.toHaveClass(/empty/);
+		const undo = page.getByRole('button', { name: 'Undo', exact: true });
+		await expect(undo, when).toBeEnabled();
+		await page.waitForTimeout(SETTLED);
+		await undo.click();
+		for (const s of 'ABCDEF') await expect(slotButton(page, s), when).toHaveClass(/empty/);
+		await expect(undo, when).toBeDisabled();
+	};
+	await page.reload({ waitUntil: 'commit' });
+	await page.evaluate(() => (window as any).__rollAtOnce());
+	await openPart(page, 'Song');
+	await undone('at the start');
+	await page.getByRole('button', { name: 'File ▾' }).click();
+	await page.getByRole('menuitem', { name: 'New' }).evaluate((el: HTMLElement) => { el.click(); return (window as any).__rollAtOnce(); });
+	await undone('after New');
+});
+
+test('item 84: what\'s changed while a new project is still being stored stays', async ({ page, context }) => {
+	// Another page holds the saves' database, so the start's first write waits
+	const holder = await context.newPage();
+	await holder.goto('./manifest.json');
+	await holder.evaluate(() => new Promise<void>((resolve) => {
+		localStorage.removeItem('ewave-studio2:lastProjectId');
+		const req = indexedDB.open('ewave-studio2-db');
+		req.onsuccess = () => {
+			const store = req.result.transaction('projects', 'readwrite').objectStore('projects');
+			store.clear();
+			const again = () => { if (!(window as any).__go) store.count().onsuccess = again; };
+			again();
+			resolve();
+		};
+	}));
+	await page.reload();
+	await expect(pads(page)).toHaveCount(16);
+	const tempo = page.getByRole('slider', { name: 'Tempo', exact: true });
+	await tempo.focus();
+	for (let i = 1; i <= 60; i++) {
+		if (i === 20) await holder.evaluate(() => { (window as any).__go = true; });
+		await page.keyboard.press('ArrowUp');
+	}
+	await expect.poll(() => page.evaluate(() => localStorage.getItem('ewave-studio2:lastProjectId'))).toBeTruthy(); // stored
+	await expect(tempo).toHaveAttribute('aria-valuenow', '180');
+});
+
+test('item 84: each tab keeps its own copy; a closed tab\'s opens in the next one, an open tab\'s in none', async ({ page, context }) => {
+	await context.route(/gc\.zgo\.at|goatcounter\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+	await context.addInitScript(() => localStorage.setItem('ewave-studio2:visited', '1'));
+	const on = (p: Page) => p.locator('.pad-row .padTEST.selected');
+	const tab = async () => {
+		const p = await context.newPage();
+		p.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+		await p.goto('./');
+		await expect(pads(p)).toHaveCount(16);
+		return p;
+	};
+	await turnOnPads(page, [0, 4]);
+	await expect.poll(async () => (await safetyCopies(page)).length).toBe(1);
+	// A second tab beside it starts from what's saved
+	const second = await tab();
+	await expect(leftOpen(second)).toHaveCount(0);
+	await expect(on(second)).toHaveCount(0);
+	await turnOnPads(second, [1, 2, 3]);
+	await expect.poll(async () => (await safetyCopies(second)).length).toBe(2);
+	// The first one closed, by accident: the next tab opens what was in it
+	await page.close();
+	const third = await tab();
+	await expect(on(third)).toHaveCount(2);
+	await expect(leftOpen(third)).toBeVisible();
+	expect(await safetyCopies(third)).toHaveLength(2);
+	// A tab duplicated (it starts with the same id): the same work, then a copy of its own
+	const [twin] = await Promise.all([third.waitForEvent('popup'), third.evaluate(() => { window.open('./'); })]);
+	await expect(on(twin)).toHaveCount(2);
+	await turnOnPads(twin, [15]);
+	await expect.poll(async () => (await safetyCopies(twin)).map((d) => d.data.instruments[0].steps.filter(Boolean).length).sort()).toEqual([2, 3, 3]);
+	expect(new Set((await safetyCopies(twin)).map((d) => d.tab)).size).toBe(3);
+});
+
+test('item 84: three albums over the list: a save\'s cover moves it, a key shows one album, its name can be changed; kept, and in the backup', async ({ page }) => {
+	answerDialogs(page);
+	const t0 = Date.now();
+	await seedSaves(page, 6, t0, [3]);
+	const list = savesList(page);
+	const bar = list.getByRole('group', { name: 'Albums' });
+	const cover = (save: string) => list.getByRole('button', { name: new RegExp(`^Album of ${save}:`) });
+	const move = async (save: string, to: string) => {
+		await cover(save).click();
+		await list.getByRole('group', { name: `Album for ${save}` }).getByRole('button', { name: to, exact: true }).click();
+	};
+	await openSavesList(page);
+	await expect(bar.getByRole('button')).toHaveCount(4);
+	await expect(bar.getByRole('button', { name: 'All 6' })).toHaveAttribute('aria-pressed', 'true');
+	await expect(bar.getByRole('button', { name: 'Album 1, no songs yet' })).toBeVisible();
+
+	// The choices take the row's place; Escape leaves it as it was, the keyboard back on the cover
+	await cover('Song 02').click();
+	const choices = list.getByRole('group', { name: 'Album for Song 02' });
+	await expect(choices.getByRole('button', { name: 'No album' })).toBeFocused();
+	await expect(list.locator('.pc-menu-item', { hasText: 'Song 02' })).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await expect(choices).toHaveCount(0);
+	await expect(cover('Song 02')).toBeFocused();
+	await expect(list).toBeVisible();
+
+	await move('Song 02', 'Album 1');
+	await move('Song 05', 'Album 1');
+	await move('Song 03', 'Album 2');
+	await expect(cover('Song 02')).toHaveAccessibleName('Album of Song 02: Album 1');
+	expect(await listedSaves(page)).toEqual(songs(3, 1, 2, 4, 5, 6)); // each in its place
+	const meta = await savedMeta(page, 'many-3');
+	expect([meta.album, meta.starred, meta.updatedAt]).toEqual([2, true, t0 - 3 * 60000]); // no change to the song
+
+	// One album: its saves, its name to change; one moved out stays in its place until the list opens again
+	await bar.getByRole('button', { name: 'Album 1, 2 songs' }).click();
+	expect(await listedSaves(page)).toEqual(songs(2, 5));
+	const title = list.getByRole('textbox', { name: 'Album name' });
+	await title.fill('  Night drives ');
+	await title.press('Enter');
+	await expect(title).toHaveValue('Night drives');
+	await expect(bar.getByRole('button', { name: 'Night drives, 2 songs' })).toHaveAttribute('aria-pressed', 'true');
+	await move('Song 05', 'No album');
+	expect(await listedSaves(page)).toEqual(songs(2, 5));
+	await expect(bar.getByRole('button', { name: 'Night drives, 1 song' })).toBeVisible();
+	await bar.getByRole('button', { name: 'Album 3, no songs yet' }).click();
+	await expect(list.locator('.pc-list .pc-empty')).toHaveText('No songs in “Album 3” yet. Under All, press the square beside a save to put it here.');
+	await openSavesList(page); // (always on All)
+	await expect(bar.getByRole('button', { name: 'All 6' })).toHaveAttribute('aria-pressed', 'true');
+
+	// A Save keeps the album, and so does a reload
+	await list.locator('.pc-menu-item', { hasText: 'Song 02' }).click();
+	await expect(projectName(page)).toHaveValue('Song 02');
+	await turnOnPads(page, [0]);
+	await saveByKeys(page);
+	await expect(saveKey(page)).toHaveText('Saved');
+	expect((await savedMeta(page, 'many-2')).album).toBe(1);
+	await page.reload();
+	await openSavesList(page);
+	await expect(cover('Song 02')).toHaveAccessibleName('Album of Song 02: Night drives');
+
+	// The backup has it, by name: another browser (its albums called otherwise) finds it, or a free one
+	const [download] = await Promise.all([page.waitForEvent('download'), list.getByRole('button', { name: 'Back up all projects' }).click()]);
+	const zip = readFileSync((await download.path())!);
+	await deleteSaves(page, ['many-1', 'many-2', 'many-3', 'many-4', 'many-5', 'many-6']);
+	await page.evaluate(() => localStorage.setItem('ewave-studio2:albums', JSON.stringify(['', '', 'night drives'])));
+	await importFiles(page, { name: 'backup.zip', mimeType: 'application/zip', buffer: zip });
+	await expect(list.getByRole('status')).toHaveText('6 saves added.');
+	await expect(cover('Song 02')).toHaveAccessibleName('Album of Song 02: night drives');
+	await expect(cover('Song 03')).toHaveAccessibleName('Album of Song 03: Album 2');
+	await expect(cover('Song 05')).toHaveAccessibleName('Album of Song 05: none');
+	const counted: string[] = await page.evaluate(() => (window as any).__counted);
+	expect(counted).toContain('project/restore');
+	for (const p of counted) expect(p).toMatch(/^(page |[a-z]+(\/[a-z_]+)?$)/); // (no names)
+});
+
+test('item 84: the Simple view\'s menu has the albums, a finger\'s size, and no Clear all saves; a dot on the ☰ while a song isn\'t saved', async ({ page }) => {
+	answerDialogs(page);
+	await page.setViewportSize({ width: 1024, height: 768 });
+	await seedSaves(page, 12, Date.now(), [3]);
+	await toSimpleView(page);
+	const key = page.getByRole('button', { name: 'Menu', exact: true });
+	const dot = page.locator('.pl-unsaved');
+	const menu = page.getByRole('dialog', { name: 'Menu' });
+	await expect(dot).toHaveCount(0);
+	await page.locator('.pl-pad').nth(0).click();
+	await expect(dot).toBeVisible();
+	await expect(key).toHaveAccessibleDescription('This project isn’t saved yet');
+	await key.click();
+	await expect(menu.getByText('Clear all saves')).toHaveCount(0);
+	const bar = menu.getByRole('group', { name: 'Albums' });
+	await expect(bar.getByRole('button')).toHaveCount(4);
+	for (const b of await bar.getByRole('button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+	// The keys stay in sight as the list scrolls
+	const last = menu.locator('.pc-pm-proj').last();
+	await last.scrollIntoViewIfNeeded();
+	await expect(bar.getByRole('button', { name: 'All 12' })).toBeInViewport({ ratio: 1 });
+	await menu.getByRole('button', { name: 'Album of Song 12: none' }).click();
+	const choices = menu.getByRole('group', { name: 'Album for Song 12' });
+	for (const b of await choices.getByRole('button').all()) expect((await b.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+	await choices.getByRole('button', { name: 'Album 2' }).click();
+	await bar.getByRole('button', { name: 'Album 2, 1 song' }).click();
+	await expect(menu.locator('.pc-pm-proj')).toHaveCount(1);
+	await menu.locator('.pc-pm-proj').getByRole('button', { name: /^Open Song 12,/ }).click();
+	await expect(menu).toBeHidden();
+	await expect(dot).toHaveCount(0); // (saved, as it was opened)
+});
+
+test('item 84: Clear all saves makes a backup before it asks, and No keeps them', async ({ page }) => {
+	const { asked, answers } = answerDialogs(page);
+	await seedSaves(page, 3, Date.now());
+	const clear = async () => {
+		await openSavesList(page);
+		const [download] = await Promise.all([page.waitForEvent('download'), savesList(page).getByRole('menuitem', { name: 'Clear all saves…' }).click()]);
+		return Object.keys(unzip(readFileSync((await download.path())!)));
+	};
+	answers.push(false);
+	expect(await clear()).toEqual(['Song 01.json', 'Song 02.json', 'Song 03.json']);
+	await expect.poll(() => asked).toEqual(['A backup with your 3 saves was just downloaded. Delete them all from this browser? There is no undo.']);
+	expect(await saveRecords(page)).toHaveLength(3);
+	await clear();
+	await expect.poll(async () => (await saveRecords(page)).length).toBe(0);
+	await openSavesList(page);
+	await expect(savesList(page).locator('.pc-empty')).toHaveText('No saved projects yet. Save keeps this one here.');
+});
+
+test('item 84: a save the browser can\'t keep says so in plain words and offers the song as a file; the next Save works', async ({ page }) => {
+	const { asked, answers } = answerDialogs(page);
+	// The browser's storage full, while `__full`
+	await page.evaluate(() => {
+		const put = IDBObjectStore.prototype.put;
+		IDBObjectStore.prototype.put = function (...a: any) {
+			if ((window as any).__full && this.name === 'projects') throw new DOMException('Full', 'QuotaExceededError');
+			return put.apply(this, a);
+		};
+		(window as any).__full = true;
+	});
+	await turnOnPads(page, [0, 4]);
+	answers.push('Night bus', true);
+	const [download] = await Promise.all([page.waitForEvent('download'), saveByKeys(page)]);
+	expect(asked).toEqual(['Name your project: [My song 1]',
+		'This browser couldn’t save your project. Its storage may be full. Your music is still here. Download it as a file?']);
+	const file = JSON.parse(readFileSync((await download.path())!, 'utf8'));
+	expect([download.suggestedFilename(), file.meta.name, file.data.instruments[0].steps.filter(Boolean).length]).toEqual(['Night bus.json', 'Night bus', 2]);
+	await expect(saveKey(page)).toHaveText('Save');
+	await expect(projectName(page)).toHaveValue('Night bus'); // (the name isn't lost)
+	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(2);
+	// Save as… too: the open project stays the one it was
+	answers.push('Another', true);
+	const [another] = await Promise.all([page.waitForEvent('download'), chooseFromFileMenu(page, 'Save as…')]);
+	expect(another.suggestedFilename()).toBe('Another.json');
+	await expect(projectName(page)).toHaveValue('Night bus');
+	// Room again: Save just saves
+	await page.evaluate(() => { (window as any).__full = false; });
+	await saveByKeys(page);
+	await expect(saveKey(page)).toHaveText('Saved');
+	expect(asked).toHaveLength(4);
+	expect((await saveRecords(page)).map((r) => r.meta.name)).toEqual(['Night bus']);
+});
+
+// A copy of this version stays in people's browsers when the next one comes, and shares its saves
+test('item 84: a browser whose storage never answers: the start, the list and Save say so, and the song goes into a file', async ({ page }) => {
+	const { asked, answers } = answerDialogs(page);
+	await turnOnPads(page, [0]);
+	answers.push('Night bus');
+	await saveByKeys(page);
+	await expect(saveKey(page)).toHaveText('Saved');
+	// (as Safari's engine does until it's closed, once a first visit was left as its database was made)
+	await page.addInitScript(() => {
+		if (!sessionStorage.getItem('silent')) return;
+		const open = IDBFactory.prototype.open;
+		IDBFactory.prototype.open = function (...a: any) {
+			const req = open.apply(this, a);
+			for (const e of ['success', 'error', 'upgradeneeded', 'blocked']) req.addEventListener(e, (ev) => ev.stopImmediatePropagation());
+			return req;
+		};
+	});
+	await page.evaluate(() => sessionStorage.setItem('silent', '1'));
+	asked.length = 0;
+	await page.reload();
+	await expect.poll(() => asked, { timeout: 15_000 }).toEqual([expect.stringContaining('Your saved projects can’t be read just now. Close the app and open it again, or restart the browser.')]);
+	// It plays, and what's made can be kept
+	await turnOnPads(page, [4, 8]);
+	answers.push('Night bus 2', true);
+	const [download] = await Promise.all([page.waitForEvent('download'), saveByKeys(page)]);
+	expect(asked.slice(1)).toEqual(['Name your project: [My song 1]',
+		'This browser couldn’t save your project: its storage isn’t answering. Closing the browser and opening it again should help. Your music is still here. Download it as a file?']);
+	expect(download.suggestedFilename()).toBe('Night bus 2.json');
+	await expect(saveKey(page)).toHaveText('Save');
+	await openSavesList(page);
+	await expect(savesList(page)).toContainText('This browser isn’t letting the app read your saves just now.');
+	// The browser opened again: the last save is there
+	await page.evaluate(() => sessionStorage.removeItem('silent'));
+	await page.reload();
+	await expect(projectName(page)).toHaveValue('Night bus');
+	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(1);
+});
+
+test('item 84: a newer version\'s saves are left alone, and the app says so and still plays', async ({ page }) => {
+	const { asked, answers } = answerDialogs(page);
+	await projectName(page).fill('Shared');
+	await projectName(page).press('Enter');
+	await turnOnPads(page, [0]);
+	await saveByKeys(page);
+	await expect(saveKey(page)).toHaveText('Saved');
+	const id = (await page.evaluate(() => localStorage.getItem('ewave-studio2:lastProjectId')))!;
+
+	// The same project saved since by a later version, in another tab: this one's Save doesn't write over it
+	await putSaves(page, [
+		{ version: 3, projectId: id, meta: { name: 'Shared', createdAt: 1, updatedAt: Date.now() }, data: { only: 'v3 knows' } },
+		{ version: 3, projectId: 'later', meta: { name: 'From v3', createdAt: 1, updatedAt: 2 }, data: { only: 'v3 knows' } },
+	]);
+	await turnOnPads(page, [4]);
+	answers.push(false);
+	await saveByKeys(page);
+	await expect.poll(() => asked).toEqual(['A newer version of the app keeps your saves now, so this one leaves them alone. Your music is still here. Download it as a file?']);
+	expect((await saveRecords(page)).find((r) => r.projectId === id)).toMatchObject({ version: 3, data: { only: 'v3 knows' } });
+	// Nor does it open one
+	await openSavesList(page);
+	await savesList(page).locator('.pc-menu-item', { hasText: 'From v3' }).click();
+	const closeAndOpen = 'was made with a newer version of the app, so this one can\'t open it. Close the app and open it again to get the newest version.';
+	await expect.poll(() => asked.slice(1)).toEqual(['“Shared” has changes that aren\'t saved. Open “From v3” anyway?', `"From v3" ${closeAndOpen} Your current project is unchanged.`]);
+	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(2);
+	// Nor a file of its
+	await importFiles(page, { name: 'v3.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ version: 3, meta: { name: 'v3' }, data: {} })) });
+	await expect.poll(() => asked.at(-1)).toBe(`“v3.json” ${closeAndOpen}`);
+
+	// The whole database changed by a later version: this one lets go of it at once, starts without it,
+	// says why, and remembers which project was open for the next start
+	await page.evaluate(() => new Promise<void>((resolve, reject) => {
+		const req = indexedDB.open('ewave-studio2-db', 2);
+		req.onsuccess = () => { req.result.close(); resolve(); };
+		req.onblocked = () => reject(new Error('blocked by the open app'));
+		req.onerror = () => reject(req.error);
+	}));
+	await chooseFromFileMenu(page, 'New');
+	await page.reload();
+	await expect(pads(page)).toHaveCount(16);
+	await expect.poll(() => asked.at(-1)).toBe(`Your list of saves ${closeAndOpen}`);
+	expect(await page.evaluate(() => localStorage.getItem('ewave-studio2:lastProjectId'))).toBe(id);
+	await turnOnPads(page, [0]);
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect.poll(() => notesPlayed(page)).toBeGreaterThan(0);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	await openSavesList(page);
+	await expect(savesList(page).locator('.pc-empty')).toHaveText(`This list ${closeAndOpen}`);
 });
 
 // Item 80 (look A of three mockups, the maintainer's note 4): a jump from the display's strip. The

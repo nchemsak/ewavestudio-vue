@@ -6,6 +6,21 @@
 
 export const CURRENT_VERSION = 2;
 
+// A project, or this browser's saves, from a version of the app that came after this one (item 84:
+// a copy of this version stays in people's browsers when the next comes, and the two share their
+// saves and links). This one doesn't know what's in it, so it opens none of it and saves over none
+// of it, and says why. Until item 84 it opened as version 2, with nothing said.
+export class NewerVersionError extends Error {
+    constructor() {
+        super('From a newer version of the app');
+        this.name = 'NewerVersionError';
+    }
+}
+/** What to say about one. (Not "reload the page": a new version waits until the app is closed, or
+    until Reload is pressed on its own notice. See usePwa.ts.) */
+export const newerMessage = (what: string) =>
+    `${what} was made with a newer version of the app, so this one can't open it. Close the app and open it again to get the newest version.`;
+
 export type ProjectLane = {
     name: string;
     label: string;
@@ -142,7 +157,8 @@ export function validateAndMigrate(raw: any) {
         return { ...raw, ...migrated };
     }
 
-    // v2+
+    if (rawVersion > CURRENT_VERSION) throw new NewerVersionError();
+
     checkProjectData(raw?.data ?? {});
-    return { ...raw, version: 2 };
+    return { ...raw, version: CURRENT_VERSION };
 }

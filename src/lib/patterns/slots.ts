@@ -499,6 +499,15 @@ function blankTrack(t: any): boolean {
 		&& (t.noise ?? []).every((x: unknown) => x === true);
 }
 
+// Undo, the dot and a backup compare text, so every field goes in one order: a rolled song's
+// patterns, a change's, the lanes' and what's read from a save are written in orders of their own,
+// and a song only played, or undone to where it was saved, isn't an edit
+function inOrder(x: any): any {
+	if (!x || typeof x !== 'object') return x;
+	if (Array.isArray(x)) return x.some((v) => v && typeof v === 'object') ? x.map(inOrder) : x;
+	return Object.fromEntries(Object.keys(x).sort().map((k) => [k, inOrder(x[k])]));
+}
+
 export function comparableProject(data: any): any {
 	if (!data || typeof data !== 'object' || !data.patterns || !Array.isArray(data.patterns.slots)) return data;
 	const c = JSON.parse(JSON.stringify(data));
@@ -524,7 +533,7 @@ export function comparableProject(data: any): any {
 	if (c.drums?.lane) delete c.drums.lane.rows;
 	// And Drift's Pulse (the plan's item 40)
 	if (c.drift?.sound) { delete c.drift.sound.pulseMode; delete c.drift.sound.pulseDepth; }
-	return c;
+	return inOrder(c);
 }
 
 // Comparing projects END

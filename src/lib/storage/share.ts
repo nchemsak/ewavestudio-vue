@@ -47,7 +47,7 @@ export function buildSharePayload(name: string, data: any): SharePayload {
     if (synth && 'sample' in synth) rest.synth = { ...synth, sample: null };
     const drums = rest.drums as Record<string, unknown> | undefined;
     if (drums && Array.isArray(drums.kept)) rest.drums = { ...drums, kept: [] };
-    // "Untitled" is no name (File → Open lists only named projects; the recipient's Save asks)
+    // "Untitled" is no name: the recipient's Save asks for one
     const trimmed = (name ?? '').trim();
     const clean = trimmed.toLowerCase() === 'untitled' ? '' : trimmed;
     return { version: CURRENT_VERSION, meta: clean ? { name: clean } : {}, data: rest };

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateAndMigrate, CURRENT_VERSION } from './projectSchema';
+import { validateAndMigrate, CURRENT_VERSION, NewerVersionError, newerMessage } from './projectSchema';
 
 // A lane as the app saves it today
 const lane = (overrides: Record<string, unknown> = {}) => ({
@@ -43,6 +43,12 @@ describe('validateAndMigrate', () => {
 		const out = validateAndMigrate({ data: { instruments: [lane()] } });
 		expect(out.version).toBe(2);
 		expect(out.data.instruments).toHaveLength(1);
+	});
+
+	it('refuses a project from a later version of the app, by a name of its own (item 84)', () => {
+		expect(() => validateAndMigrate({ version: CURRENT_VERSION + 1, data: { instruments: [] } })).toThrow(NewerVersionError);
+		expect(newerMessage('“Night bus”')).toBe("“Night bus” was made with a newer version of the app, so this one can't open it. " +
+			'Close the app and open it again to get the newest version.');
 	});
 
 	it('upgrades a version-1 project (pads) to lanes, filling in defaults', () => {

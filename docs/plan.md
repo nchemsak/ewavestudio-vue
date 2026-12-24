@@ -19,8 +19,25 @@ third-party analytics or ads, parental gates; GarageBand, Chrome Music Lab and L
 free); **D**, a native iPad app (Swift and AudioKit or JUCE, AUv3), only with clear demand from
 musicians. Claude's recommendation: A now; in v3 B if tablets and return visits show up, with C a
 mode and theme of the same app; D only with evidence. The engine is the asset: wrap it, don't
-rewrite it. The vocal melody maker (under "Maybe") would be its headline feature, if its clips
-make the maintainer want to sing.
+rewrite it. Its headline would be a **play-along page** (the review after PR 206): the song's chords in
+big letters, now and next, a guitar's neck with the notes that fit, and the vocal melody maker (both
+under "Maybe"), if their first tries make the maintainer want to play and sing.
+
+**Waiting for v3** (the review after PR 206; its page's list, the five reviewers' and Claude's):
+- **Four chords in one pattern**, one for each of its bars: the musician's first wish. An ordinary
+  four-chord song fills all 16 cells of the chain after 16 bars today.
+- The play-along page, above.
+- **The ten lessons** ("Lessons", under "Put off").
+- **A sound from a file** (item 44): still the first of what was put off.
+- **A song that remembers a knob's moves**, such as a filter opening over 16 bars.
+- **Notes played in** from a MIDI keyboard onto the pads.
+- **Drift through the overdrive**, and the chords Drift can't spell yet. Heavy gaze and grungegaze need
+  the first ("Decided in the review after PR 206").
+- **More than four drum sounds** at once.
+- **Albums with an order**, played through or exported as a set (item 84 made them three labels).
+- **Analog's colours finished**, a word when one song is open in two tabs, the app's largest file
+  split up, the Simple view's menu with icons drawn like the instruments, a glow only on what's
+  sounding, and the Noise card's six fill keys gone (they repeat the row under the pads).
 
 ## Put off
 
@@ -75,11 +92,16 @@ Put off after PR 93 (the maintainer's call: back to them after some of the items
 ## Maybe
 
 Maybe (the maintainer's answer in the review, or earlier; ask before starting one):
-- **Albums** (the maintainer's 6 after PR 196, a brainstorm): three album slots, each about ten
-  saves dragged into an order. Put off to v3 in that review: an album is a new kind of thing
-  (what it does first: play its songs in a row? export them as a set?), drag and drop for a
-  finger and a mouse, and the break's numbers will show whether people save enough songs for it;
-  stars and a Starred filter (item 78) answer "too many saves" first.
+- ~~Albums~~: done in item 84 as three labels a save can have (docs/projects.md, "Albums"). As the
+  maintainer first put it (6 after PR 196) an album was about ten saves dragged into an order; an
+  order, playing one through and exporting one as a set are on v3's list, above.
+- **A guitar's neck** (the maintainer's 5 after PR 206: "Show a diagram of a guitar that shows
+  individual strings/frets for specific notes a live guitar could play along with"; for v3, with the
+  vocal melody maker on one play-along page). It follows the song: the chord to strum, or the notes
+  to solo with, changing as the patterns do. What helps a guitarist most is the chord now and the
+  next one in big letters, changing by themselves, as they sit back from the screen with both hands
+  busy; the neck comes second, with a left-handed one. It wants a page of its own and a guitarist to
+  try it. (Tried out on that review's page, on any key.)
 - **A bank of CC0 sounds** (after item 44; the brainstorm after PR 154): sounds by kind (vocal
   chops, nature, textures, percussion), picked by the maintainer on an audition page, shipped with
   the app and loaded on demand, a dice per kind: the random dice of the online-library idea
@@ -211,7 +233,8 @@ Dropped after PR 32 (the maintainer's call: not worth it for now): a stage view 
 audio output picker (casting a tab already shows the page on a TV; the planned version, a
 visuals-only second window to cast while the sound stays local, so knob turns aren't heard
 late, isn't needed), and step probability and timing humanize (ratchets, from the same item,
-were built in PR 33).
+were built in PR 33). (Timing came back in the review after PR 206, as item 87's Feel: the app had
+one instrument then, and feel is what happens between instruments.)
 
 Dropped after PR 30 (the maintainer and Claude agreed they add little): playing the synth
 from the computer keyboard (the synth is played by its sequencer, as a DFAM is, and a MIDI
@@ -364,6 +387,62 @@ can't read). Claude's too, in building it: Sound open at first, not remembered f
 cables in a window under 1200 px, the Simple view or the phone (they have no room behind them); a cable
 pulled out by dropping its plug anywhere, but not one that has to be somewhere (the key, Melody or
 Arpeggio); Bass's back has one real switch, its wave, as its sound has no other.
+
+Decided in the review after PR 206 (the maintainer's notes 1, 2, 4 to 8, and five reviewers they
+asked for: a graphic designer, a UX designer, security and code, a musician, and one for
+accessibility, what looks made by AI and the big picture; Claude's review page "Ephemeral Wave: your
+notes after PR 206", 24 December 2026; the maintainer: "Yes, start item 84"). **The plan and its
+order**: 84, 85, 86, 87, then 57 (the tour) and 58, each in CLAUDE.md, "Planned work". If time runs
+short, 87 is the one that can wait. Note by note:
+- **Note 1, three albums**: yes, as labels, in item 84. Three of the reviewers would have waited until
+  after the launch, as a new visitor has nothing to sort; it changes the same lists as the lost-save
+  fix, and the maintainer is the one with the saves.
+- **Note 2, quieter ambient sounds**: 30 % by default (item 85). Measured on eight rolled songs, at 50 %
+  the crickets and the waves are louder than the music around their own pitch, at 30 % all five
+  usually sit under it; at 25 % the thunder might vanish on a phone's speaker. The crickets and the
+  thunder evened by ear in item 87.
+- **Note 4, Roll a song**: still **eleven styles**, as the list is one long column that nearly fills a
+  small phone, so each newcomer takes a leaver's place. The renames and removals in item 85, the new
+  kinds by ear in item 87. **Lofi** (was Lo-fi hip-hop & trip hop), **Daydream** (new, in Beach's place),
+  **Nightmare** (was Horror) and **Experimental** (was Glitch). Gone: Beach (its Dub heard once more, as
+  a kind of Lofi) and the kinds Chillhop, Dark trap, Industrial and Neuro. Songs saved with one open as
+  they are, and a kind that moves takes its songs along.
+  - **Glitch isn't folded into Synthwave** (4d), only its Hyperpop is: Synthwave is steady, clean and
+    nostalgic, and a broken beat there would sound like a fault. Its others: Warm to Daydream, Wonky
+    to Lofi, Cut-up and Clockwork stay as Experimental.
+  - **No Digicore** (4i): it's built around an autotuned voice, which the app doesn't have; without it,
+    it's Hyperpop. **Botanica, Sigilkore and Deconstructed club come as cousins under names of their
+    own** (Garden, Sigil, Deconstructed): their mood, not the thing itself.
+  - **No heavy gaze or grungegaze yet** (4j): walls of distorted guitar chords, and Drift, the only
+    instrument that plays chords, doesn't go through the overdrive. That's on v3's list. Gaze, the soft
+    end of shoegaze, is one of item 87's.
+- **Note 5, a guitar's neck**: v3, on the play-along page (under "Maybe").
+- **Note 6, more human**: one knob beside Swing, **Feel**, from Tight (today's sound, where every older
+  song stays) to Loose: the kick never moves, the snare a touch late, the hats between the beats
+  softer, no two hits quite alike, the same every time so an export is what was heard. Not a random
+  Humanize. Heard in item 87's audition first. Pattern Tools' Humanize becomes Loudness, as that's
+  what it sets.
+- **Note 7, an edge around the Simple view's menu**: a sheet with a lilac edge over the dimmed app, not
+  a border on a page as bright as the one behind it (item 85).
+- **Note 8, the reviewers**: ready for the launch but for the lost save (item 84), small print and slips
+  (item 85) and people who don't use a mouse (item 86). Nothing big should go, as nobody has used the
+  app yet. The page behind the app is the maintainer's to pick (three pictures on that page; no answer
+  leaves it as it is).
+
+**What "done" means for v2** (that page's list; until it's met only faults get in, and new ideas go to
+v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and
+the Simple view; no words too small or too faint to read; the tour runs in all three views and can be
+skipped; a test visit shows in the counter and a test message reaches the feedback address; an old
+save, an old share link and a backup still open; the maintainer has tried it by hand on their Pixel,
+the old iPad and a Windows laptop, and an iPhone if they can borrow one; they have made three songs in
+it that they'd post, whose links are the launch; the notes for coming back have been followed once, by
+someone starting fresh.
+
+Decided in item 84 (Claude's, in building it): **"My song 1"** filled in at a first Save, so OK is
+enough, rather than a silent name or an empty box; **the safety copy opens by itself**, marked as not
+saved, rather than asking "Restore?"; it's no save, so no list or backup shows it; **a save is in one
+album or in none**, not in several; the album's covers are drawn (a sun, a sea, hills), not picked from
+pictures; Clear all is the Full view's only.
 
 ## On hold
 

@@ -1006,10 +1006,12 @@ export function slotParts(plan: SongPlan): (SlotPart | null)[] {
 	return plan.parts.map((p, s) => (!p ? null : s === (plan.main ?? 0) ? { ...p, main: true } : { ...p }));
 }
 /** The places as saved: a part's fields at their defaults left out (slotPartsFrom() fills them
- * in), so a share link grows less */
+ * in), so a share link grows less. Written as they'd be read back (an intro's instruments in one
+ * order, no `push: false`), so a rolled song saved and opened again is the same text (undo and the
+ * dot compare that) */
 export function slotPartsSaved(list: readonly (SlotPart | null)[]): (Partial<SlotPart> | null)[] {
 	const plain = part(0, 'main');
-	return list.map((p) => (p ? Object.fromEntries(Object.entries(p).filter(([k, v]) => v !== undefined && k !== 'changeSeed'
+	return list.map(slotPartFrom).map((p) => (p ? Object.fromEntries(Object.entries(p).filter(([k, v]) => v !== undefined && k !== 'changeSeed'
 		&& (k === 'degree' || k === 'energy' || JSON.stringify(v) !== JSON.stringify((plain as any)[k])))) as Partial<SlotPart> : null));
 }
 /** Saved places, checked: six (an older project's four, E and F none), each a part or null, one

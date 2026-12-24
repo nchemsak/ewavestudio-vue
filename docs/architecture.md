@@ -95,7 +95,12 @@ src/components/
                          delete, import/export JSON, Share link…, Export audio…), the name box
                          (rename), Save, Undo/Redo buttons; in phone mode the ☰ menu (`menu`,
                          see "Phone mode")
-  ShareNotice.vue        "Shared pattern: press Play", once a share link's project has opened
+  albums/                The three albums over the Open lists (item 84: docs/projects.md, "Albums"; a
+                         chunk of its own, albumParts.ts): AlbumBar.vue (All, the albums, the shown one's
+                         name), AlbumPick.vue (a save's four choices), AlbumCover.vue and its sun, sea and
+                         hills (.svg)
+  ShareNotice.vue        "Shared pattern: press Play", once a share link's project has opened; and
+                         "Your song is as you left it, not saved yet" (item 84, "The safety copy")
   ExportDialog.vue       The Export audio dialog (see "Export audio")
   PresetStepper.vue      A machine's presets as a stepper (◂ name ▸, the name opening the list)
                          and its dice, in the Sound section's and the Step Sequencer's headers
@@ -329,11 +334,13 @@ src/lib/storage/         IndexedDB via `idb` (db.ts, projects.ts), JSON import/e
                          links, see "Share links": a chunk of its own since item 78, with
                          shareDiff.ts and shareBaseD.json, the frozen new project a `d` link is
                          read against; shareCode.ts, where a code sits in a link), backup.ts (File →
-                         Back up all projects: a zip of every named project, and Import file
+                         Back up all projects: a zip of every save, and Import file
                          bringing one back, item 81: see "Saving / projects"; a chunk of its
-                         own), saveList.ts (the Open lists' stars and search, item 78)
+                         own), saveList.ts (the Open lists' stars and search, item 78; which records are
+                         saves, and a first Save's name, item 84), albums.ts (the three albums' names, and
+                         a backup's found here), draft.ts (the safety copy of what isn't saved: item 84)
 src/lib/schema/projectSchema.ts  Project file check (hand-written, no library) + v1→v2
-                         migration (CURRENT_VERSION = 2)
+                         migration (CURRENT_VERSION = 2); a newer version's told apart (item 84)
 src/composables/useTheme.ts      synthwave | dark | analog theme, in localStorage
 src/composables/useMidiInput.ts  Web MIDI note input (see "MIDI")
 src/composables/useMidiLearn.ts  MIDI learn mode and the controller's links (see "MIDI learn")
@@ -341,6 +348,7 @@ src/composables/usePwa.ts  Installing the app, offline use and updates, the page
 src/composables/usePhoneMode.ts  When phone mode is on (a phone held sideways), the upright hint
 src/composables/usePlayView.ts  Simple | Full, remembered; when the Play view shows (see "The Play view")
 src/composables/useProjectSync.ts  Keeps the settings and the project store in step (see "Saving")
+src/composables/useSafetyCopy.ts  When the safety copy is kept, and when it goes (item 84)
 src/composables/useUndoHistory.ts  When to record an undo step, and applying undo/redo
 src/composables/useLfoVisual.ts  The LFO visualizer's clock (on the views' clock)
 src/composables/useDriftMotion.ts  Where Drift's Motion has the X/Y pad's dot, on each tick

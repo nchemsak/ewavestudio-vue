@@ -1,10 +1,19 @@
 <!-- components/ShareNotice.vue -->
-<!-- "Shared pattern: press Play": shown when the page opened a share link's project
-     (projectStore.fromLink, src/composables/useProjectSync.ts). Browsers don't start audio
-     before a tap, so it says to press Play, and its own Play button is that tap. It goes once
-     playing starts, on ✕, or when another project is opened. -->
+<!-- What the app opened with, when that needs a word. One of two:
+     - "Shared pattern: press Play": a share link's project (projectStore.fromLink,
+       src/composables/useProjectSync.ts). Browsers don't start audio before a tap, so it says to
+       press Play, and its own Play button is that tap. It goes once playing starts, on ✕, or when
+       another project is opened.
+     - "“Night bus” is as you left it, not saved yet": work an earlier page left unsaved, opened from
+       its safety copy (item 84: projectStore.leftOpen), with Save. It goes likewise, once it's saved,
+       and by itself after LEFT_MS: Save's dot, and the ☰'s, go on saying so. -->
 <template>
-    <div v-if="show" class="share-notice" role="region" aria-label="Shared project">
+    <div v-if="left" class="share-notice" role="region" aria-label="Unsaved work">
+        <span class="share-notice-msg" aria-live="polite"><b v-if="isName(name)">{{ name }}</b><template v-else>Your song</template> is as you left it, not saved yet</span>
+        <button type="button" class="pt-btn pt-btn-sm share-notice-go" @click="emit('save')">Save</button>
+        <button type="button" class="pt-btn pt-btn-sm" aria-label="Close" @click="leftSeen = true">✕</button>
+    </div>
+    <div v-else-if="shared" class="share-notice" role="region" aria-label="Shared project">
         <span class="share-notice-msg" aria-live="polite">
             Shared pattern<template v-if="name">: <b>{{ name }}</b></template>. Press Play
             <span class="share-notice-sub">(not saved here until you Save)</span>
@@ -18,17 +27,24 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useProjectStore } from '../stores/projectStore'
+import { isName } from '../lib/storage/saveList'
 
 const props = defineProps<{ playing: boolean }>()
-const emit = defineEmits<{ (e: 'play'): void }>()
+const emit = defineEmits<{ (e: 'play'): void; (e: 'save'): void }>()
 const store = useProjectStore()
+const name = computed(() => (store.name || '').trim())
 
 // The project whose notice was closed (or played)
 const dismissedId = ref('')
-watch(() => props.playing, (p) => { if (p) dismissedId.value = store.projectId })
+const shared = computed(() => store.fromLink && !store.leftOpen && !!store.projectId && dismissedId.value !== store.projectId)
 
-const show = computed(() => store.fromLink && !!store.projectId && dismissedId.value !== store.projectId)
-const name = computed(() => (store.name || '').trim())
+// (only a page's start leaves anything open, so this is once a visit)
+const LEFT_MS = 12000
+const leftSeen = ref(false)
+const left = computed(() => !!store.leftOpen && !leftSeen.value)
+watch(left, (on) => { if (on) setTimeout(() => { leftSeen.value = true }, LEFT_MS) }, { immediate: true })
+
+watch(() => props.playing, (p) => { if (p) { dismissedId.value = store.projectId; leftSeen.value = true } })
 </script>
 
 <style scoped>

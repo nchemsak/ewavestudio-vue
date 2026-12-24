@@ -322,7 +322,7 @@
 		<Teleport defer :to="phoneActive ? '#phone-menu-slot' : 'body'" :disabled="!phoneActive">
 			<section class="pt-card ds-topbar">
 				<!-- In phone mode it's the ☰ menu itself (`menu`, the plan's item 22, option C) -->
-				<ProjectControls :exporting="isExporting" :can-undo="canUndo" :can-redo="canRedo"
+				<ProjectControls ref="projectControls" :exporting="isExporting" :can-undo="canUndo" :can-redo="canRedo"
 					:menu="phoneActive" :play="playActive" :menu-open="phoneCtx.menuOpen" @close="phoneCtx.menuOpen = false"
 					@desktop="phoneCtx.menuOpen = false; phoneCtx.fullLayout()" @reset="(sound: boolean) => { phoneCtx.reset(sound); phoneCtx.menuOpen = false; }"
 					@export-audio="openExportDialog" @undo="undo" @redo="redo" @about="phoneCtx.menuOpen = false; aboutOpen = true">
@@ -844,8 +844,8 @@
 				@patch="patch" @zoom="openTheBack" />
 			<!-- LAYOUT END -->
 		</div>
-		<!-- A share link's project just opened: press Play (ShareNotice.vue) -->
-		<ShareNotice :playing="isPlaying" @play="onSharePlay" />
+		<!-- A share link's project just opened, or work left unsaved (ShareNotice.vue) -->
+		<ShareNotice :playing="isPlaying" @play="onSharePlay" @save="projectControls?.saveNow()" />
 		<!-- The hidden ?perf readout (item 74): how the scheduler keeps up, on a slow device -->
 		<PerfReadout v-if="perf" :ctx="audioCtx" :perf="perf" :playing="isPlaying" />
 		<!-- The About panel (item 56): the top bar's "?" key, or the ☰ menu's About & help -->
@@ -942,6 +942,7 @@ import {
 	resetSoundToFactoryDefaults,
 } from '../lib/project/snapshot';
 import { useProjectSync } from '../composables/useProjectSync';
+import { downloadFile } from '../lib/storage/exportImport';
 import { useUndoHistory } from '../composables/useUndoHistory';
 
 // WAV Export
@@ -968,7 +969,6 @@ import BassPads from './BassPads.vue';
 import StepStrips from './StepStrips.vue';
 import BassSound from './BassSound.vue';
 import DrumPads from './DrumPads.vue';
-import DrumSound from './DrumSound.vue';
 import DriftPads from './DriftPads.vue';
 import { motionLoopBars } from '../audio/driftMotion';
 import { createDrift, DRIFT_FOLLOW_LENGTH, DRIFT_LEVEL_DEFAULT, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
@@ -1042,8 +1042,10 @@ const DriftModPage = defineAsyncComponent(loadDriftModPage);
 // Mod page (item 83)
 const AmbienceStrip = defineAsyncComponent(() => import('./AmbienceStrip.vue'));
 const LfoMoves = defineAsyncComponent(() => import('./LfoMoves.vue'));
-// Drift's Sound cards in the Full view (item 83): always mounted, so fetched at start, beside the app
+// Drift's Sound cards in the Full view (item 83), and Drums' in every view (item 84): always mounted, so
+// fetched at start, beside the app
 const DriftSound = defineAsyncComponent(() => import('./DriftSound.vue'));
+const DrumSound = defineAsyncComponent(() => import('./DrumSound.vue'));
 
 // IMPORTS END
 
@@ -3215,6 +3217,7 @@ function onPlayClick() {
 function onSharePlay() {
 	if (!isPlaying.value) onPlayClick();
 }
+const projectControls = ref<InstanceType<typeof ProjectControls> | null>(null); // (its Save)
 // RECORD A TAKE START
 
 // REC (TransportKeys.vue) arms a take; it starts with Play, or at the next bar while playing
@@ -3346,17 +3349,6 @@ function openExportDialog() {
 	exportOptions.oneShotHz = midiToHz(midiNoteOf(currentDefaultHz.value));
 	exportUsed.value = true;
 	exportOpen.value = true;
-}
-
-function downloadFile(name: string, data: Uint8Array | Blob, type: string) {
-	const url = URL.createObjectURL(new Blob([data as BlobPart], { type }));
-	const a = document.createElement('a');
-	a.href = url;
-	a.download = name;
-	document.body.appendChild(a);
-	a.click();
-	a.remove();
-	setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
 async function runExport(options: ExportOptions) {

@@ -518,7 +518,10 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
     set, item 75), `tool/tempo_dial` (the tempo's dial opened, item 72), `project/save_as`, `project/backup` (File →
     Back up all projects, item 74), `project/restore` (a backup, or several files, brought back
     with Import file, item 81), `project/backup_reminder` (the one reminder shown), `project/star` (a save starred, item 78), `project/starred_filter`
-    (★ Starred turned on), `project/find` (something typed in an Open list's search box)
+    (★ Starred turned on), `project/find` (something typed in an Open list's search box),
+    `project/album` (a save put in an album), `project/album_filter` (an album shown),
+    `project/album_name` (one named; never the name), `project/unsaved_back` (work an earlier page left
+    unsaved, opened again): item 84
   - `about/open`, `about/start`, `about/keys`, `about/privacy` (a page read),
     `about/feedback` (the address shown), `about/support` (the Ko-fi link followed)
 - The browser tests stub the script out (any request to `gc.zgo.at` or `goatcounter.com`) and
@@ -555,7 +558,8 @@ everything on one page, C a back plate with screws, a spec strip and a privacy l
     everywhere), and Shift+click on a pattern and the pads' arrows and Enter are left out (they
     still work; see "Keyboard shortcuts"). Not in phone mode (no keyboard).
   - **Privacy**: "No cookies, no account, no ads.", then what stays in the browser (projects,
-    settings, recordings; a share link's project is after the `#`, never sent), what the counter
+    settings, recordings and, since item 84, the safety copy of a song that isn't saved; what
+    deletes them, Safari's seven days included; a share link's project is after the `#`, never sent), what the counter
     counts (see "Analytics"), the return visit's day kept on the device, the microphone only
     while recording, and the web host's usual server logs.
 - **Send feedback** shows the address as text (a `mailto:` link and Copy), a strip over the

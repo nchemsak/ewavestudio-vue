@@ -100,7 +100,8 @@ lists the other files.
   sets its velocity** (60 px the whole range), its fill showing it. Two rows of 8 under 640 px.
   A drag sideways paints the row it started in (PR 127); arrows up and down on a focused lit step
   set its velocity. The header's Reset empties every row; no Repeats brush.
-- **The Sound section** (`DrumSound.vue`, `data-drums` on `.ds-sound`): a **card per slot**
+- **The Sound section** (`DrumSound.vue`, `data-drums` on `.ds-sound`; a chunk of its own since item
+  84, fetched at start: docs/checks.md): a **card per slot**
   across (its colour along the top, its LED, ◂ name ▸ stepping through the kit's four then the
   kept ones, **a picture of its hit, which plays it when clicked while stopped** (the
   maintainer's ask), Tune, Decay and Level, each MIDI-learnable: `drums.1.tune`…); **a click on

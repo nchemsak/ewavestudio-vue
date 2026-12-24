@@ -3,9 +3,9 @@
 # (unless the pull request's own run already tested exactly the code being deployed), so a
 # build that fails these never reaches /studio2/.
 #
-# The browser tests take most of the time (about 12 minutes one after another), so they run
-# in three parts side by side, each on its own machine: Playwright's --shard gives each a
-# third of the tests by count, in the file's order, still one test at a time. The type check
+# The browser tests take most of the time (about 25 minutes one after another), so they run
+# in four parts side by side, each on its own machine: Playwright's --shard gives each a
+# quarter of the tests by count, in the file's order, still one test at a time. The type check
 # and the unit tests run beside them. "checks" at the end is the run's one result: it passes
 # only if every other job did.
 
@@ -42,14 +42,14 @@ jobs:
         run: npm test
 
   browser:
-    name: Browser tests (${{ matrix.part }} of 3)
+    name: Browser tests (${{ matrix.part }} of 4)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       # Every part runs to its end, so one run lists every test that fails
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -67,7 +67,7 @@ jobs:
 
       # Builds, then runs this part's tests (npm passes --shard on to `playwright test`)
       - name: Browser tests
-        run: npm run test:e2e -- --shard=${{ matrix.part }}/3
+        run: npm run test:e2e -- --shard=${{ matrix.part }}/4
 
   checks:
     name: checks

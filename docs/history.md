@@ -107,6 +107,124 @@ variations), PR 151, 35 (the Song dice), PR 152, and 36 (an audition page of the
 sounds: Wave ↔ particle on Drift was built, PR 154; Spiral, Collider and Chirp dropped, ψ a
 Maybe), PR 154.
 
+**The rounds after the December plan** (items 59 to 83). Moved here from CLAUDE.md, "Planned work",
+word for word with item 84, once they were all done; "below" and "the review" there are docs/plan.md's
+and that round's page.
+
+**Before 57, the maintainer's list after PR 175** ("before we do 57, can you consider
+implementing these possible improvements?"; split into items 59–65 in PR 176's chat, checked
+against docs/plan.md). Item 59 was PR 176 (the small fixes: the preset list over the pads,
+Roll a song's dice tumbling, the Sounds dice mixing waves, the Play view's Random tile and tabs,
+Drift's Particle knob and plates following the bar, the display's clock). Item 66 came after,
+in the same chat (the maintainer: Sunrise's pads, Sunrise off the Full view, Sunrise and Simple
+on tablets), and went first: PR 177 (each view its own theme, the Simple view in Sunrise, its
+pads framed keys). The order of 60–65 is Claude's proposal; the maintainer: "the order is fine".
+Item 60 was PR 178 (the Simple view for children: a picture for each machine, the rows' brush,
+a size cap on wide screens). Item 61 was PR 179 (the Melody Maker's screen fitted to its
+notes, its octaves named). Item 63 was PR 180 (parts that differ: the Song dice's B, C and D
+each a variation of A's Synth, a new bass line and groove; Copy pressed twice is Evolve). Item
+64 was PR 181 (styles for Roll a song: a ▾ joined to its key, eleven styles of 28 flavours picked
+by ear, each setting the tempo, swing and scale and steering every die; moods left for later).
+Item 65 was PR 182 (Chop, a fifth pedal cutting the whole mix in time: a row of its own under
+the rail's machines, Cut, Fill, Every and Depth, picked by ear and from mockups).
+
+**Before 62, the maintainer's list after PR 182** (19 ideas, "before proceeding with the phone
+catch-up… feel free to combine"; grouped into items 67–73 in PR 183's chat, checked against
+docs/plan.md and the code). The maintainer's numbers are in brackets, as (6b). Claude's
+pushback, written into the items: (9) Simple | Full is the only way to find the Simple view on a
+computer, so the Full view keeps it in sight (the maintainer's worry, after PR 183: a child on a
+tablet tapping Full by mistake, so leaving the Simple view takes its menu); (10) Drift following A–D in a rolled song
+is on purpose (each pattern's Synth and Bass play its chord, and Drift plays it with them; four
+or eight bars of its own would clash), so no change; (11) the app already has the output limiter
+and Normalize, so a master switch is kept only if it wins by ear; (12, 13b) pedals and the mix
+per pattern is the biggest change on the list and next to the turned-down "a sound per pattern",
+so it's last, if time; (14) a pattern rolled again keeps the instruments' sounds, which are one
+for the whole song. Item 67 was PR 184 (the small fixes: the Keys page, "instrument" on
+screen, the LFO's target Filter on a new project, the style list on top of Pattern Tools). Item
+68 was PR 185 (the Crack, a Snap switch on each Drums slot, MASTER on the Effects card; Shimmer
+dropped by ear). Item 69 was PR 188 (Roll a song, round 2, picked by ear: each style's rows,
+Drift under the others, Repetitive songs for house, techno and trance, the Song dice around the
+pattern showing, a die on its key; intros in other forms wait for item 70).
+
+**After PR 188, the maintainer's 26 notes** ("Please review, make recommendations, and push back
+… bundled … worked into the current Planned work"; Claude's review page "Ephemeral Wave: your
+notes after PR 188", each note checked on the code and the built app, 17 December 2026; their
+numbers are written "note N"). The maintainer's answers: the order below ("The order is good");
+Trap & witch house kept as it is ("one of the better ones"); House, Techno and Trance merged as
+**Club**; moods later (still a Maybe); Undo after a delete and Back up all projects, as Claude
+recommended; note 2's phone a Pixel; Every on Bass's pads too ("yes, add Every to Bass too").
+Claude's pushback, agreed: Drift's Strike stays (note 7), no forced landscape on an iPad (note
+9), IDM kept apart from the dance styles (note 23)
+(docs/plan.md, "Decided in the review after PR 188"). Item 74 was PR 189 (the fixes: a delete
+wiping the next project opened, asking before work is lost, Undo, Back up, a phone's screen
+turning off while playing, the layout notes, https, the ?perf readout). Note 18 (an older iPad
+crackling) waited for that readout's numbers (PR 201, "Smooth playback"). Item 70 was PR 190
+(patterns E and F, look B of three mockups, "lit keys": six slots each in a colour of its own,
+E the intro slot of a rolled song, Drift following six bars). Item 75 was PR 191 (Every on the
+Synth's and Bass's pads, look 1 of three mockups: squares along the pad's foot; Chop in the
+song, look B: a third row on each chain cell; At change as Chop Every's fifth step). Item 76 was
+PR 192 (Roll a song, round 3, picked by ear: Club, Glitch, Horror, Beach, Boss battle and
+Underwater level among eleven styles, 37 flavours; turns, Snap, Strike, intros and Chop as an
+emphasis in some songs; D's fill on its last bar). Item 71 was PR 193 (the Full view, round 2,
+from three mockups each: Play lit in the LEDs' green; the instrument named big in its colour with
+its picture over the pads and Sound; the display as BAR · TIME · KEY; the header steady; ON / OFF
+by each treadle; a Simple view key, and the Full view only in the Simple view's ☰ menu; the ⋮ on
+hover; the tabs a ribbon; the display on top at 720–1199 px; a narrow view's rows under each
+eight pads; and the maintainer's addition, the Simple view's FX page with the lo-fi deck under
+the three pedals). Item 72 was PR 194 (the Simple view, round 2, from three mockups each: the ☰
+menu a home screen of coloured icons; no level strip over Sound; the beats framed; Drums sideways
+in two lines of eight; each page ringed in its machine's colour; Sunrise's Drift tinted; Drift's
+Sound page side by side without Tone and Level; what the LFO moves shown moving; tempo held,
+dragged and a dial, swing in 5 % steps, phone mode too; no Strike on Drift's Simple pads). Item
+62 was PR 195 (the phone catches up; the maintainer: "the phone view does NOT have to have all the
+various options that the full desktop version has … Don't overload with options, make it as
+simple and as musical and as fun as possible"; picks 1B 2B 3 yes: Roll a song in phone mode's top
+bar, A–F and a Song key on its Pads page, the Pattern stepper in Edit, nothing else of the song
+on the phone; the Simple view's Song key and a Song sheet that builds with a brush; the export
+engine and its dialog split off the main chunk first: docs/plan.md, "Decided in item 62"). Item
+73 was PR 196 (a pattern's own pedals and mix, picked from mockups and by ear: JUST B on the
+Effects card, the Simple view's key, the phone's SONG | JUST B; switched at the bar in both
+engines, the tails ringing on; Roll a song's intros none, light or bold, its breakdowns and
+builds none or light, the levels even: docs/plan.md, "Decided in item 73").
+
+**After PR 196, the maintainer's ten notes** ("quick notes I make while playing with the app";
+Claude's review page "Ephemeral Wave: your notes after PR 196", each checked on the built app,
+22 December 2026; the maintainer: "yes" to the four items, their order, and the drop as Claude
+read it; the rest as Claude recommended: docs/plan.md, "Decided in the review after PR 196").
+Claude's pushback, agreed: albums wait for v3 (a Maybe), stars first; no short link from a
+server; a word seed isn't a share link; Snap evened in Snap itself; Chop's gentler cut beside
+Scatter, not instead of it; jumps at the bar line, not a timeline. Item 77 was PR 197 (the fixes:
+Analog's page brown below the app, the Scale list's scroll bars, the Simple view's ☰ menu).
+Item 78 was PR 198 (saves and sharing: a ☆ on each save, starred first, ★ Starred and a search
+box; share links as their changes from a frozen new project, 28 % shorter, old links still open).
+Item 79 was PR 199 (sounds, picked by ear: Chop's Skip and Spread beside Scatter; the Sizzle in
+the kit; Snap evened, each hit as loud as without it; the song's crash, a cymbal mark on each
+chain cell; the drop in Roll a song, slot F after a build, its bass note sliding down under the
+Sizzle). Item 80 was PR 200 (picked from three mockups each: the Simple view's levels as Stairs;
+jumps in the song, the Full view's display strip lifting the part under the mouse and the Song
+sheet's ▶ on each cell; playing, at the next bar line; stopped, where Play starts; none on the
+phone). Then, before item 57, **Smooth playback** was PR 201 (the maintainer's older iPad,
+crackling: what's off leaves the graph, Pulse and Drift made cheaper, fewer frames on a slow
+screen, ?perf showing the sound lost).
+
+**After PR 200, the maintainer's six notes** (numbered 1, 2, 3, 5, 6, 7; "quick notes I make while
+playing with the app"; Claude's review page "Ephemeral Wave: your notes after PR 200", each
+checked on the built app, 22 December 2026; the maintainer: "yes" to items 81–83 in this order;
+the rest as Claude recommended: docs/plan.md, "Decided in the review after PR 200"). The vocal
+melody maker (note 2) is v3's, starting with clips to listen to; no short link from a server; no
+fill or layer button. Claude advised that this be the last round before the launch, new notes
+going to v3. Item 81 was PR 203 (saves you can't lose: Import file brings a whole backup back,
+"Saved in this browser only" with Back up in every Open list, one reminder at ten saves). Item 82
+was PRs 204 and 205 (songs that keep changing, picked by ear: two of Roll a song's songs in three
+change as their patterns repeat, one in six is shorter, no pattern for 8 bars in one go; then the
+ambient sounds, look A of two mockups: rain, waves, crickets, wind and thunder, a key each over the
+pattern keys for the pattern showing, one Level, soft by default; the Simple view's on its FX page).
+Item 83 was PR 206 (the Full view in pieces, after three rounds of mockups; the maintainer: "Let's do
+H … incorporate a "full" cables back like G offers": the pads and Play in one piece, four boxes that
+open one part at a time, a back for each part and all four at once, whose cables are the front's own
+switches; nothing under 1200 px but the gaps, and none of it in the Simple view or on the phone:
+docs/cables.md).
+
 ## Done
 
 Done:
@@ -316,3 +434,4 @@ Done:
 | 204 | **Songs that keep changing** (the plan's item 82, part 1 of 2, the maintainer's note 1 after PR 200: "something in the song should change every 2 loops"). An audition page first (the same songs each way, the app's own renders, `scripts/audition-changes/`, no PR); the maintainer kept all three kinds of change, "Shorter: In some songs", "How often: Two songs in three". **Two of Roll a song's songs in three have small changes as a pattern repeats**: the beat (an extra kick or an open hat every second bar, a fill, a hat roll or a stop every fourth), a layer (one more part in bars 3 and 4, the melody as it is) or the melody's ending (a note more, a short run), one or two kinds a pattern; all steps with an Every, so they show on the pads and can be edited, with no new control. **One in six is shorter** (28–40 bars, each pattern ×2), one in six as before; Club's never change, and the Song dice alone adds none. **No pattern plays for 8 bars or more in one go** outside Club (up to 15 before). Every has two more choices, the first 3 or the last 2 bars of every 4, on every machine's pads. The pattern die gives a changing song's pattern new changes. The main chunk passed 800 kB, so Drift's phone pages and the MIDI file's writer load apart from it (788.5 kB). Ambient sounds are part 2 |
 | 205 | **Ambient sounds** (the plan's item 82, part 2 of 2; the maintainer after the audition: "make sure there is a level control … and that each sound can be turned on or off for a pattern"). **Rain, waves, crickets, wind and thunder**, made in code, no sound files. Two mockups of the Full view first; the maintainer: "A above the patterns". **A row over the pattern keys**: a key with a picture each, for the pattern showing, and one Level; from 1200 px the pads' card is 49 px taller, so both columns end on one line. **The Simple view** has them on its FX page, a sky-blue strip under the lo-fi deck with the level as Stairs (`Stairs.vue`, now shared with the instruments' cards); the Just A key is under it, beside it on a small tablet, where the pedals' treadles are now as low as they were meant to be. A phone plays them without keys. They come in and go out at the bar line, round every pedal and Chop, silent while an instrument is soloed; about 16 dB under a song by default (10 in the audition, "too loud"). Both engines; a stem of their own; copied with a pattern. **Roll a song** puts one under some songs of eighteen flavours, mostly in the intro and the breakdown, and in one in eight without a style. The main chunk: 796.3 kB |
 | 206 | **The Full view in pieces, and its cables** (the plan's item 83, the maintainer's note 7 after PR 200: "it would be overwhelming for a user to look at. If each section were split out, it might be easier for a user to digest … and connect them all together with patch cable visuals"). Three rounds of mockups first, eight looks built in the app, photographed and to try live; the maintainer: "Let's do H … incorporate a "full" cables back like G offers". From 1200 px: **the pads and Play in one piece**, the four instruments' keys down its left; under it **four boxes, Song, Compose, Sound and Pedals, one part open at a time**, a cord from the pads to the open box. 145 to 196 controls on show where there were 305, the page 1042 to 1186 px tall instead of 1410; nothing taken away. **A part turns round to its back, where the cables are**, or **All cables** turns all four at once, joined up; the pads and Play stay at the front. Every cable is a switch the front has: click a socket, or drag a plug (dropped elsewhere, it's out); lights run along them as the notes play. Under 1200 px the same pieces apart, with the tabs, and no cables; phone mode and the Simple view the same to the pixel. The backs are a chunk of their own (20 kB); Drift's Sound cards, its phone pads and the LFO's Moves box too, so the main chunk is 788.8 kB. Playing, a back costs about what the whole page did before (76–80 % of a core, drawn in software, 60 frames a second; 220–245 % until the lights had a layer of their own and the shadows no blur). Counted `part/…`, `cables/…`. New notes: docs/cables.md |
+| 207 | **Songs you can't lose, and three albums** (the plan's item 84: the maintainer's note 1 after PR 206, "Be able to assign songs to 3 different project albums that can be named. This will also help with save file management", with what the reviewers they asked for found). A first visit's song, saved, said Saved and was in no list: **a first Save now asks for a name**, "My song 1" filled in, and the songs it hid are back in the lists and in backups. **A safety copy** of work that isn't saved, made by itself; the next start opens it as it was, marked as not saved, one copy a tab. **Three albums** over every Open list: a cover, a name to change and a key each; a save's own cover moves it; kept with the save, in a backup too. **Clear all saves…** only in the Full view, after a backup it downloads by itself. **A dot on the ☰** of the Simple view and the phone while a song isn't saved. A save that fails says why in plain words and offers the song as a file; Safari's list says it may delete them after a week away; **a newer version's saves are left alone** (for v3). Also fixed: a rolled song that was saved counted as changed once it had played (23 in 24: the dot, a question before New or Open, and an undo step), or, about one in four, once a change to it was undone; a pad or knob touched in the page's first moments could be taken back once the new project was stored; and what was done in a project's first 0.4 s couldn't be undone. Drums' Sound cards and the albums are chunks of their own (main chunk 787 kB). The plan's next items, 85 to 87, and what "done" means for v2: CLAUDE.md, docs/plan.md; the rounds before moved here. The Checks' browser tests run in four parts instead of three (the last third took 9.5 minutes). Counted `project/album`, `…/album_filter`, `…/album_name`, `…/unsaved_back` |

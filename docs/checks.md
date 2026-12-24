@@ -18,14 +18,14 @@ npm run preview    # serve dist/ locally → http://localhost:4173/studio2/
 npm run typecheck  # vue-tsc type check (the build itself doesn't type-check)
 npm test           # unit tests (Vitest): src/**/*.test.ts
 npm run test:e2e   # build, then browser tests (Playwright): e2e/
-npm run test:e2e -- --shard=2/3   # build, then one third of them, as one of the Checks' parts
+npm run test:e2e -- --shard=2/4   # build, then a quarter of them, as one of the Checks' parts
 ```
 
 Checks (GitHub runs the same ones on every PR and before every deploy, see
-`.github/workflows/checks.yml`; the plan's item 46): four jobs side by side, **Type check and
-unit tests** and **Browser tests (1 of 3)**, **(2 of 3)**, **(3 of 3)**, then **checks**, the
-run's one result, which passes only if all four did. About 5 minutes; the browser tests one
-after another took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
+`.github/workflows/checks.yml`; the plan's item 46): five jobs side by side, **Type check and
+unit tests** and **Browser tests (1 of 4)** to **(4 of 4)**, then **checks**, the run's one
+result, which passes only if all five did. About 8 minutes; the browser tests one after another
+took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
 - **Type check:** `tsconfig.json` is deliberately lenient (`strict` and `noImplicitAny` off),
   because the code was written without a type checker. It must stay at zero errors.
 - **Unit tests** (Vitest, in Node): pure logic such as loading and upgrading saved projects,
@@ -53,12 +53,22 @@ after another took 12.3 of the 13.2 minutes (PR 161), and they ran in one job un
   the build itself, except the PWA tests, which turn them on; the update test stages a deploy
   by editing `dist/sw.js` and `dist/index.html` (the preview server reads files on every
   request) and puts them back afterwards.
-  **The Checks split them in three** (item 46): Playwright's `--shard`, with `fullyParallel` in
-  `playwright.config.ts` so the one file can be split (`workers` stays 1, so each part still
-  runs one test at a time, in the file's order). Each part is a third of the tests **by count**,
-  in a row (68, 68 and 67 of 203: 4.2, 3.6 and 4.5 minutes), so a test must never rely on one
-  before it (each starts from a fresh page anyway). If a part grows past about 8 minutes, raise
-  the count (`part: [1, 2, 3]` and `/3` in `checks.yml`).
+  **The Checks split them in four** (item 46 in three; a fourth with item 84): Playwright's
+  `--shard`, with `fullyParallel` in `playwright.config.ts` so the one file can be split (`workers`
+  stays 1, so each part still runs one test at a time, in the file's order). Each part is a quarter
+  of the tests **by count**, in a row, so a test must never rely on one before it (each starts from
+  a fresh page anyway). If a part grows past about 8 minutes, raise the count (`part: [1, 2, 3, 4]`
+  and `/4` in `checks.yml`): at PR 206 the thirds took 7.8, 6.7 and 9.5 minutes, for 315 tests.
+  **A dialog nobody answers is dismissed** by Playwright, but for the browser's question on leaving
+  the page, which is accepted. So a test that saves a project nobody has named answers Save's
+  question first (`takeTheName(page)`, item 84), or nothing is saved.
+  **A page opened again in a test** (`goto`, `reload`) **has its unsaved work back** (item 84's safety
+  copy): the pads and pedals are as they were left, so a click on a lit pad turns it off.
+  **A test alone runs faster than several side by side.** Two of item 84's failed on GitHub, one
+  test at a time, and passed here with three parts at once, which had slowed the page down: one
+  listened for 0.9 s to a pattern whose first note came later, the other found that Undo missed a
+  project's first 0.4 s. Before a push, run what's new or changed with nothing beside it
+  (`npx playwright test -g "…" --repeat-each=8`).
   The counter's script is stubbed out (a stand-in records what's counted). Before the first local run: `npx playwright install chromium`.
   `@playwright/test` stays at 1.63 for now (PR 125 updated the rest within their majors): 1.65
   wants Chromium 159, and Claude's cloud sessions have only 1.63's browser (Chromium 153) and
@@ -114,8 +124,9 @@ after another took 12.3 of the 13.2 minutes (PR 161), and they ran in one job un
     scripts/webkit-check.mjs` in another terminal; under a minute), the Full view and the Simple
     view each open as a first visit, roll a song, play and stop, with no errors in the console; while
     the Full view plays, its backs are turned round too (item 83: all four with their cables, a socket
-    clicked, the lights seen running, then one part's own back). `--shots=<folder>` keeps a screenshot
-    of each. Run it alone: two at once on one computer are too slow for its waits. It has no touch screen, so phone mode isn't
+    clicked, the lights seen running, then one part's own back). Then a pad changed and a reload: the
+    song nobody saved is there again (item 84's safety copy), and in the Full view once more after a Save.
+    `--shots=<folder>` keeps a screenshot of each. Run it alone: two at once on one computer are too slow for its waits. It has no touch screen, so phone mode isn't
     seen. Run it after a change to a template's markup or to what runs as the app starts, and
     for anything an iPhone or iPad does differently. Its output names the error, which a real
     device hides. On a device, Chrome's `chrome://inspect` (Start logging, then open the app in
@@ -169,6 +180,10 @@ CSS: fetched as the Full view shows), **phone mode's pads for Drift** (`DriftPho
 (`LfoMoves.vue`, 3 kB, the Simple view's Mod page): 789.5 kB. **The Full view's backs**
 (`CableBacks.vue` with `cables.ts`, 20 kB and 9 kB of CSS) were a chunk of their own from the start,
 fetched as the Full view shows from 1200 px (docs/cables.md).
+Item 84 reached 798.8 kB (its safety copy, names and questions about 9 kB) and split off **Drums'
+Sound cards** (`DrumSound.vue`, 12 kB and 7 kB of CSS: fetched at start, beside the app, as Drift's
+are): 787 kB. **The albums** (`components/albums/`, 4 kB and 5 kB of CSS, their three covers in it)
+were a chunk of their own from the start, fetched as the File or ☰ menu opens.
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works

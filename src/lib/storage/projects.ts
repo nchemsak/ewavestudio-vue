@@ -1,6 +1,6 @@
 // src/lib/storage/projects.ts
-import { getDb } from './db';
-import { CURRENT_VERSION, validateAndMigrate } from '../schema/projectSchema';
+import { getDb, type Album } from './db';
+import { CURRENT_VERSION, NewerVersionError, newerMessage, validateAndMigrate } from '../schema/projectSchema';
 
 /** An id for a new project */
 export const newProjectId = (): string =>
@@ -8,6 +8,8 @@ export const newProjectId = (): string =>
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
+// Writes a project's record. `fresh`: a new project's first one, which the app writes by itself, so
+// nobody has saved it yet
 export async function saveProject(snapshot: {
     projectId: string;
     // allow either shape:
@@ -15,31 +17,36 @@ export async function saveProject(snapshot: {
     meta?: { name?: string; createdAt?: number | string; updatedAt?: number | string; appVersion?: string; starred?: boolean };
     data: unknown;
     appVersion?: string;
-}) {
-    const db = await getDb();
+}, fresh = false) {
+    const tx = (await getDb()).transaction('projects', 'readwrite');
     const now = Date.now();
 
     // prefer top-level name; fall back to meta.name
     const name = snapshot.name ?? snapshot.meta?.name ?? 'Untitled';
 
-    const existing = await db.get('projects', snapshot.projectId);
+    const existing = await tx.store.get(snapshot.projectId);
+    // Saved since by a later version of the app, in another tab: left alone (item 84)
+    if (existing && existing.version > CURRENT_VERSION) throw new NewerVersionError();
     const createdAt = existing?.meta.createdAt
         ?? (typeof snapshot.meta?.createdAt === 'number' ? snapshot.meta!.createdAt : now);
-    // A save keeps its star (item 78); a backup's file brings one back
-    const starred = snapshot.meta?.starred === true || existing?.meta.starred === true;
 
-    await db.put('projects', {
+    await Promise.all([tx.store.put({
         version: CURRENT_VERSION,
         projectId: snapshot.projectId,
+        // A save keeps what its record says of it, its ☆ (item 78), its album and whatever a later
+        // version adds (item 84; until then a Save dropped all but the ☆)
         meta: {
+            ...existing?.meta,
             name,
-            createdAt,
+            // Someone's save is always later than its project was made: how the lists tell one
+            // called "Untitled" from a new project nobody has saved (isSaved() in saveList.ts)
+            createdAt: fresh ? createdAt : Math.min(createdAt, now - 1),
             updatedAt: now,
             appVersion: snapshot.appVersion ?? snapshot.meta?.appVersion,
-            ...(starred ? { starred: true as const } : {}),
+            ...(snapshot.meta?.starred ? { starred: true as const } : {}),
         },
         data: snapshot.data,
-    });
+    }), tx.done]);
 }
 
 
@@ -57,6 +64,7 @@ export class BrokenProjectError extends Error {
 // record has no name; `after` says what happens next.
 export function brokenProjectMessage(err: BrokenProjectError, unnamed: string, after: string) {
     const name = err.projectName ? `"${err.projectName}"` : unnamed;
+    if ((err as any).cause instanceof NewerVersionError) return `${newerMessage(name)} ${after}`;
     return `${name} couldn't be opened: it is damaged, or this version of the app can't read it. ${after}`;
 }
 
@@ -95,17 +103,21 @@ export async function restoreProject(record: any) {
     await db.put('projects', record);
 }
 
-// The ☆ on a save in the Open lists (item 78, the maintainer's note 6: quick songs pile up). Kept
-// on its record beside its name and dates, never in the project's settings, so a share link or
-// Export file doesn't carry it (Back up does: backup.ts). Its date stays: a star isn't a change.
-export async function setStarred(projectId: string, starred: boolean) {
-    const db = await getDb();
-    const row = await db.get('projects', projectId);
+// What's said of a save in the Open lists: its ☆ (item 78, the maintainer's note 6: quick songs pile
+// up) and its album (item 84, their note 1 after PR 206: albums.ts). Kept on its record beside its
+// name and dates, never in the project's settings, so a share link or Export file doesn't carry
+// them (Back up does: backup.ts). Its date stays: neither is a change to the song.
+async function mark(projectId: string, field: 'starred' | 'album', value: true | Album | null) {
+    const tx = (await getDb()).transaction('projects', 'readwrite');
+    const row = await tx.store.get(projectId);
     if (!row) return false;
-    const { starred: _was, ...meta } = row.meta;
-    await db.put('projects', { ...row, meta: starred ? { ...meta, starred: true } : meta });
+    const meta: Record<string, unknown> = { ...row.meta };
+    if (value) meta[field] = value; else delete meta[field];
+    await Promise.all([tx.store.put({ ...row, meta: meta as typeof row.meta }), tx.done]);
     return true;
 }
+export const setStarred = (projectId: string, starred: boolean) => mark(projectId, 'starred', starred || null);
+export const setAlbum = (projectId: string, album: Album | null) => mark(projectId, 'album', album);
 
 export async function deleteProject(projectId: string) {
     const db = await getDb();
