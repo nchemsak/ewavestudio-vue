@@ -65,9 +65,10 @@
     left: auto;
     right: 8px;
 }
-// (a small tablet held upright: the screens are too narrow for both, and the knobs say the same;
-// Unison's keys are numbers, as the phone's: three with "voices" on each don't fit)
-@media (max-width: 719.98px) {
+// (a small tablet, upright or sideways, where the instruments are beside the page: the screens are too
+// narrow for both, and the knobs say the same; Unison's keys are numbers, as the phone's: three with
+// "voices" on each don't fit)
+@media (max-width: 759.98px), (orientation: landscape) and (max-width: 999.98px) {
     .pv-page .sp-hint,
     .pv-page .uni-unit .sp-key-unit {
         display: none;

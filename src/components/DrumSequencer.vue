@@ -7275,6 +7275,13 @@ useAudioRest(audioCtx, {
 /* The phone's FX page (PR 106): the same pedals, kept tall (236 px; it has the height to
    spare at 568 × 320), with a taller treadle for a thumb, and the lo-fi pedal too (its stomp
    box, TapeEffect's `pedal` layout), whose reels or record turn in a window over its treadle */
+/* (room for the little switch's words: a finger's page is taller there than the board) */
+.fx-pair.pl-fx :deep(.ps-label) {
+	margin-top: 2px;
+	line-height: 10px;
+	min-height: 20px;
+}
+
 .fx-pair.pl-fx :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal)) {
 	height: 236px;
 }

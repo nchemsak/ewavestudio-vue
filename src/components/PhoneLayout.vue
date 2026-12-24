@@ -1289,7 +1289,7 @@ function hzText(hz: number) {
 	background: rgba(0, 0, 0, .55);
 	font: 700 13px/1.15 var(--pt-font);
 	text-align: center;
-	color: var(--hw-led, #5dffb0);
+	color: #5dffb0; /* (the dark themes' LED: Sunrise's green is too dark on this chip) */
 	pointer-events: none;
 }
 
