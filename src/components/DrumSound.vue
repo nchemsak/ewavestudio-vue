@@ -507,14 +507,10 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
 }
 
 .ds-empty {
-    font: 10px/11px var(--pt-font);
-    color: var(--pt-text-dim, #b9a8d8);
-    margin: 0;
-}
-
-.ds-empty {
     grid-column: 1 / -1;
-    line-height: 1.5;
+    margin: 0;
+    font: 10px/13.5px var(--pt-font);
+    color: var(--pt-text-dim, #b9a8d8);
 }
 
 .ds-cap {

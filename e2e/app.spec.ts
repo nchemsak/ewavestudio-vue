@@ -9310,6 +9310,7 @@ test.describe('Phone mode', () => {
 	test('item 85: no word under 10 px on the smallest phone, on any page, for any instrument', async ({ page }) => {
 		await page.setViewportSize({ width: 568, height: 320 });
 		for (const m of ['Synth', 'Bass', 'Drums', 'Drift']) {
+			await page.getByRole('tab', { name: 'Pads' }).click(); // (where the instruments are)
 			await page.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name: m, exact: true }).click();
 			for (const tab of await page.locator('.pl-tab').all()) {
 				if (!(await tab.isVisible()) || await tab.isDisabled()) continue;
@@ -10858,7 +10859,7 @@ test.describe('Phone mode, upright', () => {
 			return document.elementFromPoint(b.width / 2, b.height - 5)?.closest('.phone-hint') !== null;
 		});
 		expect(top).toBe(true);
-		await hint.getByRole('button', { name: 'Use the full view instead' }).click();
+		await hint.getByRole('button', { name: 'Use the Full view instead' }).click();
 		await expect(hint).toHaveCount(0);
 		await expect(page.locator('.ds-grid')).toBeVisible();
 	});
@@ -10914,7 +10915,7 @@ test.describe('Phone mode, upright', () => {
 	// PR 107: the Full view upright: the pads in two rows of 8, caps a finger can hit, and the
 	// shape screens let a finger scroll the page unless it lands on a grip
 	test('the Full view upright: two rows of pads, finger-sized caps, screens that scroll', async ({ page, context }) => {
-		await page.getByRole('dialog', { name: 'Turn your phone' }).getByRole('button', { name: 'Use the full view instead' }).click();
+		await page.getByRole('dialog', { name: 'Turn your phone' }).getByRole('button', { name: 'Use the Full view instead' }).click();
 		await expect(page.locator('.ds-grid')).toBeVisible();
 		const pads = await page.locator('.step-card .padTEST').evaluateAll((els) => els.map((e) => {
 			const r = e.getBoundingClientRect();
@@ -17617,10 +17618,12 @@ test('item 85: in a low window Roll a song\'s list covers the pads under it, the
 		return r.left < b.x + b.width && r.right > b.x && r.top < b.y + b.height && r.bottom > b.y;
 	}).length, box);
 	expect(under, 'pads under the list').toBeGreaterThan(0);
-	// The same picture with the pads there as without them (their numbers were drawn over it)
-	const over = await list.screenshot();
+	// The same picture with the pads there as without them (their numbers were drawn over it). Less
+	// its edge, whose corners are round
+	const clip = { x: box.x + 12, y: box.y + 12, width: box.width - 24, height: Math.min(box.height, 660 - box.y) - 24 };
+	const over = await page.screenshot({ clip });
 	await page.addStyleTag({ content: '.pad-row, .pad-row * { visibility: hidden !important; }' });
-	expect((await list.screenshot()).equals(over)).toBe(true);
+	expect((await page.screenshot({ clip })).equals(over)).toBe(true);
 });
 
 test('item 85: a save in Glitch\'s Warm opens in Daydream with nothing to save; one in Beach keeps its name and its dice until another style is picked', async ({ page }) => {

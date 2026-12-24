@@ -216,7 +216,7 @@ function keyClick(e: MouseEvent, kind: Mark, bar: number) {
     font-size: 10px;
     font-weight: 400;
     letter-spacing: .04em;
-    margin-top: 3px;
+    margin-top: 2px;
     opacity: .75;
 }
 

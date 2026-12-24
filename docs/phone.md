@@ -185,7 +185,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   the top: the app's icon, its name and "Make a song in your browser"; **Play**, the one look of every
   view, big; a small phone, its pads lit, turning (still, lying sideways, with
   `prefers-reduced-motion`); "Turn your phone sideways", why, and what to do when the screen doesn't turn
-  (the rotation lock); "Use the full view instead". Until item 85: "Turn your phone", a line, and nothing
+  (the rotation lock); "Use the Full view instead". Until item 85: "Turn your phone", a line, and nothing
   to hear.
   - **Play plays the app hidden behind it**, a first visit's starter beat, or a share link's song by its
     name ("Play “Moonlight”"), and it plays on as the phone is turned. `App.vue` reaches it through what

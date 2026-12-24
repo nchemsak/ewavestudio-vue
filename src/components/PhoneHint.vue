@@ -21,7 +21,7 @@
             </div>
             <h2>Turn your phone sideways</h2>
             <p class="ph-why">The pads need the room. If the screen doesn’t turn, switch off your phone’s rotation lock.</p>
-            <button type="button" class="ph-link" @click="emit('full')">Use the full view instead</button>
+            <button type="button" class="ph-link" @click="emit('full')">Use the Full view instead</button>
         </div>
     </div>
 </template>

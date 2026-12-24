@@ -412,7 +412,7 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     "steady: switching instruments moves nothing" compares every machine at 1600, 1280, 1024 and 820 px,
     the first rows and the pedals.
 - **The Full view on a phone held upright** (PR 107; `pointer: coarse` under 720 px, Full view in
-  phone mode's ☰ or "Use the full view instead"): the pads are two rows of 8 (under 640 px for any
+  phone mode's ☰ or "Use the Full view instead"): the pads are two rows of 8 (under 640 px for any
   pointer: `repeat(8, …)` and 5 px apart in `_drumSequencer.scss`, the `.pad-row`'s 12 px right padding
   dropped, so the rows are centred; they wrapped into 6, 6 and 4 before), and on a touch screen the caps
   are at least 32 px tall (the block at the end of `_hardware.scss`, scoped to `.ds-grid`, so phone
