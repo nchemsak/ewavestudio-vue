@@ -957,7 +957,7 @@ describe('songs that keep changing (item 82)', () => {
 		expect(shorter / n).toBeCloseTo(1 / 6, 1);
 		expect(short / shorter).toBeGreaterThan(29);
 		expect(short / shorter).toBeLessThan(34);
-	});
+	}, 20_000); // 6,000 songs: 3 s here, over Vitest's 5 on a busy computer
 	it('leaves a Repetitive song (Club\'s) and a roll of 0 as they are', () => {
 		for (let seed = 1; seed <= 200; seed++) {
 			expect(rollSong('naturalMinor', seededRandom(seed), { forms: ['repeat'], changing: true })).toEqual(rollSong('naturalMinor', seededRandom(seed), { forms: ['repeat'] }));

@@ -1,5 +1,5 @@
 // src/lib/export/unzip.ts
-// The files in a .zip (item 81: File → Import file opens a whole backup). It reads what zipFiles()
+// The files in a .zip (item 81: File → Open a file opens a whole backup). It reads what zipFiles()
 // writes and what other tools make of the same files: a zip packed again by Finder or Windows has
 // its files deflated, in folders. `data` is null for a file that can't be read (damaged, locked
 // with a password, packed some other way). Throws if it isn't a .zip.

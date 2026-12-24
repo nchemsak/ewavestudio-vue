@@ -36,7 +36,7 @@ export const BROKEN_SHARE_MESSAGE =
 // storage, or a newer version of the app has changed it
 const unreadMessage = (err: unknown) => err instanceof NewerVersionError ? newerMessage('Your list of saves') :
 	'Your saved projects can’t be read just now. Close the app and open it again, or restart the browser. ' +
-	'Until then, Export file in the menu keeps what you make.';
+	'Until then, Save to a file in the menu keeps what you make.';
 
 // How long the settings must be still before a change is copied into the store
 export const SYNC_MS = 100;

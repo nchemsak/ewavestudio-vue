@@ -28,7 +28,7 @@
                         :style="padStyle(index)" role="button" :aria-pressed="active ? 'true' : 'false'"
                         :aria-label="padLabel(index, active)" :tabindex="index === focusIndex ? 0 : -1"
                         :ref="(el) => { padEls[index] = el as HTMLElement }" @keydown="onPadKeydown($event, index)"
-                        @focus="focusIndex = index" :title="active ? `Drag up or down: ${Math.round((velocities[index] ?? 1) * 100)}%` : undefined">
+                        @focus="focusIndex = index" :title="active ? `Loudness ${Math.round((velocities[index] ?? 1) * 100)}%: drag up or down` : undefined">
                         <div v-if="noiseOn(index)" class="noise-overlay" :class="[`mode-${noiseMode}`]"
                             :style="noiseStyle(index)" aria-hidden="true">
                             <div v-if="noiseMode === 'static'" class="grain" />
@@ -893,6 +893,10 @@ const nearestNote = props.nearestNote;
     filter: contrast(115%);
 }
 
+
+@media (prefers-reduced-motion: reduce) {
+    .padTEST .noise-overlay * { animation: none !important; }
+}
 
 /* While a pad's velocity is dragged: how loud */
 .vel-readout {

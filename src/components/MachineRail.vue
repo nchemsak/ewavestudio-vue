@@ -44,7 +44,7 @@
             <div v-for="m in rows" :key="m.id" class="mr-row" :data-machine="m.id" :class="{ 'is-chosen': m.id === chosen, 'is-soloed-out': m.soloedOut }" role="listitem"
                 @click="onRowClick(m.id, $event)">
                 <button type="button" class="mr-led" :class="{ lit: !m.muted }" role="switch" :aria-checked="!m.muted"
-                    :aria-label="`${m.name} on`" :title="m.muted ? `Unmute ${m.name}` : `Mute ${m.name}`"
+                    :aria-label="`${m.name} on`" :title="`Turn ${m.name} ${m.muted ? 'on' : 'off'}`"
                     @click="emit('toggle-mute', m.id)"></button>
                 <button type="button" class="mr-name" :aria-pressed="m.id === chosen ? 'true' : 'false'"
                     :aria-label="`Show ${m.name}`" :title="`Show ${m.name}`"
@@ -193,7 +193,6 @@
         </div>
         </div>
         <p v-if="queuedSlot != null" class="visually-hidden" role="status">Pattern {{ slots[queuedSlot]?.name }} at the next bar</p>
-        <p class="visually-hidden" role="status">{{ songNote ? songStatus : '' }}</p>
     </aside>
 </template>
 
@@ -252,7 +251,6 @@ const props = defineProps<{
     chopOn?: boolean;           // Chop is on (its row under the machines), else the marks are dim
     chainCrash?: boolean[];     // the crash's marks on the cells (item 79): the Sizzle on a cell's beat 1
     songNote?: string;          // what the Song dice made, for a few seconds ("Song: Blues")
-    songStatus?: string;        // the same with its chords and chain, for screen readers
     slotPlace?: string;         // the slot showing's place in the song, which the pattern die rolls (item 69): "breakdown"
     song?: boolean;             // the Full view's Song part, the page's width (item 83)
 }>();

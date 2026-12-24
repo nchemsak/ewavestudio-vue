@@ -383,7 +383,7 @@
 				@chain-cell="setChainCell" @chain-repeat="setChainRepeat" @toggle-chain="toggleChain"
 				:chainChop="chainChop" :chopOn="chop.enabled" @chain-chop="setChainChop"
 				:chainCrash="chainCrash" @chain-crash="setChainCrash"
-				:songNote="songNote" :songStatus="songStatus" @song="rollSongDice"
+				:songNote="songNote" @song="rollSongDice"
 				:slotPlace="slotPlaceNow" @roll-slot="rollSlotDie"
 				:ownMarks="ownMarks" :ownMix="ownMixNow">
 				<!-- Chop (the plan's item 65): a row of its own under the machines -->
@@ -398,7 +398,6 @@
 			</MachineRail>
 			</Teleport>
 
-			<p class="visually-hidden" role="status">{{ takeStatus }}</p>
 
 			<!-- Transport: Volume, Tempo, Swing, then Sounds and Patterns side by side, then Play (under 1200 px) -->
 			<section class="pt-card transport-card ds-transport">
@@ -476,7 +475,7 @@
 						<!-- (from 1200 px the instruments' keys beside the pads have the LED and the picture) -->
 						<button v-if="!wideFull" type="button" class="mute-dot" :class="{ muted: machineMuted }"
 							@click="onRailMute(machine)" role="switch" :aria-checked="machineMuted ? 'false' : 'true'" :aria-label="`${machineName} on`"
-							:title="machineMuted ? 'Muted' : 'Playing'"></button>
+							:title="`Turn ${machineName} ${machineMuted ? 'on' : 'off'}`"></button>
 						<!-- The instrument shown, a place of its own (item 71, way B of three mockups): named
 							 big in its colour (--mc, _themes.scss) with its picture, as in the Simple view. Its
 							 room is fixed, so the presets never move from one instrument to the next -->
@@ -516,10 +515,11 @@
 						</div>
 					</div>
 
-					<!-- Reset Pads (PR 127: the ⋯ menu went): the machine shown's pads, one undo step -->
-					<button type="button" class="steps-reset hw-cap hw-cap-sm pt-danger" :title="`Reset ${machineName}'s pads`"
-						:aria-label="`Reset ${machineName}'s pads`"
-						@click="driftChosen ? resetDriftPads() : drumsChosen ? resetDrumPads() : bassChosen ? resetBassPads() : resetSynthPadsToDefaults()">Reset</button>
+					<!-- Clear pads (PR 127: the ⋯ menu went; "Reset" until item 86, which sounded like the whole
+					     app): the machine shown's pads, one undo step -->
+					<button type="button" class="steps-reset hw-cap hw-cap-sm pt-danger" :title="`Clear ${machineName}'s pads`"
+						:aria-label="`Clear pads (${machineName})`"
+						@click="driftChosen ? resetDriftPads() : drumsChosen ? resetDrumPads() : bassChosen ? resetBassPads() : resetSynthPadsToDefaults()">Clear pads</button>
 				</div>
 
 				<!-- While the Repeats brush is picked: a dashed frame round the pads, and a tag on
@@ -592,7 +592,8 @@
 			<div id="song-place"></div>
 
 			<!-- Sound: three rows, each filled edge to edge (side by side from 1200 px) -->
-			<section id="sound-panel" class="ds-section ds-sound" :inert="turned !== 'off' || undefined" aria-labelledby="sound-title" :data-bass="bassChosen ? '' : undefined" :data-drums="drumsChosen ? '' : undefined" :data-drift="driftChosen ? '' : undefined">
+			<section id="sound-panel" class="ds-section ds-sound" :inert="turned !== 'off' || undefined"
+				:aria-labelledby="activeTab === 'fx' ? undefined : 'sound-title'" :aria-label="activeTab === 'fx' ? 'Pedals' : undefined" :data-bass="bassChosen ? '' : undefined" :data-drums="drumsChosen ? '' : undefined" :data-drift="driftChosen ? '' : undefined">
 				<div class="ds-sound-head">
 					<!-- Whose sound: the instrument in its colour with its picture, as over the pads (item 71) -->
 					<h2 id="sound-title" class="ds-section-title ds-shead"><MachinePicture :machine="machine" class="ds-head-pic" /><b>{{ machineName }}</b> Sound</h2>
@@ -932,6 +933,7 @@ import { useMidiLearn } from '../composables/useMidiLearn';
 // Saving Imports
 import { storageKey } from "../lib/storage/namespace";
 import { count, countReturn } from '../lib/analytics';
+import { say } from '../lib/say';
 import ProjectControls from './ProjectControls.vue';
 import MachinePicture from './MachinePicture.vue';
 import {
@@ -996,7 +998,7 @@ import { clampEvery, copyDrumRow, CRASH_SOUND, drumStepRepeats, fitEvery, hitPea
 import type { DrumBrush } from './DrumPads.vue';
 import LevelMeter from './LevelMeter.vue';
 import ShareNotice from './ShareNotice.vue';
-import { DEFAULT_EXPORT_OPTIONS, type ExportOptions } from '../audio/export/exportOptions';
+import { DEFAULT_EXPORT_OPTIONS, endingFor, type ExportOptions } from '../audio/export/exportOptions';
 import { hitSeconds, formatLength, formatPeak, type HitPicture } from './hitView';
 import { peakOf } from '../lib/export/audio';
 import { drumNote, midiNoteOf, midiToHz, notesInRange } from '../lib/export/midiNotes';
@@ -3224,7 +3226,8 @@ const take = useTakeRecorder({
 	},
 });
 // For screen readers: what the take is doing
-const takeStatus = computed(() => takeSaved.value || ({ off: '', armed: 'Recording armed', recording: 'Recording', finishing: 'Finishing the take' } as const)[take.state.value]);
+watch(() => takeSaved.value || ({ off: '', armed: 'Recording armed', recording: 'Recording', finishing: 'Finishing the take' } as const)[take.state.value],
+	(words) => { if (words) say(words); });
 
 // RECORD A TAKE END
 
@@ -3251,7 +3254,7 @@ const oneShotNotes = computed(() => notesInRange(MIN_PAD_HZ, MAX_PAD_HZ).map((n)
 	return { hz, label: `${nearestNote(hz)} (${Math.round(hz)} Hz)` };
 }));
 
-// Which effects stems would have sound in them
+// Which pedal stems would have sound in them
 // After how many bars the LFO's cycle starts again on a bar line, for the Export dialog's loop
 // lengths; 0 while it moves nothing, or with RETRIG (each note starts its own, so any loop fits)
 const exportLfoBars = computed(() => (lfoEnabled.value && lfoDepth.value > 0 && !lfoRetrigger.value)
@@ -3327,7 +3330,9 @@ const exportChain = computed(() => {
 
 function openExportDialog() {
 	// The chain when it plays in the app (Chain on), else the pattern showing
-	exportOptions.play = chainOn.value && exportChain.value ? 'chain' : 'pattern';
+	const play = chainOn.value && exportChain.value ? 'chain' : 'pattern';
+	if (play !== exportOptions.play) exportOptions.ending = endingFor(play);
+	exportOptions.play = play;
 	// The one-shot starts on the key's root in the pads' octave (A3 unless the key or octave
 	// changed), as an exact note of the list
 	exportOptions.oneShotHz = midiToHz(midiNoteOf(currentDefaultHz.value));
@@ -3443,8 +3448,8 @@ const history = useUndoHistory({
 });
 const { canUndo, canRedo } = history;
 // A change still waiting for the bar is thrown away: undo goes back from what's playing
-function undo() { cancelQueued(); history.undo(); }
-function redo() { cancelQueued(); history.redo(); }
+function undo() { cancelQueued(); if (canUndo.value) say('Undone'); history.undo(); }
+function redo() { cancelQueued(); if (canRedo.value) say('Redone'); history.redo(); }
 // Opening or importing a project: nothing from the last one waits for its bar
 watch(() => project.projectId, () => { if (!project.isContinued) cancelQueued(); }); // Save as… keeps it
 
@@ -3952,7 +3957,6 @@ function toggleChain() {
 // and each pattern its own Pulse (item 40: a breakdown none, a build a 1/16 gate, a drop Duck).
 // One undo step; the caption names what it made for a few seconds.
 const songNote = ref('');   // the caption: "Song: Four chords" (in a style, the flavour's name: "Hypnotic: Four chords")
-const songStatus = ref(''); // for screen readers: its chords and chain
 let songNoteTimer: ReturnType<typeof setTimeout> | null = null;
 function rollSongDice(track = true, changing = false) {
 	inStyle(() => {
@@ -4040,7 +4044,7 @@ function rollSongDice(track = true, changing = false) {
 		// In a style, the caption names the flavour the song is in ("Hypnotic: Four chords")
 		const flavor = songStyle.value === ANY_STYLE ? null : loadedRecipes()?.flavorById(styleFlavor.value);
 		songNote.value = `${flavor ? flavor.name : 'Song'}: ${names.form}`;
-		songStatus.value = `Song: ${flavor ? `${flavor.name}, ` : ''}${names.form}, ${names.chords.join(' ')}; ${names.bars} bars: ${names.chain}`;
+		say(`Song: ${flavor ? `${flavor.name}, ` : ''}${names.form}, ${names.chords.join(' ')}; ${names.bars} bars: ${names.chain}`);
 		if (songNoteTimer) clearTimeout(songNoteTimer);
 		songNoteTimer = setTimeout(() => { songNote.value = ''; }, 4000);
 		if (track) count('dice/song');
@@ -4138,7 +4142,7 @@ function rollSlotDie() {
 			}
 		}
 		songNote.value = `${SLOT_NAMES[s]} again · ${place}`;
-		songStatus.value = `Pattern ${SLOT_NAMES[s]} rolled again (${place})`;
+		say(`Pattern ${SLOT_NAMES[s]} rolled again (${place})`);
 		if (songNoteTimer) clearTimeout(songNoteTimer);
 		songNoteTimer = setTimeout(() => { songNote.value = ''; }, 4000);
 		count('dice/pattern');
@@ -4186,8 +4190,8 @@ function presetsOf(kind: 'sound' | 'pattern', m: string, presets: readonly Prese
 	choose: (id: string) => unknown, roll: () => unknown) {
 	return {
 		presets, active,
-		choose: (id: string) => { delete rolledKeys[`${kind}:${m}`]; choose(id); },
-		roll: () => { roll(); noteRolled(`${kind}:${m}`); },
+		choose: (id: string) => { delete rolledKeys[`${kind}:${m}`]; choose(id); say(`${machineName.value} ${kind}: ${presets.find((p) => p.id === id)?.label ?? id}`); },
+		roll: () => { roll(); noteRolled(`${kind}:${m}`); say(`${machineName.value} ${kind} rolled`); },
 	};
 }
 const soundPresets = computed(() => driftChosen.value

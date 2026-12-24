@@ -34,9 +34,9 @@
                     <button class="pc-pm-tile" data-tile="audio" :disabled="!store.loaded || props.exporting" aria-label="Export audio…" @click="exportAudioFromMenu">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2" /></svg>{{ props.exporting ? 'Exporting…' : 'Export audio' }}</button>
                     <button class="pc-pm-tile" data-tile="export" :disabled="!store.loaded" @click="exportJson">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5" /><path d="M4 16v4h16v-4" /></svg>Export file</button>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5" /><path d="M4 16v4h16v-4" /></svg>Save to a file</button>
                     <button class="pc-pm-tile" data-tile="import" @click="triggerImport">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5" /><path d="M4 16v4h16v-4" /></svg>Import file</button>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5" /><path d="M4 16v4h16v-4" /></svg>Open a file</button>
                     <!-- The whole synth: the Full view (item 51; phone mode's was "Desktop view" until
                          item 85: it's the one the Simple view goes to) -->
                     <button class="pc-pm-tile" data-tile="full"
@@ -46,8 +46,8 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" /><path d="M4 4v4.5h4.5" /></svg>Reset…</button>
                 </div>
                 <div v-else class="pc-pm-reset">
-                    <p>Start over? Every pad off, at full velocity, on A, one hit each.</p>
-                    <button class="pc-pm-tile pc-pm-danger" @click="resetAsk = false; emit('reset', false)">Reset pads</button>
+                    <p>Start again with empty pads? Undo brings them back.</p>
+                    <button class="pc-pm-tile pc-pm-danger" @click="resetAsk = false; emit('reset', false)">Clear pads</button>
                     <button class="pc-pm-tile pc-pm-danger" @click="resetAsk = false; emit('reset', true)">Pads and sound</button>
                     <button class="pc-pm-tile" @click="resetAsk = false">Cancel</button>
                 </div>
@@ -174,8 +174,8 @@
                                             </span>
                                         </button>
 
-                                        <button class="pc-del" title="Delete"
-                                            @click.stop="deleteOne(p.projectId, p.meta?.name)" aria-label="Delete project">
+                                        <button class="pc-del" title="Delete" :aria-label="`Delete ${p.meta?.name || 'Untitled'}`"
+                                            @click.stop="deleteOne(p.projectId, p.meta?.name)">
                                             🗑
                                         </button>
                                     </template>
@@ -190,7 +190,7 @@
                             </div>
 
                             <!-- Where they live, and a copy of them (item 81) -->
-                            <div v-if="projects.length" class="pc-keep" title="Clearing this browser's data deletes them, and another browser has its own. Import file brings a backup back.">
+                            <div v-if="projects.length" class="pc-keep" title="Clearing this browser's data deletes them, and another browser has its own. Open a file brings a backup back.">
                                 <span>{{ KEPT_HERE }}</span>
                                 <button type="button" class="pc-find-starred" aria-label="Back up all projects" @click.stop="backupAll">Back up</button>
                             </div>
@@ -204,19 +204,22 @@
                         Save as…
                     </button>
 
-                    <button class="pc-menu-row" role="menuitem" @click="exportJson" :disabled="!store.loaded">
-                        Export file
+                    <!-- (Export file and Import file until item 86: "Export" twice in one menu, and this one
+                         is no use to other music software) -->
+                    <button class="pc-menu-row" role="menuitem" @click="exportJson" :disabled="!store.loaded"
+                        title="This project as a .json file, to keep or to open somewhere else">
+                        Save to a file
                     </button>
 
                     <!-- One project's .json file opens; a backup's .zip, or several files, go into the list -->
                     <button class="pc-menu-row" role="menuitem" @click="triggerImport"
                         title="A project's .json file, or a whole backup (.zip): the saves you have stay as they are">
-                        Import file
+                        Open a file…
                     </button>
 
                     <!-- Every saved project, each as its own .json file, in one .zip -->
                     <button class="pc-menu-row" role="menuitem" @click="backupAll"
-                        title="Every saved project as a file, in one .zip, which Import file brings back">
+                        title="Every saved project as a file, in one .zip, which Open a file brings back">
                         Back up all projects
                     </button>
 
@@ -230,7 +233,7 @@
                     <button class="pc-menu-row" role="menuitem" @click="exportAudioFromMenu"
                         :disabled="!store.loaded || props.exporting" :aria-busy="props.exporting ? 'true' : 'false'">
                         <span v-if="props.exporting">Exporting…</span>
-                        <span v-else>Export audio…</span>
+                        <span v-else>Export audio or MIDI…</span>
                     </button>
 
                     <!-- On a phone where someone chose the full layout: back to phone mode -->
@@ -296,7 +299,7 @@
                     <span v-else-if="dirty">Save</span>
                     <span v-else>Saved</span>
                 </button>
-                <span class="pc-status" aria-live="polite" aria-atomic="true">
+                <span class="pc-status" aria-hidden="true">
                     <span class="pc-dot" :class="dotClass"></span>
                 </span>
             </div>
@@ -312,6 +315,7 @@
 <script setup lang="ts">
 import { ref, shallowRef, onMounted, onUnmounted, watch, computed, nextTick, defineAsyncComponent } from 'vue';
 import { count } from '../lib/analytics';
+import { say } from '../lib/say';
 import { useProjectStore } from '../stores/projectStore';
 import {
     listProjects as repoList,
@@ -589,6 +593,7 @@ async function openProject(id: string, name?: string) {
         return;
     }
     isNewUnsaved.value = false;
+    say(`Opened “${label}”`);
     done();
     nextTick(() => {
         lastSavedHash.value = hashOf(store.data);
@@ -661,7 +666,7 @@ onUnmounted(() => { if (deletedTimer) clearTimeout(deletedTimer); });
 
 // BACKUP START
 // File → Back up all projects: every saved (named) project as its own .json file, the same as
-// File → Export file makes, in one .zip; File → Import file brings it back, whole (item 81) or one
+// File → Save to a file makes, in one .zip; File → Open a file brings it back, whole (item 81) or one
 // file of it. src/lib/storage/backup.ts, a chunk of its own, fetched as a menu opens
 const loadBackup = () => import('../lib/storage/backup');
 // The .zip, downloaded; false with no save to put in it
@@ -864,6 +869,7 @@ async function saveNow() {
         lastSavedHash.value = hash;
         lastSavedName.value = name;
         isNewUnsaved.value = false;
+        say(`Saved “${name}”`);
         pwa.keepProjects(); // ask the browser to keep saved projects when the disk runs low
         if (showOpen.value || showFile.value || props.menuOpen) await refreshList();
         maybeRemind();
@@ -911,6 +917,7 @@ async function saveAs() {
         lastSavedHash.value = hash;
         lastSavedName.value = name;
         isNewUnsaved.value = false;
+        say(`Saved “${name}”`);
         pwa.keepProjects();
         if (props.menuOpen) await refreshList();
         count('project/save_as');
@@ -997,7 +1004,7 @@ async function shareLink() {
 // SHARE LINK END
 
 // IMPORT START
-// File → Import file: one project's .json file opens, as a new save. A backup's .zip, or several
+// File → Open a file: one project's .json file opens, as a new save. A backup's .zip, or several
 // files at once (Safari unpacks a downloaded .zip by itself), go into the list instead (item 81):
 // a save already there stays as it is, stars and albums come back, the open project stays open, and
 // the list says what came of it.
@@ -1485,7 +1492,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     }
 }
 
-/* What Import file added, over the list */
+/* What Open a file added, over the list */
 .pc-restored {
     margin: 0;
     padding: 8px 10px;
@@ -1666,7 +1673,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
 }
 
 .pc-file-menu {
-    inline-size: 220px;
+    inline-size: 240px;
 }
 
 .pc-menu-row {

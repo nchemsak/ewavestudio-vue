@@ -105,7 +105,7 @@ export async function restoreProject(record: any) {
 
 // What's said of a save in the Open lists: its ☆ (item 78, the maintainer's note 6: quick songs pile
 // up) and its album (item 84, their note 1 after PR 206: albums.ts). Kept on its record beside its
-// name and dates, never in the project's settings, so a share link or Export file doesn't carry
+// name and dates, never in the project's settings, so a share link or Save to a file doesn't carry
 // them (Back up does: backup.ts). Its date stays: neither is a change to the song.
 async function mark(projectId: string, field: 'starred' | 'album', value: true | Album | null) {
     const tx = (await getDb()).transaction('projects', 'readwrite');

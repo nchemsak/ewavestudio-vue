@@ -1,6 +1,7 @@
 <template>
 	<!-- Hidden behind the "Turn your phone" screen, so nothing of it shows or scrolls there -->
-	<div v-show="!phoneHint" class="container app-frame">
+	<main v-show="!phoneHint" class="container app-frame">
+		<h1 class="visually-hidden">Ephemeral Wave Studio</h1>
 		<!-- Theme and MIDI are in the top bar's gear (SettingsMenu.vue) since PR 92; the row above
 			 the frame and the "Return to Ephemeral Wave" link under it went (the logo is that link) -->
 		<div class="row">
@@ -8,7 +9,7 @@
 				<DrumSequencer ref="synth" />
 			</div>
 		</div>
-	</div>
+	</main>
 	<PwaNotice />
 	<!-- On a phone showing the Full view: always a way back to the phone view -->
 	<button v-if="phoneOnPhone && phoneFull" type="button" class="phone-back" @click="setPhoneFull(false)">
@@ -19,6 +20,8 @@
 		 the app hidden behind it -->
 	<PhoneHint v-if="phoneHint" :playing="!!synth?.isPlaying" :can-play="synth?.nothingToPlay === false" @play="synth.play()"
 		@full="setPhoneFull(true)" />
+	<!-- What just happened, for a screen reader (src/lib/say.ts) -->
+	<p class="visually-hidden" role="status" data-said>{{ said }}</p>
 </template>
 
 <script setup>
@@ -29,6 +32,7 @@ import { useTheme } from './composables/useTheme';
 import { usePwa } from './composables/usePwa';
 import { usePhoneMode } from './composables/usePhoneMode';
 import { usePlayView } from './composables/usePlayView';
+import { said } from './lib/say';
 import { ref, watchEffect } from 'vue';
 useTheme();
 // Installing the app and using it offline: registers the service worker (builds only)

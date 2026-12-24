@@ -2633,6 +2633,12 @@ function hzText(hz: number) {
 @media (min-height: 940px) and (orientation: landscape) {
 	.pv { --knob: 100px; }
 }
+/* A short window (item 86: 200 % zoom leaves about 960 × 470): the layout stays as tall as in 560 px,
+   the lowest it's made for, and scrolls */
+@media (max-height: 559.98px) {
+	.pv { overflow-y: auto; grid-template-rows: auto minmax(412px, 1fr) auto; }
+	.pv-songs :deep(.sp-list) { max-height: calc(100vh - 100px); overflow-y: auto; }
+}
 
 .pv .pl-top { grid-area: top; height: auto; min-height: var(--touch); gap: var(--sp-2); }
 .pv .pl-pages { grid-area: pages; }

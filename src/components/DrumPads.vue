@@ -22,7 +22,7 @@
             role="group" :aria-label="`${names[k]} steps`">
             <div class="dp-head">
                 <button type="button" class="dp-led" :class="{ lit: !slots[k].muted }" role="switch" :aria-checked="!slots[k].muted ? 'true' : 'false'"
-                    :aria-label="`${names[k]} on`" :title="slots[k].muted ? `${names[k]} is muted: click to hear it` : `Mute ${names[k]}`"
+                    :aria-label="`${names[k]} on`" :title="`Turn ${names[k]} ${slots[k].muted ? 'on' : 'off'}`"
                     @click="emit('toggle-mute', k)"></button>
                 <button type="button" class="dp-name" :aria-pressed="k === picked ? 'true' : 'false'" :aria-label="`Pick ${names[k]}`"
                     :title="k === picked ? `${names[k]}: Step Fills and Humanize work on this row` : `Pick ${names[k]} for Step Fills and Humanize`"

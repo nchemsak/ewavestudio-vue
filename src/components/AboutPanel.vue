@@ -67,8 +67,8 @@ import { count } from '../lib/analytics';
 import { FEEDBACK_EMAIL, SUPPORT_URL, VERSION } from '../lib/about';
 import { useLayer } from '../composables/useLayer';
 
-// `compact`: the whole screen (the Play view, phone mode); `phone`: phone mode, which has no Roll
-// a song key and no keyboard (no Keys page)
+// `compact`: the whole screen (the Play view, phone mode); `phone`: phone mode, which has no
+// keyboard (no Keys page)
 const props = defineProps<{ open: boolean; compact?: boolean; phone?: boolean }>();
 const emit = defineEmits<{ close: [] }>();
 
@@ -82,10 +82,8 @@ const pages = computed(() => [
 const page = ref<PageId>('about');
 
 const steps = computed(() => [
-    { title: 'Press Play', text: props.phone ? 'The starter beat plays. Press it again to stop.' : 'or the Space bar. The starter beat plays.' },
-    props.phone
-        ? { title: 'Roll the dice', text: 'The die beside a sound or a pattern picks one at random. Undo, in the ☰ menu, takes it back.' }
-        : { title: 'Roll a song', text: `The big die gives every instrument a sound and a pattern, and strings them into a song. Undo${props.compact ? '' : ` (${MOD}+Z)`} takes it back.` },
+    { title: 'Press Play', text: props.compact ? 'The starter beat plays. Press it again to stop.' : 'or the Space bar. The starter beat plays.' },
+    { title: 'Roll a song', text: `The big die makes a whole song, every instrument in it. Undo${props.compact ? '' : ` (${MOD}+Z)`} takes it back.` },
     { title: 'Tap a pad', text: 'Pads turn steps on and off. Pick another instrument, and turn its knobs while it plays.' },
 ]);
 
@@ -96,6 +94,8 @@ const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator
 // the pads' arrow keys still work, left out as more than a newcomer needs)
 const keys = [
     { keys: ['Space'], what: 'Play and stop' },
+    { keys: ['Enter'], what: 'Presses the key with the ring round it' },
+    { keys: ['Arrows'], what: 'Along the pads, or turn a knob' },
     { keys: [MOD, 'Z'], what: 'Undo' },
     { keys: MOD === '⌘' ? [MOD, 'Shift', 'Z'] : [MOD, 'Y'], what: 'Redo' },
     { keys: [MOD, 'S'], what: 'Save' },
@@ -105,7 +105,7 @@ const keys = [
 const PRIVACY = [
     'Your projects, settings and recordings stay in this browser, and so does the safety copy of a song you haven’t saved yet.',
     // (Safari's rule: docs/projects.md, "Saved in this browser only")
-    'Clearing the browser’s data deletes them, and another browser has its own. Safari, and every browser on an iPhone or iPad, also deletes them after seven days of use without a visit here, unless you opened the app from the Home Screen, where it keeps its own. Back up all projects makes a copy, and Import file brings it back, here or in any other browser.',
+    'Clearing the browser’s data deletes them, and another browser has its own. Safari, and every browser on an iPhone or iPad, also deletes them after seven days of use without a visit here, unless you opened the app from the Home Screen, where it keeps its own. Back up all projects makes a copy, and Open a file brings it back, here or in any other browser.',
     'A share link carries the project in the link itself, after the #, which a browser never sends to a server.',
     'A cookieless counter, GoatCounter, counts visits and which features get used, such as “pressed Play” or “exported stems”: the page, the site you came from, the browser, the screen size and the country. It stores no IP address and never sees what you make.',
     'To count a return visit, this browser keeps the day of your last visit and sends only “back within a week” or “within a month”.',

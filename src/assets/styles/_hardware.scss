@@ -241,12 +241,36 @@ button:where(.hw-cap) {
     }
 }
 
+/* ── High contrast ── (Windows' contrast themes; item 86) The browser drops every fill and shadow,
+   which is where the pads, steps and lamps have their edges and their light. So each key gets a line
+   round it, and what's on, chosen or lit is filled with the system's own colour for that. The state
+   is read from the same attributes a screen reader reads. (Without forced-color-adjust the browser
+   puts a white plate behind white words.) The keyboard's ring stays the thicker one, outside the
+   key. */
 @media (forced-colors: active) {
     .hw-cap {
         background: ButtonFace;
         color: ButtonText;
         border: 1px solid ButtonText;
         box-shadow: none;
+    }
+
+    button:not(:focus-visible),
+    [role='button']:not(:focus-visible) {
+        outline: 1px solid ButtonText !important;
+        outline-offset: -1px !important;
+    }
+
+    [aria-pressed='true'],
+    [aria-checked='true'],
+    [aria-selected='true'] {
+        forced-color-adjust: none;
+        background: Highlight !important;
+
+        &,
+        *:not(button) {
+            color: HighlightText !important;
+        }
     }
 }
 

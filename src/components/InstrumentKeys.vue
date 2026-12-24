@@ -13,7 +13,7 @@
                 <MachinePicture :machine="m.id" class="ik-pic" /><b>{{ m.name }}</b>
             </button>
             <button type="button" class="ik-led" role="switch" :aria-checked="!m.muted" :aria-label="`${m.name} on`"
-                :title="m.muted ? `Unmute ${m.name}` : `Mute ${m.name}`" @click="emit('toggle-mute', m.id)"></button>
+                :title="`Turn ${m.name} ${m.muted ? 'on' : 'off'}`" @click="emit('toggle-mute', m.id)"></button>
             <LevelMeter class="ik-meter" :read="() => meter(m.id)" :active="active" :label="`${m.name} level meter`" />
         </div>
     </div>

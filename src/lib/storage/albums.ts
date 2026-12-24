@@ -2,9 +2,9 @@
 // Three albums for the saves (item 84, the maintainer's note 1 after PR 206: "assign songs to 3
 // different project albums that can be named. This will also help with save file management"). A save
 // is in one of them or in none: a number on its record beside its ☆ (setAlbum() in projects.ts), so
-// it's the save that is in an album, not the song: a share link or Export file says nothing of it.
+// it's the save that is in an album, not the song: a share link or Save to a file says nothing of it.
 // The names are this browser's, in one small setting. Back up writes both into each save's file, and
-// Import file finds the album by its name (albumFor()), as this browser may have others.
+// Open a file finds the album by its name (albumFor()), as this browser may have others.
 // An order, playing one through and exporting one as a set wait for v3 (docs/plan.md).
 // The keys, covers and names on the screen: components/albums/, a chunk of its own.
 

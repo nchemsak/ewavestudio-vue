@@ -1243,7 +1243,7 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
         position: sticky; top: 0; z-index: 1; padding-bottom: var(--sp-1); background: var(--c-well);
     }
     .pc-album { --al-cover: 28px; --al-pick: 38px; --al-r: var(--r-1); --al-fs: var(--fs-2); width: 36px; }
-    // Item 81: where the saves live, and Back up; the reminder; what Import file added
+    // Item 81: where the saves live, and Back up; the reminder; what Open a file added
     .pc-pm-keep { gap: var(--sp-2); font-size: var(--fs-2); }
     .pc-pm-keep button { height: var(--touch); padding: 0 var(--sp-3); border: 0; border-radius: var(--r-2); background: var(--c-key); box-shadow: var(--e-1); font-size: var(--fs-2); }
     .pc-pm-keep.ask { padding: var(--sp-2) var(--sp-3) var(--sp-3); border-radius: var(--r-2); }

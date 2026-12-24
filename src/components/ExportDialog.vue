@@ -1,7 +1,7 @@
 <!-- components/ExportDialog.vue -->
 <!-- File → Export audio…: what to export (src/audio/export/exportFiles.ts makes the files;
-	 DrumSequencer downloads them). Length in bars, loop or with tail, and which files: the mix,
-	 effects stems, a MIDI file, a one-shot at a chosen note; normalize. Several files come as
+	 DrumSequencer downloads them). Length in bars, to loop or as a song, and which files: the mix,
+	 pedal stems, a MIDI file, a one-shot at a chosen note; normalize. Several files come as
 	 one .zip. While the chain has a filled cell (PR 111), Play picks the pattern showing or the
 	 chain, once through: a bar per cell (its repeats' bars since item 53), so Bars gives way to
 	 the song's length. On a tablet, the song is the mix alone (item 53: a long song's stems need
@@ -19,9 +19,9 @@
 					<div class="export-label">Play</div>
 					<div class="pt-seg pt-seg-sm" role="group" aria-label="Play">
 						<button type="button" class="pt-seg-btn hw-led-top" :class="{ 'is-active': o.play === 'pattern' }"
-							:aria-pressed="o.play === 'pattern'" @click="o.play = 'pattern'">Pattern {{ slotName }}</button>
+							:aria-pressed="o.play === 'pattern'" @click="playWhat('pattern')">Pattern {{ slotName }}</button>
 						<button type="button" class="pt-seg-btn hw-led-top" :class="{ 'is-active': o.play === 'chain' }"
-							:aria-pressed="o.play === 'chain'" @click="o.play = 'chain'">Song</button>
+							:aria-pressed="o.play === 'chain'" @click="playWhat('chain')">Song</button>
 					</div>
 					<span v-if="playChain" class="export-hint export-chain">{{ chain.text }}</span>
 				</div>
@@ -43,26 +43,26 @@
 					<div class="export-label">Ending</div>
 					<div class="pt-seg pt-seg-sm" role="group" aria-label="Ending">
 						<button type="button" class="pt-seg-btn hw-led-top" :class="{ 'is-active': o.ending === 'loop' }"
-							:aria-pressed="o.ending === 'loop'" @click="o.ending = 'loop'">Loop</button>
+							:aria-pressed="o.ending === 'loop'" @click="o.ending = 'loop'">To loop</button>
 						<button type="button" class="pt-seg-btn hw-led-top" :class="{ 'is-active': o.ending === 'tail' }"
-							:aria-pressed="o.ending === 'tail'" @click="o.ending = 'tail'">With tail</button>
+							:aria-pressed="o.ending === 'tail'" @click="o.ending = 'tail'">As a song</button>
 					</div>
 				</div>
 				<p class="export-note">{{ endingText }}</p>
 				<!-- The LFO's cycle is longer than the loop, or doesn't fit it: the loop would jump
 					 back to another point of the LFO's sweep -->
 				<p v-if="lfoUneven" class="export-note export-lfo-note">
-					The LFO's cycle takes {{ lfoBars }} bars, so a {{ bars }}-bar loop won't repeat smoothly{{ lfoFit && !playChain ? '.' : ': With tail, or the LFO\'s RETRIG, avoids that.' }}
+					The LFO's cycle takes {{ lfoBars }} bars, so a {{ bars }}-bar loop won't repeat smoothly{{ lfoFit && !playChain ? '.' : ': As a song, or the LFO\'s RETRIG, avoids that.' }}
 					<button v-if="lfoFit && !playChain" type="button" class="pt-btn pt-btn-sm" @click="o.bars = lfoFit">Use {{ lfoFit }} bars</button>
 				</p>
 				<!-- Drift's Motion (the plan's item 19): a cycle longer than the loop, or one that doesn't fit it -->
 				<p v-if="motionUneven" class="export-note export-motion-note">
-					Drift's Motion takes {{ motionBars }} bars a cycle, so a {{ bars }}-bar loop won't repeat smoothly{{ motionFit && !playChain ? '.' : ': With tail avoids that.' }}
+					Drift's Motion takes {{ motionBars }} bars a cycle, so a {{ bars }}-bar loop won't repeat smoothly{{ motionFit && !playChain ? '.' : ': As a song avoids that.' }}
 					<button v-if="motionFit && !playChain" type="button" class="pt-btn pt-btn-sm" @click="o.bars = motionFit">Use {{ motionFit }} bars</button>
 				</p>
 				<!-- Drift's chords take longer than the loop, or don't fit it -->
 				<p v-if="driftUneven" class="export-note export-drift-note">
-					Drift's chords take {{ driftBars }} bars, so a {{ bars }}-bar loop won't repeat them all{{ !playChain ? '.' : ': With tail avoids the jump.' }}
+					Drift's chords take {{ driftBars }} bars, so a {{ bars }}-bar loop won't repeat them all{{ !playChain ? '.' : ': As a song avoids the jump.' }}
 					<button v-if="!playChain" type="button" class="pt-btn pt-btn-sm" @click="o.bars = driftBars as any">Use {{ driftBars }} bars</button>
 				</p>
 
@@ -81,7 +81,7 @@
 					</label>
 					<label class="export-check">
 						<input type="checkbox" v-model="o.stems" />
-						<span>Effects stems</span>
+						<span>Pedal stems</span>
 						<span class="export-hint">{{ stemsText }}</span>
 					</label>
 					<label class="export-check">
@@ -127,7 +127,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useLayer } from '../composables/useLayer';
-import { EXPORT_BARS, type ExportOptions } from '../audio/export/exportOptions';
+import { endingFor, EXPORT_BARS, type ExportOptions } from '../audio/export/exportOptions';
 
 const props = defineProps<{
 	open: boolean;
@@ -174,6 +174,11 @@ function close() {
 const playChain = computed(() => o.play === 'chain' && !!props.chain?.bars);
 const bars = computed(() => (playChain.value ? props.chain!.bars : o.bars));
 // One WAV of the mix: phone mode's every export, a tablet's song
+// The song ends as one, its echoes ringing out; a pattern loops (Ending, under it, changes either)
+function playWhat(play: ExportOptions['play']) {
+	if (play !== o.play) o.ending = endingFor(play);
+	o.play = play;
+}
 const mixOnly = computed(() => !!props.simple || (playChain.value && !!props.songMixOnly));
 
 const lengthText = computed(() => {
@@ -203,7 +208,7 @@ const stemsText = computed(() => {
 });
 
 // The machine stems (PR 116): each machine on its own, through the pedals, and the lo-fi
-// pedal's noise as a file of its own (unless the effects stems have it already)
+// pedal's noise as a file of its own (unless the pedal stems have it already)
 const others = computed(() => props.machinesOn ?? (props.bassOn ? ['bass'] : []));
 const machineStems = computed(() => ['synth', ...others.value,
 	...(props.effectsOn.tape && !o.stems ? ['tape'] : [])]);
@@ -403,8 +408,22 @@ useLayer(() => props.open, () => panel.value, close);
 	margin-right: auto;
 }
 
+/* The accent, as for what makes something (Generate, Save); its word at 4.5 : 1, as theirs */
 .export-go {
 	min-width: 96px;
+}
+
+.export-go:not(:disabled) {
+	--cap-hi: hsl(var(--pt-accent) 78% 46%);
+	--cap-lo: hsl(var(--pt-accent) 82% 38%);
+	--cap-edge: color-mix(in oklab, var(--cap-lo), black 60%);
+	--cap-ink: #fff;
+}
+
+.theme-analog .export-go:not(:disabled) {
+	--cap-hi: hsl(var(--pt-accent) 78% 58%);
+	--cap-lo: hsl(var(--pt-accent) 74% 46%);
+	--cap-ink: #1d1206;
 }
 
 @media (max-width: 480px) {
