@@ -81,6 +81,9 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
     taken where it hangs, or clicked to put it back.
   - One that is always in something (the key, Melody or Arpeggio, the range, who Compose writes for,
     Bass's wave) goes back in when it's dropped elsewhere.
+  - A switch that leads nowhere (Chain, Chop, Master, a pedal, an ambient sound, a drum's Snap) is two
+    sockets with one name and a short cord between them while it's on. The two share a groove: eight
+    sockets in a row didn't say which belonged together.
   - A few cables can't be moved: they show the sound's way (inside an instrument, the pedals' way back
     into the mix, the speakers').
   - A socket that would do nothing now is dimmed, and its title says what's missing, in the words of

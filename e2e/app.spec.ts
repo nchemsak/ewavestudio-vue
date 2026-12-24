@@ -6829,6 +6829,13 @@ test("MIDI learn: a controller knob turns the knob it's linked to, along its ran
 	await page.locator('#midi-input-select').selectOption('test-controller');
 	await turn(21, 127);
 	await expect(cutoff).toHaveAttribute('aria-valuenow', '10000');
+
+	// In a part that's closed (item 83) it still follows, out of sight
+	await openPart(page, 'Song');
+	await expect(cutoff).toBeHidden();
+	await turn(21, 0);
+	await openPart(page, 'Sound');
+	await expect(cutoff).toHaveAttribute('aria-valuenow', '100');
 });
 
 test('MIDI learn: one controller knob per knob; Delete, Clear all and Escape; greyed-out knobs wait', async ({ page }) => {

@@ -42,7 +42,8 @@ Read it before changing MIDI, MIDI learn or a shortcut, and update it in the sam
   the knob's turn (its own taper, step and notches), and emits `knobStart`, then `knobEnd` once the
   controller knob has rested 600 ms, so the tooltip works as with the mouse. Undo, saving and the engines need nothing new: a sweep is one undo
   step. It jumps (no pickup). A greyed-out knob (its module off) ignores it, as it ignores the
-  mouse; it can still be linked, and the bar says it follows once its module is on.
+  mouse; it can still be linked, and the bar says it follows once its module is on. One in a part
+  that's closed (the Full view's boxes, item 83) follows as ever; to link it, open its box first.
 - The links belong to the controller, not to a song: they're kept in this browser
   (`localStorage` `midi-map`, `{ "1:21": "filter.cutoff" }`, channel 1–16 : controller), not
   in projects, and File → New doesn't clear them.

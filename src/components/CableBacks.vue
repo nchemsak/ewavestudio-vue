@@ -537,15 +537,22 @@ button.cb-jack { cursor: pointer; }
     height: 34px;
 }
 
-.cb-part .pair .cb-holes { gap: 5px; }
+/* Two holes with one name share a groove, so a row of pairs isn't a row of holes */
+.pair .cb-holes {
+    gap: 2px;
+    margin-block: -2px;
+    padding: 2px;
+    border-radius: 99px;
+    background: rgb(0 0 0 / .55);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / .7), 0 1px 0 rgb(255 255 255 / .08);
+}
+
+.cb-part .pair .cb-holes { margin-block: 1.5px; }
 
 .cb-part .pair .cb-holes i {
     width: 27px;
     height: 27px;
-    margin-block: 3.5px;
 }
-
-.cb-all .is-fx .cb-row:first-of-type .cb-holes { gap: 4px; }
 
 /* A pedal's In and Out: a word over each */
 .ends .cb-word,
