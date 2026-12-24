@@ -16,7 +16,8 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     boxes' dice until item 50, see "The die") and rising notes for an arpeggio (worked out, not
     rolled), naming what it makes:
     "Generate melody" or "Generate arpeggio" (`.mm-gen-bar`; 34 px tall, 28 under 1200 px,
-    as tall as the switch row it replaced). From PR 76 to 81 it was a small dark cap in the
+    as tall as the switch row it replaced; since item 85 its word is at least 4.5 : 1 on its cap: white
+    on a deeper pink in Synthwave, dark on Analog's orange). From PR 76 to 81 it was a small dark cap in the
     header, which a newcomer didn't see as the button to press. **Melody | Arpeggio** moved
     up into the header in its place (`MelodyModeSwitch.vue`, a group named "Generate makes",
     setting `melodyUi.mode`, which the card follows through `initialMode`). So the card is
@@ -113,7 +114,9 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   - The chosen maker's panel (Melody | Arpeggio is in the header), both in one grid cell so
     the card never changes height: Melody's note (what Generate does); the arpeggio's
     Pattern and Tones steppers over Rate (1/8 | 1/16) and Skip (Octaves is beside Scale).
-    Then Generate.
+    Then Generate. **On the desktop Melody's note is Generate's tip** since item 85, and is written on
+    the card only while no scale is chosen (then it says why the pads all get one note); a finger has no
+    tips, so the phone's card and the Simple view's always say it.
   - **Captions** only where the control doesn't explain itself: Key, Scale, Octaves (an
     arpeggio's, beside Scale). Range,
     Rate, Pattern and Tones have none (their names are tooltips and accessible names), so the
@@ -160,8 +163,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   card's header since PR 82) (`mode`, saved as `random` or `arp`; the
   Melody button read "Random" until PR 57, which clashed with the arpeggio's Random order).
   Melody: random notes from the scale and range on the pads that are on, the first one gets
-  the key; with no scale, the key's note in the range's octaves, which the note under the
-  switch says. **You set the rhythm, Generate picks the notes** (PR 98): it fills only the
+  the key; with no scale, the key's note in the range's octaves, which the card's note says. **You set the rhythm, Generate picks the notes** (PR 98): it fills only the
   pads that are on, and with none on it fills all 16 and turns them on (`turnAllOn()` in
   `smartGenerate()`; one undo step). Until PR 98 an **Active Pads Only** toggle (on by
   default) could make it fill every pad, the ones that are off too, where nothing is heard; it

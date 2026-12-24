@@ -55,11 +55,14 @@ build-plugins/serviceWorker.js  Vite plugin: writes dist/sw.js (builds only), th
                          "Install as an app"
 src/main.ts              createApp + Pinia, imports the global SCSS (Bootstrap + theme)
 src/App.vue              The frame: <DrumSequencer/> +
-                         <PwaNotice/> (the "new version" notice)
+                         <PwaNotice/> (the "new version" notice) and, on a phone held upright,
+                         <PhoneHint/>
 src/components/
   DrumSequencer.vue      ~7300 lines; holds nearly all app state (as refs); groups the saved
                          settings as `projectState` for saving and the live engine, and decides what a MIDI note plays; its template's
                          LAYOUT section lays out the panel (see "Layout" under Conventions)
+  PhoneHint.vue          A phone held upright: the app's icon and name, Play, "turn it sideways" and
+                         the Full view's key (item 85; App.vue's own until then; see "Phone mode")
   PartBoxes.vue          The Full view's four boxes, Song, Compose, Sound and Pedals, the cord to the
                          open one and the All cables key (item 83; docs/cables.md)
   InstrumentKeys.vue     The four instruments' keys beside the pads in the Full view, from 1200 px:
@@ -99,8 +102,9 @@ src/components/
                          chunk of its own, albumParts.ts): AlbumBar.vue (All, the albums, the shown one's
                          name), AlbumPick.vue (a save's four choices), AlbumCover.vue and its sun, sea and
                          hills (.svg)
-  ShareNotice.vue        "Shared pattern: press Play", once a share link's project has opened; and
-                         "Your song is as you left it, not saved yet" (item 84, "The safety copy")
+  ShareNotice.vue        "“Moonlight”, shared with you" and Play, once a share link's project has opened;
+                         "Your song is as you left it, not saved yet" (item 84, "The safety copy"); and
+                         Play with nothing to play: "Tap a pad, or roll a song" (item 85, docs/rail.md)
   ExportDialog.vue       The Export audio dialog (see "Export audio")
   PresetStepper.vue      A machine's presets as a stepper (◂ name ▸, the name opening the list)
                          and its dice, in the Sound section's and the Step Sequencer's headers
@@ -364,12 +368,14 @@ src/composables/useAudioRest.ts  The audio's rest: the AudioContext suspended af
                          silence (item 54; see "The audio's rest")
 src/assets/styles/       _bootstrap-custom.scss (the Bootstrap parts in use, then main.scss),
                          and all global SCSS (themes are in _themes.scss, the buttons' look in
-                         _hardware.scss: see "Buttons" under Conventions; Sunrise's own parts,
-                         its font and its paper screens, in _sunrise.scss: see "Themes and
-                         colours"). _sequencer.scss and _keyboard.scss, never built, went in
-                         item 48
-src/assets/fonts/recursive-casual.woff2  Sunrise's type: Recursive, cut to its Casual letters
-                         (65 kB; loaded only in Sunrise; its licence is public/fonts/Recursive-OFL.txt)
+                         _hardware.scss: see "Buttons" under Conventions; the app's letters in
+                         _type.scss, item 85; Sunrise's own parts and its paper screens in
+                         _sunrise.scss: see "Themes and colours"). _sequencer.scss and
+                         _keyboard.scss, never built, went in item 48
+src/assets/fonts/        The app's letters, Recursive in two cuts: recursive-mono.woff2, the dark
+                         themes' (32 kB, item 85), and recursive-casual.woff2, Sunrise's (65 kB). A
+                         browser fetches the one it shows; their licence is
+                         public/fonts/Recursive-OFL.txt (docs/conventions.md, "The type")
 src/assets/eWaveLogo.webp  The top bar's logo, at twice the size shown (120 × 88, 6 kB; item 48:
                          a 995 × 727 PNG of 441 kB until then, eWaveLogo1.png, in git history)
 public/images/           Background textures referenced from SCSS via ../images/

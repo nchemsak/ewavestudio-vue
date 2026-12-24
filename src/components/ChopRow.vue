@@ -223,9 +223,9 @@ const summary = computed(() => {
 
 <style scoped>
 /* A row of the rail of its own, apart from the machines: their columns, so the screen starts
-   where their steps do (14 + 46 = the toggle, then 48 + 48 for the windows), but for the room
-   EVERY and DEPTH need side by side (item 85); in a container, so a narrow rail puts it on two
-   lines */
+   where their steps do (14 + 46 = the toggle, then 46 + 34 + 29 + 29 = their Level, Pedals, FX
+   and S with a gap less: item 85, as wide as SCATTER, BRAKE, EVERY and DEPTH at 10 px); in a
+   container, so a narrow rail puts it on two lines */
 .chop-box {
     container: chop-row / inline-size;
     min-width: 0;
@@ -236,7 +236,7 @@ const summary = computed(() => {
     --lcd-ink: #cfe0ff;
     position: relative;
     display: grid;
-    grid-template-columns: 14px 46px 48px 48px 32px 32px minmax(0, 1fr);
+    grid-template-columns: 14px 46px 46px 34px 29px 29px minmax(0, 1fr);
     grid-template-areas: "tog tog cut fill every depth screen";
     align-items: center;
     gap: 6px;
@@ -305,7 +305,7 @@ const summary = computed(() => {
 }
 
 .cr-win {
-    width: 48px;
+    width: 100%;
     height: 20px;
     padding: 0 2px;
     border: 0;

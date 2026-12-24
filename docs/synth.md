@@ -31,6 +31,13 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     for where they sit left to right (Spread), drag sideways for Detune and up for Spread;
     **Voices is keys** (2 | 3 | 4 voices; 2 | 3 on a small screen), a knob until PR 77, so
     `unison.voices` is no longer MIDI-learnable (a link saved to it is dropped on load).
+  - **The screens' words** (item 85; 7.5 to 8.5 px until then, 10 now): a title and its numbers have a
+    halo of the screen's own dark, so they're read over a curve or a grip; Filter's numbers are at its
+    screen's foot (its grip lives at the top); numbers too long for the screen's width break at their
+    dot, one under the other, and no dot between them (`.sp-read` in `ShapePad.vue`, worked out in CSS
+    from the letters' count). From 1200 to 1333 px there's no room for "voices" on each of Unison's
+    keys, so it's written once before them. An off card's keys are at 0.8 of their strength (0.5 until
+    then, 3.1 : 1).
 - A grip is taken by the nearest one to where the drag starts (`nearestHandle()`). A drag
   emits the same `knob-start` / `knob-end` as the card's knobs (the big screen showed the
   envelope or filter view meanwhile until PR 108), and it's one undo step (the pointer is held). FM's and
@@ -132,7 +139,8 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   as B (round 2's P1: a switch beside the pads, a strip under each row of 8; P2 put the switch over
   the pads), Noise off the pad pop-up and Accent and Slide not in it). Under the Synth's pads,
   three **strips** (`StepStrips.vue`, the `SYNTH ROWS` section of `DrumSequencer.vue`), each a
-  caption ("Accent · a harder hit", "Slide · into the next note", "Noise · which steps get noise")
+  caption (**Accent**, **Slide**, **Noise**; what the row does, "a harder hit", "into the next note",
+  "which steps get noise", beside it until item 85 and its tip since)
   over a key per step, lit while on, drawing what it does: a **›** for an accent, an **arc** into
   the next step rising or falling with the notes for a slide (to the strip's edge at a line's end),
   **specks** in the Noise card's colour for noise. Bass's strips are the same (Accent, Slide, Tie,
@@ -172,8 +180,9 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   (item 49: a pattern says where noise goes, the sound whether); its keys are lit only while the card is on
   (what's heard). **A key set while the card is off turns it on with noise on that step alone**
   (its Amount up to 25 % if it was 0: `setStepNoise()`), as the pad pop-up's Noise switch did
-  (PR 64; it went from the pop-up with item 42); while the card is off a note under the strip says
-  "the Noise card is off: a click turns it on".
+  (PR 64; it went from the pop-up with item 42); while the card is off the row reads "Noise · off"
+  and its tip says "The Noise card is off: a click here turns it on" (written out beside the row's
+  name until item 85).
 - **Saved** as the synth lane's `accents` and `slides` (lists of booleans, `LANE_FIELDS`) and in
   each pattern slot's Rhythm track (`SLOT_FIELDS`); a project or a track saved before has none (all
   off). File → New and the header's Reset clear them; a **pattern preset** (or the Patterns dice)
@@ -248,7 +257,7 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     of every 4. The screen names it under the Hz ("Bar 4 of 4"). The `every` prop and
     `update:every` (DrumSequencer's `currentPadEvery`, `bassPadEvery`); counted `tool/pad_every`
     when set to anything but every bar. See "Every on the Synth's and Bass's pads".
-  - On a touch screen (the desktop view on a phone) its keys are 32 px tall, the piano keys 76.
+  - On a touch screen (the Full view on a phone) its keys are 32 px tall, the piano keys 76.
 - A click on a key or an arrow sets the pad's note at once, playing or not, and previews it
   as the pad plays it (`auditionPad(index, hz)` → `auditionNote()`): its own wave, its noise
   (before PR 56 the preview always had noise) and its repeats (2–4 hits within a step
@@ -320,7 +329,11 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   card is the same size.
 - The **ribbon** (the NOISE strip on the card's left edge, the card's on/off switch) has an
   LED at its top since PR 74 (`.noise-ribbon-led`, the caps' LED colours), so it reads as a
-  switch, not a label.
+  switch, not a label. On, it's only that light, as FM's and Unison's (item 85): until then the whole
+  strip filled with a purple of its own, the loudest thing in the part that's open first.
+- **The card at rest** (item 85): the moving grain behind it is a third of its strength (the words
+  and the knobs on it come first), and **Color** is a caption like Burst's and Amount's, underlined in
+  the noise's colour (black letters on a block of that colour until then, which read as selected text).
 - **Accents** (PR 69, replacing Backbeat, whose steps 5 and 13 often
   had no hit, so the button seemed to do nothing) puts noise on the pattern's loudest hits:
   the steps that are on within 10 % of the loudest one's velocity; when every hit is as loud
@@ -404,7 +417,8 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   as long as the sample note lasts (`hitSeconds(state, wave, hz)`). The Melody Maker's screen
   still draws every note as Attack + Decay long, a sample pad's too.
 - **In Random** (PR 100): a tick box on the strip (a dice badge until item 50: only dice roll,
-  see "The die"), left of Length, shown once there's a recording, so the Random tile can mix sample pads with the waves. Saved in
+  see "The die"), left of Length, there once there's a recording (while it's on, it shows only over
+  the strip and over Random since item 85, as the waves' ticks do: docs/conventions.md, "Layout"), so the Random tile can mix sample pads with the waves. Saved in
   `synth.randomWaves` with the waves, as `'sample'` after the eight (`RANDOM_WAVE_IDS` in
   `waves.ts`); in the pool only while there's a recording. A fresh page, File → New and a
   sound preset light it with the others; a new recording lights it; a project saved before

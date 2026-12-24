@@ -75,7 +75,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   **Note** (Decay, Accent, Slide), each with its value under it: from 1200 px the three in one row
   (item 83; the knobs were under the screen, beside the Effects card, until then); narrower, the
   knobs take a row of their own; one column under 720 px. The pedals, everyone's, are a part of their
-  own (the Effects tab under 1200 px). Rhythm's three rows are hidden (CSS). Kept mounted
+  own (the Pedals tab under 1200 px). Rhythm's three rows are hidden (CSS). Kept mounted
   (`v-show`) so MIDI learn sees its seven knobs (`bass.*`; 43 learnable knobs with the rail's
   `bass.level`). The screen takes no drag yet.
 - **The mixer** (PR 116, item 4's part 2a; option L's meter of the mockups): see "The rail's

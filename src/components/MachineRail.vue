@@ -39,7 +39,7 @@
         <div class="mr-rows" role="list">
             <div class="mr-heads" aria-hidden="true"><span></span><span></span><span></span><span>Level</span><span>Pedals</span><span></span><span></span><span>Steps</span></div>
             <!-- A pattern's own mix (item 73, look B of three mockups): while the pattern showing has
-                 its own (the Effects card's JUST B), a tag over the steps says so, in its colour -->
+                 its own (the Pedals' JUST B), a tag over the steps says so, in its colour -->
             <span v-if="ownMix" class="mr-own-tag" :style="slotColour(currentSlot)">{{ slots[currentSlot]?.name }} only</span>
             <div v-for="m in rows" :key="m.id" class="mr-row" :data-machine="m.id" :class="{ 'is-chosen': m.id === chosen, 'is-soloed-out': m.soloedOut }" role="listitem"
                 @click="onRowClick(m.id, $event)">

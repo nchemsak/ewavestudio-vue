@@ -10,6 +10,11 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - **Where "the rail" is**: since item 83, from 1200 px, it's the Full view's **Song** part, open when its
   box is (docs/cables.md, "The Full view in pieces"): the pattern keys and the chain are at its right.
   Under 1200 px it's always in sight, beside the transport.
+- **"Song" on screen, "the chain" in these notes and the code** (item 85, one name for each thing): the
+  key that plays the cells in turn, the cells (each "Song cell 3: pattern B") and Export audio's choice
+  all say **Song**, as the Simple view and the phone always did; the Full view's said Chain. `chain`,
+  `chainOn`, `chainRepeats`... are saved names, never renamed. Its tip says what each way does ("The song
+  plays: its cells in turn"; "Off: the pattern showing plays over and over").
 - PR 109 (the plan's item 2, part 1 of about three; the slots of option A of PR 108's
   mockups): **four patterns per project** (six since item 70, below), under the rail's rows
   (`.mr-slots` in `MachineRail.vue`): a "Pattern" caption, caps **A B C D** (the one playing
@@ -27,7 +32,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     machines' colours name machines, so they aren't the theme's accent or the LEDs' colour
     (docs/conventions.md, "Themes and colours").
   - **The rail's keys**: a key not showing is a dark wash of its colour with a white letter (an
-    empty one fainter, its letter dim); **the key showing is lit in its colour**, a dark letter
+    empty one fainter, its letter dim), the same wash in every view since item 85
+    (docs/conventions.md, "Themes and colours"); **the key showing is lit in its colour**, a dark letter
     and a glow. They set the cap's own colour variables (`--cap-hi`, `--cap-lo`, `--cap-ink`),
     so the hardware styles still sink and light them (docs/conventions.md, "Buttons").
   - **The chain's cells**: a filled cell a wash of its pattern's colour, **the cell playing lit
@@ -41,7 +47,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   - **Saved as six**: an older project's E and F are empty (`slotsFrom()` pads to six;
     `comparableProject()` pads to six too, so an older project opened isn't unsaved, and its
     `songParts` likewise). The chain's cells, Copy and Evolve, the dice, the MIDI file, Export
-    audio's Chain, share links, the Simple view's keys and Drift's bars (A–F while following the
+    audio's Song, share links, the Simple view's keys and Drift's bars (A–F while following the
     patterns, see "The Drift machine") take E and F.
 - **A slot holds the pattern**: which steps are on, their velocities, pitches, repeats and what
   the repeats play, and since PR 131 (the plan's item 13) **the pads' waves and which pads get
@@ -119,16 +125,16 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   and read back in another, so an Undo to where the song was saved left 8 songs in 36 marked as not
   saved. Unit-tested with 40 rolled songs, shown, and saved and opened again.
 - **The chain** (PR 110, part 2; the row of option A of PR 108's mockups): under the slots,
-  **Chain** (a toggle cap with an LED, `role="switch"`, disabled while every cell is empty) and
+  **Song** (Chain until item 85; a toggle cap with an LED, `role="switch"`, disabled while every cell is empty) and
   **eight cells** (16 since item 53, each played ×1–×8: see "Longer songs"; `.mr-chain`): a
   click steps a cell through — A B C D E F (A–D until item 70; Shift+click
-  the other way; `cycleCell()`), an empty cell dashed. While Chain is on and playing, each bar
+  the other way; `cycleCell()`), an empty cell dashed. While Song is on and playing, each bar
   plays the next filled cell's slot (`nextChainCell()`: empty cells skipped, round again after
   the last; `nextChainPos()` since item 53), from the first cell on Play (or the cell a jump
   asked for, item 80: see "The transport's display"); `chainBar()` in `DrumSequencer.vue` switches the slot
   from the engine's `onBarStart`, before the bar queue, as a slot clicked would at the bar. The
   cell playing is outlined in the LEDs' colour (`.now`). Turned on while playing, it starts from
-  the first cell at the next bar. A slot picked by hand while it plays turns Chain off (and
+  the first cell at the next bar. A slot picked by hand while it plays turns Song off (and
   waits for the bar as usual); stopped, a slot picked leaves it on (Play starts from the first
   cell anyway). A cell changed and the switch are undo steps; the chain playing isn't (above).
   Saved as `patterns.chain` (eight slot indexes or null, `chainFrom()`; 16 since item 53) and
@@ -136,13 +142,15 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   Since item 75 each cell has a **third row**, Chop's mark (`patterns.chainChop`): with any
   filled cell marked, Chop plays only in those; see "Chop" (docs/effects.md). A new song (the
   Song dice, Roll a song) clears the marks. Since item 79 the row is two marks, Chop's and the
-  crash's (below).
+  crash's (below). **A mark that isn't on shows only with the mouse over its cell, or the keyboard on
+  it** (item 85; faint on a touch screen): a faint saw-tooth and hat stood on all 16 cells, 32 small
+  pictures that mostly said "no".
 - **The song's crash** (item 79; the maintainer, on the drop's cymbal: "If a drum kit doesn't
   have a cymbol, can we just leave it off those patterns? … What do you suggest?"; Claude's
   suggestion, "yes, proceed"): **beside Chop's mark on each cell** (`.mr-link-crash` in
   `MachineRail.vue`: the third row split, Chop's three fifths, the crash's two, so the rail is as
-  tall as before), a cymbal drawn, faint, lit white on a dark band where marked (none on an empty
-  cell). **A marked cell starts with the Sizzle** (the kit's, `CRASH_SOUND` in `drums.ts`) on its
+  tall as before), a cymbal drawn, lit white on a dark band where marked (none on an empty
+  cell; faint on every other one until item 85, see above). **A marked cell starts with the Sizzle** (the kit's, `CRASH_SOUND` in `drums.ts`) on its
   first bar's beat 1, **whatever the kit**: no Drums slot is given up for it, and a kit without a
   cymbal still crashes. Each time the cell comes round, on its first bar only (a cell ×4 once).
   Through the Drums machine (its level, a pattern's own mix, its pedals and FX, its mute and
@@ -150,7 +158,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   last (5 ms), as a slot's hits.
   - How: `crashSongBar(chain, marks, pos)` and `crashSongBars()` in `src/lib/patterns/slots.ts`.
     **Live**, the engine's `crashSong`, asked at each bar line after `chainBar()` (as Chop's
-    `chopSong`), with the Chain on; the **export** of the chain, `drums.crash` (the Sizzle's data
+    `chopSong`), with Song on; the **export** of the chain, `drums.crash` (the Sizzle's data
     and each bar's mark), so the drums stem holds it and the stems add up; an export of the
     pattern showing has none. **The MIDI file** plays it on channel 10 as note 57
     (`CRASH_NOTE`, General MIDI's Crash Cymbal 2, apart from a Crash slot's 49) at velocity 102.
@@ -164,7 +172,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     `export.test.ts` (the MIDI note); a browser test (beside Chop's mark, counted, saved, one
     undo step; exported on bars 1 and 3 of A×2 B and not 2, the drums stem holding it, the MIDI
     file's 57; live on the same bars; Drums muted, none).
-- **The chain in Export audio** (PR 111, part 3): see "Export audio" (Play: Pattern | Chain).
+- **The chain in Export audio** (PR 111, part 3): see "Export audio" (Play: Pattern | Song).
 - **On the phone since item 62** (PR 195; the maintainer's call after PR 109 was "later, once
   the chain and its export are done"): the patterns A–F and a Song key (the chain on or off) on
   the Pads page, and Roll a song; no building the chain, no Copy or Evolve, no Song dice, no
@@ -193,9 +201,9 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   is 16 cells, each played ×1, ×2, ×4 or ×8**: up to 128 bars, about four minutes at 120 BPM
   (eight cells of a bar were 16 seconds). Not a timeline or an arranger (DAW territory); eight
   slots (A–H) stay a Maybe (docs/plan.md).
-- **The rail** (`MachineRail.vue`): Chain, with **the song's length under it** ("44 bars", the
+- **The rail** (`MachineRail.vue`): Song, with **the song's length under it** ("44 bars", the
   filled cells' bars), then **two rows of eight cells** (`.mr-links`, a grid; each `.mr-link`):
-  its pattern's letter (`.mr-link-slot`, "Chain cell 3: pattern B", as the eight cells were) over
+  its pattern's letter (`.mr-link-slot`, "Song cell 3: pattern B", as the eight cells were) over
   a **×N tab** (`.mr-link-rep`, "Cell 3 plays ×4"): a click steps it ×1 → ×2 → ×4 → ×8,
   Shift+click back (`cycleRepeat()`), dim at ×1, hidden on an empty cell (which keeps its ×N for
   when it's filled again). The cell playing is outlined in the LEDs' colour. The page is as
@@ -209,7 +217,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   `songBarNow` (`chainBarAt()`) is the song's bar playing, `songBars` (`chainLength()`) its
   length.
 - **The transport's display** counts the song's bars while the chain plays ("12.2", with "of
-  44" under it while Chain is on) and shows the 16 cells, each with its ×N small beside its
+  44" under it while Song is on) and shows the 16 cells, each with its ×N small beside its
   letter above ×1 (see "The transport's display").
 - **The Play view's song** (`PhoneLayout.vue`, `.pv-cells`): the 16 cells in two rows of eight,
   each "A×4" above ×1, under "Song" the bar playing of the song's ("12/44") or its length
@@ -222,7 +230,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   eight cells loads them as the first eight, ×1** (`chainFrom()` pads with empty cells,
   `emptyRepeats()`), so it plays as it did. A cell's ×N is an undo step; File → New: 16 empty
   cells, ×1.
-- **Export audio's Chain renders the whole song**, stems and MIDI too; **on a tablet the mix
+- **Export audio's Song renders the whole song**, stems and MIDI too; **on a tablet the mix
   alone** (four minutes of stems is about 100 MB a stem while rendering): see "Export audio".
 - **Drift follows the patterns** (Bars 4 | 8 | **A–F**; A–D until item 70): its bars A–F are
   patterns A–F's chords, so a cell held ×8 holds its chord 8 bars: see "The Drift machine". The
@@ -231,7 +239,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - Unit tests (`slots.test.ts`: 16 cells, `repeatsFrom()`, the position stepping through repeats
   and empty cells, `chainText()`, `chainLength()`, `chainBarAt()`, the saved `chainRepeats` and an
   eight-cell project loading; `song.test.ts`: the layouts). Browser tests: 16 cells, a ×N tab
-  (Shift+click back), the song's bars under Chain and in the display, A×2 B played (A two bars,
+  (Shift+click back), the song's bars under Song and in the display, A×2 B played (A two bars,
   the display's bar), exported (6 s, the hits and the MIDI notes in their bars), saved, an
   eight-cell project; Drift's A–F (below); a tablet in the Full view exporting the song's mix
   alone; the Song dice's whole songs.
@@ -256,7 +264,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   then **the song's main pattern** (each slot's saved place, `songParts`, below; else the
   chain's first cell's), since the pattern showing changes every bar while it plays: rolling
   again makes another song from the same pattern, not from B's chord or a breakdown. Until item
-  69 it was the chain's first cell's whenever Chain was on. **An empty pattern** (no step on in
+  69 it was the chain's first cell's whenever Song was on. **An empty pattern** (no step on in
   the Synth, Bass or Drums) is rolled first: the Synth's, Bass's and the Drums' pattern dice. A
   machine with nothing on in A stays empty in every slot.
 - **Each slot's place is saved** (item 69, the snapshot's `patterns.songParts`: four, six since
@@ -547,7 +555,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   something, PR 93), the die (30 px) beside "ROLL A SONG" in two lines; 58 px tall, in the
   transport's row at every width (from 1200 px in the rail's long row, 46 px, until item 83). It
   calls `rollWholeSong()` in `DrumSequencer.vue`'s PRESETS section.
-- **What it does**: Chain off first (so the Song dice starts from the pattern showing, not the
+- **What it does**: Song off first (so the Song dice starts from the pattern showing, not the
   chain's first cell; since item 69 the song is built around it, in its slot), then every machine's sound and pattern dice (the Synth's, Bass's, the
   Drums' kit and pattern, Drift's sound and progression: the dice in the headers, see "Sounds
   and Patterns"), then the Song dice from them (B, C, D and the chain, on; see "The Song
@@ -652,7 +660,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   comes round sooner.
 - **Ambient sounds under some songs** (part 2, `rollAmbience()` in `src/lib/patterns/songAmbience.ts`;
   what they are: docs/effects.md, "Ambient sounds"): a style whose place has one asks for it in its
-  recipe (`AMBIENT` in `recipes.ts`: rain or crickets in Lo-fi, waves at the Beach and in Sunset,
+  recipe (`AMBIENT` in `recipes.ts`: rain or crickets in Lofi, waves at the Beach and in Sunset,
   wind and thunder in Haunted, a storm in dark Trap…), in 3 to 7 of its songs in ten; the others
   never have one, and without a style one song in eight does. **Mostly where the song is quiet**, its
   intro and breakdown, so it comes and goes; in three songs in ten all through (always, where there's
@@ -686,7 +694,9 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   (`:has(.sp-list)`, `z-index: 60`; PR 184, the plan's item 67, the maintainer's 19): a key
   sunk is a layer of its own (its `translate`), so for the 60 ms it took to come back up the
   list was drawn under Pattern Tools (a browser test holds the key sunk and checks the list
-  is on top). The list ends at the key's right edge, or starts at its left where that would
+  is on top). Since item 85 the whole transport is, while the list is open (`.ds-transport:has(.sp-list)`
+  in `DrumSequencer.vue`): in a low window the list reaches the pads, whose numbers (z-index 1000, inside
+  their own piece) were drawn through it. The list ends at the key's right edge, or starts at its left where that would
   put it off the screen's left edge (item 74, note 11: the Simple view on an iPad, 1080 px wide,
   its key near the left, the list 38 px off screen; measured as it opens, `start`). It opens a
   list ("Style"): **Any style**, then the eleven by
@@ -698,17 +708,41 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   row and the Simple view's foot; in phone mode since item 62,
   the ▾ joined to its top bar key (its list scrolls where the screen is shorter than it).
 - **The styles and their flavours** (`STYLES` in `src/lib/styles/styles.ts`; ids saved, never
-  renamed; since round 3, item 76, below): Ambient (`ambient`: Float, Pulse, Bells),
-  **Synthwave & synth-pop** (`synthwave`: Outrun, Night drive, Sunset, Synth-pop), **Club**
-  (`club`: Deep, Acid, Driving, Hypnotic, Industrial, Uplifting, Progressive), Drum and bass
-  (`dnb`: Liquid, Neuro, Jungle), **Glitch** (`idm`, IDM's id kept: Warm, Cut-up, Wonky,
-  Clockwork, Hyperpop), Trap & witch house (`trap`: Trap, Witch house, Dark trap), Lo-fi hip-hop
-  & trip hop (`lofi`: Lo-fi, Trip hop, Chillhop), **Horror** (`horror`: Haunted, Dream),
-  **Beach** (`beach`: Reggae, Dub), **Boss battle** (`game`, Video game's id kept: Boss, Chip
-  boss, Final boss), **Underwater level** (`underwater`: Lagoon, Deep sea). The flavours' ids
-  are as before (`house-deep`, `pop-hyperpop`...): the first word says the style they were in,
-  whose rows they keep. Written fresh in each genre's way, no real game's or record's tune or
-  name.
+  renamed; since item 85, "The list tidied" below), eleven styles and 31 flavours in the list's order:
+
+  | Style | Its id | Its flavours |
+  |---|---|---|
+  | Ambient | `ambient` | Float, Pulse, Bells |
+  | Synthwave & synth-pop | `synthwave` | Outrun, Night drive, Sunset, Synth-pop, Hyperpop |
+  | Club | `club` | Deep, Acid, Driving, Hypnotic, Uplifting, Progressive |
+  | Drum and bass | `dnb` | Liquid, Jungle |
+  | Experimental | `idm` (IDM, then Glitch) | Cut-up, Clockwork |
+  | Trap & witch house | `trap` | Trap, Witch house |
+  | Lofi | `lofi` (Lo-fi hip-hop & trip hop) | Lofi, Trip hop, Wonky |
+  | Daydream | `daydream` (new in item 85) | Dream, Warm |
+  | Nightmare | `horror` (Horror) | Haunted |
+  | Boss battle | `game` (Video game) | Boss, Chip boss, Final boss |
+  | Underwater level | `underwater` | Lagoon, Deep sea |
+
+  The flavours' ids are as they were first written (`house-deep`, `pop-hyperpop`, `horror-dream`...):
+  the first word says the style they were in, whose rows they keep. Written fresh in each genre's way,
+  no real game's or record's tune or name.
+- **The list tidied** (item 85; the maintainer's note 4 after PR 206: "Change the name of lofi hip hop and
+  trip hop to just 'Lofi'. I don't like the subgenre Chillhop", "Can the Horror name be split and renamed
+  to Daydream and Nightmare", "BEACH: Remove it", Glitch "combined into any other genre?", Dark trap,
+  Industrial and Neuro out):
+  - **New names, the ids kept**: Lofi, Nightmare (Horror's id), Experimental (Glitch's). **Daydream** is a
+    new id, in Beach's place in the list.
+  - **Moved flavours** (`MOVED_FROM`): Dream to Daydream; Glitch's five parted: Warm to Daydream, Wonky to
+    Lofi, Hyperpop to Synthwave, Cut-up and Clockwork staying. A song saved in one opens in the style it's
+    in now (`styleIdFrom(style, flavour)`), and isn't marked as changed by it.
+  - **Out of the list, never deleted**: a flavour goes to its style's `gone` (Industrial, Neuro, Dark trap,
+    Chillhop), a style to `GONE_STYLES` (Beach, with Reggae and Dub). A song saved in one opens as it is:
+    its name under Roll a song, its dice in that flavour, nothing lit in the list, until another style is
+    picked; then it can't be picked again. Their recipes stay, for those songs.
+  - `STYLES` is what the list shows, `ALL_STYLES` every style a song can be saved in, `flavorsOf(style)`
+    every flavour it can have.
+  - New kinds (Soundtrack, Dream pop, Drill...) are item 87's, by ear.
 - **A flavour is a recipe** (`src/lib/styles/recipes.ts`, what one holds and how it rolls in
   `roll.ts`): ranges and lists, not a song. **Roll a song in a style** picks one of its flavours
   at random (`rollFlavor`) and rolls: **the tempo and swing** (in the flavour's ranges), **the
@@ -754,11 +788,11 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     a ghost snare.
   - **Synth-pop** (A): slides, the beats accented, Drift pumping (Duck).
   - **Trap** (A): a slide, the 808 held over (a Tie), hats that come and go.
-  - **Lo-fi** (B): a lazy slide, ghost snares, hats and a kick (75 %) that skip, the bass held
+  - **Lofi** (B): a lazy slide, ghost snares, hats and a kick (75 %) that skip, the bass held
     over, Drift wandering like old tape.
   - **Video game** (A): the chip's noise channel on the backbeat, the beats accented.
   - **IDM**: none (its repeats are in its grids).
-  Since item 76 a merged style's flavours keep their old style's rows (Club's Deep House's,
+  Since item 76 a merged style's flavours (and since item 85 a moved one's) keep their old style's rows (Club's Deep House's,
   Driving Techno's...; Synth-pop and Hyperpop Synth-pop's), by the id's first word, and a
   flavour can have its own (`STYLE_ROWS['game-final']`: Final boss isn't a chip tune). The new
   styles' (written for them, not auditioned on their own): **Horror** Drift wandering (8 bars);
@@ -807,16 +841,16 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - **Saved** in the snapshot's `patterns`: `style` (`'any'` or a style's id) and `styleFlavor`
   (a flavour's id, `''` before one is rolled). An older project, or a name not known, loads as
   Any (`styleIdFrom`, `flavorIdFrom`). **A style merged in item 76 opens as the one it joined**
-  (`MERGED`: `house`, `techno` and `trance` → `club`; `pop` → `synthwave`, or `idm` when its
-  flavour is Hyperpop), its flavour kept; a flavour dropped (Adventure) loads as none, the
-  style's dice. Picking a style is an undo step, as a setting is.
+  (`MERGED`: `house`, `techno` and `trance` → `club`; `pop` → `synthwave`), its flavour kept; a flavour
+  moved in item 85 opens in the style it's in now ("The list tidied"); a flavour dropped (Adventure)
+  loads as none, the style's dice. Picking a style is an undo step, as a setting is.
 - **The recipes are a chunk of their own** (about 40 kB, as the drum kit's data is: see
   "Commands"), fetched when a style is first picked or a project with one opens
   (`loadRecipes()` in `styles.ts`); with Any nothing is fetched. A die pressed before it has
   arrived rolls once it has (`inStyle()` in `DrumSequencer.vue`'s STYLES section).
 - Counted: `style/<id>` when a style is picked (see "Analytics"). **Moods** come after, perhaps
   as the Maybe "Word seed"'s four sliders (docs/plan.md).
-- **Round 3** (the plan's item 76; notes 21, 23, 25 and 7 after PR 188, and the maintainer's two
+- **Round 3** (the plan's item 76, the names as they were then; notes 21, 23, 25 and 7 after PR 188, and the maintainer's two
   notes: D's fills, and "make sure to utilize the previous update (Every on the Synth's and
   Bass's pads, and Chop in the song) … (it doesn't necessarily have to be used on every single
   roll)"). An audition page first (`scripts/audition-roll-song-3/`: songs rolled by the app,
@@ -863,28 +897,30 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     and `song.test.ts` (the fill's bar, the intro's chance); a browser test rolls Club songs
     until Chop is on and off (a fill at one or two changing cells, or a Cut in the builds) and
     Boss battle songs until Final boss strikes Drift's bars.
-- Tests: `src/lib/styles/styles.test.ts` (the names, saved values, the flavour each die uses,
+- Tests: `src/lib/styles/styles.test.ts` (the names, saved values, item 85's moved and gone ones, the flavour each die uses,
   forty seeded rolls of every flavour within the app's ranges, the grids, the trims; item 69's
   rows over forty rolls of each flavour: where the accents, slides, noise, ties, ghosts, chances,
   Every and Drift's motion and Pulse fall, and none where a style asks for none; Drift's Level in
-  the flavours that have one, under the default; item 76's: the eleven and 37, the old ids, a
+  the flavours that have one, under the default; item 76's: the eleven, the old ids, a
   turn's steps and Every, Snap, Chop's chances, a fill At change at two cells at most, a Cut in
   the build); browser
   tests: the ▾, its list and keys, the key's width, the chunk fetched once, a Club song (its
   flavour's tempo, swing, scale, four on the floor; since item 69 a Repetitive song and Drift's
   Level, the flavour's; saved), the Drums' dice keeping the flavour, undo, Any
-  as before; the Simple view's ▾ (its list upwards) and the Full view showing its style.
+  as before; the Simple view's ▾ (its list upwards) and the Full view showing its style; item 85's: a
+  save in Glitch's Warm opens in Daydream, one in Beach keeps its name; in a low window the list covers
+  the pads and their numbers.
 
 ## The transport's display
 - Item 50 (option A): where the preset boxes were, an LCD as the steppers' windows
   (`SongDisplay.vue`, "Where the song is"): **the bar and beat** since Play (1.1, 1.2...; –.–
   while stopped; counted from the step playing, a bar each time it goes back round), **the
   pattern showing** (A–D), **the key** ("A min"; the root alone with no scale) and **the
-  chain's eight cells**, the one playing in the LEDs' colour, dimmed while Chain is off. It only
+  chain's eight cells**, the one playing in the LEDs' colour, dimmed while Song is off. It only
   shows: the chain is set in the rail, the key in the Melody Maker. Amber in Analog.
 - Since item 53 (see "Longer songs"): **16 cells**, each its letter with its ×N small beside it
   above ×1 ("A⁴" as "A" and a small 4); while the chain plays the bar is **the song's** ("12.2",
-  `songBar`), and while Chain is on **"of 44"** under it, the song's length.
+  `songBar`), and while Song is on **"of 44"** under it, the song's length.
 - From 1200 px it sits between Swing and REC, Roll a song and Play (at most 470 px wide; 430 until
   item 83); narrower, a row of
   its own under the knobs and keys (on top of the card at 720–1199 px since item 71), as wide as
@@ -892,18 +928,18 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - **Item 59** (the maintainer's 8: "I like the bar counter, but I don't like the pattern display.
   It seems like you'd be able to click it"): **the pattern showing and the chain's cells are
   gone** (the rail's A–D and chain show both, and a click there does something), and **a clock**
-  is in their place, under "Time": the time into the song since Play ("0:24"), and while Chain
+  is in their place, under "Time": the time into the song since Play ("0:24"), and while Song
   is on the whole song's length beside it, smaller ("0:24 / 1:28"); the key stays at the
   caption line's end. Both at the tempo now: from the bar and step playing (so the clock agrees
   with the bar counter and starts again when the chain comes round), the length the song's bars
   at the tempo (swing moves notes, not bar lines; `songSeconds()` and `clockText()` in
   `src/lib/patterns/songClock.ts`, unit-tested: m:ss, rounded down, h:mm:ss past an hour).
-  **"of 44" keeps its line while Chain is off** (hidden), so the display is one height, 80 px
-  (67.5 with Chain off, 80 with it on, until then). The Play view's transport keeps its chain
+  **"of 44" keeps its line while Song is off** (hidden), so the display is one height, 80 px
+  (67.5 with it off, 80 on, until then). The Play view's transport keeps its chain
   cells (plan item 60 looks at the Simple view). Browser test: the clock stopped and playing
   (60 BPM: 0:02 in the bar's third beat), the length (A×2: 0:04 at 120, 0:08 at 60), "of 2", the
   height, no cells.
-- **Item 70: the song as a strip** (look B's): while Chain is on, a thin strip along the
+- **Item 70: the song as a strip** (look B's): while Song is on, a thin strip along the
   display's foot (`.sd-strip`, 4 px, `aria-hidden`; 6 px and a toolbar since item 80, below),
   each filled cell a segment as long as its
   bars (its ×N) in its pattern's colour, dimmed, **the cell playing lit**, and a white head
@@ -911,8 +947,9 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   its size. Browser test (item 70's): a segment per filled cell, the first lit on Play, the head.
 - **Item 71: three columns** (the maintainer's 3, way A of three mockups): **BAR · TIME · KEY**,
   each its heading over its number (26 px; the key 22, 16 when long) and its small "of 44" or
-  "of 1:28" under it (`.sd-of`, `.sd-total`; hidden but kept while Chain is off, so the display
-  is one height), the headings on one line and the numbers on another, the gap closed. Until
+  "of 1:28" under it (`.sd-of`, `.sd-total`; hidden but kept while Song is off, so the display
+  is one height), the headings on one line and the numbers on another (KEY's level with the other two
+  since item 85), the gap closed. Until
   item 71 the key sat at the caption line's end and the song's length beside the clock
   ("0:24 / 1:28"); the key with no scale is now its root alone ("A"). At 720–1199 px it's on top
   of the transport card, its numbers 34 px (see "The Full view, round 2" in docs/conventions.md).
@@ -931,7 +968,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   pattern's own pedals and Drift follow as at any bar line; to the part playing, it starts it
   again. **Stopped, Play starts there.** Until then the part is ringed in white and **"· next
   A"** stands beside "of 56". **Clicked again, the jump is taken back.** Not an edit and not
-  saved; gone with Chain off, another project, or its cell emptied. Counted as `song/jump`.
+  saved; gone with Song off, another project, or its cell emptied. Counted as `song/jump`.
   - **By the keys**: the strip is a toolbar, "Jump in the song", of buttons ("A, bar 17", ",
     playing"; `aria-pressed` on the one asked for), **one Tab stop** (the part asked for, else the
     one playing, else the first), the arrows along, Home and End, Enter or Space picks. A part
@@ -942,7 +979,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     recommended B (always in sight). The Simple view's jump is the Song sheet's ▶
     (docs/play-view.md, "The Song sheet"); the phone has none.
   - Browser test: "item 80: a part of the display's strip clicked…" (the label, stopped and
-    playing, taken back, the keys, Chain off); unit test: "a jump (item 80)…" in `slots.test.ts`.
+    playing, taken back, the keys, Song off); unit test: "a jump (item 80)…" in `slots.test.ts`.
 
 ## Sounds and Patterns
 - **In the sections' headers** since item 50 (the maintainer's idea after PR 162; option A of

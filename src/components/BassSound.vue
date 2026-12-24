@@ -4,7 +4,7 @@
      (the wave, its level's envelope dashed, the cutoff falling back in pink: bassView.ts), and
      the knobs on a card of their own, Filter (Cutoff, Reso, Env) and Note (Decay, Accent,
      Slide), each with its value under it. The effects pedals beside them are the Rhythm
-     machine's (DrumSequencer's Effects card). Grid areas: osc, big, knobs. -->
+     machine's (DrumSequencer's Pedals). Grid areas: osc, big, knobs. -->
 <template>
     <div class="bass-sound" :class="{ compact }">
         <div class="pt-card bs-card bs-osc" style="grid-area: osc">

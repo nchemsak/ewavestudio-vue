@@ -361,7 +361,7 @@
 			 Sequencer; under it four boxes (PartBoxes.vue), a cord from the pads to the open one; and
 			 that one part, the page's width: Song (the machine rail), Compose, Sound or the pedals. The
 			 part turns round to its back, or all four do, where the cables are (CableBacks.vue).
-			 Under 1200 px: the transport, the rail beside it, the pads, then Sound, Effects and Compose
+			 Under 1200 px: the transport, the rail beside it, the pads, then Sound, Pedals and Compose
 			 as tabs. `data-tab` says which part shows, `data-cables` which backs. -->
 		<div v-show="!phoneActive" ref="gridEl" class="ds-grid" :data-tab="openPart" :data-cables="wideFull ? turned : undefined" :data-turning="turning ? '' : undefined">
 
@@ -572,7 +572,7 @@
 				</div>
 			</section>
 
-			<!-- Tabs (under 1200 px): which of Sound, Effects and Compose shows -->
+			<!-- Tabs (under 1200 px): which of Sound, Pedals and Compose shows -->
 			<div class="ds-tabs" role="tablist" aria-label="Panels" @keydown="onTabKeydown">
 				<button v-for="t in PANEL_TABS" :key="t.id" :id="`tab-${t.id}`" type="button" role="tab" class="ds-tab"
 					:class="{ on: activeTab === t.id }" :aria-selected="activeTab === t.id"
@@ -628,7 +628,7 @@
 					:steps="stepLength" @preview="previewDrift()" />
 				<DrumSound v-show="drumsChosen" :drums="drums" :kit="drumKit" :picked="drumPick" :playing="isPlaying"
 					@preview="previewDrum" @preview-sound="previewDrumSound" />
-				<!-- The Bass machine's: wave tiles and Sub, its screen, its knobs; the pedals stay (the Effects card) -->
+				<!-- The Bass machine's: wave tiles and Sub, its screen, its knobs; the pedals stay (the Pedals card) -->
 				<BassSound v-show="bassChosen" :sound="bass" :noteHz="bassScreenHz" :noteName="nearestNote(bassScreenHz)" @preview="auditionBass(bassScreenHz)" />
 
 				<!-- Row 1: the waves, beside FM and Unison -->
@@ -713,7 +713,7 @@
 					</div>
 				</div>
 
-				<!-- Row 3: Noise over the LFO, beside Effects (Effects is its own tab under 1200 px) -->
+				<!-- Row 3: Noise over the LFO, beside the pedals (Pedals is its own tab under 1200 px) -->
 				<div class="sound-row sound-row-3">
 					<div class="sound-stack">
 						<div class="module noise">
@@ -1142,7 +1142,7 @@ function setChop(v: Partial<typeof chop>) {
 const ambience = reactive({ level: AMBIENCE_LEVEL_DEFAULT });
 // The bar playing, counted from Play as the engine counts Chop's (−1 stopped): Chop's screen
 const playBar = ref(-1);
-// The master switch (the plan's item 68, src/audio/master.ts): MASTER in the Effects card's
+// The master switch (the plan's item 68, src/audio/master.ts): MASTER in the Pedals card's
 // header, on the output before the limiter: a low cut, 2:1 glue, a touch of air, and the song
 // as loud as released music. Off on a new project; switched on, counted
 const masterEnabled = ref(false);
@@ -2218,7 +2218,7 @@ function toggleAmbientNow(sound: AmbientSound) {
 }
 watch(slotAmbience, (lists) => { for (const sound of new Set(lists.flat())) loadAmbient(sound); }, { immediate: true });
 // A PATTERN'S OWN START (item 73; src/lib/project/ownSoundState.ts, docs/effects.md, "A pattern's
-// own pedals and mix"): JUST B (the Effects card's switch, the Simple view's key under the lo-fi
+// own pedals and mix"): JUST B (the Pedals card's switch, the Simple view's key under the lo-fi
 // deck, phone mode's SONG | JUST B on its FX page) gives the pattern showing pedals and a mix of
 // its own, the song's as they are to start with; off, it plays the song's again. Both engines
 // switch them at the bar line, the tails ringing on.
@@ -4433,7 +4433,7 @@ const phoneCtx = reactive({
 	noteName: nearestNote,
 	// The pads' colour of a note: Bass's drawn two octaves up, as on the desktop
 	hue: (hz: number) => padHue(bassChosen.value ? hz * 4 : hz),
-	// The ☰ menu's way to the whole synth: phone mode's desktop view, or the Play view's Full
+	// The ☰ menu's way to the whole synth: the Full view, phone mode's or the Play view's
 	fullLayout: () => (phoneMode.value ? setPhoneFull(true) : chooseView('full')),
 	setView: chooseView,
 	// ☰'s menu (the plan's item 22): PhoneLayout opens it, ProjectControls is it
@@ -4879,7 +4879,7 @@ useAudioRest(audioCtx, {
    In pieces since item 83 (see the template's LAYOUT comment; docs/cables.md, and docs/conventions.md,
    "Layout"). From 1200 px: the pads' piece across the page, four boxes under it, and the one part
    that's open. Under 1200 px: the rail beside the transport, the steps across, then the tabs (Sound,
-   Effects, Compose) and the one they show. Under 720 px (phones) everything is one column. Inside
+   Pedals, Compose) and the one they show. Under 720 px (phones) everything is one column. Inside
    Sound each row is filled edge to edge, and a card stretched taller than its controls keeps them
    centred. */
 
@@ -5212,7 +5212,7 @@ useAudioRest(audioCtx, {
 }
 
 /* ONE PART AT A TIME: the box that's open, or under 1200 px the tab picked. The pedals are a part
-   of their own (Pedals; the Effects tab), in the Sound section with Sound's cards hidden */
+   of their own (the box, or the tab), in the Sound section with Sound's cards hidden */
 .ds-grid[data-tab="song"] .ds-sound,
 .ds-grid[data-tab="song"] .ds-compose,
 .ds-grid[data-tab="compose"] .ds-sound,
@@ -5586,7 +5586,7 @@ useAudioRest(audioCtx, {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
-	/* Effects tab: the pedals at their desktop size (118 px wide at 1600 px), centred, the tape
+	/* Pedals tab: the pedals at their desktop size (118 px wide at 1600 px), centred, the tape
 	   deck under them as wide as the three: wider, they looked stretched (190 px) */
 	.module.fx .fx-pair {
 		grid-template-columns: repeat(3, minmax(0, 120px));
@@ -5682,7 +5682,7 @@ useAudioRest(audioCtx, {
 		grid-column: 1 / -1;
 	}
 
-	/* Effects tab: the three pedals still across (about 110 px each), the deck under them */
+	/* Pedals tab: the three pedals still across (about 110 px each), the deck under them */
 	.module.fx .fx-pair {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		column-gap: 8px;
@@ -5867,7 +5867,7 @@ useAudioRest(audioCtx, {
 }
 /* The pedals are alone in their part on every machine (item 38): the machine's own cards hide. They're
    inside its component, which this scoped style reaches only at its root: Drums' rule named its
-   cards and missed them, and Bass had none, so since PRs 115 and 119 their Effects tab showed
+   cards and missed them, and Bass had none, so since PRs 115 and 119 their Pedals tab showed
    their Sound cards beside or over the pedals. The Sound's head (Keep as drum, on the Synth's) is
    Sound's: without it the pedals sit in one place on every machine */
 .ds-grid[data-tab="fx"] .ds-sound > .bass-sound,
@@ -7203,7 +7203,7 @@ useAudioRest(audioCtx, {
 
 /* The deck's two slide switches stand upright at every width: TAPE over the lever over VINYL,
    PHONE over its lever over OFF (the plan's item 28; until then TAPE | VINYL lay flat on a deck
-   over 400 px wide, the tablet's Effects tab, and stood up under it, so VINYL didn't run off the
+   over 400 px wide, the tablet's Pedals tab, and stood up under it, so VINYL didn't run off the
    deck's edge at phone width; PHONE, as wide, needs it everywhere) */
 .fx-pair.pedalboard :deep(.is-deck .mode-switch) {
 	grid-template-columns: auto;
@@ -7363,7 +7363,7 @@ useAudioRest(audioCtx, {
 }
 
 
-/* A pattern's own pedals and mix (item 73): JUST B on the Effects card; the Simple view's key at
+/* A pattern's own pedals and mix (item 73): JUST B on the Pedals card; the Simple view's key at
    the FX page's foot, under the ambient sounds' strip (_playView.scss's .fx-foot) */
 .own-pill {
 	margin-right: 6px;

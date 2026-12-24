@@ -13,7 +13,9 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   (`usePhoneMode.ts`: `pointer: coarse` and a short side of 500 px or less, so tablets keep the
   normal layout; since PR 168 they open in the Play view), `DrumSequencer.vue` hides its layout (`v-show`, so the screen's canvases and
   the desktop panels stay mounted) and shows `PhoneLayout.vue`, fixed over the whole page: one
-  screen, no scrolling.
+  screen, no scrolling. **No word is under 10 px** since item 85, on any page (docs/conventions.md, "The
+  type"); a lit pad's note and a full drum step's number are dark on a pale colour (yellow, green, cyan),
+  white with a dark edge on the others (`onLit()`, `paleHue()`).
   - **Pads** page (the tab was "Play" until PR 48, which read like a play button): the 16 pads in
     two rows of 8, with the machine's rows' switch beside them and that row's strip under each
     row of 8 (item 42, see "The Synth's rows") (a tap turns a step on or off; a finger drawn
@@ -74,7 +76,9 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     when the page changed; a browser test checks it doesn't). Then the tabs as one segmented bar
     (Pads, Sound, Mod, FX, Key; the chosen one filled and
     outlined in the accent; a horizontal swipe of 70 px moves between them too, not from a
-    knob, slider or the pads), **Play / Stop** (on every page, PR 48), Undo and Redo (PR 72). It fits on one line from 568 px (the first iPhone SE) up (Play's word hidden under
+    knob, slider or the pads), **Play / Stop** (on every page, PR 48; since item 85 the Full view's Play,
+    dark rubber lit in the green of its LED: a pink one until then, the colour of what makes something),
+    Undo and Redo (PR 72). It fits on one line from 568 px (the first iPhone SE) up (Play's word hidden under
     640 px; the scope's narrower widths under 720 and 640 px went in item 23). **The tabs take the room the bar has left** (PR 134,
     the plan's item 16: `.pl-tabs` is `flex: 1` and a container, its tabs share it). **Their
     **icons alone** since item 24 (the maintainer's call: skimmed faster than words; `TAB_ICONS`,
@@ -140,9 +144,10 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     up again only when `to` changes), so Save, Open, Share and Import are the desktop's own code.
     `phoneCtx.menuOpen` opens it. On top the **name** (rename), **Save** with its dot (Saved
     while nothing's changed) and **✕** ("Close menu"); then, on the left, **eight tiles** with
-    line icons (New, Save as…, Share link, Export audio, Export file, Import file, Desktop view,
-    Reset…; at least 44 px tall, about 76 × 103 at 568 × 320) over the **theme** buttons (four across), Install app… while the browser offers it, and
-    **About & help** (the About panel, item 56: see "The About panel"); on the right **Open**: the saved projects, always
+    line icons (New, Save as…, Share link, Export audio, Export file, Import file, Full view
+    ("Desktop view" until item 85: it's the view the Simple view's own tile goes to), Reset…; at least
+    44 px tall, about 76 × 103 at 568 × 320) over the **theme** buttons (four across), Install app…
+    while the browser offers it, and **About & help** (the About panel, item 56: see "The About panel"); on the right **Open**: the saved projects, always
     shown (newest first, each its name and a short date, "Today 14:02", "Yesterday", "Nov 24",
     the open one with an edge in the LEDs' colour, a tap opens it, 🗑 deletes it after asking;
     since item 78 a ☆ before each name, starred saves first, and beside "Open" a search box from
@@ -154,7 +159,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     Full view's only now.) **A dot on the ☰** (item 84, `.pl-unsaved`: Save's own amber, ringed)
     says a song isn't saved, as Save is behind it here; a new, empty project has none. Since item 81 the theme keys are as wide as their
     names on a phone up to 720 px ("Synthwave" ran under the next key at 568 and 683 px). An action that's done
-    with the menu closes it (New, Open, Export audio, Export file, Import, Desktop view, Reset);
+    with the menu closes it (New, Open, Export audio, Export file, Import, Full view, Reset);
     Save, Save as… and Share link leave it open. **Reset…** asks first, in the tiles' place:
     **Reset pads** (the Step Sequencer's Reset: every pad off, full velocity, on A, one hit,
     sine), **Pads and sound** (also `resetSoundToFactoryDefaults()`) or Cancel; one undo step,
@@ -163,30 +168,42 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     menu, cut off at 331 px tall.
   - Export audio… in phone mode is shorter (`ExportDialog`'s `simple`): Bars and
     Ending only, and it exports one normalized mix; stems, MIDI, the one-shot and Normalize
-    stay in the desktop view, whose remembered choices it doesn't change (only bars and
+    stay in the Full view, whose remembered choices it doesn't change (only bars and
     ending).
-- Desktop View is remembered on that phone (`localStorage` `phone-layout` = `full`). A
+- The Full view is remembered on that phone (`localStorage` `phone-layout` = `full`). A
   "Phone view" button in the bottom-right corner (a pill in the accent, with a phone icon,
   above everything: z-index 2500, over the pad numbers' 1000) (`App.vue`, on a phone only, while it shows
-  the desktop view) brings phone mode back, and so does File → Phone view (PR 46: the
+  the Full view) brings phone mode back, and so does File → Phone view (PR 46: the
   maintainer didn't find the File item alone). While it shows, `html.phone-back-on` gives the
   page room under its frame, so the last cards scroll clear of the button, and puts the "new
   version" notice (`PwaNotice.vue`) at the top of the screen; both had the bottom-right corner
   and overlapped (item 74, notes 1 and 1b; a browser test stands in a waiting service worker).
 - A phone or tablet whose screen turns off while playing stops, and its audio rests: see "The
   screen off" (item 74, note 2).
-- A phone held upright shows "Turn your phone" (`App.vue`), with "Use the desktop view
-  instead". The app is hidden under it (`v-show`) and the page can't scroll (`html.phone-mode`
-  in `_general.scss`, as in phone mode), and it sits above everything (the desktop's pad
-  numbers are at z-index 1000) and is `100lvh` tall, so nothing shows through and no gap opens
-  at the bottom while a phone's address bar slides away (PR 47).
-  A page can't turn itself; Android's installed app could (the manifest's `orientation`, not
-  set yet: it would turn tablets too).
+- **A phone held upright** gets a page of its own over the app (`PhoneHint.vue`, from `App.vue`; since
+  item 85 also **where many people first meet it**, as a friend's link opens on an upright phone). From
+  the top: the app's icon, its name and "Make a song in your browser"; **Play**, the one look of every
+  view, big; a small phone, its pads lit, turning (still, lying sideways, with
+  `prefers-reduced-motion`); "Turn your phone sideways", why, and what to do when the screen doesn't turn
+  (the rotation lock); "Use the full view instead". Until item 85: "Turn your phone", a line, and nothing
+  to hear.
+  - **Play plays the app hidden behind it**, a first visit's starter beat, or a share link's song by its
+    name ("Play “Moonlight”"), and it plays on as the phone is turned. `App.vue` reaches it through what
+    `DrumSequencer.vue` exposes (`isPlaying`, `nothingToPlay`, `play`). With nothing to play there's no
+    key; while the project opens its place is kept, so nothing jumps.
+  - The app is hidden under it (`v-show`) and the page can't scroll (`html.phone-mode` in
+    `_general.scss`, as in phone mode), and it sits above everything (the pads' numbers are at z-index
+    1000) and is `100lvh` tall, so nothing shows through and no gap opens at the bottom while a phone's
+    address bar slides away (PR 47); what it says keeps to the smallest height (`100svh`), the little
+    phone left out under 520 px.
+  - A page can't turn itself; Android's installed app could (the manifest's `orientation`, not
+    set yet: it would turn tablets too).
 - The top bar's gear (themes, MIDI) isn't in phone mode: the ☰ menu has the theme buttons, and
   MIDI isn't offered.
 - Browser tests run on an emulated iPhone (844 × 390, touch) in landscape and portrait: the
   layout, tap and hold, steppers, the knobs, swipes, the menu and its File menu, Full layout
-  and back, the upright hint, the tiny pads, Swing, Humanize and the Mod page (and the top
+  and back, the upright page (its words, and its Play: item 85), every word 10 px or more on every page
+  at 568 × 320, the tiny pads, Swing, Humanize and the Mod page (and the top
   bar and every page but Key fitting at 568 × 320), and the songs (item 62).
 - **Songs on a phone** (item 62, PR 195; B of three mockups at the four phone sizes, the
   maintainer: "the phone view does NOT have to have all the various options that the full
@@ -199,10 +216,10 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     with the style's ▾ joined to it (`StylePicker`, as the Simple view's; its list scrolls where
     the screen is shorter than it). The same Roll a song as everywhere (`rollWholeSong`).
   - **The patterns A–F and Song** in the right-hand column, the row under Sound
-    (`.pl-songrow`): the six keys in a well, each in its colour (item 70's lit keys; an empty
-    one fainter, the one queued ringed in the LEDs' colour), a tap switching at the bar while
+    (`.pl-songrow`): the six keys in a well, each in its colour (item 70's lit keys, washed as the
+    rail's since item 85: docs/conventions.md, "Themes and colours"; an empty one fainter, the one queued ringed in the LEDs' colour), a tap switching at the bar while
     playing, as the rail's (`chooseSlot`: one picked by hand while the song plays turns the
-    song off); then **Song**, a toggle with an LED (`toggleChain`, the Full view's Chain): lit,
+    song off); then **Song**, a toggle with an LED (`toggleChain`, the Full view's Song): lit,
     the whole song plays, under its name the bar playing ("12/44") or its length ("44 bars");
     off, the pattern picked plays over and over. Greyed out with no song yet (its title says
     Roll a song makes one). Each key at least 34 × 26 px at 568 × 320.

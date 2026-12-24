@@ -250,7 +250,7 @@ button:where(.hw-cap) {
     }
 }
 
-/* ── Touch screens in one column (PR 107) ── the desktop view on a phone held upright, or a
+/* ── Touch screens in one column (PR 107) ── the Full view on a phone held upright, or a
    small tablet: caps a finger can hit, at least 32 px tall (as phone mode's), where the
    desktop's are 18–28 px. Only the desktop's grid (.ds-grid; phone mode's pages are elsewhere),
    and only there may a cap grow: these cards are one under another, so taller is room enough.

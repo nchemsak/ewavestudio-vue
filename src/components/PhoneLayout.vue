@@ -1057,9 +1057,11 @@ function padLabel(i: number) {
 	if (brushRow.value) return `${brushRow.value.label} on step ${i + 1}`;
 	return lane.value.steps[i] ? `Step ${i + 1}, ${ctx.noteName(lane.value.pitches[i])}` : `Step ${i + 1}`;
 }
-// The Simple view's menu is a sheet: a tap on the dimmed app beside it closes it
+// The Simple view's menu is a sheet: a tap on the dimmed app beside it closes it. The way the tap
+// came, not its target's parents now: Save's words are others by the time it gets here, and the ones
+// that were tapped are nowhere
 function menuTap(e: MouseEvent) {
-	if (props.play && !(e.target as Element).closest('.pc-pm')) ctx.menuOpen = false;
+	if (props.play && !e.composedPath().some((n) => (n as Element).classList?.contains('pc-pm'))) ctx.menuOpen = false;
 }
 function hzText(hz: number) {
 	return hz >= 1000 ? `${(hz / 1000).toFixed(1)} kHz` : `${Math.round(hz)} Hz`;

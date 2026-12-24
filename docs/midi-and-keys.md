@@ -57,7 +57,7 @@ Read it before changing MIDI, MIDI learn or a shortcut, and update it in the sam
   this everywhere, even on a focused button, knob or pad, on purpose: that's how music apps
   work. Enter presses a focused button.
 - 1–4 picked the big screen's view until PR 108, which removed the screen (see "The views").
-- Under 1200 px, the Sound / Effects / Compose tabs are one Tab stop: Left/Right (Home/End)
+- Under 1200 px, the Sound / Pedals / Compose tabs are one Tab stop: Left/Right (Home/End)
   move between them (`onTabKeydown` in `DrumSequencer.vue`). From 1200 px the four boxes (Song,
   Compose, Sound, Pedals) are too, and Enter on the open one turns its part round to its back, whose
   sockets are buttons (item 83; docs/cables.md).

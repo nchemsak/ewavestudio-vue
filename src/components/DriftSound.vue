@@ -2,7 +2,7 @@
 <!-- The Drift machine's Sound section (item 52, option C of three mockups, built from the
      Synth's cards' parts: a screen with its title and readout, mini knobs beside it, keys under
      it; one knob size). Three cards; the pedals beside them are everyone's (DrumSequencer's
-     Effects card), and Drift uses only the reverb (the rail's Pedals is its send).
+     Pedals), and Drift uses only the reverb (the rail's Pedals is its send).
      - Swarm: one big screen, the swarm's (each held note of the bar the plates edit, its
        voices as lines: src/lib/driftView.ts) and its fades on it, a dashed line on a ruler of 9
        bars spaced as the Synth's Envelope card spaces time (fadeX), dragged by its two grips:

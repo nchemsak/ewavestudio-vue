@@ -69,10 +69,12 @@ Notes:
   opens in the browser (`target="_blank"`), not in the app's window. Since item 48 it's a
   6 kB WebP at twice the size shown (`src/assets/eWaveLogo.webp`, 120 × 88), not a 441 kB PNG.
 - **Link previews** (item 48): a link to the app in a chat or a post shows a card with
-  `index.html`'s `og:` tags: the title, a sentence about the app, and `public/preview.jpg`, the
-  app playing at 1600 × 840 scaled to 1200 × 630 (every machine with a sound and a pattern, the
-  project named "Night drive"). `scripts/render-preview.mjs` makes it from a build served at
-  :4173; run it again when the look changes (last run in item 83, with the Full view in pieces). The addresses are
+  `index.html`'s `og:` tags: the title, a sentence about the app, and `public/preview.jpg`,
+  1200 × 630: the app's icon and name, "Make a song in your browser. It's free." and, under them, the
+  app itself close up, playing (its instruments and the first pads). A chat shows it about 280 px wide,
+  so it's a few things, large; until item 85 it was the whole app at 1600 × 840 with its name nowhere on
+  it. `scripts/render-preview.mjs` makes it from a build served at :4173 (or `APP=<address>`); run it
+  again when the look changes (last run in item 85). The addresses are
   full ones (`https://www.ephemeralwave.com/studio2/...`), as those sites want. The page never
   loads the picture, so the service worker leaves it out (`SKIP`). Sites keep a preview for days
   or weeks; Facebook's Sharing Debugger and LinkedIn's Post Inspector fetch it again.
@@ -97,8 +99,9 @@ Notes:
   saves of its own**, apart from Safari's (a backup brings them over: File → Back up all projects,
   then Import file), and Safari's rule that a site's data goes after seven days of browsing without a
   visit doesn't apply to it (docs/projects.md, "Saved in this browser only").
-- `public/manifest.json`: name "Ephemeral Wave Synth 2" (the page title), short name
-  "Ephemeral Wave", `start_url` and `scope` `./` (so `/studio2/`), standalone, `#050713` (the
+- `public/manifest.json`: name and short name "Ephemeral Wave Studio" (the page title; "Ephemeral Wave
+  Synth 2" until item 85, one name everywhere: Chrome may ask an installed copy to take the new one),
+  `start_url` and `scope` `./` (so `/studio2/`), standalone, `#050713` (the
   page's `theme-color`). Paths in it are relative to it, never starting with `/`.
 - The service worker (`build-plugins/serviceWorkerSource.js`; `build-plugins/serviceWorker.js`
   writes it into the build as `sw.js`, with every built file and its SHA-256 in front):

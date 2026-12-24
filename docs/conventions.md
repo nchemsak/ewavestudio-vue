@@ -35,7 +35,7 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     - **The Simple view** (the Play view, on a tablet or a computer): all four, in the ☰ menu;
       **Sunrise** until one is picked, a friendlier look for the view that's for beginners.
     - **Phone mode**: all four, in the ☰ menu, as before; Synthwave until one is picked. A
-      phone's desktop view (the ☰ menu's Desktop view) is the Full view's.
+      phone's Full view (the ☰ menu's) is the Full view's.
     - **Each view keeps its own pick**, so Simple | Full brings its look with it: the Full view
       and phone mode under `ui-theme` (the name since before item 55, never renamed: a
       browser's old pick carries over), the Simple view under `ui-theme-simple` beside it (both
@@ -96,24 +96,11 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
       number) is a deep shade of its colour; the LFO's amber is deeper (#e08e00). The muted
       text (#5d5672) and the dim ink (0.74 of #2b2541) are as dark as they are so the captions
       measure 4.5 : 1 (the browser tests' floor).
-    - **The type**: Recursive (Arrow Type, SIL Open Font Licence 1.1, no reserved name; the
-      licence ships as `public/fonts/Recursive-OFL.txt`), one variable file
-      (`src/assets/fonts/recursive-casual.woff2`, 65 kB, cut with fontTools from
-      `@fontsource-variable/recursive` to Latin, Casual at 1, Slant 0, Cursive 0.5, weight 400
-      to 800, keeping the Mono axis). Labels keep Mono on, so they stay monospace; titles turn
-      it off (sans, weight 800). It loads only in Sunrise (an `@font-face` is fetched when
-      something uses it) and the service worker keeps it for offline use. In the Full view no
-      text is under 10 px where there's room (the dark themes have about 170 pieces from 7.4
-      to 9.9 px; the pedals' switches stay at 9); the Play view's `--fs-*` sizes are a step
-      larger and its `--r-*` corners rounder.
+    - **The type**: Recursive's rounded cut (see "The type"), monospace for the labels and sans,
+      weight 800, for the titles; the Play view's `--fs-*` sizes are a step larger and its
+      `--r-*` corners rounder.
     - **Every card keeps its size**: the browser test measures the Full view's cards in
-      Sunrise against Synthwave, on each machine. Recursive's own line is taller than the
-      system monospace's (1.2 against Liberation Mono's 1.133, and Chromium rounds the ascent
-      and descent apart, so a 10 px label came out 13 px tall), so the `@font-face` gives it
-      Liberation Mono's line (`ascent-override` 83.25%, `descent-override` 30.03%,
-      `line-gap-override` 0%), and the labels the floor makes larger keep their old line
-      heights (in `_sunrise.scss`, "so no box grows"). Without them the rail grew 8 px and the
-      Step Sequencer card 7, on the Synth and Bass only, so switching machines moved things.
+      Sunrise against Synthwave, on each machine.
     - **How it was picked**: round 1 had three looks: A Toy (cream plastic, navy screens), B
       Candy (a bright mid-tone violet with white lettering) and C Blocks (A with each machine's
       colour and sans titles). The maintainer picked C, but not the black behind the Drums pads
@@ -123,6 +110,37 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
       fills, big grips: busy on the Full view's small screens). The name came from eight
       (Sunrise, Sprout, Primer, Sandbox, Doodle, Breeze, Spark, Toybox): beginner-friendly
       without calling anyone a beginner, and a counterpart to Synthwave's sunset.
+  - **The type** (item 85, `src/assets/styles/_type.scss`): the app brings its own letters, so it looks
+    the same on every computer. Until then the dark themes asked for the browser's own monospace, a
+    different one from system to system, and only Sunrise had a typeface.
+    - **One typeface, two cuts**: Recursive (Arrow Type, SIL Open Font Licence 1.1, no reserved name;
+      the licence ships as `public/fonts/Recursive-OFL.txt`), its Latin letters cut with fontTools from
+      `@fontsource-variable/recursive`, weights 400 to 800. **Recursive Mono**, straight, for the dark
+      themes (`recursive-mono.woff2`, 32 kB); **Recursive Casual**, rounded, for Sunrise
+      (`recursive-casual.woff2`, 65 kB: it keeps the Mono axis, off for the titles). A file is fetched
+      only once something uses it, and the service worker keeps both for offline use.
+    - **A rule never names a font**: a theme names its own in `--pt-font`, and every rule reads that
+      (`font: 700 10px var(--pt-font)`). The `font:` shorthand sets the line height too: a rule with
+      only a `font-size` inherits Bootstrap's 1.5.
+    - **The line is the old one's**: Recursive's own is taller than the system monospace's (1.2 against
+      Liberation Mono's 1.133, and Chromium rounds the ascent and descent apart, so a 10 px label came
+      out 13 px tall), so each `@font-face` has Liberation Mono's (`ascent-override` 83.25%,
+      `descent-override` 30.03%, `line-gap-override` 0%). A letter is 0.6 of the size wide, as the
+      system's: 6 px at 10 px.
+    - **No word is under 10 px**, in any view, theme or part, nor on the backs. The dark themes had
+      about 170 pieces of text from 7.4 to 9.9 px (Sunrise's floor was 10 where there was room). The
+      letters grew inside the lines they had, so every card keeps its size: the font size goes up, the
+      line height stays, the letter-spacing gives way. A pedal is drawn with `zoom` (1.32 in the Full
+      view from 1200 px, the phone's knobs 1.3 and 1.45), so its rules' sizes there are the smaller
+      ones: 7.68 px is 10 on the screen.
+    - **Faint words are readable**: at least 4.5 : 1 where a word is more than a decoration. Chop's row
+      while it's off (0.7 of its strength, from 0.45: 2.7 : 1 before), the LFO's sockets that do nothing
+      now (their names, from 3 : 1), a colour's caption on a pale pad (`paleHue()` in
+      `src/lib/padColour.ts`: dark letters on yellow, green and cyan ones, in phone mode and the Simple
+      view).
+    - Tests: "item 85: the Full view in the app's own letters…" measures every word of every part, on
+      every instrument at two widths, and the backs, as drawn (zoom and scale counted); "item 85: no word
+      under 10 px on the smallest phone…", every page. The Simple view's is in "The Play view" tests.
   - **One accent, one job** (PR 93, option A of two mockups; B removed only the gradients):
     the theme's accent is for what you press to make something: Generate, Save and the Random
     wave tile; the pink-to-cyan gradient was on Play only (until PR 149 made Play a rubber key,
@@ -134,7 +152,10 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     Card edges are a neutral hairline (`.pt-card`, the accent faintly until then). The
     Waveforms card has the other cards' background (its wash went). Not changed: the knobs'
     arcs, focus rings, the notices' and menus' gradient borders, the Noise ribbon's colour,
-    and phone mode's own tabs and buttons. Captions on a part that's switched off (the
+    and phone mode's own tabs and buttons. **Item 85 finished two of them**: Play is the green of
+    its LED in phone mode and the Simple view too (a pink one until then: `.pl-go`, `.pv-play`; in
+    Sunrise a white cap ringed in it), and the Noise ribbon, filled with a purple of its own while
+    on, is dark with its LED lit, as FM's and Unison's (`--pt-noise-on` went). Captions on a part that's switched off (the
     pedals', Noise's, FM's) are dimmed but readable: `--pedal-ink-off` 0.8 (0.5 measured 1.2
     to 1.9 : 1), 0.86 on Analog's delay, the darkest pedal, whose orange is a little lighter
     too (#d6894f / #b8693a; 0.74 there measured 2.7 : 1 on the Checks' machine, whose fonts
@@ -151,7 +172,11 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     outside "one accent, one job": the rail's keys and chain cells, the display's strip and the
     Simple view's keys and cells (see "Patterns A–F"). A key showing is lit in its colour and a
     cell playing too (still outlined in the LEDs' colour); the rail's keys set their caps'
-    colour variables, so "A cap never changes the layout" holds.
+    colour variables, so "A cap never changes the layout" holds. **A key that isn't showing** is its
+    colour mixed with the theme's caps, darkened (`--slot-wash` and `--slot-wash-2` in
+    `_themes.scss`, mixed in `oklab`), the same rule in the rail, phone mode and the Simple view
+    (item 85): until then the small views mixed in `oklch`, which goes round the hues, so B came out
+    mauve there and C blue. Sunrise's are washes on white. A browser test compares the three views.
   - **The Simple view's ☰ menu** (item 72, way C of three mockups, "a home screen"): each of its
     eight actions is a round icon in a colour of its own (`data-tile` on ProjectControls' tiles,
     the colours in `_playView.scss`, "The ☰ menu"), the same in every theme, as an app's icons
@@ -181,8 +206,7 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     gradient, now only the page behind the frame in Synthwave: the Waveforms card and the
     Melody Maker's chosen key lost it in PR 93; `--pt-wash-ink` is the text on it),
     `--pt-page` (the page behind the frame, the wash unless a theme sets it),
-    `--pt-noise-on` (the NOISE switch when on), `--pt-surface-3` (the NOISE switch when off;
-    unset, so the fallback), `--pt-menu-caption` (captions in the ⋯
+    `--pt-surface-3` (the ribbons, NOISE's too; unset in the dark themes, so the fallback), `--pt-menu-caption` (captions in the ⋯
     menus). A new theme needs a button, its name in `THEMES`, a `$themes` entry, and the
     blocks above. A light theme needs dark text in many places the dark themes take for
     granted: Sunrise's are in `_sunrise.scss`, by part (Light had `.theme-light` rules for
@@ -230,12 +254,16 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     gained an LED are a few px wider). A component gives its cap a size and nothing else: no
     background, border colour, box-shadow or transform of its own. Padding for an LED comes
     out of the cap's own padding.
+  - **A cap that sets no corner or edge of its own gets the kind's** (item 85: 6 px, and a clear 2 px
+    edge, the browser's own width, so nothing changes size; `button:where(.hw-cap)`, which any corner a
+    component sets beats). Until then those had the browser's, square: 34 keys of the Full view among
+    rounded ones.
   - The caps' colours are per theme (`--cap-hi`, `--cap-lo`, `--cap-edge`, `--cap-ink`; the
     LED's `--hw-led`, `--hw-led-off`): dark caps in every theme with a button.
     Clear and Reset have red lettering (`pt-danger`).
   - Not caps, on purpose (the maintainer's call): the pedals' CRUSH and PING PONG switches and
     footswitches. Also left as they were: the piano keys, the NOISE
-    ribbon (which got an LED in PR 74), the LFO card's ribbon and sockets (PR 75), FM's and Unison's ribbons and keys and Pitch's Random pill aside the screens (PR 77), the ⋯ menus and their sliding switches, the Sound / Effects / Compose tabs, the
+    ribbon (which got an LED in PR 74), the LFO card's ribbon and sockets (PR 75), FM's and Unison's ribbons and keys and Pitch's Random pill aside the screens (PR 77), the ⋯ menus and their sliding switches, the Sound / Pedals / Compose tabs, the
     wave tiles' tick boxes (their dice badges until item 50), and phone mode's own top bar, steppers and pads (the desktop
     panels it shows on its Sound, FX and Key pages have the caps).
   - A browser test checks a push button sinks and springs back, a chosen option, a toggle and
@@ -328,8 +356,9 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     still saved and played (a project's is kept, File → New's is 0.5), and comes back as each machine's
     level.
 - **From 1200 px**, top to bottom: the transport (122 px tall) over the instruments' keys (206 px wide)
-  and the Step Sequencer (326 px tall), the three of them one piece; a gap of 92 px for the cord; the
-  four boxes (82 px); and 12 px under them the one part that's open, the page's width:
+  and the Step Sequencer (326 px tall), the three of them one piece; a gap of 92 px for the cord (56 in
+  a window under 720 px tall, a laptop's: docs/cables.md); the four boxes (82 px); and 12 px under them
+  the one part that's open, the page's width:
   - **Song** (279 px; the machine rail, `song`): the instruments' rows over the scope and spectrogram,
     beside Chop, the ambient sounds, the pattern keys and the chain.
   - **Compose** (423 px): Pattern Tools, its three sections one under another with larger caps
@@ -346,11 +375,11 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     under 1334 px Unison's Detune and Spread are named by their knobs alone. A browser test measures
     every key of every part at 1600, 1280 and 1200 px.
 - **Under 1200 px**: the rail (the big screen until PR 108) beside the transport, the steps across, then
-  tabs (Sound, Effects, Compose; not saved) and the one they show (`data-tab` on the grid; the arrow keys
+  tabs (Sound, Pedals, Compose; not saved) and the one they show (`data-tab` on the grid; the arrow keys
   move between tabs), which are one piece; under 720 px one column, the rail on top. The gaps are 22 px,
   18 under 720.
   - Sound is three rows: Waveforms | FM over Unison; Envelope | Pitch | Filter; Noise | LFO.
-  - The Effects tab's pedals are 120 px wide, centred, three across with the tape deck under them (PR 78;
+  - The Pedals tab's (Effects until item 85: one name for each thing) are 120 px wide, centred, three across with the tape deck under them (PR 78;
     they were stretched); under 720 px still three across, about 110 px each (PR 90; one under another
     before, when each had its tall footswitch).
 - **Cards that change shape with their width** use container queries on their own width, not the
@@ -373,7 +402,7 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   - From 1200 px `.ds-sound` is at least `--part-h` (379 px, the Synth's; `--sound-h`, 763 px, until item
     83, its three rows one under another), and so are the backs. Bass's, Drums' and Drift's Sound grids
     are `auto 1fr auto`: the middle row grows.
-  - **The pedals are in one place on every machine**, in the Pedals part and in the Effects tab (item 38),
+  - **The pedals are in one place on every machine**, in the Pedals part and in the Pedals tab (item 38),
     where they are alone: the machine's component is hidden at its root (`.ds-sound > .bass-sound`...; a
     scoped rule can't reach further in, which is why Drums' rule, naming its cards, missed them and
     Bass's and Drums' tabs showed their Sound cards beside or over the pedals from PRs 115 and 119), and
@@ -382,8 +411,8 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   - A machine whose pads grow past 326 px, or a Sound past 379, needs the number raised: the browser test
     "steady: switching instruments moves nothing" compares every machine at 1600, 1280, 1024 and 820 px,
     the first rows and the pedals.
-- **The desktop view on a phone held upright** (PR 107; `pointer: coarse` under 720 px, Desktop View in
-  phone mode's ☰ or "Use the desktop view instead"): the pads are two rows of 8 (under 640 px for any
+- **The Full view on a phone held upright** (PR 107; `pointer: coarse` under 720 px, Full view in
+  phone mode's ☰ or "Use the full view instead"): the pads are two rows of 8 (under 640 px for any
   pointer: `repeat(8, …)` and 5 px apart in `_drumSequencer.scss`, the `.pad-row`'s 12 px right padding
   dropped, so the rows are centred; they wrapped into 6, 6 and 4 before), and on a touch screen the caps
   are at least 32 px tall (the block at the end of `_hardware.scss`, scoped to `.ds-grid`, so phone
@@ -417,6 +446,11 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     page keeps its own wave keys (five across, TRIANGLE as TRI), lit by `litWave` too since PR 106, with a
     Random key two wide in the accent (it rolls the pads' waves, as the tile does). The main wave
     (`selectedWaveform`, for MIDI notes and the one-shot) stays the last tile clicked.
+  - **At rest the tiles are only their waves** (item 85): a tick that's on shows with the mouse over its
+    tile, with the keyboard on it, and all of them over Random, so Random says what it may pick from (all
+    eight are ticked in a new project, so eight ticks said nothing); one that's off keeps its empty box in
+    sight. Pulse's knob shows over its tile, and while Pulse is the wave. On a touch screen the ticks are
+    there, faint, and the knob always.
   - Pulse Width is a mini knob in the Pulse tile's top-left corner (the tick box is top-right), placed
     beside the tile's button, not inside it, so turning it doesn't pick the wave; the tile's bar is drawn
     as wide as the pulse. When the LFO's target is Pulse and nothing plays Pulse (`pulseInUse`: the main
@@ -448,7 +482,7 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     px, without the picture), so the presets are in one place on all four instruments; then Repeats (the
     Synth's and Drums', what two share) right after them; an instrument's own (Drums' Ghost) at the right
     by Reset. A browser test checks the presets' place on all four.
-  - **Under 1200 px the tabs are one ribbon** (note 14, way C): Sound, Effects and Compose as one
+  - **Under 1200 px the tabs are one ribbon** (note 14, way C): Sound, Pedals and Compose as one
     row of caps in a dark well, the one showing sunk and its word lit in the LEDs' green, as the
     hardware switches are.
   - **Beside the rail (720–1199 px)** (note 15, way B): the transport card's columns 1.2 : 1 with
@@ -494,9 +528,10 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
     `dice/drums_kit`, `dice/drums_pattern`, `dice/drift_sound`, `dice/drift_chords`
   - `preset/…`: the same eight names, for a preset picked from a list or stepped to
   - `style/…`: a style picked for Roll a song (item 64): `style/ambient`, `style/synthwave`,
-    `style/club`, `style/dnb`, `style/idm` (Glitch), `style/trap`, `style/lofi`, `style/horror`,
-    `style/beach`, `style/game` (Boss battle), `style/underwater` (not Any; since item 76: until
-    then `style/house`, `style/techno`, `style/trance` and `style/pop` too)
+    `style/club`, `style/dnb`, `style/idm` (Experimental), `style/trap`, `style/lofi`,
+    `style/daydream`, `style/horror` (Nightmare), `style/game` (Boss battle), `style/underwater` (not
+    Any; `style/beach` until item 85, `style/house`, `style/techno`, `style/trance` and `style/pop`
+    until item 76)
   - `song/slot` (a pattern switched), `song/copy`, `song/evolve` (Copy pressed twice, PR 180),
     `song/chain`, `song/chop_mark` (a chain cell marked for Chop, item 75), `song/crash_mark`
     (a chain cell marked for the crash, item 79), `song/jump` (a jump asked for, from the
@@ -548,7 +583,8 @@ everything on one page, C a back plate with screws, a spec strip and a privacy l
   first page each time.
   - **About**: one line of what it is, a paragraph (four instruments, one 16-step pattern, short
     envelopes on pitch, filter and level, songs of up to 128 bars, audio, stems or MIDI), and
-    three facts: free with no account, projects stay in this browser, works offline.
+    a plain sentence: free, no account, projects stay in this browser, works offline (three badges
+    until item 85).
   - **Start here**: three steps, Press Play, Roll a song (the big die, and Undo), Tap a pad. In
     phone mode, which has no Roll a song key, step 2 is Roll the dice (the die beside a sound or a
     pattern). The tour (item 57) would light these one at a time.

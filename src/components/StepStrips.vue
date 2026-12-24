@@ -170,7 +170,7 @@ function up() { paint = null; }
     border-radius: 6px;
     background: linear-gradient(180deg, #0b0a12, #15131f);
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .06);
-    /* a finger drawn along paints; up or down scrolls the page (the desktop view on a phone) */
+    /* a finger drawn along paints; up or down scrolls the page (the Full view on a phone) */
     touch-action: pan-y;
     /* the last key's arc runs to the edge, and no further */
     overflow: clip;

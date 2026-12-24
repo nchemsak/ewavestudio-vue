@@ -5,17 +5,21 @@ the lo-fi pedal in full, and the delay's time; Chop, the fifth pedal, in the rai
 the ambient sounds, in the rail too (item 82); and a pattern's own pedals and mix (item 73). Moved here from CLAUDE.md word for word (PR 164,
 the plan's item 47; only a note's pointer to text now in another file was changed). Read it
 before changing a pedal, and update it in the same PR. CLAUDE.md ("These notes, and docs/")
-lists the other files. MASTER, in the Effects card's header, isn't a pedal: it's on the whole
-mix before the limiter (docs/engine.md, "The master switch", item 68).
+lists the other files. MASTER, in the Pedals card's header, isn't a pedal: it's on the whole
+mix before the limiter (docs/engine.md, "The master switch", item 68). **The card and its tab are
+called Pedals since item 85** (one name for each thing: the box from item 83 already was); Effects
+until then, as in most of these notes.
 
 ## Effect switches
 - **ON / OFF by each treadle** (item 71, the maintainer's 8, way A of three mockups, "as a real
   pedal's"): the footswitches say they turn a pedal on and off, printed on the pedal (a
   `::after` on `.footswitch`, so it takes no click and no screen reader reads it twice: the
   treadle's name is "Delay pedal"...). On the Full view's pedals "▲ ON / OFF ▲" under the treadle
-  (6.5 px, the ink's colour; there's no room over it), on the lo-fi deck "ON/OFF" over its name;
-  on the phone's and the Simple view's taller pedals "▼ ON / OFF ▼" over the treadle (10 px),
-  under the lo-fi stomp box's (its reels are over it). B was a hint while every pedal is off, C
+  (the ink's colour; there's no room over it), on the lo-fi deck "ON/OFF" under its treadle;
+  on the phone's and the Simple view's taller pedals "▼ ON / OFF ▼" over the treadle,
+  under the lo-fi stomp box's ("▲ ON/OFF ▲", between its screws: its reels are over it). All 10 px
+  as drawn since item 85 (6.5 and 7 on the Full view's until then).
+  B was a hint while every pedal is off, C
   ON and BYPASS on either side of the LED.
 - Two pedals have a mini toggle (`PedalSwitch.vue`, `role="switch"`, in the corner right of
   the TONE knob; greyed out while its pedal is off, like the knobs); the reverb's REV is the
@@ -261,11 +265,12 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
   rail), then two rail rows; **C1** picked: **a row of its own under the rail's four machine
   rows** (from 1200 px beside them since item 83, at the top of the Song part's right side), set apart from them (an inset panel of its own) as the patterns are, and not a
   machine (a click on it picks none; it isn't a fifth row of the mixer). From the left: the **Chop** toggle (a cap
-  with its LED, as Chain's, where the machines' LED and name are), **Cut** and **Fill** (windows
+  with its LED, as Song's, where the machines' LED and name are), **Cut** and **Fill** (windows
   in the LCD colours of the headers' preset steppers, each opening a list of its own (Fill's
   five, Cut's seven since item 79) with a word or two on each; ← → on a window steps it, ↑ ↓ move in the list, Esc or a click elsewhere
   closes it; it opens upwards where the window ends too soon under it, item 83; with Chop off the windows fade, but a list opens solid and on top: item 74, note
-  6b, as it faded with its window it was see-through and under the things nearby), **Every** (a cap: 1, 2, 4, 8 bars and At change, item 75; Shift+click back) and **Depth** (a mini knob,
+  6b, as it faded with its window it was see-through and under the things nearby; faded to 0.7 since item 85, as a window
+  still says what it's set to, 0.45 until then), **Every** (a cap: 1, 2, 4, 8 bars and At change, item 75; Shift+click back) and **Depth** (a mini knob,
   `chop.depth` "Chop depth", MIDI-learnable: 72 knobs since item 82), and **a small screen** (under the
   machines' Steps column until item 83): the bar, its open parts high and its shut parts as low as Depth
   leaves them, Scatter's, Skip's and Spread's repeats as ticks (`cutRepeats()`), the fill over the bar's end (a roll's slices, a
@@ -274,7 +279,9 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
   (a container query on `.chop-box`, 340 px), it takes two lines (toggle, Cut and Fill; the
   screen, Every and Depth), 67 px tall, 43 px on one line. To make room the rail's scope and
   spectrogram are **side by side** now, not one over the other (the rail is about 44 px taller
-  under 1200 px, as mocked).
+  under 1200 px, as mocked). Its four captions are on one line since item 85, each column as wide as its
+  longest word at 10 px (Cut's window 46 px for SCATTER, Fill's 34 for BRAKE, EVERY and DEPTH 29; 48, 48,
+  20 and 22 until then), so the screen still starts where the machines' steps do.
 - **Cut**, through every bar (`gateWindows()`): **Off**; **1/16**, open for the first half of
   each 16th (2 ms edges); **1/8**, open for 60 % of each 8th (12 ms edges, softer); **Trance**,
   runs of open 16ths (`TRANCE`, 1 0 1 1 0 1 0 1 1 0 1 1 0 1 1 0; 3 ms edges, shut 4 ms before
@@ -306,18 +313,19 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
   the fill on the last bar before the chain moves to another pattern, and on the song's last
   (round again after it). A repeated cell (A ×4) gets one, on its 4th bar; A ×4 followed by
   another A cell gets none there. With cells marked (below), only the marked cells' changes.
-  With the Chain off there's no change, so no fill; the Cut still plays. Saved as the word
+  With Song off there's no change, so no fill; the Cut still plays. Saved as the word
   `'change'` in `every`. The cap reads **Chg** on its 20 px cap and **At change** where the unit
   shows (the row's two lines under 1200 px); the screen draws a change's fill while stopped and,
   playing, the fill only on a bar that ends one, one dash for its cycle.
 - **Chop in the song** (item 75, note 6, A; look B of three mockups, the maintainer's pick: A
   was a Chop key under Chain that turned the cells' clicks into marks, C a ✂ in each cell's
   corner): **a third row on each chain cell** (`.mr-link-chop` in `MachineRail.vue`, 8 px, under
-  ×N), a click marking the cell (a cut edge, a white zigzag, on a dark band; unmarked, the edge
-  faint; dim while Chop is off, its title saying so; none on an empty cell). **With no cell
+  ×N), a click marking the cell (a cut edge, a white zigzag, on a dark band; unmarked, the edge shows
+  only with the mouse over its cell or the keyboard on it since item 85, faint on a touch screen and
+  on every cell until then; dim while Chop is off, its title saying so; none on an empty cell). **With no cell
   marked, Chop plays everywhere**, as before; **with some, Chop (its Cut and its Fill) plays only
   in those**, each time the cell comes round: a cell, not a pattern, as a pattern can repeat
-  with Chop and without. A cell emptied keeps its mark hidden, as its ×N is. **With the Chain
+  with Chop and without. A cell emptied keeps its mark hidden, as its ×N is. **With Song
   off, Chop plays everywhere.** Room for it: each cell's letter row is 16 px (18 before) and
   its ×N row 11 px (13), and the rail's gaps 6 px (8), so the rail stayed as tall as the pads beside
   it from 1200 px (until item 83), its scope 34 px tall (the mockup let the scope
@@ -332,7 +340,7 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
     repeat, set by `chainBar()` at the bar line before Chop's plan is built) through the engine's
     `chopSong`; the **export** of the chain, `state.chopSong` (one per bar, from `exportChain`),
     the same plan on all three choppers and every stem, so **the stems still add up**. An export
-    of the pattern showing has none (as the Chain off).
+    of the pattern showing has none (as with Song off).
   - **Saved** as `patterns.chainChop` (16 booleans, only once one is marked; a project from
     before, none). Each click one undo step; counted `song/chop_mark`. A new song (the Song dice,
     Roll a song) clears the marks; File → New too.
@@ -425,8 +433,12 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
   (docs/plan.md, "A bank of CC0 sounds").
 - **How loud** (`AMBIENCE_FULL` in `src/audio/ambience.ts`): each loop is −23 LUFS at gain 1. Six
   songs rolled in six styles, exported by the app, are −19.5 to −21.9 LUFS, their intros −23 to −33.
-  Level at **50 %, the default, is about 16 dB under a song** (10 in the audition, "too loud"), at
-  the top 4 or 5.
+  **Level is 30 % to begin with** (item 85; 50 % until then: the maintainer's note 2 after PR 206, "At
+  50% most of them are too loud"), **about 25 dB under a song**; at 50 % about 16 (10 in item 82's
+  audition, "too loud"), at the top 4 or 5. Measured note by note, at 50 % the crickets and the waves
+  were louder than the music round their own pitch. A quarter, a third: the maintainer's own numbers;
+  30 % is three of the Simple view's ten bars. A song saved with a sound on has its Level written
+  down, so it keeps the one it had; one with none on takes 30 % the day it gets one.
 - **Both engines** play them with `startAmbient()` and `stopAmbient()`: a voice has a gain that
   fades it in and another that fades it out, so nothing is cancelled. A sound that's off isn't in the
   graph (docs/engine.md, "Smooth playback"). In the export they are a stem of their own,
@@ -459,7 +471,7 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
   view: a **Just B** key under the lo-fi deck on the FX page, lit in the pattern's colour.
   Phone mode: on the FX page, **SONG | JUST B** in the instrument switch's place (the instrument
   changes nothing there), the switch hidden under it so the bar keeps its size. Counted
-  `song/own` when turned on. The other mockups: A, a ribbon (Song | B) on the Effects card and
+  `song/own` when turned on. The other mockups: A, a ribbon (Song | B) on the Pedals card and
   another over the mixer, one each; C, a lamp under each pattern key. Their code is in commit
   326cd32 (no PR).
 - **The settings are the pattern showing's**, as the lanes are: the pedal and mixer refs hold

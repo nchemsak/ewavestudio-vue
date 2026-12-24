@@ -168,7 +168,7 @@ notes, and docs/") lists the other files.
   every save (`isSaved()`), one `.json` each, as File → Export file makes it (so each one imports
   back on its own; with its ☆ since item 78, its dates since item 81 and its album since item 84,
   which Import file brings back), named after the project (two of one name get " (2)"); the zip is
-  "Ephemeral Wave projects YYYY-MM-DD.zip" (`src/lib/storage/backup.ts`, unit-tested, and
+  "Ephemeral Wave Studio projects YYYY-MM-DD.zip" (`src/lib/storage/backup.ts`, unit-tested, and
   `zipFiles()` from the export's zip). Nothing saved: it says so. Counted: `project/backup`.
 - **Bringing a backup back** (item 81, the maintainer's note 5 after PR 200: "what will happen to
   my saves if I clear cache or browser history? … what if I want to use a different browser?"; a
@@ -241,9 +241,12 @@ notes, and docs/") lists the other files.
   and isn't in File → Open; `lastProjectId` isn't set to it until it's saved, so a reload
   brings back the project from before), checked by `validateAndMigrate()` as an import is. The
   fragment is taken out of the address bar once read (`history.replaceState`), so a reload
-  doesn't open the link again over the work since. `ShareNotice.vue` says "Shared pattern:
-  Name. Press Play" (browsers don't play audio before a tap; its Play is that tap) until
-  playing starts or ✕. A link pasted into an open page (`hashchange`) asks first when there
+  doesn't open the link again over the work since. `ShareNotice.vue` says "**Name**, shared with
+  you" ("A song, shared with you" without a name; "Shared pattern: Name. Press Play" until item 85,
+  though it's a whole song), with a Play key (browsers don't play audio before a tap; it's that tap),
+  until playing starts or ✕. In the Simple view it's over the bottom bar, not on it, where it covered
+  the tempo and the patterns (`raised`). On a phone held upright, where a friend's link usually opens,
+  the page that says to turn it has "Play “Name”" (docs/phone.md). A link pasted into an open page (`hashchange`) asks first when there
   are unsaved changes (`projectStore.hasUnsavedChanges()`, ProjectControls' dot). A damaged or
   cut-short link says so and the last project opens. A browser test covers it. Not built yet:
   a "pattern only" link that keeps the recipient's sound. JSON stays the file format.

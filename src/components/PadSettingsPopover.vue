@@ -790,7 +790,7 @@ const tag = computed(() => {
     }
 }
 
-/* A touch screen (the desktop view on a phone or tablet): keys a finger can hit, as the caps
+/* A touch screen (the Full view on a phone or tablet): keys a finger can hit, as the caps
    are on the panel there (PR 107) */
 @media (pointer: coarse) {
     .pp-wkey,

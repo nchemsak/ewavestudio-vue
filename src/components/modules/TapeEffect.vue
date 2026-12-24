@@ -83,7 +83,7 @@ const props = withDefaults(
         mode?: TapeMode;
         phone?: boolean;   // PHONE (src/audio/tape.ts)
         playing?: boolean; // the reels turn while the sequencer plays
-        layout?: 'pedal' | 'deck'; // a stomp box (the phone's FX page) or a low, wide deck (the desktop's Effects card)
+        layout?: 'pedal' | 'deck'; // a stomp box (the phone's FX page) or a low, wide deck (the Full view's Pedals)
         color?: string;
     }>(),
     { age: TAPE_DEFAULTS.age, wobble: TAPE_DEFAULTS.wobble, mode: TAPE_DEFAULTS.mode, phone: TAPE_DEFAULTS.phone, playing: false, layout: 'pedal', color: '#4DB6AC' }

@@ -691,7 +691,7 @@ const nearestNote = props.nearestNote;
     }
 }
 
-/* A finger's ⋮ (PR 107): the desktop view on a phone held upright */
+/* A finger's ⋮ (PR 107): the Full view on a phone held upright */
 @media (pointer: coarse) and (max-width: 719.98px) {
     .pad-head .pad-settings-dot {
         width: 100%;

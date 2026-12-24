@@ -369,7 +369,7 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
 ## The master switch
 
 **The master switch** (the plan's item 68, the maintainer's 11; `src/audio/master.ts`):
-**MASTER**, a toggle in the Effects card's header (`PillSwitch`, as the cards' VEL), off by
+**MASTER**, a toggle in the Pedals card's header (`PillSwitch`, as the cards' VEL), off by
 default. On, the whole mix, after the Volume knob and before the output limiter, gets what a
 mastering engineer's first pass would give it:
 - a **low cut** at 30 Hz (a 12 dB/octave Butterworth high-pass), so nothing under the music eats
