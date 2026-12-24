@@ -166,7 +166,7 @@ the first time a pattern has one) and the Simple view's strip (`AmbienceStrip.vu
 Item 83 passed it (813 kB) and split off **Drift's Sound cards** (`DriftSound.vue`, 16 kB and 7 kB of
 CSS: fetched as the Full view shows), **phone mode's pads for Drift** (`DriftPhonePads.vue`, 6 kB and
 7.5 kB of CSS: fetched as phone mode or the Simple view shows) and **what the LFO moves**
-(`LfoMoves.vue`, 3 kB, the Simple view's Mod page): 788.8 kB. **The Full view's backs**
+(`LfoMoves.vue`, 3 kB, the Simple view's Mod page): 789.5 kB. **The Full view's backs**
 (`CableBacks.vue` with `cables.ts`, 20 kB and 9 kB of CSS) were a chunk of their own from the start,
 fetched as the Full view shows from 1200 px (docs/cables.md).
 The next item that passes 800 kB splits something else off the same way

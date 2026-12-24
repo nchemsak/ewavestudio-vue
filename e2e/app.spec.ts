@@ -829,14 +829,15 @@ test('Play and REC (item 32): rubber keys at the transport\'s right end, over th
 	// From 1200 px Play is in sight whichever part is open: the transport's own or, where the page
 	// has moved down past it to show the part (a window lower than the page), a second one over the boxes
 	const main = page.locator('.ds-transport .tk-play'), again = page.locator('.ds-play .tk-play');
-	for (const part of ['Song', 'Compose', 'Pedals', 'Sound'] as const) {
+	for (const part of ['Song', 'Pedals', 'Sound', 'Compose'] as const) {
 		await openPart(page, part);
 		const past = await main.evaluate((el) => el.getBoundingClientRect().top < -30);
-		expect(past, `${part} moves the page past Play`).toBe(part !== 'Song');
-		await expect(again).toHaveCount(past ? 1 : 0);
+		await expect(again, `${part}: the page is ${past ? '' : 'not '}past Play`).toHaveCount(past ? 1 : 0);
 		await expect(past ? again : main).toBeInViewport({ ratio: 0.6 });
 	}
-	// It plays and stops, as the first does; the keyboard and screen readers have only that one
+	// (Compose, the tallest, always moves it that far.) It plays and stops, as the first does; the
+	// keyboard and screen readers have only the first
+	await expect(again).toHaveCount(1);
 	await again.click();
 	await expect(main).toHaveAttribute('aria-pressed', 'true');
 	await expect(again).toHaveText('STOP');

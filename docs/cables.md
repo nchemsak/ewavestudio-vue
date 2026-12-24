@@ -72,7 +72,8 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   switching instruments moves nothing", "every control can be clicked…" (every part and every back),
   "Play and REC (item 32)…" (the second Play) and the nine "item 83: …" tests at the end of `e2e/app.spec.ts`. A test opens the part it works on
   with `openPart(page, 'Song')`, which picks the tab in a narrower window, and picks an instrument with
-  `showKey(page, 'Bass')`.
+  `showKey(page, 'Bass')`. In a low window `openPart` waits until the page has stopped moving (`atRest`):
+  a place measured before that is one it was passing.
 
 ## The backs and their cables
 - **Two ways round.** The open box's key (**See the back**), or another click on the box, turns that
