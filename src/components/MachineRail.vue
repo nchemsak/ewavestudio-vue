@@ -490,7 +490,7 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 }
 
 .mr-scope:focus-visible {
-    outline: 2px solid var(--pt-accent, #ff4fd8);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 2px;
 }
 
@@ -647,7 +647,7 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 }
 
 .mr-led:focus-visible {
-    outline: 2px solid var(--pt-accent, #ff4fd8);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 2px;
 }
 
@@ -668,7 +668,7 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 }
 
 .mr-name:focus-visible {
-    outline: 2px solid var(--pt-accent, #ff4fd8);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 2px;
 }
 
@@ -853,7 +853,7 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 }
 
 .mr-dice:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 2px;
 }
 
@@ -889,7 +889,7 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 }
 
 .mr-slot-die:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 1px;
 }
 
@@ -1092,7 +1092,7 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 }
 
 .mr-link button:focus-visible {
-    outline: 2px solid var(--pt-accent, #ff4fd8);
+    outline: 2px solid var(--pt-ring);
     outline-offset: -2px;
 }
 

@@ -819,7 +819,7 @@ svg {
 }
 
 .lk-key:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 1px;
 }
 

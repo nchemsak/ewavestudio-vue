@@ -120,8 +120,7 @@
                     File ▾
                 </button>
 
-                <div v-if="showFile" ref="fileMenu" class="pc-menu pc-file-menu" role="menu" tabindex="0"
-                    @keydown.escape.stop.prevent="closeAllMenus">
+                <div v-if="showFile" ref="fileMenu" class="pc-menu pc-file-menu" role="menu" tabindex="-1">
                     <button class="pc-menu-row" role="menuitem" title="Shift-click to duplicate current"
                         @click="newProject($event)">
                         New
@@ -130,12 +129,13 @@
                     <div class="pc-menu-row pc-has-sub" role="menuitem" aria-haspopup="menu"
                         :aria-expanded="showOpen ? 'true' : 'false'" @pointerenter="onSubPointerEnter"
                         @pointerleave="onSubPointerLeave">
-                        <button class="pc-sub-btn" @pointerdown="openPressedBy = $event.pointerType" @click.stop="toggleOpenMenu">
+                        <button ref="openKey" class="pc-sub-btn" @pointerdown="openPressedBy = $event.pointerType" @click.stop="toggleOpenMenu"
+                            @keydown.right.prevent="openSub(true)">
                             Open ▸
                         </button>
 
-                        <div v-if="showOpen" ref="openMenu" class="pc-menu pc-open-submenu" role="menu" tabindex="0"
-                            @keydown.escape.stop.prevent="showOpen = false">
+                        <div v-if="showOpen" ref="openMenu" class="pc-menu pc-open-submenu" role="menu" tabindex="-1"
+                            @keydown.escape.stop.prevent="showOpen = false; openKey?.focus({ preventScroll: true })">
                             <p v-if="restored" class="pc-restored" role="status">{{ restored }}</p>
                             <div v-if="projects.length === 0" class="pc-empty">{{ noSaves }}</div>
 
@@ -334,6 +334,7 @@ import { orderSaves, filterSaves, freshName, isName, isSaved, SEARCH_FROM, REMIN
 import { usePwa } from '../composables/usePwa';
 import { usePhoneMode } from '../composables/usePhoneMode';
 import { useSafetyCopy } from '../composables/useSafetyCopy';
+import { useLayer } from '../composables/useLayer';
 import { comparableProject } from '../lib/patterns/slots';
 import { headingFor } from '../lib/menuAim';
 import ThemeToggle from './ThemeToggle.vue';
@@ -352,6 +353,7 @@ const fileInput = ref<HTMLInputElement | null>(null);
 const fileWrap = ref<HTMLElement | null>(null);
 const fileMenu = ref<HTMLElement | null>(null);
 const openMenu = ref<HTMLElement | null>(null);
+const openKey = ref<HTMLElement | null>(null);
 
 const isNewUnsaved = ref<boolean>(false);
 const lastSavedHash = ref<string>('');
@@ -502,6 +504,9 @@ function toggleFileMenu() {
     if (showFile.value) refreshList();
 }
 function closeAllMenus() { showOpen.value = false; showFile.value = false; }
+// The keyboard goes into the menu: ↑ ↓ or Tab through its rows, → for Open's list, Escape back out
+// (useLayer.ts, item 86)
+useLayer(showFile, () => fileMenu.value, closeAllMenus, { list: true });
 // A computer's Open list stops at the window's bottom with its own scroll bar (item 74, note 3:
 // a long one ran past it, and the page's scroll bar came and went, shifting the app). The phone's
 // list has its own height (the media rule below).

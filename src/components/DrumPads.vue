@@ -32,14 +32,16 @@
                 <button type="button" class="dp-cell"
                     :class="{ on, beat: i % 4 === 0, now: i === currentStep, dim: slots[k].muted, ghost: on && row.ghosts[i], chancy: on && (row.ghosts[i] || row.chances[i] < 100) }"
                     :style="on ? { '--v': `${Math.round((row.ghosts[i] ? GHOST_VEL : (row.velocities[i] ?? 1)) * 100)}%` } : undefined"
-                    :aria-pressed="on ? 'true' : 'false'" :aria-label="`${names[k]}, step ${i + 1}`" :title="cellTitle(k, i)"
-                    @pointerdown="down(k, i, $event)" @keydown.enter.prevent="toggle(k, i)" @contextmenu.prevent="openStep(k, i, $event)"
+                    :aria-pressed="on ? 'true' : 'false'" :aria-label="`${names[k]}, step ${i + 1}`"
+                    :aria-description="on ? cellBits(k, i) : undefined" :title="cellTitle(k, i)"
+                    :tabindex="i === (at[k] ?? 0) ? 0 : -1" @focus="at[k] = i" @keydown="along(k, i, $event)"
+                    @pointerdown="down(k, i, $event)" @keydown.enter.prevent="!$event.repeat && press(k, i)" @contextmenu.prevent="openStep(k, i, $event)"
                     @keydown.up.prevent="nudge(k, i, $event.shiftKey ? 0.25 : 0.05)" @keydown.down.prevent="nudge(k, i, $event.shiftKey ? -0.25 : -0.05)" @keydown.space.stop
-                    @click.prevent><span class="dp-fill"></span>
+                    @click.prevent="isPlainClick($event) && press(k, i)"><span class="dp-fill"></span>
                     <DrumMarks v-if="on" :repeats="row.repeats[i]" :chance="row.chances[i]" :every="row.every[i]" :ghost="row.ghosts[i]"
                         :vel="row.velocities[i] ?? 1" :seed="k * 31 + i" />
                 </button>
-                <button type="button" class="dp-more" tabindex="-1" :aria-label="`${names[k]}, step ${i + 1}: settings`"
+                <button type="button" class="dp-more" :tabindex="i === (at[k] ?? 0) ? 0 : -1" :aria-label="`${names[k]}, step ${i + 1}: settings`"
                     :title="`${names[k]}, step ${i + 1}: repeats, chance, which bars, ghost`" @pointerdown.stop @click.stop="openStep(k, i, $event)">⋮</button>
             </div>
         </div>
@@ -48,8 +50,9 @@
 
 <script setup lang="ts">
 import { EVERY_SHORT } from './everyChoices';
-import { computed } from 'vue';
+import { computed, reactive } from 'vue';
 import DrumMarks from './DrumMarks.vue';
+import { arrowTo, isPlainClick } from '../lib/press';
 import { GHOST_VEL, hasVariation, type DrumRow } from '../audio/drums';
 import type { DrumSlot } from '../lib/machines/drums';
 
@@ -74,14 +77,30 @@ const emit = defineEmits<{
 
 const n = computed(() => props.rows[0]?.steps.length ?? 16);
 
-function cellTitle(k: number, i: number) {
-    const r = props.rows[k], name = `${props.names[k]}, step ${i + 1}`;
-    if (!r.steps[i]) return name;
+// What a step plays, in words: its loudness (or a ghost), repeats, chance and bars (its tip, and
+// what a screen reader says after its name)
+function cellBits(k: number, i: number) {
+    const r = props.rows[k];
     const bits = [r.ghosts[i] ? 'ghost' : `${Math.round((r.velocities[i] ?? 1) * 100)}%`];
     if (r.repeats[i] > 1) bits.push(`×${r.repeats[i]}`);
     if (!r.ghosts[i] && r.chances[i] < 100) bits.push(`${r.chances[i]}% of the time`);
     if (r.every[i] !== 'all') bits.push(EVERY_SHORT[r.every[i]].toLowerCase());
-    return `${name}: ${bits.join(', ')} (drag up or down${hasVariation(r, i) ? '' : '; ⋮ or right-click for more'})`;
+    return bits.join(', ');
+}
+function cellTitle(k: number, i: number) {
+    const r = props.rows[k], name = `${props.names[k]}, step ${i + 1}`;
+    return r.steps[i] ? `${name}: ${cellBits(k, i)} (drag up or down${hasVariation(r, i) ? '' : '; ⋮ or right-click for more'})` : name;
+}
+
+// One Tab stop a row (item 86), as the Synth's pads are one: the step last used, and its ⋮; the
+// arrow keys, Home and End go along the row
+const at = reactive<Record<number, number>>({});
+function along(k: number, i: number, e: KeyboardEvent) {
+    const to = arrowTo(e, i, 0, n.value - 1);
+    if (to == null) return;
+    e.preventDefault();
+    at[k] = to;
+    (e.currentTarget as HTMLElement).closest('.dp-row')?.querySelectorAll<HTMLElement>('.dp-cell')[to]?.focus();
 }
 
 // Its pop-up, under the step
@@ -95,6 +114,11 @@ function setRow(k: number, f: (r: DrumRow) => DrumRow) {
 }
 function toggle(k: number, i: number) {
     setRow(k, (r) => ({ ...r, steps: r.steps.map((s, j) => (j === i ? !s : s)) }));
+}
+// One press of a step, from Enter or a plain click (press.ts): on or off, or the brush on it
+function press(k: number, i: number) {
+    if (props.brush) brushStep(k, i, !(props.rows[k].steps[i] && hasBrush(props.rows[k], i)));
+    else toggle(k, i);
 }
 
 // Up and down on a focused lit step: its velocity, 5 % a press (Shift: 25 %)
@@ -430,7 +454,7 @@ function down(k: number, i: number, e: PointerEvent) {
 }
 
 .dp-cell:focus-visible {
-    outline: 2px solid var(--pt-accent, #ff4fd8);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 1px;
 }
 

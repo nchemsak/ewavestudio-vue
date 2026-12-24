@@ -24,7 +24,7 @@
                 :aria-expanded="open === k ? 'true' : 'false'" :title="tips(k, chop[k])" @click="toggle(k)"
                 @keydown="onWinKey(k, $event)">{{ words(k, chop[k]) }}</button>
             <div v-if="open === k" :ref="(el) => { listEl = el as HTMLElement | null; }" class="cr-list" :class="{ up }" role="listbox"
-                :aria-label="k === 'cut' ? 'Cut' : 'Fill'" @keydown="onListKey">
+                :aria-label="k === 'cut' ? 'Cut' : 'Fill'">
                 <button v-for="v in (k === 'cut' ? CHOP_CUTS : CHOP_FILLS)" :key="v" type="button" role="option" class="cr-item"
                     :class="{ on: v === chop[k] }" :aria-selected="v === chop[k] ? 'true' : 'false'"
                     @click="choose(k, v)"><b>{{ words(k, v) }}</b><small>{{ tips(k, v) }}</small></button>
@@ -67,6 +67,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import Knob from './Knob.vue';
+import { useLayer } from '../composables/useLayer';
 import {
     CHOP_CUTS, CHOP_CUT_TIPS, CHOP_CUT_WORDS, CHOP_EVERY, CHOP_FILLS, CHOP_FILL_TIPS, CHOP_FILL_WORDS, chopMoves, stepIn, type Chop,
     type ChopSongBar,
@@ -110,52 +111,25 @@ function toggle(k: Kind) {
     nextTick(() => {
         const list = listEl?.getBoundingClientRect(), key = winEls[k]?.getBoundingClientRect();
         up.value = !!list && !!key && list.bottom > window.innerHeight - 8 && key.top > list.height + 12;
-        const items = [...(listEl?.querySelectorAll<HTMLElement>('.cr-item') ?? [])];
-        (items.find((b) => b.classList.contains('on')) ?? items[0])?.focus({ preventScroll: true });
     });
 }
 function choose(k: Kind, v: string) {
-    close(true);
+    close();
     set({ [k]: v } as Partial<Chop>);
 }
-function close(refocus = false) {
-    const k = open.value;
-    if (!k) return;
-    open.value = null;
-    if (refocus) winEls[k]?.focus({ preventScroll: true });
-}
+function close() { open.value = null; }
 function onWinKey(k: Kind, e: KeyboardEvent) {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
     const list = k === 'cut' ? CHOP_CUTS : CHOP_FILLS;
     set({ [k]: stepIn<string>(list, props.chop[k], e.key === 'ArrowRight' ? 1 : -1) } as Partial<Chop>);
 }
-function onListKey(e: KeyboardEvent) {
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    e.preventDefault();
-    const items = [...(listEl?.querySelectorAll<HTMLElement>('.cr-item') ?? [])];
-    const i = items.indexOf(document.activeElement as HTMLElement);
-    items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
-}
 function onDown(e: PointerEvent) {
     if (root.value && !root.value.contains(e.target as Node)) close();
 }
-function onKey(e: KeyboardEvent) {
-    if (e.key === 'Escape') { e.stopPropagation(); close(true); }
-}
-watch(open, (on) => {
-    if (on) {
-        document.addEventListener('pointerdown', onDown);
-        window.addEventListener('keydown', onKey, true);
-    } else {
-        document.removeEventListener('pointerdown', onDown);
-        window.removeEventListener('keydown', onKey, true);
-    }
-});
-onBeforeUnmount(() => {
-    document.removeEventListener('pointerdown', onDown);
-    window.removeEventListener('keydown', onKey, true);
-});
+watch(open, (on) => (on ? document.addEventListener('pointerdown', onDown) : document.removeEventListener('pointerdown', onDown)));
+onBeforeUnmount(() => document.removeEventListener('pointerdown', onDown));
+useLayer(open, () => listEl, close, { list: true });
 
 // The screen: the bar playing (stopped, the cycle's last, with the full fill), in steps
 const W = 160;
@@ -327,7 +301,7 @@ const summary = computed(() => {
 
 .cr-win:focus-visible,
 .cr-item:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 1px;
 }
 

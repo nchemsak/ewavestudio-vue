@@ -308,7 +308,7 @@ watch(() => props.phone, (v) => { localPhone.value = !!v; });
 }
 
 .ms-word:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 60%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 1px;
     border-radius: 4px;
 }
@@ -353,7 +353,7 @@ watch(() => props.phone, (v) => { localPhone.value = !!v; });
 }
 
 .phone-switch:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 60%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 1px;
     border-radius: 4px;
 }

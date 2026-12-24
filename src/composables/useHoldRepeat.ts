@@ -2,16 +2,19 @@
 // The Simple view's and phone mode's tempo and swing keys (item 72, note 17; the arithmetic in
 // src/lib/tempoKeys.ts):
 // - hold(step): a − / + key that steps once when pressed and, held, runs, faster the longer it's
-//   held. The step lands when the finger does (pointerdown); a click from the keyboard (Enter,
-//   Space: its `detail` is 0) steps once.
+//   held. The step lands when the finger does (pointerdown); a click with no press before it
+//   (the keyboard's Enter, a screen reader's: press.ts) steps once. The Full view's − / + since
+//   item 86, at their own pace (`pace`).
 // - drag(get, set, onTap): the tempo's number, dragged up or down to change it; a press that
 //   hardly moves is a tap (the dial: TempoDial.vue). From the keyboard: Enter taps, ↑ / ↓ step.
 // Bound with v-bind="hold(() => …)", as Vue takes `onX` keys for listeners.
 
 import { onBeforeUnmount } from 'vue';
 import { holdDelay, dragTempo, DRAG_SLOP, MIN_BPM, MAX_BPM } from '../lib/tempoKeys';
+import { isPlainClick } from '../lib/press';
 
-export function useHoldRepeat() {
+/** `pace(n)`: how long until the nth repeat, in ms */
+export function useHoldRepeat(pace: (n: number) => number = holdDelay) {
 	let timer: ReturnType<typeof setTimeout> | null = null;
 	const stop = () => {
 		if (timer != null) clearTimeout(timer);
@@ -25,9 +28,9 @@ export function useHoldRepeat() {
 		let n = 0;
 		const tick = () => {
 			step();
-			timer = setTimeout(tick, holdDelay(++n));
+			timer = setTimeout(tick, pace(++n));
 		};
-		timer = setTimeout(tick, holdDelay(0));
+		timer = setTimeout(tick, pace(0));
 	}
 
 	const hold = (step: () => void) => ({
@@ -40,7 +43,7 @@ export function useHoldRepeat() {
 		onPointercancel: stop,
 		onLostpointercapture: stop,
 		onClick: (e: MouseEvent) => {
-			if (e.detail === 0) step();
+			if (isPlainClick(e)) step();
 		},
 		// A long press on a touch screen opens no menu
 		onContextmenu: (e: Event) => e.preventDefault(),
@@ -68,7 +71,7 @@ export function useHoldRepeat() {
 		},
 		onPointercancel: () => { press = null; },
 		onClick: (e: MouseEvent) => {
-			if (e.detail === 0) onTap();
+			if (isPlainClick(e)) onTap();
 		},
 		onKeydown: (e: KeyboardEvent) => {
 			const d = e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0;

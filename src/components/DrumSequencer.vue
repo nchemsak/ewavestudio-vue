@@ -422,18 +422,16 @@
 							<!-- Tap tempo (PR 88): in the knob's top-right corner, so nothing moves -->
 							<button type="button" class="tap-btn hw-cap hw-cap-sm" :class="{ 'is-counting': tapCount > 0 && tapCount < 4 }"
 								:aria-label="tapLabel" :title="tapLabel" @pointerdown.prevent="onTap"
-								@keydown.enter.prevent="onTap">TAP</button>
+								@click="isPlainClick($event) && onTap()" @keydown.enter.prevent="onTap">TAP</button>
 							<div class="tempo-stepper" role="group" aria-label="Tempo">
-								<button class="stepper-btn hw-cap hw-cap-sm" type="button" title="Tempo −1"
-									@mousedown.prevent="startTempoRepeat(-1)" @touchstart.prevent="startTempoRepeat(-1)"
-									@mouseup.prevent="stopTempoRepeat" @mouseleave="stopTempoRepeat">−</button>
+								<button class="stepper-btn hw-cap hw-cap-sm" type="button" title="Tempo −1" aria-label="Tempo −1"
+									v-bind="holdTempo(() => nudgeTempo(-1))" @mousedown.prevent>−</button>
 
 								<div class="stepper-value" :class="{ 'on-stop': TEMPO_DETENTS.includes(tempo) }" aria-live="polite"
 									:title="`${tempo} BPM`">{{ tempo }}</div>
 
-								<button class="stepper-btn hw-cap hw-cap-sm" type="button" title="Tempo +1"
-									@mousedown.prevent="startTempoRepeat(1)" @touchstart.prevent="startTempoRepeat(1)"
-									@mouseup.prevent="stopTempoRepeat" @mouseleave="stopTempoRepeat">+</button>
+								<button class="stepper-btn hw-cap hw-cap-sm" type="button" title="Tempo +1" aria-label="Tempo +1"
+									v-bind="holdTempo(() => nudgeTempo(1))" @mousedown.prevent>+</button>
 							</div>
 						</div>
 
@@ -476,9 +474,9 @@
 				<div class="pt-subheader step-sequencer-subheader">
 					<div class="channel-caption d-flex align-items-center gap-2">
 						<!-- (from 1200 px the instruments' keys beside the pads have the LED and the picture) -->
-						<div v-if="!wideFull" class="mute-dot" :class="{ muted: machineMuted }"
-							@click="onRailMute(machine)" role="button"
-							:title="machineMuted ? 'Muted' : 'Playing'"></div>
+						<button v-if="!wideFull" type="button" class="mute-dot" :class="{ muted: machineMuted }"
+							@click="onRailMute(machine)" role="switch" :aria-checked="machineMuted ? 'false' : 'true'" :aria-label="`${machineName} on`"
+							:title="machineMuted ? 'Muted' : 'Playing'"></button>
 						<!-- The instrument shown, a place of its own (item 71, way B of three mockups): named
 							 big in its colour (--mc, _themes.scss) with its picture, as in the Simple view. Its
 							 room is fixed, so the presets never move from one instrument to the next -->
@@ -900,6 +898,8 @@ import type { ViewSource } from './cardViews';
 import PitchEnvModule from './modules/PitchEnvModule.vue';
 import PhoneLayout from './PhoneLayout.vue';
 import { usePhoneMode } from '../composables/usePhoneMode';
+import { useHoldRepeat } from '../composables/useHoldRepeat';
+import { isPlainClick } from '../lib/press';
 import { usePlayView } from '../composables/usePlayView';
 import FMModule from './modules/FMModule.vue';
 import FilterModule from './modules/FilterModule.vue';
@@ -1874,17 +1874,11 @@ onMounted(() => {
 
 	window.addEventListener('keydown', onGlobalKeydown, { capture: true });
 	window.addEventListener('keyup', onGlobalKeyup, { capture: true });
-	window.addEventListener('mouseup', stopTempoRepeat);
-	window.addEventListener('touchend', stopTempoRepeat);
 
 });
 onBeforeUnmount(() => {
 	window.removeEventListener('keydown', onGlobalKeydown, { capture: true } as any);
 	window.removeEventListener('keyup', onGlobalKeyup, { capture: true } as any);
-
-	window.removeEventListener('mouseup', stopTempoRepeat as any);
-	window.removeEventListener('touchend', stopTempoRepeat as any);
-	clearTempoRepeat();
 
 });
 
@@ -2693,29 +2687,9 @@ function nudgeTempo(delta: number) {
 	setTempoClamp(tempo.value + delta);
 }
 
-// Hold-to-repeat (click-and-hold on +/-)
-let tempoRepeatTimer: number | null = null;
-let tempoRepeatInterval: number | null = null;
-
-function startTempoRepeat(delta: number) {
-	// immediate nudge for a single tap
-	nudgeTempo(delta);
-
-	// start repeating after a brief delay, then repeat quickly
-	clearTempoRepeat();
-	tempoRepeatTimer = window.setTimeout(() => {
-		tempoRepeatInterval = window.setInterval(() => nudgeTempo(delta), 60);
-	}, 350);
-}
-
-function stopTempoRepeat() {
-	clearTempoRepeat();
-}
-
-function clearTempoRepeat() {
-	if (tempoRepeatTimer != null) { clearTimeout(tempoRepeatTimer); tempoRepeatTimer = null; }
-	if (tempoRepeatInterval != null) { clearInterval(tempoRepeatInterval); tempoRepeatInterval = null; }
-}
+// Hold-to-repeat on − and +: a step at once, then after a brief delay one every 60 ms; Enter and a
+// screen reader's click step once (useHoldRepeat.ts, item 86)
+const { hold: holdTempo } = useHoldRepeat((n) => (n ? 60 : 350));
 
 // Guard: if something ever sets a non-integer, normalize it.
 watch(tempo, (v) => {
@@ -4858,8 +4832,11 @@ useAudioRest(audioCtx, {
 
 /* An LED: the LEDs' colour while the lane plays (PR 93; the accent until then) */
 .mute-dot {
+	flex: none;
 	width: 12px;
 	height: 12px;
+	padding: 0;
+	border: 0;
 	border-radius: 50%;
 	background: var(--hw-led);
 	box-shadow: 0 0 6px var(--hw-led), inset 0 0 0 1px rgba(255, 255, 255, .08);
@@ -5572,7 +5549,7 @@ useAudioRest(audioCtx, {
 	}
 
 	.ds-tab:focus-visible {
-		outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+		outline: 2px solid var(--pt-ring);
 		outline-offset: 2px;
 	}
 
@@ -6872,6 +6849,8 @@ useAudioRest(audioCtx, {
 
 .stepper-btn {
 	min-width: 26px;
+	/* (held, it runs: a finger on it doesn't scroll the page) */
+	touch-action: none;
 	border-radius: 6px;
 	border: 1px solid transparent;
 	line-height: 1;

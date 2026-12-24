@@ -9,8 +9,7 @@
     <Teleport to="body">
         <div v-if="open" class="ab" :class="{ 'ab-compact': compact }">
             <div class="ab-scrim" @click="close"></div>
-            <section ref="sheet" class="ab-sheet" role="dialog" aria-modal="true" aria-labelledby="ab-title" tabindex="-1"
-                @keydown.esc.stop="close">
+            <section ref="sheet" class="ab-sheet" role="dialog" aria-modal="true" aria-labelledby="ab-title" tabindex="-1">
                 <header class="ab-head">
                     <h2 id="ab-title" class="ab-title">Ephemeral Wave Studio</h2>
                     <button type="button" class="hw-cap ab-x" aria-label="Close" @click="close">✕</button>
@@ -66,6 +65,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { count } from '../lib/analytics';
 import { FEEDBACK_EMAIL, SUPPORT_URL, VERSION } from '../lib/about';
+import { useLayer } from '../composables/useLayer';
 
 // `compact`: the whole screen (the Play view, phone mode); `phone`: phone mode, which has no Roll
 // a song key and no keyboard (no Keys page)
@@ -115,24 +115,17 @@ const PRIVACY = [
 const sheet = ref<HTMLElement | null>(null);
 const mail = ref(false);
 const copied = ref(false);
-let opener: HTMLElement | null = null;
 
-// Each time it opens: the first page, focus in the panel; closed, focus back where it was, if
-// that's still on screen (the gear's About and help goes with its panel)
-watch(() => props.open, async (isOpen) => {
-    if (!isOpen) {
-        if (opener?.isConnected && opener.getClientRects().length) opener.focus();
-        opener = null;
-        return;
-    }
-    opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+// Each time it opens: the first page
+watch(() => props.open, (isOpen) => {
+    if (!isOpen) return;
     page.value = 'about';
     mail.value = false;
     copied.value = false;
     count('about/open');
-    await nextTick();
-    sheet.value?.focus();
 }, { immediate: true });
+// The focus goes in, and back where it was once it closes (useLayer.ts)
+useLayer(() => props.open, () => sheet.value, close);
 
 function close() {
     emit('close');

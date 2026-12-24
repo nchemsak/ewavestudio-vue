@@ -436,7 +436,7 @@ function onPress(e, isTouch = false) {
 }
 
 .knob-wrapper.midi-armed {
-	outline: 2px solid hsl(var(--pt-accent) 85% 62%);
+	outline: 2px solid var(--pt-ring);
 	box-shadow: 0 0 14px hsl(var(--pt-accent) 90% 60% / 0.55);
 	animation: midi-armed 0.9s ease-in-out infinite alternate;
 }
@@ -476,7 +476,7 @@ function onPress(e, isTouch = false) {
 }
 
 .knob-wrapper:focus-visible {
-	outline: 2px solid hsl(var(--pt-accent) 80% 60%);
+	outline: 2px solid var(--pt-ring);
 	outline-offset: 2px;
 	border-radius: 8px;
 }

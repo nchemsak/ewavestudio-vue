@@ -257,7 +257,7 @@ const picPath = computed(() => {
 }
 
 .st-hear:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 65%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 1px;
 }
 
@@ -337,7 +337,7 @@ const picPath = computed(() => {
 }
 
 .st-tick:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 60%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 2px;
 }
 
@@ -390,7 +390,7 @@ const picPath = computed(() => {
 }
 
 .st-rec:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 65%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 2px;
 }
 

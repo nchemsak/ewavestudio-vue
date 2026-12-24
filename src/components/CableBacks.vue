@@ -509,7 +509,7 @@ button.cb-jack { cursor: pointer; }
 
 .cb-jack:focus-visible,
 .cb-zoom:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 82% 62%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 1px;
 }
 

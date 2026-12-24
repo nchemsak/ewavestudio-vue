@@ -6,7 +6,7 @@
 		 With `play`, the Play view (usePlayView.ts, the plan's item 51, option C of three mockups):
 		 the same parts laid out for a tablet or the computer's Simple, on design tokens (.pv): the
 		 four machines down the side, the pads four by four, the song along the bottom. -->
-	<div class="phone-layout" :class="{ pv: play }" @pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="swipe = null">
+	<div ref="root" class="phone-layout" :class="{ pv: play }" @pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="swipe = null">
 		<header class="pl-top">
 			<!-- ☰ at the left end (the plan's item 22): its menu comes in from the left -->
 			<!-- Its dot (item 84): there's work that isn't saved, and Save is in there. A title as well, which
@@ -120,8 +120,9 @@
 							:class="{ on: row.steps[i], beat: i % 4 === 0, now: ctx.isPlaying && i === ctx.currentStep, dim: ctx.drumSlots[k].muted, chancy: row.steps[i] && (row.ghosts[i] || row.chances[i] < 100), full: row.steps[i] && !row.ghosts[i] && row.chances[i] >= 100 && (row.velocities[i] ?? 1) > .85 }"
 							:style="row.steps[i] ? { '--v': `${Math.round((row.ghosts[i] ? GHOST_VEL : (row.velocities[i] ?? 1)) * 100)}%` } : undefined"
 							:aria-pressed="row.steps[i] ? 'true' : 'false'" :aria-label="`${ctx.drumNames[k]}, step ${i + 1}`"
-							:data-r="k" :data-i="i" @pointerdown="padDown(i, $event, +k)" @click.prevent @contextmenu.prevent
-							@keydown.enter.prevent="setOn(+k, i, !row.steps[i])"><span class="pl-dfill"></span><span class="pl-dnum">{{ i + 1 }}</span>
+							:data-r="k" :data-i="i" :tabindex="i === drumStop(+k) ? 0 : -1" @focus="drumAt[+k] = i" @pointerdown="padDown(i, $event, +k)"
+							@click.prevent="isPlainClick($event) && tapPad(+k, i)" @contextmenu.prevent="openHeld(+k, i)"
+							@keydown="padKeys($event, i, +k)"><span class="pl-dfill"></span><span class="pl-dnum">{{ i + 1 }}</span>
 							<DrumMarks v-if="row.steps[i]" :repeats="row.repeats[i]" :chance="row.chances[i]" :every="row.every[i]" :ghost="row.ghosts[i]"
 								:vel="row.velocities[i] ?? 1" :seed="+k * 31 + i" /></button>
 					</div>
@@ -153,8 +154,8 @@
 						:class="{ on, beat: i % 4 === 0, now: ctx.isPlaying && i === ctx.currentStep }"
 						:aria-pressed="isOn(-1, i)" :aria-label="padLabel(i)" :data-i="i"
 						:style="[on ? padStyle(i) : {}, padPlace(i)]"
-						@pointerdown="padDown(i, $event)" @click.prevent
-						@contextmenu.prevent @keydown.enter.prevent="setOn(-1, i, !isOn(-1, i))">
+						:tabindex="i === padAt ? 0 : -1" @focus="padAt = i" @pointerdown="padDown(i, $event)"
+						@click.prevent="isPlainClick($event) && tapPad(-1, i)" @contextmenu.prevent="openHeld(-1, i)" @keydown="padKeys($event, i)">
 						<span class="pl-num">{{ i + 1 }}</span>
 						<span v-if="on && !bass && ctx.noiseOn && (ctx.noiseMask[i] ?? true)" class="pl-noise" :style="{ '--tint': ctx.noiseTint }" aria-hidden="true"></span>
 						<svg v-if="on && rowValues.accents[i]" class="pl-acc" viewBox="0 0 12 10" aria-hidden="true"><path d="M2 1 L10 5 L2 9" /></svg>
@@ -387,7 +388,7 @@
 			 one) -->
 		<template v-if="songSheet">
 			<div class="pl-scrim" @click="songSheet = false"></div>
-			<div class="pl-sheet pv-songsheet" role="dialog" aria-label="Build the song" @keydown.esc="songSheet = false">
+			<div class="pl-sheet pv-songsheet" role="dialog" aria-modal="true" aria-label="Build the song">
 				<div class="pl-ehead"><span class="pl-cap">Build the song</span>
 					<button type="button" class="pl-icon" aria-label="Close" title="Close" @click="songSheet = false">✕</button></div>
 				<div class="pv-ss-top">
@@ -407,6 +408,7 @@
 							:class="{ now: i === ctx.chainPlaying, filled: c != null, brush: c === brushSlot, next: i === ctx.chainNext }"
 							:style="[slotColour(c), cellAt(+i)]"
 							@pointerdown="cellDown(+i)" @pointerup="cellUp" @pointerleave="cellUp" @pointercancel="cellUp" @click="cellTap(+i)"
+							@keydown.up.prevent="c != null && ctx.stepRepeat(+i)"
 							@contextmenu.prevent>{{ c == null ? '+' : ctx.slotNames[c] }}<sub v-if="c != null && (ctx.chainRepeats[i] ?? 1) > 1">×{{ ctx.chainRepeats[i] }}</sub><small
 								v-if="i === ctx.chainNext" class="pv-ss-nexttag" aria-hidden="true">next</small></button>
 						<button v-if="c != null && ctx.chainOn" type="button" class="pv-ss-go" :class="{ on: i === ctx.chainNext }" :style="cellAt(+i)"
@@ -424,11 +426,11 @@
 		<template v-if="dialOpen">
 			<div class="pl-scrim" @click="dialOpen = false"></div>
 			<TempoDial :tempo="ctx.tempo" :tapLabel="ctx.tapLabel" :tapCount="ctx.tapCount"
-				@update:tempo="setTempo" @tap="ctx.tapTempo()" @close="closeDial" />
+				@update:tempo="setTempo" @tap="ctx.tapTempo()" @close="dialOpen = false" />
 		</template>
 		<!-- Edit (the plan's item 23): what the Pads page had on a row of small buttons, in big ones.
 			 It stays open, for Oct or Shift pressed a few times; ✕ or a tap outside closes it -->
-		<div v-if="list === 'edit'" class="pl-sheet pl-editsheet" role="dialog" :aria-label="drift ? 'Edit the bars' : 'Edit the pattern'">
+		<div v-if="list === 'edit'" class="pl-sheet pl-editsheet" role="dialog" aria-modal="true" :aria-label="drift ? 'Edit the bars' : 'Edit the pattern'">
 			<!-- Phone mode's pattern presets (item 62): here, the Pads page's row being A–F and Song -->
 			<div class="pl-ehead">
 				<div v-if="!play" class="pl-pick pl-epat">
@@ -482,7 +484,7 @@
 				</div>
 			</template>
 		</div>
-		<div v-else-if="list === 'sound' || list === 'pattern'" class="pl-sheet pl-list" role="dialog" :aria-label="list === 'sound' ? 'Sounds' : 'Patterns'">
+		<div v-else-if="list === 'sound' || list === 'pattern'" class="pl-sheet pl-list" role="dialog" aria-modal="true" :aria-label="list === 'sound' ? 'Sounds' : 'Patterns'">
 			<button v-for="p in (list === 'sound' ? ctx.presets : ctx.patterns)" :key="p.id" type="button" class="pt-btn"
 				:aria-pressed="(list === 'sound' ? ctx.activePresetId : ctx.activePatternId) === p.id"
 				@click="list === 'sound' ? chooseSound(p.id) : choosePattern(p.id); list = null">{{ p.label }}</button>
@@ -491,7 +493,7 @@
 		<!-- A held pad: its note (the key's scale over two octaves), velocity and repeats -->
 		<div v-if="held !== null" class="pl-scrim" @click="held = null"></div>
 		<!-- A held drum step (PR 121): its velocity -->
-		<div v-if="held !== null && heldRow >= 0" class="pl-sheet pl-picker" role="dialog" :aria-label="`${ctx.drumNames[heldRow]}, step ${held + 1}`">
+		<div v-if="held !== null && heldRow >= 0" class="pl-sheet pl-picker" role="dialog" aria-modal="true" :aria-label="`${ctx.drumNames[heldRow]}, step ${held + 1}`">
 			<div class="pl-row">
 				<span class="pl-cap pl-grow">{{ ctx.drumNames[heldRow] }} · Step {{ held + 1 }}</span>
 				<button type="button" class="pt-btn pl-small" @click="setOn(heldRow, held, false); held = null">Off</button>
@@ -524,7 +526,7 @@
 				</div>
 			</template>
 		</div>
-		<div v-if="held !== null && heldRow < 0" class="pl-sheet pl-picker" role="dialog" :aria-label="`Step ${held + 1}`">
+		<div v-if="held !== null && heldRow < 0" class="pl-sheet pl-picker" role="dialog" aria-modal="true" :aria-label="`Step ${held + 1}`">
 			<div class="pl-row">
 				<span class="pl-cap pl-grow">Step {{ held + 1 }} · {{ scaleText }}</span>
 				<button type="button" class="pt-btn pl-small" @click="setStepOn(held, false); held = null">Off</button>
@@ -558,7 +560,7 @@
 			 ProjectControls, which DrumSequencer moves in here (its `menu` prop): the name, Save and
 			 ✕; the actions as tiles over the theme; the saved projects beside them. In the Simple view
 			 a sheet over the app (item 85): a tap beside it closes it -->
-		<div v-show="ctx.menuOpen" class="pl-menu" role="dialog" aria-label="Menu" @keydown.escape="ctx.menuOpen = false" @click="menuTap">
+		<div v-show="ctx.menuOpen" class="pl-menu" role="dialog" aria-modal="true" aria-label="Menu" @click="menuTap">
 			<div id="phone-menu-slot"></div>
 		</div>
 	</div>
@@ -569,7 +571,7 @@ import DiceFace from './DiceFace.vue';
 import StylePicker from './StylePicker.vue';
 import { useProjectStore } from '../stores/projectStore';
 import { styleById } from '../lib/styles/styles';
-import { ref, computed, provide, watch, onMounted, onBeforeUnmount, useSlots, defineAsyncComponent } from 'vue';
+import { ref, reactive, computed, provide, watch, onMounted, onBeforeUnmount, useSlots, defineAsyncComponent } from 'vue';
 import Knob from './Knob.vue';
 import DriftXYPad from './DriftXYPad.vue';
 import LevelMeter from './LevelMeter.vue';
@@ -582,6 +584,8 @@ import { paleHue } from '../lib/padColour';
 import { TRIPLET_SWING, nextStop } from '../lib/knobDetents';
 import { SWING_STEPS, MIN_BPM, MAX_BPM } from '../lib/tempoKeys';
 import { useHoldRepeat } from '../composables/useHoldRepeat';
+import { useLayer } from '../composables/useLayer';
+import { arrowTo, isPlainClick } from '../lib/press';
 import { count } from '../lib/analytics';
 import { DRUM_RANGES, GHOST_VEL, everyBars } from '../audio/drums';
 import { EVERY } from './everyChoices';
@@ -806,15 +810,9 @@ const setTempo = (v: number) => { ctx.tempo = Math.max(MIN_BPM, Math.min(MAX_BPM
 const stepSwing = (dir: 1 | -1) => { ctx.swing = nextStop(ctx.swing, SWING_STEPS, dir); };
 const tempoNumLabel = computed(() => `Tempo ${ctx.tempo} BPM: tap for common tempos, drag up or down to change`);
 const dialOpen = ref(false);
-let dialFrom: HTMLElement | null = null;
 function openDial() {
-	dialFrom = document.activeElement as HTMLElement | null;
 	dialOpen.value = true;
 	count('tool/tempo_dial');
-}
-function closeDial() {
-	dialOpen.value = false;
-	dialFrom?.focus?.({ preventScroll: true });
 }
 // Humanize: a velocity shape for all 16 steps, one undo step
 function humanize(id: VelocityShapeId) { lane.value.velocities = velocityShape(id, lane.value.velocities.length); }
@@ -903,7 +901,41 @@ function setOn(r: number, i: number, on: boolean) {
 	else if (brushRow.value) setRow(brushRow.value.id, i, on);
 	else setStepOn(i, on);
 }
+// A tap on a pad: a finger's or a mouse's press that didn't move, Enter, or a plain click (a
+// screen reader's: src/lib/press.ts)
+function tapPad(r: number, i: number) {
+	const on = !isOn(r, i);
+	setOn(r, i, on);
+	// The Play view: a step turned on while stopped plays its sound (item 51); not a row brushed
+	if (props.play && on && !drift.value && (r >= 0 || !brushRow.value)) ctx.tapStep(i, r);
+}
+// A pad's own sheet: a hold, and for the keyboard and the mouse its menu key or a right-click
+function openHeld(r: number, i: number) {
+	padCancel();
+	heldRow.value = r;
+	held.value = i;
+}
+// The pads are one Tab stop, and each drum row one (item 86, as the Full view's): the arrow keys,
+// Home and End go along, Enter taps, ↑ and ↓ set a lit one's velocity
+const padAt = ref(0);
+const drumAt = reactive<Record<number, number>>({});
+const drumStop = (r: number) => (shownSteps.value.includes(drumAt[r]) ? drumAt[r] : shownSteps.value[0]);
+function padKeys(e: KeyboardEvent, i: number, r = -1) {
+	const shown = r >= 0 ? shownSteps.value : [0, lane.value.steps.length - 1];
+	const to = arrowTo(e, i, shown[0], shown[shown.length - 1]);
+	const d = e.altKey || e.ctrlKey || e.metaKey ? 0 : e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0;
+	if (to == null && !d && e.key !== 'Enter') return;
+	e.preventDefault();
+	if (to != null) (e.currentTarget as HTMLElement).parentElement?.querySelector<HTMLElement>(`button[data-i="${to}"]`)?.focus();
+	else if (!d) { if (!e.repeat) tapPad(r, i); }
+	else if (r >= 0 ? ctx.drumRows[r].steps[i] : lane.value.steps[i]) {
+		const from = (r >= 0 ? ctx.drumRows[r].velocities[i] : lane.value.velocities[i]) ?? 1;
+		const v = Math.round(Math.min(1, Math.max(0.05, from + d * (e.shiftKey ? 0.25 : 0.05))) * 100) / 100;
+		if (r >= 0) ctx.setDrumVelocity(r, i, v); else setVelocity(i, v);
+	}
+}
 function padDown(i: number, e: PointerEvent, r = -1) {
+	if (e.button !== 0) return;
 	(e.target as Element).releasePointerCapture?.(e.pointerId);
 	press = { r, i, x: e.clientX, y: e.clientY, held: false, paint: null, last: i };
 	holdTimer = setTimeout(() => {
@@ -932,12 +964,7 @@ function padMove(e: PointerEvent) {
 }
 function padUp() {
 	stopHold();
-	if (press && !press.held && press.paint === null) {
-		const on = !isOn(press.r, press.i);
-		setOn(press.r, press.i, on);
-		// The Play view: a step turned on while stopped plays its sound (item 51); not a row brushed
-		if (props.play && on && !drift.value && (press.r >= 0 || !brushRow.value)) ctx.tapStep(press.i, press.r);
-	}
+	if (press && !press.held && press.paint === null) tapPad(press.r, press.i);
 	padCancel();
 }
 function stopHold() {
@@ -1057,6 +1084,15 @@ function padLabel(i: number) {
 	if (brushRow.value) return `${brushRow.value.label} on step ${i + 1}`;
 	return lane.value.steps[i] ? `Step ${i + 1}, ${ctx.noteName(lane.value.pitches[i])}` : `Step ${i + 1}`;
 }
+// Each sheet, and the menu, takes the keyboard: Tab stays in, Escape closes it, and the focus goes
+// back to what opened it (item 86; useLayer.ts). The dial has its own (TempoDial.vue)
+const root = ref<HTMLElement | null>(null);
+const sheet = (sel: string) => () => root.value?.querySelector<HTMLElement>(sel);
+useLayer(songSheet, sheet('.pv-songsheet'), () => { songSheet.value = false; });
+useLayer(list, sheet('.pl-editsheet, .pl-list'), () => { list.value = null; });
+useLayer(() => held.value !== null, sheet('.pl-picker'), () => { held.value = null; });
+useLayer(() => ctx.menuOpen, sheet('.pl-menu'), () => { ctx.menuOpen = false; });
+
 // The Simple view's menu is a sheet: a tap on the dimmed app beside it closes it. The way the tap
 // came, not its target's parents now: Save's words are others by the time it gets here, and the ones
 // that were tapped are nowhere
@@ -1207,7 +1243,7 @@ function hzText(hz: number) {
 }
 
 .pl-lane:focus-visible {
-	outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+	outline: 2px solid var(--pt-ring);
 	outline-offset: -2px;
 }
 
@@ -2406,7 +2442,7 @@ function hzText(hz: number) {
 }
 
 .pl-fader:focus-visible {
-	outline: 2px solid hsl(var(--pt-accent) 80% 60%);
+	outline: 2px solid var(--pt-ring);
 	outline-offset: 2px;
 	border-radius: 6px;
 }

@@ -70,7 +70,7 @@ const emit = defineEmits<{ (e: 'choose', id: string): void; (e: 'toggle-mute', i
 
 .ik-pick:focus-visible,
 .ik-led:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 82% 62%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 2px;
 }
 

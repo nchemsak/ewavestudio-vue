@@ -3,14 +3,14 @@
      mockups, attached as the maintainer asked), opening the list: Any and the eleven styles of
      src/lib/styles/styles.ts. The key it sits in draws the rubber (TransportKeys.vue, the Simple
      view's in PhoneLayout.vue); this is the ▾ and its list. The list opens downwards, or upwards
-     where there's no room below. A click elsewhere or Esc closes it; ↑ ↓ move through it. -->
+     where there's no room below. A click elsewhere or Esc closes it; ↑ ↓ move through it (useLayer.ts). -->
 <template>
     <div ref="root" class="sp" :class="{ up, big, start }">
-        <button ref="btn" type="button" class="sp-btn" :aria-label="`Style: ${current.name}`" aria-haspopup="listbox"
+        <button type="button" class="sp-btn" :aria-label="`Style: ${current.name}`" aria-haspopup="listbox"
             :aria-expanded="open ? 'true' : 'false'" :title="`Style: ${current.name}. Roll a song and every die roll in it`" @click="toggle">
             <svg class="sp-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" /></svg>
         </button>
-        <div v-if="open" ref="list" class="sp-list" role="listbox" aria-label="Style" @keydown="onListKey">
+        <div v-if="open" ref="list" class="sp-list" role="listbox" aria-label="Style">
             <button v-for="s in all" :key="s.id" type="button" role="option" class="sp-item" :class="{ on: s.id === modelValue }"
                 :aria-selected="s.id === modelValue ? 'true' : 'false'" @click="choose(s.id)">{{ s.name }}</button>
         </div>
@@ -20,6 +20,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { ANY_STYLE, STYLES, styleById } from '../lib/styles/styles';
+import { useLayer } from '../composables/useLayer';
 
 const props = defineProps<{
     modelValue: string; // a style's id, or 'any'
@@ -37,7 +38,6 @@ const up = ref(false);
 // edge (item 74, note 11: the Play view on an iPad, its key near the left)
 const start = ref(false);
 const root = ref<HTMLElement | null>(null);
-const btn = ref<HTMLButtonElement | null>(null);
 const list = ref<HTMLElement | null>(null);
 // About as tall as the list (12 rows): upwards when there's less room than that below
 const LIST_PX = 330;
@@ -47,47 +47,19 @@ function toggle() {
     up.value = !!r && window.innerHeight - r.bottom < LIST_PX && r.top > window.innerHeight - r.bottom;
     start.value = false;
     open.value = true;
-    nextTick(() => {
-        if ((list.value?.getBoundingClientRect().left ?? 0) < 8) start.value = true;
-        const items = [...(list.value?.querySelectorAll<HTMLElement>('.sp-item') ?? [])];
-        (items.find((b) => b.classList.contains('on')) ?? items[0])?.focus({ preventScroll: true });
-    });
+    nextTick(() => { if ((list.value?.getBoundingClientRect().left ?? 0) < 8) start.value = true; });
 }
-function close(refocus = false) {
-    if (!open.value) return;
-    open.value = false;
-    if (refocus) btn.value?.focus({ preventScroll: true });
-}
+function close() { open.value = false; }
 function choose(id: string) {
-    close(true);
+    close();
     emit('update:modelValue', id);
-}
-function onListKey(e: KeyboardEvent) {
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    e.preventDefault();
-    const items = [...(list.value?.querySelectorAll<HTMLElement>('.sp-item') ?? [])];
-    const i = items.indexOf(document.activeElement as HTMLElement);
-    items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
 }
 function onDown(e: PointerEvent) {
     if (root.value && !root.value.contains(e.target as Node)) close();
 }
-function onKey(e: KeyboardEvent) {
-    if (e.key === 'Escape') { e.stopPropagation(); close(true); }
-}
-watch(open, (on) => {
-    if (on) {
-        document.addEventListener('pointerdown', onDown);
-        window.addEventListener('keydown', onKey, true);
-    } else {
-        document.removeEventListener('pointerdown', onDown);
-        window.removeEventListener('keydown', onKey, true);
-    }
-});
-onBeforeUnmount(() => {
-    document.removeEventListener('pointerdown', onDown);
-    window.removeEventListener('keydown', onKey, true);
-});
+watch(open, (on) => (on ? document.addEventListener('pointerdown', onDown) : document.removeEventListener('pointerdown', onDown)));
+onBeforeUnmount(() => document.removeEventListener('pointerdown', onDown));
+useLayer(open, () => list.value, close, { list: true });
 </script>
 
 <style scoped>
@@ -125,7 +97,7 @@ onBeforeUnmount(() => {
 }
 
 .sp-btn:focus-visible {
-    outline: 2px solid var(--pt-accent-color, #ff4fd8);
+    outline: 2px solid var(--pt-ring);
     outline-offset: -3px;
 }
 
@@ -192,7 +164,7 @@ onBeforeUnmount(() => {
 .sp-item.on { color: var(--hw-led, #5dffb0); }
 
 .sp-item:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 1px;
 }
 

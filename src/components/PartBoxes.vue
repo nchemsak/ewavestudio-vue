@@ -207,11 +207,13 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
     translate: 0 -2px;
 }
 
+/* These two are on the page itself, which is lavender in Synthwave, where the accent's ring was lost
+   (item 86): a white one in a dark line, which shows on any */
 .parts-box:focus-visible,
-.parts-turn:focus-visible,
 .parts-all:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 82% 62%);
-    outline-offset: 2px;
+    outline: 2px solid #fff;
+    outline-offset: 0;
+    box-shadow: 0 0 0 4px #1b1231, 0 10px 20px rgb(0 0 0 / .38);
 }
 
 /* The open one joins its part below: no bottom edge, its body going on over the 12 px between them */

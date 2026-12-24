@@ -138,7 +138,7 @@ const bar = computed(() => props.playing && props.step === 0);
 }
 
 .tk-key:focus-visible {
-    outline: 2px solid var(--pt-accent-color, #ff4fd8);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 3px;
 }
 

@@ -6,8 +6,9 @@
             <template v-for="(active, index) in steps" :key="index">
             <div class="pad-col" @mouseleave="hovered = null">
                 <div class="pad-head">
+                    <!-- (in the Tab order only beside the pad that is: item 86) -->
                     <button class="pad-settings-dot" @mousedown.stop @click.stop="emitOpenSettings(index, $event)"
-                        aria-label="Pad settings">
+                        :tabindex="index === focusIndex ? 0 : -1" :aria-label="`Step ${index + 1} settings`">
                         ⋮
                     </button>
                     <div v-if="showIndices" class="pad-step-num" :class="{ beat: index % 4 === 0 }">{{ index + 1 }}</div>
@@ -23,7 +24,7 @@
                         { playing: index === currentStep },
                         { 'has-noise': noiseOn(index) },
                         { pressed: pressedIndex === index }
-                    ]" @pointerdown="onPointerDown($event, index)" @dragstart.prevent :data-pad="index"
+                    ]" @pointerdown="onPointerDown($event, index)" @click="isPlainClick($event) && pressPad(index)" @dragstart.prevent :data-pad="index"
                         :style="padStyle(index)" role="button" :aria-pressed="active ? 'true' : 'false'"
                         :aria-label="padLabel(index, active)" :tabindex="index === focusIndex ? 0 : -1"
                         :ref="(el) => { padEls[index] = el as HTMLElement }" @keydown="onPadKeydown($event, index)"
@@ -102,6 +103,7 @@ import { padHue } from '../lib/padColour';
 
 type NoteNameFn = (hz: number) => string;
 import WaveIcon from './WaveIcon.vue';
+import { arrowTo, isPlainClick } from '../lib/press';
 import LfoBendMark from './LfoBendMark.vue';
 import { everyBars } from '../audio/drums';
 import type { PadWave } from '../audio/waves';
@@ -339,22 +341,21 @@ function padLabel(i: number, active: boolean) {
     return active ? `Step ${i + 1}, ${props.nearestNote(props.pitches[i])}${repeats}${every}` : `Step ${i + 1}`;
 }
 
+// One press of a pad, from Enter or a plain click (press.ts): on or off, or the Repeats brush on it
+function pressPad(index: number) {
+    if (props.repeatBrush) {
+        dragMode.value = ratchetFor(index) === props.repeatBrush ? 'unbrush' : 'brush';
+        paintRepeats(index);
+        dragMode.value = null;
+    } else setStep(index, !props.steps[index]);
+}
+
 function onPadKeydown(e: KeyboardEvent, index: number) {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const last = props.steps.length - 1;
-    let to: number;
     switch (e.key) {
         case 'Enter':
             e.preventDefault();
-            if (!e.repeat && props.repeatBrush) {
-                dragMode.value = ratchetFor(index) === props.repeatBrush ? 'unbrush' : 'brush';
-                paintRepeats(index);
-                dragMode.value = null;
-            } else if (!e.repeat) {
-                const out = clone(props.steps);
-                out[index] = !out[index];
-                emit('update:steps', out);
-            }
+            if (!e.repeat) pressPad(index);
             return;
         case 'ArrowUp':
         case 'ArrowDown': {
@@ -367,12 +368,9 @@ function onPadKeydown(e: KeyboardEvent, index: number) {
             emit('update:velocities', out);
             return;
         }
-        case 'ArrowRight': to = Math.min(last, index + 1); break;
-        case 'ArrowLeft': to = Math.max(0, index - 1); break;
-        case 'Home': to = 0; break;
-        case 'End': to = last; break;
-        default: return;
     }
+    const to = arrowTo(e, index, 0, props.steps.length - 1);
+    if (to == null) return;
     e.preventDefault();
     focusIndex.value = to;
     padEls[to]?.focus();
@@ -468,7 +466,7 @@ const nearestNote = props.nearestNote;
 }
 
 .padTEST:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 60%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 2px;
 }
 

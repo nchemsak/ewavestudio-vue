@@ -6,7 +6,7 @@
      turned; a small phone turning; what to do when the screen doesn't turn. Until then a line on
      the page's own colour and nothing to hear. With nothing to play there's no key. -->
 <template>
-    <div class="phone-hint" role="dialog" aria-label="Turn your phone">
+    <div class="phone-hint" role="dialog" aria-modal="true" aria-label="Turn your phone">
         <div class="ph-page">
             <img class="ph-logo" :src="logo" alt="" />
             <p class="ph-name">Ephemeral Wave Studio</p>

@@ -137,6 +137,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
+import { useLayer } from '../composables/useLayer';
 import WaveIcon from './WaveIcon.vue';
 import { WAVE_IDS, padWaveLabel, HARMONICS, harmonicCycle, type PadWave } from '../audio/waves';
 import { SAMPLE_WAVE } from '../audio/sample';
@@ -221,15 +222,10 @@ function onDocClick(e: MouseEvent): void {
     if (t?.closest?.('[data-keeps-pad-settings]')) return;
     if (rootEl.value && t && !rootEl.value.contains(t)) close();
 }
-function onKey(e: KeyboardEvent): void { if (e.key === 'Escape') close(); }
-onMounted(() => {
-    document.addEventListener('mousedown', onDocClick, true);
-    document.addEventListener('keydown', onKey, true);
-});
-onBeforeUnmount(() => {
-    document.removeEventListener('mousedown', onDocClick, true);
-    document.removeEventListener('keydown', onKey, true);
-});
+onMounted(() => document.addEventListener('mousedown', onDocClick, true));
+onBeforeUnmount(() => document.removeEventListener('mousedown', onDocClick, true));
+// The keyboard goes in; Escape closes it, back to the pad's ⋮ (useLayer.ts, item 86)
+useLayer(openLocal, () => rootEl.value, close);
 
 // Where it opens: under the pad (anchorRect: its ⋮ to its bottom), the nub at the pad's middle;
 // above the ⋮ when there isn't room below; always inside the window. Its size is measured once
@@ -474,7 +470,7 @@ const tag = computed(() => {
 }
 
 .pp-screen:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 2px;
 }
 
@@ -765,7 +761,7 @@ const tag = computed(() => {
 
 .pp-white:focus-visible,
 .pp-black:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 1px;
 }
 

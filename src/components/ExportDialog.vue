@@ -9,8 +9,7 @@
 <template>
 	<teleport to="body">
 		<div v-if="open" class="export-overlay" @mousedown.self="close">
-			<div ref="panel" class="export-dialog" role="dialog" aria-modal="true" aria-labelledby="export-title"
-				tabindex="-1" @keydown.esc.stop="close">
+			<div ref="panel" class="export-dialog" role="dialog" aria-modal="true" aria-labelledby="export-title" tabindex="-1">
 				<div class="export-head">
 					<h2 id="export-title" class="export-title">Export audio</h2>
 					<button class="pt-btn export-close" type="button" :disabled="busy" @click="close">Close</button>
@@ -126,7 +125,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
+import { useLayer } from '../composables/useLayer';
 import { EXPORT_BARS, type ExportOptions } from '../audio/export/exportOptions';
 
 const props = defineProps<{
@@ -231,9 +231,9 @@ const statusText = computed(() => {
 	return n === 0 ? 'Choose at least one file' : n === 1 ? '1 file' : `${n} files, in one .zip`;
 });
 
-// Each time it opens: the starting choices, and focus in the dialog. Last, after what it reads:
-// since item 62 the dialog is mounted the first time it opens, so this runs at once
-watch(() => props.open, async (isOpen) => {
+// Each time it opens: the starting choices. Last, after what it reads: since item 62 the dialog is
+// mounted the first time it opens, so this runs at once
+watch(() => props.open, (isOpen) => {
 	if (!isOpen) return;
 	Object.assign(o, props.options);
 	if (!props.chain) o.play = 'pattern';
@@ -242,9 +242,8 @@ watch(() => props.open, async (isOpen) => {
 	// And at least as long as Drift's chords, and its Motion's cycle
 	if (!playChain.value && driftUneven.value && driftBars.value > o.bars) o.bars = driftBars.value as any;
 	if (!playChain.value && motionUneven.value && motionFit.value && motionFit.value > o.bars) o.bars = motionFit.value;
-	await nextTick();
-	panel.value?.focus();
 }, { immediate: true });
+useLayer(() => props.open, () => panel.value, close);
 </script>
 
 <style scoped>
