@@ -59,12 +59,13 @@ export function useProjectSync(opts: {
 
 	const project = useProjectStore();
 
-	// Remember last opened project id (not a share link's copy until it's saved: it has no
-	// record to reopen, and the project opened before it should come back on the next visit; nor a
-	// project started because the last one couldn't be read: it may be back on the next visit)
+	// Remember last opened project id, once it has a record to reopen (a share link's copy has none
+	// until it's saved, nor has a new project where the browser couldn't write it: the project opened
+	// before should come back on the next visit). Nor a project started because the last one couldn't
+	// be read: it may be back on the next visit
 	let unread = false;
-	watch(() => [project.projectId, project.fromLink, project.hasSave] as const, ([id, fromLink, hasSave]) => {
-		if (id && !fromLink && (hasSave || !unread)) localStorage.setItem(storageKey('lastProjectId'), id);
+	watch(() => [project.projectId, project.stored, project.hasSave] as const, ([id, stored, hasSave]) => {
+		if (id && stored && (hasSave || !unread)) localStorage.setItem(storageKey('lastProjectId'), id);
 	});
 
 	// File -> New and deleting the open project (the store's newProject with `reset`): the
@@ -186,7 +187,7 @@ export function useProjectSync(opts: {
 		else if (visited) {
 			const left = await takeDraft();
 			if (left) {
-				project.openDraft(left.draft, left.savedName);
+				project.openDraft(left.draft, left.savedName, left.stored);
 				opened = true;
 				count('project/unsaved_back');
 			}
@@ -216,8 +217,9 @@ export function useProjectSync(opts: {
 		}
 		// After the page has drawn the new project
 		if (trouble) setTimeout(() => window.alert(trouble), 0);
-
-		if (project.data && toRaw(project.data) !== written) applyFromStore(project.data);
+		// (Nothing is applied here: the watch above did it as the project went into the store. Until
+		// item 84 it was applied once more, after a new project's record had been written, which took
+		// back a pad or knob touched in those first moments.)
 	});
 
 	return { project };

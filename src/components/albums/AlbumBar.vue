@@ -16,11 +16,11 @@
             <AlbumCover class="al-big" :album="album" />
             <label class="al-title">
                 <!-- As wide as the name in it (the hidden copy), so the pencil stays beside it -->
-                <span class="al-size" aria-hidden="true">{{ typed || names[album - 1] }}</span>
-                <input :value="names[album - 1]" type="text" :maxlength="ALBUM_NAME_MAX" aria-label="Album name" title="Change its name"
+                <span class="al-size" aria-hidden="true">{{ typed ?? names[album - 1] }}</span>
+                <input :value="typed ?? names[album - 1]" type="text" :maxlength="ALBUM_NAME_MAX" aria-label="Album name" title="Change its name"
                     enterkeyhint="done" @input="typed = field($event).value" @focus="field($event).select()"
-                    @change="rename(field($event))" @keydown.enter.prevent="field($event).blur()"
-                    @keydown.escape.stop.prevent="undo(field($event))" />
+                    @blur="keep" @keydown.enter.prevent="field($event).blur()"
+                    @keydown.escape.stop.prevent="typed = null; field($event).blur()" />
                 <span class="al-pencil" aria-hidden="true">✎</span>
             </label>
             <small class="al-count">{{ songs(album) }}</small>
@@ -40,17 +40,14 @@ const count = (n: number) => props.saves.filter((p) => p.meta?.album === n).leng
 const songs = (n: number) => { const c = count(n); return c ? `${c} song${c === 1 ? '' : 's'}` : 'no songs yet'; };
 const choose = (n: number) => emit('choose', n === props.album ? 0 : n);
 
-const typed = ref('');
-watch(() => props.album, () => { typed.value = ''; });
+// The name as it's typed; null: not being typed, so the box has the album's. Enter or a click
+// elsewhere keeps it (trimmed; nothing typed is "Album 1" again), Escape doesn't
+const typed = ref<string | null>(null);
+watch(() => props.album, () => { typed.value = null; });
 const field = (e: Event) => e.target as HTMLInputElement;
-function rename(el: HTMLInputElement) {
-    emit('rename', props.album, el.value);
-    undo(el); // (what was kept: trimmed, or "Album 1" again)
-}
-function undo(el: HTMLInputElement) {
-    typed.value = '';
-    requestAnimationFrame(() => { el.value = props.names[props.album - 1] ?? ''; });
-    el.blur();
+function keep() {
+    if (typed.value !== null) emit('rename', props.album, typed.value);
+    typed.value = null;
 }
 </script>
 

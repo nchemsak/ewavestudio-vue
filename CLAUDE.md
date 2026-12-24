@@ -19,7 +19,8 @@ What it has, in short (in full: docs/architecture.md, "What the app is"):
   pedals (delay, overdrive, reverb, lo-fi) and Chop (a fifth, in the rail: the mix cut in
   time), ambient sounds (rain, waves…, on or off in each pattern), and a limiter on the output.
 - Each machine has six sound presets and six pattern presets, with a dice for a random one.
-  Projects are kept in IndexedDB, with JSON files and share links, and undo/redo.
+  Projects are kept in IndexedDB, in three albums, with a safety copy of what isn't saved, JSON
+  files, backups, share links, and undo/redo.
 - Audio export: loops, stems, a MIDI file and a one-shot. Record a take records what's
   heard.
 - Web MIDI notes and MIDI learn. It installs as an app (a PWA) that works offline. A phone
@@ -224,7 +225,9 @@ src/components/
                          diceRolls.ts, Roll a song's count, which its dice tumble with
   ProjectControls.vue    The top bar: logo, File menu, name, Save, Undo/Redo; the phone's ☰
                          menu (docs/projects.md, docs/phone.md)
-  ShareNotice.vue, ExportDialog.vue  A share link's notice; Export audio (docs/export.md)
+  albums/                The three albums over the Open lists, a chunk of its own (docs/projects.md)
+  ShareNotice.vue, ExportDialog.vue  A share link's notice, and work left unsaved, back again;
+                         Export audio (docs/export.md)
   SettingsMenu.vue, ThemeToggle.vue, MidiToolbar.vue  The gear: themes, MIDI
                          (docs/midi-and-keys.md)
   AboutPanel.vue         The About panel: the "?" key, the ☰ menu's About & help; its
@@ -275,7 +278,8 @@ src/lib/                 Pure logic, unit-tested
                          (a chunk of its own, with shareDiff.ts and shareBaseD.json, the frozen
                          new project a link is read against: NEVER change it), shareCode.ts,
                          backup.ts (File → Back up all projects, and bringing one back), saveList.ts
-                         (the Open lists' stars and search): docs/projects.md
+                         (the Open lists' stars and search, which records are saves), albums.ts,
+                         draft.ts (the safety copy of what isn't saved): docs/projects.md
   schema/projectSchema.ts  The project file's check and the v1 → v2 migration
   cables.ts, cord.ts     The backs' sockets and cables, worked out from the front's switches; a
                          cord's curve and spring (docs/cables.md)
@@ -288,7 +292,7 @@ src/lib/                 Pure logic, unit-tested
   viewClock.ts           The views' clock: what moves with the sound draws 30 times a second,
                          not out of sight, nothing at rest (docs/rail.md, "The views' clock")
 src/stores/projectStore.ts  Pinia store: the open project's id, name and snapshot
-src/composables/         useProjectSync, useUndoHistory, useMidiInput, useMidiLearn, usePwa,
+src/composables/         useProjectSync, useSafetyCopy, useUndoHistory, useMidiInput, useMidiLearn, usePwa,
                          usePhoneMode, usePlayView, useTheme, useTakeRecorder,
                          useSampleRecorder, useLfoVisual, usePlayhead, useDriftMotion,
                          useFirstGenerate, useMediaQuery, useCords (the cables' cords, moved a frame
@@ -436,129 +440,72 @@ there's time); item 46 was PR 163, item 47 PR 164, item 48 PR 165, item 49 PR 16
 item 51 PRs 168 and 169, item 52 PR 170 (PR 171, more Song dice forms, an interjection before item 53),
 item 53 PR 172, item 54 PR 173, item 55 PR 174 (Sunrise), item 56 PR 175 (the launch kit).
 
-**Before 57, the maintainer's list after PR 175** ("before we do 57, can you consider
-implementing these possible improvements?"; split into items 59–65 in PR 176's chat, checked
-against docs/plan.md). Item 59 was PR 176 (the small fixes: the preset list over the pads,
-Roll a song's dice tumbling, the Sounds dice mixing waves, the Play view's Random tile and tabs,
-Drift's Particle knob and plates following the bar, the display's clock). Item 66 came after,
-in the same chat (the maintainer: Sunrise's pads, Sunrise off the Full view, Sunrise and Simple
-on tablets), and went first: PR 177 (each view its own theme, the Simple view in Sunrise, its
-pads framed keys). The order of 60–65 is Claude's proposal; the maintainer: "the order is fine".
-Item 60 was PR 178 (the Simple view for children: a picture for each machine, the rows' brush,
-a size cap on wide screens). Item 61 was PR 179 (the Melody Maker's screen fitted to its
-notes, its octaves named). Item 63 was PR 180 (parts that differ: the Song dice's B, C and D
-each a variation of A's Synth, a new bass line and groove; Copy pressed twice is Evolve). Item
-64 was PR 181 (styles for Roll a song: a ▾ joined to its key, eleven styles of 28 flavours picked
-by ear, each setting the tempo, swing and scale and steering every die; moods left for later).
-Item 65 was PR 182 (Chop, a fifth pedal cutting the whole mix in time: a row of its own under
-the rail's machines, Cut, Fill, Every and Depth, picked by ear and from mockups).
+**The maintainer's lists after PRs 175, 182, 188, 196 and 200** became items 59 to 83 (PRs 176 to 206),
+all done: what each list asked for, in the maintainer's words and numbers ("note N"), Claude's
+pushback and what was picked are in docs/history.md, "How the plan came about".
 
-**Before 62, the maintainer's list after PR 182** (19 ideas, "before proceeding with the phone
-catch-up… feel free to combine"; grouped into items 67–73 in PR 183's chat, checked against
-docs/plan.md and the code). The maintainer's numbers are in brackets, as (6b). Claude's
-pushback, written into the items: (9) Simple | Full is the only way to find the Simple view on a
-computer, so the Full view keeps it in sight (the maintainer's worry, after PR 183: a child on a
-tablet tapping Full by mistake, so leaving the Simple view takes its menu); (10) Drift following A–D in a rolled song
-is on purpose (each pattern's Synth and Bass play its chord, and Drift plays it with them; four
-or eight bars of its own would clash), so no change; (11) the app already has the output limiter
-and Normalize, so a master switch is kept only if it wins by ear; (12, 13b) pedals and the mix
-per pattern is the biggest change on the list and next to the turned-down "a sound per pattern",
-so it's last, if time; (14) a pattern rolled again keeps the instruments' sounds, which are one
-for the whole song. Item 67 was PR 184 (the small fixes: the Keys page, "instrument" on
-screen, the LFO's target Filter on a new project, the style list on top of Pattern Tools). Item
-68 was PR 185 (the Crack, a Snap switch on each Drums slot, MASTER on the Effects card; Shimmer
-dropped by ear). Item 69 was PR 188 (Roll a song, round 2, picked by ear: each style's rows,
-Drift under the others, Repetitive songs for house, techno and trance, the Song dice around the
-pattern showing, a die on its key; intros in other forms wait for item 70).
-
-**After PR 188, the maintainer's 26 notes** ("Please review, make recommendations, and push back
-… bundled … worked into the current Planned work"; Claude's review page "Ephemeral Wave: your
-notes after PR 188", each note checked on the code and the built app, 17 December 2026; their
-numbers are written "note N"). The maintainer's answers: the order below ("The order is good");
-Trap & witch house kept as it is ("one of the better ones"); House, Techno and Trance merged as
-**Club**; moods later (still a Maybe); Undo after a delete and Back up all projects, as Claude
-recommended; note 2's phone a Pixel; Every on Bass's pads too ("yes, add Every to Bass too").
-Claude's pushback, agreed: Drift's Strike stays (note 7), no forced landscape on an iPad (note
-9), IDM kept apart from the dance styles (note 23)
-(docs/plan.md, "Decided in the review after PR 188"). Item 74 was PR 189 (the fixes: a delete
-wiping the next project opened, asking before work is lost, Undo, Back up, a phone's screen
-turning off while playing, the layout notes, https, the ?perf readout). Note 18 (an older iPad
-crackling) waited for that readout's numbers (PR 201, "Smooth playback"). Item 70 was PR 190
-(patterns E and F, look B of three mockups, "lit keys": six slots each in a colour of its own,
-E the intro slot of a rolled song, Drift following six bars). Item 75 was PR 191 (Every on the
-Synth's and Bass's pads, look 1 of three mockups: squares along the pad's foot; Chop in the
-song, look B: a third row on each chain cell; At change as Chop Every's fifth step). Item 76 was
-PR 192 (Roll a song, round 3, picked by ear: Club, Glitch, Horror, Beach, Boss battle and
-Underwater level among eleven styles, 37 flavours; turns, Snap, Strike, intros and Chop as an
-emphasis in some songs; D's fill on its last bar). Item 71 was PR 193 (the Full view, round 2,
-from three mockups each: Play lit in the LEDs' green; the instrument named big in its colour with
-its picture over the pads and Sound; the display as BAR · TIME · KEY; the header steady; ON / OFF
-by each treadle; a Simple view key, and the Full view only in the Simple view's ☰ menu; the ⋮ on
-hover; the tabs a ribbon; the display on top at 720–1199 px; a narrow view's rows under each
-eight pads; and the maintainer's addition, the Simple view's FX page with the lo-fi deck under
-the three pedals). Item 72 was PR 194 (the Simple view, round 2, from three mockups each: the ☰
-menu a home screen of coloured icons; no level strip over Sound; the beats framed; Drums sideways
-in two lines of eight; each page ringed in its machine's colour; Sunrise's Drift tinted; Drift's
-Sound page side by side without Tone and Level; what the LFO moves shown moving; tempo held,
-dragged and a dial, swing in 5 % steps, phone mode too; no Strike on Drift's Simple pads). Item
-62 was PR 195 (the phone catches up; the maintainer: "the phone view does NOT have to have all the
-various options that the full desktop version has … Don't overload with options, make it as
-simple and as musical and as fun as possible"; picks 1B 2B 3 yes: Roll a song in phone mode's top
-bar, A–F and a Song key on its Pads page, the Pattern stepper in Edit, nothing else of the song
-on the phone; the Simple view's Song key and a Song sheet that builds with a brush; the export
-engine and its dialog split off the main chunk first: docs/plan.md, "Decided in item 62"). Item
-73 was PR 196 (a pattern's own pedals and mix, picked from mockups and by ear: JUST B on the
-Effects card, the Simple view's key, the phone's SONG | JUST B; switched at the bar in both
-engines, the tails ringing on; Roll a song's intros none, light or bold, its breakdowns and
-builds none or light, the levels even: docs/plan.md, "Decided in item 73").
-
-**After PR 196, the maintainer's ten notes** ("quick notes I make while playing with the app";
-Claude's review page "Ephemeral Wave: your notes after PR 196", each checked on the built app,
-22 December 2026; the maintainer: "yes" to the four items, their order, and the drop as Claude
-read it; the rest as Claude recommended: docs/plan.md, "Decided in the review after PR 196").
-Claude's pushback, agreed: albums wait for v3 (a Maybe), stars first; no short link from a
-server; a word seed isn't a share link; Snap evened in Snap itself; Chop's gentler cut beside
-Scatter, not instead of it; jumps at the bar line, not a timeline. Item 77 was PR 197 (the fixes:
-Analog's page brown below the app, the Scale list's scroll bars, the Simple view's ☰ menu).
-Item 78 was PR 198 (saves and sharing: a ☆ on each save, starred first, ★ Starred and a search
-box; share links as their changes from a frozen new project, 28 % shorter, old links still open).
-Item 79 was PR 199 (sounds, picked by ear: Chop's Skip and Spread beside Scatter; the Sizzle in
-the kit; Snap evened, each hit as loud as without it; the song's crash, a cymbal mark on each
-chain cell; the drop in Roll a song, slot F after a build, its bass note sliding down under the
-Sizzle). Item 80 was PR 200 (picked from three mockups each: the Simple view's levels as Stairs;
-jumps in the song, the Full view's display strip lifting the part under the mouse and the Song
-sheet's ▶ on each cell; playing, at the next bar line; stopped, where Play starts; none on the
-phone). Then, before item 57, **Smooth playback** was PR 201 (the maintainer's older iPad,
-crackling: what's off leaves the graph, Pulse and Drift made cheaper, fewer frames on a slow
-screen, ?perf showing the sound lost).
-
-**After PR 200, the maintainer's six notes** (numbered 1, 2, 3, 5, 6, 7; "quick notes I make while
-playing with the app"; Claude's review page "Ephemeral Wave: your notes after PR 200", each
-checked on the built app, 22 December 2026; the maintainer: "yes" to items 81–83 in this order;
-the rest as Claude recommended: docs/plan.md, "Decided in the review after PR 200"). The vocal
-melody maker (note 2) is v3's, starting with clips to listen to; no short link from a server; no
-fill or layer button. Claude advised that this be the last round before the launch, new notes
-going to v3. Item 81 was PR 203 (saves you can't lose: Import file brings a whole backup back,
-"Saved in this browser only" with Back up in every Open list, one reminder at ten saves). Item 82
-was PRs 204 and 205 (songs that keep changing, picked by ear: two of Roll a song's songs in three
-change as their patterns repeat, one in six is shorter, no pattern for 8 bars in one go; then the
-ambient sounds, look A of two mockups: rain, waves, crickets, wind and thunder, a key each over the
-pattern keys for the pattern showing, one Level, soft by default; the Simple view's on its FX page).
-Item 83 was PR 206 (the Full view in pieces, after three rounds of mockups; the maintainer: "Let's do
-H … incorporate a "full" cables back like G offers": the pads and Play in one piece, four boxes that
-open one part at a time, a back for each part and all four at once, whose cables are the front's own
-switches; nothing under 1200 px but the gaps, and none of it in the Simple view or on the phone:
-docs/cables.md).
+**After PR 206, the maintainer's notes 1 to 8, and five reviewers they asked for** (a graphic
+designer, a UX designer, security and code, a musician, and one for accessibility, what looks made by
+AI and the big picture: "to reach a stopping point for this version of the app"; Claude's review page
+"Ephemeral Wave: your notes after PR 206", private to the maintainer, 24 December 2026; the
+maintainer: "Yes, start item 84", to that plan in that order: docs/plan.md, "Decided in the review
+after PR 206", which also has **what "done" means for v2**: until it's met only faults get in, and new
+ideas go to v3). If time runs short, 87 is the one that can wait. Item 84 was PR 207 (songs you can't
+lose: a first Save asks for a name, with one filled in, and the songs it hid are back in the lists; a
+safety copy of work that isn't saved, opened again by the next start; three albums over the Open lists;
+Clear all saves only in the Full view, after a backup; a dot on the ☰; plain words when a save fails, and
+a newer version's saves left alone: docs/projects.md).
 
 Next, in this order:
 
-57. **A quick tour, if time** (it points at item 83's layout): five steps (Play, roll a
-    song, a pad, a sound, export), lighting one control at a time, built on the Generate hint (which
-    now shows only once Compose is opened). The
-    ten lessons come in v3 (they need the final layout, and a kids edition would rewrite them).
-58. **Notes for coming back**: how to run, deploy and check the FTP certificate; Node 24 in the
-    Checks and the deploy (Node 22's support ends in April 2027; the app's dependencies stay as
-    they are, so it isn't item 26); security alerts on. The stopping point.
+85. **A clearer look** (the maintainer's notes 2, 7 and the names of note 4; the designer's and the UX
+    reviewer's; nothing moves to a new place):
+    - the ambient sounds' Level 30 % to begin with (50 now); a song saved with one on keeps its own;
+    - the Simple view's ☰ menu a sheet with a lilac edge over the dimmed app, its ✕ where the ☰ is;
+    - Roll a song's list tidied, still eleven styles: **Lofi**, **Daydream** (new, in Beach's place),
+      **Nightmare** (Horror's id), **Experimental** (Glitch's id); Warm goes to Daydream, Wonky to Lofi,
+      Hyperpop to Synthwave, each taking its saved songs along; Beach, Chillhop, Dark trap, Industrial
+      and Neuro leave the list (a song saved with one opens as it is; no id is ever renamed);
+    - no type under 10 px in the Full view, and a typeface the app brings itself;
+    - each pattern's colour, and Play's green, the same in every view; the song cells' small marks only
+      where they're on; the Sound part calmer (the waves' ticks, Pulse's little knob and Noise's static
+      wait for the mouse); explanations in the tips, not in small print;
+    - the first meeting: a phone held upright says what the app is, with a Play key; a link's picture and
+      words have the name, and six patterns; an empty project's Play says what to do;
+    - two faults (the pads' numbers through the style list; File → Open closing when it's clicked), the
+      open box clicked again staying on its front ("See the back" turns it), the boxes' names in sight on
+      a laptop, and one name for each thing (Ephemeral Wave Studio everywhere);
+    - the page behind the app as it is, unless the maintainer picks B (one flat mauve) or C (a dark
+      room, one lamp) from the review's page.
+86. **Works for everyone** (the accessibility and code reviewers'): the pads, drum steps, the Accent row
+    and TAP answer every kind of press, a screen reader's plain click too; the keyboard goes into a menu
+    that opens, Escape closes it, and every control shows when the keyboard is on it; what happened is
+    spoken (a song rolled, a sound, a save) and each button has a name of its own; zooming in keeps the
+    Simple view; the app opens, plays and says so whatever the browser or a file gives it; a whole
+    song's export faster, counting its bars, with a Cancel that works; the MIDI file a track for each
+    instrument.
+87. **Roll a song, last round** (note 4's new kinds, note 6; an audition page first, the ten the
+    musician is surest of in front, so the maintainer can stop there; the one that can wait):
+    - kinds to hear: Soundtrack and Dungeon (Nightmare), Dream pop and Gaze (Daydream), Noir (Lofi), Drag,
+      Drill and Sigil (Trap & witch house), Halftime and Minimal (Drum and bass), Jersey (Club), Arp storm,
+      Mash-up and Deconstructed (Experimental), Garden (Ambient); and Beach's Dub once more, as a Lofi;
+    - **Feel**, a knob beside Swing, Tight to Loose: Tight is today's sound, where older songs stay; both
+      engines alike, so an export is what was heard; Roll a song sets it for each style;
+    - three opening beats with all four instruments (the first visit; the tour needs it); slow songs
+      change chord sooner (two bars, not four, under 90 BPM, but Ambient); Note ▾ and ▴ in Pattern
+      Tools, an instrument one step along the scale; Drift softer in a new project; harmonic minor and
+      Phrygian; the LFO at 8 and 16 bars; Humanize renamed Loudness; the crickets and thunder evened.
+57. **The tour** (after the others, as it points at what they change): press Play; tap a pad; try the
+    drums; roll a song; keep it (Save, share and export). It lights one control at a time, moves on
+    when it's done, Skip or Escape ends it for good, "Show me" in the help brings it back; it never plays
+    by itself, nor shows over a share link. Built on the Generate hint (which now shows only once Compose
+    is opened). The ten lessons come in v3 (they need the final layout, and a kids edition would rewrite
+    them).
+58. **Notes for coming back**: how to run, deploy and check the FTP certificate, tried once from the
+    beginning; Node 24 in the Checks and the deploy (Node 22's support ends in April 2027; the app's
+    dependencies stay as they are, so it isn't item 26); security alerts on; a list in the page of what
+    it may load, the counter's script from the app's own site; building and uploading as two jobs; the
+    maintainer's own checklist for ten months away. The stopping point.
 
 Then the launch (the maintainer's posts), and the break; v3 from about November 2027, chosen by
 the break's data (docs/plan.md, "After the December plan: v3").

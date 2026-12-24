@@ -695,7 +695,7 @@ async function maybeRemind() {
 // deletes a site's data after seven days of use without a visit to it, unless it's on the Home Screen
 // (item 84; WebKit's own words: https://webkit.org/?p=10218)
 const KEPT_HERE = navigator.vendor.startsWith('Apple') && !pwa.state.standalone
-    ? 'Saved in this browser only, which may delete them after a week without a visit'
+    ? 'Only in this browser, which may delete them after a week away'
     : 'Saved in this browser only';
 // BACKUP END
 

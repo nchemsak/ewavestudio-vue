@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { buildSharePayload, encodeShare, decodeShare, readShare, shareCodeFrom, shareUrl, SHARE_PREFIX } from './share';
 import { buildSnapshot, applySnapshot } from '../project/snapshot';
 import { fresh, changeEverything } from '../project/testState';
+import { NewerVersionError } from '../schema/projectSchema';
 import baseD from './shareBaseD.json';
 import baseDText from './shareBaseD.json?raw';
 
@@ -107,6 +108,13 @@ describe('share links', () => {
         // Valid JSON that isn't a project
         const bad = await encodeShare({ version: 2, data: { instruments: [{ name: 1 }] } });
         await expect(readShare(bad)).rejects.toThrow(/Not a valid project/);
+    });
+
+    // (the app has words of its own for it: item 84)
+    it('refuses a link a newer version of the app made, as such', async () => {
+        const later = { version: 3, meta: { name: 'Later' }, data: { only: 'v3 knows' } };
+        await expect(readShare(await encodeShare(later as any))).rejects.toBeInstanceOf(NewerVersionError);
+        await expect(readShare(await oldCode(later))).rejects.toBeInstanceOf(NewerVersionError);
     });
 
     it('finds the code in a fragment and builds the link from the page', () => {

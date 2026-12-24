@@ -88,9 +88,9 @@ export function draftsFor(mine: string, all: Draft[], openNow: Set<string>): Dra
 const MAX_TRIES = 3;
 const ASK = 'The app has closed a few times while opening the song you hadn’t saved. Try it again? Cancel gives it up.';
 
-/** The work an earlier page left unsaved, and the name of the save it belongs to (null: none), or
-    null. From now on it's this tab's copy. */
-export async function takeDraft(): Promise<{ draft: Draft; savedName: string | null } | null> {
+/** The work an earlier page left unsaved, the name of the save it belongs to (null: none) and
+    whether its project has a record at all; or null. From now on it's this tab's copy. */
+export async function takeDraft(): Promise<{ draft: Draft; savedName: string | null; stored: boolean } | null> {
     // (some older Safaris never answer a page's first question to a database: the app doesn't wait)
     const answer = <T>(p: Promise<T>) => Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error('No answer')), 3000))]);
     let all: Draft[], openNow: Set<string>;
@@ -121,7 +121,7 @@ export async function takeDraft(): Promise<{ draft: Draft; savedName: string | n
             !theirs && d.tab !== here && s.delete(d.tab),
             s.put({ ...d, tab: here, tries: (d.tries ?? 0) + 1 }),
         ])).catch(() => { });
-        return { draft: d, savedName: save ? save.meta.name : null };
+        return { draft: d, savedName: save ? save.meta.name : null, stored: !!record };
     }
     return null;
 }

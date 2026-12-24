@@ -43,8 +43,10 @@ files.
     red too), 150 px rows (120 under 700 px tall, the icons 60 px then). In all three: its ✕
     where the ☰ was (top left), the name box and Save 44 px tall, the icons and the saves at most
     1100 px wide in the middle of the screen, Open's list a well (its ☆, search box and ★ Starred
-    since item 78 a finger's size, and under it "Saved in this browser only" with Back up, item 81:
-    docs/projects.md). Phone mode's menu is as it was.
+    since item 78 a finger's size, and under it "Saved in this browser only" with Back up, item 81;
+    the three albums over it, item 84, their keys 44 px or more, in sight as it scrolls:
+    docs/projects.md). Phone mode's menu is as it was. Since item 84 it has no Clear all saves…, and
+    the ☰ wears a dot while a song isn't saved, as phone mode's does (docs/phone.md).
     **Since item 77** (the maintainer's note 10 after PR 196) the menu is the app's frame: the
     frame's padding (its size cap from 1440 × 960 too) and a head the top bar's height (48 px,
     44 upright, where the top bar is two rows), so the ✕ is exactly on the ☰ at every size; it

@@ -46,6 +46,9 @@ export const useProjectStore = defineStore('project', {
         // The open project is a save someone made, so it's in the Open lists (isSaved() in
         // saveList.ts). While it isn't, Save asks for a name (item 84).
         hasSave: false as boolean,
+        // It has a record in IndexedDB, so the next start can open it again (item 84). A new
+        // project's is written as it opens; a share link's has none until Save.
+        stored: false as boolean,
         // Work an earlier page left unsaved, opened from its safety copy (item 84: openDraft()), and
         // the name of the save it belongs to, if any. null for every other project.
         leftOpen: null as { savedName: string } | null,
@@ -71,6 +74,7 @@ export const useProjectStore = defineStore('project', {
             this.fromLink = false;
             this.leftOpen = null;
             this.hasSave = isName(name); // an import: a save at once
+            this.stored = false;
             this.projectId = genId();
             this.name = name;
             // store a plain, cloneable snapshot
@@ -88,12 +92,16 @@ export const useProjectStore = defineStore('project', {
                 data: toSerializable(this.data),
             };
 
+            let stored = true;
             try {
                 await saveProject(record, true);
             } catch (err) {
                 console.error('New project not stored:', err);
-                if (this.projectId === record.projectId) this.hasSave = false;
+                stored = false;
             }
+            if (this.projectId !== record.projectId) return; // (another opened meanwhile)
+            this.stored = stored;
+            if (!stored) this.hasSave = false;
         },
 
         async load(projectId: string): Promise<boolean> {
@@ -104,6 +112,7 @@ export const useProjectStore = defineStore('project', {
             this.fromLink = false;
             this.leftOpen = null;
             this.hasSave = isSaved(snap);
+            this.stored = true;
             this.projectId = snap.projectId;
             // Support both meta.name and legacy top-level name
             this.name = snap.meta?.name ?? snap.name ?? 'Untitled';
@@ -122,6 +131,7 @@ export const useProjectStore = defineStore('project', {
             this.fromLink = true;
             this.leftOpen = null;
             this.hasSave = false;
+            this.stored = false;
             this.projectId = genId();
             this.name = name;
             this.data = toSerializable(data);
@@ -130,12 +140,13 @@ export const useProjectStore = defineStore('project', {
 
         // Work that wasn't saved when its page closed, from its safety copy (item 84:
         // src/lib/storage/draft.ts), as it was and still not saved. `savedName`: the save it belongs
-        // to (null: it was never saved).
-        openDraft(work: Work, savedName: string | null): void {
+        // to (null: it was never saved); `stored`: whether it has a record at all.
+        openDraft(work: Work, savedName: string | null, stored: boolean): void {
             this.continuedId = '';
             this.fromLink = work.fromLink;
             this.leftOpen = { savedName: savedName ?? '' };
             this.hasSave = savedName !== null;
+            this.stored = stored;
             this.projectId = work.projectId;
             this.name = work.name;
             this.data = toSerializable(work.data);
@@ -187,6 +198,7 @@ export const useProjectStore = defineStore('project', {
             this.fromLink = false;
             this.leftOpen = null;
             this.hasSave = true;
+            this.stored = true;
         },
 
         // File → Save as…: the settings as they are now (unsaved changes included) become a
@@ -207,6 +219,7 @@ export const useProjectStore = defineStore('project', {
             this.fromLink = false;
             this.leftOpen = null;
             this.hasSave = true;
+            this.stored = true;
             this.projectId = id;
             this.name = name;
             this.loaded = true;

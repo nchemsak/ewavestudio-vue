@@ -169,6 +169,10 @@ CSS: fetched as the Full view shows), **phone mode's pads for Drift** (`DriftPho
 (`LfoMoves.vue`, 3 kB, the Simple view's Mod page): 789.5 kB. **The Full view's backs**
 (`CableBacks.vue` with `cables.ts`, 20 kB and 9 kB of CSS) were a chunk of their own from the start,
 fetched as the Full view shows from 1200 px (docs/cables.md).
+Item 84 reached 798.8 kB (its safety copy, names and questions about 9 kB) and split off **Drums'
+Sound cards** (`DrumSound.vue`, 12 kB and 7 kB of CSS: fetched at start, beside the app, as Drift's
+are): 787 kB. **The albums** (`components/albums/`, 4 kB and 5 kB of CSS, their three covers in it)
+were a chunk of their own from the start, fetched as the File or ☰ menu opens.
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works

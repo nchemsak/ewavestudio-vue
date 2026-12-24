@@ -93,7 +93,10 @@ Notes:
   starting from its saved copy, offline too. It is the same site underneath: it shares saved
   projects, MIDI links and theme with the `/studio2/` tab, and MIDI and audio work the same
   (installing doesn't make MIDI faster). Android installs it full screen; an iPhone can add
-  it to the home screen, but has no Web MIDI.
+  it to the home screen, but has no Web MIDI. **On an iPhone or iPad the Home Screen's app has
+  saves of its own**, apart from Safari's (a backup brings them over: File → Back up all projects,
+  then Import file), and Safari's rule that a site's data goes after seven days of browsing without a
+  visit doesn't apply to it (docs/projects.md, "Saved in this browser only").
 - `public/manifest.json`: name "Ephemeral Wave Synth 2" (the page title), short name
   "Ephemeral Wave", `start_url` and `scope` `./` (so `/studio2/`), standalone, `#050713` (the
   page's `theme-color`). Paths in it are relative to it, never starting with `/`.
