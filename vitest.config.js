@@ -8,5 +8,7 @@ export default mergeConfig(viteConfig, defineConfig({
     include: ['src/**/*.test.ts'],
     environment: 'node',
     env: { BASE_URL: viteConfig.base },
+    // Vitest reads a stylesheet as empty unless it's named here: cables.test.ts reads the themes' colours
+    css: { include: [/_themes\.scss/] },
   },
 }));

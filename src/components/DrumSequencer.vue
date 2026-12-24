@@ -1,5 +1,5 @@
 <template>
-	<div class="drum-sequencer" :class="currentTheme" :style="padSizeStyle" :data-machine="machine">
+	<div class="drum-sequencer" :class="[currentTheme, { 'in-pieces': !phoneActive }]" :style="padSizeStyle" :data-machine="machine">
 		<!-- PHONE START
 			 Phone mode (usePhoneMode.ts): a phone held sideways gets its own layout instead of the
 			 one below. Its Sound, FX and Key pages show the same panels again. The Play view
@@ -356,16 +356,22 @@
 		</Teleport>
 
 		<!-- LAYOUT START
-			 Laid out like one piece of hardware: the transport and the Step Sequencer, with the
-			 machine rail beside them (the big screen until PR 108); under them Sound (three rows, each filled edge to edge) and Compose,
-			 ending on one line. Under 1200 px, Sound, Effects and Compose are tabs under the steps
-			 (data-tab says which one shows). -->
-		<div v-show="!phoneActive" class="ds-grid" :data-tab="activeTab">
+			 In pieces (item 83; docs/cables.md), each a piece of hardware of its own. From 1200 px: the
+			 pads' piece, the knobs, the display and Play over the instruments' keys and the Step
+			 Sequencer; under it four boxes (PartBoxes.vue), a cord from the pads to the open one; and
+			 that one part, the page's width: Song (the machine rail), Compose, Sound or the pedals. The
+			 part turns round to its back, or all four do, where the cables are (CableBacks.vue).
+			 Under 1200 px: the transport, the rail beside it, the pads, then Sound, Effects and Compose
+			 as tabs. `data-tab` says which part shows, `data-cables` which backs. -->
+		<div v-show="!phoneActive" ref="gridEl" class="ds-grid" :data-tab="openPart" :data-cables="wideFull ? turned : undefined" :data-turning="turning ? '' : undefined">
 
 			<!-- The machine rail (PR 108, where the big screen was): the scope and the spectrogram,
-				 then a row per machine (only Rhythm, the synth lane, so far: its LED mutes it, its
-				 level is the lane's volume, its steps in their colours) -->
-			<MachineRail v-if="synthInstrument" class="ds-rail" :analyser="analyser" :stereo="stereoScope" :sampleRate="audioCtx.sampleRate"
+				 then a row per machine (its LED mutes it, its level is the lane's volume, its steps in
+				 their colours), Chop, the ambient sounds, the patterns and the chain. From 1200 px it's
+				 the Song part: moved to the parts' place, so the keyboard comes to it after the boxes
+				 (its target is there at every width, and changes with it, as the top bar's does) -->
+			<Teleport defer :to="wideFull ? '#song-place' : 'body'" :disabled="!wideFull">
+			<MachineRail v-if="synthInstrument" class="ds-rail" :song="wideFull" :inert="turned !== 'off' || undefined" :analyser="analyser" :stereo="stereoScope" :sampleRate="audioCtx.sampleRate"
 				:active="viewSource.active" :machines="railMachines" :chosen="machine"
 				:currentStep="currentStep" :playing="isPlaying" @toggle-mute="onRailMute" @update:level="onRailLevel"
 				@update:pedals="(id: string, v: number) => { if (id === 'drift') drift.pedals = v; else if (id === 'drums') drums.pedals = v; else if (id === 'bass') bassLane.pedals = v; else rhythmPedals = v; }" :meter="machineLevel"
@@ -389,13 +395,8 @@
 				<template #ambience>
 					<AmbienceRow :on="ambientNow" :slot-index="currentSlot" :level="ambience.level" @toggle="toggleAmbientNow" @level="(v: number) => { ambience.level = v; }" />
 				</template>
-				<!-- Play and REC from 1200 px (the plan's item 32): a long key under the chain -->
-				<template v-if="wideLayout" #transport>
-					<TransportKeys long song :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
-						:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" @song="rollWholeSong"
-						:song-style="songStyle" @style="chooseStyle" />
-				</template>
 			</MachineRail>
+			</Teleport>
 
 			<p class="visually-hidden" role="status">{{ takeStatus }}</p>
 
@@ -456,9 +457,9 @@
 						:song-bar="songBarNow" :song-bars="songBars" :chain="chain" :repeats="chainRepeats" :chain-cell="chainPlaying"
 						:next="chainJump" @jump="jumpChain" />
 
-					<!-- Play, Roll a song and REC (TransportKeys.vue, the plan's item 32) under 1200 px; from
-						 1200 px they're a long key under the rail's chain, and the display gets their room -->
-					<div v-if="!wideLayout" class="transport-right">
+					<!-- Play, Roll a song and REC (TransportKeys.vue, the plan's item 32; from 1200 px a long
+						 key under the rail's chain until item 83) -->
+					<div class="transport-right">
 						<TransportKeys wide-label song :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
 							:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" @song="rollWholeSong"
 							:song-style="songStyle" @style="chooseStyle" />
@@ -466,17 +467,22 @@
 				</div>
 			</section>
 
+			<!-- The four instruments, down the pads' left side (item 83) -->
+			<InstrumentKeys v-if="wideFull" class="ds-instruments" :machines="railMachines" :chosen="machine" :meter="meterOf" :active="viewSource.active"
+				@choose="chooseMachine" @toggle-mute="onRailMute" />
+
 			<!-- Step Sequencer -->
 			<section class="pt-card step-card ds-steps" v-if="synthInstrument">
 				<div class="pt-subheader step-sequencer-subheader">
 					<div class="channel-caption d-flex align-items-center gap-2">
-						<div class="mute-dot" :class="{ muted: machineMuted }"
+						<!-- (from 1200 px the instruments' keys beside the pads have the LED and the picture) -->
+						<div v-if="!wideFull" class="mute-dot" :class="{ muted: machineMuted }"
 							@click="onRailMute(machine)" role="button"
 							:title="machineMuted ? 'Muted' : 'Playing'"></div>
 						<!-- The instrument shown, a place of its own (item 71, way B of three mockups): named
 							 big in its colour (--mc, _themes.scss) with its picture, as in the Simple view. Its
 							 room is fixed, so the presets never move from one instrument to the next -->
-						<h2 class="pt-title ds-head"><MachinePicture :machine="machine" class="ds-head-pic" /><b>{{ machineName }}</b><span
+						<h2 class="pt-title ds-head"><MachinePicture v-if="!wideFull" :machine="machine" class="ds-head-pic" /><b>{{ machineName }}</b><span
 							class="visually-hidden"> step sequencer</span></h2>
 						<!-- The machine's Pattern presets (item 50): a stepper and its dice -->
 						<PresetStepper :key="`pattern-${machine}`" class="head-presets" kind="pattern" :machine="machineName"
@@ -575,8 +581,16 @@
 				</button>
 			</div>
 
-			<!-- Sound: three rows, each filled edge to edge -->
-			<section id="sound-panel" class="ds-section ds-sound" aria-labelledby="sound-title" :data-bass="bassChosen ? '' : undefined" :data-drums="drumsChosen ? '' : undefined" :data-drift="driftChosen ? '' : undefined">
+			<!-- The boxes (from 1200 px): the open part's cord, its key to its back, and All cables -->
+			<PartBoxes v-if="wideFull" ref="boxesEl" class="ds-parts" :open="openPart" :cables="cables" :turned="turned" :chain="chain" :cell="chainPlaying"
+				:songBars="chainOn ? songBars : 0" :keyRoot="melodyUi.keyRoot" :keyName="keyName" :machine="machineNow" :sound="soundPresetName" :pedals="pedalsNow"
+				:level="levelNow" :active="viewSource.active" :clock="cableClock" @open="openThePart" @turn="turnThePart" @all="turnAllFour" />
+			<!-- Play again, at the gap's left end, while the page has moved down past the transport's -->
+			<TransportKeys v-if="playAway" class="ds-play" play-only wide-label :playing="isPlaying" :step="currentStep" :rec="take.state.value" rec-text="" @play="onPlayClick" />
+			<div id="song-place"></div>
+
+			<!-- Sound: three rows, each filled edge to edge (side by side from 1200 px) -->
+			<section id="sound-panel" class="ds-section ds-sound" :inert="turned !== 'off' || undefined" aria-labelledby="sound-title" :data-bass="bassChosen ? '' : undefined" :data-drums="drumsChosen ? '' : undefined" :data-drift="driftChosen ? '' : undefined">
 				<div class="ds-sound-head">
 					<!-- Whose sound: the instrument in its colour with its picture, as over the pads (item 71) -->
 					<h2 id="sound-title" class="ds-section-title ds-shead"><MachinePicture :machine="machine" class="ds-head-pic" /><b>{{ machineName }}</b> Sound</h2>
@@ -741,7 +755,7 @@
 					</div>
 
 					<div id="effects-panel" class="module fx">
-						<SectionWrap id="fx" title="Effects" v-model="collapsibleState['fx']">
+						<SectionWrap id="fx" :title="wideFull ? 'Pedals' : 'Effects'" v-model="collapsibleState['fx']">
 							<!-- The master switch (the plan's item 68): the whole song, after the pedals -->
 							<template #tools>
 								<!-- A pattern's own pedals and mix (item 73, look B of three mockups): on, the pedals
@@ -775,15 +789,14 @@
 			</section>
 
 			<!-- Compose: Pattern Tools and Melody Maker -->
-			<section id="compose-panel" class="ds-section ds-compose" aria-labelledby="compose-title">
+			<section id="compose-panel" class="ds-section ds-compose" :inert="turned !== 'off' || undefined" aria-labelledby="compose-title">
 				<h2 id="compose-title" class="ds-section-title">Compose</h2>
-
 				<div class="module pattern-tools" :class="{ 'is-off': driftChosen }">
 					<p v-if="driftChosen" class="melody-off-note">Pattern Tools work on the Synth, Bass and Drums: Drift's plates and bars are on its pads.</p>
 					<!-- On Drums, Step Fills and Humanize work on the picked row, named in the title -->
 					<SectionWrap id="pattern-tools" :title="drumsChosen ? `Pattern Tools · ${drumNames[drumPick]}` : 'Pattern Tools'" v-model="collapsibleState['pattern-tools']" :inert="driftChosen || undefined">
 						<PatternTools :steps="editSteps" :velocities="editVelocities" :currentTheme="currentTheme" :nudge="humanizeNudge"
-							:noOctave="drumsChosen"
+							:noOctave="drumsChosen" :stacked="wideFull"
 							@update:steps="editSteps = $event" @update:velocities="editVelocities = $event"
 							@octave-shift="onEditOctaveShift" @move="onEditMove" />
 					</SectionWrap>
@@ -793,7 +806,7 @@
 				<!-- Drift: its plates are the key's chord, so the keyboard and Scale stay live (they move
 					 the plates); Generate, which writes steps, is dimmed -->
 				<div class="module melody" :class="{ 'is-off': drumsChosen, 'drift-key': driftChosen }">
-					<p v-if="drumsChosen" class="melody-off-note">The Melody Maker works on Synth and Bass: pick one in the rail.</p>
+					<p v-if="drumsChosen" class="melody-off-note">The Melody Maker works on Synth and Bass: pick one of them first.</p>
 					<!-- Its options are on the card since PR 68 (no ⋯ menu) -->
 					<SectionWrap id="melody" title="Melody Maker" v-model="collapsibleState['melody']" :inert="drumsChosen || undefined">
 							<!-- What Generate makes; Generate is the card's last line (PR 82) -->
@@ -824,8 +837,12 @@
 					</SectionWrap>
 				</div>
 			</section>
-			<!-- LAYOUT END -->
 
+			<!-- The backs, once they've been asked for: the open part's own, and all four at once -->
+			<CableBacks v-if="backsUsed.part" view="part" :open="turned === 'part'" :part="openPart" :state="cableState" :clock="cableClock" :hits="playsAt" @patch="patch" />
+			<CableBacks v-if="backsUsed.all" view="all" :open="turned === 'all'" :part="openPart" :state="cableState" :clock="cableClock" :hits="playsAt"
+				@patch="patch" @zoom="openTheBack" />
+			<!-- LAYOUT END -->
 		</div>
 		<!-- A share link's project just opened: press Play (ShareNotice.vue) -->
 		<ShareNotice :playing="isPlaying" @play="onSharePlay" />
@@ -868,9 +885,11 @@ import { shortestInterval, transposePitches, remapScale, nearestRootHz, patternC
 import DriveEffect from './modules/DriveEffect.vue';
 import UnisonEffect from './modules/UnisonEffect.vue';
 import LFOGroup from './modules/LFOGroup.vue';
-import LfoMoves from './LfoMoves.vue';
 import MachineRail from './MachineRail.vue';
 import TransportKeys from './TransportKeys.vue';
+import InstrumentKeys from './InstrumentKeys.vue';
+import PartBoxes from './PartBoxes.vue';
+import type { Act, CablesView, PartId, PatchState } from '../lib/cables';
 import { useTakeRecorder } from '../composables/useTakeRecorder';
 import { useMediaQuery } from '../composables/useMediaQuery';
 import type { ViewSource } from './cardViews';
@@ -951,10 +970,9 @@ import BassSound from './BassSound.vue';
 import DrumPads from './DrumPads.vue';
 import DrumSound from './DrumSound.vue';
 import DriftPads from './DriftPads.vue';
-import DriftSound from './DriftSound.vue';
 import { motionLoopBars } from '../audio/driftMotion';
 import { createDrift, DRIFT_FOLLOW_LENGTH, DRIFT_LEVEL_DEFAULT, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
-import { anySolo, createMix, dry, heard, type MachineId } from '../lib/machines/mix';
+import { anySolo, createMix, dry, heard, MACHINE_IDS, type MachineId } from '../lib/machines/mix';
 import { anyOwn, noOwnSounds, type OwnSounds, type Pedals } from '../lib/machines/ownSound';
 import { clearOwnSounds, copyOwnSound, ownNow, patternSound, putOwnSound, readMix, readPedals, setOwn, swapOwnSound, type SongSound } from '../lib/project/ownSoundState';
 import { partSounds } from '../lib/patterns/partSounds';
@@ -1020,8 +1038,12 @@ const loadDriftSoundPage = () => import('./DriftSoundPage.vue');
 const loadDriftModPage = () => import('./DriftModPage.vue');
 const DriftSoundPage = defineAsyncComponent(loadDriftSoundPage);
 const DriftModPage = defineAsyncComponent(loadDriftModPage);
-// The ambient sounds' strip on the Simple view's FX page (item 82)
+// The ambient sounds' strip on the Simple view's FX page (item 82), and what the LFO moves on its
+// Mod page (item 83)
 const AmbienceStrip = defineAsyncComponent(() => import('./AmbienceStrip.vue'));
+const LfoMoves = defineAsyncComponent(() => import('./LfoMoves.vue'));
+// Drift's Sound cards in the Full view (item 83): always mounted, so fetched at start, beside the app
+const DriftSound = defineAsyncComponent(() => import('./DriftSound.vue'));
 
 // IMPORTS END
 
@@ -1093,7 +1115,8 @@ const driftChosen = computed(() => machine.value === 'drift');
 const machineMuted = computed(() => (driftChosen.value ? drift.muted : drumsChosen.value ? drums.muted : bassChosen.value ? bassLane.muted : !!synthInstrument.value?.muted));
 // The machines' names on screen: the Rhythm machine reads "Synth" since PR 136 (the plan's item
 // 18; its saved and code name stays `rhythm`)
-const machineName = computed(() => ({ rhythm: 'Synth', bass: 'Bass', drums: 'Drums', drift: 'Drift' })[machine.value]);
+const MACHINE_NAMES: Record<MachineId, string> = { rhythm: 'Synth', bass: 'Bass', drums: 'Drums', drift: 'Drift' };
+const machineName = computed(() => MACHINE_NAMES[machine.value]);
 // The rail's mixer (PR 116): how much of Rhythm goes through the pedals (Bass's is bassLane.pedals)
 const rhythmPedals = ref(1);
 // FX and Solo per machine (the plan's item 12, src/lib/machines/mix.ts): the rail's two caps on
@@ -1746,7 +1769,8 @@ const allClosed = computed(() => collapseIds.every(id => collapsibleState[id] ==
 
 // Panel tabs START
 // Under 1200 px, Sound, Effects and Compose are tabs under the Step Sequencer; the grid's
-// data-tab says which shows (from 1200 px all three show and the tabs are hidden). Not saved.
+// data-tab says which shows. From 1200 px they're three of the four boxes, with Song (PARTS AND
+// CABLES, below). Not saved.
 type PanelTab = 'sound' | 'fx' | 'compose';
 const PANEL_TABS: { id: PanelTab; label: string; panel: string }[] = [
 	{ id: 'sound', label: 'Sound', panel: 'sound-panel' },
@@ -4469,6 +4493,184 @@ const phoneCtx = reactive({
 });
 // PHONE END
 
+// PARTS AND CABLES START
+// The Full view in pieces (item 83; docs/cables.md). From 1200 px one part at a time is open under
+// the pads, by its box (PartBoxes.vue): Song (the machine rail), Compose, Sound or the pedals.
+// `activeTab` is the part open, as it's the tab picked in a narrower window; Song has no tab (the
+// rail is always in sight there), so it's a flag of its own. Not saved.
+const wideFull = computed(() => wideLayout.value && !phoneActive.value);
+const songOpen = ref(false);
+const openPart = computed<PartId>(() => (songOpen.value && wideFull.value ? 'song' : activeTab.value));
+function openThePart(part: PartId) {
+	count(`part/${part === 'fx' ? 'pedals' : part}`);
+	songOpen.value = part === 'song';
+	if (part !== 'song') activeTab.value = part;
+}
+
+// The backs, where the cables are (CableBacks.vue, a chunk of its own, fetched as this layout
+// shows): the open part's own, or all four at once. `cables` is what was asked for, which the keys
+// say at once; `turned` what the pieces show: set once the backs are there, so all turn together.
+// `turning`: from just before a turn until the fronts are back, the only time they have a transform.
+const loadCableBacks = () => import('./CableBacks.vue');
+const CableBacks = defineAsyncComponent(loadCableBacks);
+const cables = ref<CablesView>('off');
+const turned = ref<CablesView>('off');
+const turning = ref(false);
+const backsUsed = reactive({ part: false, all: false });
+const gridEl = ref<HTMLElement | null>(null);
+const boxesEl = ref<InstanceType<typeof PartBoxes> | null>(null);
+const TURN_MS = 760; // the last piece's turn, and a little (CableBacks' and the LAYOUT's styles)
+let turns = 0;
+let turnedBack: ReturnType<typeof setTimeout> | undefined;
+let beforeAll: CablesView = 'off'; // what All cables goes back to
+async function showBacks(to: CablesView) {
+	const turn = ++turns;
+	clearTimeout(turnedBack);
+	cables.value = to;
+	if (to !== 'off') {
+		turning.value = true;
+		backsUsed[to] = true;
+		try {
+			await loadCableBacks();
+		} catch {
+			if (turn === turns) showBacks('off'); // (offline, before it was ever fetched)
+			return;
+		}
+		// Two frames, so a back drawn for the first time starts turned away
+		await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+		if (turn !== turns) return;
+		count(`cables/${to}`);
+	}
+	turned.value = to;
+	if (to === 'off') turnedBack = setTimeout(() => { turning.value = false; }, TURN_MS);
+}
+const turnThePart = () => showBacks(cables.value === 'part' ? 'off' : 'part');
+function turnAllFour() {
+	if (cables.value === 'all') return showBacks(beforeAll);
+	beforeAll = cables.value;
+	showBacks('all');
+}
+/** A plate's magnifier, with all four turned: that part's own back */
+async function openTheBack(part: PartId) {
+	openThePart(part);
+	await showBacks('part');
+	nextTick(() => boxesEl.value?.focusTurnKey());
+}
+watch(wideFull, (on) => {
+	if (on) return void loadCableBacks().catch(() => { /* asked for again when it's used */ });
+	// A narrower window, the Simple view: back to the fronts, at once
+	turns++;
+	clearTimeout(turnedBack);
+	cables.value = turned.value = 'off';
+	turning.value = false;
+}, { immediate: true });
+onBeforeUnmount(() => { turns++; clearTimeout(turnedBack); });
+
+// What a box or a key opens is often under the window's edge (a laptop's is 720 px tall), so the
+// page moves up just enough to show it, the boxes (or All cables' key) still in sight
+watch([openPart, turned], async () => {
+	await nextTick();
+	const grid = gridEl.value;
+	if (!grid || !wideFull.value) return;
+	const { part, key } = turned.value === 'all' ? { part: '.cb-all', key: '.parts-all' }
+		: { part: turned.value === 'part' ? '.cb-part' : openPart.value === 'song' ? '.ds-rail' : openPart.value === 'compose' ? '.ds-compose' : '.ds-sound', key: '.parts-boxes' };
+	const shown = grid.querySelector(part)?.getBoundingClientRect(), top = grid.querySelector(key)?.getBoundingClientRect();
+	if (!shown || !top) return;
+	const by = Math.min(shown.bottom + 16 - innerHeight, top.top - 12);
+	if (by > 0) window.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+});
+// That can leave the transport over the window's top, and Play with it: a second Play shows in the
+// gap over the boxes meanwhile
+const playAway = ref(false);
+let playSeen: IntersectionObserver | undefined;
+function watchPlay() {
+	playSeen?.disconnect();
+	playAway.value = false;
+	const key = wideFull.value && gridEl.value?.querySelector('.ds-transport .tk-play');
+	if (!key) return;
+	playSeen = new IntersectionObserver((seen) => { playAway.value = seen[seen.length - 1].intersectionRatio < 0.6; }, { threshold: 0.6 });
+	playSeen.observe(key);
+}
+onMounted(watchPlay);
+watch(wideFull, watchPlay, { flush: 'post' });
+onBeforeUnmount(() => playSeen?.disconnect());
+
+// What the boxes show
+const machineNow = computed(() => ({ id: machine.value, name: machineName.value }));
+const keyName = computed(() => (melodyUi.keyScale === 'none' ? melodyUi.keyRoot : `${melodyUi.keyRoot} ${SCALE_LABELS[melodyUi.keyScale]}`));
+const soundPresetName = computed(() => soundPresets.value.presets.find((x) => x.id === soundPresets.value.active)?.label // (as the stepper's window)
+	?? (isRolled(`sound:${machine.value}`) ? 'Rolled' : 'Your own'));
+const pedalsNow = computed(() => [ // (as the pedals stand)
+	{ id: 'delay', name: 'Delay', on: delayEnabled.value }, { id: 'drive', name: 'Overdrive', on: driveEnabled.value },
+	{ id: 'reverb', name: 'Reverb', on: reverbEnabled.value }, { id: 'tape', name: 'Lo-fi', on: tapeEnabled.value },
+]);
+const meterOf = (id: string) => machineLevel(id as MachineId);
+const levelNow = () => machineLevel(machine.value);
+const chooseMachine = (id: string) => { machine.value = id as MachineId; };
+/** For the lights on the cords: refs, so a step redraws neither the boxes nor the backs */
+const cableClock = { step: currentStep, playing: isPlaying };
+/** Whether an instrument plays at a step (Drift: at the start of a bar with a plate held) */
+function playsAt(step: number, id: MachineId): boolean {
+	const m = railMachines.value.find((x) => x.id === id);
+	if (!m || m.muted || m.soloedOut) return false;
+	if (id === 'drums') return drums.rows.some((r, k) => r.steps[step] && !drums.slots[k]?.muted);
+	if (id === 'drift') return step === 0 && !!driftLabels.value[driftBarNow.value];
+	return !!m.steps[step];
+}
+
+// What the cables show, and what a socket does: the front's own switches
+const cableState = computed<PatchState>(() => ({
+	machines: MACHINE_IDS.map((id) => ({ id, name: MACHINE_NAMES[id], fx: machineMix.fx[id], muted: machineIsMuted(id) })),
+	chosen: machine.value, slot: showingName.value,
+	lfo: lfoTarget.value, lfoOn: lfoEnabled.value, pulseInUse: pulseInUse.value, fmInUse: fmInUse.value, fm: fmEnabled.value, unison: unisonEnabled.value, noise: noiseEnabled.value,
+	bassWave: bass.wave.value, pulse: drift.pulseMode,
+	drums: drums.slots.map((x, k) => ({ name: drumNames.value[k], hue: drumHues.value[k], muted: x.muted, snap: x.snap })),
+	pedals: { drive: driveEnabled.value, delay: delayEnabled.value, reverb: reverbEnabled.value, tape: tapeEnabled.value },
+	chain: chainOn.value, chainUsable: chainUsable.value, chop: chop.enabled, master: masterEnabled.value, ambience: ambientNow.value,
+	mode: melodyUi.mode, wide: melodyUi.rangePreset === 'wide', key: (queuedKey.value as KeyRoot | null) ?? melodyUi.keyRoot, keyWaits: !!queuedKey.value,
+}));
+function patch(act: Act) {
+	count('cables/patch');
+	switch (act[0]) {
+		case 'mute': return onRailMute(act[1]);
+		case 'choose': return chooseMachine(act[1]);
+		case 'through':
+		case 'past': // (a muted one is plugged in again)
+			machineMix.fx[act[1]] = act[0] === 'through';
+			if (machineIsMuted(act[1])) onRailMute(act[1]);
+			return;
+		case 'pedal': {
+			const pedal = { drive: driveEnabled, delay: delayEnabled, reverb: reverbEnabled, tape: tapeEnabled }[act[1]];
+			pedal.value = !pedal.value;
+			return;
+		}
+		case 'lfo':
+			if (lfoEnabled.value && lfoTarget.value === act[1]) { lfoEnabled.value = false; return; }
+			lfoEnabled.value = true;
+			return chooseLfoTarget(act[1]);
+		case 'fm': fmEnabled.value = !fmEnabled.value; return;
+		case 'unison': unisonEnabled.value = !unisonEnabled.value; return;
+		case 'noise': noiseEnabled.value = !noiseEnabled.value; return;
+		case 'wave': bass.wave.value = act[1]; return;
+		case 'pulse': drift.pulseMode = drift.pulseMode === act[1] ? 'off' : act[1]; return;
+		case 'snap': {
+			const slot = drums.slots[act[1]];
+			slot.snap = !slot.snap;
+			if (slot.snap) count('tool/snap');
+			return;
+		}
+		case 'slot': return toggleDrumSlotMute(act[1]);
+		case 'ambient': return toggleAmbientNow(act[1]);
+		case 'chain': return toggleChain();
+		case 'chop': return setChop({ enabled: !chop.enabled });
+		case 'master': masterEnabled.value = !masterEnabled.value; return;
+		case 'mode': melodyUi.mode = act[1]; return;
+		case 'range': melodyUi.rangePreset = act[1]; return;
+		case 'key': return onKeyChosen(act[1]);
+	}
+}
+// PARTS AND CABLES END
+
 // -----------------------------------------------------------------------------------------------------------------------------------------
 
 // THE HIT START
@@ -4652,17 +4854,93 @@ useAudioRest(audioCtx, {
 }
 
 /* LAYOUT START
-   Like one piece of hardware (see the template's LAYOUT comment). From 1200 px: the transport
-   and the Step Sequencer on the left two thirds, the machine rail beside them; under them Sound (two
-   thirds) and Compose (one third), which end on one line: Sound's last row and Melody Maker
-   take up any difference. Inside Sound each row is filled edge to edge, and a card stretched
-   taller than its controls keeps them centred. Under 1200 px: the rail beside the transport,
-   the steps across, then the tabs (Sound, Effects, Compose) and the one they show. Under
-   720 px (phones) everything is one column. */
+   In pieces since item 83 (see the template's LAYOUT comment; docs/cables.md, and docs/conventions.md,
+   "Layout"). From 1200 px: the pads' piece across the page, four boxes under it, and the one part
+   that's open. Under 1200 px: the rail beside the transport, the steps across, then the tabs (Sound,
+   Effects, Compose) and the one they show. Under 720 px (phones) everything is one column. Inside
+   Sound each row is filled edge to edge, and a card stretched taller than its controls keeps them
+   centred. */
 
-.ds-topbar {
-	margin-bottom: 12px;
+/* THE PIECES START: each has a body of its own, a light top edge and a shadow on the page, which
+   shows in the gaps between them (one frame held them all until item 83: _drumSequencer.scss's, which
+   phone mode and the Simple view keep). Their colours: _themes.scss */
+.in-pieces {
+	--piece-gap: 28px;
+	--piece-r: 18px;
+	--piece-body: linear-gradient(165deg, var(--piece-from, var(--pt-surface-1)), var(--piece-to, var(--pt-surface-2)) 75%);
+	--piece-drop: 0 2px 0 rgb(0 0 0 / .55), 0 12px 24px rgb(0 0 0 / .42);
 }
+
+.drum-sequencer.in-pieces {
+	background: none;
+	box-shadow: none;
+	border-radius: 0;
+}
+
+.in-pieces .ds-topbar,
+.in-pieces .ds-transport,
+.in-pieces .ds-steps,
+.in-pieces .ds-rail,
+.in-pieces .ds-tabs,
+.in-pieces .ds-section {
+	border: 1px solid var(--piece-edge);
+	border-radius: var(--piece-r);
+	background: var(--piece-body);
+	box-shadow: inset 0 1px 0 var(--piece-hi), var(--piece-drop);
+}
+
+/* The instrument's colour along the top of its two (item 71) */
+.in-pieces .ds-steps,
+.in-pieces .ds-sound {
+	box-shadow: inset 0 3px 0 var(--mc), var(--piece-drop);
+}
+
+.in-pieces .ds-topbar {
+	margin-bottom: var(--piece-gap);
+	padding: 8px 10px;
+}
+
+/* (the top bar was a frame in a frame) */
+.in-pieces .ds-topbar :deep(.pc-toolbar) {
+	padding: .35rem .5rem;
+	border-color: transparent;
+	background: none;
+}
+
+@media (max-width: 1199.98px) {
+	.in-pieces {
+		--piece-gap: 22px;
+	}
+
+	/* The tabs and the panel they show are one piece */
+	.in-pieces .ds-tabs {
+		border-bottom: 0;
+		border-radius: var(--piece-r) var(--piece-r) 0 0;
+		z-index: 1;
+	}
+
+	.in-pieces .ds-section {
+		margin-top: calc(-1 * var(--piece-gap));
+		border-top: 0;
+		border-radius: 0 0 var(--piece-r) var(--piece-r);
+	}
+}
+
+@media (max-width: 719.98px) {
+	.in-pieces {
+		--piece-gap: 18px;
+	}
+
+	.in-pieces .ds-section {
+		padding: 12px 8px 8px;
+	}
+
+	.in-pieces .ds-sound {
+		box-shadow: var(--piece-drop);
+	}
+}
+
+/* THE PIECES END */
 
 /* The About panel's "?" key (item 56), a cap as tall as the gear */
 .about-key {
@@ -4710,13 +4988,9 @@ useAudioRest(audioCtx, {
 }
 
 .ds-grid {
+	position: relative;
 	display: grid;
-	gap: 14px;
-	grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-	grid-template-areas:
-		"transport rail"
-		"steps rail"
-		"sound compose";
+	gap: var(--piece-gap);
 	align-items: start;
 }
 
@@ -4728,11 +5002,10 @@ useAudioRest(audioCtx, {
 	grid-area: steps;
 }
 
-/* A steady right side (the plan's item 10): over 640 px, where every machine's pads are one
-   row, the Step Sequencer card is as tall whichever machine it shows (Drums', the tallest:
-   321 px), its pads centred in what's left under the header. Until then it was 189 px on
-   Rhythm, 236 on Drift and about 320 on Bass and Drums, so the rail beside it, its screens and
-   everything under it moved at each switch. Under 640 px the pads wrap into two rows and the
+/* Steady (the plan's item 10): over 640 px, where every machine's pads are one row, the Step
+   Sequencer card is as tall whichever machine it shows (Drums', the tallest: 321 px), its pads
+   centred in what's left under the header. Until then it was 189 px on Rhythm, 236 on Drift and
+   about 320 on Bass and Drums, so everything under it moved at each switch. Under 640 px the pads wrap into two rows and the
    machines differ too much (366–522 px): there it stays each machine's own height.
    Item 38: the pads are at the top (PR 128 centred them, so the Synth's pads were 141 px from
    the card's top and Bass's 77: Synth → Bass moved them 64 px), and every machine's first row
@@ -4783,43 +5056,21 @@ useAudioRest(audioCtx, {
 	}
 }
 
-.ds-rail {
-	grid-area: rail;
+.ds-rail,
+.ds-section {
 	align-self: stretch;
 }
 
-/* Beside the rail (item 82: the ambient sounds' row made it 49 px taller): the pads' card as much
-   taller, so the two columns' first cards end on one line */
-@media (min-width: 1200px) {
-	.ds-grid {
-		--steps-h: 370px;
-	}
-}
-
-.ds-sound {
-	grid-area: sound;
-	align-self: stretch;
-}
-
-.ds-compose {
-	grid-area: compose;
-	align-self: stretch;
-}
-
-/* From 1200 px, Sound and Compose are as tall whichever machine is shown: Rhythm's Sound (its
-   three rows, 763 px) is the tallest, so the others' middle row (Bass's screen, the Drums
-   slots, Drift's X/Y pad and swarm) takes the difference, and Compose never changes size */
-@media (min-width: 1200px) {
-	.ds-sound {
-		min-height: var(--sound-h, 763px);
-	}
+/* Where the Song part comes from 1200 px, a grid item itself */
+#song-place {
+	display: contents;
 }
 
 .ds-tabs {
 	display: none;
 }
 
-/* Transport: the knobs, the display (item 50; the preset boxes until then), Play */
+/* Transport: the knobs, the display (item 50; the preset boxes until then), Roll a song and Play */
 .transport-row {
 	display: flex;
 	align-items: center;
@@ -4843,16 +5094,13 @@ useAudioRest(audioCtx, {
 	gap: 18px;
 }
 
-/* Sections: a recessed panel with its name */
+/* Sound, Compose: their cards on a piece */
 .ds-section {
 	display: flex;
 	flex-direction: column;
 	gap: 14px;
 	min-width: 0;
 	padding: 10px;
-	border: 1px solid var(--pt-hairline);
-	border-radius: 16px;
-	background: color-mix(in oklab, var(--pt-inset) 55%, transparent);
 }
 
 .ds-section-title {
@@ -4931,10 +5179,274 @@ useAudioRest(audioCtx, {
 	flex-wrap: nowrap;
 }
 
-/* Compose: Melody Maker takes up any difference with Sound */
 .ds-compose .module.melody {
 	flex: 1 1 auto;
 }
+
+/* ONE PART AT A TIME: the box that's open, or under 1200 px the tab picked. The pedals are a part
+   of their own (Pedals; the Effects tab), in the Sound section with Sound's cards hidden */
+.ds-grid[data-tab="song"] .ds-sound,
+.ds-grid[data-tab="song"] .ds-compose,
+.ds-grid[data-tab="compose"] .ds-sound,
+.ds-grid[data-tab="sound"] .ds-compose,
+.ds-grid[data-tab="sound"] .module.fx,
+.ds-grid[data-tab="fx"] .ds-compose,
+.ds-grid[data-tab="fx"] .ds-sound-head,
+.ds-grid[data-tab="fx"] .sound-row-1,
+.ds-grid[data-tab="fx"] .sound-row-2,
+.ds-grid[data-tab="fx"] .sound-row-3>.sound-stack {
+	display: none;
+}
+
+/* The tab or the box names Compose */
+.ds-section-title:not(.ds-shead) {
+	display: none;
+}
+
+/* From 1200 px (F and H of item 83's mockups). The pads' piece: the knobs, the display and Play over
+   the instruments' keys and the Step Sequencer, one body with a groove between; the boxes, which
+   bring the gap over them (PartBoxes.vue); the open part, the page's width, 12 px under its box and
+   joined to it */
+@media (min-width: 1200px) {
+	.ds-grid {
+		--steps-h: 326px;
+		--part-h: 379px; /* the Sound part's height on every instrument, and every back's */
+		gap: 0;
+		grid-template-columns: 206px minmax(0, 1fr);
+		grid-template-areas:
+			"transport transport"
+			"instruments steps"
+			"parts parts"
+			"part part";
+	}
+
+	.in-pieces .ds-transport {
+		padding-inline: 22px;
+		border-bottom: 0;
+		border-radius: var(--piece-r) var(--piece-r) 0 0;
+		box-shadow: inset 0 1px 0 var(--piece-hi);
+		z-index: 1;
+	}
+
+	.transport-row {
+		gap: 26px;
+	}
+
+	.transport-display {
+		max-width: 470px;
+	}
+
+	.ds-instruments,
+	.in-pieces .ds-steps {
+		align-self: stretch;
+		border: 1px solid var(--piece-edge);
+		background: linear-gradient(180deg, color-mix(in oklab, var(--pt-surface-1), var(--pt-surface-2) 35%), var(--pt-surface-2) 80%);
+		box-shadow: inset 0 3px 0 var(--mc), var(--piece-drop);
+	}
+
+	.ds-instruments {
+		grid-area: instruments;
+		border-width: 0 0 1px 1px;
+		border-radius: 0 0 0 var(--piece-r);
+	}
+
+	.in-pieces .ds-steps {
+		border-width: 0 1px 1px 0;
+		border-radius: 0 0 var(--piece-r) 0;
+	}
+
+	/* (its keys say it's muted, and show its picture) */
+	.ds-steps .ds-head {
+		min-width: 86px;
+	}
+
+	.ds-parts {
+		grid-area: parts;
+	}
+
+	/* In the gap's left end, clear of the cord to the first box (its key, All cables, is at the right) */
+	.ds-play {
+		grid-area: parts;
+		place-self: start;
+		margin-top: 25px;
+		z-index: 4;
+		animation: ds-play-in .2s ease-out;
+	}
+
+	@keyframes ds-play-in {
+		from { opacity: 0; }
+	}
+
+	.ds-rail,
+	.ds-section {
+		grid-area: part;
+		margin-top: 12px;
+	}
+
+	.ds-grid:not([data-tab="song"]) .ds-rail {
+		display: none;
+	}
+
+	/* (the first and the last box stand on their part's corner) */
+	.in-pieces .ds-rail {
+		border-top-left-radius: 0;
+	}
+
+	/* Compose: Pattern Tools beside the Melody Maker */
+	.ds-compose {
+		display: grid;
+		grid-template-columns: minmax(0, .52fr) minmax(0, 1fr);
+		padding: 16px;
+	}
+
+	/* Sound: the waves, FM and Unison at the left; the shapes over Noise and the LFO at the right */
+	.ds-sound {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+		grid-template-rows: auto auto minmax(0, 1fr);
+		grid-template-areas: "head head" "one two" "one three";
+		min-height: var(--part-h);
+		padding: 14px 16px 16px;
+	}
+
+	.ds-sound-head { grid-area: head; }
+
+	.sound-row-1 {
+		grid-area: one;
+		grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
+	}
+
+	.sound-row-2 {
+		grid-area: two;
+		grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.24fr) minmax(0, 1.56fr);
+	}
+
+	.sound-row-3 {
+		grid-area: three;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.sound-row-3>.sound-stack {
+		display: grid;
+		grid-template-columns: minmax(0, .78fr) minmax(0, 1fr);
+	}
+
+	/* The waves, FM and Unison share half the page: closer together and smaller letters, so no name
+	   runs over its cap; the tiles a little taller, in the card's taller room */
+	.ds-grid .module.generators :deep(.pt-card) {
+		padding-inline: 10px;
+	}
+
+	.ds-grid .wave-row {
+		grid-template-columns: repeat(4, minmax(0, 1fr)) 50px;
+		gap: 7px;
+	}
+
+	.ds-grid .wave-row :deep(.wave-btn) {
+		padding: 9px 1px 8px;
+	}
+
+	.ds-grid .wave-row :deep(.wave-svg) {
+		width: 46px;
+		height: 46px;
+	}
+
+	.ds-grid .wave-row :deep(.wave-label) {
+		gap: 3px;
+		font-size: 9px;
+		letter-spacing: .04em;
+	}
+
+	.ds-grid .sound-row-1 :deep(.sp-key) {
+		letter-spacing: .02em;
+	}
+
+	/* Pedals: larger, in one row with the lo-fi deck */
+	.in-pieces .ds-grid[data-tab="fx"] .ds-sound {
+		display: block;
+		min-height: 0;
+		padding: 16px;
+		border-top-right-radius: 0;
+		box-shadow: inset 0 1px 0 var(--piece-hi), var(--piece-drop);
+	}
+
+	.ds-grid[data-tab="fx"] .sound-row-3 {
+		display: block;
+	}
+
+	.module.fx .fx-pair {
+		zoom: 1.32;
+		grid-template-columns: repeat(3, 128px) minmax(0, 372px);
+		justify-content: center;
+		align-items: center;
+		column-gap: 18px;
+	}
+
+}
+
+/* A small laptop: the page is narrower than its widest (1302 px), Sound's cards with it */
+@media (min-width: 1200px) and (max-width: 1333px) {
+	/* (Detune and Spread are named by their knobs) */
+	.ds-grid :deep(.uni-unit .sp-hint) {
+		display: none;
+	}
+
+	.ds-grid .module.mod :deep(.lfo-row) {
+		gap: 7px;
+	}
+
+	.ds-grid .module.mod :deep(.lk-key) {
+		width: 46px;
+	}
+}
+
+@media (min-width: 1200px) and (max-width: 1279px) {
+	.ds-grid .wave-row :deep(.wave-label) {
+		gap: 2px;
+		letter-spacing: 0;
+	}
+
+	.ds-grid .sound-row-1 :deep(.sp-key) {
+		font-size: 8px;
+		letter-spacing: 0;
+	}
+
+	.ds-grid .module.mod :deep(.lv-lab) {
+		letter-spacing: .03em;
+	}
+}
+
+/* THE TURN START: the open part's front turns away as its back comes round, or all four's
+   (CableBacks.vue has the backs' half, PartBoxes.vue the boxes'). It has a transform only while a
+   back shows or a turn is on: at rest the front is drawn flat, its pop-ups placed as ever */
+.ds-grid[data-turning] .ds-rail,
+.ds-grid[data-turning] .ds-section {
+	transform: perspective(2400px) rotateY(0deg);
+	-webkit-backface-visibility: hidden;
+	backface-visibility: hidden;
+	transition: transform .46s cubic-bezier(.45, .05, .3, 1), visibility 0s;
+}
+
+/* Turned away and still, it isn't drawn at all; and it's as tall as its back */
+.ds-grid[data-cables="part"] .ds-rail,
+.ds-grid[data-cables="part"] .ds-section,
+.ds-grid[data-cables="all"] .ds-rail,
+.ds-grid[data-cables="all"] .ds-section {
+	height: var(--part-h);
+	min-height: 0;
+	transform: perspective(2400px) rotateY(180deg);
+	visibility: hidden;
+	transition: transform .46s cubic-bezier(.45, .05, .3, 1), visibility 0s .72s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ds-grid .ds-rail,
+	.ds-grid .ds-section {
+		transition: none !important;
+	}
+}
+
+/* THE TURN END */
 
 /* Tablets: the tabs, and the panel they show */
 @media (max-width: 1199.98px) {
@@ -4947,25 +5459,22 @@ useAudioRest(audioCtx, {
 	}
 
 	.ds-rail {
+		grid-area: rail;
 		min-height: 170px;
 	}
 
-	.ds-sound,
-	.ds-compose {
+	.ds-section {
 		grid-area: panel;
 	}
 
 	/* The tabs as hardware (item 71, the maintainer's note 14; way C of three mockups): one
-	   ribbon of caps in a well, the picked one sunk with its name lit in the LEDs' colour (until
+	   ribbon of caps along the top of their piece, the picked one sunk with its name lit in the LEDs' colour (until
 	   then tabs in the accent's glow, which blended into the theme) */
 	.ds-tabs {
 		grid-area: tabs;
 		display: flex;
 		gap: 0;
 		padding: 4px;
-		border-radius: 12px;
-		background: rgb(0 0 0 / .35);
-		box-shadow: inset 0 1px 3px rgb(0 0 0 / .6), 0 1px 0 rgb(255 255 255 / .06);
 	}
 
 	.ds-tab {
@@ -5003,21 +5512,6 @@ useAudioRest(audioCtx, {
 	.ds-tab:focus-visible {
 		outline: 2px solid hsl(var(--pt-accent) 80% 62%);
 		outline-offset: 2px;
-	}
-
-	/* The tab names the panel */
-	.ds-section-title {
-		display: none;
-	}
-
-	.ds-grid[data-tab="sound"] .ds-compose,
-	.ds-grid[data-tab="sound"] .module.fx,
-	.ds-grid[data-tab="fx"] .ds-compose,
-	.ds-grid[data-tab="fx"] .sound-row-1,
-	.ds-grid[data-tab="fx"] .sound-row-2,
-	.ds-grid[data-tab="fx"] .sound-row-3>.sound-stack,
-	.ds-grid[data-tab="compose"] .ds-sound {
-		display: none;
 	}
 
 	/* Sound tab: Noise and the LFO side by side under Envelope, Pitch and Filter */
@@ -5094,19 +5588,11 @@ useAudioRest(audioCtx, {
 			"steps"
 			"tabs"
 			"panel";
-		gap: 12px;
 	}
 
 	.drum-sequencer {
 		background: none;
 		box-shadow: none;
-	}
-
-	/* The tabs frame the panel: no recessed section around it, so the cards keep the width */
-	.ds-section {
-		padding: 0;
-		border: 0;
-		background: none;
 	}
 
 	.transport-row {
@@ -5224,24 +5710,6 @@ useAudioRest(audioCtx, {
 	display: none;
 }
 
-.ds-steps {
-	box-shadow: inset 0 3px 0 var(--mc), inset 0 0 0 1px rgb(255 255 255 / 0.05);
-}
-
-/* Under 720 px Sound has no frame of its own (the tabs frame it): no line there */
-@media (min-width: 720px) {
-	.ds-sound {
-		box-shadow: inset 0 3px 0 var(--mc);
-	}
-}
-
-/* Under 1200 px the tab says Sound; the heading still says whose */
-@media (max-width: 1199.98px) {
-	.ds-section-title.ds-shead {
-		display: flex;
-	}
-}
-
 /* The header steady (item 71, way A): after the name and the presets, what two or more
    instruments share (Repeats, the Synth's and Drums'); an instrument's own (Drums' Ghost) by
    Reset, which every instrument has in one place */
@@ -5261,15 +5729,15 @@ useAudioRest(audioCtx, {
 /* THE INSTRUMENT SHOWN END */
 
 /* THE BASS MACHINE CHOSEN (option K of the mockups): the Sound section is Bass's wave tiles
-   and Sub, its screen, then its knobs beside the Effects card. The Rhythm machine's rows are
-   hidden (v-show would unmount nothing either way: these are display rules). */
+   and Sub, its screen, then its knobs. The Rhythm machine's rows are hidden (v-show would unmount
+   nothing either way: these are display rules). */
 .ds-sound[data-bass] {
 	display: grid;
 	gap: 12px;
 	align-content: stretch;
 	grid-template-columns: minmax(0, .5fr) minmax(0, .5fr) minmax(0, 1fr);
 	grid-template-rows: auto 1fr auto;
-	grid-template-areas: "title title title" "osc big big" "knobs knobs fx";
+	grid-template-areas: "title title title" "osc big big" "knobs knobs knobs";
 }
 .ds-sound[data-bass] > .ds-sound-head { grid-area: title; }
 .ds-sound[data-bass] .sound-row-1,
@@ -5277,23 +5745,19 @@ useAudioRest(audioCtx, {
 .ds-sound[data-bass] .sound-row-3 > .sound-stack { display: none; }
 .ds-sound[data-bass] .sound-row-3 { display: contents; }
 .ds-sound[data-bass] #effects-panel { grid-area: fx; }
-/* Under 1200 px the pedals are the Effects tab's: the knobs take the row */
-@media (max-width: 1199.98px) {
-	.ds-sound[data-bass] { grid-template-areas: "title title title" "osc big big" "knobs knobs knobs"; }
-}
 /* One column: the tiles across, the screen, the knobs */
 @media (max-width: 719.98px) {
 	.ds-sound[data-bass] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "title" "osc" "big" "knobs"; }
 }
 /* The Drums machine's Sound (the plan's item 5): the four slot cards across, then the Sounds
-   shelf beside the pedals; under 1200 px the pedals are the Effects tab's */
+   shelf */
 .ds-sound[data-drums] {
 	display: grid;
 	gap: 12px;
 	align-content: stretch;
-	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	grid-template-columns: minmax(0, 1fr);
 	grid-template-rows: auto 1fr auto;
-	grid-template-areas: "title title" "slots slots" "shelf fx";
+	grid-template-areas: "title" "slots" "shelf";
 }
 .ds-sound[data-drums] > .ds-sound-head { grid-area: title; }
 .ds-sound[data-drums] .sound-row-1,
@@ -5302,19 +5766,18 @@ useAudioRest(audioCtx, {
 .ds-sound[data-drums] .sound-row-3 { display: contents; }
 .ds-sound[data-drums] #effects-panel { grid-area: fx; }
 @media (max-width: 1199.98px) {
-	.ds-sound[data-drums] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "title" "slots" "shelf"; }
+	.ds-sound[data-drums] { grid-template-rows: auto; }
 }
 
 /* The Drift machine's Sound (item 52, option C): the swarm's screen beside the Chord column,
-   then Movement beside the pedals; under 1200 px the pedals are the Effects tab's, and Movement
-   runs across */
+   then Movement across */
 .ds-sound[data-drift] {
 	display: grid;
 	gap: 12px;
 	align-content: stretch;
-	grid-template-columns: minmax(0, 1fr) minmax(0, 407px) 210px;
+	grid-template-columns: minmax(0, 1fr) 210px;
 	grid-template-rows: auto minmax(0, 1fr) auto;
-	grid-template-areas: "title title title" "swarm swarm chord" "move fx fx";
+	grid-template-areas: "title title" "swarm chord" "move move";
 }
 .ds-sound[data-drift] > .ds-sound-head { grid-area: title; }
 .ds-sound[data-drift] .sound-row-1,
@@ -5322,32 +5785,33 @@ useAudioRest(audioCtx, {
 .ds-sound[data-drift] .sound-row-3 > .sound-stack { display: none; }
 .ds-sound[data-drift] .sound-row-3 { display: contents; }
 .ds-sound[data-drift] #effects-panel { grid-area: fx; }
-@media (max-width: 1199.98px) {
-	.ds-sound[data-drift] { grid-template-columns: minmax(0, 1fr) 210px; grid-template-areas: "title title" "swarm chord" "move move"; }
-}
 @media (max-width: 719.98px) {
 	.ds-sound[data-drift] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "title" "swarm" "chord" "move"; }
 }
 
-/* The Effects card one width on every machine (item 38): Rhythm's, half the section less half
-   its rows' 14 px gap, so the pedals never resize when the machine changes (Bass's was 5 px
-   narrower, Drums' 1 px wider, Drift's 407 px at every width). After the machines' own
-   rules, which it overrides */
+/* From 1200 px, the page's width (item 83): each in one row, or Drums in two flat ones, so all four
+   are as tall as the Synth's (--part-h), and switching instruments moves nothing */
 @media (min-width: 1200px) {
-	.ds-sound[data-bass] { grid-template-columns: minmax(0, .5fr) minmax(0, .5fr) calc(50% - 7px); }
-	.ds-sound[data-drums] { grid-template-columns: minmax(0, 1fr) calc(50% - 7px); }
-	/* Drift's pedals span its middle and right columns: the Chord column (210 px) and its gap
-	   come out of the middle */
-	.ds-sound[data-drift] { grid-template-columns: minmax(0, 1fr) calc(50% - 229px) 210px; }
+	.ds-sound[data-bass] {
+		grid-template-columns: minmax(0, .5fr) minmax(0, 1.5fr) minmax(0, .9fr);
+		grid-template-rows: auto minmax(0, 1fr);
+		grid-template-areas: "title title title" "osc big knobs";
+	}
+	.ds-sound[data-drift] {
+		grid-template-columns: minmax(0, 1fr) 210px minmax(0, .95fr);
+		grid-template-rows: auto minmax(0, 1fr);
+		grid-template-areas: "title title title" "swarm chord move";
+	}
 }
-/* The Effects tab (under 1200 px) shows the pedals alone on every machine (item 38). The
-   machine's cards are inside its own component, which this scoped style reaches only at its
-   root: Drums' rule named its cards and missed them, and Bass had none, so since PRs 115 and
-   119 their Effects tab showed their Sound cards beside or over the pedals. The Sound's head
-   (Keep as drum, on the Synth's) is the Sound tab's: without it the pedals sit in one place on
-   every machine */
+/* The pedals are alone in their part on every machine (item 38): the machine's own cards hide. They're
+   inside its component, which this scoped style reaches only at its root: Drums' rule named its
+   cards and missed them, and Bass had none, so since PRs 115 and 119 their Effects tab showed
+   their Sound cards beside or over the pedals. The Sound's head (Keep as drum, on the Synth's) is
+   Sound's: without it the pedals sit in one place on every machine */
+.ds-grid[data-tab="fx"] .ds-sound > .bass-sound,
+.ds-grid[data-tab="fx"] .ds-sound > .drum-sound,
+.ds-grid[data-tab="fx"] .ds-sound > .drift-sound { display: none; }
 @media (max-width: 1199.98px) {
-	.ds-grid[data-tab="fx"] .ds-sound-head { display: none; }
 	.ds-grid[data-tab="fx"] .ds-sound[data-bass],
 	.ds-grid[data-tab="fx"] .ds-sound[data-drums],
 	.ds-grid[data-tab="fx"] .ds-sound[data-drift] {
@@ -5355,9 +5819,6 @@ useAudioRest(audioCtx, {
 		grid-template-rows: auto;
 		grid-template-areas: "fx";
 	}
-	.ds-grid[data-tab="fx"] .ds-sound > .bass-sound,
-	.ds-grid[data-tab="fx"] .ds-sound > .drum-sound,
-	.ds-grid[data-tab="fx"] .ds-sound > .drift-sound { display: none; }
 }
 /* The Sound section's head: its title, and on Rhythm's, Keep as drum at the right */
 .ds-sound-head {
@@ -5884,11 +6345,10 @@ useAudioRest(audioCtx, {
 	min-height: 0;
 }
 
-/* Beside Effects the card is stretched to 189 px, which the screen fills; its own height
-   counts as the 154 px it had before PR 75, so the Noise card above keeps its 119 */
+/* Beside Noise from 1200 px (item 83; beside Effects, under Noise, until then), as tall as the row:
+   its screen takes what the knobs leave */
 @media (min-width: 1200px) {
 	.sound-stack>.module.mod.lfo-card {
-		flex: 1 1 154px;
 		min-height: 0;
 	}
 }
@@ -6468,7 +6928,8 @@ useAudioRest(audioCtx, {
 
 /* EFFECTS PEDALS (PR 99, option D1 of four rounds of mockups) START
    Delay, overdrive and reverb across, the lo-fi deck under them, as wide as the three
-   (TapeEffect's `deck` layout); the phone's FX page (.pl-fx) keeps four tall pedals. Each pedal
+   (TapeEffect's `deck` layout), or beside them from 1200 px (item 83: the page's width, LAYOUT);
+   the phone's FX page (.pl-fx) keeps four tall pedals. Each pedal
    is 183 px tall, as before, so the card keeps its size:
    - its name runs down a painted ribbon on its left edge, with its LED at the top;
    - its face has corner screws and a bevel, two jack sockets stand on its top edge;
@@ -6476,8 +6937,10 @@ useAudioRest(audioCtx, {
      TONE's caption sat between the top knobs and its knob ran into their captions);
    - the footswitch is a ribbed rubber treadle across the foot of the face.
    The deck has the same ribbon (across its left end), screws and treadle. */
-.module.fx .fx-pair> :last-child {
-	grid-column: 1 / -1;
+@media (max-width: 1199.98px) {
+	.module.fx .fx-pair> :last-child {
+		grid-column: 1 / -1;
+	}
 }
 
 .fx-pair.pedalboard :deep(.knob-group) {

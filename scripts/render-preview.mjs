@@ -25,13 +25,19 @@ await ctx.addInitScript(() => {
 });
 const page = await ctx.newPage();
 await page.goto('http://localhost:4173/studio2/');
-await page.getByRole('button', { name: 'Song dice' }).waitFor();
+await page.getByRole('tab', { name: 'Sound' }).waitFor();
 await page.waitForTimeout(800);
 
+// From the headers' preset steppers (item 50): the name opens the list
+const preset = async (kind, machine, label) => {
+	const box = page.getByRole('group', { name: `${kind} presets · ${machine}`, exact: true });
+	await box.getByRole('button', { name: new RegExp(`^${kind}: `) }).click();
+	await box.getByRole('option', { name: label, exact: true }).click();
+};
 const pick = async (machine, sound, pattern) => {
-	await page.getByRole('button', { name: `Show ${machine}`, exact: true }).click();
-	await page.getByRole('button', { name: sound, exact: true }).first().click();
-	await page.getByRole('button', { name: pattern, exact: true }).first().click();
+	await page.getByRole('button', { name: `Show ${machine}`, exact: true }).first().click();
+	await preset('Sound', machine, sound);
+	await preset('Pattern', machine, pattern);
 };
 await pick('Drums', 'Kit', 'Breaks');
 await pick('Bass', 'Acid', 'Rolling');

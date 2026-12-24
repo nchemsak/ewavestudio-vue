@@ -202,6 +202,25 @@ $machines: (
     }
 }
 
+/* The Full view's pieces (item 83): their edge and the light along their top, and the metal of their
+   backs, where the cables are. A piece's body runs from --pt-surface-1 to --pt-surface-2, but Dark's
+   (DrumSequencer's LAYOUT): those were nearly its page's own black, so its pieces are a step lighter */
+:root {
+    --piece-edge: rgb(255 255 255 / 0.1);
+    --piece-hi: rgb(255 255 255 / 0.13);
+    --back-metal: #2a2c36;
+}
+
+.theme-dark {
+    --piece-from: #262933;
+    --piece-to: #1a1c23;
+    --back-metal: #2b2d34;
+}
+
+.theme-analog {
+    --back-metal: #322e29;
+}
+
 /* Sunrise: light, so dark ink wherever the dark themes have white (header-fg, text-strong, the
    hairlines); the page a warm yellow, the wash pink to lilac */
 .theme-sunrise {

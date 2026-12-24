@@ -1,18 +1,19 @@
 <!-- src/components/TransportKeys.vue -->
-<!-- Play and REC (the plan's item 32; option E of round 2, the long key of round 3): rubber keys
-     in the pads' material, on a lip, sinking while held; Play stays down while playing. From
-     1200 px a long Play key reading PLAY / STOP across the bottom of the machine rail, REC beside
-     it (`long`); narrower, both keys in the transport card. Play's green LED blinks on every
-     beat; REC's red LED blinks while armed and stays lit while recording, and REC reads REC,
+<!-- Play and REC (the plan's item 32; option E of round 2): rubber keys in the pads' material, on a
+     lip, sinking while held; Play stays down while playing. In the transport's row at every width
+     (from 1200 px a long key across the bottom of the machine rail until item 83, round 3's: the
+     rail is the Song part since, open or not). Play's green LED blinks on every beat; REC's red LED blinks while armed and stays lit while recording, and REC reads REC,
      ARMED or the take's time. While recording, the Play key glows from inside and the sun sits
      in its middle, Stop on it, swelling on every beat (a little more on the bar's first). The
      take itself is useTakeRecorder.ts's. Between them (`song`, item 50), Roll a song: a key with the
      die, ringed in the accent (it makes something), that rolls every machine's sound and pattern, then
      a song from them (DrumSequencer's rollWholeSong). Joined to it (item 64), the ▾ of the style
-     (StylePicker.vue): one rubber key in two parts, the style's name under the key's words. -->
+     (StylePicker.vue): one rubber key in two parts, the style's name under the key's words.
+     `play-only` is Play by itself, smaller: DrumSequencer's `playAway`. -->
 <template>
-    <div class="tk" :class="{ long, playing, rec: recLit, sun: recOn, armed: rec === 'armed', beat, bar, worded: long || wideLabel }">
-        <button type="button" class="tk-key tk-rec" aria-label="Record a take" :aria-pressed="rec !== 'off'" :title="recTitle"
+    <div class="tk" :class="{ playing, rec: recLit, sun: recOn, armed: rec === 'armed', beat, bar, worded: wideLabel, alone: playOnly }"
+        :aria-hidden="playOnly || undefined">
+        <button v-if="!playOnly" type="button" class="tk-key tk-rec" aria-label="Record a take" :aria-pressed="rec !== 'off'" :title="recTitle"
             :disabled="recDisabled" @click="emit('rec')">
             <i class="tk-led tk-led-red"></i>
             <span class="tk-dot"></span>
@@ -26,7 +27,7 @@
             </button>
             <StylePicker class="tk-style" :model-value="songStyle ?? 'any'" @update:model-value="(id) => emit('style', id)" />
         </div>
-        <button type="button" class="tk-key tk-play" data-keeps-pad-settings data-keeps-brush
+        <button type="button" class="tk-key tk-play" data-keeps-pad-settings data-keeps-brush :tabindex="playOnly ? -1 : undefined"
             :aria-label="playing ? 'Stop' : 'Play'" :aria-pressed="playing" @click="emit('play')">
             <i class="tk-led"></i>
             <span v-if="recOn" class="tk-glow" aria-hidden="true"></span>
@@ -47,7 +48,7 @@
                     <path v-if="!playing" d="M8.5 5.5v13l10.5-6.5z" />
                     <rect v-else x="6.5" y="6.5" width="11" height="11" rx="2" />
                 </svg>
-                <span v-if="long || wideLabel" class="tk-word">{{ playing ? 'STOP' : 'PLAY' }}</span>
+                <span v-if="wideLabel" class="tk-word">{{ playing ? 'STOP' : 'PLAY' }}</span>
             </span>
         </button>
     </div>
@@ -67,8 +68,8 @@ const props = defineProps<{
     rec: TakeState;
     recText: string;        // REC, ARMED or the take's time
     recDisabled?: boolean;  // no AudioWorklet: no takes
-    long?: boolean;         // the rail's long key
     wideLabel?: boolean;    // PLAY / STOP printed beside the icon
+    playOnly?: boolean;     // just Play, a second one: a mouse's and a finger's, as the keyboard has the first
     song?: boolean;         // Roll a song between them
     songStyle?: string;     // its style (item 64): a style's id, or 'any'
 }>();
@@ -159,9 +160,10 @@ const bar = computed(() => props.playing && props.step === 0);
     min-width: 128px;
 }
 
-.long .tk-play {
-    flex: 1;
-    height: 46px;
+.alone .tk-play {
+    min-width: 108px;
+    height: 40px;
+    padding: 0 14px;
 }
 
 /* Play easy to find (item 71, way B of three mockups): a glow of its own, in the green of its own
@@ -186,12 +188,6 @@ const bar = computed(() => props.playing && props.step === 0);
 
 .tk-play .tk-word {
     text-shadow: 0 0 8px color-mix(in oklab, var(--hw-led, #5effb0) 75%, transparent);
-}
-
-.long .tk-rec {
-    height: 46px;
-    width: 56px;
-    gap: 4px;
 }
 
 /* Roll a song: the rubber key, ringed in the accent, its die and words side by side, and the
@@ -220,10 +216,6 @@ const bar = computed(() => props.playing && props.step === 0);
    Pattern Tools for the 60 ms the key took to come back up */
 .tk-songs:has(.sp-list) {
     z-index: 60;
-}
-
-.long .tk-songs {
-    height: 46px;
 }
 
 .tk-song,
@@ -283,11 +275,6 @@ const bar = computed(() => props.playing && props.step === 0);
     height: 24px;
     fill: currentColor;
     filter: drop-shadow(0 1px 0 rgb(0 0 0 / .6));
-}
-
-.long .tk-icon {
-    width: 22px;
-    height: 22px;
 }
 
 .tk-word {
@@ -386,9 +373,9 @@ const bar = computed(() => props.playing && props.step === 0);
     transition: scale .3s ease-out, filter .3s ease-out;
 }
 
-.long .tk-sun {
-    width: 36px;
-    height: 36px;
+.alone .tk-sun {
+    width: 28px;
+    height: 28px;
 }
 
 .sun.beat .tk-sun {

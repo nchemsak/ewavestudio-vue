@@ -42,7 +42,8 @@ Read it before changing MIDI, MIDI learn or a shortcut, and update it in the sam
   the knob's turn (its own taper, step and notches), and emits `knobStart`, then `knobEnd` once the
   controller knob has rested 600 ms, so the tooltip works as with the mouse. Undo, saving and the engines need nothing new: a sweep is one undo
   step. It jumps (no pickup). A greyed-out knob (its module off) ignores it, as it ignores the
-  mouse; it can still be linked, and the bar says it follows once its module is on.
+  mouse; it can still be linked, and the bar says it follows once its module is on. One in a part
+  that's closed (the Full view's boxes, item 83) follows as ever; to link it, open its box first.
 - The links belong to the controller, not to a song: they're kept in this browser
   (`localStorage` `midi-map`, `{ "1:21": "filter.cutoff" }`, channel 1–16 : controller), not
   in projects, and File → New doesn't clear them.
@@ -57,7 +58,9 @@ Read it before changing MIDI, MIDI learn or a shortcut, and update it in the sam
   work. Enter presses a focused button.
 - 1–4 picked the big screen's view until PR 108, which removed the screen (see "The views").
 - Under 1200 px, the Sound / Effects / Compose tabs are one Tab stop: Left/Right (Home/End)
-  move between them (`onTabKeydown` in `DrumSequencer.vue`).
+  move between them (`onTabKeydown` in `DrumSequencer.vue`). From 1200 px the four boxes (Song,
+  Compose, Sound, Pedals) are too, and Enter on the open one turns its part round to its back, whose
+  sockets are buttons (item 83; docs/cables.md).
 - Shift+click on a pattern slot (A–F; E and F since item 70): at once while playing too (PR 109).
   Shift+click on a chain cell steps it back (F, E, D, C, B, A, empty; PR 110).
 - The context-menu key (or Shift+F10) on a focused Drums step: its pop-up, as a right-click (item

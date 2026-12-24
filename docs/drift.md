@@ -148,18 +148,18 @@ docs/") lists the other files.
     the voiced notes** (`chordKeys()`, C1 to B6, a note outside on the end key), each lit in its
     plate's colour and **named** beside it with a stem (`chordLabels()`: pushed apart so two
     never overlap, as Open's B4 and C5), the title "Chord", the chord and the voicing (and the
-    octave) at its bottom right. Upright from 1200 px, low at the bottom; **across under
+    octave) at its bottom right. Upright from 1200 px, low at the bottom (between the swarm and
+    Movement since item 83); **across under
     1200 px**, where the column is short (the names under the title). It is one button, "Hear
     Am" ("Nothing held in this bar"), which plays the chord while stopped: the keyboard's way to
     it. Octave and Voicing under it, a row each.
-  - **Movement** (grid area `move`, beside the Effects card): the **X/Y pad** (the filter
+  - **Movement** (grid area `move`): the **X/Y pad** (the filter
     across, on a log scale, the spread up; a drag is one undo step) with Filter and Spread mini
     knobs under it; **Motion** beside it; and **Pulse** along the bottom, a screen of its gate or
     duck over a bar (see "Pulse" below).
-  The grid: `"title title title" "swarm swarm chord" "move fx fx"`, the columns
-  `minmax(0, 1fr) calc(50% - 229px) 210px` from 1200 px (so the Effects card is half the
-  section less 7 px, as every machine's: the Chord column and its gap come out of the middle).
-  The section is 763 px tall from 1200 px, as before. Under 1200 px `"swarm chord" "move move"`
+  The grid: from 1200 px the three side by side, `"title title title" "swarm chord move"` (item 83:
+  the pedals are a part of their own; `"swarm swarm chord" "move fx fx"`, two rows, until then), as
+  tall as the Synth's Sound, 379 px. Under 1200 px `"swarm chord" "move move"`
   (the pedals are the Effects tab's) and Movement runs across, the X/Y pad, Motion and Pulse
   side by side (Pulse's screen 110 px tall); 469 px. One column under 720 px: the six knobs in
   a row under the screen, the keyboard across (96 px), Movement in two rows. Until item 52:
@@ -440,12 +440,13 @@ docs/") lists the other files.
     marks at 568 × 320 and 844 × 390.
 - **Pattern Tools** are dimmed on Drift (a note says why). **The Melody Maker stays live** (its
   key and scale move the plates), with only Generate dimmed.
-- **The rail**: a Drift row (its screens may shrink to 26 px and its gaps are 3 and 5 px, so it's
-  still as tall as the transport and the pads at 1600 px), a cell per bar with its chord's name, the bar playing outlined
-  (**where a name doesn't fit its cell**, item 37: at 8 bars a cell is about 16 px wide at 1600 px,
-  room for "Am" but not "Cmaj9", which was cut; **every bar draws its held plates as dashes**
-  instead, lowest at the bottom, in their notes' colours as Drift's own bars draw them, the name
-  on hover; `railNamesFit()` and `railBarDots()` in `src/lib/driftView.ts`, unit-tested: the row's
+- **The rail**: a Drift row (its screens may shrink to 26 px and its gaps are 3 and 5 px, so it
+  was still as tall as the transport and the pads beside it at 1600 px, until item 83), a cell per bar with its chord's name, the bar playing outlined
+  (**where a name doesn't fit its cell**, item 37: at 8 bars a cell was about 16 px wide at 1600 px,
+  room for "Am" but not "Cmaj9", which was cut; since item 83, from 1200 px, in the Song part, a cell
+  is 39 px or more, so every chord with a name fits, and only a bar of notes that make none, spelled out
+  ("A#·C#·D#·F#"), may not; **every bar draws its held plates as dashes** instead, lowest at the
+  bottom, in their notes' colours as Drift's own bars draw them, the name on hover; `railNamesFit()` and `railBarDots()` in `src/lib/driftView.ts`, unit-tested: the row's
   width is watched and each name measured in the cells' own font, the system's monospace); its
   Level and Pedals (the reverb send) and meter. MIDI learn: `drift.level`, `drift.pedals`,
   `drift.cutoff`, `drift.spread`, `drift.voices`, `drift.drift`, `drift.wave`, `drift.attack`,

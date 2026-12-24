@@ -196,7 +196,7 @@ const clock = clockText;
     font-size: 9px;
     letter-spacing: .1em;
     text-transform: uppercase;
-    opacity: .6;
+    opacity: .64;
 }
 
 .sd-v {

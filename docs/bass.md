@@ -72,9 +72,10 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   unit-tested: a note of the sound worked out at a low rate, a state-variable filter
   oversampled 16 times, on the lane's first note or the key's root; its level's envelope
   dashed; the cutoff's fall in pink), and a card of knobs, **Filter** (Cutoff, Reso, Env) and
-  **Note** (Decay, Accent, Slide), each with its value under it, beside the Effects card (the
-  pedals are everyone's). Rhythm's three rows are hidden (CSS). Under 1200 px the knobs take
-  the row (the pedals are on the Effects tab); one column under 720 px. Kept mounted
+  **Note** (Decay, Accent, Slide), each with its value under it: from 1200 px the three in one row
+  (item 83; the knobs were under the screen, beside the Effects card, until then); narrower, the
+  knobs take a row of their own; one column under 720 px. The pedals, everyone's, are a part of their
+  own (the Effects tab under 1200 px). Rhythm's three rows are hidden (CSS). Kept mounted
   (`v-show`) so MIDI learn sees its seven knobs (`bass.*`; 43 learnable knobs with the rail's
   `bass.level`). The screen takes no drag yet.
 - **The mixer** (PR 116, item 4's part 2a; option L's meter of the mockups): see "The rail's
