@@ -14,7 +14,8 @@
 // Each view opens as a first visit: the Full view at 1440 × 900, then the Simple view (the Play
 // view, picked as a computer picks it) at 1180 × 820. Each must draw (its Play button showing),
 // roll a song, play it (the display's bar moving) and stop, with nothing in the console's
-// errors. The page goes through a small proxy that puts an error catcher at the top of
+// errors. The Full view's backs (a chunk of their own) are turned round as it plays: all four with
+// their cables, a socket clicked, then a part's own back. The page goes through a small proxy that puts an error catcher at the top of
 // index.html (WebDriver has no way to run a script before the page's own); the service worker
 // can't install through it (index.html no longer matches its checksum), so every load is the
 // server's. WebKitGTK has no touch screen, so phone mode and a tablet's own pick of the Simple
@@ -98,13 +99,62 @@ const js = (script, a = []) => wd('POST', `/session/${id}/execute/sync`, { scrip
 async function click(selector) {
 	const el = await js('const e = document.querySelector(arguments[0]); if (e) e.scrollIntoView({ block: "center" }); return e;', [selector]);
 	if (!el) throw new Error(`no ${selector}`);
-	await wd('POST', `/session/${id}/element/${Object.values(el)[0]}/click`, {});
+	for (let t = 1; ; t++) {
+		await sleep(200);
+		try {
+			return await wd('POST', `/session/${id}/element/${Object.values(el)[0]}/click`, {});
+		} catch (e) {
+			// (the page moves by itself to show a part or a back just opened, and a click can come meanwhile)
+			if (t === 5) throw new Error(`${selector}: ${e.message}`);
+		}
+	}
+}
+async function shoot(name) {
+	if (!shots) return;
+	mkdirSync(shots, { recursive: true });
+	const png = await wd('GET', `/session/${id}/screenshot`);
+	writeFileSync(`${shots}/webkit-${name.replace(/\W+/g, '-').toLowerCase()}.png`, Buffer.from(png, 'base64'));
+}
+/** The Full view's backs (docs/cables.md): what's wrong with them, playing */
+async function backs() {
+	const wrong = [];
+	const look = (view) => js(`const b = document.querySelector('.cb-' + arguments[0]); if (!b) return null;
+		const p = [...b.querySelectorAll('.cb-plate')].filter((e) => getComputedStyle(e).visibility === 'visible' && e.getBoundingClientRect().width > 0);
+		return { plates: p.length, cords: [...b.querySelectorAll('.cord-body')].filter((e) => (e.getAttribute('d') || '').includes('C')).length };`, [view]);
+	/** The backs once they've turned and their cables hang, or as they are after 6 s */
+	const turned = async (view, right) => {
+		let seen = null;
+		for (let t = 0; t < 40 && !(seen && right(seen)); t++) { await sleep(150); seen = await look(view); }
+		return right(seen ?? {}) ? null : JSON.stringify(seen);
+	};
+	await click('.parts-all');
+	const all = await turned('all', (s) => s.plates === 4 && s.cords >= 6);
+	if (all) wrong.push(`all four backs: ${all}`);
+	const reverb = '.cb-all [aria-label="Reverb is on"]';
+	const was = await js('return document.querySelector(arguments[0])?.getAttribute("aria-pressed")', [reverb]);
+	await click(reverb);
+	await sleep(500);
+	if (await js('return document.querySelector(arguments[0])?.getAttribute("aria-pressed")', [reverb]) === was) wrong.push('a click on a socket did nothing');
+	let lit = false;
+	for (let t = 0; t < 40 && !lit; t++) {
+		lit = await js('return [...document.querySelectorAll(".cb-all .cord-light")].some((e) => getComputedStyle(e).display !== "none")');
+		if (!lit) await sleep(40);
+	}
+	if (!lit) wrong.push('no light ran along a cable');
+	await shoot('Full view backs');
+	await click('.cb-all .is-sound .cb-zoom');
+	const part = await turned('part', (s) => s.plates === 1 && s.cords >= 3);
+	if (part) wrong.push(`Sound's own back: ${part}`);
+	await shoot('Full view Sound back');
+	await click('.parts-turn');
+	if (await turned('part', (s) => s.plates === 0)) wrong.push("Sound's back didn't turn to its front");
+	return wrong;
 }
 const bar = () => js('return document.querySelector(".sd-bar-num")?.textContent.trim() ?? ""');
 console.log(`WebKitGTK ${session.capabilities.browserVersion}, the build at ${APP}/studio2/`);
 
 const VIEWS = [
-	{ name: 'Full view', w: 1440, h: 900, storage: {}, song: 'button.tk-song', play: 'button.tk-play' },
+	{ name: 'Full view', w: 1440, h: 900, storage: {}, song: 'button.tk-song', play: 'button.tk-play', more: backs },
 	{ name: 'Simple view', w: 1180, h: 820, storage: { 'ewave-studio2:view': 'simple' }, song: 'button.pv-song', play: 'button.pv-play' },
 ];
 let failed = false;
@@ -130,6 +180,7 @@ for (const v of VIEWS) {
 			await click(v.play);
 			await sleep(2500);
 			const playing = await bar();
+			if (v.more) problems.push(...await v.more());
 			await click(v.play);
 			await sleep(500);
 			if (!/^\d+\.\d+$/.test(playing) || playing === '1.1') problems.push(`the display's bar didn't move while playing ("${playing}")`);
@@ -139,11 +190,7 @@ for (const v of VIEWS) {
 	}
 	const errs = await js('return window.__errs ?? ["the error catcher is missing"]');
 	problems.push(...new Set(errs));
-	if (shots) {
-		mkdirSync(shots, { recursive: true });
-		const png = await wd('GET', `/session/${id}/screenshot`);
-		writeFileSync(`${shots}/webkit-${v.name.replace(/\W+/g, '-').toLowerCase()}.png`, Buffer.from(png, 'base64'));
-	}
+	await shoot(v.name);
 	console.log(`${problems.length ? '✗' : '✓'} ${v.name} (${v.w} × ${v.h}): ${elements} elements${problems.map((p) => '\n    ' + p).join('')}`);
 	failed ||= problems.length > 0;
 }
