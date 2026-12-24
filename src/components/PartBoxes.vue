@@ -37,14 +37,16 @@
         <button type="button" class="hw-cap hw-led-left parts-all" :class="{ 'hw-down': cables === 'all' }" :aria-pressed="cables === 'all' ? 'true' : 'false'"
             :title="cables === 'all' ? 'Turn them back' : 'Turn all four round: every cable at once'" @click="emit('all')">All cables</button>
 
-        <svg ref="svg" class="parts-cords" :width="size.w" :height="size.h" aria-hidden="true">
-            <CordShape v-for="(c, i) in cords" :id="c.id" :key="c.id" :d="paths[i] ?? ''" :r="backs[i] ?? ''" :colour="c.colour" :width="c.width" :plugs="plugs[i]" />
+        <svg class="parts-cords" :width="size.w" :height="size.h" aria-hidden="true">
+            <CordShape v-for="(c, i) in cords" :key="c.id" :d="paths[i] ?? ''" :r="backs[i] ?? ''" :colour="c.colour" :width="c.width" :plugs="plugs[i]" />
         </svg>
+        <CordLights ref="lights" class="parts-cords" :cords="cords" :width="size.w" :height="size.h" />
     </div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue';
+import CordLights from './CordLights.vue';
 import CordShape from './CordShape.vue';
 import { useCords } from '../composables/useCords';
 import { chainCells, SLOT_NAMES, slotColour, type Chain } from '../lib/patterns/slots';
@@ -128,9 +130,9 @@ function drawWave(_now: number, dt: number) {
 
 // THE CORD START
 // From under the pads' middle to the open box, across the gap over the boxes (the root's padding)
-const root = ref<HTMLElement | null>(null), svg = ref<SVGSVGElement | null>(null);
+const root = ref<HTMLElement | null>(null), lights = ref<InstanceType<typeof CordLights> | null>(null);
 const size = ref({ w: 0, h: 0 });
-const { cords, paths, backs, plugs, set, run, push } = useCords(svg);
+const { cords, paths, backs, plugs, set, run, push } = useCords(lights);
 const PLUG = 0.82, OUT = 30 * PLUG; // a plug's size, and how long it is
 function lay(move = false) {
     const o = root.value?.getBoundingClientRect(), jack = root.value?.querySelector(`.parts-jack[data-part="${props.open}"]`)?.getBoundingClientRect();

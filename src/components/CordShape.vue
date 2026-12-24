@@ -1,11 +1,13 @@
 <!-- src/components/CordShape.vue -->
-<!-- One patch cord with its plugs and its lights, inside an <svg> (the plan's item 83; useCords.ts
-     moves it): the LFO card's cord (docs/synth.md, "LFO visualizer") made thicker and shaded, so it
-     reads as rubber. A `side` plug is a jack plug seen from the side, for a socket on a piece's
-     edge; a `front` one is seen from the front, in a socket on a panel. -->
+<!-- One patch cord with its plugs, inside an <svg> (the plan's item 83; useCords.ts moves it): the
+     LFO card's cord (docs/synth.md, "LFO visualizer") made thicker and shaded, so it reads as
+     rubber. A `side` plug is a jack plug seen from the side, for a socket on a piece's edge; a
+     `front` one is seen from the front, in a socket on a panel. Its lights are in a layer of their
+     own (CordLights.vue). No CSS filters: a blur here is drawn again at every frame a cord moves,
+     and Safari has none inside an <svg>, so the shadow's soft edge is a few strokes, each wider. -->
 <template>
     <g class="cord" :style="{ '--k': colour, '--w': width }">
-        <path class="cord-shadow" :d="d" />
+        <path v-for="k in 5" :key="k" class="cord-shadow" :style="{ '--soft': k }" :d="d" />
         <path class="cord-edge" :d="d" />
         <path class="cord-body" :d="d" />
         <path class="cord-shine" :d="d" />
@@ -16,7 +18,7 @@
         </template>
         <g v-for="(p, i) in plugs" :key="i" :transform="`translate(${p.x} ${p.y}) rotate(${p.turn ?? 0}) scale(${p.size ?? 1})`">
             <template v-if="p.kind === 'side'">
-                <ellipse class="cord-cast" cx="16" cy="9" rx="16" ry="5" />
+                <ellipse v-for="k in 3" :key="k" class="cord-cast" cx="16" cy="9" :rx="12 + k * 2.4" :ry="2 + k * 2.2" />
                 <rect class="cord-metal" x="-1" y="-8.5" width="5" height="17" rx="1.4" />
                 <rect class="cord-metal" x="4" y="-4.6" width="6" height="9.2" />
                 <rect class="cord-barrel" x="9" y="-8" width="21" height="16" rx="3" />
@@ -30,7 +32,6 @@
                 <circle class="cord-dome" cx="-2" cy="-2.4" r="3.4" />
             </template>
         </g>
-        <path v-for="k in LIGHTS" :key="`l${k}`" class="cord-light" :data-light="id" pathLength="100" />
     </g>
 </template>
 
@@ -39,10 +40,7 @@ export type CordPlug = { x: number; y: number; kind: 'side' | 'front'; turn?: nu
 </script>
 
 <script setup lang="ts">
-import { LIGHTS } from '../composables/useCords';
-
 withDefaults(defineProps<{
-    id: string;
     d: string;
     /** The same path from its other end */
     r: string;
@@ -54,7 +52,7 @@ withDefaults(defineProps<{
 
 <style scoped>
 .cord path { fill: none; stroke-linecap: round; }
-.cord .cord-shadow { stroke: rgb(12 4 26 / .42); stroke-width: calc(var(--w) * 1px + 1px); transform: translate(7px, 12px); filter: blur(4px); }
+.cord .cord-shadow { stroke: rgb(12 4 26 / .085); stroke-width: calc(var(--w) * 1px - 6px + var(--soft) * 3px); transform: translate(7px, 12px); }
 .cord .cord-edge { stroke: color-mix(in oklab, var(--k), #0b0616 62%); stroke-width: calc(var(--w) * 1px); }
 .cord .cord-body { stroke: color-mix(in oklab, var(--k), #150b26 14%); stroke-width: calc(var(--w) * 1px - 2.8px); }
 .cord .cord-shine { stroke: rgb(255 255 255 / .55); stroke-width: calc(var(--w) * .17px); transform: translate(calc(var(--w) * -.11px), calc(var(--w) * -.17px)); }
@@ -62,7 +60,7 @@ withDefaults(defineProps<{
 .cord .cord-sleeve { stroke: color-mix(in oklab, var(--k), #0b0616 56%); stroke-width: calc(var(--w) * 1px + 1px); stroke-linecap: butt; stroke-dasharray: calc(var(--w) * 1.5px) 9999px; }
 .cord .cord-sleeve.thick { stroke: color-mix(in oklab, var(--k), #0b0616 46%); stroke-width: calc(var(--w) * 1px + 3px); stroke-dasharray: calc(var(--w) * .85px) 9999px; }
 
-.cord-cast { fill: rgb(12 4 26 / .35); filter: blur(3px); }
+.cord-cast { fill: rgb(12 4 26 / .13); }
 .cord-metal { fill: #c3c8d4; stroke: #30333f; stroke-width: .8; }
 .cord-barrel { fill: color-mix(in oklab, var(--k), #120a20 26%); stroke: color-mix(in oklab, var(--k), #07030e 72%); stroke-width: 1; }
 .cord-hi { fill: rgb(255 255 255 / .42); }
@@ -72,12 +70,4 @@ withDefaults(defineProps<{
 .cord-nut { fill: #d9dce4; stroke: #2a2d38; stroke-width: 2; }
 .cord-face { fill: color-mix(in oklab, var(--k), #120a20 12%); stroke: color-mix(in oklab, var(--k), #07030e 60%); stroke-width: 1.2; }
 .cord-dome { fill: rgb(255 255 255 / .38); }
-
-/* A note going through: hidden at rest (useCords shows it, and moves the dash) */
-.cord .cord-light {
-    display: none;
-    stroke: color-mix(in oklab, var(--k), white 62%);
-    stroke-width: 4.5;
-    filter: drop-shadow(0 0 5px var(--k));
-}
 </style>

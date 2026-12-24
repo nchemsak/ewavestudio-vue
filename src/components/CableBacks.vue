@@ -48,15 +48,17 @@
         <!-- A plug that hangs loose: take it where it hangs, or click it to put it back -->
         <button v-for="l in loose" :key="l.id" type="button" class="cb-loose" :style="{ left: `${l.x}px`, top: `${l.y}px` }" aria-hidden="true" tabindex="-1"
             @pointerdown="take($event, l.id, l.end)" @click="plugIn(l.id)"></button>
-        <svg ref="svg" class="cb-cords" :class="{ up: corded }" :width="size.w" :height="size.h" aria-hidden="true">
-            <CordShape v-for="(c, i) in cords" :id="c.id" :key="c.id" :d="paths[i] ?? ''" :r="backs[i] ?? ''" :colour="c.colour" :width="c.width" :plugs="plugs[i]" />
+        <svg class="cb-cords" :class="{ up: corded }" :width="size.w" :height="size.h" aria-hidden="true">
+            <CordShape v-for="(c, i) in cords" :key="c.id" :d="paths[i] ?? ''" :r="backs[i] ?? ''" :colour="c.colour" :width="c.width" :plugs="plugs[i]" />
         </svg>
+        <CordLights ref="lights" class="cb-cords" :class="{ up: corded }" :cords="cords" :width="size.w" :height="size.h" />
     </div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue';
 import logo from '../assets/eWaveLogo.webp';
+import CordLights from './CordLights.vue';
 import CordShape, { type CordPlug } from './CordShape.vue';
 import { useCords, type CordSpec } from '../composables/useCords';
 import { allBacks, partBack, type Act, type Back, type Cable, type PartId, type PatchState } from '../lib/cables';
@@ -87,10 +89,10 @@ const jacks = computed(() => new Map(back.value.plates.flatMap((p) => [...p.rows
 const cable = (id: string): Cable | undefined => back.value.cables.find((c) => c.id === id);
 
 // THE CORDS START
-const box = ref<HTMLElement | null>(null), svg = ref<SVGSVGElement | null>(null);
+const box = ref<HTMLElement | null>(null), lights = ref<InstanceType<typeof CordLights> | null>(null);
 const size = ref({ w: 0, h: 0 });
 const corded = ref(false); // they swing in once the plates have turned
-const { cords, paths, backs, plugs, set, run, push } = useCords(svg);
+const { cords, paths, backs, plugs, set, run, push } = useCords(lights);
 type Point = { x: number; y: number };
 type Socket = Point & { s: number }; // `s`: a plug's size there
 type End = 'a' | 'b';

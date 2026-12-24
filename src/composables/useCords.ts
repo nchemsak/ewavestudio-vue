@@ -12,12 +12,13 @@ type Cord = CordSpec & { sway: ReturnType<typeof createSway>; from?: { a: End; b
 
 /** How long a light takes along a cord, and a plug from one socket to another (ms) */
 const RUN_MS = 420, MOVE_MS = 380;
-/** The lights each cord has (CordShape's): a note may start before the last one's has arrived */
+/** The lights each cord has (CordLights.vue): a note may start before the last one's has arrived */
 export const LIGHTS = 3;
 const ease = (t: number) => 1 - (1 - t) ** 3;
 const apart = (p: End, q: End) => Math.hypot(p.x - q.x, p.y - q.y);
 
-export function useCords(root: Ref<SVGSVGElement | null>) {
+/** `lights`: the layer the lights are in, over the cords */
+export function useCords(lights: Ref<{ svg: SVGSVGElement | null } | null>) {
     const cords = shallowRef<Cord[]>([]);
     // What CordShape draws: each cord's path, the same from its other end, and its plugs
     const paths = shallowRef<string[]>([]);
@@ -25,7 +26,7 @@ export function useCords(root: Ref<SVGSVGElement | null>) {
     const plugs = shallowRef<CordPlug[][]>([]);
     const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const runs = new Map<string, number[]>();
-    let raf = 0, last = 0;
+    let raf = 0, last = 0, moved = false;
 
     /** Where a cord's ends are now: on its way, a plug crosses in an arc */
     function ends(c: Cord, now: number): { a: End; b: End } {
@@ -55,17 +56,18 @@ export function useCords(root: Ref<SVGSVGElement | null>) {
     function drawLights(now: number): boolean {
         let busy = false;
         cords.value.forEach((c, i) => {
-            const list = (runs.get(c.id) ?? []).filter((t) => now - t < RUN_MS);
+            const was = runs.get(c.id)?.length, list = (runs.get(c.id) ?? []).filter((t) => now - t < RUN_MS);
             runs.set(c.id, list);
             if (list.length) busy = true;
-            root.value?.querySelectorAll<SVGPathElement>(`[data-light="${c.id}"]`).forEach((el, k) => {
+            if (!list.length && !was) return;
+            lights.value?.svg?.querySelectorAll<SVGGElement>(`[data-light="${c.id}"]`).forEach((el, k) => {
                 const from = list[list.length - 1 - k];
                 if (from === undefined || now < from) { el.style.display = 'none'; return; }
                 const dash = lightDash((now - from) / RUN_MS);
                 el.style.display = 'inline'; // (the stylesheet hides one at rest: clearing this would show none)
-                el.setAttribute('d', paths.value[i]);
                 el.style.strokeDasharray = dash.array;
                 el.style.strokeDashoffset = dash.offset;
+                for (const p of el.children) p.setAttribute('d', paths.value[i]);
             });
         });
         return busy;
@@ -74,14 +76,16 @@ export function useCords(root: Ref<SVGSVGElement | null>) {
     function tick(now: number) {
         const dt = last ? (now - last) / 1000 : 0.016;
         last = now;
-        let busy = false;
+        let moving = false;
         for (const c of cords.value) {
-            if (c.sway.step(dt)) busy = true;
-            if (c.from) { if (now - c.from.at < MOVE_MS) busy = true; else c.from = undefined; }
+            if (c.sway.step(dt)) moving = true;
+            if (c.from) { if (now - c.from.at < MOVE_MS) moving = true; else c.from = undefined; }
         }
-        draw(now);
-        if (drawLights(now)) busy = true;
-        raf = busy ? requestAnimationFrame(tick) : 0;
+        // (once more as they come to rest; while only lights run, the cords aren't drawn again)
+        if (moving || moved) draw(now);
+        moved = moving;
+        const busy = drawLights(now);
+        raf = busy || moving ? requestAnimationFrame(tick) : 0;
         if (!raf) last = 0;
     }
     const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
