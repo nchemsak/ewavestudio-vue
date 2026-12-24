@@ -69,9 +69,17 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
   listened for 0.9 s to a pattern whose first note came later, the other found that Undo missed a
   project's first 0.4 s. Before a push, run what's new or changed with nothing beside it
   (`npx playwright test -g "…" --repeat-each=8`).
+  **GitHub's browser isn't quite a cloud session's** (item 85). The Checks run Chromium 153, as
+  Playwright downloads it, its letters smoothed in colour; a cloud session's opens a newer one (158
+  in December 2026), its letters smoothed in grey. A test that compared two pictures to the dot
+  passed here every time and failed there: hiding the pads under a list changed how the list's own
+  letters were smoothed. So leave letters out of such a picture, and run its test as
+  GitHub does: a copy of `playwright.config.ts` whose `launchOptions` have `executablePath:
+  '/opt/pw-browsers/headless_shell_as_downloaded/chrome-headless-shell'`, with `FONTCONFIG_FILE`
+  naming a `fonts.conf` that leaves out `/etc/fonts/conf.d/12-unhinted-grayscale.conf`.
   The counter's script is stubbed out (a stand-in records what's counted). Before the first local run: `npx playwright install chromium`.
   `@playwright/test` stays at 1.63 for now (PR 125 updated the rest within their majors): 1.65
-  wants Chromium 159, and Claude's cloud sessions have only 1.63's browser (Chromium 153) and
+  wants Chromium 159, and Claude's cloud sessions have only the browser 1.63 looks for and
   can't download another, so they couldn't run the browser tests. The Checks install whatever
   the lockfile's version wants. Move it with the major upgrades (the plan's item 26).
 - **Measuring how hard the page works** (item 54; not one of the Checks):

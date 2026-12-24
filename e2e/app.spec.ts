@@ -2133,12 +2133,30 @@ test('MIDI notes wake the audio engine, even before Play has been pressed', asyn
 	await expect.poll(audioState).toBe('running');
 	await page.locator('#midi-input-select').selectOption('test-keyboard');
 
-	// A key pressed while audio is suspended wakes it and plays
-	await page.evaluate(() => (window as any).__ctx.suspend());
-	const before = await notesPlayed(page);
-	await page.evaluate(() => (window as any).__midiInput.onmidimessage({ data: new Uint8Array([0x90, 60, 100]) }));
-	await expect.poll(audioState).toBe('running');
-	await expect.poll(() => notesPlayed(page)).toBeGreaterThan(before);
+	// A key pressed while audio is suspended wakes it and plays, unless waking took over 250 ms
+	// (useMidiInput.ts): then the note is dropped, not played late. A few ms is usual, but a run on
+	// GitHub lost its note once, so each wake is timed, and the key pressed again until one is in time
+	await page.evaluate(() => {
+		const w = window as any;
+		const resume = w.__ctx.resume.bind(w.__ctx);
+		w.__ctx.resume = async () => {
+			const from = performance.now();
+			await resume();
+			w.__wakeMs = performance.now() - from;
+		};
+	});
+	const wakeMs = () => page.evaluate(() => (window as any).__wakeMs as number | null);
+	let wake = Infinity;
+	for (let tries = 0; wake > 200 && tries < 20; tries++) {
+		await page.evaluate(() => { (window as any).__wakeMs = null; return (window as any).__ctx.suspend(); });
+		const before = await notesPlayed(page);
+		await page.evaluate(() => (window as any).__midiInput.onmidimessage({ data: new Uint8Array([0x90, 60, 100]) }));
+		await expect.poll(wakeMs).not.toBeNull();
+		await expect.poll(audioState).toBe('running');
+		wake = (await wakeMs())!;
+		if (wake <= 200) expect(await notesPlayed(page), `the key's note, after a wake of ${wake} ms`).toBeGreaterThan(before);
+	}
+	expect(wake, 'the audio woke within 200 ms, in 20 tries').toBeLessThanOrEqual(200);
 });
 
 test('after a minute of silence the audio rests, never while playing, and Play wakes it (item 54)', async ({ page }) => {
@@ -17643,7 +17661,9 @@ test('item 85: in a low window Roll a song\'s list covers the pads under it, the
 	}).length, box);
 	expect(under, 'pads under the list').toBeGreaterThan(0);
 	// The same picture with the pads there as without them (their numbers were drawn over it). Less
-	// its edge, whose corners are round
+	// its edge, whose corners are round, and its own letters: hiding what's under them changes how
+	// the browser smooths them (in colour or not), on GitHub's computer though not in a cloud session
+	await page.addStyleTag({ content: '.sp-item { color: transparent !important; }' });
 	const clip = { x: box.x + 12, y: box.y + 12, width: box.width - 24, height: Math.min(box.height, 660 - box.y) - 24 };
 	const over = await page.screenshot({ clip });
 	await page.addStyleTag({ content: '.pad-row, .pad-row * { visibility: hidden !important; }' });

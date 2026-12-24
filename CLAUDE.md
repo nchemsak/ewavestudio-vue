@@ -129,8 +129,8 @@ passes only if all five did. A run takes about 8 minutes. In detail: docs/checks
     each (`--shard`, `fullyParallel`, `workers: 1`). So **a test must never rely on one before
     it**.
   - Before the first local run: `npx playwright install chromium`.
-- **`@playwright/test` stays at 1.63.** Claude's cloud sessions have only its browser (Chromium
-  153) and can't download another. It moves with the major upgrades (item 26).
+- **`@playwright/test` stays at 1.63.** Claude's cloud sessions have only the browser it looks
+  for and can't download another. It moves with the major upgrades (item 26).
 - **WebKit** (Safari, and every browser on an iPhone or iPad) isn't in the Checks: a stray quote
   in a template blanked the app on iOS while every Chromium test passed (PR 186). A cloud session
   can install WebKitGTK: `node scripts/webkit-check.mjs` opens a build in it (docs/checks.md,
