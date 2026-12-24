@@ -3280,6 +3280,29 @@ test('every control can be clicked, none drawn over by another, at every width, 
 		}
 		await showKey(page, 'Synth').click();
 	}
+	// From 1200 px one part's in sight at a time, and each has a back (item 83): every part, its own
+	// back, and all four at once with everything pulled out, whose plugs hang about the most
+	for (const width of [1600, 1200]) {
+		await page.setViewportSize({ width, height: 900 });
+		for (const part of ['Song', 'Compose', 'Sound', 'Pedals'] as const) {
+			await openPart(page, part);
+			expect(await covered(), `${width} px, ${part}`).toEqual([]);
+			await partBox(page, part).click();
+			await backShown(page, 'part');
+			for (const machine of part === 'Sound' ? ['Synth', 'Bass', 'Drums', 'Drift'] : ['Synth']) {
+				await showKey(page, machine).click();
+				expect(await covered(), `${width} px, ${part}'s back, ${machine}`).toEqual([]);
+			}
+			await showKey(page, 'Synth').click();
+			await partBox(page, part).click();
+		}
+		await page.getByRole('button', { name: 'All cables', exact: true }).click();
+		const back = await backShown(page, 'all');
+		for (const name of ['Synth', 'Bass', 'Drums', 'Drift']) await back.getByRole('button', { name: `${name} is plugged in`, exact: true }).click();
+		expect(await covered(), `${width} px, all four backs`).toEqual([]);
+		for (const name of ['Synth', 'Bass', 'Drums', 'Drift']) await back.getByRole('button', { name: `${name} is plugged in`, exact: true }).click();
+		await page.getByRole('button', { name: 'All cables', exact: true }).click();
+	}
 
 	// The Noise switch turns noise on and off with a real click (its card shows the static)
 	await page.setViewportSize({ width: 1600, height: 900 });
@@ -16130,3 +16153,446 @@ test('item 82: Roll a song puts an ambient sound under some songs of a style tha
 	expect(has.length === made || has.every((e: string) => e === 'intro' || e === 'breakdown')).toBe(true);
 });
 // Ambient sounds (item 82, part 2) END
+
+// THE FULL VIEW IN PIECES (item 83; docs/cables.md) START
+// From 1200 px: four boxes under the pads, one part open, and on the backs the cables, each one of
+// the front's own switches. "laid out like hardware" has where things sit
+
+/** The open part's own back, or all four, once it has turned and its cables hang */
+async function backShown(page: Page, view: 'part' | 'all') {
+	await expect(page.locator('.ds-grid')).toHaveAttribute('data-cables', view);
+	const back = page.locator(`.cb-${view}`);
+	await expect(back.locator('.cb-cords')).toHaveClass(/\bup\b/);
+	return back;
+}
+const partBox = (page: Page, part: Part) => page.getByRole('tablist', { name: 'Parts' }).getByRole('tab', { name: part });
+const projectData = async (page: Page) => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+/** The hole of a socket, or of a plug, by its id in src/lib/cables.ts */
+const hole = async (back: Locator, id: string) => {
+	const b = (await back.locator(`[data-jack="${id}"]`).boundingBox())!;
+	return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+};
+/** A plug taken from one place to another by hand */
+async function dragPlug(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
+	await page.mouse.move(from.x, from.y);
+	await page.mouse.down();
+	await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2 + 30, { steps: 4 });
+	await page.mouse.move(to.x, to.y, { steps: 4 });
+	await page.mouse.up();
+}
+
+test('item 83: a part\'s box, clicked again, turns it round to its back; another box shows that part\'s; All cables turns all four, a magnifier opens one\'s own back; counted, nothing of it saved', async ({ page }) => {
+	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
+	const plate = (part: Part, view: 'part' | 'all' = 'part') => page.locator(`.cb-${view}`).getByRole('group', { name: `The back of ${part}`, exact: true });
+	await page.waitForTimeout(SETTLED);
+	const before = await projectData(page);
+	// Sound's open at first, on its front
+	await expect(partBox(page, 'Sound')).toHaveAttribute('aria-selected', 'true');
+	await expect(page.locator('.ds-sound')).toBeVisible();
+	await expect(page.locator('.cb-plate:visible')).toHaveCount(0);
+
+	// The key on the open box, or the box itself: round to the back, the front put away
+	await page.getByRole('button', { name: 'See the back of Sound', exact: true }).click();
+	await backShown(page, 'part');
+	await expect(plate('Sound')).toBeVisible();
+	await expect(page.locator('.ds-sound')).toHaveAttribute('inert', '');
+	// Another box: that part's back, turned already
+	await partBox(page, 'Pedals').click();
+	await expect(plate('Pedals')).toBeVisible();
+	await expect(plate('Sound')).toHaveCount(0);
+	// The box once more: its front
+	await partBox(page, 'Pedals').click();
+	await expect(page.locator('.ds-grid')).toHaveAttribute('data-cables', 'off');
+	await expect(plate('Pedals')).toBeHidden();
+	await expect(page.locator('#effects-panel')).toBeVisible();
+	await expect(page.locator('.ds-sound')).not.toHaveAttribute('inert', '');
+	await expect(page.getByRole('button', { name: 'See the back of Pedals', exact: true })).toBeVisible();
+
+	// All four at once, in the boxes' places: the pads and Play stay where they are
+	const all = page.getByRole('button', { name: 'All cables', exact: true });
+	const pad = await pads(page).first().boundingBox();
+	await expect(all).toHaveAttribute('aria-pressed', 'false');
+	await all.click();
+	await backShown(page, 'all');
+	await expect(all).toHaveAttribute('aria-pressed', 'true');
+	const four = await Promise.all((['Song', 'Compose', 'Sound', 'Pedals'] as const).map(async (p) => (await plate(p, 'all').boundingBox())!));
+	for (let i = 1; i < 4; i++) expect(four[i].x).toBeGreaterThan(four[i - 1].x + four[i - 1].width);
+	expect(new Set(four.map((b) => [b.y, b.width, b.height].map(Math.round).join())).size, 'four alike, side by side').toBe(1);
+	expect((await pads(page).first().boundingBox())!.x).toBe(pad!.x);
+	await expect(page.locator('.parts-boxes')).toHaveAttribute('inert', '');
+	// Again: back to the fronts
+	await all.click();
+	await expect(page.locator('.ds-grid')).toHaveAttribute('data-cables', 'off');
+	await expect(page.locator('.cb-plate:visible')).toHaveCount(0);
+
+	// A plate's magnifier: that part open, on its own back, the keyboard on the key that turns it
+	await all.click();
+	await backShown(page, 'all');
+	await page.getByRole('button', { name: 'Song\'s own back', exact: true }).click();
+	await backShown(page, 'part');
+	await expect(plate('Song')).toBeVisible();
+	await expect(partBox(page, 'Song')).toHaveAttribute('aria-selected', 'true');
+	const front = page.getByRole('button', { name: 'See the front of Song', exact: true });
+	await expect(front).toBeFocused();
+	// From a part's own back All cables comes back to it
+	await all.click();
+	await backShown(page, 'all');
+	await all.click();
+	await backShown(page, 'part');
+	await front.click();
+	await expect(page.locator('.ds-rail')).toBeVisible();
+	await expect(page.locator('.cb-plate:visible')).toHaveCount(0);
+
+	expect(await counted()).toEqual(expect.arrayContaining(['cables/part', 'cables/all', 'part/song', 'part/pedals']));
+	expect(await counted()).not.toContain('cables/patch');
+	// Looking changes nothing
+	await page.waitForTimeout(SETTLED);
+	expect(await projectData(page)).toEqual(before);
+	await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
+});
+
+test('item 83: a cable is the front\'s own switch: a socket clicked, a plug moved by hand; dropped anywhere else it hangs loose and it\'s off, clicked it\'s in again; an undo step each', async ({ page }) => {
+	const lfo = async () => { const { enabled, target } = (await projectData(page)).synth.lfo; return { enabled, target }; };
+	await importChanged(page, 'Cables', (d) => { Object.assign(d.synth.lfo, { enabled: true, target: 'filter' }); d.synth.noise.enabled = false; });
+	await page.waitForTimeout(SETTLED);
+	await partBox(page, 'Sound').click();
+	const back = await backShown(page, 'part');
+	const socket = (says: string) => back.getByRole('button', { name: says, exact: true });
+	await expect(socket('The LFO moves Filter')).toHaveCount(0); // (Filter's own word for it)
+	await expect(socket('The LFO moves the filter\'s cutoff')).toHaveAttribute('aria-pressed', 'true');
+	await expect(socket('The LFO moves Pitch')).toHaveAttribute('aria-pressed', 'false');
+
+	// A click: the cable goes there
+	await socket('The LFO moves Pitch').click();
+	await expect(socket('The LFO moves Pitch')).toHaveAttribute('aria-pressed', 'true');
+	await expect(socket('The LFO moves the filter\'s cutoff')).toHaveAttribute('aria-pressed', 'false');
+	await page.waitForTimeout(SETTLED);
+	expect(await lfo()).toEqual({ enabled: true, target: 'pitch' });
+
+	// By hand, to another socket it fits
+	await dragPlug(page, await hole(back, 'lfo-pitch'), await hole(back, 'lfo-amp'));
+	await expect(socket('The LFO moves Level')).toHaveAttribute('aria-pressed', 'true');
+	await page.waitForTimeout(SETTLED);
+	expect(await lfo()).toEqual({ enabled: true, target: 'amp' });
+
+	// Dropped on the metal: it hangs, and the LFO is off
+	const from = await hole(back, 'lfo-amp');
+	await dragPlug(page, from, { x: from.x - 60, y: from.y + 150 });
+	await expect(socket('The LFO is on')).toHaveAttribute('aria-pressed', 'false');
+	await expect(socket('The LFO moves Level')).toHaveAttribute('aria-pressed', 'false');
+	await page.waitForTimeout(SETTLED);
+	expect(await lfo()).toEqual({ enabled: false, target: 'amp' });
+	// Noise's, clicked in; put back in its own socket nothing changes, in one it doesn't fit it's out
+	await socket('Noise is on').click();
+	await expect(socket('Noise is on')).toHaveAttribute('aria-pressed', 'true');
+	await page.waitForTimeout(SETTLED);
+	const noise = await hole(back, 'end-noise');
+	await dragPlug(page, noise, { x: noise.x + 12, y: noise.y + 10 });
+	await page.waitForTimeout(500);
+	await expect(socket('Noise is on')).toHaveAttribute('aria-pressed', 'true');
+	await dragPlug(page, noise, await hole(back, 'env-out'));
+	await expect(socket('Noise is on')).toHaveAttribute('aria-pressed', 'false');
+	await page.waitForTimeout(SETTLED);
+
+	// The LFO's loose plug clicked where it hangs: in again
+	const loose = back.locator('.cb-loose');
+	const count = await loose.count(); // (FM's, Unison's and the LFO's)
+	const at = await hole(back, 'lfo');
+	const boxes = await Promise.all((await loose.all()).map(async (l) => (await l.boundingBox())!));
+	const its = boxes.map((b, i) => ({ i, far: Math.abs(b.x + b.width / 2 - at.x) })).sort((p, q) => p.far - q.far)[0].i;
+	await loose.nth(its).click();
+	await expect(socket('The LFO moves Level')).toHaveAttribute('aria-pressed', 'true');
+	await expect(loose).toHaveCount(count - 1);
+	await page.waitForTimeout(SETTLED);
+	expect(await lfo()).toEqual({ enabled: true, target: 'amp' });
+
+	// The front says the same, and each was an undo step
+	await page.getByRole('button', { name: 'See the front of Sound', exact: true }).click();
+	await expect(page.locator('.ds-sound').getByRole('button', { name: 'LFO on' })).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('button', { name: 'Toggle noise' })).toHaveAttribute('aria-pressed', 'false');
+	const undo = page.getByRole('button', { name: 'Undo', exact: true });
+	// The loose plug, Noise out and in, the LFO out, to Level, to Pitch
+	for (let i = 0; i < 6; i++) await undo.click();
+	await expect(undo).toBeDisabled();
+	expect(await lfo()).toEqual({ enabled: true, target: 'filter' });
+	expect(await page.evaluate(() => (window as any).__counted)).toContain('cables/patch');
+});
+
+test('item 83: all cables: an instrument pulled out is silent and hangs, put past the pedals it goes straight into the mix; the space bar plays; a light runs along what plays, and only that', async ({ page }) => {
+	await importChanged(page, 'Heard', (d) => {
+		d.instruments.find((i: any) => i.name === 'synth-voice').steps = Array.from({ length: 16 }, (_, i) => i % 2 === 0);
+	});
+	const swing = (ms = 500) => page.evaluate((t) => (window as any).__swingOver(t) as Promise<number>, ms);
+	await page.getByRole('button', { name: 'All cables', exact: true }).click();
+	const back = await backShown(page, 'all');
+	const socket = (says: string) => back.getByRole('button', { name: says, exact: true });
+	await expect(socket('Synth is plugged in')).toHaveAttribute('aria-pressed', 'true');
+	await expect(socket('Synth goes through the pedals')).toHaveAttribute('aria-pressed', 'true');
+
+	// Play from the keyboard, with the backs showing; a light on the Synth's cable, none on Bass's
+	await page.keyboard.press('Space');
+	await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
+	const lit = (id: string) => back.locator(`[data-light="${id}"]`).evaluateAll((els) => els.some((e) => getComputedStyle(e).display !== 'none'));
+	await expect.poll(() => lit('i-rhythm'), { intervals: [40] }).toBe(true);
+	expect(await lit('i-bass')).toBe(false);
+	await expect.poll(() => lit('out'), { intervals: [40] }).toBe(true);
+	expect(await swing()).toBeGreaterThan(0.02);
+
+	// Pulled out by hand: silent, its plug hanging
+	const at = await hole(back, 'out-rhythm');
+	await dragPlug(page, at, { x: at.x + 30, y: at.y + 190 });
+	await expect(socket('Synth is plugged in')).toHaveAttribute('aria-pressed', 'false');
+	await expect(page.locator('.ds-instruments').getByRole('switch', { name: 'Synth on' })).toHaveAttribute('aria-checked', 'false');
+	await expect(back.locator('.cb-loose')).toHaveCount(1);
+	await page.waitForTimeout(1500); // (the reverb's tail)
+	expect(await swing()).toBeLessThan(0.01);
+	expect(await lit('i-rhythm')).toBe(false);
+
+	// Into the mix's own socket: heard again, past the pedals
+	await socket('Synth goes past the pedals').click();
+	await expect(socket('Synth is plugged in')).toHaveAttribute('aria-pressed', 'true');
+	await expect(socket('Synth goes past the pedals')).toHaveAttribute('aria-pressed', 'true');
+	await expect(socket('Synth goes through the pedals')).toHaveAttribute('aria-pressed', 'false');
+	await expect(back.locator('.cb-loose')).toHaveCount(0);
+	expect(await swing()).toBeGreaterThan(0.02);
+	await page.keyboard.press('Space');
+	await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+	await page.waitForTimeout(SETTLED);
+	expect((await projectData(page)).mixer.fx.rhythm).toBe(false);
+	// By hand back into the pedals
+	await page.waitForTimeout(500);
+	await dragPlug(page, await hole(back, 'mix-rhythm'), await hole(back, 'in-rhythm'));
+	await expect(socket('Synth goes through the pedals')).toHaveAttribute('aria-pressed', 'true');
+	await page.waitForTimeout(SETTLED);
+	expect((await projectData(page)).mixer.fx.rhythm).toBe(true);
+});
+
+test('item 83: each part\'s own back is that part\'s switches: Song\'s ambience and Chain (greyed until a cell is filled), Compose\'s key, tune and who it writes for, the pedals in the sound\'s order', async ({ page }) => {
+	const socket = (says: string) => page.locator('.cb-part').getByRole('button', { name: says, exact: true });
+	const pressed = (says: string, on: boolean) => expect(socket(says), says).toHaveAttribute('aria-pressed', String(on));
+	await importChanged(page, 'Backs', (d) => { d.fx.reverb.enabled = true; d.fx.delay.enabled = d.fx.tape.enabled = false; });
+
+	// Song: an ambient sound for the pattern showing; Chain does nothing without a filled cell, and says so
+	await openPart(page, 'Song');
+	await partBox(page, 'Song').click();
+	let back = await backShown(page, 'part');
+	await expect(socket('Chain is on')).toHaveCount(0);
+	await expect(back.locator('.cb-jack.idle')).toHaveAttribute('title', 'Chain (fill a cell first)');
+	await pressed('Crickets is on in A', false);
+	await socket('Crickets is on in A').click();
+	await pressed('Crickets is on in A', true);
+	await socket('Chop is on').click();
+	await pressed('Chop is on', true);
+	await partBox(page, 'Song').click();
+	await expect(page.locator('.ds-rail').getByRole('switch', { name: 'Chop', exact: true })).toHaveAttribute('aria-checked', 'true');
+	await expect(page.locator('.ds-rail').getByRole('button', { name: /^Crickets/ })).toHaveAttribute('aria-pressed', 'true');
+	await chainCell(page, 1).click();
+	await partBox(page, 'Song').click();
+	await backShown(page, 'part');
+	const chainWas = await socket('Chain is on').getAttribute('aria-pressed');
+	await socket('Chain is on').click();
+	await pressed('Chain is on', chainWas !== 'true');
+
+	// Compose: the key by a click; its plug, dropped on the metal, goes back in, as it's always in one
+	await partBox(page, 'Compose').click();
+	back = await backShown(page, 'part');
+	await socket('The key is C').click();
+	await pressed('The key is C', true);
+	await expect(partBox(page, 'Compose')).toContainText('C');
+	await page.waitForTimeout(500);
+	const key = await hole(back, 'key-C');
+	await dragPlug(page, key, { x: key.x + 40, y: key.y + 160 });
+	await pressed('The key is C', true);
+	await dragPlug(page, key, await hole(back, 'key-E'));
+	await pressed('The key is E', true);
+	await socket('It writes an arpeggio').click();
+	await pressed('It writes an arpeggio', true);
+	await pressed('It writes a melody', false);
+	// It doesn't write for Drums, so its plug hangs loose; put in Bass, Bass comes on the pads
+	await showKey(page, 'Drums').click();
+	await pressed('It writes for Synth', false);
+	await expect(back.locator('.cb-loose')).toHaveCount(1);
+	await socket('It writes for Bass').click();
+	await expect(page.locator('.step-card .ds-head b')).toHaveText('Bass');
+	await expect(back.locator('.cb-loose')).toHaveCount(0);
+
+	// The pedals: the one plug taken out of the reverb and put in the lo-fi, so one's off, the other on
+	await partBox(page, 'Pedals').click();
+	back = await backShown(page, 'part');
+	await pressed('Reverb is on', true);
+	await page.waitForTimeout(500);
+	await dragPlug(page, await hole(back, 'reverb'), await hole(back, 'tape'));
+	await pressed('Reverb is on', false);
+	await pressed('Lo-fi is on', true);
+	await socket('Delay is on').click();
+	await pressed('Delay is on', true);
+	await partBox(page, 'Pedals').click();
+	await page.waitForTimeout(SETTLED);
+	const { fx } = await projectData(page);
+	expect([fx.delay.enabled, fx.reverb.enabled, fx.tape.enabled]).toEqual([true, false, true]);
+});
+
+test('item 83: the Sound back is the inside of the instrument on the pads: each has its own, and its switches are the front\'s', async ({ page }) => {
+	const socket = (says: string) => page.locator('.cb-part').getByRole('button', { name: says, exact: true });
+	const titles = () => page.locator('.cb-part .cb-title').allTextContents();
+	await partBox(page, 'Sound').click();
+	await backShown(page, 'part');
+	expect(await titles()).toEqual(['LFO', 'FM', 'Unison', 'Waves', 'Filter', 'Envelope', 'Noise', 'Synth']);
+	// Bass
+	await showKey(page, 'Bass').click();
+	await expect.poll(titles).toEqual(['Waves', 'Sub', 'Filter', 'Envelope', 'Bass']);
+	await socket('Bass plays a square wave').click();
+	await expect(socket('Bass plays a square wave')).toHaveAttribute('aria-pressed', 'true');
+	await expect(socket('Bass plays a saw wave')).toHaveAttribute('aria-pressed', 'false');
+	// Drums: a slot pulled out is muted, and Snap
+	await showKey(page, 'Drums').click();
+	await expect.poll(async () => (await titles()).length).toBe(5);
+	const [first] = await titles();
+	await socket(`${first} is plugged in`).click();
+	await expect(socket(`${first} is plugged in`)).toHaveAttribute('aria-pressed', 'false');
+	await socket(`Snap is on for ${first}`).click();
+	await expect(socket(`Snap is on for ${first}`)).toHaveAttribute('aria-pressed', 'true');
+	// Drift
+	await showKey(page, 'Drift').click();
+	await expect.poll(titles).toEqual(['Swarm', 'Filter', 'Pulse', 'Drift']);
+	await socket('Drift pulses in 1/16').click();
+	await expect(socket('Drift pulses in 1/16')).toHaveAttribute('aria-pressed', 'true');
+	await expect(socket('Pulse is on')).toHaveAttribute('aria-pressed', 'true');
+	await page.waitForTimeout(SETTLED);
+	const d = await projectData(page);
+	expect([d.bass.sound.wave, d.drums.slots[0].muted, d.drums.slots[0].snap, d.drift.sound.pulseMode]).toEqual(['square', true, true, '1/16']);
+});
+
+test('item 83: a window under 1200 px, the Simple view and phone mode have the pieces but no boxes and no cables; a back showing as it narrows turns to its front', async ({ page }) => {
+	await page.getByRole('button', { name: 'All cables', exact: true }).click();
+	await backShown(page, 'all');
+	for (const width of [1199, 820, 390]) {
+		await page.setViewportSize({ width, height: 900 });
+		await expect(page.locator('.parts'), `${width} px`).toHaveCount(0);
+		await expect(page.locator('.cb-plate:visible'), `${width} px`).toHaveCount(0);
+		await expect(page.locator('.ds-tabs'), `${width} px`).toBeVisible();
+		await expect(page.locator('.ds-sound'), `${width} px`).toBeVisible();
+		await expect(page.locator('.ds-sound'), `${width} px`).not.toHaveAttribute('inert', '');
+		// Separate pieces: some of the page between them
+		const gaps = await page.evaluate(() => {
+			const r = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+			const [transport, steps, rail, tabs] = ['.ds-transport', '.ds-steps', '.ds-rail', '.ds-tabs'].map(r);
+			const under = [steps, rail].filter((b) => b.top >= transport.bottom - 1).map((b) => b.top - transport.bottom);
+			return [Math.min(...under), tabs.top - Math.max(steps.bottom, rail.bottom)];
+		});
+		for (const g of gaps) expect(g, `${width} px: ${gaps}`).toBeGreaterThanOrEqual(16);
+	}
+	await page.setViewportSize({ width: 1600, height: 1200 });
+	await expect(page.locator('.parts')).toBeVisible();
+	await expect(page.locator('.ds-grid')).toHaveAttribute('data-cables', 'off');
+	await expect(page.getByRole('button', { name: 'All cables', exact: true })).toHaveAttribute('aria-pressed', 'false');
+	// The Simple view, from a back, and back to the Full view's fronts
+	await partBox(page, 'Sound').click();
+	await backShown(page, 'part');
+	await page.getByRole('button', { name: 'Simple view', exact: true }).click();
+	await expect(page.locator('.ds-grid')).toBeHidden();
+	await expect(page.locator('.cb-plate:visible')).toHaveCount(0);
+	await expect(page.locator('.parts')).toHaveCount(0);
+});
+
+test('item 83: a back opens in sight in a low window, the page moving just enough; with reduced motion the backs change at once, and no light runs', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 720 });
+	const inSight = async (sel: string) => {
+		const b = (await page.locator(sel).boundingBox())!;
+		return { top: b.y, bottom: b.y + b.height };
+	};
+	await page.evaluate(() => window.scrollTo(0, 0));
+	await page.getByRole('button', { name: 'All cables', exact: true }).click();
+	await backShown(page, 'all');
+	await expect.poll(async () => (await inSight('.cb-all')).bottom).toBeLessThanOrEqual(720);
+	expect((await inSight('.parts-all')).top, 'its key still in sight').toBeGreaterThanOrEqual(0);
+	await page.getByRole('button', { name: 'Pedals\'s own back', exact: true }).click();
+	await backShown(page, 'part');
+	await expect.poll(async () => (await inSight('.cb-part')).bottom).toBeLessThanOrEqual(720);
+	expect((await inSight('.parts-boxes')).top).toBeGreaterThanOrEqual(0);
+
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.reload();
+	await pads(page).nth(0).waitFor();
+	await page.getByRole('button', { name: 'All cables', exact: true }).click();
+	const back = await backShown(page, 'all');
+	expect(await page.evaluate(() => document.getAnimations().filter((a) => (a as CSSTransition).transitionProperty === 'transform').length)).toBe(0);
+	await page.keyboard.press('Space');
+	const seen = await page.evaluate(() => new Promise<boolean>((done) => {
+		let any = false;
+		const id = setInterval(() => { any ||= [...document.querySelectorAll('.cb-all [data-light]')].some((e) => getComputedStyle(e).display !== 'none'); }, 30);
+		setTimeout(() => { clearInterval(id); done(any); }, 1500);
+	}));
+	expect(seen).toBe(false);
+	await expect(back.locator('.cb-cords .cord').first()).toBeAttached();
+});
+
+test('item 83: the boxes and the sockets from the keyboard: the arrows open the next part, Enter turns it round, Tab goes from socket to socket, each saying what it does', async ({ page }) => {
+	await partBox(page, 'Sound').focus();
+	await page.keyboard.press('ArrowRight');
+	await expect(partBox(page, 'Pedals')).toBeFocused();
+	await expect(page.locator('#effects-panel')).toBeVisible();
+	await page.keyboard.press('ArrowRight');
+	await expect(partBox(page, 'Song')).toBeFocused();
+	await page.keyboard.press('End');
+	await expect(partBox(page, 'Pedals')).toBeFocused();
+	await page.keyboard.press('Enter');
+	const back = await backShown(page, 'part');
+	await expect(partBox(page, 'Pedals')).toBeFocused();
+	// Tab: the key that turns it, All cables, then the back's own sockets in order
+	await page.keyboard.press('Tab');
+	await expect(page.getByRole('button', { name: 'See the front of Pedals', exact: true })).toBeFocused();
+	await page.keyboard.press('Tab');
+	await expect(page.getByRole('button', { name: 'All cables', exact: true })).toBeFocused();
+	await page.keyboard.press('Tab');
+	const first = back.getByRole('button', { name: 'Synth is plugged in', exact: true });
+	await expect(first).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(first).toHaveAttribute('aria-pressed', 'false');
+	await expect(first).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(first).toHaveAttribute('aria-pressed', 'true');
+	// Every socket that does something is a named button, once: a cable's two ends are one switch
+	const names = await back.locator('button:not([tabindex="-1"])').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+	expect(names.every(Boolean)).toBe(true);
+	expect(new Set(names).size).toBe(names.length);
+});
+
+test('item 83: no name runs over its key and no control out of its card, in any part, on any instrument, from 1200 px up', async ({ page }) => {
+	const over = () => page.evaluate(() => {
+		const seen = (e: Element) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+		const out: string[] = [];
+		for (const key of document.querySelectorAll('.ds-grid button, .ds-grid [role=switch], .ds-grid [role=radio]')) {
+			if (!seen(key)) continue;
+			const box = key.getBoundingClientRect(), walk = document.createTreeWalker(key, NodeFilter.SHOW_TEXT);
+			while (walk.nextNode()) {
+				const words = walk.currentNode;
+				if (!words.textContent!.trim() || !seen(words.parentElement!) || words.parentElement!.closest('.visually-hidden')) continue;
+				const range = document.createRange();
+				range.selectNodeContents(words);
+				const r = range.getBoundingClientRect();
+				if (r.width && (r.right > box.right + 0.6 || r.left < box.left - 0.6)) out.push(`"${words.textContent!.trim()}" over its key by ${Math.max(r.right - box.right, box.left - r.left).toFixed(1)} px`);
+			}
+		}
+		for (const card of document.querySelectorAll('.ds-section .module, .bs-card, .df-card, .ds-slots, .ds-shelf, .machine-rail')) {
+			if (!seen(card)) continue;
+			const box = card.getBoundingClientRect();
+			for (const e of card.querySelectorAll('button, .knob-wrapper, .sp-title, .sp-hint')) {
+				const r = e.getBoundingClientRect();
+				if (seen(e) && r.width && (r.right > box.right + 0.6 || r.left < box.left - 0.6)) out.push(`"${e.textContent!.trim().slice(0, 20)}" out of its card`);
+			}
+		}
+		return out;
+	});
+	for (const width of [1600, 1280, 1200]) {
+		await page.setViewportSize({ width, height: 900 });
+		for (const name of ['Synth', 'Bass', 'Drums', 'Drift']) {
+			await showKey(page, name).click();
+			for (const part of name === 'Synth' ? (['Song', 'Compose', 'Sound', 'Pedals'] as const) : (['Compose', 'Sound'] as const)) {
+				await openPart(page, part);
+				expect(await over(), `${width} px, ${name}, ${part}`).toEqual([]);
+			}
+		}
+	}
+});
+// THE FULL VIEW IN PIECES END
