@@ -47,6 +47,14 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
 - **The page moves down by itself** when what a click opens ends under the window's edge (a laptop's
   window is about 720 px tall), just enough to show it, the boxes still in sight. In the mockups a
   click there seemed to do nothing.
+- **Play stays in reach.** In a window under about 1000 px tall that leaves the transport over the
+  window's top, so **a second, smaller Play** shows meanwhile at the left end of the gap over the boxes
+  (`playAway`, an IntersectionObserver on the transport's; `TransportKeys` with `play-only`), clear of
+  the cord to the first box, and goes as the first comes back. Until this item the rail's Play was in a
+  900 px window with Compose, so without it the new layout would have been a step back (its own test
+  found it). It's a mouse's and a finger's: hidden from the keyboard and from screen readers, which have
+  the first, and the space bar. Turned down: the transport's row kept at the window's top (photographed:
+  its 123 px cover the pads, a fifth of a laptop's window).
 - **The instruments' keys** (`InstrumentKeys.vue`) are what picks an instrument now that the rail may
   be closed: its picture and name (a click shows it on the pads: "Show Bass"), a light that mutes it
   ("Bass on") and its meter. The Step Sequencer's own mute light and picture are only shown under
@@ -61,8 +69,8 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   with the build before, at five sizes.
 - A box is no place for the first-Generate hint: it shows when Compose is opened.
 - Tests: "laid out like hardware…" (what's where, at 1600, 1280 and 1200 px, and the tabs), "steady:
-  switching instruments moves nothing", "every control can be clicked…" (every part and every back)
-  and the nine "item 83: …" tests at the end of `e2e/app.spec.ts`. A test opens the part it works on
+  switching instruments moves nothing", "every control can be clicked…" (every part and every back),
+  "Play and REC (item 32)…" (the second Play) and the nine "item 83: …" tests at the end of `e2e/app.spec.ts`. A test opens the part it works on
   with `openPart(page, 'Song')`, which picks the tab in a narrower window, and picks an instrument with
   `showKey(page, 'Bass')`.
 

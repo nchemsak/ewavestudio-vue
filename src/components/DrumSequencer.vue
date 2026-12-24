@@ -585,6 +585,8 @@
 			<PartBoxes v-if="wideFull" ref="boxesEl" class="ds-parts" :open="openPart" :cables="cables" :turned="turned" :chain="chain" :cell="chainPlaying"
 				:songBars="chainOn ? songBars : 0" :keyRoot="melodyUi.keyRoot" :keyName="keyName" :machine="machineNow" :sound="soundPresetName" :pedals="pedalsNow"
 				:level="levelNow" :active="viewSource.active" :clock="cableClock" @open="openThePart" @turn="turnThePart" @all="turnAllFour" />
+			<!-- Play again, at the gap's left end, while the page has moved down past the transport's -->
+			<TransportKeys v-if="playAway" class="ds-play" play-only wide-label :playing="isPlaying" :step="currentStep" :rec="take.state.value" rec-text="" @play="onPlayClick" />
 			<div id="song-place"></div>
 
 			<!-- Sound: three rows, each filled edge to edge (side by side from 1200 px) -->
@@ -4577,6 +4579,21 @@ watch([openPart, turned], async () => {
 	const by = Math.min(shown.bottom + 16 - innerHeight, top.top - 12);
 	if (by > 0) window.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 });
+// That can leave the transport over the window's top, and Play with it: a second Play shows in the
+// gap over the boxes meanwhile
+const playAway = ref(false);
+let playSeen: IntersectionObserver | undefined;
+function watchPlay() {
+	playSeen?.disconnect();
+	playAway.value = false;
+	const key = wideFull.value && gridEl.value?.querySelector('.ds-transport .tk-play');
+	if (!key) return;
+	playSeen = new IntersectionObserver((seen) => { playAway.value = seen[seen.length - 1].intersectionRatio < 0.6; }, { threshold: 0.6 });
+	playSeen.observe(key);
+}
+onMounted(watchPlay);
+watch(wideFull, watchPlay, { flush: 'post' });
+onBeforeUnmount(() => playSeen?.disconnect());
 
 // What the boxes show
 const machineNow = computed(() => ({ id: machine.value, name: machineName.value }));
@@ -5245,6 +5262,19 @@ useAudioRest(audioCtx, {
 
 	.ds-parts {
 		grid-area: parts;
+	}
+
+	/* In the gap's left end, clear of the cord to the first box (its key, All cables, is at the right) */
+	.ds-play {
+		grid-area: parts;
+		place-self: start;
+		margin-top: 25px;
+		z-index: 4;
+		animation: ds-play-in .2s ease-out;
+	}
+
+	@keyframes ds-play-in {
+		from { opacity: 0; }
 	}
 
 	.ds-rail,

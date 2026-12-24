@@ -264,7 +264,9 @@ lists the other files.
   row, at its right end, at every width** (REC 50 × 58 px, Play 128 × 58 with its word, ▶ PLAY /
   ■ STOP). From PR 149 until item 83 they were the rail's last row from 1200 px, Play a long key
   under the chain (`long`, MachineRail's `transport` slot, both gone): the rail is a part that can be
-  closed since, and Play has to be in sight always. Play's green LED (top
+  closed since, and Play has to be there whichever part is open. (Where the page has moved down past
+  it to show a part, in a window lower than the page, a second Play shows over the boxes: "The Full view
+  in pieces".) Play's green LED (top
   left) blinks on each beat's step (`currentStep % 4 === 0`, as the pads light: up to 100 ms
   early); REC's red LED blinks while armed (steady with `prefers-reduced-motion`) and stays lit
   while recording, and REC reads **REC**, **ARMED** or the take's time (`0:42`). While

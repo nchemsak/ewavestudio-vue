@@ -817,20 +817,39 @@ test('the views draw 30 times a second, and nothing while out of sight (item 54)
 });
 
 test('Play and REC (item 32): rubber keys at the transport\'s right end, over the pads (item 83; in the rail until then); Record a take', async ({ page }) => {
-	// Where they sit: in the transport at every width, one set of them; from 1200 px in sight
-	// whichever part is open
+	// Where they sit: in the transport at every width, one set of them
 	for (const [width, height] of [[1024, 900], [1600, 900]]) {
 		await page.setViewportSize({ width, height });
 		await expect(page.locator('.ds-transport .tk')).toHaveCount(1);
 		await expect(page.locator('.tk')).toHaveCount(1);
 		await expect(page.locator('.ds-transport .tk-word')).toHaveText('PLAY');
 	}
-	for (const part of ['Song', 'Compose', 'Pedals', 'Sound'] as const) {
-		await openPart(page, part);
-		await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeInViewport();
-	}
 	const [play, transport] = await page.evaluate(() => ['.tk-play', '.ds-transport'].map((q) => document.querySelector(q)!.getBoundingClientRect().right));
 	expect(transport - play, 'at the right end').toBeLessThan(40);
+	// From 1200 px Play is in sight whichever part is open: the transport's own or, where the page
+	// has moved down past it to show the part (a window lower than the page), a second one over the boxes
+	const main = page.locator('.ds-transport .tk-play'), again = page.locator('.ds-play .tk-play');
+	for (const part of ['Song', 'Compose', 'Pedals', 'Sound'] as const) {
+		await openPart(page, part);
+		const past = await main.evaluate((el) => el.getBoundingClientRect().top < -30);
+		expect(past, `${part} moves the page past Play`).toBe(part !== 'Song');
+		await expect(again).toHaveCount(past ? 1 : 0);
+		await expect(past ? again : main).toBeInViewport({ ratio: 0.6 });
+	}
+	// It plays and stops, as the first does; the keyboard and screen readers have only that one
+	await again.click();
+	await expect(main).toHaveAttribute('aria-pressed', 'true');
+	await expect(again).toHaveText('STOP');
+	await again.click();
+	await expect(main).toHaveAttribute('aria-pressed', 'false');
+	await expect(page.getByRole('button', { name: 'Play', exact: true })).toHaveCount(1);
+	await expect(again).toHaveAttribute('tabindex', '-1');
+	// Back up, it goes; a window tall enough never shows it
+	await page.evaluate(() => scrollTo(0, 0));
+	await expect(again).toHaveCount(0);
+	await page.setViewportSize({ width: 1600, height: 1200 });
+	await openPart(page, 'Compose');
+	await expect(again).toHaveCount(0);
 
 	const rec = page.getByRole('button', { name: 'Record a take', exact: true });
 	const recText = rec.locator('.tk-rec-text');

@@ -8,10 +8,12 @@
      take itself is useTakeRecorder.ts's. Between them (`song`, item 50), Roll a song: a key with the
      die, ringed in the accent (it makes something), that rolls every machine's sound and pattern, then
      a song from them (DrumSequencer's rollWholeSong). Joined to it (item 64), the ▾ of the style
-     (StylePicker.vue): one rubber key in two parts, the style's name under the key's words. -->
+     (StylePicker.vue): one rubber key in two parts, the style's name under the key's words.
+     `play-only` is Play by itself, smaller: DrumSequencer's `playAway`. -->
 <template>
-    <div class="tk" :class="{ playing, rec: recLit, sun: recOn, armed: rec === 'armed', beat, bar, worded: wideLabel }">
-        <button type="button" class="tk-key tk-rec" aria-label="Record a take" :aria-pressed="rec !== 'off'" :title="recTitle"
+    <div class="tk" :class="{ playing, rec: recLit, sun: recOn, armed: rec === 'armed', beat, bar, worded: wideLabel, alone: playOnly }"
+        :aria-hidden="playOnly || undefined">
+        <button v-if="!playOnly" type="button" class="tk-key tk-rec" aria-label="Record a take" :aria-pressed="rec !== 'off'" :title="recTitle"
             :disabled="recDisabled" @click="emit('rec')">
             <i class="tk-led tk-led-red"></i>
             <span class="tk-dot"></span>
@@ -25,7 +27,7 @@
             </button>
             <StylePicker class="tk-style" :model-value="songStyle ?? 'any'" @update:model-value="(id) => emit('style', id)" />
         </div>
-        <button type="button" class="tk-key tk-play" data-keeps-pad-settings data-keeps-brush
+        <button type="button" class="tk-key tk-play" data-keeps-pad-settings data-keeps-brush :tabindex="playOnly ? -1 : undefined"
             :aria-label="playing ? 'Stop' : 'Play'" :aria-pressed="playing" @click="emit('play')">
             <i class="tk-led"></i>
             <span v-if="recOn" class="tk-glow" aria-hidden="true"></span>
@@ -67,6 +69,7 @@ const props = defineProps<{
     recText: string;        // REC, ARMED or the take's time
     recDisabled?: boolean;  // no AudioWorklet: no takes
     wideLabel?: boolean;    // PLAY / STOP printed beside the icon
+    playOnly?: boolean;     // just Play, a second one: a mouse's and a finger's, as the keyboard has the first
     song?: boolean;         // Roll a song between them
     songStyle?: string;     // its style (item 64): a style's id, or 'any'
 }>();
@@ -155,6 +158,12 @@ const bar = computed(() => props.playing && props.step === 0);
 
 .worded .tk-play {
     min-width: 128px;
+}
+
+.alone .tk-play {
+    min-width: 108px;
+    height: 40px;
+    padding: 0 14px;
 }
 
 /* Play easy to find (item 71, way B of three mockups): a glow of its own, in the green of its own
@@ -362,6 +371,11 @@ const bar = computed(() => props.playing && props.step === 0);
     width: 40px;
     height: 40px;
     transition: scale .3s ease-out, filter .3s ease-out;
+}
+
+.alone .tk-sun {
+    width: 28px;
+    height: 28px;
 }
 
 .sun.beat .tk-sun {
