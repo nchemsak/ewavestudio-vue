@@ -7757,10 +7757,10 @@ test('Export audio plays the chain: a bar per cell, in the WAV and the MIDI file
 	await dialog.getByRole('button', { name: 'Close' }).click();
 
 	const zip = await exportAudio(page, { ending: 'Loop', mix: true, stems: false, midi: true, oneShot: false, normalize: false });
-	expect(zip.name).toMatch(/_120bpm_Amin_chain-3bars\.zip$/);
+	expect(zip.name).toMatch(/_120bpm_Amin_song-3bars\.zip$/);
 	const files = unzip(zip.bytes);
 	const wavName = Object.keys(files).find((n) => n.endsWith('_mix.wav'))!;
-	expect(wavName).toMatch(/_chain-3bars_mix\.wav$/);
+	expect(wavName).toMatch(/_song-3bars_mix\.wav$/);
 	const mix = files[wavName];
 	// 120 BPM: a bar is 2 s, a step 0.125 s. A hits at 0 s and 4 s, B at 3 s (bar 2, step 9)
 	const { frames, rate } = wavSamples(mix);
@@ -7867,7 +7867,7 @@ test('item 53: sixteen cells, each ×1, ×2, ×4 or ×8 (its tab; Shift+click ba
 	await expect(dialog.getByText('A×2 B', { exact: true })).toBeVisible();
 	await dialog.getByRole('button', { name: 'Close' }).click();
 	const zip = await exportAudio(page, { ending: 'Loop', mix: true, stems: false, midi: true, oneShot: false, normalize: false });
-	expect(zip.name).toMatch(/_chain-3bars\.zip$/);
+	expect(zip.name).toMatch(/_song-3bars\.zip$/);
 	const files = unzip(zip.bytes);
 	const mix = files[Object.keys(files).find((n) => n.endsWith('_mix.wav'))!];
 	const { frames, rate } = wavSamples(mix);
@@ -11411,7 +11411,7 @@ test.describe('The Play view', () => {
 		await expect(dialog.getByRole('checkbox', { name: /^Effects stems/ })).toBeVisible();
 		await play.getByRole('button', { name: 'Song', exact: true }).click();
 		const [download] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Export', exact: true }).click()]);
-		expect(download.suggestedFilename()).toMatch(/_chain-2bars(-tail)?_mix\.wav$/);
+		expect(download.suggestedFilename()).toMatch(/_song-2bars(-tail)?_mix\.wav$/);
 	});
 
 	test('it fits tablets either way without scrolling, its text 10 px or more', async ({ page }) => {
@@ -14874,7 +14874,7 @@ test('item 75: Chop in the song, exported and live: At change stops the last bar
 	};
 	const render = async (machineStems = false) => {
 		const zip = await exportAudio(page, { ending: 'Loop', mix: true, stems: false, machineStems, midi: false, oneShot: false, normalize: false });
-		expect(zip.name).toMatch(/_chain-4bars(_mix\.wav|\.zip)$/);
+		expect(zip.name).toMatch(/_song-4bars(_mix\.wav|\.zip)$/);
 		return zip.name.endsWith('.zip') ? unzip(zip.bytes) : { [zip.name]: zip.bytes };
 	};
 	const mixOf = (files: Record<string, Buffer>, part = 'mix') => files[Object.keys(files).find((k) => k.endsWith(`_${part}.wav`))!];

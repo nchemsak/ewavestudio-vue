@@ -26,7 +26,8 @@ files.
   chain repeats seamlessly; With tail rings out after its last. Stems add up as before. REV's
   Next hit uses each bar's own pattern (a swell at a bar's end comes round to that pattern's
   first hit, not the next cell's). The one-shot and the hit behind the Envelope card never play
-  the chain. Names say so: `Project_120bpm_Amin_chain-3bars_mix.wav` (`barsLabel()`'s `chain`).
+  the chain. Names say so: `Project_120bpm_Amin_song-3bars_mix.wav` (`barsLabel()`'s `chain`;
+  "chain-3bars" until item 85, when the word on screen became Song).
   The LFO's note counts the chain's bars (no "Use N bars" button with Song). A browser test
   exports a chain A B A (the hits in their bars, in the WAV and the MIDI file), Pattern's bars,
   and no Play row without a filled cell.

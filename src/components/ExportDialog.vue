@@ -143,7 +143,7 @@ const props = defineProps<{
 	lfoBars?: number;
 	// The chain while a cell is filled (PR 111): its cells as words ("A×4 B C×2") and its bars
 	chain?: { text: string; bars: number } | null;
-	songMixOnly?: boolean;                      // a tablet: the song (Play: Chain) is the mix alone (item 53)
+	songMixOnly?: boolean;                      // a tablet: the song (Play: Song) is the mix alone (item 53)
 	slotName?: string;                          // the pattern showing ("A")
 	bassOn?: boolean;                           // Bass plays (unmuted, a step on): its own machine stem
 	// The other machines that play (unmuted, something on), each a machine stem; given, it's
