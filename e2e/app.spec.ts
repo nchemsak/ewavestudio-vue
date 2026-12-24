@@ -3295,6 +3295,7 @@ test('every control can be clicked, none drawn over by another, at every width, 
 			}
 			await showKey(page, 'Synth').click();
 			await partBox(page, part).click();
+			await frontShown(page);
 		}
 		await page.getByRole('button', { name: 'All cables', exact: true }).click();
 		const back = await backShown(page, 'all');
@@ -3302,6 +3303,7 @@ test('every control can be clicked, none drawn over by another, at every width, 
 		expect(await covered(), `${width} px, all four backs`).toEqual([]);
 		for (const name of ['Synth', 'Bass', 'Drums', 'Drift']) await back.getByRole('button', { name: `${name} is plugged in`, exact: true }).click();
 		await page.getByRole('button', { name: 'All cables', exact: true }).click();
+		await frontShown(page);
 	}
 
 	// The Noise switch turns noise on and off with a real click (its card shows the static)
@@ -16164,6 +16166,11 @@ async function backShown(page: Page, view: 'part' | 'all') {
 	const back = page.locator(`.cb-${view}`);
 	await expect(back.locator('.cb-cords')).toHaveClass(/\bup\b/);
 	return back;
+}
+/** The fronts again, the turn over */
+async function frontShown(page: Page) {
+	await expect(page.locator('.ds-grid')).toHaveAttribute('data-cables', 'off');
+	await expect(page.locator('.ds-grid')).not.toHaveAttribute('data-turning', '');
 }
 const partBox = (page: Page, part: Part) => page.getByRole('tablist', { name: 'Parts' }).getByRole('tab', { name: part });
 const projectData = async (page: Page) => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
