@@ -845,7 +845,7 @@
 			<!-- LAYOUT END -->
 		</div>
 		<!-- A share link's project just opened, or work left unsaved (ShareNotice.vue) -->
-		<ShareNotice :playing="isPlaying" @play="onSharePlay" @save="projectControls?.saveNow()" />
+		<ShareNotice :playing="isPlaying" :empty="nothingToPlay" @play="onSharePlay" @save="projectControls?.saveNow()" />
 		<!-- The hidden ?perf readout (item 74): how the scheduler keeps up, on a slow device -->
 		<PerfReadout v-if="perf" :ctx="audioCtx" :perf="perf" :playing="isPlaying" />
 		<!-- The About panel (item 56): the top bar's "?" key, or the ☰ menu's About & help -->
@@ -3213,6 +3213,12 @@ function onPlayClick() {
 	if (isPlaying.value) runQueued(); // stopping: what was waiting for the bar happens now
 	togglePlay();
 }
+// Nothing to play (item 85): no step on in any pattern, no chord and no ambient sound. Play starts all
+// the same, so a pad tapped is heard, and a notice says what to do (ShareNotice.vue); a phone held
+// upright has no Play key then (PhoneHint.vue, through App.vue)
+const nothingToPlay = computed(() => !slotView.value.some((s) => s.filled) && !driftHasNotes(drift.chords, drift.length)
+	&& !slotAmbience.value.some((sounds) => sounds?.length));
+defineExpose({ isPlaying, nothingToPlay, play: onPlayClick });
 // The share notice's Play: the tap that lets audio start (only starts, never stops)
 function onSharePlay() {
 	if (!isPlaying.value) onPlayClick();

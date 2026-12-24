@@ -556,8 +556,9 @@
 
 		<!-- The menu (the plan's item 22, option C of three mockups): the whole screen, laid out by
 			 ProjectControls, which DrumSequencer moves in here (its `menu` prop): the name, Save and
-			 ✕; the actions as tiles over the theme; the saved projects beside them -->
-		<div v-show="ctx.menuOpen" class="pl-menu" role="dialog" aria-label="Menu" @keydown.escape="ctx.menuOpen = false">
+			 ✕; the actions as tiles over the theme; the saved projects beside them. In the Simple view
+			 a sheet over the app (item 85): a tap beside it closes it -->
+		<div v-show="ctx.menuOpen" class="pl-menu" role="dialog" aria-label="Menu" @keydown.escape="ctx.menuOpen = false" @click="menuTap">
 			<div id="phone-menu-slot"></div>
 		</div>
 	</div>
@@ -1055,6 +1056,10 @@ function onLit(h: number) {
 function padLabel(i: number) {
 	if (brushRow.value) return `${brushRow.value.label} on step ${i + 1}`;
 	return lane.value.steps[i] ? `Step ${i + 1}, ${ctx.noteName(lane.value.pitches[i])}` : `Step ${i + 1}`;
+}
+// The Simple view's menu is a sheet: a tap on the dimmed app beside it closes it
+function menuTap(e: MouseEvent) {
+	if (props.play && !(e.target as Element).closest('.pc-pm')) ctx.menuOpen = false;
 }
 function hzText(hz: number) {
 	return hz >= 1000 ? `${(hz / 1000).toFixed(1)} kHz` : `${Math.round(hz)} Hz`;

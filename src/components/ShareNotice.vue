@@ -1,14 +1,18 @@
 <!-- components/ShareNotice.vue -->
-<!-- What the app opened with, when that needs a word. One of two:
+<!-- What the app opened with, when that needs a word, and Play with nothing to play. One of:
      - "Shared pattern: press Play": a share link's project (projectStore.fromLink,
        src/composables/useProjectSync.ts). Browsers don't start audio before a tap, so it says to
        press Play, and its own Play button is that tap. It goes once playing starts, on ✕, or when
        another project is opened.
      - "“Night bus” is as you left it, not saved yet": work an earlier page left unsaved, opened from
        its safety copy (item 84: projectStore.leftOpen), with Save. It goes likewise, once it's saved,
-       and by itself after LEFT_MS: Save's dot, and the ☰'s, go on saying so. -->
+       and by itself after LEFT_MS: Save's dot, and the ☰'s, go on saying so.
+     - "Nothing to play yet. Tap a pad, or roll a song.": Play in an empty project (item 85), where it
+       was silence. It has no key and lets a tap through; it goes with the first pad, with Stop, or
+       after NOTHING_MS. -->
 <template>
-    <div v-if="left" class="share-notice" role="region" aria-label="Unsaved work">
+    <div v-if="nothing" class="share-notice words" role="status">Nothing to play yet. Tap a pad, or roll a song.</div>
+    <div v-else-if="left" class="share-notice" role="region" aria-label="Unsaved work">
         <span class="share-notice-msg" aria-live="polite"><b v-if="isName(name)">{{ name }}</b><template v-else>Your song</template> is as you left it, not saved yet</span>
         <button type="button" class="pt-btn pt-btn-sm share-notice-go" @click="emit('save')">Save</button>
         <button type="button" class="pt-btn pt-btn-sm" aria-label="Close" @click="leftSeen = true">✕</button>
@@ -29,7 +33,7 @@ import { ref, computed, watch } from 'vue'
 import { useProjectStore } from '../stores/projectStore'
 import { isName } from '../lib/storage/saveList'
 
-const props = defineProps<{ playing: boolean }>()
+const props = defineProps<{ playing: boolean; empty?: boolean }>()
 const emit = defineEmits<{ (e: 'play'): void; (e: 'save'): void }>()
 const store = useProjectStore()
 const name = computed(() => (store.name || '').trim())
@@ -45,6 +49,17 @@ const left = computed(() => !!store.leftOpen && !leftSeen.value)
 watch(left, (on) => { if (on) setTimeout(() => { leftSeen.value = true }, LEFT_MS) }, { immediate: true })
 
 watch(() => props.playing, (p) => { if (p) { dismissedId.value = store.projectId; leftSeen.value = true } })
+
+// Play pressed with nothing to play (not a pattern cleared while it plays)
+const NOTHING_MS = 8000
+const nothing = ref(false)
+let nothingTimer: ReturnType<typeof setTimeout> | undefined
+watch(() => props.playing, (p) => {
+    clearTimeout(nothingTimer)
+    nothing.value = p && !!props.empty
+    if (nothing.value) nothingTimer = setTimeout(() => { nothing.value = false }, NOTHING_MS)
+})
+watch(() => props.empty, (e) => { if (!e) nothing.value = false })
 </script>
 
 <style scoped>
@@ -74,6 +89,12 @@ watch(() => props.playing, (p) => { if (p) { dismissedId.value = store.projectId
 .share-notice-sub {
     opacity: 0.75;
     font-size: 0.8em;
+}
+
+/* (words only: a pad or key under them takes the tap) */
+.share-notice.words {
+    padding: 10px 16px;
+    pointer-events: none;
 }
 
 .share-notice .pt-btn {
