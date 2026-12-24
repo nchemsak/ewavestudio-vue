@@ -3,7 +3,7 @@ import { driftOf, driftPulseOf, driftTrackFrom, setSlotPulse, bassOf, emptyBass,
 import { applySnapshot, buildSnapshot } from '../project/snapshot';
 import { swapOwnSound } from '../project/ownSoundState';
 import { STEPS, asSaved, changeEverything, fresh } from '../project/testState';
-import { makeSong, rollSong } from './song';
+import { makeSong, rollSong, slotParts } from './song';
 import { seededRandom } from '../random';
 
 const lane = () => ({
@@ -358,9 +358,10 @@ describe('which slot is showing is not a change', () => {
 		expect(comparableProject(asSaved(st))).not.toEqual(comparableProject(before));
 	});
 
-	it('a rolled song that has only played is not an edit, compared as text (as undo and the dot do)', () => {
+	it('a rolled song that has only played, or been saved and opened again, is not an edit, compared as text (as undo and the dot do)', () => {
 		// A pattern is written back from the lanes once it has shown, its fields in another order than
-		// the roll's: a song's changes add Every last (so half the rolled songs lit the dot by playing)
+		// the roll's: a song's changes add Every last (so half the rolled songs lit the dot by playing).
+		// And a song's places are read back tidied (an intro's instruments in one order), as they're saved
 		const text = (st: ReturnType<typeof fresh>) => JSON.stringify(comparableProject(asSaved(st)));
 		const show = (st: ReturnType<typeof fresh>, to: number) => {
 			const l = st.instruments.value.find(i => i.name === 'synth-voice')!;
@@ -385,8 +386,12 @@ describe('which slot is showing is not a change', () => {
 			swapOwnSound(st, st.patterns.current.value, 0);
 			st.patterns.current.value = 0;
 			st.patterns.slots.value = makeSong(a, plan, { root: 'A', scale: 'naturalMinor', n: STEPS, padRange: [100, 2000], drumKinds: ['kick', 'snare', 'perc', 'hat'], drifting: true });
+			st.patterns.songParts.value = slotParts(plan);
 			show(st, 0);
 			const before = text(st);
+			const again = fresh();
+			applySnapshot(again, asSaved(st));
+			expect(text(again)).toBe(before);
 			everys += st.patterns.slots.value.filter((s) => rhythmOf(s)?.every).length;
 			for (const to of [4, 1, 2, 5, 3, 0]) {
 				show(st, to);

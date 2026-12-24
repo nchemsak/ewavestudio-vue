@@ -417,14 +417,16 @@ notes, and docs/") lists the other files.
   same for 400 ms (`SETTLE_MS`) and no pointer is held
   down, so a knob drag or a burst of arrow keys is one step. Undo first records anything still
   pending (it compares the settings themselves, so a change too recent to be in the store
-  counts), so it always goes back past the latest change. The page's (or a newly opened
-  project's) first 400 ms are its starting point.
+  counts), so it always goes back past the latest change. **A project's start is noted as it
+  opens**, so what's done in its first moments is a step too (item 84). Until then its first 400 ms
+  were its starting point: a song rolled at once after File → New, or as the page came up (longer on
+  a slow tablet), left Undo grey.
 - A long string (a recording: the microphone's sample, Drums' kept sounds) is stored once, in a
   pool, and each entry holds a short reference to it (`history.ts`, PR 119; `POOLED_LENGTH`), so
   100 undo steps don't hold 100 copies of every recording.
 - Opening, importing or creating a project (a new `projectId`) starts a fresh history; File →
   New and Open can't be undone. File → Save as… doesn't: it's the same work under a new name.
-- While an undo/redo is applied (two ticks), changes that follow by themselves (a panel
+- While an undo/redo is applied, or a project opens (two ticks), changes that follow by themselves (a panel
   reacting to its props, or the synced delay time following the tempo) are folded into that
   entry, so they don't count as a new change that throws away the redo side. A browser test
   covers this.

@@ -111,10 +111,13 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   Drums track was (a slot without one gets one once it has been shown). A state that differs from the
   undo history's current entry only in that overwrites the entry (`replaceCurrent`) instead of
   adding one, so an undo still lands on the slot that was showing. The slot showing is still
-  saved with the next Save. **The comparison is of text, so the patterns' fields go in one order
+  saved with the next Save. **The comparison is of text, so every field goes in one order
   first** (`inOrder()`, PR 207): a pattern that has shown is written back from the lanes, its fields
   in another order than a roll's or a change's (item 82 adds a track's Every last), so 23 rolled songs in 24
-  lit the unsaved dot, and made an undo step, by playing alone. Unit-tested with 40 rolled songs.
+  lit the unsaved dot, and made an undo step, by playing alone. The song's places are saved as
+  they'd be read back, too (`slotPartsSaved()`): an intro's instruments were saved in the roll's order
+  and read back in another, so an Undo to where the song was saved left 8 songs in 36 marked as not
+  saved. Unit-tested with 40 rolled songs, shown, and saved and opened again.
 - **The chain** (PR 110, part 2; the row of option A of PR 108's mockups): under the slots,
   **Chain** (a toggle cap with an LED, `role="switch"`, disabled while every cell is empty) and
   **eight cells** (16 since item 53, each played ×1–×8: see "Longer songs"; `.mr-chain`): a

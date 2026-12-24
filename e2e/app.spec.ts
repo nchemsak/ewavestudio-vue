@@ -2197,7 +2197,8 @@ test('?perf shows the scheduler\'s readout; without it there is none (item 74)',
 	await expect(readout).toContainText(/ · 32k/);
 	await page.goto('./?perf=plain');
 	await expect(readout).toContainText(/ · plain/);
-	await turnOnPads(page, [0, 4]);
+	// (The pads are on as they were left, item 84's safety copy: a click would turn them off)
+	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(4);
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	expect(await page.evaluate(() => (window as any).__swingOver(900) as Promise<number>)).toBeGreaterThan(0.01);
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
@@ -5171,9 +5172,12 @@ test('PR 79: the pedals and the screen\'s keys follow the theme, the pedals\' na
 		await page.evaluate((t) => localStorage.setItem('ewave-studio2:ui-theme', t), theme);
 		await page.reload();
 		await expect(page.locator('html')).toHaveClass(new RegExp(`theme-${theme}`));
-		// Each pedal's name, and its knobs' captions while it's on (the overdrive switched on)
+		// Each pedal's name, and its knobs' captions while it's on (the overdrive switched on once: the
+		// next pages open with it on, item 84's safety copy)
 		await openPart(page, 'Pedals');
-		await page.locator('.ds-grid .drive-pedal .footswitch').click();
+		const overdrive = page.locator('.ds-grid .drive-pedal .footswitch');
+		if (theme === 'synthwave') await overdrive.click();
+		await expect(overdrive).toHaveAttribute('aria-pressed', 'true');
 		for (const pedal of ['delay', 'drive', 'reverb', 'tape']) {
 			const name = page.locator(`.ds-grid .${pedal}-pedal .effect-label`);
 			await name.scrollIntoViewIfNeeded();
@@ -15751,9 +15755,10 @@ test('item 84: a change made just before a reload is kept too; a start that keep
 	await expect.poll(() => safetyCopies(page)).toEqual([]);
 });
 
-test('item 84: a rolled song that\'s saved stays saved while its patterns play, and one Undo still takes the roll back', async ({ page }) => {
+test('item 84: a rolled song that\'s saved stays saved while its patterns play, and once a change is undone; one Undo still takes the roll back', async ({ page }) => {
 	// (Each pattern shown is written back with its fields in another order: 23 rolled songs in 24
 	// lit the dot by playing, and playing was an undo step)
+	await expect(projectName(page)).toBeEnabled(); // (the project is there)
 	await openPart(page, 'Song');
 	await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
 	await expect(slotButton(page, 'B')).not.toHaveClass(/empty/);
@@ -15769,9 +15774,49 @@ test('item 84: a rolled song that\'s saved stays saved while its patterns play, 
 		await expect(dot).toHaveClass(/\bsaved\b/);
 	}
 	await page.waitForTimeout(SETTLED);
+	// A change to it, undone: as saved again
+	const tempo = page.getByRole('slider', { name: 'Tempo', exact: true });
+	await tempo.press('ArrowUp');
+	await tempo.blur();
+	await expect(dot).not.toHaveClass(/\bsaved\b/);
+	await page.waitForTimeout(SETTLED);
+	await page.keyboard.press('Control+z');
+	await expect(dot).toHaveClass(/\bsaved\b/);
+	// One more takes the roll back
 	await page.keyboard.press('Control+z');
 	for (const s of 'ABCDEF') await expect(slotButton(page, s)).toHaveClass(/empty/);
 	await expect(dot).not.toHaveClass(/\bsaved\b/);
+});
+
+test('item 84: a song rolled the moment a project opens can be undone: at the start, and after New', async ({ page }) => {
+	// (A project's start was noted once nothing had moved for 0.4 s, so what was done before that
+	// had no step and Undo stayed grey. The page itself clicks, so nothing is waited for)
+	await page.addInitScript(() => {
+		(window as any).__rollAtOnce = () => new Promise<void>((done) => {
+			const id = setInterval(() => {
+				if (document.querySelector<HTMLInputElement>('.pc-name')?.disabled !== false) return; // no project yet
+				clearInterval(id);
+				document.querySelector<HTMLElement>('.tk-song')!.click();
+				done();
+			}, 5);
+		});
+	});
+	const undone = async (when: string) => {
+		await expect(slotButton(page, 'B'), when).not.toHaveClass(/empty/);
+		const undo = page.getByRole('button', { name: 'Undo', exact: true });
+		await expect(undo, when).toBeEnabled();
+		await page.waitForTimeout(SETTLED);
+		await undo.click();
+		for (const s of 'ABCDEF') await expect(slotButton(page, s), when).toHaveClass(/empty/);
+		await expect(undo, when).toBeDisabled();
+	};
+	await page.reload({ waitUntil: 'commit' });
+	await page.evaluate(() => (window as any).__rollAtOnce());
+	await openPart(page, 'Song');
+	await undone('at the start');
+	await page.getByRole('button', { name: 'File ▾' }).click();
+	await page.getByRole('menuitem', { name: 'New' }).evaluate((el: HTMLElement) => { el.click(); return (window as any).__rollAtOnce(); });
+	await undone('after New');
 });
 
 test('item 84: what\'s changed while a new project is still being stored stays', async ({ page, context }) => {

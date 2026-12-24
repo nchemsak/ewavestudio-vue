@@ -62,6 +62,13 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
   **A dialog nobody answers is dismissed** by Playwright, but for the browser's question on leaving
   the page, which is accepted. So a test that saves a project nobody has named answers Save's
   question first (`takeTheName(page)`, item 84), or nothing is saved.
+  **A page opened again in a test** (`goto`, `reload`) **has its unsaved work back** (item 84's safety
+  copy): the pads and pedals are as they were left, so a click on a lit pad turns it off.
+  **A test alone runs faster than several side by side.** Two of item 84's failed on GitHub, one
+  test at a time, and passed here with three parts at once, which had slowed the page down: one
+  listened for 0.9 s to a pattern whose first note came later, the other found that Undo missed a
+  project's first 0.4 s. Before a push, run what's new or changed with nothing beside it
+  (`npx playwright test -g "…" --repeat-each=8`).
   The counter's script is stubbed out (a stand-in records what's counted). Before the first local run: `npx playwright install chromium`.
   `@playwright/test` stays at 1.63 for now (PR 125 updated the rest within their majors): 1.65
   wants Chromium 159, and Claude's cloud sessions have only 1.63's browser (Chromium 153) and

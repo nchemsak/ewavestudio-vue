@@ -499,8 +499,9 @@ function blankTrack(t: any): boolean {
 		&& (t.noise ?? []).every((x: unknown) => x === true);
 }
 
-// Undo, the dot and a backup compare text, so a pattern's fields go in one order: a rolled song's, a
-// change's and the lanes' are written in orders of their own, and a song only played isn't an edit
+// Undo, the dot and a backup compare text, so every field goes in one order: a rolled song's
+// patterns, a change's, the lanes' and what's read from a save are written in orders of their own,
+// and a song only played, or undone to where it was saved, isn't an edit
 function inOrder(x: any): any {
 	if (!x || typeof x !== 'object') return x;
 	if (Array.isArray(x)) return x.some((v) => v && typeof v === 'object') ? x.map(inOrder) : x;
@@ -521,7 +522,7 @@ export function comparableProject(data: any): any {
 		return Array.isArray(s.tracks) ? { ...s, tracks: s.tracks.filter((t: any) => !blankTrack(t)) } : s;
 	});
 	if (Array.isArray(patterns.songParts)) patterns.songParts = Array.from({ length: Math.max(SLOT_COUNT, patterns.songParts.length) }, (_, i) => patterns.songParts[i] ?? null);
-	c.patterns = inOrder(patterns);
+	c.patterns = patterns;
 	const lane = Array.isArray(c.instruments) ? c.instruments.find((i: any) => i?.name === 'synth-voice') : null;
 	if (lane) for (const f of SLOT_FIELDS) delete lane[f];
 	// The noise mask is the current slot's too
@@ -532,7 +533,7 @@ export function comparableProject(data: any): any {
 	if (c.drums?.lane) delete c.drums.lane.rows;
 	// And Drift's Pulse (the plan's item 40)
 	if (c.drift?.sound) { delete c.drift.sound.pulseMode; delete c.drift.sound.pulseDepth; }
-	return c;
+	return inOrder(c);
 }
 
 // Comparing projects END
