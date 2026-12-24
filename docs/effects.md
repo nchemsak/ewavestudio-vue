@@ -189,7 +189,9 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
   pedals across at 120 px (about 110 under 720 px; they were one under another there). The
   phone's FX page keeps four tall pedals across, the tape as a stomp box (`layout="pedal"`;
   since PR 106 its reels or record turn in a window over its treadle, beside its name until
-  then).
+  then). **Since item 83**, from 1200 px, the Effects card is a part of its own, **Pedals**, the page's
+  width: the three pedals and the deck in one row, the deck level with their middle, all 1.32 times as
+  large (docs/cables.md).
 - **The pedals' look** (PR 99, option D1 after four rounds of mockups: A tidied the old
   layout, B three knobs in a row, C the name on a ribbon that was the switch; then C with a
   chrome stomp, hardware, or both (C3); then C3 with a rubber treadle (D1), a rocker, the app's
@@ -257,22 +259,22 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
 - **Where**: the maintainer's worry, "there really isn't any room in the FX section for another
   pedal". Mockups of three places (the transport, a strip in the Effects card, a row in the
   rail), then two rail rows; **C1** picked: **a row of its own under the rail's four machine
-  rows**, set apart from them (an inset panel of its own) as the patterns are, and not a
+  rows** (from 1200 px beside them since item 83, at the top of the Song part's right side), set apart from them (an inset panel of its own) as the patterns are, and not a
   machine (a click on it picks none; it isn't a fifth row of the mixer). From the left: the **Chop** toggle (a cap
   with its LED, as Chain's, where the machines' LED and name are), **Cut** and **Fill** (windows
   in the LCD colours of the headers' preset steppers, each opening a list of its own (Fill's
   five, Cut's seven since item 79) with a word or two on each; ← → on a window steps it, ↑ ↓ move in the list, Esc or a click elsewhere
-  closes it; with Chop off the windows fade, but a list opens solid and on top: item 74, note
+  closes it; it opens upwards where the window ends too soon under it, item 83; with Chop off the windows fade, but a list opens solid and on top: item 74, note
   6b, as it faded with its window it was see-through and under the things nearby), **Every** (a cap: 1, 2, 4, 8 bars and At change, item 75; Shift+click back) and **Depth** (a mini knob,
-  `chop.depth` "Chop depth", MIDI-learnable: 72 knobs since item 82), and **a small screen** under the
-  machines' Steps column: the bar, its open parts high and its shut parts as low as Depth
+  `chop.depth` "Chop depth", MIDI-learnable: 72 knobs since item 82), and **a small screen** (under the
+  machines' Steps column until item 83): the bar, its open parts high and its shut parts as low as Depth
   leaves them, Scatter's, Skip's and Spread's repeats as ticks (`cutRepeats()`), the fill over the bar's end (a roll's slices, a
   stop's falling speed), a dash a bar of the fill's cycle (the fill's bar lit, the short roll's
   halfway, the bar playing bright) and the playhead. Under 1200 px, where the rail is narrower
   (a container query on `.chop-box`, 340 px), it takes two lines (toggle, Cut and Fill; the
   screen, Every and Depth), 67 px tall, 43 px on one line. To make room the rail's scope and
   spectrogram are **side by side** now, not one over the other (the rail is about 44 px taller
-  under 1200 px, as mocked; from 1200 px nothing on the page moves).
+  under 1200 px, as mocked).
 - **Cut**, through every bar (`gateWindows()`): **Off**; **1/16**, open for the first half of
   each 16th (2 ms edges); **1/8**, open for 60 % of each 8th (12 ms edges, softer); **Trance**,
   runs of open 16ths (`TRANCE`, 1 0 1 1 0 1 0 1 1 0 1 1 0 1 1 0; 3 ms edges, shut 4 ms before
@@ -317,8 +319,8 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
   in those**, each time the cell comes round: a cell, not a pattern, as a pattern can repeat
   with Chop and without. A cell emptied keeps its mark hidden, as its ×N is. **With the Chain
   off, Chop plays everywhere.** Room for it: each cell's letter row is 16 px (18 before) and
-  its ×N row 11 px (13), and the rail's gaps 6 px (8), so from 1200 px the rail is as tall as
-  before, its bottom level with the pads' and its scope 34 px tall (the mockup let the scope
+  its ×N row 11 px (13), and the rail's gaps 6 px (8), so the rail stayed as tall as the pads beside
+  it from 1200 px (until item 83), its scope 34 px tall (the mockup let the scope
   shrink to 26 px, which squashed the XY view: a browser test caught it); under 1200 px the
   rail is 2 px taller.
   - How: `chopSongBar(chain, repeats, marks, pos)` in `src/lib/patterns/slots.ts` says, for the
@@ -405,8 +407,8 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
   maintainer: "A above the patterns"): **a row of the rail between Chop's and the pattern keys**
   (`AmbienceRow.vue`): AMBIENCE, "in pattern A" in its colour, five keys with a picture each, lit in
   the LEDs' colour, and the Level. B was a strip under the lo-fi pedal in the Effects card. The rail
-  is 49 px taller with it, so from 1200 px the pads' card is 370 px, not 321, and the two columns
-  still end on one line; in a rail under 340 px its caption is over the keys. **The Simple view**
+  is 49 px taller with it (from 1200 px it's in the Song part's right side since item 83, and nothing
+  else grows for it); in a rail under 340 px its caption is over the keys. **The Simple view**
   has them on its FX page (`AmbienceStrip.vue`, a chunk of its own), a sky-blue strip under the
   lo-fi deck (muted in Dark and Analog, as the pedals are there), big pictures in colour and the level as Stairs, as the instruments' are. **A phone
   plays them but has no keys for them** ("Don't overload with options", item 62).
@@ -449,7 +451,7 @@ mix before the limiter (docs/engine.md, "The master switch", item 68).
   MASTER, the tempo and the key stay the song's.
 - **The switch** (look B of three mockups; the maintainer: "Look Full view: B; Look Simple view:
   B; Look Phone: A"): **JUST B** (the pattern showing's letter), a PillSwitch in the Effects
-  card's header beside MASTER, in the pattern's colour, for the pedals and the mix together.
+  card's header (the Pedals part's from 1200 px, item 83) beside MASTER, in the pattern's colour, for the pedals and the mix together.
   On, the pattern starts with the song's as they are, so nothing changes until a knob is
   turned; off, it plays the song's again and its own are gone (one undo step each way). While
   the pattern showing has its own, a tag **B ONLY** over the rail's mixer (by STEPS) says so;

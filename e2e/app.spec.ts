@@ -8397,6 +8397,7 @@ test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song
 	await page.waitForTimeout(SETTLED);
 	const before = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
 
+	await openPart(page, 'Song'); // (what it makes is there: item 83)
 	await roll.click();
 	await expect(roll.locator('.dice')).toHaveClass(/tumble/);
 	// Item 59: every die it rolls tumbles with it: the Synth's two steppers' and the Song dice
@@ -8417,6 +8418,7 @@ test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song
 	// shorter song's 28–40, item 82: 0:56 to 2:00; the chain's cells until item 59)
 	await expect(display.locator('.sd-total')).toHaveText(/^of (0:5[6-9]|1:[0-5]\d|2:0\d)$/);
 	// Each machine's sound and pattern: "Rolled" in its steppers
+	await openPart(page, 'Sound');
 	await expect(shown(soundsBox(page))).toHaveText('Rolled');
 	await expect(shown(patternsBox(page))).toHaveText('Rolled');
 	for (const m of ['Bass', 'Drums', 'Drift']) {
@@ -8458,11 +8460,12 @@ test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song
 	// One more undo step takes the whole song back: nothing rolled, the slots empty
 	await page.waitForTimeout(SETTLED);
 	await page.keyboard.press('Control+z');
+	await expect(shown(soundsBox(page))).not.toHaveText('Rolled');
+	await openPart(page, 'Song');
 	for (const s of 'ABCDEF') await expect(slotButton(page, s)).toHaveClass(/empty/);
 	await expect.poll(() => on('Synth')).toBe(0);
 	expect(await on('Bass')).toBe(0);
 	expect(await on('Drums')).toBe(0);
-	await expect(shown(soundsBox(page))).not.toHaveText('Rolled');
 	await expect(shown(patternsBox(page))).not.toHaveText('Rolled');
 	await page.waitForTimeout(SETTLED);
 	const undone = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
@@ -11793,7 +11796,8 @@ test('PR 99: the pedals: the name on a ribbon, every caption under its own knob,
 });
 
 test('Move: labelled caps whose rows line up with Step Fills\'; the Melody Maker\'s Scale keeps its width in both modes', async ({ page }) => {
-	const tops = async (sel: string) => Promise.all((await page.locator(sel).all()).map(async (b) => Math.round((await b.boundingBox())!.y)));
+	// (on the page, not in the window: opening Compose moves the page down to it)
+	const tops = (sel: string) => page.locator(sel).evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top + scrollY)));
 	const move = page.locator('.pt-section-move .pt-btn');
 	const scale = page.locator('.module.melody .mm-scale-row .mm-stepper');
 	const card = page.locator('.module.melody');
@@ -16177,7 +16181,7 @@ test('item 82: Roll a song puts an ambient sound under some songs of a style tha
 async function backShown(page: Page, view: 'part' | 'all') {
 	await expect(page.locator('.ds-grid')).toHaveAttribute('data-cables', view);
 	const back = page.locator(`.cb-${view}`);
-	await expect(back.locator('.cb-cords')).toHaveClass(/\bup\b/);
+	await expect(back.locator('.cb-cords:not(.cord-lights)')).toHaveClass(/\bup\b/); // (the lights have a layer of their own)
 	return back;
 }
 /** The fronts again, the turn over */

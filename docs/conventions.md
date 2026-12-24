@@ -311,122 +311,143 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
 
 ## Layout
 
-- Layout (PR 41, "C1", picked from mockups): one piece of hardware that fills its frame, the
-  `LAYOUT` sections of `DrumSequencer.vue`'s template and styles (a CSS grid, `.ds-grid`).
-  The frame fills the window less a 16 px margin, up to 1320 px (`.app-frame` in `App.vue`),
-  instead of Bootstrap's container steps, with 16 px above and below (PR 92: nothing sits
-  outside it any more). The logo sits at the top bar's left end (ProjectControls' `brand`
-  slot; the link home; hidden under 576 px, where the project name needs the room), the gear
-  at its right end, after Save and its dot (the `tools-right` slot). The Step Sequencer has
-  no Vol knob while there's one lane (PR 92): the lane's `channelVolume` is still saved and
-  played (a project's is kept, File → New's is 0.5), and comes back as each machine's level.
-  From 1200 px: the transport and the Step Sequencer on the left two thirds, the machine rail
-  (the big screen until PR 108) beside them as tall as both; under them two recessed sections, **Sound** (two thirds) and
-  **Compose** (Pattern Tools, Melody Maker), which end on one line (Sound's last row and Melody
-  Maker take up any difference). Sound is three rows, each filled edge to edge: Waveforms |
-  FM over Unison; Envelope | Pitch | Filter (three screens on one line, their mini knobs beside
-  them; see "The shape cards"); Noise over LFO | Effects. A card stretched taller than
-  its controls keeps them centred. FM and Unison are cards of their own; their ribbon is the
-  on/off switch. Under 1200 px: the rail beside the
-  transport, the steps across, then tabs (Sound, Effects, Compose; not saved) under the steps,
-  showing one at a time (`data-tab` on the grid; the arrow keys move between tabs); under
-  720 px one column, the rail on top. Cards that change shape with their width use
-  container queries on their own width, not the window's: Pattern Tools (three sections side
-  by side, the same height, two buttons across; stacked under 340 px), Noise (mask buttons
-  beside the knobs, under them below 320 px), the classic LFO card (Wave / Target captions hidden under
-  440 px, so it stays one row; unused since PR 106), and
-  Melody Maker (its screen beside the keyboard and controls from 640 px, as in a tablet's Compose tab;
-  that left column stops at 400 px and a one-column card's keyboard at 420 px, centred, so the
-  keys keep about the desktop's shape: PR 78). The Effects tab's pedals are their desktop size
-  (120 px wide), centred, three across with the tape deck under them (PR 78; they were
-  stretched); under 720 px still three across, about 110 px each (PR 90; one under another
-  before, when each had its tall footswitch).
-  **A steady right side** (PR 128, the plan's item 10): over 640 px (`min-width: 640.02px`, as
-  Rhythm's pads wrap at `max-width: 640px`) `.ds-steps` is a flex column at least `--steps-h`
-  (321 px, Drums', the tallest; from 1200 px, beside the rail, 370 since item 82, as tall as the
-  rail with the ambient sounds' row, so both columns end on one line) and its pads are at the top under the header (`margin-block: 0
-  auto`; centred until item 38, so Synth → Bass moved the pads 64 px), **every machine's first row
-  75 px from the card's top** (item 38): where the Synth's and Bass's pads are under their ⋮ and
-  step numbers, Drums' cells (its grid 11 px shorter at the bottom, so the card stays 321 px) and
-  Drift's plates (`data-machine` on `.step-card__grid`); the room under the Synth's pads holds its
-  rows (item 42, the card still 321 px). So switching machines doesn't move the rail, its screens or anything under the card; from
-  1200 px `.ds-sound` is at least `--sound-h` (763 px, Rhythm's three rows), so Sound and Compose
-  keep their size too (Bass's, Drums' and Drift's Sound grids are `auto 1fr auto`: the middle row
-  grows). **The Effects card is one width on every machine** (item 38): Rhythm's, half the section
-  less 7 px (`calc(50% - 7px)` as Bass's, Drums' and Drift's last column from 1200 px; it was
-  402, 408 and 407 px beside Rhythm's 407 at 1600, and Drift's 407 at 1280 beside 393), so the
-  pedals never resize. Under 1200 px the tab showing is each machine's own height (nothing is
-  beside it), and **the Effects tab shows the pedals alone on every machine** (item 38): the
-  machine's component hidden at its root (`.ds-sound > .bass-sound`...; a scoped rule can't reach
-  further in, which is why Drums' rule, naming its cards, missed them and Bass's and Drums' tabs
-  showed their Sound cards beside or over the pedals from PRs 115 and 119), and the Sound's head
-  (Keep as drum) too, so the pedals sit in one place. A machine whose pads grow past 321 px, or a
-  Sound past 763, needs the number raised; a browser test ("a steady right side") compares every
-  machine at 1600, 1280, 1024 and 820 px, the first rows, the Effects card and the Effects tab,
-  and the test that clicks every control does so on every machine, in every tab (skipping a card
-  dimmed on purpose: `inert`, or Generate on Drift).
-  **The desktop view on a phone held upright** (PR 107; `pointer: coarse` under 720 px, Desktop
-  View in phone mode's ☰ or "Use the desktop view instead"): the pads are two rows of 8 (under
-  640 px for any pointer: `repeat(8, …)` and 5 px apart in `_drumSequencer.scss`, the
-  `.pad-row`'s 12 px right padding dropped, so the rows are centred; they wrapped into 6, 6 and
-  4 before), and on a touch screen the caps are at least 32 px tall (the block at the end of
-  `_hardware.scss`, scoped to `.ds-grid`, so phone mode's pages don't change: the preset steppers and their dice (item 50; the boxes until then), the Song dice, Pattern Tools' dice,
-  Pattern Tools, the Melody Maker's steppers and switches, VEL, FM's and Unison's keys...; `.ds-grid` three times to beat the components' scoped sizes), and a pad's ⋮ is
-  32 × 28 px (`SynthStepGrid.vue`). Held sideways (844 px) nothing changes but the screens'
-  touch (see "The shape cards"). Small corner badges (the tick boxes, TAP, REC) are left as they were.
-  A browser test checks the arrangement at 1600 and 1280 px (flush bottoms, one line of knobs,
-  rows filled, titles on one line, no sideways scroll) and the tabs at 1024 and 390 px, and
-  another that every control can be clicked (none drawn over by another) at 1600, 1280, 1024
-  and 390 px, in every tab: a stretched card is a flex item, and a flex item with a `z-index`
-  is drawn over earlier positioned siblings, which hid the Noise switch (its ribbon) after
-  PR 41. The
-  Waveforms panel shows its eight tiles as a 4×2 grid, and **Random** as a tall tile in a
-  narrow ninth column beside them (PR 83, option B of two mockups; A was a 3×3 grid, whose
-  tiles came out wider than tall; `RandomWaveTile.vue`, 58 px wide, as tall as both rows). It
-  replaced a long button under the tiles that stayed down while the pads played a mix, so it
-  didn't read as something to press again. Random **never stays down**: each press rolls the
-  pads' waves again (from the waves ticked; dice badges until item 50), and its die tumbles: it hops
-  and turns a quarter at a time, showing a new face each turn, and lands on a face other than
-  the one it started from (PR 85; before, it spun a whole turn round a point off its centre,
-  its face never changing, and shrank mid-roll on the first press; 26 px either way, 30 since
-  item 50, the die every dice is, see "The die"). With `prefers-reduced-motion` no tumble, only the new face. **Which waves the tick boxes
-  (the dice badges until item 50) pick from is saved with the project** (PR 85; `synth.randomWaves`, the waves in the
-  tiles' order; before, the page kept it, so it carried over to File → New and every project
-  opened): File → New and a sound preset (`resetSoundToFactoryDefaults()`) light every badge,
-  a project saved before it opens with all, and `soundKey()` leaves it out (a badge isn't
-  part of the sound, so it doesn't unlight a preset). A badge clicked is an undo step. While the pads play a mix it shows it: a small bar per
-  pad in its wave's colour (`padWaves`, `WAVE_PALETTES`' middle colour; two columns of eight),
-  over "Mix / roll again" (its accessible name says so too). A wave tile is lit only while
-  every pad plays its wave (`litWave` in `DrumSequencer.vue`, PR 64); after Random, or a pad's
-  wave changed in its ⋮ menu, the pads play a mix: no tile is lit. The card is the size it was
-  wherever it's stretched (1200 px and up, and the tablet's Sound tab); in one column (under
-  720 px) it's 40 px shorter, without the long button. The phone's Sound page keeps its own
-  wave keys (five across, TRIANGLE as TRI), lit by `litWave` too since PR 106, with a Random
-  key two wide in the accent (it rolls the pads' waves, as the tile does). The main wave (`selectedWaveform`, for MIDI notes and the
-  one-shot) stays the last tile clicked.
-  Pulse Width is a mini knob in the Pulse tile's top-left corner (the tick box is top-right),
-  placed beside the tile's button, not inside it, so turning it doesn't pick the wave; the
-  tile's bar is drawn as wide as the pulse. When the LFO's target is Pulse and
-  nothing plays Pulse (`pulseInUse`: the main wave, or any step that's on in an unmuted lane),
-  the Pulse target button is dimmed with a title saying why, and the LFO's tile reads
-  "No Pulse". Check a layout change at several widths (1600, 1280, 1024, 820, 390) against
-  the build before it: not every space needs filling, but empty space needs balance, and
-  columns end on one line, as on a piece of hardware.
+- **The Full view, in pieces** (item 83; what each piece is, why, and the cables: docs/cables.md). A CSS
+  grid, `.ds-grid`, in the `LAYOUT` sections of `DrumSequencer.vue`'s template and styles. From PR 41
+  ("C1", picked from mockups) until item 83 it was one piece of hardware that filled its frame, all of
+  it on show at once.
+  - **The frame** fills the window less a 16 px margin, up to 1334 px (`.app-frame` in `App.vue`; 1320
+    until item 83), instead of Bootstrap's container steps, with 16 px above and below (PR 92: nothing
+    sits outside it any more). The page shows between the pieces.
+  - **A piece** (`.in-pieces`, the styles' `THE PIECES`) has a body of its own, a light top edge and a
+    shadow; its edge's and body's colours are in `_themes.scss` (`--piece-edge`, `--piece-hi`,
+    `--piece-from`, `--piece-to`). Phone mode and the Simple view keep their one frame.
+  - **The top bar** is the first. The logo sits at its left end (ProjectControls' `brand` slot; the link
+    home; hidden under 576 px, where the project name needs the room), the gear at its right end, after
+    Save and its dot (the `tools-right` slot).
+  - The Step Sequencer has no Vol knob while there's one lane (PR 92): the lane's `channelVolume` is
+    still saved and played (a project's is kept, File → New's is 0.5), and comes back as each machine's
+    level.
+- **From 1200 px**, top to bottom: the transport (122 px tall) over the instruments' keys (206 px wide)
+  and the Step Sequencer (326 px tall), the three of them one piece; a gap of 92 px for the cord; the
+  four boxes (82 px); and 12 px under them the one part that's open, the page's width:
+  - **Song** (279 px; the machine rail, `song`): the instruments' rows over the scope and spectrogram,
+    beside Chop, the ambient sounds, the pattern keys and the chain.
+  - **Compose** (423 px): Pattern Tools, its three sections one under another with larger caps
+    (`stacked`), beside the Melody Maker, twice as wide.
+  - **Sound** (379 px): the waves beside FM over Unison at the left; at the right Envelope, Pitch and
+    Filter (three screens on one line, their mini knobs beside them; see "The shape cards") over Noise
+    and the LFO. Every row is filled edge to edge, and the two columns end on one line.
+  - **Pedals** (338 px): the three pedals and the lo-fi deck in one row, in the middle, 1.32 times their
+    size in a narrower window.
+  - A card stretched taller than its controls keeps them centred. FM and Unison are cards of their own;
+    their ribbon is the on/off switch.
+  - **No name runs over its key**: Sound's waves, FM and Unison share 549 px at 1200 px (615 at 1600),
+    so there the tiles and FM's keys have smaller letters, Random is 50 px wide (58 elsewhere), and
+    under 1334 px Unison's Detune and Spread are named by their knobs alone. A browser test measures
+    every key of every part at 1600, 1280 and 1200 px.
+- **Under 1200 px**: the rail (the big screen until PR 108) beside the transport, the steps across, then
+  tabs (Sound, Effects, Compose; not saved) and the one they show (`data-tab` on the grid; the arrow keys
+  move between tabs), which are one piece; under 720 px one column, the rail on top. The gaps are 22 px,
+  18 under 720.
+  - Sound is three rows: Waveforms | FM over Unison; Envelope | Pitch | Filter; Noise | LFO.
+  - The Effects tab's pedals are 120 px wide, centred, three across with the tape deck under them (PR 78;
+    they were stretched); under 720 px still three across, about 110 px each (PR 90; one under another
+    before, when each had its tall footswitch).
+- **Cards that change shape with their width** use container queries on their own width, not the
+  window's: Pattern Tools (three sections side by side, the same height, two buttons across; stacked
+  under 340 px, and always in Compose from 1200 px), Noise (mask buttons beside the knobs, under them
+  below 320 px), the classic LFO card (Wave / Target captions hidden under 440 px, so it stays one row;
+  unused since PR 106), and Melody Maker (its screen beside the keyboard and controls from 640 px; that
+  left column stops at 400 px and a one-column card's keyboard at 420 px, centred, so the keys keep about
+  the desktop's shape: PR 78).
+- **A steady right side** (PR 128, the plan's item 10; since item 83 the whole page): switching
+  instruments moves nothing.
+  - Over 640 px (`min-width: 640.02px`, as Rhythm's pads wrap at `max-width: 640px`) `.ds-steps` is a flex
+    column at least `--steps-h` tall (321 px, Drums', the tallest; 326 from 1200 px, where the four
+    instruments' keys beside it need them; 370 in item 82, as tall as the rail beside it) and its pads
+    are at the top under the header (`margin-block: 0 auto`; centred until item 38, so Synth → Bass moved
+    the pads 64 px), **every machine's first row 75 px from the card's top** (item 38): where the Synth's
+    and Bass's pads are under their ⋮ and step numbers, Drums' cells (its grid 11 px shorter at the
+    bottom, so the card stays 321 px) and Drift's plates (`data-machine` on `.step-card__grid`); the room
+    under the Synth's pads holds its rows (item 42).
+  - From 1200 px `.ds-sound` is at least `--part-h` (379 px, the Synth's; `--sound-h`, 763 px, until item
+    83, its three rows one under another), and so are the backs. Bass's, Drums' and Drift's Sound grids
+    are `auto 1fr auto`: the middle row grows.
+  - **The pedals are in one place on every machine**, in the Pedals part and in the Effects tab (item 38),
+    where they are alone: the machine's component is hidden at its root (`.ds-sound > .bass-sound`...; a
+    scoped rule can't reach further in, which is why Drums' rule, naming its cards, missed them and
+    Bass's and Drums' tabs showed their Sound cards beside or over the pedals from PRs 115 and 119), and
+    the Sound's head (Keep as drum) too.
+  - Under 1200 px the Sound tab is each machine's own height (nothing is beside it).
+  - A machine whose pads grow past 326 px, or a Sound past 379, needs the number raised: the browser test
+    "steady: switching instruments moves nothing" compares every machine at 1600, 1280, 1024 and 820 px,
+    the first rows and the pedals.
+- **The desktop view on a phone held upright** (PR 107; `pointer: coarse` under 720 px, Desktop View in
+  phone mode's ☰ or "Use the desktop view instead"): the pads are two rows of 8 (under 640 px for any
+  pointer: `repeat(8, …)` and 5 px apart in `_drumSequencer.scss`, the `.pad-row`'s 12 px right padding
+  dropped, so the rows are centred; they wrapped into 6, 6 and 4 before), and on a touch screen the caps
+  are at least 32 px tall (the block at the end of `_hardware.scss`, scoped to `.ds-grid`, so phone
+  mode's pages don't change: the preset steppers and their dice (item 50; the boxes until then), the Song
+  dice, Pattern Tools' dice, Pattern Tools, the Melody Maker's steppers and switches, VEL, FM's and
+  Unison's keys...; `.ds-grid` three times to beat the components' scoped sizes), and a pad's ⋮ is
+  32 × 28 px (`SynthStepGrid.vue`). Held sideways (844 px) nothing changes but the screens' touch (see
+  "The shape cards"). Small corner badges (the tick boxes, TAP, REC) are left as they were.
+- **The Waveforms card** shows its eight tiles as a 4×2 grid, and **Random** as a tall tile in a narrow
+  ninth column beside them (PR 83, option B of two mockups; A was a 3×3 grid, whose tiles came out wider
+  than tall; `RandomWaveTile.vue`, as tall as both rows). It replaced a long button under the tiles that
+  stayed down while the pads played a mix, so it didn't read as something to press again.
+  - Random **never stays down**: each press rolls the pads' waves again (from the waves ticked; dice
+    badges until item 50), and its die tumbles: it hops and turns a quarter at a time, showing a new face
+    each turn, and lands on a face other than the one it started from (PR 85; before, it spun a whole turn
+    round a point off its centre, its face never changing, and shrank mid-roll on the first press; 26 px
+    either way, 30 since item 50, the die every dice is, see "The die"). With `prefers-reduced-motion` no
+    tumble, only the new face.
+  - **Which waves the tick boxes (the dice badges until item 50) pick from is saved with the project**
+    (PR 85; `synth.randomWaves`, the waves in the tiles' order; before, the page kept it, so it carried
+    over to File → New and every project opened): File → New and a sound preset
+    (`resetSoundToFactoryDefaults()`) light every badge, a project saved before it opens with all, and
+    `soundKey()` leaves it out (a badge isn't part of the sound, so it doesn't unlight a preset). A badge
+    clicked is an undo step.
+  - While the pads play a mix it shows it: a small bar per pad in its wave's colour (`padWaves`,
+    `WAVE_PALETTES`' middle colour; two columns of eight), over "Mix / roll again" (its accessible name
+    says so too). A wave tile is lit only while every pad plays its wave (`litWave` in
+    `DrumSequencer.vue`, PR 64); after Random, or a pad's wave changed in its ⋮ menu, the pads play a mix:
+    no tile is lit.
+  - In one column (under 720 px) the card is 40 px shorter than with the long button. The phone's Sound
+    page keeps its own wave keys (five across, TRIANGLE as TRI), lit by `litWave` too since PR 106, with a
+    Random key two wide in the accent (it rolls the pads' waves, as the tile does). The main wave
+    (`selectedWaveform`, for MIDI notes and the one-shot) stays the last tile clicked.
+  - Pulse Width is a mini knob in the Pulse tile's top-left corner (the tick box is top-right), placed
+    beside the tile's button, not inside it, so turning it doesn't pick the wave; the tile's bar is drawn
+    as wide as the pulse. When the LFO's target is Pulse and nothing plays Pulse (`pulseInUse`: the main
+    wave, or any step that's on in an unmuted lane), the Pulse target button is dimmed with a title saying
+    why, and the LFO's tile reads "No Pulse".
+- **Checking a layout change**: at 1600, 1280, 1024, 820 and 390 px against the build before it. Not every
+  space needs filling, but empty space needs balance, and columns end on one line, as on a piece of
+  hardware. The browser tests:
+  - "laid out like hardware…": the pieces, the boxes and each part at 1600, 1280 and 1200 px (flush
+    bottoms, one line of knobs, rows filled, titles on one line, no sideways scroll), the tabs at 1024, 820
+    and 390 px.
+  - "every control can be clicked…": none drawn over by another, on every machine, in every part and tab
+    and on every back, at 1600, 1280, 1200, 1024 and 390 px (skipping a card dimmed on purpose: `inert`,
+    or Generate on Drift). A stretched card is a flex item, and a flex item with a `z-index` is drawn over
+    earlier positioned siblings, which hid the Noise switch (its ribbon) after PR 41.
 - **The Full view, round 2** (item 71; the maintainer's picks from three mockups each, behind
   `?mock71`, photographed at the five widths and as colour blindness sees them; the mockups' code
   is in commit 154a223, removed when the picks were built):
   - **The instrument shown** (the maintainer's 5, way B): the instrument's name big in its colour
-    (`--mc`), uppercase, with its picture (MachinePicture.vue), as the Step Sequencer's title
-    (`.ds-head`, 21 px; its accessible name "Synth step sequencer") and Sound's (`.ds-shead`,
-    15 px: "SYNTH Sound"), and a 3 px line of its colour along both cards' tops. The colour is
-    never the only sign: the name and the picture say it too. "Step Sequencer · Synth" and the
-    pattern presets' "Presets" caption went (the name says whose they are). The headings are no
-    taller than the headers were (23 and 17 px: the pictures reach into the headers' padding), so
-    no card grows. A was a heading over the pads only, C tabs over the cards.
-  - **The header steady** (the maintainer's 18, way A, "4C"): the name's room fixed (150 px), so
-    the presets are in one place on all four instruments; then Repeats (the Synth's and Drums',
-    what two share) right after them; an instrument's own (Drums' Ghost) at the right by Reset.
-    A browser test checks the presets' place on all four.
+    (`--mc`), uppercase, as the Step Sequencer's title (`.ds-head`, 21 px; its accessible name "Synth
+    step sequencer") and Sound's (`.ds-shead`, 15 px: "SYNTH Sound", with its picture,
+    MachinePicture.vue), and a 3 px line of its colour along both cards' tops. The Step Sequencer's
+    picture is on the instrument's key beside it since item 83, and in its title under 1200 px. The
+    colour is never the only sign: the name and the picture say it too. "Step Sequencer · Synth" and the
+    pattern presets' "Presets" caption went (the name says whose they are). The headings are no taller
+    than the headers were (23 and 17 px: the pictures reach into the headers' padding), so no card grows.
+    A was a heading over the pads only, C tabs over the cards.
+  - **The header steady** (the maintainer's 18, way A, "4C"): the name's room fixed (150 px, 86 from 1200
+    px, without the picture), so the presets are in one place on all four instruments; then Repeats (the
+    Synth's and Drums', what two share) right after them; an instrument's own (Drums' Ghost) at the right
+    by Reset. A browser test checks the presets' place on all four.
   - **Under 1200 px the tabs are one ribbon** (note 14, way C): Sound, Effects and Compose as one
     row of caps in a dark well, the one showing sunk and its word lit in the LEDs' green, as the
     hardware switches are.
@@ -488,6 +509,9 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
   - `app/installed`, `app/install_declined`, `app/launched` (the installed app opened)
   - `midi/connected`, `midi/learn`
   - `theme/synthwave`, `theme/dark`, `theme/analog`, `theme/sunrise`: each theme a visit showed
+  - `part/song`, `part/compose`, `part/sound`, `part/pedals`: a part opened by its box in the Full view;
+    `cables/part` (the open part turned round to its back), `cables/all` (all four), `cables/patch` (a
+    cable plugged in or pulled out): item 83
   - `tool/tap_tempo`, `tool/move`, `tool/sample` (a sound recorded), `tool/keep_as_drum`,
     `tool/chop` (Chop switched on, item 65), `tool/ambience` (an ambient sound switched on, item 82), `tool/master` (the master switch on, item 68),
     `tool/snap` (a Drums slot's Snap on, item 68), `tool/pad_every` (a Synth or Bass pad's Every

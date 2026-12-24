@@ -32,7 +32,8 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     the hint animates only opacity and transform. Out of sight (the card scrolled away: at
     1600 × 1000 it's below the fold), both wait (`is-away`, from `watchOnScreen()`,
     `animation-play-state: paused`, item 54): running, they still had the page draw 60 times a
-    second. The phone's Key page has the same card and header.
+    second. In the Full view from 1200 px the card is in the Compose part (item 83), so the hint shows
+    once that's opened; the tour (the plan's item 57) is to lead there. The phone's Key page has the same card and header.
   - The **keyboard** as before, with the scale's notes lit on the keys (`inScale()`).
   - **Scale** is a **stepper** (it starts on Minor since PR 87, on a fresh page and after File →
     New, so the first Generate makes a melody; None gave every pad the key): ◂ and ▸ go to the neighbouring scale (round the ends), and a
@@ -117,8 +118,8 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     arpeggio's, beside Scale). Range,
     Rate, Pattern and Tones have none (their names are tooltips and accessible names), so the
     tones name themselves: Chord, 7th chord, Whole scale.
-  - A wide card (a tablet's Compose tab, from 640 px): the screen beside the keyboard, Scale
-    and the makers. Under 1200 px the screen is at least 110 px tall.
+  - A wide card (a tablet's Compose tab, and the Compose part from 1200 px since item 83; from 640
+    px): the screen beside the keyboard, Scale and the makers. Under 1200 px the screen is at least 110 px tall.
   - **Compact** (PR 106, the `compact` prop; phone mode's Key page): the keyboard, Scale and
     the maker's settings in a column, beside the screen with Generate under it (the `.mm-group`
     is `display: contents` there), a tighter Scale row (so the arpeggio's Octaves 1 | 2 | 3

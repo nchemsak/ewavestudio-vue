@@ -41,7 +41,8 @@ after another took 12.3 of the 13.2 minutes (PR 161), and they ran in one job un
   back, names).
   `src/lib/project/testState.ts` builds the settings those tests use (`makeState`,
   `changeEverything`). `vitest.config.js` reuses `vite.config.js` and sets `BASE_URL`
-  to the real base, so code sees `/studio2/` as in the app.
+  to the real base, so code sees `/studio2/` as in the app. Vitest reads a stylesheet as empty unless
+  `css.include` names it there: `_themes.scss` is, as `cables.test.ts` reads its colours.
 - **Browser tests** (Playwright, Chromium), `e2e/app.spec.ts`: build, serve with
   `vite preview`, then drive the app. An init script keeps a handle on the app's AudioContext
   (`__ctx`), records every scheduled note and the per-note LFO taps, measures the output
@@ -111,8 +112,10 @@ after another took 12.3 of the 13.2 minutes (PR 161), and they ran in one job un
     -y webkit2gtk-driver xvfb`; WebKitGTK 2.52 in December 2026).
     Against a build served at :4173 (`npm run build`, `npm run preview`, then `node
     scripts/webkit-check.mjs` in another terminal; under a minute), the Full view and the Simple
-    view each open as a first visit, roll a song, play and stop, with no errors in the console;
-    `--shots=<folder>` keeps a screenshot of each. It has no touch screen, so phone mode isn't
+    view each open as a first visit, roll a song, play and stop, with no errors in the console; while
+    the Full view plays, its backs are turned round too (item 83: all four with their cables, a socket
+    clicked, the lights seen running, then one part's own back). `--shots=<folder>` keeps a screenshot
+    of each. Run it alone: two at once on one computer are too slow for its waits. It has no touch screen, so phone mode isn't
     seen. Run it after a change to a template's markup or to what runs as the app starts, and
     for anything an iPhone or iPad does differently. Its output names the error, which a real
     device hides. On a device, Chrome's `chrome://inspect` (Start logging, then open the app in
@@ -160,6 +163,12 @@ same to the pixel as before) and **the MIDI file's writer** (`midi.ts`, into the
 the note numbers the app starts with are `midiNotes.ts`): 788.5 kB.
 Its part 2, the ambient sounds, made it 796 kB, their generators (`ambienceSounds.ts`, 4 kB: fetched
 the first time a pattern has one) and the Simple view's strip (`AmbienceStrip.vue`) apart from it.
+Item 83 passed it (813 kB) and split off **Drift's Sound cards** (`DriftSound.vue`, 16 kB and 7 kB of
+CSS: fetched as the Full view shows), **phone mode's pads for Drift** (`DriftPhonePads.vue`, 6 kB and
+7.5 kB of CSS: fetched as phone mode or the Simple view shows) and **what the LFO moves**
+(`LfoMoves.vue`, 3 kB, the Simple view's Mod page): 788.8 kB. **The Full view's backs**
+(`CableBacks.vue` with `cables.ts`, 20 kB and 9 kB of CSS) were a chunk of their own from the start,
+fetched as the Full view shows from 1200 px (docs/cables.md).
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works
@@ -200,11 +209,14 @@ first visit):
 9. **The Sample strip's Record**: the browser asks for the microphone; the sound lands on the
    pads.
 10. **Themes**: Sunrise and Synthwave look right (the gear, or the ☰ menu's foot).
-11. **About** (the "?" key, the gear under 576 px, or the ☰ menu): it opens and closes; Copy
+11. **The cables** (the Full view, in a window at least 1200 px wide): All cables turns the four parts
+    round; a plug dragged to another socket, then clicked back; a box's See the back, and See the
+    front.
+12. **About** (the "?" key, the gear under 576 px, or the ☰ menu): it opens and closes; Copy
     copies the address; the Support link opens Ko-fi in a new tab.
-12. **Install**, where the browser has it (below), and open the installed app; turn off the
+13. **Install**, where the browser has it (below), and open the installed app; turn off the
     network and reopen it: it still opens and plays.
-13. **MIDI**, where the browser has it and a controller is at hand: the gear's MIDI picks it;
+14. **MIDI**, where the browser has it and a controller is at hand: the gear's MIDI picks it;
     notes play the pads.
 
 What each one differs in (from the code's own feature checks; correct it here if a browser

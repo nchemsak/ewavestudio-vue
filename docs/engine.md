@@ -333,7 +333,8 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     started. The export's LFO starts with its first bar, as before. With RETRIG each note's own
     LFO is unchanged (a 4-bar rate barely moves within a hit).
   - **The card** (PR 75, options A + B of four mockups; `LFOGroup.vue`; the same size as
-    before, 189 px beside Effects, and Noise above it unchanged). No header: a **ribbon** down
+    before, 189 px beside Effects, and Noise above it unchanged; since item 83, from 1200 px, beside
+    Noise under the shapes, 185 px). No header: a **ribbon** down
     its left edge names it and is its switch, as Noise's (amber, `--lfo-mod`, while on; an LED
     at its top). A **screen** (`.lv-screen`, in each theme's screen colours) draws the wave
     across one bar over the pattern's 16 steps, the ones that are on marked along the bottom:
@@ -349,13 +350,13 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     targets' sockets (still `role="radio"` buttons, named as before), with one cable from LFO
     out to the target's, hanging under the sockets between (`cablePath`); a click on a socket
     moves it. One cable, because the LFO has one target; the plugged socket is where the patch
-    cables (on hold) would leave from. A target that does nothing right now is dimmed, with a
+    cables would leave from (since item 83 the Sound part's back has the LFO's as one of them:
+    docs/cables.md). A target that does nothing right now is dimmed, with a
     title saying why. Rotary selectors for Wave and Target (option C) were turned down.
     Under 1200 px the card isn't stretched (154 px), so the knobs sit over the Wave switch and
     RETRIG beside the screen (a media query, not a container query: the desktop's card is
-    narrower than a tablet's but taller); a narrow screen shows the rate and depth only. On
-    the desktop its own height counts as 154 px (`.sound-stack>.module.mod.lfo-card`), so Noise
-    keeps its 119. The phone's Mod page has this card too since PR 106 (until then the card as
+    narrower than a tablet's but taller); a narrow screen shows the rate and depth only. The phone's
+    Mod page has this card too since PR 106 (until then the card as
     it was, `classic`: the power tile, the Target switch's five buttons on a line of their own,
     option C of PR 61's mockups; `classic` is unused since).
 - Audio export uses a **separate** offline engine (`scheduleStepSequencer.ts`), fed by the

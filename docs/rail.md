@@ -17,7 +17,8 @@ lists the other files.
 - **The rail's scope and spectrogram** (`MachineRail.vue`, `monitorViews.ts`): two small
   screens, side by side (the scope over the spectrogram until item 65, whose Chop row took a
   screen's height: see "Chop"), taking whatever height the machines' rows leave (so they shrink
-  as Bass, Drums and Drift come). Each theme's screen colours (`--mr-lcd-bg`,
+  as Bass, Drums and Drift come); from 1200 px, in the Song part (item 83), under the rows and at
+  least 74 px tall. Each theme's screen colours (`--mr-lcd-bg`,
   `--mr-ink`). The scope draws ~21 ms from a rising zero crossing (`risingZero()`); the
   spectrogram scrolls 60 columns a second (`SPEC_PX_PER_S`: by the time gone, so as fast as when
   it scrolled a column a frame, before item 54), 40 Hz–10 kHz on a log axis (`specRowHz()`; the old one
@@ -123,9 +124,16 @@ lists the other files.
   is why the envelope and filter views went with the screen.
 
 ## The machine rail
-- PR 108 (`MachineRail.vue`; `.ds-rail` in the grid's `rail` area, where the screen was: beside
-  the transport and the Step Sequencer from 1200 px, beside the transport under it, on top
-  under 720 px). The groovebox's overview: the monitor (above), then **one row per machine**:
+- **In a part of its own from 1200 px** (item 83; docs/cables.md, "The Full view in pieces"): the
+  rail is the **Song** part, shown when its box is open, the page's width (`song`, `.is-part`): the
+  machines' rows over the two screens at the left; Chop, the ambient sounds, the patterns and the
+  chain at the right. Closed, it isn't drawn and its screens rest. Until then it stood beside the
+  transport and the Step Sequencer there, always in sight, so its machines' names and LEDs are also
+  **four keys beside the pads** (`InstrumentKeys.vue`; "Show Bass", "Bass on", each with its picture
+  and its meter), in sight whichever part is open. Under 1200 px it is where it was, and those keys
+  aren't there.
+- PR 108 (`MachineRail.vue`; `.ds-rail`, where the screen was: beside the transport under 1200 px,
+  on top under 720 px). The groovebox's overview: the monitor (above), then **one row per machine**:
   its LED (a click mutes it, `role="switch"` "Rhythm on"; the Step Sequencer's dot does the
   same), its name, its **level** (a mini knob, `synth.volume` "Rhythm level", MIDI-learnable
   again: the lane's `channelVolume`, hidden since PR 92, default 0.5) and a tiny row of its 16
@@ -147,8 +155,8 @@ lists the other files.
   the chosen row has a mint edge. The rows come from `railMachines` (`RailMachine`: steps,
   pitches, velocities, mute, level; Bass's pitches drawn two octaves up, `hueScale` 4). Each
   machine's level knob is written out once in the source (MIDI learn's ids). Drums and Drift
-  add a row each (items 5–6). From 1200 px Play and REC are the rail's last row, under the chain
-  (PR 149, see "Play and REC, Record a take"). Patterns A–F (A–D until item 70; each key in its
+  add a row each (items 5–6). From 1200 px Play and REC were the rail's last row, under the chain
+  (PR 149), until item 83 (see "Play and REC, Record a take"). Patterns A–F (A–D until item 70; each key in its
   pattern's colour: "Patterns A–F"; with Copy and the Song dice, item 35)
   and the chain's eight cells (16 in two rows since item 53, each with its ×N: "Longer songs") are under the rows. The screens shrink to a strip as they come (the mockups: a 46 px strip). Drift's
   row shows its chords per bar (or their plates, where a name doesn't fit: item 37).
@@ -252,15 +260,11 @@ lists the other files.
   capsule; **E, the rubber keys**, was picked as the most like the rest of the app. Round 3: E
   with Play as a long key under the rail's chain.
 - **The keys** (`TransportKeys.vue`): Play and REC are rubber keys in the pads' material, on a
-  5 px lip, sinking while held; Play stays down while playing (3 px). From 1200 px
-  (`useMediaQuery('(min-width: 1200px)')`, so the keys are rendered in one place only) they're
-  the rail's last row (MachineRail's `transport` slot): REC 56 × 46 px, then a long Play key
-  across the rest reading ▶ PLAY / ■ STOP. The rail stays as tall as the transport and the pads
-  (its scope and spectrogram 62 px each, 91 before), and the transport card's preset buttons got
-  Play's room (70 px wide, 56 before; the display took their place in item 50). Under 1200 px both keys are in the transport card, where
-  Play was (REC 50 × 58, Play 128 × 58 with its word; the rail beside the transport has its
-  screens at their 26 px minimum already, so a row there would have pushed the pads down).
-  Nothing else on the page moves at any width (a browser test checks). Play's green LED (top
+  5 px lip, sinking while held; Play stays down while playing (3 px). **They're in the transport's
+  row, at its right end, at every width** (REC 50 × 58 px, Play 128 × 58 with its word, ▶ PLAY /
+  ■ STOP). From PR 149 until item 83 they were the rail's last row from 1200 px, Play a long key
+  under the chain (`long`, MachineRail's `transport` slot, both gone): the rail is a part that can be
+  closed since, and Play has to be in sight always. Play's green LED (top
   left) blinks on each beat's step (`currentStep % 4 === 0`, as the pads light: up to 100 ms
   early); REC's red LED blinks while armed (steady with `prefers-reduced-motion`) and stays lit
   while recording, and REC reads **REC**, **ARMED** or the take's time (`0:42`). While
@@ -277,11 +281,10 @@ lists the other files.
   others were a bigger key (A) and Play in a place of its own over the rail (C).
 - **Roll a song** (item 50, option A of three mockups): a third key **between REC and Play**,
   the same rubber, ringed in the accent (it makes something), the die beside "ROLL A SONG"
-  (TransportKeys' `song`; 46 px tall in the rail's row, which Play shares with it, 58 in the
-  transport card). It rolls every machine's sound and pattern, then a song from them (see
-  "Roll a song"). Under 1200 px the transport card's three keys sit after the knobs, the
-  display (see "The transport's display") on a row of its own under them, and the card is as
-  tall as the rail beside it.
+  (TransportKeys' `song`; 58 px tall, as they are). It rolls every machine's sound and pattern, then a song from them (see
+  "Roll a song"). From 1200 px the display is between the knobs and the three keys (item 83); under
+  it, beside the rail (720–1199 px), it's on a row of its own over them (item 71), and the card is
+  as tall as the rail beside it (see "The transport's display").
 - **Record a take** (`useTakeRecorder.ts`, `src/audio/take.ts`, unit-tested): REC arms; the
   take starts on the next bar's first step: at Play (whose first bar starts at once) or, while
   playing, at the next bar line (`onBarStart(time)`, the engine's bar time, which it now passes;
@@ -305,7 +308,8 @@ lists the other files.
   as they are when it's pressed, a take is the sound as it was played.
 - Unit tests (`take.test.ts`: the worklet's own source run in a fake worklet scope, starting on
   its frame, its chunks and their level; the tail's end; the time; the fade across chunks; the
-  header; the name). A browser test: the keys' places at 1600 and 1024 px; armed then Play, a
+  header; the name). A browser test: the keys' places at 1600 and 1024 px, over the pads and at the
+  transport's right end; armed then Play, a
   take whose first hit is at its start and the next bar's 2 s later to 3 ms, ending once the
   hit has faded; armed mid-bar while playing, starting on the next bar's first hit, and REC
   ending it while playing goes on.

@@ -57,7 +57,9 @@ Read it before changing MIDI, MIDI learn or a shortcut, and update it in the sam
   work. Enter presses a focused button.
 - 1–4 picked the big screen's view until PR 108, which removed the screen (see "The views").
 - Under 1200 px, the Sound / Effects / Compose tabs are one Tab stop: Left/Right (Home/End)
-  move between them (`onTabKeydown` in `DrumSequencer.vue`).
+  move between them (`onTabKeydown` in `DrumSequencer.vue`). From 1200 px the four boxes (Song,
+  Compose, Sound, Pedals) are too, and Enter on the open one turns its part round to its back, whose
+  sockets are buttons (item 83; docs/cables.md).
 - Shift+click on a pattern slot (A–F; E and F since item 70): at once while playing too (PR 109).
   Shift+click on a chain cell steps it back (F, E, D, C, B, A, empty; PR 110).
 - The context-menu key (or Shift+F10) on a focused Drums step: its pop-up, as a right-click (item

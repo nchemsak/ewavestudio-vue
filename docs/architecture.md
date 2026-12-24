@@ -15,7 +15,7 @@ Audio API; there is no backend. Features: one 16-step synth lane with per-step p
 velocity, waveform (sine, triangle, saw, square, a pulse with adjustable width, and three
 harmonic shapes, and a sound recorded from the microphone) and ratchet (2–4 quick hits within the step), and per step Accent, Slide and Noise in rows under its pads; a Bass
 machine (one note at a time, saw or square with a sub, a resonant filter, per step Accent,
-Slide and Tie), shown on the pads by picking its row in the rail; a Drums machine (four slots × 16
+Slide and Tie), shown on the pads by its key beside them (its row in the rail, in a narrower window); a Drums machine (four slots × 16
 steps, each slot one recorded hit: a frozen kit, or a sound of Rhythm's kept as a drum); a Drift
 machine (held chords: six plates, the key's chord in thirds, a chord a bar for 4 or 8 bars, each
 note a slowly drifting swarm, an X/Y pad); amp envelope, pitch envelope (a drum-style sweep), filter with its own
@@ -57,9 +57,16 @@ src/main.ts              createApp + Pinia, imports the global SCSS (Bootstrap +
 src/App.vue              The frame: <DrumSequencer/> +
                          <PwaNotice/> (the "new version" notice)
 src/components/
-  DrumSequencer.vue      ~5300 lines; holds nearly all app state (as refs); groups the saved
+  DrumSequencer.vue      ~7300 lines; holds nearly all app state (as refs); groups the saved
                          settings as `projectState` for saving and the live engine, and decides what a MIDI note plays; its template's
                          LAYOUT section lays out the panel (see "Layout" under Conventions)
+  PartBoxes.vue          The Full view's four boxes, Song, Compose, Sound and Pedals, the cord to the
+                         open one and the All cables key (item 83; docs/cables.md)
+  InstrumentKeys.vue     The four instruments' keys beside the pads in the Full view, from 1200 px:
+                         a picture, a name, a LED and a meter each (item 83)
+  CableBacks.vue         The parts' backs and their cables, each part's own or all four at once (a
+                         chunk of its own; docs/cables.md); CordShape.vue draws a cord,
+                         CordLights.vue the lights that run along them, a layer of their own
   modules/*.vue          Synth and effect panels: Envelope, Filter, PitchEnv, Noise, FM,
                          Unison, LFOGroup, Delay, Drive, Reverb, Tape (UI only; mostly v-model);
                          PedalSwitch.vue, a pedal's mini toggle (CRUSH, PING PONG)
@@ -130,14 +137,13 @@ src/components/
   LevelMeter.vue         Eight LEDs for a machine's level (the rail's rows, the Sound headers, the
                          Play view and the phone; on the views' clock since item 54)
   MachineRail.vue        The machine rail, where the big screen was (PR 108): the scope and the
-                         spectrogram (monitorViews.ts), a row per machine (see "The machine rail"),
-                         and from 1200 px Play and REC under the chain (its `transport` slot)
+                         spectrogram (monitorViews.ts), a row per machine (see "The machine rail");
+                         from 1200 px the Full view's Song part (`song`, item 83)
   AmbienceRow.vue        The ambient sounds' row over the pattern keys (item 82); AmbienceStrip.vue,
                          the Simple view's strip of them (a chunk of its own); Stairs.vue, the
                          Simple view's levels, that strip's and the rack's
-  TransportKeys.vue      Play, REC and Roll a song, rubber keys: long in the rail from 1200 px, in
-                         the transport card under it (see "Play and REC, Record a take"); Roll a
-                         song's key holds its style's ▾
+  TransportKeys.vue      Play, REC and Roll a song, rubber keys in the transport's row (see "Play
+                         and REC, Record a take"); Roll a song's key holds its style's ▾
   StylePicker.vue        The style's ▾ joined to Roll a song, and its list (item 64; see "Styles")
   NoteBadge.vue          The note playing (or Drift's chord) in the Melody Maker screen's corner
   WaveButton.vue, WaveIcon.vue  A wave's big tile (Waveforms panel) and small line icon (pads)
@@ -262,6 +268,9 @@ src/lib/machines/bass.ts  The Bass machine: its settings as refs, factory values
 src/lib/bassView.ts      What the Bass machine's screen draws (pure)
 src/lib/machines/rhythm.ts  The Rhythm machine (the synth lane): its settings as refs, their
                          factory values, the voice note.ts plays (see "Audio engine (live)")
+src/lib/cables.ts        The backs' plates, sockets and cables, and what each socket does, worked
+                         out from the front's switches (pure; docs/cables.md)
+src/lib/cord.ts          A cord's path and its damped spring (pure)
 src/lib/noise/accents.ts  The Noise card's Accents: noise on the pattern's loudest hits (pure)
 src/lib/noise/masks.ts   The Noise card's Backbeat and Offbeats, and whether a mask is heard (pure)
 src/lib/patterns/velocityShapes.ts  Humanize's velocity shapes (Pattern Tools, the phone; pure)
@@ -340,7 +349,9 @@ src/composables/useHoldRepeat.ts  − / + keys that run while held; the tempo's 
 src/composables/usePlayhead.ts  The Melody Maker screen's playhead: where the bar is, on each tick
 src/composables/useSampleRecorder.ts  Recording from the microphone (see "Sample a sound")
 src/composables/useTakeRecorder.ts  Record a take: arming, the bar it starts on, Stop's tail, the WAV
-src/composables/useMediaQuery.ts  A media query as a ref (Play and REC in the rail from 1200 px)
+src/composables/useMediaQuery.ts  A media query as a ref (the Full view's boxes and backs from 1200 px)
+src/composables/useCords.ts  Moves the cords, their plugs and their lights, a frame at a time
+                         (item 83; docs/cables.md)
 src/composables/useAudioRest.ts  The audio's rest: the AudioContext suspended after a minute of
                          silence (item 54; see "The audio's rest")
 src/assets/styles/       _bootstrap-custom.scss (the Bootstrap parts in use, then main.scss),

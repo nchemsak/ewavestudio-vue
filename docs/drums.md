@@ -109,17 +109,19 @@ lists the other files.
   and a list opens upwards, no taller than the room, where below it would be cut off by the
   window or a card or page that clips: item 74, note 13, the 4th slot's list on an iPad ran 39 px
   past the Simple view's frame), Esc or a click elsewhere closes it. Then the
-  **Sounds shelf** beside the pedals: the kit's seventeen, a row per kind (item 29; the snares'
+  **Sounds shelf** under them (beside the pedals until item 83 gave those a part of their own):
+  the kit's seventeen, a row per kind (item 29; the snares'
   row ends on the Pang), as many columns as the longest row (`KIT_COLS`: five since item 68's
-  Crack, so the snares' five stay on one line and the shelf keeps its height, the Effects card
-  beside it too; 4 × 4 from PR 135, four sounds until then), and the
-  kept sounds (up to 8, `KEPT_MAX`, which still fit: the Sound section stays 763 px;
-  a ninth drops the oldest that no slot plays), a click to hear one, ✕ to delete a kept one (a
+  Crack, so the snares' five stay on one line; 4 × 4 from PR 135, four sounds until then; **from 1200
+  px two kinds a row**, `KIT_WIDE`, a flat strip with the kept sounds beside it, so the Sound part is
+  as tall as the Synth's: item 83), and the
+  kept sounds (up to 8, `KEPT_MAX`, which still fit; a ninth drops the oldest that no slot plays), a click to hear one, ✕ to delete a kept one (a
   slot playing it goes back to its own kit sound). A lit sound is in a slot.
 - **Pattern Tools** (the maintainer's call): Step Fills and Humanize work on the **picked row**
   (Kick at first), named in the card's title ("Pattern Tools · Snare"); Shift and Reverse move
   **every row**; the octave arrows are greyed out (`noOctave`). **The Melody Maker is dimmed**
-  (inert) with a note: "The Melody Maker works on Rhythm and Bass: pick one in the rail."
+  (inert) with a note: "The Melody Maker works on Synth and Bass: pick one of them first." ("in the
+  rail" until item 83, whose rail may be closed)
 - **Drum kits and Drum patterns** (PR 120, part 2; `src/lib/machines/drumPresets.ts`,
   unit-tested): while Drums is shown the headers' steppers (the transport's boxes until item 50,
   see "Sounds and Patterns") are the kits, **Sound presets ·

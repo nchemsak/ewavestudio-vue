@@ -7,6 +7,9 @@ changing the pattern slots, the chain, the presets, the dice, Pattern Tools' Mov
 queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
 
 ## Patterns A–F
+- **Where "the rail" is**: since item 83, from 1200 px, it's the Full view's **Song** part, open when its
+  box is (docs/cables.md, "The Full view in pieces"): the pattern keys and the chain are at its right.
+  Under 1200 px it's always in sight, beside the transport.
 - PR 109 (the plan's item 2, part 1 of about three; the slots of option A of PR 108's
   mockups): **four patterns per project** (six since item 70, below), under the rail's rows
   (`.mr-slots` in `MachineRail.vue`): a "Pattern" caption, caps **A B C D** (the one playing
@@ -535,10 +538,9 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - Item 50 (the maintainer's 5: a newcomer's one-click track; option A of three mockups, picked
   with Scatter, Shuffle and the tick boxes). **A key between REC and Play** (`TransportKeys.vue`'s
   `song`, "Roll a song"): the rubber key of Play and REC, ringed in the accent (it makes
-  something, PR 93), the die (30 px) beside "ROLL A SONG" in two lines; 58 px tall in the
-  transport card, 46 in the rail's long row, where Play gives it the room. Both copies (the
-  rail's from 1200 px, the transport card's under it) call `rollWholeSong()` in
-  `DrumSequencer.vue`'s PRESETS section.
+  something, PR 93), the die (30 px) beside "ROLL A SONG" in two lines; 58 px tall, in the
+  transport's row at every width (from 1200 px in the rail's long row, 46 px, until item 83). It
+  calls `rollWholeSong()` in `DrumSequencer.vue`'s PRESETS section.
 - **What it does**: Chain off first (so the Song dice starts from the pattern showing, not the
   chain's first cell; since item 69 the song is built around it, in its slot), then every machine's sound and pattern dice (the Synth's, Bass's, the
   Drums' kit and pattern, Drift's sound and progression: the dice in the headers, see "Sounds
@@ -686,8 +688,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   click outside closes it, the focus back on the ▾. It opens upwards when less than 330 px is
   below (the Simple view's foot, 390 px wide). **The style's short name** (Club, Drum&bass,
   Boss battle...) shows under ROLL A SONG in the LEDs' colour; an invisible copy of the longest
-  keeps the key one width, so picking a style moves nothing (a browser test). In the rail from
-  1200 px, the transport card under it, and the Simple view's foot; in phone mode since item 62,
+  keeps the key one width, so picking a style moves nothing (a browser test). In the transport's
+  row and the Simple view's foot; in phone mode since item 62,
   the ▾ joined to its top bar key (its list scrolls where the screen is shorter than it).
 - **The styles and their flavours** (`STYLES` in `src/lib/styles/styles.ts`; ids saved, never
   renamed; since round 3, item 76, below): Ambient (`ambient`: Float, Pulse, Bells),
@@ -877,7 +879,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - Since item 53 (see "Longer songs"): **16 cells**, each its letter with its ×N small beside it
   above ×1 ("A⁴" as "A" and a small 4); while the chain plays the bar is **the song's** ("12.2",
   `songBar`), and while Chain is on **"of 44"** under it, the song's length.
-- From 1200 px it sits between Swing and the volume (at most 430 px wide); narrower, a row of
+- From 1200 px it sits between Swing and REC, Roll a song and Play (at most 470 px wide; 430 until
+  item 83); narrower, a row of
   its own under the knobs and keys (on top of the card at 720–1199 px since item 71), as wide as
   the card, and the transport card is as tall as the rail beside it (a browser test checks both).
 - **Item 59** (the maintainer's 8: "I like the bar counter, but I don't like the pattern display.
@@ -951,8 +954,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   them on every machine (its Effects tab hides the header, as before). At 640–800 px the arrows
   hide, the list still a tap away. Every header stays on one line from 720 px (a browser test
   checks every machine at 1600, 1280, 1200, 1100, 900, 820 and 720 px; under 1400 px the Repeats
-  brush's caption gives them room), and the cards are the size they were (Steps 321 px, Sound
-  763).
+  brush's caption gives them room), and the cards are the size they were (Steps 321 px; for today's
+  sizes see "Layout", docs/conventions.md).
 - **Until item 50: two boxes side by side in the transport card** (`PresetButtons.vue`, used
   twice), each six buttons three across with a dice in its top-right corner, the preset matched
   lit; "Decided after PR 73" kept them there (docs/plan.md). The six: **Sound presets** (Keys,
@@ -1088,8 +1091,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   1 round to the end; Shift later the other way, step 16 round to the start (the tooltips say
   so); Reverse plays the pattern backwards. Until PR 102 they were bare arrows (↑ ↓, then
   ◂ ⇄ ▸) on two rows of 19 px caps, and the shifts were called "Rotate left / right", which
-  didn't say what they did. In a narrow card (under 340 px, a phone's width) the five sit on
-  one row. Each pad's step, velocity, pitch, wave, repeats and what they play, its accent and
+  didn't say what they did. In a narrow card (under 340 px, a phone's width), and in the tall one of
+  the Compose part (from 1200 px, item 83), the five sit on one row. Each pad's step, velocity, pitch, wave, repeats and what they play, its accent and
   its noise move together (`MOVED_LANE_FIELDS` and `moveList()` in `src/lib/patterns/move.ts`,
   unit-tested; a slide (`LINKED_LANE_FIELDS`, `moveLinks()`), reversed, joins the step before,
   which comes after, so it joins the same two notes, as Bass's slides and ties; `movePattern()` in `DrumSequencer.vue`; the code still says left / right);
@@ -1099,7 +1102,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   Shift earlier, Reverse and Shift later. Counted as `tool/move` (see "Analytics").
 - A browser test taps four times, moves an imported pattern whose every list differs from step
   to step (checking all of them, and one Undo), and moves the phone's pads; another checks
-  the caps' labels, their rows level with Step Fills' at 1600 px and on one row at 390 px.
+  the caps' labels, their rows level with Step Fills' at 1024 px and on one row at 1600 and 390 px.
 
 ## Changes at the bar
 - PR 55, changed in PR 56. While playing, a key clicked in the Melody Maker waits for the next

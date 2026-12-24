@@ -6315,11 +6315,10 @@ useAudioRest(audioCtx, {
 	min-height: 0;
 }
 
-/* Beside Effects the card is stretched to 189 px, which the screen fills; its own height
-   counts as the 154 px it had before PR 75, so the Noise card above keeps its 119 */
+/* Beside Noise from 1200 px (item 83; beside Effects, under Noise, until then), as tall as the row:
+   its screen takes what the knobs leave */
 @media (min-width: 1200px) {
 	.sound-stack>.module.mod.lfo-card {
-		flex: 1 1 154px;
 		min-height: 0;
 	}
 }

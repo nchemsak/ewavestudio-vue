@@ -352,6 +352,19 @@ them: **about 16 dB under a song by default** (10 in the audition), one Level fo
 each; silent while an instrument is soloed; which styles have one, and that it's mostly in the intro
 and the breakdown.
 
+Decided in item 83 (PR 206; three rounds of mockups, eight looks; what the maintainer said of each is in
+docs/cables.md, "The Full view in pieces"). **H with G's overview**: the pads and Play across the page,
+four boxes (Song, Compose, Sound, Pedals) with one part open at a time, each with a back of its own, and
+a key that turns all four round at once with the cables between them. **Not kept**: today's layout in
+separate pieces, all open (A); cables lying on the front (B, "I don't like your implementation"); lids
+(C), as one part at a time does it better; long cords at the pieces' sides (D). **The cables are the
+front's own switches**, not a new way to patch (Claude's advice: free patching, any sound to any pedal
+or the LFO to two places, would change both engines and the saved project, for something a newcomer
+can't read). Claude's too, in building it: Sound open at first, not remembered from visit to visit; no
+cables in a window under 1200 px, the Simple view or the phone (they have no room behind them); a cable
+pulled out by dropping its plug anywhere, but not one that has to be somewhere (the key, Melody or
+Arpeggio); Bass's back has one real switch, its wave, as its sound has no other.
+
 ## On hold
 
 On hold (ask the maintainer before starting; put on hold after PR 33, "not now"):
@@ -364,8 +377,8 @@ On hold (ask the maintainer before starting; put on hold after PR 33, "not now")
   both engines, presets, the dice, saving. It must sound unlike the FM card's modulator, which
   is already a second oscillator.
 - (A second 16-pad lane, put off after PR 52, is planned now as the machines, items 3–6.)
-- **Patch cables** (put off after PR 49: the maintainer wants to tweak the layout more first):
-  animated cables from the LFO to what it moves (Cutoff, the Pulse tile, the pads), swaying a
+- ~~**Patch cables**~~: done in item 83 (PR 206), on the parts' backs (docs/cables.md), so none lies
+  over a control. As it was put (after PR 49: the maintainer wanted to tweak the layout more first): animated cables from the LFO to what it moves (Cutoff, the Pulse tile, the pads), swaying a
   little, never over a control, still with `prefers-reduced-motion`. They depend on where
   things sit.
 - **The logo** (skipped for now after PR 42, the maintainer's call; the last part of the

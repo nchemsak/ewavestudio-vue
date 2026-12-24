@@ -23,7 +23,9 @@ What it has, in short (in full: docs/architecture.md, "What the app is"):
 - Audio export: loops, stems, a MIDI file and a one-shot. Record a take records what's
   heard.
 - Web MIDI notes and MIDI learn. It installs as an app (a PWA) that works offline. A phone
-  held sideways gets phone mode; a tablet the Play view (a Simple view key on a computer).
+  held sideways gets phone mode; a tablet the Play view (a Simple view key on a computer). The
+  computer's Full view is in pieces: the pads and Play, and four boxes (Song, Compose, Sound, Pedals)
+  that open one part at a time, each with a back of its own where the cables are.
 
 Design intent: a percussion synthesizer in the spirit of the Moog DFAM and Behringer Edge
 (sounds shaped by short envelopes on pitch, filter and level, played by a step sequencer), but
@@ -59,6 +61,7 @@ They moved there word for word in PR 164; nothing was dropped.
 | docs/synth.md | The shape cards; The pads (PR 127, the plan's item 9); The Synth's rows (Accent, Slide, Noise); Pad settings (the ⋮ popover); The Noise card's pad buttons; Sample a sound; LFO visualizer; Pad and spectrogram colours | the Synth's cards, pads and rows |
 | docs/effects.md | Effect switches; The tape pedal (named lo-fi since PR 99); Delay time; Chop; Ambient sounds; A pattern's own pedals and mix | a pedal, Chop, the ambient sounds, a pattern's own pedals and mix |
 | docs/rail.md | The views (the big screen, spread around); The machine rail; The rail's mixer; Play and REC, Record a take | the rail, its views, the mixer, Play, REC |
+| docs/cables.md | The Full view in pieces; The backs and their cables | what sits where in the Full view, the boxes, the instruments' keys, the backs, a cable |
 | docs/bass.md | The Bass machine | Bass |
 | docs/drums.md | The Drums machine; Drum variations; Snap | Drums, the kit |
 | docs/drift.md | The Drift machine | Drift |
@@ -185,10 +188,13 @@ build-plugins/           Vite plugins, builds only: goatCounter.js; serviceWorke
 src/main.ts, App.vue     createApp + Pinia + the global SCSS; the frame: <DrumSequencer/>,
                          <PwaNotice/>, the phone's "Turn your phone" hint
 src/components/
-  DrumSequencer.vue      ~5300 lines: nearly all app state, `projectState`, what a MIDI note
+  DrumSequencer.vue      ~7300 lines: nearly all app state, `projectState`, what a MIDI note
                          plays, the panel's LAYOUT, each part in `// X START` / `// X END`
                          sections. It must never read `lfoView`'s or `playView`'s fields in its
                          template (they change 30 times a second)
+  PartBoxes.vue, InstrumentKeys.vue, CableBacks.vue, CordShape.vue, CordLights.vue  The Full view
+                         from 1200 px: its four boxes and their cord, the instruments' keys beside the
+                         pads, the parts' backs and their cables (docs/cables.md)
   modules/*.vue          The cards and pedals: Envelope, Filter, PitchEnv, Noise, FM, Unison,
                          LFOGroup, Delay, Drive, Reverb, Tape; PedalSwitch.vue (docs/synth.md,
                          docs/effects.md, docs/engine.md)
@@ -203,8 +209,9 @@ src/components/
   DrumPads.vue, DrumSound.vue, DrumMarks.vue  Drums (docs/drums.md)
   DriftPads.vue, DriftSound.vue, DriftSoundPage.vue, driftTips.ts, DriftXYPad.vue,
   DriftPhonePads.vue, DriftModPage.vue  Drift (docs/drift.md)
-  MachineRail.vue, monitorViews.ts, LevelMeter.vue, TransportKeys.vue  The rail, its scope
-                         and spectrogram, meters, Play, REC and Roll a song (docs/rail.md);
+  MachineRail.vue, monitorViews.ts, LevelMeter.vue, TransportKeys.vue  The rail (from 1200 px the
+                         Full view's Song part), its scope and spectrogram, meters, Play, REC and
+                         Roll a song (docs/rail.md);
                          StylePicker.vue, Roll a song's style (docs/patterns.md, "Styles");
                          ChopRow.vue, Chop's row under the machines (docs/effects.md, "Chop");
                          AmbienceRow.vue and the Simple view's AmbienceStrip.vue (docs/effects.md,
@@ -270,6 +277,8 @@ src/lib/                 Pure logic, unit-tested
                          backup.ts (File → Back up all projects, and bringing one back), saveList.ts
                          (the Open lists' stars and search): docs/projects.md
   schema/projectSchema.ts  The project file's check and the v1 → v2 migration
+  cables.ts, cord.ts     The backs' sockets and cables, worked out from the front's switches; a
+                         cord's curve and spring (docs/cables.md)
   noise/, lfoVisual.ts, lfoPlot.ts, shapeViews.ts, padColour.ts, bassView.ts, driftView.ts,
   tapTempo.ts, tempoKeys.ts, lfoMoves.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts,
   random.ts, meter.ts,
@@ -282,7 +291,8 @@ src/stores/projectStore.ts  Pinia store: the open project's id, name and snapsho
 src/composables/         useProjectSync, useUndoHistory, useMidiInput, useMidiLearn, usePwa,
                          usePhoneMode, usePlayView, useTheme, useTakeRecorder,
                          useSampleRecorder, useLfoVisual, usePlayhead, useDriftMotion,
-                         useFirstGenerate, useMediaQuery, useHoldRepeat (− / + held, the
+                         useFirstGenerate, useMediaQuery, useCords (the cables' cords, moved a frame
+                         at a time), useHoldRepeat (− / + held, the
                          tempo dragged), useAudioRest (the audio suspended
                          after a minute of silence: docs/engine.md, "The audio's rest")
 src/assets/styles/       Global SCSS: _bootstrap-custom.scss, _themes.scss, _hardware.scss
@@ -345,15 +355,16 @@ In full, with their reasons: docs/conventions.md.
     (`src/lib/midiLearn.ts`).
   - Options: `taper="log"`, `bipolar`, `size="mini"`, `detents` (notches); see
     docs/conventions.md, "Knobs".
-- **Layout**: one piece of hardware that fills its frame: a CSS grid (`.ds-grid`, the `LAYOUT`
-  sections of `DrumSequencer.vue`).
+- **Layout**: a CSS grid (`.ds-grid`, the `LAYOUT` sections of `DrumSequencer.vue`), in pieces with
+  gaps between them (item 83, docs/cables.md). From 1200 px the pads' piece, four boxes, and the one
+  part that's open; narrower, the rail beside the transport and Sound, Effects and Compose as tabs.
   - Cards that change shape with their width use container queries.
   - Switching machines moves nothing: the Step Sequencer card is at least 321 px tall
-    (`--steps-h`; 370 px from 1200 px, as tall as the rail beside it) and from 1200 px Sound at
-    least 763 px (`--sound-h`). Raise them if a
-    machine grows.
+    (`--steps-h`; 326 px from 1200 px) and from 1200 px Sound, and every part's back, at least 379 px
+    (`--part-h`). Raise them if a machine grows.
   - Check a layout change at 1600, 1280, 1024, 820 and 390 px against the build before it:
     columns end on one line, as on a piece of hardware.
+  - A new switch in the Full view needs no socket on a back; docs/cables.md says how to give it one.
   - Phone changes are checked at 568 × 320, 683 × 331, 731 × 331 and 844 × 390, where nothing
     may scroll.
 - **Analytics**: `count('kind/what')` (`src/lib/analytics.ts`) counts something used, once a
@@ -533,16 +544,17 @@ was PRs 204 and 205 (songs that keep changing, picked by ear: two of Roll a song
 change as their patterns repeat, one in six is shorter, no pattern for 8 bars in one go; then the
 ambient sounds, look A of two mockups: rain, waves, crickets, wind and thunder, a key each over the
 pattern keys for the pattern showing, one Level, soft by default; the Simple view's on its FX page).
+Item 83 was PR 206 (the Full view in pieces, after three rounds of mockups; the maintainer: "Let's do
+H … incorporate a "full" cables back like G offers": the pads and Play in one piece, four boxes that
+open one part at a time, a back for each part and all four at once, whose cables are the front's own
+switches; nothing under 1200 px but the gaps, and none of it in the Simple view or on the phone:
+docs/cables.md).
 
 Next, in this order:
 
-83. **The Full view in pieces** (note 7), from three mockups: **A**, separate pieces with gaps, no
-    cables; **B**, with patch cables between them that light as the notes pass (the LFO's cable is
-    a real one, so these must be plainly fixed or show something true); **C**, B with a lid on
-    Sound and Compose. Every control keeps its place in its piece; checked at 1280 px, where the
-    gaps take room.
-57. **A quick tour, if time** (after 83, since it points at the layout): five steps (Play, roll a
-    song, a pad, a sound, export), lighting one control at a time, built on the Generate hint. The
+57. **A quick tour, if time** (it points at item 83's layout): five steps (Play, roll a
+    song, a pad, a sound, export), lighting one control at a time, built on the Generate hint (which
+    now shows only once Compose is opened). The
     ten lessons come in v3 (they need the final layout, and a kids edition would rewrite them).
 58. **Notes for coming back**: how to run, deploy and check the FTP certificate; Node 24 in the
     Checks and the deploy (Node 22's support ends in April 2027; the app's dependencies stay as
@@ -553,7 +565,7 @@ the break's data (docs/plan.md, "After the December plan: v3").
 
 Put off after PR 161 (the maintainer's call; ask before starting one; in full in docs/plan.md,
 "Put off"): **44**, load a sound from a file (the Sample strip or a Drums slot; the first to bring
-back, if 83 goes quickly); **45**, Import patterns from another project; **26**, the
+back); **45**, Import patterns from another project; **26**, the
 major-version upgrades (Vite 8, Pinia 4, Vitest 5, Playwright), last, or sooner if Vite 7 stops getting fixes or `npm audit` needs a new major.
 
 ## Testing a PR
