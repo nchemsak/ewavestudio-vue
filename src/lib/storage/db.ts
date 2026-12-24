@@ -28,7 +28,31 @@ interface EWaveDb extends DBSchema {
 const DB_NAME = `${STORAGE_NS}-db`;
 const DB_VER = 1;
 
+// A browser can leave a page without an answer from its storage, for good: Safari's engine does, on
+// every page of the site until it's closed, once a very first visit was left as its database was being
+// made. So nothing waits longer than this, and Save and the start can say so (item 84; until then the
+// key said "Saving…" for ever). Once it has been silent, it's asked for less long.
+const ANSWER_MS = 5000, SILENT_MS = 1000;
+let silent = false;
+export class NoAnswerError extends Error {
+    constructor() { super('The browser’s storage gave no answer'); this.name = 'NoAnswerError'; }
+}
+/** `p`, or a NoAnswerError once `ms` have passed */
+export const answered = <T>(p: Promise<T>, ms: number): Promise<T> =>
+    Promise.race([p, new Promise<never>((_, no) => { setTimeout(() => no(new NoAnswerError()), ms); })]);
+
 export async function getDb() {
+    const db = openIt();
+    db.then(() => { silent = false; }, () => { });
+    try {
+        return await answered(db, silent ? SILENT_MS : ANSWER_MS);
+    } catch (err) {
+        silent = err instanceof NoAnswerError;
+        throw err;
+    }
+}
+
+async function openIt() {
     try {
         return await openDB<EWaveDb>(DB_NAME, DB_VER, {
             upgrade(db) {

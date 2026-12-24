@@ -52,7 +52,9 @@ notes, and docs/") lists the other files.
 - **A first Save asks for a name** (item 84). Save on a project nobody has saved yet, or that has no
   name, asks "Name your project:" with one filled in ("My song 1", or the first number that's free:
   `freshName()`), so OK is enough; Cancel saves nothing (`nameToSave()` in `ProjectControls.vue`).
-  Until then a first visit's project, which is called "Untitled", was saved under that with no
+  A browser that shows no questions (one inside another app, or one told to show no more of them)
+  answers Cancel by itself, at once (`BY_ITSELF_MS`): Save then takes the name it proposed.
+  Until item 84 a first visit's project, which is called "Untitled", was saved under that with no
   question: the key said Saved, but the lists and Back up left out anything called "Untitled", so
   after the next New the song was nowhere to be found.
   - **The songs it hid are back.** Which records are saves is one rule for the lists, the backup and
@@ -117,9 +119,9 @@ notes, and docs/") lists the other files.
   characters at most). Stars, ★ Starred and the search box work inside it. The list always opens on
   All.
   - **A save's cover**, the square its row starts with (dashed while it's in none), opens the choices
-    in the row's place (`AlbumPick.vue`): No album, or one of the three. Escape or a click elsewhere
-    leaves it as it was, the keyboard back on the cover. A save moved out of the album showing stays
-    in its place until the list opens again, as one starred does.
+    in the row's place (`AlbumPick.vue`): No album, or one of the three. Escape leaves it as it was,
+    the keyboard back on the cover. A save moved out of the album showing stays in its place until the
+    list opens again, as one starred does.
   - **Kept with the save**, as its ☆ is: `meta.album` on its record, 1 to 3, only when it's in one
     (`setAlbum()` in `projects.ts`). A Save keeps it, its date doesn't change, Save as… makes a save in
     none, and a share link or Export file says nothing of it. The three names are this browser's
@@ -133,7 +135,7 @@ notes, and docs/") lists the other files.
     covers alone with their numbers, the album's name on one line. It's a chunk of its own
     (`src/components/albums/`, with the three covers), fetched as the File or ☰ menu opens.
   - An order, playing an album through and exporting one as a set wait for v3 (docs/plan.md).
-  - Counted: `project/album` (a save moved), `project/album_filter` (an album shown),
+  - Counted: `project/album` (a save put in one), `project/album_filter` (one shown),
     `project/album_name`. Browser tests: "item 84: three albums over the list…", "…the Simple view's
     menu has the albums…", and phone mode's "item 84: the phone's ☰…".
 - **New and a deleted open project start from factory defaults** (item 74, note 26: a delete
@@ -276,7 +278,7 @@ notes, and docs/") lists the other files.
 - **The safety copy** (item 84). Work that isn't saved lived only in the open tab: closed by
   accident, or dropped by the browser (a phone or tablet does it to make room), it took the song
   with it. Now `src/composables/useSafetyCopy.ts` keeps a copy while there's work to lose (what New
-  and Open ask about), at most 2 s after a change (`KEEP_MS`) and at once as the page is hidden or
+  and Open ask about), about half a second after a change (`KEEP_MS`) and at once as the page is hidden or
   left, in a small database of its own (`src/lib/storage/draft.ts`, unit-tested). **The next start
   opens it as it was, still not saved** (`projectStore.openDraft()`, `leftOpen`): the dot shows, and a
   note says "My song 1 is as you left it, not saved yet" with **Save** and ✕ (`ShareNotice.vue`),
@@ -290,22 +292,42 @@ notes, and docs/") lists the other files.
     beside it; nothing is lost.
   - **It isn't a save.** No list or backup has it, it never touches one, and a copy older than its
     project's save is dropped. A share link opened leaves it for a later start.
+  - **It takes what has settled** (`useProjectSync`'s 100 ms), never what's halfway through a burst of
+    changes: handed to the store early, that would be an undo step of its own. Only as the page is
+    left does it take the change made just now too.
+  - **The last change counts too.** Left to itself, a database's write waits for the page once more, so
+    one begun as the page was left was lost each time (0 of 14 reloads kept the last change); the
+    write now ends itself (`commit()`: 14 of 14). Safari's engine drops even that, so the copy is
+    made before the browser's question on leaving as well, and an iPad, which asks no question, can
+    lose about the last half second. A copy takes 0.5 ms (2.4 on a device six times slower).
   - A copy that stops the app as it opens would stop every start after it, so each start notes its
-    try, and after three (`MAX_TRIES`) the app asks first.
+    try, and after three (`MAX_TRIES`) the app asks first. The first copy after a start clears the
+    tries: 2 s in (`FIRST_MS`), when the app is surely up, or as the page is left, so reloading in a
+    hurry isn't taken for a start that failed.
   - It says nothing when it can't be kept (a browser that's full): the work is still in the tab, and
     Save has the words. Counted: `project/unsaved_back`.
   - **What's changed while a new project is still being stored stays** (a fault its tests found):
     `useProjectSync` applied a new project's settings once more after its record had been written,
     which took back a pad or knob touched meanwhile. It hardly showed until the start had a copy to
     look for first.
-  - Browser tests: "item 84: work that isn't saved comes back after a reload…", "…each tab keeps its
-    own copy…", "…what's changed while a new project is still being stored stays".
+  - Browser tests: "item 84: work that isn't saved comes back after a reload…", "…a change made just
+    before a reload is kept too…", "…each tab keeps its own copy…", "…what's changed while a new
+    project is still being stored stays". And in Safari's engine, as an iPad needs it most:
+    `scripts/webkit-check.mjs` reloads a song nobody saved, soon after a change. It's back about a
+    second later there; opening a saved one takes 0.7 s, as before.
 - **A save that fails** (item 84) says why in plain words and offers the song as a file: "This browser
   couldn't save your project. Its storage may be full. Your music is still here. Download it as a
-  file?" (`saveFailed()`; it said "See console for details"). Nothing else changes: the project keeps
-  its name and its dot, after a Save as… the open project is the one it was (`saveAs()` writes first),
-  and the next Save tries again. A new project opens even where its record can't be written; until
+  file?" (`saveFailed()`; it said "See console for details"). The name typed is kept, for the file and
+  for the next Save, which tries again; the dot stays; and after a Save as… the open project is the
+  one it was (`saveAs()` writes first). A new project opens even where its record can't be written; until
   then the app was left half open, its Save grey.
+  - **A storage that never answers** is such a failure too: Safari's engine leaves every page of the site
+    waiting, until the browser is closed, once a very first visit was left in its first second, as the
+    databases were being made (seen in WebKitGTK; the browser's fault, and version 2 had it all along:
+    Save said "Saving…" for ever). `getDb()` waits 5 s (`ANSWER_MS`; 1 s once it has been silent), then
+    the start says that the saves can't be read just now and opens a new project, the lists and Back up
+    say so, and Save says "its storage isn't answering. Closing the browser and opening it again should
+    help", with the file. Browser test: "item 84: a browser whose storage never answers…".
 - **A newer version's saves are left alone** (item 84, for v3, which will share this browser's
   storage with copies of this version still open in a tab). What a later version raises is the
   project's `version` (`CURRENT_VERSION`, 2) or the database's (`DB_VER`, 1). This version then:

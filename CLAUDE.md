@@ -111,14 +111,13 @@ npm run preview    # serve dist/ locally → http://localhost:4173/studio2/
 npm run typecheck  # vue-tsc type check (the build itself doesn't type-check)
 npm test           # unit tests (Vitest): src/**/*.test.ts
 npm run test:e2e   # build, then browser tests (Playwright): e2e/
-npm run test:e2e -- --shard=2/3   # build, then one third of them, as one of the Checks' parts
+npm run test:e2e -- --shard=2/4   # build, then a quarter of them, as one of the Checks' parts
 ```
 
 The Checks (`.github/workflows/checks.yml`) run on every PR and before a deploy (unless they
-passed on that very code: see "Deploy"). Four jobs run side by side: **Type check and unit
-tests**, and **Browser tests (1 of 3)**, **(2 of 3)** and **(3 of 3)**. Then **checks**, the
-run's one result, passes only if all four did. A run takes about 5 minutes. In detail:
-docs/checks.md.
+passed on that very code: see "Deploy"). Five jobs run side by side: **Type check and unit
+tests**, and **Browser tests (1 of 4)** to **(4 of 4)**. Then **checks**, the run's one result,
+passes only if all five did. A run takes about 8 minutes. In detail: docs/checks.md.
 - **Type check:** `tsconfig.json` is lenient on purpose (`strict` and `noImplicitAny` off),
   and it must stay at zero errors.
 - **Unit tests** (Vitest, in Node) cover the pure logic. `src/lib/project/testState.ts` builds
@@ -126,7 +125,7 @@ docs/checks.md.
 - **Browser tests** (Playwright, Chromium) are in `e2e/app.spec.ts`. They build, serve with
   `vite preview`, then drive the app. An init script records every scheduled note and
   measures the output (`__peakOver`, `__swingOver`); see the file's helpers.
-  - The Checks split them into three parts by count, in the file's order, one test at a time
+  - The Checks split them into four parts by count, in the file's order, one test at a time
     each (`--shard`, `fullyParallel`, `workers: 1`). So **a test must never rely on one before
     it**.
   - Before the first local run: `npx playwright install chromium`.

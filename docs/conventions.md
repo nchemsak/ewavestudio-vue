@@ -519,7 +519,7 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
     Back up all projects, item 74), `project/restore` (a backup, or several files, brought back
     with Import file, item 81), `project/backup_reminder` (the one reminder shown), `project/star` (a save starred, item 78), `project/starred_filter`
     (★ Starred turned on), `project/find` (something typed in an Open list's search box),
-    `project/album` (a save put in an album or taken out), `project/album_filter` (an album shown),
+    `project/album` (a save put in an album), `project/album_filter` (an album shown),
     `project/album_name` (one named; never the name), `project/unsaved_back` (work an earlier page left
     unsaved, opened again): item 84
   - `about/open`, `about/start`, `about/keys`, `about/privacy` (a page read),

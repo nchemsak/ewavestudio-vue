@@ -3,6 +3,8 @@ import { driftOf, driftPulseOf, driftTrackFrom, setSlotPulse, bassOf, emptyBass,
 import { applySnapshot, buildSnapshot } from '../project/snapshot';
 import { swapOwnSound } from '../project/ownSoundState';
 import { STEPS, asSaved, changeEverything, fresh } from '../project/testState';
+import { makeSong, rollSong } from './song';
+import { seededRandom } from '../random';
 
 const lane = () => ({
 	steps: Array.from({ length: 16 }, (_, i) => i % 4 === 0),
@@ -354,6 +356,46 @@ describe('which slot is showing is not a change', () => {
 		expect(comparableProject(after)).toEqual(comparableProject(before));
 		lane.steps = lane.steps.map(s => !s);
 		expect(comparableProject(asSaved(st))).not.toEqual(comparableProject(before));
+	});
+
+	it('a rolled song that has only played is not an edit, compared as text (as undo and the dot do)', () => {
+		// A pattern is written back from the lanes once it has shown, its fields in another order than
+		// the roll's: a song's changes add Every last (so half the rolled songs lit the dot by playing)
+		const text = (st: ReturnType<typeof fresh>) => JSON.stringify(comparableProject(asSaved(st)));
+		const show = (st: ReturnType<typeof fresh>, to: number) => {
+			const l = st.instruments.value.find(i => i.name === 'synth-voice')!;
+			const slots = [...st.patterns.slots.value];
+			slots[st.patterns.current.value] = slotFromLane(l, 220, st.bass.lane, st.drums.rows, st.synth.noise.mask.value, st.drift);
+			st.synth.noise.mask.value = loadIntoLane(l, slots[to], STEPS, 220) ?? Array(STEPS).fill(true);
+			loadBassIntoLane(st.bass.lane, slots[to], STEPS, 55);
+			st.drums.rows = drumRowsOf(slots[to], STEPS);
+			Object.assign(st.drift, driftPulseOf(slots[to], st.drift.pulseDepth));
+			st.patterns.slots.value = slots;
+			swapOwnSound(st, st.patterns.current.value, to);
+			st.patterns.current.value = to;
+		};
+		let everys = 0;
+		for (let seed = 1; seed <= 40; seed++) {
+			const st = fresh();
+			changeEverything(st);
+			const l = st.instruments.value.find(i => i.name === 'synth-voice')!;
+			const all = { rhythm: true, bass: true, drums: true, drift: true };
+			const plan = rollSong('naturalMinor', seededRandom(seed), { drifting: true, has: all, changing: true });
+			const a = slotFromLane(l, 220, st.bass.lane, st.drums.rows, st.synth.noise.mask.value, st.drift);
+			swapOwnSound(st, st.patterns.current.value, 0);
+			st.patterns.current.value = 0;
+			st.patterns.slots.value = makeSong(a, plan, { root: 'A', scale: 'naturalMinor', n: STEPS, padRange: [100, 2000], drumKinds: ['kick', 'snare', 'perc', 'hat'], drifting: true });
+			show(st, 0);
+			const before = text(st);
+			everys += st.patterns.slots.value.filter((s) => rhythmOf(s)?.every).length;
+			for (const to of [4, 1, 2, 5, 3, 0]) {
+				show(st, to);
+				expect(text(st)).toBe(before);
+			}
+			l.velocities = l.velocities.map((v, i) => (i === 3 ? 0.33 : v));
+			expect(text(st)).not.toBe(before);
+		}
+		expect(everys).toBeGreaterThan(40); // (they do have changes in some bars)
 	});
 
 	it('the slot showing\'s waves and noise are edits', () => {

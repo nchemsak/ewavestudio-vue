@@ -323,6 +323,7 @@ import {
     BrokenProjectError,
     brokenProjectMessage
 } from '../lib/storage/projects';
+import { NoAnswerError } from '../lib/storage/db';
 import { NewerVersionError, newerMessage } from '../lib/schema/projectSchema';
 import { albumNames, setAlbumNames, type Album } from '../lib/storage/albums';
 import { buildExportFile, downloadFile, downloadJson, importJson, importedName } from '../lib/storage/exportImport';
@@ -408,6 +409,7 @@ function formatDate(ms?: number) {
 // app keeps them now
 const listProblem = ref('');
 const noSaves = computed(() => listProblem.value || 'No saved projects yet. Save keeps this one here.');
+const NOT_READ = 'This browser isn’t letting the app read your saves just now.';
 async function refreshList() {
     let all: any[] = [];
     try {
@@ -415,7 +417,7 @@ async function refreshList() {
         listProblem.value = '';
     } catch (err) {
         console.error('Saves not read:', err);
-        listProblem.value = err instanceof NewerVersionError ? newerMessage('This list') : 'This browser isn’t letting the app read your saves just now.';
+        listProblem.value = err instanceof NewerVersionError ? newerMessage('This list') : NOT_READ;
     }
     projects.value = orderSaves(all.filter(isSaved));
     albums.value = albumNames();
@@ -664,10 +666,11 @@ async function downloadBackup(): Promise<boolean> {
     return true;
 }
 async function backupAll() {
-    const made = await downloadBackup();
+    let none = 'There are no saved projects to back up yet.';
+    const made = await downloadBackup().catch((err) => { console.error('Backup failed:', err); none = NOT_READ; return false; });
     done();
     if (made) count('project/backup');
-    else alert('There are no saved projects to back up yet.');
+    else alert(none);
 }
 
 // One reminder (item 81, the maintainer's note 5: are the saves gone if I clear the browser?):
@@ -812,23 +815,29 @@ onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload));
 
 // A first Save asks for a name, with one filled in, so OK is enough. (Until item 84 a first visit's
 // project, called "Untitled", was saved under that with no question, and no list showed it.) '' if
-// it's cancelled.
+// it's cancelled. A browser that shows no questions (one inside another app, or one told to show no
+// more of them) cancels by itself, sooner than anyone could: Save then takes the name it proposed.
+const BY_ITSELF_MS = 50;
 async function nameToSave(): Promise<string> {
     const name = (store.name || '').trim();
     if (store.hasSave ? name : isName(name)) return name;
     const proposed = isName(lastSavedName.value) ? lastSavedName.value : freshName(await savesHere());
+    const at = performance.now();
     const entered = prompt('Name your project:', proposed);
-    return entered === null ? '' : entered.trim() || proposed;
+    if (entered === null && performance.now() - at > BY_ITSELF_MS) return '';
+    return entered?.trim() || proposed;
 }
 const savesHere = async (): Promise<any[]> => { try { return ((await repoList()) as any[]).filter(isSaved); } catch { return []; } };
 
-// It couldn't be saved: why, in plain words, and a way to keep it (item 84)
-function saveFailed(err: unknown) {
+// It couldn't be saved as `name`: why, in plain words, and a way to keep it (item 84)
+function saveFailed(err: unknown, name: string) {
     console.error('Save failed:', err);
     const why = err instanceof NewerVersionError
         ? 'A newer version of the app keeps your saves now, so this one leaves them alone.'
-        : 'This browser couldn’t save your project. Its storage may be full.';
-    if (confirm(`${why} Your music is still here. Download it as a file?`)) exportJson();
+        : err instanceof NoAnswerError
+            ? 'This browser couldn’t save your project: its storage isn’t answering. Closing the browser and opening it again should help.'
+            : 'This browser couldn’t save your project. Its storage may be full.';
+    if (confirm(`${why} Your music is still here. Download it as a file?`)) exportAs(name);
 }
 
 async function saveNow() {
@@ -840,15 +849,10 @@ async function saveNow() {
     try {
         const name = await nameToSave();
         if (!name) return;
+        store.name = nameDraft.value = name; // (kept if the save fails: the next one needn't ask)
+        store.flushPending();
         const hash = currentHash.value;
-        const was = store.name;
-        store.name = nameDraft.value = name;
-        try {
-            await store.save();
-        } catch (err) {
-            store.name = was; // (so the next Save asks again)
-            throw err;
-        }
+        await store.save();
         lastSavedHash.value = hash;
         lastSavedName.value = name;
         isNewUnsaved.value = false;
@@ -856,7 +860,7 @@ async function saveNow() {
         if (showOpen.value || showFile.value || props.menuOpen) await refreshList();
         maybeRemind();
     } catch (err) {
-        saveFailed(err);
+        saveFailed(err, store.name);
     } finally {
         status.value = 'saved';
     }
@@ -904,7 +908,7 @@ async function saveAs() {
         count('project/save_as');
         maybeRemind();
     } catch (err) {
-        saveFailed(err);
+        saveFailed(err, name);
     } finally {
         status.value = 'saved';
     }
@@ -925,12 +929,13 @@ onMounted(() => {
     watch(() => store.projectId, () => nextTick(setBaseline));
 });
 
-function exportJson() {
+function exportAs(name: string) {
     store.flushPending();
-    const file = buildExportFile({ projectId: store.projectId, name: store.name, data: store.data });
-    downloadJson(file, `${store.name || 'project'}.json`);
+    const file = buildExportFile({ projectId: store.projectId, name, data: store.data });
+    downloadJson(file, `${name || 'project'}.json`);
     done(); // as every other File item does: the menu doesn't stay open over the page
 }
+function exportJson() { exportAs(store.name); }
 function triggerImport() { fileInput.value?.click(); }
 
 // SHARE LINK START

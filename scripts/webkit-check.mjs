@@ -15,11 +15,13 @@
 // view, picked as a computer picks it) at 1180 × 820. Each must draw (its Play button showing),
 // roll a song, play it (the display's bar moving) and stop, with nothing in the console's
 // errors. The Full view's backs (a chunk of their own) are turned round as it plays: all four with
-// their cables, a socket clicked, then a part's own back. The page goes through a small proxy that puts an error catcher at the top of
-// index.html (WebDriver has no way to run a script before the page's own); the service worker
-// can't install through it (index.html no longer matches its checksum), so every load is the
-// server's. WebKitGTK has no touch screen, so phone mode and a tablet's own pick of the Simple
-// view aren't seen here. Exits 1 if anything fails.
+// their cables, a socket clicked, then a part's own back. Then a pad is changed and the page reloaded
+// soon after: the song, which isn't saved, is there again (its safety copy), and in the Full view once more
+// after a Save. The page goes
+// through a small proxy that puts an error catcher at the top of index.html (WebDriver has no way to
+// run a script before the page's own); the service worker can't install through it (index.html no
+// longer matches its checksum), so every load is the server's. WebKitGTK has no touch screen, so
+// phone mode and a tablet's own pick of the Simple view aren't seen here. Exits 1 if anything fails.
 import http from 'node:http';
 import net from 'node:net';
 import { spawn } from 'node:child_process';
@@ -93,21 +95,46 @@ async function wd(method, path, body) {
 	if (j.value && j.value.error) throw new Error(`${j.value.error}: ${j.value.message}`);
 	return j.value;
 }
-const session = await wd('POST', '/session', { capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary: browser, args: ['--automation'] } } } });
+const session = await wd('POST', '/session', { capabilities: { alwaysMatch: {
+	unhandledPromptBehavior: 'ignore', // (Save's question stays until it's answered here)
+	'webkitgtk:browserOptions': { binary: browser, args: ['--automation'] },
+} } });
 const id = session.sessionId;
 const js = (script, a = []) => wd('POST', `/session/${id}/execute/sync`, { script, args: a });
 async function click(selector) {
 	const el = await js('const e = document.querySelector(arguments[0]); if (e) e.scrollIntoView({ block: "center" }); return e;', [selector]);
 	if (!el) throw new Error(`no ${selector}`);
-	for (let t = 1; ; t++) {
-		await sleep(200);
-		try {
-			return await wd('POST', `/session/${id}/element/${Object.values(el)[0]}/click`, {});
-		} catch (e) {
-			// (the page moves by itself to show a part or a back just opened, and a click can come meanwhile)
-			if (t === 5) throw new Error(`${selector}: ${e.message}`);
+	// The page moves by itself to show a part or a back just opened, and a click that comes meanwhile
+	// fails, or lands beside it with nothing said: so once it's still, and again if it wasn't hit
+	for (let t = 1, why = 'the click landed beside it'; ; t++) {
+		for (let at = '', now = null, n = 0; now !== at && n < 30; n++) {
+			at = now;
+			await sleep(150);
+			now = await js('const r = arguments[0].getBoundingClientRect(); return [r.x, r.y, r.width].map(Math.round).join();', [el]);
 		}
+		await js('window.__hit = false; arguments[0].addEventListener("click", () => { window.__hit = true; }, { once: true, capture: true });', [el]);
+		try {
+			await wd('POST', `/session/${id}/element/${Object.values(el)[0]}/click`, {});
+			// (a question it opened, as Save does, is in the way of asking: then it was hit)
+			if (await js('return window.__hit;').catch(() => true)) return;
+		} catch (e) {
+			why = e.message;
+		}
+		if (t === 5) throw new Error(`${selector}: ${why}`);
 	}
+}
+/** Opens a page ('url') or this one again ('refresh'). The browser asks whether to leave a song that
+    isn't saved: yes */
+async function go(how, body = {}) {
+	await js('window.__old = true;');
+	await wd('POST', `/session/${id}/${how}`, body);
+	for (let t = 0; t < 50; t++) {
+		const old = await js('return !!window.__old;').catch(() => null);
+		if (old === false) return;
+		if (old === null) await wd('POST', `/session/${id}/alert/accept`, {}).catch(() => { });
+		await sleep(100);
+	}
+	throw new Error(`the page didn't ${how === 'url' ? 'open' : 'reload'}`);
 }
 async function shoot(name) {
 	if (!shots) return;
@@ -115,9 +142,8 @@ async function shoot(name) {
 	const png = await wd('GET', `/session/${id}/screenshot`);
 	writeFileSync(`${shots}/webkit-${name.replace(/\W+/g, '-').toLowerCase()}.png`, Buffer.from(png, 'base64'));
 }
-/** The Full view's backs (docs/cables.md): what's wrong with them, playing */
-async function backs() {
-	const wrong = [];
+/** The Full view's backs (docs/cables.md), playing: what's wrong with them goes into `wrong` */
+async function backs(wrong) {
 	const look = (view) => js(`const b = document.querySelector('.cb-' + arguments[0]); if (!b) return null;
 		const p = [...b.querySelectorAll('.cb-plate')].filter((e) => getComputedStyle(e).visibility === 'visible' && e.getBoundingClientRect().width > 0);
 		return { plates: p.length, cords: [...b.querySelectorAll('.cord-body')].filter((e) => (e.getAttribute('d') || '').includes('C')).length };`, [view]);
@@ -148,13 +174,59 @@ async function backs() {
 	await shoot('Full view Sound back');
 	await click('.parts-turn');
 	if (await turned('part', (s) => s.plates === 0)) wrong.push("Sound's back didn't turn to its front");
-	return wrong;
+}
+/** The song that's open: which pads are on, and its tempo */
+const song = () => js(`return [...document.querySelectorAll('[aria-label="Steps"] [aria-pressed]')].map((e) => (e.getAttribute('aria-pressed') === 'true' ? 'x' : '.')).join('')
+	+ ' ' + (document.querySelector('.tempo-stepper .stepper-value, .pv-tempo-num b')?.textContent.trim() ?? 'no tempo')`);
+const drawn = async (selector) => {
+	for (let t = 0; t < 40; t++) {
+		await sleep(250);
+		if (await js('const b = document.querySelector(arguments[0]); return !!b && b.getBoundingClientRect().width > 0;', [selector])) return true;
+	}
+	return false;
+};
+/** The rolled song, a pad changed just before a reload (item 84): what's wrong with it after goes into
+    `wrong`. `save`: then once more, saved */
+async function kept(wrong, play, save) {
+	await click('[aria-label="Steps"] [aria-pressed]');
+	await sleep(900); // (its copy is made about 0.6 s after: WebKit drops what a page writes as it's left)
+	const was = await song();
+	/** Reloads, and waits for the song, or for 6 s */
+	const reload = async (isBack) => {
+		wrong.push(...await js('return window.__errs ?? []'));
+		await go('refresh');
+		await drawn(play);
+		let seen = {};
+		for (let t = 0; t < 40 && !isBack(seen); t++) {
+			await sleep(150);
+			seen = { song: await song(), left: await js('return !!document.querySelector("[aria-label=\\"Unsaved work\\"]")') };
+		}
+		return seen;
+	};
+	const back = await reload((s) => s.song === was && s.left);
+	if (back.song !== was) wrong.push(`the song that wasn't saved came back as "${back.song}", not "${was}"`);
+	else if (!back.left) wrong.push("no word that it isn't saved");
+	if (!save) return;
+	await click('.pc-primary');
+	let asked = null;
+	for (let t = 0; t < 30 && asked === null; t++) {
+		await sleep(100);
+		asked = await wd('GET', `/session/${id}/alert/text`).catch(() => null);
+	}
+	if (asked === null) { wrong.push("Save didn't ask for a name"); return; }
+	await wd('POST', `/session/${id}/alert/accept`, {});
+	await sleep(800);
+	const key = await js('return document.querySelector(".pc-primary").textContent.trim()');
+	if (key !== 'Saved') wrong.push(`Save asked "${asked}", and then the key said "${key}"`);
+	const saved = await reload((s) => s.song === was);
+	if (saved.song !== was) wrong.push(`the saved song came back as "${saved.song}", not "${was}"`);
+	else if (saved.left) wrong.push('it still says the saved song is not saved');
 }
 const bar = () => js('return document.querySelector(".sd-bar-num")?.textContent.trim() ?? ""');
 console.log(`WebKitGTK ${session.capabilities.browserVersion}, the build at ${APP}/studio2/`);
 
 const VIEWS = [
-	{ name: 'Full view', w: 1440, h: 900, storage: {}, song: 'button.tk-song', play: 'button.tk-play', more: backs },
+	{ name: 'Full view', w: 1440, h: 900, storage: {}, song: 'button.tk-song', play: 'button.tk-play', more: backs, save: true },
 	{ name: 'Simple view', w: 1180, h: 820, storage: { 'ewave-studio2:view': 'simple' }, song: 'button.pv-song', play: 'button.pv-play' },
 ];
 let failed = false;
@@ -162,16 +234,12 @@ for (const v of VIEWS) {
 	const problems = [];
 	await wd('POST', `/session/${id}/window/rect`, { width: v.w, height: v.h });
 	// A first visit: the storage cleared on a page of the app's that isn't the app
-	await wd('POST', `/session/${id}/url`, { url: PAGE + 'manifest.json' });
+	await go('url', { url: PAGE + 'manifest.json' });
 	await js('localStorage.clear(); const s = arguments[0]; for (const k in s) localStorage.setItem(k, s[k]);', [v.storage]);
-	await wd('POST', `/session/${id}/url`, { url: PAGE });
-	let drawn = false;
-	for (let t = 0; t < 40 && !drawn; t++) {
-		await sleep(250);
-		drawn = await js('const b = document.querySelector(arguments[0]); return !!b && b.getBoundingClientRect().width > 0;', [v.play]);
-	}
+	await go('url', { url: PAGE });
+	const up = await drawn(v.play);
 	const elements = await js('return document.querySelectorAll("#app *").length');
-	if (!drawn) problems.push(`it didn't draw (${elements} elements in #app, no Play button)`);
+	if (!up) problems.push(`it didn't draw (${elements} elements in #app, no Play button)`);
 	else {
 		try {
 			await sleep(1500);
@@ -180,17 +248,19 @@ for (const v of VIEWS) {
 			await click(v.play);
 			await sleep(2500);
 			const playing = await bar();
-			if (v.more) problems.push(...await v.more());
+			if (v.more) await v.more(problems);
 			await click(v.play);
 			await sleep(500);
 			if (!/^\d+\.\d+$/.test(playing) || playing === '1.1') problems.push(`the display's bar didn't move while playing ("${playing}")`);
+			await shoot(v.name);
+			await kept(problems, v.play, v.save);
 		} catch (e) {
 			problems.push(`a click failed: ${e.message.slice(0, 200)}`);
 		}
 	}
 	const errs = await js('return window.__errs ?? ["the error catcher is missing"]');
 	problems.push(...new Set(errs));
-	await shoot(v.name);
+	if (problems.length) await shoot(`${v.name} at the end`);
 	console.log(`${problems.length ? '✗' : '✓'} ${v.name} (${v.w} × ${v.h}): ${elements} elements${problems.map((p) => '\n    ' + p).join('')}`);
 	failed ||= problems.length > 0;
 }

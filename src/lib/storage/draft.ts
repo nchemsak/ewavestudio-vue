@@ -12,6 +12,7 @@
 //   a browser that's full.
 
 import { openDB, type IDBPDatabase } from 'idb';
+import { answered, NoAnswerError } from './db';
 import { STORAGE_NS, storageKey } from './namespace';
 import { newProjectId, getProjectRecord } from './projects';
 import { isSaved } from './saveList';
@@ -51,6 +52,8 @@ async function openTabs(): Promise<Set<string>> {
 }
 // TAB END
 
+// (a storage that doesn't answer, db.ts, holds nothing up for longer)
+const ANSWER_MS = 3000;
 // One connection, kept, so the copy made as the page is hidden is on its way at once
 let db: Promise<IDBPDatabase> | null = null;
 const open = () => (db ??= openDB(NAME, 1, {
@@ -62,11 +65,17 @@ const open = () => (db ??= openDB(NAME, 1, {
 type Store = { put(d: Draft): Promise<unknown>; delete(tab: string): Promise<unknown> };
 async function write(work: (store: Store) => unknown) {
     const go = async () => {
-        const tx = (await open()).transaction('drafts', 'readwrite');
-        await Promise.all([work(tx.store as unknown as Store), tx.done]);
+        const tx = (await answered(open(), ANSWER_MS)).transaction('drafts', 'readwrite');
+        const asked = work(tx.store as unknown as Store);
+        tx.commit?.(); // now: left to itself it waits for the page, and a page that's being left never answers
+        await Promise.all([asked, tx.done]);
     };
     // (a page back from a long sleep can find its connection gone: once more, with a new one)
-    try { await go(); } catch { db = null; await go(); }
+    try { await go(); } catch (err) {
+        if (err instanceof NoAnswerError) throw err;
+        db = null;
+        await go();
+    }
 }
 
 /** Keeps the open project's work as this tab's copy */
@@ -91,11 +100,9 @@ const ASK = 'The app has closed a few times while opening the song you hadn’t 
 /** The work an earlier page left unsaved, the name of the save it belongs to (null: none) and
     whether its project has a record at all; or null. From now on it's this tab's copy. */
 export async function takeDraft(): Promise<{ draft: Draft; savedName: string | null; stored: boolean } | null> {
-    // (some older Safaris never answer a page's first question to a database: the app doesn't wait)
-    const answer = <T>(p: Promise<T>) => Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error('No answer')), 3000))]);
     let all: Draft[], openNow: Set<string>;
     try {
-        [all, openNow] = await answer(Promise.all([open().then((d) => d.getAll('drafts') as Promise<Draft[]>), openTabs()]));
+        [all, openNow] = await answered(Promise.all([open().then((d) => d.getAll('drafts') as Promise<Draft[]>), openTabs()]), ANSWER_MS);
     } catch (err) {
         console.warn('Safety copy not read:', err);
         leaveDraft();

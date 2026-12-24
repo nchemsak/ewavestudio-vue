@@ -499,6 +499,14 @@ function blankTrack(t: any): boolean {
 		&& (t.noise ?? []).every((x: unknown) => x === true);
 }
 
+// Undo, the dot and a backup compare text, so a pattern's fields go in one order: a rolled song's, a
+// change's and the lanes' are written in orders of their own, and a song only played isn't an edit
+function inOrder(x: any): any {
+	if (!x || typeof x !== 'object') return x;
+	if (Array.isArray(x)) return x.some((v) => v && typeof v === 'object') ? x.map(inOrder) : x;
+	return Object.fromEntries(Object.keys(x).sort().map((k) => [k, inOrder(x[k])]));
+}
+
 export function comparableProject(data: any): any {
 	if (!data || typeof data !== 'object' || !data.patterns || !Array.isArray(data.patterns.slots)) return data;
 	const c = JSON.parse(JSON.stringify(data));
@@ -513,7 +521,7 @@ export function comparableProject(data: any): any {
 		return Array.isArray(s.tracks) ? { ...s, tracks: s.tracks.filter((t: any) => !blankTrack(t)) } : s;
 	});
 	if (Array.isArray(patterns.songParts)) patterns.songParts = Array.from({ length: Math.max(SLOT_COUNT, patterns.songParts.length) }, (_, i) => patterns.songParts[i] ?? null);
-	c.patterns = patterns;
+	c.patterns = inOrder(patterns);
 	const lane = Array.isArray(c.instruments) ? c.instruments.find((i: any) => i?.name === 'synth-voice') : null;
 	if (lane) for (const f of SLOT_FIELDS) delete lane[f];
 	// The noise mask is the current slot's too
