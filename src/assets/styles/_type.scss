@@ -1,0 +1,38 @@
+/* _type.scss: the app's letters (item 85; docs/conventions.md, "The type"). Two cuts of one
+   typeface, Recursive (Arrow Type, SIL Open Font Licence 1.1; public/fonts/Recursive-OFL.txt), so
+   the app looks the same on every computer: until item 85 the dark themes asked for the browser's
+   own monospace, a different one from system to system.
+   - Recursive Mono, straight, for the dark themes: monospace, weights 400 to 800, 32 kB;
+   - Recursive Casual, rounded, for Sunrise (item 55), which keeps the Mono axis for its titles.
+   A theme names its own in --pt-font, and every rule reads that. A file is fetched only once
+   something uses it, and the service worker keeps both for offline use. Cut with fontTools from
+   @fontsource-variable/recursive (its Latin letters). */
+
+/* Both files' line is the one the system's monospace has (Liberation Mono's 0.833 + 0.300 of the size;
+   Recursive's own is 0.95 + 0.25, a 10 px label 13 px tall instead of 11), so text takes the same room
+   before the file has arrived, and after. It's in the files, not an `ascent-override` here: Safari
+   knows none. The straight one's letters are 0.6 of the size wide, as the system's are */
+@font-face {
+    font-family: "Recursive Mono";
+    src: url("../fonts/recursive-mono.woff2") format("woff2-variations"),
+        url("../fonts/recursive-mono.woff2") format("woff2");
+    font-weight: 400 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Recursive Casual";
+    src: url("../fonts/recursive-casual.woff2") format("woff2-variations"),
+        url("../fonts/recursive-casual.woff2") format("woff2");
+    font-weight: 400 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root { --pt-font: "Recursive Mono", ui-monospace, monospace; }
+
+html.theme-sunrise {
+    --pt-font: "Recursive Casual", ui-monospace, monospace;
+    font-variation-settings: "MONO" 1;
+}

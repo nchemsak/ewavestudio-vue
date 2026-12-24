@@ -199,6 +199,23 @@ function onDiceKey(e) {
     box-shadow: 0 2px 8px rgb(0 0 0 / .25);
 }
 
+/* All eight are ticked in a new project, so a tick says little: it shows over its tile, over Random
+   and with the keyboard on it (item 85), faint on a touch screen. A wave taken out keeps its empty box
+   in sight. */
+.mix-tick.on {
+    opacity: 0;
+    transition: opacity 0.12s;
+}
+
+.wave-btn:hover .mix-tick.on,
+.mix-tick.on:focus-visible {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .mix-tick.on { opacity: 0.45; }
+}
+
 .mix-tick svg {
     width: 14px;
     height: 14px;

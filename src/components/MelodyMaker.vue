@@ -120,9 +120,11 @@
             <div class="mm-group">
                 <div class="mm-mode-body" :class="{ 'is-melody': mode !== 'arp' }">
                     <!-- Melody: what it does (it fills the pads that are on; PR 98 removed its
-                         Active Pads Only toggle) -->
+                         Active Pads Only toggle). On the desktop it's Generate's tip (item 85), and
+                         the line is there only while no scale is chosen; a finger has no tips, so the
+                         phone's and the Simple view's say it -->
                     <div class="mm-mode-panel" :class="{ 'is-hidden': mode !== 'random' }">
-                        <p class="mm-mode-note">{{ randomNote }}</p>
+                        <p v-if="compact || keyScale === 'none'" class="mm-mode-note">{{ randomNote }}</p>
                     </div>
                     <!-- Arpeggio: words on steppers (Pattern, Tones), numbers on switches (Rate,
                          Octaves), and Skip -->
@@ -164,7 +166,7 @@
                     </div>
                 </div>
                 <button type="button" class="mm-gen-bar hw-cap" :class="{ 'is-fresh': showHint }"
-                    :title="mode === 'arp' ? 'Write an arpeggio on the pads (Ctrl+Z takes it back)' : 'Give the pads random notes from the scale (Ctrl+Z takes it back)'"
+                    :title="mode === 'arp' ? 'Write an arpeggio on the pads (Ctrl+Z takes it back)' : `${randomNote} (Ctrl+Z takes it back)`"
                     @click="genRolls++; generate()">
                     <!-- Item 50: a melody is rolled, so the die; an arpeggio isn't (it's written from the
                          chord), so notes going up -->
@@ -606,8 +608,8 @@ const mode = ref<'random' | 'arp'>(props.initialMode ?? 'random');
 watch(mode, (v) => emit('mode-change', v));
 watch(() => props.initialMode, (v) => { if (v) mode.value = v; });
 const randomNote = computed(() => (keyScale.value === 'none'
-    ? `No scale chosen: the pads that are on get ${keyRoot.value}, in the range's octaves. Pick a scale for a melody.`
-    : 'New notes for the pads that are on (all 16 if none is), from the scale and range; the first gets the key.'));
+    ? `No scale chosen: the pads that are on get ${keyRoot.value}, in the range's octaves. Pick a scale for a melody`
+    : 'New notes for the pads that are on (all 16 if none is), from the scale and range; the first gets the key'));
 // Until Generate is first pressed (remembered in this browser, useFirstGenerate.ts), the
 // screen says to press it and the bar glows
 const showHint = computed(() => !generatedOnce.value);
@@ -1747,7 +1749,7 @@ defineExpose({ getUi, setUi, generate });
 }
 
 .mm-caret {
-    font-size: 0.6rem;
+    font-size: 10px;
     opacity: 0.7;
 }
 
@@ -1875,7 +1877,7 @@ defineExpose({ getUi, setUi, generate });
     position: absolute;
     left: 7px;
     transform: translateY(-100%);
-    font-size: 9px;
+    font-size: 10px;
     line-height: 1;
     letter-spacing: 0.06em;
     color: var(--mm-lcd-ink);
@@ -1912,7 +1914,7 @@ defineExpose({ getUi, setUi, generate });
 .mm-read {
     position: absolute;
     top: 4px;
-    font-size: 9px;
+    font-size: 10px;
     line-height: 1;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -1974,6 +1976,17 @@ defineExpose({ getUi, setUi, generate });
     font-weight: 700;
     letter-spacing: 0.02em;
     text-shadow: 0 1px 0 rgb(0 0 0 / 0.35);
+}
+
+/* Its word at 4.5 : 1 or more (item 85): white on a deeper pink, dark on Analog's orange */
+.theme-synthwave .mm-gen-bar {
+    --cap-hi: hsl(var(--pt-accent) 78% 46%);
+    --cap-lo: hsl(var(--pt-accent) 82% 38%);
+}
+
+.theme-analog .mm-gen-bar {
+    --cap-ink: #1d1206;
+    text-shadow: none;
 }
 
 .mm-gen-bar svg {

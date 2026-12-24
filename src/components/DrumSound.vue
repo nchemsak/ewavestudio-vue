@@ -74,7 +74,7 @@
         </div>
 
         <div v-if="!compact" class="pt-card ds-shelf" style="grid-area: shelf" role="group" aria-label="Drum sounds">
-            <div class="ds-shelf-head"><h3 class="pt-title">Sounds</h3><span>Click to hear one. A slot's ◂ ▸ steps through them.</span></div>
+            <div class="ds-shelf-head" title="Click a sound to hear it. A slot's ◂ ▸ step through them"><h3 class="pt-title">Sounds</h3></div>
             <div class="ds-group">
                 <span class="ds-cap">Kit</span>
                 <!-- A row per kind (KIT_ROWS): kicks, snares, percussion, cymbals; as many columns as
@@ -82,7 +82,7 @@
                      From 1200 px two kinds a row, so the shelf is a flat strip (item 83) -->
                 <div class="ds-chips ds-kit" :style="{ '--kit-cols': KIT_COLS, '--kit-wide': KIT_WIDE }">
                     <button v-for="c in kitChips" :key="c.ref" type="button" class="ds-chip" :class="{ used: c.used, 'row-start': c.rowStart, 'pair-start': c.pairStart }" :style="{ '--h': c.hue }"
-                        :aria-label="`Hear ${c.name}`" :title="c.used ? `${c.name}: in a slot` : c.name" @click="emit('preview-sound', c.ref)">
+                        :aria-label="`Hear ${c.name}`" :title="c.used ? `Hear ${c.name} (it's in a slot)` : `Hear ${c.name}`" @click="emit('preview-sound', c.ref)">
                         <svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path :d="c.picture" /></svg>{{ c.name }}</button>
                 </div>
             </div>
@@ -91,7 +91,7 @@
                 <div class="ds-chips">
                     <span v-for="c in keptChips" :key="c.ref" class="ds-chipwrap">
                         <button type="button" class="ds-chip" :class="{ used: c.used }" :style="{ '--h': c.hue }"
-                            :aria-label="`Hear ${c.name}`" :title="c.used ? `${c.name}: in a slot` : c.name" @click="emit('preview-sound', c.ref)">
+                            :aria-label="`Hear ${c.name}`" :title="c.used ? `Hear ${c.name} (it's in a slot)` : `Hear ${c.name}`" @click="emit('preview-sound', c.ref)">
                             <svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path :d="c.picture" /></svg>{{ c.name }}</button>
                         <button type="button" class="ds-x" :aria-label="`Delete ${c.name}`"
                             :title="c.used ? `Delete ${c.name} (its slot goes back to the kit's sound)` : `Delete ${c.name}`"
@@ -289,7 +289,7 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
 }
 
 .dsl-n {
-    font: 700 10px Cousine, ui-monospace, monospace;
+    font: 700 10px var(--pt-font);
     color: var(--pt-text-dim, #b9a8d8);
 }
 
@@ -327,13 +327,13 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
     border: 0;
     background: none;
     cursor: pointer;
-    font: 700 11px Cousine, ui-monospace, monospace;
+    font: 700 11px var(--pt-font);
     color: hsl(var(--h) 85% 72%);
 }
 
 .dsl-caret {
     margin-left: 3px;
-    font-size: 8px;
+    font-size: 10px;
     opacity: .7;
 }
 
@@ -370,7 +370,7 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
 .dsl-kind {
     grid-column: 1 / -1;
     margin-top: 2px;
-    font: 700 8px Cousine, ui-monospace, monospace;
+    font: 700 10px/10px var(--pt-font);
     letter-spacing: .1em;
     text-transform: uppercase;
     color: var(--pt-text-dim, #b9a8d8);
@@ -382,7 +382,7 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
     border-radius: 5px;
     background: var(--pt-inset, rgba(0, 0, 0, .3));
     text-align: left;
-    font: 700 10px Cousine, ui-monospace, monospace;
+    font: 700 10px var(--pt-font);
     color: var(--pt-text, #fff);
     cursor: pointer;
     white-space: nowrap;
@@ -404,7 +404,7 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
     position: relative;
     flex: 1 1 auto;
     display: flex;
-    min-height: 58px;
+    min-height: 54px;
 }
 
 /* SNAP in the screen's top-right corner, beside its reading */
@@ -419,7 +419,7 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
     --sp-ink: #cfe0ff;
     position: relative;
     flex: 1 1 auto;
-    min-height: 58px;
+    min-height: 54px;
     width: 100%;
     padding: 0;
     border: 0;
@@ -461,8 +461,8 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
     position: absolute;
     top: 3px;
     left: 6px;
-    font: 700 8px Cousine, ui-monospace, monospace;
-    letter-spacing: .06em;
+    font: 700 10px/10px var(--pt-font);
+    letter-spacing: .02em;
     color: var(--sp-ink);
 }
 
@@ -481,7 +481,7 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
 
 .dsl-k i,
 .dsl-k b {
-    font: 700 8px Cousine, ui-monospace, monospace;
+    font: 700 10px/11px var(--pt-font);
     font-style: normal;
     color: var(--pt-text-dim, #b9a8d8);
 }
@@ -506,28 +506,24 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
     gap: 4px 10px;
 }
 
-.ds-shelf-head span,
-.ds-empty {
-    font: 9px Cousine, ui-monospace, monospace;
-    color: var(--pt-text-dim, #b9a8d8);
-    margin: 0;
-}
-
 .ds-empty {
     grid-column: 1 / -1;
-    line-height: 1.5;
+    margin: 0;
+    font: 10px/13.5px var(--pt-font);
+    color: var(--pt-text-dim, #b9a8d8);
 }
 
 .ds-cap {
     display: block;
     margin-bottom: 4px;
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px/10px var(--pt-font);
     letter-spacing: .1em;
     text-transform: uppercase;
     color: var(--pt-text-dim, #b9a8d8);
 }
 
 .ds-cap small {
+    font-size: 10px;
     font-weight: 400;
     letter-spacing: 0;
     text-transform: none;
@@ -561,7 +557,7 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
     border: 0;
     border-radius: 6px;
     background: var(--pt-inset, rgba(0, 0, 0, .3));
-    font: 700 10px Cousine, ui-monospace, monospace;
+    font: 700 10px var(--pt-font);
     color: var(--pt-text-dim, #b9a8d8);
     cursor: pointer;
     white-space: nowrap;
@@ -679,6 +675,13 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
 
 .compact .dsl-arr {
     width: 18px;
+}
+
+/* A small phone: the ▾ gives its room to the name (a tap on it opens the list all the same) */
+@media (max-width: 699.98px) {
+    .compact .dsl-caret {
+        display: none;
+    }
 }
 
 .compact .dsl-mix {

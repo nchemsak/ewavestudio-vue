@@ -259,7 +259,7 @@ const stops = computed(() => fadeStops(props.drift));
     position: absolute;
     top: 5px;
     left: 8px;
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px var(--pt-font);
     letter-spacing: .06em;
     color: var(--sp-ink);
     white-space: nowrap;
@@ -282,7 +282,7 @@ const stops = computed(() => fadeStops(props.drift));
     display: flex;
     align-items: center;
     justify-content: center;
-    font: 700 11px Cousine, ui-monospace, monospace;
+    font: 700 11px var(--pt-font);
     color: var(--sp-ink);
     opacity: .6;
 }
@@ -300,7 +300,7 @@ const stops = computed(() => fadeStops(props.drift));
 }
 
 .df-kcap {
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px var(--pt-font);
     letter-spacing: .1em;
     text-transform: uppercase;
     color: var(--pt-text-dim, #b9a8d8);
@@ -324,7 +324,7 @@ const stops = computed(() => fadeStops(props.drift));
 }
 
 .df-kval {
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px var(--pt-font);
     color: var(--pt-text, #fff);
     opacity: .8;
     margin-top: 2px;

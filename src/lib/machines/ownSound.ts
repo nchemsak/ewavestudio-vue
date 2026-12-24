@@ -151,7 +151,7 @@ export function mixOf(own: OwnSounds, slot: number, song: SoundMix): SoundMix {
 	return own[slot]?.mix ?? song;
 }
 
-/** In a snapshot, the pedals the pattern showing plays (what the Effects card shows): its own,
+/** In a snapshot, the pedals the pattern showing plays (what the Pedals show): its own,
  * else the song's `fx` */
 export function showingPedals(snap: any): any {
 	const p = snap?.patterns;

@@ -542,8 +542,8 @@ const nearestNote = props.nearestNote;
     z-index: 3;
     padding: 1px 4px;
     border-radius: 6px;
-    font-size: 9px;
-    line-height: 1.1;
+    font-size: 10px;
+    line-height: 10px;
     font-weight: 700;
     color: #fff;
     background: linear-gradient(145deg, rgba(0, 0, 0, .55), rgba(0, 0, 0, .35));
@@ -625,7 +625,7 @@ const nearestNote = props.nearestNote;
     bottom: -4px;
     transform: translate(-50%, 100%);
     padding: 2px 0;
-    font: 700 10px Cousine, ui-monospace, monospace;
+    font: 700 10px var(--pt-font);
     line-height: 1;
     color: var(--pt-text, #e6defa);
     pointer-events: none;
@@ -649,7 +649,7 @@ const nearestNote = props.nearestNote;
     transform: none;
     top: auto;
     left: auto;
-    font: 400 10px Cousine, ui-monospace, monospace;
+    font: 400 10px var(--pt-font);
     line-height: 1;
     padding: 0;
     background: none;
@@ -691,7 +691,7 @@ const nearestNote = props.nearestNote;
     }
 }
 
-/* A finger's ⋮ (PR 107): the desktop view on a phone held upright */
+/* A finger's ⋮ (PR 107): the Full view on a phone held upright */
 @media (pointer: coarse) and (max-width: 719.98px) {
     .pad-head .pad-settings-dot {
         width: 100%;
@@ -907,7 +907,7 @@ const nearestNote = props.nearestNote;
     border-radius: 6px;
     background: rgba(0, 0, 0, .75);
     color: #fff;
-    font: 700 11px ui-monospace, monospace;
+    font: 700 11px var(--pt-font);
     pointer-events: none;
 }
 

@@ -1,21 +1,28 @@
 // scripts/render-preview.mjs
 // Renders public/preview.jpg, the picture a link to the app shows in a chat or a post (the
-// `og:image` in index.html; item 48): the app at 1600 × 840, playing, scaled to 1200 × 630.
-// Every machine has a sound and a pattern: the Drums' Kit and Breaks, Bass's Acid and Rolling,
-// Drift's Strings and Rise, the Synth's Keys and Bounce, in a project named "Night drive".
+// `og:image` in index.html; items 48 and 85), 1200 × 630: the app's icon and name, what it is in a
+// line, and the app itself close up under them, playing: its instruments and the first pads. A chat
+// shows the picture about 280 px wide, so it's a few things, large. (Until item 85 it was the whole
+// app at 1600 × 840: its name was nowhere on it, and its words were a pixel or two tall.)
+// The Synth plays its Keys and Bounce, the Drums their Kit and Breaks, Bass its Acid and Rolling,
+// Drift its Strings and Rise.
 //
 // Run it when the app's look has changed, against a build served at :4173:
 //   npm run build && npm run preview      (in one terminal)
-//   node scripts/render-preview.mjs       (in another)
+//   node scripts/render-preview.mjs       (in another; APP=<address> for another server)
 // Link previews are cached by the sites that show them, so a new picture can take days to show.
+import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
-const OUT = new URL('../public/preview.jpg', import.meta.url);
+const APP = process.env.APP ?? 'http://localhost:4173/studio2/';
+const file = (path) => new URL(`../${path}`, import.meta.url);
+const inline = (path) => readFileSync(file(path)).toString('base64');
+const OUT = file('public/preview.jpg');
 
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 const ctx = await browser.newContext({
-	viewport: { width: 1600, height: 840 },
-	deviceScaleFactor: 0.75,
+	viewport: { width: 1440, height: 1000 },
+	deviceScaleFactor: 3,
 	serviceWorkers: 'block',
 });
 // Not a first visit (no starter beat), and no "Press Generate" hint
@@ -24,7 +31,7 @@ await ctx.addInitScript(() => {
 	localStorage.setItem('ewave-studio2:mm-generated', '1');
 });
 const page = await ctx.newPage();
-await page.goto('http://localhost:4173/studio2/');
+await page.goto(APP);
 await page.getByRole('tab', { name: 'Sound' }).waitFor();
 await page.waitForTimeout(800);
 
@@ -44,15 +51,33 @@ await pick('Bass', 'Acid', 'Rolling');
 await pick('Drift', 'Strings', 'Rise');
 await pick('Synth', 'Keys', 'Bounce');
 
-const name = page.getByRole('textbox').first();
-await name.click();
-await name.fill('Night drive');
-await name.press('Enter');
-
-// Playing for a few seconds, so the scope and the spectrogram have something to show
+// Playing for a moment, so the instruments' lights are lit. 760 × 262 px of the page, from under the
+// blue line the transport ends on
 await page.getByRole('button', { name: 'Play', exact: true }).click();
 await page.mouse.move(5, 5);
-await page.waitForTimeout(6000);
-await page.screenshot({ path: OUT.pathname, type: 'jpeg', quality: 86 });
+await page.waitForTimeout(3000);
+const rail = await page.locator('.ds-instruments').boundingBox();
+const app = await page.screenshot({ clip: { x: rail.x - 1, y: rail.y + 3, width: 760, height: 262 } });
+
+const card = await (await browser.newContext({ viewport: { width: 1200, height: 630 } })).newPage();
+await card.setContent(`<style>
+	@font-face { font-family: Recursive; font-weight: 400 800; src: url(data:font/woff2;base64,${inline('src/assets/fonts/recursive-mono.woff2')}) }
+	body { margin: 0 }
+	.card { position: relative; width: 1200px; height: 630px; overflow: hidden; color: #fff; font-family: Recursive;
+		background: radial-gradient(90% 120% at 12% 0%, #5b2a86 0%, #2a0f52 45%, #170730 100%) }
+	.head { position: absolute; left: 56px; top: 44px; display: flex; align-items: center; gap: 30px }
+	.head img { width: 132px; height: 132px; border-radius: 50%; box-shadow: 0 0 0 4px rgb(255 255 255 / .9) }
+	h1 { margin: 0; font-size: 72px; line-height: 1; font-weight: 800; letter-spacing: -.02em; white-space: nowrap }
+	p { margin: 16px 0 0; font-size: 34px; line-height: 1.1; font-weight: 500; color: #e6dcff }
+	.app { position: absolute; left: 56px; top: 222px; width: 1190px; border-radius: 26px 0 0 0; box-shadow: 0 0 0 3px #7cc8ff, 0 18px 60px rgb(0 0 0 / .6) }
+</style>
+<div class="card">
+	<div class="head"><img src="data:image/png;base64,${inline('public/icons/icon-512.png')}">
+		<div><h1>Ephemeral Wave Studio</h1><p>Make a song in your browser. It’s free.</p></div></div>
+	<img class="app" src="data:image/png;base64,${app.toString('base64')}">
+</div>`);
+await card.evaluate(() => document.fonts.ready);
+await card.waitForTimeout(300);
+await card.screenshot({ path: OUT.pathname, type: 'jpeg', quality: 88 });
 await browser.close();
 console.log(`Wrote ${OUT.pathname}`);

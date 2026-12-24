@@ -1,7 +1,7 @@
 // src/lib/project/ownSoundState.ts
 // A pattern's own pedals and mix (the plan's item 73, src/lib/machines/ownSound.ts) in the app's
 // settings. As the lanes are the pattern showing, the pedals' and the mix's settings (the
-// Effects card, the rail's Level, Pedals and FX) are what the pattern showing plays: its own
+// Pedals part, the rail's Level, Pedals and FX) are what the pattern showing plays: its own
 // while it has them, else the song's. The song's are kept aside (`patterns.songSound`) while a
 // pattern with its own shows, and each pattern's own in `patterns.own`, the one showing's as it
 // was when another was picked (its settings are the refs). A pattern switch, a pattern's own

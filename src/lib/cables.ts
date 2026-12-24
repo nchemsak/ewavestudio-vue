@@ -126,8 +126,8 @@ function parts(s: PatchState) {
     return {
         each, targets, target, pulses, waves, pair, tunes, heard,
         wet: heard.filter((m) => m.fx).map((m) => m.id),
-        /** Chain, Chop and Master */
-        song: [s.chainUsable ? pair('chain', 'Chain', s.chain, LED, ['chain']) : { id: 'chain', name: 'Chain', pair: true, why: 'Chain (fill a cell first)' }, pair('chop', 'Chop', s.chop, LED, ['chop']), pair('master', 'Master', s.master, LED, ['master'])],
+        /** The song's switch (Chain in the code), Chop and Master */
+        song: [s.chainUsable ? pair('chain', 'Song', s.chain, LED, ['chain']) : { id: 'chain', name: 'Song', pair: true, why: 'Song (fill a cell first)' }, pair('chop', 'Chop', s.chop, LED, ['chop']), pair('master', 'Master', s.master, LED, ['master'])],
         mode: [
             { id: 'notes', name: 'Generate', colour: TUNE, on: true },
             { id: 'mode-random', name: 'Melody', colour: TUNE, on: s.mode !== 'arp', act: ['mode', 'random'], says: 'It writes a melody' },

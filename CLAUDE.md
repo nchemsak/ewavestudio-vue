@@ -129,8 +129,8 @@ passes only if all five did. A run takes about 8 minutes. In detail: docs/checks
     each (`--shard`, `fullyParallel`, `workers: 1`). So **a test must never rely on one before
     it**.
   - Before the first local run: `npx playwright install chromium`.
-- **`@playwright/test` stays at 1.63.** Claude's cloud sessions have only its browser (Chromium
-  153) and can't download another. It moves with the major upgrades (item 26).
+- **`@playwright/test` stays at 1.63.** Claude's cloud sessions have only the browser it looks
+  for and can't download another. It moves with the major upgrades (item 26).
 - **WebKit** (Safari, and every browser on an iPhone or iPad) isn't in the Checks: a stray quote
   in a template blanked the app on iOS while every Chromium test passed (PR 186). A cloud session
   can install WebKitGTK: `node scripts/webkit-check.mjs` opens a build in it (docs/checks.md,
@@ -186,7 +186,8 @@ index.html               Entry HTML (http → https; the build adds the counter'
 build-plugins/           Vite plugins, builds only: goatCounter.js; serviceWorker.js writes
                          dist/sw.js from serviceWorkerSource.js (docs/deploy.md)
 src/main.ts, App.vue     createApp + Pinia + the global SCSS; the frame: <DrumSequencer/>,
-                         <PwaNotice/>, the phone's "Turn your phone" hint
+                         <PwaNotice/>, and <PhoneHint/>, a phone held upright (its name, Play, "turn
+                         it sideways": docs/phone.md)
 src/components/
   DrumSequencer.vue      ~7300 lines: nearly all app state, `projectState`, what a MIDI note
                          plays, the panel's LAYOUT, each part in `// X START` / `// X END`
@@ -225,8 +226,8 @@ src/components/
   ProjectControls.vue    The top bar: logo, File menu, name, Save, Undo/Redo; the phone's ☰
                          menu (docs/projects.md, docs/phone.md)
   albums/                The three albums over the Open lists, a chunk of its own (docs/projects.md)
-  ShareNotice.vue, ExportDialog.vue  A share link's notice, and work left unsaved, back again;
-                         Export audio (docs/export.md)
+  ShareNotice.vue, ExportDialog.vue  A share link's notice, work left unsaved, back again, and Play
+                         with nothing to play; Export audio (docs/export.md)
   SettingsMenu.vue, ThemeToggle.vue, MidiToolbar.vue  The gear: themes, MIDI
                          (docs/midi-and-keys.md)
   AboutPanel.vue         The About panel: the "?" key, the ☰ menu's About & help; its
@@ -298,10 +299,11 @@ src/composables/         useProjectSync, useSafetyCopy, useUndoHistory, useMidiI
                          at a time), useHoldRepeat (− / + held, the
                          tempo dragged), useAudioRest (the audio suspended
                          after a minute of silence: docs/engine.md, "The audio's rest")
-src/assets/styles/       Global SCSS: _bootstrap-custom.scss, _themes.scss, _hardware.scss
-                         (the buttons), _sunrise.scss (the light theme's own parts),
-                         _drumSequencer.scss... (docs/conventions.md)
-src/assets/fonts/        recursive-casual.woff2, Sunrise's type (docs/conventions.md)
+src/assets/styles/       Global SCSS: _bootstrap-custom.scss, _themes.scss, _type.scss (the
+                         letters), _hardware.scss (the buttons), _sunrise.scss (the light theme's
+                         own parts), _drumSequencer.scss... (docs/conventions.md)
+src/assets/fonts/        Recursive in two cuts: recursive-mono.woff2 (the dark themes'),
+                         recursive-casual.woff2 (Sunrise's); docs/conventions.md, "The type"
 public/                  manifest.json, icons/, images/, preview.jpg (a link's preview picture),
                          fonts/Recursive-OFL.txt (the font's licence)
 scripts/                 render-drum-kit.mjs, drum-recipes.js, render-preview.mjs,
@@ -329,6 +331,8 @@ In full, with their reasons: docs/conventions.md.
   - Each view offers its own (`src/lib/themes.ts`, item 66): the Full view the three dark ones,
     the Simple view all four, opening in Sunrise; phone mode all four. Each view keeps its pick.
   - Colours come from CSS variables set per theme (`_themes.scss`), not from fixed values.
+  - Letters are the app's own, `var(--pt-font)` (Recursive, `_type.scss`), never a system font's
+    name, and **no word is under 10 px in any view** (docs/conventions.md, "The type").
   - In a scoped `<style>`, write `.theme-analog .x`.
 - **One accent, one job**:
   - The theme's accent is for what makes something: Generate, Save, the Random wave tile and
@@ -360,7 +364,7 @@ In full, with their reasons: docs/conventions.md.
     docs/conventions.md, "Knobs".
 - **Layout**: a CSS grid (`.ds-grid`, the `LAYOUT` sections of `DrumSequencer.vue`), in pieces with
   gaps between them (item 83, docs/cables.md). From 1200 px the pads' piece, four boxes, and the one
-  part that's open; narrower, the rail beside the transport and Sound, Effects and Compose as tabs.
+  part that's open; narrower, the rail beside the transport and Sound, Pedals and Compose as tabs.
   - Cards that change shape with their width use container queries.
   - Switching machines moves nothing: the Step Sequencer card is at least 321 px tall
     (`--steps-h`; 326 px from 1200 px) and from 1200 px Sound, and every part's back, at least 379 px
@@ -453,29 +457,13 @@ ideas go to v3). If time runs short, 87 is the one that can wait. Item 84 was PR
 lose: a first Save asks for a name, with one filled in, and the songs it hid are back in the lists; a
 safety copy of work that isn't saved, opened again by the next start; three albums over the Open lists;
 Clear all saves only in the Full view, after a backup; a dot on the ☰; plain words when a save fails, and
-a newer version's saves left alone: docs/projects.md).
+a newer version's saves left alone: docs/projects.md). Item 85 was PR 208 (a clearer look: letters the
+app brings itself, none under 10 px; Roll a song's list tidied; the Simple view's menu a sheet with an
+edge; one colour for each pattern and one green for Play in every view; the first meeting; one name for
+each thing).
 
 Next, in this order:
 
-85. **A clearer look** (the maintainer's notes 2, 7 and the names of note 4; the designer's and the UX
-    reviewer's; nothing moves to a new place):
-    - the ambient sounds' Level 30 % to begin with (50 now); a song saved with one on keeps its own;
-    - the Simple view's ☰ menu a sheet with a lilac edge over the dimmed app, its ✕ where the ☰ is;
-    - Roll a song's list tidied, still eleven styles: **Lofi**, **Daydream** (new, in Beach's place),
-      **Nightmare** (Horror's id), **Experimental** (Glitch's id); Warm goes to Daydream, Wonky to Lofi,
-      Hyperpop to Synthwave, each taking its saved songs along; Beach, Chillhop, Dark trap, Industrial
-      and Neuro leave the list (a song saved with one opens as it is; no id is ever renamed);
-    - no type under 10 px in the Full view, and a typeface the app brings itself;
-    - each pattern's colour, and Play's green, the same in every view; the song cells' small marks only
-      where they're on; the Sound part calmer (the waves' ticks, Pulse's little knob and Noise's static
-      wait for the mouse); explanations in the tips, not in small print;
-    - the first meeting: a phone held upright says what the app is, with a Play key; a link's picture and
-      words have the name, and six patterns; an empty project's Play says what to do;
-    - two faults (the pads' numbers through the style list; File → Open closing when it's clicked), the
-      open box clicked again staying on its front ("See the back" turns it), the boxes' names in sight on
-      a laptop, and one name for each thing (Ephemeral Wave Studio everywhere);
-    - the page behind the app as it is, unless the maintainer picks B (one flat mauve) or C (a dark
-      room, one lamp) from the review's page.
 86. **Works for everyone** (the accessibility and code reviewers'): the pads, drum steps, the Accent row
     and TAP answer every kind of press, a screen reader's plain click too; the keyboard goes into a menu
     that opens, Escape closes it, and every control shows when the keyboard is on it; what happened is

@@ -117,7 +117,9 @@ lists the other files.
   px two kinds a row**, `KIT_WIDE`, a flat strip with the kept sounds beside it, so the Sound part is
   as tall as the Synth's: item 83), and the
   kept sounds (up to 8, `KEPT_MAX`, which still fit; a ninth drops the oldest that no slot plays), a click to hear one, ✕ to delete a kept one (a
-  slot playing it goes back to its own kit sound). A lit sound is in a slot.
+  slot playing it goes back to its own kit sound). A lit sound is in a slot. What a click does is each
+  sound's tip since item 85 ("Hear Kick (it's in a slot)"; a line of small print beside the shelf's title
+  until then).
 - **Pattern Tools** (the maintainer's call): Step Fills and Humanize work on the **picked row**
   (Kick at first), named in the card's title ("Pattern Tools · Snare"); Shift and Reverse move
   **every row**; the octave arrows are greyed out (`noOctave`). **The Melody Maker is dimmed**
@@ -213,7 +215,9 @@ lists the other files.
     greyed out. The macros: the picked row's name, then its slot's **Tune, Decay, Level**. The
     tiny pads in the top bar show each step's first unmuted row that's on, in its colour.
   - **Sound**: `DrumSound compact` (the four slot cards across, their pictures playing their
-    hits while stopped, no Sounds shelf), with a **Mix** card (the meter, Level, Pedals).
+    hits while stopped, no Sounds shelf), with a **Mix** card (the meter, Level, Pedals). Under 700 px
+    a slot's name takes the list's ▾'s place (item 85: its letters are 10 px now); a tap on it opens
+    the list all the same.
   - **Key** and **Mod** are greyed out (item 24; until then Key had the Melody Maker dimmed with
     its note and Mod Rhythm's LFO and Noise), **FX** is everyone's.
   Nothing scrolls at 568 × 320 or 844 × 390 (a browser test checks).

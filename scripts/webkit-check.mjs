@@ -17,7 +17,7 @@
 // errors. The Full view's backs (a chunk of their own) are turned round as it plays: all four with
 // their cables, a socket clicked, then a part's own back. Then a pad is changed and the page reloaded
 // soon after: the song, which isn't saved, is there again (its safety copy), and in the Full view once more
-// after a Save. The page goes
+// after a Save. A line of the app's letters must be as low as in Chromium (item 85). The page goes
 // through a small proxy that puts an error catcher at the top of index.html (WebDriver has no way to
 // run a script before the page's own); the service worker can't install through it (index.html no
 // longer matches its checksum), so every load is the server's. WebKitGTK has no touch screen, so
@@ -243,6 +243,15 @@ for (const v of VIEWS) {
 	else {
 		try {
 			await sleep(1500);
+			// (docs/conventions.md, "The type": Safari has no `ascent-override`, so the font files must say it)
+			const line = await js(`const e = document.createElement('div');
+				e.style.cssText = 'position:absolute;font:10px var(--pt-font)';
+				e.textContent = 'Ag';
+				document.querySelector('.ds-grid, .phone-layout').append(e);
+				const h = e.offsetHeight;
+				e.remove();
+				return h;`);
+			if (line !== 11) problems.push(`a line of 10 px letters is ${line} px tall, not 11`);
 			await click(v.song);
 			await sleep(800);
 			await click(v.play);

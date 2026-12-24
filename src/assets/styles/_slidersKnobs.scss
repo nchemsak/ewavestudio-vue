@@ -394,7 +394,7 @@ input[type="range"]::-webkit-slider-thumb {
     font-size: 0.75rem;
 
     text-align: center;
-    font-family: monospace;
+    font-family: var(--pt-font);
     color: var(--pt-text);
 }
 
@@ -407,11 +407,13 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 .knob-wrapper.knob-small .knob-label {
-    font-size: 0.55rem;
+    font-size: 10px;
+    line-height: 13.2px;
 }
 
 .knob-wrapper.knob-medium .knob-label {
-    font-size: 0.58rem;
+    font-size: 10.5px;
+    line-height: 13.92px;
 }
 
 .knob-wrapper.knob-large .knob-label {
@@ -450,7 +452,7 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 .knob-group-header .group-title {
-    font-family: monospace;
+    font-family: var(--pt-font);
     font-weight: 700;
     font-size: 0.85rem;
     color: #ccc;

@@ -166,9 +166,9 @@ function onPadMove(p: PadPoint) {
     border-radius: 5px;
     border: 1px solid transparent;
     font: inherit;
-    font-size: 9px;
-    line-height: 1.4;
-    letter-spacing: 0.06em;
+    font-size: 10px;
+    line-height: 12.6px;
+    letter-spacing: 0.04em;
 }
 
 .pe-rnd:disabled {

@@ -139,8 +139,6 @@ $base: map.get($themes, synthwave);
        page behind the frame (--pt-page). Pink to violet unless a theme sets its own */
     --pt-wash: radial-gradient(circle at center, #d9a0c3 0%, #9b8cb4 75%, #736c92 100%);
     --pt-page: var(--pt-wash);
-    /* The Noise card's switch (its NOISE ribbon) when on */
-    --pt-noise-on: #9C27B0;
     /* Captions in the ⋯ menus (Advanced Options, Reset Pads, Melody, Arpeggio...) */
     --pt-menu-caption: #c7cee0;
     /* Text on the wash (the Melody Maker's chosen key) */
@@ -165,7 +163,6 @@ $base: map.get($themes, synthwave);
     --pt-inset: rgba(10, 9, 8, 0.55);
     --pt-wash: radial-gradient(circle at center, #b8763f 0%, #8a5530 70%, #6a3f24 100%);
     --pt-page: radial-gradient(circle at center, #6b4b34 0%, #46301f 65%, #2e1f15 100%);
-    --pt-noise-on: #c8642a;
     --pt-menu-caption: #b3a892;
 }
 
@@ -184,6 +181,12 @@ $base: map.get($themes, synthwave);
     --slot-4: oklch(0.68 0.16 270);
     --slot-5: oklch(0.74 0.17 322);
     --slot-ink: #160a26;
+    /* A key that isn't showing is its colour mixed with the theme's caps, darker: the same in
+       every view (item 85; until then phone mode and the Simple view mixed in oklch, which goes
+       round the hues, so B came out mauve and C blue). Sunrise's are washes on white
+       (PhoneLayout.vue) */
+    --slot-wash: color-mix(in oklab, var(--cap-lo), black 38%);
+    --slot-wash-2: color-mix(in oklab, var(--cap-lo), black 55%);
 }
 
 /* The four machines' colours, by their saved ids (--mc on whatever names one: [data-machine]):
@@ -235,7 +238,6 @@ $machines: (
     --pt-wash: radial-gradient(circle at center, #ffd1e6 0%, #e2c6ff 75%, #c9b8f5 100%);
     --pt-wash-ink: #2b2541;
     --pt-menu-caption: #5d5672;
-    --pt-noise-on: #c03bd6;
 }
 
 /* Dark: truly dark, a near-black page and a cool grey-violet wash (it shared Synthwave's pink

@@ -23,7 +23,8 @@
         <!-- On a touch screen, a grip for a pad that has none (FM, Unison): where its value is -->
         <span v-if="touchGrip && !handles.length" class="sp-handle sp-touch-grip" :class="{ on: dragging }"
             :style="{ left: `${(touchGrip.x / w) * 100}%`, top: `${(touchGrip.y / h) * 100}%` }"></span>
-        <span v-if="title || readout" class="sp-title" :class="{ right: titleRight }">{{ title }}<small v-if="readout">{{ readout }}</small></span>
+        <span v-if="title || readout" class="sp-title" :class="{ right: titleRight }">{{ title }}<small v-if="readout" class="sp-read" :style="{ '--n': readout.length }"><template
+            v-for="(part, i) in readout.split(' · ')" :key="i"><i v-if="i"> · </i><span>{{ part }}</span></template></small></span>
         <span v-if="hint" class="sp-hint">{{ hint }}</span>
     </div>
 </template>
@@ -289,6 +290,20 @@ export function nearestHandle(handles: PadHandle[], p: PadPoint): string {
     white-space: nowrap;
 }
 
+/* A halo of the screen's own dark keeps the words clear of the curve and the grips under them (item 85) */
+.sp-title,
+.sp-hint {
+    text-shadow: 0 0 2px var(--sp-bg), 0 0 2px var(--sp-bg), 0 0 4px var(--sp-bg), 0 0 4px var(--sp-bg), 0 0 6px var(--sp-bg);
+}
+
+/* Filter's grip lives at the top of its screen, so its numbers are at the foot */
+.filter-card .sp-title {
+    bottom: 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
 .sp-title {
     left: 6px;
     top: 5px;
@@ -303,21 +318,65 @@ export function nearestHandle(handles: PadHandle[], p: PadPoint): string {
     text-align: right;
 }
 
+/* The numbers ("−23 st · 246 ms") on one line, or, where they don't fit (`--n` letters of the
+   monospace's `1ch`), one under the other and no dot between them */
+.sp-title:has(.sp-read) {
+    left: 6px;
+    right: 6px;
+}
+
+.sp-title .sp-read {
+    display: flex;
+    flex-wrap: wrap;
+    --over: calc((var(--n) * 1ch + var(--clear, 0px) - 100%) * 999);
+}
+
+/* On the right, clear of the handle in the screen's left corner */
+.sp-title.right .sp-read {
+    --clear: 14px;
+    justify-content: flex-end;
+}
+
+.sp-read span {
+    flex: none;
+    min-width: clamp(0px, var(--over), 100%);
+}
+
+.sp-read i {
+    flex: none;
+    width: clamp(0px, -1 * var(--over), 3ch);
+    overflow: hidden;
+    font-style: normal;
+    white-space: pre;
+}
+
 .sp-title small {
     display: block;
-    margin-top: 4px;
-    font-size: 8px;
+    margin-top: 2.5px;
+    font-size: 10px;
+    line-height: 11px;
     font-weight: 400;
-    letter-spacing: 0.06em;
-    opacity: 0.85;
+    letter-spacing: 0;
 }
 
 .sp-hint {
     right: 5px;
     top: 5px;
-    font-size: 7.5px;
-    letter-spacing: 0.08em;
-    opacity: 0.55;
+    font-size: 10px;
+    letter-spacing: 0;
+    opacity: 0.75;
+}
+
+/* Unison's is two words long: under its numbers, as FM's ratio is; its keys a hair closer, "4 VOICES"
+   in one */
+.uni-unit .sp-hint {
+    left: 6px;
+    right: auto;
+    top: 18px;
+}
+
+.uni-unit .sp-key {
+    letter-spacing: -0.03em;
 }
 
 /* ── the cards ── a screen and its mini knobs, side by side, in a card as tall as before */
@@ -358,9 +417,9 @@ export function nearestHandle(handles: PadHandle[], p: PadPoint): string {
 }
 
 .sp-mini>span:not(.custom-tooltip) {
-    font-size: 8.5px;
-    line-height: 1.15;
-    letter-spacing: 0.04em;
+    font-size: 10px;
+    line-height: 9.775px;
+    letter-spacing: 0;
     color: var(--pt-text, inherit);
     opacity: 0.85;
     white-space: nowrap;
@@ -381,9 +440,9 @@ export function nearestHandle(handles: PadHandle[], p: PadPoint): string {
     border-radius: 5px;
     border: 1px solid transparent;
     font: inherit;
-    font-size: 8px;
-    line-height: 1.4;
-    letter-spacing: 0.06em;
+    font-size: 10px;
+    line-height: 11.2px;
+    letter-spacing: 0.04em;
 }
 
 .sp-pill:disabled {
@@ -493,8 +552,8 @@ export function nearestHandle(handles: PadHandle[], p: PadPoint): string {
     box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
     color: color-mix(in oklab, var(--cap-ink) 72%, transparent);
     font: inherit;
-    font-size: 8.5px;
-    letter-spacing: 0.08em;
+    font-size: 10px;
+    letter-spacing: 0;
     text-transform: uppercase;
     white-space: nowrap;
     cursor: pointer;
@@ -518,8 +577,9 @@ export function nearestHandle(handles: PadHandle[], p: PadPoint): string {
     text-shadow: 0 0 6px color-mix(in oklab, var(--hw-led), transparent 40%);
 }
 
+/* An off card's keys are still read, and pressed (3.1 : 1 at half, until item 85) */
 .is-off .sp-key {
-    opacity: 0.5;
+    opacity: 0.8;
 }
 
 .is-off .sp-mini {
@@ -549,7 +609,6 @@ export function nearestHandle(handles: PadHandle[], p: PadPoint): string {
 .sp-compact .sp-key {
     height: 24px;
     padding: 0 1px;
-    font-size: 8px;
     letter-spacing: 0.03em;
 }
 
@@ -571,7 +630,7 @@ export function nearestHandle(handles: PadHandle[], p: PadPoint): string {
 
 .sp-compact .sp-ribbon-label {
     margin-top: 10px;
-    font-size: 8.5px;
-    letter-spacing: 0.08em;
+    font-size: 10px;
+    letter-spacing: 0;
 }
 </style>

@@ -77,7 +77,7 @@ export const DRUM_PATTERNS: readonly DrumPatternPreset[] = [
 			[...[0, 2, 4, 6, 8, 10, 12, 14].map((s): DrumHit => [s, 0.7]), [15, 0.55, { repeats: 2 }]]] },
 	// Worked out from the Bass machine's pattern when pressed (followBass()): its rows here are
 	// only what an empty Bass gives. It replaced Gallop (PR 147)
-	{ id: 'follow', label: 'Follow', description: 'Follow: a beat from the Bass machine\'s pattern: the kick on its notes, the snare on 2 and 4, hats in the gaps.',
+	{ id: 'follow', label: 'Follow', description: 'Follow: a beat from Bass\'s pattern: the kick on its notes, the snare on 2 and 4, hats in the gaps.',
 		rows: [at([0, 8]), at([4, 12]), [], EIGHTHS] },
 ];
 

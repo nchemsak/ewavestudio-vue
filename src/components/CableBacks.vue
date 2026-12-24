@@ -40,7 +40,7 @@
             <div class="cb-metal" aria-hidden="true">
                 <i class="cb-slots"></i>
                 <img v-if="p.id === 'compose'" class="cb-sticker" :src="logo" alt="" />
-                <span v-if="p.id === 'sound' && view === 'part'" class="cb-serial"><b>Ephemeral Wave Studio 2</b>Made in a browser. No batteries needed.</span>
+                <span v-if="p.id === 'sound' && view === 'part'" class="cb-serial"><b>Ephemeral Wave Studio</b>Made in a browser. No batteries needed.</span>
                 <i v-if="p.id === 'fx' || (p.id === 'song' && view === 'part')" class="cb-fan"></i>
             </div>
         </section>
@@ -264,7 +264,7 @@ onBeforeUnmount(() => { ro?.disconnect(); removeEventListener('resize', onSize);
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px;
     height: calc(var(--part-h) + 94px); /* (the boxes' 82 px and the 12 px under them) */
-    margin-top: 92px;
+    margin-top: var(--parts-gap);
 }
 /* THE PLACES END */
 
@@ -346,7 +346,7 @@ onBeforeUnmount(() => { ro?.disconnect(); removeEventListener('resize', onSize);
 }
 
 .cb-name {
-    font: 700 14px/1 Cousine, ui-monospace, monospace;
+    font: 700 14px/1 var(--pt-font);
     letter-spacing: .2em;
     text-transform: uppercase;
     color: rgb(255 255 255 / .68);
@@ -370,7 +370,7 @@ onBeforeUnmount(() => { ro?.disconnect(); removeEventListener('resize', onSize);
     border-radius: 2px;
     background: linear-gradient(#1d1f29, #111218);
     box-shadow: 0 1px 2px rgb(0 0 0 / .6), inset 0 1px 0 rgb(255 255 255 / .1);
-    font: 700 11px/1 Cousine, ui-monospace, monospace;
+    font: 700 11px/1 var(--pt-font);
     letter-spacing: .04em;
     white-space: nowrap;
     color: #f1efe6;
@@ -384,6 +384,11 @@ onBeforeUnmount(() => { ro?.disconnect(); removeEventListener('resize', onSize);
     opacity: 0;
     visibility: hidden;
     transition: opacity .15s, visibility 0s .15s;
+}
+
+/* (a low window's gap is lower: DrumSequencer's --parts-gap) */
+@media (max-height: 719.98px) {
+    .cb-all > .cb-tape { bottom: calc(100% + 21px); }
 }
 
 [data-cables="all"] > .cb-all > .cb-tape {
@@ -446,7 +451,7 @@ onBeforeUnmount(() => { ro?.disconnect(); removeEventListener('resize', onSize);
     left: 11px;
     right: 4px;
     overflow: hidden;
-    font: 700 10.5px/1 Cousine, ui-monospace, monospace;
+    font: 700 10.5px/1 var(--pt-font);
     letter-spacing: .06em;
     text-transform: uppercase;
     white-space: nowrap;
@@ -489,7 +494,7 @@ onBeforeUnmount(() => { ro?.disconnect(); removeEventListener('resize', onSize);
     border-radius: 9px;
     background: none;
     color: rgb(255 255 255 / .74);
-    font: 700 10.5px/1 Cousine, ui-monospace, monospace;
+    font: 700 10.5px/1 var(--pt-font);
     letter-spacing: .02em;
     white-space: nowrap;
 }
@@ -662,7 +667,7 @@ button.cb-jack.on i { cursor: grab; }
     border-radius: 6px;
     background: #b9bcc6;
     box-shadow: 0 1px 2px rgb(0 0 0 / .6);
-    font: 700 10px/1.2 Cousine, ui-monospace, monospace;
+    font: 700 10px/1.2 var(--pt-font);
     letter-spacing: .04em;
     color: #23252d;
 }

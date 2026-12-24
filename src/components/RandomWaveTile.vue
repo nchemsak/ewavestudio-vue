@@ -90,16 +90,16 @@ function roll() {
 }
 
 .rw-label {
-    font-size: .62rem;
-    letter-spacing: 0.08em;
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    line-height: 1.1;
+    line-height: 10.9px;
     text-align: center;
 }
 
 .rw-again {
     display: block;
-    font-size: .5rem;
+    font-size: 10px;
     opacity: 0.75;
 }
 

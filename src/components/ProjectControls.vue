@@ -37,10 +37,11 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5" /><path d="M4 16v4h16v-4" /></svg>Export file</button>
                     <button class="pc-pm-tile" data-tile="import" @click="triggerImport">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5" /><path d="M4 16v4h16v-4" /></svg>Import file</button>
-                    <!-- The whole synth: phone mode's desktop view, or the Play view's Full (item 51) -->
-                    <button class="pc-pm-tile" data-tile="full" :aria-label="props.play ? 'Full view' : 'Desktop View'"
+                    <!-- The whole synth: the Full view (item 51; phone mode's was "Desktop view" until
+                         item 85: it's the one the Simple view goes to) -->
+                    <button class="pc-pm-tile" data-tile="full"
                         :title="props.play ? 'The whole synth' : 'The whole synth, as on a computer'" @click="emit('desktop')">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5" /><path d="M9 20h6M12 16v4" /></svg>{{ props.play ? 'Full view' : 'Desktop view' }}</button>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5" /><path d="M9 20h6M12 16v4" /></svg>Full view</button>
                     <button class="pc-pm-tile pc-pm-danger" data-tile="reset" title="Start over with blank pads (Undo brings them back)" @click="resetAsk = true">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" /><path d="M4 4v4.5h4.5" /></svg>Reset…</button>
                 </div>
@@ -129,7 +130,7 @@
                     <div class="pc-menu-row pc-has-sub" role="menuitem" aria-haspopup="menu"
                         :aria-expanded="showOpen ? 'true' : 'false'" @pointerenter="onSubPointerEnter"
                         @pointerleave="onSubPointerLeave">
-                        <button class="pc-sub-btn" @click.stop="toggleOpenMenu">
+                        <button class="pc-sub-btn" @pointerdown="openPressedBy = $event.pointerType" @click.stop="toggleOpenMenu">
                             Open ▸
                         </button>
 
@@ -510,9 +511,11 @@ watch([showOpen, projects], () => nextTick(() => {
     el.style.setProperty('--open-max', `${Math.max(160, Math.floor(innerHeight - el.getBoundingClientRect().top - 12))}px`);
 }));
 
-function toggleOpenMenu() {
-    showOpen.value = !showOpen.value;
-    if (showOpen.value) refreshList();
+// A mouse opens the list by coming over the row, so its click leaves it open (item 85: it shut it);
+// a finger's tap, a pen's and Enter open and shut it
+let openPressedBy = '';
+function toggleOpenMenu(e: MouseEvent) {
+    openSub(!showOpen.value || (e.detail > 0 && openPressedBy === 'mouse'));
 }
 function openSub(visible: boolean) {
     showOpen.value = visible;
@@ -969,7 +972,7 @@ async function shareLink() {
     const nav: any = navigator;
     if (touch && typeof nav.share === 'function') {
         try {
-            await nav.share({ title: name || 'Ephemeral Wave pattern', url });
+            await nav.share({ title: name || 'Ephemeral Wave Studio', url });
             count('share/made');
             return;
         } catch (err: any) {
@@ -1068,7 +1071,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     flex-direction: column;
     gap: 8px;
     color: var(--pt-text);
-    font-family: monospace;
+    font-family: var(--pt-font);
 }
 
 .pc-pm-head {
@@ -1196,6 +1199,10 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
 
 .pc-pm-danger {
     color: #ff8080;
+}
+
+.theme-sunrise .pc-pm-danger {
+    color: #a6424a;
 }
 
 /* Reset's question, in the tiles' place */
@@ -1591,6 +1598,22 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     --cap-lo: var(--pc-accent-2);
     --cap-edge: color-mix(in oklab, var(--pc-accent-2), black 60%);
     --cap-ink: #fff;
+}
+
+/* Its word at 4.5 : 1 or more (item 85), as Generate's (MelodyMaker.vue): white on a deeper pink
+   or blue, dark on Analog's orange */
+.theme-synthwave .pc-btn.pc-primary:not(:disabled) {
+    --cap-hi: hsl(var(--pt-accent) 78% 46%);
+    --cap-lo: hsl(var(--pt-accent) 82% 38%);
+}
+
+.theme-dark .pc-btn.pc-primary:not(:disabled) {
+    --cap-hi: hsl(var(--pt-accent) 80% 58%);
+    --cap-lo: hsl(var(--pt-accent) 82% 48%);
+}
+
+.theme-analog .pc-btn.pc-primary:not(:disabled) {
+    --cap-ink: #1d1206;
 }
 
 .pc-btn.pc-primary:disabled {

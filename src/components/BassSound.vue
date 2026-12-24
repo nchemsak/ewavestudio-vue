@@ -4,7 +4,7 @@
      (the wave, its level's envelope dashed, the cutoff falling back in pink: bassView.ts), and
      the knobs on a card of their own, Filter (Cutoff, Reso, Env) and Note (Decay, Accent,
      Slide), each with its value under it. The effects pedals beside them are the Rhythm
-     machine's (DrumSequencer's Effects card). Grid areas: osc, big, knobs. -->
+     machine's (DrumSequencer's Pedals). Grid areas: osc, big, knobs. -->
 <template>
     <div class="bass-sound" :class="{ compact }">
         <div class="pt-card bs-card bs-osc" style="grid-area: osc">
@@ -179,7 +179,7 @@ const paths = computed(() => {
 }
 
 .bs-tile span {
-    font: 700 11px Cousine, ui-monospace, monospace;
+    font: 700 11px var(--pt-font);
     display: flex;
     align-items: center;
     gap: 6px;
@@ -282,8 +282,8 @@ const paths = computed(() => {
     position: absolute;
     top: 5px;
     left: 8px;
-    font: 700 9px Cousine, ui-monospace, monospace;
-    letter-spacing: .06em;
+    font: 700 10px/10px var(--pt-font);
+    letter-spacing: .02em;
     color: var(--sp-ink);
     white-space: nowrap;
 }
@@ -315,7 +315,7 @@ const paths = computed(() => {
 }
 
 .bs-kcap {
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px/10px var(--pt-font);
     letter-spacing: .1em;
     text-transform: uppercase;
     color: var(--pt-text-dim, #b9a8d8);
@@ -335,7 +335,7 @@ const paths = computed(() => {
 }
 
 .bs-kval {
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px/10px var(--pt-font);
     color: var(--pt-text, #fff);
     opacity: .8;
     margin-top: 2px;
@@ -387,12 +387,17 @@ const paths = computed(() => {
     height: 18px !important;
 }
 
-.bass-sound.compact .bs-tile span {
-    font-size: 9px;
-}
-
 .bass-sound.compact .bs-subtile .bs-kcell {
     transform: scale(0.85);
+}
+
+/* (10 px once it's scaled) */
+.bass-sound.compact .bs-subtile .bs-kcell :is(.bs-kval, :deep(.knob-label)) {
+    font-size: 11.8px;
+}
+
+.bass-sound.compact .bs-subtile .bs-kval {
+    line-height: 10px;
 }
 
 .bass-sound.compact .bs-osc {

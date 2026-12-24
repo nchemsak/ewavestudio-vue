@@ -21,7 +21,7 @@
         <span v-if="motionDot" class="df-xy-mdot" :style="motionDot"></span>
         <span v-if="motionText" class="df-xy-lab m">{{ motionText }}</span>
         <span class="df-xy-lab x">FILTER {{ hzText(drift.cutoff).toUpperCase() }} →</span>
-        <span class="df-xy-lab y">SPREAD {{ pct(drift.spread) }} →</span>
+        <span class="df-xy-lab y">SPREAD {{ pct(drift.spread) }} <i>→</i></span>
     </div>
 </template>
 
@@ -87,6 +87,7 @@ function xyUp() {
 .df-xy {
     --sp-bg: #0c1118;
     --sp-ink: #cfe0ff;
+    container: df-xy / size; /* (everything in it is placed over it) */
     position: relative;
     flex: 1 1 auto;
     min-height: 140px;
@@ -155,8 +156,8 @@ function xyUp() {
 
 .df-xy-lab {
     position: absolute;
-    font: 700 8px Cousine, ui-monospace, monospace;
-    letter-spacing: .06em;
+    font: 700 10px/10px var(--pt-font);
+    letter-spacing: .02em;
     color: var(--sp-ink);
     opacity: .85;
     white-space: nowrap;
@@ -173,6 +174,27 @@ function xyUp() {
     left: 6px;
     transform-origin: 0 0;
     transform: rotate(-90deg) translate(-50%, 0);
+}
+
+.df-xy-lab i {
+    display: inline-block;
+    font-style: normal;
+}
+
+/* A low pad (a small phone's): no room for it up the side, so along the top, its arrow still up */
+@container df-xy (max-height: 84px) {
+    .df-xy-lab.y {
+        top: 4px;
+        transform: none;
+    }
+
+    .df-xy-lab.m ~ .df-xy-lab.y {
+        top: 16px;
+    }
+
+    .df-xy-lab.y i {
+        rotate: -90deg;
+    }
 }
 
 /* Motion: its path and the dot it moves, in the LFO's amber */

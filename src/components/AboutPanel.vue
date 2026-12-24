@@ -28,11 +28,8 @@
                             <p>Four instruments play one 16-step pattern together: <b>Synth</b>, <b>Bass</b>, <b>Drums</b> and
                                 <b>Drift</b>. Shape each sound with short envelopes on its pitch, filter and level, string
                                 patterns into a song of up to 128 bars, and export it as audio, stems or MIDI.</p>
-                            <ul class="ab-facts">
-                                <li>Free, with no account</li>
-                                <li>Projects stay in this browser</li>
-                                <li>Works offline once it has loaded</li>
-                            </ul>
+                            <p>It’s free and needs no account. Your projects stay in this browser, and once it has loaded
+                                it works offline too.</p>
                         </template>
                         <ol v-else-if="page === 'start'" class="ab-steps">
                             <li v-for="s in steps" :key="s.title"><b>{{ s.title }}</b><span>{{ s.text }}</span></li>
@@ -208,9 +205,6 @@ async function copy() {
 .ab-tab { height: 34px; justify-content: flex-start; padding: 0 12px; border-radius: 10px; font: inherit; text-align: left; white-space: nowrap; }
 .ab-page { overflow: auto; padding: 14px 16px; border-radius: 12px; background: var(--pt-inset); box-shadow: inset 0 0 0 1px var(--pt-hairline); outline: none; }
 .ab-page:focus-visible { box-shadow: inset 0 0 0 2px hsl(var(--pt-accent) 84% 64%); }
-
-.ab-facts { margin: 12px 0 0; padding: 0; list-style: none; display: flex; gap: 8px; flex-wrap: wrap; }
-.ab-facts li { padding: 4px 10px; border-radius: 20px; font-size: 12px; background: color-mix(in oklab, var(--hw-led) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hw-led) 45%, transparent); }
 
 .ab-steps { list-style: none; padding: 0; margin: 0; counter-reset: s; display: grid; gap: 12px; }
 .ab-steps li { counter-increment: s; position: relative; padding-left: 34px; display: grid; }

@@ -196,7 +196,8 @@ lists the other files.
 - **Short titles** (the plan's item 28; they were sentences, "Drums goes through the pedals (as
   Pedals says): click to play it dry, round every pedal"): "Mute Bass" / "Unmute Bass", "Show
   Bass", "Level 60%", "Pedals 100%" (Drift's "Reverb 60%"), "FX on" / "FX off", "Solo" /
-  "Solo on", "Pattern B", "Copy A", "Chain on" / "Chain off", "Cell 3: B (Shift+click: back)";
+  "Solo on", "Pattern B", "Copy A", "Chain on" / "Chain off" (since item 85 "The song plays: its cells
+  in turn" / "Off: the pattern showing plays over and over"), "Cell 3: B (Shift+click: back)";
   the screen readers' names stay descriptive ("Bass into the pedals"). The Level and Pedals
   knobs pop up their value over the knob while turned (`.mr-pop`, as the pedals'
   `.custom-tooltip`; `turning` in `MachineRail.vue`). Saved as `mixer.rhythm.pedals` and `bass.pedals` (0..1; a project from before: 1);
@@ -274,8 +275,13 @@ lists the other files.
   its middle with a dark Stop square on it, swelling on each beat and a little more on the bar's
   first (not with reduced motion). REC's accessible name stays "Record a take" (`aria-pressed`
   while armed or recording); a hidden `role="status"` says "Recording armed", "Recording",
-  "Finishing the take", "Take saved: …". Phone mode keeps its own Play in its top bar and has no
-  REC yet (desktop first).
+  "Finishing the take", "Take saved: …". Phone mode keeps its own Play in its top bar (in this one's
+  rubber and green since item 85, as the Simple view's) and has no REC yet (desktop first).
+- **Play with nothing to play** (item 85): in an empty project (no step on in any pattern, no chord and
+  no ambient sound: `nothingToPlay` in `DrumSequencer.vue`) Play was silence, with nothing to say why.
+  It still starts, so a pad tapped is heard, and a notice says "Nothing to play yet. Tap a pad, or roll a
+  song." (`ShareNotice.vue`, in every view): words only, which let a tap through to what's under them. It
+  goes with the first pad, with Stop, or after 8 seconds. Not for a pattern cleared while it plays.
 - **Play lit** (item 71, the maintainer's 2, way B of three mockups): Play's word and ▶ in the
   LEDs' green (`--hw-led`), glowing, a thin ring of it round the key and a soft glow outside
   (stronger while it's down), so Play is the first thing the eye finds. In the LEDs' colour, not

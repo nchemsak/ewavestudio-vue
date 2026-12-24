@@ -11,9 +11,9 @@
      each row of pads too, the rows named over the first eight only (`unnamed` on the second). -->
 <template>
     <div class="rs" :class="{ compact, unnamed }">
-        <div v-for="row in shown" :key="row.id" class="rs-row" role="group" :aria-label="row.label">
-            <span v-if="!compact && !unnamed" class="rs-cap">{{ row.label }}<small v-if="row.hint"> {{ row.hint }}</small><em
-                    v-if="row.kind === 'noise' && !noiseOn" class="rs-off">· the Noise card is off: a click turns it on</em></span>
+        <div v-for="row in shown" :key="row.id" class="rs-row" role="group" :aria-label="row.label"
+            :title="row.hint && !compact ? `${row.label}: ${row.hint}${waits(row) ? '. The Noise card is off: a click here turns it on' : ''}` : undefined">
+            <span v-if="!compact && !unnamed" class="rs-cap">{{ row.label }}<em v-if="waits(row)" class="rs-off">· off</em></span>
             <div class="rs-strip" :data-row="row.id" :style="{ '--cols': cols }"
                 @pointerdown="down($event, row)" @pointermove="move($event, row)" @pointerup="up" @pointercancel="up">
                 <button v-for="i in indices" :key="i" type="button" class="rs-key"
@@ -38,6 +38,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
+// hint: what the row does, its tip (beside its name until item 85)
 export type StripRow = { id: string; label: string; hint?: string; short?: string; kind: 'accent' | 'slide' | 'tie' | 'noise' };
 
 const props = defineProps<{
@@ -63,6 +64,8 @@ const props = defineProps<{
 const emit = defineEmits<{ (e: 'set', id: string, i: number, on: boolean): void }>();
 
 const shown = computed(() => (props.only ? props.rows.filter((r) => r.id === props.only) : props.rows));
+// The Noise row while the Noise card is off: a key set on it turns the card on
+const waits = (row: StripRow) => row.kind === 'noise' && !props.noiseOn;
 const cols = computed(() => props.cols ?? 16);
 const n = computed(() => props.steps.length);
 const indices = computed(() => {
@@ -145,18 +148,10 @@ function up() { paint = null; }
 
 .rs-cap {
     padding-left: 4px;
-    font: 700 8.5px Cousine, ui-monospace, monospace;
+    font: 700 10px/10px var(--pt-font);
     letter-spacing: .08em;
     text-transform: uppercase;
     color: var(--pt-text-dim, #b9a8d8);
-}
-
-.rs-cap small {
-    font-weight: 400;
-    text-transform: none;
-    letter-spacing: 0;
-    opacity: .8;
-    margin-left: 4px;
 }
 
 .rs-off {
@@ -175,7 +170,7 @@ function up() { paint = null; }
     border-radius: 6px;
     background: linear-gradient(180deg, #0b0a12, #15131f);
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .06);
-    /* a finger drawn along paints; up or down scrolls the page (the desktop view on a phone) */
+    /* a finger drawn along paints; up or down scrolls the page (the Full view on a phone) */
     touch-action: pan-y;
     /* the last key's arc runs to the edge, and no further */
     overflow: clip;

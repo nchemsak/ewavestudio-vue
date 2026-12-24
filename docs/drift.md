@@ -154,13 +154,14 @@ docs/") lists the other files.
     Am" ("Nothing held in this bar"), which plays the chord while stopped: the keyboard's way to
     it. Octave and Voicing under it, a row each.
   - **Movement** (grid area `move`): the **X/Y pad** (the filter
-    across, on a log scale, the spread up; a drag is one undo step) with Filter and Spread mini
-    knobs under it; **Motion** beside it; and **Pulse** along the bottom, a screen of its gate or
+    across, on a log scale, the spread up; a drag is one undo step; "SPREAD" up its left side, along
+    the top with its arrow still up where the pad is under 84 px tall, a small phone's: item 85) with
+    Filter and Spread mini knobs under it; **Motion** beside it; and **Pulse** along the bottom, a screen of its gate or
     duck over a bar (see "Pulse" below).
   The grid: from 1200 px the three side by side, `"title title title" "swarm chord move"` (item 83:
   the pedals are a part of their own; `"swarm swarm chord" "move fx fx"`, two rows, until then), as
   tall as the Synth's Sound, 379 px. Under 1200 px `"swarm chord" "move move"`
-  (the pedals are the Effects tab's) and Movement runs across, the X/Y pad, Motion and Pulse
+  (the pedals are the Pedals tab's) and Movement runs across, the X/Y pad, Motion and Pulse
   side by side (Pulse's screen 110 px tall); 469 px. One column under 720 px: the six knobs in
   a row under the screen, the keyboard across (96 px), Movement in two rows. Until item 52:
   the X/Y pad beside the swarm's screen, then a knob card beside the pedals, with two knob sizes,
@@ -354,13 +355,13 @@ docs/") lists the other files.
   (`drift.particle`, "Drift particle", MIDI-learnable: 70 knobs; Off at 0, a notch at 50 %) and
   **Fine | Drops** keys ("Drift wave or particle"; dimmed while 0); beside them, **only while
   Drops is picked** (item 52), a group "Drift drops": **Spin Bounce Rise** ("Drops shape") and
-  "every" **1 2 4 Chord** ("Drops run, every"). With Fine a line of help in their place ("Fine:
-  soft grains, many a second", or "Turn Particle up to break the chord into grains" at 0), so the
-  screen keeps one height; under 720 px the keys wrap to two rows. **Since item 59** (the
+  "every" **1 2 4 Chord** ("Drops run, every"). With Fine their place is empty, so the screen keeps
+  one height (a line of help until item 85, now the two keys' tips: "Fine: soft grains, many a
+  second", and at 0 "Turn Particle up to hear it"); under 720 px the keys wrap to two rows. **Since item 59** (the
   maintainer's 5: the Particle knob "closer to the selectors for FINE and DROPS"): the knobs
   beside the screen are Voices Drift / Attack Release / **Wave Particle**, set down at the
   column's foot, and **Fine | Drops are right under Wave and Particle** (the key row a subgrid of
-  the card: the help or Drops' runs under the screen, the grains under the knobs, as wide as
+  the card: Drops' runs under the screen, the grains under the knobs, as wide as
   their column: `contain: inline-size`); until then Particle sat in the middle of the knobs
   (Wave Particle the middle row, the knobs centred beside the screen) and the grains at the
   row's start, under the screen's left end. Under 720 px (the knobs a row across) the grains
@@ -402,8 +403,8 @@ docs/") lists the other files.
     struck bar line and starts them again (`struckBar()`); a Lift turned on or off while playing
     applies to the bar playing at once, a Strike at the next bar line. `carriesOn()` in
     `src/lib/machines/drift.ts` knows both (the phone's dashes, the roll's lines).
-  - **The roll** (`DriftPads.vue`, under the bars, captioned "Notes · click a bar line: its notes
-    start again"): a cell per bar, each held note a line across it in its plate's colour, lowest at
+  - **The roll** (`DriftPads.vue`, under the bars, captioned "Notes"; its tip, "Click a bar line: its
+    notes start again", was written under the caption until item 85): a cell per bar, each held note a line across it in its plate's colour, lowest at
     the bottom, a line running across a bar line a note that carries on (cut there once struck).
     **Each bar line is a key** (`Strike bar 3`, 20 px wide to click, `aria-pressed`): a dashed
     line with a cap at its top that lights while struck (dimmed where nothing carries into the
@@ -447,7 +448,8 @@ docs/") lists the other files.
   is 39 px or more, so every chord with a name fits, and only a bar of notes that make none, spelled out
   ("A#·C#·D#·F#"), may not; **every bar draws its held plates as dashes** instead, lowest at the
   bottom, in their notes' colours as Drift's own bars draw them, the name on hover; `railNamesFit()` and `railBarDots()` in `src/lib/driftView.ts`, unit-tested: the row's
-  width is watched and each name measured in the cells' own font, the system's monospace); its
+  width is watched and each name measured in the cells' own font, the app's since item 85, and again
+  once it has loaded: until then the browser measures another's); its
   Level and Pedals (the reverb send) and meter. MIDI learn: `drift.level`, `drift.pedals`,
   `drift.cutoff`, `drift.spread`, `drift.voices`, `drift.drift`, `drift.wave`, `drift.attack`,
   `drift.release` (68 knobs; 67 since PR 126 took PRE off the reverb; 68 again with Motion's

@@ -22,7 +22,7 @@
 						<button type="button" class="pt-seg-btn hw-led-top" :class="{ 'is-active': o.play === 'pattern' }"
 							:aria-pressed="o.play === 'pattern'" @click="o.play = 'pattern'">Pattern {{ slotName }}</button>
 						<button type="button" class="pt-seg-btn hw-led-top" :class="{ 'is-active': o.play === 'chain' }"
-							:aria-pressed="o.play === 'chain'" @click="o.play = 'chain'">Chain</button>
+							:aria-pressed="o.play === 'chain'" @click="o.play = 'chain'">Song</button>
 					</div>
 					<span v-if="playChain" class="export-hint export-chain">{{ chain.text }}</span>
 				</div>
@@ -69,7 +69,7 @@
 
 				<!-- On a phone (phone mode): just the mix, normalized; the rest is for a computer -->
 				<p v-if="simple" class="export-note">One WAV file of the mix, as loud as it can go without clipping.
-					Stems, a MIDI file and one-shots are in the desktop view.</p>
+					Stems, a MIDI file and one-shots are in the Full view.</p>
 				<!-- A song on a tablet (item 53): the mix alone -->
 				<p v-else-if="mixOnly" class="export-note export-song-note">One WAV file of the mix: on a tablet a song's
 					stems take more memory than it has. Stems and the MIDI file of the song are on a computer.</p>
@@ -78,7 +78,7 @@
 					<label class="export-check">
 						<input type="checkbox" v-model="o.mix" />
 						<span>Mix</span>
-						<span class="export-hint">{{ playChain ? 'the chain as you hear it' : 'the pattern as you hear it' }}</span>
+						<span class="export-hint">{{ playChain ? 'the song as you hear it' : 'the pattern as you hear it' }}</span>
 					</label>
 					<label class="export-check">
 						<input type="checkbox" v-model="o.stems" />
@@ -93,7 +93,7 @@
 					<label class="export-check">
 						<input type="checkbox" v-model="o.midi" />
 						<span>MIDI file</span>
-						<span class="export-hint">{{ playChain ? 'the chain\'s notes' : 'the pattern\'s notes' }}, to play on any instrument</span>
+						<span class="export-hint">{{ playChain ? 'the song\'s notes' : 'the pattern\'s notes' }}, to play on any instrument</span>
 					</label>
 					<div class="export-check">
 						<input id="export-one-shot" type="checkbox" v-model="o.oneShot" />
@@ -143,7 +143,7 @@ const props = defineProps<{
 	lfoBars?: number;
 	// The chain while a cell is filled (PR 111): its cells as words ("A×4 B C×2") and its bars
 	chain?: { text: string; bars: number } | null;
-	songMixOnly?: boolean;                      // a tablet: the song (Play: Chain) is the mix alone (item 53)
+	songMixOnly?: boolean;                      // a tablet: the song (Play: Song) is the mix alone (item 53)
 	slotName?: string;                          // the pattern showing ("A")
 	bassOn?: boolean;                           // Bass plays (unmuted, a step on): its own machine stem
 	// The other machines that play (unmuted, something on), each a machine stem; given, it's
@@ -415,7 +415,7 @@ watch(() => props.open, async (isOpen) => {
 }
 
 .export-chain {
-	font-family: Cousine, ui-monospace, monospace;
+	font-family: var(--pt-font);
 	letter-spacing: 0.08em;
 }
 </style>

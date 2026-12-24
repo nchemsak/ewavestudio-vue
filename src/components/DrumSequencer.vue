@@ -361,7 +361,7 @@
 			 Sequencer; under it four boxes (PartBoxes.vue), a cord from the pads to the open one; and
 			 that one part, the page's width: Song (the machine rail), Compose, Sound or the pedals. The
 			 part turns round to its back, or all four do, where the cables are (CableBacks.vue).
-			 Under 1200 px: the transport, the rail beside it, the pads, then Sound, Effects and Compose
+			 Under 1200 px: the transport, the rail beside it, the pads, then Sound, Pedals and Compose
 			 as tabs. `data-tab` says which part shows, `data-cables` which backs. -->
 		<div v-show="!phoneActive" ref="gridEl" class="ds-grid" :data-tab="openPart" :data-cables="wideFull ? turned : undefined" :data-turning="turning ? '' : undefined">
 
@@ -572,7 +572,7 @@
 				</div>
 			</section>
 
-			<!-- Tabs (under 1200 px): which of Sound, Effects and Compose shows -->
+			<!-- Tabs (under 1200 px): which of Sound, Pedals and Compose shows -->
 			<div class="ds-tabs" role="tablist" aria-label="Panels" @keydown="onTabKeydown">
 				<button v-for="t in PANEL_TABS" :key="t.id" :id="`tab-${t.id}`" type="button" role="tab" class="ds-tab"
 					:class="{ on: activeTab === t.id }" :aria-selected="activeTab === t.id"
@@ -584,9 +584,13 @@
 			<!-- The boxes (from 1200 px): the open part's cord, its key to its back, and All cables -->
 			<PartBoxes v-if="wideFull" ref="boxesEl" class="ds-parts" :open="openPart" :cables="cables" :turned="turned" :chain="chain" :cell="chainPlaying"
 				:songBars="chainOn ? songBars : 0" :keyRoot="melodyUi.keyRoot" :keyName="keyName" :machine="machineNow" :sound="soundPresetName" :pedals="pedalsNow"
-				:level="levelNow" :active="viewSource.active" :clock="cableClock" @open="openThePart" @turn="turnThePart" @all="turnAllFour" />
-			<!-- Play again, at the gap's left end, while the page has moved down past the transport's -->
-			<TransportKeys v-if="playAway" class="ds-play" play-only wide-label :playing="isPlaying" :step="currentStep" :rec="take.state.value" rec-text="" @play="onPlayClick" />
+				:level="levelNow" :active="viewSource.active" :clock="cableClock" @open="openBox" @turn="turnThePart" @all="turnAllFour" />
+			<!-- Play again, at the gap's left end, while the page has moved down past the transport's;
+				 and the way back up to the pads -->
+			<div v-if="playAway" class="ds-play">
+				<TransportKeys play-only :playing="isPlaying" :step="currentStep" :rec="take.state.value" rec-text="" @play="onPlayClick" />
+				<button type="button" class="hw-cap ds-up" title="Back up to the pads" @click="upToThePads"><span aria-hidden="true">↑ </span>Pads</button>
+			</div>
 			<div id="song-place"></div>
 
 			<!-- Sound: three rows, each filled edge to edge (side by side from 1200 px) -->
@@ -624,7 +628,7 @@
 					:steps="stepLength" @preview="previewDrift()" />
 				<DrumSound v-show="drumsChosen" :drums="drums" :kit="drumKit" :picked="drumPick" :playing="isPlaying"
 					@preview="previewDrum" @preview-sound="previewDrumSound" />
-				<!-- The Bass machine's: wave tiles and Sub, its screen, its knobs; the pedals stay (the Effects card) -->
+				<!-- The Bass machine's: wave tiles and Sub, its screen, its knobs; the pedals stay (the Pedals card) -->
 				<BassSound v-show="bassChosen" :sound="bass" :noteHz="bassScreenHz" :noteName="nearestNote(bassScreenHz)" @preview="auditionBass(bassScreenHz)" />
 
 				<!-- Row 1: the waves, beside FM and Unison -->
@@ -709,7 +713,7 @@
 					</div>
 				</div>
 
-				<!-- Row 3: Noise over the LFO, beside Effects (Effects is its own tab under 1200 px) -->
+				<!-- Row 3: Noise over the LFO, beside the pedals (Pedals is its own tab under 1200 px) -->
 				<div class="sound-row sound-row-3">
 					<div class="sound-stack">
 						<div class="module noise">
@@ -755,7 +759,7 @@
 					</div>
 
 					<div id="effects-panel" class="module fx">
-						<SectionWrap id="fx" :title="wideFull ? 'Pedals' : 'Effects'" v-model="collapsibleState['fx']">
+						<SectionWrap id="fx" title="Pedals" v-model="collapsibleState['fx']">
 							<!-- The master switch (the plan's item 68): the whole song, after the pedals -->
 							<template #tools>
 								<!-- A pattern's own pedals and mix (item 73, look B of three mockups): on, the pedals
@@ -845,7 +849,7 @@
 			<!-- LAYOUT END -->
 		</div>
 		<!-- A share link's project just opened, or work left unsaved (ShareNotice.vue) -->
-		<ShareNotice :playing="isPlaying" @play="onSharePlay" @save="projectControls?.saveNow()" />
+		<ShareNotice :playing="isPlaying" :empty="nothingToPlay" :raised="playActive" @play="onSharePlay" @save="projectControls?.saveNow()" />
 		<!-- The hidden ?perf readout (item 74): how the scheduler keeps up, on a slow device -->
 		<PerfReadout v-if="perf" :ctx="audioCtx" :perf="perf" :playing="isPlaying" />
 		<!-- The About panel (item 56): the top bar's "?" key, or the ☰ menu's About & help -->
@@ -1013,7 +1017,7 @@ import { padHue, spectrumColour, spectrumHue } from '../lib/padColour';
 import { randomPattern } from '../lib/patterns/random';
 import { drumKind, drumRoles, evolveKey, INTRO_SLOT, INTRO_SLOT_2, introPart, keepsChanging, makeSong, partPlates, placeName, placeSong, remadeMain, remakePart, rollSong, slotParts, songDriftFollow, songNames, songSlot, SONG_SLOTS, type SlotPart, type SongContext, type SongHas } from '../lib/patterns/song';
 import { withoutChanges } from '../lib/patterns/changes';
-import { ANY_STYLE, loadedRecipes, loadRecipes, styleById } from '../lib/styles/styles';
+import { ANY_STYLE, flavorIdFrom, loadedRecipes, loadRecipes, styleById } from '../lib/styles/styles';
 import type { StylePart, StyleRecipe } from '../lib/styles/recipes';
 import { evolveSlot } from '../lib/patterns/parts';
 import {
@@ -1138,7 +1142,7 @@ function setChop(v: Partial<typeof chop>) {
 const ambience = reactive({ level: AMBIENCE_LEVEL_DEFAULT });
 // The bar playing, counted from Play as the engine counts Chop's (−1 stopped): Chop's screen
 const playBar = ref(-1);
-// The master switch (the plan's item 68, src/audio/master.ts): MASTER in the Effects card's
+// The master switch (the plan's item 68, src/audio/master.ts): MASTER in the Pedals card's
 // header, on the output before the limiter: a low cut, 2:1 glue, a touch of air, and the song
 // as loud as released music. Off on a new project; switched on, counted
 const masterEnabled = ref(false);
@@ -1770,13 +1774,13 @@ const allClosed = computed(() => collapseIds.every(id => collapsibleState[id] ==
 //Collapsible Cards END
 
 // Panel tabs START
-// Under 1200 px, Sound, Effects and Compose are tabs under the Step Sequencer; the grid's
+// Under 1200 px, Sound, Pedals and Compose are tabs under the Step Sequencer; the grid's
 // data-tab says which shows. From 1200 px they're three of the four boxes, with Song (PARTS AND
 // CABLES, below). Not saved.
 type PanelTab = 'sound' | 'fx' | 'compose';
 const PANEL_TABS: { id: PanelTab; label: string; panel: string }[] = [
 	{ id: 'sound', label: 'Sound', panel: 'sound-panel' },
-	{ id: 'fx', label: 'Effects', panel: 'effects-panel' },
+	{ id: 'fx', label: 'Pedals', panel: 'effects-panel' },
 	{ id: 'compose', label: 'Compose', panel: 'compose-panel' },
 ];
 const activeTab = ref<PanelTab>('sound');
@@ -2214,7 +2218,7 @@ function toggleAmbientNow(sound: AmbientSound) {
 }
 watch(slotAmbience, (lists) => { for (const sound of new Set(lists.flat())) loadAmbient(sound); }, { immediate: true });
 // A PATTERN'S OWN START (item 73; src/lib/project/ownSoundState.ts, docs/effects.md, "A pattern's
-// own pedals and mix"): JUST B (the Effects card's switch, the Simple view's key under the lo-fi
+// own pedals and mix"): JUST B (the Pedals card's switch, the Simple view's key under the lo-fi
 // deck, phone mode's SONG | JUST B on its FX page) gives the pattern showing pedals and a mix of
 // its own, the song's as they are to start with; off, it plays the song's again. Both engines
 // switch them at the bar line, the tails ringing on.
@@ -3213,6 +3217,12 @@ function onPlayClick() {
 	if (isPlaying.value) runQueued(); // stopping: what was waiting for the bar happens now
 	togglePlay();
 }
+// Nothing to play (item 85): no step on in any pattern, no chord and no ambient sound. Play starts all
+// the same, so a pad tapped is heard, and a notice says what to do (ShareNotice.vue); a phone held
+// upright has no Play key then (PhoneHint.vue, through App.vue)
+const nothingToPlay = computed(() => !slotView.value.some((s) => s.filled) && !driftHasNotes(drift.chords, drift.length)
+	&& !slotAmbience.value.some((sounds) => sounds?.length));
+defineExpose({ isPlaying, nothingToPlay, play: onPlayClick });
 // The share notice's Play: the tap that lets audio start (only starts, never stops)
 function onSharePlay() {
 	if (!isPlaying.value) onPlayClick();
@@ -4249,7 +4259,7 @@ function inStyle(roll: () => void) {
 function styleRecipe(part: StylePart): StyleRecipe | null {
 	const f = loadedRecipes()?.flavorFor(songStyle.value, styleFlavor.value, part);
 	if (!f) return null;
-	if (!styleById(songStyle.value)?.flavors.some((x) => x.id === styleFlavor.value)) styleFlavor.value = f.id;
+	if (!flavorIdFrom(styleFlavor.value, songStyle.value)) styleFlavor.value = f.id;
 	return f.recipe;
 }
 // A die in a style always changes something: a flavour has a few rhythms and grooves, so it
@@ -4423,7 +4433,7 @@ const phoneCtx = reactive({
 	noteName: nearestNote,
 	// The pads' colour of a note: Bass's drawn two octaves up, as on the desktop
 	hue: (hz: number) => padHue(bassChosen.value ? hz * 4 : hz),
-	// The ☰ menu's way to the whole synth: phone mode's desktop view, or the Play view's Full
+	// The ☰ menu's way to the whole synth: the Full view, phone mode's or the Play view's
 	fullLayout: () => (phoneMode.value ? setPhoneFull(true) : chooseView('full')),
 	setView: chooseView,
 	// ☰'s menu (the plan's item 22): PhoneLayout opens it, ProjectControls is it
@@ -4536,7 +4546,24 @@ async function showBacks(to: CablesView) {
 	turned.value = to;
 	if (to === 'off') turnedBack = setTimeout(() => { turning.value = false; }, TURN_MS);
 }
+/** The fronts again, at once: nothing turns */
+function frontsAtOnce() {
+	turns++;
+	clearTimeout(turnedBack);
+	cables.value = turned.value = 'off';
+	turning.value = false;
+}
 const turnThePart = () => showBacks(cables.value === 'part' ? 'off' : 'part');
+/** A box opens its part on its front, whatever the last one showed; the open one, clicked again,
+ *  brings its part into sight (until item 85 it turned it round, and then every box opened on its
+ *  back: on a laptop, where the open part is under the window's edge, that's what a first click did) */
+function openBox(part: PartId) {
+	if (part !== openPart.value) {
+		if (cables.value !== 'off') frontsAtOnce();
+		openThePart(part);
+	} else if (cables.value === 'off') showThePart();
+	else showBacks('off');
+}
 function turnAllFour() {
 	if (cables.value === 'all') return showBacks(beforeAll);
 	beforeAll = cables.value;
@@ -4550,17 +4577,14 @@ async function openTheBack(part: PartId) {
 }
 watch(wideFull, (on) => {
 	if (on) return void loadCableBacks().catch(() => { /* asked for again when it's used */ });
-	// A narrower window, the Simple view: back to the fronts, at once
-	turns++;
-	clearTimeout(turnedBack);
-	cables.value = turned.value = 'off';
-	turning.value = false;
+	frontsAtOnce(); // (a narrower window, the Simple view)
 }, { immediate: true });
 onBeforeUnmount(() => { turns++; clearTimeout(turnedBack); });
 
 // What a box or a key opens is often under the window's edge (a laptop's is 720 px tall), so the
 // page moves up just enough to show it, the boxes (or All cables' key) still in sight
-watch([openPart, turned], async () => {
+watch([openPart, turned], () => showThePart());
+async function showThePart() {
 	await nextTick();
 	const grid = gridEl.value;
 	if (!grid || !wideFull.value) return;
@@ -4569,10 +4593,16 @@ watch([openPart, turned], async () => {
 	const shown = grid.querySelector(part)?.getBoundingClientRect(), top = grid.querySelector(key)?.getBoundingClientRect();
 	if (!shown || !top) return;
 	const by = Math.min(shown.bottom + 16 - innerHeight, top.top - 12);
-	if (by > 0) window.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-});
+	if (by > 0) window.scrollBy({ top: by, behavior: glide() });
+}
+const glide = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' as const : 'smooth' as const);
 // That can leave the transport over the window's top, and Play with it: a second Play shows in the
-// gap over the boxes meanwhile
+// gap over the boxes meanwhile, and a key back up to the pads (item 85)
+function upToThePads(e: MouseEvent) {
+	window.scrollTo({ top: 0, behavior: glide() });
+	// (the key goes once Play is back: the keyboard goes on to the instrument's own key)
+	if (!e.detail) gridEl.value?.querySelector<HTMLElement>('.ds-instruments [aria-pressed="true"]')?.focus({ preventScroll: true });
+}
 const playAway = ref(false);
 let playSeen: IntersectionObserver | undefined;
 function watchPlay() {
@@ -4849,7 +4879,7 @@ useAudioRest(audioCtx, {
    In pieces since item 83 (see the template's LAYOUT comment; docs/cables.md, and docs/conventions.md,
    "Layout"). From 1200 px: the pads' piece across the page, four boxes under it, and the one part
    that's open. Under 1200 px: the rail beside the transport, the steps across, then the tabs (Sound,
-   Effects, Compose) and the one they show. Under 720 px (phones) everything is one column. Inside
+   Pedals, Compose) and the one they show. Under 720 px (phones) everything is one column. Inside
    Sound each row is filled edge to edge, and a card stretched taller than its controls keeps them
    centred. */
 
@@ -4881,6 +4911,11 @@ useAudioRest(audioCtx, {
 	box-shadow: inset 0 1px 0 var(--piece-hi), var(--piece-drop);
 }
 
+/* Roll a song's style list open over the pads: over their numbers and marks too (item 85) */
+.in-pieces .ds-transport:has(.sp-list) {
+	z-index: 60;
+}
+
 /* The instrument's colour along the top of its two (item 71) */
 .in-pieces .ds-steps,
 .in-pieces .ds-sound {
@@ -4891,6 +4926,7 @@ useAudioRest(audioCtx, {
 	margin-bottom: var(--piece-gap);
 	padding: 8px 10px;
 }
+
 
 /* (the top bar was a frame in a frame) */
 .in-pieces .ds-topbar :deep(.pc-toolbar) {
@@ -5176,7 +5212,7 @@ useAudioRest(audioCtx, {
 }
 
 /* ONE PART AT A TIME: the box that's open, or under 1200 px the tab picked. The pedals are a part
-   of their own (Pedals; the Effects tab), in the Sound section with Sound's cards hidden */
+   of their own (the box, or the tab), in the Sound section with Sound's cards hidden */
 .ds-grid[data-tab="song"] .ds-sound,
 .ds-grid[data-tab="song"] .ds-compose,
 .ds-grid[data-tab="compose"] .ds-sound,
@@ -5203,6 +5239,7 @@ useAudioRest(audioCtx, {
 	.ds-grid {
 		--steps-h: 326px;
 		--part-h: 379px; /* the Sound part's height on every instrument, and every back's */
+		--parts-gap: 92px; /* over the boxes, where the cord hangs */
 		gap: 0;
 		grid-template-columns: 206px minmax(0, 1fr);
 		grid-template-areas:
@@ -5256,14 +5293,26 @@ useAudioRest(audioCtx, {
 		grid-area: parts;
 	}
 
-	/* In the gap's left end, clear of the cord to the first box (its key, All cables, is at the right) */
+	/* In the gap's left end, clear of the cord to the first box at every width, so Play is its sign
+	   alone (the gap's own key, All cables, is at the right) */
 	.ds-play {
 		grid-area: parts;
 		place-self: start;
+		display: flex;
+		align-items: flex-start;
+		gap: 7px;
 		margin-top: 25px;
 		z-index: 4;
 		animation: ds-play-in .2s ease-out;
 	}
+
+	.ds-up {
+		height: 40px;
+		padding: 0 9px;
+		border-radius: 10px;
+		font: 700 12px var(--pt-font);
+	}
+
 
 	@keyframes ds-play-in {
 		from { opacity: 0; }
@@ -5282,6 +5331,14 @@ useAudioRest(audioCtx, {
 	/* (the first and the last box stand on their part's corner) */
 	.in-pieces .ds-rail {
 		border-top-left-radius: 0;
+	}
+
+	/* A low window, a laptop's: the spaces round the top bar and over the boxes are smaller, so the
+	   four boxes' names are in sight under the pads (item 85; the cord is thinner: PartBoxes.vue) */
+	@media (max-height: 719.98px) {
+		.ds-grid { --parts-gap: 56px; }
+		.in-pieces .ds-topbar { margin: -8px 0 14px; }
+		.ds-play { margin-top: 5px; }
 	}
 
 	/* Compose: Pattern Tools beside the Melody Maker */
@@ -5345,12 +5402,9 @@ useAudioRest(audioCtx, {
 
 	.ds-grid .wave-row :deep(.wave-label) {
 		gap: 3px;
-		font-size: 9px;
-		letter-spacing: .04em;
-	}
-
-	.ds-grid .sound-row-1 :deep(.sp-key) {
-		letter-spacing: .02em;
+		font-size: 10px;
+		line-height: 13.5px;
+		letter-spacing: -.02em; /* TRIANGLE and its LED clear of the key's edges */
 	}
 
 	/* Pedals: larger, in one row with the lo-fi deck */
@@ -5374,6 +5428,12 @@ useAudioRest(audioCtx, {
 		column-gap: 18px;
 	}
 
+	/* ...their words with them, so these are the smaller sizes: 10 px or more once enlarged */
+	.module.fx .fx-pair :deep(.ps-label) { font-size: 7.68px; line-height: 7.68px; min-height: 15.36px; }
+	.module.fx .fx-pair :deep(.ms-word) { font-size: 8px; }
+	.module.fx .fx-pair :deep(.knob-small .knob-label) { font-size: 8.8px; }
+	.module.fx .fx-pair.pedalboard :deep(.footswitch::after) { font-size: 7.6px; }
+
 }
 
 /* A small laptop: the page is narrower than its widest (1302 px), Sound's cards with it */
@@ -5383,28 +5443,38 @@ useAudioRest(audioCtx, {
 		display: none;
 	}
 
+	/* No room for "voices" on each of Unison's keys: once, before them. FM's keys as wide as their words */
+	.ds-grid :deep(.uni-unit .sp-key-unit) {
+		display: none;
+	}
+
+	.ds-grid :deep(.uni-unit .sp-keys::before) {
+		content: "Voices";
+		align-self: center;
+		margin-right: 3px;
+		font-size: 10px;
+		text-transform: uppercase;
+		opacity: .75;
+	}
+
+	.ds-grid :deep(.fm-unit .sp-key) {
+		flex: 1 1 auto;
+	}
+
+	/* The waves' LEDs over their names, as on the keys with a light on top: TRIANGLE is as wide as its cap */
+	.ds-grid .wave-row :deep(.wave-label) {
+		flex-direction: column;
+		gap: 1px;
+		margin-top: -5px;
+		letter-spacing: -.03em;
+	}
+
 	.ds-grid .module.mod :deep(.lfo-row) {
 		gap: 7px;
 	}
 
 	.ds-grid .module.mod :deep(.lk-key) {
 		width: 46px;
-	}
-}
-
-@media (min-width: 1200px) and (max-width: 1279px) {
-	.ds-grid .wave-row :deep(.wave-label) {
-		gap: 2px;
-		letter-spacing: 0;
-	}
-
-	.ds-grid .sound-row-1 :deep(.sp-key) {
-		font-size: 8px;
-		letter-spacing: 0;
-	}
-
-	.ds-grid .module.mod :deep(.lv-lab) {
-		letter-spacing: .03em;
 	}
 }
 
@@ -5516,7 +5586,7 @@ useAudioRest(audioCtx, {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
-	/* Effects tab: the pedals at their desktop size (118 px wide at 1600 px), centred, the tape
+	/* Pedals tab: the pedals at their desktop size (118 px wide at 1600 px), centred, the tape
 	   deck under them as wide as the three: wider, they looked stretched (190 px) */
 	.module.fx .fx-pair {
 		grid-template-columns: repeat(3, minmax(0, 120px));
@@ -5612,7 +5682,7 @@ useAudioRest(audioCtx, {
 		grid-column: 1 / -1;
 	}
 
-	/* Effects tab: the three pedals still across (about 110 px each), the deck under them */
+	/* Pedals tab: the three pedals still across (about 110 px each), the deck under them */
 	.module.fx .fx-pair {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		column-gap: 8px;
@@ -5797,7 +5867,7 @@ useAudioRest(audioCtx, {
 }
 /* The pedals are alone in their part on every machine (item 38): the machine's own cards hide. They're
    inside its component, which this scoped style reaches only at its root: Drums' rule named its
-   cards and missed them, and Bass had none, so since PRs 115 and 119 their Effects tab showed
+   cards and missed them, and Bass had none, so since PRs 115 and 119 their Pedals tab showed
    their Sound cards beside or over the pedals. The Sound's head (Keep as drum, on the Synth's) is
    Sound's: without it the pedals sit in one place on every machine */
 .ds-grid[data-tab="fx"] .ds-sound > .bass-sound,
@@ -5828,7 +5898,7 @@ useAudioRest(audioCtx, {
 }
 .keep-drum__cap {
 	white-space: nowrap;
-	font: 700 9px Cousine, ui-monospace, monospace;
+	font: 700 10px/10px var(--pt-font);
 	letter-spacing: .08em;
 	text-transform: uppercase;
 	color: var(--pt-text-dim, #b9a8d8);
@@ -5838,7 +5908,7 @@ useAudioRest(audioCtx, {
 	width: 22px;
 	height: 18px;
 	padding: 0;
-	font: 700 10px Cousine, ui-monospace, monospace;
+	font: 700 10px var(--pt-font);
 	border-bottom: 2px solid hsl(var(--h) 80% 60%);
 }
 .keep-drum__slot.busy {
@@ -5869,7 +5939,7 @@ useAudioRest(audioCtx, {
 	vector-effect: non-scaling-stroke;
 }
 .keep-hit:hover path { fill: hsl(var(--h) 85% 66% / .75); }
-.keep-hit__arrow { font: 700 11px Cousine, ui-monospace, monospace; color: var(--pt-text-dim, #b9a8d8); margin: 0 2px; }
+.keep-hit__arrow { font: 700 11px var(--pt-font); color: var(--pt-text-dim, #b9a8d8); margin: 0 2px; }
 @media (prefers-reduced-motion: reduce) { .keep-drum__slot.busy { animation: none; opacity: .6; } }
 
 
@@ -5890,7 +5960,7 @@ useAudioRest(audioCtx, {
 	border-radius: 8px;
 	background: var(--pt-inset, #1a1030);
 	box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 6px 18px rgba(0, 0, 0, .45);
-	font: 700 11px Cousine, ui-monospace, monospace;
+	font: 700 11px var(--pt-font);
 	text-align: center;
 	color: var(--pt-text, #fff);
 }
@@ -5925,8 +5995,8 @@ useAudioRest(audioCtx, {
 }
 .pl-bass-sound .pl-mix-knobs { display: flex; justify-content: space-evenly; }
 .pl-bass-sound .pl-mix { display: flex; flex-direction: column; gap: 2px; }
-.pl-bass-sound .pl-mix .bs-kcap { display: flex; align-items: center; gap: 6px; font: 700 9px Cousine, ui-monospace, monospace;
-	letter-spacing: .1em; text-transform: uppercase; color: var(--pt-text-dim, #b9a8d8); }
+.pl-bass-sound .pl-mix .bs-kcap { display: flex; align-items: center; gap: 6px; font: 700 10px/10px var(--pt-font);
+	letter-spacing: .06em; text-transform: uppercase; color: var(--pt-text-dim, #b9a8d8); }
 /* The Synth's Sound page (item 25, option A): the screens over the waves and FM | Unison,
    filling the page (nothing scrolls at 568 × 320) */
 .pl-sound {
@@ -5942,10 +6012,10 @@ useAudioRest(audioCtx, {
 .pl-drift-sound { height: 100%; min-height: 0; }
 .pl-dfmix { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .pl-dfmix .pl-mix-knobs { display: flex; gap: 6px; }
-.pl-dfmix .df-kcap { font: 700 9px Cousine, ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase;
+.pl-dfmix .df-kcap { font: 700 10px var(--pt-font); letter-spacing: .06em; text-transform: uppercase;
 	color: var(--pt-text-dim, #b9a8d8); align-self: flex-start; }
 .pl-dmix { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.pl-dmix .bs-kcap { font: 700 9px Cousine, ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase;
+.pl-dmix .bs-kcap { font: 700 10px var(--pt-font); letter-spacing: .06em; text-transform: uppercase;
 	color: var(--pt-text-dim, #b9a8d8); }
 
 .pl-sound-row {
@@ -5974,7 +6044,7 @@ useAudioRest(audioCtx, {
 	flex-direction: column;
 }
 
-/* The screens: smaller titles, grips a finger can see, mini knobs at 34 px (26 on the desktop) */
+/* The screens: closer titles, grips a finger can see, mini knobs at 34 px (26 on the desktop) */
 .pl-shapes :deep(.sp-card) {
 	padding: 6px 8px;
 }
@@ -5984,20 +6054,12 @@ useAudioRest(audioCtx, {
 }
 
 .pl-shapes :deep(.sp-title) {
-	font-size: 9px;
 	letter-spacing: 0.06em;
 }
 
-.pl-shapes :deep(.sp-title small) {
-	font-size: 8px;
-	letter-spacing: 0;
-}
-
-/* A narrow screen's readout wraps rather than running off its left edge */
 .pl-shapes :deep(.sp-title.right) {
 	left: 4px;
 	right: 4px;
-	white-space: normal;
 }
 
 .pl-shapes :deep(.sp-handle) {
@@ -6016,6 +6078,7 @@ useAudioRest(audioCtx, {
 
 .pl-sound :deep(.sp-mini > span:not(.custom-tooltip)) {
 	font-size: 10px;
+	line-height: 1.15;
 }
 
 .pl-sound-row> .pl-waves {
@@ -6115,7 +6178,6 @@ useAudioRest(audioCtx, {
 
 .pl-gens :deep(.sp-compact .sp-key) {
 	height: 36px;
-	font-size: 9px;
 	letter-spacing: 0;
 }
 
@@ -6346,7 +6408,6 @@ useAudioRest(audioCtx, {
 }
 
 .noise-ribbon {
-	--noise-ribbon-accent: var(--pt-noise-on, #9C27B0);
 	position: absolute;
 	top: 0;
 	bottom: 0;
@@ -6366,10 +6427,10 @@ useAudioRest(audioCtx, {
 	transition: background-color 140ms ease, box-shadow 140ms ease, color 140ms ease, filter 120ms ease;
 }
 
+/* On: only its LED lights, as FM's and Unison's (item 85; filled with a purple of its own until
+   then, the loudest thing in the part that's open first) */
 .noise-ribbon.is-on {
-	background: linear-gradient(180deg, color-mix(in oklab, var(--noise-ribbon-accent), black 6%), color-mix(in oklab, var(--noise-ribbon-accent), black 20%));
-	color: #fff;
-	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.85), 0 0 16px var(--pt-btn-glow, rgba(156, 39, 176, 0.65));
+	color: var(--pt-text);
 }
 
 .noise-ribbon:hover {
@@ -6492,6 +6553,20 @@ useAudioRest(audioCtx, {
 	transform: translateY(2px);
 }
 
+/* ...and shows only while its tile is chosen, under the mouse or focused (item 85): eight tiles, one
+   of them with a knob in its corner, asked for a look they didn't need. Always on a touch screen, and
+   while MIDI learn waits for a knob */
+@media (hover: hover) {
+	.wave-cell:not(:hover, :focus-within):not(:has(.wave-btn.is-active, .midi-learnable)) .pulse-width-knob {
+		opacity: 0;
+	}
+}
+
+/* Over Random, which waves it may pick: every tick (WaveButton.vue hides them until then) */
+.generators:has(.rw-tile:hover, .rw-tile:focus-visible) :deep(.mix-tick.on) {
+	opacity: 1;
+}
+
 .pulse-width-knob .custom-tooltip {
 	white-space: nowrap;
 	/* open to the right: the knob sits at the panel's left edge */
@@ -6520,7 +6595,20 @@ useAudioRest(audioCtx, {
 }
 
 .wave-row :deep(.wave-label) {
-	font-size: .62rem;
+	gap: 3px;
+	font-size: 10px;
+	line-height: 14.88px;
+	letter-spacing: -.02em;
+}
+
+/* A small tablet's keys are no wider than TRIANGLE: the LED over the name, as at 1200 px */
+@media (min-width: 720px) and (max-width: 819.98px) {
+	.wave-row :deep(.wave-label) {
+		flex-direction: column;
+		gap: 1px;
+		margin-top: -5px;
+		letter-spacing: -.03em;
+	}
 }
 
 .wave-row :deep(.dice-badge) {
@@ -6763,10 +6851,10 @@ useAudioRest(audioCtx, {
 	padding: 2px 4px;
 	border-radius: 5px;
 	border: 1px solid transparent;
-	font-size: 9px;
+	font-size: 10px;
 	font-weight: 700;
-	letter-spacing: 0.04em;
-	line-height: 1.2;
+	letter-spacing: 0;
+	line-height: 10.8px;
 }
 
 /* Between the first tap and the fourth: lettering in the notch colour */
@@ -6797,7 +6885,7 @@ useAudioRest(audioCtx, {
 	border: 1px solid var(--pt-hairline, #2a2f3a);
 	background: var(--pt-surface-1, #232733);
 	color: var(--pt-text, #e9e9ef);
-	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+	font-family: var(--pt-font);
 	font-weight: 700;
 	font-size: 13px;
 	line-height: 1.2;
@@ -6845,7 +6933,8 @@ useAudioRest(audioCtx, {
 	background: linear-gradient(135deg, color-mix(in oklab, var(--noise-tint, #3ec2cc), transparent calc(100% - (var(--grain-alpha) * 100%))) 0%, transparent 60%), repeating-linear-gradient(0deg, color-mix(in oklab, var(--noise-tint, #3ec2cc), transparent 92%) 0px, color-mix(in oklab, var(--noise-tint, #3ec2cc), transparent 92%) 3px, transparent 6px, transparent 9px);
 	background-size: auto, var(--grain-unit) var(--grain-unit);
 	mix-blend-mode: screen;
-	opacity: 1;
+	/* a third of its strength since item 85: the words and knobs on it come first */
+	opacity: 0.3;
 	background-position: 0 0, 0 0;
 }
 
@@ -7041,6 +7130,7 @@ useAudioRest(audioCtx, {
 
 .fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal) .knob-cell .knob-wrapper .knob-label) {
 	position: static;
+	transform: none; /* (the lo-fi pedal's stood left of their knobs on the phone until item 85) */
 	width: auto;
 	margin-top: 2px;
 	line-height: 1;
@@ -7124,7 +7214,7 @@ useAudioRest(audioCtx, {
 
 /* The deck's two slide switches stand upright at every width: TAPE over the lever over VINYL,
    PHONE over its lever over OFF (the plan's item 28; until then TAPE | VINYL lay flat on a deck
-   over 400 px wide, the tablet's Effects tab, and stood up under it, so VINYL didn't run off the
+   over 400 px wide, the tablet's Pedals tab, and stood up under it, so VINYL didn't run off the
    deck's edge at phone width; PHONE, as wide, needs it everywhere) */
 .fx-pair.pedalboard :deep(.is-deck .mode-switch) {
 	grid-template-columns: auto;
@@ -7162,10 +7252,10 @@ useAudioRest(audioCtx, {
 	position: absolute;
 	left: -10px;
 	right: -10px;
-	bottom: -8.5px;
+	bottom: -9px;
 	text-align: center;
-	font: 700 6.5px/1 Cousine, ui-monospace, monospace;
-	letter-spacing: .14em;
+	font: 700 10px/8px var(--pt-font);
+	letter-spacing: .02em;
 	color: rgb(30 22 40 / .75);
 	pointer-events: none;
 }
@@ -7174,7 +7264,6 @@ useAudioRest(audioCtx, {
 	content: "ON/OFF";
 	bottom: -9px;
 	color: rgb(255 255 255 / .8);
-	letter-spacing: .08em;
 }
 
 .fx-pair.pl-fx :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal) .footswitch::after) {
@@ -7184,14 +7273,26 @@ useAudioRest(audioCtx, {
 	font-size: 10px;
 }
 
+.fx-pair.pl-fx :deep(.tape-pedal.is-pedal .footswitch) {
+	bottom: 11px; /* (its words are under it: no room between it and the window) */
+}
+
 .fx-pair.pl-fx :deep(.tape-pedal.is-pedal .footswitch::after) {
-	bottom: -9px;
-	font-size: 7px;
+	content: "▲ ON/OFF ▲"; /* between its two screws */
+	bottom: -11px;
+	letter-spacing: 0;
 }
 
 /* The phone's FX page (PR 106): the same pedals, kept tall (236 px; it has the height to
    spare at 568 × 320), with a taller treadle for a thumb, and the lo-fi pedal too (its stomp
    box, TapeEffect's `pedal` layout), whose reels or record turn in a window over its treadle */
+/* (room for the little switch's words: a finger's page is taller there than the board) */
+.fx-pair.pl-fx :deep(.ps-label) {
+	margin-top: 2px;
+	line-height: 10px;
+	min-height: 20px;
+}
+
 .fx-pair.pl-fx :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal)) {
 	height: 236px;
 }
@@ -7273,7 +7374,7 @@ useAudioRest(audioCtx, {
 }
 
 
-/* A pattern's own pedals and mix (item 73): JUST B on the Effects card; the Simple view's key at
+/* A pattern's own pedals and mix (item 73): JUST B on the Pedals card; the Simple view's key at
    the FX page's foot, under the ambient sounds' strip (_playView.scss's .fx-foot) */
 .own-pill {
 	margin-right: 6px;

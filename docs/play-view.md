@@ -55,6 +55,15 @@ files.
     it was as tall as its content, so in landscape a long list of saves ran off the bottom with
     nothing to scroll (40 saves: the last 2,255 px down an 820 px screen). A short list is in the
     middle of the screen as before.
+    **A sheet since item 85** (the maintainer's note 7 after PR 206: "have a border or something that
+    separates it from the background"): the menu lies over the app, which shows dimmed behind it, as
+    tall as what it holds and never taller than the frame, with **a lilac edge** (4 px and a darker line
+    outside it, the same in every theme). A tap beside it closes it (`menuTap()` in `PhoneLayout.vue`,
+    which reads the way the tap came, `composedPath()`: asked for the target's parents, a tap on Save,
+    whose words are replaced at once, closed the menu too). Its padding goes outside the frame it was, so
+    the ✕ is still exactly on the ☰. Until then it covered the whole screen in the page's own colour, and
+    looked like another page of the app. Its keys are the view's raised ones, no thin outlines. Phone
+    mode's menu is still the whole screen: there's no room round it.
   - **No level strip over Sound** (2A, note 8: "wider for Drums than Synth"; B was a slim one in
     the machine's colour, C the strip and the steppers in one box): the machine's card on the
     left has the same LED and slider, so the Pads page's column is the steppers, Edit, the waves
@@ -119,8 +128,8 @@ files.
     Full view's top bar has a **Simple view** key beside the ? key (`.simple-key`, a cap with a
     four-squares icon; on a computer it's the only way to find the Simple view, so it stays in
     sight), and the Simple view's only way back is its ☰ menu's **Full view** tile (phone mode's
-    Desktop view tile, renamed there), so a child on a tablet can't leave it by a stray tap; back
-    to Simple is always one tap. Until item 71 both top bars had a Simple | Full switch
+    too since item 85, "Desktop view" there until then), so a child on a tablet can't leave it by a
+    stray tap; back to Simple is always one tap. Until item 71 both top bars had a Simple | Full switch
     (`.view-switch`, `.pv-view`). The choice is remembered on the device (`localStorage` `view`,
     through `storageKey()`: `simple` or `full`). The counter counts each view a visit showed
     (`view/simple`, `view/full`, `view/phone`; see "Analytics").
@@ -129,8 +138,8 @@ files.
     own (`ui-theme-simple`), so changing view changes the look too: the Full view keeps its
     dark one (docs/conventions.md, "A theme per view").
   - Never on a phone, whichever way it's held: phone mode is its small sibling. A phone keeps
-    phone mode, or the desktop view it chose (File → Phone view), whatever `view` says, and
-    its desktop view has no Simple view key.
+    phone mode, or the Full view it chose (File → Phone view), whatever `view` says, and
+    its Full view has no Simple view key.
   - Not in a window under 600 × 560 px (`FITS`, followed as the window changes; the smallest
     tablets are about 600 × 960): the Full view, and no Simple view key (at 390 px the top bar
     would wrap).
@@ -210,12 +219,14 @@ files.
     across under the pads, the Sample strip at its end; under 1100 px tall they take the knobs'
     place there too, the tiles and the strip 44 px and Random its die, so the pads stay 44 px
     or more (part 1's sizes test caught 28 px at 600 × 960).
-  - **The transport** (`.pv-transport`, on every page): Play (the accent's key), **Roll a song**
+  - **The transport** (`.pv-transport`, on every page): Play (the Full view's since item 85, dark
+    rubber lit in the green of its LED, in Sunrise a white cap ringed in it; the accent's key until
+    then), **Roll a song**
     (the big die and its words, ringed in the accent; the die alone where the bar is under
     1120 px wide), tempo and swing (− / +, as phone mode's; held, dragged and the dial since item 72, see
     "The Simple view, round 2"), the patterns A–D (A–F since item 70,
-    each key 36 px in its pattern's colour, the one picked lit in it with a dark letter, an empty
-    one faint; the song's cells in their patterns' colours, the one playing lit; the Pattern
+    each key 36 px in its pattern's colour, the rail's own wash of it since item 85, the one picked
+    lit in it with a dark letter, an empty one faint; the song's cells in their patterns' colours, the one playing lit; the Pattern
     caption hides from 1160 px down, and where the bottom is 1000 px or less (and upright under
     640 px) the keys are 30 px with 2 px between, so the song's cells stay as wide as with four
     keys: 19 px at 960 × 600, 23 at 600 × 960; the transport keeps its size at 1180 × 820,
@@ -234,7 +245,7 @@ files.
   - **The Song box since item 62** (PR 195): "Song" and its bars gave way to the **Song key**
     (`.pl-songkey`, phone mode's, on the tokens: an LED lit while the song plays, under its name
     the bar playing or the song's length; `toggleChain`), so a song can be gone back to after a
-    pattern was picked (only the Full view's Chain key could until then). The cells became a
+    pattern was picked (only the Full view's key, Chain then, could until then). The cells became a
     button ("Song: A×4 B×4 …, 44 bars. Build the song", or "Song off. Build the song") that
     opens **the Song sheet** (see "The Song sheet"). The key is wider than the caption was, so
     where the bar is under 1040 px across (sideways) the transport's gaps and padding are 8 px,
@@ -297,7 +308,7 @@ files.
   top bar with its Simple view key (Simple | Full until item 71) is as tall as `main`'s at 1600,
   1280, 1024 and 820 (81 px).
 - Tests for round 2: "item 72: the ☰ menu…" (and item 77's "the ☰ menu is the app's frame…",
-  40 saves at six sizes), "item 72: no strip, the beats framed, Drums in two
+  40 saves at six sizes; item 85's "the ☰ menu is a sheet…"), "item 72: no strip, the beats framed, Drums in two
   lines of eight, the pages ringed…", "item 72: Drift's Sound page side by side…", "item 72:
   what the LFO moves…" and "item 72: tempo held, dragged and the dial; swing in 5 % steps…"
   in "The Play view"; "tempo held and dragged, swing in 5 % steps" in phone mode's; and the
@@ -359,7 +370,7 @@ files.
   pedals… moving the lo-fi pedal underneath the others and horizontally long (similar to how it
   currently is in the Full desktop view)… evenly distributed and symmetrical"): **delay,
   overdrive and reverb across, in the Full view's shape (118 × 183), the lo-fi deck under them**
-  (TapeEffect's `deck` layout, as the Full view's Effects card has it), as wide as the three. The
+  (TapeEffect's `deck` layout, as the Full view's Pedals have it), as wide as the three. The
   group is in the middle of the page, as large as it fits with at least 32 px round it, the
   pedals at most 240 px wide (the same upright). The page is a size container (`cqw`, `cqh`):
   `--pv-pedal` is the pedals' width from the page's size, the deck's height is `--pv-deck-h`
@@ -400,7 +411,9 @@ files.
   Drift's Tone (Filter, Spread: the X/Y pad's) and Level (the card's) on its Sound page. Until
   item 72 Strike and Lift stayed on the Pads page as in phone mode (part 1). The machine cards down the side are as in part 1.
 - **Sizes**: every page of every machine checked at the eight tablet sizes: no scrolling,
-  nothing past the page's frame, no text under 10 px.
+  nothing past the page's frame, no text under 10 px. On a small tablet (under 760 px across, or 1000
+  sideways) the screens leave out their small hints ("drag to…"), Unison's keys are numbers and FM's as
+  wide as their words, since the letters are the app's own (item 85).
 - Tests: "part 2: every page fits tablets either way…", "part 2: the Synth's Sound page in five
   rows, its waves on the Pads page…" and "part 2: the pedals capped, PHONE on lo-fi, REV left to
   the Full view; Drift's Pulse without 1/32" in "The Play view", and "item 71: the Simple view
@@ -412,9 +425,8 @@ files.
   the Full view comes onto them in v3. Why: the desktop has 26 text sizes, 114 of its 255
   pieces of text under 10 px (the review page, 7 December 2026).
   - **Type**: `--fs-1` to `--fs-6`, 10, 12, 14, 16, 20 and 28 px (captions, keys' words, names
-    and values, Play and the steppers, numbers, the largest). Nothing under 10 px: Drift's
-    phone pads' 7–9 px captions, the drum steps' numbers and repeat marks are raised to 10 in
-    `.pv`.
+    and values, Play and the steppers, numbers, the largest), in the app's own letters since item 85.
+    Nothing under 10 px, which is every view's rule now (docs/conventions.md, "The type").
   - **Spacing**: `--sp-1` to `--sp-5`, 4, 8, 12, 16 and 24 px.
   - **Radii**: `--r-1` 6 px (keys and cells), `--r-2` 12 px (pads and controls), `--r-3` 20 px
     (panels).
@@ -422,8 +434,8 @@ files.
   - **Colours**: from the theme's variables, mixed in OKLCH with `color-mix()`: `--c-accent`
     (the theme's accent) and `--c-accent-soft`, `--c-led` and `--c-led-soft` (the LEDs' mint),
     `--c-panel`, `--c-well`, `--c-key`, `--c-line`, `--c-text`, `--c-muted`. One accent, one job
-    still: the accent for Play, Roll a song's ring and the page showing; the LEDs' colour for
-    what's lit or chosen (the machine shown, the pattern, Simple).
+    still: the accent for Roll a song's ring and the page showing; the LEDs' colour for
+    what's lit or chosen (the machine shown, the pattern, Simple), and Play's (item 85).
   - **Sizes**: `--touch` 44 px (every key a finger presses), `--row` 56 px, `--knob`.
   - **Sunrise** (item 55) sets its own: type a step larger (`--fs-1` to `--fs-6` 11, 13, 15,
     18, 22 and 30 px), rounder corners (`--r-1` to `--r-3` 10, 18 and 26 px), lilac-grey

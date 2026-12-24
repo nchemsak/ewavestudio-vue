@@ -16,9 +16,9 @@ files.
   New puts back the defaults (1 bar, Loop, the mix only, Normalize on), as it does everything
   else (`resetUiToFactoryDefaults()`). The one-shot's note starts on the key's root each time.
 - **Play** (PR 111, only while the chain has a filled cell): **Pattern A** (the slot showing,
-  as before) or **Chain**: the chain once through, a bar per filled cell (empty cells skipped),
-  so Bars gives way to "3, a bar per cell" and the cells' letters ("A B A"). It opens on Chain
-  while Chain is on in the app, else on Pattern. `exportChain` in `DrumSequencer.vue` gives each
+  as before) or **Song** (Chain until item 85; still the chain in the code and in these notes): the
+  chain once through, a bar per filled cell (empty cells skipped), so Bars gives way to "3, a bar per
+  cell" and the cells' letters ("A B A"). It opens on Song while Song is on in the app, else on Pattern. `exportChain` in `DrumSequencer.vue` gives each
   cell's pattern (the slot showing from the lane; a slot never used is an empty bar) with its
   own waves and noise (PR 131) and the key's chord, as the engine's `barPatterns` (bar b plays
   `barPatterns[b % length]`, `patternForBar()` in `scheduleStepSequencer.ts`) and the MIDI file's
@@ -26,8 +26,9 @@ files.
   chain repeats seamlessly; With tail rings out after its last. Stems add up as before. REV's
   Next hit uses each bar's own pattern (a swell at a bar's end comes round to that pattern's
   first hit, not the next cell's). The one-shot and the hit behind the Envelope card never play
-  the chain. Names say so: `Project_120bpm_Amin_chain-3bars_mix.wav` (`barsLabel()`'s `chain`).
-  The LFO's note counts the chain's bars (no "Use N bars" button with Chain). A browser test
+  the chain. Names say so: `Project_120bpm_Amin_song-3bars_mix.wav` (`barsLabel()`'s `chain`;
+  "chain-3bars" until item 85, when the word on screen became Song).
+  The LFO's note counts the chain's bars (no "Use N bars" button with Song). A browser test
   exports a chain A B A (the hits in their bars, in the WAV and the MIDI file), Pattern's bars,
   and no Play row without a filled cell.
 - **The whole song** (item 53, see "Longer songs"): each cell plays its ×N bars, so a chain of
@@ -37,10 +38,10 @@ files.
   chain as "A×4 B C×2" (`chainText()`) and, from 90 s, its length as m:ss. Stems and the MIDI
   file as before; the chain's Chop marks (item 75, see "Chop") choose the bars Chop plays in,
   and At change's fills (`chopSongBars()`, the export's `chopSong`). **On a tablet** (`usePlayView().tablet`, its Full view; the Play view's
-  export is the mix alone anyway) **Chain is the mix alone** (`songMixOnly`): one WAV, normalized,
+  export is the mix alone anyway) **Song is the mix alone** (`songMixOnly`): one WAV, normalized,
   with a note saying why: four minutes of stems is about 100 MB a stem while rendering, more
   memory than a tablet has to spare. Pattern there keeps its files. Browser tests: A×2 B (6 s,
-  the hits and the MIDI notes in their bars); Drift's A–D in the MIDI file; a tablet's Chain the
+  the hits and the MIDI notes in their bars); Drift's A–D in the MIDI file; a tablet's Song the
   mix alone, its Pattern with stems.
 - **Bars** 1, 2, 4 or 8 (the pattern played that many times, `bars` in the engine's state).
   **Loop** (the default): exactly N bars, to the sample (`barFrames()`), with whatever rings

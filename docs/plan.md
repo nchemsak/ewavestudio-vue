@@ -392,8 +392,8 @@ Decided in the review after PR 206 (the maintainer's notes 1, 2, 4 to 8, and fiv
 asked for: a graphic designer, a UX designer, security and code, a musician, and one for
 accessibility, what looks made by AI and the big picture; Claude's review page "Ephemeral Wave: your
 notes after PR 206", 24 December 2026; the maintainer: "Yes, start item 84"). **The plan and its
-order**: 84, 85, 86, 87, then 57 (the tour) and 58, each in CLAUDE.md, "Planned work". If time runs
-short, 87 is the one that can wait. Note by note:
+order**: 84, 85, 86, 87, then 57 (the tour) and 58, each in CLAUDE.md, "Planned work" (84 was PR 207,
+85 PR 208). If time runs short, 87 is the one that can wait. Note by note:
 - **Note 1, three albums**: yes, as labels, in item 84. Three of the reviewers would have waited until
   after the launch, as a new visitor has nothing to sort; it changes the same lists as the lost-save
   fix, and the maintainer is the one with the saves.
@@ -427,7 +427,7 @@ short, 87 is the one that can wait. Note by note:
 - **Note 8, the reviewers**: ready for the launch but for the lost save (item 84), small print and slips
   (item 85) and people who don't use a mouse (item 86). Nothing big should go, as nobody has used the
   app yet. The page behind the app is the maintainer's to pick (three pictures on that page; no answer
-  leaves it as it is).
+  leaves it as it is, so item 85 did: A, as it was; B was one flat mauve, C a dark room with one lamp).
 
 **What "done" means for v2** (that page's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and
@@ -443,6 +443,14 @@ enough, rather than a silent name or an empty box; **the safety copy opens by it
 saved, rather than asking "Restore?"; it's no save, so no list or backup shows it; **a save is in one
 album or in none**, not in several; the album's covers are drawn (a sun, a sea, hills), not picked from
 pictures; Clear all is the Full view's only.
+
+Decided in item 85 (Claude's, in building it): **one typeface in two cuts**, Recursive, which Sunrise
+had already, rather than a second family; the letters grew inside the lines they had, so **no card is a
+pixel larger**; **a style that leaves the list keeps its songs**, their name and their dice, until
+another is picked; the menu's edge is **the same lilac in every theme**; Play with nothing to play still
+starts, so a pad tapped is heard; the second Play in a low window lost its word, for the "↑ Pads" key
+beside it. Left for item 86, whose subject they are: the names of File's rows, "Reset", the export's
+"Effects stems" and where the keyboard is; for 87, "Humanize".
 
 ## On hold
 

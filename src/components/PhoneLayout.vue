@@ -108,7 +108,7 @@
 							:aria-checked="half === h ? 'true' : 'false'" @click="half = h">{{ h ? '9–16' : '1–8' }}</button>
 					</div>
 					<div v-for="(row, k) in ctx.drumRows" :key="k" class="pl-drow" :class="{ picked: k === ctx.drumPick }"
-						:style="{ '--h': ctx.drumHues[k] }" role="group" :aria-label="`${ctx.drumNames[k]} steps`">
+						:style="{ '--h': ctx.drumHues[k], ...onLit(ctx.drumHues[k]) }" role="group" :aria-label="`${ctx.drumNames[k]} steps`">
 						<div class="pl-dhead">
 							<button type="button" class="pl-dled" :class="{ lit: !ctx.drumSlots[k].muted }" role="switch"
 								:aria-checked="!ctx.drumSlots[k].muted ? 'true' : 'false'" :aria-label="`${ctx.drumNames[k]} on`"
@@ -117,7 +117,7 @@
 								:aria-label="`Pick ${ctx.drumNames[k]}`" @click="ctx.drumPick = k">{{ ctx.drumNames[k] }}</button>
 						</div>
 						<button v-for="i in shownSteps" :key="i" type="button" class="pl-dcell"
-							:class="{ on: row.steps[i], beat: i % 4 === 0, now: ctx.isPlaying && i === ctx.currentStep, dim: ctx.drumSlots[k].muted, chancy: row.steps[i] && (row.ghosts[i] || row.chances[i] < 100) }"
+							:class="{ on: row.steps[i], beat: i % 4 === 0, now: ctx.isPlaying && i === ctx.currentStep, dim: ctx.drumSlots[k].muted, chancy: row.steps[i] && (row.ghosts[i] || row.chances[i] < 100), full: row.steps[i] && !row.ghosts[i] && row.chances[i] >= 100 && (row.velocities[i] ?? 1) > .85 }"
 							:style="row.steps[i] ? { '--v': `${Math.round((row.ghosts[i] ? GHOST_VEL : (row.velocities[i] ?? 1)) * 100)}%` } : undefined"
 							:aria-pressed="row.steps[i] ? 'true' : 'false'" :aria-label="`${ctx.drumNames[k]}, step ${i + 1}`"
 							:data-r="k" :data-i="i" @pointerdown="padDown(i, $event, +k)" @click.prevent @contextmenu.prevent
@@ -556,8 +556,9 @@
 
 		<!-- The menu (the plan's item 22, option C of three mockups): the whole screen, laid out by
 			 ProjectControls, which DrumSequencer moves in here (its `menu` prop): the name, Save and
-			 ✕; the actions as tiles over the theme; the saved projects beside them -->
-		<div v-show="ctx.menuOpen" class="pl-menu" role="dialog" aria-label="Menu" @keydown.escape="ctx.menuOpen = false">
+			 ✕; the actions as tiles over the theme; the saved projects beside them. In the Simple view
+			 a sheet over the app (item 85): a tap beside it closes it -->
+		<div v-show="ctx.menuOpen" class="pl-menu" role="dialog" aria-label="Menu" @keydown.escape="ctx.menuOpen = false" @click="menuTap">
 			<div id="phone-menu-slot"></div>
 		</div>
 	</div>
@@ -577,6 +578,7 @@ import WaveIcon from './WaveIcon.vue';
 import { SCALES, NOTE_TO_SEMITONE, midiToFreq, freqToMidiExact } from '../lib/melody/theory';
 import { VELOCITY_SHAPES, velocityShape, type VelocityShapeId } from '../lib/patterns/velocityShapes';
 import { chainText, slotColour } from '../lib/patterns/slots';
+import { paleHue } from '../lib/padColour';
 import { TRIPLET_SWING, nextStop } from '../lib/knobDetents';
 import { SWING_STEPS, MIN_BPM, MAX_BPM } from '../lib/tempoKeys';
 import { useHoldRepeat } from '../composables/useHoldRepeat';
@@ -1044,11 +1046,22 @@ const pickerNotes = computed(() => {
 });
 
 function padStyle(i: number) {
-	return { '--h': ctx.hue(lane.value.pitches[i]), '--v': `${Math.round((lane.value.velocities[i] ?? 1) * 100)}%` };
+	const h = ctx.hue(lane.value.pitches[i]);
+	return { '--h': h, '--v': `${Math.round((lane.value.velocities[i] ?? 1) * 100)}%`, ...onLit(h) };
+}
+// What's written on a lit pad or drum step (item 85): white with a dark edge, or dark on a pale colour
+function onLit(h: number) {
+	return paleHue(h) ? { '--on-lit': '#160a26', '--on-lit-edge': 'transparent' } : { '--on-lit': '#fff', '--on-lit-edge': `hsl(${h} 70% 14%)` };
 }
 function padLabel(i: number) {
 	if (brushRow.value) return `${brushRow.value.label} on step ${i + 1}`;
 	return lane.value.steps[i] ? `Step ${i + 1}, ${ctx.noteName(lane.value.pitches[i])}` : `Step ${i + 1}`;
+}
+// The Simple view's menu is a sheet: a tap on the dimmed app beside it closes it. The way the tap
+// came, not its target's parents now: Save's words are others by the time it gets here, and the ones
+// that were tapped are nowhere
+function menuTap(e: MouseEvent) {
+	if (props.play && !e.composedPath().some((n) => (n as Element).classList?.contains('pc-pm'))) ctx.menuOpen = false;
 }
 function hzText(hz: number) {
 	return hz >= 1000 ? `${(hz / 1000).toFixed(1)} kHz` : `${Math.round(hz)} Hz`;
@@ -1069,7 +1082,7 @@ function hzText(hz: number) {
 	padding: 6px max(10px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
 	background: var(--pt-page);
 	color: var(--pt-text);
-	font-family: monospace;
+	font-family: var(--pt-font);
 	touch-action: manipulation;
 	user-select: none;
 	-webkit-user-select: none;
@@ -1094,9 +1107,9 @@ function hzText(hz: number) {
 	padding: 0 7px;
 	border: 0;
 	border-radius: 7px;
-	font: 700 10px Cousine, ui-monospace, monospace;
+	font: 700 10px var(--pt-font);
 	letter-spacing: .05em;
-	color: var(--pt-text-dim, #cbbde6);
+	color: color-mix(in oklab, var(--pt-text, #fff), transparent 12%);
 	background: rgba(255, 255, 255, .05);
 }
 
@@ -1147,7 +1160,7 @@ function hzText(hz: number) {
 }
 
 .pl-tfx {
-	font: 800 14px/1 monospace;
+	font: 800 14px/1 var(--pt-font);
 	letter-spacing: .04em;
 }
 
@@ -1178,14 +1191,13 @@ function hzText(hz: number) {
 	border-radius: 6px;
 	padding: 0;
 	background: transparent;
-	color: rgba(255, 255, 255, .34);
+	color: rgba(255, 255, 255, .5);
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
 	gap: 4px;
-	font: 700 7.5px/1 Cousine, ui-monospace, monospace;
-	letter-spacing: .03em;
+	font: 700 10px/1 var(--pt-font);
 }
 
 .pl-lane.on {
@@ -1277,9 +1289,9 @@ function hzText(hz: number) {
 	padding: 0 3px;
 	border-radius: 5px;
 	background: rgba(0, 0, 0, .55);
-	font: 700 13px/1.15 Cousine, ui-monospace, monospace;
+	font: 700 13px/1.15 var(--pt-font);
 	text-align: center;
-	color: var(--hw-led, #5dffb0);
+	color: #5dffb0; /* (the dark themes' LED: Sunrise's green is too dark on this chip) */
 	pointer-events: none;
 }
 
@@ -1330,7 +1342,7 @@ function hzText(hz: number) {
 	padding: 0 10px;
 	border: 0;
 	border-radius: 6px;
-	font: 700 10px Cousine, ui-monospace, monospace;
+	font: 700 10px var(--pt-font);
 	color: var(--pt-text-dim, #cbbde6);
 	background: transparent;
 }
@@ -1408,7 +1420,7 @@ function hzText(hz: number) {
 	border: 0;
 	background: none;
 	text-align: left;
-	font: 700 10px Cousine, ui-monospace, monospace;
+	font: 700 10px var(--pt-font);
 	color: hsl(var(--h) 85% 72%);
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -1462,7 +1474,7 @@ function hzText(hz: number) {
 	left: auto;
 	right: 2px;
 	top: 2px;
-	font-size: 8px;
+	font-size: 10px;
 	line-height: 11px;
 }
 
@@ -1488,12 +1500,23 @@ function hzText(hz: number) {
 	top: 2px;
 	left: 4px;
 	z-index: 1;
-	font-size: 8px;
+	font-size: 10px;
+	line-height: 1.2;
 	color: var(--pt-muted);
 }
 
-.pl-drums.narrow .pl-dcell.on .pl-dnum {
+.pl-dcell.on .pl-dnum {
 	color: rgba(255, 255, 255, .8);
+}
+
+.theme-sunrise .pl-dcell.on .pl-dnum {
+	color: rgb(43 37 65 / .8);
+}
+
+/* A loud step's fill reaches its number */
+.pl-dcell.full .pl-dnum,
+.theme-sunrise .pl-dcell.full .pl-dnum {
+	color: var(--on-lit);
 }
 
 /* The picked row's name, before its knobs */
@@ -1632,24 +1655,51 @@ function hzText(hz: number) {
 	padding: 0 12px 0 9px;
 	border: 0;
 	border-radius: 9px;
-	color: #fff;
 	font: inherit;
 	font-size: 12px;
 	font-weight: 700;
 	letter-spacing: .06em;
 	text-transform: uppercase;
-	background: linear-gradient(135deg, hsl(var(--pt-accent) 78% 62%), hsl(var(--pt-accent-2) 82% 48%));
-	box-shadow: 0 3px 10px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .3);
+}
+
+/* Play, here and in the Simple view, is the Full view's (item 85; TransportKeys.vue): dark rubber
+   lit in the green of its own LED, down and brighter while it plays. A pink one until then, the
+   colour of what makes something. In Sunrise a white cap, ringed */
+.pl-go,
+.pv-play {
+	color: var(--hw-led);
+	background: linear-gradient(#3a3842, #2a2831 60%, #24222a);
+	box-shadow: 0 3px 0 #121016, 0 4px 8px rgb(0 0 0 / .4), inset 0 1px 0 rgb(255 255 255 / .12),
+		inset 0 0 0 1.5px color-mix(in oklab, var(--hw-led) 65%, transparent),
+		0 0 14px color-mix(in oklab, var(--hw-led) 26%, transparent);
+	transition: translate .06s, box-shadow .06s;
+}
+
+.pl-go:active,
+.pv-play:active,
+.pl-go.playing,
+.pv-play.playing {
+	translate: 0 2px;
+	box-shadow: 0 1px 0 #121016, inset 0 0 0 2px var(--hw-led), 0 0 20px color-mix(in oklab, var(--hw-led) 45%, transparent);
+}
+
+.theme-sunrise .pl-go,
+.theme-sunrise .pv-play {
+	background: linear-gradient(#fff, #f3eef9);
+	box-shadow: 0 3px 0 #c9bfd9, 0 5px 10px rgb(60 40 90 / .16), inset 0 0 0 2px var(--hw-led);
+}
+
+.theme-sunrise .pl-go:active,
+.theme-sunrise .pv-play:active,
+.theme-sunrise .pl-go.playing,
+.theme-sunrise .pv-play.playing {
+	box-shadow: 0 1px 0 #c9bfd9, inset 0 0 0 2px var(--hw-led), 0 0 0 3px color-mix(in oklab, var(--hw-led) 25%, transparent);
 }
 
 .pl-go svg {
 	width: 16px;
 	height: 16px;
 	fill: currentColor;
-}
-
-.pl-go.playing {
-	box-shadow: 0 0 0 2px hsl(var(--pt-accent) 90% 70% / .6), 0 0 14px hsl(var(--pt-accent) 90% 60% / .7);
 }
 
 /* A spacer (the hold sheets' captions) */
@@ -1668,8 +1718,8 @@ function hzText(hz: number) {
 }
 
 .pl-cap {
-	font-size: 8px;
-	letter-spacing: .14em;
+	font-size: 10px;
+	letter-spacing: .08em;
 	text-transform: uppercase;
 	color: var(--pt-muted);
 }
@@ -1703,7 +1753,8 @@ function hzText(hz: number) {
 }
 
 .pl-val .pl-cap {
-	font-size: 7px;
+	font-size: 10px;
+	line-height: 1;
 	font-weight: 400;
 }
 
@@ -1804,8 +1855,7 @@ function hzText(hz: number) {
 /* A narrow pad (under 700 px wide): a narrower switch; the number and the beat's dot apart, the
    wave under them (they touched at 568 px), the accent's › in the middle */
 @media (max-width: 699.98px) {
-	.pl-pads { grid-template-columns: 34px repeat(8, minmax(0, 1fr)); column-gap: 4px; }
-	.pl-lane { font-size: 7px; letter-spacing: 0; }
+	.pl-pads { grid-template-columns: 36px repeat(8, minmax(0, 1fr)); column-gap: 4px; }
 	.pl-pads .pl-num { left: 4px; }
 	.pl-pads .pl-pad.beat::after { right: 3px; }
 	.pl-pads .pl-wave { top: 17px; }
@@ -1888,7 +1938,7 @@ function hzText(hz: number) {
 	position: absolute;
 	top: 3px;
 	left: 6px;
-	font-size: 9px;
+	font-size: 10px;
 	z-index: 1;
 	color: var(--pt-muted);
 }
@@ -1902,7 +1952,8 @@ function hzText(hz: number) {
 	top: 3px;
 	right: 4px;
 	z-index: 1;
-	font-size: 9px;
+	font-size: 10px;
+	line-height: 1.3;
 	font-weight: 700;
 	padding: 1px 3px;
 	border-radius: 4px;
@@ -1978,7 +2029,8 @@ function hzText(hz: number) {
 	font-size: 11px;
 	font-weight: 700;
 	margin-bottom: 5px;
-	text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+	color: var(--on-lit);
+	text-shadow: 0 1px 2px var(--on-lit-edge);
 }
 
 .pl-side {
@@ -2202,7 +2254,7 @@ function hzText(hz: number) {
 .pl-play .pl-dice { width: var(--row); height: var(--row); }
 .pl-play .pl-arr { display: block; width: 40px; font-size: 16px; padding: 0; }
 .pl-play .pl-val { flex: 1; width: auto; min-width: 0; }
-.pl-play .pl-mini { grid-template-columns: 34px minmax(0, 1fr) 34px; font-size: 9px; line-height: 1.1; white-space: normal; }
+.pl-play .pl-mini { grid-template-columns: 34px minmax(0, 1fr) 34px; font-size: 10px; line-height: 1.1; white-space: normal; }
 .pl-play .pl-mini > span b { display: block; font-size: 14px; }
 .pl-play .pl-mini button { font-size: 18px; }
 /* The tempo's number (item 72): a key to drag up or down, or tap for the dial */
@@ -2216,7 +2268,7 @@ function hzText(hz: number) {
 	user-select: none;
 	-webkit-user-select: none;
 }
-.pl-play .pl-mini .pl-tempo-num { font-size: 9px; line-height: 1.1; white-space: normal; }
+.pl-play .pl-mini .pl-tempo-num { font-size: 10px; line-height: 1.1; white-space: normal; }
 .pl-play .pl-mini .pl-tempo-num b { display: block; font-size: 14px; }
 /* − / + run while held: no text picked, no menu on a long press */
 .pl-mini button, .pv-num button { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
@@ -2225,23 +2277,28 @@ function hzText(hz: number) {
 .pl-mini.pl-edit {
 	flex: 0 0 48px;
 	display: grid;
+	grid-template-columns: minmax(0, 1fr); /* over .pl-mini's − number + */
 	place-items: center;
 	border: 0;
 	padding: 0;
-	font: 700 11px monospace;
+	font: 700 11px var(--pt-font);
 	letter-spacing: .04em;
 	color: var(--pt-text);
 }
+
+/* The pages' small toggles (Scatter, VEL, Snap...) 18 px tall for a finger, in every theme */
+.phone-layout:not(.pv) :deep(:is(.pill-switch, .sp-pill)) { line-height: 14px; }
 
 /* The four knobs (or Drift's X/Y pad) in what's left: smaller on a short phone */
 .pl-play .pl-macros { padding: 2px 4px; overflow: hidden; }
 .pl-play .pl-macro { font-size: 10px; }
 .pl-play .pl-macro :deep(.knob-wrapper),
 .pl-play .pl-macro :deep(.knob-container) { transform: scale(var(--ks, 1)); transform-origin: center; }
+.pl-play .pl-macro :deep(.knob-label) { font-size: calc(10px / var(--ks, 1)); } /* 10 px, scaled or not */
 
 @media (max-height: 360px) {
 	.pl-play .pl-macros { --ks: .82; }
-	.pl-play .pl-mv { font-size: 9px; margin-top: -4px; }
+	.pl-play .pl-mv { font-size: 10px; line-height: 13.5px; margin-top: -4px; }
 }
 
 /* The channel strip: the machine's LED and name (a tap turns it on or off), Level, the meter */
@@ -2267,7 +2324,7 @@ function hzText(hz: number) {
 	border-radius: 10px;
 	background: var(--pt-panel);
 	color: var(--pt-text);
-	font: 700 11px monospace;
+	font: 700 11px var(--pt-font);
 	letter-spacing: .06em;
 	text-transform: uppercase;
 }
@@ -2359,7 +2416,7 @@ function hzText(hz: number) {
 .pl-slv {
 	flex: none;
 	width: 24px;
-	font: 700 11px monospace;
+	font: 700 11px var(--pt-font);
 	text-align: right;
 	color: var(--pt-muted);
 }
@@ -2401,14 +2458,13 @@ function hzText(hz: number) {
 	min-width: 0;
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
-	padding: 0 2px 0 5px;
+	gap: 3px;
+	padding: 0 2px 0 4px;
 	border: 0;
 	border-radius: 8px 0 0 8px;
 	background: none;
 	color: inherit;
-	font: 700 9px Cousine, ui-monospace, monospace;
-	letter-spacing: .06em;
+	font: 700 10px var(--pt-font);
 	text-transform: uppercase;
 }
 .pl-style-btn {
@@ -2426,13 +2482,24 @@ function hzText(hz: number) {
 	padding: 0;
 	border: 0;
 	border-radius: 6px;
-	background: color-mix(in oklch, var(--slot) 32%, var(--pt-panel));
 	color: var(--pt-text);
-	font: 700 13px Cousine, ui-monospace, monospace;
+	font: 700 13px var(--pt-font);
 	box-shadow: 0 2px 0 rgba(0, 0, 0, .35);
 }
-.pl-slot.empty { background: color-mix(in oklch, var(--slot) 10%, var(--pt-panel)); color: color-mix(in oklch, var(--pt-text), transparent 45%); }
-.pl-slot.on { background: var(--slot); color: var(--slot-ink); box-shadow: 0 2px 0 rgba(0, 0, 0, .35), 0 0 10px color-mix(in oklch, var(--slot), transparent 45%); }
+.pl-slot.empty { color: color-mix(in oklab, var(--pt-text), transparent 45%); }
+/* A key that isn't showing, here and in the Simple view: the rail's own mix (.mr-slot in
+   MachineRail.vue; the washes in _themes.scss), so a pattern is one colour in every view. In
+   Sunrise a wash on white */
+.pl-slot,
+.pv-slot { background: linear-gradient(color-mix(in oklab, var(--slot) 52%, var(--slot-wash)), color-mix(in oklab, var(--slot) 42%, var(--slot-wash-2))); }
+.pl-slot.empty,
+.pv-slot.empty { background: linear-gradient(color-mix(in oklab, var(--slot) 18%, var(--slot-wash)), color-mix(in oklab, var(--slot) 12%, var(--slot-wash-2))); }
+.theme-sunrise .pl-slot,
+.theme-sunrise .pv-slot { background: color-mix(in oklab, var(--slot) 32%, #fff); }
+.theme-sunrise .pl-slot.empty,
+.theme-sunrise .pv-slot.empty { background: color-mix(in oklab, var(--slot) 10%, #fff); }
+.pl-slot.on,
+.theme-sunrise .pl-slot.on { background: var(--slot); color: var(--slot-ink); box-shadow: 0 2px 0 rgba(0, 0, 0, .35), 0 0 10px color-mix(in oklch, var(--slot), transparent 45%); }
 .pl-slot.queued { box-shadow: 0 2px 0 rgba(0, 0, 0, .35), inset 0 0 0 2px var(--hw-led); }
 .pl-slot:active { transform: translateY(1px); }
 /* Song: a toggle, its LED lit while the song plays (the Simple view's Song box and sheet too) */
@@ -2447,14 +2514,14 @@ function hzText(hz: number) {
 	background: var(--pt-panel);
 	color: var(--pt-text);
 	box-shadow: 0 2px 0 rgba(0, 0, 0, .35), inset 0 0 0 1px color-mix(in oklab, var(--pt-btn-border), transparent 55%);
-	font: 700 10px Cousine, ui-monospace, monospace;
+	font: 700 10px var(--pt-font);
 	letter-spacing: .06em;
 	text-transform: uppercase;
 }
 .pl-songkey i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--hw-led-off, #2c3a33); }
 .pl-songkey.lit i { background: var(--hw-led); box-shadow: 0 0 6px var(--hw-led); }
 .pl-songkey span { display: grid; justify-items: start; line-height: 1.15; }
-.pl-songkey small { font-size: 9px; font-weight: 400; letter-spacing: .02em; text-transform: none; color: var(--pt-muted); font-variant-numeric: tabular-nums; }
+.pl-songkey small { font-size: 10px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--pt-muted); font-variant-numeric: tabular-nums; }
 .pl-songkey:active:not(:disabled) { transform: translateY(1px); }
 .pl-songkey:disabled { opacity: .5; }
 /* Edit's pattern presets (phone mode) */
@@ -2524,7 +2591,7 @@ function hzText(hz: number) {
 	grid-template-areas: "top top" "rack pages" "foot foot";
 	gap: var(--sp-3);
 	padding: var(--sp-3) var(--sp-4);
-	font-family: Cousine, ui-monospace, monospace;
+	font-family: var(--pt-font);
 	font-size: var(--fs-3);
 }
 @media (min-height: 940px) and (orientation: landscape) {
@@ -2540,7 +2607,7 @@ function hzText(hz: number) {
 .pv .pl-icon { width: var(--touch); height: var(--touch); border-radius: var(--r-2); font-size: var(--fs-5); background: var(--c-key); border: 0; box-shadow: var(--e-1); }
 .pv .pl-unsaved { top: 6px; right: 6px; width: 11px; height: 11px; }
 .pv .pl-tabs { padding: var(--sp-1); gap: var(--sp-1); border-radius: var(--r-2); background: var(--c-well); box-shadow: none; }
-.pv .pl-tab { height: 40px; padding: 0 var(--sp-2); gap: var(--sp-2); border-radius: var(--r-1); font: 700 var(--fs-2) Cousine, ui-monospace, monospace; letter-spacing: .06em; opacity: .8; }
+.pv .pl-tab { height: 40px; padding: 0 var(--sp-2); gap: var(--sp-2); border-radius: var(--r-1); font: 700 var(--fs-2) var(--pt-font); letter-spacing: .06em; opacity: .8; }
 .pv .pl-tab.on { background: var(--c-accent-soft); box-shadow: inset 0 0 0 1px var(--c-accent); opacity: 1; }
 .pv .pl-ti { width: 22px; height: 22px; }
 .pv .pl-tfx { font-size: var(--fs-4); }
@@ -2614,8 +2681,6 @@ function hzText(hz: number) {
 	.pv .pl-drums:not(.narrow) .pl-drow { grid-template-columns: 110px repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
 	.pv .pl-drums:not(.narrow) .pl-dhead { grid-row: 1 / 3; }
 	.pv .pl-drums:not(.narrow) .pl-dnum { display: block; position: absolute; top: 3px; left: 6px; z-index: 1; font-size: var(--fs-1); color: var(--pt-muted); }
-	.pv .pl-drums:not(.narrow) .pl-dcell.on .pl-dnum { color: rgba(255, 255, 255, .8); }
-	.theme-sunrise .pv .pl-drums:not(.narrow) .pl-dcell.on .pl-dnum { color: rgb(43 37 65 / .7); }
 }
 /* Drift's plates, bars and rows (DriftPhonePads.vue) and its X/Y pad: their captions at the
    scale's smallest, 10 px (phone mode keeps its 7–9 px) */
@@ -2629,6 +2694,7 @@ function hzText(hz: number) {
 .pv :deep(.pdr-bar .pdr-chord.empty),
 .pv :deep(.pdr-bar.picked .pdr-chord.empty),
 .pv :deep(.df-xy-lab) { font-size: var(--fs-1); }
+.pv :deep(.df-xy-lab) { line-height: normal; }
 
 /* The machine's column: the Sound and Pattern steppers with their dice, Edit, and the four knobs
    two by two, big enough for a finger (tempo and swing are along the bottom; its strip went in
@@ -2641,7 +2707,7 @@ function hzText(hz: number) {
 .pv .pl-cap { font-size: var(--fs-1); letter-spacing: .12em; }
 .pv .pl-play .pl-dice { width: var(--row); height: var(--row); }
 .pv .pl-play .pl-dice :deep(.dice) { --d: 40px !important; }
-.pv .pl-mini.pl-edit { flex: 1; grid-template-columns: minmax(0, 1fr); border-radius: var(--r-2); font-size: var(--fs-2); background: var(--c-key); box-shadow: var(--e-1); }
+.pv .pl-mini.pl-edit { flex: 1; border-radius: var(--r-2); font-size: var(--fs-2); background: var(--c-key); box-shadow: var(--e-1); }
 .pv .pl-play .pl-macros { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); border-radius: var(--r-2); background: var(--c-well); padding: var(--sp-2); gap: var(--sp-2); }
 .pv .pl-play .pl-macros.pl-xybox { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 .pv .pl-play .pl-macros.pl-dmacros { grid-template-rows: auto repeat(2, minmax(0, 1fr)); }
@@ -2715,7 +2781,7 @@ function hzText(hz: number) {
 	background: none;
 	color: var(--c-text);
 }
-.pv-mpick b { font: 700 var(--fs-2) Cousine, ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
+.pv-mpick b { font: 700 var(--fs-2) var(--pt-font); letter-spacing: .06em; text-transform: uppercase; }
 .pv-mpic { width: 100%; height: 100%; min-height: 0; }
 .pv-mcard.muted .pv-mpic { opacity: .45; filter: grayscale(.6); }
 .pv-mlevel { grid-area: level; }
@@ -2746,16 +2812,11 @@ function hzText(hz: number) {
 	padding: 0 var(--sp-5) 0 var(--sp-4);
 	border: 0;
 	border-radius: var(--r-2);
-	color: #fff;
-	font: 700 var(--fs-4) Cousine, ui-monospace, monospace;
+	font: 700 var(--fs-4) var(--pt-font);
 	letter-spacing: .08em;
 	text-transform: uppercase;
-	background: linear-gradient(135deg, var(--c-accent), color-mix(in oklch, var(--c-accent) 70%, hsl(var(--pt-accent-2) 82% 48%)));
-	box-shadow: var(--e-1);
 }
 .pv-play svg { width: 24px; height: 24px; fill: currentColor; }
-.pv-play.playing { box-shadow: 0 0 0 2px var(--c-accent-soft), 0 0 18px var(--c-accent-soft); }
-.pv-play:active,
 .pv-songs:has(> .pv-song:active),
 .pv-songs:has(.sp-btn:active),
 .pv-slot:active { transform: translateY(2px); }
@@ -2780,7 +2841,7 @@ function hzText(hz: number) {
 	border-radius: var(--r-2) 0 0 var(--r-2);
 	background: none;
 	color: inherit;
-	font: 700 var(--fs-3) Cousine, ui-monospace, monospace;
+	font: 700 var(--fs-3) var(--pt-font);
 	letter-spacing: .06em;
 	text-transform: uppercase;
 	text-align: left;
@@ -2817,13 +2878,15 @@ function hzText(hz: number) {
 /* Six keys since item 70, each in its pattern's colour (look B, "lit keys"): a wash of it
    (fainter while empty), the one showing lit in it, its letter dark. 36 px wide (still a finger's
    height) where four were the touch size */
-.pv-slot { width: 36px; height: var(--touch); border: 0; border-radius: var(--r-1); background: color-mix(in oklch, var(--slot) 32%, var(--c-key)); color: var(--c-text); font: 700 var(--fs-4) Cousine, ui-monospace, monospace; box-shadow: var(--e-1); }
-.pv-slot.empty { background: color-mix(in oklch, var(--slot) 10%, var(--c-key)); color: color-mix(in oklch, var(--c-text), transparent 45%); }
-.pv-slot.on { background: var(--slot); color: var(--slot-ink); box-shadow: var(--e-1), 0 0 12px color-mix(in oklch, var(--slot), transparent 45%); }
+.pv-slot { width: 36px; height: var(--touch); border: 0; border-radius: var(--r-1); color: var(--c-text); font: 700 var(--fs-4) var(--pt-font); box-shadow: var(--e-1); }
+.pv-slot.empty { color: color-mix(in oklab, var(--c-text), transparent 45%); }
+.pv-slot.on,
+.theme-sunrise .pv-slot.on { background: var(--slot); color: var(--slot-ink); box-shadow: var(--e-1), 0 0 12px color-mix(in oklch, var(--slot), transparent 45%); }
 .pv-slot.queued { box-shadow: var(--e-1), inset 0 0 0 2px var(--c-led); }
 .pv-chain { flex: 1; min-width: 0; }
-.pv-cells i { flex: 1; display: grid; place-items: center; height: 36px; border-radius: var(--r-1); font: 700 var(--fs-2) Cousine, ui-monospace, monospace; font-style: normal; background: oklch(100% 0 0 / .05); color: var(--c-text); }
+.pv-cells i { flex: 1; display: grid; place-items: center; height: 36px; border-radius: var(--r-1); font: 700 var(--fs-2) var(--pt-font); font-style: normal; background: oklch(100% 0 0 / .05); color: var(--c-text); }
 .pv-cells i.filled { background: color-mix(in oklch, var(--slot) 32%, transparent); }
+.theme-sunrise .pv-cells i { border-radius: 5px; } /* keys, not eggs, with this theme's rounder corners */
 .pv-chain.off .pv-cells i { opacity: .5; }
 /* The cell playing: lit in its pattern's colour, outlined in the LEDs' (item 70) */
 .pv-cells i.now { background: var(--slot); color: var(--slot-ink); box-shadow: inset 0 0 0 2px var(--c-led); opacity: 1; }
@@ -2852,7 +2915,7 @@ function hzText(hz: number) {
 	border-radius: var(--r-1);
 	background: oklch(100% 0 0 / .05);
 	color: var(--c-muted);
-	font: 400 var(--fs-4) Cousine, ui-monospace, monospace;
+	font: 400 var(--fs-4) var(--pt-font);
 	box-shadow: inset 0 0 0 1px var(--c-line);
 	user-select: none;
 	-webkit-user-select: none;
@@ -2871,7 +2934,7 @@ function hzText(hz: number) {
    come; that cell ringed (dashed), "next" in its corner */
 .pv-ss-cell { position: relative; }
 .pv-ss-cell.next { outline: 3px dashed var(--c-led); outline-offset: -3px; }
-.pv-ss-nexttag { position: absolute; left: var(--sp-2); bottom: var(--sp-1); font: 700 var(--fs-1) Cousine, ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.pv-ss-nexttag { position: absolute; left: var(--sp-2); bottom: var(--sp-1); font: 700 var(--fs-1) var(--pt-font); letter-spacing: .08em; text-transform: uppercase; }
 .pv-ss-go {
 	z-index: 1;
 	align-self: end;

@@ -223,8 +223,9 @@ const summary = computed(() => {
 
 <style scoped>
 /* A row of the rail of its own, apart from the machines: their columns, so the screen starts
-   where their steps do (14 + 46 = the toggle, then 48 + 48 + 20 + 22 = their Level, Pedals, FX
-   and S with a gap less); in a container, so a narrow rail puts it on two lines */
+   where their steps do (14 + 46 = the toggle, then 46 + 34 + 29 + 29 = their Level, Pedals, FX
+   and S with a gap less: item 85, as wide as SCATTER, BRAKE, EVERY and DEPTH at 10 px); in a
+   container, so a narrow rail puts it on two lines */
 .chop-box {
     container: chop-row / inline-size;
     min-width: 0;
@@ -235,7 +236,7 @@ const summary = computed(() => {
     --lcd-ink: #cfe0ff;
     position: relative;
     display: grid;
-    grid-template-columns: 14px 46px 48px 48px 20px 22px minmax(0, 1fr);
+    grid-template-columns: 14px 46px 46px 34px 29px 29px minmax(0, 1fr);
     grid-template-areas: "tog tog cut fill every depth screen";
     align-items: center;
     gap: 6px;
@@ -243,7 +244,7 @@ const summary = computed(() => {
     padding: 4px 8px;
     border-radius: 6px;
     background: var(--pt-inset, rgba(0, 0, 0, 0.3));
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px var(--pt-font);
     color: var(--pt-text, #e8e2ff);
 }
 
@@ -252,7 +253,10 @@ const summary = computed(() => {
 .chop-row.off .cr-pick > .cr-cap,
 .chop-row.off .cr-win,
 .chop-row.off .cr-every,
-.chop-row.off .cr-depth,
+.chop-row.off .cr-depth {
+    opacity: 0.7; /* 0.45 until item 85: 2.7 : 1 */
+}
+
 .chop-row.off .cr-screen {
     opacity: 0.45;
 }
@@ -264,7 +268,7 @@ const summary = computed(() => {
     justify-content: flex-start;
     height: 28px;
     padding: 0 8px;
-    font: 700 10px Cousine, ui-monospace, monospace;
+    font: 700 10px var(--pt-font);
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
@@ -279,6 +283,7 @@ const summary = computed(() => {
 .cr-every,
 .cr-depth {
     position: relative;
+    align-self: start; /* the four captions on one line */
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -287,8 +292,8 @@ const summary = computed(() => {
 }
 
 .cr-cap {
-    font: 700 7px/8px Cousine, ui-monospace, monospace;
-    letter-spacing: 0.08em;
+    font: 700 10px/8px var(--pt-font);
+    letter-spacing: 0;
     text-transform: uppercase;
     color: var(--pt-text-dim, #b9a8d8);
 }
@@ -300,7 +305,7 @@ const summary = computed(() => {
 }
 
 .cr-win {
-    width: 48px;
+    width: 100%;
     height: 20px;
     padding: 0 2px;
     border: 0;
@@ -308,8 +313,8 @@ const summary = computed(() => {
     background: var(--lcd-bg);
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 1px 5px rgb(0 0 0 / 0.7);
     color: var(--lcd-ink);
-    font: 700 9px Cousine, ui-monospace, monospace;
-    letter-spacing: 0.02em;
+    font: 700 10px var(--pt-font);
+    letter-spacing: 0;
     text-transform: uppercase;
     white-space: nowrap;
     cursor: pointer;
@@ -362,13 +367,13 @@ const summary = computed(() => {
 }
 
 .cr-item b {
-    font: 700 10.5px Cousine, ui-monospace, monospace;
+    font: 700 10.5px var(--pt-font);
     letter-spacing: .06em;
     text-transform: uppercase;
 }
 
 .cr-item small {
-    font: 400 9.5px/1.25 Cousine, ui-monospace, monospace;
+    font: 400 10px/12px var(--pt-font);
     opacity: 0.75;
 }
 
@@ -379,14 +384,14 @@ const summary = computed(() => {
     width: 20px;
     height: 20px;
     padding: 0;
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px var(--pt-font);
     white-space: nowrap;
 }
 
 .cr-n-unit { display: none; }
 
 /* At change (item 75): "Chg" on the small cap; "At change" where the unit shows */
-.cr-chg { font-size: 8px; letter-spacing: -0.02em; }
+.cr-chg { font-size: 10px; letter-spacing: -0.06em; }
 
 .cr-depth :deep(.knob) { margin: 0; }
 

@@ -37,7 +37,12 @@
 }
 .pv-page .sp-mini > span:not(.custom-tooltip) {
     font-size: var(--fs-2);
+    line-height: 1.15; // (a card's own is in px, for its 10 px letters: here and below)
     letter-spacing: .04em;
+}
+// (Sunrise's names, 13 px, stay on the card's own line)
+html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .knob-medium) .knob-label {
+    line-height: 1.5;
 }
 .pv-page .sp-minis {
     gap: var(--sp-1) var(--sp-2);
@@ -55,10 +60,28 @@
 .pv-page .sp-title small {
     font-size: var(--fs-1);
 }
+// (the numbers always fit on one line here: ShapePad.vue's wrap is for a narrow screen)
+.pv-page .sp-title .sp-read {
+    --over: -99px;
+}
 .pv-page .sp-hint {
     font-size: var(--fs-1);
     top: 8px;
+    left: auto;
     right: 8px;
+}
+// (a small tablet, upright or sideways, where the instruments are beside the page: the screens are too
+// narrow for both, and the knobs say the same; Unison's keys are numbers, as the phone's: three with
+// "voices" on each don't fit)
+@media (max-width: 759.98px), (orientation: landscape) and (max-width: 999.98px) {
+    .pv-page .sp-hint,
+    .pv-page .uni-unit .sp-key-unit {
+        display: none;
+    }
+    .pv-page .fm-unit .sp-key {
+        flex: 1 1 auto;
+        letter-spacing: 0;
+    }
 }
 .pv-page .sp-handle {
     width: 22px;
@@ -142,7 +165,7 @@
     gap: var(--sp-2);
     width: 104px;
     padding: 0 var(--sp-3);
-    font: 700 var(--fs-2) Cousine, ui-monospace, monospace;
+    font: 700 var(--fs-2) var(--pt-font);
     letter-spacing: .1em;
     text-transform: uppercase;
     color: var(--c-text);
@@ -408,6 +431,9 @@
 .pv-page.pv-mod :is(.lv-read, .lv-read-more, .lv-lab) {
     font-size: var(--fs-1);
 }
+.pv-page.pv-mod :is(.lv-lab, .pt-btn) {
+    line-height: 1;
+}
 
 // ── FX: the pedals as the Full view has them (the maintainer, after item 71: "a lot of space
 //    above and below the pedals"; four stomp boxes in a row until then): delay, overdrive and
@@ -582,9 +608,11 @@
 }
 .pv-page.pv-fx .ps-label {
     font-size: var(--fs-1);
+    line-height: 10px;
 }
 .pv-page.pv-fx .tape-pedal .ms-word {
     font-size: var(--fs-1);
+    line-height: 1;
     padding: 8px;
 }
 .pv-page.pv-fx .tape-pedal .ms-slot {
@@ -626,8 +654,7 @@
     border-radius: 8px;
 }
 .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .footswitch::after {
-    bottom: -13px;
-    font-size: 9px;
+    bottom: -11px;
 }
 // (on a lower deck, beside the Just A key: a lower treadle, so the name fits under it)
 @media (max-height: 700px), (max-width: 640px) {
@@ -855,6 +882,9 @@
 .pv-page.pv-bass .bass-sound :is(.bs-read, .bs-tile span) {
     font-size: var(--fs-1);
 }
+.pv-page.pv-bass .bass-sound :is(.bs-kcap, .bs-kval, .bs-read) {
+    line-height: normal;
+}
 // Its wave keys a key's height, the Sub knob under them, the three in the middle of their column
 .pv-page.pv-bass .bs-tiles {
     grid-template-rows: var(--row) var(--row) auto !important;
@@ -961,6 +991,9 @@
 }
 .pv-page.pv-drums :is(.dsl-k i, .dsl-k b, .dsl-read, .dsl-caret, .bs-kcap) {
     font-size: var(--fs-1);
+}
+.pv-page.pv-drums .dsl-read {
+    line-height: normal;
 }
 // The slot's arrows a finger wide; its LED a little bigger, a finger's reach around it
 .pv-page.pv-drums .dsl-arr {
@@ -1131,16 +1164,31 @@
 //    padding the frame's (.pv's, the size cap's too), its head the top bar's height, so the ✕ is
 //    exactly where the ☰ was at every size (it was 16 to 250 px in, the head inside the 1100 px
 //    column). And the body shrinks to the screen, its list scrolling: it was as tall as its
-//    content, so in landscape 40 saves ran off the bottom with nothing to scroll. ──
+//    content, so in landscape 40 saves ran off the bottom with nothing to scroll.
+//    Since item 85 (the maintainer's note 7 after PR 206, "a border or something that separates it
+//    from the background") it's a sheet over the app, which shows dimmed behind it: as tall as what
+//    it holds, with a lilac edge in every theme. A tap beside it closes it (PhoneLayout.vue). The
+//    margin gives back the padding, so the ✕ stays on the ☰. ──
 .pl-menu {
     padding: var(--sp-3) var(--sp-4);
-    background: var(--c-panel);
-    .pc-pm { gap: var(--sp-3); }
+    background: rgb(24 14 44 / .58);
+    .pc-pm {
+        box-sizing: border-box;
+        gap: var(--sp-3);
+        height: auto;
+        max-height: calc(100% + 12px);
+        margin: -6px -10px;
+        padding: 6px 10px var(--sp-5);
+        border-radius: calc(var(--r-2) + 6px);
+        background: var(--c-panel);
+        box-shadow: 0 0 0 4px #9a86d0, 0 0 0 5px #6f5ca8, var(--e-3);
+    }
     .pc-pm-head { min-height: 48px; gap: var(--sp-2); }
     .pc-pm-x { order: -1; width: var(--touch); height: var(--touch); border: 0; border-radius: var(--r-2); background: var(--c-key); box-shadow: var(--e-1); color: var(--c-text); font-size: var(--fs-5); }
     // Over ProjectControls' .pc-pm .pc-name; 16 px, or an iPad zooms in when it takes focus (item 74)
-    .pc-pm-head .pc-name { height: var(--touch); border-radius: var(--r-2); font-size: 16px; }
+    .pc-pm-head .pc-name { height: var(--touch); border: 0; border-radius: var(--r-2); background: var(--c-well); box-shadow: inset 0 0 0 1px var(--c-line); font-size: 16px; }
     .pc-pm-save { height: var(--touch); border-radius: var(--r-2); font-size: var(--fs-3); }
+    .pc-pm-save:disabled { background: var(--c-well); box-shadow: inset 0 0 0 1px var(--c-line); }
     .pc-pm-body { flex: 0 1 auto; min-height: 0; width: 100%; max-width: 1100px; margin: auto; grid-template-rows: minmax(0, 1fr); gap: var(--sp-5); }
     .pc-pm-left { gap: var(--sp-3); }
     .pc-pm-tiles { flex: none; grid-template-rows: repeat(2, 150px); gap: var(--sp-3); }
@@ -1176,10 +1224,11 @@
     .pc-pm-reset .pc-pm-tile { border: 0; border-radius: var(--r-2); background: var(--c-key); box-shadow: var(--e-1); font-size: var(--fs-3); }
     .pc-pm-foot { gap: var(--sp-2); }
     .pc-pm-foot .pt-btn { min-height: var(--touch); }
-    .pc-pm-install { min-height: var(--touch); padding: 0 var(--sp-3); border-radius: var(--r-2); font-size: var(--fs-2); }
+    .pc-pm-install { min-height: var(--touch); padding: 0 var(--sp-3); border: 0; border-radius: var(--r-2); background: var(--c-key); box-shadow: var(--e-1); color: var(--c-text); font-size: var(--fs-2); }
     .pc-pm-side { padding: var(--sp-3); border-radius: var(--r-3); background: var(--c-well); }
     .pc-pm-cap { font-size: var(--fs-1); }
     .pc-pm-empty { font-size: var(--fs-2); }
+    .pc-pm-proj { border-color: var(--c-line); background: var(--c-key); }
     .pc-pm-pname { min-height: var(--touch); }
     .pc-pm-pname span { font-size: var(--fs-3); }
     .pc-pm-pname small { font-size: var(--fs-1); }
@@ -1187,6 +1236,7 @@
     .pc-pm-star { width: var(--touch); font-size: var(--fs-5); }
     .pc-pm-capbar { gap: var(--sp-2); }
     .pc-pm-find-box, .pc-pm-find-starred { height: var(--touch); border-radius: var(--r-2); font-size: var(--fs-3); }
+    .pc-pm-find-box { border-color: var(--c-line); background: var(--c-key); }
     // Item 84: the albums' keys a finger high, staying over the list as it scrolls; each save's cover
     .pc-albums {
         --al-h: var(--touch); --al-r: var(--r-2); --al-fs: var(--fs-2); --al-gap: var(--sp-2); --al-cover: 24px;
@@ -1195,7 +1245,7 @@
     .pc-album { --al-cover: 28px; --al-pick: 38px; --al-r: var(--r-1); --al-fs: var(--fs-2); width: 36px; }
     // Item 81: where the saves live, and Back up; the reminder; what Import file added
     .pc-pm-keep { gap: var(--sp-2); font-size: var(--fs-2); }
-    .pc-pm-keep button { height: var(--touch); padding: 0 var(--sp-3); border-radius: var(--r-2); font-size: var(--fs-2); }
+    .pc-pm-keep button { height: var(--touch); padding: 0 var(--sp-3); border: 0; border-radius: var(--r-2); background: var(--c-key); box-shadow: var(--e-1); font-size: var(--fs-2); }
     .pc-pm-keep.ask { padding: var(--sp-2) var(--sp-3) var(--sp-3); border-radius: var(--r-2); }
     .pc-restored { font-size: var(--fs-2); }
 }

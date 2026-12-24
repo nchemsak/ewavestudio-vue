@@ -75,7 +75,7 @@ function arc(a: number, b: number) {
     color: var(--c-text, var(--pt-text));
     background: color-mix(in oklch, var(--amb) 12%, var(--c-key, #fff));
     box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--amb) 55%, transparent);
-    font-family: Cousine, ui-monospace, monospace;
+    font-family: var(--pt-font);
 }
 .lm-cap { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--c-muted, var(--pt-muted)); }
 .lm-name { font-size: 20px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--amb); }
@@ -86,7 +86,7 @@ function arc(a: number, b: number) {
 .lm-knob .cap { fill: var(--c-key, #fff); stroke: color-mix(in oklch, currentColor 22%, transparent); stroke-width: 1.5; }
 .lm-knob .ptr { stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
 .lm-knob .dot { fill: var(--amb); stroke: #fff; stroke-width: 2; }
-.idle .lm-name { opacity: .6; }
+.idle .lm-name { opacity: .8; }
 .idle .lm-val { color: var(--c-muted, var(--pt-muted)); }
 /* The Sunrise theme's amber is deeper, to read on paper */
 .theme-sunrise .lfo-moves { --amb: #b86a00; }

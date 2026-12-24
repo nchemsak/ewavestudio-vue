@@ -210,7 +210,7 @@ function down(k: number, i: number, e: PointerEvent) {
 }
 
 .dp-num {
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px/10px var(--pt-font);
     text-align: center;
     color: var(--pt-text-dim, #b9a8d8);
 }
@@ -253,7 +253,7 @@ function down(k: number, i: number, e: PointerEvent) {
     border: 0;
     border-radius: 6px;
     background: none;
-    font: 700 11px Cousine, ui-monospace, monospace;
+    font: 700 11px var(--pt-font);
     color: hsl(var(--h) 85% 72%);
     text-align: left;
     white-space: nowrap;
@@ -263,8 +263,9 @@ function down(k: number, i: number, e: PointerEvent) {
 
 .dp-name small {
     font-weight: 400;
-    font-size: 8px;
-    letter-spacing: .06em;
+    font-size: 10px;
+    line-height: 9px;
+    letter-spacing: .04em;
     text-transform: uppercase;
     color: var(--pt-text-dim, #b9a8d8);
 }
@@ -379,7 +380,7 @@ function down(k: number, i: number, e: PointerEvent) {
     border-radius: 3px;
     background: rgba(12, 10, 18, .82);
     color: #e8e2f5;
-    font: 700 10px/16px Cousine, ui-monospace, monospace;
+    font: 700 10px/16px var(--pt-font);
     opacity: 0;
     cursor: pointer;
     transition: opacity .12s;

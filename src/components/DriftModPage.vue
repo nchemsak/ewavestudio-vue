@@ -113,7 +113,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 }
 
 .dm-cap {
-    font: 700 11px Cousine, ui-monospace, monospace;
+    font: 700 11px var(--pt-font);
     letter-spacing: .12em;
     text-transform: uppercase;
     color: var(--pt-text);
@@ -132,7 +132,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 }
 
 .dm-depth i {
-    font: 700 10px Cousine, ui-monospace, monospace;
+    font: 700 10px var(--pt-font);
     font-style: normal;
     color: var(--pt-text-dim, #b9a8d8);
     white-space: nowrap;
@@ -155,7 +155,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
     background: var(--cap-lo, #1b1530);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 2px 0 rgba(0, 0, 0, .45);
     color: var(--pt-text-dim, #b9a8d8);
-    font: 700 11px Cousine, ui-monospace, monospace;
+    font: 700 11px var(--pt-font);
     letter-spacing: .02em;
     white-space: nowrap;
 }
@@ -173,7 +173,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 .dm-unit {
     flex: none;
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px var(--pt-font);
     letter-spacing: .08em;
     text-transform: uppercase;
     color: var(--pt-text-dim, #b9a8d8);

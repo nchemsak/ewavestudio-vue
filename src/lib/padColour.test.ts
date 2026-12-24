@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { padHue, spectrumHue, spectrumColour, PAD_LOW_HZ, PAD_HIGH_HZ } from './padColour';
+import { padHue, paleHue, spectrumHue, spectrumColour, PAD_LOW_HZ, PAD_HIGH_HZ } from './padColour';
 
 const lightOf = (c: string) => Number(/(\d+)%\)$/.exec(c)![1]);
 const hueOf = (c: string) => Number(/^hsl\((\d+)/.exec(c)![1]);
@@ -11,6 +11,12 @@ describe('pad colours', () => {
 		expect(padHue(220)).toBe(206); // A3, the default pad: blue
 		expect(padHue(50)).toBe(220);
 		expect(padHue(5000)).toBe(0);
+	});
+
+	it('a yellow, green or cyan pad is too pale for white letters; a blue or a red one isn\'t (item 85)', () => {
+		for (const hz of [100, 220, 2000]) expect(paleHue(padHue(hz)), `${hz} Hz`).toBe(false);
+		for (const hz of [440, 880, 1320, 1700]) expect(paleHue(padHue(hz)), `${hz} Hz`).toBe(true);
+		expect([24, 25, 199, 200].map(paleHue)).toEqual([false, true, true, false]);
 	});
 
 	it('the spectrogram draws a note in its pad\'s colour', () => {

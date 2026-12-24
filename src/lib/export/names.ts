@@ -23,9 +23,9 @@ export function keyLabel(root: string, scale: string): string {
 
 export type Ending = 'loop' | 'tail';
 
-// "4bars", "4bars-tail"; the chain's (PR 111) "chain-4bars"
+// "4bars", "4bars-tail"; the song's "song-4bars" (PR 111; "chain-4bars" until item 85)
 export function barsLabel(bars: number, ending: Ending, chain = false): string {
-	return `${chain ? 'chain-' : ''}${bars}bar${bars === 1 ? '' : 's'}${ending === 'tail' ? '-tail' : ''}`;
+	return `${chain ? 'song-' : ''}${bars}bar${bars === 1 ? '' : 's'}${ending === 'tail' ? '-tail' : ''}`;
 }
 
 export function exportNames(o: { project: string; bpm: number; key: string; bars: number; ending: Ending; chain?: boolean }) {

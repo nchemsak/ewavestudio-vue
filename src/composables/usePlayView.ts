@@ -47,7 +47,7 @@ function setView(v: View) {
 export function usePlayView() {
 	start();
 	const phone = usePhoneMode();
-	// Simple | Full can be chosen: not on a phone (phone mode, or the desktop view a phone chose),
+	// Simple | Full can be chosen: not on a phone (phone mode, or the Full view a phone chose),
 	// and with room for the Play view
 	const offered = computed(() => fits.value && !phone.onPhone.value);
 	// The Play view shows: Simple, where it's offered

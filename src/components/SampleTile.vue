@@ -200,9 +200,9 @@ const picPath = computed(() => {
     align-items: center;
     gap: 4px;
     min-width: 66px;
-    font-size: .62rem;
+    font-size: 10.5px;
     font-weight: 700;
-    letter-spacing: .06em;
+    letter-spacing: .04em;
     text-transform: uppercase;
     white-space: nowrap;
 }
@@ -319,6 +319,21 @@ const picPath = computed(() => {
 
 .st-tick.on polyline {
     opacity: 1;
+}
+
+/* As the waves' ticks (WaveButton.vue): it shows over its strip, over Random and with the keyboard on it */
+.st-tick.on {
+    opacity: 0;
+    transition: opacity 0.12s;
+}
+
+.st:hover .st-tick.on,
+.st-tick.on:focus-visible {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .st-tick.on { opacity: 0.45; }
 }
 
 .st-tick:focus-visible {

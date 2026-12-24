@@ -36,7 +36,7 @@
                 <!-- Following the patterns (item 53): bars A–F (A–D until item 70), the slot playing picks the bar -->
                 <button type="button" role="radio" class="hw-cap hw-cap-sm hw-led-top dr-lenbtn dr-follow"
                     :class="{ 'hw-down': follow }" :aria-checked="follow ? 'true' : 'false'" aria-label="A–F: a bar for each pattern"
-                    :title="follow ? 'A bar for each pattern: A plays bar A, B bar B…' : 'A bar for each pattern (the chain picks them)'"
+                    :title="follow ? 'A bar for each pattern: A plays bar A, B bar B…' : 'A bar for each pattern (the song picks them)'"
                     @click="emit('follow')">A–F</button>
             </div>
             <div class="dr-bars" role="radiogroup" aria-label="Bar the plates edit">
@@ -49,7 +49,7 @@
                     <span v-if="lifts[b]" class="dr-bar-oct" aria-hidden="true">Oct ↑</span>
                 </button>
             </div>
-            <span class="dr-label" aria-hidden="true">Notes<small>click a bar line: its notes start again</small></span>
+            <span class="dr-label" aria-hidden="true" title="Click a bar line: its notes start again">Notes</span>
             <div class="dr-roll" role="group" aria-label="Drift's notes: Strike and Lift" @pointerdown="paintDown" @pointermove="paintMove"
                 @pointerup="paintUp" @pointercancel="paintUp">
                 <div v-for="b in bars" :key="b" class="dr-cell" :class="{ lifted: lifts[b], now: b === playing }">
@@ -199,7 +199,7 @@ function keyClick(e: MouseEvent, kind: Mark, bar: number) {
 
 .dr-plate-deg {
     position: relative;
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px/10px var(--pt-font);
     letter-spacing: .08em;
     color: rgba(223, 228, 242, .65);
 }
@@ -208,15 +208,15 @@ function keyClick(e: MouseEvent, kind: Mark, bar: number) {
     position: relative;
     display: flex;
     flex-direction: column;
-    font: 700 20px Cousine, ui-monospace, monospace;
+    font: 700 20px var(--pt-font);
     line-height: 1;
 }
 
 .dr-plate-name small {
-    font-size: 9px;
+    font-size: 10px;
     font-weight: 400;
-    letter-spacing: .06em;
-    margin-top: 3px;
+    letter-spacing: .04em;
+    margin-top: 2px;
     opacity: .75;
 }
 
@@ -253,7 +253,7 @@ function keyClick(e: MouseEvent, kind: Mark, bar: number) {
 }
 
 .dr-cap {
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px/10px var(--pt-font);
     letter-spacing: .1em;
     text-transform: uppercase;
     color: var(--pt-text-dim, #b9a8d8);
@@ -262,7 +262,7 @@ function keyClick(e: MouseEvent, kind: Mark, bar: number) {
 
 .dr-lenbtn {
     min-width: 30px;
-    font: 700 10px Cousine, ui-monospace, monospace;
+    font: 700 10px var(--pt-font);
 }
 
 .dr-follow {
@@ -300,7 +300,7 @@ function keyClick(e: MouseEvent, kind: Mark, bar: number) {
 }
 
 .dr-bar-n {
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px/10px var(--pt-font);
     color: var(--pt-text-dim, #b9a8d8);
 }
 
@@ -323,7 +323,7 @@ function keyClick(e: MouseEvent, kind: Mark, bar: number) {
 }
 
 .dr-bar-chord {
-    font: 700 12px Cousine, ui-monospace, monospace;
+    font: 700 12px var(--pt-font);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -346,7 +346,7 @@ function keyClick(e: MouseEvent, kind: Mark, bar: number) {
     z-index: 1;
     padding: 1px 4px;
     border-radius: 3px;
-    font: 700 8px Cousine, ui-monospace, monospace;
+    font: 700 10px/10px var(--pt-font);
     color: #0b0a12;
     background: var(--hw-led, #5dffb0);
     box-shadow: 0 0 0 2px #0b0a12;
@@ -357,22 +357,12 @@ function keyClick(e: MouseEvent, kind: Mark, bar: number) {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px var(--pt-font);
     letter-spacing: .1em;
     text-transform: uppercase;
     color: var(--pt-text-dim, #b9a8d8);
     text-align: right;
     line-height: 1.2;
-}
-
-.dr-label small {
-    max-width: 100px;
-    margin-top: 2px;
-    font-size: 8.5px;
-    font-weight: 400;
-    letter-spacing: 0;
-    text-transform: none;
-    opacity: .8;
 }
 
 /* The roll: a cell per bar, a lane per plate (lowest at the bottom) */
@@ -518,7 +508,7 @@ function keyClick(e: MouseEvent, kind: Mark, bar: number) {
     padding: 0 6px;
     border: 0;
     border-radius: 4px;
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px var(--pt-font);
     white-space: nowrap;
     background: rgba(255, 255, 255, .07);
     color: rgba(255, 255, 255, .45);
@@ -594,10 +584,6 @@ function keyClick(e: MouseEvent, kind: Mark, bar: number) {
         gap: 6px;
         margin-top: 4px;
         text-align: left;
-    }
-
-    .dr-label small {
-        max-width: none;
     }
 }
 </style>

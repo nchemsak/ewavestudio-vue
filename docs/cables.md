@@ -29,8 +29,8 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   - The top bar.
   - **The pads' piece**: Volume, Tempo and Swing, the display, and REC, Roll a song and Play in one
     row; under it the four instruments' keys down the left, and the pads of the one picked.
-  - A gap of 92 px, where a mint cord hangs from the pads' piece to the open box. The **All cables**
-    key is at its right end, where the cord never comes.
+  - A gap of 92 px (56 in a low window: below), where a mint cord hangs from the pads' piece to the open
+    box. The **All cables** key is at its right end, where the cord never comes.
   - **Four boxes** (`PartBoxes.vue`), 82 px tall: **Song** (the machine rail: mixer, scope and
     spectrogram, Chop, the ambient sounds, patterns A–F and the chain), **Compose** (Pattern Tools,
     Melody Maker), **Sound** (the instrument's) and **Pedals**. Each has a picture of its part, live:
@@ -44,16 +44,30 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   as it comes to rest). `openPart` says which is open: `activeTab`, the same ref as the narrower
   window's tabs, and `songOpen` for Song, which has no tab there as the rail is always in sight. Not
   saved, and counted once a visit (`part/song`, `part/compose`, `part/sound`, `part/pedals`).
+- **The open box clicked again stays on its front** (item 85), and only brings its part into sight. It
+  turned the part round until then, and every box opened after that on its back: on a laptop, where the
+  open part is under the window's edge, that's what a newcomer's first click on Sound did. A box shows
+  its part's front, whatever the last one showed (`openBox()`); its key, **See the back**, is the only
+  thing that turns it.
 - **The page moves down by itself** when what a click opens ends under the window's edge (a laptop's
   window is about 720 px tall), just enough to show it, the boxes still in sight. In the mockups a
   click there seemed to do nothing.
+- **In a low window** (under 720 px tall, a laptop's with its browser's bars) the gap is 56 px, not 92
+  (`--parts-gap` in `DrumSequencer.vue`'s LAYOUT, which the boxes and the backs read), and the top bar's
+  margins 22 px less, so **the boxes' pictures and names are in sight** under the pads as the app opens
+  (at 1366 × 657 and 1280 × 640 only their top edges were: nothing said there was more). The cord hangs
+  less there, thinner, with smaller plugs (`LOW` beside `TALL` in `PartBoxes.vue`), and All cables' key
+  is 34 px tall.
 - **Play stays in reach.** In a window under about 1000 px tall that leaves the transport over the
   window's top, so **a second, smaller Play** shows meanwhile at the left end of the gap over the boxes
   (`playAway`, an IntersectionObserver on the transport's; `TransportKeys` with `play-only`), clear of
-  the cord to the first box, and goes as the first comes back. Until this item the rail's Play was in a
+  the cord to the first box, and goes as the first comes back. Since item 85 it's its sign alone, 56 px
+  wide, and **a key beside it goes back up**: "↑ Pads" (`.ds-up`, `upToThePads()`), as the page had come
+  down by itself. Until item 83 the rail's Play was in a
   900 px window with Compose, so without it the new layout would have been a step back (its own test
   found it). It's a mouse's and a finger's: hidden from the keyboard and from screen readers, which have
-  the first, and the space bar. Turned down: the transport's row kept at the window's top (photographed:
+  the first, and the space bar ("↑ Pads" is everyone's: from the keyboard it hands on to the
+  instrument's own key). Turned down: the transport's row kept at the window's top (photographed:
   its 123 px cover the pads, a fifth of a laptop's window).
 - **The instruments' keys** (`InstrumentKeys.vue`) are what picks an instrument now that the rail may
   be closed: its picture and name (a click shows it on the pads: "Show Bass"), a light that mutes it
@@ -76,8 +90,8 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   a place measured before that is one it was passing.
 
 ## The backs and their cables
-- **Two ways round.** The open box's key (**See the back**), or another click on the box, turns that
-  part round to its own back, the page's width; other boxes then open on their backs. **All cables**
+- **Two ways round.** The open box's key (**See the back**) turns that part round to its own back, the
+  page's width (a click on the open box did too until item 85); another box opens on its front. **All cables**
   turns all four round at once, in the boxes' places, with the cables that run between them; a
   plate's magnifier opens that part's own back, and the key again goes back to what was showing. The
   pads and Play stay at the front, so what a cable does is heard at once.
@@ -90,20 +104,20 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
     taken where it hangs, or clicked to put it back.
   - One that is always in something (the key, Melody or Arpeggio, the range, who Compose writes for,
     Bass's wave) goes back in when it's dropped elsewhere.
-  - A switch that leads nowhere (Chain, Chop, Master, a pedal, an ambient sound, a drum's Snap) is two
+  - A switch that leads nowhere (Song, Chop, Master, a pedal, an ambient sound, a drum's Snap) is two
     sockets with one name and a short cord between them while it's on. The two share a groove: eight
     sockets in a row didn't say which belonged together.
   - A few cables can't be moved: they show the sound's way (inside an instrument, the pedals' way back
     into the mix, the speakers').
   - A socket that would do nothing now is dimmed, and its title says what's missing, in the words of
-    the front's own switch (Chain with no cell filled; Pulse with no pad playing it; FM while it's off).
+    the front's own switch (Song with no cell filled; Pulse with no pad playing it; FM while it's off).
 - **What's where**, in `src/lib/cables.ts` as plain data (plates, rows of bays, sockets, cables; an
   `Act` is what a socket does, and `patch()` in `DrumSequencer.vue` does it with the front's own
   functions, so an undo step, a count or a wait for the bar is the same):
 
   | Back | Its own (the page's width) | In All cables |
   |---|---|---|
-  | Song | Each instrument on or off; the ambient sounds of the pattern showing; Chain, Chop, Master; the speakers | Chain, Chop, Master; the instruments that go past the pedals; the speakers |
+  | Song | Each instrument on or off; the ambient sounds of the pattern showing; Song, Chop, Master; the speakers | Song, Chop, Master; the instruments that go past the pedals; the speakers |
   | Compose | The key; Melody or Arpeggio; the range; Synth or Bass | Melody or Arpeggio; its tunes, into Sound |
   | Sound | The inside of the instrument on the pads: the Synth's waves, filter and envelope with the LFO, FM, Unison and Noise plugged into them; Bass's wave; each drum and its Snap; Drift's Pulse | The same instrument's one patch bay; each instrument out |
   | Pedals | Each instrument through the pedals (FX), past them, or out; the pedals in the sound's order | Each pedal; the instruments that go through them; their way back |
@@ -142,6 +156,9 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
 - **A new switch on the front** needs nothing here. To give it a socket: a `Jack` with an `Act` in
   `cables.ts`, its case in `patch()`, its state in `cableState` and `PatchState`. `cables.test.ts` then
   checks that it's down when a cable ends in it.
+- Sound's back is signed, as a maker's plate: "Ephemeral Wave Studio. Made in a browser. No batteries
+  needed." (`.cb-serial`; it said Studio 2 until item 85, one name for the app).
 - Tests: `src/lib/cables.test.ts` and `cord.test.ts`; the "item 83: …" tests in `e2e/app.spec.ts` (each
   back by click, by hand and by keyboard, heard, and against the saved project; the lights; a low window;
-  reduced motion; no name over its key); `scripts/webkit-check.mjs` turns them round in Safari's engine.
+  reduced motion; no name over its key), and "item 85: a laptop's window…" (the boxes' names, their
+  second click, ↑ Pads); `scripts/webkit-check.mjs` turns them round in Safari's engine.

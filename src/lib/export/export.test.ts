@@ -307,8 +307,8 @@ describe('the zip file', () => {
 describe('export file names', () => {
 	it("a chain's files say so", () => {
 		const n = exportNames({ project: 'Beat', bpm: 120, key: 'Amin', bars: 3, ending: 'loop', chain: true });
-		expect(n.wav('mix')).toBe('Beat_120bpm_Amin_chain-3bars_mix.wav');
-		expect(exportNames({ project: 'Beat', bpm: 120, key: '', bars: 1, ending: 'tail', chain: true }).midi).toBe('Beat_120bpm_chain-1bar-tail.mid');
+		expect(n.wav('mix')).toBe('Beat_120bpm_Amin_song-3bars_mix.wav');
+		expect(exportNames({ project: 'Beat', bpm: 120, key: '', bars: 1, ending: 'tail', chain: true }).midi).toBe('Beat_120bpm_song-1bar-tail.mid');
 	});
 
 	it('are safe on every system', () => {

@@ -161,9 +161,9 @@ const bar = computed(() => props.playing && props.step === 0);
 }
 
 .alone .tk-play {
-    min-width: 108px;
+    min-width: 56px;
     height: 40px;
-    padding: 0 14px;
+    padding: 0;
 }
 
 /* Play easy to find (item 71, way B of three mockups): a glow of its own, in the green of its own
@@ -243,7 +243,7 @@ const bar = computed(() => props.playing && props.step === 0);
     display: block;
     margin-top: 2px;
     color: var(--hw-led, #5effb0);
-    font-size: 8.5px;
+    font-size: 10px;
 }
 
 .tk-song-sizer {
@@ -254,7 +254,7 @@ const bar = computed(() => props.playing && props.step === 0);
 }
 
 .tk-song-text {
-    font: 700 9.5px/1.15 Cousine, ui-monospace, monospace;
+    font: 700 10px/11px var(--pt-font);
     letter-spacing: .08em;
     text-transform: uppercase;
     text-align: left;
@@ -278,7 +278,7 @@ const bar = computed(() => props.playing && props.step === 0);
 }
 
 .tk-word {
-    font: 700 13px Cousine, ui-monospace, monospace;
+    font: 700 13px var(--pt-font);
     letter-spacing: .22em;
     text-shadow: 0 1px 0 rgb(0 0 0 / .6);
 }
@@ -337,9 +337,8 @@ const bar = computed(() => props.playing && props.step === 0);
 }
 
 .tk-rec-text {
-    font: 700 8.5px Cousine, ui-monospace, monospace;
+    font: 700 10px/8.5px var(--pt-font);
     letter-spacing: .12em;
-    line-height: 1;
 }
 
 .armed .tk-rec-text,
