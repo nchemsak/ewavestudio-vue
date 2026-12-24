@@ -1,6 +1,8 @@
 // src/stores/projectStore.ts
 import { defineStore } from 'pinia';
 import { saveProject, loadProject, listProjects, newProjectId as genId } from '../lib/storage/projects';
+import { isName, isSaved } from '../lib/storage/saveList';
+import type { Work } from '../lib/storage/draft';
 
 // Strip Vue proxies / methods / DOM nodes so IDB structured clone never fails
 const toSerializable = <T>(v: T): T =>
@@ -41,6 +43,14 @@ export const useProjectStore = defineStore('project', {
         // browser: it has no record in IndexedDB until Save. Cleared by save, Save as…, opening
         // and creating a project.
         fromLink: false as boolean,
+        // The open project is a save someone made, so it's in the Open lists (isSaved() in
+        // saveList.ts). While it isn't, Save asks for a name (item 84).
+        hasSave: false as boolean,
+        // Work an earlier page left unsaved, opened from its safety copy (item 84: openDraft()), and
+        // the name of the save it belongs to, if any. null for every other project.
+        leftOpen: null as { savedName: string } | null,
+        // ProjectControls' status dot, for the ☰ keys (item 84)
+        unsaved: false as boolean,
     }),
     getters: {
         // The open project is the work that was open before, saved under a new name (Save as…)
@@ -52,10 +62,15 @@ export const useProjectStore = defineStore('project', {
         // reset is done here, for this project only. Until item 74 a stored flag asked for it, and
         // when it was set after the new project was made (deleting the open project) it waited and
         // wiped the next project opened, saving it empty (the maintainer's note 26).
+        // It opens even where its record can't be written (a browser that's full, or won't let the
+        // app at its storage): Save says so then (item 84; until then the app was left half open,
+        // its Save grey).
         async newProject(name = 'Untitled', initialData: any = {}, opts: { reset?: boolean } = {}): Promise<void> {
             if (opts.reset && resetHook) initialData = resetHook();
             this.continuedId = '';
             this.fromLink = false;
+            this.leftOpen = null;
+            this.hasSave = isName(name); // an import: a save at once
             this.projectId = genId();
             this.name = name;
             // store a plain, cloneable snapshot
@@ -73,7 +88,12 @@ export const useProjectStore = defineStore('project', {
                 data: toSerializable(this.data),
             };
 
-            await saveProject(record);
+            try {
+                await saveProject(record, true);
+            } catch (err) {
+                console.error('New project not stored:', err);
+                if (this.projectId === record.projectId) this.hasSave = false;
+            }
         },
 
         async load(projectId: string): Promise<boolean> {
@@ -82,6 +102,8 @@ export const useProjectStore = defineStore('project', {
 
             this.continuedId = ''; // opened, even if it's the one Save as… just wrote
             this.fromLink = false;
+            this.leftOpen = null;
+            this.hasSave = isSaved(snap);
             this.projectId = snap.projectId;
             // Support both meta.name and legacy top-level name
             this.name = snap.meta?.name ?? snap.name ?? 'Untitled';
@@ -98,9 +120,25 @@ export const useProjectStore = defineStore('project', {
         openShared(name: string, data: any): void {
             this.continuedId = '';
             this.fromLink = true;
+            this.leftOpen = null;
+            this.hasSave = false;
             this.projectId = genId();
             this.name = name;
             this.data = toSerializable(data);
+            this.loaded = true;
+        },
+
+        // Work that wasn't saved when its page closed, from its safety copy (item 84:
+        // src/lib/storage/draft.ts), as it was and still not saved. `savedName`: the save it belongs
+        // to (null: it was never saved).
+        openDraft(work: Work, savedName: string | null): void {
+            this.continuedId = '';
+            this.fromLink = work.fromLink;
+            this.leftOpen = { savedName: savedName ?? '' };
+            this.hasSave = savedName !== null;
+            this.projectId = work.projectId;
+            this.name = work.name;
+            this.data = toSerializable(work.data);
             this.loaded = true;
         },
 
@@ -147,26 +185,31 @@ export const useProjectStore = defineStore('project', {
 
             await saveProject(record);
             this.fromLink = false;
+            this.leftOpen = null;
+            this.hasSave = true;
         },
 
         // File → Save as…: the settings as they are now (unsaved changes included) become a
         // project of their own, named `name`, and the one open now stays as it was last saved.
         // With `replaceId`, they're saved over that project instead (another saved project
-        // with the same name, which the user agreed to replace). The new one is now the open one.
+        // with the same name, which the user agreed to replace). The new one is now the open one,
+        // once it's written: one that can't be changes nothing (item 84).
         async saveAs(name: string, replaceId?: string): Promise<void> {
             this.flushPending();
             const id = replaceId ?? genId();
-            this.continuedId = id;
-            this.fromLink = false;
-            this.projectId = id;
-            this.name = name;
-            this.loaded = true;
             const now = new Date().toISOString();
             await saveProject({
-                projectId: this.projectId,
+                projectId: id,
                 meta: { name, createdAt: now, updatedAt: now },
                 data: toSerializable(this.data),
             });
+            this.continuedId = id;
+            this.fromLink = false;
+            this.leftOpen = null;
+            this.hasSave = true;
+            this.projectId = id;
+            this.name = name;
+            this.loaded = true;
         },
 
         async list() {

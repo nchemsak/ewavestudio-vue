@@ -8,7 +8,9 @@
 // - File -> New, and deleting the open project, start from factory defaults: the store's
 //   newProject({ reset }) calls the reset registered here (setResetHook), for that new project
 //   only;
-// - the last opened project is remembered and reopened when the page loads, unless the page
+// - work an earlier page left unsaved opens again, still not saved (item 84: its safety copy,
+//   src/lib/storage/draft.ts, which useSafetyCopy keeps);
+// - else the last opened project is remembered and reopened when the page loads. Unless the page
 //   was opened from a share link (`#p=…`, src/lib/storage/share.ts): then that project opens,
 //   as an unsaved copy (project.openShared()), and so does a share link pasted into the
 //   address bar of an open page (hashchange; asking first if there are unsaved changes);
@@ -23,12 +25,18 @@ import { useProjectStore } from '../stores/projectStore';
 import { storageKey } from '../lib/storage/namespace';
 import { count } from '../lib/analytics';
 import { BrokenProjectError, brokenProjectMessage } from '../lib/storage/projects';
+import { leaveDraft, takeDraft } from '../lib/storage/draft';
+import { NewerVersionError, newerMessage } from '../lib/schema/projectSchema';
 import { shareCodeFrom } from '../lib/storage/shareCode';
 
 export const BROKEN_SHARE_MESSAGE =
 	'This share link couldn’t be opened: it is incomplete (perhaps cut short when it was sent) or damaged, ' +
 	'or it was made by a newer version of the app.';
-
+// The last project couldn't even be looked for (item 84): the browser won't let the app at its
+// storage, or a newer version of the app has changed it
+const unreadMessage = (err: unknown) => err instanceof NewerVersionError ? newerMessage('Your list of saves') :
+	'Your saved projects can’t be read just now. Close the app and open it again, or restart the browser. ' +
+	'Until then, Export file in the menu keeps what you make.';
 
 // How long the settings must be still before a change is copied into the store
 export const SYNC_MS = 100;
@@ -52,9 +60,11 @@ export function useProjectSync(opts: {
 	const project = useProjectStore();
 
 	// Remember last opened project id (not a share link's copy until it's saved: it has no
-	// record to reopen, and the project opened before it should come back on the next visit)
-	watch(() => [project.projectId, project.fromLink] as const, ([id, fromLink]) => {
-		if (id && !fromLink) localStorage.setItem(storageKey('lastProjectId'), id);
+	// record to reopen, and the project opened before it should come back on the next visit; nor a
+	// project started because the last one couldn't be read: it may be back on the next visit)
+	let unread = false;
+	watch(() => [project.projectId, project.fromLink, project.hasSave] as const, ([id, fromLink, hasSave]) => {
+		if (id && !fromLink && (hasSave || !unread)) localStorage.setItem(storageKey('lastProjectId'), id);
 	});
 
 	// File -> New and deleting the open project (the store's newProject with `reset`): the
@@ -141,7 +151,8 @@ export function useProjectSync(opts: {
 			shared = await (await import('../lib/storage/share')).readShare(code);
 		} catch (err) {
 			console.error('Share link failed:', err);
-			setTimeout(() => window.alert(BROKEN_SHARE_MESSAGE), 0);
+			const msg = err instanceof NewerVersionError ? newerMessage('This share link') : BROKEN_SHARE_MESSAGE;
+			setTimeout(() => window.alert(msg), 0);
 			return false;
 		}
 		project.openShared(shared.name, shared.data);
@@ -163,36 +174,48 @@ export function useProjectSync(opts: {
 	onUnmounted(() => window.removeEventListener('hashchange', onHashChange));
 	// SHARE LINK END
 
-	// On first mount, open a share link's project, or else the last project or create a new one from current defaults. If the last
-	// project fails the project check, say so and start a new one, so Save works (it needs a
-	// loaded project). The broken record stays in IndexedDB, untouched.
+	// On first mount: a share link's project, else the work an earlier page left unsaved, else the
+	// last project, else a new one from current defaults. If the last project fails the project
+	// check, or can't be read at all, say so and start a new one, so the app plays and Save works
+	// (it needs a loaded project). The broken record stays in IndexedDB, untouched.
 	onMounted(async () => {
 		const shareCode = takeShareCode();
+		const visited = localStorage.getItem(storageKey('visited'));
 		let opened = !!shareCode && await openShareCode(shareCode);
+		if (opened) leaveDraft(); // (work this tab had left unsaved waits for a later start)
+		else if (visited) {
+			const left = await takeDraft();
+			if (left) {
+				project.openDraft(left.draft, left.savedName);
+				opened = true;
+				count('project/unsaved_back');
+			}
+		}
 		const lastId = opened ? null : localStorage.getItem(storageKey('lastProjectId'));
 		// The first visit: nothing to reopen, and this browser has never opened the app (a
 		// browser from before the flag has a last project). File → New stays empty.
-		const firstVisit = !shareCode && !lastId && !localStorage.getItem(storageKey('visited'));
+		const firstVisit = !shareCode && !lastId && !visited;
 		localStorage.setItem(storageKey('visited'), '1');
-		let broken: BrokenProjectError | null = null;
+		let trouble = '';
 		if (lastId) {
 			try {
 				opened = await project.load(lastId);
 			} catch (err) {
-				if (!(err instanceof BrokenProjectError)) throw err;
-				broken = err;
 				console.error(err, (err as any).cause);
+				if (err instanceof BrokenProjectError) {
+					trouble = brokenProjectMessage(err, 'Your last project', 'A new project was started instead.');
+				} else {
+					unread = true;
+					trouble = unreadMessage(err);
+				}
 			}
 		}
 		if (!opened) {
 			if (firstVisit) await startFirstVisit?.();
 			await project.newProject('Untitled', buildSnapshot());
 		}
-		if (broken) {
-			// After the page has drawn the new project
-			const msg = brokenProjectMessage(broken, 'Your last project', 'A new project was started instead.');
-			setTimeout(() => window.alert(msg), 0);
-		}
+		// After the page has drawn the new project
+		if (trouble) setTimeout(() => window.alert(trouble), 0);
 
 		if (project.data && toRaw(project.data) !== written) applyFromStore(project.data);
 	});

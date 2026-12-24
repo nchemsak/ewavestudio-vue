@@ -165,12 +165,62 @@ describe('Bringing saves back (item 81)', () => {
 	});
 
 	it('says what came of it in plain words', () => {
-		const say = (o: object) => restoreMessage({ added: 0, same: 0, kept: [], failed: [], ...o });
+		const say = (o: object) => restoreMessage({ added: 0, same: 0, kept: [], failed: [], newer: 0, noAlbum: [], ...o });
 		expect(say({ added: 12, same: 3 })).toBe('12 saves added. 3 were here already.');
 		expect(say({ added: 1, same: 1 })).toBe('1 save added. 1 was here already.');
 		expect(say({ same: 4 })).toBe('4 saves were here already.');
 		expect(say({ added: 2, kept: ['Night drive'], failed: ['x.json'] }))
 			.toBe('2 saves added. “Night drive” is here in another version, which was left alone. “x.json” couldn\'t be read.');
 		expect(say({ kept: ['a', 'b'], failed: ['x', 'y'] })).toBe('2 are here in another version, which was left alone. 2 files couldn\'t be read.');
+		expect(say({ added: 1, newer: 2 }))
+			.toBe('1 save added. 2 were made with a newer version of the app: close the app and open it again to get it.');
+		expect(say({ added: 3, noAlbum: ['Demos'] })).toBe('3 saves added. There was no free album for “Demos”: its songs are under All.');
+		expect(say({ added: 3, noAlbum: ['Demos', 'Old'] }))
+			.toBe('3 saves added. There was no free album for “Demos” and “Old”: their songs are under All.');
+	});
+});
+
+describe('A backup keeps the albums, and what nobody named (item 84)', () => {
+	const mine = ['Night drives', 'Album 2', 'Album 3']; // the names here
+
+	it('a save comes back into the album of the same name, or into a free one that takes the name', async () => {
+		const records = [
+			saved('a', 'One', 4000, project(100), { album: 2 }), saved('b', 'Two', 3000, project(101), { album: 1 }),
+			saved('c', 'Three', 2000, project(102), { album: 2 }), saved('d', 'Four', 1000, project(103)),
+		];
+		// (written on another device, whose albums are called these)
+		const zip = zipFiles(backupEntries(records, ['By the sea', 'Night drives', 'Album 3']));
+		const { saves } = await readSaves([asFile('b.zip', zip)]);
+		const { add, albums, noAlbum } = planRestore(saves, [], undefined, [...mine]);
+		expect(add.map((r) => [r.meta.name, r.meta.album])).toEqual([['One', 1], ['Two', 2], ['Three', 1], ['Four', undefined]]);
+		expect('album' in add[3].meta).toBe(false);
+		expect([albums, noAlbum]).toEqual([['Night drives', 'By the sea', 'Album 3'], []]);
+	});
+
+	it('with every album taken here, its saves are in none, and that is said', () => {
+		const here = [saved('x', 'Mine', 1, project(90), { album: 3 })] as any;
+		const { add, albums, noAlbum } = planRestore([
+			fileSave({ projectId: 'a', name: 'One', album: 1, albumName: 'Demos', data: project(100) }),
+			fileSave({ projectId: 'b', name: 'Two', album: 1, albumName: 'Demos', data: project(101) }),
+		], here, undefined, ['Night drives', 'By the sea', 'Album 3']);
+		expect(add.map((r) => r.meta.album)).toEqual([undefined, undefined]);
+		expect([albums, noAlbum]).toEqual([['Night drives', 'By the sea', 'Album 3'], ['Demos']]);
+	});
+
+	it('Export file says nothing of the album', () => {
+		const { meta } = buildExportFile({ name: 'Song', data: {} });
+		expect(['album' in meta!, 'albumName' in meta!]).toEqual([false, false]);
+	});
+
+	it('a song saved without a name is in the backup, and keeps being called Untitled', async () => {
+		const record = saved('a', 'Untitled', 3000, project(100));
+		const { saves } = await readSaves([asFile('b.zip', backupZip([record])!)]);
+		expect(planRestore(saves, [], undefined, [...mine]).add).toEqual([record]);
+	});
+
+	it('a file a later version of the app made is counted, not read as this one\'s', async () => {
+		const file = (version: number) => JSON.stringify({ version, projectId: `v${version}`, meta: { name: `v${version}` }, data: project(100) });
+		const { saves, failed, newer } = await readSaves([asFile('a.json', file(2)), asFile('b.json', file(3))]);
+		expect([saves.map((s) => s.name), failed, newer]).toEqual([['v2'], [], 1]);
 	});
 });

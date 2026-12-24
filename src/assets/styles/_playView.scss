@@ -1187,6 +1187,12 @@
     .pc-pm-star { width: var(--touch); font-size: var(--fs-5); }
     .pc-pm-capbar { gap: var(--sp-2); }
     .pc-pm-find-box, .pc-pm-find-starred { height: var(--touch); border-radius: var(--r-2); font-size: var(--fs-3); }
+    // Item 84: the albums' keys a finger high, staying over the list as it scrolls; each save's cover
+    .pc-albums {
+        --al-h: var(--touch); --al-r: var(--r-2); --al-fs: var(--fs-2); --al-gap: var(--sp-2); --al-cover: 24px;
+        position: sticky; top: 0; z-index: 1; padding-bottom: var(--sp-1); background: var(--c-well);
+    }
+    .pc-album { --al-cover: 28px; --al-pick: 38px; --al-r: var(--r-1); --al-fs: var(--fs-2); width: 36px; }
     // Item 81: where the saves live, and Back up; the reminder; what Import file added
     .pc-pm-keep { gap: var(--sp-2); font-size: var(--fs-2); }
     .pc-pm-keep button { height: var(--touch); padding: 0 var(--sp-3); border-radius: var(--r-2); font-size: var(--fs-2); }

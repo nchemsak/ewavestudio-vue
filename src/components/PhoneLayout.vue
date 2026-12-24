@@ -9,8 +9,11 @@
 	<div class="phone-layout" :class="{ pv: play }" @pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="swipe = null">
 		<header class="pl-top">
 			<!-- ☰ at the left end (the plan's item 22): its menu comes in from the left -->
-			<button type="button" class="pl-icon" aria-label="Menu" title="Menu" :aria-expanded="ctx.menuOpen ? 'true' : 'false'"
-				@click="ctx.menuOpen = !ctx.menuOpen">☰</button>
+			<!-- Its dot (item 84): there's work that isn't saved, and Save is in there. A title as well, which
+				 a screen reader reads after the name -->
+			<button type="button" class="pl-icon pl-menukey" aria-label="Menu" :title="project.unsaved ? 'This project isn’t saved yet' : 'Menu'"
+				:aria-expanded="ctx.menuOpen ? 'true' : 'false'" @click="ctx.menuOpen = !ctx.menuOpen">☰<span
+				v-if="project.unsaved" class="pl-unsaved" aria-hidden="true"></span></button>
 			<!-- One of two small screens (item 22, the maintainer's idea, so the tabs have room for
 				 their names): on the Pads page a tiny oscilloscope of what's playing, since the pads
 				 are there to see; on the other pages a tiny copy of the pads (PR 73): the steps that
@@ -563,6 +566,7 @@
 <script setup lang="ts">
 import DiceFace from './DiceFace.vue';
 import StylePicker from './StylePicker.vue';
+import { useProjectStore } from '../stores/projectStore';
 import { styleById } from '../lib/styles/styles';
 import { ref, computed, provide, watch, onMounted, onBeforeUnmount, useSlots, defineAsyncComponent } from 'vue';
 import Knob from './Knob.vue';
@@ -596,6 +600,7 @@ onMounted(() => { loadDriftPhonePads().catch(() => { /* asked for again when Dri
 
 // play: the Play view (usePlayView.ts), else phone mode
 const props = defineProps<{ ctx: any; play?: boolean }>();
+const project = useProjectStore(); // (only whether it's saved: the ☰'s dot)
 const ctx = props.ctx;
 // The machine shown (PR 118): its lane is what the pads, the tiny pads, the hold sheet and
 // Humanize read and write (Rhythm's synth lane, or Bass's); repeats are Rhythm's only
@@ -1720,6 +1725,23 @@ function hzText(hz: number) {
 	opacity: .4;
 }
 
+/* The dot of work that isn't saved, Save's own colour (ProjectControls' .pc-dot), ringed so it shows on
+   Sunrise's white key too */
+.pl-menukey {
+	position: relative;
+}
+
+.pl-unsaved {
+	position: absolute;
+	top: 3px;
+	right: 3px;
+	width: 9px;
+	height: 9px;
+	border: 1.5px solid #4a3200;
+	border-radius: 50%;
+	background: #ffd166;
+}
+
 /* The dice (item 50): the die is the button, centred in a row's height; it sinks a pixel when pressed */
 .pl-dice {
 	flex: none;
@@ -2516,6 +2538,7 @@ function hzText(hz: number) {
 /* The top bar's keys: a finger's size, words beside the icons (only their icons where they're
    short of room) */
 .pv .pl-icon { width: var(--touch); height: var(--touch); border-radius: var(--r-2); font-size: var(--fs-5); background: var(--c-key); border: 0; box-shadow: var(--e-1); }
+.pv .pl-unsaved { top: 6px; right: 6px; width: 11px; height: 11px; }
 .pv .pl-tabs { padding: var(--sp-1); gap: var(--sp-1); border-radius: var(--r-2); background: var(--c-well); box-shadow: none; }
 .pv .pl-tab { height: 40px; padding: 0 var(--sp-2); gap: var(--sp-2); border-radius: var(--r-1); font: 700 var(--fs-2) Cousine, ui-monospace, monospace; letter-spacing: .06em; opacity: .8; }
 .pv .pl-tab.on { background: var(--c-accent-soft); box-shadow: inset 0 0 0 1px var(--c-accent); opacity: 1; }

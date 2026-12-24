@@ -1,12 +1,17 @@
 // src/lib/storage/exportImport.ts
 import { CURRENT_VERSION, validateAndMigrate } from '../schema/projectSchema';
+import { isName } from './saveList';
+import type { Album } from './db';
 
 export type ExportFile = {
     version: number;                     // always CURRENT_VERSION
     projectId?: string;
-    // starred, createdAt, updatedAt: only in Back up's files, so a save brought back keeps its ☆
-    // (item 78) and its dates (item 81)
-    meta?: { name?: string; exportedAt?: number; appVersion?: string; starred?: true; createdAt?: number; updatedAt?: number };
+    // starred, createdAt, updatedAt, album and its name: only in Back up's files, so a save brought
+    // back keeps its ☆ (item 78), its dates (item 81) and its album (item 84)
+    meta?: {
+        name?: string; exportedAt?: number; appVersion?: string; starred?: true; createdAt?: number; updatedAt?: number;
+        album?: Album; albumName?: string;
+    };
     data: unknown;                       // the snapshot (buildSnapshot())
 };
 
@@ -19,6 +24,8 @@ export function buildExportFile(args: {
     starred?: boolean;
     createdAt?: number;
     updatedAt?: number;
+    album?: Album;
+    albumName?: string;
 }): ExportFile {
     return {
         version: CURRENT_VERSION,
@@ -27,18 +34,26 @@ export function buildExportFile(args: {
             name: args.name, exportedAt: Date.now(), appVersion: args.appVersion,
             ...(args.starred ? { starred: true as const } : {}),
             ...(args.updatedAt ? { createdAt: args.createdAt, updatedAt: args.updatedAt } : {}),
+            ...(args.album ? { album: args.album, albumName: args.albumName } : {}),
         },
         data: args.data,
     };
 }
 
+/** Hands a file to the browser's downloads */
+export function downloadFile(name: string, data: Uint8Array | Blob | string, type: string) {
+    const url = URL.createObjectURL(new Blob([data as BlobPart], { type }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: name });
+    // In the page, and its address kept a while: some browsers read it only after the click
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
 /** Save any object (usually the ExportFile) to disk as JSON */
 export function downloadJson(obj: unknown, filename = 'project.json') {
-    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = Object.assign(document.createElement('a'), { href: url, download: filename });
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadFile(filename, JSON.stringify(obj, null, 2), 'application/json');
 }
 
 /** Read a .json file from disk and normalize it via validateAndMigrate */
@@ -53,10 +68,9 @@ export async function importJson(file: File) {
     return validateAndMigrate(raw);
 }
 
-/** The name a file's project gets: its own, else the file's ("Untitled" is no name: the Open lists
-    leave those out) */
+/** The name a file's project gets: its own, else the file's ("Untitled" is no name) */
 export function importedName(project: any, fileName: string): string {
     const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
     return [text(project?.meta?.name), fileName.replace(/\.json$/i, '').trim(), text(project?.data?.meta?.name)]
-        .find((n) => n && n.toLowerCase() !== 'untitled') ?? 'Imported';
+        .find(isName) ?? 'Imported';
 }

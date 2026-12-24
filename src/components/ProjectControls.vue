@@ -59,8 +59,10 @@
                 </div>
             </div>
 
-            <!-- The saved projects: a tap opens one (the open one marked), ☆ stars it, 🗑 deletes;
-                 the Starred filter once one is starred, a search box once the list is long (item 78) -->
+            <!-- The saved projects: a tap opens one (the open one marked), ☆ stars it, its album's cover
+                 moves it (item 84), 🗑 deletes; the Starred filter once one is starred, a search box once
+                 the list is long (item 78). Clear all saves is in the Full view only (item 84): here it
+                 sat under the last save's bin -->
             <div class="pc-pm-side" role="group" aria-label="Open">
                 <div class="pc-pm-capbar">
                     <span class="pc-pm-cap">Open</span>
@@ -70,23 +72,30 @@
                         :aria-pressed="starredOnly ? 'true' : 'false'" @click="toggleStarredOnly">★ Starred</button>
                 </div>
                 <div class="pc-pm-list">
+                    <div v-if="projects.length" class="pc-albums">
+                        <AlbumBar :saves="projects" :names="albums" :album="album" @choose="showAlbum" @rename="renameAlbum" />
+                    </div>
                     <p v-if="restored" class="pc-restored" role="status">{{ restored }}</p>
-                    <p v-if="projects.length === 0" class="pc-pm-empty">No saved projects yet. Save keeps this one here.</p>
+                    <p v-if="projects.length === 0" class="pc-pm-empty">{{ noSaves }}</p>
                     <p v-else-if="shownProjects.length === 0" class="pc-pm-empty">{{ noneFound }}</p>
                     <div v-for="p in shownProjects" :key="p.projectId" class="pc-pm-proj" :class="{ cur: p.projectId === store.projectId }">
                         <button class="pc-pm-star" :class="{ on: p.meta?.starred }" :aria-pressed="p.meta?.starred ? 'true' : 'false'"
                             :aria-label="`Star ${p.meta?.name || 'Untitled'}`" @click.stop="toggleStar(p)">{{ p.meta?.starred ? '★' : '☆' }}</button>
-                        <button class="pc-pm-pname" :aria-current="p.projectId === store.projectId ? 'true' : undefined"
-                            :aria-label="`Open ${p.meta?.name || 'Untitled'}, saved ${shortDate(p.meta?.updatedAt)}`"
-                            @click="openProject(p.projectId, p.meta?.name)"><span>{{ p.meta?.name || 'Untitled' }}</span><small>{{ shortDate(p.meta?.updatedAt) }}</small></button>
-                        <button class="pc-pm-del" :aria-label="`Delete ${p.meta?.name || 'Untitled'}`"
-                            @click.stop="deleteOne(p.projectId, p.meta?.name)">🗑</button>
+                        <span class="pc-album" :class="{ wide: moving === p.projectId }">
+                            <AlbumPick :album="p.meta?.album" :names="albums" :save="p.meta?.name || 'Untitled'" :open="moving === p.projectId"
+                                @open="moving = p.projectId" @close="moving = ''" @move="(to: any) => moveTo(p, to)" /></span>
+                        <template v-if="moving !== p.projectId">
+                            <button class="pc-pm-pname" :aria-current="p.projectId === store.projectId ? 'true' : undefined"
+                                :aria-label="`Open ${p.meta?.name || 'Untitled'}, saved ${shortDate(p.meta?.updatedAt)}`"
+                                @click="openProject(p.projectId, p.meta?.name)"><span>{{ p.meta?.name || 'Untitled' }}</span><small>{{ shortDate(p.meta?.updatedAt) }}</small></button>
+                            <button class="pc-pm-del" :aria-label="`Delete ${p.meta?.name || 'Untitled'}`"
+                                @click.stop="deleteOne(p.projectId, p.meta?.name)">🗑</button>
+                        </template>
                     </div>
-                    <button v-if="projects.length" class="pc-pm-clear" @click="clearAll">Clear all saves…</button>
                 </div>
                 <!-- Where they live, and a copy of them (item 81); in its place, once, the reminder -->
                 <div v-if="projects.length" class="pc-pm-keep" :class="{ ask: remind }">
-                    <span :role="remind ? 'status' : undefined">{{ remind ? reminder : 'Saved in this browser only' }}</span>
+                    <span :role="remind ? 'status' : undefined">{{ remind ? reminder : KEPT_HERE }}</span>
                     <button type="button" aria-label="Back up all projects" @click="backupAll">Back up</button>
                     <button v-if="remind" type="button" @click="settleReminder('no')">No thanks</button>
                 </div>
@@ -127,8 +136,11 @@
                         <div v-if="showOpen" ref="openMenu" class="pc-menu pc-open-submenu" role="menu" tabindex="0"
                             @keydown.escape.stop.prevent="showOpen = false">
                             <p v-if="restored" class="pc-restored" role="status">{{ restored }}</p>
-                            <div v-if="projects.length === 0" class="pc-empty">
-                                No named projects yet.
+                            <div v-if="projects.length === 0" class="pc-empty">{{ noSaves }}</div>
+
+                            <!-- The three albums (item 84) -->
+                            <div v-if="projects.length" class="pc-albums">
+                                <AlbumBar :saves="projects" :names="albums" :album="album" @choose="showAlbum" @rename="renameAlbum" />
                             </div>
 
                             <!-- A search box once the list is long, and Starred once a save is (item 78) -->
@@ -146,24 +158,31 @@
                                         :aria-label="`Star ${p.meta?.name || 'Untitled'}`"
                                         :title="p.meta?.starred ? 'Starred: first in the list' : 'Star it: starred saves come first'"
                                         @click.stop="toggleStar(p)">{{ p.meta?.starred ? '★' : '☆' }}</button>
-                                    <button class="pc-menu-item" role="menuitem" @click="openProject(p.projectId, p.meta?.name)"
-                                        :title="(p.meta?.name || 'Untitled') + ' • ' + formatDate(p.meta?.updatedAt)">
-                                        <span class="pc-title">
-                                            {{ truncateTitle(p.meta?.name || 'Untitled') }}
-                                        </span>
-                                        <span class="pc-meta">
-                                            {{ formatDate(p.meta?.updatedAt) }}
-                                        </span>
-                                    </button>
+                                    <span class="pc-album" :class="{ wide: moving === p.projectId }">
+                                        <AlbumPick :album="p.meta?.album" :names="albums" :save="p.meta?.name || 'Untitled'"
+                                            :open="moving === p.projectId" @open="moving = p.projectId" @close="moving = ''"
+                                            @move="(to: any) => moveTo(p, to)" /></span>
+                                    <template v-if="moving !== p.projectId">
+                                        <button class="pc-menu-item" role="menuitem" @click="openProject(p.projectId, p.meta?.name)"
+                                            :title="(p.meta?.name || 'Untitled') + ' • ' + formatDate(p.meta?.updatedAt)">
+                                            <span class="pc-title">
+                                                {{ truncateTitle(p.meta?.name || 'Untitled') }}
+                                            </span>
+                                            <span class="pc-meta">
+                                                {{ formatDate(p.meta?.updatedAt) }}
+                                            </span>
+                                        </button>
 
-                                    <button class="pc-del" title="Delete"
-                                        @click.stop="deleteOne(p.projectId, p.meta?.name)" aria-label="Delete project">
-                                        🗑
-                                    </button>
+                                        <button class="pc-del" title="Delete"
+                                            @click.stop="deleteOne(p.projectId, p.meta?.name)" aria-label="Delete project">
+                                            🗑
+                                        </button>
+                                    </template>
                                 </div>
 
                                 <div class="pc-menu-divider"></div>
 
+                                <!-- (makes a backup first: item 84) -->
                                 <button class="pc-menu-danger" role="menuitem" @click="clearAll">
                                     Clear all saves…
                                 </button>
@@ -171,7 +190,7 @@
 
                             <!-- Where they live, and a copy of them (item 81) -->
                             <div v-if="projects.length" class="pc-keep" title="Clearing this browser's data deletes them, and another browser has its own. Import file brings a backup back.">
-                                <span>Saved in this browser only</span>
+                                <span>{{ KEPT_HERE }}</span>
                                 <button type="button" class="pc-find-starred" aria-label="Back up all projects" @click.stop="backupAll">Back up</button>
                             </div>
                         </div>
@@ -290,7 +309,7 @@
 
 
 <script setup lang="ts">
-import { ref, shallowRef, onMounted, onUnmounted, watch, computed, nextTick } from 'vue';
+import { ref, shallowRef, onMounted, onUnmounted, watch, computed, nextTick, defineAsyncComponent } from 'vue';
 import { count } from '../lib/analytics';
 import { useProjectStore } from '../stores/projectStore';
 import {
@@ -300,15 +319,19 @@ import {
     getProjectRecord,
     restoreProject,
     setStarred,
+    setAlbum,
     BrokenProjectError,
     brokenProjectMessage
 } from '../lib/storage/projects';
-import { buildExportFile, downloadJson, importJson, importedName } from '../lib/storage/exportImport';
+import { NewerVersionError, newerMessage } from '../lib/schema/projectSchema';
+import { albumNames, setAlbumNames, type Album } from '../lib/storage/albums';
+import { buildExportFile, downloadFile, downloadJson, importJson, importedName } from '../lib/storage/exportImport';
 import { storageKey } from '../lib/storage/namespace';
 import { shareUrl } from '../lib/storage/shareCode';
-import { orderSaves, filterSaves, isNamed, SEARCH_FROM, REMIND_FROM } from '../lib/storage/saveList';
+import { orderSaves, filterSaves, freshName, isName, isSaved, SEARCH_FROM, REMIND_FROM } from '../lib/storage/saveList';
 import { usePwa } from '../composables/usePwa';
 import { usePhoneMode } from '../composables/usePhoneMode';
+import { useSafetyCopy } from '../composables/useSafetyCopy';
 import { comparableProject } from '../lib/patterns/slots';
 import { headingFor } from '../lib/menuAim';
 import ThemeToggle from './ThemeToggle.vue';
@@ -381,9 +404,21 @@ function formatDate(ms?: number) {
     try { return new Date(ms).toLocaleString(); } catch { return ''; }
 }
 
+// The saves can't be read (item 84): the browser won't let the app at them, or a newer version of the
+// app keeps them now
+const listProblem = ref('');
+const noSaves = computed(() => listProblem.value || 'No saved projects yet. Save keeps this one here.');
 async function refreshList() {
-    const all = await repoList();
-    projects.value = orderSaves((Array.isArray(all) ? all : []).filter(isNamed));
+    let all: any[] = [];
+    try {
+        all = await repoList();
+        listProblem.value = '';
+    } catch (err) {
+        console.error('Saves not read:', err);
+        listProblem.value = err instanceof NewerVersionError ? newerMessage('This list') : 'This browser isn’t letting the app read your saves just now.';
+    }
+    projects.value = orderSaves(all.filter(isSaved));
+    albums.value = albumNames();
     // The reminder's count follows, and it goes when they do (a delete, Clear all)
     if (remind.value) remind.value = projects.value.length >= REMIND_FROM ? projects.value.length : 0;
 }
@@ -398,13 +433,15 @@ const starredOnly = ref(false);
 const showFind = computed(() => projects.value.length >= SEARCH_FROM);
 // (still there while it's on, so it can be turned off when the last star goes)
 const showStarredFilter = computed(() => starredOnly.value || projects.value.some((p) => p.meta?.starred));
-const shownProjects = computed(() => filterSaves(projects.value, findQuery.value, starredOnly.value));
+const shownProjects = computed(() => filterSaves(projects.value, findQuery.value, starredOnly.value, album.value, moved.value));
 const noneFound = computed(() => {
     const q = findQuery.value.trim();
-    if (!q) return 'No starred saves yet: ☆ stars one.';
-    return `No ${starredOnly.value ? 'starred ' : ''}saves match “${q}”.`;
+    const where = album.value ? ` in “${albums.value[album.value - 1]}”` : '';
+    if (q) return `No ${starredOnly.value ? 'starred ' : ''}saves${where} match “${q}”.`;
+    if (starredOnly.value) return `No starred saves${where} yet: ☆ stars one.`;
+    return `No songs${where} yet. Under All, press the square beside a save to put it here.`;
 });
-function resetFind() { findQuery.value = ''; starredOnly.value = false; }
+function resetFind() { findQuery.value = ''; starredOnly.value = false; showAlbum(0); }
 watch(showOpen, (open) => { if (!open) { resetFind(); restored.value = ''; } });
 watch(() => props.menuOpen, (open) => { if (open) { resetFind(); restored.value = ''; } });
 let counted = false;
@@ -425,6 +462,36 @@ function openFirstFound() {
     if (first) openProject(first.projectId, first.meta?.name);
 }
 // STARS END
+
+// ALBUMS START
+// The three albums over the lists, and each save's cover, which moves it (item 84, the maintainer's
+// note 1 after PR 206; what they are: src/lib/storage/albums.ts). A list always opens on All. A save
+// moved out of the album showing stays in its place until the list opens again, or another album is
+// chosen, as a starred one does. What's on the screen is a chunk of its own, fetched as a menu opens.
+const loadAlbums = () => import('./albums/albumParts');
+const AlbumBar = defineAsyncComponent(() => loadAlbums().then((m) => m.AlbumBar));
+const AlbumPick = defineAsyncComponent(() => loadAlbums().then((m) => m.AlbumPick));
+const albums = ref(albumNames());
+const album = ref(0);   // the one showing; 0: every save
+const moving = ref(''); // the save whose row shows the albums to choose from
+const moved = ref(new Set<string>());
+function showAlbum(n: number) {
+    album.value = n;
+    moving.value = '';
+    moved.value.clear();
+    if (n) count('project/album_filter');
+}
+async function moveTo(p: any, to: Album | null) {
+    if (!(await setAlbum(p.projectId, to))) return;
+    p.meta = { ...p.meta, album: to ?? undefined };
+    moved.value.add(p.projectId);
+    if (to) count('project/album');
+}
+function renameAlbum(n: number, name: string) {
+    albums.value = setAlbumNames(albums.value.map((was, i) => (i === n - 1 ? name : was)));
+    count('project/album_name');
+}
+// ALBUMS END
 
 function toggleFileMenu() {
     showFile.value = !showFile.value;
@@ -587,20 +654,20 @@ onUnmounted(() => { if (deletedTimer) clearTimeout(deletedTimer); });
 // File → Export file makes, in one .zip; File → Import file brings it back, whole (item 81) or one
 // file of it. src/lib/storage/backup.ts, a chunk of its own, fetched as a menu opens
 const loadBackup = () => import('../lib/storage/backup');
-async function backupAll() {
+// The .zip, downloaded; false with no save to put in it
+async function downloadBackup(): Promise<boolean> {
     const { backupZip, backupFileName } = await loadBackup();
-    const all = await repoList();
-    const zip = backupZip(Array.isArray(all) ? all : []);
-    done();
-    if (!zip) { alert('There are no saved projects to back up yet.'); return; }
-    const url = URL.createObjectURL(new Blob([zip as BlobPart], { type: 'application/zip' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: backupFileName(new Date()) });
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    const zip = backupZip((await repoList()) as any[]);
+    if (!zip) return false;
+    downloadFile(backupFileName(new Date()), zip, 'application/zip');
     settleReminder('made');
-    count('project/backup');
+    return true;
+}
+async function backupAll() {
+    const made = await downloadBackup();
+    done();
+    if (made) count('project/backup');
+    else alert('There are no saved projects to back up yet.');
 }
 
 // One reminder (item 81, the maintainer's note 5: are the saves gone if I clear the browser?):
@@ -617,16 +684,32 @@ async function maybeRemind() {
     try {
         // (where a No can't be kept, it doesn't ask)
         if (localStorage.getItem(REMINDER_KEY)) return;
-        const saves = ((await repoList()) as any[]).filter(isNamed).length;
+        const saves = ((await repoList()) as any[]).filter(isSaved).length;
         if (saves < REMIND_FROM) return;
         if (!remind.value) count('project/backup_reminder');
         remind.value = saves;
     } catch { /* the save itself is done */ }
 }
+
+// Where the saves live, at the list's foot (item 81). Safari, and every browser on an iPhone or iPad,
+// deletes a site's data after seven days of use without a visit to it, unless it's on the Home Screen
+// (item 84; WebKit's own words: https://webkit.org/?p=10218)
+const KEPT_HERE = navigator.vendor.startsWith('Apple') && !pwa.state.standalone
+    ? 'Saved in this browser only, which may delete them after a week without a visit'
+    : 'Saved in this browser only';
 // BACKUP END
 
+// File → Open → Clear all saves… (the Full view's only): a backup first, downloaded before it asks, as
+// there's no undo (item 84)
 async function clearAll() {
-    if (!confirm('Delete ALL saved projects? This cannot be undone.')) return;
+    if (!keepWork('Clear all saves')) return;
+    const n = projects.value.length;
+    let safe = false;
+    try { safe = await downloadBackup(); } catch (err) { console.error('Backup failed:', err); }
+    if (safe) await new Promise((r) => setTimeout(r, 800)); // (the question would hold the download up)
+    if (!confirm(safe
+        ? `A backup with your ${n} save${n === 1 ? '' : 's'} was just downloaded. Delete ${n === 1 ? 'it' : 'them all'} from this browser? There is no undo.`
+        : `Delete your ${n} save${n === 1 ? '' : 's'} from this browser? There is no undo, and no backup could be made.`)) return;
     await repoClearAll();
     await store.newProject('', {}, { reset: true });
     isNewUnsaved.value = true;
@@ -701,6 +784,11 @@ const dotClass = computed(() => (dirty.value ? 'unsaved' : 'saved'));
 // still shows it as unsaved)
 const workAtRisk = computed(() => store.loaded &&
     (currentHash.value !== (isNewUnsaved.value ? startHash.value : lastSavedHash.value) || nameDirty.value));
+// ...which has a safety copy meanwhile (item 84)
+useSafetyCopy(() => workAtRisk.value, () => currentHash.value);
+// The dot on the Simple view's and the phone's ☰ (item 84): Save is behind it there. A new, empty
+// project has none; a share link's song does, as it isn't kept until it's saved
+watch(() => dirty.value && (workAtRisk.value || store.fromLink), (v) => { store.unsaved = v; }, { immediate: true });
 // Asks before `what` replaces unsaved work; true to go ahead (no work to lose: no question)
 function keepWork(what: string): boolean {
     store.flushPending(); // a change made just now counts
@@ -722,39 +810,58 @@ onUnmounted(() => store.setUnsavedCheck(null));
 onUnmounted(() => window.removeEventListener('beforeunload', onBeforeUnload));
 
 
+// A first Save asks for a name, with one filled in, so OK is enough. (Until item 84 a first visit's
+// project, called "Untitled", was saved under that with no question, and no list showed it.) '' if
+// it's cancelled.
+async function nameToSave(): Promise<string> {
+    const name = (store.name || '').trim();
+    if (store.hasSave ? name : isName(name)) return name;
+    const proposed = isName(lastSavedName.value) ? lastSavedName.value : freshName(await savesHere());
+    const entered = prompt('Name your project:', proposed);
+    return entered === null ? '' : entered.trim() || proposed;
+}
+const savesHere = async (): Promise<any[]> => { try { return ((await repoList()) as any[]).filter(isSaved); } catch { return []; } };
+
+// It couldn't be saved: why, in plain words, and a way to keep it (item 84)
+function saveFailed(err: unknown) {
+    console.error('Save failed:', err);
+    const why = err instanceof NewerVersionError
+        ? 'A newer version of the app keeps your saves now, so this one leaves them alone.'
+        : 'This browser couldn’t save your project. Its storage may be full.';
+    if (confirm(`${why} Your music is still here. Download it as a file?`)) exportJson();
+}
+
 async function saveNow() {
-    if (!store.loaded) return;
+    if (!store.loaded || status.value === 'saving') return;
     store.flushPending(); // include a change that hasn't reached the store yet
-    if (!dirty.value && status.value !== 'saving') return;
+    if (!dirty.value) return;
 
-    let nameToUse = (store.name || '').trim();
-    if (!nameToUse) {
-        const proposed = '';
-        const entered = prompt('Name your project:', proposed);
-        if (entered === null) return;
-        const clean = (entered ?? '').trim();
-        if (!clean) return;
-        nameToUse = clean;
-        store.name = nameToUse;
-        nameDraft.value = nameToUse;
-    }
-
+    status.value = 'saving';
     try {
-        status.value = 'saving';
-        await store.save();
-        lastSavedHash.value = currentHash.value;
-        lastSavedName.value = store.name || '';
+        const name = await nameToSave();
+        if (!name) return;
+        const hash = currentHash.value;
+        const was = store.name;
+        store.name = nameDraft.value = name;
+        try {
+            await store.save();
+        } catch (err) {
+            store.name = was; // (so the next Save asks again)
+            throw err;
+        }
+        lastSavedHash.value = hash;
+        lastSavedName.value = name;
         isNewUnsaved.value = false;
-        status.value = 'saved';
         pwa.keepProjects(); // ask the browser to keep saved projects when the disk runs low
         if (showOpen.value || showFile.value || props.menuOpen) await refreshList();
         maybeRemind();
     } catch (err) {
-        console.error('Save failed:', err);
-        alert('Save failed. See console for details.');
+        saveFailed(err);
+    } finally {
         status.value = 'saved';
     }
 }
+defineExpose({ saveNow }); // (the notice of work left unsaved: ShareNotice.vue)
 
 // SAVE AS START
 // File → Save as… (Ctrl/Cmd+Shift+S): the settings as they are now, unsaved changes included,
@@ -769,60 +876,53 @@ async function saveAs() {
     store.flushPending();
 
     const current = (store.name || '').trim();
-    const entered = prompt('Save as a new project, named:', current ? `${current} copy` : '');
+    const saves = await savesHere();
+    const proposed = isName(current) ? `${current} copy` : freshName(saves);
+    const entered = prompt('Save as a new project, named:', proposed);
     if (entered === null) return;
-    const name = entered.trim();
-    if (!name) return;
+    const name = entered.trim() || proposed;
 
     // Its own name, on a project that is saved under it: nothing to copy, so it's a Save
-    if (!isNewUnsaved.value && sameName(name, lastSavedName.value) && sameName(name, current)) {
+    if (store.hasSave && sameName(name, lastSavedName.value) && sameName(name, current)) {
         await saveNow();
         return;
     }
-    const all = await repoList();
-    const clash = (Array.isArray(all) ? all : [])
-        .find((p: any) => p.projectId !== store.projectId && sameName(p.meta?.name, name));
+    const clash = saves.find((p: any) => p.projectId !== store.projectId && sameName(p.meta?.name, name));
     if (clash && !confirm(`“${clash.meta.name}” already exists. Replace it with this project?`)) return;
 
+    status.value = 'saving';
     try {
-        status.value = 'saving';
+        store.flushPending();
+        const hash = currentHash.value;
         await store.saveAs(name, clash?.projectId);
         nameDraft.value = name;
-        lastSavedHash.value = currentHash.value;
+        lastSavedHash.value = hash;
         lastSavedName.value = name;
         isNewUnsaved.value = false;
-        status.value = 'saved';
         pwa.keepProjects();
         if (props.menuOpen) await refreshList();
         count('project/save_as');
         maybeRemind();
     } catch (err) {
-        console.error('Save as failed:', err);
-        alert('Save failed. See console for details.');
+        saveFailed(err);
+    } finally {
         status.value = 'saved';
     }
 }
 // SAVE AS END
 
+// What's open now, as it was saved, opened or made: what the dot and the questions go by
+function setBaseline() {
+    const left = store.leftOpen;
+    // (work an earlier page left unsaved, item 84: it isn't saved, whatever it's compared with)
+    lastSavedHash.value = startHash.value = left ? '__left__' : hashOf(store.data);
+    lastSavedName.value = left ? left.savedName : store.name || '';
+    // A share link's copy is unsaved until it's saved, name or not
+    isNewUnsaved.value = left ? !store.hasSave : !store.name || store.fromLink;
+}
 onMounted(() => {
-    if (store.loaded) {
-        lastSavedHash.value = hashOf(store.data);
-        startHash.value = lastSavedHash.value;
-        lastSavedName.value = store.name || '';
-        if (!store.name) {
-            isNewUnsaved.value = true;
-            lastSavedHash.value = '__new__';
-        }
-    }
-    watch(() => store.projectId, () => {
-        nextTick(() => {
-            lastSavedHash.value = hashOf(store.data);
-            startHash.value = lastSavedHash.value;
-            lastSavedName.value = store.name || '';
-            // A share link's copy is unsaved until it's saved, name or not
-            isNewUnsaved.value = !store.name || store.fromLink;
-        });
-    });
+    if (store.loaded) setBaseline();
+    watch(() => store.projectId, () => nextTick(setBaseline));
 });
 
 function exportJson() {
@@ -843,8 +943,8 @@ const shareToast = ref('');
 // The code's packing is a chunk of its own (item 78), fetched as a menu opens, before Share link…
 const loadShare = () => import('../lib/storage/share');
 function preloadShare() { loadShare().then((m) => m.preloadShare()).catch(() => {}); }
-// (and the backup's, item 81)
-watch(() => showFile.value || !!props.menuOpen, (open) => { if (open) { preloadShare(); loadBackup().catch(() => {}); } });
+// (and the backup's, item 81, and the albums', item 84)
+watch(() => showFile.value || !!props.menuOpen, (open) => { if (open) { preloadShare(); loadBackup().catch(() => {}); loadAlbums().catch(() => {}); } });
 let shareToastTimer: ReturnType<typeof setTimeout> | null = null;
 function showShareToast(msg: string) {
     shareToast.value = msg;
@@ -886,8 +986,8 @@ async function shareLink() {
 // IMPORT START
 // File → Import file: one project's .json file opens, as a new save. A backup's .zip, or several
 // files at once (Safari unpacks a downloaded .zip by itself), go into the list instead (item 81):
-// a save already there stays as it is, stars come back, the open project stays open, and the list
-// says what came of it.
+// a save already there stays as it is, stars and albums come back, the open project stays open, and
+// the list says what came of it.
 const IMPORTS = '.json,application/json,.zip,application/zip,application/x-zip-compressed';
 const restored = ref('');
 async function onImport(e: Event) {
@@ -905,10 +1005,11 @@ async function openFile(file: File) {
         const importing = store.newProject(importedName(normalized, file.name), normalized.data);
         const id = store.projectId;
         await importing;
-        // A file from Back up all projects keeps its save's ☆ (item 78)
-        if (normalized?.meta?.starred === true) await setStarred(id, true);
+        // A file from Back up all projects keeps its save's ☆ (item 78) and album (item 84)
+        const { starred, album: was } = normalized?.meta ?? {};
+        if (store.hasSave && (starred || was)) await (await loadBackup()).restoreMarks(id, normalized.meta);
         if (store.projectId === id) {
-            isNewUnsaved.value = false;
+            isNewUnsaved.value = !store.hasSave;
             nextTick(() => {
                 lastSavedHash.value = hashOf(store.data);
                 lastSavedName.value = store.name || '';
@@ -917,7 +1018,7 @@ async function openFile(file: File) {
         done();
     } catch (err) {
         console.error('Import failed:', err);
-        alert('Import failed: invalid or unsupported file.');
+        alert(err instanceof NewerVersionError ? newerMessage(`“${file.name}”`) : 'Import failed: invalid or unsupported file.');
     }
 }
 async function bringBack(files: File[]) {
@@ -925,7 +1026,8 @@ async function bringBack(files: File[]) {
         const { restoreSaves, restoreMessage } = await loadBackup();
         const r = await restoreSaves(files);
         if (!r.added && !r.same && !r.kept.length) {
-            alert(r.failed.length ? 'Import failed: invalid or unsupported file.' : 'Import failed: there are no saved projects in that file.');
+            alert(r.newer ? newerMessage('That file') : r.failed.length ? 'Import failed: invalid or unsupported file.'
+                : 'Import failed: there are no saved projects in that file.');
             return;
         }
         // The list, with what was added in it (the ☰ menu's is always there)
@@ -938,7 +1040,7 @@ async function bringBack(files: File[]) {
         count('project/restore');
     } catch (err) {
         console.error('Import failed:', err);
-        alert('Import failed. See console for details.');
+        alert('This browser couldn’t keep what’s in that file. Its storage may be full. The saves you had are as they were.');
     }
 }
 // IMPORT END
@@ -1264,6 +1366,9 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
 
 .pc-pm-pname small {
     font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     color: var(--pt-muted);
 }
 
@@ -1291,15 +1396,25 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     font-size: 15px;
 }
 
-.pc-pm-clear {
+/* A save's album (item 84: AlbumPick.vue): its cover; the four to choose from in the row's place */
+.pc-album {
     flex: none;
-    align-self: flex-start;
-    padding: 8px 4px;
-    border: 0;
-    background: transparent;
-    color: #ff8080;
-    font: inherit;
-    font-size: 12px;
+    width: 28px;
+    display: flex;
+    align-items: center;
+}
+
+.pc-album.wide {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+}
+
+/* The three albums (AlbumBar.vue), over the list; their height kept while they load */
+.pc-albums {
+    --al-h: 34px;
+    flex: none;
+    min-height: calc(var(--al-h) + 3px);
 }
 
 /* Where the saves live, with Back up (item 81), under the list as it scrolls; the reminder in its
@@ -1339,6 +1454,18 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
 
 .pc-pm-keep.ask span {
     flex-basis: 100%;
+}
+
+/* Small phones: the row's keys narrower, for its name */
+@media (max-width: 640px) {
+    .pc-pm-star,
+    .pc-pm-del {
+        width: 34px;
+    }
+
+    .pc-pm-pname {
+        padding-inline: 7px 2px;
+    }
 }
 
 /* What Import file added, over the list */
@@ -1566,9 +1693,24 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
 
 .pc-row {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto 24px minmax(0, 1fr) auto;
     gap: .35rem;
     align-items: center;
+    min-height: 36px;
+}
+
+.pc-row .pc-album {
+    width: auto;
+    align-self: stretch;
+}
+
+.pc-row .pc-album.wide {
+    grid-column: 2 / -1;
+}
+
+.pc-open-submenu .pc-albums {
+    --al-h: 36px;
+    padding: .25rem .25rem .5rem;
 }
 
 /* The search box and Starred filter, at the list's top as it scrolls (item 78) */
@@ -1797,10 +1939,6 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
         max-height: 70vh;
         overflow-y: auto;
         z-index: 1100;
-    }
-
-    .pc-row {
-        grid-template-columns: auto minmax(0, 1fr) auto;
     }
 
     .pc-menu-item {
