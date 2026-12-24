@@ -396,6 +396,10 @@ const paths = computed(() => {
     font-size: 11.8px;
 }
 
+.bass-sound.compact .bs-subtile .bs-kval {
+    line-height: 10px;
+}
+
 .bass-sound.compact .bs-osc {
     padding: 6px;
     overflow: hidden;

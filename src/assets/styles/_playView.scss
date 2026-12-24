@@ -37,7 +37,12 @@
 }
 .pv-page .sp-mini > span:not(.custom-tooltip) {
     font-size: var(--fs-2);
+    line-height: 1.15; // (a card's own is in px, for its 10 px letters: here and below)
     letter-spacing: .04em;
+}
+// (Sunrise's names, 13 px, stay on the card's own line)
+html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .knob-medium) .knob-label {
+    line-height: 1.5;
 }
 .pv-page .sp-minis {
     gap: var(--sp-1) var(--sp-2);
@@ -426,6 +431,9 @@
 .pv-page.pv-mod :is(.lv-read, .lv-read-more, .lv-lab) {
     font-size: var(--fs-1);
 }
+.pv-page.pv-mod :is(.lv-lab, .pt-btn) {
+    line-height: 1;
+}
 
 // ── FX: the pedals as the Full view has them (the maintainer, after item 71: "a lot of space
 //    above and below the pedals"; four stomp boxes in a row until then): delay, overdrive and
@@ -604,6 +612,7 @@
 }
 .pv-page.pv-fx .tape-pedal .ms-word {
     font-size: var(--fs-1);
+    line-height: 1;
     padding: 8px;
 }
 .pv-page.pv-fx .tape-pedal .ms-slot {
@@ -873,6 +882,9 @@
 .pv-page.pv-bass .bass-sound :is(.bs-read, .bs-tile span) {
     font-size: var(--fs-1);
 }
+.pv-page.pv-bass .bass-sound :is(.bs-kcap, .bs-kval, .bs-read) {
+    line-height: normal;
+}
 // Its wave keys a key's height, the Sub knob under them, the three in the middle of their column
 .pv-page.pv-bass .bs-tiles {
     grid-template-rows: var(--row) var(--row) auto !important;
@@ -979,6 +991,9 @@
 }
 .pv-page.pv-drums :is(.dsl-k i, .dsl-k b, .dsl-read, .dsl-caret, .bs-kcap) {
     font-size: var(--fs-1);
+}
+.pv-page.pv-drums .dsl-read {
+    line-height: normal;
 }
 // The slot's arrows a finger wide; its LED a little bigger, a finger's reach around it
 .pv-page.pv-drums .dsl-arr {

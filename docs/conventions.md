@@ -123,16 +123,22 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
       (`font: 700 10px var(--pt-font)`). The `font:` shorthand sets the line height too: a rule with
       only a `font-size` inherits Bootstrap's 1.5.
     - **The line is the old one's**: Recursive's own is taller than the system monospace's (1.2 against
-      Liberation Mono's 1.133, and Chromium rounds the ascent and descent apart, so a 10 px label came
-      out 13 px tall), so each `@font-face` has Liberation Mono's (`ascent-override` 83.25%,
-      `descent-override` 30.03%, `line-gap-override` 0%). A letter is 0.6 of the size wide, as the
-      system's: 6 px at 10 px.
+      Liberation Mono's 1.133, and a browser rounds the ascent and descent apart, so a 10 px label came
+      out 13 px tall, not 11), so both files have Liberation Mono's, 0.833 + 0.300 of the size, in their
+      own tables (`hhea`, and `OS/2`'s typo values; set with fontTools). It was an `ascent-override` in
+      the `@font-face` first (Sunrise's, since item 55), which Safari doesn't know: a line there was
+      2 px taller than in Chrome, and a card with it. A letter is 0.6 of the size wide, as the system's:
+      6 px at 10 px.
     - **No word is under 10 px**, in any view, theme or part, nor on the backs. The dark themes had
       about 170 pieces of text from 7.4 to 9.9 px (Sunrise's floor was 10 where there was room). The
       letters grew inside the lines they had, so every card keeps its size: the font size goes up, the
       line height stays, the letter-spacing gives way. A pedal is drawn with `zoom` (1.32 in the Full
       view from 1200 px, the phone's knobs 1.3 and 1.45), so its rules' sizes there are the smaller
       ones: 7.68 px is 10 on the screen.
+      A wave's name stays inside its key at every width: where the keys are no wider than TRIANGLE
+      (720 to 819 px, 1200 to 1333 px) the LED is over the name, not beside it (it ran up to 7.6 px over
+      its key on a small upright tablet until item 85). Where a view makes a card's letters larger (the
+      Simple view), it gives them their line too: a card's own is in px, for its 10 px ones.
     - **Faint words are readable**: at least 4.5 : 1 where a word is more than a decoration. Chop's row
       while it's off (0.7 of its strength, from 0.45: 2.7 : 1 before), the LFO's sockets that do nothing
       now (their names, from 3 : 1), a colour's caption on a pale pad (`paleHue()` in

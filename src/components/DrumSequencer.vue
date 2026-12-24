@@ -5404,7 +5404,7 @@ useAudioRest(audioCtx, {
 		gap: 3px;
 		font-size: 10px;
 		line-height: 13.5px;
-		letter-spacing: .04em;
+		letter-spacing: -.02em; /* TRIANGLE and its LED clear of the key's edges */
 	}
 
 	/* Pedals: larger, in one row with the lo-fi deck */
@@ -5995,7 +5995,7 @@ useAudioRest(audioCtx, {
 }
 .pl-bass-sound .pl-mix-knobs { display: flex; justify-content: space-evenly; }
 .pl-bass-sound .pl-mix { display: flex; flex-direction: column; gap: 2px; }
-.pl-bass-sound .pl-mix .bs-kcap { display: flex; align-items: center; gap: 6px; font: 700 10px/1.2 var(--pt-font);
+.pl-bass-sound .pl-mix .bs-kcap { display: flex; align-items: center; gap: 6px; font: 700 10px/10px var(--pt-font);
 	letter-spacing: .06em; text-transform: uppercase; color: var(--pt-text-dim, #b9a8d8); }
 /* The Synth's Sound page (item 25, option A): the screens over the waves and FM | Unison,
    filling the page (nothing scrolls at 568 × 320) */
@@ -6078,6 +6078,7 @@ useAudioRest(audioCtx, {
 
 .pl-sound :deep(.sp-mini > span:not(.custom-tooltip)) {
 	font-size: 10px;
+	line-height: 1.15;
 }
 
 .pl-sound-row> .pl-waves {
@@ -6597,7 +6598,17 @@ useAudioRest(audioCtx, {
 	gap: 3px;
 	font-size: 10px;
 	line-height: 14.88px;
-	letter-spacing: .02em;
+	letter-spacing: -.02em;
+}
+
+/* A small tablet's keys are no wider than TRIANGLE: the LED over the name, as at 1200 px */
+@media (min-width: 720px) and (max-width: 819.98px) {
+	.wave-row :deep(.wave-label) {
+		flex-direction: column;
+		gap: 1px;
+		margin-top: -5px;
+		letter-spacing: -.03em;
+	}
 }
 
 .wave-row :deep(.dice-badge) {

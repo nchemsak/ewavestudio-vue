@@ -126,6 +126,8 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
     the Full view plays, its backs are turned round too (item 83: all four with their cables, a socket
     clicked, the lights seen running, then one part's own back). Then a pad changed and a reload: the
     song nobody saved is there again (item 84's safety copy), and in the Full view once more after a Save.
+    A line of the app's letters must be 11 px tall at 10 px, as in Chromium (item 85: docs/conventions.md,
+    "The type").
     `--shots=<folder>` keeps a screenshot of each. Run it alone: two at once on one computer are too slow for its waits. It has no touch screen, so phone mode isn't
     seen. Run it after a change to a template's markup or to what runs as the app starts, and
     for anything an iPhone or iPad does differently. Its output names the error, which a real

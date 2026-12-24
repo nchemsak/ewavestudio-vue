@@ -2298,7 +2298,7 @@ function hzText(hz: number) {
 
 @media (max-height: 360px) {
 	.pl-play .pl-macros { --ks: .82; }
-	.pl-play .pl-mv { font-size: 10px; margin-top: -4px; }
+	.pl-play .pl-mv { font-size: 10px; line-height: 13.5px; margin-top: -4px; }
 }
 
 /* The channel strip: the machine's LED and name (a tap turns it on or off), Level, the meter */
@@ -2694,6 +2694,7 @@ function hzText(hz: number) {
 .pv :deep(.pdr-bar .pdr-chord.empty),
 .pv :deep(.pdr-bar.picked .pdr-chord.empty),
 .pv :deep(.df-xy-lab) { font-size: var(--fs-1); }
+.pv :deep(.df-xy-lab) { line-height: normal; }
 
 /* The machine's column: the Sound and Pattern steppers with their dice, Edit, and the four knobs
    two by two, big enough for a finger (tempo and swing are along the bottom; its strip went in

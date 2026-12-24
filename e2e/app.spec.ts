@@ -17520,6 +17520,16 @@ test('item 85: the Full view in the app\'s own letters, no word under 10 px in a
 	// Its own typeface, the same on every computer; Sunrise's is fetched only where Sunrise is
 	expect(await page.evaluate(() => getComputedStyle(document.querySelector('.ds-grid')!).fontFamily)).toMatch(/^"?Recursive Mono"?/);
 	expect(await fontsLoaded(page)).toEqual(['Recursive Mono']);
+	// A line as low as the system monospace's was, or every card grows (Recursive's own is 13 px at 10)
+	expect(await page.evaluate(() => {
+		const line = document.createElement('div');
+		line.style.cssText = 'position: absolute; font: 10px var(--pt-font)';
+		line.textContent = 'Ag';
+		document.querySelector('.ds-grid')!.append(line);
+		const h = line.offsetHeight;
+		line.remove();
+		return h;
+	})).toBe(11);
 	for (const width of [1600, 1000]) {
 		await page.setViewportSize({ width, height: 900 });
 		for (const name of ['Synth', 'Bass', 'Drums', 'Drift']) {
@@ -17534,6 +17544,20 @@ test('item 85: the Full view in the app\'s own letters, no word under 10 px in a
 	await page.getByRole('button', { name: 'All cables', exact: true }).click();
 	await backShown(page, 'all');
 	expect(await smallWords(page), 'all cables').toEqual([]);
+	await page.getByRole('button', { name: 'All cables', exact: true }).click();
+	// A wave's name inside its key at every width: TRIANGLE, the longest, ran over a small tablet's
+	await showKey(page, 'Synth').click();
+	for (const width of [1440, 1280, 1200, 1024, 820, 744, 390]) {
+		await page.setViewportSize({ width, height: 900 });
+		await openPart(page, 'Sound');
+		const room = await page.locator('.wave-row .wave-btn').evaluateAll((keys) => Math.min(...keys.map((key) => {
+			const words = document.createRange(), box = key.getBoundingClientRect();
+			words.selectNodeContents(key.querySelector('.wave-label')!);
+			const r = words.getBoundingClientRect();
+			return Math.min(r.left - box.left, box.right - r.right);
+		})));
+		expect(room, `${width} px`).toBeGreaterThan(1);
+	}
 });
 
 test('item 85: the Sound part at rest: a wave\'s tick and Pulse\'s knob show over their tile, every tick over Random; a wave taken out keeps its empty box; the Noise row says it\'s off', async ({ page }) => {

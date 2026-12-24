@@ -8,10 +8,10 @@
    something uses it, and the service worker keeps both for offline use. Cut with fontTools from
    @fontsource-variable/recursive (its Latin letters). */
 
-/* The three overrides give both the line the system's monospace has (Liberation Mono's 0.833 + 0.300
-   of the size; Recursive's own is 0.95 + 0.25, a 10 px label 13 px tall instead of 11), so text takes
-   the same room before the file has arrived, and after. The straight one's letters are 0.6 of the size
-   wide, as the system's are */
+/* Both files' line is the one the system's monospace has (Liberation Mono's 0.833 + 0.300 of the size;
+   Recursive's own is 0.95 + 0.25, a 10 px label 13 px tall instead of 11), so text takes the same room
+   before the file has arrived, and after. It's in the files, not an `ascent-override` here: Safari
+   knows none. The straight one's letters are 0.6 of the size wide, as the system's are */
 @font-face {
     font-family: "Recursive Mono";
     src: url("../fonts/recursive-mono.woff2") format("woff2-variations"),
@@ -19,9 +19,6 @@
     font-weight: 400 800;
     font-style: normal;
     font-display: swap;
-    ascent-override: 83.25%;
-    descent-override: 30.03%;
-    line-gap-override: 0%;
 }
 
 @font-face {
@@ -31,9 +28,6 @@
     font-weight: 400 800;
     font-style: normal;
     font-display: swap;
-    ascent-override: 83.25%;
-    descent-override: 30.03%;
-    line-gap-override: 0%;
 }
 
 :root { --pt-font: "Recursive Mono", ui-monospace, monospace; }
