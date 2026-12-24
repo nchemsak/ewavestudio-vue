@@ -4881,6 +4881,11 @@ useAudioRest(audioCtx, {
 	box-shadow: inset 0 1px 0 var(--piece-hi), var(--piece-drop);
 }
 
+/* Roll a song's style list open over the pads: over their numbers and marks too (item 85) */
+.in-pieces .ds-transport:has(.sp-list) {
+	z-index: 60;
+}
+
 /* The instrument's colour along the top of its two (item 71) */
 .in-pieces .ds-steps,
 .in-pieces .ds-sound {
@@ -5386,6 +5391,32 @@ useAudioRest(audioCtx, {
 		display: none;
 	}
 
+	/* No room for "voices" on each of Unison's keys: once, before them. FM's keys as wide as their words */
+	.ds-grid :deep(.uni-unit .sp-key-unit) {
+		display: none;
+	}
+
+	.ds-grid :deep(.uni-unit .sp-keys::before) {
+		content: "Voices";
+		align-self: center;
+		margin-right: 3px;
+		font-size: 10px;
+		text-transform: uppercase;
+		opacity: .75;
+	}
+
+	.ds-grid :deep(.fm-unit .sp-key) {
+		flex: 1 1 auto;
+	}
+
+	/* The waves' LEDs over their names, as on the keys with a light on top: TRIANGLE is as wide as its cap */
+	.ds-grid .wave-row :deep(.wave-label) {
+		flex-direction: column;
+		gap: 1px;
+		margin-top: -5px;
+		letter-spacing: -.03em;
+	}
+
 	.ds-grid .module.mod :deep(.lfo-row) {
 		gap: 7px;
 	}
@@ -5393,14 +5424,6 @@ useAudioRest(audioCtx, {
 	.ds-grid .module.mod :deep(.lk-key) {
 		width: 46px;
 	}
-}
-
-@media (min-width: 1200px) and (max-width: 1279px) {
-	.ds-grid .wave-row :deep(.wave-label) {
-		gap: 2px;
-		letter-spacing: 0;
-	}
-
 }
 
 /* THE TURN START: the open part's front turns away as its back comes round, or all four's
@@ -5920,8 +5943,8 @@ useAudioRest(audioCtx, {
 }
 .pl-bass-sound .pl-mix-knobs { display: flex; justify-content: space-evenly; }
 .pl-bass-sound .pl-mix { display: flex; flex-direction: column; gap: 2px; }
-.pl-bass-sound .pl-mix .bs-kcap { display: flex; align-items: center; gap: 6px; font: 700 9px var(--pt-font);
-	letter-spacing: .1em; text-transform: uppercase; color: var(--pt-text-dim, #b9a8d8); }
+.pl-bass-sound .pl-mix .bs-kcap { display: flex; align-items: center; gap: 6px; font: 700 10px/1.2 var(--pt-font);
+	letter-spacing: .06em; text-transform: uppercase; color: var(--pt-text-dim, #b9a8d8); }
 /* The Synth's Sound page (item 25, option A): the screens over the waves and FM | Unison,
    filling the page (nothing scrolls at 568 × 320) */
 .pl-sound {
@@ -5937,10 +5960,10 @@ useAudioRest(audioCtx, {
 .pl-drift-sound { height: 100%; min-height: 0; }
 .pl-dfmix { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .pl-dfmix .pl-mix-knobs { display: flex; gap: 6px; }
-.pl-dfmix .df-kcap { font: 700 9px var(--pt-font); letter-spacing: .1em; text-transform: uppercase;
+.pl-dfmix .df-kcap { font: 700 10px var(--pt-font); letter-spacing: .06em; text-transform: uppercase;
 	color: var(--pt-text-dim, #b9a8d8); align-self: flex-start; }
 .pl-dmix { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.pl-dmix .bs-kcap { font: 700 9px var(--pt-font); letter-spacing: .1em; text-transform: uppercase;
+.pl-dmix .bs-kcap { font: 700 10px var(--pt-font); letter-spacing: .06em; text-transform: uppercase;
 	color: var(--pt-text-dim, #b9a8d8); }
 
 .pl-sound-row {
@@ -5969,7 +5992,7 @@ useAudioRest(audioCtx, {
 	flex-direction: column;
 }
 
-/* The screens: smaller titles, grips a finger can see, mini knobs at 34 px (26 on the desktop) */
+/* The screens: closer titles, grips a finger can see, mini knobs at 34 px (26 on the desktop) */
 .pl-shapes :deep(.sp-card) {
 	padding: 6px 8px;
 }
@@ -5979,20 +6002,12 @@ useAudioRest(audioCtx, {
 }
 
 .pl-shapes :deep(.sp-title) {
-	font-size: 9px;
 	letter-spacing: 0.06em;
 }
 
-.pl-shapes :deep(.sp-title small) {
-	font-size: 8px;
-	letter-spacing: 0;
-}
-
-/* A narrow screen's readout wraps rather than running off its left edge */
 .pl-shapes :deep(.sp-title.right) {
 	left: 4px;
 	right: 4px;
-	white-space: normal;
 }
 
 .pl-shapes :deep(.sp-handle) {
@@ -6110,7 +6125,6 @@ useAudioRest(audioCtx, {
 
 .pl-gens :deep(.sp-compact .sp-key) {
 	height: 36px;
-	font-size: 9px;
 	letter-spacing: 0;
 }
 
@@ -6528,8 +6542,10 @@ useAudioRest(audioCtx, {
 }
 
 .wave-row :deep(.wave-label) {
-	font-size: 10.5px;
+	gap: 3px;
+	font-size: 10px;
 	line-height: 14.88px;
+	letter-spacing: .02em;
 }
 
 .wave-row :deep(.dice-badge) {
@@ -7051,6 +7067,7 @@ useAudioRest(audioCtx, {
 
 .fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal) .knob-cell .knob-wrapper .knob-label) {
 	position: static;
+	transform: none; /* (the lo-fi pedal's stood left of their knobs on the phone until item 85) */
 	width: auto;
 	margin-top: 2px;
 	line-height: 1;
@@ -7193,9 +7210,14 @@ useAudioRest(audioCtx, {
 	font-size: 10px;
 }
 
+.fx-pair.pl-fx :deep(.tape-pedal.is-pedal .footswitch) {
+	bottom: 11px; /* (its words are under it: no room between it and the window) */
+}
+
 .fx-pair.pl-fx :deep(.tape-pedal.is-pedal .footswitch::after) {
-	bottom: -9px;
-	font-size: 7px;
+	content: "▲ ON/OFF ▲"; /* between its two screws */
+	bottom: -11px;
+	letter-spacing: 0;
 }
 
 /* The phone's FX page (PR 106): the same pedals, kept tall (236 px; it has the height to

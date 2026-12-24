@@ -173,7 +173,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 .dm-unit {
     flex: none;
-    font: 700 9px var(--pt-font);
+    font: 700 10px var(--pt-font);
     letter-spacing: .08em;
     text-transform: uppercase;
     color: var(--pt-text-dim, #b9a8d8);

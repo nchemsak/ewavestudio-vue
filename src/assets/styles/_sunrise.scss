@@ -77,47 +77,6 @@ html.theme-sunrise {
     }
 
     .pv .pl-pad { border-radius: 18px; }
-
-    /* The Full view's type: nothing under 10 px where there's room (the dark themes have about
-       170 pieces of text from 7.4 to 9.9 px), the tightest spots (the pedals' switches) at 9 */
-    .rs-cap, .rs-cap small, .rs-off,
-    .sp-key, .sp-key-unit, .sp-mini > span, .sp-hint,
-    .tk-rec-text, .tk-song-text,
-    .knob-small .knob-label,
-    .mr-heads > span, .mr-label, .mr-cap, .mr-fx, .mr-solo,
-    .keep-drum__cap, .lv-lab, .lv-read, .lv-read-more, .mm-read,
-    .pill-switch, .tap-btn, .ps-cap, .sd-k,
-    .sp-title small, .sp-pill {
-        font-size: 10px !important;
-    }
-
-    .knob-medium .knob-label,
-    .pt-btn-group .pt-btn,
-    .wave-label, .rw-label, .st-label {
-        font-size: 10.5px !important;
-    }
-
-    .ps-label > span, .ms-word {
-        font-size: 9px !important;
-    }
-
-    /* ...but not the Play view's, a step larger for a finger (_playView.scss): the Full view's 9 px
-       reached them, so the FX page's PING PONG, CRUSH, TAPE | VINYL and PHONE were 9 px in
-       Sunrise (found when the Simple view began opening in it, item 66) */
-    .pv-page.pv-fx .ps-label > span, .pv-page.pv-fx .tape-pedal .ms-word {
-        font-size: var(--fs-1) !important;
-    }
-
-    /* ...each on the line it has in the dark themes, so no box grows and every card keeps its
-       size (the larger letters fill the room the lines had) */
-    .rs-cap, .rs-cap small, .rs-off, .mr-label, .mr-cap { line-height: 10px !important; }
-    .mr-heads > span { line-height: 9px !important; }
-    .sp-title small { line-height: 8px !important; }
-    .sp-mini > span { line-height: 9.775px !important; } /* 8.5 px × 1.15 */
-    .tk-song-text { line-height: 10.925px !important; } /* 9.5 px × 1.15 */
-    .tk-rec-text { line-height: 8.5px !important; }
-    .knob-small .knob-label { line-height: 13.2px !important; } /* 0.55 rem × 1.5 */
-    .knob-medium .knob-label { line-height: 13.92px !important; } /* 0.58 rem × 1.5 */
 }
 
 /* ══ The panel: cream plastic, candy keys ══ */
@@ -252,7 +211,7 @@ html.theme-sunrise {
     }
 
     /* A lit pad's note, white, stays readable where the fill is low and the face pale */
-    .pl-pad.on .pl-note { text-shadow: 0 0 3px hsl(var(--h) 70% 22%), 0 1px 1px hsl(var(--h) 70% 22%); }
+    .pl-pad.on .pl-note { text-shadow: 0 0 3px var(--on-lit-edge), 0 1px 1px var(--on-lit-edge); }
 
     /* The playing step keeps its glow (PhoneLayout.vue); held, a pad sinks onto its lip */
     .pl-pad.now { box-shadow: 0 0 16px var(--pl-now); }

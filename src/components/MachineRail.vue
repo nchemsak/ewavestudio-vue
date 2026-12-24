@@ -785,15 +785,12 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     border-radius: 1px;
 }
 
-/* Patterns A–F and the chain: a container (the Song dice, item 35, needed the room). The dark
-   the patterns' colours are mixed with: the theme's caps, darker (item 70) */
+/* Patterns A–F and the chain: a container (the Song dice, item 35, needed the room) */
 .mr-patterns {
     container: mr-patterns / inline-size;
     display: flex;
     flex-direction: column;
     gap: 8px; /* the rail's until item 75 (6 since) */
-    --slot-wash: color-mix(in oklab, var(--cap-lo), black 38%);
-    --slot-wash-2: color-mix(in oklab, var(--cap-lo), black 55%);
 }
 
 /* Patterns A–F (PR 109; option A of PR 108's mockups; six since item 70): a caption, six caps,

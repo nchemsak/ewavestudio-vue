@@ -292,7 +292,7 @@ const summary = computed(() => {
 }
 
 .cr-cap {
-    font: 700 10px/10px var(--pt-font);
+    font: 700 10px/8px var(--pt-font);
     letter-spacing: 0;
     text-transform: uppercase;
     color: var(--pt-text-dim, #b9a8d8);

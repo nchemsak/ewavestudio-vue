@@ -55,10 +55,27 @@
 .pv-page .sp-title small {
     font-size: var(--fs-1);
 }
+// (the numbers always fit on one line here: ShapePad.vue's wrap is for a narrow screen)
+.pv-page .sp-title .sp-read {
+    --over: -99px;
+}
 .pv-page .sp-hint {
     font-size: var(--fs-1);
     top: 8px;
+    left: auto;
     right: 8px;
+}
+// (a small tablet held upright: the screens are too narrow for both, and the knobs say the same;
+// Unison's keys are numbers, as the phone's: three with "voices" on each don't fit)
+@media (max-width: 719.98px) {
+    .pv-page .sp-hint,
+    .pv-page .uni-unit .sp-key-unit {
+        display: none;
+    }
+    .pv-page .fm-unit .sp-key {
+        flex: 1 1 auto;
+        letter-spacing: 0;
+    }
 }
 .pv-page .sp-handle {
     width: 22px;
@@ -582,6 +599,7 @@
 }
 .pv-page.pv-fx .ps-label {
     font-size: var(--fs-1);
+    line-height: 10px;
 }
 .pv-page.pv-fx .tape-pedal .ms-word {
     font-size: var(--fs-1);
@@ -626,8 +644,7 @@
     border-radius: 8px;
 }
 .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .footswitch::after {
-    bottom: -13px;
-    font-size: 9px;
+    bottom: -11px;
 }
 // (on a lower deck, beside the Just A key: a lower treadle, so the name fits under it)
 @media (max-height: 700px), (max-width: 640px) {

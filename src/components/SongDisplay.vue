@@ -194,6 +194,7 @@ const clock = clockText;
 
 .sd-k {
     font-size: 10px;
+    line-height: 13.5px;
     letter-spacing: .1em;
     text-transform: uppercase;
     opacity: .7;
@@ -211,6 +212,7 @@ const clock = clockText;
    keeps its column */
 .sd-key {
     font-size: 22px;
+    line-height: 26px; /* level with BAR's and TIME's */
 }
 
 .sd-key.long {
@@ -221,6 +223,7 @@ const clock = clockText;
 /* The song's bars and length (items 53 and 59): "of 44", "of 1:28" */
 .sd-sub {
     font-size: 10px;
+    line-height: 13.5px;
     letter-spacing: .04em;
     opacity: .7;
 }

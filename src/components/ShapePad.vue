@@ -23,7 +23,8 @@
         <!-- On a touch screen, a grip for a pad that has none (FM, Unison): where its value is -->
         <span v-if="touchGrip && !handles.length" class="sp-handle sp-touch-grip" :class="{ on: dragging }"
             :style="{ left: `${(touchGrip.x / w) * 100}%`, top: `${(touchGrip.y / h) * 100}%` }"></span>
-        <span v-if="title || readout" class="sp-title" :class="{ right: titleRight }">{{ title }}<small v-if="readout">{{ readout }}</small></span>
+        <span v-if="title || readout" class="sp-title" :class="{ right: titleRight }">{{ title }}<small v-if="readout" class="sp-read" :style="{ '--n': readout.length }"><template
+            v-for="(part, i) in readout.split(' · ')" :key="i"><i v-if="i"> · </i><span>{{ part }}</span></template></small></span>
         <span v-if="hint" class="sp-hint">{{ hint }}</span>
     </div>
 </template>
@@ -317,6 +318,38 @@ export function nearestHandle(handles: PadHandle[], p: PadPoint): string {
     text-align: right;
 }
 
+/* The numbers ("−23 st · 246 ms") on one line, or, where they don't fit (`--n` letters of the
+   monospace's `1ch`), one under the other and no dot between them */
+.sp-title:has(.sp-read) {
+    left: 6px;
+    right: 6px;
+}
+
+.sp-title .sp-read {
+    display: flex;
+    flex-wrap: wrap;
+    --over: calc((var(--n) * 1ch + var(--clear, 0px) - 100%) * 999);
+}
+
+/* On the right, clear of the handle in the screen's left corner */
+.sp-title.right .sp-read {
+    --clear: 14px;
+    justify-content: flex-end;
+}
+
+.sp-read span {
+    flex: none;
+    min-width: clamp(0px, var(--over), 100%);
+}
+
+.sp-read i {
+    flex: none;
+    width: clamp(0px, -1 * var(--over), 3ch);
+    overflow: hidden;
+    font-style: normal;
+    white-space: pre;
+}
+
 .sp-title small {
     display: block;
     margin-top: 2.5px;
@@ -597,7 +630,7 @@ export function nearestHandle(handles: PadHandle[], p: PadPoint): string {
 
 .sp-compact .sp-ribbon-label {
     margin-top: 10px;
-    font-size: 8.5px;
-    letter-spacing: 0.08em;
+    font-size: 10px;
+    letter-spacing: 0;
 }
 </style>

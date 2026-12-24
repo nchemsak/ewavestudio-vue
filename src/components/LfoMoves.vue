@@ -86,7 +86,7 @@ function arc(a: number, b: number) {
 .lm-knob .cap { fill: var(--c-key, #fff); stroke: color-mix(in oklch, currentColor 22%, transparent); stroke-width: 1.5; }
 .lm-knob .ptr { stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
 .lm-knob .dot { fill: var(--amb); stroke: #fff; stroke-width: 2; }
-.idle .lm-name { opacity: .6; }
+.idle .lm-name { opacity: .8; }
 .idle .lm-val { color: var(--c-muted, var(--pt-muted)); }
 /* The Sunrise theme's amber is deeper, to read on paper */
 .theme-sunrise .lfo-moves { --amb: #b86a00; }

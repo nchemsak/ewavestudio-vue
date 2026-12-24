@@ -404,7 +404,7 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
     position: relative;
     flex: 1 1 auto;
     display: flex;
-    min-height: 58px;
+    min-height: 54px;
 }
 
 /* SNAP in the screen's top-right corner, beside its reading */
@@ -419,7 +419,7 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
     --sp-ink: #cfe0ff;
     position: relative;
     flex: 1 1 auto;
-    min-height: 58px;
+    min-height: 54px;
     width: 100%;
     padding: 0;
     border: 0;
@@ -679,6 +679,13 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
 
 .compact .dsl-arr {
     width: 18px;
+}
+
+/* A small phone: the ▾ gives its room to the name (a tap on it opens the list all the same) */
+@media (max-width: 699.98px) {
+    .compact .dsl-caret {
+        display: none;
+    }
 }
 
 .compact .dsl-mix {

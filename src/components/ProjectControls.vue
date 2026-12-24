@@ -1198,6 +1198,10 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     color: #ff8080;
 }
 
+.theme-sunrise .pc-pm-danger {
+    color: #a6424a;
+}
+
 /* Reset's question, in the tiles' place */
 .pc-pm-reset {
     flex: 1;
@@ -1591,6 +1595,22 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     --cap-lo: var(--pc-accent-2);
     --cap-edge: color-mix(in oklab, var(--pc-accent-2), black 60%);
     --cap-ink: #fff;
+}
+
+/* Its word at 4.5 : 1 or more (item 85), as Generate's (MelodyMaker.vue): white on a deeper pink
+   or blue, dark on Analog's orange */
+.theme-synthwave .pc-btn.pc-primary:not(:disabled) {
+    --cap-hi: hsl(var(--pt-accent) 78% 46%);
+    --cap-lo: hsl(var(--pt-accent) 82% 38%);
+}
+
+.theme-dark .pc-btn.pc-primary:not(:disabled) {
+    --cap-hi: hsl(var(--pt-accent) 80% 58%);
+    --cap-lo: hsl(var(--pt-accent) 82% 48%);
+}
+
+.theme-analog .pc-btn.pc-primary:not(:disabled) {
+    --cap-ink: #1d1206;
 }
 
 .pc-btn.pc-primary:disabled {

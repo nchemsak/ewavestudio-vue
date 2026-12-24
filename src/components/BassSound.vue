@@ -387,12 +387,13 @@ const paths = computed(() => {
     height: 18px !important;
 }
 
-.bass-sound.compact .bs-tile span {
-    font-size: 9px;
-}
-
 .bass-sound.compact .bs-subtile .bs-kcell {
     transform: scale(0.85);
+}
+
+/* (10 px once it's scaled) */
+.bass-sound.compact .bs-subtile .bs-kcell :is(.bs-kval, :deep(.knob-label)) {
+    font-size: 11.8px;
 }
 
 .bass-sound.compact .bs-osc {

@@ -1978,6 +1978,17 @@ defineExpose({ getUi, setUi, generate });
     text-shadow: 0 1px 0 rgb(0 0 0 / 0.35);
 }
 
+/* Its word at 4.5 : 1 or more (item 85): white on a deeper pink, dark on Analog's orange */
+.theme-synthwave .mm-gen-bar {
+    --cap-hi: hsl(var(--pt-accent) 78% 46%);
+    --cap-lo: hsl(var(--pt-accent) 82% 38%);
+}
+
+.theme-analog .mm-gen-bar {
+    --cap-ink: #1d1206;
+    text-shadow: none;
+}
+
 .mm-gen-bar svg {
     flex: none;
     width: 18px;

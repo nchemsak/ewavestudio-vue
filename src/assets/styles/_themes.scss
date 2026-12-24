@@ -181,6 +181,12 @@ $base: map.get($themes, synthwave);
     --slot-4: oklch(0.68 0.16 270);
     --slot-5: oklch(0.74 0.17 322);
     --slot-ink: #160a26;
+    /* A key that isn't showing is its colour mixed with the theme's caps, darker: the same in
+       every view (item 85; until then phone mode and the Simple view mixed in oklch, which goes
+       round the hues, so B came out mauve and C blue). Sunrise's are washes on white
+       (PhoneLayout.vue) */
+    --slot-wash: color-mix(in oklab, var(--cap-lo), black 38%);
+    --slot-wash-2: color-mix(in oklab, var(--cap-lo), black 55%);
 }
 
 /* The four machines' colours, by their saved ids (--mc on whatever names one: [data-machine]):

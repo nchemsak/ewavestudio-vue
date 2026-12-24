@@ -16,6 +16,12 @@ export function padHue(hz: number, lo = PAD_LOW_HZ, hi = PAD_HIGH_HZ): number {
 	return Math.round(220 * (1 - t));
 }
 
+// Whether a pad lit in this hue is too bright for white letters (item 85): yellow, green and
+// cyan pads get dark ones; a blue or a red one keeps white, as its number and note always had.
+export function paleHue(hue: number): boolean {
+	return hue > 24 && hue < 200;
+}
+
 // The spectrogram's hue for a frequency: the pad's hue within the pads' range; above it, from
 // red (360) toward magenta (300), reached four octaves up
 export function spectrumHue(hz: number): number {

@@ -214,7 +214,7 @@ function keyClick(e: MouseEvent, b: number) {
 
 .pdr-deg {
     position: relative;
-    font: 700 9px var(--pt-font);
+    font: 700 10px var(--pt-font);
     letter-spacing: .08em;
     color: rgba(223, 228, 242, .65);
 }
@@ -228,7 +228,7 @@ function keyClick(e: MouseEvent, b: number) {
 }
 
 .pdr-name small {
-    font-size: 9px;
+    font-size: 10px;
     font-weight: 400;
     margin-top: 3px;
     opacity: .75;
@@ -281,7 +281,7 @@ function keyClick(e: MouseEvent, b: number) {
     padding: 0 4px;
     background: rgba(255, 255, 255, .05);
     color: var(--pt-text-dim, #cbbde6);
-    font: 700 9px var(--pt-font);
+    font: 700 10px var(--pt-font);
 }
 
 .pdr-half.on {
@@ -347,7 +347,7 @@ function keyClick(e: MouseEvent, b: number) {
 }
 
 .pdr-bn {
-    font: 700 9px var(--pt-font);
+    font: 700 10px var(--pt-font);
     color: var(--pt-muted, #b9a8d8);
 }
 
@@ -426,8 +426,7 @@ function keyClick(e: MouseEvent, b: number) {
     border-radius: 6px;
     background: rgba(255, 255, 255, .05);
     color: var(--pt-text-dim, #cbbde6);
-    font: 700 8px var(--pt-font);
-    letter-spacing: .06em;
+    font: 700 10px var(--pt-font);
     white-space: nowrap;
     touch-action: manipulation;
 }
@@ -474,7 +473,7 @@ function keyClick(e: MouseEvent, b: number) {
     border-radius: 5px;
     background: transparent;
     color: rgba(255, 255, 255, .22);
-    font: 700 9px var(--pt-font);
+    font: 700 10px var(--pt-font);
 }
 
 .pdr-key.lift {
@@ -542,7 +541,7 @@ function keyClick(e: MouseEvent, b: number) {
     z-index: 1;
     padding: 1px 3px;
     border-radius: 3px;
-    font: 700 7px var(--pt-font);
+    font: 700 10px/1 var(--pt-font);
     white-space: nowrap;
     color: #0b0a12;
     background: var(--hw-led, #5dffb0);
@@ -559,18 +558,18 @@ function keyClick(e: MouseEvent, b: number) {
 
     .pdr-bn {
         position: absolute;
-        top: 1px;
-        left: 4px;
-        font-size: 7px;
+        top: 3px;
+        left: 5px;
+        line-height: 1;
     }
 
     .pdr-chord {
-        padding-top: 6px;
+        padding-top: 9px;
         font-size: 11px;
     }
 
     .pdr-bar.picked .pdr-chord.empty {
-        font-size: 8px;
+        font-size: 10px;
         white-space: normal;
         line-height: 1.05;
     }
@@ -603,8 +602,6 @@ function keyClick(e: MouseEvent, b: number) {
 
     .pdr-row {
         min-width: 40px;
-        font-size: 7px;
-        letter-spacing: 0;
     }
 
     .pdr-half {

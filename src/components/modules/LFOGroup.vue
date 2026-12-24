@@ -887,7 +887,7 @@ svg {
     line-height: 9px;
     letter-spacing: 0;
     text-transform: uppercase;
-    opacity: 0.8;
+    opacity: 0.85;
     white-space: nowrap;
 }
 
@@ -897,9 +897,14 @@ svg {
     color: var(--lfo-mod);
 }
 
-/* A target that does nothing right now: still clickable, but dimmer (its title says why) */
-.lv-jack.no-pulse:not(.plugged) {
+/* A target that does nothing right now: still clickable, but dimmer (its title says why); its
+   name can still be read (item 85: 4.6 : 1, 3 until then) */
+.lv-jack.no-pulse:not(.plugged) .lv-hole {
     opacity: 0.45;
+}
+
+.lv-jack.no-pulse:not(.plugged) .lv-lab {
+    opacity: 0.62;
 }
 
 /* A socket: a metal nut round a dark hole; plugged, the cable's plug sits in it */
