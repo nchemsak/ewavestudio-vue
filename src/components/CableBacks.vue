@@ -40,7 +40,7 @@
             <div class="cb-metal" aria-hidden="true">
                 <i class="cb-slots"></i>
                 <img v-if="p.id === 'compose'" class="cb-sticker" :src="logo" alt="" />
-                <span v-if="p.id === 'sound' && view === 'part'" class="cb-serial"><b>Ephemeral Wave Studio 2</b>Made in a browser. No batteries needed.</span>
+                <span v-if="p.id === 'sound' && view === 'part'" class="cb-serial"><b>Ephemeral Wave Studio</b>Made in a browser. No batteries needed.</span>
                 <i v-if="p.id === 'fx' || (p.id === 'song' && view === 'part')" class="cb-fan"></i>
             </div>
         </section>
@@ -264,7 +264,7 @@ onBeforeUnmount(() => { ro?.disconnect(); removeEventListener('resize', onSize);
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px;
     height: calc(var(--part-h) + 94px); /* (the boxes' 82 px and the 12 px under them) */
-    margin-top: 92px;
+    margin-top: var(--parts-gap);
 }
 /* THE PLACES END */
 
@@ -384,6 +384,11 @@ onBeforeUnmount(() => { ro?.disconnect(); removeEventListener('resize', onSize);
     opacity: 0;
     visibility: hidden;
     transition: opacity .15s, visibility 0s .15s;
+}
+
+/* (a low window's gap is lower: DrumSequencer's --parts-gap) */
+@media (max-height: 719.98px) {
+    .cb-all > .cb-tape { bottom: calc(100% + 21px); }
 }
 
 [data-cables="all"] > .cb-all > .cb-tape {

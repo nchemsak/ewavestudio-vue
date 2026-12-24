@@ -1,4 +1,4 @@
-# Ephemeral Wave Studio 2
+# Ephemeral Wave Studio
 
 A percussion synthesizer and 16-step sequencer that runs in the browser:
 **https://www.ephemeralwave.com/studio2/**

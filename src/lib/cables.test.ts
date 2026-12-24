@@ -120,7 +120,7 @@ describe('the cables that are switches', () => {
 	it('a socket that would do nothing now says what\'s missing, as the front\'s switch does', () => {
 		const at = (b: Back, id: string) => jacks(b).find((j) => j.id === id)!;
 		for (const back of [allBacks, (s: PatchState) => partBack('song', s)]) {
-			expect(at(back(state({ chainUsable: false })), 'chain')).toMatchObject({ why: 'Chain (fill a cell first)' });
+			expect(at(back(state({ chainUsable: false })), 'chain')).toMatchObject({ why: 'Song (fill a cell first)' });
 			expect(at(back(state({ chainUsable: false })), 'chain').act).toBeUndefined(); // (greyed out on the front)
 			expect(at(back(state()), 'chain')).toMatchObject({ act: ['chain'] });
 			expect(at(back(state()), 'chain').why).toBeUndefined();

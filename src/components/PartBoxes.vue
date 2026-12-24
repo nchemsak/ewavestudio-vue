@@ -4,16 +4,17 @@
      One part is open under them, joined to its box, and a cord runs from the pads to it: a click on
      another box moves the plug over and opens that part. They're the tabs the narrower Full view
      has (DrumSequencer's PANEL_TABS), made big.
-     The cables are on the backs (CableBacks.vue): the open box's key, or another click on the box,
-     turns its part round to its back; All cables, at the gap's right end where the cord never comes,
-     turns all four round at once. docs/cables.md. -->
+     The cables are on the backs (CableBacks.vue): "See the back", on the open box, turns its part
+     round; All cables, at the gap's right end where the cord never comes, turns all four round at
+     once. A box itself only ever shows its part's front (item 85): the open one, clicked again,
+     brings it into sight. docs/cables.md. -->
 <template>
     <div ref="root" class="parts" :class="{ away: turned === 'all', back: turned === 'part' }">
         <div class="parts-boxes" role="tablist" aria-label="Parts" :inert="turned === 'all'" @keydown="onKeydown">
             <button v-for="(p, i) in parts" :id="`part-${p.id}`" :key="p.id" type="button" role="tab" class="parts-box"
                 :class="{ on: p.id === open }" :style="{ '--i': i }" :aria-selected="p.id === open ? 'true' : 'false'"
                 :aria-controls="p.panel" :tabindex="p.id === open ? 0 : -1"
-                :title="p.id === open ? turnTitle : `Open ${p.name}`" @click="p.id === open ? emit('turn') : emit('open', p.id)">
+                :title="p.id === open ? undefined : `Open ${p.name}`" @click="emit('open', p.id)">
                 <i class="parts-jack" :data-part="p.id" aria-hidden="true"></i>
                 <span class="parts-screen" aria-hidden="true">
                     <span v-if="p.id === 'song'" class="parts-chain"><i v-for="(c, k) in cells" :key="k" :style="c.style"
@@ -133,17 +134,19 @@ function drawWave(_now: number, dt: number) {
 const root = ref<HTMLElement | null>(null), lights = ref<InstanceType<typeof CordLights> | null>(null);
 const size = ref({ w: 0, h: 0 });
 const { cords, paths, backs, plugs, set, run, push } = useCords(lights);
-const PLUG = 0.82, OUT = 30 * PLUG; // a plug's size, and how long it is
+// (a low window's gap is lower: smaller plugs on a thinner cord, which hangs less)
+const TALL = { plug: 0.82, width: 9.5, reach: [24, 22], sag: [6, 8] }, LOW = { plug: 0.62, width: 7.5, reach: [9, 13], sag: [3, 4] };
 function lay(move = false) {
     const o = root.value?.getBoundingClientRect(), jack = root.value?.querySelector(`.parts-jack[data-part="${props.open}"]`)?.getBoundingClientRect();
     if (!o || !jack?.width) return set([]);
     size.value = { w: Math.round(o.width), h: Math.round(o.height) };
     const from = { x: o.width / 2, y: 0 }, to = { x: jack.left + jack.width / 2 - o.left, y: jack.top - o.top };
+    const k = to.y < 70 ? LOW : TALL, out = 30 * k.plug; // (a plug is 30 long)
     set([{
-        id: 'open', colour: 'var(--hw-led)', width: 9.5,
-        a: { x: from.x, y: from.y + OUT, dx: 0, dy: 1 }, b: { x: to.x, y: to.y - OUT, dx: 0, dy: -1 },
-        hang: { reach: 24 + 22 * Math.min(1, Math.abs(from.x - to.x) / 420), sagA: 6, sagB: 8 },
-        plugs: [{ kind: 'side', ...from, turn: 90, size: PLUG }, { kind: 'side', ...to, turn: 270, size: PLUG }],
+        id: 'open', colour: 'var(--hw-led)', width: k.width,
+        a: { x: from.x, y: from.y + out, dx: 0, dy: 1 }, b: { x: to.x, y: to.y - out, dx: 0, dy: -1 },
+        hang: { reach: k.reach[0] + k.reach[1] * Math.min(1, Math.abs(from.x - to.x) / 420), sagA: k.sag[0], sagB: k.sag[1] },
+        plugs: [{ kind: 'side', ...from, turn: 90, size: k.plug }, { kind: 'side', ...to, turn: 270, size: k.plug }],
     }], move);
 }
 watch(() => props.open, () => nextTick(() => lay(true)));
@@ -163,7 +166,7 @@ onMounted(() => {
     lay();
     if (root.value) {
         ro = new ResizeObserver(() => { if (props.turned !== 'all') lay(); });
-        ro.observe(root.value);
+        ro.observe(root.value, { box: 'border-box' }); // (the gap is its padding)
         screen = watchOnScreen(root.value);
     }
     stop = everyViewFrame(drawWave);
@@ -175,7 +178,7 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
 .parts {
     --gap: 16px;
     position: relative;
-    padding-top: 92px; /* the gap the cord hangs in */
+    padding-top: var(--parts-gap); /* the gap the cord hangs in (DrumSequencer's .ds-grid) */
 }
 
 .parts-boxes {
@@ -325,6 +328,14 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
     border-radius: 9px;
     font: 700 13px var(--pt-font);
     z-index: 4;
+}
+
+/* In a low window's gap (DrumSequencer's --parts-gap) */
+@media (max-height: 719.98px) {
+    .parts-all {
+        top: 7px;
+        height: 34px;
+    }
 }
 
 /* A narrower box: its key keeps clear of its edge */

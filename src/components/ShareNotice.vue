@@ -1,9 +1,9 @@
 <!-- components/ShareNotice.vue -->
 <!-- What the app opened with, when that needs a word, and Play with nothing to play. One of:
-     - "Shared pattern: press Play": a share link's project (projectStore.fromLink,
-       src/composables/useProjectSync.ts). Browsers don't start audio before a tap, so it says to
-       press Play, and its own Play button is that tap. It goes once playing starts, on ✕, or when
-       another project is opened.
+     - "“Moonlight”, shared with you": a share link's project (projectStore.fromLink,
+       src/composables/useProjectSync.ts). Browsers don't start audio before a tap, and its own Play
+       button is that tap. It goes once playing starts, on ✕, or when another project is opened.
+       ("Shared pattern: Moonlight. Press Play" until item 85: it's a whole song, and Play is there.)
      - "“Night bus” is as you left it, not saved yet": work an earlier page left unsaved, opened from
        its safety copy (item 84: projectStore.leftOpen), with Save. It goes likewise, once it's saved,
        and by itself after LEFT_MS: Save's dot, and the ☰'s, go on saying so.
@@ -11,15 +11,15 @@
        was silence. It has no key and lets a tap through; it goes with the first pad, with Stop, or
        after NOTHING_MS. -->
 <template>
-    <div v-if="nothing" class="share-notice words" role="status">Nothing to play yet. Tap a pad, or roll a song.</div>
-    <div v-else-if="left" class="share-notice" role="region" aria-label="Unsaved work">
+    <div v-if="nothing" class="share-notice words" :class="{ raised }" role="status">Nothing to play yet. Tap a pad, or roll a song.</div>
+    <div v-else-if="left" class="share-notice" :class="{ raised }" role="region" aria-label="Unsaved work">
         <span class="share-notice-msg" aria-live="polite"><b v-if="isName(name)">{{ name }}</b><template v-else>Your song</template> is as you left it, not saved yet</span>
         <button type="button" class="pt-btn pt-btn-sm share-notice-go" @click="emit('save')">Save</button>
         <button type="button" class="pt-btn pt-btn-sm" aria-label="Close" @click="leftSeen = true">✕</button>
     </div>
-    <div v-else-if="shared" class="share-notice" role="region" aria-label="Shared project">
+    <div v-else-if="shared" class="share-notice" :class="{ raised }" role="region" aria-label="Shared project">
         <span class="share-notice-msg" aria-live="polite">
-            Shared pattern<template v-if="name">: <b>{{ name }}</b></template>. Press Play
+            <template v-if="isName(name)"><b>{{ name }}</b>, shared with you</template><template v-else>A song, shared with you</template>
             <span class="share-notice-sub">(not saved here until you Save)</span>
         </span>
         <button type="button" class="pt-btn pt-btn-sm share-notice-go" data-keeps-brush data-keeps-pad-settings
@@ -33,7 +33,11 @@ import { ref, computed, watch } from 'vue'
 import { useProjectStore } from '../stores/projectStore'
 import { isName } from '../lib/storage/saveList'
 
-const props = defineProps<{ playing: boolean; empty?: boolean }>()
+const props = defineProps<{
+    playing: boolean
+    empty?: boolean // nothing to play
+    raised?: boolean // the Simple view: over its bottom bar, not on it
+}>()
 const emit = defineEmits<{ (e: 'play'): void; (e: 'save'): void }>()
 const store = useProjectStore()
 const name = computed(() => (store.name || '').trim())
@@ -89,6 +93,18 @@ watch(() => props.empty, (e) => { if (!e) nothing.value = false })
 .share-notice-sub {
     opacity: 0.75;
     font-size: 0.8em;
+}
+
+/* The Simple view: over its bottom bar, whose tempo and patterns it covered; upright the bar is two
+   rows */
+.share-notice.raised {
+    bottom: 96px;
+}
+
+@media (orientation: portrait) {
+    .share-notice.raised {
+        bottom: 164px;
+    }
 }
 
 /* (words only: a pad or key under them takes the tap) */

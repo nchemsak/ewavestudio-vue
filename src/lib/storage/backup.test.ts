@@ -46,7 +46,7 @@ describe('Back up all projects (item 74)', () => {
 	});
 
 	it('names the zip after the day', () => {
-		expect(backupFileName(new Date(2026, 11, 7, 23, 59))).toBe('Ephemeral Wave projects 2026-12-07.zip');
+		expect(backupFileName(new Date(2026, 11, 7, 23, 59))).toBe('Ephemeral Wave Studio projects 2026-12-07.zip');
 	});
 });
 

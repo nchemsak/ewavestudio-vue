@@ -161,9 +161,9 @@ const bar = computed(() => props.playing && props.step === 0);
 }
 
 .alone .tk-play {
-    min-width: 108px;
+    min-width: 56px;
     height: 40px;
-    padding: 0 14px;
+    padding: 0;
 }
 
 /* Play easy to find (item 71, way B of three mockups): a glow of its own, in the green of its own

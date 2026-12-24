@@ -49,10 +49,10 @@ export function backupZip(records: SavedRecord[]): Uint8Array | null {
 	return entries.length ? zipFiles(entries) : null;
 }
 
-/** "Ephemeral Wave projects 2026-12-17.zip", the day in local time */
+/** "Ephemeral Wave Studio projects 2026-12-17.zip", the day in local time */
 export function backupFileName(now: Date): string {
 	const p = (n: number) => String(n).padStart(2, '0');
-	return `Ephemeral Wave projects ${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.zip`;
+	return `Ephemeral Wave Studio projects ${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.zip`;
 }
 
 // RESTORE START

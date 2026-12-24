@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SKIP } from '../../build-plugins/serviceWorker.js';
+import { SLOT_COUNT } from './patterns/slots';
 
-// What a link to the app shows in a chat or a post (item 48): index.html's og: tags, and the
+// What a link to the app shows in a chat or a post (items 48 and 85): index.html's og: tags, and the
 // picture, public/preview.jpg (made by scripts/render-preview.mjs).
 
 // Read through Vite, as docs.test.ts reads the notes (the type check has no Node types)
@@ -36,8 +37,16 @@ function jpegSize(bytes: Uint8Array): { width: number; height: number } | null {
 
 describe('link previews', () => {
 	it('name the app, say what it is, and point to its own address', () => {
-		expect(meta('og:title')).toBe('Ephemeral Wave Synth 2');
-		expect(meta('og:description')!.length).toBeGreaterThan(60);
+		// One name everywhere (item 85): the tab, a link, the installed app
+		expect(meta('og:title')).toBe('Ephemeral Wave Studio');
+		expect(/<title>([^<]*)</.exec(html)![1]).toBe('Ephemeral Wave Studio');
+		const manifest = Object.values(import.meta.glob('../../public/manifest.json', { import: 'default', eager: true }))[0] as { name: string; short_name: string; description: string };
+		expect([manifest.name, manifest.short_name]).toEqual(['Ephemeral Wave Studio', 'Ephemeral Wave Studio']);
+		// What it says is true: six patterns (it said four)
+		for (const words of [meta('og:description')!, meta('description')!, manifest.description]) {
+			expect(words.length).toBeGreaterThan(60);
+			expect(words).toContain(`${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][SLOT_COUNT]} patterns`);
+		}
 		expect(meta('og:url')).toBe(SITE);
 		expect(meta('twitter:card')).toBe('summary_large_image');
 	});

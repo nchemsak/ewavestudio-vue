@@ -584,9 +584,13 @@
 			<!-- The boxes (from 1200 px): the open part's cord, its key to its back, and All cables -->
 			<PartBoxes v-if="wideFull" ref="boxesEl" class="ds-parts" :open="openPart" :cables="cables" :turned="turned" :chain="chain" :cell="chainPlaying"
 				:songBars="chainOn ? songBars : 0" :keyRoot="melodyUi.keyRoot" :keyName="keyName" :machine="machineNow" :sound="soundPresetName" :pedals="pedalsNow"
-				:level="levelNow" :active="viewSource.active" :clock="cableClock" @open="openThePart" @turn="turnThePart" @all="turnAllFour" />
-			<!-- Play again, at the gap's left end, while the page has moved down past the transport's -->
-			<TransportKeys v-if="playAway" class="ds-play" play-only wide-label :playing="isPlaying" :step="currentStep" :rec="take.state.value" rec-text="" @play="onPlayClick" />
+				:level="levelNow" :active="viewSource.active" :clock="cableClock" @open="openBox" @turn="turnThePart" @all="turnAllFour" />
+			<!-- Play again, at the gap's left end, while the page has moved down past the transport's;
+				 and the way back up to the pads -->
+			<div v-if="playAway" class="ds-play">
+				<TransportKeys play-only :playing="isPlaying" :step="currentStep" :rec="take.state.value" rec-text="" @play="onPlayClick" />
+				<button type="button" class="hw-cap ds-up" title="Back up to the pads" @click="upToThePads"><span aria-hidden="true">↑ </span>Pads</button>
+			</div>
 			<div id="song-place"></div>
 
 			<!-- Sound: three rows, each filled edge to edge (side by side from 1200 px) -->
@@ -755,7 +759,7 @@
 					</div>
 
 					<div id="effects-panel" class="module fx">
-						<SectionWrap id="fx" :title="wideFull ? 'Pedals' : 'Effects'" v-model="collapsibleState['fx']">
+						<SectionWrap id="fx" title="Pedals" v-model="collapsibleState['fx']">
 							<!-- The master switch (the plan's item 68): the whole song, after the pedals -->
 							<template #tools>
 								<!-- A pattern's own pedals and mix (item 73, look B of three mockups): on, the pedals
@@ -845,7 +849,7 @@
 			<!-- LAYOUT END -->
 		</div>
 		<!-- A share link's project just opened, or work left unsaved (ShareNotice.vue) -->
-		<ShareNotice :playing="isPlaying" :empty="nothingToPlay" @play="onSharePlay" @save="projectControls?.saveNow()" />
+		<ShareNotice :playing="isPlaying" :empty="nothingToPlay" :raised="playActive" @play="onSharePlay" @save="projectControls?.saveNow()" />
 		<!-- The hidden ?perf readout (item 74): how the scheduler keeps up, on a slow device -->
 		<PerfReadout v-if="perf" :ctx="audioCtx" :perf="perf" :playing="isPlaying" />
 		<!-- The About panel (item 56): the top bar's "?" key, or the ☰ menu's About & help -->
@@ -1770,13 +1774,13 @@ const allClosed = computed(() => collapseIds.every(id => collapsibleState[id] ==
 //Collapsible Cards END
 
 // Panel tabs START
-// Under 1200 px, Sound, Effects and Compose are tabs under the Step Sequencer; the grid's
+// Under 1200 px, Sound, Pedals and Compose are tabs under the Step Sequencer; the grid's
 // data-tab says which shows. From 1200 px they're three of the four boxes, with Song (PARTS AND
 // CABLES, below). Not saved.
 type PanelTab = 'sound' | 'fx' | 'compose';
 const PANEL_TABS: { id: PanelTab; label: string; panel: string }[] = [
 	{ id: 'sound', label: 'Sound', panel: 'sound-panel' },
-	{ id: 'fx', label: 'Effects', panel: 'effects-panel' },
+	{ id: 'fx', label: 'Pedals', panel: 'effects-panel' },
 	{ id: 'compose', label: 'Compose', panel: 'compose-panel' },
 ];
 const activeTab = ref<PanelTab>('sound');
@@ -4542,7 +4546,24 @@ async function showBacks(to: CablesView) {
 	turned.value = to;
 	if (to === 'off') turnedBack = setTimeout(() => { turning.value = false; }, TURN_MS);
 }
+/** The fronts again, at once: nothing turns */
+function frontsAtOnce() {
+	turns++;
+	clearTimeout(turnedBack);
+	cables.value = turned.value = 'off';
+	turning.value = false;
+}
 const turnThePart = () => showBacks(cables.value === 'part' ? 'off' : 'part');
+/** A box opens its part on its front, whatever the last one showed; the open one, clicked again,
+ *  brings its part into sight (until item 85 it turned it round, and then every box opened on its
+ *  back: on a laptop, where the open part is under the window's edge, that's what a first click did) */
+function openBox(part: PartId) {
+	if (part !== openPart.value) {
+		if (cables.value !== 'off') frontsAtOnce();
+		openThePart(part);
+	} else if (cables.value === 'off') showThePart();
+	else showBacks('off');
+}
 function turnAllFour() {
 	if (cables.value === 'all') return showBacks(beforeAll);
 	beforeAll = cables.value;
@@ -4556,17 +4577,14 @@ async function openTheBack(part: PartId) {
 }
 watch(wideFull, (on) => {
 	if (on) return void loadCableBacks().catch(() => { /* asked for again when it's used */ });
-	// A narrower window, the Simple view: back to the fronts, at once
-	turns++;
-	clearTimeout(turnedBack);
-	cables.value = turned.value = 'off';
-	turning.value = false;
+	frontsAtOnce(); // (a narrower window, the Simple view)
 }, { immediate: true });
 onBeforeUnmount(() => { turns++; clearTimeout(turnedBack); });
 
 // What a box or a key opens is often under the window's edge (a laptop's is 720 px tall), so the
 // page moves up just enough to show it, the boxes (or All cables' key) still in sight
-watch([openPart, turned], async () => {
+watch([openPart, turned], () => showThePart());
+async function showThePart() {
 	await nextTick();
 	const grid = gridEl.value;
 	if (!grid || !wideFull.value) return;
@@ -4575,10 +4593,16 @@ watch([openPart, turned], async () => {
 	const shown = grid.querySelector(part)?.getBoundingClientRect(), top = grid.querySelector(key)?.getBoundingClientRect();
 	if (!shown || !top) return;
 	const by = Math.min(shown.bottom + 16 - innerHeight, top.top - 12);
-	if (by > 0) window.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-});
+	if (by > 0) window.scrollBy({ top: by, behavior: glide() });
+}
+const glide = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' as const : 'smooth' as const);
 // That can leave the transport over the window's top, and Play with it: a second Play shows in the
-// gap over the boxes meanwhile
+// gap over the boxes meanwhile, and a key back up to the pads (item 85)
+function upToThePads(e: MouseEvent) {
+	window.scrollTo({ top: 0, behavior: glide() });
+	// (the key goes once Play is back: the keyboard goes on to the instrument's own key)
+	if (!e.detail) gridEl.value?.querySelector<HTMLElement>('.ds-instruments [aria-pressed="true"]')?.focus({ preventScroll: true });
+}
 const playAway = ref(false);
 let playSeen: IntersectionObserver | undefined;
 function watchPlay() {
@@ -4903,6 +4927,7 @@ useAudioRest(audioCtx, {
 	padding: 8px 10px;
 }
 
+
 /* (the top bar was a frame in a frame) */
 .in-pieces .ds-topbar :deep(.pc-toolbar) {
 	padding: .35rem .5rem;
@@ -5214,6 +5239,7 @@ useAudioRest(audioCtx, {
 	.ds-grid {
 		--steps-h: 326px;
 		--part-h: 379px; /* the Sound part's height on every instrument, and every back's */
+		--parts-gap: 92px; /* over the boxes, where the cord hangs */
 		gap: 0;
 		grid-template-columns: 206px minmax(0, 1fr);
 		grid-template-areas:
@@ -5267,14 +5293,26 @@ useAudioRest(audioCtx, {
 		grid-area: parts;
 	}
 
-	/* In the gap's left end, clear of the cord to the first box (its key, All cables, is at the right) */
+	/* In the gap's left end, clear of the cord to the first box at every width, so Play is its sign
+	   alone (the gap's own key, All cables, is at the right) */
 	.ds-play {
 		grid-area: parts;
 		place-self: start;
+		display: flex;
+		align-items: flex-start;
+		gap: 7px;
 		margin-top: 25px;
 		z-index: 4;
 		animation: ds-play-in .2s ease-out;
 	}
+
+	.ds-up {
+		height: 40px;
+		padding: 0 9px;
+		border-radius: 10px;
+		font: 700 12px var(--pt-font);
+	}
+
 
 	@keyframes ds-play-in {
 		from { opacity: 0; }
@@ -5293,6 +5331,14 @@ useAudioRest(audioCtx, {
 	/* (the first and the last box stand on their part's corner) */
 	.in-pieces .ds-rail {
 		border-top-left-radius: 0;
+	}
+
+	/* A low window, a laptop's: the spaces round the top bar and over the boxes are smaller, so the
+	   four boxes' names are in sight under the pads (item 85; the cord is thinner: PartBoxes.vue) */
+	@media (max-height: 719.98px) {
+		.ds-grid { --parts-gap: 56px; }
+		.in-pieces .ds-topbar { margin: -8px 0 14px; }
+		.ds-play { margin-top: 5px; }
 	}
 
 	/* Compose: Pattern Tools beside the Melody Maker */

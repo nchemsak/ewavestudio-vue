@@ -12,9 +12,8 @@
 <template>
     <div class="rs" :class="{ compact, unnamed }">
         <div v-for="row in shown" :key="row.id" class="rs-row" role="group" :aria-label="row.label"
-            :title="row.hint && !compact ? `${row.label}: ${row.hint}` : undefined">
-            <span v-if="!compact && !unnamed" class="rs-cap">{{ row.label }}<em
-                    v-if="row.kind === 'noise' && !noiseOn" class="rs-off">· the Noise card is off: a click turns it on</em></span>
+            :title="row.hint && !compact ? `${row.label}: ${row.hint}${waits(row) ? '. The Noise card is off: a click here turns it on' : ''}` : undefined">
+            <span v-if="!compact && !unnamed" class="rs-cap">{{ row.label }}<em v-if="waits(row)" class="rs-off">· off</em></span>
             <div class="rs-strip" :data-row="row.id" :style="{ '--cols': cols }"
                 @pointerdown="down($event, row)" @pointermove="move($event, row)" @pointerup="up" @pointercancel="up">
                 <button v-for="i in indices" :key="i" type="button" class="rs-key"
@@ -65,6 +64,8 @@ const props = defineProps<{
 const emit = defineEmits<{ (e: 'set', id: string, i: number, on: boolean): void }>();
 
 const shown = computed(() => (props.only ? props.rows.filter((r) => r.id === props.only) : props.rows));
+// The Noise row while the Noise card is off: a key set on it turns the card on
+const waits = (row: StripRow) => row.kind === 'noise' && !props.noiseOn;
 const cols = computed(() => props.cols ?? 16);
 const n = computed(() => props.steps.length);
 const indices = computed(() => {

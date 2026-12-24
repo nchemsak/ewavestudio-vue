@@ -1,7 +1,7 @@
 {
-  "name": "Ephemeral Wave Synth 2",
-  "short_name": "Ephemeral Wave",
-  "description": "A percussion synthesizer and 16-step sequencer: pitch, filter and amp envelopes, noise, FM, unison, LFO, delay, drive and reverb, MIDI input and audio export.",
+  "name": "Ephemeral Wave Studio",
+  "short_name": "Ephemeral Wave Studio",
+  "description": "Make a song with a synth, a bass, drums and drifting chords: a percussion synthesizer and step sequencer with six patterns, effects pedals, and export to WAV and MIDI.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

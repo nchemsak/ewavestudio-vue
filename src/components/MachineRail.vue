@@ -159,24 +159,24 @@
             <!-- The Song dice (the plan's item 35): B, C, D and the chain from the pattern showing; the
                  die (item 50, DiceFace.vue) -->
             <button type="button" class="mr-dice" aria-label="Song dice"
-                title="Song dice: B, C, D and the chain from this pattern (Ctrl+Z goes back)"
+                title="Song dice: B, C, D and their order, from this pattern (Ctrl+Z goes back)"
                 @click="rollSong"><DiceFace :size="24" :rolls="songRolls" :start="4" song /></button>
         </div>
-        <!-- The chain (PR 110; 16 cells since item 53): Chain, a toggle with the song's length
-             under it, and two rows of eight cells, each its pattern's letter over how many times
+        <!-- The chain (PR 110; 16 cells since item 53): Song (Chain until item 85: the Simple view
+             and the phone always said Song), a toggle with the song's length under it, and two rows of eight cells, each its pattern's letter over how many times
              it plays (×1 ×2 ×4 ×8), over Chop's mark (item 75, look B of three mockups: a click
              marks the cell, a cut edge drawn; with any cell marked, Chop plays only in those) and
              beside it the crash's (item 79: a cymbal drawn; marked, the cell starts with the
              Sizzle on its beat 1) -->
-        <div class="mr-chain" role="group" aria-label="Chain">
+        <div class="mr-chain" role="group" aria-label="Song">
             <button type="button" class="hw-cap hw-cap-sm hw-led-left mr-chain-on" :class="{ 'hw-down': chainOn }"
-                role="switch" :aria-checked="chainOn ? 'true' : 'false'" aria-label="Chain" :disabled="!chainUsable"
-                :title="!chainUsable ? 'Chain (fill a cell first)' : chainOn ? 'Chain on' : 'Chain off'"
-                @click="emit('toggle-chain')">Chain<small v-if="songBars" aria-hidden="true">{{ songBars }} bars</small></button>
+                role="switch" :aria-checked="chainOn ? 'true' : 'false'" aria-label="Song" :disabled="!chainUsable"
+                :title="!chainUsable ? 'Song (fill a cell first)' : chainOn ? 'The song plays: its cells in turn' : 'Off: the pattern showing plays over and over'"
+                @click="emit('toggle-chain')">Song<small v-if="songBars" aria-hidden="true">{{ songBars }} bars</small></button>
             <div class="mr-links">
                 <div v-for="(c, i) in chain" :key="i" class="mr-link" :class="{ filled: c != null, now: i === chainPlaying }" :style="slotColour(c)">
                     <button type="button" class="mr-link-slot"
-                        :aria-label="`Chain cell ${i + 1}: ${c == null ? 'empty' : `pattern ${slots[c]?.name}`}`"
+                        :aria-label="`Song cell ${i + 1}: ${c == null ? 'empty' : `pattern ${slots[c]?.name}`}`"
                         :title="`Cell ${i + 1}: ${c == null ? 'empty' : slots[c]?.name} (Shift+click: back)`"
                         @click="emit('chain-cell', i, $event.shiftKey)">{{ c == null ? '' : slots[c]?.name }}</button>
                     <button type="button" class="mr-link-rep" :class="{ more: (repeats[i] ?? 1) > 1 }" :disabled="c == null"

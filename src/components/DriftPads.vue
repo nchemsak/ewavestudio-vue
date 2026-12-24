@@ -36,7 +36,7 @@
                 <!-- Following the patterns (item 53): bars A–F (A–D until item 70), the slot playing picks the bar -->
                 <button type="button" role="radio" class="hw-cap hw-cap-sm hw-led-top dr-lenbtn dr-follow"
                     :class="{ 'hw-down': follow }" :aria-checked="follow ? 'true' : 'false'" aria-label="A–F: a bar for each pattern"
-                    :title="follow ? 'A bar for each pattern: A plays bar A, B bar B…' : 'A bar for each pattern (the chain picks them)'"
+                    :title="follow ? 'A bar for each pattern: A plays bar A, B bar B…' : 'A bar for each pattern (the song picks them)'"
                     @click="emit('follow')">A–F</button>
             </div>
             <div class="dr-bars" role="radiogroup" aria-label="Bar the plates edit">
