@@ -80,7 +80,7 @@ const emit = defineEmits<{ (e: 'choose', id: string): void; (e: 'toggle-mute', i
 }
 
 .ik-pick b {
-    font: 700 16px/1 Cousine, ui-monospace, monospace;
+    font: 700 16px/1 var(--pt-font);
     letter-spacing: .05em;
     color: color-mix(in oklab, var(--mc) 78%, white);
 }

@@ -6,7 +6,7 @@ import { rollAmbience, type AmbientRecipe } from '../patterns/songAmbience';
 import { buildSnapshot, applySnapshot } from '../project/snapshot';
 import { fresh } from '../project/testState';
 import { AMBIENT, flavorById } from '../styles/recipes';
-import { STYLES } from '../styles/styles';
+import { ALL_STYLES, flavorsOf } from '../styles/styles';
 import type { SlotPart } from '../patterns/song';
 
 describe('ambient sounds: which are on (item 82)', () => {
@@ -41,6 +41,23 @@ describe('ambient sounds: which are on (item 82)', () => {
 		applySnapshot(st, JSON.parse(JSON.stringify(plain)));
 		expect(st.patterns.ambience.value).toEqual(noAmbience(6));
 		expect(st.ambience.level).toBe(AMBIENCE_LEVEL_DEFAULT);
+	});
+
+	it('starts at 30 % (item 85; half before): a song saved with a sound on keeps the Level it had', () => {
+		expect(AMBIENCE_LEVEL_DEFAULT).toBe(0.3);
+		// saved before, the Level never turned: with a sound on it was written down, so it stays at half
+		const st = fresh();
+		st.patterns.ambience.value = [['rain'], [], [], [], [], []];
+		st.ambience.level = 0.5;
+		const old = JSON.parse(JSON.stringify(buildSnapshot(st)));
+		expect(old.ambience).toEqual({ level: 0.5 });
+		const opened = fresh();
+		applySnapshot(opened, old);
+		expect(opened.ambience.level).toBe(0.5);
+		// with none on it said nothing of them: a sound switched on in it starts at the new default
+		const plain = JSON.parse(JSON.stringify(buildSnapshot(fresh())));
+		applySnapshot(opened, plain);
+		expect(opened.ambience.level).toBe(0.3);
 	});
 });
 
@@ -101,7 +118,7 @@ describe("Roll a song's ambient sounds", () => {
 	});
 
 	it("names flavours that exist and sounds the app has", () => {
-		const ids = STYLES.flatMap((s) => s.flavors.map((f) => f.id));
+		const ids = ALL_STYLES.flatMap(flavorsOf).map((f) => f.id);
 		for (const [id, rc] of Object.entries(AMBIENT)) {
 			expect(ids).toContain(id);
 			expect(flavorById(id)!.recipe.ambient).toBe(rc);

@@ -177,7 +177,7 @@ const clock = clockText;
     background: #0c1118;
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07), inset 0 2px 8px rgb(0 0 0 / .75);
     color: #cfe0ff;
-    font-family: Cousine, ui-monospace, monospace;
+    font-family: var(--pt-font);
 }
 
 .theme-analog .sd {
@@ -193,10 +193,10 @@ const clock = clockText;
 }
 
 .sd-k {
-    font-size: 9px;
+    font-size: 10px;
     letter-spacing: .1em;
     text-transform: uppercase;
-    opacity: .64;
+    opacity: .7;
 }
 
 .sd-v {
@@ -220,9 +220,9 @@ const clock = clockText;
 
 /* The song's bars and length (items 53 and 59): "of 44", "of 1:28" */
 .sd-sub {
-    font-size: 9px;
-    letter-spacing: .08em;
-    opacity: .6;
+    font-size: 10px;
+    letter-spacing: .04em;
+    opacity: .7;
 }
 
 /* They keep their line while Chain is off (item 59), so the display is one height */
@@ -278,7 +278,7 @@ const clock = clockText;
     border-radius: 1px;
     background: color-mix(in oklab, var(--slot), #0c1118 55%);
     color: #0c1118;
-    font: 700 10px/1 Cousine, ui-monospace, monospace;
+    font: 700 10px/1 var(--pt-font);
     cursor: pointer;
 }
 
@@ -326,7 +326,7 @@ const clock = clockText;
     border-radius: 4px;
     background: #e8f0ff;
     color: #0c1118;
-    font: 700 10px/1.3 Cousine, ui-monospace, monospace;
+    font: 700 10px/1.3 var(--pt-font);
     white-space: nowrap;
     pointer-events: none;
 }

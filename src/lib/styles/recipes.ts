@@ -7,7 +7,7 @@
 import type { BassRecipe, ChopRecipe, DriftRecipe, DrumSlotRecipe, DrumsRecipe, Groove, Range, StyleRecipe, SynthPatternRecipe, SynthRecipe } from './roll';
 import type { Wave } from '../../audio/waves';
 import type { KitId } from '../../audio/drums';
-import { styleById, STYLES, type StyleName } from './styles';
+import { ALL_STYLES, flavorsOf, styleById, type StyleName } from './styles';
 import type { AmbientRecipe } from '../patterns/songAmbience';
 
 export * from './roll';
@@ -912,25 +912,25 @@ const flavor = (f: StyleName): Flavor => ({ ...f, description: RECIPES[f.id]!.de
 const hasPart = (f: Flavor, part: StylePart) => (part === 'bass' ? !!f.recipe.bass : part === 'drums' ? !!f.recipe.drums : true);
 const pickOne = <T,>(list: readonly T[], r: () => number): T => list[Math.min(list.length - 1, Math.floor(r() * list.length))]!;
 
-/** A flavour by its id (the audition's scripts) */
+/** A flavour by its id, one that left the list too (the song's caption; the audition's scripts) */
 export function flavorById(id: string | null | undefined): Flavor | null {
-	const f = STYLES.flatMap((s) => s.flavors).find((x) => x.id === id);
+	const f = ALL_STYLES.flatMap(flavorsOf).find((x) => x.id === id);
 	return f ? flavor(f) : null;
 }
 
 /**
  * The flavour a machine's die rolls in: the one last rolled (Roll a song's, or the first die's),
- * so the song keeps its flavour, if it has the part; else one of the style's that has it, at
- * random. None for Any, or when no flavour of the style has the part: the die rolls as without
- * a style.
+ * so the song keeps its flavour (one that left the list since, too), if it has the part; else one
+ * of the style's that has it, at random. None for Any, or when no flavour of the style has the
+ * part: the die rolls as without a style.
  */
 export function flavorFor(styleId: string, flavorId: string, part: StylePart, r: () => number = Math.random): Flavor | null {
 	const style = styleById(styleId);
 	if (!style) return null;
-	const all = style.flavors.map(flavor);
-	const kept = all.find((f) => f.id === flavorId);
+	const last = flavorsOf(style).find((f) => f.id === flavorId);
+	const kept = last && flavor(last);
 	if (kept && hasPart(kept, part)) return kept;
-	const some = all.filter((f) => hasPart(f, part));
+	const some = style.flavors.map(flavor).filter((f) => hasPart(f, part));
 	return some.length ? pickOne(some, r) : null;
 }
 

@@ -11,8 +11,9 @@
      each row of pads too, the rows named over the first eight only (`unnamed` on the second). -->
 <template>
     <div class="rs" :class="{ compact, unnamed }">
-        <div v-for="row in shown" :key="row.id" class="rs-row" role="group" :aria-label="row.label">
-            <span v-if="!compact && !unnamed" class="rs-cap">{{ row.label }}<small v-if="row.hint"> {{ row.hint }}</small><em
+        <div v-for="row in shown" :key="row.id" class="rs-row" role="group" :aria-label="row.label"
+            :title="row.hint && !compact ? `${row.label}: ${row.hint}` : undefined">
+            <span v-if="!compact && !unnamed" class="rs-cap">{{ row.label }}<em
                     v-if="row.kind === 'noise' && !noiseOn" class="rs-off">· the Noise card is off: a click turns it on</em></span>
             <div class="rs-strip" :data-row="row.id" :style="{ '--cols': cols }"
                 @pointerdown="down($event, row)" @pointermove="move($event, row)" @pointerup="up" @pointercancel="up">
@@ -38,6 +39,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
+// hint: what the row does, its tip (beside its name until item 85)
 export type StripRow = { id: string; label: string; hint?: string; short?: string; kind: 'accent' | 'slide' | 'tie' | 'noise' };
 
 const props = defineProps<{
@@ -145,18 +147,10 @@ function up() { paint = null; }
 
 .rs-cap {
     padding-left: 4px;
-    font: 700 8.5px Cousine, ui-monospace, monospace;
+    font: 700 10px/10px var(--pt-font);
     letter-spacing: .08em;
     text-transform: uppercase;
     color: var(--pt-text-dim, #b9a8d8);
-}
-
-.rs-cap small {
-    font-weight: 400;
-    text-transform: none;
-    letter-spacing: 0;
-    opacity: .8;
-    margin-left: 4px;
 }
 
 .rs-off {

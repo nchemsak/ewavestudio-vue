@@ -477,7 +477,7 @@ function wavePath(w: Wave | string): string {
 
 .lfo-power.idle .lfo-status {
     color: #ffc107;
-    font-size: 9px;
+    font-size: 10px;
     letter-spacing: 0.04em;
 }
 
@@ -550,10 +550,10 @@ svg {
 }
 
 .lfo-switch-label {
-    font-size: 9px;
+    font-size: 10px;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
-    opacity: 0.7;
+    letter-spacing: 0.08em;
+    opacity: 0.75;
 }
 
 /* A switch: a row of caps, the chosen one down with its LED lit (_hardware.scss) */
@@ -729,7 +729,7 @@ svg {
 .lv-read {
     position: absolute;
     top: 4px;
-    font-size: 9px;
+    font-size: 10px;
     line-height: 1;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -883,11 +883,11 @@ svg {
 }
 
 .lv-lab {
-    font-size: 9px;
-    line-height: 1;
-    letter-spacing: 0.08em;
+    font-size: 10px;
+    line-height: 9px;
+    letter-spacing: 0;
     text-transform: uppercase;
-    opacity: 0.75;
+    opacity: 0.8;
     white-space: nowrap;
 }
 

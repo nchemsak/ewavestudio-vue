@@ -460,8 +460,8 @@ function onPress(e, isTouch = false) {
 	z-index: 3;
 	padding: 1px 4px;
 	border-radius: 6px;
-	font-size: 9px;
-	line-height: 1.2;
+	font-size: 10px;
+	line-height: 11px;
 	font-weight: 700;
 	white-space: nowrap;
 	color: #fff;

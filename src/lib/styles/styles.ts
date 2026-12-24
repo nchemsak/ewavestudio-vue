@@ -2,14 +2,19 @@
 // Styles (the plan's item 64; docs/patterns.md, "Styles"): eleven styles from the maintainer's
 // list, each with a few flavours, which the maintainer kept from the audition page
 // (scripts/audition-styles); item 76 merged five into two and added three
-// (scripts/audition-roll-song-3). A style steers every die that rolls a sound, a pattern or a song:
-// each machine's Sound and Pattern dice, the Song dice and Roll a song, which also sets the
-// tempo, the swing and the scale. This file is their names, the saved values' checks and the
-// loader of their recipes (recipes.ts, a chunk of its own, as the drum kit's data: loaded when a
-// style is first picked). Pure (no Vue).
+// (scripts/audition-roll-song-3); item 85 tidied the list: four new names, one style and six
+// flavours out of it. A style steers every die that rolls a sound, a pattern or a song: each
+// machine's Sound and Pattern dice, the Song dice and Roll a song, which also sets the tempo, the
+// swing and the scale. This file is their names, the saved values' checks and the loader of their
+// recipes (recipes.ts, a chunk of its own, as the drum kit's data: loaded when a style is first
+// picked). Pure (no Vue).
+// An id is saved in songs and share links: never rename one, nor take one away. What leaves the
+// list goes to `gone` (a flavour) or GONE_STYLES, and a song saved in it opens as it is.
 
 export type StyleName = { id: string; name: string };
-export type Style = { id: string; name: string; short: string; flavors: readonly StyleName[] }; // short: under Roll a song's words
+export type Style = { id: string; name: string; short: string; // short: under Roll a song's words
+	flavors: readonly StyleName[]; // what Roll a song picks from
+	gone?: readonly StyleName[] }; // out of the list: only a song saved in one still rolls in it
 
 export const STYLES: readonly Style[] = [
 	{ id: 'ambient', name: 'Ambient', short: 'Ambient', flavors: [
@@ -23,6 +28,7 @@ export const STYLES: readonly Style[] = [
 		{ id: 'synthwave-night', name: 'Night drive' },
 		{ id: 'synthwave-sunset', name: 'Sunset' },
 		{ id: 'pop-synthpop', name: 'Synth-pop' },
+		{ id: 'pop-hyperpop', name: 'Hyperpop' }, // from Glitch (item 85)
 	] },
 	// Club (item 76: House, Techno and Trance as one)
 	{ id: 'club', name: 'Club', short: 'Club', flavors: [
@@ -30,40 +36,35 @@ export const STYLES: readonly Style[] = [
 		{ id: 'house-acid', name: 'Acid' },
 		{ id: 'techno-driving', name: 'Driving' },
 		{ id: 'techno-hypnotic', name: 'Hypnotic' },
-		{ id: 'techno-industrial', name: 'Industrial' },
 		{ id: 'trance-uplifting', name: 'Uplifting' },
 		{ id: 'trance-progressive', name: 'Progressive' },
-	] },
+	], gone: [{ id: 'techno-industrial', name: 'Industrial' }] },
 	{ id: 'dnb', name: 'Drum and bass', short: 'Drum&bass', flavors: [
 		{ id: 'dnb-liquid', name: 'Liquid' },
-		{ id: 'dnb-neuro', name: 'Neuro' },
 		{ id: 'dnb-jungle', name: 'Jungle' },
-	] },
-	// Glitch (item 76: IDM, its saved id kept, with new flavours; Hyperpop joins it)
-	{ id: 'idm', name: 'Glitch', short: 'Glitch', flavors: [
-		{ id: 'idm-warm', name: 'Warm' },
+	], gone: [{ id: 'dnb-neuro', name: 'Neuro' }] },
+	// Experimental (IDM until item 76, Glitch until item 85; its saved id kept)
+	{ id: 'idm', name: 'Experimental', short: 'Experimental', flavors: [
 		{ id: 'idm-cutup', name: 'Cut-up' },
-		{ id: 'idm-wonky', name: 'Wonky' },
 		{ id: 'idm-clockwork', name: 'Clockwork' },
-		{ id: 'pop-hyperpop', name: 'Hyperpop' },
 	] },
 	{ id: 'trap', name: 'Trap & witch house', short: 'Trap', flavors: [
 		{ id: 'trap-trap', name: 'Trap' },
 		{ id: 'trap-witch', name: 'Witch house' },
-		{ id: 'trap-dark', name: 'Dark trap' },
-	] },
-	{ id: 'lofi', name: 'Lo-fi hip-hop & trip hop', short: 'Lo-fi', flavors: [
-		{ id: 'lofi-lofi', name: 'Lo-fi' },
+	], gone: [{ id: 'trap-dark', name: 'Dark trap' }] },
+	{ id: 'lofi', name: 'Lofi', short: 'Lofi', flavors: [
+		{ id: 'lofi-lofi', name: 'Lofi' },
 		{ id: 'lofi-triphop', name: 'Trip hop' },
-		{ id: 'lofi-chill', name: 'Chillhop' },
-	] },
-	{ id: 'horror', name: 'Horror', short: 'Horror', flavors: [
-		{ id: 'horror-haunted', name: 'Haunted' },
+		{ id: 'idm-wonky', name: 'Wonky' }, // from Glitch (item 85)
+	], gone: [{ id: 'lofi-chill', name: 'Chillhop' }] },
+	// Daydream and Nightmare (item 85): Horror in two, its saved id the Nightmare's; Daydream has
+	// Beach's place in the list
+	{ id: 'daydream', name: 'Daydream', short: 'Daydream', flavors: [
 		{ id: 'horror-dream', name: 'Dream' },
+		{ id: 'idm-warm', name: 'Warm' }, // from Glitch
 	] },
-	{ id: 'beach', name: 'Beach', short: 'Beach', flavors: [
-		{ id: 'beach-reggae', name: 'Reggae' },
-		{ id: 'beach-dub', name: 'Dub' },
+	{ id: 'horror', name: 'Nightmare', short: 'Nightmare', flavors: [
+		{ id: 'horror-haunted', name: 'Haunted' },
 	] },
 	// Boss battle (item 76: Video game renamed, its saved id kept)
 	{ id: 'game', name: 'Boss battle', short: 'Boss battle', flavors: [
@@ -77,22 +78,37 @@ export const STYLES: readonly Style[] = [
 	] },
 ];
 
+// Out of the list since item 85 (the maintainer's 4g after PR 206: "BEACH: Remove it"). A song
+// saved in one keeps it, its name under Roll a song and its dice, until another style is picked
+const GONE_STYLES: readonly Style[] = [
+	{ id: 'beach', name: 'Beach', short: 'Beach', flavors: [
+		{ id: 'beach-reggae', name: 'Reggae' },
+		{ id: 'beach-dub', name: 'Dub' },
+	] },
+];
+/** Every style a song can be saved in: the list's, then those that left it */
+export const ALL_STYLES: readonly Style[] = [...STYLES, ...GONE_STYLES];
+/** Every flavour a song in this style can be saved with */
+export const flavorsOf = (style: Style | null): readonly StyleName[] => (style ? [...style.flavors, ...(style.gone ?? [])] : []);
+
 /** No style: the dice roll as they did before styles (saved as 'any') */
 export const ANY_STYLE = 'any';
-export const styleById = (id: string | null | undefined): Style | null => STYLES.find((s) => s.id === id) ?? null;
+export const styleById = (id: string | null | undefined): Style | null => ALL_STYLES.find((s) => s.id === id) ?? null;
 // The styles item 76 merged (saved ids are never renamed: an old one leads to its new style): House,
-// Techno and Trance to Club; Synth-pop & hyperpop to Synthwave & synth-pop, its Hyperpop to Glitch
+// Techno and Trance to Club; Synth-pop & hyperpop to Synthwave & synth-pop
 const MERGED: Readonly<Record<string, string>> = { house: 'club', techno: 'club', trance: 'club', pop: 'synthwave' };
-/** A saved style: one of STYLES' ids (an old one's new style, by its flavour where it moved), else Any */
+// The flavours item 85 moved, with the style their songs were saved in
+const MOVED_FROM: Readonly<Record<string, string>> = { 'idm-warm': 'idm', 'idm-wonky': 'idm', 'pop-hyperpop': 'idm', 'horror-dream': 'horror' };
+/** A saved style: one of ALL_STYLES' ids (where its flavour is now, if that moved; an old one's new
+ * style), else Any */
 export const styleIdFrom = (v: unknown, flavor?: unknown): string => {
 	if (typeof v !== 'string') return ANY_STYLE;
-	if (styleById(v)) return v;
-	const moved = STYLES.find((st) => st.flavors.some((f) => f.id === flavor))?.id;
-	return MERGED[v] ? (v === 'pop' && moved ? moved : MERGED[v]) : ANY_STYLE;
+	if (typeof flavor === 'string' && MOVED_FROM[flavor] === v) return STYLES.find((st) => flavorsOf(st).some((f) => f.id === flavor))!.id;
+	return styleById(v) ? v : MERGED[v] ?? ANY_STYLE;
 };
 /** A saved flavour: one of the style's, else none ('') */
 export const flavorIdFrom = (v: unknown, styleId: string): string =>
-	(typeof v === 'string' && styleById(styleId)?.flavors.some((f) => f.id === v) ? v : '');
+	(typeof v === 'string' && flavorsOf(styleById(styleId)).some((f) => f.id === v) ? v : '');
 
 // The recipes, and what rolls in them (recipes.ts): fetched once, when a style is first picked
 // or a project in one opens; the dice wait for them only in the moment before they arrive

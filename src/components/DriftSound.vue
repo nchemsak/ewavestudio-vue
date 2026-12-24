@@ -77,9 +77,9 @@
                     <span>Particle</span>
                 </div>
             </div>
-            <!-- The grains, Fine or Drops; Drops' runs (item 39) only while Drops is picked, a line
-                 of help in their place otherwise, so the screen keeps its height. The grains under
-                 the knobs, right below Particle (item 59; at the row's start until then) -->
+            <!-- The grains, Fine or Drops; Drops' runs (item 39) only while Drops is picked, their
+                 place empty otherwise (a line of help until item 85: the grains' tips). The grains
+                 under the knobs, right below Particle (item 59; at the row's start until then) -->
             <div class="df-keyrow" :class="{ 'is-off': drift.particle <= 0 }">
                 <div v-if="drift.grain === 'drops'" class="df-drops" role="group" aria-label="Drift drops">
                     <div class="sp-keys df-dshape" role="radiogroup" aria-label="Drops shape">
@@ -94,11 +94,10 @@
                             @click="drift.spinLength = l">{{ l === 'chord' ? 'Chord' : l }}</button>
                     </div>
                 </div>
-                <span v-else class="df-cap df-hint">{{ drift.particle > 0 ? 'Fine: soft grains, many a second' : 'Turn Particle up to break the chord into grains' }}</span>
                 <div class="df-grains" role="group" aria-label="Drift wave or particle">
                     <div class="sp-keys" role="radiogroup" aria-label="Particle grains">
                         <button v-for="g in DRIFT_GRAINS" :key="g" type="button" class="sp-key" :class="{ on: drift.grain === g }" role="radio"
-                            :aria-checked="drift.grain === g" :title="GRAIN_TIPS[g]" @click="drift.grain = g">{{ GRAIN_NAMES[g] }}</button>
+                            :aria-checked="drift.grain === g" :title="drift.particle > 0 ? GRAIN_TIPS[g] : `${GRAIN_TIPS[g]}. Turn Particle up to hear it`" @click="drift.grain = g">{{ GRAIN_NAMES[g] }}</button>
                     </div>
                 </div>
             </div>
@@ -342,8 +341,8 @@ const pulseRead = computed(() => {
 
 .df-cap {
     flex: none;
-    font: 700 8px Cousine, ui-monospace, monospace;
-    letter-spacing: .08em;
+    font: 700 10px/10px var(--pt-font);
+    letter-spacing: .04em;
     text-transform: uppercase;
     color: var(--pt-text-dim, #b9a8d8);
 }
@@ -397,7 +396,7 @@ const pulseRead = computed(() => {
     display: flex;
     align-items: center;
     justify-content: center;
-    font: 700 11px Cousine, ui-monospace, monospace;
+    font: 700 11px var(--pt-font);
     color: var(--sp-ink);
     opacity: .6;
 }
@@ -418,13 +417,9 @@ const pulseRead = computed(() => {
     contain: inline-size;
 }
 
-.df-drops,
-.df-hint {
+.df-drops {
     grid-column: 1;
     grid-row: 1;
-}
-
-.df-drops {
     min-width: 0;
     display: flex;
     align-items: center;
@@ -448,18 +443,7 @@ const pulseRead = computed(() => {
 }
 
 .df-keyrow.is-off .sp-keys {
-    opacity: .5;
-}
-
-.df-hint {
-    flex: 1 1 auto;
-    min-width: 0;
-    text-transform: none;
-    letter-spacing: .02em;
-    opacity: .8;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    opacity: .75;
 }
 
 /* ── Chord: the keyboard, Octave and Voicing under it ── */
@@ -508,7 +492,7 @@ const pulseRead = computed(() => {
 
 .df-kname {
     position: absolute;
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px/10px var(--pt-font);
     white-space: nowrap;
     pointer-events: none;
 }
@@ -608,7 +592,7 @@ svg.df-kkeys {
 }
 
 .df-name {
-    font: 700 10px Cousine, ui-monospace, monospace;
+    font: 700 10px var(--pt-font);
     letter-spacing: .14em;
     text-transform: uppercase;
     color: var(--pt-text, #fff);
@@ -625,7 +609,7 @@ svg.df-kkeys {
 .df-dval {
     display: inline-block;
     width: calc(10 * (1ch + .08em));
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px/10px var(--pt-font);
     font-style: normal;
     letter-spacing: .04em;
     color: var(--pt-text-dim, #b9a8d8);
@@ -652,7 +636,7 @@ svg.df-kkeys {
 
 /* Depth 0 moves nothing */
 .df-motion.is-off .sp-keys {
-    opacity: .5;
+    opacity: .75;
 }
 
 /* Rate means nothing to Swell: the keys can't be pressed */

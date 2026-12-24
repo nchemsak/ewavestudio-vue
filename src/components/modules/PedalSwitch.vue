@@ -37,7 +37,7 @@ const emit = defineEmits<{ (e: 'update:modelValue', v: boolean): void }>();
     border: 0;
     background: none;
     cursor: pointer;
-    font-family: monospace;
+    font-family: var(--pt-font);
 }
 
 .ps-slot {
@@ -72,10 +72,10 @@ const emit = defineEmits<{ (e: 'update:modelValue', v: boolean): void }>();
 }
 
 .ps-label {
-    font-size: 0.48rem;
+    font-size: 10px;
     font-weight: bold;
-    line-height: 1;
-    min-height: 2em; /* two lines, so a one-word switch sits as high as PING PONG */
+    line-height: 8px;
+    min-height: 16px; /* two lines, so a one-word switch sits as high as PING PONG */
     color: var(--pedal-ink, black);
     text-align: center;
     display: flex;

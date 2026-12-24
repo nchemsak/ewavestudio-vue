@@ -10,10 +10,11 @@ import type { AmbientSound } from '../lib/machines/ambience';
 /** A sound comes in and goes out over this, seconds; Stop fades it faster */
 export const AMBIENCE_FADE_S = 0.6;
 export const AMBIENCE_STOP_S = 0.25;
-/** What Level at the top plays: its gain (halfway, the default, is 12 dB less). Each loop is −23
- * LUFS at gain 1 (thunder at its loudest). Six songs rolled in six styles come out at −19.5 to
+/** What Level at the top plays: its gain (halfway is 12 dB less; 30 %, the default, 21). Each loop is
+ * −23 LUFS at gain 1 (thunder at its loudest). Six songs rolled in six styles come out at −19.5 to
  * −21.9 LUFS, their intros at −23 to −33 (the app's own exports), so by default the sounds sit about
- * 16 dB under a song (in item 82's audition 10, "too loud"), and at the top 4 or 5 */
+ * 25 dB under a song (at half 16, the default until item 85: the crickets and the waves were louder
+ * than the music round their own pitch; in item 82's audition 10, "too loud"), at the top 4 or 5 */
 export const AMBIENCE_FULL = 1.2;
 export const ambienceGain = (level: number): number => Math.min(1, Math.max(0, level)) ** 2 * AMBIENCE_FULL;
 

@@ -395,7 +395,7 @@ const tag = computed(() => {
     background: linear-gradient(180deg, color-mix(in oklab, var(--pt-panel), white 4%), var(--pt-panel));
     box-shadow: 0 0 0 1px rgb(255 255 255 / .09), 0 0 0 2px rgb(0 0 0 / .5), 0 18px 40px rgb(0 0 0 / .55);
     color: var(--pt-text);
-    font-family: Cousine, ui-monospace, monospace;
+    font-family: var(--pt-font);
 }
 
 /* A window too short for it (a laptop's browser zoomed in): it scrolls, without its nub */
@@ -494,7 +494,7 @@ const tag = computed(() => {
 
 .pp-unit {
     margin-left: 3px;
-    font-size: .55rem;
+    font-size: 10px;
     font-weight: 400;
     letter-spacing: .08em;
     text-transform: uppercase;
@@ -541,7 +541,7 @@ const tag = computed(() => {
 .pp-cap {
     flex: none;
     width: 50px;
-    font-size: .62rem;
+    font-size: 10px;
     letter-spacing: .08em;
     text-transform: uppercase;
     color: var(--pt-muted);
@@ -593,8 +593,8 @@ const tag = computed(() => {
     position: absolute;
     right: 8px;
     top: 5px;
-    font-size: .56rem;
-    letter-spacing: .08em;
+    font-size: 10px;
+    letter-spacing: .04em;
     text-transform: uppercase;
     opacity: .7;
 }
@@ -679,8 +679,8 @@ const tag = computed(() => {
 }
 
 .pp-oct small {
-    font-size: .45rem;
-    letter-spacing: .06em;
+    font-size: 10px;
+    letter-spacing: 0;
     opacity: .75;
 }
 

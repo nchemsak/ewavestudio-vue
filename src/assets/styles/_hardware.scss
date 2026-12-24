@@ -60,9 +60,19 @@ $down: ".is-active", ".on", ".active", ".hw-down", "[aria-pressed='true']", "[ar
     }
 }
 
+/* A cap's own corner and edge, for a key that sets neither (item 85): until then those had the
+   browser's, square and 2 px, 34 keys of the Full view among rounded ones. `:where` weighs nothing,
+   so any corner a component sets wins; the edge is the browser's 2 px, so no key changes size */
+button:where(.hw-cap) {
+    border: 2px solid transparent;
+    border-radius: 6px;
+}
+
 .hw-cap,
 .pt-btn,
 .pt-seg-btn {
+    background-origin: border-box; /* the face runs under the edge, not repeated there */
+
     /* How far it sinks, which is also how much edge shows under it */
     --cap-travel: 2px;
     border-color: transparent;

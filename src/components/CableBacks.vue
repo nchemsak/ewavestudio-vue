@@ -346,7 +346,7 @@ onBeforeUnmount(() => { ro?.disconnect(); removeEventListener('resize', onSize);
 }
 
 .cb-name {
-    font: 700 14px/1 Cousine, ui-monospace, monospace;
+    font: 700 14px/1 var(--pt-font);
     letter-spacing: .2em;
     text-transform: uppercase;
     color: rgb(255 255 255 / .68);
@@ -370,7 +370,7 @@ onBeforeUnmount(() => { ro?.disconnect(); removeEventListener('resize', onSize);
     border-radius: 2px;
     background: linear-gradient(#1d1f29, #111218);
     box-shadow: 0 1px 2px rgb(0 0 0 / .6), inset 0 1px 0 rgb(255 255 255 / .1);
-    font: 700 11px/1 Cousine, ui-monospace, monospace;
+    font: 700 11px/1 var(--pt-font);
     letter-spacing: .04em;
     white-space: nowrap;
     color: #f1efe6;
@@ -446,7 +446,7 @@ onBeforeUnmount(() => { ro?.disconnect(); removeEventListener('resize', onSize);
     left: 11px;
     right: 4px;
     overflow: hidden;
-    font: 700 10.5px/1 Cousine, ui-monospace, monospace;
+    font: 700 10.5px/1 var(--pt-font);
     letter-spacing: .06em;
     text-transform: uppercase;
     white-space: nowrap;
@@ -489,7 +489,7 @@ onBeforeUnmount(() => { ro?.disconnect(); removeEventListener('resize', onSize);
     border-radius: 9px;
     background: none;
     color: rgb(255 255 255 / .74);
-    font: 700 10.5px/1 Cousine, ui-monospace, monospace;
+    font: 700 10.5px/1 var(--pt-font);
     letter-spacing: .02em;
     white-space: nowrap;
 }
@@ -662,7 +662,7 @@ button.cb-jack.on i { cursor: grab; }
     border-radius: 6px;
     background: #b9bcc6;
     box-shadow: 0 1px 2px rgb(0 0 0 / .6);
-    font: 700 10px/1.2 Cousine, ui-monospace, monospace;
+    font: 700 10px/1.2 var(--pt-font);
     letter-spacing: .04em;
     color: #23252d;
 }

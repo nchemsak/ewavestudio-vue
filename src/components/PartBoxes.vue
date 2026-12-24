@@ -259,7 +259,7 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
 }
 
 .parts-words b {
-    font: 700 17px/1 Cousine, ui-monospace, monospace;
+    font: 700 17px/1 var(--pt-font);
     letter-spacing: .1em;
     text-transform: uppercase;
 }
@@ -269,7 +269,7 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    font: 700 11px/1.25 Cousine, ui-monospace, monospace;
+    font: 700 11px/1.25 var(--pt-font);
     opacity: .72;
 }
 
@@ -295,7 +295,7 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
     height: 25px;
     padding: 0 10px 0 8px;
     border-radius: 7px;
-    font: 700 11.5px/1 Cousine, ui-monospace, monospace;
+    font: 700 11.5px/1 var(--pt-font);
     white-space: nowrap;
     z-index: 4;
 }
@@ -323,7 +323,7 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
     height: 36px;
     padding: 0 16px 0 15px;
     border-radius: 9px;
-    font: 700 13px Cousine, ui-monospace, monospace;
+    font: 700 13px var(--pt-font);
     z-index: 4;
 }
 
@@ -424,7 +424,7 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
     display: grid;
     place-items: center;
     border-radius: 2.5px;
-    font: 700 9px/1 Cousine, ui-monospace, monospace;
+    font: 700 10px/1 var(--pt-font);
     color: rgb(0 0 0 / .8);
     background: color-mix(in oklab, var(--slot, #555), #0f141b 22%);
 }

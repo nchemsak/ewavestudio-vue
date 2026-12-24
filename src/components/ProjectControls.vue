@@ -1068,7 +1068,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     flex-direction: column;
     gap: 8px;
     color: var(--pt-text);
-    font-family: monospace;
+    font-family: var(--pt-font);
 }
 
 .pc-pm-head {

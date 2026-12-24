@@ -72,7 +72,7 @@ const dots = computed(() => everyBars(props.every));
     border-radius: 3px;
     background: rgba(10, 8, 16, .72);
     color: #fff;
-    font: 700 8.5px/13px Cousine, ui-monospace, monospace;
+    font: 700 10px/13px var(--pt-font);
     pointer-events: none;
 }
 

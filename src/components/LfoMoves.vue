@@ -75,7 +75,7 @@ function arc(a: number, b: number) {
     color: var(--c-text, var(--pt-text));
     background: color-mix(in oklch, var(--amb) 12%, var(--c-key, #fff));
     box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--amb) 55%, transparent);
-    font-family: Cousine, ui-monospace, monospace;
+    font-family: var(--pt-font);
 }
 .lm-cap { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--c-muted, var(--pt-muted)); }
 .lm-name { font-size: 20px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--amb); }

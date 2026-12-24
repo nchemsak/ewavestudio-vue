@@ -313,8 +313,8 @@ function slotTitle(i: number) {
 }
 
 // Drift's bars (item 37): their chord names while every one fits its cell, else each bar's
-// plates as dashes. The cells' width is watched; a name is measured in the cells' own font (no
-// web font is loaded, so it's the system's monospace)
+// plates as dashes. The cells' width is watched; a name is measured in the cells' own font, and
+// again once the app's typeface is in (_type.scss: until then the browser draws another)
 const barCellsEl = ref<HTMLElement | null>(null);
 const barCellsW = ref(0);
 const barObserver = typeof ResizeObserver !== 'undefined'
@@ -327,7 +327,13 @@ function setBarCells(el: unknown) {
     barCellsEl.value = next;
     if (next) barObserver?.observe(next);
 }
-onBeforeUnmount(() => barObserver?.disconnect());
+const fontsIn = ref(0);
+const onFonts = () => { fontsIn.value++; };
+onMounted(() => document.fonts?.addEventListener?.('loadingdone', onFonts));
+onBeforeUnmount(() => {
+    barObserver?.disconnect();
+    document.fonts?.removeEventListener?.('loadingdone', onFonts);
+});
 let measureCtx: CanvasRenderingContext2D | null = null;
 function nameWidth(text: string): number {
     const cell = barCellsEl.value?.querySelector('.mr-bar');
@@ -339,6 +345,7 @@ function nameWidth(text: string): number {
     return measureCtx.measureText(text).width;
 }
 const barNamesFit = computed(() => {
+    void fontsIn.value;
     const bars = props.machines.find((m) => m.bars)?.bars;
     return bars ? railNamesFit(bars, barCellsW.value, nameWidth) : true;
 });
@@ -498,7 +505,7 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     position: absolute;
     top: 4px;
     left: 7px;
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px/10px var(--pt-font);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--mr-ink);
@@ -560,8 +567,8 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 /* Captions over the knobs and the steps (PR 116) */
 .mr-heads {
     padding: 0 8px;
-    font: 700 8px Cousine, ui-monospace, monospace;
-    letter-spacing: 0.06em;
+    font: 700 10px/9px var(--pt-font);
+    letter-spacing: 0;
     text-transform: uppercase;
     color: var(--pt-text-dim, #b9a8d8);
     text-align: center;
@@ -576,7 +583,14 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 .mr-solo {
     height: 18px;
     padding: 0;
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px var(--pt-font);
+}
+
+/* Its light clear of its letters */
+.mr-fx {
+    padding-top: 4px;
+    border: 0;
+    line-height: 14px;
 }
 
 /* A soloed machine's S in amber, the solo colour (the rail's LEDs are mint) */
@@ -643,7 +657,7 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     background: none;
     text-align: left;
     cursor: pointer;
-    font: 700 12px Cousine, ui-monospace, monospace;
+    font: 700 12px var(--pt-font);
     letter-spacing: 0.04em;
     color: var(--pt-text, #e8e2ff);
     opacity: 0.7;
@@ -730,7 +744,7 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     display: flex;
     align-items: center;
     justify-content: center;
-    font: 700 8px/1 Cousine, ui-monospace, monospace;
+    font: 700 10px/1 var(--pt-font);
     font-style: normal;
     color: var(--pt-text-dim, #b9a8d8);
     background: rgba(255, 255, 255, .06);
@@ -798,7 +812,7 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 .mr-cap {
     min-width: 0;
     flex: 1 1 auto;
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px/10px var(--pt-font);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--pt-text, #e8e2ff);
@@ -813,7 +827,7 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     min-width: 30px;
     height: 24px;
     padding: 0;
-    font: 700 11px Cousine, ui-monospace, monospace;
+    font: 700 11px var(--pt-font);
 }
 
 .mr-copy {
@@ -821,7 +835,7 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     min-width: 60px; /* as wide as Evolve (item 63): pressed again, the row doesn't move */
     padding: 0 8px;
     margin-left: 4px;
-    font: 700 10px Cousine, ui-monospace, monospace;
+    font: 700 10px var(--pt-font);
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
@@ -1023,14 +1037,14 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     gap: 3px;
     padding: 0 8px;
     margin-right: 4px;
-    font: 700 10px Cousine, ui-monospace, monospace;
+    font: 700 10px var(--pt-font);
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
 
 .mr-chain-on small {
-    font: 700 8px Cousine, ui-monospace, monospace;
-    letter-spacing: 0.04em;
+    font: 700 10px/10px var(--pt-font);
+    letter-spacing: 0;
     text-transform: none;
     opacity: 0.7;
 }
@@ -1094,7 +1108,7 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 
 .mr-link-slot {
     height: 16px;
-    font: 700 11px Cousine, ui-monospace, monospace;
+    font: 700 11px var(--pt-font);
 }
 
 .mr-link.now button {
@@ -1108,7 +1122,7 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 /* Its ×N: dim at ×1, lit above (11 px since item 75, 13 before) */
 .mr-link-rep {
     height: 11px;
-    font: 700 8px Cousine, ui-monospace, monospace;
+    font: 700 10px/10px var(--pt-font);
     border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
     opacity: 0.45;
 }
@@ -1175,6 +1189,26 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     visibility: hidden;
 }
 
+/* Both show only where they're on (item 85): the others wait for the mouse over their cell, or the
+   keyboard, faint on a touch screen. Until then a faint saw-tooth and hat on every cell */
+.mr-link-chop:not(.on),
+.mr-link-crash:not(.on) {
+    opacity: 0;
+    transition: opacity 0.12s;
+}
+
+.mr-link:hover .mr-link-chop:not(.on),
+.mr-link:hover .mr-link-crash:not(.on),
+.mr-link-chop:not(.on):focus-visible,
+.mr-link-crash:not(.on):focus-visible {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .mr-link-chop:not(.on),
+    .mr-link-crash:not(.on) { opacity: 0.4; }
+}
+
 /* A narrow rail: Chain's cap narrower */
 @container mr-patterns (max-width: 300px) {
     .mr-chain-on {
@@ -1204,8 +1238,8 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     right: 4px;
     padding: 0 6px;
     border-radius: 4px;
-    font-size: 0.6rem;
-    letter-spacing: 0.06em;
+    font-size: 10px;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #14101c;
     background: var(--slot);

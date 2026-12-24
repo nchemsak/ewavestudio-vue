@@ -25,7 +25,7 @@
                 <!-- Color morph -->
                 <div class="control-block color-block knob-wrap">
                     <div class="swatch-wrap" :aria-label="`Noise color swatch: ${colorLabel}`" :title="colorLabel">
-                        <div class="swatch" :style="{ backgroundColor: swatchHex }">
+                        <div class="swatch" :style="{ '--swatch': swatchHex }">
                             Color
                         </div>
                     </div>
@@ -317,20 +317,24 @@ function maskAccents(): void {
     text-align: center;
 }
 
+/* Color's caption is its own, not its knob's: as close to the knob as theirs */
+.color-block {
+    gap: 0;
+}
+
 .swatch-wrap {
     width: 100%;
 }
 
+/* "Color": a caption like Burst's and Amount's, underlined in the noise's colour (item 85; black on a
+   block of it until then, which read as selected text) */
 .swatch {
-    height: 9px;
-    border-radius: 1px;
-    border: none;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
-    transition: background-color 120ms linear;
     font-size: 10px;
-    color: black;
-    line-height: 9px;
+    line-height: 13.2px;
+    color: var(--pt-text);
     text-align: center;
+    text-decoration: underline 2px var(--swatch);
+    text-underline-offset: 3px;
 }
 
 .custom-tooltip {
@@ -392,8 +396,8 @@ function maskAccents(): void {
 .pt-btn {
     min-width: 0;
     min-height: auto;
-    line-height: 1;
-    font-size: 0.6rem;
+    line-height: 9.6px;
+    font-size: 10.5px;
     width: 100%;
     padding: 4px 2px;
     white-space: nowrap;

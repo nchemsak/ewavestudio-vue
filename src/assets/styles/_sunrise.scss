@@ -1,10 +1,8 @@
 /* _sunrise.scss: Sunrise, the light theme (item 55, PR 174; mockups C "Blocks" with C1
    "Paper" screens, the maintainer's pick). Its colour tokens are in _themes.scss and its caps in
    _hardware.scss, as every theme's are; here is what only it changes:
-   - the type: Recursive, a variable font (SIL Open Font Licence, public/fonts/Recursive-OFL.txt),
-     cut to its Casual axis at full (rounded letters) and Mono on, so the labels stay monospace;
-     the titles in its sans, at weight 800. Nothing in the Full view under 10 px where there's
-     room;
+   - the type: Recursive's rounded cut (_type.scss), Mono on, so the labels stay monospace; the
+     titles in its sans, at weight 800;
    - rounder corners on the cards, caps, pads and keys;
    - each machine in its colour: Synth sky, Bass sun, Drums coral, Drift mint (the rail's rows,
      the Play view's cards, the Step Sequencer card), from data-machine;
@@ -15,30 +13,13 @@
    - the Drums pads and Drift's plates light, lit in their own colours.
    A card keeps its size in every theme: the larger type fits the space the others leave. */
 
-@font-face {
-    font-family: "Recursive Casual";
-    src: url("../fonts/recursive-casual.woff2") format("woff2-variations"),
-        url("../fonts/recursive-casual.woff2") format("woff2");
-    font-weight: 400 800;
-    font-style: normal;
-    font-display: swap;
-    /* A line as tall as the dark themes' monospace makes it (Liberation Mono's and Cousine's
-       0.833 + 0.300 of the size; Recursive's own is 0.95 + 0.25, a 10 px label 13 px tall
-       instead of 11), so a card's text takes no more room than theirs */
-    ascent-override: 83.25%;
-    descent-override: 30.03%;
-    line-gap-override: 0%;
-}
-
 /* The four machines' colours (--mc, per [data-machine]) are in _themes.scss: every theme uses them
    since item 71 */
 
 /* ══ The type and the corners ══ */
 html.theme-sunrise {
-    --sun-font: "Recursive Casual", ui-monospace, monospace;
     --pt-radius: 18px;
     --pt-radius-sm: 12px;
-    font-variation-settings: "CASL" 1, "MONO" 1, "CRSV" 0.5;
     /* Drift's X/Y pad's caption and the LFO's marks: amber deep enough for a white screen */
     --lfo-mod: #e08e00;
     /* The views read these on a theme change (cardViews.ts, monitorViews.ts): the spectrum
@@ -62,11 +43,6 @@ html.theme-sunrise {
     --pad-lip: #cbc1d9;
 }
 
-html.theme-sunrise body,
-html.theme-sunrise body *:not(svg):not(svg *) {
-    font-family: var(--sun-font) !important;
-}
-
 html.theme-sunrise {
     .pt-title,
     .group-title,
@@ -75,7 +51,7 @@ html.theme-sunrise {
     .ds-section-title,
     .ab-title,
     .ab-lede {
-        font-variation-settings: "CASL" 1, "MONO" 0, "CRSV" 1;
+        font-variation-settings: "MONO" 0;
         font-weight: 800;
     }
 
@@ -393,8 +369,6 @@ html.theme-sunrise {
             linear-gradient(to top, rgb(6 106 67 / 0.22) 1px, transparent 1px);
     }
     .df-xy-cross { background: rgb(6 106 67 / 0.6); }
-    /* An off card's keys (FM's, Unison's) less faded: at half they melted into the paper */
-    .is-off .sp-key { opacity: 0.8; }
 
     .sp-line { stroke-width: 2; }
     .sp-line.sp-fill { fill: color-mix(in oklab, var(--mc) 50%, transparent); }

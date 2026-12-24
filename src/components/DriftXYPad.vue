@@ -155,8 +155,8 @@ function xyUp() {
 
 .df-xy-lab {
     position: absolute;
-    font: 700 8px Cousine, ui-monospace, monospace;
-    letter-spacing: .06em;
+    font: 700 10px/10px var(--pt-font);
+    letter-spacing: .02em;
     color: var(--sp-ink);
     opacity: .85;
     white-space: nowrap;

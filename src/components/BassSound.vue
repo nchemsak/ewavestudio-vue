@@ -179,7 +179,7 @@ const paths = computed(() => {
 }
 
 .bs-tile span {
-    font: 700 11px Cousine, ui-monospace, monospace;
+    font: 700 11px var(--pt-font);
     display: flex;
     align-items: center;
     gap: 6px;
@@ -282,8 +282,8 @@ const paths = computed(() => {
     position: absolute;
     top: 5px;
     left: 8px;
-    font: 700 9px Cousine, ui-monospace, monospace;
-    letter-spacing: .06em;
+    font: 700 10px/10px var(--pt-font);
+    letter-spacing: .02em;
     color: var(--sp-ink);
     white-space: nowrap;
 }
@@ -315,7 +315,7 @@ const paths = computed(() => {
 }
 
 .bs-kcap {
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px/10px var(--pt-font);
     letter-spacing: .1em;
     text-transform: uppercase;
     color: var(--pt-text-dim, #b9a8d8);
@@ -335,7 +335,7 @@ const paths = computed(() => {
 }
 
 .bs-kval {
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px/10px var(--pt-font);
     color: var(--pt-text, #fff);
     opacity: .8;
     margin-top: 2px;

@@ -214,7 +214,7 @@ function keyClick(e: MouseEvent, b: number) {
 
 .pdr-deg {
     position: relative;
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 9px var(--pt-font);
     letter-spacing: .08em;
     color: rgba(223, 228, 242, .65);
 }
@@ -223,7 +223,7 @@ function keyClick(e: MouseEvent, b: number) {
     position: relative;
     display: flex;
     flex-direction: column;
-    font: 700 24px Cousine, ui-monospace, monospace;
+    font: 700 24px var(--pt-font);
     line-height: 1;
 }
 
@@ -281,7 +281,7 @@ function keyClick(e: MouseEvent, b: number) {
     padding: 0 4px;
     background: rgba(255, 255, 255, .05);
     color: var(--pt-text-dim, #cbbde6);
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 9px var(--pt-font);
 }
 
 .pdr-half.on {
@@ -347,13 +347,13 @@ function keyClick(e: MouseEvent, b: number) {
 }
 
 .pdr-bn {
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 9px var(--pt-font);
     color: var(--pt-muted, #b9a8d8);
 }
 
 .pdr-chord {
     flex: 1;
-    font: 700 12px Cousine, ui-monospace, monospace;
+    font: 700 12px var(--pt-font);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -426,7 +426,7 @@ function keyClick(e: MouseEvent, b: number) {
     border-radius: 6px;
     background: rgba(255, 255, 255, .05);
     color: var(--pt-text-dim, #cbbde6);
-    font: 700 8px Cousine, ui-monospace, monospace;
+    font: 700 8px var(--pt-font);
     letter-spacing: .06em;
     white-space: nowrap;
     touch-action: manipulation;
@@ -474,7 +474,7 @@ function keyClick(e: MouseEvent, b: number) {
     border-radius: 5px;
     background: transparent;
     color: rgba(255, 255, 255, .22);
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 9px var(--pt-font);
 }
 
 .pdr-key.lift {
@@ -542,7 +542,7 @@ function keyClick(e: MouseEvent, b: number) {
     z-index: 1;
     padding: 1px 3px;
     border-radius: 3px;
-    font: 700 7px Cousine, ui-monospace, monospace;
+    font: 700 7px var(--pt-font);
     white-space: nowrap;
     color: #0b0a12;
     background: var(--hw-led, #5dffb0);

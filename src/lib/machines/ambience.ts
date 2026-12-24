@@ -16,8 +16,10 @@ export type SlotAmbience = AmbientSound[][];
 
 export const AMBIENT_NAMES: Record<AmbientSound, string> = { rain: 'Rain', waves: 'Waves', crickets: 'Crickets', wind: 'Wind', thunder: 'Thunder' };
 
-/** Halfway: well under the instruments (AMBIENCE_FULL in src/audio/ambience.ts), with room to turn it up */
-export const AMBIENCE_LEVEL_DEFAULT = 0.5;
+/** Under the instruments (AMBIENCE_FULL in src/audio/ambience.ts), with room to turn it up: three of the
+ * Simple view's ten bars. Half until item 85 (the maintainer: "At 50% most of them are too loud"); a
+ * song saved with a sound on has its Level written down, so it keeps the one it had */
+export const AMBIENCE_LEVEL_DEFAULT = 0.3;
 
 /** A list's sounds, known ones, each once, in AMBIENT_SOUNDS' order */
 export const ambientList = (list: unknown): AmbientSound[] => (Array.isArray(list) ? AMBIENT_SOUNDS.filter((s) => list.includes(s)) : []);

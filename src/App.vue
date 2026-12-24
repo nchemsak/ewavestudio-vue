@@ -89,7 +89,7 @@ html.phone-back-on .container.app-frame {
 	border: 2px solid rgba(255, 255, 255, .85);
 	border-radius: 999px;
 	color: #fff;
-	font: 700 14px/1 monospace;
+	font: 700 14px/1 var(--pt-font);
 	letter-spacing: .04em;
 	background: linear-gradient(135deg, hsl(var(--pt-accent) 78% 56%), hsl(var(--pt-accent-2) 82% 44%));
 	box-shadow: 0 8px 22px rgba(0, 0, 0, .55), 0 0 18px hsl(var(--pt-accent) 90% 60% / .55);

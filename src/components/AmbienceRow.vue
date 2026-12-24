@@ -65,7 +65,7 @@ const ICONS: Record<AmbientSound, { line: string; solid?: string }> = {
     padding: 4px 8px;
     border-radius: 6px;
     background: var(--pt-inset, rgba(0, 0, 0, 0.3));
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px var(--pt-font);
     color: var(--pt-text, #e8e2ff);
 }
 
@@ -73,14 +73,14 @@ const ICONS: Record<AmbientSound, { line: string; solid?: string }> = {
     flex: none;
     width: 80px;
     white-space: nowrap;
-    font: 700 9px/12px Cousine, ui-monospace, monospace;
+    font: 700 10px/12px var(--pt-font);
     letter-spacing: 0.08em;
     text-transform: uppercase;
 }
 
 .amb-cap small {
     display: block;
-    font: 400 9px/11px Cousine, ui-monospace, monospace;
+    font: 400 10px/11px var(--pt-font);
     letter-spacing: 0.02em;
     text-transform: none;
     color: var(--pt-text-dim, #b9a8d8);
@@ -126,8 +126,8 @@ const ICONS: Record<AmbientSound, { line: string; solid?: string }> = {
 .amb-level :deep(.knob) { margin: 0; }
 
 .amb-word {
-    font: 700 7px/8px Cousine, ui-monospace, monospace;
-    letter-spacing: 0.08em;
+    font: 700 10px/10px var(--pt-font);
+    letter-spacing: 0;
     text-transform: uppercase;
     color: var(--pt-text-dim, #b9a8d8);
 }

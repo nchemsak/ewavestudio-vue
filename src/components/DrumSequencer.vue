@@ -1013,7 +1013,7 @@ import { padHue, spectrumColour, spectrumHue } from '../lib/padColour';
 import { randomPattern } from '../lib/patterns/random';
 import { drumKind, drumRoles, evolveKey, INTRO_SLOT, INTRO_SLOT_2, introPart, keepsChanging, makeSong, partPlates, placeName, placeSong, remadeMain, remakePart, rollSong, slotParts, songDriftFollow, songNames, songSlot, SONG_SLOTS, type SlotPart, type SongContext, type SongHas } from '../lib/patterns/song';
 import { withoutChanges } from '../lib/patterns/changes';
-import { ANY_STYLE, loadedRecipes, loadRecipes, styleById } from '../lib/styles/styles';
+import { ANY_STYLE, flavorIdFrom, loadedRecipes, loadRecipes, styleById } from '../lib/styles/styles';
 import type { StylePart, StyleRecipe } from '../lib/styles/recipes';
 import { evolveSlot } from '../lib/patterns/parts';
 import {
@@ -4249,7 +4249,7 @@ function inStyle(roll: () => void) {
 function styleRecipe(part: StylePart): StyleRecipe | null {
 	const f = loadedRecipes()?.flavorFor(songStyle.value, styleFlavor.value, part);
 	if (!f) return null;
-	if (!styleById(songStyle.value)?.flavors.some((x) => x.id === styleFlavor.value)) styleFlavor.value = f.id;
+	if (!flavorIdFrom(styleFlavor.value, songStyle.value)) styleFlavor.value = f.id;
 	return f.recipe;
 }
 // A die in a style always changes something: a flavour has a few rhythms and grooves, so it
@@ -5345,12 +5345,9 @@ useAudioRest(audioCtx, {
 
 	.ds-grid .wave-row :deep(.wave-label) {
 		gap: 3px;
-		font-size: 9px;
+		font-size: 10px;
+		line-height: 13.5px;
 		letter-spacing: .04em;
-	}
-
-	.ds-grid .sound-row-1 :deep(.sp-key) {
-		letter-spacing: .02em;
 	}
 
 	/* Pedals: larger, in one row with the lo-fi deck */
@@ -5373,6 +5370,12 @@ useAudioRest(audioCtx, {
 		align-items: center;
 		column-gap: 18px;
 	}
+
+	/* ...their words with them, so these are the smaller sizes: 10 px or more once enlarged */
+	.module.fx .fx-pair :deep(.ps-label) { font-size: 7.68px; line-height: 7.68px; min-height: 15.36px; }
+	.module.fx .fx-pair :deep(.ms-word) { font-size: 8px; }
+	.module.fx .fx-pair :deep(.knob-small .knob-label) { font-size: 8.8px; }
+	.module.fx .fx-pair.pedalboard :deep(.footswitch::after) { font-size: 7.6px; }
 
 }
 
@@ -5398,14 +5401,6 @@ useAudioRest(audioCtx, {
 		letter-spacing: 0;
 	}
 
-	.ds-grid .sound-row-1 :deep(.sp-key) {
-		font-size: 8px;
-		letter-spacing: 0;
-	}
-
-	.ds-grid .module.mod :deep(.lv-lab) {
-		letter-spacing: .03em;
-	}
 }
 
 /* THE TURN START: the open part's front turns away as its back comes round, or all four's
@@ -5828,7 +5823,7 @@ useAudioRest(audioCtx, {
 }
 .keep-drum__cap {
 	white-space: nowrap;
-	font: 700 9px Cousine, ui-monospace, monospace;
+	font: 700 10px/10px var(--pt-font);
 	letter-spacing: .08em;
 	text-transform: uppercase;
 	color: var(--pt-text-dim, #b9a8d8);
@@ -5838,7 +5833,7 @@ useAudioRest(audioCtx, {
 	width: 22px;
 	height: 18px;
 	padding: 0;
-	font: 700 10px Cousine, ui-monospace, monospace;
+	font: 700 10px var(--pt-font);
 	border-bottom: 2px solid hsl(var(--h) 80% 60%);
 }
 .keep-drum__slot.busy {
@@ -5869,7 +5864,7 @@ useAudioRest(audioCtx, {
 	vector-effect: non-scaling-stroke;
 }
 .keep-hit:hover path { fill: hsl(var(--h) 85% 66% / .75); }
-.keep-hit__arrow { font: 700 11px Cousine, ui-monospace, monospace; color: var(--pt-text-dim, #b9a8d8); margin: 0 2px; }
+.keep-hit__arrow { font: 700 11px var(--pt-font); color: var(--pt-text-dim, #b9a8d8); margin: 0 2px; }
 @media (prefers-reduced-motion: reduce) { .keep-drum__slot.busy { animation: none; opacity: .6; } }
 
 
@@ -5890,7 +5885,7 @@ useAudioRest(audioCtx, {
 	border-radius: 8px;
 	background: var(--pt-inset, #1a1030);
 	box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 6px 18px rgba(0, 0, 0, .45);
-	font: 700 11px Cousine, ui-monospace, monospace;
+	font: 700 11px var(--pt-font);
 	text-align: center;
 	color: var(--pt-text, #fff);
 }
@@ -5925,7 +5920,7 @@ useAudioRest(audioCtx, {
 }
 .pl-bass-sound .pl-mix-knobs { display: flex; justify-content: space-evenly; }
 .pl-bass-sound .pl-mix { display: flex; flex-direction: column; gap: 2px; }
-.pl-bass-sound .pl-mix .bs-kcap { display: flex; align-items: center; gap: 6px; font: 700 9px Cousine, ui-monospace, monospace;
+.pl-bass-sound .pl-mix .bs-kcap { display: flex; align-items: center; gap: 6px; font: 700 9px var(--pt-font);
 	letter-spacing: .1em; text-transform: uppercase; color: var(--pt-text-dim, #b9a8d8); }
 /* The Synth's Sound page (item 25, option A): the screens over the waves and FM | Unison,
    filling the page (nothing scrolls at 568 × 320) */
@@ -5942,10 +5937,10 @@ useAudioRest(audioCtx, {
 .pl-drift-sound { height: 100%; min-height: 0; }
 .pl-dfmix { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .pl-dfmix .pl-mix-knobs { display: flex; gap: 6px; }
-.pl-dfmix .df-kcap { font: 700 9px Cousine, ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase;
+.pl-dfmix .df-kcap { font: 700 9px var(--pt-font); letter-spacing: .1em; text-transform: uppercase;
 	color: var(--pt-text-dim, #b9a8d8); align-self: flex-start; }
 .pl-dmix { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.pl-dmix .bs-kcap { font: 700 9px Cousine, ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase;
+.pl-dmix .bs-kcap { font: 700 9px var(--pt-font); letter-spacing: .1em; text-transform: uppercase;
 	color: var(--pt-text-dim, #b9a8d8); }
 
 .pl-sound-row {
@@ -6346,7 +6341,6 @@ useAudioRest(audioCtx, {
 }
 
 .noise-ribbon {
-	--noise-ribbon-accent: var(--pt-noise-on, #9C27B0);
 	position: absolute;
 	top: 0;
 	bottom: 0;
@@ -6366,10 +6360,10 @@ useAudioRest(audioCtx, {
 	transition: background-color 140ms ease, box-shadow 140ms ease, color 140ms ease, filter 120ms ease;
 }
 
+/* On: only its LED lights, as FM's and Unison's (item 85; filled with a purple of its own until
+   then, the loudest thing in the part that's open first) */
 .noise-ribbon.is-on {
-	background: linear-gradient(180deg, color-mix(in oklab, var(--noise-ribbon-accent), black 6%), color-mix(in oklab, var(--noise-ribbon-accent), black 20%));
-	color: #fff;
-	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.85), 0 0 16px var(--pt-btn-glow, rgba(156, 39, 176, 0.65));
+	color: var(--pt-text);
 }
 
 .noise-ribbon:hover {
@@ -6492,6 +6486,20 @@ useAudioRest(audioCtx, {
 	transform: translateY(2px);
 }
 
+/* ...and shows only while its tile is chosen, under the mouse or focused (item 85): eight tiles, one
+   of them with a knob in its corner, asked for a look they didn't need. Always on a touch screen, and
+   while MIDI learn waits for a knob */
+@media (hover: hover) {
+	.wave-cell:not(:hover, :focus-within):not(:has(.wave-btn.is-active, .midi-learnable)) .pulse-width-knob {
+		opacity: 0;
+	}
+}
+
+/* Over Random, which waves it may pick: every tick (WaveButton.vue hides them until then) */
+.generators:has(.rw-tile:hover, .rw-tile:focus-visible) :deep(.mix-tick.on) {
+	opacity: 1;
+}
+
 .pulse-width-knob .custom-tooltip {
 	white-space: nowrap;
 	/* open to the right: the knob sits at the panel's left edge */
@@ -6520,7 +6528,8 @@ useAudioRest(audioCtx, {
 }
 
 .wave-row :deep(.wave-label) {
-	font-size: .62rem;
+	font-size: 10.5px;
+	line-height: 14.88px;
 }
 
 .wave-row :deep(.dice-badge) {
@@ -6763,10 +6772,10 @@ useAudioRest(audioCtx, {
 	padding: 2px 4px;
 	border-radius: 5px;
 	border: 1px solid transparent;
-	font-size: 9px;
+	font-size: 10px;
 	font-weight: 700;
-	letter-spacing: 0.04em;
-	line-height: 1.2;
+	letter-spacing: 0;
+	line-height: 10.8px;
 }
 
 /* Between the first tap and the fourth: lettering in the notch colour */
@@ -6797,7 +6806,7 @@ useAudioRest(audioCtx, {
 	border: 1px solid var(--pt-hairline, #2a2f3a);
 	background: var(--pt-surface-1, #232733);
 	color: var(--pt-text, #e9e9ef);
-	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+	font-family: var(--pt-font);
 	font-weight: 700;
 	font-size: 13px;
 	line-height: 1.2;
@@ -6845,7 +6854,8 @@ useAudioRest(audioCtx, {
 	background: linear-gradient(135deg, color-mix(in oklab, var(--noise-tint, #3ec2cc), transparent calc(100% - (var(--grain-alpha) * 100%))) 0%, transparent 60%), repeating-linear-gradient(0deg, color-mix(in oklab, var(--noise-tint, #3ec2cc), transparent 92%) 0px, color-mix(in oklab, var(--noise-tint, #3ec2cc), transparent 92%) 3px, transparent 6px, transparent 9px);
 	background-size: auto, var(--grain-unit) var(--grain-unit);
 	mix-blend-mode: screen;
-	opacity: 1;
+	/* a third of its strength since item 85: the words and knobs on it come first */
+	opacity: 0.3;
 	background-position: 0 0, 0 0;
 }
 
@@ -7162,10 +7172,10 @@ useAudioRest(audioCtx, {
 	position: absolute;
 	left: -10px;
 	right: -10px;
-	bottom: -8.5px;
+	bottom: -9px;
 	text-align: center;
-	font: 700 6.5px/1 Cousine, ui-monospace, monospace;
-	letter-spacing: .14em;
+	font: 700 10px/8px var(--pt-font);
+	letter-spacing: .02em;
 	color: rgb(30 22 40 / .75);
 	pointer-events: none;
 }
@@ -7174,7 +7184,6 @@ useAudioRest(audioCtx, {
 	content: "ON/OFF";
 	bottom: -9px;
 	color: rgb(255 255 255 / .8);
-	letter-spacing: .08em;
 }
 
 .fx-pair.pl-fx :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal) .footswitch::after) {

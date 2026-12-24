@@ -41,7 +41,7 @@ watch(() => props.note, (n) => { if (n) shown.value = n; });
 }
 
 .note-badge b {
-    font: 700 18px/1.15 Cousine, ui-monospace, monospace;
+    font: 700 18px/1.15 var(--pt-font);
     color: #fff;
     white-space: nowrap;
 }

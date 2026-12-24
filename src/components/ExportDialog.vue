@@ -415,7 +415,7 @@ watch(() => props.open, async (isOpen) => {
 }
 
 .export-chain {
-	font-family: Cousine, ui-monospace, monospace;
+	font-family: var(--pt-font);
 	letter-spacing: 0.08em;
 }
 </style>

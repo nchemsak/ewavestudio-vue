@@ -230,7 +230,7 @@ watch(() => props.phone, (v) => { localPhone.value = !!v; });
     width: 100%;
     min-height: 40px;
     padding: 12px 4px 0;
-    font-family: monospace;
+    font-family: var(--pt-font);
 }
 
 .ms-word {
@@ -238,10 +238,10 @@ watch(() => props.phone, (v) => { localPhone.value = !!v; });
     background: none;
     padding: 3px 0;
     font-family: inherit;
-    font-size: 0.5rem;
+    font-size: 10px;
     font-weight: bold;
-    line-height: 1;
-    letter-spacing: 0.02em;
+    line-height: 8px;
+    letter-spacing: 0;
     color: var(--pedal-ink, black);
     opacity: 0.55;
     cursor: pointer;

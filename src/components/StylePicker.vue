@@ -19,7 +19,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import { ANY_STYLE, STYLES } from '../lib/styles/styles';
+import { ANY_STYLE, STYLES, styleById } from '../lib/styles/styles';
 
 const props = defineProps<{
     modelValue: string; // a style's id, or 'any'
@@ -28,7 +28,8 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [id: string] }>();
 
 const all = [{ id: ANY_STYLE, name: 'Any style' }, ...STYLES.map((s) => ({ id: s.id, name: s.name }))];
-const current = computed(() => all.find((s) => s.id === props.modelValue) ?? all[0]);
+// The song's style, one that left the list too (an old song in Beach): then none is lit in the list
+const current = computed(() => styleById(props.modelValue) ?? all[0]!);
 
 const open = ref(false);
 const up = ref(false);
@@ -179,7 +180,7 @@ onBeforeUnmount(() => {
     border-radius: 5px;
     background: none;
     color: var(--lcd-ink);
-    font: 700 10.5px Cousine, ui-monospace, monospace;
+    font: 700 10.5px var(--pt-font);
     letter-spacing: .06em;
     text-transform: uppercase;
     text-align: left;

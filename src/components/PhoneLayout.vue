@@ -1069,7 +1069,7 @@ function hzText(hz: number) {
 	padding: 6px max(10px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
 	background: var(--pt-page);
 	color: var(--pt-text);
-	font-family: monospace;
+	font-family: var(--pt-font);
 	touch-action: manipulation;
 	user-select: none;
 	-webkit-user-select: none;
@@ -1094,7 +1094,7 @@ function hzText(hz: number) {
 	padding: 0 7px;
 	border: 0;
 	border-radius: 7px;
-	font: 700 10px Cousine, ui-monospace, monospace;
+	font: 700 10px var(--pt-font);
 	letter-spacing: .05em;
 	color: var(--pt-text-dim, #cbbde6);
 	background: rgba(255, 255, 255, .05);
@@ -1147,7 +1147,7 @@ function hzText(hz: number) {
 }
 
 .pl-tfx {
-	font: 800 14px/1 monospace;
+	font: 800 14px/1 var(--pt-font);
 	letter-spacing: .04em;
 }
 
@@ -1184,7 +1184,7 @@ function hzText(hz: number) {
 	align-items: center;
 	justify-content: center;
 	gap: 4px;
-	font: 700 7.5px/1 Cousine, ui-monospace, monospace;
+	font: 700 7.5px/1 var(--pt-font);
 	letter-spacing: .03em;
 }
 
@@ -1277,7 +1277,7 @@ function hzText(hz: number) {
 	padding: 0 3px;
 	border-radius: 5px;
 	background: rgba(0, 0, 0, .55);
-	font: 700 13px/1.15 Cousine, ui-monospace, monospace;
+	font: 700 13px/1.15 var(--pt-font);
 	text-align: center;
 	color: var(--hw-led, #5dffb0);
 	pointer-events: none;
@@ -1330,7 +1330,7 @@ function hzText(hz: number) {
 	padding: 0 10px;
 	border: 0;
 	border-radius: 6px;
-	font: 700 10px Cousine, ui-monospace, monospace;
+	font: 700 10px var(--pt-font);
 	color: var(--pt-text-dim, #cbbde6);
 	background: transparent;
 }
@@ -1408,7 +1408,7 @@ function hzText(hz: number) {
 	border: 0;
 	background: none;
 	text-align: left;
-	font: 700 10px Cousine, ui-monospace, monospace;
+	font: 700 10px var(--pt-font);
 	color: hsl(var(--h) 85% 72%);
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -2228,7 +2228,7 @@ function hzText(hz: number) {
 	place-items: center;
 	border: 0;
 	padding: 0;
-	font: 700 11px monospace;
+	font: 700 11px var(--pt-font);
 	letter-spacing: .04em;
 	color: var(--pt-text);
 }
@@ -2267,7 +2267,7 @@ function hzText(hz: number) {
 	border-radius: 10px;
 	background: var(--pt-panel);
 	color: var(--pt-text);
-	font: 700 11px monospace;
+	font: 700 11px var(--pt-font);
 	letter-spacing: .06em;
 	text-transform: uppercase;
 }
@@ -2359,7 +2359,7 @@ function hzText(hz: number) {
 .pl-slv {
 	flex: none;
 	width: 24px;
-	font: 700 11px monospace;
+	font: 700 11px var(--pt-font);
 	text-align: right;
 	color: var(--pt-muted);
 }
@@ -2407,7 +2407,7 @@ function hzText(hz: number) {
 	border-radius: 8px 0 0 8px;
 	background: none;
 	color: inherit;
-	font: 700 9px Cousine, ui-monospace, monospace;
+	font: 700 9px var(--pt-font);
 	letter-spacing: .06em;
 	text-transform: uppercase;
 }
@@ -2428,7 +2428,7 @@ function hzText(hz: number) {
 	border-radius: 6px;
 	background: color-mix(in oklch, var(--slot) 32%, var(--pt-panel));
 	color: var(--pt-text);
-	font: 700 13px Cousine, ui-monospace, monospace;
+	font: 700 13px var(--pt-font);
 	box-shadow: 0 2px 0 rgba(0, 0, 0, .35);
 }
 .pl-slot.empty { background: color-mix(in oklch, var(--slot) 10%, var(--pt-panel)); color: color-mix(in oklch, var(--pt-text), transparent 45%); }
@@ -2447,7 +2447,7 @@ function hzText(hz: number) {
 	background: var(--pt-panel);
 	color: var(--pt-text);
 	box-shadow: 0 2px 0 rgba(0, 0, 0, .35), inset 0 0 0 1px color-mix(in oklab, var(--pt-btn-border), transparent 55%);
-	font: 700 10px Cousine, ui-monospace, monospace;
+	font: 700 10px var(--pt-font);
 	letter-spacing: .06em;
 	text-transform: uppercase;
 }
@@ -2524,7 +2524,7 @@ function hzText(hz: number) {
 	grid-template-areas: "top top" "rack pages" "foot foot";
 	gap: var(--sp-3);
 	padding: var(--sp-3) var(--sp-4);
-	font-family: Cousine, ui-monospace, monospace;
+	font-family: var(--pt-font);
 	font-size: var(--fs-3);
 }
 @media (min-height: 940px) and (orientation: landscape) {
@@ -2540,7 +2540,7 @@ function hzText(hz: number) {
 .pv .pl-icon { width: var(--touch); height: var(--touch); border-radius: var(--r-2); font-size: var(--fs-5); background: var(--c-key); border: 0; box-shadow: var(--e-1); }
 .pv .pl-unsaved { top: 6px; right: 6px; width: 11px; height: 11px; }
 .pv .pl-tabs { padding: var(--sp-1); gap: var(--sp-1); border-radius: var(--r-2); background: var(--c-well); box-shadow: none; }
-.pv .pl-tab { height: 40px; padding: 0 var(--sp-2); gap: var(--sp-2); border-radius: var(--r-1); font: 700 var(--fs-2) Cousine, ui-monospace, monospace; letter-spacing: .06em; opacity: .8; }
+.pv .pl-tab { height: 40px; padding: 0 var(--sp-2); gap: var(--sp-2); border-radius: var(--r-1); font: 700 var(--fs-2) var(--pt-font); letter-spacing: .06em; opacity: .8; }
 .pv .pl-tab.on { background: var(--c-accent-soft); box-shadow: inset 0 0 0 1px var(--c-accent); opacity: 1; }
 .pv .pl-ti { width: 22px; height: 22px; }
 .pv .pl-tfx { font-size: var(--fs-4); }
@@ -2715,7 +2715,7 @@ function hzText(hz: number) {
 	background: none;
 	color: var(--c-text);
 }
-.pv-mpick b { font: 700 var(--fs-2) Cousine, ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
+.pv-mpick b { font: 700 var(--fs-2) var(--pt-font); letter-spacing: .06em; text-transform: uppercase; }
 .pv-mpic { width: 100%; height: 100%; min-height: 0; }
 .pv-mcard.muted .pv-mpic { opacity: .45; filter: grayscale(.6); }
 .pv-mlevel { grid-area: level; }
@@ -2747,7 +2747,7 @@ function hzText(hz: number) {
 	border: 0;
 	border-radius: var(--r-2);
 	color: #fff;
-	font: 700 var(--fs-4) Cousine, ui-monospace, monospace;
+	font: 700 var(--fs-4) var(--pt-font);
 	letter-spacing: .08em;
 	text-transform: uppercase;
 	background: linear-gradient(135deg, var(--c-accent), color-mix(in oklch, var(--c-accent) 70%, hsl(var(--pt-accent-2) 82% 48%)));
@@ -2780,7 +2780,7 @@ function hzText(hz: number) {
 	border-radius: var(--r-2) 0 0 var(--r-2);
 	background: none;
 	color: inherit;
-	font: 700 var(--fs-3) Cousine, ui-monospace, monospace;
+	font: 700 var(--fs-3) var(--pt-font);
 	letter-spacing: .06em;
 	text-transform: uppercase;
 	text-align: left;
@@ -2817,12 +2817,12 @@ function hzText(hz: number) {
 /* Six keys since item 70, each in its pattern's colour (look B, "lit keys"): a wash of it
    (fainter while empty), the one showing lit in it, its letter dark. 36 px wide (still a finger's
    height) where four were the touch size */
-.pv-slot { width: 36px; height: var(--touch); border: 0; border-radius: var(--r-1); background: color-mix(in oklch, var(--slot) 32%, var(--c-key)); color: var(--c-text); font: 700 var(--fs-4) Cousine, ui-monospace, monospace; box-shadow: var(--e-1); }
+.pv-slot { width: 36px; height: var(--touch); border: 0; border-radius: var(--r-1); background: color-mix(in oklch, var(--slot) 32%, var(--c-key)); color: var(--c-text); font: 700 var(--fs-4) var(--pt-font); box-shadow: var(--e-1); }
 .pv-slot.empty { background: color-mix(in oklch, var(--slot) 10%, var(--c-key)); color: color-mix(in oklch, var(--c-text), transparent 45%); }
 .pv-slot.on { background: var(--slot); color: var(--slot-ink); box-shadow: var(--e-1), 0 0 12px color-mix(in oklch, var(--slot), transparent 45%); }
 .pv-slot.queued { box-shadow: var(--e-1), inset 0 0 0 2px var(--c-led); }
 .pv-chain { flex: 1; min-width: 0; }
-.pv-cells i { flex: 1; display: grid; place-items: center; height: 36px; border-radius: var(--r-1); font: 700 var(--fs-2) Cousine, ui-monospace, monospace; font-style: normal; background: oklch(100% 0 0 / .05); color: var(--c-text); }
+.pv-cells i { flex: 1; display: grid; place-items: center; height: 36px; border-radius: var(--r-1); font: 700 var(--fs-2) var(--pt-font); font-style: normal; background: oklch(100% 0 0 / .05); color: var(--c-text); }
 .pv-cells i.filled { background: color-mix(in oklch, var(--slot) 32%, transparent); }
 .pv-chain.off .pv-cells i { opacity: .5; }
 /* The cell playing: lit in its pattern's colour, outlined in the LEDs' (item 70) */
@@ -2852,7 +2852,7 @@ function hzText(hz: number) {
 	border-radius: var(--r-1);
 	background: oklch(100% 0 0 / .05);
 	color: var(--c-muted);
-	font: 400 var(--fs-4) Cousine, ui-monospace, monospace;
+	font: 400 var(--fs-4) var(--pt-font);
 	box-shadow: inset 0 0 0 1px var(--c-line);
 	user-select: none;
 	-webkit-user-select: none;
@@ -2871,7 +2871,7 @@ function hzText(hz: number) {
    come; that cell ringed (dashed), "next" in its corner */
 .pv-ss-cell { position: relative; }
 .pv-ss-cell.next { outline: 3px dashed var(--c-led); outline-offset: -3px; }
-.pv-ss-nexttag { position: absolute; left: var(--sp-2); bottom: var(--sp-1); font: 700 var(--fs-1) Cousine, ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.pv-ss-nexttag { position: absolute; left: var(--sp-2); bottom: var(--sp-1); font: 700 var(--fs-1) var(--pt-font); letter-spacing: .08em; text-transform: uppercase; }
 .pv-ss-go {
 	z-index: 1;
 	align-self: end;

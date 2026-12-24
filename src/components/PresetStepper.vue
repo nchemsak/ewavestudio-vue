@@ -129,7 +129,7 @@ onBeforeUnmount(() => {
 }
 
 .ps-cap {
-    font: 700 9px Cousine, ui-monospace, monospace;
+    font: 700 10px var(--pt-font);
     letter-spacing: .08em;
     text-transform: uppercase;
     color: var(--pt-text-dim, #b9a8d8);
@@ -163,7 +163,7 @@ onBeforeUnmount(() => {
     background: var(--lcd-bg);
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 1px 5px rgb(0 0 0 / 0.7);
     color: var(--lcd-ink);
-    font: 700 10.5px Cousine, ui-monospace, monospace;
+    font: 700 10.5px var(--pt-font);
     letter-spacing: .06em;
     text-transform: uppercase;
     white-space: nowrap;
@@ -201,7 +201,7 @@ onBeforeUnmount(() => {
     border-radius: 5px;
     background: none;
     color: var(--lcd-ink);
-    font: 700 10.5px Cousine, ui-monospace, monospace;
+    font: 700 10.5px var(--pt-font);
     letter-spacing: .06em;
     text-transform: uppercase;
     text-align: left;
