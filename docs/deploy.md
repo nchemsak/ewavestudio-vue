@@ -72,7 +72,7 @@ Notes:
   `index.html`'s `og:` tags: the title, a sentence about the app, and `public/preview.jpg`, the
   app playing at 1600 × 840 scaled to 1200 × 630 (every machine with a sound and a pattern, the
   project named "Night drive"). `scripts/render-preview.mjs` makes it from a build served at
-  :4173; run it again when the look changes (item 50 and the Play view will). The addresses are
+  :4173; run it again when the look changes (last run in item 83, with the Full view in pieces). The addresses are
   full ones (`https://www.ephemeralwave.com/studio2/...`), as those sites want. The page never
   loads the picture, so the service worker leaves it out (`SKIP`). Sites keep a preview for days
   or weeks; Facebook's Sharing Debugger and LinkedIn's Post Inspector fetch it again.

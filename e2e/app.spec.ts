@@ -211,7 +211,20 @@ async function openPart(page: Page, part: Part) {
 	// (a click on the box that's open already turns its part round)
 	if (await tab.getAttribute('aria-selected') !== 'true') await tab.click();
 	await expect(tab).toHaveAttribute('aria-selected', 'true');
+	if (wide) await atRest(page);
 }
+/** In a low window the page glides down to show what a click opened: wait until it has stopped, or a
+ *  place measured in the window is one it was passing */
+const atRest = (page: Page) => page.evaluate(() => new Promise<void>((done) => {
+	if (document.documentElement.scrollHeight <= innerHeight) return done();
+	let at = scrollY, still = 0;
+	const look = () => {
+		still = scrollY === at ? still + 1 : 0;
+		at = scrollY;
+		if (still >= 8) done(); else requestAnimationFrame(look);
+	};
+	requestAnimationFrame(look);
+}));
 // An instrument's key: beside the pads from 1200 px (item 83), its name in the rail in a narrower window
 const showKey = (page: Page, name: string) => page.getByRole('button', { name: `Show ${name}`, exact: true }).first();
 // Each machine's presets (item 50; two boxes of buttons in the transport card until then): a
@@ -16182,6 +16195,7 @@ async function backShown(page: Page, view: 'part' | 'all') {
 	await expect(page.locator('.ds-grid')).toHaveAttribute('data-cables', view);
 	const back = page.locator(`.cb-${view}`);
 	await expect(back.locator('.cb-cords:not(.cord-lights)')).toHaveClass(/\bup\b/); // (the lights have a layer of their own)
+	await atRest(page);
 	return back;
 }
 /** The fronts again, the turn over */

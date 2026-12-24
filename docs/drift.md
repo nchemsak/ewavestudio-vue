@@ -443,10 +443,10 @@ docs/") lists the other files.
 - **The rail**: a Drift row (its screens may shrink to 26 px and its gaps are 3 and 5 px, so it
   was still as tall as the transport and the pads beside it at 1600 px, until item 83), a cell per bar with its chord's name, the bar playing outlined
   (**where a name doesn't fit its cell**, item 37: at 8 bars a cell was about 16 px wide at 1600 px,
-  room for "Am" but not "Cmaj9", which was cut; from 1200 px, in the Song part, they all fit since
-  item 83; **every bar draws its held plates as dashes**
-  instead, lowest at the bottom, in their notes' colours as Drift's own bars draw them, the name
-  on hover; `railNamesFit()` and `railBarDots()` in `src/lib/driftView.ts`, unit-tested: the row's
+  room for "Am" but not "Cmaj9", which was cut; since item 83, from 1200 px, in the Song part, a cell
+  is 39 px or more, so every chord with a name fits, and only a bar of notes that make none, spelled out
+  ("A#·C#·D#·F#"), may not; **every bar draws its held plates as dashes** instead, lowest at the
+  bottom, in their notes' colours as Drift's own bars draw them, the name on hover; `railNamesFit()` and `railBarDots()` in `src/lib/driftView.ts`, unit-tested: the row's
   width is watched and each name measured in the cells' own font, the system's monospace); its
   Level and Pedals (the reverb send) and meter. MIDI learn: `drift.level`, `drift.pedals`,
   `drift.cutoff`, `drift.spread`, `drift.voices`, `drift.drift`, `drift.wave`, `drift.attack`,
