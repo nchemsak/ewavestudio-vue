@@ -14153,6 +14153,19 @@ test('Chop (item 65): a row in Song, picking no instrument; its toggle (counted)
 	await row.getByRole('button', { name: 'Cut: 1/16' }).click();
 	const cuts = page.getByRole('listbox', { name: 'Cut' });
 	await expect(cuts.getByRole('option')).toHaveCount(7);
+	// It opens down, or up when a low window ends too soon under it (item 83: Song is under the pads)
+	const listAt = async () => { const b = (await cuts.boundingBox())!, k = (await row.getByRole('button', { name: 'Cut: 1/16' }).boundingBox())!; return { b, below: b.y > k.y }; };
+	expect((await listAt()).below).toBe(true);
+	await row.getByRole('button', { name: 'Cut: 1/16' }).click();
+	await page.setViewportSize({ width: 1600, height: 760 });
+	await row.getByRole('button', { name: 'Cut: 1/16' }).click();
+	const up = await listAt();
+	expect(up.below).toBe(false);
+	expect(up.b.y).toBeGreaterThanOrEqual(0);
+	expect(up.b.y + up.b.height).toBeLessThanOrEqual(760);
+	await row.getByRole('button', { name: 'Cut: 1/16' }).click();
+	await page.setViewportSize({ width: 1600, height: 1200 });
+	await row.getByRole('button', { name: 'Cut: 1/16' }).click();
 	await expect(cuts.getByRole('option', { name: /^Skip/ })).toContainText('a record catching');
 	await expect(cuts.getByRole('option', { name: /^Spread/ })).toContainText('first 16th or 8th twice');
 	await expect(cuts.getByRole('option', { selected: true })).toContainText('1/16');
