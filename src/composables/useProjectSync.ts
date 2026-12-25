@@ -20,6 +20,7 @@
 //
 // Call once, from DrumSequencer's setup: it registers watchers and a mount hook.
 
+import { mock57 } from '../lib/mock57';
 import { watch, onMounted, onUnmounted, toRaw } from 'vue';
 import { useProjectStore } from '../stores/projectStore';
 import { remember, remembered, storageKey } from '../lib/storage/namespace';
@@ -218,7 +219,7 @@ export function useProjectSync(opts: {
 			if (firstVisit) await startFirstVisit?.();
 			await project.newProject('Untitled', buildSnapshot());
 			// Its record couldn't be written (item 86): a browser set to keep nothing, or a full one
-			if (!project.stored && !trouble) tell(SAVING_OFF_MESSAGE);
+			if (!project.stored && !trouble && !mock57) tell(SAVING_OFF_MESSAGE); // (the mockups' page keeps nothing)
 		}
 		// After the page has drawn the new project
 		if (trouble) setTimeout(() => window.alert(trouble), 0);

@@ -860,6 +860,9 @@
 		<PerfReadout v-if="perf" :ctx="audioCtx" :perf="perf" :playing="isPlaying" />
 		<!-- The About panel (item 56): the top bar's "?" key, or the ☰ menu's About & help -->
 		<AboutPanel v-if="aboutUsed" :open="aboutOpen" :compact="phoneActive" :phone="phoneMode" @close="aboutOpen = false" />
+		<!-- Item 57's mockups, on the branch only: ?mock57=a|b|c -->
+		<QuickTour v-if="tour57" :look="tour57" :view="phoneMode ? 'phone' : playActive ? 'simple' : 'full'" :playing="isPlaying" :machine="machine"
+			:rolls="songRolls" :unsaved="project.unsaved" @end="tour57 = ''" />
 		<!-- File → Export audio… (src/audio/export/exportFiles.ts makes the files) -->
 		<ExportDialog v-if="exportUsed" :open="exportOpen" :options="exportOptions" :notes="oneShotNotes" :bpm="tempo"
 			:effectsOn="exportEffectsOn" :lfoBars="exportLfoBars" :chain="exportChain ? { text: exportChain.letters, bars: exportChain.bars } : null" :songMixOnly="playTablet" :slotName="SLOT_NAMES[currentSlot]" :bassOn="!!exportState.bass" :machinesOn="exportMachines" :driftBars="exportState.drift ? exportState.drift.length : 0" :motionBars="exportState.drift ? motionLoopBars(driftMotion(drift)) : 0" :bending="exportBending" :busy="isExporting" :progress="exportProgress" :simple="phoneActive"
@@ -884,6 +887,7 @@
 <script setup lang="ts">
 // IMPORTS START
 import { ref, reactive, watch, onMounted, onBeforeUnmount, nextTick, computed, markRaw, shallowRef, provide, defineAsyncComponent } from 'vue';
+import { mock57, type Look57 } from '../lib/mock57';
 import { SONG_ROLLS } from './diceRolls';
 import Knob from './Knob.vue';
 import PillSwitch from './PillSwitch.vue';
@@ -1046,6 +1050,9 @@ const AboutPanel = defineAsyncComponent(() => import('./AboutPanel.vue'));
 // had reached the build's limit): the pop-ups load at start, beside the app, and open on a tap
 const PadSettingsPopover = defineAsyncComponent(() => import('./PadSettingsPopover.vue'));
 const PerfReadout = defineAsyncComponent(() => import('./PerfReadout.vue'));
+const QuickTour = defineAsyncComponent(() => import('./QuickTour.vue'));
+const tour57 = ref<Look57 | ''>('');
+onMounted(() => { if (mock57) setTimeout(() => { tour57.value = mock57; }, 1000); });
 // Drift's Sound and Mod pages in phone mode and the Play view (item 82, the same limit): fetched as
 // either view shows (below, "Phone mode"), so they're there before Drift is opened
 const loadDriftSoundPage = () => import('./DriftSoundPage.vue');

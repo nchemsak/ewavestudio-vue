@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quick tour looks</title>
+<meta name="claude:search" content="Three looks for a music app's quick tour, to pick one from: A, a note with a green edge; B, a dark page with a light on one key; C, a paper tag tied on with string. Each has a short clip, photos on a computer, a tablet and a phone, and a copy of the app to try. A dark purple page with large screenshots of synth pads.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL@0,400..800,1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#170b2a;--band:#241142;--card:#1e0f36;--ink:#f1ebff;--muted:#bfb3da;--led:#7dffb0;--paper:#f8efd6}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Recursive,system-ui,sans-serif;font-variation-settings:"CASL" 1;overflow-x:clip}
+img,video{display:block;width:100%;height:auto;border-radius:8px;background:#0c0618}
+.w{max-width:1272px;margin:0 auto;padding:0 16px}
+header{background:var(--band);padding:40px 0 34px}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0 0 14px;font-weight:800}
+h2{font-size:clamp(27px,3.6vw,36px);line-height:1.1;margin:0 0 12px;font-weight:800}
+p{max-width:68ch;margin:0 0 12px}
+.lead{font-size:20px;line-height:1.45}
+h1,h2,.lead{text-wrap:balance}
+p,li,dd,figcaption{text-wrap:pretty}
+nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--card);color:var(--ink);font-weight:700;font-size:16px;text-decoration:none}
+nav a:hover{background:#2a1650}
+section{padding:46px 0}
+section:nth-of-type(even){background:var(--band)}
+.three{display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:24px}
+.three a{display:block;color:inherit;text-decoration:none;background:var(--card);border-radius:12px;padding:10px 10px 14px}
+.three a:hover{background:#2a1650}
+.three b{display:block;font-size:22px;line-height:1.25;margin:12px 6px 4px}
+.three span span{display:block;margin:0 6px;color:var(--muted)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--led);outline-offset:3px;border-radius:10px}
+ol{list-style:none;counter-reset:n;display:grid;gap:12px;grid-template-columns:repeat(5,minmax(0,1fr));margin:20px 0 22px;padding:0}
+ol li{counter-increment:n;background:var(--paper);color:#201634;border-radius:10px;padding:14px 14px 16px;line-height:1.4}
+ol li::before{content:counter(n);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#201634;color:var(--paper);font-weight:800;margin-bottom:10px}
+ol b{display:block;font-size:19px;margin-bottom:2px}
+figure{margin:18px 0 0}
+figcaption{font-size:15px;line-height:1.45;color:var(--muted);margin-top:8px;max-width:78ch}
+.two{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) minmax(0,1.504fr);align-items:start}
+.pros{display:grid;gap:2px 14px;grid-template-columns:auto minmax(0,1fr);max-width:72ch;margin:4px 0 0}
+.pros dt{font-weight:800}
+.pros dd{margin:0}
+.keys{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 14px}
+button{min-height:48px;padding:0 20px;border:0;border-radius:10px;background:linear-gradient(#4b2688,#321363);color:var(--ink);font:inherit;font-weight:800;box-shadow:inset 0 1px 0 rgb(255 255 255/.2),0 3px 0 #0b021c;cursor:pointer}
+button[aria-pressed=true]{background:#160a2b;color:var(--led);box-shadow:inset 0 2px 6px #000,0 1px 0 #0b021c}
+#stage{position:relative;overflow:hidden;border-radius:12px;background:#0c0618;min-height:120px;display:grid;place-items:center}
+#stage p{margin:0;padding:40px 20px;color:var(--muted);text-align:center}
+#stage iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0}
+#stuck,.tip{margin-top:12px}
+.ask{background:var(--led)!important;color:#0b2616}
+.ask p{font-size:20px;line-height:1.45}
+@media(max-width:900px){ol{grid-template-columns:minmax(0,1fr)}ol li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 12px;align-items:center;padding:10px 14px}ol li::before{grid-row:1/3;margin:0}ol b{margin:0}}
+@media(max-width:820px){.three{grid-template-columns:minmax(0,1fr)}.three a{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px;align-items:center}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){body{font-size:16px}.lead,.ask p{font-size:18px}.three a{display:block}}
+</style>
+</head>
+<body>
+<header><div class="w">
+<h1>The quick tour: which look?</h1>
+<p class="lead">The steps and the words are the ones you agreed to. What's left is how it looks. Please pick one letter.</p>
+<div class="three">
+<a href="#a"><img src="img/a-close.webp" width="940" height="560" alt="A: a small dark note with a green edge under the Play key, which has a green ring"><span><b>A: a note</b><span>A small note points at the key.</span></span></a>
+<a href="#b"><img src="img/b-close.webp" width="940" height="560" alt="B: the page is dark, the Play key has a light on it, and the words are large with an arrow"><span><b>B: a spotlight</b><span>The page goes dark and one key is lit.</span></span></a>
+<a href="#c"><img src="img/c-close.webp" width="940" height="560" alt="C: a paper tag hangs from the Play key on pink and white string"><span><b>C: a tag</b><span>A paper tag, tied to the key with string. My&nbsp;pick.</span></span></a>
+</div>
+<nav><a href="#same">The same in all three</a><a href="#a">A</a><a href="#b">B</a><a href="#c">C</a><a href="#try">Try them</a><a href="#pick">What I need</a></nav>
+</div></header>
+
+<main>
+<section id="same"><div class="w">
+<h2>The same in all three</h2>
+<ol>
+<li><b>Press Play</b>A beat is ready for you.</li>
+<li><b>Tap a pad</b>Lit pads play, 1 to 16, round and round.</li>
+<li><b>Try the drums</b>Each instrument has its own pads.</li>
+<li><b>Roll a song</b>One press makes a whole new song.</li>
+<li><b>Keep it</b>Save, share and export are in here.</li>
+</ol>
+<p>When you do a step, the words go away so you can listen. Then the next step comes. After Roll a song it waits longest, about 8 seconds.</p>
+<p>Next moves on without doing the step. Skip, or the Escape key, ends the tour for good. A "Show me" key in the help brings it back.</p>
+<p>It shows once, on someone's first visit. It never plays anything by itself, and it doesn't show over a friend's link.</p>
+</div></section>
+
+<section id="a"><div class="w">
+<h2>A: a note</h2>
+<dl class="pros"><dt>For</dt><dd>Small and calm. It's in the app's own colours, and the rest of the app stays in view.</dd><dt>Against</dt><dd>Many apps have a tour that looks like this.</dd></dl>
+<figure><video src="img/a-full.mp4" poster="img/a-poster.webp" width="1240" height="776" autoplay muted loop playsinline controls aria-label="Look A: the five steps done one after the other on a computer"></video><figcaption>All five steps on a computer. No sound in this clip, and the waits are a little shorter than in the app.</figcaption></figure>
+<div class="two">
+<figure><img src="img/a-simple.webp" width="1500" height="1042" loading="lazy" alt="Look A on a tablet: a white note beside the Drums card, which has a green ring"><figcaption>On a tablet.</figcaption></figure>
+<figure><img src="img/a-phone.webp" width="1500" height="693" loading="lazy" alt="Look A on a phone: the note beside pad 8"><figcaption>On a phone.</figcaption></figure>
+</div>
+</div></section>
+
+<section id="b"><div class="w">
+<h2>B: a spotlight</h2>
+<dl class="pros"><dt>For</dt><dd>The biggest words, and only one thing to look at. No one can miss it.</dd><dt>Against</dt><dd>It hides the app while someone is seeing it for the first time.</dd></dl>
+<figure><video src="img/b-full.mp4" poster="img/b-poster.webp" width="1240" height="776" autoplay muted loop playsinline controls aria-label="Look B: the five steps done one after the other on a computer"></video><figcaption>The same five steps.</figcaption></figure>
+<div class="two">
+<figure><img src="img/b-simple.webp" width="1500" height="1042" loading="lazy" alt="Look B on a tablet: the page is dark, with a light on the Drums card and large white words beside it"><figcaption>On a tablet.</figcaption></figure>
+<figure><img src="img/b-phone.webp" width="1500" height="693" loading="lazy" alt="Look B on a phone: the page is dark, with a light on pad 8"><figcaption>On a phone.</figcaption></figure>
+</div>
+</div></section>
+
+<section id="c"><div class="w">
+<h2>C: a tag</h2>
+<dl class="pros"><dt>For</dt><dd>It looks like a tag on a new instrument in a shop. It swings a little as it arrives, and it stands out from every colour in the app.</dd><dt>Against</dt><dd>It's the busiest of the three. The words are tilted a little.</dd></dl>
+<figure><video src="img/c-full.mp4" poster="img/c-poster.webp" width="1240" height="776" autoplay muted loop playsinline controls aria-label="Look C: the five steps done one after the other on a computer"></video><figcaption>The same five steps.</figcaption></figure>
+<div class="two">
+<figure><img src="img/c-simple.webp" width="1500" height="1042" loading="lazy" alt="Look C on a tablet: a cream paper tag tied to the Drums card with pink and white string"><figcaption>On a tablet.</figcaption></figure>
+<figure><img src="img/c-phone.webp" width="1500" height="693" loading="lazy" alt="Look C on a phone: the tag tied to pad 8"><figcaption>On a phone.</figcaption></figure>
+</div>
+</div></section>
+
+<section id="try"><div class="w">
+<h2>Try them</h2>
+<p>Press a letter and do the five steps yourself. It has sound. This copy is separate from the website, so your saved songs aren't touched.</p>
+<div class="keys" role="group" aria-label="Which look to load">
+<button type="button" id="load-a" data-look="a" aria-pressed="false">Load A</button>
+<button type="button" id="load-b" data-look="b" aria-pressed="false">Load B</button>
+<button type="button" id="load-c" data-look="c" aria-pressed="false">Load C</button>
+</div>
+<div id="stage"><p>The look you load appears here.</p></div>
+<p id="stuck" role="status" hidden>If nothing has appeared above, this window can't run the app. The clips on this page show the same three looks.</p>
+<p class="tip">To see it again from the start, press the letter again. In a narrow window the app is shown smaller; open this page in its own tab for full size.</p>
+</div></section>
+
+<section class="ask" id="pick"><div class="w">
+<h2>What I need from you</h2>
+<p>One letter: A, B or C.</p>
+<p>I'd go with C. It's the one you'd remember, and it leaves the app in view. A is the quiet choice, and it would work well too.</p>
+</div></section>
+</main>
+
+<script>
+{
+const stage = document.getElementById('stage'), stuck = document.getElementById('stuck');
+const keys = [...document.querySelectorAll('[data-look]')];
+const WIDE = 1240, TALL = 860; // the app's own size: its wide layout needs 1200 px
+let frame = null, up = false, wait = 0;
+// (the app's copy says when it has started)
+addEventListener('message', (e) => { if (frame && e.source === frame.contentWindow && e.data === 'the app is up') { up = true; stuck.hidden = true; } });
+const fit = () => {
+    if (!frame) return;
+    const k = Math.min(1, stage.clientWidth / WIDE);
+    frame.style.width = Math.max(WIDE, stage.clientWidth) + 'px';
+    frame.style.height = TALL + 'px';
+    frame.style.transform = `scale(${k})`;
+    stage.style.height = Math.round(TALL * k) + 'px';
+};
+for (const key of keys) key.addEventListener('click', () => {
+    frame = document.createElement('iframe');
+    frame.title = `The app with look ${key.dataset.look.toUpperCase()}, running`;
+    frame.allow = 'autoplay';
+    frame.src = `app/index.html#mock57=${key.dataset.look}`;
+    stage.replaceChildren(frame);
+    for (const k of keys) k.setAttribute('aria-pressed', String(k === key));
+    fit();
+    up = false;
+    stuck.hidden = true;
+    clearTimeout(wait);
+    wait = setTimeout(() => { stuck.hidden = up; }, 8000);
+});
+const sizes = new ResizeObserver(fit);
+sizes.observe(stage);
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) for (const v of document.querySelectorAll('video')) { v.autoplay = false; v.pause(); }
+}
+</script>
+</body>
+</html>
