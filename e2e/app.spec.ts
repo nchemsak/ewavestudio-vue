@@ -17814,6 +17814,59 @@ test('item 86: a sheet takes the keyboard in, Tab stays in it, Escape closes it 
 	await expect(names).toHaveAccessibleName(`Sound: ${second}`);
 });
 
+test('item 86: a song rolled, changed, saved and exported with the keyboard alone, in the Full view and the Simple view', async ({ page }) => {
+	takeTheName(page);
+	const press = (key: string) => page.keyboard.press(key);
+	const at = () => page.evaluate(() => { const a = document.activeElement!; return (a.getAttribute('aria-label') || a.textContent || '').trim().replace(/\s+/g, ' '); });
+	// On with a key (Tab, or an arrow in a list) until it's on the control of that name
+	const goTo = async (name: RegExp, key = 'Tab') => {
+		for (let i = 0; i < 250; i++) {
+			if (name.test(await at())) return;
+			await press(key);
+		}
+		throw new Error(`${name} isn't reached with ${key}`);
+	};
+	for (const view of ['Full', 'Simple']) {
+		if (view === 'Simple') { await goTo(/^Simple view$/); await press('Enter'); await expect(page.locator('.pv')).toBeVisible(); }
+		await goTo(/^Roll a song$/);
+		await press('Enter');
+		await expect(spoken(page)).toHaveText(/^Song: .+; \d+ bars: /);
+		// A pad: into the row, two along
+		await goTo(/^Step 1\b(?! settings)/);
+		await press('ArrowRight');
+		await press('ArrowRight');
+		expect(await at()).toMatch(/^Step 3\b/);
+		const pressed = () => page.evaluate(() => document.activeElement!.getAttribute('aria-pressed'));
+		const before = await pressed();
+		await press('Enter');
+		await expect.poll(pressed).toBe(before === 'true' ? 'false' : 'true');
+		// A knob
+		await goTo(view === 'Full' ? /^Cutoff$/ : /^Tone$/);
+		const value = () => page.evaluate(() => Number(document.activeElement!.getAttribute('aria-valuenow')));
+		const was = await value();
+		await press(was > 50 ? 'ArrowDown' : 'ArrowUp');
+		await expect.poll(value).not.toBe(was);
+		const menu = view === 'Full' ? /^File/ : /^Menu/;
+		const openMenu = async () => { await goTo(menu); await press('Enter'); };
+		if (view === 'Simple') await openMenu(); // (Save is in it there)
+		await goTo(/^Save$/);
+		await press('Enter');
+		await expect(spoken(page)).toHaveText(/^Saved “.+”$/);
+		// The menu, the dialog, the file; and the keyboard is back on the menu's key
+		if (view === 'Full') await openMenu();
+		await goTo(/^Export audio/, view === 'Full' ? 'ArrowDown' : 'Tab');
+		await press('Enter');
+		await expect(page.getByRole('dialog', { name: 'Export audio' })).toBeVisible();
+		await goTo(/^Pattern /); // (a bar or a few: quicker than the song)
+		await press('Enter');
+		await goTo(/^Export$/);
+		const [file] = await Promise.all([page.waitForEvent('download'), press('Enter')]);
+		expect(file.suggestedFilename()).toMatch(/_mix\.wav$/);
+		await expect(page.getByRole('dialog', { name: 'Export audio' })).toBeHidden();
+		await expect.poll(at).toMatch(menu);
+	}
+});
+
 test('item 86: what happened is spoken: a song rolled, a sound, a pattern, undo and a save', async ({ page }) => {
 	await page.locator('.ds-transport').getByRole('button', { name: 'Roll a song', exact: true }).click();
 	await expect(spoken(page)).toHaveText(/^Song: .+; \d+ bars: /);
