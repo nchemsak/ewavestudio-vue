@@ -116,7 +116,8 @@ type Recipes = typeof import('./recipes');
 let recipes: Recipes | null = null;
 let loading: Promise<Recipes> | null = null;
 export function loadRecipes(): Promise<Recipes> {
-	loading ??= import('./recipes').then((m) => (recipes = m));
+	// (one that couldn't be fetched is asked for again the next time: item 86)
+	loading ??= import('./recipes').then((m) => (recipes = m), (err) => { loading = null; throw err; });
 	return loading;
 }
 export const loadedRecipes = (): Recipes | null => recipes;

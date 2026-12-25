@@ -84,8 +84,10 @@ self.addEventListener('message', (event) => {
   if (event.data === 'skip-waiting') self.skipWaiting();
 });
 
+// (a browser whose storage has gone wrong can refuse its caches: then the files come from the site)
 async function fromCache(key, request) {
-  const hit = await (await caches.open(CACHE)).match(key, { ignoreSearch: true });
+  let hit;
+  try { hit = await (await caches.open(CACHE)).match(key, { ignoreSearch: true }); } catch { /* the network's */ }
   return hit || fetch(request);
 }
 

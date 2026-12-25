@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { backupEntries, backupFileName, backupZip, planRestore, readSaves, restoreMessage, type FileSave } from './backup';
 import { crc32, zipFiles } from '../export/zip';
 import { unzipFiles } from '../export/unzip';
+import { UNPACK_MAX } from './inflate';
 import { buildExportFile } from './exportImport';
 import { validateAndMigrate } from '../schema/projectSchema';
 import { buildSnapshot } from '../project/snapshot';
@@ -162,6 +163,10 @@ describe('Bringing saves back (item 81)', () => {
 		zip[30 + 6 + 13] ^= 1; // the 1 of the first file
 		expect((await unzipFiles(zip)).map((f) => !!f.data)).toEqual([false, true]);
 		await expect(unzipFiles(enc.encode('{"not":"a zip"}'))).rejects.toThrow('Not a .zip');
+		// One that unpacks to more than any project holds is left out, the others read (item 86)
+		const zeros = await finderZip({ 'huge.json': '0'.repeat(UNPACK_MAX + 1), 'fine.json': '{"data":{}}' });
+		const read = Object.fromEntries((await unzipFiles(zeros)).map((f) => [f.name, !!f.data]));
+		expect([read['huge.json'], read['fine.json']]).toEqual([false, true]);
 	});
 
 	it('says what came of it in plain words', () => {

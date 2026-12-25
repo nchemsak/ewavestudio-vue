@@ -849,7 +849,7 @@ function saveFailed(err: unknown, name: string) {
         ? 'A newer version of the app keeps your saves now, so this one leaves them alone.'
         : err instanceof NoAnswerError
             ? 'This browser couldn’t save your project: its storage isn’t answering. Closing the browser and opening it again should help.'
-            : 'This browser couldn’t save your project. Its storage may be full.';
+            : 'This browser couldn’t save your project. Its storage may be full, or set to keep nothing for this site.';
     if (confirm(`${why} Your music is still here. Download it as a file?`)) exportAs(name);
 }
 

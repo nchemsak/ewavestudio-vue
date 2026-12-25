@@ -9,9 +9,15 @@
        and by itself after LEFT_MS: Save's dot, and the ☰'s, go on saying so.
      - "Nothing to play yet. Tap a pad, or roll a song.": Play in an empty project (item 85), where it
        was silence. It has no key and lets a tap through; it goes with the first pad, with Stop, or
-       after NOTHING_MS. -->
+       after NOTHING_MS.
+     - Something the person should know, until it's closed (item 86: tell(), src/lib/say.ts): that saving
+       is off in this browser, or that a part of the app couldn't be fetched. -->
 <template>
     <div v-if="nothing" class="share-notice words" :class="{ raised }" role="status">Nothing to play yet. Tap a pad, or roll a song.</div>
+    <div v-else-if="told" class="share-notice" :class="{ raised }" role="region" aria-label="Notice">
+        <span class="share-notice-msg">{{ told }}</span>
+        <button type="button" class="pt-btn pt-btn-sm" aria-label="Close" @click="told = ''">✕</button>
+    </div>
     <div v-else-if="left" class="share-notice" :class="{ raised }" role="region" aria-label="Unsaved work">
         <span class="share-notice-msg" aria-live="polite"><b v-if="isName(name)">{{ name }}</b><template v-else>Your song</template> is as you left it, not saved yet</span>
         <button type="button" class="pt-btn pt-btn-sm share-notice-go" @click="emit('save')">Save</button>
@@ -32,6 +38,7 @@
 import { ref, computed, watch } from 'vue'
 import { useProjectStore } from '../stores/projectStore'
 import { isName } from '../lib/storage/saveList'
+import { told } from '../lib/say'
 
 const props = defineProps<{
     playing: boolean

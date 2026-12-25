@@ -22,7 +22,8 @@
 
 import { watch, onMounted, onUnmounted, toRaw } from 'vue';
 import { useProjectStore } from '../stores/projectStore';
-import { storageKey } from '../lib/storage/namespace';
+import { remember, remembered, storageKey } from '../lib/storage/namespace';
+import { tell } from '../lib/say';
 import { count } from '../lib/analytics';
 import { BrokenProjectError, brokenProjectMessage } from '../lib/storage/projects';
 import { leaveDraft, takeDraft } from '../lib/storage/draft';
@@ -37,6 +38,8 @@ export const BROKEN_SHARE_MESSAGE =
 const unreadMessage = (err: unknown) => err instanceof NewerVersionError ? newerMessage('Your list of saves') :
 	'Your saved projects can’t be read just now. Close the app and open it again, or restart the browser. ' +
 	'Until then, Save to a file in the menu keeps what you make.';
+
+export const SAVING_OFF_MESSAGE = 'Saving is off: this browser won’t let the app keep anything. Save to a file, in the menu, keeps your song.';
 
 // How long the settings must be still before a change is copied into the store
 export const SYNC_MS = 100;
@@ -65,7 +68,7 @@ export function useProjectSync(opts: {
 	// be read: it may be back on the next visit
 	let unread = false;
 	watch(() => [project.projectId, project.stored, project.hasSave] as const, ([id, stored, hasSave]) => {
-		if (id && stored && (hasSave || !unread)) localStorage.setItem(storageKey('lastProjectId'), id);
+		if (id && stored && (hasSave || !unread)) remember('lastProjectId', id);
 	});
 
 	// File -> New and deleting the open project (the store's newProject with `reset`): the
@@ -181,7 +184,7 @@ export function useProjectSync(opts: {
 	// (it needs a loaded project). The broken record stays in IndexedDB, untouched.
 	onMounted(async () => {
 		const shareCode = takeShareCode();
-		const visited = localStorage.getItem(storageKey('visited'));
+		const visited = remembered('visited');
 		let opened = !!shareCode && await openShareCode(shareCode);
 		if (opened) leaveDraft(); // (work this tab had left unsaved waits for a later start)
 		else if (visited) {
@@ -192,11 +195,11 @@ export function useProjectSync(opts: {
 				count('project/unsaved_back');
 			}
 		}
-		const lastId = opened ? null : localStorage.getItem(storageKey('lastProjectId'));
+		const lastId = opened ? null : remembered('lastProjectId');
 		// The first visit: nothing to reopen, and this browser has never opened the app (a
 		// browser from before the flag has a last project). File → New stays empty.
 		const firstVisit = !shareCode && !lastId && !visited;
-		localStorage.setItem(storageKey('visited'), '1');
+		remember('visited', '1');
 		let trouble = '';
 		if (lastId) {
 			try {
@@ -214,6 +217,8 @@ export function useProjectSync(opts: {
 		if (!opened) {
 			if (firstVisit) await startFirstVisit?.();
 			await project.newProject('Untitled', buildSnapshot());
+			// Its record couldn't be written (item 86): a browser set to keep nothing, or a full one
+			if (!project.stored && !trouble) tell(SAVING_OFF_MESSAGE);
 		}
 		// After the page has drawn the new project
 		if (trouble) setTimeout(() => window.alert(trouble), 0);

@@ -4093,7 +4093,7 @@ test("item 28: PHONE matches TAPE | VINYL; the rail's short titles and Level pop
 	// The rail: short titles
 	const rail = page.locator('.machine-rail');
 	await openPart(page, 'Song');
-	await expect(rail.getByRole('switch', { name: 'Bass on' })).toHaveAttribute('title', 'Mute Bass');
+	await expect(rail.getByRole('switch', { name: 'Bass on' })).toHaveAttribute('title', 'Turn Bass off');
 	await expect(rail.getByRole('switch', { name: 'Bass FX' })).toHaveAttribute('title', 'FX on');
 	await expect(rail.getByRole('switch', { name: 'Solo Bass' })).toHaveAttribute('title', 'Solo');
 	// The Level knob shows its value while turned, and not after
@@ -17741,6 +17741,8 @@ test('item 85: Play with nothing to play says what to do, until there is somethi
 const plainClick = (el: Locator) => el.evaluate((e) => (e as HTMLElement).click());
 // The one line a screen reader reads out when something has happened (src/lib/say.ts)
 const spoken = (page: Page) => page.locator('[data-said]');
+// Files a test keeps from the page: their failed requests are what it wants
+const meantToFail = (file: RegExp) => { problems = problems.filter((p) => !(p.startsWith('failed: ') && file.test(p))); };
 
 test('item 86: the pads, the drum steps, the rows under them and TAP take a plain click, in every view', async ({ page, browser }) => {
 	const on = (el: Locator, yes = true) => expect(el).toHaveAttribute('aria-pressed', String(yes));
@@ -17916,5 +17918,84 @@ test('item 86: a song\'s export starts As a song, a pattern\'s To loop; the part
 	// One main heading, and the page's landmarks
 	await expect(page.locator('h1')).toHaveCount(1);
 	await expect(page.locator('main')).toHaveCount(1);
+});
+
+test('item 86: where the browser keeps nothing, the app opens and plays, says that saving is off, and Save hands over a file', async ({ page }) => {
+	await page.addInitScript(() => {
+		for (const k of ['localStorage', 'sessionStorage']) {
+			Object.defineProperty(window, k, { configurable: true, get() { throw new DOMException('Refused', 'SecurityError'); } });
+		}
+		IDBFactory.prototype.open = () => { throw new DOMException('Refused', 'SecurityError'); };
+	});
+	await page.goto('./');
+	const notice = page.getByRole('region', { name: 'Notice' });
+	await expect(notice).toContainText('Saving is off');
+	await expect(spoken(page)).toContainText('Saving is off');
+	await notice.getByRole('button', { name: 'Close' }).click();
+	await expect(notice).toBeHidden();
+	// Every visit is the first there: its beat
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect.poll(() => notesPlayed(page)).toBeGreaterThan(2);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	const { asked } = answerDialogs(page);
+	await turnOnPads(page, [1]);
+	const [file] = await Promise.all([page.waitForEvent('download'), saveByKeys(page)]);
+	expect(asked.at(-1)).toContain('set to keep nothing for this site. Your music is still here. Download it as a file?');
+	expect(JSON.parse(readFileSync((await file.path())!, 'utf8')).data.instruments[0].steps[1]).toBe(true);
+});
+
+test('item 86: a part of the app that can\'t be fetched: the page says so, and the next press gets it', async ({ page }) => {
+	let gone = true;
+	const RECIPES_FILE = /\/recipes-[^/]*\.js$/;
+	await page.route(RECIPES_FILE, (r) => (gone ? r.abort() : r.continue()));
+	await page.getByRole('button', { name: /^Style: / }).click();
+	await page.getByRole('listbox', { name: 'Style' }).getByRole('option', { name: 'Club', exact: true }).click();
+	const notice = page.getByRole('region', { name: 'Notice' });
+	await expect(notice).toContainText('couldn’t be fetched');
+	gone = false;
+	await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
+	await expect(spoken(page)).toHaveText(/^Song: /);
+	expect(await onPads(page)).not.toEqual([]);
+	meantToFail(RECIPES_FILE);
+});
+
+test('item 86: an app that can\'t start says so after a while; its page hands over the songs, which open in another browser', async ({ page, browser }) => {
+	answerDialogs(page);
+	await turnOnPads(page, [0, 4]);
+	await saveByKeys(page);
+	await expect(saveKey(page)).toHaveText('Saved');
+	const name = await projectName(page).inputValue();
+	await turnOnPads(page, [8]); // not saved
+	await expect.poll(async () => (await safetyCopies(page)).length).toBe(1);
+
+	const APP_FILE = /\/index-[^/]*\.js$/;
+	await page.route(APP_FILE, (r) => r.abort());
+	await page.goto('./');
+	const words = page.locator('#start');
+	await expect(words).toBeHidden();
+	expect(await words.evaluate((e) => getComputedStyle(e).animationDelay)).toBe('8s');
+	await page.addStyleTag({ content: '#start { animation-delay: 0s !important; }' }); // (not waited for here)
+	await expect(words).toBeVisible();
+	await words.getByRole('link', { name: 'get them as files' }).click();
+	await expect(page.getByRole('listitem')).toHaveCount(2);
+	await expect(page.getByRole('listitem').first()).toContainText(`${name} (not saved yet)`);
+	const [zip] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download all of them (.zip)' }).click()]);
+	const [one] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: `Download ${name}`, exact: true }).click()]);
+	expect(JSON.parse(readFileSync((await one.path())!, 'utf8')).meta.name).toBe(name);
+
+	// Another browser: none there (and no empty database left behind, which the app would trip over)
+	const other = await browser.newContext({ baseURL: page.url().replace(/rescue\.html.*/, ''), viewport: { width: 1600, height: 1200 }, serviceWorkers: 'block' });
+	const p = await other.newPage();
+	await p.goto('./rescue.html');
+	await expect(p.locator('#says')).toHaveText('There are none in this browser.');
+	expect(await p.evaluate(async () => (await indexedDB.databases()).length)).toBe(0);
+	await p.route(/gc\.zgo\.at|goatcounter\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+	await p.goto('./');
+	await expect(pads(p).first()).toBeVisible();
+	await expect(p.locator('#start')).toHaveCount(0); // it has started: the words are gone
+	await importFiles(p, { name: 'songs.zip', mimeType: 'application/zip', buffer: readFileSync((await zip.path())!) });
+	await expect.poll(() => listedSaves(p)).toEqual([`${name} (not saved yet)`, name]);
+	await other.close();
+	meantToFail(APP_FILE);
 });
 // WORKS FOR EVERYONE END

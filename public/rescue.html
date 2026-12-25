@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<!-- The songs saved in this browser, as files, for a day the app won't start (item 86: index.html's words
+	 link to it). It needs nothing of the app's code, so it opens when that can't, and offline too (the
+	 service worker keeps it). It only reads: the app's two databases (src/lib/storage/db.ts, draft.ts),
+	 and it never makes one that isn't there. Each file is the one File → Save to a file makes, and all of
+	 them the .zip Back up makes (backup.ts), which File → Open a file brings back; a test does both. -->
+
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<meta name="robots" content="noindex" />
+	<title>Your songs - Ephemeral Wave Studio</title>
+	<style>
+		:root { color-scheme: dark; }
+		body { margin: 0; background: #050713; color: #e8e9f5; font: 17px/1.5 system-ui, sans-serif; }
+		main { max-width: 40rem; margin: 0 auto; padding: 32px 20px 48px; }
+		h1 { font-size: 1.6rem; line-height: 1.2; }
+		a { color: #8fe3cf; }
+		button { padding: 8px 16px; border: 1px solid #5b5f86; border-radius: 6px; background: #23264a; color: inherit; font: inherit; cursor: pointer; }
+		button:disabled { opacity: 0.5; cursor: default; }
+		button:focus-visible, a:focus-visible { outline: 3px solid #8fe3cf; outline-offset: 2px; }
+		ul { margin: 24px 0; padding: 0; list-style: none; }
+		li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #2a2d4d; }
+		li span { flex: 1; overflow-wrap: anywhere; }
+		small { display: block; color: #a9acc9; }
+	</style>
+</head>
+
+<body>
+	<main>
+		<h1>Your songs</h1>
+		<p>These are the songs saved in this browser. Download them, and you have them whatever happens here. This page only
+			reads them: it changes nothing.</p>
+		<p>To bring them back: in the studio's menu, choose <b>Open a file</b>. It takes the .zip as it is, in any browser.</p>
+		<p><button id="all" type="button" disabled>Download all of them (.zip)</button></p>
+		<p id="says" role="status">Looking for them…</p>
+		<ul id="list"></ul>
+		<p><a href="./">Back to the studio</a></p>
+	</main>
+	<script>
+		(async () => {
+			// As src/lib/storage/namespace.ts names them, after the folder the page is in
+			const NS = 'ewave-' + (location.pathname.replace(/^\/+|\/?[^/]*$/g, '') || 'root');
+			const $ = (id) => document.getElementById(id);
+
+			// Everything in a store; [] if there's no such database, null if it can't be read
+			const everything = (name, store) => new Promise((done) => {
+				let missing = false;
+				setTimeout(() => done(null), 8000);
+				try {
+					const open = indexedDB.open(name);
+					open.onupgradeneeded = () => { missing = true; open.transaction.abort(); };
+					open.onerror = () => done(missing ? [] : null);
+					open.onsuccess = () => {
+						const db = open.result;
+						try {
+							const all = db.transaction(store).objectStore(store).getAll();
+							all.onsuccess = () => { db.close(); done(all.result); };
+							all.onerror = () => { db.close(); done(null); };
+						} catch { db.close(); done(null); }
+					};
+				} catch { done(null); }
+			});
+
+			const named = (n) => !!String(n ?? '').trim() && String(n).trim().toLowerCase() !== 'untitled';
+			const [saves, kept] = await Promise.all([everything(NS + '-db', 'projects'), everything(NS + '-draft', 'drafts')]);
+			const when = (v) => { const t = typeof v === 'number' ? v : Date.parse(v); return Number.isFinite(t) ? t : 0; };
+			const songs = [
+				// Work that wasn't saved when its page closed: a song of its own (no id), beside the save it began as
+				...(kept ?? []).map((d) => ({ name: `${named(d.name) ? d.name : 'A song'} (not saved yet)`, made: when(d.at), at: when(d.at), version: d.version, data: d.data })),
+				...(saves ?? []).filter((r) => named(r.meta?.name) || (r.meta?.name && when(r.meta.updatedAt) > when(r.meta.createdAt)))
+					.map((r) => ({ id: r.projectId, name: r.meta.name, made: when(r.meta.createdAt), at: when(r.meta.updatedAt), starred: r.meta.starred, version: r.version, data: r.data })),
+			].sort((a, b) => b.at - a.at);
+
+			// A file for each, never two of one name
+			const used = new Set();
+			for (const s of songs) {
+				const base = String(s.name).replace(/\s+/g, ' ').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').trim().slice(0, 60).trim() || 'Untitled';
+				let name = base;
+				for (let n = 2; used.has(name.toLowerCase()); n++) name = `${base} (${n})`;
+				used.add(name.toLowerCase());
+				s.file = name + '.json';
+				s.bytes = new TextEncoder().encode(JSON.stringify({ version: s.version ?? 2, projectId: s.id, meta: { name: s.name, exportedAt: Date.now(), starred: s.starred, createdAt: s.made, updatedAt: s.at }, data: s.data }, null, 2));
+			}
+
+			const download = (name, bytes, type) => {
+				const url = URL.createObjectURL(new Blob([bytes], { type }));
+				const a = Object.assign(document.createElement('a'), { href: url, download: name });
+				document.body.append(a);
+				a.click();
+				a.remove();
+				setTimeout(() => URL.revokeObjectURL(url), 5000);
+			};
+
+			// A .zip with its files as they are (src/lib/export/zip.ts is the app's)
+			const crcs = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
+			const crc = (b) => { let c = -1; for (const x of b) c = crcs[(c ^ x) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
+			const record = (...fields) => {
+				const v = new DataView(new ArrayBuffer(fields.reduce((n, [size]) => n + size, 0)));
+				let at = 0;
+				for (const [size, value] of fields) { size === 2 ? v.setUint16(at, value, true) : v.setUint32(at, value, true); at += size; }
+				return new Uint8Array(v.buffer);
+			};
+			const zip = (files) => {
+				const body = [], list = [];
+				let at = 0, listed = 0;
+				const now = new Date();
+				const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+				const day = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+				for (const { file, bytes } of files) {
+					const name = new TextEncoder().encode(file);
+					const about = [[2, 20], [2, 0x0800], [2, 0], [2, time], [2, day], [4, crc(bytes)], [4, bytes.length], [4, bytes.length], [2, name.length], [2, 0]];
+					body.push(record([4, 0x04034b50], ...about), name, bytes);
+					const entry = record([4, 0x02014b50], [2, 20], ...about, [2, 0], [2, 0], [2, 0], [4, 0], [4, at]);
+					list.push(entry, name);
+					listed += entry.length + name.length;
+					at += 30 + name.length + bytes.length;
+				}
+				return new Blob([...body, ...list, record([4, 0x06054b50], [2, 0], [2, 0], [2, files.length], [2, files.length], [4, listed], [4, at], [2, 0])]);
+			};
+
+			for (const s of songs) {
+				const li = document.createElement('li');
+				const words = document.createElement('span');
+				words.textContent = s.name;
+				const small = document.createElement('small');
+				small.textContent = s.at ? new Date(s.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
+				words.append(small);
+				const key = document.createElement('button');
+				key.type = 'button';
+				key.textContent = 'Download';
+				key.setAttribute('aria-label', `Download ${s.name}`);
+				key.onclick = () => download(s.file, s.bytes, 'application/json');
+				li.append(words, key);
+				$('list').append(li);
+			}
+			$('all').disabled = !songs.length;
+			$('all').onclick = () => download(`Ephemeral Wave Studio songs ${new Date().toISOString().slice(0, 10)}.zip`, zip(songs), 'application/zip');
+			$('says').textContent = songs.length ? `${songs.length} ${songs.length === 1 ? 'song' : 'songs'}:`
+				: saves ? 'There are none in this browser.' : 'This browser won’t let the page read them. Close it, open it again and come back here.';
+		})();
+	</script>
+</body>
+
+</html>

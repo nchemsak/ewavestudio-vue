@@ -18,6 +18,7 @@
 
 import { CURRENT_VERSION, validateAndMigrate } from '../schema/projectSchema';
 import { diffFrom, applyDiff, packBools, unpackBools } from './shareDiff';
+import { inflateRaw } from './inflate';
 
 // The project version shareBaseD.json is in: only a payload in it is written as 'd'
 const BASE_D_VERSION = 2;
@@ -71,17 +72,16 @@ function fromBase64Url(s: string): Uint8Array {
     return out;
 }
 
-async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
-    const out = new Blob([bytes as BlobPart]).stream().pipeThrough(stream as TransformStream<Uint8Array, Uint8Array>);
-    return new Uint8Array(await new Response(out).arrayBuffer());
-}
-
 const canCompress = () => typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
 
-const deflate = (o: unknown) => pipe(new TextEncoder().encode(JSON.stringify(o)), new CompressionStream('deflate-raw'));
+async function deflate(o: unknown): Promise<Uint8Array> {
+    const out = new Blob([JSON.stringify(o)]).stream()
+        .pipeThrough(new CompressionStream('deflate-raw') as unknown as TransformStream<Uint8Array, Uint8Array>);
+    return new Uint8Array(await new Response(out).arrayBuffer());
+}
 const inflate = async (bytes: Uint8Array) => {
     if (typeof DecompressionStream !== 'function') throw new Error('This browser can’t unpack share links');
-    return JSON.parse(new TextDecoder().decode(await pipe(bytes, new DecompressionStream('deflate-raw'))));
+    return JSON.parse(new TextDecoder().decode(await inflateRaw(bytes)));
 };
 
 // The project as a share code (without the '#p='): 'd' (its changes from a new project), or 'j'

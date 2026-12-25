@@ -39,7 +39,18 @@ export function noOwnSounds(): OwnSounds {
 }
 
 const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
-const unit = (x: unknown, d: number) => (num(x) ? Math.min(1, Math.max(0, x)) : d);
+type Limits = readonly [number, number];
+/** A saved number held within limits, else `d` */
+export const within = (x: unknown, d: number, [lo, hi]: Limits) => (num(x) ? Math.min(hi, Math.max(lo, x)) : d);
+const unit = (x: unknown, d: number) => within(x, d, [0, 1]);
+
+/** What a pedal's saved numbers may be: what the app can play, its knobs' ranges and more, so
+ * nothing the app saved changes as it opens (item 86; snapshot.ts holds the rest) */
+export const PEDAL_LIMITS = {
+	delay: { time: [0, 5], feedback: [0, 0.95], mix: [0, 1], toneHz: [20, 20000] },
+	drive: { amount: [0, 1], tone: [20, 20000], mix: [0, 1] },
+	reverb: { mix: [0, 1], decay: [0.05, 10], tone: [0, 1] },
+} as const satisfies Record<string, Record<string, Limits>>;
 
 export function copyPedals(p: Pedals): Pedals {
 	return { delay: { ...p.delay }, drive: { ...p.drive }, reverb: { ...p.reverb }, tape: { ...p.tape } };
@@ -53,18 +64,19 @@ export function copyMix(m: SoundMix): SoundMix {
  * there (else `base`'s), each field checked; a synced delay's time the division's at `tempo` */
 export function pedalsFrom(saved: unknown, base: Pedals, tempo: number): Pedals {
 	const s = (saved && typeof saved === 'object' ? saved : {}) as Record<string, any>;
+	const { delay: DELAY, drive: DRIVE, reverb: REVERB } = PEDAL_LIMITS;
 	const p = copyPedals(base);
 	const d = s.delay;
 	if (d && typeof d === 'object') {
 		p.delay.enabled = !!d.enabled;
 		p.delay.sync = !!d.sync;
-		if (num(d.time)) p.delay.time = d.time;
+		p.delay.time = within(d.time, p.delay.time, DELAY.time);
 		p.delay.division = isDelayDivision(d.division) ? d.division : (divisionForTime(p.delay.time, tempo) ?? DEFAULT_DELAY_DIVISION);
 		if (p.delay.sync) p.delay.time = syncedDelaySeconds(tempo, p.delay.division);
-		if (num(d.feedback)) p.delay.feedback = d.feedback;
-		if (num(d.mix)) p.delay.mix = d.mix;
+		p.delay.feedback = within(d.feedback, p.delay.feedback, DELAY.feedback);
+		p.delay.mix = within(d.mix, p.delay.mix, DELAY.mix);
 		p.delay.toneEnabled = !!d.toneEnabled;
-		if (num(d.toneHz)) p.delay.toneHz = d.toneHz;
+		p.delay.toneHz = within(d.toneHz, p.delay.toneHz, DELAY.toneHz);
 		if (d.toneType === 'lowpass' || d.toneType === 'highpass') p.delay.toneType = d.toneType;
 		p.delay.pingPong = d.pingPong === true;
 	}
@@ -72,17 +84,17 @@ export function pedalsFrom(saved: unknown, base: Pedals, tempo: number): Pedals 
 	if (v && typeof v === 'object') {
 		p.drive.enabled = !!v.enabled;
 		if (typeof v.type === 'string' && v.type) p.drive.type = v.type;
-		if (num(v.amount)) p.drive.amount = v.amount;
-		if (num(v.tone)) p.drive.tone = v.tone;
-		if (num(v.mix)) p.drive.mix = v.mix;
+		p.drive.amount = within(v.amount, p.drive.amount, DRIVE.amount);
+		p.drive.tone = within(v.tone, p.drive.tone, DRIVE.tone);
+		p.drive.mix = within(v.mix, p.drive.mix, DRIVE.mix);
 		p.drive.crush = v.crush === true;
 	}
 	const r = s.reverb;
 	if (r && typeof r === 'object') {
 		p.reverb.enabled = !!r.enabled;
-		if (num(r.mix)) p.reverb.mix = r.mix;
-		if (num(r.decay)) p.reverb.decay = r.decay;
-		if (num(r.tone)) p.reverb.tone = r.tone;
+		p.reverb.mix = within(r.mix, p.reverb.mix, REVERB.mix);
+		p.reverb.decay = within(r.decay, p.reverb.decay, REVERB.decay);
+		p.reverb.tone = within(r.tone, p.reverb.tone, REVERB.tone);
 		p.reverb.reverse = r.reverse === true;
 		p.reverb.swell = isSwell(r.swell) ? r.swell : DEFAULT_SWELL;
 	}

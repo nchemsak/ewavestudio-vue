@@ -5,17 +5,15 @@
 // with a password, packed some other way). Throws if it isn't a .zip.
 
 import { crc32 } from './zip';
+import { UNPACK_MAX, inflateRaw } from '../storage/inflate';
 
 export type UnzippedFile = { name: string; data: Uint8Array | null };
 
 /** Whether the bytes start as a .zip's do ("PK") */
 export const isZip = (b: Uint8Array) => b.length > 3 && b[0] === 0x50 && b[1] === 0x4b && (b[2] === 3 || b[2] === 5);
 
-async function inflateRaw(bytes: Uint8Array): Promise<Uint8Array> {
-	const out = new Blob([bytes as BlobPart]).stream()
-		.pipeThrough(new DecompressionStream('deflate-raw') as unknown as TransformStream<Uint8Array, Uint8Array>);
-	return new Uint8Array(await new Response(out).arrayBuffer());
-}
+// The most a whole .zip may unpack to (item 86): far more than any backup of songs. What's past it can't be read
+const ZIP_MAX = 500 * 1024 * 1024;
 
 export async function unzipFiles(bytes: Uint8Array): Promise<UnzippedFile[]> {
 	const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -25,6 +23,7 @@ export async function unzipFiles(bytes: Uint8Array): Promise<UnzippedFile[]> {
 	while (end >= last && v.getUint32(end, true) !== 0x06054b50) end--;
 	if (end < last) throw new Error('Not a .zip file');
 	const out: UnzippedFile[] = [];
+	let room = ZIP_MAX;
 	let at = v.getUint32(end + 16, true);
 	for (let i = v.getUint16(end + 10, true); i > 0; i--) {
 		if (at + 46 > bytes.length || v.getUint32(at, true) !== 0x02014b50) throw new Error('A damaged .zip file');
@@ -42,7 +41,8 @@ export async function unzipFiles(bytes: Uint8Array): Promise<UnzippedFile[]> {
 		const local = v.getUint32(entry + 42, true);
 		const from = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
 		const packed = bytes.subarray(from, from + v.getUint32(entry + 20, true));
-		const data = method === 0 ? packed : method === 8 ? await inflateRaw(packed) : null;
+		const data = method === 0 ? packed : method === 8 ? await inflateRaw(packed, Math.min(room, UNPACK_MAX)) : null;
+		room -= data?.length ?? 0;
 		return data && crc32(data) === v.getUint32(entry + 16, true) ? data : null;
 	}
 }

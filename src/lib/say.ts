@@ -6,6 +6,14 @@
 import { ref } from 'vue';
 
 export const said = ref('');
+/** Something the person should know, whoever they are: at the foot of the page until it's closed
+ * (ShareNotice.vue), and spoken */
+export const told = ref('');
+export function tell(text: string) {
+	told.value = text;
+	say(text);
+}
+
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 export function say(text: string) {

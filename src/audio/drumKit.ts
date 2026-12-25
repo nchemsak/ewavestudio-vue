@@ -19,7 +19,8 @@ let loading: Promise<Record<KitId, SampleData>> | null = null;
 /** The kit, loading it the first time */
 export function loadDrumKit(): Promise<Record<KitId, SampleData>> {
 	loading ??= Promise.all([import('./drumKitData'), import('./drumKitData2')])
-		.then(([a, b]) => (kit = { ...a.DRUM_KIT, ...b.DRUM_KIT2 } as Record<KitId, SampleData>));
+		.then(([a, b]) => (kit = { ...a.DRUM_KIT, ...b.DRUM_KIT2 } as Record<KitId, SampleData>),
+			(err) => { loading = null; throw err; }); // (asked for again the next time)
 	return loading;
 }
 

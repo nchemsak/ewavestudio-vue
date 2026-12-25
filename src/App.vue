@@ -33,7 +33,9 @@ import { usePwa } from './composables/usePwa';
 import { usePhoneMode } from './composables/usePhoneMode';
 import { usePlayView } from './composables/usePlayView';
 import { said } from './lib/say';
-import { ref, watchEffect } from 'vue';
+import { onMounted, ref, watchEffect } from 'vue';
+// It has started: the page's words for when it can't go (index.html). They stay if the instrument isn't there
+onMounted(() => { if (document.querySelector('.drum-sequencer')) document.getElementById('start')?.remove(); });
 useTheme();
 // Installing the app and using it offline: registers the service worker (builds only)
 usePwa();

@@ -931,7 +931,7 @@ import { useMidiInput } from '../composables/useMidiInput';
 import { useMidiLearn } from '../composables/useMidiLearn';
 
 // Saving Imports
-import { storageKey } from "../lib/storage/namespace";
+import { remember, remembered, storageKey } from "../lib/storage/namespace";
 import { count, countReturn } from '../lib/analytics';
 import { say } from '../lib/say';
 import ProjectControls from './ProjectControls.vue';
@@ -1734,8 +1734,8 @@ function closeOverlays() {
 
 //Sequencer Accordian BEGIN
 
-const seqOpen = ref(localStorage.getItem(storageKey('seqOpen')) === 'true');
-watch(seqOpen, v => localStorage.setItem(storageKey('seqOpen'), String(v)));
+const seqOpen = ref(remembered('seqOpen') === 'true');
+watch(seqOpen, v => remember('seqOpen', String(v)));
 
 //Sequencer Accordian END
 
@@ -4227,11 +4227,11 @@ provide(SONG_ROLLS, songRolls);
 // sets the style's tempo, swing and scale (the key's root stays). Any: the dice as before.
 // The recipes (a chunk of their own) are fetched once a style is picked, or a project in one
 // opens; a die rolled in a style before they arrive waits for them (inStyle)
-watch(songStyle, (id) => { if (id !== ANY_STYLE) loadRecipes(); }, { immediate: true });
+watch(songStyle, (id) => { if (id !== ANY_STYLE) loadRecipes().catch(() => { }); }, { immediate: true });
 const R = () => loadedRecipes()!;
 function inStyle(roll: () => void) {
 	if (songStyle.value === ANY_STYLE || loadedRecipes()) roll();
-	else loadRecipes().then(roll);
+	else loadRecipes().then(roll, () => { }); // (the page has said that it couldn't be fetched: main.ts)
 }
 // The recipe a machine's die rolls in, for its part (none: as Any)
 function styleRecipe(part: StylePart): StyleRecipe | null {

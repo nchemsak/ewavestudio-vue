@@ -38,10 +38,27 @@
 	<meta property="og:image:alt" content="Ephemeral Wave Studio: make a song in your browser. Under the name, the app close up: its instruments and a row of lit pads" />
 	<meta name="twitter:card" content="summary_large_image" />
 	<!-- The counter's script (GoatCounter) is added by the build only: build-plugins/goatCounter.js -->
+	<style>
+		/* Words for an app that hasn't started after a while (item 86): a slow connection, a browser too
+		   old, a fault. App.vue takes them out as it opens, so they're never seen otherwise. */
+		#start { position: fixed; z-index: 1; top: 50%; left: 50%; width: min(30rem, calc(100vw - 32px)); box-sizing: border-box;
+			transform: translate(-50%, -50%); padding: 20px 24px; border: 1px solid #5b5f86; border-radius: 10px; background: #14172f;
+			color: #e8e9f5; font: 17px/1.5 system-ui, sans-serif; visibility: hidden; animation: start-late 0s 8s forwards; }
+		#start p { margin: 0 0 10px; }
+		#start p:last-child { margin: 0; }
+		#start a { color: #8fe3cf; }
+		@keyframes start-late { to { visibility: visible; } }
+	</style>
 </head>
 
 <body>
 	<div id="app"></div>
+	<div id="start">
+		<p><b>Ephemeral Wave Studio</b> is taking a while to start.</p>
+		<noscript><p>It needs JavaScript, which is off in this browser.</p></noscript>
+		<p>If it doesn't open soon, close this page and open it again, or try another browser.</p>
+		<p>Songs you saved here are still here: <a href="rescue.html">get them as files</a>.</p>
+	</div>
 	<script type="module" src="/src/main.ts"></script>
 </body>
 
