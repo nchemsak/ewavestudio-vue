@@ -108,7 +108,7 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 			style: ref('any'), styleFlavor: ref(''), songParts: ref<(SlotPart | null)[]>(Array(SLOT_COUNT).fill(null)),
 			chainChop: ref<boolean[]>(emptyChainChop().map((_, i) => i === 0)), chainCrash: ref<boolean[]>(emptyChainChop()), own: ref<OwnSounds>(noOwnSounds()), songSound: {},
 			ambience: ref<SlotAmbience>(noAmbience(SLOT_COUNT).map((l, i) => (i === 1 ? ['wind'] : l))) },
-		ambience: { level: 0.9 },
+		ambience: { level: 0.9, even: true },
 		melody: reactive({
 			keyRoot: 'C', keyScale: 'major', rangePreset: 'wide', arpPattern: 'down', arpRate: '1/16',
 			arpOctaves: 3, arpTones: 'scale', arpSkip: false, mode: 'random',
@@ -195,6 +195,7 @@ export function changeEverything(st: ProjectState) {
 	// The ambient sounds (item 82)
 	st.patterns.ambience.value = [['rain', 'thunder'], [], ['waves'], [], ['crickets', 'wind'], []];
 	st.ambience.level = 0.25;
+	st.ambience.even = false;
 	// The master switch (item 68)
 	st.master.enabled.value = true;
 	bl.steps = bl.steps.map((_, i) => i % 3 === 0);

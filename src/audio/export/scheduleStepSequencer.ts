@@ -35,7 +35,7 @@ import { motionAt, motionOn, motionParams, MOTION_POINTS_PER_STEP, padX, rampTo,
 import { applyPulse, duckHits, pulseOn, pulseStepEvents, releasePulse, type PulseMode } from "../driftPulse";
 import { seededRandom } from "../../lib/random";
 import { AMBIENCE_FADE_S, ambienceGain, ambientSpans, startAmbient, stopAmbient } from "../ambience";
-import type { AmbientSound } from "../../lib/machines/ambience";
+import { ambientGain, type AmbientSound } from "../../lib/machines/ambience";
 import { chopBarPlan, createChopper, layChopPlan, restingHeads, setChopperDepth, wakeChopper } from "../chop";
 import { chopMoves, type ChopCut, type ChopEvery, type ChopFill, type ChopSongBar } from "../../lib/machines/chop";
 import type { MachineId } from "../../lib/machines/mix";
@@ -125,7 +125,7 @@ export type StepSequencerState = {
 	// or each bar's with the chain (bar b: bars[b % length]), and their loops, made by exportFiles.ts
 	// before it renders. Not in a one-shot, nor in a machine's stem: a part of the mix of their own
 	// (missing: none)
-	ambience?: { level: number; sounds: AmbientSound[]; bars?: AmbientSound[][]; loops?: Map<AmbientSound, AudioBuffer> };
+	ambience?: { level: number; even: boolean; sounds: AmbientSound[]; bars?: AmbientSound[][]; loops?: Map<AmbientSound, AudioBuffer> };
 	// Each bar's pedals and mix (the plan's item 73, ownSound.ts): with the chain, each cell's
 	// pattern's own or the song's; bar b plays barSounds[b % length], its tails ringing on in its
 	// own pedals (missing: the song's, `fx` and the machines' levels, Pedals and FX, every bar)
@@ -384,7 +384,7 @@ export function scheduleStepSequencer(
 		const heard = Array.from({ length: bars }, (_, b) => (amb.bars?.length ? amb.bars[b % amb.bars.length] : amb.sounds));
 		for (const { sound, from, to } of ambientSpans(heard)) {
 			const loop = amb.loops?.get(sound);
-			if (loop) stopAmbient(startAmbient(ctx, loop, out, barAt(from)), barAt(to), to === bars && !state.loop ? AMBIENCE_TAIL_S : AMBIENCE_FADE_S);
+			if (loop) stopAmbient(startAmbient(ctx, loop, out, barAt(from), ambientGain(sound, amb.even)), barAt(to), to === bars && !state.loop ? AMBIENCE_TAIL_S : AMBIENCE_FADE_S);
 		}
 	}
 	if (part === 'ambience') return playback;

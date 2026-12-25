@@ -1,7 +1,8 @@
 // src/lib/styles/openings.ts
 // The opening beats (the plan's item 87; docs/projects.md, "The first visit plays something"): what
-// the very first visit in a browser opens with, one of these at random. Each has all four
-// instruments playing, and a small fill on the 4th bar of 4. A recipe (roll.ts) with one choice of
+// the very first visit in a browser opens with, one of these two at random, which the maintainer kept
+// of three (the third, a club groove, is in git history). Each has all four instruments playing, and a
+// small fill on the 4th bar of 4. A recipe (roll.ts) with one choice of
 // everything, so it's the same each time: its notes are an arpeggio of its own (`arps`, a step of the
 // scale a hit), its Drift's chords the bars below. In the recipes' chunk. Pure (no Vue).
 
@@ -13,20 +14,6 @@ const at = (v: number): readonly [number, number] => [v, v];
 const FORMS = ['four'] as const; // (no song: a pattern that goes round)
 
 export const OPENINGS: readonly Opening[] = [
-	// A club groove: an even kick, claps, a bouncing bass, a short bright tune echoing left and right
-	{ id: 'groove', drift: { length: 4, bars: [[0, 1, 2], [1, 2, 3], [0, 1, 2], [2, 3, 4]] },
-		recipe: {
-			tempo: at(122), swing: at(0.04), feel: 0.15, scale: 'naturalMinor', forms: FORMS,
-			synth: { waves: ['square'], attack: at(1), decay: at(190), cutoff: at(2300), res: at(1.4), filterEnv: { chance: 1, amount: at(1.8), ms: at(140) },
-				delay: { chance: 1, divisions: ['1/8.'], mix: at(0.24), pingPong: 1 }, reverb: { chance: 1, mix: at(0.2), decay: at(1.8), tone: at(0.5) } },
-			synthPattern: { rhythms: ['x..x..x...x..xe.'], notes: 'arp', arps: [[0, 4, 7, 4, 6, 9]], vel: at(0.7) },
-			bass: { waves: ['saw'], sub: at(0.6), cutoff: at(260), res: at(0.2), env: at(1.6), decay: at(210), accent: at(0.35), slide: at(60),
-				rhythms: ['..x...x...x..xo.'], vel: at(0.85) },
-			drums: { kit: [{ sounds: ['kick'], tune: at(0), decay: at(0.7), level: at(0.95) }, { sounds: ['clap'], tune: at(0), decay: at(0.7), level: at(0.7) },
-				{ sounds: ['shaker'], tune: at(0), decay: at(0.35), level: at(0.3) }, { sounds: ['open'], tune: at(1), decay: at(0.25), level: at(0.38) }],
-				grooves: [{ k: 'x...x...x...x...', s: '....x.......x..e', p: 'l.hll.hll.hll.hl', h: '..h...h...h...h.' }] },
-			drift: { chance: 1, sounds: ['pump'], cutoff: at(1500), progression: 'hold', level: 0.3 },
-		} },
 	// A lazy, dusty one: a soft kick and a late snare on an old record, a round bass, a falling tune
 	{ id: 'lazy', drift: { length: 4, bars: [[0, 1, 2, 3], [1, 2, 3], [0, 1, 2, 3], [2, 3, 4]] },
 		recipe: {

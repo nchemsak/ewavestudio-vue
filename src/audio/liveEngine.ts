@@ -47,7 +47,7 @@ import { createTape, tapeSettings, type TapeMode } from './tape';
 import { anySolo, dry, heard, type MachineId, type MachineMix } from '../lib/machines/mix';
 import { chopActive, chopMoves, type Chop, type ChopSongBar } from '../lib/machines/chop';
 import { AMBIENCE_STOP_S, ambienceGain, ambientNow, loadAmbient, startAmbient, stopAmbient, type AmbientVoice } from './ambience';
-import type { AmbientSound } from '../lib/machines/ambience';
+import { ambientGain, type AmbientSound } from '../lib/machines/ambience';
 import { chopBarPlan, createChopper, layChopPlan, restChopper, restingHeads, setChopperDepth, sleepChopper, wakeChopper } from './chop';
 import { clampUnisonVoices, unisonPhase } from './unison';
 import { wakeViews } from '../lib/viewClock';
@@ -116,7 +116,7 @@ export type LiveEngineSettings = {
 	chopSong?: () => ChopSongBar | null;
 	// Ambient sounds (item 82, src/audio/ambience.ts): their Level, reactive, and which are on in the
 	// pattern playing, asked at each bar line after onBarStart (missing: none)
-	ambience?: { level: number };
+	ambience?: { level: number; even: boolean };
 	ambientSounds?: () => readonly AmbientSound[];
 	// The song's crash (item 79): asked at each bar line after onBarStart, whether the chain's bar
 	// starts with it (slots.ts, crashSongBar; missing: never)
@@ -1606,13 +1606,19 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		for (const id of want) {
 			if (ambient.has(id)) continue;
 			const b = ambientNow(id);
-			if (b) ambient.set(id, startAmbient(audioCtx, b, ambientOut, t));
+			if (b) ambient.set(id, startAmbient(audioCtx, b, ambientOut, t, ambientGain(id, s.ambience?.even !== false)));
 			// not made yet (its first time): it joins as soon as it is, if it's still wanted
 			else loadAmbient(id).then((made) => { if (made && isPlaying.value) applyAmbient(audioCtx.currentTime); });
 		}
 	}
 	// A key pressed while playing: now (a slot switched at the bar line has been seen to by then)
 	watch(() => (s.ambientSounds?.() ?? []).join(), () => { if (isPlaying.value) applyAmbient(when()); });
+	// (a song from before the sounds were evened opened while playing, or the other way round)
+	watch(() => s.ambience?.even !== false, () => {
+		for (const v of ambient.values()) stopAmbient(v, audioCtx.currentTime);
+		ambient.clear();
+		applyAmbient(audioCtx.currentTime);
+	});
 
 	let tasted: { voice: AmbientVoice; timer: ReturnType<typeof setTimeout> } | null = null;
 	function endTaste(fade: number) {
@@ -1628,7 +1634,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		const [b] = await Promise.all([loadAmbient(id), wake()]);
 		if (!b || isPlaying.value || !s.ambientSounds?.().includes(id)) return;
 		endTaste(0.15);
-		tasted = { voice: startAmbient(audioCtx, b, ambientOut, audioCtx.currentTime, 0.2), timer: setTimeout(() => endTaste(0.8), 2000) };
+		tasted = { voice: startAmbient(audioCtx, b, ambientOut, audioCtx.currentTime, ambientGain(id, s.ambience?.even !== false), 0.2), timer: setTimeout(() => endTaste(0.8), 2000) };
 	}
 	// Ambient sounds END
 

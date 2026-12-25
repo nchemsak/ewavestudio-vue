@@ -978,7 +978,7 @@ import BassSound from './BassSound.vue';
 import DrumPads from './DrumPads.vue';
 import DriftPads from './DriftPads.vue';
 import { motionLoopBars } from '../audio/driftMotion';
-import { createDrift, DRIFT_FOLLOW_LENGTH, DRIFT_LEVEL_DEFAULT, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
+import { createDrift, DRIFT_FOLLOW_LENGTH, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
 import { anySolo, createMix, dry, heard, MACHINE_IDS, type MachineId } from '../lib/machines/mix';
 import { anyOwn, noOwnSounds, type OwnSounds, type Pedals } from '../lib/machines/ownSound';
 import { clearOwnSounds, copyOwnSound, ownNow, patternSound, putOwnSound, readMix, readPedals, setOwn, swapOwnSound, type SongSound } from '../lib/project/ownSoundState';
@@ -1022,7 +1022,7 @@ import { randomPattern } from '../lib/patterns/random';
 import { drumKind, drumRoles, evolveKey, INTRO_SLOT, INTRO_SLOT_2, introPart, keepsChanging, makeSong, partPlates, placeName, placeSong, remadeMain, remakePart, rollSong, slotParts, songDriftFollow, songNames, songSlot, SONG_SLOTS, SOON_UNDER_BPM, type Energy, type SlotPart, type SongContext, type SongHas } from '../lib/patterns/song';
 import { withoutChanges } from '../lib/patterns/changes';
 import { ANY_STYLE, flavorIdFrom, loadedRecipes, loadRecipes, styleById } from '../lib/styles/styles';
-import type { StylePart, StyleRecipe } from '../lib/styles/recipes';
+import type { Flavor, StylePart, StyleRecipe } from '../lib/styles/recipes';
 import { evolveSlot } from '../lib/patterns/parts';
 import {
 	lfoCutoffAt, lfoCutoffSwing, lfoPulseWidthAt, lfoPulseWidthRange, lfoBendAt, lfoBendRange,
@@ -1143,7 +1143,7 @@ function setChop(v: Partial<typeof chop>) {
 }
 // Ambient sounds (item 82, src/lib/machines/ambience.ts): their one Level (saved); which are on in
 // each pattern is `slotAmbience`, with the patterns
-const ambience = reactive({ level: AMBIENCE_LEVEL_DEFAULT });
+const ambience = reactive({ level: AMBIENCE_LEVEL_DEFAULT, even: true });
 // The bar playing, counted from Play as the engine counts Chop's (−1 stopped): Chop's screen
 const playBar = ref(-1);
 // The master switch (the plan's item 68, src/audio/master.ts): MASTER in the Pedals card's
@@ -2822,7 +2822,7 @@ const exportState = computed<StepSequencerState>(() => {
 // instrument is soloed
 function ambienceExport(bars?: AmbientSound[][]) {
 	if (anySolo(machineMix.solo) || !(bars ? bars.some((l) => l.length) : ambientNow.value.length)) return undefined;
-	return { level: ambience.level, sounds: [...ambientNow.value], bars };
+	return { level: ambience.level, even: ambience.even, sounds: [...ambientNow.value], bars };
 }
 
 // A Bass pattern's lists, copied
@@ -3703,20 +3703,24 @@ function onEditMove(kind: MoveKind) {
 }
 
 // The very first visit in this browser (useProjectSync) opens a starter beat, so the first
-// Play makes a sound: a built-in sound and a built-in pattern, picked at random, their buttons
-// lit as if clicked. File → New stays empty (the maintainer's call).
+// Play makes a sound: one of the opening beats, all four instruments playing (item 87;
+// src/lib/styles/openings.ts), at random. They come with the styles' recipes: while those can't be
+// had (offline, or slow to come), a built-in sound and a built-in pattern, their buttons lit as if
+// clicked, as before item 87. File → New stays empty (the maintainer's call).
+const OPENING_WAIT_MS = 4000;
 async function startFirstVisit() {
 	const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
-	// Item 87's audition: an opening beat with all four instruments (`?open87=groove`)
-	const opening = AUDITION_OPEN && (await loadRecipes(), R().OPENINGS.find((o) => o.id === AUDITION_OPEN));
-	if (opening) {
+	await Promise.race([loadRecipes().catch(() => null), new Promise((done) => setTimeout(done, OPENING_WAIT_MS))]);
+	const recipes = loadedRecipes();
+	if (recipes) {
+		const opening = pick(recipes.OPENINGS);
 		rollStyledSong(opening.recipe);
 		setDriftProgression(opening.drift.length, opening.drift.bars.map((b) => [...b]));
-		return;
+	} else {
+		const preset = pick(PRESETS), pattern = pick(PATTERNS);
+		await choosePreset(preset.id, false);
+		await choosePattern(pattern.id, false);
 	}
-	const preset = pick(PRESETS), pattern = pick(PATTERNS);
-	await choosePreset(preset.id, false);
-	await choosePattern(pattern.id, false);
 	count('visit/first');
 }
 
@@ -3972,7 +3976,7 @@ function toggleChain() {
 // One undo step; the caption names what it made for a few seconds.
 const songNote = ref('');   // the caption: "Song: Four chords" (in a style, the flavour's name: "Hypnotic: Four chords")
 let songNoteTimer: ReturnType<typeof setTimeout> | null = null;
-function rollSongDice(track = true, changing = false, rolled: StyleRecipe | null = null) {
+function rollSongDice(track = true, changing = false, rolled: StyleRecipe | null = null, from4?: Flavor['from']) {
 	inStyle(() => {
 		const lane = synthInstrument.value;
 		if (!lane) return;
@@ -4030,6 +4034,7 @@ function rollSongDice(track = true, changing = false, rolled: StyleRecipe | null
 		// pattern's in every part made from it (the slots it leaves keep theirs)
 		const under = changing ? rollAmbience(rc?.ambient, !!rc, plan.parts, Math.random) ?? noAmbience(SLOT_NAMES.length) : null;
 		slotAmbience.value = slotAmbience.value.map((l, i, all) => (under ? under[i]! : plan.parts[i] ? [...all[main]!] : l));
+		if (under) ambience.even = true; // (a new song's: item 87)
 		// The main pattern as it changes while it repeats (item 82, Roll a song's alone)
 		if (plan.parts[main]?.changes) loadSlot(lane, patternSlots.value[main]!);
 		// The lane holds the main pattern already, but its Drift Pulse may be new (a drop's Duck,
@@ -4062,10 +4067,11 @@ function rollSongDice(track = true, changing = false, rolled: StyleRecipe | null
 			drift.lifts = emptyMarks();
 		}
 		const names = songNames(plan, root, scale);
-		// In a style, the caption names the flavour the song is in ("Hypnotic: Four chords")
+		// In a style, the caption names the flavour the song is in ("Hypnotic: Four chords"), or the four
+		// a Mash-up took its drums, bass, synth and Drift from (item 87)
 		const flavor = songStyle.value === ANY_STYLE ? null : loadedRecipes()?.flavorById(styleFlavor.value);
-		songNote.value = `${flavor ? flavor.name : 'Song'}: ${names.form}`;
-		say(`Song: ${flavor ? `${flavor.name}, ` : ''}${names.form}, ${names.chords.join(' ')}; ${names.bars} bars: ${names.chain}`);
+		songNote.value = `${flavor ? flavor.name : 'Song'}: ${from4 ? [from4.drums, from4.bass, from4.synth, from4.drift].join(', ') : names.form}`;
+		say(`Song: ${flavor ? `${flavor.name}, ` : ''}${from4 ? `drums from ${from4.drums}, bass from ${from4.bass}, synth from ${from4.synth}, Drift from ${from4.drift}, ` : ''}${names.form}, ${names.chords.join(' ')}; ${names.bars} bars: ${names.chain}`);
 		if (songNoteTimer) clearTimeout(songNoteTimer);
 		songNoteTimer = setTimeout(() => { songNote.value = ''; }, 4000);
 		if (track) count('dice/song');
@@ -4301,21 +4307,17 @@ function rollStyledSong(rc: StyleRecipe) {
 	setDriftSound(R().styleDriftSound(rc.drift, r));
 	const p = R().styleDriftProgression(rc.drift, randomDriftProgression, r);
 	setDriftProgression(p.length, p.bars);
-	// Drift under the others (item 69): its Level in the rail, the flavour's (else the default's)
-	drift.level = rc.drift.level ?? DRIFT_LEVEL_DEFAULT;
+	// Drift under the others (item 69): its Level in the rail, the flavour's
+	drift.level = rc.drift.level ?? R().DRIFT_FULL;
 }
 // STYLES END
-// Item 87's audition: a kind to hear, by its id in the address (`?roll87=horror-soundtrack`)
-const AUDITION_87 = new URLSearchParams(location.search).get('roll87');
-const AUDITION_OPEN = new URLSearchParams(location.search).get('open87');
 function rollWholeSong() {
 	songRolls.value++;
 	inStyle(() => {
 		chainOn.value = false;
 		// Every pattern the song's pedals and mix first (item 73), so the sound dice set the song's
 		clearOwnSounds(projectState);
-		const flavor = AUDITION_87 ? R().flavorById(AUDITION_87) : loadedRecipes()?.rollFlavor(songStyle.value);
-		if (AUDITION_87) (window as any).__from87 = (flavor as any)?.from; // (item 87's audition: which four a Mash-up took)
+		const flavor = loadedRecipes()?.rollFlavor(songStyle.value);
 		if (flavor) {
 			styleFlavor.value = flavor.id;
 			rollStyledSong(flavor.recipe);
@@ -4325,7 +4327,7 @@ function rollWholeSong() {
 			rollDrumKit(false); rollDrumPattern(false);
 			rollDriftSound(false); rollDriftProgression(false);
 		}
-		rollSongDice(false, true, flavor?.recipe ?? null);
+		rollSongDice(false, true, flavor?.recipe ?? null, flavor?.from);
 		noteRolled(...['rhythm', 'bass', 'drums', 'drift'].flatMap((m) => [`sound:${m}`, `pattern:${m}`]));
 		count('dice/roll_a_song');
 	});

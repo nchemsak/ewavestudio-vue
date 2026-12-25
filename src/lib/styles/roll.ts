@@ -448,6 +448,9 @@ function drumRows(rc: DrumsRecipe, rows: DrumHit[][], r: Rng): DrumHit[][] {
 
 // Drift START
 
+/** Drift's Level in a flavour that sets none (Acid, Neuro and Industrial): what the flavours were
+ * measured at, a new project's until item 87 */
+export const DRIFT_FULL = 0.6;
 export type DriftRecipe = {
 	chance: number;                          // that Drift plays at all (else its bars are empty)
 	sounds: readonly string[];               // DRIFT_SOUNDS ids to start from
@@ -457,8 +460,8 @@ export type DriftRecipe = {
 	// Its rows (item 69): Motion (a shape, its bars a cycle, its depth) and Pulse
 	motion?: { shape: MotionShape; rates: readonly number[]; depth: Range };
 	pulse?: { mode: PulseMode; depth: Range };
-	// Drift's Level in the rail that Roll a song sets (item 69, recipes.ts's DRIFT_LEVEL; else the
-	// default's, 0.6)
+	// Drift's Level in the rail that Roll a song sets (item 69, recipes.ts's DRIFT_LEVEL; else
+	// DRIFT_FULL)
 	level?: number;
 	// The chance that a rolled song strikes Drift's chords (item 76): each bar starts them again,
 	// stabs instead of a held pad

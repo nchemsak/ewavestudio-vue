@@ -3,7 +3,8 @@
 // list, each with a few flavours, which the maintainer kept from the audition page
 // (scripts/audition-styles); item 76 merged five into two and added three
 // (scripts/audition-roll-song-3); item 85 tidied the list: four new names, one style and six
-// flavours out of it. A style steers every die that rolls a sound, a pattern or a song: each
+// flavours out of it; item 87 put sixteen in, which the maintainer kept from another page
+// (scripts/audition-kinds-87). A style steers every die that rolls a sound, a pattern or a song: each
 // machine's Sound and Pattern dice, the Song dice and Roll a song, which also sets the tempo, the
 // swing and the scale. This file is their names, the saved values' checks and the loader of their
 // recipes (recipes.ts, a chunk of its own, as the drum kit's data: loaded when a style is first
@@ -21,6 +22,7 @@ export const STYLES: readonly Style[] = [
 		{ id: 'ambient-float', name: 'Float' },
 		{ id: 'ambient-pulse', name: 'Pulse' },
 		{ id: 'ambient-bells', name: 'Bells' },
+		{ id: 'ambient-garden', name: 'Garden' },
 	] },
 	// Synthwave & synth-pop (item 76: the two 80s styles as one)
 	{ id: 'synthwave', name: 'Synthwave & synth-pop', short: 'Synthwave', flavors: [
@@ -38,33 +40,48 @@ export const STYLES: readonly Style[] = [
 		{ id: 'techno-hypnotic', name: 'Hypnotic' },
 		{ id: 'trance-uplifting', name: 'Uplifting' },
 		{ id: 'trance-progressive', name: 'Progressive' },
+		{ id: 'club-jersey', name: 'Jersey' },
 	], gone: [{ id: 'techno-industrial', name: 'Industrial' }] },
 	{ id: 'dnb', name: 'Drum and bass', short: 'Drum&bass', flavors: [
 		{ id: 'dnb-liquid', name: 'Liquid' },
 		{ id: 'dnb-jungle', name: 'Jungle' },
+		{ id: 'dnb-halftime', name: 'Halftime' },
+		{ id: 'dnb-minimal', name: 'Minimal' },
 	], gone: [{ id: 'dnb-neuro', name: 'Neuro' }] },
 	// Experimental (IDM until item 76, Glitch until item 85; its saved id kept)
 	{ id: 'idm', name: 'Experimental', short: 'Experimental', flavors: [
 		{ id: 'idm-cutup', name: 'Cut-up' },
 		{ id: 'idm-clockwork', name: 'Clockwork' },
+		{ id: 'idm-arpstorm', name: 'Arp storm' },
+		{ id: 'idm-mashup', name: 'Mash-up' }, // the four instruments from four of the others' (recipes.ts)
+		{ id: 'idm-deconstructed', name: 'Deconstructed' },
 	] },
 	{ id: 'trap', name: 'Trap & witch house', short: 'Trap', flavors: [
 		{ id: 'trap-trap', name: 'Trap' },
 		{ id: 'trap-witch', name: 'Witch house' },
+		{ id: 'trap-drag', name: 'Drag' },
+		{ id: 'trap-drill', name: 'Drill' },
+		{ id: 'trap-sigil', name: 'Sigil' },
 	], gone: [{ id: 'trap-dark', name: 'Dark trap' }] },
 	{ id: 'lofi', name: 'Lofi', short: 'Lofi', flavors: [
 		{ id: 'lofi-lofi', name: 'Lofi' },
 		{ id: 'lofi-triphop', name: 'Trip hop' },
 		{ id: 'idm-wonky', name: 'Wonky' }, // from Glitch (item 85)
+		{ id: 'lofi-noir', name: 'Noir' },
+		{ id: 'beach-dub', name: 'Dub' }, // from Beach (item 87), with a hip-hop beat
 	], gone: [{ id: 'lofi-chill', name: 'Chillhop' }] },
 	// Daydream and Nightmare (item 85): Horror in two, its saved id the Nightmare's; Daydream has
 	// Beach's place in the list
 	{ id: 'daydream', name: 'Daydream', short: 'Daydream', flavors: [
 		{ id: 'horror-dream', name: 'Dream' },
 		{ id: 'idm-warm', name: 'Warm' }, // from Glitch
+		{ id: 'daydream-pop', name: 'Dream pop' },
+		{ id: 'daydream-gaze', name: 'Gaze' },
 	] },
 	{ id: 'horror', name: 'Nightmare', short: 'Nightmare', flavors: [
 		{ id: 'horror-haunted', name: 'Haunted' },
+		{ id: 'horror-soundtrack', name: 'Soundtrack' },
+		{ id: 'horror-dungeon', name: 'Dungeon' },
 	] },
 	// Boss battle (item 76: Video game renamed, its saved id kept)
 	{ id: 'game', name: 'Boss battle', short: 'Boss battle', flavors: [
@@ -83,28 +100,8 @@ export const STYLES: readonly Style[] = [
 const GONE_STYLES: readonly Style[] = [
 	{ id: 'beach', name: 'Beach', short: 'Beach', flavors: [
 		{ id: 'beach-reggae', name: 'Reggae' },
-		{ id: 'beach-dub', name: 'Dub' },
 	] },
 ];
-// Item 87's audition: the kinds to hear, out of the list until they're picked (`?roll87=<id>`)
-export const CANDIDATES: readonly (StyleName & { style: string })[] = [
-	{ id: 'horror-soundtrack', name: 'Soundtrack', style: 'horror' },
-	{ id: 'horror-dungeon', name: 'Dungeon', style: 'horror' },
-	{ id: 'daydream-pop', name: 'Dream pop', style: 'daydream' },
-	{ id: 'daydream-gaze', name: 'Gaze', style: 'daydream' },
-	{ id: 'lofi-noir', name: 'Noir', style: 'lofi' },
-	{ id: 'trap-drag', name: 'Drag', style: 'trap' },
-	{ id: 'trap-drill', name: 'Drill', style: 'trap' },
-	{ id: 'trap-sigil', name: 'Sigil', style: 'trap' },
-	{ id: 'dnb-halftime', name: 'Halftime', style: 'dnb' },
-	{ id: 'dnb-minimal', name: 'Minimal', style: 'dnb' },
-	{ id: 'club-jersey', name: 'Jersey', style: 'club' },
-	{ id: 'idm-arpstorm', name: 'Arp storm', style: 'idm' },
-	{ id: 'idm-mashup', name: 'Mash-up', style: 'idm' },
-	{ id: 'idm-deconstructed', name: 'Deconstructed', style: 'idm' },
-	{ id: 'ambient-garden', name: 'Garden', style: 'ambient' },
-];
-
 /** Every style a song can be saved in: the list's, then those that left it */
 export const ALL_STYLES: readonly Style[] = [...STYLES, ...GONE_STYLES];
 /** Every flavour a song in this style can be saved with */
@@ -116,8 +113,8 @@ export const styleById = (id: string | null | undefined): Style | null => ALL_ST
 // The styles item 76 merged (saved ids are never renamed: an old one leads to its new style): House,
 // Techno and Trance to Club; Synth-pop & hyperpop to Synthwave & synth-pop
 const MERGED: Readonly<Record<string, string>> = { house: 'club', techno: 'club', trance: 'club', pop: 'synthwave' };
-// The flavours item 85 moved, with the style their songs were saved in
-const MOVED_FROM: Readonly<Record<string, string>> = { 'idm-warm': 'idm', 'idm-wonky': 'idm', 'pop-hyperpop': 'idm', 'horror-dream': 'horror' };
+// The flavours that moved (item 85's, and Dub in item 87), with the style their songs were saved in
+const MOVED_FROM: Readonly<Record<string, string>> = { 'idm-warm': 'idm', 'idm-wonky': 'idm', 'pop-hyperpop': 'idm', 'horror-dream': 'horror', 'beach-dub': 'beach' };
 /** A saved style: one of ALL_STYLES' ids (where its flavour is now, if that moved; an old one's new
  * style), else Any */
 export const styleIdFrom = (v: unknown, flavor?: unknown): string => {

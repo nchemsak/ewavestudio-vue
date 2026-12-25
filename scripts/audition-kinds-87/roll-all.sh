@@ -5,7 +5,7 @@ D=$1; SEED=$2; N=$3; shift 3
 HERE=$(cd "$(dirname "$0")" && pwd); cd "$HERE/../.."; . "$HERE/ids.sh"
 IDS=${*:-$FIRST $MORE}
 export NODE_PATH=${NODE_PATH:-$(npm root -g)}
-node node_modules/vite/bin/vite.js preview --port 4190 --strictPort >/dev/null 2>&1 & S=$!
+node node_modules/vite/bin/vite.js preview ${DIST:+--outDir "$DIST"} --port ${PORT:-4190} --strictPort >/dev/null 2>&1 & S=$!
 trap "kill $S" EXIT
 sleep 2
 mkdir -p "$D"

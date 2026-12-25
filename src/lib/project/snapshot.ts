@@ -38,7 +38,7 @@ import { applyDrums, drumsSnapshot, resetDrums, type Drums } from '../machines/d
 import { everyUsed, fitDrumRow, fitEvery, type DrumEvery } from '../../audio/drums';
 import { applyDrift, driftSnapshot, resetDrift, type Drift } from '../machines/drift';
 import { applyMix, mixSnapshot, resetMix, type MachineMix } from '../machines/mix';
-import { AMBIENCE_LEVEL_DEFAULT, ambienceFrom, ambienceLevelFrom, anyAmbience, noAmbience, type SlotAmbience } from '../machines/ambience';
+import { AMBIENCE_LEVEL_DEFAULT, ambienceFrom, ambienceLevelFrom, anyAmbience, evenFrom, noAmbience, type SlotAmbience } from '../machines/ambience';
 import { applyChop, chopSnapshot, resetChop, type Chop } from '../machines/chop';
 import { ANY_STYLE, flavorIdFrom, styleIdFrom } from '../styles/styles';
 import { slotPartsFrom, slotPartsSaved, type SlotPart } from '../patterns/song';
@@ -153,7 +153,7 @@ export type ProjectState = {
 	// Chop (the rail's row under the machines, the plan's item 65; src/lib/machines/chop.ts), reactive
 	chop: Chop;
 	// The ambient sounds' Level (item 82), reactive
-	ambience: { level: number };
+	ambience: { level: number; even: boolean };
 	// The master switch (src/audio/master.ts, the plan's item 68): on the output, before the
 	// limiter. Not part of a sound (a preset leaves it), so a group of its own, not in `fx`
 	master: { enabled: Ref<boolean> };
@@ -480,7 +480,7 @@ export function buildSnapshot(st: ProjectState) {
 		// Chop (item 65): on or off, its Cut, Fill, Every and Depth
 		chop: chopSnapshot(st.chop),
 		// The ambient sounds' Level (item 82): only with one on, or once it's turned
-		...(anyAmbience(st.patterns.ambience.value) || st.ambience.level !== AMBIENCE_LEVEL_DEFAULT ? { ambience: { level: st.ambience.level } } : {}),
+		...(anyAmbience(st.patterns.ambience.value) || st.ambience.level !== AMBIENCE_LEVEL_DEFAULT ? { ambience: { level: st.ambience.level, ...(st.ambience.even ? { even: true } : {}) } } : {}),
 		master: { enabled: st.master.enabled.value },
 
 		// melodyUi mirrors the Melody Maker panel, which reports every change through events
@@ -854,8 +854,12 @@ export function applySnapshot(st: ProjectState, s: any) {
 	// Chop (item 65): a project from before has it off (as File → New)
 	if (s.chop && typeof s.chop === 'object') applyChop(st.chop, s.chop);
 	else if (Array.isArray(s.instruments) && s.instruments.length) resetChop(st.chop);
-	// The ambient sounds' Level (item 82): a whole project without one has the default
-	if (whole || s.ambience) st.ambience.level = ambienceLevelFrom(s.ambience?.level);
+	// The ambient sounds' Level (item 82): a whole project without one has the default. Evened (item
+	// 87) but in a project saved with one on before that
+	if (whole || s.ambience) {
+		st.ambience.level = ambienceLevelFrom(s.ambience?.level);
+		st.ambience.even = evenFrom(s.ambience, s.patterns?.ambience);
+	}
 	// The master switch (item 68): off in a project saved before it, as Chop is
 	if (s.master && typeof s.master === 'object') st.master.enabled.value = s.master.enabled === true;
 	else if (Array.isArray(s.instruments) && s.instruments.length) st.master.enabled.value = false;
@@ -1029,6 +1033,7 @@ export function resetToFactoryDefaults(st: ProjectState) {
 	resetChop(st.chop);
 	st.patterns.ambience.value = noAmbience(patternSlots.value.length);
 	st.ambience.level = AMBIENCE_LEVEL_DEFAULT;
+	st.ambience.even = true;
 	st.master.enabled.value = false;
 
 	selectedWaveform.value = 'sine';

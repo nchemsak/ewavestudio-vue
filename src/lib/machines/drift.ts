@@ -47,7 +47,9 @@ export const DRIFT_DEFAULTS: DriftVoice = {
 	particle: 0, grain: 'fine',
 	spinShape: 'spin', spinLength: 2,
 };
-export const DRIFT_LEVEL_DEFAULT = 0.6;
+/** A new project's, 4 dB softer since item 87 (0.6 before: over everything else). A project saved with
+ * Drift in it has its own written down, so it keeps it */
+export const DRIFT_LEVEL_DEFAULT = 0.38;
 export const DRIFT_PEDALS_DEFAULT = 0.6;
 export const DRIFT_LENGTH_DEFAULT = 4;
 

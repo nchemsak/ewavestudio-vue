@@ -183,14 +183,16 @@ function* thunder({ sr, n, L, R, r }: Out): Slices {
 }
 
 // Each one's sample rate (as low as its highest note allows: half the memory for wind and
-// thunder), its loop's length, and the gain that makes them all as loud as each other (measured:
-// −23 LUFS; thunder, mostly silence, its loudest 3 s)
+// thunder), its loop's length, and the gain that makes them all as loud as each other: −23 LUFS
+// (thunder, mostly silence, its loudest 3 s), then the crickets 4 dB down and the thunder 4 dB up by
+// ear (item 87: one high note stands out of a song, a low rumble hides under it; a song saved
+// before has them as they were: src/lib/machines/ambience.ts's `even`)
 const SOUNDS: Record<AmbientSound, { make: (o: Out) => Slices; sr: number; loop: number; gain: number; seed: number }> = {
 	rain: { make: rain, sr: 32000, loop: 16, gain: 0.155, seed: 821 },
 	waves: { make: waves, sr: 32000, loop: 22.5, gain: 0.431, seed: 822 },
-	crickets: { make: crickets, sr: 32000, loop: 16.1, gain: 0.263, seed: 823 },
+	crickets: { make: crickets, sr: 32000, loop: 16.1, gain: 0.166, seed: 823 },
 	wind: { make: wind, sr: 22050, loop: 20, gain: 0.718, seed: 824 },
-	thunder: { make: thunder, sr: 22050, loop: 24, gain: 0.478, seed: 825 },
+	thunder: { make: thunder, sr: 22050, loop: 24, gain: 0.758, seed: 825 },
 };
 // The sounds END
 
@@ -198,10 +200,7 @@ export type AmbientData = { sampleRate: number; channels: [Float32Array<ArrayBuf
 
 /** A sound's loop, a slice at a time: next() until done */
 export function* makeAmbient(sound: AmbientSound): Generator<void, AmbientData> {
-	const { make, sr, loop, gain: today, seed } = SOUNDS[sound];
-	// Item 87's audition: crickets 4 dB down, thunder 4 dB up (`?amb87`)
-	const even = typeof location !== 'undefined' && new URLSearchParams(location.search).has('amb87') ? ({ crickets: 0.631, thunder: 1.585 } as Record<string, number>)[sound] ?? 1 : 1;
-	const gain = today * even;
+	const { make, sr, loop, gain, seed } = SOUNDS[sound];
 	const n = Math.round(loop * sr), x = Math.round(SEAM_S * sr);
 	const all: AmbientData['channels'] = [new Float32Array(n + x), new Float32Array(n + x)];
 	yield* make({ sr, n: n + x, L: all[0], R: all[1], r: seededRandom(seed) });
