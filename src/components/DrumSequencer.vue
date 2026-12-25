@@ -859,7 +859,10 @@
 		<!-- The hidden ?perf readout (item 74): how the scheduler keeps up, on a slow device -->
 		<PerfReadout v-if="perf" :ctx="audioCtx" :perf="perf" :playing="isPlaying" />
 		<!-- The About panel (item 56): the top bar's "?" key, or the ☰ menu's About & help -->
-		<AboutPanel v-if="aboutUsed" :open="aboutOpen" :compact="phoneActive" :phone="phoneMode" @close="aboutOpen = false" />
+		<AboutPanel v-if="aboutUsed" :open="aboutOpen" :compact="phoneActive" :phone="phoneMode" @close="aboutOpen = false" @tour="tourAgain" />
+		<!-- The quick tour (item 57): on a first visit, and from the help -->
+		<QuickTour v-if="tour" :view="phoneMode ? 'phone' : playActive ? 'simple' : 'full'" :first="tour === 'first'" :playing="isPlaying" :empty="nothingToPlay"
+			:machine="machine" :rolls="songRolls" :unsaved="project.unsaved" @pads="phoneCtx.padsAsked++" @end="tour = ''" />
 		<!-- File → Export audio… (src/audio/export/exportFiles.ts makes the files) -->
 		<ExportDialog v-if="exportUsed" :open="exportOpen" :options="exportOptions" :notes="oneShotNotes" :bpm="tempo"
 			:effectsOn="exportEffectsOn" :lfoBars="exportLfoBars" :chain="exportChain ? { text: exportChain.letters, bars: exportChain.bars } : null" :songMixOnly="playTablet" :slotName="SLOT_NAMES[currentSlot]" :bassOn="!!exportState.bass" :machinesOn="exportMachines" :driftBars="exportState.drift ? exportState.drift.length : 0" :motionBars="exportState.drift ? motionLoopBars(driftMotion(drift)) : 0" :bending="exportBending" :busy="isExporting" :progress="exportProgress" :simple="phoneActive"
@@ -907,6 +910,7 @@ import type { ViewSource } from './cardViews';
 import PitchEnvModule from './modules/PitchEnvModule.vue';
 import PhoneLayout from './PhoneLayout.vue';
 import { usePhoneMode } from '../composables/usePhoneMode';
+import { tour } from '../composables/useTour';
 import { useHoldRepeat } from '../composables/useHoldRepeat';
 import { isPlainClick } from '../lib/press';
 import { usePlayView } from '../composables/usePlayView';
@@ -1046,6 +1050,7 @@ const AboutPanel = defineAsyncComponent(() => import('./AboutPanel.vue'));
 // had reached the build's limit): the pop-ups load at start, beside the app, and open on a tap
 const PadSettingsPopover = defineAsyncComponent(() => import('./PadSettingsPopover.vue'));
 const PerfReadout = defineAsyncComponent(() => import('./PerfReadout.vue'));
+const QuickTour = defineAsyncComponent(() => import('./QuickTour.vue'));
 // Drift's Sound and Mod pages in phone mode and the Play view (item 82, the same limit): fetched as
 // either view shows (below, "Phone mode"), so they're there before Drift is opened
 const loadDriftSoundPage = () => import('./DriftSoundPage.vue');
@@ -3260,6 +3265,16 @@ const exportUsed = ref(false);
 const aboutOpen = ref(false);
 const aboutUsed = ref(false);
 watch(aboutOpen, (open) => { if (open) aboutUsed.value = true; }, { flush: 'sync' });
+// Its Show me: the quick tour again (useTour.ts), over the fronts and the small views' Pads page
+async function tourAgain() {
+	aboutOpen.value = false;
+	tour.value = ''; // (from its start, if it was on)
+	if (cables.value !== 'off') frontsAtOnce();
+	phoneCtx.padsAsked++;
+	count('tour/again');
+	await nextTick();
+	tour.value = 'again';
+}
 const exportOptions = reactive<ExportOptions>({ ...DEFAULT_EXPORT_OPTIONS, oneShotHz: 220 });
 const exportProgress = ref<ExportProgress | null>(null);
 let exportStop: AbortController | null = null; // the one under way (Cancel)
@@ -4464,6 +4479,7 @@ const phoneCtx = reactive({
 	setView: chooseView,
 	// ☰'s menu (the plan's item 22): PhoneLayout opens it, ProjectControls is it
 	menuOpen: false,
+	padsAsked: 0, // the Pads page asked for (the quick tour)
 	// The machine shown's channel strip (the plan's item 23): its rail row (name, mute, level),
 	// its LED and Level, and its meter
 	strip: computed(() => railMachines.value.find((m) => m.id === machine.value) ?? railMachines.value[0]),

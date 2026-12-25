@@ -24,7 +24,8 @@ What it has, in short (in full: docs/architecture.md, "What the app is"):
   files, backups, share links, and undo/redo.
 - Audio export: loops, stems, a MIDI file and a one-shot. Record a take records what's
   heard.
-- Web MIDI notes and MIDI learn. It installs as an app (a PWA) that works offline. A phone
+- Web MIDI notes and MIDI learn. A first visit opens on a beat, and a quick tour lights five things to try.
+  It installs as an app (a PWA) that works offline. A phone
   held sideways gets phone mode; a tablet the Play view (a Simple view key on a computer). The
   computer's Full view is in pieces: the pads and Play, and four boxes (Song, Compose, Sound, Pedals)
   that open one part at a time, each with a back of its own where the cables are.
@@ -75,7 +76,7 @@ They moved there word for word in PR 164; nothing was dropped.
 | docs/play-view.md | The Play view; The Play view's pages; Design tokens | the Play view, Simple and Full, its pages, the tokens |
 | docs/projects.md | Saving / projects; Undo / redo | saving, a saved setting, share links, undo |
 | docs/export.md | Export audio | Export audio |
-| docs/conventions.md | Code; Themes and colours; Buttons; Bootstrap and assets; Knobs; Layout; Analytics; The About panel; Dead code | the look, a layout, a button, a knob, the counter, About |
+| docs/conventions.md | Code; Themes and colours; Buttons; Bootstrap and assets; Knobs; Layout; Analytics; The About panel; The quick tour; Dead code | the look, a layout, a button, a knob, the counter, About, the tour |
 | docs/plan.md | After the December plan: v3; Put off; Maybe; Turned down, decided, not now and dropped; On hold | proposing or starting an idea |
 | docs/history.md | How the plan came about; Done | (why something is so; what each PR did) |
 
@@ -234,6 +235,9 @@ src/components/
                          (docs/midi-and-keys.md)
   AboutPanel.vue         The About panel: the "?" key, the ☰ menu's About & help; its
                          feedback address and Ko-fi link in src/lib/about.ts (docs/conventions.md)
+  QuickTour.vue          The quick tour, once on a first visit and from About's Show me; its steps in
+                         src/lib/tour.ts, whose selectors point at five controls in each view
+                         (docs/conventions.md, "The quick tour")
   PerfReadout.vue        The hidden ?perf readout, with src/lib/perf.ts (docs/checks.md)
   PhoneLayout.vue        Phone mode (docs/phone.md), and with `play` the Play view
                          (docs/play-view.md); MachinePicture.vue, its machines' pictures;
@@ -289,7 +293,7 @@ src/lib/                 Pure logic, unit-tested
                          cord's curve and spring (docs/cables.md)
   noise/, lfoVisual.ts, lfoPlot.ts, shapeViews.ts, padColour.ts, bassView.ts, driftView.ts,
   tapTempo.ts, tempoKeys.ts, lfoMoves.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts,
-  random.ts, meter.ts,
+  random.ts, meter.ts, tour.ts,
   press.ts, say.ts       A plain click as a press, and a row as one Tab stop; what's spoken or told
                          (docs/accessibility.md)
   analytics.ts           The counter: count(), once a visit (docs/conventions.md, "Analytics")
@@ -302,7 +306,7 @@ src/composables/         useProjectSync, useSafetyCopy, useUndoHistory, useMidiI
                          useLayer (what opens takes the keyboard: docs/accessibility.md),
                          usePhoneMode, usePlayView, useTheme, useTakeRecorder,
                          useSampleRecorder, useLfoVisual, usePlayhead, useDriftMotion,
-                         useFirstGenerate, useMediaQuery, useCords (the cables' cords, moved a frame
+                         useFirstGenerate, useTour, useMediaQuery, useCords (the cables' cords, moved a frame
                          at a time), useHoldRepeat (− / + held, the
                          tempo dragged), useAudioRest (the audio suspended
                          after a minute of silence: docs/engine.md, "The audio's rest")
@@ -453,7 +457,8 @@ refactoring before the break (splitting `DrumSequencer.vue` waits for v3). If on
 out to be a no, it changes its item. Items 46–58, one PR each, in this order (55 and 57 only if
 there's time); item 46 was PR 163, item 47 PR 164, item 48 PR 165, item 49 PR 166, item 50 PR 167,
 item 51 PRs 168 and 169, item 52 PR 170 (PR 171, more Song dice forms, an interjection before item 53),
-item 53 PR 172, item 54 PR 173, item 55 PR 174 (Sunrise), item 56 PR 175 (the launch kit).
+item 53 PR 172, item 54 PR 173, item 55 PR 174 (Sunrise), item 56 PR 175 (the launch kit), item 57
+PR 211 (the tour).
 
 **The maintainer's lists after PRs 175, 182, 188, 196 and 200** became items 59 to 83 (PRs 176 to 206),
 all done: what each list asked for, in the maintainer's words and numbers ("note N"), Claude's
@@ -478,16 +483,13 @@ the app opens and says so whatever the browser or a file gives it; a song's expo
 counting its bars, with a Cancel; a MIDI track for each instrument: docs/accessibility.md, docs/export.md).
 Item 87 was PR 210 (Roll a song's last round, by ear: sixteen new kinds in the eleven styles; Feel, a knob
 beside Swing; a first visit opens on a beat with all four instruments; Note ▾ and ▴, two scales, an LFO as slow
-as 16 bars: docs/patterns.md, "Styles", docs/engine.md, "Feel").
+as 16 bars: docs/patterns.md, "Styles", docs/engine.md, "Feel"). Item 57 was PR 211 (the quick tour: on a
+first visit the page goes dark and one thing is lit, press Play, tap a pad, try the drums, roll a song, keep
+it; look B of three mockups; "Show me" in the help: docs/conventions.md, "The quick tour"). The ten lessons
+come in v3 (a kids edition would rewrite them).
 
 Next, in this order:
 
-57. **The tour** (after the others, as it points at what they change): press Play; tap a pad; try the
-    drums; roll a song; keep it (Save, share and export). It lights one control at a time, moves on
-    when it's done, Skip or Escape ends it for good, "Show me" in the help brings it back; it never plays
-    by itself, nor shows over a share link. Built on the Generate hint (which now shows only once Compose
-    is opened). The ten lessons come in v3 (they need the final layout, and a kids edition would rewrite
-    them).
 58. **Notes for coming back**: how to run, deploy and check the FTP certificate, tried once from the
     beginning; Node 24 in the Checks and the deploy (Node 22's support ends in April 2027; the app's
     dependencies stay as they are, so it isn't item 26); security alerts on; a list in the page of what

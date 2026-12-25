@@ -75,7 +75,7 @@ Put off after PR 93 (the maintainer's call: back to them after some of the items
 - **Show it** (put off after PR 96, the maintainer's call: wanted, but back to them once the
   features have settled; its signature, the tape pedal, was PR 90; the screen at rest, PR 94;
   Sample a sound, PR 95). **Planned now** (the December plan, in CLAUDE.md): the Simple view as the
-  Play view (item 51), the launch and its Support link (item 56), a tour (item 57); the ten
+  Play view (item 51), the launch and its Support link (item 56), a tour (item 57, PR 211); the ten
   lessons in v3. As they were put:
   - **A Simple view on desktop.** Phone mode's layout (big pads, the Sound and Pattern
     steppers, four knobs) on a computer, as Simple | Full in the top bar, remembered; the full
@@ -393,7 +393,7 @@ asked for: a graphic designer, a UX designer, security and code, a musician, and
 accessibility, what looks made by AI and the big picture; Claude's review page "Ephemeral Wave: your
 notes after PR 206", 24 December 2026; the maintainer: "Yes, start item 84"). **The plan and its
 order**: 84, 85, 86, 87, then 57 (the tour) and 58, each in CLAUDE.md, "Planned work" (84 was PR 207,
-85 PR 208, 86 PR 209). If time runs short, 87 is the one that can wait. Note by note:
+85 PR 208, 86 PR 209, 87 PR 210, 57 PR 211). Note by note:
 - **Note 1, three albums**: yes, as labels, in item 84. Three of the reviewers would have waited until
   after the launch, as a new visitor has nothing to sort; it changes the same lists as the lost-save
   fix, and the maintainer is the one with the saves.
@@ -432,7 +432,7 @@ order**: 84, 85, 86, 87, then 57 (the tour) and 58, each in CLAUDE.md, "Planned 
 **What "done" means for v2** (that page's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and
 the Simple view; no words too small or too faint to read; the tour runs in all three views and can be
-skipped; a test visit shows in the counter and a test message reaches the feedback address; an old
+skipped (since PR 211); a test visit shows in the counter and a test message reaches the feedback address; an old
 save, an old share link and a backup still open; the maintainer has tried it by hand on their Pixel,
 the old iPad and a Windows laptop, and an iPhone if they can borrow one; they have made three songs in
 it that they'd post, whose links are the launch; the notes for coming back have been followed once, by
@@ -485,6 +485,18 @@ the step, not rolled; the Simple view and the phone have **no second number besi
 a sheet with both; **the sixteen kinds are in styles that were there**, still eleven; presets, dice and Any
 style leave Feel alone; a kind's songs that hold one chord a pattern (Drag, Sigil, Jersey…) keep doing so, as it's
 their sound; the octave keys stay beside the new Note keys, not one instead of the other.
+
+Decided in item 57 (the pick page "Quick tour looks"; the maintainer: "B spotlight"): the page goes dark and
+one thing is lit. **Not kept**: a small note beside the control (A); a paper tag tied to it with string (C,
+Claude's pick). Agreed before it, in the review after PR 206: five steps, each done for real or passed by
+Next; once, on a first visit; never over a friend's link; nothing played by itself.
+
+Claude's choices in building it: the lights **come up after each step**, so the app is seen and heard between
+them (the look's one drawback was that it hides the app); every control works in the dark, and one that isn't
+the step's brings the lights up rather than being refused; **the help's Start here lists the same five steps**,
+with Show me over them; a visitor who came by a friend's link **gets the tour the next time**, with a beat; it
+isn't shown to people who had the app before it, nor used for what's new; it doesn't lead into the Full view's
+boxes, as Compose, the cables and Chop are for the v3 lessons.
 
 ## On hold
 

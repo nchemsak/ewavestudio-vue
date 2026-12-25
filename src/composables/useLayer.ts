@@ -13,11 +13,13 @@
 //
 // `open` is falsy while it's closed. One sheet may give way to another (the phone's Edit to its
 // patterns: another truthy value), which stays one layer.
-import { nextTick, onBeforeUnmount, watch, type WatchSource } from 'vue';
+import { nextTick, onBeforeUnmount, ref, watch, type WatchSource } from 'vue';
 import { lastPress } from '../lib/press';
 
 interface Layer { el: () => HTMLElement | null | undefined; close: () => void; list: boolean; back: (HTMLElement | null)[] }
 const layers: Layer[] = [];
+/** How many are open: the quick tour waits meanwhile (QuickTour.vue) */
+export const openLayers = ref(0);
 
 const shown = (el: HTMLElement) => el.isConnected && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
 const stops = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')]
@@ -62,6 +64,7 @@ export function useLayer(open: WatchSource<unknown>, el: Layer['el'], close: () 
 		layer.back = [from, ...(under ? under.back : [])];
 		if (!layers.length) window.addEventListener('keydown', onKey);
 		layers.push(layer);
+		openLayers.value = layers.length;
 	}
 	async function land() {
 		await drawn();
@@ -80,6 +83,7 @@ export function useLayer(open: WatchSource<unknown>, el: Layer['el'], close: () 
 	}
 	async function leave() {
 		layers.splice(layers.indexOf(layer), 1);
+		openLayers.value = layers.length;
 		if (!layers.length) window.removeEventListener('keydown', onKey);
 		const sheet = el();
 		await drawn();

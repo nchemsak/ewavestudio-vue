@@ -58,10 +58,14 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
   stays 1, so each part still runs one test at a time, in the file's order). Each part is a quarter
   of the tests **by count**, in a row, so a test must never rely on one before it (each starts from
   a fresh page anyway). If a part grows past about 8 minutes, raise the count (`part: [1, 2, 3, 4]`
-  and `/4` in `checks.yml`): at PR 206 the thirds took 7.8, 6.7 and 9.5 minutes, for 315 tests.
+  and `/4` in `checks.yml`): at PR 206 the thirds took 7.8, 6.7 and 9.5 minutes, for 315 tests. Long new
+  tests can go where the shortest part is instead: the quick tour's eight (item 57, about 110 s) are after the
+  Play view's, not at the file's end, which had made the last quarter near 9 minutes.
   **A dialog nobody answers is dismissed** by Playwright, but for the browser's question on leaving
   the page, which is accepted. So a test that saves a project nobody has named answers Save's
   question first (`takeTheName(page)`, item 84), or nothing is saved.
+  **No test meets the quick tour** (item 57) unless it means to: the init script says the browser has been
+  here before. `newcomer(browser, view, size)` opens one that hasn't.
   **A page opened again in a test** (`goto`, `reload`) **has its unsaved work back** (item 84's safety
   copy): the pads and pedals are as they were left, so a click on a lit pad turns it off.
   **A request or an error fails the test it happens in** (its `afterEach`). One that a test causes on
@@ -131,8 +135,9 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
     WebDriver, which a cloud session can install from Ubuntu's mirrors (`sudo apt-get install
     -y webkit2gtk-driver xvfb`; WebKitGTK 2.52 in December 2026).
     Against a build served at :4173 (`npm run build`, `npm run preview`, then `node
-    scripts/webkit-check.mjs` in another terminal; under a minute), the Full view and the Simple
-    view each open as a first visit, roll a song, play and stop, with no errors in the console; while
+    scripts/webkit-check.mjs` in another terminal; about a minute), the Full view and the Simple
+    view each open as a first visit, light the quick tour's five steps by Next (item 57), roll a song, play
+    and stop, with no errors in the console; while
     the Full view plays, its backs are turned round too (item 83: all four with their cables, a socket
     clicked, the lights seen running, then one part's own back). Then a pad changed and a reload: the
     song nobody saved is there again (item 84's safety copy), and in the Full view once more after a Save.
@@ -227,7 +232,8 @@ Each browser, on https://www.ephemeralwave.com/studio2/ (a private window, so it
 first visit):
 1. **It opens on a starter beat** (the first visit), in the view the device should get: Full on
    a computer, Simple (the Play view) on a tablet, phone mode on a phone held sideways, and "Turn
-   your phone" held upright.
+   your phone" held upright. A second later **the quick tour** lights Play: do its five steps; each lights
+   the next once it's done, and after the last it's gone, also after a reload.
 2. **Play** sounds at once, in time, with no clicks; Stop stops. On an iPhone, with the silent
    switch on: still heard (item 48's Audio Session).
 3. **Roll a song**: every machine plays something, the transport's display counts the bars.

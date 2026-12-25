@@ -1,7 +1,7 @@
 # Conventions, in full
 
 The code's conventions, the themes and their colours, the buttons, the knobs, the layout,
-analytics, the About panel, and dead code. CLAUDE.md has the short version. Moved here from CLAUDE.md word for
+analytics, the About panel, the quick tour, and dead code. CLAUDE.md has the short version. Moved here from CLAUDE.md word for
 word (PR 164, the plan's item 47; only a note's pointer to text now in another file was
 changed). Read it before changing the look, a layout, a button or a knob, and update it in the
 same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
@@ -567,6 +567,11 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
     unsaved, opened again): item 84
   - `about/open`, `about/start`, `about/keys`, `about/privacy` (a page read),
     `about/feedback` (the address shown), `about/support` (the Ko-fi link followed)
+  - `tour/shown` (the quick tour's first light, item 57), then `tour/play`, `tour/pad`, `tour/drums`,
+    `tour/song`, `tour/keep`: each step **done**, whether it was its turn or not (one passed by Next isn't
+    counted); how it ended, `tour/done`, `tour/skipped` or `tour/left` (out of sight for a minute); and
+    `tour/again` (Show me). So `tour/shown` beside `visit/first` says how many newcomers saw it, and the
+    steps where they stopped
 - The browser tests stub the script out (any request to `gc.zgo.at` or `goatcounter.com`) and
   put a stand-in `window.goatcounter` in its place, which records each path in
   `window.__counted`. Unit tests: `src/lib/analytics.test.ts`, `src/lib/goatCounter.test.ts`.
@@ -593,9 +598,10 @@ everything on one page, C a back plate with screws, a spec strip and a privacy l
     envelopes on pitch, filter and level, songs of up to 128 bars, audio, stems or MIDI), and
     a plain sentence: free, no account, projects stay in this browser, works offline (three badges
     until item 85).
-  - **Start here**: three steps, Press Play, Roll a song (the big die, and Undo), Tap a pad, the same in
-    every view (until item 86 a phone's step 2 was a sound's or a pattern's die, from before phone mode
-    had Roll a song, item 62). The tour (item 57) would light these one at a time.
+  - **Start here**: a **Show me** key, which starts the quick tour again (below), then the tour's five
+    steps by their titles (`TOUR_STEPS`, so the two can't differ) with a line each, short enough that the
+    Full view's sheet doesn't scroll. Until item 57 it was three steps of its own, Press Play, Roll a song
+    and Tap a pad.
   - **Keys**: Space, Enter ("Presses the key with the ring round it") and the arrows ("Along the pads, or
     turn a knob") since item 86, Undo, Redo, Save, Esc (⌘ on a Mac, an iPad or an iPhone, Ctrl elsewhere).
     Since PR 184 (the plan's item 67, the maintainer's 1) Shift is a word, not ⇧ (it read as
@@ -623,6 +629,66 @@ everything on one page, C a back plate with screws, a spec strip and a privacy l
   576 px; the ☰ menu's in phone mode (four sizes) and the Play view.
 - Also in item 56: the gear's Theme buttons two by two (four in a row don't fit its 268 px panel,
   and Sunrise wrapped onto a row of its own), and the ☰ menu's theme buttons four across.
+
+## The quick tour
+
+**The quick tour** (item 57; `QuickTour.vue`, a chunk of its own; its steps and places in
+`src/lib/tour.ts`, whether it's on and who is owed it in `src/composables/useTour.ts`): five things for
+someone new to try, lit one at a time, in all three views.
+
+| Step | What it says | What it lights: Full view, Simple view, phone mode | Heard for |
+|---|---|---|---|
+| 1 | **Press Play.** A beat is ready for you. | Play | 4.5 s |
+| 2 | **Tap a pad.** Lit pads play, 1 to 16, round and round. | the instrument's pads, a ring round one that's off | 2.6 s |
+| 3 | **Try the drums.** Each instrument has its own pads. | the Drums key | 2.2 s |
+| 4 | **Roll a song.** One press makes a whole new song. | Roll a song and its styles | 8 s |
+| 5 | **Keep it.** Save, share and export are in here. | the top bar, a ring round Save ("Save keeps it in this browser. Share and export are in File."); the ☰ | it ends |
+
+- **Done, the lights come up and what was done is heard**, then they go down round the next: that's the
+  last column (`rest`). A step done before its turn is passed over when its turn comes. **Next** goes on
+  without doing it; **Skip** and **Escape** end it for good. It never plays or changes anything itself.
+- **When it shows**: by itself once, a second after a first visit's beat has opened, and from then on only
+  by **Show me** in About & help (Start here). A browser is owed it from its very first visit until it has
+  been on the screen (`localStorage` `tour`: `due`, then `seen`), so someone who came by a **friend's
+  link**, over which it never shows, gets it the next time they open the app plainly, with an opening beat
+  as well. Not owed: a browser that had the app before item 57 (the maintainer's own: a private window
+  shows it), nor one that keeps nothing, where it would show at every visit. It isn't shown over work left
+  unsaved, or a notice at start.
+- **Look B of three mockups, "the spotlight"** (the maintainer: "B spotlight"): the page goes dark and one
+  thing is lit, a mint ring round it and a drawn arrow to it from the biggest words of the three. For: one
+  thing to look at, no one can miss it. Against: it hides the app while someone sees it for the first time,
+  which is why the lights come up after every step. A was a small note in the app's own colours beside the
+  control; C, Claude's pick, a paper tag tied to it with string. (Their code: commit `3f7e296`,
+  `scripts/mock57/`, `src/lib/mock57.ts`.) The five steps, their order and their words were agreed first, in
+  the review after PR 206.
+- **The dark takes nothing over** (`pointer-events: none`): every control works in it, and only the tour's
+  own keys take a press.
+  - Something else pressed, or the keyboard's Tab gone elsewhere: the lights come up until it's let go and
+    for 5 s after, then the step is lit again.
+  - A menu, a sheet or a list (`openLayers`, `useLayer.ts`), a notice (`tell()`) and an upright phone's page
+    make it wait. Play pressed on that page is step 1 done, so turned sideways it goes on at Tap a pad.
+  - Out of sight for a minute, it ends by itself.
+- **The dark is two washes**, one across and one down, each clear between two edges (`wash()`): one over the
+  other they leave a soft-edged box, round for a key and long for a row of pads. A round gradient spilt past
+  a long row, a box-shadow's edge was hard, and a mask is slow on an old tablet. The words' own patch of dark
+  keeps what's under them from showing through. Its colours are its own (`--night` per theme, the dark
+  themes' mint in Sunrise too), as it's always dark there.
+- **Where the words go** (`placeWords()`, unit-tested): beside what's lit, on the first of the step's sides
+  with room, clear of it and never over the Play key, so Stop is always in reach. The ring is on a pad that's
+  off at the edge the words are on (`padToTap()`). Where a low or narrow window has no room, the page scrolls
+  the control to the middle first; a small view on another page goes to Pads.
+- **For everyone** (docs/accessibility.md): each step is spoken; Skip and Next are the first two Tab stops
+  of the page (`#tour` is first in `App.vue`), but it never takes the keyboard's focus; with
+  `prefers-reduced-motion` nothing pulses or slides; in high contrast the ring is a line and the words have a
+  box.
+- **A control it points at has moved or has another class?** Its selector is in `TOUR_STEPS` (`at`, for each
+  view). The browser tests below fail when one isn't found.
+- Unit tests: `src/lib/tour.test.ts` (the steps, the words, the places, who is owed it). Browser tests: the
+  eight "item 57: …" after the Play view's in `e2e/app.spec.ts`: the five steps done for real; Next, Skip, Escape and
+  Show me; a friend's link, a browser from before, one that keeps nothing; a menu and an upright phone; the
+  ring and the words with room in each view, at each size; the keyboard, what's spoken, high contrast. The
+  other tests never meet it, as their browser has "been here before" (`newcomer()` opens one that hasn't).
+  `scripts/webkit-check.mjs` goes through it in both its views.
 
 ## Dead code
 The old drum and custom-sample lanes (hidden for years: a commented-out "Bottom Sequencer"

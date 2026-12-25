@@ -27,7 +27,7 @@ project (A–F since item 70, each in its colour, with Copy) and a chain that pl
 spectrogram, and a row per machine: Synth (the Rhythm machine), Bass, Drums and Drift; ambient sounds, rain, waves, crickets, wind and
 thunder, on or off in each pattern, item 82), the live spectrum behind the Filter card's
 curve, one hit of the sound behind the Envelope card's, and the note playing in the Melody Maker; six built-in sounds that set the sound (not the pattern) and six built-in patterns
-that set the pattern (not the sound), each with a dice for a random one; audio export (seamless N-bar loops, whole songs, stems of the pedals or the instruments, a MIDI file and a one-shot), and Record a take (what's heard, to a WAV); projects
+that set the pattern (not the sound), each with a dice for a random one; a quick tour for someone new, once (item 57); audio export (seamless N-bar loops, whole songs, stems of the pedals or the instruments, a MIDI file and a one-shot), and Record a take (what's heard, to a WAV); projects
 saved in IndexedDB with JSON import and export, and share links (the project in the URL); undo/redo; it installs as an app that
 works offline (a PWA); and a phone held sideways gets a layout of its own (phone mode), a tablet
 the Play view, which a computer gets with Simple (see "The Play view").
@@ -118,9 +118,11 @@ src/components/
   DiceFace.vue           The die every dice shows, tumbling when rolled (see "The die")
   SettingsMenu.vue       The top bar's gear: Theme and MIDI (see "MIDI"), and under 576 px
                          About and help and the link home
-  AboutPanel.vue         The About panel: what the app is, first steps, keys, privacy, Send
+  AboutPanel.vue         The About panel: what the app is, the tour's steps and Show me, keys, privacy, Send
                          feedback and Support (see "The About panel"; a chunk of its own,
                          fetched when first opened, item 79)
+  QuickTour.vue          The quick tour: the page dark and one thing lit, five steps for someone new,
+                         in all three views (item 57; see "The quick tour"; a chunk of its own)
   PerfReadout.vue        The hidden ?perf readout: the scheduler's tick gaps and margin, late
                          and skipped steps, frames, the audio's latencies (see "The ?perf
                          readout"; item 74)
@@ -340,6 +342,8 @@ src/lib/press.ts         A click with no press before it is a press; one Tab sto
                          (docs/accessibility.md)
 src/lib/say.ts           What just happened, for a screen reader (say) or for everyone (tell)
                          (docs/accessibility.md)
+src/lib/tour.ts          The quick tour's five steps: their words, what each lights in each view, and
+                         where the words go beside it (pure; the help lists them too)
 src/lib/knobDetents.ts   Knob notches: the drag's travel with a hold at each, and the Tempo and
                          Swing notches (pure; see "Knobs" under Conventions)
 src/lib/midiLearn.ts     MIDI learn's bookkeeping (pure): the learnable knobs (MIDI_KNOBS) and
@@ -371,6 +375,7 @@ src/composables/useUndoHistory.ts  When to record an undo step, and applying und
 src/composables/useLfoVisual.ts  The LFO visualizer's clock (on the views' clock)
 src/composables/useDriftMotion.ts  Where Drift's Motion has the X/Y pad's dot, on each tick
 src/composables/useFirstGenerate.ts  Whether Generate has been pressed in this browser (the hint)
+src/composables/useTour.ts       Whether the quick tour is on, and who is still owed it (item 57)
 src/composables/useHoldRepeat.ts  − / + keys that run while held; the tempo's number dragged (item 72)
 src/composables/usePlayhead.ts  The Melody Maker screen's playhead: where the bar is, on each tick
 src/composables/useSampleRecorder.ts  Recording from the microphone (see "Sample a sound")

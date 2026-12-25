@@ -772,6 +772,8 @@ const pageOn = (id: PageId) => (id === 'mod' ? ctx.machine === 'rhythm' || ctx.m
 const machineName = computed(() => ({ rhythm: 'Synth', bass: 'Bass', drums: 'Drums', drift: 'Drift' } as Record<string, string>)[ctx.machine] ?? '');
 // A machine picked while its page is hidden goes to Sound
 watch(() => ctx.machine, () => { if (!pageOn(page.value)) page.value = 'sound'; });
+// The quick tour's things are on the Pads page
+watch(() => ctx.padsAsked, () => { page.value = 'play'; });
 // Leaving phone mode closes the menu, so it's shut when phone mode comes back
 onBeforeUnmount(() => { ctx.menuOpen = false; });
 const list = ref<null | 'sound' | 'pattern' | 'edit'>(null);

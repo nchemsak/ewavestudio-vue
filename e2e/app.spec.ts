@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Locator, type Dialog } from '@playwright/test';
+import { test, expect, type Browser, type BrowserContextOptions, type Page, type Locator, type Dialog } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { PRESETS } from '../src/lib/presets/library';
@@ -398,8 +398,8 @@ test('the counter: its script in the build, and what a visit used, each counted 
 	await expect.poll(counted).toContain('view/simple');
 });
 
-// Item 56: the About panel (option A of three mockups, AboutPanel.vue): what the app is, three
-// first steps, the keys, the privacy note; Send feedback and Support at its foot once their
+// Item 56: the About panel (option A of three mockups, AboutPanel.vue): what the app is, the quick
+// tour's five steps, the keys, the privacy note; Send feedback and Support at its foot once their
 // address and link are set (src/lib/about.ts). The top bar's "?" key opens it; under 576 px the
 // gear's panel does, and the key gives the project's name its room.
 test('the About panel: the "?" key, its pages and arrow keys, Escape closes it with focus back on the key, Feedback and Support once set, counted; the gear under 576 px', async ({ page }) => {
@@ -415,7 +415,10 @@ test('the About panel: the "?" key, its pages and arrow keys, Escape closes it w
 	await expect(about.getByRole('tabpanel')).toContainText('A percussion synthesizer and step sequencer that runs in your browser');
 	await expect(about.getByRole('tabpanel')).toContainText('It’s free and needs no account. Your projects stay in this browser'); // (three badges until item 85)
 	await about.getByRole('tab', { name: 'Start here' }).click();
-	await expect(about.getByRole('tabpanel')).toContainText('Roll a song');
+	// The quick tour's five (item 57), all in sight
+	await expect(about.getByRole('tabpanel').locator('li b')).toHaveText(['Press Play', 'Tap a pad', 'Try the drums', 'Roll a song', 'Keep it']);
+	expect(await about.getByRole('tabpanel').evaluate((e) => e.scrollHeight - e.clientHeight)).toBe(0);
+	await about.getByRole('tab', { name: 'Start here' }).focus();
 	// The index's arrow keys, Home and End
 	await page.keyboard.press('ArrowDown');
 	await expect(about.getByRole('tab', { name: 'Keys' })).toBeFocused();
@@ -2851,6 +2854,7 @@ test("the first visit opens a beat, all four instruments in it (item 87); File �
 	first.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
 	await first.route(/gc\.zgo\.at|goatcounter\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
 	await first.addInitScript(instrument);
+	await first.addInitScript(() => localStorage.setItem('ewave-studio2:tour', 'seen')); // (THE QUICK TOUR, below)
 	await first.goto('./');
 	await expect(pads(first)).toHaveCount(16);
 
@@ -12046,6 +12050,259 @@ test.describe('The Play view', () => {
 		await page.getByRole('button', { name: 'Stop', exact: true }).click();
 	});
 });
+
+// THE QUICK TOUR START (item 57: src/components/QuickTour.vue, src/lib/tour.ts, src/composables/useTour.ts)
+type TourView = 'full' | 'simple' | 'phone';
+const tourBox = (p: Page) => p.getByRole('region', { name: 'Quick tour' }); // (there while it's lit)
+const tourLit = (p: Page, title: string, timeout = 10_000) => expect(tourBox(p).locator('.qt-title', { hasText: title })).toBeVisible({ timeout });
+const tourOver = (p: Page) => expect(p.locator('.qt')).toHaveCount(0);
+const tourKey = (p: Page, name: 'Next' | 'Skip' | 'Done') => tourBox(p).getByRole('button', { name, exact: true });
+const tourCounted = (p: Page): Promise<string[]> => p.evaluate(() => (window as any).__counted.filter((c: string) => c.startsWith('tour/')));
+// What each step's ring goes round, in each view, and what else is lit with it
+const ANY_PAD = '.padTEST, .pl-pad';
+const TOUR: Record<TourView, [title: string, control: string, area?: string][]> = {
+	full: [['Press Play', '.ds-transport .tk-play'], ['Tap a pad', ANY_PAD], ['Try the drums', '.ik-key[data-machine="drums"], .mr-row[data-machine="drums"]'], ['Roll a song', '.ds-transport .tk-songs'], ['Keep it', '.pc-toolbar .pc-primary', '.pc-toolbar']],
+	simple: [['Press Play', '.pv-play'], ['Tap a pad', ANY_PAD], ['Try the drums', '.pv-mcard[data-machine="drums"]'], ['Roll a song', '.pv-songs'], ['Keep it', '.pl-menukey']],
+	phone: [['Press Play', '.pl-go'], ['Tap a pad', ANY_PAD], ['Try the drums', '.pl-mkey[data-machine="drums"]'], ['Roll a song', '.pl-songs'], ['Keep it', '.pl-menukey']],
+};
+// What's wrong with where it is: the ring not round its control, the words off the page, or over what's lit
+// or over Play and Stop
+const tourMisplaced = (p: Page, view: TourView, step: number) => p.evaluate(([control, area, play]) => {
+	const box = (e: Element) => e.getBoundingClientRect();
+	const seen = (q: string) => [...document.querySelectorAll(q)].filter((e) => e.getClientRects().length > 0).map(box);
+	const apart = (a: DOMRect, b: DOMRect) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+	const ring = document.querySelector('.qt.on .qt-ring'), words = document.querySelector('.qt.on .qt-note');
+	if (!ring || !words) return 'nothing is lit';
+	const r = box(ring), w = box(words);
+	if (!seen(control).some((c) => r.left <= c.left && r.top <= c.top && r.right >= c.right && r.bottom >= c.bottom)) return 'the ring is not round it';
+	if (r.left < -4 || r.top < -4 || r.right > innerWidth + 4 || r.bottom > innerHeight + 4) return 'the ring is off the page';
+	if (w.left < 0 || w.top < 0 || w.right > innerWidth || w.bottom > innerHeight) return 'the words are off the page';
+	if (seen(area).some((a) => !apart(w, a))) return 'the words are over it';
+	if (seen(play).some((a) => !apart(w, a))) return 'the words are over Play';
+	return '';
+}, [TOUR[view][step][1], TOUR[view][step][2] ?? TOUR[view][step][1], TOUR[view][0][1]]);
+
+// A browser that has never opened the app, shown `view`; `kept`: what it remembers all the same
+async function newcomer(browser: Browser, view: TourView, [width, height]: [number, number], { url = './', kept = {}, ...more }: { url?: string; kept?: Record<string, string> } & BrowserContextOptions = {}) {
+	const ctx = await browser.newContext({ baseURL: 'http://localhost:4173/studio2/', viewport: { width, height }, hasTouch: view !== 'full', isMobile: view === 'phone', serviceWorkers: 'block', ...more });
+	const p = await ctx.newPage();
+	p.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
+	await p.route(/gc\.zgo\.at|goatcounter\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+	await p.addInitScript(instrument);
+	await p.addInitScript((kept) => {
+		const w = window as any;
+		w.__counted = [];
+		w.goatcounter = { count: (v: { path: string }) => w.__counted.push(v.path) };
+		for (const [k, v] of Object.entries(kept)) if (localStorage.getItem(`ewave-studio2:${k}`) === null) localStorage.setItem(`ewave-studio2:${k}`, v);
+	}, { view: view === 'simple' ? 'simple' : 'full', ...kept });
+	await p.goto(url);
+	return p;
+}
+// It would have come by now
+const noTour = async (p: Page) => { await p.waitForTimeout(2500); await tourOver(p); };
+
+test('item 57: the quick tour, done for real: Play, a pad, the drums, a song, Save, each lit once the one before has been heard; it plays nothing by itself, and is over for good', async ({ browser }) => {
+	const p = await newcomer(browser, 'full', [1440, 900]);
+	await tourLit(p, 'Press Play');
+	await expect(tourBox(p)).toContainText('A beat is ready for you.');
+	const quiet = await notesPlayed(p);
+	await p.waitForTimeout(700);
+	expect(await notesPlayed(p)).toBe(quiet);
+	await p.getByRole('button', { name: 'Play', exact: true }).click();
+	// (the words go, so it can be heard)
+	await expect(tourBox(p)).toBeHidden();
+	await expect.poll(() => notesPlayed(p)).toBeGreaterThan(quiet);
+	await tourLit(p, 'Tap a pad');
+	// The pad it rings is off, and a tap there turns it on
+	const on = () => p.locator('.pad-row .padTEST.selected').count();
+	const before = await on(), ring = (await p.locator('.qt-ring').boundingBox())!;
+	await p.mouse.click(ring.x + ring.width / 2, ring.y + ring.height / 2);
+	expect(await on()).toBe(before + 1);
+	await expect(tourBox(p)).toBeHidden();
+	await tourLit(p, 'Try the drums');
+	await showKey(p, 'Drums').click();
+	await tourLit(p, 'Roll a song');
+	const bars = p.locator('.ds-transport').getByText(/^of \d+$/);
+	await expect(bars).toBeHidden();
+	await p.locator('.ds-transport').getByRole('button', { name: 'Roll a song', exact: true }).click();
+	const at = Date.now();
+	await expect(bars).toBeVisible();
+	await expect(tourBox(p)).toBeHidden();
+	await tourLit(p, 'Keep it', 14_000);
+	expect(Date.now() - at).toBeGreaterThan(7000); // (a new song is worth hearing)
+	takeTheName(p);
+	await saveKey(p).click();
+	await tourOver(p);
+	await expect(saveKey(p)).toHaveText('Saved');
+	expect(await tourCounted(p)).toEqual(['tour/shown', 'tour/play', 'tour/pad', 'tour/drums', 'tour/song', 'tour/keep', 'tour/done']);
+	await p.reload();
+	await noTour(p);
+	await p.context().close();
+});
+
+test('item 57: Next goes on without the step, a step done early is passed over, Skip and Escape end it for good; Show me in the help brings it back, from its start', async ({ browser }) => {
+	const p = await newcomer(browser, 'simple', [1180, 820]);
+	await tourLit(p, 'Press Play');
+	// Something else pressed: the lights are up for a while, and a pad tapped now needn't be asked for
+	await p.locator('.pl-pad').nth(5).click();
+	await expect(tourBox(p)).toBeHidden();
+	await tourLit(p, 'Press Play');
+	await tourKey(p, 'Next').click();
+	await tourLit(p, 'Try the drums');
+	await tourKey(p, 'Skip').click();
+	await tourOver(p);
+	expect(await tourCounted(p)).toEqual(['tour/shown', 'tour/pad', 'tour/skipped']);
+	await p.reload();
+	await noTour(p);
+
+	// Asked for on the Sound page, while the beat plays: the Pads page is back, and Play is passed over
+	await p.locator('.pv-transport').getByRole('button', { name: 'Play', exact: true }).click();
+	await p.getByRole('tab', { name: 'Sound', exact: true }).click();
+	const showMe = async () => {
+		await p.getByRole('button', { name: 'Menu', exact: true }).click();
+		await p.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'About & help' }).click();
+		await p.getByRole('tab', { name: 'Start here' }).click();
+		await p.getByRole('button', { name: 'Show me the quick tour' }).click();
+	};
+	await showMe();
+	await expect(p.getByRole('dialog', { name: 'Ephemeral Wave Studio' })).toBeHidden();
+	await tourLit(p, 'Tap a pad');
+	await expect(p.getByRole('tab', { name: 'Pads', exact: true })).toHaveAttribute('aria-selected', 'true');
+	await p.keyboard.press('Escape');
+	await tourOver(p);
+	// Stopped, with the drums' pads showing: from Play, and the drums are passed over
+	await p.locator('.pv-transport').getByRole('button', { name: 'Stop', exact: true }).click();
+	await p.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name: 'Drums', exact: true }).click();
+	await showMe();
+	await tourLit(p, 'Press Play');
+	await expect(tourBox(p)).toContainText('Press it again to stop.');
+	await tourKey(p, 'Next').click();
+	await tourLit(p, 'Tap a pad');
+	await tourKey(p, 'Next').click();
+	await tourLit(p, 'Roll a song');
+	await expect(tourBox(p)).toContainText('Undo brings yours back.');
+	await tourKey(p, 'Next').click();
+	await tourLit(p, 'Keep it');
+	await tourKey(p, 'Done').click();
+	await tourOver(p);
+	await expect(p.locator('.pv-transport').getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+	await p.context().close();
+});
+
+test('item 57: no quick tour over a friend\'s song, whose listener gets the beat and the tour at their first visit without a link; none for someone who had the app before it, nor in a browser that keeps nothing', async ({ page, browser }) => {
+	await turnOnPads(page, [0, 4]);
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const link = await page.evaluate(async (data) => {
+		const json = new TextEncoder().encode(JSON.stringify({ version: 2, meta: { name: 'Moonlight' }, data }));
+		const z = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+		return location.origin + location.pathname + '#p=z' + btoa(String.fromCharCode(...z)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+	}, data);
+	const friend = await newcomer(browser, 'full', [1440, 900], { url: link });
+	await expect(friend.getByRole('region', { name: 'Shared project' })).toBeVisible();
+	await noTour(friend);
+	await friend.goto('./');
+	await tourLit(friend, 'Press Play');
+	await expect(friend.locator('.pad-row .padTEST.selected')).not.toHaveCount(0);
+	await expect(shown(soundsBox(friend))).toHaveText('Rolled');
+	// A link opened now ends it
+	await friend.goto(link);
+	await tourOver(friend);
+	await friend.context().close();
+
+	const since = await newcomer(browser, 'full', [1440, 900], { kept: { visited: '1' } });
+	await noTour(since);
+	await since.context().close();
+
+	const ctx = await browser.newContext({ baseURL: 'http://localhost:4173/studio2/', viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
+	const none = await ctx.newPage();
+	await none.route(/gc\.zgo\.at|goatcounter\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+	await none.addInitScript(() => Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('Refused', 'SecurityError'); } }));
+	await none.goto('./');
+	await expect(none.locator('.padTEST').first()).toBeVisible();
+	await noTour(none);
+	await ctx.close();
+});
+
+test('item 57: the quick tour waits while a menu is open and while a phone is upright, whose Play counts', async ({ browser }) => {
+	const p = await newcomer(browser, 'full', [1440, 900]);
+	await tourLit(p, 'Press Play');
+	await p.getByRole('button', { name: 'File ▾' }).click();
+	await expect(tourBox(p)).toBeHidden();
+	await p.waitForTimeout(6000); // (longer than something else pressed lifts the dark)
+	await expect(tourBox(p)).toBeHidden();
+	// Escape is the menu's
+	await p.keyboard.press('Escape');
+	await expect(p.getByRole('menuitem', { name: 'New' })).toBeHidden();
+	await tourLit(p, 'Press Play');
+	await p.context().close();
+
+	const phone = await newcomer(browser, 'phone', [390, 844]);
+	const hint = phone.getByRole('dialog', { name: 'Turn your phone' });
+	await hint.getByRole('button', { name: 'Play' }).tap();
+	await expect.poll(() => notesPlayed(phone)).toBeGreaterThan(0);
+	await phone.waitForTimeout(5000);
+	await expect(tourBox(phone)).toBeHidden();
+	expect(await phone.evaluate(() => localStorage.getItem('ewave-studio2:tour'))).toBe('due');
+	await phone.setViewportSize({ width: 844, height: 390 });
+	await tourLit(phone, 'Tap a pad');
+	expect(await phone.evaluate(() => localStorage.getItem('ewave-studio2:tour'))).toBe('seen');
+	await phone.context().close();
+});
+
+// Its ring and words at every size: on the page, off what's lit, off Stop. The small views at each step in
+// turn; the Full view's narrow windows scroll to a step, so each has a tour of its own
+for (const [view, sizes] of [['simple', [[1180, 820], [820, 1180], [744, 1133], [960, 600]]], ['phone', [[844, 390], [731, 331], [683, 331], [568, 320]]]] as ['simple' | 'phone', [number, number][]][]) {
+	test(`item 57: the quick tour's ring and words have room at every size (${view === 'phone' ? 'phone mode' : 'the Simple view'})`, async ({ browser }) => {
+		const p = await newcomer(browser, view, sizes[0]);
+		for (const [i, [title]] of TOUR[view].entries()) {
+			await tourLit(p, title);
+			for (const [width, height] of [...sizes, sizes[0]]) {
+				await p.setViewportSize({ width, height });
+				await expect.poll(() => tourMisplaced(p, view, i), `${title}, ${width} × ${height}`).toBe('');
+			}
+			await tourKey(p, i < 4 ? 'Next' : 'Done').click();
+		}
+		await tourOver(p);
+		await p.context().close();
+	});
+}
+test('item 57: the quick tour\'s ring and words have room at every size (the Full view, which scrolls to a step in a narrow window)', async ({ browser }) => {
+	for (const size of [[1440, 900], [1366, 660], [1024, 768], [390, 844]] as [number, number][]) {
+		const p = await newcomer(browser, 'full', size, { kept: { 'phone-layout': 'full' } });
+		for (const [i, [title]] of TOUR.full.entries()) {
+			await tourLit(p, title);
+			await expect.poll(() => tourMisplaced(p, 'full', i), `${title}, ${size.join(' × ')}`).toBe('');
+			await tourKey(p, i < 4 ? 'Next' : 'Done').click();
+		}
+		await tourOver(p);
+		await p.context().close();
+	}
+});
+
+test('item 57: the quick tour with the keyboard: Skip and Next come first, each step is spoken, Tab onto the page lifts the dark; in high contrast its words have a box', async ({ browser }) => {
+	const p = await newcomer(browser, 'full', [1440, 900], { forcedColors: 'active', reducedMotion: 'reduce' });
+	await tourLit(p, 'Press Play');
+	await expect(spoken(p)).toHaveText('Quick tour. Step 1 of 5: Press Play. A beat is ready for you. Escape ends the tour.');
+	expect(await p.evaluate(() => document.activeElement === document.body)).toBe(true); // (it takes no focus)
+	const look = await p.evaluate(() => { const words = getComputedStyle(document.querySelector('.qt-note')!), ring = getComputedStyle(document.querySelector('.qt-ring')!); return [words.borderStyle, ring.outlineStyle, ring.animationName]; });
+	expect(look).toEqual(['solid', 'solid', 'none']);
+	await p.keyboard.press('Tab');
+	await expect(tourKey(p, 'Skip')).toBeFocused();
+	await p.keyboard.press('Tab');
+	await expect(tourKey(p, 'Next')).toBeFocused();
+	await p.keyboard.press('Enter');
+	await tourLit(p, 'Tap a pad');
+	await expect(spoken(p)).toHaveText(/^Step 2 of 5: Tap a pad\./);
+	await expect(tourKey(p, 'Next')).toBeFocused();
+	await p.keyboard.press('Tab');
+	await expect(tourBox(p)).toBeHidden();
+	await tourLit(p, 'Tap a pad');
+	await p.keyboard.press('Escape');
+	await tourOver(p);
+	await expect(spoken(p)).toHaveText('The tour is over. About and help has it again.');
+	await p.context().close();
+});
+// THE QUICK TOUR END
 
 // A computer opens in the Full view; its Simple view key shows the Play view, remembered; a window
 // too small for it keeps the Full view, without the key (item 71: a key, not Simple | Full)

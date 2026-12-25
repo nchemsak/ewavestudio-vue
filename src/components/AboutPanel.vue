@@ -1,7 +1,8 @@
 <!-- src/components/AboutPanel.vue -->
 <!-- The About panel (item 56, option A of three mockups: "the manual"; B was a card under the
-     gear, C a back plate). What the app is, three first steps, the keys and the privacy note, an
-     index down the side, a page beside it; Send feedback and Support always in view at its foot.
+     gear, C a back plate). What the app is, the quick tour's five steps with its Show me (item 57),
+     the keys and the privacy note, an index down the side, a page beside it; Send feedback and
+     Support always in view at its foot.
      It opens from the top bar's "?" key, or the ☰ menu's About & help (the Play view, phone
      mode), where it fills the screen (`compact`). Feedback's address and Support's link are in
      src/lib/about.ts; each shows once it's set. docs/conventions.md, "The About panel". -->
@@ -30,9 +31,15 @@
                             <p>It’s free and needs no account. Your projects stay in this browser, and once it has loaded
                                 it works offline too.</p>
                         </template>
-                        <ol v-else-if="page === 'start'" class="ab-steps">
-                            <li v-for="s in steps" :key="s.title"><b>{{ s.title }}</b><span>{{ s.text }}</span></li>
-                        </ol>
+                        <template v-else-if="page === 'start'">
+                            <div class="ab-tour">
+                                <button type="button" class="hw-cap ab-key" aria-label="Show me the quick tour" @click="emit('tour')">Show me</button>
+                                <span>The quick tour lights these one at a time.</span>
+                            </div>
+                            <ol class="ab-steps">
+                                <li v-for="s in TOUR_STEPS" :key="s.id"><b>{{ s.title }}</b><span>{{ steps[s.id] }}</span></li>
+                            </ol>
+                        </template>
                         <dl v-else-if="page === 'keys'" class="ab-keys">
                             <template v-for="k in keys" :key="k.what">
                                 <dt><kbd v-for="c in k.keys" :key="c">{{ c }}</kbd></dt>
@@ -65,12 +72,13 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { count } from '../lib/analytics';
 import { FEEDBACK_EMAIL, SUPPORT_URL, VERSION } from '../lib/about';
+import { TOUR_STEPS, type TourStepId } from '../lib/tour';
 import { useLayer } from '../composables/useLayer';
 
 // `compact`: the whole screen (the Play view, phone mode); `phone`: phone mode, which has no
 // keyboard (no Keys page)
 const props = defineProps<{ open: boolean; compact?: boolean; phone?: boolean }>();
-const emit = defineEmits<{ close: [] }>();
+const emit = defineEmits<{ close: []; tour: [] }>();
 
 type PageId = 'about' | 'start' | 'keys' | 'privacy';
 const pages = computed(() => [
@@ -81,11 +89,14 @@ const pages = computed(() => [
 ]);
 const page = ref<PageId>('about');
 
-const steps = computed(() => [
-    { title: 'Press Play', text: props.compact ? 'The starter beat plays. Press it again to stop.' : 'or the Space bar. The starter beat plays.' },
-    { title: 'Roll a song', text: `The big die makes a whole song, every instrument in it. Undo${props.compact ? '' : ` (${MOD}+Z)`} takes it back.` },
-    { title: 'Tap a pad', text: 'Pads turn steps on and off. Pick another instrument, and turn its knobs while it plays.' },
-]);
+// The quick tour's five steps, with a little more to each (a line each, or the sheet has to scroll)
+const steps = computed((): Record<TourStepId, string> => ({
+    play: props.compact ? 'Press it again to stop.' : 'or the Space bar. Press it again to stop.',
+    pad: 'Lit pads play, 1 to 16. Tap one again to turn it off.',
+    drums: 'Each instrument has its own pads, sounds and knobs.',
+    song: 'One press makes a whole new song. Undo takes it back.',
+    keep: props.compact ? 'Save, share and export are in the ☰ menu.' : 'Save keeps it in this browser. Share and export are in File.',
+}));
 
 // ⌘ on a Mac, an iPad or an iPhone; Ctrl elsewhere
 const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl';
@@ -199,6 +210,7 @@ async function copy() {
 .ab-page { overflow: auto; padding: 14px 16px; border-radius: 12px; background: var(--pt-inset); box-shadow: inset 0 0 0 1px var(--pt-hairline); outline: none; }
 .ab-page:focus-visible { box-shadow: inset 0 0 0 2px hsl(var(--pt-accent) 84% 64%); }
 
+.ab-tour { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .ab-steps { list-style: none; padding: 0; margin: 0; counter-reset: s; display: grid; gap: 12px; }
 .ab-steps li { counter-increment: s; position: relative; padding-left: 34px; display: grid; }
 .ab-steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; background: var(--hw-led); color: #0b2018; }

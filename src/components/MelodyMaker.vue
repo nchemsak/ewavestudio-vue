@@ -189,6 +189,7 @@ import { rollY, rootOctavesHz, rollNotes, ghostNotes, rollSegments, soundingKey,
 import RollPlayhead from './RollPlayhead.vue';
 import { watchOnScreen, type OnScreen } from '../lib/viewClock';
 import { generatedOnce, noteGenerated } from '../composables/useFirstGenerate';
+import { tour } from '../composables/useTour';
 import { useLayer } from '../composables/useLayer';
 import { count } from '../lib/analytics';
 import type { PlayView } from '../composables/usePlayhead';
@@ -620,8 +621,8 @@ const randomNote = computed(() => (keyScale.value === 'none'
     ? `No scale chosen: the pads that are on get ${keyRoot.value}, in the range's octaves. Pick a scale for a melody`
     : 'New notes for the pads that are on (all 16 if none is), from the scale and range; the first gets the key'));
 // Until Generate is first pressed (remembered in this browser, useFirstGenerate.ts), the
-// screen says to press it and the bar glows
-const showHint = computed(() => !generatedOnce.value);
+// screen says to press it and the bar glows; not while the quick tour has a light of its own
+const showHint = computed(() => !generatedOnce.value && !tour.value);
 // Out of sight (item 54), the hint's arrow and Generate's glow wait (`is-away`): running, they
 // had the page draw 60 times a second while the card was scrolled away (below the fold at
 // 1600 × 1000)

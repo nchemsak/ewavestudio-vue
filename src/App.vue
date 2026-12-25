@@ -1,4 +1,6 @@
 <template>
+	<!-- The quick tour's place (QuickTour.vue), over the page but first in it, for the Tab key -->
+	<div id="tour"></div>
 	<!-- Hidden behind the "Turn your phone" screen, so nothing of it shows or scrolls there -->
 	<main v-show="!phoneHint" class="container app-frame">
 		<h1 class="visually-hidden">Ephemeral Wave Studio</h1>
