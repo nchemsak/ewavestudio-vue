@@ -1,7 +1,8 @@
 # Item 87's audition, the page: every clip an MP3, its waveform and the pattern each bar plays.
 # python3 make_page.py WORK_DIR PAGE_DIR (WORK_DIR/page: clips.py's list and the app's own exports, in
 # page/wav; PAGE_DIR gets index.html and audio/). Each song set to about -16 LUFS, a pair's versions
-# by one gain, so what changes between them is heard.
+# by one gain, so what changes between them is heard. AGAIN=1: the second page (again.html), the four kinds
+# made again after the first (their new songs as song~<kind>@n1..n3, one of the old as @1).
 import json, os, re, struct, subprocess, sys, wave
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
@@ -62,12 +63,19 @@ KINDS = [ # id, name, the style it joins, a line, how many songs
     ('idm-deconstructed', 'Deconstructed', 'joins Experimental', 'Broken kicks, metal, sudden silence.', 2),
     ('beach-dub', 'Dub', 'would join Lofi', 'It was in Beach, which is gone. It\'s the one kind where the echo leads, so I\'m asking once more.', 2),
 ]
+AGAIN = os.environ.get('AGAIN')
+if AGAIN: KINDS = [
+    ('trap-drill', 'Drill', 'in Trap & witch house', ['You said: too metallic and bell-like, make it smoother.', 'Now the tune is soft and round, like a flute, over low strings. The sliding bass and the late snare stay.'], 0),
+    ('daydream-gaze', 'Gaze', 'in Daydream', ['You said: too strange and metallic, not a blurred wall of sound.', 'Now it strums one big open chord that never stops ringing, in a long echoing room, with the drums behind it.'], 0),
+    ('trap-sigil', 'Sigil', 'in Trap & witch house', ['You said: less bell and metallic sounds.', 'Now the tune is a dark, low choir, blurred rather than crushed. The fast hats and the heavy kick stay.'], 0),
+    ('beach-dub', 'Dub', 'in Lofi', ['You said: join Lofi with a more hip-hop beat.', 'Now it has a dusty hip-hop beat at Lofi\'s speed, with short notes thrown into long echoes.'], 0),
+]
 def songs(id, n):
     out = []
-    for k in range(1, n + 1):
+    for k, name in ([('n1', 'Song 1'), ('n2', 'Song 2'), ('n3', 'Song 3'), ('1', 'Before')] if AGAIN else [(k, f'Song {k}') for k in range(1, n + 1)]):
         i = f'song~{id}@{k}'
         if i not in clips: continue
-        v = {'clip': i, 'name': f'Song {k}', 'small': f"{clips[i]['bpm']} BPM, {mmss(clips[i]['music'])}"}
+        v = {'clip': i, 'name': name, 'small': f"{clips[i]['bpm']} BPM, {mmss(clips[i]['music'])}"}
         fr = os.path.join(W, 'songs', 'proj', f'{id}@{k}.from.txt')
         if os.path.exists(fr):
             s = json.load(open(fr)); v['note'] = f"Drums from {s['drums']}, bass from {s['bass']}, synth from {s['synth']}, Drift from {s['drift']}"
@@ -95,8 +103,8 @@ small = [
      'v': pair('amb~now', 'amb~even', 'Now', 'Evened'), 'names': {'A': 'Rain', 'B': 'Crickets', 'C': 'Waves', 'D': 'Thunder', 'E': 'Wind'}, 'ask': 'Crickets and thunder', 'opts': ['Even them out', 'Leave them']},
 ]
 full = lambda ds, key='v': [d for d in ds if d[key]]
-page = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'page.html')).read()
-for k, v in (('CLIPS', clips), ('KINDS', full(kinds, 'songs')), ('FEEL', full(feel)), ('OPEN', full(opens)), ('SMALL', full(small))):
+page = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'again.html' if AGAIN else 'page.html')).read()
+for k, v in (('CLIPS', clips), ('KINDS', full(kinds, 'songs')), *(() if AGAIN else (('FEEL', full(feel)), ('OPEN', full(opens)), ('SMALL', full(small))))):
     page = page.replace(f'/*{k}*/', json.dumps(v, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/'))
 open(os.path.join(OUT, 'index.html'), 'w').write(page)
 print(len(clips), 'clips,', sum(os.path.getsize(os.path.join(OUT, 'audio', c['f'])) for c in clips.values()) // 1024 // 1024, 'MB, page', len(page) // 1024, 'kB')

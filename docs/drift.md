@@ -450,7 +450,8 @@ docs/") lists the other files.
   bottom, in their notes' colours as Drift's own bars draw them, the name on hover; `railNamesFit()` and `railBarDots()` in `src/lib/driftView.ts`, unit-tested: the row's
   width is watched and each name measured in the cells' own font, the app's since item 85, and again
   once it has loaded: until then the browser measures another's); its
-  Level and Pedals (the reverb send) and meter. MIDI learn: `drift.level`, `drift.pedals`,
+  Level (38 % in a new project since item 87, 60 until then: about 4 dB softer, as it sat over everything
+  else; the maintainer, by ear: "Softer"; a saved project has its own written down) and Pedals (the reverb send) and meter. MIDI learn: `drift.level`, `drift.pedals`,
   `drift.cutoff`, `drift.spread`, `drift.voices`, `drift.drift`, `drift.wave`, `drift.attack`,
   `drift.release` (68 knobs; 67 since PR 126 took PRE off the reverb; 68 again with Motion's
   `drift.motionDepth`, PR 137; 69 with Pulse's `drift.pulseDepth`, PR 138; 70 with Particle's `drift.particle`, PR 154).

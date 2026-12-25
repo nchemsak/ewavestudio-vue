@@ -26,6 +26,8 @@ export const SCALES = {
 } as const;
 export type ScaleName = keyof typeof SCALES;
 export type KeyScale = 'none' | ScaleName;
+/** The steps of no scale: every semitone */
+export const CHROMATIC: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 
 export const NOTE_TO_SEMITONE: Record<string, number> = {
 	C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6,

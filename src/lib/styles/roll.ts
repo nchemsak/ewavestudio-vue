@@ -274,7 +274,7 @@ export function styleSynthPattern(rc: SynthPatternRecipe, scale: KeyScale, r: Rn
 			steps[i] = { note: degreeSemis(d, scale) + oct, vel: trimmed(between(r, [0.7, 0.85], 0.05), rc.gain), repeats: 1, every: '4/4' };
 		});
 	}
-	return { id: 'style', label: 'Style', description: 'A pattern rolled in a style', steps };
+	return { id: 'style', label: 'Style', description: 'A pattern rolled in a style', steps, trimmed: true };
 }
 
 // The Synth's pattern END

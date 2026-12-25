@@ -109,7 +109,9 @@ files.
     accent, the style's name under the number, **Tap** (the Full view's TAP: four taps on the
     beat) and ✕ (Esc too). Over the transport in the Simple view; on a phone the dial beside
     its head. **Swing in 5 % steps**, 0 to 50, and the triplet swing (33 %) between 30 and 35
-    (`SWING_STEPS`; the knob's notches until then). The counter counts the dial opened
+    (`SWING_STEPS`; the knob's notches until then); its number tapped opens **Swing and feel**
+    (`SwingFeel.vue`, item 87), a slider for each, as the transport has no room for a third number:
+    docs/engine.md, "Feel". The counter counts the dial opened
     (`tool/tempo_dial`).
   - **Drift's pads without Strike and Oct ↑** (note 7, one way): the Simple view's Pads page has
     no Strike | Oct ↑ switch nor its keys (DriftPhonePads' `noRows`); the bars still show the

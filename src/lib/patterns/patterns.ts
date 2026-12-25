@@ -17,6 +17,7 @@
 import type { ProjectState } from '../project/snapshot';
 import { clampRatchet } from '../../audio/ratchet';
 import type { DrumEvery } from '../../audio/drums';
+import { restAsLoud } from './parts';
 
 // A step that plays: semitones from the key's root, velocity 0–1, 1–4 quick hits; and its rows
 // (item 49): an Accent, a Slide into the next step, noise; and which bars it plays (item 76: Roll
@@ -29,6 +30,7 @@ export type StepPattern = {
 	label: string;       // the button's text: short (eight letters at most)
 	description: string; // the button's tooltip
 	steps: readonly (PatternStep | null)[]; // one per step from step 1 (null: off); 16
+	trimmed?: boolean;   // a style's (item 87): its off steps wait at its loudest step's velocity, not at full
 };
 
 // The pads' range (DrumSequencer's MIN_PAD_HZ, MAX_PAD_HZ)
@@ -57,6 +59,7 @@ export function applyPattern(st: ProjectState, pattern: StepPattern, range = PAD
 	const idx = Array.from({ length: count }, (_, i) => i);
 	lane.steps = idx.map(i => at(i) !== null);
 	lane.velocities = idx.map(i => at(i)?.vel ?? 1);
+	if (pattern.trimmed) lane.velocities = restAsLoud(lane);
 	lane.pitches = idx.map(i => noteHz(rootHz, at(i)?.note ?? 0, range));
 	lane.ratchets = idx.map(i => clampRatchet(at(i)?.repeats ?? 1));
 	// Its repeats play the pad's note, or climb (a pad's "Notes" Up or Down is part of the pattern too)

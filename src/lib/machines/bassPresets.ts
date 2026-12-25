@@ -7,6 +7,7 @@
 
 import { BASS_MAX_HZ, BASS_MIN_HZ, BASS_RANGES, type BassPattern, type BassVoice, type BassWave } from '../../audio/bass';
 import { everyUsed, type DrumEvery } from '../../audio/drums';
+import { restAsLoud } from '../patterns/parts';
 import { BASS_DEFAULTS } from './bass';
 
 export type BassSoundPreset = { id: string; label: string; description: string; sound: Partial<BassVoice> };
@@ -66,12 +67,14 @@ export function foldBassHz(rootHz: number, semitones: number): number {
 	return hz;
 }
 
-/** A pattern's lists, from the key's root in Bass's octave (off steps: the root, full, no flags) */
-export function bassPatternFrom(steps: BassStep[], rootHz: number, n = 16): BassPattern {
+/** A pattern's lists, from the key's root in Bass's octave (off steps: the root, full, no flags; a
+ * style's `trimmed` ones at its loudest step's velocity, as patterns.ts's) */
+export function bassPatternFrom(steps: BassStep[], rootHz: number, n = 16, trimmed = false): BassPattern {
 	const at = (i: number) => steps[i] ?? null;
+	const on = Array.from({ length: n }, (_, i) => !!at(i)), velocities = on.map((_, i) => at(i)?.vel ?? 1);
 	return {
-		steps: Array.from({ length: n }, (_, i) => !!at(i)),
-		velocities: Array.from({ length: n }, (_, i) => at(i)?.vel ?? 1),
+		steps: on,
+		velocities: trimmed ? restAsLoud({ steps: on, velocities }) : velocities,
 		pitches: Array.from({ length: n }, (_, i) => foldBassHz(rootHz, at(i)?.note ?? 0)),
 		accents: Array.from({ length: n }, (_, i) => !!at(i)?.acc),
 		slides: Array.from({ length: n }, (_, i) => !!at(i)?.slide),

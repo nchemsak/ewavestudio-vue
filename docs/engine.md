@@ -199,7 +199,7 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   what it does (`VEL SWITCHES` section of `DrumSequencer.vue`; until PR 108 it also showed the
   big screen's envelope or filter view for 1.5 s, softer steps dashed): if every step that's on
   is at full velocity (so it can't change anything yet), a note under the switch says "Every
-  step is at full velocity: try Humanize" and Pattern Tools' Humanize buttons glow
+  step is at full velocity: try Loudness" (Humanize until item 87) and Pattern Tools' Loudness buttons glow
   (`PatternTools`' `nudge`). The phone's Sound page has the three cards' switches too.
   **Only Filter's is left** (PR 67, the maintainer's call): Decay's and the pitch sweep's were
   hard to hear, and Noise's seemed to do what its Amount knob does (it lowers the noise mix on
@@ -319,14 +319,15 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     clamps each to its range). Presets and File → New put them back to the defaults. One undo
     step puts the target and its depth back together.
   - **Rates locked to the bar** (PR 66): the Rate knob steps through `LFO_DIVISIONS` (`lfo.ts`):
-    4 bars, 2 bars, 1 bar, 1/2 … 1/32, 1/64 (saved as `'4/1'`, `'2/1'`, `'1/1'`…; the knob
+    16 bars and 8 bars (item 87: a filter that opens over a whole part of a song), 4 bars, 2 bars, 1 bar,
+    1/2 … 1/32, 1/64 (saved as `'16/1'`, `'8/1'`, `'4/1'`, `'2/1'`, `'1/1'`…; the knob
     reads "4 bars"…, `lfoDivisionLabel()`), always the division at the tempo
     (`divisionToHz()`, which reads `p/q` with a dot or T as a fraction of a bar,
     `divisionBars()`). The free rate in Hz and the LFO card's ⋯ menu (its only option) are
     gone; `synth.lfo.rate` and `sync` are still saved, but nothing reads them, and a project's
     division that the knob doesn't have is ignored. While playing, the shared LFO starts its
     cycle with bar 1 and again on each bar line where a cycle begins (`lfoAlignBars()`: every
-    bar for a division of the bar, every 2 or 4 bars for the long rates, every 3 for a dotted
+    bar for a division of the bar, every 2 to 16 bars for the long rates, every 3 for a dotted
     1/8): `restartLfoAt()` in `liveEngine.ts`, from `schedule()` as it builds step 1, starts a
     new oscillator there and stops the old one, so the wave moves with the pattern and comes
     back into step after a tempo change. Before PR 66 it ran free from whenever it first
@@ -339,7 +340,7 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     at its top). A **screen** (`.lv-screen`, in each theme's screen colours) draws the wave
     across one bar over the pattern's 16 steps, the ones that are on marked along the bottom:
     Rate shows as cycles per bar, Depth as the wave's height, and with RETRIG the wave starts
-    again at each step that's on (`src/lib/lfoPlot.ts`, unit-tested; a 2- or 4-bar rate shows
+    again at each step that's on (`src/lib/lfoPlot.ts`, unit-tested; a 2- to 16-bar rate shows
     its whole cycle, "4 bars · 4 bars shown"). Its readout names the rate, and the target and
     depth ("Pitch 25 cents"), or in amber why the LFO moves nothing ("No Pulse", "FM off":
     `.lfo-status`). Under it Rate, Depth, the wave and RETRIG (`PillSwitch`, now inside
@@ -366,6 +367,43 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   parameters, changed gain staging) must be mirrored there, or exports will sound different.
   (Until PR 34 it sent the noise layer through drive, delay and reverb, unfiltered; now it
   matches the live engine: 40 Hz–16 kHz, straight to the master.) See "Export audio".
+
+## Feel
+- The plan's item 87; the maintainer's note 6 after PR 206: "what (if anything) can be added as a feature
+  that could help the music sound more human and less robotic?" The musician of that review designed it; the
+  maintainer heard three beats at three amounts (`scripts/audition-kinds-87/`): "Feel: Add it".
+- **A knob beside Swing**, from **Tight** (0, the default: every note as its step says, as before) to
+  **Loose** (100 %). Pure, unit-tested: `src/audio/feel.ts`. Towards Loose:
+  - **the kick never moves**; the **snare** (claps and toms too) comes a touch late, up to 14 ms, growing as
+    Feel squared (at half, a quarter of it); a cymbal stays;
+  - **the hats** and small percussion are softer between the beats, as a hand plays them (3 dB on the "e"
+    and "a", 1 on the "and"), and drift slowly round the beat, up to 5 ms either side;
+  - **no two hits are quite alike** in loudness, tune (a few cents) and length, and a soft hit is duller too;
+    a ghost note varies the most;
+  - **the Bass lands with the kick** where they share a step, else up to 4 ms off, as **the Synth** is, their
+    loudness and filter a little different each time.
+  - Drift, the delay, the LFO, Chop, the ambient sounds and each bar's start keep the tempo's own time: a
+    bar's first step is never early, a snare never is, and nothing moves more than 8 % of a step.
+- **It isn't random** (what was turned down: a Humanize that rolls anew, docs/plan.md): each amount is a
+  fixed sum of the bar, the instrument and the step (`drumRoll()`, as Chance's), the bars counted from Play
+  or the export's start. So a bar plays the same live, in an export, in every stem and in the MIDI file,
+  the stems still add up, and a song exported is what was heard.
+- **Where it's applied**: `feltDrums()` on a bar's hits, `feltBass()` and `feltSynth()` a step at a time, in
+  both engines (`liveEngine.ts`'s `schedule()`, `scheduleStepSequencer.ts`) and in `lib/export/midi.ts` (a
+  note's loudness and time). A drum's part is by its sound (`feelKind()`: a rim in the snare's slot plays the
+  snare's); a kept sound's by its slot. A step played off its time keeps its repeats evenly spaced.
+- **Controls**: the Full view's knob (`transport.feel`, MIDI-learnable, between Swing and the display), read out "Tight",
+  "20%", "Loose". The Simple view and phone mode have no room for a second number, so **their Swing number
+  opens a sheet** (`SwingFeel.vue`, "Swing and feel": a slider for each, their ends in words, a line saying
+  what they do); its − and + still step the swing.
+- **Saved** as `transport.feel`, only above 0, so a project, a share link and an undo step without it are as
+  they were; an older project has none and plays Tight. File → New is Tight. **Roll a song in a style sets
+  it** (docs/patterns.md, "Styles"); Any style, presets and dice leave it.
+- Tests: `feel.test.ts` (Tight changes nothing; the kick still, the snare late, never past 8 % of a step, a
+  bar's first step never early; the same each time; the Bass with the kick; ghosts; the hats' beats),
+  `export.test.ts` (the MIDI file's times and velocities), `snapshot.test.ts`'s round trip. Browser tests: the
+  knob, its words, saved and undone; the same hits at the same times playing and in an export, the kick on
+  its step and the snare late; the sheet in the Simple view and on a phone.
 
 ## The master switch
 

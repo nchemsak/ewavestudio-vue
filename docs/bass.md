@@ -103,7 +103,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
 - **Pattern Tools and the Melody Maker edit the machine shown** (PR 117): `editSteps`,
   `editVelocities`, `editPitches` in `DrumSequencer.vue` are Rhythm's lane's or Bass's, as are
   the Melody Maker's range (`editMinHz`, `editMaxHz`: 30–250 Hz for Bass) and its notes' length
-  on the screen (`bassNoteSteps`: Decay × 1.6). Step Fills, Humanize, Generate (melody or
+  on the screen (`bassNoteSteps`: Decay × 1.6). Step Fills, Loudness (Humanize until item 87), Generate (melody or
   arpeggio) and the screen work on Bass's pads as on Rhythm's. Range's octaves move two down for
   Bass (MelodyMaker's `octaveShift`, `poolLo` / `poolHi`): Narrow is about 33–123 Hz, so a
   melody sits low, not at the top of Bass's range. Move: ↓ Oct / Oct ↑ move every Bass pad that
@@ -124,7 +124,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     Velocity (its Accent, Slide and Tie buttons, in Repeats' place, went in item 42: the strips
     have them).
     The Sound and Pattern steppers and their dice are Bass's presets (`chooseBassSound()`...);
-    Octave, Shift, Reverse and Humanize (the Edit sheet) move Bass's pads (`onEditOctaveShift`, `onEditMove`).
+    Octave, Note (item 87), Shift, Reverse and Loudness (the Edit sheet) move Bass's pads (`onEditOctaveShift`, `onEditMove`).
     The four macros are **Cutoff, Reso, Env, Decay** (Bass's own settings).
   - **Sound**: `BassSound compact` (Saw | Square one over the other, Sub, the screen, and the
     six knobs) with a **Mix** group in its knob card (its `mix` slot): the meter

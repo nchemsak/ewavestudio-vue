@@ -2828,7 +2828,7 @@ test('File → New gives the same settings as a freshly opened page', async ({ p
 	expect(settings(afterNew)).toEqual(settings(fresh));
 });
 
-test("the first visit opens a starter beat; File → New stays empty; no drum samples are fetched", async ({ page, browser }) => {
+test("the first visit opens a beat, all four instruments in it (item 87); File → New stays empty; no drum samples are fetched", async ({ page, browser }) => {
 	const projectData = async (p: Page) =>
 		JSON.parse((await downloadFromFileMenu(p, 'Save to a file')).toString('utf8')).data;
 	const settings = ({ ui, ...rest }: any) => rest;
@@ -2854,14 +2854,17 @@ test("the first visit opens a starter beat; File → New stays empty; no drum sa
 	await first.goto('./');
 	await expect(pads(first)).toHaveCount(16);
 
-	// A built-in sound and a built-in pattern, their steppers naming them
-	const sound = (await shown(soundsBox(first)).textContent())!.trim();
-	const pattern = (await shown(patternsBox(first)).textContent())!.trim();
-	expect(PRESETS.map((p) => p.label)).toContain(sound);
-	expect(PATTERNS.map((p) => p.label)).toContain(pattern);
+	// One of the opening beats: its tempo, its scale, its Feel; the Synth, Bass, Drums and Drift all
+	// on and playing; its names in the steppers Rolled, as a rolled song's
+	await expect(shown(soundsBox(first))).toHaveText('Rolled');
+	await expect(shown(patternsBox(first))).toHaveText('Rolled');
 	expect(await first.locator('.pad-row .padTEST.selected').count()).toBeGreaterThan(0);
 	const starter = await projectData(first);
-	expect(starter.melody.keyScale).toBe('naturalMinor');
+	expect([[84, 'dorian', 0.8], [100, 'naturalMinor', 0.2]]).toContainEqual([starter.transport.tempo, starter.melody.keyScale, starter.transport.feel]);
+	expect(synthLane(starter).steps.some(Boolean) && !synthLane(starter).muted).toBe(true);
+	expect(starter.bass.lane.steps.some(Boolean) && !starter.bass.muted).toBe(true);
+	expect(starter.drums.lane.rows.filter((r: any) => r.steps.some(Boolean)).length).toBeGreaterThanOrEqual(3);
+	expect(starter.drift.chords.slice(0, starter.drift.length).every((c: boolean[]) => c.some(Boolean)) && !starter.drift.muted).toBe(true);
 
 	// Play plays it
 	await first.getByRole('button', { name: 'Play', exact: true }).click();
@@ -2881,6 +2884,19 @@ test("the first visit opens a starter beat; File → New stays empty; no drum sa
 
 	// No mp3 is downloaded (the old drum lanes' samples are gone since PR 120)
 	expect(requested.filter((u) => /\.mp3(\?|$)/.test(u))).toEqual([]);
+	await ctx.close();
+});
+
+test("a first visit that can't fetch the opening beats (item 87) still opens with something to play: a built-in sound and a built-in pattern", async ({ browser }) => {
+	const ctx = await browser.newContext({ baseURL: 'http://localhost:4173/studio2/', viewport: { width: 1600, height: 1200 }, serviceWorkers: 'block' });
+	const first = await ctx.newPage();
+	await first.route(/gc\.zgo\.at|goatcounter\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+	await first.route(/\/assets\/recipes-[^/]*\.js$/, (r) => r.abort());
+	await first.goto('./');
+	await expect(pads(first)).toHaveCount(16);
+	await expect.poll(() => first.locator('.pad-row .padTEST.selected').count()).toBeGreaterThan(0);
+	expect(PRESETS.map((p) => p.label)).toContain((await shown(soundsBox(first)).textContent())!.trim());
+	expect(PATTERNS.map((p) => p.label)).toContain((await shown(patternsBox(first)).textContent())!.trim());
 	await ctx.close();
 });
 
@@ -4514,7 +4530,7 @@ test('VEL switch: only Filter has one; it makes a soft step darker, and is saved
 	await expect(sw).toHaveAttribute('aria-checked', 'true');
 });
 
-test('VEL switch: amounts with no switch any more load as 0; at full velocity a note says so and Humanize glows', async ({ page }) => {
+test('VEL switch: amounts with no switch any more load as 0; at full velocity a note says so and Loudness glows', async ({ page }) => {
 	// A project saved before PR 67, with Decay, pitch and noise amounts: they'd play with no
 	// switch to show or undo them, so they load as 0, and the soft step sounds as without them
 	await importOneStep(page, 0.25);
@@ -4531,9 +4547,9 @@ test('VEL switch: amounts with no switch any more load as 0; at full velocity a 
 	await sw.click();
 	await expect(sw).toHaveAttribute('aria-checked', 'false');
 
-	// Every step at full velocity, so nothing can change yet: say so, and point at Humanize
+	// Every step at full velocity, so nothing can change yet: say so, and point at Loudness
 	await sw.click();
-	await expect(page.getByRole('status').filter({ hasText: 'Every step is at full velocity: try Humanize' })).toBeVisible();
+	await expect(page.getByRole('status').filter({ hasText: 'Every step is at full velocity: try Loudness' })).toBeVisible();
 	await expect(page.locator('.pt-section.pt-nudged')).toHaveCount(1);
 	await expect(page.locator('.pt-section.pt-nudged')).toHaveCount(0, { timeout: 4000 });
 	await expect(page.getByRole('status').filter({ hasText: 'full velocity' })).toHaveCount(0, { timeout: 4000 });
@@ -5190,7 +5206,7 @@ test('the Pattern Tools, Sounds, Patterns and section captions are readable in e
 			page.locator('.ds-section-title').first(),
 			...await page.locator('.sd .sd-k').all(),
 		];
-		// Step Fills, Humanize, Move, the headers' two "Presets" (the boxes' Sounds and Patterns
+		// Step Fills, Loudness (Humanize until item 87), Move, the headers' two "Presets" (the boxes' Sounds and Patterns
 		// until item 50; the Step Sequencer's hidden since item 71, its name the heading), Sound,
 		// and the transport's display: Bar, Time, Key (Compose is named by its box since item 83)
 		expect(captions).toHaveLength(8);
@@ -8617,20 +8633,24 @@ test('item 64: a style from the ▾ joined to Roll a song: the song in one of it
 	await page.locator('.ds-transport').click({ position: { x: 5, y: 5 } });
 	await expect(list).toBeHidden();
 
-	// Club (item 76: House, Techno and Trance as one): Roll a song in one of its six flavours (item 85:
-	// Industrial left them)
+	// Club (item 76: House, Techno and Trance as one): Roll a song in one of its flavours (item 85:
+	// Industrial left them; item 87: Jersey came, whose kick and shape are its own, so another here)
 	await style.click();
 	await list.getByRole('option', { name: 'Club', exact: true }).click();
 	await expect(songs.locator('.tk-song-style:not(.tk-song-sizer)')).toHaveText('Club');
 	const start = await saved();
 	expect(start.patterns.style).toBe('club');
 	expect(start.patterns.styleFlavor).toBe('');
-	await roll.click();
 	// The caption over the patterns names the flavour, for a few seconds
 	const club = STYLES.find((st) => st.id === 'club')!.flavors;
-	await expect(page.locator('.mr-cap')).toHaveText(new RegExp(`^(${club.map((f) => f.name).join('|')}): \\S`));
-	const caption = await page.locator('.mr-cap').textContent();
-	const a = await saved();
+	let caption: string | null = '', a: any = null;
+	for (let i = 0; i < 20 && (!a || a.patterns.styleFlavor === 'club-jersey'); i++) {
+		if (a) await page.getByRole('button', { name: 'Undo', exact: true }).click();
+		await roll.click();
+		await expect(page.locator('.mr-cap')).toHaveText(new RegExp(`^(${club.map((f) => f.name).join('|')}): \\S`));
+		caption = await page.locator('.mr-cap').textContent();
+		a = await saved();
+	}
 	expect(a.patterns.style).toBe('club');
 	const flavour = club.find((f) => f.id === a.patterns.styleFlavor)!;
 	expect(flavour).toBeTruthy();
@@ -8725,9 +8745,10 @@ test('item 76: Roll a song in a style: Chop at a turning point or two, or a Cut 
 
 	await pickStyle('Club');
 	let off = 0, fills = 0, cuts = 0;
-	for (let i = 0; i < 12 && !(off && (fills || cuts)); i++) {
+	for (let i = 0; i < 14 && !(off && (fills || cuts)); i++) {
 		await roll.click();
 		const d = await saved();
+		if (d.patterns.styleFlavor === 'club-jersey') continue; // (item 87: a Cut in its breakdown too)
 		if (!d.chop.enabled) {
 			off++;
 			expect(marked(d)).toEqual([]);
@@ -8826,7 +8847,7 @@ test('item 50: one die for every dice; Pattern Tools\' Random steps and velociti
 	// Nothing else says Random on a button but the dice (by their names) and the ticks
 	expect(randomButtons).toEqual(['Random waves']); // the wave tile: "Random" under its die
 
-	// Pattern Tools: Random steps rolls steps on, one undo step; Random velocities rolls each step's
+	// Pattern Tools: Random steps rolls steps on, one undo step; Random loudness rolls each step's
 	await turnOnPads(page, [0, 4, 8, 12]);
 	await page.waitForTimeout(SETTLED);
 	const steps = page.getByRole('button', { name: 'Random steps', exact: true });
@@ -8838,7 +8859,7 @@ test('item 50: one die for every dice; Pattern Tools\' Random steps and velociti
 	await page.waitForTimeout(SETTLED);
 	await page.keyboard.press('Control+z');
 	await expect.poll(async () => (await onPads(page)).join()).toBe('0,4,8,12');
-	await expect(page.getByRole('button', { name: 'Random velocities', exact: true }).locator('.dice')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Random loudness', exact: true }).locator('.dice')).toBeVisible();
 
 	// The waves: a tick box each (the dice badge until item 50), mint while ticked
 	await openPart(page, 'Sound');
@@ -9262,7 +9283,7 @@ test.describe('Phone mode', () => {
 	test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
 
 	const phonePads = (page: Page) => page.locator('.pl-pad');
-	// The Pads page's Edit sheet (the plan's item 23): Oct, Shift, Reverse, Humanize (Drift: Bars, Copy)
+	// The Pads page's Edit sheet (the plan's item 23): Oct and Note, Shift, Reverse, Loudness (Drift: Bars, Copy)
 	const edit = async (page: Page) => {
 		await page.getByRole('button', { name: 'Edit', exact: true }).click();
 		return page.getByRole('dialog', { name: /^Edit the / });
@@ -9492,7 +9513,43 @@ test.describe('Phone mode', () => {
 		expect(box.y + box.height).toBeLessThanOrEqual(390);
 	});
 
-	test('PR 73: tiny pads in the top bar, Swing and Humanize on Pads, the LFO and Noise cards on Mod', async ({ page }) => {
+	test('item 87: the swing\'s number opens Swing and Feel, two sliders; the Edit sheet moves the notes along the scale', async ({ page }) => {
+		const saved = async () => {
+			await page.getByRole('button', { name: 'Menu', exact: true }).click();
+			const menu = page.getByRole('dialog', { name: 'Menu' });
+			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Save to a file' }).click()]);
+			if (await menu.isVisible()) await menu.getByRole('button', { name: 'Close menu' }).click();
+			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
+		};
+		const num = page.locator('.pl-swing-num'), sheet = page.getByRole('dialog', { name: 'Swing and feel' });
+		await expect(num).toHaveAccessibleName('Swing 0%, feel Tight: tap to change both');
+		await num.click();
+		await expect(sheet).toBeVisible();
+		// All of it in sight, whatever the phone (nothing scrolls)
+		const box = (await sheet.boundingBox())!, view = page.viewportSize()!;
+		expect(box.y).toBeGreaterThanOrEqual(0);
+		expect(box.y + box.height).toBeLessThanOrEqual(view.height);
+		await sheet.getByRole('slider', { name: 'Feel' }).fill('0.6');
+		await sheet.getByRole('slider', { name: 'Swing' }).fill('0.2');
+		await expect(sheet.getByRole('slider', { name: 'Feel' })).toHaveAttribute('aria-valuetext', '60%');
+		await sheet.getByRole('button', { name: 'Close' }).click();
+		await expect(sheet).toBeHidden();
+		await expect(num).toHaveAccessibleName('Swing 20%, feel 60%: tap to change both');
+		await expect(num).toContainText('20%');
+		expect((await saved()).transport).toMatchObject({ swing: 0.2, feel: 0.6 });
+
+		// Note ▴ and ▾ (every pad, A3 in A minor): B3, then back
+		const lane = async () => (await saved()).instruments.find((i: any) => i.name === 'synth-voice').pitches as number[];
+		await phonePads(page).nth(0).click();
+		await (await edit(page)).getByRole('button', { name: 'Note up' }).click();
+		await closeEdit(page);
+		expect((await lane()).every((hz) => Math.abs(hz - 246.94) < 0.1)).toBe(true);
+		await (await edit(page)).getByRole('button', { name: 'Note down' }).click();
+		await closeEdit(page);
+		expect((await lane()).every((hz) => Math.abs(hz - 220) < 0.1)).toBe(true);
+	});
+
+	test('PR 73: tiny pads in the top bar, Swing and Loudness on Pads, the LFO and Noise cards on Mod', async ({ page }) => {
 		const saved = async () => {
 			await page.getByRole('button', { name: 'Menu', exact: true }).click();
 			const menu = page.getByRole('dialog', { name: 'Menu' });
@@ -9553,9 +9610,9 @@ test.describe('Phone mode', () => {
 		await dial.getByRole('button', { name: 'Close' }).click();
 		await expect(dial).toHaveCount(0);
 
-		// Humanize: the velocity shapes in the Edit sheet (item 23); Peaks makes the 2nd step of
+		// Loudness: the velocity shapes in the Edit sheet (item 23; Humanize until item 87); Peaks makes the 2nd step of
 		// each beat softer
-		const shapes = (await edit(page)).getByRole('group', { name: 'Humanize' });
+		const shapes = (await edit(page)).getByRole('group', { name: 'Loudness of the steps' });
 		await expect(shapes.getByRole('button')).toHaveText(['Peaks', 'Stairs', 'Ramp', 'dNb', 'Random', 'Reset']);
 		await shapes.getByRole('button', { name: 'Peaks' }).click();
 		await closeEdit(page);
@@ -9621,7 +9678,7 @@ test.describe('Phone mode', () => {
 	});
 
 	// The plan's item 23 (option B of three mockups): the Pads page's controls 44 px tall (40 on a
-	// phone 320 px tall), a channel strip for the machine shown, Oct, Shift, Reverse and Humanize
+	// phone 320 px tall), a channel strip for the machine shown, Oct, Note, Shift, Reverse and Loudness
 	// in the Edit sheet; and the top bar doesn't move when the page changes
 	test('item 23: bigger controls, a channel strip per machine, the Edit sheet; the top bar stays put', async ({ page }) => {
 		// (the pattern presets in Edit since item 62, A–F and Song in their row: its own test)
@@ -9684,7 +9741,7 @@ test.describe('Phone mode', () => {
 		await page.getByRole('button', { name: 'Undo', exact: true }).click();
 		await expect(strip('Drift').getByRole('switch', { name: 'Drift on' })).toHaveAttribute('aria-checked', 'true');
 
-		// Drift's Edit: Bars and Copy; the others': Oct, Move and Humanize, 44 px buttons
+		// Drift's Edit: Bars and Copy; the others': Oct and Note, Move and Loudness, 44 px buttons
 		const driftEdit = await edit(page);
 		await expect(driftEdit.getByRole('radiogroup', { name: 'Drift bars' })).toBeVisible();
 		await closeEdit(page);
@@ -10166,7 +10223,7 @@ test.describe('Phone mode', () => {
 		expect(await sheet.evaluate((e) => e.scrollHeight <= e.clientHeight + 1)).toBe(true);
 	});
 
-	test('PR 121: Drums on the phone: DRUM, its rows (tap, paint, hold), the picked row\'s knobs and Humanize, kits and patterns, Sound with Mix, halves on a small phone', async ({ page }) => {
+	test('PR 121: Drums on the phone: DRUM, its rows (tap, paint, hold), the picked row\'s knobs and Loudness, kits and patterns, Sound with Mix, halves on a small phone', async ({ page }) => {
 		const saved = async () => {
 			await page.getByRole('button', { name: 'Menu', exact: true }).click();
 			const menu = page.getByRole('dialog', { name: 'Menu' });
@@ -10226,7 +10283,7 @@ test.describe('Phone mode', () => {
 		await expect(cell('Snare', 3)).toHaveAttribute('aria-pressed', 'true');
 		await expect(cell('Snare', 3)).toHaveAttribute('style', /--v: 40%/);
 
-		// A tap on a row's name picks it: the knobs are its slot's, Humanize shapes its velocities
+		// A tap on a row's name picks it: the knobs are its slot's, Loudness shapes its velocities
 		await play.getByRole('button', { name: 'Pick Snare' }).click();
 		await expect(play.getByRole('button', { name: 'Pick Snare' })).toHaveAttribute('aria-pressed', 'true');
 		await expect(play.locator('.pl-dpicked')).toContainText('Snare');
@@ -10234,7 +10291,7 @@ test.describe('Phone mode', () => {
 		await tune.focus();
 		await page.keyboard.press('End');
 		await expect(tune).toHaveAttribute('aria-valuenow', '12');
-		await (await edit(page)).getByRole('group', { name: 'Humanize' }).getByRole('button', { name: 'Ramp' }).click();
+		await (await edit(page)).getByRole('group', { name: 'Loudness of the steps' }).getByRole('button', { name: 'Ramp' }).click();
 		await closeEdit(page);
 		// The row's LED mutes its slot
 		await play.getByRole('switch', { name: 'Tom on' }).click();
@@ -11364,6 +11421,24 @@ test.describe('The Play view', () => {
 		expect(data.bass.lane.ties[0]).toBe(true);
 	});
 
+	test('item 87: the swing\'s number opens Swing and Feel over the transport; Escape closes it and the focus goes back', async ({ page }) => {
+		const num = page.locator('.pv-transport .pv-swing-num'), sheet = page.getByRole('dialog', { name: 'Swing and feel' });
+		await num.click();
+		const feel = sheet.getByRole('slider', { name: 'Feel' });
+		await feel.fill('1');
+		await expect(feel).toHaveAttribute('aria-valuetext', 'Loose');
+		// (near the triplet, the swing lands on it, as the Full view's knob does)
+		await sheet.getByRole('slider', { name: 'Swing' }).fill('0.34');
+		await expect(sheet.getByRole('slider', { name: 'Swing' })).toHaveAttribute('aria-valuetext', '33%, triplet');
+		await page.keyboard.press('Escape');
+		await expect(sheet).toBeHidden();
+		await expect(num).toBeFocused();
+		await expect(num).toHaveAccessibleName('Swing 33% (triplet), feel Loose: tap to change both');
+		// The Full view's knob is the same Feel
+		await toFullView(page);
+		await expect(page.getByRole('slider', { name: 'Feel', exact: true })).toHaveAttribute('aria-valuetext', 'Loose');
+	});
+
 	test('the transport: tempo, swing, the patterns; Roll a song fills the song and is one undo', async ({ page }) => {
 		const foot = page.locator('.pv-transport');
 		await foot.getByRole('button', { name: 'Tempo +1' }).click();
@@ -12047,20 +12122,23 @@ test('Move: labelled caps whose rows line up with Step Fills\'; the Melody Maker
 	for (const width of [1600, 1024, 390]) {
 		await page.setViewportSize({ width, height: 1000 });
 		await openPart(page, 'Compose');
-		await expect(move).toHaveText(['↓ Oct', 'Oct ↑', '◂ Shift', 'Shift ▸', '⇄ Reverse']);
+		await expect(move).toHaveText(['↓ Oct', 'Oct ↑', '▾ Note', 'Note ▴', '◂ Shift', '⇄ Reverse', 'Shift ▸']);
 		const t = await tops('.pt-section-move .pt-btn');
 		if (width === 1024) {
-			// Three rows, two by two and Reverse across, level with Step Fills' three rows
+			// Three rows (Oct; Note, item 87; Shift, Reverse, Shift), level with Step Fills' three rows
 			const fills = [...new Set(await tops('.pt-section:first-child .pt-btn'))];
 			expect([...new Set(t)]).toEqual(fills);
-			const rev = (await move.nth(4).boundingBox())!, oct = (await move.nth(0).boundingBox())!;
-			expect(rev.width).toBeGreaterThan(oct.width * 1.8);
+			expect(fills.map((y) => t.filter((x) => x === y).length)).toEqual([2, 2, 3]);
 		} else {
-			// The five on one row: in a narrow card, and under Step Fills and Humanize in Compose's tall
-			// one (item 83)
-			expect(new Set(t).size, `${width} px`).toBe(1);
+			// Two rows, Oct and Note over Shift, Reverse and Shift: in a narrow card, and under Step
+			// Fills and Loudness in Compose's tall one (item 83)
+			expect([...new Set(t)].map((y) => t.filter((x) => x === y).length), `${width} px`).toEqual([4, 3]);
 			if (width === 1600) expect(t[0]).toBeGreaterThan(Math.max(...await tops('.pt-section:nth-child(2) .pt-btn')));
 		}
+		// Both rows as wide as the card, no cap cut short
+		const boxes = await move.evaluateAll((els) => els.map((e) => ({ l: e.getBoundingClientRect().left, r: e.getBoundingClientRect().right, cut: e.scrollWidth > e.clientWidth + 1 })));
+		expect(boxes.some((b) => b.cut), `${width} px`).toBe(false);
+		expect(Math.abs(boxes[0].l - boxes[4].l) + Math.abs(boxes[width === 1024 ? 1 : 3].r - boxes[6].r), `${width} px`).toBeLessThan(2);
 		// The Scale stepper is as wide with Octaves beside it as with Narrow | Wide
 		await card.getByText('Melody', { exact: true }).click();
 		const melodyW = (await scale.boundingBox())!.width;
@@ -15017,8 +15095,12 @@ test('item 79: Roll a song in Club: after each build, F the drop (one long bass 
 	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data; };
 	await page.getByRole('button', { name: /^Style: / }).click();
 	await page.getByRole('listbox', { name: 'Style' }).getByRole('option', { name: 'Club', exact: true }).click();
-	await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
-	const d = await saved();
+	let d: any = null;
+	// (until it's one of the Repetitive kinds: Jersey, item 87, has shapes of its own)
+	for (let i = 0; i < 20 && (!d || d.patterns.styleFlavor === 'club-jersey'); i++) {
+		await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
+		d = await saved();
+	}
 	await openPart(page, 'Song');
 	const parts = d.patterns.songParts;
 	expect(parts[5]).toMatchObject({ energy: 'drop' });
@@ -17659,7 +17741,7 @@ test('item 85: a save in Glitch\'s Warm opens in Daydream with nothing to save; 
 		const req = indexedDB.open('ewave-studio2-db');
 		req.onsuccess = () => {
 			const tx = req.result.transaction('projects', 'readwrite');
-			for (const [id, name, style, styleFlavor] of [['w', 'Warm one', 'idm', 'idm-warm'], ['b', 'Beach one', 'beach', 'beach-dub']]) {
+			for (const [id, name, style, styleFlavor] of [['w', 'Warm one', 'idm', 'idm-warm'], ['b', 'Beach one', 'beach', 'beach-reggae']]) {
 				tx.objectStore('projects').put({ version: 2, projectId: id, meta: { name, createdAt: 1, updatedAt: 2 }, data: { ...data, patterns: { ...data.patterns, style, styleFlavor } } });
 			}
 			tx.oncomplete = () => { req.result.close(); resolve(); };
@@ -17688,7 +17770,7 @@ test('item 85: a save in Glitch\'s Warm opens in Daydream with nothing to save; 
 	await expect(list.locator('[aria-selected="true"]')).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await page.locator('.ds-transport').getByRole('button', { name: 'Roll a song', exact: true }).click();
-	await expect(page.locator('.mr-cap')).toHaveText(/^(Reggae|Dub): \S/);
+	await expect(page.locator('.mr-cap')).toHaveText(/^Reggae: \S/);
 	await style.click();
 	await list.getByRole('option', { name: 'Lofi', exact: true }).click();
 	await expect(style).toHaveAccessibleName('Style: Lofi');
@@ -18115,3 +18197,134 @@ test('item 86: a song built a bar at a time sounds as it does built all at once,
 	expect(worst).toBeLessThan(1e-4);
 });
 // WORKS FOR EVERYONE END
+
+// ROLL A SONG'S LAST ROUND START (item 87)
+test('item 87: the Feel knob, Tight to Loose, saved with the project and undone; a project without it opens at Tight', async ({ page }) => {
+	const feel = page.getByRole('slider', { name: 'Feel', exact: true });
+	await expect(feel).toHaveAttribute('aria-valuetext', 'Tight');
+	expect((await projectData(page)).transport.feel ?? 0).toBe(0);
+	await feel.focus();
+	for (let i = 0; i < 30; i++) await page.keyboard.press('ArrowUp');
+	await expect(feel).toHaveAttribute('aria-valuetext', '30%');
+	await page.waitForTimeout(SETTLED);
+	expect((await projectData(page)).transport.feel).toBeCloseTo(0.3, 6);
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(feel).toHaveAttribute('aria-valuetext', 'Tight');
+	await page.getByRole('button', { name: 'Redo', exact: true }).click();
+	await expect(feel).toHaveAttribute('aria-valuetext', '30%');
+	// As projects were saved until item 87: no Feel in them
+	await importChanged(page, 'item87-older', (d) => { delete d.transport.feel; });
+	await expect(feel).toHaveAttribute('aria-valuetext', 'Tight');
+	await importChanged(page, 'item87-loose', (d) => { d.transport.feel = 1; });
+	await expect(feel).toHaveAttribute('aria-valuetext', 'Loose');
+});
+
+test('item 87: Feel plays the same hits at the same times live and in an export: the kick on its step, the snare late, the hats round the beat; at Tight every hit on its step', async ({ page }) => {
+	await page.evaluate(() => {
+		const w = window as any;
+		w.__hits = [];
+		const orig = AudioBufferSourceNode.prototype.start;
+		AudioBufferSourceNode.prototype.start = function (this: AudioBufferSourceNode, when = 0, ...rest: any[]) {
+			if (this.buffer && !this.loop) w.__hits.push({ live: this.context instanceof AudioContext, when, ms: Math.round(this.buffer.duration * 1000) });
+			return (orig as any).call(this, when, ...rest);
+		};
+	});
+	const STEP = 60 / 80 / 4;
+	const KICK = [0, 8], SNARE = [4, 12], HAT = [0, 2, 4, 6, 8, 10, 12, 14, 15];
+	// The first bar's hits, in seconds from its kick (which never moves), each sound's own
+	const firstBar = async (live: boolean) => {
+		const all = (await page.evaluate((l) => (window as any).__hits.filter((h: any) => h.live === l), live) as { when: number; ms: number }[]).sort((a, b) => a.when - b.when);
+		const t0 = all[0].when;
+		return all.map((h) => ({ at: h.when - t0, ms: h.ms })).filter((h) => h.at < 15.5 * STEP);
+	};
+	for (const feel of [1, 0]) {
+		await importDrums(page, `item87-feel-${feel}`, [KICK, SNARE, [], HAT], (d) => { d.transport.tempo = 80; d.transport.feel = feel; });
+		await showKey(page, 'Drums').click();
+		await page.waitForTimeout(SETTLED);
+		await page.evaluate(() => { (window as any).__hits.length = 0; });
+		await page.getByRole('button', { name: 'Play', exact: true }).click();
+		await page.waitForTimeout(3300); // a bar is 3 s
+		await page.getByRole('button', { name: 'Stop', exact: true }).click();
+		const live = await firstBar(true);
+		await page.evaluate(() => { (window as any).__hits.length = 0; });
+		await exportWav(page);
+		const file = await firstBar(false);
+
+		expect(live).toHaveLength(KICK.length + SNARE.length + HAT.length);
+		expect(file).toHaveLength(live.length);
+		live.forEach((h, i) => { expect(Math.abs(h.at - file[i].at), `Feel ${feel}, hit ${i + 1}`).toBeLessThan(1e-3); expect(h.ms).toBe(file[i].ms); });
+		// How far each hit is from its step, by its sound (each recording has a length of its own)
+		const late = (step: number, ms: number) => {
+			const h = live.filter((x) => x.ms === ms && Math.abs(x.at - step * STEP) < STEP / 4);
+			expect(h, `Feel ${feel}, step ${step + 1}`).toHaveLength(1);
+			return 1000 * (h[0].at - step * STEP);
+		};
+		const near = (step: number) => live.filter((x) => Math.abs(x.at - step * STEP) < STEP / 4).map((x) => x.ms);
+		const hat = near(2)[0], kick = near(0).find((ms) => ms !== hat)!, snare = near(4).find((ms) => ms !== hat)!;
+		for (const s of KICK) expect(Math.abs(late(s, kick))).toBeLessThan(0.1);
+		if (feel) {
+			for (const s of SNARE) { expect(late(s, snare)).toBeGreaterThan(9); expect(late(s, snare)).toBeLessThan(15.1); }
+			const hats = HAT.map((s) => late(s, hat));
+			expect(Math.max(...hats) - Math.min(...hats)).toBeGreaterThan(1.5);
+			expect(Math.max(...hats.map(Math.abs))).toBeLessThan(6);
+		} else for (const [steps, ms] of [[SNARE, snare], [HAT, hat]] as const) for (const s of steps) expect(Math.abs(late(s, ms))).toBeLessThan(0.1);
+	}
+});
+
+test('item 87: Note ▾ and ▴ move an instrument\'s notes one step along the scale, a semitone with none; one undo step; not a drum', async ({ page }) => {
+	const midi = (hz: number) => Math.round(69 + 12 * Math.log2(hz / 440));
+	const synthNotes = async () => ((await projectData(page)).instruments.find((i: any) => i.name === 'synth-voice').pitches as number[]).slice(0, 3).map(midi);
+	const bassNotes = async () => ((await projectData(page)).bass.lane.pitches as number[]).slice(0, 3).map(midi);
+	const hz = (m: number) => 440 * 2 ** ((m - 69) / 12);
+	await importChanged(page, 'item87-notes', (d) => {
+		const lane = d.instruments.find((i: any) => i.name === 'synth-voice'), of = (list: number[], rest: number) => Array.from({ length: 16 }, (_, i) => hz(list[i] ?? rest));
+		lane.pitches = of([57, 60, 64], 57); // A3 C4 E4
+		d.bass.lane.pitches = of([33, 40, 41], 33); // A1 E2 F2
+		d.melody.keyRoot = 'A';
+		d.melody.keyScale = 'harmonicMinor';
+	});
+	await openPart(page, 'Compose');
+	const move = page.getByRole('group', { name: 'Move' });
+	const up = move.getByRole('button', { name: 'Note up' }), down = move.getByRole('button', { name: 'Note down' });
+	await expect(up).toHaveText('Note ▴');
+	// The Synth in A harmonic minor (A B C D E F G♯)
+	await up.click();
+	expect(await synthNotes()).toEqual([59, 62, 65]);
+	await page.waitForTimeout(SETTLED);
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	expect(await synthNotes()).toEqual([57, 60, 64]);
+	await page.waitForTimeout(SETTLED);
+	await down.click();
+	expect(await synthNotes()).toEqual([56, 59, 62]); // (A3 down to G♯3)
+	await up.click();
+	// The Bass, the instrument shown
+	await showKey(page, 'Bass').click();
+	await up.click();
+	expect(await bassNotes()).toEqual([35, 41, 44]);
+	expect(await synthNotes()).toEqual([57, 60, 64]);
+	// No scale: a semitone
+	await showKey(page, 'Synth').click();
+	await importChanged(page, 'item87-no-scale', (d) => { d.melody.keyScale = 'none'; });
+	await openPart(page, 'Compose');
+	await up.click();
+	expect(await synthNotes()).toEqual([58, 61, 65]);
+	// A drum hit has no note
+	await showKey(page, 'Drums').click();
+	await expect(up).toBeDisabled();
+	await expect(down).toBeDisabled();
+});
+
+test('item 87: Roll a song sets Feel for its style: loose for Lofi, none for Boss battle', async ({ page }) => {
+	const feel = page.getByRole('slider', { name: 'Feel', exact: true });
+	const of = async (name: string) => {
+		const keys = page.locator('.ds-transport');
+		await keys.getByRole('button', { name: /^Style: / }).click();
+		await page.getByRole('listbox', { name: 'Style' }).getByRole('option', { name, exact: true }).click();
+		await keys.getByRole('button', { name: 'Roll a song', exact: true }).click();
+		await page.waitForTimeout(SETTLED);
+		return Number(await feel.getAttribute('aria-valuenow'));
+	};
+	expect(await of('Lofi')).toBeGreaterThanOrEqual(0.5);
+	expect(await of('Boss battle')).toBe(0);
+});
+// ROLL A SONG'S LAST ROUND END

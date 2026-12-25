@@ -1061,6 +1061,26 @@ describe("Roll a song's last round (item 87)", () => {
 		expect([0, 1, 2, 6].map((d) => chordName(d, 'E', 'phrygian'))).toEqual(['Em', 'F', 'G', 'Dm']);
 	});
 
+	it('a quiet pattern\'s song is as quiet, part for part: its breakdowns, builds, drops and new lines', () => {
+		// (a style's trim lowers A's steps: a new bass line or a drop's was at full velocity, 18 dB over Sigil's own)
+		const quiet = (slot: PatternSlot): PatternSlot => ({ ...slot, tracks: slot.tracks.map((t) => ('velocities' in t ? { ...t, velocities: t.velocities.map((v) => v * 0.2) } : t)) as PatternSlot['tracks'] });
+		const seen = new Set<string>();
+		for (let seed = 1; seed <= 400; seed++) {
+			const p = rollSong('naturalMinor', seededRandom(seed), { changing: true });
+			const full = makeSong(source(), p, ctx()), soft = makeSong(quiet(source()), p, ctx());
+			full.forEach((slot, k) => {
+				for (const of of [rhythmOf, bassOf]) {
+					const f = slot && of(slot), q = soft[k] && of(soft[k]!);
+					if (!f || !q) continue;
+					expect(on(q.steps), `seed ${seed}, slot ${k}`).toEqual(on(f.steps));
+					for (const i of on(f.steps)) expect(Math.abs(q.velocities[i] - f.velocities[i] * 0.2), `seed ${seed}, slot ${k}, step ${i + 1}, ${p.parts[k]?.energy}`).toBeLessThan(0.012);
+					if (on(f.steps).length) seen.add(`${of === bassOf ? 'bass' : 'synth'} ${p.parts[k]!.energy}${p.parts[k]!.bassLine ? ' line' : ''}`);
+				}
+			});
+		}
+		for (const x of ['synth breakdown', 'synth build', 'synth lift', 'bass breakdown', 'bass drop', 'bass main line']) expect([...seen], x).toContain(x);
+	});
+
 	it('a kind of song known by its bass line, its beat or its tune keeps it in every full part', () => {
 		const ownsOf = (keeps?: any) => Array.from({ length: 300 }, (_, i) => rollSong('naturalMinor', seededRandom(i + 1), { keeps })).flatMap((p) => p.parts.slice(0, 4).filter((x) => !!x));
 		expect(ownsOf().some((x) => x!.bassLine) && ownsOf().some((x) => x!.groove) && ownsOf().some((x) => x!.vary)).toBe(true);

@@ -58,7 +58,7 @@ import { BASS_MAX_HZ, BASS_MIN_HZ } from '../../audio/bass';
 import { copyDrumRow, drumRow, type DrumRow, type KitId } from '../../audio/drums';
 import { CHAIN_LENGTH, SLOT_COUNT, bassOf, chainLength, chainText, driftOf, driftTrackFrom, drumRowsOf, drumsTrackFrom, emptyChain, emptyRepeats, rhythmOf, type BassTrack, type Chain, type DriftPulse, type PatternSlot, type PatternTrack, type RhythmTrack } from './slots';
 import type { Rng } from './random';
-import { BASS_LINES, GROOVES, SYNTH_VARIATIONS, bassLine, groove, partKey, varySynth, type BassLine, type DrumRoles, type Groove, type PartKey, type SynthVariation } from './parts';
+import { BASS_LINES, GROOVES, SYNTH_VARIATIONS, asLoud, bassLine, groove, loudness, near, partKey, varySynth, type BassLine, type DrumRoles, type Groove, type PartKey, type SynthVariation } from './parts';
 import { seededRandom } from '../random';
 import { CHANGE_KINDS, changeSlot, rollChanges, type ChangeKind } from './changes';
 
@@ -788,7 +788,7 @@ function rhythmPart(a: RhythmTrack, p: SongPart, ctx: SongContext): RhythmTrack 
 	if (!t.steps.some(Boolean)) return t;
 	// Parts that differ (item 63): A's material varied, before the energy
 	if (p.vary) t = varied(t, p, partKeyOf(p, ctx, [min, max]));
-	const lit = () => t.steps.flatMap((on, i) => (on ? [i] : []));
+	const lit = () => t.steps.flatMap((on, i) => (on ? [i] : [])), loud = loudness(a); // (parts.ts: as loud as A)
 	if (p.energy === 'answer') {
 		// The second half answers the first: its rhythm (the first half's, if it has none), a step
 		// of the scale away, ending on the chord's root
@@ -809,12 +809,12 @@ function rhythmPart(a: RhythmTrack, p: SongPart, ctx: SongContext): RhythmTrack 
 		// Every other hit, softer, on a softer wave
 		lit().forEach((i, k) => {
 			if (k % 2) t.steps[i] = false;
-			else t.velocities[i] = Math.max(0.2, r05(t.velocities[i] * 0.6));
+			else t.velocities[i] = Math.max(asLoud(0.2, loud), near(t.velocities[i] * 0.6, loud));
 		});
 		if (t.waveforms) t.waveforms = t.waveforms.map((w) => SOFTER[w] ?? w);
 	} else if (p.energy === 'build') {
 		// Louder and louder across the bar (with VEL on, brighter too)
-		for (const i of lit()) t.velocities[i] = r05(0.25 + 0.75 * (i / Math.max(1, n - 1)));
+		for (const i of lit()) t.velocities[i] = asLoud(r05(0.25 + 0.75 * (i / Math.max(1, n - 1))), loud);
 	} else if (p.energy === 'groove') {
 		// The drums and bass alone (item 69)
 		t.steps = t.steps.map(() => false);
@@ -836,12 +836,12 @@ function bassPart(a: BassTrack, p: SongPart, ctx: SongContext): BassTrack {
 	if (first < 0) return t;
 	// A new bass line (item 63), on the full slots
 	if (p.bassLine && LINED.includes(p.energy)) t = bassLine(t, p.bassLine, partKeyOf(p, ctx, [min, max]), [min, max]);
-	// The chord's root nearest A's first note
-	const root = nearestPcHz(partPcs(p, ctx.root, ctx.scale)[0], a.pitches[first], min, max);
+	// The chord's root nearest A's first note; what's written here is as loud as A's bass (parts.ts)
+	const root = nearestPcHz(partPcs(p, ctx.root, ctx.scale)[0], a.pitches[first], min, max), loud = loudness(a);
 	const plain = (on: (i: number) => boolean, vel: (i: number) => number, tie = false): BassTrack => ({
 		machine: 'bass',
 		steps: Array.from({ length: n }, (_, i) => on(i)),
-		velocities: Array.from({ length: n }, (_, i) => (on(i) ? vel(i) : 1)),
+		velocities: Array.from({ length: n }, (_, i) => asLoud(on(i) ? vel(i) : 1, loud)),
 		pitches: Array(n).fill(root),
 		accents: Array(n).fill(false),
 		slides: Array(n).fill(false),

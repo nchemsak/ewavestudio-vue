@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>New kinds of song</title>
+<meta name="claude:search" content="A listening page for four kinds of song a generator makes, made again after a first listen: Drill, Gaze, Sigil and Dub. Three new whole songs of each beside one from before, drawn as waveforms in the colours of their patterns, with keep, change or leave out under each and a line of picks to copy. Dark violet synth panel look with mint lights.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL,CRSV,MONO@-15..0,300..1000,0..1,0..1,0..1&display=swap" rel="stylesheet">
+<style>
+/* Item 87's audition: the app's own panel at night, its letters (Recursive), its pattern colours
+   A to F in every song's strip, mint for what's chosen, green for Play */
+:root{color-scheme:dark;--bg:#0d0221;--band:#170b33;--card:#21123f;--cap:#33205c;--edge:#4a3480;--ink:#fdfdff;--dim:#c9c2ff;--led:#7dffb0;--go:#39e58c;
+--s0:oklch(.72 .17 30);--s1:oklch(.84 .15 78);--s2:oklch(.87 .18 130);--s3:oklch(.8 .12 200);--s4:oklch(.68 .16 270);--s5:oklch(.74 .17 322)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding:16px 0 90px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Recursive,system-ui,sans-serif;font-variation-settings:"MONO" 0,"CASL" 0;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.w{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header.w{padding-block:calc(clamp(24px,3.5vw,44px) + env(safe-area-inset-top,0px)) 18px}
+h1{font-size:clamp(34px,5vw,52px);font-weight:900;font-variation-settings:"MONO" 0,"CASL" .6;line-height:1.05;letter-spacing:-.02em;margin:0 0 12px}
+h2{font-size:clamp(24px,3vw,30px);font-weight:850;font-variation-settings:"MONO" 0,"CASL" .6;line-height:1.15;letter-spacing:-.01em;margin:0 0 6px}
+h3{font-size:21px;font-weight:800;line-height:1.2;margin:0}
+p{margin:0 0 10px;max-width:68ch}
+.dim{color:var(--dim)}
+section{padding-block:clamp(22px,3vw,40px)}
+section.b{background:var(--band)}
+.decks{display:grid;gap:16px;margin-top:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr))}
+.deck{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:16px;display:grid;gap:12px;align-content:start}
+.deck p{margin:0;max-width:none}
+.t{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;justify-content:space-between}
+.t span{font-size:14px;color:var(--dim)}
+button{font:inherit;color:var(--ink);cursor:pointer}
+:focus-visible{outline:3px solid var(--led);outline-offset:2px}
+.row{display:grid;gap:8px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.k{min-height:48px;padding:6px 8px;border:0;border-radius:9px;background:linear-gradient(#412a72,var(--cap));box-shadow:0 3px 0 #160a2d,inset 0 1px 0 #6a50a6;font-weight:650;font-size:15px;line-height:1.2}
+.k small{display:block;font-size:13px;font-weight:450;color:var(--dim)}
+.k[aria-pressed=true]{background:#160a2f;box-shadow:inset 0 2px 5px #000,0 0 0 1.5px var(--led);color:var(--led);transform:translateY(2px)}
+.p{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center}
+.pb{width:56px;height:56px;border-radius:50%;border:0;background:var(--go);color:#052412;display:grid;place-items:center;box-shadow:0 3px 0 #0b5a34}
+.pb svg{width:22px;height:22px}
+.strip{position:relative;cursor:pointer;border-radius:8px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.strip svg{display:block;width:100%;height:58px}
+.parts{display:flex;gap:2px;margin-top:4px}
+.parts i{font-style:normal;font-weight:800;font-size:13px;line-height:22px;height:22px;border-radius:5px;text-align:center;color:#12062a;background:var(--c);overflow:hidden}
+.head{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px #0008;left:0;pointer-events:none;opacity:0}
+.on .head{opacity:1}
+.now{font-size:14px;color:var(--dim);min-height:21px;font-variant-numeric:tabular-nums}
+.note{width:100%;min-height:44px;border-radius:9px;border:1px solid var(--edge);background:#12062a;color:var(--ink);font:inherit;padding:8px 12px}
+.note::placeholder{color:#a99fe0}
+.ask{display:grid;gap:12px;margin-top:16px;padding:16px;border-radius:14px;border:1px solid var(--edge);background:var(--card);grid-column:1/-1}
+@media(min-width:860px){.ask{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center;gap:28px}}
+.stop{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;background:var(--led);color:#06210f;border-radius:14px;padding:18px 20px;margin-top:22px}
+.stop p{margin:0;flex:1 1 320px;font-weight:600}
+.cp{min-height:48px;padding:8px 20px;border:0;border-radius:9px;background:#06210f;color:#eafff2;font-weight:750;font-size:16px}
+.bar{position:fixed;inset:auto 0 0 0;background:#08011a;border-top:1px solid var(--edge);padding-block:10px calc(10px + env(safe-area-inset-bottom,0px));z-index:2}
+.bar .w{display:flex;gap:14px;align-items:center;justify-content:space-between}
+.bar .cp{background:var(--led);color:#06210f;flex:none}
+#sum{font-weight:600;font-size:15px;line-height:1.3}
+#out{position:fixed;left:16px;right:16px;bottom:84px;max-width:700px;margin:0 auto;z-index:3;background:var(--card);border:2px solid var(--led);border-radius:14px;padding:14px}
+#out textarea{width:100%;height:120px;background:#12062a;color:var(--ink);border:1px solid var(--edge);border-radius:9px;font:inherit;padding:10px}
+footer{padding-block:20px 30px;color:var(--dim)}
+@media(max-width:560px){.deck{padding:14px 12px}.p{grid-template-columns:48px minmax(0,1fr);gap:10px}.pb{width:48px;height:48px}.parts i{font-size:13px}.k{font-size:14px;padding:6px 4px}}
+@media(prefers-reduced-motion:no-preference){.k{transition:transform .06s}}
+</style></head><body>
+
+<header class="w">
+  <h1>Four kinds, made again</h1>
+  <p>Drill, Gaze, Sigil and Dub, after what you told me. Each has the first three songs it rolls now, and one from last time beside them. I can't hear them, so your ear decides.</p>
+  <p class="dim">Every colour is a pattern, A to F, as in the app. Tap a letter to jump to that part of the song.</p>
+</header>
+<main>
+<section style="padding-top:6px"><div class="w">
+  <div class="decks" id="first"></div>
+  <div class="stop"><p>If all four sound right, there's nothing to copy. If one doesn't, press Change it, say what's wrong, and paste me your picks.</p><button class="cp" type="button">Copy my picks</button></div>
+</div></section>
+<section class="b"><div class="w">
+  <h2>What you kept</h2>
+  <p>These go in as you heard them: Soundtrack, Dungeon, Dream pop, Noir, Drag, Halftime, Minimal, Jersey, Arp storm, Mash-up, Deconstructed and Garden. So do Feel, two bars a chord in slow songs, a softer Drift in a new project, and evened crickets and thunder.</p>
+  <p>One fault is fixed in all of them: in some songs the bass came in much too loud in a later part.</p>
+  <p class="dim">A new visitor hears one of two beats, Lazy or Drive. Groove is out.</p>
+</div></section>
+</main>
+<div id="out" hidden><p>Copy this and paste it to me:</p><textarea readonly aria-label="Your picks"></textarea></div>
+<div class="bar"><div class="w"><span id="sum" aria-live="polite"></span><button class="cp" type="button">Copy my picks</button></div></div>
+
+<script>
+{
+const C = /*CLIPS*/;
+const KINDS = /*KINDS*/;
+const KIND_OPTS = ['Keep', 'Change it', 'Leave out'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const time = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
+const PLAY = icon('M7 4l13 8-13 8z'), PAUSE = icon('M6 4h4v16H6zM14 4h4v16h-4z');
+let picks = {}, notes = {};
+try { picks = JSON.parse(localStorage.getItem('a87b-picks') || '{}') || {}; notes = JSON.parse(localStorage.getItem('a87b-notes') || '{}') || {}; } catch (e) { /* none kept */ }
+const keep = () => { try { localStorage.setItem('a87b-picks', JSON.stringify(picks)); localStorage.setItem('a87b-notes', JSON.stringify(notes)); } catch (e) { /* not kept */ } };
+
+// The questions, in the page's order: what the copied line says
+const QS = [];
+function ask(id, name, opts, noted) {
+  QS.push({ id, name, noted });
+  return `<div class="row" role="group" aria-label="${esc(name)}">${opts.map(o => `<button class="k pick" type="button" data-q="${id}" data-o="${esc(o)}" aria-pressed="false">${esc(o)}</button>`).join('')}</div>${noted ? `<input class="note" id="note-${id}" data-n="${id}" aria-label="What to change in ${esc(name)}" placeholder="What should change? (too fast, too busy…)" hidden>` : ''}`;
+}
+
+// A deck: one kind's songs (swap: false), or one beat in versions you switch between as it plays
+const decks = [];
+let playing = null, raf = 0;
+function deck(host, o) {
+  const el = document.createElement('article');
+  el.className = 'deck';
+  el.innerHTML = `<div class="t"><h3>${esc(o.name)}</h3>${o.tag ? `<span>${esc(o.tag)}</span>` : ''}</div>${o.line ? `${[].concat(o.line).map(t => `<p>${esc(t)}</p>`).join('')}` : ''}
+    ${o.v.length > 1 ? `<div class="row" role="group" aria-label="${o.swap ? 'Version' : 'Songs'}, ${esc(o.name)}">${o.v.map((v, i) => `<button class="k v" type="button" data-i="${i}">${esc(v.name)}${v.small ? ` <small>${esc(v.small)}</small>` : ''}</button>`).join('')}</div>` : ''}
+    <div class="p"><button class="pb" type="button"></button><div class="strip" role="slider" tabindex="0" aria-valuemin="1" aria-label="Where it is in ${esc(o.name)}"></div></div>
+    <p class="now"></p>${o.ask || ''}`;
+  host.append(el);
+  const d = { ...o, el, i: 0, at: 0, audio: {} };
+  decks.push(d);
+  el.querySelectorAll('.v').forEach(b => b.addEventListener('click', () => choose(d, +b.dataset.i)));
+  el.querySelector('.pb').addEventListener('click', () => (playing === d ? pause() : play(d)));
+  const strip = el.querySelector('.strip');
+  strip.addEventListener('click', e => {
+    const c = clip(d), box = strip.getBoundingClientRect(), part = e.target.closest('i');
+    seek(d, part ? +part.dataset.bar * barS(c) : Math.max(0, Math.min(.999, (e.clientX - box.left) / box.width)) * c.music);
+    if (playing !== d) play(d);
+  });
+  strip.addEventListener('keydown', e => {
+    const c = clip(d), bar = Math.floor(d.at / barS(c) + 1e-6);
+    const to = { ArrowRight: bar + 1, ArrowUp: bar + 1, ArrowLeft: bar - 1, ArrowDown: bar - 1, Home: 0, End: c.letters.length - 1 }[e.key];
+    if (to == null) return;
+    e.preventDefault(); seek(d, Math.max(0, Math.min(c.letters.length - 1, to)) * barS(c));
+  });
+  draw(d);
+}
+const clip = d => C[d.v[d.i].clip];
+const barS = c => c.music / c.letters.length;
+function draw(d) {
+  const c = clip(d), n = c.peaks.length, runs = [];
+  [...c.letters].forEach((l, i) => { const r = runs[runs.length - 1]; if (r && r.l === l) r.n++; else runs.push({ l, n: 1, bar: i }); });
+  const by = {};
+  c.peaks.forEach((v, k) => { const l = c.letters[Math.floor(k * c.letters.length / n)], h = Math.max(1.5, v * 48); (by[l] ||= []).push(`M${k} ${(50 - h).toFixed(1)}h.68v${(2 * h).toFixed(1)}h-.68z`); });
+  const one = runs.length < 2, name = l => (d.names && d.names[l]) || l;
+  d.el.querySelector('.strip').innerHTML = `<svg viewBox="0 0 ${n} 100" preserveAspectRatio="none" aria-hidden="true">${Object.entries(by).map(([l, p]) => `<path d="${p.join('')}" fill="var(--s${one ? d.hue || 3 : 'ABCDEF'.indexOf(l)})"/>`).join('')}</svg>
+    ${one ? '' : `<div class="parts" aria-hidden="true">${runs.map(r => `<i data-bar="${r.bar}" style="flex:${r.n} 1 0;--c:var(--s${'ABCDEF'.indexOf(r.l)})">${r.n / c.letters.length > .025 ? esc(name(r.l)) : ''}</i>`).join('')}</div>`}<div class="head"></div>`;
+  d.el.querySelectorAll('.v').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === d.i));
+  place(d); button(d);
+}
+function button(d) {
+  const b = d.el.querySelector('.pb'), on = playing === d;
+  b.innerHTML = on ? PAUSE : PLAY;
+  b.setAttribute('aria-label', `${on ? 'Pause' : 'Play'} ${d.name}${d.v.length > 1 ? ', ' + d.v[d.i].name : ''}`);
+  d.el.classList.toggle('on', on || d.at > 0);
+}
+function place(d) {
+  const c = clip(d), n = c.letters.length, bar = Math.min(n - 1, Math.floor(d.at / barS(c) + 1e-6));
+  d.el.querySelector('.head').style.left = `${Math.min(100, 100 * d.at / c.music)}%`;
+  const l = c.letters[bar], say = d.names ? d.names[l] : `${/^(.)\1*$/.test(c.letters) ? 'Bar' : `Pattern ${l}, bar`} ${bar + 1} of ${n}`, text = `${say}  ·  ${time(d.at)} of ${time(c.music)}${d.v[d.i].note ? `  ·  ${d.v[d.i].note}` : ''}`;
+  const now = d.el.querySelector('.now');
+  if (now.textContent !== text) now.textContent = text;
+  if (d.say !== say) { d.say = say; const s = d.el.querySelector('.strip'); s.setAttribute('aria-valuemax', n); s.setAttribute('aria-valuenow', bar + 1); s.setAttribute('aria-valuetext', say); }
+}
+function audio(d) {
+  const i = d.i;
+  if (!d.audio[i]) {
+    const a = d.audio[i] = new Audio('audio/' + clip(d).f);
+    a.preload = 'auto';
+    a.addEventListener('ended', () => { if (playing !== d || d.i !== i) return; if (d.loop) { seek(d, 0); a.play().catch(() => pause()); } else { pause(); d.at = 0; place(d); button(d); } });
+  }
+  return d.audio[i];
+}
+function tick() {
+  const d = playing; if (!d) return;
+  if (!d.loading) {
+    const a = d.audio[d.i], c = clip(d);
+    if (d.loop && a.currentTime >= c.music - .01) a.currentTime = 0;
+    d.at = Math.min(a.currentTime, c.music); place(d);
+  }
+  raf = requestAnimationFrame(tick);
+}
+function play(d) {
+  if (playing && playing !== d) pause();
+  const a = audio(d);
+  if (d.at >= clip(d).music - .05) d.at = 0;
+  playing = d; d.loading = true; // (a clip that's loading holds its place: its own clock is still at 0)
+  const go = () => { if (playing !== d || a !== d.audio[d.i]) return; a.currentTime = d.at; d.loading = false; a.play().catch(() => pause()); };
+  if (a.readyState >= 1) go(); else { a.addEventListener('loadedmetadata', go, { once: true }); a.addEventListener('error', () => { if (playing === d) { pause(); d.el.querySelector('.now').textContent = 'This one didn\'t load. Press Play to try again.'; delete d.audio[d.i]; } }, { once: true }); a.load(); }
+  button(d); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+}
+function pause() { const d = playing; if (!d) return; playing = null; d.audio[d.i]?.pause(); button(d); }
+function seek(d, t) { d.at = t; if (playing === d && !d.loading) d.audio[d.i].currentTime = t; place(d); d.el.classList.add('on'); }
+// Another version carries on from the same spot; another song starts at its beginning
+function choose(d, i) {
+  if (i === d.i) return;
+  const was = playing === d;
+  if (was) { if (!d.loading) d.at = d.audio[d.i].currentTime; pause(); }
+  if (!d.swap) d.at = 0; else d.at = Math.min(d.at, C[d.v[i].clip].music - .1);
+  d.i = i; draw(d);
+  if (was || !d.swap) play(d);
+}
+
+KINDS.forEach(k => deck($('first'), { name: k.name, tag: k.joins, line: k.line, v: k.songs, ask: ask(k.id, k.name, KIND_OPTS, true) }));
+
+function line() {
+  return QS.filter(q => picks[q.id]).map(q => `${q.name}: ${picks[q.id]}${q.noted && picks[q.id] === 'Change it' && notes[q.id] ? ` (${notes[q.id].trim()})` : ''}`).join('. ');
+}
+function show() {
+  document.querySelectorAll('.pick').forEach(b => b.setAttribute('aria-pressed', picks[b.dataset.q] === b.dataset.o));
+  document.querySelectorAll('.note').forEach(n => { n.hidden = picks[n.dataset.n] !== 'Change it'; });
+  const done = QS.filter(q => picks[q.id]).length;
+  $('sum').textContent = done ? `${done} of ${QS.length} picked` : 'Nothing picked yet';
+}
+document.querySelectorAll('.pick').forEach(b => b.addEventListener('click', () => {
+  const { q, o } = b.dataset;
+  if (picks[q] === o) delete picks[q]; else picks[q] = o;
+  keep(); show();
+}));
+document.querySelectorAll('.note').forEach(n => { n.value = notes[n.dataset.n] || ''; n.addEventListener('input', () => { notes[n.dataset.n] = n.value; keep(); }); });
+document.querySelectorAll('.cp').forEach(b => b.addEventListener('click', async () => {
+  const text = `Item 87, the four again. ${line() || 'No picks yet'}.`;
+  try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; $('out').hidden = true; }
+  catch (e) { const t = $('out').querySelector('textarea'); $('out').hidden = false; t.value = text; t.focus(); t.select(); b.textContent = 'Copy it from here'; }
+  setTimeout(() => { b.textContent = 'Copy my picks'; }, 2500);
+}));
+show();
+}
+</script>
+</body></html>

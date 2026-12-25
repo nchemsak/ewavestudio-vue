@@ -1,10 +1,10 @@
 // src/lib/styles/openings.ts
 // The opening beats (the plan's item 87; docs/projects.md, "The first visit plays something"): what
-// the very first visit in a browser opens with, one of these two at random, which the maintainer kept
-// of three (the third, a club groove, is in git history). Each has all four instruments playing, and a
-// small fill on the 4th bar of 4. A recipe (roll.ts) with one choice of
-// everything, so it's the same each time: its notes are an arpeggio of its own (`arps`, a step of the
-// scale a hit), its Drift's chords the bars below. In the recipes' chunk. Pure (no Vue).
+// the very first visit in a browser opens with, one of these two at random, which the maintainer
+// kept of three (the third, a club groove, is in git history). Each has all four instruments
+// playing, and a small fill on the 4th bar of 4. A recipe (roll.ts) with one choice of everything,
+// so it's the same each time: its notes are an arpeggio of its own (`arps`, a step of the scale a
+// hit), its Drift's chords the bars below. In the recipes' chunk. Pure (no Vue).
 
 import type { StyleRecipe } from './roll';
 

@@ -892,7 +892,7 @@ import { DEFAULT_DELAY_DIVISION, DEFAULT_DELAY_TIME, DEFAULT_TEMPO, followDelayS
 import { DEFAULT_SWELL } from '../audio/reverb/reverse';
 import { TEMPO_DETENTS, SWING_DETENTS, TRIPLET_SWING } from '../lib/knobDetents';
 import { feelText } from '../lib/tempoKeys';
-import { shortestInterval, transposePitches, remapScale, nearestRootHz, patternCenterHz, chordPitchClasses, foldIntoRange, NOTE_TO_SEMITONE, SCALES, type KeyScale } from '../lib/melody/theory';
+import { shortestInterval, transposePitches, remapScale, nearestRootHz, patternCenterHz, chordPitchClasses, foldIntoRange, NOTE_TO_SEMITONE, SCALES, CHROMATIC, type KeyScale } from '../lib/melody/theory';
 import DriveEffect from './modules/DriveEffect.vue';
 import UnisonEffect from './modules/UnisonEffect.vue';
 import LFOGroup from './modules/LFOGroup.vue';
@@ -3594,8 +3594,8 @@ function rollBassSound(track = true) {
 		if (track) count('dice/bass_sound');
 	});
 }
-function applyBassSteps(steps: BassStep[]) {
-	Object.assign(bassLane, bassPatternFrom(steps, bassHz(), stepLength.value));
+function applyBassSteps(steps: BassStep[], trimmed = false) {
+	Object.assign(bassLane, bassPatternFrom(steps, bassHz(), stepLength.value, trimmed));
 }
 function chooseBassPattern(id: string) {
 	const p = BASS_PATTERNS.find((x) => x.id === id);
@@ -3607,7 +3607,7 @@ function rollBassPattern(track = true) {
 	inStyle(() => {
 		const rc = styleRecipe('bass');
 		applyBassSteps(rc?.bass ? another(() => R().styleBassPattern(rc.bass!, melodyUi.keyScale as KeyScale, Math.random),
-			(x) => bassPatternKey(bassPatternFrom(x, bassHz(), stepLength.value)), bassPatternKey(bassLane)) : randomBassPattern());
+			(x) => bassPatternKey(bassPatternFrom(x, bassHz(), stepLength.value, true)), bassPatternKey(bassLane)) : randomBassPattern(), !!rc?.bass);
 		if (track) count('dice/bass_pattern');
 	});
 }
@@ -3694,10 +3694,12 @@ function onEditOctaveShift(delta: number) {
 	});
 }
 // Note ▾ ▴ (item 87): every pad of the instrument shown one step along the key's scale (a note
-// between its steps stays as far between), an octave back in where it would leave the pads' range
+// between its steps stays as far between; no scale: a semitone), an octave back in where it would
+// leave the pads' range
 function onEditNoteStep(delta: number) {
 	if (drumsChosen.value) return;
-	const root = NOTE_TO_SEMITONE[melodyUi.keyRoot] ?? 9, steps = SCALES[melodyUi.keyScale];
+	const root = NOTE_TO_SEMITONE[melodyUi.keyRoot] ?? 9;
+	const steps = melodyUi.keyScale === 'none' ? CHROMATIC : SCALES[melodyUi.keyScale];
 	editPitches.value = editPitches.value.map((hz) => foldIntoRange(stepHz(hz, delta, root, steps), editMinHz.value, editMaxHz.value));
 	count('tool/move');
 }
@@ -3733,6 +3735,8 @@ async function startFirstVisit() {
 		const opening = pick(recipes.OPENINGS);
 		rollStyledSong(opening.recipe);
 		setDriftProgression(opening.drift.length, opening.drift.bars.map((b) => [...b]));
+		// Its names in the steppers: Rolled, once the project made from it is open
+		watch(() => project.projectId, () => { noteRolled(...EVERY_PRESET); }, { once: true, flush: 'post' });
 	} else {
 		const preset = pick(PRESETS), pattern = pick(PATTERNS);
 		await choosePreset(preset.id, false);
@@ -4198,8 +4202,9 @@ function rollSlotDie() {
 // THE HEADERS' PRESETS (item 50): each machine's Sound presets in the Sound section's header and
 // its Pattern presets in the Step Sequencer's (PresetStepper.vue), where the transport's boxes
 // were. Its name is the preset the sound or pattern matches; else "Rolled" while it is still
-// what a dice made (its own, or Roll a song), noted as a preset's is: a knob turned or a step
+// what a dice made (its own, Roll a song's, or an opening beat's), noted as a preset's is: a knob turned or a step
 // changed makes it "—", and undoing back to it "Rolled" again; else "—".
+const EVERY_PRESET = ['rhythm', 'bass', 'drums', 'drift'].flatMap((m) => [`sound:${m}`, `pattern:${m}`]);
 const rolledKeys = reactive<Record<string, string>>({}); // 'sound:bass', 'pattern:drift'... → its key then
 watch(() => project.projectId, () => { for (const k of Object.keys(rolledKeys)) delete rolledKeys[k]; });
 function presetKeyNow(which: string): string | null {
@@ -4315,7 +4320,7 @@ function rollStyledSong(rc: StyleRecipe) {
 	Object.assign(chop, R().styleChop(rc.chop, r) ?? { enabled: false });
 	applyPattern(projectState, R().styleSynthPattern(rc.synthPattern, scale, r, tempo.value), { min: MIN_PAD_HZ, max: MAX_PAD_HZ });
 	// Bass and the Drums rest in a flavour without them (their sounds stay)
-	if (rc.bass) { applyBassVoice(R().styleBassSound(rc.bass, r)); applyBassSteps(R().styleBassPattern(rc.bass, scale, r)); }
+	if (rc.bass) { applyBassVoice(R().styleBassSound(rc.bass, r)); applyBassSteps(R().styleBassPattern(rc.bass, scale, r), true); }
 	else applyBassSteps(Array(16).fill(null));
 	if (rc.drums) {
 		drums.slots = kitSlots({ id: 'random', label: '', description: '', slots: R().styleDrumKit(rc.drums, r) }, drums.slots);
@@ -4345,7 +4350,7 @@ function rollWholeSong() {
 			rollDriftSound(false); rollDriftProgression(false);
 		}
 		rollSongDice(false, true, flavor?.recipe ?? null, flavor?.from);
-		noteRolled(...['rhythm', 'bass', 'drums', 'drift'].flatMap((m) => [`sound:${m}`, `pattern:${m}`]));
+		noteRolled(...EVERY_PRESET);
 		count('dice/roll_a_song');
 	});
 }

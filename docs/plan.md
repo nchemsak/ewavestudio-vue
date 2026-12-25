@@ -188,7 +188,7 @@ Decided in item 50 (the maintainer's idea after PR 162, option A of three mockup
 "Decided after PR 73", which kept the presets in the transport card "for now"): **the presets go
 where they act**, each machine's Sound presets in the Sound section's header and its Pattern
 presets in the Step Sequencer's, a stepper with its dice (see "Sounds and Patterns"); Step
-Fills and Humanize stay in Pattern Tools (they edit what's there; a preset replaces it), not
+Fills and Humanize (Loudness since item 87) stay in Pattern Tools (they edit what's there; a preset replaces it), not
 gathered with them. The transport keeps what's global (Tempo, Swing, Volume) and the display;
 Roll a song sits between REC and Play. **Only dice roll**: the other "Random"s became Scatter,
 Shuffle, dice or tick boxes (see "The die"). The mockups' other two: B, the presets as boxes
@@ -472,6 +472,18 @@ hassle than worth it or it changes too much of the way the app functions or look
 Claude's choices in building it: a damaged number is held to its knob's range rather than the file
 refused; the songs-as-files page stands alone, none of the app's code in it, rather than a safe mode in the
 app; an export is built a bar at a time in the engine it had, rather than in a new one.
+
+Decided in item 87, by ear (the listening page "New kinds of song"; the maintainer): sixteen new kinds
+kept, four of them made again first: Drill and Sigil ("too metallic and/or bell like"), Gaze ("not a blurred
+wall of sound as described"), and Dub, as a kind of Lofi with a hip-hop beat. **Of three opening beats,
+Groove (a club beat) was left out**. Two bars a chord in slow songs, Drift softer in a new project, crickets
+and thunder evened.
+
+Claude's choices in building it: Feel is **the same each time**, worked out from the bar, the instrument and
+the step, not rolled; the Simple view and the phone have **no second number beside Swing's**: tapped, it opens
+a sheet with both; **the sixteen kinds are in styles that were there**, still eleven; presets, dice and Any
+style leave Feel alone; a kind's songs that hold one chord a pattern (Drag, Sigil, Jersey…) keep doing so, as it's
+their sound; the octave keys stay beside the new Note keys, not one instead of the other.
 
 ## On hold
 

@@ -702,10 +702,12 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 			tempo: [84, 104], swing: [0, 0], scale: 'major', scales: ['mixolydian'], forms: ['four', 'rock', 'three', 'canon'],
 			// The wall: the Synth strums an open chord on a guitar's own notes (the root, its fifth, the octave,
 			// a ninth or a tenth on top), each note ringing over the next six or so, all through one warm overdrive
+			// (its Drive low: the pedal adds 20 dB to a quiet note at a third of the way up, so the pads would
+			// have to be near silent)
 			synth: { waves: ['sawtooth'], attack: [18, 40], decay: [1200, 1600], cutoff: [900, 1900], res: [0.5, 0.7],
 				unison: { chance: 1, voices: [3], detune: [8, 14], spread: [80, 100] },
 				lfo: { chance: 1, target: 'pitch', depth: [4, 9], divisions: ['2/1', '1/1'] },
-				drive: { chance: 1, amount: [0.3, 0.42], mix: [0.35, 0.5], tone: [1600, 2800] },
+				drive: { chance: 1, amount: [0.1, 0.16], mix: [0.35, 0.5], tone: [1600, 2800] },
 				reverb: { chance: 1, mix: [0.45, 0.5], decay: [3, 3], tone: [0.25, 0.4] },
 				tape: { chance: 0.5, age: [0.2, 0.35], wobble: [0.1, 0.2] } },
 			synthPattern: { rhythms: ['x.xxx.xxx.xxx.xx', 'x.xxx.x.x.xxx.x.', 'xxx.xxx.xxx.xxx.'], gain: 0.68, notes: 'arp', octave: -1, vel: [0.6, 0.75],
@@ -788,7 +790,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 				lfo: { chance: 0.6, target: 'pitch', depth: [4, 8], divisions: ['1/8'] },
 				delay: { chance: 0.4, divisions: ['1/8.'], mix: [0.12, 0.2] },
 				reverb: { chance: 1, mix: [0.25, 0.35], decay: [1.6, 2.2], tone: [0.25, 0.45] } },
-			synthPattern: { rhythms: ['x...x.....x.....', 'x.....x...x...x.', 'x..x......x.....', 'x.....x.x.......'], notes: 'riff', degrees: [0, 4, 5, 2, 7], vel: [0.7, 0.9] },
+			synthPattern: { gain: 1.25, rhythms: ['x...x.....x.....', 'x.....x...x...x.', 'x..x......x.....', 'x.....x.x.......'], notes: 'riff', degrees: [0, 4, 5, 2, 7], vel: [0.7, 0.9] },
 			bass: { gain: 0.8, waves: ['saw'], sub: [0.85, 1], cutoff: [120, 240], res: [0.05, 0.2], env: [0.3, 1], decay: [700, 1300], accent: [0.3, 0.5], slide: [90, 160],
 				rhythms: ['x--~o-..x-~f-.o.', 'x-....x--~o-..x.', 'x-..x-~o-...x-~l', 'x---..o-~x-.l-~x'], vel: [0.8, 0.95] },
 			drums: { gain: 0.75, kit: [slot(['subclick', 'kick'], [-2, 1], [0.5, 0.8], [0.85, 1]), slot(['crack', 'snare'], [0, 3], [0.5, 0.8], [0.8, 0.95]),
@@ -806,7 +808,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 			synth: { waves: ['sawtooth', 'hollow', 'triangle'], attack: [8, 22], decay: [350, 700], cutoff: [650, 1500], res: [0.5, 1],
 				unison: { chance: 1, voices: [2, 3], detune: [9, 17], spread: [50, 90] },
 				lfo: { chance: 0.4, target: 'pitch', depth: [5, 12], divisions: ['1/2', '1/4'] },
-				drive: { chance: 1, amount: [0.28, 0.42], mix: [0.3, 0.4], tone: [1200, 2200] },
+				drive: { chance: 1, amount: [0.09, 0.15], mix: [0.3, 0.4], tone: [1200, 2200] },
 				reverb: { chance: 1, mix: [0.3, 0.4], decay: [2.2, 2.8], tone: [0.2, 0.4], reverse: 0.4 } },
 			synthPattern: { gain: 0.7, rhythms: ['x..x..x.....r.x.', 'x..x..x.x...r...', 'xx.x..x.....x.r.', 'x..x..r...x..x..'], notes: 'riff', degrees: [0, 2, 4, 5, 7], vel: [0.6, 0.8], climb: 0.5 },
 			bass: { gain: 0.36, waves: ['saw', 'square'], sub: [0.8, 1], cutoff: [120, 260], res: [0, 0.1], env: [0.3, 0.8], decay: [900, 1500], accent: [0.3, 0.5], slide: [80, 150],
@@ -950,8 +952,8 @@ export const LEVEL_DB: Readonly<Record<string, number>> = {
 	'horror-haunted': -8, 'underwater-deep': -6, 'idm-wonky': -5, 'underwater-lagoon': -5,
 	'game-final': -4, 'game-chip': -1.5,
 	// Item 87's, the same way (their recipes hold a balance of their own first: a part's `gain`)
-	'daydream-gaze': -8, 'trap-sigil': -8, 'idm-deconstructed': -8, 'dnb-halftime': -7.5, 'trap-drag': -6.5,
-	'horror-soundtrack': -6, 'trap-drill': -2, 'lofi-noir': -3.5, 'club-jersey': -3.5, 'horror-dungeon': -2.5, 'idm-mashup': -1.5, 'beach-dub': -0.5,
+	'daydream-gaze': -3, 'trap-sigil': -3.5, 'idm-deconstructed': -8, 'dnb-halftime': -7.5, 'trap-drag': -6.5,
+	'horror-soundtrack': -6, 'trap-drill': -4.5, 'lofi-noir': -3.5, 'club-jersey': -3.5, 'horror-dungeon': -2.5, 'idm-mashup': -1.5, 'beach-dub': -0.5,
 };
 
 // Drift under the others (item 69, the maintainer's 13a; picked by ear, A: "3 dB under the
@@ -977,8 +979,8 @@ export const DRIFT_LEVEL: Readonly<Record<string, number>> = {
 	'horror-dream': 0.27, 'beach-reggae': 0.31, 'game-final': 0.29,
 	'underwater-lagoon': 0.31, 'underwater-deep': 0.18,
 	// Item 87's. Soundtrack's strings are its lead, Gaze's half of its wall: level with the loudest
-	'horror-soundtrack': 0.34, 'horror-dungeon': 0.22, 'daydream-pop': 0.25, 'daydream-gaze': 0.25, 'lofi-noir': 0.25, 'beach-dub': 0.2,
-	'trap-drag': 0.21, 'trap-drill': 0.3, 'trap-sigil': 0.34, 'dnb-halftime': 0.28, 'dnb-minimal': 0.3, 'club-jersey': 0.34,
+	'horror-soundtrack': 0.34, 'horror-dungeon': 0.22, 'daydream-pop': 0.25, 'daydream-gaze': 0.22, 'lofi-noir': 0.25, 'beach-dub': 0.2,
+	'trap-drag': 0.21, 'trap-drill': 0.23, 'trap-sigil': 0.29, 'dnb-halftime': 0.28, 'dnb-minimal': 0.3, 'club-jersey': 0.34,
 	'idm-arpstorm': 0.24, 'ambient-garden': 0.27,
 };
 

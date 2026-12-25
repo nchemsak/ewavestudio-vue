@@ -586,7 +586,7 @@ import DriftXYPad from './DriftXYPad.vue';
 import LevelMeter from './LevelMeter.vue';
 import { everyViewFrame, themeVersion, watchOnScreen, type OnScreen } from '../lib/viewClock';
 import WaveIcon from './WaveIcon.vue';
-import { SCALES, NOTE_TO_SEMITONE, midiToFreq, freqToMidiExact } from '../lib/melody/theory';
+import { SCALES, CHROMATIC, NOTE_TO_SEMITONE, midiToFreq, freqToMidiExact } from '../lib/melody/theory';
 import { VELOCITY_SHAPES, velocityShape, type VelocityShapeId } from '../lib/patterns/velocityShapes';
 import { chainText, slotColour } from '../lib/patterns/slots';
 import { paleHue } from '../lib/padColour';
@@ -1066,7 +1066,7 @@ function pickNote(i: number, hz: number) {
 // The notes offered for a held pad: the Melody Maker's key and scale (every semitone with no
 // scale), 16 of them around the pad's own note, within the pads' range
 const scaleSteps = computed<readonly number[]>(() =>
-	ctx.keyScale && ctx.keyScale !== 'none' ? (SCALES as any)[ctx.keyScale] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+	ctx.keyScale && ctx.keyScale !== 'none' ? (SCALES as any)[ctx.keyScale] : CHROMATIC);
 const scaleText = computed(() => `${ctx.keyRoot} ${ctx.keyScaleLabel}`);
 const pickerNotes = computed(() => {
 	if (held.value === null) return [];

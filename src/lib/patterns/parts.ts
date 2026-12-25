@@ -76,6 +76,22 @@ const noteAt = (t: RhythmTrack, i: number): Note => ({
 });
 const lit = (steps: readonly boolean[]) => steps.flatMap((on, i) => (on ? [i] : []));
 
+/** How loud a track is: its loudest step's velocity (nothing on: 1). A style's trim (recipes.ts, LEVEL_DB)
+ * lowers every step, and so may a hand: what a part writes anew is as loud as what's there (item 87: a new
+ * bass line, a drop's or a held note came in at full velocity, 8 dB over Haunted's own, 18 over Sigil's) */
+export const loudness = (t: { steps: readonly boolean[]; velocities: readonly number[] }): number =>
+	(t.steps.some(Boolean) ? Math.max(...lit(t.steps).map((i) => t.velocities[i]!)) : 1);
+/** A velocity written for a track whose loudest step is 1, in one as loud as `top` (loudness()) */
+export const asLoud = (vel: number, top: number): number => (top >= 0.995 ? vel : Math.round(vel * top * 100) / 100);
+/** A track's velocities with its off steps as loud as its loudest, so a pad turned on by hand is too (a
+ * style's trim lowers only the steps it wrote; the others waited at full velocity) */
+export const restAsLoud = (t: { steps: readonly boolean[]; velocities: readonly number[] }): number[] => {
+	const top = loudness(t);
+	return t.velocities.map((v, i) => (t.steps[i] ? v : top));
+};
+/** Rounded as the tracks' velocities are: to 0.05, or finer in a quiet track, whose steps are that near */
+export const near = (vel: number, top: number): number => (top >= 0.6 ? r05(vel) : Math.round(vel * 100) / 100);
+
 /** A track with only these notes on (the steps off keep their pitches and waves) */
 function placed(t: RhythmTrack, notes: [number, Note][]): RhythmTrack {
 	const n = t.steps.length;
@@ -186,11 +202,11 @@ function response(t: RhythmTrack, key: PartKey, r: Rng): RhythmTrack {
 	// From the 3rd or 5th above the chord's root, down by steps to the root
 	const rootAt = scaleIndex(nearestPc(chord[0], t.pitches[call[0]], min, max), rootPc, steps).at;
 	const top = rootAt + (r() < 0.5 ? 2 : 4) + (call.length > 4 ? 2 : 0);
-	const k = call.length;
+	const k = call.length, loud = loudness(t);
 	call.forEach((i, j) => {
 		const at = j === k - 1 ? rootAt : Math.max(rootAt + 1, top - Math.round((j * (top - rootAt)) / (k - 1)));
 		const src = noteAt(t, notes[j][0]);
-		notes.push([i + half, { ...src, hz: foldIntoRange(hzAt(at, rootPc, steps), min, max), vel: j === k - 1 ? src.vel : r05(src.vel * 0.9) }]);
+		notes.push([i + half, { ...src, hz: foldIntoRange(hzAt(at, rootPc, steps), min, max), vel: j === k - 1 ? src.vel : near(src.vel * 0.9, loud) }]);
 	});
 	return placed(t, notes);
 }
@@ -211,7 +227,7 @@ function filledIn(t: RhythmTrack, key: PartKey, r: Rng): RhythmTrack {
 	const hits = lit(t.steps);
 	if (!hits.length) return t;
 	const { rootPc, steps, min, max } = key;
-	const notes: [number, Note][] = hits.map((i) => [i, noteAt(t, i)]);
+	const notes: [number, Note][] = hits.map((i) => [i, noteAt(t, i)]), loud = loudness(t);
 	hits.forEach((i, j) => {
 		const prev = hits[mod(j - 1, hits.length)];
 		const gap = mod(i - prev, n) || n;
@@ -220,7 +236,7 @@ function filledIn(t: RhythmTrack, key: PartKey, r: Rng): RhythmTrack {
 		const s = scaleIndex(t.pitches[i], rootPc, steps);
 		const from = scaleIndex(t.pitches[prev], rootPc, steps).at;
 		const toward = from > s.at ? 1 : from < s.at ? -1 : r() < 0.5 ? 1 : -1;
-		notes.push([at, { ...noteAt(t, i), hz: foldIntoRange(hzAt(s.at + toward, rootPc, steps, s.rest), min, max), vel: r05(Math.max(0.3, t.velocities[i] * 0.65)), rat: 1, acc: false }]);
+		notes.push([at, { ...noteAt(t, i), hz: foldIntoRange(hzAt(s.at + toward, rootPc, steps, s.rest), min, max), vel: near(Math.max(asLoud(0.3, loud), t.velocities[i] * 0.65), loud), rat: 1, acc: false }]);
 	});
 	const out = placed(t, notes);
 	const longest = hits.reduce((b, i, j) => (mod(hits[(j + 1) % hits.length] - i, n) > mod(hits[(b + 1) % hits.length] - hits[b], n) ? j : b), 0);
@@ -259,7 +275,7 @@ export const BASS_LINES = ['octaves', 'walk', 'tresillo', 'offbeat'] as const;
 export type BassLine = typeof BASS_LINES[number];
 export const BASS_LINE_NAMES: Record<BassLine, string> = { octaves: 'Octaves', walk: 'A walk', tresillo: '3-3-2', offbeat: 'Off-beats' };
 
-/** A new bass line on the chord, from its root nearest A's first note */
+/** A new bass line on the chord, from its root nearest A's first note, as loud as A's */
 export function bassLine(a: BassTrack, line: BassLine, key: PartKey, range: [number, number] = [BASS_MIN_HZ, BASS_MAX_HZ]): BassTrack {
 	const n = a.steps.length;
 	const first = a.steps.findIndex(Boolean);
@@ -277,14 +293,15 @@ export function bassLine(a: BassTrack, line: BassLine, key: PartKey, range: [num
 		: line === 'walk' ? [[0, 0, 1], [4, third, 0.85], [8, fifth, 0.9], [12, sixth, 0.85], [14, fifth, 0.7]]
 		: line === 'tresillo' ? [[0, 0, 1], [3, 0, 0.8], [6, fifth, 0.85], [8, 0, 1], [11, 12, 0.8], [14, fifth, 0.85]]
 		: [[2, 0, 1], [6, 0, 1], [10, 0, 1], [14, 0, 1]];
+	const loud = loudness(a);
 	const t: BassTrack = {
-		machine: 'bass', steps: Array(n).fill(false), velocities: Array(n).fill(1), pitches: Array(n).fill(root),
+		machine: 'bass', steps: Array(n).fill(false), velocities: Array(n).fill(loud), pitches: Array(n).fill(root),
 		accents: Array(n).fill(false), slides: Array(n).fill(false), ties: Array(n).fill(false),
 	};
 	for (const [i, s, v] of hits) {
 		const at = Math.round((i * n) / 16);
 		if (at >= n) continue;
-		t.steps[at] = true; t.velocities[at] = v; t.pitches[at] = up(s);
+		t.steps[at] = true; t.velocities[at] = asLoud(v, loud); t.pitches[at] = up(s);
 	}
 	if (line === 'tresillo') t.accents[0] = true;
 	return t;
@@ -364,7 +381,7 @@ export function evolve(
 			const free = lit(syn.steps).map((i) => i + 2).filter((i) => i < syn.steps.length && !syn.steps[i] && !syn.steps[i - 1]);
 			if (!free.length) return false;
 			const i = pick(r, free);
-			syn.steps[i] = true; syn.velocities[i] = r05(syn.velocities[i - 2] * 0.7); syn.pitches[i] = syn.pitches[i - 2];
+			syn.steps[i] = true; syn.velocities[i] = near(syn.velocities[i - 2] * 0.7, loudness(t.rhythm!)); syn.pitches[i] = syn.pitches[i - 2];
 			return true;
 		}, () => { // a hit taken away (not the first, nor the only ones)
 			const hits = lit(syn.steps).slice(1);
@@ -390,7 +407,7 @@ export function evolve(
 			const free = [3, 6, 7, 10, 11, 14, 15].map((i) => Math.round((i * bass.steps.length) / 16)).filter((i) => i < bass.steps.length && !bass.steps[i]);
 			if (!free.length) return false;
 			const i = pick(r, free), first = bass.steps.findIndex(Boolean);
-			bass.steps[i] = true; bass.velocities[i] = 0.8; bass.pitches[i] = bass.pitches[first]; bass.ties[i] = false; bass.slides[i] = false;
+			bass.steps[i] = true; bass.velocities[i] = asLoud(0.8, loudness(t.bass!)); bass.pitches[i] = bass.pitches[first]; bass.ties[i] = false; bass.slides[i] = false;
 			if (bass.every) bass.every[i] = 'all'; // a new note plays every bar (item 75)
 			if (i > 0) bass.ties[i - 1] = false;
 			return true;
