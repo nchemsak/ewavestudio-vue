@@ -856,7 +856,7 @@
 		<!-- File → Export audio… (src/audio/export/exportFiles.ts makes the files) -->
 		<ExportDialog v-if="exportUsed" :open="exportOpen" :options="exportOptions" :notes="oneShotNotes" :bpm="tempo"
 			:effectsOn="exportEffectsOn" :lfoBars="exportLfoBars" :chain="exportChain ? { text: exportChain.letters, bars: exportChain.bars } : null" :songMixOnly="playTablet" :slotName="SLOT_NAMES[currentSlot]" :bassOn="!!exportState.bass" :machinesOn="exportMachines" :driftBars="exportState.drift ? exportState.drift.length : 0" :motionBars="exportState.drift ? motionLoopBars(driftMotion(drift)) : 0" :bending="exportBending" :busy="isExporting" :progress="exportProgress" :simple="phoneActive"
-			@export="runExport" @close="exportOpen = false" />
+			@export="runExport" @stop="exportStop?.abort()" @close="exportOpen = false" />
 		<PadSettingsPopover :key="padSettings.name ? `${padSettings.name}-${padSettings.index}` : 'pad-popover'"
 			v-model:open="padPopover.open" v-model:hz="currentPadHz" :nearestNote="nearestNote" v-model:wave="currentPadWave" :hasSample="!!sample"
 			:noise="padNoiseHeard" v-model:ratchet="currentPadRatchet" v-model:repeatNotes="currentPadRepeatNotes" v-model:every="currentPadEvery" :minHz="MIN_PAD_HZ" :maxHz="MAX_PAD_HZ"
@@ -953,6 +953,7 @@ import { useUndoHistory } from '../composables/useUndoHistory';
 
 // WAV Export
 import type { StepSequencerState } from '../audio/export/scheduleStepSequencer';
+import type { ExportProgress } from '../audio/export/exportFiles';
 
 // Reverb
 import ReverbEffect from './modules/ReverbEffect.vue';
@@ -3246,7 +3247,8 @@ const aboutOpen = ref(false);
 const aboutUsed = ref(false);
 watch(aboutOpen, (open) => { if (open) aboutUsed.value = true; }, { flush: 'sync' });
 const exportOptions = reactive<ExportOptions>({ ...DEFAULT_EXPORT_OPTIONS, oneShotHz: 220 });
-const exportProgress = ref('');
+const exportProgress = ref<ExportProgress | null>(null);
+let exportStop: AbortController | null = null; // the one under way (Cancel)
 
 // The one-shot's notes: the pads' range, each "A3 (220 Hz)"
 const oneShotNotes = computed(() => notesInRange(MIN_PAD_HZ, MAX_PAD_HZ).map((n) => {
@@ -3346,6 +3348,8 @@ async function runExport(options: ExportOptions) {
 	// and ending, so the desktop's file choices stay as they were)
 	Object.assign(exportOptions, phoneActive.value ? { play: options.play, bars: options.bars, ending: options.ending } : options);
 	isExporting.value = true;
+	const { signal } = exportStop = new AbortController();
+	say('Exporting…');
 	try {
 		const chainNow = options.play === 'chain' ? exportChain.value : null;
 		// With the chain, Bass plays each cell's pattern too
@@ -3362,18 +3366,16 @@ async function runExport(options: ExportOptions) {
 			key: keyLabel(melodyUi.keyRoot, melodyUi.keyScale),
 			oneShotWave: selectedWaveform.value,
 			noteName: (hz) => nearestNote(hz),
-		}, (done, total) => { exportProgress.value = `${done} of ${total}`; });
+		}, { progress: (at) => { exportProgress.value = at; }, signal });
 		if (!files.length) return;
-		if (files.length === 1) {
-			downloadFile(files[0].name, files[0].data, files[0].type);
-		} else {
-			const names = exportNames({
-				project: project.name || 'Untitled', bpm: tempo.value,
-				key: keyLabel(melodyUi.keyRoot, melodyUi.keyScale), bars: chainNow ? chainNow.bars : options.bars,
-				ending: options.ending, chain: !!chainNow,
-			});
-			downloadFile(names.zip, zipFiles(files), 'application/zip');
-		}
+		const { zip } = exportNames({
+			project: project.name || 'Untitled', bpm: tempo.value,
+			key: keyLabel(melodyUi.keyRoot, melodyUi.keyScale), bars: chainNow ? chainNow.bars : options.bars,
+			ending: options.ending, chain: !!chainNow,
+		});
+		if (files.length === 1) downloadFile(files[0].name, files[0].data, files[0].type);
+		else downloadFile(zip, zipFiles(files), 'application/zip');
+		say(`Exported ${files.length === 1 ? files[0].name : zip}`);
 		exportOpen.value = false;
 		// Each kind of file made, and whether it was the whole song
 		if (options.mix) count('export/mix');
@@ -3382,11 +3384,12 @@ async function runExport(options: ExportOptions) {
 		if (options.oneShot) count('export/one_shot');
 		if (chainNow) count('export/song');
 	} catch (err) {
+		if (signal.aborted) return say('Export cancelled');
 		console.error('Export failed:', err);
-		alert('Export failed. See console for details.');
+		alert('The export couldn’t be made. Your song is as it was. If it’s a long one, close other tabs and try again, or export fewer files at a time.');
 	} finally {
 		isExporting.value = false;
-		exportProgress.value = '';
+		exportProgress.value = null;
 	}
 }
 

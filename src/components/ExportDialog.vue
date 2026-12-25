@@ -8,11 +8,11 @@
 	 more memory than a tablet has), as phone mode's every export is. -->
 <template>
 	<teleport to="body">
-		<div v-if="open" class="export-overlay" @mousedown.self="close">
+		<div v-if="open" class="export-overlay" @mousedown.self="!busy && emit('close')">
 			<div ref="panel" class="export-dialog" role="dialog" aria-modal="true" aria-labelledby="export-title" tabindex="-1">
 				<div class="export-head">
 					<h2 id="export-title" class="export-title">Export audio</h2>
-					<button class="pt-btn export-close" type="button" :disabled="busy" @click="close">Close</button>
+					<button class="pt-btn export-close" type="button" @click="stop(), emit('close')">Close</button>
 				</div>
 
 				<div v-if="chain" class="export-row">
@@ -114,8 +114,11 @@
 				</label>
 
 				<div class="export-actions">
-					<span class="export-hint export-status" aria-live="polite">{{ statusText }}</span>
-					<button class="pt-btn" type="button" :disabled="busy" @click="close">Cancel</button>
+					<!-- (a screen reader hears that it has started, and that it's done, not every bar) -->
+					<span v-if="busy" class="export-hint export-status" role="progressbar" aria-label="Export" aria-valuemin="0"
+						:aria-valuemax="done.of" :aria-valuenow="done.bars" :aria-valuetext="statusText">{{ statusText }}</span>
+					<span v-else class="export-hint export-status" aria-live="polite">{{ statusText }}</span>
+					<button ref="cancelKey" class="pt-btn" type="button" @click="cancel">Cancel</button>
 					<button class="pt-btn export-go" type="button" :disabled="busy || fileCount === 0"
 						@click="emit('export', mixOnly ? { ...o, mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: true } : { ...o })">{{ busy ? 'Exporting…' : 'Export' }}</button>
 				</div>
@@ -125,9 +128,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useLayer } from '../composables/useLayer';
 import { endingFor, EXPORT_BARS, type ExportOptions } from '../audio/export/exportOptions';
+import type { ExportProgress } from '../audio/export/exportFiles';
 
 const props = defineProps<{
 	open: boolean;
@@ -136,7 +140,7 @@ const props = defineProps<{
 	bpm: number;
 	effectsOn: { delay: boolean; reverb: boolean; noise: boolean; tape: boolean };
 	busy: boolean;
-	progress: string;                           // "2 of 5" while rendering
+	progress: ExportProgress | null;            // where it is, while busy
 	simple?: boolean;                           // phone mode: Bars and Ending only, the mix normalized
 	// Bars after which the LFO's cycle starts again on a bar line (lfoAlignBars); 0 while it
 	// moves nothing or restarts with each note (RETRIG), when any loop length repeats smoothly
@@ -160,15 +164,24 @@ const props = defineProps<{
 
 const emit = defineEmits<{
 	(e: 'export', options: ExportOptions): void;
+	(e: 'stop'): void;                          // the export under way
 	(e: 'close'): void;
 }>();
 
 const o = reactive<ExportOptions>({ ...props.options });
 const panel = ref<HTMLElement | null>(null);
 
-function close() {
-	if (!props.busy) emit('close');
+// While it's making the files, Cancel and Escape stop it, and the dialog stays with its choices
+// (item 86; until then neither did anything); Close does both
+function stop() {
+	if (props.busy) emit('stop');
 }
+function cancel() {
+	if (props.busy) emit('stop'); else emit('close');
+}
+const cancelKey = ref<HTMLButtonElement | null>(null);
+// Export, just pressed, can't be pressed again: the keyboard goes to the key that can
+watch(() => props.busy, (busy) => { if (busy) nextTick(() => cancelKey.value?.focus()); });
 
 // What plays: the chain once through (a bar per cell), or the pattern o.bars times
 const playChain = computed(() => o.play === 'chain' && !!props.chain?.bars);
@@ -230,8 +243,17 @@ const fileCount = computed(() => mixOnly.value ? 1 :
 	(o.mix ? 1 : 0) + (o.stems ? stems.value.length : 0) + (o.machineStems ? machineStems.value.length : 0)
 	+ (o.midi ? 1 : 0) + (o.oneShot ? 1 : 0));
 
+// How far it is, in bars of all the files
+const done = computed(() => {
+	const at = props.progress;
+	return at ? { bars: (at.file - 1) * at.bars + Math.max(0, at.bar - 1), of: at.files * at.bars } : { bars: 0, of: 1 };
+});
 const statusText = computed(() => {
-	if (props.busy) return `Rendering ${props.progress}…`;
+	if (props.busy) {
+		const at = props.progress;
+		return `Making ${at && at.files > 1 ? `part ${at.file} of ${at.files}` : 'it'}${at?.bar ? `: bar ${at.bar} of ${at.bars}` : '…'}${
+			bars.value > 8 ? (at?.bar ? '. ' : ' ') + 'Keep this page open.' : ''}`;
+	}
 	const n = fileCount.value;
 	return n === 0 ? 'Choose at least one file' : n === 1 ? '1 file' : `${n} files, in one .zip`;
 });
@@ -248,7 +270,7 @@ watch(() => props.open, (isOpen) => {
 	if (!playChain.value && driftUneven.value && driftBars.value > o.bars) o.bars = driftBars.value as any;
 	if (!playChain.value && motionUneven.value && motionFit.value && motionFit.value > o.bars) o.bars = motionFit.value;
 }, { immediate: true });
-useLayer(() => props.open, () => panel.value, close);
+useLayer(() => props.open, () => panel.value, cancel);
 </script>
 
 <style scoped>
@@ -397,11 +419,17 @@ useLayer(() => props.open, () => panel.value, close);
 	margin-top: 10px;
 }
 
+/* (as tall as the two lines a song's export says, so nothing moves as it starts) */
 .export-actions {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	margin-top: 14px;
+	min-height: 36px;
+	margin-top: 11px;
+}
+
+.export-actions .pt-btn {
+	flex: none;
 }
 
 .export-status {
@@ -410,7 +438,7 @@ useLayer(() => props.open, () => panel.value, close);
 
 /* The accent, as for what makes something (Generate, Save); its word at 4.5 : 1, as theirs */
 .export-go {
-	min-width: 96px;
+	min-width: 106px;
 }
 
 .export-go:not(:disabled) {

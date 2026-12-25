@@ -17998,4 +17998,75 @@ test('item 86: an app that can\'t start says so after a while; its page hands ov
 	await other.close();
 	meantToFail(APP_FILE);
 });
+
+test('item 86: a song\'s export counts its bars, and Cancel stops it; the dialog stays', async ({ page }) => {
+	await turnOnPads(page, [0, 6]);
+	await openPart(page, 'Song');
+	await chainCell(page, 1).click();
+	for (let i = 0; i < 7; i++) await chainRep(page, 1).click(); // ×8
+	await page.locator('.mr-chain').getByRole('switch', { name: 'Song' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Export audio' });
+	const says = dialog.locator('.export-status');
+	await chooseFromFileMenu(page, 'Export audio or MIDI…');
+	await dialog.getByRole('checkbox', { name: /^Instrument stems/ }).check();
+	const files = await says.innerText();
+	// The render waits at each bar line for the page, so its words can be read here: it's held at one
+	await page.evaluate(() => {
+		const w = window as any, go = OfflineAudioContext.prototype.resume;
+		w.__held = [];
+		OfflineAudioContext.prototype.resume = function () { return new Promise<void>((done) => w.__held.push(() => go.call(this).then(done))); };
+		w.__next = () => w.__held.splice(0).forEach((f: () => void) => f());
+	});
+	const next = () => page.evaluate(() => (window as any).__next());
+	let downloads = 0;
+	page.on('download', () => downloads++);
+	await dialog.getByRole('button', { name: 'Export', exact: true }).click();
+	await expect(says).toHaveText('Making part 1 of 2: bar 2 of 8');
+	await expect(dialog.getByRole('progressbar', { name: 'Export' })).toHaveAttribute('aria-valuenow', '1');
+	await next();
+	await expect(says).toHaveText('Making part 1 of 2: bar 3 of 8');
+	// The keyboard is on Cancel, the one thing to do meanwhile; Enter there stops it
+	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(says).toHaveText(files);
+	await expect(spoken(page)).toHaveText('Export cancelled');
+	await expect(dialog.getByRole('button', { name: 'Export', exact: true })).toBeEnabled();
+	await next();
+	expect(downloads).toBe(0);
+	// Again, and Escape does the same, then closes it
+	await dialog.getByRole('button', { name: 'Export', exact: true }).click();
+	await expect(says).toHaveText('Making part 1 of 2: bar 2 of 8');
+	await page.keyboard.press('Escape');
+	await expect(says).toHaveText(files);
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+});
+
+test('item 86: a song built a bar at a time sounds as it does built all at once, as Firefox has to', async ({ page }) => {
+	// Everything a bar hands on to the next: slides, repeats, a held chord, REV's Next hit, Chop, the
+	// delay's echoes, pedals of a pattern's own, a random sweep
+	await importChanged(page, 'item86-export', (d) => {
+		const lane = d.instruments[0], n = lane.steps.length, every = (k: number) => Array.from({ length: n }, (_, i) => i % k === 0);
+		Object.assign(lane, { steps: every(3), slides: every(6), ratchets: every(5).map((on) => (on ? 3 : 1)), accents: every(4) });
+		d.synth.pitchEnv = { ...d.synth.pitchEnv, enabled: true, mode: 'random', semitones: 12 };
+		d.synth.noise = { ...d.synth.noise, enabled: true, amount: 0.3 };
+		d.bass.lane.steps = every(2);
+		d.fx.delay = { ...d.fx.delay, enabled: true, mix: 0.4 };
+		d.fx.reverb = { ...d.fx.reverb, enabled: true, mix: 0.5, reverse: true, swell: 'next' };
+		d.chop = { ...d.chop, enabled: true, cut: '1/16', fill: 'roll', every: 2 };
+		d.transport.tempo = 160;
+	});
+	const samples = async () => {
+		await page.evaluate(() => { Math.random = () => 0.5; }); // (each export's numbers follow from one of these)
+		return wavSamples((await exportAudio(page, { bars: 4, ending: 'As a song', normalize: false })).bytes).samples;
+	};
+	const byBar = await samples();
+	await page.evaluate(() => { delete (OfflineAudioContext.prototype as any).suspend; });
+	const atOnce = await samples();
+	expect(byBar.length).toBe(atOnce.length);
+	let worst = 0, peak = 0;
+	for (let i = 0; i < byBar.length; i++) { worst = Math.max(worst, Math.abs(byBar[i] - atOnce[i])); peak = Math.max(peak, Math.abs(byBar[i])); }
+	expect(peak).toBeGreaterThan(0.1);
+	expect(worst).toBeLessThan(1e-4);
+});
 // WORKS FOR EVERYONE END

@@ -13,7 +13,7 @@
 // mix's gains), and while the master switch is on, through it first (master.ts: the same).
 // Normalize turns the mix and stems up by one gain (so the stems still add up), and the
 // one-shot on its own, to −1 dBFS. Rendering uses the offline engine (scheduleStepSequencer)
-// in an OfflineAudioContext, faster than real time.
+// in an OfflineAudioContext, faster than real time, its notes built a bar or two ahead (render()).
 
 import { loadAmbient } from '../ambience';
 import type { AmbientSound } from '../../lib/machines/ambience';
@@ -25,7 +25,6 @@ import { encodeWavFloat32 } from './encodeWav';
 import { applyGain, barFrames, fadeOut, foldLoop, normalizeGain, peakOf, subtract, trimTail, type Channels } from '../../lib/export/audio';
 import { patternToMidi } from '../../lib/export/midi';
 import { exportNames, type Ending } from '../../lib/export/names';
-import { seededRandom } from '../../lib/random';
 
 // The dialog's choices are in exportOptions.ts (a module of their own, so the app can start
 // without this one: it's fetched when first used, item 62)
@@ -44,6 +43,8 @@ const SILENT_PEAK = 1e-6;
 const TAPE_NOISE_FADE_S = 1.5;
 // A one-shot through the tape pedal ends with a fade this long, under its hiss
 const ONE_SHOT_FADE_S = 0.04;
+// The bars whose notes are built before the render comes to them
+const BARS_AHEAD = 2;
 
 export type ExportFile = { name: string; data: Uint8Array; type: string };
 
@@ -54,29 +55,64 @@ export type ExportMeta = {
 	noteName: (hz: number) => string; // "A3"
 };
 
-async function render(state: StepSequencerState, seconds: number): Promise<Channels> {
+/** Where an export is: a bar of one of the files it renders (the mix, though only its stems were asked
+ * for). Bar 0: the first, or the browser can't tell */
+export type ExportProgress = { file: number; files: number; bar: number; bars: number };
+/** What an export tells as it goes, and what stops it (its promise is refused with an AbortError) */
+export type ExportWatch = { progress?: (at: ExportProgress) => void; signal?: AbortSignal };
+
+const cancelled = () => new DOMException('The export was cancelled', 'AbortError');
+// Between one long sum and the next, so the page can draw, and Cancel be pressed
+const breathe = (signal?: AbortSignal) => new Promise<void>((go, stop) => setTimeout(() => (signal?.aborted ? stop(cancelled()) : go())));
+
+// The render stops at every bar line while the notes of a bar further on are built (item 86), so it
+// never has more than two or three bars of them waiting: a song of 44 bars takes an eighth of the time
+// it took with all of them built first. The sound is the same. Firefox can't stop a render on its way:
+// there all of them are built first, and `onBar` is never called.
+async function render(state: StepSequencerState, seconds: number, onBar?: (bar: number) => void, signal?: AbortSignal): Promise<Channels> {
 	const sr = state.sampleRate;
 	const OfflineAC = window.OfflineAudioContext || (window as any).webkitOfflineAudioContext;
 	const ctx: OfflineAudioContext = new OfflineAC(2, Math.ceil(seconds * sr), sr);
 	// (a song whose patterns have pedals of their own, item 73: any bar's)
 	const crushes = (fx: StepSequencerState['fx']) => fx.drive.enabled && !!fx.drive.crush;
 	if (crushes(state.fx) || state.barSounds?.some((b) => crushes(b.fx))) await loadCrusher(ctx);
-	scheduleStepSequencer(ctx, state, 0);
-	const buf = await ctx.startRendering();
-	return [buf.getChannelData(0), buf.getChannelData(1)];
+	if (signal?.aborted) throw cancelled();
+	const playback = scheduleStepSequencer(ctx, state, 0);
+	const { bars, barAt, playBar } = playback;
+	const stops = typeof ctx.suspend === 'function';
+	const ahead = stops ? Math.min(BARS_AHEAD, bars) : bars;
+	for (let b = 0; b < ahead; b++) playBar(b);
+	return new Promise((done, failed) => {
+		// (what's left of it renders as silence, in a moment: a render can't be ended, and one left
+		// waiting would keep its memory)
+		const stop = (why: unknown) => { playback.cancel(); failed(why); };
+		signal?.addEventListener('abort', () => stop(cancelled()), { once: true });
+		for (let b = 1; stops && barAt(b) < seconds && (onBar || b + ahead <= bars); b++) {
+			ctx.suspend(barAt(b)).then(() => {
+				try {
+					if (!signal?.aborted) {
+						if (b + ahead <= bars) playBar(b + ahead - 1);
+						onBar?.(Math.min(b + 1, bars));
+					}
+				} catch (err) { stop(err); }
+				return ctx.resume();
+			}).catch(stop);
+		}
+		ctx.startRendering().then((buf) => done([buf.getChannelData(0), buf.getChannelData(1)]), failed);
+	});
 }
 
 // One full-velocity hit on the first step, at `hz`, on `wave` (the one-shot, and the screen's
 // hit at rest). The tape pedal's noise plays for `noiseSeconds` (0: none)
 function oneShotState(state: StepSequencerState, hz: number, wave: string, part: ExportPart,
-	random: () => number, noiseSeconds: number): StepSequencerState {
+	seed: number, noiseSeconds: number): StepSequencerState {
 	const n = state.stepsCount;
 	return {
 		...state,
 		swing: 0,
 		bars: 1,
 		part,
-		random,
+		seed,
 		tapeNoise: { seconds: noiseSeconds },
 		oneShot: true,
 		barPatterns: undefined, // one hit, never the chain
@@ -96,7 +132,7 @@ function oneShotState(state: StepSequencerState, hz: number, wave: string, part:
 // pedal's noise (which never fades), with fixed random numbers so the picture doesn't change
 // when nothing has, cut where it fades below −80 dBFS. `seconds` is how long it may ring.
 export async function renderHit(state: StepSequencerState, hz: number, wave: string, seconds = ONE_SHOT_SECONDS): Promise<Channels> {
-	const raw = await render(oneShotState(state, hz, wave, 'mix', seededRandom(1), 0), seconds);
+	const raw = await render(oneShotState(state, hz, wave, 'mix', 1, 0), seconds);
 	return limit(trimTail(raw, Math.round(0.02 * state.sampleRate)), state.sampleRate);
 }
 
@@ -106,7 +142,7 @@ export async function buildExportFiles(
 	state: StepSequencerState,
 	o: ExportOptions,
 	meta: ExportMeta,
-	progress: (done: number, total: number) => void = () => {},
+	{ progress, signal }: ExportWatch = {},
 ): Promise<ExportFile[]> {
 	const sr = state.sampleRate;
 	// The chain: a bar per filled cell (state.barPatterns, the cells' patterns in order), once
@@ -142,36 +178,40 @@ export async function buildExportFiles(
 	// own (the effects stems' 'tape'), so they add up to the mix (with the overdrive and the
 	// lo-fi pedal off exactly: both bend the sum, not each machine)
 	type Job = { name: string; part: ExportPart; machine?: 'rhythm' | 'bass' | 'drums' | 'drift' };
-	const stemNames = new Set<string>();
 	const jobs: Job[] = [];
 	if (o.mix || o.stems || o.machineStems) jobs.push({ name: 'mix', part: 'mix' });
-	if (o.stems) for (const p of STEM_PARTS) { jobs.push({ name: p, part: p }); stemNames.add(p); }
+	// (a pedal that's off in every bar has no stem to render)
+	const anyBar = (on: (fx: StepSequencerState['fx']) => boolean) => (state.barSounds ?? [state]).some((b) => on(b.fx));
+	const hasStem: Partial<Record<ExportPart, boolean>> = {
+		delay: anyBar((fx) => fx.delay.enabled), reverb: anyBar((fx) => fx.reverb.enabled),
+		noise: state.synth.noise.enabled, tape: anyBar((fx) => !!fx.tape?.enabled),
+	};
+	if (o.stems) for (const p of STEM_PARTS) if (hasStem[p] !== false) jobs.push({ name: p, part: p });
 	if (o.machineStems) {
 		// The Rhythm machine's stem is `_synth.wav` since PR 136 (the machine's on-screen name)
 		jobs.push({ name: 'synth', part: 'mix', machine: 'rhythm' });
 		if (state.bass) jobs.push({ name: 'bass', part: 'mix', machine: 'bass' });
 		if (state.drums) jobs.push({ name: 'drums', part: 'mix', machine: 'drums' });
 		if (state.drift) jobs.push({ name: 'drift', part: 'mix', machine: 'drift' });
-		if (!o.stems) jobs.push({ name: 'tape', part: 'tape' });
+		if (!o.stems && hasStem.tape) jobs.push({ name: 'tape', part: 'tape' });
 	}
 	if (state.ambience && (o.stems || o.machineStems)) jobs.push({ name: 'ambience', part: 'ambience' });
 	const total = jobs.length + (o.oneShot ? 1 : 0);
-	let done = 0;
-	progress(done, total);
+	const at = (file: number, bar: number) => progress?.({ file, files: total, bar, bars });
 
 	// The mix and stems: the same random numbers for each, so they match
 	const seed = Math.floor(Math.random() * 2 ** 32);
 	const rendered: { part: string; channels: Channels }[] = [];
-	for (const job of jobs) {
+	for (const [i, job] of jobs.entries()) {
 		const fade = o.ending === 'tail' ? TAPE_NOISE_FADE_S : 0;
+		at(i + 1, 0);
 		rendered.push({
 			part: job.name,
 			channels: await render({
-				...state, bars, part: job.part, machine: job.machine, random: seededRandom(seed),
+				...state, bars, part: job.part, machine: job.machine, seed,
 				tapeNoise: job.machine ? { seconds: 0, fade: 0 } : { fade },
-			}, seconds),
+			}, seconds, (bar) => at(i + 1, bar), signal),
 		});
-		progress(++done, total);
 	}
 	// A loop folds its tail onto its start; with the tail, every file ends where the last of
 	// them has faded, so they're all the same length and line up in a DAW
@@ -191,13 +231,18 @@ export async function buildExportFiles(
 	// −1 dBFS it changes nothing.
 	const mixed = shaped.find((a) => a.part === 'mix');
 	const gains = mixed ? limiterGains(mixed.channels, sr) : null;
-	const audio = shaped
-		.map((a) => (gains ? { ...a, channels: applyGains(a.channels, gains) } : a))
-		.filter(({ part, channels }) => (part === 'mix' ? o.mix : part === 'dry' || part === 'synth' || peakOf(channels) > SILENT_PEAK));
+	const audio: { name: string; channels: Channels }[] = [];
+	for (const { part, channels } of shaped) {
+		await breathe(signal);
+		const heard = gains ? applyGains(channels, gains) : channels;
+		if (part === 'mix' ? o.mix : part === 'dry' || part === 'synth' || peakOf(heard) > SILENT_PEAK) audio.push({ name: names.wav(part), channels: heard });
+	}
 	const gain = o.normalize ? normalizeGain(peakOf(...audio.map((a) => a.channels))) : 1;
-	const files: ExportFile[] = audio.map((a) => ({
-		name: names.wav(a.part), data: wav(applyGain(a.channels, gain), sr), type: 'audio/wav',
-	}));
+	const files: ExportFile[] = [];
+	for (const { name, channels } of audio) {
+		await breathe(signal);
+		files.push({ name, data: wav(applyGain(channels, gain), sr), type: 'audio/wav' });
+	}
 
 	if (o.midi) {
 		files.push({
@@ -217,17 +262,18 @@ export async function buildExportFiles(
 	}
 
 	if (o.oneShot) {
-		const hit = (part: ExportPart, random: () => number) =>
-			render(oneShotState(state, o.oneShotHz, meta.oneShotWave, part, random, ONE_SHOT_SECONDS), ONE_SHOT_SECONDS);
+		at(total, 0);
 		const hitSeed = Math.floor(Math.random() * 2 ** 32);
-		const raw = await hit('mix', seededRandom(hitSeed));
+		const hit = (part: ExportPart) =>
+			render(oneShotState(state, o.oneShotHz, meta.oneShotWave, part, hitSeed, ONE_SHOT_SECONDS), ONE_SHOT_SECONDS, undefined, signal);
+		const raw = await hit('mix');
 		const minFrames = Math.round(0.02 * sr);
 		const margin = Math.round(TAIL_MARGIN_S * sr);
 		let channels: Channels;
 		if (state.fx.tape?.enabled) {
 			// The tape's noise never fades: the one-shot ends where the hit has faded under it
 			// (the mix less the noise, rendered with the same random numbers), with a short fade
-			const sound = subtract(raw, await hit('tape', seededRandom(hitSeed)));
+			const sound = subtract(raw, await hit('tape'));
 			const frames = trimTail(sound, minFrames, margin)[0].length;
 			channels = fadeOut(raw.map((c) => c.slice(0, frames)), Math.round(ONE_SHOT_FADE_S * sr));
 		} else {
@@ -237,7 +283,6 @@ export async function buildExportFiles(
 		channels = limit(channels, sr); // the output limiter, as a hit played live
 		const g = o.normalize ? normalizeGain(peakOf(channels)) : 1;
 		files.push({ name: names.oneShot(meta.noteName(o.oneShotHz)), data: wav(applyGain(channels, g), sr), type: 'audio/wav' });
-		progress(++done, total);
 	}
 
 	return files;
