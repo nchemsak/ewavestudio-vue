@@ -11,12 +11,13 @@
        was silence. It has no key and lets a tap through; it goes with the first pad, with Stop, or
        after NOTHING_MS.
      - Something the person should know, until it's closed (item 86: tell(), src/lib/say.ts): that saving
-       is off in this browser, or that a part of the app couldn't be fetched. -->
+       is off in this browser, or that a part of the app couldn't be fetched, with Reload. -->
 <template>
     <div v-if="nothing" class="share-notice words" :class="{ raised }" role="status">Nothing to play yet. Tap a pad, or roll a song.</div>
     <div v-else-if="told" class="share-notice" :class="{ raised }" role="region" aria-label="Notice">
-        <span class="share-notice-msg">{{ told }}</span>
-        <button type="button" class="pt-btn pt-btn-sm" aria-label="Close" @click="told = ''">✕</button>
+        <span class="share-notice-msg">{{ told.text }}</span>
+        <button v-if="told.reload" type="button" class="pt-btn pt-btn-sm share-notice-go" @click="reload">Reload</button>
+        <button type="button" class="pt-btn pt-btn-sm" aria-label="Close" @click="told = null">✕</button>
     </div>
     <div v-else-if="left" class="share-notice" :class="{ raised }" role="region" aria-label="Unsaved work">
         <span class="share-notice-msg" aria-live="polite"><b v-if="isName(name)">{{ name }}</b><template v-else>Your song</template> is as you left it, not saved yet</span>
@@ -38,7 +39,7 @@
 import { ref, computed, watch } from 'vue'
 import { useProjectStore } from '../stores/projectStore'
 import { isName } from '../lib/storage/saveList'
-import { told } from '../lib/say'
+import { tell, told } from '../lib/say'
 
 const props = defineProps<{
     playing: boolean
@@ -71,6 +72,14 @@ watch(() => props.playing, (p) => {
     if (nothing.value) nothingTimer = setTimeout(() => { nothing.value = false }, NOTHING_MS)
 })
 watch(() => props.empty, (e) => { if (!e) nothing.value = false })
+
+// Only once the site answers: a page that's open is worth more than one that can't be. (The browser asks
+// first about work that isn't saved, and the safety copy brings it back: item 84)
+async function reload() {
+    const there = await fetch('index.html', { cache: 'no-store' }).then((r) => r.ok, () => false)
+    if (there) location.reload()
+    else tell('There’s still no connection. What’s open goes on working: press Reload again later.', true)
+}
 </script>
 
 <style scoped>

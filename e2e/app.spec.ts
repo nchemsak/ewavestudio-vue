@@ -17978,19 +17978,28 @@ test('item 86: where the browser keeps nothing, the app opens and plays, says th
 	expect(JSON.parse(readFileSync((await file.path())!, 'utf8')).data.instruments[0].steps[1]).toBe(true);
 });
 
-test('item 86: a part of the app that can\'t be fetched: the page says so, and the next press gets it', async ({ page }) => {
+test('item 86: a part of the app that can\'t be fetched: the page says so, and Reload brings it, with the song as it was', async ({ page }) => {
+	answerDialogs(page); // (the browser asks before leaving work that isn't saved)
+	await turnOnPads(page, [0, 4]);
 	let gone = true;
-	const RECIPES_FILE = /\/recipes-[^/]*\.js$/;
-	await page.route(RECIPES_FILE, (r) => (gone ? r.abort() : r.continue()));
+	const RECIPES_FILE = /\/recipes-[^/]*\.js$/, PAGE_FILE = /\/index\.html$/;
+	for (const file of [RECIPES_FILE, PAGE_FILE]) await page.route(file, (r) => (gone ? r.abort() : r.continue()));
 	await page.getByRole('button', { name: /^Style: / }).click();
 	await page.getByRole('listbox', { name: 'Style' }).getByRole('option', { name: 'Club', exact: true }).click();
-	const notice = page.getByRole('region', { name: 'Notice' });
+	const notice = page.getByRole('region', { name: 'Notice' }), reload = notice.getByRole('button', { name: 'Reload' });
 	await expect(notice).toContainText('couldn’t be fetched');
+	// Still no connection: the page stays
+	await reload.click();
+	await expect(notice).toContainText('still no connection');
+	expect(await onPads(page)).toEqual([0, 4]);
 	gone = false;
+	await Promise.all([page.waitForEvent('load'), reload.click()]);
+	await expect(leftOpen(page)).toBeVisible();
+	expect(await onPads(page)).toEqual([0, 4]);
 	await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
 	await expect(spoken(page)).toHaveText(/^Song: /);
-	expect(await onPads(page)).not.toEqual([]);
 	meantToFail(RECIPES_FILE);
+	meantToFail(PAGE_FILE);
 });
 
 test('item 86: an app that can\'t start says so after a while; its page hands over the songs, which open in another browser', async ({ page, browser }) => {

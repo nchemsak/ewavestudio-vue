@@ -149,10 +149,18 @@ Item 86: until then an app that couldn't start left an empty page, and the songs
   `draft.ts`, `namespace.ts`): a version that changes them changes it too. Its browser test ("item 86: an
   app that can't start says so…") opens its .zip in another browser.
 - **A part that can't be fetched** (a style's recipes, the drums, Export: chunks fetched when first
-  used; docs/checks.md): the page says "A part of the app couldn’t be fetched. Check your connection and
-  try again. If it goes on, save your song and open the app again." (`vite:preloadError` in `main.ts`,
-  `tell()`), and the next press asks for it again (`loadRecipes()`, `loadDrumKit()`); until item 86 the
-  press did nothing, then and every time after.
+  used; docs/checks.md): the page says "A part of the app couldn’t be fetched. Check your connection, then
+  press Reload: your song comes back as you left it." (`vite:preloadError` in `main.ts`, `tell()`); until
+  item 86 the press did nothing, then and every time after. **Reload** (`ShareNotice.vue`) goes only
+  once the site answers, and otherwise says that there's still no connection: a page that's open is worth
+  more than one that can't be. The browser's own question comes first where work isn't saved, and the
+  safety copy brings that back.
+  - Why not "press again": Safari (WebKitGTK 2.52 here), and Chrome until lately (153, the Checks'
+    browser; not 158), remember that a file couldn't be fetched, and don't ask for it again while the page
+    is open. Where a browser does, the next press gets the recipes and the drums (`loadRecipes()`,
+    `loadDrumKit()`).
+  - Browser test: "item 86: a part of the app that can't be fetched: the page says so, and Reload brings
+    it, with the song as it was".
 
 ## Testing a PR
 Pushing a branch or opening a PR changes nothing on the website. GitHub runs the Checks on
