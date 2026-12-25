@@ -807,8 +807,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     the Bass from another's, the Synth from a third's, Drift from a fourth's, never two of one style nor
     Experimental's. The drums' set the tempo, swing, Feel, Chop, intro and how long a chord lasts; the
     Synth's the scale, form and pedals; Drift's the ambient sounds. Its caption names what it's made of
-    ("Mash-up: Trap, Deep sea, Float, Outrun"). It's mixed anew each time, so a die in it rolls in whatever
-    comes.
+    ("Mash-up: Trap, Deep sea, Float, Outrun", on two lines beside the pattern keys). It's mixed anew each
+    time, so a die in it rolls in whatever comes.
   - **What a recipe can say since item 87** (`roll.ts`): a grid's `u`, `e`, `n`, `o`, `!` and `?` (a hit on
     every second bar, the 4th of 4, the other three, odd bars, three times in four, half the time), `4` (four
     quick hits), `~` (a Bass note held and sliding into the next: an 808's), `climb` (quick hits running up
@@ -924,10 +924,10 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   in the recipe, set first (the tune level with the loudest, or a few dB under a bass that leads), then the
   trim (`LEVEL_DB`) and Drift's Level (`DRIFT_LEVEL`: 3 dB under the loudest; level with it in Soundtrack,
   whose strings lead, and in Gaze, whose wall is half Drift). Rolled and measured again with all of it in:
-  @@LEVELS@@. **An overdrive lifts a quiet note by up to 20 dB**: with Gaze's and Sigil's Drive a third
-  of the way up, their pads had to be so soft (velocity 0.1 to 0.2) that they were all but dark on the
-  screen. At 10 to 15 % the same songs come out as loud, from pads twice as bright: turn a loud kind's Drive down
-  before giving it a deep trim.
+  about −19 to −24 dB, and Mash-up −22 to −26, as it's whatever comes. **An overdrive lifts a quiet note
+  by up to 20 dB**: with Gaze's and Sigil's Drive a third of the way up, their pads had to be so soft
+  (velocity 0.1 to 0.2) that they were all but dark on the screen. At 10 to 15 % the same songs come out as
+  loud, from pads twice as bright: turn a loud kind's Drive down before giving it a deep trim.
 - **A song as loud as its pattern** (item 87): a trim is in A's velocities, so what a song's other parts
   write anew is **as loud as A's loudest step** (`loudness()` and `asLoud()` in `parts.ts`): a new bass
   line, a held note, a build's and a drop's steps, an answer, a layer, Evolve's hits. Until then they

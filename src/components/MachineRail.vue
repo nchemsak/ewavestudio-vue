@@ -891,10 +891,14 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     outline-offset: 1px;
 }
 
-/* What the Song dice made, in the caption's place */
+/* What the Song dice made, in the caption's place. A Mash-up names four kinds (item 87): on two
+   lines, no taller than the keys beside it */
 .mr-cap.is-song {
     opacity: 1;
     color: var(--hw-led, #7dffb0);
+    white-space: normal;
+    line-height: 11px;
+    max-height: 22px;
 }
 
 /* Where the caption has no room (six keys since item 70: below 420 px; the rail beside the
@@ -905,10 +909,13 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
         left: 50%;
         bottom: calc(100% + 4px);
         transform: translateX(-50%);
+        width: max-content;
         max-width: 100%;
+        max-height: none;
         padding: 3px 8px;
         border-radius: 4px;
         background: rgba(0, 0, 0, 0.85);
+        text-align: center;
         z-index: 5;
         pointer-events: none;
     }

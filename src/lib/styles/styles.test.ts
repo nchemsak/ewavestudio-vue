@@ -235,7 +235,7 @@ describe('Styles for Roll a song (item 64)', () => {
 				expect(styleDriftProgression(rc.drift, () => ({ length: 2, bars: [[0, 1, 2], [2, 3, 4]] }), r, true).bars.flat().length, f.id).toBeGreaterThan(0);
 			}
 		}
-	});
+	}, 20_000); // (about 2 s here, over 2,000 rolls: a busy computer went past the usual 5)
 
 	it('trims the loud flavours: the Synth\'s and Bass\'s velocities and the Drums\' levels, not Drift', () => {
 		for (const [id, db] of Object.entries(LEVEL_DB)) {
