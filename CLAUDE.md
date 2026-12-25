@@ -14,10 +14,11 @@ What it has, in short (in full: docs/architecture.md, "What the app is"):
   **Bass**: one note at a time, per step Accent, Slide and Tie. **Drums**: four slots × 16
   steps of recorded hits, each step with repeats, chance, every and ghost. **Drift**: held
   chords, from six plates spelling the key's chord, a chord a bar.
-- **Shared by all four**: tempo and swing, the key and scale (the Melody Maker), six patterns
-  A–F with a chain (16 cells, each ×1–×8: a song) and the Song dice, a mixer in the rail (Level, Pedals, FX, Solo), the
-  pedals (delay, overdrive, reverb, lo-fi) and Chop (a fifth, in the rail: the mix cut in
-  time), ambient sounds (rain, waves…, on or off in each pattern), and a limiter on the output.
+- **Shared by all four**: tempo, swing and Feel (Tight to Loose), the key and scale (the Melody
+  Maker), six patterns A–F with a chain (16 cells, each ×1–×8: a song) and the Song dice, a mixer in
+  the rail (Level, Pedals, FX, Solo), the pedals (delay, overdrive, reverb, lo-fi) and Chop (a fifth,
+  in the rail: the mix cut in time), ambient sounds (rain, waves…, on or off in each pattern), and a
+  limiter on the output.
 - Each machine has six sound presets and six pattern presets, with a dice for a random one.
   Projects are kept in IndexedDB, in three albums, with a safety copy of what isn't saved, JSON
   files, backups, share links, and undo/redo.
@@ -59,7 +60,7 @@ They moved there word for word in PR 164; nothing was dropped.
 | docs/checks.md | Commands; Cross-browser checklist | tests, the Checks, the build, dependencies, a browser |
 | docs/accessibility.md | Every kind of press; Where the keyboard is; What happened, in words; Zoom and high contrast | a new key, sheet, list or message; how a press, the keyboard or a screen reader works |
 | docs/deploy.md | Deploy (automatic, to /studio2/); Install as an app (PWA); When the app can't start; Testing a PR | the workflows, the service worker, the manifest, `rescue.html` |
-| docs/engine.md | Audio engine (live), in `src/audio/liveEngine.ts`; The master switch; Smooth playback | `src/audio/`, a note, the LFO, the limiter, the export engine, what the sound costs |
+| docs/engine.md | Audio engine (live), in `src/audio/liveEngine.ts`; Feel; The master switch; Smooth playback | `src/audio/`, a note, the LFO, the limiter, the export engine, what the sound costs |
 | docs/synth.md | The shape cards; The pads (PR 127, the plan's item 9); The Synth's rows (Accent, Slide, Noise); Pad settings (the ⋮ popover); The Noise card's pad buttons; Sample a sound; LFO visualizer; Pad and spectrogram colours | the Synth's cards, pads and rows |
 | docs/effects.md | Effect switches; The tape pedal (named lo-fi since PR 99); Delay time; Chop; Ambient sounds; A pattern's own pedals and mix | a pedal, Chop, the ambient sounds, a pattern's own pedals and mix |
 | docs/rail.md | The views (the big screen, spread around); The machine rail; The rail's mixer; Play and REC, Record a take | the rail, its views, the mixer, Play, REC |
@@ -236,8 +237,8 @@ src/components/
   PerfReadout.vue        The hidden ?perf readout, with src/lib/perf.ts (docs/checks.md)
   PhoneLayout.vue        Phone mode (docs/phone.md), and with `play` the Play view
                          (docs/play-view.md); MachinePicture.vue, its machines' pictures;
-                         TempoDial.vue, the tempo's dial; LfoMoves.vue, what the LFO moves;
-                         Stairs.vue, its levels
+                         TempoDial.vue, the tempo's dial; SwingFeel.vue, Swing and Feel;
+                         LfoMoves.vue, what the LFO moves; Stairs.vue, its levels
 src/audio/               The sound, for both engines (docs/engine.md unless named)
   liveEngine.ts          The live engine (`useLiveEngine`)
   export/                scheduleStepSequencer.ts (the export engine), exportFiles.ts (the
@@ -249,6 +250,7 @@ src/audio/               The sound, for both engines (docs/engine.md unless name
   idlePath.ts            A pedal joins the graph only while used (docs/engine.md, "Smooth
                          playback"); a new effect needs one too
   accent.ts              The Synth's Accent and Slide (docs/synth.md, "The Synth's rows")
+  feel.ts                Feel, Tight to Loose, the same each time (docs/engine.md, "Feel")
   sample.ts              The recorded sound (docs/synth.md, "Sample a sound")
   crusher.ts, pingPong.ts, tape.ts, reverb/  The pedals' parts (docs/effects.md)
   chop.ts                Chop: the chopper and a bar's plan (docs/effects.md, "Chop")
@@ -273,7 +275,8 @@ src/lib/                 Pure logic, unit-tested
                          display's clock), move.ts, velocityShapes.ts
   melody/                theory.ts, roll.ts, arp.ts (docs/melody-maker.md)
   styles/                Roll a song's styles: styles.ts (names, loadRecipes), recipes.ts (a
-                         chunk of its own), roll.ts (docs/patterns.md, "Styles")
+                         chunk of its own), roll.ts, openings.ts, the first visit's beats
+                         (docs/patterns.md, "Styles")
   export/                audio.ts, midi.ts, zip.ts, unzip.ts, names.ts (docs/export.md)
   storage/               IndexedDB (idb), JSON files, namespace.ts (storage names), share.ts
                          (a chunk of its own, with shareDiff.ts and shareBaseD.json, the frozen
@@ -462,7 +465,7 @@ AI and the big picture: "to reach a stopping point for this version of the app";
 "Ephemeral Wave: your notes after PR 206", private to the maintainer, 24 December 2026; the
 maintainer: "Yes, start item 84", to that plan in that order: docs/plan.md, "Decided in the review
 after PR 206", which also has **what "done" means for v2**: until it's met only faults get in, and new
-ideas go to v3). If time runs short, 87 is the one that can wait. Item 84 was PR 207 (songs you can't
+ideas go to v3). Item 84 was PR 207 (songs you can't
 lose: a first Save asks for a name, with one filled in, and the songs it hid are back in the lists; a
 safety copy of work that isn't saved, opened again by the next start; three albums over the Open lists;
 Clear all saves only in the Full view, after a backup; a dot on the ☰; plain words when a save fails, and
@@ -473,20 +476,12 @@ each thing). Item 86 was PR 209 (works for everyone: the pads and rows answer ev
 keyboard goes into what opens and comes back, what happened is spoken; zooming in keeps the Simple view;
 the app opens and says so whatever the browser or a file gives it; a song's export eight times faster,
 counting its bars, with a Cancel; a MIDI track for each instrument: docs/accessibility.md, docs/export.md).
+Item 87 was PR 210 (Roll a song's last round, by ear: sixteen new kinds in the eleven styles; Feel, a knob
+beside Swing; a first visit opens on a beat with all four instruments; Note ▾ and ▴, two scales, an LFO as slow
+as 16 bars: docs/patterns.md, "Styles", docs/engine.md, "Feel").
 
 Next, in this order:
 
-87. **Roll a song, last round** (note 4's new kinds, note 6; an audition page first, the ten the
-    musician is surest of in front, so the maintainer can stop there; the one that can wait):
-    - kinds to hear: Soundtrack and Dungeon (Nightmare), Dream pop and Gaze (Daydream), Noir (Lofi), Drag,
-      Drill and Sigil (Trap & witch house), Halftime and Minimal (Drum and bass), Jersey (Club), Arp storm,
-      Mash-up and Deconstructed (Experimental), Garden (Ambient); and Beach's Dub once more, as a Lofi;
-    - **Feel**, a knob beside Swing, Tight to Loose: Tight is today's sound, where older songs stay; both
-      engines alike, so an export is what was heard; Roll a song sets it for each style;
-    - three opening beats with all four instruments (the first visit; the tour needs it); slow songs
-      change chord sooner (two bars, not four, under 90 BPM, but Ambient); Note ▾ and ▴ in Pattern
-      Tools, an instrument one step along the scale; Drift softer in a new project; harmonic minor and
-      Phrygian; the LFO at 8 and 16 bars; Humanize renamed Loudness; the crickets and thunder evened.
 57. **The tour** (after the others, as it points at what they change): press Play; tap a pad; try the
     drums; roll a song; keep it (Save, share and export). It lights one control at a time, moves on
     when it's done, Skip or Escape ends it for good, "Show me" in the help brings it back; it never plays

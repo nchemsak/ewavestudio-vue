@@ -110,7 +110,7 @@ export function randomPreset(rng: Rng = Math.random): SynthPreset {
 		};
 	}
 
-	// Velocity shapes the cutoff (most audible with Humanize's shapes), by the amount the Filter
+	// Velocity shapes the cutoff (most audible with Loudness's shapes), by the amount the Filter
 	// card's VEL switch sets, so the switch shows it and turns it off and on again. Only the
 	// cutoff has a switch since PR 67; the dice still draws two destinations as it did before,
 	// so the rest of every seeded roll stays the same, and uses the cutoff when either is it.

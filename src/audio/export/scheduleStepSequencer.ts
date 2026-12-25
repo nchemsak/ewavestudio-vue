@@ -20,12 +20,14 @@ import { generateReverbIR } from "../reverb/generateIr";
 import { DEFAULT_SWELL, isSwell, nextHitGaps, pedalHitSteps, revIrSeconds, revKey, reverseIrChannels, stepTime, swellSeconds } from "../reverb/reverse";
 import { ratchetHits, ratchetPitches, stepSpan } from "../ratchet";
 import { slideFromHz } from "../accent";
+import { LFO_SLOWEST_HZ } from "../synthHelpers";
 import { createCrusher } from "../crusher";
 import { createPingPong } from "../pingPong";
 import { createTape, tapeSettings, type Tape, type TapeMode } from "../tape";
 import { sampleBuffer, type SampleData } from "../sample";
 import { bassNotesForBar, playBassNote, type BassPattern, type BassSounding, type BassVoice } from "../bass";
 import { CRASH_LEVEL, DRUM_SLOTS, drumHitsForBar, everyPlays, everyUsed, playDrumHit, type DrumRow, type DrumSounding } from "../drums";
+import { feltBass, feltDrums, feltSynth, kickPlays, type FeelKind } from "../feel";
 import { soundBuffer } from "../drumKit";
 import { barChordKey, createDriftFilter, createParticleGate, driftNoteRuns, GRAIN_RATE, playDriftNote, type DriftVoice } from "../drift";
 import { spinBarEnvelopes, spinRun, spinStarts } from "../driftSpin";
@@ -33,7 +35,7 @@ import { motionAt, motionOn, motionParams, MOTION_POINTS_PER_STEP, padX, rampTo,
 import { applyPulse, duckHits, pulseOn, pulseStepEvents, releasePulse, type PulseMode } from "../driftPulse";
 import { seededRandom } from "../../lib/random";
 import { AMBIENCE_FADE_S, ambienceGain, ambientSpans, startAmbient, stopAmbient } from "../ambience";
-import type { AmbientSound } from "../../lib/machines/ambience";
+import { ambientGain, type AmbientSound } from "../../lib/machines/ambience";
 import { chopBarPlan, createChopper, layChopPlan, restingHeads, setChopperDepth, wakeChopper } from "../chop";
 import { chopMoves, type ChopCut, type ChopEvery, type ChopFill, type ChopSongBar } from "../../lib/machines/chop";
 import type { MachineId } from "../../lib/machines/mix";
@@ -63,6 +65,7 @@ export type StepSequencerState = {
 	bpm: number;
 	stepsCount: 16 | 32;
 	swing: number;                // 0..0.5
+	feel?: number;                // 0 (Tight) to 1 (Loose): feel.ts, item 87 (missing: Tight)
 	masterVolume: number;         // 0..1
 	channelVolume: number;        // 0..1
 
@@ -90,8 +93,8 @@ export type StepSequencerState = {
 	// barPatterns). Not in a one-shot.
 	drums?: {
 		// `note`: its sound's General MIDI note, for the MIDI file (drumNote()); `snap`: its Snap
-		// (drums.ts, the plan's item 68; missing: off)
-		slots: { data: SampleData | null; tune: number; decay: number; level: number; muted: boolean; note?: number; snap?: boolean }[];
+		// (drums.ts, the plan's item 68; missing: off); `feel`: what its sound is to Feel (feelKind())
+		slots: { data: SampleData | null; tune: number; decay: number; level: number; muted: boolean; note?: number; snap?: boolean; feel?: FeelKind }[];
 		level: number; pedals?: number; rows: DrumRow[]; barRows?: DrumRow[][];
 		// The song's crash (item 79, drums.ts's CRASH_SOUND): its sound and each bar's mark (bar b:
 		// bars[b % length]), on the bar's first step at CRASH_LEVEL (missing: none)
@@ -122,7 +125,7 @@ export type StepSequencerState = {
 	// or each bar's with the chain (bar b: bars[b % length]), and their loops, made by exportFiles.ts
 	// before it renders. Not in a one-shot, nor in a machine's stem: a part of the mix of their own
 	// (missing: none)
-	ambience?: { level: number; sounds: AmbientSound[]; bars?: AmbientSound[][]; loops?: Map<AmbientSound, AudioBuffer> };
+	ambience?: { level: number; even: boolean; sounds: AmbientSound[]; bars?: AmbientSound[][]; loops?: Map<AmbientSound, AudioBuffer> };
 	// Each bar's pedals and mix (the plan's item 73, ownSound.ts): with the chain, each cell's
 	// pattern's own or the song's; bar b plays barSounds[b % length], its tails ringing on in its
 	// own pedals (missing: the song's, `fx` and the machines' levels, Pedals and FX, every bar)
@@ -381,7 +384,7 @@ export function scheduleStepSequencer(
 		const heard = Array.from({ length: bars }, (_, b) => (amb.bars?.length ? amb.bars[b % amb.bars.length] : amb.sounds));
 		for (const { sound, from, to } of ambientSpans(heard)) {
 			const loop = amb.loops?.get(sound);
-			if (loop) stopAmbient(startAmbient(ctx, loop, out, barAt(from)), barAt(to), to === bars && !state.loop ? AMBIENCE_TAIL_S : AMBIENCE_FADE_S);
+			if (loop) stopAmbient(startAmbient(ctx, loop, out, barAt(from), ambientGain(sound, amb.even)), barAt(to), to === bars && !state.loop ? AMBIENCE_TAIL_S : AMBIENCE_FADE_S);
 		}
 	}
 	if (part === 'ambience') return playback;
@@ -693,7 +696,7 @@ export function scheduleStepSequencer(
 		const lfoOsc = ctx.createOscillator();
 		const lfoGain = ctx.createGain();
 		lfoOsc.type = lfoState.waveform;
-		lfoOsc.frequency.value = Math.max(0.01, lfoState.rateHz);
+		lfoOsc.frequency.value = Math.max(LFO_SLOWEST_HZ, lfoState.rateHz);
 		lfoGain.gain.value = lfoState.depth;
 
 		lfoOsc.connect(lfoGain);
@@ -803,7 +806,9 @@ export function scheduleStepSequencer(
 		players.push((bar) => {
 			const pat = b.barPatterns?.length ? b.barPatterns[bar % b.barPatterns.length] : b.pattern;
 			const barStart = t0 + bar * state.stepsCount * stepDuration;
-			for (const note of bassNotesForBar(pat, state.stepsCount, barStart, stepDuration, clamp01(state.swing), barMix(bar).bass.level, bar)) {
+			const d = state.drums, kickRow = d && !d.slots[0]?.muted ? (d.barRows?.length ? d.barRows[bar % d.barRows.length] : d.rows)[0] : undefined;
+			for (const note of bassNotesForBar(pat, state.stepsCount, barStart, stepDuration, clamp01(state.swing), barMix(bar).bass.level, bar,
+				(step) => feltBass(state.feel ?? 0, bar, step, stepDuration, kickPlays(kickRow, step, bar)))) {
 				sounding?.cut(note.time);
 				sounding = playBassNote(b.voice, note, { ctx, out: [bassBus] });
 			}
@@ -819,12 +824,14 @@ export function scheduleStepSequencer(
 		players.push((bar) => {
 			const rows = d.barRows?.length ? d.barRows[bar % d.barRows.length] : d.rows;
 			const barStart = t0 + bar * state.stepsCount * stepDuration;
-			for (const hit of drumHitsForBar(rows, muted, state.stepsCount, barStart, stepDuration, clamp01(state.swing), bar)) {
+			for (const hit of feltDrums(drumHitsForBar(rows, muted, state.stepsCount, barStart, stepDuration, clamp01(state.swing), bar), rows,
+				{ amount: state.feel ?? 0, kinds: d.slots.map((x) => x.feel ?? 'hat') }, { bar, n: state.stepsCount, stepS: stepDuration })) {
 				const sl = d.slots[hit.slot], buffer = buffers[hit.slot];
 				if (!sl || !buffer) continue;
 				sounding[hit.slot]?.cut(hit.time);
 				sounding[hit.slot] = playDrumHit(ctx, buffer, {
 					time: hit.time, amp: hit.vel * clamp01(sl.level) * barMix(bar).drums.level, tune: sl.tune, decay: sl.decay, snap: sl.snap === true,
+					cents: hit.cents, length: hit.length, tone: hit.tone,
 				}, [drumsBus]);
 			}
 		});
@@ -1019,9 +1026,10 @@ export function scheduleStepSequencer(
 			// Slide: the first hit glides from the step before's last, as live (the bar before's, round
 			// the chain; bar 0's first from the last bar's in a loop)
 			const slideFrom = slideFromHz(heardPattern, bar, stepIndex, state.stepsCount, bars, !!state.loop);
-			ratchetHits(t, span, pat.ratchets?.[stepIndex]).forEach((hit, k) => playNote(state.synth, {
+			const felt = feltSynth(state.feel ?? 0, bar, stepIndex, stepDuration); // Feel (item 87), as live
+			ratchetHits(t + felt.late, span, pat.ratchets?.[stepIndex]).forEach((hit, k) => playNote(state.synth, {
 				freq: hitHz[k] ?? freq,
-				amp: baseVel * barMix(bar).rhythm.level,
+				amp: baseVel * barMix(bar).rhythm.level * felt.gain,
 				vel: baseVel,
 				time: hit.time,
 				wave,
@@ -1029,6 +1037,7 @@ export function scheduleStepSequencer(
 				maxDuration: hit.maxDuration,
 				accent: !!pat.accents?.[stepIndex], // every hit of the step
 				slideFromHz: k === 0 ? slideFrom : null,
+				tone: felt.tone,
 			}, noteWiring));
 		}
 	});

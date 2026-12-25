@@ -450,7 +450,8 @@ docs/") lists the other files.
   bottom, in their notes' colours as Drift's own bars draw them, the name on hover; `railNamesFit()` and `railBarDots()` in `src/lib/driftView.ts`, unit-tested: the row's
   width is watched and each name measured in the cells' own font, the app's since item 85, and again
   once it has loaded: until then the browser measures another's); its
-  Level and Pedals (the reverb send) and meter. MIDI learn: `drift.level`, `drift.pedals`,
+  Level (38 % in a new project since item 87, 60 until then: about 4 dB softer, as it sat over everything
+  else; the maintainer, by ear: "Softer"; a saved project has its own written down) and Pedals (the reverb send) and meter. MIDI learn: `drift.level`, `drift.pedals`,
   `drift.cutoff`, `drift.spread`, `drift.voices`, `drift.drift`, `drift.wave`, `drift.attack`,
   `drift.release` (68 knobs; 67 since PR 126 took PRE off the reverb; 68 again with Motion's
   `drift.motionDepth`, PR 137; 69 with Pulse's `drift.pulseDepth`, PR 138; 70 with Particle's `drift.particle`, PR 154).
@@ -467,7 +468,7 @@ docs/") lists the other files.
   item 38) and the progressions, **Pattern presets · Drift** (Hold, Rise, Fall, Sway, Wander,
   Circle, and "Random Drift pattern"; "Progressions" and "Random progression" until item 38: a
   progression is Drift's pattern, as the other machines' patterns are theirs). A sound sets Drift's sound only (Voices,
-  Drift, Wave, Spread, Filter, Attack, Release, and Motion since PR 137, Pulse since PR 138, Octave and Voicing since PR 139, Wave ↔ particle since PR 154; never its level, Pedals, mute or bars; its Pulse goes to every pattern, item 40); a
+  Drift, Wave, Spread, Filter, Attack, Release, and Motion since PR 137, Pulse since PR 138, Octave and Voicing since PR 139, Wave ↔ particle since PR 154; never its level, Pedals, mute or bars; its Pulse goes to every pattern, item 40, and a song then gives some patterns their own, the sound's name holding on each: `driftSoundKeys()`); a
   progression its bars only (Wander and Circle are 8 bars, the rest 4; the bars after its length
   emptied; Strike and Lift cleared, item 43) and picks bar 1. Progressions are written as plates (`progressionChords()`), so they
   play in any key and scale: three plates in a row are a triad, `[0,1,2]` the key's own chord,

@@ -436,7 +436,11 @@ until then, as in most of these notes.
   **Level is 30 % to begin with** (item 85; 50 % until then: the maintainer's note 2 after PR 206, "At
   50% most of them are too loud"), **about 25 dB under a song**; at 50 % about 16 (10 in item 82's
   audition, "too loud"), at the top 4 or 5. Measured note by note, at 50 % the crickets and the waves
-  were louder than the music round their own pitch. A quarter, a third: the maintainer's own numbers;
+  were louder than the music round their own pitch. **Evened** (item 87; the maintainer, by ear:
+  "Crickets and thunder: Even them out"): the crickets stuck out and the thunder was lost, though all five
+  measured alike, as an ear hears a cricket's pitch best and a rumble's least; so the crickets are
+  4 dB softer and the thunder 4 dB louder (their `gain` in `ambienceSounds.ts`). Saved as
+  `ambience.even`: a song saved with a sound on before item 87 hasn't it, and keeps the levels it had. A quarter, a third: the maintainer's own numbers;
   30 % is three of the Simple view's ten bars. A song saved with a sound on has its Level written
   down, so it keeps the one it had; one with none on takes 30 % the day it gets one.
 - **Both engines** play them with `startAmbient()` and `stopAmbient()`: a voice has a gain that
@@ -485,7 +489,8 @@ until then, as in most of these notes.
   them, else the song's (`showingPedals()`). Roll a song first gives every pattern the song's
   again, so its dice set the song's (docs/patterns.md, "Roll a song's own pedals"). **The
   Synth's stepper names the sound** (a preset, or "Rolled") when it matches with the pedals of
-  the pattern showing **or the song's** (`songSoundKey()`): a sound picked or rolled for the
+  the pattern showing **or the song's** (`soundKeys()`, which since item 87 lets off a pattern's
+  own waves too: docs/patterns.md, "Sounds and Patterns"): a sound picked or rolled for the
   song stays named while a pattern with pedals of its own shows. Until the PR's last fix it
   went to "—" whenever a rolled song played its intro (E showing, with its own tape), so the
   name flickered as the song went round (the item 50 test caught it in one roll in three).

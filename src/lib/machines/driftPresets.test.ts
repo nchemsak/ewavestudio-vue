@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRIFT_PROGRESSIONS, DRIFT_SOUNDS, driftProgressionKey, driftSoundKey, progressionChords, randomDriftProgression, randomDriftSound } from './driftPresets';
+import { DRIFT_PROGRESSIONS, DRIFT_SOUNDS, driftProgressionKey, driftSoundKey, driftSoundKeys, progressionChords, randomDriftProgression, randomDriftSound } from './driftPresets';
 import { DRIFT_RANGES, DRIFT_PLATES, type DriftVoice } from '../../audio/drift';
 import { applyDrift, createDrift, driftVoice } from './drift';
 import { seededRandom } from '../random';
@@ -111,6 +111,20 @@ describe('Drift sounds', () => {
 		expect(driftSoundKey(driftVoice(d))).toBe(base);
 		d.pulseMode = 'duck';
 		expect(driftSoundKey(driftVoice(d))).not.toBe(base);
+	});
+
+	it('go by the Pulse of any of the song\'s patterns, so a sound stays named on each (driftSoundKeys)', () => {
+		const pump = DRIFT_SOUNDS.find((p) => p.id === 'pump')!.sound, picked = driftSoundKey(pump);
+		const off = { pulseMode: 'off', pulseDepth: 0.75 } as const, build = { pulseMode: '1/16', pulseDepth: 0.75 } as const;
+		// The song's breakdown showing (its Pulse off), then its build; Pump in its other patterns
+		expect(driftSoundKeys({ ...pump, ...off }, [pump, build])).toContain(picked);
+		expect(driftSoundKeys({ ...pump, ...build }, [pump, off])).toContain(picked);
+		expect(driftSoundKeys(pump, [off, build])[0]).toBe(picked);
+		// No other pattern: its Pulse changed, it's another sound; a knob turned likewise, in any song
+		expect(driftSoundKeys({ ...pump, ...off }, [])).not.toContain(picked);
+		expect(driftSoundKeys({ ...pump, cutoff: 900 }, [pump, off])).not.toContain(picked);
+		// Never another preset's name: they differ by more than their Pulse
+		expect(new Set(DRIFT_SOUNDS.map((p) => driftSoundKey({ ...p.sound, ...off }))).size).toBe(DRIFT_SOUNDS.length);
 	});
 
 	it('the dice draws Wave ↔ particle last: about a fifth of the rolls, Fine and Drops among them', () => {

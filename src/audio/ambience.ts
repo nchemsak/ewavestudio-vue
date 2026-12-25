@@ -68,14 +68,14 @@ const FALL = RISE.slice().reverse();
 
 export type AmbientVoice = { src: AudioBufferSourceNode; fall: GainNode };
 
-/** A sound coming in at `t`, over `fade` seconds */
-export function startAmbient(ctx: BaseAudioContext, buffer: AudioBuffer, to: AudioNode, t: number, fade = AMBIENCE_FADE_S): AmbientVoice {
+/** A sound coming in at `t`, over `fade` seconds, at its own `gain` (ambientGain(): an older song's) */
+export function startAmbient(ctx: BaseAudioContext, buffer: AudioBuffer, to: AudioNode, t: number, gain = 1, fade = AMBIENCE_FADE_S): AmbientVoice {
 	const src = ctx.createBufferSource();
 	src.buffer = buffer;
 	src.loop = true;
 	const rise = ctx.createGain(), fall = ctx.createGain();
 	rise.gain.value = 0;
-	rise.gain.setValueCurveAtTime(RISE, t, fade);
+	rise.gain.setValueCurveAtTime(gain === 1 ? RISE : RISE.map((v) => v * gain), t, fade);
 	src.connect(rise).connect(fall).connect(to);
 	src.onended = () => { src.disconnect(); rise.disconnect(); fall.disconnect(); };
 	src.start(t);

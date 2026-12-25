@@ -4,8 +4,8 @@
 // pattern keys, the Simple view's FX page), and one Level for all of them. Made from noise and
 // tones (src/audio/ambienceSounds.ts), played round every pedal (src/audio/ambience.ts).
 // Saved as `patterns.ambience`, a list of sounds a slot (null: none), only once one is on; and the
-// Level as the snapshot's `ambience` group ({ level }), only with a sound on or once it's turned. A
-// project from before has none on (File → New the same). Not part of a sound: presets and the
+// Level as the snapshot's `ambience` group ({ level, even }), only with a sound on or once it's turned.
+// A project from before has none on (File → New the same). Not part of a sound: presets and the
 // machines' dice leave them; Roll a song puts them in some songs (src/lib/patterns/songAmbience.ts).
 
 /** (saved: never rename one) */
@@ -20,6 +20,17 @@ export const AMBIENT_NAMES: Record<AmbientSound, string> = { rain: 'Rain', waves
  * Simple view's ten bars. Half until item 85 (the maintainer: "At 50% most of them are too loud"); a
  * song saved with a sound on has its Level written down, so it keeps the one it had */
 export const AMBIENCE_LEVEL_DEFAULT = 0.3;
+
+/**
+ * `even` (item 87): the crickets 4 dB softer and the thunder 4 dB louder than they were, so none of the
+ * five stands out. Every new project's; one saved with a sound on before item 87 says nothing of it,
+ * and plays them as it always did.
+ */
+const BEFORE_EVEN: Partial<Record<AmbientSound, number>> = { crickets: 0.263 / 0.166, thunder: 0.478 / 0.758 };
+export const ambientGain = (sound: AmbientSound, even: boolean): number => (even ? 1 : BEFORE_EVEN[sound] ?? 1);
+/** A saved project's: evened, unless it has a sound on and doesn't say so */
+export const evenFrom = (group: any, sounds: unknown): boolean =>
+	group?.even === true || !(Array.isArray(sounds) && sounds.some((l) => ambientList(l).length > 0));
 
 /** A list's sounds, known ones, each once, in AMBIENT_SOUNDS' order */
 export const ambientList = (list: unknown): AmbientSound[] => (Array.isArray(list) ? AMBIENT_SOUNDS.filter((s) => list.includes(s)) : []);

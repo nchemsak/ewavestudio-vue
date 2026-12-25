@@ -49,7 +49,7 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 			collapsibleState: reactive<Record<string, boolean | undefined>>({ melody: true, fx: false }),
 			seqOpen: ref(true),
 		},
-		transport: { volume: ref(0.1), tempo: ref(140), swing: ref(0.5) },
+		transport: { volume: ref(0.1), tempo: ref(140), swing: ref(0.5), feel: ref(0.9) },
 		synth: {
 			envelope: { enabled: ref(false), attackMs: ref(1), decayMs: ref(2) },
 			filter: { enabled: ref(false), cutoff: ref(1), resonance: ref(2), envAmount: ref(3), envDecayMs: ref(9) },
@@ -108,7 +108,7 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 			style: ref('any'), styleFlavor: ref(''), songParts: ref<(SlotPart | null)[]>(Array(SLOT_COUNT).fill(null)),
 			chainChop: ref<boolean[]>(emptyChainChop().map((_, i) => i === 0)), chainCrash: ref<boolean[]>(emptyChainChop()), own: ref<OwnSounds>(noOwnSounds()), songSound: {},
 			ambience: ref<SlotAmbience>(noAmbience(SLOT_COUNT).map((l, i) => (i === 1 ? ['wind'] : l))) },
-		ambience: { level: 0.9 },
+		ambience: { level: 0.9, even: true },
 		melody: reactive({
 			keyRoot: 'C', keyScale: 'major', rangePreset: 'wide', arpPattern: 'down', arpRate: '1/16',
 			arpOctaves: 3, arpTones: 'scale', arpSkip: false, mode: 'random',
@@ -137,7 +137,7 @@ export const asSaved = (st: ProjectState) => JSON.parse(JSON.stringify(buildSnap
 // Every saved setting, changed away from its default
 export function changeEverything(st: ProjectState) {
 	const { transport: t, synth: s, fx } = st;
-	t.volume.value = 0.5; t.tempo.value = 123; t.swing.value = 0.25;
+	t.volume.value = 0.5; t.tempo.value = 123; t.swing.value = 0.25; t.feel.value = 0.4;
 	s.envelope.enabled.value = false; s.envelope.attackMs.value = 7; s.envelope.decayMs.value = 900;
 	s.filter.enabled.value = false; s.filter.cutoff.value = 1200; s.filter.resonance.value = 3;
 	s.filter.envAmount.value = -2.5; s.filter.envDecayMs.value = 80;
@@ -195,6 +195,7 @@ export function changeEverything(st: ProjectState) {
 	// The ambient sounds (item 82)
 	st.patterns.ambience.value = [['rain', 'thunder'], [], ['waves'], [], ['crickets', 'wind'], []];
 	st.ambience.level = 0.25;
+	st.ambience.even = false;
 	// The master switch (item 68)
 	st.master.enabled.value = true;
 	bl.steps = bl.steps.map((_, i) => i % 3 === 0);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyPreset, songSoundKey, soundKey } from './presets';
+import { applyPreset, soundKey, soundKeys } from './presets';
 import { PRESETS } from './library';
 import { randomPreset, OPEN_FROM_HZ, SWEEP_REF_HZ, SWEEP_SHARE } from './random';
 import { buildSnapshot, resetSoundToFactoryDefaults } from '../project/snapshot';
@@ -8,6 +8,11 @@ import { WAVE_IDS } from '../../audio/waves';
 import { isDelayDivision } from '../delaySync';
 import { isSwell } from '../../audio/reverb/reverse';
 import { showingPedals } from '../machines/ownSound';
+import { driftPulseOf, emptyRhythm, loadIntoLane, slotFromLane, slotHasSteps } from '../patterns/slots';
+import { makeSong, rollSong } from '../patterns/song';
+import { DRIFT_SOUNDS, driftSoundKeys } from '../machines/driftPresets';
+import { driftVoice } from '../machines/drift';
+import { seededRandom } from '../random';
 import { VELOCITY_SWITCH_AMOUNT } from '../../audio/velocity';
 import { LFO_DEPTH_MAX } from '../../audio/lfo';
 
@@ -287,23 +292,82 @@ describe('sound keys', () => {
 		expect(soundKey(buildSnapshot(st))).not.toBe(unsynced);
 	});
 
-	it('take the pedals of the pattern showing, and the song\'s with songSoundKey (item 73)', () => {
+	it('take the pedals of the pattern showing, and with soundKeys the song\'s too (item 73)', () => {
 		const st = fresh();
 		applyPreset(st, PRESETS[0]);
 		const song = buildSnapshot(st);
-		expect(songSoundKey(song)).toBe(soundKey(song));
-		// A showing with pedals of its own: soundKey follows them, songSoundKey keeps the song's
+		expect(soundKeys(song)).toEqual([soundKey(song)]);
+		// A showing with pedals of its own: soundKey follows them, soundKeys has the song's too
 		const withOwn = JSON.parse(JSON.stringify(song));
 		withOwn.patterns.own = [{ pedals: { ...song.fx, reverb: { ...song.fx.reverb, enabled: true, mix: 0.5 } } }];
 		expect(soundKey(withOwn)).not.toBe(soundKey(song));
-		expect(songSoundKey(withOwn)).toBe(soundKey(song));
+		expect(soundKeys(withOwn)).toEqual([soundKey(withOwn), soundKey(song)]);
 		// Another pattern showing: both the song's
 		withOwn.patterns.current = 1;
 		expect(soundKey(withOwn)).toBe(soundKey(song));
 	});
 
+	// The fault (item 87): a rolled song's breakdown plays softer waves and has no Pulse, and a mix of
+	// waves moves with its notes, so "Rolled" (or a preset's name) went to "—" as such a pattern showed
+	it('name the Synth\'s and Drift\'s sound on every pattern of any song the dice make (soundKeys, driftSoundKeys)', () => {
+		const r = seededRandom(87);
+		let otherWaves = 0, otherPulse = 0;
+		for (let i = 0; i < 120; i++) {
+			const st = fresh();
+			const lane = st.instruments.value.find((x) => x.name === 'synth-voice')!;
+			// A preset, or as the Synth's die leaves it: a wave to each pad
+			applyPreset(st, PRESETS[i % PRESETS.length]);
+			if (i % 2) lane.waveforms = lane.waveforms!.map(() => WAVE_IDS[Math.floor(r() * WAVE_IDS.length)] as any);
+			lane.steps = lane.steps.map((_, k) => k % 3 === 0);
+			Object.assign(st.drift, DRIFT_SOUNDS[Math.floor(i / 2) % DRIFT_SOUNDS.length].sound);
+			const plan = rollSong('naturalMinor', r, { drifting: true, changing: true });
+			const a = slotFromLane(lane, 440, st.bass.lane, st.drums.rows, null, st.drift);
+			const song = makeSong(a, plan, { root: 'A', scale: 'naturalMinor', n: STEPS, padRange: [27.5, 1760], drumKinds: ['kick', 'snare', 'perc', 'hat'], drifting: true });
+			const show = (s: number) => {
+				st.patterns.slots.value = song;
+				st.patterns.current.value = s;
+				loadIntoLane(lane, song[s], STEPS, 440);
+				Object.assign(st.drift, driftPulseOf(song[s], st.drift.pulseDepth));
+				const others = song.filter((slot, k) => k !== s && slotHasSteps(slot)).map((slot) => driftPulseOf(slot, st.drift.pulseDepth));
+				return { synth: soundKeys(buildSnapshot(st)), drift: driftSoundKeys(driftVoice(st.drift), others) };
+			};
+			// Noted on its main pattern, as Roll a song's are
+			const main = show(0);
+			for (let s = 0; s < song.length; s++) {
+				if (!slotHasSteps(song[s])) continue;
+				const now = show(s);
+				if (now.synth[0] !== main.synth[0]) otherWaves++;
+				if (now.drift[0] !== main.drift[0]) otherPulse++;
+				expect(now.synth, `song ${i}, ${'ABCDEF'[s]}`).toContain(main.synth[0]);
+				expect(now.drift, `song ${i}, ${'ABCDEF'[s]}`).toContain(main.drift[0]);
+			}
+			// A knob turned is another sound, whichever pattern shows
+			st.synth.filter.cutoff.value = 4999;
+			st.drift.cutoff = 4999;
+			const turned = show(0);
+			expect(turned.synth).not.toContain(main.synth[0]);
+			expect(turned.drift).not.toContain(main.drift[0]);
+		}
+		expect(otherWaves).toBeGreaterThan(15); // (where the name used to go)
+		expect(otherPulse).toBeGreaterThan(15);
+	});
+
+	it('differ once no other pattern plays it: one with no steps on doesn\'t count', () => {
+		const st = fresh();
+		applyPreset(st, PRESETS[0]);
+		const lane = st.instruments.value.find((x) => x.name === 'synth-voice')!;
+		lane.steps[0] = true;
+		const noted = soundKey(buildSnapshot(st));
+		// B looked at, and left empty; then a pad's wave changed in A
+		st.patterns.slots.value = st.patterns.slots.value.map((slot, i) => (i === 1 ? { tracks: [emptyRhythm(STEPS, 440, PRESETS[0].wave)] } : slot));
+		expect(soundKeys(buildSnapshot(st))).toContain(noted);
+		lane.waveforms![0] = 'glass';
+		expect(soundKeys(buildSnapshot(st))).not.toContain(noted);
+	});
+
 	it('are empty for an empty project', () => {
-		expect(songSoundKey({})).toBe('');
+		expect(soundKeys({})).toEqual([]);
+		expect(soundKeys(null)).toEqual([]);
 		expect(soundKey({})).toBe('');
 		expect(soundKey(null)).toBe('');
 	});

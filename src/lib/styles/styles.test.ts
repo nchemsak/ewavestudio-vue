@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_STYLES, ANY_STYLE, STYLES, flavorIdFrom, flavorsOf, loadRecipes, loadedRecipes, styleById, styleIdFrom } from './styles';
-import { DRIFT_LEVEL, LEVEL_DB, RECIPES, STYLE_ROWS, flavorById, flavorFor, rollFlavor, trimmedRecipe, withMore, withRows } from './recipes';
+import { DRIFT_LEVEL, LEVEL_DB, MASH_UP, RECIPES, STYLE_ROWS, flavorById, flavorFor, mashUp, rollFlavor, styleFeel, trimmedRecipe, withMore, withRows } from './recipes';
 import { degreeSemis, styleBassPattern, styleBassSound, styleChop, styleChopSong, styleDriftProgression, styleDriftSound, styleDrumKit, styleDrumPattern, styleSynthPattern, styleSynthSound, type ChopRecipe } from './roll';
 import { CHAIN_LENGTH } from '../patterns/slots';
 import { CHOP_CUTS, CHOP_EVERY, CHOP_FILLS } from '../machines/chop';
@@ -26,19 +26,25 @@ function seeded(seed: number) {
 	};
 }
 const within = (v: number, [lo, hi]: readonly [number, number]) => v >= lo - 1e-9 && v <= hi + 1e-9;
+// Item 87's kinds: their rows are in their recipes, not their group's (Dub, Beach's, keeps Beach's)
+const OWN_ROWS = ['ambient-garden', 'club-jersey', 'dnb-halftime', 'dnb-minimal', 'idm-arpstorm', 'idm-mashup', 'idm-deconstructed', 'trap-drag',
+	'trap-drill', 'trap-sigil', 'lofi-noir', 'daydream-pop', 'daydream-gaze', 'horror-soundtrack', 'horror-dungeon'];
 // Every flavour a song can be saved in: the list's, and those that left it (item 85), which still roll
-const FLAVORS = ALL_STYLES.flatMap(flavorsOf).map((f) => flavorById(f.id)!);
-const GRID = /^[.xXgrR]{16}$/, BASS_GRID = /^[.xXoOfFlLtTbB?sSzZ-]{16}$/, DRUM_GRID = /^([.xXhlgc e234]{16})?$/;
+// (but Mash-up, whose recipe is another mix each time it's asked for: tested on its own, below)
+const IDS = ALL_STYLES.flatMap(flavorsOf).map((f) => f.id);
+const FLAVORS = IDS.filter((id) => id !== MASH_UP).map((id) => flavorById(id)!);
+const GRID = /^[.xXgrR4ue]{16}$/, BASS_GRID = /^[.xXoOfFlLtTbB?sSzZ~-]{16}$/, DRUM_GRID = /^([.xXhlgc e234nou!?]{16})?$/;
 
 describe('Styles for Roll a song (item 64)', () => {
 	it('has eleven styles, the flavours the maintainer kept, a recipe each', () => {
 		expect(STYLES).toHaveLength(11);
-		const ids = FLAVORS.map((f) => f.id);
-		expect(ids).toHaveLength(37);
+		const ids = IDS;
+		expect(ids).toHaveLength(52);
 		expect(new Set(ids).size).toBe(ids.length);
 		for (const s of STYLES) expect(s.flavors.length).toBeGreaterThanOrEqual(1);
-		// every flavour named has its recipe, and no recipe is left without a name
-		expect(Object.keys(RECIPES).sort()).toEqual([...ids].sort());
+		// every flavour named has its recipe (but Mash-up, made of the others'), and no recipe is left
+		// without a name
+		expect(Object.keys(RECIPES).sort()).toEqual(ids.filter((id) => id !== MASH_UP).sort());
 		expect(flavorById('house-deep')?.name).toBe('Deep');
 		expect(flavorById('house-deep')?.recipe.tempo).toEqual([120, 124]);
 		expect(flavorById('house-classic')).toBeNull(); // not kept
@@ -46,24 +52,25 @@ describe('Styles for Roll a song (item 64)', () => {
 		for (const gone of ['game-adventure', 'horror-slasher', 'beach-ska', 'underwater-coral']) expect(flavorById(gone), gone).toBeNull();
 	});
 
-	it('the list since item 85: Lofi, Daydream, Nightmare and Experimental; Beach and five kinds out of it', () => {
+	it('the list since item 85: Lofi, Daydream, Nightmare and Experimental; Beach and five kinds out of it; item 87\'s sixteen in', () => {
 		// ids are saved: a renamed style keeps its own (Glitch's, Horror's), only Daydream's is new
 		expect(STYLES.map((st) => [st.id, st.name])).toEqual([['ambient', 'Ambient'], ['synthwave', 'Synthwave & synth-pop'], ['club', 'Club'],
 			['dnb', 'Drum and bass'], ['idm', 'Experimental'], ['trap', 'Trap & witch house'], ['lofi', 'Lofi'], ['daydream', 'Daydream'],
 			['horror', 'Nightmare'], ['game', 'Boss battle'], ['underwater', 'Underwater level']]);
 		const of = (id: string) => STYLES.find((st) => st.id === id)!.flavors.map((f) => f.id);
-		expect(of('club')).toEqual(['house-deep', 'house-acid', 'techno-driving', 'techno-hypnotic', 'trance-uplifting', 'trance-progressive']);
+		expect(of('club')).toEqual(['house-deep', 'house-acid', 'techno-driving', 'techno-hypnotic', 'trance-uplifting', 'trance-progressive', 'club-jersey']);
+		expect(of('ambient')).toEqual(['ambient-float', 'ambient-pulse', 'ambient-bells', 'ambient-garden', 'beach-dub']);
 		expect(of('synthwave')).toEqual(['synthwave-outrun', 'synthwave-night', 'synthwave-sunset', 'pop-synthpop', 'pop-hyperpop']);
-		expect(of('idm')).toEqual(['idm-cutup', 'idm-clockwork']);
-		expect(of('dnb')).toEqual(['dnb-liquid', 'dnb-jungle']);
-		expect(of('trap')).toEqual(['trap-trap', 'trap-witch']);
-		expect(of('lofi')).toEqual(['lofi-lofi', 'lofi-triphop', 'idm-wonky']);
-		expect(of('daydream')).toEqual(['horror-dream', 'idm-warm']);
-		expect(of('horror')).toEqual(['horror-haunted']);
+		expect(of('idm')).toEqual(['idm-cutup', 'idm-clockwork', 'idm-arpstorm', 'idm-mashup', 'idm-deconstructed']);
+		expect(of('dnb')).toEqual(['dnb-liquid', 'dnb-jungle', 'dnb-halftime', 'dnb-minimal']);
+		expect(of('trap')).toEqual(['trap-trap', 'trap-witch', 'trap-drag', 'trap-drill', 'trap-sigil']);
+		expect(of('lofi')).toEqual(['lofi-lofi', 'lofi-triphop', 'idm-wonky', 'lofi-noir']);
+		expect(of('daydream')).toEqual(['horror-dream', 'idm-warm', 'daydream-pop', 'daydream-gaze']);
+		expect(of('horror')).toEqual(['horror-haunted', 'horror-soundtrack', 'horror-dungeon']);
 		expect(of('game')).toEqual(['game-boss', 'game-chip', 'game-final']);
 		// a song in one that left still has its name and its recipe
 		const left = FLAVORS.map((f) => f.id).filter((id) => !STYLES.some((st) => st.flavors.some((f) => f.id === id)));
-		expect(left.sort()).toEqual(['beach-dub', 'beach-reggae', 'dnb-neuro', 'lofi-chill', 'techno-industrial', 'trap-dark']);
+		expect(left.sort()).toEqual(['beach-reggae', 'dnb-neuro', 'lofi-chill', 'techno-industrial', 'trap-dark']);
 		expect(styleById('beach')?.name).toBe('Beach');
 		expect(flavorById('lofi-chill')?.name).toBe('Chillhop');
 	});
@@ -77,13 +84,14 @@ describe('Styles for Roll a song (item 64)', () => {
 		expect(opens('idm', 'pop-hyperpop')).toEqual(['synthwave', 'pop-hyperpop']);
 		expect(opens('pop', 'pop-hyperpop')).toEqual(['synthwave', 'pop-hyperpop']); // from before item 76
 		expect(opens('horror', 'horror-dream')).toEqual(['daydream', 'horror-dream']);
+		expect(opens('beach', 'beach-dub')).toEqual(['ambient', 'beach-dub']); // (item 87)
 		// where they were, under their new names
 		expect(opens('idm', 'idm-cutup')).toEqual(['idm', 'idm-cutup']);
 		expect(opens('horror', 'horror-haunted')).toEqual(['horror', 'horror-haunted']);
 		expect(opens('idm', '')).toEqual(['idm', '']);
 		expect(opens('horror', '')).toEqual(['horror', '']);
 		// out of the list: kept
-		for (const [style, flavor] of [['beach', 'beach-reggae'], ['beach', 'beach-dub'], ['lofi', 'lofi-chill'], ['trap', 'trap-dark'], ['club', 'techno-industrial'], ['dnb', 'dnb-neuro']])
+		for (const [style, flavor] of [['beach', 'beach-reggae'], ['lofi', 'lofi-chill'], ['trap', 'trap-dark'], ['club', 'techno-industrial'], ['dnb', 'dnb-neuro']])
 			expect(opens(style!, flavor!)).toEqual([style, flavor]);
 		expect(opens('beach', '')).toEqual(['beach', '']);
 		expect(opens('techno', 'techno-industrial')).toEqual(['club', 'techno-industrial']); // from before item 76
@@ -95,7 +103,7 @@ describe('Styles for Roll a song (item 64)', () => {
 		const r = seeded(85);
 		for (const part of ['synth', 'bass', 'drums', 'drift'] as const) {
 			expect(flavorFor('lofi', 'lofi-chill', part, r)?.id).toBe('lofi-chill');
-			expect(flavorFor('beach', 'beach-dub', part, r)?.id).toBe('beach-dub');
+			expect(flavorFor('beach', 'beach-reggae', part, r)?.id).toBe('beach-reggae');
 		}
 		for (const st of STYLES) {
 			const rolled = new Set(Array.from({ length: 150 }, () => rollFlavor(st.id, r)!.id));
@@ -103,8 +111,8 @@ describe('Styles for Roll a song (item 64)', () => {
 			const dice = new Set(Array.from({ length: 150 }, () => flavorFor(st.id, '', 'synth', r)!.id));
 			for (const f of st.gone ?? []) expect(dice.has(f.id), f.id).toBe(false);
 		}
-		// Beach, in a song saved in it: its own two, as the key says
-		expect(new Set(Array.from({ length: 60 }, () => rollFlavor('beach', r)!.id)).size).toBe(2);
+		// Beach, in a song saved in it: its own (Dub joined Ambient in item 87), as the key says
+		expect(rollFlavor('beach', r)!.id).toBe('beach-reggae');
 	});
 
 	it('checks a saved style and flavour: unknown ones load as Any and none', () => {
@@ -141,14 +149,15 @@ describe('Styles for Roll a song (item 64)', () => {
 		expect(rollFlavor(ANY_STYLE, r)).toBeNull();
 		// the flavour kept, for every part it has
 		for (const part of ['synth', 'bass', 'drums', 'drift'] as const) expect(flavorFor('club', 'house-acid', part, r)?.id).toBe('house-acid');
-		// Ambient: only Pulse has drums, so the Drums dice rolls in it; Bells has no Bass either
-		expect(flavorFor('ambient', 'ambient-float', 'drums', r)?.id).toBe('ambient-pulse');
-		const bass = new Set(Array.from({ length: 40 }, () => flavorFor('ambient', 'ambient-bells', 'bass', r)!.id));
-		expect([...bass].sort()).toEqual(['ambient-float', 'ambient-pulse']);
+		// Ambient: only Pulse, Garden and Dub have drums, so the Drums dice rolls in them; Bells has no Bass either
+		const drums = new Set(Array.from({ length: 40 }, () => flavorFor('ambient', 'ambient-float', 'drums', r)!.id));
+		expect([...drums].sort()).toEqual(['ambient-garden', 'ambient-pulse', 'beach-dub']);
+		const bass = new Set(Array.from({ length: 60 }, () => flavorFor('ambient', 'ambient-bells', 'bass', r)!.id));
+		expect([...bass].sort()).toEqual(['ambient-float', 'ambient-garden', 'ambient-pulse', 'beach-dub']);
 		expect(flavorFor('ambient', 'ambient-float', 'synth', r)?.id).toBe('ambient-float');
 		// none kept (or another style's): one of the style's, at random
 		const any = new Set(Array.from({ length: 60 }, () => flavorFor('dnb', 'house-acid', 'synth', r)!.id));
-		expect([...any].sort()).toEqual(['dnb-jungle', 'dnb-liquid']);
+		expect([...any].sort()).toEqual(['dnb-halftime', 'dnb-jungle', 'dnb-liquid', 'dnb-minimal']);
 		// Roll a song: any of the style's
 		const rolled = new Set(Array.from({ length: 80 }, () => rollFlavor('synthwave', r)!.id));
 		expect(rolled.size).toBe(5);
@@ -170,11 +179,12 @@ describe('Styles for Roll a song (item 64)', () => {
 		}
 	});
 
-	it('rolls sounds and patterns the app can play, in range', () => {
+	it('rolls sounds and patterns the app can play, in range (Mash-up\'s too, sixty mixes of it)', () => {
 		const delays = DELAY_DIVISIONS.map((d) => d.label);
-		for (const f of FLAVORS) {
+		const mixes = Array.from({ length: 60 }, (_, i) => ({ id: `${MASH_UP} ${i + 1}`, ...mashUp(seeded(i + 1)) }));
+		for (const f of [...FLAVORS, ...mixes]) {
 			const rc = f.recipe;
-			for (let seed = 1; seed <= 40; seed++) {
+			for (let seed = 1; seed <= (f.id.startsWith(MASH_UP) ? 4 : 40); seed++) {
 				const r = seeded(seed * 7919 + f.id.length);
 				const p = styleSynthSound(rc.synth, r);
 				expect(WAVE_IDS, f.id).toContain(p.wave);
@@ -188,7 +198,7 @@ describe('Styles for Roll a song (item 64)', () => {
 				for (const s of pat.steps) if (s) {
 					expect(Number.isInteger(s.note)).toBe(true);
 					expect(within(s.vel, [0.1, 1])).toBe(true);
-					expect([1, 2, 3]).toContain(s.repeats);
+					expect([1, 2, 3, 4]).toContain(s.repeats);
 				}
 
 				if (rc.bass) {
@@ -225,36 +235,38 @@ describe('Styles for Roll a song (item 64)', () => {
 				expect(styleDriftProgression(rc.drift, () => ({ length: 2, bars: [[0, 1, 2], [2, 3, 4]] }), r, true).bars.flat().length, f.id).toBeGreaterThan(0);
 			}
 		}
-	});
+	}, 20_000); // (about 2 s here, over 2,000 rolls: a busy computer went past the usual 5)
 
 	it('trims the loud flavours: the Synth\'s and Bass\'s velocities and the Drums\' levels, not Drift', () => {
 		for (const [id, db] of Object.entries(LEVEL_DB)) {
-			expect(RECIPES[id], id).toBeTruthy();
+			expect(id === MASH_UP || RECIPES[id], id).toBeTruthy();
 			expect(within(db, [-8, 0]), id).toBe(true);
 		}
 		expect(Object.values(LEVEL_DB).some((db) => db < 0)).toBe(true);
 		// A flavour without a trim is its recipe as written, with its style's rows (item 69; IDM has
-		// none), round 3's more (item 76) and Drift's Level (item 69)
-		const warm = withMore('idm-warm', RECIPES['idm-warm']!.recipe);
+		// none), round 3's more (item 76), Drift's Level (item 69) and its Feel (item 87)
+		const warm = { ...withMore('idm-warm', RECIPES['idm-warm']!.recipe), feel: styleFeel('idm-warm') };
 		expect({ ...flavorById('idm-warm')!.recipe, drift: warm.drift }).toEqual(warm);
 		expect(warm.synthPattern.rhythms.length).toBeGreaterThan(RECIPES['idm-warm']!.recipe.synthPattern.rhythms.length);
 		const plain = FLAVORS.find((f) => !LEVEL_DB[f.id] && DRIFT_LEVEL[f.id] == null)!;
-		expect(plain.recipe).toEqual(withMore(plain.id, withRows(plain.id, RECIPES[plain.id]!.recipe)));
+		expect(plain.recipe).toEqual({ ...withMore(plain.id, withRows(plain.id, RECIPES[plain.id]!.recipe)), feel: styleFeel(plain.id) });
 		for (const f of FLAVORS.filter((x) => LEVEL_DB[x.id])) {
 			const raw = withMore(f.id, withRows(f.id, RECIPES[f.id]!.recipe)), gain = 10 ** (LEVEL_DB[f.id]! / 20);
-			expect(trimmedRecipe(f.id, raw)).toEqual(f.recipe);
+			expect({ ...trimmedRecipe(f.id, raw), feel: styleFeel(f.id) }).toEqual(f.recipe);
 			expect({ ...f.recipe.drift, level: undefined }).toEqual(raw.drift);
 			expect(f.recipe.synth).toEqual(raw.synth);
-			// The same roll, trimmed: each velocity and level × the gain, to the hundredth
+			// The same roll, trimmed: each velocity and level × the gain, to the hundredth (with a part's own
+			// gain, item 87, the untrimmed one is rounded too)
+			const slack = (part: { gain?: number }) => (part.gain ? 0.0101 : 0.0051);
 			const a = styleSynthPattern(raw.synthPattern, raw.scale, seeded(5)), b = styleSynthPattern(f.recipe.synthPattern, raw.scale, seeded(5));
-			a.steps.forEach((s, i) => { if (s) expect(Math.abs(b.steps[i]!.vel - s.vel * gain), f.id).toBeLessThanOrEqual(0.0051); else expect(b.steps[i]).toBeNull(); });
+			a.steps.forEach((s, i) => { if (s) expect(Math.abs(b.steps[i]!.vel - s.vel * gain), f.id).toBeLessThanOrEqual(slack(raw.synthPattern)); else expect(b.steps[i]).toBeNull(); });
 			if (raw.bass) {
 				const x = styleBassPattern(raw.bass, raw.scale, seeded(6)), y = styleBassPattern(f.recipe.bass!, raw.scale, seeded(6));
-				x.forEach((s, i) => { if (s) expect(Math.abs(y[i]!.vel - s.vel * gain), f.id).toBeLessThanOrEqual(0.0051); });
+				x.forEach((s, i) => { if (s) expect(Math.abs(y[i]!.vel - s.vel * gain), f.id).toBeLessThanOrEqual(slack(raw.bass!)); });
 			}
 			if (raw.drums) {
 				const x = styleDrumKit(raw.drums, seeded(7)), y = styleDrumKit(f.recipe.drums!, seeded(7));
-				x.forEach((s, i) => expect(Math.abs(y[i]!.level - s.level * gain), f.id).toBeLessThanOrEqual(0.0051));
+				x.forEach((s, i) => expect(Math.abs(y[i]!.level - s.level * gain), f.id).toBeLessThanOrEqual(slack(raw.drums!)));
 			}
 		}
 	});
@@ -327,14 +339,16 @@ describe('The rows each style asks for (item 69)', () => {
 	};
 	const only = (set: Set<number>, ok: (i: number) => boolean) => [...set].every(ok);
 	// The flavours of a group: the style they were in before item 76 merged some (the id's first
-	// word), whose rows they keep
-	const inGroup = (group: string) => FLAVORS.map((f) => f.id).filter((id) => id.split('-')[0] === group);
+	// word), whose rows they keep; item 87's have theirs in their recipes
+	const inGroup = (group: string) => FLAVORS.map((f) => f.id).filter((id) => id.split('-')[0] === group && !OWN_ROWS.includes(id));
 
 	it('every style but IDM has its rows; IDM keeps its grids', () => {
 		// by group (a Club flavour keeps House's, Techno's or Trance's), or a flavour's own
-		const groups = [...new Set(FLAVORS.map((f) => f.id.split('-')[0]))];
+		const groups = [...new Set(FLAVORS.filter((f) => !OWN_ROWS.includes(f.id)).map((f) => f.id.split('-')[0]))];
 		expect(Object.keys(STYLE_ROWS).filter((k) => !k.includes('-')).sort()).toEqual(groups.filter((g) => g !== 'idm').sort());
 		for (const k of Object.keys(STYLE_ROWS).filter((x) => x.includes('-'))) expect(flavorById(k), k).toBeTruthy();
+		// item 87's: none from their group
+		for (const id of OWN_ROWS.filter((x) => x !== MASH_UP)) expect(withRows(id, RECIPES[id]!.recipe), id).toEqual(RECIPES[id]!.recipe);
 		expect(withRows('game-final', RECIPES['game-final']!.recipe).synthPattern.accents).toBe('beats15'); // its own, not Chip's
 		expect(withRows('game-chip', RECIPES['game-chip']!.recipe).synthPattern.accents).toBe('beats');
 		const idm = survey('idm-warm');
@@ -458,8 +472,11 @@ describe('Round 3 (item 76): what items 68–75 made, in the rolls', () => {
 			for (const x of c.fill) expect(CHOP_FILLS, f.id).toContain(x);
 			for (const x of c.every) expect(CHOP_EVERY, f.id).toContain(x);
 			expect(within(c.chance, [0, 1]), f.id).toBe(true);
-			// an emphasis (the maintainer, after the audition): in some songs, not all, but Cut-up's
-			if (f.id !== 'idm-cutup') expect(c.chance, f.id).toBeLessThanOrEqual(0.5);
+			// an emphasis (the maintainer, after the audition): in some songs, not all, but Cut-up's; in
+			// most of Drag's, Sigil's, Arp storm's and Deconstructed's, a stop or a spin at two to four
+			// changes (item 87, kept as the maintainer heard them)
+			if (!['idm-cutup', 'trap-drag', 'trap-sigil', 'idm-arpstorm', 'idm-deconstructed'].includes(f.id)) expect(c.chance, f.id).toBeLessThanOrEqual(0.5);
+			else if (f.id !== 'idm-cutup') expect([c.cut, within(c.most ?? 2, [2, 4])], f.id).toEqual([['off'], true]);
 		}
 	});
 
@@ -513,5 +530,64 @@ describe('Round 3 (item 76): what items 68–75 made, in the rolls', () => {
 		expect(styleChopSong(cut, 'trance', cells([0, 1, 2, 3, 0, 1, 2, 3]), [4, 4, 4, 4, 2, 2, 2, 2], four, seeded(4)).cut).toBe('off');
 		// a Cut without `in` (Cut-up): all through, no marks
 		expect(styleChopSong({ ...fills, cut: ['scatter'] }, 'scatter', chain, reps, parts, seeded(4))).toEqual({ marks: Array(CHAIN_LENGTH).fill(false), cut: 'scatter' });
+	});
+});
+
+describe('Dub in Ambient (item 87)', () => {
+	it("changes chord every two bars, as a slow song does; Ambient's others hold theirs for four", () => {
+		// (a rolled song's as the app asks for it: Ambient's own tempo says nothing about its chords)
+		const held = (id: string) => {
+			const rc = flavorById(id)!.recipe, count = { two: 0, four: 0 };
+			for (let seed = 1; seed <= 200; seed++) {
+				const p = rollSong('naturalMinor', seeded(seed), { drifting: true, changing: true, forms: rc.forms, intro: rc.intro, layout: rc.layout, keeps: rc.keeps });
+				p.chain.forEach((slot, i) => { if (slot != null && p.parts[slot]?.energy === 'main') count[p.repeats[i]! > 2 ? 'four' : 'two']++; });
+			}
+			return count.four / (count.two + count.four);
+		};
+		expect(held('beach-dub')).toBe(0);
+		for (const id of ['ambient-float', 'ambient-pulse', 'ambient-bells', 'ambient-garden']) expect(held(id), id).toBeGreaterThan(0.3);
+	});
+
+	it("has Drift in every song, as Ambient's others do (it played in half of Beach's)", () => {
+		expect(flavorById('beach-dub')!.recipe.drift!.chance).toBe(1);
+		for (const f of STYLES.find((st) => st.id === 'ambient')!.flavors) expect(flavorById(f.id)!.recipe.drift!.chance, f.id).toBeGreaterThanOrEqual(0.9);
+	});
+});
+
+describe("Mash-up (item 87): each instrument from a different style", () => {
+	const mixes = Array.from({ length: 400 }, (_, i) => mashUp(seeded(i + 1)));
+	const styleOf = (name: string) => STYLES.filter((st) => st.flavors.some((f) => f.name === name)).map((st) => st.id);
+
+	it('names four kinds, of four styles, none of them Experimental, any kind that has the instrument', () => {
+		const seen = { drums: new Set<string>(), bass: new Set<string>(), synth: new Set<string>(), drift: new Set<string>() };
+		for (const m of mixes) {
+			const names = Object.values(m.from!);
+			expect(names).toHaveLength(4);
+			const styles = names.map((n) => styleOf(n));
+			for (const s of styles) { expect(s.length).toBeGreaterThan(0); expect(s).not.toEqual(['idm']); }
+			expect(new Set(styles.map((s) => s[0])).size).toBe(4);
+			for (const k of Object.keys(seen) as (keyof typeof seen)[]) seen[k].add(m.from![k]);
+		}
+		for (const k of Object.keys(seen) as (keyof typeof seen)[]) expect(seen[k].size, k).toBeGreaterThan(25);
+	});
+
+	it("has all four instruments, the drums' tempo, the Synth's scale and shape, Drift under the others", () => {
+		for (const m of mixes) {
+			const rc = m.recipe, of = (name: string) => FLAVORS.find((f) => f.name === name && STYLES.some((st) => st.flavors.some((x) => x.id === f.id)))!.recipe;
+			const drums = of(m.from!.drums), synth = of(m.from!.synth), bass = of(m.from!.bass);
+			expect([rc.tempo, rc.swing, rc.feel, rc.chop, rc.intro]).toEqual([drums.tempo, drums.swing, drums.feel, drums.chop, drums.intro]);
+			expect([rc.scale, rc.scales, rc.forms, rc.synth]).toEqual([synth.scale, synth.scales, synth.forms, synth.synth]);
+			expect([rc.drums!.grooves, rc.bass!.rhythms]).toEqual([drums.drums!.grooves, bass.bass!.rhythms]);
+			expect(rc.drift.chance).toBe(1);
+			expect(within(rc.drift.level!, [0.1, 0.6])).toBe(true);
+			// what a kind keeps goes with the instrument it's about
+			expect(rc.keeps!.every((x) => ({ beat: drums, bass, tune: synth })[x].keeps?.includes(x))).toBe(true);
+		}
+	});
+
+	it("one trim for the three, so none is louder than its own style meant beside another's", () => {
+		for (const m of mixes) {
+			for (const part of [m.recipe.drums!, m.recipe.bass!, m.recipe.synthPattern]) expect(within(part.gain!, [0.05, 1.2])).toBe(true);
+		}
 	});
 });

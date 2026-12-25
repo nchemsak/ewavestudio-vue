@@ -120,9 +120,9 @@ lists the other files.
   slot playing it goes back to its own kit sound). A lit sound is in a slot. What a click does is each
   sound's tip since item 85 ("Hear Kick (it's in a slot)"; a line of small print beside the shelf's title
   until then).
-- **Pattern Tools** (the maintainer's call): Step Fills and Humanize work on the **picked row**
+- **Pattern Tools** (the maintainer's call): Step Fills and Loudness (Humanize until item 87) work on the **picked row**
   (Kick at first), named in the card's title ("Pattern Tools · Snare"); Shift and Reverse move
-  **every row**; the octave arrows are greyed out (`noOctave`). **The Melody Maker is dimmed**
+  **every row**; the octave and Note arrows are greyed out (`noOctave`). **The Melody Maker is dimmed**
   (inert) with a note: "The Melody Maker works on Synth and Bass: pick one of them first." ("in the
   rail" until item 83, whose rail may be closed)
 - **Drum kits and Drum patterns** (PR 120, part 2; `src/lib/machines/drumPresets.ts`,
@@ -210,7 +210,7 @@ lists the other files.
     cells show them as the desktop's do (DrumMarks, the ×3 on the right of its number). Under 700 px a row shows eight steps at a time, **1–8 | 9–16** above the rows
     (a radiogroup "Steps shown"; the half the playing step is in has a dot), the steps
     numbered. The steppers and their dice are the kits (its caption reads Sound since item 38,
-    Kit until then) and Drums' patterns; Shift and Reverse move every row; Humanize shapes the picked row (`phoneCtx.lane`
+    Kit until then) and Drums' patterns; Shift and Reverse move every row; Loudness shapes the picked row (`phoneCtx.lane`
     is `drumPickedRow`, Pattern Tools' `editSteps` / `editVelocities`); the octave arrows are
     greyed out. The macros: the picked row's name, then its slot's **Tune, Decay, Level**. The
     tiny pads in the top bar show each step's first unmuted row that's on, in its colour.
@@ -268,7 +268,7 @@ lists the other files.
   step on; one undo step.
 - **Saved** per row (the lane's and each pattern slot's), each list only when a step uses it, so a
   project or a share link without variations is as before; an older project has none. Shift and
-  Reverse move them with their steps; Step Fills and Humanize leave them; a Drum pattern preset,
+  Reverse move them with their steps; Step Fills and Loudness leave them; a Drum pattern preset,
   its dice, Follow and Clear pads start the rows with only their own (item 49: Backbeat, Halftime,
   Breaks and Electro have some, the dice its rolls, ghosts and crash), and a change to them unlights its
   preset (`drumRowsKey()`).

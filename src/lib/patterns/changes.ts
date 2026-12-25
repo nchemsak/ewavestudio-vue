@@ -17,7 +17,7 @@
 import { copyDrumRow, everyUsed, type DrumEvery, type DrumRow } from '../../audio/drums';
 import { BASS_MAX_HZ } from '../../audio/bass';
 import { foldIntoRange } from '../melody/theory';
-import { hzAt, scaleIndex, type PartKey } from './parts';
+import { asLoud, hzAt, loudness, near, scaleIndex, type PartKey } from './parts';
 import type { DrumKind, Energy } from './song';
 import { bassOf, drumRowsOf, drumsTrackFrom, rhythmOf, type BassTrack, type PatternSlot, type RhythmTrack } from './slots';
 import type { Rng } from './random';
@@ -50,22 +50,30 @@ function tidy<T extends { every?: DrumEvery[] }>(t: T): T {
 	return t;
 }
 
+/** What a change writes on the hits it adds */
+const ONLY: DrumEvery[] = ['2/2', '4/4', '3-4/4'];
 /** A slot without what plays in some of its bars only, for making another part from it (the
  * pattern die): what a change added is off, and what one held back (the kick and hats a fill
- * stops, the hats that wait for bar 3; `hat` their Drums slot) plays every bar */
+ * stops, the hats that wait for bar 3; `hat` their Drums slot) plays every bar. A lane whose
+ * hits take turns, one bar and the other (Drill's snare: '1/2' and '2/2'), keeps both: that's
+ * the pattern itself, as no change writes a '1/2' */
 export function withoutChanges(slot: PatternSlot, hat: number): PatternSlot {
-	const only = ['2/2', '4/4', '3-4/4'];
-	const clean = <T extends { steps: boolean[]; every?: DrumEvery[] }>(t: T, waited = false): T => (!t.every ? t : tidy({
-		...t, steps: t.steps.map((on, i) => on && ((waited && t.every![i] === '3-4/4') || !only.includes(t.every![i]!))),
-		every: t.every.map((e) => (e === '1-3/4' || only.includes(e) ? 'all' : e)),
-	}));
+	const clean = <T extends { steps: boolean[]; every?: DrumEvery[] }>(t: T, waited = false): T => {
+		if (!t.every) return t;
+		const turns = t.steps.some((on, i) => on && t.every![i] === '1/2');
+		const only = turns ? ONLY.slice(1) : ONLY;
+		return tidy({
+			...t, steps: t.steps.map((on, i) => on && ((waited && t.every![i] === '3-4/4') || !only.includes(t.every![i]!))),
+			every: t.every.map((e) => (e === '1-3/4' || only.includes(e) ? 'all' : e)),
+		});
+	};
 	return {
 		tracks: slot.tracks.map((t) => {
 			if (t.machine === 'rhythm' || t.machine === 'bass') return clean(t);
 			if (t.machine !== 'drums') return t;
 			const rows = drumRowsOf(slot, t.rows[0]?.steps.length ?? 16);
 			const hats = rows[hat], at = hats ? lit(hats.steps) : [];
-			const waited = at.length > 0 && at.every((i) => only.includes(hats!.every[i]!)); // none plays every bar: they were held back
+			const waited = at.length > 0 && at.every((i) => ONLY.includes(hats!.every[i]!)); // none plays every bar: they were held back
 			return drumsTrackFrom(rows.map((d) => clean(d, waited)));
 		}),
 	};
@@ -214,14 +222,14 @@ function layer(c: Work) {
 	if (rhythm && lit(rhythm.steps).length) noteWays.push(() => {
 		// Each note again an octave up, three sixteenths later, softer, where there's room
 		const hits = lit(rhythm.steps);
-		const v = mean(hits.map((i) => rhythm.velocities[i]!)) * 0.75;
+		const loud = loudness(rhythm), v = Math.max(asLoud(0.15, loud), near(mean(hits.map((i) => rhythm.velocities[i]!)) * 0.75, loud));
 		let added = 0;
 		for (const i of hits) {
 			const to = [i + 3, i + 2].find((x) => x < ctx.n && !rhythm.steps[x] && !hits.includes(x));
 			if (to == null || added >= 4) continue;
 			const hz = rhythm.pitches[i]! * 2;
 			if (hz > ctx.key.max) continue;
-			rhythm.steps[to] = true; rhythm.velocities[to] = Math.max(0.15, r05(v)); rhythm.pitches[to] = hz; rhythm.ratchets[to] = 1; rhythm.repeatNotes[to] = 'same';
+			rhythm.steps[to] = true; rhythm.velocities[to] = v; rhythm.pitches[to] = hz; rhythm.ratchets[to] = 1; rhythm.repeatNotes[to] = 'same';
 			rhythm.accents[to] = false; rhythm.slides[to] = false; rhythm.every![to] = L;
 			if (rhythm.waveforms) rhythm.waveforms[to] = rhythm.waveforms[i]!;
 			if (rhythm.noise) rhythm.noise[to] = false;
@@ -231,14 +239,14 @@ function layer(c: Work) {
 	});
 	if (bass && lit(bass.steps).length) noteWays.push(() => {
 		const hits = lit(bass.steps);
-		const v = mean(hits.map((i) => bass.velocities[i]!)) * 0.8;
+		const v = near(mean(hits.map((i) => bass.velocities[i]!)) * 0.8, loudness(bass));
 		const at = [6, 14, 3, 11, 10, 2].filter((i) => !bass.steps[i] && !bass.ties[i - 1] && !bass.slides[i - 1]).slice(0, 2);
 		if (at.length < 2) return false;
 		for (const i of at) {
 			const from = hits.filter((x) => x < i).pop() ?? hits[0]!;
 			const hz = bass.pitches[from]! * 2;
 			if (hz > BASS_MAX_HZ) return false;
-			bass.steps[i] = true; bass.velocities[i] = r05(v); bass.pitches[i] = hz; bass.accents[i] = false; bass.slides[i] = false; bass.ties[i] = false; bass.every![i] = L;
+			bass.steps[i] = true; bass.velocities[i] = v; bass.pitches[i] = hz; bass.accents[i] = false; bass.slides[i] = false; bass.ties[i] = false; bass.every![i] = L;
 		}
 		return true;
 	});
@@ -257,11 +265,11 @@ function ending(c: Work) {
 	const { rootPc, steps, chord, min, max } = ctx.key;
 	const last = hits[hits.length - 1];
 	if (last == null || hits.length < 2) return;
-	const v = mean(hits.map((i) => t.velocities[i]!));
+	const v = mean(hits.map((i) => t.velocities[i]!)), loud = loudness(t);
 	const inChord = (at: number) => chord.includes((((rootPc + steps[((at % steps.length) + steps.length) % steps.length]!) % 12) + 12) % 12);
 	const from = scaleIndex(t.pitches[last]!, rootPc, steps).at;
 	const put = (i: number, at: number, vel: number, every: DrumEvery) => {
-		t.steps[i] = true; t.velocities[i] = r05(vel); t.pitches[i] = foldIntoRange(hzAt(at, rootPc, steps), min, max); t.ratchets[i] = 1; t.repeatNotes[i] = 'same';
+		t.steps[i] = true; t.velocities[i] = near(vel, loud); t.pitches[i] = foldIntoRange(hzAt(at, rootPc, steps), min, max); t.ratchets[i] = 1; t.repeatNotes[i] = 'same';
 		t.accents[i] = false; t.slides[i] = false; t.every![i] = every;
 		if (t.waveforms) t.waveforms[i] = t.waveforms[last]!;
 		if (t.noise) t.noise[i] = false;

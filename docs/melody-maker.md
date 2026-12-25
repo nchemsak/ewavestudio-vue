@@ -127,7 +127,9 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     the maker's settings in a column, beside the screen with Generate under it (the `.mm-group`
     is `display: contents` there), a tighter Scale row (so the arpeggio's Octaves 1 | 2 | 3
     fit) and the Scale list in two columns, opening upwards over the keys: nothing scrolls at
-    568 × 320, the list open or not. The list is as tall as its eight scales (item 77, the
+    568 × 320, the list open or not. The list is as tall as its scales (eight until item 87, ten with
+    **Harmonic minor**, whose raised 7th leads back to the root, and **Phrygian**, with its dark ♭2: Trap's
+    Drill and Sigil, Drum and bass's Halftime and Soundtrack's own; item 77, the
     maintainer's note 9 after PR 196: it was 96 px with a scroll, a pixel short of them, so it
     showed scroll bars); in the Simple view's Key page the lists (Scale, the arpeggio's Pattern
     and Tones) take the page's type in rows 40 px tall (`_playView.scss`; tests "item 77: the

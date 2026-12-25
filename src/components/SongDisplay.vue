@@ -76,7 +76,7 @@ const props = defineProps<{
 // "A min"; the root alone ("A") with no scale (the column's heading says Key)
 const SCALES: Record<string, string> = {
     major: 'maj', naturalMinor: 'min', pentMajor: 'pent maj', pentMinor: 'pent min',
-    lydian: 'lydian', dorian: 'dorian', mixolydian: 'mixolyd',
+    lydian: 'lydian', dorian: 'dorian', mixolydian: 'mixolyd', harmonicMinor: 'harm min', phrygian: 'phrygian',
 };
 const keyText = computed(() => (SCALES[props.keyScale] ? `${props.keyRoot} ${SCALES[props.keyScale]}` : props.keyRoot));
 

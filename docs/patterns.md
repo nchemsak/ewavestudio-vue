@@ -92,8 +92,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   slots to 15 px at 820 px). The Maybe "Evolve" (a change at each bar line, docs/plan.md) stays
   a Maybe.
 - **A key or scale picked moves every slot** (`mapOtherSlots()` beside the lane's move in
-  `moveToKey()` and `onScaleChosen()`): the key is the project's. Pattern Tools' octave arrows,
-  Move, Humanize, Generate and the pattern presets change the current slot only.
+  `moveToKey()` and `onScaleChosen()`): the key is the project's. Pattern Tools' octave and note
+  arrows, Move, Loudness, Generate and the pattern presets change the current slot only.
 - **Saved** as `patterns: { current, slots }`, each slot `{ tracks: [{ machine: 'rhythm',
   steps, velocities, pitches, ratchets, repeatNotes, waveforms, noise }, { machine: 'bass', ... },
   { machine: 'drums', rows }, { machine: 'drift', pulseMode, pulseDepth }] }` or null for a slot
@@ -324,6 +324,16 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     waited for item 70's slot E (the maintainer's "wait": "Intros: A + B + C", the stripped main,
     the drums alone, a build of instruments coming in, none of which fits four slots); since
     item 70 they open there (below), and a Repetitive song keeps its own, the groove, with none in E.
+  - **Slow swell** (item 87, Soundtrack's own; the other of `STYLE_ONLY_FORMS`): almost nothing (E: the
+    Synth and Drift), another chord over one held bass note (B, no drums), a third with the drum alone, its
+    last bar rolling into the peak (C, `drumsOut: 'rest'`: every drum but the kick out), the peak (A), an
+    octave up on a fourth chord (D), and back: **E×4 B×4 C×4 A×4 D×4 A×4 E×4**, 28 bars
+    (`SWELL_CELLS`). It never keeps changing (item 82), nor is it shorter; its peak isn't a drop, so Drift
+    doesn't pump.
+  - **What a scale leaves out** (`SCALE_OUT`, item 87): in **Harmonic minor** Four chords, Turnaround,
+    VI VII i, Andalusian and Minor loop aren't rolled (its raised 7th puts their III and VII chords out of
+    tune with the rest; its i, iv, V and VI are what it's for); in **Phrygian**, whose V is a diminished
+    chord, only Four chords, Two chords, Build & drop, Turnaround, VI VII i and Andalusian are.
   - **Borrowed chords** (`shift`, `quality` on a part): a chord from outside the key (♭VI,
     ♭VII, a secondary dominant, the Andalusian V). The Synth and Bass move by `shift` semitones,
     the nearer way (the other if that keeps every pad in range; `transposeBy()`), not along the
@@ -342,7 +352,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     the key's I; **maj9, m11 and 13sus4 on the Synth and Bass** (their pads move, they don't
     stack chords): only Drift's plates hold a chord's colour, and only six of them.
   The chords are steps of the scale above the key's root (`degree`); a minor scale is one whose
-  third is minor (`isMinorScale()`: Minor, Minor pentatonic, Dorian). The chords are built on
+  third is minor (`isMinorScale()`: Minor, Harmonic minor, Minor pentatonic, Dorian, Phrygian). The
+  chords are built on
   the Melody Maker's scale when it has seven notes, else on major or natural minor
   (`harmonyScale()`: a pentatonic scale's, or no scale's).
 - **The whole song** (item 53, `songLayout()`): the form's loop played round **slowing down to
@@ -358,7 +369,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   then a fill each bar). The chain ends as the loop does, so it comes round
   to A. Songs are **40 to 56 bars** with their intro, a few 60 (1½ to 2 minutes at 120 BPM; the
   maintainer: "40–56 bars is fine"; Roll a song makes some shorter, item 82: see "Songs that
-  keep changing"): Four chords, Andalusian, Minor loop and Doo-wop **A×4 B×4 C×4 D×4 A×4 B×4 C×4 D×4 A×2
+  keep changing", and slow ones, item 87: the next bullet): Four chords, Andalusian, Minor loop and Doo-wop **A×4 B×4 C×4 D×4 A×4 B×4 C×4 D×4 A×2
   B×2 C×2 D×2 A B C D** (44); Blues **A×4 B×4 A×4 C×4 B×4 A×4 D×4 A×4 B×2 A×2 C×2 B×2 A×2 D×2**
   (44); Build & drop **A×4 B×4 A×4 B×4 C×4 C×2 C D F×2 B×2 A×2 B×2 C×4 C×2 C D** (40, F the drop);
   Climax 40; ♭VI ♭VII I and AABA 44; the others 48. A roll's ×N are set too (`SongPlan`'s `repeats`), and a roll's
@@ -394,6 +405,20 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     chain edited afterwards can be set right by hand.
   The Drums rows are found by their slots' sounds (`drumKind()`: kicks, snares, percussion,
   hats, the open hat, cymbals), else by position (kick 1, snare 2, hat 4; `drumRoles()`).
+- **Slow songs change chord sooner** (item 87; the musician of the review after PR 206: a chord held four
+  bars at 70 BPM lasts 14 seconds; the maintainer, by ear: "Two bars"). **Under 90 BPM**
+  (`SOON_UNDER_BPM`) a chord is held two bars, not four, and the song is 24 to 40 bars (`SOON`, about 1¾
+  minutes at 70 BPM), Roll a song's and the Song dice's alike (`rollSongDice()` passes `soon`, by the
+  tempo). A chord may still last four where a form stays on it (Climax's A A) or in a breakdown. **Not
+  Ambient's** (slow on purpose), nor a kind whose recipe says how long its chords last (`layout`, a
+  `SongLayoutRecipe`: the speeds tried and the bars the song may come to): Dub (Ambient's, but it has a
+  beat: `SOON`, as any slow song), Drill and Jersey (two bars, or four), Sigil and Deconstructed (a short
+  song, 22 to 34 bars) and Arp storm (four bars, as its bars go by in a second or two). Songs already
+  saved play as they are: their chains are saved.
+- **What a kind keeps** (`keeps` on a part, item 87): a kind known by its bass line (Drill's slides), its
+  beat (Jersey's five kicks) or its tune (Arp storm's runs) keeps it in every part: no new bass line,
+  groove or variation there, only the chord; no open hats over a beat that's kept. Saved with the slot's
+  place, so its die keeps them too.
 - **Parts that differ** (PR 180, the plan's item 63, the maintainer's 1b: "B, C and D made from
   A's material, not only A moved to a chord"). Until PR 180 B, C and D were A moved to their
   chords with an energy; now each **full** slot but A (main, answer or lift: not a breakdown or
@@ -560,8 +585,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   Drums' kit and pattern, Drift's sound and progression: the dice in the headers, see "Sounds
   and Patterns"), then the Song dice from them (B, C, D and the chain, on; see "The Song
   dice"). The key, tempo, swing, volume and the mixer stay as they are (**in a style**, item 64,
-  the style sets the tempo, swing and scale, since item 69 Drift's Level too, and every die
-  rolls in it: see "Styles"). **One undo step** (it is
+  the style sets the tempo, swing and scale, since item 69 Drift's Level too, since item 87 Feel, and every
+  die rolls in it: see "Styles"). **One undo step** (it is
   all one change, before the settings settle). Each machine's steppers then read **Rolled**
   (the next section). **Every die it rolls tumbles with it** (item 59, the maintainer's 2b): the
   steppers' dice in sight (the machine shown's Sound and Pattern), the rail's Song dice and, in
@@ -657,7 +682,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   row, 29 % before; 8 % with the beat alone, 0 % with layers, 10 % with endings, 4 % mixed as here.
 - **A shorter song** (`shorter()`): the form's loop at ×2 throughout (`SHORTER_SPEEDS`), or ×4 on its
   long forms, so 28 to 36 bars instead of 40 to 60, up to 40 with a building intro: each pattern
-  comes round sooner.
+  comes round sooner. Not a slow song, nor one whose kind has a length of its own (item 87): those are
+  short already.
 - **Ambient sounds under some songs** (part 2, `rollAmbience()` in `src/lib/patterns/songAmbience.ts`;
   what they are: docs/effects.md, "Ambient sounds"): a style whose place has one asks for it in its
   recipe (`AMBIENT` in `recipes.ts`: rain or crickets in Lofi, waves at the Beach and in Sunset,
@@ -708,19 +734,20 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   row and the Simple view's foot; in phone mode since item 62,
   the ▾ joined to its top bar key (its list scrolls where the screen is shorter than it).
 - **The styles and their flavours** (`STYLES` in `src/lib/styles/styles.ts`; ids saved, never
-  renamed; since item 85, "The list tidied" below), eleven styles and 31 flavours in the list's order:
+  renamed; since item 85, "The list tidied" below, and item 87, "Sixteen new kinds"), eleven styles and 47
+  flavours in the list's order:
 
   | Style | Its id | Its flavours |
   |---|---|---|
-  | Ambient | `ambient` | Float, Pulse, Bells |
+  | Ambient | `ambient` | Float, Pulse, Bells, Garden, Dub |
   | Synthwave & synth-pop | `synthwave` | Outrun, Night drive, Sunset, Synth-pop, Hyperpop |
-  | Club | `club` | Deep, Acid, Driving, Hypnotic, Uplifting, Progressive |
-  | Drum and bass | `dnb` | Liquid, Jungle |
-  | Experimental | `idm` (IDM, then Glitch) | Cut-up, Clockwork |
-  | Trap & witch house | `trap` | Trap, Witch house |
-  | Lofi | `lofi` (Lo-fi hip-hop & trip hop) | Lofi, Trip hop, Wonky |
-  | Daydream | `daydream` (new in item 85) | Dream, Warm |
-  | Nightmare | `horror` (Horror) | Haunted |
+  | Club | `club` | Deep, Acid, Driving, Hypnotic, Uplifting, Progressive, Jersey |
+  | Drum and bass | `dnb` | Liquid, Jungle, Halftime, Minimal |
+  | Experimental | `idm` (IDM, then Glitch) | Cut-up, Clockwork, Arp storm, Mash-up, Deconstructed |
+  | Trap & witch house | `trap` | Trap, Witch house, Drag, Drill, Sigil |
+  | Lofi | `lofi` (Lo-fi hip-hop & trip hop) | Lofi, Trip hop, Wonky, Noir |
+  | Daydream | `daydream` (new in item 85) | Dream, Warm, Dream pop, Gaze |
+  | Nightmare | `horror` (Horror) | Haunted, Soundtrack, Dungeon |
   | Boss battle | `game` (Video game) | Boss, Chip boss, Final boss |
   | Underwater level | `underwater` | Lagoon, Deep sea |
 
@@ -737,12 +764,73 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     Lofi, Hyperpop to Synthwave, Cut-up and Clockwork staying. A song saved in one opens in the style it's
     in now (`styleIdFrom(style, flavour)`), and isn't marked as changed by it.
   - **Out of the list, never deleted**: a flavour goes to its style's `gone` (Industrial, Neuro, Dark trap,
-    Chillhop), a style to `GONE_STYLES` (Beach, with Reggae and Dub). A song saved in one opens as it is:
-    its name under Roll a song, its dice in that flavour, nothing lit in the list, until another style is
-    picked; then it can't be picked again. Their recipes stay, for those songs.
+    Chillhop), a style to `GONE_STYLES` (Beach, with Reggae; Dub came back in item 87, below). A song
+    saved in one opens as it is: its name under Roll a song, its dice in that flavour, nothing lit in the
+    list, until another style is picked; then it can't be picked again. Their recipes stay, for those songs.
   - `STYLES` is what the list shows, `ALL_STYLES` every style a song can be saved in, `flavorsOf(style)`
     every flavour it can have.
-  - New kinds (Soundtrack, Dream pop, Drill...) are item 87's, by ear.
+- **Sixteen new kinds** (item 87; the maintainer's note 4 after PR 206: "research more subgenres", "come up
+  with a couple sample replacements", Botanica, Sigilkore and Deconstructed club). Written by the musician of
+  that review, heard on an audition page (`scripts/audition-kinds-87/`: songs rolled and exported by the
+  app), **all sixteen kept, three of them made again**:
+
+  | Kind | Style | What makes it |
+  |---|---|---|
+  | Garden | Ambient | wood, hand drums and a shaker, short plucks that never quite repeat |
+  | Dub | Ambient | a slow one drop, short notes thrown into long echoes, Drift's chords under them; it was Beach's |
+  | Jersey | Club | five kicks a bar, claps; not a Repetitive song, and no drop |
+  | Halftime | Drum and bass | fast hats, one snare a bar |
+  | Minimal | Drum and bass | a rim for a snare, a rolling sub, one echoing stab |
+  | Arp storm | Experimental | the maintainer's own example: notes so fast they're a texture, up and down |
+  | Mash-up | Experimental | the drums, bass, synth and Drift of four other styles, in one key |
+  | Deconstructed | Experimental | broken kicks, metal, sudden silence, one enormous chord |
+  | Drag | Trap & witch house | witch house slower again, a tape running down |
+  | Drill | Trap & witch house | bass notes that slide, hats in threes, a second snare that comes late |
+  | Sigil | Trap & witch house | witch house at trap speed, a blurred, overdriven tune |
+  | Noir | Lofi | trip hop at night: a trembling organ, a round sub, rain all through |
+  | Dream pop | Daydream | a plain beat under ringing arpeggios and wide strings |
+  | Gaze | Daydream | the soft end of shoegaze: a strummed wall of sound over a rock beat |
+  | Soundtrack | Nightmare | almost nothing, growing slowly into something huge (a Slow swell), wind or thunder |
+  | Dungeon | Nightmare | a slow march, an old organ tune on tape |
+
+  - **Made again after the maintainer heard them.** Drill, Gaze and Sigil were "too metallic and/or bell
+    like" (Gaze "not a blurred wall of sound as described"): their tunes were FM bells and glass waves, high
+    and crushed. Now Drill's is a flute's (round waves, a soft start, a little vibrato, nothing over 2 kHz)
+    over low strings; Sigil's a dark choir's (detuned, low, through a warm overdrive, not lo-fi's crusher,
+    whose hard steps ring); Gaze strums an open chord (root, fifth, octave, tenth) in steady eighths and
+    sixteenths, three detuned voices, each note ringing over the next six, through one overdrive into the
+    longest reverb, Drift inside it, the drums behind.
+  - **Dub, back as it was, in Ambient.** Made again as a Lofi at first ("have it join lofi with a more
+    hiphop beat": a boom-bap, the echo still leading), then heard beside Beach's own: "I like the before
+    better, but I'm not sure where this genre should go...maybe ambient?" So it's Beach's recipe, its rows
+    and its waves, with two things the song they liked had and the recipe didn't promise: **Drift in every
+    song** (it was half of them; Ambient's others have it), its Level measured again for that, and **a chord
+    two bars long**, not Ambient's four. Its id is still `beach-dub`, and a song saved in Beach's Dub opens
+    in Ambient's (`MOVED_FROM`).
+  - **Digicore, heavy gaze and grungegaze stay out**, and Botanica, Sigilkore and Deconstructed club are
+    cousins under names of their own (Garden, Sigil, Deconstructed): docs/plan.md.
+  - **Mash-up** has no sounds of its own (`mashUp()` in `recipes.ts`): the drums from one style's flavour,
+    the Bass from another's, the Synth from a third's, Drift from a fourth's, never two of one style nor
+    Experimental's. The drums' set the tempo, swing, Feel, Chop, intro and how long a chord lasts; the
+    Synth's the scale, form and pedals; Drift's the ambient sounds. Its caption names what it's made of
+    ("Mash-up: Trap, Deep sea, Float, Outrun", on two lines beside the pattern keys). It's mixed anew each
+    time, so a die in it rolls in whatever comes.
+  - **What a recipe can say since item 87** (`roll.ts`): a grid's `u`, `e`, `n`, `o`, `!` and `?` (a hit on
+    every second bar, the 4th of 4, the other three, odd bars, three times in four, half the time), `4` (four
+    quick hits), `~` (a Bass note held and sliding into the next: an 808's), `climb` (quick hits running up
+    or down), other scales some of the time (`scales`), `layout`, `keeps`, the LFO on Level, an intro's
+    sound, a part's own `gain`. **Quick hits are at least 25 ms** (`QUICK_HIT_MS`): shorter, they're a buzz,
+    so ×4 is ×3 over 150 BPM and ×2 over 200.
+  - Their rows, turns, Chop and intros are in the recipe itself, so `STYLE_ROWS` has none for them (Dub, an
+    older kind, has Beach's).
+    Chop (item 76's rule, "not an overused effect"): a brake, a stop or a spin at two changes at most (three
+    in Drag, Sigil and Arp storm, four in Deconstructed: a recipe's `most`), in four to eight songs in ten
+    (all of Deconstructed's); Garden and Jersey can cut their build or breakdown instead; Soundtrack,
+    Dungeon, Dream pop, Gaze and Minimal never.
+- **Feel** (item 87; what it does: docs/engine.md, "Feel") is set by Roll a song in a style, by the
+  flavour (`styleFeel()` in `recipes.ts`): 80 % in Lofi (Wonky too), 60 % in Jungle and Dub, 40 % in the
+  other Drum and bass, Ambient, Daydream and Nightmare, 30 % in Trap and Underwater, 20 % in Synthwave,
+  15 % in Club, Cut-up and Deconstructed, none in Boss battle, Clockwork and Arp storm. Any style leaves it.
 - **A flavour is a recipe** (`src/lib/styles/recipes.ts`, what one holds and how it rolls in
   `roll.ts`): ranges and lists, not a song. **Roll a song in a style** picks one of its flavours
   at random (`rollFlavor`) and rolls: **the tempo and swing** (in the flavour's ranges), **the
@@ -810,8 +898,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - **Drift under the others** (item 69, the maintainer's 13a: "the instruments' balance per
   style, measured on the stems: Drift under the others"; picked by ear, A of two: 3 dB under,
   not 6). **Roll a song in a style sets Drift's Level** in the rail (`drift.level`) to its
-  flavour's (`DRIFT_LEVEL` in `recipes.ts`, carried in the recipe's `drift.level`; else the
-  default, 0.6), so Drift's loud moments sit **3 dB under the loudest other instrument's**. At
+  flavour's (`DRIFT_LEVEL` in `recipes.ts`, carried in the recipe's `drift.level`; else
+  `DRIFT_FULL`, 0.6, a new project's until item 87), so Drift's loud moments sit **3 dB under the loudest other instrument's**. At
   0.6 Drift was 1–9 dB over the loudest other in most flavours (the stems of three songs rolled
   in each, pattern A for 8 bars, each stem's loud moments: the 90th percentile of 400 ms
   K-weighted windows; `scripts/audition-roll-song/`: roll.cjs, render.cjs, measure.py); the
@@ -819,9 +907,11 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   Witch house) to 0.54 (Deep). Where it was that far under already it stays at 0.6 (Acid, Neuro,
   Industrial; Chiptune never plays Drift). Item 76's new flavours were measured the same way,
   with their trims in (Drift isn't trimmed, so a trim puts it further over): from 0.18 (Deep sea)
-  and 0.23 (Haunted) to 0.41 (Dub); Chip boss never plays Drift
-  (`scripts/audition-roll-song-3/levels.py`). Any style leaves the Level alone; a machine's dice
-  never touch it. It's a setting of the mix, so one undo step with the song, saved as always.
+  and 0.23 (Haunted) to 0.4 (Cut-up); Chip boss never plays Drift
+  (`scripts/audition-roll-song-3/levels.py`). Dub's, 0.41 then, is 0.31 since item 87: with Drift in all its
+  songs (eight measured) it came out level with the bass, and in the song the maintainer liked it's 2.4 dB
+  under. Any style leaves the Level alone; a machine's dice never touch it. It's a setting of the
+  mix, so one undo step with the song, saved as always.
 - **Even levels** (item 64): the flavours' songs came out 10 dB apart (RMS over a song, the mean of three:
   Dark trap −11.6 dB, Progressive −21.8; the audition's page evened them by hand). Twelve
   flavours have **a trim** (`LEVEL_DB` in `recipes.ts`, in dB, only cuts, at most 8), on the
@@ -838,13 +928,29 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   then Drift's Level set, which brings the Drift-led ones down further (Dream −24.6 at 0.24
   with a 1 dB trim, so none). After, about −19 to −22 dB but Dream (about −23.6, as quiet as
   its pad).
+  **Item 87's kinds**, measured the same way, needed more than one trim: in some one part buried the
+  others (Gaze's drums and Sigil's bass were 5 to 10 dB over the tune), so a part has a `gain` of its own
+  in the recipe, set first (the tune level with the loudest, or a few dB under a bass that leads), then the
+  trim (`LEVEL_DB`) and Drift's Level (`DRIFT_LEVEL`: 3 dB under the loudest; level with it in Soundtrack,
+  whose strings lead, and in Gaze, whose wall is half Drift). Rolled and measured again with all of it in:
+  about −19 to −24 dB, and Mash-up −22 to −26, as it's whatever comes. **An overdrive lifts a quiet note
+  by up to 20 dB**: with Gaze's and Sigil's Drive a third of the way up, their pads had to be so soft
+  (velocity 0.1 to 0.2) that they were all but dark on the screen. At 10 to 15 % the same songs come out as
+  loud, from pads twice as bright: turn a loud kind's Drive down before giving it a deep trim.
+- **A song as loud as its pattern** (item 87): a trim is in A's velocities, so what a song's other parts
+  write anew is **as loud as A's loudest step** (`loudness()` and `asLoud()` in `parts.ts`): a new bass
+  line, a held note, a build's and a drop's steps, an answer, a layer, Evolve's hits. Until then they
+  came at full velocity whatever the trim, so a new bass line stood out by as much as its kind was
+  trimmed (8 dB in Haunted; more in item 87's kinds, with their parts' own gains). Pads that are off in a style's pattern wait at that level too (`restAsLoud()`, asked for with
+  `trimmed`), so one turned on by hand is as loud as the rest; in the presets and the plain dice they
+  wait at full, as ever. Songs already saved keep the steps they have.
 - **Saved** in the snapshot's `patterns`: `style` (`'any'` or a style's id) and `styleFlavor`
   (a flavour's id, `''` before one is rolled). An older project, or a name not known, loads as
   Any (`styleIdFrom`, `flavorIdFrom`). **A style merged in item 76 opens as the one it joined**
   (`MERGED`: `house`, `techno` and `trance` → `club`; `pop` → `synthwave`), its flavour kept; a flavour
   moved in item 85 opens in the style it's in now ("The list tidied"); a flavour dropped (Adventure)
   loads as none, the style's dice. Picking a style is an undo step, as a setting is.
-- **The recipes are a chunk of their own** (about 40 kB, as the drum kit's data is: see
+- **The recipes are a chunk of their own** (92 kB, 23 gzipped, as the drum kit's data is: see
   "Commands"), fetched when a style is first picked or a project with one opens
   (`loadRecipes()` in `styles.ts`); with Any nothing is fetched. A die pressed before it has
   arrived rolls once it has (`inStyle()` in `DrumSequencer.vue`'s STYLES section).
@@ -897,7 +1003,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     and `song.test.ts` (the fill's bar, the intro's chance); a browser test rolls Club songs
     until Chop is on and off (a fill at one or two changing cells, or a Cut in the builds) and
     Boss battle songs until Final boss strikes Drift's bars.
-- Tests: `src/lib/styles/styles.test.ts` (the names, saved values, item 85's moved and gone ones, the flavour each die uses,
+- Tests: `src/lib/styles/styles.test.ts` (the names, saved values, item 85's moved and gone ones, item 87's
+  kinds in their styles, Dub's move and its chords, their rows, Chop's `most` and scales, 400 seeded mash-ups, the flavour each die uses,
   forty seeded rolls of every flavour within the app's ranges, the grids, the trims; item 69's
   rows over forty rolls of each flavour: where the accents, slides, noise, ties, ghosts, chances,
   Every and Drift's motion and Pulse fall, and none where a style asks for none; Drift's Level in
@@ -988,9 +1095,17 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   (`PresetStepper.vue`: ◂ name ▸, the name opening the list of six, as Scale's and the phone's;
   not a dropdown) with its dice beside it (24 px), captioned "Presets" from 1280 px. The name is
   **the preset the sound or pattern matches**; else **Rolled** while it is still what a dice made
-  (its own, or Roll a song: `rolledKeys`, noted once the panels have followed, as a preset's
+  (its own, or Roll a song, or a first visit's opening beat: `rolledKeys`, noted once the panels have followed, as a preset's
   sound is, so a knob turned makes it "—" and undoing back to it "Rolled" again; another
-  project opened forgets it); else **—**. The list: ↑ and ↓ move, Enter picks, Escape or a
+  project opened forgets it); else **—**. **A sound's name holds on every pattern of a song**
+  (`soundKeys()`, `driftSoundKeys()`): each pattern keeps its own pedals, its pads' waves and
+  Drift's Pulse, so the Synth's and Drift's sounds are named while any pattern with steps still
+  plays them as they were picked or rolled. Until item 87 only the pedals were let off, and the
+  names went to "—" whenever a rolled song came to its breakdown (softer waves, no Pulse) or to
+  an intro whose mix of waves had moved with its notes: in Club, on about a third of the
+  patterns for Drift. So in a song, a wave or a Pulse changed by hand on one pattern keeps the
+  name; in a project of one pattern it takes it, as before. (A **pattern's** name is the pattern
+  showing's.) The list: ↑ and ↓ move, Enter picks, Escape or a
   click outside closes it, the name keeps the focus. The arrows step through the six (from the
   one named, else the last picked, else the first with ▸ and the last with ◂). The steppers' group is named "Sound presets · Bass" (the machine's name), the
   name button "Sound: Acid", the dice "Random Bass sound". Under 1200 px the Sound header shows
@@ -1126,16 +1241,25 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   ("Tap tempo: 1 more") and its lettering is in the notch colour between the first tap and the
   fourth. Not on the phone (the tempo's − / + is). Counted as `tool/tap_tempo` at the fourth tap
   (see "Analytics").
-- **Move** (Pattern Tools' third section, "Octave" until PR 88): **labelled caps** (PR 102,
+- **Move** (Pattern Tools' third section, "Octave" until PR 88): seven labelled caps since item 87, **↓ Oct |
+  Oct ↑**, **▾ Note | Note ▴**, then **◂ Shift | ⇄ Reverse | Shift ▸**: two rows (four and three), or three
+  level with Step Fills' where the sections stand side by side. **▾ Note and Note ▴** (the musician of the
+  review after PR 206: a tune could only move by an octave) move every pad of the instrument shown one step
+  along the Melody Maker's scale (`onEditNoteStep()`, with `stepHz()`, as the Song dice moves a chord: fine
+  tuning kept, a note off the scale as far off it as it was; a pad that would leave the instrument's range
+  comes back an octave): the Synth's or Bass's; one undo step; greyed out on the Drums, as the octave's are.
+  In the phone's and the Simple view's Edit sheet too, beside the octave's. Counted as `tool/move`. Until
+  item 87, five: **labelled caps** (PR 102,
   option A of three mockups; B was a caption per row with symbols on the caps, C two captioned
   columns, Octave and Steps): **↓ Oct | Oct ↑**, then **◂ Shift | Shift ▸**, then **⇄ Reverse**
-  across the section, three rows level with Step Fills' and Humanize's (the same caps, 8 px
+  across the section, three rows level with Step Fills' and Loudness's (the same caps, 8 px
   apart), so the card is the size it was. Shift earlier moves every step one to the left, step
   1 round to the end; Shift later the other way, step 16 round to the start (the tooltips say
   so); Reverse plays the pattern backwards. Until PR 102 they were bare arrows (↑ ↓, then
   ◂ ⇄ ▸) on two rows of 19 px caps, and the shifts were called "Rotate left / right", which
   didn't say what they did. In a narrow card (under 340 px, a phone's width), and in the tall one of
-  the Compose part (from 1200 px, item 83), the five sit on one row. Each pad's step, velocity, pitch, wave, repeats and what they play, its accent and
+  the Compose part (from 1200 px, item 83), the five sat on one row (seven on two now, so a phone's card
+  is 28 px taller; at 1600 px the gaps between its sections are tighter and it's as tall as it was). Each pad's step, velocity, pitch, wave, repeats and what they play, its accent and
   its noise move together (`MOVED_LANE_FIELDS` and `moveList()` in `src/lib/patterns/move.ts`,
   unit-tested; a slide (`LINKED_LANE_FIELDS`, `moveLinks()`), reversed, joins the step before,
   which comes after, so it joins the same two notes, as Bass's slides and ties; `movePattern()` in `DrumSequencer.vue`; the code still says left / right);
@@ -1143,9 +1267,14 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   Pads Only** toggle moved only the pads that are on, and read as if it applied to the others
   too; it went). The phone's Pads page has them too, in its Edit sheet since item 23, named
   Shift earlier, Reverse and Shift later. Counted as `tool/move` (see "Analytics").
+- **Loudness** (item 87; Humanize until then, PR 74's five shapes and a die): the middle section's name, as
+  loudness is what it changes; "Random loudness" is its die's, "Loudness of the steps" the group's for a
+  screen reader. What makes a beat sound played by hand is Feel (docs/engine.md). `velocityShapes.ts` keeps
+  its name.
 - A browser test taps four times, moves an imported pattern whose every list differs from step
   to step (checking all of them, and one Undo), and moves the phone's pads; another checks
-  the caps' labels, their rows level with Step Fills' at 1024 px and on one row at 1600 and 390 px.
+  the caps' labels, their rows level with Step Fills' at 1024 px and two rows at 1600 and 390 px; another
+  the Note keys (the Synth, Bass, not the Drums, the Edit sheet).
 
 ## Changes at the bar
 - PR 55, changed in PR 56. While playing, a key clicked in the Melody Maker waits for the next

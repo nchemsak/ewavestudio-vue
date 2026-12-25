@@ -41,15 +41,18 @@ export function divisionBars(div: string): [number, number] {
 	return [p / g, q / g];
 }
 
+// An LFO never stands still: slower than 16 bars at the slowest tempo (item 87)
+export const LFO_SLOWEST_HZ = 0.001;
+
 // Tempo-synced LFO rate: a division (above) at `bpm`, as Hz
 export function divisionToHz(div: string, bpm: number): number {
 	const [p, q] = divisionBars(div);
 	const seconds = (60 / bpm) * 4 * (p / q); // a bar of 4/4 is four beats
-	return Math.max(0.01, 1 / seconds);
+	return Math.max(LFO_SLOWEST_HZ, 1 / seconds);
 }
 
 // After how many bars an LFO at `div` is back at the start of its cycle on a bar line: 1 for
-// any division that divides the bar (1/8, 1/8T), 2 or 4 for the 2- and 4-bar rates, 3 for a
+// any division that divides the bar (1/8, 1/8T), 2 to 16 for the rates of 2 to 16 bars, 3 for a
 // dotted 1/8 (8 cycles in 3 bars). The live LFO restarts there while playing, so it stays in
 // step with the pattern; an exported loop repeats smoothly only if its bars are a multiple.
 export function lfoAlignBars(div: string): number {

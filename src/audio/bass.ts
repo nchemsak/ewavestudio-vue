@@ -135,6 +135,7 @@ export type BassNote = {
 	time: number;       // when it starts
 	holdUntil?: number; // a tied or slid note holds until then before it decays (missing: time)
 	glides?: { time: number; freq: number }[];
+	tone?: number;      // the filter's cutoff, times (Feel's, feel.ts; missing: 1)
 };
 
 export type BassWiring = {
@@ -196,7 +197,7 @@ export function playBassNote(v: BassVoice, note: BassNote, w: BassWiring): BassS
 
 	const filter = ctx.createBiquadFilter();
 	filter.type = 'lowpass';
-	const cutoff = Math.max(20, Math.min(18000, v.cutoff));
+	const cutoff = Math.max(20, Math.min(18000, v.cutoff * (note.tone ?? 1)));
 	filter.frequency.setValueAtTime(cutoff, t);
 	filter.Q.setValueAtTime(bassQ(v.resonance), t);
 	// The envelope: an offset in cents on detune, kept under 18 kHz
@@ -241,26 +242,31 @@ export function playBassNote(v: BassVoice, note: BassNote, w: BassWiring): BassS
 	};
 }
 
-/** The steps of bar `bar` as notes on the context's clock: what both engines play */
-export function bassNotesForBar(p: BassPattern, n: number, barStart: number, stepS: number, swing: number, level: number, bar = 0): BassNote[] {
+/** The steps of bar `bar` as notes on the context's clock: what both engines play. `felt`: how
+ * Feel plays each step (feel.ts, feltBass; missing: as it is) */
+export function bassNotesForBar(p: BassPattern, n: number, barStart: number, stepS: number, swing: number, level: number, bar = 0,
+	felt?: (step: number) => FeltNote): BassNote[] {
 	const notes: BassNote[] = [];
 	bassBarPlan(p, n, bar).forEach((hit) => {
 		if (!hit || hit.vel <= 0) return;
 		const t = barStart + stepOffset(0, hit.step, stepS, swing);
-		notes.push(bassNoteFromHit(hit, t, stepS, swing, level));
+		notes.push(bassNoteFromHit(hit, t, stepS, swing, level, felt?.(hit.step)));
 	});
 	return notes;
 }
 
+type FeltNote = { late: number; gain: number; tone: number };
 /** One hit as a note starting at `t` */
-export function bassNoteFromHit(hit: BassHit, t: number, stepS: number, swing: number, level: number): BassNote {
+export function bassNoteFromHit(hit: BassHit, t: number, stepS: number, swing: number, level: number, felt?: FeltNote): BassNote {
+	const at = t + (felt?.late ?? 0); // (the whole note, its hold and glides, as late or early)
 	return {
 		freq: hit.freq,
-		amp: Math.max(0, Math.min(1, hit.vel * level)),
+		amp: Math.max(0, Math.min(1, hit.vel * level)) * (felt?.gain ?? 1),
 		accent: hit.accent,
-		time: t,
-		holdUntil: t + stepOffset(hit.step, hit.steps - 1, stepS, swing),
-		glides: hit.glides.map((g) => ({ time: t + stepOffset(hit.step, g.at, stepS, swing), freq: g.freq })),
+		time: at,
+		holdUntil: at + stepOffset(hit.step, hit.steps - 1, stepS, swing),
+		glides: hit.glides.map((g) => ({ time: at + stepOffset(hit.step, g.at, stepS, swing), freq: g.freq })),
+		...(felt && felt.tone !== 1 ? { tone: felt.tone } : {}),
 	};
 }
 

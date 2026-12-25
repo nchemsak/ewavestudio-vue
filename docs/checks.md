@@ -198,6 +198,9 @@ are): 787 kB. **The albums** (`components/albums/`, 4 kB and 5 kB of CSS, their 
 were a chunk of their own from the start, fetched as the File or ☰ menu opens.
 Item 86 made it 795.7 kB (791.8 kB with item 85) without a split: what it added to the export is in the
 export's own chunks, and the songs-as-files page (`public/rescue.html`, 8 kB) stands alone.
+Item 87 passed it (about 807 kB) and split off **Bass's Sound cards** (`BassSound.vue`, 7 kB) and **Pattern
+Tools** (`PatternTools.vue`, 4.5 kB), fetched at start beside the app, as Drift's and Drums' cards are:
+795 kB. Its sixteen kinds of song are in the recipes' chunk (92 kB now, 23 gzipped).
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works

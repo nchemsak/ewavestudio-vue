@@ -14,7 +14,7 @@
 //
 // Like snapshot.ts, this only reads and writes the settings' refs, so it's unit-tested in Node.
 
-import { setSlotWaves } from '../patterns/slots';
+import { rhythmOf, setSlotWaves, slotHasSteps, type PatternSlot } from '../patterns/slots';
 import { showingPedals } from '../machines/ownSound';
 import { readPedals } from '../project/ownSoundState';
 import {
@@ -87,30 +87,40 @@ export function applyPreset(st: ProjectState, preset: SynthPreset) {
 // The parts of a snapshot that make up the sound, as text: equal texts sound the same. From
 // buildSnapshot() or the project store's copy. Leaves out what a preset doesn't set (see
 // PresetSynth), and the synced delay time, so a tempo change doesn't count as a new sound.
-export function soundKey(s: any): string {
-	if (!s?.synth || !s?.fx) return '';
+// First everything but the pads' waves, with the pedals given:
+function settingsText(s: any, fx: any): string {
 	// randomWaves (the dice badges) only says what Random picks from, and the recording (the
 	// 'sample' wave) and how much of it plays stay through a preset: none is part of the sound
 	const { tuning, noise, randomWaves, sample, sampleLength, ...synth } = s.synth;
 	const { mask, type, ...noiseRest } = noise ?? {};
-	// the pedals the pattern showing plays: its own (item 73), else the song's
-	const fx = showingPedals(s);
 	const { time, ...delay } = fx.delay ?? {};
-	const lane = Array.isArray(s.instruments) ? s.instruments.find((i: any) => i?.name === 'synth-voice') : null;
 	return JSON.stringify({
 		synth: { ...synth, noise: noiseRest },
 		fx: { ...fx, delay: delay.sync ? delay : { ...delay, time } },
 		wave: s.selectedWaveform,
-		padWaves: lane?.waveforms ?? null,
 	});
 }
+const wavesText = (waves: unknown) => JSON.stringify(waves ?? null);
+const laneWaves = (s: any): unknown =>
+	(Array.isArray(s.instruments) ? s.instruments.find((i: any) => i?.name === 'synth-voice') : null)?.waveforms;
 
-/** soundKey with the song's pedals, whichever pattern shows (item 73). A sound is named, or
- * "Rolled", when either key matches: one picked or rolled for the song stays named while a
- * pattern with pedals of its own shows (a rolled song's intro playing), and one picked while
- * such a pattern showed is named there */
-export function songSoundKey(s: any): string {
-	return s?.patterns ? soundKey({ ...s, patterns: { ...s.patterns, own: undefined } }) : soundKey(s);
+/** The sound as the pattern showing plays it: the pedals (its own, item 73, else the song's) and
+ * its pads' waves. What a sound picked or rolled is noted by */
+export function soundKey(s: any): string {
+	return s?.synth && s?.fx ? settingsText(s, showingPedals(s)) + wavesText(laneWaves(s)) : '';
+}
+
+/** Every key the song's sound goes by: with the pedals of the pattern showing or the song's, and
+ * with the pads' waves of the pattern showing or of any other pattern with steps. A sound is
+ * named, or "Rolled", when one of them is the one noted: a pattern's own pedals (a rolled song's
+ * intro, item 73) or its own waves (item 13: a breakdown's are softer, and a note a variation
+ * moves takes its wave along) don't take the name away as the song goes round. soundKey first */
+export function soundKeys(s: any): string[] {
+	if (!s?.synth || !s?.fx) return [];
+	const slots: PatternSlot[] = Array.isArray(s.patterns?.slots) ? s.patterns.slots.filter(slotHasSteps) : [];
+	const settings = new Set([settingsText(s, showingPedals(s)), settingsText(s, s.fx)]);
+	const waves = new Set([laneWaves(s), ...slots.map((slot) => rhythmOf(slot)?.waveforms)].map(wavesText));
+	return [...settings].flatMap((text) => [...waves].map((w) => text + w));
 }
 
 // Matching END

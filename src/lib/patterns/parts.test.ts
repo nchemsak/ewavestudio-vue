@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BASS_LINES, EVOLVE_CHANGES, GROOVES, SYNTH_VARIATIONS, bassLine, evolve, evolveSlot, groove, hzAt, partKey, scaleIndex, varySynth, type DrumRoles } from './parts';
+import { BASS_LINES, EVOLVE_CHANGES, GROOVES, SYNTH_VARIATIONS, asLoud, bassLine, evolve, evolveSlot, groove, hzAt, loudness, partKey, restAsLoud, scaleIndex, varySynth, type DrumRoles } from './parts';
 import { bassOf, driftOf, driftTrackFrom, drumRowsOf, drumsTrackFrom, rhythmOf } from './slots';
 import { drumRow } from '../../audio/drums';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../../audio/bass';
@@ -38,6 +38,35 @@ const drums = () => [
 	drumRow(N),
 	drumRow(N, Array.from({ length: N }, (_, i) => i % 2 === 0)),
 ];
+
+describe('a quiet pattern (item 87): what its parts write anew is as quiet', () => {
+	const quiet = <T extends { velocities: number[] }>(t: T, by = 0.2): T => ({ ...t, velocities: t.velocities.map((v) => v * by) });
+	const loudest = (t: { steps: boolean[]; velocities: number[] }) => Math.max(...on(t.steps).map((i) => t.velocities[i]));
+
+	it('its loudness is its loudest step; a pad off waits at it', () => {
+		expect(loudness(synth())).toBe(1);
+		expect(loudness({ ...synth(), steps: Array(N).fill(false) })).toBe(1);
+		const t = { steps: [true, false, true, false], velocities: [0.15, 1, 0.2, 1] };
+		expect(loudness(t)).toBe(0.2);
+		expect(restAsLoud(t)).toEqual([0.15, 0.2, 0.2, 0.2]);
+		expect([asLoud(0.85, 1), asLoud(0.85, 0.2)]).toEqual([0.85, 0.17]);
+	});
+
+	it('a new bass line, every variation and Evolve: as loud as the pattern, not at full velocity', () => {
+		for (const line of BASS_LINES) {
+			const full = bassLine(bass(), line, key), soft = bassLine(quiet(bass()), line, key);
+			expect(loudest(full), line).toBe(1);
+			for (const i of on(full.steps)) expect(soft.velocities[i], line).toBeCloseTo(full.velocities[i] * 0.2, 2);
+			expect(soft.velocities.every((v) => v <= 0.2), line).toBe(true); // the pads off too
+		}
+		for (let seed = 1; seed <= 60; seed++) {
+			for (const v of SYNTH_VARIATIONS) expect(loudest(varySynth(quiet(synth()), v, key, seededRandom(seed))), v).toBeLessThanOrEqual(0.2);
+			const e = evolve({ rhythm: quiet(synth()), bass: quiet(bass()) }, EVOLVE_CHANGES, key, roles, seededRandom(seed));
+			expect(loudest(e.rhythm!), `seed ${seed}`).toBeLessThanOrEqual(0.2);
+			expect(loudest(e.bass!), `seed ${seed}`).toBeLessThanOrEqual(0.2);
+		}
+	});
+});
 
 describe('parts that differ: the Synth', () => {
 	it('finds a note on the scale and gives it back', () => {

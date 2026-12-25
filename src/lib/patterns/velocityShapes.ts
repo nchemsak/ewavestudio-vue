@@ -1,5 +1,6 @@
-// Humanize: velocity shapes for the 16 steps (Pattern Tools on the desktop, the phone's
-// Humanize list). Pure; each returns one velocity (0..1) per step.
+// Loudness (called Humanize until item 87; Feel is what plays like a person: src/audio/feel.ts):
+// velocity shapes for the 16 steps (Pattern Tools on the desktop, the small views' Edit sheet).
+// Pure; each returns one velocity (0..1) per step.
 
 export type VelocityShapeId = 'peaks' | 'stairs' | 'ramp' | 'dnb' | 'random' | 'reset';
 
@@ -35,7 +36,8 @@ export function velocityShape(id: VelocityShapeId, len: number, random: () => nu
 		// Loud at both ends, softest in the middle
 		case 'ramp': return each((i) => (len <= 1 ? 1 : 0.2 + 0.8 * Math.abs(i / (len - 1) - 0.5) * 2));
 		case 'dnb': return stretched(DNB_16, len).map(clamp01);
-		case 'random': return each(() => 0.15 + random() * 0.85);
+		// From 0.6 since item 87 (0.15 before: 16 dB, a shout beside a whisper)
+		case 'random': return each(() => 0.6 + random() * 0.4);
 		case 'reset':
 		default: return each(() => 1);
 	}

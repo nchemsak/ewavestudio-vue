@@ -20,7 +20,7 @@ steps, each slot one recorded hit: a frozen kit, or a sound of Rhythm's kept as 
 machine (held chords: six plates, the key's chord in thirds, a chord a bar for 4 or 8 bars, each
 note a slowly drifting swarm, an X/Y pad); amp envelope, pitch envelope (a drum-style sweep), filter with its own
 envelope, noise, FM,
-unison and LFO; delay (with a ping-pong switch), overdrive (with a bit-crusher switch), reverb and a lo-fi pedal (wear, wobble, tape or vinyl, a phone line); Web MIDI note
+unison and LFO; tempo, swing and Feel (every part a little off the grid, the same each time, item 87); delay (with a ping-pong switch), overdrive (with a bit-crusher switch), reverb and a lo-fi pedal (wear, wobble, tape or vinyl, a phone line); Web MIDI note
 input, and MIDI learn (a controller's knobs turn the app's); a melody maker (random notes or an
 arpeggio in a key and scale; a new key or scale moves the pattern with it); six patterns per
 project (A–F since item 70, each in its colour, with Copy) and a chain that plays them in order (16 cells, each ×1 to ×8: a song of up to 128 bars); a machine rail (a small scope and
@@ -86,14 +86,17 @@ src/components/
                          see "LFO visualizer")
   TempoDial.vue          The tempo's dial of common tempos: the Simple view's and phone mode's
                          tempo number tapped (item 72; a chunk of its own)
+  SwingFeel.vue          The Simple view's and phone mode's swing number tapped: Swing and Feel, a
+                         slider each (item 87; a chunk of its own; see "Feel")
   RollPlayhead.vue       The Melody Maker screen's playhead line (it alone redraws on each tick of the views' clock)
   MelodyMaker.vue        Key, scale and range, a screen, the makers' settings and Generate (the
                          card's last line); a key or scale picked moves the pattern (see "Melody Maker");
                          `compact` on the phone's Key page
   MelodyModeSwitch.vue   Melody | Arpeggio, in the Melody Maker card's header (desktop and phone)
   PatternTools.vue       Synth-lane tools: step fills (all, every 2/4, invert, Random steps' dice, clear),
-                         velocity shapes ("Humanize") and Move: octave shift, shift and
-                         reverse (see "Tap tempo and Move")
+                         velocity shapes ("Loudness"; Humanize until item 87) and Move: an octave, a
+                         note of the scale, shift and reverse (see "Tap tempo and Move"); fetched on its
+                         own since item 87, as BassSound.vue is
   ProjectControls.vue    The top bar: the logo (its `brand` slot), File menu (new, open, Save as…,
                          delete, Save to a file, Open a file, Share link…, Export audio or MIDI…), the name box
                          (rename), Save, Undo/Redo buttons; in phone mode the ☰ menu (`menu`,
@@ -187,6 +190,8 @@ src/audio/
   velocity.ts            Velocity routing: what a step's velocity does besides loudness
   ratchet.ts             Ratchets: when a step's 2–4 quick hits start and end, and what they
                          play (the pad's note, or up or down the key's chord)
+  feel.ts                Feel, Tight to Loose (item 87): how late, loud and in tune each hit and note
+                         is, the same each time (pure; both engines and the MIDI file; see "Feel")
   accent.ts              The Synth's Accent (louder, its filter and pitch sweeps further) and
                          Slide (the next hit's pitch starting at this note), for both engines
                          (see "The Synth's rows")
@@ -282,7 +287,8 @@ src/lib/cables.ts        The backs' plates, sockets and cables, and what each so
 src/lib/cord.ts          A cord's path and its damped spring (pure)
 src/lib/noise/accents.ts  The Noise card's Accents: noise on the pattern's loudest hits (pure)
 src/lib/noise/masks.ts   The Noise card's Backbeat and Offbeats, and whether a mask is heard (pure)
-src/lib/patterns/velocityShapes.ts  Humanize's velocity shapes (Pattern Tools, the phone; pure)
+src/lib/patterns/velocityShapes.ts  Loudness's velocity shapes (Humanize until item 87; Pattern Tools,
+                         the phone; pure)
 src/lib/patterns/move.ts  Pattern Tools' shift and reverse: which lists move, and where (pure)
 src/lib/patterns/slots.ts  Patterns A–F and the chain: what a slot holds (Drift's Pulse too),
                          the lane ↔ a slot, loading saved slots and chains, the chain's next
@@ -307,7 +313,8 @@ src/lib/patterns/parts.ts  Parts that differ (item 63): the Synth's variations, 
 src/lib/styles/          Roll a song's styles (item 64; see "Styles"): styles.ts (the names, the
                          saved values' checks, `loadRecipes()`), recipes.ts (each flavour's
                          recipe and trim, the flavour a die uses; a chunk of its own), roll.ts
-                         (a recipe and what rolls in it: sounds, patterns, kits, chords) (pure)
+                         (a recipe and what rolls in it: sounds, patterns, kits, chords), openings.ts
+                         (the first visit's beats, item 87; in the recipes' chunk) (pure)
 src/lib/tapTempo.ts      The TAP cap: four taps set the tempo (pure)
 src/lib/tempoKeys.ts     The Simple view's and phone mode's tempo and swing: hold to repeat, the
                          number dragged, swing's 5 % steps, the dial's tempos (pure; item 72)

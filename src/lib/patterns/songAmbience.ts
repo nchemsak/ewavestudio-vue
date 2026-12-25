@@ -8,8 +8,9 @@ import type { AmbientSound, SlotAmbience } from '../machines/ambience';
 import type { SlotPart } from './song';
 import type { Rng } from './random';
 
-/** How often a flavour's songs have one, and which (a pair plays together); their Level stays as it is */
-export type AmbientRecipe = { chance: number; sounds: readonly (readonly AmbientSound[])[] };
+/** How often a flavour's songs have one, and which (a pair plays together); their Level stays as it is.
+ * `through`: how often it plays all through, where the flavour wants its own (item 87) */
+export type AmbientRecipe = { chance: number; sounds: readonly (readonly AmbientSound[])[]; through?: number };
 
 const ANY: AmbientRecipe = { chance: 1 / 8, sounds: [['rain'], ['rain'], ['waves'], ['crickets'], ['wind']] };
 /** ...and how often it plays all through, not only in the quiet parts */
@@ -21,6 +22,6 @@ export function rollAmbience(recipe: AmbientRecipe | null | undefined, inStyle: 
 	if (!rc || !(r() < rc.chance)) return null;
 	const sounds = rc.sounds[Math.min(rc.sounds.length - 1, Math.floor(r() * rc.sounds.length))]!;
 	const quiet = (p: SlotPart | null) => p?.energy === 'intro' || p?.energy === 'breakdown';
-	const all = r() < AMBIENT_THROUGH || !parts.some(quiet);
+	const all = r() < (rc.through ?? AMBIENT_THROUGH) || !parts.some(quiet);
 	return parts.map((p) => (p && (all || quiet(p)) ? [...sounds] : []));
 }

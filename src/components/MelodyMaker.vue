@@ -216,7 +216,9 @@ const props = defineProps<{
     | 'pentMinor'
     | 'dorian'
     | 'lydian'
-    | 'mixolydian';
+    | 'mixolydian'
+    | 'harmonicMinor'
+    | 'phrygian';
 
     initialRangePreset?: 'low' | 'mid' | 'high' | 'wide';
 
@@ -277,7 +279,9 @@ const SCALE_LABELS: Record<string, string> = {
     pentMinor: 'Pentatonic Minor',
     lydian: 'Major / Lydian',
     dorian: 'Minor / Dorian',
-    mixolydian: 'Major / Mixolydian'
+    mixolydian: 'Major / Mixolydian',
+    harmonicMinor: 'Minor / Harmonic',
+    phrygian: 'Minor / Phrygian'
 };
 
 const keyRoot = ref<RootNote>(props.initialKeyRoot ?? 'A');
@@ -375,6 +379,8 @@ const SCALE_CHOICES: Choice<KeyScale>[] = [
     { value: 'lydian', label: 'Lydian' },
     { value: 'dorian', label: 'Dorian' },
     { value: 'mixolydian', label: 'Mixolyd', long: 'Mixolydian' },
+    { value: 'harmonicMinor', label: 'Harm Min', long: 'Harmonic Minor' },
+    { value: 'phrygian', label: 'Phrygian' },
 ];
 const scaleShort = computed(() => SCALE_CHOICES.find((o) => o.value === keyScale.value)?.label ?? '');
 
@@ -1248,8 +1254,8 @@ defineExpose({ getUi, setUi, generate });
 
 /* The scale list in two columns, so it stays on the page */
 /* (Opening upwards over the keyboard since item 24: Scale's row sits near the card's foot) */
-/* As tall as its eight scales: it was 96 px with a scroll, a pixel short of them, so it showed
-   scroll bars (item 77, the maintainer's note 9 after PR 196) */
+/* As tall as its scales (ten since item 87): it was 96 px with a scroll, a pixel short of the eight
+   there were, so it showed scroll bars (item 77, the maintainer's note 9 after PR 196) */
 .melody-maker.is-compact .mm-scale-row .mm-list {
     top: auto;
     bottom: calc(100% + 4px);

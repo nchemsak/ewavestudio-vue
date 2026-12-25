@@ -52,9 +52,11 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     swing, `SWING_STEPS` in `tempoKeys.ts`, with `nextStop()` in `knobDetents.ts`; item 72 also
     made − / + run while held, faster the longer, and the tempo's number a key that drags up or
     down and, tapped, opens the dial of common tempos, its head beside it on a phone: see docs/play-view.md,
-    "The Simple view, round 2") and **Edit**: a sheet ("Edit the pattern", `.pl-editsheet`; item 23)
-    with **the Pattern stepper** and its die at its top (item 62), **Octave** ↓ / ↑ (every pad, as Pattern Tools' arrows), **Move** (◂ Shift, ⇄ Reverse,
-    Shift ▸) and **Humanize** (PR 73: Pattern Tools' velocity shapes, Peaks … Reset, from
+    "The Simple view, round 2"; since item 87 the swing's number is a key too, which opens **Swing and
+    feel**, a slider each: docs/engine.md, "Feel") and **Edit**: a sheet ("Edit the pattern", `.pl-editsheet`; item 23)
+    with **the Pattern stepper** and its die at its top (item 62), **Octave and note** ↓ / ↑ (every pad, as Pattern Tools' arrows; ▾ Note / Note ▴, one note
+    of the scale, since item 87), **Move** (◂ Shift, ⇄ Reverse,
+    Shift ▸) and **Loudness** (Humanize until item 87; PR 73: Pattern Tools' velocity shapes, Peaks … Reset, from
     `src/lib/patterns/velocityShapes.ts`, which Pattern Tools uses too; one undo step; its six
     on one line where they fit since item 62, whose Pattern row ran a second line off a 320 px
     tall screen), 44 px buttons with their names; it stays open for a few presses, ✕ or a tap outside closes it
@@ -203,7 +205,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
 - Browser tests run on an emulated iPhone (844 × 390, touch) in landscape and portrait: the
   layout, tap and hold, steppers, the knobs, swipes, the menu and its File menu, Full layout
   and back, the upright page (its words, and its Play: item 85), every word 10 px or more on every page
-  at 568 × 320, the tiny pads, Swing, Humanize and the Mod page (and the top
+  at 568 × 320, the tiny pads, Swing and Feel, Loudness and the Mod page (and the top
   bar and every page but Key fitting at 568 × 320), and the songs (item 62).
 - **Songs on a phone** (item 62, PR 195; B of three mockups at the four phone sizes, the
   maintainer: "the phone view does NOT have to have all the various options that the full

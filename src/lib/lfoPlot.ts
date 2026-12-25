@@ -15,7 +15,7 @@ export type LfoPlotInput = {
 	steps: readonly boolean[]; // the pattern's 16 steps
 };
 
-// How many bars the screen spans: 1, or the cycle's length for the 2- and 4-bar rates
+// How many bars the screen spans: 1, or the cycle's length for the rates of 2 to 16 bars
 export function plotSpanBars(division: string): number {
 	const [p, q] = divisionBars(division);
 	return Math.max(1, Math.ceil(p / q - 1e-9));

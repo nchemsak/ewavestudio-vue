@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
 	waveformGain,
 	divisionToHz,
+	LFO_SLOWEST_HZ,
 	divisionBars,
 	lfoAlignBars,
 	generateDriveCurve,
@@ -43,8 +44,11 @@ describe('divisionToHz', () => {
 		expect(divisionToHz(' 1 / 8 ', 120)).toBeCloseTo(4);    // spaces are ignored
 	});
 
-	it('never goes below 0.01 Hz', () => {
-		expect(divisionToHz('1/1', 0.01)).toBe(0.01);
+	it('never stands still, and reaches 16 bars at the slowest tempo (item 87)', () => {
+		expect(divisionToHz('1/1', 0.01)).toBe(LFO_SLOWEST_HZ);
+		expect(divisionToHz('16/1', 20)).toBeCloseTo(1 / 192, 6); // 16 bars of 12 s
+		expect(divisionToHz('8/1', 120)).toBeCloseTo(1 / 16, 6);
+		expect([lfoAlignBars('8/1'), lfoAlignBars('16/1')]).toEqual([8, 16]);
 	});
 
 	it('reads 2 and 4 bars (2/1, 4/1) and a 64th', () => {

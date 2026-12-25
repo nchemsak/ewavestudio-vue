@@ -444,6 +444,13 @@
 								{{ Math.round(swing * 100) }}%
 							</div>
 						</div>
+
+						<!-- Feel (item 87, src/audio/feel.ts): from Tight (0, today's sound) to Loose -->
+						<div class="position-relative text-center knob-wrap">
+							<Knob midi-id="transport.feel" v-model="feel" label="Feel" :value-text="feelText(feel)" :min="0" :max="1" :step="0.01" size="medium"
+								:useThemeArc="true" @knobStart="activeKnob = 'feel'" @knobEnd="activeKnob = null" />
+							<div class="stepper-value" aria-live="polite" :title="FEEL_TIP">{{ feelText(feel) }}</div>
+						</div>
 					</div>
 
 					<!-- Where the song is (item 50: the preset boxes went to the headers they act on): the bar,
@@ -796,12 +803,12 @@
 				<h2 id="compose-title" class="ds-section-title">Compose</h2>
 				<div class="module pattern-tools" :class="{ 'is-off': driftChosen }">
 					<p v-if="driftChosen" class="melody-off-note">Pattern Tools work on the Synth, Bass and Drums: Drift's plates and bars are on its pads.</p>
-					<!-- On Drums, Step Fills and Humanize work on the picked row, named in the title -->
+					<!-- On Drums, Step Fills and Loudness work on the picked row, named in the title -->
 					<SectionWrap id="pattern-tools" :title="drumsChosen ? `Pattern Tools · ${drumNames[drumPick]}` : 'Pattern Tools'" v-model="collapsibleState['pattern-tools']" :inert="driftChosen || undefined">
-						<PatternTools :steps="editSteps" :velocities="editVelocities" :currentTheme="currentTheme" :nudge="humanizeNudge"
+						<PatternTools :steps="editSteps" :velocities="editVelocities" :currentTheme="currentTheme" :nudge="loudnessNudge"
 							:noOctave="drumsChosen" :stacked="wideFull"
 							@update:steps="editSteps = $event" @update:velocities="editVelocities = $event"
-							@octave-shift="onEditOctaveShift" @move="onEditMove" />
+							@octave-shift="onEditOctaveShift" @note-step="onEditNoteStep" @move="onEditMove" />
 					</SectionWrap>
 				</div>
 
@@ -884,7 +891,8 @@ import DelayEffect from './modules/DelayEffect.vue';
 import { DEFAULT_DELAY_DIVISION, DEFAULT_DELAY_TIME, DEFAULT_TEMPO, followDelaySync } from '../lib/delaySync';
 import { DEFAULT_SWELL } from '../audio/reverb/reverse';
 import { TEMPO_DETENTS, SWING_DETENTS, TRIPLET_SWING } from '../lib/knobDetents';
-import { shortestInterval, transposePitches, remapScale, nearestRootHz, patternCenterHz, chordPitchClasses, type KeyScale } from '../lib/melody/theory';
+import { feelText } from '../lib/tempoKeys';
+import { shortestInterval, transposePitches, remapScale, nearestRootHz, patternCenterHz, chordPitchClasses, foldIntoRange, NOTE_TO_SEMITONE, SCALES, CHROMATIC, type KeyScale } from '../lib/melody/theory';
 import DriveEffect from './modules/DriveEffect.vue';
 import UnisonEffect from './modules/UnisonEffect.vue';
 import LFOGroup from './modules/LFOGroup.vue';
@@ -906,7 +914,6 @@ import FMModule from './modules/FMModule.vue';
 import FilterModule from './modules/FilterModule.vue';
 import EnvelopeModule from './modules/EnvelopeModule.vue';
 import NoiseModule from './modules/NoiseModule.vue';
-import PatternTools from './PatternTools.vue';
 import SynthStepGrid from './SynthStepGrid.vue'
 import SectionWrap from './SectionWrap.vue';
 import WaveButton from './WaveButton.vue'
@@ -974,27 +981,27 @@ import AmbienceRow from './AmbienceRow.vue';
 import { BASS_PATTERNS, BASS_SOUNDS, bassPatternFrom, bassPatternKey, bassSoundKey, bassSoundOf, randomBassPattern, randomBassSound, type BassStep } from '../lib/machines/bassPresets';
 import BassPads from './BassPads.vue';
 import StepStrips from './StepStrips.vue';
-import BassSound from './BassSound.vue';
 import DrumPads from './DrumPads.vue';
 import DriftPads from './DriftPads.vue';
 import { motionLoopBars } from '../audio/driftMotion';
-import { createDrift, DRIFT_FOLLOW_LENGTH, DRIFT_LEVEL_DEFAULT, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
+import { createDrift, DRIFT_FOLLOW_LENGTH, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
 import { anySolo, createMix, dry, heard, MACHINE_IDS, type MachineId } from '../lib/machines/mix';
 import { anyOwn, noOwnSounds, type OwnSounds, type Pedals } from '../lib/machines/ownSound';
 import { clearOwnSounds, copyOwnSound, ownNow, patternSound, putOwnSound, readMix, readPedals, setOwn, swapOwnSound, type SongSound } from '../lib/project/ownSoundState';
-import { partSounds } from '../lib/patterns/partSounds';
+import { introCarries, partSounds, rollPartSounds } from '../lib/patterns/partSounds';
 import { AMBIENCE_LEVEL_DEFAULT, noAmbience, toggleAmbient, type AmbientSound, type SlotAmbience } from '../lib/machines/ambience';
 import { loadAmbient } from '../audio/ambience';
 import { rollAmbience } from '../lib/patterns/songAmbience';
 import { chopActive, createChop } from '../lib/machines/chop';
 import { railBarDots } from '../lib/driftView';
-import { DRIFT_PROGRESSIONS, DRIFT_SOUNDS, driftProgressionKey, driftSoundKey, progressionChords, randomDriftProgression, randomDriftSound } from '../lib/machines/driftPresets';
+import { DRIFT_PROGRESSIONS, DRIFT_SOUNDS, driftProgressionKey, driftSoundKey, driftSoundKeys, progressionChords, randomDriftProgression, randomDriftSound } from '../lib/machines/driftPresets';
 import type { DriftVoice } from '../audio/drift';
 import { barPitches, chordLabel, driftHasNotes, heldInBar, plateHz as driftPlateHzOf, platePitchClasses, plateSemitones, plateSpelling, driftRootMidi } from '../audio/drift';
 import { createDrums, hitToSound, keepSound, slotData, slotSound, soundName, type Drums } from '../lib/machines/drums';
 import { soundHue } from '../lib/machines/drumColours';
 import { DRUM_KITS, DRUM_PATTERNS, drumKitKey, followBass, drumRowsFrom, drumRowsKey, kitSlots, randomDrumKit, randomDrumPattern, type DrumHit } from '../lib/machines/drumPresets';
 import { loadDrumKit } from '../audio/drumKit';
+import { feelKind } from '../audio/feel';
 import { clampEvery, copyDrumRow, CRASH_SOUND, drumStepRepeats, fitEvery, hitPeaks, type DrumEvery, type DrumRow, type KitId } from '../audio/drums';
 import type { DrumBrush } from './DrumPads.vue';
 import LevelMeter from './LevelMeter.vue';
@@ -1006,7 +1013,7 @@ import { drumNote, midiNoteOf, midiToHz, notesInRange } from '../lib/export/midi
 import { exportNames, keyLabel, takeName } from '../lib/export/names';
 import { zipFiles } from '../lib/export/zip';
 import { PRESETS } from '../lib/presets/library';
-import { applyPreset, songSoundKey, soundKey } from '../lib/presets/presets';
+import { applyPreset, soundKey, soundKeys } from '../lib/presets/presets';
 import { randomPreset, MIXED_WAVES_CHANCE } from '../lib/presets/random';
 import { PATTERNS } from '../lib/patterns/library';
 import { applyPattern, patternKey } from '../lib/patterns/patterns';
@@ -1018,10 +1025,10 @@ import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, chopSong
 import { addTap, tapBpm } from '../lib/tapTempo';
 import { padHue, spectrumColour, spectrumHue } from '../lib/padColour';
 import { randomPattern } from '../lib/patterns/random';
-import { drumKind, drumRoles, evolveKey, INTRO_SLOT, INTRO_SLOT_2, introPart, keepsChanging, makeSong, partPlates, placeName, placeSong, remadeMain, remakePart, rollSong, slotParts, songDriftFollow, songNames, songSlot, SONG_SLOTS, type SlotPart, type SongContext, type SongHas } from '../lib/patterns/song';
+import { drumKind, drumRoles, evolveKey, INTRO_SLOT, INTRO_SLOT_2, introPart, keepsChanging, makeSong, partPlates, placeName, placeSong, remadeMain, remakePart, rollSong, slotParts, songDriftFollow, songNames, songSlot, SONG_SLOTS, SOON_UNDER_BPM, stepHz, type Energy, type SlotPart, type SongContext, type SongHas } from '../lib/patterns/song';
 import { withoutChanges } from '../lib/patterns/changes';
 import { ANY_STYLE, flavorIdFrom, loadedRecipes, loadRecipes, styleById } from '../lib/styles/styles';
-import type { StylePart, StyleRecipe } from '../lib/styles/recipes';
+import type { Flavor, StylePart, StyleRecipe } from '../lib/styles/recipes';
 import { evolveSlot } from '../lib/patterns/parts';
 import {
 	lfoCutoffAt, lfoCutoffSwing, lfoPulseWidthAt, lfoPulseWidthRange, lfoBendAt, lfoBendRange,
@@ -1049,10 +1056,12 @@ const DriftModPage = defineAsyncComponent(loadDriftModPage);
 // Mod page (item 83)
 const AmbienceStrip = defineAsyncComponent(() => import('./AmbienceStrip.vue'));
 const LfoMoves = defineAsyncComponent(() => import('./LfoMoves.vue'));
-// Drift's Sound cards in the Full view (item 83), and Drums' in every view (item 84): always mounted, so
-// fetched at start, beside the app
+// Drift's Sound cards in the Full view (item 83), Drums' (item 84) and Bass's (item 87) in every view,
+// and Pattern Tools in Compose (item 87): always mounted, so fetched at start, beside the app
 const DriftSound = defineAsyncComponent(() => import('./DriftSound.vue'));
 const DrumSound = defineAsyncComponent(() => import('./DrumSound.vue'));
+const BassSound = defineAsyncComponent(() => import('./BassSound.vue'));
+const PatternTools = defineAsyncComponent(() => import('./PatternTools.vue'));
 
 // IMPORTS END
 
@@ -1142,7 +1151,7 @@ function setChop(v: Partial<typeof chop>) {
 }
 // Ambient sounds (item 82, src/lib/machines/ambience.ts): their one Level (saved); which are on in
 // each pattern is `slotAmbience`, with the patterns
-const ambience = reactive({ level: AMBIENCE_LEVEL_DEFAULT });
+const ambience = reactive({ level: AMBIENCE_LEVEL_DEFAULT, even: true });
 // The bar playing, counted from Play as the engine counts Chop's (−1 stopped): Chop's screen
 const playBar = ref(-1);
 // The master switch (the plan's item 68, src/audio/master.ts): MASTER in the Pedals card's
@@ -1240,7 +1249,7 @@ function onRailLevel(id: string, v: number) {
 // The Drums machine (the plan's item 5; src/lib/machines/drums.ts, src/audio/drums.ts): four
 // slots, each playing a recording (the frozen kit's, or a sound kept from Rhythm), and its rows
 // (the current slot's Drums track as it's being edited). The picked row (not saved) is what
-// Pattern Tools' Step Fills and Humanize work on.
+// Pattern Tools' Step Fills and Loudness work on.
 const drums: Drums = createDrums(STEP_COUNT);
 const drumPick = ref(0);
 // The kit, once loaded (drumKit.ts; a chunk of its own): the pictures and the export read it
@@ -1258,7 +1267,7 @@ function setDrumCell(k: number, i: number, c: { on: boolean; vel?: number }) {
 		velocities: c.vel == null ? r.velocities : r.velocities.map((v, x) => (x === i ? c.vel! : v)),
 	}));
 }
-// The picked row as a lane (phone mode's Humanize): its steps and velocities, Pattern Tools' way
+// The picked row as a lane (phone mode's Loudness): its steps and velocities, Pattern Tools' way
 const drumPickedRow = reactive({
 	get steps() { return editSteps.value; },
 	set steps(v: boolean[]) { editSteps.value = v; },
@@ -1362,7 +1371,7 @@ function drumsExport(barRows?: DrumRow[][], crash?: boolean[]) {
 	if (!(barRows ?? [drums.rows]).some(rowsPlay) && !crashes) return undefined;
 	return {
 		...(crashes ? { crash: { data: drumKit.value![CRASH_SOUND] ?? null, bars: crash! } } : {}),
-		slots: drums.slots.map((sl, k) => ({ data: slotData(drums, k, drumKit.value), tune: sl.tune, decay: sl.decay, level: sl.level, muted: sl.muted, snap: sl.snap, note: drumNote(slotSound(drums, k), k) })),
+		slots: drums.slots.map((sl, k) => ({ data: slotData(drums, k, drumKit.value), tune: sl.tune, decay: sl.decay, level: sl.level, muted: sl.muted, snap: sl.snap, note: drumNote(slotSound(drums, k), k), feel: feelKind(slotSound(drums, k), k) })),
 		level: drums.level, pedals: drums.pedals,
 		rows: (barRows?.[0] ?? drums.rows).map(copyDrumRow),
 		barRows,
@@ -1451,11 +1460,12 @@ function driftExport(barRows?: DrumRow[][], barPulses?: DriftPulse[], barSlots?:
 // bars (how many, and each one's plates). One undo step each; a button is lit while Drift's sound
 // or bars are exactly its. A progression picks bar 1. Neither plays anything (item 37: no other
 // machine's preset does; until then, while stopped, they played bar 1's chord): the plates, the
-// bars and the swarm's screen do.
-const activeDriftSoundId = computed<string | null>(() => {
-	const key = driftSoundKey(driftVoice(drift));
-	return DRIFT_SOUNDS.find((p) => driftSoundKey(p.sound) === key)?.id ?? null;
-});
+// bars and the swarm's screen do. Each pattern keeps its own Pulse, so the sound is named while any
+// pattern of the song plays it (driftSoundKeys, item 87).
+const driftKeys = computed(() => driftSoundKeys(driftVoice(drift), patternSlots.value
+	.filter((slot, i) => i !== currentSlot.value && slotHasSteps(slot)).map((slot) => driftPulseOf(slot, drift.pulseDepth))));
+const activeDriftSoundId = computed<string | null>(() =>
+	DRIFT_SOUNDS.find((p) => driftKeys.value.includes(driftSoundKey(p.sound)))?.id ?? null);
 const activeDriftProgressionId = computed<string | null>(() => {
 	// bars with a Strike or a Lift aren't a progression's (item 43: a progression has none)
 	const marked = (list: boolean[]) => list.slice(0, drift.length).some(Boolean);
@@ -2025,6 +2035,9 @@ const padSettings = reactive({
 const volume = ref(0.75);
 const tempo = ref(DEFAULT_TEMPO);
 const swing = ref(0);
+// Feel (item 87, src/audio/feel.ts): from Tight (0, as the steps say) to Loose (1)
+const feel = ref(0);
+const FEEL_TIP = 'Feel: Tight, every hit exactly on time and alike, as a machine plays; Loose, as a person would';
 // The Swing knob's readout; its notch at 33 % is a triplet feel (src/lib/knobDetents.ts)
 const swingText = computed(() => `${Math.round(swing.value * 100)}%${Math.abs(swing.value - TRIPLET_SWING) < 1e-9 ? ' (triplet)' : ''}`);
 const activeKnob = ref(null);
@@ -2490,7 +2503,7 @@ const pulseWidthTip = ref(false);
 // The Filter card has a VEL switch (VelSwitch.vue) for the cutoff's amount above (Envelope's,
 // Pitch's and Noise's went in PR 67: hard to hear; their amounts stay at 0). Turning it on shows
 // what it does: if every step that's on is at full velocity (so the switch can't change anything
-// yet), a note under it and a glow on Pattern Tools' Humanize. (Until PR 108 it also showed the
+// yet), a note under it and a glow on Pattern Tools' Loudness. (Until PR 108 it also showed the
 // big screen's filter view for a moment, softer steps dashed.)
 type VelKey = 'cutoff';
 const VEL_SWITCHES: Record<VelKey, { label: string; tip: string }> = {
@@ -2498,15 +2511,15 @@ const VEL_SWITCHES: Record<VelKey, { label: string; tip: string }> = {
 };
 const VEL_NOTE_MS = 3500;
 const velNote = reactive<{ key: VelKey | null; text: string }>({ key: null, text: '' });
-const humanizeNudge = ref(0);
+const loudnessNudge = ref(0);
 let velNoteTimer: ReturnType<typeof setTimeout> | null = null;
 
 function onVelSwitchedOn(key: VelKey) {
 	const lit = steps.value.map((on, i) => (on ? velocities.value[i] ?? 1 : null)).filter((v) => v != null);
 	if (lit.length && lit.every((v) => v >= 1)) {
 		velNote.key = key;
-		velNote.text = 'Every step is at full velocity: try Humanize';
-		humanizeNudge.value++;
+		velNote.text = 'Every step is at full velocity: try Loudness';
+		loudnessNudge.value++;
 		if (velNoteTimer) clearTimeout(velNoteTimer);
 		velNoteTimer = setTimeout(() => { velNote.key = null; velNote.text = ''; }, VEL_NOTE_MS);
 	}
@@ -2724,6 +2737,7 @@ const exportState = computed<StepSequencerState>(() => {
 		bpm: tempo.value,
 		stepsCount: stepsCount as 16 | 32,
 		swing: swing.value,
+		feel: feel.value,
 		masterVolume: volume.value,
 		channelVolume: inst.channelVolume,
 
@@ -2818,7 +2832,7 @@ const exportState = computed<StepSequencerState>(() => {
 // instrument is soloed
 function ambienceExport(bars?: AmbientSound[][]) {
 	if (anySolo(machineMix.solo) || !(bars ? bars.some((l) => l.length) : ambientNow.value.length)) return undefined;
-	return { level: ambience.level, sounds: [...ambientNow.value], bars };
+	return { level: ambience.level, even: ambience.even, sounds: [...ambientNow.value], bars };
 }
 
 // A Bass pattern's lists, copied
@@ -2876,7 +2890,7 @@ const lfoDepthMax = computed(() => LFO_DEPTH_MAX[lfoTarget.value] ?? 100);
 // src/lib/project/snapshot.ts). Saving and loading use it, and the live engine gets its groups.
 const projectState: ProjectState = {
 	ui: { currentTheme, stepLength, collapsibleState, seqOpen },
-	transport: { volume, tempo, swing },
+	transport: { volume, tempo, swing, feel },
 	synth: {
 		...rhythm,
 		tuning: { selectedKeyRoot, globalOctaveOffset, currentDefaultHz },
@@ -3473,14 +3487,9 @@ watch(() => project.projectId, () => { if (!project.isContinued) cancelQueued();
 // project that happens to match it lights nothing.
 const presetKeys = reactive<Record<string, string>>({});
 const choosingPreset = ref<string | null>(null);
-const activePresetId = computed<string | null>(() => {
-	if (choosingPreset.value) return choosingPreset.value;
-	const key = soundKey(project.data);
-	if (!key) return null;
-	// with the pedals of the pattern showing, or the song's (item 73: see songSoundKey)
-	const song = songSoundKey(project.data);
-	return PRESETS.find(p => presetKeys[p.id] === key || presetKeys[p.id] === song)?.id ?? null;
-});
+const synthKeys = computed(() => soundKeys(project.data)); // as any pattern of the song plays it
+const activePresetId = computed<string | null>(() => choosingPreset.value
+	?? PRESETS.find(p => synthKeys.value.includes(presetKeys[p.id]))?.id ?? null);
 
 async function choosePreset(id: string, track = true) {
 	const preset = PRESETS.find(p => p.id === id);
@@ -3547,7 +3556,7 @@ async function choosePattern(id: string, track = true) {
 function rollRandomPattern(track = true) {
 	inStyle(() => {
 		const rc = styleRecipe('synth');
-		applyPattern(projectState, rc ? R().styleSynthPattern(rc.synthPattern, melodyUi.keyScale as KeyScale, Math.random) : randomPattern(),
+		applyPattern(projectState, rc ? R().styleSynthPattern(rc.synthPattern, melodyUi.keyScale as KeyScale, Math.random, tempo.value) : randomPattern(),
 			{ min: MIN_PAD_HZ, max: MAX_PAD_HZ });
 		if (track) count('dice/synth_pattern');
 	});
@@ -3581,8 +3590,8 @@ function rollBassSound(track = true) {
 		if (track) count('dice/bass_sound');
 	});
 }
-function applyBassSteps(steps: BassStep[]) {
-	Object.assign(bassLane, bassPatternFrom(steps, bassHz(), stepLength.value));
+function applyBassSteps(steps: BassStep[], trimmed = false) {
+	Object.assign(bassLane, bassPatternFrom(steps, bassHz(), stepLength.value, trimmed));
 }
 function chooseBassPattern(id: string) {
 	const p = BASS_PATTERNS.find((x) => x.id === id);
@@ -3594,7 +3603,7 @@ function rollBassPattern(track = true) {
 	inStyle(() => {
 		const rc = styleRecipe('bass');
 		applyBassSteps(rc?.bass ? another(() => R().styleBassPattern(rc.bass!, melodyUi.keyScale as KeyScale, Math.random),
-			(x) => bassPatternKey(bassPatternFrom(x, bassHz(), stepLength.value)), bassPatternKey(bassLane)) : randomBassPattern());
+			(x) => bassPatternKey(bassPatternFrom(x, bassHz(), stepLength.value, true)), bassPatternKey(bassLane)) : randomBassPattern(), !!rc?.bass);
 		if (track) count('dice/bass_pattern');
 	});
 }
@@ -3647,7 +3656,7 @@ function rollDrumPattern(track = true) {
 
 // Pattern Tools and the Melody Maker edit the machine shown (PR 117): Rhythm's lane, or Bass's
 // (its own range, 30–250 Hz). The phone's pages still edit Rhythm's (the phone is part 3).
-// Drums (the plan's item 5): Step Fills and Humanize work on the picked row; Move on every row.
+// Drums (the plan's item 5): Step Fills and Loudness work on the picked row; Move on every row.
 const editSteps = computed<boolean[]>({
 	get: () => (drumsChosen.value ? drums.rows[drumPick.value].steps : bassChosen.value ? bassLane.steps : steps.value),
 	set: (v) => {
@@ -3680,6 +3689,16 @@ function onEditOctaveShift(delta: number) {
 		return to >= BASS_MIN_HZ && to <= BASS_MAX_HZ ? to : hz;
 	});
 }
+// Note ▾ ▴ (item 87): every pad of the instrument shown one step along the key's scale (a note
+// between its steps stays as far between; no scale: a semitone), an octave back in where it would
+// leave the pads' range
+function onEditNoteStep(delta: number) {
+	if (drumsChosen.value) return;
+	const root = NOTE_TO_SEMITONE[melodyUi.keyRoot] ?? 9;
+	const steps = melodyUi.keyScale === 'none' ? CHROMATIC : SCALES[melodyUi.keyScale];
+	editPitches.value = editPitches.value.map((hz) => foldIntoRange(stepHz(hz, delta, root, steps), editMinHz.value, editMaxHz.value));
+	count('tool/move');
+}
 function onEditMove(kind: MoveKind) {
 	if (drumsChosen.value) {
 		// Every row's lists together, a step's variations with it (item 34)
@@ -3699,13 +3718,26 @@ function onEditMove(kind: MoveKind) {
 }
 
 // The very first visit in this browser (useProjectSync) opens a starter beat, so the first
-// Play makes a sound: a built-in sound and a built-in pattern, picked at random, their buttons
-// lit as if clicked. File → New stays empty (the maintainer's call).
+// Play makes a sound: one of the opening beats, all four instruments playing (item 87;
+// src/lib/styles/openings.ts), at random. They come with the styles' recipes: while those can't be
+// had (offline, or slow to come), a built-in sound and a built-in pattern, their buttons lit as if
+// clicked, as before item 87. File → New stays empty (the maintainer's call).
+const OPENING_WAIT_MS = 4000;
 async function startFirstVisit() {
 	const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
-	const preset = pick(PRESETS), pattern = pick(PATTERNS);
-	await choosePreset(preset.id, false);
-	await choosePattern(pattern.id, false);
+	await Promise.race([loadRecipes().catch(() => null), new Promise((done) => setTimeout(done, OPENING_WAIT_MS))]);
+	const recipes = loadedRecipes();
+	if (recipes) {
+		const opening = pick(recipes.OPENINGS);
+		rollStyledSong(opening.recipe);
+		setDriftProgression(opening.drift.length, opening.drift.bars.map((b) => [...b]));
+		// Its names in the steppers: Rolled, once the project made from it is open
+		watch(() => project.projectId, () => { noteRolled(...EVERY_PRESET); }, { once: true, flush: 'post' });
+	} else {
+		const preset = pick(PRESETS), pattern = pick(PATTERNS);
+		await choosePreset(preset.id, false);
+		await choosePattern(pattern.id, false);
+	}
 	count('visit/first');
 }
 
@@ -3961,7 +3993,7 @@ function toggleChain() {
 // One undo step; the caption names what it made for a few seconds.
 const songNote = ref('');   // the caption: "Song: Four chords" (in a style, the flavour's name: "Hypnotic: Four chords")
 let songNoteTimer: ReturnType<typeof setTimeout> | null = null;
-function rollSongDice(track = true, changing = false) {
+function rollSongDice(track = true, changing = false, rolled: StyleRecipe | null = null, from4?: Flavor['from']) {
 	inStyle(() => {
 		const lane = synthInstrument.value;
 		if (!lane) return;
@@ -3993,10 +4025,12 @@ function rollSongDice(track = true, changing = false) {
 		// In a style, one of its flavour's forms (item 64) that the key's mode allows
 		// The song moved round so its main pattern stays in the slot showing (item 69)
 		// An intro (item 70) leaves out an instrument that plays, and keeps one that does
-		const has = laneHas(drifting);
-		// and how often it opens with an intro (item 76)
-		const rc = styleRecipe('synth');
-		const plan = placeSong(rollSong(scale, Math.random, { drifting, forms: rc?.forms, has, intro: rc?.intro, changing }), main);
+		// and how often it opens with an intro (item 76), how long its chords are (item 87); Roll a song's
+		// recipe is the one it just rolled in
+		const rc = rolled ?? styleRecipe('synth');
+		const has = laneHas(drifting && !rc?.drift.in);
+		const soon = tempo.value < SOON_UNDER_BPM && songStyle.value !== 'ambient';
+		const plan = placeSong(rollSong(scale, Math.random, { drifting, forms: rc?.forms, has, intro: rc?.intro, changing, layout: rc?.layout, soon, keeps: rc?.keeps }), main);
 		const a = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
 		const before = patternSlots.value, placesBefore = songParts.value;
 		patternSlots.value = makeSong(a, plan, songContext(drifting), before);
@@ -4006,13 +4040,18 @@ function rollSongDice(track = true, changing = false) {
 		// (item 73, src/lib/patterns/partSounds.ts); the main pattern keeps its own, if it has one
 		const keepOwn = ownNow(projectState)[main] ?? null;
 		clearOwnSounds(projectState);
-		partSounds(songParts.value, readPedals(projectState), readMix(projectState), tempo.value)
+		const bold = introCarries(songParts.value), sounds = rollPartSounds(Math.random, bold);
+		// (a flavour's own way with its intro: item 87)
+		const introSounds = rc?.intro?.sounds?.filter((x) => x !== 'radio' || bold);
+		if (introSounds?.length) sounds.intro = introSounds[Math.floor(Math.random() * introSounds.length)] ?? null;
+		partSounds(songParts.value, readPedals(projectState), readMix(projectState), tempo.value, Math.random, sounds)
 			.forEach((o, i) => { if (o) putOwnSound(projectState, i, o); });
 		if (keepOwn) putOwnSound(projectState, main, keepOwn);
 		// Its ambient sounds (item 82; their Level stays): Roll a song's own, in some songs; the Song dice's, the main
 		// pattern's in every part made from it (the slots it leaves keep theirs)
 		const under = changing ? rollAmbience(rc?.ambient, !!rc, plan.parts, Math.random) ?? noAmbience(SLOT_NAMES.length) : null;
 		slotAmbience.value = slotAmbience.value.map((l, i, all) => (under ? under[i]! : plan.parts[i] ? [...all[main]!] : l));
+		if (under) ambience.even = true; // (a new song's: item 87)
 		// The main pattern as it changes while it repeats (item 82, Roll a song's alone)
 		if (plan.parts[main]?.changes) loadSlot(lane, patternSlots.value[main]!);
 		// The lane holds the main pattern already, but its Drift Pulse may be new (a drop's Duck,
@@ -4036,7 +4075,8 @@ function rollSongDice(track = true, changing = false) {
 			// long as its cell repeats (an intro's empty unless it keeps Drift, item 70)
 			const d = songDriftFollow(plan, root, scale);
 			drift.length = d.length;
-			drift.chords = d.chords;
+			// (a flavour's Drift may play in its break alone: item 87)
+			drift.chords = d.chords.map((c, i) => (rc?.drift.in && !rc.drift.in.includes(plan.parts[i]?.energy as Energy) ? c.map(() => false) : c));
 			drift.follow = true;
 			// In a style, some songs strike its chords (item 76): each bar of A–D starts them again
 			const strike = !!rc?.drift.strike && Math.random() < rc.drift.strike;
@@ -4044,10 +4084,11 @@ function rollSongDice(track = true, changing = false) {
 			drift.lifts = emptyMarks();
 		}
 		const names = songNames(plan, root, scale);
-		// In a style, the caption names the flavour the song is in ("Hypnotic: Four chords")
+		// In a style, the caption names the flavour the song is in ("Hypnotic: Four chords"), or the four
+		// a Mash-up took its drums, bass, synth and Drift from (item 87)
 		const flavor = songStyle.value === ANY_STYLE ? null : loadedRecipes()?.flavorById(styleFlavor.value);
-		songNote.value = `${flavor ? flavor.name : 'Song'}: ${names.form}`;
-		say(`Song: ${flavor ? `${flavor.name}, ` : ''}${names.form}, ${names.chords.join(' ')}; ${names.bars} bars: ${names.chain}`);
+		songNote.value = `${flavor ? flavor.name : 'Song'}: ${from4 ? [from4.drums, from4.bass, from4.synth, from4.drift].join(', ') : names.form}`;
+		say(`Song: ${flavor ? `${flavor.name}, ` : ''}${from4 ? `drums from ${from4.drums}, bass from ${from4.bass}, synth from ${from4.synth}, Drift from ${from4.drift}, ` : ''}${names.form}, ${names.chords.join(' ')}; ${names.bars} bars: ${names.chain}`);
 		if (songNoteTimer) clearTimeout(songNoteTimer);
 		songNoteTimer = setTimeout(() => { songNote.value = ''; }, 4000);
 		if (track) count('dice/song');
@@ -4140,7 +4181,8 @@ function rollSlotDie() {
 			songParts.value = parts;
 			if (drift.follow && drifting && s < drift.chords.length) {
 				const chords = drift.chords.map((c) => [...c]);
-				chords[s] = partPlates(p, melodyUi.keyRoot, melodyUi.keyScale as KeyScale);
+				const only = styleRecipe('drift')?.drift.in; // (a flavour's Drift may play in its break alone: item 87)
+				chords[s] = partPlates(only && !only.includes(p.energy) ? null : p, melodyUi.keyRoot, melodyUi.keyScale as KeyScale);
 				drift.chords = chords;
 			}
 		}
@@ -4156,8 +4198,9 @@ function rollSlotDie() {
 // THE HEADERS' PRESETS (item 50): each machine's Sound presets in the Sound section's header and
 // its Pattern presets in the Step Sequencer's (PresetStepper.vue), where the transport's boxes
 // were. Its name is the preset the sound or pattern matches; else "Rolled" while it is still
-// what a dice made (its own, or Roll a song), noted as a preset's is: a knob turned or a step
+// what a dice made (its own, Roll a song's, or an opening beat's), noted as a preset's is: a knob turned or a step
 // changed makes it "—", and undoing back to it "Rolled" again; else "—".
+const EVERY_PRESET = ['rhythm', 'bass', 'drums', 'drift'].flatMap((m) => [`sound:${m}`, `pattern:${m}`]);
 const rolledKeys = reactive<Record<string, string>>({}); // 'sound:bass', 'pattern:drift'... → its key then
 watch(() => project.projectId, () => { for (const k of Object.keys(rolledKeys)) delete rolledKeys[k]; });
 function presetKeyNow(which: string): string | null {
@@ -4185,9 +4228,9 @@ async function noteRolled(...which: string[]) {
 		else delete rolledKeys[w];
 	}
 }
-// (the Synth's with the pedals of the pattern showing or the song's, item 73: see songSoundKey)
-const isRolled = (which: string) => !!rolledKeys[which] && (rolledKeys[which] === presetKeyNow(which)
-	|| (which === 'sound:rhythm' && rolledKeys[which] === songSoundKey(project.data)));
+// (the Synth's and Drift's sounds as any pattern of the song plays them: see soundKeys and driftSoundKeys)
+const isRolled = (which: string) => !!rolledKeys[which] && (which === 'sound:rhythm' ? synthKeys.value.includes(rolledKeys[which])
+	: which === 'sound:drift' ? driftKeys.value.includes(rolledKeys[which]) : rolledKeys[which] === presetKeyNow(which));
 type PresetChoice = { id: string; label: string; description: string };
 function presetsOf(kind: 'sound' | 'pattern', m: string, presets: readonly PresetChoice[], active: string | null,
 	choose: (id: string) => unknown, roll: () => unknown) {
@@ -4263,16 +4306,17 @@ function rollStyledSong(rc: StyleRecipe) {
 	const [tlo, thi] = rc.tempo, [slo, shi] = rc.swing;
 	tempo.value = Math.round(tlo + r() * (thi - tlo));
 	swing.value = Math.round((slo + r() * (shi - slo)) * 100) / 100;
-	// The style's scale; the patterns are new, so nothing moves to it (onScaleChosen)
-	melodyUi.keyScale = rc.scale;
-	const scale = rc.scale;
+	feel.value = rc.feel ?? 0; // Feel (item 87): loose for Lofi, nearly tight for Club
+	// The style's scale (one of them); the patterns are new, so nothing moves to it (onScaleChosen)
+	const scale = R().styleScale(rc, r);
+	melodyUi.keyScale = scale;
 	applyPreset(projectState, R().styleSynthSound(rc.synth, r));
 	// Chop (item 76): the style's, or off, its knobs as they were (its marks come with the song,
 	// rollSongDice)
 	Object.assign(chop, R().styleChop(rc.chop, r) ?? { enabled: false });
-	applyPattern(projectState, R().styleSynthPattern(rc.synthPattern, scale, r), { min: MIN_PAD_HZ, max: MAX_PAD_HZ });
+	applyPattern(projectState, R().styleSynthPattern(rc.synthPattern, scale, r, tempo.value), { min: MIN_PAD_HZ, max: MAX_PAD_HZ });
 	// Bass and the Drums rest in a flavour without them (their sounds stay)
-	if (rc.bass) { applyBassVoice(R().styleBassSound(rc.bass, r)); applyBassSteps(R().styleBassPattern(rc.bass, scale, r)); }
+	if (rc.bass) { applyBassVoice(R().styleBassSound(rc.bass, r)); applyBassSteps(R().styleBassPattern(rc.bass, scale, r), true); }
 	else applyBassSteps(Array(16).fill(null));
 	if (rc.drums) {
 		drums.slots = kitSlots({ id: 'random', label: '', description: '', slots: R().styleDrumKit(rc.drums, r) }, drums.slots);
@@ -4281,8 +4325,8 @@ function rollStyledSong(rc: StyleRecipe) {
 	setDriftSound(R().styleDriftSound(rc.drift, r));
 	const p = R().styleDriftProgression(rc.drift, randomDriftProgression, r);
 	setDriftProgression(p.length, p.bars);
-	// Drift under the others (item 69): its Level in the rail, the flavour's (else the default's)
-	drift.level = rc.drift.level ?? DRIFT_LEVEL_DEFAULT;
+	// Drift under the others (item 69): its Level in the rail, the flavour's
+	drift.level = rc.drift.level ?? R().DRIFT_FULL;
 }
 // STYLES END
 function rollWholeSong() {
@@ -4301,8 +4345,8 @@ function rollWholeSong() {
 			rollDrumKit(false); rollDrumPattern(false);
 			rollDriftSound(false); rollDriftProgression(false);
 		}
-		rollSongDice(false, true);
-		noteRolled(...['rhythm', 'bass', 'drums', 'drift'].flatMap((m) => [`sound:${m}`, `pattern:${m}`]));
+		rollSongDice(false, true, flavor?.recipe ?? null, flavor?.from);
+		noteRolled(...EVERY_PRESET);
 		count('dice/roll_a_song');
 	});
 }
@@ -4336,6 +4380,7 @@ try { countReturn(localStorage, storageKey('last-visit')); } catch { /* private 
 const SCALE_LABELS: Record<string, string> = {
 	none: '(no scale)', major: 'major', naturalMinor: 'minor', pentMajor: 'pentatonic major',
 	pentMinor: 'pentatonic minor', dorian: 'dorian', lydian: 'lydian', mixolydian: 'mixolydian',
+	harmonicMinor: 'harmonic minor', phrygian: 'phrygian',
 };
 
 const phoneCtx = reactive({
@@ -4346,7 +4391,7 @@ const phoneCtx = reactive({
 	// Drift's Motion on the X/Y pad (the plan's item 19; its controls come to the phone with item 24)
 	driftMotionView,
 	// The machine the phone shows (PR 118; the top bar's RHY | BASS | DRUM, PR 121), and its lane
-	// (Drums': its picked row, as Pattern Tools has it, for Humanize)
+	// (Drums': its picked row, as Pattern Tools has it, for Loudness)
 	machine,
 	lane: computed(() => (drumsChosen.value ? drumPickedRow : bassChosen.value ? bassLane : synthInstrument.value)),
 	bass,
@@ -4369,7 +4414,7 @@ const phoneCtx = reactive({
 	driftPlates, driftLabels, driftPick,
 	driftPlaying: computed(() => (isPlaying.value ? driftBarNow.value : -1)),
 	toggleDriftPlate, pickDriftBar, copyDriftBar, setDriftMark,
-	currentStep, isPlaying, tempo, swing, canUndo, canRedo,
+	currentStep, isPlaying, tempo, swing, feel, canUndo, canRedo,
 	// The Sounds and Patterns steppers: the machine's own (Bass's while Bass is shown, Drums' kits and patterns)
 	presets: computed(() => (driftChosen.value ? DRIFT_SOUNDS : drumsChosen.value ? DRUM_KITS : bassChosen.value ? BASS_SOUNDS : PRESETS)),
 	patterns: computed(() => (driftChosen.value ? DRIFT_PROGRESSIONS : drumsChosen.value ? DRUM_PATTERNS : bassChosen.value ? BASS_PATTERNS : PATTERNS)),
@@ -4428,6 +4473,8 @@ const phoneCtx = reactive({
 	viewActive: () => viewSource.active(),
 	// Every pad an octave up or down (Pattern Tools' octave arrows)
 	octave: (delta: number) => onEditOctaveShift(delta),
+	// Every pad a note up or down the scale (Pattern Tools' Note ▾ ▴, item 87)
+	noteStep: (delta: number) => onEditNoteStep(delta),
 	// Shift or reverse the pattern (Pattern Tools' Move), the machine shown's
 	move: (kind: MoveKind) => onEditMove(kind),
 	// The menu's Reset: the pads as File → New has them (the Step Sequencer's Reset Pads), and

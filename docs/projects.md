@@ -373,13 +373,20 @@ notes, and docs/") lists the other files.
 - While the dot shows unsaved changes, `ProjectControls` asks before the page is closed or
   reloaded (`beforeunload`). A project made with File → New counts as unsaved until it's saved.
 - **The first visit plays something** (PR 87): the very first visit in a browser (no share
-  link, no `lastProjectId`, and no `visited` flag, which every visit sets) opens a starter beat
-  instead of empty pads: a built-in sound and a built-in pattern, picked at random
-  (`startFirstVisit()` in `DrumSequencer.vue`, which `useProjectSync.ts` calls before the first
-  project is made), their buttons lit as if clicked; the counter's `visit/first`. A
+  link, no `lastProjectId`, and no `visited` flag, which every visit sets) opens a beat
+  instead of empty pads (`startFirstVisit()` in `DrumSequencer.vue`, which `useProjectSync.ts` calls before
+  the first project is made). Since item 87 it's **one of two opening beats, at random, with all four
+  instruments playing** (`src/lib/styles/openings.ts`; the musician of the review after PR 206: the starter
+  beat was the Synth alone, so a newcomer never heard what the app is): **Lazy** (84 BPM, a dusty kick and a
+  late snare, a round bass, a falling tune, Feel at 80 %) and **Drive** (100 BPM, a steady night-time beat,
+  the bass running, an arpeggio, strings), kept by ear of three (Groove, a club beat, was "Leave out"). Each
+  has a small fill on the 4th bar of 4, and is a recipe with one choice of everything
+  (`rollStyledSong()`), so it's the same each time; the steppers read Rolled. The recipes are a chunk of
+  their own (about 23 kB): where they haven't come in 4 s (`OPENING_WAIT_MS`), or can't, a built-in sound
+  and a built-in pattern as before item 87, their names in the steppers. The counter's `visit/first`. A
   reload reopens it as any project. File → New stays empty (the maintainer's call). The browser
-  tests set `visited` before every page loads, so they start from empty pads; one test opens a
-  context of its own for the first visit.
+  tests set `visited` before every page loads, so they start from empty pads; two tests open a
+  context of their own for the first visit, one with the recipes' file out of reach.
 - `localStorage` keys (all prefixed): `lastProjectId` (reopened on load), `visited` (the app
   has been opened in this browser: no starter beat), `reset-ui-next` (no longer set since item
   74, and removed at start: see "New and a deleted open project start from factory defaults"

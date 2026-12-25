@@ -523,7 +523,7 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
 - **The paths** are `kind/what`, in lower case, and say nothing of the project: no names, no
   numbers, no settings (the browser test checks every path against `^[a-z]+(/[a-z_]+)?$`).
   To add one, call `count('kind/what')` where it happens and add it here.
-  - `visit/first` (the starter beat), `visit/back_within_a_week`, `visit/back_within_a_month`,
+  - `visit/first` (the opening beat), `visit/back_within_a_week`, `visit/back_within_a_month`,
     `visit/back_later`
   - `device/phone`, `device/tablet`, `device/computer`: as the app took it (phone mode's
     detection, the Play view's tablet)

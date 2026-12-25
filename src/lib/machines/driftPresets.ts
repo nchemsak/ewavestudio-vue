@@ -66,6 +66,14 @@ export function driftSoundKey(v: DriftVoice): string {
 		Math.round(v.cutoff), Math.round(v.attack * 4), Math.round(v.release * 4), ...motion, ...pulse, ...voiced, ...grains, ...spin]);
 }
 
+/** Every key the song's Drift sound goes by: with the Pulse of the pattern showing, and with each
+ * of the song's other patterns' (`pulses`). Each pattern keeps its own Pulse (item 40; a song's
+ * breakdown has none, its build runs in sixteenths, its drop ducks), so a sound picked or rolled
+ * stays named as the song goes round. driftSoundKey first */
+export function driftSoundKeys(v: DriftVoice, pulses: readonly Pick<DriftVoice, 'pulseMode' | 'pulseDepth'>[]): string[] {
+	return [...new Set([driftSoundKey(v), ...pulses.map((p) => driftSoundKey({ ...v, pulseMode: p.pulseMode, pulseDepth: p.pulseDepth }))])];
+}
+
 // A progression: its length (4 or 8 bars) and each bar's plates
 export type DriftProgression = { id: string; label: string; description: string; length: number; bars: number[][] };
 

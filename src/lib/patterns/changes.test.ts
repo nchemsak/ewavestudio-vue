@@ -113,6 +113,12 @@ describe('changes as a pattern repeats (item 82)', () => {
 		const plain = source();
 		expect(drumsTrackFrom(drumRowsOf(withoutChanges(plain, 3), N))).toEqual(drumsTrackFrom(drumRowsOf(plain, N)));
 	});
+	it('leaves a snare that takes turns alone: the pattern\'s own (Drill\'s, item 87)', () => {
+		const snare = drumRow(N, at(8, 12));
+		snare.every[8] = '1/2'; snare.every[12] = '2/2';
+		const src = source([drumRow(N, at(0, 3, 10)), snare, drumRow(N), drumRow(N, at(0, 3, 6, 8, 11, 14))]);
+		expect(drumsTrackFrom(drumRowsOf(withoutChanges(src, 3), N))).toEqual(drumsTrackFrom(drumRowsOf(src, N)));
+	});
 	it('rolls one or two kinds for a full part, a layer or nothing for a quiet one, nothing for a build or a drop', () => {
 		const seen = new Set<string>();
 		for (const seed of seeds) {

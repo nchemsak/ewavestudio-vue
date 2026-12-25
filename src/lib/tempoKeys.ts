@@ -43,6 +43,9 @@ export const SWING_STEPS: readonly number[] = [
 	...Array.from({ length: 4 }, (_, i) => 0.35 + i * 0.05),
 ].map((s) => Math.round(s * 100) / 100);
 
+/** Feel's readout (item 87, src/audio/feel.ts): its ends in words */
+export const feelText = (feel: number): string => (feel <= 0.004 ? 'Tight' : feel >= 0.996 ? 'Loose' : `${Math.round(feel * 100)}%`);
+
 // ── The dial of common tempos (9B): each tempo's usual style, as note 17 listed them ──
 export const COMMON_TEMPOS: readonly { bpm: number; name: string }[] = [
 	{ bpm: 70, name: 'Ambient' },

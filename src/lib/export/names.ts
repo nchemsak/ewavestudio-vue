@@ -13,7 +13,7 @@ export function safeName(name: string): string {
 
 const SCALE_SHORT: Record<string, string> = {
 	major: 'maj', naturalMinor: 'min', pentMajor: 'pentmaj', pentMinor: 'pentmin',
-	dorian: 'dorian', lydian: 'lydian', mixolydian: 'mixolydian',
+	dorian: 'dorian', lydian: 'lydian', mixolydian: 'mixolydian', harmonicMinor: 'harmmin', phrygian: 'phrygian',
 };
 
 // "Amin", "C#maj", ... or '' when no scale is set (the key root alone says little then)

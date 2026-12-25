@@ -91,6 +91,7 @@ export const SNAP_TAU_S = 0.006;
 export const SNAP_S = 0.03;
 const FULL_FADE_S = 0.005;
 const CUT_S = 0.005;
+const DULL_HZ = 5000; // Feel: from here up a soft hit is duller
 
 // A step's variations (item 34). The ids are saved: never rename one.
 export const DRUM_CHANCES = [100, 75, 50, 25] as const;
@@ -377,9 +378,11 @@ export function snapTrim(buffer: AudioBuffer, tune: number, decay: number): numb
  * levels), into `out`, with its slot's Snap (item 68, evened: item 79) if it's on; returns when it ends and a way
  * to cut it short */
 export function playDrumHit(ctx: BaseAudioContext, buffer: AudioBuffer,
-	hit: { time: number; amp: number; tune: number; decay: number; snap?: boolean }, out: AudioNode[]): DrumSounding {
+	hit: { time: number; amp: number; tune: number; decay: number; snap?: boolean; cents?: number; length?: number; tone?: number }, out: AudioNode[]): DrumSounding {
 	const t = hit.time;
-	const { rate, seconds, fade } = drumHitShape(buffer.duration, hit.tune, hit.decay);
+	// Feel (item 87, feel.ts): this hit a few cents off, a little shorter or longer (a shortened
+	// sound's; a whole one is as long as it is)
+	const { rate, seconds, fade } = drumHitShape(buffer.duration, hit.tune + (hit.cents ?? 0) / 100, hit.decay < 1 ? hit.decay * (hit.length ?? 1) : hit.decay);
 	const src = ctx.createBufferSource();
 	src.buffer = buffer;
 	src.playbackRate.value = rate;
@@ -398,7 +401,14 @@ export function playDrumHit(ctx: BaseAudioContext, buffer: AudioBuffer,
 	env.gain.setValueAtTime(amp, hold);
 	env.gain.linearRampToValueAtTime(0, t + seconds);
 	const cutGain = ctx.createGain();
-	src.connect(env).connect(cutGain);
+	// ...and duller, as a soft hit is
+	if (hit.tone && hit.tone < -0.05) {
+		const dull = ctx.createBiquadFilter();
+		dull.type = 'highshelf';
+		dull.frequency.value = DULL_HZ;
+		dull.gain.value = hit.tone;
+		src.connect(dull).connect(env).connect(cutGain);
+	} else src.connect(env).connect(cutGain);
 	for (const o of out) cutGain.connect(o);
 	src.start(t);
 	src.stop(t + seconds + 0.01);
