@@ -12,7 +12,7 @@ const QUERY = process.env.QUERY ? '&' + process.env.QUERY : '';
 const PORT = process.env.PORT ?? 4190;
 fs.mkdirSync(path.join(OUT, 'proj'), { recursive: true });
 
-const MOVED = { house: 'club', techno: 'club', trance: 'club', 'pop-synthpop': 'synthwave', 'pop-hyperpop': 'synthwave', 'idm-warm': 'daydream', 'horror-dream': 'daydream', 'idm-wonky': 'lofi', 'beach-dub': 'lofi' };
+const MOVED = { house: 'club', techno: 'club', trance: 'club', 'pop-synthpop': 'synthwave', 'pop-hyperpop': 'synthwave', 'idm-warm': 'daydream', 'horror-dream': 'daydream', 'idm-wonky': 'lofi', 'beach-dub': 'ambient' };
 const styleOf = (f) => MOVED[f] ?? MOVED[f.split('-')[0]] ?? f.split('-')[0];
 const lanes = (d) => [...(d.instruments ?? []), ...(d.bass?.lane ? [d.bass.lane] : []), ...((d.patterns?.slots ?? []).flatMap((s) => s?.tracks ?? []).filter((t) => t.machine === 'rhythm' || t.machine === 'bass'))];
 const energies = (d) => (d.patterns?.songParts ?? []).map((p) => p?.energy);

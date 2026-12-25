@@ -404,9 +404,9 @@ order**: 84, 85, 86, 87, then 57 (the tour) and 58, each in CLAUDE.md, "Planned 
 - **Note 4, Roll a song**: still **eleven styles**, as the list is one long column that nearly fills a
   small phone, so each newcomer takes a leaver's place. The renames and removals in item 85, the new
   kinds by ear in item 87. **Lofi** (was Lo-fi hip-hop & trip hop), **Daydream** (new, in Beach's place),
-  **Nightmare** (was Horror) and **Experimental** (was Glitch). Gone: Beach (its Dub heard once more, as
-  a kind of Lofi) and the kinds Chillhop, Dark trap, Industrial and Neuro. Songs saved with one open as
-  they are, and a kind that moves takes its songs along.
+  **Nightmare** (was Horror) and **Experimental** (was Glitch). Gone: Beach (its Dub is in
+  Ambient since item 87) and the kinds Chillhop, Dark trap, Industrial and Neuro. Songs saved with one
+  open as they are, and a kind that moves takes its songs along.
   - **Glitch isn't folded into Synthwave** (4d), only its Hyperpop is: Synthwave is steady, clean and
     nostalgic, and a broken beat there would sound like a fault. Its others: Warm to Daydream, Wonky
     to Lofi, Cut-up and Clockwork stay as Experimental.
@@ -474,9 +474,10 @@ refused; the songs-as-files page stands alone, none of the app's code in it, rat
 app; an export is built a bar at a time in the engine it had, rather than in a new one.
 
 Decided in item 87, by ear (the listening page "New kinds of song"; the maintainer): sixteen new kinds
-kept, four of them made again first: Drill and Sigil ("too metallic and/or bell like"), Gaze ("not a blurred
-wall of sound as described"), and Dub, as a kind of Lofi with a hip-hop beat. **Of three opening beats,
-Groove (a club beat) was left out**. Two bars a chord in slow songs, Drift softer in a new project, crickets
+kept, three of them made again first: Drill and Sigil ("too metallic and/or bell like") and Gaze ("not a
+blurred wall of sound as described"). **Dub isn't a Lofi**: made again with a hip-hop beat, as they asked, it
+was turned down for the one before ("I like the before better"), which is in Ambient. **Of three opening
+beats, Groove (a club beat) was left out**. Two bars a chord in slow songs, Drift softer in a new project, crickets
 and thunder evened.
 
 Claude's choices in building it: Feel is **the same each time**, worked out from the bar, the instrument and

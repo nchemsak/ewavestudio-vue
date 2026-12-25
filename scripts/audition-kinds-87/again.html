@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>New kinds of song</title>
-<meta name="claude:search" content="A listening page for four kinds of song a generator makes, made again after a first listen: Drill, Gaze, Sigil and Dub. Three new whole songs of each beside one from before, drawn as waveforms in the colours of their patterns, with keep, change or leave out under each and a line of picks to copy. Dark violet synth panel look with mint lights.">
+<meta name="claude:search" content="A listening page for Dub, one of sixteen new kinds of song a generator makes: three new whole songs beside the one that was liked, drawn as waveforms in the colours of their patterns, with keep, change or leave out under them and a line to copy. Dark violet synth panel look with mint lights.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL,CRSV,MONO@-15..0,300..1000,0..1,0..1,0..1&display=swap" rel="stylesheet">
 <style>
@@ -18,7 +18,7 @@ header.w{padding-block:calc(clamp(24px,3.5vw,44px) + env(safe-area-inset-top,0px
 h1{font-size:clamp(34px,5vw,52px);font-weight:900;font-variation-settings:"MONO" 0,"CASL" .6;line-height:1.05;letter-spacing:-.02em;margin:0 0 12px}
 h2{font-size:clamp(24px,3vw,30px);font-weight:850;font-variation-settings:"MONO" 0,"CASL" .6;line-height:1.15;letter-spacing:-.01em;margin:0 0 6px}
 h3{font-size:21px;font-weight:800;line-height:1.2;margin:0}
-p{margin:0 0 10px;max-width:68ch}
+p{margin:0 0 10px;max-width:68ch;text-wrap:pretty}
 .dim{color:var(--dim)}
 section{padding-block:clamp(22px,3vw,40px)}
 section.b{background:var(--band)}
@@ -62,24 +62,23 @@ footer{padding-block:20px 30px;color:var(--dim)}
 </style></head><body>
 
 <header class="w">
-  <h1>Four kinds, made again</h1>
-  <p>Drill, Gaze, Sigil and Dub, after what you told me. Each has the first three songs it rolls now, and one from last time beside them. I can't hear them, so your ear decides.</p>
+  <h1>Dub, in Ambient</h1>
+  <p>This is the last kind to settle. Here are the first three songs it rolls now, beside the one you liked. I can't hear them, so your ear decides.</p>
   <p class="dim">Every colour is a pattern, A to F, as in the app. Tap a letter to jump to that part of the song.</p>
 </header>
 <main>
 <section style="padding-top:6px"><div class="w">
   <div class="decks" id="first"></div>
-  <div class="stop"><p>If all four sound right, there's nothing to copy. If one doesn't, press Change it, say what's wrong, and paste me your picks.</p><button class="cp" type="button">Copy my picks</button></div>
+  <div class="stop"><p>If Dub sounds right, there's nothing to copy. If it doesn't, press Change it, say what's wrong, and paste me your pick.</p><button class="cp" type="button">Copy my pick</button></div>
 </div></section>
 <section class="b"><div class="w">
   <h2>What you kept</h2>
-  <p>These go in as you heard them: Soundtrack, Dungeon, Dream pop, Noir, Drag, Halftime, Minimal, Jersey, Arp storm, Mash-up, Deconstructed and Garden. So do Feel, two bars a chord in slow songs, a softer Drift in a new project, and evened crickets and thunder.</p>
-  <p>One fault is fixed in all of them: in some songs the bass came in much too loud in a later part.</p>
+  <p>These go in as you heard them: Soundtrack, Dungeon, Dream pop, Gaze, Noir, Drag, Drill, Sigil, Halftime, Minimal, Jersey, Arp storm, Mash-up, Deconstructed and Garden. So do Feel, two bars a chord in slow songs, a softer Drift in a new project, and evened crickets and thunder.</p>
   <p class="dim">A new visitor hears one of two beats, Lazy or Drive. Groove is out.</p>
 </div></section>
 </main>
-<div id="out" hidden><p>Copy this and paste it to me:</p><textarea readonly aria-label="Your picks"></textarea></div>
-<div class="bar"><div class="w"><span id="sum" aria-live="polite"></span><button class="cp" type="button">Copy my picks</button></div></div>
+<div id="out" hidden><p>Copy this and paste it to me:</p><textarea readonly aria-label="Your pick"></textarea></div>
+<div class="bar"><div class="w"><span id="sum" aria-live="polite"></span><button class="cp" type="button">Copy my pick</button></div></div>
 
 <script>
 {
@@ -92,8 +91,8 @@ const time = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2
 const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
 const PLAY = icon('M7 4l13 8-13 8z'), PAUSE = icon('M6 4h4v16H6zM14 4h4v16h-4z');
 let picks = {}, notes = {};
-try { picks = JSON.parse(localStorage.getItem('a87b-picks') || '{}') || {}; notes = JSON.parse(localStorage.getItem('a87b-notes') || '{}') || {}; } catch (e) { /* none kept */ }
-const keep = () => { try { localStorage.setItem('a87b-picks', JSON.stringify(picks)); localStorage.setItem('a87b-notes', JSON.stringify(notes)); } catch (e) { /* not kept */ } };
+try { picks = JSON.parse(localStorage.getItem('a87c-picks') || '{}') || {}; notes = JSON.parse(localStorage.getItem('a87c-notes') || '{}') || {}; } catch (e) { /* none kept */ }
+const keep = () => { try { localStorage.setItem('a87c-picks', JSON.stringify(picks)); localStorage.setItem('a87c-notes', JSON.stringify(notes)); } catch (e) { /* not kept */ } };
 
 // The questions, in the page's order: what the copied line says
 const QS = [];
@@ -189,7 +188,7 @@ function pause() { const d = playing; if (!d) return; playing = null; d.audio[d.
 function seek(d, t) { d.at = t; if (playing === d && !d.loading) d.audio[d.i].currentTime = t; place(d); d.el.classList.add('on'); }
 // Another version carries on from the same spot; another song starts at its beginning
 function choose(d, i) {
-  if (i === d.i) return;
+  if (i === d.i) { if (playing !== d) play(d); return; }
   const was = playing === d;
   if (was) { if (!d.loading) d.at = d.audio[d.i].currentTime; pause(); }
   if (!d.swap) d.at = 0; else d.at = Math.min(d.at, C[d.v[i].clip].music - .1);
@@ -205,8 +204,7 @@ function line() {
 function show() {
   document.querySelectorAll('.pick').forEach(b => b.setAttribute('aria-pressed', picks[b.dataset.q] === b.dataset.o));
   document.querySelectorAll('.note').forEach(n => { n.hidden = picks[n.dataset.n] !== 'Change it'; });
-  const done = QS.filter(q => picks[q.id]).length;
-  $('sum').textContent = done ? `${done} of ${QS.length} picked` : 'Nothing picked yet';
+  $('sum').textContent = QS.filter(q => picks[q.id]).map(q => `${q.name}: ${picks[q.id]}`).join(', ') || 'Nothing picked yet';
 }
 document.querySelectorAll('.pick').forEach(b => b.addEventListener('click', () => {
   const { q, o } = b.dataset;
@@ -215,10 +213,10 @@ document.querySelectorAll('.pick').forEach(b => b.addEventListener('click', () =
 }));
 document.querySelectorAll('.note').forEach(n => { n.value = notes[n.dataset.n] || ''; n.addEventListener('input', () => { notes[n.dataset.n] = n.value; keep(); }); });
 document.querySelectorAll('.cp').forEach(b => b.addEventListener('click', async () => {
-  const text = `Item 87, the four again. ${line() || 'No picks yet'}.`;
+  const text = `Item 87. ${line() || 'No pick yet'}.`;
   try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; $('out').hidden = true; }
   catch (e) { const t = $('out').querySelector('textarea'); $('out').hidden = false; t.value = text; t.focus(); t.select(); b.textContent = 'Copy it from here'; }
-  setTimeout(() => { b.textContent = 'Copy my picks'; }, 2500);
+  setTimeout(() => { b.textContent = 'Copy my pick'; }, 2500);
 }));
 show();
 }

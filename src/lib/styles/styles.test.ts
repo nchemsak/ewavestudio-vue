@@ -26,9 +26,9 @@ function seeded(seed: number) {
 	};
 }
 const within = (v: number, [lo, hi]: readonly [number, number]) => v >= lo - 1e-9 && v <= hi + 1e-9;
-// Item 87's kinds (Dub made again as a Lofi): their rows are in their recipes, not their group's
+// Item 87's kinds: their rows are in their recipes, not their group's (Dub, Beach's, keeps Beach's)
 const OWN_ROWS = ['ambient-garden', 'club-jersey', 'dnb-halftime', 'dnb-minimal', 'idm-arpstorm', 'idm-mashup', 'idm-deconstructed', 'trap-drag',
-	'trap-drill', 'trap-sigil', 'lofi-noir', 'beach-dub', 'daydream-pop', 'daydream-gaze', 'horror-soundtrack', 'horror-dungeon'];
+	'trap-drill', 'trap-sigil', 'lofi-noir', 'daydream-pop', 'daydream-gaze', 'horror-soundtrack', 'horror-dungeon'];
 // Every flavour a song can be saved in: the list's, and those that left it (item 85), which still roll
 // (but Mash-up, whose recipe is another mix each time it's asked for: tested on its own, below)
 const IDS = ALL_STYLES.flatMap(flavorsOf).map((f) => f.id);
@@ -59,12 +59,12 @@ describe('Styles for Roll a song (item 64)', () => {
 			['horror', 'Nightmare'], ['game', 'Boss battle'], ['underwater', 'Underwater level']]);
 		const of = (id: string) => STYLES.find((st) => st.id === id)!.flavors.map((f) => f.id);
 		expect(of('club')).toEqual(['house-deep', 'house-acid', 'techno-driving', 'techno-hypnotic', 'trance-uplifting', 'trance-progressive', 'club-jersey']);
-		expect(of('ambient')).toEqual(['ambient-float', 'ambient-pulse', 'ambient-bells', 'ambient-garden']);
+		expect(of('ambient')).toEqual(['ambient-float', 'ambient-pulse', 'ambient-bells', 'ambient-garden', 'beach-dub']);
 		expect(of('synthwave')).toEqual(['synthwave-outrun', 'synthwave-night', 'synthwave-sunset', 'pop-synthpop', 'pop-hyperpop']);
 		expect(of('idm')).toEqual(['idm-cutup', 'idm-clockwork', 'idm-arpstorm', 'idm-mashup', 'idm-deconstructed']);
 		expect(of('dnb')).toEqual(['dnb-liquid', 'dnb-jungle', 'dnb-halftime', 'dnb-minimal']);
 		expect(of('trap')).toEqual(['trap-trap', 'trap-witch', 'trap-drag', 'trap-drill', 'trap-sigil']);
-		expect(of('lofi')).toEqual(['lofi-lofi', 'lofi-triphop', 'idm-wonky', 'lofi-noir', 'beach-dub']);
+		expect(of('lofi')).toEqual(['lofi-lofi', 'lofi-triphop', 'idm-wonky', 'lofi-noir']);
 		expect(of('daydream')).toEqual(['horror-dream', 'idm-warm', 'daydream-pop', 'daydream-gaze']);
 		expect(of('horror')).toEqual(['horror-haunted', 'horror-soundtrack', 'horror-dungeon']);
 		expect(of('game')).toEqual(['game-boss', 'game-chip', 'game-final']);
@@ -84,7 +84,7 @@ describe('Styles for Roll a song (item 64)', () => {
 		expect(opens('idm', 'pop-hyperpop')).toEqual(['synthwave', 'pop-hyperpop']);
 		expect(opens('pop', 'pop-hyperpop')).toEqual(['synthwave', 'pop-hyperpop']); // from before item 76
 		expect(opens('horror', 'horror-dream')).toEqual(['daydream', 'horror-dream']);
-		expect(opens('beach', 'beach-dub')).toEqual(['lofi', 'beach-dub']); // (item 87)
+		expect(opens('beach', 'beach-dub')).toEqual(['ambient', 'beach-dub']); // (item 87)
 		// where they were, under their new names
 		expect(opens('idm', 'idm-cutup')).toEqual(['idm', 'idm-cutup']);
 		expect(opens('horror', 'horror-haunted')).toEqual(['horror', 'horror-haunted']);
@@ -111,7 +111,7 @@ describe('Styles for Roll a song (item 64)', () => {
 			const dice = new Set(Array.from({ length: 150 }, () => flavorFor(st.id, '', 'synth', r)!.id));
 			for (const f of st.gone ?? []) expect(dice.has(f.id), f.id).toBe(false);
 		}
-		// Beach, in a song saved in it: its own (Dub joined Lofi in item 87), as the key says
+		// Beach, in a song saved in it: its own (Dub joined Ambient in item 87), as the key says
 		expect(rollFlavor('beach', r)!.id).toBe('beach-reggae');
 	});
 
@@ -149,11 +149,11 @@ describe('Styles for Roll a song (item 64)', () => {
 		expect(rollFlavor(ANY_STYLE, r)).toBeNull();
 		// the flavour kept, for every part it has
 		for (const part of ['synth', 'bass', 'drums', 'drift'] as const) expect(flavorFor('club', 'house-acid', part, r)?.id).toBe('house-acid');
-		// Ambient: only Pulse and Garden have drums, so the Drums dice rolls in them; Bells has no Bass either
+		// Ambient: only Pulse, Garden and Dub have drums, so the Drums dice rolls in them; Bells has no Bass either
 		const drums = new Set(Array.from({ length: 40 }, () => flavorFor('ambient', 'ambient-float', 'drums', r)!.id));
-		expect([...drums].sort()).toEqual(['ambient-garden', 'ambient-pulse']);
+		expect([...drums].sort()).toEqual(['ambient-garden', 'ambient-pulse', 'beach-dub']);
 		const bass = new Set(Array.from({ length: 60 }, () => flavorFor('ambient', 'ambient-bells', 'bass', r)!.id));
-		expect([...bass].sort()).toEqual(['ambient-float', 'ambient-garden', 'ambient-pulse']);
+		expect([...bass].sort()).toEqual(['ambient-float', 'ambient-garden', 'ambient-pulse', 'beach-dub']);
 		expect(flavorFor('ambient', 'ambient-float', 'synth', r)?.id).toBe('ambient-float');
 		// none kept (or another style's): one of the style's, at random
 		const any = new Set(Array.from({ length: 60 }, () => flavorFor('dnb', 'house-acid', 'synth', r)!.id));
@@ -530,6 +530,27 @@ describe('Round 3 (item 76): what items 68–75 made, in the rolls', () => {
 		expect(styleChopSong(cut, 'trance', cells([0, 1, 2, 3, 0, 1, 2, 3]), [4, 4, 4, 4, 2, 2, 2, 2], four, seeded(4)).cut).toBe('off');
 		// a Cut without `in` (Cut-up): all through, no marks
 		expect(styleChopSong({ ...fills, cut: ['scatter'] }, 'scatter', chain, reps, parts, seeded(4))).toEqual({ marks: Array(CHAIN_LENGTH).fill(false), cut: 'scatter' });
+	});
+});
+
+describe('Dub in Ambient (item 87)', () => {
+	it("changes chord every two bars, as a slow song does; Ambient's others hold theirs for four", () => {
+		// (a rolled song's as the app asks for it: Ambient's own tempo says nothing about its chords)
+		const held = (id: string) => {
+			const rc = flavorById(id)!.recipe, count = { two: 0, four: 0 };
+			for (let seed = 1; seed <= 200; seed++) {
+				const p = rollSong('naturalMinor', seeded(seed), { drifting: true, changing: true, forms: rc.forms, intro: rc.intro, layout: rc.layout, keeps: rc.keeps });
+				p.chain.forEach((slot, i) => { if (slot != null && p.parts[slot]?.energy === 'main') count[p.repeats[i]! > 2 ? 'four' : 'two']++; });
+			}
+			return count.four / (count.two + count.four);
+		};
+		expect(held('beach-dub')).toBe(0);
+		for (const id of ['ambient-float', 'ambient-pulse', 'ambient-bells', 'ambient-garden']) expect(held(id), id).toBeGreaterThan(0.3);
+	});
+
+	it("has Drift in every song, as Ambient's others do (it played in half of Beach's)", () => {
+		expect(flavorById('beach-dub')!.recipe.drift!.chance).toBe(1);
+		for (const f of STYLES.find((st) => st.id === 'ambient')!.flavors) expect(flavorById(f.id)!.recipe.drift!.chance, f.id).toBeGreaterThanOrEqual(0.9);
 	});
 });
 

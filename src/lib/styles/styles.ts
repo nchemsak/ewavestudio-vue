@@ -23,6 +23,7 @@ export const STYLES: readonly Style[] = [
 		{ id: 'ambient-pulse', name: 'Pulse' },
 		{ id: 'ambient-bells', name: 'Bells' },
 		{ id: 'ambient-garden', name: 'Garden' },
+		{ id: 'beach-dub', name: 'Dub' }, // from Beach (item 87)
 	] },
 	// Synthwave & synth-pop (item 76: the two 80s styles as one)
 	{ id: 'synthwave', name: 'Synthwave & synth-pop', short: 'Synthwave', flavors: [
@@ -68,7 +69,6 @@ export const STYLES: readonly Style[] = [
 		{ id: 'lofi-triphop', name: 'Trip hop' },
 		{ id: 'idm-wonky', name: 'Wonky' }, // from Glitch (item 85)
 		{ id: 'lofi-noir', name: 'Noir' },
-		{ id: 'beach-dub', name: 'Dub' }, // from Beach (item 87), with a hip-hop beat
 	], gone: [{ id: 'lofi-chill', name: 'Chillhop' }] },
 	// Daydream and Nightmare (item 85): Horror in two, its saved id the Nightmare's; Daydream has
 	// Beach's place in the list

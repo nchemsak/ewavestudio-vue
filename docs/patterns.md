@@ -411,9 +411,10 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   minutes at 70 BPM), Roll a song's and the Song dice's alike (`rollSongDice()` passes `soon`, by the
   tempo). A chord may still last four where a form stays on it (Climax's A A) or in a breakdown. **Not
   Ambient's** (slow on purpose), nor a kind whose recipe says how long its chords last (`layout`, a
-  `SongLayoutRecipe`: the speeds tried and the bars the song may come to): Drill and Jersey (two bars,
-  or four), Sigil and Deconstructed (a short song, 22 to 34 bars) and Arp storm (four bars, as its bars
-  go by in a second or two). Songs already saved play as they are: their chains are saved.
+  `SongLayoutRecipe`: the speeds tried and the bars the song may come to): Dub (Ambient's, but it has a
+  beat: `SOON`, as any slow song), Drill and Jersey (two bars, or four), Sigil and Deconstructed (a short
+  song, 22 to 34 bars) and Arp storm (four bars, as its bars go by in a second or two). Songs already
+  saved play as they are: their chains are saved.
 - **What a kind keeps** (`keeps` on a part, item 87): a kind known by its bass line (Drill's slides), its
   beat (Jersey's five kicks) or its tune (Arp storm's runs) keeps it in every part: no new bass line,
   groove or variation there, only the chord; no open hats over a beat that's kept. Saved with the slot's
@@ -738,13 +739,13 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 
   | Style | Its id | Its flavours |
   |---|---|---|
-  | Ambient | `ambient` | Float, Pulse, Bells, Garden |
+  | Ambient | `ambient` | Float, Pulse, Bells, Garden, Dub |
   | Synthwave & synth-pop | `synthwave` | Outrun, Night drive, Sunset, Synth-pop, Hyperpop |
   | Club | `club` | Deep, Acid, Driving, Hypnotic, Uplifting, Progressive, Jersey |
   | Drum and bass | `dnb` | Liquid, Jungle, Halftime, Minimal |
   | Experimental | `idm` (IDM, then Glitch) | Cut-up, Clockwork, Arp storm, Mash-up, Deconstructed |
   | Trap & witch house | `trap` | Trap, Witch house, Drag, Drill, Sigil |
-  | Lofi | `lofi` (Lo-fi hip-hop & trip hop) | Lofi, Trip hop, Wonky, Noir, Dub |
+  | Lofi | `lofi` (Lo-fi hip-hop & trip hop) | Lofi, Trip hop, Wonky, Noir |
   | Daydream | `daydream` (new in item 85) | Dream, Warm, Dream pop, Gaze |
   | Nightmare | `horror` (Horror) | Haunted, Soundtrack, Dungeon |
   | Boss battle | `game` (Video game) | Boss, Chip boss, Final boss |
@@ -763,19 +764,20 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     Lofi, Hyperpop to Synthwave, Cut-up and Clockwork staying. A song saved in one opens in the style it's
     in now (`styleIdFrom(style, flavour)`), and isn't marked as changed by it.
   - **Out of the list, never deleted**: a flavour goes to its style's `gone` (Industrial, Neuro, Dark trap,
-    Chillhop), a style to `GONE_STYLES` (Beach, with Reggae and Dub). A song saved in one opens as it is:
-    its name under Roll a song, its dice in that flavour, nothing lit in the list, until another style is
-    picked; then it can't be picked again. Their recipes stay, for those songs.
+    Chillhop), a style to `GONE_STYLES` (Beach, with Reggae; Dub came back in item 87, below). A song
+    saved in one opens as it is: its name under Roll a song, its dice in that flavour, nothing lit in the
+    list, until another style is picked; then it can't be picked again. Their recipes stay, for those songs.
   - `STYLES` is what the list shows, `ALL_STYLES` every style a song can be saved in, `flavorsOf(style)`
     every flavour it can have.
 - **Sixteen new kinds** (item 87; the maintainer's note 4 after PR 206: "research more subgenres", "come up
   with a couple sample replacements", Botanica, Sigilkore and Deconstructed club). Written by the musician of
   that review, heard on an audition page (`scripts/audition-kinds-87/`: songs rolled and exported by the
-  app), **all sixteen kept, four of them made again**:
+  app), **all sixteen kept, three of them made again**:
 
   | Kind | Style | What makes it |
   |---|---|---|
   | Garden | Ambient | wood, hand drums and a shaker, short plucks that never quite repeat |
+  | Dub | Ambient | a slow one drop, short notes thrown into long echoes, Drift's chords under them; it was Beach's |
   | Jersey | Club | five kicks a bar, claps; not a Repetitive song, and no drop |
   | Halftime | Drum and bass | fast hats, one snare a bar |
   | Minimal | Drum and bass | a rim for a snare, a rolling sub, one echoing stab |
@@ -786,7 +788,6 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   | Drill | Trap & witch house | bass notes that slide, hats in threes, a second snare that comes late |
   | Sigil | Trap & witch house | witch house at trap speed, a blurred, overdriven tune |
   | Noir | Lofi | trip hop at night: a trembling organ, a round sub, rain all through |
-  | Dub | Lofi | a hip-hop beat, short notes thrown into long echoes; it was Beach's |
   | Dream pop | Daydream | a plain beat under ringing arpeggios and wide strings |
   | Gaze | Daydream | the soft end of shoegaze: a strummed wall of sound over a rock beat |
   | Soundtrack | Nightmare | almost nothing, growing slowly into something huge (a Slow swell), wind or thunder |
@@ -798,9 +799,14 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     over low strings; Sigil's a dark choir's (detuned, low, through a warm overdrive, not lo-fi's crusher,
     whose hard steps ring); Gaze strums an open chord (root, fifth, octave, tenth) in steady eighths and
     sixteenths, three detuned voices, each note ringing over the next six, through one overdrive into the
-    longest reverb, Drift inside it, the drums behind. **Dub**: "have it join lofi with a more hiphop beat":
-    a boom-bap with ghost snares, the echo still leading; its id is still `beach-dub`, and a song saved in
-    Beach's Dub opens in Lofi's (`MOVED_FROM`).
+    longest reverb, Drift inside it, the drums behind.
+  - **Dub, back as it was, in Ambient.** Made again as a Lofi at first ("have it join lofi with a more
+    hiphop beat": a boom-bap, the echo still leading), then heard beside Beach's own: "I like the before
+    better, but I'm not sure where this genre should go...maybe ambient?" So it's Beach's recipe, its rows
+    and its waves, with two things the song they liked had and the recipe didn't promise: **Drift in every
+    song** (it was half of them; Ambient's others have it), its Level measured again for that, and **a chord
+    two bars long**, not Ambient's four. Its id is still `beach-dub`, and a song saved in Beach's Dub opens
+    in Ambient's (`MOVED_FROM`).
   - **Digicore, heavy gaze and grungegaze stay out**, and Botanica, Sigilkore and Deconstructed club are
     cousins under names of their own (Garden, Sigil, Deconstructed): docs/plan.md.
   - **Mash-up** has no sounds of its own (`mashUp()` in `recipes.ts`): the drums from one style's flavour,
@@ -815,13 +821,14 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     or down), other scales some of the time (`scales`), `layout`, `keeps`, the LFO on Level, an intro's
     sound, a part's own `gain`. **Quick hits are at least 25 ms** (`QUICK_HIT_MS`): shorter, they're a buzz,
     so ×4 is ×3 over 150 BPM and ×2 over 200.
-  - Their rows, turns, Chop and intros are in the recipe itself, so `STYLE_ROWS` has none for them.
+  - Their rows, turns, Chop and intros are in the recipe itself, so `STYLE_ROWS` has none for them (Dub, an
+    older kind, has Beach's).
     Chop (item 76's rule, "not an overused effect"): a brake, a stop or a spin at two changes at most (three
     in Drag, Sigil and Arp storm, four in Deconstructed: a recipe's `most`), in four to eight songs in ten
     (all of Deconstructed's); Garden and Jersey can cut their build or breakdown instead; Soundtrack,
     Dungeon, Dream pop, Gaze and Minimal never.
 - **Feel** (item 87; what it does: docs/engine.md, "Feel") is set by Roll a song in a style, by the
-  flavour (`styleFeel()` in `recipes.ts`): 80 % in Lofi (Dub and Wonky too), 60 % in Jungle, 40 % in the
+  flavour (`styleFeel()` in `recipes.ts`): 80 % in Lofi (Wonky too), 60 % in Jungle and Dub, 40 % in the
   other Drum and bass, Ambient, Daydream and Nightmare, 30 % in Trap and Underwater, 20 % in Synthwave,
   15 % in Club, Cut-up and Deconstructed, none in Boss battle, Clockwork and Arp storm. Any style leaves it.
 - **A flavour is a recipe** (`src/lib/styles/recipes.ts`, what one holds and how it rolls in
@@ -900,9 +907,11 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   Witch house) to 0.54 (Deep). Where it was that far under already it stays at 0.6 (Acid, Neuro,
   Industrial; Chiptune never plays Drift). Item 76's new flavours were measured the same way,
   with their trims in (Drift isn't trimmed, so a trim puts it further over): from 0.18 (Deep sea)
-  and 0.23 (Haunted) to 0.41 (Dub); Chip boss never plays Drift
-  (`scripts/audition-roll-song-3/levels.py`). Any style leaves the Level alone; a machine's dice
-  never touch it. It's a setting of the mix, so one undo step with the song, saved as always.
+  and 0.23 (Haunted) to 0.4 (Cut-up); Chip boss never plays Drift
+  (`scripts/audition-roll-song-3/levels.py`). Dub's, 0.41 then, is 0.31 since item 87: with Drift in all its
+  songs (eight measured) it came out level with the bass, and in the song the maintainer liked it's 2.4 dB
+  under. Any style leaves the Level alone; a machine's dice never touch it. It's a setting of the
+  mix, so one undo step with the song, saved as always.
 - **Even levels** (item 64): the flavours' songs came out 10 dB apart (RMS over a song, the mean of three:
   Dark trap −11.6 dB, Progressive −21.8; the audition's page evened them by hand). Twelve
   flavours have **a trim** (`LEVEL_DB` in `recipes.ts`, in dB, only cuts, at most 8), on the
@@ -995,7 +1004,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     until Chop is on and off (a fill at one or two changing cells, or a Cut in the builds) and
     Boss battle songs until Final boss strikes Drift's bars.
 - Tests: `src/lib/styles/styles.test.ts` (the names, saved values, item 85's moved and gone ones, item 87's
-  kinds in their styles, Dub's move, their rows, Chop's `most` and scales, 400 seeded mash-ups, the flavour each die uses,
+  kinds in their styles, Dub's move and its chords, their rows, Chop's `most` and scales, 400 seeded mash-ups, the flavour each die uses,
   forty seeded rolls of every flavour within the app's ranges, the grids, the trims; item 69's
   rows over forty rolls of each flavour: where the accents, slides, noise, ties, ghosts, chances,
   Every and Drift's motion and Pulse fall, and none where a style asks for none; Drift's Level in
