@@ -10,9 +10,11 @@ import { usePhoneMode } from './usePhoneMode';
 
 const KEY = storageKey('view');
 export const TABLET = '(pointer: coarse) and (min-width: 501px) and (min-height: 501px)';
-// Room for it: the smallest tablets are about 600 × 960. A computer's window narrower or shorter
-// keeps the Full view, and its Simple | Full doesn't show
-export const FITS = '(min-width: 600px) and (min-height: 560px)';
+// Room for it: the smallest tablets are about 600 × 960. A computer's window with less keeps the Full
+// view, and its Simple | Full doesn't show. A window 870 px wide may be any height (item 86): zoomed
+// in to 200 %, a full-size window is about 960 × 470, and the view jumped to the Full view. Under
+// 560 px it scrolls instead (PhoneLayout.vue, "A short window"); narrower, its pads would be slivers
+export const FITS = '(min-width: 600px) and (min-height: 560px), (min-width: 870px)';
 export type View = 'simple' | 'full';
 
 const tablet = ref(false);

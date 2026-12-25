@@ -13,6 +13,8 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
 - Indentation is mostly tabs in `DrumSequencer.vue` and 4 spaces elsewhere. Match the
   surrounding file.
 - Large files are split into sections with `// X START` / `// X END` banner comments. Keep them.
+- **Names someone reads** (item 86): a control says what it's for in plain words, each its own; which
+  ones changed and why: docs/accessibility.md, "What happened, in words".
 - **"Instrument" on screen, "machine" in the code** (PR 184, the plan's item 67, the
   maintainer's 1d: "machine" read as jargon to a newcomer). Synth, Bass, Drums and Drift are
   instruments wherever someone reads it (About, Start here, Export's "Instrument stems",
@@ -558,7 +560,7 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
     `tool/snap` (a Drums slot's Snap on, item 68), `tool/pad_every` (a Synth or Bass pad's Every
     set, item 75), `tool/tempo_dial` (the tempo's dial opened, item 72), `project/save_as`, `project/backup` (File →
     Back up all projects, item 74), `project/restore` (a backup, or several files, brought back
-    with Import file, item 81), `project/backup_reminder` (the one reminder shown), `project/star` (a save starred, item 78), `project/starred_filter`
+    with Open a file, item 81), `project/backup_reminder` (the one reminder shown), `project/star` (a save starred, item 78), `project/starred_filter`
     (★ Starred turned on), `project/find` (something typed in an Open list's search box),
     `project/album` (a save put in an album), `project/album_filter` (an album shown),
     `project/album_name` (one named; never the name), `project/unsaved_back` (work an earlier page left
@@ -591,14 +593,15 @@ everything on one page, C a back plate with screws, a spec strip and a privacy l
     envelopes on pitch, filter and level, songs of up to 128 bars, audio, stems or MIDI), and
     a plain sentence: free, no account, projects stay in this browser, works offline (three badges
     until item 85).
-  - **Start here**: three steps, Press Play, Roll a song (the big die, and Undo), Tap a pad. In
-    phone mode, which has no Roll a song key, step 2 is Roll the dice (the die beside a sound or a
-    pattern). The tour (item 57) would light these one at a time.
-  - **Keys**: Space, Undo, Redo, Save, Esc (⌘ on a Mac, an iPad or an iPhone, Ctrl elsewhere).
+  - **Start here**: three steps, Press Play, Roll a song (the big die, and Undo), Tap a pad, the same in
+    every view (until item 86 a phone's step 2 was a sound's or a pattern's die, from before phone mode
+    had Roll a song, item 62). The tour (item 57) would light these one at a time.
+  - **Keys**: Space, Enter ("Presses the key with the ring round it") and the arrows ("Along the pads, or
+    turn a knob") since item 86, Undo, Redo, Save, Esc (⌘ on a Mac, an iPad or an iPhone, Ctrl elsewhere).
     Since PR 184 (the plan's item 67, the maintainer's 1) Shift is a word, not ⇧ (it read as
     an up arrow), Redo is each system's habit (⌘ Shift Z on a Mac, Ctrl Y elsewhere; both work
-    everywhere), and Shift+click on a pattern and the pads' arrows and Enter are left out (they
-    still work; see "Keyboard shortcuts"). Not in phone mode (no keyboard).
+    everywhere), and Shift+click on a pattern is left out (it
+    still works; see "Keyboard shortcuts"). Not in phone mode (no keyboard).
   - **Privacy**: "No cookies, no account, no ads.", then what stays in the browser (projects,
     settings, recordings and, since item 84, the safety copy of a song that isn't saved; what
     deletes them, Safari's seven days included; a share link's project is after the `#`, never sent), what the counter

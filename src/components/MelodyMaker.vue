@@ -44,7 +44,7 @@
                         :aria-expanded="openList === 'scale'" @click.stop="openList = openList === 'scale' ? null : 'scale'">
                         <span>{{ scaleShort }}</span><span class="mm-caret" aria-hidden="true">▾</span></button>
                     <button type="button" class="hw-cap hw-cap-sm mm-step" aria-label="Next" @click="stepScale(1)">▸</button>
-                    <div v-if="openList === 'scale'" class="mm-list" role="listbox" aria-label="Scale">
+                    <div v-if="openList === 'scale'" ref="listEl" class="mm-list" role="listbox" aria-label="Scale">
                         <button v-for="o in SCALE_CHOICES" :key="String(o.value)" type="button" role="option" class="mm-list-item" :class="{ on: o.value === keyScale }"
                             :aria-selected="o.value === keyScale" @click.stop="chooseScale(o.value); openList = null">{{ o.long ?? o.label }}</button>
                     </div>
@@ -136,7 +136,7 @@
                         :aria-expanded="openList === 'pattern'" @click.stop="openList = openList === 'pattern' ? null : 'pattern'">
                         <span>{{ patternLabel }}</span><span class="mm-caret" aria-hidden="true">▾</span></button>
                     <button type="button" class="hw-cap hw-cap-sm mm-step" aria-label="Next" @click="stepPattern(1)">▸</button>
-                    <div v-if="openList === 'pattern'" class="mm-list mm-list--up" role="listbox" aria-label="Arp pattern">
+                    <div v-if="openList === 'pattern'" ref="listEl" class="mm-list mm-list--up" role="listbox" aria-label="Arp pattern">
                         <button v-for="o in arpPatternOptions" :key="String(o.value)" type="button" role="option" class="mm-list-item" :class="{ on: o.value === arpPattern }"
                             :aria-selected="o.value === arpPattern" @click.stop="setPattern(o.value); openList = null">{{ o.long ?? o.label }}</button>
                     </div>
@@ -147,7 +147,7 @@
                         :aria-expanded="openList === 'tones'" @click.stop="openList = openList === 'tones' ? null : 'tones'">
                         <span>{{ tonesLabel }}</span><span class="mm-caret" aria-hidden="true">▾</span></button>
                     <button type="button" class="hw-cap hw-cap-sm mm-step" aria-label="Next" @click="stepTones(1)">▸</button>
-                    <div v-if="openList === 'tones'" class="mm-list mm-list--up" role="listbox" aria-label="Arp tones">
+                    <div v-if="openList === 'tones'" ref="listEl" class="mm-list mm-list--up" role="listbox" aria-label="Arp tones">
                         <button v-for="o in arpToneOptions" :key="String(o.value)" type="button" role="option" class="mm-list-item" :class="{ on: o.value === arpTones }"
                             :aria-selected="o.value === arpTones" @click.stop="setTones(o.value); openList = null">{{ o.long ?? o.label }}</button>
                     </div>
@@ -189,6 +189,7 @@ import { rollY, rootOctavesHz, rollNotes, ghostNotes, rollSegments, soundingKey,
 import RollPlayhead from './RollPlayhead.vue';
 import { watchOnScreen, type OnScreen } from '../lib/viewClock';
 import { generatedOnce, noteGenerated } from '../composables/useFirstGenerate';
+import { useLayer } from '../composables/useLayer';
 import { count } from '../lib/analytics';
 import type { PlayView } from '../composables/usePlayhead';
 import { ROOTS, SCALES, NOTE_TO_SEMITONE, hzNoteName, keyPrefersFlats, midiNoteName } from '../lib/melody/theory';
@@ -385,9 +386,11 @@ function neighbour<T>(opts: readonly Choice<T>[], cur: T, d: number): T {
 }
 const openList = ref<null | 'scale' | 'pattern' | 'tones'>(null);
 const closeList = () => { openList.value = null; };
-const onListKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeList(); };
-onMounted(() => { document.addEventListener('click', closeList); window.addEventListener('keydown', onListKey); });
-onBeforeUnmount(() => { document.removeEventListener('click', closeList); window.removeEventListener('keydown', onListKey); });
+onMounted(() => document.addEventListener('click', closeList));
+onBeforeUnmount(() => document.removeEventListener('click', closeList));
+// The keyboard: to the choice that's on, ↑ ↓ through the list, Escape back to the name (useLayer.ts)
+const listEl = ref<HTMLElement | null>(null);
+useLayer(openList, () => listEl.value, closeList, { list: true });
 
 function stepScale(d: number) { chooseScale(neighbour(SCALE_CHOICES, keyScale.value, d)); }
 function stepPattern(d: number) { arpPattern.value = neighbour(arpPatternOptions, arpPattern.value, d); }
@@ -1575,6 +1578,16 @@ defineExpose({ getUi, setUi, generate });
 
 .mm-kb :where(button) {
     outline: none;
+}
+
+/* The key with the keyboard's focus: inside it, as the keys touch (item 86; it had none) */
+.mm-kb button:focus-visible {
+    outline: 3px solid hsl(var(--pt-accent) 85% 42%);
+    outline-offset: -4px;
+}
+
+.mm-kb .kb-black:focus-visible {
+    outline-color: var(--pt-ring);
 }
 
 /* A key clicked while playing, waiting for the next bar (DrumSequencer's BAR QUEUE): a ghost of

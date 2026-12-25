@@ -64,6 +64,8 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
   question first (`takeTheName(page)`, item 84), or nothing is saved.
   **A page opened again in a test** (`goto`, `reload`) **has its unsaved work back** (item 84's safety
   copy): the pads and pedals are as they were left, so a click on a lit pad turns it off.
+  **A request or an error fails the test it happens in** (its `afterEach`). One that a test causes on
+  purpose, a file it blocks, is allowed with `meantToFail(/its name/)` (item 86).
   **A test alone runs faster than several side by side.** Two of item 84's failed on GitHub, one
   test at a time, and passed here with three parts at once, which had slowed the page down: one
   listened for 0.9 s to a pattern whose first note came later, the other found that Undo missed a
@@ -194,6 +196,8 @@ Item 84 reached 798.8 kB (its safety copy, names and questions about 9 kB) and s
 Sound cards** (`DrumSound.vue`, 12 kB and 7 kB of CSS: fetched at start, beside the app, as Drift's
 are): 787 kB. **The albums** (`components/albums/`, 4 kB and 5 kB of CSS, their three covers in it)
 were a chunk of their own from the start, fetched as the File or ☰ menu opens.
+Item 86 made it 795.7 kB (791.8 kB with item 85) without a split: what it added to the export is in the
+export's own chunks, and the songs-as-files page (`public/rescue.html`, 8 kB) stands alone.
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works

@@ -8,7 +8,7 @@
         <!-- A tick box: Random may pick this wave (item 50: a tiny dice until then, but it doesn't
              roll, it chooses, so it doesn't look like one) -->
         <span v-if="showDice" class="mix-tick" :class="{ on: randomIncluded }" role="switch"
-            :aria-checked="randomIncluded ? 'true' : 'false'" :aria-label="diceAria" :title="diceAria" tabindex="0"
+            :aria-checked="randomIncluded ? 'true' : 'false'" :aria-label="`${label || value} in Random`" :title="diceTip" tabindex="0"
             @click.stop.prevent="toggleDice" @keydown.space.stop.prevent="onDiceKey"
             @keydown.enter.stop.prevent="onDiceKey">
             <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 12.5 10.5 17 18 8" /></svg>
@@ -128,7 +128,7 @@ const shapeAttrs = computed(() => {
     }
 });
 
-const diceAria = computed(() =>
+const diceTip = computed(() =>
     props.randomIncluded
         ? `Exclude ${props.label || props.value} from Random`
         : `Include ${props.label || props.value} in Random`,
@@ -240,7 +240,7 @@ function onDiceKey(e) {
 }
 
 .mix-tick:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 60%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 2px;
 }
 </style>

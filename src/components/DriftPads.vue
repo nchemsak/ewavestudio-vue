@@ -73,6 +73,7 @@ import { computed } from 'vue';
 import { DRIFT_LENGTHS } from '../audio/drift';
 import { carriesOn } from '../lib/machines/drift';
 import { SLOT_NAMES } from '../lib/patterns/slots';
+import { isPlainClick } from '../lib/press';
 
 type Mark = 'strike' | 'lift';
 const props = defineProps<{
@@ -134,7 +135,7 @@ function paintMove(e: PointerEvent) {
 }
 function paintUp() { paint = null; }
 function keyClick(e: MouseEvent, kind: Mark, bar: number) {
-    if (e.detail === 0) emit('mark', kind, bar, !list(kind)[bar]);
+    if (isPlainClick(e)) emit('mark', kind, bar, !list(kind)[bar]);
 }
 </script>
 
@@ -495,7 +496,7 @@ function keyClick(e: MouseEvent, kind: Mark, bar: number) {
 
 .dr-join:focus-visible,
 .dr-oct:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: -2px;
 }
 

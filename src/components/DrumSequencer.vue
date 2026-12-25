@@ -383,7 +383,7 @@
 				@chain-cell="setChainCell" @chain-repeat="setChainRepeat" @toggle-chain="toggleChain"
 				:chainChop="chainChop" :chopOn="chop.enabled" @chain-chop="setChainChop"
 				:chainCrash="chainCrash" @chain-crash="setChainCrash"
-				:songNote="songNote" :songStatus="songStatus" @song="rollSongDice"
+				:songNote="songNote" @song="rollSongDice"
 				:slotPlace="slotPlaceNow" @roll-slot="rollSlotDie"
 				:ownMarks="ownMarks" :ownMix="ownMixNow">
 				<!-- Chop (the plan's item 65): a row of its own under the machines -->
@@ -398,7 +398,6 @@
 			</MachineRail>
 			</Teleport>
 
-			<p class="visually-hidden" role="status">{{ takeStatus }}</p>
 
 			<!-- Transport: Volume, Tempo, Swing, then Sounds and Patterns side by side, then Play (under 1200 px) -->
 			<section class="pt-card transport-card ds-transport">
@@ -422,18 +421,16 @@
 							<!-- Tap tempo (PR 88): in the knob's top-right corner, so nothing moves -->
 							<button type="button" class="tap-btn hw-cap hw-cap-sm" :class="{ 'is-counting': tapCount > 0 && tapCount < 4 }"
 								:aria-label="tapLabel" :title="tapLabel" @pointerdown.prevent="onTap"
-								@keydown.enter.prevent="onTap">TAP</button>
+								@click="isPlainClick($event) && onTap()" @keydown.enter.prevent="onTap">TAP</button>
 							<div class="tempo-stepper" role="group" aria-label="Tempo">
-								<button class="stepper-btn hw-cap hw-cap-sm" type="button" title="Tempo −1"
-									@mousedown.prevent="startTempoRepeat(-1)" @touchstart.prevent="startTempoRepeat(-1)"
-									@mouseup.prevent="stopTempoRepeat" @mouseleave="stopTempoRepeat">−</button>
+								<button class="stepper-btn hw-cap hw-cap-sm" type="button" title="Tempo −1" aria-label="Tempo −1"
+									v-bind="holdTempo(() => nudgeTempo(-1))" @mousedown.prevent>−</button>
 
 								<div class="stepper-value" :class="{ 'on-stop': TEMPO_DETENTS.includes(tempo) }" aria-live="polite"
 									:title="`${tempo} BPM`">{{ tempo }}</div>
 
-								<button class="stepper-btn hw-cap hw-cap-sm" type="button" title="Tempo +1"
-									@mousedown.prevent="startTempoRepeat(1)" @touchstart.prevent="startTempoRepeat(1)"
-									@mouseup.prevent="stopTempoRepeat" @mouseleave="stopTempoRepeat">+</button>
+								<button class="stepper-btn hw-cap hw-cap-sm" type="button" title="Tempo +1" aria-label="Tempo +1"
+									v-bind="holdTempo(() => nudgeTempo(1))" @mousedown.prevent>+</button>
 							</div>
 						</div>
 
@@ -476,9 +473,9 @@
 				<div class="pt-subheader step-sequencer-subheader">
 					<div class="channel-caption d-flex align-items-center gap-2">
 						<!-- (from 1200 px the instruments' keys beside the pads have the LED and the picture) -->
-						<div v-if="!wideFull" class="mute-dot" :class="{ muted: machineMuted }"
-							@click="onRailMute(machine)" role="button"
-							:title="machineMuted ? 'Muted' : 'Playing'"></div>
+						<button v-if="!wideFull" type="button" class="mute-dot" :class="{ muted: machineMuted }"
+							@click="onRailMute(machine)" role="switch" :aria-checked="machineMuted ? 'false' : 'true'" :aria-label="`${machineName} on`"
+							:title="`Turn ${machineName} ${machineMuted ? 'on' : 'off'}`"></button>
 						<!-- The instrument shown, a place of its own (item 71, way B of three mockups): named
 							 big in its colour (--mc, _themes.scss) with its picture, as in the Simple view. Its
 							 room is fixed, so the presets never move from one instrument to the next -->
@@ -518,10 +515,11 @@
 						</div>
 					</div>
 
-					<!-- Reset Pads (PR 127: the ⋯ menu went): the machine shown's pads, one undo step -->
-					<button type="button" class="steps-reset hw-cap hw-cap-sm pt-danger" :title="`Reset ${machineName}'s pads`"
-						:aria-label="`Reset ${machineName}'s pads`"
-						@click="driftChosen ? resetDriftPads() : drumsChosen ? resetDrumPads() : bassChosen ? resetBassPads() : resetSynthPadsToDefaults()">Reset</button>
+					<!-- Clear pads (PR 127: the ⋯ menu went; "Reset" until item 86, which sounded like the whole
+					     app): the machine shown's pads, one undo step -->
+					<button type="button" class="steps-reset hw-cap hw-cap-sm pt-danger" :title="`Clear ${machineName}'s pads`"
+						:aria-label="`Clear pads (${machineName})`"
+						@click="driftChosen ? resetDriftPads() : drumsChosen ? resetDrumPads() : bassChosen ? resetBassPads() : resetSynthPadsToDefaults()">Clear pads</button>
 				</div>
 
 				<!-- While the Repeats brush is picked: a dashed frame round the pads, and a tag on
@@ -594,7 +592,8 @@
 			<div id="song-place"></div>
 
 			<!-- Sound: three rows, each filled edge to edge (side by side from 1200 px) -->
-			<section id="sound-panel" class="ds-section ds-sound" :inert="turned !== 'off' || undefined" aria-labelledby="sound-title" :data-bass="bassChosen ? '' : undefined" :data-drums="drumsChosen ? '' : undefined" :data-drift="driftChosen ? '' : undefined">
+			<section id="sound-panel" class="ds-section ds-sound" :inert="turned !== 'off' || undefined"
+				:aria-labelledby="activeTab === 'fx' ? undefined : 'sound-title'" :aria-label="activeTab === 'fx' ? 'Pedals' : undefined" :data-bass="bassChosen ? '' : undefined" :data-drums="drumsChosen ? '' : undefined" :data-drift="driftChosen ? '' : undefined">
 				<div class="ds-sound-head">
 					<!-- Whose sound: the instrument in its colour with its picture, as over the pads (item 71) -->
 					<h2 id="sound-title" class="ds-section-title ds-shead"><MachinePicture :machine="machine" class="ds-head-pic" /><b>{{ machineName }}</b> Sound</h2>
@@ -857,7 +856,7 @@
 		<!-- File → Export audio… (src/audio/export/exportFiles.ts makes the files) -->
 		<ExportDialog v-if="exportUsed" :open="exportOpen" :options="exportOptions" :notes="oneShotNotes" :bpm="tempo"
 			:effectsOn="exportEffectsOn" :lfoBars="exportLfoBars" :chain="exportChain ? { text: exportChain.letters, bars: exportChain.bars } : null" :songMixOnly="playTablet" :slotName="SLOT_NAMES[currentSlot]" :bassOn="!!exportState.bass" :machinesOn="exportMachines" :driftBars="exportState.drift ? exportState.drift.length : 0" :motionBars="exportState.drift ? motionLoopBars(driftMotion(drift)) : 0" :bending="exportBending" :busy="isExporting" :progress="exportProgress" :simple="phoneActive"
-			@export="runExport" @close="exportOpen = false" />
+			@export="runExport" @stop="exportStop?.abort()" @close="exportOpen = false" />
 		<PadSettingsPopover :key="padSettings.name ? `${padSettings.name}-${padSettings.index}` : 'pad-popover'"
 			v-model:open="padPopover.open" v-model:hz="currentPadHz" :nearestNote="nearestNote" v-model:wave="currentPadWave" :hasSample="!!sample"
 			:noise="padNoiseHeard" v-model:ratchet="currentPadRatchet" v-model:repeatNotes="currentPadRepeatNotes" v-model:every="currentPadEvery" :minHz="MIN_PAD_HZ" :maxHz="MAX_PAD_HZ"
@@ -900,6 +899,8 @@ import type { ViewSource } from './cardViews';
 import PitchEnvModule from './modules/PitchEnvModule.vue';
 import PhoneLayout from './PhoneLayout.vue';
 import { usePhoneMode } from '../composables/usePhoneMode';
+import { useHoldRepeat } from '../composables/useHoldRepeat';
+import { isPlainClick } from '../lib/press';
 import { usePlayView } from '../composables/usePlayView';
 import FMModule from './modules/FMModule.vue';
 import FilterModule from './modules/FilterModule.vue';
@@ -930,8 +931,9 @@ import { useMidiInput } from '../composables/useMidiInput';
 import { useMidiLearn } from '../composables/useMidiLearn';
 
 // Saving Imports
-import { storageKey } from "../lib/storage/namespace";
+import { remember, remembered, storageKey } from "../lib/storage/namespace";
 import { count, countReturn } from '../lib/analytics';
+import { say } from '../lib/say';
 import ProjectControls from './ProjectControls.vue';
 import MachinePicture from './MachinePicture.vue';
 import {
@@ -951,6 +953,7 @@ import { useUndoHistory } from '../composables/useUndoHistory';
 
 // WAV Export
 import type { StepSequencerState } from '../audio/export/scheduleStepSequencer';
+import type { ExportProgress } from '../audio/export/exportFiles';
 
 // Reverb
 import ReverbEffect from './modules/ReverbEffect.vue';
@@ -996,7 +999,7 @@ import { clampEvery, copyDrumRow, CRASH_SOUND, drumStepRepeats, fitEvery, hitPea
 import type { DrumBrush } from './DrumPads.vue';
 import LevelMeter from './LevelMeter.vue';
 import ShareNotice from './ShareNotice.vue';
-import { DEFAULT_EXPORT_OPTIONS, type ExportOptions } from '../audio/export/exportOptions';
+import { DEFAULT_EXPORT_OPTIONS, endingFor, type ExportOptions } from '../audio/export/exportOptions';
 import { hitSeconds, formatLength, formatPeak, type HitPicture } from './hitView';
 import { peakOf } from '../lib/export/audio';
 import { drumNote, midiNoteOf, midiToHz, notesInRange } from '../lib/export/midiNotes';
@@ -1732,8 +1735,8 @@ function closeOverlays() {
 
 //Sequencer Accordian BEGIN
 
-const seqOpen = ref(localStorage.getItem(storageKey('seqOpen')) === 'true');
-watch(seqOpen, v => localStorage.setItem(storageKey('seqOpen'), String(v)));
+const seqOpen = ref(remembered('seqOpen') === 'true');
+watch(seqOpen, v => remember('seqOpen', String(v)));
 
 //Sequencer Accordian END
 
@@ -1874,17 +1877,11 @@ onMounted(() => {
 
 	window.addEventListener('keydown', onGlobalKeydown, { capture: true });
 	window.addEventListener('keyup', onGlobalKeyup, { capture: true });
-	window.addEventListener('mouseup', stopTempoRepeat);
-	window.addEventListener('touchend', stopTempoRepeat);
 
 });
 onBeforeUnmount(() => {
 	window.removeEventListener('keydown', onGlobalKeydown, { capture: true } as any);
 	window.removeEventListener('keyup', onGlobalKeyup, { capture: true } as any);
-
-	window.removeEventListener('mouseup', stopTempoRepeat as any);
-	window.removeEventListener('touchend', stopTempoRepeat as any);
-	clearTempoRepeat();
 
 });
 
@@ -2693,29 +2690,9 @@ function nudgeTempo(delta: number) {
 	setTempoClamp(tempo.value + delta);
 }
 
-// Hold-to-repeat (click-and-hold on +/-)
-let tempoRepeatTimer: number | null = null;
-let tempoRepeatInterval: number | null = null;
-
-function startTempoRepeat(delta: number) {
-	// immediate nudge for a single tap
-	nudgeTempo(delta);
-
-	// start repeating after a brief delay, then repeat quickly
-	clearTempoRepeat();
-	tempoRepeatTimer = window.setTimeout(() => {
-		tempoRepeatInterval = window.setInterval(() => nudgeTempo(delta), 60);
-	}, 350);
-}
-
-function stopTempoRepeat() {
-	clearTempoRepeat();
-}
-
-function clearTempoRepeat() {
-	if (tempoRepeatTimer != null) { clearTimeout(tempoRepeatTimer); tempoRepeatTimer = null; }
-	if (tempoRepeatInterval != null) { clearInterval(tempoRepeatInterval); tempoRepeatInterval = null; }
-}
+// Hold-to-repeat on − and +: a step at once, then after a brief delay one every 60 ms; Enter and a
+// screen reader's click step once (useHoldRepeat.ts, item 86)
+const { hold: holdTempo } = useHoldRepeat((n) => (n ? 60 : 350));
 
 // Guard: if something ever sets a non-integer, normalize it.
 watch(tempo, (v) => {
@@ -3250,7 +3227,8 @@ const take = useTakeRecorder({
 	},
 });
 // For screen readers: what the take is doing
-const takeStatus = computed(() => takeSaved.value || ({ off: '', armed: 'Recording armed', recording: 'Recording', finishing: 'Finishing the take' } as const)[take.state.value]);
+watch(() => takeSaved.value || ({ off: '', armed: 'Recording armed', recording: 'Recording', finishing: 'Finishing the take' } as const)[take.state.value],
+	(words) => { if (words) say(words); });
 
 // RECORD A TAKE END
 
@@ -3269,7 +3247,8 @@ const aboutOpen = ref(false);
 const aboutUsed = ref(false);
 watch(aboutOpen, (open) => { if (open) aboutUsed.value = true; }, { flush: 'sync' });
 const exportOptions = reactive<ExportOptions>({ ...DEFAULT_EXPORT_OPTIONS, oneShotHz: 220 });
-const exportProgress = ref('');
+const exportProgress = ref<ExportProgress | null>(null);
+let exportStop: AbortController | null = null; // the one under way (Cancel)
 
 // The one-shot's notes: the pads' range, each "A3 (220 Hz)"
 const oneShotNotes = computed(() => notesInRange(MIN_PAD_HZ, MAX_PAD_HZ).map((n) => {
@@ -3277,7 +3256,7 @@ const oneShotNotes = computed(() => notesInRange(MIN_PAD_HZ, MAX_PAD_HZ).map((n)
 	return { hz, label: `${nearestNote(hz)} (${Math.round(hz)} Hz)` };
 }));
 
-// Which effects stems would have sound in them
+// Which pedal stems would have sound in them
 // After how many bars the LFO's cycle starts again on a bar line, for the Export dialog's loop
 // lengths; 0 while it moves nothing, or with RETRIG (each note starts its own, so any loop fits)
 const exportLfoBars = computed(() => (lfoEnabled.value && lfoDepth.value > 0 && !lfoRetrigger.value)
@@ -3353,7 +3332,9 @@ const exportChain = computed(() => {
 
 function openExportDialog() {
 	// The chain when it plays in the app (Chain on), else the pattern showing
-	exportOptions.play = chainOn.value && exportChain.value ? 'chain' : 'pattern';
+	const play = chainOn.value && exportChain.value ? 'chain' : 'pattern';
+	if (play !== exportOptions.play) exportOptions.ending = endingFor(play);
+	exportOptions.play = play;
 	// The one-shot starts on the key's root in the pads' octave (A3 unless the key or octave
 	// changed), as an exact note of the list
 	exportOptions.oneShotHz = midiToHz(midiNoteOf(currentDefaultHz.value));
@@ -3367,6 +3348,8 @@ async function runExport(options: ExportOptions) {
 	// and ending, so the desktop's file choices stay as they were)
 	Object.assign(exportOptions, phoneActive.value ? { play: options.play, bars: options.bars, ending: options.ending } : options);
 	isExporting.value = true;
+	const { signal } = exportStop = new AbortController();
+	say('Exporting…');
 	try {
 		const chainNow = options.play === 'chain' ? exportChain.value : null;
 		// With the chain, Bass plays each cell's pattern too
@@ -3383,18 +3366,16 @@ async function runExport(options: ExportOptions) {
 			key: keyLabel(melodyUi.keyRoot, melodyUi.keyScale),
 			oneShotWave: selectedWaveform.value,
 			noteName: (hz) => nearestNote(hz),
-		}, (done, total) => { exportProgress.value = `${done} of ${total}`; });
+		}, { progress: (at) => { exportProgress.value = at; }, signal });
 		if (!files.length) return;
-		if (files.length === 1) {
-			downloadFile(files[0].name, files[0].data, files[0].type);
-		} else {
-			const names = exportNames({
-				project: project.name || 'Untitled', bpm: tempo.value,
-				key: keyLabel(melodyUi.keyRoot, melodyUi.keyScale), bars: chainNow ? chainNow.bars : options.bars,
-				ending: options.ending, chain: !!chainNow,
-			});
-			downloadFile(names.zip, zipFiles(files), 'application/zip');
-		}
+		const { zip } = exportNames({
+			project: project.name || 'Untitled', bpm: tempo.value,
+			key: keyLabel(melodyUi.keyRoot, melodyUi.keyScale), bars: chainNow ? chainNow.bars : options.bars,
+			ending: options.ending, chain: !!chainNow,
+		});
+		if (files.length === 1) downloadFile(files[0].name, files[0].data, files[0].type);
+		else downloadFile(zip, zipFiles(files), 'application/zip');
+		say(`Exported ${files.length === 1 ? files[0].name : zip}`);
 		exportOpen.value = false;
 		// Each kind of file made, and whether it was the whole song
 		if (options.mix) count('export/mix');
@@ -3403,11 +3384,12 @@ async function runExport(options: ExportOptions) {
 		if (options.oneShot) count('export/one_shot');
 		if (chainNow) count('export/song');
 	} catch (err) {
+		if (signal.aborted) return say('Export cancelled');
 		console.error('Export failed:', err);
-		alert('Export failed. See console for details.');
+		alert('The export couldn’t be made. Your song is as it was. If it’s a long one, close other tabs and try again, or export fewer files at a time.');
 	} finally {
 		isExporting.value = false;
-		exportProgress.value = '';
+		exportProgress.value = null;
 	}
 }
 
@@ -3469,8 +3451,8 @@ const history = useUndoHistory({
 });
 const { canUndo, canRedo } = history;
 // A change still waiting for the bar is thrown away: undo goes back from what's playing
-function undo() { cancelQueued(); history.undo(); }
-function redo() { cancelQueued(); history.redo(); }
+function undo() { cancelQueued(); if (canUndo.value) say('Undone'); history.undo(); }
+function redo() { cancelQueued(); if (canRedo.value) say('Redone'); history.redo(); }
 // Opening or importing a project: nothing from the last one waits for its bar
 watch(() => project.projectId, () => { if (!project.isContinued) cancelQueued(); }); // Save as… keeps it
 
@@ -3978,7 +3960,6 @@ function toggleChain() {
 // and each pattern its own Pulse (item 40: a breakdown none, a build a 1/16 gate, a drop Duck).
 // One undo step; the caption names what it made for a few seconds.
 const songNote = ref('');   // the caption: "Song: Four chords" (in a style, the flavour's name: "Hypnotic: Four chords")
-const songStatus = ref(''); // for screen readers: its chords and chain
 let songNoteTimer: ReturnType<typeof setTimeout> | null = null;
 function rollSongDice(track = true, changing = false) {
 	inStyle(() => {
@@ -4066,7 +4047,7 @@ function rollSongDice(track = true, changing = false) {
 		// In a style, the caption names the flavour the song is in ("Hypnotic: Four chords")
 		const flavor = songStyle.value === ANY_STYLE ? null : loadedRecipes()?.flavorById(styleFlavor.value);
 		songNote.value = `${flavor ? flavor.name : 'Song'}: ${names.form}`;
-		songStatus.value = `Song: ${flavor ? `${flavor.name}, ` : ''}${names.form}, ${names.chords.join(' ')}; ${names.bars} bars: ${names.chain}`;
+		say(`Song: ${flavor ? `${flavor.name}, ` : ''}${names.form}, ${names.chords.join(' ')}; ${names.bars} bars: ${names.chain}`);
 		if (songNoteTimer) clearTimeout(songNoteTimer);
 		songNoteTimer = setTimeout(() => { songNote.value = ''; }, 4000);
 		if (track) count('dice/song');
@@ -4164,7 +4145,7 @@ function rollSlotDie() {
 			}
 		}
 		songNote.value = `${SLOT_NAMES[s]} again · ${place}`;
-		songStatus.value = `Pattern ${SLOT_NAMES[s]} rolled again (${place})`;
+		say(`Pattern ${SLOT_NAMES[s]} rolled again (${place})`);
 		if (songNoteTimer) clearTimeout(songNoteTimer);
 		songNoteTimer = setTimeout(() => { songNote.value = ''; }, 4000);
 		count('dice/pattern');
@@ -4212,8 +4193,8 @@ function presetsOf(kind: 'sound' | 'pattern', m: string, presets: readonly Prese
 	choose: (id: string) => unknown, roll: () => unknown) {
 	return {
 		presets, active,
-		choose: (id: string) => { delete rolledKeys[`${kind}:${m}`]; choose(id); },
-		roll: () => { roll(); noteRolled(`${kind}:${m}`); },
+		choose: (id: string) => { delete rolledKeys[`${kind}:${m}`]; choose(id); say(`${machineName.value} ${kind}: ${presets.find((p) => p.id === id)?.label ?? id}`); },
+		roll: () => { roll(); noteRolled(`${kind}:${m}`); say(`${machineName.value} ${kind} rolled`); },
 	};
 }
 const soundPresets = computed(() => driftChosen.value
@@ -4249,11 +4230,11 @@ provide(SONG_ROLLS, songRolls);
 // sets the style's tempo, swing and scale (the key's root stays). Any: the dice as before.
 // The recipes (a chunk of their own) are fetched once a style is picked, or a project in one
 // opens; a die rolled in a style before they arrive waits for them (inStyle)
-watch(songStyle, (id) => { if (id !== ANY_STYLE) loadRecipes(); }, { immediate: true });
+watch(songStyle, (id) => { if (id !== ANY_STYLE) loadRecipes().catch(() => { }); }, { immediate: true });
 const R = () => loadedRecipes()!;
 function inStyle(roll: () => void) {
 	if (songStyle.value === ANY_STYLE || loadedRecipes()) roll();
-	else loadRecipes().then(roll);
+	else loadRecipes().then(roll, () => { }); // (the page has said that it couldn't be fetched: main.ts)
 }
 // The recipe a machine's die rolls in, for its part (none: as Any)
 function styleRecipe(part: StylePart): StyleRecipe | null {
@@ -4858,8 +4839,11 @@ useAudioRest(audioCtx, {
 
 /* An LED: the LEDs' colour while the lane plays (PR 93; the accent until then) */
 .mute-dot {
+	flex: none;
 	width: 12px;
 	height: 12px;
+	padding: 0;
+	border: 0;
 	border-radius: 50%;
 	background: var(--hw-led);
 	box-shadow: 0 0 6px var(--hw-led), inset 0 0 0 1px rgba(255, 255, 255, .08);
@@ -5572,7 +5556,7 @@ useAudioRest(audioCtx, {
 	}
 
 	.ds-tab:focus-visible {
-		outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+		outline: 2px solid var(--pt-ring);
 		outline-offset: 2px;
 	}
 
@@ -6872,6 +6856,8 @@ useAudioRest(audioCtx, {
 
 .stepper-btn {
 	min-width: 26px;
+	/* (held, it runs: a finger on it doesn't scroll the page) */
+	touch-action: none;
 	border-radius: 6px;
 	border: 1px solid transparent;
 	line-height: 1;

@@ -258,6 +258,8 @@ export type SharedPads = { waveforms?: string[] | null; noise?: boolean[] | null
 
 function trackFrom(t: any, n: number, hz: number, bassHz: number, shared?: SharedPads): PatternTrack | null {
 	const num = (d: number) => (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : d);
+	// A note's pitch: as high as anyone hears at most, as the lane's (snapshot.ts)
+	const pitch = (d: number) => (x: unknown) => { const v = num(d)(x); return v > 0 ? Math.min(20000, v) : d; };
 	if (t && typeof t === 'object' && t.machine === 'drift') {
 		const depth = num(0.7)(t.pulseDepth);
 		return { machine: 'drift', pulseMode: clampPulseMode(t.pulseMode), pulseDepth: Math.min(1, Math.max(0, depth)) };
@@ -277,7 +279,7 @@ function trackFrom(t: any, n: number, hz: number, bassHz: number, shared?: Share
 			machine: 'bass',
 			steps: list(t.steps, n, false, bool),
 			velocities: list(t.velocities, n, 1, (x) => Math.min(1, Math.max(0, num(1)(x)))),
-			pitches: list(t.pitches, n, bassHz, (x) => { const v = num(bassHz)(x); return v > 0 ? v : bassHz; }),
+			pitches: list(t.pitches, n, bassHz, pitch(bassHz)),
 			accents: list(t.accents, n, false, bool),
 			slides: list(t.slides, n, false, bool),
 			ties: list(t.ties, n, false, bool),
@@ -292,7 +294,7 @@ function trackFrom(t: any, n: number, hz: number, bassHz: number, shared?: Share
 		machine: 'rhythm',
 		steps: list(t.steps, n, false, (x) => x === true),
 		velocities: list(t.velocities, n, 1, (x) => Math.min(1, Math.max(0, num(1)(x)))),
-		pitches: list(t.pitches, n, hz, (x) => { const v = num(hz)(x); return v > 0 ? v : hz; }),
+		pitches: list(t.pitches, n, hz, pitch(hz)),
 		ratchets: list(t.ratchets, n, 1, (x) => clampRatchet(x as number)),
 		repeatNotes: list(t.repeatNotes, n, 'same' as RepeatNotes, (x) => clampRepeatNotes(x as string)),
 		// Accent and Slide (item 42): a slot saved before has none

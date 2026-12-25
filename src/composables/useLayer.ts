@@ -1,0 +1,97 @@
+// src/composables/useLayer.ts
+// What opens over the page takes the keyboard with it (item 86, "Works for everyone"): a sheet, a
+// menu, a list, a dialog. Until then most of them left it on the page behind, and in the Simple view
+// and on a phone Escape did nothing.
+//
+// useLayer(open, el, close, { list }):
+// - Opened, the focus goes in: to the sheet itself, so nothing is ringed and no phone brings up its
+//   own keyboard; in a list to the row that's chosen (or, opened with no pointer, the first), and
+//   ↑ and ↓ go through the rows.
+// - Tab stays in, round its ends.
+// - Escape closes the one on top, wherever the focus is (a finger leaves it on the page).
+// - Closed, the focus goes back to the key that opened it, unless something else has it by then.
+//
+// `open` is falsy while it's closed. One sheet may give way to another (the phone's Edit to its
+// patterns: another truthy value), which stays one layer.
+import { nextTick, onBeforeUnmount, watch, type WatchSource } from 'vue';
+import { lastPress } from '../lib/press';
+
+interface Layer { el: () => HTMLElement | null | undefined; close: () => void; list: boolean; back: (HTMLElement | null)[] }
+const layers: Layer[] = [];
+
+const shown = (el: HTMLElement) => el.isConnected && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+const stops = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')]
+	.filter((n) => n.tabIndex >= 0 && !(n as HTMLButtonElement).disabled && shown(n));
+// Once the page is drawn again (the watcher below runs before its redraw is even asked for)
+const drawn = async () => { await Promise.resolve(); await nextTick(); };
+const focused = () => {
+	const at = document.activeElement;
+	return at instanceof HTMLElement && at !== document.body ? at : null;
+};
+
+function onKey(e: KeyboardEvent) {
+	const top = layers[layers.length - 1];
+	if (!top || e.defaultPrevented) return;
+	if (e.key === 'Escape') {
+		e.preventDefault();
+		top.close();
+		return;
+	}
+	const el = top.el();
+	const rows = top.list && (e.key === 'ArrowDown' || e.key === 'ArrowUp');
+	if (!el || e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'Tab' && !rows)) return;
+	const all = stops(el);
+	if (!all.length) return;
+	const at = focused();
+	const i = at ? all.indexOf(at) : -1;
+	const back = e.key === 'Tab' ? e.shiftKey : e.key === 'ArrowUp';
+	// Tab is the browser's, but at the ends (and from the page behind)
+	if (e.key === 'Tab' && i >= 0 && i !== (back ? 0 : all.length - 1)) return;
+	if (e.key === 'Tab' && i < 0 && at && at !== el && el.contains(at)) return;
+	e.preventDefault();
+	all[i < 0 ? (back ? all.length - 1 : 0) : (i + (back ? -1 : 1) + all.length) % all.length].focus();
+}
+
+export function useLayer(open: WatchSource<unknown>, el: Layer['el'], close: () => void, { list = false } = {}) {
+	const layer: Layer = { el, close, list, back: [] };
+
+	function enter() {
+		const from = focused() ?? lastPress.on;
+		// (opened from a sheet that closes as this one opens: that one's key next)
+		const under = from && layers.find((l) => l.el()?.contains(from));
+		layer.back = [from, ...(under ? under.back : [])];
+		if (!layers.length) window.addEventListener('keydown', onKey);
+		layers.push(layer);
+	}
+	async function land() {
+		await drawn();
+		const sheet = el();
+		if (!sheet || !layers.includes(layer)) return;
+		const at = focused();
+		if (at && sheet.contains(at)) return;
+		layer.back.push(at);
+		const rows = list ? stops(sheet) : [];
+		const to = rows.find((n) => n.matches('[aria-selected="true"], [aria-checked="true"], [aria-pressed="true"]')) ?? (lastPress.plain ? rows[0] : null) ?? sheet;
+		if (to === sheet) {
+			if (!sheet.hasAttribute('tabindex')) sheet.tabIndex = -1;
+			sheet.style.outline = 'none';
+		}
+		to.focus({ preventScroll: true });
+	}
+	async function leave() {
+		layers.splice(layers.indexOf(layer), 1);
+		if (!layers.length) window.removeEventListener('keydown', onKey);
+		const sheet = el();
+		await drawn();
+		const at = focused();
+		if (at && !sheet?.contains(at)) return;
+		layer.back.find((b) => b && shown(b))?.focus({ preventScroll: true });
+	}
+
+	watch(open, (now, was) => {
+		if (now && !was) enter();
+		if (now) land();
+		else if (was) leave();
+	}, { immediate: true, flush: 'sync' });
+	onBeforeUnmount(() => { if (layers.includes(layer)) leave(); });
+}

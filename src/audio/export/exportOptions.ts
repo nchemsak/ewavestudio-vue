@@ -24,6 +24,9 @@ export type ExportOptions = {
 	normalize: boolean;
 };
 
+/** How it ends unless another is chosen: a pattern loops, the song rings out (item 86) */
+export const endingFor = (play: ExportPlay): Ending => (play === 'chain' ? 'tail' : 'loop');
+
 export const DEFAULT_EXPORT_OPTIONS: Omit<ExportOptions, 'oneShotHz'> = {
 	play: 'pattern', bars: 1, ending: 'loop', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: true,
 };

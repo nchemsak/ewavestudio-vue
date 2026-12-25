@@ -94,6 +94,8 @@ $themes: (
             --pt-tile-2: #f1ebe1;
             --pt-btn-border: hsl(var(--pt-accent) 80% 55%);
             --pt-btn-glow: hsl(var(--pt-accent) 90% 60% / 0.3);
+            /* (on paper, a darker pink) */
+            --pt-ring: hsl(var(--pt-accent) 80% 42%);
         }
 
     }
@@ -129,6 +131,8 @@ $base: map.get($themes, synthwave);
     /* An inset panel inside a card (Pattern Tools' sections, the Presets box) */
     --pt-inset: rgba(15, 18, 26, 0.70);
     --pt-focus-ring: 0 0 0 3px hsl(var(--pt-accent) 90% 60% / 0.35);
+    /* The ring round the control the keyboard is on: the accent, one colour everywhere (item 86) */
+    --pt-ring: hsl(var(--pt-accent) 80% 62%);
 
     --cc-chevron: #{map.get($base, chevron)};
 
@@ -267,6 +271,8 @@ $machines: (
     --knob-detent-on: rgba(0, 0, 0, 0.92);
     --knob-marker: rgba(0, 0, 0, 0.38);
     --knob-marker-active: rgba(0, 0, 0, 0.92);
+    /* the keyboard's ring too (item 86): the accent was lost on them */
+    --pt-ring: var(--pedal-ink);
 }
 
 .theme-synthwave {
@@ -562,7 +568,7 @@ $machines: (
 }
 
 .pt-selectbtn:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 60%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 2px;
 }
 

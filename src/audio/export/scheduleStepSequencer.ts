@@ -6,8 +6,14 @@
 // For the Export audio dialog (src/audio/export/exportFiles.ts) it plays the pattern `bars`
 // times, can render one part of the mix on its own (`part`: the dry sound, the delay's echoes,
 // the reverb, the noise layer, or the tape pedal's own noise, which add up to the mix), and
-// takes its random numbers (noise, the pitch envelope's random mode, the tape's hiss) from
-// `random`, so every part of one export plays the same noise and the same random sweeps.
+// makes its random numbers (noise, the pitch envelope's random mode, the tape's hiss) from
+// `seed`, so every part of one export plays the same noise and the same random sweeps.
+//
+// It builds the effects at once; the notes, and what moves the effects bar by bar, are for the caller
+// to build a bar at a time, in order (`Playback`, item 86). A note that waits for its time costs the
+// render something at every moment before it: a whole song's, all built first, took longer to render
+// than the song lasts. And a gain with nothing still to come rests, at 0 as silence, so the pedals
+// behind it (a reverb is most of what a render costs) rest too while no bar plays through them.
 
 import { playNote, type NoteWiring, type VoiceSettings } from "../note";
 import { generateReverbIR } from "../reverb/generateIr";
@@ -170,7 +176,7 @@ export type StepSequencerState = {
 
 	bars?: number;          // how many times the pattern plays (default 1)
 	part?: ExportPart;      // which part of the mix to render (default 'mix')
-	random?: () => number;  // 0 ≤ x < 1 (default Math.random); seeded for an export's parts
+	seed?: number;          // of its random numbers (random.ts), the same for an export's parts (missing: any)
 	// The tape pedal's own noise (hiss, crackle) plays for `seconds` (default: the bars, so a
 	// loop repeats without a doubled stretch of it), then fades for `fade` seconds (default 0)
 	tapeNoise?: { seconds?: number; fade?: number };
@@ -288,18 +294,33 @@ function generateDriveCurve(type: string, amount = 0.5) {
 // Main scheduler
 // ---------------------------------------------------------------------------
 
+/** What a render plays: its effects, built, and its notes, to build a bar at a time */
+export type Playback = {
+	bars: number;
+	/** When bar b starts, on the context's clock (also past the last: the tail) */
+	barAt: (b: number) => number;
+	/** Builds bar b's notes: every bar, in order, before the render comes to it */
+	playBar: (b: number) => void;
+	/** Lets go of the output, so whatever is left renders at once, as silence (a cancelled export) */
+	cancel: () => void;
+};
+
 export function scheduleStepSequencer(
 	ctx: BaseAudioContext,
 	state: StepSequencerState,
 	offsetSeconds = 0
-): void {
+): Playback {
 	const sr = Math.max(3000, Math.min(192000, state.sampleRate || ctx.sampleRate || 48000));
-	const random = state.random ?? Math.random;
+	// The notes' random numbers, and the tape's noise's own: the noise is made before the notes are,
+	// and they're the same with the pedal on or off
+	const seed = state.seed ?? Math.floor(Math.random() * 2 ** 32);
+	const random = seededRandom(seed), tapeRandom = seededRandom(seed + 1);
 	const bars = Math.max(1, Math.round(state.bars ?? 1));
+	const t0 = ctx.currentTime + offsetSeconds;
 
 	// Master
 	const masterGain = ctx.createGain();
-	masterGain.gain.setValueAtTime(clamp01(state.masterVolume), ctx.currentTime + offsetSeconds);
+	masterGain.gain.setValueAtTime(clamp01(state.masterVolume), t0);
 	masterGain.connect(ctx.destination);
 
 	// The parts of the mix, each through its own gate: all open for the mix, one for a part.
@@ -339,9 +360,15 @@ export function scheduleStepSequencer(
 	// Each bar's pedals and mix (the plan's item 73): its pattern's own, else the song's (`fx`, and
 	// the machines' levels, Pedals and FX caps). Bar b plays barSounds[b % length]; without them
 	// every bar plays the song's, as before.
-	const t0 = ctx.currentTime + offsetSeconds;
 	const barS = state.stepsCount * (60 / state.bpm / 4);
 	const barAt = (b: number) => t0 + b * barS;
+	// What each bar has to build
+	const players: ((bar: number) => void)[] = [];
+	const playback: Playback = {
+		bars, barAt,
+		playBar: (b) => { for (const play of players) play(b); },
+		cancel: () => masterGain.disconnect(),
+	};
 
 	// Ambient sounds (item 82), as live: each from the first bar whose pattern has it to the first
 	// that hasn't, straight to the master. The last bar's fade out after it: in a seamless loop, that
@@ -357,7 +384,7 @@ export function scheduleStepSequencer(
 			if (loop) stopAmbient(startAmbient(ctx, loop, out, barAt(from)), barAt(to), to === bars && !state.loop ? AMBIENCE_TAIL_S : AMBIENCE_FADE_S);
 		}
 	}
-	if (part === 'ambience') return;
+	if (part === 'ambience') return playback;
 	const songMix: SoundMix = {
 		rhythm: { level: clamp01(state.channelVolume), pedals: clamp01(state.rhythmPedals ?? 1), fx: !state.dryMachines?.rhythm },
 		bass: { level: clamp01(state.bass?.level ?? 0), pedals: clamp01(state.bass?.pedals ?? 1), fx: !state.dryMachines?.bass },
@@ -377,13 +404,13 @@ export function scheduleStepSequencer(
 		let last = value(0);
 		param.value = last;
 		param.setValueAtTime(last, t0);
-		for (let b = 1; b < bars; b++) {
+		players.push((b) => {
 			const v = value(b);
-			if (v === last) continue;
+			if (v === last) return;
 			param.setValueAtTime(last, barAt(b) - BAR_FADE_S);
 			param.linearRampToValueAtTime(v, barAt(b));
 			last = v;
-		}
+		});
 	};
 
 	// Keeps the effects running to the end of the render. Chrome stops processing a node once
@@ -552,26 +579,26 @@ export function scheduleStepSequencer(
 		// -------------------------------------------------------------------------
 		const rev = fx.reverb;
 		const reverbEnabled = !!rev.enabled && rev.mix > 0 && rev.decay > 0.05;
+		const revOn = reverbEnabled && rev.reverse === true; // (below: the plain one is off then)
 
 		const reverbToneFilter = ctx.createBiquadFilter();
 		reverbToneFilter.type = "lowpass";
 		const reverbConvolver = ctx.createConvolver();
 		const reverbWet = ctx.createGain();
 		driveSum.connect(reverbToneFilter);
-		reverbToneFilter.connect(reverbConvolver);
+		if (!revOn) reverbToneFilter.connect(reverbConvolver);
 		reverbConvolver.connect(reverbWet);
 		// Drift's send, into the reverb alone
 		const driftGate = ctx.createGain();
 		driftGate.connect(reverbToneFilter);
 
 		if (reverbEnabled) {
-			const ir = generateReverbIR(ctx as any, {
+			if (!revOn) reverbConvolver.buffer = generateReverbIR(ctx as any, {
 				decaySeconds: Math.max(0.1, rev.decay),
 				sampleRate: sr,
 				stereo: true,
 				seed: 1337,
 			});
-			reverbConvolver.buffer = ir;
 
 			const t = clamp01(rev.tone);
 			const minHz = 800;
@@ -588,7 +615,6 @@ export function scheduleStepSequencer(
 		// REV (reverb/reverse.ts): the reverb backwards instead, as live: one reversed
 		// impulse response per swell length behind a gate, each hit opening its own as it reaches
 		// it. Inside the reverb's stem.
-		const revOn = reverbEnabled && rev.reverse === true;
 		const revSwell = isSwell(rev.swell) ? rev.swell : DEFAULT_SWELL;
 		const revGates = new Map<number, GainNode>();
 		const revWet = ctx.createGain(); // MIX, as the plain reverb's
@@ -611,9 +637,16 @@ export function scheduleStepSequencer(
 			}
 			return { key, gate };
 		};
+		let opened: number | null = null;
 		const openRev = (irSeconds: number, at: number) => {
-			const { key } = revGate(irSeconds);
-			for (const [k, g] of revGates) g.gain.setTargetAtTime(k === key ? 1 : 0, at, 0.003);
+			const { key, gate } = revGate(irSeconds);
+			if (key === opened) return;
+			const last = opened == null ? null : revGates.get(opened)!;
+			opened = key;
+			gate.gain.cancelScheduledValues(at); // (still closing)
+			gate.gain.setTargetAtTime(1, at, 0.003);
+			last?.gain.setTargetAtTime(0, at, 0.003);
+			last?.gain.setValueAtTime(0, at + 0.06);
 		};
 		if (revOn) {
 			reverbWet.gain.value = 0; // the plain reverb is off while REV plays it backwards
@@ -665,14 +698,13 @@ export function scheduleStepSequencer(
 
 		lfoOsc.connect(lfoGain);
 
-		const now = ctx.currentTime + offsetSeconds;
 		const beatsPerStep = 0.25; // 16th notes
 		const secondsPerBeat = 60 / state.bpm;
 		const stepDur = secondsPerBeat * beatsPerStep;
 		const patternDuration = bars * state.stepsCount * stepDur + state.tailSeconds;
 
-		lfoOsc.start(now);
-		lfoOsc.stop(now + patternDuration);
+		lfoOsc.start(t0);
+		lfoOsc.stop(t0 + patternDuration);
 
 		lfoGainNode = lfoGain;
 	}
@@ -709,12 +741,12 @@ export function scheduleStepSequencer(
 	if (chopMain) chopMain.output.connect(boardsIn);
 	if (chopSet) {
 		const heads = restingHeads();
-		for (let b = 0; b < bars; b++) {
+		players.push((b) => {
 			// The song's marks and changes (item 75), as live: the chain's bar b
 			const song = state.chopSong?.length ? state.chopSong[b % state.chopSong.length] : null;
 			const plan = chopBarPlan(chopMoves(chopSet, song), { t0: t0 + b * barS, stepS: stepDuration, swing: clamp01(state.swing), steps: state.stepsCount, bar: b }, heads);
 			for (const c of [chopMain, chopNoise, chopDrift]) if (c) layChopPlan(c, plan);
-		}
+		});
 	}
 	// The noise layer into the dry part (Pedals of it through its chopper), or round every pedal
 	// while the Synth's FX is off, bar by bar
@@ -768,14 +800,14 @@ export function scheduleStepSequencer(
 	if (state.bass && !state.oneShot && playBass) {
 		const b = state.bass;
 		let sounding: BassSounding | null = null;
-		for (let bar = 0; bar < bars; bar++) {
+		players.push((bar) => {
 			const pat = b.barPatterns?.length ? b.barPatterns[bar % b.barPatterns.length] : b.pattern;
-			const barStart = ctx.currentTime + offsetSeconds + bar * state.stepsCount * stepDuration;
+			const barStart = t0 + bar * state.stepsCount * stepDuration;
 			for (const note of bassNotesForBar(pat, state.stepsCount, barStart, stepDuration, clamp01(state.swing), barMix(bar).bass.level, bar)) {
 				sounding?.cut(note.time);
 				sounding = playBassNote(b.voice, note, { ctx, out: [bassBus] });
 			}
-		}
+		});
 	}
 
 	// The Drums machine, as live: each slot one hit at a time, a new hit cutting its last
@@ -784,9 +816,9 @@ export function scheduleStepSequencer(
 		const buffers = d.slots.map((sl) => soundBuffer(sl.data));
 		const muted = d.slots.map((sl) => sl.muted);
 		const sounding: (DrumSounding | null)[] = Array(DRUM_SLOTS).fill(null);
-		for (let bar = 0; bar < bars; bar++) {
+		players.push((bar) => {
 			const rows = d.barRows?.length ? d.barRows[bar % d.barRows.length] : d.rows;
-			const barStart = ctx.currentTime + offsetSeconds + bar * state.stepsCount * stepDuration;
+			const barStart = t0 + bar * state.stepsCount * stepDuration;
 			for (const hit of drumHitsForBar(rows, muted, state.stepsCount, barStart, stepDuration, clamp01(state.swing), bar)) {
 				const sl = d.slots[hit.slot], buffer = buffers[hit.slot];
 				if (!sl || !buffer) continue;
@@ -795,17 +827,17 @@ export function scheduleStepSequencer(
 					time: hit.time, amp: hit.vel * clamp01(sl.level) * barMix(bar).drums.level, tune: sl.tune, decay: sl.decay, snap: sl.snap === true,
 				}, [drumsBus]);
 			}
-		}
+		});
 		// The song's crash (item 79): a marked cell's first bar starts with it, one sounding at a time, as live
 		const crash = d.crash?.bars.length ? soundBuffer(d.crash.data) : null;
 		let crashing: DrumSounding | null = null;
 		if (crash) {
-			for (let bar = 0; bar < bars; bar++) {
-				if (!d.crash!.bars[bar % d.crash!.bars.length]) continue;
-				const barStart = ctx.currentTime + offsetSeconds + bar * state.stepsCount * stepDuration;
+			players.push((bar) => {
+				if (!d.crash!.bars[bar % d.crash!.bars.length]) return;
+				const barStart = t0 + bar * state.stepsCount * stepDuration;
 				crashing?.cut(barStart);
 				crashing = playDrumHit(ctx, crash, { time: barStart, amp: CRASH_LEVEL * barMix(bar).drums.level, tune: 0, decay: 1 }, [drumsBus]);
-			}
+			});
 		}
 	}
 
@@ -821,7 +853,6 @@ export function scheduleStepSequencer(
 	};
 	const layPulse = (d: NonNullable<StepSequencerState['drift']>, param: AudioParam, duckOnly = false) => {
 		const n = state.stepsCount, swingNow = clamp01(state.swing), barS = n * stepDuration;
-		const t0 = ctx.currentTime + offsetSeconds;
 		const total = d.loop ? Math.ceil((bars * barS + state.tailSeconds) / barS) : bars;
 		const on = (p: { mode: PulseMode; depth: number }) => pulseOn(p.mode, p.depth) && (!duckOnly || p.mode === 'duck');
 		if (!Array.from({ length: bars }, (_, b) => barPulse(d, b)).some(on)) return;
@@ -919,15 +950,18 @@ export function scheduleStepSequencer(
 				}
 			}
 		}
-		for (const run of runs) {
+		// Each note in the bar it starts; its random numbers (one a voice) drawn here, all in one order
+		const wander = runs.map(() => Array.from({ length: Math.round(d.voice.voices) }, driftRandom));
+		players.push((bar) => runs.forEach((run, i) => {
+			if (run.start !== bar) return;
 			const note = playDriftNote(ctx, d.voice, {
 				freq: run.hz,
 				time: t0 + run.start * barS,
 				amp: 1,
 				attackS: run.carriedIn ? LOOP_SEAM_S : attackS,
-			}, filter, driftRandom, spreadMoves ? spreadMod : undefined);
+			}, filter, () => wander[i].shift() ?? 0.5, spreadMoves ? spreadMod : undefined);
 			note.release(t0 + run.end * barS, run.carriedOut ? LOOP_SEAM_S : releaseS);
-		}
+		}));
 	}
 
 	// REV with Next hit, as live: each bar's hits through the pedals, every machine's
@@ -937,9 +971,9 @@ export function scheduleStepSequencer(
 	// With pedals per pattern (item 73), each bar's board's REV, and each bar's Pedals.
 	if (!state.oneShot) {
 		const n = state.stepsCount, swingNow = clamp01(state.swing);
-		for (let bar = 0; bar < bars; bar++) {
+		players.push((bar) => {
 			const board = boards[boardOfBar[bar]];
-			if (!board.revOn || board.revSwell !== 'next') continue;
+			if (!board.revOn || board.revSwell !== 'next') return;
 			const pat = patternForBar(state, bar);
 			const b = state.bass, d = state.drums, mix = barMix(bar);
 			const hits = pedalHitSteps({
@@ -948,12 +982,12 @@ export function scheduleStepSequencer(
 				drums: d ? { rows: d.barRows?.length ? d.barRows[bar % d.barRows.length] : d.rows, slotMuted: d.slots.map((sl) => sl.muted), pedals: isDry('drums', bar) ? 0 : mix.drums.pedals, bar } : undefined,
 			}, n);
 			const gaps = nextHitGaps(hits, stepDuration, swingNow);
-			const barStart = ctx.currentTime + offsetSeconds + bar * n * stepDuration;
+			const barStart = t0 + bar * n * stepDuration;
 			gaps.forEach((gap, i) => {
 				if (gap == null) return;
 				board.openRev(revIrSeconds(swellSeconds('next', stepDuration, gap)), barStart + stepTime(i, stepDuration, swingNow));
 			});
-		}
+		});
 	}
 
 	// The pattern, `bars` times over (with the chain, each bar its own pattern); a step plays
@@ -962,56 +996,45 @@ export function scheduleStepSequencer(
 		const p = patternForBar(state, b);
 		return everyUsed(p.every) ? { ...p, active: p.active.map((on, i) => !!on && everyPlays(p.every![i], b)) } : p;
 	};
-	for (let bar = 0; bar < bars; bar++) {
-	const pat = heardPattern(bar);
-	const steps = pat.active;
-	const velArr = pat.velocities;
-	const pitchArr = pat.pitches;
-	const waveArr = pat.waveforms;
-	for (let stepIndex = 0; stepIndex < state.stepsCount; stepIndex++) {
-		if (!steps[stepIndex]) continue;
+	// (another machine's stem alone: the Synth doesn't play)
+	if (playRhythm) players.push((bar) => {
+		const pat = heardPattern(bar);
+		for (let stepIndex = 0; stepIndex < state.stepsCount; stepIndex++) {
+			if (!pat.active[stepIndex]) continue;
 
-		const baseVel = clamp01(velArr[stepIndex] ?? 1);
-		if (baseVel <= 0) continue;
+			const baseVel = clamp01(pat.velocities[stepIndex] ?? 1);
+			if (baseVel <= 0) continue;
 
-		const freq = pitchArr[stepIndex] || 220;
-		const wave = waveArr[stepIndex] ?? "sine";
+			const freq = pat.pitches[stepIndex] || 220;
+			const wave = pat.waveforms[stepIndex] ?? "sine";
 
-		// Swing: same as live schedule()
-		const isEvenStep = stepIndex % 2 === 1;
-		const swingOffset = isEvenStep ? stepDuration * clamp01(state.swing) : 0;
-		const barStart = bar * state.stepsCount * stepDuration;
-		const t = ctx.currentTime + offsetSeconds + barStart + stepIndex * stepDuration + swingOffset;
+			// Swing: same as live schedule()
+			const isEvenStep = stepIndex % 2 === 1;
+			const swingOffset = isEvenStep ? stepDuration * clamp01(state.swing) : 0;
+			const t = t0 + bar * state.stepsCount * stepDuration + stepIndex * stepDuration + swingOffset;
 
-		const padNoiseOn = (pat.noise ?? noiseState.mask)?.[stepIndex] ?? true;
+			// One note, or a ratchet's 2–4 quick hits within the step, as in the live engine
+			const span = stepSpan(stepIndex, state.stepsCount, stepDuration, clamp01(state.swing));
+			const hitHz = ratchetPitches(freq, pat.ratchets?.[stepIndex], pat.repeatNotes?.[stepIndex], pat.repeatChord ?? []);
+			// Slide: the first hit glides from the step before's last, as live (the bar before's, round
+			// the chain; bar 0's first from the last bar's in a loop)
+			const slideFrom = slideFromHz(heardPattern, bar, stepIndex, state.stepsCount, bars, !!state.loop);
+			ratchetHits(t, span, pat.ratchets?.[stepIndex]).forEach((hit, k) => playNote(state.synth, {
+				freq: hitHz[k] ?? freq,
+				amp: baseVel * barMix(bar).rhythm.level,
+				vel: baseVel,
+				time: hit.time,
+				wave,
+				addNoise: (pat.noise ?? noiseState.mask)?.[stepIndex] ?? true,
+				maxDuration: hit.maxDuration,
+				accent: !!pat.accents?.[stepIndex], // every hit of the step
+				slideFromHz: k === 0 ? slideFrom : null,
+			}, noteWiring));
+		}
+	});
 
-		// Another machine's stem alone: Rhythm doesn't play
-		if (!playRhythm) continue;
-
-		// One note, or a ratchet's 2–4 quick hits within the step, as in the live engine
-		const span = stepSpan(stepIndex, state.stepsCount, stepDuration, clamp01(state.swing));
-		const hitHz = ratchetPitches(freq, pat.ratchets?.[stepIndex], pat.repeatNotes?.[stepIndex], pat.repeatChord ?? []);
-		// Accent: every hit of the step; Slide: the first hit glides from the step before's last,
-		// as live (the bar before's, round the chain; bar 0's first from the last bar's in a loop)
-		const accent = !!pat.accents?.[stepIndex];
-		const slideFrom = slideFromHz(heardPattern, bar, stepIndex, state.stepsCount, bars, !!state.loop);
-		ratchetHits(t, span, pat.ratchets?.[stepIndex]).forEach((hit, k) => playNote(state.synth, {
-			freq: hitHz[k] ?? freq,
-			amp: baseVel * barMix(bar).rhythm.level,
-			vel: baseVel,
-			time: hit.time,
-			wave,
-			addNoise: padNoiseOn,
-			maxDuration: hit.maxDuration,
-			accent,
-			slideFromHz: k === 0 ? slideFrom : null,
-		}, noteWiring));
-	}
-	}
-
-	// The tape's noise takes its random numbers last, so the notes' are the same with the
-	// pedal on or off
 	for (const { tape } of tapes) {
-		if (tape) tape.startNoise(random, t0, t0 + (state.tapeNoise?.seconds ?? barsSeconds), state.tapeNoise?.fade ?? 0);
+		if (tape) tape.startNoise(tapeRandom, t0, t0 + (state.tapeNoise?.seconds ?? barsSeconds), state.tapeNoise?.fade ?? 0);
 	}
+	return playback;
 }

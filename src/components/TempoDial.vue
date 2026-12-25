@@ -4,14 +4,15 @@
      needle shows the tempo. Tap is the Full view's TAP (four taps on the beat). PhoneLayout puts a
      scrim under it, as under its other sheets. -->
 <template>
-    <div class="tempo-dial" role="dialog" aria-label="Tempo">
+    <div ref="sheet" class="tempo-dial" role="dialog" aria-modal="true" aria-label="Tempo">
         <div class="td-head">
             <span class="td-cap">Tempo</span>
             <b class="td-now">{{ tempo }} BPM</b>
             <button type="button" class="td-tap" :class="{ counting: tapCount > 0 && tapCount < 4 }"
                 :aria-label="tapLabel" :title="tapLabel"
-                @pointerdown.prevent="emit('tap')" @keydown.enter.prevent="emit('tap')" @keydown.space.prevent="emit('tap')">Tap</button>
-            <button ref="closeKey" type="button" class="td-x" aria-label="Close" @click="emit('close')">✕</button>
+                @pointerdown.prevent="emit('tap')" @click="isPlainClick($event) && emit('tap')"
+                @keydown.enter.prevent="emit('tap')" @keydown.space.prevent="emit('tap')">Tap</button>
+            <button type="button" class="td-x" aria-label="Close" @click="emit('close')">✕</button>
         </div>
         <div ref="face" class="td-face" @pointerdown="turnStart" @pointermove="turn" @pointerup="turnEnd" @pointercancel="turnEnd">
             <svg viewBox="-130 -130 260 260" aria-hidden="true">
@@ -33,8 +34,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue';
+import { ref } from 'vue';
 import { COMMON_TEMPOS, tempoName, dialPoint, dialTempo, DIAL_LO, DIAL_HI } from '../lib/tempoKeys';
+import { isPlainClick } from '../lib/press';
+import { useLayer } from '../composables/useLayer';
 
 const props = defineProps<{ tempo: number; tapLabel: string; tapCount: number }>();
 const emit = defineEmits<{ (e: 'update:tempo', v: number): void; (e: 'tap'): void; (e: 'close'): void }>();
@@ -77,19 +80,9 @@ function turnEnd() {
     turning = null;
 }
 
-// The keyboard lands in the sheet; Esc closes it wherever the focus is (a finger on the dial
-// leaves it on the page)
-const closeKey = ref<HTMLButtonElement | null>(null);
-const onKey = (e: KeyboardEvent) => {
-    if (e.key !== 'Escape') return;
-    e.stopPropagation();
-    emit('close');
-};
-onMounted(() => {
-    closeKey.value?.focus({ preventScroll: true });
-    window.addEventListener('keydown', onKey);
-});
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
+// It takes the keyboard, Esc closes it, and the focus goes back to the tempo (useLayer.ts)
+const sheet = ref<HTMLElement | null>(null);
+useLayer(() => true, () => sheet.value, () => emit('close'));
 </script>
 
 <style scoped>

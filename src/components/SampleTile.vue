@@ -51,7 +51,7 @@
         </button>
 
         <span v-if="hasSample && !noTick" class="mix-tick st-tick" :class="{ on: randomIncluded }" role="switch"
-            :aria-checked="randomIncluded ? 'true' : 'false'" :aria-label="diceAria" :title="diceAria" tabindex="0"
+            :aria-checked="randomIncluded ? 'true' : 'false'" aria-label="Sample in Random" :title="diceTip" tabindex="0"
             @click.stop.prevent="toggleDice" @keydown.space.stop.prevent="toggleDice" @keydown.enter.stop.prevent="toggleDice">
             <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 12.5 10.5 17 18 8" /></svg>
         </span>
@@ -119,7 +119,7 @@ watch(picEl, (el, old) => {
 }, { flush: 'post' });
 onBeforeUnmount(() => seen?.disconnect());
 
-const diceAria = computed(() => (props.randomIncluded ? 'Exclude Sample from Random' : 'Include Sample in Random'));
+const diceTip = computed(() => (props.randomIncluded ? 'Exclude Sample from Random' : 'Include Sample in Random'));
 const toggleDice = () => emit('toggle-random', 'sample', !props.randomIncluded);
 
 const hasSample = computed(() => !!props.sample);
@@ -257,7 +257,7 @@ const picPath = computed(() => {
 }
 
 .st-hear:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 65%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 1px;
 }
 
@@ -337,7 +337,7 @@ const picPath = computed(() => {
 }
 
 .st-tick:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 60%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 2px;
 }
 
@@ -390,7 +390,7 @@ const picPath = computed(() => {
 }
 
 .st-rec:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 65%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 2px;
 }
 

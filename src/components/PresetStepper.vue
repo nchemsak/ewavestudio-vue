@@ -11,12 +11,12 @@
         <span class="ps-cap" aria-hidden="true">Presets</span>
         <div class="ps-stepper">
             <button type="button" class="hw-cap hw-cap-sm ps-arr" :aria-label="`Previous ${kind}`" @click="step(-1)">◂</button>
-            <button ref="nameBtn" type="button" class="ps-name" :aria-label="`${kindWord}: ${spoken}`" aria-haspopup="listbox"
+            <button type="button" class="ps-name" :aria-label="`${kindWord}: ${spoken}`" aria-haspopup="listbox"
                 :aria-expanded="open ? 'true' : 'false'" :title="`${kindWord} presets · ${machine}`" @click="toggle">
                 <span class="ps-val">{{ name }}</span>
             </button>
             <button type="button" class="hw-cap hw-cap-sm ps-arr" :aria-label="`Next ${kind}`" @click="step(1)">▸</button>
-            <div v-if="open" ref="list" class="ps-list" role="listbox" :aria-label="`${kindWord} presets · ${machine}`" @keydown="onListKey">
+            <div v-if="open" ref="list" class="ps-list" role="listbox" :aria-label="`${kindWord} presets · ${machine}`">
                 <button v-for="p in presets" :key="p.id" type="button" role="option" class="ps-item" :class="{ on: p.id === active }"
                     :aria-selected="p.id === active ? 'true' : 'false'" :title="p.description" @click="choose(p.id)">{{ p.label }}</button>
             </div>
@@ -27,8 +27,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import DiceFace from './DiceFace.vue';
+import { useLayer } from '../composables/useLayer';
 
 const props = defineProps<{
     kind: 'sound' | 'pattern';
@@ -48,7 +49,7 @@ const spoken = computed(() => current.value?.label ?? (props.rolled ? 'rolled' :
 // The last one picked here: the arrows go on from it once the sound or pattern has changed
 const last = ref<string | null>(null);
 function choose(id: string) {
-    close(open.value);
+    close();
     last.value = id;
     emit('choose', id);
 }
@@ -66,50 +67,18 @@ function roll() {
     emit('random');
 }
 
-// The list: a click elsewhere or Esc closes it; ↑ ↓ move through it
+// The list: a click elsewhere or Esc closes it; ↑ ↓ move through it (useLayer.ts)
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
-const nameBtn = ref<HTMLButtonElement | null>(null);
 const list = ref<HTMLElement | null>(null);
-function toggle() {
-    if (open.value) { close(); return; }
-    open.value = true;
-    nextTick(() => {
-        const items = [...(list.value?.querySelectorAll<HTMLElement>('.ps-item') ?? [])];
-        (items.find((b) => b.classList.contains('on')) ?? items[0])?.focus({ preventScroll: true });
-    });
-}
-function close(refocus = false) {
-    if (!open.value) return;
-    open.value = false;
-    if (refocus) nameBtn.value?.focus({ preventScroll: true });
-}
-function onListKey(e: KeyboardEvent) {
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    e.preventDefault();
-    const items = [...(list.value?.querySelectorAll<HTMLElement>('.ps-item') ?? [])];
-    const i = items.indexOf(document.activeElement as HTMLElement);
-    items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
-}
+function toggle() { open.value = !open.value; }
+function close() { open.value = false; }
 function onDown(e: PointerEvent) {
     if (root.value && !root.value.contains(e.target as Node)) close();
 }
-function onKey(e: KeyboardEvent) {
-    if (e.key === 'Escape') { e.stopPropagation(); close(true); }
-}
-watch(open, (on) => {
-    if (on) {
-        document.addEventListener('pointerdown', onDown);
-        window.addEventListener('keydown', onKey, true);
-    } else {
-        document.removeEventListener('pointerdown', onDown);
-        window.removeEventListener('keydown', onKey, true);
-    }
-});
-onBeforeUnmount(() => {
-    document.removeEventListener('pointerdown', onDown);
-    window.removeEventListener('keydown', onKey, true);
-});
+watch(open, (on) => (on ? document.addEventListener('pointerdown', onDown) : document.removeEventListener('pointerdown', onDown)));
+onBeforeUnmount(() => document.removeEventListener('pointerdown', onDown));
+useLayer(open, () => list.value, close, { list: true });
 </script>
 
 <style scoped>
@@ -177,7 +146,7 @@ onBeforeUnmount(() => {
 
 .ps-name:focus-visible,
 .ps-item:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 1px;
 }
 
@@ -223,7 +192,7 @@ onBeforeUnmount(() => {
 }
 
 .ps-dice:active { transform: translateY(1px); }
-.ps-dice:focus-visible { outline: 2px solid hsl(var(--pt-accent) 80% 62%); outline-offset: 2px; }
+.ps-dice:focus-visible { outline: 2px solid var(--pt-ring); outline-offset: 2px; }
 
 /* A narrower header (under 1280 px): no caption */
 @media (max-width: 1279.98px) {

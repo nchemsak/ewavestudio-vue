@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { backupEntries, backupFileName, backupZip, planRestore, readSaves, restoreMessage, type FileSave } from './backup';
 import { crc32, zipFiles } from '../export/zip';
 import { unzipFiles } from '../export/unzip';
+import { UNPACK_MAX } from './inflate';
 import { buildExportFile } from './exportImport';
 import { validateAndMigrate } from '../schema/projectSchema';
 import { buildSnapshot } from '../project/snapshot';
@@ -10,7 +11,7 @@ import { makeState } from '../project/testState';
 const dec = new TextDecoder();
 
 describe('Back up all projects (item 74)', () => {
-	it('makes one Export file per project, each readable by Import', () => {
+	it('makes one file per project, as Save to a file does, each readable by Open a file', () => {
 		const data = buildSnapshot(makeState());
 		const files = backupEntries([
 			{ projectId: 'a', meta: { name: 'Night drive' }, data },
@@ -20,11 +21,11 @@ describe('Back up all projects (item 74)', () => {
 		const file = JSON.parse(dec.decode(files[0].data));
 		expect(file.meta.name).toBe('Night drive');
 		expect(file.projectId).toBe('a');
-		// What File → Import file does with it
+		// What File → Open a file does with it
 		expect(validateAndMigrate(file).data).toEqual(data);
 	});
 
-	it("keeps a save's star (item 78), which Export file leaves out", () => {
+	it("keeps a save's star (item 78), which Save to a file leaves out", () => {
 		const files = backupEntries([
 			{ projectId: 'a', meta: { name: 'Starred', starred: true }, data: {} },
 			{ projectId: 'b', meta: { name: 'Plain' }, data: {} },
@@ -32,7 +33,7 @@ describe('Back up all projects (item 74)', () => {
 		expect(JSON.parse(dec.decode(files[0].data)).meta.starred).toBe(true);
 		expect('starred' in JSON.parse(dec.decode(files[1].data)).meta).toBe(false);
 		expect('starred' in buildExportFile({ name: 'Starred', data: {} }).meta!).toBe(false);
-		// Import file reads it (validateAndMigrate keeps the file's meta)
+		// Open a file reads it (validateAndMigrate keeps the file's meta)
 		expect(validateAndMigrate(JSON.parse(dec.decode(files[0].data))).meta.starred).toBe(true);
 	});
 
@@ -50,7 +51,7 @@ describe('Back up all projects (item 74)', () => {
 	});
 });
 
-// Item 81: a backup brought back with File → Import file
+// Item 81: a backup brought back with File → Open a file
 const enc = new TextEncoder();
 const asFile = (name: string, data: Uint8Array | string) => {
 	const bytes = typeof data === 'string' ? enc.encode(data) : data;
@@ -162,6 +163,10 @@ describe('Bringing saves back (item 81)', () => {
 		zip[30 + 6 + 13] ^= 1; // the 1 of the first file
 		expect((await unzipFiles(zip)).map((f) => !!f.data)).toEqual([false, true]);
 		await expect(unzipFiles(enc.encode('{"not":"a zip"}'))).rejects.toThrow('Not a .zip');
+		// One that unpacks to more than any project holds is left out, the others read (item 86)
+		const zeros = await finderZip({ 'huge.json': '0'.repeat(UNPACK_MAX + 1), 'fine.json': '{"data":{}}' });
+		const read = Object.fromEntries((await unzipFiles(zeros)).map((f) => [f.name, !!f.data]));
+		expect([read['huge.json'], read['fine.json']]).toEqual([false, true]);
 	});
 
 	it('says what came of it in plain words', () => {
@@ -207,7 +212,7 @@ describe('A backup keeps the albums, and what nobody named (item 84)', () => {
 		expect([albums, noAlbum]).toEqual([['Night drives', 'By the sea', 'Album 3'], ['Demos']]);
 	});
 
-	it('Export file says nothing of the album', () => {
+	it('Save to a file says nothing of the album', () => {
 		const { meta } = buildExportFile({ name: 'Song', data: {} });
 		expect(['album' in meta!, 'albumName' in meta!]).toEqual([false, false]);
 	});

@@ -4,7 +4,8 @@
      Noise (specks in the Noise card's colour); Bass's Accent, Slide and Tie (a bar into the next
      step). A press decides by the key it lands on (on or off) and a drag along the strip sets
      every key it crosses that way, as the pads paint; one undo step (the pointer is held).
-     Enter or Space on a focused key toggles it. A step that's off has its key dimmed (it can
+     Enter on a focused key toggles it, and so does a click with no press before it (a screen
+     reader's: src/lib/press.ts); a row is one Tab stop, the arrow keys going along it (item 86). A step that's off has its key dimmed (it can
      still be set; Bass's steps a held note carries into aren't dimmed, `carried`).
      The phone (PhoneLayout, option P1) shows one row at a time (`only`), `compact`, a strip of 8
      under each row of pads (`from`, `to`). A narrow Full view (item 71) has a strip of 8 under
@@ -19,8 +20,9 @@
                 <button v-for="i in indices" :key="i" type="button" class="rs-key"
                     :class="{ lit: values[row.id][i], off: !steps[i] && !carried?.[i], [row.kind]: true }" :data-i="i"
                     :aria-pressed="values[row.id][i] ? 'true' : 'false'" :aria-label="`${row.label} on step ${i + 1}`"
-                    @click.prevent @keydown.enter.prevent="emit('set', row.id, i, !values[row.id][i])"
-                    @keydown.space.prevent="emit('set', row.id, i, !values[row.id][i])">
+                    :tabindex="i === stop(row.id) ? 0 : -1" @focus="at[row.id] = i" @keydown="along($event, row.id, i)"
+                    @click.prevent="isPlainClick($event) && emit('set', row.id, i, !values[row.id][i])"
+                    @keydown.enter.prevent="!$event.repeat && emit('set', row.id, i, !values[row.id][i])">
                     <svg v-if="row.kind === 'accent'" class="rs-acc" viewBox="0 0 12 10" aria-hidden="true"><path d="M2 1 L10 5 L2 9" /></svg>
                     <svg v-else-if="row.kind === 'slide' || row.kind === 'tie'" class="rs-arc" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
                         <path :d="values[row.id][i] ? linkPath(row.kind, i) : 'M21 10 L29 10'" />
@@ -36,7 +38,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, reactive } from 'vue';
+import { arrowTo, isPlainClick } from '../lib/press';
 
 // hint: what the row does, its tip (beside its name until item 85)
 export type StripRow = { id: string; label: string; hint?: string; short?: string; kind: 'accent' | 'slide' | 'tie' | 'noise' };
@@ -73,6 +76,16 @@ const indices = computed(() => {
     for (let i = props.from ?? 0; i < (props.to ?? n.value); i++) a.push(i);
     return a;
 });
+// Each row's Tab stop: the key last used
+const at = reactive<Record<string, number>>({});
+const stop = (id: string) => (indices.value.includes(at[id]) ? at[id] : indices.value[0]);
+function along(e: KeyboardEvent, id: string, i: number) {
+    const to = arrowTo(e, i, indices.value[0], indices.value.at(-1)!);
+    if (to == null) return;
+    e.preventDefault();
+    at[id] = to;
+    (e.currentTarget as HTMLElement).parentElement?.querySelector<HTMLElement>(`[data-i="${to}"]`)?.focus();
+}
 const SPECKS = [[2, 3, 0.9], [6, 7, 0.8], [9, 2, 1], [12, 6, 0.8], [15, 3, 0.9], [4, 9, 0.7], [11, 9, 0.7], [16, 8, 0.6], [7, 4, 0.6]];
 
 // The arc reaches the next key on its line; at the line's end it runs to the edge
@@ -201,7 +214,7 @@ function up() { paint = null; }
 }
 
 .rs-key:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: -2px;
 }
 

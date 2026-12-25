@@ -27,6 +27,7 @@ import { PULSE_WIDTH_DEFAULT, RANDOM_WAVE_IDS, WAVE_IDS, foldPulseWidth, type Pa
 import { VELOCITY_DESTINATIONS, VELOCITY_SWITCHED } from '../../audio/velocity';
 import { clampRatchet, clampRepeatNotes } from '../../audio/ratchet';
 import { arpRateFrom, type ArpRate } from '../melody/arp';
+import { NOTE_TO_SEMITONE } from '../melody/theory';
 import { clampTapeMode, TAPE_DEFAULTS, type TapeMode } from '../../audio/tape';
 import { clampSampleLength, sampleFrom, SAMPLE_LENGTH_DEFAULT } from '../../audio/sample';
 import { DEFAULT_SWELL, isSwell } from '../../audio/reverb/reverse';
@@ -41,7 +42,7 @@ import { AMBIENCE_LEVEL_DEFAULT, ambienceFrom, ambienceLevelFrom, anyAmbience, n
 import { applyChop, chopSnapshot, resetChop, type Chop } from '../machines/chop';
 import { ANY_STYLE, flavorIdFrom, styleIdFrom } from '../styles/styles';
 import { slotPartsFrom, slotPartsSaved, type SlotPart } from '../patterns/song';
-import { anyOwn, ownSoundsSnapshot, type OwnSounds } from '../machines/ownSound';
+import { PEDAL_LIMITS, anyOwn, ownSoundsSnapshot, type OwnSounds } from '../machines/ownSound';
 import { clearOwnSounds, loadOwnSounds, ownNow, showsOwn, songMix, songMixIntoSnapshot, songPedals, type SongSound } from './ownSoundState';
 export type { Wave };
 
@@ -510,6 +511,29 @@ export type ProjectSnapshot = ReturnType<typeof buildSnapshot>;
 
 // Apply START
 
+// What a saved number may be (item 86): a file or a link can be damaged, and the app opens it all the
+// same. Each is held to what the app can play: its knob's range or a little more, so whatever a
+// version of the app could save opens as it was. Anything but a number leaves the setting as it is.
+const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+function hold(r: Ref<number>, v: unknown, lo: number, hi: number) {
+	if (isNumber(v)) r.value = Math.min(hi, Math.max(lo, v));
+}
+/** A saved word, if the app knows it */
+function word<T extends string>(r: Ref<T>, v: unknown, known: readonly T[]) {
+	if ((known as readonly unknown[]).includes(v)) r.value = v as T;
+}
+const oneOf = <T,>(v: unknown, known: readonly T[]): v is T => (known as readonly unknown[]).includes(v);
+/** A saved list fitted to n steps */
+function fit<T>(a: unknown, n: number, fill: T, each: (x: unknown) => T): T[] {
+	const arr = Array.isArray(a) ? a : [];
+	return Array.from({ length: n }, (_, i) => (i < arr.length ? each(arr[i]) : fill));
+}
+const within = (d: number, lo: number, hi: number) => (x: unknown) => (isNumber(x) ? Math.min(hi, Math.max(lo, x)) : d);
+
+const KEYS = Object.keys(NOTE_TO_SEMITONE) as KeyRoot[]; // every spelling the app reads (Db, G#...)
+const SCALES: readonly MelodyUi['keyScale'][] = ['none', 'major', 'naturalMinor', 'pentMajor', 'pentMinor', 'dorian', 'lydian', 'mixolydian'];
+const ARP_PATTERNS: readonly MelodyUi['arpPattern'][] = ['up', 'down', 'updown', 'random'];
+
 // Restore settings from a snapshot (a saved or imported project). Missing parts are left as
 // they are, so older projects still load.
 export function applySnapshot(st: ProjectState, s: any) {
@@ -553,25 +577,25 @@ export function applySnapshot(st: ProjectState, s: any) {
 
 	// Transport
 	if (s.transport) {
-		if (typeof s.transport.volume === 'number') volume.value = s.transport.volume;
-		if (typeof s.transport.tempo === 'number') tempo.value = s.transport.tempo;
-		if (typeof s.transport.swing === 'number') swing.value = s.transport.swing;
+		hold(volume, s.transport.volume, 0, 1);
+		hold(tempo, s.transport.tempo, 20, 300);
+		hold(swing, s.transport.swing, 0, 0.5);
 	}
 
 	// Synth core
 	const syn = s.synth || {};
 	if (syn.envelope) {
 		envelopeEnabled.value = !!syn.envelope.enabled;
-		if (typeof syn.envelope.attackMs === 'number') ampEnvAttackMs.value = syn.envelope.attackMs;
-		if (typeof syn.envelope.decayMs === 'number') ampEnvDecayMs.value = syn.envelope.decayMs;
+		hold(ampEnvAttackMs, syn.envelope.attackMs, 0, 2000);
+		hold(ampEnvDecayMs, syn.envelope.decayMs, 1, 10000);
 	}
 	if (syn.filter) {
 		filterEnabled.value = !!syn.filter.enabled;
-		if (typeof syn.filter.cutoff === 'number') filterCutoff.value = syn.filter.cutoff;
-		if (typeof syn.filter.resonance === 'number') filterResonance.value = syn.filter.resonance;
+		hold(filterCutoff, syn.filter.cutoff, 20, 20000);
+		hold(filterResonance, syn.filter.resonance, 0, 20);
 		// Projects saved before the filter envelope: none (0 octaves), default decay
 		filterEnvAmount.value = typeof syn.filter.envAmount === 'number' ? Math.max(-5, Math.min(5, syn.filter.envAmount)) : 0;
-		filterEnvDecayMs.value = typeof syn.filter.envDecayMs === 'number' ? syn.filter.envDecayMs : 200;
+		filterEnvDecayMs.value = within(200, 1, 10000)(syn.filter.envDecayMs);
 	}
 
 	if (syn.noise) {
@@ -580,26 +604,20 @@ export function applySnapshot(st: ProjectState, s: any) {
 		if (typeof syn.noise.color === 'number') {
 			noiseColor.value = Math.max(0, Math.min(1, syn.noise.color));
 		} else {
-			const legacy = (syn.noise.type || '').toLowerCase();
+			const legacy = String(syn.noise.type ?? '').toLowerCase();
 			const map: Record<string, number> = { brown: 0.0, pink: 0.25, white: 0.5, blue: 0.75, violet: 1.0 };
 			noiseColor.value = map[legacy] ?? 0.5;
 		}
 
-		if (typeof syn.noise.amount === 'number') {
-			noiseAmount.value = syn.noise.amount;
-		}
+		hold(noiseAmount, syn.noise.amount, 0, 1);
 
 		if (Array.isArray(syn.noise.mask)) {
-			const len = stepLength.value;
-			const src = syn.noise.mask as boolean[];
-			noiseMask.value = (src.length === len)
-				? [...src]
-				: [...src.slice(0, len), ...Array(Math.max(0, len - src.length)).fill(true)];
+			noiseMask.value = fit(syn.noise.mask, stepLength.value, true, (x) => !!x);
 		} else if (!noiseMask.value?.length) {
 			noiseMask.value = Array(stepLength.value).fill(true);
 		}
 		if (typeof syn.noise.attackBurst === 'boolean') noiseAttackBurst.value = syn.noise.attackBurst;
-		if (typeof syn.noise.burstMs === 'number') noiseBurstMs.value = syn.noise.burstMs;
+		hold(noiseBurstMs, syn.noise.burstMs, 1, 2000);
 	}
 
 	if (syn.unison) {
@@ -615,13 +633,13 @@ export function applySnapshot(st: ProjectState, s: any) {
 				unisonVoices.value = Math.min(unisonMaxVoices.value, clampUnisonVoices(syn.unison.voices));
 			}
 		}
-		if (typeof syn.unison.detuneCents === 'number') detuneCents.value = syn.unison.detuneCents;
-		if (typeof syn.unison.stereoSpread === 'number') stereoSpread.value = syn.unison.stereoSpread;
+		hold(detuneCents, syn.unison.detuneCents, 0, 100);
+		hold(stereoSpread, syn.unison.stereoSpread, 0, 100);
 	}
 	if (syn.lfo) {
 		lfoEnabled.value = !!syn.lfo.enabled;
-		if (typeof syn.lfo.rate === 'number') lfoRate.value = syn.lfo.rate;
-		if (typeof syn.lfo.depth === 'number') lfoDepth.value = syn.lfo.depth;
+		hold(lfoRate, syn.lfo.rate, 0.01, 100);
+		hold(lfoDepth, syn.lfo.depth, 0, 5000);
 
 		if (syn.lfo.target) {
 			lfoTarget.value = isLfoTarget(syn.lfo.target) ? syn.lfo.target : RHYTHM_DEFAULTS.lfo.target;
@@ -630,7 +648,7 @@ export function applySnapshot(st: ProjectState, s: any) {
 		// Saved since PR 65; a project from before gets the defaults for the other targets
 		lfoDepths.value = lfoDepthsFrom(syn.lfo.depths);
 
-		if (syn.lfo.waveform) lfoWaveform.value = syn.lfo.waveform;
+		word(lfoWaveform as Ref<string>, syn.lfo.waveform, ['sine', 'square', 'triangle', 'sawtooth']);
 		if (typeof syn.lfo.sync === 'boolean') lfoSync.value = syn.lfo.sync;
 		// Only a division the Rate knob has (an unknown one would play, but the knob couldn't show it)
 		if (isLfoDivision(syn.lfo.division)) lfoDivision.value = syn.lfo.division;
@@ -639,15 +657,18 @@ export function applySnapshot(st: ProjectState, s: any) {
 	}
 	if (syn.fm) {
 		fmEnabled.value = !!syn.fm.enabled;
-		if (typeof syn.fm.modFreq === 'number') fmModFreq.value = syn.fm.modFreq;
-		if (typeof syn.fm.index === 'number') fmIndex.value = syn.fm.index;
-		fmRatio.value = syn.fm.ratio ?? fmRatio.value;
+		hold(fmModFreq, syn.fm.modFreq, 0, 20000);
+		hold(fmIndex, syn.fm.index, 0, 100);
+		// null is Free, the knob's own frequency (until item 86 it was left out, so a project saved on
+		// Free opened on the ratio there was, a fresh page's Lock)
+		if (syn.fm.ratio === null) fmRatio.value = null;
+		else hold(fmRatio as Ref<number>, syn.fm.ratio, 0.01, 32);
 	}
 	if (syn.pitchEnv) {
 		pitchEnvEnabled.value = !!syn.pitchEnv.enabled;
-		if (typeof syn.pitchEnv.semitones === 'number') pitchEnvSemitones.value = syn.pitchEnv.semitones;
-		if (typeof syn.pitchEnv.decayMs === 'number') pitchEnvDecayMs.value = syn.pitchEnv.decayMs;
-		if (syn.pitchEnv.mode) pitchMode.value = syn.pitchEnv.mode;
+		hold(pitchEnvSemitones, syn.pitchEnv.semitones, -48, 48);
+		hold(pitchEnvDecayMs, syn.pitchEnv.decayMs, 1, 10000);
+		word(pitchMode as Ref<string>, syn.pitchEnv.mode, ['up', 'down', 'random']);
 	}
 	if (typeof syn.pulse?.width === 'number') {
 		// 5–50%; a width above 50% (older projects) becomes its mirror, which sounds the same
@@ -690,15 +711,15 @@ export function applySnapshot(st: ProjectState, s: any) {
 		for (const k of VELOCITY_DESTINATIONS) velocityRouting[k].value = 0;
 	}
 	if (syn.tuning) {
-		if (typeof syn.tuning.selectedKeyRoot === 'string') (selectedKeyRoot as any).value = syn.tuning.selectedKeyRoot;
-		if (typeof syn.tuning.globalOctaveOffset === 'number') globalOctaveOffset.value = syn.tuning.globalOctaveOffset;
+		word(selectedKeyRoot, syn.tuning.selectedKeyRoot, KEYS);
+		hold(globalOctaveOffset, syn.tuning.globalOctaveOffset, -12, 12);
 	}
 
 	// FX
 	if (s.fx?.delay) {
 		delayEnabled.value = !!s.fx.delay.enabled;
 		delaySync.value = !!s.fx.delay.sync;
-		if (typeof s.fx.delay.time === 'number') delayTime.value = s.fx.delay.time;
+		hold(delayTime, s.fx.delay.time, ...PEDAL_LIMITS.delay.time);
 		// Projects saved before the division was saved: the division that matches the saved
 		// time at the project's tempo, else the default (as the TIME knob showed)
 		const d = s.fx.delay.division;
@@ -706,26 +727,26 @@ export function applySnapshot(st: ProjectState, s: any) {
 		// With sync on, the time is the division's at the tempo (older projects could hold a
 		// time that didn't match the knob)
 		if (delaySync.value) delayTime.value = syncedDelaySeconds(tempo.value, delayDivision.value);
-		if (typeof s.fx.delay.feedback === 'number') delayFeedback.value = s.fx.delay.feedback;
-		if (typeof s.fx.delay.mix === 'number') delayMix.value = s.fx.delay.mix;
+		hold(delayFeedback, s.fx.delay.feedback, ...PEDAL_LIMITS.delay.feedback);
+		hold(delayMix, s.fx.delay.mix, ...PEDAL_LIMITS.delay.mix);
 		delayToneEnabled.value = !!s.fx.delay.toneEnabled;
-		if (typeof s.fx.delay.toneHz === 'number') delayToneHz.value = s.fx.delay.toneHz;
-		if (typeof s.fx.delay.toneType === 'string') delayToneType.value = s.fx.delay.toneType;
+		hold(delayToneHz, s.fx.delay.toneHz, ...PEDAL_LIMITS.delay.toneHz);
+		word(delayToneType, s.fx.delay.toneType, ['lowpass', 'highpass']);
 		delayPingPong.value = s.fx.delay.pingPong === true; // older projects: off
 	}
 	if (s.fx?.drive) {
 		driveEnabled.value = !!s.fx.drive.enabled;
-		if (s.fx.drive.type) driveType.value = s.fx.drive.type;
-		if (typeof s.fx.drive.amount === 'number') driveAmount.value = s.fx.drive.amount;
-		if (typeof s.fx.drive.tone === 'number') driveTone.value = s.fx.drive.tone;
-		if (typeof s.fx.drive.mix === 'number') driveMix.value = s.fx.drive.mix;
+		if (s.fx.drive.type && typeof s.fx.drive.type === 'string') driveType.value = s.fx.drive.type;
+		hold(driveAmount, s.fx.drive.amount, ...PEDAL_LIMITS.drive.amount);
+		hold(driveTone, s.fx.drive.tone, ...PEDAL_LIMITS.drive.tone);
+		hold(driveMix, s.fx.drive.mix, ...PEDAL_LIMITS.drive.mix);
 		driveCrush.value = s.fx.drive.crush === true; // older projects: off
 	}
 	if (s.fx?.reverb) {
 		reverbEnabled.value = !!s.fx.reverb.enabled;
-		if (typeof s.fx.reverb.mix === 'number') reverbMix.value = s.fx.reverb.mix;
-		if (typeof s.fx.reverb.decay === 'number') reverbDecay.value = s.fx.reverb.decay;
-		if (typeof s.fx.reverb.tone === 'number') reverbTone.value = s.fx.reverb.tone;
+		hold(reverbMix, s.fx.reverb.mix, ...PEDAL_LIMITS.reverb.mix);
+		hold(reverbDecay, s.fx.reverb.decay, ...PEDAL_LIMITS.reverb.decay);
+		hold(reverbTone, s.fx.reverb.tone, ...PEDAL_LIMITS.reverb.tone);
 		// REV: off in a project saved before it; an unknown length is Next hit
 		reverbReverse.value = s.fx.reverb.reverse === true;
 		reverbSwell.value = isSwell(s.fx.reverb.swell) ? s.fx.reverb.swell : DEFAULT_SWELL;
@@ -743,16 +764,16 @@ export function applySnapshot(st: ProjectState, s: any) {
 	}
 
 	if (s.melody) {
-		if (s.melody.keyRoot) melodyUi.keyRoot = s.melody.keyRoot;
-		if (s.melody.keyScale) melodyUi.keyScale = s.melody.keyScale;
+		if (oneOf(s.melody.keyRoot, KEYS)) melodyUi.keyRoot = s.melody.keyRoot;
+		if (oneOf(s.melody.keyScale, SCALES)) melodyUi.keyScale = s.melody.keyScale;
 		// Range is Narrow or Wide since PR 76: Low, Mid and High (the same two octaves, an octave
 		// apart; Pattern Tools' Octave arrows do that) open as Narrow, saved as 'mid'
 		if (s.melody.rangePreset) melodyUi.rangePreset = s.melody.rangePreset === 'wide' ? 'wide' : 'mid';
 
 		// Also keep arp aligned if present
-		if (s.melody.arpPattern) melodyUi.arpPattern = s.melody.arpPattern;
+		if (oneOf(s.melody.arpPattern, ARP_PATTERNS)) melodyUi.arpPattern = s.melody.arpPattern;
 		{ const r = arpRateFrom(s.melody.arpRate); if (r) melodyUi.arpRate = r; }
-		if (s.melody.arpOctaves) melodyUi.arpOctaves = s.melody.arpOctaves;
+		if (oneOf(s.melody.arpOctaves, [1, 2, 3] as const)) melodyUi.arpOctaves = s.melody.arpOctaves;
 		if (['chord', 'seventh', 'scale'].includes(s.melody.arpTones)) melodyUi.arpTones = s.melody.arpTones;
 		// Saved since PR 68 (the ⋯ menu's toggles weren't): a project from before gets the defaults
 		melodyUi.arpSkip = typeof s.melody.arpSkip === 'boolean' ? s.melody.arpSkip : false;
@@ -771,32 +792,22 @@ export function applySnapshot(st: ProjectState, s: any) {
 			inst.label = from.label ?? inst.label;
 			inst.isCustom = !!from.isCustom;
 			inst.muted = !!from.muted;
-			inst.channelVolume = typeof from.channelVolume === 'number' ? from.channelVolume : inst.channelVolume;
+			inst.channelVolume = within(inst.channelVolume, 0, 1)(from.channelVolume);
 
-			if (Array.isArray(from.steps)) inst.steps = [...from.steps];
-			if (Array.isArray(from.velocities)) inst.velocities = [...from.velocities];
-			if (Array.isArray(from.pitches)) (inst as any).pitches = [...from.pitches];
-			if (Array.isArray(from.waveforms)) (inst as any).waveforms = [...from.waveforms];
+			const n = stepLength.value, hz = currentDefaultHz.value;
+			if (Array.isArray(from.steps)) inst.steps = fit(from.steps, n, false, (x) => !!x);
+			if (Array.isArray(from.velocities)) inst.velocities = fit(from.velocities, n, 1, within(1, 0, 1));
+			if (Array.isArray(from.pitches)) inst.pitches = fit(from.pitches, n, hz, within(hz, 1, 20000));
+			// (a pad with no wave of its own plays the main one: an unknown name plays as a sine)
+			if (Array.isArray(from.waveforms)) (inst as any).waveforms = fit(from.waveforms, n, null, (x) => (typeof x === 'string' ? x : null));
 			// Ratchets (the synth lane): projects saved before them play one hit per step
-			if (inst.ratchets) {
-				inst.ratchets = Array.isArray(from.ratchets)
-					? from.ratchets.map(clampRatchet)
-					: Array(inst.ratchets.length).fill(1);
-			}
+			if (inst.ratchets) inst.ratchets = fit(from.ratchets, n, 1, clampRatchet);
 			// What the repeats play (PR 58): projects saved before it play the pad's note each hit
-			if (inst.repeatNotes) {
-				inst.repeatNotes = Array.isArray(from.repeatNotes)
-					? from.repeatNotes.map(clampRepeatNotes)
-					: Array(inst.repeatNotes.length).fill('same');
-			}
+			if (inst.repeatNotes) inst.repeatNotes = fit(from.repeatNotes, n, 'same', clampRepeatNotes);
 			// Accent and Slide (the plan's item 42): projects saved before have none
-			for (const f of ['accents', 'slides'] as const) {
-				if (!inst[f]) continue;
-				const len = inst[f]!.length;
-				inst[f] = Array.isArray(from[f]) ? Array.from({ length: len }, (_, k) => from[f][k] === true) : Array(len).fill(false);
-			}
+			for (const f of ['accents', 'slides'] as const) if (inst[f]) inst[f] = fit(from[f], n, false, (x) => x === true);
 			// Every (item 75): a project saved before, or with none, plays every step every bar
-			if (inst.every) inst.every = fitEvery(from.every, inst.steps.length);
+			if (inst.every) inst.every = fitEvery(from.every, n);
 		});
 		// The old sample lanes (kick, snare, hihat and user-loaded ones, hidden since long before
 		// PR 120 removed them) aren't loaded: their steps go into the Drums rows below
@@ -886,7 +897,7 @@ export function applySnapshot(st: ProjectState, s: any) {
 		st.patterns.ambience.value = noAmbience(patternSlots.value.length);
 	}
 
-	if (typeof s.selectedWaveform === 'string') selectedWaveform.value = s.selectedWaveform as any;
+	word(selectedWaveform, s.selectedWaveform, RANDOM_WAVE_IDS);
 
 	// A pattern's own pedals and mix (item 73), each read onto the song's; the pattern showing's
 	// into the settings. A project from before, or without: none
@@ -895,7 +906,7 @@ export function applySnapshot(st: ProjectState, s: any) {
 
 // The Bass lane's default note: the key's root two octaves under the pads' (A1, 55 Hz), in its range
 export function bassDefaultHz(padHz: number) {
-	let hz = padHz / 4;
+	let hz = padHz > 0 && Number.isFinite(padHz) ? padHz / 4 : BASS_MIN_HZ;
 	while (hz > BASS_MAX_HZ) hz /= 2;
 	while (hz < BASS_MIN_HZ) hz *= 2;
 	return hz;
@@ -904,18 +915,13 @@ export function bassDefaultHz(padHz: number) {
 // A saved Bass lane into the lane, its lists fitted to n steps
 function applyBassLane(lane: BassLane, from: any, n: number, hz: number) {
 	if (!from || typeof from !== 'object') return;
-	const fit = <T,>(a: unknown, fill: T, each: (x: unknown) => T) => {
-		const arr = Array.isArray(a) ? a : [];
-		return Array.from({ length: n }, (_, i) => (i < arr.length ? each(arr[i]) : fill));
-	};
-	const num = (d: number, lo: number, hi: number) => (x: unknown) =>
-		(typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d);
-	lane.steps = fit(from.steps, false, (x) => x === true);
-	lane.velocities = fit(from.velocities, 1, num(1, 0, 1));
-	lane.pitches = fit(from.pitches, hz, num(hz, BASS_MIN_HZ / 2, BASS_MAX_HZ * 2));
-	lane.accents = fit(from.accents, false, (x) => x === true);
-	lane.slides = fit(from.slides, false, (x) => x === true);
-	lane.ties = fit(from.ties, false, (x) => x === true);
+	const yes = (x: unknown) => x === true;
+	lane.steps = fit(from.steps, n, false, yes);
+	lane.velocities = fit(from.velocities, n, 1, within(1, 0, 1));
+	lane.pitches = fit(from.pitches, n, hz, within(hz, BASS_MIN_HZ / 2, BASS_MAX_HZ * 2));
+	lane.accents = fit(from.accents, n, false, yes);
+	lane.slides = fit(from.slides, n, false, yes);
+	lane.ties = fit(from.ties, n, false, yes);
 	lane.every = fitEvery(from.every, n);
 }
 

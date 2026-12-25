@@ -3,6 +3,7 @@ import { buildSharePayload, encodeShare, decodeShare, readShare, shareCodeFrom, 
 import { buildSnapshot, applySnapshot } from '../project/snapshot';
 import { fresh, changeEverything } from '../project/testState';
 import { NewerVersionError } from '../schema/projectSchema';
+import { UNPACK_MAX } from './inflate';
 import baseD from './shareBaseD.json';
 import baseDText from './shareBaseD.json?raw';
 
@@ -108,6 +109,18 @@ describe('share links', () => {
         // Valid JSON that isn't a project
         const bad = await encodeShare({ version: 2, data: { instruments: [{ name: 1 }] } });
         await expect(readShare(bad)).rejects.toThrow(/Not a valid project/);
+    });
+
+    it('refuses a damaged code that holds more than any project (item 86)', async () => {
+        const huge = await oldCode({ version: 2, data: { x: '0'.repeat(UNPACK_MAX) } });
+        expect(huge.length).toBeLessThan(60_000);
+        await expect(readShare(huge)).rejects.toThrow('more than a project holds');
+    });
+
+    it('carries what a new project has not: FM on Free', async () => {
+        const st = fresh();
+        st.synth.fm.ratio.value = null;
+        expect((await readShare(await encodeShare(buildSharePayload('Free', buildSnapshot(st))))).data.synth.fm.ratio).toBeNull();
     });
 
     // (the app has words of its own for it: item 84)

@@ -170,7 +170,7 @@ until then, as in most of these notes.
 - **Export** (`scheduleStepSequencer.ts`): the parts' gates meet in `partBus`, which goes
   through the tape; `fullBus` gets every part whatever is rendered, for the saturation. The
   tape's noise is a part of its own, `'tape'` (a fifth stem, `..._tape.wav`, left out while
-  the pedal is off or AGE is 0); it takes its random numbers last, so the notes' are the same
+  the pedal is off or AGE is 0); it has random numbers of its own, so the notes' are the same
   with the pedal on or off. Each sway's rate is moved to the nearest one with whole cycles in
   the bars (`tapeSettings()`'s `loopSeconds`), so a loop repeats without a jump in pitch. The
   noise plays for the bars and stops there (a loop then has no doubled stretch of it where the

@@ -5,6 +5,12 @@ import {
 	resetToFactoryDefaults,
 	resetSoundToFactoryDefaults,
 } from './snapshot';
+import { applyPreset } from '../presets/presets';
+import { PRESETS } from '../presets/library';
+import { randomPreset } from '../presets/random';
+import { RECIPES } from '../styles/recipes';
+import { styleSynthSound } from '../styles/roll';
+import { seededRandom } from '../random';
 import { STEPS, makeState, fresh, asSaved, changeEverything, leaves } from './testState';
 
 describe('factory defaults (File → New)', () => {
@@ -435,5 +441,74 @@ describe('saving and loading a project', () => {
 		// A project that has the Drums machine keeps its own rows
 		applySnapshot(st, { instruments: [{ name: 'kick', steps: on(5) }], drums: { lane: { rows: [] } } });
 		expect(st.drums.rows[0].steps).toEqual(on());
+	});
+});
+
+// What a file or a link holds is put right as it opens (item 86)
+describe('a damaged project', () => {
+	const whole = () => { const st = fresh(); changeEverything(st); return asSaved(st); };
+	// Every value of a snapshot, by its path; `change` may put another in its place
+	const walk = (o: any, change: (v: unknown, path: string) => unknown, path = ''): any => {
+		if (Array.isArray(o)) return o.map((x, i) => walk(x, change, `${path}.${i}`));
+		if (o && typeof o === 'object') return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, walk(v, change, `${path}.${k}`)]));
+		return change(o, path);
+	};
+	const open = (saved: any) => { const st = fresh(); applySnapshot(st, saved); return asSaved(st); };
+
+	it('holds impossible numbers to what the app can play, and opens at once', () => {
+		for (const bad of [1e308, -1e308, 1e9, -1e9, 0, -0.5]) {
+			const got = open(walk(whole(), (v) => (typeof v === 'number' ? bad : v)));
+			walk(got, (v, path) => {
+				if (typeof v !== 'number' || /\.(sampleRate|seed)$/.test(path)) return v;
+				expect(Math.abs(v), `${path} with ${bad}`).toBeLessThanOrEqual(20000);
+				return v;
+			});
+			expect(got.transport.tempo).toBeGreaterThanOrEqual(20);
+			expect(got.transport.tempo).toBeLessThanOrEqual(300);
+			expect(got.transport.volume).toBeLessThanOrEqual(1);
+			expect(got.fx.delay.feedback).toBeLessThan(1);
+			expect(open(got)).toEqual(got); // what's put right stays so
+		}
+	});
+
+	it('leaves out what is the wrong kind of thing', () => {
+		const kind = (v: unknown) => (v === null ? 'null' : typeof v);
+		const before: Record<string, string[]> = {};
+		for (const s of [whole(), asSaved(fresh())]) walk(s, (v, path) => { (before[path] ??= []).push(kind(v)); return v; });
+		for (const bad of ['?', {}, [], true, null]) {
+			const got = open(walk(whole(), () => bad));
+			walk(got, (v, path) => {
+				// (null is Free for FM's ratio, no style, no wave of its own, a pattern never used)
+				if (path in before && v !== null) expect(before[path], `${path} with ${JSON.stringify(bad)}`).toContain(kind(v));
+				return v;
+			});
+			for (const lane of [got.instruments[0], got.bass.lane, ...got.drums.lane.rows]) {
+				for (const [f, a] of Object.entries(lane)) if (Array.isArray(a)) expect(a.length, f).toBe(STEPS);
+			}
+		}
+	});
+
+	it('changes nothing in a sound the app makes: presets, the dice, every style', () => {
+		const same = (st: ReturnType<typeof fresh>, what: string) => {
+			const saved = asSaved(st);
+			expect(open(saved), what).toEqual(saved);
+		};
+		const r = seededRandom(86);
+		for (const p of PRESETS) { const st = fresh(); applyPreset(st, p); same(st, p.label); }
+		for (let i = 0; i < 60; i++) { const st = fresh(); applyPreset(st, randomPreset(r)); same(st, `rolled ${i}`); }
+		for (const [id, { recipe }] of Object.entries(RECIPES)) {
+			const st = fresh();
+			applyPreset(st, styleSynthSound(recipe.synth, r));
+			same(st, id);
+		}
+	});
+
+	it('opens FM on Free as it was saved', () => {
+		const st = fresh();
+		st.synth.fm.ratio.value = null; st.synth.fm.modFreq.value = 333;
+		expect(open(asSaved(st)).synth.fm).toEqual({ enabled: false, modFreq: 333, index: 4, ratio: null });
+		// Saved before the ratio was: as it is
+		const old = asSaved(st); delete old.synth.fm.ratio;
+		expect(open(old).synth.fm.ratio).toBe(1);
 	});
 });

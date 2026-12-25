@@ -109,6 +109,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Knob from './Knob.vue';
 import PillSwitch from './PillSwitch.vue';
 import { count } from '../lib/analytics';
+import { useLayer } from '../composables/useLayer';
 import { drumHitShape, DRUM_RANGES, KIT_ROWS, type KitId } from '../audio/drums';
 import { decodeSample, type SampleData } from '../audio/sample';
 import { deleteKept, KEPT_MAX, kitRef, slotData, slotSound, soundName, stepSound, type Drums } from '../lib/machines/drums';
@@ -189,9 +190,10 @@ watch(openList, (k) => {
     });
 });
 const closeList = () => { openList.value = null; };
-const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && openList.value != null) openList.value = null; };
-onMounted(() => { document.addEventListener('click', closeList); document.addEventListener('keydown', onKey); });
-onBeforeUnmount(() => { document.removeEventListener('click', closeList); document.removeEventListener('keydown', onKey); });
+onMounted(() => document.addEventListener('click', closeList));
+onBeforeUnmount(() => document.removeEventListener('click', closeList));
+// The keyboard: to the slot's own sound, ↑ ↓ through the list, Escape back to the name (useLayer.ts)
+useLayer(() => (openList.value == null ? 0 : openList.value + 1), () => listEl.value, closeList, { list: true });
 
 // The pictures START
 const seconds = (d: SampleData) => decodedOf(d).length / d.sampleRate;

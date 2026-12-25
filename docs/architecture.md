@@ -27,7 +27,7 @@ project (A–F since item 70, each in its colour, with Copy) and a chain that pl
 spectrogram, and a row per machine: Synth (the Rhythm machine), Bass, Drums and Drift; ambient sounds, rain, waves, crickets, wind and
 thunder, on or off in each pattern, item 82), the live spectrum behind the Filter card's
 curve, one hit of the sound behind the Envelope card's, and the note playing in the Melody Maker; six built-in sounds that set the sound (not the pattern) and six built-in patterns
-that set the pattern (not the sound), each with a dice for a random one; audio export (seamless N-bar loops, effects stems, a MIDI file and a one-shot), and Record a take (what's heard, to a WAV); projects
+that set the pattern (not the sound), each with a dice for a random one; audio export (seamless N-bar loops, whole songs, stems of the pedals or the instruments, a MIDI file and a one-shot), and Record a take (what's heard, to a WAV); projects
 saved in IndexedDB with JSON import and export, and share links (the project in the URL); undo/redo; it installs as an app that
 works offline (a PWA); and a phone held sideways gets a layout of its own (phone mode), a tablet
 the Play view, which a computer gets with Simple (see "The Play view").
@@ -95,7 +95,7 @@ src/components/
                          velocity shapes ("Humanize") and Move: octave shift, shift and
                          reverse (see "Tap tempo and Move")
   ProjectControls.vue    The top bar: the logo (its `brand` slot), File menu (new, open, Save as…,
-                         delete, import/export JSON, Share link…, Export audio…), the name box
+                         delete, Save to a file, Open a file, Share link…, Export audio or MIDI…), the name box
                          (rename), Save, Undo/Redo buttons; in phone mode the ☰ menu (`menu`,
                          see "Phone mode")
   albums/                The three albums over the Open lists (item 84: docs/projects.md, "Albums"; a
@@ -329,6 +329,10 @@ src/lib/melody/roll.ts   What the Melody Maker's screen draws: the pattern (each
 src/lib/melody/arp.ts    The arpeggio on the pads: where Rate puts notes, the cycle fitted to
                          the bar (pure; see "Melody Maker")
 src/lib/menuAim.ts       File → Open's list kept open for a mouse heading to it (pure; see "Saving")
+src/lib/press.ts         A click with no press before it is a press; one Tab stop a row, the arrows in it
+                         (docs/accessibility.md)
+src/lib/say.ts           What just happened, for a screen reader (say) or for everyone (tell)
+                         (docs/accessibility.md)
 src/lib/knobDetents.ts   Knob notches: the drag's travel with a hold at each, and the Tempo and
                          Swing notches (pure; see "Knobs" under Conventions)
 src/lib/midiLearn.ts     MIDI learn's bookkeeping (pure): the learnable knobs (MIDI_KNOBS) and
@@ -338,13 +342,16 @@ src/lib/storage/         IndexedDB via `idb` (db.ts, projects.ts), JSON import/e
                          links, see "Share links": a chunk of its own since item 78, with
                          shareDiff.ts and shareBaseD.json, the frozen new project a `d` link is
                          read against; shareCode.ts, where a code sits in a link), backup.ts (File →
-                         Back up all projects: a zip of every save, and Import file
+                         Back up all projects: a zip of every save, and Open a file
                          bringing one back, item 81: see "Saving / projects"; a chunk of its
                          own), saveList.ts (the Open lists' stars and search, item 78; which records are
                          saves, and a first Save's name, item 84), albums.ts (the three albums' names, and
-                         a backup's found here), draft.ts (the safety copy of what isn't saved: item 84)
+                         a backup's found here), draft.ts (the safety copy of what isn't saved: item 84),
+                         inflate.ts (unpacking a link's code or a .zip's file, up to a limit: item 86)
 src/lib/schema/projectSchema.ts  Project file check (hand-written, no library) + v1→v2
                          migration (CURRENT_VERSION = 2); a newer version's told apart (item 84)
+src/composables/useLayer.ts      What opens over the page takes the keyboard: Tab, Escape, and the focus back
+                         (docs/accessibility.md)
 src/composables/useTheme.ts      synthwave | dark | analog theme, in localStorage
 src/composables/useMidiInput.ts  Web MIDI note input (see "MIDI")
 src/composables/useMidiLearn.ts  MIDI learn mode and the controller's links (see "MIDI learn")

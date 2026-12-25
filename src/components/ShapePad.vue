@@ -482,7 +482,7 @@ export function nearestHandle(handles: PadHandle[], p: PadPoint): string {
 }
 
 .sp-ribbon:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: -3px;
 }
 
@@ -564,7 +564,7 @@ export function nearestHandle(handles: PadHandle[], p: PadPoint): string {
 }
 
 .sp-key:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 80% 62%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 1px;
 }
 

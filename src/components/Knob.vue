@@ -476,7 +476,7 @@ function onPress(e, isTouch = false) {
 }
 
 .knob-wrapper:focus-visible {
-	outline: 2px solid hsl(var(--pt-accent) 80% 60%);
+	outline: 2px solid var(--pt-ring);
 	outline-offset: 2px;
 	border-radius: 8px;
 }

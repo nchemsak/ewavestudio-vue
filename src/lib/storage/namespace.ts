@@ -16,3 +16,12 @@ export const STORAGE_NS = `ewave-${folder}`;
 export function storageKey(name: string): string {
 	return `${STORAGE_NS}:${name}`;
 }
+
+// What this browser remembers of the app, by a name of storageKey()'s. One set to keep nothing for a
+// site throws at the very mention of it, and the app opens and plays all the same (item 86)
+export function remembered(name: string): string | null {
+	try { return localStorage.getItem(storageKey(name)); } catch { return null; }
+}
+export function remember(name: string, value: string) {
+	try { localStorage.setItem(storageKey(name), value); } catch { /* for this visit only */ }
+}

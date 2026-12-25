@@ -55,7 +55,8 @@ Read it before changing MIDI, MIDI learn or a shortcut, and update it in the sam
 ## Keyboard shortcuts
 - Space: play/stop (`onGlobalKeydown` in `DrumSequencer.vue`, ignored while typing). It does
   this everywhere, even on a focused button, knob or pad, on purpose: that's how music apps
-  work. Enter presses a focused button.
+  work. Enter presses a focused button. How a press without a pointer, the keyboard in a menu and the
+  focus ring work: docs/accessibility.md.
 - 1–4 picked the big screen's view until PR 108, which removed the screen (see "The views").
 - Under 1200 px, the Sound / Pedals / Compose tabs are one Tab stop: Left/Right (Home/End)
   move between them (`onTabKeydown` in `DrumSequencer.vue`). From 1200 px the four boxes (Song,
@@ -64,10 +65,11 @@ Read it before changing MIDI, MIDI learn or a shortcut, and update it in the sam
 - Shift+click on a pattern slot (A–F; E and F since item 70): at once while playing too (PR 109).
   Shift+click on a chain cell steps it back (F, E, D, C, B, A, empty; PR 110).
 - The context-menu key (or Shift+F10) on a focused Drums step: its pop-up, as a right-click (item
-  34, see "Drum variations"; the step's ⋮ isn't a Tab stop).
+  34, see "Drum variations"; the step's ⋮ is the next Tab stop after it since item 86). In the Simple view
+  and on a phone it opens a pad's own sheet, as a hold does (item 86).
 - Shift+click on a Melody Maker key: at once, without waiting for the bar while playing (see
   "Changes at the bar"; the caption says so while a key waits).
-- Ctrl/Cmd+S: save; Ctrl/Cmd+Shift+S: Save as… (`ProjectControls.vue`). Escape closes menus and popovers, and ends MIDI
+- Ctrl/Cmd+S: save; Ctrl/Cmd+Shift+S: Save as… (`ProjectControls.vue`). Escape closes the menu, list or sheet on top (`useLayer.ts`), and ends MIDI
   learn mode (where Enter arms the focused knob and Delete unlinks it).
 - Ctrl/Cmd+Z: undo; Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y: redo (same handler as Space). Ignored in
   a text box, which keeps its own undo (the project name).
@@ -79,7 +81,8 @@ Read it before changing MIDI, MIDI learn or a shortcut, and update it in the sam
   `tabindex="0"`). Left/Right move between pads, Home/End to the first/last, Enter turns
   the focused pad on or off (with the Repeats brush, gives it the brush's hits; Esc puts the
   brush down), Up/Down change a lit pad's velocity by 5 % (Shift: 25 %; PR 127, Drums' steps
-  too). Each pad is a toggle button named "Step 3", plus its note when on.
+  too). Each pad is a toggle button named "Step 3", plus its note when on. Since item 86 each drum row,
+  each of the rows under the pads, and the Simple view's and the phone's pads work the same way.
 - The About panel's Keys page lists the main ones (see "The About panel"); Escape closes it, and
   Up/Down, Home/End move through its index.
-- Focus rings show for keyboard focus only (`:focus-visible`), in the theme's accent color.
+- Focus rings show for keyboard focus only (`:focus-visible`), in the theme's accent (`--pt-ring`).

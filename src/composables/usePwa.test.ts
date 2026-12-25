@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createPwa } from './usePwa';
 import { precacheList, SKIP } from '../../build-plugins/serviceWorker.js';
+import workerSource from '../../build-plugins/serviceWorkerSource.js?raw';
 
 // --- A fake browser: service worker container, registration, workers, window events ---------
 
@@ -161,5 +162,21 @@ describe("the service worker's file list (build-plugins/serviceWorker.js)", () =
 		expect((await precacheList([...files, file('icons/new.png', 'png')])).version).not.toBe(first.version);
 		// A change to the service worker's own code is a new version too
 		expect((await precacheList(files, 'worker v2')).version).not.toBe(first.version);
+	});
+});
+
+describe('the service worker', () => {
+	// What it answers a file's request with, its caches opened by `open`
+	const answer = (open: () => Promise<unknown>) => {
+		const on: Record<string, (e: any) => void> = {};
+		const self = { registration: { scope: 'https://site/studio2/' }, addEventListener: (type: string, f: (e: any) => void) => { on[type] = f; } };
+		new Function('self', 'caches', 'fetch', 'PRECACHE', workerSource)(self, { open }, async () => 'the site’s', { version: '1', files: [] });
+		return new Promise((done) => on.fetch({ request: { method: 'GET', url: 'https://site/studio2/a.js', mode: 'no-cors' }, respondWith: done }));
+	};
+
+	it('hands over its copy, else the site\'s, also where the browser refuses its caches (item 86)', async () => {
+		expect(await answer(async () => ({ match: async () => 'its copy' }))).toBe('its copy');
+		expect(await answer(async () => ({ match: async () => undefined }))).toBe('the site’s');
+		expect(await answer(async () => { throw new Error('refused'); })).toBe('the site’s');
 	});
 });

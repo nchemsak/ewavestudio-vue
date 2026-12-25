@@ -57,7 +57,8 @@ They moved there word for word in PR 164; nothing was dropped.
 |---|---|---|
 | docs/architecture.md | What the app is; Architecture | (the full file map) |
 | docs/checks.md | Commands; Cross-browser checklist | tests, the Checks, the build, dependencies, a browser |
-| docs/deploy.md | Deploy (automatic, to /studio2/); Install as an app (PWA); Testing a PR | the workflows, the service worker, the manifest |
+| docs/accessibility.md | Every kind of press; Where the keyboard is; What happened, in words; Zoom and high contrast | a new key, sheet, list or message; how a press, the keyboard or a screen reader works |
+| docs/deploy.md | Deploy (automatic, to /studio2/); Install as an app (PWA); When the app can't start; Testing a PR | the workflows, the service worker, the manifest, `rescue.html` |
 | docs/engine.md | Audio engine (live), in `src/audio/liveEngine.ts`; The master switch; Smooth playback | `src/audio/`, a note, the LFO, the limiter, the export engine, what the sound costs |
 | docs/synth.md | The shape cards; The pads (PR 127, the plan's item 9); The Synth's rows (Accent, Slide, Noise); Pad settings (the ⋮ popover); The Noise card's pad buttons; Sample a sound; LFO visualizer; Pad and spectrogram colours | the Synth's cards, pads and rows |
 | docs/effects.md | Effect switches; The tape pedal (named lo-fi since PR 99); Delay time; Chop; Ambient sounds; A pattern's own pedals and mix | a pedal, Chop, the ambient sounds, a pattern's own pedals and mix |
@@ -279,13 +280,15 @@ src/lib/                 Pure logic, unit-tested
                          new project a link is read against: NEVER change it), shareCode.ts,
                          backup.ts (File → Back up all projects, and bringing one back), saveList.ts
                          (the Open lists' stars and search, which records are saves), albums.ts,
-                         draft.ts (the safety copy of what isn't saved): docs/projects.md
+                         draft.ts (the safety copy of what isn't saved), inflate.ts: docs/projects.md
   schema/projectSchema.ts  The project file's check and the v1 → v2 migration
   cables.ts, cord.ts     The backs' sockets and cables, worked out from the front's switches; a
                          cord's curve and spring (docs/cables.md)
   noise/, lfoVisual.ts, lfoPlot.ts, shapeViews.ts, padColour.ts, bassView.ts, driftView.ts,
   tapTempo.ts, tempoKeys.ts, lfoMoves.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts,
   random.ts, meter.ts,
+  press.ts, say.ts       A plain click as a press, and a row as one Tab stop; what's spoken or told
+                         (docs/accessibility.md)
   analytics.ts           The counter: count(), once a visit (docs/conventions.md, "Analytics")
   themes.ts              The themes each view offers and opens in (docs/conventions.md,
                          "A theme per view")
@@ -293,6 +296,7 @@ src/lib/                 Pure logic, unit-tested
                          not out of sight, nothing at rest (docs/rail.md, "The views' clock")
 src/stores/projectStore.ts  Pinia store: the open project's id, name and snapshot
 src/composables/         useProjectSync, useSafetyCopy, useUndoHistory, useMidiInput, useMidiLearn, usePwa,
+                         useLayer (what opens takes the keyboard: docs/accessibility.md),
                          usePhoneMode, usePlayView, useTheme, useTakeRecorder,
                          useSampleRecorder, useLfoVisual, usePlayhead, useDriftMotion,
                          useFirstGenerate, useMediaQuery, useCords (the cables' cords, moved a frame
@@ -305,7 +309,8 @@ src/assets/styles/       Global SCSS: _bootstrap-custom.scss, _themes.scss, _typ
 src/assets/fonts/        Recursive in two cuts: recursive-mono.woff2 (the dark themes'),
                          recursive-casual.woff2 (Sunrise's); docs/conventions.md, "The type"
 public/                  manifest.json, icons/, images/, preview.jpg (a link's preview picture),
-                         fonts/Recursive-OFL.txt (the font's licence)
+                         fonts/Recursive-OFL.txt (the font's licence), rescue.html (the saved songs as
+                         files, for a day the app can't start: docs/deploy.md)
 scripts/                 render-drum-kit.mjs, drum-recipes.js, render-preview.mjs,
                          measure-performance.mjs and webkit-check.mjs (docs/checks.md), the
                          audition pages
@@ -347,6 +352,10 @@ In full, with their reasons: docs/conventions.md.
   - A component gives its cap a size and nothing else.
 - **Mockups and auditions first.** A redesign starts with mockups for the maintainer to pick
   from; a sound starts with an audition page (see "Planned work").
+- **Works for everyone** (docs/accessibility.md): what acts as a finger goes down takes a plain click
+  too (`isPlainClick()`), what opens over the page calls `useLayer()`, a focus ring is
+  `var(--pt-ring)`, each key has a name of its own, and what a press changes elsewhere is said
+  (`say()`).
 - **Bootstrap**: only the parts in `_bootstrap-custom.scss` are built. Any other Bootstrap
   class does nothing until its part is added there.
 - **SCSS**: use the `sass:` modules (`color.mix()`, `map.get()`), not the global functions.
@@ -460,17 +469,13 @@ Clear all saves only in the Full view, after a backup; a dot on the ☰; plain w
 a newer version's saves left alone: docs/projects.md). Item 85 was PR 208 (a clearer look: letters the
 app brings itself, none under 10 px; Roll a song's list tidied; the Simple view's menu a sheet with an
 edge; one colour for each pattern and one green for Play in every view; the first meeting; one name for
-each thing).
+each thing). Item 86 was PR 209 (works for everyone: the pads and rows answer every kind of press, the
+keyboard goes into what opens and comes back, what happened is spoken; zooming in keeps the Simple view;
+the app opens and says so whatever the browser or a file gives it; a song's export eight times faster,
+counting its bars, with a Cancel; a MIDI track for each instrument: docs/accessibility.md, docs/export.md).
 
 Next, in this order:
 
-86. **Works for everyone** (the accessibility and code reviewers'): the pads, drum steps, the Accent row
-    and TAP answer every kind of press, a screen reader's plain click too; the keyboard goes into a menu
-    that opens, Escape closes it, and every control shows when the keyboard is on it; what happened is
-    spoken (a song rolled, a sound, a save) and each button has a name of its own; zooming in keeps the
-    Simple view; the app opens, plays and says so whatever the browser or a file gives it; a whole
-    song's export faster, counting its bars, with a Cancel that works; the MIDI file a track for each
-    instrument.
 87. **Roll a song, last round** (note 4's new kinds, note 6; an audition page first, the ten the
     musician is surest of in front, so the maintainer can stop there; the one that can wait):
     - kinds to hear: Soundtrack and Dungeon (Nightmare), Dream pop and Gaze (Daydream), Noir (Lofi), Drag,

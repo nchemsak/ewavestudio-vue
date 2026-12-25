@@ -1,9 +1,10 @@
 // src/lib/export/midi.ts
-// The pattern as a standard MIDI file (type 0, one track), for the Export audio dialog: drag
-// it into a DAW to play the pattern on any instrument. Each step that's on is a note: its
-// pad's pitch (the nearest note: fine tuning in cents isn't carried over), its velocity, and
-// swing and ratchets timed as the audio is (ratchet.ts). A note lasts until the next hit or
-// step, less one tick, so repeated notes don't overlap. The file has the tempo and 4/4, and
+// The pattern as a standard MIDI file, for the Export audio dialog: drag it into a DAW to play the
+// pattern on any instrument. It's type 1 (since item 86): first a track with the project's name, the
+// tempo and 4/4, then a named track for each instrument that plays, which a DAW opens as tracks of
+// their own. Each step that's on is a note: its pad's pitch (the nearest note: fine tuning in cents
+// isn't carried over), its velocity, and swing and ratchets timed as the audio is (ratchet.ts). A
+// note lasts until the next hit or step, less one tick, so repeated notes don't overlap. Every track
 // lasts exactly the bars exported.
 
 import { clampRatchet, ratchetPitches, stepSpan } from '../../audio/ratchet';
@@ -30,7 +31,7 @@ export type MidiPattern = {
 	repeatChord?: number[]; // the key's chord, pitch classes
 	accents?: boolean[];  // per step: Accent (the plan's item 42), at velocity 127 as Bass's
 	every?: string[];     // per step: which bars it plays in, as a Drums step's Every (item 75; missing: every bar)
-	name?: string;        // the track's name
+	name?: string;        // the project's name
 	// The chain (PR 111): one pattern per bar, bar b playing barPatterns[b % length] (its own
 	// steps, velocities, pitches and repeats); without it every bar plays the fields above
 	barPatterns?: MidiBarPattern[];
@@ -50,7 +51,7 @@ export type MidiPattern = {
 	drift?: { chords: boolean[][]; length: number; plateHz: number[]; voicing?: DriftVoicing; octave?: number; strikes?: boolean[]; lifts?: boolean[] };
 };
 
-// MIDI channel 2 (0-based 1): Bass; channel 10 (9): Drums
+// MIDI channel 1 (0-based 0): the Synth; channel 2 (1): Bass; channel 10 (9): Drums
 const BASS_CHANNEL = 1;
 const DRUMS_CHANNEL = 9;
 // MIDI channel 3 (0-based 2): Drift
@@ -136,17 +137,9 @@ function driftEvents(p: MidiPattern, bars: number): Event[] {
 	return out;
 }
 
-export function patternToMidi(p: MidiPattern): Uint8Array {
-	const bars = Math.max(1, Math.round(p.bars));
-	const swing = Math.max(0, Math.min(0.5, p.swing || 0));
-	const events: Event[] = [];
-
-	// Track name, tempo (microseconds per quarter note) and 4/4 time
-	const name = [...new TextEncoder().encode(p.name || 'Ephemeral Wave Studio')];
-	events.push({ tick: 0, order: 0, bytes: [0xff, 0x03, ...vlq(name.length), ...name] });
-	events.push({ tick: 0, order: 0, bytes: [0xff, 0x51, 0x03, ...u32(Math.round(60_000_000 / p.bpm)).slice(1)] });
-	events.push({ tick: 0, order: 0, bytes: [0xff, 0x58, 0x04, 0x04, 0x02, 0x18, 0x08] });
-
+// The Synth's notes: each step that's on, its repeats, in the bars its Every names
+function synthEvents(p: MidiPattern, bars: number, swing: number): Event[] {
+	const out: Event[] = [];
 	for (let bar = 0; bar < bars; bar++) {
 		const b: MidiBarPattern = p.barPatterns?.length ? p.barPatterns[bar % p.barPatterns.length] : p;
 		for (let step = 0; step < p.stepsCount; step++) {
@@ -164,30 +157,51 @@ export function patternToMidi(p: MidiPattern): Uint8Array {
 				const note = midiNoteOf(hitHz[k]);
 				const on = Math.round(start + (k * span) / hits);
 				const off = Math.max(on + 1, Math.round(start + ((k + 1) * span) / hits) - 1);
-				// Note-offs sort before note-ons at the same tick
-				events.push({ tick: on, order: 2, bytes: [0x90, note, velocity] });
-				events.push({ tick: off, order: 1, bytes: [0x80, note, 0] });
+				out.push({ tick: on, order: 2, bytes: [0x90, note, velocity] });
+				out.push({ tick: off, order: 1, bytes: [0x80, note, 0] });
 			}
 		}
 	}
+	return out;
+}
 
-	if (p.bass) events.push(...bassEvents(p, bars, swing));
-	if (p.drums) events.push(...drumsEvents(p, bars, swing));
-	if (p.drift) events.push(...driftEvents(p, bars));
-
-	const end = Math.max(bars * p.stepsCount * STEP_TICKS, ...events.map((e) => e.tick));
-	events.sort((a, b) => a.tick - b.tick || a.order - b.order);
-	events.push({ tick: end, order: 3, bytes: [0xff, 0x2f, 0x00] });
-
-	const track: number[] = [];
+// A track: its name, its events in time (note-offs before the note-ons at the same tick), its end
+function trackBytes(name: string, events: Event[], end: number): number[] {
+	const text = [...new TextEncoder().encode(name)];
+	const bytes: number[] = [];
 	let last = 0;
-	for (const e of events) {
-		track.push(...vlq(e.tick - last), ...e.bytes);
+	for (const e of [
+		{ tick: 0, order: 0, bytes: [0xff, 0x03, ...vlq(text.length), ...text] },
+		...[...events].sort((a, b) => a.tick - b.tick || a.order - b.order),
+		{ tick: end, order: 3, bytes: [0xff, 0x2f, 0x00] },
+	]) {
+		bytes.push(...vlq(e.tick - last), ...e.bytes);
 		last = e.tick;
 	}
+	return [...ascii('MTrk'), ...u32(bytes.length), ...bytes];
+}
 
+export function patternToMidi(p: MidiPattern): Uint8Array {
+	const bars = Math.max(1, Math.round(p.bars));
+	const swing = Math.max(0, Math.min(0.5, p.swing || 0));
+
+	// The tempo (microseconds per quarter note) and 4/4 time, on the first track
+	const time: Event[] = [
+		{ tick: 0, order: 0, bytes: [0xff, 0x51, 0x03, ...u32(Math.round(60_000_000 / p.bpm)).slice(1)] },
+		{ tick: 0, order: 0, bytes: [0xff, 0x58, 0x04, 0x04, 0x02, 0x18, 0x08] },
+	];
+	// Then the instruments that play a note, named as on screen
+	const tracks = ([
+		['Synth', synthEvents(p, bars, swing)],
+		['Bass', p.bass ? bassEvents(p, bars, swing) : []],
+		['Drums', p.drums ? drumsEvents(p, bars, swing) : []],
+		['Drift', p.drift ? driftEvents(p, bars) : []],
+	] as [string, Event[]][]).filter(([, events]) => events.length);
+
+	const end = Math.max(bars * p.stepsCount * STEP_TICKS, ...tracks.flatMap(([, events]) => events.map((e) => e.tick)));
 	return new Uint8Array([
-		...ascii('MThd'), ...u32(6), ...u16(0), ...u16(1), ...u16(PPQ),
-		...ascii('MTrk'), ...u32(track.length), ...track,
+		...ascii('MThd'), ...u32(6), ...u16(1), ...u16(1 + tracks.length), ...u16(PPQ),
+		...trackBytes(p.name || 'Ephemeral Wave Studio', time, end),
+		...tracks.flatMap(([name, events]) => trackBytes(name, events, end)),
 	]);
 }

@@ -424,8 +424,8 @@ test('the About panel: the "?" key, its pages and arrow keys, Escape closes it w
 	// Item 67: the keys most people want; Shift in words, Redo as Ctrl Y off a Mac (⌘ Shift Z on
 	// one); Shift+click on a pattern and the pads' arrows left out, though they still work
 	const keysPage = about.getByRole('tabpanel');
-	await expect(keysPage.locator('dd')).toHaveText(['Play and stop', 'Undo', 'Redo', 'Save', 'Closes a menu, or this panel']);
-	await expect(keysPage.locator('dt').nth(2).locator('kbd')).toHaveText(['Ctrl', 'Y']);
+	await expect(keysPage.locator('dd')).toHaveText(['Play and stop', 'Presses the key with the ring round it', 'Along the pads, or turn a knob', 'Undo', 'Redo', 'Save', 'Closes a menu, or this panel']);
+	await expect(keysPage.locator('dt').nth(4).locator('kbd')).toHaveText(['Ctrl', 'Y']);
 	await expect(keysPage).not.toContainText('⇧');
 	await page.keyboard.press('End');
 	await expect(about.getByRole('tabpanel')).toContainText('GoatCounter');
@@ -696,7 +696,7 @@ test('the machine rail: its screens draw while something plays, and Rhythm mutes
 	await level.focus();
 	await page.keyboard.press('Shift+ArrowUp');
 	await expect(level).toHaveAttribute('aria-valuetext', '60%');
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
 	expect(saved.data.instruments.find((i: any) => i.name === 'synth-voice').channelVolume).toBeCloseTo(0.6, 5);
 	await expect(level).toHaveAttribute('data-midi-id', 'synth.volume');
 });
@@ -1015,7 +1015,7 @@ test('Sample: a sound recorded from the microphone plays on every pad at its pit
 	expect(seconds).toBeLessThan(0.6);
 
 	// Saved with the project: the recording, every pad's wave and the main wave
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
 	expect(saved.data.synth.sample.data).toMatch(/^[A-Za-z0-9+/]+=*$/);
 	expect(saved.data.synth.sample.sampleRate).toBeGreaterThanOrEqual(44100);
 	expect(saved.data.selectedWaveform).toBe('sample');
@@ -1083,7 +1083,7 @@ test('Sample: a sound recorded from the microphone plays on every pad at its pit
 	await page.waitForTimeout(100);
 	await page.keyboard.press('Control+z'); // the new recording: the imported one again
 	await expect(strip).toHaveAttribute('aria-pressed', 'true');
-	const after = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
+	const after = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
 	expect(after.data.synth.sample).toEqual(saved.data.synth.sample);
 });
 
@@ -1142,28 +1142,28 @@ test('Sample: Length plays the whole recording or a share of it; its dice badge 
 	const part = await oneShot();
 	expect(part).toBeLessThan(seconds * v + 0.03);
 	expect(part).toBeGreaterThan(seconds * v * 0.5);
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
 	expect(saved.data.synth.sampleLength).toBeCloseTo(v);
 	await page.waitForTimeout(600);
 	await page.keyboard.press('Control+z');
 	await expect(length).toHaveAttribute('aria-valuetext', 'Full');
 
 	// The dice badge, lit by the recording: with every wave's badge off, Random puts it on every pad
-	const dice = page.getByRole('switch', { name: 'Exclude Sample from Random' });
+	const dice = page.getByRole('switch', { name: 'Sample in Random' });
 	await expect(dice).toHaveAttribute('aria-checked', 'true');
 	for (const w of ['SINE', 'TRIANGLE', 'SAW', 'SQUARE', 'PULSE', 'ORGAN', 'HOLLOW', 'GLASS']) {
-		await page.getByRole('switch', { name: `Exclude ${w} from Random` }).click();
+		await page.getByRole('switch', { name: `${w} in Random` }).click();
 	}
 	await page.getByRole('radio', { name: 'SAW', exact: true }).click();
 	await page.getByRole('button', { name: /^Random waves/ }).click();
 	await expect(strip).toHaveAttribute('aria-pressed', 'true');
 	// Its badge off too: Random picks from every wave (as with no badge lit), never the recording
 	await dice.click();
-	await expect(page.getByRole('switch', { name: 'Include Sample in Random' })).toHaveAttribute('aria-checked', 'false');
-	await page.getByRole('switch', { name: 'Include GLASS in Random' }).click();
+	await expect(page.getByRole('switch', { name: 'Sample in Random' })).toHaveAttribute('aria-checked', 'false');
+	await page.getByRole('switch', { name: 'GLASS in Random' }).click();
 	await page.getByRole('button', { name: /^Random waves/ }).click();
 	await expect(page.getByRole('radio', { name: 'GLASS', exact: true })).toHaveAttribute('aria-checked', 'true');
-	const file = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
+	const file = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
 	expect(file.data.synth.randomWaves).toEqual(['glass']);
 });
 
@@ -1385,7 +1385,7 @@ test('knobs work from the keyboard', async ({ page }) => {
 	await expect(tempo).toHaveAttribute('aria-valuenow', '300');
 	await page.keyboard.press('Home');
 	await expect(tempo).toHaveAttribute('aria-valuenow', '20');
-	expect((JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'))).data.transport.tempo).toBe(20);
+	expect((JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'))).data.transport.tempo).toBe(20);
 
 	// About 1% of the range on a knob with many steps (cutoff: 100..10000 Hz in 1 Hz steps),
 	// and a value a screen reader can say
@@ -1607,7 +1607,7 @@ test('deleting the open project leaves every other project as it was; a flag an 
 
 	// The open one deleted: an empty project in its place, no flag left behind
 	await openList();
-	await page.locator('.pc-open-submenu .pc-row', { hasText: 'Delete me' }).getByRole('button', { name: 'Delete project' }).click();
+	await page.locator('.pc-open-submenu .pc-row', { hasText: 'Delete me' }).getByRole('button', { name: 'Delete Delete me' }).click();
 	await expect(selected).toHaveCount(0);
 	await expect(name).toHaveValue('');
 	expect(await page.evaluate(() => localStorage.getItem('ewave-studio2:reset-ui-next'))).toBeNull();
@@ -1686,9 +1686,9 @@ test('a delete has Undo; New, Open and Import ask before unsaved changes are los
 	expect(asked.pop()).toBe('“Mine” has changes that aren\'t saved. Open “Other” anyway?');
 	await closeMenus();
 	await expect(name).toHaveValue('Mine');
-	// And Import file
+	// And Open a file
 	const pick = async (files: { name: string; mimeType: string; buffer: Buffer }[]) => {
-		const [chooser] = await Promise.all([page.waitForEvent('filechooser'), chooseFromFileMenu(page, 'Import file')]);
+		const [chooser] = await Promise.all([page.waitForEvent('filechooser'), chooseFromFileMenu(page, 'Open a file…')]);
 		await chooser.setFiles(files);
 	};
 	answers.push(false);
@@ -1713,7 +1713,7 @@ test('a delete has Undo; New, Open and Import ask before unsaved changes are los
 
 	// Deleting one that isn't open, then Undo: it's back, with its date
 	const before = await listed();
-	await page.locator('.pc-open-submenu .pc-row', { hasText: 'Other' }).getByRole('button', { name: 'Delete project' }).click();
+	await page.locator('.pc-open-submenu .pc-row', { hasText: 'Other' }).getByRole('button', { name: 'Delete Other' }).click();
 	expect(asked.pop()).toBe('Delete “Other”?');
 	await closeMenus();
 	const undo = page.getByRole('status').filter({ hasText: 'Deleted “Other”' }).getByRole('button', { name: 'Undo' });
@@ -1727,7 +1727,7 @@ test('a delete has Undo; New, Open and Import ask before unsaved changes are los
 	await expect(name).toHaveValue('Mine');
 	await page.getByRole('button', { name: 'File ▾' }).click();
 	await page.getByRole('button', { name: 'Open ▸' }).hover();
-	await page.locator('.pc-open-submenu .pc-row', { hasText: 'Mine' }).getByRole('button', { name: 'Delete project' }).click();
+	await page.locator('.pc-open-submenu .pc-row', { hasText: 'Mine' }).getByRole('button', { name: 'Delete Mine' }).click();
 	await closeMenus();
 	await expect(name).toHaveValue('');
 	await expect(selected).toHaveCount(0);
@@ -1900,12 +1900,12 @@ test('exports a WAV file with sound in it, and a project file that imports again
 	for (let i = 44; i + 4 <= bytes.length; i += 4) peak = Math.max(peak, Math.abs(bytes.readFloatLE(i)));
 	expect(peak).toBeGreaterThan(0.01);
 
-	if (!(await page.getByRole('menuitem', { name: 'Export file' }).isVisible())) {
+	if (!(await page.getByRole('menuitem', { name: 'Save to a file' }).isVisible())) {
 		await page.getByRole('button', { name: 'File ▾' }).click();
 	}
 	const [json] = await Promise.all([
 		page.waitForEvent('download'),
-		page.getByRole('menuitem', { name: 'Export file' }).click(),
+		page.getByRole('menuitem', { name: 'Save to a file' }).click(),
 	]);
 	const projectFile = (await json.path())!;
 
@@ -1958,7 +1958,7 @@ async function sayYes(page: Page, act: () => Promise<unknown>) {
 // A first Save asks for a name (item 84): take the one it fills in
 const takeTheName = (page: Page) => page.once('dialog', (d) => d.accept(d.defaultValue()));
 
-// File → Import file, with these files chosen in the browser's picker
+// File → Open a file, with these files chosen in the browser's picker
 async function importFiles(page: Page, files: Parameters<ReturnType<Page['locator']>['setInputFiles']>[0]) {
 	await sayYes(page, () => page.locator('input[type="file"][accept*="json"]').setInputFiles(files));
 }
@@ -1969,19 +1969,19 @@ async function downloadFromFileMenu(page: Page, item: string) {
 }
 
 type ExportChoices = {
-	bars?: 1 | 2 | 4 | 8; ending?: 'Loop' | 'With tail';
+	bars?: 1 | 2 | 4 | 8; ending?: 'To loop' | 'As a song';
 	mix?: boolean; stems?: boolean; machineStems?: boolean; midi?: boolean; oneShot?: boolean; oneShotNote?: string; normalize?: boolean;
 };
 
-// File → Export audio…, with these choices (the rest as the dialog has them); the download
+// File → Export audio or MIDI…, with these choices (the rest as the dialog has them); the download
 async function exportAudio(page: Page, c: ExportChoices) {
-	await chooseFromFileMenu(page, 'Export audio…');
+	await chooseFromFileMenu(page, 'Export audio or MIDI…');
 	const dialog = page.getByRole('dialog', { name: 'Export audio' });
 	await expect(dialog).toBeVisible();
 	if (c.bars) await dialog.getByRole('group', { name: 'Bars' }).getByRole('button', { name: String(c.bars), exact: true }).click();
 	if (c.ending) await dialog.getByRole('group', { name: 'Ending' }).getByRole('button', { name: c.ending, exact: true }).click();
 	const boxes: [keyof ExportChoices, RegExp][] = [
-		['mix', /^Mix/], ['stems', /^Effects stems/], ['machineStems', /^Instrument stems/], ['midi', /^MIDI file/], ['oneShot', /^One-shot at/], ['normalize', /^Normalize/],
+		['mix', /^Mix/], ['stems', /^Pedal stems/], ['machineStems', /^Instrument stems/], ['midi', /^MIDI file/], ['oneShot', /^One-shot at/], ['normalize', /^Normalize/],
 	];
 	for (const [key, name] of boxes) {
 		if (c[key] !== undefined) await dialog.getByRole('checkbox', { name }).setChecked(!!c[key]);
@@ -1996,7 +1996,7 @@ async function exportAudio(page: Page, c: ExportChoices) {
 // the mix only, at the level it plays
 async function exportWav(page: Page) {
 	return (await exportAudio(page, {
-		bars: 1, ending: 'With tail', mix: true, stems: false, midi: false, oneShot: false, normalize: false,
+		bars: 1, ending: 'As a song', mix: true, stems: false, midi: false, oneShot: false, normalize: false,
 	})).bytes;
 }
 
@@ -2362,7 +2362,7 @@ test('with the envelope off, notes are as loud as with it on, live and in WAV ex
 
 	// The Envelope switch is hidden in the interface, but saved projects can have the envelope
 	// off; import one that does
-	const project = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
+	const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
 	expect(project.data.synth.envelope.enabled).toBe(true);
 	project.data.synth.envelope.enabled = false;
 	await importFiles(page, {
@@ -2400,7 +2400,7 @@ test('delay, drive and reverb are in the signal path', async ({ page }) => {
 	};
 	// Delay and Drive have no on/off switch in the interface; import a project that turns them on
 	const importWith = async (name: string, fx: Record<string, any>) => {
-		const project = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
+		const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
 		for (const [key, on] of Object.entries(fx)) project.data.fx[key].enabled = on;
 		await importFiles(page, {
 			name: `${name}.json`,
@@ -2438,13 +2438,13 @@ test('delay, drive and reverb are in the signal path', async ({ page }) => {
 async function exportFromMenu(page: Page) {
 	await page.getByRole('button', { name: 'Menu', exact: true }).click();
 	const menu = page.getByRole('dialog', { name: 'Menu' });
-	const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Export file' }).click()]);
+	const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Save to a file' }).click()]);
 	await expect(menu).toBeHidden();
 	return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 }
 
 async function importChanged(page: Page, id: string, change: (data: any) => void) {
-	const project = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
+	const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
 	project.projectId = id;
 	if (project.meta) project.meta.name = id;
 	project.data.meta = { ...project.data.meta, name: id };
@@ -2457,7 +2457,7 @@ async function importChanged(page: Page, id: string, change: (data: any) => void
 
 test('the pedals’ CRUSH and PING PONG switches: greyed out while the pedal is off, saved, one undo step', async ({ page }) => {
 	const projectFx = async () =>
-		JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.fx;
+		JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.fx;
 	const pingPong = page.getByRole('switch', { name: 'Ping-pong delay' });
 	const crush = page.getByRole('switch', { name: 'Bit crusher' });
 	await openPart(page, 'Pedals');
@@ -2791,7 +2791,7 @@ test('the bit crusher changes the driven sound, live and in the export, without 
 
 test('File → New gives the same settings as a freshly opened page', async ({ page }) => {
 	const projectData = async () =>
-		JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+		JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	// The page's starting settings are the refs' initial values in DrumSequencer.vue; File → New
 	// sets them from resetToFactoryDefaults() in src/lib/project/snapshot.ts. They must agree.
 	const fresh = await projectData();
@@ -2830,7 +2830,7 @@ test('File → New gives the same settings as a freshly opened page', async ({ p
 
 test("the first visit opens a starter beat; File → New stays empty; no drum samples are fetched", async ({ page, browser }) => {
 	const projectData = async (p: Page) =>
-		JSON.parse((await downloadFromFileMenu(p, 'Export file')).toString('utf8')).data;
+		JSON.parse((await downloadFromFileMenu(p, 'Save to a file')).toString('utf8')).data;
 	const settings = ({ ui, ...rest }: any) => rest;
 	const synthLane = (d: any) => d.instruments.find((i: any) => i.name === 'synth-voice');
 	// A visit that isn't the first (every other test's): empty pads, the factory sound, Minor
@@ -2898,7 +2898,7 @@ test('PR 88: TAP sets the tempo from four taps; Move rotates and reverses the wh
 	expect(bpm).toBeLessThanOrEqual(101);
 
 	// A pattern whose every per-step list differs from step to step
-	const projectData = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const projectData = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	const base = await projectData();
 	const lane = base.instruments.find((i: any) => i.name === 'synth-voice');
 	const n = lane.steps.length;
@@ -2950,7 +2950,7 @@ test('PR 88: TAP sets the tempo from four taps; Move rotates and reverses the wh
 
 test('the synced delay time follows the TIME knob, the tempo and a loaded project', async ({ page }) => {
 	const projectData = async () =>
-		JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
+		JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
 	const time = page.getByRole('slider', { name: 'TIME', exact: true });
 	const tempo = page.getByRole('slider', { name: 'Tempo', exact: true });
 	await openPart(page, 'Pedals');
@@ -3000,7 +3000,7 @@ test('the synced delay time follows the TIME knob, the tempo and a loaded projec
 
 test('a burst of changes is copied into the project once, and Save or Export right after includes it', async ({ page }) => {
 	const projectData = async () =>
-		JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+		JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	const tempo = page.getByRole('slider', { name: 'Tempo', exact: true });
 	await page.waitForTimeout(1000); // let the page's start-up settle
 	await expect(tempo).toHaveAttribute('aria-valuenow', '120');
@@ -3093,7 +3093,7 @@ test('the pitch envelope sweeps each note down from Amount, and short decays are
 	// Left of centre starts below and rises (saved as mode 'down'); Scatter (Random until item 50) is mode 'random', and
 	// turning it off goes back to the knob's side
 	const pitchEnv = async () =>
-		JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.synth.pitchEnv;
+		JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.synth.pitchEnv;
 	expect(await pitchEnv()).toMatchObject({ semitones: 24, mode: 'up' });
 	await amount.focus();
 	for (let i = 0; i < 36; i++) await page.keyboard.press('ArrowDown');
@@ -3423,7 +3423,7 @@ test('the filter envelope sweeps each note\'s cutoff, and is saved', async ({ pa
 	expect(sweep.slice(0, 2)).toEqual(['target', 0]); // back to the cutoff
 	expect(sweep[3]).toBeCloseTo(ms / 1000 / 4, 6); // time constant: Decay / 4
 
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.synth.filter;
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.synth.filter;
 	expect(saved).toMatchObject({ envAmount: 2, envDecayMs: ms });
 });
 
@@ -3444,7 +3444,7 @@ test('every wave sounds, at a similar level, and the pulse follows its Width', a
 		expect(rms / sine, label).toBeGreaterThan(0.5);
 		expect(rms / sine, label).toBeLessThan(2);
 	}
-	expect(JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.selectedWaveform).toBe('glass');
+	expect(JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.selectedWaveform).toBe('glass');
 
 	// Pulse: high for Width % of each cycle, and centred on 0 (its DC is cancelled)
 	await tile('PULSE').click();
@@ -3464,12 +3464,12 @@ test('every wave sounds, at a similar level, and the pulse follows its Width', a
 	// also has a small offset from the drive stage whatever the wave (planned to be fixed with
 	// the master limiter), so compare with the sine's and allow a little
 	expect(Math.abs(s.mean - sineStats.mean)).toBeLessThan(s.rms * 0.15);
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(saved.synth.pulse).toEqual({ width: 25 });
 
 	// The LFO can move the width
 	await page.locator('button[title="Modulate the pulse wave\'s width"]').click();
-	expect(JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.synth.lfo.target).toBe('pwm');
+	expect(JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.synth.lfo.target).toBe('pwm');
 });
 
 test('Pulse Width sits on the Pulse tile, and the LFO says when PW has no pulse to move', async ({ page }) => {
@@ -3551,7 +3551,7 @@ test('LFO Retrigger: every hit gets the same movement, live and in the export; R
 	await expect(sw).toHaveAttribute('aria-checked', 'true');
 	const retrig = lfoShares(await exportWav(page), plain);
 	expect(spread(retrig)).toBeLessThan(0.03); // against more than 0.3 free-running
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.synth.lfo;
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.synth.lfo;
 	expect(saved.retrigger).toBe(true);
 	expect(saved.target).toBe('amp');
 
@@ -3605,7 +3605,7 @@ test('LFO targets Level and FM: on their own line, in the export, and FM says wh
 });
 
 test("the LFO card: a ribbon switch, a screen that draws the wave over the bar, and a patch bay with one cable", async ({ page }) => {
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.synth.lfo;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.synth.lfo;
 	const lfo = page.locator('.module.mod');
 	const ribbon = lfo.getByRole('button', { name: 'LFO on' });
 	const wave = () => lfo.locator('.lv-wave').getAttribute('d');
@@ -3829,7 +3829,7 @@ test('each LFO target remembers its depth: a new one starts at a little, an old 
 	await expect(depth).toHaveAttribute('aria-valuetext', pitchText);
 
 	// Saved with the project: exported (every target's depth) and imported with Level's changed
-	const project = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
+	const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
 	expect(project.data.synth.lfo.depths).toEqual({ pitch: pitchDepth, filter: filterDepth, pwm: 15, amp: 40, fm: 40 });
 	project.data.synth.lfo.depths.amp = 70;
 	project.projectId = 'lfo-depths';
@@ -3887,7 +3887,7 @@ test('LFO rates are locked to the bar: 4 bars to 1/64, the cycle starts on bar 1
 	await expect(target('Filter')).toHaveAttribute('aria-checked', 'true'); // the default since item 67, at depth 0
 	await lfo.getByRole('slider', { name: 'Depth' }).focus();
 	await page.keyboard.press('PageUp');
-	await chooseFromFileMenu(page, 'Export audio…');
+	await chooseFromFileMenu(page, 'Export audio or MIDI…');
 	const dialog = page.getByRole('dialog', { name: 'Export audio' });
 	const bars = dialog.getByRole('group', { name: 'Bars' });
 	await expect(bars.getByRole('button', { name: '4', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -3899,14 +3899,14 @@ test('LFO rates are locked to the bar: 4 bars to 1/64, the cycle starts on bar 1
 	await expect(dialog).not.toContainText("won't repeat smoothly");
 	// With the tail there's no loop to repeat
 	await bars.getByRole('button', { name: '2', exact: true }).click();
-	await dialog.getByRole('button', { name: 'With tail' }).click();
+	await dialog.getByRole('button', { name: 'As a song' }).click();
 	await expect(dialog).not.toContainText("won't repeat smoothly");
 	await page.keyboard.press('Escape');
 
 	// With RETRIG each note starts its own LFO, so any loop repeats smoothly
 	await page.getByRole('switch', { name: 'LFO retrigger' }).click();
-	await chooseFromFileMenu(page, 'Export audio…');
-	await dialog.getByRole('button', { name: 'Loop' }).click();
+	await chooseFromFileMenu(page, 'Export audio or MIDI…');
+	await dialog.getByRole('button', { name: 'To loop' }).click();
 	await bars.getByRole('button', { name: '1', exact: true }).click();
 	await expect(dialog).not.toContainText("won't repeat smoothly");
 });
@@ -3944,7 +3944,7 @@ test('the tape pedal: AGE dulls and squeezes the sound and adds hiss, WOBBLE swa
 	const off = await exportWith('tape-off', null);
 	// The aged one with its stems: the mix, and the sound without the tape's own noise
 	await exportWith('tape-old', { age: 1 });
-	const aged = unzip((await exportAudio(page, { bars: 1, ending: 'With tail', mix: true, stems: true, midi: false, oneShot: false, normalize: false })).bytes);
+	const aged = unzip((await exportAudio(page, { bars: 1, ending: 'As a song', mix: true, stems: true, midi: false, oneShot: false, normalize: false })).bytes);
 	const part = (name: string) => aged[Object.keys(aged).find((f) => f.endsWith(`_${name}.wav`))!];
 	const old = part('mix');
 
@@ -4016,11 +4016,11 @@ test('the tape pedal: its noise is a stem of its own and the stems still add up;
 	await openPart(page, 'Pedals');
 	await page.locator('.fx .footswitch').nth(0).click();
 
-	const stemsOf = async (id: string, mode: string, ending: 'Loop' | 'With tail') => {
+	const stemsOf = async (id: string, mode: string, ending: 'To loop' | 'As a song') => {
 		await importChanged(page, id, (d) => { d.fx.tape = { enabled: true, age: 0.8, wobble: 0.7, mode }; });
 		const zip = await exportAudio(page, { bars: 1, ending, mix: true, stems: true, midi: false, oneShot: true, oneShotNote: 'A2 (110 Hz)', normalize: true });
 		const files = unzip(zip.bytes);
-		const base = `${id}_80bpm_Amin_1bar${ending === 'Loop' ? '' : '-tail'}`;
+		const base = `${id}_80bpm_Amin_1bar${ending === 'To loop' ? '' : '-tail'}`;
 		expect(Object.keys(files).sort()).toEqual([
 			...['delay', 'dry', 'mix', 'noise', 'reverb', 'tape'].map((p) => `${base}_${p}.wav`), `${id}_oneshot_A2.wav`,
 		].sort());
@@ -4038,7 +4038,7 @@ test('the tape pedal: its noise is a stem of its own and the stems still add up;
 	};
 
 	// Tape: the stem is a steady hiss. A loop is exactly the bar, hiss to its very end.
-	const tape = await stemsOf('Tape-loop', 'tape', 'Loop');
+	const tape = await stemsOf('Tape-loop', 'tape', 'To loop');
 	const hiss = tape.files[`${tape.base}_tape.wav`];
 	expect(wavSamples(hiss).frames).toBe(wavSamples(hiss).rate * 3);
 	const crest = (b: Buffer, to: number) => wavWindow(b, 0, to).peak / wavWindow(b, 0, to).rms;
@@ -4047,7 +4047,7 @@ test('the tape pedal: its noise is a stem of its own and the stems still add up;
 	expect(wavWindow(hiss, 2.9, 3).rms).toBeGreaterThan(wavWindow(hiss, 0, 3).rms * 0.7);
 
 	// Vinyl: crackle, mostly quiet with ticks standing out; with its tail it fades after the bar
-	const vinyl = await stemsOf('Tape-tail', 'vinyl', 'With tail');
+	const vinyl = await stemsOf('Tape-tail', 'vinyl', 'As a song');
 	const crackle = vinyl.files[`${vinyl.base}_tape.wav`];
 	expect(crest(crackle, 3)).toBeGreaterThan(8);
 	expect(wavWindow(crackle, 4.6, 9).peak).toBeLessThan(1e-4);
@@ -4093,7 +4093,7 @@ test("item 28: PHONE matches TAPE | VINYL; the rail's short titles and Level pop
 	// The rail: short titles
 	const rail = page.locator('.machine-rail');
 	await openPart(page, 'Song');
-	await expect(rail.getByRole('switch', { name: 'Bass on' })).toHaveAttribute('title', 'Mute Bass');
+	await expect(rail.getByRole('switch', { name: 'Bass on' })).toHaveAttribute('title', 'Turn Bass off');
 	await expect(rail.getByRole('switch', { name: 'Bass FX' })).toHaveAttribute('title', 'FX on');
 	await expect(rail.getByRole('switch', { name: 'Solo Bass' })).toHaveAttribute('title', 'Solo');
 	// The Level knob shows its value while turned, and not after
@@ -4124,7 +4124,7 @@ test("the lo-fi pedal's PHONE switch: 300 Hz–3.4 kHz in mono, in the export, i
 	await page.waitForTimeout(SETTLED);
 	await phone.click();
 	await expect(phone).toHaveAttribute('aria-checked', 'true');
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(saved.fx.tape.phone).toBe(true);
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
 	await page.waitForTimeout(SETTLED);
@@ -4145,7 +4145,7 @@ test("the lo-fi pedal's PHONE switch: 300 Hz–3.4 kHz in mono, in the export, i
 			d.fx.reverb = { ...d.fx.reverb, enabled: true, mix: 0.3 };
 			d.fx.tape = { enabled: true, age: 0.5, wobble: 0, mode: 'tape', phone: on };
 		});
-		return unzip((await exportAudio(page, { bars: 1, ending: 'With tail', mix: true, stems: true, midi: false, oneShot: false, normalize: false })).bytes);
+		return unzip((await exportAudio(page, { bars: 1, ending: 'As a song', mix: true, stems: true, midi: false, oneShot: false, normalize: false })).bytes);
 	};
 	const part = (files: Record<string, Buffer>, name: string) => files[Object.keys(files).find((f) => f.endsWith(`_${name}.wav`))!];
 	const level = (b: Buffer) => wavWindow(b, 0, 0.3).rms;
@@ -4200,7 +4200,7 @@ test("the reverb pedal: three knobs and REV in PRE's corner; a project saved wit
 			d.transport.tempo = 120;
 			d.fx.reverb = { enabled: true, mix: 0.5, decay: 1, tone: 0.6, preDivision, preDelay: preDivision === 'Off' ? 0 : 250 };
 		});
-		const files = unzip((await exportAudio(page, { bars: 1, ending: 'With tail', mix: true, stems: true, midi: false, oneShot: false, normalize: false })).bytes);
+		const files = unzip((await exportAudio(page, { bars: 1, ending: 'As a song', mix: true, stems: true, midi: false, oneShot: false, normalize: false })).bytes);
 		const of = (part: string) => files[Object.keys(files).find((n) => n.endsWith(`_${part}.wav`))!];
 		const onsetMs = (b: Buffer) => {
 			const { rate, samples } = wavSamples(b);
@@ -4219,7 +4219,7 @@ test("the reverb pedal: three knobs and REV in PRE's corner; a project saved wit
 	const old = await exportWith('Pre-eighth', '1/8');
 	expect(Math.abs(old.dry - none.dry)).toBeLessThan(1);
 	expect(Math.abs(old.reverb - none.reverb)).toBeLessThan(5);
-	const reverb = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.fx.reverb;
+	const reverb = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.fx.reverb;
 	expect('preDivision' in reverb || 'preDelay' in reverb).toBe(false);
 });
 
@@ -4227,7 +4227,7 @@ test("REV on the reverb: its switch, SWELL's lengths, saved, one undo step; each
 	const pedal = page.locator('.ds-grid .reverb-pedal');
 	const rev = pedal.getByRole('switch', { name: 'Reverse reverb' });
 	const knob = pedal.getByRole('slider', { name: /^(DECAY|SWELL)$/ });
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.fx.reverb;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.fx.reverb;
 	await openPart(page, 'Pedals');
 	await expect(rev).toBeDisabled();
 	await expect(rev).toHaveAttribute('aria-checked', 'false');
@@ -4263,7 +4263,7 @@ test("REV on the reverb: its switch, SWELL's lengths, saved, one undo step; each
 			d.transport.swing = 0;
 			d.fx.reverb = { enabled: true, mix: 0.4, decay: 1.4, tone: 0.6, reverse, swell: 'next' };
 		});
-		const files = unzip((await exportAudio(page, { bars: 1, ending: 'With tail', mix: true, stems: true, midi: false, oneShot: false, normalize: false })).bytes);
+		const files = unzip((await exportAudio(page, { bars: 1, ending: 'As a song', mix: true, stems: true, midi: false, oneShot: false, normalize: false })).bytes);
 		const of = (part: string) => files[Object.keys(files).find((n) => n.endsWith(`_${part}.wav`))!];
 		const mix = wavSamples(of('mix')).samples;
 		const stems = ['dry', 'reverb'].map((p) => wavSamples(of(p)).samples);
@@ -4294,7 +4294,7 @@ test("REV on the reverb: its switch, SWELL's lengths, saved, one undo step; each
 		d.instruments.find((i: any) => i.name === 'synth-voice').steps = Array(16).fill(false);
 		d.fx.reverb = { enabled: true, mix: 0.4, decay: 1.4, tone: 0.6, reverse: true, swell: 'next' };
 	});
-	const dfiles = unzip((await exportAudio(page, { bars: 1, ending: 'With tail', mix: true, stems: true, midi: false, oneShot: false, normalize: false })).bytes);
+	const dfiles = unzip((await exportAudio(page, { bars: 1, ending: 'As a song', mix: true, stems: true, midi: false, oneShot: false, normalize: false })).bytes);
 	const dof = (part: string) => dfiles[Object.keys(dfiles).find((n) => n.endsWith(`_${part}.wav`))!];
 	const drumsRev = dof('reverb');
 	expect(rms(drumsRev, 0.4, 0.49)).toBeGreaterThan(rms(drumsRev, 0.02, 0.12) * 4);
@@ -4331,7 +4331,7 @@ test('the tape pedal: on the panel, saved, one undo step a change, reset by File
 	const age = page.getByRole('slider', { name: 'AGE' });
 	const wobble = page.getByRole('slider', { name: 'WOBBLE' });
 	const mode = (name: string) => page.getByRole('radiogroup', { name: 'Tape or vinyl' }).getByRole('radio', { name, exact: true });
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.fx.tape;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.fx.tape;
 
 	// It's the last pedal, off, with its knobs and switch greyed out
 	await expect(page.locator('.ds-grid .fx-pair > *').last().locator('.tape-pedal')).toHaveCount(1);
@@ -4447,7 +4447,7 @@ test('the tape pedal is last in the live path: its hiss plays while the pattern 
 });
 
 async function importOneStep(page: Page, vel: number, velocity?: Record<string, number>, change?: (data: any) => void) {
-	const project = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
+	const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
 	const lane = project.data.instruments.find((i: any) => i.name === 'synth-voice');
 	lane.steps = lane.steps.map((_: boolean, i: number) => i === 0);
 	lane.velocities = lane.velocities.map(() => vel);
@@ -4500,7 +4500,7 @@ test('VEL switch: only Filter has one; it makes a soft step darker, and is saved
 
 	const routed = wavBrightness(await exportWav(page), 0.01, 0.15);
 	expect(routed).toBeLessThan(plain * 0.85);
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.synth.velocity;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.synth.velocity;
 	expect(await saved()).toEqual({ decay: 0, cutoff: 75, pitchEnv: 0, noise: 0 });
 
 	// Off again, and Undo brings it back
@@ -4519,7 +4519,7 @@ test('VEL switch: amounts with no switch any more load as 0; at full velocity a 
 	const plain = wavSoundMs(await exportWav(page));
 	await importOneStep(page, 0.25, { decay: 75, cutoff: 0, pitchEnv: 40, noise: 75 });
 	expect(wavSoundMs(await exportWav(page))).toBeCloseTo(plain, -1);
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.synth.velocity;
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.synth.velocity;
 	expect(saved).toEqual({ decay: 0, cutoff: 0, pitchEnv: 0, noise: 0 });
 
 	// A saved cutoff amount lights the switch; a click turns it off
@@ -4538,7 +4538,7 @@ test('VEL switch: amounts with no switch any more load as 0; at full velocity a 
 });
 
 test("Pattern Tools' octave arrows move every pad; no Active Pads Only toggle (PR 98)", async ({ page }) => {
-	const pitches = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'))
+	const pitches = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'))
 		.data.instruments.find((i: any) => i.name === 'synth-voice').pitches as number[];
 	await expect(page.locator('.pattern-tools').getByRole('button', { name: 'Active Pads Only' })).toHaveCount(0);
 	await turnOnPads(page, [0]);
@@ -4557,7 +4557,7 @@ test("Pattern Tools' octave arrows move every pad; no Active Pads Only toggle (P
 });
 
 test("the Noise card's Accents puts noise on the pattern's loudest hits; Halftime and Breaks are patterns", async ({ page }) => {
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	const marked = (mask: boolean[]) => mask.map((m, i) => (m ? i : -1)).filter((i) => i >= 0);
 	const noise = page.getByRole('button', { name: 'Toggle noise' });
 	await noise.click();
@@ -4583,7 +4583,7 @@ test("the Noise card's Accents puts noise on the pattern's loudest hits; Halftim
 });
 
 test("a Noise pad button turns the card on; Backbeat and Offbeats, with a note when their steps are off", async ({ page }) => {
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	const marked = (mask: boolean[]) => mask.map((m, i) => (m ? i : -1)).filter((i) => i >= 0);
 	const ribbon = page.getByRole('button', { name: 'Toggle noise' });
 	const card = page.locator('.module.noise');
@@ -4666,7 +4666,7 @@ test('a project imported right after File → New keeps its name and counts as s
 			return orig.call(this, type, fn, ...rest);
 		};
 	});
-	const project = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
+	const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
 	await chooseFromFileMenu(page, 'New');
 	await importFiles(page, {
 		name: 'Imported Name.json',
@@ -4875,7 +4875,7 @@ test('Ctrl+Z in the project name box undoes typing, not the pattern', async ({ p
 test('opening another project starts a fresh undo history', async ({ page }) => {
 	const undoBtn = page.getByRole('button', { name: 'Undo', exact: true });
 	await page.waitForTimeout(SETTLED);
-	const project = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
+	const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
 	await turnOnPads(page, [0, 1]);
 	await page.waitForTimeout(SETTLED);
 	await expect(undoBtn).toBeEnabled();
@@ -4905,7 +4905,7 @@ const valueAt = (o: any, path: string) => path.split('.').reduce((v, k) => v?.[k
 
 test('presets set the sound but not the pattern, light up, and are one undo step each', async ({ page }) => {
 	const projectData = async () =>
-		JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+		JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	const lit = shown(soundsBox(page));
 	// The list, opened from the stepper's name: the six, in order
 	await soundsBox(page).getByRole('button', { name: /^Sound: / }).click();
@@ -5536,7 +5536,7 @@ test('hardware buttons: a push button sinks and springs back; a chosen option an
 
 test('the dice rolls a new sound, keeps the pattern, names it Rolled, and undo goes back', async ({ page }) => {
 	const projectData = async () =>
-		JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+		JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	const dice = page.getByRole('button', { name: 'Random Synth sound', exact: true });
 	const lit = shown(soundsBox(page));
 	const sound = (d: any) => JSON.stringify({ synth: { ...d.synth, tuning: 0, noise: { ...d.synth.noise, mask: 0 } }, fx: d.fx, wave: d.selectedWaveform });
@@ -5577,7 +5577,7 @@ test('the dice rolls a new sound, keeps the pattern, names it Rolled, and undo g
 
 test('patterns set the pattern from the key and its rows, never the sound, light up, are one undo step; the dice rolls new ones', async ({ page }) => {
 	const projectData = async () =>
-		JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+		JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	const lane = (d: any) => d.instruments.find((l: any) => l.name === 'synth-voice');
 	// The sound: everything but the noise steps, which are a pattern's (item 49)
 	const synthSound = (d: any) => ({ ...d.synth, noise: { ...d.synth.noise, mask: null } });
@@ -5732,9 +5732,9 @@ test("a step's Repeats play quick hits within the step, live and in WAV exports"
 
 	// Saved with the project, and Reset Pads puts every step back to one hit
 	await setRepeats(4, '×4');
-	expect(JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data
+	expect(JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data
 		.instruments.find((l: any) => l.name === 'synth-voice').ratchets[4]).toBe(4);
-	await page.getByRole('button', { name: "Reset Synth's pads" }).click();
+	await page.getByRole('button', { name: 'Clear pads (Synth)' }).click();
 	await expect(page.locator('.ratchet-badge')).toHaveCount(0);
 });
 
@@ -5814,8 +5814,8 @@ test('PR 134: the wave icon and the repeats badge are on the pad, above its lip,
 });
 
 // The pads (PR 127, the plan's item 9): a drag up or down for velocity, sideways to paint
-test('the pads: a lit pad dragged up or down sets its velocity, a sideways drag paints, arrows too; no sliders, no ⋯ menu, Reset in the header', async ({ page }) => {
-	const lane = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data
+test('the pads: a lit pad dragged up or down sets its velocity, a sideways drag paints, arrows too; no sliders, no ⋯ menu, Clear pads in the header', async ({ page }) => {
+	const lane = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data
 		.instruments.find((l: any) => l.name === 'synth-voice');
 	const centre = async (i: number) => { const b = (await pads(page).nth(i).boundingBox())!; return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
 	await expect(page.locator('.step-card .pt-info-icon')).toHaveCount(0);
@@ -5866,15 +5866,15 @@ test('the pads: a lit pad dragged up or down sets its velocity, a sideways drag 
 	expect((await lane()).velocities[4]).toBe(0.75);
 
 	// Reset in the header: the machine shown's pads, one undo step
-	await page.getByRole('button', { name: "Reset Synth's pads" }).click();
+	await page.getByRole('button', { name: 'Clear pads (Synth)' }).click();
 	expect((await lane()).steps.every((x: boolean) => !x)).toBe(true);
 	await page.waitForTimeout(SETTLED);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	expect((await lane()).steps[4]).toBe(true);
 	await showKey(page, 'Bass').click();
-	await expect(page.getByRole('button', { name: "Reset Bass's pads" })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Clear pads (Bass)' })).toBeVisible();
 	await showKey(page, 'Drums').click();
-	await expect(page.getByRole('button', { name: "Reset Drums's pads" })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Clear pads (Drums)' })).toBeVisible();
 
 	// Drums: a sideways drag paints the row it started in
 	const step = (row: string, i: number) => page.getByRole('button', { name: `${row}, step ${i}`, exact: true });
@@ -5890,14 +5890,14 @@ test('the pads: a lit pad dragged up or down sets its velocity, a sideways drag 
 	await step('Snare', 3).focus();
 	await page.keyboard.press('Shift+ArrowDown');
 	await expect(step('Snare', 3)).toHaveAttribute('title', /75%/);
-	await page.getByRole('button', { name: "Reset Drums's pads" }).click();
+	await page.getByRole('button', { name: 'Clear pads (Drums)' }).click();
 	await expect(step('Snare', 3)).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('the Repeats brush gives every pad it crosses that many hits, and takes them off again', async ({ page }) => {
-	const ratchets = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data
+	const ratchets = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data
 		.instruments.find((l: any) => l.name === 'synth-voice').ratchets as number[];
-	const onSteps = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data
+	const onSteps = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data
 		.instruments.find((l: any) => l.name === 'synth-voice').steps as boolean[];
 	const badge = (i: number) => pads(page).nth(i).locator('..').locator('.ratchet-badge:not(.is-preview)');
 	await page.waitForTimeout(SETTLED); // the opened project becomes the starting point
@@ -6004,7 +6004,7 @@ test("item 33: a pad's settings open under it, a screen showing its note; the ke
 	const popover = page.locator('.pad-popover');
 	const screen = popover.getByRole('button', { name: /^Hear / });
 	const hz = popover.locator('.pp-hz');
-	const projectData = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const projectData = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	const synthLane = (d: any) => d.instruments.find((i: any) => i.name === 'synth-voice');
 	await turnOnPads(page, [2]);
 	await page.locator('.pad-settings-dot').nth(2).click();
@@ -6145,7 +6145,7 @@ test('the wave tiles light the wave every pad plays; the Random tile never stays
 });
 
 test('PR 85: the waves Random picks from are saved with the project; File → New and a sound preset pick all again', async ({ page }) => {
-	const badge = (wave: string) => page.locator(`.ds-grid .wave-row .mix-tick[aria-label$="${wave} from Random"]`);
+	const badge = (wave: string) => page.locator(`.ds-grid .wave-row .mix-tick[aria-label="${wave} in Random"]`);
 	const included = async () => page.locator('.ds-grid .wave-row .mix-tick[aria-checked="true"]').count();
 	await expect.poll(included).toBe(8);
 	await badge('GLASS').click();
@@ -6154,7 +6154,7 @@ test('PR 85: the waves Random picks from are saved with the project; File → Ne
 	await expect(page.getByRole('button', { name: /^Random waves/ })).toHaveAttribute('title', /Random from: Sine, Triangle, Saw, Square, Pulse, Hollow$/);
 
 	// Saved with the project, and back when it's opened
-	const exported = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
+	const exported = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
 	expect(exported.data.synth.randomWaves).toEqual(['sine', 'triangle', 'sawtooth', 'square', 'pulse', 'hollow', 'sample']);
 
 	// File → New: every wave again (it carried over before)
@@ -6192,7 +6192,7 @@ test("the LFO's wave is two keys with the wave drawn on them, the chosen one lit
 	await expect(square).toHaveAttribute('aria-checked', 'true');
 	await expect(sine).toHaveAttribute('aria-checked', 'false');
 	expect(await bg(square)).toBe(before.sine);
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.synth.lfo;
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.synth.lfo;
 	expect(saved.waveform).toBe('square');
 });
 
@@ -6245,7 +6245,7 @@ test("the Synth's rows: Accent and Slide strips, a drag one undo step, saved per
 	const acc = (i: number) => page.getByRole('button', { name: `Accent on step ${i}`, exact: true });
 	const slide = (i: number) => page.getByRole('button', { name: `Slide on step ${i}`, exact: true });
 	const undo = page.getByRole('button', { name: 'Undo', exact: true });
-	const lane = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data
+	const lane = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data
 		.instruments.find((i: any) => i.name === 'synth-voice');
 	const lit = (row: string) => page.locator(`.synth-strips .rs-strip[data-row="${row}"] .rs-key.lit`);
 	await turnOnPads(page, [0, 1, 2, 3, 4]);
@@ -6287,7 +6287,7 @@ test("the Synth's rows: Accent and Slide strips, a drag one undo step, saved per
 	await expect(acc(5)).toHaveAttribute('aria-pressed', 'true');
 	await expect(acc(9)).toHaveAttribute('aria-pressed', 'false');
 	await expect(lit('slides')).toHaveCount(4);
-	const file = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const file = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	const trackB = file.patterns.slots[1].tracks.find((t: any) => t.machine === 'rhythm');
 	expect(trackB.accents.indexOf(true)).toBe(8);
 	expect(trackB.slides.some(Boolean)).toBe(false);
@@ -6322,7 +6322,7 @@ test("the Synth's rows: Accent and Slide strips, a drag one undo step, saved per
 });
 
 test("item 49: patterns and dice use the rows: a Synth pattern sets Accent, Slide and where noise goes (heard there once the Noise card is on, which it leaves as it is); Drums' patterns and dice roll, ghost and fill, and crash on a cymbal", async ({ page }) => {
-	const data = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const data = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	const lane = (d: any) => d.instruments.find((i: any) => i.name === 'synth-voice');
 	const marked = (xs: boolean[]) => xs.map((x, i) => (x ? i + 1 : 0)).filter(Boolean);
 	const ribbon = page.getByRole('button', { name: 'Toggle noise' });
@@ -6351,7 +6351,7 @@ test("item 49: patterns and dice use the rows: a Synth pattern sets Accent, Slid
 	d = await data();
 	expect(marked(d.synth.noise.mask)).toEqual([5, 8, 13, 16]);
 	expect(marked(lane(d).accents)).toEqual([1, 5, 13]);
-	const files = unzip((await exportAudio(page, { bars: 1, ending: 'With tail', mix: false, stems: true, midi: false, oneShot: false, normalize: false })).bytes);
+	const files = unzip((await exportAudio(page, { bars: 1, ending: 'As a song', mix: false, stems: true, midi: false, oneShot: false, normalize: false })).bytes);
 	const noise = files[Object.keys(files).find((n) => n.endsWith('_noise.wav'))!];
 	expect(noise).toBeTruthy();
 	// 120 BPM, a step 0.125 s: steps 1–4 have none, step 5 has
@@ -6433,9 +6433,7 @@ test("Accent: an accented hit is 3 dB louder, and plays at velocity 127 in the M
 
 	// The MIDI file: half velocity is 64; the accent 127
 	const midi = (await exportAudio(page, { mix: false, stems: false, midi: true, oneShot: false })).bytes;
-	const ons: number[] = [];
-	for (let i = 22; i < midi.length - 2; i++) if (midi[i] === 0x90 && midi[i + 1] === 57) ons.push(midi[i + 2]);
-	expect(ons).toEqual([64, 127]);
+	expect(midiNoteOns(midi, 0x90).map(([n, , velocity]) => [n, velocity])).toEqual([[57, 64], [57, 127]]);
 });
 
 test("Slide: the next hit's pitch starts at the note before and glides to its own, live and in the export", async ({ page }) => {
@@ -6595,7 +6593,7 @@ test("a pad's repeats can step up or down the key's chord, live, saved and in th
 	expect(exported).toEqual([57, 60, 64, 69]);
 
 	// Saved with the project
-	const project = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(project.instruments.find((i: any) => i.name === 'synth-voice').repeatNotes[0]).toBe('up');
 
 	// The MIDI file has the four notes
@@ -6632,14 +6630,14 @@ test('Export audio: a loop is exactly N bars, with the echoes from its end folde
 	await expect(delaySwitch).toHaveAttribute('aria-pressed', 'true');
 
 	// Escape and Cancel leave without exporting
-	await chooseFromFileMenu(page, 'Export audio…');
+	await chooseFromFileMenu(page, 'Export audio or MIDI…');
 	const dialog = page.getByRole('dialog', { name: 'Export audio' });
 	await expect(dialog).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(dialog).toBeHidden();
 
 	// A loop, normalized (the defaults): exactly 2 bars, the last echoes heard at its start
-	const loop = await exportAudio(page, { bars: 2, ending: 'Loop', mix: true, stems: false, midi: false, oneShot: false, normalize: true });
+	const loop = await exportAudio(page, { bars: 2, ending: 'To loop', mix: true, stems: false, midi: false, oneShot: false, normalize: true });
 	expect(loop.name).toBe('Loop Test_80bpm_Amin_2bars_mix.wav');
 	const l = wavSamples(loop.bytes);
 	expect(l.frames).toBe(Math.round(2 * 4 * (60 / 80) * l.rate));
@@ -6647,7 +6645,7 @@ test('Export audio: a loop is exactly N bars, with the echoes from its end folde
 	expect(wavWindow(loop.bytes, 0, 6).peak).toBeCloseTo(0.891, 2); // −1 dBFS
 
 	// With the tail: a clean start, and the echoes ring on past the 2 bars
-	const tail = await exportAudio(page, { ending: 'With tail' });
+	const tail = await exportAudio(page, { ending: 'As a song' });
 	expect(tail.name).toBe('Loop Test_80bpm_Amin_2bars-tail_mix.wav');
 	const t = wavSamples(tail.bytes);
 	expect(t.frames).toBeGreaterThan(l.frames);
@@ -6660,7 +6658,7 @@ test('Export audio: a loop is exactly N bars, with the echoes from its end folde
 // the stems still add up to the mix
 test('the output limiter keeps a loud sound under −1 dBFS, live and exported, and the stems still add up', async ({ page }) => {
 	await turnOnPads(page, [0, 4, 8, 12]);
-	const project = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
+	const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
 	const d = project.data;
 	d.transport.volume = 1;
 	// White noise: every hit starts its noise buffer at the beginning, and each export (and the
@@ -6674,7 +6672,7 @@ test('the output limiter keeps a loud sound under −1 dBFS, live and exported, 
 	});
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(4);
 
-	const zip = await exportAudio(page, { bars: 1, ending: 'With tail', mix: true, stems: true, midi: false, oneShot: true, normalize: false });
+	const zip = await exportAudio(page, { bars: 1, ending: 'As a song', mix: true, stems: true, midi: false, oneShot: true, normalize: false });
 	const files = unzip(zip.bytes);
 	const file = (part: string) => files[Object.keys(files).find((n) => n.endsWith(`_${part}.wav`))!];
 	expect(Object.keys(files).some((n) => n.endsWith('_noise.wav'))).toBe(true);
@@ -6717,7 +6715,7 @@ test('Export audio: effects stems add up to the mix; a MIDI file and a one-shot 
 	await page.getByRole('button', { name: 'Scatter', exact: true }).click();
 
 	const zip = await exportAudio(page, {
-		bars: 1, ending: 'Loop', mix: true, stems: true, midi: true, oneShot: true, oneShotNote: 'A2 (110 Hz)', normalize: true,
+		bars: 1, ending: 'To loop', mix: true, stems: true, midi: true, oneShot: true, oneShotNote: 'A2 (110 Hz)', normalize: true,
 	});
 	expect(zip.name).toBe('Stems_80bpm_Amin_1bar.zip');
 	const files = unzip(zip.bytes);
@@ -6746,7 +6744,7 @@ test('Export audio: effects stems add up to the mix; a MIDI file and a one-shot 
 	// The MIDI file: 4 notes at A3 (MIDI 57) in a bar at 80 BPM
 	const midi = files['Stems_80bpm_Amin_1bar.mid'];
 	expect(midi.subarray(0, 4).toString('latin1')).toBe('MThd');
-	const noteOns = [...midi.subarray(22)].flatMap((b, i, a) => (b === 0x90 ? [a[i + 1]] : []));
+	const noteOns = midiNoteOns(midi, 0x90).map(([n]) => n);
 	expect(noteOns).toEqual([57, 57, 57, 57]);
 
 	// The one-shot: one hit, trimmed where it fades, normalized on its own
@@ -6760,29 +6758,29 @@ test("Export audio: the dialog keeps the last export's choices, until File → N
 	await turnOnPads(page, [0]);
 	const dialog = page.getByRole('dialog', { name: 'Export audio' });
 	const choices = async () => {
-		await chooseFromFileMenu(page, 'Export audio…');
+		await chooseFromFileMenu(page, 'Export audio or MIDI…');
 		await expect(dialog).toBeVisible();
 		const pressed = async (group: string) =>
 			(await dialog.getByRole('group', { name: group }).locator('[aria-pressed="true"]').textContent())!.trim();
 		const checked = (name: RegExp) => dialog.getByRole('checkbox', { name }).isChecked();
 		const now = {
 			bars: await pressed('Bars'), ending: await pressed('Ending'),
-			mix: await checked(/^Mix/), stems: await checked(/^Effects stems/), midi: await checked(/^MIDI file/),
+			mix: await checked(/^Mix/), stems: await checked(/^Pedal stems/), midi: await checked(/^MIDI file/),
 			oneShot: await checked(/^One-shot at/), normalize: await checked(/^Normalize/),
 		};
 		await page.keyboard.press('Escape');
 		await expect(dialog).toBeHidden();
 		return now;
 	};
-	const defaults = { bars: '1', ending: 'Loop', mix: true, stems: false, midi: false, oneShot: false, normalize: true };
+	const defaults = { bars: '1', ending: 'To loop', mix: true, stems: false, midi: false, oneShot: false, normalize: true };
 	expect(await choices()).toEqual(defaults);
 
-	await exportAudio(page, { bars: 4, ending: 'With tail', mix: true, stems: true, midi: true, oneShot: false, normalize: false });
-	const used = { bars: '4', ending: 'With tail', mix: true, stems: true, midi: true, oneShot: false, normalize: false };
+	await exportAudio(page, { bars: 4, ending: 'As a song', mix: true, stems: true, midi: true, oneShot: false, normalize: false });
+	const used = { bars: '4', ending: 'As a song', mix: true, stems: true, midi: true, oneShot: false, normalize: false };
 	expect(await choices()).toEqual(used);
 
 	// Opening another project keeps them
-	const project = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
+	const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
 	await importFiles(page, {
 		name: 'Other.json', mimeType: 'application/json',
 		buffer: Buffer.from(JSON.stringify({ ...project, projectId: 'other', meta: { name: 'Other' } })),
@@ -6996,10 +6994,10 @@ test.describe('Install as an app (PWA)', () => {
 		const fileMenu = page.getByRole('button', { name: 'File ▾' });
 		const install = page.getByRole('menuitem', { name: 'Install app…' });
 		await fileMenu.click();
-		await expect(page.getByRole('menuitem', { name: 'Export audio…' })).toBeVisible();
+		await expect(page.getByRole('menuitem', { name: 'Export audio or MIDI…' })).toBeVisible();
 		await expect(install).toHaveCount(0); // not offered (yet)
 		await fileMenu.click(); // closes it
-		await expect(page.getByRole('menuitem', { name: 'Export audio…' })).toBeHidden();
+		await expect(page.getByRole('menuitem', { name: 'Export audio or MIDI…' })).toBeHidden();
 
 		// Chrome offers it (headless Chrome doesn't by itself)
 		await page.evaluate(() => {
@@ -7018,7 +7016,7 @@ test.describe('Install as an app (PWA)', () => {
 		expect(await page.evaluate(() => (window as any).__installPrompts)).toBe(1);
 		await expect(install).toHaveCount(0); // the menu closed
 		await fileMenu.click();
-		await expect(page.getByRole('menuitem', { name: 'Export audio…' })).toBeVisible();
+		await expect(page.getByRole('menuitem', { name: 'Export audio or MIDI…' })).toBeVisible();
 		await expect(install).toHaveCount(0); // a browser's offer can be used once
 	});
 
@@ -7230,7 +7228,7 @@ test("Melody Maker: no ⋯ menu and no Active Pads Only; Skip (Arpeggio) is a to
 	await skip.click();
 	await card.getByRole('button', { name: 'Melody', exact: true }).click();
 	expect((await card.boundingBox())!.height).toBe(height);
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.melody;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.melody;
 	expect(await saved()).toMatchObject({ arpSkip: true });
 	await chooseFromFileMenu(page, 'New');
 	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
@@ -7241,7 +7239,7 @@ test("Melody Maker: no ⋯ menu and no Active Pads Only; Skip (Arpeggio) is a to
 test('Melody Maker: Generate gives new notes to the pads that are on; with none on, all 16, turned on (PR 98)', async ({ page }) => {
 	const card = page.locator('.module.melody');
 	const generate = card.getByRole('button', { name: 'Generate melody' });
-	const lane = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'))
+	const lane = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'))
 		.data.instruments.find((i: any) => i.name === 'synth-voice') as { steps: boolean[]; pitches: number[] };
 
 	// None on: every pad gets a note and is turned on, one undo step
@@ -7290,7 +7288,7 @@ test('Melody Maker: clicking a key moves the pattern there, the shorter way, pla
 	await keyButton(page, 'G').click();
 	expect(await padNotes(page, on)).toEqual(['G3', 'G3', 'G3', 'G3']); // C → G: down 5, not up 7
 	// Pads that are off moved with the rest (G3 is 196 Hz)
-	const pitches = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'))
+	const pitches = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'))
 		.data.instruments.find((i: any) => i.name === 'synth-voice').pitches as number[];
 	for (const hz of pitches) expect(hz).toBeCloseTo(196, 1);
 
@@ -7448,7 +7446,7 @@ test('Patterns A–F: each slot keeps its own pattern; Copy; a key moves every s
 	expect(await onPads(page)).toEqual([0]);
 
 	// Saved in the project file: the current slot is the lane, the others their own
-	const file = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
+	const file = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
 	const slots = file.data.patterns.slots;
 	expect(file.data.patterns.current).toBe(2);
 	expect(slots.map((s: any) => s?.tracks[0].steps.flatMap((on: boolean, i: number) => (on ? [i] : [])) ?? null))
@@ -7528,7 +7526,7 @@ test('Copy pressed twice: Evolve, the slot clicked a variation of the pattern sh
 	await expect(slotButton(page, 'C')).toHaveAttribute('aria-pressed', 'true');
 	await expect(slotButton(page, 'C')).not.toHaveClass(/empty/);
 	await page.waitForTimeout(SETTLED);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	const a = data.patterns.slots[0].tracks[0], c = data.patterns.slots[2].tracks[0];
 	expect(data.patterns.current).toBe(2);
 	expect(a.steps.flatMap((on: boolean, i: number) => (on ? [i] : []))).toEqual([0, 4, 8, 12]);
@@ -7547,7 +7545,7 @@ test("item 13: each pattern slot keeps its pads' waves and noise; a sound preset
 	const tile = (name: string) => page.getByRole('radio', { name, exact: true });
 	const lit = page.locator('.ds-grid .wave-row [role="radio"][aria-checked="true"]');
 	const noiseCard = page.locator('.module.noise');
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	const offbeats = Array.from({ length: 16 }, (_, i) => i % 4 === 2);
 
 	// A: pad 1 on Square, noise on the offbeats only (pad 1 has none)
@@ -7586,7 +7584,7 @@ test("item 13: each pattern slot keeps its pads' waves and noise; a sound preset
 	await chainCell(page, 2).click();
 	await chainCell(page, 2).click();
 	await page.locator('.mr-chain').getByRole('switch', { name: 'Song' }).click();
-	const files = unzip((await exportAudio(page, { ending: 'With tail', mix: true, stems: true, midi: false, oneShot: false, normalize: false })).bytes);
+	const files = unzip((await exportAudio(page, { ending: 'As a song', mix: true, stems: true, midi: false, oneShot: false, normalize: false })).bytes);
 	const noise = files[Object.keys(files).find((n) => n.endsWith('_noise.wav'))!];
 	expect(noise).toBeTruthy();
 	const bar1 = wavWindow(noise, 0, 0.2).peak, bar2 = wavWindow(noise, 2, 2.2).peak; // 120 BPM: a bar is 2 s
@@ -7707,7 +7705,7 @@ test('the chain: cells step through the slots; playing follows them a bar each, 
 	await page.keyboard.press('Control+s');
 	await expect(page.locator('.pc-dot')).toHaveClass(/saved/);
 	await expect(page.locator('.pc-dot')).not.toHaveClass(/unsaved/);
-	const file = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
+	const file = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
 	expect(file.data.patterns.chain).toEqual([0, 1, ...Array(14).fill(null)]);
 	expect(file.data.patterns.chainRepeats).toEqual(Array(16).fill(1));
 	expect(file.data.patterns.chainOn).toBe(true);
@@ -7765,7 +7763,7 @@ test('Export audio plays the chain: a bar per cell, in the WAV and the MIDI file
 	await page.locator('.mr-chain').getByRole('switch', { name: 'Song' }).click();
 
 	// The dialog opens on Song (it plays in the app), three bars long
-	await chooseFromFileMenu(page, 'Export audio…');
+	await chooseFromFileMenu(page, 'Export audio or MIDI…');
 	const dialog = page.getByRole('dialog', { name: 'Export audio' });
 	const play = dialog.getByRole('group', { name: 'Play' });
 	await expect(play.getByRole('button', { name: 'Song', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -7774,7 +7772,7 @@ test('Export audio plays the chain: a bar per cell, in the WAV and the MIDI file
 	await expect(dialog.getByRole('group', { name: 'Bars' })).toHaveCount(0);
 	await dialog.getByRole('button', { name: 'Close' }).click();
 
-	const zip = await exportAudio(page, { ending: 'Loop', mix: true, stems: false, midi: true, oneShot: false, normalize: false });
+	const zip = await exportAudio(page, { ending: 'To loop', mix: true, stems: false, midi: true, oneShot: false, normalize: false });
 	expect(zip.name).toMatch(/_120bpm_Amin_song-3bars\.zip$/);
 	const files = unzip(zip.bytes);
 	const wavName = Object.keys(files).find((n) => n.endsWith('_mix.wav'))!;
@@ -7792,12 +7790,12 @@ test('Export audio plays the chain: a bar per cell, in the WAV and the MIDI file
 	expect(level(5)).toBeLessThan(0.01);
 	// The MIDI file: the same three hits
 	const midi = Object.entries(files).find(([n]) => n.endsWith('.mid'))![1];
-	const noteOns = [...midi.subarray(22)].flatMap((b, i, a) => (b === 0x90 ? [a[i + 1]] : []));
+	const noteOns = midiNoteOns(midi, 0x90).map(([n]) => n);
 	expect(noteOns.length).toBe(3);
 
 	// Pattern: the slot showing (A), its bars as before
 	const single = await (async () => {
-		await chooseFromFileMenu(page, 'Export audio…');
+		await chooseFromFileMenu(page, 'Export audio or MIDI…');
 		await dialog.getByRole('group', { name: 'Play' }).getByRole('button', { name: 'Pattern A', exact: true }).click();
 		await dialog.getByRole('group', { name: 'Bars' }).getByRole('button', { name: '2', exact: true }).click();
 		await dialog.getByRole('checkbox', { name: /^MIDI file/ }).setChecked(false);
@@ -7811,21 +7809,26 @@ test('Export audio plays the chain: a bar per cell, in the WAV and the MIDI file
 	// With no filled cell, no Play row
 	await page.locator('.mr-chain').getByRole('switch', { name: 'Song' }).click();
 	for (const n of [1, 2, 3]) while (!(await chainCell(page, n).getAttribute('aria-label'))!.endsWith('empty')) await chainCell(page, n).click();
-	await chooseFromFileMenu(page, 'Export audio…');
+	await chooseFromFileMenu(page, 'Export audio or MIDI…');
 	await expect(dialog.getByRole('group', { name: 'Play' })).toHaveCount(0);
 });
 
-// A MIDI file's note-ons on one status byte (0x90 the Synth's, 0x92 Drift's): [note, tick]
-function midiNoteOns(midi: Uint8Array, on: number): [number, number][] {
-	const notes: [number, number][] = [];
-	let i = 14 + 8, tick = 0, status = 0;
+// A MIDI file's note-ons on one status byte (0x90 the Synth's, 0x91 Bass's, 0x92 Drift's, 0x99 Drums'):
+// [note, tick, velocity], from whichever of its tracks has them
+function midiNoteOns(midi: Uint8Array, on: number): [number, number, number][] {
+	const notes: [number, number, number][] = [];
+	let i = 14, status = 0;
 	const vlq = () => { let v = 0, b = 0; do { b = midi[i++]; v = (v << 7) | (b & 0x7f); } while (b & 0x80); return v; };
 	while (i < midi.length) {
-		tick += vlq();
-		if (midi[i] & 0x80) status = midi[i++];
-		if (status === 0xff) { i++; const len = vlq(); i += len; continue; }
-		const a = midi[i++], b = (status & 0xf0) === 0xc0 || (status & 0xf0) === 0xd0 ? 0 : midi[i++];
-		if (status === on && b > 0) notes.push([a, tick]);
+		const end = i + 8 + ((midi[i + 4] << 24) | (midi[i + 5] << 16) | (midi[i + 6] << 8) | midi[i + 7]);
+		i += 8; // MTrk and its length
+		for (let tick = 0; i < end;) {
+			tick += vlq();
+			if (midi[i] & 0x80) status = midi[i++];
+			if (status === 0xff) { i++; const len = vlq(); i += len; continue; }
+			const a = midi[i++], b = (status & 0xf0) === 0xc0 || (status & 0xf0) === 0xd0 ? 0 : midi[i++];
+			if (status === on && b > 0) notes.push([a, tick, b]);
+		}
 	}
 	return notes;
 }
@@ -7862,7 +7865,7 @@ test('item 53: sixteen cells, each ×1, ×2, ×4 or ×8 (its tab; Shift+click ba
 
 	// Saved
 	await page.waitForTimeout(SETTLED);
-	const file = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
+	const file = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
 	expect(file.data.patterns.chain).toEqual([0, 1, ...Array(14).fill(null)]);
 	expect(file.data.patterns.chainRepeats).toEqual([2, ...Array(15).fill(1)]);
 
@@ -7880,11 +7883,11 @@ test('item 53: sixteen cells, each ×1, ×2, ×4 or ×8 (its tab; Shift+click ba
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 
 	// The export: A×2 B, three bars; A at 0 s and 2 s, B at 5 s (bar 3, step 9)
-	await chooseFromFileMenu(page, 'Export audio…');
+	await chooseFromFileMenu(page, 'Export audio or MIDI…');
 	const dialog = page.getByRole('dialog', { name: 'Export audio' });
 	await expect(dialog.getByText('A×2 B', { exact: true })).toBeVisible();
 	await dialog.getByRole('button', { name: 'Close' }).click();
-	const zip = await exportAudio(page, { ending: 'Loop', mix: true, stems: false, midi: true, oneShot: false, normalize: false });
+	const zip = await exportAudio(page, { ending: 'To loop', mix: true, stems: false, midi: true, oneShot: false, normalize: false });
 	expect(zip.name).toMatch(/_song-3bars\.zip$/);
 	const files = unzip(zip.bytes);
 	const mix = files[Object.keys(files).find((n) => n.endsWith('_mix.wav'))!];
@@ -7929,7 +7932,7 @@ test('item 53: Drift\'s A–F follows the patterns, a bar each: the slot playing
 
 	// Without it, the export plays bars 1, 2, 3: Am, G, Am (nine notes)
 	const driftNotes = async () => {
-		const midi = (await exportAudio(page, { ending: 'Loop', mix: false, stems: false, machineStems: false, midi: true, oneShot: false })).bytes;
+		const midi = (await exportAudio(page, { ending: 'To loop', mix: false, stems: false, machineStems: false, midi: true, oneShot: false })).bytes;
 		return midiNoteOns(midi, 0x92).map(([n, t]) => [n, t / 1920]);
 	};
 	expect((await driftNotes()).length).toBe(9);
@@ -7943,7 +7946,7 @@ test('item 53: Drift\'s A–F follows the patterns, a bar each: the slot playing
 	await expect(bars.nth(1)).toHaveAccessibleName('Bar B: G');
 	await expect(bars.locator('.dr-bar-n')).toHaveText(['A', 'B', 'C', 'D', 'E', 'F']);
 	await page.waitForTimeout(SETTLED);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(data.drift.follow).toBe(true);
 	expect(data.drift.length).toBe(6);
 
@@ -7980,7 +7983,7 @@ test('PR 187: Drift following the patterns plays past bar 8 in an exported song'
 		d.patterns.chainRepeats = [8, 2, ...Array(14).fill(1)];
 		d.patterns.chainOn = true;
 	});
-	const midi = (await exportAudio(page, { ending: 'Loop', mix: false, stems: false, machineStems: false, midi: true, oneShot: false })).bytes;
+	const midi = (await exportAudio(page, { ending: 'To loop', mix: false, stems: false, machineStems: false, midi: true, oneShot: false })).bytes;
 	const notes = midiNoteOns(midi, 0x92).map(([n, t]) => [n, t / 1920]);
 	// G B D (MIDI 67 71 74) from bar 9, held through B's two bars
 	expect(notes.map(([n]) => n).sort()).toEqual([67, 71, 74]);
@@ -7991,7 +7994,7 @@ test("the Song dice: B, C, D and the chain from the pattern showing (rolled firs
 	const dice = page.locator('.mr-slots').getByRole('button', { name: 'Song dice' });
 	const chainSwitch = page.locator('.mr-chain').getByRole('switch', { name: 'Song' });
 	const caption = page.locator('.mr-cap');
-	const status = page.locator('.machine-rail [role="status"]').filter({ hasText: 'Song:' });
+	const status = page.locator('[data-said]').filter({ hasText: 'Song:' });
 	const seed = (s: number) => page.evaluate((x) => {
 		const w = window as any;
 		w.__realRandom ??= Math.random;
@@ -8061,7 +8064,7 @@ test("the Song dice: B, C, D and the chain from the pattern showing (rolled firs
 	await expect(chainSwitch).toContainText('44 bars');
 	await expect(railRow(page, 'Drift').locator('.mr-bar')).toHaveText(['Am', 'A·C', 'C', 'G', '·', '·']);
 	await page.waitForTimeout(SETTLED);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	const track = (slot: number, machine: string) => data.patterns.slots[slot].tracks.find((t: any) => t.machine === machine);
 	const midi = (hz: number) => Math.round(69 + 12 * Math.log2(hz / 440));
 	// The Synth and Bass moved by steps of A minor: F (two down), C (two up), G (one down)
@@ -8128,7 +8131,7 @@ test("the Song dice: B, C, D and the chain from the pattern showing (rolled firs
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 	// The same song again, made from A: B is still F's
 	await page.waitForTimeout(SETTLED);
-	const again = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const again = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect([0, 1, 2, 3].map((s) => midi(again.patterns.slots[s].tracks.find((t: any) => t.machine === 'rhythm').pitches[0]))).toEqual([57, 53, 60, 55]);
 });
 
@@ -8157,7 +8160,7 @@ test('the Song dice gives each pattern its own Pulse while Drift holds a chord (
 	await expect(pulse.getByRole('radio', { name: /^Pulse: Duck/ })).toHaveAttribute('aria-checked', 'true');
 	await expect(page.getByRole('slider', { name: 'Pulse depth' })).toHaveAttribute('aria-valuetext', '70%');
 	await page.waitForTimeout(SETTLED);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	// F, the drop (item 79): A's, so Duck too
 	expect(data.patterns.slots.map((slot: any) => slot?.tracks.find((t: any) => t.machine === 'drift').pulseMode ?? null)).toEqual(['duck', 'duck', 'off', '1/16', null, 'duck']);
 	// The build once, just before A comes round (it was C C D D, building up twice): the song
@@ -8187,10 +8190,10 @@ test('item 69: the Song dice builds around the pattern showing, its slot kept; t
 	const dice = page.locator('.mr-slots').getByRole('button', { name: 'Song dice' });
 	const die = (s: string) => page.locator('.mr-slots').getByRole('button', { name: `Roll ${s} again`, exact: true });
 	const caption = page.locator('.mr-cap');
-	const status = page.locator('.machine-rail [role="status"]');
+	const status = page.locator('[data-said]');
 	const zero = () => page.evaluate(() => { const w = window as any; w.__realRandom ??= Math.random; Math.random = () => 0; });
 	const unseed = () => page.evaluate(() => { const w = window as any; if (w.__realRandom) Math.random = w.__realRandom; });
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	const midi = (hz: number) => Math.round(69 + 12 * Math.log2(hz / 440));
 	const first = (d: any, s: number) => midi(d.patterns.slots[s].tracks.find((t: any) => t.machine === 'rhythm').pitches[0]);
 	const steps = (...k: number[]) => Array.from({ length: 16 }, (_, i) => k.includes(i));
@@ -8302,7 +8305,7 @@ test('item 69: the Song dice builds around the pattern showing, its slot kept; t
 test('item 82: Roll a song changes a pattern as it repeats, on the pads as Every; the pattern die keeps a changing song changing; the Song dice adds none; undo', async ({ page }) => {
 	await page.addInitScript(() => { let s = 22; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; });
 	await page.goto('./');
-	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data; };
+	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data; };
 	const roll = page.getByRole('button', { name: 'Roll a song', exact: true });
 	const changing = (d: any): boolean => (d.patterns.songParts ?? []).some((p: any) => p?.changes?.length);
 	// each lit step's Every, but every bar's
@@ -8361,8 +8364,8 @@ test('item 82: Roll a song changes a pattern as it repeats, on the pads as Every
 // display's strip too); E the intro slot of a rolled song; an older project's E and F empty.
 test('item 70: six patterns, a colour each; a rolled song can open with an intro in E and F; an older project opens with E and F empty', async ({ page }) => {
 	const dice = page.locator('.mr-slots').getByRole('button', { name: 'Song dice' });
-	const status = page.locator('.machine-rail [role="status"]').filter({ hasText: 'Song:' });
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const status = page.locator('[data-said]').filter({ hasText: 'Song:' });
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	const slotVar = (key: Locator) => key.evaluate((el) => getComputedStyle(el.parentElement!).getPropertyValue('--slot').trim());
 	// Six keys, A to F, E and F empty; each its own colour, the same in every theme
 	const names = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -8428,7 +8431,7 @@ test('item 70: six patterns, a colour each; a rolled song can open with an intro
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 	// In the export (the MIDI file): Bass and the drums from bar 1; the Synth from bar 5, with F;
 	// Drift from bar 9, with A
-	const midi = (await exportAudio(page, { ending: 'Loop', mix: false, stems: false, machineStems: false, midi: true, oneShot: false })).bytes;
+	const midi = (await exportAudio(page, { ending: 'To loop', mix: false, stems: false, machineStems: false, midi: true, oneShot: false })).bytes;
 	const firstBar = (on: number) => Math.min(...midiNoteOns(midi, on).map(([, t]) => Math.floor(t / 1920)));
 	expect([firstBar(0x91), firstBar(0x99), firstBar(0x90), firstBar(0x92)]).toEqual([0, 0, 4, 8]);
 	// The intro shown and played is no edit (its Synth track, empty once played, is as none): one
@@ -8479,7 +8482,7 @@ test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song
 	await expect(display).toContainText('A min');
 	expect(await on('Synth') + await on('Bass') + await on('Drums')).toBe(0);
 	await page.waitForTimeout(SETTLED);
-	const before = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const before = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 
 	await openPart(page, 'Song'); // (what it makes is there: item 83)
 	await roll.click();
@@ -8513,7 +8516,7 @@ test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song
 	await showKey(page, 'Synth').click();
 	// Saved: every machine's sound and pattern changed; the key, tempo and mixer didn't
 	await page.waitForTimeout(SETTLED);
-	const after = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const after = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(after.synth).not.toEqual(before.synth);
 	expect(after.bass).not.toEqual(before.bass);
 	expect(after.drums).not.toEqual(before.drums);
@@ -8552,7 +8555,7 @@ test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song
 	expect(await on('Drums')).toBe(0);
 	await expect(shown(patternsBox(page))).not.toHaveText('Rolled');
 	await page.waitForTimeout(SETTLED);
-	const undone = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const undone = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	for (const k of ['synth', 'bass', 'drums', 'drift', 'patterns']) expect(undone[k]).toEqual(before[k]);
 });
 
@@ -8565,7 +8568,7 @@ test('item 64: a style from the ▾ joined to Roll a song: the song in one of it
 	const recipes: string[] = [];
 	page.on('request', (r) => { if (/\/recipes-[\w-]+\.js$/.test(r.url())) recipes.push(r.url()); });
 	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
-	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data; };
+	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data; };
 	const keys = page.locator('.ds-transport');
 	const roll = keys.getByRole('button', { name: 'Roll a song', exact: true });
 	const style = keys.getByRole('button', { name: /^Style: / });
@@ -8708,7 +8711,7 @@ test('item 64: a style from the ▾ joined to Roll a song: the song in one of it
 test('item 76: Roll a song in a style: Chop at a turning point or two, or a Cut in the build; Strike on the song\'s bars', async ({ page }) => {
 	await page.addInitScript(() => { let s = 7676; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; });
 	await page.goto('./');
-	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data; };
+	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data; };
 	const keys = page.locator('.ds-transport');
 	const roll = keys.getByRole('button', { name: 'Roll a song', exact: true });
 	const pickStyle = async (name: string) => {
@@ -8875,7 +8878,7 @@ test('Melody Maker: a new scale keeps each note on its degree; a project opening
 
 	// A project opening brings its own notes and key: they aren't moved again
 	await chooseOption(page, 'Scale', 'Minor');
-	const project = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8'));
+	const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
 	await keyButton(page, 'E').click();
 	await importFiles(page, {
 		name: 'Minor.json', mimeType: 'application/json',
@@ -8887,7 +8890,7 @@ test('Melody Maker: a new scale keeps each note on its degree; a project opening
 });
 
 test('Melody Maker: no dropdowns; steppers with lists, Narrow | Wide, and a screen that previews what Generate would do', async ({ page }) => {
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.melody;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.melody;
 	const card = page.locator('.module.melody');
 	const scale = card.getByRole('group', { name: 'Scale' });
 	const scaleName = scale.getByRole('button', { name: /^Scale:/ });
@@ -9244,7 +9247,7 @@ test('Melody Maker: one Generate button, Melody or Arpeggio, the card keeps its 
 	expect(skipped.map((m) => m - skipped[0])).toEqual([0, 7, 4, 11]);
 
 	// Saved with the project; File → New goes back to Random
-	expect(JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.melody.mode).toBe('arp');
+	expect(JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.melody.mode).toBe('arp');
 	await chooseFromFileMenu(page, 'New');
 	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
 	await expect(random).toHaveAttribute('aria-pressed', 'true');
@@ -9367,14 +9370,14 @@ test.describe('Phone mode', () => {
 		expect(box!.width).toBe(844);
 		expect(name!.x + name!.width).toBeLessThanOrEqual(save!.x);
 		expect(save!.x + save!.width).toBeLessThanOrEqual(close!.x);
-		for (const t of ['New', 'Save as…', 'Share link…', 'Export audio…', 'Export file', 'Import file', 'Full view', 'Reset…']) {
+		for (const t of ['New', 'Save as…', 'Share link…', 'Export audio…', 'Save to a file', 'Open a file', 'Full view', 'Reset…']) {
 			const b = (await menu.getByRole('button', { name: t, exact: true }).boundingBox())!;
 			expect(b.height, t).toBeGreaterThanOrEqual(44);
 		}
 		expect(await menu.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
 		// A question left open is gone when the menu opens again
 		await menu.getByRole('button', { name: 'Reset…' }).click();
-		await expect(menu.getByRole('button', { name: 'Reset pads' })).toBeVisible();
+		await expect(menu.getByRole('button', { name: 'Clear pads' })).toBeVisible();
 		await menu.getByRole('button', { name: 'Close menu' }).click();
 		await expect(menu).toBeHidden();
 		await page.getByRole('button', { name: 'Menu', exact: true }).click();
@@ -9491,7 +9494,7 @@ test.describe('Phone mode', () => {
 		const saved = async () => {
 			await page.getByRole('button', { name: 'Menu', exact: true }).click();
 			const menu = page.getByRole('dialog', { name: 'Menu' });
-			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Export file' }).click()]);
+			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Save to a file' }).click()]);
 			if (await menu.isVisible()) await menu.getByRole('button', { name: 'Close menu' }).click();
 			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		};
@@ -9647,7 +9650,7 @@ test.describe('Phone mode', () => {
 		const saved = async () => {
 			await page.getByRole('button', { name: 'Menu', exact: true }).click();
 			const menu = page.getByRole('dialog', { name: 'Menu' });
-			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Export file' }).click()]);
+			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Save to a file' }).click()]);
 			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		};
 		const strip = (n: string) => page.getByRole('group', { name: `${n} channel` });
@@ -9741,7 +9744,7 @@ test.describe('Phone mode', () => {
 		await page.waitForTimeout(600);
 		await page.getByRole('button', { name: 'Menu', exact: true }).click();
 		const menu = page.getByRole('dialog', { name: 'Menu' });
-		const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Export file' }).click()]);
+		const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Save to a file' }).click()]);
 		const d = JSON.parse(readFileSync((await download.path())!).toString('utf8')).data.drift.sound;
 		expect([d.motionShape, d.motionDepth, d.pulseMode]).toEqual(['sweep', 1, '1/8']);
 		// Nothing scrolls on Drift's Mod page, nor on Key, at the first iPhone SE's size
@@ -9845,7 +9848,7 @@ test.describe('Phone mode', () => {
 		const saved = async () => {
 			await page.getByRole('button', { name: 'Menu', exact: true }).click();
 			const menu = page.getByRole('dialog', { name: 'Menu' });
-			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Export file' }).click()]);
+			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Save to a file' }).click()]);
 			if (await menu.isVisible()) await menu.getByRole('button', { name: 'Close menu' }).click();
 			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		};
@@ -9930,7 +9933,7 @@ test.describe('Phone mode', () => {
 		await sound.getByRole('button', { name: 'Record a sample' }).click();
 		const strip = sound.locator('.st-pick');
 		await expect(strip).toHaveAttribute('aria-pressed', 'true', { timeout: 6000 });
-		await expect(sound.getByRole('switch', { name: 'Exclude Sample from Random' })).toHaveAttribute('aria-checked', 'true');
+		await expect(sound.getByRole('switch', { name: 'Sample in Random' })).toHaveAttribute('aria-checked', 'true');
 		await length.focus();
 		await page.keyboard.press('Home');
 		await expect(length).toHaveAttribute('aria-valuetext', /^\d+% · \d+ ms$/);
@@ -9967,7 +9970,7 @@ test.describe('Phone mode', () => {
 		await menu.getByRole('button', { name: 'Reset…' }).click();
 		// Nothing changed yet
 		await expect(phonePads(page).nth(0)).toHaveAttribute('aria-pressed', 'true');
-		await menu.getByRole('button', { name: 'Reset pads' }).click();
+		await menu.getByRole('button', { name: 'Clear pads' }).click();
 		await expect(menu).toBeHidden();
 		expect(await phonePads(page).evaluateAll((els) => els.some((e) => e.getAttribute('aria-pressed') === 'true'))).toBe(false);
 		await phonePads(page).nth(0).click();
@@ -10031,7 +10034,7 @@ test.describe('Phone mode', () => {
 		const saved = async () => {
 			await page.getByRole('button', { name: 'Menu', exact: true }).click();
 			const menu = page.getByRole('dialog', { name: 'Menu' });
-			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Export file' }).click()]);
+			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Save to a file' }).click()]);
 			if (await menu.isVisible()) await menu.getByRole('button', { name: 'Close menu' }).click();
 			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		};
@@ -10165,7 +10168,7 @@ test.describe('Phone mode', () => {
 		const saved = async () => {
 			await page.getByRole('button', { name: 'Menu', exact: true }).click();
 			const menu = page.getByRole('dialog', { name: 'Menu' });
-			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Export file' }).click()]);
+			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Save to a file' }).click()]);
 			if (await menu.isVisible()) await menu.getByRole('button', { name: 'Close menu' }).click();
 			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		};
@@ -10292,7 +10295,7 @@ test.describe('Phone mode', () => {
 		const saved = async () => {
 			await page.getByRole('button', { name: 'Menu', exact: true }).click();
 			const menu = page.getByRole('dialog', { name: 'Menu' });
-			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Export file' }).click()]);
+			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Save to a file' }).click()]);
 			if (await menu.isVisible()) await menu.getByRole('button', { name: 'Close menu' }).click();
 			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		};
@@ -10497,7 +10500,7 @@ test.describe('Phone mode', () => {
 		const dialog = page.getByRole('dialog', { name: 'Export audio' });
 		await expect(dialog.getByRole('group', { name: 'Bars' })).toBeVisible();
 		await expect(dialog.getByRole('group', { name: 'Ending' })).toBeVisible();
-		for (const name of ['Mix', 'Effects stems', 'MIDI file', 'Normalize']) await expect(dialog.getByText(name, { exact: true })).toHaveCount(0);
+		for (const name of ['Mix', 'Pedal stems', 'MIDI file', 'Normalize']) await expect(dialog.getByText(name, { exact: true })).toHaveCount(0);
 		const [download] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Export', exact: true }).click()]);
 		expect(download.suggestedFilename()).toMatch(/_mix\.wav$/);
 	});
@@ -10756,7 +10759,7 @@ test.describe('Phone mode', () => {
 			expect(await about.boundingBox(), `${w} × ${h}`).toEqual({ x: 0, y: 0, width: w, height: h });
 			await expect(about.getByRole('tab')).toHaveText(['About', 'Start here', 'Privacy']);
 			await about.getByRole('tab', { name: 'Start here' }).click();
-			await expect(about.getByRole('tabpanel')).toContainText('Roll the dice');
+			await expect(about.getByRole('tabpanel')).toContainText('Roll a song');
 			// Its foot in view; the page beside the index scrolls, nothing else
 			const foot = await about.locator('.ab-foot').boundingBox();
 			expect(foot!.y + foot!.height, `${w} × ${h}`).toBeLessThanOrEqual(h);
@@ -11349,7 +11352,7 @@ test.describe('The Play view', () => {
 		await page.waitForTimeout(700);
 		await page.getByRole('button', { name: 'Menu', exact: true }).click();
 		const menu = page.getByRole('dialog', { name: 'Menu' });
-		const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Export file' }).click()]);
+		const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Save to a file' }).click()]);
 		const data = JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		const synth = data.instruments.find((l: any) => l.name === 'synth-voice');
 		expect(synth.steps.slice(0, 4)).toEqual([true, true, false, false]);
@@ -11417,16 +11420,16 @@ test.describe('The Play view', () => {
 		await chainCell(page, 1).click();
 		await chainRep(page, 1).click();
 		await page.locator('.mr-chain').getByRole('switch', { name: 'Song' }).click();
-		await chooseFromFileMenu(page, 'Export audio…');
+		await chooseFromFileMenu(page, 'Export audio or MIDI…');
 		const dialog = page.getByRole('dialog', { name: 'Export audio' });
 		const play = dialog.getByRole('group', { name: 'Play' });
 		await expect(play.getByRole('button', { name: 'Song', exact: true })).toHaveAttribute('aria-pressed', 'true');
 		await expect(dialog.locator('.export-song-note')).toBeVisible();
-		await expect(dialog.getByRole('checkbox', { name: /^Effects stems/ })).toHaveCount(0);
+		await expect(dialog.getByRole('checkbox', { name: /^Pedal stems/ })).toHaveCount(0);
 		await expect(dialog.getByRole('checkbox', { name: /^MIDI file/ })).toHaveCount(0);
 		await play.getByRole('button', { name: 'Pattern A', exact: true }).click();
 		await expect(dialog.locator('.export-song-note')).toHaveCount(0);
-		await expect(dialog.getByRole('checkbox', { name: /^Effects stems/ })).toBeVisible();
+		await expect(dialog.getByRole('checkbox', { name: /^Pedal stems/ })).toBeVisible();
 		await play.getByRole('button', { name: 'Song', exact: true }).click();
 		const [download] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Export', exact: true }).click()]);
 		expect(download.suggestedFilename()).toMatch(/_song-2bars(-tail)?_mix\.wav$/);
@@ -12095,7 +12098,7 @@ test('the Bass machine: its rail row shows it on the pads and in Sound, with Acc
 	await page.getByRole('radio', { name: 'Square', exact: true }).click();
 	await page.waitForTimeout(SETTLED);
 
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(saved.bass.lane.steps.slice(0, 5)).toEqual([true, true, false, false, true]);
 	expect(saved.bass.lane.accents[0]).toBe(true);
 	expect(saved.bass.lane.ties[0]).toBe(true);
@@ -12229,7 +12232,7 @@ test('the rail mixer: each machine has a meter that lights while it plays, and P
 	await page.keyboard.press('Home');
 	await pedals.blur();
 	await page.waitForTimeout(SETTLED);
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(saved.bass.pedals).toBe(0);
 	expect(saved.mixer.rhythm.pedals).toBe(1);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
@@ -12240,7 +12243,7 @@ test('the rail mixer: Pedals at none keeps a machine out of the reverb; machine 
 	await setTempo(page, 120);
 	// Rhythm all through the pedals, Bass none of it
 	await importBassMix(page, 'Machines', (d) => { d.bass.pedals = 0; });
-	const zip = await exportAudio(page, { bars: 1, ending: 'With tail', mix: true, stems: true, machineStems: true, midi: true, oneShot: false, normalize: false });
+	const zip = await exportAudio(page, { bars: 1, ending: 'As a song', mix: true, stems: true, machineStems: true, midi: true, oneShot: false, normalize: false });
 	const files = unzip(zip.bytes);
 	const f = (part: string) => files[Object.keys(files).find((k) => k.endsWith(`_${part}.wav`))!];
 	expect(Object.keys(files).filter((k) => k.endsWith('.wav')).map((k) => k.split('_').at(-1)).sort())
@@ -12262,9 +12265,7 @@ test('the rail mixer: Pedals at none keeps a machine out of the reverb; machine 
 
 	// The MIDI file has Bass's four notes on channel 2
 	const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
-	let bassOns = 0;
-	for (let i = 0; i < midi.length - 2; i++) if (midi[i] === 0x91 && midi[i + 1] === 33) bassOns++;
-	expect(bassOns).toBe(4);
+	expect(midiNoteOns(midi, 0x91).map(([n]) => n)).toEqual([33, 33, 33, 33]);
 });
 
 // FX and Solo per machine (the plan's item 12): two caps on each rail row
@@ -12289,7 +12290,7 @@ test('FX and Solo: caps on each rail row; saved, one undo step each, File → Ne
 	await expect(railRow(page, 'Synth')).toHaveClass(/is-soloed-out/);
 	await expect(railRow(page, 'Drums')).not.toHaveClass(/is-soloed-out/);
 	await page.waitForTimeout(SETTLED);
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(saved.mixer.fx).toEqual({ rhythm: true, bass: false, drums: true, drift: true });
 	expect(saved.mixer.solo).toEqual({ rhythm: false, bass: false, drums: true, drift: false });
 	// One undo step each
@@ -12316,7 +12317,7 @@ test('FX off plays a machine dry, round every pedal; Solo leaves the others out,
 			d.fx.tape = { enabled: true, age: 0.6, wobble: 0, mode: 'tape' };
 			d.mixer = { rhythm: { pedals: 1 }, ...mixer };
 		});
-		const zip = await exportAudio(page, { bars: 1, ending: 'With tail', mix: true, stems: true, machineStems: true, midi: true, oneShot: false, normalize: false });
+		const zip = await exportAudio(page, { bars: 1, ending: 'As a song', mix: true, stems: true, machineStems: true, midi: true, oneShot: false, normalize: false });
 		const all = unzip(zip.bytes);
 		return (part: string) => all[Object.keys(all).find((k) => k.endsWith(part))!];
 	};
@@ -12341,13 +12342,8 @@ test('FX off plays a machine dry, round every pedal; Solo leaves the others out,
 	// Bass soloed: Rhythm is left out of the mix and the MIDI file; Bass's notes are there
 	const soloF = await files('Solo Bass', { solo: { bass: true } });
 	const midi = soloF('.mid');
-	let rhythmOns = 0, bassOns = 0;
-	for (let i = 0; i < midi.length - 2; i++) {
-		if (midi[i] === 0x90 && midi[i + 2] > 0) rhythmOns++;
-		if (midi[i] === 0x91 && midi[i + 1] === 33) bassOns++;
-	}
-	expect(rhythmOns).toBe(0);
-	expect(bassOns).toBe(4);
+	expect(midiNoteOns(midi, 0x90)).toEqual([]);
+	expect(midiNoteOns(midi, 0x91).map(([n]) => n)).toEqual([33, 33, 33, 33]);
 	const mix = wavSamples(soloF('_mix.wav'), 0).samples, bassOnly = wavSamples(soloF('_bass.wav'), 0).samples;
 	let diff = 0;
 	for (let i = 0; i < mix.length; i++) diff = Math.max(diff, Math.abs(mix[i] - bassOnly[i]));
@@ -12416,7 +12412,7 @@ test('Pattern Tools and Generate edit the machine shown: Bass\'s steps, its note
 	await showKey(page, 'Bass').click();
 	await pick(page.getByRole('group', { name: 'Pattern presets · Bass', exact: true }), 'Walk');
 	await page.waitForTimeout(SETTLED);
-	const bass = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const bass = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	const before = (await bass()).bass.lane;
 
 	// Shift later: Bass's lists move a step, its slide too; Rhythm's don't
@@ -12523,7 +12519,7 @@ test('the Drums machine: four rows on the pads; steps, velocity by dragging, mut
 	await page.keyboard.press('ArrowUp');
 	await page.waitForTimeout(SETTLED);
 
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(data.drums.muted).toBe(true);
 	expect(data.drums.slots[3]).toMatchObject({ sound: 'kit:closed', muted: true, tune: 2 });
 	expect(data.drums.lane.rows[0].steps.map((s: boolean, i: number) => (s ? i : -1)).filter((i: number) => i >= 0)).toEqual([0, 8]);
@@ -12548,7 +12544,7 @@ test('the Drums machine: four rows on the pads; steps, velocity by dragging, mut
 test('the Drums machine plays: the kit at its steps in the export, its stem and MIDI channel 10; live, muted from the rail; a picture plays its hit', async ({ page }) => {
 	await setTempo(page, 120); // a step is 0.125 s
 	await importDrums(page, 'Drums alone', [[0, 8], [4], [], []]);
-	const zip = await exportAudio(page, { bars: 1, ending: 'With tail', mix: true, stems: false, machineStems: true, midi: true, oneShot: false, normalize: false });
+	const zip = await exportAudio(page, { bars: 1, ending: 'As a song', mix: true, stems: false, machineStems: true, midi: true, oneShot: false, normalize: false });
 	const files = unzip(zip.bytes);
 	const f = (part: string) => files[Object.keys(files).find((k) => k.endsWith(`_${part}.wav`))!];
 	expect(Object.keys(files).filter((k) => k.endsWith('.wav')).map((k) => k.split('_').at(-1)).sort()).toEqual(['drums.wav', 'mix.wav', 'synth.wav']);
@@ -12566,7 +12562,7 @@ test('the Drums machine plays: the kit at its steps in the export, its stem and 
 	expect(worst).toBeLessThan(1e-3);
 	// The MIDI file: the kicks and the snare on channel 10 (General MIDI's 36 and 38)
 	const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
-	const ons = (note: number) => { let c = 0; for (let i = 0; i < midi.length - 2; i++) if (midi[i] === 0x99 && midi[i + 1] === note && midi[i + 2] > 0) c++; return c; };
+	const ons = (note: number) => midiNoteOns(midi, 0x99).filter(([n]) => n === note).length;
 	expect([ons(36), ons(38)]).toEqual([2, 1]);
 
 	// Live: it plays; the rail's LED mutes it
@@ -12659,7 +12655,7 @@ test("item 34: a Drums step's variations: the brushes along a row, its pop-up (�
 	await page.waitForTimeout(SETTLED);
 
 	// Saved with the rows, and in the pattern slot; a list that nothing uses isn't saved
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	const rows = data.drums.lane.rows;
 	expect(rows[3].repeats.slice(4, 7)).toEqual([3, 3, 1]);
 	expect(rows[1].ghosts[8]).toBe(true);
@@ -12697,23 +12693,12 @@ test('item 34: drum variations in the export and live: repeats, the 4th bar of 4
 		r[2].ghosts = Array(16).fill(false); r[2].ghosts[8] = true;
 		r[3].repeats = Array(16).fill(1); r[3].repeats[12] = 3;
 	});
-	const zip = await exportAudio(page, { bars: 4, ending: 'Loop', mix: true, stems: false, machineStems: true, midi: true, oneShot: false, normalize: false });
+	const zip = await exportAudio(page, { bars: 4, ending: 'To loop', mix: true, stems: false, machineStems: true, midi: true, oneShot: false, normalize: false });
 	const files = unzip(zip.bytes);
 	const f = (part: string) => files[Object.keys(files).find((k) => k.endsWith(`_${part}.wav`))!];
 	const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
 	// The MIDI file's drum notes: [note, tick, velocity]
-	const notes: [number, number, number][] = [];
-	{
-		let i = 14 + 8, tick = 0, status = 0;
-		const vlq = () => { let v = 0, b = 0; do { b = midi[i++]; v = (v << 7) | (b & 0x7f); } while (b & 0x80); return v; };
-		while (i < midi.length) {
-			tick += vlq();
-			if (midi[i] & 0x80) status = midi[i++];
-			if (status === 0xff) { i++; const len = vlq(); i += len; continue; }
-			const a = midi[i++], b = (status & 0xf0) === 0xc0 || (status & 0xf0) === 0xd0 ? 0 : midi[i++];
-			if (status === 0x99 && b > 0) notes.push([a, tick, b]);
-		}
-	}
+	const notes = midiNoteOns(midi, 0x99);
 	const T = 120; // ticks a step (480 a quarter)
 	const of = (note: number) => notes.filter((n) => n[0] === note);
 	// The kick only on bar 4's first step
@@ -12803,16 +12788,16 @@ test('PR 135: the new kit sounds, Tom and Hat in a fresh kit, the Sub and Dub ki
 	await showKey(page, 'Drums').click();
 	await expect(page.getByRole('button', { name: 'Hear slot 3: Metal' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Hear slot 4: Tin hat' })).toBeVisible();
-	const zip = await exportAudio(page, { bars: 1, ending: 'With tail', mix: true, stems: false, machineStems: false, midi: true, oneShot: false, normalize: false });
+	const zip = await exportAudio(page, { bars: 1, ending: 'As a song', mix: true, stems: false, machineStems: false, midi: true, oneShot: false, normalize: false });
 	const files = unzip(zip.bytes);
 	const mix = files[Object.keys(files).find((k) => k.endsWith('_mix.wav'))!];
 	expect(wavWindow(mix, 0, 0.05).peak).toBeGreaterThan(0.05); // the Metal on step 1
 	expect(wavWindow(mix, 0.5, 0.55).peak).toBeGreaterThan(0.05); // the old Hat on step 5
 	// The MIDI file: the Metal as a cowbell (56), the old Hat as a closed hi-hat (42)
 	const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
-	const ons = (note: number) => { let c = 0; for (let i = 0; i < midi.length - 2; i++) if (midi[i] === 0x99 && midi[i + 1] === note && midi[i + 2] > 0) c++; return c; };
+	const ons = (note: number) => midiNoteOns(midi, 0x99).filter(([n]) => n === note).length;
 	expect([ons(56), ons(42)]).toEqual([1, 1]);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(data.drums.slots.slice(2).map((sl: any) => sl.sound)).toEqual(['kit:metal', 'kit:hat']);
 
 	// The plan's item 29: Metal and Tin hat are no longer offered (not on the shelf, not in a slot's
@@ -12888,7 +12873,7 @@ test('item 68: the Crack beside the Snare, heard, in a slot\'s list and the MIDI
 	await expect(snap).toHaveAttribute('aria-checked', 'true');
 	expect(await page.evaluate(() => (window as any).__counted)).toContain('tool/snap');
 	await page.waitForTimeout(SETTLED);
-	const slots = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.drums.slots;
+	const slots = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.drums.slots;
 	expect((await slots()).map((sl: any) => [sl.sound, sl.snap])).toEqual([['kit:kick', false], ['kit:crack', true], ['kit:tom', false], ['kit:closed', false]]);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(snap).toHaveAttribute('aria-checked', 'false');
@@ -12931,12 +12916,10 @@ test('item 68: the Crack beside the Snare, heard, in a slot\'s list and the MIDI
 	await expect(page.getByRole('button', { name: 'Hear slot 1: Crack' })).toBeVisible();
 	// The MIDI file: the Crack as General MIDI's Electric Snare (40)
 	await importDrums(page, 'Crack MIDI', [[], [4], [], []], (d) => { d.drums.slots[1].sound = 'kit:crack'; });
-	const zip = await exportAudio(page, { bars: 1, ending: 'With tail', mix: true, stems: false, machineStems: false, midi: true, oneShot: false, normalize: false });
+	const zip = await exportAudio(page, { bars: 1, ending: 'As a song', mix: true, stems: false, machineStems: false, midi: true, oneShot: false, normalize: false });
 	const files = unzip(zip.bytes);
 	const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
-	let ons = 0;
-	for (let i = 0; i < midi.length - 2; i++) if (midi[i] === 0x99 && midi[i + 1] === 40 && midi[i + 2] > 0) ons++;
-	expect(ons).toBe(1);
+	expect(midiNoteOns(midi, 0x99).filter(([n]) => n === 40)).toHaveLength(1);
 });
 
 test('Keep as drum: a hit of Rhythm\'s sound on the shelf and in a slot, one undo step; deleted; saved. Bass\'s screen plays its note', async ({ page }) => {
@@ -12948,7 +12931,7 @@ test('Keep as drum: a hit of Rhythm\'s sound on the shelf and in a slot, one und
 	await expect(page.getByRole('button', { name: 'Hear slot 4: Kept 1' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Pick Kept 1' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Hear Kept 1' })).toBeVisible();
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(data.drums.kept).toHaveLength(1);
 	expect(data.drums.kept[0]).toMatchObject({ id: 'kept:1', name: 'Kept 1' });
 	expect(data.drums.kept[0].data.length).toBeGreaterThan(1000);
@@ -12995,7 +12978,7 @@ test('Keep as drum: the chip draws and plays the hit Keep would save', async ({ 
 	await page.getByRole('button', { name: 'Keep as drum in slot 2' }).click();
 	await expect(page.getByRole('group', { name: 'Keep as drum' })).toContainText('Kept as Kept 1');
 	await page.waitForTimeout(SETTLED);
-	const kept = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.drums.kept[0];
+	const kept = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.drums.kept[0];
 	const samples = (kept.data.length * 3) / 4 / 2;
 	expect(Math.abs((samples / kept.sampleRate) * 1000 - ms)).toBeLessThanOrEqual(2);
 	// A new sound: a new picture
@@ -13145,7 +13128,7 @@ test('the old hidden drum lanes: a project from before the Drums machine gets th
 	await expect(on('Snare')).toHaveCount(0);
 	// Saved, there are no lanes but the synth's
 	await page.waitForTimeout(SETTLED);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(data.instruments.map((i: any) => i.name)).toEqual(['synth-voice']);
 	expect(data.drums.lane.rows[0].steps.slice(0, 9)).toEqual([true, false, false, false, false, false, false, false, true]);
 });
@@ -13215,7 +13198,7 @@ test('the Drift machine: six plates in the key, a chord a bar (4 or 8), named on
 	await expect(bars.nth(0)).toHaveAccessibleName('Bar 1: Am');
 	await page.getByRole('button', { name: 'Pattern A' }).click();
 
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(data.drift.length).toBe(8);
 	expect(data.drift.chords[0]).toEqual([true, true, true, false, false, false]);
 	expect(data.drift.chords[1]).toEqual([false, true, true, true, false, false]);
@@ -13243,7 +13226,7 @@ test('the Drift machine plays: held notes carry over the bar line, fade out over
 		Object.assign(d.drift.sound, { attack: 0.25, release: 0.25, wave: 0, spread: 0, drift: 0 });
 		d.drift.pedals = 0;
 	});
-	const zip = await exportAudio(page, { bars: 4, ending: 'With tail', mix: true, stems: false, machineStems: true, midi: true, oneShot: false, normalize: false });
+	const zip = await exportAudio(page, { bars: 4, ending: 'As a song', mix: true, stems: false, machineStems: true, midi: true, oneShot: false, normalize: false });
 	const files = unzip(zip.bytes);
 	const f = (part: string) => files[Object.keys(files).find((k) => k.endsWith(`_${part}.wav`))!];
 	expect(Object.keys(files).filter((k) => k.endsWith('.wav')).map((k) => k.split('_').at(-1)).sort()).toEqual(['drift.wav', 'mix.wav', 'synth.wav']);
@@ -13268,7 +13251,7 @@ test('the Drift machine plays: held notes carry over the bar line, fade out over
 	expect(worst).toBeLessThan(1e-3);
 	// The MIDI file: A3 (57) for two bars and E4 (64) for one, on channel 3
 	const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
-	const ons = (note: number) => { let c = 0; for (let i = 0; i < midi.length - 2; i++) if (midi[i] === 0x92 && midi[i + 1] === note && midi[i + 2] > 0) c++; return c; };
+	const ons = (note: number) => midiNoteOns(midi, 0x92).filter(([n]) => n === note).length;
 	expect([ons(57), ons(64)]).toEqual([1, 1]);
 
 	// A seamless loop of 2 bars with A held in both: it starts at full level (carried round the end)
@@ -13278,7 +13261,7 @@ test('the Drift machine plays: held notes carry over the bar line, fade out over
 		d.drift.length = 4;
 		d.drift.chords[2] = d.drift.chords[3] = Array(6).fill(false);
 	});
-	const loop = await exportAudio(page, { bars: 2, ending: 'Loop', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: false });
+	const loop = await exportAudio(page, { bars: 2, ending: 'To loop', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: false });
 	expect(wavWindow(loop.bytes, 0.05, 0.3).rms).toBeGreaterThan(wavWindow(loop.bytes, 2, 3).rms * 0.7);
 
 	// Live: it plays; the rail's LED mutes it; Stop fades it (the chord in all four bars: on a busy
@@ -13317,7 +13300,7 @@ test('PR 133: a Drift note whose fade-in lasts its whole bar is heard all throug
 		Object.assign(d.drift.sound, { attack: 1, release: 1, wave: 0, spread: 0, drift: 0 });
 		d.drift.pedals = 0;
 	});
-	const wav = (await exportAudio(page, { bars: 4, ending: 'With tail', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: false })).bytes;
+	const wav = (await exportAudio(page, { bars: 4, ending: 'As a song', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: false })).bytes;
 	// A rises through bar 1, halfway up at its middle
 	const mid = wavWindow(wav, 0.9, 1.1).rms, end = wavWindow(wav, 1.85, 1.98).rms;
 	expect(end).toBeGreaterThan(0.02);
@@ -13345,7 +13328,7 @@ test('the Drift machine: a project from before it opens with nothing held, and t
 	await expect(railRow(page, 'Drift').locator('.mr-bar.on')).toHaveCount(0);
 
 	await importDrift(page, 'Drift fit', [[0], [1], [2], [3]]);
-	await chooseFromFileMenu(page, 'Export audio…');
+	await chooseFromFileMenu(page, 'Export audio or MIDI…');
 	const dialog = page.getByRole('dialog', { name: 'Export audio' });
 	// The dialog opens on 4 bars (Drift's chords), and says so for a shorter loop
 	await expect(dialog.getByRole('group', { name: 'Bars' }).getByRole('button', { name: '4', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -13364,7 +13347,7 @@ test('the Drift machine goes straight to the reverb: its Pedals is its send, the
 		Object.assign(d.fx.reverb, { enabled: true, mix: 0.6, decay: 2, reverse: false });
 		Object.assign(d.fx.delay, { enabled: true, mix: 0.5 });
 	});
-	const zip = await exportAudio(page, { bars: 4, ending: 'With tail', mix: true, stems: true, machineStems: false, midi: false, oneShot: false, normalize: false });
+	const zip = await exportAudio(page, { bars: 4, ending: 'As a song', mix: true, stems: true, machineStems: false, midi: false, oneShot: false, normalize: false });
 	const files = unzip(zip.bytes);
 	const f = (part: string) => files[Object.keys(files).find((k) => k.endsWith(`_${part}.wav`))!];
 	expect(wavWindow(f('reverb'), 0.5, 3).peak).toBeGreaterThan(0.01);
@@ -13442,7 +13425,7 @@ test('Drift sounds and Progressions: the headers\' steppers while Drift is shown
 
 	// Saved with the project
 	await page.waitForTimeout(SETTLED);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(data.drift.chords[0]).toEqual([true, true, true, false, false, false]);
 	expect(data.drift.sound.voices).toBe(voices);
 });
@@ -13454,7 +13437,7 @@ test('every Drift sound is heard and stays under the limiter, on a four-note cho
 	const peaks: Record<string, number> = {};
 	for (const name of ['Strings', 'Haze', 'Glass', 'Tide', 'Pump', 'Trance']) {
 		await pick(page.getByRole('group', { name: 'Sound presets · Drift' }), name);
-		const wav = (await exportAudio(page, { bars: 2, ending: 'With tail', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: false })).bytes;
+		const wav = (await exportAudio(page, { bars: 2, ending: 'As a song', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: false })).bytes;
 		peaks[name] = wavPeak(wav);
 	}
 	for (const [name, peak] of Object.entries(peaks)) {
@@ -13516,7 +13499,7 @@ test('item 41: Drift\'s six sounds use its newer features (Motion, Pulse, Octave
 	await checked(pulse(/a gate every step,/));
 	await checked(radio('Drift voicing', 'Open'));
 	await page.waitForTimeout(SETTLED);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(data.drift.sound).toMatchObject({ pulseMode: '1/16', pulseDepth: 0.8, voicing: 'open', motionShape: 'sweep', motionRate: 4, motionDepth: 0.5, cutoff: 1600 });
 	expect(data.patterns.slots[1].tracks.find((t: any) => t.machine === 'drift')).toMatchObject({ pulseMode: '1/16', pulseDepth: 0.8 });
 });
@@ -13634,7 +13617,7 @@ test('Drift\'s Motion: its keys and Depth under the X/Y pad, saved, one undo ste
 	await expect(page.getByRole('slider', { name: 'Motion depth' })).toHaveAttribute('aria-valuetext', '40%');
 	await expect(page.locator('.ds-sound .df-xy-path')).toHaveCount(1);
 	await expect(page.locator('.ds-sound .df-xy-lab.m')).toHaveText('SWEEP · 2 BARS');
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(data.drift.sound).toMatchObject({ motionShape: 'sweep', motionRate: 2, motionDepth: 0.4 });
 	// The Depth turn is one undo step
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
@@ -13657,7 +13640,7 @@ test('Drift\'s Motion: its keys and Depth under the X/Y pad, saved, one undo ste
 
 	// The export dialog: a cycle of 8 bars wants an 8-bar loop (Drift must hold something to play)
 	await importDrift(page, 'Motion loop', [[0, 2]], (d) => { Object.assign(d.drift.sound, { motionShape: 'circle', motionRate: 8, motionDepth: 0.3 }); });
-	await chooseFromFileMenu(page, 'Export audio…');
+	await chooseFromFileMenu(page, 'Export audio or MIDI…');
 	const dialog = page.getByRole('dialog', { name: 'Export audio' });
 	await expect(dialog.getByRole('group', { name: 'Bars' }).getByRole('button', { name: '8', exact: true })).toHaveAttribute('aria-pressed', 'true');
 	await dialog.getByRole('group', { name: 'Bars' }).getByRole('button', { name: '4', exact: true }).click();
@@ -13673,7 +13656,7 @@ test('Drift\'s Motion in the export: Sweep opens and closes the filter every cyc
 		Object.assign(d.drift.sound, { attack: 0.25, release: 0.25, wave: 1, spread: 0.3, drift: 0, cutoff: 1200, motionDepth: 0 });
 		d.drift.pedals = 0;
 	};
-	const render = async () => (await exportAudio(page, { bars: 4, ending: 'Loop', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: false })).bytes;
+	const render = async () => (await exportAudio(page, { bars: 4, ending: 'To loop', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: false })).bytes;
 	// One chord held for all four bars: without Motion as bright all through
 	await importDrift(page, 'Motion still', [[0, 2, 4], [0, 2, 4], [0, 2, 4], [0, 2, 4]], chord);
 	const still = await render();
@@ -13717,7 +13700,7 @@ test('Drift\'s Pulse: its keys and Depth under its screen in Movement, saved, on
 	await page.getByRole('slider', { name: 'Pulse depth' }).focus();
 	for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowUp');
 	await page.waitForTimeout(SETTLED);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(data.drift.sound).toMatchObject({ pulseMode: '1/8', pulseDepth: 0.8 });
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(page.getByRole('slider', { name: 'Pulse depth' })).toHaveAttribute('aria-valuetext', '70%');
@@ -13732,7 +13715,7 @@ test('Drift\'s Pulse in the export: a 1/8 gate, and Duck at every hit of Drums\'
 		d.drift.pedals = 0;
 	};
 	const held = [[0, 2, 4], [0, 2, 4], [0, 2, 4], [0, 2, 4]];
-	const render = async (machineStems = false) => exportAudio(page, { bars: 4, ending: 'Loop', mix: true, stems: false, machineStems, midi: false, oneShot: false, normalize: false });
+	const render = async (machineStems = false) => exportAudio(page, { bars: 4, ending: 'To loop', mix: true, stems: false, machineStems, midi: false, oneShot: false, normalize: false });
 	// A 1/8 gate at full Depth: each 1/8 sounds for its first half, then nothing
 	await importDrift(page, 'Pulse gate', held, (d) => { chord(d); Object.assign(d.drift.sound, { pulseMode: '1/8', pulseDepth: 1 }); });
 	const gate = (await render()).bytes;
@@ -13779,7 +13762,7 @@ test('Drift\'s Duck (item 39): every beat with nothing in Drums\' slot 1, Depth 
 		d.drift.pedals = 0.6;
 		Object.assign(d.fx.reverb, { enabled: true, mix: 0.5, decay: 2.5 });
 	};
-	const render = async () => unzip((await exportAudio(page, { bars: 4, ending: 'Loop', mix: true, stems: true, machineStems: false, midi: false, oneShot: false, normalize: false })).bytes);
+	const render = async () => unzip((await exportAudio(page, { bars: 4, ending: 'To loop', mix: true, stems: true, machineStems: false, midi: false, oneShot: false, normalize: false })).bytes);
 	const get = (files: Record<string, Buffer>, part: string) => files[Object.keys(files).find((k) => k.endsWith(`_${part}.wav`))!];
 	await importDrift(page, 'Duck off', held, setup('off'));
 	const off = await render();
@@ -13859,7 +13842,7 @@ test('Pulse per pattern (item 40): the keys and Depth edit the pattern showing, 
 	await page.waitForTimeout(SETTLED);
 	// Saved, each slot its own (C showing: Drift's own is C's)
 	const pulses = async () => {
-		const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+		const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 		return {
 			sound: [data.drift.sound.pulseMode, data.drift.sound.pulseDepth],
 			slots: data.patterns.slots.map((slot: any) => {
@@ -13903,7 +13886,7 @@ test('Pulse per pattern (item 40) in the chain: each bar its pattern\'s, in the 
 	};
 	await setTempo(page, 120); // a beat is 0.5 s, a bar 2 s
 	await importDrift(page, 'Pulse chain', [[0, 2, 4], [0, 2, 4], [0, 2, 4], [0, 2, 4]], setup);
-	const wav = (await exportAudio(page, { ending: 'Loop', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: false })).bytes;
+	const wav = (await exportAudio(page, { ending: 'To loop', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: false })).bytes;
 	expect(wavSamples(wav).frames / wavSamples(wav).rate).toBeCloseTo(4, 2); // two bars, A then B
 	for (let beat = 1; beat < 8; beat++) {
 		const t = beat * 0.5;
@@ -13968,7 +13951,7 @@ test('Drift\'s Octave and Voicing: keys under the Chord keyboard, saved, one und
 	await page.waitForTimeout(SETTLED);
 	await chord.getByRole('radio', { name: 'Low root' }).click();
 	await page.waitForTimeout(SETTLED);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(data.drift.sound).toMatchObject({ octave: 1, voicing: 'lowroot' });
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(chord.getByRole('radio', { name: 'Close' })).toHaveAttribute('aria-checked', 'true');
@@ -13977,11 +13960,10 @@ test('Drift\'s Octave and Voicing: keys under the Chord keyboard, saved, one und
 	// The MIDI file (channel 3) has the notes as voiced: A minor's A C E is A3 C4 E4 (57 60 64)
 	const notesOf = async (id: string, sound: any) => {
 		await importDrift(page, id, [[0, 1, 2]], (d) => { Object.assign(d.drift.sound, { attack: 0.25, release: 0.25 }, sound); d.drift.pedals = 0; });
-		const zip = await exportAudio(page, { bars: 1, ending: 'With tail', mix: true, stems: false, machineStems: false, midi: true, oneShot: false, normalize: false });
+		const zip = await exportAudio(page, { bars: 1, ending: 'As a song', mix: true, stems: false, machineStems: false, midi: true, oneShot: false, normalize: false });
 		const files = unzip(zip.bytes);
 		const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
-		const on: number[] = [];
-		for (let i = 0; i < midi.length - 2; i++) if (midi[i] === 0x92 && midi[i + 2] > 0 && midi[i + 1] < 128) on.push(midi[i + 1]);
+		const on = midiNoteOns(midi, 0x92).map(([n]) => n);
 		return { notes: [...new Set(on)].sort((a, b) => a - b), mix: files[Object.keys(files).find((k) => k.endsWith('_mix.wav'))!] };
 	};
 	expect((await notesOf('Voicing close', { octave: 0, voicing: 'close' })).notes).toEqual([57, 60, 64]);
@@ -13994,7 +13976,7 @@ test('Drift\'s Octave and Voicing: keys under the Chord keyboard, saved, one und
 		Object.assign(d.drift.sound, { attack: 0.25, release: 0.25, wave: 0, spread: 0, drift: 0, octave: 1 });
 		d.drift.pedals = 0;
 	});
-	const one = await exportAudio(page, { bars: 1, ending: 'With tail', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: false });
+	const one = await exportAudio(page, { bars: 1, ending: 'As a song', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: false });
 	expect(wavPitchHz(one.bytes, 0.8, 1.6)).toBeGreaterThan(428);
 	expect(wavPitchHz(one.bytes, 0.8, 1.6)).toBeLessThan(452);
 });
@@ -14055,7 +14037,7 @@ test('item 43: Drift\'s rows: a click on a bar line strikes the bar (its notes s
 	await page.waitForTimeout(SETTLED);
 
 	// Saved with the bars
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(data.drift.strikes.slice(0, 4)).toEqual([false, true, true, false]);
 	expect(data.drift.lifts.slice(0, 4)).toEqual([false, false, false, true]);
 	expect(await page.locator('.ds-steps').boundingBox()).toEqual(card);
@@ -14067,7 +14049,7 @@ test('item 43: Drift\'s rows: a click on a bar line strikes the bar (its notes s
 	await page.waitForTimeout(SETTLED);
 	await lift(2).click();
 	await page.waitForTimeout(SETTLED);
-	await page.getByRole('button', { name: 'Reset Drift\'s pads' }).click();
+	await page.getByRole('button', { name: 'Clear pads (Drift)' }).click();
 	await expect(roll.locator('[aria-pressed="true"]')).toHaveCount(0);
 });
 
@@ -14081,11 +14063,10 @@ test('item 43: Drift\'s Strike and Lift play in both engines: a struck bar start
 	};
 	await setTempo(page, 120);
 	await importDrift(page, 'Strike and Lift', [[0], [0], [0], [0]], marks);
-	const zip = await exportAudio(page, { bars: 4, ending: 'With tail', mix: true, stems: false, machineStems: false, midi: true, oneShot: false, normalize: false });
+	const zip = await exportAudio(page, { bars: 4, ending: 'As a song', mix: true, stems: false, machineStems: false, midi: true, oneShot: false, normalize: false });
 	const files = unzip(zip.bytes);
 	const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
-	const on: number[] = [];
-	for (let i = 0; i < midi.length - 2; i++) if (midi[i] === 0x92 && midi[i + 2] > 0 && midi[i + 1] < 128) on.push(midi[i + 1]);
+	const on = midiNoteOns(midi, 0x92).map(([n]) => n);
 	// Bars 1–2 one note, bar 3 the same note again, bar 4 an octave up
 	expect(on).toEqual([57, 57, 69]);
 	// The audio (a bar is 2 s at 120 BPM): A3 in bar 2, A4 in bar 4
@@ -14156,7 +14137,7 @@ test('Drift\'s Wave ↔ particle: a mini knob and Fine | Drops under the swarm\'
 	await page.waitForTimeout(SETTLED);
 	await drops.getByRole('radio', { name: 'A run at each new chord' }).click();
 	await page.waitForTimeout(SETTLED);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(data.drift.sound).toMatchObject({ particle: 0.5, grain: 'drops', spinShape: 'bounce', spinLength: 'chord' });
 	expect(await page.locator('.df-swarm').boundingBox()).toEqual(card);
 	expect(await page.locator('.df-swarm .df-big').boundingBox()).toEqual(screen);
@@ -14211,7 +14192,7 @@ test('item 52: Drift\'s fades dragged on the swarm\'s screen (9 bars spaced by t
 	await expect(release).toHaveAttribute('aria-valuetext', '3 bars');
 	await expect(screen.locator('.sp-title small')).toContainText('in 2 bars · out 3 bars');
 	expect(((await at(1)).x - box.x) / box.width).toBeCloseTo(Math.sqrt(6 / 9), 2);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(data.drift.sound).toMatchObject({ attack: 2, release: 3 });
 	// One undo step a drag
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
@@ -14293,7 +14274,7 @@ test('item 52: Drift\'s Chord keyboard lights and names the voiced notes (uprigh
 test('Drift\'s Wave ↔ particle in the export: 0 a steady chord, Fine a steady shimmer, Drops in runs on the bars, about as loud; the stems still add up', async ({ page }) => {
 	await setTempo(page, 120);
 	const held = [[0, 2, 4], [0, 2, 4], [0, 2, 4], [0, 2, 4]];
-	const render = async () => unzip((await exportAudio(page, { bars: 4, ending: 'Loop', mix: true, stems: false, machineStems: true, midi: false, oneShot: false, normalize: false })).bytes);
+	const render = async () => unzip((await exportAudio(page, { bars: 4, ending: 'To loop', mix: true, stems: false, machineStems: true, midi: false, oneShot: false, normalize: false })).bytes);
 	const get = (files: Record<string, Buffer>, part: string) => files[Object.keys(files).find((k) => k.endsWith(`_${part}.wav`))!];
 	// 10 ms windows over bars 2–4 (bar 1 fades in): how loud on average, and the share of them
 	// under a tenth of that (the gaps between grains)
@@ -14348,7 +14329,7 @@ test('Drift\'s Wave ↔ particle in the export: 0 a steady chord, Fine a steady 
 // Chop START (the plan's item 65)
 
 test('Chop (item 65): a row in Song, picking no instrument; its toggle (counted), Cut and Fill lists, Every and Depth; saved, one undo step each; File → New turns it off', async ({ page }) => {
-	const projectChop = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.chop;
+	const projectChop = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.chop;
 	const row = page.getByRole('group', { name: 'Chop' });
 	const toggle = row.getByRole('switch', { name: 'Chop' });
 	// In a narrower window under Drift's row, over the patterns, its screen where the machines' steps
@@ -14476,7 +14457,7 @@ test('Chop in the export (item 65): 1/16 halves every 16th, Depth mixes it back,
 		d.mixer.fx.drift = true;
 	};
 	const chop = (c: object) => ({ enabled: true, cut: '1/16', fill: 'off', every: 4, depth: 1, ...c });
-	const render = async (machineStems = false) => (await exportAudio(page, { bars: 4, ending: 'Loop', mix: true, stems: false, machineStems, midi: false, oneShot: false, normalize: false })).bytes;
+	const render = async (machineStems = false) => (await exportAudio(page, { bars: 4, ending: 'To loop', mix: true, stems: false, machineStems, midi: false, oneShot: false, normalize: false })).bytes;
 	// The open and the shut half of each 16th in bars 2 to 4
 	const halves = (wav: Buffer) => Array.from({ length: 48 }, (_, i) => {
 		const t = 2 + i * 0.125;
@@ -14580,7 +14561,7 @@ test('item 68: MASTER in the Pedals card\'s header (counted), off to begin with:
 	await openPart(page, 'Pedals');
 	await expect(page.locator('#effects-panel .pt-subheader').getByRole('switch', { name: 'Master', exact: true })).toBeVisible();
 	await expect(sw).toHaveAttribute('aria-checked', 'false');
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.master;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.master;
 	expect(await saved()).toEqual({ enabled: false });
 	await page.waitForTimeout(SETTLED);
 	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
@@ -14638,7 +14619,7 @@ test('item 68: MASTER makes a quiet song about twice as loud, exported and live,
 		Object.assign(d.synth.noise, { enabled: true, amount: 0.5 });
 	});
 	await expect(sw).toHaveAttribute('aria-checked', 'true');
-	const zip = await exportAudio(page, { bars: 1, ending: 'Loop', mix: true, stems: true, machineStems: false, midi: false, oneShot: false, normalize: false });
+	const zip = await exportAudio(page, { bars: 1, ending: 'To loop', mix: true, stems: true, machineStems: false, midi: false, oneShot: false, normalize: false });
 	const files = unzip(zip.bytes);
 	const names = Object.keys(files).filter((k) => k.endsWith('.wav'));
 	const mixName = names.find((k) => k.endsWith('_mix.wav'))!;
@@ -14685,7 +14666,7 @@ test('item 68: MASTER makes a quiet song about twice as loud, exported and live,
 // Every on the pads, and Chop in the song START (item 75)
 
 test("item 75: Every on a Synth and a Bass pad: its ⋮ menu's row (the screen names the bar), squares on the pad's foot, kept by its pattern, saved, one undo step; a project from before plays every bar", async ({ page }) => {
-	const project = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const project = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
 	await turnOnPads(page, [0, 8]);
 	await page.waitForTimeout(SETTLED);
@@ -14760,7 +14741,7 @@ test('item 75: Every in the export, live and in the MIDI file: a Synth step on t
 		d.bass.lane.every = Array.from({ length: 16 }, (_, i) => (i === 12 ? '4/4' : 'all'));
 		d.fx.reverb.enabled = false;
 	});
-	const zip = await exportAudio(page, { bars: 4, ending: 'Loop', mix: true, stems: false, machineStems: true, midi: true, oneShot: false, normalize: false });
+	const zip = await exportAudio(page, { bars: 4, ending: 'To loop', mix: true, stems: false, machineStems: true, midi: true, oneShot: false, normalize: false });
 	const files = unzip(zip.bytes);
 	const f = (part: string) => files[Object.keys(files).find((k) => k.endsWith(`_${part}.wav`))!];
 	const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
@@ -14800,7 +14781,7 @@ test('item 75: Every in the export, live and in the MIDI file: a Synth step on t
 });
 
 test('item 75: Chop in the song: a third row on each chain cell marks it (counted), hidden on an empty cell, dim while Chop is off; Every\'s fifth step At change; saved, one undo step each; a new song and File → New clear the marks', async ({ page }) => {
-	const project = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const project = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
 	const mark = (n: number) => chainLink(page, n).getByRole('button', { name: `Cell ${n}: Chop`, exact: true });
 	await importChanged(page, 'Chop marks', (d) => {
@@ -14891,7 +14872,7 @@ test('item 75: Chop in the song, exported and live: At change stops the last bar
 		d.chop = { enabled: true, cut: 'off', fill: 'stop', every: 'change', depth: 1, ...chop };
 	};
 	const render = async (machineStems = false) => {
-		const zip = await exportAudio(page, { ending: 'Loop', mix: true, stems: false, machineStems, midi: false, oneShot: false, normalize: false });
+		const zip = await exportAudio(page, { ending: 'To loop', mix: true, stems: false, machineStems, midi: false, oneShot: false, normalize: false });
 		expect(zip.name).toMatch(/_song-4bars(_mix\.wav|\.zip)$/);
 		return zip.name.endsWith('.zip') ? unzip(zip.bytes) : { [zip.name]: zip.bytes };
 	};
@@ -14951,7 +14932,7 @@ test('item 75: Chop in the song, exported and live: At change stops the last bar
 // Item 79: the song's crash, a cymbal mark on each chain cell beside Chop's (the maintainer's
 // pick: the drop's cymbal lives on the song's cells, whatever the kit)
 test('item 79: the crash marks beside Chop\'s on the chain\'s cells: counted, saved, one undo step; a marked cell starts with the Sizzle, its first bar only, exported (the MIDI file\'s note 57) and live; Drums muted, none', async ({ page }) => {
-	const project = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data; };
+	const project = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data; };
 	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
 	const crash = (n: number) => chainLink(page, n).getByRole('button', { name: `Cell ${n}: Crash`, exact: true });
 	const chop = (n: number) => chainLink(page, n).getByRole('button', { name: `Cell ${n}: Chop`, exact: true });
@@ -14988,7 +14969,7 @@ test('item 79: the crash marks beside Chop\'s on the chain\'s cells: counted, sa
 
 	// Exported: bar 1 (A's first) and bar 3 (B) start with it, bar 2 (A's second) doesn't; the
 	// drums stem holds it; the MIDI file plays note 57 on those bars' step 1
-	const files = unzip((await exportAudio(page, { ending: 'With tail', mix: true, stems: false, machineStems: true, midi: true, oneShot: false, normalize: false })).bytes);
+	const files = unzip((await exportAudio(page, { ending: 'As a song', mix: true, stems: false, machineStems: true, midi: true, oneShot: false, normalize: false })).bytes);
 	const file = (end: string) => files[Object.keys(files).find((k) => k.endsWith(end))!];
 	const mix = file('_mix.wav');
 	expect(wavWindow(mix, 0, 0.05).peak).toBeGreaterThan(0.1);
@@ -15031,7 +15012,7 @@ test('item 79: the crash marks beside Chop\'s on the chain\'s cells: counted, sa
 test('item 79: Roll a song in Club: after each build, F the drop (one long bass note, the beat half time), its cell marked with the crash; the build before it without its bass', async ({ page }) => {
 	await page.addInitScript(() => { let s = 7979; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; });
 	await page.goto('./');
-	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data; };
+	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data; };
 	await page.getByRole('button', { name: /^Style: / }).click();
 	await page.getByRole('listbox', { name: 'Style' }).getByRole('option', { name: 'Club', exact: true }).click();
 	await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
@@ -15500,7 +15481,7 @@ test('item 78: the Simple view\'s ☰ menu stars, filters and finds its saves, e
 });
 
 // Item 81 (the maintainer's note 5: are the saves gone if I clear the browser, or change it?): the
-// whole backup .zip, or several files, given to File → Import file
+// whole backup .zip, or several files, given to File → Open a file
 const saveRecords = (page: Page) => page.evaluate(() => new Promise<any[]>((resolve) => {
 	const req = indexedDB.open('ewave-studio2-db');
 	req.onsuccess = () => {
@@ -15524,7 +15505,7 @@ async function openSavesList(page: Page) {
 	await expect(savesList(page)).toBeVisible();
 }
 
-test('item 81: Import file brings a whole backup back: saves gone return with their dates and stars, those here stay as they are, the open project stays open', async ({ page }) => {
+test('item 81: Open a file brings a whole backup back: saves gone return with their dates and stars, those here stay as they are, the open project stays open', async ({ page }) => {
 	const asked: string[] = [];
 	page.on('dialog', (d) => { asked.push(d.message()); return d.accept(); });
 	const t0 = Date.now();
@@ -15630,7 +15611,7 @@ test('item 81: one reminder to back up, at ten saves with none made; No thanks, 
 	// It goes with fewer than ten, and the next save that makes ten asks again
 	await openSavesList(page);
 	page.once('dialog', (d) => d.accept());
-	await savesList(page).locator('.pc-row', { hasText: 'Song 09' }).getByRole('button', { name: 'Delete project' }).click();
+	await savesList(page).locator('.pc-row', { hasText: 'Song 09' }).getByRole('button', { name: 'Delete Song 09' }).click();
 	await expect(savesList(page).locator('.pc-row', { hasText: 'Song 09' })).toHaveCount(0);
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
 	await page.getByRole('status').filter({ hasText: 'Deleted “Song 09”' }).getByRole('button', { name: 'Undo' }).click();
@@ -16169,7 +16150,7 @@ test('item 84: a save the browser can\'t keep says so in plain words and offers 
 	answers.push('Night bus', true);
 	const [download] = await Promise.all([page.waitForEvent('download'), saveByKeys(page)]);
 	expect(asked).toEqual(['Name your project: [My song 1]',
-		'This browser couldn’t save your project. Its storage may be full. Your music is still here. Download it as a file?']);
+		'This browser couldn’t save your project. Its storage may be full, or set to keep nothing for this site. Your music is still here. Download it as a file?']);
 	const file = JSON.parse(readFileSync((await download.path())!, 'utf8'));
 	expect([download.suggestedFilename(), file.meta.name, file.data.instruments[0].steps.filter(Boolean).length]).toEqual(['Night bus.json', 'Night bus', 2]);
 	await expect(saveKey(page)).toHaveText('Save');
@@ -16560,7 +16541,7 @@ test('item 73: JUST B on the Pedals card (counted): B\'s own pedals and mix, a d
 	const reverb = page.locator('.fx .reverb-pedal .footswitch');
 	const marks = page.locator('.mr-own-mark');
 	const tag = page.locator('.mr-own-tag');
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	await openPart(page, 'Pedals');
 	await expect(just('A')).toHaveAttribute('aria-checked', 'false');
 	await page.waitForTimeout(SETTLED); // the opened project becomes the starting point
@@ -16701,7 +16682,7 @@ async function ownDelaySong(page: Page, id: string) {
 
 test('item 73: B\'s own delay in the export: A dry, B\'s echoes, which ring on into A; the stems add up', async ({ page }) => {
 	await ownDelaySong(page, 'Own delay');
-	const zip = await exportAudio(page, { ending: 'With tail', mix: true, stems: false, machineStems: true, midi: false, oneShot: false, normalize: false });
+	const zip = await exportAudio(page, { ending: 'As a song', mix: true, stems: false, machineStems: true, midi: false, oneShot: false, normalize: false });
 	const files = unzip(zip.bytes);
 	const mix = files[Object.keys(files).find((k) => k.endsWith('_mix.wav'))!];
 	const synth = files[Object.keys(files).find((k) => /_(synth|rhythm)\.wav$/i.test(k))!];
@@ -16780,7 +16761,7 @@ const watchLoops = (page: Page) => page.evaluate(() => {
 const loopsStarted = (page: Page) => page.evaluate(() => (window as any).__loops.length as number);
 
 test('item 82: a key for each ambient sound, on or off for the pattern showing (counted), and one Level; saved, undone, copied with the pattern; none in a project from before, nor after File → New', async ({ page }) => {
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	await openPart(page, 'Song');
 	for (const n of AMBIENT) await expect(ambientKey(page, n, 'A')).toHaveAttribute('aria-pressed', 'false');
 	// Between Chop's row and the pattern keys
@@ -16905,14 +16886,14 @@ test('item 82: exported, the sound plays in its pattern\'s bars, round the pedal
 		d.patterns.ambience = [null, ['waves']];
 		d.ambience = { level: 1 };
 	});
-	const stems = async (ending: 'With tail' | 'Loop') => {
+	const stems = async (ending: 'As a song' | 'To loop') => {
 		const zip = await exportAudio(page, { ending, mix: true, stems: true, machineStems: true, midi: false, oneShot: false, normalize: false });
 		const files = unzip(zip.bytes);
 		const of = (end: RegExp) => files[Object.keys(files).find((k) => end.test(k))!];
 		return { mix: of(/_mix\.wav$/i), ambience: of(/_ambience\.wav$/i), synth: of(/_(synth|rhythm)\.wav$/i), dry: of(/_dry\.wav$/i), reverb: of(/_reverb\.wav$/i), names: Object.keys(files) };
 	};
 	await song('reverb');
-	const f = await stems('With tail');
+	const f = await stems('As a song');
 	const rms = (w: Buffer, a: number, b: number) => wavWindow(w, a, b).rms;
 	// B is bar 2 (2 s to 4 s): the waves come in there, and fade in A's first 0.6 s
 	expect(rms(f.ambience, 0, 1.99)).toBeLessThan(1e-5);
@@ -16928,13 +16909,13 @@ test('item 82: exported, the sound plays in its pattern\'s bars, round the pedal
 	expect(worst(f.mix, [f.ambience, f.synth])).toBeLessThan(1e-3);
 	// A seamless loop of the waves all through: as loud at its seam as in it
 	await importChanged(page, 'Ambience loop', (d) => { d.patterns.chainOn = false; d.patterns.ambience = [['rain']]; d.patterns.slots[0] = null; });
-	const l = await stems('Loop');
+	const l = await stems('To loop');
 	const loud = rms(l.ambience, 0.7, 1.3), seam = rms(l.ambience, 0, 0.5);
 	expect(seam / loud).toBeGreaterThan(0.75);
 	expect(seam / loud).toBeLessThan(1.35);
 	// None on: no stem of them
 	await importChanged(page, 'No ambience', (d) => { delete d.patterns.ambience; });
-	expect((await stems('Loop')).names.some((n) => /_ambience\.wav$/i.test(n))).toBe(false);
+	expect((await stems('To loop')).names.some((n) => /_ambience\.wav$/i.test(n))).toBe(false);
 });
 
 test('item 82: the Simple view\'s FX page has them on a strip under the lo-fi deck, with Stairs; a phone hasn\'t', async ({ page }) => {
@@ -16988,7 +16969,7 @@ test('item 82: Roll a song puts an ambient sound under some songs of a style tha
 	for (let i = 0; i < 14 && !(some && none); i++) {
 		await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
 		await page.waitForTimeout(SETTLED);
-		const d = JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data.patterns;
+		const d = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.patterns;
 		if (d.ambience) some ??= d; else none = true;
 	}
 	expect(some, 'a song with one').toBeTruthy();
@@ -17021,7 +17002,7 @@ async function frontShown(page: Page) {
 const partBox = (page: Page, part: Part) => page.getByRole('tablist', { name: 'Parts' }).getByRole('tab', { name: part });
 /** The open part's key, "See the back", or "See the front" */
 const turnRound = (page: Page, part: Part) => page.getByRole('button', { name: new RegExp(`^See the (back|front) of ${part}$`) }).click();
-const projectData = async (page: Page) => JSON.parse((await downloadFromFileMenu(page, 'Export file')).toString('utf8')).data;
+const projectData = async (page: Page) => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 /** The hole of a socket, or of a plug, by its id in src/lib/cables.ts */
 const hole = async (back: Locator, id: string) => {
 	const b = (await back.locator(`[data-jack="${id}"]`).boundingBox())!;
@@ -17735,3 +17716,400 @@ test('item 85: Play with nothing to play says what to do, until there is somethi
 	await stop.click();
 });
 // A CLEARER LOOK END
+
+// WORKS FOR EVERYONE START (item 86)
+// A click as a screen reader, a switch or voice control sends it: only the click, no press before it
+const plainClick = (el: Locator) => el.evaluate((e) => (e as HTMLElement).click());
+// The one line a screen reader reads out when something has happened (src/lib/say.ts)
+const spoken = (page: Page) => page.locator('[data-said]');
+// Files a test keeps from the page: their failed requests are what it wants
+const meantToFail = (file: RegExp) => { problems = problems.filter((p) => !(p.startsWith('failed: ') && file.test(p))); };
+
+test('item 86: the pads, the drum steps, the rows under them and TAP take a plain click, in every view', async ({ page, browser }) => {
+	const on = (el: Locator, yes = true) => expect(el).toHaveAttribute('aria-pressed', String(yes));
+	// The Full view: a pad, its Accent, a drum step, and off again with a second click
+	await plainClick(pads(page).nth(2));
+	await on(pads(page).nth(2));
+	const accent = page.locator('.rs-key.accent').nth(2);
+	await plainClick(accent);
+	await on(accent);
+	await plainClick(accent);
+	await on(accent, false);
+	await plainClick(pads(page).nth(2));
+	await on(pads(page).nth(2), false);
+	// (a mouse's press still counts once: its click isn't a second one)
+	await pads(page).nth(2).click();
+	await on(pads(page).nth(2));
+	await showKey(page, 'Drums').click();
+	const step = page.locator('.dp-cell').nth(3);
+	await plainClick(step);
+	await on(step);
+	// TAP, every 400 ms: 150 BPM
+	await page.locator('.tap-btn').evaluate(async (tap) => {
+		for (let i = 0; i < 6; i++) { (tap as HTMLElement).click(); await new Promise((r) => setTimeout(r, 400)); }
+	});
+	const bpm = Number(await page.getByRole('slider', { name: 'Tempo' }).getAttribute('aria-valuenow'));
+	expect(bpm).toBeGreaterThan(135);
+	expect(bpm).toBeLessThan(160);
+
+	// The Simple view
+	await toSimpleView(page);
+	const cell = page.locator('.pl-dcell').nth(5);
+	await plainClick(cell);
+	await on(cell);
+	await page.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name: 'Synth', exact: true }).click();
+	await plainClick(page.locator('.pl-pad').nth(7));
+	await on(page.locator('.pl-pad').nth(7));
+
+	// A phone
+	const phone = await browser.newContext({ baseURL: 'http://localhost:4173/studio2/', viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+	const p = await phone.newPage();
+	await p.route(/gc\.zgo\.at|goatcounter\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+	await p.addInitScript(() => localStorage.setItem('ewave-studio2:visited', '1'));
+	await p.goto('./');
+	await plainClick(p.locator('.pl-pad').nth(4));
+	await on(p.locator('.pl-pad').nth(4));
+	await phone.close();
+});
+
+test('item 86: a sheet takes the keyboard in, Tab stays in it, Escape closes it and the key that opened it has it back', async ({ page }) => {
+	await toSimpleView(page);
+	const inside = (d: Locator) => d.evaluate((e) => e.contains(document.activeElement));
+	const menu = page.getByRole('dialog', { name: 'Menu' });
+	const key = page.getByRole('button', { name: /^Menu/ });
+	await key.focus();
+	await page.keyboard.press('Enter');
+	await expect(menu).toBeVisible();
+	await expect.poll(() => inside(menu)).toBe(true);
+	// Round all of it and past the end: still in
+	const stops = await menu.locator('button:visible, input:visible').count();
+	for (let i = 0; i < stops + 3; i++) await page.keyboard.press('Tab');
+	expect(await inside(menu)).toBe(true);
+	await page.keyboard.press('Escape');
+	await expect(menu).toBeHidden();
+	await expect(key).toBeFocused();
+	// The Edit sheet and the tempo's dial, the same
+	for (const [name, sheet] of [['Edit', /^Edit the /], [/BPM/, 'Tempo']] as const) {
+		const opener = page.locator('.pv').getByRole('button', { name, exact: typeof name === 'string' }).first();
+		await opener.focus();
+		await page.keyboard.press('Enter');
+		const d = page.getByRole('dialog', { name: sheet });
+		await expect(d).toBeVisible();
+		await expect.poll(() => inside(d)).toBe(true);
+		await page.keyboard.press('Escape');
+		await expect(d).toBeHidden();
+		await expect(opener).toBeFocused();
+	}
+	// In the Full view a list of presets: ↓ from the one chosen, Enter takes it
+	await toFullView(page);
+	await openPart(page, 'Sound');
+	const names = soundsBox(page).getByRole('button', { name: /^Sound: / });
+	await names.focus();
+	await page.keyboard.press('Enter');
+	const second = (await soundsBox(page).getByRole('option').nth(1).textContent())!.trim();
+	await expect(soundsBox(page).getByRole('option').first()).toBeFocused();
+	await page.keyboard.press('ArrowDown');
+	await page.keyboard.press('Enter');
+	await expect(names).toBeFocused();
+	await expect(names).toHaveAccessibleName(`Sound: ${second}`);
+});
+
+test('item 86: a song rolled, changed, saved and exported with the keyboard alone, in the Full view and the Simple view', async ({ page }) => {
+	takeTheName(page);
+	const press = (key: string) => page.keyboard.press(key);
+	const at = () => page.evaluate(() => { const a = document.activeElement!; return (a.getAttribute('aria-label') || a.textContent || '').trim().replace(/\s+/g, ' '); });
+	// On with a key (Tab, or an arrow in a list) until it's on the control of that name
+	const goTo = async (name: RegExp, key = 'Tab') => {
+		for (let i = 0; i < 250; i++) {
+			if (name.test(await at())) return;
+			await press(key);
+		}
+		throw new Error(`${name} isn't reached with ${key}`);
+	};
+	for (const view of ['Full', 'Simple']) {
+		if (view === 'Simple') { await goTo(/^Simple view$/); await press('Enter'); await expect(page.locator('.pv')).toBeVisible(); }
+		await goTo(/^Roll a song$/);
+		await press('Enter');
+		await expect(spoken(page)).toHaveText(/^Song: .+; \d+ bars: /);
+		// A pad: into the row, two along
+		await goTo(/^Step 1\b(?! settings)/);
+		await press('ArrowRight');
+		await press('ArrowRight');
+		expect(await at()).toMatch(/^Step 3\b/);
+		const pressed = () => page.evaluate(() => document.activeElement!.getAttribute('aria-pressed'));
+		const before = await pressed();
+		await press('Enter');
+		await expect.poll(pressed).toBe(before === 'true' ? 'false' : 'true');
+		// A knob
+		await goTo(view === 'Full' ? /^Cutoff$/ : /^Tone$/);
+		const value = () => page.evaluate(() => Number(document.activeElement!.getAttribute('aria-valuenow')));
+		const was = await value();
+		await press(was > 50 ? 'ArrowDown' : 'ArrowUp');
+		await expect.poll(value).not.toBe(was);
+		const menu = view === 'Full' ? /^File/ : /^Menu/;
+		const openMenu = async () => { await goTo(menu); await press('Enter'); };
+		if (view === 'Simple') await openMenu(); // (Save is in it there)
+		await goTo(/^Save$/);
+		await press('Enter');
+		await expect(spoken(page)).toHaveText(/^Saved “.+”$/);
+		// The menu, the dialog, the file; and the keyboard is back on the menu's key
+		if (view === 'Full') await openMenu();
+		await goTo(/^Export audio/, view === 'Full' ? 'ArrowDown' : 'Tab');
+		await press('Enter');
+		await expect(page.getByRole('dialog', { name: 'Export audio' })).toBeVisible();
+		await goTo(/^Pattern /); // (a bar or a few: quicker than the song)
+		await press('Enter');
+		await goTo(/^Export$/);
+		const [file] = await Promise.all([page.waitForEvent('download'), press('Enter')]);
+		expect(file.suggestedFilename()).toMatch(/_mix\.wav$/);
+		await expect(page.getByRole('dialog', { name: 'Export audio' })).toBeHidden();
+		await expect.poll(at).toMatch(menu);
+	}
+});
+
+test('item 86: what happened is spoken: a song rolled, a sound, a pattern, undo and a save', async ({ page }) => {
+	await page.locator('.ds-transport').getByRole('button', { name: 'Roll a song', exact: true }).click();
+	await expect(spoken(page)).toHaveText(/^Song: .+; \d+ bars: /);
+	await openPart(page, 'Sound');
+	await pick(soundsBox(page), 'Pluck');
+	await expect(spoken(page)).toHaveText('Synth sound: Pluck');
+	await page.waitForTimeout(SETTLED);
+	await patternsBox(page).getByRole('button', { name: 'Random Synth pattern' }).click();
+	await expect(spoken(page)).toHaveText('Synth pattern rolled');
+	await page.waitForTimeout(SETTLED);
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(spoken(page)).toHaveText('Undone');
+	takeTheName(page);
+	await page.locator('.pc-primary').click();
+	await expect(spoken(page)).toHaveText(/^Saved “.+”$/);
+	// It's there for a screen reader in the Simple view too, where the Full view is hidden
+	await toSimpleView(page);
+	await page.locator('.pv').getByRole('button', { name: 'Random sound', exact: true }).click();
+	await expect(spoken(page)).toHaveText(/ rolled$/);
+	expect(await spoken(page).evaluate((e) => !e.closest('[inert], [hidden]') && e.getClientRects().length > 0)).toBe(true);
+	// and gone again after a few seconds, so nobody comes across an old one
+	await expect(spoken(page)).toHaveText('', { timeout: 9000 });
+});
+
+test('item 86: zoomed in, the Simple view stays: a wide window however low scrolls to all of it', async ({ page }) => {
+	await toSimpleView(page);
+	// 1920 × 1080 at 200 %, and a small laptop at 150 %
+	for (const [width, height] of [[960, 470], [911, 430]]) {
+		await page.setViewportSize({ width, height });
+		await expect(page.locator('.pv')).toBeVisible();
+		const play = page.locator('.pv-play'), menu = page.getByRole('button', { name: /^Menu/ });
+		await play.scrollIntoViewIfNeeded();
+		await expect(play).toBeInViewport({ ratio: 1 });
+		await menu.scrollIntoViewIfNeeded();
+		await expect(menu).toBeInViewport({ ratio: 1 });
+		// nothing off to the side, and the pads still a finger's size
+		expect(await page.locator('.pv').evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+		expect((await page.locator('.pl-pad').first().boundingBox())!.width).toBeGreaterThanOrEqual(44);
+	}
+	// A list is no taller than the window
+	await page.locator('.pv').getByRole('button', { name: /^Style: / }).click();
+	const list = (await page.getByRole('listbox', { name: 'Style' }).boundingBox())!;
+	expect(list.y).toBeGreaterThanOrEqual(0);
+	await page.keyboard.press('Escape');
+	// Where its pads would be slivers it's the Full view, as before
+	await page.setViewportSize({ width: 800, height: 470 });
+	await expect(page.locator('.pv')).toHaveCount(0);
+	await expect(page.locator('.ds-grid')).toBeVisible();
+});
+
+test('item 86: in Windows\' high contrast every pad has an edge and the ones that are on are filled', async ({ page }) => {
+	await page.emulateMedia({ forcedColors: 'active' });
+	await turnOnPads(page, [0]);
+	const look = (el: Locator) => el.evaluate((e) => { const s = getComputedStyle(e); return { line: `${s.outlineStyle} ${s.outlineWidth}`, fill: s.backgroundColor }; });
+	const lit = await look(pads(page).nth(0)), off = await look(pads(page).nth(1));
+	expect([lit.line, off.line]).toEqual(['solid 1px', 'solid 1px']);
+	expect(lit.fill).not.toBe(off.fill);
+	// The keyboard's ring is the thicker one
+	await pads(page).nth(1).focus();
+	await page.keyboard.press('ArrowRight');
+	expect((await look(pads(page).nth(2))).line).not.toBe('solid 1px');
+});
+
+test('item 86: a song\'s export starts As a song, a pattern\'s To loop; the parts and the keys have names of their own', async ({ page }) => {
+	await turnOnPads(page, [0]);
+	await openPart(page, 'Song');
+	await chainCell(page, 1).click();
+	await page.locator('.mr-chain').getByRole('switch', { name: 'Song' }).click();
+	await chooseFromFileMenu(page, 'Export audio or MIDI…');
+	const dialog = page.getByRole('dialog', { name: 'Export audio' });
+	const ending = (name: string) => dialog.getByRole('group', { name: 'Ending' }).getByRole('button', { name, exact: true });
+	await expect(ending('As a song')).toHaveAttribute('aria-pressed', 'true');
+	await dialog.getByRole('group', { name: 'Play' }).getByRole('button', { name: 'Pattern A', exact: true }).click();
+	await expect(ending('To loop')).toHaveAttribute('aria-pressed', 'true');
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	// The Pedals part is called that (it was the Sound part's name), and each pad's ⋮ says which step
+	await openPart(page, 'Pedals');
+	await expect(page.getByRole('region', { name: 'Pedals', exact: true })).toBeVisible();
+	const dots = await page.locator('.pad-settings-dot').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+	expect(new Set(dots).size).toBe(16);
+	expect(dots[4]).toBe('Step 5 settings');
+	// One main heading, and the page's landmarks
+	await expect(page.locator('h1')).toHaveCount(1);
+	await expect(page.locator('main')).toHaveCount(1);
+});
+
+test('item 86: where the browser keeps nothing, the app opens and plays, says that saving is off, and Save hands over a file', async ({ page }) => {
+	await page.addInitScript(() => {
+		for (const k of ['localStorage', 'sessionStorage']) {
+			Object.defineProperty(window, k, { configurable: true, get() { throw new DOMException('Refused', 'SecurityError'); } });
+		}
+		IDBFactory.prototype.open = () => { throw new DOMException('Refused', 'SecurityError'); };
+	});
+	await page.goto('./');
+	const notice = page.getByRole('region', { name: 'Notice' });
+	await expect(notice).toContainText('Saving is off');
+	await expect(spoken(page)).toContainText('Saving is off');
+	await notice.getByRole('button', { name: 'Close' }).click();
+	await expect(notice).toBeHidden();
+	// Every visit is the first there: its beat
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect.poll(() => notesPlayed(page)).toBeGreaterThan(2);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	const { asked } = answerDialogs(page);
+	await turnOnPads(page, [1]);
+	const [file] = await Promise.all([page.waitForEvent('download'), saveByKeys(page)]);
+	expect(asked.at(-1)).toContain('set to keep nothing for this site. Your music is still here. Download it as a file?');
+	expect(JSON.parse(readFileSync((await file.path())!, 'utf8')).data.instruments[0].steps[1]).toBe(true);
+});
+
+test('item 86: a part of the app that can\'t be fetched: the page says so, and Reload brings it, with the song as it was', async ({ page }) => {
+	answerDialogs(page); // (the browser asks before leaving work that isn't saved)
+	await turnOnPads(page, [0, 4]);
+	let gone = true;
+	const RECIPES_FILE = /\/recipes-[^/]*\.js$/, PAGE_FILE = /\/index\.html$/;
+	for (const file of [RECIPES_FILE, PAGE_FILE]) await page.route(file, (r) => (gone ? r.abort() : r.continue()));
+	await page.getByRole('button', { name: /^Style: / }).click();
+	await page.getByRole('listbox', { name: 'Style' }).getByRole('option', { name: 'Club', exact: true }).click();
+	const notice = page.getByRole('region', { name: 'Notice' }), reload = notice.getByRole('button', { name: 'Reload' });
+	await expect(notice).toContainText('couldn’t be fetched');
+	// Still no connection: the page stays
+	await reload.click();
+	await expect(notice).toContainText('still no connection');
+	expect(await onPads(page)).toEqual([0, 4]);
+	gone = false;
+	await Promise.all([page.waitForEvent('load'), reload.click()]);
+	await expect(leftOpen(page)).toBeVisible();
+	expect(await onPads(page)).toEqual([0, 4]);
+	await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
+	await expect(spoken(page)).toHaveText(/^Song: /);
+	meantToFail(RECIPES_FILE);
+	meantToFail(PAGE_FILE);
+});
+
+test('item 86: an app that can\'t start says so after a while; its page hands over the songs, which open in another browser', async ({ page, browser }) => {
+	answerDialogs(page);
+	await turnOnPads(page, [0, 4]);
+	await saveByKeys(page);
+	await expect(saveKey(page)).toHaveText('Saved');
+	const name = await projectName(page).inputValue();
+	await turnOnPads(page, [8]); // not saved
+	await expect.poll(async () => (await safetyCopies(page)).length).toBe(1);
+
+	const APP_FILE = /\/index-[^/]*\.js$/;
+	await page.route(APP_FILE, (r) => r.abort());
+	await page.goto('./');
+	const words = page.locator('#start');
+	await expect(words).toBeHidden();
+	expect(await words.evaluate((e) => getComputedStyle(e).animationDelay)).toBe('8s');
+	await page.addStyleTag({ content: '#start { animation-delay: 0s !important; }' }); // (not waited for here)
+	await expect(words).toBeVisible();
+	await words.getByRole('link', { name: 'get them as files' }).click();
+	await expect(page.getByRole('listitem')).toHaveCount(2);
+	await expect(page.getByRole('listitem').first()).toContainText(`${name} (not saved yet)`);
+	const [zip] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download all of them (.zip)' }).click()]);
+	const [one] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: `Download ${name}`, exact: true }).click()]);
+	expect(JSON.parse(readFileSync((await one.path())!, 'utf8')).meta.name).toBe(name);
+
+	// Another browser: none there (and no empty database left behind, which the app would trip over)
+	const other = await browser.newContext({ baseURL: page.url().replace(/rescue\.html.*/, ''), viewport: { width: 1600, height: 1200 }, serviceWorkers: 'block' });
+	const p = await other.newPage();
+	await p.goto('./rescue.html');
+	await expect(p.locator('#says')).toHaveText('There are none in this browser.');
+	expect(await p.evaluate(async () => (await indexedDB.databases()).length)).toBe(0);
+	await p.route(/gc\.zgo\.at|goatcounter\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+	await p.goto('./');
+	await expect(pads(p).first()).toBeVisible();
+	await expect(p.locator('#start')).toHaveCount(0); // it has started: the words are gone
+	await importFiles(p, { name: 'songs.zip', mimeType: 'application/zip', buffer: readFileSync((await zip.path())!) });
+	await expect.poll(() => listedSaves(p)).toEqual([`${name} (not saved yet)`, name]);
+	await other.close();
+	meantToFail(APP_FILE);
+});
+
+test('item 86: a song\'s export counts its bars, and Cancel stops it; the dialog stays', async ({ page }) => {
+	await turnOnPads(page, [0, 6]);
+	await openPart(page, 'Song');
+	await chainCell(page, 1).click();
+	for (let i = 0; i < 7; i++) await chainRep(page, 1).click(); // ×8
+	await page.locator('.mr-chain').getByRole('switch', { name: 'Song' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Export audio' });
+	const says = dialog.locator('.export-status');
+	await chooseFromFileMenu(page, 'Export audio or MIDI…');
+	await dialog.getByRole('checkbox', { name: /^Instrument stems/ }).check();
+	const files = await says.innerText();
+	// The render waits at each bar line for the page, so its words can be read here: it's held at one
+	await page.evaluate(() => {
+		const w = window as any, go = OfflineAudioContext.prototype.resume;
+		w.__held = [];
+		OfflineAudioContext.prototype.resume = function () { return new Promise<void>((done) => w.__held.push(() => go.call(this).then(done))); };
+		w.__next = () => w.__held.splice(0).forEach((f: () => void) => f());
+	});
+	const next = () => page.evaluate(() => (window as any).__next());
+	let downloads = 0;
+	page.on('download', () => downloads++);
+	await dialog.getByRole('button', { name: 'Export', exact: true }).click();
+	await expect(says).toHaveText('Making part 1 of 2: bar 2 of 8');
+	await expect(dialog.getByRole('progressbar', { name: 'Export' })).toHaveAttribute('aria-valuenow', '1');
+	await next();
+	await expect(says).toHaveText('Making part 1 of 2: bar 3 of 8');
+	// The keyboard is on Cancel, the one thing to do meanwhile; Enter there stops it
+	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(says).toHaveText(files);
+	await expect(spoken(page)).toHaveText('Export cancelled');
+	await expect(dialog.getByRole('button', { name: 'Export', exact: true })).toBeEnabled();
+	await next();
+	expect(downloads).toBe(0);
+	// Again, and Escape does the same, then closes it
+	await dialog.getByRole('button', { name: 'Export', exact: true }).click();
+	await expect(says).toHaveText('Making part 1 of 2: bar 2 of 8');
+	await page.keyboard.press('Escape');
+	await expect(says).toHaveText(files);
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+});
+
+test('item 86: a song built a bar at a time sounds as it does built all at once, as Firefox has to', async ({ page }) => {
+	// Everything a bar hands on to the next: slides, repeats, a held chord, REV's Next hit, Chop, the
+	// delay's echoes, pedals of a pattern's own, a random sweep
+	await importChanged(page, 'item86-export', (d) => {
+		const lane = d.instruments[0], n = lane.steps.length, every = (k: number) => Array.from({ length: n }, (_, i) => i % k === 0);
+		Object.assign(lane, { steps: every(3), slides: every(6), ratchets: every(5).map((on) => (on ? 3 : 1)), accents: every(4) });
+		d.synth.pitchEnv = { ...d.synth.pitchEnv, enabled: true, mode: 'random', semitones: 12 };
+		d.synth.noise = { ...d.synth.noise, enabled: true, amount: 0.3 };
+		d.bass.lane.steps = every(2);
+		d.fx.delay = { ...d.fx.delay, enabled: true, mix: 0.4 };
+		d.fx.reverb = { ...d.fx.reverb, enabled: true, mix: 0.5, reverse: true, swell: 'next' };
+		d.chop = { ...d.chop, enabled: true, cut: '1/16', fill: 'roll', every: 2 };
+		d.transport.tempo = 160;
+	});
+	const samples = async () => {
+		await page.evaluate(() => { Math.random = () => 0.5; }); // (each export's numbers follow from one of these)
+		return wavSamples((await exportAudio(page, { bars: 4, ending: 'As a song', normalize: false })).bytes).samples;
+	};
+	const byBar = await samples();
+	await page.evaluate(() => { delete (OfflineAudioContext.prototype as any).suspend; });
+	const atOnce = await samples();
+	expect(byBar.length).toBe(atOnce.length);
+	let worst = 0, peak = 0;
+	for (let i = 0; i < byBar.length; i++) { worst = Math.max(worst, Math.abs(byBar[i] - atOnce[i])); peak = Math.max(peak, Math.abs(byBar[i])); }
+	expect(peak).toBeGreaterThan(0.1);
+	expect(worst).toBeLessThan(1e-4);
+});
+// WORKS FOR EVERYONE END

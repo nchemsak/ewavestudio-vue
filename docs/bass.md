@@ -61,7 +61,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   stopped): a step played only in bar 1 or 2 of every 2, or bar 1 or 4 of every 4 ("a bass note
   only on the 4th bar, a turn before the loop repeats", the maintainer), marked with squares on
   the pad's foot; see "Every on the Synth's and Bass's pads". `bassBarPlan()` plays a bar with
-  the steps it leaves out turned off, so a tie or slide into one ends there. The header's Reset
+  the steps it leaves out turned off, so a tie or slide into one ends there. The header's Clear pads
   resets the chosen machine's (Bass: every step off, A1, no accent, slide or tie); no Repeats
   brush for Bass. The header says **BASS** in its colour with its picture since item 71 ("Step
   Sequencer · Bass" before; see "The instrument shown" in docs/conventions.md), its dot mutes the

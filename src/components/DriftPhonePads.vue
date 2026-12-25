@@ -72,6 +72,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { carriesOn } from '../lib/machines/drift';
 import { SLOT_NAMES } from '../lib/patterns/slots';
+import { isPlainClick } from '../lib/press';
 
 const props = defineProps<{
     plates: { name: string; octave: string; deg: string; hue: number }[];
@@ -142,9 +143,9 @@ function paintMove(e: PointerEvent) {
     for (let k = lo; k <= hi; k++) if (!!rowList.value[k] !== paint.on) emit('mark', row.value, k, paint.on);
 }
 function paintUp() { paint = null; }
-// A keyboard's Enter or Space (a click with no pointer) toggles
+// A click with no press before it toggles: a keyboard's Enter, a screen reader's (press.ts)
 function keyClick(e: MouseEvent, b: number) {
-    if (e.detail === 0) emit('mark', row.value, b, !rowList.value[b]);
+    if (isPlainClick(e)) emit('mark', row.value, b, !rowList.value[b]);
 }
 </script>
 

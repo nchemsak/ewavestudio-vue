@@ -509,7 +509,7 @@ button.cb-jack { cursor: pointer; }
 
 .cb-jack:focus-visible,
 .cb-zoom:focus-visible {
-    outline: 2px solid hsl(var(--pt-accent) 82% 62%);
+    outline: 2px solid var(--pt-ring);
     outline-offset: 1px;
 }
 
@@ -584,6 +584,7 @@ button.cb-jack.on i { cursor: grab; }
 
 /* It would do nothing now (its title says what's missing) */
 .cb-jack.idle { opacity: .5; }
+.cb-jack.idle:focus-visible { opacity: 1; }
 
 /* The key picked, on its way to the next bar */
 .cb-jack.waits { animation: cb-waits .5s ease-in-out infinite alternate; }

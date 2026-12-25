@@ -93,7 +93,7 @@ docs/") lists the other files.
   asks the slot playing). A unit test and a browser test (A without a chord, A×8 B×2: G from
   bar 9) fail without it.
 - **Export** (`scheduleStepSequencer.ts`): `state.drift` { voice, level, pedals, length,
-  chords, plateHz, loop }; every run of bars one note. In a **seamless loop** (`loop`, Loop in
+  chords, plateHz, loop }; every run of bars one note. In a **seamless loop** (`loop`, To loop in
   the dialog) a plate held in the last bar and the first is carried round: it starts at full
   level (a 50 ms fade in) and fades out over 50 ms past the end, which the fold lays over that
   start; a note that ends at the loop's end fades out over Release, folded onto the start as it
@@ -116,7 +116,7 @@ docs/") lists the other files.
   the bar playing (as before, an edit applies to it at once). Stopped, the plates stay on the
   last bar shown; Play follows from bar 1. Browser test at 300 BPM: following, holding bar 1,
   following again, Stop. Under 640 px the plates are 3 × 2 and the bars
-  4 a row. Under the bars, the roll of its notes (item 43, see "Drift's rows"). The header's Reset
+  4 a row. Under the bars, the roll of its notes (item 43, see "Drift's rows"). The header's Clear pads
   lets go of every plate in every bar, and clears Strike and Lift. No line of text under the
   bars since PR 133 ("The plates edit bar 1 · a chord a bar, from Play, round the chain · a note
   two bars share carries on" confused more than it told; the picked bar is outlined, and each
@@ -214,7 +214,7 @@ docs/") lists the other files.
   otherwise the sound it was), in half the rolls (any shape, 2–16 bars, Depth 15–50 %); with Depth 0
   the shape and Rate don't count when a sound is matched. **Export**: a seamless loop that isn't a
   whole number of cycles gets a note, "Drift's Motion takes 8 bars a cycle…", with **Use 8 bars**
-  (none fits 16: With tail), and the dialog opens on a length that fits. **On the phone**:
+  (none fits 16: As a song), and the dialog opens on a length that fits. **On the phone**:
   the Mod page (item 24, see "The Drift machine", On the phone).
   Browser tests: the controls, saved, one undo step, the dot moving (the filter only for Sweep) and
   going home after Stop, the dialog's note; exports measured for Sweep (brightest a quarter into
@@ -285,7 +285,7 @@ docs/") lists the other files.
   gate (each 1/8 sounding for its first half, silent after, at full Depth), Duck from a muted
   Drums machine's four on the floor (low just after each beat and still a third of the way on,
   back just before the next, the machine stems adding up), Duck with nothing in slot 1 (every
-  beat, −12 dB at 50 %, the reverb stem dipped too, the effects stems adding up); live, a 1/4 gate
+  beat, −12 dB at 50 %, the reverb stem dipped too, the pedal stems adding up); live, a 1/4 gate
   opening and shutting.
 - **Octave and Voicing** (PR 139, the plan's item 21; `voicedBar()` and `driftNoteRuns()` in
   `src/audio/drift.ts`, unit-tested): where the chord sits and how it's spread, both engines.
@@ -341,7 +341,7 @@ docs/") lists the other files.
   notes' fade; a preview (a plate, a bar, the screen) gets runs from its start (`spinFrom()`), so
   it isn't silent at 100 %; Play drops whatever was left. **The export** lays every bar, through
   the tail; a seamless loop's runs count round the loop (its bar 0 follows its last: a Chord run
-  starts there only if the chord changes), With tail's from the first bar. A loop of whole Drift
+  starts there only if the chord changes), As a song's from the first bar. A loop of whole Drift
   bars (the dialog's note, "The Drift machine", Export) holds whole runs. The knob and Fine | Drops
   follow at once (a 20 ms glide; a new shape crossfades). Nothing runs while Particle is 0: **at 0
   nothing runs and the gain is exactly 1**, so a sound without it plays as before (and the browser
@@ -416,7 +416,7 @@ docs/") lists the other files.
     card is still 321 px.
   - **Saved** as `drift.strikes` and `drift.lifts` (8 booleans each; bars saved before have none).
     A progression and its dice clear them, and a progression with any lights nothing (the
-    phone's stepper reads "Own"); the header's Reset and File → New clear them; the Song dice
+    phone's stepper reads "Own"); the header's Clear pads and File → New clear them; the Song dice
     clears them with Drift following the song (they were bars 1–8's), and since item 76 **Roll a
     song in a style** strikes the song's bars A–D in some songs of the flavours that ask for it
     (Final boss 9 in 10, Uplifting 3 in 10: the recipe's `drift.strike`; docs/patterns.md,
@@ -435,7 +435,7 @@ docs/") lists the other files.
   - Unit tests (`drift.test.ts`: runs cut at a struck bar, a loop's carried notes, lifted pitches,
     the chord key; `machines/drift.test.ts`: saving, older bars, File → New, Copy, `carriesOn()`;
     `export.test.ts`: channel 3). Browser tests: the roll (a click, a drag as one undo step, Enter,
-    saved, a progression and Reset clearing them, the card's height); an export of A3 held four
+    saved, a progression and Clear pads clearing them, the card's height); an export of A3 held four
     bars, bar 3 struck and bar 4 lifted (its MIDI file 57 57 69, A3 then A4 in the audio) and live
     (A3's swarm starting at Play and again at bar 3, A4's at bar 4); the phone's switch, strip and
     marks at 568 × 320 and 844 × 390.

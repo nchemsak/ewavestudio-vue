@@ -15,7 +15,7 @@
             <span v-if="midi?.selectedId" class="sm-dot" aria-hidden="true"></span>
         </button>
 
-        <div v-show="open" class="sm-panel" role="dialog" aria-label="Settings">
+        <div v-show="open" ref="panel" class="sm-panel" role="dialog" aria-label="Settings">
             <div class="sm-cap">Theme</div>
             <ThemeToggle />
             <div class="sm-rule"></div>
@@ -43,6 +43,7 @@ import MidiToolbar from './MidiToolbar.vue';
 import type { MidiInput } from '../composables/useMidiInput';
 import { useMidiLearn } from '../composables/useMidiLearn';
 import { usePwa } from '../composables/usePwa';
+import { useLayer } from '../composables/useLayer';
 
 defineProps<{ midi?: MidiInput }>();
 const emit = defineEmits<{ about: [] }>();
@@ -50,26 +51,19 @@ const emit = defineEmits<{ about: [] }>();
 const pwa = usePwa();
 const open = ref(false);
 const wrap = ref<HTMLElement | null>(null);
+const panel = ref<HTMLElement | null>(null);
 
 // Learn mode works on the knobs under the panel: close it
 const learn = useMidiLearn();
 watch(() => learn.state.learning, (on) => { if (on) open.value = false; });
 
-// A click outside or Esc closes it
+// A click outside or Esc closes it; the keyboard goes in, and back to the gear (useLayer.ts)
+useLayer(open, () => panel.value, () => { open.value = false; });
 function onDown(e: Event) {
     if (open.value && wrap.value && !wrap.value.contains(e.target as Node)) open.value = false;
 }
-function onKey(e: KeyboardEvent) {
-    if (e.key === 'Escape' && open.value) open.value = false;
-}
-onMounted(() => {
-    document.addEventListener('pointerdown', onDown, true);
-    window.addEventListener('keydown', onKey);
-});
-onUnmounted(() => {
-    document.removeEventListener('pointerdown', onDown, true);
-    window.removeEventListener('keydown', onKey);
-});
+onMounted(() => document.addEventListener('pointerdown', onDown, true));
+onUnmounted(() => document.removeEventListener('pointerdown', onDown, true));
 </script>
 
 <style scoped>

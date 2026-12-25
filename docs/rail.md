@@ -207,7 +207,7 @@ lists the other files.
   and since PR 122 the dialog's hint names every machine that plays, its `machinesOn`), each that machine alone through the
   pedals (`state.machine` in `scheduleStepSequencer.ts`: the other's notes aren't played; REV's
   gates still open as in the mix), without the lo-fi pedal's noise (`tapeNoise.seconds` 0),
-  which is `_tape.wav` of its own (unless the effects stems have it). With the mix's limiter
+  which is `_tape.wav` of its own (unless the pedal stems have it). With the mix's limiter
   gains and Normalize's one gain, they add up to the mix, exactly while the overdrive and the
   lo-fi pedal are off (both bend the sum, not each machine; the dialog's hint says "nearly"
   then). The mix is rendered whenever they are.

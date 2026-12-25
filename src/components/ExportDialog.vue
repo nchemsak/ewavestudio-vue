@@ -1,28 +1,27 @@
 <!-- components/ExportDialog.vue -->
 <!-- File → Export audio…: what to export (src/audio/export/exportFiles.ts makes the files;
-	 DrumSequencer downloads them). Length in bars, loop or with tail, and which files: the mix,
-	 effects stems, a MIDI file, a one-shot at a chosen note; normalize. Several files come as
+	 DrumSequencer downloads them). Length in bars, to loop or as a song, and which files: the mix,
+	 pedal stems, a MIDI file, a one-shot at a chosen note; normalize. Several files come as
 	 one .zip. While the chain has a filled cell (PR 111), Play picks the pattern showing or the
 	 chain, once through: a bar per cell (its repeats' bars since item 53), so Bars gives way to
 	 the song's length. On a tablet, the song is the mix alone (item 53: a long song's stems need
 	 more memory than a tablet has), as phone mode's every export is. -->
 <template>
 	<teleport to="body">
-		<div v-if="open" class="export-overlay" @mousedown.self="close">
-			<div ref="panel" class="export-dialog" role="dialog" aria-modal="true" aria-labelledby="export-title"
-				tabindex="-1" @keydown.esc.stop="close">
+		<div v-if="open" class="export-overlay" @mousedown.self="!busy && emit('close')">
+			<div ref="panel" class="export-dialog" role="dialog" aria-modal="true" aria-labelledby="export-title" tabindex="-1">
 				<div class="export-head">
 					<h2 id="export-title" class="export-title">Export audio</h2>
-					<button class="pt-btn export-close" type="button" :disabled="busy" @click="close">Close</button>
+					<button class="pt-btn export-close" type="button" @click="stop(), emit('close')">Close</button>
 				</div>
 
 				<div v-if="chain" class="export-row">
 					<div class="export-label">Play</div>
 					<div class="pt-seg pt-seg-sm" role="group" aria-label="Play">
 						<button type="button" class="pt-seg-btn hw-led-top" :class="{ 'is-active': o.play === 'pattern' }"
-							:aria-pressed="o.play === 'pattern'" @click="o.play = 'pattern'">Pattern {{ slotName }}</button>
+							:aria-pressed="o.play === 'pattern'" @click="playWhat('pattern')">Pattern {{ slotName }}</button>
 						<button type="button" class="pt-seg-btn hw-led-top" :class="{ 'is-active': o.play === 'chain' }"
-							:aria-pressed="o.play === 'chain'" @click="o.play = 'chain'">Song</button>
+							:aria-pressed="o.play === 'chain'" @click="playWhat('chain')">Song</button>
 					</div>
 					<span v-if="playChain" class="export-hint export-chain">{{ chain.text }}</span>
 				</div>
@@ -44,26 +43,26 @@
 					<div class="export-label">Ending</div>
 					<div class="pt-seg pt-seg-sm" role="group" aria-label="Ending">
 						<button type="button" class="pt-seg-btn hw-led-top" :class="{ 'is-active': o.ending === 'loop' }"
-							:aria-pressed="o.ending === 'loop'" @click="o.ending = 'loop'">Loop</button>
+							:aria-pressed="o.ending === 'loop'" @click="o.ending = 'loop'">To loop</button>
 						<button type="button" class="pt-seg-btn hw-led-top" :class="{ 'is-active': o.ending === 'tail' }"
-							:aria-pressed="o.ending === 'tail'" @click="o.ending = 'tail'">With tail</button>
+							:aria-pressed="o.ending === 'tail'" @click="o.ending = 'tail'">As a song</button>
 					</div>
 				</div>
 				<p class="export-note">{{ endingText }}</p>
 				<!-- The LFO's cycle is longer than the loop, or doesn't fit it: the loop would jump
 					 back to another point of the LFO's sweep -->
 				<p v-if="lfoUneven" class="export-note export-lfo-note">
-					The LFO's cycle takes {{ lfoBars }} bars, so a {{ bars }}-bar loop won't repeat smoothly{{ lfoFit && !playChain ? '.' : ': With tail, or the LFO\'s RETRIG, avoids that.' }}
+					The LFO's cycle takes {{ lfoBars }} bars, so a {{ bars }}-bar loop won't repeat smoothly{{ lfoFit && !playChain ? '.' : ': As a song, or the LFO\'s RETRIG, avoids that.' }}
 					<button v-if="lfoFit && !playChain" type="button" class="pt-btn pt-btn-sm" @click="o.bars = lfoFit">Use {{ lfoFit }} bars</button>
 				</p>
 				<!-- Drift's Motion (the plan's item 19): a cycle longer than the loop, or one that doesn't fit it -->
 				<p v-if="motionUneven" class="export-note export-motion-note">
-					Drift's Motion takes {{ motionBars }} bars a cycle, so a {{ bars }}-bar loop won't repeat smoothly{{ motionFit && !playChain ? '.' : ': With tail avoids that.' }}
+					Drift's Motion takes {{ motionBars }} bars a cycle, so a {{ bars }}-bar loop won't repeat smoothly{{ motionFit && !playChain ? '.' : ': As a song avoids that.' }}
 					<button v-if="motionFit && !playChain" type="button" class="pt-btn pt-btn-sm" @click="o.bars = motionFit">Use {{ motionFit }} bars</button>
 				</p>
 				<!-- Drift's chords take longer than the loop, or don't fit it -->
 				<p v-if="driftUneven" class="export-note export-drift-note">
-					Drift's chords take {{ driftBars }} bars, so a {{ bars }}-bar loop won't repeat them all{{ !playChain ? '.' : ': With tail avoids the jump.' }}
+					Drift's chords take {{ driftBars }} bars, so a {{ bars }}-bar loop won't repeat them all{{ !playChain ? '.' : ': As a song avoids the jump.' }}
 					<button v-if="!playChain" type="button" class="pt-btn pt-btn-sm" @click="o.bars = driftBars as any">Use {{ driftBars }} bars</button>
 				</p>
 
@@ -82,7 +81,7 @@
 					</label>
 					<label class="export-check">
 						<input type="checkbox" v-model="o.stems" />
-						<span>Effects stems</span>
+						<span>Pedal stems</span>
 						<span class="export-hint">{{ stemsText }}</span>
 					</label>
 					<label class="export-check">
@@ -93,7 +92,7 @@
 					<label class="export-check">
 						<input type="checkbox" v-model="o.midi" />
 						<span>MIDI file</span>
-						<span class="export-hint">{{ playChain ? 'the song\'s notes' : 'the pattern\'s notes' }}, to play on any instrument</span>
+						<span class="export-hint">{{ playChain ? 'the song\'s notes' : 'the pattern\'s notes' }}, a track for each instrument</span>
 					</label>
 					<div class="export-check">
 						<input id="export-one-shot" type="checkbox" v-model="o.oneShot" />
@@ -115,8 +114,11 @@
 				</label>
 
 				<div class="export-actions">
-					<span class="export-hint export-status" aria-live="polite">{{ statusText }}</span>
-					<button class="pt-btn" type="button" :disabled="busy" @click="close">Cancel</button>
+					<!-- (a screen reader hears that it has started, and that it's done, not every bar) -->
+					<span v-if="busy" class="export-hint export-status" role="progressbar" aria-label="Export" aria-valuemin="0"
+						:aria-valuemax="done.of" :aria-valuenow="done.bars" :aria-valuetext="statusText">{{ statusText }}</span>
+					<span v-else class="export-hint export-status" aria-live="polite">{{ statusText }}</span>
+					<button ref="cancelKey" class="pt-btn" type="button" @click="cancel">Cancel</button>
 					<button class="pt-btn export-go" type="button" :disabled="busy || fileCount === 0"
 						@click="emit('export', mixOnly ? { ...o, mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: true } : { ...o })">{{ busy ? 'Exporting…' : 'Export' }}</button>
 				</div>
@@ -127,7 +129,9 @@
 
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from 'vue';
-import { EXPORT_BARS, type ExportOptions } from '../audio/export/exportOptions';
+import { useLayer } from '../composables/useLayer';
+import { endingFor, EXPORT_BARS, type ExportOptions } from '../audio/export/exportOptions';
+import type { ExportProgress } from '../audio/export/exportFiles';
 
 const props = defineProps<{
 	open: boolean;
@@ -136,7 +140,7 @@ const props = defineProps<{
 	bpm: number;
 	effectsOn: { delay: boolean; reverb: boolean; noise: boolean; tape: boolean };
 	busy: boolean;
-	progress: string;                           // "2 of 5" while rendering
+	progress: ExportProgress | null;            // where it is, while busy
 	simple?: boolean;                           // phone mode: Bars and Ending only, the mix normalized
 	// Bars after which the LFO's cycle starts again on a bar line (lfoAlignBars); 0 while it
 	// moves nothing or restarts with each note (RETRIG), when any loop length repeats smoothly
@@ -160,19 +164,33 @@ const props = defineProps<{
 
 const emit = defineEmits<{
 	(e: 'export', options: ExportOptions): void;
+	(e: 'stop'): void;                          // the export under way
 	(e: 'close'): void;
 }>();
 
 const o = reactive<ExportOptions>({ ...props.options });
 const panel = ref<HTMLElement | null>(null);
 
-function close() {
-	if (!props.busy) emit('close');
+// While it's making the files, Cancel and Escape stop it, and the dialog stays with its choices
+// (item 86; until then neither did anything); Close does both
+function stop() {
+	if (props.busy) emit('stop');
 }
+function cancel() {
+	if (props.busy) emit('stop'); else emit('close');
+}
+const cancelKey = ref<HTMLButtonElement | null>(null);
+// Export, just pressed, can't be pressed again: the keyboard goes to the key that can
+watch(() => props.busy, (busy) => { if (busy) nextTick(() => cancelKey.value?.focus()); });
 
 // What plays: the chain once through (a bar per cell), or the pattern o.bars times
 const playChain = computed(() => o.play === 'chain' && !!props.chain?.bars);
 const bars = computed(() => (playChain.value ? props.chain!.bars : o.bars));
+// The song ends as one, its echoes ringing out; a pattern loops (Ending, under it, changes either)
+function playWhat(play: ExportOptions['play']) {
+	if (play !== o.play) o.ending = endingFor(play);
+	o.play = play;
+}
 // One WAV of the mix: phone mode's every export, a tablet's song
 const mixOnly = computed(() => !!props.simple || (playChain.value && !!props.songMixOnly));
 
@@ -203,7 +221,7 @@ const stemsText = computed(() => {
 });
 
 // The machine stems (PR 116): each machine on its own, through the pedals, and the lo-fi
-// pedal's noise as a file of its own (unless the effects stems have it already)
+// pedal's noise as a file of its own (unless the pedal stems have it already)
 const others = computed(() => props.machinesOn ?? (props.bassOn ? ['bass'] : []));
 const machineStems = computed(() => ['synth', ...others.value,
 	...(props.effectsOn.tape && !o.stems ? ['tape'] : [])]);
@@ -225,15 +243,24 @@ const fileCount = computed(() => mixOnly.value ? 1 :
 	(o.mix ? 1 : 0) + (o.stems ? stems.value.length : 0) + (o.machineStems ? machineStems.value.length : 0)
 	+ (o.midi ? 1 : 0) + (o.oneShot ? 1 : 0));
 
+// How far it is, in bars of all the files
+const done = computed(() => {
+	const at = props.progress;
+	return at ? { bars: (at.file - 1) * at.bars + Math.max(0, at.bar - 1), of: at.files * at.bars } : { bars: 0, of: 1 };
+});
 const statusText = computed(() => {
-	if (props.busy) return `Rendering ${props.progress}…`;
+	if (props.busy) {
+		const at = props.progress;
+		return `Making ${at && at.files > 1 ? `part ${at.file} of ${at.files}` : 'it'}${at?.bar ? `: bar ${at.bar} of ${at.bars}` : '…'}${
+			bars.value > 8 ? (at?.bar ? '. ' : ' ') + 'Keep this page open.' : ''}`;
+	}
 	const n = fileCount.value;
 	return n === 0 ? 'Choose at least one file' : n === 1 ? '1 file' : `${n} files, in one .zip`;
 });
 
-// Each time it opens: the starting choices, and focus in the dialog. Last, after what it reads:
-// since item 62 the dialog is mounted the first time it opens, so this runs at once
-watch(() => props.open, async (isOpen) => {
+// Each time it opens: the starting choices. Last, after what it reads: since item 62 the dialog is
+// mounted the first time it opens, so this runs at once
+watch(() => props.open, (isOpen) => {
 	if (!isOpen) return;
 	Object.assign(o, props.options);
 	if (!props.chain) o.play = 'pattern';
@@ -242,9 +269,8 @@ watch(() => props.open, async (isOpen) => {
 	// And at least as long as Drift's chords, and its Motion's cycle
 	if (!playChain.value && driftUneven.value && driftBars.value > o.bars) o.bars = driftBars.value as any;
 	if (!playChain.value && motionUneven.value && motionFit.value && motionFit.value > o.bars) o.bars = motionFit.value;
-	await nextTick();
-	panel.value?.focus();
 }, { immediate: true });
+useLayer(() => props.open, () => panel.value, cancel);
 </script>
 
 <style scoped>
@@ -393,19 +419,39 @@ watch(() => props.open, async (isOpen) => {
 	margin-top: 10px;
 }
 
+/* (as tall as the two lines a song's export says, so nothing moves as it starts) */
 .export-actions {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	margin-top: 14px;
+	min-height: 36px;
+	margin-top: 11px;
+}
+
+.export-actions .pt-btn {
+	flex: none;
 }
 
 .export-status {
 	margin-right: auto;
 }
 
+/* The accent, as for what makes something (Generate, Save); its word at 4.5 : 1, as theirs */
 .export-go {
-	min-width: 96px;
+	min-width: 106px;
+}
+
+.export-go:not(:disabled) {
+	--cap-hi: hsl(var(--pt-accent) 78% 46%);
+	--cap-lo: hsl(var(--pt-accent) 82% 38%);
+	--cap-edge: color-mix(in oklab, var(--cap-lo), black 60%);
+	--cap-ink: #fff;
+}
+
+.theme-analog .export-go:not(:disabled) {
+	--cap-hi: hsl(var(--pt-accent) 78% 58%);
+	--cap-lo: hsl(var(--pt-accent) 74% 46%);
+	--cap-ink: #1d1206;
 }
 
 @media (max-width: 480px) {

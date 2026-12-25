@@ -219,7 +219,7 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   `cutNoteEnd()`, never before its attack is done), the way a single-voice synth retriggers,
   so a long sound repeated doesn't pile up into a louder smear; the last hit rings out as
   usual. Saved per step as the synth lane's `ratchets` (1–4; projects saved before get 1s,
-  other values are clamped by `clampRatchet()`); the header's Reset, the ×1 brush (one pad at
+  other values are clamped by `clampRatchet()`); the header's Clear pads, the ×1 brush (one pad at
   a time) and File → New put them back to 1.
   The **Repeats brush** (PR 50; `×1 ×2 ×3 ×4` beside the title in the Step Sequencer header,
   `repeatBrush` in `DrumSequencer.vue`, not saved): while one is lit, a click or a drag across
@@ -252,7 +252,7 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   works out each hit's pitch (keeping the pad's fine tuning, inside the pads' range), for the
   live engine, the export engine, the MIDI file and the pad's preview. Saved per step as the
   synth lane's `repeatNotes` (projects saved before get Same; unknown values are Same,
-  `clampRepeatNotes()`); a pattern, Reset and File → New put them back to
+  `clampRepeatNotes()`); a pattern, Clear pads and File → New put them back to
   Same. The pad's badge shows ×3↑ or ×3↓; the phone's hold sheet has a button that goes
   Same → Up → Down.
 - Unison (`unison.ts`, both engines; the Unison card: its ribbon, the Voices keys, Detune, Spread):
@@ -360,7 +360,8 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     it was, `classic`: the power tile, the Target switch's five buttons on a line of their own,
     option C of PR 61's mockups; `classic` is unused since).
 - Audio export uses a **separate** offline engine (`scheduleStepSequencer.ts`), fed by the
-  `exportState` computed. It renders only the synth lane. Its notes come from `note.ts`, as the
+  `exportState` computed. It renders every machine, the notes a bar at a time as the render goes
+  (item 86: docs/export.md, "Built a bar at a time"). Its notes come from `note.ts`, as the
   live engine's (PR 112); its effects graph is its own, so changes to the effects (new
   parameters, changed gain staging) must be mirrored there, or exports will sound different.
   (Until PR 34 it sent the noise layer through drive, delay and reverb, unfiltered; now it
