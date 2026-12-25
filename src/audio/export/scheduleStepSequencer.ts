@@ -20,6 +20,7 @@ import { generateReverbIR } from "../reverb/generateIr";
 import { DEFAULT_SWELL, isSwell, nextHitGaps, pedalHitSteps, revIrSeconds, revKey, reverseIrChannels, stepTime, swellSeconds } from "../reverb/reverse";
 import { ratchetHits, ratchetPitches, stepSpan } from "../ratchet";
 import { slideFromHz } from "../accent";
+import { LFO_SLOWEST_HZ } from "../synthHelpers";
 import { createCrusher } from "../crusher";
 import { createPingPong } from "../pingPong";
 import { createTape, tapeSettings, type Tape, type TapeMode } from "../tape";
@@ -695,7 +696,7 @@ export function scheduleStepSequencer(
 		const lfoOsc = ctx.createOscillator();
 		const lfoGain = ctx.createGain();
 		lfoOsc.type = lfoState.waveform;
-		lfoOsc.frequency.value = Math.max(0.01, lfoState.rateHz);
+		lfoOsc.frequency.value = Math.max(LFO_SLOWEST_HZ, lfoState.rateHz);
 		lfoGain.gain.value = lfoState.depth;
 
 		lfoOsc.connect(lfoGain);

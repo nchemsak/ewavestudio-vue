@@ -3843,7 +3843,7 @@ test('each LFO target remembers its depth: a new one starts at a little, an old 
 	await expect(depth).toHaveAttribute('aria-valuenow', String(filterDepth));
 });
 
-test('LFO rates are locked to the bar: 4 bars to 1/64, the cycle starts on bar 1, and the export dialog fits the loop to it', async ({ page }) => {
+test('LFO rates are locked to the bar: 16 bars to 1/64, the cycle starts on bar 1, and the export dialog fits the loop to it', async ({ page }) => {
 	const lfo = page.locator('.module.mod');
 	const rate = lfo.getByRole('slider', { name: 'Rate' });
 	const target = (name: string) => lfo.getByRole('radio', { name, exact: true });
@@ -3854,9 +3854,10 @@ test('LFO rates are locked to the bar: 4 bars to 1/64, the cycle starts on bar 1
 	await page.keyboard.press('End');
 	await expect(rate).toHaveAttribute('aria-valuetext', '1/64');
 	await page.keyboard.press('Home');
-	await expect(rate).toHaveAttribute('aria-valuetext', '4 bars');
-	await page.keyboard.press('ArrowUp');
-	await expect(rate).toHaveAttribute('aria-valuetext', '2 bars');
+	for (const bars of ['16 bars', '8 bars', '4 bars', '2 bars']) { // (16 and 8 since item 87)
+		await expect(rate).toHaveAttribute('aria-valuetext', bars);
+		if (bars !== '2 bars') await page.keyboard.press('ArrowUp');
+	}
 
 	// Playing at 300 BPM (a bar is 0.8 s): a 2-bar LFO (0.625 Hz) starts its cycle with bar 1
 	// and again every 2 bars, on the bar line
@@ -3883,7 +3884,8 @@ test('LFO rates are locked to the bar: 4 bars to 1/64, the cycle starts on bar 1
 	// The export dialog: with the LFO moving the filter over 4 bars, a loop starts at 4 bars,
 	// and a shorter one says it won't repeat smoothly, with a button to fix it
 	await rate.focus();
-	await page.keyboard.press('Home');
+	await page.keyboard.press('ArrowDown');
+	await expect(rate).toHaveAttribute('aria-valuetext', '4 bars');
 	await expect(target('Filter')).toHaveAttribute('aria-checked', 'true'); // the default since item 67, at depth 0
 	await lfo.getByRole('slider', { name: 'Depth' }).focus();
 	await page.keyboard.press('PageUp');

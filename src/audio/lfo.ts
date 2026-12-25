@@ -8,6 +8,8 @@
 // the Depth knob's value, in the target's units (cents, Hz, % width, % level, % FM). Each note
 // connects a "tap" from it to what it moves, scaled for that target.
 
+import { LFO_SLOWEST_HZ } from './synthHelpers';
+
 export type LfoTarget = 'pitch' | 'filter' | 'pwm' | 'amp' | 'fm';
 export const LFO_TARGETS: readonly LfoTarget[] = ['pitch', 'filter', 'pwm', 'amp', 'fm'];
 export const isLfoTarget = (v: unknown): v is LfoTarget => LFO_TARGETS.includes(v as LfoTarget);
@@ -15,16 +17,15 @@ export const isLfoTarget = (v: unknown): v is LfoTarget => LFO_TARGETS.includes(
 export type LfoWave = 'sine' | 'square';
 
 // The Rate knob's divisions, slowest to fastest, always locked to the tempo (the free rate in
-// Hz went in PR 66): 4 and 2 bars, a bar, then note values down to a 64th
-export const LFO_DIVISIONS: readonly string[] = ['4/1', '2/1', '1/1', '1/2', '1/4', '1/8.', '1/8', '1/8T', '1/16', '1/32', '1/64'];
+// Hz went in PR 66): 16 and 8 bars (item 87: a filter opening across a whole part of a song), 4 and
+// 2, a bar, then note values down to a 64th
+export const LFO_DIVISIONS: readonly string[] = ['16/1', '8/1', '4/1', '2/1', '1/1', '1/2', '1/4', '1/8.', '1/8', '1/8T', '1/16', '1/32', '1/64'];
 export const isLfoDivision = (v: unknown): v is string => LFO_DIVISIONS.includes(v as string);
 
-// What the Rate knob shows: "4 bars", "2 bars", "1 bar", else the division ("1/8T")
+// What the Rate knob shows: "16 bars", "2 bars", "1 bar", else the division ("1/8T")
 export function lfoDivisionLabel(div: string): string {
-	if (div === '4/1') return '4 bars';
-	if (div === '2/1') return '2 bars';
-	if (div === '1/1') return '1 bar';
-	return div;
+	const bars = /^(\d+)\/1$/.exec(div)?.[1];
+	return bars ? `${bars} bar${bars === '1' ? '' : 's'}` : div;
 }
 
 // Depth knob range per target (the knob's max; 0 is off)
@@ -69,7 +70,7 @@ export function startNoteLfo(ctx: BaseAudioContext, wave: LfoWave, hz: number, d
 	// at the default 440 Hz and each note's LFO started somewhere else (a browser test caught it)
 	const osc = ctx.createOscillator();
 	osc.type = wave;
-	osc.frequency.value = Math.max(0.01, hz);
+	osc.frequency.value = Math.max(LFO_SLOWEST_HZ, hz);
 	const out = ctx.createGain();
 	out.gain.value = depth;
 	osc.connect(out);

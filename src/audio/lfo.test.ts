@@ -56,8 +56,8 @@ describe("each target's remembered depth", () => {
 });
 
 describe("the Rate knob's divisions", () => {
-	it('go from 4 bars to a 64th, slowest first, all locked to the tempo', () => {
-		expect(LFO_DIVISIONS[0]).toBe('4/1');
+	it('go from 16 bars to a 64th, slowest first, all locked to the tempo', () => {
+		expect(LFO_DIVISIONS.slice(0, 3)).toEqual(['16/1', '8/1', '4/1']);
 		expect(LFO_DIVISIONS.at(-1)).toBe('1/64');
 		const hz = LFO_DIVISIONS.map((d) => divisionToHz(d, 120));
 		for (let i = 1; i < hz.length; i++) expect(hz[i], LFO_DIVISIONS[i]).toBeGreaterThan(hz[i - 1]);
@@ -65,7 +65,7 @@ describe("the Rate knob's divisions", () => {
 
 	it('read as bars, then note values', () => {
 		expect(LFO_DIVISIONS.map(lfoDivisionLabel)).toEqual(
-			['4 bars', '2 bars', '1 bar', '1/2', '1/4', '1/8.', '1/8', '1/8T', '1/16', '1/32', '1/64']);
+			['16 bars', '8 bars', '4 bars', '2 bars', '1 bar', '1/2', '1/4', '1/8.', '1/8', '1/8T', '1/16', '1/32', '1/64']);
 		expect(isLfoDivision('1/8')).toBe(true);
 		expect(isLfoDivision('1/3')).toBe(false);
 	});

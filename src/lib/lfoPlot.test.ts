@@ -5,13 +5,14 @@ const steps = (on: number[]) => Array.from({ length: 16 }, (_, i) => on.includes
 const base = { division: '1/4', wave: 'sine', retrigger: false, steps: steps([]) };
 
 describe("the LFO card's screen", () => {
-	it('spans one bar, or the whole cycle of a 2- or 4-bar rate', () => {
+	it('spans one bar, or the whole cycle of a rate of 2 to 16 bars', () => {
 		expect(plotSpanBars('1/4')).toBe(1);
 		expect(plotSpanBars('1/64')).toBe(1);
 		expect(plotSpanBars('1/8.')).toBe(1);
 		expect(plotSpanBars('1/1')).toBe(1);
 		expect(plotSpanBars('2/1')).toBe(2);
 		expect(plotSpanBars('4/1')).toBe(4);
+		expect(plotSpanBars('16/1')).toBe(16);
 	});
 
 	it('draws as many cycles in the bar as the rate has: 1/4 is four', () => {
