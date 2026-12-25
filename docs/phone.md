@@ -144,7 +144,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     up again only when `to` changes), so Save, Open, Share and Import are the desktop's own code.
     `phoneCtx.menuOpen` opens it. On top the **name** (rename), **Save** with its dot (Saved
     while nothing's changed) and **✕** ("Close menu"); then, on the left, **eight tiles** with
-    line icons (New, Save as…, Share link, Export audio, Export file, Import file, Full view
+    line icons (New, Save as…, Share link, Export audio, Save to a file, Open a file, Full view
     ("Desktop view" until item 85: it's the view the Simple view's own tile goes to), Reset…; at least
     44 px tall, about 76 × 103 at 568 × 320) over the **theme** buttons (four across), Install app…
     while the browser offers it, and **About & help** (the About panel, item 56: see "The About panel"); on the right **Open**: the saved projects, always
@@ -159,10 +159,10 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     Full view's only now.) **A dot on the ☰** (item 84, `.pl-unsaved`: Save's own amber, ringed)
     says a song isn't saved, as Save is behind it here; a new, empty project has none. Since item 81 the theme keys are as wide as their
     names on a phone up to 720 px ("Synthwave" ran under the next key at 568 and 683 px). An action that's done
-    with the menu closes it (New, Open, Export audio, Export file, Import, Full view, Reset);
+    with the menu closes it (New, Open, Export audio, Save to a file, Open a file, Full view, Reset);
     Save, Save as… and Share link leave it open. **Reset…** asks first, in the tiles' place:
-    **Reset pads** (the Step Sequencer's Reset: every pad off, full velocity, on A, one hit,
-    sine), **Pads and sound** (also `resetSoundToFactoryDefaults()`) or Cancel; one undo step,
+    **Clear pads** (the Step Sequencer's: every pad off, full velocity, on A, one hit,
+    sine; "Reset pads" until item 86), **Pads and sound** (also `resetSoundToFactoryDefaults()`) or Cancel; one undo step,
     so Undo brings it back; closing the menu drops the question. Until item 22 the menu was a
     panel from the left with the File bar in it (PR 72), whose File dropdown was a menu in a
     menu, cut off at 331 px tall.

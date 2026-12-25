@@ -39,7 +39,7 @@ files.
   - **The ☰ menu** (1C, a home screen; A was bigger line icons on keys, B a list): each action a
     round icon in a colour of its own over its name (`data-tile` on ProjectControls' tiles, the
     colours in `_playView.scss`, "The ☰ menu": New green, Save as… blue, Share link pink, Export
-    audio orange, Export file violet, Import file teal, Full view slate, Reset… red, its name in
+    audio orange, Save to a file violet, Open a file teal, Full view slate, Reset… red, its name in
     red too), 150 px rows (120 under 700 px tall, the icons 60 px then). In all three: its ✕
     where the ☰ was (top left), the name box and Save 44 px tall, the icons and the saves at most
     1100 px wide in the middle of the screen, Open's list a well (its ☆, search box and ★ Starred
@@ -142,7 +142,9 @@ files.
     its Full view has no Simple view key.
   - Not in a window under 600 × 560 px (`FITS`, followed as the window changes; the smallest
     tablets are about 600 × 960): the Full view, and no Simple view key (at 390 px the top bar
-    would wrap).
+    would wrap). **A window 870 px wide may be any height** (item 86): zoomed in to 200 % a full-size
+    window is about 960 × 470, and the ones who zoom are the ones who need this view. Under 560 px it
+    stays as tall as at 560 and scrolls (docs/accessibility.md, "Zoom and high contrast").
 - **How**: `PhoneLayout.vue` with the `play` prop (its root gets `.pv`). In `DrumSequencer.vue`,
   `phoneActive` means "the layout covers the page" (phone mode or the Play view), so all that
   phone mode does applies: the desktop grid hidden with `v-show` (its canvases and panels stay

@@ -186,12 +186,12 @@ watch(() => props.busy, (busy) => { if (busy) nextTick(() => cancelKey.value?.fo
 // What plays: the chain once through (a bar per cell), or the pattern o.bars times
 const playChain = computed(() => o.play === 'chain' && !!props.chain?.bars);
 const bars = computed(() => (playChain.value ? props.chain!.bars : o.bars));
-// One WAV of the mix: phone mode's every export, a tablet's song
 // The song ends as one, its echoes ringing out; a pattern loops (Ending, under it, changes either)
 function playWhat(play: ExportOptions['play']) {
 	if (play !== o.play) o.ending = endingFor(play);
 	o.play = play;
 }
+// One WAV of the mix: phone mode's every export, a tablet's song
 const mixOnly = computed(() => !!props.simple || (playChain.value && !!props.songMixOnly));
 
 const lengthText = computed(() => {

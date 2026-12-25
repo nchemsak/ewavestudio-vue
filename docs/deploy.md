@@ -97,7 +97,7 @@ Notes:
   (installing doesn't make MIDI faster). Android installs it full screen; an iPhone can add
   it to the home screen, but has no Web MIDI. **On an iPhone or iPad the Home Screen's app has
   saves of its own**, apart from Safari's (a backup brings them over: File → Back up all projects,
-  then Import file), and Safari's rule that a site's data goes after seven days of browsing without a
+  then Open a file), and Safari's rule that a site's data goes after seven days of browsing without a
   visit doesn't apply to it (docs/projects.md, "Saved in this browser only").
 - `public/manifest.json`: name and short name "Ephemeral Wave Studio" (the page title; "Ephemeral Wave
   Synth 2" until item 85, one name everywhere: Chrome may ask an installed copy to take the new one),
@@ -114,7 +114,8 @@ Notes:
     the browser tries again later. Not saved: source maps, dot files, and the link preview's
     picture (`SKIP`: `preview.jpg`, which the page never loads; until item 48 removed them, two
     unused GIFs, 1.8 MB).
-  - It serves the app's files from the cache, falling back to the network; opening the app
+  - It serves the app's files from the cache, falling back to the network (also when the browser
+    refuses it its cache, since item 86); opening the app
     gets the cached `index.html`. On the very first visit it takes the page over at once
     (`clients.claim()`), so it works offline from then on.
   - A new version waits (no `skipWaiting()` on its own) until the page asks.
@@ -127,11 +128,31 @@ Notes:
   `keepProjects()` asks for persistent storage (`navigator.storage.persist()`), so the browser
   doesn't clear saved projects when the disk runs low: when the installed app opens, and after
   the first Save of a visit (Chrome decides without asking; Firefox asks once). It's still
-  no backup: File → Export file is.
+  no backup: File → Save to a file is.
 - No dependency: `vite-plugin-pwa` (→ `workbox-build` → `glob` → `minimatch` 10) would bring
   the advisory that keeps ESLint out (see "No linter yet").
 - The counter (see "Analytics"): `app/installed` or `app/install_declined` (File → Install
   app…) and `app/launched` (the installed app opened).
+
+## When the app can't start
+Item 86: until then an app that couldn't start left an empty page, and the songs behind it out of reach.
+- **The page says so**: `index.html` has a few words of its own (`#start`), hidden for the first 8
+  seconds: that it's taking a while, what to try, and a link to the songs as files; with JavaScript off,
+  that it needs it. `App.vue` takes them out once the instrument is on the page, so nobody else sees
+  them. They need nothing of the app's: no script, no stylesheet, no font.
+- **Your songs as files**: `public/rescue.html` (https://www.ephemeralwave.com/studio2/rescue.html), a page
+  that stands alone, none of the app's code in it. It lists what this browser has saved, and work that
+  wasn't saved ("X (not saved yet)"), newest first, each with **Download**, and **Download all of them
+  (.zip)**: the files File → Save to a file and Back up make, which Open a file brings back in any
+  browser. It only reads, and makes no database that isn't there. The service worker keeps it, so it
+  opens offline too. **It knows the names of the two databases and their stores by heart** (`db.ts`,
+  `draft.ts`, `namespace.ts`): a version that changes them changes it too. Its browser test ("item 86: an
+  app that can't start says so…") opens its .zip in another browser.
+- **A part that can't be fetched** (a style's recipes, the drums, Export: chunks fetched when first
+  used; docs/checks.md): the page says "A part of the app couldn’t be fetched. Check your connection and
+  try again. If it goes on, save your song and open the app again." (`vite:preloadError` in `main.ts`,
+  `tell()`), and the next press asks for it again (`loadRecipes()`, `loadDrumKit()`); until item 86 the
+  press did nothing, then and every time after.
 
 ## Testing a PR
 Pushing a branch or opening a PR changes nothing on the website. GitHub runs the Checks on
@@ -157,8 +178,8 @@ To test the exact build that would be uploaded: `npm run build`, then `npm run p
 http://localhost:4173/studio2/. Afterwards, `git checkout main`. (Use `git checkout`, not
 `git switch`: the maintainer's Git predates `switch`.) Saved projects are stored per website
 and folder, so the live `/studio/`, the live `/studio2/`, `localhost:5173` and
-`localhost:4173` each have their own. To test with a real project, use File → Export file
-where it lives and File → Import file where you're testing. The build (`npm run preview`) installs the
+`localhost:4173` each have their own. To test with a real project, use File → Save to a file
+where it lives and File → Open a file where you're testing. The build (`npm run preview`) installs the
 service worker on `localhost:4173` too, so after building another branch the page first opens
 the copy it saved: click Reload when "A new version of the app is ready" shows (or press
 Ctrl+F5). `npm run dev` never uses it.

@@ -99,7 +99,7 @@ lists the other files.
   between, the hats red). A click turns a step on or off; **a lit step dragged up or down
   sets its velocity** (60 px the whole range), its fill showing it. Two rows of 8 under 640 px.
   A drag sideways paints the row it started in (PR 127); arrows up and down on a focused lit step
-  set its velocity. The header's Reset empties every row; no Repeats brush.
+  set its velocity. Each row is one Tab stop, the arrows inside it (item 86). The header's Clear pads empties every row; no Repeats brush.
 - **The Sound section** (`DrumSound.vue`, `data-drums` on `.ds-sound`; a chunk of its own since item
   84, fetched at start: docs/checks.md): a **card per slot**
   across (its colour along the top, its LED, ◂ name ▸ stepping through the kit's four then the
@@ -269,7 +269,7 @@ lists the other files.
 - **Saved** per row (the lane's and each pattern slot's), each list only when a step uses it, so a
   project or a share link without variations is as before; an older project has none. Shift and
   Reverse move them with their steps; Step Fills and Humanize leave them; a Drum pattern preset,
-  its dice, Follow and Reset start the rows with only their own (item 49: Backbeat, Halftime,
+  its dice, Follow and Clear pads start the rows with only their own (item 49: Backbeat, Halftime,
   Breaks and Electro have some, the dice its rolls, ghosts and crash), and a change to them unlights its
   preset (`drumRowsKey()`).
 - Unit tests (`drums.test.ts`: the rolls' spread, Every, Chance and Ghost, repeats with swing, a

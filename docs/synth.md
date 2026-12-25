@@ -94,8 +94,9 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   scroll cancels the pointer and toggles nothing), a lit one takes the drag.
 - **Gone** (PR 127): the hover sliders for velocity and pitch (the note is set in the pad's ⋮
   menu, the maintainer's call) and the Step Sequencer's ⋯ menu (Individual Pad Sliders, Clear
-  Repeats, Reset Pads). **Reset** is a small red cap at the header's right end (the machine shown,
-  one undo step), Clear Repeats the Repeats brush's **×1**.
+  Repeats, Reset Pads). **Clear pads** ("Reset" until item 86, which sounded like the whole app) is a
+  small red cap at the header's right end (the machine shown, one undo step), Clear Repeats the
+  Repeats brush's **×1**.
 - **The look** (option A of three mockups, "silicone"; B was backlit acrylic in wells, C flat
   soft-touch pads with an LED edge and a velocity meter; the first round, tall pads as high as the
   card, pads with rows of Repeats and Notes caps, and Drums' flat cells everywhere, was turned
@@ -111,6 +112,9 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   until then, from the pills: a step number is a flex item, so its z-index counts, and both
   showed through the Step Sequencer's preset list, at 40; the maintainer's 2a). A browser test
   opens both preset lists over lit pads and finds nothing painted over them.
+- **Without a pointer** (docs/accessibility.md): the grid is one Tab stop, the arrow keys inside, Enter
+  a press; a click with no press before it (a screen reader's, a switch's) is one too, since item 86;
+  the ⋮ is named "Step 3 settings".
 - **The lit pad's glow and the noise's grain, made cheap** (item 54): the lit pad's glow was a
   `drop-shadow` in its `filter`, faded in and out (`transition: filter`), so the pad was drawn
   again on every frame of each fade, at every step, and with the CPU slowed 4× that was most of
@@ -148,7 +152,8 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   `Accent on step 3`... (`aria-pressed`); a step that's off has its key dimmed, still settable.
   **A press decides by the key it lands on** (on or off) and **a drag along the strip** sets every
   key it crosses that way (the keys between two moves on one line too), as the pads paint; one undo
-  step (the pointer is held); Enter or Space on a focused key toggles it. They fill the room under
+  step (the pointer is held); Enter on a focused key toggles it (Space plays, as everywhere), each strip
+  one Tab stop with the arrow keys inside (item 86). They fill the room under
   the pads that item 38 left, so the Step Sequencer card is still 321 px; under 640 px (pads in two
   rows of 8) each strip was two lines of 8 until item 71.
 - **On a narrow Full view** (under 640 px, pads in two rows of 8; item 71, the maintainer's note
@@ -172,8 +177,8 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   nothing). Not Tie (the Synth's notes decay: nothing to hold). Live, the engine keeps where the
   last step slides to by a step count from Play (`slideInto` in `schedule()`), so it slides round
   the bar's end and across the chain's patterns; the export works it out per bar from each bar's
-  pattern (`patternForBar()`), and in a **seamless loop** (the dialog's Loop, `state.loop`) bar 1's
-  first step slides from the last bar's last, as it plays looping; With tail, it has nothing before
+  pattern (`patternForBar()`), and in a **seamless loop** (the dialog's To loop, `state.loop`) bar 1's
+  first step slides from the last bar's last, as it plays looping; As a song, it has nothing before
   it. A repeat's hits after the first don't slide. Previews and MIDI notes play neither.
 - **Noise**: which steps get noise, the noise mask (`noiseMask`, already the pattern slot's since
   item 13), as the Noise card's pad buttons set it, and as a pattern or the Patterns dice does
@@ -185,7 +190,7 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   name until item 85).
 - **Saved** as the synth lane's `accents` and `slides` (lists of booleans, `LANE_FIELDS`) and in
   each pattern slot's Rhythm track (`SLOT_FIELDS`); a project or a track saved before has none (all
-  off). File → New and the header's Reset clear them; a **pattern preset** (or the Patterns dice)
+  off). File → New and the header's Clear pads clear them; a **pattern preset** (or the Patterns dice)
   sets its own (item 49; item 42's patterns cleared them: see "Sounds and Patterns"), and a change
   to them unlights it (`patternKey()`).
   Move shifts and reverses them with their steps (see "Tap tempo and Move"); the Song dice carries
@@ -305,7 +310,7 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
 - A pattern preset or the pattern dice plays every step every bar (`applyPattern()`); Move moves
   it with its step (`MOVED_LANE_FIELDS`); Evolve (Copy pressed twice) carries it with a note it
   moves and gives a new Bass note every bar; the Song dice's variations of A leave it out (they
-  move steps); File → New and Reset pads clear it.
+  move steps); File → New and Clear pads clear it.
 - Tests: `drums.test.ts` (the helpers), `bass.test.ts` (`bassBarPlan`), `export.test.ts` (the
   MIDI file), `reverse.test.ts` (REV), `snapshot.test.ts` (saved only when used, an older
   project); browser tests "item 75: Every on a Synth and a Bass pad…" (the menu's row, the screen,

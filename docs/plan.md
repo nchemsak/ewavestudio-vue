@@ -393,7 +393,7 @@ asked for: a graphic designer, a UX designer, security and code, a musician, and
 accessibility, what looks made by AI and the big picture; Claude's review page "Ephemeral Wave: your
 notes after PR 206", 24 December 2026; the maintainer: "Yes, start item 84"). **The plan and its
 order**: 84, 85, 86, 87, then 57 (the tour) and 58, each in CLAUDE.md, "Planned work" (84 was PR 207,
-85 PR 208). If time runs short, 87 is the one that can wait. Note by note:
+85 PR 208, 86 PR 209). If time runs short, 87 is the one that can wait. Note by note:
 - **Note 1, three albums**: yes, as labels, in item 84. Three of the reviewers would have waited until
   after the launch, as a new visitor has nothing to sort; it changes the same lists as the lost-save
   fix, and the maintainer is the one with the saves.
@@ -451,6 +451,27 @@ another is picked; the menu's edge is **the same lilac in every theme**; Play wi
 starts, so a pad tapped is heard; the second Play in a low window lost its word, for the "↑ Pads" key
 beside it. Left for item 86, whose subject they are: the names of File's rows, "Reset", the export's
 "Effects stems" and where the keyboard is; for 87, "Humanize".
+
+Decided in item 86 (docs/accessibility.md). The maintainer: "It doesn't have to be absolutely 100%
+accessible. If there is something that is slightly too small or something a little off, and if it's more
+hassle than worth it or it changes too much of the way the app functions or looks, don't worry about it."
+**Left as it is, on purpose**:
+- **Space always plays**, on a focused key too, as in music apps. Enter presses the key, and the help
+  says so.
+- **Small targets in the Full view**: a pad's ⋮ (22 × 14 px), the song cells' ×N, Chop and Crash (25 × 8 the
+  smallest), the tempo's − and +. They have names, the keyboard reaches them, and the Simple view and the
+  phone have the sizes for fingers. One key a cell that opens a small window (×N, Chop, Crash, Play from
+  here) is for v3.
+- **The Song part's cells and the backs' sockets are a Tab stop each**; the pads, drum steps, rows and
+  tabs are one a row.
+- **In high contrast** the screens, the knobs' arcs and the backs are drawn as they always are: it's the
+  keys, pads and lamps that had vanished.
+- **A window less than 870 px wide and 560 tall** gets the Full view, as before: the Simple view's pads
+  would be slivers.
+
+Claude's choices in building it: a damaged number is held to its knob's range rather than the file
+refused; the songs-as-files page stands alone, none of the app's code in it, rather than a safe mode in the
+app; an export is built a bar at a time in the engine it had, rather than in a new one.
 
 ## On hold
 
