@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { VELOCITY_SHAPES, velocityShape } from './velocityShapes';
 
-describe('Humanize velocity shapes', () => {
+describe('the shapes of Loudness (Humanize before item 87)', () => {
 	it('has the six shapes, in the order of the buttons', () => {
 		expect(VELOCITY_SHAPES.map((s) => s.label)).toEqual(['Peaks', 'Stairs', 'Ramp', 'dNb', 'Random', 'Reset']);
 	});
@@ -17,8 +17,8 @@ describe('Humanize velocity shapes', () => {
 		expect(velocityShape('reset', 16)).toEqual(Array(16).fill(1));
 	});
 
-	it('keeps Random between 0.15 and 1', () => {
-		expect(velocityShape('random', 3, () => 0)).toEqual([0.15, 0.15, 0.15]);
+	it('keeps Random between 0.6 and 1 (0.15 before item 87: 16 dB apart)', () => {
+		expect(velocityShape('random', 3, () => 0)).toEqual([0.6, 0.6, 0.6]);
 		expect(velocityShape('random', 1, () => 0.999999)[0]).toBeCloseTo(1, 5);
 	});
 });

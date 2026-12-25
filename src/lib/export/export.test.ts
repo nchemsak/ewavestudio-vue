@@ -204,6 +204,35 @@ describe('the MIDI file', () => {
 		expect(b.notes.filter((n) => n.channel === 1).map((n) => n.on / STEP_TICKS)).toEqual([0, 16, 32, 48, 60]);
 	});
 
+	it('Feel (item 87): the loudness and the timing the engines play; at Tight the file is as it was', () => {
+		const row = (on: number[]) => drumRow(16, steps(on), Array(16).fill(0.7));
+		const none = Array(16).fill(false);
+		const all = {
+			...base, active: steps([0, 3, 7, 10]), velocities: Array(16).fill(0.7), bars: 4,
+			bass: { pattern: { steps: steps([0, 5, 8, 11]), velocities: Array(16).fill(0.7), pitches: Array(16).fill(55), accents: none, slides: none, ties: none } },
+			drums: { rows: [row([0, 8]), row([4, 12]), row([]), row([0, 2, 4, 6, 8, 10, 12, 14])], feel: ['kick', 'snare', 'tom', 'hat'] as any },
+		};
+		const plain = patternToMidi(all);
+		expect(patternToMidi({ ...all, feel: 0 })).toEqual(plain);
+		const loose = patternToMidi({ ...all, feel: 1 });
+		expect(patternToMidi({ ...all, feel: 1 })).toEqual(loose); // the same file every time
+		const a = readMidi(plain), b = readMidi(loose);
+		expect([b.notes.length, b.endTick]).toEqual([a.notes.length, a.endTick]);
+		const of = (m: typeof a, channel: number, note?: number) => m.notes.filter((n) => n.channel === channel && (note === undefined || n.note === note));
+		const late = (channel: number, note?: number) => of(b, channel, note).map((n, i) => n.on - of(a, channel, note)[i]!.on);
+		// the kick on the beat, the snare a touch late (11 to 14 ms: 2 to 3 ticks at 120 BPM... a step's 8 % at most)
+		expect(new Set(late(9, 36))).toEqual(new Set([0]));
+		for (const x of late(9, 38)) { expect(x).toBeGreaterThan(0); expect(x).toBeLessThanOrEqual(Math.ceil(0.08 * STEP_TICKS)); }
+		// the Bass with the kick on 1 and 9; nothing before the start
+		expect(of(b, 1).filter((n, i) => [0, 2].includes(i % 4) && n.on !== of(a, 1)[i]!.on)).toEqual([]);
+		expect(Math.min(...b.notes.map((n) => n.on))).toBe(0);
+		// and no longer one loudness: the hats' off-beats softer
+		for (const [channel, note] of [[0, undefined], [1, undefined], [9, 38], [9, 42]] as const) {
+			expect(new Set(of(a, channel, note).map((n) => n.velocity)).size).toBe(1);
+			expect(new Set(of(b, channel, note).map((n) => n.velocity)).size).toBeGreaterThan(2);
+		}
+	});
+
 	it('Drums on channel 10: General MIDI notes per sound (by place for a kept one), a 16th long, swung, muted slots left out, a row per bar with the chain', () => {
 		const row = (on: number[], v = 1) => drumRow(16, steps(on), Array(16).fill(v));
 		const rows = [row([0, 8]), row([4, 12], 0.5), row([2]), row([1, 3])];
@@ -351,6 +380,7 @@ describe('export file names', () => {
 	it('say the project, tempo, key, length and part', () => {
 		expect(keyLabel('A', 'naturalMinor')).toBe('Amin');
 		expect(keyLabel('C#', 'major')).toBe('C#maj');
+		expect([keyLabel('A', 'harmonicMinor'), keyLabel('E', 'phrygian')]).toEqual(['Aharmmin', 'Ephrygian']); // item 87's scales
 		expect(keyLabel('A', 'none')).toBe(''); // no scale chosen: no key in the name
 		const loop = exportNames({ project: 'My Beat', bpm: 80, key: 'Amin', bars: 4, ending: 'loop' });
 		expect(loop.wav('mix')).toBe('My Beat_80bpm_Amin_4bars_mix.wav');

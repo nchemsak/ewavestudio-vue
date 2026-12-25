@@ -22,6 +22,7 @@ export const MIDI_KNOBS: Record<string, string> = {
 	'transport.volume': 'Volume',
 	'transport.tempo': 'Tempo',
 	'transport.swing': 'Swing',
+	'transport.feel': 'Feel',
 	'synth.volume': 'Synth level',
 	'pulse.width': 'Pulse width',
 	'sample.length': 'Sample length',

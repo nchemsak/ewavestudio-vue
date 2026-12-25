@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
 	holdDelay, HOLD_START, HOLD_FIRST, HOLD_FASTEST, dragTempo, DRAG_PX, SWING_STEPS,
-	COMMON_TEMPOS, tempoName, dialAngle, dialTempo, dialPoint, DIAL_LO, DIAL_HI,
+	COMMON_TEMPOS, tempoName, dialAngle, dialTempo, dialPoint, DIAL_LO, DIAL_HI, feelText,
 } from './tempoKeys';
 import { nextStop, TRIPLET_SWING } from './knobDetents';
 
@@ -29,6 +29,12 @@ describe('the tempo dragged', () => {
 		expect(dragTempo(120, 10000)).toBe(20);
 		expect(dragTempo(120, -10000)).toBe(300);
 		expect(Number.isInteger(dragTempo(120, -7))).toBe(true);
+	});
+});
+
+describe('Feel in words (item 87)', () => {
+	it('is Tight at nought and Loose at the top, a percentage between', () => {
+		expect([0, 0.004, 0.005, 0.5, 0.99, 1].map(feelText)).toEqual(['Tight', 'Tight', '1%', '50%', '99%', 'Loose']);
 	});
 });
 

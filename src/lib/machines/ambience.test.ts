@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AMBIENCE_LEVEL_DEFAULT, AMBIENT_SOUNDS, ambienceFrom, ambienceLevelFrom, ambientList, anyAmbience, noAmbience, toggleAmbient } from './ambience';
+import { AMBIENCE_LEVEL_DEFAULT, AMBIENT_SOUNDS, ambienceFrom, ambienceLevelFrom, ambientGain, ambientList, anyAmbience, evenFrom, noAmbience, toggleAmbient } from './ambience';
 import { ambienceGain, ambientSpans } from '../../audio/ambience';
 import { makeAmbient } from '../../audio/ambienceSounds';
 import { rollAmbience, type AmbientRecipe } from '../patterns/songAmbience';
@@ -37,7 +37,7 @@ describe('ambient sounds: which are on (item 82)', () => {
 		st.ambience.level = 0.8;
 		const some = buildSnapshot(st) as any;
 		expect(some.patterns.ambience).toEqual([['rain'], null, null, null, null, null]);
-		expect(some.ambience).toEqual({ level: 0.8 });
+		expect(some.ambience).toEqual({ level: 0.8, even: true });
 		applySnapshot(st, JSON.parse(JSON.stringify(plain)));
 		expect(st.patterns.ambience.value).toEqual(noAmbience(6));
 		expect(st.ambience.level).toBe(AMBIENCE_LEVEL_DEFAULT);
@@ -50,7 +50,7 @@ describe('ambient sounds: which are on (item 82)', () => {
 		st.patterns.ambience.value = [['rain'], [], [], [], [], []];
 		st.ambience.level = 0.5;
 		const old = JSON.parse(JSON.stringify(buildSnapshot(st)));
-		expect(old.ambience).toEqual({ level: 0.5 });
+		expect(old.ambience).toEqual({ level: 0.5, even: true });
 		const opened = fresh();
 		applySnapshot(opened, old);
 		expect(opened.ambience.level).toBe(0.5);
@@ -58,6 +58,31 @@ describe('ambient sounds: which are on (item 82)', () => {
 		const plain = JSON.parse(JSON.stringify(buildSnapshot(fresh())));
 		applySnapshot(opened, plain);
 		expect(opened.ambience.level).toBe(0.3);
+	});
+
+	it('the crickets and the thunder are evened (item 87), but in a song saved with a sound on before that', () => {
+		const st = fresh();
+		expect(st.ambience.even).toBe(true); // every new project's
+		// as an older version of the app saved it: no word of it
+		st.patterns.ambience.value = [['crickets'], [], [], [], [], []];
+		const old = JSON.parse(JSON.stringify(buildSnapshot(st)));
+		delete old.ambience.even;
+		const opened = fresh();
+		applySnapshot(opened, old);
+		expect(opened.ambience.even).toBe(false);
+		// ...and saved again, it still says nothing: it plays as it always did
+		expect((buildSnapshot(opened) as any).ambience).toEqual({ level: 0.3 });
+		// one with none on has nothing to keep: a sound switched on in it is evened
+		applySnapshot(opened, JSON.parse(JSON.stringify(buildSnapshot(fresh()))));
+		expect(opened.ambience.even).toBe(true);
+		expect([evenFrom(undefined, [['rain']]), evenFrom({ even: true }, [['rain']]), evenFrom(undefined, [[], null]), evenFrom(undefined, undefined)])
+			.toEqual([false, true, true, true]);
+		// what it changes: the crickets 4 dB down, the thunder 4 dB up, the other three as they were
+		const dB = (x: number) => 20 * Math.log10(x);
+		for (const s of AMBIENT_SOUNDS) {
+			expect(ambientGain(s, true), s).toBe(1);
+			expect(dB(ambientGain(s, false)), s).toBeCloseTo(s === 'crickets' ? 4 : s === 'thunder' ? -4 : 0, 1);
+		}
 	});
 });
 

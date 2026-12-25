@@ -88,6 +88,15 @@ describe('applyPattern', () => {
 		expect(l.pitches![1]).toBeCloseTo(220, 6);
 	});
 
+	it('sets a pad\'s Notes where a rolled run climbs or falls (item 87: Arp storm\'s), the pad\'s own note elsewhere', () => {
+		const st = fresh();
+		const run: StepPattern = { id: 'x', label: 'x', description: '', steps: Array.from({ length: 16 }, (_, i) => (i % 4 ? null
+			: { note: 0, vel: 1, repeats: i === 0 ? 4 : i === 8 ? 3 : 1, ...(i === 0 ? { climb: 'up' as const } : i === 8 ? { climb: 'down' as const } : {}) })) };
+		applyPattern(st, run);
+		expect(lane(st).repeatNotes!.map((x, i) => [i, x]).filter(([, x]) => x !== 'same')).toEqual([[0, 'up'], [8, 'down']]);
+		expect(lane(st).ratchets!.filter((r) => r > 1)).toEqual([4, 3]);
+	});
+
 	it('sets each step\'s Every: a pattern\'s plays every bar, a rolled turn on its 4th of 4 (item 76)', () => {
 		const st = fresh();
 		const l = lane(st);

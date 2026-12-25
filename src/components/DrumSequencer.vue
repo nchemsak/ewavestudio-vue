@@ -444,6 +444,13 @@
 								{{ Math.round(swing * 100) }}%
 							</div>
 						</div>
+
+						<!-- Feel (item 87, src/audio/feel.ts): from Tight (0, today's sound) to Loose -->
+						<div class="position-relative text-center knob-wrap">
+							<Knob midi-id="transport.feel" v-model="feel" label="Feel" :value-text="feelText(feel)" :min="0" :max="1" :step="0.01" size="medium"
+								:useThemeArc="true" @knobStart="activeKnob = 'feel'" @knobEnd="activeKnob = null" />
+							<div class="stepper-value" aria-live="polite" :title="FEEL_TIP">{{ feelText(feel) }}</div>
+						</div>
 					</div>
 
 					<!-- Where the song is (item 50: the preset boxes went to the headers they act on): the bar,
@@ -796,12 +803,12 @@
 				<h2 id="compose-title" class="ds-section-title">Compose</h2>
 				<div class="module pattern-tools" :class="{ 'is-off': driftChosen }">
 					<p v-if="driftChosen" class="melody-off-note">Pattern Tools work on the Synth, Bass and Drums: Drift's plates and bars are on its pads.</p>
-					<!-- On Drums, Step Fills and Humanize work on the picked row, named in the title -->
+					<!-- On Drums, Step Fills and Loudness work on the picked row, named in the title -->
 					<SectionWrap id="pattern-tools" :title="drumsChosen ? `Pattern Tools · ${drumNames[drumPick]}` : 'Pattern Tools'" v-model="collapsibleState['pattern-tools']" :inert="driftChosen || undefined">
-						<PatternTools :steps="editSteps" :velocities="editVelocities" :currentTheme="currentTheme" :nudge="humanizeNudge"
+						<PatternTools :steps="editSteps" :velocities="editVelocities" :currentTheme="currentTheme" :nudge="loudnessNudge"
 							:noOctave="drumsChosen" :stacked="wideFull"
 							@update:steps="editSteps = $event" @update:velocities="editVelocities = $event"
-							@octave-shift="onEditOctaveShift" @move="onEditMove" />
+							@octave-shift="onEditOctaveShift" @note-step="onEditNoteStep" @move="onEditMove" />
 					</SectionWrap>
 				</div>
 
@@ -884,7 +891,8 @@ import DelayEffect from './modules/DelayEffect.vue';
 import { DEFAULT_DELAY_DIVISION, DEFAULT_DELAY_TIME, DEFAULT_TEMPO, followDelaySync } from '../lib/delaySync';
 import { DEFAULT_SWELL } from '../audio/reverb/reverse';
 import { TEMPO_DETENTS, SWING_DETENTS, TRIPLET_SWING } from '../lib/knobDetents';
-import { shortestInterval, transposePitches, remapScale, nearestRootHz, patternCenterHz, chordPitchClasses, type KeyScale } from '../lib/melody/theory';
+import { feelText } from '../lib/tempoKeys';
+import { shortestInterval, transposePitches, remapScale, nearestRootHz, patternCenterHz, chordPitchClasses, foldIntoRange, NOTE_TO_SEMITONE, SCALES, type KeyScale } from '../lib/melody/theory';
 import DriveEffect from './modules/DriveEffect.vue';
 import UnisonEffect from './modules/UnisonEffect.vue';
 import LFOGroup from './modules/LFOGroup.vue';
@@ -906,7 +914,6 @@ import FMModule from './modules/FMModule.vue';
 import FilterModule from './modules/FilterModule.vue';
 import EnvelopeModule from './modules/EnvelopeModule.vue';
 import NoiseModule from './modules/NoiseModule.vue';
-import PatternTools from './PatternTools.vue';
 import SynthStepGrid from './SynthStepGrid.vue'
 import SectionWrap from './SectionWrap.vue';
 import WaveButton from './WaveButton.vue'
@@ -974,7 +981,6 @@ import AmbienceRow from './AmbienceRow.vue';
 import { BASS_PATTERNS, BASS_SOUNDS, bassPatternFrom, bassPatternKey, bassSoundKey, bassSoundOf, randomBassPattern, randomBassSound, type BassStep } from '../lib/machines/bassPresets';
 import BassPads from './BassPads.vue';
 import StepStrips from './StepStrips.vue';
-import BassSound from './BassSound.vue';
 import DrumPads from './DrumPads.vue';
 import DriftPads from './DriftPads.vue';
 import { motionLoopBars } from '../audio/driftMotion';
@@ -1019,7 +1025,7 @@ import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, chopSong
 import { addTap, tapBpm } from '../lib/tapTempo';
 import { padHue, spectrumColour, spectrumHue } from '../lib/padColour';
 import { randomPattern } from '../lib/patterns/random';
-import { drumKind, drumRoles, evolveKey, INTRO_SLOT, INTRO_SLOT_2, introPart, keepsChanging, makeSong, partPlates, placeName, placeSong, remadeMain, remakePart, rollSong, slotParts, songDriftFollow, songNames, songSlot, SONG_SLOTS, SOON_UNDER_BPM, type Energy, type SlotPart, type SongContext, type SongHas } from '../lib/patterns/song';
+import { drumKind, drumRoles, evolveKey, INTRO_SLOT, INTRO_SLOT_2, introPart, keepsChanging, makeSong, partPlates, placeName, placeSong, remadeMain, remakePart, rollSong, slotParts, songDriftFollow, songNames, songSlot, SONG_SLOTS, SOON_UNDER_BPM, stepHz, type Energy, type SlotPart, type SongContext, type SongHas } from '../lib/patterns/song';
 import { withoutChanges } from '../lib/patterns/changes';
 import { ANY_STYLE, flavorIdFrom, loadedRecipes, loadRecipes, styleById } from '../lib/styles/styles';
 import type { Flavor, StylePart, StyleRecipe } from '../lib/styles/recipes';
@@ -1050,10 +1056,12 @@ const DriftModPage = defineAsyncComponent(loadDriftModPage);
 // Mod page (item 83)
 const AmbienceStrip = defineAsyncComponent(() => import('./AmbienceStrip.vue'));
 const LfoMoves = defineAsyncComponent(() => import('./LfoMoves.vue'));
-// Drift's Sound cards in the Full view (item 83), and Drums' in every view (item 84): always mounted, so
-// fetched at start, beside the app
+// Drift's Sound cards in the Full view (item 83), Drums' (item 84) and Bass's (item 87) in every view,
+// and Pattern Tools in Compose (item 87): always mounted, so fetched at start, beside the app
 const DriftSound = defineAsyncComponent(() => import('./DriftSound.vue'));
 const DrumSound = defineAsyncComponent(() => import('./DrumSound.vue'));
+const BassSound = defineAsyncComponent(() => import('./BassSound.vue'));
+const PatternTools = defineAsyncComponent(() => import('./PatternTools.vue'));
 
 // IMPORTS END
 
@@ -1241,7 +1249,7 @@ function onRailLevel(id: string, v: number) {
 // The Drums machine (the plan's item 5; src/lib/machines/drums.ts, src/audio/drums.ts): four
 // slots, each playing a recording (the frozen kit's, or a sound kept from Rhythm), and its rows
 // (the current slot's Drums track as it's being edited). The picked row (not saved) is what
-// Pattern Tools' Step Fills and Humanize work on.
+// Pattern Tools' Step Fills and Loudness work on.
 const drums: Drums = createDrums(STEP_COUNT);
 const drumPick = ref(0);
 // The kit, once loaded (drumKit.ts; a chunk of its own): the pictures and the export read it
@@ -1259,7 +1267,7 @@ function setDrumCell(k: number, i: number, c: { on: boolean; vel?: number }) {
 		velocities: c.vel == null ? r.velocities : r.velocities.map((v, x) => (x === i ? c.vel! : v)),
 	}));
 }
-// The picked row as a lane (phone mode's Humanize): its steps and velocities, Pattern Tools' way
+// The picked row as a lane (phone mode's Loudness): its steps and velocities, Pattern Tools' way
 const drumPickedRow = reactive({
 	get steps() { return editSteps.value; },
 	set steps(v: boolean[]) { editSteps.value = v; },
@@ -2028,6 +2036,7 @@ const tempo = ref(DEFAULT_TEMPO);
 const swing = ref(0);
 // Feel (item 87, src/audio/feel.ts): from Tight (0, as the steps say) to Loose (1)
 const feel = ref(0);
+const FEEL_TIP = 'Feel: Tight, every hit exactly on time and alike, as a machine plays; Loose, as a person would';
 // The Swing knob's readout; its notch at 33 % is a triplet feel (src/lib/knobDetents.ts)
 const swingText = computed(() => `${Math.round(swing.value * 100)}%${Math.abs(swing.value - TRIPLET_SWING) < 1e-9 ? ' (triplet)' : ''}`);
 const activeKnob = ref(null);
@@ -2493,7 +2502,7 @@ const pulseWidthTip = ref(false);
 // The Filter card has a VEL switch (VelSwitch.vue) for the cutoff's amount above (Envelope's,
 // Pitch's and Noise's went in PR 67: hard to hear; their amounts stay at 0). Turning it on shows
 // what it does: if every step that's on is at full velocity (so the switch can't change anything
-// yet), a note under it and a glow on Pattern Tools' Humanize. (Until PR 108 it also showed the
+// yet), a note under it and a glow on Pattern Tools' Loudness. (Until PR 108 it also showed the
 // big screen's filter view for a moment, softer steps dashed.)
 type VelKey = 'cutoff';
 const VEL_SWITCHES: Record<VelKey, { label: string; tip: string }> = {
@@ -2501,15 +2510,15 @@ const VEL_SWITCHES: Record<VelKey, { label: string; tip: string }> = {
 };
 const VEL_NOTE_MS = 3500;
 const velNote = reactive<{ key: VelKey | null; text: string }>({ key: null, text: '' });
-const humanizeNudge = ref(0);
+const loudnessNudge = ref(0);
 let velNoteTimer: ReturnType<typeof setTimeout> | null = null;
 
 function onVelSwitchedOn(key: VelKey) {
 	const lit = steps.value.map((on, i) => (on ? velocities.value[i] ?? 1 : null)).filter((v) => v != null);
 	if (lit.length && lit.every((v) => v >= 1)) {
 		velNote.key = key;
-		velNote.text = 'Every step is at full velocity: try Humanize';
-		humanizeNudge.value++;
+		velNote.text = 'Every step is at full velocity: try Loudness';
+		loudnessNudge.value++;
 		if (velNoteTimer) clearTimeout(velNoteTimer);
 		velNoteTimer = setTimeout(() => { velNote.key = null; velNote.text = ''; }, VEL_NOTE_MS);
 	}
@@ -3651,7 +3660,7 @@ function rollDrumPattern(track = true) {
 
 // Pattern Tools and the Melody Maker edit the machine shown (PR 117): Rhythm's lane, or Bass's
 // (its own range, 30–250 Hz). The phone's pages still edit Rhythm's (the phone is part 3).
-// Drums (the plan's item 5): Step Fills and Humanize work on the picked row; Move on every row.
+// Drums (the plan's item 5): Step Fills and Loudness work on the picked row; Move on every row.
 const editSteps = computed<boolean[]>({
 	get: () => (drumsChosen.value ? drums.rows[drumPick.value].steps : bassChosen.value ? bassLane.steps : steps.value),
 	set: (v) => {
@@ -3683,6 +3692,14 @@ function onEditOctaveShift(delta: number) {
 		const to = hz * 2 ** delta;
 		return to >= BASS_MIN_HZ && to <= BASS_MAX_HZ ? to : hz;
 	});
+}
+// Note ▾ ▴ (item 87): every pad of the instrument shown one step along the key's scale (a note
+// between its steps stays as far between), an octave back in where it would leave the pads' range
+function onEditNoteStep(delta: number) {
+	if (drumsChosen.value) return;
+	const root = NOTE_TO_SEMITONE[melodyUi.keyRoot] ?? 9, steps = SCALES[melodyUi.keyScale];
+	editPitches.value = editPitches.value.map((hz) => foldIntoRange(stepHz(hz, delta, root, steps), editMinHz.value, editMaxHz.value));
+	count('tool/move');
 }
 function onEditMove(kind: MoveKind) {
 	if (drumsChosen.value) {
@@ -4373,7 +4390,7 @@ const phoneCtx = reactive({
 	// Drift's Motion on the X/Y pad (the plan's item 19; its controls come to the phone with item 24)
 	driftMotionView,
 	// The machine the phone shows (PR 118; the top bar's RHY | BASS | DRUM, PR 121), and its lane
-	// (Drums': its picked row, as Pattern Tools has it, for Humanize)
+	// (Drums': its picked row, as Pattern Tools has it, for Loudness)
 	machine,
 	lane: computed(() => (drumsChosen.value ? drumPickedRow : bassChosen.value ? bassLane : synthInstrument.value)),
 	bass,
@@ -4396,7 +4413,7 @@ const phoneCtx = reactive({
 	driftPlates, driftLabels, driftPick,
 	driftPlaying: computed(() => (isPlaying.value ? driftBarNow.value : -1)),
 	toggleDriftPlate, pickDriftBar, copyDriftBar, setDriftMark,
-	currentStep, isPlaying, tempo, swing, canUndo, canRedo,
+	currentStep, isPlaying, tempo, swing, feel, canUndo, canRedo,
 	// The Sounds and Patterns steppers: the machine's own (Bass's while Bass is shown, Drums' kits and patterns)
 	presets: computed(() => (driftChosen.value ? DRIFT_SOUNDS : drumsChosen.value ? DRUM_KITS : bassChosen.value ? BASS_SOUNDS : PRESETS)),
 	patterns: computed(() => (driftChosen.value ? DRIFT_PROGRESSIONS : drumsChosen.value ? DRUM_PATTERNS : bassChosen.value ? BASS_PATTERNS : PATTERNS)),
@@ -4455,6 +4472,8 @@ const phoneCtx = reactive({
 	viewActive: () => viewSource.active(),
 	// Every pad an octave up or down (Pattern Tools' octave arrows)
 	octave: (delta: number) => onEditOctaveShift(delta),
+	// Every pad a note up or down the scale (Pattern Tools' Note ▾ ▴, item 87)
+	noteStep: (delta: number) => onEditNoteStep(delta),
 	// Shift or reverse the pattern (Pattern Tools' Move), the machine shown's
 	move: (kind: MoveKind) => onEditMove(kind),
 	// The menu's Reset: the pads as File → New has them (the Step Sequencer's Reset Pads), and

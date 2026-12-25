@@ -1,10 +1,9 @@
 // Item 87's audition, the songs (a copy of item 82's; the app built and served by
 // `npx vite preview --port 4190`): node roll.cjs OUT_DIR SEED ID...   (an ID: a flavour's id, else
 // <flavour>@<n>, its n-th song; <flavour>@<n>:<what> keeps rolling until the song has it: intro,
-// breakdown, build, or chop, strike, snap, turn, bassturn, fill, noturn). A kind to hear isn't in the
-// list yet: the address asks for it (?roll87=<its id>, src/lib/styles/styles.ts's CANDIDATES).
-// Each: a fresh page, Math.random seeded, a fresh project, Roll a song clicked (until it has what's
-// asked); saved with File -> Save to a file as OUT_DIR/proj/<ID>.json. PORT=, QUERY= (more for the address).
+// breakdown, build, or chop, strike, snap, turn, bassturn, fill, noturn).
+// Each: a fresh page, Math.random seeded, a fresh project in the kind's style, Roll a song clicked until
+// the song is of that kind (and has what's asked); saved with File -> Save to a file as OUT_DIR/proj/<ID>.json. PORT=, QUERY= (more for the address).
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -64,7 +63,7 @@ async function save(p, to) {
 			let a = Number(s) >>> 0; // mulberry32
 			Math.random = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 		}, seed);
-		await p.goto('http://localhost:' + PORT + '/studio2/?roll87=' + id + QUERY);
+		await p.goto('http://localhost:' + PORT + '/studio2/' + (QUERY && '?' + QUERY.slice(1)));
 		await p.waitForTimeout(1500);
 		const proj = JSON.parse(JSON.stringify(fresh));
 		proj.data.patterns = { ...(proj.data.patterns ?? {}), style: styleOf(id), styleFlavor: '' };
@@ -74,7 +73,7 @@ async function save(p, to) {
 		await p.waitForTimeout(1000);
 		const to = path.join(OUT, 'proj', ID.replace(':', '_') + '.json');
 		let got = null;
-		const ok = (d) => !!d?.patterns?.songParts?.some(Boolean) && (!want || want.split('+').every((w) => HAS[w](d)));
+		const ok = (d) => d?.patterns?.styleFlavor === id && !!d.patterns.songParts?.some(Boolean) && (!want || want.split('+').every((w) => HAS[w](d)));
 		let tries = 0;
 		for (; tries < 120 && !ok(got); tries++) {
 			await p.getByRole('button', { name: 'Roll a song', exact: true }).first().click();
@@ -83,9 +82,7 @@ async function save(p, to) {
 			got = JSON.parse(fs.readFileSync(to, 'utf8')).data;
 		}
 		if (!ok(got)) { console.log(`${ID}: not rolled in ${tries} tries`); await ctx.close(); continue; }
-		const from = await p.evaluate(() => window.__from87);
-		if (from) fs.writeFileSync(to.replace('.json', '.from.txt'), JSON.stringify(from)); // (a Mash-up's four)
-		console.log(ID, from ? JSON.stringify(from) : '', 'tempo', got.transport.tempo, got.melody.keyScale, 'chop', JSON.stringify(got.chop), 'drums', got.drums.slots.map((s) => s.sound + (s.snap ? '*' : '')).join(' '));
+		console.log(ID, 'tries', tries, 'tempo', got.transport.tempo, got.melody.keyScale, 'chop', JSON.stringify(got.chop), 'drums', got.drums.slots.map((s) => s.sound + (s.snap ? '*' : '')).join(' '));
 		await ctx.close();
 	}
 	await b.close();
