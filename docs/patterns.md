@@ -1097,7 +1097,15 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   **the preset the sound or pattern matches**; else **Rolled** while it is still what a dice made
   (its own, or Roll a song, or a first visit's opening beat: `rolledKeys`, noted once the panels have followed, as a preset's
   sound is, so a knob turned makes it "—" and undoing back to it "Rolled" again; another
-  project opened forgets it); else **—**. The list: ↑ and ↓ move, Enter picks, Escape or a
+  project opened forgets it); else **—**. **A sound's name holds on every pattern of a song**
+  (`soundKeys()`, `driftSoundKeys()`): each pattern keeps its own pedals, its pads' waves and
+  Drift's Pulse, so the Synth's and Drift's sounds are named while any pattern with steps still
+  plays them as they were picked or rolled. Until item 87 only the pedals were let off, and the
+  names went to "—" whenever a rolled song came to its breakdown (softer waves, no Pulse) or to
+  an intro whose mix of waves had moved with its notes: in Club, on about a third of the
+  patterns for Drift. So in a song, a wave or a Pulse changed by hand on one pattern keeps the
+  name; in a project of one pattern it takes it, as before. (A **pattern's** name is the pattern
+  showing's.) The list: ↑ and ↓ move, Enter picks, Escape or a
   click outside closes it, the name keeps the focus. The arrows step through the six (from the
   one named, else the last picked, else the first with ▸ and the last with ◂). The steppers' group is named "Sound presets · Bass" (the machine's name), the
   name button "Sound: Acid", the dice "Random Bass sound". Under 1200 px the Sound header shows

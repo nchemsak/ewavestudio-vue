@@ -8577,6 +8577,63 @@ test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song
 	for (const k of ['synth', 'bass', 'drums', 'drift', 'patterns']) expect(undone[k]).toEqual(before[k]);
 });
 
+// The test above found it, failing in one song of about eighteen (item 87): a song's patterns keep
+// waves and a Drift Pulse of their own, and the sounds' names went by the pattern showing's alone,
+// so they went to "—" as the song came to its breakdown. (Every kind of song: presets.test.ts)
+test('a song\'s sounds stay named on each of its patterns, whatever waves and Pulse it keeps; a knob turned takes the name away', async ({ page }) => {
+	await page.setViewportSize({ width: 1100, height: 900 }); // the patterns and the Sound section both in sight
+	await page.evaluate(() => { let s = 23; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; });
+	const drift = page.getByRole('group', { name: 'Sound presets · Drift', exact: true });
+	const track = (slot: any, m: string) => slot?.tracks.find((t: any) => t.machine === m);
+	// Rolls songs with `dice` until one's patterns differ in their waves and in their Pulse (its breakdown's
+	// are softer, and Off); then the two names on each of its patterns
+	const namesOnEach = async (dice: string, synth: string | null, pad: string | null) => {
+		let differ = false;
+		for (let i = 0; i < 12 && !differ; i++) {
+			await slotButton(page, 'A').click();
+			await page.getByRole('button', { name: dice, exact: true }).click();
+			await page.waitForTimeout(300); // (the names follow a change within 100 ms)
+			const slots = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.patterns.slots.filter((slot: any) => track(slot, 'rhythm'));
+			const kinds = (of: (slot: any) => unknown) => new Set(slots.map((slot: any) => JSON.stringify(of(slot)))).size;
+			differ = kinds((slot) => track(slot, 'rhythm').waveforms) > 1 && kinds((slot) => track(slot, 'drift')?.pulseMode) > 1;
+		}
+		expect(differ, `${dice}: a song whose patterns differ`).toBe(true);
+		for (const name of 'ABCDEF') {
+			if (/empty/.test((await slotButton(page, name).getAttribute('class')) ?? '')) continue;
+			await slotButton(page, name).click();
+			await expect(slotButton(page, name)).toHaveAttribute('aria-pressed', 'true');
+			await page.waitForTimeout(300);
+			for (const [m, box, want] of [['Synth', soundsBox(page), synth], ['Drift', drift, pad]] as const) {
+				await showKey(page, m).click();
+				if (want) await expect(shown(box), `${dice}: ${m} on ${name}`).toHaveText(want);
+				else await expect(shown(box), `${dice}: ${m} on ${name}`).not.toHaveText('—');
+			}
+		}
+	};
+	// In Club, most of whose songs have a breakdown: presets picked, a beat and chords, the Song dice
+	await page.getByRole('button', { name: /^Style: / }).click();
+	await page.getByRole('listbox', { name: 'Style' }).getByRole('option', { name: 'Club' }).click();
+	await turnOnPads(page, [0, 3, 6, 10]);
+	await pick(soundsBox(page), 'Acid');
+	await showKey(page, 'Drift').click();
+	await pick(page.getByRole('group', { name: 'Pattern presets · Drift', exact: true }), 'Fall');
+	await pick(drift, 'Pump');
+	await namesOnEach('Song dice', 'Acid', 'Pump');
+	// Roll a song: the Synth's sound rolled, Drift's one of its presets or rolled
+	await namesOnEach('Roll a song', 'Rolled', null);
+	// On the last of its patterns, a knob turned: another sound; Undo brings the name back
+	await showKey(page, 'Synth').click();
+	await page.waitForTimeout(SETTLED);
+	const cutoff = page.getByRole('slider', { name: 'Cutoff', exact: true }).first();
+	await cutoff.focus();
+	await page.keyboard.press('ArrowUp');
+	await cutoff.blur();
+	await expect(shown(soundsBox(page))).toHaveText('—');
+	await page.waitForTimeout(SETTLED);
+	await page.keyboard.press('Control+z');
+	await expect(shown(soundsBox(page))).toHaveText('Rolled');
+});
+
 // Item 64: styles (src/lib/styles/; docs/patterns.md, "Styles"). The ▾ joined to Roll a song opens
 // the list: Any and eleven styles. In a style, Roll a song rolls one of its flavours, with the
 // flavour's tempo, swing and scale (the key's root stays); every machine's dice keep to that

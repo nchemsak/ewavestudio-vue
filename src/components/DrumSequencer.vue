@@ -994,7 +994,7 @@ import { loadAmbient } from '../audio/ambience';
 import { rollAmbience } from '../lib/patterns/songAmbience';
 import { chopActive, createChop } from '../lib/machines/chop';
 import { railBarDots } from '../lib/driftView';
-import { DRIFT_PROGRESSIONS, DRIFT_SOUNDS, driftProgressionKey, driftSoundKey, progressionChords, randomDriftProgression, randomDriftSound } from '../lib/machines/driftPresets';
+import { DRIFT_PROGRESSIONS, DRIFT_SOUNDS, driftProgressionKey, driftSoundKey, driftSoundKeys, progressionChords, randomDriftProgression, randomDriftSound } from '../lib/machines/driftPresets';
 import type { DriftVoice } from '../audio/drift';
 import { barPitches, chordLabel, driftHasNotes, heldInBar, plateHz as driftPlateHzOf, platePitchClasses, plateSemitones, plateSpelling, driftRootMidi } from '../audio/drift';
 import { createDrums, hitToSound, keepSound, slotData, slotSound, soundName, type Drums } from '../lib/machines/drums';
@@ -1013,7 +1013,7 @@ import { drumNote, midiNoteOf, midiToHz, notesInRange } from '../lib/export/midi
 import { exportNames, keyLabel, takeName } from '../lib/export/names';
 import { zipFiles } from '../lib/export/zip';
 import { PRESETS } from '../lib/presets/library';
-import { applyPreset, songSoundKey, soundKey } from '../lib/presets/presets';
+import { applyPreset, soundKey, soundKeys } from '../lib/presets/presets';
 import { randomPreset, MIXED_WAVES_CHANCE } from '../lib/presets/random';
 import { PATTERNS } from '../lib/patterns/library';
 import { applyPattern, patternKey } from '../lib/patterns/patterns';
@@ -1460,11 +1460,12 @@ function driftExport(barRows?: DrumRow[][], barPulses?: DriftPulse[], barSlots?:
 // bars (how many, and each one's plates). One undo step each; a button is lit while Drift's sound
 // or bars are exactly its. A progression picks bar 1. Neither plays anything (item 37: no other
 // machine's preset does; until then, while stopped, they played bar 1's chord): the plates, the
-// bars and the swarm's screen do.
-const activeDriftSoundId = computed<string | null>(() => {
-	const key = driftSoundKey(driftVoice(drift));
-	return DRIFT_SOUNDS.find((p) => driftSoundKey(p.sound) === key)?.id ?? null;
-});
+// bars and the swarm's screen do. Each pattern keeps its own Pulse, so the sound is named while any
+// pattern of the song plays it (driftSoundKeys, item 87).
+const driftKeys = computed(() => driftSoundKeys(driftVoice(drift), patternSlots.value
+	.filter((slot, i) => i !== currentSlot.value && slotHasSteps(slot)).map((slot) => driftPulseOf(slot, drift.pulseDepth))));
+const activeDriftSoundId = computed<string | null>(() =>
+	DRIFT_SOUNDS.find((p) => driftKeys.value.includes(driftSoundKey(p.sound)))?.id ?? null);
 const activeDriftProgressionId = computed<string | null>(() => {
 	// bars with a Strike or a Lift aren't a progression's (item 43: a progression has none)
 	const marked = (list: boolean[]) => list.slice(0, drift.length).some(Boolean);
@@ -3486,14 +3487,9 @@ watch(() => project.projectId, () => { if (!project.isContinued) cancelQueued();
 // project that happens to match it lights nothing.
 const presetKeys = reactive<Record<string, string>>({});
 const choosingPreset = ref<string | null>(null);
-const activePresetId = computed<string | null>(() => {
-	if (choosingPreset.value) return choosingPreset.value;
-	const key = soundKey(project.data);
-	if (!key) return null;
-	// with the pedals of the pattern showing, or the song's (item 73: see songSoundKey)
-	const song = songSoundKey(project.data);
-	return PRESETS.find(p => presetKeys[p.id] === key || presetKeys[p.id] === song)?.id ?? null;
-});
+const synthKeys = computed(() => soundKeys(project.data)); // as any pattern of the song plays it
+const activePresetId = computed<string | null>(() => choosingPreset.value
+	?? PRESETS.find(p => synthKeys.value.includes(presetKeys[p.id]))?.id ?? null);
 
 async function choosePreset(id: string, track = true) {
 	const preset = PRESETS.find(p => p.id === id);
@@ -4232,9 +4228,9 @@ async function noteRolled(...which: string[]) {
 		else delete rolledKeys[w];
 	}
 }
-// (the Synth's with the pedals of the pattern showing or the song's, item 73: see songSoundKey)
-const isRolled = (which: string) => !!rolledKeys[which] && (rolledKeys[which] === presetKeyNow(which)
-	|| (which === 'sound:rhythm' && rolledKeys[which] === songSoundKey(project.data)));
+// (the Synth's and Drift's sounds as any pattern of the song plays them: see soundKeys and driftSoundKeys)
+const isRolled = (which: string) => !!rolledKeys[which] && (which === 'sound:rhythm' ? synthKeys.value.includes(rolledKeys[which])
+	: which === 'sound:drift' ? driftKeys.value.includes(rolledKeys[which]) : rolledKeys[which] === presetKeyNow(which));
 type PresetChoice = { id: string; label: string; description: string };
 function presetsOf(kind: 'sound' | 'pattern', m: string, presets: readonly PresetChoice[], active: string | null,
 	choose: (id: string) => unknown, roll: () => unknown) {

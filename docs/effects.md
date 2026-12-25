@@ -489,7 +489,8 @@ until then, as in most of these notes.
   them, else the song's (`showingPedals()`). Roll a song first gives every pattern the song's
   again, so its dice set the song's (docs/patterns.md, "Roll a song's own pedals"). **The
   Synth's stepper names the sound** (a preset, or "Rolled") when it matches with the pedals of
-  the pattern showing **or the song's** (`songSoundKey()`): a sound picked or rolled for the
+  the pattern showing **or the song's** (`soundKeys()`, which since item 87 lets off a pattern's
+  own waves too: docs/patterns.md, "Sounds and Patterns"): a sound picked or rolled for the
   song stays named while a pattern with pedals of its own shows. Until the PR's last fix it
   went to "—" whenever a rolled song played its intro (E showing, with its own tape), so the
   name flickered as the song went round (the item 50 test caught it in one roll in three).
