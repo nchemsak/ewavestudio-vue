@@ -70,7 +70,7 @@ export type Instrument = {
 // Melody Maker settings (MelodyMaker.vue reports each change; see docs/projects.md)
 export type MelodyUi = {
 	keyRoot: KeyRoot;
-	keyScale: 'none' | 'major' | 'naturalMinor' | 'pentMajor' | 'pentMinor' | 'dorian' | 'lydian' | 'mixolydian';
+	keyScale: 'none' | 'major' | 'naturalMinor' | 'pentMajor' | 'pentMinor' | 'dorian' | 'lydian' | 'mixolydian' | 'harmonicMinor' | 'phrygian';
 	rangePreset: 'low' | 'mid' | 'high' | 'wide';
 	arpPattern: 'up' | 'down' | 'updown' | 'random';
 	arpRate: ArpRate;
@@ -90,7 +90,7 @@ export type ProjectState = {
 		collapsibleState: Record<string, boolean | undefined>; // reactive
 		seqOpen: Ref<boolean>;
 	};
-	transport: { volume: Ref<number>; tempo: Ref<number>; swing: Ref<number> };
+	transport: { volume: Ref<number>; tempo: Ref<number>; swing: Ref<number>; feel: Ref<number> };
 	// The Rhythm machine's settings (src/lib/machines/rhythm.ts), and the project's key
 	synth: RhythmSettings & {
 		tuning: {
@@ -176,6 +176,7 @@ function byName(st: ProjectState) {
 		volume: st.transport.volume,
 		tempo: st.transport.tempo,
 		swing: st.transport.swing,
+		feel: st.transport.feel,
 		envelopeEnabled: sy.envelope.enabled,
 		ampEnvAttackMs: sy.envelope.attackMs,
 		ampEnvDecayMs: sy.envelope.decayMs,
@@ -270,7 +271,7 @@ function byName(st: ProjectState) {
 export function buildSnapshot(st: ProjectState) {
 	const {
 		currentTheme, stepLength, collapsibleState, seqOpen, setStepLength,
-		volume, tempo, swing,
+		volume, tempo, swing, feel,
 		envelopeEnabled, ampEnvAttackMs, ampEnvDecayMs,
 		filterEnabled, filterCutoff, filterResonance, filterEnvAmount, filterEnvDecayMs,
 		noiseEnabled, noiseColor, noiseAmount, noiseMask, noiseAttackBurst, noiseBurstMs,
@@ -300,6 +301,7 @@ export function buildSnapshot(st: ProjectState) {
 			volume: volume.value,
 			tempo: tempo.value,
 			swing: swing.value,
+			...(feel.value ? { feel: feel.value } : {}), // (Tight: none, as in a project from before item 87)
 		},
 		synth: {
 			envelope: {
@@ -531,7 +533,7 @@ function fit<T>(a: unknown, n: number, fill: T, each: (x: unknown) => T): T[] {
 const within = (d: number, lo: number, hi: number) => (x: unknown) => (isNumber(x) ? Math.min(hi, Math.max(lo, x)) : d);
 
 const KEYS = Object.keys(NOTE_TO_SEMITONE) as KeyRoot[]; // every spelling the app reads (Db, G#...)
-const SCALES: readonly MelodyUi['keyScale'][] = ['none', 'major', 'naturalMinor', 'pentMajor', 'pentMinor', 'dorian', 'lydian', 'mixolydian'];
+const SCALES: readonly MelodyUi['keyScale'][] = ['none', 'major', 'naturalMinor', 'pentMajor', 'pentMinor', 'dorian', 'lydian', 'mixolydian', 'harmonicMinor', 'phrygian'];
 const ARP_PATTERNS: readonly MelodyUi['arpPattern'][] = ['up', 'down', 'updown', 'random'];
 
 // Restore settings from a snapshot (a saved or imported project). Missing parts are left as
@@ -539,7 +541,7 @@ const ARP_PATTERNS: readonly MelodyUi['arpPattern'][] = ['up', 'down', 'updown',
 export function applySnapshot(st: ProjectState, s: any) {
 	const {
 		currentTheme, stepLength, collapsibleState, seqOpen, setStepLength,
-		volume, tempo, swing,
+		volume, tempo, swing, feel,
 		envelopeEnabled, ampEnvAttackMs, ampEnvDecayMs,
 		filterEnabled, filterCutoff, filterResonance, filterEnvAmount, filterEnvDecayMs,
 		noiseEnabled, noiseColor, noiseAmount, noiseMask, noiseAttackBurst, noiseBurstMs,
@@ -580,6 +582,8 @@ export function applySnapshot(st: ProjectState, s: any) {
 		hold(volume, s.transport.volume, 0, 1);
 		hold(tempo, s.transport.tempo, 20, 300);
 		hold(swing, s.transport.swing, 0, 0.5);
+		// Feel (item 87): Tight in a project that says nothing of it, as every one saved before it played
+		if (whole || s.transport.feel != null) feel.value = within(0, 0, 1)(s.transport.feel);
 	}
 
 	// Synth core
@@ -950,7 +954,7 @@ function resetBass(st: ProjectState, n: number, hz: number) {
 export function resetToFactoryDefaults(st: ProjectState) {
 	const {
 		currentTheme, stepLength, collapsibleState, seqOpen, setStepLength,
-		volume, tempo, swing,
+		volume, tempo, swing, feel,
 		noiseMask, sample, sampleLength,
 		selectedKeyRoot, globalOctaveOffset, currentDefaultHz,
 		instruments, patternSlots, currentSlot, chain, chainOn, chainRepeats, chainChop, chainCrash, style, styleFlavor, songParts, melodyUi, selectedWaveform,
@@ -970,6 +974,7 @@ export function resetToFactoryDefaults(st: ProjectState) {
 	volume.value = 0.75;
 	tempo.value = DEFAULT_TEMPO;
 	swing.value = 0;
+	feel.value = 0;
 
 	// synth and effects
 	resetSoundToFactoryDefaults(st);

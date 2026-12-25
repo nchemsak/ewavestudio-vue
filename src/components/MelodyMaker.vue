@@ -216,7 +216,9 @@ const props = defineProps<{
     | 'pentMinor'
     | 'dorian'
     | 'lydian'
-    | 'mixolydian';
+    | 'mixolydian'
+    | 'harmonicMinor'
+    | 'phrygian';
 
     initialRangePreset?: 'low' | 'mid' | 'high' | 'wide';
 
@@ -277,7 +279,9 @@ const SCALE_LABELS: Record<string, string> = {
     pentMinor: 'Pentatonic Minor',
     lydian: 'Major / Lydian',
     dorian: 'Minor / Dorian',
-    mixolydian: 'Major / Mixolydian'
+    mixolydian: 'Major / Mixolydian',
+    harmonicMinor: 'Minor / Harmonic',
+    phrygian: 'Minor / Phrygian'
 };
 
 const keyRoot = ref<RootNote>(props.initialKeyRoot ?? 'A');
@@ -375,6 +379,8 @@ const SCALE_CHOICES: Choice<KeyScale>[] = [
     { value: 'lydian', label: 'Lydian' },
     { value: 'dorian', label: 'Dorian' },
     { value: 'mixolydian', label: 'Mixolyd', long: 'Mixolydian' },
+    { value: 'harmonicMinor', label: 'Harm Min', long: 'Harmonic Minor' },
+    { value: 'phrygian', label: 'Phrygian' },
 ];
 const scaleShort = computed(() => SCALE_CHOICES.find((o) => o.value === keyScale.value)?.label ?? '');
 

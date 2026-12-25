@@ -7,15 +7,16 @@
 // applyPattern, Bass's, the Drums' and Drift's setters). Pure (no Vue).
 //
 // The grids, one character a step:
-// - The Synth: `x` a hit, `X` an accented hit, `g` a soft one, `r` a hit repeated ×2, `R` ×3,
-//   `.` none.
+// - The Synth: `x` a hit, `X` an accented hit, `g` a soft one, `r` a hit repeated ×2, `R` ×3 (`4`
+//   ×4), `u` a hit on every second bar alone, `e` on the 4th bar of 4 alone, `.` none.
 // - Bass: `x` the root, `o` its octave, `f` the fifth, `l` the fifth below, `t` the third, `b` the
 //   seventh, `?` a chord note at random; upper case accented; `s` the root sliding into the next
-//   step's note, `z` the octave sliding; `-` the note before held through this step (a tie);
-//   `.` none.
+//   step's note, `z` the octave sliding; `-` the note before held through this step (a tie), `~`
+//   held through it and sliding into the next step's note (an 808's long slide); `.` none.
 // - Drums (a row each: kick, snare, slot 3, hat): `x` a hit, `h` softer, `l` soft, `g` a ghost,
 //   `2` `3` `4` a roll of 2–4, `c` a crash on bar 1 of 4, `e` a hit on the 4th bar of 4 (a
-//   fill), `.` none.
+//   fill), `n` on the other three, `o` a hit on odd bars, `u` on even ones, `!` one that plays 3
+//   times in 4, `?` half the time, `.` none.
 // The rows each style asks for (item 69, the maintainer's picks by ear): the Synth's accents,
 // slides and noise, Bass's ties, the Drums' ghosts, chances and Every, Drift's Motion and Pulse,
 // written beside the grids (SynthPatternRecipe's `accents`, `slides`, BassRecipe's `ties`...) and
@@ -36,10 +37,11 @@ import type { DrumEvery } from '../../audio/drums';
 import { DRIFT_RANGES } from '../../audio/drift';
 import { DRIFT_SOUNDS } from '../machines/driftPresets';
 import { SCALES, nearestInScale, type KeyScale } from '../melody/theory';
-import { harmonyScale, type Energy, type IntroKind, type SongForm } from '../patterns/song';
+import { harmonyScale, type Energy, type IntroKind, type SongForm, type SongLayoutRecipe, type SongOwn } from '../patterns/song';
 import { CHAIN_LENGTH, type Chain } from '../patterns/slots';
 import type { Chop, ChopCut, ChopEvery, ChopFill } from '../machines/chop';
 import type { AmbientRecipe } from '../patterns/songAmbience';
+import type { PartSoundRoll } from '../patterns/partSounds';
 
 export type Rng = () => number;
 export type Range = readonly [number, number];
@@ -67,7 +69,7 @@ export type SynthRecipe = {
 	noise?: { chance: number; amount: Range; color: Range; burst?: Range };
 	fm?: { chance: number; ratios: readonly number[]; index: Range };
 	unison?: { chance: number; voices: readonly (2 | 3)[]; detune: Range; spread: Range };
-	lfo?: { chance: number; target: 'filter' | 'pitch' | 'pwm'; depth: Range; divisions: readonly string[] };
+	lfo?: { chance: number; target: 'filter' | 'pitch' | 'pwm' | 'amp'; depth: Range; divisions: readonly string[] };
 	// The pedals (every machine's, through its Pedals knob)
 	reverb?: { chance: number; mix: Range; decay: Range; tone?: Range; reverse?: number };
 	delay?: { chance: number; divisions: readonly string[]; mix: Range; pingPong?: number };
@@ -169,8 +171,13 @@ export type SynthPatternRecipe = {
 	// A turn (item 76): the chance of a pickup into the next phrase, a note or two on the bar's
 	// last free sixteenths (14–16) playing on the 4th bar of 4 alone (Every 4/4)
 	turn?: number;
+	climb?: number;          // the chance that a repeated hit's quick hits climb or fall (item 87: Notes up or down)
 	gain?: number;           // the flavour's trim (recipes.ts, LEVEL_DB): every velocity × it
 };
+/** A repeat's quick hits are at least this long (item 87): shorter, they are a buzz (×4 up to 150
+ * BPM, ×3 up to 200, ×2 up to 300) */
+export const QUICK_HIT_MS = 25;
+const mostRepeats = (tempo: number) => Math.max(1, Math.floor(15000 / Math.max(1, tempo) / QUICK_HIT_MS + 1e-9));
 // A turn's steps: one or two of the bar's last three free (none: no turn)
 const TURN_STEPS = [13, 14, 15];
 function turnSteps(r: Rng, free: (i: number) => boolean): number[] {
@@ -190,8 +197,10 @@ function someOf<T>(r: Rng, list: readonly T[], count: number): T[] {
 // A velocity or a level trimmed by the flavour's gain, to the hundredth
 const trimmed = (v: number, gain = 1) => Math.round(v * gain * 100) / 100;
 
-export function styleSynthPattern(rc: SynthPatternRecipe, scale: KeyScale, r: Rng): StepPattern {
+/** `tempo`: the song's, so its quick hits aren't too quick (none: as written) */
+export function styleSynthPattern(rc: SynthPatternRecipe, scale: KeyScale, r: Rng, tempo = 0): StepPattern {
 	const grid = pick(r, rc.rhythms);
+	const most = tempo ? mostRepeats(tempo) : 4;
 	const hits = [...grid].map((c, i) => (c === '.' ? -1 : i)).filter((i) => i >= 0);
 	const degrees = rc.degrees ?? [0, 4, 7];
 	let line: number[];
@@ -227,7 +236,9 @@ export function styleSynthPattern(rc: SynthPatternRecipe, scale: KeyScale, r: Rn
 		const note = degreeSemis(line[k], scale) + oct;
 		const onBeat = i % 4 === 0;
 		const vel = trimmed(c === 'g' ? 0.4 : c === 'X' || onBeat ? between(r, [0.85, 1], 0.05) : between(r, [vlo, vhi], 0.05), rc.gain);
-		return { note, vel, repeats: c === 'r' ? 2 : c === 'R' ? 3 : 1, ...(c === 'X' ? { accent: true } : {}) };
+		const repeats = Math.min(most, c === 'r' ? 2 : c === 'R' ? 3 : c === '4' ? 4 : 1);
+		return { note, vel, repeats, ...(c === 'X' ? { accent: true } : {}), ...(c === 'u' ? { every: '2/2' as const } : c === 'e' ? { every: '4/4' as const } : {}),
+			...(rc.climb && repeats > 1 && chance(r, rc.climb) ? { climb: r() < 0.6 ? 'up' as const : 'down' as const } : {}) };
 	});
 	if (chance(r, rc.slide)) {
 		const rising = steps.map((s, i) => i).filter((i) => i < 15 && steps[i] && steps[i + 1] && steps[i + 1]!.note > steps[i]!.note);
@@ -313,10 +324,10 @@ export function styleBassPattern(rc: BassRecipe, scale: KeyScale, r: Rng): BassS
 	let last: BassStep = null;
 	[...grid].forEach((c, i) => {
 		if (c === '.') { last = null; return; }
-		if (c === '-') {
+		if (c === '-' || c === '~') {
 			if (!last) return;
 			last.tie = true;
-			last = { note: last.note, vel: last.vel };
+			last = { note: last.note, vel: last.vel, ...(c === '~' ? { slide: true } : {}) };
 			steps[i] = last;
 			return;
 		}
@@ -391,6 +402,11 @@ export function styleDrumPattern(rc: DrumsRecipe, r: Rng): DrumHit[][] {
 				case '2': case '3': case '4': hits.push([i, 0.6, { repeats: Number(c) }]); break;
 				case 'c': hits.push([i, 0.9, { every: '1/4' }]); break;
 				case 'e': hits.push([i, 0.8, { every: '4/4' }]); break;
+				case 'n': hits.push([i, 1, { every: '1-3/4' }]); break;
+				case 'o': hits.push([i, 1, { every: '1/2' }]); break;
+				case 'u': hits.push([i, 1, { every: '2/2' }]); break;
+				case '!': hits.push([i, 0.75, { chance: 75 }]); break;
+				case '?': hits.push([i, 0.65, { chance: 50 }]); break;
 				default: break;
 			}
 		});
@@ -447,6 +463,7 @@ export type DriftRecipe = {
 	// The chance that a rolled song strikes Drift's chords (item 76): each bar starts them again,
 	// stabs instead of a held pad
 	strike?: number;
+	in?: readonly Energy[]; // the parts it plays in alone (item 87: a break's one big chord; else all but a groove)
 };
 
 export function styleDriftSound(rc: DriftRecipe, r: Rng): DriftVoice {
@@ -476,17 +493,25 @@ export type StyleRecipe = {
 	tempo: Range;
 	swing: Range;
 	scale: KeyScale;          // the scale Roll a song sets (the key's root stays)
+	scales?: readonly KeyScale[]; // or, in some of its songs, one of these (item 87; one draw among them all)
 	forms: readonly SongForm[];
+	layout?: SongLayoutRecipe; // how long each chord is held, and the song (item 87; else the Song dice's own)
+	keeps?: readonly SongOwn[]; // what its songs' parts keep of the main pattern: its bass line, its beat (item 87)
+	feel?: number;            // Feel, 0 (Tight) to 1 (Loose): src/audio/feel.ts (item 87; else 0)
 	synth: SynthRecipe;
 	synthPattern: SynthPatternRecipe;
 	bass: BassRecipe | null;  // null: Bass rests
 	drums: DrumsRecipe | null;
 	drift: DriftRecipe;
-	// How often its songs open with an intro, and which (item 76; else half of them, any)
-	intro?: { chance: number; kinds?: readonly IntroKind[] };
+	// How often its songs open with an intro, and which (item 76; else half of them, any); `sounds`: how
+	// the intro sounds (item 87; else as any song's: partSounds.ts), the bold one only where it can
+	intro?: { chance: number; kinds?: readonly IntroKind[]; sounds?: readonly PartSoundRoll['intro'][] };
 	chop?: ChopRecipe;
 	ambient?: AmbientRecipe; // the ambient sounds under some of its songs (item 82; else none)
 };
+
+/** The scale a song in this recipe is in */
+export const styleScale = (rc: Pick<StyleRecipe, 'scale' | 'scales'>, r: Rng): KeyScale => (rc.scales?.length ? pick(r, [rc.scale, ...rc.scales]) : rc.scale);
 
 // A whole recipe END
 

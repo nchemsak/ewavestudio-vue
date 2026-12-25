@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_STYLES, ANY_STYLE, STYLES, flavorIdFrom, flavorsOf, loadRecipes, loadedRecipes, styleById, styleIdFrom } from './styles';
-import { DRIFT_LEVEL, LEVEL_DB, RECIPES, STYLE_ROWS, flavorById, flavorFor, rollFlavor, trimmedRecipe, withMore, withRows } from './recipes';
+import { ALL_STYLES, ANY_STYLE, CANDIDATES, STYLES, flavorIdFrom, flavorsOf, loadRecipes, loadedRecipes, styleById, styleIdFrom } from './styles';
+import { DRIFT_LEVEL, LEVEL_DB, MASH_UP, RECIPES, STYLE_ROWS, flavorById, flavorFor, rollFlavor, styleFeel, trimmedRecipe, withMore, withRows } from './recipes';
 import { degreeSemis, styleBassPattern, styleBassSound, styleChop, styleChopSong, styleDriftProgression, styleDriftSound, styleDrumKit, styleDrumPattern, styleSynthPattern, styleSynthSound, type ChopRecipe } from './roll';
 import { CHAIN_LENGTH } from '../patterns/slots';
 import { CHOP_CUTS, CHOP_EVERY, CHOP_FILLS } from '../machines/chop';
@@ -37,8 +37,9 @@ describe('Styles for Roll a song (item 64)', () => {
 		expect(ids).toHaveLength(37);
 		expect(new Set(ids).size).toBe(ids.length);
 		for (const s of STYLES) expect(s.flavors.length).toBeGreaterThanOrEqual(1);
-		// every flavour named has its recipe, and no recipe is left without a name
-		expect(Object.keys(RECIPES).sort()).toEqual([...ids].sort());
+		// every flavour named has its recipe (item 87's kinds to hear too, but Mash-up, made of the others'),
+		// and no recipe is left without a name
+		expect(Object.keys(RECIPES).sort()).toEqual([...ids, ...CANDIDATES.map((c) => c.id)].filter((id) => id !== MASH_UP).sort());
 		expect(flavorById('house-deep')?.name).toBe('Deep');
 		expect(flavorById('house-deep')?.recipe.tempo).toEqual([120, 124]);
 		expect(flavorById('house-classic')).toBeNull(); // not kept
@@ -229,20 +230,20 @@ describe('Styles for Roll a song (item 64)', () => {
 
 	it('trims the loud flavours: the Synth\'s and Bass\'s velocities and the Drums\' levels, not Drift', () => {
 		for (const [id, db] of Object.entries(LEVEL_DB)) {
-			expect(RECIPES[id], id).toBeTruthy();
+			expect(id === MASH_UP || RECIPES[id], id).toBeTruthy();
 			expect(within(db, [-8, 0]), id).toBe(true);
 		}
 		expect(Object.values(LEVEL_DB).some((db) => db < 0)).toBe(true);
 		// A flavour without a trim is its recipe as written, with its style's rows (item 69; IDM has
-		// none), round 3's more (item 76) and Drift's Level (item 69)
-		const warm = withMore('idm-warm', RECIPES['idm-warm']!.recipe);
+		// none), round 3's more (item 76), Drift's Level (item 69) and its Feel (item 87)
+		const warm = { ...withMore('idm-warm', RECIPES['idm-warm']!.recipe), feel: styleFeel('idm-warm') };
 		expect({ ...flavorById('idm-warm')!.recipe, drift: warm.drift }).toEqual(warm);
 		expect(warm.synthPattern.rhythms.length).toBeGreaterThan(RECIPES['idm-warm']!.recipe.synthPattern.rhythms.length);
 		const plain = FLAVORS.find((f) => !LEVEL_DB[f.id] && DRIFT_LEVEL[f.id] == null)!;
-		expect(plain.recipe).toEqual(withMore(plain.id, withRows(plain.id, RECIPES[plain.id]!.recipe)));
+		expect(plain.recipe).toEqual({ ...withMore(plain.id, withRows(plain.id, RECIPES[plain.id]!.recipe)), feel: styleFeel(plain.id) });
 		for (const f of FLAVORS.filter((x) => LEVEL_DB[x.id])) {
 			const raw = withMore(f.id, withRows(f.id, RECIPES[f.id]!.recipe)), gain = 10 ** (LEVEL_DB[f.id]! / 20);
-			expect(trimmedRecipe(f.id, raw)).toEqual(f.recipe);
+			expect({ ...trimmedRecipe(f.id, raw), feel: styleFeel(f.id) }).toEqual(f.recipe);
 			expect({ ...f.recipe.drift, level: undefined }).toEqual(raw.drift);
 			expect(f.recipe.synth).toEqual(raw.synth);
 			// The same roll, trimmed: each velocity and level × the gain, to the hundredth

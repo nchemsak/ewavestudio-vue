@@ -50,22 +50,30 @@ function tidy<T extends { every?: DrumEvery[] }>(t: T): T {
 	return t;
 }
 
+/** What a change writes on the hits it adds */
+const ONLY: DrumEvery[] = ['2/2', '4/4', '3-4/4'];
 /** A slot without what plays in some of its bars only, for making another part from it (the
  * pattern die): what a change added is off, and what one held back (the kick and hats a fill
- * stops, the hats that wait for bar 3; `hat` their Drums slot) plays every bar */
+ * stops, the hats that wait for bar 3; `hat` their Drums slot) plays every bar. A lane whose
+ * hits take turns, one bar and the other (Drill's snare: '1/2' and '2/2'), keeps both: that's
+ * the pattern itself, as no change writes a '1/2' */
 export function withoutChanges(slot: PatternSlot, hat: number): PatternSlot {
-	const only = ['2/2', '4/4', '3-4/4'];
-	const clean = <T extends { steps: boolean[]; every?: DrumEvery[] }>(t: T, waited = false): T => (!t.every ? t : tidy({
-		...t, steps: t.steps.map((on, i) => on && ((waited && t.every![i] === '3-4/4') || !only.includes(t.every![i]!))),
-		every: t.every.map((e) => (e === '1-3/4' || only.includes(e) ? 'all' : e)),
-	}));
+	const clean = <T extends { steps: boolean[]; every?: DrumEvery[] }>(t: T, waited = false): T => {
+		if (!t.every) return t;
+		const turns = t.steps.some((on, i) => on && t.every![i] === '1/2');
+		const only = turns ? ONLY.slice(1) : ONLY;
+		return tidy({
+			...t, steps: t.steps.map((on, i) => on && ((waited && t.every![i] === '3-4/4') || !only.includes(t.every![i]!))),
+			every: t.every.map((e) => (e === '1-3/4' || only.includes(e) ? 'all' : e)),
+		});
+	};
 	return {
 		tracks: slot.tracks.map((t) => {
 			if (t.machine === 'rhythm' || t.machine === 'bass') return clean(t);
 			if (t.machine !== 'drums') return t;
 			const rows = drumRowsOf(slot, t.rows[0]?.steps.length ?? 16);
 			const hats = rows[hat], at = hats ? lit(hats.steps) : [];
-			const waited = at.length > 0 && at.every((i) => only.includes(hats!.every[i]!)); // none plays every bar: they were held back
+			const waited = at.length > 0 && at.every((i) => ONLY.includes(hats!.every[i]!)); // none plays every bar: they were held back
 			return drumsTrackFrom(rows.map((d) => clean(d, waited)));
 		}),
 	};

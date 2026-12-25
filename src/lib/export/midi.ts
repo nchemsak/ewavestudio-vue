@@ -10,6 +10,7 @@
 import { clampRatchet, ratchetPitches, stepSpan } from '../../audio/ratchet';
 import { bassBarPlan, type BassPattern } from '../../audio/bass';
 import { CRASH_LEVEL, CRASH_NOTE, drumHitsForBar, everyPlays, type DrumRow } from '../../audio/drums';
+import { feltBass, feltDrums, feltSynth, kickPlays, type FeelKind } from '../../audio/feel';
 import { driftNoteRuns, type DriftVoicing } from '../../audio/drift';
 import { DRUM_NOTES, midiNoteOf } from './midiNotes';
 
@@ -21,6 +22,7 @@ export const STEP_TICKS = PPQ / 4;   // a 16th, one step
 export type MidiPattern = {
 	bpm: number;
 	swing: number;       // 0..0.5, as the transport's
+	feel?: number;       // 0..1, as the transport's (feel.ts): each note's loudness and timing, as the engines play them
 	stepsCount: number;
 	bars: number;
 	active: boolean[];
@@ -45,7 +47,8 @@ export type MidiPattern = {
 	// left out; with the chain, rows per bar as above
 	// `crash`: the song's crash marks (item 79), each bar's (bar b: crash[b % length]), a
 	// CRASH_NOTE on its first step at velocity 102 (the engines' CRASH_LEVEL)
-	drums?: { rows: DrumRow[]; barRows?: DrumRow[][]; muted?: boolean[]; notes?: number[]; crash?: boolean[] };
+	// `feel`: what each slot's sound is to Feel (feel.ts, feelKind())
+	drums?: { rows: DrumRow[]; barRows?: DrumRow[][]; muted?: boolean[]; notes?: number[]; crash?: boolean[]; feel?: FeelKind[] };
 	// The Drift machine (the plan's item 6), on MIDI channel 3: each plate held through a run of
 	// bars one note, from its first bar's start to its last bar's end (driftRuns), velocity 90
 	drift?: { chords: boolean[][]; length: number; plateHz: number[]; voicing?: DriftVoicing; octave?: number; strikes?: boolean[]; lifts?: boolean[] };
@@ -59,6 +62,10 @@ const DRIFT_CHANNEL = 2;
 export type MidiBarPattern = Pick<MidiPattern, 'active' | 'velocities' | 'pitches' | 'ratchets' | 'repeatNotes' | 'accents' | 'every'>;
 
 type Event = { tick: number; order: number; bytes: number[] };
+
+// A step in seconds, for Feel: its lateness is in seconds, a MIDI file's time in ticks
+const stepSeconds = (p: MidiPattern) => 15 / Math.max(1, p.bpm);
+const lateTicks = (p: MidiPattern, late: number) => (late / stepSeconds(p)) * STEP_TICKS;
 
 // A variable-length quantity, as MIDI files write delta times
 function vlq(n: number): number[] {
@@ -78,15 +85,17 @@ function bassEvents(p: MidiPattern, bars: number, swing: number): Event[] {
 	const out: Event[] = [];
 	for (let bar = 0; bar < bars; bar++) {
 		const b = p.bass!.barPatterns?.length ? p.bass!.barPatterns[bar % p.bass!.barPatterns.length] : p.bass!.pattern;
+		const kick = p.drums && !p.drums.muted?.[0] ? (p.drums.barRows?.length ? p.drums.barRows[bar % p.drums.barRows.length] : p.drums.rows)[0] : undefined;
 		for (const hit of bassBarPlan(b, n, bar)) {
 			if (!hit || hit.vel <= 0) continue;
 			const first = bar * n + hit.step;
-			const velocity = hit.accent ? 127 : Math.max(1, Math.min(126, Math.round(hit.vel * 110)));
+			const felt = feltBass(p.feel ?? 0, bar, hit.step, stepSeconds(p), kickPlays(kick, hit.step, bar)), late = lateTicks(p, felt.late);
+			const velocity = hit.accent ? 127 : Math.max(1, Math.min(126, Math.round(hit.vel * felt.gain * 110)));
 			// Its pitches in turn: the hit's, then each glide's from the step it arrives on
 			const segs = [{ at: 0, hz: hit.freq }, ...hit.glides.map((g) => ({ at: g.at, hz: g.freq }))];
 			segs.forEach((seg, k) => {
-				const on = Math.round(tickOf(first + seg.at));
-				const stop = k + 1 < segs.length ? tickOf(first + segs[k + 1].at) : tickOf(first + hit.steps);
+				const on = Math.max(0, Math.round(tickOf(first + seg.at) + late));
+				const stop = k + 1 < segs.length ? tickOf(first + segs[k + 1].at) + late : tickOf(first + hit.steps);
 				const off = Math.max(on + 1, Math.round(stop) - 1);
 				const note = midiNoteOf(seg.hz);
 				out.push({ tick: on, order: 2, bytes: [0x90 | BASS_CHANNEL, note, velocity] });
@@ -106,7 +115,8 @@ function drumsEvents(p: MidiPattern, bars: number, swing: number): Event[] {
 	for (let bar = 0; bar < bars; bar++) {
 		const rows = p.drums!.barRows?.length ? p.drums!.barRows[bar % p.drums!.barRows.length] : p.drums!.rows;
 		// In steps from the bar's start (a step is 1), so ticks are steps × STEP_TICKS
-		for (const hit of drumHitsForBar(rows, muted, n, 0, 1, swing, bar)) {
+		for (const hit of feltDrums(drumHitsForBar(rows, muted, n, 0, 1, swing, bar), rows,
+			{ amount: p.feel ?? 0, kinds: p.drums!.feel ?? [] }, { bar, n, stepS: stepSeconds(p), unit: 1 / stepSeconds(p) })) {
 			const on = Math.round((bar * n + hit.time) * STEP_TICKS);
 			const note = p.drums!.notes?.[hit.slot] ?? DRUM_NOTES[hit.slot] ?? 36;
 			out.push({ tick: on, order: 2, bytes: [0x90 | DRUMS_CHANNEL, note, Math.max(1, Math.min(127, Math.round(hit.vel * 127)))] });
@@ -148,9 +158,10 @@ function synthEvents(p: MidiPattern, bars: number, swing: number): Event[] {
 			if (vel <= 0) continue;
 			const hitHz = ratchetPitches(b.pitches[step] || 220, b.ratchets?.[step] ?? 1, b.repeatNotes?.[step], p.repeatChord ?? []);
 			// An accented step at 127, as Bass's (the others as before)
-			const velocity = b.accents?.[step] ? 127 : Math.max(1, Math.min(127, Math.round(vel * 127)));
+			const felt = feltSynth(p.feel ?? 0, bar, step, stepSeconds(p));
+			const velocity = b.accents?.[step] ? 127 : Math.max(1, Math.min(127, Math.round(vel * felt.gain * 127)));
 
-			const start = (bar * p.stepsCount + step) * STEP_TICKS + (step % 2 === 1 ? swing * STEP_TICKS : 0);
+			const start = (bar * p.stepsCount + step) * STEP_TICKS + (step % 2 === 1 ? swing * STEP_TICKS : 0) + lateTicks(p, felt.late);
 			const span = stepSpan(step, p.stepsCount, STEP_TICKS, swing);
 			const hits = clampRatchet(b.ratchets?.[step] ?? 1);
 			for (let k = 0; k < hits; k++) {

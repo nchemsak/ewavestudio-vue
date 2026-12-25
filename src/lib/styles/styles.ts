@@ -86,6 +86,25 @@ const GONE_STYLES: readonly Style[] = [
 		{ id: 'beach-dub', name: 'Dub' },
 	] },
 ];
+// Item 87's audition: the kinds to hear, out of the list until they're picked (`?roll87=<id>`)
+export const CANDIDATES: readonly (StyleName & { style: string })[] = [
+	{ id: 'horror-soundtrack', name: 'Soundtrack', style: 'horror' },
+	{ id: 'horror-dungeon', name: 'Dungeon', style: 'horror' },
+	{ id: 'daydream-pop', name: 'Dream pop', style: 'daydream' },
+	{ id: 'daydream-gaze', name: 'Gaze', style: 'daydream' },
+	{ id: 'lofi-noir', name: 'Noir', style: 'lofi' },
+	{ id: 'trap-drag', name: 'Drag', style: 'trap' },
+	{ id: 'trap-drill', name: 'Drill', style: 'trap' },
+	{ id: 'trap-sigil', name: 'Sigil', style: 'trap' },
+	{ id: 'dnb-halftime', name: 'Halftime', style: 'dnb' },
+	{ id: 'dnb-minimal', name: 'Minimal', style: 'dnb' },
+	{ id: 'club-jersey', name: 'Jersey', style: 'club' },
+	{ id: 'idm-arpstorm', name: 'Arp storm', style: 'idm' },
+	{ id: 'idm-mashup', name: 'Mash-up', style: 'idm' },
+	{ id: 'idm-deconstructed', name: 'Deconstructed', style: 'idm' },
+	{ id: 'ambient-garden', name: 'Garden', style: 'ambient' },
+];
+
 /** Every style a song can be saved in: the list's, then those that left it */
 export const ALL_STYLES: readonly Style[] = [...STYLES, ...GONE_STYLES];
 /** Every flavour a song in this style can be saved with */

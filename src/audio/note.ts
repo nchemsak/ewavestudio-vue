@@ -56,6 +56,7 @@ export type NoteRequest = {
 	decaySeconds?: number; // the amp envelope's decay (missing: the voice's)
 	accent?: boolean;     // a harder hit (accent.ts, the plan's item 42)
 	slideFromHz?: number | null; // a slide into this note: its pitch starts here and glides to its own (accent.ts)
+	tone?: number;        // the filter's cutoff, times (Feel's, feel.ts; missing: 1)
 };
 
 // Where the note goes, and what it shares with other notes
@@ -160,7 +161,7 @@ export function playNote(voice: VoiceSettings, note: NoteRequest, w: NoteWiring)
 	const spreadPct = voices > 1 ? uni.stereoSpread : 0;
 
 	const filter = voice.filter;
-	const cutoff = routedCutoff(filter.cutoff, routed);
+	const cutoff = Math.min(20000, routedCutoff(filter.cutoff, routed) * (note.tone ?? 1));
 	const pulseWidth = voice.pulse?.width ?? PULSE_WIDTH_DEFAULT;
 
 	// Pitch envelope: one starting offset for the whole note, so the voices sweep together

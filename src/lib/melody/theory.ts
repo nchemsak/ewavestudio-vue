@@ -20,6 +20,9 @@ export const SCALES = {
 	dorian: [0, 2, 3, 5, 7, 9, 10],
 	lydian: [0, 2, 4, 6, 7, 9, 11],
 	mixolydian: [0, 2, 4, 5, 7, 9, 10],
+	// Item 87's: harmonic minor (its raised 7th leading back to the root) and Phrygian (its dark ♭2)
+	harmonicMinor: [0, 2, 3, 5, 7, 8, 11],
+	phrygian: [0, 1, 3, 5, 7, 8, 10],
 } as const;
 export type ScaleName = keyof typeof SCALES;
 export type KeyScale = 'none' | ScaleName;

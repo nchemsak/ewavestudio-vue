@@ -198,7 +198,10 @@ export type AmbientData = { sampleRate: number; channels: [Float32Array<ArrayBuf
 
 /** A sound's loop, a slice at a time: next() until done */
 export function* makeAmbient(sound: AmbientSound): Generator<void, AmbientData> {
-	const { make, sr, loop, gain, seed } = SOUNDS[sound];
+	const { make, sr, loop, gain: today, seed } = SOUNDS[sound];
+	// Item 87's audition: crickets 4 dB down, thunder 4 dB up (`?amb87`)
+	const even = typeof location !== 'undefined' && new URLSearchParams(location.search).has('amb87') ? ({ crickets: 0.631, thunder: 1.585 } as Record<string, number>)[sound] ?? 1 : 1;
+	const gain = today * even;
 	const n = Math.round(loop * sr), x = Math.round(SEAM_S * sr);
 	const all: AmbientData['channels'] = [new Float32Array(n + x), new Float32Array(n + x)];
 	yield* make({ sr, n: n + x, L: all[0], R: all[1], r: seededRandom(seed) });

@@ -71,23 +71,33 @@ const r05 = (v: number) => Math.round(v * 20) / 20;
 // The forms: the first four since PR 152; the rest since the maintainer's ideas after PR 170.
 // Some only in a major key, some only in a minor one (where their chords are the key's own)
 export const SONG_FORMS = ['four', 'two', 'blues', 'build', 'doowop', 'turnaround', 'three', 'call', 'aaba', 'rondo',
-	'climax', 'cadence', 'canon', 'rock', 'andalusian', 'minorloop', 'repeat'] as const;
+	'climax', 'cadence', 'canon', 'rock', 'andalusian', 'minorloop', 'repeat', 'swell'] as const;
 export type SongForm = typeof SONG_FORMS[number];
 export const SONG_FORM_NAMES: Record<SongForm, string> = {
 	four: 'Four chords', two: 'Two chords', blues: 'Blues', build: 'Build & drop', doowop: 'Doo-wop',
 	turnaround: 'Turnaround', three: 'Three chords', call: 'Call & response', aaba: 'AABA', rondo: 'Rondo',
 	climax: 'Climax', cadence: '♭VI ♭VII I', canon: 'Canon', rock: 'Rock', andalusian: 'Andalusian', minorloop: 'Minor loop',
-	repeat: 'Repetitive',
+	repeat: 'Repetitive', swell: 'Slow swell',
 };
 /** A form's name in a minor key, where it differs */
 const MINOR_NAMES: Partial<Record<SongForm, string>> = { cadence: 'VI VII i' };
 const MAJOR_ONLY: readonly SongForm[] = ['rock'];
 const MINOR_ONLY: readonly SongForm[] = ['andalusian', 'minorloop'];
-/** The forms only a style rolls (item 69: Repetitive, house's, techno's and trance's) */
-export const STYLE_ONLY_FORMS: readonly SongForm[] = ['repeat'];
-/** The forms a key rolls: every form but those of the other mode (and a style's own) */
-export function songForms(minor: boolean): SongForm[] {
-	return SONG_FORMS.filter((f) => !(minor ? MAJOR_ONLY : MINOR_ONLY).includes(f) && !STYLE_ONLY_FORMS.includes(f));
+/** The forms only a style rolls (item 69: Repetitive, house's, techno's and trance's; item 87: Slow
+ * swell, Soundtrack's) */
+export const STYLE_ONLY_FORMS: readonly SongForm[] = ['repeat', 'swell'];
+/** The forms a scale doesn't suit (item 87): harmonic minor's raised 7th makes III and VII chords out
+ * of tune with the others (its i, iv, V and VI are what it's for), and Phrygian's V is a diminished
+ * chord (its ♭II, ♭III and ♭vii aren't) */
+const SCALE_OUT: Partial<Record<KeyScale, readonly SongForm[]>> = {
+	harmonicMinor: ['four', 'turnaround', 'cadence', 'andalusian', 'minorloop'],
+	phrygian: ['blues', 'doowop', 'three', 'call', 'aaba', 'rondo', 'climax', 'canon', 'minorloop'],
+};
+/** The forms a key rolls: every form but those of the other mode, those its scale doesn't suit (and
+ * a style's own) */
+export function songForms(minor: boolean, scale?: KeyScale): SongForm[] {
+	const out = (scale && SCALE_OUT[scale]) ?? [];
+	return SONG_FORMS.filter((f) => !(minor ? MAJOR_ONLY : MINOR_ONLY).includes(f) && !STYLE_ONLY_FORMS.includes(f) && !out.includes(f));
 }
 
 /** What a slot does besides its chord; a groove (item 69) is the drums and bass alone, an intro
@@ -133,7 +143,8 @@ export type SongPart = {
 	// left out, every bar, the beat cleared for it (as before)
 	fillEvery?: '2/2' | '4/4';
 	openHats: boolean;       // the hats on the off-beats (a lift has them always)
-	drumsOut: 'kick' | 'all'; // a breakdown: the kick out, or every drum
+	// a breakdown: the kick out, every drum, or every drum but the kick (item 87: a Slow swell's, building)
+	drumsOut: 'kick' | 'all' | 'rest';
 	bassHold: boolean;       // a breakdown's bass: one held note (else out)
 	answerStep: 1 | -1;      // an answer's second half, a step of the scale up or down
 	push?: boolean;          // syncopated: the Synth's and Bass's hits on beats 2–4 a sixteenth early
@@ -149,6 +160,10 @@ export type SongPart = {
 	bassLine?: BassLine;
 	groove?: Groove;
 	seed?: number;
+	// What it plays as the main pattern has it (item 87), in a kind of song known by it: its bass line
+	// (Drill's slides), its beat (Jersey's kicks: no new groove, no open hats over its own), its
+	// tune (Arp storm's runs: no variation, only the chord)
+	keeps?: readonly SongOwn[];
 	// An intro (item 70): the instruments that play in it
 	keep?: IntroMachine[];
 	// A build before a drop (item 79): thin in the low end, its bass out
@@ -158,6 +173,9 @@ export type SongPart = {
 	changes?: ChangeKind[];
 	changeSeed?: number;
 };
+
+export const SONG_OWNS = ['bass', 'beat', 'tune'] as const;
+export type SongOwn = typeof SONG_OWNS[number];
 
 /** A roll: its form and parts; `loop`, the form once round (4 or 8 cells, a bar each); and the
  * song laid out from it (item 53): `chain`, 16 cells, and each one's `repeats`; `main`, the slot
@@ -195,13 +213,28 @@ const borrowed = (shift: number, degree: number, quality = MAJOR): Partial<SongP
 export type RollSongOpts = { drifting?: boolean; forms?: readonly SongForm[]; has?: SongHas;
 	// A style's (item 76): how often its songs open with an intro, and which
 	intro?: { chance: number; kinds?: readonly IntroKind[] };
-	changing?: boolean }; // Roll a song's (item 82): some songs keep changing, some are shorter
+	changing?: boolean; // Roll a song's (item 82): some songs keep changing, some are shorter
+	// How long its chords are held and the song is (item 87): a style's own, or `soon`, a slow song's,
+	// a chord two bars, not four
+	layout?: SongLayoutRecipe; soon?: boolean;
+	keeps?: readonly SongOwn[] }; // a style's (item 87): what every part keeps of the main pattern (SongPart's `keeps`)
+/** A song's layout of its own (item 87): the speeds tried (each time round the form, its bars a
+ * chord) and the bars it may come to */
+export type SongLayoutRecipe = { speeds: number[][]; bars: readonly [number, number] };
+/**
+ * Slow songs (item 87, the musician's: "a chord for four bars at 70 BPM lasts 14 seconds"): under 90
+ * BPM each chord is held two bars, not four, the song about 32 bars (some 1¾ minutes at 70). Not
+ * Ambient's, which are slow on purpose.
+ */
+export const SOON_UNDER_BPM = 90;
+export const SOON: SongLayoutRecipe = { speeds: [[2, 2, 2, 2], [2, 2, 2], [2, 2], [2, -2]], bars: [24, 40] };
 /** A song rolled: its form, parts and chain; each fill on its cells' last bar (item 76) */
 export function rollSong(scale: KeyScale, r: Rng = Math.random, opts: RollSongOpts = {}): SongPlan {
 	const plan = rolledSong(scale, r, opts);
 	// (drawn last, so a song is otherwise the roll it was; a roll of 0 is as before)
-	const x = opts.changing && plan.form !== 'repeat' ? r() : 0;
-	const done = withDrop(fillsOnTheirBars(x >= 1 - CHANGING_CHANCE - SHORTER_CHANCE && x < 1 - CHANGING_CHANCE ? shorter(plan) : plan));
+	const x = opts.changing && !STYLE_ONLY_FORMS.includes(plan.form) ? r() : 0;
+	const short = !opts.layout && !opts.soon; // (a song of its own length, or a slow one, is as long as it is)
+	const done = withDrop(fillsOnTheirBars(short && x >= 1 - CHANGING_CHANCE - SHORTER_CHANCE && x < 1 - CHANGING_CHANCE ? shorter(plan) : plan));
 	return x >= 1 - CHANGING_CHANCE ? { ...done, parts: done.parts.map((p) => (p ? withNewChanges(p, r) : p)) } : done;
 }
 
@@ -274,7 +307,7 @@ export function withDrop(plan: SongPlan): SongPlan {
 
 function rolledSong(scale: KeyScale, r: Rng, opts: RollSongOpts): SongPlan {
 	const minor = isMinorScale(scale);
-	const allowed = songForms(minor);
+	const allowed = songForms(minor, scale);
 	const styled = opts.forms?.filter((f) => allowed.includes(f) || STYLE_ONLY_FORMS.includes(f)) ?? [];
 	const form = pick(r, styled.length ? styled : allowed);
 	const step = (): 1 | -1 => (r() < 0.5 ? 1 : -1);
@@ -369,6 +402,14 @@ function rolledSong(scale: KeyScale, r: Rng, opts: RollSongOpts): SongPlan {
 		// kick and the bass out, the Synth softer) and the build differ only by what plays
 		parts = [part(0, 'main'), part(0, 'groove'), part(0, 'breakdown'), part(0, 'build')];
 		chain = [0, 0, 1, 0, 2, 2, 2, 3];
+	} else if (form === 'swell') {
+		// Slow swell (item 87, Soundtrack's): almost nothing (the Synth and Drift), another chord over a
+		// held bass, a third with the drum alone, its last bar rolling into the peak, the peak answered
+		// an octave up, and back to almost nothing
+		const [b, c, d] = pick(r, [[5, 3, 5], [3, 5, 4], [5, 4, 3]] as const);
+		parts = [part(0, 'main'), part(b, 'breakdown', { drumsOut: 'all', bassHold: true }),
+			part(c, 'breakdown', { drumsOut: 'rest', bassHold: true, fill: 'toms' }), part(d, 'lift')];
+		chain = [1, 2, 0, 3];
 	} else {
 		// minorloop: i v VI VII (Bm F#m G A; minor keys), twice
 		parts = [part(0, 'main'), full(4, ['main', 'answer']), full(5, ['main', 'answer', 'lift']), fillIn(full(6, ['main', 'answer']))];
@@ -383,12 +424,15 @@ function rolledSong(scale: KeyScale, r: Rng, opts: RollSongOpts): SongPlan {
 		const intro = r() < introChance;
 		return { form, minor, parts: six(parts), loop: chain, ...repeatLayout(intro), ...(lush ? { lush } : {}), ...(intro ? { intro } : {}) };
 	}
-	parts = partsThatDiffer(parts, r);
+	if (form === 'swell') return { form, minor, parts: six(parts, part(0, 'intro', { keep: ['rhythm', 'drift'] })), loop: chain, ...cellsLayout(SWELL_CELLS), ...(lush ? { lush } : {}), opening: 'tune' };
+	parts = partsThatDiffer(opts.keeps?.length ? parts.map((p) => ({ ...p, keeps: opts.keeps })) : parts, r);
 	// An intro (item 70), drawn last, so a roll without one is the roll it was. A roll of 0 has none
 	const has: SongHas = opts.has ?? { rhythm: true, bass: true, drums: true, drift: !!opts.drifting };
-	const plain = songLayout(chain, parts);
+	const own = opts.layout ?? (opts.soon ? SOON : null);
+	const plain = (own && songLayout(chain, parts, own.speeds, CHAIN_LENGTH, own.bars, true)) ?? songLayout(chain, parts);
 	// the song after an intro of n cells, about as long as one without (null: it doesn't fit)
-	const after = (n: number) => songLayout(chain, parts, INTRO_SPEEDS, CHAIN_LENGTH - n, INTRO_SONG_BARS, true);
+	const after = (n: number) => (own && songLayout(chain, parts, own.speeds, CHAIN_LENGTH - n, [own.bars[0] - INTRO_BARS, own.bars[1]], true))
+		|| songLayout(chain, parts, INTRO_SPEEDS, CHAIN_LENGTH - n, INTRO_SONG_BARS, true);
 	// (a building intro takes F, which a Build & drop needs for its drop)
 	const kinds = introKinds(has).filter((k) => after(INTROS[k].length) && (k !== 'building' || form !== 'build') && (!opts.intro?.kinds || opts.intro.kinds.includes(k)));
 	const opening = kinds.length && chance(introChance) ? pick(r, kinds) : null;
@@ -452,9 +496,12 @@ export const REPEAT_CELLS: Readonly<Record<'intro' | 'full', readonly (readonly 
 	intro: [[1, 8], [0, 8], [0, 8], [2, 4], [2, 2], [2, 1], [3, 1], [0, 8], [1, 4]],
 	full: [[0, 8], [1, 8], [0, 8], [2, 4], [2, 2], [2, 1], [3, 1], [0, 8], [1, 4]],
 };
-export function repeatLayout(intro: boolean): { chain: Chain; repeats: number[] } {
+export const repeatLayout = (intro: boolean) => cellsLayout(REPEAT_CELLS[intro ? 'intro' : 'full']);
+// A Slow swell (item 87): 28 bars, the intro slot's almost nothing at both ends
+export const SWELL_CELLS: readonly (readonly [number, number])[] = [[INTRO_SLOT, 4], [1, 4], [2, 4], [0, 4], [3, 4], [0, 4], [INTRO_SLOT, 4]];
+function cellsLayout(cells: readonly (readonly [number, number])[]): { chain: Chain; repeats: number[] } {
 	const chain = emptyChain(), repeats = emptyRepeats();
-	REPEAT_CELLS[intro ? 'intro' : 'full'].forEach(([slot, n], i) => { chain[i] = slot; repeats[i] = n; });
+	cells.forEach(([slot, n], i) => { chain[i] = slot; repeats[i] = n; });
 	return { chain, repeats };
 }
 
@@ -487,18 +534,19 @@ const LINED: readonly Energy[] = [...FULL, 'groove'];
 function partsThatDiffer(parts: SongPart[], r: Rng): SongPart[] {
 	const out = parts.map((p) => ({ ...p }));
 	const full = out.flatMap((p, s) => (s > 0 && FULL.includes(p.energy) ? [s] : []));
+	const keeps = (x: SongOwn) => !!out[0]?.keeps?.includes(x); // (all of them, or none)
 	const left = [...SONG_VARIATIONS];
-	for (const s of full) {
+	for (const s of keeps('tune') ? [] : full) {
 		const v = pick(r, left);
 		left.splice(left.indexOf(v), 1);
 		out[s].vary = v;
 		out[s].seed = Math.floor(r() * 2 ** 31);
 	}
 	if (full.length) {
-		const b = pick(r, full);
-		out[b].bassLine = pick(r, BASS_LINES);
+		const b = keeps('bass') ? -1 : pick(r, full);
+		if (b >= 0) out[b].bassLine = pick(r, BASS_LINES);
 		const rest = full.filter((s) => s !== b);
-		if (rest.length) out[pick(r, rest)].groove = pick(r, SONG_GROOVES);
+		if (rest.length && !keeps('beat')) out[pick(r, rest)].groove = pick(r, SONG_GROOVES);
 	}
 	return out;
 }
@@ -816,7 +864,7 @@ function bassPart(a: BassTrack, p: SongPart, ctx: SongContext): BassTrack {
 		return d;
 	}
 	if (p.energy === 'build') return plain((i) => i % 2 === 0, (i) => r05(0.5 + 0.5 * (i / Math.max(1, n - 2))));
-	if (p.push) {
+	if (p.push && !p.keeps?.includes('bass')) {
 		anticipate(t.steps, [t.velocities, t.pitches, t.accents, t.slides]);
 		t.ties = t.ties.map((tie, i) => tie && !!t.steps[i + 1]); // a tie only into a note
 	}
@@ -857,6 +905,7 @@ function drumsPart(a: DrumRow[], p: SongPart, ctx: SongContext): DrumRow[] {
 	const offbeats = Array.from({ length: n }, (_, i) => i).filter((i) => i % 4 === 2);
 	if (p.energy === 'breakdown') {
 		if (p.drumsOut === 'all') rows.forEach((_, k) => { rows[k] = empty(); });
+		else if (p.drumsOut === 'rest') rows.forEach((_, k) => { if (k !== kick) rows[k] = empty(); });
 		else rows[kick] = empty();
 	} else if (p.energy === 'build') {
 		// A snare roll getting louder: eighths, then sixteenths, the last beat doubled
@@ -872,10 +921,10 @@ function drumsPart(a: DrumRow[], p: SongPart, ctx: SongContext): DrumRow[] {
 		set(snare, n / 2, 0.9);
 		if (hat !== kick && hat !== snare) for (let i = 0; i < n; i += 2) set(hat, i, i % 4 ? 0.45 : 0.6);
 	} else {
-		if (p.energy === 'lift' || p.openHats) {
+		if ((p.energy === 'lift' || p.openHats) && !p.keeps?.includes('beat')) {
 			// Open hats: on the off-beats (an Open hat slot's, else the hat's alone)
 			if (open >= 0) { for (const i of offbeats) { clear(hat, i, i + 1); set(open, i, 0.8); } }
-			else { rows[hat] = empty(); for (const i of offbeats) set(hat, i, 0.9); }
+			else if (hat !== crash) { rows[hat] = empty(); for (const i of offbeats) set(hat, i, 0.9); } // (a kit without hats: no crash on every off-beat)
 		}
 		if (p.energy === 'lift' && crash != null && crash !== kick && crash !== snare) set(crash, 0, 0.9);
 	}
@@ -986,7 +1035,8 @@ export function songPulse(a: DriftPulse, plan: { parts: readonly (SongPart | nul
 	const on = a.pulseMode !== 'off' && a.pulseDepth > 0;
 	if (p.energy === 'breakdown') return { pulseMode: 'off', pulseDepth: a.pulseDepth };
 	if (p.energy === 'build') return { pulseMode: '1/16', pulseDepth: depth };
-	const drop = plan.parts.some((x) => x?.energy === 'breakdown' || x?.energy === 'build');
+	const drop = plan.parts.some((x) => x?.energy === 'breakdown' || x?.energy === 'build')
+		&& !plan.parts.some((x) => x?.energy === 'breakdown' && x.drumsOut === 'rest'); // (a Slow swell's peak isn't a drop)
 	return drop && !on ? { pulseMode: 'duck', pulseDepth: depth } : own;
 }
 
@@ -1030,7 +1080,7 @@ function slotPartFrom(x: any): SlotPart | null {
 	const p: SlotPart = part(mod(x.degree, 7), x.energy, {
 		fill: FILLS.includes(x.fill) ? x.fill : 'none',
 		openHats: x.openHats === true,
-		drumsOut: x.drumsOut === 'all' ? 'all' : 'kick',
+		drumsOut: x.drumsOut === 'all' || x.drumsOut === 'rest' ? x.drumsOut : 'kick',
 		bassHold: x.bassHold === true,
 		answerStep: x.answerStep === -1 ? -1 : 1,
 	});
@@ -1043,6 +1093,7 @@ function slotPartFrom(x: any): SlotPart | null {
 	if ((BASS_LINES as readonly unknown[]).includes(x.bassLine)) p.bassLine = x.bassLine;
 	if ((GROOVES as readonly unknown[]).includes(x.groove)) p.groove = x.groove;
 	if (Number.isInteger(x.seed)) p.seed = x.seed;
+	if (Array.isArray(x.keeps)) { const k = SONG_OWNS.filter((o) => x.keeps.includes(o)); if (k.length) p.keeps = k; }
 	if (Array.isArray(x.keep)) p.keep = INTRO_MACHINES.filter((m) => x.keep.includes(m));
 	if (x.thin === true) p.thin = true;
 	if (Array.isArray(x.changes)) { const c = CHANGE_KINDS.filter((k) => x.changes.includes(k)); if (c.length) p.changes = c; }
@@ -1098,8 +1149,8 @@ function remade(p: SongPart | null, r: Rng, opts: { sameLines?: boolean; has?: S
 	const out = vary(q);
 	if (p.energy === 'answer') out.answerStep = r() < 0.5 ? 1 : -1;
 	const x = r();
-	if (x < 1 / 3) out.bassLine = pick(r, BASS_LINES);
-	else if (x < 2 / 3) out.groove = pick(r, SONG_GROOVES);
+	if (x < 1 / 3 && !p.keeps?.includes('bass')) out.bassLine = pick(r, BASS_LINES);
+	else if (x >= 1 / 3 && x < 2 / 3 && !p.keeps?.includes('beat')) out.groove = pick(r, SONG_GROOVES);
 	return out;
 }
 

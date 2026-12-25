@@ -110,6 +110,7 @@ function oneShotState(state: StepSequencerState, hz: number, wave: string, part:
 	return {
 		...state,
 		swing: 0,
+		feel: 0,
 		bars: 1,
 		part,
 		seed,
@@ -249,12 +250,12 @@ export async function buildExportFiles(
 			name: names.midi,
 			type: 'audio/midi',
 			data: patternToMidi({
-				bpm: state.bpm, swing: state.swing, stepsCount: state.stepsCount, bars, barPatterns: state.barPatterns,
+				bpm: state.bpm, swing: state.swing, feel: state.feel, stepsCount: state.stepsCount, bars, barPatterns: state.barPatterns,
 				active: state.pattern.active, velocities: state.pattern.velocities,
 				pitches: state.pattern.pitches, ratchets: state.pattern.ratchets, accents: state.pattern.accents, every: state.pattern.every,
 				repeatNotes: state.pattern.repeatNotes, repeatChord: state.pattern.repeatChord, name: meta.project,
 				bass: state.bass && { pattern: state.bass.pattern, barPatterns: state.bass.barPatterns },
-				drums: state.drums && { rows: state.drums.rows, barRows: state.drums.barRows, muted: state.drums.slots.map((sl) => sl.muted), notes: state.drums.slots.map((sl) => sl.note), crash: state.drums.crash?.bars },
+				drums: state.drums && { rows: state.drums.rows, barRows: state.drums.barRows, muted: state.drums.slots.map((sl) => sl.muted), notes: state.drums.slots.map((sl) => sl.note), feel: state.drums.slots.map((sl) => sl.feel ?? 'hat'), crash: state.drums.crash?.bars },
 				drift: state.drift && { chords: state.drift.chords, length: state.drift.length, plateHz: state.drift.plateHz,
 					voicing: state.drift.voice.voicing, octave: state.drift.voice.octave, strikes: state.drift.strikes, lifts: state.drift.lifts },
 			}),

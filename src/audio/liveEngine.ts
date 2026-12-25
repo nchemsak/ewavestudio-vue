@@ -26,6 +26,7 @@ import { rhythmVoice, type RhythmSettings } from '../lib/machines/rhythm';
 import { bassVoice, type BassLane, type BassSettings } from '../lib/machines/bass';
 import { bassBarPlan, bassNoteFromHit, playBassNote, type BassNote, type BassSounding } from './bass';
 import { CRASH_LEVEL, CRASH_SOUND, DRUM_SLOTS, drumStepHits, everyPlays, playDrumHit, type DrumSounding } from './drums';
+import { feelKind, feltBass, feltDrums, feltSynth, kickPlays, type Felt } from './feel';
 import { loadDrumKit, drumKitNow, soundBuffer } from './drumKit';
 import { slotData, type Drums } from '../lib/machines/drums';
 import { barChordKey, barPitches, clampCutoff, createDriftFilter, createParticleGate, driftHasNotes, FILTER_GLIDE_S, GRAIN_RATE, playDriftNote, struckBar, type DriftSounding } from './drift';
@@ -80,7 +81,7 @@ export type LiveLane = {
 };
 
 export type LiveEngineSettings = {
-	transport: { volume: R<number>; tempo: R<number>; swing: R<number> };
+	transport: { volume: R<number>; tempo: R<number>; swing: R<number>; feel?: R<number> };
 	pattern: {
 		lanes: R<LiveLane[]>;
 		stepLength: R<number>;
@@ -1089,7 +1090,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// the step's (or MIDI note's) own velocity 0..1, for velocity routing (velocity.ts)
 	// opts.maxDuration: a ratchet hit ends by then, where the next hit begins (ratchet.ts)
 	// opts.accent, opts.slideFromHz: the step's Accent, and the note a slide into it starts from (accent.ts)
-	function playSynthNote(freq: number, velocity: number, decayTime: number, startTime: number, waveType: Wave | string, opts: { addNoise?: boolean; vel?: number; maxDuration?: number; accent?: boolean; slideFromHz?: number | null } = {}) {
+	function playSynthNote(freq: number, velocity: number, decayTime: number, startTime: number, waveType: Wave | string, opts: { addNoise?: boolean; vel?: number; maxDuration?: number; accent?: boolean; slideFromHz?: number | null; tone?: number } = {}) {
 
 		noteStarted();
 		noteStarts.push(startTime);
@@ -1099,7 +1100,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		const { end } = playNote(rhythmVoice(s.rhythm, tempo.value), {
 			freq, amp: velocity, vel: opts.vel, time: startTime, wave: waveType,
 			addNoise: opts.addNoise, maxDuration: opts.maxDuration, decaySeconds: decayTime,
-			accent: opts.accent, slideFromHz: opts.slideFromHz,
+			accent: opts.accent, slideFromHz: opts.slideFromHz, tone: opts.tone,
 		}, {
 			ctx: audioCtx,
 			toneOut: [rhythmBus.bus],
@@ -1160,8 +1161,9 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	loadDrumKit().catch((err) => console.warn('The drum kit could not be loaded:', err));
 	const drumsSounding: (DrumSounding | null)[] = Array(DRUM_SLOTS).fill(null);
 
-	/** One hit of `slot` at `time`, `vel` its velocity (the slot's and the machine's level apply) */
-	function playDrum(slot: number, time: number, vel: number) {
+	/** One hit of `slot` at `time`, `vel` its velocity (the slot's and the machine's level apply);
+	 * `felt`: its tune, length and tone as Feel has them */
+	function playDrum(slot: number, time: number, vel: number, felt?: Partial<Felt>) {
 		const d = s.drums;
 		const sl = d?.slots[slot];
 		if (!d || !sl) return;
@@ -1171,6 +1173,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		drumsSounding[slot]?.cut(time);
 		drumsSounding[slot] = playDrumHit(audioCtx, buffer, {
 			time, amp: Math.max(0, vel) * sl.level * d.level, tune: sl.tune, decay: sl.decay, snap: sl.snap === true,
+			cents: felt?.cents, length: felt?.length, tone: felt?.tone,
 		}, [drumsBus.bus]);
 		if (s.tape.enabled.value && !isPlaying.value) holdTapeNoise(time, drumsSounding[slot]!.end);
 	}
@@ -1721,6 +1724,9 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			// REV with Next hit: a hit on this step, any machine's, swells until the next one
 			revForStep(stepIndex, startTime + (stepIndex % 2 === 1 ? stepDuration * swing.value : 0));
 
+			// Feel (item 87, feel.ts): each step a touch late or early, louder or softer, as the export has it
+			const feel = s.transport.feel?.value ?? 0;
+
 			lanes.value.forEach(inst => {
 				// A step's Every (item 75): the bars it plays in, counted from Play across the chain
 				if (machineHeard('rhythm') && inst.steps[stepIndex] && everyPlays(inst.every?.[stepIndex], barCount - 1)) {
@@ -1749,9 +1755,10 @@ export function useLiveEngine(s: LiveEngineSettings) {
 						const at = (barCount - 1) * stepLength.value + stepIndex;
 						const slideFromHz = slideInto && slideInto.at === at ? slideInto.hz : null;
 						const accent = !!inst.accents?.[stepIndex];
-						ratchetHits(t, span, inst.ratchets?.[stepIndex]).forEach((hit, k) => {
-							playSynthNote(hitHz[k] ?? pitch, amp, safeDecay, hit.time, wf, {
-								addNoise: padNoiseOn, vel, maxDuration: hit.maxDuration, accent, slideFromHz: k === 0 ? slideFromHz : null,
+						const felt = feltSynth(feel, barCount - 1, stepIndex, stepDuration);
+						ratchetHits(t + felt.late, span, inst.ratchets?.[stepIndex]).forEach((hit, k) => {
+							playSynthNote(hitHz[k] ?? pitch, amp * felt.gain, safeDecay, hit.time, wf, {
+								addNoise: padNoiseOn, vel, maxDuration: hit.maxDuration, accent, slideFromHz: k === 0 ? slideFromHz : null, tone: felt.tone,
 							});
 						});
 						slideInto = inst.slides?.[stepIndex] ? { at: at + 1, hz: hitHz[hitHz.length - 1] ?? pitch } : null;
@@ -1767,7 +1774,8 @@ export function useLiveEngine(s: LiveEngineSettings) {
 				const hit = bassBarPlan(bl, stepLength.value, barCount - 1)[stepIndex];
 				if (hit && hit.vel > 0) {
 					const t = startTime + (stepIndex % 2 === 1 ? stepDuration * swing.value : 0);
-					playBass(bassNoteFromHit(hit, t, stepDuration, swing.value, bl.level));
+					const kick = !!s.drums && machineHeard('drums') && !s.drums.slots[0]?.muted && kickPlays(s.drums.rows[0], stepIndex, barCount - 1);
+					playBass(bassNoteFromHit(hit, t, stepDuration, swing.value, bl.level, feltBass(feel, barCount - 1, stepIndex, stepDuration, kick)));
 				}
 			}
 
@@ -1777,9 +1785,11 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			if (dr && machineHeard('drums')) {
 				const t = startTime + (stepIndex % 2 === 1 ? stepDuration * swing.value : 0);
 				const span = stepSpan(stepIndex, stepLength.value, stepDuration, swing.value);
+				const kinds = dr.slots.map((sl, k) => feelKind(sl.sound, k));
 				dr.rows.forEach((row, slot) => {
 					if (dr.slots[slot]?.muted) return;
-					for (const h of drumStepHits(row, stepIndex, slot, barCount - 1, t, span)) playDrum(slot, h.time, h.vel);
+					const hits = drumStepHits(row, stepIndex, slot, barCount - 1, t, span).map((h) => ({ ...h, slot, step: stepIndex }));
+					for (const h of feltDrums(hits, dr.rows, { amount: feel, kinds }, { bar: barCount - 1, n: stepLength.value, stepS: stepDuration })) playDrum(slot, h.time, h.vel, h);
 				});
 			}
 
