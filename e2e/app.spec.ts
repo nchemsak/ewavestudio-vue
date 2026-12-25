@@ -6852,7 +6852,7 @@ test("MIDI learn: a controller knob turns the knob it's linked to, along its ran
 	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeHidden();
 	await openSettings(page);
 	await expect(learn).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.locator('.knob-wrapper.midi-learnable')).toHaveCount(72); // the ambient sounds' Level since item 82, Bass's eight since PR 115, the rail's Pedals since PR 116, Drums' 14 since PR 119, Drift's 9 since PR 122, less the reverb's PRE since PR 126, Drift's Motion depth since PR 137, its Pulse depth since PR 138, its Particle since item 36, Chop's Depth since item 65
+	await expect(page.locator('.knob-wrapper.midi-learnable')).toHaveCount(73); // Feel since item 87, the ambient sounds' Level since item 82, Bass's eight since PR 115, the rail's Pedals since PR 116, Drums' 14 since PR 119, Drift's 9 since PR 122, less the reverb's PRE since PR 126, Drift's Motion depth since PR 137, its Pulse depth since PR 138, its Particle since item 36, Chop's Depth since item 65
 	await cutoff.click();
 	await expect(cutoff).toHaveClass(/\bmidi-armed\b/);
 	await expect(bar).toContainText('Cutoff: turn a knob on your controller.');
@@ -8938,13 +8938,14 @@ test('Melody Maker: no dropdowns; steppers with lists, Narrow | Wide, and a scre
 	await expect(card.locator('.mm-kb .in-scale')).toHaveCount(7);
 	await scale.getByRole('button', { name: 'Previous' }).click();
 	await scale.getByRole('button', { name: 'Previous' }).click();
-	await expect(scaleName).toHaveText(/Mixolyd/);
-	expect((await saved()).keyScale).toBe('mixolydian');
+	await expect(scaleName).toHaveText(/Phrygian/);
+	expect((await saved()).keyScale).toBe('phrygian');
+	await expect(card.locator('.mm-kb .in-scale')).toHaveCount(7);
 
 	// A click on the name opens the whole list, with full names; Esc and a click elsewhere close it
 	await scaleName.click();
 	await expect(card.getByRole('listbox', { name: 'Scale' }).getByRole('option'))
-		.toHaveText(['None', 'Major', 'Minor', 'Pentatonic Major', 'Pentatonic Minor', 'Lydian', 'Dorian', 'Mixolydian']);
+		.toHaveText(['None', 'Major', 'Minor', 'Pentatonic Major', 'Pentatonic Minor', 'Lydian', 'Dorian', 'Mixolydian', 'Harmonic Minor', 'Phrygian']);
 	await page.keyboard.press('Escape');
 	await expect(card.getByRole('listbox')).toHaveCount(0);
 	await scaleName.click();
@@ -9501,16 +9502,21 @@ test.describe('Phone mode', () => {
 		await expect(dot).toHaveCount(0);
 	});
 
-	test('item 77: the Key page\'s Scale list shows its eight scales with no scroll bars', async ({ page }) => {
-		// It was 96 px tall with a scroll, a pixel short of them
-		await page.getByRole('tab', { name: 'Key' }).click();
-		await page.getByRole('button', { name: /^Scale:/ }).click();
+	test('item 77: the Key page\'s Scale list shows its ten scales with no scroll bars, on every phone', async ({ page }) => {
+		// It was 96 px tall with a scroll, a pixel short of them (eight then; ten since item 87)
 		const list = page.getByRole('listbox', { name: 'Scale' });
-		await expect(list.getByRole('option')).toHaveCount(8);
-		expect(await list.evaluate((el) => el.scrollHeight <= el.clientHeight && getComputedStyle(el).overflowY === 'visible')).toBe(true);
-		const box = (await list.boundingBox())!;
-		expect(box.y).toBeGreaterThanOrEqual(0);
-		expect(box.y + box.height).toBeLessThanOrEqual(390);
+		for (const [w, h] of [[844, 390], [731, 331], [683, 331], [568, 320]]) {
+			await page.setViewportSize({ width: w, height: h });
+			await page.getByRole('tab', { name: 'Key' }).click();
+			await page.getByRole('button', { name: /^Scale:/ }).click();
+			await expect(list.getByRole('option')).toHaveCount(10);
+			expect(await list.evaluate((el) => el.scrollHeight <= el.clientHeight && getComputedStyle(el).overflowY === 'visible'), `${w} × ${h}`).toBe(true);
+			const box = (await list.boundingBox())!;
+			expect(box.y, `${w} × ${h}`).toBeGreaterThanOrEqual(0);
+			expect(box.y + box.height, `${w} × ${h}`).toBeLessThanOrEqual(h);
+			await page.keyboard.press('Escape');
+			await expect(list).toBeHidden();
+		}
 	});
 
 	test('item 87: the swing\'s number opens Swing and Feel, two sliders; the Edit sheet moves the notes along the scale', async ({ page }) => {
@@ -15378,7 +15384,7 @@ test('item 77: the ☰ menu is the app\'s frame, its ✕ exactly where the ☰ i
 	}
 });
 
-test('item 77: the Scale list shows its eight scales with no scroll bars, a finger\'s size in the Simple view', async ({ page }) => {
+test('item 77: the Scale list shows its ten scales (eight until item 87) with no scroll bars, a finger\'s size in the Simple view', async ({ page }) => {
 	const list = page.getByRole('listbox', { name: 'Scale' });
 	const look = () => list.evaluate((el) => {
 		const item = el.querySelector('[role="option"]')!;
@@ -15391,13 +15397,14 @@ test('item 77: the Scale list shows its eight scales with no scroll bars, a fing
 	for (const [w, h] of [[1180, 820], [1024, 768], [820, 1180]]) {
 		await page.setViewportSize({ width: w, height: h });
 		await page.locator('.pv').getByRole('button', { name: /^Scale:/ }).click();
-		await expect(list.getByRole('option')).toHaveCount(8);
+		await expect(list.getByRole('option')).toHaveCount(10);
 		const l = await look();
 		expect(l.fits, `${w} × ${h}`).toBe(true);
 		expect(l.font).toBeGreaterThanOrEqual(13);
 		expect(l.row).toBeGreaterThanOrEqual(40);
 		const box = (await list.boundingBox())!;
 		expect(box.y).toBeGreaterThanOrEqual(0);
+		expect(box.y + box.height, `${w} × ${h}`).toBeLessThanOrEqual(h);
 		await list.getByRole('option', { name: 'Dorian' }).click();
 		await expect(list).toBeHidden();
 		await expect(page.locator('.pv').getByRole('button', { name: 'Scale: Dorian' })).toBeVisible();
@@ -16879,7 +16886,7 @@ test('item 82: a key for each ambient sound, on or off for the pattern showing (
 	await page.waitForTimeout(SETTLED);
 	d = await saved();
 	expect(d.patterns.ambience).toEqual([['rain', 'crickets'], ['thunder'], null, null, null, null]);
-	expect(d.ambience).toEqual({ level: 1 });
+	expect(d.ambience).toEqual({ level: 1, even: true }); // (even: item 87's levels for the crickets and thunder)
 	// Copied with its pattern
 	await slotButton(page, 'A').click();
 	await page.locator('.mr-copy').click();
@@ -16894,6 +16901,7 @@ test('item 82: a key for each ambient sound, on or off for the pattern showing (
 	await slotButton(page, 'A').click();
 	await expect(page.locator('.amb-key[aria-pressed="true"]')).toHaveCount(1);
 	await expect(level).toHaveAttribute('aria-valuetext', '20%');
+	expect((await saved()).ambience).toEqual({ level: 0.2 }); // (saved before item 87: it keeps the levels it had)
 	await chooseFromFileMenu(page, 'New');
 	await expect(page.locator('.amb-key[aria-pressed="true"]')).toHaveCount(0);
 	await expect(level).toHaveAttribute('aria-valuetext', '30%');
@@ -17048,9 +17056,12 @@ test('item 82: the Simple view\'s FX page has them on a strip under the lo-fi de
 });
 
 test('item 82: Roll a song puts an ambient sound under some songs of a style that has one, and takes it away in the next that hasn\'t', async ({ page }) => {
+	// (Nightmare's songs have one three times in four, Soundtrack's always: the same rolls each run)
+	await page.addInitScript(() => { let s = 8282; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; });
+	await page.goto('./');
 	await importChanged(page, 'Haunted', (d) => { d.patterns.style = 'horror'; });
 	let some: any = null, none = false;
-	for (let i = 0; i < 14 && !(some && none); i++) {
+	for (let i = 0; i < 30 && !(some && none); i++) {
 		await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
 		await page.waitForTimeout(SETTLED);
 		const d = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.patterns;
@@ -17058,11 +17069,13 @@ test('item 82: Roll a song puts an ambient sound under some songs of a style tha
 	}
 	expect(some, 'a song with one').toBeTruthy();
 	expect(none, 'and one without').toBe(true);
-	// Where the song is quiet, its intro and breakdown, or in every pattern it made
-	const has = some.songParts.map((p: any, i: number) => (p && some.ambience[i]?.length ? p.energy : null)).filter(Boolean);
-	const made = some.songParts.filter(Boolean).length;
+	// Where the song is quiet, its intro and breakdown, or in every pattern it plays; none in a pattern
+	// it doesn't (an intro in F, left by the song before)
+	const plays = [...new Set<number>(some.chain.filter((s: number | null) => s != null))];
+	const has = plays.filter((s) => some.ambience[s]?.length);
 	expect(has.length).toBeGreaterThan(0);
-	expect(has.length === made || has.every((e: string) => e === 'intro' || e === 'breakdown')).toBe(true);
+	expect(has.length === plays.length || has.every((s) => ['intro', 'breakdown'].includes(some.songParts[s].energy))).toBe(true);
+	expect(some.ambience.filter((l: string[] | null, s: number) => l?.length && !plays.includes(s))).toEqual([]);
 });
 // Ambient sounds (item 82, part 2) END
 
