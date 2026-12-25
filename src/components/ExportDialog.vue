@@ -92,7 +92,7 @@
 					<label class="export-check">
 						<input type="checkbox" v-model="o.midi" />
 						<span>MIDI file</span>
-						<span class="export-hint">{{ playChain ? 'the song\'s notes' : 'the pattern\'s notes' }}, to play on any instrument</span>
+						<span class="export-hint">{{ playChain ? 'the song\'s notes' : 'the pattern\'s notes' }}, a track for each instrument</span>
 					</label>
 					<div class="export-check">
 						<input id="export-one-shot" type="checkbox" v-model="o.oneShot" />

@@ -10,41 +10,51 @@ const ch = (...v: number[]) => Float32Array.from(v);
 
 // --- Reading back what was written ---------------------------------------------------------
 
-// A MIDI file's header, tempo, and notes as { on, off, note, velocity } (ticks)
+// A MIDI file's header, tempo, tracks' names, and notes as { on, off, note, velocity, channel, track }
+// (ticks; track 0 has the tempo, and no notes). Every track ends where the others do
 function readMidi(bytes: Uint8Array) {
 	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-	const text = (at: number, n: number) => String.fromCharCode(...bytes.slice(at, at + n));
+	const text = (at: number, n: number) => new TextDecoder().decode(bytes.slice(at, at + n));
 	expect(text(0, 4)).toBe('MThd');
 	const header = { format: view.getUint16(8), tracks: view.getUint16(10), ppq: view.getUint16(12) };
-	expect(text(14, 4)).toBe('MTrk');
-	const end = 22 + view.getUint32(18);
-	expect(end).toBe(bytes.length);
-	let at = 22, tick = 0, tempo = 0, endTick = -1;
-	const open = new Map<number, { on: number; velocity: number }>();
-	const notes: { on: number; off: number; note: number; velocity: number; channel: number }[] = [];
+	let at = 14, tempo = 0;
+	const names: string[] = [], ends: number[] = [];
+	const notes: { on: number; off: number; note: number; velocity: number; channel: number; track: number }[] = [];
 	const vlq = () => { let n = 0, b; do { b = bytes[at++]; n = (n << 7) | (b & 0x7f); } while (b & 0x80); return n; };
-	while (at < end) {
-		tick += vlq();
-		const status = bytes[at++];
-		if (status === 0xff) {
-			const type = bytes[at++];
-			const len = vlq();
-			if (type === 0x51) tempo = (bytes[at] << 16) | (bytes[at + 1] << 8) | bytes[at + 2];
-			if (type === 0x2f) endTick = tick;
-			at += len;
-		} else if ((status & 0xf0) === 0x90) {
-			open.set((status & 0x0f) * 128 + bytes[at], { on: tick, velocity: bytes[at + 1] });
-			at += 2;
-		} else if ((status & 0xf0) === 0x80) {
-			const key = (status & 0x0f) * 128 + bytes[at];
-			const o = open.get(key)!;
-			notes.push({ on: o.on, off: tick, note: bytes[at], velocity: o.velocity, channel: status & 0x0f });
-			open.delete(key);
-			at += 2;
-		} else throw new Error(`unexpected status ${status}`);
+	for (let track = 0; track < header.tracks; track++) {
+		expect(text(at, 4)).toBe('MTrk');
+		const end = at + 8 + view.getUint32(at + 4);
+		at += 8;
+		let tick = 0;
+		const open = new Map<number, { on: number; velocity: number }>();
+		while (at < end) {
+			tick += vlq();
+			const status = bytes[at++];
+			if (status === 0xff) {
+				const type = bytes[at++];
+				const len = vlq();
+				if (type === 0x03) names.push(text(at, len));
+				if (type === 0x51) { expect(track).toBe(0); tempo = (bytes[at] << 16) | (bytes[at + 1] << 8) | bytes[at + 2]; }
+				if (type === 0x2f) ends.push(tick);
+				at += len;
+			} else if ((status & 0xf0) === 0x90) {
+				open.set((status & 0x0f) * 128 + bytes[at], { on: tick, velocity: bytes[at + 1] });
+				at += 2;
+			} else if ((status & 0xf0) === 0x80) {
+				const key = (status & 0x0f) * 128 + bytes[at];
+				const o = open.get(key)!;
+				notes.push({ on: o.on, off: tick, note: bytes[at], velocity: o.velocity, channel: status & 0x0f, track });
+				open.delete(key);
+				at += 2;
+			} else throw new Error(`unexpected status ${status}`);
+		}
+		expect(open.size).toBe(0); // every note ends
+		expect(at).toBe(end);
 	}
-	expect(open.size).toBe(0); // every note ends
-	return { ...header, tempo, endTick, notes: notes.sort((a, b) => a.on - b.on) };
+	expect(at).toBe(bytes.length);
+	expect(names).toHaveLength(header.tracks);
+	expect(new Set(ends).size).toBe(1);
+	return { ...header, tempo, names, endTick: ends[0], notes: notes.sort((a, b) => a.on - b.on) };
 }
 
 // A stored (uncompressed) zip's files, read through its central directory
@@ -141,9 +151,29 @@ describe('the MIDI file', () => {
 
 	it('has the tempo, 4/4 and exactly the bars exported', () => {
 		const m = readMidi(patternToMidi({ ...base, active: steps([0]), bars: 4 }));
-		expect(m).toMatchObject({ format: 0, tracks: 1, ppq: PPQ, tempo: 500000 }); // 120 BPM
+		expect(m).toMatchObject({ format: 1, tracks: 2, ppq: PPQ, tempo: 500000 }); // 120 BPM
 		expect(m.endTick).toBe(4 * 16 * STEP_TICKS);
 		expect(m.notes.map(n => n.on)).toEqual([0, 1, 2, 3].map(b => b * 16 * STEP_TICKS));
+	});
+
+	it('a track for each instrument that plays, named, after the one with the project\'s name and tempo (item 86)', () => {
+		const row = (on: number[]) => drumRow(16, steps(on), Array(16).fill(1));
+		const none = Array(16).fill(false);
+		const all = {
+			...base, name: 'Café at 4', active: steps([0, 4]), bars: 2,
+			bass: { pattern: { steps: steps([0]), velocities: base.velocities, pitches: Array(16).fill(55), accents: none, slides: none, ties: none } },
+			drums: { rows: [row([0]), row([4]), row([]), row([])] },
+			drift: { chords: Array.from({ length: 4 }, () => [true, false, false, false, false, false]), length: 4, plateHz: [220, 262, 330, 392, 494, 587] },
+		};
+		const m = readMidi(patternToMidi(all));
+		expect(m).toMatchObject({ format: 1, tracks: 5, names: ['Café at 4', 'Synth', 'Bass', 'Drums', 'Drift'], endTick: 2 * 16 * STEP_TICKS });
+		// Each has its own notes alone, on the channel it always had
+		const channels = [1, 2, 3, 4].map((t) => [...new Set(m.notes.filter((n) => n.track === t).map((n) => n.channel))]);
+		expect(channels).toEqual([[0], [1], [9], [2]]);
+		expect(m.notes.filter((n) => n.track === 0)).toEqual([]);
+		// No empty tracks: an instrument with nothing on has none
+		expect(readMidi(patternToMidi({ ...all, active: steps([]), drift: undefined })).names).toEqual(['Café at 4', 'Bass', 'Drums']);
+		expect(readMidi(patternToMidi({ ...base, active: steps([]) }))).toMatchObject({ tracks: 1, names: ['Ephemeral Wave Studio'], endTick: 16 * STEP_TICKS });
 	});
 
 	it('Bass on channel 2: held while tied or slid, a slide arriving as a new note, Accent at 127', () => {

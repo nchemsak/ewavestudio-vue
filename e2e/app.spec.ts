@@ -6433,9 +6433,7 @@ test("Accent: an accented hit is 3 dB louder, and plays at velocity 127 in the M
 
 	// The MIDI file: half velocity is 64; the accent 127
 	const midi = (await exportAudio(page, { mix: false, stems: false, midi: true, oneShot: false })).bytes;
-	const ons: number[] = [];
-	for (let i = 22; i < midi.length - 2; i++) if (midi[i] === 0x90 && midi[i + 1] === 57) ons.push(midi[i + 2]);
-	expect(ons).toEqual([64, 127]);
+	expect(midiNoteOns(midi, 0x90).map(([n, , velocity]) => [n, velocity])).toEqual([[57, 64], [57, 127]]);
 });
 
 test("Slide: the next hit's pitch starts at the note before and glides to its own, live and in the export", async ({ page }) => {
@@ -6746,7 +6744,7 @@ test('Export audio: effects stems add up to the mix; a MIDI file and a one-shot 
 	// The MIDI file: 4 notes at A3 (MIDI 57) in a bar at 80 BPM
 	const midi = files['Stems_80bpm_Amin_1bar.mid'];
 	expect(midi.subarray(0, 4).toString('latin1')).toBe('MThd');
-	const noteOns = [...midi.subarray(22)].flatMap((b, i, a) => (b === 0x90 ? [a[i + 1]] : []));
+	const noteOns = midiNoteOns(midi, 0x90).map(([n]) => n);
 	expect(noteOns).toEqual([57, 57, 57, 57]);
 
 	// The one-shot: one hit, trimmed where it fades, normalized on its own
@@ -7792,7 +7790,7 @@ test('Export audio plays the chain: a bar per cell, in the WAV and the MIDI file
 	expect(level(5)).toBeLessThan(0.01);
 	// The MIDI file: the same three hits
 	const midi = Object.entries(files).find(([n]) => n.endsWith('.mid'))![1];
-	const noteOns = [...midi.subarray(22)].flatMap((b, i, a) => (b === 0x90 ? [a[i + 1]] : []));
+	const noteOns = midiNoteOns(midi, 0x90).map(([n]) => n);
 	expect(noteOns.length).toBe(3);
 
 	// Pattern: the slot showing (A), its bars as before
@@ -7815,17 +7813,22 @@ test('Export audio plays the chain: a bar per cell, in the WAV and the MIDI file
 	await expect(dialog.getByRole('group', { name: 'Play' })).toHaveCount(0);
 });
 
-// A MIDI file's note-ons on one status byte (0x90 the Synth's, 0x92 Drift's): [note, tick]
-function midiNoteOns(midi: Uint8Array, on: number): [number, number][] {
-	const notes: [number, number][] = [];
-	let i = 14 + 8, tick = 0, status = 0;
+// A MIDI file's note-ons on one status byte (0x90 the Synth's, 0x91 Bass's, 0x92 Drift's, 0x99 Drums'):
+// [note, tick, velocity], from whichever of its tracks has them
+function midiNoteOns(midi: Uint8Array, on: number): [number, number, number][] {
+	const notes: [number, number, number][] = [];
+	let i = 14, status = 0;
 	const vlq = () => { let v = 0, b = 0; do { b = midi[i++]; v = (v << 7) | (b & 0x7f); } while (b & 0x80); return v; };
 	while (i < midi.length) {
-		tick += vlq();
-		if (midi[i] & 0x80) status = midi[i++];
-		if (status === 0xff) { i++; const len = vlq(); i += len; continue; }
-		const a = midi[i++], b = (status & 0xf0) === 0xc0 || (status & 0xf0) === 0xd0 ? 0 : midi[i++];
-		if (status === on && b > 0) notes.push([a, tick]);
+		const end = i + 8 + ((midi[i + 4] << 24) | (midi[i + 5] << 16) | (midi[i + 6] << 8) | midi[i + 7]);
+		i += 8; // MTrk and its length
+		for (let tick = 0; i < end;) {
+			tick += vlq();
+			if (midi[i] & 0x80) status = midi[i++];
+			if (status === 0xff) { i++; const len = vlq(); i += len; continue; }
+			const a = midi[i++], b = (status & 0xf0) === 0xc0 || (status & 0xf0) === 0xd0 ? 0 : midi[i++];
+			if (status === on && b > 0) notes.push([a, tick, b]);
+		}
 	}
 	return notes;
 }
@@ -12262,9 +12265,7 @@ test('the rail mixer: Pedals at none keeps a machine out of the reverb; machine 
 
 	// The MIDI file has Bass's four notes on channel 2
 	const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
-	let bassOns = 0;
-	for (let i = 0; i < midi.length - 2; i++) if (midi[i] === 0x91 && midi[i + 1] === 33) bassOns++;
-	expect(bassOns).toBe(4);
+	expect(midiNoteOns(midi, 0x91).map(([n]) => n)).toEqual([33, 33, 33, 33]);
 });
 
 // FX and Solo per machine (the plan's item 12): two caps on each rail row
@@ -12341,13 +12342,8 @@ test('FX off plays a machine dry, round every pedal; Solo leaves the others out,
 	// Bass soloed: Rhythm is left out of the mix and the MIDI file; Bass's notes are there
 	const soloF = await files('Solo Bass', { solo: { bass: true } });
 	const midi = soloF('.mid');
-	let rhythmOns = 0, bassOns = 0;
-	for (let i = 0; i < midi.length - 2; i++) {
-		if (midi[i] === 0x90 && midi[i + 2] > 0) rhythmOns++;
-		if (midi[i] === 0x91 && midi[i + 1] === 33) bassOns++;
-	}
-	expect(rhythmOns).toBe(0);
-	expect(bassOns).toBe(4);
+	expect(midiNoteOns(midi, 0x90)).toEqual([]);
+	expect(midiNoteOns(midi, 0x91).map(([n]) => n)).toEqual([33, 33, 33, 33]);
 	const mix = wavSamples(soloF('_mix.wav'), 0).samples, bassOnly = wavSamples(soloF('_bass.wav'), 0).samples;
 	let diff = 0;
 	for (let i = 0; i < mix.length; i++) diff = Math.max(diff, Math.abs(mix[i] - bassOnly[i]));
@@ -12566,7 +12562,7 @@ test('the Drums machine plays: the kit at its steps in the export, its stem and 
 	expect(worst).toBeLessThan(1e-3);
 	// The MIDI file: the kicks and the snare on channel 10 (General MIDI's 36 and 38)
 	const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
-	const ons = (note: number) => { let c = 0; for (let i = 0; i < midi.length - 2; i++) if (midi[i] === 0x99 && midi[i + 1] === note && midi[i + 2] > 0) c++; return c; };
+	const ons = (note: number) => midiNoteOns(midi, 0x99).filter(([n]) => n === note).length;
 	expect([ons(36), ons(38)]).toEqual([2, 1]);
 
 	// Live: it plays; the rail's LED mutes it
@@ -12702,18 +12698,7 @@ test('item 34: drum variations in the export and live: repeats, the 4th bar of 4
 	const f = (part: string) => files[Object.keys(files).find((k) => k.endsWith(`_${part}.wav`))!];
 	const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
 	// The MIDI file's drum notes: [note, tick, velocity]
-	const notes: [number, number, number][] = [];
-	{
-		let i = 14 + 8, tick = 0, status = 0;
-		const vlq = () => { let v = 0, b = 0; do { b = midi[i++]; v = (v << 7) | (b & 0x7f); } while (b & 0x80); return v; };
-		while (i < midi.length) {
-			tick += vlq();
-			if (midi[i] & 0x80) status = midi[i++];
-			if (status === 0xff) { i++; const len = vlq(); i += len; continue; }
-			const a = midi[i++], b = (status & 0xf0) === 0xc0 || (status & 0xf0) === 0xd0 ? 0 : midi[i++];
-			if (status === 0x99 && b > 0) notes.push([a, tick, b]);
-		}
-	}
+	const notes = midiNoteOns(midi, 0x99);
 	const T = 120; // ticks a step (480 a quarter)
 	const of = (note: number) => notes.filter((n) => n[0] === note);
 	// The kick only on bar 4's first step
@@ -12810,7 +12795,7 @@ test('PR 135: the new kit sounds, Tom and Hat in a fresh kit, the Sub and Dub ki
 	expect(wavWindow(mix, 0.5, 0.55).peak).toBeGreaterThan(0.05); // the old Hat on step 5
 	// The MIDI file: the Metal as a cowbell (56), the old Hat as a closed hi-hat (42)
 	const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
-	const ons = (note: number) => { let c = 0; for (let i = 0; i < midi.length - 2; i++) if (midi[i] === 0x99 && midi[i + 1] === note && midi[i + 2] > 0) c++; return c; };
+	const ons = (note: number) => midiNoteOns(midi, 0x99).filter(([n]) => n === note).length;
 	expect([ons(56), ons(42)]).toEqual([1, 1]);
 	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	expect(data.drums.slots.slice(2).map((sl: any) => sl.sound)).toEqual(['kit:metal', 'kit:hat']);
@@ -12934,9 +12919,7 @@ test('item 68: the Crack beside the Snare, heard, in a slot\'s list and the MIDI
 	const zip = await exportAudio(page, { bars: 1, ending: 'As a song', mix: true, stems: false, machineStems: false, midi: true, oneShot: false, normalize: false });
 	const files = unzip(zip.bytes);
 	const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
-	let ons = 0;
-	for (let i = 0; i < midi.length - 2; i++) if (midi[i] === 0x99 && midi[i + 1] === 40 && midi[i + 2] > 0) ons++;
-	expect(ons).toBe(1);
+	expect(midiNoteOns(midi, 0x99).filter(([n]) => n === 40)).toHaveLength(1);
 });
 
 test('Keep as drum: a hit of Rhythm\'s sound on the shelf and in a slot, one undo step; deleted; saved. Bass\'s screen plays its note', async ({ page }) => {
@@ -13268,7 +13251,7 @@ test('the Drift machine plays: held notes carry over the bar line, fade out over
 	expect(worst).toBeLessThan(1e-3);
 	// The MIDI file: A3 (57) for two bars and E4 (64) for one, on channel 3
 	const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
-	const ons = (note: number) => { let c = 0; for (let i = 0; i < midi.length - 2; i++) if (midi[i] === 0x92 && midi[i + 1] === note && midi[i + 2] > 0) c++; return c; };
+	const ons = (note: number) => midiNoteOns(midi, 0x92).filter(([n]) => n === note).length;
 	expect([ons(57), ons(64)]).toEqual([1, 1]);
 
 	// A seamless loop of 2 bars with A held in both: it starts at full level (carried round the end)
@@ -13980,8 +13963,7 @@ test('Drift\'s Octave and Voicing: keys under the Chord keyboard, saved, one und
 		const zip = await exportAudio(page, { bars: 1, ending: 'As a song', mix: true, stems: false, machineStems: false, midi: true, oneShot: false, normalize: false });
 		const files = unzip(zip.bytes);
 		const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
-		const on: number[] = [];
-		for (let i = 0; i < midi.length - 2; i++) if (midi[i] === 0x92 && midi[i + 2] > 0 && midi[i + 1] < 128) on.push(midi[i + 1]);
+		const on = midiNoteOns(midi, 0x92).map(([n]) => n);
 		return { notes: [...new Set(on)].sort((a, b) => a - b), mix: files[Object.keys(files).find((k) => k.endsWith('_mix.wav'))!] };
 	};
 	expect((await notesOf('Voicing close', { octave: 0, voicing: 'close' })).notes).toEqual([57, 60, 64]);
@@ -14084,8 +14066,7 @@ test('item 43: Drift\'s Strike and Lift play in both engines: a struck bar start
 	const zip = await exportAudio(page, { bars: 4, ending: 'As a song', mix: true, stems: false, machineStems: false, midi: true, oneShot: false, normalize: false });
 	const files = unzip(zip.bytes);
 	const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
-	const on: number[] = [];
-	for (let i = 0; i < midi.length - 2; i++) if (midi[i] === 0x92 && midi[i + 2] > 0 && midi[i + 1] < 128) on.push(midi[i + 1]);
+	const on = midiNoteOns(midi, 0x92).map(([n]) => n);
 	// Bars 1–2 one note, bar 3 the same note again, bar 4 an octave up
 	expect(on).toEqual([57, 57, 69]);
 	// The audio (a bar is 2 s at 120 BPM): A3 in bar 2, A4 in bar 4
