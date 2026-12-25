@@ -1,203 +1,225 @@
 <!-- src/components/QuickTour.vue -->
-<!-- Item 57's mockups (`look`), on the branch only: a, a note beside the lit control; b, the lights
-     down and a spotlight on it; c, a paper tag tied to it with string. The steps, what they light and
-     where the words go are src/lib/tour.ts's.
-     It moves on when the thing is done: the words go at once, what was done is heard, then the next
-     thing lights. Next goes on without it; Skip and Escape end it. Everything on the page works
-     meanwhile; it waits while a menu, a list or a sheet is open, or its control is out of sight. -->
+<!-- The quick tour (item 57, look B of three mockups, "the spotlight"; A was a note beside the control,
+     C a paper tag tied to it): the page goes dark and one thing is lit, with a few big words beside it.
+     Five steps (src/lib/tour.ts), in the three views. It moves on when the thing is done: the lights come
+     up, what was done is heard, then they go down round the next. Next goes on without doing it; Skip and
+     Escape end it. useTour.ts says when it shows.
+     Everything works in the dark: it takes no press but its own keys', nor the keyboard's focus, plays
+     nothing and changes nothing. Something else pressed brings the lights up for a while, and so do a
+     menu, a sheet and a notice; left alone for a minute like that, it ends by itself.
+     docs/conventions.md, "The quick tour". -->
 <template>
-    <Teleport to="body">
-        <div class="qt" :class="[`qt-${look}`, `qt-${view}`, { on: showing, calm: still }]" role="region" aria-label="Quick tour">
-            <template v-if="lit">
-                <i v-if="look === 'b'" class="qt-veil" :style="veil" aria-hidden="true"></i>
-                <i v-if="look !== 'c'" :key="`ring-${step.id}`" class="qt-ring" :style="ring" aria-hidden="true"></i>
-                <svg v-if="look === 'b' && arrow" :key="`arrow-${step.id}`" class="qt-arrow" aria-hidden="true"><path :d="arrow.line" /><path :d="arrow.head" /></svg>
-                <i v-if="look === 'c'" :key="`glow-${step.id}`" class="qt-glow" :style="ring" aria-hidden="true"></i>
-                <svg v-if="look === 'c'" :key="`string-${step.id}`" class="qt-string" aria-hidden="true">
-                    <g v-for="(t, i) in twine.slice(0, 2)" :key="i"><path class="shade" :d="t.d" /><path class="cord" :d="t.d" /><path class="turn" :d="t.turns" /></g>
-                </svg>
-                <div ref="noteEl" :key="step.id" class="qt-note" :style="place" :data-side="note?.side" :data-hole="hole">
-                    <svg v-if="look === 'c'" class="qt-paper" :viewBox="`0 0 ${size.width} ${size.height}`" aria-hidden="true">
-                        <path class="sheet" :d="tagShape(0)" /><path class="line" :d="tagShape(5)" />
-                        <circle class="eye" :cx="holeAt.x" :cy="holeAt.y" r="9" /><circle class="through" :cx="holeAt.x" :cy="holeAt.y" r="4.6" />
-                    </svg>
-                    <i v-if="look === 'a'" class="qt-tail" :style="tail" aria-hidden="true"></i>
-                    <div class="qt-in">
+    <Teleport to="#tour">
+        <div class="qt" :class="[`qt-${view}`, { on: showing, calm }]" role="region" aria-label="Quick tour">
+            <template v-if="spot">
+                <i class="qt-night" :class="{ gliding }" :style="night" aria-hidden="true"></i>
+                <i v-if="stop" class="qt-stop" :style="stop" aria-hidden="true"></i>
+                <i :key="`ring-${step.id}`" class="qt-ring" :style="ring" aria-hidden="true"></i>
+                <svg v-if="arrow" :key="`arrow-${step.id}`" class="qt-arrow" aria-hidden="true"><path class="qt-case" :d="arrow" /><path :d="arrow" /></svg>
+                <div ref="noteEl" class="qt-note" :style="place">
+                    <div :key="step.id" class="qt-says">
                         <b class="qt-title">{{ step.title }}</b>
-                        <p class="qt-words">{{ view === 'full' ? step.fullWords ?? step.words : step.words }}</p>
-                        <div class="qt-foot">
-                            <span class="qt-dots" role="img" :aria-label="`Step ${at + 1} of ${TOUR_STEPS.length}`"><i v-for="(s, i) in TOUR_STEPS" :key="s.id"
-                                :class="{ lit: done.has(s.id) || i < at, now: i === at }"></i></span>
-                            <button v-if="!last" type="button" class="qt-skip" @click="end('skipped')">Skip</button>
-                            <button type="button" class="qt-next" :class="{ 'hw-cap': look !== 'c' }" @click="next()">{{ last ? 'Done' : 'Next' }}</button>
-                        </div>
+                        <p class="qt-words">{{ words }}</p>
+                    </div>
+                    <div class="qt-foot">
+                        <span class="qt-dots" role="img" :aria-label="`Step ${at + 1} of ${TOUR_STEPS.length}`"><i v-for="(s, i) in TOUR_STEPS" :key="s.id"
+                            :class="{ now: i === at, lit: i < at || done.has(s.id) }"></i></span>
+                        <button v-if="!last" type="button" class="qt-skip" title="Ends the tour. About and help has it again" @click="end('skipped')">Skip</button>
+                        <button type="button" class="qt-next hw-cap" @click="next">{{ last ? 'Done' : 'Next' }}</button>
                     </div>
                 </div>
-                <!-- (its other strand, over the paper and into the hole) -->
-                <svg v-if="look === 'c' && twine[2]" :key="`over-${step.id}`" class="qt-string" aria-hidden="true">
-                    <path class="shade" :d="twine[2].d" /><path class="cord" :d="twine[2].d" /><path class="turn" :d="twine[2].turns" />
-                    <circle v-if="knot" class="shade" :cx="knot[0]" :cy="knot[1] + 2.5" :r="small ? 4.6 : 6" /><circle v-if="knot" class="knot" :cx="knot[0]" :cy="knot[1]" :r="small ? 4 : 5.4" />
-                </svg>
             </template>
         </div>
     </Teleport>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
-import { PADS, TOUR_STEPS, placeNote, type Box, type TourStepId, type TourView } from '../lib/tour';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
+import { TOUR_STEPS, padToTap, placeWords, round, tourWords, type Box, type TourStepId, type TourView } from '../lib/tour';
+import { count } from '../lib/analytics';
+import { say, told } from '../lib/say';
 import { openLayers } from '../composables/useLayer';
-import { rest57, step57 } from '../lib/mock57';
+import { usePhoneMode } from '../composables/usePhoneMode';
+import { tourSeen } from '../composables/useTour';
 
 const props = defineProps<{
-    look: 'a' | 'b' | 'c';
     view: TourView;
+    first: boolean; // by itself, on a first visit (or asked for, in the help)
     playing: boolean;
+    empty: boolean; // nothing to play
     machine: string;
-    rolls: number;     // songs rolled
+    rolls: number; // songs rolled
     unsaved: boolean;
 }>();
-const emit = defineEmits<{ end: [how: 'done' | 'skipped'] }>();
-const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const emit = defineEmits<{ end: []; pads: [] }>(); // (pads: the small views' Pads page, please)
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const phone = computed(() => props.view === 'phone');
+const { hint: upright } = usePhoneMode(); // (a phone held upright: PhoneHint.vue covers the app)
 
 // STEPS START
-const at = ref(step57);
+const AWAY_MS = 5000;  // the lights stay up after something else was pressed
+const LEFT_MS = 60000; // out of sight this long, it's over
+const FADE_MS = 350;
+const done = reactive(new Set<TourStepId>());
+if (props.playing && !props.first) done.add('play');
+if (props.machine === 'drums') done.add('drums');
+const at = ref(TOUR_STEPS.findIndex((s) => !done.has(s.id)));
 const step = computed(() => TOUR_STEPS[at.value]);
 const last = computed(() => at.value === TOUR_STEPS.length - 1);
-const done = reactive(new Set<TourStepId>());
-const listening = ref(false); // done, and heard before the next
-let wait: ReturnType<typeof setTimeout> | undefined;
+const words = computed(() => tourWords(step.value.id, { view: props.view, first: props.first, empty: props.empty, drift: props.machine === 'drift' }));
+
+const listening = ref(false); // it's done, and heard before the next
+let rest: ReturnType<typeof setTimeout> | undefined;
+/** A step done; one that isn't lit yet is passed over when its turn comes */
 function did(id: TourStepId, ms?: number) {
     if (done.has(id)) return;
     done.add(id);
+    count(`tour/${id}`);
     if (step.value.id !== id) return;
     listening.value = true;
-    clearTimeout(wait);
-    wait = setTimeout(next, (ms ?? step.value.rest) * rest57);
+    clearTimeout(rest);
+    rest = setTimeout(next, ms ?? step.value.rest);
 }
 function next() {
-    clearTimeout(wait);
-    listening.value = false;
+    clearTimeout(rest);
+    glides = showing.value; // (Next; with the lights up in between, the next is lit where it is)
+    listening.value = away.value = false;
     const to = TOUR_STEPS.findIndex((s, i) => i > at.value && !done.has(s.id));
     if (to < 0) return end('done');
     at.value = to;
 }
-function end(how: 'done' | 'skipped') { clearTimeout(wait); emit('end', how); }
+const over = ref(false);
+function end(how: 'done' | 'skipped' | 'left') {
+    if (over.value) return;
+    over.value = true;
+    count(`tour/${how}`);
+    if (how !== 'left') say('The tour is over. About and help has it again.');
+    clearTimeout(rest);
+    setTimeout(() => emit('end'), FADE_MS);
+}
 watch(() => props.playing, (on) => { if (on) did('play'); });
 watch(() => props.machine, (m) => { if (m === 'drums') did('drums'); });
-watch(() => props.rolls, () => did('song', props.playing ? undefined : 1200));
-watch(() => props.unsaved, (on, was) => { if (was && !on && last.value) end('done'); });
-watch(openLayers, (n) => { if (n && last.value && !listening.value) end('done'); }); // (☰, or File)
-const onPress = (e: Event) => { if ((e.target as Element | null)?.closest?.(PADS)) did('pad', props.playing ? undefined : 900); };
-const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !openLayers.value) end('skipped'); };
+watch(() => props.rolls, () => did('song', props.playing ? undefined : 1500));
+// The last one: a save, or the menu it's in opened
+const kept = () => { if (last.value && !listening.value) { did('keep', 0); } };
+watch(() => props.unsaved, (on, was) => { if (was && !on) kept(); });
+watch(openLayers, (n) => { if (n) kept(); });
 // STEPS END
 
 // PLACES START
-const lit = ref<Box | null>(null);
-const around = ref<Box | null>(null); // (b: the pads together, the one to tap ringed)
-const corner = ref(10);
-const seen = (el: Element | undefined | null): el is HTMLElement => {
-    if (!el) return false;
-    const r = el.getBoundingClientRect();
-    return r.width > 0 && r.top >= -2 && r.left >= -2 && r.bottom <= innerHeight + 2 && r.right <= innerWidth + 2;
-};
-const boxOf = (el: Element): Box => { const { left, top, width, height } = el.getBoundingClientRect(); return { left, top, width, height }; };
-let pad: HTMLElement | null = null; // the one to tap, the same till it's done
-function target(): HTMLElement | undefined {
-    if (step.value.id !== 'pad') return [...document.querySelectorAll<HTMLElement>(step.value.at[props.view])].find(seen);
-    if (pad && seen(pad)) return pad;
-    const all = [...document.querySelectorAll<HTMLElement>(PADS)].filter(seen);
-    const free = all.filter((p, i) => i > 1 && p.getAttribute('aria-pressed') !== 'true');
-    // In the small views the words go to its right: the free pad nearest that side, so they cover no pads
-    if (props.view !== 'full') free.sort((a, b) => { const p = boxOf(a), q = boxOf(b); return Math.round(q.left - p.left) || p.top - q.top; });
-    pad = free[0] ?? all[2] ?? null;
-    return pad ?? undefined;
-}
+// Where the lit control is, looked at a few times a second while the tour is on: a pad's rows, a rolled
+// song or a turned tablet move it
+let controls: HTMLElement[] = [];
 const noteEl = ref<HTMLElement | null>(null);
-const size = reactive({ width: 288, height: 128 });
-const keep = ref<Box[]>([]);
-function measure() {
-    const el = target();
-    const was = lit.value, now = el ? boxOf(el) : null;
-    if (JSON.stringify(was) !== JSON.stringify(now)) lit.value = now;
-    if (el) corner.value = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 8;
-    if (props.look === 'b' && step.value.id === 'pad' && props.view === 'full' && el) {
-        const all = [...document.querySelectorAll<HTMLElement>(PADS)].filter(seen).map(boxOf);
-        const l = Math.min(...all.map((b) => b.left)), t = Math.min(...all.map((b) => b.top));
-        around.value = { left: l, top: t, width: Math.max(...all.map((b) => b.left + b.width)) - l, height: Math.max(...all.map((b) => b.top + b.height)) - t };
-    } else around.value = null;
-    const stop = [...document.querySelectorAll<HTMLElement>(TOUR_STEPS[0].at[props.view])].find(seen);
-    keep.value = stop && stop !== el ? [boxOf(stop)] : [];
-    const n = noteEl.value;
-    if (n && n.offsetWidth && (n.offsetWidth !== size.width || n.offsetHeight !== size.height)) { size.width = n.offsetWidth; size.height = n.offsetHeight; }
-}
-const tick = ref(0);
-let timer: ReturnType<typeof setInterval> | undefined;
-const showing = computed(() => !!lit.value && !listening.value && !openLayers.value);
-onMounted(() => {
-    timer = setInterval(measure, 120);
-    addEventListener('scroll', measure, { capture: true, passive: true });
-    addEventListener('resize', measure);
-    addEventListener('click', onPress, true);
-    addEventListener('pointerdown', onPress, true);
-    addEventListener('keydown', onKey);
-    measure();
-    nextTick(measure);
-});
-onBeforeUnmount(() => {
-    clearInterval(timer); clearTimeout(wait);
-    removeEventListener('scroll', measure, { capture: true });
-    removeEventListener('resize', measure);
-    removeEventListener('click', onPress, true);
-    removeEventListener('pointerdown', onPress, true);
-    removeEventListener('keydown', onKey);
-});
-watch(() => [at.value, props.view], async () => { pad = null; await nextTick(); measure(); await nextTick(); measure(); }, { flush: 'post' });
+const size = reactive({ width: 400, height: 170 });
+const page = reactive({ width: innerWidth, height: innerHeight });
+// (`play`: the Play key, which the words never cover)
+const spot = shallowRef<{ ring: Box; area: Box; corner: number; play: Box | null; playCorner: number; id: TourStepId } | null>(null);
+const boxOf = (el: Element): Box => { const { left, top, width, height } = el.getBoundingClientRect(); return { left, top, width, height }; };
+const drawnOnes = (q: string) => [...document.querySelectorAll<HTMLElement>(q)].filter((el) => el.getClientRects().length > 0);
+const inSight = (b: Box) => b.top >= -2 && b.left >= -2 && b.top + b.height <= innerHeight + 2 && b.left + b.width <= innerWidth + 2;
+const cornerOf = (el: Element) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 8;
 
-const small = computed(() => props.view === 'phone');
-const note = computed(() => {
-    void tick.value;
-    if (!lit.value) return null;
-    const page = { width: innerWidth, height: innerHeight };
-    const gap = props.look === 'a' ? (small.value ? 14 : 18) : props.look === 'b' ? (small.value ? 26 : 54) : (small.value ? 20 : 34);
-    const wide = props.look === 'b' && around.value, b = lit.value;
-    const from = wide ? { left: b.left, width: b.width, top: wide.top, height: wide.height } : b;
-    return placeNote(from, size, page, step.value.sides[props.view], { gap, edge: small.value ? 8 : 14, keep: keep.value });
-});
+const pads = computed(() => step.value.id === 'pad');
+const wide = computed(() => Math.min(page.width - 2 * edge.value, phone.value ? (pads.value ? 248 : 300) : pads.value && props.view === 'simple' ? 312 : 400));
+const edge = computed(() => (phone.value ? 8 : 14));
+const gap = computed(() => (phone.value ? 24 : pads.value && props.view === 'simple' ? 38 : 54));
+const wordsFor = (area: Box, ring: Box, keep: Box[]) => placeWords(area, ring, { width: wide.value, height: size.height }, page, step.value.sides[props.view], { gap: gap.value, edge: edge.value, keep });
+
+let pad: HTMLElement | null = null; // the one to tap, the same until it's done
+function look() {
+    page.width = innerWidth;
+    page.height = innerHeight;
+    const n = noteEl.value;
+    if (n?.offsetHeight) size.height = n.offsetHeight;
+    const s = step.value;
+    controls = drawnOnes(s.at[props.view]);
+    if (!pads.value) controls = controls.slice(0, 1);
+    const seen = controls.map((el) => ({ el, box: boxOf(el) })).filter(({ box }) => inSight(box));
+    if (!seen.length) { spot.value = null; return; }
+    const around = s.light?.[props.view] ? drawnOnes(s.light[props.view]!).map(boxOf) : seen.map(({ box }) => box);
+    const area = round(around.length ? around : [seen[0].box]);
+    const key = drawnOnes(TOUR_STEPS[0].at[props.view])[0];
+    const play = key && s.id !== 'play' && inSight(boxOf(key)) ? boxOf(key) : null;
+    let ring = seen[0];
+    if (pads.value) {
+        ring = seen.find(({ el }) => el === pad) ?? ring;
+        if (ring.el !== pad) {
+            const { side } = wordsFor(area, area, play ? [play] : []);
+            const free = seen.filter(({ el }) => el.getAttribute('aria-pressed') !== 'true');
+            ring = free[padToTap(free.map(({ box }) => box), side)] ?? ring;
+            pad = ring.el;
+        }
+    }
+    const now = { ring: ring.box, area, corner: cornerOf(ring.el), play, playCorner: play ? cornerOf(key) : 0, id: s.id };
+    if (JSON.stringify(now) !== JSON.stringify(spot.value)) spot.value = now;
+}
+
+const moving = ref(false); // the page, to what's next
+// A step begins: the small views go to their Pads page if it isn't there, and the Full view's page moves if
+// the control is out of the window, or its words have no room beside it (a low window, or a narrow one)
+async function bring() {
+    pad = null;
+    look();
+    if (!controls.length) {
+        emit('pads');
+        await nextTick();
+        look();
+    }
+    if (!controls.length) return;
+    const area = round(controls.map(boxOf));
+    if (inSight(area) && note.value?.fits) return;
+    const by = area.top + area.height / 2 - innerHeight / 2;
+    if (Math.abs(by) < 8) return;
+    moving.value = true;
+    (props.view === 'full' ? window : document.querySelector('.phone-layout'))?.scrollBy({ top: by, behavior: calm ? 'auto' : 'smooth' });
+    settle(600);
+}
+let still: ReturnType<typeof setTimeout> | undefined;
+const settle = (ms: number) => { clearTimeout(still); still = setTimeout(() => { pad = null; look(); moving.value = false; }, ms); };
+const onScroll = () => { if (moving.value) settle(160); look(); };
+
+const gliding = ref(false); // the light, from one control to the next; never as the page scrolls
+let glides = false;
+let glided: ReturnType<typeof setTimeout> | undefined;
+watch([at, () => props.view, upright], async () => {
+    clearTimeout(glided);
+    gliding.value = glides;
+    glides = false;
+    glided = setTimeout(() => { gliding.value = false; }, 700);
+    if (upright.value) return;
+    await bring();
+    await nextTick();
+    look(); // (its words are drawn now, and measured)
+}, { flush: 'post' });
+
 const px = (n: number) => `${Math.round(n * 10) / 10}px`;
-const place = computed(() => (note.value ? { left: px(note.value.left), top: px(note.value.top) } : {}));
-const ring = computed(() => {
-    const b = lit.value, by = small.value ? 3 : 4;
-    return b ? { left: px(b.left - by), top: px(b.top - by), width: px(b.width + 2 * by), height: px(b.height + 2 * by), borderRadius: px(corner.value + by) } : {};
+const boxStyle = (b: Box, by: number, corner: number) => ({ left: px(b.left - by), top: px(b.top - by), width: px(b.width + 2 * by), height: px(b.height + 2 * by), borderRadius: px(corner + by) });
+const note = computed(() => { const s = spot.value; return s && wordsFor(s.area, s.ring, s.play ? [s.play] : []); });
+const place = computed(() => (note.value ? { left: px(note.value.left), top: px(note.value.top), width: px(note.value.width) } : {}));
+const ring = computed(() => (spot.value ? boxStyle(spot.value.ring, phone.value ? 3 : 4, spot.value.corner) : {}));
+// (in the dark, Stop's own lamp stays lit)
+const stop = computed(() => (props.playing && spot.value?.play ? boxStyle(spot.value.play, 0, spot.value.playCorner) : null));
+// The light: clear over the area and `by` round it, then dark within `soft`. A key's is a round pool (its
+// edge starts just inside the key), a row of pads' a long box with a short edge, so the words can be near
+const night = computed(() => {
+    const a = spot.value?.area;
+    if (!a) return {};
+    const [by, soft] = pads.value ? (phone.value ? [5, 26] : props.view === 'simple' ? [8, 40] : [8, 64])
+        : step.value.light?.[props.view] ? [8, 48] : phone.value ? [-3, 58] : [-6, 112];
+    return { '--qt-l': px(a.left - by), '--qt-r': px(a.left + a.width + by), '--qt-t': px(a.top - by), '--qt-b': px(a.top + a.height + by), '--qt-soft': px(soft) };
 });
-// a's tail: on the note's side toward the control, at the control's middle
-const tail = computed(() => {
-    const b = lit.value, n = note.value;
-    if (!b || !n) return {};
-    const flat = n.side === 'below' || n.side === 'above';
-    const mid = flat ? b.left + b.width / 2 - n.left : b.top + b.height / 2 - n.top;
-    const along = Math.max(22, Math.min(mid, (flat ? n.width : n.height) - 22));
-    return flat ? { left: px(along) } : { top: px(along) };
-});
-// b's light: a soft round pool on the control
-const veil = computed(() => {
-    const b = around.value ?? lit.value;
-    if (!b) return {};
-    const by = small.value ? 24 : 40, wide = around.value ? 1.1 : 1;
-    return { '--x': px(b.left + b.width / 2), '--y': px(b.top + b.height / 2), '--rx': px((b.width * 0.68 + by) * wide), '--ry': px(b.height * 0.7 + by) };
-});
+// The arrow, drawn by hand from beside the title to the ring
 const arrow = computed(() => {
-    const b = lit.value, n = note.value;
-    if (!b || !n || small.value) return null;
+    const b = spot.value?.ring, n = note.value;
+    if (!b || !n || gap.value < 50) return ''; // (no room for it)
     const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
-    // from beside the title to the ring, bowed
-    let from: [number, number], to: [number, number], bow: [number, number];
-    const leftEnd = cx < n.left + n.width / 2;
+    let from: number[], to: number[], bow: number[];
     if (n.side === 'below' || n.side === 'above') {
-        const down = n.side === 'below' ? 1 : -1;
+        const down = n.side === 'below' ? 1 : -1, near = cx < n.left + n.width / 2 ? 1 : -1;
         to = [cx, cy + down * (b.height / 2 + 14)];
-        from = [leftEnd ? Math.max(n.left + 26, cx + 46) : Math.min(n.left + n.width - 26, cx - 46), n.side === 'below' ? n.top - 4 : n.top + n.height + 4];
-        bow = [cx + (leftEnd ? 4 : -4), from[1]];
+        from = [near > 0 ? Math.max(n.left + 26, cx + 46) : Math.min(n.left + n.width - 26, cx - 46), n.side === 'below' ? n.top - 4 : n.top + n.height + 4];
+        bow = [cx + near * 4, from[1]];
     } else {
         const way = n.side === 'right' ? 1 : -1;
         to = [cx + way * (b.width / 2 + 14), cy];
@@ -205,75 +227,96 @@ const arrow = computed(() => {
         bow = [(to[0] + from[0]) / 2, from[1]];
     }
     const a = Math.atan2(to[1] - bow[1], to[0] - bow[0]);
-    const wing = (d: number) => `${px2(to[0] - 13 * Math.cos(a + d))} ${px2(to[1] - 13 * Math.sin(a + d))}`;
-    return { line: `M${px2(from[0])} ${px2(from[1])} Q${px2(bow[0])} ${px2(bow[1])} ${px2(to[0])} ${px2(to[1])}`,
-        head: `M${wing(0.5)} L${px2(to[0])} ${px2(to[1])} L${wing(-0.5)}` };
-});
-const px2 = (n: number) => Math.round(n * 10) / 10;
-
-// c's tag: the hole at the end nearer the control, two clipped corners, the string round the control
-const CLIP = computed(() => (small.value ? 18 : 24));
-const hole = computed(() => {
-    const b = lit.value, n = note.value;
-    if (!b || !n) return 'left';
-    if (n.side === 'right') return 'left';
-    if (n.side === 'left') return 'right';
-    return b.left + b.width / 2 > n.left + n.width / 2 ? 'right' : 'left';
-});
-const holeAt = computed(() => ({ x: hole.value === 'left' ? CLIP.value * 0.86 : size.width - CLIP.value * 0.86, y: size.height / 2 }));
-function tagShape(inset: number) {
-    const w = size.width - inset, h = size.height - inset, i = inset, r = 7 - Math.min(5, inset / 1.4), c = CLIP.value + inset * 0.35;
-    const cut = Math.min(h / 2 - 12, c * 1.15);
-    const d = `M${i + c} ${i} H${w - r} Q${w} ${i} ${w} ${i + r} V${h - r} Q${w} ${h} ${w - r} ${h} H${i + c} L${i} ${h - cut} V${i + cut} Z`;
-    if (hole.value === 'left') return d;
-    const m = (x: number) => size.width - x;
-    return `M${m(i + c)} ${i} H${m(w - r)} Q${m(w)} ${i} ${m(w)} ${i + r} V${h - r} Q${m(w)} ${h} ${m(w - r)} ${h} H${m(i + c)} L${m(i)} ${h - cut} V${i + cut} Z`;
-}
-// (the tag hangs turned a little about its hole)
-const TURN = computed(() => (hole.value === 'left' ? 2.2 : -2.2));
-const eye = computed(() => (note.value ? [note.value.left + holeAt.value.x, note.value.top + holeAt.value.y] : [0, 0]));
-const knot = computed<[number, number] | null>(() => {
-    const b = lit.value, n = note.value;
-    if (!b || !n) return null;
-    const by = small.value ? 4 : 5, clamp = (v: number, a: number, z: number) => Math.max(a, Math.min(v, z));
-    if (n.side === 'below' || n.side === 'above') {
-        const x = clamp(eye.value[0], b.left + Math.min(18, b.width / 2), b.left + b.width - Math.min(18, b.width / 2));
-        return [x, n.side === 'below' ? b.top + b.height + by : b.top - by];
-    }
-    return [n.side === 'right' ? b.left + b.width + by : b.left - by, clamp(eye.value[1], b.top + 14, b.top + b.height - 14)];
-});
-// The string is twine, its second colour wound round it
-function twist(d: string) {
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', d);
-    const len = path.getTotalLength(), wide = small.value ? 1.7 : 2.2, step = small.value ? 5 : 6.2;
-    let turns = '';
-    for (let s = step / 2; s < len; s += step) {
-        const p = path.getPointAtLength(s), q = path.getPointAtLength(Math.min(len, s + 0.5)), a = Math.atan2(q.y - p.y, q.x - p.x);
-        const tx = Math.cos(a), ty = Math.sin(a), on = wide * 0.95;
-        turns += `M${px2(p.x - tx * on + ty * wide)} ${px2(p.y - ty * on - tx * wide)}L${px2(p.x + tx * on - ty * wide)} ${px2(p.y + ty * on + tx * wide)}`;
-    }
-    return { d, turns };
-}
-const twine = computed(() => {
-    const b = lit.value, k = knot.value;
-    if (!b || !k) return [];
-    const by = small.value ? 4 : 5, l = b.left - by, t = b.top - by, w = b.width + 2 * by, h = b.height + 2 * by, r = Math.min(corner.value + by, w / 2, h / 2);
-    const loop = `M${px2(l + r)} ${px2(t)} H${px2(l + w - r)} A${r} ${r} 0 0 1 ${px2(l + w)} ${px2(t + r)} V${px2(t + h - r)} A${r} ${r} 0 0 1 ${px2(l + w - r)} ${px2(t + h)} H${px2(l + r)} A${r} ${r} 0 0 1 ${px2(l)} ${px2(t + h - r)} V${px2(t + r)} A${r} ${r} 0 0 1 ${px2(l + r)} ${px2(t)}Z`;
-    const [ex, ey] = eye.value, mx = (k[0] + ex) / 2, my = (k[1] + ey) / 2, dx = ex - k[0], dy = ey - k[1], len = Math.hypot(dx, dy) || 1;
-    const strand = (off: number) => `M${px2(k[0])} ${px2(k[1])} Q${px2(mx - (dy / len) * off)} ${px2(my + (dx / len) * off)} ${px2(ex)} ${px2(ey)}`;
-    return [loop, strand(small.value ? -7 : -11), strand(small.value ? 4 : 6)].map(twist);
+    const p = ([x, y]: number[]) => `${Math.round(x * 10) / 10} ${Math.round(y * 10) / 10}`;
+    const wing = (d: number) => p([to[0] - 13 * Math.cos(a + d), to[1] - 13 * Math.sin(a + d)]);
+    return `M${p(from)} Q${p(bow)} ${p(to)} M${wing(0.5)} L${p(to)} L${wing(-0.5)}`;
 });
 // PLACES END
+
+// LIGHTS START
+// Something else pressed, or the keyboard gone elsewhere: the lights are up meanwhile, and for a while after
+const away = ref(false);
+let back: ReturnType<typeof setTimeout> | undefined;
+function lightsUp(ms = AWAY_MS) {
+    away.value = true;
+    clearTimeout(back);
+    back = setTimeout(() => { away.value = false; }, ms);
+}
+const within = (el: EventTarget | null, q: string) => !!(el as Element | null)?.closest?.(q);
+const mine = (el: EventTarget | null) => within(el, '.qt');
+const lit = (el: EventTarget | null) => controls.some((c) => c.contains(el as Node));
+const PAD = TOUR_STEPS.find((s) => s.id === 'pad')!.at;
+function onPress(e: Event) {
+    if (mine(e.target)) return;
+    if (within(e.target, PAD[props.view])) did('pad', props.playing ? undefined : 1200);
+    if (!lit(e.target) && e.type === 'pointerdown') lightsUp(30000); // (till it's let go)
+}
+const onLetGo = () => { if (away.value) lightsUp(); };
+function onKey(e: KeyboardEvent) {
+    if (e.key === 'Escape' && !e.defaultPrevented && !openLayers.value) end('skipped');
+}
+function onKeyUp(e: KeyboardEvent) {
+    const on = document.activeElement;
+    if (e.key === 'Tab' && on !== document.body && !mine(on) && !lit(on)) lightsUp();
+}
+
+// It waits on an upright phone, whose Play counts, and while something is over the page
+const showing = computed(() => !!spot.value && !listening.value && !away.value && !moving.value && !upright.value && !openLayers.value && !told.value && !over.value);
+let spoken = -1;
+watch(() => (showing.value ? at.value : -1), (now) => {
+    if (now < 0 || now === spoken) return;
+    const hello = spoken < 0;
+    if (hello) { tourSeen(); count('tour/shown'); }
+    spoken = now;
+    say(`${hello ? 'Quick tour. ' : ''}Step ${at.value + 1} of ${TOUR_STEPS.length}: ${step.value.title}. ${words.value}${hello ? ' Escape ends the tour.' : ''}`);
+});
+let lost: ReturnType<typeof setTimeout> | undefined;
+watch(() => showing.value || listening.value || upright.value, (well) => {
+    clearTimeout(lost);
+    if (!well) lost = setTimeout(() => end('left'), LEFT_MS);
+}, { immediate: true });
+// LIGHTS END
+
+let timer: ReturnType<typeof setInterval> | undefined;
+const early = { capture: true, passive: true };
+onMounted(async () => {
+    timer = setInterval(look, 150);
+    addEventListener('scroll', onScroll, early);
+    addEventListener('resize', look);
+    for (const t of ['pointerdown', 'click']) addEventListener(t, onPress, early);
+    for (const t of ['pointerup', 'pointercancel']) addEventListener(t, onLetGo, early);
+    addEventListener('keydown', onKey);
+    addEventListener('keyup', onKeyUp);
+    if (props.playing) did('play'); // (pressed in the page's first second)
+    if (!upright.value) await bring();
+    await nextTick();
+    look();
+});
+onBeforeUnmount(() => {
+    clearInterval(timer);
+    for (const t of [rest, back, lost, still, glided]) clearTimeout(t);
+    removeEventListener('scroll', onScroll, early);
+    removeEventListener('resize', look);
+    for (const t of ['pointerdown', 'click']) removeEventListener(t, onPress, early);
+    for (const t of ['pointerup', 'pointercancel']) removeEventListener(t, onLetGo, early);
+    removeEventListener('keydown', onKey);
+    removeEventListener('keyup', onKeyUp);
+});
 </script>
 
 <style scoped lang="scss">
-@property --x { syntax: '<length>'; inherits: true; initial-value: 0px; }
-@property --y { syntax: '<length>'; inherits: true; initial-value: 0px; }
-@property --rx { syntax: '<length>'; inherits: true; initial-value: 100px; }
-@property --ry { syntax: '<length>'; inherits: true; initial-value: 100px; }
+@use 'sass:list';
+
+/* (registered, so the light can glide; a browser that can't has it jump) */
+@property --qt-l { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --qt-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --qt-t { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --qt-b { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --qt-soft { syntax: '<length>'; inherits: false; initial-value: 60px; }
 
 .qt {
+    --night: 9 3 24;
+    --mint: #5effb0; /* (the dark themes' LED: Sunrise's is for paper, and this is always in the dark) */
     position: fixed;
     inset: 0;
     z-index: 2400;
@@ -281,205 +324,132 @@ const twine = computed(() => {
     font-family: var(--pt-font);
     opacity: 0;
     visibility: hidden;
-    transition: opacity 0.25s ease, visibility 0s 0.25s;
-    --edge: var(--hw-led);
+    transition: opacity 0.35s ease, visibility 0s 0.35s;
 
     &.on {
         opacity: 1;
         visibility: visible;
-        transition: opacity 0.25s ease;
+        transition: opacity 0.35s ease;
 
         .qt-note { pointer-events: auto; }
     }
 }
-.theme-sunrise .qt { --edge: #2b2541; }
+.theme-dark .qt { --night: 4 5 8; }
+.theme-analog .qt { --night: 9 7 4; }
+.theme-sunrise .qt { --night: 32 24 54; }
+
+/* The dark, with a soft-edged window in it: a wash across and one down, each clear between two edges. One
+   over the other they leave a blurred box, round for a key and long for a row of pads. (A round gradient
+   spilt past a long row, a shadow's edge was hard, and a mask is slow on an old tablet.) */
+@function wash($angle, $a, $z) {
+    $stops: ($angle,);
+    @each $far, $dark in (1: 1, 0.8: 0.9, 0.6: 0.65, 0.4: 0.35, 0.2: 0.1, 0: 0) {
+        $stops: list.append($stops, rgb(var(--night) / #{$dark}) calc(var(#{$a}) - #{$far} * var(--qt-soft)), comma);
+    }
+    @each $far, $dark in (0: 0, 0.2: 0.1, 0.4: 0.35, 0.6: 0.65, 0.8: 0.9, 1: 1) {
+        $stops: list.append($stops, rgb(var(--night) / #{$dark}) calc(var(#{$z}) + #{$far} * var(--qt-soft)), comma);
+    }
+    @return linear-gradient(#{$stops});
+}
+.qt-night {
+    position: fixed;
+    inset: 0;
+    opacity: 0.85;
+    background: wash(90deg, '--qt-l', '--qt-r'), wash(180deg, '--qt-t', '--qt-b');
+
+    &.gliding { transition: --qt-l 0.6s cubic-bezier(0.5, 0, 0.2, 1), --qt-r 0.6s cubic-bezier(0.5, 0, 0.2, 1), --qt-t 0.6s cubic-bezier(0.5, 0, 0.2, 1), --qt-b 0.6s cubic-bezier(0.5, 0, 0.2, 1), --qt-soft 0.6s ease; }
+}
 
 .qt-ring {
     position: fixed;
-    box-shadow: 0 0 0 3px var(--hw-led), 0 0 18px 5px color-mix(in srgb, var(--hw-led) 55%, transparent), inset 0 0 14px color-mix(in srgb, var(--hw-led) 30%, transparent);
-    animation: qt-pulse 1.15s ease-in-out 3;
+    box-shadow: 0 0 0 3px var(--mint), 0 0 20px 6px rgb(94 255 176 / 0.55), inset 0 0 14px rgb(94 255 176 / 0.3);
+    animation: qt-pulse 1.15s ease-in-out 0.45s 3;
 }
 @keyframes qt-pulse {
-    50% { box-shadow: 0 0 0 5px var(--hw-led), 0 0 34px 14px color-mix(in srgb, var(--hw-led) 60%, transparent), inset 0 0 22px color-mix(in srgb, var(--hw-led) 45%, transparent); }
+    50% { box-shadow: 0 0 0 5px var(--mint), 0 0 36px 14px rgb(94 255 176 / 0.6), inset 0 0 22px rgb(94 255 176 / 0.45); }
+}
+/* (on Sunrise's paper: a dark edge, or it's green on white) */
+.theme-sunrise .qt-ring { outline: 2px solid rgb(var(--night) / 0.7); outline-offset: 3px; }
+.qt-stop { position: fixed; box-shadow: inset 0 0 0 2px rgb(94 255 176 / 0.6), 0 0 14px rgb(94 255 176 / 0.25); }
+.qt-arrow {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--mint);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 6px rgb(94 255 176 / 0.6));
+    animation: qt-up 0.4s 0.35s ease backwards;
+
+    .qt-case { stroke: rgb(var(--night) / 0.75); stroke-width: 8; }
 }
 
 .qt-note {
     position: fixed;
     box-sizing: border-box;
-    width: 288px;
-    color: var(--pt-text);
+    color: #f3eeff;
+    text-shadow: 0 2px 14px rgb(0 0 0 / 0.8);
+
+    /* (a little more dark behind the words, so what's under them doesn't show through) */
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: 40px;
+        background: rgb(var(--night) / 0.7);
+        box-shadow: 0 0 30px 20px rgb(var(--night) / 0.7);
+    }
 }
-.qt-title { display: block; font-size: 19px; font-weight: 800; line-height: 1.2; color: var(--pt-text-strong); }
-.qt-words { margin: 5px 0 0; font-size: 14.5px; line-height: 1.42; }
-.qt-foot { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.qt-says { animation: qt-up 0.5s 0.12s ease backwards; }
+@keyframes qt-up { from { opacity: 0; transform: translateY(10px); } }
+.qt-title { display: block; color: #fff; font-size: 40px; font-weight: 800; line-height: 1.05; }
+.qt-words { margin: 8px 0 0; font-size: 18px; line-height: 1.42; text-wrap: balance; }
+.qt-foot { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
 .qt-dots {
     display: flex;
     gap: 6px;
     margin-right: auto;
 
-    i { width: 9px; height: 9px; border-radius: 50%; background: var(--hw-led-off); }
-    i.lit { background: var(--hw-led); box-shadow: 0 0 6px var(--hw-led); }
-    i.now { background: transparent; box-shadow: inset 0 0 0 2px var(--hw-led); }
+    i { width: 9px; height: 9px; border-radius: 50%; background: rgb(255 255 255 / 0.28); }
+    i.lit { background: var(--mint); box-shadow: 0 0 8px var(--mint); }
+    i.now { background: transparent; box-shadow: inset 0 0 0 2px var(--mint); }
 }
 .qt-skip {
-    padding: 8px 4px;
+    min-height: 36px;
+    padding: 0 4px;
     border: 0;
     background: none;
     color: inherit;
-    font: 600 13.5px/1 var(--pt-font);
+    font: 600 14px/1 var(--pt-font);
     text-decoration: underline;
     text-underline-offset: 3px;
     cursor: pointer;
 }
-.qt-next { min-width: 70px; height: 36px; padding: 0 14px; border-radius: 8px; font: 700 14px/1 var(--pt-font); cursor: pointer; }
-.qt-skip:focus-visible, .qt-next:focus-visible { outline: 2px solid var(--pt-ring); outline-offset: 2px; }
+.qt-next { min-width: 70px; height: 36px; padding: 0 14px; border-radius: 8px; font: 700 14px/1 var(--pt-font); text-shadow: none; cursor: pointer; }
+.qt-skip:focus-visible, .qt-next:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
+
 .qt-simple { .qt-skip, .qt-next { height: 44px; } .qt-next { min-width: 78px; } }
 .qt-phone {
-    .qt-note { width: 246px; }
-    .qt-title { font-size: 16px; }
-    .qt-words { margin-top: 2px; font-size: 12.5px; line-height: 1.35; }
-    .qt-foot { margin-top: 6px; }
-    .qt-dots i { width: 8px; height: 8px; }
-}
-
-/* A: a note beside it */
-.qt-a {
-    .qt-note {
-        padding: 14px 16px 13px;
-        border: 2px solid var(--edge);
-        border-radius: 14px;
-        background: linear-gradient(160deg, var(--pt-surface-1), var(--pt-panel));
-        box-shadow: 0 16px 44px rgb(0 0 0 / 0.55), 0 0 22px color-mix(in srgb, var(--hw-led) 20%, transparent);
-        animation: qt-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2);
-    }
-    .qt-tail {
-        position: absolute;
-        width: 15px;
-        height: 15px;
-        background: var(--pt-surface-1);
-        border: 2px solid var(--edge);
-        border-right: 0;
-        border-bottom: 0;
-    }
-    [data-side='below'] .qt-tail { top: -9.5px; margin-left: -7.5px; transform: rotate(45deg); }
-    [data-side='above'] .qt-tail { bottom: -9.5px; margin-left: -7.5px; transform: rotate(225deg); background: var(--pt-panel); }
-    [data-side='right'] .qt-tail { left: -9.5px; margin-top: -7.5px; transform: rotate(-45deg); }
-    [data-side='left'] .qt-tail { right: -9.5px; margin-top: -7.5px; transform: rotate(135deg); background: var(--pt-panel); }
-}
-@keyframes qt-in { from { opacity: 0; transform: scale(0.94); } }
-.qt-a.qt-phone .qt-note { padding: 9px 12px 8px; }
-
-/* B: the lights down, a spotlight */
-.qt-b {
-    --dark: 9 3 24;
-
-    .qt-veil {
-        position: fixed;
-        inset: 0;
-        background: radial-gradient(var(--rx) var(--ry) at var(--x) var(--y), transparent 58%, rgb(var(--dark) / 0.55) 84%, rgb(var(--dark) / 0.85) 118%);
-        transition: --x 0.6s cubic-bezier(0.5, 0, 0.2, 1), --y 0.6s cubic-bezier(0.5, 0, 0.2, 1), --rx 0.6s ease, --ry 0.6s ease;
-    }
-    .qt-ring { animation: qt-pulse 1.15s ease-in-out 0.45s 3; }
-    .qt-note { width: 400px; color: #f3eeff; text-shadow: 0 2px 14px rgb(0 0 0 / 0.8); animation: qt-up 0.5s 0.12s ease backwards; }
-    .qt-title { font-size: 40px; line-height: 1.05; color: #fff; }
-    .qt-words { margin-top: 8px; font-size: 18px; }
-    .qt-foot { margin-top: 18px; }
-    .qt-dots i { background: rgb(255 255 255 / 0.28); }
-    .qt-dots i.lit { background: #5effb0; box-shadow: 0 0 8px #5effb0; }
-    .qt-dots i.now { background: transparent; box-shadow: inset 0 0 0 2px #5effb0; }
-    .qt-arrow {
-        position: fixed;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        fill: none;
-        stroke: #5effb0;
-        stroke-width: 3.5;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-        filter: drop-shadow(0 0 6px rgb(94 255 176 / 0.6));
-        animation: qt-up 0.4s 0.35s ease backwards;
-    }
-}
-.theme-dark .qt-b { --dark: 4 5 8; }
-.theme-analog .qt-b { --dark: 9 7 4; }
-.theme-sunrise .qt-b {
-    --dark: 32 24 54;
-    .qt-ring { box-shadow: 0 0 0 3px #5effb0, 0 0 26px 8px rgb(94 255 176 / 0.7); animation: none; }
-}
-@keyframes qt-up { from { opacity: 0; transform: translateY(10px); } }
-.qt-b.qt-phone {
-    .qt-note { width: 300px; }
     .qt-title { font-size: 25px; }
-    .qt-words { margin-top: 3px; font-size: 14px; }
+    .qt-words { margin-top: 3px; font-size: 14px; line-height: 1.4; }
     .qt-foot { margin-top: 8px; }
+    .qt-dots i { width: 8px; height: 8px; }
+    .qt-note::before { border-radius: 24px; box-shadow: 0 0 18px 10px rgb(var(--night) / 0.7); }
 }
-
-/* C: a paper tag on a string */
-.qt-c {
-    --paper: #f8efd9;
-    --paper-line: #b9a47c;
-    --tag-ink: #2b2541;
-    --cord: #fff6e6;
-    --cord-turn: hsl(var(--pt-accent) 82% 56%);
-
-    .qt-note {
-        color: var(--tag-ink);
-        filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.28)) drop-shadow(0 14px 22px rgb(0 0 0 / 0.42));
-    }
-    [data-hole='left'] { transform-origin: 21px 50%; transform: rotate(2.2deg); animation: qt-swing-l 1.1s ease-out; .qt-in { padding-left: 46px; } }
-    [data-hole='right'] { transform-origin: calc(100% - 21px) 50%; transform: rotate(-2.2deg); animation: qt-swing-r 1.1s ease-out; .qt-in { padding-right: 46px; } }
-    .qt-in { position: relative; padding: 15px 18px 14px; }
-    .qt-title { color: var(--tag-ink); font-size: 20px; }
-    .qt-paper {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        overflow: visible;
-        .sheet { fill: var(--paper); }
-        .line { fill: none; stroke: var(--paper-line); stroke-width: 1.2; opacity: 0.75; }
-        .eye { fill: #d9b25c; stroke: #8d6c27; stroke-width: 1; }
-        .through { fill: #4c3a1d; }
-    }
-    .qt-dots i { background: transparent; box-shadow: inset 0 0 0 1.5px rgb(43 37 65 / 0.35); }
-    .qt-dots i.lit { background: #0b8a58; box-shadow: none; }
-    .qt-dots i.now { box-shadow: inset 0 0 0 2.5px var(--tag-ink); }
-    .qt-next { border: 0; background: var(--tag-ink); color: var(--paper); }
-    .qt-next:hover { background: #40386080; background: #403860; }
-    .qt-next:active { transform: translateY(1px); }
-    .qt-skip:focus-visible, .qt-next:focus-visible { outline-color: var(--tag-ink); }
-
-    .qt-string {
-        position: fixed;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        path { fill: none; stroke-linecap: round; }
-        .shade { stroke: rgb(0 0 0 / 0.42); stroke-width: 5.6; transform: translateY(2.5px); fill: none; }
-        circle.shade { fill: rgb(0 0 0 / 0.42); stroke: none; }
-        .cord { stroke: var(--cord); stroke-width: 5; }
-        .turn { stroke: var(--cord-turn); stroke-width: 2.4; stroke-linecap: butt; }
-        .knot { fill: var(--cord); stroke: var(--cord-turn); stroke-width: 2.8; }
-        animation: qt-tie 0.35s ease-out;
-    }
-}
-.qt-c.qt-phone .qt-string { .shade { stroke-width: 4.4; } .cord { stroke-width: 3.8; } .turn { stroke-width: 1.9; } .knot { stroke-width: 2.2; } }
-.qt-glow {
-    position: fixed;
-    box-shadow: 0 0 20px 7px color-mix(in srgb, var(--cord-turn) 55%, transparent);
-    animation: qt-glow 1.15s ease-in-out 3;
-}
-@keyframes qt-glow { 50% { box-shadow: 0 0 40px 18px color-mix(in srgb, var(--cord-turn) 70%, transparent); } }
-@keyframes qt-tie { from { opacity: 0; } }
-@keyframes qt-swing-l { 0% { opacity: 0; transform: rotate(-15deg); } 22% { opacity: 1; transform: rotate(8deg); } 45% { transform: rotate(-1.5deg); } 68% { transform: rotate(4.4deg); } 86% { transform: rotate(1.4deg); } }
-@keyframes qt-swing-r { 0% { opacity: 0; transform: rotate(15deg); } 22% { opacity: 1; transform: rotate(-8deg); } 45% { transform: rotate(1.5deg); } 68% { transform: rotate(-4.4deg); } 86% { transform: rotate(-1.4deg); } }
-.qt-c.qt-phone {
-    .qt-in { padding: 9px 13px 8px; }
-    [data-hole='left'] .qt-in { padding-left: 34px; }
-    [data-hole='right'] .qt-in { padding-right: 34px; }
-    .qt-title { font-size: 16.5px; }
-}
-
 .calm, .calm * { animation: none !important; transition: none !important; }
+
+/* High contrast (docs/accessibility.md): the browser drops the shadows, so the ring is a line and the words
+   have a box */
+@media (forced-colors: active) {
+    .qt-night, .qt-stop { display: none; }
+    .qt-ring { outline: 4px solid Highlight; outline-offset: 2px; }
+    .qt-note { padding: 14px 16px; border: 2px solid CanvasText; background: Canvas; }
+    .qt-note::before { display: none; }
+    .qt-dots i { border: 1px solid CanvasText; }
+    .qt-dots i.lit { background: Highlight; forced-color-adjust: none; }
+}
 </style>

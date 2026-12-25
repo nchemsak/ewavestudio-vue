@@ -71,6 +71,10 @@ For something new, in short:
 - **`tell(text)`**: something anyone has to know. It stays at the foot of the page until it's closed
   (`ShareNotice.vue`), and it's spoken: that saving is off (docs/projects.md), that a part of the app
   couldn't be fetched (docs/deploy.md).
+- **The quick tour** (item 57; docs/conventions.md, "The quick tour") says each step as it lights it ("Step 2
+  of 5: Tap a pad…"), and that Escape ends it. It isn't a layer: it never takes the focus, which would take
+  the keyboard off the page it's about. Its Skip and Next are the page's first two Tab stops, and Tab onto
+  anything else brings the lights up.
 - **Names**: a key that's a sign has words ("Tempo −1"), one of many says which ("Step 3 settings",
   "Delete Night drive"), and a switch is named for the thing, not for what the next press does ("Bass
   on", "Sine in Random"), as its state is read after it. A drum step says its loudness, repeats, chance
@@ -93,7 +97,8 @@ For something new, in short:
   fill and shadow there, which is where the pads, steps and lamps have their edges and their light. So
   every key gets a line round it, and what's on, chosen or lit is filled with the system's own colour
   for that, read from the attributes a screen reader reads.
-- **Reduced motion**: the pads' noise stands still too, as the cords and the lights did (docs/cables.md).
+- **Reduced motion**: the pads' noise stands still too, as the cords and the lights did (docs/cables.md), and
+  the quick tour's light neither pulses nor slides.
 - **Flashing**: the reviewer measured the fastest pads at 300 BPM and the screens: under the limit of three
   a second, or too small to count. Nothing big may blink on the beat: 180 BPM is three a second.
 - Browser tests: "item 86: zoomed in, the Simple view stays…", "item 86: in Windows' high contrast…".

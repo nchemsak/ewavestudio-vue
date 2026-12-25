@@ -192,7 +192,8 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   - **Play plays the app hidden behind it**, a first visit's starter beat, or a share link's song by its
     name ("Play “Moonlight”"), and it plays on as the phone is turned. `App.vue` reaches it through what
     `DrumSequencer.vue` exposes (`isPlaying`, `nothingToPlay`, `play`). With nothing to play there's no
-    key; while the project opens its place is kept, so nothing jumps.
+    key; while the project opens its place is kept, so nothing jumps. A first visit's quick tour waits for
+    the phone to be turned (item 57), and this Play is its first step done.
   - The app is hidden under it (`v-show`) and the page can't scroll (`html.phone-mode` in
     `_general.scss`, as in phone mode), and it sits above everything (the pads' numbers are at z-index
     1000) and is `100lvh` tall, so nothing shows through and no gap opens at the bottom while a phone's

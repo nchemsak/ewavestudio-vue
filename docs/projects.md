@@ -387,6 +387,9 @@ notes, and docs/") lists the other files.
   reload reopens it as any project. File → New stays empty (the maintainer's call). The browser
   tests set `visited` before every page loads, so they start from empty pads; two tests open a
   context of their own for the first visit, one with the recipes' file out of reach.
+  - A second later **the quick tour** lights Play (item 57: docs/conventions.md, "The quick tour"). Someone
+    who came by a friend's link first is still owed it, so the first time they open the app plainly, with
+    no project to reopen, is a first visit too: a beat, then the tour (until item 57, empty pads).
 - `localStorage` keys (all prefixed): `lastProjectId` (reopened on load), `visited` (the app
   has been opened in this browser: no starter beat), `reset-ui-next` (no longer set since item
   74, and removed at start: see "New and a deleted open project start from factory defaults"
@@ -395,7 +398,8 @@ notes, and docs/") lists the other files.
   pressed: no more hint, see "Melody Maker"), `scope-mode` (the rail's scope: `wave` or `xy`),
   `last-visit` (the day of the last visit, a day number, for the counter's returns; never sent:
   see "Analytics"), `backup-reminder` (the reminder to back up is settled: `made` or `no`, item
-  81), `albums` (the three albums' names, item 84). In `sessionStorage`: `tab` (the tab's id, for its
+  81), `albums` (the three albums' names, item 84), `tour` (the quick tour: `due` from the very first
+  visit, `seen` once it has shown; none in a browser from before item 57). In `sessionStorage`: `tab` (the tab's id, for its
   safety copy, item 84).
 - `instruments[]` holds only the synth lane (`synth-voice`) since PR 120, which removed the
   hidden kick, snare, hihat and custom sample lanes. An older project's lanes of those names

@@ -15,14 +15,16 @@
 //   as an unsaved copy (project.openShared()), and so does a share link pasted into the
 //   address bar of an open page (hashchange; asking first if there are unsaved changes);
 // - the very first visit in a browser (no last project, no share link, never opened before:
-//   the 'visited' flag) opens a starter beat (opts.startFirstVisit) instead of empty pads.
+//   the 'visited' flag) opens a starter beat (opts.startFirstVisit) instead of empty pads. So does
+//   the first plain one of someone who came by a friend's link; the quick tour shows over either
+//   (item 57: useTour.ts).
 // Saving to IndexedDB happens only in ProjectControls, on an explicit Save.
 //
 // Call once, from DrumSequencer's setup: it registers watchers and a mount hook.
 
-import { mock57 } from '../lib/mock57';
 import { watch, onMounted, onUnmounted, toRaw } from 'vue';
 import { useProjectStore } from '../stores/projectStore';
+import { oweTour, tour, tourOwed } from './useTour';
 import { remember, remembered, storageKey } from '../lib/storage/namespace';
 import { tell } from '../lib/say';
 import { count } from '../lib/analytics';
@@ -44,6 +46,8 @@ export const SAVING_OFF_MESSAGE = 'Saving is off: this browser won’t let the a
 
 // How long the settings must be still before a change is copied into the store
 export const SYNC_MS = 100;
+// A first visit's quick tour comes this long after its project has opened: the page is seen first
+const TOUR_AFTER_MS = 1000;
 
 export function useProjectSync(opts: {
 	// The saved settings' refs (DrumSequencer's projectState): watched, never changed here.
@@ -161,6 +165,7 @@ export function useProjectSync(opts: {
 			return false;
 		}
 		project.openShared(shared.name, shared.data);
+		tour.value = ''; // (never over a friend's song)
 		count('share/opened');
 		return true;
 	}
@@ -186,6 +191,7 @@ export function useProjectSync(opts: {
 	onMounted(async () => {
 		const shareCode = takeShareCode();
 		const visited = remembered('visited');
+		if (!visited) oweTour();
 		let opened = !!shareCode && await openShareCode(shareCode);
 		if (opened) leaveDraft(); // (work this tab had left unsaved waits for a later start)
 		else if (visited) {
@@ -198,8 +204,9 @@ export function useProjectSync(opts: {
 		}
 		const lastId = opened ? null : remembered('lastProjectId');
 		// The first visit: nothing to reopen, and this browser has never opened the app (a
-		// browser from before the flag has a last project). File → New stays empty.
-		const firstVisit = !shareCode && !lastId && !visited;
+		// browser from before the flag has a last project), or only by a friend's link, so it's still
+		// owed the tour, which starts with a beat. File → New stays empty.
+		const firstVisit = !shareCode && !lastId && (!visited || tourOwed());
 		remember('visited', '1');
 		let trouble = '';
 		if (lastId) {
@@ -219,10 +226,14 @@ export function useProjectSync(opts: {
 			if (firstVisit) await startFirstVisit?.();
 			await project.newProject('Untitled', buildSnapshot());
 			// Its record couldn't be written (item 86): a browser set to keep nothing, or a full one
-			if (!project.stored && !trouble && !mock57) tell(SAVING_OFF_MESSAGE); // (the mockups' page keeps nothing)
+			if (!project.stored && !trouble) tell(SAVING_OFF_MESSAGE);
 		}
 		// After the page has drawn the new project
 		if (trouble) setTimeout(() => window.alert(trouble), 0);
+		// The quick tour, by itself this once: not over a link's song, work left unsaved or bad news
+		else if (tourOwed() && !shareCode && !project.leftOpen) {
+			setTimeout(() => { if (!project.fromLink && !tour.value) tour.value = 'first'; }, TOUR_AFTER_MS);
+		}
 		// (Nothing is applied here: the watch above did it as the project went into the store. Until
 		// item 84 it was applied once more, after a new project's record had been written, which took
 		// back a pad or knob touched in those first moments.)

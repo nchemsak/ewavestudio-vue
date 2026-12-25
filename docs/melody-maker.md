@@ -34,7 +34,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     1600 × 1000 it's below the fold), both wait (`is-away`, from `watchOnScreen()`,
     `animation-play-state: paused`, item 54): running, they still had the page draw 60 times a
     second. In the Full view from 1200 px the card is in the Compose part (item 83), so the hint shows
-    once that's opened; the tour (the plan's item 57) is to lead there. The phone's Key page has the same card and header.
+    once that's opened, and it waits while the quick tour is on (item 57), which has a light of its own. The phone's Key page has the same card and header.
   - The **keyboard** as before, with the scale's notes lit on the keys (`inScale()`).
   - **Scale** is a **stepper** (it starts on Minor since PR 87, on a fresh page and after File →
     New, so the first Generate makes a melody; None gave every pad the key): ◂ and ▸ go to the neighbouring scale (round the ends), and a
