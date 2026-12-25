@@ -210,6 +210,7 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
 /* These two are on the page itself, which is lavender in Synthwave, where the accent's ring was lost
    (item 86): a white one in a dark line, which shows on any */
 .parts-box:focus-visible,
+.parts-box.on:focus-visible,
 .parts-all:focus-visible {
     outline: 2px solid #fff;
     outline-offset: 0;

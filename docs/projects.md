@@ -319,8 +319,8 @@ notes, and docs/") lists the other files.
     `scripts/webkit-check.mjs` reloads a song nobody saved, soon after a change. It's back about a
     second later there; opening a saved one takes 0.7 s, as before.
 - **A save that fails** (item 84) says why in plain words and offers the song as a file: "This browser
-  couldn't save your project. Its storage may be full. Your music is still here. Download it as a
-  file?" (`saveFailed()`; it said "See console for details"). The name typed is kept, for the file and
+  couldn't save your project. Its storage may be full, or set to keep nothing for this site. Your music
+  is still here. Download it as a file?" (`saveFailed()`; it said "See console for details"). The name typed is kept, for the file and
   for the next Save, which tries again; the dot stays; and after a Save as… the open project is the
   one it was (`saveAs()` writes first). A new project opens even where its record can't be written; until
   then the app was left half open, its Save grey.

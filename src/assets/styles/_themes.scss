@@ -271,6 +271,8 @@ $machines: (
     --knob-detent-on: rgba(0, 0, 0, 0.92);
     --knob-marker: rgba(0, 0, 0, 0.38);
     --knob-marker-active: rgba(0, 0, 0, 0.92);
+    /* the keyboard's ring too (item 86): the accent was lost on them */
+    --pt-ring: var(--pedal-ink);
 }
 
 .theme-synthwave {

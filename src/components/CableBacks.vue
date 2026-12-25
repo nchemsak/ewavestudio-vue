@@ -584,6 +584,7 @@ button.cb-jack.on i { cursor: grab; }
 
 /* It would do nothing now (its title says what's missing) */
 .cb-jack.idle { opacity: .5; }
+.cb-jack.idle:focus-visible { opacity: 1; }
 
 /* The key picked, on its way to the next bar */
 .cb-jack.waits { animation: cb-waits .5s ease-in-out infinite alternate; }

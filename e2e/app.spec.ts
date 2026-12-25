@@ -16150,7 +16150,7 @@ test('item 84: a save the browser can\'t keep says so in plain words and offers 
 	answers.push('Night bus', true);
 	const [download] = await Promise.all([page.waitForEvent('download'), saveByKeys(page)]);
 	expect(asked).toEqual(['Name your project: [My song 1]',
-		'This browser couldn’t save your project. Its storage may be full. Your music is still here. Download it as a file?']);
+		'This browser couldn’t save your project. Its storage may be full, or set to keep nothing for this site. Your music is still here. Download it as a file?']);
 	const file = JSON.parse(readFileSync((await download.path())!, 'utf8'));
 	expect([download.suggestedFilename(), file.meta.name, file.data.instruments[0].steps.filter(Boolean).length]).toEqual(['Night bus.json', 'Night bus', 2]);
 	await expect(saveKey(page)).toHaveText('Save');
