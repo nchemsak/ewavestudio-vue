@@ -14945,6 +14945,7 @@ test('Chop (item 65): a row in Song, picking no instrument; its toggle (counted)
 	expect((await listAt()).below).toBe(true);
 	await row.getByRole('button', { name: 'Cut: 1/16' }).click();
 	await page.setViewportSize({ width: 1600, height: 760 });
+	await row.evaluate((el) => el.scrollIntoView({ block: 'end', behavior: 'instant' })); // (at the window's foot: Song has room under it since item 88)
 	await row.getByRole('button', { name: 'Cut: 1/16' }).click();
 	const up = await listAt();
 	expect(up.below).toBe(false);

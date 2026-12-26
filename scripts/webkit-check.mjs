@@ -13,7 +13,7 @@
 //
 // Each view opens as a first visit: the Full view at 1440 × 900, then the Simple view (the Play
 // view, picked as a computer picks it) at 1180 × 820. Each must draw (its Play button showing),
-// light the quick tour's five steps by Next (item 57: its ring round Play, the page dark round it),
+// light the quick tour's steps, all ten cards, by Next (item 57: its ring round Play, the page dark round it),
 // roll a song, play it (the display's bar moving) and stop, with nothing in the console's
 // errors. The Full view's backs (a chunk of their own) are turned round as it plays: all four with
 // their cables, a socket clicked, then a part's own back. Then a pad is changed and the page reloaded
