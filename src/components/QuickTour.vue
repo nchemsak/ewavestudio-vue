@@ -1,9 +1,10 @@
 <!-- src/components/QuickTour.vue -->
 <!-- The quick tour (item 57, look B of three mockups, "the spotlight"; A was a note beside the control,
      C a paper tag tied to it): the page goes dark and one thing is lit, with a few big words beside it.
-     Five steps (src/lib/tour.ts), in the three views. It moves on when the thing is done: the lights come
-     up, what was done is heard, then they go down round the next. Next goes on without doing it; Skip and
-     Escape end it. useTour.ts says when it shows.
+     Five steps (src/lib/tour.ts), in the three views, then four more for who wants them (item 88: a sound, a
+     pedal, a tune, another pattern: the last card asks); from the help, all nine. It moves on when the thing is done: the
+     lights come up, what was done is heard, then they go down round the next. Next goes on without doing it;
+     Skip and Escape end it. useTour.ts says when it shows.
      Everything works in the dark: it takes no press but its own keys', nor the keyboard's focus, plays
      nothing and changes nothing. Something else pressed brings the lights up for a while, and so do a
      menu, a sheet and a notice; left alone for a minute like that, it ends by itself.
@@ -18,14 +19,16 @@
                 <svg v-if="arrow" :key="`arrow-${step.id}`" class="qt-arrow" aria-hidden="true"><path class="qt-case" :d="arrow" /><path :d="arrow" /></svg>
                 <div ref="noteEl" class="qt-note" :style="place">
                     <div :key="step.id" class="qt-says">
-                        <b class="qt-title">{{ step.title }}</b>
+                        <b class="qt-title">{{ title }}</b>
                         <p class="qt-words">{{ words }}</p>
                     </div>
                     <div class="qt-foot">
-                        <span class="qt-dots" role="img" :aria-label="`Step ${at + 1} of ${TOUR_STEPS.length}`"><i v-for="(s, i) in TOUR_STEPS" :key="s.id"
+                        <span class="qt-dots" role="img" :aria-label="where"><i v-for="(s, i) in steps" v-show="s !== TOUR_MORE" :key="s.id"
                             :class="{ now: i === at, lit: i < at || done.has(s.id) }"></i></span>
-                        <button v-if="!last" type="button" class="qt-skip" title="Ends the tour. About and help has it again" @click="end('skipped')">Skip</button>
-                        <button type="button" class="qt-next hw-cap" @click="next">{{ last ? 'Done' : 'Next' }}</button>
+                        <button v-if="asking" type="button" class="qt-skip" @click="next">Done</button>
+                        <button v-else-if="!last" type="button" class="qt-skip" title="Ends the tour. About and help has it again" @click="end('skipped')">Skip</button>
+                        <button v-if="asking" type="button" class="qt-next hw-cap" @click="showMore">Show me</button>
+                        <button v-else type="button" class="qt-next hw-cap" @click="next">{{ last ? 'Done' : 'Next' }}</button>
                     </div>
                 </div>
             </template>
@@ -35,10 +38,11 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
-import { TOUR_STEPS, padToTap, placeWords, round, tourWords, type Box, type TourStepId, type TourView } from '../lib/tour';
+import { PEDALS, TOUR_MORE, TOUR_STEPS, padToTap, placeWords, round, tourTitle, tourWords, type Box, type TourStep, type TourStepId, type TourView } from '../lib/tour';
 import { count } from '../lib/analytics';
-import { say, told } from '../lib/say';
+import { say } from '../lib/say';
 import { openLayers } from '../composables/useLayer';
+import { notice } from '../composables/useNotices';
 import { usePhoneMode } from '../composables/usePhoneMode';
 import { tourSeen } from '../composables/useTour';
 
@@ -51,7 +55,9 @@ const props = defineProps<{
     rolls: number; // songs rolled
     unsaved: boolean;
 }>();
-const emit = defineEmits<{ end: []; pads: [] }>(); // (pads: the small views' Pads page, please)
+// (go: show the small views' `page` and the Full view's `part`, please, and with `notes` an instrument the
+// Melody Maker writes for)
+const emit = defineEmits<{ end: []; go: [page: 'play' | 'fx' | 'key', part: NonNullable<TourStep['more']>['part'] | '', notes: boolean] }>();
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const phone = computed(() => props.view === 'phone');
 const { hint: upright } = usePhoneMode(); // (a phone held upright: PhoneHint.vue covers the app)
@@ -63,10 +69,22 @@ const FADE_MS = 350;
 const done = reactive(new Set<TourStepId>());
 if (props.playing && !props.first) done.add('play');
 if (props.machine === 'drums') done.add('drums');
-const at = ref(TOUR_STEPS.findIndex((s) => !done.has(s.id)));
-const step = computed(() => TOUR_STEPS[at.value]);
-const last = computed(() => at.value === TOUR_STEPS.length - 1);
-const words = computed(() => tourWords(step.value.id, { view: props.view, first: props.first, empty: props.empty, drift: props.machine === 'drift' }));
+const all = ref(!props.first); // the nine, or a first visit's five and the card that asks
+const steps = computed(() => (all.value ? TOUR_STEPS : [...TOUR_STEPS.filter((s) => !s.more), TOUR_MORE]));
+const at = ref(steps.value.findIndex((s) => !done.has(s.id)));
+const step = computed(() => steps.value[at.value]);
+const last = computed(() => at.value === steps.value.length - 1);
+const asking = computed(() => step.value === TOUR_MORE);
+const left = () => TOUR_STEPS.filter((s) => s.more && !done.has(s.id));
+function showMore() {
+    count('tour/more');
+    all.value = true;
+    at.value--; // (the last of the five)
+    next();
+}
+const words = computed(() => tourWords(step.value.id, { view: props.view, first: props.first, drift: props.machine === 'drift', what: picked.what, empty: step.value.id === 'jump' ? picked.empty : props.empty }));
+const where = computed(() => (asking.value ? `The first ${at.value} steps are done` : `Step ${at.value + 1} of ${steps.value.length - (all.value ? 0 : 1)}`));
+const title = computed(() => tourTitle(step.value, picked.what));
 
 const listening = ref(false); // it's done, and heard before the next
 let rest: ReturnType<typeof setTimeout> | undefined;
@@ -84,8 +102,8 @@ function next() {
     clearTimeout(rest);
     glides = showing.value; // (Next; with the lights up in between, the next is lit where it is)
     listening.value = away.value = false;
-    const to = TOUR_STEPS.findIndex((s, i) => i > at.value && !done.has(s.id));
-    if (to < 0) return end('done');
+    const to = steps.value.findIndex((s, i) => i > at.value && !done.has(s.id));
+    if (to < 0 || (steps.value[to] === TOUR_MORE && !left().length)) return end('done');
     at.value = to;
 }
 const over = ref(false);
@@ -100,8 +118,8 @@ function end(how: 'done' | 'skipped' | 'left') {
 watch(() => props.playing, (on) => { if (on) did('play'); });
 watch(() => props.machine, (m) => { if (m === 'drums') did('drums'); });
 watch(() => props.rolls, () => did('song', props.playing ? undefined : 1500));
-// The last one: a save, or the menu it's in opened
-const kept = () => { if (last.value && !listening.value) { did('keep', 0); } };
+// Keep it: a save, or the menu it's in opened
+const kept = () => { if (step.value.id === 'keep' && !listening.value) did('keep', 0); };
 watch(() => props.unsaved, (on, was) => { if (was && !on) kept(); });
 watch(openLayers, (n) => { if (n) kept(); });
 // STEPS END
@@ -121,12 +139,32 @@ const inSight = (b: Box) => b.top >= -2 && b.left >= -2 && b.top + b.height <= i
 const cornerOf = (el: Element) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 8;
 
 const pads = computed(() => step.value.id === 'pad');
-const wide = computed(() => Math.min(page.width - 2 * edge.value, phone.value ? (pads.value ? 248 : 300) : pads.value && props.view === 'simple' ? 312 : 400));
+const wide = computed(() => Math.min(page.width - 2 * edge.value, phone.value ? (pads.value || step.value.more ? 248 : 300) : pads.value && props.view === 'simple' ? 312 : 400));
 const edge = computed(() => (phone.value ? 8 : 14));
 const gap = computed(() => (phone.value ? 24 : pads.value && props.view === 'simple' ? 38 : 54));
 const wordsFor = (area: Box, ring: Box, keep: Box[]) => placeWords(area, ring, { width: wide.value, height: size.height }, page, step.value.sides[props.view], { gap: gap.value, edge: edge.value, keep });
 
-let pad: HTMLElement | null = null; // the one to tap, the same until it's done
+// Of several, the one to press, the same until it's done: a pad that's off (padToTap()), a pedal that's off, a
+// pattern that isn't showing, one with something in it first
+let pick: HTMLElement | null = null;
+const picked = reactive({ what: '', empty: false }); // the pedal, or the pattern's letter
+const isOn = (el: Element) => (el.getAttribute('aria-pressed') ?? el.getAttribute('aria-checked')) === 'true';
+const pedalOf = (el: Element) => PEDALS.findIndex((p) => el.closest(`.${p}-pedal`));
+function choose(ones: HTMLElement[]) {
+    const off = ones.filter((el) => !isOn(el));
+    if (step.value.id === 'pedal') {
+        const [it] = (off.length ? off : ones).sort((a, b) => pedalOf(a) - pedalOf(b));
+        picked.what = off.length ? PEDALS[pedalOf(it)] : '';
+        return it;
+    }
+    if (step.value.id === 'jump') {
+        const it = off.find((el) => !el.classList.contains('empty')) ?? off[0] ?? ones[0];
+        picked.what = it.textContent!.trim();
+        picked.empty = it.classList.contains('empty');
+        return it;
+    }
+    return ones[0];
+}
 function look() {
     page.width = innerWidth;
     page.height = innerHeight;
@@ -134,40 +172,53 @@ function look() {
     if (n?.offsetHeight) size.height = n.offsetHeight;
     const s = step.value;
     controls = drawnOnes(s.at[props.view]);
-    if (!pads.value) controls = controls.slice(0, 1);
+    if (!pads.value) {
+        // (chosen among those out of sight too: the page moves to it)
+        if (!(pick && controls.includes(pick)) || (s.id === 'jump' && isOn(pick))) pick = controls.length ? choose(controls) : null; // (a song may have come to that pattern)
+        controls = pick ? [pick] : [];
+    }
     const seen = controls.map((el) => ({ el, box: boxOf(el) })).filter(({ box }) => inSight(box));
     if (!seen.length) { spot.value = null; return; }
-    const around = s.light?.[props.view] ? drawnOnes(s.light[props.view]!).map(boxOf) : seen.map(({ box }) => box);
-    const area = round(around.length ? around : [seen[0].box]);
     const key = drawnOnes(TOUR_STEPS[0].at[props.view])[0];
-    const play = key && s.id !== 'play' && inSight(boxOf(key)) ? boxOf(key) : null;
-    let ring = seen[0];
+    const play = key && s.id !== 'play' && inSight(boxOf(key)) ? boxOf(key) : null, keep = play ? [play] : [];
+    let ring = seen.find(({ el }) => el === pick), area: Box;
     if (pads.value) {
-        ring = seen.find(({ el }) => el === pad) ?? ring;
-        if (ring.el !== pad) {
-            const { side } = wordsFor(area, area, play ? [play] : []);
-            const free = seen.filter(({ el }) => el.getAttribute('aria-pressed') !== 'true');
-            ring = free[padToTap(free.map(({ box }) => box), side)] ?? ring;
-            pad = ring.el;
+        area = round(seen.map(({ box }) => box));
+        if (!ring) {
+            const free = seen.filter(({ el }) => !isOn(el));
+            ring = free[padToTap(free.map(({ box }) => box), wordsFor(area, area, keep).side)] ?? seen[0];
         }
+    } else {
+        ring = seen[0];
+        // What's lit round it, where that leaves the words room: the top bar round Save, the keyboard over
+        // Generate, the pedal its switch is on
+        const pedal = ring.el.closest('.fx-pair > *');
+        const about = pedal && s.id === 'pedal' ? [boxOf(pedal)] : s.light?.[props.view] ? drawnOnes(s.light[props.view]!).map(boxOf) : [];
+        area = round([ring.box, ...about]);
+        if (s.more && !(inSight(area) && wordsFor(area, ring.box, keep).fits)) area = ring.box;
     }
+    pick = ring.el;
     const now = { ring: ring.box, area, corner: cornerOf(ring.el), play, playCorner: play ? cornerOf(key) : 0, id: s.id };
     if (JSON.stringify(now) !== JSON.stringify(spot.value)) spot.value = now;
 }
 
 const moving = ref(false); // the page, to what's next
-// A step begins: the small views go to their Pads page if it isn't there, and the Full view's page moves if
-// the control is out of the window, or its words have no room beside it (a low window, or a narrow one)
+// A step begins: the small views go to their Pads page if it isn't there, and one of the four more to its own
+// page or part; then the Full view's page moves if the control is out of the window, or its words have no
+// room beside it (a low window, or a narrow one)
 async function bring() {
-    pad = null;
+    pick = null;
+    Object.assign(picked, { what: '', empty: false });
     look();
-    if (!controls.length) {
-        emit('pads');
+    const to = step.value.more;
+    if (!controls.length || to) {
+        emit('go', to?.page ?? 'play', to?.part ?? '', step.value.id === 'tune');
         await nextTick();
+        pick = null;
         look();
     }
-    if (!controls.length) return;
-    const area = round(controls.map(boxOf));
+    if (!controls.length) { if (to) next(); return; } // (nowhere to be seen: on to the next)
+    const area = pads.value ? round(controls.map(boxOf)) : boxOf(controls[0]);
     if (inSight(area) && note.value?.fits) return;
     const by = area.top + area.height / 2 - innerHeight / 2;
     if (Math.abs(by) < 8) return;
@@ -176,13 +227,13 @@ async function bring() {
     settle(600);
 }
 let still: ReturnType<typeof setTimeout> | undefined;
-const settle = (ms: number) => { clearTimeout(still); still = setTimeout(() => { pad = null; look(); moving.value = false; }, ms); };
+const settle = (ms: number) => { clearTimeout(still); still = setTimeout(() => { pick = null; look(); moving.value = false; }, ms); };
 const onScroll = () => { if (moving.value) settle(160); look(); };
 
 const gliding = ref(false); // the light, from one control to the next; never as the page scrolls
 let glides = false;
 let glided: ReturnType<typeof setTimeout> | undefined;
-watch([at, () => props.view, upright], async () => {
+watch([step, () => props.view, upright], async () => {
     clearTimeout(glided);
     gliding.value = glides;
     glides = false;
@@ -206,7 +257,7 @@ const night = computed(() => {
     const a = spot.value?.area;
     if (!a) return {};
     const [by, soft] = pads.value ? (phone.value ? [5, 26] : props.view === 'simple' ? [8, 40] : [8, 64])
-        : step.value.light?.[props.view] ? [8, 48] : phone.value ? [-3, 58] : [-6, 112];
+        : step.value.light?.[props.view] || step.value.id === 'pedal' ? [8, 48] : phone.value ? [-3, 58] : [-6, 112];
     return { '--qt-l': px(a.left - by), '--qt-r': px(a.left + a.width + by), '--qt-t': px(a.top - by), '--qt-b': px(a.top + a.height + by), '--qt-soft': px(soft) };
 });
 // The arrow, drawn by hand from beside the title to the ring
@@ -246,14 +297,19 @@ const within = (el: EventTarget | null, q: string) => !!(el as Element | null)?.
 const mine = (el: EventTarget | null) => within(el, '.qt');
 const lit = (el: EventTarget | null) => controls.some((c) => c.contains(el as Node));
 const PAD = TOUR_STEPS.find((s) => s.id === 'pad')!.at;
+const MORE = TOUR_STEPS.filter((s) => s.did);
 function onPress(e: Event) {
     if (mine(e.target)) return;
     if (within(e.target, PAD[props.view])) did('pad', props.playing ? undefined : 1200);
-    if (!lit(e.target) && e.type === 'pointerdown') lightsUp(30000); // (till it's let go)
+    if (e.type === 'click') for (const s of MORE) {
+        const el = (e.target as Element | null)?.closest?.(s.did!);
+        if (el && !(s.id === 'jump' && isOn(el))) did(s.id, props.playing ? undefined : 1500);
+    }
+    if (!lit(e.target) && e.type === 'pointerdown') { if (asking.value && showing.value) end('done'); else lightsUp(30000); } // (till it's let go)
 }
 const onLetGo = () => { if (away.value) lightsUp(); };
 function onKey(e: KeyboardEvent) {
-    if (e.key === 'Escape' && !e.defaultPrevented && !openLayers.value) end('skipped');
+    if (e.key === 'Escape' && !e.defaultPrevented && !openLayers.value) end(asking.value ? 'done' : 'skipped');
 }
 function onKeyUp(e: KeyboardEvent) {
     const on = document.activeElement;
@@ -261,14 +317,14 @@ function onKeyUp(e: KeyboardEvent) {
 }
 
 // It waits on an upright phone, whose Play counts, and while something is over the page
-const showing = computed(() => !!spot.value && !listening.value && !away.value && !moving.value && !upright.value && !openLayers.value && !told.value && !over.value);
-let spoken = -1;
-watch(() => (showing.value ? at.value : -1), (now) => {
-    if (now < 0 || now === spoken) return;
-    const hello = spoken < 0;
+const showing = computed(() => !!spot.value && !listening.value && !away.value && !moving.value && !upright.value && !openLayers.value && !notice.value && !over.value);
+let spoken = '';
+watch(() => (showing.value ? step.value.id : ''), (now) => {
+    if (!now || now === spoken) return;
+    const hello = !spoken;
     if (hello) { tourSeen(); count('tour/shown'); }
     spoken = now;
-    say(`${hello ? 'Quick tour. ' : ''}Step ${at.value + 1} of ${TOUR_STEPS.length}: ${step.value.title}. ${words.value}${hello ? ' Escape ends the tour.' : ''}`);
+    say(`${hello ? 'Quick tour. ' : ''}${where.value}${asking.value ? '. ' : ': '}${title.value}${/\?$/.test(title.value) ? '' : '.'} ${words.value}${hello ? ' Escape ends the tour.' : ''}`);
 });
 let lost: ReturnType<typeof setTimeout> | undefined;
 watch(() => showing.value || listening.value || upright.value, (well) => {

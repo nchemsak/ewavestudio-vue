@@ -626,7 +626,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   slot F, the drop** (`withDrop()` in `song.ts`, the Song dice's, so Roll a song's too): the
   main pattern's Synth and Drift's chord over **one long bass note**, accented, an octave up
   where it fits, sliding down to the root on beat 3 and held to the bar's end (an 808's long
-  note); **the beat half time**, the kick on 1, the snare on 3, the hats in 8ths, softer; and
+  note), **as loud as the bars around it** (below); **the beat half time**, the kick on 1, the snare on 3, the hats in 8ths, softer; and
   **the crash** on its cell ("The song's crash", above). **The build before it is thin**: its
   bass out (`thin`), so the low end comes back with the drop. The main pattern's cell is split
   (F ×1, then its other bars as ×4, ×2, ×1), so the song is as long, bar for bar; where the 16
@@ -640,6 +640,15 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   every build, the build thin, the song bar for bar as without it, a two-bar drop only with an
   intro, the bass, beat and Synth of the drop, its place saved, the die); a browser test (Club's
   roll: F after the build, its cell crashed, the die's caption).
+  **The long note's level** (item 88, the maintainer's note 10 after PR 211: "when the pattern "drops" and
+  pattern F is used with a bass that is tied, the bass gets too loud and sounds poorly mixed"): at full
+  velocity it was 11.6 dB over the bars around it (the median of 23 rolled songs' bass stems, 4.4 to 17.1),
+  as their notes are short and die away and it's held all bar. Of two levels to listen to beside it (A, Claude's
+  pick, a little louder than the bars around it; B as loud) the maintainer picked **B**. Its velocity is
+  now worked out from the sound: `bassBarPower()` (`src/audio/bass.ts`) sums what a bar of the main
+  pattern's notes gives with this Bass's envelope at this tempo, and what the long note gives, and
+  `DROP_LEVEL` (0.9) is the ratio left. The same songs made again: +0.3 dB (−2.4 to +2.7), the whole mix the
+  same. Only a song rolled from then on, or its F rolled again: a saved song keeps the drop it has.
 - In phone mode since item 62: the top bar's on the Pads page (docs/phone.md, "Songs on a
   phone"). Browser test: every machine's
   cells and bars after a roll, the dice tumbling with it (item 59), the slots and the chain, "Rolled" in all eight steppers, the

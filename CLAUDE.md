@@ -24,7 +24,7 @@ What it has, in short (in full: docs/architecture.md, "What the app is"):
   files, backups, share links, and undo/redo.
 - Audio export: loops, stems, a MIDI file and a one-shot. Record a take records what's
   heard.
-- Web MIDI notes and MIDI learn. A first visit opens on a beat, and a quick tour lights five things to try.
+- Web MIDI notes and MIDI learn. A first visit opens on a beat, and a quick tour lights five things to try, then four more.
   It installs as an app (a PWA) that works offline. A phone
   held sideways gets phone mode; a tablet the Play view (a Simple view key on a computer). The
   computer's Full view is in pieces: the pads and Play, and four boxes (Song, Compose, Sound, Pedals)
@@ -76,7 +76,7 @@ They moved there word for word in PR 164; nothing was dropped.
 | docs/play-view.md | The Play view; The Play view's pages; Design tokens | the Play view, Simple and Full, its pages, the tokens |
 | docs/projects.md | Saving / projects; Undo / redo | saving, a saved setting, share links, undo |
 | docs/export.md | Export audio | Export audio |
-| docs/conventions.md | Code; Themes and colours; Buttons; Bootstrap and assets; Knobs; Layout; Analytics; The About panel; The quick tour; Dead code | the look, a layout, a button, a knob, the counter, About, the tour |
+| docs/conventions.md | Code; Themes and colours; Buttons; Bootstrap and assets; Messages; Knobs; Layout; Analytics; The About panel; The quick tour; Dead code | the look, a layout, a button, a message, a knob, the counter, About, the tour |
 | docs/plan.md | After the December plan: v3; Put off; Maybe; Turned down, decided, not now and dropped; On hold | proposing or starting an idea |
 | docs/history.md | How the plan came about; Done | (why something is so; what each PR did) |
 
@@ -236,7 +236,7 @@ src/components/
   AboutPanel.vue         The About panel: the "?" key, the ☰ menu's About & help; its
                          feedback address and Ko-fi link in src/lib/about.ts (docs/conventions.md)
   QuickTour.vue          The quick tour, once on a first visit and from About's Show me; its steps in
-                         src/lib/tour.ts, whose selectors point at five controls in each view
+                         src/lib/tour.ts, whose selectors point at nine controls in each view
                          (docs/conventions.md, "The quick tour")
   PerfReadout.vue        The hidden ?perf readout, with src/lib/perf.ts (docs/checks.md)
   PhoneLayout.vue        Phone mode (docs/phone.md), and with `play` the Play view
@@ -304,6 +304,7 @@ src/lib/                 Pure logic, unit-tested
 src/stores/projectStore.ts  Pinia store: the open project's id, name and snapshot
 src/composables/         useProjectSync, useSafetyCopy, useUndoHistory, useMidiInput, useMidiLearn, usePwa,
                          useLayer (what opens takes the keyboard: docs/accessibility.md),
+                         useNotices (the messages, one at a time: docs/conventions.md, "Messages"),
                          usePhoneMode, usePlayView, useTheme, useTakeRecorder,
                          useSampleRecorder, useLfoVisual, usePlayhead, useDriftMotion,
                          useFirstGenerate, useTour, useMediaQuery, useCords (the cables' cords, moved a frame
@@ -312,7 +313,7 @@ src/composables/         useProjectSync, useSafetyCopy, useUndoHistory, useMidiI
                          after a minute of silence: docs/engine.md, "The audio's rest")
 src/assets/styles/       Global SCSS: _bootstrap-custom.scss, _themes.scss, _type.scss (the
                          letters), _hardware.scss (the buttons), _sunrise.scss (the light theme's
-                         own parts), _drumSequencer.scss... (docs/conventions.md)
+                         own parts), _notices.scss (the messages' place), _drumSequencer.scss... (docs/conventions.md)
 src/assets/fonts/        Recursive in two cuts: recursive-mono.woff2 (the dark themes'),
                          recursive-casual.woff2 (Sunrise's); docs/conventions.md, "The type"
 public/                  manifest.json, icons/, images/, preview.jpg (a link's preview picture),
@@ -363,6 +364,8 @@ In full, with their reasons: docs/conventions.md.
   too (`isPlainClick()`), what opens over the page calls `useLayer()`, a focus ring is
   `var(--pt-ring)`, each key has a name of its own, and what a press changes elsewhere is said
   (`say()`).
+- **Messages** (docs/conventions.md, "Messages"): one place, one at a time. A new one takes an id in
+  `useNotices.ts`, `useNotice()` and the class `notice`, never a corner of its own.
 - **Bootstrap**: only the parts in `_bootstrap-custom.scss` are built. Any other Bootstrap
   class does nothing until its part is added there.
 - **SCSS**: use the `sass:` modules (`color.mix()`, `map.get()`), not the global functions.
@@ -382,9 +385,9 @@ In full, with their reasons: docs/conventions.md.
   gaps between them (item 83, docs/cables.md). From 1200 px the pads' piece, four boxes, and the one
   part that's open; narrower, the rail beside the transport and Sound, Pedals and Compose as tabs.
   - Cards that change shape with their width use container queries.
-  - Switching machines moves nothing: the Step Sequencer card is at least 321 px tall
-    (`--steps-h`; 326 px from 1200 px) and from 1200 px Sound, and every part's back, at least 379 px
-    (`--part-h`). Raise them if a machine grows.
+  - Switching machines, or opening another part, moves nothing: the Step Sequencer card is at least 321 px
+    tall (`--steps-h`; 326 px from 1200 px) and from 1200 px every part and its back 379 px (`--part-h`).
+    Raise them if a machine grows.
   - Check a layout change at 1600, 1280, 1024, 820 and 390 px against the build before it:
     columns end on one line, as on a piece of hardware.
   - A new switch in the Full view needs no socket on a back; docs/cables.md says how to give it one.
@@ -488,8 +491,23 @@ first visit the page goes dark and one thing is lit, press Play, tap a pad, try 
 it; look B of three mockups; "Show me" in the help: docs/conventions.md, "The quick tour"). The ten lessons
 come in v3 (a kids edition would rewrite them).
 
+**After PR 211, the maintainer's ten notes** (Claude's review page "Ephemeral Wave: your notes after PR 211",
+private to the maintainer, 25 December 2026; the maintainer: "Yes, start item 88. Cords: A. Bass: A. Drums:
+A. Drift: C. The drop's bass: B."; note by note: docs/plan.md, "Decided in the review after PR 211"). Item 88
+was PR 212 (faults and quick fixes: the drop's bass, messages one at a time, the four parts one height, the
+tour's second half, the instruments' pictures).
+
 Next, in this order:
 
+89. **Cables and Analog** (notes 2, 3 and 7). Cords in look **A, rubber** (the review page's; matte, moulded
+    plugs, deeper colours, each hanging its own way). Only All cables: a part's own back, "See the back" and
+    the magnifiers go. A key with a lamp turns something on, a cable says where something goes; the coloured
+    cables are yours to move, the black ones stay; a cable in hand lights only the sockets it fits, a wrong
+    one swings it back, bare metal leaves it loose with a label. Then Analog without its leftover violet, and
+    the first theme everywhere but the Simple view (Sunrise there; a theme someone picked stays).
+90. **Songs, by ear** (notes 10 and 5): the dice write a bridge, a key change, a fill or an ending in E and F in
+    place of repeats; drums made from the song's own Synth, a new Experimental kind. A listening page first;
+    the drums go to v3 if they don't win by ear, and this item is the one that can wait.
 58. **Notes for coming back**: how to run, deploy and check the FTP certificate, tried once from the
     beginning; Node 24 in the Checks and the deploy (Node 22's support ends in April 2027; the app's
     dependencies stay as they are, so it isn't item 26); security alerts on; a list in the page of what

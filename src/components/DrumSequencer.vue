@@ -400,7 +400,7 @@
 
 
 			<!-- Transport: Volume, Tempo, Swing, then Sounds and Patterns side by side, then Play (under 1200 px) -->
-			<section class="pt-card transport-card ds-transport">
+			<section class="pt-card transport-card ds-transport" :class="{ 'list-open': styleList }">
 				<div class="transport-row">
 					<div class="transport-knobs">
 						<!-- Volume -->
@@ -466,7 +466,7 @@
 					<div class="transport-right">
 						<TransportKeys wide-label song :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
 							:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" @song="rollWholeSong"
-							:song-style="songStyle" @style="chooseStyle" />
+							:song-style="songStyle" @style="chooseStyle" @list="(on: boolean) => styleList = on" />
 					</div>
 				</div>
 			</section>
@@ -855,14 +855,14 @@
 			<!-- LAYOUT END -->
 		</div>
 		<!-- A share link's project just opened, or work left unsaved (ShareNotice.vue) -->
-		<ShareNotice :playing="isPlaying" :empty="nothingToPlay" :raised="playActive" @play="onSharePlay" @save="projectControls?.saveNow()" />
+		<ShareNotice :playing="isPlaying" :empty="nothingToPlay" @play="onSharePlay" @save="projectControls?.saveNow()" />
 		<!-- The hidden ?perf readout (item 74): how the scheduler keeps up, on a slow device -->
 		<PerfReadout v-if="perf" :ctx="audioCtx" :perf="perf" :playing="isPlaying" />
 		<!-- The About panel (item 56): the top bar's "?" key, or the ☰ menu's About & help -->
 		<AboutPanel v-if="aboutUsed" :open="aboutOpen" :compact="phoneActive" :phone="phoneMode" @close="aboutOpen = false" @tour="tourAgain" />
 		<!-- The quick tour (item 57): on a first visit, and from the help -->
 		<QuickTour v-if="tour" :view="phoneMode ? 'phone' : playActive ? 'simple' : 'full'" :first="tour === 'first'" :playing="isPlaying" :empty="nothingToPlay"
-			:machine="machine" :rolls="songRolls" :unsaved="project.unsaved" @pads="phoneCtx.padsAsked++" @end="tour = ''" />
+			:machine="machine" :rolls="songRolls" :unsaved="project.unsaved" @go="tourGo" @end="tour = ''" />
 		<!-- File → Export audio… (src/audio/export/exportFiles.ts makes the files) -->
 		<ExportDialog v-if="exportUsed" :open="exportOpen" :options="exportOptions" :notes="oneShotNotes" :bpm="tempo"
 			:effectsOn="exportEffectsOn" :lfoBars="exportLfoBars" :chain="exportChain ? { text: exportChain.letters, bars: exportChain.bars } : null" :songMixOnly="playTablet" :slotName="SLOT_NAMES[currentSlot]" :bassOn="!!exportState.bass" :machinesOn="exportMachines" :driftBars="exportState.drift ? exportState.drift.length : 0" :motionBars="exportState.drift ? motionLoopBars(driftMotion(drift)) : 0" :bending="exportBending" :busy="isExporting" :progress="exportProgress" :simple="phoneActive"
@@ -3232,6 +3232,7 @@ const projectControls = ref<InstanceType<typeof ProjectControls> | null>(null); 
 // "Project_120bpm_Amin_take1.wav". Play and REC sit in the rail from 1200 px, in the transport
 // card under it.
 const wideLayout = useMediaQuery('(min-width: 1200px)');
+const styleList = ref(false); // Roll a song's style list, open over the pads
 let takeCount = 0;
 const takeSaved = ref('');
 const take = useTakeRecorder({
@@ -3265,12 +3266,22 @@ const exportUsed = ref(false);
 const aboutOpen = ref(false);
 const aboutUsed = ref(false);
 watch(aboutOpen, (open) => { if (open) aboutUsed.value = true; }, { flush: 'sync' });
-// Its Show me: the quick tour again (useTour.ts), over the fronts and the small views' Pads page
+// The quick tour's next thing: the small views' page and the Full view's part it's on; the Melody Maker
+// (`notes`) writes for the Synth or Bass
+function tourGo(page: string, part: PartId | '', notes: boolean) {
+	if (notes && (drumsChosen.value || driftChosen.value)) machine.value = 'rhythm';
+	phoneCtx.pageAsked = { page };
+	if (!part) return;
+	if (cables.value !== 'off') frontsAtOnce();
+	songOpen.value = part === 'song';
+	if (part !== 'song') activeTab.value = part;
+}
+// The About panel's Show me: the tour again (useTour.ts), over the fronts and the small views' Pads page
 async function tourAgain() {
 	aboutOpen.value = false;
 	tour.value = ''; // (from its start, if it was on)
 	if (cables.value !== 'off') frontsAtOnce();
-	phoneCtx.padsAsked++;
+	phoneCtx.pageAsked = { page: 'play' };
 	count('tour/again');
 	await nextTick();
 	tour.value = 'again';
@@ -4128,6 +4139,7 @@ function songContext(drifting: boolean): SongContext {
 		root: melodyUi.keyRoot, scale: melodyUi.keyScale as KeyScale, n: stepLength.value, padRange: [MIN_PAD_HZ, MAX_PAD_HZ],
 		drumKinds: drumSlotKinds(),
 		drifting,
+		bass: bassVoice(bass), tempo: tempo.value,
 	};
 }
 // The song's main pattern, the one it was made around (none before a roll)
@@ -4479,7 +4491,7 @@ const phoneCtx = reactive({
 	setView: chooseView,
 	// ☰'s menu (the plan's item 22): PhoneLayout opens it, ProjectControls is it
 	menuOpen: false,
-	padsAsked: 0, // the Pads page asked for (the quick tour)
+	pageAsked: null as { page: string } | null, // a page asked for (the quick tour)
 	// The machine shown's channel strip (the plan's item 23): its rail row (name, mute, level),
 	// its LED and Level, and its meter
 	strip: computed(() => railMachines.value.find((m) => m.id === machine.value) ?? railMachines.value[0]),
@@ -4959,7 +4971,7 @@ useAudioRest(audioCtx, {
 }
 
 /* Roll a song's style list open over the pads: over their numbers and marks too (item 85) */
-.in-pieces .ds-transport:has(.sp-list) {
+.in-pieces .ds-transport.list-open {
 	z-index: 60;
 }
 
@@ -5285,7 +5297,7 @@ useAudioRest(audioCtx, {
 @media (min-width: 1200px) {
 	.ds-grid {
 		--steps-h: 326px;
-		--part-h: 379px; /* the Sound part's height on every instrument, and every back's */
+		--part-h: 379px; /* every part's height, the Sound's on every instrument, and every back's (item 88) */
 		--parts-gap: 92px; /* over the boxes, where the cord hangs */
 		gap: 0;
 		grid-template-columns: 206px minmax(0, 1fr);
@@ -5365,9 +5377,12 @@ useAudioRest(audioCtx, {
 		from { opacity: 0; }
 	}
 
+	/* All four one height, so opening another moves nothing (item 88, the maintainer's note 6 after
+	   PR 211: Song was 279 px, Pedals 338, Compose 422) */
 	.ds-rail,
 	.ds-section {
 		grid-area: part;
+		min-height: var(--part-h);
 		margin-top: 12px;
 	}
 
@@ -5392,7 +5407,7 @@ useAudioRest(audioCtx, {
 	.ds-compose {
 		display: grid;
 		grid-template-columns: minmax(0, .52fr) minmax(0, 1fr);
-		padding: 16px;
+		padding: 10px 16px;
 	}
 
 	/* Sound: the waves, FM and Unison at the left; the shapes over Noise and the LFO at the right */
@@ -5401,7 +5416,6 @@ useAudioRest(audioCtx, {
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
 		grid-template-rows: auto auto minmax(0, 1fr);
 		grid-template-areas: "head head" "one two" "one three";
-		min-height: var(--part-h);
 		padding: 14px 16px 16px;
 	}
 
@@ -5456,15 +5470,19 @@ useAudioRest(audioCtx, {
 
 	/* Pedals: larger, in one row with the lo-fi deck */
 	.in-pieces .ds-grid[data-tab="fx"] .ds-sound {
-		display: block;
-		min-height: 0;
+		grid-template: "fx" minmax(0, 1fr) / minmax(0, 1fr);
 		padding: 16px;
 		border-top-right-radius: 0;
 		box-shadow: inset 0 1px 0 var(--piece-hi), var(--piece-drop);
 	}
 
+	/* (the pedals' panel fills the part on every instrument, so switching doesn't move them) */
 	.ds-grid[data-tab="fx"] .sound-row-3 {
-		display: block;
+		display: contents;
+	}
+
+	.ds-grid[data-tab="fx"] #effects-panel {
+		grid-area: fx;
 	}
 
 	.module.fx .fx-pair {

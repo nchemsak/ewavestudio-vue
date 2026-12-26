@@ -4,6 +4,7 @@ import { applySnapshot, buildSnapshot } from '../project/snapshot';
 import { swapOwnSound } from '../project/ownSoundState';
 import { STEPS, asSaved, changeEverything, fresh } from '../project/testState';
 import { makeSong, rollSong, slotParts } from './song';
+import { bassVoice } from '../machines/bass';
 import { seededRandom } from '../random';
 
 const lane = () => ({
@@ -385,7 +386,7 @@ describe('which slot is showing is not a change', () => {
 			const a = slotFromLane(l, 220, st.bass.lane, st.drums.rows, st.synth.noise.mask.value, st.drift);
 			swapOwnSound(st, st.patterns.current.value, 0);
 			st.patterns.current.value = 0;
-			st.patterns.slots.value = makeSong(a, plan, { root: 'A', scale: 'naturalMinor', n: STEPS, padRange: [100, 2000], drumKinds: ['kick', 'snare', 'perc', 'hat'], drifting: true });
+			st.patterns.slots.value = makeSong(a, plan, { root: 'A', scale: 'naturalMinor', n: STEPS, padRange: [100, 2000], drumKinds: ['kick', 'snare', 'perc', 'hat'], drifting: true, bass: bassVoice(st.bass.sound), tempo: 120 });
 			st.patterns.songParts.value = slotParts(plan);
 			show(st, 0);
 			const before = text(st);

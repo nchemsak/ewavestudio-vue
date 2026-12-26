@@ -55,7 +55,7 @@ build-plugins/serviceWorker.js  Vite plugin: writes dist/sw.js (builds only), th
                          "Install as an app"
 src/main.ts              createApp + Pinia, imports the global SCSS (Bootstrap + theme)
 src/App.vue              The frame: <DrumSequencer/> +
-                         <PwaNotice/> (the "new version" notice) and, on a phone held upright,
+                         <PwaNotice/> (the "new version" message: docs/conventions.md, "Messages") and, on a phone held upright,
                          <PhoneHint/>
 src/components/
   DrumSequencer.vue      ~7300 lines; holds nearly all app state (as refs); groups the saved
@@ -380,6 +380,7 @@ src/composables/useHoldRepeat.ts  − / + keys that run while held; the tempo's 
 src/composables/usePlayhead.ts  The Melody Maker screen's playhead: where the bar is, on each tick
 src/composables/useSampleRecorder.ts  Recording from the microphone (see "Sample a sound")
 src/composables/useTakeRecorder.ts  Record a take: arming, the bar it starts on, Stop's tail, the WAV
+src/composables/useNotices.ts    Which message shows, one at a time (docs/conventions.md, "Messages")
 src/composables/useMediaQuery.ts  A media query as a ref (the Full view's boxes and backs from 1200 px)
 src/composables/useCords.ts  Moves the cords, their plugs and their lights, a frame at a time
                          (item 83; docs/cables.md)
@@ -389,7 +390,7 @@ src/assets/styles/       _bootstrap-custom.scss (the Bootstrap parts in use, the
                          and all global SCSS (themes are in _themes.scss, the buttons' look in
                          _hardware.scss: see "Buttons" under Conventions; the app's letters in
                          _type.scss, item 85; Sunrise's own parts and its paper screens in
-                         _sunrise.scss: see "Themes and colours"). _sequencer.scss and
+                         _sunrise.scss: see "Themes and colours"; _notices.scss: "Messages"). _sequencer.scss and
                          _keyboard.scss, never built, went in item 48
 src/assets/fonts/        The app's letters, Recursive in two cuts: recursive-mono.woff2, the dark
                          themes' (32 kB, item 85), and recursive-casual.woff2, Sunrise's (65 kB). A

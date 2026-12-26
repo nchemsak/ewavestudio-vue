@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { bassBarPlan, bassNoteFromHit, bassNoteShape, bassNotesForBar, bassPlan, bassQ, stepOffset, type BassPattern } from './bass';
+import { bassBarPlan, bassBarPower, bassNoteFromHit, bassNoteShape, bassNotesForBar, bassPlan, bassQ, stepOffset, type BassPattern } from './bass';
 import { BASS_DEFAULTS } from '../lib/machines/bass';
 
 function pattern(n: number, on: number[], extra: Partial<Record<'accents' | 'slides' | 'ties', number[]>> = {}): BassPattern {
@@ -114,5 +114,32 @@ describe('the note', () => {
 	it('resonance maps to a rising Q', () => {
 		expect(bassQ(0)).toBeCloseTo(0.7);
 		expect(bassQ(1)).toBeGreaterThan(bassQ(0.5));
+	});
+});
+
+describe('how loud a bar is (item 88)', () => {
+	const db = (x: number) => 10 * Math.log10(x);
+	const line = (on: (i: number) => boolean, vel = 1, tied = false): BassPattern => ({
+		steps: Array.from({ length: 16 }, (_, i) => on(i)), velocities: Array(16).fill(vel), pitches: Array(16).fill(55),
+		accents: Array(16).fill(false), slides: Array(16).fill(false), ties: Array.from({ length: 16 }, (_, i) => tied && i < 15),
+	});
+	const power = (p: BassPattern, v = BASS_DEFAULTS) => bassBarPower(v, p, 16, 0.125);
+
+	it('a note held all bar is as loud as its level; short ones are far under it, the shorter the more', () => {
+		const held = power(line((i) => i === 0, 1, true));
+		expect(db(held)).toBeCloseTo(db(0.25), 0); // (a level of 0.5)
+		const two = (decayMs: number) => power(line((i) => i % 8 === 0), { ...BASS_DEFAULTS, decayMs });
+		expect(db(held / two(260))).toBeGreaterThan(9);
+		expect(two(80)).toBeLessThan(two(260));
+		expect(power(line((i) => i % 4 === 0))).toBeGreaterThan(two(260));
+	});
+
+	it('goes with the velocity, an accent, and no louder than its next note lets it', () => {
+		expect(db(power(line(() => true)) / power(line(() => true, 0.5)))).toBeCloseTo(6.02, 1);
+		const accented = { ...line((i) => i === 0), accents: Array(16).fill(true) };
+		expect(power(accented)).toBeGreaterThan(power(line((i) => i === 0)));
+		// a long decay on every step: cut by the next, so never over a held one
+		expect(power(line(() => true), { ...BASS_DEFAULTS, decayMs: 2000 })).toBeLessThanOrEqual(power(line((i) => i === 0, 1, true)) * 1.001);
+		expect(power(line(() => false))).toBe(0);
 	});
 });

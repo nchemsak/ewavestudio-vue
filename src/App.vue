@@ -46,8 +46,10 @@ const { active: phoneActive, hint: phoneHint, onPhone: phoneOnPhone, full: phone
 // The Play view (usePlayView.ts) covers the page too
 const { active: playActive } = usePlayView();
 watchEffect(() => document.documentElement.classList.toggle('phone-mode', phoneActive.value || playActive.value || phoneHint.value));
+// (its messages sit over its bottom bar: _notices.scss)
+watchEffect(() => document.documentElement.classList.toggle('play-view-on', playActive.value));
 const synth = ref(null); // (DrumSequencer, for the upright phone's Play)
-// The Phone view button showing: the page ends lower and the update notice sits above it (item 74)
+// The Phone view button showing: the page ends lower (item 74) and the messages sit over it (_notices.scss)
 watchEffect(() => document.documentElement.classList.toggle('phone-back-on', phoneOnPhone.value && phoneFull.value));
 </script>
 

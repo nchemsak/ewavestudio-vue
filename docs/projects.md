@@ -212,9 +212,10 @@ notes, and docs/") lists the other files.
     ([bug 237350](https://bugs.webkit.org/show_bug.cgi?id=237350)).
 - **One reminder** (item 81): a save that makes ten of them (`REMIND_FROM`) or more, with no backup
   ever made in this browser, shows "Your 10 saves are in this browser only: clearing its data
-  deletes them." with **Back up** and **No thanks**: at the bottom of the Full view's window, and
-  in the ☰ menus in the line's place (nothing covered). It waits for an answer (hidden while the
-  File menu or the update notice is up, gone if deletes leave fewer than ten; after a reload the
+  deletes them." with **Back up** and **No thanks**: at the foot of the Full view's window, after every
+  other message (docs/conventions.md, "Messages"), and
+  in the ☰ menus in the line's place (nothing covered). It waits for an answer (hidden while a
+  menu is open or another message is up, gone if deletes leave fewer than ten; after a reload the
   next save asks). Back up, a backup
   brought back, or No thanks, and it never comes again (`localStorage` `backup-reminder`: `made`
   or `no`). A browser that can't keep a No isn't asked. Counted: `project/backup_reminder`.
@@ -244,8 +245,8 @@ notes, and docs/") lists the other files.
   doesn't open the link again over the work since. `ShareNotice.vue` says "**Name**, shared with
   you" ("A song, shared with you" without a name; "Shared pattern: Name. Press Play" until item 85,
   though it's a whole song), with a Play key (browsers don't play audio before a tap; it's that tap),
-  until playing starts or ✕. In the Simple view it's over the bottom bar, not on it, where it covered
-  the tempo and the patterns (`raised`). On a phone held upright, where a friend's link usually opens,
+  until playing starts or ✕ (docs/conventions.md, "Messages": one at a time, clear of the Simple view's
+  bottom bar, where it covered the tempo and the patterns until item 85). On a phone held upright, where a friend's link usually opens,
   the page that says to turn it has "Play “Name”" (docs/phone.md). A link pasted into an open page (`hashchange`) asks first when there
   are unsaved changes (`projectStore.hasUnsavedChanges()`, ProjectControls' dot). A damaged or
   cut-short link says so and the last project opens. A browser test covers it. Not built yet:

@@ -259,17 +259,21 @@ const shapeReset = () => applyShape('reset');
 /* The same in a tall, wide card, its caps larger (item 83: beside the Melody Maker, as tall as it) */
 .stacked .pt-tools-grid {
 	grid-template-columns: minmax(0, 1fr);
-	gap: 8px;
+	gap: 7px;
 }
 
 .stacked .pt-section {
 	gap: 5px;
-	padding-block: 6px 9px;
+	padding-block: 5px 8px;
+}
+
+.stacked .pt-section-title {
+	line-height: 14px;
 }
 
 .stacked .pt-btn-group {
 	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 8px 12px;
+	gap: 6px 12px;
 	padding: 0 12px;
 }
 
@@ -280,7 +284,7 @@ const shapeReset = () => applyShape('reset');
 
 .stacked .pt-btn-group.pt-btn-move {
 	grid-template-columns: repeat(12, minmax(0, 1fr));
-	gap: 8px 6px;
+	gap: 6px;
 }
 
 .stacked .pt-btn-move .pt-btn {

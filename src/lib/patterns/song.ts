@@ -54,7 +54,7 @@
 
 import { NOTE_TO_SEMITONE, SCALES, foldIntoRange, freqToMidiExact, keyPrefersFlats, midiToFreq, nearestInScale, type KeyScale } from '../melody/theory';
 import { DRIFT_MAX_BARS, DRIFT_PLATES, chordLabel, platePitchClasses, plateSpelling } from '../../audio/drift';
-import { BASS_MAX_HZ, BASS_MIN_HZ } from '../../audio/bass';
+import { BASS_MAX_HZ, BASS_MIN_HZ, bassBarPower, type BassVoice } from '../../audio/bass';
 import { copyDrumRow, drumRow, type DrumRow, type KitId } from '../../audio/drums';
 import { CHAIN_LENGTH, SLOT_COUNT, bassOf, chainLength, chainText, driftOf, driftTrackFrom, drumRowsOf, drumsTrackFrom, emptyChain, emptyRepeats, rhythmOf, type BassTrack, type Chain, type DriftPulse, type PatternSlot, type PatternTrack, type RhythmTrack } from './slots';
 import type { Rng } from './random';
@@ -763,6 +763,8 @@ export type SongContext = {
 	n: number;                  // steps
 	padRange: [number, number]; // the Synth's pads (100–2000 Hz)
 	bassRange?: [number, number];
+	bass: BassVoice;            // Bass's sound and the tempo: how loud its line is, for the drop's long note
+	tempo: number;
 	drumKinds: (DrumKind | null)[]; // each Drums slot's sound, to find the kick, the snare...
 	drifting?: boolean;         // the Drift machine holds a chord (its Pulse then follows the energies)
 };
@@ -823,6 +825,11 @@ function rhythmPart(a: RhythmTrack, p: SongPart, ctx: SongContext): RhythmTrack 
 	return t;
 }
 
+/** The drop's long bass note against the bars around it, as bassBarPower() has them (item 88; the maintainer:
+ * "the bass gets too loud and sounds poorly mixed"; their pick by ear, "as loud as the bars around it"). At full
+ * velocity it was 11.6 dB over them (the median of 23 songs' exports, 4.4 to 17.1): their notes are short and
+ * die away, and it's held all bar. A little under 1, as those exports came out 0.8 dB over the sum */
+export const DROP_LEVEL = 0.9;
 function bassPart(a: BassTrack, p: SongPart, ctx: SongContext): BassTrack {
 	const steps = harmonyScale(ctx.scale);
 	const rootPc = NOTE_TO_SEMITONE[ctx.root] ?? 9;
@@ -851,7 +858,7 @@ function bassPart(a: BassTrack, p: SongPart, ctx: SongContext): BassTrack {
 	if (p.energy === 'breakdown') return p.bassHold ? plain((i) => i === 0, () => 0.4, true) : { ...t, steps: Array(n).fill(false) };
 	// The build thin before a drop (item 79: no bass); the drop one long note, an octave up where
 	// it fits (else the root, sliding down a fourth), accented, sliding down to the root on beat 3
-	// and held to the bar's end
+	// and held to the bar's end; as loud as the main pattern's bar of short notes (DROP_LEVEL)
 	if (p.energy === 'build' && p.thin) return plain(() => false, () => 1);
 	if (p.energy === 'drop') {
 		const hi = root * 2 <= max + 1e-6 ? root * 2 : root;
@@ -861,6 +868,9 @@ function bassPart(a: BassTrack, p: SongPart, ctx: SongContext): BassTrack {
 		d.accents[0] = true;
 		d.ties = d.ties.map((_, i) => i !== 7 && i < n - 1);
 		d.slides[7] = true;
+		d.velocities.fill(1);
+		const power = (t: BassTrack) => bassBarPower(ctx.bass, t, n, 15 / ctx.tempo);
+		d.velocities.fill(Math.round(100 * Math.max(0.02, Math.min(1, DROP_LEVEL * Math.sqrt(power(a) / power(d))))) / 100);
 		return d;
 	}
 	if (p.energy === 'build') return plain((i) => i % 2 === 0, (i) => r05(0.5 + 0.5 * (i / Math.max(1, n - 2))));

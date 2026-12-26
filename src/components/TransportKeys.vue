@@ -19,13 +19,14 @@
             <span class="tk-dot"></span>
             <span class="tk-rec-text">{{ recText }}</span>
         </button>
-        <div v-if="song" class="tk-songs">
+        <div v-if="song" class="tk-songs" :class="{ 'list-open': listOpen }">
             <button type="button" class="tk-key tk-song" aria-label="Roll a song" :title="songTitle" @click="rollSong">
                 <DiceFace :size="30" :rolls="songRolls" :start="6" />
                 <span class="tk-song-text" aria-hidden="true">Roll<br>a song<b v-if="styleShort" class="tk-song-style">{{ styleShort }}</b><b
                     class="tk-song-style tk-song-sizer">{{ LONGEST_SHORT }}</b></span>
             </button>
-            <StylePicker class="tk-style" :model-value="songStyle ?? 'any'" @update:model-value="(id) => emit('style', id)" />
+            <StylePicker class="tk-style" :model-value="songStyle ?? 'any'" @update:model-value="(id) => emit('style', id)"
+                @list="(on) => { listOpen = on; emit('list', on); }" />
         </div>
         <button type="button" class="tk-key tk-play" data-keeps-pad-settings data-keeps-brush :tabindex="playOnly ? -1 : undefined"
             :aria-label="playing ? 'Stop' : 'Play'" :aria-pressed="playing" @click="emit('play')">
@@ -73,7 +74,8 @@ const props = defineProps<{
     song?: boolean;         // Roll a song between them
     songStyle?: string;     // its style (item 64): a style's id, or 'any'
 }>();
-const emit = defineEmits<{ play: []; rec: []; song: []; style: [id: string] }>();
+const emit = defineEmits<{ play: []; rec: []; song: []; style: [id: string]; list: [open: boolean] }>();
+const listOpen = ref(false); // the style's list
 
 // The style's short name under the key's words (none for Any). The key is always as wide as the
 // longest name makes it (an invisible copy of it), so a style picked moves nothing.
@@ -214,7 +216,7 @@ const bar = computed(() => props.playing && props.step === 0);
 /* While the style's list is open the key is lifted over the cards (item 67): a key sunk or
    coming back up is a layer of its own (its translate), and the list inside it was drawn under
    Pattern Tools for the 60 ms the key took to come back up */
-.tk-songs:has(.sp-list) {
+.tk-songs.list-open {
     z-index: 60;
 }
 

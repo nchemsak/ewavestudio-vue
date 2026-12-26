@@ -11,6 +11,7 @@ import { showingPedals } from '../machines/ownSound';
 import { driftPulseOf, emptyRhythm, loadIntoLane, slotFromLane, slotHasSteps } from '../patterns/slots';
 import { makeSong, rollSong } from '../patterns/song';
 import { DRIFT_SOUNDS, driftSoundKeys } from '../machines/driftPresets';
+import { bassVoice } from '../machines/bass';
 import { driftVoice } from '../machines/drift';
 import { seededRandom } from '../random';
 import { VELOCITY_SWITCH_AMOUNT } from '../../audio/velocity';
@@ -322,7 +323,7 @@ describe('sound keys', () => {
 			Object.assign(st.drift, DRIFT_SOUNDS[Math.floor(i / 2) % DRIFT_SOUNDS.length].sound);
 			const plan = rollSong('naturalMinor', r, { drifting: true, changing: true });
 			const a = slotFromLane(lane, 440, st.bass.lane, st.drums.rows, null, st.drift);
-			const song = makeSong(a, plan, { root: 'A', scale: 'naturalMinor', n: STEPS, padRange: [27.5, 1760], drumKinds: ['kick', 'snare', 'perc', 'hat'], drifting: true });
+			const song = makeSong(a, plan, { root: 'A', scale: 'naturalMinor', n: STEPS, padRange: [27.5, 1760], drumKinds: ['kick', 'snare', 'perc', 'hat'], drifting: true, bass: bassVoice(st.bass.sound), tempo: 120 });
 			const show = (s: number) => {
 				st.patterns.slots.value = song;
 				st.patterns.current.value = s;

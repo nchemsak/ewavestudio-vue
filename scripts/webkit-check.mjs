@@ -182,7 +182,8 @@ async function tour(wrong, play, name) {
 		const box = (e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.right, r.bottom].map(Math.round); };
 		return { title: q.querySelector('.qt-title').textContent, ring: box(q.querySelector('.qt-ring')), play: box([...document.querySelectorAll(arguments[0])].find((e) => e.getClientRects().length)),
 			dark: getComputedStyle(q.querySelector('.qt-night')).backgroundImage.split('linear-gradient(').length - 1 };`, [play]);
-	for (const [i, title] of ['Press Play', 'Tap a pad', 'Try the drums', 'Roll a song', 'Keep it'].entries()) {
+	// (its last card's title goes by the first pattern that's free: B, in a new song)
+	for (const [i, title] of ['Press Play', 'Tap a pad', 'Try the drums', 'Roll a song', 'Keep it', 'Four more?', 'Change the sound', 'Step on a pedal', 'Write a tune', 'Try pattern B'].entries()) {
 		let seen = null;
 		for (let t = 0; t < 40 && seen?.title !== title; t++) { await sleep(150); seen = await look(); }
 		if (seen?.title !== title) { wrong.push(`the tour's step ${i + 1} is "${seen?.title ?? 'not lit'}", not "${title}"`); return; }

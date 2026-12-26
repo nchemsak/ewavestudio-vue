@@ -2,9 +2,10 @@
      "large images or icons like a keyboard for synth, a Bass guitar, a Drumset, a violin"). Our
      own drawings, plain SVG, in each instrument's own colours, outlined in dark ink (the
      maintainer's picks from three rounds of mockups): the Synth a synth with a wave on its
-     screen, four coloured knobs and a short keyboard; Bass a cherry-red bass guitar; Drums a blue
-     drum kit with brass cymbals; Drift a violin and its bow on a cloud. Only to look at: the card
-     it's on says what it is to a screen reader. -->
+     screen, four coloured knobs and a short keyboard. The other three were drawn again in item 88
+     (one of four each): Bass a longer bass guitar, Drums a snare and two sticks, Drift a cloud, the
+     moon and stars (a red bass, a whole kit, and a violin on a cloud until then). Only to look at:
+     the card it's on says what it is to a screen reader. -->
 <template>
     <svg class="mp" :data-machine="machine" viewBox="0 0 120 80" aria-hidden="true">
         <!-- The Synth: its case, a screen with a wave on it, four knobs, eight white keys -->
@@ -24,62 +25,44 @@
             <rect class="k" x="56.7" y="50" width="6.6" height="10" rx="1" /><rect class="k" x="68.2" y="50" width="6.6" height="10" rx="1" />
             <rect class="k" x="79.7" y="50" width="6.6" height="10" rx="1" />
         </g>
-        <!-- Bass: a bass guitar, tilted: two bouts, a pickup and its knobs, four strings and tuners -->
-        <g v-else-if="machine === 'bass'" transform="translate(60 41) rotate(-27) scale(.9) translate(-63 -40)">
-            <rect class="maple" x="46" y="36.5" width="58" height="7" rx="1" />
-            <path class="l" d="M56 36.5 V43.5 M65 36.5 V43.5 M73.5 36.5 V43.5 M81.5 36.5 V43.5 M89 36.5 V43.5 M96 36.5 V43.5" />
-            <path class="maple" d="M103 35.5 L119 32 Q121 40 119 48 L103 44.5 Z" />
-            <circle class="k" cx="108.5" cy="32.8" r="1.9" /><circle class="k" cx="114.5" cy="31.6" r="1.9" />
-            <circle class="k" cx="108.5" cy="47.2" r="1.9" /><circle class="k" cx="114.5" cy="48.4" r="1.9" />
-            <path class="red" d="M7 40 C7 26 19 20 29 26.5 C33 18 46 17 49 26 C52 33 52 47 49 54 C46 63 33 62 29 53.5 C19 60 7 54 7 40 Z" />
-            <path class="sh" d="M12 34 C14 27 21 24 27 28 C22 28 15 30 12 34 Z" />
-            <rect class="k" x="26" y="34.5" width="7" height="11" rx="1.6" />
-            <rect class="k" x="13" y="35" width="5" height="10" rx="1" />
-            <path class="s" d="M15.5 37.9 H105 M15.5 39.3 H105 M15.5 40.7 H105 M15.5 42.1 H105" />
-            <circle class="w" cx="39" cy="51" r="2.4" /><circle class="w" cx="44.5" cy="49" r="2.4" />
+        <!-- Bass: a long bass guitar in a sunburst, tilted: its two horns, a neck of frets, four tuners along
+             the head, a pickup, the bridge, a cream plate and two knobs -->
+        <g v-else-if="machine === 'bass'" transform="translate(60 41) rotate(-22) scale(1.13) translate(-61 -39.5)">
+            <path class="maple" d="M36 37.2 H103 V43 H36 Z" /><path class="rose" d="M44 37.2 H103 V43 H44 Z" />
+            <path class="fret" d="M53 37.2 V43 M61 37.2 V43 M68.5 37.2 V43 M75.5 37.2 V43 M82 37.2 V43 M88 37.2 V43 M93.5 37.2 V43 M98.5 37.2 V43" />
+            <path class="maple" d="M103 36.6 C106 34 112 33.4 119 35 C121 38 120 42.6 117 45 C111 46.2 106 45 103 43.6 Z" />
+            <path class="l" d="M107 34.4 V31.4 M111 33.8 V30.8 M115 34.1 V31.1 M118.6 35 L119.6 32" /><circle class="w" cx="107" cy="30.4" r="1.7" />
+            <circle class="w" cx="111" cy="29.8" r="1.7" /><circle class="w" cx="115" cy="30" r="1.7" /><circle class="w" cx="119.9" cy="31" r="1.7" />
+            <path class="burst" d="M3 41 C2 28 11 23 21 26 C28 28 30 23 37 20 C44 17.4 52 20 54 25 C51 27 48.5 30 48.5 35 L48.5 45 C49 50 51 53 55.5 55 C52 61 42 63 35 59 C29 55.5 27 54 20 56.5 C11 59.5 3.6 54 3 41 Z" />
+            <path class="burst2" d="M9 41 C8.6 33 14 30 21 31.6 C28 33 32 29 38 26.4 C42 25 46 25.6 47.6 27.4 C45 30 44 33 44 36 L44 45 C44.4 49 45.6 51.6 48 54 C44 56.6 39 56 35 53.6 C29 50 26 49.6 20 51 C14 52 9.4 48.6 9 41 Z" />
+            <path class="cream" d="M27 43.4 L45 43.4 C45 49 45 51 48.4 53.6 C44 56.4 38 55.4 34 52.4 C30 49.6 27 48.6 27 43.4 Z" />
+            <rect class="k" x="28" y="35.4" width="6" height="9.4" rx="1" /><rect class="chrome" x="10" y="35.6" width="5" height="9" rx="1" />
+            <path class="s" d="M12.5 38.1 H104 M12.5 39.5 H104 M12.5 40.8 H104 M12.5 42.1 H104" /><circle class="w" cx="37.4" cy="50" r="1.9" />
+            <circle class="w" cx="42" cy="52.4" r="1.9" />
         </g>
-        <!-- Drums: a kit, the bass drum's head facing out, two toms on it, the snare and the floor
-             tom beside it, a hi-hat and a crash on their stands -->
+        <!-- Drums: a snare drum, its lugs down its side, and two sticks crossed over its head -->
         <g v-else-if="machine === 'drums'">
-            <path class="l" d="M15 27 V74 M9 74 L15 66 L21 74 M104 18 V74 M98 74 L104 66 L110 74" />
-            <ellipse class="brass" cx="15" cy="27.5" rx="13" ry="2.8" />
-            <ellipse class="brass" cx="15" cy="24" rx="13" ry="2.8" />
-            <ellipse class="brass" cx="103" cy="16" rx="15" ry="3.2" transform="rotate(-12 103 16)" />
-            <rect class="kit" x="84" y="42" width="25" height="24" rx="3" />
-            <ellipse class="w" cx="96.5" cy="42" rx="12.5" ry="3.4" />
-            <path class="l" d="M87 66 V74 M106 66 V74" />
-            <path class="l" d="M22 56 L18 74 M30 56 L34 74" />
-            <rect class="kit" x="13" y="45" width="26" height="12" rx="2.5" />
-            <ellipse class="w" cx="26" cy="45" rx="13" ry="3.4" />
-            <circle class="kit" cx="60" cy="52" r="22" />
-            <circle class="w" cx="60" cy="52" r="16.5" />
-            <circle class="red" cx="60" cy="52" r="5" />
-            <path class="l" d="M51 30 L55 35 M69 30 L65 35" />
-            <rect class="kit" x="37" y="21" width="19" height="13" rx="3" />
-            <ellipse class="w" cx="46.5" cy="21" rx="9.5" ry="3" />
-            <rect class="kit" x="64" y="21" width="19" height="13" rx="3" />
-            <ellipse class="w" cx="73.5" cy="21" rx="9.5" ry="3" />
-        </g>
-        <!-- Drift: a cloud, a violin over it, tilted, and its bow across the strings by the bridge -->
-        <g v-else-if="machine === 'drift'">
-            <path class="w" d="M17 79 C5 79 4 64 16 63 C15 52 30 48 38 55 C43 44 62 42 68 53 C75 46 93 48 94 59 C106 57 115 72 104 79 Z" />
-            <path class="cl" d="M20 75 C14 75 12 69 18 68 M40 59 C44 51 54 49 61 54" />
-            <g transform="translate(58 37) rotate(32) scale(.92) translate(-50 -40)">
-                <path class="k" d="M47.5 6 L52.5 6 L54 60 L46 60 Z" />
-                <path class="l" d="M45 6 H47 M45 10 H47 M53 6 H55 M53 10 H55" />
-                <rect class="wood" x="47" y="1" width="6" height="11" rx="2" />
-                <circle class="wood" cx="50" cy="-1" r="3.4" />
-                <path class="wood" d="M50 30 C58 30 64 32 64 39 C64 44 59 45 59 50 C59 55 66 56 66 66 C66 76 58 80 50 80 C42 80 34 76 34 66 C34 56 41 55 41 50 C41 45 36 44 36 39 C36 32 42 30 50 30 Z" />
-                <path class="sh" d="M40 36 C41 33 45 32 48 32 C44 34 42 36 40 40 Z" />
-                <path class="k" d="M47.5 30 L52.5 30 L53.5 58 L46.5 58 Z" />
-                <path class="l" d="M42.5 56 C40 60 45 63 42.5 68 M57.5 56 C60 60 55 63 57.5 68" />
-                <path class="w" d="M44 63.5 L56 63.5 L54.5 66.5 L45.5 66.5 Z" />
-                <path class="k" d="M46.5 69 L53.5 69 L52 78 L48 78 Z" />
-                <path class="s" d="M48.6 4 V69 M49.6 4 V69 M50.4 4 V69 M51.4 4 V69" />
+            <path class="kit" d="M20 36 V58 C20 69 38 77 60 77 C82 77 100 69 100 58 V36 Z" />
+            <path class="kit2" d="M20 52 V58 C20 69 38 77 60 77 C82 77 100 69 100 58 V52 C100 62 82 70 60 70 C38 70 20 62 20 52 Z" />
+            <path class="lug" d="M31 48 V62 M46 53 V68 M60 54 V69.6 M74 53 V68 M89 48 V62" />
+            <path class="hoop" d="M17 34 V40 C17 51 36 59 60 59 C84 59 103 51 103 40 V34 Z" /><ellipse class="hoop" cx="60" cy="34" rx="43" ry="17" />
+            <ellipse class="w" cx="60" cy="34" rx="38" ry="13.6" /><path class="dent" d="M50 37 C56 40 66 40 72 36" />
+            <g transform="rotate(27 60 24)">
+                <rect class="stick" x="10" y="21.6" width="84" height="5" rx="2.5" /><ellipse class="stick" cx="96" cy="24.1" rx="5" ry="3.7" />
             </g>
-            <path class="bow" d="M6 42 L110 69" />
-            <path class="hair" d="M8 45.5 L106 71" />
-            <rect class="k" x="103" y="65" width="9" height="5.5" rx="1" transform="rotate(15 107.5 67.75)" />
+            <g transform="rotate(-27 60 24)">
+                <rect class="stick" x="26" y="21.6" width="84" height="5" rx="2.5" /><ellipse class="stick" cx="24" cy="24.1" rx="5" ry="3.7" />
+            </g>
+        </g>
+        <!-- Drift: a cloud before the moon, and two stars -->
+        <g v-else-if="machine === 'drift'">
+            <circle class="moon" cx="82" cy="27" r="22" /><path class="crater" d="M88 17 a4 4 0 1 0 .1 0 M96 30 a2.6 2.6 0 1 0 .1 0 M77 13 a2 2 0 1 0 .1 0" />
+            <path class="star" d="M22 6 L24.2 12 L30 14 L24.2 16 L22 22 L19.8 16 L14 14 L19.8 12 Z M46 3 L47.3 6.6 L51 8 L47.3 9.4 L46 13 L44.7 9.4 L41 8 L44.7 6.6 Z" />
+            <g transform="translate(-3 12)">
+                <path class="w" d="M22 66 C8 66 6 49 19 46 C17 32 35 25 45 34 C51 19 77 18 82 34 C94 28 108 37 104 49 C115 52 113 66 100 66 Z" />
+                <path class="cloudlo" d="M23 64 C12 64 10.4 55 16 51 C22 59 38 60 46 55 C56 62 74 61 82 54 C90 59 99 57 103 52.6 C110 56 108 64 99.6 64 Z" />
+                <path class="cl" d="M27 45 C29 38 37 35.6 42 40 M55 33 C60 26 71 26 75 33" />
+            </g>
         </g>
     </svg>
 </template>
@@ -108,20 +91,29 @@ defineProps<{ machine: string }>();
 .mp .blue { fill: #3d8be0; }
 .mp .grn { fill: #46b96a; }
 .mp .kit { fill: #2f62c9; }
-.mp .brass { fill: #e6b23a; }
-.mp .wood { fill: #b06a32; }
-.mp .maple { fill: #efcb91; }
+.mp .kit2 { fill: #24499b; stroke: none; }
+.mp .maple, .mp .stick { fill: #efcb91; }
+.mp .rose { fill: #5a3524; }
+.mp .burst { fill: #6e2a17; }
+.mp .burst2 { fill: #e08a2c; stroke: none; }
+.mp .cream { fill: #fbf1da; }
+.mp .chrome, .mp .hoop { fill: #cfd5e2; }
+.mp .cloudlo { fill: #dbe4f5; stroke: none; }
+.mp .moon { fill: #ffe08a; }
+.mp .crater { fill: #f0c65c; stroke: none; }
+.mp .star { fill: #fff; stroke-width: 1.2px; }
 
-/* Lines: l an ink line, s a string, sh a shine, cl a cloud's curl, tick a knob's mark */
+/* Lines: l an ink line, s a string, sh a shine, cl a cloud's curl, tick a knob's mark, lug a drum's */
 .mp .l { fill: none; }
 .mp .s { fill: none; stroke-width: .6px; }
 .mp .sh { fill: #fff; opacity: .28; stroke: none; }
-.mp .cl { fill: none; stroke: #c9d3e6; stroke-width: 1.2px; }
+.mp .cl { fill: none; stroke: #b9c6e0; stroke-width: 1.8px; }
+.mp .fret { fill: none; stroke: #e9ddc3; stroke-width: .9px; }
+.mp .lug { fill: none; stroke: #cfd5e2; stroke-width: 3px; }
+.mp .dent { fill: none; stroke: #cfd5e2; }
 .mp .tick { fill: none; stroke: #fff; stroke-width: 1.3px; }
 .mp .wave { fill: none; stroke: #7fe6d0; stroke-width: 2.2px; }
 .mp .glow { fill: none; stroke: #7fe6d0; stroke-width: 5px; opacity: .3; }
-.mp .bow { fill: none; stroke: #8a5a2b; stroke-width: 2.4px; }
-.mp .hair { fill: none; stroke: #f3e9d2; stroke-width: 1.2px; }
 
 /* The dark themes: a white edge round the picture, so its outline and stands show on a dark card */
 html:not(.theme-sunrise) .mp { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }

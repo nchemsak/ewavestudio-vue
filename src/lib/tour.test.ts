@@ -1,6 +1,6 @@
 // The quick tour's steps, words and places (item 57)
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TOUR_STEPS, padToTap, placeWords, round, tourWords, type Box, type Side, type TourView } from './tour';
+import { TOUR_MORE, TOUR_STEPS, padToTap, placeWords, round, tourTitle, tourWords, type Box, type Side, type TourView } from './tour';
 import { oweTour, tourOwed, tourSeen } from '../composables/useTour';
 
 const VIEWS: TourView[] = ['full', 'simple', 'phone'];
@@ -8,9 +8,10 @@ const box = (left: number, top: number, width: number, height: number): Box => (
 const apart = (a: Box, b: Box) => a.left + a.width <= b.left || b.left + b.width <= a.left || a.top + a.height <= b.top || b.top + b.height <= a.top;
 
 describe('the steps', () => {
-	it('are the five agreed, in order, each with a control in every view', () => {
-		expect(TOUR_STEPS.map((s) => s.title)).toEqual(['Press Play', 'Tap a pad', 'Try the drums', 'Roll a song', 'Keep it']);
-		for (const s of TOUR_STEPS) for (const v of VIEWS) {
+	it('are the five agreed, then four more, in order, each with a control in every view', () => {
+		expect(TOUR_STEPS.filter((s) => !s.more).map((s) => s.title)).toEqual(['Press Play', 'Tap a pad', 'Try the drums', 'Roll a song', 'Keep it']);
+		expect(TOUR_STEPS.slice(5).map((s) => [s.title, !!s.more && !!s.did])).toEqual([['Change the sound', true], ['Step on a pedal', true], ['Write a tune', true], ['Try pattern B', true]]);
+		for (const s of [...TOUR_STEPS, TOUR_MORE]) for (const v of VIEWS) {
 			expect(s.at[v], `${s.id} in ${v}`).toBeTruthy();
 			expect(s.sides[v].length, `${s.id} in ${v}`).toBeGreaterThan(0);
 		}
@@ -18,7 +19,7 @@ describe('the steps', () => {
 	it('wait to be heard once they are done, a song the longest', () => {
 		const rest = Object.fromEntries(TOUR_STEPS.map((s) => [s.id, s.rest]));
 		expect(rest.song).toBe(8000);
-		for (const id of ['play', 'pad', 'drums']) { expect(rest[id]).toBeGreaterThanOrEqual(2000); expect(rest[id]).toBeLessThan(rest.song); }
+		for (const id of ['play', 'pad', 'drums', 'sound', 'pedal', 'tune', 'jump']) { expect(rest[id]).toBeGreaterThanOrEqual(2000); expect(rest[id]).toBeLessThan(rest.song); }
 	});
 	it('say what is true: the first visit has a beat; asked for again, the song may be your own', () => {
 		const of = (id: Parameters<typeof tourWords>[0], o = {}) => tourWords(id, { view: 'full', first: true, empty: false, drift: false, ...o }).replace(/\u00a0/g, ' ');
@@ -31,6 +32,16 @@ describe('the steps', () => {
 		expect(of('song', { first: false })).toContain('Undo brings yours back');
 		expect(of('keep')).toBe('Save keeps it in this browser. Share and export are in File.');
 		for (const view of ['simple', 'phone']) expect(of('keep', { view })).toBe('Save, share and export are in here.');
+	});
+	it('name the pedal and the pattern lit', () => {
+		const of = (id: Parameters<typeof tourWords>[0], what: string, empty = false) => tourWords(id, { view: 'full', first: true, empty, drift: false, what });
+		expect(of('pedal', 'reverb')).toContain('Reverb');
+		expect(of('pedal', 'tape')).toContain('Lo-fi');
+		expect(of('pedal', '')).toContain('all on');
+		const jump = TOUR_STEPS.find((s) => s.id === 'jump')!;
+		expect([tourTitle(jump), tourTitle(jump, 'A')]).toEqual(['Try pattern B', 'Try pattern A']);
+		expect(of('jump', 'B')).toContain('at the next bar');
+		expect(of('jump', 'B', true)).toContain('waits for yours');
 	});
 	it('count under paths the counter takes', () => {
 		for (const s of TOUR_STEPS) expect(`tour/${s.id}`).toMatch(/^[a-z]+(\/[a-z_]+)?$/);

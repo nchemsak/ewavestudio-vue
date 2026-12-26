@@ -169,6 +169,19 @@ export function bassNoteShape(v: BassVoice, note: Pick<BassNote, 'time' | 'holdU
 	};
 }
 
+/** How loud a bar of a pattern is: the mean square of its notes' levels, each held, dying away and cut by
+ * the next one (item 88: a drop's long note, as loud as the short ones around it; song.ts). Its filter isn't
+ * counted: measured on 23 songs' exports, it's within about 3 dB of the ear's measure (LUFS), half of them within 1½ */
+export function bassBarPower(v: BassVoice, p: BassPattern, n: number, stepS: number): number {
+	const hits = bassPlan(p, n).filter((h) => !!h);
+	return hits.reduce((sum, h, k) => {
+		const lasts = ((hits[k + 1]?.step ?? hits[0].step + n) - h.step) * stepS;
+		const s = bassNoteShape(v, { time: 0, holdUntil: (h.steps - 1) * stepS, accent: h.accent });
+		const fades = Math.max(0, Math.min(s.end, lasts) - s.hold);
+		return sum + (h.vel * s.peak) ** 2 * (Math.min(s.hold, lasts) + (s.ampTc / 2) * (1 - Math.exp((-2 * fades) / s.ampTc)));
+	}, 0) / (n * stepS);
+}
+
 /** Resonance 0..1 as the filter's Q */
 export function bassQ(resonance: number) {
 	const r = Math.max(0, Math.min(1, resonance));
