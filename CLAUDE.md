@@ -503,9 +503,12 @@ without its leftover violet, and the first theme everywhere but the Simple view)
 
 Next, in this order:
 
-90. **Songs, by ear** (notes 10 and 5): the dice write a bridge, a key change, a fill or an ending in E and F in
-    place of repeats; drums made from the song's own Synth, a new Experimental kind. A listening page first;
-    the drums go to v3 if they don't win by ear, and this item is the one that can wait.
+90. **Songs, by ear** (notes 10 and 5): a rolled song uses **any pattern, A to F, for anything** (a chorus, a
+    bridge, a second verse, a higher key, a stop, an ending...): the maintainer's correction, "no pattern is
+    confined to only this one thing"; whatever makes the best structured, varied, original, musical song. And
+    stranger Experimental kinds: drums made from the song's own Synth, and other odd uses of the app (every pad
+    on, quick notes up and down the chord). A listening page first (`scripts/audition-songs-90/`); the drums go
+    to v3 if they don't win by ear.
 58. **Notes for coming back**: how to run, deploy and check the FTP certificate, tried once from the
     beginning; Node 24 in the Checks and the deploy (Node 22's support ends in April 2027; the app's
     dependencies stay as they are, so it isn't item 26); security alerts on; a list in the page of what

@@ -1027,7 +1027,8 @@ import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, chopSong
 import { addTap, tapBpm } from '../lib/tapTempo';
 import { padHue, spectrumColour, spectrumHue } from '../lib/padColour';
 import { randomPattern } from '../lib/patterns/random';
-import { drumKind, drumRoles, evolveKey, INTRO_SLOT, INTRO_SLOT_2, introPart, keepsChanging, makeSong, partPlates, placeName, placeSong, remadeMain, remakePart, rollSong, slotParts, songDriftFollow, songNames, songSlot, SONG_SLOTS, SOON_UNDER_BPM, stepHz, type Energy, type SlotPart, type SongContext, type SongHas } from '../lib/patterns/song';
+import { drumKind, drumRoles, evolveKey, INTRO_SLOT, introPart, keepsChanging, makeSong, partPlates, placeName, remadeMain, remakePart, rollSong, slotParts, songDriftFollow, songNames, songSlot, SOON_UNDER_BPM, stepHz, type Energy, type SlotPart, type SongContext, type SongHas } from '../lib/patterns/song';
+import { letters } from '../lib/patterns/arrange';
 import { withoutChanges } from '../lib/patterns/changes';
 import { ANY_STYLE, flavorIdFrom, loadedRecipes, loadRecipes, styleById } from '../lib/styles/styles';
 import type { Flavor, StylePart, StyleRecipe } from '../lib/styles/recipes';
@@ -4024,20 +4025,9 @@ function rollSongDice(track = true, changing = false, rolled: StyleRecipe | null
 		copyArmed.value = false;
 		cancelQueued('slot');
 		// (the chain's first cell of the song, not its intro: item 70)
-		const from = slotByChain && chainOn.value ? (mainSlotOf() ?? chain.value.find((c) => c != null && c < SONG_SLOTS) ?? currentSlot.value) : currentSlot.value;
+		const from = slotByChain && chainOn.value ? (mainSlotOf() ?? chain.value.find((c) => c != null && songParts.value[c]?.energy !== 'intro') ?? currentSlot.value) : currentSlot.value;
 		if (from !== currentSlot.value) switchToSlot(from);
 		slotByChain = false;
-		// The song's parts are in A–D (item 70): from E or F, the song is made around its pattern
-		// in A (the lane keeps it; E becomes the intro or empty, F stays as it is)
-		const main = from < SONG_SLOTS ? from : 0;
-		if (main !== currentSlot.value) {
-			const slots = [...patternSlots.value];
-			slots[currentSlot.value] = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
-			patternSlots.value = slots;
-			swapOwnSound(projectState, currentSlot.value, main);
-			copyAmbience(currentSlot.value, main);
-			currentSlot.value = main;
-		}
 		const n = stepLength.value;
 		if (!lane.steps.some(Boolean) && !bassLane.steps.some(Boolean) && !drums.rows.some((r) => r.steps.some(Boolean))) {
 			rollRandomPattern(false);
@@ -4054,12 +4044,29 @@ function rollSongDice(track = true, changing = false, rolled: StyleRecipe | null
 		const rc = rolled ?? styleRecipe('synth');
 		const has = laneHas(drifting && !rc?.drift.in);
 		const soon = tempo.value < SOON_UNDER_BPM && songStyle.value !== 'ambient';
-		const plan = placeSong(rollSong(scale, Math.random, { drifting, forms: rc?.forms, has, intro: rc?.intro, changing, layout: rc?.layout, soon, keeps: rc?.keeps }), main);
+		// The song's patterns named in the order they're heard (item 90); the Song dice's own pattern stays in its slot
+		const shape = new URLSearchParams(location.search).get('shape') as any;
+		const plan = letters(rollSong(scale, Math.random, { drifting, forms: rc?.forms, has, intro: rc?.intro, changing, layout: rc?.layout, soon, keeps: rc?.keeps, arrange: true, soft: rc?.soft, ...(shape ? { shape } : {}) }), changing ? null : from);
+		const main = plan.main ?? 0;
+		(window as any).__shapes = plan.shapes ?? ['plain'];
+		if (main !== currentSlot.value) { // (Roll a song's: every pattern is new)
+			swapOwnSound(projectState, currentSlot.value, main);
+			currentSlot.value = main;
+		}
 		const a = slotFromLane(lane, laneHz(), bassLane, drums.rows, noiseMask.value, drift);
 		const before = patternSlots.value, placesBefore = songParts.value;
-		patternSlots.value = makeSong(a, plan, songContext(drifting), before);
+		// AUDITION (item 90): Homemade's beat goes from one metre to another; Marbles' bounces play backwards in the answers
+		const ctx90 = songContext(drifting);
+		if (rc?.handmade && rc.drums) {
+			const same = (x: any) => JSON.stringify(x.map((q: any) => q.steps));
+			const rows = Array.from({ length: 12 }, () => drumRowsFrom(R().styleDrumPattern(rc.drums!, Math.random), stepLength.value));
+			ctx90.metres = rows.filter((x, i) => same(x) !== same(drums.rows) && rows.findIndex((y) => same(y) === same(x)) === i);
+			plan.parts.forEach((p, i) => { if (p && i !== main && p.energy !== 'intro') p.metre = ['lift', 'bridge'].includes(p.energy) ? 1 : p.energy === 'answer' || (i - main) % 2 ? 0 : undefined; });
+		}
+		ctx90.bounce = rc?.synthPattern.notes === 'bounce';
+		patternSlots.value = makeSong(a, plan, ctx90, before);
 		// each slot's place, for the pattern die (F's kept with it where the song leaves it)
-		songParts.value = slotParts(plan).map((p, i) => (i === INTRO_SLOT_2 && !plan.parts[i] ? placesBefore[i] ?? null : p));
+		songParts.value = slotParts(plan).map((p, i) => (!plan.parts[i] ? placesBefore[i] ?? null : p));
 		// The intro, the breakdown and the build with pedals and a mix of their own, or not, rolled
 		// (item 73, src/lib/patterns/partSounds.ts); the main pattern keeps its own, if it has one
 		const keepOwn = ownNow(projectState)[main] ?? null;
@@ -4091,7 +4098,7 @@ function rollSongDice(track = true, changing = false, rolled: StyleRecipe | null
 			chop.cut = c.cut;
 		} else chainChop.value = emptyChainChop();
 		// The drop's crash (item 79): the cells of F where the song has a drop there
-		chainCrash.value = plan.chain.map((c) => c === INTRO_SLOT_2 && plan.parts[INTRO_SLOT_2]?.energy === 'drop');
+		chainCrash.value = plan.chain.map((c) => c != null && plan.parts[c]?.energy === 'drop');
 		chainOn.value = true;
 		restartChain(); // from A: on Play, or at the next bar while playing
 		if (drifting) {
@@ -4104,7 +4111,7 @@ function rollSongDice(track = true, changing = false, rolled: StyleRecipe | null
 			drift.follow = true;
 			// In a style, some songs strike its chords (item 76): each bar of A–D starts them again
 			const strike = !!rc?.drift.strike && Math.random() < rc.drift.strike;
-			drift.strikes = emptyMarks().map((_, i) => strike && i < SONG_SLOTS && !!plan.parts[i]);
+			drift.strikes = emptyMarks().map((_, i) => strike && !!plan.parts[i] && plan.parts[i]!.energy !== 'intro');
 			drift.lifts = emptyMarks();
 		}
 		const names = songNames(plan, root, scale);
@@ -4339,9 +4346,10 @@ function rollStyledSong(rc: StyleRecipe) {
 	// Chop (item 76): the style's, or off, its knobs as they were (its marks come with the song,
 	// rollSongDice)
 	Object.assign(chop, R().styleChop(rc.chop, r) ?? { enabled: false });
-	applyPattern(projectState, R().styleSynthPattern(rc.synthPattern, scale, r, tempo.value), { min: MIN_PAD_HZ, max: MAX_PAD_HZ });
+	const pat = R().styleSynthPattern(rc.synthPattern, scale, r, tempo.value);
+	applyPattern(projectState, pat, { min: MIN_PAD_HZ, max: MAX_PAD_HZ });
 	// Bass and the Drums rest in a flavour without them (their sounds stay)
-	if (rc.bass) { applyBassVoice(R().styleBassSound(rc.bass, r)); applyBassSteps(R().styleBassPattern(rc.bass, scale, r), true); }
+	if (rc.bass) { applyBassVoice(R().styleBassSound(rc.bass, r)); applyBassSteps(rc.bass.twin ? pat.steps.map((s) => (s ? { note: s.note, vel: 0.8 * (rc.bass!.gain ?? 1) } : null)) : R().styleBassPattern(rc.bass, scale, r), true); }
 	else applyBassSteps(Array(16).fill(null));
 	if (rc.drums) {
 		drums.slots = kitSlots({ id: 'random', label: '', description: '', slots: R().styleDrumKit(rc.drums, r) }, drums.slots);
@@ -4354,6 +4362,23 @@ function rollStyledSong(rc: StyleRecipe) {
 	drift.level = rc.drift.level ?? R().DRIFT_FULL;
 }
 // STYLES END
+// AUDITION (item 90): Homemade's four drums, each a hit of the Synth, made before the song is rolled
+async function rollHandmade(flavor: Flavor) {
+	const r = Math.random, kept: string[] = [];
+	drums.kept = [];
+	for (const [k, d] of flavor.recipe.handmade!.entries()) {
+		applyPreset(projectState, R().styleSynthSound(d.sound, r));
+		await nextTick();
+		const st = dryState(exportState.value), wave = selectedWaveform.value, hz = d.hz[0] * (d.hz[1] / d.hz[0]) ** r();
+		const sound = hitToSound(await (await exportEngine()).renderHit(st, hz, wave, hitSeconds(st, wave, hz)), st.sampleRate);
+		if (sound) kept[k] = keepSound(drums, k, sound).id;
+	}
+	styleFlavor.value = flavor.id;
+	rollStyledSong(flavor.recipe);
+	drums.slots = drums.slots.map((s, k) => (kept[k] ? { ...s, sound: kept[k] as any } : s));
+	rollSongDice(false, true, flavor.recipe, flavor.from);
+	noteRolled(...EVERY_PRESET);
+}
 function rollWholeSong() {
 	songRolls.value++;
 	inStyle(() => {
@@ -4361,6 +4386,7 @@ function rollWholeSong() {
 		// Every pattern the song's pedals and mix first (item 73), so the sound dice set the song's
 		clearOwnSounds(projectState);
 		const flavor = loadedRecipes()?.rollFlavor(songStyle.value);
+		if (flavor?.recipe.handmade) { void rollHandmade(flavor); return; }
 		if (flavor) {
 			styleFlavor.value = flavor.id;
 			rollStyledSong(flavor.recipe);

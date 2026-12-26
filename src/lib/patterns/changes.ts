@@ -38,7 +38,7 @@ export type ChangeCtx = { n: number; kinds: readonly (DrumKind | null)[]; roles:
 /** What changes in a part, by its energy: one or two kinds in a full one, a layer sometimes in a
  * quiet one, nothing in a build or a drop */
 export function rollChanges(energy: Energy, r: Rng): ChangeKind[] {
-	if (energy === 'build' || energy === 'drop') return [];
+	if (energy === 'build' || energy === 'drop' || energy === 'break' || energy === 'ending') return [];
 	const kinds = ([['beat', 0.8], ['layer', 0.7], ['ending', 0.35]] as const).filter(([, c]) => r() < c).map(([k]) => k);
 	if (energy !== 'main' && energy !== 'answer' && energy !== 'lift') return kinds.filter((k) => k === 'layer');
 	return kinds.length > 2 ? [kinds[0]!, kinds[1 + Math.floor(r() * 2)]!] : kinds.length ? kinds : ['beat'];

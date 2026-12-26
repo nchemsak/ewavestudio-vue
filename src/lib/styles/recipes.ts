@@ -932,6 +932,81 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 			chop: { chance: 0.4, cut: ['scatter'], fill: ['off'], every: ['change'], depth: [0.25, 0.4], in: ['breakdown', 'build'] },
 			ambient: { chance: 0.9, through: 0.8, sounds: [['rain'], ['crickets']] },
 		} },
+	// Item 90: four stranger ways to use the app
+	'idm-homemade': { description: 'Homemade: every drum is a hit of the Synth, kept as a drum, in threes, fives and sevens round a low chant.',
+		recipe: {
+			tempo: [92, 118], swing: [0, 0], scale: 'pentMinor', scales: ['phrygian', 'dorian'], keeps: ['beat', 'bass'], forms: ['call', 'minorloop', 'three', 'rondo', 'four'],
+			handmade: [
+				{ hz: [70, 95], sound: { waves: ['sine', 'triangle'], attack: [1, 1], decay: [200, 380], cutoff: [1200, 3000], res: [0.5, 1], pitchEnv: { chance: 1, semis: [12, 24], ms: [30, 80] } } },
+				{ hz: [170, 260], sound: { waves: ['triangle', 'hollow'], attack: [1, 1], decay: [90, 180], cutoff: [1500, 4000], res: [0.5, 2], pitchEnv: { chance: 1, semis: [5, 12], ms: [12, 35] }, fm: { chance: 0.6, ratios: [1.5, 2], index: [0.5, 1.5] } } },
+				{ hz: [420, 800], sound: { waves: ['triangle', 'square', 'pulse'], attack: [1, 1], decay: [25, 60], cutoff: [1800, 4000], res: [1, 4], pitchEnv: { chance: 0.7, semis: [3, 9], ms: [5, 12] } } },
+				{ hz: [900, 1600], sound: { waves: ['sine'], attack: [1, 1], decay: [25, 70], cutoff: [5000, 9000], res: [0.5, 2], noise: { chance: 1, amount: [0.6, 0.9], color: [0.55, 0.9], burst: [15, 50] }, fm: { chance: 0.4, ratios: [3.5], index: [2, 5] } } },
+			],
+			synth: { waves: ['hollow', 'organ', 'square'], attack: [1, 5], decay: [220, 520], cutoff: [1300, 3200], res: [0.5, 2],
+				pitchEnv: { chance: 0.5, semis: [2, 5], ms: [15, 40] },
+				delay: { chance: 0.7, divisions: ['1/8.', '1/8'], mix: [0.15, 0.25], pingPong: 0.6 },
+				reverb: { chance: 1, mix: [0.18, 0.3], decay: [1.4, 2.4] },
+				tape: { chance: 0.3, age: [0.2, 0.4], wobble: [0.2, 0.4] } },
+			synthPattern: { rhythms: ['x..x..x.....x...', 'x....x..x.......', '..x..x.....x..x.', 'x......x..x.....', 'x..r......x..r..'], notes: 'riff', degrees: [0, 2, 4, 6], climb: 0.5, vel: [0.88, 1] },
+			bass: { waves: ['saw', 'square'], sub: [0.8, 1], cutoff: [90, 200], res: [0, 0.2], env: [0.3, 1], decay: [300, 900], accent: [0.2, 0.4], slide: [60, 120],
+				rhythms: ['x.......x.......', 'x-----......x...', 'x....x....x.....', 'x------x-----...'], vel: [0.5, 0.62] },
+			drums: { kit: [slot(['round'], [0, 0], [1, 1], [0.75, 0.85]), slot(['conga'], [0, 0], [1, 1], [0.5, 0.6]), slot(['wood'], [0, 0], [1, 1], [0.32, 0.44]), slot(['shaker'], [0, 0], [1, 1], [0.24, 0.34])],
+				grooves: [
+					{ k: 'x.....x.....x...', s: '...x.....x..h..g', p: 'h..l..h..l..h..l', h: 'l.ll.ll.ll.ll.l.' }, // threes
+					{ k: 'x....x....x....x', s: '..x.h..x.h..x.h.', p: '...l.h...l.h...2', h: '..l..l..l..l..l.' }, // fives
+					{ k: 'x......x......x.', s: '...x.h....x.h...', p: 'h.l.h.lh.l.h.l.h', h: 'x.ll.l.x.ll.l.x.' }, // sevens
+					{ k: 'x.....x...x.....', s: '....h..x.h..x.2.', p: 'l..h..l..h..l.h.', h: '..l...l...l...l.' },
+					{ k: 'x..x......x..x..', s: '......x.h.....x3', p: '.l.l.l.h.l.l.l.h', h: 'l...l...l...l...' }] },
+			drift: { chance: 0.7, sounds: ['tide', 'haze'], cutoff: [350, 1000], progression: 'hold' },
+			intro: { chance: 0.6, kinds: ['beat'] },
+			chop: { chance: 0.4, cut: ['off'], fill: ['stop', 'roll'], every: ['change'], depth: [0.8, 1] },
+		} },
+	'idm-cascade': { description: 'Cascade: every pad lit and each one four quick notes, up and down the chord like water, the beat only in which of them are louder.',
+		recipe: {
+			tempo: [58, 84], swing: [0, 0], scale: 'major', scales: ['lydian', 'dorian', 'pentMajor', 'naturalMinor'], keeps: ['tune'], forms: ['canon', 'four', 'climax', 'doowop', 'cadence'], layout: TWO_BAR_CHORDS, soft: true,
+			synth: { waves: ['triangle', 'sine', 'sine'], attack: [1, 3], decay: [140, 380], cutoff: [1600, 4500], res: [0.5, 1.2],
+				lfo: { chance: 0.6, target: 'filter', depth: [300, 1100], divisions: ['2/1', '4/1', '1/1'] },
+				delay: { chance: 0.7, divisions: ['1/8.', '1/4'], mix: [0.15, 0.25], pingPong: 1 },
+				reverb: { chance: 1, mix: [0.25, 0.38], decay: [2, 3] } },
+			synthPattern: { rhythms: ['4444444444444444', '4444444444444444', 'R4R4R4R4R4R4R4R4', '444R444R444R444R', 'r4R4r4R4r4R4r4R4'], notes: 'arp', climb: 'wave', vel: [0.35, 0.55],
+				pulse: ['x..x..x...x..x..', 'x.....x.....x...', 'x...x..x..x...x.', 'x.......x.......', 'x..x..x..x..x...'],
+				arps: [[0, 2, 4, 7, 9, 11, 14, 16, 18, 16, 14, 11, 9, 7, 4, 2], [0, 4, 7, 11, 14, 11, 7, 4, 2, 7, 9, 14, 16, 14, 9, 7], [14, 11, 9, 7, 4, 2, 0, 2, 4, 7, 9, 11, 14, 16, 14, 11], [0, 2, 4, 7, 4, 7, 9, 11, 9, 11, 14, 16, 14, 11, 7, 4]] },
+			bass: { waves: ['saw'], sub: [0.95, 1], cutoff: [80, 150], res: [0, 0.1], env: [0, 0.4], decay: [1500, 2000], accent: [0.1, 0.3], slide: [100, 200],
+				rhythms: ['x---------------', 'x---------f-----', 'x-------x-------'], vel: [0.26, 0.32] },
+			drums: { kit: [slot(['round', 'sub'], [-3, 0], [0.5, 0.8], [0.7, 0.85]), slot(['rim', 'clap'], [-2, 1], [0.3, 0.6], [0.35, 0.5]), slot(['conga', 'wood'], [-3, 2], [0.4, 0.7], [0.3, 0.45]), slot(['shaker'], [-1, 2], [0.2, 0.4], [0.2, 0.32])],
+				grooves: [{ k: 'x.....x.........', s: '', p: '..........l..l..', h: 'l.l.l.l.l.l.l.l.' }, { k: 'x.........x.....', s: '........h.......', p: '', h: 'l2l2l2l2l2l2l2l2' }, { k: 'x...............', s: '', p: '......l...l.....', h: '....l.......l...' }] },
+			drift: { chance: 0.7, sounds: ['glass', 'haze', 'strings'], cutoff: [900, 2600], progression: 'random' },
+			intro: { chance: 0.5, kinds: ['tune'] },
+		} },
+	'idm-marbles': { description: 'Marbles: each note is dropped and bounces quicker and quicker until it settles, and some fall back up.',
+		recipe: {
+			tempo: [88, 116], swing: [0, 0], scale: 'pentMajor', scales: ['pentMinor', 'lydian', 'dorian'], keeps: ['tune'], forms: ['four', 'canon', 'call', 'turnaround', 'minorloop'],
+			synth: { waves: ['sine', 'triangle', 'triangle'], attack: [1, 1], decay: [150, 340], cutoff: [2200, 5500], res: [0.5, 1.5],
+				pitchEnv: { chance: 1, semis: [2, 7], ms: [5, 18] },
+				fm: { chance: 0.3, ratios: [2, 4], index: [0.4, 1.2] },
+				delay: { chance: 0.6, divisions: ['1/16T', '1/8.'], mix: [0.1, 0.2], pingPong: 1 },
+				reverb: { chance: 1, mix: [0.14, 0.26], decay: [1, 1.8] } },
+			synthPattern: { rhythms: ['X....x...x..x.rR', 'X...x..x.xrRX.x4', 'X.....x...x..x.r', 'X..x.xr4X..x.xr4', 'Rr.x..x...X..x.r', 'X...x..x.xrRR4..'], notes: 'bounce', degrees: [0, 2, 4, 7, 9, 11], octave: 1, vel: [0.4, 0.4] },
+			bass: { waves: ['square', 'saw'], sub: [0.7, 1], cutoff: [220, 480], res: [0.1, 0.3], env: [0.8, 2], decay: [320, 700], accent: [0.3, 0.5], slide: [30, 70],
+				rhythms: ['x.....x...x..x..', 'x.......x...x.xx', 'x...x..x.x......', 'x.........x..x.x'], vel: [0.65, 0.85] },
+			drums: { kit: [slot(['round', 'kick'], [-1, 2], [0.3, 0.6], [0.8, 0.95]), slot(['rim', 'clap'], [-1, 3], [0.2, 0.5], [0.45, 0.6]), slot(['wood', 'conga'], [-2, 6], [0.2, 0.5], [0.4, 0.55]), slot(['closed', 'shaker'], [1, 5], [0.05, 0.2], [0.28, 0.4])],
+				grooves: [{ k: 'x.......x.......', s: '....h.......h...', p: 'x...h..h.l.l23..', h: '..l...l...l...l.' }, { k: 'x.........x.....', s: '........h.......', p: '..x....h..h.l.23', h: 'l.l.l.l.l.l.l.l.' },
+					{ k: 'x....h...l..l...', s: '....h.......h...', p: '......x...h..l.2', h: 'x...h..l.l23....' }, { k: 'x...x...x...x...', s: '....h.......h...', p: 'x..h.l23x..h.l23', h: '..l...l...l...l.' }] },
+			drift: { chance: 0.5, sounds: ['glass', 'haze'], cutoff: [900, 2600], progression: 'random' },
+			intro: { chance: 0.4, kinds: ['tune', 'beat'] },
+		} },
+	'idm-phase': { description: 'Phase: the Synth and the Bass play one line together; in each pattern the Bass falls a step further behind, until they meet again.',
+		recipe: {
+			tempo: [104, 128], swing: [0, 0], scale: 'dorian', scales: ['pentMajor', 'major', 'pentMinor'], keeps: ['tune', 'bass', 'beat'], forms: ['phase'],
+			synth: { waves: ['triangle', 'hollow', 'organ'], attack: [1, 4], decay: [110, 240], cutoff: [1200, 3200], res: [0.5, 1.2],
+				reverb: { chance: 1, mix: [0.14, 0.24], decay: [1.2, 2] } },
+			synthPattern: { rhythms: ['xxx.xx.xxxx.xx.x', 'x.xxx.xxx.xxx.xx', 'xx.xxx.xxx.xxx.x', 'xxxxxxxxxxxxxxxx'].map((x) => x.slice(0, 8) + x.slice(0, 8)), notes: 'arp', cell: 8, arps: [[0, 1, 4, 5, 7, 4, 1, 5], [0, 4, 2, 7, 4, 9, 7, 2], [0, 2, 4, 7, 2, 4, 9, 7], [0, 4, 7, 8, 4, 2, 5, 7]], vel: [0.65, 0.85] },
+			bass: { twin: true, waves: ['square', 'saw'], sub: [0.3, 0.6], cutoff: [350, 800], res: [0.05, 0.2], env: [0.5, 1.5], decay: [130, 260], accent: [0.1, 0.2], slide: [30, 60], rhythms: ['x...............'], vel: [0.7, 0.85] },
+			drums: { kit: [slot(['round'], [-2, 1], [0.4, 0.6], [0.6, 0.8]), slot(['rim'], [0, 4], [0.1, 0.3], [0.3, 0.45]), slot(['wood'], [0, 5], [0.1, 0.3], [0.35, 0.5]), slot(['shaker'], [0, 3], [0.15, 0.3], [0.2, 0.32])],
+				grooves: [{ k: 'x...............', s: '', p: 'x.hx.h.xx.hx.h.x', h: 'l.l.l.l.l.l.l.l.' }, { k: 'x.......x.......', s: '', p: 'x..x..x.x..x..x.', h: 'l.l.l.l.l.l.l.l.' } , { k: 'x.....x...x.....', s: '....h.......h...', p: 'xx.xx.x.xx.xx.x.', h: 'llllllllllllllll' }] },
+			drift: { chance: 1, sounds: ['haze', 'strings', 'glass'], cutoff: [600, 1800], progression: 'random' },
+			intro: { chance: 0 },
+		} },
 };
 
 // Levels START
@@ -952,6 +1027,7 @@ export const LEVEL_DB: Readonly<Record<string, number>> = {
 	'horror-haunted': -8, 'underwater-deep': -6, 'idm-wonky': -5, 'underwater-lagoon': -5,
 	'game-final': -4, 'game-chip': -1.5, 'beach-dub': -1.5,
 	// Item 87's, the same way (their recipes hold a balance of their own first: a part's `gain`)
+	'idm-cascade': -6.5,
 	'daydream-gaze': -3, 'trap-sigil': -3.5, 'idm-deconstructed': -8, 'dnb-halftime': -7.5, 'trap-drag': -6.5,
 	'horror-soundtrack': -6, 'trap-drill': -4.5, 'lofi-noir': -3.5, 'club-jersey': -3.5, 'horror-dungeon': -2.5, 'idm-mashup': -1.5,
 };
@@ -967,6 +1043,7 @@ export const LEVEL_DB: Readonly<Record<string, number>> = {
 // that far under already, none: 0.6 (roll.ts's DRIFT_FULL; never louder than it was): Acid, Neuro and
 // Industrial; Chiptune never plays it.
 export const DRIFT_LEVEL: Readonly<Record<string, number>> = {
+	'idm-homemade': 0.22, 'idm-cascade': 0.17, 'idm-marbles': 0.34, 'idm-phase': 0.26,
 	'ambient-float': 0.18, 'ambient-pulse': 0.26, 'ambient-bells': 0.26, 'synthwave-outrun': 0.3,
 	'synthwave-night': 0.25, 'synthwave-sunset': 0.31, 'house-deep': 0.54, 'techno-driving': 0.47,
 	'techno-hypnotic': 0.47, 'trance-uplifting': 0.38, 'trance-progressive': 0.45, 'dnb-liquid': 0.23,
@@ -1212,7 +1289,9 @@ export function withMore(flavorId: string, rc: StyleRecipe): StyleRecipe {
 export type StylePart = 'synth' | 'bass' | 'drums' | 'drift';
 export type Flavor = StyleName & FlavorRecipe;
 const flavor = (f: StyleName, r: () => number = Math.random): Flavor => (f.id === MASH_UP ? { ...f, ...mashUp(r) }
-	: { ...f, description: RECIPES[f.id]!.description, recipe: { ...trimmedRecipe(f.id, withMore(f.id, withRows(f.id, RECIPES[f.id]!.recipe))), feel: styleFeel(f.id) } });
+	: { ...f, description: RECIPES[f.id]!.description, recipe: { ...trimmedRecipe(f.id, withMore(f.id, withRows(f.id, RECIPES[f.id]!.recipe))), feel: styleFeel(f.id), ...(SOFT.test(f.id) ? { soft: true } : {}) } });
+// Where nothing stops dead (item 90: no breaks in their songs)
+const SOFT = /^(ambient|daydream|underwater|horror-dream|horror-soundtrack|idm-warm|idm-cascade)/;
 const hasPart = (f: Flavor, part: StylePart) => (part === 'bass' ? !!f.recipe.bass : part === 'drums' ? !!f.recipe.drums : true);
 const pickOne = <T,>(list: readonly T[], r: () => number): T => list[Math.min(list.length - 1, Math.floor(r() * list.length))]!;
 
@@ -1282,7 +1361,8 @@ export function flavorFor(styleId: string, flavorId: string, part: StylePart, r:
 /** Roll a song's flavour: one of the style's, at random; none for Any */
 export function rollFlavor(styleId: string, r: () => number = Math.random): Flavor | null {
 	const style = styleById(styleId);
-	return style ? flavor(pickOne(style.flavors, r), r) : null;
+	const f = new URLSearchParams(globalThis.location?.search ?? '').get('flavor'), got = style ? pickOne(style.flavors, r) : null; // AUDITION
+	return got ? flavor(style!.flavors.find((x) => x.id === f) ?? got, r) : null;
 }
 
 // Choosing END

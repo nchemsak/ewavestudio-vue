@@ -56,6 +56,10 @@ export const STYLES: readonly Style[] = [
 		{ id: 'idm-arpstorm', name: 'Arp storm' },
 		{ id: 'idm-mashup', name: 'Mash-up' }, // the four instruments from four of the others' (recipes.ts)
 		{ id: 'idm-deconstructed', name: 'Deconstructed' },
+		{ id: 'idm-homemade', name: 'Homemade' }, // its drums made of the song's own Synth (item 90)
+		{ id: 'idm-cascade', name: 'Cascade' },
+		{ id: 'idm-marbles', name: 'Marbles' },
+		{ id: 'idm-phase', name: 'Phase' },
 	] },
 	{ id: 'trap', name: 'Trap & witch house', short: 'Trap', flavors: [
 		{ id: 'trap-trap', name: 'Trap' },
