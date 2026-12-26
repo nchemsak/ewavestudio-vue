@@ -1232,7 +1232,7 @@ function hzText(hz: number) {
 	gap: 3px;
 	padding: 3px;
 	border-radius: 8px;
-	background: linear-gradient(180deg, #0b0a12, #15131f);
+	background: linear-gradient(180deg, var(--well-hi, #0b0a12), var(--well-lo, #15131f));
 	box-shadow: inset 0 1px 3px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .06);
 }
 
@@ -1489,8 +1489,8 @@ function hzText(hz: number) {
 	/* The desktop's rubber (PR 127): on a 2 px lip, sinking while held */
 	background:
 		radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .09), transparent 60%),
-		linear-gradient(180deg, #363142 0%, #27232f 100%);
-	box-shadow: 0 2px 0 #15121c, inset 0 1px 0 rgba(255, 255, 255, .12);
+		linear-gradient(180deg, var(--pad-hi, #363142) 0%, var(--pad-lo, #27232f) 100%);
+	box-shadow: 0 2px 0 var(--pad-lip, #15121c), inset 0 1px 0 rgba(255, 255, 255, .12);
 	touch-action: none;
 	transition: transform 70ms ease-out;
 }
@@ -1498,7 +1498,7 @@ function hzText(hz: number) {
 .pl-dcell.beat {
 	background:
 		radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .12), transparent 60%),
-		linear-gradient(180deg, #423c50 0%, #2f2a3a 100%);
+		linear-gradient(180deg, var(--pad-beat-hi, #423c50) 0%, var(--pad-beat-lo, #2f2a3a) 100%);
 }
 
 .pl-dcell:active {
@@ -1720,8 +1720,8 @@ function hzText(hz: number) {
 .pl-go,
 .pv-play {
 	color: var(--hw-led);
-	background: linear-gradient(#3a3842, #2a2831 60%, #24222a);
-	box-shadow: 0 3px 0 #121016, 0 4px 8px rgb(0 0 0 / .4), inset 0 1px 0 rgb(255 255 255 / .12),
+	background: linear-gradient(var(--key-hi, #3a3842), var(--key-mid, #2a2831) 60%, var(--key-lo, #24222a));
+	box-shadow: 0 3px 0 var(--key-lip, #121016), 0 4px 8px rgb(0 0 0 / .4), inset 0 1px 0 rgb(255 255 255 / .12),
 		inset 0 0 0 1.5px color-mix(in oklab, var(--hw-led) 65%, transparent),
 		0 0 14px color-mix(in oklab, var(--hw-led) 26%, transparent);
 	transition: translate .06s, box-shadow .06s;
@@ -1924,8 +1924,8 @@ function hzText(hz: number) {
 	/* The desktop's rubber (PR 127): standing on a 3 px lip, sinking while held */
 	background:
 		radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .10), transparent 60%),
-		linear-gradient(180deg, #3a3546 0%, #2a2634 55%, #24202d 100%);
-	box-shadow: 0 3px 0 #15121c, 0 5px 8px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .16);
+		linear-gradient(180deg, var(--pad-hi, #3a3546) 0%, var(--pad-mid, #2a2634) 55%, var(--pad-lo, #24202d) 100%);
+	box-shadow: 0 3px 0 var(--pad-lip, #15121c), 0 5px 8px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .16);
 	/* Item 54: the shadow eases only into a press, not into and out of the playing step (.now,
 	   which changes it too: two pads drawn again on every frame of 70 ms at every step), and each
 	   pad is a layer of its own, so the playing step's brightening (a filter) doesn't draw the
@@ -1943,7 +1943,7 @@ function hzText(hz: number) {
 
 .pl-pad:active {
 	transform: translateY(3px);
-	box-shadow: 0 0 0 #15121c, inset 0 2px 4px rgba(0, 0, 0, .45);
+	box-shadow: 0 0 0 var(--pad-lip, #15121c), inset 0 2px 4px rgba(0, 0, 0, .45);
 	transition: transform 70ms ease-out, box-shadow 70ms ease-out;
 }
 
@@ -2648,6 +2648,13 @@ function hzText(hz: number) {
 @media (min-height: 940px) and (orientation: landscape) {
 	.pv { --knob: 100px; }
 }
+/* Analog's (item 89): mixed in oklch, as the others' are, its warm greys go round the hues and come out mauve */
+.theme-analog .pv {
+	--c-panel: color-mix(in oklab, var(--pt-surface-1) 55%, var(--pt-surface-2));
+	--c-well: color-mix(in oklab, var(--c-panel) 45%, var(--well-hi));
+	--c-key: color-mix(in oklab, var(--c-panel) 88%, #fff);
+	--c-muted: color-mix(in oklab, var(--pt-text) 62%, var(--c-panel));
+}
 /* A short window (item 86: 200 % zoom leaves about 960 × 470): the layout stays as tall as in 560 px,
    the lowest it's made for, and scrolls */
 @media (max-height: 559.98px) {
@@ -2683,6 +2690,7 @@ function hzText(hz: number) {
    inside loses room; FX's a pedalboard's charcoal and Key's lilac, as they are everyone's */
 .pv .pl-frame { box-shadow: 0 0 0 6px var(--mc), 0 0 0 8px color-mix(in oklch, var(--mc), black 25%), var(--e-2), inset 0 0 0 1px var(--c-line); }
 .pv .pl-frame.pl-fxframe { box-shadow: 0 0 0 6px #3a3545, 0 0 0 8px #24202d, var(--e-2), inset 0 0 0 1px var(--c-line); }
+.theme-analog .pv .pl-frame.pl-fxframe { box-shadow: 0 0 0 6px var(--pad-hi), 0 0 0 8px var(--pad-lo), var(--e-2), inset 0 0 0 1px var(--c-line); }
 .pv .pl-frame.pl-keyframe { box-shadow: 0 0 0 6px #9a86d0, 0 0 0 8px #6f5ca8, var(--e-2), inset 0 0 0 1px var(--c-line); }
 
 /* The Pads page: the pads four by four (a beat a row), the brush beside them (item 60; no strips);

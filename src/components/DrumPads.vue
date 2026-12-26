@@ -309,9 +309,9 @@ function down(k: number, i: number, e: PointerEvent) {
     border-radius: 7px;
     background:
         radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .09), transparent 60%),
-        linear-gradient(180deg, #363142 0%, #27232f 100%);
+        linear-gradient(180deg, var(--pad-hi, #363142) 0%, var(--pad-lo, #27232f) 100%);
     box-shadow:
-        0 3px 0 #15121c,
+        0 3px 0 var(--pad-lip, #15121c),
         0 5px 7px rgba(0, 0, 0, .5),
         inset 0 1px 0 rgba(255, 255, 255, .14);
     overflow: hidden;
@@ -324,12 +324,12 @@ function down(k: number, i: number, e: PointerEvent) {
 .dp-cell.beat {
     background:
         radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .12), transparent 60%),
-        linear-gradient(180deg, #423c50 0%, #2f2a3a 100%);
+        linear-gradient(180deg, var(--pad-beat-hi, #423c50) 0%, var(--pad-beat-lo, #2f2a3a) 100%);
 }
 
 .dp-cell.on {
     box-shadow:
-        0 3px 0 #15121c,
+        0 3px 0 var(--pad-lip, #15121c),
         0 5px 10px hsl(var(--h) 90% 55% / .35),
         inset 0 1px 0 rgba(255, 255, 255, .18);
 }
@@ -337,7 +337,7 @@ function down(k: number, i: number, e: PointerEvent) {
 .dp-cell:active {
     transform: translateY(2px);
     box-shadow:
-        0 1px 0 #15121c,
+        0 1px 0 var(--pad-lip, #15121c),
         0 2px 3px rgba(0, 0, 0, .6),
         inset 0 2px 4px rgba(0, 0, 0, .45);
 }
@@ -402,8 +402,8 @@ function down(k: number, i: number, e: PointerEvent) {
     padding: 0;
     border: 0;
     border-radius: 3px;
-    background: rgba(12, 10, 18, .82);
-    color: #e8e2f5;
+    background: color-mix(in srgb, var(--well-hi, #0c0a12) 82%, transparent);
+    color: var(--key-ink, #e8e2f5);
     font: 700 10px/16px var(--pt-font);
     opacity: 0;
     cursor: pointer;

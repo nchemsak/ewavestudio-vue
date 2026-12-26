@@ -167,9 +167,9 @@ function keyClick(e: MouseEvent, kind: Mark, bar: number) {
     border: 1px solid rgba(255, 255, 255, .16);
     background:
         repeating-linear-gradient(90deg, rgba(255, 255, 255, .025) 0 1px, transparent 1px 3px),
-        linear-gradient(160deg, #3c4150, #1d2029 70%);
+        linear-gradient(160deg, var(--plate-hi, #3c4150), var(--plate-lo, #1d2029) 70%);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 -3px 8px rgba(0, 0, 0, .45), 0 2px 0 rgba(0, 0, 0, .5);
-    color: #dfe4f2;
+    color: var(--key-ink, #dfe4f2);
     overflow: hidden;
     cursor: pointer;
     text-align: left;
@@ -372,7 +372,7 @@ function keyClick(e: MouseEvent, kind: Mark, bar: number) {
     grid-template-columns: repeat(var(--n), minmax(0, 1fr));
     grid-auto-rows: 68px;
     border-radius: 6px;
-    background: linear-gradient(180deg, #0b0a12, #15131f);
+    background: linear-gradient(180deg, var(--well-hi, #0b0a12), var(--well-lo, #15131f));
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .06);
     /* a drag sets bar lines or Oct ↑ keys; up or down scrolls the page (a phone held upright) */
     touch-action: pan-y;
@@ -461,7 +461,7 @@ function keyClick(e: MouseEvent, kind: Mark, bar: number) {
     height: 12px;
     border-radius: 3px;
     transform: translateX(-50%);
-    background: linear-gradient(180deg, #3a3550, #221e33);
+    background: linear-gradient(180deg, var(--pad-hi, #3a3550), var(--pad-lo, #221e33));
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 1px 0 #000;
 }
 
@@ -480,7 +480,7 @@ function keyClick(e: MouseEvent, kind: Mark, bar: number) {
 
 .dr-join:hover .dr-join-cap {
     opacity: 1;
-    background: linear-gradient(180deg, #4a4466, #2b2640);
+    background: linear-gradient(180deg, var(--pad-beat-hi, #4a4466), var(--pad-beat-lo, #2b2640));
 }
 
 .dr-join.lit .dr-join-line {

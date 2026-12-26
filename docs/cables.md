@@ -29,8 +29,8 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   - The top bar.
   - **The pads' piece**: Volume, Tempo and Swing, the display, and REC, Roll a song and Play in one
     row; under it the four instruments' keys down the left, and the pads of the one picked.
-  - A gap of 92 px (56 in a low window: below), where a mint cord hangs from the pads' piece to the open
-    box. The **All cables** key is at its right end, where the cord never comes.
+  - A gap of 92 px (56 in a low window: below), where a green cord hangs from the pads' piece to the open
+    box, in the backs' rubber (item 89). The **All cables** key is at its right end, where the cord never comes.
   - **Four boxes** (`PartBoxes.vue`), 82 px tall: **Song** (the machine rail: mixer, scope and
     spectrogram, Chop, the ambient sounds, patterns A–F and the chain), **Compose** (Pattern Tools,
     Melody Maker), **Sound** (the instrument's) and **Pedals**. Each has a picture of its part, live:
@@ -46,9 +46,9 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   saved, and counted once a visit (`part/song`, `part/compose`, `part/sound`, `part/pedals`).
 - **The open box clicked again stays on its front** (item 85), and only brings its part into sight. It
   turned the part round until then, and every box opened after that on its back: on a laptop, where the
-  open part is under the window's edge, that's what a newcomer's first click on Sound did. A box shows
-  its part's front, whatever the last one showed (`openBox()`); its key, **See the back**, is the only
-  thing that turns it.
+  open part is under the window's edge, that's what a newcomer's first click on Sound did. A box opens
+  its part's front (`openBox()`), and since item 89 a part has no other side of its own: only **All
+  cables** turns anything round.
 - **The page moves down by itself** when what a click opens ends under the window's edge (a laptop's
   window is about 720 px tall), just enough to show it, the boxes still in sight. In the mockups a
   click there seemed to do nothing.
@@ -76,89 +76,108 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
 - A part that's closed is `display: none`: its screens stop drawing (docs/rail.md, "The views'
   clock") and its controls are out of the keyboard's way.
 - The boxes are a tab list (`role="tablist"`, "Parts"): the arrow keys, Home and End open a part.
-  "See the back" is a button on the open box but not in it, as a button can't hold a button.
 - **Under 1200 px** there are no boxes and no cables: the same pieces as before with gaps between
   them (22 px, 18 under 720), as in A, and the tabs with the part they show are one piece.
 - **Phone mode and the Simple view didn't change**: every page of both was compared pixel by pixel
   with the build before, at five sizes.
 - A box is no place for the first-Generate hint: it shows when Compose is opened.
 - Tests: "laid out like hardware…" (what's where, at 1600, 1280 and 1200 px, and the tabs), "steady:
-  switching instruments moves nothing", "every control can be clicked…" (every part and every back),
-  "Play and REC (item 32)…" (the second Play) and the nine "item 83: …" tests at the end of `e2e/app.spec.ts`. A test opens the part it works on
-  with `openPart(page, 'Song')`, which picks the tab in a narrower window, and picks an instrument with
+  switching instruments moves nothing", "every control can be clicked…" (every part and the backs),
+  "Play and REC (item 32)…" (the second Play) and the "item 83: …" tests at the end of
+  `e2e/app.spec.ts`. A test opens the part it works on with `openPart(page, 'Song')`, which picks the tab in a narrower window, and picks an instrument with
   `showKey(page, 'Bass')`. In a low window `openPart` waits until the page has stopped moving (`atRest`):
   a place measured before that is one it was passing.
 
 ## The backs and their cables
-- **Two ways round.** The open box's key (**See the back**) turns that part round to its own back, the
-  page's width (a click on the open box did too until item 85); another box opens on its front. **All cables**
-  turns all four round at once, in the boxes' places, with the cables that run between them; a
-  plate's magnifier opens that part's own back, and the key again goes back to what was showing. The
-  pads and Play stay at the front, so what a cable does is heard at once.
-- **A cable is a switch the front has**, along the sound's real way: plugged in is on, pulled out is
-  off. Nothing new can be patched, so nothing is saved that wasn't, and the front always says the
-  same. The maintainer's rule for cables from B on: plainly fixed, or true.
-  - A click on a socket plugs it in or pulls it out.
-  - A plug can be taken in hand (a mouse or a finger): the sockets it fits are ringed; dropped in one
-    it goes there, **dropped anywhere else it's out** and hangs from its other end. A loose plug can be
-    taken where it hangs, or clicked to put it back.
-  - One that is always in something (the key, Melody or Arpeggio, the range, who Compose writes for,
-    Bass's wave) goes back in when it's dropped elsewhere.
-  - A switch that leads nowhere (Song, Chop, Master, a pedal, an ambient sound, a drum's Snap) is two
-    sockets with one name and a short cord between them while it's on. The two share a groove: eight
-    sockets in a row didn't say which belonged together.
-  - A few cables can't be moved: they show the sound's way (inside an instrument, the pedals' way back
-    into the mix, the speakers').
+- **One way round** (item 89): the **All cables** key turns all four parts round at once, in the boxes'
+  places, with the cables that run between them, and turns them back. The pads and Play stay at the front,
+  so what a cable does is heard at once.
+- **What item 89 changed, and why** (the maintainer's notes 2 and 3 after PR 211, drawn on the review page
+  and picked there; until then each part had a back of its own as well, the page's width, opened by its box's
+  "See the back" or a magnifier on its plate):
+  - "Remove the backs of the individual panels and keep the "All cables" mode." Nothing was lost: every
+    switch on them is on the front.
+  - "Some of the cables move when I switch in SONG … They don't move to a different input, they become
+    different lengths or arranged differently, so it looks strange." A cable's length and lean went by its
+    place in the list, so one more or less moved the others. Now **each cable has a hang of its own**,
+    written beside it in `cables.ts`, which nothing else switched can change (a unit test tries them, a
+    browser test measures them).
+  - "It's confusing as a user because right now if I click on one of the pedals like Drive and try moving the
+    cable just to any random other input, it seems the cable just disappears." A pedal was two sockets with a
+    cord between them while it was on: a cable that said "on", though a cable says "goes there". So the rule
+    is now: **a key with a lamp turns something on; a cable says where something goes.** The pedals and the
+    kit's drums are keys. Song, Chop, Master, Snap, the ambient sounds, the key and the range left the back:
+    they only turn on, or don't go anywhere, and the front has them.
+  - "Change the patch cords to be less AI-looking and a little more human-created looking or realistic
+    looking": look **A, rubber**, of three (below).
+- **A cable is a switch the front has**, along the sound's real way. Nothing new can be patched, so nothing is
+  saved that wasn't, and the front always says the same. **Coloured cables are yours to move, black ones
+  stay** (the pedals' links, their way into the mix, the speakers'), which a strip of label tape beside the
+  key says: "Pull a plug and put it where you want it. Black cables stay."
+  - A click on a socket puts its cable there; on one that's in, it pulls it out.
+  - **A plug in hand** (a mouse or a finger): the sockets it fits are ringed, everything else but its other
+    end dims, and a paper label under it says where it goes ("Drift fits here: the pedals, or straight to the
+    mix"). Near a socket it fits, it sits in it already.
+  - Dropped there, it's in. **Dropped in one it doesn't fit, in a bay or off the board, it swings back** to
+    where it was: nothing changes. **Dropped on bare metal, it hangs loose**, and a label says what that
+    means ("Drift is unplugged: silent"; one label however many are out). It's clicked, or taken, to put it
+    back.
+  - One that is always in something (Melody or Arpeggio, who Compose writes for, Bass's wave) swings back
+    from the metal too.
   - A socket that would do nothing now is dimmed, and its title says what's missing, in the words of
-    the front's own switch (Song with no cell filled; Pulse with no pad playing it; FM while it's off).
-- **What's where**, in `src/lib/cables.ts` as plain data (plates, rows of bays, sockets, cables; an
-  `Act` is what a socket does, and `patch()` in `DrumSequencer.vue` does it with the front's own
-  functions, so an undo step, a count or a wait for the bar is the same):
+    the front's own switch (Pulse with no pad playing it; FM while it's off).
+- **What's where**, in `src/lib/cables.ts` as plain data (`allBacks()`: plates, rows of bays, sockets, cables,
+  labels; an `Act` is what a socket does, and `patch()` in `DrumSequencer.vue` does it with the front's own
+  functions, so an undo step, a count or a wait for the bar is the same). **The plates stand in the order the
+  sound travels**, not the boxes':
 
-  | Back | Its own (the page's width) | In All cables |
-  |---|---|---|
-  | Song | Each instrument on or off; the ambient sounds of the pattern showing; Song, Chop, Master; the speakers | Song, Chop, Master; the instruments that go past the pedals; the speakers |
-  | Compose | The key; Melody or Arpeggio; the range; Synth or Bass | Melody or Arpeggio; its tunes, into Sound |
-  | Sound | The inside of the instrument on the pads: the Synth's waves, filter and envelope with the LFO, FM, Unison and Noise plugged into them; Bass's wave; each drum and its Snap; Drift's Pulse | The same instrument's one patch bay; each instrument out |
-  | Pedals | Each instrument through the pedals (FX), past them, or out; the pedals in the sound's order | Each pedal; the instruments that go through them; their way back |
+  | Plate | On it |
+  |---|---|
+  | Compose | It writes a melody or an arpeggio; its tunes, into the Synth or Bass on Sound (loose while Drums or Drift is on the pads: "Tunes are for the Synth or Bass"); a sticker with the app's logo |
+  | Sound | The bay of the instrument on the pads: what the Synth's LFO moves; Bass's wave; a key for each drum; what Drift pulses in. Under it, tunes in, and each instrument's sound out |
+  | Pedals | A key for each pedal, in the sound's order, joined by short black cables; the four instruments in; their way out |
+  | Song | Into the mix: the pedals, and each instrument that goes past them; the speakers |
 
-  The pedals' cables skip what's off, and the delay and the reverb are side by side, both fed by the
-  overdrive, as they are (docs/engine.md; `pedalCables()`). A plug taken from one pedal's In to
-  another's turns the one off and the other on.
 - **Lights** run along a cable as the notes of the instruments it carries play (`by`; `after` is how
   long the sound takes to get there): `playsAt()` in `DrumSequencer.vue`, so a muted or soloed-out
-  instrument has none. A light takes 420 ms along any cable. On the front, one runs down the mint cord
+  instrument has none. A light takes 420 ms along any cable. On the front, one runs down the green cord
   on every beat. None with `prefers-reduced-motion`, and then the backs change at once too.
-- **Colours**: an instrument's cable is in its colour (`MACHINE_COLOURS`; a unit test compares them
-  with `_themes.scss`'s `--mc`), a drum's in its pads', the LFO's amber (blue in Analog, as its card),
-  Compose's tunes in the accent (what makes something), what's on in the LEDs' mint, a pedal's in its
-  own. The name over a socket is in the cable's colour while it's in, so the colour isn't the only sign:
-  the plug is.
-- **The turn**: `cables` is what was asked for, which the keys say at once; `turned` is what the pieces
-  show, set two frames after the back is there, so front and back turn together (`data-cables` on the
+- **Colours**: an instrument's cable is a deeper shade of its colour, as rubber has it (`CORDS`), and its light
+  and the name over its socket the colour itself (`MACHINE_COLOURS`; a unit test compares them with
+  `_themes.scss`'s `--mc`); the LFO's amber (blue in Analog, as its card: `--cord-lfo`), Compose's tunes the
+  accent (what makes something); a pedal's name in its own (`--pedal-drive`...). The name is coloured only
+  while the cable's in, so the colour isn't the only sign: the plug is.
+- **The turn**: `cables` is what was asked for, which the key says at once; `turned` is what the pieces
+  show, set two frames after the back is there, so front and back turn together (`data-cables="all"` on the
   grid; 460 ms, the four plates 65 ms apart). `turning` (`data-turning`) is on from just before a turn
   until the fronts are back: only then does anything have a transform, so a pop-up on the front is placed
   as ever, and at rest the backs aren't in the page at all. The side turned away is `inert`.
-- `CableBacks.vue` is a chunk of its own (20 kB), fetched as the layout shows; offline before that, the
-  keys turn nothing. It holds what it showed while it's turned away, so it doesn't change on its way
+- `CableBacks.vue` is a chunk of its own (15 kB), fetched as the layout shows; offline before that, the
+  key turns nothing. It holds what it showed while it's turned away, so it doesn't change on its way
   round. The cords are measured once the plates lie flat, and swing in.
-- **The cords**: `cordPath()` (`src/lib/cord.ts`) is a cubic that hangs; `useCords.ts` gives each a
-  damped spring (moved, it sways, then rests) and moves plugs and lights in its own frames, none at rest;
-  `CordShape.vue` draws one: a shadow, an edge, a body, a shine and its plugs.
+- **The cords** (look A, rubber; B was woven cloth, C the old ones made thinner): matte, one soft light along
+  the top instead of a shine, moulded plugs with ribs, seen from the front in their sockets and from the
+  side when loose or in hand, deeper colours. `cordPath()` (`src/lib/cord.ts`) is a cubic that hangs, each end
+  leaning its own way; `shadowPath()` is its shadow, close beside the plugs and further off where the cord
+  stands off the metal; `useCords.ts` gives each a damped spring (moved, it sways, then rests) and moves
+  plugs and lights in its own frames, none at rest; `CordShape.vue` draws one, the shadows of all of them
+  first, under every cord.
 - **No CSS filters in them, and the lights in a layer of their own** (`CordLights.vue`): a blur is drawn
   again at every frame of anything in its `<svg>`. Playing at 1600 × 1200 (measured with software
-  drawing, the worst case; the page before item 83 took 65–72 % of a core), All cables took 220 % and
-  Sound's back 245 % at 41 frames a second with blurred shadows and glowing lights; with a few strokes
-  for the shadow and the lights apart, 76 % and 80 % at 60. Safari has no filters inside an `<svg>` either.
+  drawing, the worst case; the page before item 83 took 65–72 % of a core), All cables took 220 % with
+  blurred shadows and glowing lights; with a few strokes for the shadow and the lights apart, 76 % at 60
+  frames a second. Rubber costs the same as the cords before it (126–129 % beside 122–130 %, every process,
+  a rolled song playing). Safari has no filters inside an `<svg>` either.
 - **For a screen reader or a keyboard**: each socket that does something is a button, named by what's true
-  when it's in ("The LFO moves Pitch"), pressed when it is; a cable's second end, the holes and the loose
-  plugs are for the mouse only.
-- **A new switch on the front** needs nothing here. To give it a socket: a `Jack` with an `Act` in
-  `cables.ts`, its case in `patch()`, its state in `cableState` and `PatchState`. `cables.test.ts` then
-  checks that it's down when a cable ends in it.
-- Sound's back is signed, as a maker's plate: "Ephemeral Wave Studio. Made in a browser. No batteries
-  needed." (`.cb-serial`; it said Studio 2 until item 85, one name for the app).
-- Tests: `src/lib/cables.test.ts` and `cord.test.ts`; the "item 83: …" tests in `e2e/app.spec.ts` (each
-  back by click, by hand and by keyboard, heard, and against the saved project; the lights; a low window;
-  reduced motion; no name over its key), and "item 85: a laptop's window…" (the boxes' names, their
-  second click, ↑ Pads); `scripts/webkit-check.mjs` turns them round in Safari's engine.
+  when it's in ("The LFO moves Pitch"), pressed when it is, as is each key ("Reverb is on"); Tab goes in the
+  order the sound travels. The loose plugs, the labels and the tape are for the eye and the mouse: the
+  sockets say the same.
+- **A new switch on the front** needs nothing here. To give it a place, first ask what it is: something that's
+  on or off is a key (`key: true`), something that goes somewhere is a cable, with a hang of its own. Then a
+  `Jack` with an `Act` in `cables.ts`, its case in `patch()`, its state in `cableState` and `PatchState`.
+  `cables.test.ts` then checks that it's down when a cable ends in it.
+- Tests: `src/lib/cables.test.ts` and `cord.test.ts`; the "item 83: …" and "item 89: …" tests in
+  `e2e/app.spec.ts` (All cables by click, by hand and by keyboard, heard, and against the saved project; a plug
+  dropped where it doesn't fit; no cable moving but the one switched; the lights; a low window; reduced
+  motion; no name over its key), and "item 85: a laptop's window…" (the boxes' names, their second click,
+  ↑ Pads); `scripts/webkit-check.mjs` turns them round in Safari's engine.

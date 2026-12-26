@@ -5,13 +5,15 @@
 // clock", is for what moves with the sound), and none at all with reduced motion.
 import { onBeforeUnmount, ref, shallowRef, type Ref } from 'vue';
 import type { CordPlug } from '../components/CordShape.vue';
-import { cordBack, cordPath, createSway, lightDash, type End, type Hang } from '../lib/cord';
+import { cordPath, createSway, lightDash, shadowPath, type End, type Hang } from '../lib/cord';
 
-export type CordSpec = { id: string; colour: string; width: number; a: End; b: End; hang: Hang; plugs: CordPlug[] };
+/** `off`: how far its shadow falls from it in its middle; `light`: its lights' colour, its own if there's none */
+export type CordSpec = { id: string; colour: string; light?: string; width: number; a: End; b: End; hang: Hang; off?: number; plugs: CordPlug[] };
 type Cord = CordSpec & { sway: ReturnType<typeof createSway>; from?: { a: End; b: End; at: number } };
 
 /** How long a light takes along a cord, and a plug from one socket to another (ms) */
 const RUN_MS = 420, MOVE_MS = 380;
+const OFF = 15;
 /** The lights each cord has (CordLights.vue): a note may start before the last one's has arrived */
 export const LIGHTS = 3;
 const ease = (t: number) => 1 - (1 - t) ** 3;
@@ -20,9 +22,9 @@ const apart = (p: End, q: End) => Math.hypot(p.x - q.x, p.y - q.y);
 /** `lights`: the layer the lights are in, over the cords */
 export function useCords(lights: Ref<{ svg: SVGSVGElement | null } | null>) {
     const cords = shallowRef<Cord[]>([]);
-    // What CordShape draws: each cord's path, the same from its other end, and its plugs
+    // What CordShape draws: each cord's path, its shadow's, and its plugs
     const paths = shallowRef<string[]>([]);
-    const backs = shallowRef<string[]>([]);
+    const shades = shallowRef<string[]>([]);
     const plugs = shallowRef<CordPlug[][]>([]);
     const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const runs = new Map<string, number[]>();
@@ -42,14 +44,16 @@ export function useCords(lights: Ref<{ svg: SVGSVGElement | null } | null>) {
         for (const c of cords.value) {
             const e = ends(c, now);
             p.push(cordPath(e.a, e.b, c.hang, c.sway.at));
-            r.push(cordBack(e.a, e.b, c.hang, c.sway.at));
+            r.push(shadowPath(e.a, e.b, c.hang, c.off ?? OFF, c.plugs[0]?.kind === 'loose' ? 'a' : c.plugs[1]?.kind === 'loose' ? 'b' : undefined, c.sway.at));
             g.push(c.plugs.map((q, i) => {
-                const to = i ? c.b : c.a, at = i ? e.b : e.a;
-                return { ...q, x: q.x + at.x - to.x, y: q.y + at.y - to.y };
+                const to = i ? c.b : c.a, at = i ? e.b : e.a, away = apart(at, to) > 4;
+                // (on its way to a socket it's seen from the side, its tip first)
+                const its = q.kind === 'front' && away ? { ...q, kind: 'loose' as const, turn: to.x < at.x ? 60 : -60 } : q;
+                return { ...its, x: q.x + at.x - to.x, y: q.y + at.y - to.y };
             }));
         }
         paths.value = p;
-        backs.value = r;
+        shades.value = r;
         plugs.value = g;
     }
 
@@ -92,7 +96,7 @@ export function useCords(lights: Ref<{ svg: SVGSVGElement | null } | null>) {
     onBeforeUnmount(() => cancelAnimationFrame(raf));
 
     return {
-        cords, paths, backs, plugs,
+        cords, paths, shades, plugs,
         /** The cords as they should be. `move`: one whose end is somewhere else now goes there, plug in hand */
         set(list: CordSpec[], move = false) {
             const old = new Map(cords.value.map((c) => [c.id, c]));

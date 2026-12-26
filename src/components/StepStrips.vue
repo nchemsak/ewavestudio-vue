@@ -181,7 +181,7 @@ function up() { paint = null; }
     grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
     grid-auto-rows: 20px;
     border-radius: 6px;
-    background: linear-gradient(180deg, #0b0a12, #15131f);
+    background: linear-gradient(180deg, var(--well-hi, #0b0a12), var(--well-lo, #15131f));
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, .8), 0 1px 0 rgba(255, 255, 255, .06);
     /* a finger drawn along paints; up or down scrolls the page (the Full view on a phone) */
     touch-action: pan-y;

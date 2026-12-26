@@ -49,7 +49,7 @@ const emit = defineEmits<{ (e: 'choose', id: string): void; (e: 'toggle-mute', i
 
 /* The one on the pads: down, ringed in its colour */
 .ik-key.on {
-    background: linear-gradient(color-mix(in oklab, var(--mc) 26%, #120a22), color-mix(in oklab, var(--mc) 14%, #120a22));
+    background: linear-gradient(color-mix(in oklab, var(--mc) 26%, var(--key-lit, #120a22)), color-mix(in oklab, var(--mc) 14%, var(--key-lit, #120a22)));
     box-shadow: inset 0 2px 6px rgb(0 0 0 / .6), inset 0 0 0 1.5px var(--mc), 0 0 16px color-mix(in oklab, var(--mc), transparent 72%);
 }
 

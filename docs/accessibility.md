@@ -53,7 +53,7 @@ For something new, in short:
   paper); a control with no rule of its own keeps the browser's. 140 controls had none until item 86:
   their rule named `--pt-accent`, which holds a number, so the browser dropped it. Where the accent
   was lost it's another colour: on the pedals their dark ink, and on the page itself (the four boxes,
-  All cables), which is lavender in Synthwave, a white line in a dark one. The Melody Maker's keys
+  All cables), which is lavender in Synthwave and brown in Analog, a white line in a dark one. The Melody Maker's keys
   touch, so theirs is inside the key. It shows for the keyboard only (`:focus-visible`).
 - Browser tests: "item 86: a sheet takes the keyboard in, Tab stays in it, Escape closes it…"; "item
   86: a song rolled, changed, saved and exported with the keyboard alone, in the Full view and the Simple

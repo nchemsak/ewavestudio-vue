@@ -4,13 +4,12 @@
      One part is open under them, joined to its box, and a cord runs from the pads to it: a click on
      another box moves the plug over and opens that part. They're the tabs the narrower Full view
      has (DrumSequencer's PANEL_TABS), made big.
-     The cables are on the backs (CableBacks.vue): "See the back", on the open box, turns its part
-     round; All cables, at the gap's right end where the cord never comes, turns all four round at
-     once. A box itself only ever shows its part's front (item 85): the open one, clicked again,
-     brings it into sight. docs/cables.md. -->
+     The cables are on the backs (CableBacks.vue): All cables, at the gap's right end where the cord never
+     comes, turns all four round at once. A box itself only opens its part: the open one, clicked again,
+     brings it into sight (item 85). docs/cables.md. -->
 <template>
-    <div ref="root" class="parts" :class="{ away: turned === 'all', back: turned === 'part' }">
-        <div class="parts-boxes" role="tablist" aria-label="Parts" :inert="turned === 'all'" @keydown="onKeydown">
+    <div ref="root" class="parts" :class="{ away: turned }">
+        <div class="parts-boxes" role="tablist" aria-label="Parts" :inert="turned" @keydown="onKeydown">
             <button v-for="(p, i) in parts" :id="`part-${p.id}`" :key="p.id" type="button" role="tab" class="parts-box"
                 :class="{ on: p.id === open }" :style="{ '--i': i }" :aria-selected="p.id === open ? 'true' : 'false'"
                 :aria-controls="p.panel" :tabindex="p.id === open ? 0 : -1"
@@ -26,20 +25,16 @@
                     <svg v-else-if="p.id === 'sound'" viewBox="0 0 120 40" preserveAspectRatio="none" :data-machine="machine.id"><path :ref="(el) => { wave = el as SVGPathElement | null; }" class="parts-wave" d="M0 20 H120" /></svg>
                     <span v-else class="parts-pedals"><i v-for="f in pedals" :key="f.id" :class="[f.id, { lit: f.on }]"></i></span>
                 </span>
-                <span class="parts-words"><b>{{ p.name }}</b><small v-if="p.id !== open">{{ p.says }}</small></span>
+                <span class="parts-words"><b>{{ p.name }}</b><small>{{ p.says }}</small></span>
             </button>
         </div>
 
-        <!-- Turns the open part round: on its box, but a button of its own, not in the box's -->
-        <button v-show="turned !== 'all'" ref="turnKey" type="button" class="hw-cap hw-cap-sm parts-turn" :style="{ '--at': openAt }" :aria-label="turnTitle"
-            :title="turnTitle" @click="emit('turn')"><svg viewBox="0 0 20 14" aria-hidden="true"><path
-                d="M16.5 5.2C15.4 3.3 12.9 2 10 2 5.9 2 2.5 4.2 2.5 7S5.9 12 10 12c1.4 0 2.7-.3 3.8-.7" /><path d="M17.4 1.5v4h-4" /></svg>See the {{ cables === 'part' ? 'front' : 'back' }}</button>
-
-        <button type="button" class="hw-cap hw-led-left parts-all" :class="{ 'hw-down': cables === 'all' }" :aria-pressed="cables === 'all' ? 'true' : 'false'"
-            :title="cables === 'all' ? 'Turn them back' : 'Turn all four round: every cable at once'" @click="emit('all')">All cables</button>
+        <button type="button" class="hw-cap hw-led-left parts-all" :class="{ 'hw-down': cables }" :aria-pressed="cables ? 'true' : 'false'"
+            :title="cables ? 'Turn them back' : 'Turn all four round: every cable at once'" @click="emit('all')">All cables</button>
 
         <svg class="parts-cords" :width="size.w" :height="size.h" aria-hidden="true">
-            <CordShape v-for="(c, i) in cords" :key="c.id" :d="paths[i] ?? ''" :r="backs[i] ?? ''" :colour="c.colour" :width="c.width" :plugs="plugs[i]" />
+            <CordShape v-for="(c, i) in cords" :key="`s-${c.id}`" shadow :d="shades[i] ?? ''" :width="c.width" :plugs="plugs[i]" />
+            <CordShape v-for="(c, i) in cords" :key="c.id" :d="paths[i] ?? ''" :colour="c.colour" :width="c.width" :plugs="plugs[i]" />
         </svg>
         <CordLights ref="lights" class="parts-cords" :cords="cords" :width="size.w" :height="size.h" />
     </div>
@@ -52,13 +47,13 @@ import CordShape from './CordShape.vue';
 import { useCords } from '../composables/useCords';
 import { chainCells, SLOT_NAMES, slotColour, type Chain } from '../lib/patterns/slots';
 import { everyViewFrame, wakeViews, watchOnScreen, type OnScreen } from '../lib/viewClock';
-import type { CablesView, PartId } from '../lib/cables';
+import type { PartId } from '../lib/cables';
 
 const props = defineProps<{
     open: PartId;
-    /** The backs asked for, and the ones the pieces show (they follow a moment later) */
-    cables: CablesView;
-    turned: CablesView;
+    /** The backs asked for, and whether the pieces show them (they follow a moment later) */
+    cables: boolean;
+    turned: boolean;
     chain: Chain;
     cell: number;           // the chain's cell playing (−1: none)
     songBars: number;       // the chain's bars; 0 while Chain is off
@@ -73,7 +68,7 @@ const props = defineProps<{
     /** Refs, so a step doesn't redraw the boxes: the light on the cord follows them */
     clock: { step: Ref<number>; playing: Ref<boolean> };
 }>();
-const emit = defineEmits<{ (e: 'open', part: PartId): void; (e: 'turn'): void; (e: 'all'): void }>();
+const emit = defineEmits<{ (e: 'open', part: PartId): void; (e: 'all'): void }>();
 
 // THE BOXES START
 const cells = computed(() => {
@@ -94,7 +89,6 @@ const parts = computed<{ id: PartId; name: string; says: string; panel: string }
     ];
 });
 const openAt = computed(() => parts.value.findIndex((p) => p.id === props.open));
-const turnTitle = computed(() => `See the ${props.cables === 'part' ? 'front' : 'back'} of ${parts.value[openAt.value]?.name}`);
 
 // Left/Right, Home and End move between the boxes, as in any tab list
 function onKeydown(e: KeyboardEvent) {
@@ -105,8 +99,6 @@ function onKeydown(e: KeyboardEvent) {
     emit('open', parts.value[next].id);
     nextTick(() => document.getElementById(`part-${parts.value[next].id}`)?.focus());
 }
-const turnKey = ref<HTMLButtonElement | null>(null);
-defineExpose({ focusTurnKey: () => turnKey.value?.focus({ preventScroll: true }) });
 
 // Compose's picture: an octave, the key's note lit
 const WHITES = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
@@ -133,9 +125,10 @@ function drawWave(_now: number, dt: number) {
 // From under the pads' middle to the open box, across the gap over the boxes (the root's padding)
 const root = ref<HTMLElement | null>(null), lights = ref<InstanceType<typeof CordLights> | null>(null);
 const size = ref({ w: 0, h: 0 });
-const { cords, paths, backs, plugs, set, run, push } = useCords(lights);
+const { cords, paths, shades, plugs, set, run, push } = useCords(lights);
+const GREEN = '#2f9a6c'; // (the LEDs' own, as rubber; its light is theirs)
 // (a low window's gap is lower: smaller plugs on a thinner cord, which hangs less)
-const TALL = { plug: 0.82, width: 9.5, reach: [24, 22], sag: [6, 8] }, LOW = { plug: 0.62, width: 7.5, reach: [9, 13], sag: [3, 4] };
+const TALL = { plug: 0.82, width: 11, reach: [24, 22], sag: [14, 14] }, LOW = { plug: 0.62, width: 8.6, reach: [9, 13], sag: [5, 5] };
 function lay(move = false) {
     const o = root.value?.getBoundingClientRect(), jack = root.value?.querySelector(`.parts-jack[data-part="${props.open}"]`)?.getBoundingClientRect();
     if (!o || !jack?.width) return set([]);
@@ -143,7 +136,7 @@ function lay(move = false) {
     const from = { x: o.width / 2, y: 0 }, to = { x: jack.left + jack.width / 2 - o.left, y: jack.top - o.top };
     const k = to.y < 70 ? LOW : TALL, out = 30 * k.plug; // (a plug is 30 long)
     set([{
-        id: 'open', colour: 'var(--hw-led)', width: k.width,
+        id: 'open', colour: GREEN, light: 'var(--hw-led)', width: k.width, off: k.width,
         a: { x: from.x, y: from.y + out, dx: 0, dy: 1 }, b: { x: to.x, y: to.y - out, dx: 0, dy: -1 },
         hang: { reach: k.reach[0] + k.reach[1] * Math.min(1, Math.abs(from.x - to.x) / 420), sagA: k.sag[0], sagB: k.sag[1] },
         plugs: [{ kind: 'side', ...from, turn: 90, size: k.plug }, { kind: 'side', ...to, turn: 270, size: k.plug }],
@@ -151,10 +144,10 @@ function lay(move = false) {
 }
 watch(() => props.open, () => nextTick(() => lay(true)));
 // (measured flat: a box on its side has no width, and turned away it's hidden)
-watch(() => props.turned, (to, was) => { if (was === 'all' && to !== 'all') setTimeout(() => lay(), 700); });
+watch(() => props.turned, (to) => { if (!to) setTimeout(() => lay(), 700); });
 // A light on every beat, and a push as Play starts
 watch(() => (props.clock.playing.value ? props.clock.step.value : -1), (s, was) => {
-    if (s < 0 || props.turned === 'all') return;
+    if (s < 0 || props.turned) return;
     if (was === -1) push('open', 60, 60);
     if (s % 4 === 0) run('open');
 });
@@ -165,7 +158,7 @@ let ro: ResizeObserver | null = null, stop = () => { };
 onMounted(() => {
     lay();
     if (root.value) {
-        ro = new ResizeObserver(() => { if (props.turned !== 'all') lay(); });
+        ro = new ResizeObserver(() => { if (!props.turned) lay(); });
         ro.observe(root.value, { box: 'border-box' }); // (the gap is its padding)
         screen = watchOnScreen(root.value);
     }
@@ -235,29 +228,6 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
     z-index: 1;
 }
 
-/* While its back shows, the box is the back's metal too (it changes as the part is edge on) */
-.parts-box > * {
-    position: relative;
-    z-index: 3;
-}
-
-.parts-box.on::before {
-    content: "";
-    position: absolute;
-    inset: -1px -1px -18px;
-    border: 1px solid rgb(255 255 255 / .12);
-    border-bottom: 0;
-    border-radius: 16px 16px 0 0;
-    background: linear-gradient(180deg, color-mix(in oklab, var(--back-metal), white 9%), color-mix(in oklab, var(--back-metal), white 6%));
-    opacity: 0;
-    transition: opacity .08s .2s;
-    z-index: 2;
-}
-
-.back .parts-box.on::before {
-    opacity: 1;
-}
-
 .parts-words {
     display: grid;
     gap: 7px;
@@ -279,44 +249,9 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
     opacity: .72;
 }
 
-/* (its key is under its name, where the others say what they hold) */
-.parts-box.on .parts-words {
-    align-self: start;
-    margin-top: 3px;
-}
-
 .parts-box.on b {
     color: var(--hw-led);
     text-shadow: 0 0 10px color-mix(in oklab, var(--hw-led), transparent 45%);
-}
-
-/* The two keys. "See the back": on the open box, whose number `--at` is, beside its picture */
-.parts-turn {
-    position: absolute;
-    left: calc(var(--at) * (100% + var(--gap)) / 4 + 155px);
-    bottom: 14px;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    height: 25px;
-    padding: 0 10px 0 8px;
-    border-radius: 7px;
-    font: 700 11.5px/1 var(--pt-font);
-    white-space: nowrap;
-    z-index: 4;
-}
-
-.parts-turn svg {
-    width: 17px;
-    height: 12px;
-}
-
-.parts-turn path {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
 }
 
 .parts-all {
@@ -341,20 +276,13 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
     }
 }
 
-/* A narrower box: its key keeps clear of its edge */
+/* Narrower boxes */
 @media (max-width: 1320px) {
     .parts { --gap: 12px; }
 
     .parts-box {
         gap: 10px;
         padding-inline: 12px;
-    }
-
-    .parts-turn {
-        left: calc(var(--at) * (100% + var(--gap)) / 4 + 147px);
-        gap: 5px;
-        padding: 0 8px 0 7px;
-        font-size: 11px;
     }
 }
 
@@ -407,7 +335,7 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
     height: 54px;
     padding: 7px;
     border-radius: 8px;
-    background: #0f141b;
+    background: var(--box-screen, #0f141b);
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07), inset 0 2px 10px rgb(0 0 0 / .6);
 }
 
@@ -474,14 +402,14 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
 
 .parts-pedals i.lit { opacity: 1; }
 .parts-pedals i.lit::before { background: #ff4545; box-shadow: 0 0 6px 1px #ff4545; }
-.parts-pedals .delay { --pc: #f2857c; }
-.parts-pedals .drive { --pc: #ecc561; }
-.parts-pedals .reverb { --pc: #b9a2e4; }
-.parts-pedals .tape { --pc: #6cc9bd; }
+.parts-pedals .delay { --pc: var(--pedal-delay); }
+.parts-pedals .drive { --pc: var(--pedal-drive); }
+.parts-pedals .reverb { --pc: var(--pedal-reverb); }
+.parts-pedals .tape { --pc: var(--pedal-tape); }
 /* THE PICTURES END */
 
 @media (prefers-reduced-motion: reduce) {
-    .parts-box, .parts-box::before, .parts-cords { transition: none !important; }
+    .parts-box, .parts-cords { transition: none !important; }
     .parts-box:not(.on):hover { translate: none; }
 }
 </style>

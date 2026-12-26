@@ -5,7 +5,7 @@
 // shows the picture about 280 px wide, so it's a few things, large. (Until item 85 it was the whole
 // app at 1600 × 840: its name was nowhere on it, and its words were a pixel or two tall.)
 // The Synth plays its Keys and Bounce, the Drums their Kit and Breaks, Bass its Acid and Rolling,
-// Drift its Strings and Rise.
+// Drift its Strings and Rise. In Analog, the theme the app opens in (item 89).
 //
 // Run it when the app's look has changed, against a build served at :4173:
 //   npm run build && npm run preview      (in one terminal)
@@ -64,11 +64,11 @@ await card.setContent(`<style>
 	@font-face { font-family: Recursive; font-weight: 400 800; src: url(data:font/woff2;base64,${inline('src/assets/fonts/recursive-mono.woff2')}) }
 	body { margin: 0 }
 	.card { position: relative; width: 1200px; height: 630px; overflow: hidden; color: #fff; font-family: Recursive;
-		background: radial-gradient(90% 120% at 12% 0%, #5b2a86 0%, #2a0f52 45%, #170730 100%) }
+		background: radial-gradient(90% 120% at 12% 0%, #7a563b 0%, #46301f 48%, #24170f 100%) }
 	.head { position: absolute; left: 56px; top: 44px; display: flex; align-items: center; gap: 30px }
 	.head img { width: 132px; height: 132px; border-radius: 50%; box-shadow: 0 0 0 4px rgb(255 255 255 / .9) }
 	h1 { margin: 0; font-size: 72px; line-height: 1; font-weight: 800; letter-spacing: -.02em; white-space: nowrap }
-	p { margin: 16px 0 0; font-size: 34px; line-height: 1.1; font-weight: 500; color: #e6dcff }
+	p { margin: 16px 0 0; font-size: 34px; line-height: 1.1; font-weight: 500; color: #efe0c6 }
 	.app { position: absolute; left: 56px; top: 222px; width: 1190px; border-radius: 26px 0 0 0; box-shadow: 0 0 0 3px #7cc8ff, 0 18px 60px rgb(0 0 0 / .6) }
 </style>
 <div class="card">

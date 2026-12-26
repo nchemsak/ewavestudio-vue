@@ -1,7 +1,8 @@
 // The themes, and which view offers which (item 66). Sunrise, the light one (item 55), is the
 // Simple view's: it opens in it, a tablet's and a computer's alike. The Full view offers the three
-// dark ones only. Phone mode offers all four, Synthwave first, as before. Each view remembers its
-// own pick (useTheme.ts), so Simple | Full brings its look with it.
+// dark ones only, and phone mode all four; both open in Analog since item 89 (the maintainer's call;
+// Synthwave until then). Each view remembers its own pick (useTheme.ts), so Simple | Full brings its
+// look with it.
 export const THEMES = ['dark', 'synthwave', 'analog', 'sunrise'] as const;
 export type ThemeName = (typeof THEMES)[number];
 
@@ -18,10 +19,10 @@ export const VIEW_THEMES: Record<ThemeView, readonly ThemeName[]> = {
 };
 
 // The theme a view opens in, until one is picked there
-export const FIRST_THEME: Record<ThemeView, ThemeName> = { full: 'synthwave', simple: 'sunrise', phone: 'synthwave' };
+export const FIRST_THEME: Record<ThemeView, ThemeName> = { full: 'analog', simple: 'sunrise', phone: 'analog' };
 
 // The theme a view shows: the one saved for it, if the view offers it, else the view's first (a
-// Sunrise saved before item 66 opens the Full view in Synthwave; a removed theme too, PR 89)
+// Sunrise saved before item 66 opens the Full view in Analog; a removed theme too, PR 89)
 export function themeFor(view: ThemeView, saved: string | null | undefined): ThemeName {
     return (VIEW_THEMES[view] as readonly string[]).includes(saved ?? '') ? (saved as ThemeName) : FIRST_THEME[view];
 }

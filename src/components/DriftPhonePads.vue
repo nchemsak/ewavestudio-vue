@@ -181,9 +181,9 @@ function keyClick(e: MouseEvent, b: number) {
     border: 1px solid rgba(255, 255, 255, .16);
     background:
         repeating-linear-gradient(90deg, rgba(255, 255, 255, .025) 0 1px, transparent 1px 3px),
-        linear-gradient(160deg, #3c4150, #1d2029 70%);
+        linear-gradient(160deg, var(--plate-hi, #3c4150), var(--plate-lo, #1d2029) 70%);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 -3px 8px rgba(0, 0, 0, .45), 0 2px 0 rgba(0, 0, 0, .5);
-    color: #dfe4f2;
+    color: var(--key-ink, #dfe4f2);
     font: inherit;
     overflow: hidden;
     text-align: left;
@@ -454,7 +454,7 @@ function keyClick(e: MouseEvent, b: number) {
     gap: 5px;
     padding: 2px;
     border-radius: 7px;
-    background: linear-gradient(180deg, #0b0a12, #15131f);
+    background: linear-gradient(180deg, var(--well-hi, #0b0a12), var(--well-lo, #15131f));
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, .8);
     /* a finger drawn along paints */
     touch-action: none;

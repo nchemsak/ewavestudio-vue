@@ -57,11 +57,6 @@ function init() {
 
 	sources.value = { phone: usePhoneMode(), play: usePlayView() };
 	for (const key of new Set(Object.values(KEYS))) saved[key] = read(key);
-	// A browser that once followed the system's theme opens in Synthwave
-	if (saved[KEYS.full] === 'system') {
-		saved[KEYS.full] = 'synthwave';
-		try { localStorage.setItem(KEYS.full, 'synthwave'); } catch { }
-	}
 
 	onMounted(apply);
 	watchEffect(apply);

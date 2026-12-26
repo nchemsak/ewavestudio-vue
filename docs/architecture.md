@@ -67,8 +67,8 @@ src/components/
                          open one and the All cables key (item 83; docs/cables.md)
   InstrumentKeys.vue     The four instruments' keys beside the pads in the Full view, from 1200 px:
                          a picture, a name, a LED and a meter each (item 83)
-  CableBacks.vue         The parts' backs and their cables, each part's own or all four at once (a
-                         chunk of its own; docs/cables.md); CordShape.vue draws a cord,
+  CableBacks.vue         The four parts' backs and the cables between them, all at once (a
+                         chunk of its own; docs/cables.md); CordShape.vue draws a cord in rubber,
                          CordLights.vue the lights that run along them, a layer of their own
   modules/*.vue          Synth and effect panels: Envelope, Filter, PitchEnv, Noise, FM,
                          Unison, LFOGroup, Delay, Drive, Reverb, Tape (UI only; mostly v-model);
@@ -284,9 +284,9 @@ src/lib/machines/bass.ts  The Bass machine: its settings as refs, factory values
 src/lib/bassView.ts      What the Bass machine's screen draws (pure)
 src/lib/machines/rhythm.ts  The Rhythm machine (the synth lane): its settings as refs, their
                          factory values, the voice note.ts plays (see "Audio engine (live)")
-src/lib/cables.ts        The backs' plates, sockets and cables, and what each socket does, worked
+src/lib/cables.ts        The backs' plates, sockets, keys and cables, and what each does, worked
                          out from the front's switches (pure; docs/cables.md)
-src/lib/cord.ts          A cord's path and its damped spring (pure)
+src/lib/cord.ts          A cord's path, its shadow's and its damped spring (pure)
 src/lib/noise/accents.ts  The Noise card's Accents: noise on the pattern's loudest hits (pure)
 src/lib/noise/masks.ts   The Noise card's Backbeat and Offbeats, and whether a mask is heard (pure)
 src/lib/patterns/velocityShapes.ts  Loudness's velocity shapes (Humanize until item 87; Pattern Tools,
@@ -363,7 +363,7 @@ src/lib/schema/projectSchema.ts  Project file check (hand-written, no library) +
                          migration (CURRENT_VERSION = 2); a newer version's told apart (item 84)
 src/composables/useLayer.ts      What opens over the page takes the keyboard: Tab, Escape, and the focus back
                          (docs/accessibility.md)
-src/composables/useTheme.ts      synthwave | dark | analog theme, in localStorage
+src/composables/useTheme.ts      The theme each view shows, its pick in localStorage (src/lib/themes.ts)
 src/composables/useMidiInput.ts  Web MIDI note input (see "MIDI")
 src/composables/useMidiLearn.ts  MIDI learn mode and the controller's links (see "MIDI learn")
 src/composables/usePwa.ts  Installing the app, offline use and updates, the page's side
