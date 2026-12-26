@@ -112,7 +112,7 @@ import { count } from '../lib/analytics';
 import { useLayer } from '../composables/useLayer';
 import { drumHitShape, DRUM_RANGES, KIT_ROWS, type KitId } from '../audio/drums';
 import { decodeSample, type SampleData } from '../audio/sample';
-import { deleteKept, KEPT_MAX, kitRef, slotData, slotSound, soundName, stepSound, type Drums } from '../lib/machines/drums';
+import { deleteKept, KEPT_MAX, kitRef, projectSounds, slotData, slotSound, soundName, stepSound, type Drums } from '../lib/machines/drums';
 import { soundHue } from '../lib/machines/drumColours';
 
 const props = defineProps<{
@@ -134,8 +134,8 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 const tuneText = (t: number) => `${t > 0 ? '+' : ''}${t} st`;
 
 const refs = computed(() => props.drums.slots.map((_, k) => slotSound(props.drums, k)));
-const names = computed(() => refs.value.map((r) => soundName(r, props.drums.kept)));
-const sources = computed(() => refs.value.map((r) => (r.startsWith('kit:') ? 'Kit' : 'Kept')));
+const names = computed(() => refs.value.map((r) => soundName(r, projectSounds(props.drums))));
+const sources = computed(() => refs.value.map((r) => (r.startsWith('kit:') ? 'Kit' : r.startsWith('made:') ? 'Synth' : 'Kept')));
 const hues = computed(() => refs.value.map((r) => soundHue(r)));
 const datas = computed(() => props.drums.slots.map((_, k) => slotData(props.drums, k, props.kit)));
 const lengths = computed(() => datas.value.map((d, k) => {
@@ -149,14 +149,15 @@ function setSound(k: number, sound: string) {
     d.slots = d.slots.map((s, j) => (j === k ? { ...s, sound } : s));
 }
 function step(k: number, by: 1 | -1) {
-    setSound(k, stepSound(refs.value[k], props.drums.kept, by));
+    setSound(k, stepSound(refs.value[k], projectSounds(props.drums), by));
 }
 
-// The list a slot's name opens (the plan's item 29): the kit by kind, then the kept sounds; Esc or
+// The list a slot's name opens (the plan's item 29): the kit by kind, a Homemade song's hits (item 90), then the kept sounds; Esc or
 // a click elsewhere closes it
 const openList = ref<number | null>(null);
 const listGroups = computed(() => [
     ...KIT_ROWS.map((r) => ({ kind: r.kind, items: r.ids.map((id) => ({ ref: kitRef(id), name: soundName(kitRef(id), []), hue: soundHue(kitRef(id)) })) })),
+    ...(props.drums.made.length ? [{ kind: 'From Synth', items: props.drums.made.map((k) => ({ ref: k.id, name: k.name, hue: soundHue(k.id) })) }] : []),
     ...(props.drums.kept.length ? [{ kind: 'Kept', items: props.drums.kept.map((k) => ({ ref: k.id, name: k.name, hue: soundHue(k.id) })) }] : []),
 ]);
 function choose(k: number, sound: string) {

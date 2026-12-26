@@ -5,7 +5,7 @@
 // it in its recipe (recipes.ts's AMBIENT); without a style, one song in eight. Mostly where the
 // song is quiet, its intro and breakdown, so it comes and goes; sometimes all through. Pure.
 import type { AmbientSound, SlotAmbience } from '../machines/ambience';
-import type { SlotPart } from './song';
+import type { SlotPart } from './songParts';
 import type { Rng } from './random';
 
 /** How often a flavour's songs have one, and which (a pair plays together); their Level stays as it is.

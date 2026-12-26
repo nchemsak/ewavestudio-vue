@@ -34,8 +34,8 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
   is in the app), the undo history, project snapshots (save → load round trip, older
   projects, factory defaults), presets (exact values, knob ranges, pattern untouched),
   patterns (from the key, sound untouched, the dice's rolls), the pattern slots A–D (Drift's Pulse
-  in each), the Song dice (its forms, chords by steps of the scale, energies, Drift's bars and
-  Pulse), pad colours,
+  in each), the Song dice (its forms, chords by steps of the scale, energies, how a song uses its six
+  patterns, Drift's bars and Pulse), a song's own drum hits, pad colours,
   ratchet timing, the bit crusher, knob notches, the Melody Maker's theory (moving a pattern to another key or
   scale) and arpeggio layout (Rate, fitting the bar), and the export helpers (loop folding, MIDI and zip files read
   back, names).

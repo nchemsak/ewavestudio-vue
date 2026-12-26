@@ -30,6 +30,9 @@ import { exportNames, type Ending } from '../../lib/export/names';
 // without this one: it's fetched when first used, item 62)
 export { EXPORT_BARS, DEFAULT_EXPORT_OPTIONS, type ExportBars, type ExportPlay, type ExportOptions } from './exportOptions';
 import type { ExportOptions } from './exportOptions';
+import { hitToSound } from '../../lib/machines/drums';
+import { hitVoice, type MadeHit } from '../../lib/machines/madeHits';
+import type { SampleData } from '../sample';
 
 export const STEM_PARTS: ExportPart[] = ['dry', 'delay', 'reverb', 'noise', 'tape'];
 
@@ -135,6 +138,24 @@ function oneShotState(state: StepSequencerState, hz: number, wave: string, part:
 export async function renderHit(state: StepSequencerState, hz: number, wave: string, seconds = ONE_SHOT_SECONDS): Promise<Channels> {
 	const raw = await render(oneShotState(state, hz, wave, 'mix', 1, 0), seconds);
 	return limit(trimTail(raw, Math.round(0.02 * state.sampleRate)), state.sampleRate);
+}
+
+/** A drum hit made of the Synth (madeHits.ts, the plan's item 90), rendered dry by the Synth's own voice, as Keep
+ * as drum does it (at one rate, so it's the same everywhere) */
+const MADE_RATE = 48000;
+export async function renderMadeHit(hit: MadeHit): Promise<SampleData | null> {
+	const off = { enabled: false };
+	const state = {
+		bpm: 120, stepsCount: 16, swing: 0, masterVolume: 0.75, channelVolume: 0.5, sampleRate: MADE_RATE, tailSeconds: 1,
+		synth: { ...hitVoice(hit.synth), sample: null },
+		fx: {
+			delay: { ...off, sync: false, time: 0.25, feedback: 0, mix: 0, toneEnabled: false, toneHz: 5000, toneType: 'lowpass' },
+			drive: { ...off, type: 'overdrive', amount: 0, tone: 5000, mix: 0 },
+			reverb: { ...off, mix: 0, decay: 1, tone: 0.5 },
+		},
+	} as unknown as StepSequencerState;
+	const { attackMs, decayMs } = state.synth.envelope;
+	return hitToSound(await renderHit(state, hit.hz, hit.wave, Math.max(0.3, (attackMs + decayMs) / 1000 + 0.2)), MADE_RATE);
 }
 
 const wav = (channels: Channels, sampleRate: number) => new Uint8Array(encodeWavFloat32(channels, sampleRate));

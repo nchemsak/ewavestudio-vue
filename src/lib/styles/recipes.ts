@@ -9,7 +9,7 @@ import type { Wave } from '../../audio/waves';
 import type { KitId } from '../../audio/drums';
 import { ALL_STYLES, flavorsOf, styleById, STYLES, type StyleName } from './styles';
 import type { AmbientRecipe } from '../patterns/songAmbience';
-import { SONG_OWNS, SOON, type SongLayoutRecipe } from '../patterns/song';
+import { SONG_OWNS, SOON, type SongLayoutRecipe } from '../patterns/songParts';
 
 export * from './roll';
 export { OPENINGS } from './openings';
@@ -937,10 +937,10 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 		recipe: {
 			tempo: [92, 118], swing: [0, 0], scale: 'pentMinor', scales: ['phrygian', 'dorian'], keeps: ['beat', 'bass'], forms: ['call', 'minorloop', 'three', 'rondo', 'four'],
 			handmade: [
-				{ hz: [70, 95], sound: { waves: ['sine', 'triangle'], attack: [1, 1], decay: [200, 380], cutoff: [1200, 3000], res: [0.5, 1], pitchEnv: { chance: 1, semis: [12, 24], ms: [30, 80] } } },
-				{ hz: [170, 260], sound: { waves: ['triangle', 'hollow'], attack: [1, 1], decay: [90, 180], cutoff: [1500, 4000], res: [0.5, 2], pitchEnv: { chance: 1, semis: [5, 12], ms: [12, 35] }, fm: { chance: 0.6, ratios: [1.5, 2], index: [0.5, 1.5] } } },
-				{ hz: [420, 800], sound: { waves: ['triangle', 'square', 'pulse'], attack: [1, 1], decay: [25, 60], cutoff: [1800, 4000], res: [1, 4], pitchEnv: { chance: 0.7, semis: [3, 9], ms: [5, 12] } } },
-				{ hz: [900, 1600], sound: { waves: ['sine'], attack: [1, 1], decay: [25, 70], cutoff: [5000, 9000], res: [0.5, 2], noise: { chance: 1, amount: [0.6, 0.9], color: [0.55, 0.9], burst: [15, 50] }, fm: { chance: 0.4, ratios: [3.5], index: [2, 5] } } },
+				{ name: 'Thud', hz: [70, 95], sound: { waves: ['sine', 'triangle'], attack: [1, 1], decay: [200, 380], cutoff: [1200, 3000], res: [0.5, 1], pitchEnv: { chance: 1, semis: [12, 24], ms: [30, 80] } } },
+				{ name: 'Tonk', hz: [170, 260], sound: { waves: ['triangle', 'hollow'], attack: [1, 1], decay: [90, 180], cutoff: [1500, 4000], res: [0.5, 2], pitchEnv: { chance: 1, semis: [5, 12], ms: [12, 35] }, fm: { chance: 0.6, ratios: [1.5, 2], index: [0.5, 1.5] } } },
+				{ name: 'Tick', hz: [420, 800], sound: { waves: ['triangle', 'square', 'pulse'], attack: [1, 1], decay: [25, 60], cutoff: [1800, 4000], res: [1, 4], pitchEnv: { chance: 0.7, semis: [3, 9], ms: [5, 12] } } },
+				{ name: 'Hiss', hz: [900, 1600], sound: { waves: ['sine'], attack: [1, 1], decay: [25, 70], cutoff: [5000, 9000], res: [0.5, 2], noise: { chance: 1, amount: [0.6, 0.9], color: [0.55, 0.9], burst: [15, 50] }, fm: { chance: 0.4, ratios: [3.5], index: [2, 5] } } },
 			],
 			synth: { waves: ['hollow', 'organ', 'square'], attack: [1, 5], decay: [220, 520], cutoff: [1300, 3200], res: [0.5, 2],
 				pitchEnv: { chance: 0.5, semis: [2, 5], ms: [15, 40] },
@@ -1167,7 +1167,7 @@ export function withRows(flavorId: string, rc: StyleRecipe): StyleRecipe {
 //   its build alone (`in`), in some songs (the maintainer, after the audition: "not as an overused
 //   effect that repeats 10x per song");
 // - the snare's Snap (item 68); Drift's chords struck every bar (Strike, item 43);
-// - how often a song opens with an intro in E (item 70), and which.
+// - how often a song opens with an intro (item 70), and which.
 type More = {
 	waves?: readonly Wave[];
 	rhythms?: readonly string[];
@@ -1361,8 +1361,7 @@ export function flavorFor(styleId: string, flavorId: string, part: StylePart, r:
 /** Roll a song's flavour: one of the style's, at random; none for Any */
 export function rollFlavor(styleId: string, r: () => number = Math.random): Flavor | null {
 	const style = styleById(styleId);
-	const f = new URLSearchParams(globalThis.location?.search ?? '').get('flavor'), got = style ? pickOne(style.flavors, r) : null; // AUDITION
-	return got ? flavor(style!.flavors.find((x) => x.id === f) ?? got, r) : null;
+	return style ? flavor(pickOne(style.flavors, r), r) : null;
 }
 
 // Choosing END

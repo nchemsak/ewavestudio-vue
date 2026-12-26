@@ -39,7 +39,7 @@ describe('Styles for Roll a song (item 64)', () => {
 	it('has eleven styles, the flavours the maintainer kept, a recipe each', () => {
 		expect(STYLES).toHaveLength(11);
 		const ids = IDS;
-		expect(ids).toHaveLength(52);
+		expect(ids).toHaveLength(56);
 		expect(new Set(ids).size).toBe(ids.length);
 		for (const s of STYLES) expect(s.flavors.length).toBeGreaterThanOrEqual(1);
 		// every flavour named has its recipe (but Mash-up, made of the others'), and no recipe is left
@@ -52,7 +52,7 @@ describe('Styles for Roll a song (item 64)', () => {
 		for (const gone of ['game-adventure', 'horror-slasher', 'beach-ska', 'underwater-coral']) expect(flavorById(gone), gone).toBeNull();
 	});
 
-	it('the list since item 85: Lofi, Daydream, Nightmare and Experimental; Beach and five kinds out of it; item 87\'s sixteen in', () => {
+	it('the list since item 85: Lofi, Daydream, Nightmare and Experimental; Beach and five kinds out of it; item 87\'s sixteen and item 90\'s four in', () => {
 		// ids are saved: a renamed style keeps its own (Glitch's, Horror's), only Daydream's is new
 		expect(STYLES.map((st) => [st.id, st.name])).toEqual([['ambient', 'Ambient'], ['synthwave', 'Synthwave & synth-pop'], ['club', 'Club'],
 			['dnb', 'Drum and bass'], ['idm', 'Experimental'], ['trap', 'Trap & witch house'], ['lofi', 'Lofi'], ['daydream', 'Daydream'],
@@ -61,7 +61,7 @@ describe('Styles for Roll a song (item 64)', () => {
 		expect(of('club')).toEqual(['house-deep', 'house-acid', 'techno-driving', 'techno-hypnotic', 'trance-uplifting', 'trance-progressive', 'club-jersey']);
 		expect(of('ambient')).toEqual(['ambient-float', 'ambient-pulse', 'ambient-bells', 'ambient-garden', 'beach-dub']);
 		expect(of('synthwave')).toEqual(['synthwave-outrun', 'synthwave-night', 'synthwave-sunset', 'pop-synthpop', 'pop-hyperpop']);
-		expect(of('idm')).toEqual(['idm-cutup', 'idm-clockwork', 'idm-arpstorm', 'idm-mashup', 'idm-deconstructed']);
+		expect(of('idm')).toEqual(['idm-cutup', 'idm-clockwork', 'idm-arpstorm', 'idm-mashup', 'idm-deconstructed', 'idm-homemade', 'idm-cascade', 'idm-marbles', 'idm-phase']);
 		expect(of('dnb')).toEqual(['dnb-liquid', 'dnb-jungle', 'dnb-halftime', 'dnb-minimal']);
 		expect(of('trap')).toEqual(['trap-trap', 'trap-witch', 'trap-drag', 'trap-drill', 'trap-sigil']);
 		expect(of('lofi')).toEqual(['lofi-lofi', 'lofi-triphop', 'idm-wonky', 'lofi-noir']);
@@ -244,15 +244,16 @@ describe('Styles for Roll a song (item 64)', () => {
 		}
 		expect(Object.values(LEVEL_DB).some((db) => db < 0)).toBe(true);
 		// A flavour without a trim is its recipe as written, with its style's rows (item 69; IDM has
-		// none), round 3's more (item 76), Drift's Level (item 69) and its Feel (item 87)
-		const warm = { ...withMore('idm-warm', RECIPES['idm-warm']!.recipe), feel: styleFeel('idm-warm') };
+		// none), round 3's more (item 76), Drift's Level (item 69), its Feel (item 87) and, in a soft one, no breaks (item 90)
+		const soft = (id: string) => (flavorById(id)!.recipe.soft ? { soft: true } : {});
+		const warm = { ...withMore('idm-warm', RECIPES['idm-warm']!.recipe), feel: styleFeel('idm-warm'), soft: true };
 		expect({ ...flavorById('idm-warm')!.recipe, drift: warm.drift }).toEqual(warm);
 		expect(warm.synthPattern.rhythms.length).toBeGreaterThan(RECIPES['idm-warm']!.recipe.synthPattern.rhythms.length);
 		const plain = FLAVORS.find((f) => !LEVEL_DB[f.id] && DRIFT_LEVEL[f.id] == null)!;
-		expect(plain.recipe).toEqual({ ...withMore(plain.id, withRows(plain.id, RECIPES[plain.id]!.recipe)), feel: styleFeel(plain.id) });
+		expect(plain.recipe).toEqual({ ...withMore(plain.id, withRows(plain.id, RECIPES[plain.id]!.recipe)), feel: styleFeel(plain.id), ...soft(plain.id) });
 		for (const f of FLAVORS.filter((x) => LEVEL_DB[x.id])) {
 			const raw = withMore(f.id, withRows(f.id, RECIPES[f.id]!.recipe)), gain = 10 ** (LEVEL_DB[f.id]! / 20);
-			expect({ ...trimmedRecipe(f.id, raw), feel: styleFeel(f.id) }).toEqual(f.recipe);
+			expect({ ...trimmedRecipe(f.id, raw), feel: styleFeel(f.id), ...soft(f.id) }).toEqual(f.recipe);
 			expect({ ...f.recipe.drift, level: undefined }).toEqual(raw.drift);
 			expect(f.recipe.synth).toEqual(raw.synth);
 			// The same roll, trimmed: each velocity and level × the gain, to the hundredth (with a part's own

@@ -29,6 +29,7 @@ import type { BassVoice, BassWave } from '../../audio/bass';
 import { BASS_RANGES } from '../../audio/bass';
 import type { BassStep } from '../machines/bassPresets';
 import type { DrumHit, DrumKitSlot } from '../machines/drumPresets';
+import { hitSynth, type MadeHit } from '../machines/madeHits';
 import { DRUM_RANGES, type KitId } from '../../audio/drums';
 import type { DriftVoice } from '../../audio/drift';
 import type { MotionShape } from '../../audio/driftMotion';
@@ -37,7 +38,8 @@ import type { DrumEvery } from '../../audio/drums';
 import { DRIFT_RANGES } from '../../audio/drift';
 import { DRIFT_SOUNDS } from '../machines/driftPresets';
 import { SCALES, nearestInScale, type KeyScale } from '../melody/theory';
-import { harmonyScale, type Energy, type IntroKind, type SongForm, type SongLayoutRecipe, type SongOwn } from '../patterns/song';
+import { harmonyScale, type Energy, type SongLayoutRecipe, type SongOwn } from '../patterns/songParts';
+import type { IntroKind, SongForm } from '../patterns/song';
 import { CHAIN_LENGTH, type Chain } from '../patterns/slots';
 import type { Chop, ChopCut, ChopEvery, ChopFill } from '../machines/chop';
 import type { AmbientRecipe } from '../patterns/songAmbience';
@@ -130,6 +132,18 @@ export function styleSynthSound(rc: SynthRecipe, r: Rng): SynthPreset {
 }
 
 // The Synth's sound END
+
+// Drums made of the Synth START
+// Homemade's (the plan's item 90): a hit a slot, each a Synth sound at a note of its own, rolled as the
+// Synth's sound is (madeHits.ts keeps how each is made)
+export type HitRecipe = { name: string; sound: SynthRecipe; hz: Range };
+export function styleMadeHits(rc: readonly HitRecipe[], r: Rng): MadeHit[] {
+	return rc.map((h, k) => {
+		const s = styleSynthSound(h.sound, r);
+		return { id: `made:${k + 1}`, name: h.name, hz: logBetween(r, h.hz), wave: s.wave, synth: hitSynth(s.synth) };
+	});
+}
+// Drums made of the Synth END
 
 // Notes START
 
@@ -304,6 +318,9 @@ export type BassRecipe = {
 	twin?: boolean;          // item 90: it plays the Synth's own line, lower (Phase)
 };
 
+/** Phase's (item 90): the Synth's own line, for the Bass to play lower */
+export const twinBass = (synth: StepPattern, rc: BassRecipe): (BassStep | null)[] =>
+	synth.steps.map((s) => (s ? { note: s.note, vel: trimmed(0.8, rc.gain) } : null));
 export function styleBassSound(rc: BassRecipe, r: Rng): BassVoice {
 	const v: BassVoice = {
 		wave: pick(r, rc.waves),
@@ -524,7 +541,7 @@ export type StyleRecipe = {
 	intro?: { chance: number; kinds?: readonly IntroKind[]; sounds?: readonly PartSoundRoll['intro'][] };
 	chop?: ChopRecipe;
 	soft?: boolean;           // nothing in its songs stops dead (item 90: no breaks)
-	handmade?: readonly { sound: SynthRecipe; hz: Range }[]; // item 90: its four drums, made of the Synth
+	handmade?: readonly HitRecipe[]; // item 90: its four drums, made of the Synth
 	ambient?: AmbientRecipe; // the ambient sounds under some of its songs (item 82; else none)
 };
 

@@ -17,8 +17,8 @@ import { type KeyScale } from '../melody/theory';
 import { CHAIN_LENGTH, SLOT_COUNT, emptyChain, emptyRepeats, type Chain } from './slots';
 import type { Rng } from './random';
 import { BASS_LINES, type SynthVariation } from './parts';
-import { INTROS, SONG_GROOVES, SONG_VARIATIONS, harmonyScale, introKinds, part, roundCells, type Cell, type Energy, type IntroKind, type IntroMachine,
-	type SongHas, type SongLayoutRecipe, type SongPart, type SongPlan } from './song';
+import { INTROS, SONG_GROOVES, SONG_VARIATIONS, introKinds, roundCells, type Cell, type IntroKind, type SongPlan } from './song';
+import { harmonyScale, part, type Energy, type IntroMachine, type SongHas, type SongLayoutRecipe, type SongPart } from './songParts';
 
 const pick = <T,>(r: Rng, list: readonly T[]) => list[Math.min(list.length - 1, Math.floor(r() * list.length))]!;
 const mod = (n: number, m: number) => ((n % m) + m) % m;
@@ -29,7 +29,7 @@ export const ONES = ['bridge', 'bridge', 'bridge', 'verse2', 'verse2', 'break', 
 export type SongShape = typeof PAIRS[number] | typeof ONES[number] | 'intro' | 'outro' | 'arc';
 
 export type ArrangeOpts = { scale: KeyScale; has: SongHas; own?: SongLayoutRecipe | null; introChance: number; kinds?: readonly IntroKind[];
-	soft?: boolean; shape?: SongShape }; // `shape`: this one alone (the audition's)
+	soft?: boolean; shape?: SongShape }; // `shape`: this one alone (the tests')
 
 /** Whether a chord of the scale is a plain major or minor one (harmonic minor's III and Phrygian's V aren't) */
 function steady(degree: number, scale: KeyScale): boolean {
@@ -176,12 +176,10 @@ export function arrange(base: { form: SongPlan['form']; minor: boolean; parts: r
 	// One or two of the others
 	const ones: SongShape[] = [];
 	if (want && (ONES as readonly string[]).includes(want)) ones.push(want);
-	while (ones.length < left) {
-		const w = pick(r, ONES);
-		if (ones.includes(w) || (w === 'break' && (o.soft || !o.has.drums)) || (w === 'interlude' && ones.includes('intro'))) { if (chance(0.02)) break; continue; }
-		if ((w === 'ending' && ones.includes('lastkey')) || (w === 'lastkey' && ones.includes('ending'))) continue;
-		ones.push(w);
-	}
+	// (chosen from those that can be, so it ends whatever the numbers: never thrown again until one fits)
+	const could = (w: SongShape) => !ones.includes(w) && !(w === 'break' && (o.soft || !o.has.drums)) && !(w === 'interlude' && opens)
+		&& !(w === 'ending' && ones.includes('lastkey')) && !(w === 'lastkey' && ones.includes('ending'));
+	while (ones.length < left) ones.push(pick(r, ONES.filter(could)));
 	const mids: Sec[] = [];
 	const ends: Sec[] = [];
 	let stop: number | undefined, second: readonly number[] = V, secondT: readonly number[] = T;

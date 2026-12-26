@@ -41,7 +41,7 @@ import { applyMix, mixSnapshot, resetMix, type MachineMix } from '../machines/mi
 import { AMBIENCE_LEVEL_DEFAULT, ambienceFrom, ambienceLevelFrom, anyAmbience, evenFrom, noAmbience, type SlotAmbience } from '../machines/ambience';
 import { applyChop, chopSnapshot, resetChop, type Chop } from '../machines/chop';
 import { ANY_STYLE, flavorIdFrom, styleIdFrom } from '../styles/styles';
-import { slotPartsFrom, slotPartsSaved, type SlotPart } from '../patterns/song';
+import { slotPartsFrom, slotPartsSaved, type SlotPart } from '../patterns/songParts';
 import { PEDAL_LIMITS, anyOwn, ownSoundsSnapshot, type OwnSounds } from '../machines/ownSound';
 import { clearOwnSounds, loadOwnSounds, ownNow, showsOwn, songMix, songMixIntoSnapshot, songPedals, type SongSound } from './ownSoundState';
 export type { Wave };

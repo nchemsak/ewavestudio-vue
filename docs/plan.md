@@ -447,7 +447,8 @@ by ear), each in CLAUDE.md, "Planned work". Note by note:
 - **Note 4, messages**: one place, one at a time (item 88: docs/conventions.md, "Messages").
 - **Note 5, drums made from the song's own Synth**: a new kind in Experimental, in 3s, 5s and 7s, by ear
   first (item 90). How each hit is made is saved, so a link keeps it, and none lands on the person's own shelf
-  of eight. If it doesn't win by ear it goes to v3. It's what can wait if time runs short.
+  of eight. If it doesn't win by ear it goes to v3. **It won** (PR 214: Homemade), with three other odd uses of
+  the app: Cascade, Marbles and Phase.
 - **Note 6, one height for the four parts**: 379 px, Sound's (item 88).
 - **Note 7, Analog first**: yes, once its leftover violet is gone (item 89): the Full view, phone mode, the
   upright page, a link's picture and the installed app's colours. The Simple view keeps opening in Sunrise,
@@ -456,7 +457,8 @@ by ear), each in CLAUDE.md, "Planned work". Note by note:
 - **Note 9, the pictures**: smaller, and three drawn again (item 88: docs/play-view.md).
 - **Note 10, the drop's bass**: as loud as the bars around it (item 88: docs/patterns.md, "The drop"). **E and F
   are patterns like any other** for a person already; the dice use them only for an intro and a drop, so item
-  90 has them write a bridge, a key change, a fill or an ending there too, in place of a repeat.
+  90 has them write a bridge, a key change, a fill or an ending there too, in place of a repeat. The maintainer,
+  starting it: "no pattern … is confined to only … this one thing"; so no letter has a job at all since PR 214.
 
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and

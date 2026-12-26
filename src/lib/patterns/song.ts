@@ -37,31 +37,32 @@
 //   chord, one bass line, no new lines; the parts differ by what plays: A full, B the groove (the
 //   drums and bass, the Synth and Drift out), C the breakdown, D the build, in cells of 8 and 4
 //   (repeatLayout()). Half the songs open with the groove (an intro), half full.
-// - Since item 69 the song is built around the pattern showing (placeSong()): it keeps its slot
-//   as A's place in the song, the other parts and the chain's letters moving round with it.
+// - Since item 69 the song is built around the pattern showing: it keeps its slot. Since item 90 (arrange.ts's
+//   letters()) the others are named in the order they're heard, any of the six in any part.
 // - Intros (item 70, the maintainer's picks from item 69's audition, "Intros: A + B + C"): half
 //   the songs (not Repetitive ones, which open with their groove) open with the main pattern
-//   stripped, in slot E, the intro slot, 4 bars: its drums and bass ('beat'), or its Synth and
-//   Drift ('tune'), or building ('building': the drums and bass 4 bars in E, then the Synth
-//   joining them 4 bars in F, then the song, Drift coming in with it). An intro only leaves out
-//   an instrument that plays, and keeps one that does (`opts.has`). The song's parts take A–D;
-//   E is the intro (emptied when there's none), and F only a building intro's second step
-//   (otherwise the Song dice leaves it as it is).
+//   stripped, 4 bars: its drums and bass ('beat'), or its Synth and
+//   Drift ('tune'), or building ('building': the drums and bass 4 bars, then the Synth
+//   joining them 4 bars, then the song, Drift coming in with it). An intro only leaves out
+//   an instrument that plays, and keeps one that does (`opts.has`).
 // Drift's bars aren't a slot's: songDriftFollow() gives its bars A–F the chords of the slots, as
 // Drift's plates can hold them (IV and vi, which the plates can't spell, as the notes they
 // share), and sets it to follow the patterns (item 53), so the slot playing picks its bar. Its Pulse is (the plan's item 40): songPulse() gives a breakdown none, a
 // build a 1/16 gate, and a drop Duck, while Drift holds a chord.
 
-import { NOTE_TO_SEMITONE, SCALES, foldIntoRange, freqToMidiExact, keyPrefersFlats, midiToFreq, nearestInScale, type KeyScale } from '../melody/theory';
+import { NOTE_TO_SEMITONE, foldIntoRange, freqToMidiExact, keyPrefersFlats, midiToFreq, type KeyScale } from '../melody/theory';
 import { DRIFT_MAX_BARS, DRIFT_PLATES, chordLabel, platePitchClasses, plateSpelling } from '../../audio/drift';
-import { BASS_MAX_HZ, BASS_MIN_HZ, bassBarPower, type BassVoice } from '../../audio/bass';
-import { copyDrumRow, drumRow, type DrumRow, type KitId } from '../../audio/drums';
+import { BASS_MAX_HZ, BASS_MIN_HZ, bassBarPower } from '../../audio/bass';
+import { copyDrumRow, drumRow, type DrumRow } from '../../audio/drums';
 import { CHAIN_LENGTH, SLOT_COUNT, bassOf, chainLength, chainText, driftOf, driftTrackFrom, drumRowsOf, drumsTrackFrom, emptyChain, emptyRepeats, rhythmOf, type BassTrack, type Chain, type DriftPulse, type PatternSlot, type PatternTrack, type RhythmTrack } from './slots';
 import type { Rng } from './random';
-import { BASS_LINES, GROOVES, SYNTH_VARIATIONS, asLoud, bassLine, groove, hzAt, loudness, near, partKey, scaleIndex, varySynth, type BassLine, type DrumRoles, type Groove, type PartKey, type SynthVariation } from './parts';
+import { BASS_LINES, asLoud, bassLine, groove, hzAt, loudness, near, scaleIndex, varySynth, type Groove, type PartKey, type SynthVariation } from './parts';
 import { seededRandom } from '../random';
-import { CHANGE_KINDS, changeSlot, rollChanges, type ChangeKind } from './changes';
+import { changeSlot, rollChanges } from './changes';
 import { arrange, type SongShape } from './arrange';
+import { CHANGE_KINDS, FILLS, INTRO_MACHINES, INTRO_SLOT, MAJOR, SONG_SLOTS, SOON, chordPcs, drumRoles, harmonyScale, isMinorScale, part, partKeyOf, partPcs, stepHz,
+	type ChordColor, type Energy, type IntroMachine, type SlotPart, type SongContext, type SongHas, type SongLayoutRecipe, type SongOwn, type SongPart } from './songParts';
+export * from './songParts';
 
 const mod = (n: number, m: number) => ((n % m) + m) % m;
 const pick = <T,>(r: Rng, list: readonly T[]) => list[Math.min(list.length - 1, Math.floor(r() * list.length))];
@@ -101,28 +102,6 @@ export function songForms(minor: boolean, scale?: KeyScale): SongForm[] {
 	return SONG_FORMS.filter((f) => !(minor ? MAJOR_ONLY : MINOR_ONLY).includes(f) && !STYLE_ONLY_FORMS.includes(f) && !out.includes(f));
 }
 
-/** What a slot does besides its chord; a groove (item 69) is the drums and bass alone, an intro
- * (item 70) the main pattern with only some instruments (`keep`) */
-// 'drop' (item 79): the main pattern's first bar after a build, in F (withDrop())
-// Item 90's (arrange.ts): a 'bridge' (another chord, softer, the beat thinner), a 'break' (one bar where the
-// band stops, the drums answer, the Synth runs or everybody plays one rhythm: `how`) and an 'ending' (the
-// chord struck once and left to ring)
-export type Energy = 'main' | 'answer' | 'lift' | 'breakdown' | 'build' | 'groove' | 'intro' | 'drop' | 'bridge' | 'break' | 'ending';
-export const ENERGIES: readonly Energy[] = ['main', 'answer', 'lift', 'breakdown', 'build', 'groove', 'intro', 'drop', 'bridge', 'break', 'ending'];
-/** What a part is in its song, where its energy doesn't say (item 90): for the pattern die's caption */
-export const SONG_ROLES = ['chorus', 'verse2', 'bridge', 'turn', 'break', 'interlude', 'ending', 'keychange'] as const;
-export type SongRole = typeof SONG_ROLES[number];
-
-/** The slots a song's parts take: A–D (its main pattern among them); E is the intro slot and F a
- * building intro's second step (item 70), or the drop (item 79) */
-export const SONG_SLOTS = 4;
-export const INTRO_SLOT = 4;
-export const INTRO_SLOT_2 = 5;
-/** The instruments an intro can keep */
-export type IntroMachine = 'rhythm' | 'bass' | 'drums' | 'drift';
-const INTRO_MACHINES: readonly IntroMachine[] = ['rhythm', 'bass', 'drums', 'drift'];
-/** Which instruments play in the main pattern (Drift: it holds a chord) */
-export type SongHas = Record<IntroMachine, boolean>;
 /** The intros a roll opens with (the maintainer's A, B and C): the drums and bass; the Synth and
  * Drift; the drums and bass, then the Synth joining them. Each 4 bars */
 export const INTROS = {
@@ -141,88 +120,15 @@ export const ARRANGED_INTRO = 0.35;
 /** What the pattern die picks from on an intro (item 70): another of these */
 export const INTRO_KEEPS: readonly (readonly IntroMachine[])[] = [['drums', 'bass'], ['rhythm', 'drift'], ['drums'], ['drums', 'bass', 'rhythm'], ['rhythm']];
 
-/** A chord's colour, for Drift's plates and the chord's name: a triad, or with its 7th, 9th or
- * 11th from the scale, or its 3rd swapped for the 4th */
-export type ChordColor = 'triad' | 'seventh' | 'ninth' | 'eleventh' | 'sus4';
-
-export type SongPart = {
-	degree: number;          // the chord: steps of the scale above the key's root (0 I, 3 IV, 4 V, 5 vi)
-	energy: Energy;
-	fill: 'none' | 'snare' | 'toms'; // a drum fill on the bar's last beat
-	// Which of the part's bars its fill plays on (item 76): the last of each 4 or 2 where the
-	// song's cells of it end there (a D ×4 one fill, not four), the groove playing on under it;
-	// left out, every bar, the beat cleared for it (as before)
-	fillEvery?: '2/2' | '4/4';
-	openHats: boolean;       // the hats on the off-beats (a lift has them always)
-	// a breakdown: the kick out, every drum, or every drum but the kick (item 87: a Slow swell's, building)
-	drumsOut: 'kick' | 'all' | 'rest';
-	bassHold: boolean;       // a breakdown's bass: one held note (else out)
-	answerStep: 1 | -1;      // an answer's second half, a step of the scale up or down
-	push?: boolean;          // syncopated: the Synth's and Bass's hits on beats 2–4 a sixteenth early
-	color?: ChordColor;      // (a triad without)
-	// A borrowed chord, from outside the key (♭VI, ♭VII, a secondary dominant): the parts moved
-	// by `shift` semitones (the nearer way) instead of along the scale, its notes `quality`
-	// (intervals above its root: [0, 4, 7] a major triad). `degree` is then only the nearest
-	shift?: number;
-	quality?: number[];
-	// Parts that differ (item 63): the Synth's pattern varied, a new bass line, a new groove, and
-	// the random numbers the variations draw from (rollSong() sets them on the full slots but A)
-	vary?: SynthVariation;
-	bassLine?: BassLine;
-	groove?: Groove;
-	seed?: number;
-	// What it plays as the main pattern has it (item 87), in a kind of song known by it: its bass line
-	// (Drill's slides), its beat (Jersey's kicks: no new groove, no open hats over its own), its
-	// tune (Arp storm's runs: no variation, only the chord)
-	keeps?: readonly SongOwn[];
-	// An intro (item 70): the instruments that play in it
-	keep?: IntroMachine[];
-	// A build before a drop (item 79): thin in the low end, its bass out
-	thin?: boolean;
-	// What changes on some of its bars as it repeats (item 82, changes.ts), in a song that keeps
-	// changing, and the seed they're drawn from (not saved: the pattern die rolls new ones)
-	changes?: ChangeKind[];
-	changeSeed?: number;
-	// Item 90 (arrange.ts): its key, so many semitones above the song's (a key change: everything in it
-	// moved, its chord and notes); which way a break or an ending is made; what it is in the song
-	key?: number;
-	how?: number;
-	role?: SongRole;
-	// Phase (item 90): the notes stay as they are, whatever the chord under them, and the Bass's (and slot 3's
-	// of the Drums) fall this many steps behind the Synth's
-	offset?: number;
-	metre?: number; // another of its beats (Homemade: threes, fives, sevens): which of the context's
-};
-
-export const SONG_OWNS = ['bass', 'beat', 'tune'] as const;
-export type SongOwn = typeof SONG_OWNS[number];
-
 /** A roll: its form and parts; `loop`, the form once round (4 or 8 cells, a bar each); and the
  * song laid out from it (item 53): `chain`, 16 cells, and each one's `repeats`; `main`, the slot
- * of its main pattern (A's place, 0 unless placeSong() moved it); `intro`, a Repetitive song
- * opening with its groove; `opening`, the intro in E (and F) a song opens with (item 70). `parts`
- * has one per slot, A–F (E's and F's null without an intro) */
+ * of its main pattern (0 until letters() names them); `intro`, a Repetitive song
+ * opening with its groove; `opening`, the intro a song opens with (item 70). `parts` has one per
+ * slot, A–F (null for a slot the song doesn't use) */
 export type SongPlan = { form: SongForm; minor: boolean; parts: (SongPart | null)[]; loop: number[]; chain: Chain; repeats: number[]; lush?: boolean;
 	main?: number; intro?: boolean; opening?: IntroKind; shapes?: SongShape[] };
 
-/** Whether a scale is minor (its third is minor): the forms pick their minor chords */
-export function isMinorScale(scale: KeyScale): boolean {
-	const s: readonly number[] = scale !== 'none' && SCALES[scale] ? SCALES[scale] : SCALES.major;
-	return s.includes(3) && !s.includes(4);
-}
-
-/** The seven notes the chords are built on and the parts move along: the Melody Maker's scale
- * when it has seven, else major or natural minor (a pentatonic scale's or no scale's) */
-export function harmonyScale(scale: KeyScale): readonly number[] {
-	if (scale !== 'none' && SCALES[scale]?.length === 7) return SCALES[scale];
-	return isMinorScale(scale) ? SCALES.naturalMinor : SCALES.major;
-}
-
-export function part(degree: number, energy: Energy, more: Partial<SongPart> = {}): SongPart {
-	return { degree, energy, fill: 'none', openHats: false, drumsOut: 'kick', bassHold: false, answerStep: 1, ...more };
-}
-
-const MAJOR = [0, 4, 7], DOM7 = [0, 4, 7, 10];
+const DOM7 = [0, 4, 7, 10];
 /** A borrowed major chord `shift` semitones above the key's root (degree the nearest step) */
 const borrowed = (shift: number, degree: number, quality = MAJOR): Partial<SongPart> => ({ shift, degree, quality });
 
@@ -238,27 +144,23 @@ export type RollSongOpts = { drifting?: boolean; forms?: readonly SongForm[]; ha
 	// a chord two bars, not four
 	layout?: SongLayoutRecipe; soon?: boolean;
 	keeps?: readonly SongOwn[]; // a style's (item 87): what every part keeps of the main pattern (SongPart's `keeps`)
-	// Item 90: all six patterns the song's (arrange.ts); `soft`: a style where nothing stops dead; `shape`: one alone
-	arrange?: boolean; soft?: boolean; shape?: SongShape };
-/** A song's layout of its own (item 87): the speeds tried (each time round the form, its bars a
- * chord) and the bars it may come to */
-export type SongLayoutRecipe = { speeds: number[][]; bars: readonly [number, number] };
-/**
- * Slow songs (item 87, the musician's: "a chord for four bars at 70 BPM lasts 14 seconds"): under 90
- * BPM each chord is held two bars, not four, the song about 32 bars (some 1¾ minutes at 70). Not
- * Ambient's, which are slow on purpose.
- */
-export const SOON_UNDER_BPM = 90;
-export const SOON: SongLayoutRecipe = { speeds: [[2, 2, 2, 2], [2, 2, 2], [2, 2], [2, -2]], bars: [24, 40] };
+	// Item 90: all six patterns the song's (arrange.ts); `soft`: a style where nothing stops dead; `shape`: this one
+	// alone (the tests'); `bounce`: its hits are bounces (Marbles), backwards in the parts that answer
+	arrange?: boolean; soft?: boolean; shape?: SongShape; bounce?: boolean };
 /** A song rolled: its form, parts and chain; each fill on its cells' last bar (item 76) */
 export function rollSong(scale: KeyScale, r: Rng = Math.random, opts: RollSongOpts = {}): SongPlan {
-	const plan = rolledSong(scale, r, opts);
+	const plan = bounced(rolledSong(scale, r, opts), opts.bounce);
 	// (drawn last, so a song is otherwise the roll it was; a roll of 0 is as before)
 	const x = opts.changing && !STYLE_ONLY_FORMS.includes(plan.form) ? r() : 0;
 	const short = !opts.layout && !opts.soon && !plan.shapes; // (a song of its own length, or a slow one, is as long as it is)
 	const done = withDrop((plan.shapes ? fillsWhereTheyFit : fillsOnTheirBars)(short && x >= 1 - CHANGING_CHANCE - SHORTER_CHANCE && x < 1 - CHANGING_CHANCE ? shorter(plan) : plan));
-	return x >= 1 - CHANGING_CHANCE ? { ...done, parts: done.parts.map((p) => (p ? withNewChanges(p, r) : p)) } : done;
+	return x >= 1 - CHANGING_CHANCE ? { ...done, parts: done.parts.map((p) => (p ? withNewChanges(p, r, opts.bounce) : p)) } : done;
 }
+
+/** Marbles (item 90): the parts that answer, lift or lead away play the bounces backwards */
+const FLIPPED: readonly Energy[] = ['answer', 'lift', 'bridge'];
+const bounced = (plan: SongPlan, bounce = false): SongPlan =>
+	(bounce ? { ...plan, parts: plan.parts.map((p) => (p && FLIPPED.includes(p.energy) ? { ...p, flip: true } : p)) } : plan);
 
 /**
  * Songs that keep changing (item 82, the maintainer's note 1 after PR 200 and their picks by ear:
@@ -270,9 +172,9 @@ export function rollSong(scale: KeyScale, r: Rng = Math.random, opts: RollSongOp
 export const CHANGING_CHANCE = 2 / 3;
 export const SHORTER_CHANCE = 1 / 6;
 /** A part with changes of its own, by its energy (none: the part as it is) */
-function withNewChanges<P extends SongPart>(p: P, r: Rng): P {
+function withNewChanges<P extends SongPart>(p: P, r: Rng, bounce = false): P {
 	const { changes: _, changeSeed: __, ...rest } = p;
-	const changes = rollChanges(p.energy, r);
+	const changes = rollChanges(p.energy, r).filter((c) => !bounce || c !== 'layer'); // (a bounce's gaps are its rhythm)
 	return (changes.length ? { ...rest, changes, changeSeed: Math.floor(r() * 2 ** 31) } : rest) as P;
 }
 export const SHORTER_SPEEDS: number[][] = [[2, 2, 2, 2], [2, 2, 2], [2, 2], [2, -2]];
@@ -543,29 +445,13 @@ export const REPEAT_CELLS: Readonly<Record<'intro' | 'full', readonly (readonly 
 	full: [[0, 8], [1, 8], [0, 8], [2, 4], [2, 2], [2, 1], [3, 1], [0, 8], [1, 4]],
 };
 export const repeatLayout = (intro: boolean) => cellsLayout(REPEAT_CELLS[intro ? 'intro' : 'full']);
-// A Slow swell (item 87): 28 bars, the intro slot's almost nothing at both ends
+// A Slow swell (item 87): 28 bars, the intro's almost nothing at both ends
 export const SWELL_CELLS: readonly (readonly [number, number])[] = [[INTRO_SLOT, 4], [1, 4], [2, 4], [0, 4], [3, 4], [0, 4], [INTRO_SLOT, 4]];
 const PHASE_CELLS = [[[0, 4], [1, 4], [2, 4], [3, 4], [4, 4], [5, 4], [0, 4], [0, 4]], [[0, 8], [1, 4], [2, 4], [3, 4], [4, 4], [5, 2], [1, 2], [0, 8]]] as const;
 function cellsLayout(cells: readonly (readonly [number, number])[]): { chain: Chain; repeats: number[] } {
 	const chain = emptyChain(), repeats = emptyRepeats();
 	cells.forEach(([slot, n], i) => { chain[i] = slot; repeats[i] = n; });
 	return { chain, repeats };
-}
-
-/** The song moved round so its main pattern (A's place) is slot `main` (item 69: the Song dice
- * builds around the pattern showing): each part `main` slots on, the chain's letters with them.
- * Round A–D only: the intro stays in E and F (item 70; a main there is the caller's to move) */
-export function placeSong(plan: SongPlan, main: number): SongPlan {
-	const m = main >= 0 && main < SONG_SLOTS ? main : 0;
-	if (!m) return plan;
-	const at = (x: number) => (x < SONG_SLOTS ? mod(x + m, SONG_SLOTS) : x);
-	return {
-		...plan,
-		parts: Array.from({ length: SLOT_COUNT }, (_, s) => (s < SONG_SLOTS ? plan.parts[mod(s - m, SONG_SLOTS)] : plan.parts[s] ?? null)),
-		loop: plan.loop.map(at),
-		chain: plan.chain.map((x) => (x == null ? null : at(x))),
-		main: m,
-	};
 }
 
 // Parts that differ (item 63): the maintainer kept all eight Synth variations, the four bass
@@ -673,20 +559,6 @@ function lushColor(p: SongPart, steps: readonly number[], r: Rng): ChordColor {
 
 // Notes START
 
-/** A pitch moved `k` steps along the scale (from `rootPc`), keeping its fine tuning and any
- * offset of a note that isn't in the scale */
-export function stepHz(hz: number, k: number, rootPc: number, steps: readonly number[]): number {
-	const exact = freqToMidiExact(hz);
-	const m = Math.round(exact);
-	const cents = exact - m;
-	const base = nearestInScale(m, rootPc, steps);
-	const rel = base - rootPc;
-	const L = steps.length;
-	const idx = steps.indexOf(mod(rel, 12));
-	const at = Math.floor(rel / 12) * L + idx + k;
-	return midiToFreq(rootPc + 12 * Math.floor(at / L) + steps[mod(at, L)] + (m - base) + cents);
-}
-
 /** Every pad moved to the chord `degree` steps up the scale, the nearer way (IV up three, V down
  * three), or the other way when that keeps every pad in range; a pad still out of it folded */
 export function moveToChord(pitches: number[], degree: number, rootPc: number, steps: readonly number[], min: number, max: number): number[] {
@@ -708,41 +580,11 @@ export function nearestPcHz(pc: number, hz: number, min: number, max: number): n
 	return foldIntoRange(midiToFreq(to), min, max);
 }
 
-/** The chord's notes (pitch classes): the triad on `degree` of the harmony scale */
-export function chordPcs(degree: number, root: string, scale: KeyScale): number[] {
-	const steps = harmonyScale(scale);
-	const r = NOTE_TO_SEMITONE[root] ?? 9;
-	return [0, 2, 4].map((k) => mod(r + steps[mod(degree + k, 7)], 12));
-}
-
 /** The chord's name ("Am", "F", "B°"), spelled as the key */
 export function chordName(degree: number, root: string, scale: KeyScale): string {
 	const r = NOTE_TO_SEMITONE[root] ?? 9;
 	const names = plateSpelling(harmonyScale(scale).map((st) => r + st), keyPrefersFlats(root) ? 'flat' : 'sharp');
 	return chordLabel(chordPcs(degree, root, scale), names).replace(/dim$/, '°');
-}
-
-const COLOR_STEPS: Record<ChordColor, number[]> = {
-	triad: [0, 2, 4], seventh: [0, 2, 4, 6], ninth: [0, 2, 4, 6, 8], eleventh: [0, 2, 4, 6, 8, 10], sus4: [0, 3, 4],
-};
-// The colours tried in turn when one doesn't make a named chord (a ♭9, a ♯4...)
-const FALLBACK: Record<ChordColor, ChordColor[]> = {
-	triad: ['triad'], seventh: ['seventh', 'triad'], ninth: ['ninth', 'seventh', 'triad'],
-	eleventh: ['eleventh', 'ninth', 'seventh', 'triad'], sus4: ['sus4', 'seventh', 'triad'],
-};
-
-/** A part's chord (pitch classes, its root first): the scale's triad on its degree in its
- * colour, or a borrowed chord's notes */
-export function partPcs(p: Pick<SongPart, 'degree' | 'color' | 'shift' | 'quality'>, root: string, scale: KeyScale): number[] {
-	const r = NOTE_TO_SEMITONE[root] ?? 9;
-	if (p.shift != null) return (p.quality ?? MAJOR).map((i) => mod(r + p.shift! + i, 12));
-	const steps = harmonyScale(scale);
-	const names = plateSpelling([], 'sharp');
-	for (const c of FALLBACK[p.color ?? 'triad']) {
-		const pcs = COLOR_STEPS[c].map((k) => mod(r + steps[mod(p.degree + k, 7)], 12));
-		if (c === 'triad' || !chordLabel(pcs, names).includes('·')) return pcs;
-	}
-	return chordPcs(p.degree, root, scale);
 }
 
 /** A part's chord's name ("Fmaj9", "C", "Bb"); a borrowed ♭III, ♭VI or ♭VII in flats */
@@ -790,45 +632,20 @@ function anticipate(steps: boolean[], lists: unknown[][]) {
 
 // The parts START
 
-export type DrumKind = 'kick' | 'snare' | 'perc' | 'hat' | 'open' | 'crash';
-const KINDS: Partial<Record<KitId, DrumKind>> = {
-	kick: 'kick', sub: 'kick', subclick: 'kick', round: 'kick',
-	snare: 'snare', clap: 'snare', rim: 'snare', pang: 'snare', crack: 'snare',
-	tom: 'perc', conga: 'perc', wood: 'perc',
-	closed: 'hat', shaker: 'hat', hat: 'hat', metal: 'hat',
-	open: 'open', crash: 'crash', china: 'crash', sizzle: 'crash',
-};
-/** What a Drums slot's sound is ('kit:snare' a snare); a kept sound's is unknown (null) */
-export function drumKind(ref: string): DrumKind | null {
-	return ref.startsWith('kit:') ? KINDS[ref.slice(4) as KitId] ?? null : null;
-}
-
-export type SongContext = {
-	root: string;
-	scale: KeyScale;
-	n: number;                  // steps
-	padRange: [number, number]; // the Synth's pads (100–2000 Hz)
-	bassRange?: [number, number];
-	bass: BassVoice;            // Bass's sound and the tempo: how loud its line is, for the drop's long note
-	tempo: number;
-	drumKinds: (DrumKind | null)[]; // each Drums slot's sound, to find the kick, the snare...
-	metres?: DrumRow[][];       // item 90: the beats a part's `metre` picks from
-	bounce?: boolean;           // item 90: the Synth's hits are bounces, played backwards in the parts that answer
-	drifting?: boolean;         // the Drift machine holds a chord (its Pulse then follows the energies)
-};
-
 // A softer wave for a breakdown (a recording stays itself)
 const SOFTER: Record<string, string> = {
 	sawtooth: 'triangle', square: 'triangle', pulse: 'triangle', hollow: 'triangle',
 	organ: 'sine', glass: 'sine', triangle: 'sine', sine: 'sine',
 };
 
-// A bounce backwards (Marbles, item 90): the first hit where it is, the others drawing apart to the next bar
-const UNBOUNCED: Energy[] = ['answer', 'lift', 'bridge'];
+// A bounce backwards (Marbles, item 90: `flip`): the first hit where it is, the others drawing apart to the next bar
 function backwards<T extends { steps: boolean[] }>(t: T): T {
 	const n = t.steps.length;
 	return Object.fromEntries(Object.entries(t).map(([k, v]) => [k, Array.isArray(v) && v.length === n ? v.map((_, i) => v[(n - i) % n]) : v])) as T;
 }
+
+// Phase (item 90): a lane's list so many steps later, round the bar
+const later = <T>(list: readonly T[], steps: number): T[] => list.map((_, i) => list[mod(i - steps, list.length)]!);
 
 function rhythmPart(a: RhythmTrack, p: SongPart, ctx: SongContext): RhythmTrack {
 	const steps = harmonyScale(ctx.scale);
@@ -843,7 +660,7 @@ function rhythmPart(a: RhythmTrack, p: SongPart, ctx: SongContext): RhythmTrack 
 		...(a.noise ? { noise: [...a.noise] } : {}),
 	};
 	if (!t.steps.some(Boolean)) return t;
-	if (ctx.bounce && UNBOUNCED.includes(p.energy)) t = backwards(t);
+	if (p.flip) t = backwards(t);
 	// Parts that differ (item 63): A's material varied, before the energy
 	if (p.vary) t = varied(t, p, partKeyOf(p, ctx, [min, max]));
 	const lit = () => t.steps.flatMap((on, i) => (on ? [i] : [])), loud = loudness(a); // (parts.ts: as loud as A)
@@ -926,7 +743,8 @@ function bassPart(a: BassTrack, p: SongPart, ctx: SongContext): BassTrack {
 		machine: 'bass', steps: [...a.steps], velocities: [...a.velocities], accents: [...a.accents], slides: [...a.slides], ties: [...a.ties],
 		pitches: movePart(a.pitches, p, rootPc, steps, min, max),
 	};
-	if (p.offset != null) { const back = <T>(l: readonly T[]) => l.map((_, i) => l[mod(i - p.offset!, n)]!); return { ...t, steps: back(a.steps), velocities: back(a.velocities), accents: back(a.accents), slides: back(a.slides), ties: back(a.ties), pitches: back(a.pitches) }; }
+	if (p.offset != null) return { ...t, steps: later(a.steps, p.offset), velocities: later(a.velocities, p.offset), accents: later(a.accents, p.offset),
+		slides: later(a.slides, p.offset), ties: later(a.ties, p.offset), pitches: later(a.pitches, p.offset) };
 	const first = a.steps.findIndex(Boolean);
 	if (first < 0) return t;
 	// A new bass line (item 63), on the full slots
@@ -979,25 +797,19 @@ function bassPart(a: BassTrack, p: SongPart, ctx: SongContext): BassTrack {
 	return t;
 }
 
-/** Which Drums slot is the kick, the snare, the hats... by their sounds (else by position: the
- * kick 1, the snare 2, the hats 4) */
-export function drumRoles(kinds: readonly (DrumKind | null)[]): DrumRoles & { crash: number | null } {
-	const find = (k: DrumKind, fallback: number | null) => { const i = kinds.indexOf(k); return i >= 0 ? i : fallback; };
-	const hat = find('hat', 3)!;
-	return {
-		kick: find('kick', 0)!, snare: find('snare', 1)!, hat, open: kinds.findIndex((k, i) => k === 'open' && i !== hat),
-		perc: find('perc', null), crash: find('crash', null),
-	};
-}
-
 /** A break the drums play alone (item 90): k the kick, s the snare (g a ghost, r twice), l the low drum */
 const BREAKS = ['k.sgk.s.llk.srsr', 'k..sk.g.s.llslsr', 'kgs.kgs.l.l.srsr', 's.s.kks.s.llkksr'];
 function drumsPart(a: DrumRow[], p: SongPart, ctx: SongContext): DrumRow[] {
 	const n = ctx.n;
 	let rows = (p.metre != null && ctx.metres?.[p.metre] ? ctx.metres[p.metre]! : a).map(copyDrumRow);
-	if (ctx.bounce && UNBOUNCED.includes(p.energy) && rows[2]) rows[2] = backwards(rows[2]);
+	if (p.flip && rows[2]) rows[2] = backwards(rows[2]);
 	if (!rows.some((r) => r.steps.some(Boolean))) return rows;
-	if (p.offset) { const row = rows[2]!, back = <T>(l: readonly T[]) => l.map((_, i) => l[mod(i - p.offset!, n)]!); rows[2] = { ...row, steps: back(row.steps), velocities: back(row.velocities), repeats: back(row.repeats) }; if (p.offset < 3) rows[0] = drumRow(n); return rows; }
+	if (p.offset) { // (slot 3 as far behind as the Bass; the kick out while the two are near, where they flam)
+		const row = rows[2]!;
+		rows[2] = { ...row, steps: later(row.steps, p.offset), velocities: later(row.velocities, p.offset), repeats: later(row.repeats, p.offset) };
+		if (p.offset < 3) rows[0] = drumRow(n);
+		return rows;
+	}
 	const roles = drumRoles(ctx.drumKinds);
 	const { kick, snare, hat, open, crash, perc } = roles;
 	// A new groove (item 63), on the full slots; toms without a Tom, Conga or Wood slot: half time
@@ -1078,18 +890,6 @@ function drumsPart(a: DrumRow[], p: SongPart, ctx: SongContext): DrumRow[] {
 	return rows;
 }
 
-/** What a part's variations play in: the key's own scale (a pentatonic one's five notes), the
- * part's chord, the range */
-function partKeyOf(p: SongPart, ctx: SongContext, range: [number, number]): PartKey {
-	const own = ctx.scale !== 'none' && SCALES[ctx.scale] ? SCALES[ctx.scale] : harmonyScale(ctx.scale);
-	return partKey(ctx.root, own, partPcs(p, ctx.root, ctx.scale), range[0], range[1]);
-}
-
-/** The key a pattern evolves in (Copy pressed twice, item 63): the key's own scale, its I chord */
-export function evolveKey(root: string, scale: KeyScale, range: [number, number]): PartKey {
-	return partKeyOf({ degree: 0 } as SongPart, { root, scale } as SongContext, range);
-}
-
 /** The Synth's pattern varied as the part says; if that leaves its notes as they were (turned over
  * or backwards, on a pattern of one note), the next variation that doesn't */
 function varied(t: RhythmTrack, p: SongPart, key: PartKey): RhythmTrack {
@@ -1102,14 +902,12 @@ function varied(t: RhythmTrack, p: SongPart, key: PartKey): RhythmTrack {
 }
 
 /**
- * The song's slots from A (the pattern showing), as the plan says: A as it is (in the plan's
- * `main` slot), the others A–D each its chord and energy. A machine with nothing on in A stays
- * empty. E the intro, or empty without one; F a building intro's second step, else `keep`'s F (the
- * slots before the roll: the Song dice leaves it as it is, item 70).
+ * The song's slots from the main pattern `a` (as it is, in the plan's `main` slot), as the plan says: the others
+ * each its chord and energy. A machine with nothing on in `a` stays empty. A slot the song doesn't use is
+ * `keep`'s (the Song dice leaves a pattern of yours as it is), else empty.
  */
 export function makeSong(a: PatternSlot, plan: SongPlan, ctx: SongContext, keep?: readonly (PatternSlot | null)[]): (PatternSlot | null)[] {
-	return Array.from({ length: SLOT_COUNT }, (_, s) => (plan.parts[s] || (!plan.shapes && s < SONG_SLOTS) ? songSlot(a, plan.parts, s, plan.main ?? 0, ctx)
-		: s === INTRO_SLOT && !plan.shapes ? null : keep?.[s] ?? null));
+	return Array.from({ length: SLOT_COUNT }, (_, s) => (plan.parts[s] ? songSlot(a, plan.parts, s, plan.main ?? 0, ctx) : keep?.[s] ?? null));
 }
 /** One slot of a song made from the main pattern `a` (the pattern die, item 69, makes one alone):
  * the main slot (or one without a part) a copy of it */
@@ -1118,7 +916,7 @@ export function songSlot(a: PatternSlot, parts: readonly (SongPart | null)[], s:
 	const p = parts[s];
 	if (!p?.changes?.length) return slot;
 	const [min, max] = ctx.padRange;
-	return changeSlot(slot, ctx.bounce ? p.changes.filter((c) => c !== 'layer') : p.changes, {
+	return changeSlot(slot, p.changes, {
 		n: ctx.n, kinds: ctx.drumKinds, roles: drumRoles(ctx.drumKinds), key: partKeyOf(p, inKey(a, p, ctx).ctx, [min, Math.min(max, CHANGE_MAX_HZ)]),
 		fill: p.fill !== 'none', first: s === main,
 	}, seededRandom(p.changeSeed ?? 0));
@@ -1187,67 +985,22 @@ export function songPulse(a: DriftPulse, plan: { parts: readonly (SongPart | nul
 
 // The parts END
 
+/** Homemade (item 90): the plan's parts take turns between its beats (`metre`: which of the context's), the
+ * main pattern's own coming back; a lift and a bridge a third */
+export function inMetres(plan: SongPlan) {
+	const main = plan.main ?? 0;
+	plan.parts.forEach((p, i) => {
+		if (!p || i === main || p.energy === 'intro') return;
+		if (p.energy === 'lift' || p.energy === 'bridge') p.metre = 1;
+		else if (p.energy === 'answer' || mod(i - main, 2)) p.metre = 0;
+	});
+}
+
 // The places START
 
-// Each slot's place in the song (item 69): the part the Song dice made it as (its chord and
-// energy, its variation and seed...), the main pattern's marked `main`. Saved with the patterns
-// (`songParts`), so the pattern die rolls a slot again for its place; null where the Song dice
-// made nothing (a slot copied into since, or a project from before)
-export type SlotPart = SongPart & { main?: true };
-const COLORS: readonly ChordColor[] = ['triad', 'seventh', 'ninth', 'eleventh', 'sus4'];
-const FILLS = ['none', 'snare', 'toms'] as const;
 /** A plan's parts as each slot's place, its main one marked */
 export function slotParts(plan: SongPlan): (SlotPart | null)[] {
 	return plan.parts.map((p, s) => (!p ? null : s === (plan.main ?? 0) ? { ...p, main: true } : { ...p }));
-}
-/** The places as saved: a part's fields at their defaults left out (slotPartsFrom() fills them
- * in), so a share link grows less. Written as they'd be read back (an intro's instruments in one
- * order, no `push: false`), so a rolled song saved and opened again is the same text (undo and the
- * dot compare that) */
-export function slotPartsSaved(list: readonly (SlotPart | null)[]): (Partial<SlotPart> | null)[] {
-	const plain = part(0, 'main');
-	return list.map(slotPartFrom).map((p) => (p ? Object.fromEntries(Object.entries(p).filter(([k, v]) => v !== undefined && k !== 'changeSeed'
-		&& (k === 'degree' || k === 'energy' || JSON.stringify(v) !== JSON.stringify((plain as any)[k])))) as Partial<SlotPart> : null));
-}
-/** Saved places, checked: six (an older project's four, E and F none), each a part or null, one
- * main at most (an older project: none) */
-export function slotPartsFrom(v: unknown): (SlotPart | null)[] {
-	const list = Array.isArray(v) ? v : [];
-	let main = false;
-	return Array.from({ length: SLOT_COUNT }, (_, s) => {
-		const p = slotPartFrom(list[s]);
-		if (p?.main) { if (main) delete p.main; main = true; }
-		return p;
-	});
-}
-function slotPartFrom(x: any): SlotPart | null {
-	if (!x || typeof x !== 'object' || !ENERGIES.includes(x.energy) || !Number.isInteger(x.degree)) return null;
-	const p: SlotPart = part(mod(x.degree, 7), x.energy, {
-		fill: FILLS.includes(x.fill) ? x.fill : 'none',
-		openHats: x.openHats === true,
-		drumsOut: x.drumsOut === 'all' || x.drumsOut === 'rest' ? x.drumsOut : 'kick',
-		bassHold: x.bassHold === true,
-		answerStep: x.answerStep === -1 ? -1 : 1,
-	});
-	if (x.push === true) p.push = true;
-	if (x.fillEvery === '2/2' || x.fillEvery === '4/4') p.fillEvery = x.fillEvery;
-	if (COLORS.includes(x.color)) p.color = x.color;
-	if (Number.isFinite(x.shift)) p.shift = mod(Math.round(x.shift), 12);
-	if (Array.isArray(x.quality) && x.quality.length && x.quality.every((i: unknown) => Number.isInteger(i))) p.quality = x.quality.map((i: number) => mod(i, 12));
-	if ((SYNTH_VARIATIONS as readonly unknown[]).includes(x.vary)) p.vary = x.vary;
-	if ((BASS_LINES as readonly unknown[]).includes(x.bassLine)) p.bassLine = x.bassLine;
-	if ((GROOVES as readonly unknown[]).includes(x.groove)) p.groove = x.groove;
-	if (Number.isInteger(x.seed)) p.seed = x.seed;
-	if (Array.isArray(x.keeps)) { const k = SONG_OWNS.filter((o) => x.keeps.includes(o)); if (k.length) p.keeps = k; }
-	if (Array.isArray(x.keep)) p.keep = INTRO_MACHINES.filter((m) => x.keep.includes(m));
-	if (x.thin === true) p.thin = true;
-	if (Array.isArray(x.changes)) { const c = CHANGE_KINDS.filter((k) => x.changes.includes(k)); if (c.length) p.changes = c; }
-	if (Number.isInteger(x.key) && x.key > 0 && x.key < 12) p.key = x.key;
-	if (Number.isInteger(x.how) && x.how >= 0 && x.how < 4) p.how = x.how;
-	if (SONG_ROLES.includes(x.role)) p.role = x.role;
-	if (Number.isInteger(x.offset) && x.offset >= 0 && x.offset < 16) p.offset = x.offset;
-	if (x.main === true) p.main = true;
-	return p;
 }
 
 /** The pattern die (item 69): a slot's place rolled again as the Song dice would make it, its
@@ -1257,14 +1010,16 @@ function slotPartFrom(x: any): SlotPart | null {
  * Repetitive one) a breakdown and a build keep the main's lines; elsewhere they vary them too. A
  * slot the Song dice didn't make (null): a variation of the main pattern. In a song that keeps
  * changing (`changing`, item 82), with new changes */
-export function remakePart(p: SongPart | null, r: Rng = Math.random, opts: { sameLines?: boolean; has?: SongHas; changing?: boolean } = {}): SongPart {
+export function remakePart(p: SongPart | null, r: Rng = Math.random, opts: { sameLines?: boolean; has?: SongHas; changing?: boolean; bounce?: boolean } = {}): SongPart {
 	const q = remade(p, r, opts);
-	return opts.changing ? withNewChanges(q, r) : q;
+	return opts.changing ? withNewChanges(q, r, opts.bounce) : q;
 }
 /** Whether a song keeps changing (item 82): the pattern die's slot then does too */
 export const keepsChanging = (parts: readonly (SlotPart | null)[]) => parts.some((p) => p?.changes?.length);
 /** The main pattern's place with new changes, for a new pattern in it (the pattern die) */
-export function remadeMain(p: SlotPart, r: Rng = Math.random): SlotPart { return withNewChanges(p, r); }
+export function remadeMain(p: SlotPart, r: Rng = Math.random, bounce = false): SlotPart { return withNewChanges(p, r, bounce); }
+/** Whether a song's hits are bounces (Marbles: some of its parts play them backwards) */
+export const bounces = (parts: readonly (SlotPart | null)[]) => parts.some((p) => p?.flip);
 function remade(p: SongPart | null, r: Rng, opts: { sameLines?: boolean; has?: SongHas }): SongPart {
 	const other = <T>(list: readonly T[], not: T | undefined): T => pick(r, list.filter((x) => x !== not));
 	const vary = (q: SongPart) => ({ ...q, vary: other(SONG_VARIATIONS, q.vary), seed: Math.floor(r() * 2 ** 31) });
@@ -1276,8 +1031,14 @@ function remade(p: SongPart | null, r: Rng, opts: { sameLines?: boolean; has?: S
 		return { ...p, keep: [...pick(r, ways.length ? ways : INTRO_KEEPS)] };
 	}
 	const q: SongPart = { ...p };
+	// Phase (item 90): another number of steps behind, the lines as they are
+	if (p.offset != null) return { ...q, offset: other([0, 1, 2, 3, 4, 5, 6, 7], p.offset) };
+	// A break or an ending (item 90): another way of making it
+	if (p.energy === 'break') return { ...q, how: other([0, 1, 2, 3], p.how ?? 0), seed: Math.floor(r() * 2 ** 31) };
+	if (p.energy === 'ending') return { ...q, how: p.how ? 0 : 1 };
 	delete q.bassLine;
 	delete q.groove;
+	if (p.energy === 'bridge') return vary({ ...q, bassHold: r() < 0.5, ...(!p.keeps?.includes('beat') && r() < 0.5 ? { groove: pick(r, ['half', 'toms'] as const) } : {}) });
 	if (p.energy === 'groove') {
 		// Another groove from the drums (or the main's), the bass line kept: one through the song
 		const g = other<Groove | undefined>([undefined, ...SONG_GROOVES], p.groove);
@@ -1311,18 +1072,6 @@ export function introPart(keep: readonly IntroMachine[]): SongPart {
 /** Whether an intro keeping these plays something and leaves something out */
 function introPlays(keep: readonly IntroMachine[], has: SongHas): boolean {
 	return keep.some((m) => has[m]) && INTRO_MACHINES.some((m) => has[m] && !keep.includes(m));
-}
-
-/** A slot's place in a word, for the pattern die's caption ("Roll C · breakdown") */
-export function placeName(p: SlotPart | null, opening = false): string {
-	if (!p) return 'variation';
-	if (p.main) return 'main';
-	if (p.energy === 'intro') return 'intro';
-	if (p.energy === 'groove') return opening ? 'intro' : 'groove';
-	if (p.energy === 'breakdown') return 'breakdown';
-	if (p.energy === 'build') return 'build';
-	if (p.energy === 'drop') return 'drop';
-	return 'variation';
 }
 
 // The places END
