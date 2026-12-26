@@ -773,8 +773,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   row and the Simple view's foot; in phone mode since item 62,
   the ▾ joined to its top bar key (its list scrolls where the screen is shorter than it).
 - **The styles and their flavours** (`STYLES` in `src/lib/styles/styles.ts`; ids saved, never
-  renamed; since item 85, "The list tidied" below, item 87, "Sixteen new kinds", and item 90, "Four more
-  Experimental kinds"), eleven styles and 51 flavours in the list's order:
+  renamed; since item 85, "The list tidied" below, item 87, "Sixteen new kinds", item 90, "Four more
+  Experimental kinds", and item 91, "Softer witch house"), eleven styles and 53 flavours in the list's order:
 
   | Style | Its id | Its flavours |
   |---|---|---|
@@ -783,7 +783,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   | Club | `club` | Deep, Acid, Driving, Hypnotic, Uplifting, Progressive, Jersey |
   | Drum and bass | `dnb` | Liquid, Jungle, Halftime, Minimal |
   | Experimental | `idm` (IDM, then Glitch) | Cut-up, Clockwork, Arp storm, Mash-up, Deconstructed, Homemade, Cascade, Marbles, Phase |
-  | Trap & witch house | `trap` | Trap, Witch house, Drag, Drill, Sigil |
+  | Trap & witch house | `trap` | Trap, Witch house, Swoon, Slow rave, Drag, Drill, Sigil |
   | Lofi | `lofi` (Lo-fi hip-hop & trip hop) | Lofi, Trip hop, Wonky, Noir |
   | Daydream | `daydream` (new in item 85) | Dream, Warm, Dream pop, Gaze |
   | Nightmare | `horror` (Horror) | Haunted, Soundtrack, Dungeon |
@@ -881,10 +881,26 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   - **Phase** (`idm-phase`, a form of its own, `phase`): the Synth and the Bass play one line (`twin`); in
     each pattern the Bass, and slot 3 of the Drums, falls further behind (`offset`, a number of steps), until
     they meet again (`PHASE_CELLS`). The kick rests where the two are nearly together: there they flam.
+- **Softer witch house** (item 91; the maintainer, picking item 90's kinds: "create some additional witch house
+  patterns and a variation to the current one. I still want to keep how it currently is … Keep most harsh
+  sounds like bells and metallic out"). Six heard on a listening page (`scripts/audition-witch-91/`), two kept;
+  today's Witch house isn't changed:
+  - **Swoon** (`trap-swoon`): a love song slowed right down. A wide voice (two or three detuned) with a slow
+    start, sliding between three or four of its notes, the tune one of eight written out (`arps`, as long as each
+    rhythm has notes); Drift's chords duck under the kick (Pulse), a clap or a low snare on 3.
+  - **Slow rave** (`trap-slowrave`): a club anthem at half speed, 68 to 80 BPM: an arpeggio running all the time,
+    an octave down, three voices, the LFO opening the filter over two or four bars, a half-time beat.
+  - **No bell, no metal** in either: no glass wave, FM, drive or crusher, a shaker for a hat, no cymbal; their
+    forms have no build, so no drop, which would put a crash on a cell. Their tape is a young one (Age 18 to
+    28 %): a tape's hiss doesn't get quieter with a quiet song, and in the first renders, at 30 to 50 %, it was
+    the brightest thing in them. Measured with the songs at one loudness, their loudest moments over 3 kHz are
+    at -34 to -36 dB, today's Witch house's at -32 to -34. Their Feel is 0, as they were heard.
+  - **Left out by ear**: Velvet (today's with its edges off), Séance, Cocoon and Murmur (docs/plan.md).
 - **Feel** (item 87; what it does: docs/engine.md, "Feel") is set by Roll a song in a style, by the
   flavour (`styleFeel()` in `recipes.ts`): 80 % in Lofi (Wonky too), 60 % in Jungle and Dub, 40 % in the
   other Drum and bass, Ambient, Daydream and Nightmare, 30 % in Trap and Underwater, 20 % in Synthwave,
-  15 % in Club, Cut-up and Deconstructed, none in Boss battle, Clockwork and Arp storm. Any style leaves it.
+  15 % in Club, Cut-up and Deconstructed, none in Boss battle, Clockwork, Arp storm, Swoon and Slow rave.
+  Any style leaves it.
 - **A flavour is a recipe** (`src/lib/styles/recipes.ts`, what one holds and how it rolls in
   `roll.ts`): ranges and lists, not a song. **Roll a song in a style** picks one of its flavours
   at random (`rollFlavor`) and rolls: **the tempo and swing** (in the flavour's ranges), **the

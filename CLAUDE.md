@@ -504,14 +504,12 @@ cables, a key turns something on and a cable says where something goes, a wrong 
 without its leftover violet, and the first theme everywhere but the Simple view). Item 90 was PR 214 (songs, by
 ear: a rolled song uses any pattern, A to F, for whatever suits it, a chorus, a bridge, a higher key, a stop, an
 ending; four odder Experimental kinds, Homemade's drums made from the song's own Synth; the maintainer: "keep all
-11": docs/patterns.md, "The Song dice" and "Styles").
+11": docs/patterns.md, "The Song dice" and "Styles"). Item 91, asked for with those picks, went into PR 214
+too (softer witch house: Swoon and Slow rave, two of six by ear, beside today's, which stays as it is:
+docs/patterns.md, "Styles").
 
 Next, in this order:
 
-91. **Softer witch house** (the maintainer, picking item 90's: "create some additional witch house patterns and a
-    variation to the current one. I still want to keep how it currently is, just add some additional / expanded
-    sound and/or mood variations or melody variations. Keep most harsh sounds like bells and metallic out"). A
-    listening page first (`scripts/audition-witch-91/`); the Witch house there is stays as it is.
 58. **Notes for coming back**: how to run, deploy and check the FTP certificate, tried once from the
     beginning; Node 24 in the Checks and the deploy (Node 22's support ends in April 2027; the app's
     dependencies stay as they are, so it isn't item 26); security alerts on; a list in the page of what

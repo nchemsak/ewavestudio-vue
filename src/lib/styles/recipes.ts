@@ -781,6 +781,50 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 			chop: { chance: 0.7, cut: ['off'], fill: ['brake'], every: ['change'], depth: [1, 1], most: 3 },
 			ambient: { chance: 0.8, sounds: [['rain'], ['wind']] },
 		} },
+	// Softer witch house (item 91): two of six heard beside today's, which stays as it is. No bell or metal
+	// in either: round or low, blurred waves, no FM, drive or crush, a shaker for a hat, no crash (nor a drop,
+	// which would put one on a cell). The tape is a young one: its hiss doesn't get quieter with a quiet song
+	'trap-swoon': { description: 'Swoon: witch house as a love song slowed right down: a wide, sighing voice that slides from note to note, chords that breathe with the kick.',
+		recipe: {
+			tempo: [60, 72], swing: [0, 0], scale: 'dorian', scales: ['naturalMinor', 'mixolydian'], forms: ['four', 'canon', 'climax', 'two', 'doowop'], layout: TWO_BAR_CHORDS, soft: true,
+			synth: { waves: ['triangle', 'hollow', 'sine'], attack: [20, 55], decay: [700, 1300], cutoff: [1200, 2600], res: [0.5, 0.8],
+				unison: { chance: 1, voices: [2, 3], detune: [8, 14], spread: [70, 100] },
+				lfo: { chance: 1, target: 'pitch', depth: [5, 11], divisions: ['1/4', '1/2'] },
+				reverb: { chance: 1, mix: [0.35, 0.45], decay: [2.5, 3], tone: [0.3, 0.5], reverse: 0.6 },
+				delay: { chance: 0.7, divisions: ['1/4', '1/8.'], mix: [0.15, 0.25], pingPong: 0.6 },
+				tape: { chance: 0.7, age: [0.18, 0.28], wobble: [0.3, 0.5] } },
+			synthPattern: { gain: 1, rhythms: ['x..xx...x..xx...', 'x.xx....x..xx...', 'x..xx.....x.xx..', '..x.xx....x.xx..', 'xx....x.xx....x.'], notes: 'arp', vel: [0.5, 0.7], slides: [3, 4],
+				arps: [[7, 8, 7, 4, 5, 4], [4, 5, 4, 2, 3, 2], [2, 4, 3, 1, 2, 0], [7, 6, 4, 6, 5, 2], [4, 7, 6, 4, 5, 4], [9, 8, 7, 6, 5, 4], [0, 2, 4, 4, 3, 2], [4, 3, 2, 6, 5, 4]] },
+			bass: { gain: 0.38, waves: ['saw'], sub: [0.9, 1], cutoff: [80, 140], res: [0, 0.1], env: [0, 0.4], decay: [1500, 2000], accent: [0.15, 0.3], slide: [120, 220],
+				rhythms: ['x-------..x-----', 'x-----x-~f------', 'x---------~o~x--', 'x-------x---f---'], turn: 0.3 },
+			drums: { gain: 0.5, kit: [slot(['sub', 'round'], [-4, -1], [0.7, 1], [0.8, 0.95]), slot(['clap', 'snare'], [-6, -3], [0.7, 1], [0.5, 0.65]),
+				slot(['conga'], [-6, -2], [0.4, 0.7], [0.3, 0.42]), slot(['shaker'], [-3, 0], [0.2, 0.4], [0.22, 0.34])],
+				grooves: [{ k: 'x.........x.....', s: '........x.......', p: '...l..l......l..', h: '..l...l...l...l.' }, { k: 'x.....x...x.....', s: '........x.......', p: '', h: 'l.l.l.l.l.l.l.l.' }, { k: 'x..x......x.....', s: '........x.......', p: '.....l.......l..', h: '....l.......l...' }] },
+			drift: { chance: 1, sounds: ['strings', 'haze'], cutoff: [900, 2000], progression: 'random', pulse: { mode: 'duck', depth: [0.6, 0.8] } },
+			intro: { chance: 0.6, kinds: ['tune'] },
+			ambient: { chance: 0.4, sounds: [['rain'], ['waves']] },
+		} },
+	'trap-slowrave': { description: 'Slow rave: witch house from a club anthem played at half speed: its running arpeggio low and blurred, big soft chords, a heavy half-time beat.',
+		recipe: {
+			tempo: [68, 80], swing: [0, 0], scale: 'naturalMinor', scales: ['dorian'], forms: ['four', 'minorloop', 'canon', 'climax'], layout: TWO_BAR_CHORDS,
+			synth: { waves: ['sawtooth', 'triangle', 'hollow'], attack: [6, 16], decay: [260, 480], cutoff: [900, 1700], res: [0.5, 1],
+				unison: { chance: 1, voices: [3], detune: [10, 16], spread: [70, 100] },
+				lfo: { chance: 1, target: 'filter', depth: [250, 600], divisions: ['4/1', '2/1'] },
+				reverb: { chance: 1, mix: [0.3, 0.4], decay: [2.4, 3], tone: [0.2, 0.4], reverse: 0.3 },
+				delay: { chance: 0.7, divisions: ['1/8.'], mix: [0.15, 0.25], pingPong: 1 },
+				tape: { chance: 0.8, age: [0.18, 0.28], wobble: [0.3, 0.5] } },
+			synthPattern: { gain: 1, rhythms: ['x.xxx.xxx.xxx.xx', 'xx.xx.xx.xx.xx.x', 'x.x.x.x.x.x.x.x.', 'x.xx.xx.x.xx.xx.'], notes: 'arp', octave: -1, vel: [0.6, 0.8], accents: 'beats',
+				arps: [[0, 4, 7, 9], [0, 2, 4, 7, 4, 2], [7, 4, 2, 0, 2, 4], [0, 7, 4, 9, 7, 4], [0, 4, 7, 4, 9, 7, 11, 9]] },
+			bass: { gain: 0.48, waves: ['saw'], sub: [0.9, 1], cutoff: [80, 140], res: [0, 0.1], env: [0, 0.4], decay: [1000, 1600], accent: [0.15, 0.3], slide: [120, 220],
+				rhythms: ['x-----x-..x-----', 'x---..x---..x---', 'x-------x-x-----', '..x-..x-..x-..x-'] },
+			drums: { gain: 0.46, kit: [slot(['sub', 'round'], [-3, 0], [0.7, 1], [0.85, 1]), slot(['clap'], [-4, -1], [0.7, 1], [0.6, 0.75]),
+				slot(['tom'], [-8, -4], [0.6, 0.9], [0.4, 0.55]), slot(['shaker'], [-6, -3], [0.1, 0.25], [0.22, 0.32])],
+				grooves: [{ k: 'x.......x.x.....', s: '........x.......', p: '............l.l.', h: '..h...h...h...h.' }, { k: 'x..x......x.....', s: '........x.......', p: '', h: 'l.h.l.h.l.h.l.h.' }, { k: 'x.....x...x.....', s: '........x.......', p: '..............ee', h: 'h.l.h.l.h.l.h.l.' }] },
+			drift: { chance: 1, sounds: ['strings', 'tide'], cutoff: [700, 1600], progression: 'random', pulse: { mode: 'duck', depth: [0.4, 0.6] } },
+			intro: { chance: 0.7, kinds: ['tune', 'building'] },
+			chop: { chance: 0.3, cut: ['off'], fill: ['brake'], every: ['change'], depth: [0.8, 1] },
+			ambient: { chance: 0.2, sounds: [['rain']] },
+		} },
 	'trap-drill': { description: 'Drill: low notes that slide, hats in threes, and a second snare that comes late, a soft, dark tune like a flute\'s over low strings.',
 		recipe: {
 			tempo: [138, 146], swing: [0, 0], scale: 'naturalMinor', scales: ['harmonicMinor'], keeps: ['bass', 'beat'], forms: ['minorloop', 'two', 'canon', 'four'], layout: TWO_BAR_CHORDS,
@@ -1062,6 +1106,7 @@ export const DRIFT_LEVEL: Readonly<Record<string, number>> = {
 	'horror-soundtrack': 0.34, 'horror-dungeon': 0.22, 'daydream-pop': 0.25, 'daydream-gaze': 0.22, 'lofi-noir': 0.25,
 	'trap-drag': 0.21, 'trap-drill': 0.23, 'trap-sigil': 0.29, 'dnb-halftime': 0.28, 'dnb-minimal': 0.3, 'club-jersey': 0.34,
 	'idm-arpstorm': 0.24, 'ambient-garden': 0.27,
+	'trap-swoon': 0.22, 'trap-slowrave': 0.22, // (item 91)
 };
 
 /** A flavour's recipe with its trim on the Synth's and Bass's velocities and the Drums' levels,
@@ -1133,8 +1178,8 @@ export const STYLE_ROWS: Readonly<Record<string, StyleRows>> = {
 	horror: { drift: { motion: { shape: 'wander', rates: [8], depth: [0.3, 0.45] } } },
 	beach: { synthPattern: { accents: 'all' }, bass: { ties: [0, 1] }, drums: { ghosts: { at: [7, 15, 3], count: [1, 2] } } },
 	underwater: { synthPattern: { slides: [1, 2], slidesUp: true }, drift: { motion: { shape: 'sweep', rates: [8], depth: [0.25, 0.35] } } },
-	// Item 87's write their own in their recipes, not their group's
-	'horror-soundtrack': {}, 'horror-dungeon': {}, 'lofi-noir': {}, 'trap-drag': {}, 'trap-drill': {}, 'trap-sigil': {}, 'dnb-halftime': {}, 'dnb-minimal': {}, 'ambient-garden': {},
+	// Item 87's and 91's write their own in their recipes, not their group's
+	'horror-soundtrack': {}, 'horror-dungeon': {}, 'lofi-noir': {}, 'trap-drag': {}, 'trap-drill': {}, 'trap-sigil': {}, 'trap-swoon': {}, 'trap-slowrave': {}, 'dnb-halftime': {}, 'dnb-minimal': {}, 'ambient-garden': {},
 };
 /** A flavour's recipe with its rows: its own (by its id), else its group's (the id's first word,
  * the style it was in before item 76 merged some: a Club flavour keeps House's, Techno's or
@@ -1333,6 +1378,7 @@ export function mashUp(r: () => number): FlavorRecipe {
 const FEEL: Readonly<Record<string, number>> = {
 	lofi: 0.8, 'idm-wonky': 0.8, 'beach-dub': 0.6, 'dnb-jungle': 0.6, dnb: 0.4, ambient: 0.4, daydream: 0.4, horror: 0.4, 'idm-warm': 0.4,
 	trap: 0.3, underwater: 0.3, synthwave: 0.2, pop: 0.2, club: 0.15, house: 0.15, techno: 0.15, trance: 0.15, 'idm-cutup': 0.15, 'idm-deconstructed': 0.15,
+	'trap-swoon': 0, 'trap-slowrave': 0, // (item 91: as the maintainer heard and kept them)
 };
 export const styleFeel = (id: string): number => FEEL[id] ?? FEEL[id.split('-')[0]!] ?? 0;
 

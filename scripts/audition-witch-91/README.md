@@ -11,3 +11,6 @@ is in the app: `witch.ts` has the recipes, and `build.sh` puts them, and a `?fla
    and `WITCH_DRIFT`), then roll again.
 4. `../audition-kinds-87/render-all.sh WORK/page` renders the page's songs through the app's Export, and
    `make_page.py WORK OUT` makes the page from `page.html`.
+
+The maintainer's picks: Swoon and Slow rave. They're in the app (`trap-swoon` and `trap-slowrave` in
+`src/lib/styles/recipes.ts`), the same as here; the other four were left out.

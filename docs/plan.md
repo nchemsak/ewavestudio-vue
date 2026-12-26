@@ -460,6 +460,11 @@ by ear), each in CLAUDE.md, "Planned work". Note by note:
   90 has them write a bridge, a key change, a fill or an ending there too, in place of a repeat. The maintainer,
   starting it: "no pattern … is confined to only … this one thing"; so no letter has a job at all since PR 214.
 
+**Softer witch house** (item 91, in PR 214 with item 90, whose picks asked for it). Six kinds heard; Swoon and Slow
+rave kept. **Left out by ear**, so not to be offered again as new: Velvet (today's with its edges off, a short
+soft tune), Séance (an organ's chant over a heartbeat), Cocoon (warm round echoes, hand drums), Murmur (a voice
+in cut-up breaths). Their recipes stay in `scripts/audition-witch-91/witch.ts`.
+
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and
 the Simple view; no words too small or too faint to read; the tour runs in all three views and can be
