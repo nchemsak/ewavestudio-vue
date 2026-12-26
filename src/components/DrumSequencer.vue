@@ -359,11 +359,11 @@
 			 In pieces (item 83; docs/cables.md), each a piece of hardware of its own. From 1200 px: the
 			 pads' piece, the knobs, the display and Play over the instruments' keys and the Step
 			 Sequencer; under it four boxes (PartBoxes.vue), a cord from the pads to the open one; and
-			 that one part, the page's width: Song (the machine rail), Compose, Sound or the pedals. The
-			 part turns round to its back, or all four do, where the cables are (CableBacks.vue).
+			 that one part, the page's width: Song (the machine rail), Compose, Sound or the pedals. All
+			 four turn round at once to their backs, where the cables are (CableBacks.vue).
 			 Under 1200 px: the transport, the rail beside it, the pads, then Sound, Pedals and Compose
-			 as tabs. `data-tab` says which part shows, `data-cables` which backs. -->
-		<div v-show="!phoneActive" ref="gridEl" class="ds-grid" :data-tab="openPart" :data-cables="wideFull ? turned : undefined" :data-turning="turning ? '' : undefined">
+			 as tabs. `data-tab` says which part shows, `data-cables` whether the backs do. -->
+		<div v-show="!phoneActive" ref="gridEl" class="ds-grid" :data-tab="openPart" :data-cables="wideFull ? (turned ? 'all' : 'off') : undefined" :data-turning="turning ? '' : undefined">
 
 			<!-- The machine rail (PR 108, where the big screen was): the scope and the spectrogram,
 				 then a row per machine (its LED mutes it, its level is the lane's volume, its steps in
@@ -371,7 +371,7 @@
 				 the Song part: moved to the parts' place, so the keyboard comes to it after the boxes
 				 (its target is there at every width, and changes with it, as the top bar's does) -->
 			<Teleport defer :to="wideFull ? '#song-place' : 'body'" :disabled="!wideFull">
-			<MachineRail v-if="synthInstrument" class="ds-rail" :song="wideFull" :inert="turned !== 'off' || undefined" :analyser="analyser" :stereo="stereoScope" :sampleRate="audioCtx.sampleRate"
+			<MachineRail v-if="synthInstrument" class="ds-rail" :song="wideFull" :inert="turned || undefined" :analyser="analyser" :stereo="stereoScope" :sampleRate="audioCtx.sampleRate"
 				:active="viewSource.active" :machines="railMachines" :chosen="machine"
 				:currentStep="currentStep" :playing="isPlaying" @toggle-mute="onRailMute" @update:level="onRailLevel"
 				@update:pedals="(id: string, v: number) => { if (id === 'drift') drift.pedals = v; else if (id === 'drums') drums.pedals = v; else if (id === 'bass') bassLane.pedals = v; else rhythmPedals = v; }" :meter="machineLevel"
@@ -586,10 +586,10 @@
 				</button>
 			</div>
 
-			<!-- The boxes (from 1200 px): the open part's cord, its key to its back, and All cables -->
-			<PartBoxes v-if="wideFull" ref="boxesEl" class="ds-parts" :open="openPart" :cables="cables" :turned="turned" :chain="chain" :cell="chainPlaying"
+			<!-- The boxes (from 1200 px): the open part's cord, and All cables -->
+			<PartBoxes v-if="wideFull" class="ds-parts" :open="openPart" :cables="cables" :turned="turned" :chain="chain" :cell="chainPlaying"
 				:songBars="chainOn ? songBars : 0" :keyRoot="melodyUi.keyRoot" :keyName="keyName" :machine="machineNow" :sound="soundPresetName" :pedals="pedalsNow"
-				:level="levelNow" :active="viewSource.active" :clock="cableClock" @open="openBox" @turn="turnThePart" @all="turnAllFour" />
+				:level="levelNow" :active="viewSource.active" :clock="cableClock" @open="openBox" @all="showBacks(!cables)" />
 			<!-- Play again, at the gap's left end, while the page has moved down past the transport's;
 				 and the way back up to the pads -->
 			<div v-if="playAway" class="ds-play">
@@ -599,7 +599,7 @@
 			<div id="song-place"></div>
 
 			<!-- Sound: three rows, each filled edge to edge (side by side from 1200 px) -->
-			<section id="sound-panel" class="ds-section ds-sound" :inert="turned !== 'off' || undefined"
+			<section id="sound-panel" class="ds-section ds-sound" :inert="turned || undefined"
 				:aria-labelledby="activeTab === 'fx' ? undefined : 'sound-title'" :aria-label="activeTab === 'fx' ? 'Pedals' : undefined" :data-bass="bassChosen ? '' : undefined" :data-drums="drumsChosen ? '' : undefined" :data-drift="driftChosen ? '' : undefined">
 				<div class="ds-sound-head">
 					<!-- Whose sound: the instrument in its colour with its picture, as over the pads (item 71) -->
@@ -799,7 +799,7 @@
 			</section>
 
 			<!-- Compose: Pattern Tools and Melody Maker -->
-			<section id="compose-panel" class="ds-section ds-compose" :inert="turned !== 'off' || undefined" aria-labelledby="compose-title">
+			<section id="compose-panel" class="ds-section ds-compose" :inert="turned || undefined" aria-labelledby="compose-title">
 				<h2 id="compose-title" class="ds-section-title">Compose</h2>
 				<div class="module pattern-tools" :class="{ 'is-off': driftChosen }">
 					<p v-if="driftChosen" class="melody-off-note">Pattern Tools work on the Synth, Bass and Drums: Drift's plates and bars are on its pads.</p>
@@ -848,10 +848,8 @@
 				</div>
 			</section>
 
-			<!-- The backs, once they've been asked for: the open part's own, and all four at once -->
-			<CableBacks v-if="backsUsed.part" view="part" :open="turned === 'part'" :part="openPart" :state="cableState" :clock="cableClock" :hits="playsAt" @patch="patch" />
-			<CableBacks v-if="backsUsed.all" view="all" :open="turned === 'all'" :part="openPart" :state="cableState" :clock="cableClock" :hits="playsAt"
-				@patch="patch" @zoom="openTheBack" />
+			<!-- The backs, once they've been asked for: all four, with the cables between them -->
+			<CableBacks v-if="backsUsed" :open="turned" :state="cableState" :clock="cableClock" :hits="playsAt" @patch="patch" />
 			<!-- LAYOUT END -->
 		</div>
 		<!-- A share link's project just opened, or work left unsaved (ShareNotice.vue) -->
@@ -903,7 +901,7 @@ import MachineRail from './MachineRail.vue';
 import TransportKeys from './TransportKeys.vue';
 import InstrumentKeys from './InstrumentKeys.vue';
 import PartBoxes from './PartBoxes.vue';
-import type { Act, CablesView, PartId, PatchState } from '../lib/cables';
+import type { Act, PartId, PatchState } from '../lib/cables';
 import { useTakeRecorder } from '../composables/useTakeRecorder';
 import { useMediaQuery } from '../composables/useMediaQuery';
 import type { ViewSource } from './cardViews';
@@ -3272,7 +3270,7 @@ function tourGo(page: string, part: PartId | '', notes: boolean) {
 	if (notes && (drumsChosen.value || driftChosen.value)) machine.value = 'rhythm';
 	phoneCtx.pageAsked = { page };
 	if (!part) return;
-	if (cables.value !== 'off') frontsAtOnce();
+	if (cables.value) frontsAtOnce();
 	songOpen.value = part === 'song';
 	if (part !== 'song') activeTab.value = part;
 }
@@ -3280,7 +3278,7 @@ function tourGo(page: string, part: PartId | '', notes: boolean) {
 async function tourAgain() {
 	aboutOpen.value = false;
 	tour.value = ''; // (from its start, if it was on)
-	if (cables.value !== 'off') frontsAtOnce();
+	if (cables.value) frontsAtOnce();
 	phoneCtx.pageAsked = { page: 'play' };
 	count('tour/again');
 	await nextTick();
@@ -4565,71 +4563,51 @@ function openThePart(part: PartId) {
 	if (part !== 'song') activeTab.value = part;
 }
 
-// The backs, where the cables are (CableBacks.vue, a chunk of its own, fetched as this layout
-// shows): the open part's own, or all four at once. `cables` is what was asked for, which the keys
-// say at once; `turned` what the pieces show: set once the backs are there, so all turn together.
-// `turning`: from just before a turn until the fronts are back, the only time they have a transform.
+// The backs, where the cables are (CableBacks.vue, a chunk of its own, fetched as this layout shows):
+// all four at once, by the All cables key (a part had a back of its own too until item 89). `cables` is
+// what was asked for, which the key says at once; `turned` what the pieces show: set once the backs are
+// there, so all turn together. `turning`: from just before a turn until the fronts are back, the only time
+// they have a transform.
 const loadCableBacks = () => import('./CableBacks.vue');
 const CableBacks = defineAsyncComponent(loadCableBacks);
-const cables = ref<CablesView>('off');
-const turned = ref<CablesView>('off');
+const cables = ref(false);
+const turned = ref(false);
 const turning = ref(false);
-const backsUsed = reactive({ part: false, all: false });
+const backsUsed = ref(false);
 const gridEl = ref<HTMLElement | null>(null);
-const boxesEl = ref<InstanceType<typeof PartBoxes> | null>(null);
 const TURN_MS = 760; // the last piece's turn, and a little (CableBacks' and the LAYOUT's styles)
 let turns = 0;
 let turnedBack: ReturnType<typeof setTimeout> | undefined;
-let beforeAll: CablesView = 'off'; // what All cables goes back to
-async function showBacks(to: CablesView) {
+async function showBacks(on: boolean) {
 	const turn = ++turns;
 	clearTimeout(turnedBack);
-	cables.value = to;
-	if (to !== 'off') {
-		turning.value = true;
-		backsUsed[to] = true;
+	cables.value = on;
+	if (on) {
+		turning.value = backsUsed.value = true;
 		try {
 			await loadCableBacks();
 		} catch {
-			if (turn === turns) showBacks('off'); // (offline, before it was ever fetched)
+			if (turn === turns) showBacks(false); // (offline, before it was ever fetched)
 			return;
 		}
 		// Two frames, so a back drawn for the first time starts turned away
 		await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
 		if (turn !== turns) return;
-		count(`cables/${to}`);
+		count('cables/all');
 	}
-	turned.value = to;
-	if (to === 'off') turnedBack = setTimeout(() => { turning.value = false; }, TURN_MS);
+	turned.value = on;
+	if (!on) turnedBack = setTimeout(() => { turning.value = false; }, TURN_MS);
 }
 /** The fronts again, at once: nothing turns */
 function frontsAtOnce() {
 	turns++;
 	clearTimeout(turnedBack);
-	cables.value = turned.value = 'off';
-	turning.value = false;
+	cables.value = turned.value = turning.value = false;
 }
-const turnThePart = () => showBacks(cables.value === 'part' ? 'off' : 'part');
-/** A box opens its part on its front, whatever the last one showed; the open one, clicked again,
- *  brings its part into sight (until item 85 it turned it round, and then every box opened on its
- *  back: on a laptop, where the open part is under the window's edge, that's what a first click did) */
+/** A box opens its part; the open one, clicked again, brings its part into sight */
 function openBox(part: PartId) {
-	if (part !== openPart.value) {
-		if (cables.value !== 'off') frontsAtOnce();
-		openThePart(part);
-	} else if (cables.value === 'off') showThePart();
-	else showBacks('off');
-}
-function turnAllFour() {
-	if (cables.value === 'all') return showBacks(beforeAll);
-	beforeAll = cables.value;
-	showBacks('all');
-}
-/** A plate's magnifier, with all four turned: that part's own back */
-async function openTheBack(part: PartId) {
-	openThePart(part);
-	await showBacks('part');
-	nextTick(() => boxesEl.value?.focusTurnKey());
+	if (part === openPart.value) showThePart();
+	else openThePart(part);
 }
 watch(wideFull, (on) => {
 	if (on) return void loadCableBacks().catch(() => { /* asked for again when it's used */ });
@@ -4644,8 +4622,8 @@ async function showThePart() {
 	await nextTick();
 	const grid = gridEl.value;
 	if (!grid || !wideFull.value) return;
-	const { part, key } = turned.value === 'all' ? { part: '.cb-all', key: '.parts-all' }
-		: { part: turned.value === 'part' ? '.cb-part' : openPart.value === 'song' ? '.ds-rail' : openPart.value === 'compose' ? '.ds-compose' : '.ds-sound', key: '.parts-boxes' };
+	const { part, key } = turned.value ? { part: '.cb', key: '.parts-all' }
+		: { part: openPart.value === 'song' ? '.ds-rail' : openPart.value === 'compose' ? '.ds-compose' : '.ds-sound', key: '.parts-boxes' };
 	const shown = grid.querySelector(part)?.getBoundingClientRect(), top = grid.querySelector(key)?.getBoundingClientRect();
 	if (!shown || !top) return;
 	const by = Math.min(shown.bottom + 16 - innerHeight, top.top - 12);
@@ -4699,13 +4677,11 @@ function playsAt(step: number, id: MachineId): boolean {
 // What the cables show, and what a socket does: the front's own switches
 const cableState = computed<PatchState>(() => ({
 	machines: MACHINE_IDS.map((id) => ({ id, name: MACHINE_NAMES[id], fx: machineMix.fx[id], muted: machineIsMuted(id) })),
-	chosen: machine.value, slot: showingName.value,
-	lfo: lfoTarget.value, lfoOn: lfoEnabled.value, pulseInUse: pulseInUse.value, fmInUse: fmInUse.value, fm: fmEnabled.value, unison: unisonEnabled.value, noise: noiseEnabled.value,
+	chosen: machine.value, mode: melodyUi.mode,
+	lfo: lfoTarget.value, lfoOn: lfoEnabled.value, pulseInUse: pulseInUse.value, fmInUse: fmInUse.value,
 	bassWave: bass.wave.value, pulse: drift.pulseMode,
-	drums: drums.slots.map((x, k) => ({ name: drumNames.value[k], hue: drumHues.value[k], muted: x.muted, snap: x.snap })),
+	drums: drums.slots.map((x, k) => ({ name: drumNames.value[k], hue: drumHues.value[k], muted: x.muted })),
 	pedals: { drive: driveEnabled.value, delay: delayEnabled.value, reverb: reverbEnabled.value, tape: tapeEnabled.value },
-	chain: chainOn.value, chainUsable: chainUsable.value, chop: chop.enabled, master: masterEnabled.value, ambience: ambientNow.value,
-	mode: melodyUi.mode, wide: melodyUi.rangePreset === 'wide', key: (queuedKey.value as KeyRoot | null) ?? melodyUi.keyRoot, keyWaits: !!queuedKey.value,
 }));
 function patch(act: Act) {
 	count('cables/patch');
@@ -4726,25 +4702,10 @@ function patch(act: Act) {
 			if (lfoEnabled.value && lfoTarget.value === act[1]) { lfoEnabled.value = false; return; }
 			lfoEnabled.value = true;
 			return chooseLfoTarget(act[1]);
-		case 'fm': fmEnabled.value = !fmEnabled.value; return;
-		case 'unison': unisonEnabled.value = !unisonEnabled.value; return;
-		case 'noise': noiseEnabled.value = !noiseEnabled.value; return;
 		case 'wave': bass.wave.value = act[1]; return;
 		case 'pulse': drift.pulseMode = drift.pulseMode === act[1] ? 'off' : act[1]; return;
-		case 'snap': {
-			const slot = drums.slots[act[1]];
-			slot.snap = !slot.snap;
-			if (slot.snap) count('tool/snap');
-			return;
-		}
 		case 'slot': return toggleDrumSlotMute(act[1]);
-		case 'ambient': return toggleAmbientNow(act[1]);
-		case 'chain': return toggleChain();
-		case 'chop': return setChop({ enabled: !chop.enabled });
-		case 'master': masterEnabled.value = !masterEnabled.value; return;
 		case 'mode': melodyUi.mode = act[1]; return;
-		case 'range': melodyUi.rangePreset = act[1]; return;
-		case 'key': return onKeyChosen(act[1]);
 	}
 }
 // PARTS AND CABLES END
@@ -5543,9 +5504,9 @@ useAudioRest(audioCtx, {
 	}
 }
 
-/* THE TURN START: the open part's front turns away as its back comes round, or all four's
-   (CableBacks.vue has the backs' half, PartBoxes.vue the boxes'). It has a transform only while a
-   back shows or a turn is on: at rest the front is drawn flat, its pop-ups placed as ever */
+/* THE TURN START: the open part turns away with the boxes as the four backs come round (CableBacks.vue
+   has their half, PartBoxes.vue the boxes'). It has a transform only while the backs show or a turn is
+   on: at rest the front is drawn flat, its pop-ups placed as ever */
 .ds-grid[data-turning] .ds-rail,
 .ds-grid[data-turning] .ds-section {
 	transform: perspective(2400px) rotateY(0deg);
@@ -5554,9 +5515,7 @@ useAudioRest(audioCtx, {
 	transition: transform .46s cubic-bezier(.45, .05, .3, 1), visibility 0s;
 }
 
-/* Turned away and still, it isn't drawn at all; and it's as tall as its back */
-.ds-grid[data-cables="part"] .ds-rail,
-.ds-grid[data-cables="part"] .ds-section,
+/* Turned away and still, it isn't drawn at all; and it's as tall as they are */
 .ds-grid[data-cables="all"] .ds-rail,
 .ds-grid[data-cables="all"] .ds-section {
 	height: var(--part-h);

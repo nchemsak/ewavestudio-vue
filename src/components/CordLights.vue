@@ -6,7 +6,7 @@
 <template>
     <svg ref="svg" class="cord-lights" :width="width" :height="height" aria-hidden="true">
         <template v-for="c in cords" :key="c.id">
-            <g v-for="k in LIGHTS" :key="k" class="cord-light" :data-light="c.id" :style="{ '--k': c.colour }"><path pathLength="100" /><path pathLength="100" /></g>
+            <g v-for="k in LIGHTS" :key="k" class="cord-light" :data-light="c.id" :style="{ '--k': c.light ?? c.colour }"><path pathLength="100" /><path pathLength="100" /></g>
         </template>
     </svg>
 </template>
@@ -15,7 +15,7 @@
 import { ref } from 'vue';
 import { LIGHTS } from '../composables/useCords';
 
-defineProps<{ cords: readonly { id: string; colour: string }[]; width: number; height: number }>();
+defineProps<{ cords: readonly { id: string; colour: string; light?: string }[]; width: number; height: number }>();
 const svg = ref<SVGSVGElement | null>(null);
 defineExpose({ svg });
 </script>

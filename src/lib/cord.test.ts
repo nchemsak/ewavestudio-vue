@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BELLY, cordBack, cordPath, createSway, lightDash } from './cord';
+import { cordPath, createSway, lightDash, shadowPath } from './cord';
 
 const numbers = (d: string) => d.match(/-?\d+(\.\d+)?/g)!.map(Number);
 /** The height of a cubic at `t` */
@@ -15,7 +15,7 @@ describe('a patch cord (item 83)', () => {
 		const d = cordPath(a, b, { sagA: 80 });
 		expect(numbers(d).slice(0, 2)).toEqual([0, 100]);
 		expect(numbers(d).slice(-2)).toEqual([200, 100]);
-		expect(yAt(d, 0.5)).toBeCloseTo(100 + 80 * BELLY, 5);
+		expect(yAt(d, 0.5)).toBeCloseTo(100 + 80 * .75, 5);
 	});
 
 	it('leaves a plug the way the plug points', () => {
@@ -23,12 +23,19 @@ describe('a patch cord (item 83)', () => {
 		expect([x1 - x0, y1 - y0]).toEqual([0, 30]);
 	});
 
-	it('is the same line drawn from its other end', () => {
-		const h = { reach: 20, sagA: 60, sagB: 10 };
-		const there = numbers(cordPath({ ...a, dy: 1 }, { ...b, dy: -1 }, h, { x: 7, y: 3 }));
-		const back = numbers(cordBack({ ...a, dy: 1 }, { ...b, dy: -1 }, h, { x: 7, y: 3 }));
-		const pairs = (n: number[]) => n.reduce<number[][]>((p, v, i) => { if (i % 2) p[p.length - 1].push(v); else p.push([v]); return p; }, []);
-		expect(pairs(back)).toEqual(pairs(there).reverse());
+	it('leans to a side by a share of its sag, each end its own way, so no two hang alike', () => {
+		const [x0, , x1, , x2, , x3] = numbers(cordPath(a, b, { sagA: 100, sagB: 60, leanA: .1, leanB: -.2 }));
+		expect([x1 - x0, x2 - x3]).toEqual([10, -12]);
+	});
+
+	it('casts its shadow just beside its plugs, and further off where it stands off the metal', () => {
+		const h = { sagA: 80 }, cord = cordPath(a, b, h), at = (d: string, i: number) => numbers(d)[i] - numbers(cord)[i];
+		const shade = shadowPath(a, b, h, 15);
+		expect([at(shade, 1), at(shade, 7)]).toEqual([3.2, 3.2].map((v) => expect.closeTo(v, 5)));
+		expect(yAt(shade, .5) - yAt(cord, .5)).toBeGreaterThan(12);
+		// (an end that hangs free is off it as well)
+		expect(at(shadowPath(a, b, h, 15, 'b'), 7)).toBeCloseTo(9.2, 5);
+		expect(at(shadowPath(a, b, h, 15, 'a'), 1)).toBeCloseTo(9.2, 5);
 	});
 
 	it('sways when pushed and comes to rest, also after a long wait between two frames', () => {

@@ -26,18 +26,22 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
 
 - Styling: Bootstrap 5 + custom SCSS in `src/assets/styles/`. There are four themes, selected
   by a `theme-*` class on `<html>` (`useTheme.ts`; the names in `src/lib/themes.ts`, `THEMES`):
-  **Synthwave** (the Full view's first), **Analog** and **Dark**, all dark, and **Sunrise**
+  **Analog** (the first, since item 89), **Synthwave** and **Dark**, all dark, and **Sunrise**
   (item 55), the light one. Keep the current look and feel unless a change is requested.
   - **A theme per view** (item 66, the maintainer: "Don't show/allow the sunrise theme on
     desktop full view", and Sunrise first in the Simple view on tablets). Each view offers its
     own (`VIEW_THEMES`, `FIRST_THEME`, `themeFor()` in `src/lib/themes.ts`, unit-tested):
     - **The Full view**: the three dark ones, in the gear (Synthwave, Analog, Dark: PR 92's
-      order); Synthwave until one is picked. Sunrise isn't offered there: a browser that had
-      it saved for the Full view (item 55 put it in the gear) opens it in Synthwave.
+      order); **Analog** until one is picked (item 89, the maintainer's note 7 after PR 211: "Make Analog
+      the default/first time visit theme"; Synthwave until then). Sunrise isn't offered there: a browser
+      that had it saved for the Full view (item 55 put it in the gear) opens it in Analog.
     - **The Simple view** (the Play view, on a tablet or a computer): all four, in the ☰ menu;
       **Sunrise** until one is picked, a friendlier look for the view that's for beginners.
-    - **Phone mode**: all four, in the ☰ menu, as before; Synthwave until one is picked. A
-      phone's Full view (the ☰ menu's) is the Full view's.
+    - **Phone mode**: all four, in the ☰ menu, as before; Analog until one is picked, and so on the
+      page of a phone held upright. A phone's Full view (the ☰ menu's) is the Full view's.
+    - Around them, in Analog too: the page before the app has started (`html:not([class*="theme-"])` in
+      `_themes.scss`, and the words of `index.html`'s `#start`), `rescue.html`, a link's picture and the
+      installed app's colours (docs/deploy.md). Whoever had picked a theme keeps it.
     - **Each view keeps its own pick**, so Simple | Full brings its look with it: the Full view
       and phone mode under `ui-theme` (the name since before item 55, never renamed: a
       browser's old pick carries over), the Simple view under `ui-theme-simple` beside it (both
@@ -49,11 +53,22 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     theme (its button had been commented out) in PR 89, with every `.theme-slate` and
     `.theme-light` rule (8.6 kB of CSS). Every element's computed style in the three kept
     themes was checked against the build before, at 1600, 1024, 390 px and phone mode: the
-    same, but for the missing button. A browser that had any of them saved opens in Synthwave
-    (`useTheme.ts` keeps only a name in `THEMES`).
+    same, but for the missing button. A browser that had any of them saved opens in the view's first theme
+    (`themeFor()`).
   - **Analog** (PR 44): a warm dark panel, charcoal with cream lettering and amber accents,
     an amber-to-orange knob arc (so the LFO's marks are cyan there), an amber monochrome
     screen, a wood-brown page and a copper wash.
+    - **Finished in item 89**: what the dark themes share is a cool grey-violet, and Analog still wore it
+      (the pads, most of their numbers, the rows' names and wells, a card's side strip, the transport's keys,
+      the key of the instrument that's on, Drift's steel plates, the Simple view's cards). Each is now a
+      variable its component falls back from (`var(--pad-hi, #3a3546)`) and Analog sets, all in one block of
+      `_themes.scss`: `--pt-text-dim`, `--pt-surface-3`, `--pad-*`, `--well-*`, `--key-*`, `--plate-*`,
+      `--box-screen`; the small pedals of the Pedals box are the pedals' own colours (`--pedal-*`).
+      Synthwave, Dark and Sunrise were compared pixel by pixel with the build before: the same.
+    - **A new colour that isn't black, white or a meaning's** (a machine's, a pattern's, a pad's note) needs
+      such a variable too. The browser test "item 89: a first visit is in Analog…" goes through every part,
+      every instrument, the backs and a phone, and names whatever is drawn in a violet. Mixing in `oklch`
+      takes a warm grey round the hues to mauve: mix in `oklab`.
   - **Dark** (its own page since PR 79): a near-black page and a cool grey-violet wash; until
     then it shared Synthwave's pink-to-violet ones, so it wasn't really dark.
   - **Sunrise** (item 55, PR 174; the December plan's friendly theme, the kids question's
@@ -580,8 +595,8 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
   - `midi/connected`, `midi/learn`
   - `theme/synthwave`, `theme/dark`, `theme/analog`, `theme/sunrise`: each theme a visit showed
   - `part/song`, `part/compose`, `part/sound`, `part/pedals`: a part opened by its box in the Full view;
-    `cables/part` (the open part turned round to its back), `cables/all` (all four), `cables/patch` (a
-    cable plugged in or pulled out): item 83
+    `cables/all` (the four turned round to their backs), `cables/patch` (a cable plugged in or pulled out,
+    or a key there pressed): item 83 (`cables/part`, a part's own back, went with it in item 89)
   - `tool/tap_tempo`, `tool/move`, `tool/sample` (a sound recorded), `tool/keep_as_drum`,
     `tool/chop` (Chop switched on, item 65), `tool/ambience` (an ambient sound switched on, item 82), `tool/master` (the master switch on, item 68),
     `tool/snap` (a Drums slot's Snap on, item 68), `tool/pad_every` (a Synth or Bass pad's Every

@@ -28,7 +28,7 @@ What it has, in short (in full: docs/architecture.md, "What the app is"):
   It installs as an app (a PWA) that works offline. A phone
   held sideways gets phone mode; a tablet the Play view (a Simple view key on a computer). The
   computer's Full view is in pieces: the pads and Play, and four boxes (Song, Compose, Sound, Pedals)
-  that open one part at a time, each with a back of its own where the cables are.
+  that open one part at a time; All cables turns the four round to their backs.
 
 Design intent: a percussion synthesizer in the spirit of the Moog DFAM and Behringer Edge
 (sounds shaped by short envelopes on pitch, filter and level, played by a step sequencer), but
@@ -198,7 +198,7 @@ src/components/
                          template (they change 30 times a second)
   PartBoxes.vue, InstrumentKeys.vue, CableBacks.vue, CordShape.vue, CordLights.vue  The Full view
                          from 1200 px: its four boxes and their cord, the instruments' keys beside the
-                         pads, the parts' backs and their cables (docs/cables.md)
+                         pads, the backs of all four and their cables (docs/cables.md)
   modules/*.vue          The cards and pedals: Envelope, Filter, PitchEnv, Noise, FM, Unison,
                          LFOGroup, Delay, Drive, Reverb, Tape; PedalSwitch.vue (docs/synth.md,
                          docs/effects.md, docs/engine.md)
@@ -289,7 +289,7 @@ src/lib/                 Pure logic, unit-tested
                          (the Open lists' stars and search, which records are saves), albums.ts,
                          draft.ts (the safety copy of what isn't saved), inflate.ts: docs/projects.md
   schema/projectSchema.ts  The project file's check and the v1 → v2 migration
-  cables.ts, cord.ts     The backs' sockets and cables, worked out from the front's switches; a
+  cables.ts, cord.ts     The backs' sockets, keys and cables, worked out from the front's switches; a
                          cord's curve and spring (docs/cables.md)
   noise/, lfoVisual.ts, lfoPlot.ts, shapeViews.ts, padColour.ts, bassView.ts, driftView.ts,
   tapTempo.ts, tempoKeys.ts, lfoMoves.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts,
@@ -338,12 +338,14 @@ In full, with their reasons: docs/conventions.md.
 - Large files are split into sections with `// X START` / `// X END` banner comments. Keep them.
 - **The look**: keep the current look and feel unless a change is requested.
   - Four themes, set by a `theme-*` class on `<html>` (`useTheme.ts`): three dark ones,
-    Synthwave (the default), Dark and Analog, and Sunrise, a light one (item 55: rounder, larger
+    Analog (the first, item 89), Synthwave and Dark, and Sunrise, a light one (item 55: rounder, larger
     type in Recursive's Casual letters, paper screens, each machine in its colour;
     `_sunrise.scss`).
   - Each view offers its own (`src/lib/themes.ts`, item 66): the Full view the three dark ones,
-    the Simple view all four, opening in Sunrise; phone mode all four. Each view keeps its pick.
-  - Colours come from CSS variables set per theme (`_themes.scss`), not from fixed values.
+    phone mode all four, both opening in Analog; the Simple view all four, opening in Sunrise. Each view
+    keeps its pick.
+  - Colours come from CSS variables set per theme (`_themes.scss`), not from fixed values; a browser test
+    names any violet left in Analog.
   - Letters are the app's own, `var(--pt-font)` (Recursive, `_type.scss`), never a system font's
     name, and **no word is under 10 px in any view** (docs/conventions.md, "The type").
   - In a scoped `<style>`, write `.theme-analog .x`.
@@ -495,16 +497,12 @@ come in v3 (a kids edition would rewrite them).
 private to the maintainer, 25 December 2026; the maintainer: "Yes, start item 88. Cords: A. Bass: A. Drums:
 A. Drift: C. The drop's bass: B."; note by note: docs/plan.md, "Decided in the review after PR 211"). Item 88
 was PR 212 (faults and quick fixes: the drop's bass, messages one at a time, the four parts one height, the
-tour's second half, the instruments' pictures).
+tour's second half, the instruments' pictures). Item 89 was PR 213 (cables and Analog: rubber cords, only All
+cables, a key turns something on and a cable says where something goes, a wrong socket swings it back; Analog
+without its leftover violet, and the first theme everywhere but the Simple view).
 
 Next, in this order:
 
-89. **Cables and Analog** (notes 2, 3 and 7). Cords in look **A, rubber** (the review page's; matte, moulded
-    plugs, deeper colours, each hanging its own way). Only All cables: a part's own back, "See the back" and
-    the magnifiers go. A key with a lamp turns something on, a cable says where something goes; the coloured
-    cables are yours to move, the black ones stay; a cable in hand lights only the sockets it fits, a wrong
-    one swings it back, bare metal leaves it loose with a label. Then Analog without its leftover violet, and
-    the first theme everywhere but the Simple view (Sunrise there; a theme someone picked stays).
 90. **Songs, by ear** (notes 10 and 5): the dice write a bridge, a key change, a fill or an ending in E and F in
     place of repeats; drums made from the song's own Synth, a new Experimental kind. A listening page first;
     the drums go to v3 if they don't win by ear, and this item is the one that can wait.

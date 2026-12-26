@@ -74,7 +74,7 @@ Notes:
   app itself close up, playing (its instruments and the first pads). A chat shows it about 280 px wide,
   so it's a few things, large; until item 85 it was the whole app at 1600 × 840 with its name nowhere on
   it. `scripts/render-preview.mjs` makes it from a build served at :4173 (or `APP=<address>`); run it
-  again when the look changes (last run in item 85). The addresses are
+  again when the look changes (last run in item 89, in Analog, the theme the app opens in). The addresses are
   full ones (`https://www.ephemeralwave.com/studio2/...`), as those sites want. The page never
   loads the picture, so the service worker leaves it out (`SKIP`). Sites keep a preview for days
   or weeks; Facebook's Sharing Debugger and LinkedIn's Post Inspector fetch it again.
@@ -101,8 +101,8 @@ Notes:
   visit doesn't apply to it (docs/projects.md, "Saved in this browser only").
 - `public/manifest.json`: name and short name "Ephemeral Wave Studio" (the page title; "Ephemeral Wave
   Synth 2" until item 85, one name everywhere: Chrome may ask an installed copy to take the new one),
-  `start_url` and `scope` `./` (so `/studio2/`), standalone, `#050713` (the
-  page's `theme-color`). Paths in it are relative to it, never starting with `/`.
+  `start_url` and `scope` `./` (so `/studio2/`), standalone, `#141210` (Analog's
+  near-black, and the page's `theme-color`; the navy `#050713` until item 89). Paths in it are relative to it, never starting with `/`.
 - The service worker (`build-plugins/serviceWorkerSource.js`; `build-plugins/serviceWorker.js`
   writes it into the build as `sw.js`, with every built file and its SHA-256 in front):
   - Its scope is `/studio2/` only; the main site and `/studio/` are never touched. It

@@ -298,9 +298,9 @@
 		cursor: pointer;
 		background:
 			radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .10), transparent 60%),
-			linear-gradient(180deg, #3a3546 0%, #2a2634 55%, #24202d 100%);
+			linear-gradient(180deg, var(--pad-hi, #3a3546) 0%, var(--pad-mid, #2a2634) 55%, var(--pad-lo, #24202d) 100%);
 		box-shadow:
-			0 5px 0 #15121c,
+			0 5px 0 var(--pad-lip, #15121c),
 			0 7px 10px rgba(0, 0, 0, .55),
 			inset 0 1px 0 rgba(255, 255, 255, .16);
 		transition: transform 70ms ease-out, box-shadow 70ms ease-out;
@@ -339,9 +339,9 @@
 	.padTEST.selected {
 		background:
 			radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .14), transparent 60%),
-			linear-gradient(180deg, #3d3849 0%, #2c2836 100%);
+			linear-gradient(180deg, var(--pad-hi, #3d3849) 0%, var(--pad-lo, #2c2836) 100%);
 		box-shadow:
-			0 5px 0 #15121c,
+			0 5px 0 var(--pad-lip, #15121c),
 			0 7px 14px hsla(var(--heat-h, 210), 90%, 55%, .35),
 			inset 0 1px 0 rgba(255, 255, 255, .2);
 	}
@@ -350,7 +350,7 @@
 	.padTEST.pressed {
 		transform: translateY(4px);
 		box-shadow:
-			0 1px 0 #15121c,
+			0 1px 0 var(--pad-lip, #15121c),
 			0 2px 4px rgba(0, 0, 0, .6),
 			inset 0 2px 4px rgba(0, 0, 0, .45);
 	}

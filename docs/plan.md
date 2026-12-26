@@ -432,7 +432,7 @@ order**: 84, 85, 86, 87, then 57 (the tour) and 58, each in CLAUDE.md, "Planned 
 Decided in the review after PR 211 (the maintainer's ten notes, "quick notes I make while playing with the
 app"; each checked on the built app; Claude's review page "Ephemeral Wave: your notes after PR 211", 25
 December 2026; the maintainer: "Yes, start item 88. Cords: A. Bass: A. Drums: A. Drift: C. The drop's
-bass: B."). **Three items before 58**: 88 (faults and quick fixes: PR 212), 89 (cables and Analog), 90 (songs,
+bass: B."). **Three items before 58**: 88 (faults and quick fixes: PR 212), 89 (cables and Analog: PR 213), 90 (songs,
 by ear), each in CLAUDE.md, "Planned work". Note by note:
 - **Note 1**, the pads' numbers through Roll a song's list: mended in PR 208 already; item 88 made it hold
   in a browser without `:has()`, an older iPad's.
@@ -442,7 +442,7 @@ by ear), each in CLAUDE.md, "Planned work". Note by note:
   89). Its rules, so a cable always does something: a key with a lamp turns something on, a cable says where
   something goes; the coloured cables are yours to move, the black ones stay; the pedals get a key and a
   lamp each, joined by short black cables; Song, Chop, Master and Snap leave the back; the plates in the
-  boxes' order; each cable keeps its own length; in hand, only the sockets it fits are lit, a wrong one
+  order the sound travels; each cable keeps its own length; in hand, only the sockets it fits are lit, a wrong one
   swings it back, and on bare metal it hangs loose with a label.
 - **Note 4, messages**: one place, one at a time (item 88: docs/conventions.md, "Messages").
 - **Note 5, drums made from the song's own Synth**: a new kind in Experimental, in 3s, 5s and 7s, by ear
@@ -486,6 +486,12 @@ rather than a corner, which a phone's key and the Simple view's bar have; the fo
 height**, not between the shortest and the tallest, as Sound can't be shorter without smaller knobs; the tour
 **asks before its second half** on a first visit; the drop's bass is **only for new rolls**, as a saved song
 is as its maker heard it.
+
+Decided in item 89 (Claude's, in building it; docs/cables.md, docs/conventions.md, "Themes and colours"): the
+**ambient sounds, the key and the range left the back** with Song, Chop, Master and Snap, as they only turn on
+or go nowhere, so the drums are the one other set of keys there; Sound keeps **one bay, the instrument's on the
+pads**; a socket that's in, clicked, comes out, whichever end; **Analog's Drift plates are warm** too, and the
+page before the app starts is Analog's brown; the themes keep their order in the menus.
 
 Decided in item 86 (docs/accessibility.md). The maintainer: "It doesn't have to be absolutely 100%
 accessible. If there is something that is slightly too small or something a little off, and if it's more

@@ -362,7 +362,7 @@ const picPath = computed(() => {
     padding: 0;
     border: 1px solid rgba(255, 255, 255, .18);
     border-radius: 50%;
-    background: radial-gradient(circle at 40% 35%, #3b3446, #18141f);
+    background: radial-gradient(circle at 40% 35%, var(--key-hi, #3b3446), var(--well-lo, #18141f));
     cursor: pointer;
     z-index: 1;
 }

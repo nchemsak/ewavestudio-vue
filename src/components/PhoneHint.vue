@@ -109,8 +109,8 @@ const LIT = [1, 4, 7, 9, 11, 12, 15]
     border-radius: 16px;
     color: var(--hw-led, #5effb0);
     font: 700 18px/1.2 var(--pt-font);
-    background: linear-gradient(#3a3842, #2a2831 60%, #24222a);
-    box-shadow: 0 4px 0 #121016, 0 6px 12px rgb(0 0 0 / .4), inset 0 1px 0 rgb(255 255 255 / .12),
+    background: linear-gradient(var(--key-hi, #3a3842), var(--key-mid, #2a2831) 60%, var(--key-lo, #24222a));
+    box-shadow: 0 4px 0 var(--key-lip, #121016), 0 6px 12px rgb(0 0 0 / .4), inset 0 1px 0 rgb(255 255 255 / .12),
         inset 0 0 0 1.5px color-mix(in oklab, var(--hw-led, #5effb0) 65%, transparent),
         0 0 20px color-mix(in oklab, var(--hw-led, #5effb0) 30%, transparent);
     transition: translate .06s, box-shadow .06s;
@@ -137,7 +137,7 @@ const LIT = [1, 4, 7, 9, 11, 12, 15]
 .ph-play:active,
 .ph-play.playing {
     translate: 0 3px;
-    box-shadow: 0 1px 0 #121016, inset 0 0 0 2px var(--hw-led, #5effb0), 0 0 26px color-mix(in oklab, var(--hw-led, #5effb0) 45%, transparent);
+    box-shadow: 0 1px 0 var(--key-lip, #121016), inset 0 0 0 2px var(--hw-led, #5effb0), 0 0 26px color-mix(in oklab, var(--hw-led, #5effb0) 45%, transparent);
 }
 
 .theme-sunrise .ph-play {
@@ -170,13 +170,13 @@ const LIT = [1, 4, 7, 9, 11, 12, 15]
     gap: calc(var(--w) * .025);
     border: 3px solid var(--pt-text);
     border-radius: calc(var(--w) * .095);
-    background: #0b0911;
+    background: var(--well-hi, #0b0911);
     animation: ph-turn 3s ease-in-out infinite;
 }
 
 .ph-phone i {
     border-radius: 3px;
-    background: #2c2836;
+    background: var(--pad-mid, #2c2836);
 }
 
 .ph-phone i.on {

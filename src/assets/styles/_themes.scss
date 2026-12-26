@@ -101,7 +101,8 @@ $themes: (
     }
 }
 
-/* Base (root) — tokens + DEFAULT THEME = synthwave */
+/* Base (root): the tokens, and Synthwave's values, which it has no block of its own for below; a
+   theme's class gives its own. (The first theme is Analog since item 89: src/lib/themes.ts) */
 $base: map.get($themes, synthwave);
 
 :root {
@@ -112,7 +113,7 @@ $base: map.get($themes, synthwave);
     --pt-title-size: 1.4rem;
     --pt-label-size: 0.85rem;
 
-    /* default (synthwave) variables */
+    /* Synthwave's */
     --pt-bg: #{map.get($base, bg)};
     --pt-panel: #{map.get($base, panel)};
     --pt-text: #{map.get($base, text)};
@@ -168,6 +169,34 @@ $base: map.get($themes, synthwave);
     --pt-wash: radial-gradient(circle at center, #b8763f 0%, #8a5530 70%, #6a3f24 100%);
     --pt-page: radial-gradient(circle at center, #6b4b34 0%, #46301f 65%, #2e1f15 100%);
     --pt-menu-caption: #b3a892;
+    /* What the dark themes share is a cool grey-violet: the words over a row, a card's side strip, the
+       pads' rubber, the transport's keys, the wells the rows lie in, an instrument's key that's on, Drift's steel plates. Here
+       it's warm (item 89, the maintainer's note 7: "Make Analog the default"); each is its component's own
+       colour where a theme doesn't set it. --pad-* are Sunrise's names too (_sunrise.scss) */
+    --pt-text-dim: #b9ad97;
+    --pt-surface-3: #35312b;
+    --pad-hi: #454037;
+    --pad-mid: #332f28;
+    --pad-lo: #2c2822;
+    --pad-beat-hi: #4f493f;
+    --pad-beat-lo: #38332c;
+    --pad-lip: #12100d;
+    --well-hi: #0d0b08;
+    --well-lo: #181511;
+    --key-hi: #3e3a33;
+    --key-mid: #2e2b26;
+    --key-lo: #282521;
+    --key-lip: #12100d;
+    --key-ink: #efe6d4;
+    --key-lit: #17140f;
+    --plate-hi: #4b463d;
+    --plate-lo: #24211c;
+    --box-screen: #14100a;
+}
+
+/* The page while the app loads, before it puts its theme's class on <html>: Analog's, the first theme */
+html:not([class*="theme-"]) {
+    --pt-page: radial-gradient(circle at center, #6b4b34 0%, #46301f 65%, #2e1f15 100%);
 }
 
 /* The patterns' colours (item 70, look B of its mockups, "lit keys"): A–F each its own, on its
@@ -216,6 +245,13 @@ $machines: (
     --piece-edge: rgb(255 255 255 / 0.1);
     --piece-hi: rgb(255 255 255 / 0.13);
     --back-metal: #2a2c36;
+    /* The LFO's cable there, in rubber: its amber, deeper (Analog's is blue, as its card) */
+    --cord-lfo: #d08a17;
+    /* The pedals' colours where they're small: the Pedals box's picture, a pedal's name on its back */
+    --pedal-drive: #ecc561;
+    --pedal-delay: #f2857c;
+    --pedal-reverb: #b9a2e4;
+    --pedal-tape: #6cc9bd;
 }
 
 .theme-dark {
@@ -226,6 +262,11 @@ $machines: (
 
 .theme-analog {
     --back-metal: #322e29;
+    --cord-lfo: #2f7fc4;
+    --pedal-drive: #e0bb5e;
+    --pedal-delay: #d6894f;
+    --pedal-reverb: #e8dec7;
+    --pedal-tape: #b3ad72;
 }
 
 /* Sunrise: light, so dark ink wherever the dark themes have white (header-fg, text-strong, the

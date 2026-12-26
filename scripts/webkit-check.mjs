@@ -16,7 +16,7 @@
 // light the quick tour's steps, all ten cards, by Next (item 57: its ring round Play, the page dark round it),
 // roll a song, play it (the display's bar moving) and stop, with nothing in the console's
 // errors. The Full view's backs (a chunk of their own) are turned round as it plays: all four with
-// their cables, a socket clicked, then a part's own back. Then a pad is changed and the page reloaded
+// their cables, a pedal's key clicked, an instrument unplugged, then the fronts again. Then a pad is changed and the page reloaded
 // soon after: the song, which isn't saved, is there again (its safety copy), and in the Full view once more
 // after a Save. A line of the app's letters must be as low as in Chromium (item 85). The page goes
 // through a small proxy that puts an error catcher at the top of index.html (WebDriver has no way to
@@ -145,36 +145,37 @@ async function shoot(name) {
 }
 /** The Full view's backs (docs/cables.md), playing: what's wrong with them goes into `wrong` */
 async function backs(wrong) {
-	const look = (view) => js(`const b = document.querySelector('.cb-' + arguments[0]); if (!b) return null;
+	const look = () => js(`const b = document.querySelector('.cb'); if (!b) return null;
 		const p = [...b.querySelectorAll('.cb-plate')].filter((e) => getComputedStyle(e).visibility === 'visible' && e.getBoundingClientRect().width > 0);
-		return { plates: p.length, cords: [...b.querySelectorAll('.cord-body')].filter((e) => (e.getAttribute('d') || '').includes('C')).length };`, [view]);
+		return { plates: p.length, cords: [...b.querySelectorAll('.cb-cords:not(.cord-lights) .cord-body')].filter((e) => (e.getAttribute('d') || '').includes('C')).length, label: b.querySelector('.cb-label')?.textContent.trim() ?? '' };`);
 	/** The backs once they've turned and their cables hang, or as they are after 6 s */
-	const turned = async (view, right) => {
+	const turned = async (right) => {
 		let seen = null;
-		for (let t = 0; t < 40 && !(seen && right(seen)); t++) { await sleep(150); seen = await look(view); }
+		for (let t = 0; t < 40 && !(seen && right(seen)); t++) { await sleep(150); seen = await look(); }
 		return right(seen ?? {}) ? null : JSON.stringify(seen);
 	};
 	await click('.parts-all');
-	const all = await turned('all', (s) => s.plates === 4 && s.cords >= 6);
+	const all = await turned((s) => s.plates === 4 && s.cords >= 11);
 	if (all) wrong.push(`all four backs: ${all}`);
-	const reverb = '.cb-all [aria-label="Reverb is on"]';
+	const reverb = '.cb [aria-label="Reverb is on"]', drift = '.cb [aria-label="Drift is plugged in"]';
 	const was = await js('return document.querySelector(arguments[0])?.getAttribute("aria-pressed")', [reverb]);
 	await click(reverb);
 	await sleep(500);
-	if (await js('return document.querySelector(arguments[0])?.getAttribute("aria-pressed")', [reverb]) === was) wrong.push('a click on a socket did nothing');
+	if (await js('return document.querySelector(arguments[0])?.getAttribute("aria-pressed")', [reverb]) === was) wrong.push('a click on a pedal\'s key did nothing');
 	let lit = false;
 	for (let t = 0; t < 40 && !lit; t++) {
-		lit = await js('return [...document.querySelectorAll(".cb-all .cord-light")].some((e) => getComputedStyle(e).display !== "none")');
+		lit = await js('return [...document.querySelectorAll(".cb .cord-light")].some((e) => getComputedStyle(e).display !== "none")');
 		if (!lit) await sleep(40);
 	}
 	if (!lit) wrong.push('no light ran along a cable');
+	await click(drift);
+	const out = await turned((s) => s.label === 'Drift is unplugged: silent');
+	if (out) wrong.push(`Drift unplugged: ${out}`);
+	await sleep(900);
 	await shoot('Full view backs');
-	await click('.cb-all .is-sound .cb-zoom');
-	const part = await turned('part', (s) => s.plates === 1 && s.cords >= 3);
-	if (part) wrong.push(`Sound's own back: ${part}`);
-	await shoot('Full view Sound back');
-	await click('.parts-turn');
-	if (await turned('part', (s) => s.plates === 0)) wrong.push("Sound's back didn't turn to its front");
+	await click(drift);
+	await click('.parts-all');
+	if (await turned((s) => s.plates === 0)) wrong.push("the backs didn't turn to their fronts");
 }
 /** The first visit's quick tour (item 57), by Next to its end: what's wrong with it goes into `wrong` */
 async function tour(wrong, play, name) {

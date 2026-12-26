@@ -70,7 +70,7 @@ const dots = computed(() => everyBars(props.every));
     z-index: 2;
     padding: 0 3px;
     border-radius: 3px;
-    background: rgba(10, 8, 16, .72);
+    background: color-mix(in srgb, var(--well-hi, #0a0810) 72%, transparent);
     color: #fff;
     font: 700 10px/13px var(--pt-font);
     pointer-events: none;

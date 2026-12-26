@@ -120,18 +120,18 @@ const bar = computed(() => props.playing && props.step === 0);
     padding: 0;
     border: 0;
     border-radius: 10px;
-    color: #cfc9da;
+    color: var(--key-ink, #cfc9da);
     font: inherit;
     cursor: pointer;
-    background: linear-gradient(#3a3842, #2a2831 60%, #24222a);
-    box-shadow: 0 5px 0 #121016, 0 6px 10px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .12);
+    background: linear-gradient(var(--key-hi, #3a3842), var(--key-mid, #2a2831) 60%, var(--key-lo, #24222a));
+    box-shadow: 0 5px 0 var(--key-lip, #121016), 0 6px 10px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .12);
     transition: translate .06s, box-shadow .06s;
 }
 
 .tk-key:active,
 .playing .tk-play {
     translate: 0 3px;
-    box-shadow: 0 2px 0 #121016, 0 3px 6px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .08);
+    box-shadow: 0 2px 0 var(--key-lip, #121016), 0 3px 6px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .08);
 }
 
 .tk-key:disabled {
@@ -173,14 +173,14 @@ const bar = computed(() => props.playing && props.step === 0);
    while playing, lit brighter. */
 .tk-play {
     color: var(--hw-led, #5effb0);
-    box-shadow: 0 5px 0 #121016, 0 6px 10px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .12),
+    box-shadow: 0 5px 0 var(--key-lip, #121016), 0 6px 10px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .12),
         inset 0 0 0 1.5px color-mix(in oklab, var(--hw-led, #5effb0) 65%, transparent),
         0 0 18px color-mix(in oklab, var(--hw-led, #5effb0) 30%, transparent);
 }
 
 .tk-play:active,
 .playing .tk-play {
-    box-shadow: 0 2px 0 #121016, 0 3px 6px rgb(0 0 0 / .45),
+    box-shadow: 0 2px 0 var(--key-lip, #121016), 0 3px 6px rgb(0 0 0 / .45),
         inset 0 0 0 1.5px var(--hw-led, #5effb0), 0 0 24px color-mix(in oklab, var(--hw-led, #5effb0) 45%, transparent);
 }
 
@@ -201,16 +201,16 @@ const bar = computed(() => props.playing && props.step === 0);
     align-items: stretch;
     height: 58px;
     border-radius: 10px;
-    color: #e9e3f2;
-    background: linear-gradient(#3a3842, #2a2831 60%, #24222a);
-    box-shadow: 0 5px 0 #121016, 0 6px 10px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .12), inset 0 0 0 1.5px hsl(var(--pt-accent) 78% 58% / .55);
+    color: var(--key-ink, #e9e3f2);
+    background: linear-gradient(var(--key-hi, #3a3842), var(--key-mid, #2a2831) 60%, var(--key-lo, #24222a));
+    box-shadow: 0 5px 0 var(--key-lip, #121016), 0 6px 10px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .12), inset 0 0 0 1.5px hsl(var(--pt-accent) 78% 58% / .55);
     transition: translate .06s, box-shadow .06s;
 }
 
 .tk-songs:has(> .tk-song:active),
 .tk-songs:has(.sp-btn:active) {
     translate: 0 3px;
-    box-shadow: 0 2px 0 #121016, 0 3px 6px rgb(0 0 0 / .45), inset 0 0 0 1.5px hsl(var(--pt-accent) 78% 58% / .55);
+    box-shadow: 0 2px 0 var(--key-lip, #121016), 0 3px 6px rgb(0 0 0 / .45), inset 0 0 0 1.5px hsl(var(--pt-accent) 78% 58% / .55);
 }
 
 /* While the style's list is open the key is lifted over the cards (item 67): a key sunk or

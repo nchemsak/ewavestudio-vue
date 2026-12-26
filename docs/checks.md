@@ -138,8 +138,8 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
     scripts/webkit-check.mjs` in another terminal; about a minute), the Full view and the Simple
     view each open as a first visit, light the quick tour's five steps by Next (item 57), roll a song, play
     and stop, with no errors in the console; while
-    the Full view plays, its backs are turned round too (item 83: all four with their cables, a socket
-    clicked, the lights seen running, then one part's own back). Then a pad changed and a reload: the
+    the Full view plays, its backs are turned round too (item 83: all four with their cables, a pedal's
+    key clicked, the lights seen running, Drift unplugged and its label read, then the fronts again). Then a pad changed and a reload: the
     song nobody saved is there again (item 84's safety copy), and in the Full view once more after a Save.
     A line of the app's letters must be 11 px tall at 10 px, as in Chromium (item 85: docs/conventions.md,
     "The type").
@@ -246,10 +246,10 @@ first visit):
    AudioWorklet (expected nowhere listed here).
 9. **The Sample strip's Record**: the browser asks for the microphone; the sound lands on the
    pads.
-10. **Themes**: Sunrise and Synthwave look right (the gear, or the ☰ menu's foot).
+10. **Themes**: Analog, Sunrise and Synthwave look right (the gear, or the ☰ menu's foot).
 11. **The cables** (the Full view, in a window at least 1200 px wide): All cables turns the four parts
-    round; a plug dragged to another socket, then clicked back; a box's See the back, and See the
-    front.
+    round; a plug dragged to another socket it fits, one dropped in a wrong socket (it swings back) and
+    one on bare metal (it hangs loose, with a label), then clicked in again; All cables, back to the fronts.
 12. **About** (the "?" key, the gear under 576 px, or the ☰ menu): it opens and closes; Copy
     copies the address; the Support link opens Ko-fi in a new tab.
 13. **Install**, where the browser has it (below), and open the installed app; turn off the
