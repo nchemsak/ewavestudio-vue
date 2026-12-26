@@ -8,7 +8,7 @@ import {
 } from './song';
 import { SLOT_COUNT, CHAIN_LENGTH, CHAIN_REPEATS, bassOf, chainBarSlots, chainLength, chainText, driftOf, driftTrackFrom, drumRowsOf, rhythmOf, slotFromLane, type DriftPulse, type PatternSlot, type RhythmTrack } from './slots';
 import { drumRow } from '../../audio/drums';
-import { bassPlan } from '../../audio/bass';
+import { bassBarPower, bassPlan, type BassVoice } from '../../audio/bass';
 import { seededRandom } from '../random';
 import { SCALES, freqToMidiExact, midiToFreq } from '../melody/theory';
 
@@ -41,8 +41,9 @@ function source(): PatternSlot {
 	return slotFromLane(lane, A3, bass, rows, Array(N).fill(true));
 }
 
+const BASS_SOUND: BassVoice = { wave: 'saw', sub: 0.5, cutoff: 320, resonance: 0.55, envAmount: 3, decayMs: 260, accent: 0.6, slideMs: 60 };
 const ctx = (root = 'A', scale: any = 'naturalMinor'): SongContext => ({
-	root, scale, n: N, padRange: [100, 2000], drumKinds: ['kick', 'snare', 'perc', 'hat'],
+	root, scale, n: N, padRange: [100, 2000], drumKinds: ['kick', 'snare', 'perc', 'hat'], bass: BASS_SOUND, tempo: 120,
 });
 
 function plan(parts: Partial<SongPart>[], loop = parts.map((_, i) => i)): SongPlan {
@@ -901,6 +902,7 @@ describe('the drop (item 79)', () => {
 		expect(b.slides[7]).toBe(true);
 		expect(on(b.ties)).toEqual(Array.from({ length: N - 1 }, (_, i) => i).filter((i) => i !== 7));
 		expect(b.pitches[0]).toBeGreaterThan(b.pitches[8]);
+		expect(new Set(b.velocities).size).toBe(1);
 		const rows = drumRowsOf(song[INTRO_SLOT_2], N);
 		expect(on(rows[0].steps)).toEqual([0]);
 		expect(on(rows[1].steps)).toEqual([8]);
@@ -909,6 +911,31 @@ describe('the drop (item 79)', () => {
 		expect(bassOf(song[3])!.steps.some(Boolean)).toBe(false);
 		// a build not before a drop keeps its bass
 		expect(bassOf(makeSong(source(), plan([{}, {}, {}, { energy: 'build' }]), ctx())[3])!.steps.some(Boolean)).toBe(true);
+	});
+
+	it('its bass is as loud as the main pattern\'s, whatever its line and sound (item 88)', () => {
+		const db = (x: number) => 10 * Math.log10(x);
+		const lines: [string, (i: number) => boolean, number, Partial<BassVoice>][] = [
+			['two short notes', (i) => i % 8 === 0, 1, { decayMs: 80 }], ['eighths', (i) => i % 2 === 0, 0.9, { decayMs: 260 }],
+			['sixteenths, accented', () => true, 1, { decayMs: 200, accent: 1 }], ['a quiet flavour\'s', (i) => i % 4 === 0, 0.2, { decayMs: 1200 }],
+		];
+		for (const [name, on16, vel, sound] of lines) for (const tempo of [70, 128, 174]) {
+			const a = source();
+			const main = bassOf(a)!;
+			main.steps = main.steps.map((_, i) => on16(i));
+			main.velocities = main.velocities.map(() => vel);
+			main.accents = main.accents.map((_, i) => name.includes('accent') && i % 3 === 0);
+			const c: SongContext = { ...ctx(), bass: { ...BASS_SOUND, ...sound }, tempo };
+			const song = makeSong(a, plan([{}, {}, { energy: 'breakdown' }, { energy: 'build', thin: true }, null as any, { energy: 'drop' }]), c);
+			const drop = bassOf(song[INTRO_SLOT_2])!;
+			const louder = db(bassBarPower(c.bass, drop, N, 15 / tempo) / bassBarPower(c.bass, main, N, 15 / tempo));
+			expect(louder, `${name} at ${tempo}`).toBeGreaterThan(-2);
+			expect(louder, `${name} at ${tempo}`).toBeLessThan(0);
+			expect(drop.velocities[0]).toBeGreaterThanOrEqual(0.02);
+			// (at full velocity it's far over: the fault)
+			const full = { ...drop, velocities: drop.velocities.map(() => vel) };
+			if (vel === 1) expect(db(bassBarPower(c.bass, full, N, 15 / tempo) / bassBarPower(c.bass, main, N, 15 / tempo))).toBeGreaterThan(3);
+		}
 	});
 
 	it('its place is saved and read back; the pattern die keeps it a drop', () => {

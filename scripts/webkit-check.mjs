@@ -13,7 +13,7 @@
 //
 // Each view opens as a first visit: the Full view at 1440 × 900, then the Simple view (the Play
 // view, picked as a computer picks it) at 1180 × 820. Each must draw (its Play button showing),
-// light the quick tour's five steps by Next (item 57: its ring round Play, the page dark round it),
+// light the quick tour's steps, all ten cards, by Next (item 57: its ring round Play, the page dark round it),
 // roll a song, play it (the display's bar moving) and stop, with nothing in the console's
 // errors. The Full view's backs (a chunk of their own) are turned round as it plays: all four with
 // their cables, a socket clicked, then a part's own back. Then a pad is changed and the page reloaded
@@ -182,7 +182,8 @@ async function tour(wrong, play, name) {
 		const box = (e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.right, r.bottom].map(Math.round); };
 		return { title: q.querySelector('.qt-title').textContent, ring: box(q.querySelector('.qt-ring')), play: box([...document.querySelectorAll(arguments[0])].find((e) => e.getClientRects().length)),
 			dark: getComputedStyle(q.querySelector('.qt-night')).backgroundImage.split('linear-gradient(').length - 1 };`, [play]);
-	for (const [i, title] of ['Press Play', 'Tap a pad', 'Try the drums', 'Roll a song', 'Keep it'].entries()) {
+	// (its last card's title goes by the first pattern that's free: B, in a new song)
+	for (const [i, title] of ['Press Play', 'Tap a pad', 'Try the drums', 'Roll a song', 'Keep it', 'Four more?', 'Change the sound', 'Step on a pedal', 'Write a tune', 'Try pattern B'].entries()) {
 		let seen = null;
 		for (let t = 0; t < 40 && seen?.title !== title; t++) { await sleep(150); seen = await look(); }
 		if (seen?.title !== title) { wrong.push(`the tour's step ${i + 1} is "${seen?.title ?? 'not lit'}", not "${title}"`); return; }

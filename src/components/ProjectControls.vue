@@ -104,8 +104,8 @@
         </div>
 
         <input ref="fileInput" type="file" multiple :accept="IMPORTS" class="pc-hidden" @change="onImport" />
-        <div v-if="shareToast" class="pc-toast" role="status">{{ shareToast }}</div>
-        <div v-if="deleted" class="pc-toast pc-undo" role="status">Deleted “{{ deleted.name }}”
+        <div v-if="copiedOn" class="notice words" role="status">{{ shareToast }}</div>
+        <div v-if="undoOn && deleted" class="notice" role="status">Deleted “{{ deleted.name }}”
             <button type="button" class="pt-btn pt-btn-sm" @click="undoDelete">Undo</button></div>
     </div>
     <!-- PHONE MENU END -->
@@ -275,13 +275,14 @@
 
             <input ref="fileInput" type="file" multiple :accept="IMPORTS" class="pc-hidden" @change="onImport" />
 
-            <!-- Share link's result: "Link copied" (no other notice: a share sheet speaks for itself) -->
-            <div v-if="shareToast" class="pc-toast" role="status">{{ shareToast }}</div>
+            <!-- The messages, each in its turn (item 88, useNotices.ts). Share link's result: "Link copied"
+                 (no other: a share sheet speaks for itself) -->
+            <div v-if="copiedOn" class="notice words" role="status">{{ shareToast }}</div>
             <!-- A delete's Undo, for a few seconds -->
-            <div v-if="deleted" class="pc-toast pc-undo" role="status">Deleted “{{ deleted.name }}”
+            <div v-if="undoOn && deleted" class="notice" role="status">Deleted “{{ deleted.name }}”
                 <button type="button" class="pt-btn pt-btn-sm" @click="undoDelete">Undo</button></div>
             <!-- The one reminder to back up (item 81), until it's answered -->
-            <div v-else-if="remind && !showFile && !shareToast && !pwa.state.updateReady" class="pc-toast pc-undo pc-remind" role="status">{{ reminder }}
+            <div v-else-if="remindOn" class="notice" role="status">{{ reminder }}
                 <button type="button" class="pt-btn pt-btn-sm" @click="backupAll">Back up</button>
                 <button type="button" class="pt-btn pt-btn-sm" @click="settleReminder('no')">No thanks</button></div>
         </div>
@@ -339,6 +340,7 @@ import { usePwa } from '../composables/usePwa';
 import { usePhoneMode } from '../composables/usePhoneMode';
 import { useSafetyCopy } from '../composables/useSafetyCopy';
 import { useLayer } from '../composables/useLayer';
+import { useNotice } from '../composables/useNotices';
 import { comparableProject } from '../lib/patterns/slots';
 import { headingFor } from '../lib/menuAim';
 import ThemeToggle from './ThemeToggle.vue';
@@ -649,6 +651,7 @@ const deleted = shallowRef<{ name: string; record: any; wasOpen: boolean } | nul
 let deletedTimer: ReturnType<typeof setTimeout> | null = null;
 function offerUndoDelete(name: string, record: any, wasOpen: boolean) {
     deleted.value = { name, record, wasOpen };
+    shareToast.value = '';
     if (deletedTimer) clearTimeout(deletedTimer);
     deletedTimer = setTimeout(() => { deleted.value = null; }, UNDO_DELETE_MS);
 }
@@ -662,6 +665,7 @@ async function undoDelete() {
     await refreshList();
 }
 onUnmounted(() => { if (deletedTimer) clearTimeout(deletedTimer); });
+const undoOn = useNotice('undo', () => !!deleted.value);
 // DELETE UNDO END
 
 // BACKUP START
@@ -696,6 +700,8 @@ function settleReminder(answer: 'made' | 'no') {
     remind.value = 0;
     try { localStorage.setItem(REMINDER_KEY, answer); } catch { /* private mode */ }
 }
+// (in the ☰ menu it's at the list's foot)
+const remindOn = useNotice('backup', () => remind.value > 0 && !props.menu);
 async function maybeRemind() {
     try {
         // (where a No can't be kept, it doesn't ask)
@@ -972,6 +978,7 @@ function showShareToast(msg: string) {
     shareToastTimer = setTimeout(() => { shareToast.value = ''; }, 3000);
 }
 onUnmounted(() => { if (shareToastTimer) clearTimeout(shareToastTimer); });
+const copiedOn = useNotice('copied', () => !!shareToast.value);
 
 async function shareLink() {
     if (!store.loaded) return;
@@ -1551,45 +1558,6 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     border: 1px solid var(--pc-surface-1);
     background: var(--pc-surface-2);
     color: var(--pc-text);
-}
-
-/* "Link copied", at the bottom of the window */
-.pc-toast.pc-undo {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    pointer-events: auto;
-    z-index: 2700; /* over phone mode's menu and the Phone view button */
-}
-
-.pc-toast.pc-remind {
-    width: max-content;
-    max-width: min(560px, calc(100vw - 32px));
-    z-index: 1060; /* (under a phone's Phone view button) */
-}
-
-.pc-toast.pc-remind .pt-btn {
-    flex: none;
-    white-space: nowrap;
-}
-
-.pc-toast {
-    position: fixed;
-    left: 50%;
-    bottom: 16px;
-    transform: translateX(-50%);
-    z-index: 1060;
-    max-width: calc(100vw - 32px);
-    padding: 8px 14px;
-    border: 1px solid transparent;
-    border-radius: var(--pt-radius-sm, 8px);
-    background:
-        linear-gradient(145deg, var(--pt-panel), var(--pt-surface-2)) padding-box,
-        linear-gradient(90deg, hsl(var(--pt-accent) 84% 64% / 0.95), hsl(calc(var(--pt-accent) + 10) 84% 64% / 0.95)) border-box;
-    box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
-    color: var(--pt-text);
-    font-size: 0.85rem;
-    pointer-events: none;
 }
 
 /* File, Undo, Redo and Save are caps (_hardware.scss) */

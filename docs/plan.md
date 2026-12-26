@@ -35,7 +35,7 @@ under "Maybe"), if their first tries make the maintainer want to play and sing.
   the first ("Decided in the review after PR 206").
 - **More than four drum sounds** at once.
 - **Albums with an order**, played through or exported as a set (item 84 made them three labels).
-- **Analog's colours finished**, a word when one song is open in two tabs, the app's largest file
+- A word when one song is open in two tabs, the app's largest file
   split up, the Simple view's menu with icons drawn like the instruments, a glow only on what's
   sounding, and the Noise card's six fill keys gone (they repeat the row under the pads).
 
@@ -429,7 +429,36 @@ order**: 84, 85, 86, 87, then 57 (the tour) and 58, each in CLAUDE.md, "Planned 
   app yet. The page behind the app is the maintainer's to pick (three pictures on that page; no answer
   leaves it as it is, so item 85 did: A, as it was; B was one flat mauve, C a dark room with one lamp).
 
-**What "done" means for v2** (that page's list; until it's met only faults get in, and new ideas go to
+Decided in the review after PR 211 (the maintainer's ten notes, "quick notes I make while playing with the
+app"; each checked on the built app; Claude's review page "Ephemeral Wave: your notes after PR 211", 25
+December 2026; the maintainer: "Yes, start item 88. Cords: A. Bass: A. Drums: A. Drift: C. The drop's
+bass: B."). **Three items before 58**: 88 (faults and quick fixes: PR 212), 89 (cables and Analog), 90 (songs,
+by ear), each in CLAUDE.md, "Planned work". Note by note:
+- **Note 1**, the pads' numbers through Roll a song's list: mended in PR 208 already; item 88 made it hold
+  in a browser without `:has()`, an older iPad's.
+- **Note 2, cords that look made by a person**: look A of three, **rubber**: matte, moulded plugs, deeper
+  colours, each hanging its own way, its shadow further off where it stands off the metal (item 89).
+- **Note 3, the backs**: only All cables stays; a part's own back, "See the back" and the magnifiers go (item
+  89). Its rules, so a cable always does something: a key with a lamp turns something on, a cable says where
+  something goes; the coloured cables are yours to move, the black ones stay; the pedals get a key and a
+  lamp each, joined by short black cables; Song, Chop, Master and Snap leave the back; the plates in the
+  boxes' order; each cable keeps its own length; in hand, only the sockets it fits are lit, a wrong one
+  swings it back, and on bare metal it hangs loose with a label.
+- **Note 4, messages**: one place, one at a time (item 88: docs/conventions.md, "Messages").
+- **Note 5, drums made from the song's own Synth**: a new kind in Experimental, in 3s, 5s and 7s, by ear
+  first (item 90). How each hit is made is saved, so a link keeps it, and none lands on the person's own shelf
+  of eight. If it doesn't win by ear it goes to v3. It's what can wait if time runs short.
+- **Note 6, one height for the four parts**: 379 px, Sound's (item 88).
+- **Note 7, Analog first**: yes, once its leftover violet is gone (item 89): the Full view, phone mode, the
+  upright page, a link's picture and the installed app's colours. The Simple view keeps opening in Sunrise,
+  and whoever has picked a theme keeps it.
+- **Note 8, a longer tour**: in two halves, four more after the five (item 88).
+- **Note 9, the pictures**: smaller, and three drawn again (item 88: docs/play-view.md).
+- **Note 10, the drop's bass**: as loud as the bars around it (item 88: docs/patterns.md, "The drop"). **E and F
+  are patterns like any other** for a person already; the dice use them only for an intro and a drop, so item
+  90 has them write a bridge, a key change, a fill or an ending there too, in place of a repeat.
+
+**What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and
 the Simple view; no words too small or too faint to read; the tour runs in all three views and can be
 skipped (since PR 211); a test visit shows in the counter and a test message reaches the feedback address; an old
@@ -451,6 +480,12 @@ another is picked; the menu's edge is **the same lilac in every theme**; Play wi
 starts, so a pad tapped is heard; the second Play in a low window lost its word, for the "↑ Pads" key
 beside it. Left for item 86, whose subject they are: the names of File's rows, "Reset", the export's
 "Effects stems" and where the keyboard is; for 87, "Humanize".
+
+Decided in item 88 (Claude's, in building it): the messages are **at the foot, in the middle**, in every view,
+rather than a corner, which a phone's key and the Simple view's bar have; the four parts meet at **Sound's
+height**, not between the shortest and the tallest, as Sound can't be shorter without smaller knobs; the tour
+**asks before its second half** on a first visit; the drop's bass is **only for new rolls**, as a saved song
+is as its maker heard it.
 
 Decided in item 86 (docs/accessibility.md). The maintainer: "It doesn't have to be absolutely 100%
 accessible. If there is something that is slightly too small or something a little off, and if it's more

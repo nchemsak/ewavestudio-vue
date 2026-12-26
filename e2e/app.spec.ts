@@ -415,8 +415,9 @@ test('the About panel: the "?" key, its pages and arrow keys, Escape closes it w
 	await expect(about.getByRole('tabpanel')).toContainText('A percussion synthesizer and step sequencer that runs in your browser');
 	await expect(about.getByRole('tabpanel')).toContainText('It’s free and needs no account. Your projects stay in this browser'); // (three badges until item 85)
 	await about.getByRole('tab', { name: 'Start here' }).click();
-	// The quick tour's five (item 57), all in sight
+	// The quick tour's five (item 57), all in sight, and its four more (item 88)
 	await expect(about.getByRole('tabpanel').locator('li b')).toHaveText(['Press Play', 'Tap a pad', 'Try the drums', 'Roll a song', 'Keep it']);
+	await expect(about.getByRole('tabpanel')).toContainText('Then four more: change the sound, step on a pedal, write a tune, try pattern B.');
 	expect(await about.getByRole('tabpanel').evaluate((e) => e.scrollHeight - e.clientHeight)).toBe(0);
 	await about.getByRole('tab', { name: 'Start here' }).focus();
 	// The index's arrow keys, Home and End
@@ -1811,7 +1812,7 @@ test('File → Share link… copies a link that opens the project as an unsaved 
 	await turnOnPads(page, [12]);
 
 	await chooseFromFileMenu(page, 'Share link…');
-	await expect(page.locator('.pc-toast')).toContainText('Link copied');
+	await expect(page.locator('.notice')).toContainText('Link copied');
 	const url = await page.evaluate(() => (window as any).__copied as string);
 	// Its changes from a new project (item 78): about 210 characters (a whole project, 'z', until
 	// then: about 2,100)
@@ -3232,6 +3233,7 @@ test('laid out like hardware: the pads\' piece, four boxes, the open part, their
 	for (const width of [1600, 1280, 1200]) {
 		await page.setViewportSize({ width, height: 900 });
 		const at = `${width} px`;
+		await page.mouse.move(0, 0); // (off the boxes: one under the pointer lifts 2 px)
 		await expect(page.locator('.ds-tabs'), `${at}: no tabs`).toBeHidden();
 		// The pads' piece: the transport over the instruments' keys and the steps, which end on one line
 		const [transport, keys, steps, boxes] = await Promise.all(['.ds-transport', '.ds-instruments', '.ds-steps', '.parts-boxes'].map(rect));
@@ -7077,7 +7079,17 @@ test.describe('Install as an app (PWA)', () => {
 			// The new sw.js is up, but index.html is still the old one: that install fails, and
 			// the app keeps its files
 			writeFileSync(swFile, nextSw);
-			await checkForUpdate();
+			// (until its install has failed: checked again before that, the same sw.js is no news)
+			await page.evaluate(async () => {
+				const r = (await navigator.serviceWorker.getRegistration())!;
+				const failed = new Promise<void>((done) => r.addEventListener('updatefound', () => {
+					const w = r.installing;
+					if (!w || w.state === 'redundant') return done();
+					w.addEventListener('statechange', () => { if (w.state === 'redundant') done(); });
+				}, { once: true }));
+				await r.update();
+				await failed;
+			});
 			await expect.poll(installing).toEqual({ installing: false, waiting: false });
 			expect(await versions()).toEqual(before);
 			await expect(notice).toHaveCount(0);
@@ -11341,8 +11353,8 @@ test.describe('The Play view', () => {
 
 	test('the machines down the side: a tap shows one, its LED mutes it, Level sets its level', async ({ page }) => {
 		const machines = page.getByRole('radiogroup', { name: 'Instrument' });
-		// Item 60: each card a picture over its name (a keyboard, a bass guitar, a drum kit, a
-		// violin), no steps; the picture only to look at, the card's name what a screen reader says
+		// Item 60: each card a picture over its name (a keyboard, a bass guitar, a drum, a cloud and
+		// the moon), no steps; the picture only to look at, the card's name what a screen reader says
 		await expect(page.locator('.pv-mcard svg.mp')).toHaveCount(4);
 		expect(await page.locator('.pv-mcard svg.mp').evaluateAll((els) => els.map((e) => e.getAttribute('data-machine')))).toEqual(['rhythm', 'bass', 'drums', 'drift']);
 		await expect(page.locator('.pv-mcard svg.mp').first()).toHaveAttribute('aria-hidden', 'true');
@@ -12056,15 +12068,20 @@ type TourView = 'full' | 'simple' | 'phone';
 const tourBox = (p: Page) => p.getByRole('region', { name: 'Quick tour' }); // (there while it's lit)
 const tourLit = (p: Page, title: string, timeout = 10_000) => expect(tourBox(p).locator('.qt-title', { hasText: title })).toBeVisible({ timeout });
 const tourOver = (p: Page) => expect(p.locator('.qt')).toHaveCount(0);
-const tourKey = (p: Page, name: 'Next' | 'Skip' | 'Done') => tourBox(p).getByRole('button', { name, exact: true });
+const tourKey = (p: Page, name: 'Next' | 'Skip' | 'Done' | 'Show me') => tourBox(p).getByRole('button', { name, exact: true });
 const tourCounted = (p: Page): Promise<string[]> => p.evaluate(() => (window as any).__counted.filter((c: string) => c.startsWith('tour/')));
 // What each step's ring goes round, in each view, and what else is lit with it
 const ANY_PAD = '.padTEST, .pl-pad';
 const TOUR: Record<TourView, [title: string, control: string, area?: string][]> = {
-	full: [['Press Play', '.ds-transport .tk-play'], ['Tap a pad', ANY_PAD], ['Try the drums', '.ik-key[data-machine="drums"], .mr-row[data-machine="drums"]'], ['Roll a song', '.ds-transport .tk-songs'], ['Keep it', '.pc-toolbar .pc-primary', '.pc-toolbar']],
-	simple: [['Press Play', '.pv-play'], ['Tap a pad', ANY_PAD], ['Try the drums', '.pv-mcard[data-machine="drums"]'], ['Roll a song', '.pv-songs'], ['Keep it', '.pl-menukey']],
-	phone: [['Press Play', '.pl-go'], ['Tap a pad', ANY_PAD], ['Try the drums', '.pl-mkey[data-machine="drums"]'], ['Roll a song', '.pl-songs'], ['Keep it', '.pl-menukey']],
+	full: [['Press Play', '.ds-transport .tk-play'], ['Tap a pad', ANY_PAD], ['Try the drums', '.ik-key[data-machine="drums"], .mr-row[data-machine="drums"]'], ['Roll a song', '.ds-transport .tk-songs'], ['Keep it', '.pc-toolbar .pc-primary', '.pc-toolbar'], ['Four more?', '.about-key, .sm-btn', '.pc-toolbar'],
+		['Change the sound', '.ds-sound-head .head-presets'], ['Step on a pedal', '.module.fx .footswitch'], ['Write a tune', '.ds-compose .mm-gen-bar'], ['Try pattern B', '.mr-slots .mr-slot']],
+	simple: [['Press Play', '.pv-play'], ['Tap a pad', ANY_PAD], ['Try the drums', '.pv-mcard[data-machine="drums"]'], ['Roll a song', '.pv-songs'], ['Keep it', '.pl-menukey'], ['Four more?', '.pl-menukey'],
+		['Change the sound', '.pl-p-sound'], ['Step on a pedal', '.pl-fx .footswitch'], ['Write a tune', '.pl-melody .mm-gen-bar'], ['Try pattern B', '.pv-slots .pv-slot']],
+	phone: [['Press Play', '.pl-go'], ['Tap a pad', ANY_PAD], ['Try the drums', '.pl-mkey[data-machine="drums"]'], ['Roll a song', '.pl-songs'], ['Keep it', '.pl-menukey'], ['Four more?', '.pl-menukey'],
+		['Change the sound', '.pl-p-sound'], ['Step on a pedal', '.pl-fx .footswitch'], ['Write a tune', '.pl-melody .mm-gen-bar'], ['Try pattern B', '.pl-slots .pl-slot']],
 };
+// The key that goes on from the step at `i`: the sixth card asks, the last is the ninth step
+const tourNext = (i: number) => (i === 5 ? 'Show me' : i === 9 ? 'Done' : 'Next');
 // What's wrong with where it is: the ring not round its control, the words off the page, or over what's lit
 // or over Play and Stop
 const tourMisplaced = (p: Page, view: TourView, step: number) => p.evaluate(([control, area, play]) => {
@@ -12074,6 +12091,8 @@ const tourMisplaced = (p: Page, view: TourView, step: number) => p.evaluate(([co
 	const ring = document.querySelector('.qt.on .qt-ring'), words = document.querySelector('.qt.on .qt-note');
 	if (!ring || !words) return 'nothing is lit';
 	const r = box(ring), w = box(words);
+	// (of several pedals or patterns, the one it rings)
+	if (area === control && !seen(area).every((c) => r.left <= c.left && r.right >= c.right) && !document.querySelector('.qt-title')!.textContent!.startsWith('Tap')) area = '.qt-ring';
 	if (!seen(control).some((c) => r.left <= c.left && r.top <= c.top && r.right >= c.right && r.bottom >= c.bottom)) return 'the ring is not round it';
 	if (r.left < -4 || r.top < -4 || r.right > innerWidth + 4 || r.bottom > innerHeight + 4) return 'the ring is off the page';
 	if (w.left < 0 || w.top < 0 || w.right > innerWidth || w.bottom > innerHeight) return 'the words are off the page';
@@ -12132,8 +12151,11 @@ test('item 57: the quick tour, done for real: Play, a pad, the drums, a song, Sa
 	expect(Date.now() - at).toBeGreaterThan(7000); // (a new song is worth hearing)
 	takeTheName(p);
 	await saveKey(p).click();
-	await tourOver(p);
+	// It asks whether to go on (item 88); something else pressed says no
+	await tourLit(p, 'Four more?');
 	await expect(saveKey(p)).toHaveText('Saved');
+	await showKey(p, 'Bass').click();
+	await tourOver(p);
 	expect(await tourCounted(p)).toEqual(['tour/shown', 'tour/play', 'tour/pad', 'tour/drums', 'tour/song', 'tour/keep', 'tour/done']);
 	await p.reload();
 	await noTour(p);
@@ -12183,6 +12205,13 @@ test('item 57: Next goes on without the step, a step done early is passed over, 
 	await expect(tourBox(p)).toContainText('Undo brings yours back.');
 	await tourKey(p, 'Next').click();
 	await tourLit(p, 'Keep it');
+	// From the help it goes straight on to the four more (item 88)
+	await tourKey(p, 'Next').click();
+	for (const title of ['Change the sound', 'Step on a pedal', 'Write a tune']) {
+		await tourLit(p, title);
+		await tourKey(p, 'Next').click();
+	}
+	await tourLit(p, 'Try pattern B');
 	await tourKey(p, 'Done').click();
 	await tourOver(p);
 	await expect(p.locator('.pv-transport').getByRole('button', { name: 'Play', exact: true })).toBeVisible();
@@ -12249,6 +12278,42 @@ test('item 57: the quick tour waits while a menu is open and while a phone is up
 	await phone.context().close();
 });
 
+test('item 88: the tour\'s four more, done for real: a sound, a pedal, a tune, pattern B, each in the part it opens', async ({ browser }) => {
+	const p = await newcomer(browser, 'full', [1440, 900]);
+	for (const [i, [title]] of TOUR.full.slice(0, 6).entries()) {
+		await tourLit(p, title);
+		// (the drums picked for real: the tune is for the Synth)
+		if (i === 2) await showKey(p, 'Drums').click(); else await tourKey(p, tourNext(i)).click();
+	}
+	const ringed = async () => { await atRest(p); const r = (await p.locator('.qt-ring').boundingBox())!; await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2); };
+	const part = (name: Part) => p.getByRole('tablist', { name: 'Parts' }).getByRole('tab', { name });
+	await tourLit(p, 'Change the sound');
+	await expect(part('Sound')).toHaveAttribute('aria-selected', 'true');
+	const kit = p.getByRole('group', { name: 'Sound presets · Drums', exact: true });
+	await kit.getByRole('button', { name: 'Next sound' }).click();
+	await expect(shown(kit)).not.toHaveText('Rolled');
+	await expect(tourBox(p)).toBeHidden();
+	await tourLit(p, 'Step on a pedal');
+	await expect(part('Pedals')).toHaveAttribute('aria-selected', 'true');
+	const pedals = p.locator('.module.fx .footswitch[aria-pressed="true"]'), were = await pedals.count();
+	await ringed();
+	await expect(pedals).toHaveCount(were + 1); // (one that was off)
+	await tourLit(p, 'Write a tune');
+	await expect(part('Compose')).toHaveAttribute('aria-selected', 'true');
+	await expect(showKey(p, 'Synth')).toHaveAttribute('aria-pressed', 'true');
+	const notes = () => p.locator('.pad-row').innerText(), had = await notes();
+	await ringed();
+	await expect.poll(notes).not.toBe(had);
+	await tourLit(p, 'Try pattern B');
+	await expect(tourBox(p)).toContainText('This one waits for yours.');
+	await expect(part('Song')).toHaveAttribute('aria-selected', 'true');
+	await ringed();
+	await expect(p.getByRole('button', { name: 'Pattern B', exact: true }).first()).toHaveAttribute('aria-pressed', 'true');
+	await tourOver(p);
+	expect((await tourCounted(p)).slice(2)).toEqual(['tour/more', 'tour/sound', 'tour/pedal', 'tour/tune', 'tour/jump', 'tour/done']);
+	await p.context().close();
+});
+
 // Its ring and words at every size: on the page, off what's lit, off Stop. The small views at each step in
 // turn; the Full view's narrow windows scroll to a step, so each has a tour of its own
 for (const [view, sizes] of [['simple', [[1180, 820], [820, 1180], [744, 1133], [960, 600]]], ['phone', [[844, 390], [731, 331], [683, 331], [568, 320]]]] as ['simple' | 'phone', [number, number][]][]) {
@@ -12260,24 +12325,24 @@ for (const [view, sizes] of [['simple', [[1180, 820], [820, 1180], [744, 1133], 
 				await p.setViewportSize({ width, height });
 				await expect.poll(() => tourMisplaced(p, view, i), `${title}, ${width} × ${height}`).toBe('');
 			}
-			await tourKey(p, i < 4 ? 'Next' : 'Done').click();
+			await tourKey(p, tourNext(i)).click();
 		}
 		await tourOver(p);
 		await p.context().close();
 	});
 }
-test('item 57: the quick tour\'s ring and words have room at every size (the Full view, which scrolls to a step in a narrow window)', async ({ browser }) => {
-	for (const size of [[1440, 900], [1366, 660], [1024, 768], [390, 844]] as [number, number][]) {
+for (const size of [[1440, 900], [1366, 660], [1024, 768], [390, 844]] as [number, number][]) {
+	test(`item 57: the quick tour's ring and words have room at every size (the Full view at ${size.join(' × ')}: a narrow window scrolls to a step)`, async ({ browser }) => {
 		const p = await newcomer(browser, 'full', size, { kept: { 'phone-layout': 'full' } });
 		for (const [i, [title]] of TOUR.full.entries()) {
 			await tourLit(p, title);
-			await expect.poll(() => tourMisplaced(p, 'full', i), `${title}, ${size.join(' × ')}`).toBe('');
-			await tourKey(p, i < 4 ? 'Next' : 'Done').click();
+			await expect.poll(() => tourMisplaced(p, 'full', i), title).toBe('');
+			await tourKey(p, tourNext(i)).click();
 		}
 		await tourOver(p);
 		await p.context().close();
-	}
-});
+	});
+}
 
 test('item 57: the quick tour with the keyboard: Skip and Next come first, each step is spoken, Tab onto the page lifts the dark; in high contrast its words have a box', async ({ browser }) => {
 	const p = await newcomer(browser, 'full', [1440, 900], { forcedColors: 'active', reducedMotion: 'reduce' });
@@ -12303,6 +12368,106 @@ test('item 57: the quick tour with the keyboard: Skip and Next come first, each 
 	await p.context().close();
 });
 // THE QUICK TOUR END
+
+// ITEM 88 START
+// Its messages, all wanted at once: a song left unsaved, a new version, the reminder to back up, a link
+// copied. One at a time, in one place, on the page, over nothing at its edge (the maintainer's note 4, from a
+// phone: Back up lay over the Phone view key)
+for (const [name, view, [width, height], kept] of [
+	['a computer', 'full', [1440, 900], {}],
+	['a phone showing the Full view', 'phone', [390, 844], { 'phone-layout': 'full' }],
+	['a phone sideways showing the Full view', 'phone', [844, 390], { 'phone-layout': 'full' }],
+	['phone mode', 'phone', [568, 320], {}],
+	['the Simple view', 'simple', [1180, 820], {}],
+	['the Simple view upright', 'simple', [820, 1180], {}],
+] as [string, TourView, [number, number], Record<string, string>][]) test(`item 88: the messages come one at a time and cover no key at the page's edge (${name})`, async ({ browser }) => {
+	const p = await newcomer(browser, view, [width, height], { kept: { visited: '1', ...kept } });
+	const simple = view === 'simple' || (view === 'phone' && !kept['phone-layout']);
+	await p.addInitScript(() => {
+		const w = { postMessage() {}, addEventListener() {} };
+		const fake = { controller: {}, addEventListener() {}, register: async () => ({ waiting: w, installing: null, update: async () => {}, addEventListener() {} }) };
+		Object.defineProperty(Navigator.prototype, 'serviceWorker', { configurable: true, get: () => fake });
+		Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+		Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => {} } });
+	});
+	const { answers } = answerDialogs(p);
+	// Twelve saves, and a song that isn't one
+	await p.evaluate(() => new Promise<void>((done) => {
+		const req = indexedDB.open('ewave-studio2-db');
+		req.onsuccess = () => {
+			const tx = req.result.transaction('projects', 'readwrite');
+			for (let i = 1; i <= 12; i++) tx.objectStore('projects').put({ version: 2, projectId: `many-${i}`, meta: { name: `Song ${i}`, createdAt: i, updatedAt: i }, data: {} });
+			tx.oncomplete = () => { req.result.close(); done(); };
+		};
+	}));
+	await p.locator(ANY_PAD).filter({ visible: true }).nth(1).click();
+	await expect.poll(() => safetyCopies(p).then((d) => d.length)).toBe(1);
+	await p.reload();
+	// The one there: alone, on the page, its keys not under anything, and nothing under it
+	const only = async (text: string) => {
+		await expect(p.locator('.notice').filter({ visible: true })).toHaveText([new RegExp(text)]);
+		await expect.poll(() => p.evaluate(() => {
+			const n = [...document.querySelectorAll('.notice')].find((e) => e.getClientRects().length)!, b = n.getBoundingClientRect();
+			if (b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight) return 'off the page';
+			for (const key of n.querySelectorAll('button')) {
+				const k = key.getBoundingClientRect();
+				if (!key.contains(document.elementFromPoint(k.left + k.width / 2, k.top + k.height / 2))) return `something over its ${key.textContent}`;
+			}
+			for (const e of document.querySelectorAll('.phone-back, .pv-transport')) {
+				const k = e.getBoundingClientRect();
+				if (k.width && k.left < b.right && b.left < k.right && k.top < b.bottom && b.top < k.bottom) return `over ${e.className}`;
+			}
+			return '';
+		})).toBe('');
+	};
+	await only('is as you left it, not saved yet');
+	answers.push('Mine');
+	await p.locator('.notice').getByRole('button', { name: 'Save' }).click();
+	await only('A new version of the app is ready');
+	// A menu open: out of its way, but what's just been done is said over it
+	await p.getByRole('button', { name: simple ? 'Menu' : 'File ▾', exact: true }).click();
+	await expect(p.locator('.notice').filter({ visible: true })).toHaveCount(0);
+	await (simple ? p.locator('[data-tile="share"]') : p.getByRole('menuitem', { name: 'Share link…' })).click();
+	await only('Link copied');
+	if (simple) await p.keyboard.press('Escape');
+	await only('A new version of the app is ready');
+	await p.locator('.notice').getByRole('button', { name: 'Later' }).click();
+	if (simple) await expect(p.locator('.notice').filter({ visible: true })).toHaveCount(0); // (the ☰ menu has the reminder)
+	else await only('Back up');
+	await p.context().close();
+});
+
+// Note 6: opening another part moves nothing under it
+test('item 88: the four parts are one height, whichever instrument shows and whatever Compose makes', async ({ page }) => {
+	for (const [width, height] of [[1200, 900], [1366, 660], [1600, 1200]]) {
+		await page.setViewportSize({ width, height });
+		for (const machine of ['Synth', 'Bass', 'Drums', 'Drift']) {
+			await showKey(page, machine).click();
+			for (const part of ['Song', 'Compose', 'Sound', 'Pedals'] as Part[]) {
+				await openPart(page, part);
+				const front = page.locator({ Song: '.ds-rail', Compose: '.ds-compose', Sound: '.ds-sound', Pedals: '.ds-sound' }[part]);
+				expect(Math.round((await front.boundingBox())!.height), `${part}, ${machine}, ${width}`).toBe(379);
+				expect(await front.evaluate((e) => e.scrollHeight - e.clientHeight), `${part}, ${machine}, ${width}: nothing runs over`).toBeLessThanOrEqual(1);
+			}
+		}
+	}
+	await showKey(page, 'Synth').click();
+	await openPart(page, 'Compose');
+	await page.locator('.ds-compose').getByRole('button', { name: 'Arpeggio', exact: true }).click();
+	expect(Math.round((await page.locator('.ds-compose').boundingBox())!.height)).toBe(379);
+});
+
+// Note 9: the instruments' pictures in the Simple view, a size smaller on a big screen
+test('item 88: the Simple view\'s instrument pictures are 88 px tall at most, and still fill a small one', async ({ browser }) => {
+	const p = await newcomer(browser, 'simple', [1920, 1080], { kept: { visited: '1' } });
+	const tall = () => p.locator('.pv-mcard .mp').evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().height)));
+	for (const [width, height, least] of [[1920, 1080, 80], [1440, 900, 80], [1180, 820, 60], [820, 1180, 40]]) {
+		await p.setViewportSize({ width, height });
+		await expect.poll(async () => { const h = await tall(); return h.length === 4 && Math.max(...h) <= 88 && Math.min(...h) >= least; }, `${width} × ${height}`).toBe(true);
+	}
+	await p.context().close();
+});
+// ITEM 88 END
 
 // A computer opens in the Full view; its Simple view key shows the Play view, remembered; a window
 // too small for it keeps the Full view, without the key (item 71: a key, not Simple | Full)
@@ -14780,6 +14945,7 @@ test('Chop (item 65): a row in Song, picking no instrument; its toggle (counted)
 	expect((await listAt()).below).toBe(true);
 	await row.getByRole('button', { name: 'Cut: 1/16' }).click();
 	await page.setViewportSize({ width: 1600, height: 760 });
+	await row.evaluate((el) => el.scrollIntoView({ block: 'end', behavior: 'instant' })); // (at the window's foot: Song has room under it since item 88)
 	await row.getByRole('button', { name: 'Cut: 1/16' }).click();
 	const up = await listAt();
 	expect(up.below).toBe(false);
@@ -16020,7 +16186,7 @@ test('item 81: one reminder to back up, at ten saves with none made; No thanks, 
 	await expect(savesList(page).locator('.pc-row', { hasText: 'Song 09' })).toHaveCount(0);
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
 	await page.getByRole('status').filter({ hasText: 'Deleted “Song 09”' }).getByRole('button', { name: 'Undo' }).click();
-	await expect(page.locator('.pc-toast')).toHaveCount(0);
+	await expect(page.getByText('Link copied')).toHaveCount(0);
 	await save('Twelve again');
 	const [download] = await Promise.all([page.waitForEvent('download'), reminder.getByRole('button', { name: 'Back up' }).click()]);
 	expect(Object.keys(unzip(readFileSync((await download.path())!)))).toHaveLength(10);

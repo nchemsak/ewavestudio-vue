@@ -37,8 +37,9 @@
                                 <span>The quick tour lights these one at a time.</span>
                             </div>
                             <ol class="ab-steps">
-                                <li v-for="s in TOUR_STEPS" :key="s.id"><b>{{ s.title }}</b><span>{{ steps[s.id] }}</span></li>
+                                <li v-for="s in FIRST" :key="s.id"><b>{{ s.title }}</b><span>{{ steps[s.id] }}</span></li>
                             </ol>
+                            <p class="ab-more">Then four more: {{ MORE.map((s) => s.title.toLowerCase().replace(/ b$/, ' B')).join(', ') }}.</p>
                         </template>
                         <dl v-else-if="page === 'keys'" class="ab-keys">
                             <template v-for="k in keys" :key="k.what">
@@ -89,8 +90,10 @@ const pages = computed(() => [
 ]);
 const page = ref<PageId>('about');
 
-// The quick tour's five steps, with a little more to each (a line each, or the sheet has to scroll)
-const steps = computed((): Record<TourStepId, string> => ({
+// The quick tour's first five steps, with a little more to each (a line each, or the sheet has to scroll),
+// then the names of its four more
+const FIRST = TOUR_STEPS.filter((s) => !s.more), MORE = TOUR_STEPS.filter((s) => s.more);
+const steps = computed((): Partial<Record<TourStepId, string>> => ({
     play: props.compact ? 'Press it again to stop.' : 'or the Space bar. Press it again to stop.',
     pad: 'Lit pads play, 1 to 16. Tap one again to turn it off.',
     drums: 'Each instrument has its own pads, sounds and knobs.',
@@ -210,12 +213,13 @@ async function copy() {
 .ab-page { overflow: auto; padding: 14px 16px; border-radius: 12px; background: var(--pt-inset); box-shadow: inset 0 0 0 1px var(--pt-hairline); outline: none; }
 .ab-page:focus-visible { box-shadow: inset 0 0 0 2px hsl(var(--pt-accent) 84% 64%); }
 
-.ab-tour { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-.ab-steps { list-style: none; padding: 0; margin: 0; counter-reset: s; display: grid; gap: 12px; }
+.ab-tour { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.ab-steps { list-style: none; padding: 0; margin: 0; counter-reset: s; display: grid; gap: 8px; }
 .ab-steps li { counter-increment: s; position: relative; padding-left: 34px; display: grid; }
 .ab-steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; background: var(--hw-led); color: #0b2018; }
 .theme-sunrise .ab-steps li::before { color: #fff; }
 .ab-steps li span { color: var(--pt-text-dim, var(--pt-muted)); }
+.ab-page .ab-more { margin: 9px 0 0; color: var(--pt-text-dim, var(--pt-muted)); }
 
 .ab-keys { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0; align-items: center; }
 .ab-keys dt { white-space: nowrap; }

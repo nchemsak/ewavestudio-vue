@@ -23,7 +23,7 @@
         </template>
 
         <teleport to="body">
-            <div v-if="learn.state.learning" class="midi-learn-bar" role="region" aria-label="MIDI learn">
+            <div v-if="barOn" class="notice midi-learn-bar" role="region" aria-label="MIDI learn">
                 <strong class="midi-learn-title">MIDI learn</strong>
                 <span class="midi-learn-msg" aria-live="polite">{{ learn.state.message }}</span>
                 <button v-if="linkCount" type="button" class="pt-btn pt-btn-sm" @click="learn.clearAll()">Clear all</button>
@@ -39,6 +39,7 @@
 import { computed, onBeforeUnmount, watch } from 'vue'
 import type { MidiInput } from '../composables/useMidiInput'
 import { useMidiLearn } from '../composables/useMidiLearn'
+import { useNotice } from '../composables/useNotices'
 
 // The state and actions come from useMidiInput(), which DrumSequencer owns
 const props = defineProps<{ midi: MidiInput }>()
@@ -49,6 +50,7 @@ const selectedId = computed({
 })
 
 const learn = useMidiLearn()
+const barOn = useNotice('learn', () => learn.state.learning)
 const linkCount = computed(() => Object.keys(learn.state.mappings).length)
 
 function toggleLearn() {
@@ -121,27 +123,10 @@ onBeforeUnmount(() => {
     box-shadow: 0 0 8px rgba(76, 175, 80, 0.9);
 }
 
-/* While learning: a bar at the bottom of the screen, above the page, below dialogs */
+/* While learning: a bar in the messages' one place (item 88), above the page, below dialogs */
 .midi-learn-bar {
-    position: fixed;
-    left: 50%;
-    bottom: 16px;
-    transform: translateX(-50%);
     z-index: 1050;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: max-content;
     max-width: calc(100vw - 32px);
-    padding: 8px 10px 8px 14px;
-    border: 1px solid transparent;
-    border-radius: var(--pt-radius-sm);
-    background:
-        linear-gradient(145deg, var(--pt-panel), var(--pt-surface-2)) padding-box,
-        linear-gradient(90deg, hsl(var(--pt-accent) 84% 64% / 0.95), hsl(calc(var(--pt-accent) + 10) 84% 64% / 0.95)) border-box;
-    box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
-    color: var(--pt-text);
-    font-size: 0.85rem;
 }
 
 .midi-learn-spacer {
@@ -158,11 +143,6 @@ onBeforeUnmount(() => {
 
 .midi-learn-msg {
     min-width: 0;
-}
-
-.midi-learn-bar .pt-btn {
-    flex: 0 0 auto;
-    white-space: nowrap;
 }
 
 @media (max-width: 720px) {

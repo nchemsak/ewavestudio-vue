@@ -69,10 +69,10 @@ For something new, in short:
     take's steps, and an export's start, end or cancelling.
   - Until item 86 only a rolled song was said, and only while the Full view's Song part was open.
 - **`tell(text)`**: something anyone has to know. It stays at the foot of the page until it's closed
-  (`ShareNotice.vue`), and it's spoken: that saving is off (docs/projects.md), that a part of the app
+  (`ShareNotice.vue`; which message shows when: docs/conventions.md, "Messages"), and it's spoken: that saving is off (docs/projects.md), that a part of the app
   couldn't be fetched (docs/deploy.md).
 - **The quick tour** (item 57; docs/conventions.md, "The quick tour") says each step as it lights it ("Step 2
-  of 5: Tap a pad…"), and that Escape ends it. It isn't a layer: it never takes the focus, which would take
+  of 5: Tap a pad…"; of nine when the help's Show me asked for it), and that Escape ends it. It isn't a layer: it never takes the focus, which would take
   the keyboard off the page it's about. Its Skip and Next are the page's first two Tab stops, and Tab onto
   anything else brings the lights up.
 - **Names**: a key that's a sign has words ("Tempo −1"), one of many says which ("Step 3 settings",

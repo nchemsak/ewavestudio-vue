@@ -121,7 +121,7 @@ Notes:
   - A new version waits (no `skipWaiting()` on its own) until the page asks.
 - `src/composables/usePwa.ts` (the page's side, created once from `App.vue`): registers
   `sw.js` after the page has loaded, in builds only (never under `npm run dev`); `updateReady`
-  shows `PwaNotice.vue` in the bottom-right corner ("A new version of the app is ready." Later
+  shows `PwaNotice.vue` at the foot of the page (docs/conventions.md, "Messages"; "A new version of the app is ready." Later
   / Reload): Reload sends `skip-waiting` and reloads once the new version has taken over
   (with the unsaved-changes prompt as usual); Later leaves it for the next time the app is
   opened. The first install shows nothing. An open app checks for a new version every hour.

@@ -3,7 +3,9 @@
      mockups, attached as the maintainer asked), opening the list: Any and the eleven styles of
      src/lib/styles/styles.ts. The key it sits in draws the rubber (TransportKeys.vue, the Simple
      view's in PhoneLayout.vue); this is the ▾ and its list. The list opens downwards, or upwards
-     where there's no room below. A click elsewhere or Esc closes it; ↑ ↓ move through it (useLayer.ts). -->
+     where there's no room below. A click elsewhere or Esc closes it; ↑ ↓ move through it (useLayer.ts).
+     `list` says it's open, so what it sits in is lifted over the pads by a class (`list-open`), not by
+     `:has()`, which Safari before 15.4 and Firefox before 121 don't know (item 88). -->
 <template>
     <div ref="root" class="sp" :class="{ up, big, start }">
         <button type="button" class="sp-btn" :aria-label="`Style: ${current.name}`" aria-haspopup="listbox"
@@ -26,7 +28,7 @@ const props = defineProps<{
     modelValue: string; // a style's id, or 'any'
     big?: boolean;      // the Simple view's larger type
 }>();
-const emit = defineEmits<{ 'update:modelValue': [id: string] }>();
+const emit = defineEmits<{ 'update:modelValue': [id: string]; list: [open: boolean] }>();
 
 const all = [{ id: ANY_STYLE, name: 'Any style' }, ...STYLES.map((s) => ({ id: s.id, name: s.name }))];
 // The song's style, one that left the list too (an old song in Beach): then none is lit in the list
@@ -57,6 +59,7 @@ function choose(id: string) {
 function onDown(e: PointerEvent) {
     if (root.value && !root.value.contains(e.target as Node)) close();
 }
+watch(open, (on) => emit('list', on), { flush: 'sync' });
 watch(open, (on) => (on ? document.addEventListener('pointerdown', onDown) : document.removeEventListener('pointerdown', onDown)));
 onBeforeUnmount(() => document.removeEventListener('pointerdown', onDown));
 useLayer(open, () => list.value, close, { list: true });

@@ -457,6 +457,16 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 .is-part > :deep(.amb-box) { grid-area: ambience; }
 .is-part .mr-chain { flex: 1 1 auto; } /* (down to the screens' foot) */
 
+/* As tall as the other three parts (item 88): the room is the mixer's, the screens' and the song's
+   cells', whose letter, ×N and marks are easier to hit */
+.is-part > .mr-rows { gap: 5px; }
+.is-part .mr-row { padding-block: 7px; }
+.is-part .mr-cells { height: 18px; }
+.is-part .mr-link { grid-template-rows: minmax(16px, 1fr) 17px 13px; }
+.is-part .mr-link button { height: auto; }
+.is-part .mr-link-slot { font-size: 14px; }
+.is-part .mr-link-rep { font-size: 11px; }
+
 /* The monitor takes whatever the rows leave: two screens, the scope beside the spectrogram
    (over it until item 65, whose Chop row took a screen's height) */
 .mr-monitor {

@@ -1,0 +1,47 @@
+// The app's messages (item 88, src/composables/useNotices.ts): one place for all of them, at the foot of the
+// page in its middle, one at a time. Clear of the keys at the page's edge: over a phone's Phone view key
+// (App.vue), and over the Simple view's bottom bar, whose tempo and patterns it covered; upright that bar is
+// two rows.
+.notice {
+    --up: max(16px, env(safe-area-inset-bottom, 0px));
+
+    position: fixed;
+    left: 50%;
+    bottom: var(--up);
+    transform: translateX(-50%);
+    z-index: 2600; // (over phone mode and its menu; under an upright phone's page)
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(560px, calc(100vw - 32px));
+    padding: 8px 10px 8px 14px;
+    border: 1px solid transparent;
+    border-radius: var(--pt-radius-sm);
+    background:
+        linear-gradient(145deg, var(--pt-panel), var(--pt-surface-2)) padding-box,
+        linear-gradient(90deg, hsl(var(--pt-accent) 84% 64% / 0.95), hsl(calc(var(--pt-accent) + 10) 84% 64% / 0.95)) border-box;
+    box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
+    color: var(--pt-text);
+    font-size: 0.85rem;
+
+    .pt-btn {
+        flex: none;
+        white-space: nowrap;
+    }
+
+    // Words only: a pad or a key under them takes the tap
+    &.words {
+        padding: 10px 16px;
+        pointer-events: none;
+    }
+}
+
+html.phone-back-on .notice { --up: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 56px); }
+
+html.play-view-on .notice {
+    --up: 96px;
+
+    @media (orientation: portrait) { --up: 164px; }
+}

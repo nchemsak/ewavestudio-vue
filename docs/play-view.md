@@ -30,7 +30,13 @@ files.
   a bass and its amp; Drums a drum and its sticks, a drum machine's pads, bongos; Drift a harp,
   an accordion, a violin on a cloud) and five more styles (flat, glossy, crayon, pixel, faces).
   Picked: the synth with the wave, the bass guitar, the kit, and the violin given the cloud (no
-  notes), outlined in D's colours. The mockups were removed when they were built.
+  notes), outlined in D's colours. The mockups were removed when they were built. **Drawn again in item
+  88** (the maintainer's note 9 after PR 211: "shrink the size of each of the 4 instrument images slightly on
+  larger screen sizes … I'd like to see at least one that is just a cloud or something along those lines
+  without a violin. Synth is good as it is"): of four each, Bass A, a longer bass guitar (B a speaker,
+  C a bass clef, D a double bass); Drums A, a snare and two sticks (B a drum machine, C a simpler kit, D
+  bongos); Drift C, a cloud, the moon and stars (A just a cloud, B a cloud and long waves, D a balloon over a
+  cloud).
 - **The Simple view, round 2** (item 72, PR 194; the maintainer's 6a–6g and notes 7, 8, 17, 19 and 22 after PR
   188). Picked from three mockups of each part (behind `?mock72=a|b|c`, photographed at
   1080 × 740 and 810 × 1000 in Sunrise and Synthwave, and as colour blindness sees them; the code
@@ -178,11 +184,14 @@ files.
     colours, the LED beside them.
   - **The pictures** (`MachinePicture.vue`, item 60): our own drawings, one SVG each (120 × 80,
     no image files): the Synth a synth with a wave on its screen, four coloured knobs and a short
-    keyboard; Bass a cherry-red bass guitar; Drums a blue kit with brass cymbals; Drift a wooden
-    violin and its bow over a cloud (Drift drifts). Each in the instrument's own colours,
+    keyboard; Bass a long bass guitar in a sunburst, its frets, pegs and strings; Drums a snare drum with
+    its lugs and two crossed sticks; Drift a cloud before the moon and two stars (Drift drifts). A
+    cherry-red bass, a blue kit and a violin over a cloud until item 88. Each in the instrument's own colours,
     outlined in the ink, whatever the theme: the card's colour says which machine. Only to look at (`aria-hidden`): the card's name is what a screen reader
     says. In the dark themes each has a thin white edge (two white `drop-shadow`s), so its ink
     outline and stands show on a dark card. A muted machine's picture fades (45 %, greyed).
+    **88 px tall at most** (item 88; about 120 on a large screen until then), the names a little larger: 87 at 1440 × 900, 67 at
+    1180 × 820, 46 upright; a browser test measures them.
     Sideways under 700 px tall (960 × 600) the picture sits beside its name, 38 px tall; over it,
     it was a 15 px sliver.
   - **The Pads page**: the 16 pads four by four, a beat a row, the brush beside them (item 60;

@@ -308,6 +308,27 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   or through `import.meta.env.BASE_URL`. Never start the path with `/`, or it breaks under
   the `/studio2/` base.
 
+## Messages
+**One place, one at a time** (item 88, the maintainer's note 4 after PR 211: "on a phone, the message about
+doing a mass export zip of all the songs conflicts with another bottom right corner message. check all
+messages and make sure none overlap or get in the way of each other"). Until then each had a corner of its
+own, and on a phone Back up lay under the Phone view key.
+- **Whose turn it is**: `src/composables/useNotices.ts`. A component says when it has something to show
+  (`useNotice(id, () => …)`) and draws it only while the answer is true. `NOTICES` is the order, the first
+  first: a link copied, a delete's Undo, Play with nothing to play, `tell()`'s, MIDI learn's bar, work left
+  unsaved, a friend's song, a new version, the reminder to back up. The others wait and come when it's gone:
+  the 12 seconds that "as you left it, not saved yet" has count only while it's on the page.
+- **What a finger has just done is answered at once** (`AT_ONCE`, the first five), over a menu or a sheet too.
+  The rest wait until menus, sheets and the quick tour are closed; the tour waits for any message.
+- **Where**: `.notice` (`_notices.scss`), the one box they all wear: at the foot, in the middle, 16 px up;
+  56 px more over the Phone view key (`html.phone-back-on`), and clear of the Simple view's bottom bar
+  (`html.play-view-on`: 96 px, 164 upright). `words` is one that's only words (nothing in it to press).
+- **A new one** gets an id in `NOTICES` where it belongs, `useNotice()`, the class, and no place of its own.
+  The ☰ menus' own lines (Saved in this browser only) aren't messages: they're part of the menu.
+- Tests: `useNotices.test.ts` (every pair, in either order; what shows over a menu), and "item 88: the
+  messages come one at a time…" in six views: left unsaved, a new version, a link copied and the reminder, all
+  wanted at once: one there, on the page, its keys not covered, clear of the Phone view key and the bar.
+
 ## Knobs
 
 - Knobs: `taper="log"` makes a knob logarithmic (each part of the turn multiplies the value
@@ -367,14 +388,18 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   and the Step Sequencer (326 px tall), the three of them one piece; a gap of 92 px for the cord (56 in
   a window under 720 px tall, a laptop's: docs/cables.md); the four boxes (82 px); and 12 px under them
   the one part that's open, the page's width:
-  - **Song** (279 px; the machine rail, `song`): the instruments' rows over the scope and spectrogram,
+  - **All four are 379 px tall** (`--part-h`; item 88, the maintainer's note 6 after PR 211: "Can we make them
+    so they are all 1 size that doesn't change when switching between Song, compose, sound, and pedals?"), so
+    opening another moves nothing. They were 279, 423, 379 and 338: Song's rows, letters and cells grew, the
+    pedals sit in the middle, and Compose's stacked tools moved closer together (no key got smaller).
+  - **Song** (the machine rail, `song`): the instruments' rows over the scope and spectrogram,
     beside Chop, the ambient sounds, the pattern keys and the chain.
-  - **Compose** (423 px): Pattern Tools, its three sections one under another with larger caps
+  - **Compose**: Pattern Tools, its three sections one under another with larger caps
     (`stacked`), beside the Melody Maker, twice as wide.
-  - **Sound** (379 px): the waves beside FM over Unison at the left; at the right Envelope, Pitch and
+  - **Sound**: the waves beside FM over Unison at the left; at the right Envelope, Pitch and
     Filter (three screens on one line, their mini knobs beside them; see "The shape cards") over Noise
     and the LFO. Every row is filled edge to edge, and the two columns end on one line.
-  - **Pedals** (338 px): the three pedals and the lo-fi deck in one row, in the middle, 1.32 times their
+  - **Pedals**: the three pedals and the lo-fi deck in one row, in the middle, 1.32 times their
     size in a narrower window.
   - A card stretched taller than its controls keeps them centred. FM and Unison are cards of their own;
     their ribbon is the on/off switch.
@@ -407,8 +432,8 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     and Bass's pads are under their ⋮ and step numbers, Drums' cells (its grid 11 px shorter at the
     bottom, so the card stays 321 px) and Drift's plates (`data-machine` on `.step-card__grid`); the room
     under the Synth's pads holds its rows (item 42).
-  - From 1200 px `.ds-sound` is at least `--part-h` (379 px, the Synth's; `--sound-h`, 763 px, until item
-    83, its three rows one under another), and so are the backs. Bass's, Drums' and Drift's Sound grids
+  - From 1200 px every part is at least `--part-h` (379 px, the Synth's Sound; `--sound-h`, 763 px, until item
+    83, its three rows one under another; only Sound until item 88), and so are the backs. Bass's, Drums' and Drift's Sound grids
     are `auto 1fr auto`: the middle row grows.
   - **The pedals are in one place on every machine**, in the Pedals part and in the Pedals tab (item 38),
     where they are alone: the machine's component is hidden at its root (`.ds-sound > .bass-sound`...; a
@@ -416,7 +441,9 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     Bass's and Drums' tabs showed their Sound cards beside or over the pedals from PRs 115 and 119), and
     the Sound's head (Keep as drum) too.
   - Under 1200 px the Sound tab is each machine's own height (nothing is beside it).
-  - A machine whose pads grow past 326 px, or a Sound past 379, needs the number raised: the browser test
+  - A machine whose pads grow past 326 px, or a part past 379, needs the number raised (or the part made
+    shorter, as Compose was): "item 88: the four parts are one height…" measures all four on every
+    instrument at 1200, 1366 and 1600 px, and that nothing runs over. The browser test
     "steady: switching instruments moves nothing" compares every machine at 1600, 1280, 1024 and 820 px,
     the first rows and the pedals.
 - **The Full view on a phone held upright** (PR 107; `pointer: coarse` under 720 px, Full view in
@@ -568,7 +595,8 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
   - `about/open`, `about/start`, `about/keys`, `about/privacy` (a page read),
     `about/feedback` (the address shown), `about/support` (the Ko-fi link followed)
   - `tour/shown` (the quick tour's first light, item 57), then `tour/play`, `tour/pad`, `tour/drums`,
-    `tour/song`, `tour/keep`: each step **done**, whether it was its turn or not (one passed by Next isn't
+    `tour/song`, `tour/keep`, and of the four more `tour/sound`, `tour/pedal`, `tour/tune`, `tour/jump`
+    (item 88; `tour/more`: Show me on the card that asks for them): each step **done**, whether it was its turn or not (one passed by Next isn't
     counted); how it ended, `tour/done`, `tour/skipped` or `tour/left` (out of sight for a minute); and
     `tour/again` (Show me). So `tour/shown` beside `visit/first` says how many newcomers saw it, and the
     steps where they stopped
@@ -634,7 +662,8 @@ everything on one page, C a back plate with screws, a spec strip and a privacy l
 
 **The quick tour** (item 57; `QuickTour.vue`, a chunk of its own; its steps and places in
 `src/lib/tour.ts`, whether it's on and who is owed it in `src/composables/useTour.ts`): five things for
-someone new to try, lit one at a time, in all three views.
+someone new to try, lit one at a time, in all three views, then four more for who wants them (item 88, the
+maintainer's note 8 after PR 211: "Expand the tutorial by at least 2-4 more features to highlight").
 
 | Step | What it says | What it lights: Full view, Simple view, phone mode | Heard for |
 |---|---|---|---|
@@ -642,7 +671,22 @@ someone new to try, lit one at a time, in all three views.
 | 2 | **Tap a pad.** Lit pads play, 1 to 16, round and round. | the instrument's pads, a ring round one that's off | 2.6 s |
 | 3 | **Try the drums.** Each instrument has its own pads. | the Drums key | 2.2 s |
 | 4 | **Roll a song.** One press makes a whole new song. | Roll a song and its styles | 8 s |
-| 5 | **Keep it.** Save, share and export are in here. | the top bar, a ring round Save ("Save keeps it in this browser. Share and export are in File."); the ☰ | it ends |
+| 5 | **Keep it.** Save, share and export are in here. | the top bar, a ring round Save ("Save keeps it in this browser. Share and export are in File."); the ☰ | at once |
+| | **Four more?** A new sound, a pedal, a tune, another pattern. Or later: the tour is in here. | the "?" key (the gear under 576 px); the ☰ | |
+| 6 | **Change the sound.** The arrows go through the presets. The die makes a new one. | the Sound part, its presets; the Sound row | 3.5 s |
+| 7 | **Step on a pedal.** Reverb puts it in a big room. | the Pedals part, FX: a pedal that's off, Reverb first, then Delay ("brings it back as echoes"), Lo-fi ("makes it old and worn"), Overdrive ("makes it rough") | 4.5 s |
+| 8 | **Write a tune.** Pick a key and press Generate. | the Compose part, Key: the Melody Maker, a ring round Generate | 5 s |
+| 9 | **Try pattern B.** Tap it as the music plays: it comes in at the next bar. | the Song part, the patterns: the first that isn't showing and has something in it, else B ("Six patterns, six beats. This one waits for yours.") | it ends |
+
+- **Two halves** (item 88). A first visit still has five steps; then a card asks whether to go on, **Show me**
+  or **Done** (something else pressed is a no), and points at where the tour is kept. From the help, all nine
+  in one go. It's asked for because nine in a row is a lot for someone who came to play, and the four are
+  what the five lead to: the sound, the room, the tune, the song.
+- **Each of the four opens where it is**: `go` asks DrumSequencer (`tourGo()`) for the small views' page and
+  the Full view's part (`TourStep.more`), and for the Synth when Drums or Drift shows, as the Melody Maker
+  writes for the Synth and Bass. A step whose control isn't there is passed over.
+- **Any of its presses is the step done** (`TourStep.did`): the next preset or the die, any pedal, Generate,
+  any pattern but the one showing. Done before its turn, it's passed over, like the first five.
 
 - **Done, the lights come up and what was done is heard**, then they go down round the next: that's the
   last column (`rest`). A step done before its turn is passed over when its turn comes. **Next** goes on
@@ -674,7 +718,8 @@ someone new to try, lit one at a time, in all three views.
   keeps what's under them from showing through. Its colours are its own (`--night` per theme, the dark
   themes' mint in Sunrise too), as it's always dark there.
 - **Where the words go** (`placeWords()`, unit-tested): beside what's lit, on the first of the step's sides
-  with room, clear of it and never over the Play key, so Stop is always in reach. The ring is on a pad that's
+  with room, clear of it and never over the Play key, so Stop is always in reach (they move along to Play's
+  near side, if that's still by the ring). The ring is on a pad that's
   off at the edge the words are on (`padToTap()`). Where a low or narrow window has no room, the page scrolls
   the control to the middle first; a small view on another page goes to Pads.
 - **For everyone** (docs/accessibility.md): each step is spoken; Skip and Next are the first two Tab stops
@@ -683,9 +728,9 @@ someone new to try, lit one at a time, in all three views.
   box.
 - **A control it points at has moved or has another class?** Its selector is in `TOUR_STEPS` (`at`, for each
   view). The browser tests below fail when one isn't found.
-- Unit tests: `src/lib/tour.test.ts` (the steps, the words, the places, who is owed it). Browser tests: the
-  eight "item 57: …" after the Play view's in `e2e/app.spec.ts`: the five steps done for real; Next, Skip, Escape and
-  Show me; a friend's link, a browser from before, one that keeps nothing; a menu and an upright phone; the
+- Unit tests: `src/lib/tour.test.ts` (the steps, the words, the places, who is owed it). Browser tests: "item 88:
+  the tour's four more, done for real…", and the "item 57: …" after the Play view's in `e2e/app.spec.ts`: the five steps done for real; Next, Skip, Escape and
+  Show me, whose nine go through to the end; a friend's link, a browser from before, one that keeps nothing; a menu and an upright phone; the
   ring and the words with room in each view, at each size; the keyboard, what's spoken, high contrast. The
   other tests never meet it, as their browser has "been here before" (`newcomer()` opens one that hasn't).
   `scripts/webkit-check.mjs` goes through it in both its views.

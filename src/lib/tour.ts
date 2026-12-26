@@ -1,10 +1,10 @@
 // src/lib/tour.ts
-// The quick tour's five steps (item 57; docs/conventions.md, "The quick tour"): what each says, the control
-// it lights in each view, and where its words go beside it. Pure: the page's part is QuickTour.vue's. The
-// help lists the same five (AboutPanel.vue).
+// The quick tour's steps (item 57; docs/conventions.md, "The quick tour"): what each says, the control it
+// lights in each view, and where its words go beside it. Five for a first visit, and four more (item 88) for
+// who wants them. Pure: the page's part is QuickTour.vue's. The help lists the same nine (AboutPanel.vue).
 
 export type TourView = 'full' | 'simple' | 'phone';
-export type TourStepId = 'play' | 'pad' | 'drums' | 'song' | 'keep';
+export type TourStepId = 'play' | 'pad' | 'drums' | 'song' | 'keep' | 'sound' | 'pedal' | 'tune' | 'jump' | 'more';
 export type Side = 'below' | 'above' | 'right' | 'left';
 export interface Size { width: number; height: number }
 export interface Box extends Size { left: number; top: number }
@@ -16,6 +16,8 @@ export interface TourStep {
 	light?: Partial<Record<TourView, string>>; // what else is lit round it
 	sides: Record<TourView, Side[]>; // where its words go, the best place first
 	rest: number; // once it's done, ms until the next: what was done is heard first
+	more?: { page: 'play' | 'fx' | 'key'; part: 'song' | 'compose' | 'sound' | 'fx' }; // one of the four more: where it is, the small views' page and the Full view's part
+	did?: string; // ...and what's pressed when it's done
 }
 
 /** Every pad there is: the Synth's and Bass's, the Drums' steps and Drift's, in the three views */
@@ -48,12 +50,58 @@ export const TOUR_STEPS: TourStep[] = [
 		light: { full: '.pc-toolbar' }, // (File's in there too)
 		sides: { full: ['below'], simple: ['below'], phone: ['below'] }, rest: 0,
 	},
+	{
+		id: 'sound', title: 'Change the sound', more: { page: 'play', part: 'sound' },
+		at: { full: '.ds-sound-head .head-presets', simple: '.pl-p-sound', phone: '.pl-p-sound' },
+		did: '.ds-sound-head :is(.ps-arr, .ps-dice, .ps-item), .pl-p-sound :is(.pl-arr, .pl-dice), .pl-list[aria-label="Sounds"] .pt-btn',
+		sides: { full: ['below', 'above'], simple: ['left', 'below'], phone: ['left', 'below'] }, rest: 3500,
+	},
+	{
+		id: 'pedal', title: 'Step on a pedal', more: { page: 'fx', part: 'fx' },
+		at: { full: '.module.fx .footswitch', simple: '.pl-fx .footswitch', phone: '.pl-fx .footswitch' },
+		did: '.footswitch',
+		sides: { full: ['right', 'left', 'above'], simple: ['right', 'left', 'below'], phone: ['right', 'left'] }, rest: 4500,
+	},
+	{
+		id: 'tune', title: 'Write a tune', more: { page: 'key', part: 'compose' },
+		at: { full: '.ds-compose .mm-gen-bar', simple: '.pl-melody .mm-gen-bar', phone: '.pl-melody .mm-gen-bar' },
+		light: { full: '.ds-compose :is(.mm-kb-wrap, .mm-gen-bar)', simple: '.pl-melody :is(.mm-kb-wrap, .mm-gen-bar)' },
+		did: '.mm-gen-bar',
+		sides: { full: ['right', 'above', 'left'], simple: ['above', 'right', 'left'], phone: ['above', 'left'] }, rest: 5000,
+	},
+	{
+		id: 'jump', title: 'Try pattern B', more: { page: 'play', part: 'song' },
+		at: { full: '.mr-slots .mr-slot', simple: '.pv-slots .pv-slot', phone: '.pl-slots .pl-slot' },
+		did: '.mr-slot, .pv-slots .pv-slot, .pl-slots .pl-slot',
+		sides: { full: ['above', 'below', 'left'], simple: ['above'], phone: ['left', 'below'] }, rest: 5000,
+	},
 ];
 
+/** After the five, on a first visit: whether to see the four more. It lights where the tour is again */
+export const TOUR_MORE: TourStep = {
+	id: 'more', title: 'Four more?',
+	at: { full: '.pc-toolbar :is(.about-key, .sm-btn)', simple: '.pl-menukey', phone: '.pl-menukey' },
+	light: { full: '.pc-toolbar' },
+	sides: { full: ['below'], simple: ['below'], phone: ['below'] }, rest: 0,
+};
+
+/** The pedals, the one to step on first: what you'd hear at once first */
+export const PEDALS = ['reverb', 'delay', 'tape', 'drive'];
+
+/** Its name: the jump's says which pattern (`what`) */
+export const tourTitle = (s: TourStep, what = '') => (s.id === 'jump' && what ? `Try pattern ${what}` : s.title);
+
 /** What a step says. `first`: on a first visit, with its beat (asked for again, the song may be the
- *  person's own); `empty`: nothing to play; `drift`: Drift's pads show, a chord's notes */
-export function tourWords(id: TourStepId, { view, first, empty, drift }: { view: TourView; first: boolean; empty: boolean; drift: boolean }): string {
+ *  person's own); `empty`: nothing to play, or in the pattern to jump to; `drift`: Drift's pads show, a
+ *  chord's notes; `what`: the pedal lit, unless it's on already */
+export function tourWords(id: TourStepId, { view, first, empty, drift, what = '' }: { view: TourView; first: boolean; empty: boolean; drift: boolean; what?: string }): string {
 	switch (id) {
+		case 'more': return 'A new sound, a pedal, a tune, another pattern. Or later: the tour is in here.';
+		case 'sound': return 'The arrows go through the presets. The die makes a new one.';
+		case 'pedal': return what === 'reverb' ? 'Reverb puts it in a big room.' : what === 'delay' ? 'Delay brings it back as echoes.' : what === 'tape' ? 'Lo-fi makes it old and worn.'
+			: what === 'drive' ? 'Overdrive makes it rough.' : 'They’re all on. Step on one to turn it off.';
+		case 'tune': return 'Pick a key and press Generate.';
+		case 'jump': return empty ? 'Six patterns, six beats. This one waits for yours.' : 'Tap it as the music plays: it comes in at the next bar.';
 		case 'play': return first && !empty ? 'A beat is ready for you.' : 'Press it again to stop.';
 		case 'pad': return drift ? 'Each one adds a note to the chord.' : 'Lit pads play, 1\u00a0to\u00a016, round and round.';
 		case 'drums': return 'Each instrument has its own pads.';
@@ -94,7 +142,15 @@ export function placeWords(area: Box, ring: Box, size: Size, page: Size, sides: 
 		// Along the ring: from its near end, so the words reach into the page
 		const left = flat ? (toRight ? ring.left + ring.width - size.width : ring.left) : side === 'right' ? area.left + area.width + gap : area.left - gap - size.width;
 		const top = !flat ? (low ? ring.top + ring.height - size.height : ring.top) : side === 'below' ? area.top + area.height + gap : area.top - gap - size.height;
-		return { left: inside(left, size.width, page.width), top: inside(top, size.height, page.height), ...size, side };
+		const n = { left: inside(left, size.width, page.width), top: inside(top, size.height, page.height), ...size, side };
+		// Over one of `keep`: along to its near side, if that's still by the ring
+		const over = flat && keep.find((k) => !apart(n, k));
+		if (over) {
+			const by = toRight ? over.left - 8 - size.width : over.left + over.width + 8;
+			const middle = ring.left + ring.width / 2;
+			if (by === inside(by, size.width, page.width) && Math.abs(middle - (toRight ? by + size.width : by)) < 100) n.left = by;
+		}
+		return n;
 	};
 	const order = [...sides, ...(['below', 'above', 'right', 'left'] as Side[]).filter((s) => !sides.includes(s))].map(at);
 	const good = order.find((n) => apart(n, area, 4) && keep.every((k) => apart(n, k)));

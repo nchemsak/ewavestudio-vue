@@ -21,11 +21,11 @@
 				 (Drift's bars). Only to look at. Phone mode has Roll a song in the scope's place (item 62,
 				 B of three mockups): the die, and its style's ▾ joined to it, as the Simple view's -->
 			<canvas v-show="page === 'play' && play" ref="scopeEl" class="pl-scope" aria-hidden="true"></canvas>
-			<div v-if="!play" v-show="page === 'play'" class="pl-songs">
+			<div v-if="!play" v-show="page === 'play'" class="pl-songs" :class="{ 'list-open': styleList }">
 				<button type="button" class="pl-song" aria-label="Roll a song" :title="songTitle" @click="ctx.rollSong(); songRolls++">
 					<DiceFace :size="20" :rolls="songRolls" /><span aria-hidden="true">Song</span>
 				</button>
-				<StylePicker class="pl-style-btn" :model-value="ctx.songStyle" @update:model-value="ctx.chooseStyle" />
+				<StylePicker class="pl-style-btn" @list="(on) => styleList = on" :model-value="ctx.songStyle" @update:model-value="ctx.chooseStyle" />
 			</div>
 			<div v-show="page !== 'play'" class="pl-minipads" aria-hidden="true">
 				<span v-for="(h, i) in minis" :key="i" class="pl-mp"
@@ -343,11 +343,11 @@
 				<span aria-hidden="true">{{ ctx.isPlaying ? 'Stop' : 'Play' }}</span>
 			</button>
 			<!-- Roll a song and, joined to it, its style's ▾ (item 64, StylePicker.vue): one key -->
-			<div class="pv-songs">
+			<div class="pv-songs" :class="{ 'list-open': styleList }">
 				<button type="button" class="pv-song" aria-label="Roll a song" :title="songTitle" @click="ctx.rollSong(); songRolls++">
 					<DiceFace :size="34" :rolls="songRolls" /><span class="pv-sw" aria-hidden="true">Roll a song<b v-if="songStyle" class="pv-style">{{ songStyle.short }}</b></span>
 				</button>
-				<StylePicker class="pv-style-btn" big :model-value="ctx.songStyle" @update:model-value="ctx.chooseStyle" />
+				<StylePicker class="pv-style-btn" big @list="(on) => styleList = on" :model-value="ctx.songStyle" @update:model-value="ctx.chooseStyle" />
 			</div>
 			<!-- Tempo and swing (item 72, note 17): − / + run while held, faster the longer; the
 				 number drags up or down, and tapped opens the dial of common tempos (TempoDial.vue);
@@ -772,12 +772,13 @@ const pageOn = (id: PageId) => (id === 'mod' ? ctx.machine === 'rhythm' || ctx.m
 const machineName = computed(() => ({ rhythm: 'Synth', bass: 'Bass', drums: 'Drums', drift: 'Drift' } as Record<string, string>)[ctx.machine] ?? '');
 // A machine picked while its page is hidden goes to Sound
 watch(() => ctx.machine, () => { if (!pageOn(page.value)) page.value = 'sound'; });
-// The quick tour's things are on the Pads page
-watch(() => ctx.padsAsked, () => { page.value = 'play'; });
+// Where the quick tour's next thing is (once the instrument it needs is shown, or the watch above goes to Sound)
+watch(() => ctx.pageAsked, (to) => { page.value = to.page; });
 // Leaving phone mode closes the menu, so it's shut when phone mode comes back
 onBeforeUnmount(() => { ctx.menuOpen = false; });
 const list = ref<null | 'sound' | 'pattern' | 'edit'>(null);
 
+const styleList = ref(false); // Roll a song's style list, open over the pads (StylePicker.vue)
 // The Song sheet (item 62): the brush starts as the pattern showing, each time it opens
 const songSheet = ref(false);
 const brushSlot = ref(0);
@@ -2500,7 +2501,7 @@ function hzText(hz: number) {
 	color: var(--pt-text);
 	box-shadow: inset 0 0 0 1.5px hsl(var(--pt-accent) 80% 62%);
 }
-.pl-songs:has(.sp-list) { position: relative; z-index: 60; }
+.pl-songs.list-open { position: relative; z-index: 60; }
 .pl-songs:has(> .pl-song:active),
 .pl-songs:has(.sp-btn:active) { transform: translateY(1px); }
 .pl-song {
@@ -2823,10 +2824,13 @@ function hzText(hz: number) {
 .pv-mled:active { transform: translateY(2px); }
 .pv-mled i { width: 10px; height: 10px; border-radius: 50%; background: var(--hw-led-off, #2c3a33); }
 .pv-mled.lit i { background: var(--c-led); box-shadow: 0 0 6px var(--c-led); }
+/* The picture at most 88 px tall, with its name under it in the middle of the card (item 88, the
+   maintainer's note 9 after PR 211: on a large screen it filled the card, about 120 px tall) */
 .pv-mpick {
 	grid-area: pick;
 	display: grid;
-	grid-template-rows: minmax(0, 1fr) auto;
+	grid-template-rows: minmax(0, 88px) auto;
+	align-content: center;
 	justify-items: center;
 	gap: var(--sp-1);
 	min-width: 0;
@@ -2837,7 +2841,7 @@ function hzText(hz: number) {
 	background: none;
 	color: var(--c-text);
 }
-.pv-mpick b { font: 700 var(--fs-2) var(--pt-font); letter-spacing: .06em; text-transform: uppercase; }
+.pv-mpick b { font: 700 max(16px, var(--fs-2)) var(--pt-font); letter-spacing: .06em; text-transform: uppercase; }
 .pv-mpic { width: 100%; height: 100%; min-height: 0; }
 .pv-mcard.muted .pv-mpic { opacity: .45; filter: grayscale(.6); }
 .pv-mlevel { grid-area: level; }
@@ -2905,7 +2909,7 @@ function hzText(hz: number) {
 .pv-style { display: block; margin-top: 2px; font-size: .8em; color: var(--c-led); }
 /* Lifted over the pages while the style's list is open (item 67): a key pressed is a layer of
    its own (its transform), which drew the list under what's beside it */
-.pv-songs:has(.sp-list) { position: relative; z-index: 60; }
+.pv-songs.list-open { position: relative; z-index: 60; }
 .pv-style-btn {
 	width: 30px;
 	border-radius: 0 var(--r-2) var(--r-2) 0;
