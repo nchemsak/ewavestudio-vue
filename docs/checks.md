@@ -68,6 +68,10 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
   here before. `newcomer(browser, view, size)` opens one that hasn't.
   **A page opened again in a test** (`goto`, `reload`) **has its unsaved work back** (item 84's safety
   copy): the pads and pedals are as they were left, so a click on a lit pad turns it off.
+  **A rolled song comes a moment after the press** (item 90): what makes one is a chunk of its own, fetched
+  once the page is open, and Roll a song and the Song dice wait for it. So a test waits for the song to
+  show before it reads it, or before it gives `Math.random` back: five didn't, and one failed on GitHub,
+  where the page is fast and the file wasn't there yet.
   **A request or an error fails the test it happens in** (its `afterEach`). One that a test causes on
   purpose, a file it blocks, is allowed with `meantToFail(/its name/)` (item 86).
   **A test alone runs faster than several side by side.** Two of item 84's failed on GitHub, one

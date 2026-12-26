@@ -8101,8 +8101,8 @@ test("the Song dice: B, C, D and the chain from the pattern showing (rolled firs
 	await page.waitForTimeout(SETTLED);
 	await seed(3);
 	await dice.click();
-	await unseed();
 	for (const s of 'ABCD') await expect(slotButton(page, s)).not.toHaveClass(/empty/);
+	await unseed();
 	await expect(slotButton(page, 'A')).toHaveAttribute('aria-pressed', 'true');
 	expect((await onPads(page)).length).toBeGreaterThan(0);
 	await expect(chainCell(page, 1)).toHaveAccessibleName('Song cell 1: pattern A');
@@ -8236,8 +8236,8 @@ test('the Song dice gives each pattern its own Pulse while Drift holds a chord (
 	await page.evaluate(() => { const w = window as any; w.__realRandom ??= Math.random; Math.random = () => 0.25; });
 	await openPart(page, 'Song');
 	await page.locator('.mr-slots').getByRole('button', { name: 'Song dice' }).click();
-	await page.evaluate(() => { const w = window as any; Math.random = w.__realRandom; });
 	await expect(page.locator('.mr-cap')).toHaveText('Song: Build & drop');
+	await page.evaluate(() => { const w = window as any; Math.random = w.__realRandom; });
 	// A, the drop, showing: Duck, at the Depth the knob had
 	await openPart(page, 'Sound');
 	await expect(pulse.getByRole('radio', { name: /^Pulse: Duck/ })).toHaveAttribute('aria-checked', 'true');
@@ -8488,8 +8488,8 @@ test('item 70: six patterns, a colour each; a rolled song can open with an intro
 	// the pattern it's made from; the others are named in the order they're heard: item 90)
 	await page.evaluate(() => { const w = window as any; w.__realRandom ??= Math.random; Math.random = () => 0.25; });
 	await dice.click();
-	await page.evaluate(() => { const w = window as any; Math.random = w.__realRandom; });
 	await expect(status).toHaveText(/^Song: .+; \d+ bars: B×4 A×4 C×4 /);
+	await page.evaluate(() => { const w = window as any; Math.random = w.__realRandom; });
 	const bars = Number((await status.textContent())!.match(/; (\d+) bars/)![1]);
 	expect(bars).toBeGreaterThanOrEqual(28);
 	expect(bars).toBeLessThanOrEqual(60);
@@ -13582,6 +13582,22 @@ test('Keep as drum: a hit of Rhythm\'s sound on the shelf and in a slot, one und
 	expect(await page.evaluate(() => (window as any).__peakOver(300) as Promise<number>)).toBeGreaterThan(0.02);
 });
 
+// Item 90: what makes a song is fetched a moment after the page opens. Pressed before it's there, Roll a
+// song waits for it, and rolls once
+test('item 90: Roll a song pressed before what makes a song has arrived: the song comes once it has', async ({ page }) => {
+	let asked = 0;
+	await page.route('**/assets/songMaker-*.js', async (route) => { asked++; await new Promise((ok) => setTimeout(ok, 1500)); await route.continue(); });
+	await page.goto('./');
+	await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
+	const parts = page.getByRole('group', { name: 'Where the song is' }).getByRole('toolbar', { name: 'Jump in the song' }).getByRole('button');
+	expect(await parts.count()).toBe(0);
+	await expect.poll(() => parts.count()).toBeGreaterThan(4);
+	expect(asked).toBe(1);
+	// One undo step takes the whole song back
+	await page.keyboard.press('Control+z');
+	await expect(parts).toHaveCount(0);
+});
+
 // Item 90: a Homemade song's drums are its own, four hits of the Synth's: how each is made is saved,
 // not a recording, so a file and a share link keep them, and none lands on the shelf of kept sounds
 test('item 90: Roll a song\'s Homemade: four drums made of the Synth, named and heard, not on the shelf; saved, in a link and the export; gone with another song', async ({ page }) => {
@@ -16977,8 +16993,9 @@ test('item 80: a part of the display\'s strip clicked: stopped, Play starts ther
 	await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
 	const display = page.getByRole('group', { name: 'Where the song is' });
 	const parts = display.getByRole('toolbar', { name: 'Jump in the song' }).getByRole('button');
+	// (the song comes once what makes one has arrived, a moment after the page: item 90)
+	await expect.poll(() => parts.count()).toBeGreaterThan(4);
 	const n = await parts.count();
-	expect(n).toBeGreaterThan(4);
 	const barOf = async (i: number) => Number((await parts.nth(i).getAttribute('aria-label'))!.match(/bar (\d+)/)![1]);
 	const barNum = display.locator('.sd-bar-num');
 	// The mouse over a part: it lifts, its letter on it, and what a click does over it
@@ -18960,6 +18977,7 @@ test('item 87: Roll a song sets Feel for its style: loose for Lofi, none for Bos
 		await keys.getByRole('button', { name: /^Style: / }).click();
 		await page.getByRole('listbox', { name: 'Style' }).getByRole('option', { name, exact: true }).click();
 		await keys.getByRole('button', { name: 'Roll a song', exact: true }).click();
+		await expect(page.getByRole('toolbar', { name: 'Jump in the song' })).toBeVisible();
 		await page.waitForTimeout(SETTLED);
 		return Number(await feel.getAttribute('aria-valuenow'));
 	};

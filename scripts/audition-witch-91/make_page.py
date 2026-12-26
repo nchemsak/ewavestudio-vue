@@ -18,12 +18,12 @@ def lufs(path):
 # Each kind: id, its clips' name, its name, what it is, which two songs
 TODAY = [('today', 'witch', 'Witch house, today', 'Slow, low and murky, with a crash cymbal and long low notes.', (1, 2))]
 KINDS = [
-    ('velvet', 'velvet', 'Velvet', 'The one you have, with its edges off. The same slow beat and worn tape, but a soft voice sings one short tune over it and the crash is gone.', (1, 2)),
-    ('seance', 'seance', 'Séance', 'A small church organ chanting in the dark over a heartbeat, with wind outside. The spooky one, hardly any beat.', (1, 2)),
-    ('swoon', 'swoon', 'Swoon', 'A love song slowed right down. A wide, sighing voice slides from note to note, and the chords breathe with the kick.', (1, 2)),
-    ('cocoon', 'cocoon', 'Cocoon', 'The warm one. Small round notes echo from side to side as if under water, over soft hand drums, in a hopeful key.', (1, 2)),
-    ('slowrave', 'slowrave', 'Slow rave', 'A club anthem played at half speed. Its running notes are low and blurred, with big soft chords and a heavy beat. The one that keeps moving.', (1, 2)),
-    ('murmur', 'murmur', 'Murmur', 'A voice cut into short breaths that stutter and fall away, a sliding bass, and soft rolling shakers.', (1, 2)),
+    ('velvet', 'velvet', 'Velvet', 'The one you have, with its edges off. The same slow beat and worn tape, but a soft voice sings one short tune over it and the crash is gone.', (2, 6)),
+    ('seance', 'seance', 'Séance', 'A small church organ chanting in the dark over a heartbeat, with wind outside. The spooky one, hardly any beat.', (5, 2)),
+    ('swoon', 'swoon', 'Swoon', 'A love song slowed right down. A wide, sighing voice slides from note to note, and the chords breathe with the kick.', (5, 1)),
+    ('cocoon', 'cocoon', 'Cocoon', 'The warm one. Small round notes echo from side to side as if under water, over soft hand drums, in a hopeful key.', (5, 4)),
+    ('slowrave', 'slowrave', 'Slow rave', 'A club anthem played at half speed. Its running notes are low and blurred, with big soft chords and a heavy beat. The one that keeps moving.', (5, 4)),
+    ('murmur', 'murmur', 'Murmur', 'A voice cut into short breaths that stutter and fall away, a sliding bass, and soft rolling shakers.', (6, 4)),
 ]
 have = {}
 for d in ('page',):
