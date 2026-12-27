@@ -11,7 +11,7 @@
 // band, which takes the bass and the kick away) only where the Synth or Drift plays in it.
 import { syncedDelaySeconds } from '../delaySync';
 import { copyMix, copyPedals, type OwnSound, type Pedals, type SoundMix } from '../machines/ownSound';
-import type { SlotPart } from './song';
+import type { SlotPart } from './songParts';
 
 /** How each kind of part sounds in a roll (null: the song's) */
 export type PartSoundRoll = {

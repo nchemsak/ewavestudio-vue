@@ -73,7 +73,7 @@ docs/") lists the other files.
   only with `follow`), the button reads **A–F** ("A–F: a bar for each pattern"), and a project
   saved following four patterns opens following six, its chords as they were (bars E and F
   hold what its bars 5 and 6 held, nothing unless it once had 8 bars). A rolled song's intro
-  in E and F leaves those bars empty unless it keeps Drift. On the phone's pads the six bars go
+  leaves its bar empty unless it keeps Drift, and a higher last round has its chords as much higher (item 90). On the phone's pads the six bars go
   **three at a time**, halves **A–C | D–F** (`DriftPhonePads.vue`, `per`), the plates as big as
   with four. Live, the engine asks
   `driftFollow()` (the slot showing, or null) at each bar line and keeps which bar it played

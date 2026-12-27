@@ -11,7 +11,7 @@ import { createDrift, DRIFT_FOLLOW_LENGTH } from '../machines/drift';
 import { createMix } from '../machines/mix';
 import { noAmbience, type SlotAmbience } from '../machines/ambience';
 import { createChop } from '../machines/chop';
-import type { SlotPart } from '../patterns/song';
+import type { SlotPart } from '../patterns/songParts';
 import { noOwnSounds, type OwnSounds } from '../machines/ownSound';
 import { putOwnSound, readMix, readPedals, setOwn } from './ownSoundState';
 import {
@@ -208,7 +208,10 @@ export function changeEverything(st: ProjectState) {
 	// The Drums machine: every slot changed, two kept sounds (one in slot 4), every row
 	const dr = st.drums;
 	dr.kept = [{ id: 'kept:2', name: 'Kept 2', data: 'AAAAAAEAAgADAA==', sampleRate: 22050 }, { id: 'kept:5', name: 'Boom', data: 'AQACAAMA', sampleRate: 48000 }];
-	dr.slots = dr.slots.map((sl, i) => ({ sound: i === 3 ? 'kept:5' : i === 0 ? 'kit:hat' : sl.sound, tune: i - 3, decay: 0.3 + i / 10, level: 0.2 + i / 10, muted: i === 1, snap: i === 2 }));
+	// and a hit made of the Synth, in slot 2 (item 90)
+	dr.made = [{ id: 'made:2', name: 'Tonk', hz: 210, wave: 'pulse', synth: { envelope: { attackMs: 2, decayMs: 120 }, filter: { cutoff: 900, resonance: 2, envAmount: 2, envDecayMs: 90 },
+		pitchEnv: { semitones: 12, decayMs: 40 }, noise: { amount: 0.3, color: 0.6, burstMs: 40 }, fm: { ratio: 2.5, index: 3 }, pulse: { width: 30 } } }];
+	dr.slots = dr.slots.map((sl, i) => ({ sound: i === 3 ? 'kept:5' : i === 1 ? 'made:2' : i === 0 ? 'kit:hat' : sl.sound, tune: i - 3, decay: 0.3 + i / 10, level: 0.2 + i / 10, muted: i === 1, snap: i === 2 }));
 	dr.muted = true; dr.level = 0.33; dr.pedals = 0.4;
 	// Every row's steps and velocities, and its steps' variations (item 34)
 	dr.rows = dr.rows.map((r, k) => ({
@@ -273,7 +276,8 @@ export function changeEverything(st: ProjectState) {
 		{ degree: 4, energy: 'breakdown', fill: 'toms', openHats: false, drumsOut: 'all', bassHold: true, answerStep: 1 },
 		// E an intro (item 70)
 		{ degree: 0, energy: 'intro', fill: 'none', openHats: false, drumsOut: 'kick', bassHold: false, answerStep: 1, keep: ['bass', 'drums'] },
-		null,
+		// F as item 90 makes one: in a key of its own, what it is in the song, Phase's and Marbles' marks
+		{ degree: 0, energy: 'break', fill: 'none', openHats: false, drumsOut: 'kick', bassHold: false, answerStep: 1, key: 2, how: 3, role: 'break', offset: 5, flip: true, seed: 7 },
 	];
 	// A pattern's own pedals and mix (item 73): E both, B a mix, and C, showing, pedals (so the
 	// settings, as above, are C's, the song's kept aside, a little different)

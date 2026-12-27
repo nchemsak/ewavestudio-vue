@@ -24,8 +24,9 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - **Six patterns, A–F, each in a colour of its own** (item 70, the maintainer's 7 after PR 182;
   look B, "lit keys", of three mockups photographed at the five widths and tablet sizes; the
   mockups' code is in commit 3c23531 on item 70's branch, without a PR). `SLOT_NAMES` and
-  `SLOT_COUNT` (6) in `slots.ts`. **E is the intro slot** of a rolled song (see "The Song
-  dice"); otherwise E and F are patterns like the others.
+  `SLOT_COUNT` (6) in `slots.ts`. **No pattern has a job of its own** (item 90, the maintainer: "no
+  pattern is confined to only this one thing"); until then E was the intro slot of a rolled song and F
+  its drop.
   - **The colours**: `--slot-0` … `--slot-5` in `_themes.scss` (coral, amber, lime, cyan,
     violet, magenta, in `oklch`, the same in every theme, with `--slot-ink`, a dark letter on a
     lit one); `slotColour(i)` gives an element `--slot`, its pattern's. They name patterns as the
@@ -247,18 +248,18 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 ## The Song dice
 - PR 152, the plan's item 35 (no mockups: the item said where it goes). A dice beside the rail's
   Copy (`.mr-dice`, "Song dice"; the die every dice is since item 50, see "The die") makes **a short song around the pattern
-  showing, which keeps its slot** (item 69; until then it was kept as A): the other three
-  of A–D, **an intro in E (and F) in about half the songs** (item 70, below) and the chain, the
+  showing, which keeps its slot** (item 69; until then it was kept as A): the others, **whatever the
+  song needs of them** ("How a song uses its patterns", below) and the chain, the
   chain turned on (while playing, from its first cell at the next
   bar: `chainCell` −1), the slot showing as it was. One undo step (all of it at once).
   `rollSongDice()` in `DrumSequencer.vue`'s PATTERN SLOTS section; `src/lib/patterns/song.ts`
   (pure, unit-tested). Below, **A is the main pattern** (the one the song is made from) and B,
-  C, D the slots after it, round: a song rolled from C is **moved round** (`placeSong()`: each
-  part and the chain's letters two slots on), so C plays where A did, D where B did, A where C
-  did (the maintainer's 4, item 69: "the one worked on keeps its place, the others are made
-  from it"). Drift's bars follow the slots. **The song's parts are in A–D** (`SONG_SLOTS`): rolled
-  from E or F, the song is made around that pattern in A (E then becomes the intro or empty, F
-  stays as it was unless the intro uses it).
+  C, D the form's others; **`letters()`** (`arrange.ts`, item 90) then names them **in the order they're
+  heard**: for Roll a song A is whatever comes first (its intro, often) and the main pattern is any
+  letter; the Song dice's own pattern stays in the slot it's in (the maintainer's 4, item 69: "the one
+  worked on keeps its place, the others are made from it") and the others take the letters left. A slot the
+  song doesn't use keeps a pattern of yours; one an earlier roll made is emptied, as Roll a song empties
+  all of them. Until item 90 `placeSong()` moved A–D round and the main pattern was never in E or F.
 - **The source**: the pattern showing, **unless the chain put it there** (playing, or stopped
   where it was: `slotByChain`, set by `chainBar()`, cleared by a slot picked, Copy and the dice):
   then **the song's main pattern** (each slot's saved place, `songParts`, below; else the
@@ -321,9 +322,9 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     intro** (B×8 A×8 A×8 C×4 C×2 C D A×8 B×4), the others full from the start (A×8 B×8 A×8 C×4
     C×2 C D A×8 B×4), as songs do (the maintainer, after PR 183). The audition's B (two chords,
     the same lines) and C (four bars of one line) weren't picked. Intros in the other forms
-    waited for item 70's slot E (the maintainer's "wait": "Intros: A + B + C", the stripped main,
+    waited for item 70's two more patterns (the maintainer's "wait": "Intros: A + B + C", the stripped main,
     the drums alone, a build of instruments coming in, none of which fits four slots); since
-    item 70 they open there (below), and a Repetitive song keeps its own, the groove, with none in E.
+    item 70 they have them (below), and a Repetitive song keeps its own, the groove.
   - **Slow swell** (item 87, Soundtrack's own; the other of `STYLE_ONLY_FORMS`): almost nothing (E: the
     Synth and Drift), another chord over one held bass note (B, no drums), a third with the drum alone, its
     last bar rolling into the peak (C, `drumsOut: 'rest'`: every drum but the kick out), the peak (A), an
@@ -451,7 +452,34 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   chords) B is a new line with octaves in the bass, C call and response with half-time drums,
   D a new rhythm. `rollSong(…, Math.random)` draws them last, so the forms, chords and energies
   of a seed are as they were.
-- **An intro in E (and F)** (item 70; item 69's audition, the maintainer's "Intros: A + B + C"
+- **How a song uses its patterns** (item 90, `arrange()` in `src/lib/patterns/arrange.ts`; the maintainer:
+  "Patterns A - F can all be used in any capacity of usage in song creation … just to use the patterns
+  available to accomplish the means of the best possible structured, varied, original, and musical song").
+  The form gives four patterns, their chords and the loop they go round in. **Nine songs in ten**
+  (`ARRANGED_CHANCE`; the others are laid out as before) make whatever suits the song of the two that are
+  left. Heard on a listening page first (`scripts/audition-songs-90/`: the same song today and each way);
+  the maintainer kept all seven ways:
+  - **a verse and a chorus** (`chorus`, two patterns): the form's round is the verse; the chorus has other
+    chords, a bass line of its own and is higher or fuller. Some songs open with it.
+  - **the whole song climbs** (`key`): the hook and one more chord again, two or three semitones higher
+    (`part.key`: `inKey()` moves the pattern, its bass, its chord and Drift's plates), to the end.
+  - **the second time ends differently** (`period`): the round's last two chords swapped for two others.
+  - or **one or two of** (`ONES`): **a bridge** (another chord, one from outside the key sometimes, the beat
+    thinner), **a second tune** on the first chord, **a sudden stop** (`break`, a bar at the round's end: the
+    band stops, the drums answer or everybody plays one rhythm, `how` 0–3), **an interlude** (some
+    instruments alone), **a real ending** (`ending`: a chord left to ring, every other bar) or **a higher
+    last round** (`lastkey`).
+  - **an intro** in about a third (`ARRANGED_INTRO`), which may come back in the middle or to end on.
+  - A Repetitive song gets a second tune on its bass line, or its drums alone; Build & drop a second tune, a
+    bridge, an interlude, a higher last drop or an intro. A Slow swell and Phase have their own shape.
+  - A soft style (`soft` in a recipe: Ambient, Daydream, Underwater, Dream, Soundtrack, Warm, Cascade) never
+    stops dead; a song without drums has no breaks. A kind's `keeps` holds in every part.
+  Lengths as before (32–60 bars, or a layout's own); where nothing fits, the song is laid out as before.
+  Each part's place is saved with what it is (`role`, `key`, `how`: docs/projects.md) and its die says it:
+  chorus, second tune, bridge, new ending, break, interlude, ending, higher key. Measured over 600 rolls: over
+  450 use all six patterns, and E and F are each eight or more different things. Tests: `arrange.test.ts`
+  (each way alone; the letters; no holes, the bars; a constant random number still ends; the saved places).
+- **An intro** (item 70, in E and F until item 90; item 69's audition, the maintainer's "Intros: A + B + C"
   and "Intro slot: wait"): **about half the rolls open with an intro**, four bars a slot
   (`INTRO_CHANCE` 0.5, `INTRO_BARS`; in practice 40–45 %, as an intro must fit), the song after
   it as long as one without, **40 to 56 bars** (`SONG_BARS`), so a song is 44 to 64 bars with
@@ -471,9 +499,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   form from its last A in its first half, at ×2, so a build still leads into A); so Build & drop
   never gets a building intro. The intro is drawn last in `rollSong()`, so a roll without one
   is as it was, and a roll of 0 (the browser test's Four chords) has none. `withIntro()` puts
-  E×4 (and F×4) first; `placeSong()` moves A–D round and leaves E and F. **F** is the second
-  step of a building intro, else left as it was (a pattern of the user's: `makeSong()`'s
-  `keep`). Measured over 1000 rolls: Four chords' forms 44 bars with the beat or the tune, 48
+  E×4 (and F×4) first; `letters()` then names them A (and B), or in the Song dice the first letters
+  free. Measured over 1000 rolls: Four chords' forms 44 bars with the beat or the tune, 48
   building; the 8-bar forms 44–52; ♭VI ♭VII I and Climax 60.
 - **Drift** (its bars are the project's, not a slot's): while it holds a chord, its bars become
   **A–F, following the patterns** (item 53, `songDriftFollow()`: `follow` on, 6 bars; A–D and 4
@@ -515,19 +542,19 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   chain and its ×N); playing (cell 1 set to ×1: Drift's chord with each cell); rolled while
   playing (from A, not the B showing; A's ×4 back, still A in the song's bar 2) and Play again.
   Item 69's: unit tests of a Repetitive song (only in a style; its parts, 44 bars, intros about
-  half the time, the groove's Synth out and Drift's bar empty), a song moved round
-  (`placeSong()`: the parts, chain, loop and Drift's bars, the main slot A's copy) and the saved
+  half the time, the groove's Synth out and Drift's bar empty), a song round another slot
+  (`letters()`: the same song by other letters, Drift's bars with them, the main slot A's copy) and the saved
   places (round trip, a project from before, one main); a browser test: A copied into C, the
-  Song dice from C (C kept, Four chords as C D A B, Drift's bars, the places saved, C the main),
+  Song dice from C (C kept, Four chords as C A B D, Drift's bars, the places saved, C the main),
   from D picked by hand (D's song), and after playing, stopped on A (the song's main, D).
   Item 70's: unit tests of the intros (about half of 1000 rolls, each kind seen, with and
   without lush; the song after it 40–56 bars; `introKinds()`; `makeSong()`'s intro, F kept or a
   building intro's second step, the Synth's pads all off, Drift's plates and Pulse, the names;
-  a song moved round keeping E and F; the pattern die on an intro); a browser test (`Math.random`
-  0.7: Climax with a building intro, E×4 F×4 A×8 …: E and F's instruments, their places saved,
-  Drift's bars E and F empty, E showing with the Synth's pads off, its die's caption "Roll E ·
-  intro", the MIDI file's first notes (Bass and the drums in bar 1, the Synth in bar 5, Drift in
-  bar 9), one undo step back, Redo).
+  the letters of a song with one; the pattern die on an intro); a browser test (`Math.random`
+  0.25: Build & drop with an intro, B×4 A×4 C×4 …: B's instruments, its place saved,
+  Drift's bar B empty, B showing with the Synth's pads off, its die's caption "Roll B ·
+  intro", the MIDI file's first notes (Bass and the drums in bar 1, the Synth and Drift in
+  bar 5), one undo step back, Redo).
   Exports measured by hand while building it (not a test): a Build & drop's breakdown about
   12 dB under its full bars, its build rising beat by beat, a Two chords breakdown about 5 dB under.
 
@@ -558,12 +585,15 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     Drift follows the patterns its bar for the slot is set to the chord (a groove's empty).
   - **A slot the Song dice didn't make** (copied into since, or no song rolled): a variation of
     the main pattern on its chord (the key's I).
-  - **E, the intro slot** (item 70), whatever it holds: **an intro**, the main pattern with
-    other instruments left out (`remakePart()` on an intro picks another `keep`, from the
-    instruments that play; `introPart()` for an E the Song dice didn't make).
-- **Places** (`placeName()`): main, variation (a full slot), breakdown, build, groove, and
-  **intro** for the groove that opens the song (the chain's first cell) and since item 70 for
-  E (and a building intro's F).
+  - **An intro** (item 70) or an interlude: the main pattern with other instruments left out
+    (`remakePart()` picks another `keep`, from the instruments that play). Until item 90 E's die always made
+    one, whatever E held.
+  - **A break** another of its four ways, **an ending** the other of its two, **a bridge** another tune, its
+    bass and beat drawn again (item 90). Phase's patterns fall another number of steps behind; Homemade's take
+    another of its beats.
+- **Places** (`placeName()`): main, variation (a full slot), breakdown, build, groove, drop,
+  **intro** (the groove that opens a song too) and since item 90 what a part is in the song ("How a song uses
+  its patterns").
 - The other mockups: 1, a die beside the Song dice with the letter on it; 3, a fourth section
   of Pattern Tools ("all four, again"). Counted as `dice/pattern` (see "Analytics"). Not in phone
   mode, as the Song dice (item 62 gave the phone the slots, not their dice).
@@ -623,7 +653,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   audition page, `scripts/audition-sounds-79/`: A, the 808 drop under a china; **B, the 808
   drop under the Sizzle**; C, the gap drop, the build's last beat silent first). Where a song's
   main pattern comes back after a build (Build & drop; Club's Repetitive), **its first bar is
-  slot F, the drop** (`withDrop()` in `song.ts`, the Song dice's, so Roll a song's too): the
+  a pattern of its own, the drop** (slot F below; any letter since item 90) (`withDrop()` in `song.ts`, the Song dice's, so Roll a song's too): the
   main pattern's Synth and Drift's chord over **one long bass note**, accented, an octave up
   where it fits, sliding down to the root on beat 3 and held to the bar's end (an 808's long
   note), **as loud as the bars around it** (below); **the beat half time**, the kick on 1, the snare on 3, the hats in 8ths, softer; and
@@ -743,8 +773,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   row and the Simple view's foot; in phone mode since item 62,
   the ▾ joined to its top bar key (its list scrolls where the screen is shorter than it).
 - **The styles and their flavours** (`STYLES` in `src/lib/styles/styles.ts`; ids saved, never
-  renamed; since item 85, "The list tidied" below, and item 87, "Sixteen new kinds"), eleven styles and 47
-  flavours in the list's order:
+  renamed; since item 85, "The list tidied" below, item 87, "Sixteen new kinds", item 90, "Four more
+  Experimental kinds", and item 91, "Softer witch house"), eleven styles and 53 flavours in the list's order:
 
   | Style | Its id | Its flavours |
   |---|---|---|
@@ -752,8 +782,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   | Synthwave & synth-pop | `synthwave` | Outrun, Night drive, Sunset, Synth-pop, Hyperpop |
   | Club | `club` | Deep, Acid, Driving, Hypnotic, Uplifting, Progressive, Jersey |
   | Drum and bass | `dnb` | Liquid, Jungle, Halftime, Minimal |
-  | Experimental | `idm` (IDM, then Glitch) | Cut-up, Clockwork, Arp storm, Mash-up, Deconstructed |
-  | Trap & witch house | `trap` | Trap, Witch house, Drag, Drill, Sigil |
+  | Experimental | `idm` (IDM, then Glitch) | Cut-up, Clockwork, Arp storm, Mash-up, Deconstructed, Homemade, Cascade, Marbles, Phase |
+  | Trap & witch house | `trap` | Trap, Witch house, Swoon, Slow rave, Drag, Drill, Sigil |
   | Lofi | `lofi` (Lo-fi hip-hop & trip hop) | Lofi, Trip hop, Wonky, Noir |
   | Daydream | `daydream` (new in item 85) | Dream, Warm, Dream pop, Gaze |
   | Nightmare | `horror` (Horror) | Haunted, Soundtrack, Dungeon |
@@ -836,10 +866,41 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     in Drag, Sigil and Arp storm, four in Deconstructed: a recipe's `most`), in four to eight songs in ten
     (all of Deconstructed's); Garden and Jersey can cut their build or breakdown instead; Soundtrack,
     Dungeon, Dream pop, Gaze and Minimal never.
+- **Four more Experimental kinds** (item 90; the maintainer's note 5 after PR 211, drums made from the Synth,
+  and "utilize lots of 4 repeats per pad, use every pad, and use things like Up … and Down … There are many
+  varied possibilities with strange usage of the app like that"). Heard on item 90's listening page; all kept:
+  - **Homemade** (`idm-homemade`): **its four drums are hits of the song's own Synth** (Thud, Tonk, Tick,
+    Hiss: the recipe's `handmade`, `styleMadeHits()`; docs/drums.md, "A song's own hits"), in threes, fives
+    and sevens round a low chant. Its parts take turns between its beats (`inMetres()`, `part.metre`, not
+    saved: the pattern has its rows). Its Drums' sound die makes four new ones.
+  - **Cascade** (`idm-cascade`): every pad lit, each four quick notes up or down the chord (`climb: 'wave'`,
+    `arps`), the beat only in which of them are louder (`pulse`).
+  - **Marbles** (`idm-marbles`): each note is dropped and bounces quicker and quicker until it settles
+    (`notes: 'bounce'`, quieter and closer each time); in some of its answers, lifts and bridges it falls
+    back up (`flip`, saved with the place).
+  - **Phase** (`idm-phase`, a form of its own, `phase`): the Synth and the Bass play one line (`twin`); in
+    each pattern the Bass, and slot 3 of the Drums, falls further behind (`offset`, a number of steps), until
+    they meet again (`PHASE_CELLS`). The kick rests where the two are nearly together: there they flam.
+- **Softer witch house** (item 91; the maintainer, picking item 90's kinds: "create some additional witch house
+  patterns and a variation to the current one. I still want to keep how it currently is … Keep most harsh
+  sounds like bells and metallic out"). Six heard on a listening page (`scripts/audition-witch-91/`), two kept;
+  today's Witch house isn't changed:
+  - **Swoon** (`trap-swoon`): a love song slowed right down. A wide voice (two or three detuned) with a slow
+    start, sliding between three or four of its notes, the tune one of eight written out (`arps`, as long as each
+    rhythm has notes); Drift's chords duck under the kick (Pulse), a clap or a low snare on 3.
+  - **Slow rave** (`trap-slowrave`): a club anthem at half speed, 68 to 80 BPM: an arpeggio running all the time,
+    an octave down, three voices, the LFO opening the filter over two or four bars, a half-time beat.
+  - **No bell, no metal** in either: no glass wave, FM, drive or crusher, a shaker for a hat, no cymbal; their
+    forms have no build, so no drop, which would put a crash on a cell. Their tape is a young one (Age 18 to
+    28 %): a tape's hiss doesn't get quieter with a quiet song, and in the first renders, at 30 to 50 %, it was
+    the brightest thing in them. Measured with the songs at one loudness, their loudest moments over 3 kHz are
+    at -34 to -36 dB, today's Witch house's at -32 to -34. Their Feel is 0, as they were heard.
+  - **Left out by ear**: Velvet (today's with its edges off), Séance, Cocoon and Murmur (docs/plan.md).
 - **Feel** (item 87; what it does: docs/engine.md, "Feel") is set by Roll a song in a style, by the
   flavour (`styleFeel()` in `recipes.ts`): 80 % in Lofi (Wonky too), 60 % in Jungle and Dub, 40 % in the
   other Drum and bass, Ambient, Daydream and Nightmare, 30 % in Trap and Underwater, 20 % in Synthwave,
-  15 % in Club, Cut-up and Deconstructed, none in Boss battle, Clockwork and Arp storm. Any style leaves it.
+  15 % in Club, Cut-up and Deconstructed, none in Boss battle, Clockwork, Arp storm, Swoon and Slow rave.
+  Any style leaves it.
 - **A flavour is a recipe** (`src/lib/styles/recipes.ts`, what one holds and how it rolls in
   `roll.ts`): ranges and lists, not a song. **Roll a song in a style** picks one of its flavours
   at random (`rollFlavor`) and rolls: **the tempo and swing** (in the flavour's ranges), **the
@@ -959,10 +1020,15 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   (`MERGED`: `house`, `techno` and `trance` → `club`; `pop` → `synthwave`), its flavour kept; a flavour
   moved in item 85 opens in the style it's in now ("The list tidied"); a flavour dropped (Adventure)
   loads as none, the style's dice. Picking a style is an undo step, as a setting is.
-- **The recipes are a chunk of their own** (92 kB, 23 gzipped, as the drum kit's data is: see
+- **The recipes are a chunk of their own** (100 kB, 26 gzipped, as the drum kit's data is: see
   "Commands"), fetched when a style is first picked or a project with one opens
   (`loadRecipes()` in `styles.ts`); with Any nothing is fetched. A die pressed before it has
   arrived rolls once it has (`inStyle()` in `DrumSequencer.vue`'s STYLES section).
+- **What makes a song is one too** (item 90, 44 kB, 17 gzipped: the main chunk had passed its 800 kB):
+  `songKit.ts` fetches `songMaker.ts` (`song.ts`, `arrange.ts`, `changes.ts`, `partSounds.ts`,
+  `songAmbience.ts`) a second after the page has settled; `inSong()` waits for it as `inStyle()` does for the
+  recipes. What the page shows at once (a place's name, the drums' kinds, the saved places) is in
+  `songParts.ts`, in the main chunk: nothing there may import `song.ts`.
 - Counted: `style/<id>` when a style is picked (see "Analytics"). **Moods** come after, perhaps
   as the Maybe "Word seed"'s four sliders (docs/plan.md).
 - **Round 3** (the plan's item 76, the names as they were then; notes 21, 23, 25 and 7 after PR 188, and the maintainer's two

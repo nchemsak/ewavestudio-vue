@@ -268,14 +268,16 @@ src/audio/               The sound, for both engines (docs/engine.md unless name
 src/lib/                 Pure logic, unit-tested
   machines/              Each machine's settings, saving, presets and colours: rhythm.ts (the
                          Synth's settings, RHYTHM_DEFAULTS), bass, drums, drift, *Presets.ts,
-                         drumColours.ts, mix.ts (FX and Solo), chop.ts (Chop's settings),
+                         madeHits.ts (a song's own drum hits, made of the Synth), drumColours.ts, mix.ts (FX and Solo), chop.ts (Chop's settings),
                          ambience.ts (the ambient sounds')
   project/               snapshot.ts (settings ↔ snapshot, factory defaults), history.ts
                          (undo), testState.ts (unit tests only)
   presets/, patterns/    The Synth's sounds and patterns and their dice; patterns/slots.ts
-                         (A–F, the chain), song.ts (the Song dice), parts.ts (its parts that
+                         (A–F, the chain), song.ts (the Song dice), arrange.ts (how a song uses all
+                         six patterns), parts.ts (its parts that
                          differ, Copy's Evolve), changes.ts (what changes as a pattern
-                         repeats), songClock.ts (the
+                         repeats): these a chunk of their own (songKit.ts fetches songMaker.ts), what the
+                         page needs at once in songParts.ts; songClock.ts (the
                          display's clock), move.ts, velocityShapes.ts
   melody/                theory.ts, roll.ts, arp.ts (docs/melody-maker.md)
   styles/                Roll a song's styles: styles.ts (names, loadRecipes), recipes.ts (a
@@ -499,13 +501,15 @@ A. Drift: C. The drop's bass: B."; note by note: docs/plan.md, "Decided in the r
 was PR 212 (faults and quick fixes: the drop's bass, messages one at a time, the four parts one height, the
 tour's second half, the instruments' pictures). Item 89 was PR 213 (cables and Analog: rubber cords, only All
 cables, a key turns something on and a cable says where something goes, a wrong socket swings it back; Analog
-without its leftover violet, and the first theme everywhere but the Simple view).
+without its leftover violet, and the first theme everywhere but the Simple view). Item 90 was PR 214 (songs, by
+ear: a rolled song uses any pattern, A to F, for whatever suits it, a chorus, a bridge, a higher key, a stop, an
+ending; four odder Experimental kinds, Homemade's drums made from the song's own Synth; the maintainer: "keep all
+11": docs/patterns.md, "The Song dice" and "Styles"). Item 91, asked for with those picks, went into PR 214
+too (softer witch house: Swoon and Slow rave, two of six by ear, beside today's, which stays as it is:
+docs/patterns.md, "Styles").
 
 Next, in this order:
 
-90. **Songs, by ear** (notes 10 and 5): the dice write a bridge, a key change, a fill or an ending in E and F in
-    place of repeats; drums made from the song's own Synth, a new Experimental kind. A listening page first;
-    the drums go to v3 if they don't win by ear, and this item is the one that can wait.
 58. **Notes for coming back**: how to run, deploy and check the FTP certificate, tried once from the
     beginning; Node 24 in the Checks and the deploy (Node 22's support ends in April 2027; the app's
     dependencies stay as they are, so it isn't item 26); security alerts on; a list in the page of what

@@ -177,9 +177,24 @@ lists the other files.
   `DICE_CRASH`; unit-tested over 500 seeded rolls, and in a browser test).
   Counted (see "Analytics"): `preset/drums_kit`, `dice/drums_kit`, `preset/drums_pattern`,
   `dice/drums_pattern`.
+- **A song's own hits** (item 90, `src/lib/machines/madeHits.ts`; the maintainer: "take a few different sounds
+  from the Synth and use the KEEP AS DRUM and create a drum pattern with those sounds in addition to using the
+  synth"). A Homemade song (docs/patterns.md, "Styles") has **four sounds of its own**, `drums.made`, ids
+  `made:1` to `made:4`, one a slot: Thud, Tonk, Tick and Hiss. **What's saved is how each is made** (a wave, a
+  note and the Synth's settings that differ from its factory sound: `hitSynth()`, each in its range), about
+  150 characters a hit, not a recording: so a file and **a share link keep them**, and **none lands on the
+  shelf of eight**. They're rendered as the song gets them (`renderMadeHit()` in `exportFiles.ts`, dry, by the
+  Synth's own voice, as Keep as drum does it, always at 48 kHz; `renderMadeHits()` in `DrumSequencer.vue`), a
+  moment's silence as the kit's loading is; a visit keeps each render, so undo makes none again; an export
+  waits for them. In a slot's list they're "From Synth", after the kit; their colours by their slot, low to high.
+  A new song empties them; a kit preset leaves them in the list. An app from before opens the song with the
+  kit's sounds in their places (a slot whose sound is missing). Tests: `madeHits.test.ts` (the voice is what the
+  Synth would play with that sound; saved, checked, offered); a browser test (rolled, named, heard, not on
+  the shelf, the file, a link opened in another tab, the export's drums, gone with another song, undo).
 - **Saved** as the snapshot's `drums` { slots: [{ sound, tune, decay, level, muted }], kept:
   [{ id: 'kept:N', name, data, sampleRate }], muted, level, pedals, lane: { rows } } (a slot's
-  `sound` is 'kit:kick'… or a kept id; one that's gone plays its own kit sound), and in each
+  `sound` is 'kit:kick'…, a kept id or a made one; one that's gone plays its own kit sound; `made` only in a
+  song that has them), and in each
   pattern slot as a track `{ machine: 'drums', rows: [{ steps, velocities }] × 4 }` (each row
   also `repeats`, `chances`, `every`, `ghosts` since item 34, each list only when a step uses it:
   `savedDrumRow()`, `fitDrumRow()`)

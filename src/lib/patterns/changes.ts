@@ -18,7 +18,7 @@ import { copyDrumRow, everyUsed, type DrumEvery, type DrumRow } from '../../audi
 import { BASS_MAX_HZ } from '../../audio/bass';
 import { foldIntoRange } from '../melody/theory';
 import { asLoud, hzAt, loudness, near, scaleIndex, type PartKey } from './parts';
-import type { DrumKind, Energy } from './song';
+import type { ChangeKind, DrumKind, Energy } from './songParts';
 import { bassOf, drumRowsOf, drumsTrackFrom, rhythmOf, type BassTrack, type PatternSlot, type RhythmTrack } from './slots';
 import type { Rng } from './random';
 
@@ -27,9 +27,7 @@ const r05 = (v: number) => Math.round(v * 20) / 20;
 const lit = (steps: readonly boolean[]) => steps.flatMap((on, i) => (on ? [i] : []));
 const mean = (list: number[]) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0);
 
-/** (saved, in a slot's place: never rename one) */
-export const CHANGE_KINDS = ['beat', 'layer', 'ending'] as const;
-export type ChangeKind = typeof CHANGE_KINDS[number];
+export { CHANGE_KINDS, type ChangeKind } from './songParts';
 export type ChangeRoles = { kick: number; snare: number; hat: number; open: number };
 export type ChangeCtx = { n: number; kinds: readonly (DrumKind | null)[]; roles: ChangeRoles; key: PartKey;
 	fill?: boolean; // the pattern ends in a fill already (a D's), so no bigger beat change
@@ -38,7 +36,7 @@ export type ChangeCtx = { n: number; kinds: readonly (DrumKind | null)[]; roles:
 /** What changes in a part, by its energy: one or two kinds in a full one, a layer sometimes in a
  * quiet one, nothing in a build or a drop */
 export function rollChanges(energy: Energy, r: Rng): ChangeKind[] {
-	if (energy === 'build' || energy === 'drop') return [];
+	if (energy === 'build' || energy === 'drop' || energy === 'break' || energy === 'ending') return [];
 	const kinds = ([['beat', 0.8], ['layer', 0.7], ['ending', 0.35]] as const).filter(([, c]) => r() < c).map(([k]) => k);
 	if (energy !== 'main' && energy !== 'answer' && energy !== 'lift') return kinds.filter((k) => k === 'layer');
 	return kinds.length > 2 ? [kinds[0]!, kinds[1 + Math.floor(r() * 2)]!] : kinds.length ? kinds : ['beat'];

@@ -435,6 +435,11 @@ notes, and docs/") lists the other files.
   that a sound preset mustn't touch goes in a group of its own, not in `fx`, which a Synth sound
   preset sets whole: `chop` (item 65) and `master` (item 68), each off when a whole project saved
   before it opens (it has `instruments`) and left as it is by a part of one.
+- **What item 90 saves**, each only in a song that has it: `drums.made` (how a Homemade song's four hits are
+  made, not a recording: docs/drums.md, "A song's own hits") and, in `patterns.songParts`, what a pattern is
+  in its song: `role` (a chorus, a bridge...), `key` (semitones up), `how` (a break's or an ending's way),
+  `offset` and `flip` (Phase, Marbles), and the energies `bridge`, `break` and `ending`. An app from before
+  takes an energy it doesn't know as no place, and plays the patterns, which hold their notes, as they are.
 - **The ambient sounds** (item 82) are saved only once there's something to say: `patterns.ambience`,
   a list of names a slot (null for none), with one on in any pattern; `ambience: { level }` with one
   on, or once Level is off its 50 %. Missing: none on, 50 %. So a share link without them is as long

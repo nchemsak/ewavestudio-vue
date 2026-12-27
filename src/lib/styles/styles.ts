@@ -4,7 +4,7 @@
 // (scripts/audition-styles); item 76 merged five into two and added three
 // (scripts/audition-roll-song-3); item 85 tidied the list: four new names, one style and six
 // flavours out of it; item 87 put sixteen in, which the maintainer kept from another page
-// (scripts/audition-kinds-87). A style steers every die that rolls a sound, a pattern or a song: each
+// (scripts/audition-kinds-87); items 90 and 91 four and two more. A style steers every die that rolls a sound, a pattern or a song: each
 // machine's Sound and Pattern dice, the Song dice and Roll a song, which also sets the tempo, the
 // swing and the scale. This file is their names, the saved values' checks and the loader of their
 // recipes (recipes.ts, a chunk of its own, as the drum kit's data: loaded when a style is first
@@ -56,10 +56,16 @@ export const STYLES: readonly Style[] = [
 		{ id: 'idm-arpstorm', name: 'Arp storm' },
 		{ id: 'idm-mashup', name: 'Mash-up' }, // the four instruments from four of the others' (recipes.ts)
 		{ id: 'idm-deconstructed', name: 'Deconstructed' },
+		{ id: 'idm-homemade', name: 'Homemade' }, // its drums made of the song's own Synth (item 90)
+		{ id: 'idm-cascade', name: 'Cascade' },
+		{ id: 'idm-marbles', name: 'Marbles' },
+		{ id: 'idm-phase', name: 'Phase' },
 	] },
 	{ id: 'trap', name: 'Trap & witch house', short: 'Trap', flavors: [
 		{ id: 'trap-trap', name: 'Trap' },
 		{ id: 'trap-witch', name: 'Witch house' },
+		{ id: 'trap-swoon', name: 'Swoon' }, // softer witch house (item 91)
+		{ id: 'trap-slowrave', name: 'Slow rave' },
 		{ id: 'trap-drag', name: 'Drag' },
 		{ id: 'trap-drill', name: 'Drill' },
 		{ id: 'trap-sigil', name: 'Sigil' },

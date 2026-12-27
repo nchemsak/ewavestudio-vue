@@ -271,6 +271,8 @@ src/lib/analytics.ts     The counter: count() once a visit, a return's bucket (d
 src/lib/perf.ts          The ?perf readout's numbers (pure, unit-tested; see "The ?perf readout")
 src/lib/machines/drums.ts  The Drums machine: its slots, kept sounds, rows, saving, Keep as drum
 src/lib/machines/drumPresets.ts  The Drums machine's kits and patterns, and their dice
+src/lib/machines/madeHits.ts  A song's own drum hits, made of the Synth: how each is made, saved and read
+                         back, and rendered once a visit (item 90; docs/drums.md, "A song's own hits")
 src/lib/machines/drumColours.ts  Each drum sound's colour on the pads' scale
 src/lib/machines/mix.ts  FX and Solo per machine: which machines are heard, which play dry
 src/lib/machines/ownSound.ts  A pattern's own pedals and mix: the types, a saved one read,
@@ -297,11 +299,18 @@ src/lib/patterns/slots.ts  Patterns A–F and the chain: what a slot holds (Drif
                          cell and repeat, its bars and text (item 53), and a snapshot compared
                          without the slot showing, each pattern's colour (`slotColour()`,
                          item 70) (pure; see "Patterns A–F", "Longer songs")
+src/lib/patterns/songParts.ts  What the page needs of a song at once: a part (`SongPart`), the saved
+                         places and their names, the drums' kinds, the key a pattern evolves in
+                         (item 90; pure; in the main chunk, so it may not import song.ts)
+src/lib/patterns/songKit.ts  Fetches what makes a song, songMaker.ts, a chunk of its own (item 90):
+                         song.ts, arrange.ts, changes.ts, partSounds.ts, songAmbience.ts
 src/lib/patterns/song.ts  The Song dice: a roll (a form, a chord and an energy per slot, the
-                         chain laid out as a whole song, `songLayout()`), the slots B–D made
-                         from A, the intro in E and F (item 70), Drift's bars A–F and each
-                         slot's Pulse
+                         chain laid out as a whole song, `songLayout()`), the other slots made
+                         from the main one, Drift's bars A–F and each slot's Pulse
                          (pure; see "The Song dice")
+src/lib/patterns/arrange.ts  How a rolled song uses all six patterns, whatever each is for: a chorus, a
+                         higher key, a bridge, a break, an ending... and their letters in the
+                         order they're heard (item 90; pure)
 src/lib/patterns/changes.ts  Songs that keep changing (item 82): the small changes on some of a
                          pattern's bars, the beat's, a layer's and the melody's ending (pure; see
                          "Songs that keep changing")

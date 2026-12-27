@@ -30,6 +30,8 @@ describe('share links', () => {
         expect(data.synth.sample).toBeNull();
         expect(snap.drums.kept.length).toBeGreaterThan(0);
         expect(data.drums.kept).toEqual([]);
+        // (a Homemade song's own hits do travel: only how each is made is saved, item 90)
+        expect(data.drums.made).toEqual(snap.drums.made);
         const { ui: _ui, ...rest } = JSON.parse(JSON.stringify({ ...snap, synth: { ...snap.synth, sample: null }, drums: { ...snap.drums, kept: [] } }));
         expect(data).toEqual(rest);
 
@@ -52,13 +54,14 @@ describe('share links', () => {
         // changed. As 'z' codes (PR 84 to item 78) they were about 2,000 and 3,400 characters:
         // about 1.2 and 1.3 kB when written, the busy one 2.6 kB by item 34 (every Drums step's
         // variations set), 2.9 kB by item 68, 3.1 kB with each slot's place in a rolled song
-        // (item 69), 3.4 kB with three patterns' own pedals or mix (item 73)
+        // (item 69), 3.4 kB with three patterns' own pedals or mix (item 73), 3.5 kB with a hit made of
+        // the Synth and a part of item 90's
         const code = await encodeShare(buildSharePayload('Untitled', buildSnapshot(fresh())));
         const busy = fresh();
         changeEverything(busy);
         const busyCode = await encodeShare(buildSharePayload('Busy', buildSnapshot(busy)));
         expect(code.length).toBeLessThan(400);
-        expect(busyCode.length).toBeLessThan(3400);
+        expect(busyCode.length).toBeLessThan(3600);
         expect(busyCode.length).toBeLessThan((await oldCode(buildSharePayload('Busy', buildSnapshot(busy)))).length);
     });
 

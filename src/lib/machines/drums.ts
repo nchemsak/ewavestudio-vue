@@ -3,7 +3,8 @@
 // bass.ts. Four slots, each playing one sound: one of the frozen kit's four (src/audio/drumKit.ts)
 // or a sound kept from Rhythm ("Keep as drum": one hit of Rhythm's sound, rendered). The kept
 // sounds are the project's (up to KEPT_MAX); a slot names its sound by reference ('kit:kick',
-// 'kept:3'), so a kept sound stays to be picked again when its slot changes.
+// 'kept:3'), so a kept sound stays to be picked again when its slot changes. A Homemade song (the plan's
+// item 90) has four more of its own, made of the Synth ('made:1'; madeHits.ts).
 //
 // Saved as the snapshot's `drums` group: { slots, kept, muted, level, pedals, lane: { rows } }, a
 // slot { sound, tune, decay, level, muted, snap } (Snap since item 68)
@@ -14,6 +15,7 @@
 import { reactive } from 'vue';
 import { DRUM_RANGES, DRUM_SLOTS, FACTORY_KIT, KIT_IDS, KIT_NAMES, OFFERED_KIT, drumRow, fitDrumRow, savedDrumRow, type DrumRow, type KitId } from '../../audio/drums';
 import { encodeSample, sampleFrom, type SampleData } from '../../audio/sample';
+import { madeFrom, madeSaved, type MadeSound } from './madeHits';
 
 // `snap`: the slot's Snap (src/audio/drums.ts, the plan's item 68): the start of its hits sharpened
 export type DrumSlot = { sound: string; tune: number; decay: number; level: number; muted: boolean; snap: boolean };
@@ -21,6 +23,7 @@ export type KeptSound = SampleData & { id: string; name: string };
 export type Drums = {
 	slots: DrumSlot[];
 	kept: KeptSound[];
+	made: MadeSound[]; // the song's own hits, made of the Synth (none in most songs)
 	muted: boolean;
 	level: number;
 	pedals: number;
@@ -51,6 +54,7 @@ export function createDrums(n: number): Drums {
 	return reactive({
 		slots: DRUM_SLOT_DEFAULTS.map((s) => ({ ...s })),
 		kept: [],
+		made: [],
 		muted: false,
 		level: DRUMS_LEVEL_DEFAULT,
 		pedals: 1,
@@ -62,6 +66,7 @@ export function createDrums(n: number): Drums {
 export function resetDrums(d: Drums, n: number) {
 	d.slots = DRUM_SLOT_DEFAULTS.map((s) => ({ ...s }));
 	d.kept = [];
+	d.made = [];
 	d.muted = false;
 	d.level = DRUMS_LEVEL_DEFAULT;
 	d.pedals = 1;
@@ -70,33 +75,37 @@ export function resetDrums(d: Drums, n: number) {
 
 // The sounds START
 
-/** Whether a reference names a sound there is: one of the kit's, or a kept one */
-export function soundExists(ref: string, kept: KeptSound[]) {
+/** The project's own sounds, besides the kit: the song's made hits, then the kept ones */
+export type NamedSound = { id: string; name: string };
+export const projectSounds = (d: Pick<Drums, 'kept' | 'made'>): NamedSound[] => [...d.made, ...d.kept];
+
+/** Whether a reference names a sound there is: one of the kit's, or one of the project's own */
+export function soundExists(ref: string, own: readonly NamedSound[]) {
 	if (ref.startsWith('kit:')) return (KIT_IDS as readonly string[]).includes(ref.slice(4));
-	return kept.some((k) => k.id === ref);
+	return own.some((k) => k.id === ref);
 }
 
 /** The sound a slot plays: its own, or its position's kit sound when that's gone */
-export function slotSound(d: Pick<Drums, 'slots' | 'kept'>, slot: number) {
+export function slotSound(d: Pick<Drums, 'slots' | 'kept' | 'made'>, slot: number) {
 	const ref = d.slots[slot]?.sound ?? '';
-	return soundExists(ref, d.kept) ? ref : slotKitRef(slot);
+	return soundExists(ref, projectSounds(d)) ? ref : slotKitRef(slot);
 }
 
-/** A sound's name: Kick, Snare… or a kept sound's ("Kept 1") */
-export function soundName(ref: string, kept: KeptSound[]) {
+/** A sound's name: Kick, Snare… or one of the project's own ("Kept 1", "Thud") */
+export function soundName(ref: string, own: readonly NamedSound[]) {
 	if (ref.startsWith('kit:')) return KIT_NAMES[ref.slice(4) as KitId] ?? 'Kick';
-	return kept.find((k) => k.id === ref)?.name ?? '';
+	return own.find((k) => k.id === ref)?.name ?? '';
 }
 
 /** Every sound a slot is offered, in order: the kit's (by kind, without Metal and Tin hat), then
- *  the kept ones. A slot playing one that isn't offered steps on from the first. */
-export function soundsOffered(kept: KeptSound[]): string[] {
-	return [...OFFERED_KIT.map(kitRef), ...kept.map((k) => k.id)];
+ *  the project's own. A slot playing one that isn't offered steps on from the first. */
+export function soundsOffered(own: readonly NamedSound[]): string[] {
+	return [...OFFERED_KIT.map(kitRef), ...own.map((k) => k.id)];
 }
 
 /** The next (or previous) sound for a slot's ◂ ▸, round the ends */
-export function stepSound(ref: string, kept: KeptSound[], by: 1 | -1) {
-	const all = soundsOffered(kept);
+export function stepSound(ref: string, own: readonly NamedSound[], by: 1 | -1) {
+	const all = soundsOffered(own);
 	const at = Math.max(0, all.indexOf(ref));
 	return all[(at + by + all.length) % all.length];
 }
@@ -131,11 +140,11 @@ export function deleteKept(d: Drums, id: string) {
 	d.slots = d.slots.map((s, i) => (s.sound === id ? { ...s, sound: slotKitRef(i) } : s));
 }
 
-/** The recording a slot plays (its sound's data), given the kit once it has loaded */
-export function slotData(d: Pick<Drums, 'slots' | 'kept'>, slot: number, kit: Record<KitId, SampleData> | null): SampleData | null {
+/** The recording a slot plays (its sound's data), given the kit once it has loaded (none for a made hit until it's rendered) */
+export function slotData(d: Pick<Drums, 'slots' | 'kept' | 'made'>, slot: number, kit: Record<KitId, SampleData> | null): SampleData | null {
 	const ref = slotSound(d, slot);
 	if (ref.startsWith('kit:')) return kit?.[ref.slice(4) as KitId] ?? null;
-	return d.kept.find((k) => k.id === ref) ?? null;
+	return d.kept.find((k) => k.id === ref) ?? d.made.find((h) => h.id === ref)?.sound ?? null;
 }
 
 // A kept sound at most this long (s), its peak here (−1 dBFS, as the kit's), cut where it stays
@@ -187,6 +196,7 @@ export function drumsSnapshot(d: Drums) {
 	return {
 		slots: d.slots.map((s) => ({ ...s })),
 		kept: d.kept.map((k) => ({ ...k })),
+		...(d.made.length ? { made: madeSaved(d.made) } : {}), // (so another song's file and link are as they were)
 		muted: d.muted,
 		level: d.level,
 		pedals: d.pedals,
@@ -204,10 +214,11 @@ export function applyDrums(d: Drums, s: any, n: number) {
 		if (kept.length >= KEPT_MAX) break;
 	}
 	d.kept = kept;
+	d.made = madeFrom(s?.made);
 	const slots = Array.isArray(s?.slots) ? s.slots : [];
 	d.slots = DRUM_SLOT_DEFAULTS.map((def, i) => {
 		const x = slots[i] ?? {};
-		const sound = typeof x.sound === 'string' && soundExists(x.sound, kept) ? x.sound : def.sound;
+		const sound = typeof x.sound === 'string' && soundExists(x.sound, projectSounds(d)) ? x.sound : def.sound;
 		return {
 			sound,
 			tune: Math.round(num(x.tune, DRUM_RANGES.tune, def.tune)),

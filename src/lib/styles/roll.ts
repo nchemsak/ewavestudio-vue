@@ -29,6 +29,7 @@ import type { BassVoice, BassWave } from '../../audio/bass';
 import { BASS_RANGES } from '../../audio/bass';
 import type { BassStep } from '../machines/bassPresets';
 import type { DrumHit, DrumKitSlot } from '../machines/drumPresets';
+import { hitSynth, type MadeHit } from '../machines/madeHits';
 import { DRUM_RANGES, type KitId } from '../../audio/drums';
 import type { DriftVoice } from '../../audio/drift';
 import type { MotionShape } from '../../audio/driftMotion';
@@ -37,7 +38,8 @@ import type { DrumEvery } from '../../audio/drums';
 import { DRIFT_RANGES } from '../../audio/drift';
 import { DRIFT_SOUNDS } from '../machines/driftPresets';
 import { SCALES, nearestInScale, type KeyScale } from '../melody/theory';
-import { harmonyScale, type Energy, type IntroKind, type SongForm, type SongLayoutRecipe, type SongOwn } from '../patterns/song';
+import { harmonyScale, type Energy, type SongLayoutRecipe, type SongOwn } from '../patterns/songParts';
+import type { IntroKind, SongForm } from '../patterns/song';
 import { CHAIN_LENGTH, type Chain } from '../patterns/slots';
 import type { Chop, ChopCut, ChopEvery, ChopFill } from '../machines/chop';
 import type { AmbientRecipe } from '../patterns/songAmbience';
@@ -131,6 +133,18 @@ export function styleSynthSound(rc: SynthRecipe, r: Rng): SynthPreset {
 
 // The Synth's sound END
 
+// Drums made of the Synth START
+// Homemade's (the plan's item 90): a hit a slot, each a Synth sound at a note of its own, rolled as the
+// Synth's sound is (madeHits.ts keeps how each is made)
+export type HitRecipe = { name: string; sound: SynthRecipe; hz: Range };
+export function styleMadeHits(rc: readonly HitRecipe[], r: Rng): MadeHit[] {
+	return rc.map((h, k) => {
+		const s = styleSynthSound(h.sound, r);
+		return { id: `made:${k + 1}`, name: h.name, hz: logBetween(r, h.hz), wave: s.wave, synth: hitSynth(s.synth) };
+	});
+}
+// Drums made of the Synth END
+
 // Notes START
 
 /** A step of the scale (0 the root, 2 its third, 4 its fifth, 7 the octave...) as semitones
@@ -153,9 +167,11 @@ export type SynthPatternRecipe = {
 	// How its notes are chosen: `root` mostly the root (`degrees` the others); `arp` an arpeggio
 	// of `arps` (steps of the scale) going round the hits; `riff` a short hook of `degrees`
 	// repeated; `line` a melody along the scale within `span`, chord notes on the beats
-	notes: 'root' | 'arp' | 'riff' | 'line';
+	// (`bounce`, item 90: one note a ball, a ball starting at each `X`, its hits softer as it settles)
+	notes: 'root' | 'arp' | 'riff' | 'line' | 'bounce';
 	degrees?: readonly number[];
 	arps?: readonly (readonly number[])[];
+	cell?: number;           // an arp starting again every so many steps (item 90)
 	span?: Range;            // steps of the scale, for a line
 	octave?: number;         // octaves above the pads' (folded into their range)
 	vel?: Range;             // the hits off the beat
@@ -171,7 +187,8 @@ export type SynthPatternRecipe = {
 	// A turn (item 76): the chance of a pickup into the next phrase, a note or two on the bar's
 	// last free sixteenths (14–16) playing on the 4th bar of 4 alone (Every 4/4)
 	turn?: number;
-	climb?: number;          // the chance that a repeated hit's quick hits climb or fall (item 87: Notes up or down)
+	climb?: number | 'wave'; // the chance that a repeated hit's quick hits climb or fall (item 87: Notes up or down); `wave`: towards the next hit's note (item 90)
+	pulse?: readonly string[]; // item 90: where its accents fall (`x` a grid's), the other hits soft (`vel`)
 	gain?: number;           // the flavour's trim (recipes.ts, LEVEL_DB): every velocity × it
 };
 /** A repeat's quick hits are at least this long (item 87): shorter, they are a buzz (×4 up to 150
@@ -206,7 +223,8 @@ export function styleSynthPattern(rc: SynthPatternRecipe, scale: KeyScale, r: Rn
 	let line: number[];
 	if (rc.notes === 'arp') {
 		const arp = pick(r, rc.arps ?? [[0, 2, 4, 7]]);
-		line = hits.map((_, k) => arp[k % arp.length]);
+		// (`cell`: the figure starts again every so many steps, Phase's)
+		line = hits.map((i, k) => arp[(rc.cell ? hits.filter((h) => h < i && h >= i - (i % rc.cell!)).length : k) % arp.length]);
 	} else if (rc.notes === 'riff') {
 		const len = pick(r, [3, 4, 4, 5]);
 		const hook = Array.from({ length: len }, (_, k) => (k === 0 ? 0 : pick(r, degrees)));
@@ -225,9 +243,14 @@ export function styleSynthPattern(rc: SynthPatternRecipe, scale: KeyScale, r: Rn
 			return at;
 		});
 		line[line.length - 1] = pick(r, [0, 0, 4, 7]); // home, or the fifth, to go round again
+	} else if (rc.notes === 'bounce') {
+		let at = 0;
+		line = hits.map((i, k) => { if (k > 0 && grid[i] === 'X') at = pick(r, degrees.filter((d) => d !== at)); return at; });
 	} else {
 		line = hits.map((_, k) => (k === 0 || r() < 0.65 ? 0 : pick(r, degrees)));
 	}
+	const pulse = rc.pulse ? pick(r, rc.pulse) : null;
+	let ball = 0; // (a ball's first step)
 	const oct = 12 * (rc.octave ?? 0);
 	const [vlo, vhi] = rc.vel ?? [0.55, 0.8];
 	const steps: (PatternStep | null)[] = [...grid].map((c, i) => {
@@ -235,10 +258,13 @@ export function styleSynthPattern(rc: SynthPatternRecipe, scale: KeyScale, r: Rn
 		const k = hits.indexOf(i);
 		const note = degreeSemis(line[k], scale) + oct;
 		const onBeat = i % 4 === 0;
-		const vel = trimmed(c === 'g' ? 0.4 : c === 'X' || onBeat ? between(r, [0.85, 1], 0.05) : between(r, [vlo, vhi], 0.05), rc.gain);
+		if (c === 'X') ball = i;
+		const vel = trimmed(rc.notes === 'bounce' ? Math.max(vlo, 1 - (1 - vlo) * ((i - ball) / 14)) : pulse ? (pulse[i] === 'x' ? between(r, [0.9, 1], 0.05) : between(r, [vlo, vhi], 0.05))
+			: c === 'g' ? 0.4 : c === 'X' || onBeat ? between(r, [0.85, 1], 0.05) : between(r, [vlo, vhi], 0.05), rc.gain);
 		const repeats = Math.min(most, c === 'r' ? 2 : c === 'R' ? 3 : c === '4' ? 4 : 1);
-		return { note, vel, repeats, ...(c === 'X' ? { accent: true } : {}), ...(c === 'u' ? { every: '2/2' as const } : c === 'e' ? { every: '4/4' as const } : {}),
-			...(rc.climb && repeats > 1 && chance(r, rc.climb) ? { climb: r() < 0.6 ? 'up' as const : 'down' as const } : {}) };
+		return { note, vel, repeats, ...(c === 'X' || pulse?.[i] === 'x' ? { accent: true } : {}), ...(c === 'u' ? { every: '2/2' as const } : c === 'e' ? { every: '4/4' as const } : {}),
+			...(rc.climb === 'wave' && repeats > 1 ? { climb: line[(k + 1) % hits.length]! >= line[k]! ? 'up' as const : 'down' as const } : {}),
+			...(typeof rc.climb === 'number' && repeats > 1 && chance(r, rc.climb) ? { climb: r() < 0.6 ? 'up' as const : 'down' as const } : {}) };
 	});
 	if (chance(r, rc.slide)) {
 		const rising = steps.map((s, i) => i).filter((i) => i < 15 && steps[i] && steps[i + 1] && steps[i + 1]!.note > steps[i]!.note);
@@ -289,8 +315,12 @@ export type BassRecipe = {
 	ties?: Range;            // its rows (item 69): how many notes held over into a free next step
 	turn?: number;           // the chance of a turn (item 76): the fifth, octave or 7th into the next phrase, on its 4th bar
 	gain?: number;           // the flavour's trim: every velocity × it
+	twin?: boolean;          // item 90: it plays the Synth's own line, lower (Phase)
 };
 
+/** Phase's (item 90): the Synth's own line, for the Bass to play lower */
+export const twinBass = (synth: StepPattern, rc: BassRecipe): (BassStep | null)[] =>
+	synth.steps.map((s) => (s ? { note: s.note, vel: trimmed(0.8, rc.gain) } : null));
 export function styleBassSound(rc: BassRecipe, r: Rng): BassVoice {
 	const v: BassVoice = {
 		wave: pick(r, rc.waves),
@@ -510,6 +540,8 @@ export type StyleRecipe = {
 	// the intro sounds (item 87; else as any song's: partSounds.ts), the bold one only where it can
 	intro?: { chance: number; kinds?: readonly IntroKind[]; sounds?: readonly PartSoundRoll['intro'][] };
 	chop?: ChopRecipe;
+	soft?: boolean;           // nothing in its songs stops dead (item 90: no breaks)
+	handmade?: readonly HitRecipe[]; // item 90: its four drums, made of the Synth
 	ambient?: AmbientRecipe; // the ambient sounds under some of its songs (item 82; else none)
 };
 
@@ -565,6 +597,8 @@ export function styleChopSong(rc: ChopRecipe, cut: ChopCut, chain: Chain, repeat
 		const p = partAt(i), q = next == null ? null : partAt(next);
 		const score = p?.energy === 'build' ? 5
 			: q?.energy === 'breakdown' && p?.energy !== 'breakdown' ? 4
+			: p?.energy === 'break' || q?.energy === 'break' ? 0
+			: q?.energy === 'bridge' || q?.energy === 'ending' ? 3.5
 			: p?.energy === 'intro' && q?.energy !== 'intro' ? 3
 			: p?.fill && p.fill !== 'none' && (repeats[i] ?? 1) >= 2 ? 2
 			: next == null ? 1 : 0;
