@@ -1,6 +1,7 @@
 <!-- src/components/PartBoxes.vue -->
 <!-- The four boxes under the pads in the Full view from 1200 px (the plan's item 83; F and H of its
-     mockups, with G's key): Song, Compose, Sound and Pedals, each with a live picture of its part.
+     mockups, with G's key): Compose, Sound, Pedals and Song, in the backs' order (item 96: you write it,
+     shape it, send it through the pedals, then mix it into a song), each with a live picture of its part.
      One part is open under them, joined to its box, and a cord runs from the pads to it: a click on
      another box moves the plug over and opens that part. They're the tabs the narrower Full view
      has (DrumSequencer's PANEL_TABS), made big.
@@ -82,10 +83,10 @@ const cells = computed(() => {
 const parts = computed<{ id: PartId; name: string; says: string; panel: string }[]>(() => {
     const on = props.pedals.filter((f) => f.on).map((f) => f.name);
     return [
-        { id: 'song', name: 'Song', says: props.songBars ? `Mixer · ${props.songBars} bars` : 'Mixer and patterns', panel: 'song-panel' },
         { id: 'compose', name: 'Compose', says: props.keyName, panel: 'compose-panel' },
         { id: 'sound', name: 'Sound', says: `${props.machine.name} · ${props.sound}`, panel: 'sound-panel' },
         { id: 'fx', name: 'Pedals', says: on.length ? `${on.join(', ')} on` : 'All off', panel: 'effects-panel' },
+        { id: 'song', name: 'Song', says: props.songBars ? `Mixer · ${props.songBars} bars` : 'Mixer and patterns', panel: 'song-panel' },
     ];
 });
 const openAt = computed(() => parts.value.findIndex((p) => p.id === props.open));

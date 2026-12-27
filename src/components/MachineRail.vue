@@ -16,8 +16,9 @@
      35) beside Copy: DrumSequencer makes the song's other slots, its intro and the chain from
      the pattern showing (src/lib/patterns/song.ts); the caption names what it made.
      Since item 83 the Full view has it as its Song part from 1200 px (`song`; docs/cables.md): the
-     page's width, the mixer and the screens at the left, Chop, the ambient sounds, the patterns
-     and the chain at the right. -->
+     page's width, the mixer and the screens at the left, Chop, the ambient sounds and the chain at
+     the right; since item 96 under the top line every part has: Mixer, over its columns' names, and
+     Song, with the pattern keys. -->
 <template>
     <aside class="pt-card machine-rail" :class="{ 'is-part': song }" :id="song ? 'song-panel' : undefined" :aria-label="song ? 'Song' : 'Instruments'">
         <div class="mr-monitor">
@@ -36,6 +37,7 @@
         </div>
 
         <!-- A click on a row (its name or its steps) picks the machine the pads and the Sound section show -->
+        <h2 v-if="song" class="mr-title mr-mixer">Mixer</h2>
         <div class="mr-rows" role="list">
             <div class="mr-heads" aria-hidden="true"><span></span><span></span><span></span><span>Level</span><span>Pedals</span><span></span><span></span><span>Steps</span></div>
             <!-- A pattern's own mix (item 73, look B of three mockups): while the pattern showing has
@@ -133,6 +135,7 @@
         <!-- Patterns A–F and the chain, each pattern in its colour (item 70); a container, so a
              narrow rail (beside the transport on a tablet) tightens them -->
         <div class="mr-patterns">
+        <h2 v-if="song" class="mr-title mr-song">Song</h2>
         <div ref="slotsEl" class="mr-slots" role="group" aria-label="Patterns">
             <!-- The caption: Pattern, Copy A to, or for a few seconds what the pattern die rolled (a
                  bubble over the row where the caption has no room); with the pointer on it, what it
@@ -434,29 +437,58 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     --mr-ink: #e8dcff;
 }
 
-/* The Full view's Song part (item 83): the mixer over the screens, beside Chop, the ambient sounds,
-   the patterns and the chain (the rows Chop and the sounds bring are in their own components) */
+/* The Full view's Song part (item 83): the mixer over the screens, beside Chop, the ambient sounds
+   and the chain. Item 96 (the maintainer's note 2 after PR 217: more spacing for Level, Pedals and
+   Steps, and for Cut, Fill, Every and Depth): under the part's top line, as the other three's
+   (DrumSequencer's ONE TOP LINE), Mixer over its columns' names at the left and Song with the pattern
+   keys at the right (on a row of their own until then); Chop's and the ambient sounds' rows taller,
+   out of the song's cells, and their words 11 px */
 .machine-rail.is-part {
     display: grid;
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto auto minmax(0, 1fr);
-    grid-template-areas: "rows chop" "rows ambience" "rows patterns" "monitor patterns";
+    grid-template-rows: 26px auto;
+    grid-template-areas: "left slots" "left right";
     gap: 10px 26px;
-    padding: 18px;
+    padding: 11px 16px 16px;
 }
 
-.is-part > .mr-rows { grid-area: rows; }
-.is-part > .mr-monitor { grid-area: monitor; min-height: 74px; }
-.is-part > .mr-patterns { grid-area: patterns; }
-.is-part > :deep(.chop-box) { grid-area: chop; }
-.is-part > :deep(.amb-box) { grid-area: ambience; }
-.is-part .mr-chain { flex: 1 1 auto; } /* (down to the screens' foot) */
+/* Each column's pieces share its place, one under another: the rows over the screens (36 px, four rows
+   of 40 and their gaps), Chop's 58 px over the ambient sounds' over the song's cells */
+.is-part > .mr-rows { grid-area: left; align-self: start; gap: 6px; }
+.is-part > .mr-monitor { grid-area: left; margin-top: 222px; }
+.is-part > :deep(.chop-box) { grid-area: right; }
+.is-part > :deep(.amb-box) { grid-area: right; margin-top: 66px; }
+.is-part > .mr-patterns { display: contents; }
+.is-part .mr-slots { grid-area: slots; padding: 0 0 0 60px; background: none; }
+.is-part .mr-chain { grid-area: right; margin-top: 132px; }
 
-/* As tall as the other three parts (item 88): the room is the mixer's, the screens' and the song's
-   cells', whose letter, ×N and marks are easier to hit */
-.is-part > .mr-rows { gap: 5px; }
-.is-part .mr-row { padding-block: 7px; }
+.mr-title { align-self: center; pointer-events: none; }
+.mr-mixer { grid-area: 1 / 1; }
+.mr-song { grid-area: slots; }
+
+/* The columns' names over them, 11 px, the two knobs' far enough apart for theirs */
+.is-part :is(.mr-row, .mr-heads) { grid-template-columns: 14px 48px 30px 42px 46px 26px 20px minmax(0, 1fr); }
+.is-part .mr-heads { height: 26px; margin-bottom: 4px; background: none; font-size: 11px; line-height: 11px; }
+.is-part .mr-row { padding-block: 6px; min-height: 40px; }
 .is-part .mr-cells { height: 18px; }
+.is-part .mr-own-tag { top: 6px; right: 0; }
+
+/* The caption of the keys beside them, as Sound's "Presets" is beside its own */
+.is-part .mr-cap { margin-right: 6px; text-align: right; font-size: 11px; }
+
+/* Chop's and the ambient sounds' rows, whose words are over their controls: room for both */
+.is-part :deep(:is(.chop-row, .amb-row)) { height: 58px; padding: 0 12px; column-gap: 10px; }
+.is-part :deep(.chop-row) { grid-template-columns: 14px 54px 62px 56px 42px 42px minmax(0, 1fr); }
+.is-part :deep(:is(.cr-cap, .amb-word)) { font-size: 11px; line-height: 11px; }
+.is-part :deep(:is(.cr-pick, .cr-every, .cr-depth)) { align-self: center; justify-content: space-between; height: 42px; }
+.is-part :deep(.amb-knob) { gap: 4px; }
+.is-part :deep(:is(.cr-win, .cr-n)) { height: 26px; }
+.is-part :deep(.cr-n) { width: 26px; }
+.is-part :deep(.cr-toggle) { height: 32px; }
+.is-part :deep(.cr-screen) { height: 40px; }
+.is-part :deep(.amb-key) { height: 34px; }
+
+/* As tall as the other three parts (item 88): the song's cells' letter, ×N and marks are easier to hit */
 .is-part .mr-link { grid-template-rows: minmax(16px, 1fr) 17px 13px; }
 .is-part .mr-link button { height: auto; }
 .is-part .mr-link-slot { font-size: 14px; }

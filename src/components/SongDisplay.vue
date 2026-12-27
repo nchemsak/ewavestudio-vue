@@ -219,15 +219,16 @@ const clock = clockText;
 }
 
 /* The key a little smaller than the numbers; a long one ("A pent min") smaller still, so it
-   keeps its column */
+   keeps its column. On a line as tall as BAR's and TIME's whatever its size, so the words under
+   it stay on theirs (item 96, the maintainer's note 3 after PR 217: a long key's line was 4 px
+   shorter, so what was rolled moved up as the key changed) */
 .sd-key {
     font-size: 22px;
-    line-height: 26px; /* level with BAR's and TIME's */
+    line-height: 26px;
 }
 
 .sd-key.long {
     font-size: 16px;
-    line-height: 22px;
 }
 
 /* The song's bars and length (items 53 and 59): "of 44", "of 1:28" */
@@ -277,11 +278,11 @@ const clock = clockText;
 
     .sd-key {
         font-size: 28px;
+        line-height: 34px;
     }
 
     .sd-key.long {
         font-size: 20px;
-        line-height: 34px;
     }
 }
 

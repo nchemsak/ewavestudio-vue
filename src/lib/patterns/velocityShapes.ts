@@ -10,7 +10,7 @@ export const VELOCITY_SHAPES: readonly { id: VelocityShapeId; label: string }[] 
 	{ id: 'ramp', label: 'Ramp' },
 	{ id: 'dnb', label: 'dNb' },
 	{ id: 'random', label: 'Random' },
-	{ id: 'reset', label: 'Reset' },
+	{ id: 'reset', label: 'Even' },
 ];
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
