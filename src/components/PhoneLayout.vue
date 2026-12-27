@@ -91,7 +91,7 @@
 		<!-- The Play view's pages in a ring of the instrument's colour (item 72: its data-machine) -->
 		<div class="pl-pages" :data-machine="play ? ctx.machine : undefined">
 			<!-- Play -->
-			<section v-show="page === 'play'" class="pl-frame pl-play" :class="{ 'has-waves': waves }" aria-label="Play">
+			<section v-show="page === 'play'" class="pl-frame pl-play" :class="{ 'has-box': play && !drift, 'has-waves': waves }" aria-label="Play">
 				<!-- Drums (PR 121, option D1 of the mockups, D2's halves on a narrow phone): a row per
 					 slot, its LED (mutes the slot) and its name (a tap picks the row: Loudness and the
 					 knobs work on it), then its steps; under 700 px eight at a time, 1–8 | 9–16 -->
@@ -115,6 +115,9 @@
 								@click="ctx.toggleDrumMute(k)"><i aria-hidden="true"></i></button>
 							<button type="button" class="pl-dname" :aria-pressed="k === ctx.drumPick ? 'true' : 'false'"
 								:aria-label="`Pick ${ctx.drumNames[k]}`" @click="ctx.drumPick = k">{{ ctx.drumNames[k] }}</button>
+							<!-- The Simple view's: how loud a drum is, under its name (item 97), as an instrument's is under its -->
+							<Stairs v-if="play" class="pl-dlevel" :level="ctx.drumSlots[k].level" :label="`${ctx.drumNames[k]} level`"
+								@level="(v: number) => { ctx.drumSlots[k].level = v; }" />
 						</div>
 						<button v-for="i in shownSteps" :key="i" type="button" class="pl-dcell"
 							:class="{ on: row.steps[i], beat: i % 4 === 0, now: ctx.isPlaying && i === ctx.currentStep, dim: ctx.drumSlots[k].muted, chancy: row.steps[i] && (row.ghosts[i] || row.chances[i] < 100), full: row.steps[i] && !row.ghosts[i] && row.chances[i] >= 100 && (row.velocities[i] ?? 1) > .85 }"
@@ -252,82 +255,35 @@
 						<button type="button" class="pl-mini pl-edit" aria-haspopup="dialog"
 							:title="`${play ? '' : 'Pattern presets, '}${drift ? 'bars and Copy' : 'octave, note, Shift, Reverse and loudness'}`" @click="list = 'edit'">Edit</button>
 					</div>
-					<!-- The Play view (item 51, part 2): the Synth's waves, Random and the Sample strip under Edit
-						 (DrumSequencer's #padwaves), so its Sound page keeps five rows -->
+					<!-- The Play view's box under Edit, the instrument's own: the Synth's waves (item 51, part 2;
+						 DrumSequencer's #padwaves), and since item 97 Bass's Saw, Square and Sub and a key for
+						 each drum -->
 					<div v-if="waves" class="pl-wavecol"><slot name="padwaves" /></div>
-					<!-- Drums (PR 121): the picked row's name, then its slot's Tune, Decay and Level -->
+					<BassWaves v-else-if="play && bass" class="pl-wavecol" data-machine="bass" :sound="ctx.bass" />
+					<DrumKeys v-else-if="play && drums" class="pl-wavecol" :drums="ctx.drums" :kit="ctx.drumKit" :names="ctx.drumNames" :hues="ctx.drumHues"
+						:picked="ctx.drumPick" @pick="ctx.hearDrum" />
 					<!-- Drift: the X/Y pad in the knobs' place (the filter across, the spread up), as the
 						 Solar 42F's joystick; Attack and Release are on the Sound page -->
 					<div v-if="drift" class="pl-macros pl-xybox"><DriftXYPad class="pl-xy" :drift="ctx.drift" :motionView="ctx.driftMotionView" /></div>
-					<div v-else-if="drums" class="pl-macros pl-dmacros" :style="{ '--h': ctx.drumHues[ctx.drumPick] }">
-						<div class="pl-macro pl-dpicked"><span class="pl-cap">Row</span><b>{{ ctx.drumNames[ctx.drumPick] }}</b></div>
-						<div class="pl-macro">
-							<Knob v-model="ctx.drumSlot.tune" label="Tune" :min="DRUM_RANGES.tune[0]" :max="DRUM_RANGES.tune[1]" :step="1" bipolar size="small"
-								:value-text="`${ctx.drumSlot.tune > 0 ? '+' : ''}${ctx.drumSlot.tune} st`" />
-							<span class="pl-mv">{{ ctx.drumSlot.tune > 0 ? '+' : '' }}{{ ctx.drumSlot.tune }} st</span>
+					<!-- The instrument's knobs (macros), its four; Drums' are the picked row's: its name (phone
+						 mode), Tune, Decay and Level, in the Play view Tune and Decay in the drum's colour, then
+						 its hit and Snap -->
+					<div v-else class="pl-macros" :class="{ 'pl-dmacros': drums }" :style="drums ? { '--h': ctx.drumHues[ctx.drumPick] } : undefined"
+						:role="play && drums ? 'group' : undefined" :aria-label="play && drums ? ctx.drumNames[ctx.drumPick] : undefined">
+						<div v-if="drums && !play" class="pl-macro pl-dpicked"><span class="pl-cap">Row</span><b>{{ ctx.drumNames[ctx.drumPick] }}</b></div>
+						<div v-for="m in macros" :key="`${ctx.machine}:${m.label}`" class="pl-macro">
+							<Knob v-model="m.of[m.key]" :label="m.label" v-bind="m.turn" size="small" :value-text="(m.say ?? m.text)(m.of[m.key])" />
+							<span class="pl-mv">{{ m.text(m.of[m.key]) }}</span>
 						</div>
-						<div class="pl-macro">
-							<Knob v-model="ctx.drumSlot.decay" label="Decay" :min="DRUM_RANGES.decay[0]" :max="DRUM_RANGES.decay[1]" :step="0.01" size="small"
-								:value-text="`${Math.round(ctx.drumSlot.decay * 100)}%`" />
-							<span class="pl-mv">{{ Math.round(ctx.drumSlot.decay * 100) }}%</span>
-						</div>
-						<div class="pl-macro">
-							<Knob v-model="ctx.drumSlot.level" label="Level" :min="DRUM_RANGES.level[0]" :max="DRUM_RANGES.level[1]" :step="0.01" size="small"
-								:value-text="`${Math.round(ctx.drumSlot.level * 100)}%`" />
-							<span class="pl-mv">{{ Math.round(ctx.drumSlot.level * 100) }}%</span>
-						</div>
-					</div>
-					<!-- Bass's four (PR 118): Cutoff, Reso, Env, Decay -->
-					<div v-else-if="bass" class="pl-macros">
-						<div class="pl-macro">
-							<Knob v-model="ctx.bass.cutoff" label="Cutoff" :min="40" :max="4000" :step="1" taper="log" size="small"
-								:value-text="hzText(ctx.bass.cutoff)" />
-							<span class="pl-mv">{{ hzText(ctx.bass.cutoff) }}</span>
-						</div>
-						<div class="pl-macro">
-							<Knob v-model="ctx.bass.resonance" label="Reso" :min="0" :max="1" :step="0.01" size="small"
-								:value-text="`${Math.round(ctx.bass.resonance * 100)}%`" />
-							<span class="pl-mv">{{ Math.round(ctx.bass.resonance * 100) }}%</span>
-						</div>
-						<div class="pl-macro">
-							<Knob v-model="ctx.bass.envAmount" label="Env" :min="0" :max="5" :step="0.1" size="small"
-								:value-text="`+${ctx.bass.envAmount.toFixed(1)} octaves`" />
-							<span class="pl-mv">+{{ ctx.bass.envAmount.toFixed(1) }} oct</span>
-						</div>
-						<div class="pl-macro">
-							<Knob v-model="ctx.bass.decayMs" label="Decay" :min="30" :max="2000" :step="1" taper="log" size="small"
-								:value-text="`${Math.round(ctx.bass.decayMs)} ms`" />
-							<span class="pl-mv">{{ Math.round(ctx.bass.decayMs) }} ms</span>
-						</div>
-					</div>
-					<div v-else class="pl-macros">
-						<div class="pl-macro">
-							<Knob v-model="ctx.decayMs" label="Decay" :min="50" :max="2000" :step="1" taper="log" size="small"
-								:value-text="`${Math.round(ctx.decayMs)} ms`" />
-							<span class="pl-mv">{{ Math.round(ctx.decayMs) }} ms</span>
-						</div>
-						<div class="pl-macro">
-							<Knob v-model="ctx.cutoff" label="Tone" :min="100" :max="10000" :step="1" taper="log" size="small"
-								:value-text="hzText(ctx.cutoff)" />
-							<span class="pl-mv">{{ hzText(ctx.cutoff) }}</span>
-						</div>
-						<div class="pl-macro">
-							<Knob v-model="ctx.sweep" label="Sweep" :min="-48" :max="48" :step="1" bipolar size="small"
-								:value-text="`${ctx.sweep > 0 ? '+' : ''}${ctx.sweep} st`" />
-							<span class="pl-mv">{{ ctx.sweep > 0 ? '+' : '' }}{{ ctx.sweep }} st</span>
-						</div>
-						<div class="pl-macro">
-							<Knob v-model="ctx.space" label="Space" :min="0" :max="1" :step="0.01" size="small"
-								:value-text="`${Math.round(ctx.space * 100)}%`" />
-							<span class="pl-mv">{{ Math.round(ctx.space * 100) }}%</span>
-						</div>
+						<DrumHit v-if="drums && play" :drums="ctx.drums" :picked="ctx.drumPick" @hear="ctx.hearDrum(ctx.drumPick)" />
 					</div>
 				</div>
 			</section>
 
 			<section v-show="page === 'sound'" class="pl-frame pl-page" aria-label="Sound"><slot name="sound" /></section>
 			<section v-show="page === 'mod'" class="pl-frame pl-page" aria-label="Mod"><slot name="mod" /></section>
-			<section v-show="page === 'fx'" class="pl-frame pl-page pl-fxframe" aria-label="FX"><slot name="fx" /></section>
+			<section v-show="page === 'fx'" class="pl-frame pl-page pl-fxframe" aria-label="FX">
+				<PedalSends v-if="play" class="pv-sends" :machines="ctx.railMachines" @pedals="ctx.setMachinePedals" /><slot name="fx" /></section>
 			<section v-show="page === 'key'" class="pl-frame pl-page pl-keyframe" aria-label="Key"><slot name="key" /></section>
 		</div>
 
@@ -612,6 +568,9 @@ const SwingFeel = defineAsyncComponent(() => import('./SwingFeel.vue')); // (lik
 const loadDriftPhonePads = () => import('./DriftPhonePads.vue');
 const DriftPhonePads = defineAsyncComponent(loadDriftPhonePads);
 onMounted(() => { loadDriftPhonePads().catch(() => { /* asked for again when Drift is picked */ }); });
+// The Simple view's own parts (item 97): one chunk (simple/parts.ts)
+const simplePart = (name: 'BassWaves' | 'DrumHit' | 'DrumKeys' | 'PedalSends') => defineAsyncComponent(() => import('./simple/parts').then((m) => m[name] as any));
+const BassWaves = simplePart('BassWaves'), DrumHit = simplePart('DrumHit'), DrumKeys = simplePart('DrumKeys'), PedalSends = simplePart('PedalSends');
 
 // play: the Play view (usePlayView.ts), else phone mode
 const props = defineProps<{ ctx: any; play?: boolean }>();
@@ -633,6 +592,32 @@ const drift = computed(() => ctx.machine === 'drift');
 const lane = computed<any>(() => ctx.lane);
 // A Synth or Bass pad's Every (item 75): its squares, null for every bar
 const padEvery = (i: number) => everyBars(lane.value?.every?.[i]);
+// The knobs under the pads' keys, each machine's: what each turns, and how its value reads
+type Macro = { label: string; of: any; key: string; turn: Record<string, unknown>; text: (v: number) => string; say?: (v: number) => string };
+const pct = (v: number) => `${Math.round(v * 100)}%`, ms = (v: number) => `${Math.round(v)} ms`, st = (v: number) => `${v > 0 ? '+' : ''}${v} st`;
+const share = { min: 0, max: 1, step: 0.01 };
+const drumTurn = (k: keyof typeof DRUM_RANGES) => ({ min: DRUM_RANGES[k][0], max: DRUM_RANGES[k][1], step: k === 'tune' ? 1 : 0.01, bipolar: k === 'tune' });
+const MACROS: Record<string, Omit<Macro, 'of'>[]> = {
+	rhythm: [
+		{ label: 'Decay', key: 'decayMs', turn: { min: 50, max: 2000, step: 1, taper: 'log' }, text: ms },
+		{ label: 'Tone', key: 'cutoff', turn: { min: 100, max: 10000, step: 1, taper: 'log' }, text: hzText },
+		{ label: 'Sweep', key: 'sweep', turn: { min: -48, max: 48, step: 1, bipolar: true }, text: st },
+		{ label: 'Space', key: 'space', turn: share, text: pct },
+	],
+	bass: [
+		{ label: 'Cutoff', key: 'cutoff', turn: { min: 40, max: 4000, step: 1, taper: 'log' }, text: hzText },
+		{ label: 'Reso', key: 'resonance', turn: share, text: pct },
+		{ label: 'Env', key: 'envAmount', turn: { min: 0, max: 5, step: 0.1 }, text: (v) => `+${v.toFixed(1)} oct`, say: (v) => `+${v.toFixed(1)} octaves` },
+		{ label: 'Decay', key: 'decayMs', turn: { min: 30, max: 2000, step: 1, taper: 'log' }, text: ms },
+	],
+	// (how loud a drum is isn't a knob in the Play view: its stairs are under its name)
+	drums: [
+		{ label: 'Tune', key: 'tune', turn: drumTurn('tune'), text: st },
+		{ label: 'Decay', key: 'decay', turn: drumTurn('decay'), text: pct },
+		{ label: 'Level', key: 'level', turn: drumTurn('level'), text: pct },
+	],
+};
+const macros = computed<Macro[]>(() => (MACROS[ctx.machine] ?? []).filter((m) => !(props.play && m.key === 'level')).map((m) => ({ ...m, of: drums.value ? ctx.drumSlot : bass.value ? ctx.bass : ctx })));
 // The Play view's wave column (the Synth's only): the #padwaves slot under Edit
 const slots = useSlots();
 const waves = computed(() => !!props.play && !!slots.padwaves && !drift.value && !drums.value && !bass.value);
@@ -2709,8 +2694,12 @@ function hzText(hz: number) {
 .pl-bmark circle { fill: color-mix(in oklch, var(--c-text) 24%, transparent); }
 .pl-bmark.set path { stroke: #fff; stroke-width: 5; stroke-dasharray: none; filter: drop-shadow(0 0 1px rgb(20 16 34)) drop-shadow(0 1px 1.5px rgb(20 16 34 / .9)); }
 .pl-bmark.set circle { fill: #fff; filter: drop-shadow(0 0 1px rgb(20 16 34)); }
-.pv .pl-dname { font-size: var(--fs-2); }
-.pv .pl-drow { grid-template-columns: 110px repeat(16, minmax(0, 1fr)); gap: var(--sp-1); }
+.pv .pl-dname { font-size: var(--fs-3); }
+/* How loud a drum is, under its name (item 97): the same stairs as an instrument's, in its colour */
+.pv .pl-dhead { display: grid; grid-template-columns: 24px minmax(0, 1fr); grid-template-rows: minmax(20px, 1fr) minmax(0, 44px); }
+.pv .pl-dhead .pl-dlevel { --stair-on: hsl(var(--h) 80% 58%); grid-column: 1 / -1; height: auto; margin: 0 2px 2px 5px; }
+.theme-sunrise .pv .pl-dhead .pl-dlevel { --stair-on: hsl(var(--h) 75% 44%); --stair-off: hsl(var(--h) 40% 50% / .24); }
+.pv .pl-drow { grid-template-columns: 110px repeat(16, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: var(--sp-1); }
 .pv .pl-dcell { border-radius: var(--r-1); }
 .pv .pl-dcell :deep(.dm-x),
 .pv .pl-drums.narrow .pl-dnum { font-size: var(--fs-1); }
@@ -2738,8 +2727,7 @@ function hzText(hz: number) {
 .pv :deep(.df-xy-lab) { font-size: var(--fs-1); }
 .pv :deep(.df-xy-lab) { line-height: normal; }
 
-/* The machine's column: the Sound and Pattern steppers with their dice, Edit, and the four knobs
-   two by two, big enough for a finger (tempo and swing are along the bottom; its strip went in
+/* The machine's column: the Sound and Pattern steppers with their dice, and Edit (tempo and swing are along the bottom; its strip went in
    item 72, its card on the left has the same LED and Level) */
 .pv .pl-fader::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: -11px; }
 .pv .pl-stepper { border-radius: var(--r-2); background: var(--c-key); border: 0; box-shadow: var(--e-1); }
@@ -2750,41 +2738,52 @@ function hzText(hz: number) {
 .pv .pl-play .pl-dice { width: var(--row); height: var(--row); }
 .pv .pl-play .pl-dice :deep(.dice) { --d: 40px !important; }
 .pv .pl-mini.pl-edit { flex: 1; border-radius: var(--r-2); font-size: var(--fs-2); background: var(--c-key); box-shadow: var(--e-1); }
-.pv .pl-play .pl-macros { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); border-radius: var(--r-2); background: var(--c-well); padding: var(--sp-2); gap: var(--sp-2); }
+.pv .pl-play .pl-macros { border-radius: var(--r-2); background: var(--c-well); padding: var(--sp-2); gap: var(--sp-2); }
 .pv .pl-play .pl-macros.pl-xybox { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-.pv .pl-play .pl-macros.pl-dmacros { grid-template-rows: auto repeat(2, minmax(0, 1fr)); }
-.pv .pl-dmacros .pl-dpicked { grid-column: 1 / -1; }
-.pv .pl-dpicked b { font-size: var(--fs-4); }
 .pv .pl-macro { gap: var(--sp-1); }
 .pv .pl-macro :deep(.knob-wrapper.knob-small) { width: var(--knob); }
 .pv .pl-macro :deep(.knob-label) { font-size: var(--fs-2) !important; letter-spacing: .04em; }
 .pv .pl-mv { font-size: var(--fs-3); }
-/* The Synth's waves (item 51, part 2) under Edit: the tiles four by two with Random beside them,
-   the Sample strip under (DrumSequencer's #padwaves, styled in _playView.scss); the four knobs
-   then in a row, a little smaller */
+/* The instrument's own box under Edit (item 97): the Synth's waves (DrumSequencer's #padwaves, styled in
+   _playView.scss), Bass's Saw, Square and Sub, a key for each drum (simple/); then its four knobs, one
+   size in one place on all three, a row of them as low as they are, so the box has the rest. Drums'
+   two are ringed in the picked drum's colour, its hit and Snap beside them. (Until then the Synth's four
+   were 60 px in a row under its waves, Bass's and Drums' 76 px filling the column.) Drift's X/Y pad has
+   both places */
 .pl-wavecol { grid-area: waves; min-width: 0; min-height: 0; }
-.pv .pl-play.has-waves {
-	grid-template-rows: repeat(3, var(--row)) auto minmax(0, 1fr);
+.pv .pl-play.has-box {
+	--knob: 68px;
+	--knobs-h: 124px;
+	grid-template-rows: repeat(3, var(--row)) minmax(0, 1fr) var(--knobs-h);
 	grid-template-areas: "pads sound" "pads pattern" "pads time" "pads waves" "pads macros";
 }
-.pv .pl-play.has-waves .pl-macros { --knob: 60px; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
-/* A tall screen sideways (940 px and up): the knobs two by two again, bigger */
-@media (min-height: 940px) and (orientation: landscape) {
-	.pv .pl-play.has-waves .pl-macros { --knob: 76px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.pv .pl-play.has-box .pl-macros { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); padding: var(--sp-1) var(--sp-2); gap: var(--sp-1); }
+.pv .pl-play .pl-dmacros {
+	--knob-arc-start: hsl(var(--h) 80% 58%);
+	--knob-arc-end: hsl(var(--h) 80% 58%);
+	box-shadow: inset 0 0 0 2px hsl(var(--h) 80% 58%);
 }
-/* A small tablet sideways (under 700 px tall): the four knobs in a row, smaller */
-@media (max-height: 700px) and (orientation: landscape) {
+.theme-sunrise .pv .pl-play .pl-dmacros { --knob-arc-start: hsl(var(--h) 75% 42%); --knob-arc-end: hsl(var(--h) 75% 42%); box-shadow: inset 0 0 0 2px hsl(var(--h) 75% 42%); }
+.pv .pl-dmacros > :last-child { grid-column: span 2; }
+/* A tall screen sideways (940 px and up): the knobs two by two, bigger, a drum's hit and Snap under its two */
+@media (min-height: 940px) and (orientation: landscape) {
+	.pv .pl-play.has-box { --knob: 84px; --knobs-h: 276px; }
+	.pv .pl-play.has-box .pl-macros { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+	.pv .pl-dmacros > :last-child { grid-template-columns: minmax(0, 1fr) 104px; padding: 0 var(--sp-3); --touch: 56px; }
+}
+/* Under 760 px tall (an iPad's Safari, sideways): a little less for each, so the waves keep a finger's height */
+@media (max-height: 759.98px) and (orientation: landscape) {
+	.pv .pl-play.has-box { --row: 52px; --knob: 60px; --knobs-h: 108px; }
+}
+/* A small tablet sideways (under 700 px tall): the knobs smaller; with the Synth's waves there's no
+   room for them as well: the waves take their place (the same four are on the Sound and FX pages:
+   Decay, Tone, Sweep, Space) */
+@media (max-height: 699.98px) and (orientation: landscape) {
 	.pv { --knob: 52px; }
-	.pv .pl-play .pl-macros { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
-	.pv .pl-play .pl-macros.pl-dmacros { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); }
-	/* With the Synth's waves there's no room for the four knobs as well: the waves take their
-	   place (the same four are on the Sound and FX pages: Decay, Tone, Sweep, Space) */
-	.pv .pl-play.has-waves {
-		--row: 52px;
-		grid-template-rows: repeat(3, var(--row)) minmax(0, 1fr);
-		grid-template-areas: "pads sound" "pads pattern" "pads time" "pads waves";
-	}
+	.pv .pl-play.has-box { --knob: 48px; --knobs-h: 96px; }
+	.pv .pl-play.has-waves { grid-template-rows: repeat(3, var(--row)) minmax(0, 1fr); grid-template-areas: "pads sound" "pads pattern" "pads time" "pads waves"; }
 	.pv .pl-play.has-waves .pl-macros { display: none; }
+	.pv .pl-dmacros > :last-child { --touch: 40px; gap: var(--sp-1); }
 }
 
 /* The four machines down the side: each a card, its picture over its name (MachinePicture.vue;
@@ -3068,10 +3067,9 @@ function hzText(hz: number) {
 		grid-template-rows: minmax(0, 1fr) repeat(3, var(--row));
 		grid-template-areas: "pads pads" "sound macros" "pattern macros" "time macros";
 	}
-	.pv .pl-play .pl-macros { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
-	.pv .pl-play .pl-macros.pl-dmacros { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); }
-	/* The Synth's waves: a row across, under the pads */
-	.pv .pl-play.has-waves {
+	/* The instrument's own box: a row across, under the pads */
+	.pv .pl-play.has-box {
+		--knob: 72px;
 		grid-template-rows: minmax(0, 1fr) auto repeat(3, var(--row));
 		grid-template-areas: "pads pads" "waves waves" "sound macros" "pattern macros" "time macros";
 	}
@@ -3110,15 +3108,14 @@ function hzText(hz: number) {
 @media (orientation: portrait) and (min-height: 1440px) {
 	.pv { padding: max(var(--sp-3), calc((100vh - 1440px) / 2)) max(var(--sp-4), calc((100vw - 1100px) / 2)); }
 }
-/* Upright and under 1100 px tall, the Synth's waves: no room for them and the four knobs as well
-   (the pads would be under a finger's height); the waves take the knobs' place, as on a small
-   tablet sideways (the same four are on the Sound and FX pages) */
+/* Upright and under 1100 px tall: smaller knobs and lower keys, so the pads keep a finger's height
+   (until item 97 the Synth's four were left out here) */
 @media (orientation: portrait) and (max-height: 1099.98px) {
-	.pv .pl-play.has-waves {
-		grid-template-rows: minmax(0, 1fr) auto repeat(2, var(--row));
-		grid-template-areas: "pads pads" "waves waves" "sound time" "pattern time";
-	}
-	.pv .pl-play.has-waves .pl-macros { display: none; }
+	.pv .pl-play.has-box { --knob: 56px; --row: 48px; }
+	.pv .pl-play .pl-mv { font-size: var(--fs-2); white-space: nowrap; }
 }
-
+@media (orientation: portrait) and (max-width: 699.98px) {
+	.pv .pl-play.has-box { --row: 44px; }
+	.pv .pl-dmacros > :last-child { --touch: 40px; }
+}
 </style>

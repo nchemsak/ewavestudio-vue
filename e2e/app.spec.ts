@@ -11464,7 +11464,7 @@ test.describe('The Play view', () => {
 
 	test('the machines down the side: a tap shows one, its LED mutes it, Level sets its level', async ({ page }) => {
 		const machines = page.getByRole('radiogroup', { name: 'Instrument' });
-		// Item 60: each card a picture over its name (a keyboard, a bass guitar, a drum, a cloud and
+		// Item 60: each card a picture over its name (a keyboard, a lowrider, a drummer, a cloud and
 		// the moon), no steps; the picture only to look at, the card's name what a screen reader says
 		await expect(page.locator('.pv-mcard svg.mp')).toHaveCount(4);
 		expect(await page.locator('.pv-mcard svg.mp').evaluateAll((els) => els.map((e) => e.getAttribute('data-machine')))).toEqual(['rhythm', 'bass', 'drums', 'drift']);
@@ -17197,7 +17197,7 @@ test('item 72: no strip over Sound, the beats framed, Drums sideways in two line
 	expect(u16.x).toBeGreaterThan(u1.x);
 });
 
-test('item 72: Drift\'s Sound page side by side, without Tone and Level; its Simple pads without Strike', async ({ page }) => {
+test('item 72: Drift\'s Sound page side by side, without Tone, Level and Reverb; its Simple pads without Strike', async ({ page }) => {
 	await page.setViewportSize({ width: 1080, height: 740 });
 	await toSimpleView(page);
 	await page.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name: 'Drift', exact: true }).click();
@@ -17205,18 +17205,18 @@ test('item 72: Drift\'s Sound page side by side, without Tone and Level; its Sim
 	await expect(page.locator('.pv .pdr-plate')).toHaveCount(6);
 	await expect(page.getByRole('radiogroup', { name: 'Drift rows' })).toHaveCount(0);
 	await expect(page.locator('.pv .pdr-keys')).toHaveCount(0);
-	// The Sound page: the screen beside the groups; Swarm, In bars, Mix (Reverb) and Chord
+	// The Sound page: the screen beside the groups; Swarm, In bars and Chord (Reverb on the FX page since item 97)
 	await page.getByRole('tab', { name: 'Sound' }).click();
 	const pg = page.locator('.pv-page.pv-drift');
 	const screen = (await pg.locator('.df-screen').boundingBox())!;
 	const knobs = (await pg.locator('.df-knobcard').boundingBox())!;
 	expect(knobs.x).toBeGreaterThanOrEqual(screen.x + screen.width - 1);
 	expect(screen.height).toBeGreaterThan(knobs.height * 0.6);
-	for (const g of ['Drift swarm', 'Drift fades, in bars', 'Drift mix', 'Drift chord']) await expect(pg.getByRole('group', { name: g })).toBeVisible();
-	await expect(pg.getByRole('group', { name: 'Drift tone' })).toHaveCount(0);
+	for (const g of ['Drift swarm', 'Drift fades, in bars', 'Drift chord']) await expect(pg.getByRole('group', { name: g })).toBeVisible();
+	for (const g of ['Drift tone', 'Drift mix']) await expect(pg.getByRole('group', { name: g })).toHaveCount(0);
 	await expect(pg.getByRole('slider', { name: 'Filter', exact: true })).toHaveCount(0);
 	await expect(pg.getByRole('slider', { name: 'Level', exact: true })).toHaveCount(0);
-	await expect(pg.getByRole('slider', { name: 'Reverb', exact: true })).toBeVisible();
+	await expect(pg.getByRole('slider', { name: 'Reverb', exact: true })).toHaveCount(0);
 	expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 	// The Full view keeps them all
 	await toFullView(page);
@@ -17225,27 +17225,33 @@ test('item 72: Drift\'s Sound page side by side, without Tone and Level; its Sim
 	await expect(page.getByRole('slider', { name: 'Drift level' })).toBeVisible();
 });
 
+// (five tiles since item 97: each thing the LFO can move with its own dial; one box until then)
 test('item 72: the LFO\'s page says what it moves and shows it moving', async ({ page }) => {
 	await page.setViewportSize({ width: 1080, height: 740 });
 	await toSimpleView(page);
 	for (const i of [0, 4, 8, 12]) await page.locator('.pv .pl-pad').nth(i).click();
 	await page.getByRole('tab', { name: 'Mod' }).click();
 	const lfo = page.locator('.pv-mod .module.mod');
-	const box = page.locator('.pv-mod .lfo-moves');
-	await expect(box).toBeVisible();
-	await expect(box).toContainText('Moves');
-	await expect(box.locator('.lm-name')).toHaveText('Filter');
-	await expect(box).toContainText('Depth 0'); // a new project's LFO moves nothing yet
-	await expect(box.locator('.swing')).toHaveCount(0);
-	// Depth up: the swing drawn round the knob, the value in Hz
+	const target = lfo.getByRole('radiogroup', { name: 'LFO Target' });
+	const tiles = target.getByRole('radio');
+	const filter = target.locator('[data-target="filter"]');
+	await expect(tiles.locator('b')).toHaveText(['Pitch', 'Filter', 'Pulse', 'Level', 'FM']);
+	await expect(lfo.locator('.lv-cable')).toHaveCount(0); // the patch bay is the Full view's
+	await expect(filter).toHaveAttribute('aria-checked', 'true');
+	await expect(filter).toContainText('Depth 0'); // a new project's LFO moves nothing yet
+	await expect(target.locator('.swing')).toHaveCount(0);
+	// The others say where their setting is
+	await expect(target.locator('[data-target="amp"]')).toContainText('Volume 75%');
+	await expect(target.locator('[data-target="fm"]')).toContainText('FM off');
+	// Depth up: the swing drawn round the dial, the value in Hz
 	await lfo.getByRole('slider', { name: 'Depth' }).focus();
 	await page.keyboard.press('End');
 	await page.keyboard.press('PageDown');
-	await expect(box.locator('.swing')).toHaveCount(1);
-	await expect(box.locator('.lm-val')).toContainText(/Cutoff [\d.]+ k?Hz/);
+	await expect(target.locator('.swing')).toHaveCount(1);
+	await expect(filter.locator('.lt-val')).toContainText(/Cutoff [\d.]+ k?Hz/);
 	// Playing, the dot rides the swing
 	await page.locator('.pv-play').click();
-	const dot = box.locator('.dot');
+	const dot = filter.locator('.dot');
 	const seen = new Set<string | null>();
 	for (let t = 0; t < 1500; t += 60) {
 		seen.add(await dot.getAttribute('cx'));
@@ -17253,18 +17259,23 @@ test('item 72: the LFO\'s page says what it moves and shows it moving', async ({
 	}
 	expect(seen.size).toBeGreaterThan(3);
 	await page.locator('.pv-play').click();
-	// Another target: the box names it
+	// A tap on another moves that one, and the screen says so
 	await lfo.getByRole('radio', { name: 'Pitch', exact: true }).click();
-	await expect(box.locator('.lm-name')).toHaveText('Pitch');
+	await expect(target.locator('.lt-tile.on b')).toHaveText('Pitch');
+	await expect(target.locator('[data-target="pitch"] .swing')).toHaveCount(1);
+	await expect(filter.locator('.swing')).toHaveCount(0);
+	await expect(lfo.locator('.lfo-status')).toContainText('Pitch');
 	await lfo.getByRole('radio', { name: 'FM amount' }).click();
-	await expect(box.locator('.lm-name')).toHaveText('FM');
-	await expect(box).toContainText('FM off');
+	await expect(target.locator('.lt-tile.on')).toContainText('FM off');
 	// Switched off, it says so
 	await lfo.getByRole('button', { name: 'LFO on' }).click();
-	await expect(box).toContainText('LFO off');
-	// Not in the Full view
+	await expect(target.locator('.lt-tile.on')).toContainText('LFO off');
+	await expect(tiles.first()).toBeDisabled();
+	// The Full view has the patch bay, with FM's plug in
 	await toFullView(page);
-	await expect(page.locator('.lfo-moves')).toHaveCount(0);
+	await expect(page.locator('.lt')).toHaveCount(0);
+	await expect(page.locator('.module.mod .lv-cable')).toHaveCount(1);
+	await expect(page.locator('.module.mod').getByRole('radio', { name: 'FM amount' })).toHaveAttribute('aria-checked', 'true');
 });
 
 test('item 72: tempo held, dragged and the dial; swing in 5 % steps', async ({ page }) => {
@@ -19722,3 +19733,150 @@ test('item 96: Pattern Tools\' screen shows the pattern, and what a key will do 
 	await expect(tools.locator('.pt-cols span')).toHaveCount(0);
 });
 // THE FULL VIEW, TIDIED END
+
+// THE SIMPLE VIEW, TIDIED START: the plan's item 97
+test.describe('item 97: the Simple view, tidied', () => {
+	test.use({ viewport: { width: 1180, height: 820 } });
+	const show = (page: Page, name: string) => page.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name, exact: true }).click();
+	const box = async (l: Locator) => (await l.boundingBox())!;
+
+	test('the Pads page: four knobs one size in one place on Synth, Bass and Drums; every wave has its name', async ({ page }) => {
+		await toSimpleView(page);
+		for (const [width, height] of [[1180, 820], [820, 1180], [768, 1024], [1366, 1024]]) {
+			await page.setViewportSize({ width, height });
+			const at = `${width} × ${height}`;
+			const places: number[][] = [];
+			for (const [name, knobs] of [['Synth', ['Decay', 'Tone', 'Sweep', 'Space']], ['Bass', ['Cutoff', 'Reso', 'Env', 'Decay']], ['Drums', ['Tune', 'Decay']]] as const) {
+				await show(page, name);
+				const macros = page.locator('.pv .pl-macros');
+				await expect(macros.getByRole('slider'), `${at}: ${name}`).toHaveCount(knobs.length); // no Level (its stairs)
+				for (const k of knobs) await expect(macros.getByRole('slider', { name: k, exact: true })).toBeVisible();
+				const card = await box(macros), first = await box(macros.locator('.knob-wrapper').first());
+				places.push([card.x, card.y, card.width, card.height, first.x, first.y, first.width].map(Math.round));
+			}
+			expect(places[1], `${at}: Bass as the Synth`).toEqual(places[0]);
+			expect(places[2], `${at}: Drums as the Synth`).toEqual(places[0]);
+			expect(places[0][6], `${at}: the knobs' size`).toBeGreaterThanOrEqual(56);
+		}
+		// The waves: twelve keys, each a finger's size with its name in words you can read
+		await page.setViewportSize({ width: 1180, height: 820 });
+		await show(page, 'Synth');
+		const waves = page.locator('.pv .pl-wavecol');
+		for (const name of ['Sine', 'Triangle', 'Saw', 'Square', 'Pulse', 'Organ', 'Hollow', 'Glass', 'Sing', 'Howl', 'Clear']) {
+			const key = waves.getByRole('radio', { name: new RegExp(`^(Guitar: )?${name}$`, 'i') });
+			const b = await box(key);
+			expect(Math.min(b.width, b.height), name).toBeGreaterThanOrEqual(44);
+			await expect(key).toContainText(new RegExp(name, 'i'));
+		}
+		await expect(page.locator('.pv-rtile')).toBeVisible();
+		// Bass has its own three here: Saw, Square and Sub, the same settings as its Sound page's
+		await show(page, 'Bass');
+		const wave = page.getByRole('radiogroup', { name: 'Bass wave' });
+		await wave.getByRole('radio', { name: 'Square' }).click();
+		await expect(wave.getByRole('radio', { name: 'Square' })).toHaveAttribute('aria-checked', 'true');
+		const sub = page.locator('.pv .bw').getByRole('slider', { name: 'Sub', exact: true });
+		await sub.focus();
+		await page.keyboard.press('End');
+		await page.getByRole('tab', { name: 'Sound' }).click();
+		const sound = page.locator('.pv-page.pv-bass');
+		await expect(sound).toContainText(/Square \+ sub/i);
+		await expect(sound.getByRole('slider', { name: /^Sub/ })).toHaveAttribute('aria-valuenow', '1');
+	});
+
+	test('Drums: a key for each drum, what is under them its own; its hit, Snap and stairs', async ({ page }) => {
+		await toSimpleView(page);
+		await show(page, 'Drums');
+		const keys = page.getByRole('radiogroup', { name: 'Drum to change' });
+		const macros = page.locator('.pv .pl-macros');
+		await expect(keys.getByRole('radio')).toHaveCount(4);
+		for (const k of await keys.getByRole('radio').all()) { const b = await box(k); expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44); }
+		// Pick the third: the knobs, the hit and Snap are its own, in its colour
+		const ring = () => macros.evaluate((e) => getComputedStyle(e).boxShadow);
+		const before = await ring();
+		const third = keys.getByRole('radio').nth(2);
+		await third.click();
+		await expect(third).toHaveAttribute('aria-checked', 'true');
+		expect(await ring()).not.toBe(before);
+		const name = await macros.locator('.dh-name').innerText();
+		await expect(third).toHaveAccessibleName(`Change ${name}`);
+		await macros.getByRole('slider', { name: 'Tune', exact: true }).focus();
+		await page.keyboard.press('End');
+		await macros.getByRole('button', { name: 'Next hit' }).click();
+		await expect(macros.locator('.dh-name')).not.toHaveText(name);
+		const now = await macros.locator('.dh-name').innerText();
+		await macros.getByRole('switch', { name: `${now} snap` }).click();
+		await expect(macros.getByRole('switch', { name: `${now} snap` })).toHaveAttribute('aria-checked', 'true');
+		// The first drum's own are as they were
+		await keys.getByRole('radio').first().click();
+		await expect(macros.getByRole('slider', { name: 'Tune', exact: true })).toHaveAttribute('aria-valuenow', '0');
+		await expect(macros.getByRole('switch', { name: / snap$/ })).toHaveAttribute('aria-checked', 'false');
+		// How loud: stairs under each name, here and on the Sound page, one setting
+		const stairs = page.locator('.pv .pl-play').getByRole('slider', { name: `${now} level`, exact: true });
+		await stairs.fill('0.3');
+		await page.getByRole('tab', { name: 'Sound' }).click();
+		const sound = page.locator('.pv-page.pv-drums');
+		await expect(sound.getByRole('slider', { name: `${now} level`, exact: true })).toHaveValue('0.3');
+		await expect(sound.locator('.pv-stairs')).toHaveCount(4);
+		await expect(sound.locator('.knob-wrapper')).toHaveCount(8); // Tune and Decay for each of the four
+	});
+
+	test('the Pedals knobs on the FX page, one beside each instrument; none on the Sound pages', async ({ page }) => {
+		await toSimpleView(page);
+		for (const name of ['Bass', 'Drums', 'Drift']) {
+			await show(page, name);
+			await page.getByRole('tab', { name: 'Sound' }).click();
+			const own = page.locator(`.pv-page.pv-${name.toLowerCase()}`);
+			await expect(own).toBeVisible();
+			for (const k of ['Pedals', 'Reverb', 'Level']) await expect(own.getByRole('slider', { name: k, exact: true }), `${name}: ${k}`).toHaveCount(0);
+		}
+		await page.getByRole('tab', { name: 'FX' }).click();
+		const sends = page.getByRole('group', { name: 'Into the pedals' });
+		await expect(sends.getByRole('slider')).toHaveCount(4);
+		// Each in line with its instrument's card; upright, under it
+		const middle = (b: { x: number; y: number; width: number; height: number }) => [b.x + b.width / 2, b.y + b.height / 2];
+		for (const [width, height, axis] of [[1180, 820, 1], [820, 1180, 0], [768, 1024, 0]]) {
+			await page.setViewportSize({ width, height });
+			for (const id of ['rhythm', 'bass', 'drums', 'drift']) {
+				const card = middle(await box(page.locator(`.pv-mcard[data-machine="${id}"]`))), knob = middle(await box(sends.locator(`[data-machine="${id}"]`)));
+				expect(Math.abs(card[axis] - knob[axis]), `${width} × ${height}: ${id}`).toBeLessThan(14);
+			}
+			// The pedals keep their knobs inside them
+			for (const pedal of ['.delay-pedal', '.drive-pedal', '.reverb-pedal']) {
+				const p = await box(page.locator(`.pv-fx ${pedal}`)), deck = await box(page.locator('.pv-fx .tape-pedal'));
+				expect(p.y + p.height, `${width} × ${height}: ${pedal} clears the lo-fi`).toBeLessThanOrEqual(deck.y + 1);
+				for (const k of await page.locator(`.pv-fx ${pedal} .knob`).all()) { const b = await box(k); expect(b.x >= p.x - 1 && b.x + b.width <= p.x + p.width + 1 && b.y + b.height <= p.y + p.height).toBe(true); }
+			}
+		}
+		// It's the rail's Pedals
+		await sends.getByRole('slider', { name: 'Bass into the pedals' }).focus();
+		await page.keyboard.press('Home');
+		await expect(sends.locator('[data-machine="bass"]')).toContainText('0%');
+		await toFullView(page);
+		await expect(page.getByRole('slider', { name: 'Bass into the pedals', exact: true })).toHaveAttribute('aria-valuenow', '0');
+	});
+
+	test("Drift's Mod page: a picture on each key; no word under 10 px, nothing to scroll", async ({ page }) => {
+		await toSimpleView(page);
+		await show(page, 'Drift');
+		await page.getByRole('tab', { name: 'Mod' }).click();
+		const mod = page.locator('.pv-driftmod');
+		await expect(mod.locator('.dm-pics svg')).toHaveCount(9); // Motion's four shapes, Pulse's five
+		await mod.getByRole('radiogroup', { name: 'Pulse' }).getByRole('radio', { name: '1/8' }).click();
+		await expect(mod.getByRole('radiogroup', { name: 'Pulse' }).getByRole('radio', { name: '1/8' })).toHaveAttribute('aria-checked', 'true');
+		for (const [width, height] of [[1180, 820], [960, 600], [600, 960], [1133, 744]]) {
+			await page.setViewportSize({ width, height });
+			for (const [name, tab] of [['Drift', 'Mod'], ['Drift', 'Sound'], ['Drums', 'Sound'], ['Synth', 'Mod'], ['Synth', 'FX']]) {
+				await show(page, name);
+				await page.getByRole('tab', { name: tab }).click();
+				const at = `${width} × ${height}, ${name} ${tab}`;
+				expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1), at).toBe(true);
+				const small = await page.locator('.pv .pl-pages').evaluate((root) => [...root.querySelectorAll('*')].filter((e) => {
+					const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
+					return own && (e as HTMLElement).checkVisibility?.({ visibilityProperty: true }) && e.getBoundingClientRect().width > 2 && parseFloat(getComputedStyle(e).fontSize) > 0 && parseFloat(getComputedStyle(e).fontSize) < 10;
+				}).map((e) => e.textContent!.trim()));
+				expect(small, at).toEqual([]);
+			}
+		}
+	});
+});
+// THE SIMPLE VIEW, TIDIED END

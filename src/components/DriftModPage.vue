@@ -3,7 +3,8 @@
      X/Y pad's dot moving by itself: the plan's item 19) and Pulse (a gate or Duck on the level:
      item 20), the desktop's controls (DriftSound.vue) with keys big enough for a finger. The X/Y
      pad beside them draws Motion's path and, while playing, where the dot is; it can be dragged as
-     on the Pads page. No midi-id: phone mode takes no MIDI links. -->
+     on the Pads page. No midi-id: phone mode takes no MIDI links. The Simple view's (`play`) has a
+     picture on each of Motion's shapes and Pulse's kinds, and fills its page (item 97). -->
 <template>
     <div class="dm-page">
         <div class="dm-xy"><DriftXYPad :drift="drift" :motionView="motionView" /></div>
@@ -17,9 +18,9 @@
                         <i class="dm-dval">{{ drift.motionDepth > 0 ? `Depth ${pct(drift.motionDepth)}` : 'Depth: off' }}</i>
                     </span>
                 </div>
-                <div class="dm-keys" role="radiogroup" aria-label="Motion shape">
+                <div class="dm-keys" :class="{ 'dm-pics': play }" role="radiogroup" aria-label="Motion shape">
                     <button v-for="sh in MOTION_SHAPES" :key="sh" type="button" class="dm-key" :class="{ on: drift.motionShape === sh }" role="radio"
-                        :aria-checked="drift.motionShape === sh" @click="drift.motionShape = sh">{{ MOTION_NAMES[sh] }}</button>
+                        :aria-checked="drift.motionShape === sh" @click="drift.motionShape = sh"><svg v-if="play" class="dm-pic" viewBox="0 0 48 48" aria-hidden="true"><path :d="PICTURES[sh]" /></svg>{{ MOTION_NAMES[sh] }}</button>
                 </div>
                 <!-- Swell has no Rate (it opens at each new chord): the keys can't be pressed then (item 37) -->
                 <div class="dm-keys dm-rate" :class="{ 'is-swell': drift.motionShape === 'swell' }" role="radiogroup" aria-label="Motion rate, in bars">
@@ -38,9 +39,9 @@
                         <i class="dm-dval">Depth {{ pct(drift.pulseDepth) }}</i>
                     </span>
                 </div>
-                <div class="dm-keys" role="radiogroup" aria-label="Pulse">
+                <div class="dm-keys" :class="{ 'dm-pics': play }" role="radiogroup" aria-label="Pulse">
                     <button v-for="m in pulseModes" :key="m" type="button" class="dm-key" :class="{ on: drift.pulseMode === m }" role="radio"
-                        :aria-checked="drift.pulseMode === m" @click="drift.pulseMode = m">{{ PULSE_NAMES[m] }}</button>
+                        :aria-checked="drift.pulseMode === m" @click="drift.pulseMode = m"><svg v-if="play" class="dm-pic" viewBox="0 0 48 48" aria-hidden="true"><path :d="PICTURES[m]" /></svg>{{ PULSE_NAMES[m] }}</button>
                 </div>
             </section>
         </div>
@@ -63,6 +64,18 @@ const props = defineProps<{
 }>();
 // Pulse's keys: the Play view leaves out 1/32 (a project with it still plays it, and shows no key lit)
 const pulseModes = computed(() => (props.play ? PULSE_MODES.filter((m) => m !== '1/32') : PULSE_MODES));
+// The Simple view's pictures: the path the dot takes, and the level over a beat
+const PICTURES: Record<string, string> = {
+    circle: 'M39 24 A15 15 0 1 1 9 24 A15 15 0 1 1 39 24',
+    sweep: 'M6 24 H42 M12 17 L6 24 L12 31 M36 17 L42 24 L36 31',
+    wander: 'M6 34 C10 8 20 12 20 24 S30 40 32 22 S38 8 43 14',
+    swell: 'M4 34 C18 34 18 12 24 12 S30 34 44 34',
+    off: 'M8 24 H40',
+    '1/4': 'M8 38 V12 L40 38',
+    '1/8': 'M5 38 V12 L23 38 V12 L43 38',
+    '1/16': 'M4 38 V12 L13 38 V12 L23 38 V12 L33 38 V12 L43 38',
+    duck: 'M5 14 V38 C14 38 14 14 23 14 V38 C33 38 32 14 43 14',
+};
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 </script>
 
@@ -188,6 +201,11 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 .dm-rate.is-swell .dm-key {
     opacity: .3;
 }
+
+/* A key with its picture over its name (the Simple view's) */
+.dm-pics .dm-key { display: grid; align-content: center; justify-items: center; gap: 6px; }
+.dm-pic { width: min(54px, 90%); min-height: 0; }
+.dm-pic path { fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* A Depth's value as wide as its longest ("Depth: off", "Depth 100%"), so the knob beside it
    doesn't move as the number changes (item 37) */
