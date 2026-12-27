@@ -1,0 +1,80 @@
+--- a/src/audio/chop.ts	2026-12-22 17:36:00.095931209 +0000
++++ b/src/audio/chop.ts	2026-12-27 00:10:24.100572698 +0000
+@@ -169,6 +169,14 @@
+ 		if (back && this.st.lag[this.st.on]! !== 0) this.switchTo(to, 0);
+ 	}
+ 
++	/** From a to b the head reads `lag` back, then further (slope > 0) or nearer (< 0) all the time */
++	glide(a: number, b: number, lag: number, slope: number) {
++		this.switchTo(a, lag);
++		const h = this.plan.heads[this.st.on]!, v = lag + slope * (b - a);
++		h.lag.push({ t: a, kind: 'set', v: lag }, { t: b, kind: 'lin', v });
++		this.st.lag[this.st.on] = v;
++	}
++
+ 	/** A tape stop from t over dur: the speed falls to nothing (`shape`: linear, or 'brake' faster
+ 	 * at first), the head fades as it stops; silent until `back`, where the sound returns (spun up
+ 	 * over `spin` seconds if given) */
+@@ -217,7 +225,7 @@
+ /** The fill at the end of this bar: the Fill every N bars (its last bar), and with Roll every 2
+  * bars or more, a short one halfway (the last 8th repeating its first 32nd); a roll too slow for
+  * the heads (under 40 BPM) is the short one */
+-export type ChopMove = 'roll' | 'short' | 'stop' | 'brake' | 'spin';
++export type ChopMove = 'roll' | 'short' | 'stop' | 'brake' | 'spin' | 'reverse' | 'climb' | 'half' | 'gasp' | 'triplet';
+ export function barMove(m: ChopMoves, bar: number, stepS: number): ChopMove | null {
+ 	if (m.fill === 'off') return null;
+ 	const n = Math.max(1, Math.round(m.every)), pos = ((bar % n) + n) % n;
+@@ -228,7 +236,7 @@
+ /** When the fill starts, before the bar's end: the roll the last half bar, a stop or a spin the
+  * last beat, a brake and the short roll the last 8th */
+ export function moveStart(move: ChopMove, end: number, stepS: number): number {
+-	return end - (move === 'roll' ? 8 : move === 'stop' || move === 'spin' ? 4 : 2) * stepS;
++	return end - (['roll', 'climb', 'triplet', 'reverse', 'half'].includes(move) ? 8 : move === 'gasp' ? 4 : move === 'stop' || move === 'spin' ? 4 : 2) * stepS;
+ }
+ 
+ /** The gate's openings in a bar: [start, end, edge, stays open into what follows]. The fill takes
+@@ -339,5 +347,15 @@
+ 	else if (move === 'stop') P.stop(from!, beatS, end);
+ 	else if (move === 'brake') P.stop(from!, 2 * g.stepS, end, 'brake');
+ 	else if (move === 'spin') P.stop(from!, beatS, end, 'linear', 2 * g.stepS);
++	else if (move === 'triplet') {
++		P.repeat(from!, beatS / 3, from!, from! + beatS, false);
++		P.repeat(from!, beatS / 6, from! + beatS, end);
++	} else if (move === 'reverse') { P.glide(from!, end, 0, 2); P.switchTo(end, 0); }
++	else if (move === 'half') { P.glide(from!, end, 0, 0.5); P.switchTo(end, 0); }
++	else if (move === 'climb') {
++		// The last half bar: its first 16th eight times, each a little higher, an octave in all
++		for (let k = 0; k < 8; k++) P.glide(from! + k * g.stepS, from! + (k + 1) * g.stepS, k * g.stepS, 1 - 2 ** (k / 7));
++		P.switchTo(end, 0);
++	} else if (move === 'gasp') P.stop(from!, 0.03, end);
+ 	return P.plan;
+ }
+--- a/src/lib/machines/chop.ts	2026-12-22 17:36:00.109927660 +0000
++++ b/src/lib/machines/chop.ts	2026-12-27 00:10:24.100324347 +0000
+@@ -13,7 +13,7 @@
+ 
+ // Skip and Spread (item 79), gentler than Scatter: in the list between the gates and it
+ export const CHOP_CUTS = ['off', '1/16', '1/8', 'trance', 'skip', 'spread', 'scatter'] as const;
+-export const CHOP_FILLS = ['off', 'roll', 'stop', 'brake', 'spin'] as const;
++export const CHOP_FILLS = ['off', 'roll', 'stop', 'brake', 'spin', 'reverse', 'climb', 'half', 'gasp', 'triplet'] as const;
+ // 'change': at each change of pattern in the song (item 75), saved as the word
+ export const CHOP_EVERY = [1, 2, 4, 8, 'change'] as const;
+ export type ChopCut = (typeof CHOP_CUTS)[number];
+@@ -27,7 +27,7 @@
+ 
+ /** What the Cut and Fill windows read */
+ export const CHOP_CUT_WORDS: Record<ChopCut, string> = { off: 'Off', '1/16': '1/16', '1/8': '1/8', trance: 'Trance', skip: 'Skip', spread: 'Spread', scatter: 'Scatter' };
+-export const CHOP_FILL_WORDS: Record<ChopFill, string> = { off: 'Off', roll: 'Roll', stop: 'Stop', brake: 'Brake', spin: 'Spin' };
++export const CHOP_FILL_WORDS: Record<ChopFill, string> = { off: 'Off', roll: 'Roll', stop: 'Stop', brake: 'Brake', spin: 'Spin', reverse: 'Rev', climb: 'Climb', half: 'Half', gasp: 'Gasp', triplet: 'Trip' };
+ /** Each one in a few words (the list's second line, the window's title) */
+ export const CHOP_CUT_TIPS: Record<ChopCut, string> = {
+ 	off: 'Nothing cut: the fills alone',
+@@ -43,7 +43,7 @@
+ 	roll: 'The last half bar repeats faster and faster',
+ 	stop: 'A tape stop over the last beat',
+ 	brake: 'A sudden brake over the last 8th',
+-	spin: 'Stops over the last beat, then spins back up',
++	spin: 'Stops over the last beat, then spins back up', reverse: 'r', climb: 'c', half: 'h', gasp: 'g', triplet: 't',
+ };
+ 
+ export function createChop(): Chop {

@@ -5,7 +5,8 @@
      view's in PhoneLayout.vue); this is the ▾ and its list. The list opens downwards, or upwards
      where there's no room below. A click elsewhere or Esc closes it; ↑ ↓ move through it (useLayer.ts).
      `list` says it's open, so what it sits in is lifted over the pads by a class (`list-open`), not by
-     `:has()`, which Safari before 15.4 and Firefox before 121 don't know (item 88). -->
+     `:has()`, which Safari before 15.4 and Firefox before 121 don't know (item 88). The style the song
+     was rolled in says which kind, small at its row's end (item 92). -->
 <template>
     <div ref="root" class="sp" :class="{ up, big, start }">
         <button type="button" class="sp-btn" :aria-label="`Style: ${current.name}`" aria-haspopup="listbox"
@@ -13,8 +14,9 @@
             <svg class="sp-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" /></svg>
         </button>
         <div v-if="open" ref="list" class="sp-list" role="listbox" aria-label="Style">
-            <button v-for="s in all" :key="s.id" type="button" role="option" class="sp-item" :class="{ on: s.id === modelValue }"
-                :aria-selected="s.id === modelValue ? 'true' : 'false'" @click="choose(s.id)">{{ s.name }}</button>
+            <button v-for="s in all" :key="s.id" type="button" role="option" class="sp-item" :class="{ on: s.id === modelValue, rolled: kindIn(s.short) }"
+                :aria-selected="s.id === modelValue ? 'true' : 'false'"
+                :aria-description="kindIn(s.short) ? `The song was rolled as ${rolled!.kind}` : undefined" @click="choose(s.id)">{{ s.name }}<small v-if="kindIn(s.short)" class="sp-kind" aria-hidden="true">{{ rolled!.kind }}</small></button>
         </div>
     </div>
 </template>
@@ -22,17 +24,21 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { ANY_STYLE, STYLES, styleById } from '../lib/styles/styles';
+import type { Rolled } from '../lib/styles/rolled';
 import { useLayer } from '../composables/useLayer';
 
 const props = defineProps<{
     modelValue: string; // a style's id, or 'any'
     big?: boolean;      // the Simple view's larger type
+    rolled?: Rolled | null; // what the song was rolled as (item 92)
 }>();
 const emit = defineEmits<{ 'update:modelValue': [id: string]; list: [open: boolean] }>();
 
-const all = [{ id: ANY_STYLE, name: 'Any style' }, ...STYLES.map((s) => ({ id: s.id, name: s.name }))];
+const all = [{ id: ANY_STYLE, name: 'Any style', short: '' }, ...STYLES.map((s) => ({ id: s.id, name: s.name, short: s.short }))];
 // The song's style, one that left the list too (an old song in Beach): then none is lit in the list
 const current = computed(() => styleById(props.modelValue) ?? all[0]!);
+
+const kindIn = (short: string) => !!props.rolled && props.rolled.style === short;
 
 const open = ref(false);
 const up = ref(false);
@@ -170,6 +176,10 @@ useLayer(open, () => list.value, close, { list: true });
     outline: 2px solid var(--pt-ring);
     outline-offset: 1px;
 }
+
+/* The kind the song was rolled as, at its style's row's end (item 92) */
+.sp-item.rolled { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+.sp-kind { font: 400 1em var(--pt-font); letter-spacing: .02em; text-transform: none; color: var(--hw-led, #5dffb0); }
 
 /* The Simple view's: its own type, a little larger */
 .big .sp-list { min-width: 250px; border-radius: 12px; padding: 6px; }

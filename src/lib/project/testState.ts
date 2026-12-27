@@ -105,7 +105,7 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 		chop: (() => { const c = createChop(); c.enabled = true; c.cut = 'scatter'; c.depth = 0.2; return c; })(),
 		master: { enabled: ref(false) },
 		patterns: { slots: ref<Slots>(emptySlots()), current: ref(0), chain: ref<Chain>(emptyChain()), chainOn: ref(false), repeats: ref<number[]>(emptyRepeats()),
-			style: ref('any'), styleFlavor: ref(''), songParts: ref<(SlotPart | null)[]>(Array(SLOT_COUNT).fill(null)),
+			style: ref('any'), styleFlavor: ref(''), rolled: ref(''), songParts: ref<(SlotPart | null)[]>(Array(SLOT_COUNT).fill(null)),
 			chainChop: ref<boolean[]>(emptyChainChop().map((_, i) => i === 0)), chainCrash: ref<boolean[]>(emptyChainChop()), own: ref<OwnSounds>(noOwnSounds()), songSound: {},
 			ambience: ref<SlotAmbience>(noAmbience(SLOT_COUNT).map((l, i) => (i === 1 ? ['wind'] : l))) },
 		ambience: { level: 0.9, even: true },
@@ -267,6 +267,8 @@ export function changeEverything(st: ProjectState) {
 	// The style and its flavour last rolled (item 64)
 	st.patterns.style.value = 'club';
 	st.patterns.styleFlavor.value = 'house-acid';
+	// and what was rolled, in words (item 92)
+	st.patterns.rolled.value = 'Club · Acid: Minor loop';
 	// and each slot's place in the song (item 69)
 	st.patterns.songParts.value = [
 		{ degree: 0, energy: 'main', fill: 'none', openHats: false, drumsOut: 'kick', bassHold: false, answerStep: 1, main: true },

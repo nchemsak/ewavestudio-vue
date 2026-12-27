@@ -660,8 +660,12 @@ everything on one page, C a back plate with screws, a spec strip and a privacy l
   foot; **Support** opens Ko-fi in a new tab (Ko-fi takes no fee on tips). Both come from
   `src/lib/about.ts` (`FEEDBACK_EMAIL`, `SUPPORT_URL`), and each shows only once it's set: a
   form would need a service to send it, and the address stays the maintainer's choice.
-- **Compact** (`compact`: the Play view and phone mode): the whole screen, the index 120 px wide;
-  a phone's sheet is tighter under 420 px tall so nothing scrolls but the page beside the index
+- **Compact** (`compact`: the Play view and phone mode): the index 120 px wide. **In the Simple view a
+  sheet over the app** since item 92 (the maintainer: "too large and fills up the entire screen, even on a
+  large desktop. Have it be no larger than the app itself, similar to the options/file menu"): 860 × 580 px
+  at most, 24 px in from a small screen's edges, the app dimmed behind it, with the ☰ menu's lilac edge; a tap
+  beside it closes it. **On a phone** still the whole screen (there's no room round it):
+  tighter under 420 px tall so nothing scrolls but the page beside the index
   (a browser test checks 844 × 390 down to 568 × 320); on a tablet the type a step larger and the
   keys 48 px. Under 560 px wide the index is two by two along the top.
 - Sunrise gives its title and first line the titles' face (`_sunrise.scss`).
@@ -669,7 +673,7 @@ everything on one page, C a back plate with screws, a spec strip and a privacy l
   (see "Analytics").
 - Browser tests: the key, the pages and their arrow keys, Escape and focus, Feedback and Support
   (hidden while unset; with them set, the link and the address), the counts, the gear under
-  576 px; the ☰ menu's in phone mode (four sizes) and the Play view.
+  576 px; the ☰ menu's in phone mode (four sizes) and the Simple view (inside the app's frame at five sizes).
 - Also in item 56: the gear's Theme buttons two by two (four in a row don't fit its 268 px panel,
   and Sunrise wrapped onto a row of its own), and the ☰ menu's theme buttons four across.
 

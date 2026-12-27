@@ -134,10 +134,11 @@
              narrow rail (beside the transport on a tablet) tightens them -->
         <div class="mr-patterns">
         <div ref="slotsEl" class="mr-slots" role="group" aria-label="Patterns">
-            <!-- The caption: Pattern, Copy A to, or for a few seconds what the Song dice made (a
-                 bubble over the row where the caption has no room); with the pointer on the
-                 pattern die, what it rolls ("Roll B · breakdown") -->
-            <span class="mr-cap" :class="{ 'is-song': (!!songNote || dieHover) && !copyArmed }" aria-hidden="true">{{ copyArmed ? `${copyEvolve ? 'Evolve' : 'Copy'} ${slots[currentSlot]?.name} to` : dieHover ? `Roll ${slots[currentSlot]?.name} · ${slotPlace}` : songNote || 'Pattern' }}</span>
+            <!-- The caption: Pattern, Copy A to, or for a few seconds what the pattern die rolled (a
+                 bubble over the row where the caption has no room); with the pointer on it, what it
+                 rolls ("Roll B · breakdown"). What Roll a song and the Song dice made is in the
+                 transport's display, under KEY (item 92; here until then) -->
+            <span class="mr-cap" :class="{ 'is-song': (!!slotNote || dieHover) && !copyArmed }" aria-hidden="true">{{ copyArmed ? `${copyEvolve ? 'Evolve' : 'Copy'} ${slots[currentSlot]?.name} to` : dieHover ? `Roll ${slots[currentSlot]?.name} · ${slotPlace}` : slotNote || 'Pattern' }}</span>
             <span v-for="(s, i) in slots" :key="s.name" class="mr-slot-key" :style="slotColour(i)">
                 <button type="button" class="hw-cap hw-cap-sm mr-slot"
                     :class="{ 'hw-down': i === currentSlot, 'is-queued': i === queuedSlot, empty: !s.filled, target: copyArmed && i !== currentSlot, 'has-die': i === currentSlot }"
@@ -162,18 +163,15 @@
                 title="Song dice: B, C, D and their order, from this pattern (Ctrl+Z goes back)"
                 @click="rollSong"><DiceFace :size="24" :rolls="songRolls" :start="4" song /></button>
         </div>
-        <!-- The chain (PR 110; 16 cells since item 53): Song (Chain until item 85: the Simple view
-             and the phone always said Song), a toggle with the song's length under it, and two rows of eight cells, each its pattern's letter over how many times
+        <!-- The song (PR 110's chain; 16 cells since item 53): two rows of eight cells, dim while Play
+             loops the pattern showing (Loop | Song beside Play since item 92, LoopSong.vue; a key here
+             with the song's length until then), each its pattern's letter over how many times
              it plays (×1 ×2 ×4 ×8), over Chop's mark (item 75, look B of three mockups: a click
              marks the cell, a cut edge drawn; with any cell marked, Chop plays only in those) and
              beside it the crash's (item 79: a cymbal drawn; marked, the cell starts with the
              Sizzle on its beat 1) -->
         <div class="mr-chain" role="group" aria-label="Song">
-            <button type="button" class="hw-cap hw-cap-sm hw-led-left mr-chain-on" :class="{ 'hw-down': chainOn }"
-                role="switch" :aria-checked="chainOn ? 'true' : 'false'" aria-label="Song" :disabled="!chainUsable"
-                :title="!chainUsable ? 'Song (fill a cell first)' : chainOn ? 'The song plays: its cells in turn' : 'Off: the pattern showing plays over and over'"
-                @click="emit('toggle-chain')">Song<small v-if="songBars" aria-hidden="true">{{ songBars }} bars</small></button>
-            <div class="mr-links">
+            <div class="mr-links" :class="{ off: !chainOn && chainUsable }">
                 <div v-for="(c, i) in chain" :key="i" class="mr-link" :class="{ filled: c != null, now: i === chainPlaying }" :style="slotColour(c)">
                     <button type="button" class="mr-link-slot"
                         :aria-label="`Song cell ${i + 1}: ${c == null ? 'empty' : `pattern ${slots[c]?.name}`}`"
@@ -250,7 +248,7 @@ const props = defineProps<{
     chainChop?: boolean[];      // Chop's marks on the cells (item 75; none marked: Chop plays in all)
     chopOn?: boolean;           // Chop is on (its row under the machines), else the marks are dim
     chainCrash?: boolean[];     // the crash's marks on the cells (item 79): the Sizzle on a cell's beat 1
-    songNote?: string;          // what the Song dice made, for a few seconds ("Song: Blues")
+    slotNote?: string;          // what the pattern die rolled, for a few seconds ("B again · bridge")
     slotPlace?: string;         // the slot showing's place in the song, which the pattern die rolls (item 69): "breakdown"
     song?: boolean;             // the Full view's Song part, the page's width (item 83)
 }>();
@@ -264,7 +262,6 @@ const emit = defineEmits<{
     (e: 'update:copyEvolve', v: boolean): void;
     (e: 'chain-cell', index: number, back: boolean): void;
     (e: 'chain-repeat', index: number, back: boolean): void;
-    (e: 'toggle-chain'): void;
     (e: 'chain-chop', index: number): void;
     (e: 'chain-crash', index: number): void;
     (e: 'toggle-fx', id: string): void;
@@ -281,8 +278,6 @@ function chopTitle(i: number): string {
         ? 'no Chop here (click: Chop here too)' : 'click: Chop only in the cells marked';
     return `Cell ${i + 1}: ${what}${props.chopOn ? '' : ' (Chop is off: switch it on in its row)'}`;
 }
-
-const songBars = computed(() => props.chain.reduce((t, c, i) => t + (c == null ? 0 : props.repeats[i] ?? 1), 0));
 
 // The pattern die (item 69): its die tumbles on each roll; the pointer (or focus) on it shows what
 // it rolls in the caption
@@ -1031,7 +1026,7 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 }
 
 
-/* The chain (PR 110; item 53): Chain (a toggle, the song's bars under it) and 16 cells in two
+/* The song (PR 110; item 53): 16 cells in two
    rows, each its letter over its ×N, in its pattern's colour (item 70) */
 .mr-chain {
     display: flex;
@@ -1042,36 +1037,18 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     background: var(--pt-inset, rgba(0, 0, 0, 0.3));
 }
 
-.mr-chain-on {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 3px;
-    padding: 0 8px;
-    margin-right: 4px;
-    font: 700 10px var(--pt-font);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-}
-
-.mr-chain-on small {
-    font: 700 10px/10px var(--pt-font);
-    letter-spacing: 0;
-    text-transform: none;
-    opacity: 0.7;
-}
-
-.mr-chain-on:disabled {
-    opacity: 0.55;
-    cursor: default;
-}
-
 .mr-links {
     flex: 1;
     min-width: 0;
     display: grid;
     grid-template-columns: repeat(8, minmax(0, 1fr));
     gap: 3px;
+    transition: opacity 0.15s;
+}
+
+/* Play loops the pattern showing: the song waits, dim, until the mouse or the keyboard is on it */
+.mr-links.off:not(:hover, :focus-within) {
+    opacity: 0.42;
 }
 
 .mr-link {
@@ -1219,13 +1196,6 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 @media (hover: none) {
     .mr-link-chop:not(.on),
     .mr-link-crash:not(.on) { opacity: 0.4; }
-}
-
-/* A narrow rail: Chain's cap narrower */
-@container mr-patterns (max-width: 300px) {
-    .mr-chain-on {
-        padding: 0 5px;
-    }
 }
 
 @keyframes mr-ghost {

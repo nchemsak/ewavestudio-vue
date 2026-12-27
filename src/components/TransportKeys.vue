@@ -25,9 +25,13 @@
                 <span class="tk-song-text" aria-hidden="true">Roll<br>a song<b v-if="styleShort" class="tk-song-style">{{ styleShort }}</b><b
                     class="tk-song-style tk-song-sizer">{{ LONGEST_SHORT }}</b></span>
             </button>
-            <StylePicker class="tk-style" :model-value="songStyle ?? 'any'" @update:model-value="(id) => emit('style', id)"
+            <StylePicker class="tk-style" :model-value="songStyle ?? 'any'" :rolled="rolled" @update:model-value="(id) => emit('style', id)"
                 @list="(on) => { listOpen = on; emit('list', on); }" />
         </div>
+        <!-- What Play plays (item 92, LoopSong.vue), beside it: a pair that stays on one line where the
+             keys take two -->
+        <div class="tk-plays">
+        <slot name="plays" />
         <button type="button" class="tk-key tk-play" data-keeps-pad-settings data-keeps-brush :tabindex="playOnly ? -1 : undefined"
             :aria-label="playing ? 'Stop' : 'Play'" :aria-pressed="playing" @click="emit('play')">
             <i class="tk-led"></i>
@@ -52,6 +56,7 @@
                 <span v-if="wideLabel" class="tk-word">{{ playing ? 'STOP' : 'PLAY' }}</span>
             </span>
         </button>
+        </div>
     </div>
 </template>
 
@@ -60,6 +65,7 @@ import { computed, ref } from 'vue';
 import DiceFace from './DiceFace.vue';
 import StylePicker from './StylePicker.vue';
 import { STYLES, styleById } from '../lib/styles/styles';
+import type { Rolled } from '../lib/styles/rolled';
 
 import type { TakeState } from '../composables/useTakeRecorder';
 
@@ -73,6 +79,7 @@ const props = defineProps<{
     playOnly?: boolean;     // just Play, a second one: a mouse's and a finger's, as the keyboard has the first
     song?: boolean;         // Roll a song between them
     songStyle?: string;     // its style (item 64): a style's id, or 'any'
+    rolled?: Rolled | null; // what it last rolled (item 92), marked in the style's list
 }>();
 const emit = defineEmits<{ play: []; rec: []; song: []; style: [id: string]; list: [open: boolean] }>();
 const listOpen = ref(false); // the style's list
@@ -110,6 +117,12 @@ const bar = computed(() => props.playing && props.step === 0);
     display: flex;
     align-items: stretch;
     gap: 10px;
+}
+
+.tk-plays {
+    display: flex;
+    align-items: stretch;
+    gap: inherit;
 }
 
 /* A rubber key on a lip, as the pads: it sinks while held, Play stays down while playing */
@@ -159,7 +172,7 @@ const bar = computed(() => props.playing && props.step === 0);
 }
 
 .worded .tk-play {
-    min-width: 128px;
+    min-width: var(--tk-play, 128px);
 }
 
 .alone .tk-play {
@@ -350,6 +363,28 @@ const bar = computed(() => props.playing && props.step === 0);
 
 .rec .tk-rec {
     background: radial-gradient(circle at 50% 40%, #6a2430, #3a2028 70%, #2a2229);
+}
+
+/* Under 1200 px the keys are as wide as the card, as the display over them (item 92): Roll a song and
+   Play take what's left, and where they don't fit on one line, Loop | Song and Play go under the others */
+@media (max-width: 1199.98px) {
+    .tk:not(.alone) {
+        flex: 1;
+        flex-wrap: wrap;
+        row-gap: 13px;
+    }
+
+    .tk:not(.alone) :is(.tk-songs, .tk-song, .tk-plays, .tk-play) {
+        flex: 1 1 auto;
+    }
+
+    .tk-song {
+        justify-content: center;
+    }
+
+    .tk-style {
+        flex: none;
+    }
 }
 
 @keyframes tk-blink {

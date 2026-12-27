@@ -207,6 +207,7 @@ src/components/
                          Envelope (docs/rail.md, "The views")
   SynthStepGrid.vue, StepStrips.vue, PadSettingsPopover.vue, LfoBendMark.vue  The pads, the
                          rows under them, a pad's ⋮ pop-up (docs/synth.md)
+  LoopSong.vue           Loop | Song beside Play, in all three views: what Play plays (docs/patterns.md)
   WaveButton, WaveIcon, RandomWaveTile, SampleTile, VelSwitch, PillSwitch, LfoModKnob, Knob,
   KnobGroup, PtSelect, InfoPopover, SectionWrap (.vue)  Panel parts
   BassPads.vue, BassSound.vue                 Bass (docs/bass.md)
@@ -282,7 +283,8 @@ src/lib/                 Pure logic, unit-tested
   melody/                theory.ts, roll.ts, arp.ts (docs/melody-maker.md)
   styles/                Roll a song's styles: styles.ts (names, loadRecipes), recipes.ts (a
                          chunk of its own), roll.ts, openings.ts, the first visit's beats
-                         (docs/patterns.md, "Styles")
+                         (docs/patterns.md, "Styles"); rolled.ts, what was rolled in words (under KEY in
+                         the display: docs/patterns.md, "What was rolled")
   export/                audio.ts, midi.ts, zip.ts, unzip.ts, names.ts (docs/export.md)
   storage/               IndexedDB (idb), JSON files, namespace.ts (storage names), share.ts
                          (a chunk of its own, with shareDiff.ts and shareBaseD.json, the frozen
@@ -508,8 +510,27 @@ ending; four odder Experimental kinds, Homemade's drums made from the song's own
 too (softer witch house: Swoon and Slow rave, two of six by ear, beside today's, which stays as it is:
 docs/patterns.md, "Styles").
 
+**After PR 214, the maintainer's twelve notes** (Claude's review page "Ephemeral Wave: your notes after PR 214",
+private to the maintainer, 26 December 2026, with a pick marked for each choice; the maintainer: "Start item 92",
+with none changed, so Claude's picks stand until they say otherwise, and the name stays Ephemeral Wave; note by
+note: docs/plan.md, "Decided in the review after PR 214"). Item 92 was PR 215 (fixes and the Song switch: Loop |
+Song beside Play in every view, what was rolled under KEY, the Simple view's help no larger than the app, the
+Synth's painting message off its own keys). Items 94 and 95 may come after the launch, if the maintainer wants
+it sooner.
+
 Next, in this order:
 
+93. **The new look** (notes 2, 2b and 10): the logo drawn new in each theme's own colours, the sun going down into a wave,
+    with the name beside it, at the top bar's left, in the Simple view's menu, on the app's icon and on a link's
+    picture; the Drums' picture drawn again, close up. The name stays unless the maintainer picks another
+    (Wavicle was Claude's pick; they check the trademark register and a web address first).
+94. **New sounds** (notes 7, 8 and 11): Chop's fifth fill, Climb; two knobs for the ambient sounds, Near–Far and
+    Breathe (Full and Simple views); Experimental gets Slipstream (a fast smooth arpeggio over long strings, slow
+    kicks) and Undertow (a fast chaotic beat over slow bass and strings, in Deconstructed's place) after a
+    listening page, and Cut-up and Clockwork leave the list (songs made with them still open).
+95. **The shoegaze guitar** (note 5): Wall, strummed chords blurred together, a sound of Drift's; Ring, one note
+    that hangs and feeds back, a sound of the Synth's; a heavy shoegaze kind in Roll a song that uses both. A
+    listening page first.
 58. **Notes for coming back**: how to run, deploy and check the FTP certificate, tried once from the
     beginning; Node 24 in the Checks and the deploy (Node 22's support ends in April 2027; the app's
     dependencies stay as they are, so it isn't item 26); security alerts on; a list in the page of what
