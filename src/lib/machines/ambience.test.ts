@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AMBIENCE_LEVEL_DEFAULT, AMBIENT_SOUNDS, ambienceFrom, ambienceLevelFrom, ambientGain, ambientList, anyAmbience, evenFrom, noAmbience, toggleAmbient } from './ambience';
-import { ambienceGain, ambientSpans } from '../../audio/ambience';
+import { AMBIENCE_LEVEL_DEFAULT, AMBIENT_SOUNDS, ambienceFrom, ambienceLevelFrom, ambienceSideFrom, breatheWords, distanceWords, ambientGain, ambientList, anyAmbience, evenFrom, noAmbience, toggleAmbient } from './ambience';
+import { ambienceGain, ambientPlace, ambientSpans, ambientWidth, breatheAt, breatheStep, type BreathState } from '../../audio/ambience';
 import { makeAmbient } from '../../audio/ambienceSounds';
 import { rollAmbience, type AmbientRecipe } from '../patterns/songAmbience';
 import { buildSnapshot, applySnapshot } from '../project/snapshot';
@@ -8,6 +8,81 @@ import { fresh } from '../project/testState';
 import { AMBIENT, flavorById } from '../styles/recipes';
 import { ALL_STYLES, flavorsOf } from '../styles/styles';
 import type { SlotPart } from '../patterns/song';
+
+describe('ambient sounds: Near-Far and Breathe (item 94)', () => {
+	it('are saved only away from the middle; a song from before has both there', () => {
+		const st = fresh();
+		st.patterns.ambience.value = [['rain'], [], [], [], [], []];
+		expect((buildSnapshot(st) as any).ambience).toEqual({ level: 0.3, even: true });
+		st.ambience.distance = 0.6;
+		st.ambience.breathe = -0.25;
+		const saved = JSON.parse(JSON.stringify(buildSnapshot(st)));
+		expect(saved.ambience).toEqual({ level: 0.3, even: true, distance: 0.6, breathe: -0.25 });
+		const other = fresh();
+		applySnapshot(other, saved);
+		expect([other.ambience.distance, other.ambience.breathe]).toEqual([0.6, -0.25]);
+		delete saved.ambience.distance;
+		delete saved.ambience.breathe;
+		applySnapshot(other, saved);
+		expect([other.ambience.distance, other.ambience.breathe]).toEqual([0, 0]);
+		expect([undefined, 'x', NaN, 4, -4, 0.2].map(ambienceSideFrom)).toEqual([0, 0, 0, 1, -1, 0.2]);
+	});
+
+	it('say where they are in words', () => {
+		expect([-1, 0, 0.004, 0.4].map(distanceWords)).toEqual(['Near 100%', 'Middle', 'Middle', 'Far 40%']);
+		expect([-0.5, 0, 1].map(breatheWords)).toEqual(['Swell 50%', 'Off', 'Dip 100%']);
+	});
+
+	it('Near-Far in the middle changes nothing; to the right the highs go, a little at a time, and to the left they come', () => {
+		for (const s of AMBIENT_SOUNDS) {
+			expect(ambientPlace(s, 0)).toEqual({ shelfDb: 0, hz: Infinity, gain: 1 });
+			const far = [0.25, 0.5, 0.75, 1].map((d) => ambientPlace(s, d));
+			for (let i = 1; i < far.length; i++) {
+				expect(far[i]!.hz).toBeLessThan(far[i - 1]!.hz);
+				expect(far[i]!.shelfDb).toBeLessThan(far[i - 1]!.shelfDb);
+			}
+			expect(far[3]!.hz).toBeLessThan(3000);
+			expect(ambientPlace(s, -1)).toMatchObject({ hz: Infinity, shelfDb: 7.2 });
+			// (no jump between two places of the table)
+			for (let d = -1; d < 1; d += 0.01) expect(Math.abs(20 * Math.log10(ambientPlace(s, d + 0.01).gain / ambientPlace(s, d).gain))).toBeLessThan(0.35);
+		}
+		expect([-1, 0, 1].map(ambientWidth)).toEqual([1.7, 1, 0.25]);
+	});
+
+	it('Breathe: a swell a bar to the left, a dip on each beat to the right, nothing in the middle', () => {
+		for (const p of [0, 0.3, 0.99]) expect(breatheAt(0, p)).toBe(1);
+		expect(breatheAt(-1, 0)).toBeCloseTo(0.162, 3);
+		expect(breatheAt(-1, 0.5)).toBeCloseTo(1.35, 3);
+		for (const beat of [0, 0.25, 0.5, 0.75]) {
+			expect(breatheAt(1, beat)).toBeCloseTo(0.162, 3);
+			expect(breatheAt(1, beat + 0.24)).toBeCloseTo(1.35, 3);
+		}
+		expect(breatheAt(0.5, 0)).toBeCloseTo(0.581, 3);
+	});
+
+	it('Breathe runs on from step to step with no jump, and lets go when it\'s turned off', () => {
+		const lines: { t: number; v: number; set: boolean }[] = [];
+		const gain = { setValueAtTime: (v: number, t: number) => { lines.push({ t, v, set: true }); }, linearRampToValueAtTime: (v: number, t: number) => { lines.push({ t, v, set: false }); }, cancelScheduledValues() {} } as unknown as AudioParam;
+		let last: BreathState = null;
+		const S = 0.125;
+		for (let i = 0; i < 48; i++) last = breatheStep(gain, i < 32 ? 1 : 0, i % 16, 16, i * S, S, last);
+		// In time order, and a value set is the one the line before had come to
+		for (let k = 1; k < lines.length; k++) {
+			expect(lines[k]!.t).toBeGreaterThan(lines[k - 1]!.t);
+			if (lines[k]!.set) expect(lines[k]!.v).toBeCloseTo(lines[k - 1]!.v, 6);
+		}
+		// 20 ms into a beat it's down; at its end, up
+		expect(lines.find((x) => Math.abs(x.t - 0.52) < 1e-9)!.v).toBeCloseTo(0.162, 3);
+		expect(lines.find((x) => Math.abs(x.t - 1) < 1e-9)!.v).toBeCloseTo(1.35, 3);
+		// Off: back to 1 within a step, then nothing more
+		expect(last).toEqual({ t: 33 * S, v: 1 });
+		expect(lines[lines.length - 1]).toEqual({ t: 33 * S, v: 1, set: false });
+		// Never turned: it never touches the gain
+		lines.length = 0;
+		expect(breatheStep(gain, 0, 0, 16, 0, S, null)).toBeNull();
+		expect(lines).toEqual([]);
+	});
+});
 
 describe('ambient sounds: which are on (item 82)', () => {
 	it('switches a sound on and off in one pattern, the others untouched', () => {

@@ -38,7 +38,7 @@ import { applyDrums, drumsSnapshot, resetDrums, type Drums } from '../machines/d
 import { everyUsed, fitDrumRow, fitEvery, type DrumEvery } from '../../audio/drums';
 import { applyDrift, driftSnapshot, resetDrift, type Drift } from '../machines/drift';
 import { applyMix, mixSnapshot, resetMix, type MachineMix } from '../machines/mix';
-import { AMBIENCE_LEVEL_DEFAULT, ambienceFrom, ambienceLevelFrom, anyAmbience, evenFrom, noAmbience, type SlotAmbience } from '../machines/ambience';
+import { AMBIENCE_LEVEL_DEFAULT, ambienceFrom, ambienceLevelFrom, ambienceSideFrom, anyAmbience, evenFrom, noAmbience, type SlotAmbience } from '../machines/ambience';
 import { applyChop, chopSnapshot, resetChop, type Chop } from '../machines/chop';
 import { ANY_STYLE, flavorIdFrom, styleIdFrom } from '../styles/styles';
 import { rolledFrom } from '../styles/rolled';
@@ -154,8 +154,8 @@ export type ProjectState = {
 	mixer: { rhythmPedals: Ref<number>; mix: MachineMix };
 	// Chop (the rail's row under the machines, the plan's item 65; src/lib/machines/chop.ts), reactive
 	chop: Chop;
-	// The ambient sounds' Level (item 82), reactive
-	ambience: { level: number; even: boolean };
+	// The ambient sounds' knobs (item 82; Near-Far and Breathe, item 94), reactive
+	ambience: { level: number; even: boolean; distance: number; breathe: number };
 	// The master switch (src/audio/master.ts, the plan's item 68): on the output, before the
 	// limiter. Not part of a sound (a preset leaves it), so a group of its own, not in `fx`
 	master: { enabled: Ref<boolean> };
@@ -483,8 +483,10 @@ export function buildSnapshot(st: ProjectState) {
 
 		// Chop (item 65): on or off, its Cut, Fill, Every and Depth
 		chop: chopSnapshot(st.chop),
-		// The ambient sounds' Level (item 82): only with one on, or once it's turned
-		...(anyAmbience(st.patterns.ambience.value) || st.ambience.level !== AMBIENCE_LEVEL_DEFAULT ? { ambience: { level: st.ambience.level, ...(st.ambience.even ? { even: true } : {}) } } : {}),
+		// The ambient sounds' knobs (item 82): only with one on, or once one is turned; Near-Far and Breathe
+		// (item 94) only away from the middle
+		...(anyAmbience(st.patterns.ambience.value) || st.ambience.level !== AMBIENCE_LEVEL_DEFAULT || st.ambience.distance || st.ambience.breathe ? { ambience: { level: st.ambience.level, ...(st.ambience.even ? { even: true } : {}),
+			...(st.ambience.distance ? { distance: st.ambience.distance } : {}), ...(st.ambience.breathe ? { breathe: st.ambience.breathe } : {}) } } : {}),
 		master: { enabled: st.master.enabled.value },
 
 		// melodyUi mirrors the Melody Maker panel, which reports every change through events
@@ -858,11 +860,13 @@ export function applySnapshot(st: ProjectState, s: any) {
 	// Chop (item 65): a project from before has it off (as File → New)
 	if (s.chop && typeof s.chop === 'object') applyChop(st.chop, s.chop);
 	else if (Array.isArray(s.instruments) && s.instruments.length) resetChop(st.chop);
-	// The ambient sounds' Level (item 82): a whole project without one has the default. Evened (item
+	// The ambient sounds' knobs (item 82): a whole project without them has the defaults. Evened (item
 	// 87) but in a project saved with one on before that
 	if (whole || s.ambience) {
 		st.ambience.level = ambienceLevelFrom(s.ambience?.level);
 		st.ambience.even = evenFrom(s.ambience, s.patterns?.ambience);
+		st.ambience.distance = ambienceSideFrom(s.ambience?.distance);
+		st.ambience.breathe = ambienceSideFrom(s.ambience?.breathe);
 	}
 	// The master switch (item 68): off in a project saved before it, as Chop is
 	if (s.master && typeof s.master === 'object') st.master.enabled.value = s.master.enabled === true;
@@ -1042,6 +1046,8 @@ export function resetToFactoryDefaults(st: ProjectState) {
 	st.patterns.ambience.value = noAmbience(patternSlots.value.length);
 	st.ambience.level = AMBIENCE_LEVEL_DEFAULT;
 	st.ambience.even = true;
+	st.ambience.distance = 0;
+	st.ambience.breathe = 0;
 	st.master.enabled.value = false;
 
 	selectedWaveform.value = 'sine';

@@ -2,7 +2,7 @@
 <!-- The ambient sounds (the plan's item 82; look A of two placement mockups): the rail's row over
      the pattern keys, since each sound is on or off for the pattern showing: AMBIENCE, "in pattern
      A" in its colour, a key a sound (its picture, its light in the LEDs' colour while it's on) and
-     one Level for all of them. DrumSequencer applies the changes; what they play is
+     three knobs for all of them: Level, Near-Far and Breathe (item 94). DrumSequencer applies the changes; what they play is
      src/audio/ambience.ts. The Simple view has its own strip of them (AmbienceStrip.vue). -->
 <template>
     <div class="amb-box">
@@ -13,12 +13,23 @@
             :title="`${AMBIENT_NAMES[s]} in pattern ${name}: ${on.includes(s) ? 'on' : 'off'}`" @click="emit('toggle', s)">
             <svg viewBox="0 0 32 32" aria-hidden="true"><path :d="ICONS[s].line" /><path v-if="ICONS[s].solid" :d="ICONS[s].solid" class="solid" /></svg>
         </button>
-        <div class="amb-level" :title="`Ambience level ${pct}`">
+        <div class="amb-knob" title="How far away the ambient sounds are: left, all around you; right, behind a closed window">
+            <span class="amb-word" aria-hidden="true">Near–Far</span>
+            <span v-if="turning === 'distance'" class="amb-pop">{{ distanceWords(distance) }}</span>
+            <Knob midi-id="ambience.distance" v-model="distance" label="Ambience near to far" hideLabel size="mini" :value-text="distanceWords(distance)"
+                :min="-1" :max="1" :step="0.01" bipolar :useThemeArc="true" @knobStart="turning = 'distance'" @knobEnd="turning = ''" />
+        </div>
+        <div class="amb-knob" title="The ambient sounds move with the song: left, they swell once a bar; right, they dip on every beat">
+            <span class="amb-word" aria-hidden="true">Breathe</span>
+            <span v-if="turning === 'breathe'" class="amb-pop">{{ breatheWords(breathe) }}</span>
+            <Knob midi-id="ambience.breathe" v-model="breathe" label="Ambience breathe" hideLabel size="mini" :value-text="breatheWords(breathe)"
+                :min="-1" :max="1" :step="0.01" bipolar :useThemeArc="true" @knobStart="turning = 'breathe'" @knobEnd="turning = ''" />
+        </div>
+        <div class="amb-knob" title="How loud the ambient sounds are">
             <span class="amb-word" aria-hidden="true">Level</span>
-            <span v-if="turning" class="amb-pop">{{ pct }}</span>
-            <Knob midi-id="ambience.level" :modelValue="level" @update:modelValue="(v: number) => emit('level', v)"
-                label="Ambience level" hideLabel size="mini" :value-text="pct" :min="0" :max="1" :step="0.01"
-                :useThemeArc="true" @knobStart="turning = true" @knobEnd="turning = false" />
+            <span v-if="turning === 'level'" class="amb-pop">{{ pct }}</span>
+            <Knob midi-id="ambience.level" v-model="level" label="Ambience level" hideLabel size="mini" :value-text="pct"
+                :min="0" :max="1" :step="0.01" :useThemeArc="true" @knobStart="turning = 'level'" @knobEnd="turning = ''" />
         </div>
     </div>
     </div>
@@ -27,14 +38,17 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import Knob from './Knob.vue';
-import { AMBIENT_NAMES, AMBIENT_SOUNDS, type AmbientSound } from '../lib/machines/ambience';
+import { AMBIENT_NAMES, AMBIENT_SOUNDS, breatheWords, distanceWords, type AmbientSound } from '../lib/machines/ambience';
 import { SLOT_NAMES, slotColour } from '../lib/patterns/slots';
 
-const props = defineProps<{ on: readonly AmbientSound[]; slotIndex: number; level: number }>();
-const emit = defineEmits<{ (e: 'toggle', s: AmbientSound): void; (e: 'level', v: number): void }>();
+const props = defineProps<{ on: readonly AmbientSound[]; slotIndex: number }>();
+const emit = defineEmits<{ (e: 'toggle', s: AmbientSound): void }>();
+const level = defineModel<number>('level', { required: true });
+const distance = defineModel<number>('distance', { required: true });
+const breathe = defineModel<number>('breathe', { required: true });
 const name = computed(() => SLOT_NAMES[props.slotIndex]);
-const pct = computed(() => `${Math.round(props.level * 100)}%`);
-const turning = ref(false);
+const pct = computed(() => `${Math.round(level.value * 100)}%`);
+const turning = ref(''); // the knob being turned: its value over it
 
 // The pictures, drawn in one line each (and what's filled)
 const CLOUD = 'M9 18.5h14a4.8 4.8 0 0 0 .5-9.6A7 7 0 0 0 10 8a5.3 5.3 0 0 0-1 10.5z';
@@ -113,26 +127,27 @@ const ICONS: Record<AmbientSound, { line: string; solid?: string }> = {
 
 .amb-key .solid { fill: currentColor; stroke-width: 1; }
 
-.amb-level {
+.amb-knob {
     position: relative;
     flex: none;
-    width: 34px;
+    min-width: 34px;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 1px;
 }
 
-.amb-level :deep(.knob) { margin: 0; }
+.amb-knob :deep(.knob) { margin: 0; }
 
 .amb-word {
     font: 700 10px/8px var(--pt-font);
     letter-spacing: 0;
     text-transform: uppercase;
+    white-space: nowrap;
     color: var(--pt-text-dim, #b9a8d8);
 }
 
-/* The value while Level turns, as the rail's others */
+/* The value while one turns, as the rail's others */
 .amb-pop {
     position: absolute;
     left: 50%;

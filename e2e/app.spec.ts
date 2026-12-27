@@ -3872,6 +3872,10 @@ test('LFO rates are locked to the bar: 16 bars to 1/64, the cycle starts on bar 
 	await page.keyboard.press('Home');
 	for (const bars of ['16 bars', '8 bars', '4 bars', '2 bars']) { // (16 and 8 since item 87)
 		await expect(rate).toHaveAttribute('aria-valuetext', bars);
+		// The steps along its screen: 256 of them at 16 bars, each still with a width (item 94: it was below nothing)
+		const widths = await lfo.locator('.lv-step').evaluateAll((els) => els.map((el) => Number(el.getAttribute('width'))));
+		expect(widths).toHaveLength(16 * parseInt(bars));
+		expect(Math.min(...widths), bars).toBeGreaterThan(0.5);
 		if (bars !== '2 bars') await page.keyboard.press('ArrowUp');
 	}
 
@@ -6922,7 +6926,7 @@ test("MIDI learn: a controller knob turns the knob it's linked to, along its ran
 	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeHidden();
 	await openSettings(page);
 	await expect(learn).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.locator('.knob-wrapper.midi-learnable')).toHaveCount(73); // Feel since item 87, the ambient sounds' Level since item 82, Bass's eight since PR 115, the rail's Pedals since PR 116, Drums' 14 since PR 119, Drift's 9 since PR 122, less the reverb's PRE since PR 126, Drift's Motion depth since PR 137, its Pulse depth since PR 138, its Particle since item 36, Chop's Depth since item 65
+	await expect(page.locator('.knob-wrapper.midi-learnable')).toHaveCount(75); // the ambient sounds' Near-Far and Breathe since item 94, Feel since item 87, the ambient sounds' Level since item 82, Bass's eight since PR 115, the rail's Pedals since PR 116, Drums' 14 since PR 119, Drift's 9 since PR 122, less the reverb's PRE since PR 126, Drift's Motion depth since PR 137, its Pulse depth since PR 138, its Particle since item 36, Chop's Depth since item 65
 	await cutoff.click();
 	await expect(cutoff).toHaveClass(/\bmidi-armed\b/);
 	await expect(bar).toContainText('Cutoff: turn a knob on your controller.');
@@ -15166,6 +15170,8 @@ test('Chop (item 65): a row in Song, picking no instrument; its toggle (counted)
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('listbox', { name: 'Fill' })).toBeHidden();
 	await page.keyboard.press('ArrowRight');
+	await expect(row.getByRole('button', { name: 'Fill: Climb' })).toBeVisible(); // (item 94)
+	await page.keyboard.press('ArrowRight');
 	await expect(row.getByRole('button', { name: 'Fill: Stop' })).toBeVisible();
 	await page.waitForTimeout(SETTLED);
 	// Every: 4, 8, At change (item 75), then round to 1; Shift+click back to At change and 8
@@ -15260,6 +15266,21 @@ test('Chop in the export (item 65): 1/16 halves every 16th, Depth mixes it back,
 		expect(crossings(t + 1.8, t + 1.9), `bar ${bar + 1}`).toBeLessThan(crossings(t + 0.5, t + 0.9) * 0.5);
 		expect(wavWindow(stop, t + 1.975, t + 1.995).rms, `bar ${bar + 1}`).toBeLessThan(steady * 0.3);
 		if (bar < 3) expect(wavWindow(stop, t + 2.01, t + 2.1).rms, `bar ${bar + 2}`).toBeGreaterThan(steady * 0.7);
+	}
+
+	// Climb (item 94) every bar: its last half is one 16th eight times, higher each time, an octave in all
+	await importDrift(page, 'Chop climb', held, (d) => { chord(d); d.chop = chop({ cut: 'off', fill: 'climb', every: 1 }); });
+	const climb = wavSamples(await render());
+	const pitch = (from: number, to: number) => {
+		let n = 0;
+		for (let i = Math.round(from * climb.rate) + 1; i < Math.round(to * climb.rate); i++) if ((climb.samples[i - 1] < 0) !== (climb.samples[i] < 0)) n++;
+		return n / (to - from);
+	};
+	for (const bar of [1, 2, 3]) {
+		const at = (k: number) => pitch(bar * 2 + 1 + k * 0.125 + 0.01, bar * 2 + 1 + (k + 1) * 0.125 - 0.01);
+		expect(at(7) / at(0), `bar ${bar + 1}, its last 16th over the climb's first`).toBeGreaterThan(1.7);
+		expect(at(7) / at(0), `bar ${bar + 1}, its last 16th over the climb's first`).toBeLessThan(2.3);
+		expect(at(4), `bar ${bar + 1}, on its way`).toBeGreaterThan(at(0) * 1.2);
 	}
 
 	// Bass alone, a long note every beat: at Pedals 0 uncut, at Pedals 100 % cut; with Drift's chord
@@ -17567,6 +17588,22 @@ test('item 82: a key for each ambient sound, on or off for the pattern showing (
 	d = await saved();
 	expect(d.patterns.ambience).toEqual([['rain', 'crickets'], ['thunder'], null, null, null, null]);
 	expect(d.ambience).toEqual({ level: 1, even: true }); // (even: item 87's levels for the crickets and thunder)
+	// Near-Far and Breathe (item 94), at rest in the middle until they're turned
+	const near = page.locator('.amb-row').getByRole('slider', { name: 'Ambience near to far' }), breathe = page.locator('.amb-row').getByRole('slider', { name: 'Ambience breathe' });
+	await expect(near).toHaveAttribute('aria-valuetext', 'Middle');
+	await expect(breathe).toHaveAttribute('aria-valuetext', 'Off');
+	await near.focus();
+	await page.keyboard.press('Home');
+	await expect(near).toHaveAttribute('aria-valuetext', 'Near 100%');
+	await page.waitForTimeout(SETTLED);
+	await breathe.focus();
+	await page.keyboard.press('End');
+	await expect(breathe).toHaveAttribute('aria-valuetext', 'Dip 100%');
+	await page.waitForTimeout(SETTLED);
+	expect((await saved()).ambience).toEqual({ level: 1, even: true, distance: -1, breathe: 1 });
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(breathe).toHaveAttribute('aria-valuetext', 'Off');
+	await expect(near).toHaveAttribute('aria-valuetext', 'Near 100%');
 	// Copied with its pattern
 	await slotButton(page, 'A').click();
 	await page.locator('.mr-copy').click();
@@ -17581,6 +17618,7 @@ test('item 82: a key for each ambient sound, on or off for the pattern showing (
 	await slotButton(page, 'A').click();
 	await expect(page.locator('.amb-key[aria-pressed="true"]')).toHaveCount(1);
 	await expect(level).toHaveAttribute('aria-valuetext', '20%');
+	await expect(near).toHaveAttribute('aria-valuetext', 'Middle');
 	expect((await saved()).ambience).toEqual({ level: 0.2 }); // (saved before item 87: it keeps the levels it had)
 	await chooseFromFileMenu(page, 'New');
 	await expect(page.locator('.amb-key[aria-pressed="true"]')).toHaveCount(0);
@@ -17685,6 +17723,19 @@ test('item 82: exported, the sound plays in its pattern\'s bars, round the pedal
 	const loud = rms(l.ambience, 0.7, 1.3), seam = rms(l.ambience, 0, 0.5);
 	expect(seam / loud).toBeGreaterThan(0.75);
 	expect(seam / loud).toBeLessThan(1.35);
+	// Near-Far and Breathe (item 94): far away, its highs are gone and it's a little quieter; Dip takes it down
+	// on every beat; and the stems still add up. (120 BPM: a beat is half a second)
+	const highs = (w: Buffer) => { const { samples: x } = wavSamples(w); let d = 0, t = 0; for (let i = 2; i < x.length; i++) { d += (x[i] - x[i - 2]) ** 2; t += x[i] ** 2; } return d / t; };
+	const knobs = (k: object) => importChanged(page, 'Ambience knobs', (d) => { d.patterns.chainOn = false; d.patterns.ambience = [['rain']]; d.patterns.slots[0] = null; d.ambience = { level: 1, even: true, ...k }; });
+	await knobs({ distance: 1 });
+	const far = await stems('To loop');
+	expect(highs(far.ambience)).toBeLessThan(highs(l.ambience) / 15);
+	expect(rms(far.ambience, 0.7, 1.9) / loud).toBeLessThan(0.95);
+	expect(rms(far.ambience, 0.7, 1.9) / loud).toBeGreaterThan(0.4);
+	await knobs({ breathe: 1 });
+	const dip = await stems('To loop');
+	for (const beat of [0.5, 1, 1.5]) expect(rms(dip.ambience, beat + 0.02, beat + 0.1) / rms(dip.ambience, beat - 0.1, beat - 0.02), `the beat at ${beat} s`).toBeLessThan(0.45);
+	expect(worst(dip.mix, [dip.ambience, dip.synth])).toBeLessThan(1e-3);
 	// None on: no stem of them
 	await importChanged(page, 'No ambience', (d) => { delete d.patterns.ambience; });
 	expect((await stems('To loop')).names.some((n) => /_ambience\.wav$/i.test(n))).toBe(false);
@@ -17707,6 +17758,17 @@ test('item 82: the Simple view\'s FX page has them on a strip under the lo-fi de
 	const d = await exportFromMenu(page);
 	expect(d.patterns.ambience[0]).toEqual(['waves']);
 	expect(d.ambience.level).toBeCloseTo(0.6, 5);
+	// Near-Far and Breathe (item 94)
+	const knob = (n: string) => strip.getByRole('slider', { name: n });
+	await expect(knob('Ambience near to far')).toHaveAttribute('aria-valuetext', 'Middle');
+	await knob('Ambience near to far').focus();
+	await page.keyboard.press('End');
+	await expect(knob('Ambience near to far')).toHaveAttribute('aria-valuetext', 'Far 100%');
+	await knob('Ambience breathe').focus();
+	await page.keyboard.press('Home');
+	await expect(knob('Ambience breathe')).toHaveAttribute('aria-valuetext', 'Swell 100%');
+	await page.waitForTimeout(SETTLED);
+	expect((await exportFromMenu(page)).ambience).toMatchObject({ distance: 1, breathe: -1 });
 	// At each tablet's size: every key a finger's, on the page, over nothing else
 	for (const [width, height] of [[1180, 820], [1024, 768], [1024, 690], [960, 600], [810, 1080], [744, 1133], [600, 960]]) {
 		await page.setViewportSize({ width, height });
@@ -17716,13 +17778,13 @@ test('item 82: the Simple view\'s FX page has them on a strip under the lo-fi de
 			const pg = document.querySelector('.pv-page.pv-fx')!;
 			return {
 				page: box(pg), deck: box(pg.querySelector('.tape-pedal.is-deck .panel-bottom')!), pedals: [...pg.children].slice(0, 3).map(box),
-				reverb: box(pg.querySelector('.reverb-pedal')!), keys: [...pg.querySelectorAll('.ambs-key, .ambs .pv-stairs, .own-key')].map(box),
+				reverb: box(pg.querySelector('.reverb-pedal')!), keys: [...pg.querySelectorAll('.ambs-key, .ambs-turn, .ambs .pv-stairs, .own-key')].map(box), strip: box(pg.querySelector('.ambs')!),
 				scrolls: document.documentElement.scrollHeight > innerHeight + 1,
 			};
 		});
 		const at = `${width} x ${height}`;
 		expect(m.scrolls, at).toBe(false);
-		expect(m.keys, at).toHaveLength(7);
+		expect(m.keys, at).toHaveLength(9);
 		m.keys.forEach((k, i) => {
 			expect(k.r - k.l, `${at}: key ${i} wide`).toBeGreaterThanOrEqual(43.5);
 			expect(k.b - k.t, `${at}: key ${i} tall`).toBeGreaterThanOrEqual(35.5);
@@ -17730,7 +17792,11 @@ test('item 82: the Simple view\'s FX page has them on a strip under the lo-fi de
 			expect(k.b, `${at}: key ${i} on the page`).toBeLessThanOrEqual(m.page.b);
 			expect(k.r, `${at}: key ${i} on the page`).toBeLessThanOrEqual(m.page.r);
 		});
-		for (let i = 1; i < 6; i++) expect(m.keys[i].l, `${at}: key ${i}`).toBeGreaterThanOrEqual(m.keys[i - 1].r);
+		for (let i = 1; i < 8; i++) expect(m.keys[i].l, `${at}: key ${i}`).toBeGreaterThanOrEqual(m.keys[i - 1].r);
+		for (let i = 0; i < 8; i++) {
+			expect(m.keys[i].r, `${at}: key ${i} in the strip`).toBeLessThanOrEqual(m.strip.r);
+			expect(m.keys[i].b, `${at}: key ${i} in the strip`).toBeLessThanOrEqual(m.strip.b + 0.5);
+		}
 		for (const p of m.pedals) expect(m.deck.t, `${at}: the deck under the pedals`).toBeGreaterThanOrEqual(p.b);
 	}
 });

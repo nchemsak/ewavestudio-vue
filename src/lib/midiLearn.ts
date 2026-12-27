@@ -98,8 +98,10 @@ export const MIDI_KNOBS: Record<string, string> = {
 	'drift.particle': 'Drift particle',
 	// Chop (the plan's item 65): its Depth (Cut, Fill and Every are switches)
 	'chop.depth': 'Chop depth',
-	// The ambient sounds' one Level (item 82; each sound's key is a switch)
+	// The ambient sounds' Level (item 82; each sound's key is a switch), Near-Far and Breathe (item 94)
 	'ambience.level': 'Ambience level',
+	'ambience.distance': 'Ambience near to far',
+	'ambience.breathe': 'Ambience breathe',
 };
 
 export function ccKey(channel: number, controller: number): CcKey {

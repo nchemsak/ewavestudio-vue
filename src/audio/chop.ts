@@ -169,6 +169,16 @@ class PlanBuilder {
 		if (back && this.st.lag[this.st.on]! !== 0) this.switchTo(to, 0);
 	}
 
+	/** The slice at `src` played `rate` times as fast from a to b, so that much higher: the head's lag
+	 * changes evenly all through (item 94) */
+	playAt(src: number, rate: number, a: number, b: number) {
+		if (Math.abs(a - src) > 1e-6) this.switchTo(a, a - src);
+		if (rate === 1) return;
+		const v = a - src + (1 - rate) * (b - a);
+		this.plan.heads[this.st.on]!.lag.push({ t: a, kind: 'set', v: a - src }, { t: b, kind: 'lin', v });
+		this.st.lag[this.st.on] = v;
+	}
+
 	/** A tape stop from t over dur: the speed falls to nothing (`shape`: linear, or 'brake' faster
 	 * at first), the head fades as it stops; silent until `back`, where the sound returns (spun up
 	 * over `spin` seconds if given) */
@@ -215,20 +225,23 @@ export function barRandom(bar: number, k: number): number {
 }
 
 /** The fill at the end of this bar: the Fill every N bars (its last bar), and with Roll every 2
- * bars or more, a short one halfway (the last 8th repeating its first 32nd); a roll too slow for
- * the heads (under 40 BPM) is the short one */
-export type ChopMove = 'roll' | 'short' | 'stop' | 'brake' | 'spin';
+ * bars or more, a short one halfway (the last 8th repeating its first 32nd); a roll or a climb too
+ * slow for the heads (under 40 BPM) is the short one */
+export type ChopMove = 'roll' | 'short' | 'climb' | 'stop' | 'brake' | 'spin';
+/** Climb's slices (item 94): the half bar's first 16th, each time a little faster and so higher, the last an octave up */
+export const CLIMB = 8;
+export const climbRate = (k: number) => 2 ** (k / (CLIMB - 1));
 export function barMove(m: ChopMoves, bar: number, stepS: number): ChopMove | null {
 	if (m.fill === 'off') return null;
 	const n = Math.max(1, Math.round(m.every)), pos = ((bar % n) + n) % n;
-	if (pos === n - 1) return m.fill === 'roll' && 7.5 * stepS > MAX_LAG_S ? 'short' : m.fill;
+	if (pos === n - 1) return (m.fill === 'roll' || m.fill === 'climb') && 7.5 * stepS > MAX_LAG_S ? 'short' : m.fill;
 	return m.fill === 'roll' && n >= 2 && pos === n / 2 - 1 ? 'short' : null;
 }
 
-/** When the fill starts, before the bar's end: the roll the last half bar, a stop or a spin the
- * last beat, a brake and the short roll the last 8th */
+/** When the fill starts, before the bar's end: the roll and the climb the last half bar, a stop or a
+ * spin the last beat, a brake and the short roll the last 8th */
 export function moveStart(move: ChopMove, end: number, stepS: number): number {
-	return end - (move === 'roll' ? 8 : move === 'stop' || move === 'spin' ? 4 : 2) * stepS;
+	return end - (move === 'roll' || move === 'climb' ? 8 : move === 'stop' || move === 'spin' ? 4 : 2) * stepS;
 }
 
 /** The gate's openings in a bar: [start, end, edge, stays open into what follows]. The fill takes
@@ -336,7 +349,10 @@ export function chopBarPlan(m: ChopMoves, g: ChopBar, st: ChopHeads): ChopPlan {
 		P.repeat(s, g.stepS, s + beatS, s + beatS * 1.5, false);
 		P.repeat(s, g.stepS / 2, s + beatS * 1.5, end);
 	} else if (move === 'short') P.repeat(from!, g.stepS / 2, from!, end);
-	else if (move === 'stop') P.stop(from!, beatS, end);
+	else if (move === 'climb') {
+		for (let k = 0; k < CLIMB; k++) P.playAt(from!, climbRate(k), from! + k * g.stepS, from! + (k + 1) * g.stepS);
+		P.switchTo(end, 0);
+	} else if (move === 'stop') P.stop(from!, beatS, end);
 	else if (move === 'brake') P.stop(from!, 2 * g.stepS, end, 'brake');
 	else if (move === 'spin') P.stop(from!, beatS, end, 'linear', 2 * g.stepS);
 	return P.plan;

@@ -52,7 +52,7 @@ describe('Styles for Roll a song (item 64)', () => {
 		for (const gone of ['game-adventure', 'horror-slasher', 'beach-ska', 'underwater-coral']) expect(flavorById(gone), gone).toBeNull();
 	});
 
-	it('the list since item 85: Lofi, Daydream, Nightmare and Experimental; Beach and five kinds out of it; item 87\'s sixteen, item 90\'s four and item 91\'s two in', () => {
+	it('the list since item 85: Lofi, Daydream, Nightmare and Experimental; Beach and five kinds out of it; item 87\'s sixteen, item 90\'s four and item 91\'s two in; three of Experimental\'s out in item 94', () => {
 		// ids are saved: a renamed style keeps its own (Glitch's, Horror's), only Daydream's is new
 		expect(STYLES.map((st) => [st.id, st.name])).toEqual([['ambient', 'Ambient'], ['synthwave', 'Synthwave & synth-pop'], ['club', 'Club'],
 			['dnb', 'Drum and bass'], ['idm', 'Experimental'], ['trap', 'Trap & witch house'], ['lofi', 'Lofi'], ['daydream', 'Daydream'],
@@ -61,7 +61,7 @@ describe('Styles for Roll a song (item 64)', () => {
 		expect(of('club')).toEqual(['house-deep', 'house-acid', 'techno-driving', 'techno-hypnotic', 'trance-uplifting', 'trance-progressive', 'club-jersey']);
 		expect(of('ambient')).toEqual(['ambient-float', 'ambient-pulse', 'ambient-bells', 'ambient-garden', 'beach-dub']);
 		expect(of('synthwave')).toEqual(['synthwave-outrun', 'synthwave-night', 'synthwave-sunset', 'pop-synthpop', 'pop-hyperpop']);
-		expect(of('idm')).toEqual(['idm-cutup', 'idm-clockwork', 'idm-arpstorm', 'idm-mashup', 'idm-deconstructed', 'idm-homemade', 'idm-cascade', 'idm-marbles', 'idm-phase']);
+		expect(of('idm')).toEqual(['idm-arpstorm', 'idm-mashup', 'idm-homemade', 'idm-cascade', 'idm-marbles', 'idm-phase']);
 		expect(of('dnb')).toEqual(['dnb-liquid', 'dnb-jungle', 'dnb-halftime', 'dnb-minimal']);
 		expect(of('trap')).toEqual(['trap-trap', 'trap-witch', 'trap-swoon', 'trap-slowrave', 'trap-drag', 'trap-drill', 'trap-sigil']);
 		expect(of('lofi')).toEqual(['lofi-lofi', 'lofi-triphop', 'idm-wonky', 'lofi-noir']);
@@ -70,7 +70,7 @@ describe('Styles for Roll a song (item 64)', () => {
 		expect(of('game')).toEqual(['game-boss', 'game-chip', 'game-final']);
 		// a song in one that left still has its name and its recipe
 		const left = FLAVORS.map((f) => f.id).filter((id) => !STYLES.some((st) => st.flavors.some((f) => f.id === id)));
-		expect(left.sort()).toEqual(['beach-reggae', 'dnb-neuro', 'lofi-chill', 'techno-industrial', 'trap-dark']);
+		expect(left.sort()).toEqual(['beach-reggae', 'dnb-neuro', 'idm-clockwork', 'idm-cutup', 'idm-deconstructed', 'lofi-chill', 'techno-industrial', 'trap-dark']);
 		expect(styleById('beach')?.name).toBe('Beach');
 		expect(flavorById('lofi-chill')?.name).toBe('Chillhop');
 	});
@@ -91,7 +91,8 @@ describe('Styles for Roll a song (item 64)', () => {
 		expect(opens('idm', '')).toEqual(['idm', '']);
 		expect(opens('horror', '')).toEqual(['horror', '']);
 		// out of the list: kept
-		for (const [style, flavor] of [['beach', 'beach-reggae'], ['lofi', 'lofi-chill'], ['trap', 'trap-dark'], ['club', 'techno-industrial'], ['dnb', 'dnb-neuro']])
+		for (const [style, flavor] of [['beach', 'beach-reggae'], ['lofi', 'lofi-chill'], ['trap', 'trap-dark'], ['club', 'techno-industrial'], ['dnb', 'dnb-neuro'],
+			['idm', 'idm-cutup'], ['idm', 'idm-clockwork'], ['idm', 'idm-deconstructed']])
 			expect(opens(style!, flavor!)).toEqual([style, flavor]);
 		expect(opens('beach', '')).toEqual(['beach', '']);
 		expect(opens('techno', 'techno-industrial')).toEqual(['club', 'techno-industrial']); // from before item 76
@@ -104,6 +105,7 @@ describe('Styles for Roll a song (item 64)', () => {
 		for (const part of ['synth', 'bass', 'drums', 'drift'] as const) {
 			expect(flavorFor('lofi', 'lofi-chill', part, r)?.id).toBe('lofi-chill');
 			expect(flavorFor('beach', 'beach-reggae', part, r)?.id).toBe('beach-reggae');
+			expect(flavorFor('idm', 'idm-cutup', part, r)?.id).toBe('idm-cutup');
 		}
 		for (const st of STYLES) {
 			const rolled = new Set(Array.from({ length: 150 }, () => rollFlavor(st.id, r)!.id));

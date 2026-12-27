@@ -441,8 +441,9 @@ notes, and docs/") lists the other files.
   `offset` and `flip` (Phase, Marbles), and the energies `bridge`, `break` and `ending`. An app from before
   takes an energy it doesn't know as no place, and plays the patterns, which hold their notes, as they are.
 - **The ambient sounds** (item 82) are saved only once there's something to say: `patterns.ambience`,
-  a list of names a slot (null for none), with one on in any pattern; `ambience: { level }` with one
-  on, or once Level is off its 50 %. Missing: none on, 50 %. So a share link without them is as long
+  a list of names a slot (null for none), with one on in any pattern; `ambience: { level, even, distance, breathe }` with one
+  on, or once a knob is turned (Level is 30 % since item 85; `distance`, Near–Far, and `breathe`, −1 to 1, only away
+  from the middle, item 94). Missing: none on, 30 %, both in the middle. So a share link without them is as long
   as before.
 
 ## Undo / redo

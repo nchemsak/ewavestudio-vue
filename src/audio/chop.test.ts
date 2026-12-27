@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-	barMove, chopBarPlan, cutRepeats, gateWindows, moveStart, restingHeads, TRANCE, XF, MAX_LAG_S,
+	barMove, CLIMB, chopBarPlan, climbRate, cutRepeats, gateWindows, moveStart, restingHeads, TRANCE, XF, MAX_LAG_S,
 	type Auto, type ChopHeads, type ChopMoves, type ChopPlan,
 } from './chop';
 import { CHOP_CUTS, CHOP_EVERY, CHOP_FILLS, chopMoves } from '../lib/machines/chop';
@@ -70,8 +70,10 @@ describe('Chop: the fills', () => {
 		expect(at({ cut: '1/16', fill: 'off', every: 1 }, 2)).toEqual([null, null]);
 		// A roll too slow for the heads (its last repeat further back than they read) is the short one
 		expect(barMove({ cut: 'off', fill: 'roll', every: 1 }, 0, (MAX_LAG_S + 0.1) / 7.5)).toBe('short');
-		expect([moveStart('roll', 16, 1), moveStart('stop', 16, 1), moveStart('spin', 16, 1), moveStart('brake', 16, 1), moveStart('short', 16, 1)])
-			.toEqual([8, 12, 12, 14, 14]);
+		expect(barMove({ cut: 'off', fill: 'climb', every: 1 }, 0, (MAX_LAG_S + 0.1) / 7.5)).toBe('short');
+		expect(at({ cut: 'off', fill: 'climb', every: 4 }, 4)).toEqual([null, null, null, 'climb']);
+		expect([moveStart('roll', 16, 1), moveStart('climb', 16, 1), moveStart('stop', 16, 1), moveStart('spin', 16, 1), moveStart('brake', 16, 1), moveStart('short', 16, 1)])
+			.toEqual([8, 8, 12, 12, 14, 14]);
 	});
 
 	it('Roll repeats beat 3\'s first 8th, then 16th, then 32nd, then comes back to the sound as it comes', () => {
@@ -82,6 +84,30 @@ describe('Chop: the fills', () => {
 		expect(lags.map((e) => +e.v.toFixed(4))).toEqual([2 * STEP, b, b + STEP, 1.5 * b, 1.5 * b + STEP / 2, 1.5 * b + STEP, 1.5 * b + 1.5 * STEP, 0]);
 		expect(st.lag[st.on]).toBe(0);
 		expect(st.gateOpen).toBe(true);
+	});
+
+	it('Climb (item 94) plays beat 3\'s first 16th eight times, each faster than the last, up to twice as fast, then the sound as it comes', () => {
+		const st = restingHeads(), g = bar(0), from = 8 * STEP;
+		const p = chopBarPlan({ cut: 'off', fill: 'climb', every: 1 }, g, st);
+		// What's heard at t: the head that's up, reading the sound `lag` back (a ramp between a set and a lin)
+		const lagAt = (events: Auto[], t: number) => {
+			let v = 0, at = 0;
+			for (const e of events) {
+				if (e.kind === 'curve') continue;
+				if (e.kind === 'lin' && e.t > t) return v + ((e.v - v) * (t - at)) / (e.t - at);
+				if (e.t > t) break;
+				v = e.v; at = e.t;
+			}
+			return v;
+		};
+		const up = (h: number, t: number) => { let v = h === 0 ? 1 : 0; for (const e of p.heads[h]!.gain) if (e.kind !== 'curve' && e.t <= t) v = e.v; return v; };
+		for (let k = 0; k < CLIMB; k++) for (const u of [0.1, 0.5, 0.9]) {
+			const t = from + (k + u) * STEP, h = up(0, t) > 0.5 ? 0 : 1;
+			expect(up(1 - h, t), `slice ${k}`).toBe(0);
+			expect(t - lagAt(p.heads[h]!.lag, t), `slice ${k} at ${u}`).toBeCloseTo(from + climbRate(k) * u * STEP, 6);
+		}
+		expect([climbRate(0), climbRate(CLIMB - 1)]).toEqual([1, 2]);
+		expect([st.lag[st.on], st.gateOpen, st.returning]).toEqual([0, true, false]);
 	});
 
 	it('Stop, Brake and Spin slow the playing head to nothing and bring the other in at the bar line', () => {

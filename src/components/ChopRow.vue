@@ -72,7 +72,7 @@ import {
     CHOP_CUTS, CHOP_CUT_TIPS, CHOP_CUT_WORDS, CHOP_EVERY, CHOP_FILLS, CHOP_FILL_TIPS, CHOP_FILL_WORDS, chopMoves, stepIn, type Chop,
     type ChopSongBar,
 } from '../lib/machines/chop';
-import { barMove, cutRepeats, gateWindows, moveStart } from '../audio/chop';
+import { barMove, CLIMB, cutRepeats, gateWindows, moveStart } from '../audio/chop';
 
 const props = defineProps<{
     chop: Chop;
@@ -166,13 +166,19 @@ const view = computed(() => {
     for (const r of cutRepeats(c.cut, { t0: 0, stepS: 1, swing: props.swing, steps: 16, bar: shownBar.value }, from, false)) {
         for (let s = r.from; s < r.to - 1e-6; s += r.len) if (s - r.src > 1e-6) slices += ` M${x(s)} ${TOP + 7} L${x(s)} ${H}`;
     }
-    // The fill over the bar's end: a roll's slices, or the stop's speed falling (and spinning back)
+    // The fill over the bar's end: a roll's or a climb's slices, or the stop's speed falling (and spinning back)
     let fill = '';
     if (move === 'roll' || move === 'short') {
         const parts: [number, number, number][] = move === 'roll' ? [[8, 12, 2], [12, 14, 2], [14, 16, 4]] : [[14, 16, 4]];
         for (const [s, e, n] of parts) for (let k = 0; k < n; k++) {
             const l = (e - s) / n;
             fill += ` M${x(s + k * l)} ${H} L${x(s + k * l)} ${TOP} L${x(s + (k + 0.6) * l)} ${TOP} L${x(s + (k + 0.6) * l)} ${H}`;
+        }
+    } else if (move === 'climb') {
+        // (its slices higher and higher, as it sounds)
+        for (let k = 0; k < CLIMB; k++) {
+            const s = from! + k, top = H - (H - TOP) * (0.25 + (0.75 * k) / (CLIMB - 1));
+            fill += ` M${x(s)} ${H} L${x(s)} ${top} L${x(s + 0.6)} ${top} L${x(s + 0.6)} ${H}`;
         }
     } else if (move) {
         const pts: string[] = [];

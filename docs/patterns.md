@@ -797,7 +797,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   the ▾ joined to its top bar key (its list scrolls where the screen is shorter than it).
 - **The styles and their flavours** (`STYLES` in `src/lib/styles/styles.ts`; ids saved, never
   renamed; since item 85, "The list tidied" below, item 87, "Sixteen new kinds", item 90, "Four more
-  Experimental kinds", and item 91, "Softer witch house"), eleven styles and 53 flavours in the list's order:
+  Experimental kinds", and item 91, "Softer witch house"), eleven styles and 50 flavours in the list's order (three of Experimental's
+  out in item 94):
 
   | Style | Its id | Its flavours |
   |---|---|---|
@@ -805,7 +806,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   | Synthwave & synth-pop | `synthwave` | Outrun, Night drive, Sunset, Synth-pop, Hyperpop |
   | Club | `club` | Deep, Acid, Driving, Hypnotic, Uplifting, Progressive, Jersey |
   | Drum and bass | `dnb` | Liquid, Jungle, Halftime, Minimal |
-  | Experimental | `idm` (IDM, then Glitch) | Cut-up, Clockwork, Arp storm, Mash-up, Deconstructed, Homemade, Cascade, Marbles, Phase |
+  | Experimental | `idm` (IDM, then Glitch) | Arp storm, Mash-up, Homemade, Cascade, Marbles, Phase |
   | Trap & witch house | `trap` | Trap, Witch house, Swoon, Slow rave, Drag, Drill, Sigil |
   | Lofi | `lofi` (Lo-fi hip-hop & trip hop) | Lofi, Trip hop, Wonky, Noir |
   | Daydream | `daydream` (new in item 85) | Dream, Warm, Dream pop, Gaze |
@@ -845,7 +846,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   | Minimal | Drum and bass | a rim for a snare, a rolling sub, one echoing stab |
   | Arp storm | Experimental | the maintainer's own example: notes so fast they're a texture, up and down |
   | Mash-up | Experimental | the drums, bass, synth and Drift of four other styles, in one key |
-  | Deconstructed | Experimental | broken kicks, metal, sudden silence, one enormous chord |
+  | Deconstructed | Experimental, until item 94 | broken kicks, metal, sudden silence, one enormous chord |
   | Drag | Trap & witch house | witch house slower again, a tape running down |
   | Drill | Trap & witch house | bass notes that slide, hats in threes, a second snare that comes late |
   | Sigil | Trap & witch house | witch house at trap speed, a blurred, overdriven tune |
@@ -919,6 +920,11 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     the brightest thing in them. Measured with the songs at one loudness, their loudest moments over 3 kHz are
     at -34 to -36 dB, today's Witch house's at -32 to -34. Their Feel is 0, as they were heard.
   - **Left out by ear**: Velvet (today's with its edges off), Séance, Cocoon and Murmur (docs/plan.md).
+- **Cut-up, Clockwork and Deconstructed left the list** (item 94, the maintainer's note 11 after PR 214): Cut-up as
+  asked ("Remove cut-up"); Deconstructed since "I'm not sure it's purpose really for default music generator sounds";
+  Clockwork since "I'm not sure how it fits into experimental, do you know?": it was two clocks that don't agree, which
+  Phase, Marbles and Homemade do better now. They're in Experimental's `gone`: a song saved in one opens in it, and
+  its dice still roll it.
 - **Feel** (item 87; what it does: docs/engine.md, "Feel") is set by Roll a song in a style, by the
   flavour (`styleFeel()` in `recipes.ts`): 80 % in Lofi (Wonky too), 60 % in Jungle and Dub, 40 % in the
   other Drum and bass, Ambient, Daydream and Nightmare, 30 % in Trap and Underwater, 20 % in Synthwave,

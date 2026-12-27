@@ -1,10 +1,12 @@
 // src/lib/machines/ambience.ts
 // Ambient sounds (the plan's item 82, part 2; docs/effects.md, "Ambient sounds"): rain, waves,
 // crickets, wind and thunder under the song, each on or off for each pattern (the row over the
-// pattern keys, the Simple view's FX page), and one Level for all of them. Made from noise and
-// tones (src/audio/ambienceSounds.ts), played round every pedal (src/audio/ambience.ts).
+// pattern keys, the Simple view's FX page), and three knobs for all of them: Level, Near-Far (how
+// far away they are) and Breathe (how much they move with the song), both at rest in the middle (item
+// 94). Made from noise and tones (src/audio/ambienceSounds.ts), played round every pedal (src/audio/ambience.ts).
 // Saved as `patterns.ambience`, a list of sounds a slot (null: none), only once one is on; and the
-// Level as the snapshot's `ambience` group ({ level, even }), only with a sound on or once it's turned.
+// knobs as the snapshot's `ambience` group ({ level, even, distance, breathe }), only with a sound on or once
+// one is turned; Near-Far and Breathe only away from the middle, so a song from before says the same.
 // A project from before has none on (File → New the same). Not part of a sound: presets and the
 // machines' dice leave them; Roll a song puts them in some songs (src/lib/patterns/songAmbience.ts).
 
@@ -48,6 +50,14 @@ export const anyAmbience = (a: SlotAmbience): boolean => a.some((l) => l.length 
 export function toggleAmbient(a: SlotAmbience, slot: number, sound: AmbientSound): SlotAmbience {
 	return a.map((l, i) => (i !== slot ? l : l.includes(sound) ? l.filter((s) => s !== sound) : ambientList([...l, sound])));
 }
+
+/** Near-Far (item 94): -1 right around you, 0 as they always were, 1 behind a closed window. Breathe: -1 a
+ * swell a bar, 0 still, 1 a dip on each beat. Both for every sound and pattern; saved as `distance`, `breathe` */
+export const ambienceSideFrom = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(-1, v)) : 0);
+/** What each knob reads */
+const side = (v: number, rest: string, left: string, right: string) => { const n = Math.round(v * 100); return n ? `${n < 0 ? left : right} ${Math.abs(n)}%` : rest; };
+export const distanceWords = (v: number): string => side(v, 'Middle', 'Near', 'Far');
+export const breatheWords = (v: number): string => side(v, 'Off', 'Swell', 'Dip');
 
 export const ambienceLevelFrom = (v: unknown): number =>
 	(typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : AMBIENCE_LEVEL_DEFAULT);

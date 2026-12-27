@@ -51,16 +51,14 @@ export const STYLES: readonly Style[] = [
 	], gone: [{ id: 'dnb-neuro', name: 'Neuro' }] },
 	// Experimental (IDM until item 76, Glitch until item 85; its saved id kept)
 	{ id: 'idm', name: 'Experimental', short: 'Experimental', flavors: [
-		{ id: 'idm-cutup', name: 'Cut-up' },
-		{ id: 'idm-clockwork', name: 'Clockwork' },
 		{ id: 'idm-arpstorm', name: 'Arp storm' },
 		{ id: 'idm-mashup', name: 'Mash-up' }, // the four instruments from four of the others' (recipes.ts)
-		{ id: 'idm-deconstructed', name: 'Deconstructed' },
 		{ id: 'idm-homemade', name: 'Homemade' }, // its drums made of the song's own Synth (item 90)
 		{ id: 'idm-cascade', name: 'Cascade' },
 		{ id: 'idm-marbles', name: 'Marbles' },
 		{ id: 'idm-phase', name: 'Phase' },
-	] },
+	// (left the list in item 94)
+	], gone: [{ id: 'idm-cutup', name: 'Cut-up' }, { id: 'idm-clockwork', name: 'Clockwork' }, { id: 'idm-deconstructed', name: 'Deconstructed' }] },
 	{ id: 'trap', name: 'Trap & witch house', short: 'Trap', flavors: [
 		{ id: 'trap-trap', name: 'Trap' },
 		{ id: 'trap-witch', name: 'Witch house' },

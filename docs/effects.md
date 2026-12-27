@@ -267,11 +267,11 @@ until then, as in most of these notes.
   machine (a click on it picks none; it isn't a fifth row of the mixer). From the left: the **Chop** toggle (a cap
   with its LED, as Song's, where the machines' LED and name are), **Cut** and **Fill** (windows
   in the LCD colours of the headers' preset steppers, each opening a list of its own (Fill's
-  five, Cut's seven since item 79) with a word or two on each; ← → on a window steps it, ↑ ↓ move in the list, Esc or a click elsewhere
+  six since item 94, Cut's seven since item 79) with a word or two on each; ← → on a window steps it, ↑ ↓ move in the list, Esc or a click elsewhere
   closes it; it opens upwards where the window ends too soon under it, item 83; with Chop off the windows fade, but a list opens solid and on top: item 74, note
   6b, as it faded with its window it was see-through and under the things nearby; faded to 0.7 since item 85, as a window
   still says what it's set to, 0.45 until then), **Every** (a cap: 1, 2, 4, 8 bars and At change, item 75; Shift+click back) and **Depth** (a mini knob,
-  `chop.depth` "Chop depth", MIDI-learnable: 72 knobs since item 82), and **a small screen** (under the
+  `chop.depth` "Chop depth", MIDI-learnable), and **a small screen** (under the
   machines' Steps column until item 83): the bar, its open parts high and its shut parts as low as Depth
   leaves them, Scatter's, Skip's and Spread's repeats as ticks (`cutRepeats()`), the fill over the bar's end (a roll's slices, a
   stop's falling speed), a dash a bar of the fill's cycle (the fill's bar lit, the short roll's
@@ -304,11 +304,18 @@ until then, as in most of these notes.
 - **Fill**, at the end of every 1, 2, 4 or 8 bars (`barMove()`, `moveStart()`): **Roll**, the
   last half bar from beat 3: its first 8th twice, its first 16th twice, then its first 32nd to
   the bar line (with Every 2 or more, a **short roll** halfway: the last 8th repeats its first
-  32nd); **Stop**, a tape stop over the last beat (the speed falling evenly to nothing);
+  32nd); **Climb** (item 94), the last half bar: its first 16th eight times, each played a little faster and so
+  higher, an octave up by the last (`climbRate()`); **Stop**, a tape stop over the last beat (the speed falling evenly to nothing);
   **Brake**, a sudden one over the last 8th (the speed falling fast at first); **Spin**, a stop
   over the last beat, then the next bar spins back up over an 8th. A stop's head fades out over
   its last fifth; the next bar starts on the other head. The fill takes the gate over (open);
   a trance run that ends within 5 ms of it runs into it.
+- **Climb** is the maintainer's note 8 after PR 214 ("Add 1 more fill for the CHOP section. Present some
+  options"): one of five heard on that review's page (`scripts/audition-notes-214/`; the others Rewind, Half
+  speed, Gap and Triplets), marked as the pick there since **none of the four fills builds up**: a roll repeats, the three stops fall. It lifts into the next part, so it's best with At
+  change. A read head that gains on the tape plays it higher: each slice is one straight line of its lag
+  (`playAt()`), so it costs what a roll does. At a tempo too slow for the heads' tape (`CHOP_BUFFER_S`) it is the
+  short roll, as the roll is.
 - **At change** (item 75, the maintainer's note 6, B: Every's fifth step, accepted with look B):
   the fill on the last bar before the chain moves to another pattern, and on the song's last
   (round again after it). A repeated cell (A ×4) gets one, on its 4th bar; A ×4 followed by
@@ -407,10 +414,25 @@ until then, as in most of these notes.
   there is a level control (right now in the examples you provided, the ambient sounds were too
   loud) and that each sound can be turned on or off for a pattern"). Not a pedal: they play round
   every pedal, Chop and the lo-fi tape, straight to the master, as weather outside the window.
-- **Each sound is on or off in each pattern**, any number together (rain with thunder), and **one
-  Level** is for all of them (`ambience.level` "Ambience level", MIDI-learnable: the 72nd knob).
+- **Each sound is on or off in each pattern**, any number together (rain with thunder), and **three
+  knobs** are for all of them, MIDI-learnable: **Level**, **Near–Far** and **Breathe** (item 94, below).
   Settings in `src/lib/machines/ambience.ts`; saved as `patterns.ambience` (a list a slot) and
-  `ambience.level`, only once there's something to say (docs/projects.md).
+  `ambience` (`level`, `distance`, `breathe`), only once there's something to say (docs/projects.md).
+- **Near–Far and Breathe** (item 94, the maintainer's note 7 after PR 214: "it's just on/off and LEVEL … What's
+  the best way with the most impact a knob or 2 can do"; heard on that review's page). **Both rest in the middle,
+  where the sound is as it always was**, so older songs play the same.
+  - **Near–Far**: to the left all around you (more of the highs, 1.7 times as wide, 2 dB louder); to the right
+    behind a closed window (the highs going down to a murmur, a quarter as wide, 5.5 dB quieter). Each sound has a
+    shelf and a low-pass of its own (`ambientPlace()`), set where its own highs are: a 620 Hz low-pass leaves rain a murmur
+    and crickets nothing. A gain after them (`AT_DB`) makes up for what each loses, measured in loudness on the
+    loops themselves by `scripts/audition-new-94/distance.py`: change a filter or a loop, and run it again. The width is one pair of gains for all
+    of them (`createAmbientBus()`).
+  - **Breathe**: to the left they swell once a bar, quietest at the bar line and full halfway through; to the right
+    they dip on each beat and rise again, as Drift's Duck does. One knob for the two shapes of the clip they heard, not a
+    knob and a switch. Straight lines from step to step (`breatheStep()`, with Pulse's `applyPulse()`), so it keeps the tempo
+    and a turned knob is heard at the next step; at the full end 18 dB down at its lowest and a third louder at its top.
+  - For the whole song, as Level is, not a pattern's own; Roll a song leaves all three as they are. They read "Near 40%",
+    "Middle", "Swell 40%", "Off", "Dip 40%". **A phone has no knobs for them** and plays them as saved.
 - **Where** (two mockups of the Full view, `scripts/audition-changes/place-full.cjs`; the
   maintainer: "A above the patterns"): **a row of the rail between Chop's and the pattern keys**
   (`AmbienceRow.vue`): AMBIENCE, "in pattern A" in its colour, five keys with a picture each, lit in
@@ -418,7 +440,7 @@ until then, as in most of these notes.
   is 49 px taller with it (from 1200 px it's in the Song part's right side since item 83, and nothing
   else grows for it); in a rail under 340 px its caption is over the keys. **The Simple view**
   has them on its FX page (`AmbienceStrip.vue`, a chunk of its own), a sky-blue strip under the
-  lo-fi deck (muted in Dark and Analog, as the pedals are there), big pictures in colour and the level as Stairs, as the instruments' are. **A phone
+  lo-fi deck (muted in Dark and Analog, as the pedals are there), big pictures in colour and the level as Stairs, as the instruments' are, with the two knobs between (the strip's name stands on end where it's beside the Just A key). **A phone
   plays them but has no keys for them** ("Don't overload with options", item 62).
 - **When they come in**: at the bar line of the first bar whose pattern has the sound, over 0.6 s,
   and out at the first whose pattern hasn't; a pattern that has it after one that has it changes
@@ -443,7 +465,7 @@ until then, as in most of these notes.
   `ambience.even`: a song saved with a sound on before item 87 hasn't it, and keeps the levels it had. A quarter, a third: the maintainer's own numbers;
   30 % is three of the Simple view's ten bars. A song saved with a sound on has its Level written
   down, so it keeps the one it had; one with none on takes 30 % the day it gets one.
-- **Both engines** play them with `startAmbient()` and `stopAmbient()`: a voice has a gain that
+- **Both engines** play them with `startAmbient()`, `stopAmbient()` and `breatheStep()`: a voice has a gain that
   fades it in and another that fades it out, so nothing is cancelled. A sound that's off isn't in the
   graph (docs/engine.md, "Smooth playback"). In the export they are a stem of their own,
   `_ambience.wav`, with either kind of stems (docs/export.md); not in the MIDI file or the one-shot.
@@ -453,9 +475,9 @@ until then, as in most of these notes.
   Roll a song uses them in some songs: docs/patterns.md, "Songs that keep changing". Presets and
   the machines' dice leave them alone.
 - Tests: `ambience.test.ts` (which are on, saving, a project from before, where each plays, each loop
-  joins its own start, Roll a song's choice); in the browser: the keys for each pattern, undo, copy,
+  joins its own start, Roll a song's choice; Near–Far in the middle changing nothing, Breathe with no jump from step to step); in the browser: the keys for each pattern, undo, copy,
   File → New; live, in at the bar line and out at the next pattern's, at once while playing, Solo,
-  Stop, the two seconds; exported, only in its pattern's bars and the stems adding up, a loop's too;
+  Stop, the two seconds; exported, only in its pattern's bars and the stems adding up, a loop's too, far away and dipping on the beat;
   the Simple view's strip at seven sizes; a rolled song in Horror with one, and one without.
 
 ## A pattern's own pedals and mix
