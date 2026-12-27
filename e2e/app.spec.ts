@@ -7776,6 +7776,23 @@ const songSide = (scope: Page | Locator) => whatPlays(scope).getByRole('radio', 
 const loopSide = (scope: Page | Locator) => whatPlays(scope).getByRole('radio', { name: /^Loop/ });
 // What was rolled, whole: the tip of the line under KEY in the display ("Rolled: Daydream · Gaze: Four chords")
 const rolledIs = (page: Page, text: string | RegExp) => expect(page.locator('.sd .sd-roll')).toHaveAttribute('title', text);
+// Roll a song until it's the kind asked for: a first roll as anyone's, then one whose first throw, which picks
+// the kind, is steered to it. (Rolling until it came up left it to chance: sixty rolls in a row can miss one)
+async function rollKind(page: Page, style: string, kind: string) {
+	const names = [...new Set(STYLES.find((st) => st.id === style)!.flavors.map((f) => f.name))];
+	expect(names).toContain(kind);
+	const roll = page.locator('.ds-transport').getByRole('button', { name: 'Roll a song', exact: true }), cap = page.locator('.sd .sd-kind');
+	await roll.click(); // (it also fetches what a roll needs)
+	await expect(cap).toHaveText(new RegExp(`^(${names.join('|')})$`));
+	await roll.evaluate((el, at) => {
+		const random = Math.random;
+		let first = true;
+		Math.random = () => { const v = first ? at : random(); first = false; return v; };
+		(el as HTMLElement).click();
+		Math.random = random;
+	}, (names.indexOf(kind) + 0.5) / names.length);
+	await expect(cap).toHaveText(kind);
+}
 const chainCell = (page: Page, n: number) => page.locator('.mr-chain').getByRole('button', { name: new RegExp(`^Song cell ${n}:`) });
 // A cell's ×N tab (item 53), and the cell around its two buttons (lit while it plays)
 const chainRep = (page: Page, n: number) => page.locator('.mr-chain').getByRole('button', { name: new RegExp(`^Cell ${n} plays ×`) });
@@ -13660,13 +13677,7 @@ test('item 90: Roll a song\'s Homemade: four drums made of the Synth, named and 
 		await page.getByRole('listbox', { name: 'Style' }).getByRole('option', { name, exact: true }).click();
 	};
 	await pickStyle('Experimental');
-	const names = STYLES.find((st) => st.id === 'idm')!.flavors.map((f) => f.name).join('|');
-	for (let i = 0; i < 60; i++) {
-		await roll.click();
-		await expect(cap).toHaveText(new RegExp(`^(${names})$`));
-		if (await cap.textContent() === 'Homemade') break;
-	}
-	await expect(cap).toHaveText('Homemade');
+	await rollKind(page, 'idm', 'Homemade');
 	await showKey(page, 'Drums').click();
 	await openPart(page, 'Sound');
 	const hear = (k: number, name: string) => page.getByRole('button', { name: `Hear slot ${k}: ${name}` });
@@ -18549,18 +18560,12 @@ test('item 94: Experimental rolls Slipstream and Undertow, and none of the three
 	await importChanged(page, 'Cut-up one', (d) => { d.patterns.style = 'idm'; d.patterns.styleFlavor = 'idm-cutup'; });
 	await expect(page.getByRole('button', { name: 'Style: Experimental' })).toBeVisible();
 	expect((await projectData(page)).patterns).toMatchObject({ style: 'idm', styleFlavor: 'idm-cutup' });
-	const roll = page.locator('.ds-transport').getByRole('button', { name: 'Roll a song', exact: true }), cap = page.locator('.sd .sd-kind');
 	const names = STYLES.find((st) => st.id === 'idm')!.flavors.map((f) => f.name);
 	for (const name of ['Cut-up', 'Clockwork', 'Deconstructed']) expect(names).not.toContain(name);
-	const saved: Record<string, string> = {};
-	for (let i = 0; i < 60 && Object.keys(saved).length < 2; i++) {
-		await roll.click();
-		await expect(cap).toHaveText(new RegExp(`^(${names.join('|')})$`));
-		const name = (await cap.textContent())!;
-		if (['Slipstream', 'Undertow'].includes(name)) saved[name] ??= (await projectData(page)).patterns.styleFlavor;
+	for (const [name, ids] of [['Slipstream', /^idm-slipstream/], ['Undertow', /^idm-undertow/]] as const) {
+		await rollKind(page, 'idm', name);
+		expect((await projectData(page)).patterns.styleFlavor).toMatch(ids);
 	}
-	expect(saved.Slipstream).toMatch(/^idm-slipstream/);
-	expect(saved.Undertow).toMatch(/^idm-undertow/);
 	// The last one rolled plays
 	const from = await notesPlayed(page);
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
