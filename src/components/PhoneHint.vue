@@ -8,7 +8,7 @@
 <template>
     <div class="phone-hint" role="dialog" aria-modal="true" aria-label="Turn your phone">
         <div class="ph-page">
-            <img class="ph-logo" :src="logo" alt="" />
+            <AppLogo class="ph-logo" />
             <p class="ph-name">Ephemeral Wave Studio</p>
             <p class="ph-what">Make a song in your browser</p>
             <!-- (its place is kept while the project opens, so nothing jumps) -->
@@ -30,11 +30,11 @@
 import { computed } from 'vue'
 import { useProjectStore } from '../stores/projectStore'
 import { isName } from '../lib/storage/saveList'
+import AppLogo from './AppLogo.vue'
 
 defineProps<{ playing: boolean; canPlay: boolean }>()
 const emit = defineEmits<{ (e: 'play'): void; (e: 'full'): void }>()
 const store = useProjectStore()
-const logo = `${import.meta.env.BASE_URL}icons/icon-192.png`
 // A share link's song by its name
 const songName = computed(() => (store.fromLink && isName(store.name) ? store.name.trim() : ''))
 // The little phone's lit pads
@@ -69,10 +69,9 @@ const LIT = [1, 4, 7, 9, 11, 12, 15]
 }
 
 .ph-logo {
-    display: block;
-    width: clamp(56px, 12svh, 92px);
-    height: auto;
-    filter: drop-shadow(0 8px 18px rgb(0 0 0 / .5));
+    --logo-size: clamp(56px, 12svh, 92px);
+    flex: none;
+    filter: drop-shadow(0 8px 18px rgb(0 0 0 / .35));
 }
 
 .phone-hint p {

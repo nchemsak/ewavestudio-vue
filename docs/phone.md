@@ -185,7 +185,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   screen off" (item 74, note 2).
 - **A phone held upright** gets a page of its own over the app (`PhoneHint.vue`, from `App.vue`; since
   item 85 also **where many people first meet it**, as a friend's link opens on an upright phone). From
-  the top: the app's icon, its name and "Make a song in your browser"; **Play**, the one look of every
+  the top: the logo in the theme's colours (its icon until item 93), its name and "Make a song in your browser"; **Play**, the one look of every
   view, big; a small phone, its pads lit, turning (still, lying sideways, with
   `prefers-reduced-motion`); "Turn your phone sideways", why, and what to do when the screen doesn't turn
   (the rotation lock); "Use the Full view instead". Until item 85: "Turn your phone", a line, and nothing

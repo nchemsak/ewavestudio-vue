@@ -36,13 +36,16 @@ files.
   without a violin. Synth is good as it is"): of four each, Bass A, a longer bass guitar (B a speaker,
   C a bass clef, D a double bass); Drums A, a snare and two sticks (B a drum machine, C a simpler kit, D
   bongos); Drift C, a cloud, the moon and stars (A just a cloud, B a cloud and long waves, D a balloon over a
-  cloud).
+  cloud). **Drums again in item 93** (the maintainer's note 10 after PR 214, with a photo of theirs "as
+  inspiration": "I still don't think I like the current one"): B of four drawn from the pose in it, close up (A the
+  drummer behind a whole kit, C a round sticker with rays, D the kit alone). Drawn from scratch: the photo
+  isn't in this repo, which is public, nor traced.
 - **The Simple view, round 2** (item 72, PR 194; the maintainer's 6a–6g and notes 7, 8, 17, 19 and 22 after PR
   188). Picked from three mockups of each part (behind `?mock72=a|b|c`, photographed at
   1080 × 740 and 810 × 1000 in Sunrise and Synthwave, and as colour blindness sees them; the code
   kept on the branch as commit c018d6f, without a PR, and removed when the picks were built):
   "1C 2A 3A 4A 5B 6B 7B 8A 9B".
-  - **The ☰ menu** (1C, a home screen; A was bigger line icons on keys, B a list): each action a
+  - **The ☰ menu** (1C, a home screen; the logo in its head since item 93: docs/conventions.md, "The logo"; A was bigger line icons on keys, B a list): each action a
     round icon in a colour of its own over its name (`data-tile` on ProjectControls' tiles, the
     colours in `_playView.scss`, "The ☰ menu": New green, Save as… blue, Share link pink, Export
     audio orange, Save to a file violet, Open a file teal, Full view slate, Reset… red, its name in
@@ -184,9 +187,10 @@ files.
     colours, the LED beside them.
   - **The pictures** (`MachinePicture.vue`, item 60): our own drawings, one SVG each (120 × 80,
     no image files): the Synth a synth with a wave on its screen, four coloured knobs and a short
-    keyboard; Bass a long bass guitar in a sunburst, its frets, pegs and strings; Drums a snare drum with
-    its lugs and two crossed sticks; Drift a cloud before the moon and two stars (Drift drifts). A
-    cherry-red bass, a blue kit and a violin over a cloud until item 88. Each in the instrument's own colours,
+    keyboard; Bass a long bass guitar in a sunburst, its frets, pegs and strings; Drums a shouting drummer,
+    both sticks up, close up behind the bass drum and two cymbals (item 93); Drift a cloud before the moon and two stars (Drift drifts). A
+    cherry-red bass, a blue kit and a violin over a cloud until item 88, and a snare with two crossed sticks for
+    Drums until item 93. Each in the instrument's own colours,
     outlined in the ink, whatever the theme: the card's colour says which machine. Only to look at (`aria-hidden`): the card's name is what a screen reader
     says. In the dark themes each has a thin white edge (two white `drop-shadow`s), so its ink
     outline and stands show on a dark card. A muted machine's picture fades (45 %, greyed).

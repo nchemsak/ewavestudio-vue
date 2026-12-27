@@ -133,7 +133,7 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
 
   | Plate | On it |
   |---|---|
-  | Compose | It writes a melody or an arpeggio; its tunes, into the Synth or Bass on Sound (loose while Drums or Drift is on the pads: "Tunes are for the Synth or Bass"); a sticker with the app's logo |
+  | Compose | It writes a melody or an arpeggio; its tunes, into the Synth or Bass on Sound (loose while Drums or Drift is on the pads: "Tunes are for the Synth or Bass"); a sticker with the app's logo and name |
   | Sound | The bay of the instrument on the pads: what the Synth's LFO moves; Bass's wave; a key for each drum; what Drift pulses in. Under it, tunes in, and each instrument's sound out |
   | Pedals | A key for each pedal, in the sound's order, joined by short black cables; the four instruments in; their way out |
   | Song | Into the mix: the pedals, and each instrument that goes past them; the speakers |

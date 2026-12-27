@@ -19162,3 +19162,72 @@ test('item 92: the Simple view: Loop | Song beside Play in its foot; Roll a song
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
 // LOOP | SONG, AND WHAT WAS ROLLED END
+
+// THE LOGO START (item 93, the maintainer's notes 2 and 2b after PR 214: a better logo, better placed,
+// "at the very least … colors that match the theme colors")
+/** The logo's three colours as drawn, from the top of the sun down */
+const logoColours = (logo: Locator) => logo.locator('.al-mark stop').evaluateAll((all) => all.map((e) => getComputedStyle(e).stopColor));
+
+test('item 93: the logo at the top bar\'s left, in the colours of the theme, with its name where there\'s room', async ({ page }) => {
+	const home = page.getByRole('link', { name: 'Ephemeral Wave: return to the main site' });
+	const words = home.locator('.al-words');
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await expect(words).toHaveText(/^Ephemeral\s+Wave$/);
+	// Each dark theme its own three; what the sun is filled and cut with is its own drawing's
+	const seen = new Set<string>();
+	await openSettings(page);
+	for (const theme of ['Synthwave', 'Dark', 'Analog']) {
+		await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: theme, exact: true }).click();
+		const colours = await logoColours(home);
+		expect(new Set(colours).size, theme).toBe(3);
+		seen.add(colours.join());
+	}
+	expect(seen.size).toBe(3);
+	await page.keyboard.press('Escape');
+	expect(await home.locator('circle').evaluate((e) => {
+		const named = (a: string) => document.getElementById(/#([^)"]+)/.exec(e.getAttribute(a)!)![1]);
+		return [named('fill')?.tagName, named('mask')?.tagName, e.closest('svg')!.contains(named('fill')) && e.closest('svg')!.contains(named('mask'))];
+	})).toEqual(['linearGradient', 'mask', true]);
+	// Narrower: the sun alone, then neither, and the bar's keys never run into it
+	for (const [width, name, sun] of [[1600, true, true], [1200, true, true], [1024, true, true], [992, true, true], [820, false, true], [600, false, true], [560, false, false]] as const) {
+		await page.setViewportSize({ width, height: 900 });
+		await expect(words, `${width}`).toBeVisible({ visible: name });
+		await expect(home, `${width}`).toBeVisible({ visible: sun });
+		if (!sun) continue;
+		const logo = (await home.boundingBox())!, file = (await page.getByRole('button', { name: 'File ▾' }).boundingBox())!;
+		const title = (await page.getByRole('textbox', { name: 'Project name' }).boundingBox())!, redo = (await page.getByRole('button', { name: 'Redo', exact: true }).boundingBox())!;
+		expect(logo.x + logo.width, `${width}`).toBeLessThanOrEqual(file.x);
+		expect(redo.x + redo.width, `${width}`).toBeLessThanOrEqual(title.x);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}`).toBe(true);
+	}
+	// And on the help's first line
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.getByRole('button', { name: 'About and help' }).click();
+	await expect(page.getByRole('dialog', { name: 'Ephemeral Wave Studio' }).locator('.al-mark')).toBeVisible();
+});
+
+test('item 93: the logo and its name in the Simple view\'s menu, in each of its four themes', async ({ page }) => {
+	await page.setViewportSize({ width: 1180, height: 820 });
+	await toSimpleView(page);
+	await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	const head = page.locator('.pc-pm-head');
+	const logo = head.getByRole('img', { name: 'Ephemeral Wave Studio' });
+	await expect(logo).toBeVisible();
+	await expect(logo.locator('.al-words')).toBeVisible();
+	// Between the ✕ and the project's name
+	const at = async (l: Locator) => (await l.boundingBox())!;
+	const x = await at(head.getByRole('button', { name: 'Close menu' })), sun = await at(logo), name = await at(head.getByRole('textbox', { name: 'Project name' }));
+	expect(x.x + x.width).toBeLessThanOrEqual(sun.x);
+	expect(sun.x + sun.width).toBeLessThanOrEqual(name.x);
+	const seen = new Set<string>();
+	for (const theme of ['Synthwave', 'Analog', 'Dark', 'Sunrise']) {
+		await page.locator('.pc-pm-foot').getByRole('button', { name: theme, exact: true }).click();
+		seen.add((await logoColours(logo)).join());
+	}
+	expect(seen.size).toBe(4);
+	// Upright on a small tablet the sun alone, and the project's name keeps its room
+	await page.setViewportSize({ width: 700, height: 1000 });
+	await expect(logo.locator('.al-words')).toBeHidden();
+	expect((await at(head.getByRole('textbox', { name: 'Project name' }))).width).toBeGreaterThan(300);
+});
+// THE LOGO END

@@ -254,6 +254,32 @@ $machines: (
     --pedal-tape: #6cc9bd;
 }
 
+/* The logo's three colours, from the top of the sun down (AppLogo.vue, item 93): each theme's own, a warm
+   evening in Analog, a neon one in Synthwave, moonlight in Dark, a morning in Sunrise */
+:root {
+    --logo-1: #ffd98a;
+    --logo-2: #f39a3a;
+    --logo-3: #c2502a;
+}
+
+.theme-synthwave {
+    --logo-1: #7df0ff;
+    --logo-2: #ff7ad0;
+    --logo-3: #8a5bff;
+}
+
+.theme-dark {
+    --logo-1: #8ff0d6;
+    --logo-2: #4bb8e8;
+    --logo-3: #3d63d6;
+}
+
+.theme-sunrise {
+    --logo-1: #ffc94d;
+    --logo-2: #ff7f6b;
+    --logo-3: #d6409a;
+}
+
 .theme-dark {
     --piece-from: #262933;
     --piece-to: #1a1c23;
