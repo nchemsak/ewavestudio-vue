@@ -134,14 +134,15 @@ export function breatheAt(amount: number, phase: number): number {
 	const shape = a < 0 ? Math.sin(Math.PI * phase) ** 2 : Math.min(1, beat * 1.35) ** 1.5;
 	return a ? 1 - Math.abs(a) + Math.abs(a) * TOP * (LOW + (1 - LOW) * shape) : 1;
 }
-/** Where a gain that breathes has got to (null: it hasn't begun, or Stop) */
+/** Where a gain that breathes has got to (null: not since Play) */
 export type BreathState = { t: number; v: number } | null;
 /** Breathes through step `step` of `len`, which starts at `t`: straight lines from step to step. Both engines call it for
  * every step (the live one so a turned knob is heard at the next); at 0 it's back to full, and stays there */
 export function breatheStep(gain: AudioParam, amount: number, step: number, len: number, t: number, stepS: number, last: BreathState): BreathState {
 	if (!last) {
-		if (!amount) return null;
+		// (Play after a Stop: the gain is wherever that caught it, and the knob may be back in the middle)
 		gain.cancelScheduledValues(t);
+		if (!amount) { gain.setValueAtTime(1, t); return { t, v: 1 }; }
 		last = { t: t - 1, v: breatheAt(amount, step / len) };
 	} else if (!amount && last.v === 1) return last;
 	const steps = len / 4, events: PulseEvent[] = [{ at: 0, v: last.v, set: true }];

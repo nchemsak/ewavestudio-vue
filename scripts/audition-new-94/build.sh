@@ -16,7 +16,7 @@ edit(d + 'recipes.ts', "export * from './roll';", "import { CANDS, CANDS_DB, CAN
 edit(d + 'recipes.ts', "export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {", "export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {\n\t...CANDS,")
 edit(d + 'recipes.ts', "export const LEVEL_DB: Readonly<Record<string, number>> = {", "export const LEVEL_DB: Readonly<Record<string, number>> = {\n\t...CANDS_DB,")
 edit(d + 'recipes.ts', "export const DRIFT_LEVEL: Readonly<Record<string, number>> = {", "export const DRIFT_LEVEL: Readonly<Record<string, number>> = {\n\t...CANDS_DRIFT,")
-edit(d + 'recipes.ts', "\treturn style ? flavor(pickOne(style.flavors, r), r) : null;",
+edit(d + 'recipes.ts', "\treturn style ? flavor(pickKind(style.flavors, r), r) : null;",
     "\tconst f = new URLSearchParams(globalThis.location?.search ?? '').get('flavor'), got = style ? pickOne(style.flavors, r) : null;\n\treturn got ? flavor(style!.flavors.find((x) => x.id === f) ?? got, r) : null;")
 edit(d + 'styles.ts', "\t\t{ id: 'idm-mashup', name: 'Mash-up' },", "".join(f"\t\t{{ id: '{i}', name: '{n}' }},\n" for i, n in
     (('slip-glide', 'Slipstream 1'), ('slip-silk', 'Slipstream 2'), ('slip-jet', 'Slipstream 3'), ('under-break', 'Undertow 1'), ('under-machine', 'Undertow 2'), ('under-tide', 'Undertow 3'))) + "\t\t{ id: 'idm-mashup', name: 'Mash-up' },")

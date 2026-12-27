@@ -436,7 +436,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   Ambient's** (slow on purpose), nor a kind whose recipe says how long its chords last (`layout`, a
   `SongLayoutRecipe`: the speeds tried and the bars the song may come to): Dub (Ambient's, but it has a
   beat: `SOON`, as any slow song), Drill and Jersey (two bars, or four), Sigil and Deconstructed (a short
-  song, 22 to 34 bars) and Arp storm (four bars, as its bars go by in a second or two). Songs already
+  song, 22 to 34 bars), Arp storm, Slipstream and Undertow (four bars, as their bars go by in a second or two; two bars, or
+  four, in Slipstream's slower version). Songs already
   saved play as they are: their chains are saved.
 - **What a kind keeps** (`keeps` on a part, item 87): a kind known by its bass line (Drill's slides), its
   beat (Jersey's five kicks) or its tune (Arp storm's runs) keeps it in every part: no new bass line,
@@ -494,7 +495,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   - **an intro** in about a third (`ARRANGED_INTRO`), which may come back in the middle or to end on.
   - A Repetitive song gets a second tune on its bass line, or its drums alone; Build & drop a second tune, a
     bridge, an interlude, a higher last drop or an intro. A Slow swell and Phase have their own shape.
-  - A soft style (`soft` in a recipe: Ambient, Daydream, Underwater, Dream, Soundtrack, Warm, Cascade) never
+  - A soft style (`soft` in a recipe: Ambient, Daydream, Underwater, Dream, Soundtrack, Warm, Cascade, Undertow and two of
+    Slipstream's versions) never
     stops dead; a song without drums has no breaks. A kind's `keeps` holds in every part.
   Lengths as before (32–60 bars, or a layout's own); where nothing fits, the song is laid out as before.
   Each part's place is saved with what it is (`role`, `key`, `how`: docs/projects.md) and its die says it:
@@ -797,8 +799,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   the ▾ joined to its top bar key (its list scrolls where the screen is shorter than it).
 - **The styles and their flavours** (`STYLES` in `src/lib/styles/styles.ts`; ids saved, never
   renamed; since item 85, "The list tidied" below, item 87, "Sixteen new kinds", item 90, "Four more
-  Experimental kinds", and item 91, "Softer witch house"), eleven styles and 50 flavours in the list's order (three of Experimental's
-  out in item 94):
+  Experimental kinds", item 91, "Softer witch house", and item 94, "Slipstream and Undertow"), eleven styles
+  and 52 flavours in the list's order, two of them in three versions each:
 
   | Style | Its id | Its flavours |
   |---|---|---|
@@ -806,7 +808,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   | Synthwave & synth-pop | `synthwave` | Outrun, Night drive, Sunset, Synth-pop, Hyperpop |
   | Club | `club` | Deep, Acid, Driving, Hypnotic, Uplifting, Progressive, Jersey |
   | Drum and bass | `dnb` | Liquid, Jungle, Halftime, Minimal |
-  | Experimental | `idm` (IDM, then Glitch) | Arp storm, Mash-up, Homemade, Cascade, Marbles, Phase |
+  | Experimental | `idm` (IDM, then Glitch) | Arp storm, Slipstream, Undertow, Mash-up, Homemade, Cascade, Marbles, Phase |
   | Trap & witch house | `trap` | Trap, Witch house, Swoon, Slow rave, Drag, Drill, Sigil |
   | Lofi | `lofi` (Lo-fi hip-hop & trip hop) | Lofi, Trip hop, Wonky, Noir |
   | Daydream | `daydream` (new in item 85) | Dream, Warm, Dream pop, Gaze |
@@ -920,6 +922,24 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     the brightest thing in them. Measured with the songs at one loudness, their loudest moments over 3 kHz are
     at -34 to -36 dB, today's Witch house's at -32 to -34. Their Feel is 0, as they were heard.
   - **Left out by ear**: Velvet (today's with its edges off), Séance, Cocoon and Murmur (docs/plan.md).
+- **Slipstream and Undertow** (item 94, the maintainer's note 11 after PR 214: "Arp Storm sounds good. Can you also do
+  a mode like that with a fast moving, smooth sounding arpeggio with a smooth drawn out string bed and spread out, slow
+  4x4 kick drums. I also like the opposite, a chaotic/fast beat with a slow moving/drawn out bass and strings."). Three
+  versions of each heard, two songs a version (`scripts/audition-new-94/`), **all six kept**:
+  - **Slipstream**: a note on every pad with a soft start, each long enough to run into the next (Arp storm's
+    are short and square), strings under all of it, an even kick 74 to 88 times a minute and no loud snare. Its
+    versions: silky, round waves in long waves up and down (`idm-slipstream`); a real four to the floor at 74 to 88 BPM,
+    each pad two quick notes, the strings breathing with the kick (`idm-slipstream-silk`); wide and humming, three voices,
+    the filter opening over eight or sixteen bars (`idm-slipstream-jet`). Climb (docs/effects.md, "Chop") lifts into a change in a third of its songs.
+  - **Undertow**: a beat all rolls, ghosts and hits that come and go (chance, Every), so no two bars are alike, over one
+    bass note a bar or two, long chords and a slow voice. Its versions: a drum and bass break that can't sit still
+    (`idm-undertow`); small dry clicks and pops, no snare on 2 and 4 (`idm-undertow-machine`); toms and hand drums rolling
+    round (`idm-undertow-tide`, sometimes with waves).
+  - **Two names, not six**: Roll a song picks one of the style's names, each as likely as another, then one of
+    its versions (`pickKind()`), so they don't fill half the style. The version is what's saved, so every die in the
+    song keeps to it; under KEY it's the name.
+  - All keep their beat and bass in every part (`keeps`): in the first renders a part that swapped the groove calmed
+    Undertow down half way. Feel is 0, as they were heard.
 - **Cut-up, Clockwork and Deconstructed left the list** (item 94, the maintainer's note 11 after PR 214): Cut-up as
   asked ("Remove cut-up"); Deconstructed since "I'm not sure it's purpose really for default music generator sounds";
   Clockwork since "I'm not sure how it fits into experimental, do you know?": it was two clocks that don't agree, which
@@ -928,7 +948,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - **Feel** (item 87; what it does: docs/engine.md, "Feel") is set by Roll a song in a style, by the
   flavour (`styleFeel()` in `recipes.ts`): 80 % in Lofi (Wonky too), 60 % in Jungle and Dub, 40 % in the
   other Drum and bass, Ambient, Daydream and Nightmare, 30 % in Trap and Underwater, 20 % in Synthwave,
-  15 % in Club, Cut-up and Deconstructed, none in Boss battle, Clockwork, Arp storm, Swoon and Slow rave.
+  15 % in Club, Cut-up and Deconstructed, none in Boss battle, Clockwork, Arp storm, Slipstream,
+  Undertow, Swoon and Slow rave.
   Any style leaves it.
 - **A flavour is a recipe** (`src/lib/styles/recipes.ts`, what one holds and how it rolls in
   `roll.ts`): ranges and lists, not a song. **Roll a song in a style** picks one of its flavours
@@ -1109,7 +1130,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     until Chop is on and off (a fill at one or two changing cells, or a Cut in the builds) and
     Boss battle songs until Final boss strikes Drift's bars.
 - Tests: `src/lib/styles/styles.test.ts` (the names, saved values, item 85's moved and gone ones, item 87's
-  kinds in their styles, Dub's move and its chords, their rows, Chop's `most` and scales, 400 seeded mash-ups, the flavour each die uses,
+  kinds in their styles, item 94's two names of three versions, what makes each of them, Dub's move and its chords, their rows, Chop's `most` and scales, 400 seeded mash-ups, the flavour each die uses,
   forty seeded rolls of every flavour within the app's ranges, the grids, the trims; item 69's
   rows over forty rolls of each flavour: where the accents, slides, noise, ties, ghosts, chances,
   Every and Drift's motion and Pulse fall, and none where a style asks for none; Drift's Level in

@@ -522,15 +522,14 @@ Song beside Play in every view, what was rolled under KEY, the Simple view's hel
 Synth's painting message off its own keys). Item 93 was PR 216 (the new look: a logo in each theme's own colours,
 the sun going down into a wave, with the name beside it, and the app's icons drawn from it; the Drums' picture, a
 shouting drummer; the name stays unless the maintainer picks another, Wavicle was Claude's pick, and they check the
-trademark register and a web address first: docs/conventions.md, "The logo"). Items 94 and 95 may come after the
-launch, if the maintainer wants it sooner.
+trademark register and a web address first: docs/conventions.md, "The logo"). Item 94 was PR 217 (new sounds:
+Chop's fifth fill, Climb; Near–Far and Breathe, two knobs for the ambient sounds; Slipstream and Undertow in
+Experimental, three versions of each, all kept by ear, for Cut-up, Clockwork and Deconstructed, whose songs still open:
+docs/effects.md, "Chop" and "Ambient sounds", docs/patterns.md, "Styles"). Item 95 may come after the launch, if
+the maintainer wants it sooner.
 
 Next, in this order:
 
-94. **New sounds** (notes 7, 8 and 11): Chop's fifth fill, Climb; two knobs for the ambient sounds, Near–Far and
-    Breathe (Full and Simple views); Experimental gets Slipstream (a fast smooth arpeggio over long strings, slow
-    kicks) and Undertow (a fast chaotic beat over slow bass and strings, in Deconstructed's place) after a
-    listening page, and Cut-up and Clockwork leave the list (songs made with them still open).
 95. **The shoegaze guitar** (note 5): Wall, strummed chords blurred together, a sound of Drift's; Ring, one note
     that hangs and feeds back, a sound of the Synth's; a heavy shoegaze kind in Roll a song that uses both. A
     listening page first.

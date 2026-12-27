@@ -77,10 +77,10 @@ describe('ambient sounds: Near-Far and Breathe (item 94)', () => {
 		// Off: back to 1 within a step, then nothing more
 		expect(last).toEqual({ t: 33 * S, v: 1 });
 		expect(lines[lines.length - 1]).toEqual({ t: 33 * S, v: 1, set: false });
-		// Never turned: it never touches the gain
+		// Stopped in a dip, the knob put back in the middle, then Play: full again from its first step, and nothing after it
 		lines.length = 0;
-		expect(breatheStep(gain, 0, 0, 16, 0, S, null)).toBeNull();
-		expect(lines).toEqual([]);
+		for (let i = 0, was: BreathState = null; i < 8; i++) was = breatheStep(gain, 0, i, 16, 9 + i * S, S, was);
+		expect(lines).toEqual([{ t: 9, v: 1, set: true }]);
 	});
 });
 

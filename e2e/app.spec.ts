@@ -18543,6 +18543,31 @@ test('item 85: a save in Glitch\'s Warm opens in Daydream with nothing to save; 
 	expect((await projectData(page)).patterns).toMatchObject({ style: 'lofi', styleFlavor: '' });
 });
 
+test('item 94: Experimental rolls Slipstream and Undertow, and none of the three that left; a song saved in Cut-up opens in it, and its Roll a song is Experimental\'s', async ({ page }) => {
+	await page.addInitScript(() => { let s = 94; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; });
+	await page.goto('./');
+	await importChanged(page, 'Cut-up one', (d) => { d.patterns.style = 'idm'; d.patterns.styleFlavor = 'idm-cutup'; });
+	await expect(page.getByRole('button', { name: 'Style: Experimental' })).toBeVisible();
+	expect((await projectData(page)).patterns).toMatchObject({ style: 'idm', styleFlavor: 'idm-cutup' });
+	const roll = page.locator('.ds-transport').getByRole('button', { name: 'Roll a song', exact: true }), cap = page.locator('.sd .sd-kind');
+	const names = STYLES.find((st) => st.id === 'idm')!.flavors.map((f) => f.name);
+	for (const name of ['Cut-up', 'Clockwork', 'Deconstructed']) expect(names).not.toContain(name);
+	const saved: Record<string, string> = {};
+	for (let i = 0; i < 60 && Object.keys(saved).length < 2; i++) {
+		await roll.click();
+		await expect(cap).toHaveText(new RegExp(`^(${names.join('|')})$`));
+		const name = (await cap.textContent())!;
+		if (['Slipstream', 'Undertow'].includes(name)) saved[name] ??= (await projectData(page)).patterns.styleFlavor;
+	}
+	expect(saved.Slipstream).toMatch(/^idm-slipstream/);
+	expect(saved.Undertow).toMatch(/^idm-undertow/);
+	// The last one rolled plays
+	const from = await notesPlayed(page);
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect.poll(() => notesPlayed(page)).toBeGreaterThan(from);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+});
+
 test('item 85: Play with nothing to play says what to do, until there is something, or Stop', async ({ page }) => {
 	const words = page.getByRole('status').filter({ hasText: 'Nothing to play yet. Tap a pad, or roll a song.' });
 	const play = page.getByRole('button', { name: 'Play', exact: true }), stop = page.getByRole('button', { name: 'Stop', exact: true });
