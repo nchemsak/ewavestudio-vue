@@ -14,6 +14,7 @@
 //
 // Like snapshot.ts, this only reads and writes the settings' refs, so it's unit-tested in Node.
 
+import type { PadWave } from '../../audio/waves';
 import { rhythmOf, setSlotWaves, slotHasSteps, type PatternSlot } from '../patterns/slots';
 import { showingPedals } from '../machines/ownSound';
 import { readPedals } from '../project/ownSoundState';
@@ -23,7 +24,6 @@ import {
 	resetSoundToFactoryDefaults,
 	type ProjectSnapshot,
 	type ProjectState,
-	type Wave,
 } from '../project/snapshot';
 
 type DeepPartial<T> = T extends readonly unknown[] ? T : T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T;
@@ -41,7 +41,7 @@ export type SynthPreset = {
 	id: string;          // stable name, for tests and analytics
 	label: string;       // the button's text: short (five letters fit on a phone)
 	description: string; // the button's tooltip
-	wave: Wave;          // the main wave, and every pad's
+	wave: PadWave;       // the main wave, and every pad's
 	synth?: PresetSynth;
 	fx?: PresetFx;
 };

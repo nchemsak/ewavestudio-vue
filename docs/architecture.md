@@ -167,6 +167,7 @@ src/components/
   WaveButton.vue, WaveIcon.vue  A wave's big tile (Waveforms panel) and small line icon (pads)
   RandomWaveTile.vue     The Waveforms card's Random: a tall tile that rolls the pads' waves and
                          shows their mix (see "Layout" under Conventions)
+  GuitarStrip.vue        The Waveforms card's guitar: Sing, Howl and Clear (item 95, docs/guitar.md)
   SampleTile.vue         The Waveforms card's Sample strip: REC, the recording to pick, its tick
                          box (in Random's mix) and Length (see
                          "Sample a sound")
@@ -216,6 +217,8 @@ src/audio/
                          see "Ambient sounds"); their settings in src/lib/machines/ambience.ts
   unison.ts              Unison: 2–4 voices, where each sits and starts in its cycle (see
                          "Audio engine (live)")
+  guitar.ts              The shoegaze guitar (item 95): the wall, Drift's strummed chords, and the long note, the
+                         Synth's three guitar waves (docs/guitar.md)
   drift.ts               The Drift machine's voice (a held note's swarm), its plates in the key, a
                          bar's chord's name and which notes a run of bars holds (a Strike cutting
                          it, a Lift an octave up: `barPitches()`), Wave ↔ particle's grain gate,

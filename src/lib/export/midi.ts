@@ -12,6 +12,7 @@ import { bassBarPlan, type BassPattern } from '../../audio/bass';
 import { CRASH_LEVEL, CRASH_NOTE, drumHitsForBar, everyPlays, type DrumRow } from '../../audio/drums';
 import { feltBass, feltDrums, feltSynth, kickPlays, type FeelKind } from '../../audio/feel';
 import { driftNoteRuns, type DriftVoicing } from '../../audio/drift';
+import { isGuitarWave, RING_MAX_S } from '../../audio/guitar';
 import { DRUM_NOTES, midiNoteOf } from './midiNotes';
 
 export * from './midiNotes';
@@ -32,6 +33,7 @@ export type MidiPattern = {
 	repeatNotes?: string[]; // per step: what the hits play (ratchet.ts, ratchetPitches)
 	repeatChord?: number[]; // the key's chord, pitch classes
 	accents?: boolean[];  // per step: Accent (the plan's item 42), at velocity 127 as Bass's
+	waveforms?: string[]; // per step: its wave (a guitar's note is held until the next)
 	every?: string[];     // per step: which bars it plays in, as a Drums step's Every (item 75; missing: every bar)
 	name?: string;        // the project's name
 	// The chain (PR 111): one pattern per bar, bar b playing barPatterns[b % length] (its own
@@ -59,7 +61,7 @@ const BASS_CHANNEL = 1;
 const DRUMS_CHANNEL = 9;
 // MIDI channel 3 (0-based 2): Drift
 const DRIFT_CHANNEL = 2;
-export type MidiBarPattern = Pick<MidiPattern, 'active' | 'velocities' | 'pitches' | 'ratchets' | 'repeatNotes' | 'accents' | 'every'>;
+export type MidiBarPattern = Pick<MidiPattern, 'active' | 'velocities' | 'pitches' | 'ratchets' | 'repeatNotes' | 'accents' | 'every' | 'waveforms'>;
 
 type Event = { tick: number; order: number; bytes: number[] };
 
@@ -147,9 +149,16 @@ function driftEvents(p: MidiPattern, bars: number): Event[] {
 	return out;
 }
 
-// The Synth's notes: each step that's on, its repeats, in the bars its Every names
+// The Synth's notes: each step that's on, its repeats, in the bars its Every names. One of the
+// guitar's long notes (src/audio/guitar.ts) is held until the next note, as it's heard
 function synthEvents(p: MidiPattern, bars: number, swing: number): Event[] {
 	const out: Event[] = [];
+	const most = Math.round((RING_MAX_S / stepSeconds(p)) * STEP_TICKS);
+	let held: { on: number; note: number } | null = null;
+	const letGo = (tick: number) => {
+		if (held) out.push({ tick: Math.max(held.on + 1, Math.min(held.on + most, tick) - 1), order: 1, bytes: [0x80, held.note, 0] });
+		held = null;
+	};
 	for (let bar = 0; bar < bars; bar++) {
 		const b: MidiBarPattern = p.barPatterns?.length ? p.barPatterns[bar % p.barPatterns.length] : p;
 		for (let step = 0; step < p.stepsCount; step++) {
@@ -168,11 +177,14 @@ function synthEvents(p: MidiPattern, bars: number, swing: number): Event[] {
 				const note = midiNoteOf(hitHz[k]);
 				const on = Math.round(start + (k * span) / hits);
 				const off = Math.max(on + 1, Math.round(start + ((k + 1) * span) / hits) - 1);
+				letGo(on);
 				out.push({ tick: on, order: 2, bytes: [0x90, note, velocity] });
-				out.push({ tick: off, order: 1, bytes: [0x80, note, 0] });
+				if (isGuitarWave(b.waveforms?.[step])) held = { on, note };
+				else out.push({ tick: off, order: 1, bytes: [0x80, note, 0] });
 			}
 		}
 	}
+	letGo(bars * p.stepsCount * STEP_TICKS);
 	return out;
 }
 

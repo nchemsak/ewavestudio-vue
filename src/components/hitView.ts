@@ -10,6 +10,7 @@ import { xTime } from '../lib/shapeViews';
 import type { StepSequencerState } from '../audio/export/scheduleStepSequencer';
 import { sampleSeconds, sampleSpan, SAMPLE_WAVE } from '../audio/sample';
 import { swellSeconds } from '../audio/reverb/reverse';
+import { isGuitarWave, RING_ALONE_S } from '../audio/guitar';
 
 // Helpers START
 
@@ -18,11 +19,13 @@ export const HIT_MAX_S = 6;
 
 // How long a hit of `state` may ring, so a short sound isn't rendered for 6 s: the envelope,
 // the delay's echoes until they fall to −60 dB, the reverb's pre-delay and decay (or REV's swell), and a little room. On the
-// recording (`wave` 'sample' at `hz`), its own length instead of the envelope's.
+// recording (`wave` 'sample' at `hz`), its own length instead of the envelope's; one of the guitar's
+// long notes hangs as long as one does by itself.
 export function hitSeconds(state: Pick<StepSequencerState, 'synth' | 'fx'> & { bpm?: number }, wave?: string, hz?: number): number {
 	const env = state.synth.envelope;
 	const rec = wave === SAMPLE_WAVE ? state.synth.sample : null;
 	let s = rec ? sampleSpan(sampleSeconds(rec), hz ?? 220, state.synth.sampleLength ?? 1).seconds
+		: isGuitarWave(wave) ? RING_ALONE_S
 		: env.enabled ? (env.attackMs + env.decayMs) / 1000 : 2;
 	const d = state.fx.delay;
 	if (d.enabled && d.mix > 0) {

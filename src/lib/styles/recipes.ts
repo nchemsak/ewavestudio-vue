@@ -33,6 +33,10 @@ const BACKBEAT = '....x.......x...';
 // chords of two bars, now and then four, in about 40 bars; a short song of 24 to 34; chords of four
 // all through, for the fast ones
 const TWO_BAR_CHORDS: SongLayoutRecipe = { speeds: [[2, 4, 2, 2], [2, 4, 2], [2, 4], [2, 2]], bars: [32, 48] };
+// Fuzz's (item 95): the room it's all in, and the Synth's part, one of the guitar's long notes, its
+// filter out of the way (the guitar has a speaker of its own)
+const WASH: SynthRecipe['reverb'] = { chance: 1, mix: [0.42, 0.5], decay: [2.6, 3], tone: [0.3, 0.45] };
+const LONG_NOTE = { attack: [2, 4], decay: [1200, 1600], cutoff: [10000, 12000], res: [0.5, 0.7] } satisfies Partial<SynthRecipe>;
 const SHORT_SONG: SongLayoutRecipe = { speeds: [[2, 2, 2, 2], [2, 2, 2], [2, 2], [2, 1]], bars: [22, 34] };
 const LONG_CHORDS: SongLayoutRecipe = { speeds: [[4, 4, 4, 4], [4, 4, 4], [4, 4]], bars: [44, 64] };
 // Slipstream's and Undertow's bass (item 94): one long, very low note at a time
@@ -742,6 +746,47 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 			intro: { chance: 0.6, kinds: ['tune', 'building'] },
 			ambient: { chance: 0.2, sounds: [['waves'], ['rain']] },
 		} },
+	// Fuzz (item 95), the heavy end of shoegaze, on the app's guitar (src/audio/guitar.ts): Drift strums, the
+	// Synth holds one long note over it. Three versions, all picked by ear.
+	// The strummed wall with the arm, mid tempo, big plain drums, the voice over it slow and singing
+	'daydream-fuzz': { description: 'Fuzz: a strummed wall of guitar that sags and comes back, big plain drums, one long singing note over it.',
+		recipe: {
+			tempo: [88, 102], swing: [0, 0], scale: 'major', scales: ['mixolydian', 'naturalMinor'], keeps: ['bass', 'beat', 'tune'], forms: ['four', 'rock', 'three', 'canon', 'climax'],
+			synth: { waves: ['gtr-sing'], ...LONG_NOTE, delay: { chance: 0.5, divisions: ['1/4'], mix: [0.1, 0.16], pingPong: 1 }, reverb: WASH, tape: { chance: 0.5, age: [0.12, 0.2], wobble: [0.15, 0.3] } },
+			synthPattern: { gain: 0.8, octave: 1, rhythms: ['x.......x.......', 'x...........x...', 'x.....x.........', 'x.......x...x...'], notes: 'line', span: [0, 7], vel: [0.7, 0.85], slides: [1, 2] },
+			bass: { gain: 1, waves: ['saw'], sub: [0.7, 1], cutoff: [400, 800], res: [0, 0.1], env: [0, 0.6], decay: [450, 700], accent: [0.2, 0.4], slide: [40, 80],
+				rhythms: ['x.x.x.x.x.x.x.x.', 'x.x.x.x.x.x.f.f.', 'x.xxx.x.x.xxx.x.'], vel: [0.75, 0.88] },
+			drums: { gain: 1, kit: [slot(['kick'], [-3, 0], [0.7, 1], [0.9, 1]), slot(['snare'], [-4, -1], [0.7, 1], [0.8, 0.95]), slot(['tom'], [-5, -1], [0.5, 0.8], [0.55, 0.7]), slot(['closed', 'shaker'], [-3, 0], [0.3, 0.5], [0.28, 0.4])],
+				grooves: [{ k: 'x.....x.x.x.....', s: BACKBEAT, p: '..............ee', h: 'h.l.h.l.h.l.h.l.' }, { k: 'x.......x.x.....', s: BACKBEAT, p: '', h: 'h.h.h.h.h.h.h.h.' }, { k: 'x..x....x.x.....', s: BACKBEAT, p: '............eeee', h: 'x...x...x...x...' }] },
+			drift: { chance: 1, sounds: ['strum'], progression: 'random' },
+			intro: { chance: 0.6, kinds: ['tune', 'building'] },
+		} },
+	// Slow and heavy, the wall breathing in backwards, the voice low
+	'daydream-fuzz-heavy': { description: 'Fuzz: slow and heavy, each chord swelling out of nothing like a tape run backwards, one low note howling over it.',
+		recipe: {
+			tempo: [64, 76], swing: [0, 0], scale: 'naturalMinor', scales: ['dorian', 'major'], keeps: ['bass', 'beat'], forms: ['minorloop', 'four', 'two', 'climax'],
+			synth: { waves: ['gtr-howl'], ...LONG_NOTE, reverb: WASH, tape: { chance: 0.4, age: [0.15, 0.25], wobble: [0.1, 0.25] } },
+			synthPattern: { gain: 0.8, rhythms: ['x...............', 'x.......x.......', 'x.........x.....'], notes: 'line', span: [2, 9], vel: [0.7, 0.85], slides: [1, 1] },
+			bass: { gain: 1, waves: ['saw'], sub: [0.6, 0.9], cutoff: [220, 420], res: [0, 0.1], env: [0, 0.5], decay: [700, 1100], accent: [0.2, 0.4], slide: [60, 120],
+				rhythms: ['x---x---x---x---', 'x-------x---f---', 'x---x---x---f---'], vel: [0.75, 0.88] },
+			drums: { gain: 1, kit: [slot(['kick'], [-5, -2], [0.9, 1.2], [0.95, 1]), slot(['snare'], [-6, -3], [0.9, 1.2], [0.85, 1]), slot(['tom'], [-7, -3], [0.7, 1], [0.6, 0.75]), slot(['open', 'closed'], [-4, -1], [0.5, 0.8], [0.22, 0.32])],
+				grooves: [{ k: 'x.....x...x.....', s: BACKBEAT, p: '', h: 'x...x...x...x...' }, { k: 'x..x......x.....', s: BACKBEAT, p: '.............eee', h: 'x...x...x...x...' }, { k: 'x.......x.x.....', s: BACKBEAT, p: '..........e.....', h: 'x.l.x.l.x.l.x.l.' }] },
+			drift: { chance: 1, sounds: ['reverse'], progression: 'random' },
+			intro: { chance: 0.6, kinds: ['tune', 'building'] },
+		} },
+	// Fast and bright, brushed sixteenths, a beat that never lets up
+	'daydream-fuzz-bright': { description: 'Fuzz: fast and bright, sixteenths brushed until they blur, a beat that never lets up, a clear note that blooms over the top.',
+		recipe: {
+			tempo: [116, 130], swing: [0, 0], scale: 'major', scales: ['mixolydian', 'lydian'], keeps: ['bass', 'beat', 'tune'], forms: ['four', 'canon', 'rock', 'aaba', 'climax'],
+			synth: { waves: ['gtr-clear'], ...LONG_NOTE, delay: { chance: 1, divisions: ['1/8.', '1/4'], mix: [0.12, 0.2], pingPong: 1 }, reverb: WASH },
+			synthPattern: { gain: 0.9, octave: 1, rhythms: ['x.......x.......', 'x.....x.....x...', 'x...x.......x...', 'x...........x...'], notes: 'line', span: [0, 9], vel: [0.65, 0.8], slides: [0, 1] },
+			bass: { gain: 1, waves: ['saw'], sub: [0.7, 1], cutoff: [450, 900], res: [0, 0.1], env: [0, 0.6], decay: [380, 600], accent: [0.2, 0.4], slide: [40, 80],
+				rhythms: ['x.x.x.x.x.x.x.x.', 'x.x.x.x.x.x.f.f.', 'x.x.x.f.x.x.x.f.'], vel: [0.75, 0.88] },
+			drums: { gain: 1, kit: [slot(['kick'], [-1, 2], [0.6, 0.9], [0.9, 1]), slot(['snare'], [-2, 1], [0.6, 0.9], [0.75, 0.9]), slot(['shaker'], [-1, 2], [0.3, 0.5], [0.22, 0.34]), slot(['closed'], [-1, 1], [0.2, 0.4], [0.32, 0.45])],
+				grooves: [{ k: 'x...x.x.x...x.x.', s: BACKBEAT, p: 'l.l.l.l.l.l.l.l.', h: 'h.l.h.l.h.l.h.l.' }, { k: 'x.x...x.x.x...x.', s: BACKBEAT, p: '', h: 'hlhlhlhlhlhlhlhl' }, { k: 'x.......x.x.....', s: BACKBEAT, p: '..l...l...l...l.', h: 'h.h.h.h.h.h.h.h.' }] },
+			drift: { chance: 1, sounds: ['shimmer'], progression: 'random' },
+			intro: { chance: 0.6, kinds: ['tune', 'building'] },
+		} },
 	'lofi-noir': { description: 'Noir: trip hop at night, slower and darker: a round sub, a trembling organ, a dusty beat, rain on the street all through.',
 		recipe: {
 			tempo: [66, 78], swing: [0.04, 0.1], scale: 'naturalMinor', scales: ['dorian'], keeps: ['bass'], forms: ['two', 'minorloop', 'andalusian', 'blues'],
@@ -1213,6 +1258,7 @@ export const LEVEL_DB: Readonly<Record<string, number>> = {
 	'daydream-gaze': -3, 'trap-sigil': -3.5, 'idm-deconstructed': -8, 'dnb-halftime': -7.5, 'trap-drag': -6.5,
 	'horror-soundtrack': -6, 'trap-drill': -4.5, 'lofi-noir': -3.5, 'club-jersey': -3.5, 'horror-dungeon': -2.5, 'idm-mashup': -1.5,
 	'idm-undertow-machine': -1, 'idm-undertow-tide': -2, // (item 94)
+	'daydream-fuzz': -4.5, 'daydream-fuzz-heavy': -5.5, 'daydream-fuzz-bright': -4.5, // (item 95)
 };
 
 // Drift under the others (item 69, the maintainer's 13a; picked by ear, A: "3 dB under the
@@ -1249,6 +1295,8 @@ export const DRIFT_LEVEL: Readonly<Record<string, number>> = {
 	// Item 94's: the strings a little nearer than 3 dB under the loudest, as they're half the idea
 	'idm-slipstream': 0.26, 'idm-slipstream-silk': 0.38, 'idm-slipstream-jet': 0.27,
 	'idm-undertow': 0.34, 'idm-undertow-machine': 0.3, 'idm-undertow-tide': 0.5,
+	// Item 95's: the strummed guitar, level with the loudest
+	'daydream-fuzz': 0.34, 'daydream-fuzz-heavy': 0.22, 'daydream-fuzz-bright': 0.4,
 };
 
 /** A flavour's recipe with its trim on the Synth's and Bass's velocities and the Drums' levels,
@@ -1478,7 +1526,8 @@ export type Flavor = StyleName & FlavorRecipe;
 const flavor = (f: StyleName, r: () => number = Math.random): Flavor => (f.id === MASH_UP ? { ...f, ...mashUp(r) }
 	: { ...f, description: RECIPES[f.id]!.description, recipe: { ...trimmedRecipe(f.id, withMore(f.id, withRows(f.id, RECIPES[f.id]!.recipe))), feel: styleFeel(f.id), ...(SOFT.test(f.id) ? { soft: true } : {}) } });
 // Where nothing stops dead (item 90: no breaks in their songs)
-const SOFT = /^(ambient|daydream|underwater|horror-dream|horror-soundtrack|idm-warm|idm-cascade)/;
+// (Fuzz isn't: item 95's songs, as the maintainer heard and kept them)
+const SOFT = /^(ambient|daydream(?!-fuzz)|underwater|horror-dream|horror-soundtrack|idm-warm|idm-cascade)/;
 const hasPart = (f: Flavor, part: StylePart) => (part === 'bass' ? !!f.recipe.bass : part === 'drums' ? !!f.recipe.drums : true);
 const pickOne = <T,>(list: readonly T[], r: () => number): T => list[Math.min(list.length - 1, Math.floor(r() * list.length))]!;
 // One of a style's kinds, each name as likely as another: Slipstream and Undertow (item 94) have three
@@ -1528,6 +1577,7 @@ const FEEL: Readonly<Record<string, number>> = {
 	lofi: 0.8, 'idm-wonky': 0.8, 'beach-dub': 0.6, 'dnb-jungle': 0.6, dnb: 0.4, ambient: 0.4, daydream: 0.4, horror: 0.4, 'idm-warm': 0.4,
 	trap: 0.3, underwater: 0.3, synthwave: 0.2, pop: 0.2, club: 0.15, house: 0.15, techno: 0.15, trance: 0.15, 'idm-cutup': 0.15, 'idm-deconstructed': 0.15,
 	'trap-swoon': 0, 'trap-slowrave': 0, // (item 91: as the maintainer heard and kept them)
+	'daydream-fuzz': 0, 'daydream-fuzz-heavy': 0, 'daydream-fuzz-bright': 0, // (item 95: likewise)
 };
 export const styleFeel = (id: string): number => FEEL[id] ?? FEEL[id.split('-')[0]!] ?? 0;
 

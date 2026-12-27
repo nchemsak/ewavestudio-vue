@@ -276,7 +276,12 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
     margin: 0;
     min-width: 0;
 }
-.pv-waves :is(.rw-label, .st-label) {
+.pv-waves .gs-strip.pv-wguitar {
+    height: var(--touch);
+    margin: 0;
+    min-width: 0;
+}
+.pv-waves :is(.rw-label, .st-label, .gs-name, .gs-key) {
     font-size: var(--fs-1);
 }
 // REC: a finger's reach around the dot, the button as it looks
@@ -320,6 +325,7 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
     }
     .pv-waves .st-strip.pv-wsample {
         height: var(--touch);
+        grid-column: 1 / -1;
     }
 }
 

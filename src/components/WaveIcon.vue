@@ -15,6 +15,10 @@
             <circle cx="6" cy="6" r="1.3" />
         </template>
         <path v-else-if="wave === 'glass'" d="M6 1.6 L10.2 6 L6 10.4 L1.8 6 Z" />
+        <!-- The guitar's long notes (item 95): one that sings on, one that grows, one that sparkles -->
+        <path v-else-if="wave === 'gtr-sing'" d="M1 6 C1.8 1.4 2.8 1.4 3.6 6 S5.4 10.6 6.2 6 S8 1.4 8.8 6 S10.4 9 11 7" />
+        <path v-else-if="wave === 'gtr-howl'" d="M1 6 L2.6 4.8 L4.2 7.6 L6 3.4 L8 9.6 L10.6 1.4" />
+        <path v-else-if="wave === 'gtr-clear'" d="M6 1.2 C6.4 4.4 7.6 5.6 10.8 6 C7.6 6.4 6.4 7.6 6 10.8 C5.6 7.6 4.4 6.4 1.2 6 C4.4 5.6 5.6 4.4 6 1.2 Z" />
         <!-- The recorded sound: a jagged burst -->
         <path v-else-if="wave === 'sample'" d="M1 6 H2.6 L3.8 2.4 L5.2 9.6 L6.6 3.4 L7.8 8 L8.8 6 H11" />
         <circle v-else cx="6" cy="6" r="3.6" />

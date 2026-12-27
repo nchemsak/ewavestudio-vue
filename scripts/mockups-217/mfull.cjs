@@ -1,0 +1,9 @@
+const fs = require('fs'), out = (process.env.OUT ?? '.') + '/'; const { start } = require('./lib.cjs');
+(async () => { const { b, open, roll } = await start(); const only = process.argv[2];
+ const prep = async (dsf) => { const p = await open(1440, 1160, { dsf }); await roll(p, /Trap/); await p.addStyleTag({ content: fs.readFileSync(__dirname + '/full.css', 'utf8') }); await p.addScriptTag({ content: fs.readFileSync(__dirname + '/inpage.js', 'utf8') }); return p; };
+ const crop = { x: 62, y: 640, width: 1316, height: 492 };
+ await Promise.all([
+  (async () => { const p = await prep(2); await p.evaluate(() => MK.order(['compose', 'sound', 'fx', 'song'])); await p.waitForTimeout(300);
+	for (const part of ['compose', 'sound', 'fx', 'song']) { await p.locator('#part-' + part).click(); await p.waitForTimeout(900); await p.evaluate((x) => { try { ({ compose: () => MK.compose('B'), sound: () => MK.sound(), fx: () => MK.pedals(), song: () => MK.song() })[x](); } catch (e) { console.log(x, e.message); document.title = x + e.message; } }, part); await p.waitForTimeout(300); console.log(part, await p.title()); await p.screenshot({ path: out + `A-${part}.png`, clip: crop }); if (part === 'compose') { await p.screenshot({ path: out + 'A-whole.png' }); for (const k of ['A', 'B', 'Bh', 'C']) { await p.evaluate((k) => MK.frame(k), k); await p.waitForTimeout(80); const bx = await p.locator('.pt3').boundingBox(); await p.screenshot({ path: out + `pt-${k}.png`, clip: { x: bx.x - 2, y: bx.y - 2, width: bx.width + 4, height: bx.height + 4 } }); } } } })(),
+  (async () => { const p = await prep(2); for (const part of ['compose', 'sound', 'fx', 'song']) { await p.locator('#part-' + part).click(); await p.waitForTimeout(900); await p.screenshot({ path: out + `T-${part}.png`, clip: crop }); } })(),
+ ]); await b.close(); })().catch((e) => { console.log(e.message); process.exit(1); });

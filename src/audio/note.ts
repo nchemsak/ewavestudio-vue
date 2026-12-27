@@ -16,6 +16,7 @@ import { createVoiceSource, lfoPwmTapGain, waveGain, PULSE_WIDTH_DEFAULT } from 
 import { applySampleEnvelope, sampleNoteTimes, SAMPLE_WAVE, type PitchedSource } from './sample';
 import { routeVelocity, routedCutoff, routedSemitones, routedNoise, type VelocityRouting, type RoutedNote } from './velocity';
 import { startFM } from './fm';
+import { cutRing, isGuitarWave, RING_ATTACK_S, RING_MAX_S, ringEnvelope, ringOut } from './guitar';
 import { startNoteLfo, lfoAmpBase, LFO_AMP_TAP, lfoFmTapGain, type LfoTarget } from './lfo';
 import { cutNoteEnd } from './ratchet';
 import { accentAmp, accentFilterOctaves, accentSemitones, slideStartCents } from './accent';
@@ -119,8 +120,11 @@ export function noiseBurstEnd(noise: Pick<VoiceSettings['noise'], 'attackBurst' 
 		: end;
 }
 
-/** Build and schedule one note. Returns when it ends. */
-export function playNote(voice: VoiceSettings, note: NoteRequest, w: NoteWiring): { end: number } {
+/**
+ * Build and schedule one note. Returns when it ends; one of the guitar's long notes (guitar.ts), which
+ * hangs until the next note (`maxDuration`, or RING_MAX_S), also how to end it when that comes: `cut`.
+ */
+export function playNote(voice: VoiceSettings, note: NoteRequest, w: NoteWiring): { end: number; cut?: (at: number) => void } {
 	const { ctx, release } = w;
 	const time = note.time;
 	const freq = note.freq;
@@ -143,7 +147,13 @@ export function playNote(voice: VoiceSettings, note: NoteRequest, w: NoteWiring)
 	// loudness balance on the tone only)
 	const oscEnvGain = ctx.createGain();
 	const oscPeak = Math.max(0.0001, amp * (1 - blend) * waveGain(note.wave));
-	if (sampleTimes) {
+	// A long note: up over the Envelope's Attack (not its Decay: it hangs), away as the next comes
+	const long = isGuitarWave(note.wave);
+	const ringAttack = Math.max(RING_ATTACK_S, voice.envelope.enabled ? attackEnd - time : 0);
+	const longEnd = time + Math.max(0.02, Math.min(RING_MAX_S, note.maxDuration ?? RING_MAX_S));
+	if (long) {
+		ringEnvelope(oscEnvGain.gain, time, ringAttack, oscPeak, longEnd);
+	} else if (sampleTimes) {
 		applySampleEnvelope(oscEnvGain.gain, time, oscPeak, sampleTimes);
 	} else if (voice.envelope.enabled) {
 		oscEnvGain.gain.setValueAtTime(0.0001, time);
@@ -156,7 +166,7 @@ export function playNote(voice: VoiceSettings, note: NoteRequest, w: NoteWiring)
 	}
 
 	const uni = voice.unison;
-	const voices = uni.enabled ? clampUnisonVoices(uni.voices) : 1;
+	const voices = uni.enabled && !long ? clampUnisonVoices(uni.voices) : 1; // (a guitar's strings are doubled already)
 	const detuneStep = voices > 1 ? uni.detuneCents : 0;
 	const spreadPct = voices > 1 ? uni.stereoSpread : 0;
 
@@ -178,7 +188,7 @@ export function playNote(voice: VoiceSettings, note: NoteRequest, w: NoteWiring)
 	// The LFO this note listens to: the shared one, or with Retrigger its own, starting now
 	const lfo = voice.lfo;
 	const lfoSrc: AudioNode | null = !(lfo.enabled && lfo.depth !== 0 && w.lfo) ? null
-		: lfo.retrigger ? startNoteLfo(ctx, lfo.waveform, lfo.rateHz, lfo.depth, time, end)
+		: lfo.retrigger ? startNoteLfo(ctx, lfo.waveform, lfo.rateHz, lfo.depth, time, long ? longEnd : end)
 		: w.lfo;
 	// Only an LFO on the width needs the pulse whose width can move (waves.ts)
 	const widthMoves = !!lfoSrc && lfo.target === 'pwm';
@@ -199,11 +209,12 @@ export function playNote(voice: VoiceSettings, note: NoteRequest, w: NoteWiring)
 		return input.connect(g);
 	};
 	let firstOsc: PitchedSource | null = null;
+	const stops: ((t: number) => void)[] = [];
 
 	for (let i = 0; i < voices; i++) {
 		// The voice's sound source: the oscillator (and what moves a pulse's width; each
 		// unison voice starting at its own point of its cycle, unison.ts)
-		const source = createVoiceSource(ctx, note.wave, pulseWidth, unisonPhase(i, voices, spreadPct), sampleBuf, widthMoves);
+		const source = createVoiceSource(ctx, note.wave, pulseWidth, unisonPhase(i, voices, spreadPct), sampleBuf, widthMoves, !!note.slideFromHz);
 		const osc = source.osc;
 		if (!firstOsc) firstOsc = osc;
 		const voiceFilter = ctx.createBiquadFilter();
@@ -268,8 +279,10 @@ export function playNote(voice: VoiceSettings, note: NoteRequest, w: NoteWiring)
 
 		source.output.connect(voiceFilter).connect(voiceGain).connect(panner).connect(oscEnvGain);
 		source.start(time);
-		source.stop(end);
-		if (fm) fm.stop(end);
+		const until = long ? ringOut(time, ringAttack, longEnd) + 0.03 : end;
+		source.stop(until);
+		if (fm) fm.stop(until);
+		if (long) stops.push((t) => { source.stop(t); fm?.stop(t); });
 	}
 
 	if (tremoloTap && firstOsc && release) {
@@ -321,5 +334,13 @@ export function playNote(voice: VoiceSettings, note: NoteRequest, w: NoteWiring)
 		}
 	}
 
-	return { end };
+	if (!long) return { end };
+	return {
+		end: longEnd,
+		cut(at: number) {
+			if (at >= longEnd) return;
+			cutRing(oscEnvGain.gain, time, ringAttack, oscPeak, at);
+			for (const stop of stops) stop(ringOut(time, ringAttack, at) + 0.03);
+		},
+	};
 }

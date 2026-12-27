@@ -7944,7 +7944,10 @@ test('Export audio plays the chain: a bar per cell, in the WAV and the MIDI file
 
 // A MIDI file's note-ons on one status byte (0x90 the Synth's, 0x91 Bass's, 0x92 Drift's, 0x99 Drums'):
 // [note, tick, velocity], from whichever of its tracks has them
-function midiNoteOns(midi: Uint8Array, on: number): [number, number, number][] {
+const midiNoteOns = (midi: Uint8Array, on: number) => midiEvents(midi, on).filter((e) => e[2] > 0);
+// ...and its note-offs (0x80 the Synth's)
+const midiNoteOffs = midiEvents;
+function midiEvents(midi: Uint8Array, kind: number): [number, number, number][] {
 	const notes: [number, number, number][] = [];
 	let i = 14, status = 0;
 	const vlq = () => { let v = 0, b = 0; do { b = midi[i++]; v = (v << 7) | (b & 0x7f); } while (b & 0x80); return v; };
@@ -7956,7 +7959,7 @@ function midiNoteOns(midi: Uint8Array, on: number): [number, number, number][] {
 			if (midi[i] & 0x80) status = midi[i++];
 			if (status === 0xff) { i++; const len = vlq(); i += len; continue; }
 			const a = midi[i++], b = (status & 0xf0) === 0xc0 || (status & 0xf0) === 0xd0 ? 0 : midi[i++];
-			if (status === on && b > 0) notes.push([a, tick, b]);
+			if (status === kind) notes.push([a, tick, b]);
 		}
 	}
 	return notes;
@@ -14213,7 +14216,7 @@ test('every Drift sound is heard and stays under the limiter, on a four-note cho
 	await importDrift(page, 'Drift sounds loud', [[0, 1, 2, 3], [0, 1, 2, 3]], (d) => { d.drift.pedals = 0; });
 	await showKey(page, 'Drift').click();
 	const peaks: Record<string, number> = {};
-	for (const name of ['Strings', 'Haze', 'Glass', 'Tide', 'Pump', 'Trance']) {
+	for (const name of ['Strings', 'Haze', 'Glass', 'Tide', 'Pump', 'Trance', 'Strum', 'Reverse', 'Shimmer']) {
 		await pick(page.getByRole('group', { name: 'Sound presets · Drift' }), name);
 		const wav = (await exportAudio(page, { bars: 2, ending: 'As a song', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: false })).bytes;
 		peaks[name] = wavPeak(wav);
@@ -14225,10 +14228,10 @@ test('every Drift sound is heard and stays under the limiter, on a four-note cho
 	console.log('Drift sounds, peaks:', JSON.stringify(peaks));
 });
 
-test('item 41: Drift\'s six sounds use its newer features (Motion, Pulse, Octave, Voicing, Wave ↔ particle), each lit once picked', async ({ page }) => {
+test('item 41: Drift\'s first six sounds use its newer features (Motion, Pulse, Octave, Voicing, Wave ↔ particle), each lit once picked', async ({ page }) => {
 	await showKey(page, 'Drift').click();
 	const sounds = page.getByRole('group', { name: 'Sound presets · Drift' });
-	expect(await listed(sounds)).toEqual(['Strings', 'Haze', 'Glass', 'Tide', 'Pump', 'Trance']);
+	expect(await listed(sounds)).toEqual(['Strings', 'Haze', 'Glass', 'Tide', 'Pump', 'Trance', 'Strum', 'Reverse', 'Shimmer']);
 	const radio = (group: string, name: string | RegExp) => page.getByRole('radiogroup', { name: group }).getByRole('radio', { name, exact: typeof name === 'string' });
 	const pulse = (name: RegExp) => page.getByRole('group', { name: /^Drift pulse/ }).getByRole('radio', { name });
 	const checked = async (l: ReturnType<Page['getByRole']>) => expect(l).toHaveAttribute('aria-checked', 'true');
@@ -19333,3 +19336,230 @@ test('item 93: the logo and its name in the Simple view\'s menu, in each of its 
 	expect((await at(head.getByRole('textbox', { name: 'Project name' }))).width).toBeGreaterThan(300);
 });
 // THE LOGO END
+
+// THE GUITAR START (item 95, src/audio/guitar.ts)
+const guitarKey = (scope: Page | Locator, name: string) => scope.getByRole('radiogroup', { name: 'Guitar' }).getByRole('radio', { name: `Guitar: ${name}`, exact: true });
+// The loudest at the speakers in each `ms` of the next `n` of them
+const loudness = async (page: Page, ms: number, n: number) => {
+	const peaks = (await page.evaluate((t) => (window as any).__channelPeaksOver(t) as Promise<number[][]>, ms * n)).map((lr) => Math.max(...lr));
+	return Array.from({ length: n }, (_, i) => Math.max(...peaks.slice(Math.floor((i * peaks.length) / n), Math.floor(((i + 1) * peaks.length) / n))));
+};
+
+test('item 95: Drift\'s three guitar sounds: named on its screen, its Voices resting, saved as they are and left out of a project without one; one undo step', async ({ page }) => {
+	await showKey(page, 'Drift').click();
+	await openPart(page, 'Sound');
+	const sounds = page.getByRole('group', { name: 'Sound presets · Drift' }), screen = page.locator('.df-swarm');
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.drift.sound;
+	await page.waitForTimeout(SETTLED);
+	expect('body' in await saved()).toBe(false);
+	for (const [name, body] of [['Strum', 'strum'], ['Reverse', 'reverse'], ['Shimmer', 'shimmer']]) {
+		await pick(sounds, name);
+		await page.waitForTimeout(SETTLED);
+		await expect(shown(sounds)).toHaveText(name);
+		await expect(screen).toContainText(`Guitar: ${name}`);
+		await expect(screen).toContainText('strummed');
+		// Its words in two lines, how it plays over how it comes in and goes
+		const y = async (t: RegExp) => (await screen.locator('.sp-read span').filter({ hasText: t }).boundingBox())!.y;
+		expect(await y(/^strummed$/)).toBe(await y(/^arm /));
+		expect(await y(/^in /)).toBeGreaterThan(await y(/^arm /));
+		expect(await y(/^in /)).toBe(await y(/^out /));
+		await expect(page.getByRole('slider', { name: 'Voices', exact: true })).toHaveAttribute('aria-disabled', 'true');
+		expect((await saved()).body).toBe(body);
+	}
+	// Back to the swarm: one undo step a sound
+	await pick(sounds, 'Haze');
+	await page.waitForTimeout(SETTLED);
+	await expect(screen).toContainText('Swarm');
+	expect('body' in await saved()).toBe(false);
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(screen).toContainText('Guitar: Shimmer');
+	await expect(shown(sounds)).toHaveText('Shimmer');
+});
+
+test('item 95: the wall in the export: struck twice a bar it swells out of nothing, strummed it holds, a chord change leaves no gap, and the stems add up', async ({ page }) => {
+	await setTempo(page, 120); // a bar is 2 s
+	const chords = async (body: string) => {
+		await importDrift(page, `Wall ${body}`, [[0, 2, 4], [1, 3, 5]], (d) => {
+			Object.assign(d.drift.sound, { attack: 0.25, release: 0.25, wave: 0.5, spread: 1, drift: 0.2, cutoff: 6000, body });
+			d.drift.pedals = 0.5;
+			Object.assign(d.fx.reverb, { enabled: true, mix: 0.3, decay: 1, reverse: false });
+		});
+		const files = unzip((await exportAudio(page, { bars: 2, ending: 'As a song', mix: true, stems: true, machineStems: false, midi: false, oneShot: false, normalize: false })).bytes);
+		return (part: string) => files[Object.keys(files).find((k) => k.endsWith(`_${part}.wav`))!];
+	};
+	const back = await chords('reverse');
+	const at = (f: Buffer, from: number, to: number) => wavWindow(f, from, to).rms;
+	// Reverse: a hit on steps 1 and 9, each from next to nothing to its loudest just before the next
+	for (const t of [0, 1, 2, 3]) {
+		expect(at(back('dry'), t + 0.02, t + 0.12), `${t}`).toBeLessThan(at(back('dry'), t + 0.75, t + 0.9) * 0.4);
+		expect(at(back('dry'), t + 0.75, t + 0.9)).toBeGreaterThan(0.02);
+	}
+	const strum = await chords('strum');
+	// Strum: from its first step on, no silence, not at the chord's change either
+	const loud = at(strum('dry'), 0.5, 1.5);
+	expect(loud).toBeGreaterThan(0.02);
+	for (let t = 0.05; t < 3.9; t += 0.1) expect(at(strum('dry'), t, t + 0.1), t.toFixed(2)).toBeGreaterThan(loud * 0.25);
+	// Let go at the end, it stops within a quarter of a second (its cabinet's tail aside)
+	expect(at(strum('dry'), 4.6, 5)).toBeLessThan(loud * 0.02);
+	const m = wavSamples(strum('mix')).samples, dry = wavSamples(strum('dry')).samples, rev = wavSamples(strum('reverb')).samples;
+	let worst = 0;
+	for (let i = 0; i < m.length; i++) worst = Math.max(worst, Math.abs(dry[i] + rev[i] - m[i]));
+	expect(worst).toBeLessThan(1e-3);
+});
+
+test('item 95: the wall live: strummed from Play, picked up and put down while playing, silent after Stop; a plate plays it while stopped', async ({ page }) => {
+	await setTempo(page, 120);
+	await importDrift(page, 'Wall live', [[0, 2, 4], [1, 3, 5]], (d) => {
+		Object.assign(d.drift.sound, { attack: 0.25, release: 0.25, body: 'strum', wave: 0.5, spread: 1, drift: 0.7, cutoff: 6000 });
+		d.drift.pedals = 0;
+	});
+	await showKey(page, 'Drift').click();
+	const play = page.getByRole('button', { name: 'Play', exact: true }), stop = page.getByRole('button', { name: 'Stop', exact: true });
+	await play.click();
+	await page.waitForTimeout(400);
+	const steady = await loudness(page, 250, 12);
+	for (const x of steady) expect(x, steady.map((v) => v.toFixed(3)).join()).toBeGreaterThan(0.02);
+	// The swarm and back, in the middle of a chord
+	const sounds = page.getByRole('group', { name: 'Sound presets · Drift' });
+	for (const name of ['Strings', 'Shimmer', 'Reverse']) {
+		await pick(sounds, name);
+		await page.waitForTimeout(1200);
+		expect(Math.max(...await loudness(page, 500, 3)), name).toBeGreaterThan(0.01);
+	}
+	await stop.click();
+	await page.waitForTimeout(900);
+	expect(await page.evaluate(() => (window as any).__swingOver(300))).toBeLessThan(0.004);
+	// Stopped, the chord played by its screen's key: strummed, then silent again
+	await openPart(page, 'Sound');
+	const heard = loudness(page, 500, 2);
+	await page.getByRole('button', { name: /^(Hear|Play) / }).filter({ visible: true }).first().click();
+	expect(Math.max(...await heard)).toBeGreaterThan(0.01);
+	await page.waitForTimeout(4200);
+	expect(await page.evaluate(() => (window as any).__swingOver(300))).toBeLessThan(0.004);
+});
+
+test('item 95: the Synth\'s guitar: three keys under the waves, one lit while every pad plays it, in a pad\'s own list; never picked by Random; saved', async ({ page }) => {
+	await openPart(page, 'Sound');
+	const strip = page.locator('.generators');
+	for (const [name, id] of [['Sing', 'gtr-sing'], ['Howl', 'gtr-howl'], ['Clear', 'gtr-clear']]) {
+		await guitarKey(strip, name).click();
+		await expect(guitarKey(strip, name)).toHaveAttribute('aria-checked', 'true');
+		await expect(strip.getByRole('radio', { checked: true })).toHaveCount(1);
+		await page.waitForTimeout(SETTLED);
+		const d = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+		expect([d.selectedWaveform, new Set(d.instruments[0].waveforms)]).toEqual([id, new Set([id])]);
+	}
+	// Opened again as it was saved
+	await importChanged(page, 'Guitar kept', () => {});
+	await openPart(page, 'Sound');
+	await expect(guitarKey(strip, 'Clear')).toHaveAttribute('aria-checked', 'true');
+	// One pad on another wave: none is lit; and Random leaves the guitar out
+	await turnOnPads(page, [0]);
+	await page.locator('.pad-row .padTEST').first().hover();
+	await page.locator('.pad-row').getByRole('button', { name: /settings/i }).first().click();
+	const waves = page.locator('.pad-popover').getByRole('group', { name: 'Wave' });
+	await expect(waves.getByRole('button', { name: 'Guitar: Clear' })).toHaveAttribute('aria-pressed', 'true');
+	await waves.getByRole('button', { name: 'Guitar: Howl' }).click();
+	await page.keyboard.press('Escape');
+	await expect(strip.getByRole('radiogroup', { name: 'Guitar' }).getByRole('radio', { checked: true })).toHaveCount(0);
+	await strip.getByRole('button', { name: /^Random waves/ }).click();
+	await page.waitForTimeout(SETTLED);
+	const d = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	for (const w of d.instruments[0].waveforms) expect(w).not.toMatch(/^gtr/);
+});
+
+test('item 95: the long note in the export: it hangs until the next pad, whatever that plays, one at a time; it carries round a seamless loop; a MIDI note as long', async ({ page }) => {
+	await setTempo(page, 120);
+	// Sing on pad 1 and a sine on pad 13 (1.5 s in): bar 2 the same
+	await importOneStep(page, 1, undefined, (d) => {
+		const lane = d.instruments.find((i: any) => i.name === 'synth-voice');
+		lane.waveforms = Array.from({ length: 16 }, (_, i) => (i === 12 ? 'sine' : 'gtr-sing'));
+		lane.steps[0] = true;
+		d.selectedWaveform = 'gtr-sing';
+	});
+	const plain = (await exportAudio(page, { bars: 4, ending: 'As a song', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: false })).bytes;
+	const at = (f: Buffer, from: number, to: number) => wavWindow(f, from, to).rms;
+	// Alone on step 1 of each bar it never stops, bar after bar (the Envelope's Decay is 400 ms)
+	const loud = at(plain, 0.2, 0.8);
+	expect(loud).toBeGreaterThan(0.02);
+	for (let t = 0.1; t < 7.8; t += 0.2) expect(at(plain, t, t + 0.2), t.toFixed(1)).toBeGreaterThan(loud * 0.3);
+	expect(at(plain, 8.2, 8.5)).toBeLessThan(loud * 0.02); // and ends with the bars
+	// To loop: as loud at its seam as in it, and the last bar's note is there at the start
+	const loop = (await exportAudio(page, { bars: 2, ending: 'To loop', mix: true, stems: false, machineStems: false, midi: false, oneShot: false, normalize: false })).bytes;
+	expect(wavSamples(loop).samples.length / wavSamples(loop).rate).toBeCloseTo(4, 2);
+	expect(at(loop, 3.8, 3.99)).toBeGreaterThan(loud * 0.3);
+	// The sine on step 13 takes it away: a quarter of a second after it, only the sine's own decay is left
+	await turnOnPads(page, [12]);
+	const two = (await exportAudio(page, { bars: 1, ending: 'As a song', mix: true, stems: false, machineStems: false, midi: true, oneShot: false, normalize: false })).bytes;
+	const files = unzip(two), wav = files[Object.keys(files).find((k) => k.endsWith('.wav'))!], midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
+	expect(at(wav, 1.2, 1.45)).toBeGreaterThan(loud * 0.3);
+	expect(at(wav, 2.2, 2.5)).toBeLessThan(loud * 0.05);
+	expect(midiNoteOns(midi, 0x90)).toHaveLength(2);
+	// Its MIDI note is held to the sine's: 12 steps of 120 ticks, less one
+	const offs = midiNoteOffs(midi, 0x80);
+	expect(offs[0][1]).toBe(12 * 120 - 1);
+});
+
+test('item 95: the long note live: still there long after its Decay, one at a time, cut by Stop; by itself it ends', async ({ page }) => {
+	await setTempo(page, 120);
+	await importOneStep(page, 1, undefined, (d) => {
+		d.instruments.find((i: any) => i.name === 'synth-voice').waveforms = Array(16).fill('gtr-howl');
+		d.selectedWaveform = 'gtr-howl';
+	});
+	const play = page.getByRole('button', { name: 'Play', exact: true }), stop = page.getByRole('button', { name: 'Stop', exact: true });
+	await play.click();
+	await page.waitForTimeout(500);
+	const heard = await loudness(page, 250, 12); // over a bar and a half
+	for (const x of heard) expect(x, heard.map((v) => v.toFixed(3)).join()).toBeGreaterThan(0.02);
+	await stop.click();
+	await page.waitForTimeout(500);
+	expect(await page.evaluate(() => (window as any).__swingOver(300))).toBeLessThan(0.004);
+	// Heard by itself (the Simple view's pad, turned on while stopped): over two seconds, then it lets go
+	await page.setViewportSize({ width: 1180, height: 820 });
+	await toSimpleView(page);
+	const alone = loudness(page, 500, 8);
+	await page.locator('.pv .pl-pad').nth(4).click();
+	const levels = await alone;
+	expect(levels[3], levels.map((v) => v.toFixed(3)).join()).toBeGreaterThan(0.01);
+	expect(levels[7], levels.map((v) => v.toFixed(3)).join()).toBeLessThan(0.004);
+});
+
+test('item 95: Roll a song\'s Fuzz: Drift strums, the Synth holds one long note over it, its three versions under one name', async ({ page }) => {
+	expect(STYLES.find((s) => s.id === 'daydream')!.flavors.filter((f) => f.name === 'Fuzz')).toHaveLength(3);
+	await page.getByRole('button', { name: /^Style: / }).first().click();
+	await page.getByRole('option', { name: 'Daydream' }).click();
+	const seen = new Set<string>();
+	for (let i = 0; i < 3; i++) {
+		await rollKind(page, 'daydream', 'Fuzz');
+		await page.waitForTimeout(SETTLED);
+		const d = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+		seen.add(`${d.drift.sound.body} ${d.selectedWaveform}`);
+		expect(d.styleFlavor ?? d.patterns?.styleFlavor ?? d.ui?.styleFlavor ?? 'daydream-fuzz').toMatch(/^daydream-fuzz/);
+	}
+	for (const x of seen) expect(['strum gtr-sing', 'reverse gtr-howl', 'shimmer gtr-clear']).toContain(x);
+	// and it plays
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await page.waitForTimeout(1500);
+	expect(Math.max(...await loudness(page, 500, 2))).toBeGreaterThan(0.05);
+});
+
+test('item 95: the guitar in the Simple view and on a phone: a finger\'s size, one lit, nothing scrolls', async ({ page }) => {
+	await page.setViewportSize({ width: 1180, height: 820 });
+	await toSimpleView(page);
+	const strip = page.locator('.pv-wguitar');
+	for (const name of ['Sing', 'Howl', 'Clear']) {
+		const b = (await guitarKey(strip, name).boundingBox())!;
+		expect(b.height, name).toBeGreaterThanOrEqual(44);
+	}
+	await guitarKey(strip, 'Howl').click();
+	await expect(guitarKey(strip, 'Howl')).toHaveAttribute('aria-checked', 'true');
+	await expect(page.getByRole('radiogroup', { name: 'Waveforms' }).getByRole('radio', { checked: true })).toHaveCount(0);
+	for (const [width, height] of [[1024, 700], [768, 1024], [834, 1194]]) {
+		await page.setViewportSize({ width, height });
+		await expect(strip).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), `${width}`).toBe(true);
+		const [s, g] = [(await page.locator('.pv-waves').boundingBox())!, (await page.locator('.pv-wsample').boundingBox())!];
+		expect(g.y + g.height, `${width}: the Sample strip inside its box`).toBeLessThanOrEqual(s.y + s.height + 1);
+	}
+});
+// THE GUITAR END

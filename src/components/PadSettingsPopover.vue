@@ -140,6 +140,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useLayer } from '../composables/useLayer';
 import WaveIcon from './WaveIcon.vue';
 import { WAVE_IDS, padWaveLabel, HARMONICS, harmonicCycle, type PadWave } from '../audio/waves';
+import { GUITAR_WAVES, stringSeries } from '../audio/guitar';
 import { SAMPLE_WAVE } from '../audio/sample';
 import { RATCHET_COUNTS, type RepeatNotes } from '../audio/ratchet';
 import { padHue } from '../lib/padColour';
@@ -291,9 +292,9 @@ function stepOctave(d: number): void {
 const bass = computed(() => props.wave === undefined && !props.drumStep);
 const waveLocal = ref<PadWave>(props.wave ?? 'sine');
 watch(() => props.wave, (v) => { if (v) waveLocal.value = v; });
-// The eight waves, and the recording when there is one (or this pad still plays it)
+// The eight waves, the guitar's three (item 95), and the recording when there is one (or this pad still plays it)
 const waveChoices = computed<PadWave[]>(() =>
-    props.hasSample || props.wave === SAMPLE_WAVE ? [...WAVE_IDS, SAMPLE_WAVE] : [...WAVE_IDS]);
+    [...WAVE_IDS, ...GUITAR_WAVES, ...(props.hasSample || props.wave === SAMPLE_WAVE ? [SAMPLE_WAVE] as const : [])]);
 function setWave(w: PadWave): void { waveLocal.value = w; emit('update:wave', w); }
 const showRepeats = computed(() => typeof props.ratchet === 'number');
 const noiseHeard = computed(() => (drum.value ? props.drumStep!.chance < 100 || props.drumStep!.ghost : !bass.value && !!props.noise));
@@ -328,6 +329,11 @@ function waveAt(w: string, t: number): number {
         case 'pulse': return p < 0.25 ? 1 : -1;
         case 'organ': case 'hollow': case 'glass': {
             const c = (cycles[w] ??= normalised(harmonicCycle(HARMONICS[w], 256)));
+            return c[Math.floor(p * 256) % 256];
+        }
+        // The guitar: a plucked string, distorted
+        case 'gtr-sing': case 'gtr-howl': case 'gtr-clear': {
+            const c = (cycles[w] ??= normalised(harmonicCycle(Object.fromEntries([...stringSeries(0.16)].map((v, k) => [k, v]).slice(1)), 256).map((v) => Math.tanh(v * 3))));
             return c[Math.floor(p * 256) % 256];
         }
         // The recording: a jagged burst

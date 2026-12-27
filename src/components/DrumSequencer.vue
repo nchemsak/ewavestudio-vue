@@ -132,7 +132,7 @@
 						</div>
 					</div>
 					<div class="pl-sound-row">
-						<!-- The waves (PR 106): the eight, Random (as the desktop's tile, in the accent:
+						<!-- The waves (PR 106): the eight, the guitar's three (item 95), Random (as the desktop's tile, in the accent:
 							 it rolls the pads' waves again), and the desktop's Sample strip under them
 							 (REC, the recording, its dice and Length). A wave is lit only while every
 							 pad plays it (litWave), as on the desktop. -->
@@ -140,6 +140,8 @@
 							<div class="pl-wave-grid">
 								<button v-for="t in WAVE_TILES" :key="t.value" type="button" class="pt-btn"
 									:aria-pressed="litWave === t.value" :aria-label="t.label" @click="applyWaveToAll(t.value)">{{ t.value === 'triangle' ? 'TRI' : t.label }}</button>
+								<button v-for="w in GUITAR_WAVES" :key="w" type="button" class="pt-btn pl-gtr"
+									:aria-pressed="litWave === w" :aria-label="GUITAR_LABELS[w]" @click="applyWaveToAll(w)"><small>GTR</small>{{ GUITAR_NAMES[w].toUpperCase() }}</button>
 								<button type="button" class="hw-cap pl-random" :disabled="!randomPoolArray.length" :title="randomTooltip"
 									:aria-label="wavesMixed ? 'Random waves: the pads play a mix, roll again' : 'Random waves'"
 									@click="applyRandomWaves()">
@@ -188,6 +190,7 @@
 								:disabled="!randomPoolArray.length" :title="randomTooltip" @roll="applyRandomWaves()" />
 						</div>
 					</div>
+					<div class="gs-strip pv-wguitar"><GuitarStrip :lit="litWave" @pick="applyWaveToAll" /></div>
 					<div class="st-strip pv-wsample">
 						<SampleTile :sample="sample" :state="recorder.state.value" :level="recorder.level.value"
 							:lit="litWave === 'sample'" v-model:length="sampleLength"
@@ -671,6 +674,8 @@
 											:disabled="!randomPoolArray.length" :title="randomTooltip" @roll="applyRandomWaves()" />
 									</div>
 								</div>
+								<!-- The guitar's three long notes (item 95), a strip over the Sample one -->
+								<div class="gs-strip"><GuitarStrip :lit="litWave" @pick="applyWaveToAll" /></div>
 								<!-- Sample: a sound recorded from the microphone, a strip under the tiles (PR 95,
 									 option B of two mockups; A was a tall tile beside Random) -->
 								<div class="st-strip">
@@ -937,6 +942,7 @@ import { PULSE_WIDTH_MIN, PULSE_WIDTH_MAX, RANDOM_WAVE_IDS, WAVE_IDS, WAVE_LABEL
 import { decodeSample, encodeSample, sampleSeconds, SAMPLE_LENGTH_DEFAULT, SAMPLE_ROOT_HZ, SAMPLE_WAVE, type SampleData } from '../audio/sample';
 import MelodyMaker from './MelodyMaker.vue';
 import RandomWaveTile from './RandomWaveTile.vue';
+import GuitarStrip from './GuitarStrip.vue';
 import SampleTile from './SampleTile.vue';
 import { useSampleRecorder } from '../composables/useSampleRecorder';
 import { useAudioRest, analyserPeak, AUDIO_REST_CHECK_MS } from '../composables/useAudioRest';
@@ -1014,6 +1020,7 @@ import type { DrumBrush } from './DrumPads.vue';
 import LevelMeter from './LevelMeter.vue';
 import ShareNotice from './ShareNotice.vue';
 import { DEFAULT_EXPORT_OPTIONS, endingFor, type ExportOptions } from '../audio/export/exportOptions';
+import { GUITAR_LABELS, GUITAR_NAMES, GUITAR_WAVES } from '../audio/guitar';
 import { hitSeconds, formatLength, formatPeak, type HitPicture } from './hitView';
 import { peakOf } from '../lib/export/audio';
 import { drumNote, midiNoteOf, midiToHz, notesInRange } from '../lib/export/midiNotes';
@@ -2077,6 +2084,9 @@ const WAVE_PALETTES: Record<PadWave, string[]> = {
 	organ: ['#ffb86b', '#ff7eb3', '#7bd0ff'],
 	hollow: ['#7cf3c9', '#7bd0ff', '#a2f5a6'],
 	glass: ['#e6c6ff', '#7bd0ff', '#fff'],
+	'gtr-sing': ['#ff9ecb', '#b47aff', '#7bd0ff'],
+	'gtr-howl': ['#ff7eb3', '#ff6b6b', '#ffd06b'],
+	'gtr-clear': ['#e6c6ff', '#ff9ecb', '#fff'],
 	sample: ['#ff6b6b', '#ffd06b', '#fff'],
 };
 const WAVE_TILES = WAVE_IDS.map(value => ({
@@ -6195,10 +6205,10 @@ useAudioRest(audioCtx, {
 	min-width: 0;
 }
 
-/* The eight waves and Random (two keys wide), five across */
+/* The eight waves, the guitar's three and Random, six across */
 .pl-wave-grid {
 	display: grid;
-	grid-template-columns: repeat(5, minmax(0, 1fr));
+	grid-template-columns: repeat(6, minmax(0, 1fr));
 	gap: 5px;
 }
 
@@ -6222,18 +6232,30 @@ useAudioRest(audioCtx, {
 	--cap-lo: hsl(var(--pt-accent) 74% 46%);
 	--cap-edge: color-mix(in oklab, var(--cap-lo), black 60%);
 	--cap-ink: #fff;
-	grid-column: span 2;
 	display: inline-flex;
+	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	gap: 5px;
+	gap: 1px;
+	min-width: 0;
 	min-height: 36px;
+	padding: 0;
 	border: 0;
 	border-radius: 8px;
 	font: inherit;
 	font-size: 10px;
 	font-weight: 700;
-	letter-spacing: 0.04em;
+	line-height: 1.1;
+}
+
+.pl-gtr {
+	line-height: 1.15;
+}
+
+.pl-gtr small {
+	display: block;
+	font-size: 10px;
+	opacity: .65;
 }
 
 .pl-random svg {
@@ -6735,10 +6757,16 @@ useAudioRest(audioCtx, {
 	align-self: stretch;
 }
 
-/* Sample (SampleTile.vue, PR 95): a strip under the tiles, as wide as them */
+/* The guitar's keys (GuitarStrip.vue, item 95), then Sample (SampleTile.vue, PR 95): strips under
+   the tiles, as wide as them */
+.gs-strip {
+	height: 30px;
+	margin-top: 8px;
+}
+
 .st-strip {
 	height: 40px;
-	margin-top: 10px;
+	margin-top: 8px;
 }
 
 .wave-row :deep(.dice-badge svg) {

@@ -273,7 +273,7 @@ export async function buildExportFiles(
 			data: patternToMidi({
 				bpm: state.bpm, swing: state.swing, feel: state.feel, stepsCount: state.stepsCount, bars, barPatterns: state.barPatterns,
 				active: state.pattern.active, velocities: state.pattern.velocities,
-				pitches: state.pattern.pitches, ratchets: state.pattern.ratchets, accents: state.pattern.accents, every: state.pattern.every,
+				pitches: state.pattern.pitches, waveforms: state.pattern.waveforms, ratchets: state.pattern.ratchets, accents: state.pattern.accents, every: state.pattern.every,
 				repeatNotes: state.pattern.repeatNotes, repeatChord: state.pattern.repeatChord, name: meta.project,
 				bass: state.bass && { pattern: state.bass.pattern, barPatterns: state.bass.barPatterns },
 				drums: state.drums && { rows: state.drums.rows, barRows: state.drums.barRows, muted: state.drums.slots.map((sl) => sl.muted), notes: state.drums.slots.map((sl) => sl.note), feel: state.drums.slots.map((sl) => sl.feel ?? 'hat'), crash: state.drums.crash?.bars },

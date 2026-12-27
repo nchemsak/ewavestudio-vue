@@ -18,6 +18,7 @@ import { NOTE_TO_SEMITONE, SCALES, type KeyScale } from '../lib/melody/theory';
 import type { MotionShape } from './driftMotion';
 import type { PulseMode } from './driftPulse';
 import type { SpinLength, SpinShape } from './driftSpin';
+import type { DriftBody } from './guitar';
 
 export const DRIFT_PLATES = 6;
 export const DRIFT_MAX_BARS = 8;
@@ -49,6 +50,8 @@ export type DriftVoice = {
 	// Drops' runs (the plan's item 39, src/audio/driftSpin.ts): their shape and length
 	spinShape: SpinShape;
 	spinLength: SpinLength;
+	// What plays the chords (the plan's item 95, src/audio/guitar.ts): the swarm, or a guitar
+	body: DriftBody;
 };
 
 // Wave ↔ particle's grains: Fine, 40 ms soft grains about 30 a second, evenly spread; Drops,

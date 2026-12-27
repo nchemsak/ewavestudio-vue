@@ -23,7 +23,7 @@ export type KeyRoot = 'C' | 'C#' | 'D' | 'Eb' | 'E' | 'F' | 'F#' | 'G' | 'Ab' | 
 // The synth's waveforms (src/audio/waves.ts): the oscillator's own four, the pulse and three
 // harmonic shapes. Saved projects may hold any name; an unknown one plays as a sine.
 import type { Wave } from '../../audio/waves';
-import { PULSE_WIDTH_DEFAULT, RANDOM_WAVE_IDS, WAVE_IDS, foldPulseWidth, type PadWave } from '../../audio/waves';
+import { PAD_WAVE_IDS, PULSE_WIDTH_DEFAULT, RANDOM_WAVE_IDS, foldPulseWidth, type PadWave } from '../../audio/waves';
 import { VELOCITY_DESTINATIONS, VELOCITY_SWITCHED } from '../../audio/velocity';
 import { clampRatchet, clampRepeatNotes } from '../../audio/ratchet';
 import { arpRateFrom, type ArpRate } from '../melody/arp';
@@ -916,7 +916,7 @@ export function applySnapshot(st: ProjectState, s: any) {
 		st.patterns.ambience.value = noAmbience(patternSlots.value.length);
 	}
 
-	word(selectedWaveform, s.selectedWaveform, RANDOM_WAVE_IDS);
+	word(selectedWaveform, s.selectedWaveform, PAD_WAVE_IDS);
 
 	// A pattern's own pedals and mix (item 73), each read onto the song's; the pattern showing's
 	// into the settings. A project from before, or without: none

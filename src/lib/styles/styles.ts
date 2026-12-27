@@ -88,6 +88,9 @@ export const STYLES: readonly Style[] = [
 		{ id: 'idm-warm', name: 'Warm' }, // from Glitch
 		{ id: 'daydream-pop', name: 'Dream pop' },
 		{ id: 'daydream-gaze', name: 'Gaze' },
+		{ id: 'daydream-fuzz', name: 'Fuzz' }, // heavy shoegaze, on the guitar (item 95): three versions
+		{ id: 'daydream-fuzz-heavy', name: 'Fuzz' },
+		{ id: 'daydream-fuzz-bright', name: 'Fuzz' },
 	] },
 	{ id: 'horror', name: 'Nightmare', short: 'Nightmare', flavors: [
 		{ id: 'horror-haunted', name: 'Haunted' },

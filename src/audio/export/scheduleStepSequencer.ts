@@ -30,6 +30,7 @@ import { CRASH_LEVEL, DRUM_SLOTS, drumHitsForBar, everyPlays, everyUsed, playDru
 import { feltBass, feltDrums, feltSynth, kickPlays, type FeelKind } from "../feel";
 import { soundBuffer } from "../drumKit";
 import { barChordKey, createDriftFilter, createParticleGate, driftNoteRuns, GRAIN_RATE, playDriftNote, type DriftVoice } from "../drift";
+import { createWall, driftFades, isWall, RING_ALONE_S } from "../guitar";
 import { spinBarEnvelopes, spinRun, spinStarts } from "../driftSpin";
 import { motionAt, motionOn, motionParams, MOTION_POINTS_PER_STEP, padX, rampTo, type DriftMotion } from "../driftMotion";
 import { applyPulse, duckHits, pulseOn, pulseStepEvents, releasePulse, type PulseMode } from "../driftPulse";
@@ -931,7 +932,7 @@ export function scheduleStepSequencer(
 		out.connect(send).connect(driftIn);
 		layPulse(d, pulse.gain);
 		const driftRandom = seededRandom(6);
-		const attackS = d.voice.attack * barS, releaseS = d.voice.release * barS;
+		const { attackS, releaseS } = driftFades(d.voice, barS);
 		// Motion (the plan's item 19), as live: two points a step from bar 1, through the tail too;
 		// Swell at each bar that starts a note (a loop's bars come round in the tail)
 		const spreadMod = ctx.createConstantSource();
@@ -967,16 +968,24 @@ export function scheduleStepSequencer(
 		}
 		// Each note in the bar it starts; its random numbers (one a voice) drawn here, all in one order
 		const wander = runs.map(() => Array.from({ length: Math.round(d.voice.voices) }, driftRandom));
-		players.push((bar) => runs.forEach((run, i) => {
-			if (run.start !== bar) return;
-			const note = playDriftNote(ctx, d.voice, {
-				freq: run.hz,
-				time: t0 + run.start * barS,
-				amp: 1,
-				attackS: run.carriedIn ? LOOP_SEAM_S : attackS,
-			}, filter, () => wander[i].shift() ?? 0.5, spreadMoves ? spreadMod : undefined);
-			note.release(t0 + run.end * barS, run.carriedOut ? LOOP_SEAM_S : releaseS);
-		}));
+		// A guitar (the plan's item 95, guitar.ts): its strings where the swarm's notes would be, strummed
+		// step by step, as live
+		const wall = isWall(d.voice.body) ? createWall(ctx, d.voice.body, d.voice, filter, t0) : null;
+		if (wall && spreadMoves) wall.follow(spreadMod);
+		players.push((bar) => {
+			runs.forEach((run, i) => {
+				if (run.start !== bar) return;
+				const time = t0 + run.start * barS;
+				const note = wall ? wall.string(run.hz, time, d.voice, run.carriedIn ? 0 : attackS) : playDriftNote(ctx, d.voice, {
+					freq: run.hz,
+					time,
+					amp: 1,
+					attackS: run.carriedIn ? LOOP_SEAM_S : attackS,
+				}, filter, () => wander[i].shift() ?? 0.5, spreadMoves ? spreadMod : undefined);
+				note.release(t0 + run.end * barS, run.carriedOut ? LOOP_SEAM_S : releaseS);
+			});
+			if (wall) for (let step = 0; step < state.stepsCount; step++) wall.step({ time: t0 + bar * barS + step * stepDuration, stepS: stepDuration, swing: clamp01(state.swing), bar, step, steps: state.stepsCount });
+		});
 	}
 
 	// REV with Next hit, as live: each bar's hits through the pedals, every machine's
@@ -1011,6 +1020,18 @@ export function scheduleStepSequencer(
 		const p = patternForBar(state, b);
 		return everyUsed(p.every) ? { ...p, active: p.active.map((on, i) => !!on && everyPlays(p.every![i], b)) } : p;
 	};
+	// One of the guitar's long notes (guitar.ts) hangs until the next note, whatever its wave, as live;
+	// the last one until Stop, at the bars' end, or round a seamless loop until the note it comes back to
+	let ringing: ((at: number) => void) | null = null;
+	const lastRingEnds = () => {
+		const over = t0 + bars * barS;
+		if (!state.loop) return over;
+		for (let b = 0; b < bars; b++) {
+			const step = heardPattern(b).active.findIndex(Boolean);
+			if (step >= 0) return over + b * barS + stepTime(step, stepDuration, clamp01(state.swing));
+		}
+		return over;
+	};
 	// (another machine's stem alone: the Synth doesn't play)
 	if (playRhythm) players.push((bar) => {
 		const pat = heardPattern(bar);
@@ -1035,19 +1056,23 @@ export function scheduleStepSequencer(
 			// the chain; bar 0's first from the last bar's in a loop)
 			const slideFrom = slideFromHz(heardPattern, bar, stepIndex, state.stepsCount, bars, !!state.loop);
 			const felt = feltSynth(state.feel ?? 0, bar, stepIndex, stepDuration); // Feel (item 87), as live
-			ratchetHits(t + felt.late, span, pat.ratchets?.[stepIndex]).forEach((hit, k) => playNote(state.synth, {
-				freq: hitHz[k] ?? freq,
-				amp: baseVel * barMix(bar).rhythm.level * felt.gain,
-				vel: baseVel,
-				time: hit.time,
-				wave,
-				addNoise: (pat.noise ?? noiseState.mask)?.[stepIndex] ?? true,
-				maxDuration: hit.maxDuration,
-				accent: !!pat.accents?.[stepIndex], // every hit of the step
-				slideFromHz: k === 0 ? slideFrom : null,
-				tone: felt.tone,
-			}, noteWiring));
+			ratchetHits(t + felt.late, span, pat.ratchets?.[stepIndex]).forEach((hit, k) => {
+				ringing?.(hit.time);
+				ringing = playNote(state.synth, {
+					freq: hitHz[k] ?? freq,
+					amp: baseVel * barMix(bar).rhythm.level * felt.gain,
+					vel: baseVel,
+					time: hit.time,
+					wave,
+					addNoise: (pat.noise ?? noiseState.mask)?.[stepIndex] ?? true,
+					maxDuration: hit.maxDuration ?? (state.oneShot ? RING_ALONE_S : undefined),
+					accent: !!pat.accents?.[stepIndex], // every hit of the step
+					slideFromHz: k === 0 ? slideFrom : null,
+					tone: felt.tone,
+				}, noteWiring).cut ?? null;
+			});
 		}
+		if (bar === bars - 1 && !state.oneShot) ringing?.(lastRingEnds());
 	});
 
 	for (const { tape } of tapes) {

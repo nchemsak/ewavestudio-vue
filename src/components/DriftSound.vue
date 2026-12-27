@@ -21,7 +21,7 @@
     <div class="drift-sound">
         <!-- ── Swarm ── -->
         <div class="pt-card df-card df-swarm" style="grid-area: swarm">
-            <ShapePad class="df-big" :w="SW" :h="SH" title="Swarm" titleRight :readout="swarmRead"
+            <ShapePad class="df-big" :w="SW" :h="SH" :title="guitar ? `Guitar: ${guitar.label}` : 'Swarm'" titleRight :readout="swarmRead"
                 :handles="handles" :active="grip" :reach="GRIP_REACH" @start="onGrip" @move="onDrag" @end="grip = ''" @miss="emit('preview')">
                 <template #under>
                     <span v-if="!chord" class="df-empty">Touch a plate to hold a note</span>
@@ -44,7 +44,8 @@
             <!-- The knobs written out one by one: MIDI learn's ids must each be on one knob in the source -->
             <div class="sp-minis df-minis">
                 <div class="sp-mini">
-                    <Knob midi-id="drift.voices" v-model="drift.voices" label="Voices" :value-text="`${drift.voices} voices`"
+                    <Knob midi-id="drift.voices" v-model="drift.voices" label="Voices" :value-text="guitar ? 'A guitar: each string is doubled' : `${drift.voices} voices`"
+                        :disabled="!!guitar"
                         :min="3" :max="7" :step="1" size="mini" hideLabel :useThemeArc="true" />
                     <span>Voices</span>
                 </div>
@@ -239,6 +240,7 @@ import { SPIN_LENGTHS, SPIN_SHAPE_NAMES, SPIN_SHAPES, spinLengthName } from '../
 import type { DrumRow } from '../audio/drums';
 import type { DriftMotionView } from '../composables/useDriftMotion';
 import type { Drift } from '../lib/machines/drift';
+import { driftGuitar } from '../lib/machines/driftPresets';
 import {
     chordKeys, chordLabels, fadeBarLines, fadeCorners, fadeDragged, fadeLine, fadeRulerStops, particleDash, pulseView, swarmLines,
 } from '../lib/driftView';
@@ -264,6 +266,8 @@ const fadeId = `df-fade-${id}`, maskId = `df-mask-${id}`;
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const hzText = (hz: number) => (hz >= 1000 ? `${(hz / 1000).toFixed(1)} kHz` : `${Math.round(hz)} Hz`);
+// One of the guitars (item 95, src/audio/guitar.ts) plays the chords, not the swarm
+const guitar = computed(() => driftGuitar(props.drift));
 const barsText = (b: number) => (b === 1 ? '1 bar' : b < 1 ? `${b * 4}/4 bar` : `${b} bars`);
 const waveText = (w: number) => (w < 0.34 ? 'Soft' : w < 0.67 ? 'Warm' : 'Bright');
 
@@ -289,7 +293,8 @@ const lines = computed(() => swarmLines(props.drift, props.notes, Math.max(24, c
 const dash = computed(() => particleDash(props.drift));
 const swarmRead = computed(() => {
     const d = props.drift;
-    const grains = d.particle > 0 ? `${GRAIN_NAMES[d.grain].toLowerCase()} ${pct(d.particle)}` : 'a wave';
+    const grains = d.particle > 0 ? `${GRAIN_NAMES[d.grain].toLowerCase()} ${pct(d.particle)}` : guitar.value ? 'strummed' : 'a wave';
+    if (guitar.value) return `${grains} · arm ${pct(d.drift)} · ${waveText(d.wave).toLowerCase()}\nin ${d.attack > 0.25 ? barsText(d.attack) : 'at once'} · out ${d.release > 0.25 ? barsText(d.release) : 'at once'}`;
     return `${d.voices} voices · drift ${pct(d.drift)} · ${waveText(d.wave).toLowerCase()} · ${grains}\nin ${barsText(d.attack)} · out ${barsText(d.release)}`;
 });
 
@@ -363,10 +368,6 @@ const pulseRead = computed(() => {
     grid-column: 1;
     grid-row: 1;
     min-height: 120px;
-}
-
-.df-big :deep(.sp-title small) {
-    white-space: pre-line;
 }
 
 .df-minis {

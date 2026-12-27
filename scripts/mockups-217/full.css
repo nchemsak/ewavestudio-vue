@@ -1,0 +1,21 @@
+.mk-abs{position:absolute!important;margin:0!important;box-sizing:border-box}
+.mk-head{position:absolute;left:17px;right:17px;top:13px;height:26px;display:flex;align-items:center;gap:10px;font:700 11px/1 var(--pt-font);letter-spacing:.1em;text-transform:uppercase;color:var(--pt-text-dim,#b9a8d8);z-index:2}
+.mk-head b{color:var(--pt-text);font-weight:700;font-size:13px;letter-spacing:.12em}
+.mk-head .in{color:var(--mk-c)}
+.mk-head .sp{flex:1}
+.mk-head .col{position:absolute;top:50%;transform:translateY(-50%);font-size:10px;letter-spacing:.06em}
+.ds-section.ds-sound::before{display:none!important}
+.mk-frame{position:absolute;border:1px solid rgb(255 255 255 / .08);border-radius:10px;pointer-events:none}
+/* Pattern Tools */
+.pt3{position:absolute;inset:0;padding:14px 16px;color:var(--pt-text);font:700 11px/1.1 var(--pt-font)}
+.pt3 *{box-sizing:border-box}
+.pt3 svg{display:block}
+.pt3 .cap{font:700 10px/1 var(--pt-font);letter-spacing:.1em;text-transform:uppercase;color:var(--pt-text-dim,#b9a8d8)}
+.pt3 .t{display:grid;justify-items:center;align-content:center;gap:6px;padding:0;border:0;border-radius:8px;color:var(--pt-text);background:linear-gradient(180deg,#3b382f,#2a2822);box-shadow:0 2px 0 #11100d,inset 0 1px 0 rgb(255 255 255/.09);font:700 11px/1 var(--pt-font);white-space:nowrap}
+.pt3 .t .on,.lcdw .on{fill:#ffcf8a}.lcdw .off{fill:rgb(255 207 138/.13)}.pt3 .t .off{fill:rgb(255 255 255/.14)}
+.pt3 .t.quiet{color:#ff9b8a}.pt3 .t.quiet .on{fill:#ff9b8a}
+.pt3 .t.arr{font-size:15px}.pt3 .t.arr small{font:700 10px/1 var(--pt-font);opacity:.8}
+.pt3 .lcd{background:#160f05;border-radius:8px;box-shadow:inset 0 0 0 1px rgb(255 255 255/.07),inset 0 2px 8px rgb(0 0 0/.7)}
+.pt3 .lcd .on{fill:#ffcf8a}.pt3 .lcd .off{fill:rgb(255 207 138/.13)}.pt3 .lcd .n{fill:#2a1c08;font:700 9px var(--pt-font);text-anchor:middle}.pt3 .lcd .k{fill:#ffcf8a;opacity:.6;font:700 10px var(--pt-font)}
+.pt3 .die svg,.pt3 .die img{width:24px;height:24px}
+.pt3 .glow{box-shadow:0 0 0 1.5px var(--hw-led),0 2px 0 #11100d}
