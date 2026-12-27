@@ -520,8 +520,10 @@ export function comparableProject(data: any): any {
 		if (!s || (Array.isArray(s.tracks) && s.tracks.every(blankTrack))) return null;
 		// An empty Bass or Drums track, or Pulse Off, is the same as none (a slot from before them, or
 		// one they never played in); so is an empty Synth track (item 70: an intro without the Synth
-		// has none, and gets an empty one once it has been played)
-		return Array.isArray(s.tracks) ? { ...s, tracks: s.tracks.filter((t: any) => !blankTrack(t)) } : s;
+		// has none, and gets an empty one once it has been played). And Every written out as every bar
+		// on each step is the same as none: a rolled song's break has it until it has shown (item 90's)
+		if (!Array.isArray(s.tracks)) return s;
+		return { ...s, tracks: s.tracks.filter((t: any) => !blankTrack(t)).map((t: any) => (Array.isArray(t.every) && !everyUsed(t.every) ? { ...t, every: undefined } : t)) };
 	});
 	if (Array.isArray(patterns.songParts)) patterns.songParts = Array.from({ length: Math.max(SLOT_COUNT, patterns.songParts.length) }, (_, i) => patterns.songParts[i] ?? null);
 	c.patterns = patterns;

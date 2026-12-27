@@ -432,6 +432,20 @@ describe('which slot is showing is not a change', () => {
 		expect(comparableProject(asSaved(st))).not.toEqual(comparableProject(a));
 	});
 
+	it('Every written as every bar on each step compares as none: a rolled song\'s break has it until it has shown (item 90\'s; the dot lit by playing)', () => {
+		const st = fresh();
+		changeEverything(st);
+		const with_ = (every?: string[]) => {
+			const snap = asSaved(st);
+			for (const t of snap.patterns.slots[1].tracks) if (t.machine !== 'drums') { delete t.every; if (every) t.every = every; }
+			return comparableProject(snap);
+		};
+		expect(asSaved(st).patterns.slots[1].tracks[0].machine).toBe('rhythm');
+		expect(with_(Array(STEPS).fill('all'))).toEqual(with_());
+		// One step that waits for its bar is an edit
+		expect(with_(Array.from({ length: STEPS }, (_, i) => (i === 3 ? '2/2' : 'all')))).not.toEqual(with_());
+	});
+
 	it('an intro without the Synth, played: its empty Synth track compares as none (item 70)', () => {
 		// E holds Bass and the drums alone, as a rolled song's intro does; the chain shows it, then
 		// moves on: E is written back from the lanes, with an empty Synth track

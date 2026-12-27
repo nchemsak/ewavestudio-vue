@@ -146,6 +146,9 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   they'd be read back, too (`slotPartsSaved()`): an intro's instruments were saved in the roll's order
   and read back in another, so an Undo to where the song was saved left 8 songs in 36 marked as not
   saved. Unit-tested with 40 rolled songs, shown, and saved and opened again.
+  **And Every written out as every bar on each step counts as none** (PR 220): a rolled song's break (item 90) has
+  it, and the lane leaves it out once the break has shown, so one rolled song in nine still lit the dot, and made an undo
+  step, by playing. Found when the Checks happened to roll one.
 - **The chain** (PR 110, part 2; the row of option A of PR 108's mockups): under the slots,
   **Song** (Chain until item 85; a toggle cap with an LED; since item 92 the switch beside Play, "Loop | Song"
   above, disabled while every cell is empty) and
