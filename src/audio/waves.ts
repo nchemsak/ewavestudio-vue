@@ -13,6 +13,7 @@
 //   (a narrow pulse sits mostly at −1), so it can't push the drive or speakers off-centre.
 //   The LFO's "PW" target moves that source too (pulse-width modulation).
 // - organ, hollow, glass: fixed harmonic recipes (createPeriodicWave).
+// - and, beside those eight, the guitar's three (guitar.ts) and the recorded sound (sample.ts).
 //
 // A unison voice can start at another point of its cycle (`phase`, in cycles): its wave is the
 // same shape shifted in time (every harmonic turned by its own share), built with
@@ -24,6 +25,7 @@
 // (pitch envelope, FM, unison detune, LFO pitch), and `output`, the node to connect onward.
 
 import { createSampleVoice, SAMPLE_WAVE, type PitchedSource } from './sample';
+import { createGuitarSource, GUITAR_LABELS, GUITAR_WAVES, isGuitarWave, type GuitarWave } from './guitar';
 
 export const WAVE_IDS = ['sine', 'triangle', 'sawtooth', 'square', 'pulse', 'organ', 'hollow', 'glass'] as const;
 export type Wave = typeof WAVE_IDS[number];
@@ -33,12 +35,13 @@ export const WAVE_LABELS: Record<Wave, string> = {
 	pulse: 'Pulse', organ: 'Organ', hollow: 'Hollow', glass: 'Glass',
 };
 
-// What a pad can play: a wave, or the recorded sound (sample.ts)
-export type PadWave = Wave | typeof SAMPLE_WAVE;
+// What a pad can play: a wave, one of the guitar's long notes (guitar.ts), or the recorded sound (sample.ts)
+export type PadWave = Wave | GuitarWave | typeof SAMPLE_WAVE;
+export const PAD_WAVE_IDS: readonly PadWave[] = [...WAVE_IDS, ...GUITAR_WAVES, SAMPLE_WAVE];
 // What Random can pick from (the dice badges, saved as `synth.randomWaves`): the eight waves,
-// and the recording, while there is one (PR 100)
+// and the recording, while there is one (PR 100). Not the guitar: it hangs until the next note
 export const RANDOM_WAVE_IDS: readonly PadWave[] = [...WAVE_IDS, SAMPLE_WAVE];
-export const padWaveLabel = (w: string) => (w === SAMPLE_WAVE ? 'Sample' : WAVE_LABELS[w as Wave] ?? w);
+export const padWaveLabel = (w: string) => (w === SAMPLE_WAVE ? 'Sample' : isGuitarWave(w) ? GUITAR_LABELS[w] : WAVE_LABELS[w as Wave] ?? w);
 
 export const isWave = (w: unknown): w is Wave => typeof w === 'string' && (WAVE_IDS as readonly string[]).includes(w);
 
@@ -302,7 +305,9 @@ export type VoiceSource = {
 // `phase` cycles into its wave (unison voices; 0 for one voice). `widthMoves`: the LFO will move a
 // pulse's width, so it's made with the comparator, which has a `width` to move
 export function createVoiceSource(ctx: BaseAudioContext, w: string, widthPct = PULSE_WIDTH_DEFAULT, phase = 0,
-	sample: AudioBuffer | null = null, widthMoves = true): VoiceSource {
+	sample: AudioBuffer | null = null, widthMoves = true, slid = false): VoiceSource {
+	// The guitar's long note (guitar.ts); `slid`: a slide brings it to its pitch
+	if (isGuitarWave(w)) return createGuitarSource(ctx, w, slid);
 	// The recorded sound (sample.ts): a buffer played at the note's pitch; without a
 	// recording, a sine. Unison voices start together (a recording has no cycle to shift).
 	if (w === SAMPLE_WAVE && sample) return { ...createSampleVoice(ctx, sample), width: null };

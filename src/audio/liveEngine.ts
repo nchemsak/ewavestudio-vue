@@ -30,6 +30,7 @@ import { feelKind, feltBass, feltDrums, feltSynth, kickPlays, type Felt } from '
 import { loadDrumKit, drumKitNow, soundBuffer } from './drumKit';
 import { slotData, type Drums } from '../lib/machines/drums';
 import { barChordKey, barPitches, clampCutoff, createDriftFilter, createParticleGate, driftHasNotes, FILTER_GLIDE_S, GRAIN_RATE, playDriftNote, struckBar, type DriftSounding } from './drift';
+import { createWall, driftFades, isGuitarWave, isWall, RING_ALONE_S, type Wall } from './guitar';
 import { spinBarEnvelopes, spinRun, spinStarts } from './driftSpin';
 import { driftMotion, driftVoice, type Drift } from '../lib/machines/drift';
 import { motionAt, motionParams, MOTION_POINTS_PER_STEP, padX, rampTo } from './driftMotion';
@@ -974,8 +975,9 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	let lastNoteAt = -Infinity;
 	const soundingRecently = (ms = 1500) => isPlaying.value || performance.now() - lastNoteAt < ms;
 	// A note starts: the views wake if they were at rest (src/lib/viewClock.ts)
-	function noteStarted() {
-		lastNoteAt = performance.now();
+	// (`longer`: one that rings on past the usual, ms)
+	function noteStarted(longer = 0) {
+		lastNoteAt = performance.now() + longer;
 		wakeViews();
 	}
 
@@ -1090,16 +1092,25 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// the step's (or MIDI note's) own velocity 0..1, for velocity routing (velocity.ts)
 	// opts.maxDuration: a ratchet hit ends by then, where the next hit begins (ratchet.ts)
 	// opts.accent, opts.slideFromHz: the step's Accent, and the note a slide into it starts from (accent.ts)
+	// One of the guitar's long notes (guitar.ts) hangs until the lane's next note, whatever its wave
+	let ringing: ((at: number) => void) | null = null;
+	function endRing(at: number) {
+		ringing?.(at);
+		ringing = null;
+	}
 	function playSynthNote(freq: number, velocity: number, decayTime: number, startTime: number, waveType: Wave | string, opts: { addNoise?: boolean; vel?: number; maxDuration?: number; accent?: boolean; slideFromHz?: number | null; tone?: number } = {}) {
 
-		noteStarted();
+		// (with no next one to come, while stopped, it hangs a while by itself)
+		const alone = isGuitarWave(waveType) && !isPlaying.value;
+		noteStarted(alone ? RING_ALONE_S * 1000 : 0);
 		noteStarts.push(startTime);
 		if (noteStarts.length > 8) noteStarts.shift();
 
 		// The note itself is built by note.ts, as in the export engine
-		const { end } = playNote(rhythmVoice(s.rhythm, tempo.value), {
+		endRing(startTime);
+		const { end, cut } = playNote(rhythmVoice(s.rhythm, tempo.value), {
 			freq, amp: velocity, vel: opts.vel, time: startTime, wave: waveType,
-			addNoise: opts.addNoise, maxDuration: opts.maxDuration, decaySeconds: decayTime,
+			addNoise: opts.addNoise, maxDuration: opts.maxDuration ?? (alone ? RING_ALONE_S : undefined), decaySeconds: decayTime,
 			accent: opts.accent, slideFromHz: opts.slideFromHz, tone: opts.tone,
 		}, {
 			ctx: audioCtx,
@@ -1110,6 +1121,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			lfo: lfoGain,
 			release: releaseLfoTap,
 		});
+		ringing = cut ?? null;
 
 		// A note played by hand (MIDI, a preview) brings the tape's noise with it
 		if (s.tape.enabled.value && !isPlaying.value) holdTapeNoise(startTime, end);
@@ -1291,9 +1303,31 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		return barPitches(d.chords, d.length, bar, s.driftPlateHz?.value ?? [], d.voicing, d.octave, d);
 	}
 
+	// The guitar (the plan's item 95, guitar.ts), while Drift plays with one of its guitar sounds: its
+	// two amps, which its strings go through. Made when it's first held (Play, or a preview), and put
+	// down once it isn't: another sound picked, Stop, the preview over.
+	let wall: Wall | null = null;
+	/** The guitar to play on now, or null: the swarm */
+	function wallNow(): Wall | null {
+		const d = s.drift, kind = d && isWall(d.body) ? d.body : null;
+		if (wall && wall.kind !== kind) putDown();
+		if (kind && !wall) {
+			wall = createWall(audioCtx, kind, d!, driftFilter, audioCtx.currentTime);
+			if (spreadMoves) wall.follow(driftSpreadMod);
+		}
+		return wall;
+	}
+	function putDown() {
+		wall?.close();
+		wall = null;
+	}
+	/** One of Drift's notes, on whichever plays: a guitar's string is silent until it's strummed */
+	const driftNote = (d: Drift, hz: number, time: number, attackS: number) => wallNow()?.string(hz, time, d, attackS)
+		?? playDriftNote(audioCtx, driftVoice(d), { freq: hz, time, amp: 1, attackS }, driftFilter, Math.random, spreadMoves ? driftSpreadMod : undefined);
+
 	/** From `time` on, the notes held are `pitches`: the others fade out, the new ones fade in.
 	 * `restrike` (a struck bar, item 43): every note fades out and the bar's start again */
-	function driftHold(time: number, pitches: number[], releaseS = (s.drift?.release ?? 1) * barSeconds(), restrike = false): number {
+	function driftHold(time: number, pitches: number[], releaseS = s.drift ? driftFades(s.drift, barSeconds()).releaseS : 1, restrike = false): number {
 		const d = s.drift;
 		if (!d) return 0;
 		let started = 0;
@@ -1303,10 +1337,10 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			n.release(time, releaseS);
 			driftSounding.delete(k);
 		}
-		const voice = driftVoice(d);
+		const { attackS } = driftFades(d, barSeconds());
 		for (const [k, hz] of want) {
 			if (driftSounding.has(k)) continue;
-			driftSounding.set(k, playDriftNote(audioCtx, voice, { freq: hz, time, amp: 1, attackS: d.attack * barSeconds() }, driftFilter, Math.random, spreadMoves ? driftSpreadMod : undefined));
+			driftSounding.set(k, driftNote(d, hz, time, attackS));
 			started++;
 		}
 		if (want.size) noteStarted();
@@ -1367,6 +1401,12 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		driftBarNow.value = wrapBar(driftBarOf(driftBarCount), Math.max(1, s.drift.length));
 		driftHold(audioCtx.currentTime + 0.01, driftTargets(driftBarOf(driftBarCount)));
 	}, { deep: true });
+	// The guitar picked up or put down while playing (another of Drift's sounds): the chord held goes
+	// over to it at once
+	watch(() => s.drift?.body, () => {
+		if (!isPlaying.value || driftBarCount < 0 || !s.drift) return;
+		driftHold(audioCtx.currentTime + 0.01, driftTargets(driftBarOf(driftBarCount)), 0.25, true);
+	});
 
 	function releaseDriftPreview(at: number, seconds = 0.3) {
 		for (const n of driftPreviewNotes) n.release(at, seconds);
@@ -1376,8 +1416,9 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	/** Stop: every note fades out, over Release but 1.5 s at most */
 	function stopDrift() {
 		const t = audioCtx.currentTime;
-		const fade = Math.min(1.5, (s.drift?.release ?? 1) * barSeconds());
+		const fade = Math.min(1.5, s.drift ? driftFades(s.drift, barSeconds()).releaseS : 1);
 		driftHold(t, [], fade);
+		putDown();
 		endMotion(fade);
 		resetPulse(t);
 		// Drops go on through the fade: the bars after the last one laid, its run carried on
@@ -1405,16 +1446,22 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		releaseDriftPreview(t);
 		const pitches = barPitches(d.chords, d.length, bar, s.driftPlateHz?.value ?? [], d.voicing, d.octave, d);
 		if (!pitches.length || d.muted) return;
-		const voice = driftVoice(d);
-		const attack = Math.min(0.4, d.attack * barSeconds());
-		const hold = 1.2, release = Math.min(1.5, d.release * barSeconds());
+		const fades = driftFades(d, barSeconds());
+		const attack = Math.min(0.4, fades.attackS);
+		const hold = 1.2, release = Math.min(1.5, fades.releaseS);
 		driftParticle.stopSpin(t);
 		spinFrom(t, attack + hold + release);
 		driftPreviewNotes = pitches.map((freq) => {
-			const n = playDriftNote(audioCtx, voice, { freq, time: t, amp: 1, attackS: attack }, driftFilter, Math.random, spreadMoves ? driftSpreadMod : undefined);
+			const n = driftNote(d, freq, t, attack);
 			n.release(t + attack + hold, release);
 			return n;
 		});
+		// A guitar: strummed as it plays, for as long, then put down
+		if (wall) {
+			const stepS = barSeconds() / stepLength.value;
+			for (let i = 0; i * stepS < attack + hold; i++) wall.step({ time: t + i * stepS, stepS, swing: swing.value, bar: Math.floor(i / stepLength.value), step: i % stepLength.value, steps: stepLength.value });
+			putDown();
+		}
 		noteStarted();
 		if (s.tape.enabled.value) holdTapeNoise(t, t + attack + hold + release);
 	}
@@ -1678,6 +1725,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		sequencerTicker.stop();
 		perf?.stop();
 		stopDrift();
+		endRing(audioCtx.currentTime + 0.02);
 		openRevAtRest(); // REV: the gate for a note with no next hit
 		isPlaying.value = false;
 		currentStep.value = -1;
@@ -1738,6 +1786,8 @@ export function useLiveEngine(s: LiveEngineSettings) {
 				if (s.crashSong?.()) playCrash(startTime);
 				barCount++;
 			}
+			// Drift's guitar: this step's strum
+			wall?.step({ time: startTime, stepS: stepDuration, swing: swing.value, bar: barCount - 1, step: stepIndex, steps: stepLength.value });
 			// Drift's Motion: this step's points; its Pulse: this step's gate or dip
 			motionStep(barCount - 1, stepIndex, stepLength.value, startTime, stepDuration);
 			pulseStep(stepIndex, stepLength.value, startTime, stepDuration);

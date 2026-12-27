@@ -15,12 +15,13 @@ import { clampGrain, clampOctave, clampVoicing, DRIFT_LENGTHS, DRIFT_MAX_BARS, D
 import { clampRate, clampShape, type DriftMotion } from '../../audio/driftMotion';
 import { clampPulseMode } from '../../audio/driftPulse';
 import { clampSpinLength, clampSpinShape } from '../../audio/driftSpin';
+import { clampBody } from '../../audio/guitar';
 
 export type DriftSoundKey = keyof DriftVoice;
 // The knobs' numbers (kept within DRIFT_RANGES on load); Motion's three are loaded on their own
 type DriftNumberKey = 'voices' | 'drift' | 'wave' | 'spread' | 'cutoff' | 'attack' | 'release';
 const DRIFT_NUMBER_KEYS: readonly DriftNumberKey[] = ['voices', 'drift', 'wave', 'spread', 'cutoff', 'attack', 'release'];
-export const DRIFT_SOUND_KEYS: readonly DriftSoundKey[] = [...DRIFT_NUMBER_KEYS, 'motionShape', 'motionRate', 'motionDepth', 'pulseMode', 'pulseDepth', 'octave', 'voicing', 'particle', 'grain', 'spinShape', 'spinLength'];
+export const DRIFT_SOUND_KEYS: readonly DriftSoundKey[] = [...DRIFT_NUMBER_KEYS, 'motionShape', 'motionRate', 'motionDepth', 'pulseMode', 'pulseDepth', 'octave', 'voicing', 'particle', 'grain', 'spinShape', 'spinLength', 'body'];
 
 export type Drift = DriftVoice & {
 	muted: boolean;
@@ -46,6 +47,7 @@ export const DRIFT_DEFAULTS: DriftVoice = {
 	octave: 0, voicing: 'close',
 	particle: 0, grain: 'fine',
 	spinShape: 'spin', spinLength: 2,
+	body: 'swarm',
 };
 /** A new project's, 4 dB softer since item 87 (0.6 before: over everything else). A project saved with
  * Drift in it has its own written down, so it keeps it */
@@ -114,10 +116,11 @@ export function chordsFrom(x: unknown): boolean[][] {
 	return out;
 }
 
-/** As saved */
+/** As saved (`body` only for a guitar, so a project without one is saved, and shared, as before) */
 export function driftSnapshot(d: Drift) {
+	const { body, ...sound } = driftVoice(d);
 	return {
-		sound: driftVoice(d),
+		sound: body === 'swarm' ? sound : { ...sound, body },
 		muted: d.muted,
 		level: d.level,
 		pedals: d.pedals,
@@ -169,6 +172,8 @@ export function applyDrift(d: Drift, s: any) {
 		// Drops' runs (the plan's item 39): likewise, Spin over 2 bars for a sound saved before
 		d.spinShape = clampSpinShape(snd.spinShape ?? DRIFT_DEFAULTS.spinShape);
 		d.spinLength = clampSpinLength(snd.spinLength ?? DRIFT_DEFAULTS.spinLength);
+		// The guitars (the plan's item 95): likewise, the swarm for a sound saved before
+		d.body = clampBody(snd.body ?? DRIFT_DEFAULTS.body);
 	}
 	if (typeof s.muted === 'boolean') d.muted = s.muted;
 	if (num(s.level)) d.level = clamp(s.level, 0, 1);

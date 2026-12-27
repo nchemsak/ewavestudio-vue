@@ -27,7 +27,7 @@
                     </g>
                     <path :d="env" class="df-env" />
                 </svg>
-                <span class="df-read">SWARM · {{ drift.voices }} VOICES A NOTE · BAR {{ bar + 1 }}{{ chord ? ` · ${chord}` : '' }}</span>
+                <span class="df-read">{{ guitar ? `GUITAR · ${guitar.label.toUpperCase()}` : `SWARM · ${drift.voices} VOICES A NOTE` }} · BAR {{ bar + 1 }}{{ chord ? ` · ${chord}` : '' }}</span>
                 <span v-if="!chord" class="df-empty">Touch a plate to hold a note</span>
                 <span class="df-read r"><b>- - ATTACK {{ barsText(drift.attack).toUpperCase() }}, RELEASE {{ barsText(drift.release).toUpperCase() }}</b></span>
             </button>
@@ -40,9 +40,9 @@
                 <span class="df-kcap">Swarm</span>
                 <div class="df-kgrid">
                     <div class="df-kcell">
-                        <Knob v-model="drift.voices" label="Voices" :value-text="`${drift.voices} voices`"
+                        <Knob v-model="drift.voices" label="Voices" :value-text="guitar ? 'A guitar: each string is doubled' : `${drift.voices} voices`" :disabled="!!guitar"
                             :min="3" :max="7" :step="1" size="small" :useThemeArc="true" />
-                        <span class="df-kval">{{ drift.voices }}</span>
+                        <span class="df-kval">{{ guitar ? '–' : drift.voices }}</span>
                     </div>
                     <div class="df-kcell">
                         <Knob v-model="drift.drift" label="Drift" :value-text="pct(drift.drift)"
@@ -115,6 +115,7 @@ import { computed, useId } from 'vue';
 import Knob from './Knob.vue';
 import { DRIFT_RANGES, DRIFT_VOICINGS, VOICING_NAMES } from '../audio/drift';
 import type { Drift } from '../lib/machines/drift';
+import { driftGuitar } from '../lib/machines/driftPresets';
 import { envelopePath, fadeStops, particleDash, swarmLines, VIEW_H, VIEW_W } from '../lib/driftView';
 import { VOICING_TIPS } from './driftTips';
 
@@ -135,6 +136,8 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 const hzText = (hz: number) => (hz >= 1000 ? `${(hz / 1000).toFixed(1)} kHz` : `${Math.round(hz)} Hz`);
 const barsText = (b: number) => (b === 1 ? '1 bar' : b < 1 ? `${b * 4}/4 bar` : `${b} bars`);
 const waveText = (w: number) => (w < 0.34 ? 'Soft' : w < 0.67 ? 'Warm' : 'Bright');
+// One of the guitars (item 95, src/audio/guitar.ts) plays the chords, not the swarm
+const guitar = computed(() => driftGuitar(props.drift));
 
 const lines = computed(() => swarmLines(props.drift, props.notes));
 const dash = computed(() => particleDash(props.drift));

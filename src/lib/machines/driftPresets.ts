@@ -19,6 +19,7 @@
 import { DRIFT_MAX_BARS, DRIFT_PLATES, DRIFT_RANGES, type DriftVoice, type DriftVoicing } from '../../audio/drift';
 import { MOTION_RATES, MOTION_SHAPES, type MotionShape } from '../../audio/driftMotion';
 import { SPIN_LENGTHS, SPIN_SHAPES } from '../../audio/driftSpin';
+import { isWall } from '../../audio/guitar';
 
 export type DriftSoundPreset = { id: string; label: string; description: string; sound: DriftVoice };
 
@@ -26,11 +27,11 @@ export type DriftSoundPreset = { id: string; label: string; description: string;
 type M = [MotionShape, number, number];
 const NONE: M = ['circle', 4, 0];
 // The rest, when not the plain ones: Pulse, Octave and Voicing, Wave ↔ particle and its Drops
-type More = Partial<Pick<DriftVoice, 'pulseMode' | 'pulseDepth' | 'octave' | 'voicing' | 'particle' | 'grain' | 'spinShape' | 'spinLength'>>;
+type More = Partial<Pick<DriftVoice, 'pulseMode' | 'pulseDepth' | 'octave' | 'voicing' | 'particle' | 'grain' | 'spinShape' | 'spinLength' | 'body'>>;
 const s = (voices: number, drift: number, wave: number, spread: number, cutoff: number, attack: number, release: number,
 	[motionShape, motionRate, motionDepth]: M = NONE, more: More = {}): DriftVoice =>
 	({ voices, drift, wave, spread, cutoff, attack, release, motionShape, motionRate, motionDepth, pulseMode: 'off', pulseDepth: 0.7,
-		octave: 0, voicing: 'close', particle: 0, grain: 'fine', spinShape: 'spin', spinLength: 2, ...more });
+		octave: 0, voicing: 'close', particle: 0, grain: 'fine', spinShape: 'spin', spinLength: 2, body: 'swarm', ...more });
 
 export const DRIFT_SOUNDS: readonly DriftSoundPreset[] = [
 	{ id: 'strings', label: 'Strings', description: 'Strings: a bright, wide string section swelling in over a bar, the filter opening with each new chord, a cello on the root an octave under it.',
@@ -45,7 +46,18 @@ export const DRIFT_SOUNDS: readonly DriftSoundPreset[] = [
 		sound: s(5, 0.3, 0.8, 0.8, 2400, 0.25, 0.5, NONE, { pulseMode: 'duck', pulseDepth: 0.75, voicing: 'lowroot' }) },
 	{ id: 'trance', label: 'Trance', description: 'Trance: a wide chord, spread over two octaves, chopped into sixteenths, the filter sweeping up and back every 4 bars.',
 		sound: s(6, 0.2, 0.9, 0.9, 1600, 0.25, 0.5, ['sweep', 4, 0.5], { pulseMode: '1/16', pulseDepth: 0.8, voicing: 'open' }) },
+	// The shoegaze guitar (the plan's item 95, src/audio/guitar.ts): the chords strummed on a heavily
+	// distorted guitar instead of the swarm. Picked by ear, all three (scripts/audition-guitar-95/)
+	{ id: 'strum', label: 'Strum', description: 'Strum: a heavily distorted guitar, strummed, the tremolo arm in the hand the whole time: every strum sags and comes back.',
+		sound: s(3, 0.7, 0.5, 1, 6000, 0.25, 0.25, NONE, { voicing: 'lowroot', body: 'strum' }) },
+	{ id: 'reverse', label: 'Reverse', description: 'Reverse: the same guitar turned round, each chord swelling out of nothing twice a bar, like a tape run backwards.',
+		sound: s(3, 0.23, 0.5, 1, 6000, 0.25, 0.25, NONE, { voicing: 'lowroot', body: 'reverse' }) },
+	{ id: 'shimmer', label: 'Shimmer', description: 'Shimmer: a brighter guitar, sixteenths brushed so fast that they blur into one chord.',
+		sound: s(3, 0.13, 0.5, 1, 6000, 0.25, 0.25, NONE, { voicing: 'open', body: 'shimmer' }) },
 ];
+
+/** The guitar the sound plays its chords on (the plan's item 95), or undefined: the swarm */
+export const driftGuitar = (v: Pick<DriftVoice, 'body'>) => (isWall(v.body) ? DRIFT_SOUNDS.find((s) => s.sound.body === v.body) : undefined);
 
 /** A key to compare a sound by (rounded as the knobs step). With Depth 0 Motion's shape and
  * Rate change nothing, so they don't count. */
@@ -62,8 +74,10 @@ export function driftSoundKey(v: DriftVoice): string {
 	const grains = particle > 0 ? ['particle', particle, v.grain ?? 'fine'] : [];
 	// Drops' runs (the plan's item 39): only while Drops is heard
 	const spin = particle > 0 && v.grain === 'drops' ? [v.spinShape ?? 'spin', v.spinLength ?? 2] : [];
-	return JSON.stringify([Math.round(v.voices), Math.round(v.drift * 100), Math.round(v.wave * 100), Math.round(v.spread * 100),
-		Math.round(v.cutoff), Math.round(v.attack * 4), Math.round(v.release * 4), ...motion, ...pulse, ...voiced, ...grains, ...spin]);
+	// A guitar (the plan's item 95), which has no voices to count
+	const body = isWall(v.body) ? ['guitar', v.body] : [];
+	return JSON.stringify([body.length ? 0 : Math.round(v.voices), Math.round(v.drift * 100), Math.round(v.wave * 100), Math.round(v.spread * 100),
+		Math.round(v.cutoff), Math.round(v.attack * 4), Math.round(v.release * 4), ...motion, ...pulse, ...voiced, ...grains, ...spin, ...body]);
 }
 
 /** Every key the song's Drift sound goes by: with the Pulse of the pattern showing, and with each
@@ -149,7 +163,7 @@ export function randomDriftSound(r: () => number = Math.random): DriftVoice {
 	const runs = grains.grain === 'drops'
 		? { spinShape: pick(r, SPIN_SHAPES), spinLength: pick(r, SPIN_LENGTHS) }
 		: { spinShape: 'spin' as const, spinLength: 2 as const };
-	return { ...v, ...m, ...p, ...voiced, ...grains, ...runs };
+	return { ...v, ...m, ...p, ...voiced, ...grains, ...runs, body: 'swarm' }; // (a guitar is picked, never rolled)
 }
 
 // Pulse's modes the dice draws: the four it had (1/32, item 39, isn't drawn, so every roll from
