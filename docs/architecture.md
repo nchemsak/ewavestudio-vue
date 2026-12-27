@@ -65,7 +65,7 @@ src/components/
                          is src/lib/logo.ts; docs/conventions.md, "The logo")
   PhoneHint.vue          A phone held upright: the logo and the app's name, Play, "turn it sideways" and
                          the Full view's key (item 85; App.vue's own until then; see "Phone mode")
-  PartBoxes.vue          The Full view's four boxes, Song, Compose, Sound and Pedals, the cord to the
+  PartBoxes.vue          The Full view's four boxes, Compose, Sound, Pedals and Song, the cord to the
                          open one and the All cables key (item 83; docs/cables.md)
   InstrumentKeys.vue     The four instruments' keys beside the pads in the Full view, from 1200 px:
                          a picture, a name, a LED and a meter each (item 83)
@@ -95,10 +95,12 @@ src/components/
                          card's last line); a key or scale picked moves the pattern (see "Melody Maker");
                          `compact` on the phone's Key page
   MelodyModeSwitch.vue   Melody | Arpeggio, in the Melody Maker card's header (desktop and phone)
-  PatternTools.vue       Synth-lane tools: step fills (all, every 2/4, invert, Random steps' dice, clear),
-                         velocity shapes ("Loudness"; Humanize until item 87) and Move: an octave, a
-                         note of the scale, shift and reverse (see "Tap tempo and Move"); fetched on its
-                         own since item 87, as BassSound.vue is
+  PatternTools.vue       What changes all 16 steps at once: a live screen that shows what a key will do
+                         before it's pressed (item 96), which steps are on (all, every 2/4, invert, Random
+                         steps' dice, clear), velocity shapes ("Loudness") and Move: an octave, a note of
+                         the scale, earlier, later and reverse (see "Tap tempo and Move"); fetched on its
+                         own since item 87, as BassSound.vue is. What each key does, and its preview:
+                         src/lib/patterns/tools.ts (pure)
   ProjectControls.vue    The top bar: the logo (its `brand` slot), File menu (new, open, Save as…,
                          delete, Save to a file, Open a file, Share link…, Export audio or MIDI…), the name box
                          (rename), Save, Undo/Redo buttons; in phone mode the ☰ menu (`menu`,

@@ -56,7 +56,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     feel**, a slider each: docs/engine.md, "Feel") and **Edit**: a sheet ("Edit the pattern", `.pl-editsheet`; item 23)
     with **the Pattern stepper** and its die at its top (item 62), **Octave and note** ↓ / ↑ (every pad, as Pattern Tools' arrows; ▾ Note / Note ▴, one note
     of the scale, since item 87), **Move** (◂ Shift, ⇄ Reverse,
-    Shift ▸) and **Loudness** (Humanize until item 87; PR 73: Pattern Tools' velocity shapes, Peaks … Reset, from
+    Shift ▸) and **Loudness** (Humanize until item 87; PR 73: Pattern Tools' velocity shapes, Peaks … Even (Reset until item 96), from
     `src/lib/patterns/velocityShapes.ts`, which Pattern Tools uses too; one undo step; its six
     on one line where they fit since item 62, whose Pattern row ran a second line off a 320 px
     tall screen), 44 px buttons with their names; it stays open for a few presses, ✕ or a tap outside closes it

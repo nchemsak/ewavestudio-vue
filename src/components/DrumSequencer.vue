@@ -813,7 +813,7 @@
 				<h2 id="compose-title" class="ds-section-title">Compose</h2>
 				<div class="module pattern-tools" :class="{ 'is-off': driftChosen }">
 					<p v-if="driftChosen" class="melody-off-note">Pattern Tools work on the Synth, Bass and Drums: Drift's plates and bars are on its pads.</p>
-					<!-- On Drums, Step Fills and Loudness work on the picked row, named in the title -->
+					<!-- On Drums, its fills and loudness work on the picked row, named in the title -->
 					<SectionWrap id="pattern-tools" :title="drumsChosen ? `Pattern Tools · ${drumNames[drumPick]}` : 'Pattern Tools'" v-model="collapsibleState['pattern-tools']" :inert="driftChosen || undefined">
 						<!-- (from 1200 px it's on the part's top line, whose instrument it is said there as Sound's: item 96) -->
 						<template v-if="wideFull" #title><b>{{ machineName }}</b> Pattern Tools{{ drumsChosen ? ` · ${drumNames[drumPick]}` : '' }}</template>
@@ -1269,7 +1269,7 @@ function onRailLevel(id: string, v: number) {
 // The Drums machine (the plan's item 5; src/lib/machines/drums.ts, src/audio/drums.ts): four
 // slots, each playing a recording (the frozen kit's, or a sound kept from Rhythm), and its rows
 // (the current slot's Drums track as it's being edited). The picked row (not saved) is what
-// Pattern Tools' Step Fills and Loudness work on.
+// Pattern Tools' fills and loudness work on.
 const drums: Drums = createDrums(STEP_COUNT);
 const drumPick = ref(0);
 // The kit, once loaded (drumKit.ts; a chunk of its own): the pictures and the export read it
@@ -3722,7 +3722,7 @@ function rollDrumPattern(track = true) {
 
 // Pattern Tools and the Melody Maker edit the machine shown (PR 117): Rhythm's lane, or Bass's
 // (its own range, 30–250 Hz). The phone's pages still edit Rhythm's (the phone is part 3).
-// Drums (the plan's item 5): Step Fills and Loudness work on the picked row; Move on every row.
+// Drums (the plan's item 5): Pattern Tools' fills and loudness work on the picked row; its moves on every row.
 const editSteps = computed<boolean[]>({
 	get: () => (drumsChosen.value ? drums.rows[drumPick.value].steps : bassChosen.value ? bassLane.steps : steps.value),
 	set: (v) => {

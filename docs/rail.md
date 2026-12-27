@@ -126,12 +126,21 @@ lists the other files.
 ## The machine rail
 - **In a part of its own from 1200 px** (item 83; docs/cables.md, "The Full view in pieces"): the
   rail is the **Song** part, shown when its box is open, the page's width (`song`, `.is-part`): the
-  machines' rows over the two screens at the left; Chop, the ambient sounds, the patterns and the
-  chain at the right. Closed, it isn't drawn and its screens rest. Until then it stood beside the
+  machines' rows over the two screens at the left; Chop, the ambient sounds and the chain at the right. Closed, it isn't drawn and its screens rest. Until then it stood beside the
   transport and the Step Sequencer there, always in sight, so its machines' names and LEDs are also
   **four keys beside the pads** (`InstrumentKeys.vue`; "Show Bass", "Bass on", each with its picture
   and its meter), in sight whichever part is open. Under 1200 px it is where it was, and those keys
   aren't there.
+- **Room in the Song part** (item 96, the maintainer's note 2 after PR 217: "add more spacing to Song area
+  for items: Level, Pedals, Steps", and for Cut, Fill, Every and Depth, whose words sat on strips 9 px tall):
+  the part has the top line every part has (docs/conventions.md, "Layout"), **Mixer** at the left with its
+  columns' names beside it, **Song** at the right with the pattern keys (`.mr-slots`, on a row of their own
+  until then). The two knobs' columns are 42 and 46 px, so LEVEL and PEDALS stand apart; the rows are 40 px;
+  **Chop's and the ambient sounds' rows are 58 px** (43 until then), their controls under their words with
+  room between, and those words are 11 px. It came out of the song's cells, 178 px tall now, not 195.
+  `.mr-patterns` is `display: contents` there, so its keys and its chain take places in the part's own grid.
+  Under 1200 px nothing changed. A browser test measures the gap between any two of the words (at least 8 px,
+  at 1600, 1280 and 1200 px) and their size.
 - PR 108 (`MachineRail.vue`; `.ds-rail`, where the screen was: beside the transport under 1200 px,
   on top under 720 px). The groovebox's overview: the monitor (above), then **one row per machine**:
   its LED (a click mutes it, `role="switch"` "Rhythm on"; the Step Sequencer's dot does the

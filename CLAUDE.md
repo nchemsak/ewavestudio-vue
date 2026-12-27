@@ -28,7 +28,7 @@ What it has, in short (in full: docs/architecture.md, "What the app is"):
 - Web MIDI notes and MIDI learn. A first visit opens on a beat, and a quick tour lights five things to try, then four more.
   It installs as an app (a PWA) that works offline. A phone
   held sideways gets phone mode; a tablet the Play view (a Simple view key on a computer). The
-  computer's Full view is in pieces: the pads and Play, and four boxes (Song, Compose, Sound, Pedals)
+  computer's Full view is in pieces: the pads and Play, and four boxes (Compose, Sound, Pedals, Song)
   that open one part at a time; All cables turns the four round to their backs.
 
 Design intent: a percussion synthesizer in the spirit of the Moog DFAM and Behringer Edge
@@ -285,7 +285,8 @@ src/lib/                 Pure logic, unit-tested
                          differ, Copy's Evolve), changes.ts (what changes as a pattern
                          repeats): these a chunk of their own (songKit.ts fetches songMaker.ts), what the
                          page needs at once in songParts.ts; songClock.ts (the
-                         display's clock), move.ts, velocityShapes.ts
+                         display's clock), move.ts, velocityShapes.ts, tools.ts (Pattern
+                         Tools' keys, and what its screen shows they'll do)
   melody/                theory.ts, roll.ts, arp.ts (docs/melody-maker.md)
   styles/                Roll a song's styles: styles.ts (names, loadRecipes), recipes.ts (a
                          chunk of its own), roll.ts, openings.ts, the first visit's beats
@@ -397,7 +398,7 @@ In full, with their reasons: docs/conventions.md.
     docs/conventions.md, "Knobs".
 - **Layout**: a CSS grid (`.ds-grid`, the `LAYOUT` sections of `DrumSequencer.vue`), in pieces with
   gaps between them (item 83, docs/cables.md). From 1200 px the pads' piece, four boxes, and the one
-  part that's open; narrower, the rail beside the transport and Sound, Pedals and Compose as tabs.
+  part that's open; narrower, the rail beside the transport and Compose, Sound and Pedals as tabs.
   - Cards that change shape with their width use container queries.
   - Switching machines, or opening another part, moves nothing: the Step Sequencer card is at least 321 px
     tall (`--steps-h`; 326 px from 1200 px) and from 1200 px every part and its back 379 px (`--part-h`).
@@ -537,18 +538,18 @@ Keep today's. Bass picture: Lowrider. Order: Song last. Pattern Tools: B. Drums 
 now. Build item 95", "It's ok to add more before launch" and "Do the guitar helper. Make it as a "secret" option that has to
 be turned on in settings"; note by note: docs/plan.md, "Decided in the review after PR 217"; the mockups:
 `scripts/mockups-217/`). Item 95 was PR 218 (the shoegaze guitar, three of them, all kept by ear: Strum, Reverse and
-Shimmer in Drift, Sing, Howl and Clear in the Synth, Fuzz in Daydream: docs/guitar.md).
+Shimmer in Drift, Sing, Howl and Clear in the Synth, Fuzz in Daydream: docs/guitar.md). Item 96 was PR 219 (the Full view, tidied: one order for the four parts, Compose,
+Sound, Pedals, Song, front and back, and one top line; room in the Song part; the words under KEY stay put; Pattern Tools'
+live screen shows what a key will do before it's pressed: docs/cables.md, docs/conventions.md, "Layout", docs/rail.md,
+docs/patterns.md, "Tap tempo and Move").
 
 Next, in this order:
 
-96. **The Full view, tidied** (notes 2, 3 and 4 after PR 217): one order for the four parts, front and back,
-    Compose, Sound, Pedals, Song (it still opens on Sound); one top line for all four, without Sound's coloured edge and
-    picture; room for Level, Pedals and Steps, and for Chop's and the ambient sounds' words; the words under KEY stay
-    where they are whatever the key; Pattern Tools with a live screen that shows what a key will do before it's pressed (B).
 97. **The Simple view, tidied** (notes 5 and 1): bigger wave keys with names; the Pads page's knobs one size in one place
     on the Synth, Bass and Drums; four drum keys to pick a drum by (A); loudness always the little stairs next to a name,
     the Level knobs off Bass and Drums, the Pedals knobs on the FX page; the Mod page in five tiles (A), Drift's filled
-    too; the Bass's picture a lowrider, and today's drummer with sleeves and cymbal stands put right (mockups first).
+    too; the Bass's picture a lowrider, and today's drummer in a T-shirt, his arms short and straight up, with cymbal
+    stands (picked: `scripts/mockups-217/drummer.cjs`).
 98. **The guitar helper** (note 7): the chord now and the next one in big letters, and where the fingers go on the neck
     (a left-handed one too). Off until it's turned on in the settings: the maintainer's "secret option". Mockups first
     (docs/plan.md, "Maybe", "A guitar's neck").
