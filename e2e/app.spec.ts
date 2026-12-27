@@ -17784,6 +17784,12 @@ test('item 82: the Simple view\'s FX page has them on a strip under the lo-fi de
 	for (const [width, height] of [[1180, 820], [1024, 768], [1024, 690], [960, 600], [810, 1080], [744, 1133], [600, 960]]) {
 		await page.setViewportSize({ width, height });
 		await page.waitForTimeout(150);
+		// (Its words with each letter a whole number of pixels, as some machines draw them, GitHub's too: the widest they get)
+		await strip.locator('.ambs-turn > span').evaluateAll((words) => words.forEach((w) => {
+			(w as HTMLElement).style.letterSpacing = '';
+			const letter = w.getBoundingClientRect().width / w.textContent!.length;
+			(w as HTMLElement).style.letterSpacing = `${Math.max(0, Math.round(letter) - letter)}px`;
+		}));
 		const m = await page.evaluate(() => {
 			const box = (e: Element) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
 			const pg = document.querySelector('.pv-page.pv-fx')!;

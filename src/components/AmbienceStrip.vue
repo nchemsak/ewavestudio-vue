@@ -145,6 +145,7 @@ const GUST = 'M6 18h23a6 6 0 1 0-6-6M6 27h34a6 6 0 1 1-6 6M6 36h15';
 .ambs-turn {
     --pv-knob: 52px;
     flex: none;
+    min-width: var(--touch);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -181,6 +182,8 @@ const GUST = 'M6 18h23a6 6 0 1 0-6-6M6 27h34a6 6 0 1 1-6 6M6 36h15';
 }
 @container ambs (max-width: 450px) {
     .ambs-mid { gap: 3px; padding: 0 5px; }
+    /* 10 px, not 11: some machines draw each letter a whole number of pixels wide (docs/effects.md) */
+    .ambs-turn { font-size: 10px; }
     .ambs-level { min-width: 58px; }
 }
 </style>

@@ -440,7 +440,10 @@ until then, as in most of these notes.
   is 49 px taller with it (from 1200 px it's in the Song part's right side since item 83, and nothing
   else grows for it); in a rail under 340 px its caption is over the keys. **The Simple view**
   has them on its FX page (`AmbienceStrip.vue`, a chunk of its own), a sky-blue strip under the
-  lo-fi deck (muted in Dark and Analog, as the pedals are there), big pictures in colour and the level as Stairs, as the instruments' are, with the two knobs between (the strip's name stands on end where it's beside the Just A key). **A phone
+  lo-fi deck (muted in Dark and Analog, as the pedals are there), big pictures in colour and the level as Stairs, as the instruments' are, with the two knobs between (the strip's name stands on end where it's beside the Just A key). On a page
+  600 wide there are 5 px to spare: the knobs' words are 10 px there, not 11, since some machines (GitHub's
+  among them) draw each letter a whole number of pixels wide, and at 11 px the level stood 4 px out of the
+  strip. The browser test sets the letters that way itself. **A phone
   plays them but has no keys for them** ("Don't overload with options", item 62).
 - **When they come in**: at the bar line of the first bar whose pattern has the sound, over 0.6 s,
   and out at the first whose pattern hasn't; a pattern that has it after one that has it changes
