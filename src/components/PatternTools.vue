@@ -291,6 +291,13 @@ const cols = computed(() => {
 	font: inherit;
 }
 
+/* (high contrast drops every fill, and the bars are fills: the screen keeps its own colours) */
+@media (forced-colors: active) {
+	.pt-lcd {
+		forced-color-adjust: none;
+	}
+}
+
 /* Each key: its picture and its word */
 .pt-key,
 .pt-tile {

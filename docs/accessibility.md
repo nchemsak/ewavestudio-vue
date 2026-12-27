@@ -96,7 +96,8 @@ For something new, in short:
 - **High contrast** (Windows' contrast themes; `_hardware.scss`, "High contrast"): the browser drops every
   fill and shadow there, which is where the pads, steps and lamps have their edges and their light. So
   every key gets a line round it, and what's on, chosen or lit is filled with the system's own colour
-  for that, read from the attributes a screen reader reads.
+  for that, read from the attributes a screen reader reads. Pattern Tools' screen (item 96) keeps its own
+  colours there, as its bars are nothing but fills.
 - **Reduced motion**: the pads' noise stands still too, as the cords and the lights did (docs/cables.md), and
   the quick tour's light neither pulses nor slides.
 - **Flashing**: the reviewer measured the fastest pads at 300 BPM and the screens: under the limit of three

@@ -13742,7 +13742,8 @@ test('Keep as drum: the chip draws and plays the hit Keep would save', async ({ 
 	await page.waitForTimeout(SETTLED);
 	const chip = page.getByRole('button', { name: /^Hear the hit Keep would save: A3 Sine, \d+ ms$/ });
 	await expect(chip).toBeVisible();
-	expect(Math.round((await page.locator('.ds-sound-head').boundingBox())!.height)).toBeLessThanOrEqual(19);
+	// (the parts' top line, 26 px in all four since item 96: nothing on it makes it taller)
+	expect(Math.round((await page.locator('.ds-sound-head').boundingBox())!.height)).toBe(26);
 	const box = (await chip.boundingBox())!;
 	expect(box.height).toBeLessThanOrEqual(18);
 	// After the title, before the caps
@@ -15111,7 +15112,8 @@ test('Chop (item 65): a row in Song, picking no instrument; its toggle (counted)
 	const row = page.getByRole('group', { name: 'Chop' });
 	const toggle = row.getByRole('switch', { name: 'Chop' });
 	// In a narrower window under Drift's row, over the patterns, its screen where the machines' steps
-	// are; from 1200 px beside the machines' rows, level with the first, over the patterns still
+	// are; from 1200 px beside the machines' rows, level with the first, under the pattern keys (on the
+	// part's top line since item 96) and over the song's cells
 	const boxes = async () => ({
 		row: (await row.boundingBox())!, screen: (await row.locator('.cr-screen').boundingBox())!,
 		synth: (await page.locator('.mr-row[data-machine="rhythm"]').boundingBox())!, drift: (await page.locator('.mr-row[data-machine="drift"]').boundingBox())!,
@@ -15128,7 +15130,8 @@ test('Chop (item 65): a row in Song, picking no instrument; its toggle (counted)
 	const wide = await boxes();
 	expect(wide.row.x).toBeGreaterThan(wide.synth.x + wide.synth.width);
 	expect(wide.row.y).toBeLessThan(wide.synth.y + wide.synth.height);
-	expect(wide.row.y + wide.row.height).toBeLessThanOrEqual(wide.patterns.y);
+	expect(wide.patterns.y + wide.patterns.height).toBeLessThanOrEqual(wide.row.y);
+	expect(wide.row.y + wide.row.height).toBeLessThanOrEqual((await page.locator('.mr-chain').boundingBox())!.y);
 	// The scope and the spectrogram side by side
 	const [scope, spec] = await page.locator('.mr-monitor .mr-screen').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
 	expect(Math.abs(scope.top - spec.top)).toBeLessThan(1);
@@ -17567,10 +17570,11 @@ test('item 82: a key for each ambient sound, on or off for the pattern showing (
 	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	await openPart(page, 'Song');
 	for (const n of AMBIENT) await expect(ambientKey(page, n, 'A')).toHaveAttribute('aria-pressed', 'false');
-	// Between Chop's row and the pattern keys
+	// Between Chop's row and the song's cells (the pattern keys are on the part's top line since item 96)
 	const y = async (q: string) => (await page.locator(q).boundingBox())!.y;
 	expect(await y('.amb-row')).toBeGreaterThan(await y('.chop-row'));
-	expect(await y('.amb-row')).toBeLessThan(await y('.mr-slots'));
+	expect(await y('.amb-row')).toBeLessThan(await y('.mr-chain'));
+	expect(await y('.mr-slots')).toBeLessThan(await y('.chop-row'));
 	let d = await saved();
 	expect([d.patterns.ambience, d.ambience]).toEqual([undefined, undefined]);
 	await page.waitForTimeout(SETTLED);
@@ -19088,9 +19092,9 @@ test('item 87: Note ▾ and ▴ move an instrument\'s notes one step along the s
 		d.melody.keyScale = 'harmonicMinor';
 	});
 	await openPart(page, 'Compose');
-	const move = page.getByRole('group', { name: 'Move' });
+	const move = page.getByRole('group', { name: 'Octave and note' });
 	const up = move.getByRole('button', { name: 'Note up' }), down = move.getByRole('button', { name: 'Note down' });
-	await expect(up).toHaveText('Note ▴');
+	await expect(up).toHaveText('Note');
 	// The Synth in A harmonic minor (A B C D E F G♯)
 	await up.click();
 	expect(await synthNotes()).toEqual([59, 62, 65]);
