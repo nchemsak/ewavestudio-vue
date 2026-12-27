@@ -84,8 +84,11 @@ src/components/
                          its Sound, FX and Key pages are DrumSequencer's slots. With `play`, the
                          Play view (see "The Play view")
   LfoBendMark.vue        The LFO's pitch bend drawn on a lit pad (see "LFO visualizer")
-  LfoMoves.vue           The Simple view's Mod page: what the LFO moves, shown moving (item 72;
-                         see "LFO visualizer")
+  simple/                The Simple view's own parts (item 97), a chunk of their own through parts.ts:
+                         BassWaves.vue (Saw, Square, Sub), DrumKeys.vue (a key for each drum) and
+                         DrumHit.vue (its hit and Snap) on the Pads page, PedalSends.vue (how much goes
+                         into the pedals) on FX, LfoTiles.vue (what the LFO can move) on Mod; see "The
+                         Play view"
   TempoDial.vue          The tempo's dial of common tempos: the Simple view's and phone mode's
                          tempo number tapped (item 72; a chunk of its own)
   SwingFeel.vue          The Simple view's and phone mode's swing number tapped: Swing and Feel, a
@@ -339,7 +342,9 @@ src/lib/styles/          Roll a song's styles (item 64; see "Styles"): styles.ts
 src/lib/tapTempo.ts      The TAP cap: four taps set the tempo (pure)
 src/lib/tempoKeys.ts     The Simple view's and phone mode's tempo and swing: hold to repeat, the
                          number dragged, swing's 5 % steps, the dial's tempos (pure; item 72)
-src/lib/lfoMoves.ts      Each LFO target's name, knob and scale, for LfoMoves.vue (pure)
+src/lib/lfoMoves.ts      Each LFO target's name, knob and scale, for simple/LfoTiles.vue (pure)
+src/lib/drumPicture.ts   A drum hit's picture as one shape: Drums' Sound cards and the Simple view's
+                         drum keys (pure; item 97)
 src/lib/viewClock.ts     The views' clock: everything that moves with the sound draws on it, 30
                          times a second, and not while out of sight (item 54; see "The views'
                          clock")

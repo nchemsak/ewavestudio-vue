@@ -81,7 +81,7 @@ levels are within about 0.2 dB of them, in nearly every band.
 - **In a seamless loop** the last note rings on round the end, until the loop's first note
   (`lastRingEnds()`). **In the MIDI file** it's a note held until the next one.
 - **Its keys** (`GuitarStrip.vue`): Sing, Howl and Clear under the wave tiles in the Full view, and in the Simple
-  view's wave box. On the phone they join the wave keys ("GTR" over the name), since a strip of their own
+  view's wave box, where they are keys like the waves' with a small guitar on each (item 97). On the phone they join the wave keys ("GTR" over the name), since a strip of their own
   didn't fit at 568 × 320. A pad's ⋮ pop-up has the three, each with an icon of its own (`WaveIcon.vue`).
 - **Random never picks one**: each pad's note would cut the last one's short. So they have no tick box.
 

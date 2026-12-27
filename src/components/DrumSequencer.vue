@@ -190,9 +190,9 @@
 					</div>
 					<div class="pv-wguitar"><GuitarStrip tiles :lit="litWave" @pick="applyWaveToAll" /></div>
 					<div class="pv-wtile pv-rtile">
-							<RandomWaveTile :waves="padWaves" :palettes="WAVE_PALETTES" :mixed="wavesMixed"
-								:disabled="!randomPoolArray.length" :title="randomTooltip" @roll="applyRandomWaves()" />
-						</div>
+						<RandomWaveTile :waves="padWaves" :palettes="WAVE_PALETTES" :mixed="wavesMixed"
+							:disabled="!randomPoolArray.length" :title="randomTooltip" @roll="applyRandomWaves()" />
+					</div>
 					<div class="st-strip pv-wsample">
 						<SampleTile :sample="sample" :state="recorder.state.value" :level="recorder.level.value"
 							:lit="litWave === 'sample'" v-model:length="sampleLength"

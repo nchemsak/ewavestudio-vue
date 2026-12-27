@@ -363,7 +363,7 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     narrower than a tablet's but taller); a narrow screen shows the rate and depth only. The phone's
     Mod page has this card too since PR 106 (until then the card as
     it was, `classic`: the power tile, the Target switch's five buttons on a line of their own,
-    option C of PR 61's mockups; `classic` is unused since).
+    option C of PR 61's mockups; unused since, it was removed in item 97).
 - Audio export uses a **separate** offline engine (`scheduleStepSequencer.ts`), fed by the
   `exportState` computed. It renders every machine, the notes a bar at a time as the render goes
   (item 86: docs/export.md, "Built a bar at a time"). Its notes come from `note.ts`, as the

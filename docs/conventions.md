@@ -468,8 +468,7 @@ own, and on a phone Back up lay under the Phone view key.
 - **Cards that change shape with their width** use container queries on their own width, not the
   window's: Pattern Tools (its screen over its two rows of keys; beside them from 600 px wide; under
   340 px Octave and Note in a row of their own), Noise (mask buttons beside the knobs, under them
-  below 320 px), the classic LFO card (Wave / Target captions hidden under 440 px, so it stays one row;
-  unused since PR 106), and Melody Maker (its screen beside the keyboard and controls from 640 px; that
+  below 320 px), and Melody Maker (its screen beside the keyboard and controls from 640 px; that
   left column stops at 400 px and a one-column card's keyboard at 420 px, centred, so the keys keep about
   the desktop's shape: PR 78).
 - **A steady right side** (PR 128, the plan's item 10; since item 83 the whole page): switching
@@ -796,6 +795,8 @@ block, their channel code, `loadAllSamples` and `public/audio/*.mp3`) were remov
 the Drums machine replaces them (see "The Drums machine"). A few unused bits remain: `seqOpen`
 (the old sequencer accordion's state, still saved under `ui`), `Instrument`'s `type` and
 `isCustom` fields (saved).
+
+The LFO card's `classic` look (PR 61's option C, unused since PR 106) was removed in item 97.
 
 Old components, scripts and images that nothing used were deleted in the cleanup batch; if one
 is ever needed again (for example `ComputerKeyboard.vue`'s computer-keyboard note map), get it

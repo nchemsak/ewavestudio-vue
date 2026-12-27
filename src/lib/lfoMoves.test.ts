@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { lfoMovesInfo } from './lfoMoves';
 
-describe('the Play view\'s Moves box (item 72)', () => {
+describe('what the LFO moves, in the Play view (items 72, 97)', () => {
     it('names each target and the knob it moves', () => {
         expect([lfoMovesInfo('filter').name, lfoMovesInfo('filter').knob]).toEqual(['Filter', 'Cutoff']);
         expect([lfoMovesInfo('pitch').name, lfoMovesInfo('pitch').knob]).toEqual(['Pitch', 'Bend']);

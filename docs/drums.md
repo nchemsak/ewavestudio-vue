@@ -228,7 +228,9 @@ lists the other files.
     numbered. The steppers and their dice are the kits (its caption reads Sound since item 38,
     Kit until then) and Drums' patterns; Shift and Reverse move every row; Loudness shapes the picked row (`phoneCtx.lane`
     is `drumPickedRow`, Pattern Tools' `editSteps` / `editVelocities`); the octave arrows are
-    greyed out. The macros: the picked row's name, then its slot's **Tune, Decay, Level**. The
+    greyed out. The macros: the picked row's name, then its slot's **Tune, Decay, Level** (the Simple
+    view has four keys to pick a drum by, its Tune, Decay, hit and Snap, and how loud it is as stairs
+    under its name: item 97, docs/play-view.md, "The Simple view, tidied"). The
     tiny pads in the top bar show each step's first unmuted row that's on, in its colour.
   - **Sound**: `DrumSound compact` (the four slot cards across, their pictures playing their
     hits while stopped, no Sounds shelf), with a **Mix** card (the meter, Level, Pedals). Under 700 px
@@ -325,7 +327,7 @@ sharpens the start of whatever the slot plays, a kit sound or a kept one.
 - **Where**: in the screen's top-right corner, beside its reading; on the phone's narrow cards
   (`.compact`) in its bottom corner, under the reading, where a hit has faded; in the Simple view
   beside the screen (`_playView.scss`), as the Play view's caps are a finger's size and would
-  cover a third of it.
+  cover a third of it, and on its Pads page beside the picked drum's hit (item 97).
 - **Saved** per slot (`DrumSlot.snap`; a project from before it, or a damaged value: off). A kit
   sets it off, as it sets the slot's sound (`kitSlots()`: the presets, the kit dice and Roll a
   song), and a kit's button is lit only with it off (`drumKitKey()`); since item 76 **Roll a song

@@ -1,5 +1,5 @@
 // src/lib/lfoMoves.ts
-// The Play view's "Moves" box (LfoMoves.vue, item 72): for each LFO target, its name, the knob
+// The Play view's tiles of what the LFO can move (simple/LfoTiles.vue, item 97): for each LFO target, its name, the knob
 // it moves, how to write that knob's value, and where a value sits along the knob's turn (0..1).
 // The values are lfoView's (src/lib/lfoVisual.ts), on each control's own scale.
 
