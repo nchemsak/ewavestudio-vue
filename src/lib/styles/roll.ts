@@ -24,7 +24,7 @@
 
 import type { SynthPreset, PresetFx, PresetSynth } from '../presets/presets';
 import type { StepPattern, PatternStep } from '../patterns/patterns';
-import type { Wave } from '../../audio/waves';
+import type { PadWave, Wave } from '../../audio/waves';
 import type { BassVoice, BassWave } from '../../audio/bass';
 import { BASS_RANGES } from '../../audio/bass';
 import type { BassStep } from '../machines/bassPresets';
@@ -60,7 +60,7 @@ const clamp = (v: number, [lo, hi]: readonly [number, number]) => Math.min(hi, M
 // The Synth's sound START
 
 export type SynthRecipe = {
-	waves: readonly Wave[];
+	waves: readonly PadWave[];
 	attack?: Range;          // ms (1–5 when left out)
 	decay: Range;            // ms, log
 	cutoff: Range;           // Hz, log
@@ -136,11 +136,11 @@ export function styleSynthSound(rc: SynthRecipe, r: Rng): SynthPreset {
 // Drums made of the Synth START
 // Homemade's (the plan's item 90): a hit a slot, each a Synth sound at a note of its own, rolled as the
 // Synth's sound is (madeHits.ts keeps how each is made)
-export type HitRecipe = { name: string; sound: SynthRecipe; hz: Range };
+export type HitRecipe = { name: string; sound: SynthRecipe & { waves: readonly Wave[] }; hz: Range };
 export function styleMadeHits(rc: readonly HitRecipe[], r: Rng): MadeHit[] {
 	return rc.map((h, k) => {
 		const s = styleSynthSound(h.sound, r);
-		return { id: `made:${k + 1}`, name: h.name, hz: logBetween(r, h.hz), wave: s.wave, synth: hitSynth(s.synth) };
+		return { id: `made:${k + 1}`, name: h.name, hz: logBetween(r, h.hz), wave: s.wave as Wave, synth: hitSynth(s.synth) };
 	});
 }
 // Drums made of the Synth END

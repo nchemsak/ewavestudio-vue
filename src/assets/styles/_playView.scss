@@ -325,6 +325,7 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
     }
     .pv-waves .st-strip.pv-wsample {
         height: var(--touch);
+        grid-column: 1 / -1;
     }
 }
 

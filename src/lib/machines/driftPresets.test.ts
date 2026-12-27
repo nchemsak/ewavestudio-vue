@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRIFT_PROGRESSIONS, DRIFT_SOUNDS, driftProgressionKey, driftSoundKey, driftSoundKeys, progressionChords, randomDriftProgression, randomDriftSound } from './driftPresets';
+import { DRIFT_PROGRESSIONS, DRIFT_SOUNDS, driftGuitar, driftProgressionKey, driftSoundKey, driftSoundKeys, progressionChords, randomDriftProgression, randomDriftSound } from './driftPresets';
 import { DRIFT_RANGES, DRIFT_PLATES, type DriftVoice } from '../../audio/drift';
 import { applyDrift, createDrift, driftVoice } from './drift';
 import { seededRandom } from '../random';
@@ -28,8 +28,8 @@ describe('Drift sounds', () => {
 		for (const p of DRIFT_SOUNDS) expect(p.label.length).toBeLessThanOrEqual(8);
 	});
 
-	it('item 41: the six picked by ear use what Drift gained since they were first made', () => {
-		expect(DRIFT_SOUNDS.map((p) => p.label)).toEqual(['Strings', 'Haze', 'Glass', 'Tide', 'Pump', 'Trance']);
+	it('item 41: the first six, picked by ear, use what Drift gained since they were first made', () => {
+		expect(DRIFT_SOUNDS.map((p) => p.label)).toEqual(['Strings', 'Haze', 'Glass', 'Tide', 'Pump', 'Trance', 'Strum', 'Reverse', 'Shimmer']);
 		const v = Object.fromEntries(DRIFT_SOUNDS.map((p) => [p.id, p.sound]));
 		expect(v.strings).toMatchObject({ motionShape: 'swell', motionDepth: 0.5, voicing: 'lowroot' });
 		expect(v.haze).toMatchObject({ motionShape: 'wander', particle: 0.35, grain: 'fine' });
@@ -45,6 +45,17 @@ describe('Drift sounds', () => {
 		expect(new Set(all.map((x) => x.octave))).toEqual(new Set([-1, 0, 1]));
 		expect(new Set(all.map((x) => x.voicing))).toEqual(new Set(['close', 'open', 'lowroot']));
 		expect(new Set(all.filter((x) => x.particle > 0).map((x) => x.grain))).toEqual(new Set(['fine', 'drops']));
+	});
+
+	it('item 95: the last three play their chords on a guitar; the dice never does', () => {
+		expect(DRIFT_SOUNDS.map((p) => p.sound.body)).toEqual([...Array(6).fill('swarm'), 'strum', 'reverse', 'shimmer']);
+		expect(DRIFT_SOUNDS.map((p) => driftGuitar(p.sound)?.label)).toEqual([...Array(6).fill(undefined), 'Strum', 'Reverse', 'Shimmer']);
+		// (no voices to count, so Voices doesn't make it another sound)
+		const strum = DRIFT_SOUNDS.find((p) => p.id === 'strum')!.sound;
+		expect(driftSoundKey({ ...strum, voices: 7 })).toBe(driftSoundKey(strum));
+		expect(driftSoundKey({ ...strum, body: 'swarm' })).not.toBe(driftSoundKey(strum));
+		const r = seededRandom(95);
+		for (let i = 0; i < 200; i++) expect(randomDriftSound(r).body).toBe('swarm');
 	});
 
 	it('survive saving: the sound loaded back matches the preset', () => {

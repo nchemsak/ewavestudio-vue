@@ -293,8 +293,8 @@ const lines = computed(() => swarmLines(props.drift, props.notes, Math.max(24, c
 const dash = computed(() => particleDash(props.drift));
 const swarmRead = computed(() => {
     const d = props.drift;
-    const grains = d.particle > 0 ? `${GRAIN_NAMES[d.grain].toLowerCase()} ${pct(d.particle)}` : 'a wave';
-    if (guitar.value) return `strummed · arm ${pct(d.drift)} · ${waveText(d.wave).toLowerCase()} · ${grains}\nin ${d.attack > 0.25 ? barsText(d.attack) : 'at once'} · out ${d.release > 0.25 ? barsText(d.release) : 'at once'}`;
+    const grains = d.particle > 0 ? `${GRAIN_NAMES[d.grain].toLowerCase()} ${pct(d.particle)}` : guitar.value ? 'strummed' : 'a wave';
+    if (guitar.value) return `${grains} · arm ${pct(d.drift)} · ${waveText(d.wave).toLowerCase()}\nin ${d.attack > 0.25 ? barsText(d.attack) : 'at once'} · out ${d.release > 0.25 ? barsText(d.release) : 'at once'}`;
     return `${d.voices} voices · drift ${pct(d.drift)} · ${waveText(d.wave).toLowerCase()} · ${grains}\nin ${barsText(d.attack)} · out ${barsText(d.release)}`;
 });
 
@@ -368,10 +368,6 @@ const pulseRead = computed(() => {
     grid-column: 1;
     grid-row: 1;
     min-height: 120px;
-}
-
-.df-big :deep(.sp-title small) {
-    white-space: pre-line;
 }
 
 .df-minis {

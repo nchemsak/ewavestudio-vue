@@ -20,8 +20,8 @@ import {
 	type ProjectState,
 	type Instrument,
 	type KeyRoot,
-	type Wave,
 } from './snapshot';
+import type { PadWave } from '../../audio/waves';
 
 export const STEPS = 16;
 const EVERY_ALL = ['all', '1/2', '2/2', '1/4', '4/4', '1-3/4', '3-4/4'] as const;
@@ -113,7 +113,7 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 			keyRoot: 'C', keyScale: 'major', rangePreset: 'wide', arpPattern: 'down', arpRate: '1/16',
 			arpOctaves: 3, arpTones: 'scale', arpSkip: false, mode: 'random',
 		}),
-		selectedWaveform: ref<Wave>('square'),
+		selectedWaveform: ref<PadWave>('square'),
 		setStepLength: () => {
 			instruments.value.forEach(inst => {
 				inst.steps = resize(inst.steps, false);
@@ -168,7 +168,7 @@ export function changeEverything(st: ProjectState) {
 		keyRoot: 'D', keyScale: 'dorian', rangePreset: 'wide', arpPattern: 'updown', arpRate: '1/8', arpOctaves: 2, arpTones: 'seventh',
 		arpSkip: true, mode: 'arp',
 	});
-	st.selectedWaveform.value = 'sawtooth';
+	st.selectedWaveform.value = 'gtr-howl';
 	const synth = st.instruments.value.find(i => i.name === 'synth-voice')!;
 	synth.muted = true; synth.channelVolume = 0.8;
 	synth.steps = synth.steps.map((_, i) => i % 4 === 0);
@@ -227,7 +227,7 @@ export function changeEverything(st: ProjectState) {
 	df.motionShape = 'wander'; df.motionRate = 16; df.motionDepth = 0.35;
 	df.pulseMode = '1/8'; df.pulseDepth = 0.45;
 	df.octave = -1; df.voicing = 'lowroot';
-	df.particle = 0.45; df.grain = 'drops'; df.spinShape = 'bounce'; df.spinLength = 'chord';
+	df.particle = 0.45; df.grain = 'drops'; df.spinShape = 'bounce'; df.spinLength = 'chord'; df.body = 'reverse';
 	df.muted = true; df.level = 0.4; df.pedals = 0.25;
 	// following the patterns (below): a bar for each, A–F (item 70)
 	df.length = DRIFT_FOLLOW_LENGTH;

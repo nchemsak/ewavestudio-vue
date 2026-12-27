@@ -457,7 +457,8 @@ export function ringEnvelope(gain: AudioParam, time: number, attackS: number, pe
 export function cutRing(gain: AudioParam, time: number, attackS: number, peak: number, at: number) {
 	const from = fadeFrom(time, attackS, at);
 	gain.cancelScheduledValues(from);
-	gain.setValueAtTime(peak, from);
+	if (from > time + attackS) gain.setValueAtTime(peak, from);
+	else gain.linearRampToValueAtTime(peak, from); // (still coming in: it gets there first)
 	gain.linearRampToValueAtTime(0, ringOut(time, attackS, at));
 }
 /** When it's silent */

@@ -23,14 +23,15 @@
         <!-- On a touch screen, a grip for a pad that has none (FM, Unison): where its value is -->
         <span v-if="touchGrip && !handles.length" class="sp-handle sp-touch-grip" :class="{ on: dragging }"
             :style="{ left: `${(touchGrip.x / w) * 100}%`, top: `${(touchGrip.y / h) * 100}%` }"></span>
-        <span v-if="title || readout" class="sp-title" :class="{ right: titleRight }">{{ title }}<small v-if="readout" class="sp-read" :style="{ '--n': readout.length }"><template
-            v-for="(part, i) in readout.split(' · ')" :key="i"><i v-if="i"> · </i><span>{{ part }}</span></template></small></span>
+        <span v-if="title || readout" class="sp-title" :class="{ right: titleRight }">{{ title }}<small v-if="readout" class="sp-read" :style="{ '--n': Math.max(...lines.map((l) => l.length)) }"><template
+            v-for="(line, l) in lines" :key="l"><b v-if="l"></b><template
+            v-for="(part, i) in line.split(' · ')" :key="i"><i v-if="i"> · </i><span>{{ part }}</span></template></template></small></span>
         <span v-if="hint" class="sp-hint">{{ hint }}</span>
     </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 export type PadHandle = { id: string; x: number; y: number };
 export type PadPoint = { x: number; y: number };
@@ -48,6 +49,8 @@ const props = withDefaults(defineProps<{
     disabled?: boolean;
     reach?: number | null;   // px: a press takes hold only this near a grip; elsewhere a click is `miss`
 }>(), { handles: () => [], active: '', title: '', readout: '', titleRight: false, hint: '', touchGrip: null, disabled: false, reach: null });
+// The readout's own lines (the swarm's has two)
+const lines = computed(() => props.readout.split('\n'));
 
 const emit = defineEmits<{
     (e: 'start', p: PadPoint): void;
@@ -340,6 +343,11 @@ export function nearestHandle(handles: PadHandle[], p: PadPoint): string {
 .sp-read span {
     flex: none;
     min-width: clamp(0px, var(--over), 100%);
+}
+
+/* A line of its own from here */
+.sp-read b {
+    flex: 0 0 100%;
 }
 
 .sp-read i {
