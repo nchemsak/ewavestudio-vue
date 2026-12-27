@@ -121,8 +121,9 @@ lists the other files.
   sound's tip since item 85 ("Hear Kick (it's in a slot)"; a line of small print beside the shelf's title
   until then).
 - **Pattern Tools** (the maintainer's call): Step Fills and Loudness (Humanize until item 87) work on the **picked row**
-  (Kick at first), named in the card's title ("Pattern Tools · Snare"); Shift and Reverse move
-  **every row**; the octave and Note arrows are greyed out (`noOctave`). **The Melody Maker is dimmed**
+  (Kick at first), named in the card's title and on its screen ("Pattern Tools · Snare", "Pattern A · Snare");
+  Earlier, Later and Reverse move **every row** (the screen shows the picked one's); Octave and Note are
+  greyed out (`noOctave`). **The Melody Maker is dimmed**
   (inert) with a note: "The Melody Maker works on Synth and Bass: pick one of them first." ("in the
   rail" until item 83, whose rail may be closed)
 - **Drum kits and Drum patterns** (PR 120, part 2; `src/lib/machines/drumPresets.ts`,

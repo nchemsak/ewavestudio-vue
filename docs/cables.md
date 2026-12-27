@@ -31,12 +31,16 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
     row; under it the four instruments' keys down the left, and the pads of the one picked.
   - A gap of 92 px (56 in a low window: below), where a green cord hangs from the pads' piece to the open
     box, in the backs' rubber (item 89). The **All cables** key is at its right end, where the cord never comes.
-  - **Four boxes** (`PartBoxes.vue`), 82 px tall: **Song** (the machine rail: mixer, scope and
-    spectrogram, Chop, the ambient sounds, patterns A–F and the chain), **Compose** (Pattern Tools,
-    Melody Maker), **Sound** (the instrument's) and **Pedals**. Each has a picture of its part, live:
-    the chain with the cell playing, a keyboard with the key lit, a wave as tall as the instrument is
-    loud, the four pedals with their lights; and a line of words (`Mixer · 40 bars`, `A minor`,
-    `Synth · Pluck`, `Reverb on`).
+  - **Four boxes** (`PartBoxes.vue`), 82 px tall: **Compose** (Pattern Tools, Melody Maker), **Sound**
+    (the instrument's), **Pedals** and **Song** (the machine rail: mixer, scope and spectrogram, Chop,
+    the ambient sounds, patterns A–F and the chain). Each has a picture of its part, live: a keyboard
+    with the key lit, a wave as tall as the instrument is loud, the four pedals with their lights, the
+    chain with the cell playing; and a line of words (`A minor`, `Synth · Pluck`, `Reverb on`,
+    `Mixer · 40 bars`).
+  - **One order, front and back** (item 96, the maintainer's note 2 after PR 217): you write it, shape it,
+    send it through the pedals, then mix it into a song. The boxes began with Song until then, and the
+    backs, which stand in the order the sound travels, with Compose: a part changed places as All cables
+    turned it round. Under 1200 px the tabs have the same order (Compose, Sound, Pedals).
   - **The one part that's open**, the page's width, joined to its box. Sound is open at first.
 - **One part at a time** is what makes it less to look at: 145 to 196 controls on show, where the
   view had 305, and a page 1042 to 1186 px tall instead of 1410. Nothing was taken away.
@@ -129,7 +133,7 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
 - **What's where**, in `src/lib/cables.ts` as plain data (`allBacks()`: plates, rows of bays, sockets, cables,
   labels; an `Act` is what a socket does, and `patch()` in `DrumSequencer.vue` does it with the front's own
   functions, so an undo step, a count or a wait for the bar is the same). **The plates stand in the order the
-  sound travels**, not the boxes':
+  sound travels**, which is the boxes' too since item 96:
 
   | Plate | On it |
   |---|---|

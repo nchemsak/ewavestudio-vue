@@ -38,7 +38,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     A–F and Song on a phone…"; the chain's own.
 - PR 109 (the plan's item 2, part 1 of about three; the slots of option A of PR 108's
   mockups): **four patterns per project** (six since item 70, below), under the rail's rows
-  (`.mr-slots` in `MachineRail.vue`): a "Pattern" caption, caps **A B C D** (the one playing
+  (`.mr-slots` in `MachineRail.vue`; from 1200 px on the Song part's top line since item 96): a "Pattern" caption, caps **A B C D** (the one playing
   down with its letter in the LEDs' colour, an empty slot's letter dim; each in its own colour
   since item 70) and **Copy**. The `PATTERN SLOTS` section of `DrumSequencer.vue`;
   `src/lib/patterns/slots.ts` (unit-tested). This section was "Patterns A–D" until item 70.
@@ -1242,6 +1242,10 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   - **The Simple view**, which has no display, says the kind under Roll a song's words ("Gaze"), while its
     style is still the one picked, else the style picked (`rolledUnder()`). **The phone** has no room for it on
     its key; there and in every view the style's list shows it, small, at the end of its style's row.
+  - **It stays on "of 44"'s line whatever the key** (item 96, the maintainer's note 3 after PR 217): a long
+    key's name ("A pent min") is in smaller letters, whose line was 4 px shorter, so the words under it moved
+    up as the key changed. Both are on one line height now, as tall as BAR's and TIME's. Browser test: "item
+    96: the words under KEY…", with every root's and scale's name.
   - `src/lib/styles/rolled.ts` (pure, unit-tested). Browser tests: "item 92: what was rolled stays under
     KEY…", "item 50: Roll a song rolls…", "item 90: Roll a song's Homemade…".
 
@@ -1398,7 +1402,28 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   ("Tap tempo: 1 more") and its lettering is in the notch colour between the first tap and the
   fourth. Not on the phone (the tempo's − / + is). Counted as `tool/tap_tempo` at the fourth tap
   (see "Analytics").
-- **Move** (Pattern Tools' third section, "Octave" until PR 88): seven labelled caps since item 87, **↓ Oct |
+- **Pattern Tools has a live screen** (item 96; the maintainer's note 4 after PR 217: "hard to know what each
+  function does"; look B of three mockups. A was a picture on every key, which B has too, C the pattern as a
+  wheel you turn). `PatternTools.vue`:
+  - **The screen** shows the 16 steps of the pattern on the pads, each a bar as tall as it's loud, with its
+    note on it, and whose they are ("PATTERN B · SNARE", "7 STEPS").
+  - **Point at a key and it shows what the key will do**, before it's pressed: the key's name and "click to
+    keep it" in the LEDs' green, what stays lit, what comes half lit, what goes red. For a loudness that's the
+    part of the bar that comes or goes; a move shows the pattern moved; Octave and Note add each note's octave
+    under it. "As it is now" where the key would change nothing; the dice say "a new roll each time".
+  - **The keyboard gets the same** as Tab reaches a key ("press Enter to keep it"). **A finger doesn't**: by the
+    time it's there it has pressed, and the screen shows what it did.
+  - **Every key kept, each with a small picture** of what it does. The moves are where they go: Earlier,
+    Reverse and Later under the screen, Octave and Note up and down beside it; then a row for which steps are
+    on (All, Every 2, Every 4, Invert, the die, Clear) and one for loudness (Peaks, Stairs, Ramp, dNb, the
+    die, Even). The three boxes' captions (Step Fills, Loudness, Move) went; a screen reader still has them
+    as the groups' names.
+  - **Even** was Reset, here and in the small views (every step as loud as the others; "Reset" sounded like
+    more than that). Its id in `velocityShapes.ts` stays `reset`.
+  - What each key does is in `src/lib/patterns/tools.ts` and `move.ts`, for the deed and the preview alike, so
+    the screen can't promise something else. Unit-tested; browser tests: "item 96: Pattern Tools' screen…" and
+    "Pattern Tools: the moves round the screen…" (1600, 1200, 1024 and 390 px).
+- **Move**, as it was until item 96 (Pattern Tools' third section, "Octave" until PR 88): seven labelled caps since item 87, **↓ Oct |
   Oct ↑**, **▾ Note | Note ▴**, then **◂ Shift | ⇄ Reverse | Shift ▸**: two rows (four and three), or three
   level with Step Fills' where the sections stand side by side. **▾ Note and Note ▴** (the musician of the
   review after PR 206: a tune could only move by an octave) move every pad of the instrument shown one step
@@ -1424,13 +1449,12 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   Pads Only** toggle moved only the pads that are on, and read as if it applied to the others
   too; it went). The phone's Pads page has them too, in its Edit sheet since item 23, named
   Shift earlier, Reverse and Shift later. Counted as `tool/move` (see "Analytics").
-- **Loudness** (item 87; Humanize until then, PR 74's five shapes and a die): the middle section's name, as
+- **Loudness** (item 87; Humanize until then, PR 74's five shapes and a die): the middle section's name until item 96, as
   loudness is what it changes; "Random loudness" is its die's, "Loudness of the steps" the group's for a
   screen reader. What makes a beat sound played by hand is Feel (docs/engine.md). `velocityShapes.ts` keeps
   its name.
 - A browser test taps four times, moves an imported pattern whose every list differs from step
   to step (checking all of them, and one Undo), and moves the phone's pads; another checks
-  the caps' labels, their rows level with Step Fills' at 1024 px and two rows at 1600 and 390 px; another
   the Note keys (the Synth, Bass, not the Drums, the Edit sheet).
 
 ## Changes at the bar

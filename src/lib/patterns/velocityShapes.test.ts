@@ -3,7 +3,7 @@ import { VELOCITY_SHAPES, velocityShape } from './velocityShapes';
 
 describe('the shapes of Loudness (Humanize before item 87)', () => {
 	it('has the six shapes, in the order of the buttons', () => {
-		expect(VELOCITY_SHAPES.map((s) => s.label)).toEqual(['Peaks', 'Stairs', 'Ramp', 'dNb', 'Random', 'Reset']);
+		expect(VELOCITY_SHAPES.map((s) => s.label)).toEqual(['Peaks', 'Stairs', 'Ramp', 'dNb', 'Random', 'Even']);
 	});
 
 	it('gives one velocity per step, as Pattern Tools always did', () => {

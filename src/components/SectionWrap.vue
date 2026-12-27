@@ -2,7 +2,7 @@
     <section class="pt-card collapsible">
         <div class="pt-subheader">
             <div class="pt-collapse-btn" aria-disabled="true">
-                <h2 class="pt-title">{{ title }}</h2>
+                <h2 class="pt-title"><slot name="title">{{ title }}</slot></h2>
             </div>
 
             <div class="pt-header-tools">

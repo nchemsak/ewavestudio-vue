@@ -1,6 +1,6 @@
 <!-- src/components/DrumPads.vue -->
 <!-- The Drums machine's pads (the plan's item 5; option A of the mockups): a row per slot, its
-     LED (a click mutes the slot), its name (a click picks the row: Pattern Tools' Step Fills and
+     LED (a click mutes the slot), its name (a click picks the row: Pattern Tools' fills and
      Loudness, and the slot's card, work on it) and its 16 steps. A click turns a step on or off;
      a lit step dragged up or down sets its velocity, its fill showing how loud; a drag sideways
      paints the row's steps on or off (PR 127). Each change is
@@ -25,7 +25,7 @@
                     :aria-label="`${names[k]} on`" :title="`Turn ${names[k]} ${slots[k].muted ? 'on' : 'off'}`"
                     @click="emit('toggle-mute', k)"></button>
                 <button type="button" class="dp-name" :aria-pressed="k === picked ? 'true' : 'false'" :aria-label="`Pick ${names[k]}`"
-                    :title="k === picked ? `${names[k]}: Step Fills and Loudness work on this row` : `Pick ${names[k]} for Step Fills and Loudness`"
+                    :title="k === picked ? `${names[k]}: Pattern Tools work on this row` : `Pick ${names[k]} for Pattern Tools`"
                     @click="emit('pick', k)">{{ names[k] }}<small>{{ sources[k] }}</small></button>
             </div>
             <div v-for="(on, i) in row.steps" :key="i" class="dp-wrap" :class="{ on }">

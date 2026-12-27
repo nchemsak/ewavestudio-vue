@@ -436,15 +436,21 @@ own, and on a phone Back up lay under the Phone view key.
     so they are all 1 size that doesn't change when switching between Song, compose, sound, and pedals?"), so
     opening another moves nothing. They were 279, 423, 379 and 338: Song's rows, letters and cells grew, the
     pedals sit in the middle, and Compose's stacked tools moved closer together (no key got smaller).
-  - **Song** (the machine rail, `song`): the instruments' rows over the scope and spectrogram,
-    beside Chop, the ambient sounds, the pattern keys and the chain.
-  - **Compose**: Pattern Tools, its three sections one under another with larger caps
-    (`stacked`), beside the Melody Maker, twice as wide.
+  - **One top line for all four** (item 96, the maintainer's note 2 after PR 217; `ONE TOP LINE` in
+    `DrumSequencer.vue`'s LAYOUT): the names in one place, 24 px under the part's edge and 17 px in, in one
+    letter (14 px, bold, capitals), and what's in the part from 48 px down, 314 px tall. Until then each part
+    had a top of its own: Sound's a picture and a line of the instrument's colour, Pedals' and Compose's
+    inside a frame of their own, Song none. The instrument's name keeps its colour ("SYNTH Sound", "BASS
+    Pattern Tools"). A browser test measures the names in every part.
+  - **Compose**: Pattern Tools (its screen over its keys) beside the Melody Maker, twice as wide.
   - **Sound**: the waves beside FM over Unison at the left; at the right Envelope, Pitch and
     Filter (three screens on one line, their mini knobs beside them; see "The shape cards") over Noise
     and the LFO. Every row is filled edge to edge, and the two columns end on one line.
   - **Pedals**: the three pedals and the lo-fi deck in one row, in the middle, 1.32 times their
     size in a narrower window.
+  - **Song** (the machine rail, `song`): Mixer, the instruments' rows over the scope and spectrogram,
+    beside Song, the pattern keys on the top line over Chop, the ambient sounds and the chain
+    (docs/rail.md, "The machine rail").
   - A card stretched taller than its controls keeps them centred. FM and Unison are cards of their own;
     their ribbon is the on/off switch.
   - **No name runs over its key**: Sound's waves, FM and Unison share 549 px at 1200 px (615 at 1600),
@@ -452,7 +458,7 @@ own, and on a phone Back up lay under the Phone view key.
     under 1334 px Unison's Detune and Spread are named by their knobs alone. A browser test measures
     every key of every part at 1600, 1280 and 1200 px.
 - **Under 1200 px**: the rail (the big screen until PR 108) beside the transport, the steps across, then
-  tabs (Sound, Pedals, Compose; not saved) and the one they show (`data-tab` on the grid; the arrow keys
+  tabs (Compose, Sound, Pedals: the boxes' order since item 96, and it still opens on Sound; not saved) and the one they show (`data-tab` on the grid; the arrow keys
   move between tabs), which are one piece; under 720 px one column, the rail on top. The gaps are 22 px,
   18 under 720.
   - Sound is three rows: Waveforms | FM over Unison; Envelope | Pitch | Filter; Noise | LFO.
@@ -460,8 +466,8 @@ own, and on a phone Back up lay under the Phone view key.
     they were stretched); under 720 px still three across, about 110 px each (PR 90; one under another
     before, when each had its tall footswitch).
 - **Cards that change shape with their width** use container queries on their own width, not the
-  window's: Pattern Tools (three sections side by side, the same height, two buttons across; stacked
-  under 340 px, and always in Compose from 1200 px), Noise (mask buttons beside the knobs, under them
+  window's: Pattern Tools (its screen over its two rows of keys; beside them from 600 px wide; under
+  340 px Octave and Note in a row of their own), Noise (mask buttons beside the knobs, under them
   below 320 px), the classic LFO card (Wave / Target captions hidden under 440 px, so it stays one row;
   unused since PR 106), and Melody Maker (its screen beside the keyboard and controls from 640 px; that
   left column stops at 400 px and a one-column card's keyboard at 420 px, centred, so the keys keep about
@@ -550,8 +556,9 @@ own, and on a phone Back up lay under the Phone view key.
   is in commit 154a223, removed when the picks were built):
   - **The instrument shown** (the maintainer's 5, way B): the instrument's name big in its colour
     (`--mc`), uppercase, as the Step Sequencer's title (`.ds-head`, 21 px; its accessible name "Synth
-    step sequencer") and Sound's (`.ds-shead`, 15 px: "SYNTH Sound", with its picture,
-    MachinePicture.vue), and a 3 px line of its colour along both cards' tops. The Step Sequencer's
+    step sequencer") and Sound's (`.ds-shead`: "SYNTH Sound"), and a 3 px line of its colour along the
+    Step Sequencer's top. (Sound had the line and the picture too until item 96: "The parts' tops look
+    different", and all four have one top line now.) The Step Sequencer's
     picture is on the instrument's key beside it since item 83, and in its title under 1200 px. The
     colour is never the only sign: the name and the picture say it too. "Step Sequencer · Synth" and the
     pattern presets' "Presets" caption went (the name says whose they are). The headings are no taller
@@ -561,7 +568,7 @@ own, and on a phone Back up lay under the Phone view key.
     px, without the picture), so the presets are in one place on all four instruments; then Repeats (the
     Synth's and Drums', what two share) right after them; an instrument's own (Drums' Ghost) at the right
     by Reset. A browser test checks the presets' place on all four.
-  - **Under 1200 px the tabs are one ribbon** (note 14, way C): Sound, Pedals and Compose as one
+  - **Under 1200 px the tabs are one ribbon** (note 14, way C): Compose, Sound and Pedals as one
     row of caps in a dark well, the one showing sunk and its word lit in the LEDs' green, as the
     hardware switches are.
   - **Beside the rail (720–1199 px)** (note 15, way B): the transport card's columns 1.2 : 1 with

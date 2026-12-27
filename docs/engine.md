@@ -201,7 +201,8 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   what it does (`VEL SWITCHES` section of `DrumSequencer.vue`; until PR 108 it also showed the
   big screen's envelope or filter view for 1.5 s, softer steps dashed): if every step that's on
   is at full velocity (so it can't change anything yet), a note under the switch says "Every
-  step is at full velocity: try Loudness" (Humanize until item 87) and Pattern Tools' Loudness buttons glow
+  step is at full velocity: try Peaks or Stairs, in Compose" (in Edit in the small views; "try Loudness" until
+  item 96, which took that word off Pattern Tools) and Pattern Tools' loudness keys glow
   (`PatternTools`' `nudge`). The phone's Sound page has the three cards' switches too.
   **Only Filter's is left** (PR 67, the maintainer's call): Decay's and the pitch sweep's were
   hard to hear, and Noise's seemed to do what its Amount knob does (it lowers the noise mix on

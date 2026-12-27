@@ -281,7 +281,8 @@ until then, as in most of these notes.
   spectrogram are **side by side** now, not one over the other (the rail is about 44 px taller
   under 1200 px, as mocked). Its four captions are on one line since item 85, each column as wide as its
   longest word at 10 px (Cut's window 46 px for SCATTER, Fill's 34 for BRAKE, EVERY and DEPTH 29; 48, 48,
-  20 and 22 until then), so the screen still starts where the machines' steps do.
+  20 and 22 until then), so the screen still starts where the machines' steps do. In the Song part, from
+  1200 px, the row is 58 px tall and its words 11 px since item 96 (docs/rail.md, "The machine rail").
 - **Cut**, through every bar (`gateWindows()`): **Off**; **1/16**, open for the first half of
   each 16th (2 ms edges); **1/8**, open for 60 % of each 8th (12 ms edges, softer); **Trance**,
   runs of open 16ths (`TRANCE`, 1 0 1 1 0 1 0 1 1 0 1 1 0 1 1 0; 3 ms edges, shut 4 ms before
@@ -437,8 +438,8 @@ until then, as in most of these notes.
   maintainer: "A above the patterns"): **a row of the rail between Chop's and the pattern keys**
   (`AmbienceRow.vue`): AMBIENCE, "in pattern A" in its colour, five keys with a picture each, lit in
   the LEDs' colour, and the Level. B was a strip under the lo-fi pedal in the Effects card. The rail
-  is 49 px taller with it (from 1200 px it's in the Song part's right side since item 83, and nothing
-  else grows for it); in a rail under 340 px its caption is over the keys. **The Simple view**
+  is 49 px taller with it (from 1200 px it's in the Song part's right side since item 83, 58 px tall
+  since item 96); in a rail under 340 px its caption is over the keys. **The Simple view**
   has them on its FX page (`AmbienceStrip.vue`, a chunk of its own), a sky-blue strip under the
   lo-fi deck (muted in Dark and Analog, as the pedals are there), big pictures in colour and the level as Stairs, as the instruments' are, with the two knobs between (the strip's name stands on end where it's beside the Just A key). On a page
   600 wide there are 5 px to spare: the knobs' words are 10 px there, not 11, since some machines (GitHub's
