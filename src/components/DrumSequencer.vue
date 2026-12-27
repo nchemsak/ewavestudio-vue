@@ -332,7 +332,7 @@
 						<a class="topbar-home" href="/" title="Return to Ephemeral Wave"
 							:target="pwa.state.standalone ? '_blank' : undefined"
 							:rel="pwa.state.standalone ? 'noopener' : undefined">
-							<img class="topbar-logo" src="../assets/eWaveLogo.webp" width="60" height="44" alt="Ephemeral Wave: return to the main site">
+							<AppLogo class="topbar-logo" words label="Ephemeral Wave: return to the main site" />
 						</a>
 					</template>
 					<!-- The gear: Theme and MIDI (SettingsMenu.vue; PR 92, option A of three mockups).
@@ -948,6 +948,7 @@ import { remember, remembered, storageKey } from "../lib/storage/namespace";
 import { count, countReturn } from '../lib/analytics';
 import { say } from '../lib/say';
 import ProjectControls from './ProjectControls.vue';
+import AppLogo from './AppLogo.vue';
 import MachinePicture from './MachinePicture.vue';
 import {
 	buildSnapshot,
@@ -5065,11 +5066,9 @@ useAudioRest(audioCtx, {
 
 /* The logo, at the top bar's left end (ProjectControls' brand slot) */
 .topbar-logo {
-	display: block;
-	height: 44px;
-	width: auto;
-	margin: -4px 6px -4px 0;
-	border-radius: 4px;
+	--logo-size: 44px;
+	margin: -4px 10px -4px 0;
+	vertical-align: top;
 }
 
 /* The logo's link back to the main site */
@@ -5083,7 +5082,18 @@ useAudioRest(audioCtx, {
 	filter: brightness(1.25);
 }
 
-/* Narrow windows: the project name needs the room (the gear's panel has the link instead) */
+/* Narrower, the sun alone: the project's name needs the room */
+@media (max-width: 991.98px) {
+	.topbar-logo {
+		margin-right: 4px;
+	}
+
+	.topbar-logo :deep(.al-words) {
+		display: none;
+	}
+}
+
+/* Narrow windows: no logo either (the gear's panel has the link instead) */
 @media (max-width: 575.98px) {
 	.topbar-home {
 		display: none;

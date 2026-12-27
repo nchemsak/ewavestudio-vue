@@ -10,6 +10,8 @@
          gives each action its colour there. -->
     <div v-if="props.menu" class="pc-pm" role="region" aria-label="Project controls">
         <div class="pc-pm-head">
+            <!-- The logo (item 93): its name too where there's room (the Simple view) -->
+            <AppLogo class="pc-pm-logo" :words="props.play" label="Ephemeral Wave Studio" />
             <input v-model="nameDraft" class="pc-name" :disabled="!store.loaded" @change="rename"
                 @keydown.enter.prevent="rename" aria-label="Project name" placeholder="Name this project" />
             <button class="pc-pm-save pc-primary" :disabled="!store.loaded || !dirty || status === 'saving'" @click="saveNow">
@@ -343,6 +345,7 @@ import { useLayer } from '../composables/useLayer';
 import { useNotice } from '../composables/useNotices';
 import { comparableProject } from '../lib/patterns/slots';
 import { headingFor } from '../lib/menuAim';
+import AppLogo from './AppLogo.vue';
 import ThemeToggle from './ThemeToggle.vue';
 
 const TITLE_MAX_CHARS = 28;
@@ -1098,6 +1101,19 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     display: flex;
     align-items: center;
     gap: 8px;
+}
+
+/* The logo at the head's left; its words (the Simple view's) go where the project's name needs the room */
+.pc-pm-logo {
+    --logo-size: 34px;
+    flex: none;
+    margin-right: 4px;
+}
+
+@media (max-width: 767.98px) {
+    .pc-pm-logo :deep(.al-words) {
+        display: none;
+    }
 }
 
 .pc-pm .pc-name {

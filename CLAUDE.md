@@ -76,7 +76,7 @@ They moved there word for word in PR 164; nothing was dropped.
 | docs/play-view.md | The Play view; The Play view's pages; Design tokens | the Play view, Simple and Full, its pages, the tokens |
 | docs/projects.md | Saving / projects; Undo / redo | saving, a saved setting, share links, undo |
 | docs/export.md | Export audio | Export audio |
-| docs/conventions.md | Code; Themes and colours; Buttons; Bootstrap and assets; Messages; Knobs; Layout; Analytics; The About panel; The quick tour; Dead code | the look, a layout, a button, a message, a knob, the counter, About, the tour |
+| docs/conventions.md | Code; Themes and colours; The logo; Buttons; Bootstrap and assets; Messages; Knobs; Layout; Analytics; The About panel; The quick tour; Dead code | the look, the logo, a layout, a button, a message, a knob, the counter, About, the tour |
 | docs/plan.md | After the December plan: v3; Put off; Maybe; Turned down, decided, not now and dropped; On hold | proposing or starting an idea |
 | docs/history.md | How the plan came about; Done | (why something is so; what each PR did) |
 
@@ -196,6 +196,8 @@ src/components/
                          plays, the panel's LAYOUT, each part in `// X START` / `// X END`
                          sections. It must never read `lfoView`'s or `playView`'s fields in its
                          template (they change 30 times a second)
+  AppLogo.vue            The logo in the theme's colours; its drawing is src/lib/logo.ts, its icons' script
+                         scripts/render-icons.mjs (docs/conventions.md, "The logo")
   PartBoxes.vue, InstrumentKeys.vue, CableBacks.vue, CordShape.vue, CordLights.vue  The Full view
                          from 1200 px: its four boxes and their cord, the instruments' keys beside the
                          pads, the backs of all four and their cables (docs/cables.md)
@@ -323,7 +325,7 @@ src/assets/fonts/        Recursive in two cuts: recursive-mono.woff2 (the dark t
 public/                  manifest.json, icons/, images/, preview.jpg (a link's preview picture),
                          fonts/Recursive-OFL.txt (the font's licence), rescue.html (the saved songs as
                          files, for a day the app can't start: docs/deploy.md)
-scripts/                 render-drum-kit.mjs, drum-recipes.js, render-preview.mjs,
+scripts/                 render-drum-kit.mjs, drum-recipes.js, render-icons.mjs, render-preview.mjs,
                          measure-performance.mjs and webkit-check.mjs (docs/checks.md), the
                          audition pages
 .github/workflows/       checks.yml, deploy-studio2.yml
@@ -348,6 +350,8 @@ In full, with their reasons: docs/conventions.md.
   - Each view offers its own (`src/lib/themes.ts`, item 66): the Full view the three dark ones,
     phone mode all four, both opening in Analog; the Simple view all four, opening in Sunrise. Each view
     keeps its pick.
+  - The logo is `AppLogo.vue`, in the theme's colours (`--logo-1` to `--logo-3`). A changed icon
+    gets a new file name (docs/deploy.md).
   - Colours come from CSS variables set per theme (`_themes.scss`), not from fixed values; a browser test
     names any violet left in Analog.
   - Letters are the app's own, `var(--pt-font)` (Recursive, `_type.scss`), never a system font's
@@ -515,15 +519,14 @@ private to the maintainer, 26 December 2026, with a pick marked for each choice;
 with none changed, so Claude's picks stand until they say otherwise, and the name stays Ephemeral Wave; note by
 note: docs/plan.md, "Decided in the review after PR 214"). Item 92 was PR 215 (fixes and the Song switch: Loop |
 Song beside Play in every view, what was rolled under KEY, the Simple view's help no larger than the app, the
-Synth's painting message off its own keys). Items 94 and 95 may come after the launch, if the maintainer wants
-it sooner.
+Synth's painting message off its own keys). Item 93 was PR 216 (the new look: a logo in each theme's own colours,
+the sun going down into a wave, with the name beside it, and the app's icons drawn from it; the Drums' picture, a
+shouting drummer; the name stays unless the maintainer picks another, Wavicle was Claude's pick, and they check the
+trademark register and a web address first: docs/conventions.md, "The logo"). Items 94 and 95 may come after the
+launch, if the maintainer wants it sooner.
 
 Next, in this order:
 
-93. **The new look** (notes 2, 2b and 10): the logo drawn new in each theme's own colours, the sun going down into a wave,
-    with the name beside it, at the top bar's left, in the Simple view's menu, on the app's icon and on a link's
-    picture; the Drums' picture drawn again, close up. The name stays unless the maintainer picks another
-    (Wavicle was Claude's pick; they check the trademark register and a web address first).
 94. **New sounds** (notes 7, 8 and 11): Chop's fifth fill, Climb; two knobs for the ambient sounds, Near–Far and
     Breathe (Full and Simple views); Experimental gets Slipstream (a fast smooth arpeggio over long strings, slow
     kicks) and Undertow (a fast chaotic beat over slow bass and strings, in Deconstructed's place) after a

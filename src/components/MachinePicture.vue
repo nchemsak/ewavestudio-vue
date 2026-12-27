@@ -3,9 +3,9 @@
      own drawings, plain SVG, in each instrument's own colours, outlined in dark ink (the
      maintainer's picks from three rounds of mockups): the Synth a synth with a wave on its
      screen, four coloured knobs and a short keyboard. The other three were drawn again in item 88
-     (one of four each): Bass a longer bass guitar, Drums a snare and two sticks, Drift a cloud, the
-     moon and stars (a red bass, a whole kit, and a violin on a cloud until then). Only to look at:
-     the card it's on says what it is to a screen reader. -->
+     (one of four each): Bass a longer bass guitar, Drift a cloud, the moon and stars (a red bass and a
+     violin on a cloud until then). Drums is a shouting drummer since item 93 (a whole kit, then a
+     snare and two sticks). Only to look at: the card it's on says what it is to a screen reader. -->
 <template>
     <svg class="mp" :data-machine="machine" viewBox="0 0 120 80" aria-hidden="true">
         <!-- The Synth: its case, a screen with a wave on it, four knobs, eight white keys -->
@@ -40,19 +40,30 @@
             <path class="s" d="M12.5 38.1 H104 M12.5 39.5 H104 M12.5 40.8 H104 M12.5 42.1 H104" /><circle class="w" cx="37.4" cy="50" r="1.9" />
             <circle class="w" cx="42" cy="52.4" r="1.9" />
         </g>
-        <!-- Drums: a snare drum, its lugs down its side, and two sticks crossed over its head -->
+        <!-- Drums: a drummer in full shout, both sticks up, close up behind the bass drum (item 93, from the
+             pose in a photo of the maintainer's; drawn, never traced). The drummer's lines are a size down, as
+             the group is a size up -->
         <g v-else-if="machine === 'drums'">
-            <path class="kit" d="M20 36 V58 C20 69 38 77 60 77 C82 77 100 69 100 58 V36 Z" />
-            <path class="kit2" d="M20 52 V58 C20 69 38 77 60 77 C82 77 100 69 100 58 V52 C100 62 82 70 60 70 C38 70 20 62 20 52 Z" />
-            <path class="lug" d="M31 48 V62 M46 53 V68 M60 54 V69.6 M74 53 V68 M89 48 V62" />
-            <path class="hoop" d="M17 34 V40 C17 51 36 59 60 59 C84 59 103 51 103 40 V34 Z" /><ellipse class="hoop" cx="60" cy="34" rx="43" ry="17" />
-            <ellipse class="w" cx="60" cy="34" rx="38" ry="13.6" /><path class="dent" d="M50 37 C56 40 66 40 72 36" />
-            <g transform="rotate(27 60 24)">
-                <rect class="stick" x="10" y="21.6" width="84" height="5" rx="2.5" /><ellipse class="stick" cx="96" cy="24.1" rx="5" ry="3.7" />
+            <g class="drummer" transform="translate(60 1) scale(1.3) translate(-60 -1.4)">
+                <path class="shirt" d="M50 25.5 C54 23.4 66 23.4 70 25.5 L78 18.6 L82.6 23.4 L72 33.6 L72.6 44 H47.4 L48 33.6 L37.4 23.4 L42 18.6 Z" />
+                <path class="band" d="M39.2 21.2 L43.8 25.8 M80.8 21.2 L76.2 25.8" />
+                <path class="skin" d="M42 18.6 L38.6 9.6 C37.8 7 41.6 5.4 43.2 7.8 L47.2 15.6 C47 18 45 20.6 42.6 22 Z" />
+                <path class="skin" d="M78 18.6 L81.4 9.6 C82.2 7 78.4 5.4 76.8 7.8 L72.8 15.6 C73 18 75 20.6 77.4 22 Z" />
+                <circle class="skin" cx="49.6" cy="16.4" r="2.2" /><circle class="skin" cx="70.4" cy="16.4" r="2.2" />
+                <path class="skin" d="M50 15 C50 7 54 4.4 60 4.4 C66 4.4 70 7 70 15 C70 22 66 26.4 60 26.4 C54 26.4 50 22 50 15 Z" />
+                <path class="hair" d="M49.6 14 C48.6 5 53.6 1.4 60 1.4 C66.4 1.4 71.4 5 70.4 14 C68.6 11.4 67.6 9 66 7.8 C62 9.2 57 9 54.6 7.8 C52.6 9.4 51.2 11.4 49.6 14 Z" />
+                <path class="l" d="M53 14.2 L56.8 15.6 L53.2 16.8 M67 14.2 L63.2 15.6 L66.8 16.8" />
+                <path class="mouth" d="M55.6 18.6 C57.6 17.8 62.4 17.8 64.4 18.6 C64.8 22.4 62.8 24.4 60 24.4 C57.2 24.4 55.2 22.4 55.6 18.6 Z" />
+                <path class="tongue" d="M57.6 23 C58.6 21.6 61.4 21.6 62.4 23 C61.4 24.2 58.6 24.2 57.6 23 Z" />
+                <g transform="rotate(-24 40.6 7.4)"><rect class="stick" x="28" y="6" width="26" height="2.9" rx="1.4" /></g>
+                <g transform="rotate(24 79.4 7.4)"><rect class="stick" x="66" y="6" width="26" height="2.9" rx="1.4" /></g>
+                <circle class="skin" cx="40.8" cy="7.6" r="3.1" /><circle class="skin" cx="79.2" cy="7.6" r="3.1" />
             </g>
-            <g transform="rotate(-27 60 24)">
-                <rect class="stick" x="26" y="21.6" width="84" height="5" rx="2.5" /><ellipse class="stick" cx="24" cy="24.1" rx="5" ry="3.7" />
-            </g>
+            <g transform="rotate(-10 14 50)"><ellipse class="brass" cx="16" cy="50" rx="18" ry="4.6" /><ellipse class="brass2" cx="16" cy="49" rx="5.4" ry="1.5" /></g>
+            <g transform="rotate(10 106 50)"><ellipse class="brass" cx="104" cy="50" rx="18" ry="4.6" /><ellipse class="brass2" cx="104" cy="49" rx="5.4" ry="1.5" /></g>
+            <circle class="hoop2" cx="60" cy="58" r="21.4" /><circle class="head" cx="60" cy="58" r="17.8" />
+            <circle class="k" cx="53.4" cy="64.6" r="3.8" /><path class="gleam" d="M47 50 A15.6 15.6 0 0 1 60 42.6" />
+            <path class="chrome" d="M43 74.4 L39 79.4 H44.6 L47.4 76.6 Z M77 74.4 L81 79.4 H75.4 L72.6 76.6 Z" />
         </g>
         <!-- Drift: a cloud before the moon, and two stars -->
         <g v-else-if="machine === 'drift'">
@@ -90,27 +101,35 @@ defineProps<{ machine: string }>();
 .mp .yel { fill: #f4c430; }
 .mp .blue { fill: #3d8be0; }
 .mp .grn { fill: #46b96a; }
-.mp .kit { fill: #2f62c9; }
-.mp .kit2 { fill: #24499b; stroke: none; }
+.mp .shirt { fill: #27304a; }
+.mp .skin { fill: #ffcfa6; }
+.mp .hair { fill: #6b4226; }
+.mp .mouth { fill: #8e2230; }
+.mp .tongue { fill: #f28b8b; stroke: none; }
+.mp .hoop2 { fill: #f3e7c4; }
+.mp .head { fill: #fbf8ef; }
+.mp .brass { fill: #f0c04a; }
+.mp .brass2 { fill: #ffe08a; stroke-width: 1px; }
 .mp .maple, .mp .stick { fill: #efcb91; }
 .mp .rose { fill: #5a3524; }
 .mp .burst { fill: #6e2a17; }
 .mp .burst2 { fill: #e08a2c; stroke: none; }
 .mp .cream { fill: #fbf1da; }
-.mp .chrome, .mp .hoop { fill: #cfd5e2; }
+.mp .chrome { fill: #cfd5e2; }
 .mp .cloudlo { fill: #dbe4f5; stroke: none; }
 .mp .moon { fill: #ffe08a; }
 .mp .crater { fill: #f0c65c; stroke: none; }
 .mp .star { fill: #fff; stroke-width: 1.2px; }
 
-/* Lines: l an ink line, s a string, sh a shine, cl a cloud's curl, tick a knob's mark, lug a drum's */
+/* Lines: l an ink line, s a string, sh a shine, cl a cloud's curl, tick a knob's mark, band a sleeve's, gleam a drum's */
 .mp .l { fill: none; }
 .mp .s { fill: none; stroke-width: .6px; }
 .mp .sh { fill: #fff; opacity: .28; stroke: none; }
 .mp .cl { fill: none; stroke: #b9c6e0; stroke-width: 1.8px; }
 .mp .fret { fill: none; stroke: #e9ddc3; stroke-width: .9px; }
-.mp .lug { fill: none; stroke: #cfd5e2; stroke-width: 3px; }
-.mp .dent { fill: none; stroke: #cfd5e2; }
+.mp .drummer * { --sw: 1.35px; }
+.mp .band { fill: none; stroke: #f4c430; stroke-width: 2.2px; }
+.mp .gleam { fill: none; stroke: #fff; stroke-width: 2.6px; }
 .mp .tick { fill: none; stroke: #fff; stroke-width: 1.3px; }
 .mp .wave { fill: none; stroke: #7fe6d0; stroke-width: 2.2px; }
 .mp .glow { fill: none; stroke: #7fe6d0; stroke-width: 5px; opacity: .3; }

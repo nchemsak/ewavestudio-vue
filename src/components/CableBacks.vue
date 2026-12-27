@@ -34,7 +34,7 @@
             <!-- Bare metal, which the cables hang over: vents, a sticker, a fan -->
             <div class="cb-metal" aria-hidden="true">
                 <i class="cb-slots"></i>
-                <img v-if="p.id === 'compose'" class="cb-sticker" :src="logo" alt="" />
+                <AppLogo v-if="p.id === 'compose'" class="cb-sticker" words />
                 <i v-if="p.id === 'fx'" class="cb-fan"></i>
             </div>
         </section>
@@ -54,7 +54,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue';
-import logo from '../assets/eWaveLogo.webp';
+import AppLogo from './AppLogo.vue';
 import CordLights from './CordLights.vue';
 import CordShape, { type CordPlug } from './CordShape.vue';
 import { useCords, type CordSpec } from '../composables/useCords';
@@ -586,8 +586,9 @@ button.cb-jack:hover .cb-key { filter: brightness(1.12); }
     position: absolute;
     left: 92px;
     top: -40px;
-    width: 126px;
-    padding: 8px;
+    --logo-size: 48px;
+    --pt-text-strong: #2b2541;
+    padding: 8px 14px 8px 9px;
     border-radius: 9px;
     background: #f3efe6;
     box-shadow: 0 2px 6px rgb(0 0 0 / .55);

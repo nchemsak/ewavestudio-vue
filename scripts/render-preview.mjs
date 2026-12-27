@@ -1,6 +1,6 @@
 // scripts/render-preview.mjs
 // Renders public/preview.jpg, the picture a link to the app shows in a chat or a post (the
-// `og:image` in index.html; items 48 and 85), 1200 × 630: the app's icon and name, what it is in a
+// `og:image` in index.html; items 48 and 85), 1200 × 630: the logo (item 93) and the app's name, what it is in a
 // line, and the app itself close up under them, playing: its instruments and the first pads. A chat
 // shows the picture about 280 px wide, so it's a few things, large. (Until item 85 it was the whole
 // app at 1600 × 840: its name was nowhere on it, and its words were a pixel or two tall.)
@@ -9,10 +9,11 @@
 //
 // Run it when the app's look has changed, against a build served at :4173:
 //   npm run build && npm run preview      (in one terminal)
-//   node scripts/render-preview.mjs       (in another; APP=<address> for another server)
+//   node scripts/render-preview.mjs       (in another; APP=<address> for another server; Node 22.18 or later)
 // Link previews are cached by the sites that show them, so a new picture can take days to show.
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
+import { ICON_SUN, logoSvg } from '../src/lib/logo.ts';
 
 const APP = process.env.APP ?? 'http://localhost:4173/studio2/';
 const file = (path) => new URL(`../${path}`, import.meta.url);
@@ -66,13 +67,13 @@ await card.setContent(`<style>
 	.card { position: relative; width: 1200px; height: 630px; overflow: hidden; color: #fff; font-family: Recursive;
 		background: radial-gradient(90% 120% at 12% 0%, #7a563b 0%, #46301f 48%, #24170f 100%) }
 	.head { position: absolute; left: 56px; top: 44px; display: flex; align-items: center; gap: 30px }
-	.head img { width: 132px; height: 132px; border-radius: 50%; box-shadow: 0 0 0 4px rgb(255 255 255 / .9) }
+	.head svg { flex: none; width: 140px; height: 140px; margin: -4px -4px -4px 0 }
 	h1 { margin: 0; font-size: 72px; line-height: 1; font-weight: 800; letter-spacing: -.02em; white-space: nowrap }
 	p { margin: 16px 0 0; font-size: 34px; line-height: 1.1; font-weight: 500; color: #efe0c6 }
 	.app { position: absolute; left: 56px; top: 222px; width: 1190px; border-radius: 26px 0 0 0; box-shadow: 0 0 0 3px #7cc8ff, 0 18px 60px rgb(0 0 0 / .6) }
 </style>
 <div class="card">
-	<div class="head"><img src="data:image/png;base64,${inline('public/icons/icon-512.png')}">
+	<div class="head"><svg viewBox="2 2 60 60">${logoSvg('s', ICON_SUN)}</svg>
 		<div><h1>Ephemeral Wave Studio</h1><p>Make a song in your browser. It’s free.</p></div></div>
 	<img class="app" src="data:image/png;base64,${app.toString('base64')}">
 </div>`);

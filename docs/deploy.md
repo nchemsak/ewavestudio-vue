@@ -66,15 +66,16 @@ Notes:
 - The logo at the top bar's left end is the link back to `/`, the main site, which is not part
   of this repo (PR 92; until then a "Return to Ephemeral Wave" link under the frame). Under
   576 px, where the logo is hidden, the gear's panel has that link. In the installed app it
-  opens in the browser (`target="_blank"`), not in the app's window. Since item 48 it's a
-  6 kB WebP at twice the size shown (`src/assets/eWaveLogo.webp`, 120 × 88), not a 441 kB PNG.
+  opens in the browser (`target="_blank"`), not in the app's window. Since item
+  93 it's drawn in the page (docs/conventions.md, "The logo"); a 6 kB WebP before that, and a 441 kB PNG until
+  item 48.
 - **Link previews** (item 48): a link to the app in a chat or a post shows a card with
   `index.html`'s `og:` tags: the title, a sentence about the app, and `public/preview.jpg`,
-  1200 × 630: the app's icon and name, "Make a song in your browser. It's free." and, under them, the
+  1200 × 630: the logo and the app's name, "Make a song in your browser. It's free." and, under them, the
   app itself close up, playing (its instruments and the first pads). A chat shows it about 280 px wide,
   so it's a few things, large; until item 85 it was the whole app at 1600 × 840 with its name nowhere on
   it. `scripts/render-preview.mjs` makes it from a build served at :4173 (or `APP=<address>`); run it
-  again when the look changes (last run in item 89, in Analog, the theme the app opens in). The addresses are
+  again when the look changes (last run in item 93, in Analog, the theme the app opens in). The addresses are
   full ones (`https://www.ephemeralwave.com/studio2/...`), as those sites want. The page never
   loads the picture, so the service worker leaves it out (`SKIP`). Sites keep a preview for days
   or weeks; Facebook's Sharing Debugger and LinkedIn's Post Inspector fetch it again.
@@ -103,6 +104,14 @@ Notes:
   Synth 2" until item 85, one name everywhere: Chrome may ask an installed copy to take the new one),
   `start_url` and `scope` `./` (so `/studio2/`), standalone, `#141210` (Analog's
   near-black, and the page's `theme-color`; the navy `#050713` until item 89). Paths in it are relative to it, never starting with `/`.
+- **The icons** (`public/icons/`, drawn by `scripts/render-icons.mjs` from the logo since item 93; docs/conventions.md,
+  "The logo"): `sun-192.png` and `sun-512.png` (rounded corners, clear behind them), `sun-maskable-512.png`
+  (Android cuts its own shape: the ground runs to the edges and the sun keeps to the middle 60 %),
+  `apple-touch-icon.png` (180 px, square: an iPhone or iPad rounds it), and `tab-64.png`, a browser's tab.
+  **A changed icon needs a new file name**: since version 144 Chrome looks for a new icon only at a new
+  address, then asks whoever has the app installed whether to take it (until item 93 they were `icon-192.png`
+  and so on). An iPhone or iPad keeps the icon it had when the app was added to the Home Screen; adding it
+  again gives the new one, but **the Home Screen's app keeps saves of its own, so back up first**.
 - The service worker (`build-plugins/serviceWorkerSource.js`; `build-plugins/serviceWorker.js`
   writes it into the build as `sw.js`, with every built file and its SHA-256 in front):
   - Its scope is `/studio2/` only; the main site and `/studio/` are never touched. It

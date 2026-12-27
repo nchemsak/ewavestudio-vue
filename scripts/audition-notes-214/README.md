@@ -2,8 +2,8 @@
 
 What the review page showed, kept until the maintainer has picked. Nothing here is in the app.
 
-- `drums.js`: four Drums pictures (A whole kit, B close up, C sticker, D just the drums).
-- `logos.js`: three marks (`sun`, `ecl` the ring, `die`), drawn in `--m1`, `--m2`, `--m3` and `--mb`, with each theme's colours.
+- The Drums' picture and the logo picked are in the app since item 93 (`MachinePicture.vue`, `src/lib/logo.ts`);
+  the three other pictures and two other logos are in git history (`drums.js`, `logos.js`, until PR 216).
 - `chop-fills.patch`: five fills for Chop (Rewind, Climb, Half speed, Gap, Triplets), for a copy of the app;
   `patch -p1 < chop-fills.patch` there. The songs they were tried on: `songs.json`
   (`../audition-songs-90/roll.cjs`), rendered with `../audition-kinds-87/render.cjs`.

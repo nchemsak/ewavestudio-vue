@@ -1,6 +1,6 @@
 # Conventions, in full
 
-The code's conventions, the themes and their colours, the buttons, the knobs, the layout,
+The code's conventions, the themes and their colours, the logo, the buttons, the knobs, the layout,
 analytics, the About panel, the quick tour, and dead code. CLAUDE.md has the short version. Moved here from CLAUDE.md word for
 word (PR 164, the plan's item 47; only a note's pointer to text now in another file was
 changed). Read it before changing the look, a layout, a button or a knob, and update it in the
@@ -245,6 +245,35 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   - Browser tests check that those panels' captions and the pedals' names are readable in every theme, and
     that each button applies and remembers its theme, each view its own (item 66).
 
+## The logo
+
+**The sun going down into a wave** (item 93, PR 216; the maintainer's notes 2 and 2b after PR 214: "A better
+version of the logo and better placement in the app" and "at the very least, a logo that has colors that match
+the theme colors"). A disc shaded from the top down in three colours, with three waves cut out of it, wider and
+flatter the nearer they are; what's behind shows through the waves, so it sits on any ground. One of three
+marks drawn on the review page; the others were an eclipse whose edge is a wave, and Roll a song's die with
+its pips along a wave. Until then: a violet picture of palms and a grid, the same in every theme, whose word
+("Ephemeral") couldn't be read at 60 px.
+- **Its drawing** is `src/lib/logo.ts` (paths worked out once, unit-tested). `AppLogo.vue` draws it: its size is
+  `--logo-size`, `words` puts **Ephemeral Wave** beside it in the app's letters, two lines high, `label` names it to a screen
+  reader (left out where words beside it say the same).
+- **Each theme's own colours**, `--logo-1` to `--logo-3` in `_themes.scss`: a warm evening in Analog (amber to
+  rust), neon in Synthwave (cyan, pink, violet), moonlight in Dark (mint to blue), a morning in Sunrise (gold,
+  coral, pink). A new theme needs its three.
+- **Where**:
+  - The top bar's left end, 44 px, the link home (docs/deploy.md): with the name from 992 px, the sun alone
+    under it, and neither under 576 px, where the project's name needs the room.
+  - The ☰ menu's head: in the Simple view between the ✕ and the project's name, with the name from 768 px; on
+    a phone the sun alone, at the left.
+  - The help's title, the page of a phone held upright, and the sticker on Compose's back.
+- **The app's icons** (`public/icons/`) are the same sun in a sunset's gold, orange and pink on Analog's brown,
+  whatever the theme: `scripts/render-icons.mjs` draws them (run it after a change to the logo, then
+  `scripts/render-preview.mjs`, whose picture has it too). A browser's tab has the sun alone, with two bolder
+  waves: at 16 px three run together. The files' names and what they're for: docs/deploy.md, "Install as an app
+  (PWA)".
+- **The name** stays Ephemeral Wave ("… Studio" for the app): docs/plan.md, "Decided in the review after PR 214".
+- Tests: "item 93: the logo…" (two), and `src/lib/logo.test.ts` (every icon named is there, and no other).
+
 ## Buttons
 
 - Buttons (PR 63, "soft caps", option A of three mockups): every button is one of three
@@ -393,7 +422,7 @@ own, and on a phone Back up lay under the Phone view key.
   - **A piece** (`.in-pieces`, the styles' `THE PIECES`) has a body of its own, a light top edge and a
     shadow; its edge's and body's colours are in `_themes.scss` (`--piece-edge`, `--piece-hi`,
     `--piece-from`, `--piece-to`). Phone mode and the Simple view keep their one frame.
-  - **The top bar** is the first. The logo sits at its left end (ProjectControls' `brand` slot; the link
+  - **The top bar** is the first. The logo sits at its left end ("The logo"; ProjectControls' `brand` slot; the link
     home; hidden under 576 px, where the project name needs the room), the gear at its right end, after
     Save and its dot (the `tools-right` slot).
   - The Step Sequencer has no Vol knob while there's one lane (PR 92): the lane's `channelVolume` is

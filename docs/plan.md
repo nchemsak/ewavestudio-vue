@@ -469,7 +469,7 @@ Decided in the review after PR 214 (the maintainer's twelve notes, "quick notes 
 and things I've noticed"; each checked on the built app; Claude's review page "Ephemeral Wave: your notes after PR
 214", 26 December 2026, nine choices with Claude's pick marked: "anything you skip, I'll go with mine, except the
 name"; the maintainer: "Start item 92", none changed). **Four items before 58**: 92 (fixes and the Song switch: PR
-215), 93 (the new look), 94 (new sounds), 95 (the shoegaze guitar), each in CLAUDE.md, "Planned work"; 94 and 95
+215), 93 (the new look: PR 216), 94 (new sounds), 95 (the shoegaze guitar), each in CLAUDE.md, "Planned work"; 94 and 95
 may wait until after the launch. Note by note:
 - **Note 1, help over the whole screen in the Simple view**: a sheet no larger than the app (item 92).
 - **Notes 2 and 2b, a name and a logo**: a new logo in each theme's own colours, the sun going down into a wave (item
@@ -600,10 +600,8 @@ On hold (ask the maintainer before starting; put on hold after PR 33, "not now")
   over a control. As it was put (after PR 49: the maintainer wanted to tweak the layout more first): animated cables from the LFO to what it moves (Cutoff, the Pulse tile, the pads), swaying a
   little, never over a control, still with `prefers-reduced-motion`. They depend on where
   things sit.
-- **The logo** (skipped for now after PR 42, the maintainer's call; the last part of the
-  layout project, whose mockups, C1 layout, Sounds and Patterns, and spectrogram in the pads'
-  colours were PR 41): a new or more balanced logo, now that the preset boxes have settled. It
-  sits as a badge at the left end of the top bar for now, hidden on phones.
+- ~~**The logo**~~: done in item 93 (PR 216; docs/conventions.md, "The logo"). It was put off after PR 42, the
+  last part of the layout project (PR 41).
 - **MIDI keyboard latency** (put on hold after PR 37). The maintainer hears a delay between a
   key on a MIDI keyboard and the sound (wired), even with Attack at its 1 ms minimum. Measured
   after PR 37: the page handles a MIDI message within about 1 ms (2 ms at worst, while the

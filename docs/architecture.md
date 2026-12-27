@@ -61,7 +61,9 @@ src/components/
   DrumSequencer.vue      ~7300 lines; holds nearly all app state (as refs); groups the saved
                          settings as `projectState` for saving and the live engine, and decides what a MIDI note plays; its template's
                          LAYOUT section lays out the panel (see "Layout" under Conventions)
-  PhoneHint.vue          A phone held upright: the app's icon and name, Play, "turn it sideways" and
+  AppLogo.vue            The logo in the theme's colours, with the app's name or without (item 93; its drawing
+                         is src/lib/logo.ts; docs/conventions.md, "The logo")
+  PhoneHint.vue          A phone held upright: the logo and the app's name, Play, "turn it sideways" and
                          the Full view's key (item 85; App.vue's own until then; see "Phone mode")
   PartBoxes.vue          The Full view's four boxes, Song, Compose, Sound and Pedals, the cord to the
                          open one and the All cables key (item 83; docs/cables.md)
@@ -408,14 +410,12 @@ src/assets/fonts/        The app's letters, Recursive in two cuts: recursive-mon
                          themes' (32 kB, item 85), and recursive-casual.woff2, Sunrise's (65 kB). A
                          browser fetches the one it shows; their licence is
                          public/fonts/Recursive-OFL.txt (docs/conventions.md, "The type")
-src/assets/eWaveLogo.webp  The top bar's logo, at twice the size shown (120 × 88, 6 kB; item 48:
-                         a 995 × 727 PNG of 441 kB until then, eWaveLogo1.png, in git history)
 public/images/           Background textures referenced from SCSS via ../images/
                          (black-thread.png; circleWave.gif and retroSpeaker.gif, used only by the
                          unbuilt _sequencer.scss, went in item 48)
-public/manifest.json, public/icons/  The web app manifest and its icons (the sun from the logo's
-                         original, src/assets/eWaveLogo1.png in git history: 192, 512, maskable
-                         512, iPhone 180)
+public/manifest.json, public/icons/  The web app manifest and its icons, and the browser tab's, drawn by
+                         scripts/render-icons.mjs from src/lib/logo.ts (item 93; docs/deploy.md)
+scripts/render-icons.mjs  Draws public/icons/ from the logo (item 93; run by hand)
 public/preview.jpg       A link's preview picture (index.html's og:image; see "Deploy"), made by
                          scripts/render-preview.mjs
 scripts/render-drum-kit.mjs  Renders the Drums kit (run by hand; see "The Drums machine")

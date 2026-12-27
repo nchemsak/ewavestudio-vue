@@ -12,6 +12,7 @@
             <div class="ab-scrim" @click="close"></div>
             <section ref="sheet" class="ab-sheet" role="dialog" aria-modal="true" aria-labelledby="ab-title" tabindex="-1">
                 <header class="ab-head">
+                    <AppLogo class="ab-logo" />
                     <h2 id="ab-title" class="ab-title">Ephemeral Wave Studio</h2>
                     <button type="button" class="hw-cap ab-x" aria-label="Close" @click="close">✕</button>
                 </header>
@@ -75,6 +76,7 @@ import { count } from '../lib/analytics';
 import { FEEDBACK_EMAIL, SUPPORT_URL, VERSION } from '../lib/about';
 import { TOUR_STEPS, type TourStepId } from '../lib/tour';
 import { useLayer } from '../composables/useLayer';
+import AppLogo from './AppLogo.vue';
 
 // `compact`: the whole screen (the Play view, phone mode); `phone`: phone mode, which has no
 // keyboard (no Keys page)
@@ -202,6 +204,7 @@ async function copy() {
 }
 
 .ab-head { display: flex; align-items: center; gap: 10px; }
+.ab-logo { --logo-size: 28px; }
 .ab-title { flex: 1; margin: 0; font-weight: 700; font-size: 15px; letter-spacing: 0.02em; color: var(--pt-text-strong, var(--pt-text)); }
 .ab-x { width: 30px; height: 28px; padding: 0; border-radius: 8px; font: inherit; }
 .ab-lede { font-size: 15px; font-weight: 600; margin: 0 0 10px; color: var(--pt-text-strong, var(--pt-text)); }
@@ -265,6 +268,7 @@ kbd { color: inherit; display: inline-block; min-width: 22px; padding: 1px 6px; 
 @media (min-width: 1000px) and (min-height: 600px) {
     .ab-compact .ab-sheet { font-size: 15px; padding: 22px 28px; }
     .ab-compact .ab-title { font-size: 20px; }
+    .ab-compact .ab-logo { --logo-size: 40px; }
     .ab-compact .ab-lede { font-size: 19px; }
     .ab-compact .ab-ver { font-size: 13.5px; }
     .ab-compact .ab-key, .ab-compact .ab-tab { height: 48px; font-size: 15px; }
