@@ -233,8 +233,9 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   pads on and off doesn't realise the brush is still picked). It stays picked from pad to pad
   on purpose, so repeats on every other pad are one click each (a brush that put itself down
   after one stroke was turned down for that). While it's picked: a dashed frame round the pads
-  (`.step-card__grid.is-brushing::after`) with a tag on its top edge, "Painting ×3 repeats ·
-  Esc or click elsewhere to finish" (`.brush-note`; neither moves anything), and the cursor
+  (`.step-card__grid.is-brushing::after`) with a tag on its bottom edge, "Painting ×3 repeats ·
+  Esc or click elsewhere to finish" (`.brush-note`; neither moves anything; on the top edge until item 92,
+  where it lay over the brush's own ×2, ×3 and ×4; the Drums' was at the bottom already), and the cursor
   over a pad is an arrow carrying "×3" (an SVG data URL per count in `SynthStepGrid.vue`,
   from the grid's `data-brush`; it was `copy`). **A click elsewhere puts it down** and still
   does its own job (`onBrushPointerDown()` in `DrumSequencer.vue`): anywhere but the pads'

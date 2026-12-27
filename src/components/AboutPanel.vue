@@ -8,7 +8,7 @@
      src/lib/about.ts; each shows once it's set. docs/conventions.md, "The About panel". -->
 <template>
     <Teleport to="body">
-        <div v-if="open" class="ab" :class="{ 'ab-compact': compact }">
+        <div v-if="open" class="ab" :class="{ 'ab-compact': compact, 'ab-full': compact && phone, 'ab-over': compact && !phone }">
             <div class="ab-scrim" @click="close"></div>
             <section ref="sheet" class="ab-sheet" role="dialog" aria-modal="true" aria-labelledby="ab-title" tabindex="-1">
                 <header class="ab-head">
@@ -244,9 +244,15 @@ kbd { color: inherit; display: inline-block; min-width: 22px; padding: 1px 6px; 
     .ab-mail { left: 12px; right: 12px; bottom: auto; top: 54px; }
 }
 
-/* The Play view's and phone mode's sheet: the whole screen */
-.ab-compact { padding: 0; place-items: stretch; }
-.ab-compact .ab-sheet { width: 100%; height: 100%; border: 0; border-radius: 0; }
+/* Phone mode's sheet: the whole screen */
+.ab-full { padding: 0; place-items: stretch; }
+.ab-full .ab-sheet { width: 100%; height: 100%; border: 0; border-radius: 0; }
+/* The Simple view's: a sheet over the app, dimmed behind it, with the ☰ menu's lilac edge
+   (_playView.scss), as big as what it says needs (item 92: until then the whole screen, on a wide
+   monitor 1920 × 1080 for two paragraphs) */
+.ab-over { padding: 24px; }
+.ab-over .ab-scrim { background: rgb(24 14 44 / .58); }
+.ab-over .ab-sheet { width: min(860px, 100%); height: min(580px, 100%); border: 0; border-radius: 18px; box-shadow: 0 0 0 4px #9a86d0, 0 0 0 5px #6f5ca8, 0 18px 50px rgb(0 0 0 / .45); }
 .ab-compact .ab-body { grid-template-columns: 120px minmax(0, 1fr); gap: 12px; }
 /* A phone held sideways: tighter all round, so nothing scrolls but the page beside the index */
 @media (max-height: 420px) {
@@ -257,7 +263,7 @@ kbd { color: inherit; display: inline-block; min-width: 22px; padding: 1px 6px; 
 }
 /* A tablet: the type a step larger, the keys a finger's size */
 @media (min-width: 1000px) and (min-height: 600px) {
-    .ab-compact .ab-sheet { font-size: 15px; padding: 28px 36px; }
+    .ab-compact .ab-sheet { font-size: 15px; padding: 22px 28px; }
     .ab-compact .ab-title { font-size: 20px; }
     .ab-compact .ab-lede { font-size: 19px; }
     .ab-compact .ab-ver { font-size: 13.5px; }
@@ -265,7 +271,7 @@ kbd { color: inherit; display: inline-block; min-width: 22px; padding: 1px 6px; 
     .ab-compact .ab-key { padding: 0 20px; }
     .ab-compact .ab-x { width: 44px; height: 40px; }
     .ab-compact .ab-body { grid-template-columns: 200px minmax(0, 1fr); }
-    .ab-compact .ab-mail { bottom: 84px; left: 36px; }
+    .ab-compact .ab-mail { bottom: 78px; left: 28px; }
     .ab-compact kbd { font-size: 13px; }
 }
 </style>

@@ -465,6 +465,44 @@ rave kept. **Left out by ear**, so not to be offered again as new: Velvet (today
 soft tune), Séance (an organ's chant over a heartbeat), Cocoon (warm round echoes, hand drums), Murmur (a voice
 in cut-up breaths). Their recipes stay in `scripts/audition-witch-91/witch.ts`.
 
+Decided in the review after PR 214 (the maintainer's twelve notes, "quick notes I make while playing with the app
+and things I've noticed"; each checked on the built app; Claude's review page "Ephemeral Wave: your notes after PR
+214", 26 December 2026, nine choices with Claude's pick marked: "anything you skip, I'll go with mine, except the
+name"; the maintainer: "Start item 92", none changed). **Four items before 58**: 92 (fixes and the Song switch: PR
+215), 93 (the new look), 94 (new sounds), 95 (the shoegaze guitar), each in CLAUDE.md, "Planned work"; 94 and 95
+may wait until after the launch. Note by note:
+- **Note 1, help over the whole screen in the Simple view**: a sheet no larger than the app (item 92).
+- **Notes 2 and 2b, a name and a logo**: a new logo in each theme's own colours, the sun going down into a wave (item
+  93; an eclipse with a wave for its edge and Roll a song's die were the others). **The name stays Ephemeral Wave** unless the maintainer
+  picks another: Wavicle (Claude's pick: a real word for what is both wave and particle, spelled as it sounds),
+  Spooky Action or Superposition; Event Horizon and Redshift are music products already. With a new name,
+  Ephemeral Wave would be the maker's; the web address, the saves and the share links would not change.
+- **Note 2, a kids' app?** Not yet: launch for everyone, see who comes, and decide on a smaller kids' edition in
+  v3. No rewrite is needed for a store: the Windows store takes web apps and signing up is free, Google Play is
+  $25 once and wants 12 testers for 14 days from a new account, Apple $99 a year and iPad extras (see "After the
+  December plan: v3").
+- **Note 3, a guitar assist**: v3, with the play-along page (under "Maybe", "A guitar's neck"). Not a hidden
+  feature, which nobody would find: a switch in the settings, off at first.
+- **Note 4, a vocal builder**: v3, its headline (under "Maybe", "A vocal melody maker").
+- **Note 5, a shoegaze guitar**: yes (item 95), but not as a fifth instrument: Wall (blurred strummed chords) a
+  sound of Drift's, Ring (one note that hangs and feeds back) a sound of the Synth's, so a song can have both, and
+  a heavy shoegaze kind in Roll a song. While Drift plays the guitar it can't play its strings. Swell (chords that
+  fade in) was the third heard.
+- **Note 6, what was rolled**: under KEY in the display, and it stays (item 92).
+- **Note 7, knobs for the ambient sounds**: two, on all five sounds: Near–Far (from right around you to behind a
+  closed window) and Breathe (swells and dips with the beat), in the Full and Simple views (item 94).
+- **Note 8, one more Chop fill**: Climb, the one that builds up (item 94). Heard with it: Rewind, Half speed, Gap,
+  Triplets.
+- **Note 9, the Song button**: Loop | Song beside Play (item 92; B left it where it was).
+- **Note 10, the Drums' picture**: drawn from the pose in the maintainer's photo, close up (item 93). The photo
+  itself isn't used: this repo and the app are public.
+- **Note 11, Experimental**: both of the maintainer's ideas as kinds of their own, by ear first (item 94):
+  Slipstream (a fast smooth arpeggio, long strings, slow spread-out kicks) and Undertow (the opposite: a fast
+  chaotic beat, slow bass and strings). Not a Mash-up, which throws four styles together. Cut-up goes, as asked;
+  Undertow takes Deconstructed's place; Clockwork goes (two clocks that don't agree, which Phase, Marbles and
+  Homemade do better now). Songs made with any of them still open.
+- **Note 12, the painting message**: under the pads (item 92).
+
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and
 the Simple view; no words too small or too faint to read; the tour runs in all three views and can be

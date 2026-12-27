@@ -13,8 +13,29 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - **"Song" on screen, "the chain" in these notes and the code** (item 85, one name for each thing): the
   key that plays the cells in turn, the cells (each "Song cell 3: pattern B") and Export audio's choice
   all say **Song**, as the Simple view and the phone always did; the Full view's said Chain. `chain`,
-  `chainOn`, `chainRepeats`... are saved names, never renamed. Its tip says what each way does ("The song
-  plays: its cells in turn"; "Off: the pattern showing plays over and over").
+  `chainOn`, `chainRepeats`... are saved names, never renamed.
+- **Loop | Song** (item 92, `LoopSong.vue`; the maintainer's note 9 after PR 214: "The SONG button to turn
+  on/off playing the string of patterns vs. just playing an individual pattern needs a way to stand out more
+  in general and also to indicate when it's on or off. I don't think it's clear from a UX perspective how it
+  works"): **what Play plays, a switch of two sides beside Play**, in the same place in every view: the Full
+  view's transport, the Simple view's foot (and its Song sheet) and phone mode's row of patterns. Look A of
+  two drawn on the review page after PR 214; B was the same two sides where the old key was, over the cells.
+  - **LOOP**: the pattern showing, over and over ("pattern B" under it). **SONG**: the cells in turn (its
+    length under it, "44 bars"; on the phone and in the Simple view, which have no display, "12/44" as it
+    plays). The side Play plays is lit in the LEDs' colour (in Sunrise filled with it); a click on it changes
+    nothing. SONG is greyed out, "none yet", while no cell is filled.
+  - **What was wrong**: one key, "Song", lit or not. Unlit, it didn't say what Play played instead; it sat
+    among the cells, in the Song part only, away from Play; and a pattern picked while the song played turned
+    it off without a word. Two sides name both, one is always lit, and that pick now says "Loop: pattern B.
+    The song is off" to a screen reader as the switch moves.
+  - **In Loop the song's cells are faint** (42 %; clear under the mouse or the keyboard, as they can still be
+    set), so it's plain they aren't what's playing. In the Simple view too.
+  - A radio group, "What Play plays" ("Loop B", "Song, 44 bars"): one Tab stop, the arrows to the other side.
+    `chainOn` is what's saved, as before; `playSong()` in `DrumSequencer.vue`, counted as `song/chain`.
+  - Its sides are `--ls-side` wide (70 px; 62 under 1440 px; the Simple view's 54, 50 or 44; the phone's 36),
+    so the transport stays on its lines at every width.
+  - Browser tests: "item 92: Loop | Song beside Play…", "item 92: the Simple view…", "item 62: Roll a song,
+    A–F and Song on a phone…"; the chain's own.
 - PR 109 (the plan's item 2, part 1 of about three; the slots of option A of PR 108's
   mockups): **four patterns per project** (six since item 70, below), under the rail's rows
   (`.mr-slots` in `MachineRail.vue`): a "Pattern" caption, caps **A B C D** (the one playing
@@ -126,7 +147,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   and read back in another, so an Undo to where the song was saved left 8 songs in 36 marked as not
   saved. Unit-tested with 40 rolled songs, shown, and saved and opened again.
 - **The chain** (PR 110, part 2; the row of option A of PR 108's mockups): under the slots,
-  **Song** (Chain until item 85; a toggle cap with an LED, `role="switch"`, disabled while every cell is empty) and
+  **Song** (Chain until item 85; a toggle cap with an LED; since item 92 the switch beside Play, "Loop | Song"
+  above, disabled while every cell is empty) and
   **eight cells** (16 since item 53, each played ×1–×8: see "Longer songs"; `.mr-chain`): a
   click steps a cell through — A B C D E F (A–D until item 70; Shift+click
   the other way; `cycleCell()`), an empty cell dashed. While Song is on and playing, each bar
@@ -175,7 +197,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     file's 57; live on the same bars; Drums muted, none).
 - **The chain in Export audio** (PR 111, part 3): see "Export audio" (Play: Pattern | Song).
 - **On the phone since item 62** (PR 195; the maintainer's call after PR 109 was "later, once
-  the chain and its export are done"): the patterns A–F and a Song key (the chain on or off) on
+  the chain and its export are done"): the patterns A–F and a Song key (Loop | Song since item 92) on
   the Pads page, and Roll a song; no building the chain, no Copy or Evolve, no Song dice, no
   Chop marks (docs/phone.md, "Songs on a phone"). The saved slots and chain needed no change.
 - The rail's screens may shrink to 32 px (44 until PR 110) and its gaps are 8 px (10), so with the
@@ -223,7 +245,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - **The Play view's song** (`PhoneLayout.vue`, `.pv-cells`): the 16 cells in two rows of eight,
   each "A×4" above ×1, under "Song" the bar playing of the song's ("12/44") or its length
   ("44 bars"); a screen reader hears "Song: A×4 B×4 C×2, 10 bars" (`chainText()`). Mockup B
-  drew the song bar there too. Since item 62 "Song" is a key (the chain on or off) and the
+  drew the song bar there too. Since item 62 "Song" is a key (Loop | Song beside Play since item 92) and the
   cells open the Song sheet, which builds the song with a brush (docs/play-view.md, "The Song
   sheet").
 - **Saved** as `patterns.chainRepeats` (16 numbers, beside `chain`; ProjectState's
@@ -518,10 +540,11 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   (pumping), unless A has a Pulse of its own already, which they keep. Its Depth is A's knob's
   (70 % if it's at 0). In Four chords and Blues, or while Drift holds nothing, every slot keeps
   A's (the forms since PR 171 too: none has a breakdown). A's new Pulse loads with the roll (one undo step, as the rest).
-- **The caption** (MachineRail's `songNote`): "Song: Four chords" in the LEDs' colour for 4 s in
-  Pattern's place (a roll from C: "Song: Four chords, C G Am F; 44 bars: C×4 D×4 A×4 B×4 …" read
-  out, the chords in the slots' order); where the caption has no room (the rail's patterns under 350 px wide: beside
-  the transport, a phone held upright) a bubble over the row. A screen reader hears "Song: Four
+- **What it made is named under KEY in the display**, for as long as the song is there (item 92: "What
+  was rolled", under "The transport's display"). Until then it was the rail's caption, "Song: Four chords" in
+  Pattern's place, gone after 4 s and only in the Song part (the caption, MachineRail's `slotNote`, still says
+  what the pattern die did). A roll from C is read out "Song: Four chords, C G Am F; 44 bars: C×4 D×4 A×4
+  B×4 …", the chords in the slots' order. A screen reader hears "Song: Four
   chords, Am F C G; 44 bars: A×4 B×4 C×4 D×4 …" (`songNames()`, `songStatus`, a `role="status"`;
   chords named in the scale's spelling, a diminished one °; "chain A B C D" until item 53).
 - **A narrow rail** (the patterns' container, `.mr-patterns`, under 260 px: 720–1023 px wide):
@@ -919,7 +942,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   in **the flavour last rolled** (`styleFlavor`, saved), so a song keeps its flavour as its parts
   are rolled again; a die for a part its flavour rests (Bells' Drums) rolls in another of the
   style's flavours that has it, at random. A die rolled first in a style keeps the flavour it
-  picked. **The caption over the patterns names the flavour** for its few seconds ("Hypnotic:
+  picked. **The display names the flavour** under KEY since item 92 ("What was rolled"); until then the
+  caption over the patterns did, for its few seconds ("Hypnotic:
   Four chords"; for Any "Song: Four chords"; the Song dice's too, in a style), as does the
   status read out. **A die always changes something**: a flavour has two to five rhythms and
   grooves, so the Bass's and Drums' pattern dice could roll the one already there; they roll
@@ -1014,8 +1038,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   trimmed (8 dB in Haunted; more in item 87's kinds, with their parts' own gains). Pads that are off in a style's pattern wait at that level too (`restAsLoud()`, asked for with
   `trimmed`), so one turned on by hand is as loud as the rest; in the presets and the plain dice they
   wait at full, as ever. Songs already saved keep the steps they have.
-- **Saved** in the snapshot's `patterns`: `style` (`'any'` or a style's id) and `styleFlavor`
-  (a flavour's id, `''` before one is rolled). An older project, or a name not known, loads as
+- **Saved** in the snapshot's `patterns`: `style` (`'any'` or a style's id), `styleFlavor`
+  (a flavour's id, `''` before one is rolled) and, since item 92, `rolled` ("What was rolled"). An older project, or a name not known, loads as
   Any (`styleIdFrom`, `flavorIdFrom`). **A style merged in item 76 opens as the one it joined**
   (`MERGED`: `house`, `techno` and `trance` → `club`; `pop` → `synthwave`), its flavour kept; a flavour
   moved in item 85 opens in the style it's in now ("The list tidied"); a flavour dropped (Adventure)
@@ -1162,6 +1186,22 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     (docs/play-view.md, "The Song sheet"); the phone has none.
   - Browser test: "item 80: a part of the display's strip clicked…" (the label, stopped and
     playing, taken back, the keys, Song off); unit test: "a jump (item 80)…" in `slots.test.ts`.
+- **What was rolled** (item 92, the maintainer's note 6 after PR 214: "When a ROLL A SONG happens, put what
+  was rolled in the top display (maybe right under the KEY section if it'll fit) … so it can be seen
+  regardless of which option is selected"): **"Daydream · Gaze" under KEY**, the style and its kind, lit. It
+  fits because KEY had nothing under it; its column is the widest of the three now, and where the two don't
+  fit (1200 px, a phone's width) the style goes and the kind stays. Its tip has the rest ("Rolled: Daydream ·
+  Gaze: Four chords"; a Mash-up's four). In Any it's the form alone ("Four chords").
+  - **It stays with the song**: saved as `patterns.rolled` (a line of words, written only when there is one),
+    so it's there when the song is opened again, comes and goes with Undo, and stays when another style is
+    picked for the next roll. New clears it, and it isn't shown while no cell is filled. A song saved before
+    it has its style's and kind's names (`rolledBefore()`). A pattern changed afterwards leaves it: it says
+    what the song was rolled as.
+  - **The Simple view**, which has no display, says the kind under Roll a song's words ("Gaze"), while its
+    style is still the one picked, else the style picked (`rolledUnder()`). **The phone** has no room for it on
+    its key; there and in every view the style's list shows it, small, at the end of its style's row.
+  - `src/lib/styles/rolled.ts` (pure, unit-tested). Browser tests: "item 92: what was rolled stays under
+    KEY…", "item 50: Roll a song rolls…", "item 90: Roll a song's Homemade…".
 
 ## Sounds and Patterns
 - **In the sections' headers** since item 50 (the maintainer's idea after PR 162; option A of

@@ -18,7 +18,9 @@
      the part under the mouse (or focused: arrows move along, Enter or Space picks) lifts and shows
      its letter, "Jump to A · bar 17" over it. A click asks for it: playing, the song goes there at
      the next bar line; stopped, Play starts there. Until then it's ringed, "· next A" beside "of
-     56"; clicked again, the jump is taken back. -->
+     56"; clicked again, the jump is taken back.
+     Item 92 (the maintainer's note 6 after PR 214): what Roll a song made stays under KEY, in the
+     LEDs' colour ("Daydream · Gaze"), for as long as the song does. -->
 <template>
     <div class="sd" :class="{ aim: aimed != null }" role="group" aria-label="Where the song is"
         @pointermove="onMove" @pointerleave="hover = null" @click="onClick">
@@ -32,9 +34,13 @@
             <b class="sd-v sd-now">{{ clock(elapsed) }}</b>
             <span class="sd-sub sd-total" :class="{ off: !songOn }" :aria-hidden="songOn ? undefined : 'true'">of {{ clock(songOn ? songSeconds : 0) }}</span>
         </div>
-        <div class="sd-col">
+        <div class="sd-col sd-keycol">
             <span class="sd-k">Key</span>
             <b class="sd-v sd-key" :class="{ long: keyText.length > 6 }">{{ keyText }}</b>
+            <!-- What was rolled (item 92): "Daydream · Gaze"; its style gives way where there's no room -->
+            <span v-if="rolled" class="sd-sub sd-roll" :title="rolledTip"><span v-if="rolled.style">{{ rolled.style }}&nbsp;·&nbsp;</span><span
+                class="sd-kind">{{ rolled.kind }}</span></span>
+            <span v-else class="sd-sub off" aria-hidden="true">&nbsp;</span>
         </div>
         <!-- The song's parts (item 70), each in its pattern's colour, the one playing lit; each a
              jump (item 80), one stop for Tab, the arrows along -->
@@ -54,6 +60,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { clockText, songSeconds as songLength } from '../lib/patterns/songClock';
+import type { Rolled } from '../lib/styles/rolled';
 import { SLOT_NAMES, slotColour, type Chain } from '../lib/patterns/slots';
 
 const emit = defineEmits<{ jump: [cell: number] }>();
@@ -71,7 +78,9 @@ const props = defineProps<{
     repeats: number[];     // and their repeats
     chainCell: number;     // the cell playing (−1: none)
     next: number | null;   // the cell a jump goes to (item 80), or none
+    rolled?: Rolled | null; // what Roll a song or the Song dice made (item 92), or nothing
 }>();
+const rolledTip = computed(() => (props.rolled ? `Rolled: ${[[props.rolled.style, props.rolled.kind].filter(Boolean).join(' · '), props.rolled.more].filter(Boolean).join(': ')}` : undefined));
 
 // "A min"; the root alone ("A") with no scale (the column's heading says Key)
 const SCALES: Record<string, string> = {
@@ -168,7 +177,8 @@ const clock = clockText;
 .sd {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    /* KEY the widest, for what was rolled under it (item 92); BAR holds "128.4" */
+    grid-template-columns: minmax(84px, 1fr) minmax(70px, 1fr) minmax(0, 1.4fr);
     gap: 14px;
     width: 100%;
     max-width: 430px;
@@ -226,6 +236,25 @@ const clock = clockText;
     line-height: 13.5px;
     letter-spacing: .04em;
     opacity: .7;
+}
+
+/* What was rolled (item 92), lit. One line; where the two don't fit, the style's name goes (it wraps
+   to a line over this one, out of sight) and the kind stays */
+.sd-roll {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-end;
+    height: 13.5px;
+    overflow: hidden;
+    color: var(--hw-led, #5effb0);
+    opacity: 1;
+    white-space: nowrap;
+}
+
+.sd-kind {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* They keep their line while Chain is off (item 59), so the display is one height */

@@ -113,8 +113,8 @@ src/components/
                          and its dice, in the Sound section's and the Step Sequencer's headers
                          (item 50; PresetButtons.vue's boxes in the transport card until then;
                          see "Sounds and Patterns")
-  SongDisplay.vue        The transport's display: bar.beat, the pattern, the key, the chain's
-                         cells (see "The transport's display")
+  SongDisplay.vue        The transport's display: bar.beat, the time, the key with what was rolled
+                         under it, the song as a strip (see "The transport's display")
   DiceFace.vue           The die every dice shows, tumbling when rolled (see "The die")
   SettingsMenu.vue       The top bar's gear: Theme and MIDI (see "MIDI"), and under 576 px
                          About and help and the link home
@@ -158,6 +158,8 @@ src/components/
                          Simple view's levels, that strip's and the rack's
   TransportKeys.vue      Play, REC and Roll a song, rubber keys in the transport's row (see "Play
                          and REC, Record a take"); Roll a song's key holds its style's ▾
+  LoopSong.vue           Loop | Song beside Play, in all three views: what Play plays (item 92; see
+                         "Patterns A–F")
   StylePicker.vue        The style's ▾ joined to Roll a song, and its list (item 64; see "Styles")
   NoteBadge.vue          The note playing (or Drift's chord) in the Melody Maker screen's corner
   WaveButton.vue, WaveIcon.vue  A wave's big tile (Waveforms panel) and small line icon (pads)
@@ -325,7 +327,8 @@ src/lib/styles/          Roll a song's styles (item 64; see "Styles"): styles.ts
                          saved values' checks, `loadRecipes()`), recipes.ts (each flavour's
                          recipe and trim, the flavour a die uses; a chunk of its own), roll.ts
                          (a recipe and what rolls in it: sounds, patterns, kits, chords), openings.ts
-                         (the first visit's beats, item 87; in the recipes' chunk) (pure)
+                         (the first visit's beats, item 87; in the recipes' chunk), rolled.ts (what
+                         was rolled, in words: item 92, see "The transport's display") (pure)
 src/lib/tapTempo.ts      The TAP cap: four taps set the tempo (pure)
 src/lib/tempoKeys.ts     The Simple view's and phone mode's tempo and swing: hold to repeat, the
                          number dragged, swing's 5 % steps, the dial's tempos (pure; item 72)

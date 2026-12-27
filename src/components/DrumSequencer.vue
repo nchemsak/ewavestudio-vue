@@ -380,10 +380,10 @@
 				:slots="slotView" :currentSlot="currentSlot" :queuedSlot="queuedSlot" v-model:copyArmed="copyArmed" v-model:copyEvolve="copyEvolve"
 				@choose-slot="chooseSlot"
 				:chain="chain" :repeats="chainRepeats" :chainOn="chainOn" :chainUsable="chainUsable" :chainPlaying="chainPlaying"
-				@chain-cell="setChainCell" @chain-repeat="setChainRepeat" @toggle-chain="toggleChain"
+				@chain-cell="setChainCell" @chain-repeat="setChainRepeat"
 				:chainChop="chainChop" :chopOn="chop.enabled" @chain-chop="setChainChop"
 				:chainCrash="chainCrash" @chain-crash="setChainCrash"
-				:songNote="songNote" @song="rollSongDice"
+				:slotNote="slotNote" @song="rollSongDice"
 				:slotPlace="slotPlaceNow" @roll-slot="rollSlotDie"
 				:ownMarks="ownMarks" :ownMix="ownMixNow">
 				<!-- Chop (the plan's item 65): a row of its own under the machines -->
@@ -459,14 +459,17 @@
 					<SongDisplay class="transport-display" :playing="isPlaying" :step="currentStep" :steps="stepLength" :tempo="tempo"
 						:key-root="melodyUi.keyRoot" :key-scale="melodyUi.keyScale" :chain-on="chainOn"
 						:song-bar="songBarNow" :song-bars="songBars" :chain="chain" :repeats="chainRepeats" :chain-cell="chainPlaying"
-						:next="chainJump" @jump="jumpChain" />
+						:next="chainJump" :rolled="rolledLine" @jump="jumpChain" />
 
 					<!-- Play, Roll a song and REC (TransportKeys.vue, the plan's item 32; from 1200 px a long
 						 key under the rail's chain until item 83) -->
 					<div class="transport-right">
 						<TransportKeys wide-label song :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
 							:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" @song="rollWholeSong"
-							:song-style="songStyle" @style="chooseStyle" @list="(on: boolean) => styleList = on" />
+							:song-style="songStyle" :rolled="rolledLine" @style="chooseStyle" @list="(on: boolean) => styleList = on">
+							<!-- What Play plays (item 92; look A of two): the pattern showing over and over, or the song -->
+							<template #plays><LoopSong :on="chainOn" :pattern="SLOT_NAMES[currentSlot]" :bars="songBars" :order="chainText(chain, chainRepeats)" @pick="playSong" /></template>
+						</TransportKeys>
 					</div>
 				</div>
 			</section>
@@ -529,11 +532,11 @@
 						@click="driftChosen ? resetDriftPads() : drumsChosen ? resetDrumPads() : bassChosen ? resetBassPads() : resetSynthPadsToDefaults()">Clear pads</button>
 				</div>
 
-				<!-- While the Repeats brush is picked: a dashed frame round the pads, and a tag on
-				     it saying so and how to finish (neither changes the layout) -->
+				<!-- While the Repeats brush is picked: a dashed frame round the pads, and a tag on its
+				     bottom edge saying so and how to finish (neither changes the layout). The Synth's was
+				     on the top edge until item 92, over the brush's own ×2, ×3 and ×4 -->
 				<div class="step-card__grid" :class="{ 'is-brushing': !!repeatBrush || !!drumBrush }" :data-machine="machine">
-					<!-- The Drums' tag sits on the frame's bottom edge: its top is right under the header's brushes -->
-					<div v-if="drumBrush" class="brush-note brush-note--below" role="status">
+					<div v-if="drumBrush" class="brush-note" role="status">
 						{{ drumBrush === 'ghost' ? 'Painting ghost notes' : drumBrush === 1 ? 'Clearing repeats' : `Painting ×${drumBrush} repeats` }}<span class="brush-note__how"> · Esc or click elsewhere to finish</span>
 					</div>
 					<div v-if="repeatBrush" class="brush-note" role="status">
@@ -899,6 +902,7 @@ import UnisonEffect from './modules/UnisonEffect.vue';
 import LFOGroup from './modules/LFOGroup.vue';
 import MachineRail from './MachineRail.vue';
 import TransportKeys from './TransportKeys.vue';
+import LoopSong from './LoopSong.vue';
 import InstrumentKeys from './InstrumentKeys.vue';
 import PartBoxes from './PartBoxes.vue';
 import type { Act, PartId, PatchState } from '../lib/cables';
@@ -1029,6 +1033,7 @@ import { randomPattern } from '../lib/patterns/random';
 import { drumKind, drumRoles, evolveKey, placeName, SOON_UNDER_BPM, stepHz, type Energy, type SlotPart, type SongContext, type SongHas } from '../lib/patterns/songParts';
 import { loadSongKit, songKit } from '../lib/patterns/songKit';
 import { ANY_STYLE, flavorIdFrom, loadedRecipes, loadRecipes, styleById } from '../lib/styles/styles';
+import { rolledBefore, rolledParts, rolledText } from '../lib/styles/rolled';
 import type { Flavor, StylePart, StyleRecipe } from '../lib/styles/recipes';
 import { evolveSlot } from '../lib/patterns/parts';
 import {
@@ -2221,6 +2226,8 @@ const chainCrash = ref<boolean[]>(emptyChainCrash());
 // rolled in it ('' for none)
 const songStyle = ref(ANY_STYLE);
 const styleFlavor = ref('');
+// What Roll a song or the Song dice made, in words (saved, item 92; src/lib/styles/rolled.ts)
+const rolledSong = ref('');
 // Each slot's place in the song the Song dice last made (saved, item 69): the part it was made
 // as, or null, which the pattern die rolls it again for
 const songParts = ref<(SlotPart | null)[]>([null, null, null, null]);
@@ -2933,7 +2940,7 @@ const projectState: ProjectState = {
 	mixer: { rhythmPedals, mix: machineMix },
 	chop,
 	master: { enabled: masterEnabled },
-	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor, songParts, chainChop, chainCrash, own: ownSounds, songSound, ambience: slotAmbience },
+	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor, rolled: rolledSong, songParts, chainChop, chainCrash, own: ownSounds, songSound, ambience: slotAmbience },
 	ambience,
 	melody: melodyUi,
 	selectedWaveform,
@@ -3873,7 +3880,10 @@ function chooseSlot(to: number, now = false) {
 	if (copyArmed.value) { copySlotTo(to); return; }
 	slotByChain = false;
 	// A slot picked by hand while the chain plays takes over: the chain stops following
-	if (chainOn.value && isPlaying.value) chainOn.value = false;
+	if (chainOn.value && isPlaying.value) {
+		chainOn.value = false;
+		say(`Loop: pattern ${SLOT_NAMES[to]}. The song is off`); // (Loop | Song, beside Play, moves by itself)
+	}
 	if (to === currentSlot.value) { cancelQueued('slot'); return; } // nothing to wait for
 	atNextBar('slot', String(to), () => switchToSlot(to), now);
 	count('song/slot');
@@ -4014,10 +4024,12 @@ function setChainCrash(i: number) {
 	chainCrash.value = chainCrash.value.map((m, k) => (k === i ? !m : m));
 	count('song/crash_mark');
 }
-function toggleChain() {
-	if (!chainUsable.value) return;
-	chainOn.value = !chainOn.value;
-	if (chainOn.value) cancelQueued('slot');
+// Loop | Song (item 92, LoopSong.vue): what Play plays, the song's cells in turn or the pattern
+// showing over and over
+function playSong(on: boolean) {
+	if (!chainUsable.value || on === chainOn.value) return;
+	chainOn.value = on;
+	if (on) cancelQueued('slot');
 	restartChain(); // from the first cell: at the next bar while playing, or on Play
 	count('song/chain');
 }
@@ -4034,9 +4046,13 @@ function toggleChain() {
 // (item 53): the form round four times, each faster (songLayout()). Drift, while it holds a
 // chord, follows the patterns: its bars A–F the slots' chords, the slot playing picking its bar,
 // and each pattern its own Pulse (item 40: a breakdown none, a build a 1/16 gate, a drop Duck).
-// One undo step; the caption names what it made for a few seconds.
-const songNote = ref('');   // the caption: "Song: Four chords" (in a style, the flavour's name: "Hypnotic: Four chords")
-let songNoteTimer: ReturnType<typeof setTimeout> | null = null;
+// One undo step; the display names what it made, under KEY (item 92).
+const slotNote = ref('');   // the rail's caption for a few seconds, after the pattern die: "B again · bridge"
+let slotNoteTimer: ReturnType<typeof setTimeout> | null = null;
+// What was rolled (item 92, src/lib/styles/rolled.ts; saved): "Daydream · Gaze: Four chords", or ''.
+// A song saved before it was has its style's and kind's names; none while no cell is filled
+const rolledLine = computed(() => (!chainUsable.value ? null
+	: rolledParts(rolledSong.value || (songParts.value.some(Boolean) ? rolledBefore(songStyle.value, styleFlavor.value) : ''))));
 function rollSongDice(track = true, changing = false, rolled: StyleRecipe | null = null, from4?: Flavor['from']) {
 	inSong((S) => {
 		const lane = synthInstrument.value;
@@ -4130,13 +4146,12 @@ function rollSongDice(track = true, changing = false, rolled: StyleRecipe | null
 			drift.lifts = emptyMarks();
 		}
 		const names = S.songNames(plan, root, scale);
-		// In a style, the caption names the flavour the song is in ("Hypnotic: Four chords"), or the four
-		// a Mash-up took its drums, bass, synth and Drift from (item 87)
+		// What was rolled, in words, under KEY in the display: in a style its kind ("Daydream · Gaze: Four
+		// chords"), and the four a Mash-up took its drums, bass, synth and Drift from (item 87)
 		const flavor = songStyle.value === ANY_STYLE ? null : loadedRecipes()?.flavorById(styleFlavor.value);
-		songNote.value = `${flavor ? flavor.name : 'Song'}: ${from4 ? [from4.drums, from4.bass, from4.synth, from4.drift].join(', ') : names.form}`;
-		say(`Song: ${flavor ? `${flavor.name}, ` : ''}${from4 ? `drums from ${from4.drums}, bass from ${from4.bass}, synth from ${from4.synth}, Drift from ${from4.drift}, ` : ''}${names.form}, ${names.chords.join(' ')}; ${names.bars} bars: ${names.chain}`);
-		if (songNoteTimer) clearTimeout(songNoteTimer);
-		songNoteTimer = setTimeout(() => { songNote.value = ''; }, 4000);
+		const mix = from4 ? `drums from ${from4.drums}, bass from ${from4.bass}, synth from ${from4.synth}, Drift from ${from4.drift}` : '';
+		rolledSong.value = flavor ? rolledText(styleById(songStyle.value)?.short ?? '', flavor.name, mix || names.form) : rolledText('', names.form);
+		say(`Song: ${flavor ? `${flavor.name}, ` : ''}${mix ? `${mix}, ` : ''}${names.form}, ${names.chords.join(' ')}; ${names.bars} bars: ${names.chain}`);
 		if (track) count('dice/song');
 	});
 }
@@ -4240,10 +4255,10 @@ function rollSlotDie() {
 				drift.chords = chords;
 			}
 		}
-		songNote.value = `${SLOT_NAMES[s]} again · ${place}`;
+		slotNote.value = `${SLOT_NAMES[s]} again · ${place}`;
 		say(`Pattern ${SLOT_NAMES[s]} rolled again (${place})`);
-		if (songNoteTimer) clearTimeout(songNoteTimer);
-		songNoteTimer = setTimeout(() => { songNote.value = ''; }, 4000);
+		if (slotNoteTimer) clearTimeout(slotNoteTimer);
+		slotNoteTimer = setTimeout(() => { slotNote.value = ''; }, 4000);
 		count('dice/pattern');
 	});
 }
@@ -4555,7 +4570,7 @@ const phoneCtx = reactive({
 	// step's hit while stopped
 	rollSong: rollWholeSong,
 	// The style (item 64): the Simple view's Roll a song has its ▾ too
-	songStyle, chooseStyle,
+	songStyle, chooseStyle, songRolled: rolledLine,
 	// Tap tempo, on the tempo's dial (item 72, TempoDial.vue): the Full view's TAP
 	tapTempo: onTap, tapLabel, tapCount,
 	rolled: (which: 'sound' | 'pattern') => isRolled(`${which}:${machine.value}`),
@@ -4566,9 +4581,10 @@ const phoneCtx = reactive({
 	slots: slotView, // each one's name and whether it has notes (item 70: an empty key fainter)
 	currentSlot, queuedSlot, chain, chainOn, chainPlaying, chainRepeats, songBarNow, songBars,
 	chooseSlot: (i: number) => chooseSlot(i),
-	// Song (item 62): the whole song, or the pattern showing over and over; a cell of the Simple
+	// Loop | Song (items 62 and 92): the pattern showing over and over, or the whole song; what was
+	// rolled, under the Roll a song key's words; a cell of the Simple
 	// view's Song sheet painted or cleared, and its ×N stepped
-	toggleChain,
+	pickSong: (on: boolean) => playSong(on),
 	paintCell: (i: number, slot: number | null) => paintChainCell(i, slot),
 	stepRepeat: (i: number) => setChainRepeat(i, false),
 	// A jump (item 80): the Song sheet's ▶ on a cell; the cell asked for, marked "next"
@@ -5324,6 +5340,15 @@ useAudioRest(audioCtx, {
 		max-width: 470px;
 	}
 
+	/* A laptop's width: a little closer together, so the display keeps its three columns beside
+	   Loop | Song (item 92) */
+	@media (max-width: 1439.98px) {
+		.in-pieces .ds-transport { padding-inline: 16px; }
+		.transport-row { gap: 18px; }
+		.transport-knobs { gap: 10px; }
+		.transport-right { --ls-side: 62px; --tk-play: 108px; }
+	}
+
 	.ds-instruments,
 	.in-pieces .ds-steps {
 		align-self: stretch;
@@ -5669,6 +5694,13 @@ useAudioRest(audioCtx, {
 		order: 3;
 		flex: 1 1 100%;
 		margin: 0;
+	}
+
+	/* The keys as wide as the card (TransportKeys.vue) */
+	.transport-right {
+		flex: 1 1 100%;
+		--ls-side: 62px;
+		--tk-play: 108px;
 	}
 
 	.ds-transport {
@@ -6818,7 +6850,7 @@ useAudioRest(audioCtx, {
 }
 
 /* The Repeats brush is picked: a dashed frame round the pads (an outline, so nothing moves)
-   and a tag on its top edge */
+   and a tag on its bottom edge, off the header's brushes */
 .step-card__grid {
 	position: relative;
 }
@@ -6835,9 +6867,9 @@ useAudioRest(audioCtx, {
 
 .brush-note {
 	position: absolute;
-	top: -2px;
+	bottom: -9px;
 	left: 50%;
-	transform: translate(-50%, -50%);
+	transform: translate(-50%, 50%);
 	z-index: 1001; /* over the pad numbers (1000) */
 	padding: 1px 9px;
 	border-radius: 999px;
@@ -6849,12 +6881,6 @@ useAudioRest(audioCtx, {
 	letter-spacing: 0.04em;
 	white-space: nowrap;
 	pointer-events: none;
-}
-
-.brush-note--below {
-	top: auto;
-	bottom: -9px;
-	transform: translate(-50%, 50%);
 }
 
 /* A narrow screen: only what it's doing */

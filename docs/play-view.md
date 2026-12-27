@@ -255,9 +255,15 @@ files.
     40). That keeps the cells at 19 px or more at 1180 × 820 and 960 × 600 (18 on main). The
     Checks' Chromium sets the words about 8 px wider than Claude's cloud browser, so without it
     the cells were 15.7 there and 16.7 here.
-  - **The Song box since item 62** (PR 195): "Song" and its bars gave way to the **Song key**
-    (`.pl-songkey`, phone mode's, on the tokens: an LED lit while the song plays, under its name
-    the bar playing or the song's length; `toggleChain`), so a song can be gone back to after a
+  - **Loop | Song beside Play** since item 92 (`LoopSong.vue`, its `simple` look: docs/patterns.md, "Loop |
+    Song"), 44 px tall or more, in every size of the foot; the Song box has the patterns and the cells, faint
+    while Loop plays. Roll a song's key says under its words the kind it rolled ("What was rolled").
+    To keep the cells 16 px or more beside it: from 1180 px down − and + are 38 px wide and the sides 50;
+    from 940 px down 34 and 44, "44" without "bars"; upright under 640 px the Pattern caption goes. Measured:
+    21 px at 1366 × 1024, 17 at 1180 × 820 and 960 × 600, 21 at 1024 × 768, 17 at 600 × 960.
+  - **The Song box since item 62** (PR 195): "Song" and its bars gave way to a **Song key**
+    (until item 92: an LED lit while the song played, under its name
+    the bar playing or the song's length), so a song can be gone back to after a
     pattern was picked (only the Full view's key, Chain then, could until then). The cells became a
     button ("Song: A×4 B×4 …, 44 bars. Build the song", or "Song off. Build the song") that
     opens **the Song sheet** (see "The Song sheet"). The key is wider than the caption was, so
@@ -268,7 +274,7 @@ files.
   - **The Song sheet** (item 62, the brush: B of three ways the maintainer was shown, "Tap a
     cell" stepping it A … F and "Add to the end" being the other two): a sheet over the page
     (`.pv-songsheet`, 900 × 440 at most): "Build the song", the patterns A–F (the brush, a
-    radio group, starting as the pattern showing each time it opens) and the Song key, the 16
+    radio group, starting as the pattern showing each time it opens) and Loop | Song (the Song key until item 92), the 16
     cells in two rows of eight, and a line: "Tap a cell to put B there, again to take it out.
     Hold a cell for ×2, ×4, ×8." A tap paints the brush's pattern into a cell, or empties it
     where it's there already (`phoneCtx.paintCell`, which turns the song off when no cell is

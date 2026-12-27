@@ -223,10 +223,11 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     (`.pl-songrow`): the six keys in a well, each in its colour (item 70's lit keys, washed as the
     rail's since item 85: docs/conventions.md, "Themes and colours"; an empty one fainter, the one queued ringed in the LEDs' colour), a tap switching at the bar while
     playing, as the rail's (`chooseSlot`: one picked by hand while the song plays turns the
-    song off); then **Song**, a toggle with an LED (`toggleChain`, the Full view's Song): lit,
-    the whole song plays, under its name the bar playing ("12/44") or its length ("44 bars");
-    off, the pattern picked plays over and over. Greyed out with no song yet (its title says
-    Roll a song makes one). Each key at least 34 × 26 px at 568 × 320.
+    song off); then **Loop | Song** (item 92, docs/patterns.md; one Song key with an LED until then):
+    LOOP plays the pattern picked over and over ("B" under it), SONG the whole song, under it the bar
+    playing ("12/44") or its length ("44"). SONG is greyed out with no song yet (its title says
+    Roll a song makes one). Each side 36 × 38 px, each pattern's key at least 34 × 26 px, at 568 × 320.
+    What was rolled is in the style's list (▾), at the end of its style's row: the keys have no room for it.
   - **The Pattern stepper moved into Edit** (its top row, with its die), to make the room; the
     Sound stepper stays on the page. Both names say Rolled, as the desktop's.
   - **Left off the phone** (agreed in the pick: "3 yes"): building a song (Roll a song makes

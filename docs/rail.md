@@ -263,7 +263,8 @@ lists the other files.
 - **The keys** (`TransportKeys.vue`): Play and REC are rubber keys in the pads' material, on a
   5 px lip, sinking while held; Play stays down while playing (3 px). **They're in the transport's
   row, at its right end, at every width** (REC 50 × 58 px, Play 128 × 58 with its word, ▶ PLAY /
-  ■ STOP). From PR 149 until item 83 they were the rail's last row from 1200 px, Play a long key
+  ■ STOP), and since item 92 **Loop | Song** right before Play (`TransportKeys`' `plays` slot: docs/patterns.md,
+  "Loop | Song"); under 1200 px the keys fill the card's width, on two lines where one isn't enough. From PR 149 until item 83 they were the rail's last row from 1200 px, Play a long key
   under the chain (`long`, MachineRail's `transport` slot, both gone): the rail is a part that can be
   closed since, and Play has to be there whichever part is open. (Where the page has moved down past
   it to show a part, in a window lower than the page, a second Play shows over the boxes: "The Full view

@@ -41,6 +41,7 @@ import { applyMix, mixSnapshot, resetMix, type MachineMix } from '../machines/mi
 import { AMBIENCE_LEVEL_DEFAULT, ambienceFrom, ambienceLevelFrom, anyAmbience, evenFrom, noAmbience, type SlotAmbience } from '../machines/ambience';
 import { applyChop, chopSnapshot, resetChop, type Chop } from '../machines/chop';
 import { ANY_STYLE, flavorIdFrom, styleIdFrom } from '../styles/styles';
+import { rolledFrom } from '../styles/rolled';
 import { slotPartsFrom, slotPartsSaved, type SlotPart } from '../patterns/songParts';
 import { PEDAL_LIMITS, anyOwn, ownSoundsSnapshot, type OwnSounds } from '../machines/ownSound';
 import { clearOwnSounds, loadOwnSounds, ownNow, showsOwn, songMix, songMixIntoSnapshot, songPedals, type SongSound } from './ownSoundState';
@@ -134,6 +135,7 @@ export type ProjectState = {
 	// A pattern's own pedals and mix (item 73, ownSoundState.ts): each slot's (null: the song's),
 	// the one showing's in the settings; and the song's, kept aside while one with its own shows
 	patterns: { slots: Ref<Slots>; current: Ref<number>; chain: Ref<Chain>; chainOn: Ref<boolean>; repeats: Ref<number[]>;
+		rolled: Ref<string>; // what Roll a song or the Song dice made, in words (item 92; styles/rolled.ts)
 		style: Ref<string>; styleFlavor: Ref<string>; songParts: Ref<(SlotPart | null)[]>; chainChop: Ref<boolean[]>; chainCrash: Ref<boolean[]>;
 		own: Ref<OwnSounds>; songSound: SongSound;
 		// The ambient sounds on in each pattern (item 82; src/lib/machines/ambience.ts)
@@ -453,6 +455,8 @@ export function buildSnapshot(st: ProjectState) {
 			// Each slot's place in the song (item 69): the part the Song dice made it as, or null;
 			// only once a song is rolled (a factory project's share link stays as short)
 			...(songParts.value.some(Boolean) ? { songParts: slotPartsSaved(songParts.value) } : {}),
+			// What was rolled, in words (item 92), once something was
+			...(st.patterns.rolled.value ? { rolled: st.patterns.rolled.value } : {}),
 		},
 
 		// The Bass machine: its sound, mute and level, and its lane (the current slot's Bass track)
@@ -889,6 +893,8 @@ export function applySnapshot(st: ProjectState, s: any) {
 		styleFlavor.value = flavorIdFrom(s.patterns.styleFlavor, style.value);
 		// Each slot's place (item 69): a project from before, none
 		songParts.value = slotPartsFrom(s.patterns.songParts);
+		// What was rolled, in words (item 92): a project from before, none
+		st.patterns.rolled.value = rolledFrom(s.patterns.rolled);
 		// The ambient sounds (item 82): a project from before, none
 		st.patterns.ambience.value = ambienceFrom(s.patterns.ambience, patternSlots.value.length);
 	} else if (Array.isArray(s.instruments) && s.instruments.length) {
@@ -902,6 +908,7 @@ export function applySnapshot(st: ProjectState, s: any) {
 		style.value = ANY_STYLE;
 		styleFlavor.value = '';
 		songParts.value = slotPartsFrom(null);
+		st.patterns.rolled.value = '';
 		st.patterns.ambience.value = noAmbience(patternSlots.value.length);
 	}
 
@@ -1025,6 +1032,7 @@ export function resetToFactoryDefaults(st: ProjectState) {
 	style.value = ANY_STYLE;
 	styleFlavor.value = '';
 	songParts.value = slotPartsFrom(null);
+	st.patterns.rolled.value = '';
 	resetBass(st, stepLength.value, bassDefaultHz(currentDefaultHz.value));
 	resetDrums(st.drums, stepLength.value);
 	resetDrift(st.drift);
