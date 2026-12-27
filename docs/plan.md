@@ -517,8 +517,8 @@ by note (the mockups: `scripts/mockups-217/`):
   out of the back (a speaker-filled trunk and a dancing speaker were the others). Drums keeps today's shouting drummer (an
   octopus, headphones and red hair were the others), with its faults put right: the sleeves don't look like sleeves, and
   the cymbals have no stands. Three variations were drawn as mockups: the maintainer likes the **T-shirt** most, with his
-  arms shorter and straight up in excitement, not bent at the elbow, redrawn so (`scripts/mockups-217/drummer.cjs`;
-  item 97).
+  arms shorter and straight up in excitement, not bent at the elbow, redrawn so in two versions. **Picked: "1: Straight up"** (`A2`, `cheer()` as it is, in
+  `scripts/mockups-217/drummer.cjs`); "2: Up and out" (`A3`) spread them wider (item 97).
 - **Note 2a, the parts' order**: one order for the front and the back, **Compose, Sound, Pedals, Song**: you write it, shape
   it, send it through the pedals, then mix it into a song (item 96). The app still opens on Sound.
 - **Note 2b, the parts' tops differ**: one top line for all four, their names in one place; Sound loses its coloured edge

@@ -549,7 +549,7 @@ Next, in this order:
     on the Synth, Bass and Drums; four drum keys to pick a drum by (A); loudness always the little stairs next to a name,
     the Level knobs off Bass and Drums, the Pedals knobs on the FX page; the Mod page in five tiles (A), Drift's filled
     too; the Bass's picture a lowrider, and today's drummer in a T-shirt, his arms short and straight up, with cymbal
-    stands (picked: `scripts/mockups-217/drummer.cjs`).
+    stands (picked: `A2`, "Straight up", in `scripts/mockups-217/drummer.cjs`).
 98. **The guitar helper** (note 7): the chord now and the next one in big letters, and where the fingers go on the neck
     (a left-handed one too). Off until it's turned on in the settings: the maintainer's "secret option". Mockups first
     (docs/plan.md, "Maybe", "A guitar's neck").
