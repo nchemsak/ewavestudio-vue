@@ -11810,7 +11810,9 @@ test.describe('The Play view', () => {
 		const machines = page.getByRole('radiogroup', { name: 'Instrument' });
 		for (const m of ['Bass', 'Drums', 'Drift']) {
 			await machines.getByRole('radio', { name: m, exact: true }).click();
-			await expect(page.locator('.pv .pl-wavecol')).toHaveCount(0);
+			// (Bass and Drums have a box of their own there since item 97, never the Synth's waves)
+			await expect(waves).toHaveCount(0);
+			await expect(page.locator('.pv .pl-wavecol')).toHaveCount(m === 'Drift' ? 0 : 1);
 		}
 		await machines.getByRole('radio', { name: 'Synth', exact: true }).click();
 
