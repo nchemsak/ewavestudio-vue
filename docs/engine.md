@@ -174,7 +174,9 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   side: 5 % thinnest to 50 % fullest, and `foldPulseWidth()` mirrors an older project's width
   above 50 %), and the same source cancels the pulse's DC; `organ`, `hollow` and `glass` are fixed
   harmonic recipes (`createPeriodicWave`). `waveGain()` balances their loudness (the harmonic
-  shapes are RMS-matched to the sine). An unknown wave name plays as a sine. The LFO's third
+  shapes are RMS-matched to the sine). An unknown wave name plays as a sine. Beside the eight, the
+  recording (docs/synth.md, "Sample a sound") and the guitar's three long notes, which hang until the next
+  note (docs/guitar.md). The LFO's third
   target, `pwm` (labelled "Pulse" in the LFO's Target switch; "PW" meant little to a
   newcomer; depth in % width), moves the pulse's threshold, kept within 5–95 %
   (past 50 % the sound comes back the way it went).
@@ -503,6 +505,7 @@ WebKitGTK, so the iPad's share may differ: only it can say.
 - **Not done**, as each changes the sound or the feel: the sound at 32 kHz (duller), a shorter or
   lighter reverb, fewer unison voices or Drift voices on slow devices. `?perf=32k` and
   `?perf=plain` try two of the ways on the device itself (docs/checks.md, "The ?perf readout").
+- **The guitar** (item 95) costs about what the swarm and a wave do: docs/guitar.md, "What it costs".
 - **Possibly also in it**: a WebKit fault in iPadOS 17.5 (bug 274507: distortion with a worklet
   and a 44.1 kHz context, fixed later in 2024). The app always uses worklets (the limiter). The
   readout names the Safari version, and `?perf=plain` plays without them.

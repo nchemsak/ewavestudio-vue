@@ -21,7 +21,8 @@ musicians. Claude's recommendation: A now; in v3 B if tablets and return visits 
 mode and theme of the same app; D only with evidence. The engine is the asset: wrap it, don't
 rewrite it. Its headline would be a **play-along page** (the review after PR 206): the song's chords in
 big letters, now and next, a guitar's neck with the notes that fit, and the vocal melody maker (both
-under "Maybe"), if their first tries make the maintainer want to play and sing.
+under "Maybe"), if their first tries make the maintainer want to play and sing. (The guitar's half comes sooner, as
+item 98; what it lacks is v3's.)
 
 **Waiting for v3** (the review after PR 206; its page's list, the five reviewers' and Claude's):
 - **Four chords in one pattern**, one for each of its bars: the musician's first wish. An ordinary
@@ -31,8 +32,8 @@ under "Maybe"), if their first tries make the maintainer want to play and sing.
 - **A sound from a file** (item 44): still the first of what was put off.
 - **A song that remembers a knob's moves**, such as a filter opening over 16 bars.
 - **Notes played in** from a MIDI keyboard onto the pads.
-- **Drift through the overdrive**, and the chords Drift can't spell yet. Heavy gaze and grungegaze need
-  the first ("Decided in the review after PR 206").
+- **Drift through the overdrive**, and the chords Drift can't spell yet. Heavy gaze needed the first ("Decided in
+  the review after PR 206") until item 95 gave Drift a distorted guitar of its own (docs/guitar.md).
 - **More than four drum sounds** at once.
 - **Albums with an order**, played through or exported as a set (item 84 made them three labels).
 - A word when one song is open in two tabs, the app's largest file
@@ -101,7 +102,7 @@ Maybe (the maintainer's answer in the review, or earlier; ask before starting on
   to solo with, changing as the patterns do. What helps a guitarist most is the chord now and the
   next one in big letters, changing by themselves, as they sit back from the screen with both hands
   busy; the neck comes second, with a left-handed one. It wants a page of its own and a guitarist to
-  try it. (Tried out on that review's page, on any key.)
+  try it. (Tried out on that review's page, on any key.) **Item 98 since the review after PR 217.**
 - **A bank of CC0 sounds** (after item 44; the brainstorm after PR 154): sounds by kind (vocal
   chops, nature, textures, percussion), picked by the maintainer on an audition page, shipped with
   the app and loaded on demand, a dice per kind: the random dice of the online-library idea
@@ -415,7 +416,7 @@ order**: 84, 85, 86, 87, then 57 (the tour) and 58, each in CLAUDE.md, "Planned 
     own** (Garden, Sigil, Deconstructed): their mood, not the thing itself.
   - **No heavy gaze or grungegaze yet** (4j): walls of distorted guitar chords, and Drift, the only
     instrument that plays chords, doesn't go through the overdrive. That's on v3's list. Gaze, the soft
-    end of shoegaze, is one of item 87's.
+    end of shoegaze, is one of item 87's. (The heavy end came in item 95, Fuzz, on a guitar of the app's own.)
 - **Note 5, a guitar's neck**: v3, on the play-along page (under "Maybe").
 - **Note 6, more human**: one knob beside Swing, **Feel**, from Tight (today's sound, where every older
   song stays) to Loose: the kick never moves, the snare a touch late, the hats between the beats
@@ -503,6 +504,44 @@ may wait until after the launch. Note by note:
   Homemade do better now). Songs made with any of them still open. **Three versions of each heard, all six kept**: two names
   in the list, Roll a song picking one of the versions (docs/patterns.md, "Styles").
 - **Note 12, the painting message**: under the pads (item 92).
+
+Decided in the review after PR 217 (the maintainer's seven notes, sent with "Start item 95. also consider working in the
+following possible improvements before we do 58"; each checked on the built app; Claude's review page "Ephemeral Wave:
+your notes after PR 217", private to the maintainer, 27 December 2026, eight choices; the maintainer: "Guitars: Guitar 1
+and Guitar 2 and Guitar 3. Drums picture: Keep today's. Bass picture: Lowrider. Order: Song last. Pattern Tools: B. Drums on
+Pads: A. Mod page: A. Keep the name for now. Build item 95", "It's ok to add more before launch" and "Do the guitar
+helper. Make it as a "secret" option that has to be turned on in settings"). **Item 95 was PR 218; three items before 58**:
+96 (the Full view, tidied), 97 (the Simple view, tidied), 98 (the guitar helper), each in CLAUDE.md, "Planned work". Note
+by note (the mockups: `scripts/mockups-217/`):
+- **Note 1, other pictures for Drums and Bass**: Bass gets the **Lowrider**, a car up on its hydraulics with the bass coming
+  out of the back (a speaker-filled trunk and a dancing speaker were the others). Drums keeps today's shouting drummer (an
+  octopus, headphones and red hair were the others), with its faults put right: the sleeves don't look like sleeves, and
+  the cymbals have no stands. A couple of variations as mockups first (item 97).
+- **Note 2a, the parts' order**: one order for the front and the back, **Compose, Sound, Pedals, Song**: you write it, shape
+  it, send it through the pedals, then mix it into a song (item 96). The app still opens on Sound.
+- **Note 2b, the parts' tops differ**: one top line for all four, their names in one place; Sound loses its coloured edge
+  and small picture, the extra frames go. The instrument's name keeps its colour (item 96).
+- **Note 2c, words on thin strips in the Song part**: proper top lines for Mixer and Song, and taller rows for Chop and the
+  ambient sounds, with room for Cut, Fill, Every and Depth; the height comes out of the A–F blocks (item 96).
+- **Note 3, the words under KEY move with a long key's name**: a fault: the smaller letters' line is 4 px shorter. One height
+  for both, and a test with every key (item 96).
+- **Note 4, Pattern Tools**: **B, a live screen**: the pattern's 16 steps on a screen, which shows what a key will do while
+  it's pointed at, before it's pressed; a small picture on every key; Earlier and Later under the screen, Octave and Note
+  beside it. Every key stays. A (a picture on every key) and C (the pattern as a wheel you turn) were the others (item 96).
+- **Note 5a and 5c, the Simple view's Pads page**: bigger wave keys with names, and the four knobs one size in one place
+  on the Synth, Bass and Drums; Bass's Saw, Square and Sub in the space that was empty (item 97).
+- **Note 5b, its Mod page**: **A, five tiles**, all the LFO can move in front of you, each with its dial; Drift's page filled
+  the same way. B, one big screen and one dial, hid four of them (item 97).
+- **Note 5d, one place for loudness**: **it's always the little stairs next to a name**. Each drum gets its own under its name;
+  the Level knobs leave Bass and Drums rather than come to the Synth and Drift, so knobs are for the sound. The Pedals
+  knobs go to the FX page, each beside its instrument. Drums on Pads: **A, four drum keys**, the knobs below taking the
+  drum's colour, so it's plain that one is picked first; B, all four at once, had knobs too small for a finger (item 97).
+- **Note 6, a new name**: it **stays Ephemeral Wave for now**. One of Claude's ideas pleased the maintainer, but its web
+  address costs too much; others with one at a fair price are being looked for. Before a name is settled: the
+  trademark register and the address.
+- **Note 7, a guitar helper or a vocal builder**: **the guitar helper before the launch** (item 98), off until it's turned on in
+  the settings, the maintainer's "secret option". The vocal builder stays v3's headline.
+- **The guitars** (item 95): all three kept by ear (docs/guitar.md).
 
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and

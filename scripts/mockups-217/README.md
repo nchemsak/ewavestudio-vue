@@ -8,3 +8,5 @@ to the built app in a browser, never in the app's code. `npm run build` first, t
 - `msimple.cjs` with `simple.js`: the Simple view's Pads page with its knobs in one place, the Drums' keys two ways, the
   FX page with each instrument's Pedals amount, and the Mod pages.
 - `micons.cjs` with `icons.cjs`: three pictures each for Drums and Bass, on the keys of both views.
+- `drummer.cjs`: today's drummer, which the maintainer kept, with natural sleeves and cymbal stands, three ways (a
+  T-shirt, a baseball shirt, a tank top). `node drummer.cjs OUT.html` writes a sheet of them beside today's.

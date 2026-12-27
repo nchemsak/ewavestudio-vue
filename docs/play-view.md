@@ -223,7 +223,8 @@ files.
   - **The Synth's waves** (part 2) are under Edit (`.pl-wavecol`, DrumSequencer's `#padwaves`
     slot; the Synth only): the eight tiles four by two (44 px tall, their pictures without
     words), Random beside them (its dice, as the Full view's; the tick boxes, the tiles' and the
-    Sample strip's, stay in the Full view: `showDice` off, SampleTile's `noTick`), the Sample
+    Sample strip's, stay in the Full view: `showDice` off, SampleTile's `noTick`), the guitar's three
+    keys (item 95, `GuitarStrip.vue`; upright beside the tiles, the Sample strip then across under both) and the Sample
     strip under them. **Random lays itself out by its cell's size** (item 59, the maintainer's
     2d; `.pv-rtile` is a size container, `rw`): under 130 px tall the die and the mix's bars side
     by side, under 64 px (the tiles in one row, upright: 44 px) smaller bars and no word; until

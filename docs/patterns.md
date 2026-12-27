@@ -799,8 +799,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   the ▾ joined to its top bar key (its list scrolls where the screen is shorter than it).
 - **The styles and their flavours** (`STYLES` in `src/lib/styles/styles.ts`; ids saved, never
   renamed; since item 85, "The list tidied" below, item 87, "Sixteen new kinds", item 90, "Four more
-  Experimental kinds", item 91, "Softer witch house", and item 94, "Slipstream and Undertow"), eleven styles
-  and 52 flavours in the list's order, two of them in three versions each:
+  Experimental kinds", item 91, "Softer witch house", item 94, "Slipstream and Undertow", and item 95, "Fuzz"), eleven styles
+  and 53 flavours in the list's order, three of them in three versions each:
 
   | Style | Its id | Its flavours |
   |---|---|---|
@@ -811,7 +811,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   | Experimental | `idm` (IDM, then Glitch) | Arp storm, Slipstream, Undertow, Mash-up, Homemade, Cascade, Marbles, Phase |
   | Trap & witch house | `trap` | Trap, Witch house, Swoon, Slow rave, Drag, Drill, Sigil |
   | Lofi | `lofi` (Lo-fi hip-hop & trip hop) | Lofi, Trip hop, Wonky, Noir |
-  | Daydream | `daydream` (new in item 85) | Dream, Warm, Dream pop, Gaze |
+  | Daydream | `daydream` (new in item 85) | Dream, Warm, Dream pop, Gaze, Fuzz |
   | Nightmare | `horror` (Horror) | Haunted, Soundtrack, Dungeon |
   | Boss battle | `game` (Video game) | Boss, Chip boss, Final boss |
   | Underwater level | `underwater` | Lagoon, Deep sea |
@@ -945,11 +945,25 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   Clockwork since "I'm not sure how it fits into experimental, do you know?": it was two clocks that don't agree, which
   Phase, Marbles and Homemade do better now. They're in Experimental's `gone`: a song saved in one opens in it, and
   its dice still roll it.
+- **Fuzz** (item 95, the maintainer's note 5 after PR 214), the heavy end of shoegaze, on the app's own guitar
+  (docs/guitar.md): **Drift strums the chords, the Synth holds one long note over them**. Three versions, one for
+  each guitar, all kept by ear ("Guitar 1 and Guitar 2 and Guitar 3"); one name in Daydream's list, as Slipstream's
+  are, Roll a song picking one:
+  - `daydream-fuzz`: 88 to 102 BPM, the strummed wall that sags and comes back (Strum), Sing slow over it, big
+    plain drums, eighths on the bass.
+  - `daydream-fuzz-heavy`: 64 to 76, minor, each chord swelling out of nothing (Reverse), Howl low, a bass that
+    ties beat to beat.
+  - `daydream-fuzz-bright`: 116 to 130, brushed sixteenths (Shimmer), Clear up high with echoes, a beat that never
+    lets up.
+  - The Synth's filter is out of its way (10 to 12 kHz: the guitar has a speaker of its own), its rhythms are one to
+    three notes a bar, since each note hangs until the next, and Drift is level with the loudest rather than 3 dB under
+    it: the chords are the song. Reverb always. Feel is 0, as they were heard, and Fuzz isn't one of the soft kinds
+    (`SOFT`), so its songs may have a break. Their `LEVEL_DB` were measured on the listening page's songs.
 - **Feel** (item 87; what it does: docs/engine.md, "Feel") is set by Roll a song in a style, by the
   flavour (`styleFeel()` in `recipes.ts`): 80 % in Lofi (Wonky too), 60 % in Jungle and Dub, 40 % in the
   other Drum and bass, Ambient, Daydream and Nightmare, 30 % in Trap and Underwater, 20 % in Synthwave,
   15 % in Club, Cut-up and Deconstructed, none in Boss battle, Clockwork, Arp storm, Slipstream,
-  Undertow, Swoon and Slow rave.
+  Undertow, Swoon, Slow rave and Fuzz.
   Any style leaves it.
 - **A flavour is a recipe** (`src/lib/styles/recipes.ts`, what one holds and how it rolls in
   `roll.ts`): ranges and lists, not a song. **Roll a song in a style** picks one of its flavours

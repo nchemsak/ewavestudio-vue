@@ -63,7 +63,7 @@ files.
   line up); **instrument stems** (each machine on its own, through the pedals); a **MIDI file**
   (`src/lib/export/midi.ts`, 480 ticks a quarter: **a track for each instrument** since item 86, below;
   each step's nearest note and velocity (an accented step at 127, item 42), swing and ratchets timed as the audio, each hit as late and as loud as Feel plays it (item 87: docs/engine.md, "Feel"), a note
-  lasting until the next hit less a tick; fine tuning in cents is lost; a Synth or Bass step
+  lasting until the next hit less a tick (one of the guitar's, item 95, until the lane's next note, as it's heard); fine tuning in cents is lost; a Synth or Bass step
   with Every only in its bars, item 75, as the audio); a **one-shot**: one
   full-velocity hit of the sound on the main wave at a chosen note, effects included, trimmed
   where it fades (6 s at most), for a sampler or drum rack. Its note defaults to the key's root

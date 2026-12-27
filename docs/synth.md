@@ -244,8 +244,8 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     many as its Repeats, stepping up or down for Up or Down, with specks while it has noise; a
     tag names the wave, the hits and the noise ("Saw · ×3 ↑ · noise"). A drawing of what the pad
     plays, not a render. A click on it plays the pad, as a key does ("Hear A3").
-  - Under it **the waves** as icon keys in one row (`WaveIcon`, `.sp-key`; Sample's while
-    there's a recording), then **×1–×4** (Noise, a toggle with an LED, before it until item 42) and what the repeats
+  - Under it **the waves** as icon keys in one row (`WaveIcon`, `.sp-key`; the guitar's three since item 95,
+    each with an icon of its own; Sample's while there's a recording), then **×1–×4** (Noise, a toggle with an LED, before it until item 42) and what the repeats
     play as three dot keys (level, rising, falling: Same, Up ↑, Down ↓, greyed out at ×1), then
     **one octave of keys** with **◂ OCT ▸** caps at its ends (the same note an octave away, or
     the nearest one the pads can play there; greyed out at the range's ends). The chosen key is

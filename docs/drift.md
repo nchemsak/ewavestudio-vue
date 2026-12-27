@@ -25,7 +25,7 @@ docs/") lists the other files.
   in bars in a row is **one note** (`driftRuns()`): it fades in over Attack where it starts and
   out over Release where it ends, so a note two bars share carries on without starting again,
   and only the notes that change move (voice leading).
-- **The sound** (`playDriftNote()`, both engines): each note a swarm of Voices (3–7)
+- **The sound** (`playDriftNote()`, both engines; or a guitar's strings, item 95: docs/guitar.md): each note a swarm of Voices (3–7)
   oscillators of one wave (Wave: harmonics 1/n^p, p from 3, soft, to 1, a saw;
   `waveHarmonics()`), detuned up to ±18 cents and panned left (lowest) to right (highest) by
   Spread (`swarmLayout()`), each wandering on a slow sine of its own (0.06–0.24 Hz) up to 14
@@ -457,7 +457,7 @@ docs/") lists the other files.
   `drift.motionDepth`, PR 137; 69 with Pulse's `drift.pulseDepth`, PR 138; 70 with Particle's `drift.particle`, PR 154).
 - **Saved** as the snapshot's `drift` { sound: { voices, drift, wave, spread, cutoff, attack,
   release }, muted, level, pedals, length, chords: 8 bars × 6 booleans, strikes, lifts: 8
-  booleans each (item 43) } (`driftSnapshot()`,
+  booleans each (item 43) }, and in its `sound` a guitar's `body` (item 95, only while there is one) (`driftSnapshot()`,
   `applyDrift()`: values kept in their ranges, damaged chords nothing held). A project from
   before: nothing held, the factory sound; File → New the same. Not a sound setting: presets
   don't touch it. Share links include it. Undo covers it.
@@ -499,6 +499,9 @@ docs/") lists the other files.
   sweeping every 4 bars at 50 %). A sound sets every pattern's Pulse, so Pump and Trance pulse in
   every pattern, and Strings, Haze, Glass and Tide turn it off in every one. A project saved with
   Choir's or Dust's sound keeps it (a preset only sets settings); nothing lights for it.
+  **Three more since item 95, on a guitar**: Strum, Reverse and Shimmer, the chords strummed on a heavily
+  distorted guitar instead of the swarm (docs/guitar.md, "The wall"). A sound of the six puts the swarm back.
+  The dice rolls the swarm only; a random progression goes with either.
 - **On the phone** (PR 124, part 3, which finishes item 6; option C of three mockups: A was the
   desktop's six plates across, B a grid of a row per plate and a column per bar). **DRIFT** is a
   fourth machine key in phone mode's top bar (the keys lose their LEDs under 900 px, and under

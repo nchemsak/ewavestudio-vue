@@ -16,3 +16,7 @@ puts them, and a `?flavor=` switch, into a copy of the app. Only the copy's expo
 
 On the page, Guitar 1 is `wall1` with `ring1`, Guitar 2 `wall2` with `ring3`, Guitar 3 `wall3` with `ring2`. The songs:
 seed 3074 (`fuzz1@2`, `fuzz2@2`, `fuzz3@2`).
+
+**All three were kept** (item 95): in the app `wall1` to `wall3` are Drift's Strum, Reverse and Shimmer, `ring1` to
+`ring3` the Synth's Sing, Clear and Howl, and `fuzz1` to `fuzz3` the three versions of Fuzz. The app's guitar is
+`src/audio/guitar.ts` (docs/guitar.md); the one here is as it was heard.
