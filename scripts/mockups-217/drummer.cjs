@@ -43,6 +43,25 @@ function tee() {
 }
 tee.kit = [44, 50, 10, { foot: 44, spread: 8 }];
 
+/** 1b: the T-shirt again, the arms shorter and straight up, thrown in the air (the maintainer's change to
+ * A: "shorter and sticking straight up in excitement ... more than bent at the elbow"). `lean` how far out
+ * the hands are from the shoulders, `up` how high they reach */
+function cheer({ lean = 2.6, up = 10.4, tilt = -34, out = 15.6 } = {}) {
+	const navy = '#2f3d63', sh = [out, 28.4], hd = [sh[0] + lean, up];
+	// Along the arm, `t` 0 the shoulder, 1 the hand, `w` across it
+	const len = Math.hypot(hd[0] - sh[0], hd[1] - sh[1]), dx = (hd[0] - sh[0]) / len, dy = (hd[1] - sh[1]) / len;
+	const at = (s, along, w) => `${X(s, sh[0] + dx * along - dy * w).toFixed(2)} ${(sh[1] + dy * along + dx * w).toFixed(2)}`;
+	return cymbalPair(tee.kit) + drummer(
+		both((s) => limb(`M${at(s, 2, 0)} L${X(s, hd[0])} ${hd[1]}`, 4.8, SKIN))
+		+ `<path d="M51.6 26.6 C55 24.6 65 24.6 68.4 26.6 L72.6 46 H47.4 Z" style="fill:${navy};stroke:none"/>`
+		// The sleeve and the shoulder are one piece, its hem square to the arm
+		+ both((s) => `<path d="M${X(s, 6.5)} 26 L${X(s, 9)} 25.4 L${at(s, 7.6, -4.1)} L${at(s, 7.6, 4.1)} L${at(s, -1, 4.1)} C${X(s, 18.4)} 34 ${X(s, 14)} 35 ${X(s, 13)} 46 L${X(s, 5)} 46 Z" style="fill:${navy};stroke:none"/>
+<path d="M${X(s, 6.5)} 26 L${X(s, 9)} 25.4 L${at(s, 7.6, -4.1)} L${at(s, 7.6, 4.1)} L${at(s, -1, 4.1)} C${X(s, 18.4)} 34 ${X(s, 14)} 35 ${X(s, 13)} 46" style="fill:none"/>
+<path d="M${at(s, 5.5, -2.5)} L${at(s, 5.5, 2.5)}" style="fill:none;stroke:#f4c430;stroke-width:1.5px"/>`)
+		+ `<path d="M54.6 25.6 C56.4 29 63.6 29 65.4 25.6" style="fill:${SKIN}"/>` + face
+		+ both((s) => stick(s, hd[0], hd[1] - .2, tilt) + hand(s, hd[0], hd[1]))) + kick;
+}
+
 /** 2: a baseball shirt, its sleeves to the elbows in red */
 function baseball() {
 	const cream = '#fbf1da', red = '#d9443a';
@@ -69,7 +88,7 @@ const cymbalPair = ([x, y, tilt, more]) => both((s) => cymbal(s, x, y, tilt, mor
 
 const svg = (inside, w) => `<svg class="mp" viewBox="0 -2 120 84" width="${w}" height="${(w * 84) / 120}">${inside}</svg>`;
 const CSS = `.mp{--ink:${INK};overflow:visible;display:block}.mp *{stroke:${INK};stroke-width:1.6px;stroke-linejoin:round;stroke-linecap:round}`;
-const LIST = [['A', 'T-shirt', tee], ['B', 'Baseball shirt', baseball], ['C', 'Tank top', tank]];
+const LIST = [['A', 'T-shirt', tee], ['A2', 'T-shirt, arms up', cheer], ['A3', 'arms up and out', () => cheer({ lean: 6.6, up: 11.4, tilt: -44, out: 14.6 })], ['B', 'Baseball shirt', baseball], ['C', 'Tank top', tank]];
 module.exports = { svg, CSS, LIST };
 
 if (require.main === module) {
