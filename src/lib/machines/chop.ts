@@ -13,7 +13,8 @@ import { reactive } from 'vue';
 
 // Skip and Spread (item 79), gentler than Scatter: in the list between the gates and it
 export const CHOP_CUTS = ['off', '1/16', '1/8', 'trance', 'skip', 'spread', 'scatter'] as const;
-export const CHOP_FILLS = ['off', 'roll', 'stop', 'brake', 'spin'] as const;
+// Climb (item 94) beside Roll: the two that build up, then the three that stop
+export const CHOP_FILLS = ['off', 'roll', 'climb', 'stop', 'brake', 'spin'] as const;
 // 'change': at each change of pattern in the song (item 75), saved as the word
 export const CHOP_EVERY = [1, 2, 4, 8, 'change'] as const;
 export type ChopCut = (typeof CHOP_CUTS)[number];
@@ -27,7 +28,7 @@ export const CHOP_DEFAULTS: Readonly<Chop> = Object.freeze({ enabled: false, cut
 
 /** What the Cut and Fill windows read */
 export const CHOP_CUT_WORDS: Record<ChopCut, string> = { off: 'Off', '1/16': '1/16', '1/8': '1/8', trance: 'Trance', skip: 'Skip', spread: 'Spread', scatter: 'Scatter' };
-export const CHOP_FILL_WORDS: Record<ChopFill, string> = { off: 'Off', roll: 'Roll', stop: 'Stop', brake: 'Brake', spin: 'Spin' };
+export const CHOP_FILL_WORDS: Record<ChopFill, string> = { off: 'Off', roll: 'Roll', climb: 'Climb', stop: 'Stop', brake: 'Brake', spin: 'Spin' };
 /** Each one in a few words (the list's second line, the window's title) */
 export const CHOP_CUT_TIPS: Record<ChopCut, string> = {
 	off: 'Nothing cut: the fills alone',
@@ -41,6 +42,7 @@ export const CHOP_CUT_TIPS: Record<ChopCut, string> = {
 export const CHOP_FILL_TIPS: Record<ChopFill, string> = {
 	off: 'No fill',
 	roll: 'The last half bar repeats faster and faster',
+	climb: 'The last half bar repeats a 16th, higher each time',
 	stop: 'A tape stop over the last beat',
 	brake: 'A sudden brake over the last 8th',
 	spin: 'Stops over the last beat, then spins back up',

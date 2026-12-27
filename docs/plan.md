@@ -469,7 +469,7 @@ Decided in the review after PR 214 (the maintainer's twelve notes, "quick notes 
 and things I've noticed"; each checked on the built app; Claude's review page "Ephemeral Wave: your notes after PR
 214", 26 December 2026, nine choices with Claude's pick marked: "anything you skip, I'll go with mine, except the
 name"; the maintainer: "Start item 92", none changed). **Four items before 58**: 92 (fixes and the Song switch: PR
-215), 93 (the new look: PR 216), 94 (new sounds), 95 (the shoegaze guitar), each in CLAUDE.md, "Planned work"; 94 and 95
+215), 93 (the new look: PR 216), 94 (new sounds: PR 217), 95 (the shoegaze guitar), each in CLAUDE.md, "Planned work"; 94 and 95
 may wait until after the launch. Note by note:
 - **Note 1, help over the whole screen in the Simple view**: a sheet no larger than the app (item 92).
 - **Notes 2 and 2b, a name and a logo**: a new logo in each theme's own colours, the sun going down into a wave (item
@@ -500,7 +500,8 @@ may wait until after the launch. Note by note:
   Slipstream (a fast smooth arpeggio, long strings, slow spread-out kicks) and Undertow (the opposite: a fast
   chaotic beat, slow bass and strings). Not a Mash-up, which throws four styles together. Cut-up goes, as asked;
   Undertow takes Deconstructed's place; Clockwork goes (two clocks that don't agree, which Phase, Marbles and
-  Homemade do better now). Songs made with any of them still open.
+  Homemade do better now). Songs made with any of them still open. **Three versions of each heard, all six kept**: two names
+  in the list, Roll a song picking one of the versions (docs/patterns.md, "Styles").
 - **Note 12, the painting message**: under the pads (item 92).
 
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to

@@ -20,7 +20,7 @@
                         <line v-for="b in plot.beats" :key="'b' + b.x" :x1="b.x" y1="0" :x2="b.x" :y2="PLOT_H"
                             class="lv-beat" :class="{ bar: b.bar }" />
                         <line x1="0" :y1="PLOT_H / 2" :x2="PLOT_W" :y2="PLOT_H / 2" class="lv-mid" />
-                        <rect v-for="t in plot.ticks" :key="'t' + t.x" :x="t.x + 1" :y="PLOT_H - 4" :width="t.w - 2" height="3"
+                        <rect v-for="t in plot.ticks" :key="'t' + t.x" :x="t.x + t.gap" :y="PLOT_H - 4" :width="t.w - 2 * t.gap" height="3"
                             class="lv-step" :class="{ on: t.on }" />
                         <path :d="plot.path" class="lv-wave" />
                     </svg>
@@ -368,7 +368,7 @@ const plot = computed(() => {
         span,
         path: lfoPlotPath({ division, wave: localWaveform.value || 'sine', retrigger: props.retrigger, steps: props.steps },
             PLOT_W, PLOT_H, amp, 13),
-        ticks: Array.from({ length: total }, (_, i) => ({ x: i * w, w, on: !!props.steps[i % STEPS_PER_BAR] })),
+        ticks: Array.from({ length: total }, (_, i) => ({ x: i * w, w, gap: Math.min(1, w / 4), on: !!props.steps[i % STEPS_PER_BAR] })), // (16 bars: under 2 px each)
         beats: Array.from({ length: total / 4 - 1 }, (_, i) => ({ x: (i + 1) * 4 * w, bar: (i + 1) % 4 === 0 })),
     };
 });

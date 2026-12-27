@@ -46,7 +46,7 @@ import { createPingPong } from './pingPong';
 import { createTape, tapeSettings, type TapeMode } from './tape';
 import { anySolo, dry, heard, type MachineId, type MachineMix } from '../lib/machines/mix';
 import { chopActive, chopMoves, type Chop, type ChopSongBar } from '../lib/machines/chop';
-import { AMBIENCE_STOP_S, ambienceGain, ambientNow, loadAmbient, startAmbient, stopAmbient, type AmbientVoice } from './ambience';
+import { AMBIENCE_STOP_S, ambienceGain, ambientNow, breatheStep, createAmbientBus, loadAmbient, startAmbient, stopAmbient, type AmbientVoice, type BreathState } from './ambience';
 import { ambientGain, type AmbientSound } from '../lib/machines/ambience';
 import { chopBarPlan, createChopper, layChopPlan, restChopper, restingHeads, setChopperDepth, sleepChopper, wakeChopper } from './chop';
 import { clampUnisonVoices, unisonPhase } from './unison';
@@ -114,9 +114,9 @@ export type LiveEngineSettings = {
 	// Chop in the song (item 75): asked at each bar line after onBarStart, the chain's bar (Chop
 	// there or not, a change of pattern after it); null with the Chain off (missing: none)
 	chopSong?: () => ChopSongBar | null;
-	// Ambient sounds (item 82, src/audio/ambience.ts): their Level, reactive, and which are on in the
+	// Ambient sounds (item 82, src/audio/ambience.ts): their knobs, reactive, and which are on in the
 	// pattern playing, asked at each bar line after onBarStart (missing: none)
-	ambience?: { level: number; even: boolean };
+	ambience?: { level: number; even: boolean; distance?: number; breathe?: number };
 	ambientSounds?: () => readonly AmbientSound[];
 	// The song's crash (item 79): asked at each bar line after onBarStart, whether the chain's bar
 	// starts with it (slots.ts, crashSongBar; missing: never)
@@ -1599,6 +1599,16 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	ambientOut.connect(masterGain);
 	watch(ambientLevel, (g) => { ambientOut.gain.setTargetAtTime(g, audioCtx.currentTime, 0.02); });
 	const ambient = new Map<AmbientSound, AmbientVoice>();
+	// Near-Far and Breathe (item 94), before the Level
+	const ambientDistance = () => s.ambience?.distance ?? 0;
+	const ambientBus = createAmbientBus(audioCtx, ambientOut, ambientDistance());
+	watch(ambientDistance, (d) => {
+		ambientBus.spread(d, audioCtx.currentTime);
+		for (const v of [...ambient.values(), ...(tasted ? [tasted.voice] : [])]) v.place(d, audioCtx.currentTime);
+	});
+	let breathed: BreathState = null;
+	const ambientVoice = (id: AmbientSound, b: AudioBuffer, t: number, fade?: number) => startAmbient(audioCtx, id, b, ambientBus.breath, t,
+		{ gain: ambientGain(id, s.ambience?.even !== false), fade, distance: ambientDistance() });
 	/** From t, the pattern's sounds: those new to it come in, those it hasn't go out */
 	function applyAmbient(t: number, fade?: number) {
 		const want = isPlaying.value ? s.ambientSounds?.() ?? [] : [];
@@ -1606,7 +1616,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		for (const id of want) {
 			if (ambient.has(id)) continue;
 			const b = ambientNow(id);
-			if (b) ambient.set(id, startAmbient(audioCtx, b, ambientOut, t, ambientGain(id, s.ambience?.even !== false)));
+			if (b) ambient.set(id, ambientVoice(id, b, t));
 			// not made yet (its first time): it joins as soon as it is, if it's still wanted
 			else loadAmbient(id).then((made) => { if (made && isPlaying.value) applyAmbient(audioCtx.currentTime); });
 		}
@@ -1634,7 +1644,10 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		const [b] = await Promise.all([loadAmbient(id), wake()]);
 		if (!b || isPlaying.value || !s.ambientSounds?.().includes(id)) return;
 		endTaste(0.15);
-		tasted = { voice: startAmbient(audioCtx, b, ambientOut, audioCtx.currentTime, ambientGain(id, s.ambience?.even !== false), 0.2), timer: setTimeout(() => endTaste(0.8), 2000) };
+		// (as loud as it is: nothing breathes while stopped)
+		ambientBus.breath.gain.cancelScheduledValues(audioCtx.currentTime);
+		ambientBus.breath.gain.setValueAtTime(1, audioCtx.currentTime);
+		tasted = { voice: ambientVoice(id, b, audioCtx.currentTime, 0.2), timer: setTimeout(() => endTaste(0.8), 2000) };
 	}
 	// Ambient sounds END
 
@@ -1672,6 +1685,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		startTime = audioCtx.currentTime;
 		applyChop(); // Chop: the sound as it comes
 		applyAmbient(startTime, AMBIENCE_STOP_S);
+		breathed = null;
 	}
 
 	// Where the bar is now, in steps from its start (2.5: halfway through the third step), or
@@ -1727,6 +1741,8 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			// Drift's Motion: this step's points; its Pulse: this step's gate or dip
 			motionStep(barCount - 1, stepIndex, stepLength.value, startTime, stepDuration);
 			pulseStep(stepIndex, stepLength.value, startTime, stepDuration);
+			// The ambient sounds' Breathe (item 94), whether one is on or not, so one that comes in is in time
+			breathed = breatheStep(ambientBus.breath.gain, s.ambience?.breathe ?? 0, stepIndex, stepLength.value, startTime, stepDuration, breathed);
 			// REV with Next hit: a hit on this step, any machine's, swells until the next one
 			revForStep(stepIndex, startTime + (stepIndex % 2 === 1 ? stepDuration * swing.value : 0));
 

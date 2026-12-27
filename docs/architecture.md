@@ -211,7 +211,7 @@ src/audio/
   pingPong.ts            The ping-pong delay network, see "Effect switches"
   tape.ts                The tape pedal: what its knobs mean, its nodes, its hiss and crackle
                          (see "The tape pedal")
-  ambience.ts            The ambient sounds (item 82): a sound's loop faded in and out, their Level,
+  ambience.ts            The ambient sounds (item 82): a sound's loop faded in and out, their Level, Near–Far and Breathe,
                          for both engines; ambienceSounds.ts makes the loops (a chunk of its own;
                          see "Ambient sounds"); their settings in src/lib/machines/ambience.ts
   unison.ts              Unison: 2–4 voices, where each sits and starts in its cycle (see
@@ -435,6 +435,8 @@ scripts/audition-snare-master/  Item 68's audition page (the Crack, Snap, the ma
                          rolled in the app, rendered by it through the picks, the page
 scripts/audition-changes/  Item 82's audition page (songs that keep changing, ambient sounds): songs
                          rolled in the app, changed, rendered by it, the page (run.sh: the steps)
+scripts/audition-new-94/  Item 94's listening page (Slipstream and Undertow, three of each: README.md, the
+                         steps) and distance.py, the ambient sounds' loudness at each place of Near–Far
 scripts/audition-own-sound/  Item 73's audition page (rolled songs' intros, breakdowns and
                          builds, none, light and bold) and its mockups' photos (run.sh: the steps)
 .github/workflows/deploy-studio2.yml  Builds `main` and uploads it to /studio2/ (see Deploy)

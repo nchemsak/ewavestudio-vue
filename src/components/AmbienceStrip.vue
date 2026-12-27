@@ -1,11 +1,11 @@
 <!-- src/components/AmbienceStrip.vue -->
 <!-- The ambient sounds in the Simple view (the plan's item 82): on its FX page, a sky-blue strip
      under the lo-fi deck, as wide as it: a big key with a picture for each sound, on or off for the
-     pattern showing, and their level as Stairs, as the instruments' are. Not on a phone, which
+     pattern showing, Near-Far and Breathe (item 94) and their level as Stairs, as the instruments' are. Not on a phone, which
      plays them. (The Full view's are AmbienceRow.vue.) Our own drawings, as MachinePicture's. -->
 <template>
     <div class="ambs" role="group" :aria-label="`Ambient sounds in pattern ${name}`">
-        <span class="ambs-side" aria-hidden="true">ambience</span>
+        <span class="ambs-side" aria-hidden="true"><span>ambience</span></span>
         <div class="ambs-mid">
             <button v-for="s in AMBIENT_SOUNDS" :key="s" type="button" class="ambs-key" :class="{ on: on.includes(s) }" :data-sound="s"
                 :aria-pressed="on.includes(s) ? 'true' : 'false'" :aria-label="`${AMBIENT_NAMES[s]} in pattern ${name}`"
@@ -18,19 +18,29 @@
                     <template v-else><path class="l" fill="#8a90b8" :d="CLOUD" /><path class="l" fill="#ffd23c" d="M27 21l-9 12.500h6.500L21 45l13-15h-7l4-9z" /></template>
                 </svg>
             </button>
-            <Stairs class="ambs-level" :level="level" label="Ambience level" @level="(v: number) => emit('level', v)" />
+            <div class="ambs-turn" title="How far away they are: left, all around you; right, behind a closed window">
+                <Knob v-model="distance" label="Ambience near to far" hideLabel size="small" :value-text="distanceWords(distance)"
+                    :min="-1" :max="1" :step="0.01" bipolar :useThemeArc="true" /><span aria-hidden="true">near–far</span></div>
+            <div class="ambs-turn" title="They move with the song: left, they swell once a bar; right, they dip on every beat">
+                <Knob v-model="breathe" label="Ambience breathe" hideLabel size="small" :value-text="breatheWords(breathe)"
+                    :min="-1" :max="1" :step="0.01" bipolar :useThemeArc="true" /><span aria-hidden="true">breathe</span></div>
+            <Stairs class="ambs-level" :level="level" label="Ambience level" @level="(v: number) => { level = v; }" />
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import Knob from './Knob.vue';
 import Stairs from './Stairs.vue';
-import { AMBIENT_NAMES, AMBIENT_SOUNDS, type AmbientSound } from '../lib/machines/ambience';
+import { AMBIENT_NAMES, AMBIENT_SOUNDS, breatheWords, distanceWords, type AmbientSound } from '../lib/machines/ambience';
 import { SLOT_NAMES } from '../lib/patterns/slots';
 
-const props = defineProps<{ on: readonly AmbientSound[]; slotIndex: number; level: number }>();
-const emit = defineEmits<{ (e: 'toggle', s: AmbientSound): void; (e: 'level', v: number): void }>();
+const props = defineProps<{ on: readonly AmbientSound[]; slotIndex: number }>();
+const emit = defineEmits<{ (e: 'toggle', s: AmbientSound): void }>();
+const level = defineModel<number>('level', { required: true });
+const distance = defineModel<number>('distance', { required: true });
+const breathe = defineModel<number>('breathe', { required: true });
 const name = computed(() => SLOT_NAMES[props.slotIndex]);
 const CLOUD = 'M12 29h26a8.500 8.500 0 0 0 1.500-16.900A13 13 0 0 0 14.500 11 9.200 9.200 0 0 0 12 29z';
 const GUST = 'M6 18h23a6 6 0 1 0-6-6M6 27h34a6 6 0 1 1-6 6M6 36h15';
@@ -40,6 +50,7 @@ const GUST = 'M6 18h23a6 6 0 1 0-6-6M6 27h34a6 6 0 1 1-6 6M6 36h15';
 /* A pedal of its own colour, sky blue; in Dark and Analog a muted one, as the pedals' are there
    (_themes.scss) */
 .ambs {
+    container: ambs / inline-size;
     --amb-hi: #c3e6fb;
     --amb-lo: #93caf0;
     --amb-side-hi: #3d6f96;
@@ -131,6 +142,19 @@ const GUST = 'M6 18h23a6 6 0 1 0-6-6M6 27h34a6 6 0 1 1-6 6M6 36h15';
 .ambs-key .r { fill: none; stroke-width: 3.4; stroke-linecap: round; }
 .ambs-key .w1 { stroke: #241f3a; stroke-width: 7.4; }
 .ambs-key .i { fill: #241f3a; }
+.ambs-turn {
+    --pv-knob: 52px;
+    flex: none;
+    min-width: var(--touch);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: var(--fs-1);
+    line-height: 1.1;
+    white-space: nowrap;
+    color: #16304a;
+}
+.ambs-turn :deep(.knob) { margin: 0; }
 .ambs-level {
     flex: 1.6 1 0;
     min-width: 96px;
@@ -139,13 +163,27 @@ const GUST = 'M6 18h23a6 6 0 1 0-6-6M6 27h34a6 6 0 1 1-6 6M6 36h15';
     --stair-on: var(--amb-stair) !important;
     --stair-off: rgb(44 86 118 / .24);
 }
-/* Beside the Just A key on a short or narrow page (_playView.scss): lower */
+/* No room to spare (a page 1024 wide): the name and the gaps give way, not the keys */
+@container ambs (max-width: 680px) {
+    .ambs-side { width: 80px; }
+    .ambs-mid { gap: 7px; padding: 0 12px; }
+    .ambs-level { min-width: 80px; margin-left: 2px; }
+}
+/* Beside the Just A key on a short or narrow page (_playView.scss): lower, its name on end */
 @media (max-height: 700px), (max-width: 640px) {
-    .ambs-side { width: 76px; font-size: var(--fs-1); }
-    .ambs-mid { gap: 5px; padding: 0 8px; }
+    .ambs-side { width: 24px; font-size: var(--fs-1); }
+    .ambs-side span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; line-height: 1; }
+    .ambs-mid { gap: 5px; padding: 0 7px; }
     .ambs-key { height: var(--touch); border-radius: 10px; margin-top: -3px; }
     .ambs-key svg { width: 36px; }
     .ambs-key.on::after { right: 4px; top: 4px; width: 7px; height: 7px; }
-    .ambs-level { min-width: 76px; margin-left: 3px; }
+    .ambs-turn { --pv-knob: 40px; font-size: 11px; line-height: 1; }
+    .ambs-level { min-width: 66px; margin-left: 1px; }
+}
+@container ambs (max-width: 450px) {
+    .ambs-mid { gap: 3px; padding: 0 5px; }
+    /* 10 px, not 11: some machines draw each letter a whole number of pixels wide (docs/effects.md) */
+    .ambs-turn { font-size: 10px; }
+    .ambs-level { min-width: 58px; }
 }
 </style>

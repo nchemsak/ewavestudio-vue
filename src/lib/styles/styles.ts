@@ -4,7 +4,7 @@
 // (scripts/audition-styles); item 76 merged five into two and added three
 // (scripts/audition-roll-song-3); item 85 tidied the list: four new names, one style and six
 // flavours out of it; item 87 put sixteen in, which the maintainer kept from another page
-// (scripts/audition-kinds-87); items 90 and 91 four and two more. A style steers every die that rolls a sound, a pattern or a song: each
+// (scripts/audition-kinds-87); items 90 and 91 four and two more, and item 94 two for three. A style steers every die that rolls a sound, a pattern or a song: each
 // machine's Sound and Pattern dice, the Song dice and Roll a song, which also sets the tempo, the
 // swing and the scale. This file is their names, the saved values' checks and the loader of their
 // recipes (recipes.ts, a chunk of its own, as the drum kit's data: loaded when a style is first
@@ -14,7 +14,7 @@
 
 export type StyleName = { id: string; name: string };
 export type Style = { id: string; name: string; short: string; // short: under Roll a song's words
-	flavors: readonly StyleName[]; // what Roll a song picks from
+	flavors: readonly StyleName[]; // what Roll a song picks from, by name (one name can have a few versions)
 	gone?: readonly StyleName[] }; // out of the list: only a song saved in one still rolls in it
 
 export const STYLES: readonly Style[] = [
@@ -51,16 +51,21 @@ export const STYLES: readonly Style[] = [
 	], gone: [{ id: 'dnb-neuro', name: 'Neuro' }] },
 	// Experimental (IDM until item 76, Glitch until item 85; its saved id kept)
 	{ id: 'idm', name: 'Experimental', short: 'Experimental', flavors: [
-		{ id: 'idm-cutup', name: 'Cut-up' },
-		{ id: 'idm-clockwork', name: 'Clockwork' },
 		{ id: 'idm-arpstorm', name: 'Arp storm' },
+		// (item 94: a name of three versions; Roll a song picks the name, then one of them)
+		{ id: 'idm-slipstream', name: 'Slipstream' },
+		{ id: 'idm-slipstream-silk', name: 'Slipstream' },
+		{ id: 'idm-slipstream-jet', name: 'Slipstream' },
+		{ id: 'idm-undertow', name: 'Undertow' },
+		{ id: 'idm-undertow-machine', name: 'Undertow' },
+		{ id: 'idm-undertow-tide', name: 'Undertow' },
 		{ id: 'idm-mashup', name: 'Mash-up' }, // the four instruments from four of the others' (recipes.ts)
-		{ id: 'idm-deconstructed', name: 'Deconstructed' },
 		{ id: 'idm-homemade', name: 'Homemade' }, // its drums made of the song's own Synth (item 90)
 		{ id: 'idm-cascade', name: 'Cascade' },
 		{ id: 'idm-marbles', name: 'Marbles' },
 		{ id: 'idm-phase', name: 'Phase' },
-	] },
+	// (left the list in item 94)
+	], gone: [{ id: 'idm-cutup', name: 'Cut-up' }, { id: 'idm-clockwork', name: 'Clockwork' }, { id: 'idm-deconstructed', name: 'Deconstructed' }] },
 	{ id: 'trap', name: 'Trap & witch house', short: 'Trap', flavors: [
 		{ id: 'trap-trap', name: 'Trap' },
 		{ id: 'trap-witch', name: 'Witch house' },

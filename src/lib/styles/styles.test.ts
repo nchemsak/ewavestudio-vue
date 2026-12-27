@@ -39,7 +39,7 @@ describe('Styles for Roll a song (item 64)', () => {
 	it('has eleven styles, the flavours the maintainer kept, a recipe each', () => {
 		expect(STYLES).toHaveLength(11);
 		const ids = IDS;
-		expect(ids).toHaveLength(58);
+		expect(ids).toHaveLength(64);
 		expect(new Set(ids).size).toBe(ids.length);
 		for (const s of STYLES) expect(s.flavors.length).toBeGreaterThanOrEqual(1);
 		// every flavour named has its recipe (but Mash-up, made of the others'), and no recipe is left
@@ -52,7 +52,7 @@ describe('Styles for Roll a song (item 64)', () => {
 		for (const gone of ['game-adventure', 'horror-slasher', 'beach-ska', 'underwater-coral']) expect(flavorById(gone), gone).toBeNull();
 	});
 
-	it('the list since item 85: Lofi, Daydream, Nightmare and Experimental; Beach and five kinds out of it; item 87\'s sixteen, item 90\'s four and item 91\'s two in', () => {
+	it('the list since item 85: Lofi, Daydream, Nightmare and Experimental; Beach and five kinds out of it; item 87\'s sixteen, item 90\'s four and item 91\'s two in; item 94\'s two for three of Experimental\'s', () => {
 		// ids are saved: a renamed style keeps its own (Glitch's, Horror's), only Daydream's is new
 		expect(STYLES.map((st) => [st.id, st.name])).toEqual([['ambient', 'Ambient'], ['synthwave', 'Synthwave & synth-pop'], ['club', 'Club'],
 			['dnb', 'Drum and bass'], ['idm', 'Experimental'], ['trap', 'Trap & witch house'], ['lofi', 'Lofi'], ['daydream', 'Daydream'],
@@ -61,7 +61,7 @@ describe('Styles for Roll a song (item 64)', () => {
 		expect(of('club')).toEqual(['house-deep', 'house-acid', 'techno-driving', 'techno-hypnotic', 'trance-uplifting', 'trance-progressive', 'club-jersey']);
 		expect(of('ambient')).toEqual(['ambient-float', 'ambient-pulse', 'ambient-bells', 'ambient-garden', 'beach-dub']);
 		expect(of('synthwave')).toEqual(['synthwave-outrun', 'synthwave-night', 'synthwave-sunset', 'pop-synthpop', 'pop-hyperpop']);
-		expect(of('idm')).toEqual(['idm-cutup', 'idm-clockwork', 'idm-arpstorm', 'idm-mashup', 'idm-deconstructed', 'idm-homemade', 'idm-cascade', 'idm-marbles', 'idm-phase']);
+		expect(of('idm')).toEqual(['idm-arpstorm', 'idm-slipstream', 'idm-slipstream-silk', 'idm-slipstream-jet', 'idm-undertow', 'idm-undertow-machine', 'idm-undertow-tide', 'idm-mashup', 'idm-homemade', 'idm-cascade', 'idm-marbles', 'idm-phase']);
 		expect(of('dnb')).toEqual(['dnb-liquid', 'dnb-jungle', 'dnb-halftime', 'dnb-minimal']);
 		expect(of('trap')).toEqual(['trap-trap', 'trap-witch', 'trap-swoon', 'trap-slowrave', 'trap-drag', 'trap-drill', 'trap-sigil']);
 		expect(of('lofi')).toEqual(['lofi-lofi', 'lofi-triphop', 'idm-wonky', 'lofi-noir']);
@@ -70,7 +70,7 @@ describe('Styles for Roll a song (item 64)', () => {
 		expect(of('game')).toEqual(['game-boss', 'game-chip', 'game-final']);
 		// a song in one that left still has its name and its recipe
 		const left = FLAVORS.map((f) => f.id).filter((id) => !STYLES.some((st) => st.flavors.some((f) => f.id === id)));
-		expect(left.sort()).toEqual(['beach-reggae', 'dnb-neuro', 'lofi-chill', 'techno-industrial', 'trap-dark']);
+		expect(left.sort()).toEqual(['beach-reggae', 'dnb-neuro', 'idm-clockwork', 'idm-cutup', 'idm-deconstructed', 'lofi-chill', 'techno-industrial', 'trap-dark']);
 		expect(styleById('beach')?.name).toBe('Beach');
 		expect(flavorById('lofi-chill')?.name).toBe('Chillhop');
 	});
@@ -91,7 +91,8 @@ describe('Styles for Roll a song (item 64)', () => {
 		expect(opens('idm', '')).toEqual(['idm', '']);
 		expect(opens('horror', '')).toEqual(['horror', '']);
 		// out of the list: kept
-		for (const [style, flavor] of [['beach', 'beach-reggae'], ['lofi', 'lofi-chill'], ['trap', 'trap-dark'], ['club', 'techno-industrial'], ['dnb', 'dnb-neuro']])
+		for (const [style, flavor] of [['beach', 'beach-reggae'], ['lofi', 'lofi-chill'], ['trap', 'trap-dark'], ['club', 'techno-industrial'], ['dnb', 'dnb-neuro'],
+			['idm', 'idm-cutup'], ['idm', 'idm-clockwork'], ['idm', 'idm-deconstructed']])
 			expect(opens(style!, flavor!)).toEqual([style, flavor]);
 		expect(opens('beach', '')).toEqual(['beach', '']);
 		expect(opens('techno', 'techno-industrial')).toEqual(['club', 'techno-industrial']); // from before item 76
@@ -104,6 +105,7 @@ describe('Styles for Roll a song (item 64)', () => {
 		for (const part of ['synth', 'bass', 'drums', 'drift'] as const) {
 			expect(flavorFor('lofi', 'lofi-chill', part, r)?.id).toBe('lofi-chill');
 			expect(flavorFor('beach', 'beach-reggae', part, r)?.id).toBe('beach-reggae');
+			expect(flavorFor('idm', 'idm-cutup', part, r)?.id).toBe('idm-cutup');
 		}
 		for (const st of STYLES) {
 			const rolled = new Set(Array.from({ length: 150 }, () => rollFlavor(st.id, r)!.id));
@@ -590,6 +592,68 @@ describe('Softer witch house (item 91)', () => {
 		expect(rc.synth.tape!.age).toEqual([0.4, 0.7]);
 		expect(styleFeel('trap-witch')).toBe(0.3);
 		for (const id of SOFTER) expect(styleFeel(id), id).toBe(0); // as they were heard
+	});
+});
+
+// Item 94 (the maintainer: "a fast moving, smooth sounding arpeggio with a smooth drawn out string bed and spread
+// out, slow 4x4 kick drums. I also like the opposite, a chaotic/fast beat with a slow moving/drawn out bass and
+// strings"; three versions of each heard, all six kept)
+describe('Slipstream and Undertow (item 94)', () => {
+	const SLIP = ['idm-slipstream', 'idm-slipstream-silk', 'idm-slipstream-jet'], UNDER = ['idm-undertow', 'idm-undertow-machine', 'idm-undertow-tide'];
+	const rolls = <T,>(id: string, f: (rc: ReturnType<typeof rollFlavor> & object, r: () => number) => T) => Array.from({ length: 60 }, (_, i) => { const r = seeded(i * 13 + 5); return f(flavorById(id)!, r); });
+
+	it('are two names, three versions each: Roll a song picks a name, each as likely as another, then a version', () => {
+		const r = seeded(94), names = new Map<string, number>(), ids = new Map<string, number>(), N = 8000;
+		for (let i = 0; i < N; i++) { const f = rollFlavor('idm', r)!; names.set(f.name, (names.get(f.name) ?? 0) + 1); ids.set(f.id, (ids.get(f.id) ?? 0) + 1); }
+		expect([...names.keys()].sort()).toEqual(['Arp storm', 'Cascade', 'Homemade', 'Marbles', 'Mash-up', 'Phase', 'Slipstream', 'Undertow']);
+		for (const [name, n] of names) expect(within(n / N, [0.1, 0.15]), name).toBe(true);
+		for (const id of [...SLIP, ...UNDER]) expect(within(ids.get(id)! / N, [0.03, 0.054]), id).toBe(true);
+		// a song keeps the version it was rolled in, and every die of it rolls in that one
+		for (const id of [...SLIP, ...UNDER]) {
+			expect(flavorIdFrom(id, 'idm')).toBe(id);
+			for (const part of ['synth', 'bass', 'drums', 'drift'] as const) expect(flavorFor('idm', id, part, r)?.id).toBe(id);
+		}
+	});
+
+	it('Slipstream: notes on nearly every pad with a soft start, an even kick 74 to 88 times a minute, strings under all of it', () => {
+		for (const id of SLIP) {
+			const kind = flavorById(id)!.recipe;
+			for (const { synth, attack, kicks } of rolls(id, ({ recipe: rc }, r) => ({
+				attack: styleSynthSound(rc.synth, r).synth.envelope!.attackMs!, synth: styleSynthPattern(rc.synthPattern, rc.scale, r).steps.filter(Boolean).length,
+				kicks: styleDrumPattern(rc.drums!, r)[0]!.map(([i]) => i),
+			}))) {
+				expect(synth, id).toBeGreaterThanOrEqual(14);
+				expect(attack, id).toBeGreaterThanOrEqual(4); // ms
+				expect(kicks.length, id).toBeGreaterThanOrEqual(2);
+				const gap = 16 / kicks.length;
+				expect(kicks, id).toEqual(kicks.map((_, k) => k * gap));
+				for (const bpm of kind.tempo) expect(within(bpm * kicks.length / 4, [74, 88]), `${id} at ${bpm}`).toBe(true);
+			}
+			expect([kind.drift.chance, kind.drift.sounds.includes('strings')], id).toEqual([1, true]);
+			expect(kind.chop!.fill, id).toEqual(['climb']); // the new fill, into the next part
+		}
+	});
+
+	it('Undertow: a beat of rolls, ghosts and hits that come and go, over one to four slow notes a bar and long chords', () => {
+		for (const id of UNDER) {
+			const kind = flavorById(id)!.recipe;
+			for (const { hits, odd, slow, bass } of rolls(id, ({ recipe: rc }, r) => {
+				const all = styleDrumPattern(rc.drums!, r).flat();
+				return { hits: all.length, odd: all.filter(([, , x]) => x?.chance || x?.every || x?.ghost || (x?.repeats ?? 1) > 1).length,
+					slow: styleSynthPattern(rc.synthPattern, rc.scale, r).steps.filter(Boolean).length, bass: styleBassPattern(rc.bass!, rc.scale, r).filter((s, i, all) => s && !all[i - 1]?.tie).length }; // (a tied step is the one before held on)
+			})) {
+				expect(hits, id).toBeGreaterThanOrEqual(24);
+				expect(odd / hits, id).toBeGreaterThanOrEqual(0.25);
+				expect(within(slow, [1, 4]), `${id}: ${slow} notes`).toBe(true);
+				expect(within(bass, [1, 4]), `${id}: ${bass} bass notes`).toBe(true);
+			}
+			expect(kind.synth.attack[0], id).toBeGreaterThanOrEqual(30);
+			expect(kind.drift.chance, id).toBe(1);
+		}
+	});
+
+	it('keep their beat and their bass through the song: a part that swaps the groove would calm it down', () => {
+		for (const id of [...SLIP, ...UNDER]) expect(flavorById(id)!.recipe.keeps, id).toEqual(expect.arrayContaining(['bass', 'beat']));
 	});
 });
 

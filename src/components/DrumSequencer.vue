@@ -271,8 +271,8 @@
 						 key (a pattern's own pedals and mix, item 73), lit in the pattern's colour while it
 						 has them; side by side on a short or narrow page (_playView.scss) -->
 					<div v-if="playActive" class="fx-foot">
-						<AmbienceStrip :on="ambientNow" :slot-index="currentSlot" :level="ambience.level"
-							@toggle="toggleAmbientNow" @level="(v: number) => { ambience.level = v; }" />
+						<AmbienceStrip v-model:level="ambience.level" v-model:distance="ambience.distance" v-model:breathe="ambience.breathe"
+							:on="ambientNow" :slot-index="currentSlot" @toggle="toggleAmbientNow" />
 						<button type="button" role="switch" class="hw-cap hw-led-left own-key" :class="{ 'hw-down': justNow }" :style="slotColour(currentSlot)"
 							:aria-checked="justNow ? 'true' : 'false'" :title="`Pattern ${showingName}'s own pedals and levels (off: the whole song's)`"
 							@click="setJust(!justNow)">Just {{ showingName }}</button>
@@ -393,7 +393,8 @@
 				</template>
 				<!-- Ambient sounds (item 82; look A of two mockups): over the pattern keys, whose sounds they are -->
 				<template #ambience>
-					<AmbienceRow :on="ambientNow" :slot-index="currentSlot" :level="ambience.level" @toggle="toggleAmbientNow" @level="(v: number) => { ambience.level = v; }" />
+					<AmbienceRow v-model:level="ambience.level" v-model:distance="ambience.distance" v-model:breathe="ambience.breathe"
+						:on="ambientNow" :slot-index="currentSlot" @toggle="toggleAmbientNow" />
 				</template>
 			</MachineRail>
 			</Teleport>
@@ -1157,9 +1158,9 @@ function setChop(v: Partial<typeof chop>) {
 	if (v.enabled) count('tool/chop');
 	Object.assign(chop, v);
 }
-// Ambient sounds (item 82, src/lib/machines/ambience.ts): their one Level (saved); which are on in
-// each pattern is `slotAmbience`, with the patterns
-const ambience = reactive({ level: AMBIENCE_LEVEL_DEFAULT, even: true });
+// Ambient sounds (item 82, src/lib/machines/ambience.ts): their Level, Near-Far and Breathe (saved, item
+// 94); which are on in each pattern is `slotAmbience`, with the patterns
+const ambience = reactive({ level: AMBIENCE_LEVEL_DEFAULT, even: true, distance: 0, breathe: 0 });
 // The bar playing, counted from Play as the engine counts Chop's (−1 stopped): Chop's screen
 const playBar = ref(-1);
 // The master switch (the plan's item 68, src/audio/master.ts): MASTER in the Pedals card's
@@ -2854,7 +2855,7 @@ const exportState = computed<StepSequencerState>(() => {
 // instrument is soloed
 function ambienceExport(bars?: AmbientSound[][]) {
 	if (anySolo(machineMix.solo) || !(bars ? bars.some((l) => l.length) : ambientNow.value.length)) return undefined;
-	return { level: ambience.level, even: ambience.even, sounds: [...ambientNow.value], bars };
+	return { ...ambience, sounds: [...ambientNow.value], bars };
 }
 
 // A Bass pattern's lists, copied
