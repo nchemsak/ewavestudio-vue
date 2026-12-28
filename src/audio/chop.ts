@@ -133,6 +133,8 @@ export interface ChopHeads {
 	gateOpen: boolean;
 	/** The last bar ended in a stop, whose sound comes back at this bar's start */
 	returning: boolean;
+	/** The silent head still echoes over this bar's first beat (Echo out) */
+	ringing?: boolean;
 }
 export const restingHeads = (): ChopHeads => ({ on: 0, lag: [0, 0], gateOpen: true, returning: false });
 
@@ -179,6 +181,28 @@ class PlanBuilder {
 		this.st.lag[this.st.on] = v;
 	}
 
+	/** Echo out (item 101): the slice [from, from + len) as it comes, then again and again, each softer, on the
+	 * head that played, on past the bar's end until `until`; the other head brings the song back at `back` */
+	echo(from: number, len: number, back: number, until: number) {
+		const st = this.st, { gain, lag } = this.plan.heads[st.on]!, E = 0.004;
+		let v = 1;
+		for (let k = 1; from + k * len < until - 1e-6 && k * len <= MAX_LAG_S; k++) {
+			const t = from + k * len, next = ECHOES[k - 1] ?? 0;
+			gain.push({ t: t - 2 * E, kind: 'set', v }, { t: t - E, kind: 'lin', v: 0 }, { t: t - E / 2, kind: 'set', v: 0 }, { t: t + E / 2, kind: 'lin', v: next });
+			lag.push({ t: t - E * 0.75, kind: 'set', v: k * len });
+			v = next;
+		}
+		gain.push({ t: until - 0.03, kind: 'set', v }, { t: until - 0.001, kind: 'lin', v: 0 });
+		lag.push({ t: until, kind: 'set', v: 0 });
+		const other = this.plan.heads[1 - st.on]!;
+		other.lag.push({ t: back - XF - 0.001, kind: 'set', v: 0 });
+		other.gain.push({ t: back - XF, kind: 'set', v: 0 }, { t: back, kind: 'lin', v: 1 });
+		st.lag = [0, 0];
+		st.on = 1 - st.on;
+		st.returning = true;
+		st.ringing = true;
+	}
+
 	/** A tape stop from t over dur: the speed falls to nothing (`shape`: linear, or 'brake' faster
 	 * at first), the head fades as it stops; silent until `back`, where the sound returns (spun up
 	 * over `spin` seconds if given) */
@@ -213,6 +237,11 @@ class PlanBuilder {
 	}
 }
 
+/** Echo out's echoes: each time this loud */
+export const ECHOES = [0.6, 0.38, 0.22, 0.12];
+/** Echo out's slice, in 16ths: a dotted 8th, as a dub's delay */
+export const ECHO_STEPS = 3;
+
 /** The trance gate's 16ths (a bar of them; runs of open steps are one opening) */
 export const TRANCE = [1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0];
 
@@ -225,23 +254,26 @@ export function barRandom(bar: number, k: number): number {
 }
 
 /** The fill at the end of this bar: the Fill every N bars (its last bar), and with Roll every 2
- * bars or more, a short one halfway (the last 8th repeating its first 32nd); a roll or a climb too
- * slow for the heads (under 40 BPM) is the short one */
-export type ChopMove = 'roll' | 'short' | 'climb' | 'stop' | 'brake' | 'spin';
+ * bars or more, a short one halfway (the last 8th repeating its first 32nd); a roll, a climb or a
+ * bar at half speed too slow for the heads (under 40 BPM) is the short one */
+export type ChopMove = 'roll' | 'short' | 'climb' | 'stop' | 'brake' | 'spin' | 'echo' | 'half';
 /** Climb's slices (item 94): the half bar's first 16th, each time a little faster and so higher, the last an octave up */
 export const CLIMB = 8;
 export const climbRate = (k: number) => 2 ** (k / (CLIMB - 1));
 export function barMove(m: ChopMoves, bar: number, stepS: number): ChopMove | null {
 	if (m.fill === 'off') return null;
 	const n = Math.max(1, Math.round(m.every)), pos = ((bar % n) + n) % n;
-	if (pos === n - 1) return (m.fill === 'roll' || m.fill === 'climb') && 7.5 * stepS > MAX_LAG_S ? 'short' : m.fill;
+	// (how far back each reads by its end, in 16ths)
+	const back = m.fill === 'roll' || m.fill === 'climb' ? 7.5 : m.fill === 'half' ? 8 : 0;
+	if (pos === n - 1) return back * stepS > MAX_LAG_S + 1e-6 ? 'short' : m.fill;
 	return m.fill === 'roll' && n >= 2 && pos === n / 2 - 1 ? 'short' : null;
 }
 
-/** When the fill starts, before the bar's end: the roll and the climb the last half bar, a stop or a
- * spin the last beat, a brake and the short roll the last 8th */
+/** When the fill starts, before the bar's end: half speed the whole bar, the roll, the climb and the echo
+ * the last half bar, a stop or a spin the last beat, a brake and the short roll the last 8th */
+const MOVE_STEPS: Readonly<Record<ChopMove, number>> = { half: 16, roll: 8, climb: 8, echo: 8, stop: 4, spin: 4, brake: 2, short: 2 };
 export function moveStart(move: ChopMove, end: number, stepS: number): number {
-	return end - (move === 'roll' || move === 'climb' ? 8 : move === 'stop' || move === 'spin' ? 4 : 2) * stepS;
+	return end - MOVE_STEPS[move] * stepS;
 }
 
 /** The gate's openings in a bar: [start, end, edge, stays open into what follows]. The fill takes
@@ -290,7 +322,7 @@ export type CutRepeat = { src: number; len: number; from: number; to: number };
  *   a record catching.
  * Scatter and Spread leave out the first beat of all and one a stop comes back on (`returning`).
  */
-export function cutRepeats(cut: ChopCut, g: ChopBar, fillFrom: number | null, returning: boolean): CutRepeat[] {
+export function cutRepeats(cut: ChopCut, g: ChopBar, fillFrom: number | null, returning: boolean, ringing = false): CutRepeat[] {
 	const beatS = 4 * g.stepS, end = g.t0 + g.steps * g.stepS, to = (fillFrom ?? end) + 1e-6;
 	const out: CutRepeat[] = [];
 	if (cut === 'scatter' || cut === 'spread') {
@@ -307,6 +339,7 @@ export function cutRepeats(cut: ChopCut, g: ChopBar, fillFrom: number | null, re
 	} else if (cut === 'skip') {
 		const step = (i: number) => (i >= g.steps ? end : g.t0 + stepTime(i, g.stepS, g.swing));
 		for (let k = 0; k < g.steps / 4; k++) {
+			if (k === 0 && ringing) continue; // (the last bar's echo is on the other head)
 			if (barRandom(g.bar, k + 20) >= 1 / 4) continue;
 			const i = 4 * k + (barRandom(g.bar, k + 30) < 0.5 ? 1 : 2);
 			if (step(i + 2) > to) break;
@@ -338,8 +371,9 @@ export function chopBarPlan(m: ChopMoves, g: ChopBar, st: ChopHeads): ChopPlan {
 	st.gateOpen = open;
 
 	// Scatter, Spread and Skip: their repeats (cutRepeats() above)
-	for (const r of cutRepeats(m.cut, g, from, st.returning)) P.repeat(r.src, r.len, r.from, r.to);
+	for (const r of cutRepeats(m.cut, g, from, st.returning, st.ringing)) P.repeat(r.src, r.len, r.from, r.to);
 	st.returning = false;
+	st.ringing = false;
 
 	// The fill
 	if (move === 'roll') {
@@ -355,5 +389,10 @@ export function chopBarPlan(m: ChopMoves, g: ChopBar, st: ChopHeads): ChopPlan {
 	} else if (move === 'stop') P.stop(from!, beatS, end);
 	else if (move === 'brake') P.stop(from!, 2 * g.stepS, end, 'brake');
 	else if (move === 'spin') P.stop(from!, beatS, end, 'linear', 2 * g.stepS);
+	else if (move === 'echo') P.echo(from!, ECHO_STEPS * g.stepS, end, end + beatS);
+	else if (move === 'half') {
+		P.playAt(from!, 0.5, from!, end);
+		P.switchTo(end, 0);
+	}
 	return P.plan;
 }

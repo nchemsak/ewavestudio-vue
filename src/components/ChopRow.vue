@@ -22,7 +22,7 @@
             <button :ref="(el) => { winEls[k] = el as HTMLButtonElement | null; }" type="button" class="cr-win"
                 :aria-label="`${k === 'cut' ? 'Cut' : 'Fill'}: ${words(k, chop[k])}`" aria-haspopup="listbox"
                 :aria-expanded="open === k ? 'true' : 'false'" :title="tips(k, chop[k])" @click="toggle(k)"
-                @keydown="onWinKey(k, $event)">{{ words(k, chop[k]) }}</button>
+                @keydown="onWinKey(k, $event)">{{ k === 'fill' ? chopFillWindow(chop.fill) : words(k, chop[k]) }}</button>
             <div v-if="open === k" :ref="(el) => { listEl = el as HTMLElement | null; }" class="cr-list" :class="{ up }" role="listbox"
                 :aria-label="k === 'cut' ? 'Cut' : 'Fill'">
                 <button v-for="v in (k === 'cut' ? CHOP_CUTS : CHOP_FILLS)" :key="v" type="button" role="option" class="cr-item"
@@ -69,10 +69,10 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import Knob from './Knob.vue';
 import { useLayer } from '../composables/useLayer';
 import {
-    CHOP_CUTS, CHOP_CUT_TIPS, CHOP_CUT_WORDS, CHOP_EVERY, CHOP_FILLS, CHOP_FILL_TIPS, CHOP_FILL_WORDS, chopMoves, stepIn, type Chop,
+    CHOP_CUTS, CHOP_CUT_TIPS, CHOP_CUT_WORDS, CHOP_EVERY, CHOP_FILLS, CHOP_FILL_TIPS, CHOP_FILL_WORDS, chopFillWindow, chopMoves, stepIn, type Chop,
     type ChopSongBar,
 } from '../lib/machines/chop';
-import { barMove, CLIMB, cutRepeats, gateWindows, moveStart } from '../audio/chop';
+import { barMove, CLIMB, cutRepeats, ECHO_STEPS, ECHOES, gateWindows, moveStart } from '../audio/chop';
 
 const props = defineProps<{
     chop: Chop;
@@ -166,7 +166,7 @@ const view = computed(() => {
     for (const r of cutRepeats(c.cut, { t0: 0, stepS: 1, swing: props.swing, steps: 16, bar: shownBar.value }, from, false)) {
         for (let s = r.from; s < r.to - 1e-6; s += r.len) if (s - r.src > 1e-6) slices += ` M${x(s)} ${TOP + 7} L${x(s)} ${H}`;
     }
-    // The fill over the bar's end: a roll's or a climb's slices, or the stop's speed falling (and spinning back)
+    // The fill over the bar's end: a roll's or a climb's slices, an echo's, a bar at half speed, or the stop's speed falling (and spinning back)
     let fill = '';
     if (move === 'roll' || move === 'short') {
         const parts: [number, number, number][] = move === 'roll' ? [[8, 12, 2], [12, 14, 2], [14, 16, 4]] : [[14, 16, 4]];
@@ -180,6 +180,16 @@ const view = computed(() => {
             const s = from! + k, top = H - (H - TOP) * (0.25 + (0.75 * k) / (CLIMB - 1));
             fill += ` M${x(s)} ${H} L${x(s)} ${top} L${x(s + 0.6)} ${top} L${x(s + 0.6)} ${H}`;
         }
+    } else if (move === 'echo') {
+        // (beat 3's slice, then its echoes, each lower)
+        for (let k = 0; from! + k * ECHO_STEPS < 16; k++) {
+            const s = from! + k * ECHO_STEPS, e = Math.min(16, s + ECHO_STEPS * 0.8), top = H - (H - TOP) * (k ? ECHOES[k - 1]! : 1);
+            fill += ` M${x(s)} ${H} L${x(s)} ${top} L${x(e)} ${top} L${x(e)} ${H}`;
+        }
+    } else if (move === 'half') {
+        // (the bar's first two beats, each twice as long, lower down)
+        const top = H - (H - TOP) * 0.55;
+        for (const s of [0, 8]) fill += ` M${x(s)} ${H} L${x(s)} ${top} L${x(s + 6)} ${top} L${x(s + 6)} ${H}`;
     } else if (move) {
         const pts: string[] = [];
         for (let i = 0; i <= 20; i++) {

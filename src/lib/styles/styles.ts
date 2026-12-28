@@ -4,7 +4,8 @@
 // (scripts/audition-styles); item 76 merged five into two and added three
 // (scripts/audition-roll-song-3); item 85 tidied the list: four new names, one style and six
 // flavours out of it; item 87 put sixteen in, which the maintainer kept from another page
-// (scripts/audition-kinds-87); items 90 and 91 four and two more, and item 94 two for three. A style steers every die that rolls a sound, a pattern or a song: each
+// (scripts/audition-kinds-87); items 90 and 91 four and two more, and item 94 two for three; item 101 put five
+// names in and took five out. A style steers every die that rolls a sound, a pattern or a song: each
 // machine's Sound and Pattern dice, the Song dice and Roll a song, which also sets the tempo, the
 // swing and the scale. This file is their names, the saved values' checks and the loader of their
 // recipes (recipes.ts, a chunk of its own, as the drum kit's data: loaded when a style is first
@@ -21,10 +22,12 @@ export const STYLES: readonly Style[] = [
 	{ id: 'ambient', name: 'Ambient', short: 'Ambient', flavors: [
 		{ id: 'ambient-float', name: 'Float' },
 		{ id: 'ambient-pulse', name: 'Pulse' },
-		{ id: 'ambient-bells', name: 'Bells' },
 		{ id: 'ambient-garden', name: 'Garden' },
+		{ id: 'ambient-cinematic', name: 'Cinematic' }, // two versions, as Slipstream has three (item 101)
+		{ id: 'ambient-cinematic-keys', name: 'Cinematic' },
 		{ id: 'beach-dub', name: 'Dub' }, // from Beach (item 87)
-	] },
+	// (left the list in item 101, with Phase, Marbles, Wonky and Dungeon)
+	], gone: [{ id: 'ambient-bells', name: 'Bells' }] },
 	// Synthwave & synth-pop (item 76: the two 80s styles as one)
 	{ id: 'synthwave', name: 'Synthwave & synth-pop', short: 'Synthwave', flavors: [
 		{ id: 'synthwave-outrun', name: 'Outrun' },
@@ -39,9 +42,12 @@ export const STYLES: readonly Style[] = [
 		{ id: 'house-acid', name: 'Acid' },
 		{ id: 'techno-driving', name: 'Driving' },
 		{ id: 'techno-hypnotic', name: 'Hypnotic' },
-		{ id: 'trance-uplifting', name: 'Uplifting' },
+		{ id: 'trance-uplifting', name: 'Trance' }, // (Uplifting until item 101: "Did we lose Trance somewhere along the way?")
 		{ id: 'trance-progressive', name: 'Progressive' },
 		{ id: 'club-jersey', name: 'Jersey' },
+		{ id: 'club-dubstep', name: 'Dubstep' }, // (item 101)
+		{ id: 'club-dubstep-heavy', name: 'Dubstep' },
+		{ id: 'club-garage-night', name: 'UK garage' },
 	], gone: [{ id: 'techno-industrial', name: 'Industrial' }] },
 	{ id: 'dnb', name: 'Drum and bass', short: 'Drum&bass', flavors: [
 		{ id: 'dnb-liquid', name: 'Liquid' },
@@ -61,11 +67,14 @@ export const STYLES: readonly Style[] = [
 		{ id: 'idm-undertow-tide', name: 'Undertow' },
 		{ id: 'idm-mashup', name: 'Mash-up' }, // the four instruments from four of the others' (recipes.ts)
 		{ id: 'idm-homemade', name: 'Homemade' }, // its drums made of the song's own Synth (item 90)
+		{ id: 'idm-kitchen', name: 'Kitchen' }, // Homemade's relatives, other things for drums (item 101)
+		{ id: 'idm-kitchen-glass', name: 'Kitchen' },
+		{ id: 'idm-machine', name: 'Machine room' },
+		{ id: 'idm-machine-belt', name: 'Machine room' },
 		{ id: 'idm-cascade', name: 'Cascade' },
-		{ id: 'idm-marbles', name: 'Marbles' },
-		{ id: 'idm-phase', name: 'Phase' },
-	// (left the list in item 94)
-	], gone: [{ id: 'idm-cutup', name: 'Cut-up' }, { id: 'idm-clockwork', name: 'Clockwork' }, { id: 'idm-deconstructed', name: 'Deconstructed' }] },
+	// (the first three left the list in item 94)
+	], gone: [{ id: 'idm-cutup', name: 'Cut-up' }, { id: 'idm-clockwork', name: 'Clockwork' }, { id: 'idm-deconstructed', name: 'Deconstructed' },
+		{ id: 'idm-marbles', name: 'Marbles' }, { id: 'idm-phase', name: 'Phase' }] },
 	{ id: 'trap', name: 'Trap & witch house', short: 'Trap', flavors: [
 		{ id: 'trap-trap', name: 'Trap' },
 		{ id: 'trap-witch', name: 'Witch house' },
@@ -78,9 +87,8 @@ export const STYLES: readonly Style[] = [
 	{ id: 'lofi', name: 'Lofi', short: 'Lofi', flavors: [
 		{ id: 'lofi-lofi', name: 'Lofi' },
 		{ id: 'lofi-triphop', name: 'Trip hop' },
-		{ id: 'idm-wonky', name: 'Wonky' }, // from Glitch (item 85)
 		{ id: 'lofi-noir', name: 'Noir' },
-	], gone: [{ id: 'lofi-chill', name: 'Chillhop' }] },
+	], gone: [{ id: 'lofi-chill', name: 'Chillhop' }, { id: 'idm-wonky', name: 'Wonky' }] }, // (Wonky from Glitch, item 85)
 	// Daydream and Nightmare (item 85): Horror in two, its saved id the Nightmare's; Daydream has
 	// Beach's place in the list
 	{ id: 'daydream', name: 'Daydream', short: 'Daydream', flavors: [
@@ -95,8 +103,8 @@ export const STYLES: readonly Style[] = [
 	{ id: 'horror', name: 'Nightmare', short: 'Nightmare', flavors: [
 		{ id: 'horror-haunted', name: 'Haunted' },
 		{ id: 'horror-soundtrack', name: 'Soundtrack' },
-		{ id: 'horror-dungeon', name: 'Dungeon' },
-	] },
+		{ id: 'horror-chase-hide', name: 'Chase' }, // (item 101)
+	], gone: [{ id: 'horror-dungeon', name: 'Dungeon' }] },
 	// Boss battle (item 76: Video game renamed, its saved id kept)
 	{ id: 'game', name: 'Boss battle', short: 'Boss battle', flavors: [
 		{ id: 'game-boss', name: 'Boss' },

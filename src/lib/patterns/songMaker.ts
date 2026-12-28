@@ -4,4 +4,4 @@ export * from './song';
 export { letters } from './arrange';
 export { withoutChanges } from './changes';
 export { introCarries, partSounds, rollPartSounds } from './partSounds';
-export { rollAmbience } from './songAmbience';
+export { rollAmbience, rollWeather } from './songAmbience';

@@ -15412,6 +15412,14 @@ test('Chop (item 65): a row in Song, picking no instrument; its toggle (counted)
 	await page.keyboard.press('ArrowRight');
 	await expect(row.getByRole('button', { name: 'Fill: Stop' })).toBeVisible();
 	await page.waitForTimeout(SETTLED);
+	// The two newest (item 101), at the list's end, their words whole in their window
+	await row.getByRole('button', { name: 'Fill: Stop' }).click();
+	const fills = page.getByRole('listbox', { name: 'Fill' });
+	await expect(fills.getByRole('option')).toHaveCount(8);
+	await expect(fills.getByRole('option', { name: /^Echo out/ })).toContainText('beat 3');
+	await expect(fills.getByRole('option', { name: /^Half speed/ })).toContainText('an octave lower');
+	for (const o of await fills.getByRole('option').all()) expect(await o.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+	await page.keyboard.press('Escape');
 	// Every: 4, 8, At change (item 75), then round to 1; Shift+click back to At change and 8
 	await row.getByRole('button', { name: 'Fill every 4 bars' }).click();
 	await row.getByRole('button', { name: 'Fill every 8 bars' }).click();
@@ -15441,6 +15449,18 @@ test('Chop (item 65): a row in Song, picking no instrument; its toggle (counted)
 	await expect(toggle).toHaveAttribute('aria-checked', 'false');
 
 	// A project with it on keeps it; File → New turns it off
+	for (const [fill, words, short] of [['echo', 'Echo out', 'Echo'], ['half', 'Half speed', 'Half']]) {
+		await importChanged(page, words, (d) => { d.chop = { enabled: true, cut: 'off', fill, every: 2, depth: 1 }; });
+		const win = row.getByRole('button', { name: `Fill: ${words}` });
+		await expect(win).toBeVisible();
+		await expect(win).toHaveText(short); // (in its window; whole in the list and in its name)
+		for (const width of [1600, 1024, 820]) {
+			await page.setViewportSize({ width, height: 1200 });
+			expect(await win.evaluate((el) => el.scrollWidth <= el.clientWidth), `${words} at ${width}`).toBe(true);
+		}
+		await page.setViewportSize({ width: 1600, height: 1200 });
+		await expect(row.locator('path.cr-fill')).toHaveCount(1); // (drawn on its screen)
+	}
 	await importChanged(page, 'Chopped', (d) => { d.chop = { enabled: true, cut: 'scatter', fill: 'spin', every: 2, depth: 0.5 }; });
 	await expect(toggle).toHaveAttribute('aria-checked', 'true');
 	await expect(row.getByRole('button', { name: 'Cut: Scatter' })).toBeVisible();
@@ -15520,6 +15540,31 @@ test('Chop in the export (item 65): 1/16 halves every 16th, Depth mixes it back,
 		expect(at(7) / at(0), `bar ${bar + 1}, its last 16th over the climb's first`).toBeLessThan(2.3);
 		expect(at(4), `bar ${bar + 1}, on its way`).toBeGreaterThan(at(0) * 1.2);
 	}
+
+	// Echo out (item 101) every bar: beat 3 is heard once, then again a dotted 8th later and softer, twice, and the
+	// next bar comes back at once
+	await importDrift(page, 'Chop echo', held, (d) => { chord(d); d.chop = chop({ cut: 'off', fill: 'echo', every: 1 }); });
+	const echo = await render();
+	for (const bar of [1, 2, 3]) {
+		const t = bar * 2 + 1, loud = (k: number) => wavWindow(echo, t + k * 0.375 + 0.03, t + k * 0.375 + 0.2).rms, whole = wavWindow(echo, t - 0.6, t - 0.1).rms;
+		expect(loud(0) / whole, `bar ${bar + 1}, beat 3 itself`).toBeGreaterThan(0.7);
+		for (const [k, level] of [[1, 0.6], [2, 0.38]] as const) {
+			expect(loud(k) / loud(0), `bar ${bar + 1}, echo ${k}`).toBeGreaterThan(level * 0.75);
+			expect(loud(k) / loud(0), `bar ${bar + 1}, echo ${k}`).toBeLessThan(level * 1.3);
+		}
+		if (bar < 3) expect(wavWindow(echo, t + 1.06, t + 1.3).rms / whole, `bar ${bar + 2}`).toBeGreaterThan(0.7);
+	}
+
+	// Half speed (item 101) every second bar: the whole bar an octave lower than the one before it
+	await importDrift(page, 'Chop half speed', held, (d) => { chord(d); d.chop = chop({ cut: 'off', fill: 'half', every: 2 }); });
+	const slow = wavSamples(await render());
+	const heard = (from: number, to: number) => {
+		let n = 0;
+		for (let i = Math.round(from * slow.rate) + 1; i < Math.round(to * slow.rate); i++) if ((slow.samples[i - 1] < 0) !== (slow.samples[i] < 0)) n++;
+		return n / (to - from);
+	};
+	expect(heard(6.2, 7.8) / heard(4.2, 5.8), 'bar 4 at half speed, bar 3 as it is').toBeGreaterThan(0.42);
+	expect(heard(6.2, 7.8) / heard(4.2, 5.8), 'bar 4 at half speed, bar 3 as it is').toBeLessThan(0.58);
 
 	// Bass alone, a long note every beat: at Pedals 0 uncut, at Pedals 100 % cut; with Drift's chord
 	// and a trance gate with a roll every bar, the machine stems add up to the mix

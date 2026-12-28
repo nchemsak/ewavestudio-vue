@@ -136,11 +136,17 @@ export function styleSynthSound(rc: SynthRecipe, r: Rng): SynthPreset {
 // Drums made of the Synth START
 // Homemade's (the plan's item 90): a hit a slot, each a Synth sound at a note of its own, rolled as the
 // Synth's sound is (madeHits.ts keeps how each is made)
-export type HitRecipe = { name: string; sound: SynthRecipe & { waves: readonly Wave[] }; hz: Range };
-export function styleMadeHits(rc: readonly HitRecipe[], r: Rng): MadeHit[] {
+// (`step`: the note of the song's scale the hit is tuned to, in the octave nearest the middle of `hz`: item
+// 101's pots and glasses ring in tune)
+export type HitRecipe = { name: string; sound: SynthRecipe & { waves: readonly Wave[] }; hz: Range; step?: number };
+export function styleMadeHits(rc: readonly HitRecipe[], r: Rng, key?: { rootHz: number; scale: KeyScale }): MadeHit[] {
+	const inKey = (h: HitRecipe, k: { rootHz: number; scale: KeyScale }) => {
+		const hz = k.rootHz * 2 ** (degreeSemis(h.step!, k.scale) / 12);
+		return Math.round(hz * 2 ** Math.round(Math.log2(Math.sqrt(h.hz[0] * h.hz[1]) / hz)) * 10) / 10;
+	};
 	return rc.map((h, k) => {
 		const s = styleSynthSound(h.sound, r);
-		return { id: `made:${k + 1}`, name: h.name, hz: logBetween(r, h.hz), wave: s.wave as Wave, synth: hitSynth(s.synth) };
+		return { id: `made:${k + 1}`, name: h.name, hz: key && h.step != null ? inKey(h, key) : logBetween(r, h.hz), wave: s.wave as Wave, synth: hitSynth(s.synth) };
 	});
 }
 // Drums made of the Synth END
@@ -486,6 +492,9 @@ export type DriftRecipe = {
 	sounds: readonly string[];               // DRIFT_SOUNDS ids to start from
 	cutoff?: Range;                          // Hz, log (else the sound's own)
 	more?: Partial<DriftVoice>;              // settings over the sound's
+	// The newer sounds some of its songs have (item 101), each as it was heard: its own Motion, Octave and
+	// Voicing (not the recipe's), its Cutoff here (else its own, as a guitar's), and its own Level in the rail
+	own?: Readonly<Record<string, { cutoff?: number; level: number }>>;
 	progression: 'random' | 'hold' | 'sway';
 	// Its rows (item 69): Motion (a shape, its bars a cycle, its depth) and Pulse
 	motion?: { shape: MotionShape; rates: readonly number[]; depth: Range };
@@ -499,14 +508,17 @@ export type DriftRecipe = {
 	in?: readonly Energy[]; // the parts it plays in alone (item 87: a break's one big chord; else all but a groove)
 };
 
-export function styleDriftSound(rc: DriftRecipe, r: Rng): DriftVoice {
-	const base = DRIFT_SOUNDS.find((s) => s.id === pick(r, rc.sounds))?.sound ?? DRIFT_SOUNDS[0].sound;
-	const v: DriftVoice = { ...base, ...rc.more };
-	if (rc.cutoff) v.cutoff = clamp(logBetween(r, rc.cutoff), DRIFT_RANGES.cutoff);
-	if (rc.motion) Object.assign(v, { motionShape: rc.motion.shape, motionRate: pick(r, rc.motion.rates), motionDepth: between(r, rc.motion.depth, 0.05) });
+/** A sound for Drift, and the Level that goes with it */
+export function styleDrift(rc: DriftRecipe, r: Rng): { sound: DriftVoice; level: number } {
+	const id = pick(r, rc.sounds), own = rc.own?.[id];
+	const base = DRIFT_SOUNDS.find((s) => s.id === id)?.sound ?? DRIFT_SOUNDS[0].sound;
+	const v: DriftVoice = own ? { ...base, cutoff: own.cutoff ?? base.cutoff } : { ...base, ...rc.more };
+	if (rc.cutoff && !own) v.cutoff = clamp(logBetween(r, rc.cutoff), DRIFT_RANGES.cutoff);
+	if (rc.motion && !own) Object.assign(v, { motionShape: rc.motion.shape, motionRate: pick(r, rc.motion.rates), motionDepth: between(r, rc.motion.depth, 0.05) });
 	if (rc.pulse) Object.assign(v, { pulseMode: rc.pulse.mode, pulseDepth: between(r, rc.pulse.depth, 0.05) });
-	return v;
+	return { sound: v, level: own?.level ?? rc.level ?? DRIFT_FULL };
 }
+export const styleDriftSound = (rc: DriftRecipe, r: Rng): DriftVoice => styleDrift(rc, r).sound;
 
 // Drift's chords: plates (0–5, the key's chord in thirds)
 const I = [0, 1, 2], III = [1, 2, 3], V = [2, 3, 4], VII = [3, 4, 5];

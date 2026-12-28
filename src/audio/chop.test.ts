@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-	barMove, CLIMB, chopBarPlan, climbRate, cutRepeats, gateWindows, moveStart, restingHeads, TRANCE, XF, MAX_LAG_S,
+	barMove, CLIMB, chopBarPlan, climbRate, cutRepeats, ECHO_STEPS, ECHOES, gateWindows, moveStart, restingHeads, TRANCE, XF, MAX_LAG_S,
 	type Auto, type ChopHeads, type ChopMoves, type ChopPlan,
 } from './chop';
 import { CHOP_CUTS, CHOP_EVERY, CHOP_FILLS, chopMoves } from '../lib/machines/chop';
@@ -72,8 +72,8 @@ describe('Chop: the fills', () => {
 		expect(barMove({ cut: 'off', fill: 'roll', every: 1 }, 0, (MAX_LAG_S + 0.1) / 7.5)).toBe('short');
 		expect(barMove({ cut: 'off', fill: 'climb', every: 1 }, 0, (MAX_LAG_S + 0.1) / 7.5)).toBe('short');
 		expect(at({ cut: 'off', fill: 'climb', every: 4 }, 4)).toEqual([null, null, null, 'climb']);
-		expect([moveStart('roll', 16, 1), moveStart('climb', 16, 1), moveStart('stop', 16, 1), moveStart('spin', 16, 1), moveStart('brake', 16, 1), moveStart('short', 16, 1)])
-			.toEqual([8, 8, 12, 12, 14, 14]);
+		expect([moveStart('roll', 16, 1), moveStart('climb', 16, 1), moveStart('stop', 16, 1), moveStart('spin', 16, 1), moveStart('brake', 16, 1), moveStart('short', 16, 1), moveStart('echo', 16, 1), moveStart('half', 16, 1)])
+			.toEqual([8, 8, 12, 12, 14, 14, 8, 0]);
 	});
 
 	it('Roll repeats beat 3\'s first 8th, then 16th, then 32nd, then comes back to the sound as it comes', () => {
@@ -129,6 +129,53 @@ describe('Chop: the fills', () => {
 				expect([up.t, up.dur, up.curve[0], up.curve.at(-1)]).toEqual([end, 2 * STEP, 0, 0]);
 			}
 		}
+	});
+});
+
+describe('Chop: Echo out and Half speed (item 101)', () => {
+	/** A head's gain or lag at t, from what's been laid on it */
+	const at = (events: Auto[], t: number, v = 0) => {
+		let from = 0;
+		for (const e of events) {
+			if (e.kind === 'curve') continue;
+			if (e.kind === 'lin' && e.t > t) return v + ((e.v - v) * (t - from)) / (e.t - from);
+			if (e.t > t) break;
+			v = e.v; from = e.t;
+		}
+		return v;
+	};
+	it('Echo out plays beat 3\'s first dotted 8th again and again, each softer, on over the next bar\'s first beat, while the song comes back on the other head', () => {
+		const st = restingHeads(), p = chopBarPlan({ cut: 'off', fill: 'echo', every: 1 }, bar(0), st), [on, other] = p.heads;
+		const from = 8 * STEP, len = ECHO_STEPS * STEP, end = 16 * STEP;
+		for (const k of [0, 1, 2, 3]) {
+			const t = from + (k + 0.5) * len;
+			expect(at(on.lag, t), `echo ${k}`).toBeCloseTo(k * len, 6);
+			expect(at(on.gain, t, 1), `echo ${k}`).toBeCloseTo(k ? ECHOES[k - 1]! : 1, 6);
+		}
+		expect([...ECHOES].sort((a, b) => b - a)).toEqual(ECHOES);
+		// Gone by the end of the next bar's first beat; the song itself is back on the bar line
+		expect(at(on.gain, end + 4 * STEP, 1)).toBe(0);
+		expect([at(other.gain, end - 0.01), at(other.gain, end), at(other.lag, end)]).toEqual([0, 1, 0]);
+		expect([st.on, st.lag, st.returning, st.ringing]).toEqual([1, [0, 0], true, true]);
+		// That beat's repeats (Skip, Spread and Scatter) wait for it, then all is as it was
+		for (const cut of ['skip', 'spread', 'scatter'] as const) for (let n = 1; n < 40; n++) {
+			const s: ChopHeads = { on: 1, lag: [0, 0], gateOpen: true, returning: true, ringing: true };
+			const q = chopBarPlan({ cut, fill: 'off', every: 1 }, bar(n), s);
+			for (const e of [...q.heads[0].gain, ...q.heads[1].gain]) expect(e.t - bar(n).t0).toBeGreaterThan(4 * STEP);
+			expect(s.ringing).toBe(false);
+		}
+	});
+	it('Half speed plays the whole bar\'s first half, an octave lower, then the sound as it comes; too slow for the heads, the short roll', () => {
+		const st = restingHeads(), g = bar(3), p = chopBarPlan({ cut: '1/16', fill: 'half', every: 4 }, g, st);
+		for (const u of [0, 0.25, 0.5, 0.9]) {
+			const t = g.t0 + u * 16 * STEP;
+			expect(t - at(p.heads[0].lag, t)).toBeCloseTo(g.t0 + (t - g.t0) / 2, 6);
+		}
+		// (the gate open: the fill has the bar)
+		expect(p.gate).toEqual([]);
+		expect([st.on, st.lag[st.on], st.gateOpen, st.returning]).toEqual([1, 0, true, false]);
+		expect(barMove({ cut: 'off', fill: 'half', every: 1 }, 0, MAX_LAG_S / 8)).toBe('half'); // 40 BPM
+		expect(barMove({ cut: 'off', fill: 'half', every: 1 }, 0, (MAX_LAG_S + 0.1) / 8)).toBe('short');
 	});
 });
 
@@ -218,6 +265,8 @@ describe('Chop: bar after bar', () => {
 					expect(inside, `${cut} ${fill} ${every} swing ${swing}: a curve at ${c.t}`).toEqual([]);
 				}
 			}
+			// Each control's changes come in order, whatever bar laid them (an echo rings on into the next: item 101)
+			for (const events of all) for (let i = 1; i < events.length; i++) expect(events[i]!.t, `${cut} ${fill} ${every} swing ${swing}`).toBeGreaterThanOrEqual(events[i - 1]!.t - 1e-9);
 			// The heads read no further back than they can
 			for (const i of [2, 4]) for (const e of all[i]!) {
 				const v = e.kind === 'curve' ? Math.max(...e.curve) : e.v;
