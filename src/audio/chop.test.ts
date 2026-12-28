@@ -246,32 +246,35 @@ describe('Chop: Skip and Spread (item 79)', () => {
 describe('Chop: bar after bar', () => {
 	// What the live engine does: each bar's plan as the bar starts, the heads kept from bar to bar
 	it('never lays a change inside a tape stop\'s curve, nor before its bar starts, whatever the settings', () => {
+		// (what's wrong is gathered and looked at once a setting: an expect() for every change took the Checks over the 5
+		// seconds a test has)
 		for (const cut of CHOP_CUTS) for (const fill of CHOP_FILLS) for (const every of CHOP_EVERY) for (const swing of [0, 0.33]) {
-			const st = restingHeads();
+			const st = restingHeads(), wrong: string[] = [];
 			const all: Auto[][] = [[], [], [], [], []];
 			for (let n = 0; n < 17; n++) {
 				const g = { ...bar(n), swing };
 				// At change (item 75) as the song asks: a change every third bar
 				const p = chopBarPlan(chopMoves({ cut, fill, every }, { on: true, change: n % 3 === 2 }), g, st);
 				params(p).forEach((events, i) => {
-					for (const e of events) expect(e.t, `${cut} ${fill} ${every}: bar ${n}`).toBeGreaterThanOrEqual(g.t0 - 1e-9);
+					for (const e of events) if (!(e.t >= g.t0 - 1e-9)) wrong.push(`before bar ${n}: ${e.t}`);
 					all[i]!.push(...events);
 				});
 			}
 			for (const events of all) {
 				for (const c of events) {
 					if (c.kind !== 'curve') continue;
-					const inside = events.filter((e) => e !== c && e.t >= c.t - 1e-9 && e.t < c.t + c.dur - 1e-9);
-					expect(inside, `${cut} ${fill} ${every} swing ${swing}: a curve at ${c.t}`).toEqual([]);
+					for (const e of events) if (e !== c && e.t >= c.t - 1e-9 && e.t < c.t + c.dur - 1e-9) wrong.push(`inside a curve at ${c.t}: ${e.t}`);
 				}
+				// Each control's changes come in order, whatever bar laid them (an echo rings on into the next: item 101)
+				for (let i = 1; i < events.length; i++) if (!(events[i]!.t >= events[i - 1]!.t - 1e-9)) wrong.push(`out of order: ${events[i]!.t} after ${events[i - 1]!.t}`);
 			}
-			// Each control's changes come in order, whatever bar laid them (an echo rings on into the next: item 101)
-			for (const events of all) for (let i = 1; i < events.length; i++) expect(events[i]!.t, `${cut} ${fill} ${every} swing ${swing}`).toBeGreaterThanOrEqual(events[i - 1]!.t - 1e-9);
 			// The heads read no further back than they can
 			for (const i of [2, 4]) for (const e of all[i]!) {
 				const v = e.kind === 'curve' ? Math.max(...e.curve) : e.v;
-				expect(v).toBeLessThanOrEqual(MAX_LAG_S);
+				if (!(v <= MAX_LAG_S)) wrong.push(`too far back at ${e.t}: ${v}`);
 			}
+			expect(all.some((events) => events.length > 0) || (cut === 'off' && fill === 'off'), `${cut} ${fill} ${every}: something laid`).toBe(true);
+			expect(wrong, `${cut} ${fill} ${every} swing ${swing}`).toEqual([]);
 		}
 	});
 });
