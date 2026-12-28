@@ -459,7 +459,7 @@ const badgeNote = computed(() => (props.chord !== undefined ? props.chord : stop
 // which two is where the pattern is (pianoLow), and the hit playing lights its key there
 const NARROW_CARD = 560; // px: under it, two octaves of keys would be too thin for a finger
 const stacked = computed(() => !props.compact || !!props.tall);
-const cardWidth = ref(0);
+const cardWidth = ref(window.innerWidth); // (until it's measured: a part that's closed has no width)
 const wide = computed(() => stacked.value && cardWidth.value >= NARROW_CARD);
 const hasSets = computed(() => !stacked.value || mode.value === 'arp' || keyScale.value === 'none');
 const falling = computed(() => stacked.value && fallingNotes.value);
@@ -661,7 +661,8 @@ const showHint = computed(() => !generatedOnce.value && !tour.value && props.cho
 const mmRoot = ref<HTMLElement | null>(null);
 const away = ref(false);
 let mmScreen: OnScreen | null = null;
-// (and its width, which decides the piano's octaves; 0 is a card out of sight, which keeps what it had)
+// (and its width, which decides the piano's octaves; 0 is a card out of sight, which keeps what it had.
+// It's taken up a frame later: a size that changes while sizes are being told is an error to Safari)
 const fit = (w: number) => { if (w) cardWidth.value = w; };
 let sized: ResizeObserver | null = null;
 onMounted(() => {
@@ -669,7 +670,8 @@ onMounted(() => {
     if (!el) return;
     mmScreen = watchOnScreen(el, (on) => { away.value = !on; });
     fit(el.clientWidth);
-    sized = new ResizeObserver(([e]) => fit(e.contentRect.width));
+    if (typeof ResizeObserver === 'undefined') return;
+    sized = new ResizeObserver(([e]) => { const w = e.contentRect.width; requestAnimationFrame(() => fit(w)); });
     sized.observe(el);
 });
 onBeforeUnmount(() => { mmScreen?.stop(); sized?.disconnect(); });

@@ -13,7 +13,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   both?"). This is the card in the Full view and the Simple view (`is-stacked`); phone mode's (`compact`
   without `tall`) is as it was, the piano beside the screen. A, the same parts with a longer screen, was the third.
   - **Top to bottom**: the screen; **two octaves of piano right under it**; then Scale, Range and Generate on one
-    line. A narrow card (under 560 px of its own width, `is-wide` off: `ResizeObserver`) has one octave, its keys
+    line. A narrow card (under 560 px of its own width, `is-wide` off: a `ResizeObserver`, its answer taken up a frame later, or Safari reports an error) has one octave, its keys
     132 px long, and Generate on a line of its own. An arpeggio's settings come in over the screen, on one line
     (`has-sets`), and take their height from it, so on a wide card the piano stays put and the card is as tall in
     both modes (288 px, as it was; under 640 px across it grows by them). Melody's note is there only while no

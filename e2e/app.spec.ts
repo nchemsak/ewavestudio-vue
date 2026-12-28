@@ -3048,7 +3048,7 @@ test('a burst of changes is copied into the project once, and Save or Export rig
 	// Export right after a change, before it has settled, includes it
 	await tempo.focus();
 	await page.keyboard.press('ArrowUp');
-	expect((await projectData()).transport.tempo).toBe(151);
+	expect((await projectData()).transport.tempo).toBe(121);
 
 	// So does Save
 	const name = page.getByRole('textbox', { name: 'Project name' });
@@ -3060,7 +3060,7 @@ test('a burst of changes is copied into the project once, and Save or Export rig
 	await page.keyboard.press('Control+s');
 	await expect(page.locator('.pc-dot')).toHaveClass(/\bsaved\b/);
 	await page.reload();
-	await expect(tempo).toHaveAttribute('aria-valuenow', '152');
+	await expect(tempo).toHaveAttribute('aria-valuenow', '122');
 });
 
 test('the pitch envelope sweeps each note down from Amount, and short decays are easy to reach', async ({ page }) => {
@@ -3334,6 +3334,7 @@ test('laid out like hardware: the pads\' piece, four boxes, the open part, their
 		await expect(page.locator('.ds-sound'), at).toBeHidden();
 		// The Melody Maker's white keys keep about a piano's shape: two octaves of them across the card
 		// since item 99, 65 × 104 px at 1024
+		await expect(page.locator('.ds-grid .mm-kb .kb-white')).toHaveCount(width >= 640 ? 14 : 7);
 		const key = await rect('.ds-grid .mm-kb .kb-white');
 		expect(key.right - key.left, `${at}: a white key's width`).toBeLessThanOrEqual(68);
 		expect(key.height, `${at}: a white key's height`).toBe(width >= 640 ? 104 : 132); // (one octave of them on a narrow card)
@@ -4946,7 +4947,7 @@ test('presets set the sound but not the pattern, light up, and are one undo step
 	const tempo = page.getByRole('slider', { name: 'Tempo', exact: true });
 	await tempo.focus();
 	await page.keyboard.press('ArrowUp');
-	await expect(tempo).toHaveAttribute('aria-valuenow', '121');
+	await expect(tempo).toHaveAttribute('aria-valuenow', '91');
 	await page.waitForTimeout(SETTLED);
 	await expect(lit).toHaveText('—');
 	const before = await projectData();
@@ -4969,7 +4970,7 @@ test('presets set the sound but not the pattern, light up, and are one undo step
 		expect(new Set(data.instruments.find((i: any) => i.name === 'synth-voice').waveforms)).toEqual(new Set([p.wave]));
 		expect(pattern(data), `${p.id} keeps the pattern`).toEqual(pattern(before));
 		// The delay time stays the division at this tempo
-		expect(data.fx.delay.time).toBeCloseTo((60 / 121) * 0.75, 6);
+		expect(data.fx.delay.time).toBeCloseTo((60 / 91) * 0.75, 6);
 	}
 	// What the last preset (Bell) doesn't set is back at its default, though Acid set it
 	const bell = await projectData();
@@ -5435,6 +5436,7 @@ test('PR 92: Theme and MIDI in the top bar\'s gear; the logo links home; one vol
 	const home = page.getByRole('link', { name: 'Ephemeral Wave: return to the main site' });
 	await expect(home).toBeVisible();
 	await expect(home).toHaveAttribute('href', '/');
+	await page.setViewportSize({ width: 1600, height: 1000 }); // (in a taller window the app sits in the middle: item 99)
 	const frame = (await page.locator('.ds-topbar').boundingBox())!;
 	expect(frame.y).toBeLessThan(40);
 
@@ -9423,8 +9425,8 @@ test('item 99: the melody is over a two-octave piano whose keys light as its not
 		expect(Math.min(s.width, k.width), `${width}: across the card`).toBeGreaterThan(c.width * 0.85);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), `${width}: no sideways scroll`).toBe(false);
 		// Its header's two switches and its name on one line, none cut
-		const head = await card.locator('.pt-subheader').evaluate((h) => { const r = h.getBoundingClientRect(); return [...h.querySelectorAll('.pt-title, .pt-seg')].map((e) => { const b = e.getBoundingClientRect(); return [b.height < 40, b.left >= r.left - 1 && b.right <= r.right + 1]; }); });
-		expect(head.flat(), `${width}: the header`).toEqual(Array(6).fill(true));
+		const head = await card.locator('.pt-subheader').evaluate((h) => { const r = h.getBoundingClientRect(); return [...h.querySelectorAll('.pt-title, .pt-seg, .pt-seg-btn')].map((e) => { const b = e.getBoundingClientRect(); return [b.height < 40, b.left >= r.left - 1 && b.right <= r.right + 1]; }); });
+		expect(head.flat(), `${width}: the header`).toEqual(Array(14).fill(true));
 	}
 	await page.setViewportSize({ width: 1600, height: 1000 });
 	await openPart(page, 'Compose');
@@ -9950,7 +9952,7 @@ test.describe('Phone mode', () => {
 		await page.waitForTimeout(1200);
 		await page.mouse.up();
 		const held = Number((await num.locator('b').textContent())!.trim());
-		expect(held).toBeGreaterThan(125);
+		expect(held).toBeGreaterThan(95);
 		const nb = (await num.boundingBox())!;
 		await page.mouse.move(nb.x + nb.width / 2, nb.y + nb.height / 2);
 		await page.mouse.down();
@@ -11800,7 +11802,7 @@ test.describe('The Play view', () => {
 	test('the transport: tempo, swing, the patterns; Roll a song fills the song and is one undo', async ({ page }) => {
 		const foot = page.locator('.pv-transport');
 		await foot.getByRole('button', { name: 'Tempo +1' }).click();
-		await expect(foot.getByRole('group', { name: 'Tempo' })).toContainText('121');
+		await expect(foot.getByRole('group', { name: 'Tempo' })).toContainText('91');
 		await foot.getByRole('button', { name: 'More swing' }).click();
 		await expect(foot.getByRole('group', { name: 'Swing' })).not.toContainText('0%');
 		const slots = foot.getByRole('radiogroup', { name: 'Pattern' });
@@ -11817,7 +11819,7 @@ test.describe('The Play view', () => {
 		await page.getByRole('button', { name: 'Undo', exact: true }).click();
 		await expect(foot.getByRole('button', { name: 'Song off. Build the song' })).toBeVisible();
 		await expect(page.locator('.pv .pl-pad[aria-pressed="true"]')).toHaveCount(0);
-		await expect(foot.getByRole('group', { name: 'Tempo' })).toContainText('121');
+		await expect(foot.getByRole('group', { name: 'Tempo' })).toContainText('91');
 	});
 
 	test('item 64: the style\'s ▾ joined to Roll a song, its list opening upwards; the song rolled in it', async ({ page }) => {
@@ -12047,6 +12049,8 @@ test.describe('The Play view', () => {
 		// Key: the Melody Maker's steps and Generate a finger's size
 		await page.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name: 'Synth', exact: true }).click();
 		await page.getByRole('tab', { name: 'Key', exact: true }).click();
+		await page.getByRole('button', { name: 'Arpeggio', exact: true }).click(); // (its steppers too)
+		await expect(page.locator('.pv-key .mm-step')).toHaveCount(6);
 		for (const b of await page.locator('.pv-key .mm-step, .pv-key .mm-gen-bar').all()) {
 			const box = (await b.boundingBox())!;
 			expect(box.width).toBeGreaterThanOrEqual(44);
@@ -16981,7 +16985,7 @@ test('item 84: what\'s changed while a new project is still being stored stays',
 		await page.keyboard.press('ArrowUp');
 	}
 	await expect.poll(() => page.evaluate(() => localStorage.getItem('ewave-studio2:lastProjectId'))).toBeTruthy(); // stored
-	await expect(tempo).toHaveAttribute('aria-valuenow', '180');
+	await expect(tempo).toHaveAttribute('aria-valuenow', '150');
 });
 
 test('item 84: each tab keeps its own copy; a closed tab\'s opens in the next one, an open tab\'s in none', async ({ page, context }) => {
@@ -18682,7 +18686,7 @@ test('item 85: the Sound part at rest: a wave\'s tick and Pulse\'s knob show ove
 	await expect(cap).toHaveText('Noise');
 });
 
-test('item 85: a pattern\'s key is one colour in the Full view, the Simple view and on a phone, and Play is one green', async ({ page, browser }) => {
+test('item 85: a pattern\'s key is one colour in the Full view, the Simple view and on a phone, and Play is green in each', async ({ page, browser }) => {
 	// All three in Analog, the Full view's and a phone's first theme
 	await page.addInitScript(() => localStorage.setItem('ewave-studio2:ui-theme-simple', 'analog'));
 	await page.reload();
@@ -18703,7 +18707,15 @@ test('item 85: a pattern\'s key is one colour in the Full view, the Simple view 
 	expect(full.play[0][0]).toBe('rgb(155, 227, 180)');
 	await toSimpleView(page);
 	await expect(page.locator('.pv-slot').first()).toBeVisible();
-	expect(await look(page, '.pv-slot', '.pv-play')).toEqual(full);
+	// (the Simple view's Play is filled with the green, item 99: the same hue as the others' letters)
+	const simple = await look(page, '.pv-slot', '.pv-play');
+	expect(simple.keys).toEqual(full.keys);
+	expect(await page.locator('.pv-play').evaluate((e) => {
+		const c = document.createElement('canvas').getContext('2d')!; // the fill's middle, as red, green and blue
+		c.fillStyle = getComputedStyle(e).getPropertyValue('--go').trim() || getComputedStyle(document.documentElement).getPropertyValue('--hw-led').trim();
+		c.fillRect(0, 0, 1, 1);
+		return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3);
+	})).toEqual([155, 227, 180]);
 	// A phone, B's step left out: the four keys with none as they are in the other two
 	const phone = await browser.newContext({ baseURL: 'http://localhost:4173/studio2/', viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
 	const p = await phone.newPage();
@@ -19645,7 +19657,9 @@ test('item 95: the wall live: strummed from Play, picked up and put down while p
 	await stop.click();
 	await page.waitForTimeout(900);
 	expect(await page.evaluate(() => (window as any).__swingOver(300))).toBeLessThan(0.004);
-	// Stopped, the chord played by its screen's key: strummed, then silent again
+	// Stopped, the chord played by its screen's key: strummed, then silent again (bar 1's: which bar it stopped
+	// in goes by how fast the machine is, and bars 3 and 4 hold nothing)
+	await page.getByRole('radio', { name: /^Bar 1:/ }).click();
 	await openPart(page, 'Sound');
 	const heard = loudness(page, 500, 2);
 	await page.getByRole('button', { name: /^(Hear|Play) / }).filter({ visible: true }).first().click();

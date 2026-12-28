@@ -65,13 +65,14 @@ const emit = defineEmits<{ (e: 'update:modelValue', v: 'random' | 'arp'): void }
     height: 14px;
 }
 
-/* A phone's width: the two switches and the title on one line */
+/* A phone's width: the two switches and the title on one line (`.mm-head` before the keys' rules, or a
+   small switch's own padding wins, and Arpeggio sticks out of the card) */
 @media (max-width: 479px) {
     .mm-head { gap: 6px; }
     .mm-head-mode { width: 110px; flex-wrap: nowrap; gap: 4px; }
-    .mm-head-mode .pt-seg-btn { padding-inline: 2px; font-size: 10px; }
+    .mm-head .mm-head-mode .pt-seg-btn { padding-inline: 2px; font-size: 10px; }
     .mm-head-view { gap: 4px; }
-    .mm-head-view .pt-seg-btn { width: 28px; }
+    .mm-head .mm-head-view .pt-seg-btn { width: 28px; padding-inline: 0; }
 }
 
 .mm-head-view path {
