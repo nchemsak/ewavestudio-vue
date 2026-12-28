@@ -607,6 +607,7 @@ test('item 59: the transport\'s display: the bar, a clock of the song and its le
 	await expect(display.locator('.sd-total')).toBeHidden();
 	await expect(display.locator('.sd-key')).toHaveText('A min');
 	const height = (await display.boundingBox())!.height;
+	await setTempo(page, 120);
 	// A two-bar song (A×2), Song on: its length beside the clock, "of 2" under the bar, one height
 	await turnOnPads(page, [0]);
 	await openPart(page, 'Song');
@@ -883,6 +884,7 @@ test('Play and REC (item 32): rubber keys at the transport\'s right end, over th
 		return -1;
 	};
 
+	await setTempo(page, 120);
 	// Armed, then Play: the take starts with the first step; the sun on Play while recording
 	await rec.click();
 	await expect(recText).toHaveText('ARMED');
@@ -1376,14 +1378,14 @@ test('PR 125: the note badge names the written notes, steady with FM and unison 
 test('knobs work from the keyboard', async ({ page }) => {
 	// One step per arrow on a knob with few steps (tempo: 1 BPM)
 	const tempo = page.getByRole('slider', { name: 'Tempo', exact: true });
-	await expect(tempo).toHaveAttribute('aria-valuenow', '120');
+	await expect(tempo).toHaveAttribute('aria-valuenow', '90');
 	await tempo.focus();
 	await page.keyboard.press('ArrowUp');
-	await expect(tempo).toHaveAttribute('aria-valuenow', '121');
+	await expect(tempo).toHaveAttribute('aria-valuenow', '91');
 	await page.keyboard.press('ArrowLeft');
-	await expect(tempo).toHaveAttribute('aria-valuenow', '120');
+	await expect(tempo).toHaveAttribute('aria-valuenow', '90');
 	await page.keyboard.press('Shift+ArrowUp'); // about 10% of 20..300
-	await expect(tempo).toHaveAttribute('aria-valuenow', '148');
+	await expect(tempo).toHaveAttribute('aria-valuenow', '118');
 	await page.keyboard.press('End');
 	await expect(tempo).toHaveAttribute('aria-valuenow', '300');
 	await page.keyboard.press('Home');
@@ -2451,6 +2453,8 @@ async function importChanged(page: Page, id: string, change: (data: any) => void
 	project.projectId = id;
 	if (project.meta) project.meta.name = id;
 	project.data.meta = { ...project.data.meta, name: id };
+	// (the start's 90 BPM, item 99, is 120 here: these tests' times were worked out at it)
+	if (project.data.transport.tempo === 90) project.data.transport.tempo = 120;
 	change(project.data);
 	await importFiles(page, {
 		name: `${id}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)),
@@ -2825,8 +2829,8 @@ test('File → New gives the same settings as a freshly opened page', async ({ p
 	const afterNew = await projectData();
 
 	// Only the screen layout (which panels are open) may differ. That includes the delay time
-	// (synced: dotted 1/8 at 120 BPM) and tone, which the Delay panel used to set by itself.
-	expect(fresh.fx.delay).toMatchObject({ division: '1/8.', time: 0.375, toneHz: 5000 });
+	// (synced: dotted 1/8 at 90 BPM) and tone, which the Delay panel used to set by itself.
+	expect(fresh.fx.delay).toMatchObject({ division: '1/8.', time: 0.5, toneHz: 5000 });
 	const settings = ({ ui, ...rest }: any) => rest;
 	expect(settings(afterNew)).toEqual(settings(fresh));
 });
@@ -2910,7 +2914,7 @@ test('PR 88: TAP sets the tempo from four taps; Move rotates and reverses the wh
 	// Three taps change nothing yet; the fourth sets it (about 100 BPM: 600 ms apart, plus each
 	// click's own time; the arithmetic is unit-tested in src/lib/tapTempo.test.ts)
 	for (let i = 0; i < 3; i++) { await tap.click(); await page.waitForTimeout(600); }
-	await expect(tempo).toHaveAttribute('aria-valuenow', '120');
+	await expect(tempo).toHaveAttribute('aria-valuenow', '90');
 	await expect(tap).toHaveAccessibleName('Tap tempo: 1 more');
 	await tap.click();
 	const bpm = Number(await tempo.getAttribute('aria-valuenow'));
@@ -2974,7 +2978,7 @@ test('the synced delay time follows the TIME knob, the tempo and a loaded projec
 	const time = page.getByRole('slider', { name: 'TIME', exact: true });
 	const tempo = page.getByRole('slider', { name: 'Tempo', exact: true });
 	await openPart(page, 'Pedals');
-	await expect(time).toHaveAttribute('aria-valuetext', '1/8., 375 ms'); // at 120 BPM, the starting tempo
+	await expect(time).toHaveAttribute('aria-valuetext', '1/8., 500 ms'); // at 90 BPM, the starting tempo
 	await setTempo(page, 80); // the times below are at 80 BPM
 	await expect(time).toHaveAttribute('aria-valuetext', '1/8., 563 ms');
 
@@ -3023,7 +3027,7 @@ test('a burst of changes is copied into the project once, and Save or Export rig
 		JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	const tempo = page.getByRole('slider', { name: 'Tempo', exact: true });
 	await page.waitForTimeout(1000); // let the page's start-up settle
-	await expect(tempo).toHaveAttribute('aria-valuenow', '120');
+	await expect(tempo).toHaveAttribute('aria-valuenow', '90');
 
 	// 30 tempo steps, 10 ms apart, like a knob drag: the snapshot used to be built and turned
 	// into JSON several times for each one (about 100 times in all)
@@ -3035,16 +3039,16 @@ test('a burst of changes is copied into the project once, and Save or Export rig
 			await new Promise((r) => setTimeout(r, 10));
 		}
 	});
-	await expect(tempo).toHaveAttribute('aria-valuenow', '150');
+	await expect(tempo).toHaveAttribute('aria-valuenow', '120');
 	await page.waitForTimeout(1000); // until the change is in the project and the undo history
 	const during = (await page.evaluate(() => (window as any).__bigJson as number)) - before;
 	expect(during).toBeLessThan(10);
-	expect((await projectData()).transport.tempo).toBe(150);
+	expect((await projectData()).transport.tempo).toBe(120);
 
 	// Export right after a change, before it has settled, includes it
 	await tempo.focus();
 	await page.keyboard.press('ArrowUp');
-	expect((await projectData()).transport.tempo).toBe(151);
+	expect((await projectData()).transport.tempo).toBe(121);
 
 	// So does Save
 	const name = page.getByRole('textbox', { name: 'Project name' });
@@ -3056,7 +3060,7 @@ test('a burst of changes is copied into the project once, and Save or Export rig
 	await page.keyboard.press('Control+s');
 	await expect(page.locator('.pc-dot')).toHaveClass(/\bsaved\b/);
 	await page.reload();
-	await expect(tempo).toHaveAttribute('aria-valuenow', '152');
+	await expect(tempo).toHaveAttribute('aria-valuenow', '122');
 });
 
 test('the pitch envelope sweeps each note down from Amount, and short decays are easy to reach', async ({ page }) => {
@@ -3328,11 +3332,12 @@ test('laid out like hardware: the pads\' piece, four boxes, the open part, their
 		await expect(page.locator('.module.melody'), at).toBeVisible();
 		await expect(page.locator('.module.pattern-tools'), at).toBeVisible();
 		await expect(page.locator('.ds-sound'), at).toBeHidden();
-		// The Melody Maker's white keys keep about the desktop's shape (51 × 88 px): 67 px wide
-		// on a 1024 px tablet before
+		// The Melody Maker's white keys keep about a piano's shape: two octaves of them across the card
+		// since item 99, 65 × 104 px at 1024
+		await expect(page.locator('.ds-grid .mm-kb .kb-white')).toHaveCount(width >= 640 ? 14 : 7);
 		const key = await rect('.ds-grid .mm-kb .kb-white');
-		expect(key.right - key.left, `${at}: a white key's width`).toBeLessThanOrEqual(58);
-		expect(key.height, `${at}: a white key's height`).toBe(88);
+		expect(key.right - key.left, `${at}: a white key's width`).toBeLessThanOrEqual(68);
+		expect(key.height, `${at}: a white key's height`).toBe(width >= 640 ? 104 : 132); // (one octave of them on a narrow card)
 		expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), `${at}: no sideways scroll`).toBe(false);
 		await tab('Sound').click();
 		// The LFO card is no taller than before its redesign (PR 75: its knobs beside the screen)
@@ -4823,13 +4828,13 @@ test('undo and redo step through changes; a knob drag is one step', async ({ pag
 	await page.waitForTimeout(SETTLED); // still held: nothing is recorded yet
 	await page.mouse.up();
 	const dragged = Number(await tempo.getAttribute('aria-valuenow'));
-	expect(dragged).toBeGreaterThan(120);
+	expect(dragged).toBeGreaterThan(90);
 	await expect(undoBtn).toBeEnabled();
 
 	// Undo right away, before the drag has settled: it still goes back past the whole drag
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
 	await page.keyboard.press('Control+z');
-	await expect(tempo).toHaveAttribute('aria-valuenow', '120');
+	await expect(tempo).toHaveAttribute('aria-valuenow', '90');
 	await expect(selected).toHaveCount(2);
 	await undoBtn.click();
 	await expect(selected).toHaveCount(1);
@@ -4847,7 +4852,7 @@ test('undo and redo step through changes; a knob drag is one step', async ({ pag
 	await expect(redoBtn).toBeDisabled();
 
 	await page.keyboard.press('Control+z');
-	await expect(tempo).toHaveAttribute('aria-valuenow', '120');
+	await expect(tempo).toHaveAttribute('aria-valuenow', '90');
 	await page.waitForTimeout(SETTLED);
 	await expect(redoBtn).toBeEnabled();
 
@@ -4857,7 +4862,7 @@ test('undo and redo step through changes; a knob drag is one step', async ({ pag
 	await expect(redoBtn).toBeDisabled();
 	await page.keyboard.press('Control+z');
 	await expect(selected).toHaveCount(2);
-	await expect(tempo).toHaveAttribute('aria-valuenow', '120');
+	await expect(tempo).toHaveAttribute('aria-valuenow', '90');
 
 	// Undo changes the project, so the unsaved dot shows
 	await expect(page.locator('.pc-dot')).toHaveClass(/\bunsaved\b/);
@@ -4872,16 +4877,16 @@ test('after an undo, its follow-up changes (the synced delay time) keep redo ava
 	const tempo = page.getByRole('slider', { name: 'Tempo', exact: true });
 	await tempo.focus();
 	await page.keyboard.press('ArrowUp');
-	await expect(tempo).toHaveAttribute('aria-valuenow', '121');
+	await expect(tempo).toHaveAttribute('aria-valuenow', '91');
 	await page.waitForTimeout(SETTLED);
 
 	await page.keyboard.press('Control+z');
-	await expect(tempo).toHaveAttribute('aria-valuenow', '120');
+	await expect(tempo).toHaveAttribute('aria-valuenow', '90');
 	await page.waitForTimeout(SETTLED);
 	const redoBtn = page.getByRole('button', { name: 'Redo', exact: true });
 	await expect(redoBtn).toBeEnabled();
 	await redoBtn.click();
-	await expect(tempo).toHaveAttribute('aria-valuenow', '121');
+	await expect(tempo).toHaveAttribute('aria-valuenow', '91');
 });
 
 test('Ctrl+Z in the project name box undoes typing, not the pattern', async ({ page }) => {
@@ -4942,7 +4947,7 @@ test('presets set the sound but not the pattern, light up, and are one undo step
 	const tempo = page.getByRole('slider', { name: 'Tempo', exact: true });
 	await tempo.focus();
 	await page.keyboard.press('ArrowUp');
-	await expect(tempo).toHaveAttribute('aria-valuenow', '121');
+	await expect(tempo).toHaveAttribute('aria-valuenow', '91');
 	await page.waitForTimeout(SETTLED);
 	await expect(lit).toHaveText('—');
 	const before = await projectData();
@@ -4965,7 +4970,7 @@ test('presets set the sound but not the pattern, light up, and are one undo step
 		expect(new Set(data.instruments.find((i: any) => i.name === 'synth-voice').waveforms)).toEqual(new Set([p.wave]));
 		expect(pattern(data), `${p.id} keeps the pattern`).toEqual(pattern(before));
 		// The delay time stays the division at this tempo
-		expect(data.fx.delay.time).toBeCloseTo((60 / 121) * 0.75, 6);
+		expect(data.fx.delay.time).toBeCloseTo((60 / 91) * 0.75, 6);
 	}
 	// What the last preset (Bell) doesn't set is back at its default, though Acid set it
 	const bell = await projectData();
@@ -5431,6 +5436,7 @@ test('PR 92: Theme and MIDI in the top bar\'s gear; the logo links home; one vol
 	const home = page.getByRole('link', { name: 'Ephemeral Wave: return to the main site' });
 	await expect(home).toBeVisible();
 	await expect(home).toHaveAttribute('href', '/');
+	await page.setViewportSize({ width: 1600, height: 1000 }); // (in a taller window the app sits in the middle: item 99)
 	const frame = (await page.locator('.ds-topbar').boundingBox())!;
 	expect(frame.y).toBeLessThan(40);
 
@@ -6416,6 +6422,7 @@ test("the Synth's rows: Accent and Slide strips, a drag one undo step, saved per
 });
 
 test("item 49: patterns and dice use the rows: a Synth pattern sets Accent, Slide and where noise goes (heard there once the Noise card is on, which it leaves as it is); Drums' patterns and dice roll, ghost and fill, and crash on a cymbal", async ({ page }) => {
+	await setTempo(page, 120);
 	const data = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
 	const lane = (d: any) => d.instruments.find((i: any) => i.name === 'synth-voice');
 	const marked = (xs: boolean[]) => xs.map((x, i) => (x ? i + 1 : 0)).filter(Boolean);
@@ -7215,8 +7222,8 @@ test('knob notches: Tempo and Swing hold at common values while dragged, and lig
 	await expect(swing.locator('.dial-detent')).toHaveCount(5);
 	await expect(page.getByRole('slider', { name: 'Volume' }).locator('.dial-detent')).toHaveCount(0);
 
-	// The page starts at 120 BPM, a notch: its tick, the pointer and the readout light up
-	await expect(tempo).toHaveAttribute('aria-valuenow', '120');
+	// At 120 BPM, a notch: its tick, the pointer and the readout light up
+	await setTempo(page, 120);
 	await expect(tempo).toHaveClass(/\bat-detent\b/);
 	await expect(tempo.locator('.dial-detent.is-on')).toHaveCount(1);
 	await expect(tempoBox).toHaveClass(/\bon-stop\b/);
@@ -7404,6 +7411,7 @@ test('Melody Maker: clicking a key moves the pattern there, the shorter way, pla
 });
 
 test('while playing, a key waits for the next bar (a ghost and a caption), a pattern does not; Shift+click is at once, Stop applies it, Undo drops it', async ({ page }) => {
+	await setTempo(page, 120);
 	// Pad 1 only: a note at each bar's start (120 BPM: a step is 0.125 s, a bar 2 s)
 	await turnOnPads(page, [0]);
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
@@ -7646,6 +7654,7 @@ test('Copy pressed twice: Evolve, the slot clicked a variation of the pattern sh
 });
 
 test("item 13: each pattern slot keeps its pads' waves and noise; a sound preset sets every slot's waves; the chain exports each bar's noise", async ({ page }) => {
+	await setTempo(page, 120);
 	const tile = (name: string) => page.getByRole('radio', { name, exact: true });
 	const lit = page.locator('.ds-grid .wave-row [role="radio"][aria-checked="true"]');
 	const noiseCard = page.locator('.module.noise');
@@ -7723,6 +7732,7 @@ test("item 13: each pattern slot keeps its pads' waves and noise; a sound preset
 });
 
 test('Patterns A–F: while playing, a slot waits for the next bar (a ghost); Shift+click is at once; Stop applies it', async ({ page }) => {
+	await setTempo(page, 120);
 	// A: pad 1; B: pad 9. 120 BPM: a bar is 2 s
 	await turnOnPads(page, [0]);
 	await openPart(page, 'Song');
@@ -7886,6 +7896,7 @@ test('Export audio plays the chain: a bar per cell, in the WAV and the MIDI file
 	await slotButton(page, 'B').click();
 	await turnOnPads(page, [8]);
 	await slotButton(page, 'A').click();
+	await setTempo(page, 120);
 	// The song A B A, on
 	await chainCell(page, 1).click();
 	await chainCell(page, 2).click();
@@ -7968,6 +7979,7 @@ function midiEvents(midi: Uint8Array, kind: number): [number, number, number][] 
 }
 
 test('item 53: sixteen cells, each ×1, ×2, ×4 or ×8 (its tab; Shift+click back): played, counted, exported and saved; a project of eight cells loads as the first eight, ×1', async ({ page }) => {
+	await setTempo(page, 120);
 	// A: pad 1; B: pad 9. 120 BPM: a bar is 2 s
 	await turnOnPads(page, [0]);
 	await openPart(page, 'Song');
@@ -8644,9 +8656,9 @@ test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song
 	// (its patterns are named in the order they're heard: item 90)
 	await expect(chainCell(page, 1)).toHaveAccessibleName('Song cell 1: pattern A');
 	await rolledIs(page, /^Rolled: \S/);
-	// The display: the song's length beside the clock (40–60 bars at 120 BPM with its intro, or a
-	// shorter song's 28–40, item 82: 0:56 to 2:00; the chain's cells until item 59)
-	await expect(display.locator('.sd-total')).toHaveText(/^of (0:5[6-9]|1:[0-5]\d|2:0\d)$/);
+	// The display: the song's length beside the clock (40–60 bars at 90 BPM with its intro, or a
+	// shorter song's 28–40, item 82: 1:14 to 2:40; the chain's cells until item 59)
+	await expect(display.locator('.sd-total')).toHaveText(/^of (1:1[4-9]|1:[2-5]\d|2:[0-4]\d)$/);
 	// Each machine's sound and pattern: "Rolled" in its steppers
 	await openPart(page, 'Sound');
 	await expect(shown(soundsBox(page))).toHaveText('Rolled');
@@ -9112,18 +9124,18 @@ test('Melody Maker: no dropdowns; steppers with lists, Narrow | Wide, and a scre
 	// The Scale stepper: its arrows step (round the ends), and the scale's notes light on the keys.
 	// It starts on Minor (PR 87)
 	await expect(scaleName).toHaveText(/Minor/);
-	await expect(card.locator('.mm-kb .in-scale')).toHaveCount(7);
+	await expect(card.locator('.mm-kb [role="radio"].in-scale')).toHaveCount(7);
 	await chooseOption(page, 'Scale', 'None');
 	await expect(scaleName).toHaveText(/None/);
-	await expect(card.locator('.mm-kb .in-scale')).toHaveCount(0);
+	await expect(card.locator('.mm-kb [role="radio"].in-scale')).toHaveCount(0);
 	await scale.getByRole('button', { name: 'Next' }).click();
 	await expect(scaleName).toHaveText(/Major/);
-	await expect(card.locator('.mm-kb .in-scale')).toHaveCount(7);
+	await expect(card.locator('.mm-kb [role="radio"].in-scale')).toHaveCount(7);
 	await scale.getByRole('button', { name: 'Previous' }).click();
 	await scale.getByRole('button', { name: 'Previous' }).click();
 	await expect(scaleName).toHaveText(/Phrygian/);
 	expect((await saved()).keyScale).toBe('phrygian');
-	await expect(card.locator('.mm-kb .in-scale')).toHaveCount(7);
+	await expect(card.locator('.mm-kb [role="radio"].in-scale')).toHaveCount(7);
 
 	// A click on the name opens the whole list, with full names; Esc and a click elsewhere close it
 	await scaleName.click();
@@ -9136,7 +9148,7 @@ test('Melody Maker: no dropdowns; steppers with lists, Narrow | Wide, and a scre
 	await expect(card.getByRole('listbox')).toHaveCount(0);
 	await chooseOption(page, 'Scale', 'Pentatonic Minor');
 	await expect(scaleName).toHaveText(/Pent Min/);
-	await expect(card.locator('.mm-kb .in-scale')).toHaveCount(5);
+	await expect(card.locator('.mm-kb [role="radio"].in-scale')).toHaveCount(5);
 
 	// Range is Narrow or Wide (Low, Mid and High went). Melody: the screen's band is the notes
 	// a melody can use, so Narrow's covers fewer octaves (since item 61 the screen fits the band,
@@ -9359,18 +9371,19 @@ test('Melody Maker: Generate is the card\'s last line, and the screen says to pr
 	await expect.poll(states).toEqual(['running', 'running']);
 	await page.setViewportSize({ width: 1600, height: 1200 });
 
-	// It's the last control under the key, the scale and the makers' settings, as wide as they are,
-	// beside the screen (item 83); in a narrower window under the screen too, the card's width
+	// It ends the card's last line, beside Scale, under the screen and the keys (item 99; under the
+	// makers' settings beside the screen until then); in a narrow window a line of its own
 	const at = async () => ({ g: (await generate.boundingBox())!, s: (await screen.boundingBox())!, c: (await card.boundingBox())!, k: (await card.locator('.mm-kb').boundingBox())!, r: (await card.locator('.mm-scale-row').boundingBox())! });
 	const wide = await at();
-	expect(wide.g.y).toBeGreaterThan(wide.r.y + wide.r.height);
-	expect(wide.g.width).toBeGreaterThanOrEqual(wide.k.width);
-	expect(wide.s.x).toBeGreaterThan(wide.g.x + wide.g.width);
-	expect(wide.s.height).toBeGreaterThan(wide.c.height * 0.75);
+	expect(Math.abs(wide.g.y + wide.g.height / 2 - wide.r.y - wide.r.height / 2)).toBeLessThanOrEqual(4);
+	expect(wide.g.x).toBeGreaterThan(wide.r.x + wide.r.width);
+	expect(wide.g.y).toBeGreaterThan(wide.k.y + wide.k.height);
+	expect(wide.k.y).toBeGreaterThan(wide.s.y + wide.s.height);
 	await page.setViewportSize({ width: 390, height: 1200 });
 	await openPart(page, 'Compose');
 	const narrow = await at();
-	expect(narrow.g.y).toBeGreaterThan(narrow.s.y + narrow.s.height);
+	expect(narrow.g.y).toBeGreaterThan(narrow.r.y + narrow.r.height);
+	expect(narrow.r.y).toBeGreaterThan(narrow.k.y + narrow.k.height);
 	expect(narrow.g.width).toBeGreaterThan(narrow.c.width * 0.85);
 	await page.setViewportSize({ width: 1600, height: 1200 });
 
@@ -9387,6 +9400,173 @@ test('Melody Maker: Generate is the card\'s last line, and the screen says to pr
 	await openPart(page, 'Compose');
 	await expect(card.getByRole('button', { name: /^Generate (melody|arpeggio)$/ })).toBeVisible();
 	await expect(card.locator('.mm-hint-lcd')).toHaveCount(0);
+});
+
+// Item 99 (the maintainer's notes 5 and 6 after PR 220): the melody on top, the piano that plays it right
+// under it, at every width; its keys light as the notes play
+test('item 99: the melody is over a two-octave piano whose keys light as its notes play; one octave on a narrow card', async ({ page }) => {
+	const card = page.locator('.module.melody');
+	await importChanged(page, 'lit', (data) => {
+		const lane = data.instruments.find((i: any) => i.name === 'synth-voice');
+		lane.steps = lane.steps.map((_: boolean, i: number) => i % 4 === 0);
+		lane.pitches = lane.pitches.map((_: number, i: number) => [220, 329.63, 440, 130.81][i >> 2]); // A3 E4 A4 C3
+		data.transport.tempo = 60; // a beat a second
+		data.melody.keyScale = 'naturalMinor';
+	});
+	await openPart(page, 'Compose');
+	const at = async () => ({ s: (await card.locator('.mm-screen').boundingBox())!, k: (await card.locator('.mm-kb').boundingBox())!, c: (await card.boundingBox())! });
+	for (const [width, octaves] of [[1600, 2], [1200, 2], [1024, 2], [820, 2], [390, 1]]) {
+		await page.setViewportSize({ width, height: 1000 });
+		await openPart(page, 'Compose');
+		await expect(card.locator('.kb-white')).toHaveCount(7 * octaves);
+		const { s, k, c } = await at();
+		expect(k.y, `${width}: under the screen`).toBeGreaterThanOrEqual(s.y + s.height);
+		expect(k.y - s.y - s.height, `${width}: right under it`).toBeLessThanOrEqual(12);
+		expect(Math.min(s.width, k.width), `${width}: across the card`).toBeGreaterThan(c.width * 0.85);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), `${width}: no sideways scroll`).toBe(false);
+		// Its header's two switches and its name on one line, none cut
+		const head = await card.locator('.pt-subheader').evaluate((h) => { const r = h.getBoundingClientRect(); return [...h.querySelectorAll('.pt-title, .pt-seg, .pt-seg-btn')].map((e) => { const b = e.getBoundingClientRect(); return [e.className, b.height, b.left - r.left, r.right - b.right] as [string, number, number, number]; }); });
+		expect(head.filter(([, h, left, right]) => h >= 40 || left < -1 || right < -1), `${width}: the header, of ${JSON.stringify(head)}`).toEqual([]);
+	}
+	// Narrower still, or with letters a little wider (they differ from one computer to the next): the name
+	// takes two lines, and the switches stay in the card
+	const out = () => card.locator('.pt-subheader').evaluate((h) => { const r = h.getBoundingClientRect(); return [...h.querySelectorAll('.pt-title, .pt-seg, .pt-seg-btn')].some((e) => { const b = e.getBoundingClientRect(); return b.left < r.left - 1 || b.right > r.right + 1; }); });
+	const wider = await page.addStyleTag({ content: '.module.melody .pt-title { letter-spacing: 1.5px !important; }' });
+	expect(await out(), 'wider letters').toBe(false);
+	await wider.evaluate((e: any) => e.remove());
+	for (const width of [360, 320]) {
+		await page.setViewportSize({ width, height: 1000 });
+		expect(await out(), `${width}: the header`).toBe(false);
+	}
+	await page.setViewportSize({ width: 1600, height: 1000 });
+	await openPart(page, 'Compose');
+
+	// Twelve keys to choose from, one of them the key; the second octave repeats them for a mouse only
+	await expect(card.getByRole('radio', { name: /^[A-G][#b]?$/ })).toHaveCount(12);
+	await expect(card.locator('.mm-kb [aria-hidden="true"][tabindex="-1"]')).toHaveCount(12);
+	await expect(card.locator('.mm-kb small')).toHaveText(['3', '4']); // C3 to B4, a melody's own octaves
+	await card.locator('.kb-white', { hasText: /^D$/ }).nth(1).click();
+	await expect(keyButton(page, 'D')).toHaveAttribute('aria-checked', 'true');
+	await expect(card.locator('.kb-white.is-active')).toHaveCount(1);
+	expect(await card.locator('.mm-kb .kb-white').evaluateAll((els) => els.findIndex((e) => e.classList.contains('is-active')))).toBe(8); // the one clicked
+	await keyButton(page, 'A').click();
+
+	// Playing: each note lights its own key, C3 to A4, in its pad's colour
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	const seen = await page.evaluate(() => new Promise<string[]>((done) => {
+		const seen = new Set<string>(), kb = document.querySelector('.module.melody .mm-kb')!;
+		const t = setInterval(() => {
+			[...kb.querySelectorAll('.kb-white')].forEach((e, i) => { if (e.classList.contains('is-hit')) seen.add(`${i} ${(kb as HTMLElement).style.getPropertyValue('--hit').startsWith('hsl(')}`); });
+			if (seen.size === 4) { clearInterval(t); done([...seen].sort()); }
+		}, 30);
+		setTimeout(() => { clearInterval(t); done([...seen].sort()); }, 9000);
+	}));
+	expect(seen).toEqual(['0 true', '12 true', '5 true', '9 true']);
+	expect(await card.locator('.is-hit').count()).toBeLessThanOrEqual(1);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	await expect(card.locator('.is-hit')).toHaveCount(0);
+});
+
+test('item 99: falling notes: each comes down in its key\'s column and is at the key as it lights; kept in the browser', async ({ page }) => {
+	const card = page.locator('.module.melody');
+	await importChanged(page, 'fall', (data) => {
+		const lane = data.instruments.find((i: any) => i.name === 'synth-voice');
+		lane.steps = lane.steps.map((_: boolean, i: number) => [0, 4, 8, 12].includes(i));
+		lane.pitches = lane.pitches.map((_: number, i: number) => [220, 277.18, 440, 130.81][i >> 2]); // A3 C#4 A4 C3
+		data.transport.tempo = 60;
+	});
+	await openPart(page, 'Compose');
+	const across = card.getByRole('button', { name: 'Notes across' }), falling = card.getByRole('button', { name: 'Falling notes' });
+	await expect(across).toHaveAttribute('aria-pressed', 'true');
+	const height = (await card.boundingBox())!.height;
+	await falling.click();
+	await expect(falling).toHaveAttribute('aria-pressed', 'true');
+	await expect(card.locator('.mm-roll')).toHaveCount(0);
+	await expect(card.locator('.fall-note')).toHaveCount(8); // this bar, and the next, which follows it down
+	expect((await card.boundingBox())!.height).toBe(height);
+	// Stopped, the bar stands from its first step up: step 1's note on the keys
+	const bottom = () => card.evaluate((c) => Math.round(c.querySelector('.mm-screen')!.getBoundingClientRect().bottom - [...c.querySelectorAll('.fall-note')][0].getBoundingClientRect().bottom));
+	expect(Math.abs(await bottom())).toBeLessThanOrEqual(3);
+
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	// Read in one go: the lit key, and the note playing over it, its foot at the keys or past them
+	const looks = await page.evaluate(() => new Promise<{ key: string; off: number; foot: number }[]>((done) => {
+		const c = document.querySelector('.module.melody')!, out: { key: string; off: number; foot: number }[] = [];
+		const t = setInterval(() => {
+			const key = c.querySelector('.is-hit'), notes = [...c.querySelectorAll('.fall-note.is-playing')].map((e) => e.getBoundingClientRect());
+			const edge = c.querySelector('.mm-screen')!.getBoundingClientRect().bottom, note = notes.sort((a, b) => Math.abs(a.bottom - edge) - Math.abs(b.bottom - edge))[0];
+			if (key && note) { const k = key.getBoundingClientRect(); out.push({ key: key.textContent!.trim(), off: Math.abs(k.x + k.width / 2 - note.x - note.width / 2), foot: note.bottom - edge }); }
+		}, 60);
+		setTimeout(() => { clearInterval(t); done(out); }, 4600);
+	}));
+	expect(new Set(looks.map((l) => l.key))).toEqual(new Set(['A', 'C#', 'C3']));
+	for (const l of looks) {
+		expect(l.off, `over its key (${l.key})`).toBeLessThanOrEqual(2);
+		expect(l.foot, `at its key (${l.key})`).toBeGreaterThanOrEqual(-8);
+	}
+	// Nothing in it is drawn again as it falls: one group moves
+	const moves = await card.locator('.mm-fall g').evaluate((g) => new Promise<string[]>((done) => {
+		const seen: string[] = [], o = new MutationObserver((l) => l.forEach((m) => { if (m.attributeName !== 'class') seen.push(`${(m.target as Element).tagName} ${m.attributeName}`); }));
+		o.observe(g, { attributes: true, subtree: true, childList: true });
+		setTimeout(() => { o.disconnect(); done([...new Set(seen)]); }, 700);
+	}));
+	expect(moves).toEqual(['g transform']);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+
+	// Less motion asked for: it stands still, the note playing ringed
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect(card.locator('.fall-note.is-playing').first()).toBeVisible();
+	expect(await card.locator('.mm-fall g').getAttribute('transform')).toBe('translate(0 0.0)');
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+
+	// Kept in the browser, not in the project; across again
+	await page.reload();
+	await openPart(page, 'Compose');
+	await expect(card.locator('.mm-fall')).toBeVisible();
+	await across.click();
+	await expect(card.locator('.mm-roll')).toBeVisible();
+	await expect(card.locator('.mm-fall')).toHaveCount(0);
+});
+
+// Item 99 (note 2 after PR 220: "too similar to the app colors itself, causing it to blend in with the
+// background. Make it stand out more"; look C, the rest goes dark)
+test('item 99: a pad\'s settings stand out: edged in its instrument\'s colour, everything behind it dark, a press there closes it', async ({ page }) => {
+	const pop = page.locator('.pad-popover');
+	const look = () => pop.evaluate((e) => { const c = getComputedStyle(e); return { shadow: c.boxShadow, nub: getComputedStyle(e.querySelector('.pp-nub')!).backgroundColor }; });
+	const wide = (shadow: string) => Math.max(...[...shadow.matchAll(/ 0px 0px 0px ([\d.]+)px/g)].map((m) => Number(m[1])));
+	await pads(page).nth(4).hover();
+	await page.getByRole('button', { name: 'Step 5 settings', exact: true }).click();
+	const synth = await look();
+	expect(synth.nub).toBe('rgb(124, 200, 255)');
+	expect(synth.shadow).toContain('rgb(124, 200, 255)');
+	expect(wide(synth.shadow), 'the dark reaches past the window').toBeGreaterThan(1600);
+	// A press outside it closes it, and lands on what's there
+	await page.getByRole('button', { name: 'Tempo +1', exact: true }).click();
+	await expect(pop).toHaveCount(0);
+	await expect(page.getByRole('slider', { name: 'Tempo', exact: true })).toHaveAttribute('aria-valuenow', '91');
+	await showKey(page, 'Bass').click();
+	await page.getByRole('button', { name: 'Step 3 settings', exact: true }).click();
+	expect((await look()).nub).toBe('rgb(255, 210, 87)');
+	await page.keyboard.press('Escape');
+	await showKey(page, 'Drums').click();
+	await page.getByRole('button', { name: /, step 3$/ }).first().click({ button: 'right' });
+	expect((await look()).nub).toBe('rgb(255, 143, 122)');
+});
+
+// Item 99 (note 3): "the entire app is centered vertically (top/bottom)"
+test('item 99: the Full view sits in the middle of a taller window, whichever part is open; at the top of a shorter one', async ({ page }) => {
+	const gaps = () => page.locator('.drum-sequencer').evaluate((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top + scrollY), Math.round(document.documentElement.scrollHeight - r.bottom - scrollY)]; });
+	await page.setViewportSize({ width: 2560, height: 1440 });
+	const [top, under] = await gaps();
+	expect(top).toBeGreaterThan(100);
+	expect(Math.abs(top - under)).toBeLessThanOrEqual(1);
+	for (const part of ['Compose', 'Pedals', 'Song', 'Sound'] as const) { await openPart(page, part); expect(await gaps(), part).toEqual([top, under]); }
+	await page.setViewportSize({ width: 1600, height: 900 });
+	expect(await gaps()).toEqual([16, 16]);
+	// Under 1200 px a page like any other: from the top
+	await page.setViewportSize({ width: 1100, height: 2400 });
+	expect((await gaps())[0]).toBe(16);
 });
 
 test('Melody Maker: one Generate button, Melody or Arpeggio, the card keeps its height, the choice is saved', async ({ page }) => {
@@ -9782,7 +9962,7 @@ test.describe('Phone mode', () => {
 		await page.waitForTimeout(1200);
 		await page.mouse.up();
 		const held = Number((await num.locator('b').textContent())!.trim());
-		expect(held).toBeGreaterThan(125);
+		expect(held).toBeGreaterThan(95);
 		const nb = (await num.boundingBox())!;
 		await page.mouse.move(nb.x + nb.width / 2, nb.y + nb.height / 2);
 		await page.mouse.down();
@@ -11632,7 +11812,7 @@ test.describe('The Play view', () => {
 	test('the transport: tempo, swing, the patterns; Roll a song fills the song and is one undo', async ({ page }) => {
 		const foot = page.locator('.pv-transport');
 		await foot.getByRole('button', { name: 'Tempo +1' }).click();
-		await expect(foot.getByRole('group', { name: 'Tempo' })).toContainText('121');
+		await expect(foot.getByRole('group', { name: 'Tempo' })).toContainText('91');
 		await foot.getByRole('button', { name: 'More swing' }).click();
 		await expect(foot.getByRole('group', { name: 'Swing' })).not.toContainText('0%');
 		const slots = foot.getByRole('radiogroup', { name: 'Pattern' });
@@ -11649,7 +11829,7 @@ test.describe('The Play view', () => {
 		await page.getByRole('button', { name: 'Undo', exact: true }).click();
 		await expect(foot.getByRole('button', { name: 'Song off. Build the song' })).toBeVisible();
 		await expect(page.locator('.pv .pl-pad[aria-pressed="true"]')).toHaveCount(0);
-		await expect(foot.getByRole('group', { name: 'Tempo' })).toContainText('121');
+		await expect(foot.getByRole('group', { name: 'Tempo' })).toContainText('91');
 	});
 
 	test('item 64: the style\'s ▾ joined to Roll a song, its list opening upwards; the song rolled in it', async ({ page }) => {
@@ -11879,6 +12059,8 @@ test.describe('The Play view', () => {
 		// Key: the Melody Maker's steps and Generate a finger's size
 		await page.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name: 'Synth', exact: true }).click();
 		await page.getByRole('tab', { name: 'Key', exact: true }).click();
+		await page.getByRole('button', { name: 'Arpeggio', exact: true }).click(); // (its steppers too)
+		await expect(page.locator('.pv-key .mm-step')).toHaveCount(6);
 		for (const b of await page.locator('.pv-key .mm-step, .pv-key .mm-gen-bar').all()) {
 			const box = (await b.boundingBox())!;
 			expect(box.width).toBeGreaterThanOrEqual(44);
@@ -12130,7 +12312,7 @@ test.describe('The Play view', () => {
 	// Item 80 (look A of three mockups each, the maintainer's notes 1 and 4): each card's level as
 	// Stairs, a finger's height (a tap sets a stair, a drag slides along, the keys a stair at a
 	// time); in the Song sheet a ▶ on each cell, a jump there at the next bar line
-	test('item 80: each card\'s level is ten Stairs; the Song sheet\'s ▶ on a cell jumps there at the next bar line', async ({ page }) => {
+	test('item 80: each card\'s level is ten Stairs', async ({ page }) => {
 		const card = page.locator('.pv-mcard[data-machine="bass"]');
 		const stairs = card.locator('.pv-stairs');
 		const level = card.getByRole('slider', { name: 'Bass level', exact: true });
@@ -12163,35 +12345,67 @@ test.describe('The Play view', () => {
 		expect(Number(await stairs.locator('.pv-stair-row').evaluate((e) => getComputedStyle(e).opacity))).toBeLessThan(0.6);
 		await led.click();
 		expect(await noScroll(page)).toBe(true);
+	});
 
-		// The Song sheet while the song plays: a ▶ on each filled cell, a finger's size
+	// Item 99 (the maintainer's notes 7 and 8 after PR 220): Play "needs to stand out more and/or be bigger";
+	// "remove the Play buttons on the BUILD THE SONG popup...it's confusing"
+	test('item 99: Play is the largest key, solid green and as wide as the cards, at every size; the Song sheet has no ▶', async ({ page }) => {
+		const play = page.locator('.pv-play');
 		await page.getByRole('button', { name: /^Roll a song/ }).first().click();
-		await page.getByRole('button', { name: 'Play', exact: true }).click();
+		for (const [width, height] of [[1180, 820], [1366, 1024], [1024, 768], [960, 600], [820, 1180], [600, 960]]) {
+			await page.setViewportSize({ width, height });
+			const at = `${width} × ${height}`;
+			const m = await page.locator('.pv-transport').evaluate((f) => {
+				const w = (e: Element) => e.getBoundingClientRect();
+				return {
+					play: w(f.querySelector('.pv-play')!).width, height: w(f.querySelector('.pv-play')!).height, card: w(document.querySelector('.pv-mcard')!).width,
+					keys: [...f.querySelectorAll('.pv-num, .pv-slot, .ls-side')].map((e) => w(e).width),
+					cell: Math.min(...[...f.querySelectorAll('.pv-cells i')].map((e) => w(e).width)), over: w(f.lastElementChild!).right - w(f).right,
+				};
+			});
+			expect(m.play, `${at}: wider than any key by it`).toBeGreaterThan(Math.max(...m.keys));
+			expect(m.height, at).toBeGreaterThanOrEqual(48);
+			if (width >= 1024) expect(Math.abs(m.card - m.play), `${at}: a card's width, less the foot's padding`).toBeLessThanOrEqual(13);
+			expect(m.cell, `${at}: the song's cells`).toBeGreaterThanOrEqual(16);
+			expect(m.over, `${at}: all of it inside`).toBeLessThan(0);
+			expect(await noScroll(page), at).toBe(true);
+		}
+		await page.setViewportSize({ width: 1180, height: 820 });
+		// Solid green, its word white and easy to read
+		const look = await play.evaluate((e) => { const c = getComputedStyle(e); return { fill: c.backgroundImage, ink: c.color, size: parseFloat(c.fontSize) }; });
+		expect(look).toMatchObject({ ink: 'rgb(255, 255, 255)', size: 25 });
+		expect(look.fill).toContain('rgb(23, 160, 103)');
+		await play.click();
+		await expect(play).toHaveAccessibleName('Stop');
+		// The song sheet: its cells and nothing else to press, though the song plays
 		await page.locator('.pv-transport .pv-cells').click();
 		const sheet = page.getByRole('dialog', { name: 'Build the song' });
-		const go = sheet.getByRole('button', { name: /^Play from cell / });
-		const cells = sheet.locator('.pv-ss-cell');
-		expect(await go.count()).toBe(await sheet.locator('.pv-ss-cell.filled').count());
-		const gb = (await go.first().boundingBox())!;
-		expect(Math.min(gb.width, gb.height)).toBeGreaterThanOrEqual(44);
-		await expect(sheet.locator('.pv-ss-how')).toContainText('▶ goes there at the next bar.');
-		// Its fourth: marked next, then playing at the next bar line
-		const target = go.nth(3);
-		const at = Number((await target.getAttribute('aria-label'))!.match(/cell (\d+)/)![1]) - 1;
-		await target.click();
-		await expect(target).toHaveAttribute('aria-pressed', 'true');
-		await expect(cells.nth(at)).toHaveClass(/next/);
-		await expect(cells.nth(at)).toContainText('next');
-		await expect(cells.nth(at)).toHaveClass(/now/, { timeout: 8000 });
-		await expect(cells.nth(at)).not.toHaveClass(/next/);
-		await expect(target).toHaveAttribute('aria-pressed', 'false');
-		// Its ▶ took nothing from the cell: still the same pattern
-		await expect(cells.nth(at)).toHaveClass(/filled/);
-		// Loop: no ▶
-		await loopSide(sheet).click();
-		await expect(go).toHaveCount(0);
+		await expect(sheet.locator('.pv-ss-cell.now')).toHaveCount(1);
+		await expect(sheet.getByRole('button', { name: /^Play from cell/ })).toHaveCount(0);
+		await expect(sheet.locator('.pv-ss-cells').getByRole('button')).toHaveCount(16);
+		await expect(sheet.locator('.pv-ss-how')).not.toContainText('▶');
 		await page.keyboard.press('Escape');
-		await page.getByRole('button', { name: 'Stop', exact: true }).click();
+		await play.click();
+	});
+
+	test('item 99: Key: the melody over its piano, falling onto it too; an arpeggio leaves the keys where they are', async ({ page }) => {
+		await page.getByRole('tab', { name: 'Key', exact: true }).click();
+		const card = page.locator('.pv-key .melody-maker');
+		const at = async () => ({ s: (await card.locator('.mm-screen').boundingBox())!, k: (await card.locator('.mm-kb').boundingBox())!, g: (await card.locator('.mm-gen-bar').boundingBox())! });
+		for (const [width, height, octaves] of [[1180, 820, 2], [820, 1180, 2], [600, 960, 1]]) {
+			await page.setViewportSize({ width, height });
+			await expect(card.locator('.kb-white')).toHaveCount(7 * octaves);
+			const melody = await at();
+			expect(melody.k.y - melody.s.y - melody.s.height, 'right under it').toBeLessThanOrEqual(14);
+			expect(melody.g.y).toBeGreaterThan(melody.k.y + melody.k.height);
+			await page.getByRole('button', { name: 'Arpeggio', exact: true }).click();
+			const arp = await at();
+			expect(Math.abs(arp.k.y - melody.k.y) + Math.abs(arp.k.height - melody.k.height)).toBeLessThan(2);
+			expect(await noScroll(page)).toBe(true);
+			await page.getByRole('button', { name: 'Melody', exact: true }).click();
+		}
+		await page.getByRole('button', { name: 'Falling notes', exact: true }).click();
+		await expect(card.locator('.mm-fall')).toBeVisible();
 	});
 });
 
@@ -16781,7 +16995,7 @@ test('item 84: what\'s changed while a new project is still being stored stays',
 		await page.keyboard.press('ArrowUp');
 	}
 	await expect.poll(() => page.evaluate(() => localStorage.getItem('ewave-studio2:lastProjectId'))).toBeTruthy(); // stored
-	await expect(tempo).toHaveAttribute('aria-valuenow', '180');
+	await expect(tempo).toHaveAttribute('aria-valuenow', '150');
 });
 
 test('item 84: each tab keeps its own copy; a closed tab\'s opens in the next one, an open tab\'s in none', async ({ page, context }) => {
@@ -17286,17 +17500,17 @@ test('item 72: tempo held, dragged and the dial; swing in 5 % steps', async ({ p
 	const tempo = simpleTempo(page);
 	const plus = tempo.getByRole('button', { name: 'Tempo +1' });
 	const num = tempo.locator('.pv-tempo-num');
-	await expect(num).toContainText('120');
+	await expect(num).toContainText('90');
 	// A press steps once; held, it runs, faster the longer
 	await plus.click();
-	await expect(num).toContainText('121');
+	await expect(num).toContainText('91');
 	const p = (await plus.boundingBox())!;
 	await page.mouse.move(p.x + p.width / 2, p.y + p.height / 2);
 	await page.mouse.down();
 	await page.waitForTimeout(1600);
 	await page.mouse.up();
 	const held = Number((await num.locator('b').textContent())!.trim());
-	expect(held).toBeGreaterThan(121 + 10);
+	expect(held).toBeGreaterThan(91 + 10);
 	await page.waitForTimeout(300);
 	expect(Number((await num.locator('b').textContent())!.trim())).toBe(held); // stops when let go
 	// From the keyboard: one step
@@ -18482,7 +18696,7 @@ test('item 85: the Sound part at rest: a wave\'s tick and Pulse\'s knob show ove
 	await expect(cap).toHaveText('Noise');
 });
 
-test('item 85: a pattern\'s key is one colour in the Full view, the Simple view and on a phone, and Play is one green', async ({ page, browser }) => {
+test('item 85: a pattern\'s key is one colour in the Full view, the Simple view and on a phone, and Play is green in each', async ({ page, browser }) => {
 	// All three in Analog, the Full view's and a phone's first theme
 	await page.addInitScript(() => localStorage.setItem('ewave-studio2:ui-theme-simple', 'analog'));
 	await page.reload();
@@ -18503,7 +18717,15 @@ test('item 85: a pattern\'s key is one colour in the Full view, the Simple view 
 	expect(full.play[0][0]).toBe('rgb(155, 227, 180)');
 	await toSimpleView(page);
 	await expect(page.locator('.pv-slot').first()).toBeVisible();
-	expect(await look(page, '.pv-slot', '.pv-play')).toEqual(full);
+	// (the Simple view's Play is filled with the green, item 99: the same hue as the others' letters)
+	const simple = await look(page, '.pv-slot', '.pv-play');
+	expect(simple.keys).toEqual(full.keys);
+	expect(await page.locator('.pv-play').evaluate((e) => {
+		const c = document.createElement('canvas').getContext('2d')!; // the fill's middle, as red, green and blue
+		c.fillStyle = getComputedStyle(e).getPropertyValue('--go').trim() || getComputedStyle(document.documentElement).getPropertyValue('--hw-led').trim();
+		c.fillRect(0, 0, 1, 1);
+		return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3);
+	})).toEqual([155, 227, 180]);
 	// A phone, B's step left out: the four keys with none as they are in the other two
 	const phone = await browser.newContext({ baseURL: 'http://localhost:4173/studio2/', viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
 	const p = await phone.newPage();
@@ -19445,7 +19667,9 @@ test('item 95: the wall live: strummed from Play, picked up and put down while p
 	await stop.click();
 	await page.waitForTimeout(900);
 	expect(await page.evaluate(() => (window as any).__swingOver(300))).toBeLessThan(0.004);
-	// Stopped, the chord played by its screen's key: strummed, then silent again
+	// Stopped, the chord played by its screen's key: strummed, then silent again (bar 1's: which bar it stopped
+	// in goes by how fast the machine is, and bars 3 and 4 hold nothing)
+	await page.getByRole('radio', { name: /^Bar 1:/ }).click();
 	await openPart(page, 'Sound');
 	const heard = loudness(page, 500, 2);
 	await page.getByRole('button', { name: /^(Hear|Play) / }).filter({ visible: true }).first().click();

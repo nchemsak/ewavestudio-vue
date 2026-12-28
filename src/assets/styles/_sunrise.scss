@@ -248,8 +248,6 @@ html.theme-sunrise {
     :is(.pv-mcard, .ps-one)[data-machine="drift"] { --mc-deep: #14a071; }
 
     /* The Song sheet's jump (item 80): the cell to come ringed in the ink */
-    .pv-ss-cell.next { outline-color: #2b2541; }
-    .pv-ss-go.on { background: #2b2541; color: #fff; }
 
     .pv-mcard.on {
         background: var(--mc);

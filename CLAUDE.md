@@ -226,8 +226,9 @@ src/components/
                          ChopRow.vue, Chop's row under the machines (docs/effects.md, "Chop");
                          AmbienceRow.vue and the Simple view's AmbienceStrip.vue (docs/effects.md,
                          "Ambient sounds")
-  MelodyMaker.vue, MelodyModeSwitch.vue, RollPlayhead.vue, NoteBadge.vue
-                         The Melody Maker (docs/melody-maker.md)
+  MelodyMaker.vue, MelodyModeSwitch.vue, RollPlayhead.vue, NoteBadge.vue, FallingNotes.vue
+                         The Melody Maker (docs/melody-maker.md); FallingNotes is its screen's other
+                         view, a chunk of its own
   PatternTools.vue, PresetStepper.vue, SongDisplay.vue  Pattern Tools; the headers' preset
                          steppers; the transport's display (docs/patterns.md)
   DiceFace.vue           The die every dice shows (docs/conventions.md, "The die");
@@ -318,7 +319,7 @@ src/stores/projectStore.ts  Pinia store: the open project's id, name and snapsho
 src/composables/         useProjectSync, useSafetyCopy, useUndoHistory, useMidiInput, useMidiLearn, usePwa,
                          useLayer (what opens takes the keyboard: docs/accessibility.md),
                          useNotices (the messages, one at a time: docs/conventions.md, "Messages"),
-                         usePhoneMode, usePlayView, useTheme, useTakeRecorder,
+                         usePhoneMode, usePlayView, useTheme, useMelodyView, useTakeRecorder,
                          useSampleRecorder, useLfoVisual, usePlayhead, useDriftMotion,
                          useFirstGenerate, useTour, useMediaQuery, useCords (the cables' cords, moved a frame
                          at a time), useHoldRepeat (− / + held, the
@@ -548,9 +549,25 @@ place, a name on every wave, a key for each drum; loudness always the little sta
 pedals on the FX page; the Mod page in five tiles; Bass's picture a lowrider, the drummer in a T-shirt: docs/play-view.md,
 "The Play view", "The Simple view, tidied").
 
+**After PR 220, the maintainer's twelve notes** (Claude's review page "Ephemeral Wave: your notes after PR 220",
+private to the maintainer, 28 December 2026; the maintainer: "Pad settings: C. Melody Maker: B. Play key: B. Album
+pictures: Swirl, Night drive, City by day, Beach, Fire, Planet, Cassette, Jellyfish, Moon, City at night, Blossom. Cables:
+Sand. Choose a kind: No. Start item 99", and "can we add a switch or option to change the view to Falling notes so we can
+see both?"; note by note: docs/plan.md, "Decided in the review after PR 220"; the mockups: `scripts/mockups-220/`). Item
+99 was PR 221 (the views: the Melody Maker's melody over a two-octave piano that lights, across or as falling notes; a
+pad's settings stand out, the rest dark; the app in the middle of a tall window; Play the Simple view's largest key; Build
+the song without its ▶; a new project at 90 BPM: docs/melody-maker.md, docs/synth.md, "Pad settings", docs/play-view.md).
+
 Next, in this order:
 
-98. **The guitar helper** (note 7): the chord now and the next one in big letters, and where the fingers go on the neck
+100. **Album pictures and the cables' sand** (notes 9 and 10): any of the three albums' covers can be changed, from
+    fourteen: today's sunset, sea and hills, and the eleven picked (kept beside the albums' names, and in a backup); the
+    light along a live cable becomes hundreds of fine grains, pushed on by each hit. Drawings: `scripts/mockups-220/`.
+101. **Songs by ear** (notes 1, 11 and 12): a listening page first. The newer sounds used where they suit (a guitar, Near–Far
+    and Breathe, Climb, two or three Drift sounds a kind instead of one); Uplifting named Trance; new kinds to hear in
+    Ambient, Club, Experimental, Nightmare and Underwater; Bells, Phase, Marbles, Wonky and Dungeon out of the list, their
+    songs still opening; new fills for Chop to pick from. No list to choose a kind yourself.
+98. **The guitar helper** (note 7 after PR 217): the chord now and the next one in big letters, and where the fingers go on the neck
     (a left-handed one too). Off until it's turned on in the settings: the maintainer's "secret option". Mockups first
     (docs/plan.md, "Maybe", "A guitar's neck").
 58. **Notes for coming back**: how to run, deploy and check the FTP certificate, tried once from the

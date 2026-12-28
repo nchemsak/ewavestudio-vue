@@ -1,0 +1,14 @@
+const fs = require('fs'), out = (process.env.OUT ?? '.') + '/'; const { start } = require('./lib.cjs');
+(async () => { const { b, open, roll } = await start(); const js = fs.readFileSync(__dirname + '/mm.js', 'utf8');
+ const notes = 'window.MMNOTES=[[0,9,1.6],[2,12,1],[3,16,2],[5,14,1],[6,12,2],[8,7,1.6],[10,11,1],[11,14,2],[13,16,1],[14,19,2]];window.MMCOL=["#4fb3ff","#7d8bff","#b98bff","#ff8ad0","#ff8f7a","#ffb35c","#ffd75e","#b6e36b","#62dc9b","#52d6d0"];';
+ const up = (p) => p.evaluate(() => { let e = [...document.querySelectorAll('.melody-maker')].find((e) => e.offsetParent); const o = []; while (e && !e.classList.contains('pl-frame')) { const c = getComputedStyle(e); o.push(e.className.toString().slice(0, 50) + ' ' + e.offsetHeight + ' ' + c.display); e = e.parentElement; } return o.join(' < '); });
+ const info = (p) => p.evaluate(() => { const r = [...document.querySelectorAll('.melody-maker')].find((e) => e.offsetParent), q = (s) => { const b = r.querySelector(s)?.getBoundingClientRect(); return b && [b.x, b.y, b.width, b.height].map(Math.round).join(','); }; return { root: [r.offsetWidth, r.offsetHeight], kb: q('.mm-kb'), w: q('.kb-white'), scr: q('.mm-screen'), gen: q('.mm-gen-bar'), scale: q('.mm-scale-row') }; });
+ await Promise.all([
+  (async () => { const p = await open(1600, 1142, { dsf: 2 }); await roll(p, /Lofi/); await p.locator('#part-compose').click({ timeout: 4000 }); await p.waitForTimeout(700); await p.evaluate(() => document.activeElement?.blur()); await p.mouse.move(3, 3);
+	const part = p.locator('.melody-maker').filter({ visible: true }).first(); const box = async () => { const b = await part.boundingBox(); return { x: b.x - 16, y: b.y - 52, width: b.width + 32, height: b.height + 72 }; };
+	console.log('T', JSON.stringify(await info(p))); await p.screenshot({ path: out + 'mm-full-T.png', clip: await box() }); await p.addScriptTag({ content: notes + js });
+	for (const k of ['A', 'B', 'C']) { await p.evaluate((k) => MM(k), k); await p.waitForTimeout(150); console.log(k, JSON.stringify(await info(p))); await p.screenshot({ path: out + `mm-full-${k}.png`, clip: await box() }); } })(),
+  (async () => { const p = await open(1180, 820, { dsf: 2, touch: true }); await roll(p, /Lofi/); await p.locator('.pl-tab').nth(3).click(); await p.waitForTimeout(500); await p.evaluate(() => document.activeElement?.blur());
+	console.log(await up(p)); console.log('sT', JSON.stringify(await info(p))); await p.screenshot({ path: out + 'mm-simple-T.png' }); await p.addScriptTag({ content: notes + js });
+	for (const k of ['A', 'B', 'C']) { await p.evaluate((k) => MM(k, true), k); await p.waitForTimeout(150); console.log('s' + k, JSON.stringify(await info(p))); await p.screenshot({ path: out + `mm-simple-${k}.png` }); } })(),
+ ]); await b.close(); })().catch((e) => { console.log(e.message); process.exit(1); });

@@ -238,7 +238,7 @@ until then, as in most of these notes.
 - The Delay panel's TIME knob picks a note division (`fx.delay.division`, default dotted 1/8,
   `'1/8.'`); the time is saved as `fx.delay.time` in seconds. With sync on (`fx.delay.sync`;
   its switch is in the commented-out Advanced menu, so only a project can turn it off), the time is the division at the
-  tempo: 0.375 s at 120 BPM, the starting tempo. `src/lib/delaySync.ts` works it out (`syncedDelaySeconds`), and
+  tempo: 0.5 s at 90 BPM, the starting tempo since item 99 (0.375 at 120 until then). `src/lib/delaySync.ts` works it out (`syncedDelaySeconds`), and
   `followDelaySync()` in `DrumSequencer.vue` keeps the time in step whenever the tempo,
   division or sync changes (synchronously, so every snapshot already has the matching time).
 - `applySnapshot()` recomputes the time from the division when sync is on, so a time set from

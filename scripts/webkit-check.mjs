@@ -14,8 +14,8 @@
 // Each view opens as a first visit: the Full view at 1440 × 900, then the Simple view (the Play
 // view, picked as a computer picks it) at 1180 × 820. Each must draw (its Play button showing),
 // light the quick tour's steps, all ten cards, by Next (item 57: its ring round Play, the page dark round it),
-// roll a song, play it (the display's bar moving) and stop, with nothing in the console's
-// errors. The Full view's backs (a chunk of their own) are turned round as it plays: all four with
+// roll a song, play it (the display's bar moving; the Melody Maker's falling notes landing on the
+// keys that light, item 99) and stop, with nothing in the console's errors. The Full view's backs (a chunk of their own) are turned round as it plays: all four with
 // their cables, a pedal's key clicked, an instrument unplugged, then the fronts again. Then a pad is changed and the page reloaded
 // soon after: the song, which isn't saved, is there again (its safety copy), and in the Full view once more
 // after a Save. A line of the app's letters must be as low as in Chromium (item 85). The page goes
@@ -177,6 +177,30 @@ async function backs(wrong) {
 	await click('.parts-all');
 	if (await turned((s) => s.plates === 0)) wrong.push("the backs didn't turn to their fronts");
 }
+/** The Melody Maker's falling notes (item 99) while it plays: they come down, and land on the key that lights */
+async function falling(wrong, name, open, back) {
+	await click(open);
+	await click('.mm-head-view .pt-seg-btn:last-child');
+	const seen = new Set(), off = [];
+	let dark = 0;
+	for (let t = 0; t < 40; t++) {
+		await sleep(100);
+		const now = await js(`const c = [...document.querySelectorAll('.melody-maker')].find((e) => e.getClientRects().length), g = c?.querySelector('.mm-fall g'), key = c?.querySelector('.is-hit');
+			if (!g) return null;
+			const mid = (e) => { const r = e.getBoundingClientRect(); return r.x + r.width / 2; };
+			return { at: g.getAttribute('transform'), off: key ? Math.min(...[...c.querySelectorAll('.fall-note.is-playing')].map((n) => Math.abs(mid(n) - mid(key)))) : null,
+				notes: c.querySelectorAll('.fall-note.is-playing').length };`);
+		if (now) seen.add(now.at);
+		if (now?.off != null) off.push(now.off);
+		else if (now?.notes) dark++;
+	}
+	if (seen.size < 5) wrong.push(`the falling notes didn't fall (${seen.size} places)`);
+	// (a rolled song's intro can be without the Synth: then no note plays, and no key has to light)
+	if (dark) wrong.push(`${dark} times a note played and no key of the piano lit`);
+	if (Math.max(0, ...off) > 3) wrong.push(`a note fell ${Math.round(Math.max(...off))} px off its key`);
+	await shoot(`${name} falling notes`);
+	await click(back);
+}
 /** The first visit's quick tour (item 57), by Next to its end: what's wrong with it goes into `wrong` */
 async function tour(wrong, play, name) {
 	const look = () => js(`const q = document.querySelector('.qt.on'); if (!q) return null;
@@ -247,8 +271,8 @@ const bar = () => js('return document.querySelector(".sd-bar-num")?.textContent.
 console.log(`WebKitGTK ${session.capabilities.browserVersion}, the build at ${APP}/studio2/`);
 
 const VIEWS = [
-	{ name: 'Full view', w: 1440, h: 900, storage: {}, song: 'button.tk-song', play: 'button.tk-play', more: backs, save: true },
-	{ name: 'Simple view', w: 1180, h: 820, storage: { 'ewave-studio2:view': 'simple' }, song: 'button.pv-song', play: 'button.pv-play' },
+	{ name: 'Full view', w: 1440, h: 900, storage: {}, song: 'button.tk-song', play: 'button.tk-play', key: '#part-compose', pads: '#part-sound', more: backs, save: true },
+	{ name: 'Simple view', w: 1180, h: 820, storage: { 'ewave-studio2:view': 'simple' }, song: 'button.pv-song', play: 'button.pv-play', key: '.pl-tabs [role="tab"]:nth-child(4)', pads: '.pl-tabs [role="tab"]' },
 ];
 let failed = false;
 for (const v of VIEWS) {
@@ -279,6 +303,7 @@ for (const v of VIEWS) {
 			await click(v.play);
 			await sleep(2500);
 			const playing = await bar();
+			await falling(problems, v.name, v.key, v.pads);
 			if (v.more) await v.more(problems);
 			await click(v.play);
 			await sleep(500);

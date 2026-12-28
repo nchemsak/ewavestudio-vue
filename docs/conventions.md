@@ -176,8 +176,8 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     Waveforms card has the other cards' background (its wash went). Not changed: the knobs'
     arcs, focus rings, the notices' and menus' gradient borders, the Noise ribbon's colour,
     and phone mode's own tabs and buttons. **Item 85 finished two of them**: Play is the green of
-    its LED in phone mode and the Simple view too (a pink one until then: `.pl-go`, `.pv-play`; in
-    Sunrise a white cap ringed in it), and the Noise ribbon, filled with a purple of its own while
+    its LED in phone mode and the Simple view too (a pink one until then: `.pl-go`; in
+    Sunrise a white cap ringed in it; the Simple view's, `.pv-play`, is solid green since item 99), and the Noise ribbon, filled with a purple of its own while
     on, is dark with its LED lit, as FM's and Unison's (`--pt-noise-on` went). Captions on a part that's switched off (the
     pedals', Noise's, FM's) are dimmed but readable: `--pedal-ink-off` 0.8 (0.5 measured 1.2
     to 1.9 : 1), 0.86 on Analog's delay, the darkest pedal, whose orange is a little lighter
@@ -419,6 +419,11 @@ own, and on a phone Back up lay under the Phone view key.
   - **The frame** fills the window less a 16 px margin, up to 1334 px (`.app-frame` in `App.vue`; 1320
     until item 83), instead of Bootstrap's container steps, with 16 px above and below (PR 92: nothing
     sits outside it any more). The page shows between the pieces.
+  - **In the middle of a tall window** (item 99, the maintainer's note 3 after PR 220; `App.vue`): from 1200 px
+    the frame is at least the window's height and what's in it is centred, so a 2560 × 1440 one has 165 px
+    above and below. `safe center`: in a window shorter than the app (1142 px) it starts at the top and scrolls,
+    as before. The four parts are one height, so opening another moves nothing. Under 1200 px the page's height
+    changes with the tab that's open, so it stays at the top.
   - **A piece** (`.in-pieces`, the styles' `THE PIECES`) has a body of its own, a light top edge and a
     shadow; its edge's and body's colours are in `_themes.scss` (`--piece-edge`, `--piece-hi`,
     `--piece-from`, `--piece-to`). Phone mode and the Simple view keep their one frame.
@@ -620,7 +625,7 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
   - `song/slot` (a pattern switched), `song/copy`, `song/evolve` (Copy pressed twice, PR 180),
     `song/chain`, `song/chop_mark` (a chain cell marked for Chop, item 75), `song/crash_mark`
     (a chain cell marked for the crash, item 79), `song/jump` (a jump asked for, from the
-    display's strip or the Song sheet's ▶, item 80), `song/own` (a
+    display's strip, item 80), `song/own` (a
     pattern's own pedals and mix turned on, JUST B, item 73), `song/sheet` (the
     Simple view's Song sheet opened, item 62)
   - `export/opened` (the dialog), `export/mix`, `export/stems`, `export/midi`,
@@ -632,6 +637,7 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
   - `part/song`, `part/compose`, `part/sound`, `part/pedals`: a part opened by its box in the Full view;
     `cables/all` (the four turned round to their backs), `cables/patch` (a cable plugged in or pulled out,
     or a key there pressed): item 83 (`cables/part`, a part's own back, went with it in item 89)
+  - `melody/falling` (the Melody Maker's screen turned to falling notes, item 99)
   - `tool/tap_tempo`, `tool/move`, `tool/sample` (a sound recorded), `tool/keep_as_drum`,
     `tool/chop` (Chop switched on, item 65), `tool/ambience` (an ambient sound switched on, item 82), `tool/master` (the master switch on, item 68),
     `tool/snap` (a Drums slot's Snap on, item 68), `tool/pad_every` (a Synth or Bass pad's Every

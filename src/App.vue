@@ -76,6 +76,16 @@ watchEffect(() => document.documentElement.classList.toggle('phone-back-on', pho
 	padding-bottom: 16px;
 }
 
+/* The Full view in the middle of a window taller than it (item 99); it starts at the top of a shorter one.
+   Under 1200 px its cards follow one another down the page, as any page's */
+@media (min-width: 1200px) {
+	html:not(.phone-mode) .container.app-frame {
+		display: grid;
+		align-content: safe center;
+		min-height: 100vh;
+	}
+}
+
 /* With the Phone view button over the page's corner, room under the frame, so the last cards
    scroll clear of it (item 74, note 1b) */
 html.phone-back-on .container.app-frame {

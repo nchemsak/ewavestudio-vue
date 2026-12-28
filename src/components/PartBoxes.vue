@@ -42,9 +42,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref, defineAsyncComponent } from 'vue';
 import CordLights from './CordLights.vue';
-import CordShape from './CordShape.vue';
 import { useCords } from '../composables/useCords';
 import { chainCells, SLOT_NAMES, slotColour, type Chain } from '../lib/patterns/slots';
 import { everyViewFrame, wakeViews, watchOnScreen, type OnScreen } from '../lib/viewClock';
@@ -124,6 +123,8 @@ function drawWave(_now: number, dt: number) {
 
 // THE CORD START
 // From under the pads' middle to the open box, across the gap over the boxes (the root's padding)
+// (a chunk of its own, with the backs': it's only the cord's look, and the first page is near its size limit)
+const CordShape = defineAsyncComponent(() => import('./CordShape.vue'));
 const root = ref<HTMLElement | null>(null), lights = ref<InstanceType<typeof CordLights> | null>(null);
 const size = ref({ w: 0, h: 0 });
 const { cords, paths, shades, plugs, set, run, push } = useCords(lights);

@@ -291,9 +291,9 @@
 					<SectionWrap id="pl-melody" title="Melody Maker" :modelValue="true" :inert="drumsChosen || undefined">
 						<!-- What Generate makes; Generate is the card's last line (PR 82) -->
 						<template #tools>
-							<MelodyModeSwitch v-model="melodyUi.mode" />
+							<MelodyModeSwitch v-model="melodyUi.mode" :views="playActive" />
 						</template>
-						<MelodyMaker compact :key="`pl-melody-${resetNonce}`" :frequencies="editPitches"
+						<MelodyMaker compact :tall="playActive" :key="`pl-melody-${resetNonce}`" :frequencies="editPitches"
 							:steps="editSteps" :min-freq="editMinHz" :max-freq="editMaxHz" :octave-shift="bassChosen ? -2 : 0" :currentTheme="currentTheme"
 							:ratchets="bassChosen ? undefined : synthInstrument?.ratchets" :repeat-notes="bassChosen ? undefined : synthInstrument?.repeatNotes" :repeat-chord="repeatChord"
 							:swing="swing" :note-steps="bassChosen ? bassNoteSteps : noteSteps" :playView="playView" :chord="driftChosen ? (isPlaying && driftLabels[driftBarNow] || null) : undefined"
@@ -836,7 +836,7 @@
 					<SectionWrap id="melody" title="Melody Maker" v-model="collapsibleState['melody']" :inert="drumsChosen || undefined">
 							<!-- What Generate makes; Generate is the card's last line (PR 82) -->
 							<template #tools>
-								<MelodyModeSwitch v-model="melodyUi.mode" />
+								<MelodyModeSwitch v-model="melodyUi.mode" views />
 							</template>
 						<MelodyMaker :key="`melody-${resetNonce}`" ref="melodyRef" :frequencies="editPitches"
 							:steps="editSteps" :min-freq="editMinHz" :max-freq="editMaxHz" :octave-shift="bassChosen ? -2 : 0" :currentTheme="currentTheme"
@@ -4609,9 +4609,6 @@ const phoneCtx = reactive({
 	pickSong: (on: boolean) => playSong(on),
 	paintCell: (i: number, slot: number | null) => paintChainCell(i, slot),
 	stepRepeat: (i: number) => setChainRepeat(i, false),
-	// A jump (item 80): the Song sheet's ▶ on a cell; the cell asked for, marked "next"
-	jumpTo: (i: number) => jumpChain(i),
-	chainNext: chainJump,
 	// The Play view's tap: a step turned on while stopped plays as it will (a beginner hears what a
 	// pad does); not while its machine or slot is muted
 	tapStep: (i: number, r: number) => {
@@ -6111,6 +6108,13 @@ useAudioRest(audioCtx, {
 
 /* Drums: the Melody Maker has no notes to work on */
 .module.melody { position: relative; }
+/* Its header on a phone's width has the name and two switches in 318 px, and how wide the letters come out
+   differs by a few pixels from one computer to the next: the name is what gives way (on two lines), never
+   the switches, which would stick out of the card */
+.module.melody :deep(.pt-header-tools) { flex: none; }
+@media (max-width: 479px) {
+	.module.melody :deep(.pt-subheader) { gap: 6px; }
+}
 .module.melody.is-off > :not(.melody-off-note) { opacity: .35; filter: grayscale(.6); }
 /* Drift: the key and scale move its plates; Generate writes steps, so it's dimmed */
 .module.melody.drift-key :deep(.mm-gen-bar) { opacity: .35; filter: grayscale(.6); pointer-events: none; }

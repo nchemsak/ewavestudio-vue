@@ -30,7 +30,8 @@ https://www.ephemeralwave.com/studio/ and is never changed.
   touching your pattern, and six built-in patterns (Pulse, Offbeat, Gallop, Rolls, Bassline,
   Broken) that set the pattern in your key without touching the sound; each with a dice that
   rolls a random one
-- A melody maker: random notes or an arpeggio in a key and scale. Click a key to move the
+- A melody maker: random notes or an arpeggio in a key and scale. Its notes run over a
+  piano whose keys light as they play, or fall onto it. Click a key to move the
   pattern there (and hear it); pick a scale and the notes follow
 - A small scope and spectrogram beside the pads, the live spectrum behind the filter's curve,
   one hit of the sound behind the envelope's, and a tuner in the melody maker
@@ -43,7 +44,7 @@ https://www.ephemeralwave.com/studio/ and is never changed.
 - Keyboard shortcuts: Space plays and stops, Ctrl/Cmd+S saves,
   Ctrl/Cmd+Shift+S saves as a new project (File → Save as…), Ctrl/Cmd+Z undoes
 - Knobs with soft stops at common values, lit up when a knob sits on one: Tempo (60, 90, 100,
-  120, 140, 160, 174 BPM; it starts at 120), Swing (including a triplet feel), the middle of
+  120, 140, 160, 174 BPM; it starts at 90), Swing (including a triplet feel), the middle of
   two-way knobs
 - Install it as an app (Chrome or Edge: the install button in the address bar, or File →
   Install app…): its own window and icon, and it works offline
