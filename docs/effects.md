@@ -267,7 +267,7 @@ until then, as in most of these notes.
   machine (a click on it picks none; it isn't a fifth row of the mixer). From the left: the **Chop** toggle (a cap
   with its LED, as Song's, where the machines' LED and name are), **Cut** and **Fill** (windows
   in the LCD colours of the headers' preset steppers, each opening a list of its own (Fill's
-  six since item 94, Cut's seven since item 79) with a word or two on each; ← → on a window steps it, ↑ ↓ move in the list, Esc or a click elsewhere
+  eight since item 101, Cut's seven since item 79) with a word or two on each; ← → on a window steps it, ↑ ↓ move in the list, Esc or a click elsewhere
   closes it; it opens upwards where the window ends too soon under it, item 83; with Chop off the windows fade, but a list opens solid and on top: item 74, note
   6b, as it faded with its window it was see-through and under the things nearby; faded to 0.7 since item 85, as a window
   still says what it's set to, 0.45 until then), **Every** (a cap: 1, 2, 4, 8 bars and At change, item 75; Shift+click back) and **Depth** (a mini knob,
@@ -300,8 +300,7 @@ until then, as in most of these notes.
   (`scripts/audition-sounds-79/`, the app's own renders of three songs with each): **Skip**
   (A), **Drop-out** (B, a 16th or an 8th gone silent now and then: dropped) and **Spread** (C);
   the maintainer kept A and C. In the list between the gates and Scatter, from gentlest to
-  most. Roll a song's own use of Chop is as it was (Hyperpop's and Cut-up's Scatter): not asked
-  to change.
+  most. In Roll a song, Jersey has Skip (item 87) and Hyperpop's build Spread, beside Scatter (item 101).
 - **Fill**, at the end of every 1, 2, 4 or 8 bars (`barMove()`, `moveStart()`): **Roll**, the
   last half bar from beat 3: its first 8th twice, its first 16th twice, then its first 32nd to
   the bar line (with Every 2 or more, a **short roll** halfway: the last 8th repeats its first
@@ -310,7 +309,16 @@ until then, as in most of these notes.
   **Brake**, a sudden one over the last 8th (the speed falling fast at first); **Spin**, a stop
   over the last beat, then the next bar spins back up over an 8th. A stop's head fades out over
   its last fifth; the next bar starts on the other head. The fill takes the gate over (open);
-  a trance run that ends within 5 ms of it runs into it.
+  a trance run that ends within 5 ms of it runs into it. **Echo out** (item 101): the music stops at beat 3, whose first
+  dotted 8th is heard, then comes back a dotted 8th later each time and softer (`ECHOES`): at 60 and 38 %, then once more
+  at 22 % under the next bar's first beat, as the music comes back. **Half speed** (item 101): the whole last
+  bar at half its speed, so an octave lower and only its first two beats, and the next bar as it is.
+- **Echo out and Half speed** are the maintainer's note 12 after PR 220 ("In CHOP, add another new fill"): two of four
+  heard on item 101's listening page (`scripts/audition-songs-101/`); the others, Freeze and Triplets, were left out.
+  Half speed and Triplets had been heard once before, beside Climb. Echo out reads one short slice of the tape again and
+  again on one head (`PlanBuilder.echo()`) while the other brings the music back at the bar line, so the last echo and the
+  music sound together, and a Cut of the next bar leaves that first beat alone (`ringing`). The window
+  reads **Echo** and **Half** (`chopFillWindow()`), as it's 34 px wide under 1200 px; the list and the key's name have the whole words.
 - **Climb** is the maintainer's note 8 after PR 214 ("Add 1 more fill for the CHOP section. Present some
   options"): one of five heard on that review's page (`scripts/audition-notes-214/`; the others Rewind, Half
   speed, Gap and Triplets), marked as the pick there since **none of the four fills builds up**: a roll repeats, the three stops fall. It lifts into the next part, so it's best with At
@@ -392,7 +400,7 @@ until then, as in most of these notes.
   the Play view and phone mode don't show it, though a project with it on plays chopped there
   (the phone's catching up is item 62).
 - Tests: unit (`src/audio/chop.test.ts`: the gate windows, each fill's plan, the roll's repeats,
-  the stops' curves, Scatter seeded and about a beat in three, Skip's one 16th again on a beat's
+  the stops' curves, Echo out's echoes and Half speed's one slow head (item 101), Scatter seeded and about a beat in three, Skip's one 16th again on a beat's
   2nd or 3rd, Spread on Scatter's beats with lags of a 16th or an 8th, within the fill, and
   every Cut × Fill × Every ×
   swing for 17 bars with nothing laid inside a curve or before its bar and no head past 3 s;
@@ -400,7 +408,8 @@ until then, as in most of these notes.
   marks and changes; `snapshot.test.ts`, a project from before), browser (the row
   under Drift's and over the patterns, its screen under the Steps, picking no machine, the
   lists (Cut's seven, Skip's and Spread's words), Every, Depth, saved, one undo step each, File → New; the export: 1/16 halving each
-  16th, Depth 50 % mixing it back, Stop's pitch falling and fading by the bar line, Drift with
+  16th, Depth 50 % mixing it back, Stop's pitch falling and fading by the bar line, Echo out's two echoes at their
+  levels, Half speed an octave down, Drift with
   its FX off and Bass at Pedals 0 uncut, the machine stems adding up with Trance and a roll; live:
   1/16 shutting half of every 16th while playing, and off, the chord holding; item 75's: the
   chain's third row, hidden on an empty cell, dim while Chop is off, saved, an undo step each,
@@ -432,7 +441,9 @@ until then, as in most of these notes.
     they dip on each beat and rise again, as Drift's Duck does. One knob for the two shapes of the clip they heard, not a
     knob and a switch. Straight lines from step to step (`breatheStep()`, with Pulse's `applyPulse()`), so it keeps the tempo
     and a turned knob is heard at the next step; at the full end 18 dB down at its lowest and a third louder at its top.
-  - For the whole song, as Level is, not a pattern's own; Roll a song leaves all three as they are. They read "Near 40%",
+  - For the whole song, as Level is, not a pattern's own. **Roll a song sets the two** (item 101; it never touches Level): in the
+    middle, but where its kind wants the weather far away or in and out with the bar (docs/patterns.md, "Newer sounds in
+    older kinds"), so a song's own don't stay on for the next. They read "Near 40%",
     "Middle", "Swell 40%", "Off", "Dip 40%". **A phone has no knobs for them** and plays them as saved.
 - **Where** (two mockups of the Full view, `scripts/audition-changes/place-full.cjs`; the
   maintainer: "A above the patterns"): **a row of the rail between Chop's and the pattern keys**

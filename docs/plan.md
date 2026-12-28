@@ -492,8 +492,8 @@ may wait until after the launch. Note by note:
 - **Note 6, what was rolled**: under KEY in the display, and it stays (item 92).
 - **Note 7, knobs for the ambient sounds**: two, on all five sounds: Near–Far (from right around you to behind a
   closed window) and Breathe (swells and dips with the beat), in the Full and Simple views (item 94).
-- **Note 8, one more Chop fill**: Climb, the one that builds up (item 94). Heard with it: Rewind, Half speed, Gap,
-  Triplets.
+- **Note 8, one more Chop fill**: Climb, the one that builds up (item 94). Heard with it: Rewind, Half speed (kept in item
+  101), Gap, Triplets.
 - **Note 9, the Song button**: Loop | Song beside Play (item 92; B left it where it was).
 - **Note 10, the Drums' picture**: drawn from the pose in the maintainer's photo, close up (item 93). The photo
   itself isn't used: this repo and the app are public.
@@ -554,7 +554,7 @@ choices, the answers in CLAUDE.md, "Planned work"). **Three items before 98 and 
   Near–Far and Breathe, Chop's Spread. In one kind only: Climb and the slow LFO (Slipstream), Skip (Jersey), all six
   guitars (Fuzz), drums made with the Synth (Homemade), Sizzle (Soundtrack). Item 101, in some songs of a kind, never all: rain far away in Lofi and
   Trip hop, waves that breathe in Night drive and Dub, a guitar in Dream pop, Sunset, Trip hop, Outrun and Drag, Climb
-  before a drop in Trance, Driving and Hyperpop.
+  before a drop in Trance, Driving and Hyperpop. (Night drive turned out to have no waves; Sunset's breathe instead.)
 - **Note 2, a pad's settings blend in**: **C, the rest goes dark** (item 99). A was a lighter plate with a glow, B a cream one.
 - **Note 3, the Full view in the middle of the window**: yes, from 1200 px (item 99).
 - **Note 4, a new project at 90 BPM**: yes; saves and links keep their tempo (item 99).
@@ -571,7 +571,14 @@ choices, the answers in CLAUDE.md, "Planned work"). **Three items before 98 and 
   called Uplifting, so its name goes back (11d), and Dubstep, UK garage, Disco house and Electro are the genres Club hasn't,
   to hear; Homemade stays as it is, with two or three relatives (11e); Phase, Marbles, Wonky and Dungeon out (11f to 11i); a
   second Underwater kind (11j). A kind that leaves the list keeps its songs (item 101).
-- **Note 12, a new fill for Chop**: two or three to hear, one or more kept (item 101).
+- **What was kept by ear** (item 101: PR 223; docs/patterns.md, "Styles", "Songs by ear"): Cinematic, Dubstep, Kitchen and
+  Machine room in both versions, one UK garage and one Chase. **Left out by ear**, so not to be offered again as new: Disco
+  house, Electro, Toy box (music boxes and squeaks made of the Synth), Coral reef (so Underwater still has two kinds: another one is
+  for the maintainer to ask for), the bright UK garage and the running Chase. **Newer sounds**: Haze and Strings in Garden, Strum in
+  Outrun, Haze in Sunset, Pump in Synth-pop, Tide and Reverse in Drag; left as they were: Dream pop, Arp storm and Final boss's
+  chords, and a guitar for Trip hop's or Sunset's tune. Lofi's rain far away, Sunset's waves in and out.
+- **Note 12, a new fill for Chop**: two of four kept by ear, Echo out and Half speed (item 101: PR 223). Freeze (one moment held
+  still) and Triplets were left out.
 - **A list to choose a kind yourself** (Claude's idea, for 11d's "I don't see it come up"): **no**.
 
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to

@@ -558,14 +558,13 @@ see both?"; note by note: docs/plan.md, "Decided in the review after PR 220"; th
 pad's settings stand out, the rest dark; the app in the middle of a tall window; Play the Simple view's largest key; Build
 the song without its ▶; a new project at 90 BPM: docs/melody-maker.md, docs/synth.md, "Pad settings", docs/play-view.md).
 Item 100 was PR 222 (any album's picture can be changed, to one of fourteen; sand in the cables, pushed on by each hit:
-docs/projects.md, "Albums", docs/cables.md).
+docs/projects.md, "Albums", docs/cables.md). Item 101 was PR 223 (songs by ear, from a listening page: Cinematic, Dubstep,
+UK garage, Kitchen, Machine room and Chase, four of them in two versions; Bells, Phase, Marbles, Wonky and Dungeon out of
+the list, their songs still opening; Uplifting named Trance; newer Drift sounds, a guitar in two kinds, weather far away or in
+and out; Echo out and Half speed, two more Chop fills: docs/patterns.md, "Styles", docs/effects.md, "Chop").
 
 Next, in this order:
 
-101. **Songs by ear** (notes 1, 11 and 12): a listening page first. The newer sounds used where they suit (a guitar, Near–Far
-    and Breathe, Climb, two or three Drift sounds a kind instead of one); Uplifting named Trance; new kinds to hear in
-    Ambient, Club, Experimental, Nightmare and Underwater; Bells, Phase, Marbles, Wonky and Dungeon out of the list, their
-    songs still opening; new fills for Chop to pick from. No list to choose a kind yourself.
 98. **The guitar helper** (note 7 after PR 217): the chord now and the next one in big letters, and where the fingers go on the neck
     (a left-handed one too). Off until it's turned on in the settings: the maintainer's "secret option". Mockups first
     (docs/plan.md, "Maybe", "A guitar's neck").
