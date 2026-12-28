@@ -545,6 +545,35 @@ by note (the mockups: `scripts/mockups-217/`):
   the settings, the maintainer's "secret option". The vocal builder stays v3's headline.
 - **The guitars** (item 95): all three kept by ear (docs/guitar.md).
 
+Decided in the review after PR 220 (the maintainer's twelve notes, 28 December 2026: "Here's the next round of changes to
+consider. Please review, make recommendations, and push back on any updates you disagree with"; each checked on the built
+app and in the code; Claude's review page "Ephemeral Wave: your notes after PR 220", private to the maintainer, six
+choices, the answers in CLAUDE.md, "Planned work"). **Three items before 98 and 58**: 99 (the views: PR 221), 100
+(album pictures and the cables' sand), 101 (songs by ear). Note by note (the mockups: `scripts/mockups-220/`):
+- **Note 1, are the newer sounds used in Roll a song?** Counted over every kind: not enough. Never used: the ambient sounds'
+  Near–Far and Breathe, Chop's Spread. In one kind only: Climb and the slow LFO (Slipstream), Skip (Jersey), all six
+  guitars (Fuzz), drums made with the Synth (Homemade), Sizzle (Soundtrack). Item 101, in some songs of a kind, never all: rain far away in Lofi and
+  Trip hop, waves that breathe in Night drive and Dub, a guitar in Dream pop, Sunset, Trip hop, Outrun and Drag, Climb
+  before a drop in Trance, Driving and Hyperpop.
+- **Note 2, a pad's settings blend in**: **C, the rest goes dark** (item 99). A was a lighter plate with a glow, B a cream one.
+- **Note 3, the Full view in the middle of the window**: yes, from 1200 px (item 99).
+- **Note 4, a new project at 90 BPM**: yes; saves and links keep their tempo (item 99).
+- **Notes 5 and 6, the Melody Maker's space, and the piano under the melody**: **B, the melody over a two-octave piano that
+  lights**, with **C, falling notes, as a switch** (item 99). A kept today's parts with a longer screen.
+- **Note 7, the Simple view's Play**: **B, solid green and as wide as the cards** (item 99). A was today's size in green, C a
+  round key standing out of the bar.
+- **Note 8, no ▶ in Build the song**: yes (item 99). The Full view's display still jumps.
+- **Note 9, more album pictures, and any album's can be changed**: eleven of sixteen: Swirl, Night drive, City by day, Beach, Fire, Planet, Cassette, Jellyfish, Moon,
+  City at night, Blossom. Two faces, Autumn, Snow, Storm and Cat were left out (item 100).
+- **Note 10, what travels along a cable**: **Sand**, of the ball of light, sand, electrons, dashes, a glow and nothing (item 100).
+- **Note 11, Roll a song**: a Soundtrack-like kind in Ambient, bright, by ear (11a); Bells out (11b); Garden's Drift isn't always
+  Glass, nor are Sunset's, Synth-pop's, Arp storm's, Drag's and Final boss's always the same (11c); Trance never left: it's
+  called Uplifting, so its name goes back (11d), and Dubstep, UK garage, Disco house and Electro are the genres Club hasn't,
+  to hear; Homemade stays as it is, with two or three relatives (11e); Phase, Marbles, Wonky and Dungeon out (11f to 11i); a
+  second Underwater kind (11j). A kind that leaves the list keeps its songs (item 101).
+- **Note 12, a new fill for Chop**: two or three to hear, one or more kept (item 101).
+- **A list to choose a kind yourself** (Claude's idea, for 11d's "I don't see it come up"): **no**.
+
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and
 the Simple view; no words too small or too faint to read; the tour runs in all three views and can be

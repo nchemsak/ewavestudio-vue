@@ -21,8 +21,10 @@ notes, and docs/") lists the other files.
   `snapshot.test.ts` tests them in Node. `resetUiToFactoryDefaults()` in `DrumSequencer.vue`
   wraps the last one with what isn't saved (stop playback, menus, Melody Maker).
 - `src/composables/useProjectSync.ts` connects them to the project store (below).
-- The starting tempo (a fresh page, File → New) is 120 BPM, most DAWs' default, so an export
-  drops into a new DAW project at its tempo: `DEFAULT_TEMPO` in `src/lib/delaySync.ts`, which
+- The starting tempo (a fresh page, File → New) is **90 BPM since item 99** (the maintainer's note 4 after PR 220;
+  120, most DAWs' default, from PR 40 on). A saved project has a tempo of its own, and a share link is read against
+  `shareBaseD.json`, whose project is at 120 for good, so nothing made before moved (a unit test in
+  `share.test.ts` says so): `DEFAULT_TEMPO` in `src/lib/delaySync.ts`, which
   the `tempo` ref, `resetToFactoryDefaults()` and the default delay time use. It was 80 until
   PR 40; browser tests whose timings were worked out at 80 set it first (`setTempo(page, 80)`).
 - Storage names come from `src/lib/storage/namespace.ts` and include the site folder, because

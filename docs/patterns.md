@@ -1227,8 +1227,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     focus, not its label).
   - B, a ribbon of lettered parts 16 px tall under the numbers (the display 18 px taller), and C,
     a seek bar over the display's lower half with a ghost head, were the other two; Claude had
-    recommended B (always in sight). The Simple view's jump is the Song sheet's ▶
-    (docs/play-view.md, "The Song sheet"); the phone has none.
+    recommended B (always in sight). The Simple view had a ▶ on each cell of the Song sheet
+    from item 80 to 99, when it went ("it's confusing", the maintainer); the phone has none.
   - Browser test: "item 80: a part of the display's strip clicked…" (the label, stopped and
     playing, taken back, the keys, Song off); unit test: "a jump (item 80)…" in `slots.test.ts`.
 - **What was rolled** (item 92, the maintainer's note 6 after PR 214: "When a ROLL A SONG happens, put what

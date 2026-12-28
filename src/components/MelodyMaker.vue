@@ -1,33 +1,129 @@
 <!-- src/components/MelodyMaker.vue -->
-<!-- The Melody Maker card (PR 76, option E2 of the mockups; no dropdowns). The keyboard picks the
-     key, its scale's notes lit. Scale is a stepper (arrows step; a click on the name opens the
-     whole list) beside Range (Narrow | Wide). A screen draws the pattern across the bar and
-     what Generate would do: the band a melody stays in, or the arpeggio as outlines. Then
-     Melody | Arpeggio and the chosen one's settings. Generate itself is in the card's header
-     (DrumSequencer's SectionWrap tools; `generate` is exposed). -->
+<!-- The Melody Maker card (PR 76, option E2 of the mockups; no dropdowns). A screen draws the pattern
+     across the bar, or falling onto the piano (item 99), and what Generate would do: the band a melody
+     stays in, or the arpeggio as outlines. The piano under it picks the key, its scale's notes lit, and
+     shows the note playing. Then Scale, a stepper (arrows step; a click on the name opens the whole
+     list), Range (Narrow | Wide) and Generate. Melody | Arpeggio and the screen's switch are in the
+     card's header (MelodyModeSwitch.vue). Phone mode's card (`compact` without `tall`) has the piano,
+     one octave of it, beside the screen. -->
 <template>
-    <div ref="mmRoot" class="melody-maker mm-skin" :class="[props.currentTheme, { 'is-compact': props.compact, 'is-away': away }]">
+    <div ref="mmRoot" class="melody-maker mm-skin" :class="[props.currentTheme, { 'is-compact': props.compact, 'is-stacked': stacked, 'is-wide': wide, 'has-sets': hasSets, 'is-away': away }]">
         <section class="pt-section mm-card">
+            <!-- The settings of what Generate makes, under the header's Melody | Arpeggio (item 99): an
+                 arpeggio's, or why a melody without a scale is one note. In phone mode's card, whose
+                 parts are side by side, always there, as tall in both modes. -->
+            <div v-show="hasSets" class="mm-mode-body">
+                <!-- Melody: what it does (it fills the pads that are on; PR 98 removed its Active Pads
+                     Only toggle). It's Generate's tip (item 85), and the line is there only while no
+                     scale is chosen; phone mode's card, where a finger has no tips, always says it -->
+                <div class="mm-mode-panel" :class="{ 'is-hidden': mode !== 'random' }">
+                    <p v-if="!stacked || keyScale === 'none'" class="mm-mode-note">{{ randomNote }}</p>
+                </div>
+                <!-- Arpeggio: words on steppers (Pattern, Tones), numbers on switches (Rate,
+                     Octaves), and Skip -->
+                <div class="mm-mode-panel" :class="{ 'is-hidden': mode !== 'arp' }">
+                    <div class="mm-row">
+                        <div class="mm-stepper" role="group" aria-label="Arp pattern" :title="'Arp pattern'">
+                            <button type="button" class="hw-cap hw-cap-sm mm-step" aria-label="Previous" @click="stepPattern(-1)">◂</button>
+                            <button type="button" class="mm-step-name" :aria-label="`Arp pattern: ${patternLabel}`" aria-haspopup="listbox"
+                                :aria-expanded="openList === 'pattern'" @click.stop="openList = openList === 'pattern' ? null : 'pattern'">
+                                <span>{{ patternLabel }}</span><span class="mm-caret" aria-hidden="true">▾</span></button>
+                            <button type="button" class="hw-cap hw-cap-sm mm-step" aria-label="Next" @click="stepPattern(1)">▸</button>
+                            <div v-if="openList === 'pattern'" ref="listEl" class="mm-list mm-list--up" role="listbox" aria-label="Arp pattern">
+                                <button v-for="o in arpPatternOptions" :key="String(o.value)" type="button" role="option" class="mm-list-item" :class="{ on: o.value === arpPattern }"
+                                    :aria-selected="o.value === arpPattern" @click.stop="setPattern(o.value); openList = null">{{ o.long ?? o.label }}</button>
+                            </div>
+                        </div>
+                        <div class="mm-stepper" role="group" aria-label="Arp tones" :title="'Arp tones'">
+                            <button type="button" class="hw-cap hw-cap-sm mm-step" aria-label="Previous" @click="stepTones(-1)">◂</button>
+                            <button type="button" class="mm-step-name" :aria-label="`Arp tones: ${tonesLabel}`" aria-haspopup="listbox"
+                                :aria-expanded="openList === 'tones'" @click.stop="openList = openList === 'tones' ? null : 'tones'">
+                                <span>{{ tonesLabel }}</span><span class="mm-caret" aria-hidden="true">▾</span></button>
+                            <button type="button" class="hw-cap hw-cap-sm mm-step" aria-label="Next" @click="stepTones(1)">▸</button>
+                            <div v-if="openList === 'tones'" ref="listEl" class="mm-list mm-list--up" role="listbox" aria-label="Arp tones">
+                                <button v-for="o in arpToneOptions" :key="String(o.value)" type="button" role="option" class="mm-list-item" :class="{ on: o.value === arpTones }"
+                                    :aria-selected="o.value === arpTones" @click.stop="setTones(o.value); openList = null">{{ o.long ?? o.label }}</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mm-row">
+                        <div class="pt-seg pt-seg-sm mm-seg" role="radiogroup" aria-label="Arp rate" title="Arp rate">
+                            <button v-for="o in arpRateOptions" :key="String(o.value)" type="button" class="pt-seg-btn hw-led-top" :class="{ 'is-active': arpRate === o.value }"
+                            role="radio" :aria-checked="arpRate === o.value ? 'true' : 'false'" @click="arpRate = o.value">{{ o.label }}</button>
+                        </div>
+                        <button type="button" class="mm-toggle hw-cap hw-cap-sm hw-led-left" :class="{ on: arpSkip }"
+                            :aria-pressed="arpSkip ? 'true' : 'false'"
+                            title="Skip every other tone: 1-5-3-7 instead of 1-3-5-7, wider leaps"
+                            @click="arpSkip = !arpSkip">Skip</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- The screen: the pattern across the bar (each step that's on, at its pitch, in its
+                 pad's colour), a line for every octave of the key, and what Generate would do;
+                 its range fitted to them (item 61). Or the same as falling notes, over the piano (item
+                 99, the header's switch: useMelodyView.ts) -->
+            <div class="mm-screen" role="img" :aria-label="screenLabel">
+                <FallingNotes v-if="falling" :segs="segments" :ghost="roll.ghostNotes" :low="low" :octaves="wide ? 2 : 1" :scale="scaleNotes"
+                    :root="rootSemitone" :swing="swing" :playing="playingHit" :view="playView" />
+                <svg v-else class="mm-roll" :viewBox="`0 0 ${ROLL_W} ${ROLL_H}`" preserveAspectRatio="none" aria-hidden="true">
+                    <rect v-if="roll.band" x="0" :y="roll.band.y" :width="ROLL_W" :height="roll.band.h" class="mm-band" />
+                    <line v-for="y in roll.rows" :key="'r' + y" x1="0" :x2="ROLL_W" :y1="y" :y2="y" class="mm-rowline" />
+                    <line v-for="b in [4, 8, 12]" :key="'b' + b" :x1="b * ROLL_W / 16" :x2="b * ROLL_W / 16" y1="0" :y2="ROLL_H" class="mm-beat" />
+                    <rect v-for="n in roll.ghost" :key="'g' + n.i" :x="n.x + 1.5" :y="n.y - 2.5" :width="ROLL_W / 16 - 3" height="5" rx="1" class="mm-ghost" />
+                    <!-- Each hit as long as it sounds, fading as its envelope does; the one the
+                         playhead is in glows. A note ringing past the bar's end carries on from
+                         its start (mm-tail). -->
+                    <defs>
+                        <linearGradient v-for="n in roll.notes" :key="'f' + n.key" :id="`${uid}-${n.key}`" gradientUnits="userSpaceOnUse"
+                            :x1="n.fx1" :x2="n.fx2" y1="0" y2="0">
+                            <stop offset="0" :stop-color="n.colour" />
+                            <stop offset="1" :stop-color="n.colour" stop-opacity="0.22" />
+                        </linearGradient>
+                    </defs>
+                    <rect v-for="n in roll.notes" :key="'n' + n.key" :x="n.x" :y="n.y - 2.5" :width="n.w" height="5" rx="1"
+                        :class="[n.wrapped ? 'mm-tail' : 'mm-note', { 'is-playing': n.hit === playingHit }]"
+                        :fill="`url(#${uid}-${n.key})`" :style="{ color: n.colour }" :data-step="n.i" />
+                    <RollPlayhead :view="playView" :width="ROLL_W" :height="ROLL_H" />
+                </svg>
+                <!-- The key's octaves named at the left edge, over their lines (item 61): HTML, as
+                     the svg stretches; the top one clear of the words over it -->
+                <span v-for="l in falling ? [] : roll.labels" :key="'o' + l.name" class="mm-oct" :class="{ below: l.below }" :style="{ top: l.below ? `max(15px, ${l.top}%)` : `${l.top}%` }" aria-hidden="true">{{ l.name }}</span>
+                <span class="mm-read mm-read--l" aria-hidden="true">{{ keyRoot }} {{ scaleShort }}</span>
+                <span class="mm-read mm-read--r" aria-hidden="true">{{ screenNote }}</span>
+                <!-- The note playing, as written (or Drift's chord), to play along with (PR 125;
+                     a tuner that listened until then) -->
+                <NoteBadge :note="badgeNote" />
+                <!-- Until Generate is first pressed (in this browser), the screen says to press it -->
+                <div v-if="showHint" class="mm-hint-lcd" aria-hidden="true">
+                    <span class="mm-hint-box">
+                        <span class="mm-hint-main">Press <b>Generate</b></span>
+                        <span class="mm-hint-sub">{{ hintWhat }}</span>
+                    </span>
+                    <span class="mm-hint-arrow">↓</span>
+                </div>
+            </div>
+
+            <!-- The piano (item 99, look B of three): it picks the key, the scale's notes lit, and the note
+                 playing lights in its colour. Two octaves of keys on a wide card, right under the screen, so
+                 falling notes land on them; the second is the first's again (one Tab stop, one set of
+                 choices for a screen reader) -->
             <div class="mm-kb-wrap">
                 <div class="mm-field">
-                    <div class="mm-label" id="mm-key-label">Key<span v-if="queuedKey" class="mm-queued-note"
+                    <div class="mm-label" id="mm-key-label"><span class="mm-key-word">Key</span><span v-if="queuedKey" class="mm-queued-note"
                             role="status"> · {{ queuedKey }} at the next bar<span class="mm-shift-hint"> (Shift+click: now)</span></span></div>
 
-                    <div class="mm-kb" role="radiogroup" :aria-labelledby="'mm-key-label'">
-                        <div v-for="k in NATURALS" :key="k.n" class="kb-cell" :class="{ 'has-sharp': k.hasSharp }">
+                    <div class="mm-kb" role="radiogroup" :aria-labelledby="'mm-key-label'" :style="lit ? { '--hit': lit.colour } : undefined">
+                        <div v-for="k in pianoKeys" :key="k.at" class="kb-cell" :class="{ 'has-sharp': k.hasSharp }">
                             <!-- White key -->
-                            <button type="button" class="kb-white"
-                                :class="{ 'is-active': keyRoot === k.n, 'is-queued': queuedKey === k.n, 'in-scale': inScale(k.n) }"
-                                role="radio" :aria-checked="keyRoot === k.n ? 'true' : 'false'" @click="chooseKey(k.n, $event)"
-                                :title="keyTitle(k.n)">
-                                <span class="wlabel">{{ k.n }}</span>
+                            <button type="button" class="kb-white" :class="keyLook(k.n, k.at)" v-bind="keyRole(k.n, k.octave)"
+                                @click="chooseKey(k.n, $event, k.octave)" :title="keyTitle(k.n)">
+                                <span class="wlabel">{{ k.n }}<small v-if="wide && k.n === 'C'" aria-hidden="true">{{ low / 12 - 1 + k.octave }}</small></span>
                             </button>
 
                             <!-- Black key -->
-                            <button v-if="k.hasSharp && k.sharp" type="button" class="kb-black"
-                                :class="{ 'is-active': keyRoot === k.sharp, 'is-queued': queuedKey === k.sharp, 'in-scale': inScale(k.sharp) }" role="radio"
-                                :aria-checked="keyRoot === k.sharp ? 'true' : 'false'" @click="chooseKey(k.sharp, $event)"
-                                :title="keyTitle(k.sharp)">
+                            <button v-if="k.hasSharp && k.sharp" type="button" class="kb-black" :class="keyLook(k.sharp, k.at + 1)" v-bind="keyRole(k.sharp, k.octave)"
+                                @click="chooseKey(k.sharp, $event, k.octave)" :title="keyTitle(k.sharp)">
                                 <span class="blabel">{{ k.sharp }}</span>
                             </button>
                         </div>
@@ -70,112 +166,17 @@
                 </div>
             </div>
 
-            <!-- The screen: the pattern across the bar (each step that's on, at its pitch, in its
-                 pad's colour), a line for every octave of the key, and what Generate would do;
-                 its range fitted to them (item 61) -->
-            <div class="mm-screen" role="img" :aria-label="screenLabel">
-                <svg class="mm-roll" :viewBox="`0 0 ${ROLL_W} ${ROLL_H}`" preserveAspectRatio="none" aria-hidden="true">
-                    <rect v-if="roll.band" x="0" :y="roll.band.y" :width="ROLL_W" :height="roll.band.h" class="mm-band" />
-                    <line v-for="y in roll.rows" :key="'r' + y" x1="0" :x2="ROLL_W" :y1="y" :y2="y" class="mm-rowline" />
-                    <line v-for="b in [4, 8, 12]" :key="'b' + b" :x1="b * ROLL_W / 16" :x2="b * ROLL_W / 16" y1="0" :y2="ROLL_H" class="mm-beat" />
-                    <rect v-for="n in roll.ghost" :key="'g' + n.i" :x="n.x + 1.5" :y="n.y - 2.5" :width="ROLL_W / 16 - 3" height="5" rx="1" class="mm-ghost" />
-                    <!-- Each hit as long as it sounds, fading as its envelope does; the one the
-                         playhead is in glows. A note ringing past the bar's end carries on from
-                         its start (mm-tail). -->
-                    <defs>
-                        <linearGradient v-for="n in roll.notes" :key="'f' + n.key" :id="`${uid}-${n.key}`" gradientUnits="userSpaceOnUse"
-                            :x1="n.fx1" :x2="n.fx2" y1="0" y2="0">
-                            <stop offset="0" :stop-color="n.colour" />
-                            <stop offset="1" :stop-color="n.colour" stop-opacity="0.22" />
-                        </linearGradient>
-                    </defs>
-                    <rect v-for="n in roll.notes" :key="'n' + n.key" :x="n.x" :y="n.y - 2.5" :width="n.w" height="5" rx="1"
-                        :class="[n.wrapped ? 'mm-tail' : 'mm-note', { 'is-playing': n.hit === playingHit }]"
-                        :fill="`url(#${uid}-${n.key})`" :style="{ color: n.colour }" :data-step="n.i" />
-                    <RollPlayhead :view="playView" :width="ROLL_W" :height="ROLL_H" />
-                </svg>
-                <!-- The key's octaves named at the left edge, over their lines (item 61): HTML, as
-                     the svg stretches -->
-                <span v-for="l in roll.labels" :key="'o' + l.name" class="mm-oct" :class="{ below: l.below }" :style="{ top: `${l.top}%` }" aria-hidden="true">{{ l.name }}</span>
-                <span class="mm-read mm-read--l" aria-hidden="true">{{ keyRoot }} {{ scaleShort }}</span>
-                <span class="mm-read mm-read--r" aria-hidden="true">{{ screenNote }}</span>
-                <!-- The note playing, as written (or Drift's chord), to play along with (PR 125;
-                     a tuner that listened until then) -->
-                <NoteBadge :note="badgeNote" />
-                <!-- Until Generate is first pressed (in this browser), the screen says to press it -->
-                <div v-if="showHint" class="mm-hint-lcd" aria-hidden="true">
-                    <span class="mm-hint-box">
-                        <span class="mm-hint-main">Press <b>Generate</b></span>
-                        <span class="mm-hint-sub">{{ hintWhat }}</span>
-                    </span>
-                    <span class="mm-hint-arrow mm-hint-arrow--one">↓</span>
-                    <span class="mm-hint-arrow mm-hint-arrow--wide">↙</span>
-                </div>
-            </div>
-
-            <!-- The settings of what Generate makes (Melody | Arpeggio is in the card's header,
-                 MelodyModeSwitch): both panels sit in the same place, the one not chosen
-                 hidden, so the card is as tall in both modes. Then Generate, the width of the
-                 card (PR 82). -->
-            <div class="mm-group">
-                <div class="mm-mode-body" :class="{ 'is-melody': mode !== 'arp' }">
-                    <!-- Melody: what it does (it fills the pads that are on; PR 98 removed its
-                         Active Pads Only toggle). On the desktop it's Generate's tip (item 85), and
-                         the line is there only while no scale is chosen; a finger has no tips, so the
-                         phone's and the Simple view's say it -->
-                    <div class="mm-mode-panel" :class="{ 'is-hidden': mode !== 'random' }">
-                        <p v-if="compact || keyScale === 'none'" class="mm-mode-note">{{ randomNote }}</p>
-                    </div>
-                    <!-- Arpeggio: words on steppers (Pattern, Tones), numbers on switches (Rate,
-                         Octaves), and Skip -->
-                    <div class="mm-mode-panel" :class="{ 'is-hidden': mode !== 'arp' }">
-                        <div class="mm-row">
-                            <div class="mm-stepper" role="group" aria-label="Arp pattern" :title="'Arp pattern'">
-                    <button type="button" class="hw-cap hw-cap-sm mm-step" aria-label="Previous" @click="stepPattern(-1)">◂</button>
-                    <button type="button" class="mm-step-name" :aria-label="`Arp pattern: ${patternLabel}`" aria-haspopup="listbox"
-                        :aria-expanded="openList === 'pattern'" @click.stop="openList = openList === 'pattern' ? null : 'pattern'">
-                        <span>{{ patternLabel }}</span><span class="mm-caret" aria-hidden="true">▾</span></button>
-                    <button type="button" class="hw-cap hw-cap-sm mm-step" aria-label="Next" @click="stepPattern(1)">▸</button>
-                    <div v-if="openList === 'pattern'" ref="listEl" class="mm-list mm-list--up" role="listbox" aria-label="Arp pattern">
-                        <button v-for="o in arpPatternOptions" :key="String(o.value)" type="button" role="option" class="mm-list-item" :class="{ on: o.value === arpPattern }"
-                            :aria-selected="o.value === arpPattern" @click.stop="setPattern(o.value); openList = null">{{ o.long ?? o.label }}</button>
-                    </div>
-                </div>
-                            <div class="mm-stepper" role="group" aria-label="Arp tones" :title="'Arp tones'">
-                    <button type="button" class="hw-cap hw-cap-sm mm-step" aria-label="Previous" @click="stepTones(-1)">◂</button>
-                    <button type="button" class="mm-step-name" :aria-label="`Arp tones: ${tonesLabel}`" aria-haspopup="listbox"
-                        :aria-expanded="openList === 'tones'" @click.stop="openList = openList === 'tones' ? null : 'tones'">
-                        <span>{{ tonesLabel }}</span><span class="mm-caret" aria-hidden="true">▾</span></button>
-                    <button type="button" class="hw-cap hw-cap-sm mm-step" aria-label="Next" @click="stepTones(1)">▸</button>
-                    <div v-if="openList === 'tones'" ref="listEl" class="mm-list mm-list--up" role="listbox" aria-label="Arp tones">
-                        <button v-for="o in arpToneOptions" :key="String(o.value)" type="button" role="option" class="mm-list-item" :class="{ on: o.value === arpTones }"
-                            :aria-selected="o.value === arpTones" @click.stop="setTones(o.value); openList = null">{{ o.long ?? o.label }}</button>
-                    </div>
-                </div>
-                        </div>
-                        <div class="mm-row">
-                            <div class="pt-seg pt-seg-sm mm-seg" role="radiogroup" aria-label="Arp rate" title="Arp rate">
-                            <button v-for="o in arpRateOptions" :key="String(o.value)" type="button" class="pt-seg-btn hw-led-top" :class="{ 'is-active': arpRate === o.value }"
-                                role="radio" :aria-checked="arpRate === o.value ? 'true' : 'false'" @click="arpRate = o.value">{{ o.label }}</button>
-                        </div>
-                            <button type="button" class="mm-toggle hw-cap hw-cap-sm hw-led-left" :class="{ on: arpSkip }"
-                                :aria-pressed="arpSkip ? 'true' : 'false'"
-                                title="Skip every other tone: 1-5-3-7 instead of 1-3-5-7, wider leaps"
-                                @click="arpSkip = !arpSkip">Skip</button>
-                        </div>
-                    </div>
-                </div>
-                <button type="button" class="mm-gen-bar hw-cap" :class="{ 'is-fresh': showHint }"
-                    :title="mode === 'arp' ? 'Write an arpeggio on the pads (Ctrl+Z takes it back)' : `${randomNote} (Ctrl+Z takes it back)`"
-                    @click="genRolls++; generate()">
-                    <!-- Item 50: a melody is rolled, so the die; an arpeggio isn't (it's written from the
-                         chord), so notes going up -->
-                    <DiceFace v-if="mode !== 'arp'" :size="20" :rolls="genRolls" />
-                    <svg v-else class="mm-gen-arp" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18 L12 12 L19 6" />
-                        <circle cx="5" cy="18" r="2.6" /><circle cx="12" cy="12" r="2.6" /><circle cx="19" cy="6" r="2.6" /></svg>
-                    <span>{{ genWord }}</span>
-                </button>
-            </div>
+            <!-- Generate, the card's last line (PR 82), beside Scale on a wide card -->
+            <button type="button" class="mm-gen-bar hw-cap" :class="{ 'is-fresh': showHint }"
+                :title="mode === 'arp' ? 'Write an arpeggio on the pads (Ctrl+Z takes it back)' : `${randomNote} (Ctrl+Z takes it back)`"
+                @click="genRolls++; generate()">
+                <!-- Item 50: a melody is rolled, so the die; an arpeggio isn't (it's written from the
+                     chord), so notes going up -->
+                <DiceFace v-if="mode !== 'arp'" :size="20" :rolls="genRolls" />
+                <svg v-else class="mm-gen-arp" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18 L12 12 L19 6" />
+                    <circle cx="5" cy="18" r="2.6" /><circle cx="12" cy="12" r="2.6" /><circle cx="19" cy="6" r="2.6" /></svg>
+                <span>{{ genWord }}</span>
+            </button>
         </section>
     </div>
 </template>
@@ -183,10 +184,11 @@
 <script setup lang="ts">
 import DiceFace from './DiceFace.vue';
 import NoteBadge from './NoteBadge.vue';
-import { ref, computed, watch, defineExpose, onMounted, onBeforeUnmount, useId } from 'vue';
+import { ref, computed, watch, defineExpose, onMounted, onBeforeUnmount, useId, defineAsyncComponent } from 'vue';
 import { padHue } from '../lib/padColour';
-import { rollY, rootOctavesHz, rollNotes, ghostNotes, rollSegments, soundingKey, rollWindow, type RollNote } from '../lib/melody/roll';
+import { rollY, rootOctavesHz, rollNotes, ghostNotes, rollSegments, soundingKey, rollWindow, midiOf, pianoLow, foldTo, type RollNote } from '../lib/melody/roll';
 import RollPlayhead from './RollPlayhead.vue';
+import { fallingNotes } from '../composables/useMelodyView';
 import { watchOnScreen, type OnScreen } from '../lib/viewClock';
 import { generatedOnce, noteGenerated } from '../composables/useFirstGenerate';
 import { tour } from '../composables/useTour';
@@ -195,6 +197,9 @@ import { count } from '../lib/analytics';
 import type { PlayView } from '../composables/usePlayhead';
 import { ROOTS, SCALES, NOTE_TO_SEMITONE, hzNoteName, keyPrefersFlats, midiNoteName } from '../lib/melody/theory';
 import { arpSlots, arpSequence, arpRateFrom, type ArpRate } from '../lib/melody/arp';
+
+// (a chunk of its own, for whoever turns the switch)
+const FallingNotes = defineAsyncComponent(() => import('./FallingNotes.vue'));
 
 // The arpeggio's tones: Chord (1-3-5), 7th chord (1-3-5-7; PR 68, in place of the ⋯ menu's
 // "7th on downbeats", which put the 7th on every beat and sounded repetitive) or the whole scale
@@ -244,6 +249,8 @@ const props = defineProps<{
     // Phone mode's Key page (PR 106): the keyboard, Scale and the maker's settings in a column
     // beside the screen and Generate, so the card fits 568 × 320 without scrolling
     compact?: boolean;
+    // The Simple view's Key page: compact's sizes, stacked as in the Full view (item 99)
+    tall?: boolean;
     // Drift shown (PR 125): the chord playing for the badge in the screen's corner (null while
     // nothing sounds), instead of the pattern's note
     chord?: string | null;
@@ -448,6 +455,28 @@ watch(playingHit, (k) => {
 const stopped = computed(() => props.playView?.pos == null);
 watch(stopped, (st) => { if (st) lastHitNote.value = null; });
 const badgeNote = computed(() => (props.chord !== undefined ? props.chord : stopped.value ? null : lastHitNote.value));
+// The piano (item 99): two octaves on a wide card, one on a narrow one or beside phone mode's screen;
+// which two is where the pattern is (pianoLow), and the hit playing lights its key there
+const NARROW_CARD = 560; // px: under it, two octaves of keys would be too thin for a finger
+const stacked = computed(() => !props.compact || !!props.tall);
+const cardWidth = ref(0);
+const wide = computed(() => stacked.value && cardWidth.value >= NARROW_CARD);
+const hasSets = computed(() => !stacked.value || mode.value === 'arp' || keyScale.value === 'none');
+const falling = computed(() => stacked.value && fallingNotes.value);
+const low = computed(() => pianoLow(segments.value.map((s) => s.hz), 12 * (PRESETS.mid.minOct + (props.octaveShift ?? 0) + 1), wide.value ? 2 : 1));
+const pianoKeys = computed(() => (wide.value ? [0, 1] : [0]).flatMap((octave) => NATURALS.map((k) => ({ ...k, octave, at: octave * 12 + NOTE_TO_SEMITONE[k.n] }))));
+const lit = computed(() => {
+    const s = playingHit.value && segments.value.find((x) => `${x.i}:${x.k}` === playingHit.value);
+    return s ? { at: foldTo(Math.round(midiOf(s.hz)), low.value, wide.value ? 24 : 12) - low.value, colour: `hsl(${padHue(s.hz)} 90% 62%)` } : null;
+});
+const keyOctave = ref(0); // the octave its key was clicked in: that one is filled, the other outlined
+const keyLook = (n: RootNote, at: number) => ({
+    'is-active': keyRoot.value === n && (!wide.value || (at >= 12 ? 1 : 0) === keyOctave.value),
+    'is-also': keyRoot.value === n, 'is-queued': props.queuedKey === n, 'in-scale': inScale(n), 'is-hit': lit.value?.at === at,
+});
+const keyRole = (n: RootNote, octave: number) => (octave ? { tabindex: -1, 'aria-hidden': true } : { role: 'radio', 'aria-checked': keyRoot.value === n });
+const rootSemitone = computed(() => NOTE_TO_SEMITONE[keyRoot.value] ?? 0);
+const scaleNotes = computed(() => ROOTS.map((n) => inScale(n)));
 const roll = computed(() => {
     const padLo = props.minFreq ?? 100, padHi = props.maxFreq ?? 2000;
     const rootSemi = NOTE_TO_SEMITONE[keyRoot.value] ?? 0;
@@ -500,6 +529,7 @@ const roll = computed(() => {
         notes,
         on: now.length,
         ghost: place(ghostNow),
+        ghostNotes: ghostNow,
         band,
         labels,
     };
@@ -597,9 +627,10 @@ watch(
 // the key; a project loading sets keyRoot and keyScale through the initial-* props instead.
 // The key lights once the parent has moved to it (initialKeyRoot): while playing, at the next
 // bar (it blinks until then, queuedKey), or at once with Shift+click
-function chooseKey(root: RootNote | undefined, e?: MouseEvent) {
+function chooseKey(root: RootNote | undefined, e: MouseEvent, octave: number) {
     if (!root) return;
-    emit('key-chosen', root, !!e?.shiftKey);
+    keyOctave.value = octave;
+    emit('key-chosen', root, e.shiftKey);
 }
 function chooseScale(v: string | number) {
     const to = v as KeyScale;
@@ -621,16 +652,27 @@ const randomNote = computed(() => (keyScale.value === 'none'
     ? `No scale chosen: the pads that are on get ${keyRoot.value}, in the range's octaves. Pick a scale for a melody`
     : 'New notes for the pads that are on (all 16 if none is), from the scale and range; the first gets the key'));
 // Until Generate is first pressed (remembered in this browser, useFirstGenerate.ts), the
-// screen says to press it and the bar glows; not while the quick tour has a light of its own
-const showHint = computed(() => !generatedOnce.value && !tour.value);
+// screen says to press it and the bar glows; not while the quick tour has a light of its own, nor for
+// Drift, whose chords it doesn't write
+const showHint = computed(() => !generatedOnce.value && !tour.value && props.chord === undefined);
 // Out of sight (item 54), the hint's arrow and Generate's glow wait (`is-away`): running, they
 // had the page draw 60 times a second while the card was scrolled away (below the fold at
 // 1600 × 1000)
 const mmRoot = ref<HTMLElement | null>(null);
 const away = ref(false);
 let mmScreen: OnScreen | null = null;
-onMounted(() => { if (mmRoot.value) mmScreen = watchOnScreen(mmRoot.value, (on) => { away.value = !on; }); });
-onBeforeUnmount(() => mmScreen?.stop());
+// (and its width, which decides the piano's octaves; 0 is a card out of sight, which keeps what it had)
+const fit = (w: number) => { if (w) cardWidth.value = w; };
+let sized: ResizeObserver | null = null;
+onMounted(() => {
+    const el = mmRoot.value;
+    if (!el) return;
+    mmScreen = watchOnScreen(el, (on) => { away.value = !on; });
+    fit(el.clientWidth);
+    sized = new ResizeObserver(([e]) => fit(e.contentRect.width));
+    sized.observe(el);
+});
+onBeforeUnmount(() => { mmScreen?.stop(); sized?.disconnect(); });
 const genWord = computed(() => (mode.value === 'arp' ? 'Generate arpeggio' : 'Generate melody'));
 const hintWhat = computed(() => {
     if (mode.value === 'arp') return `for an arpeggio: ${patternLabel.value} · ${arpRate.value}`;
@@ -1106,49 +1148,104 @@ defineExpose({ getUi, setUi, generate });
     width: 100%;
     max-width: none;
     flex: 1 1 0;
-    /* Its card's width decides the layout (the container query below) */
-    container: melody / inline-size;
-}
-
-.melody-maker {
     display: flex;
     flex-direction: column;
 }
 
-/* A wide card (a tablet's Compose tab): the keyboard, Scale, Range and the makers on the left,
-   the screen beside them. The left column stops at 400 px, so the keys keep about the
-   desktop's shape (51 × 88 px there; 67 px wide on a 1024 px tablet before), and the screen
-   takes the rest */
-@container melody (min-width: 640px) {
-    .melody-maker>.mm-card {
-        display: grid;
-        grid-template-columns: minmax(0, min(400px, calc((100% - 24px) * 0.535))) minmax(0, 1fr);
-        grid-template-rows: auto auto 1fr;
-        grid-template-areas: "kb screen" "scale screen" "group screen";
-        column-gap: 24px;
-    }
+/* What sits where. The screen, the piano right under it, then Scale and Generate (item 99, look B): one
+   line of those on a wide card (`is-wide`, from the card's own width), two on a narrow one. An
+   arpeggio's settings come in over the screen (`has-sets`), which gives them the height, so on a wide
+   card the piano stays where it is. */
+.mm-mode-body { grid-area: sets; }
+.mm-screen { grid-area: screen; }
+.mm-kb-wrap { grid-area: kb; }
+.mm-scale-row { grid-area: scale; }
+.mm-gen-bar { grid-area: gen; }
 
-    .mm-kb-wrap {
-        grid-area: kb;
-    }
-
-    .mm-scale-row {
-        grid-area: scale;
-    }
-
-    .mm-screen {
-        grid-area: screen;
-    }
-
-    .mm-group {
-        grid-area: group;
-    }
+.melody-maker.is-stacked > .mm-card {
+    grid-template: "screen" minmax(150px, 1fr) "kb" auto "scale" auto "gen" auto / minmax(0, 1fr);
+}
+.melody-maker.is-stacked.has-sets > .mm-card {
+    grid-template: "sets" auto "screen" minmax(150px, 1fr) "kb" auto "scale" auto "gen" auto / minmax(0, 1fr);
+}
+.melody-maker.is-stacked.is-wide > .mm-card {
+    grid-template: "screen screen" minmax(64px, 1fr) "kb kb" auto "scale gen" auto / minmax(0, 1.08fr) minmax(0, 1fr);
+}
+.melody-maker.is-stacked.is-wide.has-sets > .mm-card {
+    grid-template: "sets sets" auto "screen screen" minmax(64px, 1fr) "kb kb" auto "scale gen" auto / minmax(0, 1.08fr) minmax(0, 1fr);
+}
+/* (as tall in both modes where nothing else sets its height: under 1200 px) */
+.melody-maker.is-wide:not(.is-compact) > .mm-card {
+    min-height: 288px;
 }
 
-/* Compact (phone mode's Key page, PR 106): the keyboard, Scale and the maker's settings in a
-   column, beside the screen with Generate under it; shorter keys, tighter gaps. Nothing
+.is-stacked .mm-mode-body > .is-hidden {
+    display: none;
+}
+
+/* An arpeggio's settings on one line */
+.is-stacked.is-wide .mm-mode-panel {
+    flex-direction: row;
+    gap: 14px;
+}
+.is-stacked.is-wide .mm-mode-panel > .mm-row {
+    flex: 1 1 0;
+}
+.is-stacked.is-wide .mm-mode-panel > .mm-row:first-child {
+    flex-grow: 1.6;
+}
+.is-stacked.is-wide .mm-mode-panel > .mm-mode-note {
+    flex: 1;
+}
+
+/* Their lists open down, over the screen; Scale's opens up on a wide card, where it's on the last line */
+.is-stacked .mm-list--up,
+.is-stacked.is-compact .mm-list--up {
+    top: calc(100% + 4px);
+    bottom: auto;
+}
+.is-stacked.is-wide .mm-scale-row .mm-list {
+    top: auto;
+    bottom: calc(100% + 4px);
+}
+
+/* The keys need no caption here; a key waiting for the bar says so over the screen's foot */
+.is-stacked .mm-kb-wrap {
+    position: relative;
+}
+.is-stacked .mm-label {
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    bottom: calc(100% + 13px);
+    transform: translateX(-50%);
+    white-space: nowrap;
+}
+.is-stacked .mm-key-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+.is-stacked .mm-queued-note {
+    padding: 3px 10px;
+    border-radius: 5px;
+    background: var(--mm-lcd-bg);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--mm-lcd-ink) 30%, transparent);
+    color: var(--hw-led);
+}
+
+/* Beside the screen (phone mode's Key page, PR 106): the piano, Scale and the maker's settings in a
+   column, the screen with Generate under it on the right; shorter keys, tighter gaps. Nothing
    scrolls at 568 × 320, the first iPhone SE held sideways. */
 .melody-maker.is-compact {
+    height: 100%;
+}
+
+.melody-maker.is-compact > .mm-card {
+    column-gap: 12px;
+    row-gap: 6px;
     height: 100%;
 }
 
@@ -1156,21 +1253,13 @@ defineExpose({ getUi, setUi, generate });
    item 27: it was taller for a melody, whose Scale sat level with Generate): under Scale the
    maker's settings, Melody's note or the arpeggio's, in one cell as tall as the arpeggio's; the
    screen takes the right side down to Generate in both modes */
-.melody-maker.is-compact>.mm-card {
-    display: grid;
+.melody-maker.is-compact:not(.is-stacked) > .mm-card {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto auto auto;
-    grid-template-areas: "kb screen" "scale screen" "body screen" "body gen";
-    column-gap: 12px;
-    row-gap: 6px;
-    height: 100%;
+    grid-template-areas: "kb screen" "scale screen" "sets screen" "sets gen";
 }
 
 .melody-maker.is-compact .mm-kb-wrap {
-    grid-area: kb;
-    width: 100%;
-    max-width: none;
-    margin: 0;
     min-height: 0;
     display: flex;
     flex-direction: column;
@@ -1181,22 +1270,11 @@ defineExpose({ getUi, setUi, generate });
     min-height: 0;
 }
 
-.melody-maker.is-compact .mm-scale-row {
-    grid-area: scale;
-}
-
 .melody-maker.is-compact .mm-screen {
-    grid-area: screen;
     min-height: 0;
 }
 
-/* Its two parts become the grid's: the settings under Scale, Generate under the screen */
-.melody-maker.is-compact .mm-group {
-    display: contents;
-}
-
-.melody-maker.is-compact .mm-mode-body {
-    grid-area: body;
+.melody-maker.is-compact:not(.is-stacked) .mm-mode-body {
     align-self: start;
     padding-top: 6px;
     border-top: 1px dashed var(--pt-hairline);
@@ -1212,7 +1290,6 @@ defineExpose({ getUi, setUi, generate });
 }
 
 .melody-maker.is-compact .mm-gen-bar {
-    grid-area: gen;
     align-self: end;
     height: 30px;
 }
@@ -1266,19 +1343,6 @@ defineExpose({ getUi, setUi, generate });
 
 .melody-maker.is-compact .mm-list-item {
     padding: 3px 8px;
-}
-
-.melody-maker.is-compact .mm-hint-arrow--one {
-    display: inline;
-}
-
-.melody-maker.is-compact .mm-hint-arrow--wide {
-    display: none;
-}
-
-.melody-maker.is-compact .mm-hint-lcd {
-    align-items: center;
-    justify-content: center;
 }
 
 .melody-maker.is-compact .mm-hint-main {
@@ -1341,12 +1405,6 @@ defineExpose({ getUi, setUi, generate });
     color: var(--pt-text);
     background: var(--pt-surface-1);
     border: 1px solid var(--pt-hairline);
-}
-
-.mm-group {
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px dashed var(--pt-hairline);
 }
 
 .mm-grid {
@@ -1436,28 +1494,14 @@ defineExpose({ getUi, setUi, generate });
     color: var(--pt-text-strong);
 }
 
-.mm-kb-wrap {
-    margin-bottom: 8px;
-}
-
-/* A one-column card wider than the desktop's (a narrow window): the keyboard stays near the
-   desktop's shape, centred, instead of stretching across */
-@container melody (max-width: 639.98px) {
-    .mm-kb-wrap {
-        width: 100%;
-        max-width: 420px;
-        margin-inline: auto;
-    }
-}
-
 .mm-kb :where(.pt-seg-btn) {
     all: unset;
 }
 
 .mm-kb {
     --gap: 1px;
-    --whiteH: 88px;
-    --blackH: 54px;
+    --whiteH: 132px;
+    --blackH: 80px;
     --radius: 7px;
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -1471,6 +1515,13 @@ defineExpose({ getUi, setUi, generate });
     --white2: color-mix(in oklab, white 83%, var(--pt-panel) 17%);
     --black1: color-mix(in oklab, #0b0f1a 90%, var(--pt-panel) 10%);
     --black2: color-mix(in oklab, #070a12 95%, var(--pt-panel) 5%);
+}
+
+/* Two octaves on a wide card */
+.is-wide .mm-kb {
+    --whiteH: 104px;
+    --blackH: 64px;
+    grid-template-columns: repeat(14, minmax(0, 1fr));
 }
 
 @supports not (color: color-mix(in oklab, white, black)) {
@@ -1528,6 +1579,25 @@ defineExpose({ getUi, setUi, generate });
         0 1px 0 rgb(0 0 0 / 0.5);
 }
 
+/* The same key in the piano's other octave: outlined */
+.is-also {
+    box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--hw-led), transparent 45%), 0 2px 0 rgb(0 0 0 / 0.5);
+}
+
+/* The note playing, in its pad's colour (item 99), over whatever else the key is */
+.kb-white.is-hit,
+.kb-black.is-hit {
+    background: linear-gradient(180deg, color-mix(in oklab, var(--hit), #fff 45%), var(--hit)) padding-box;
+    border-color: color-mix(in oklab, var(--hit), #000 45%);
+    box-shadow: 0 0 16px var(--hit), 0 1px 0 rgb(0 0 0 / 0.5);
+    transform: translateY(2px);
+}
+.kb-white.is-hit .wlabel,
+.kb-black.is-hit .blabel {
+    color: #06141c;
+    text-shadow: none;
+}
+
 .kb-white.is-active .wlabel {
     color: #fff;
     font-size: 1rem;
@@ -1540,6 +1610,14 @@ defineExpose({ getUi, setUi, generate });
     left: 6px;
     font-size: 0.72rem;
     opacity: 0.9;
+}
+
+/* Which octave: the C's number */
+.wlabel small {
+    margin-left: 1px;
+    font-size: 10px;
+    font-weight: 500;
+    opacity: 0.75;
 }
 
 .kb-black {
@@ -1651,25 +1729,19 @@ defineExpose({ getUi, setUi, generate });
     }
 } */
 /* THE CARD (PR 76) START */
-/* Keyboard, Scale and Range, the screen (which takes the room that's left), the makers */
 .mm-card {
     --mm-lcd-bg: #0c1118;
     --mm-lcd-ink: #cfe0ff;
     position: relative;
     flex: 1 1 auto;
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
+    display: grid;
+    gap: 9px 14px;
     min-height: 0;
 }
 
 .theme-analog .mm-card {
     --mm-lcd-bg: #160f05;
     --mm-lcd-ink: #ffcf8a;
-}
-
-.mm-card .mm-kb-wrap {
-    margin-bottom: 0;
 }
 
 /* The scale's notes, lit on the keys */
@@ -1857,19 +1929,11 @@ defineExpose({ getUi, setUi, generate });
 /* The screen */
 .mm-screen {
     position: relative;
-    flex: 1 1 0;
     min-height: 64px;
     border-radius: 6px;
     background: var(--mm-lcd-bg);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 2px 10px rgba(0, 0, 0, 0.7), 0 0 0 2px rgba(0, 0, 0, 0.45);
     overflow: hidden;
-}
-
-/* Under 1200 px the card isn't stretched beside Sound, so the screen sets its own height */
-@media (max-width: 1199px) {
-    .mm-screen {
-        min-height: 110px;
-    }
 }
 
 .mm-roll {
@@ -1952,14 +2016,6 @@ defineExpose({ getUi, setUi, generate });
 }
 
 /* The makers */
-.mm-card .mm-group {
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    margin-top: 0;
-    padding-top: 10px;
-}
-
 .mm-card .mm-mode-panel {
     min-width: 0;
     justify-content: flex-start;
@@ -2045,13 +2101,6 @@ defineExpose({ getUi, setUi, generate });
     animation-play-state: paused;
 }
 
-/* Under 1200 px the card isn't stretched: the bar is as tall as the switch it replaces */
-@media (max-width: 1199px) {
-    .mm-gen-bar {
-        height: 28px;
-    }
-}
-
 /* The hint on the screen */
 .mm-hint-lcd {
     position: absolute;
@@ -2077,24 +2126,9 @@ defineExpose({ getUi, setUi, generate });
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--mm-lcd-ink) 25%, transparent);
 }
 
-.mm-hint-arrow--wide {
-    display: none;
-}
-
-/* The wide card: Generate is below and to the left of the screen */
-@container melody (min-width: 640px) {
-    .mm-hint-arrow--one {
-        display: none;
-    }
-
-    .mm-hint-arrow--wide {
-        display: inline;
-    }
-
-    .mm-hint-lcd {
-        align-items: flex-start;
-        justify-content: flex-end;
-    }
+/* A wide card's Generate is under its right half */
+.is-wide .mm-hint-lcd {
+    left: 52%;
 }
 
 .mm-hint-main {

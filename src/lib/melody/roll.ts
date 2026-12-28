@@ -106,7 +106,7 @@ export function soundingKey(segs: readonly RollSeg[], pos: number | null, len = 
 // With nothing to show, it still is.
 export const ROLL_SPARE = 2; // semitones above the highest and under the lowest
 export const ROLL_MIN_SPAN = 18; // semitones top to bottom, at least
-const midiOf = (hz: number) => 69 + 12 * Math.log2(hz / 440);
+export const midiOf = (hz: number) => 69 + 12 * Math.log2(hz / 440);
 const hzOf = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 export function rollWindow(hz: readonly number[], padLo: number, padHi: number): { lo: number; hi: number } {
 	const hs = hz.filter((h) => h > 0);
@@ -115,4 +115,33 @@ export function rollWindow(hz: readonly number[], padLo: number, padHi: number):
 	const short = ROLL_MIN_SPAN - (hi - lo);
 	if (short > 0) { lo -= short / 2; hi += short / 2; }
 	return { lo: hzOf(lo), hi: hzOf(hi) };
+}
+
+// --- The piano under the screen (item 99) ----------------------------------------------------
+// It lights the note playing, so it has octaves of its own: two on a wide card, one on a narrow one.
+
+// Its lowest C (MIDI): the octave most of the pattern's hits are in, `home` (a melody's own, Narrow's)
+// unless another holds more of them, the nearest to it if two do
+export function pianoLow(hz: readonly number[], home: number, octaves: number): number {
+	const ms = hz.map((h) => Math.round(midiOf(h)));
+	const held = (lo: number) => ms.filter((m) => m >= lo && m < lo + 12 * octaves).length;
+	let best = home;
+	for (const by of [-1, 1, -2, 2, -3, 3]) if (held(home + 12 * by) > held(best)) best = home + 12 * by;
+	return best;
+}
+
+// A note as that piano plays it: itself, or in the nearest octave it has
+export function foldTo(midi: number, low: number, span: number): number {
+	const off = midi - low;
+	if (off < 0) return low + (((off % 12) + 12) % 12);
+	return off < span ? midi : low + span - 12 + (off % 12);
+}
+
+// Where a key is across it, in white keys from its left: `semi` semitones above its lowest C. A black
+// one is 0.6 of a white one's width, over the line between two (MelodyMaker.vue's .kb-black)
+const WHITE_AT = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
+export function pianoColumn(semi: number): { x: number; w: number; black: boolean } {
+	const pc = semi % 12, black = [1, 3, 6, 8, 10].includes(pc);
+	const x = Math.floor(semi / 12) * 7 + WHITE_AT[pc];
+	return black ? { x: x + 0.7, w: 0.6, black } : { x, w: 1, black };
 }

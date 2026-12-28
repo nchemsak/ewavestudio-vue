@@ -91,6 +91,21 @@ describe('share links', () => {
         expect(data).toEqual(want);
     });
 
+    it('keeps an old link at its tempo now that a new project starts at 90 (item 99)', async () => {
+        // 120 BPM, a new project's until then, is the base's, so a link at 120 says nothing of it
+        const at = async (tempo: number) => {
+            const st = fresh();
+            applySnapshot(st, JSON.parse(JSON.stringify(baseD)) as any);
+            st.transport.tempo.value = tempo;
+            const got = fresh();
+            applySnapshot(got, (await readShare(await encodeShare(buildSharePayload('x', buildSnapshot(st))))).data as any);
+            return got.transport.tempo.value;
+        };
+        expect(baseD.transport.tempo).toBe(120);
+        expect(await at(120)).toBe(120);
+        expect(await at(90)).toBe(90);
+    });
+
     it('shares "Untitled" as no name, so the recipient\'s Save asks for one', async () => {
         expect(buildSharePayload('Untitled', {}).meta).toEqual({});
         const code = await encodeShare({ version: 2, meta: { name: 'untitled' }, data: {} });

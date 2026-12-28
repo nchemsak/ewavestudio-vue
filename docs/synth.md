@@ -234,6 +234,12 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   still so, on a computer: its gaps 6 px, its screen 64 px and its keys 48 px, so it fits above
   its pad in a 1366 × 768 window; a touch screen keeps its finger-sized keys), the cards' look (a neutral
   hairline, not the pink gradient border of `.pt-popover`):
+  - **Off the page** (item 99, the maintainer's note 2 after PR 220: "too similar to the app colors itself,
+    causing it to blend in with the background. Make it stand out more"; look C, "the rest goes dark", of three:
+    A was a lighter plate with a glow, B a cream one): a plate lighter than the app's panels (13 % white over
+    7 %), an edge and a nub in its instrument's colour (`--mc`, from its own `data-machine`: Synth blue, Bass
+    yellow, Drums salmon), and the whole app dark behind it. That dark is a shadow of the pop-up's own, 200vmax
+    wide, not a sheet over the page: a press still lands on what's under it, and closes the pop-up, as before.
   - **Where**: under its pad, a nub pointing at the pad's middle, so the pattern stays in view
     and the pad's colour changes as its note does; above the pad's ⋮ when there's no room below
     (`is-above`, the nub at the bottom); kept inside the window. The anchor is the ⋮ and the pad

@@ -18,7 +18,7 @@
      and Every as keys showing which bar of 2 or 4 it plays on. No keys for a note. -->
 <template>
     <teleport to="body">
-        <div v-if="openLocal" ref="rootEl" class="pad-popover" :class="{ 'is-above': place.above, 'is-bass': bass, 'has-every': !!padEvery }"
+        <div v-if="openLocal" ref="rootEl" class="pad-popover" :data-machine="drumStep ? 'drums' : bass ? 'bass' : 'rhythm'" :class="{ 'is-above': place.above, 'is-bass': bass, 'has-every': !!padEvery }"
             :style="{ left: `${place.x}px`, top: `${place.y}px`, '--nub-x': `${place.nub}px`, '--note': noteColour }"
             role="dialog" :aria-label="title" @click.stop>
             <span class="pp-nub" aria-hidden="true"></span>
@@ -394,10 +394,22 @@ const tag = computed(() => {
     gap: 8px;
     padding: 10px 12px 12px;
     border-radius: 10px;
-    background: linear-gradient(180deg, color-mix(in oklab, var(--pt-panel), white 4%), var(--pt-panel));
-    box-shadow: 0 0 0 1px rgb(255 255 255 / .09), 0 0 0 2px rgb(0 0 0 / .5), 0 18px 40px rgb(0 0 0 / .55);
+    /* Off the page (item 99, look C of three; the maintainer: "it blends in with the background"): a
+       lighter plate with an edge in its instrument's colour (--mc, _themes.scss), and everything behind it
+       goes dark. That dark is a shadow of its own, so a click still lands on what's under it, and closes it */
+    background: linear-gradient(180deg, color-mix(in oklab, var(--pt-panel), white 13%), color-mix(in oklab, var(--pt-panel), white 7%));
+    box-shadow: 0 0 0 1.5px var(--mc), 0 26px 60px 8px rgb(0 0 0 / .8), 0 0 0 200vmax rgb(5 4 6 / .62);
     color: var(--pt-text);
     font-family: var(--pt-font);
+    animation: pp-in .14s ease-out;
+}
+
+@keyframes pp-in {
+    from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pad-popover { animation: none; }
 }
 
 /* A window too short for it (a laptop's browser zoomed in): it scrolls, without its nub */
@@ -415,14 +427,13 @@ const tag = computed(() => {
     top: -8px;
     width: 16px;
     height: 8px;
-    background: color-mix(in oklab, var(--pt-panel), white 4%);
+    background: var(--mc);
     clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
 .is-above .pp-nub {
     top: auto;
     bottom: -8px;
-    background: var(--pt-panel);
     clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
@@ -439,7 +450,6 @@ const tag = computed(() => {
     font-weight: 700;
     letter-spacing: .14em;
     text-transform: uppercase;
-    color: var(--pt-muted);
 }
 
 .pp-x {

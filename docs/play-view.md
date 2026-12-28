@@ -268,7 +268,16 @@ files.
     waves take the knobs' place (the same four are on the Sound and FX pages: Decay, Tone, Sweep,
     Space). Upright, the waves are a row across under the pads, the Sample strip under it (they took the
     knobs' place there too under 1100 px tall, until item 97: the pads had the room).
-  - **The transport** (`.pv-transport`, on every page): Play (the Full view's since item 85, dark
+  - **Play is the largest key** (item 99, the maintainer's note 7 after PR 220: it "needs to stand out more and/or
+    be bigger"; look B of three): **solid green**, in every theme (deeper in Sunrise, its word white), and **as wide as the instruments' cards over it** (198 px and
+    the foot's padding make a card's 210), its word 25 px. A was the same green at the old size, C a round key
+    standing out of the foot. Upright it takes the room its line has, up to 198 px. The rest of the foot moved
+    closer for it: under 1400 px the Pattern caption goes, under 1230 px − and + are 27 px wide (48 tall), the
+    patterns' keys 34 and Loop | Song's sides 46; Roll a song keeps its words down to 1110 px (an 11-inch iPad's
+    1180), and under 960 and 940 px, two sizes only a small window has, Play is 176 and 132. (Widths of the foot
+    less its padding.) The song's cells keep 16 px or more at every size: `foot.cjs`'s 24, from 960 × 600 to
+    1920 × 1080 and 600 × 960 to 1200 × 1920. The numbers below are the ones before it.
+  - **The transport** (`.pv-transport`, on every page): Play (above; from item 85 to 99 the Full view's dark
     rubber lit in the green of its LED, in Sunrise a white cap ringed in it; the accent's key until
     then), **Roll a song**
     (the big die and its words, ringed in the accent; the die alone where the bar is under
@@ -321,7 +330,10 @@ files.
     change is one undo step. ✕, Esc or a tap outside closes it. Counted as `song/sheet`. Like
     the Full view's chain, the cells' Chop marks stay the Full view's. Phone mode has none: Roll
     a song makes its songs (docs/phone.md, "Songs on a phone").
-  - **A jump** (item 80, look A of three mockups, the maintainer's note 4): with Song on, **a
+  - **No ▶ on the cells** (item 99, the maintainer's note 8 after PR 220: "remove the Play buttons on the BUILD THE
+    SONG popup...it's confusing"): a cell is only painted, cleared or held for its ×N, and its letter sits in its
+    middle. The jump below is the Full view's alone now (docs/patterns.md, "The transport's display").
+  - **A jump**, until item 99 (item 80, look A of three mockups, the maintainer's note 4): with Song on, **a
     round ▶ in each filled cell's corner**, 44 px ("Play from cell 6, C"; beside the cell on the
     grid, not in it: a button can't hold one). A tap asks for that cell, as the Full view's
     strip does (docs/patterns.md, "The transport's display"): playing, the song goes there at
@@ -352,8 +364,8 @@ files.
   Drift's plates played when toggled already. Undo and Redo are always in the top bar; icons
   carry their words only where there's room.
 - Test: `item 62: the Song key, and the Song sheet builds a song with a brush` (in "The Play
-  view"); `item 80: each card's level is ten Stairs; the Song sheet's ▶ on a cell jumps there at
-  the next bar line` (a tap, a drag, the keys, muted; the ▶'s size, next, then playing).
+  view"); `item 80: each card's level is ten Stairs` (a tap, a drag, the keys, muted); `item 99: Play
+  is the largest key, solid green and as wide as the cards; the Song sheet has no ▶`.
 - **Sizes**: checked at 1180 × 820 (an iPad Air sideways), 1133 × 744 (an iPad mini),
   820 × 1180, 1366 × 1024 (an iPad Pro), 1024 × 768, 768 × 1024, 960 × 600 and 600 × 960 (small
   Android tablets), and the computer's Simple at 1600 × 1000, 1280 × 800 and 1024 × 768: no
@@ -456,6 +468,11 @@ files.
   (TONE's neighbour then reads SWELL). **PHONE stays** on the lo-fi pedal (round 3 hid it; the
   maintainer: "bring phone switch back"). PING PONG and CRUSH are a bigger lever (56 × 44 to
   press), TAPE | VINYL and PHONE bigger words and slots.
+- **Key since item 99**: the Full view's own card (`is-stacked`), as tall as the page: the melody, across or
+  falling, over the piano (36 % of the height, at most 320 px; 30 % upright; two octaves from 560 px of card, one
+  under it), then Scale, Range and Generate, on one line where the card is wide. An arpeggio's settings come in on
+  top and take their height from the screen (docs/melody-maker.md, "The melody over the piano that plays it").
+  Until then:
 - **Key**: the Melody Maker as tall as its keyboard and settings, at most 1200 px wide, in the
   middle; its keys no taller than 3.5 × their width (at most 320 px; the Full view's are 1.8);
   its arrows 44 px, Generate 44 px tall. Upright, the keyboard and its settings across the

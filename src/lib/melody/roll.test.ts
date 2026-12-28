@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rollY, rootOctavesHz, rollNotes, ghostNotes, rollSegments, soundingKey, ROLL_MIN_STEPS, rollWindow, ROLL_MIN_SPAN } from './roll';
+import { rollY, rootOctavesHz, rollNotes, ghostNotes, rollSegments, soundingKey, ROLL_MIN_STEPS, rollWindow, ROLL_MIN_SPAN, pianoLow, foldTo, pianoColumn } from './roll';
 
 describe("the Melody Maker's screen", () => {
 	it('puts low notes at the bottom and high notes at the top, an octave the same distance anywhere', () => {
@@ -119,5 +119,36 @@ describe("the Melody Maker's screen while playing", () => {
 		expect(soundingKey(segs, 15.5)).toBe('14:0');
 		expect(soundingKey(segs, 0.5)).toBe('14:0'); // still ringing from the bar before
 		expect(soundingKey(segs, 1)).toBe(null);
+	});
+});
+
+describe('the piano under the screen (item 99)', () => {
+	const hz = (...midi: number[]) => midi.map((m) => 440 * 2 ** ((m - 69) / 12));
+
+	it('stays in its own octaves while they hold as much of the pattern as any', () => {
+		expect(pianoLow([], 48, 2)).toBe(48);
+		expect(pianoLow(hz(48, 60, 71), 48, 2)).toBe(48); // C3 to B4
+		expect(pianoLow(hz(60, 64, 67), 48, 2)).toBe(48); // C4 to C5 would do too: it doesn't move for it
+	});
+
+	it('goes where most of the pattern is', () => {
+		expect(pianoLow(hz(72, 76, 79, 60), 48, 2)).toBe(60); // C4 to B5 has all four
+		expect(pianoLow(hz(24, 28, 31), 48, 2)).toBe(24); // Bass low down: the nearest that has them all
+		expect(pianoLow(hz(60, 64, 67, 50), 48, 1)).toBe(60); // one octave: C4's three notes
+	});
+
+	it("plays a note it hasn't in its nearest octave", () => {
+		expect(foldTo(60, 48, 24)).toBe(60);
+		expect(foldTo(48 + 24, 48, 24)).toBe(60); // C5: its higher C
+		expect(foldTo(98, 48, 24)).toBe(62); // D7: its higher D
+		expect(foldTo(47, 48, 24)).toBe(59); // B2: its lower B
+		expect(foldTo(24, 48, 12)).toBe(48);
+	});
+
+	it('puts a note over its key', () => {
+		expect([0, 2, 4, 5, 7, 9, 11].map((s) => pianoColumn(s).x)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+		expect(pianoColumn(12)).toEqual({ x: 7, w: 1, black: false }); // the second octave's C
+		expect(pianoColumn(1)).toEqual({ x: 0.7, w: 0.6, black: true }); // C# over the line from C to D
+		expect(pianoColumn(22).x).toBeCloseTo(12.7); // the second A#
 	});
 });

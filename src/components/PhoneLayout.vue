@@ -354,24 +354,16 @@
 					</div>
 					<LoopSong look="simple" v-bind="loopSong" @pick="ctx.pickSong" />
 				</div>
-				<!-- A jump (item 80, look A of three mockups): with Song on, a ▶ in each filled cell's
-					 corner (beside it, not in it: a button can't hold one); the cell to come ringed, "next" -->
+				<!-- (No ▶ in a cell since item 99, the maintainer: "it's confusing". Item 80's jumps are the
+					 Full view's: SongDisplay.vue) -->
 				<div class="pv-ss-cells" :class="{ off: !ctx.chainOn }">
-					<template v-for="(c, i) in ctx.chain" :key="i">
-						<button type="button" class="pv-ss-cell" :aria-label="cellLabel(+i)"
-							:class="{ now: i === ctx.chainPlaying, filled: c != null, brush: c === brushSlot, next: i === ctx.chainNext }"
-							:style="[slotColour(c), cellAt(+i)]"
-							@pointerdown="cellDown(+i)" @pointerup="cellUp" @pointerleave="cellUp" @pointercancel="cellUp" @click="cellTap(+i)"
-							@keydown.up.prevent="c != null && ctx.stepRepeat(+i)"
-							@contextmenu.prevent>{{ c == null ? '+' : ctx.slotNames[c] }}<sub v-if="c != null && (ctx.chainRepeats[i] ?? 1) > 1">×{{ ctx.chainRepeats[i] }}</sub><small
-								v-if="i === ctx.chainNext" class="pv-ss-nexttag" aria-hidden="true">next</small></button>
-						<button v-if="c != null && ctx.chainOn" type="button" class="pv-ss-go" :class="{ on: i === ctx.chainNext }" :style="cellAt(+i)"
-							:aria-label="`Play from cell ${+i + 1}, ${ctx.slotNames[c]}`" :aria-pressed="i === ctx.chainNext ? 'true' : 'false'"
-							@click="ctx.jumpTo(+i)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v12l10-6-10-6z" /></svg></button>
-					</template>
+					<button v-for="(c, i) in ctx.chain" :key="i" type="button" class="pv-ss-cell" :aria-label="cellLabel(+i)"
+						:class="{ now: i === ctx.chainPlaying, filled: c != null, brush: c === brushSlot }" :style="slotColour(c)"
+						@pointerdown="cellDown(+i)" @pointerup="cellUp" @pointerleave="cellUp" @pointercancel="cellUp" @click="cellTap(+i)"
+						@keydown.up.prevent="c != null && ctx.stepRepeat(+i)"
+						@contextmenu.prevent>{{ c == null ? '+' : ctx.slotNames[c] }}<sub v-if="c != null && (ctx.chainRepeats[i] ?? 1) > 1">×{{ ctx.chainRepeats[i] }}</sub></button>
 				</div>
-				<p class="pv-ss-how">Tap a cell to put {{ ctx.slotNames[brushSlot] }} there, again to take it out. Hold a cell for ×2, ×4, ×8.<template
-					v-if="ctx.chainOn"> ▶ {{ ctx.isPlaying ? 'goes there at the next bar' : 'is where Play starts' }}.</template></p>
+				<p class="pv-ss-how">Tap a cell to put {{ ctx.slotNames[brushSlot] }} there, again to take it out. Hold a cell for ×2, ×4, ×8.</p>
 			</div>
 		</template>
 		<!-- All six sounds or patterns (a tap on the stepper's name), or Loudness's shapes -->
@@ -793,8 +785,6 @@ function cellUp() {
 	if (cellTimer) clearTimeout(cellTimer);
 	cellTimer = null;
 }
-// Each cell and its ▶ in the same place on the grid: eight across, two down
-const cellAt = (i: number) => ({ gridColumn: (i % 8) + 1, gridRow: Math.floor(i / 8) + 1 });
 function cellTap(i: number) {
 	if (cellHeld) { cellHeld = false; return; }
 	ctx.paintCell(i, ctx.chain[i] === brushSlot.value ? null : brushSlot.value);
@@ -1698,11 +1688,10 @@ function hzText(hz: number) {
 	text-transform: uppercase;
 }
 
-/* Play, here and in the Simple view, is the Full view's (item 85; TransportKeys.vue): dark rubber
-   lit in the green of its own LED, down and brighter while it plays. A pink one until then, the
-   colour of what makes something. In Sunrise a white cap, ringed */
-.pl-go,
-.pv-play {
+/* Play is the Full view's (item 85; TransportKeys.vue): dark rubber lit in the green of its own LED, down
+   and brighter while it plays. A pink one until then, the colour of what makes something. In Sunrise a
+   white cap, ringed. (The Simple view's is solid green: .pv-play) */
+.pl-go {
 	color: var(--hw-led);
 	background: linear-gradient(var(--key-hi, #3a3842), var(--key-mid, #2a2831) 60%, var(--key-lo, #24222a));
 	box-shadow: 0 3px 0 var(--key-lip, #121016), 0 4px 8px rgb(0 0 0 / .4), inset 0 1px 0 rgb(255 255 255 / .12),
@@ -1712,23 +1701,18 @@ function hzText(hz: number) {
 }
 
 .pl-go:active,
-.pv-play:active,
-.pl-go.playing,
-.pv-play.playing {
+.pl-go.playing {
 	translate: 0 2px;
 	box-shadow: 0 1px 0 #121016, inset 0 0 0 2px var(--hw-led), 0 0 20px color-mix(in oklab, var(--hw-led) 45%, transparent);
 }
 
-.theme-sunrise .pl-go,
-.theme-sunrise .pv-play {
+.theme-sunrise .pl-go {
 	background: linear-gradient(#fff, #f3eef9);
 	box-shadow: 0 3px 0 #c9bfd9, 0 5px 10px rgb(60 40 90 / .16), inset 0 0 0 2px var(--hw-led);
 }
 
 .theme-sunrise .pl-go:active,
-.theme-sunrise .pv-play:active,
-.theme-sunrise .pl-go.playing,
-.theme-sunrise .pv-play.playing {
+.theme-sunrise .pl-go.playing {
 	box-shadow: 0 1px 0 #c9bfd9, inset 0 0 0 2px var(--hw-led), 0 0 0 3px color-mix(in oklab, var(--hw-led) 25%, transparent);
 }
 
@@ -2847,20 +2831,40 @@ function hzText(hz: number) {
 	background: var(--c-panel);
 	box-shadow: var(--e-2), inset 0 0 0 1px var(--c-line);
 }
+/* The view's largest key (item 99, look B of three; the maintainer: "needs to stand out more"): solid in
+   the green of Play's LED, and as wide as the instruments' cards over it */
 .pv-play {
+	--go: var(--hw-led);
+	--go-lip: color-mix(in oklab, var(--go), #000 60%);
 	flex: none;
 	display: inline-flex;
 	align-items: center;
-	gap: var(--sp-2);
+	justify-content: center;
+	gap: var(--sp-3);
+	width: 198px; /* (a card is 210, and the foot's padding 12) */
 	height: var(--row);
-	padding: 0 var(--sp-5) 0 var(--sp-4);
+	padding: 0;
 	border: 0;
 	border-radius: var(--r-2);
-	font: 700 var(--fs-4) var(--pt-font);
+	color: #06251a;
+	background: linear-gradient(color-mix(in oklab, var(--go), #fff 22%), color-mix(in oklab, var(--go), #000 10%));
+	box-shadow: 0 4px 0 var(--go-lip), 0 7px 14px rgb(0 0 0 / .35), inset 0 1px 0 rgb(255 255 255 / .45);
+	font: 700 25px var(--pt-font);
 	letter-spacing: .08em;
 	text-transform: uppercase;
+	transition: translate .06s, box-shadow .06s;
 }
-.pv-play svg { width: 24px; height: 24px; fill: currentColor; }
+.pv-play:active,
+.pv-play.playing {
+	translate: 0 3px;
+	box-shadow: 0 1px 0 var(--go-lip), inset 0 2px 5px rgb(0 0 0 / .3), 0 0 0 3px color-mix(in oklab, var(--go) 35%, transparent);
+}
+.theme-sunrise .pv-play {
+	color: #fff;
+	background: linear-gradient(#17a067, #0b7c4c);
+	--go: #0f8a56;
+}
+.pv-play svg { width: 34px; height: 34px; fill: currentColor; }
 .pv-songs:has(> .pv-song:active),
 .pv-songs:has(.sp-btn:active),
 .pv-slot:active { transform: translateY(2px); }
@@ -2946,15 +2950,16 @@ function hzText(hz: number) {
 .pv-ss-pats .pv-slot { flex: 1; width: auto; }
 .pv-ss-cells { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: var(--sp-1); min-height: 0; }
 .pv-ss-cell {
-	display: flex;
+	display: grid;
+	grid-auto-flow: column;
+	place-content: center;
 	align-items: baseline;
-	justify-content: center;
-	padding-top: var(--sp-1);
+	padding: 0;
 	border: 0;
 	border-radius: var(--r-1);
 	background: oklch(100% 0 0 / .05);
 	color: var(--c-muted);
-	font: 400 var(--fs-4) var(--pt-font);
+	font: 400 var(--fs-5) var(--pt-font);
 	box-shadow: inset 0 0 0 1px var(--c-line);
 	user-select: none;
 	-webkit-user-select: none;
@@ -2969,82 +2974,54 @@ function hzText(hz: number) {
 .theme-sunrise .pv-ss-cell.now { background: var(--slot); color: var(--slot-ink); box-shadow: inset 0 0 0 2px var(--c-led); opacity: 1; }
 .pv-ss-cell:active { transform: translateY(1px); }
 .pv-ss-how { margin: 0; font-size: var(--fs-2); color: var(--c-muted); }
-/* A jump (item 80): a round ▶ in the cell's corner, a finger's size, lit while it's the cell to
-   come; that cell ringed (dashed), "next" in its corner */
-.pv-ss-cell { position: relative; }
-.pv-ss-cell.next { outline: 3px dashed var(--c-led); outline-offset: -3px; }
-.pv-ss-nexttag { position: absolute; left: var(--sp-2); bottom: var(--sp-1); font: 700 var(--fs-1) var(--pt-font); letter-spacing: .08em; text-transform: uppercase; }
-.pv-ss-go {
-	z-index: 1;
-	align-self: end;
-	justify-self: end;
-	display: grid;
-	place-items: center;
-	width: var(--touch);
-	height: var(--touch);
-	margin: var(--sp-1);
-	padding: 0;
-	border: 0;
-	border-radius: 50%;
-	background: var(--c-key);
-	color: var(--c-text);
-	box-shadow: var(--e-1);
-	touch-action: manipulation;
-}
-.pv-ss-go svg { width: 20px; height: 20px; margin-left: 2px; fill: currentColor; }
-.pv-ss-go:active { transform: translateY(2px); }
-.pv-ss-go.on { background: var(--c-led); color: #10281e; }
 .theme-sunrise .pv-ss-cell { background: color-mix(in oklch, var(--c-text) 4%, transparent); }
 .theme-sunrise .pv-ss-cell.filled { background: color-mix(in oklch, var(--slot) 34%, transparent); }
 .pv-chain .pv-cells i { height: 21px; display: flex; align-items: baseline; justify-content: center; line-height: 21px; font-size: var(--fs-1); }
 .pv-chain .pv-cells i sub { font-size: 8px; vertical-align: baseline; opacity: .75; }
 
-/* Short of room along the bottom (a tablet under about 1150 px wide): Play and the tempo and
-   swing narrower (since the style's ▾ joined Roll a song, item 64), Roll a song its die, then the
-   patterns and the song without their captions, so the song's cells stay readable (16 px or more,
-   with a few to spare: CI's Chromium sets the words a little wider) */
+/* Short of room along the bottom (a tablet, under about 1340 px since item 99's wide Play): the
+   patterns lose their caption and tempo and swing their room, then Roll a song its words, then the
+   patterns' keys are thinner, so the song's cells stay readable (16 px or more, with a few to spare:
+   CI's Chromium sets the words a little wider) */
 @media (orientation: landscape) {
-	/* Loop | Song beside Play (item 92): what's between its neighbours tightens, −/+ still a finger's
-	   height, so the song's cells keep 16 px */
-	@container pv-foot (max-width: 1180px) {
+	@container pv-foot (max-width: 1400px) {
+		.pv-slots .pv-cap { display: none; }
 		.pv-num { grid-template-columns: 38px auto 38px; }
 		.pv-transport .ls { --ls-side: 50px; }
 	}
-	@container pv-foot (max-width: 1160px) {
-		.pv-play { padding: 0 var(--sp-4) 0 var(--sp-3); }
-		/* Tempo's and swing's words are about 40 px: 44 still keeps "300" and "Swing" from moving */
+	/* − and + stay 48 px or more tall. Tempo's and swing's words are about 40 px: 44 still keeps
+	   "300" and "Swing" from moving */
+	@container pv-foot (max-width: 1230px) {
+		.pv-num { grid-template-columns: 27px auto 27px; }
 		.pv-num :is(.pv-tempo-num, .pv-swing-num) { min-width: 44px; }
+		.pv-transport .ls { --ls-side: 46px; }
+		.pv-slots { gap: 3px; padding: 0 6px; }
+		.pv-slot { width: 34px; }
+		.pv-chain { padding: 0 var(--sp-1); }
+		.pv-chain .pv-cells { gap: 2px; }
 	}
-	@container pv-foot (max-width: 1120px) {
+	@container pv-foot (max-width: 1110px) {
 		.pv-sw { display: none; }
 		.pv-song { padding: 0 var(--sp-2); }
-		.pv-play { padding: 0 var(--sp-3); }
 	}
-	/* Six patterns' keys (item 70): their caption gives way sooner, and where the bottom is
-	   1000 px or less (960 × 600) the keys are 30 px with 2 px between, so the song's cells
-	   keep the width four keys left them (19 px at 960 × 600, not 13) */
-	@container pv-foot (max-width: 1160px) {
-		.pv-slots .pv-cap { display: none; }
-	}
-	@container pv-foot (max-width: 1000px) {
+	@container pv-foot (max-width: 1010px) {
 		.pv-slots { gap: 2px; }
 		.pv-slot { width: 30px; }
+		.pv-transport .ls { --ls-side: 44px; --ls-bars: none; }
+	}
+	@container pv-foot (max-width: 960px) {
+		.pv-play { width: 176px; }
 	}
 	@container pv-foot (max-width: 940px) {
-		.pv-num { grid-template-columns: 34px auto 34px; }
-		.pv-transport .ls { --ls-side: 44px; --ls-bars: none; }
-		.pv-play { padding: 0 var(--sp-2); }
+		.pv-play { width: 132px; }
 	}
 }
-/* Narrower still (960 × 600): the transport's gaps smaller, so the song's cells keep 16 px beside
-   Loop | Song */
-@media (orientation: landscape) and (max-width: 1212px) {
+/* Narrower still: the transport's gaps smaller, for the same cells */
+@media (orientation: landscape) and (max-width: 1300px) {
 	.pv-transport { gap: var(--sp-2); }
 }
 @media (orientation: landscape) and (max-width: 1040px) {
 	.pv-transport { padding: var(--sp-2); }
-	.pv-chain { padding: 0 var(--sp-1); }
-	.pv-chain .pv-cells { gap: 2px; }
 }
 
 /* Upright: stacked. The top bar in two rows (the tabs under), the machines in a row over the
@@ -3078,15 +3055,17 @@ function hzText(hz: number) {
 	/* Play, Loop | Song, Roll a song, tempo and swing on one line, the patterns and the song under
 	   them (item 92) */
 	.pv-transport { column-gap: var(--sp-2); }
+	/* (Play takes the room its line has, up to a card's width) */
+	.pv-play { flex: 1 1 198px; width: auto; max-width: 198px; }
 	@container pv-foot (max-width: 800px) {
-		.pv-num { grid-template-columns: 38px auto 38px; }
+		.pv-play { flex-basis: 100px; }
+		.pv-num { grid-template-columns: 34px auto 34px; }
 		.pv-num :is(.pv-tempo-num, .pv-swing-num) { min-width: 44px; }
 		.pv-transport .ls { --ls-side: 50px; }
 	}
 	@container pv-foot (max-width: 640px) {
-		.pv-num { grid-template-columns: 34px auto 34px; }
+		.pv-num { grid-template-columns: 30px auto 30px; }
 		.pv-transport .ls { --ls-side: 44px; --ls-bars: none; }
-		.pv-play { padding: 0 var(--sp-2); }
 	}
 	/* A small tablet upright (under 640 px across): Roll a song its die; the six patterns' keys
 	   30 px (item 70), as along a short bottom */

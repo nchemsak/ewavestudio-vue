@@ -1086,7 +1086,7 @@ export function resetSoundToFactoryDefaults(st: ProjectState) {
 	delayEnabled.value = false;
 	delaySync.value = true;
 	delayDivision.value = DEFAULT_DELAY_DIVISION;
-	delayTime.value = syncedDelaySeconds(tempo.value, DEFAULT_DELAY_DIVISION); // 0.375 s at 120 BPM
+	delayTime.value = syncedDelaySeconds(tempo.value, DEFAULT_DELAY_DIVISION); // 0.5 s at 90 BPM
 	delayFeedback.value = 0.3;
 	delayMix.value = 0.3;
 	delayToneEnabled.value = true;

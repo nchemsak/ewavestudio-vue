@@ -26,9 +26,10 @@ export const DELAY_DIVISIONS: readonly DelayDivision[] = [
 ];
 
 export const DEFAULT_DELAY_DIVISION = '1/8.';
-// The app's starting tempo (a fresh page, File → New): 120, most DAWs' default, so an export
-// drops into a new DAW project at its tempo
-export const DEFAULT_TEMPO = 120;
+// The app's starting tempo (a fresh page, File → New): 90 since item 99, the maintainer's call (120, most
+// DAWs' default, until then). A saved project keeps its own, and a share link is read against a project
+// at 120 for good (shareBaseD.json)
+export const DEFAULT_TEMPO = 90;
 const MAX_DELAY_S = 5; // the live engine's DelayNode maximum
 const MIN_DELAY_S = 0.005;
 

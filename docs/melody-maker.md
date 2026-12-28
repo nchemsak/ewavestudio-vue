@@ -7,6 +7,34 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
 
 ## Melody Maker
 - `MelodyMaker.vue`, with its music theory in `src/lib/melody/theory.ts` (unit-tested).
+- **The melody over the piano that plays it** (item 99, the maintainer's notes 5 and 6 after PR 220: "make better use
+  of the space", and on a narrow screen "the piano/keyboard should be below the melody display"; look B of three,
+  with look C as a switch: "can we add a switch or option to change the view to Falling notes so we can see
+  both?"). This is the card in the Full view and the Simple view (`is-stacked`); phone mode's (`compact`
+  without `tall`) is as it was, the piano beside the screen. A, the same parts with a longer screen, was the third.
+  - **Top to bottom**: the screen; **two octaves of piano right under it**; then Scale, Range and Generate on one
+    line. A narrow card (under 560 px of its own width, `is-wide` off: `ResizeObserver`) has one octave, its keys
+    132 px long, and Generate on a line of its own. An arpeggio's settings come in over the screen, on one line
+    (`has-sets`), and take their height from it, so on a wide card the piano stays put and the card is as tall in
+    both modes (288 px, as it was; under 640 px across it grows by them). Melody's note is there only while no
+    scale is chosen.
+  - **The keys light as the notes play**, in the pad's colour (`is-hit`, from `playingHit`, so nothing is redrawn
+    between hits). **Which octaves**: a melody's own (Narrow's, C3 to B4; Bass's two lower), unless another two hold
+    more of the pattern's notes (`pianoLow()`); a note outside them lights the same key in the nearest one
+    (`foldTo()`). The Cs say which they are (C3, C4). A click on either octave picks the key; the one clicked is
+    filled and the other outlined (`is-also`). The second octave is out of the Tab order and a screen reader's way:
+    there are twelve keys to choose from, and they're one radio group.
+  - **Notes across | Falling notes** (`MelodyModeSwitch.vue`, two small keys in the header before Melody |
+    Arpeggio): the pattern from left to right, or standing on end over the piano and coming down onto it, each
+    note in its key's column (`FallingNotes.vue`, a chunk of its own; `pianoColumn()`), the scale's lanes lighter
+    and the root's in the LEDs' colour. A note reaches its key as it sounds and its pad lights: both run on
+    `playView`. The next bar follows this one down, so the end of the bar is never a jump. While stopped the bar stands from its
+    first step up. Only the group's `transform` changes with the playhead, set by hand. With
+    `prefers-reduced-motion` it stands still and the note playing is ringed. Kept in the browser
+    (`useMelodyView.ts`, `melody-view`), one for both views, not in the project. Counted as `melody/falling`.
+  - **What's below is the history of its parts**, true still but for where each sits.
+  - Tests: `item 99: the melody is over a two-octave piano…`, `item 99: falling notes…`; `roll.test.ts`, "the
+    piano under the screen".
 - **The card** (PR 76; option E2 after four rounds of mockups, the same size as before and as
   tall in both modes; **no dropdowns**: the maintainer found a card of switches for every
   choice "chaotic", so words went on steppers and only numbers stayed switches):
@@ -34,13 +62,14 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     1600 × 1000 it's below the fold), both wait (`is-away`, from `watchOnScreen()`,
     `animation-play-state: paused`, item 54): running, they still had the page draw 60 times a
     second. In the Full view from 1200 px the card is in the Compose part (item 83), so the hint shows
-    once that's opened, and it waits while the quick tour is on (item 57), which has a light of its own. The phone's Key page has the same card and header.
+    once that's opened, and it waits while the quick tour is on (item 57), which has a light of its own. Nor is it there for Drift, whose Generate is dimmed (item 99). The phone's Key page has the same card and header.
   - The **keyboard** as before, with the scale's notes lit on the keys (`inScale()`).
   - **Scale** is a **stepper** (it starts on Minor since PR 87, on a fresh page and after File →
     New, so the first Generate makes a melody; None gave every pad the key): ◂ and ▸ go to the neighbouring scale (round the ends), and a
     click on the name (a small window with a ▾) opens the whole list with full names, as the
     phone's Sound and Pattern do; Esc or a click elsewhere closes it (`openList`). The
-    arpeggio's **Pattern** and **Tones** are steppers too (their lists open upwards). Their
+    arpeggio's **Pattern** and **Tones** are steppers too. A list opens where there's room: downwards, but
+    Scale's upwards on a wide card, where it's on the last line (item 99). Their
     buttons are named "Scale: Minor", "Arp pattern: Up", "Arp tones: Chord". Notched knobs
     were mocked up and turned down (you can't see the choices, and dragging to a scale moves
     the pattern through the ones between).
@@ -78,7 +107,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     Hz on Bass), as it always was until item 61, when a Narrow melody (two octaves of the
     Synth's four) sat in the lower half with the top empty. Each octave line is named (A3,
     A4…; `.mm-oct`, HTML over the svg, which stretches; under its line when it's near the
-    top, clear of the readouts). Picked from three mockups (the pick page "Item 61: the
+    top, clear of the readouts: never higher than 15 px, item 99, whose arpeggio screen is short). Picked from three mockups (the pick page "Item 61: the
     Melody Maker's roll"): A, fitted (this); B, centred on the key (its root in the middle,
     an octave or more either side: the key always in one place, but up to half the screen
     empty); C, A with a row for every semitone like a piano roll (the scale's lighter, the
@@ -121,11 +150,10 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     arpeggio's, beside Scale). Range,
     Rate, Pattern and Tones have none (their names are tooltips and accessible names), so the
     tones name themselves: Chord, 7th chord, Whole scale.
-  - A wide card (a tablet's Compose tab, and the Compose part from 1200 px since item 83; from 640
+  - A wide card until item 99 (a tablet's Compose tab, and the Compose part from 1200 px since item 83; from 640
     px): the screen beside the keyboard, Scale and the makers. Under 1200 px the screen is at least 110 px tall.
-  - **Compact** (PR 106, the `compact` prop; phone mode's Key page): the keyboard, Scale and
-    the maker's settings in a column, beside the screen with Generate under it (the `.mm-group`
-    is `display: contents` there), a tighter Scale row (so the arpeggio's Octaves 1 | 2 | 3
+  - **Compact** (PR 106, the `compact` prop; phone mode's Key page, and until item 99 the Simple view's): the keyboard, Scale and
+    the maker's settings in a column, beside the screen with Generate under it, a tighter Scale row (so the arpeggio's Octaves 1 | 2 | 3
     fit) and the Scale list in two columns, opening upwards over the keys: nothing scrolls at
     568 × 320, the list open or not. The list is as tall as its scales (eight until item 87, ten with
     **Harmonic minor**, whose raised 7th leads back to the root, and **Phrygian**, with its dark ♭2: Trap's
