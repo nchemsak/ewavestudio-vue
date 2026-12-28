@@ -8656,9 +8656,9 @@ test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song
 	// (its patterns are named in the order they're heard: item 90)
 	await expect(chainCell(page, 1)).toHaveAccessibleName('Song cell 1: pattern A');
 	await rolledIs(page, /^Rolled: \S/);
-	// The display: the song's length beside the clock (40–60 bars at 120 BPM with its intro, or a
-	// shorter song's 28–40, item 82: 0:56 to 2:00; the chain's cells until item 59)
-	await expect(display.locator('.sd-total')).toHaveText(/^of (0:5[6-9]|1:[0-5]\d|2:0\d)$/);
+	// The display: the song's length beside the clock (40–60 bars at 90 BPM with its intro, or a
+	// shorter song's 28–40, item 82: 1:14 to 2:40; the chain's cells until item 59)
+	await expect(display.locator('.sd-total')).toHaveText(/^of (1:1[4-9]|1:[2-5]\d|2:[0-4]\d)$/);
 	// Each machine's sound and pattern: "Rolled" in its steppers
 	await openPart(page, 'Sound');
 	await expect(shown(soundsBox(page))).toHaveText('Rolled');
