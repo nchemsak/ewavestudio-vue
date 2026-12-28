@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AMBIENCE_LEVEL_DEFAULT, AMBIENT_SOUNDS, ambienceFrom, ambienceLevelFrom, ambienceSideFrom, breatheWords, distanceWords, ambientGain, ambientList, anyAmbience, evenFrom, noAmbience, toggleAmbient } from './ambience';
 import { ambienceGain, ambientPlace, ambientSpans, ambientWidth, breatheAt, breatheStep, type BreathState } from '../../audio/ambience';
 import { makeAmbient } from '../../audio/ambienceSounds';
-import { rollAmbience, type AmbientRecipe } from '../patterns/songAmbience';
+import { rollAmbience, rollWeather, type AmbientRecipe } from '../patterns/songAmbience';
 import { buildSnapshot, applySnapshot } from '../project/snapshot';
 import { fresh } from '../project/testState';
 import { AMBIENT, flavorById } from '../styles/recipes';
@@ -215,6 +215,17 @@ describe("Roll a song's ambient sounds", () => {
 		let n = 0;
 		for (let i = 0; i < 800; i++) if (rollAmbience(null, false, parts, seq((i + 0.5) / 800, 0, 0))) n++;
 		expect(n).toBe(100);
+	});
+
+	it('far away, or in and out with the bar, where a kind asks for it (item 101); else both in the middle', () => {
+		const lofi: AmbientRecipe = { ...always, distance: [0.65, 0.85], moved: { of: 'rain', chance: 0.6 } }, on = [['rain' as const], [], [], [], [], []];
+		expect(rollWeather(lofi, on, seq(0.5, 0))).toEqual({ distance: 0.65, breathe: 0 });
+		expect(rollWeather(lofi, on, seq(0.5, 1))).toEqual({ distance: 0.85, breathe: 0 });
+		expect(rollWeather(lofi, on, seq(0.7, 0))).toEqual({ distance: 0, breathe: 0 }); // the other songs
+		expect(rollWeather(lofi, [['crickets'], []], seq(0, 0))).toEqual({ distance: 0, breathe: 0 }); // the rain's alone
+		expect(rollWeather({ ...always, distance: [0.2, 0.2], breathe: [-0.8, -0.6] }, on, seq(0, 0.5))).toEqual({ distance: 0.2, breathe: -0.7 });
+		// a kind without it, no kind, or a song with no sound on: the middle, so a song rolled before leaves nothing behind
+		for (const [rc, under] of [[always, on], [undefined, on], [lofi, [[], []]]] as const) expect(rollWeather(rc, under as any, () => 0)).toEqual({ distance: 0, breathe: 0 });
 	});
 
 	it("names flavours that exist and sounds the app has", () => {

@@ -13,8 +13,9 @@ import { reactive } from 'vue';
 
 // Skip and Spread (item 79), gentler than Scatter: in the list between the gates and it
 export const CHOP_CUTS = ['off', '1/16', '1/8', 'trance', 'skip', 'spread', 'scatter'] as const;
-// Climb (item 94) beside Roll: the two that build up, then the three that stop
-export const CHOP_FILLS = ['off', 'roll', 'climb', 'stop', 'brake', 'spin'] as const;
+// Climb (item 94) beside Roll: the two that build up, then the three that stop; Echo out and Half speed (item 101)
+// leave a gap, or room
+export const CHOP_FILLS = ['off', 'roll', 'climb', 'stop', 'brake', 'spin', 'echo', 'half'] as const;
 // 'change': at each change of pattern in the song (item 75), saved as the word
 export const CHOP_EVERY = [1, 2, 4, 8, 'change'] as const;
 export type ChopCut = (typeof CHOP_CUTS)[number];
@@ -26,9 +27,11 @@ export type Chop = { enabled: boolean; cut: ChopCut; fill: ChopFill; every: Chop
 /** Off; switched on, half of each 16th and a roll every 4 bars, at full depth */
 export const CHOP_DEFAULTS: Readonly<Chop> = Object.freeze({ enabled: false, cut: '1/16', fill: 'roll', every: 4, depth: 1 });
 
-/** What the Cut and Fill windows read */
+/** What the Cut and Fill lists read, and their windows (with chopFillWindow) */
 export const CHOP_CUT_WORDS: Record<ChopCut, string> = { off: 'Off', '1/16': '1/16', '1/8': '1/8', trance: 'Trance', skip: 'Skip', spread: 'Spread', scatter: 'Scatter' };
-export const CHOP_FILL_WORDS: Record<ChopFill, string> = { off: 'Off', roll: 'Roll', climb: 'Climb', stop: 'Stop', brake: 'Brake', spin: 'Spin' };
+export const CHOP_FILL_WORDS: Record<ChopFill, string> = { off: 'Off', roll: 'Roll', climb: 'Climb', stop: 'Stop', brake: 'Brake', spin: 'Spin', echo: 'Echo out', half: 'Half speed' };
+/** ...the window itself: its shorter word where the whole one is wider than it (a rail under 1200 px gives it 34 px) */
+export const chopFillWindow = (f: ChopFill): string => (f === 'echo' ? 'Echo' : f === 'half' ? 'Half' : CHOP_FILL_WORDS[f]);
 /** Each one in a few words (the list's second line, the window's title) */
 export const CHOP_CUT_TIPS: Record<ChopCut, string> = {
 	off: 'Nothing cut: the fills alone',
@@ -46,6 +49,8 @@ export const CHOP_FILL_TIPS: Record<ChopFill, string> = {
 	stop: 'A tape stop over the last beat',
 	brake: 'A sudden brake over the last 8th',
 	spin: 'Stops over the last beat, then spins back up',
+	echo: 'The music stops on beat 3, which echoes away',
+	half: 'The last bar at half speed, an octave lower',
 };
 
 export function createChop(): Chop {

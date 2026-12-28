@@ -802,20 +802,20 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   the ▾ joined to its top bar key (its list scrolls where the screen is shorter than it).
 - **The styles and their flavours** (`STYLES` in `src/lib/styles/styles.ts`; ids saved, never
   renamed; since item 85, "The list tidied" below, item 87, "Sixteen new kinds", item 90, "Four more
-  Experimental kinds", item 91, "Softer witch house", item 94, "Slipstream and Undertow", and item 95, "Fuzz"), eleven styles
-  and 53 flavours in the list's order, three of them in three versions each:
+  Experimental kinds", item 91, "Softer witch house", item 94, "Slipstream and Undertow", item 95, "Fuzz", and item 101,
+  "Songs by ear"), eleven styles and 54 flavours in the list's order, three of them in three versions each and four in two:
 
   | Style | Its id | Its flavours |
   |---|---|---|
-  | Ambient | `ambient` | Float, Pulse, Bells, Garden, Dub |
+  | Ambient | `ambient` | Float, Pulse, Garden, Cinematic, Dub |
   | Synthwave & synth-pop | `synthwave` | Outrun, Night drive, Sunset, Synth-pop, Hyperpop |
-  | Club | `club` | Deep, Acid, Driving, Hypnotic, Uplifting, Progressive, Jersey |
+  | Club | `club` | Deep, Acid, Driving, Hypnotic, Trance (`trance-uplifting`), Progressive, Jersey, Dubstep, UK garage |
   | Drum and bass | `dnb` | Liquid, Jungle, Halftime, Minimal |
-  | Experimental | `idm` (IDM, then Glitch) | Arp storm, Slipstream, Undertow, Mash-up, Homemade, Cascade, Marbles, Phase |
+  | Experimental | `idm` (IDM, then Glitch) | Arp storm, Slipstream, Undertow, Mash-up, Homemade, Kitchen, Machine room, Cascade |
   | Trap & witch house | `trap` | Trap, Witch house, Swoon, Slow rave, Drag, Drill, Sigil |
-  | Lofi | `lofi` (Lo-fi hip-hop & trip hop) | Lofi, Trip hop, Wonky, Noir |
+  | Lofi | `lofi` (Lo-fi hip-hop & trip hop) | Lofi, Trip hop, Noir |
   | Daydream | `daydream` (new in item 85) | Dream, Warm, Dream pop, Gaze, Fuzz |
-  | Nightmare | `horror` (Horror) | Haunted, Soundtrack, Dungeon |
+  | Nightmare | `horror` (Horror) | Haunted, Soundtrack, Chase |
   | Boss battle | `game` (Video game) | Boss, Chip boss, Final boss |
   | Underwater level | `underwater` | Lagoon, Deep sea |
 
@@ -859,7 +859,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   | Dream pop | Daydream | a plain beat under ringing arpeggios and wide strings |
   | Gaze | Daydream | the soft end of shoegaze: a strummed wall of sound over a rock beat |
   | Soundtrack | Nightmare | almost nothing, growing slowly into something huge (a Slow swell), wind or thunder |
-  | Dungeon | Nightmare | a slow march, an old organ tune on tape |
+  | Dungeon | Nightmare, until item 101 | a slow march, an old organ tune on tape |
 
   - **Made again after the maintainer heard them.** Drill, Gaze and Sigil were "too metallic and/or bell
     like" (Gaze "not a blurred wall of sound as described"): their tunes were FM bells and glass waves, high
@@ -904,10 +904,10 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     saved: the pattern has its rows). Its Drums' sound die makes four new ones.
   - **Cascade** (`idm-cascade`): every pad lit, each four quick notes up or down the chord (`climb: 'wave'`,
     `arps`), the beat only in which of them are louder (`pulse`).
-  - **Marbles** (`idm-marbles`): each note is dropped and bounces quicker and quicker until it settles
+  - **Marbles** (`idm-marbles`, out of the list since item 101): each note is dropped and bounces quicker and quicker until it settles
     (`notes: 'bounce'`, quieter and closer each time); in some of its answers, lifts and bridges it falls
     back up (`flip`, saved with the place).
-  - **Phase** (`idm-phase`, a form of its own, `phase`): the Synth and the Bass play one line (`twin`); in
+  - **Phase** (`idm-phase`, a form of its own, `phase`; out of the list since item 101): the Synth and the Bass play one line (`twin`); in
     each pattern the Bass, and slot 3 of the Drums, falls further behind (`offset`, a number of steps), until
     they meet again (`PHASE_CELLS`). The kick rests where the two are nearly together: there they flam.
 - **Softer witch house** (item 91; the maintainer, picking item 90's kinds: "create some additional witch house
@@ -962,11 +962,50 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     three notes a bar, since each note hangs until the next, and Drift is level with the loudest rather than 3 dB under
     it: the chords are the song. Reverb always. Feel is 0, as they were heard, and Fuzz isn't one of the soft kinds
     (`SOFT`), so its songs may have a break. Their `LEVEL_DB` were measured on the listening page's songs.
+- **Songs by ear** (item 101, the maintainer's note 11 after PR 220). Ten new kinds in two versions each heard on a
+  listening page (`scripts/audition-songs-101/`: rolled and exported by the app); six kept, four of them in both versions:
+
+  | Kind | Style | What makes it |
+  |---|---|---|
+  | Cinematic | Ambient | "a "Soundtrack" type option as a subgenre under Ambient … but not from a "Nightmare" type arrangement/key": in major, Lydian, Mixolydian or Dorian. `ambient-cinematic`: a sunrise, strings growing from almost nothing under one long tune (a Slow swell), a drum far away. `ambient-cinematic-keys`: soft keys going round the same few notes while the chords move, big drums late |
+  | Dubstep | Club | "What about Dub Step?". `club-dubstep`: half the speed it seems, a lot of empty space, a low growl that wobbles in time, echoes. `club-dubstep-heavy`: driven, a huge snare on beat 3, a long build and a drop |
+  | UK garage | Club | `club-garage-night`: the skipping beat from the night bus, soft clicks for drums, a blurred voice, rain far off |
+  | Kitchen | Experimental | "a couple more variations on using samples from the synth": `idm-kitchen`, a pot, a pan, a glass and a whisk under a wooden-spoon tune; `idm-kitchen-glass`, glasses filled to different heights |
+  | Machine room | Experimental | the same: `idm-machine`, a slow press, a girder, chains and steam; `idm-machine-belt`, a conveyor belt at a steady trot, its filter opening over four or eight bars |
+  | Chase | Nightmare | in Dungeon's place: `horror-chase-hide`, holding your breath: a clock, small plucked footsteps, long gaps, a bang |
+
+  - **Kitchen and Machine room are Homemade's relatives**; Homemade stays as it was ("Keep Homemade as it currently is").
+    Their drums are made of the Synth too (`handmade`), but some of the four are **tuned to the song**: a hit with a
+    `step` is on that note of the key's scale, in the octave nearest the middle of its range (`styleMadeHits()`), so the
+    pots and glasses ring in tune with the chords. Their beats take turns as Homemade's do.
+  - **Left out by ear**: Disco house, Electro, Toy box and Coral reef (both versions of each), a bright UK garage and a
+    running Chase (docs/plan.md). So Underwater still has its two.
+  - **Bells, Phase, Marbles, Wonky and Dungeon left the list** (notes 11b, 11f to 11i): in their styles' `gone`, so a song
+    saved in one opens as it is and its dice still roll it.
+  - **Uplifting is called Trance** (note 11d: "Did we lose Trance somewhere along the way?"; it was there under a name that
+    didn't say so). Its id is `trance-uplifting`, as saved.
+  - Their rows, Chop, intros and weather are in the recipe itself; their levels were measured on the page's songs
+    (`LEVEL_DB`, `DRIFT_LEVEL`), after a balance of each recipe's own (the drums' and bass's `gain`).
+- **Newer sounds in older kinds** (item 101, note 1 after PR 220: "make sure they are being utilized in any ROLL A SONG
+  sounds and songs that make sense"; note 11c, Garden "doesn't ALWAYS have the same Particle effect on Drift"). Each heard
+  beside today's in the same song; **today's stays in the rest**:
+  - **Drift's sound**: Garden is Glass in a third of its songs, else Haze or Strings; Outrun the strummed guitar (Strum) in a
+    quarter; Sunset Haze and Synth-pop Pump in half; Drag Tide in a third and the Reverse guitar in a third. Each comes **as it
+    was heard**: its own Motion, Octave and Voicing (not the kind's), its Cutoff, and **a Level of its own** (`own` in the recipe's
+    `drift`; `styleDrift()` gives the sound with its Level), as loud as today's: Strings need 0.15 in Garden where Glass has 0.27.
+    A guitar keeps its own speaker, no filter over it. The kind's Pulse goes over any of them.
+  - Heard and left as they were ("Only today's"): Dream pop, Arp storm and Final boss's chords, Trip hop's and Sunset's tune on a guitar.
+  - **The weather** (`distance`, `breathe` and `moved` in `AMBIENT`, `rollWeather()`): Lofi's rain far away in six rainy songs in
+    ten, as if behind a closed window; Sunset's waves in and out with the bar in as many. By the same picks, not heard on their
+    own: Trip hop's rain far away and Dub's waves in and out, in some. Any other song has both knobs in the middle.
+  - **Chop's fills**: Climb into a drop in Trance, Driving and Hyperpop, Echo out in Dub and Dubstep, Half speed in Trip hop, Spread
+    in Hyperpop's build: each one of several the song may get, at two changes at most, as ever.
 - **Feel** (item 87; what it does: docs/engine.md, "Feel") is set by Roll a song in a style, by the
   flavour (`styleFeel()` in `recipes.ts`): 80 % in Lofi (Wonky too), 60 % in Jungle and Dub, 40 % in the
   other Drum and bass, Ambient, Daydream and Nightmare, 30 % in Trap and Underwater, 20 % in Synthwave,
   15 % in Club, Cut-up and Deconstructed, none in Boss battle, Clockwork, Arp storm, Slipstream,
-  Undertow, Swoon, Slow rave and Fuzz.
+  Undertow, Swoon, Slow rave and Fuzz. Item 101's as they were heard: 30 % in Kitchen and Cinematic's keys, 25 % in UK
+  garage, none in the others.
   Any style leaves it.
 - **A flavour is a recipe** (`src/lib/styles/recipes.ts`, what one holds and how it rolls in
   `roll.ts`): ranges and lists, not a song. **Roll a song in a style** picks one of its flavours
@@ -1121,7 +1160,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     into one.
   - **Snap** (item 68) on the snare's slot in some songs of Drum and bass, Driving,
     Industrial, Synth-pop, Boss and Final boss (`snap`, a chance on the slot's recipe).
-  - **Drift's Strike** (item 43; "Strike: use"): Final boss (9 songs in 10) and Uplifting (3 in
+  - **Drift's Strike** (item 43; "Strike: use"): Final boss (9 songs in 10) and Trance (Uplifting then; 3 in
     10) strike the chord on each of the song's bars, A–D (`drift.strike`; the rail's strikes
     on the slots with a part).
   - **E as the intro** (item 70): how often a flavour's songs open with one, and which kinds
@@ -1147,8 +1186,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     until Chop is on and off (a fill at one or two changing cells, or a Cut in the builds) and
     Boss battle songs until Final boss strikes Drift's bars.
 - Tests: `src/lib/styles/styles.test.ts` (the names, saved values, item 85's moved and gone ones, item 87's
-  kinds in their styles, item 94's two names of three versions, what makes each of them,
-  (a browser test that needs a kind steers the die to it, `rollKind()`: sixty rolls in a row once missed Homemade) Dub's move and its chords, their rows, Chop's `most` and scales, 400 seeded mash-ups, the flavour each die uses,
+  kinds in their styles, item 94's two names of three versions, item 101's kinds, sounds, tuned drums and weather, what makes each of them,
+  (a browser test that needs a kind steers the die to it, `rollKind()`: sixty rolls in a row once missed Homemade; one rolls Kitchen, UK garage and Acid) Dub's move and its chords, their rows, Chop's `most` and scales, 400 seeded mash-ups, the flavour each die uses,
   forty seeded rolls of every flavour within the app's ranges, the grids, the trims; item 69's
   rows over forty rolls of each flavour: where the accents, slides, noise, ties, ghosts, chances,
   Every and Drift's motion and Pulse fall, and none where a style asks for none; Drift's Level in

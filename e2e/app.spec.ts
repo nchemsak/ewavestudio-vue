@@ -7805,6 +7805,9 @@ async function rollKind(page: Page, style: string, kind: string) {
 	}, (names.indexOf(kind) + 0.5) / names.length);
 	await expect(cap).toHaveText(kind);
 }
+// Club's kinds with a beat and a shape of their own (Jersey, item 87; Dubstep and UK garage, item 101): no four on
+// the floor, not a Repetitive song
+const CLUB_ODD = ['club-jersey', 'club-dubstep', 'club-dubstep-heavy', 'club-garage-night'];
 const chainCell = (page: Page, n: number) => page.locator('.mr-chain').getByRole('button', { name: new RegExp(`^Song cell ${n}:`) });
 // A cell's ×N tab (item 53), and the cell around its two buttons (lit while it plays)
 const chainRep = (page: Page, n: number) => page.locator('.mr-chain').getByRole('button', { name: new RegExp(`^Cell ${n} plays ×`) });
@@ -8828,7 +8831,7 @@ test('item 64: a style from the ▾ joined to Roll a song: the song in one of it
 	await expect(list).toBeHidden();
 
 	// Club (item 76: House, Techno and Trance as one): Roll a song in one of its flavours (item 85:
-	// Industrial left them; item 87: Jersey came, whose kick and shape are its own, so another here)
+	// Industrial left them; items 87 and 101: some came whose kick and shape are their own, so another here)
 	await style.click();
 	await list.getByRole('option', { name: 'Club', exact: true }).click();
 	await expect(songs.locator('.tk-song-style:not(.tk-song-sizer)')).toHaveText('Club');
@@ -8838,7 +8841,7 @@ test('item 64: a style from the ▾ joined to Roll a song: the song in one of it
 	// Under KEY in the display: the flavour (item 92; it was the patterns' caption, for a few seconds)
 	const club = STYLES.find((st) => st.id === 'club')!.flavors;
 	let caption: string | null = '', a: any = null;
-	for (let i = 0; i < 20 && (!a || a.patterns.styleFlavor === 'club-jersey'); i++) {
+	for (let i = 0; i < 20 && (!a || CLUB_ODD.includes(a.patterns.styleFlavor)); i++) {
 		if (a) await page.getByRole('button', { name: 'Undo', exact: true }).click();
 		await roll.click();
 		await rolledIs(page, new RegExp(`^Rolled: Club · (${club.map((f) => f.name).join('|')}): \\S`));
@@ -8940,7 +8943,7 @@ test('item 76: Roll a song in a style: Chop at a turning point or two, or a Cut 
 
 	await pickStyle('Club');
 	let off = 0, fills = 0, cuts = 0;
-	for (let i = 0; i < 14 && !(off && (fills || cuts)); i++) {
+	for (let i = 0; i < 20 && !(off && (fills || cuts)); i++) {
 		await roll.click();
 		const d = await saved();
 		if (d.patterns.styleFlavor === 'club-jersey') continue; // (item 87: a Cut in its breakdown too)
@@ -15412,6 +15415,14 @@ test('Chop (item 65): a row in Song, picking no instrument; its toggle (counted)
 	await page.keyboard.press('ArrowRight');
 	await expect(row.getByRole('button', { name: 'Fill: Stop' })).toBeVisible();
 	await page.waitForTimeout(SETTLED);
+	// The two newest (item 101), at the list's end, their words whole in their window
+	await row.getByRole('button', { name: 'Fill: Stop' }).click();
+	const fills = page.getByRole('listbox', { name: 'Fill' });
+	await expect(fills.getByRole('option')).toHaveCount(8);
+	await expect(fills.getByRole('option', { name: /^Echo out/ })).toContainText('beat 3');
+	await expect(fills.getByRole('option', { name: /^Half speed/ })).toContainText('an octave lower');
+	for (const o of await fills.getByRole('option').all()) expect(await o.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+	await page.keyboard.press('Escape');
 	// Every: 4, 8, At change (item 75), then round to 1; Shift+click back to At change and 8
 	await row.getByRole('button', { name: 'Fill every 4 bars' }).click();
 	await row.getByRole('button', { name: 'Fill every 8 bars' }).click();
@@ -15441,6 +15452,18 @@ test('Chop (item 65): a row in Song, picking no instrument; its toggle (counted)
 	await expect(toggle).toHaveAttribute('aria-checked', 'false');
 
 	// A project with it on keeps it; File → New turns it off
+	for (const [fill, words, short] of [['echo', 'Echo out', 'Echo'], ['half', 'Half speed', 'Half']]) {
+		await importChanged(page, words, (d) => { d.chop = { enabled: true, cut: 'off', fill, every: 2, depth: 1 }; });
+		const win = row.getByRole('button', { name: `Fill: ${words}` });
+		await expect(win).toBeVisible();
+		await expect(win).toHaveText(short); // (in its window; whole in the list and in its name)
+		for (const width of [1600, 1024, 820]) {
+			await page.setViewportSize({ width, height: 1200 });
+			expect(await win.evaluate((el) => el.scrollWidth <= el.clientWidth), `${words} at ${width}`).toBe(true);
+		}
+		await page.setViewportSize({ width: 1600, height: 1200 });
+		await expect(row.locator('path.cr-fill')).toHaveCount(1); // (drawn on its screen)
+	}
 	await importChanged(page, 'Chopped', (d) => { d.chop = { enabled: true, cut: 'scatter', fill: 'spin', every: 2, depth: 0.5 }; });
 	await expect(toggle).toHaveAttribute('aria-checked', 'true');
 	await expect(row.getByRole('button', { name: 'Cut: Scatter' })).toBeVisible();
@@ -15520,6 +15543,31 @@ test('Chop in the export (item 65): 1/16 halves every 16th, Depth mixes it back,
 		expect(at(7) / at(0), `bar ${bar + 1}, its last 16th over the climb's first`).toBeLessThan(2.3);
 		expect(at(4), `bar ${bar + 1}, on its way`).toBeGreaterThan(at(0) * 1.2);
 	}
+
+	// Echo out (item 101) every bar: beat 3 is heard once, then again a dotted 8th later and softer, twice, and the
+	// next bar comes back at once
+	await importDrift(page, 'Chop echo', held, (d) => { chord(d); d.chop = chop({ cut: 'off', fill: 'echo', every: 1 }); });
+	const echo = await render();
+	for (const bar of [1, 2, 3]) {
+		const t = bar * 2 + 1, loud = (k: number) => wavWindow(echo, t + k * 0.375 + 0.03, t + k * 0.375 + 0.2).rms, whole = wavWindow(echo, t - 0.6, t - 0.1).rms;
+		expect(loud(0) / whole, `bar ${bar + 1}, beat 3 itself`).toBeGreaterThan(0.7);
+		for (const [k, level] of [[1, 0.6], [2, 0.38]] as const) {
+			expect(loud(k) / loud(0), `bar ${bar + 1}, echo ${k}`).toBeGreaterThan(level * 0.75);
+			expect(loud(k) / loud(0), `bar ${bar + 1}, echo ${k}`).toBeLessThan(level * 1.3);
+		}
+		if (bar < 3) expect(wavWindow(echo, t + 1.06, t + 1.3).rms / whole, `bar ${bar + 2}`).toBeGreaterThan(0.7);
+	}
+
+	// Half speed (item 101) every second bar: the whole bar an octave lower than the one before it
+	await importDrift(page, 'Chop half speed', held, (d) => { chord(d); d.chop = chop({ cut: 'off', fill: 'half', every: 2 }); });
+	const slow = wavSamples(await render());
+	const heard = (from: number, to: number) => {
+		let n = 0;
+		for (let i = Math.round(from * slow.rate) + 1; i < Math.round(to * slow.rate); i++) if ((slow.samples[i - 1] < 0) !== (slow.samples[i] < 0)) n++;
+		return n / (to - from);
+	};
+	expect(heard(6.2, 7.8) / heard(4.2, 5.8), 'bar 4 at half speed, bar 3 as it is').toBeGreaterThan(0.42);
+	expect(heard(6.2, 7.8) / heard(4.2, 5.8), 'bar 4 at half speed, bar 3 as it is').toBeLessThan(0.58);
 
 	// Bass alone, a long note every beat: at Pedals 0 uncut, at Pedals 100 % cut; with Drift's chord
 	// and a trance gate with a roll every bar, the machine stems add up to the mix
@@ -16039,8 +16087,8 @@ test('item 79: Roll a song in Club: after each build, the drop (one long bass no
 	await page.getByRole('button', { name: /^Style: / }).click();
 	await page.getByRole('listbox', { name: 'Style' }).getByRole('option', { name: 'Club', exact: true }).click();
 	let d: any = null;
-	// (until it's one of the Repetitive kinds: Jersey, item 87, has shapes of its own)
-	for (let i = 0; i < 20 && (!d || d.patterns.styleFlavor === 'club-jersey'); i++) {
+	// (until it's one of the Repetitive kinds)
+	for (let i = 0; i < 20 && (!d || CLUB_ODD.includes(d.patterns.styleFlavor)); i++) {
 		await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
 		d = await saved();
 	}
@@ -18946,6 +18994,45 @@ test('item 94: Experimental rolls Slipstream and Undertow, and none of the three
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	await expect.poll(() => notesPlayed(page)).toBeGreaterThan(from);
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+});
+
+test('item 101: Kitchen\'s pots and glasses are in the song\'s key; UK garage\'s rain is far off, and the next song\'s knobs are back in the middle; one saved in Dungeon opens in it', async ({ page }) => {
+	await page.addInitScript(() => { let s = 101; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; });
+	await page.goto('./');
+	await importChanged(page, 'Dungeon one', (d) => { d.patterns.style = 'horror'; d.patterns.styleFlavor = 'horror-dungeon'; });
+	await expect(page.getByRole('button', { name: 'Style: Nightmare' })).toBeVisible();
+	expect((await projectData(page)).patterns).toMatchObject({ style: 'horror', styleFlavor: 'horror-dungeon' });
+	const pick = async (name: string) => {
+		await page.getByRole('button', { name: /^Style: / }).click();
+		await page.getByRole('listbox', { name: 'Style' }).getByRole('option', { name, exact: true }).click();
+	};
+
+	// Kitchen: four hits of its own, the ones with a note of the scale (its recipe's `step`) on it, in some octave
+	await pick('Experimental');
+	await rollKind(page, 'idm', 'Kitchen');
+	const k = await projectData(page), tuned = RECIPES[k.patterns.styleFlavor]!.recipe.handmade!;
+	expect(k.drums.made.map((h: any) => h.name)).toEqual(tuned.map((h) => h.name));
+	const root = 261.6256 * 2 ** (['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'].indexOf(k.melody.keyRoot) / 12);
+	const semis = (hz: number) => { const x = 12 * Math.log2(hz / root); return ((x % 12) + 12) % 12; };
+	const near = (a: number, b: number) => Math.min(Math.abs(a - b), 12 - Math.abs(a - b)) < 0.1;
+	const inKey = tuned.flatMap((h, i) => (h.step == null ? [] : [{ step: h.step, at: semis(k.drums.made[i].hz) }]));
+	expect(inKey.length).toBeGreaterThan(0);
+	for (const h of inKey) {
+		if (h.step === 0) expect(near(h.at, 0), `the root: ${h.at}`).toBe(true);
+		if (h.step === 4) expect([6, 7, 8].some((n) => near(h.at, n)), `a fifth: ${h.at}`).toBe(true);
+		if (h.step === 2) expect([3, 4].some((n) => near(h.at, n)), `a third: ${h.at}`).toBe(true);
+	}
+
+	// UK garage: rain behind a window in most of its songs; a kind that asks for nothing has both in the middle
+	await pick('Club');
+	let g: any = null;
+	for (let i = 0; i < 6 && !g?.ambience?.distance; i++) { await rollKind(page, 'club', 'UK garage'); g = await projectData(page); }
+	expect(g.patterns.styleFlavor).toBe('club-garage-night');
+	expect(g.ambience.distance).toBeGreaterThanOrEqual(0.5);
+	await rollKind(page, 'club', 'Acid');
+	const next = await projectData(page);
+	expect(next.ambience?.distance ?? 0).toBe(0);
+	expect(next.ambience?.breathe ?? 0).toBe(0);
 });
 
 test('item 85: Play with nothing to play says what to do, until there is something, or Stop', async ({ page }) => {

@@ -43,6 +43,8 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
   `changeEverything`). `vitest.config.js` reuses `vite.config.js` and sets `BASE_URL`
   to the real base, so code sees `/studio2/` as in the app. Vitest reads a stylesheet as empty unless
   `css.include` names it there: `_themes.scss` is, as `cables.test.ts` reads its colours.
+  A test has 5 seconds, and GitHub's machine takes nearly twice as long as a cloud session: one that looks at everything
+  gathers what's wrong and calls `expect()` once a setting, not once a value (`chop.test.ts`, PR 223: 5.8 s, now 0.2).
 - **Browser tests** (Playwright, Chromium), `e2e/app.spec.ts`: build, serve with
   `vite preview`, then drive the app. An init script keeps a handle on the app's AudioContext
   (`__ctx`), records every scheduled note and the per-note LFO taps, measures the output

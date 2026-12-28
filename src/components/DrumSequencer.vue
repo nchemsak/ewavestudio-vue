@@ -3708,7 +3708,7 @@ function rollDrumKit(track = true) {
 // A style's kit: from the frozen kit's sounds, or (Homemade, item 90) four hits made of the Synth
 function setStyleKit(rc: StyleRecipe) {
 	const slots = kitSlots({ id: 'random', label: '', description: '', slots: R().styleDrumKit(rc.drums!, Math.random) }, drums.slots);
-	drums.made = rc.handmade ? R().styleMadeHits(rc.handmade, Math.random) : [];
+	drums.made = rc.handmade ? R().styleMadeHits(rc.handmade, Math.random, { rootHz: 440 * 2 ** ((driftRootMidi(melodyUi.keyRoot) - 69) / 12), scale: melodyUi.keyScale as KeyScale }) : [];
 	drums.slots = slots.map((s, k) => ({ ...s, sound: drums.made[k]?.id ?? s.sound }));
 }
 function chooseDrumPattern(id: string) {
@@ -4132,7 +4132,8 @@ function rollSongDice(track = true, changing = false, rolled: StyleRecipe | null
 		// pattern's in every part made from it (the slots it leaves keep theirs)
 		const under = changing ? S.rollAmbience(rc?.ambient, !!rc, plan.parts, Math.random) ?? noAmbience(SLOT_NAMES.length) : null;
 		slotAmbience.value = slotAmbience.value.map((l, i, all) => (under ? under[i]! : plan.parts[i] ? [...all[main]!] : l));
-		if (under) ambience.even = true; // (a new song's: item 87)
+		// (a new song's own: item 87; Near–Far and Breathe its flavour's, else the middle, item 101)
+		if (under) Object.assign(ambience, { even: true }, S.rollWeather(rc?.ambient, under, Math.random));
 		// The main pattern as it changes while it repeats (item 82, Roll a song's alone)
 		if (plan.parts[main]?.changes) loadSlot(lane, patternSlots.value[main]!);
 		// The lane holds the main pattern already, but its Drift Pulse may be new (a drop's Duck,
@@ -4419,11 +4420,12 @@ function rollStyledSong(rc: StyleRecipe) {
 		setStyleKit(rc);
 		drums.rows = drumRowsFrom(R().styleDrumPattern(rc.drums, r), n);
 	} else drums.rows = drumRowsFrom([[], [], [], []], n);
-	setDriftSound(R().styleDriftSound(rc.drift, r));
+	const drifting = R().styleDrift(rc.drift, r);
+	setDriftSound(drifting.sound);
 	const p = R().styleDriftProgression(rc.drift, randomDriftProgression, r);
 	setDriftProgression(p.length, p.bars);
-	// Drift under the others (item 69): its Level in the rail, the flavour's
-	drift.level = rc.drift.level ?? R().DRIFT_FULL;
+	// Drift under the others (item 69): its Level in the rail, the flavour's, or the sound's own (item 101)
+	drift.level = drifting.level;
 }
 // STYLES END
 function rollWholeSong() {
