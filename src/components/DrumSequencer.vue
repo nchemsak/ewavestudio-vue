@@ -60,13 +60,14 @@
 				<div v-else-if="driftChosen" class="pl-drift-sound" :class="{ 'pv-page pv-drift': playActive }">
 					<DriftSoundPage :play="playActive" :drift="drift" :notes="driftNotes" :bar="driftPick" :chord="driftLabels[driftPick] ?? ''"
 						@preview="previewDrift()">
-						<template #mix>
-							<!-- The Play view's: Reverb alone (item 72), its card on the left has the LED and Level -->
+						<!-- Phone mode's: in the Play view an instrument's level is its stairs, on its card, and how
+							 much of it goes into the pedals is on the FX page (item 97); Bass and Drums too -->
+						<template v-if="!playActive" #mix>
 							<div class="df-kgroup pl-dfmix" role="group" aria-label="Drift mix">
 								<span class="df-kcap">Mix</span>
-								<LevelMeter v-if="!playActive" :read="() => machineLevel('drift')" :active="viewSource.active" label="Drift level meter" />
+								<LevelMeter :read="() => machineLevel('drift')" :active="viewSource.active" label="Drift level meter" />
 								<div class="pl-mix-knobs">
-									<Knob v-if="!playActive" v-model="drift.level" label="Level" :min="0" :max="1" :step="0.01" size="small"
+									<Knob v-model="drift.level" label="Level" :min="0" :max="1" :step="0.01" size="small"
 										:value-text="`${Math.round(drift.level * 100)}%`" />
 									<Knob v-model="drift.pedals" label="Reverb" :min="0" :max="1" :step="0.01" size="small"
 										:value-text="`${Math.round(drift.pedals * 100)}%`" />
@@ -76,9 +77,9 @@
 					</DriftSoundPage>
 				</div>
 				<div v-else-if="drumsChosen" class="pl-drum-sound" :class="{ 'pv-page pv-drums': playActive }">
-					<DrumSound compact :drums="drums" :kit="drumKit" :picked="drumPick" :playing="isPlaying"
+					<DrumSound compact :play="playActive" :drums="drums" :kit="drumKit" :picked="drumPick" :playing="isPlaying"
 						@preview="previewDrum" @preview-sound="previewDrumSound">
-						<template #mix>
+						<template v-if="!playActive" #mix>
 							<div class="pl-dmix" role="group" aria-label="Drums mix">
 								<span class="bs-kcap">Mix</span>
 								<LevelMeter :read="() => machineLevel('drums')" :active="viewSource.active" label="Drums level meter" />
@@ -93,7 +94,7 @@
 				<!-- Bass shown (PR 118): its Sound section, compact, with a Mix group (Level, Pedals, the meter) -->
 				<div v-else-if="bassChosen" class="pl-bass-sound" :class="{ 'pv-page pv-bass': playActive }">
 					<BassSound compact :sound="bass" :noteHz="bassScreenHz" :noteName="nearestNote(bassScreenHz)" @preview="auditionBass(bassScreenHz)">
-						<template #mix>
+						<template v-if="!playActive" #mix>
 							<div class="bs-kgroup pl-mix" role="group" aria-label="Bass mix">
 								<span class="bs-kcap">Mix <LevelMeter :read="() => machineLevel('bass')" :active="viewSource.active" label="Bass level meter" /></span>
 								<div class="pl-mix-knobs">
@@ -175,8 +176,9 @@
 			<!-- Mod (PR 73): the LFO and the Noise card, which didn't fit on Sound (one screen, no
 				 scrolling, from 568 × 320) -->
 			<!-- The Play view's waves (item 51, part 2), on the Synth's Pads page under Edit: the desktop's
-				 eight tiles with their pictures, Random (it rolls the pads' waves again; which waves it
-				 picks from is set in the Full view), and the Sample strip under them -->
+				 eight tiles with their pictures and names, the three guitars and Random (it rolls the pads'
+				 waves again; which waves it picks from is set in the Full view) in a third row of four
+				 (item 97), and the Sample strip under them -->
 			<template v-if="playActive" #padwaves>
 				<section class="pv-waves" aria-label="Wave">
 					<div class="pv-wtiles" role="radiogroup" aria-label="Waveforms">
@@ -185,12 +187,12 @@
 								:palette="t.palette" :pulseWidth="pulseWidth" :lfoView="t.value === 'pulse' ? lfoView : null"
 								@update:modelValue="() => applyWaveToAll(t.value)" />
 						</div>
-						<div class="pv-wtile pv-rtile">
-							<RandomWaveTile :waves="padWaves" :palettes="WAVE_PALETTES" :mixed="wavesMixed"
-								:disabled="!randomPoolArray.length" :title="randomTooltip" @roll="applyRandomWaves()" />
-						</div>
 					</div>
-					<div class="gs-strip pv-wguitar"><GuitarStrip :lit="litWave" @pick="applyWaveToAll" /></div>
+					<div class="pv-wguitar"><GuitarStrip tiles :lit="litWave" @pick="applyWaveToAll" /></div>
+					<div class="pv-wtile pv-rtile">
+						<RandomWaveTile :waves="padWaves" :palettes="WAVE_PALETTES" :mixed="wavesMixed"
+							:disabled="!randomPoolArray.length" :title="randomTooltip" @roll="applyRandomWaves()" />
+					</div>
 					<div class="st-strip pv-wsample">
 						<SampleTile :sample="sample" :state="recorder.state.value" :level="recorder.level.value"
 							:lit="litWave === 'sample'" v-model:length="sampleLength"
@@ -218,10 +220,10 @@
 								v-model:division="lfoDivision"
 								v-model:retrigger="lfoRetrigger" v-model:bipolar="lfoBipolar" :depthMax="lfoDepthMax"
 								:steps="steps" color="#00BCD4">
-								<!-- The Play view's: what the LFO moves, shown moving (item 72) -->
-								<template v-if="playActive" #target>
-									<LfoMoves :target="lfoTarget" :lfoView="lfoView" :enabled="lfoEnabled" :depth="lfoDepth"
-										:cutoff="filterCutoff" :volume="volume" :pulseWidth="pulseWidth" :fmAmount="fmIndex" />
+								<!-- The Play view's: what the LFO moves, five tiles, the one it moves shown moving (item 97) -->
+								<template v-if="playActive" #targets="{ targets, target, pick, enabled }">
+									<LfoTiles :targets="targets" :target="target" :lfoView="lfoView" :enabled="enabled" :depth="lfoDepth"
+										:cutoff="filterCutoff" :volume="volume" :pulseWidth="pulseWidth" :fmAmount="fmIndex" @pick="pick" />
 								</template>
 							</LFOGroup>
 						</SectionWrap>
@@ -377,7 +379,7 @@
 			<MachineRail v-if="synthInstrument" class="ds-rail" :song="wideFull" :inert="turned || undefined" :analyser="analyser" :stereo="stereoScope" :sampleRate="audioCtx.sampleRate"
 				:active="viewSource.active" :machines="railMachines" :chosen="machine"
 				:currentStep="currentStep" :playing="isPlaying" @toggle-mute="onRailMute" @update:level="onRailLevel"
-				@update:pedals="(id: string, v: number) => { if (id === 'drift') drift.pedals = v; else if (id === 'drums') drums.pedals = v; else if (id === 'bass') bassLane.pedals = v; else rhythmPedals = v; }" :meter="machineLevel"
+				@update:pedals="onRailPedals" :meter="machineLevel"
 				@toggle-fx="(id: MachineId) => { machineMix.fx[id] = !machineMix.fx[id]; }" @toggle-solo="(id: MachineId) => { machineMix.solo[id] = !machineMix.solo[id]; }"
 				@choose="(id: string) => { machine = id as any; }"
 				:slots="slotView" :currentSlot="currentSlot" :queuedSlot="queuedSlot" v-model:copyArmed="copyArmed" v-model:copyEvolve="copyEvolve"
@@ -1075,7 +1077,7 @@ const DriftModPage = defineAsyncComponent(loadDriftModPage);
 // The ambient sounds' strip on the Simple view's FX page (item 82), and what the LFO moves on its
 // Mod page (item 83)
 const AmbienceStrip = defineAsyncComponent(() => import('./AmbienceStrip.vue'));
-const LfoMoves = defineAsyncComponent(() => import('./LfoMoves.vue'));
+const LfoTiles = defineAsyncComponent(() => import('./simple/parts').then((m) => m.LfoTiles as any));
 // Drift's Sound cards in the Full view (item 83), Drums' (item 84) and Bass's (item 87) in every view,
 // and Pattern Tools in Compose (item 87): always mounted, so fetched at start, beside the app
 const DriftSound = defineAsyncComponent(() => import('./DriftSound.vue'));
@@ -1262,6 +1264,12 @@ function onRailLevel(id: string, v: number) {
 	else if (id === 'drums') drums.level = v;
 	else if (id === 'bass') bassLane.level = v;
 	else if (synthInstrument.value) synthInstrument.value.channelVolume = v;
+}
+function onRailPedals(id: string, v: number) {
+	if (id === 'drift') drift.pedals = v;
+	else if (id === 'drums') drums.pedals = v;
+	else if (id === 'bass') bassLane.pedals = v;
+	else rhythmPedals.value = v;
 }
 // BASS MACHINE END
 
@@ -4588,6 +4596,9 @@ const phoneCtx = reactive({
 	railMachines,
 	muteMachine: (id: string) => onRailMute(id),
 	setMachineLevel: (id: string, v: number) => onRailLevel(id, v),
+	setMachinePedals: onRailPedals, // the FX page's knobs, one beside each instrument (item 97)
+	// The Drums' keys on its Pads page (item 97): the drum picked, heard while nothing plays
+	drums, drumKit, hearDrum: previewDrum,
 	slotNames: SLOT_NAMES,
 	slots: slotView, // each one's name and whether it has notes (item 70: an empty key fainter)
 	currentSlot, queuedSlot, chain, chainOn, chainPlaying, chainRepeats, songBarNow, songBars,

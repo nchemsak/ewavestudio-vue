@@ -220,6 +220,8 @@ lists the other files.
   gains and Normalize's one gain, they add up to the mix, exactly while the overdrive and the
   lo-fi pedal are off (both bend the sum, not each machine; the dialog's hint says "nearly"
   then). The mix is rendered whenever they are.
+- **In the Simple view** the Pedals knobs are on the FX page, one beside each instrument's card
+  (`simple/PedalSends.vue`, item 97: docs/play-view.md, "The Simple view, tidied"), and Level is the card's stairs.
 - **FX and Solo** (PR 130, the plan's item 12; option A of three mockups: B stacked the two as
   thin caps in one column, C put S beside the LED and FX as a badge on the Pedals knob): two caps
   on each row between Pedals and the steps (`.mr-fx`, `.mr-solo`, `role="switch"`, "Bass FX",

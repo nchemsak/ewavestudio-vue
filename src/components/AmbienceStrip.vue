@@ -170,7 +170,7 @@ const GUST = 'M6 18h23a6 6 0 1 0-6-6M6 27h34a6 6 0 1 1-6 6M6 36h15';
     .ambs-level { min-width: 80px; margin-left: 2px; }
 }
 /* Beside the Just A key on a short or narrow page (_playView.scss): lower, its name on end */
-@media (max-height: 700px), (max-width: 640px) {
+@media (max-height: 760px), (max-width: 640px), (orientation: portrait) and (max-height: 1159.98px) {
     .ambs-side { width: 24px; font-size: var(--fs-1); }
     .ambs-side span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; line-height: 1; }
     .ambs-mid { gap: 5px; padding: 0 7px; }

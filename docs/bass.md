@@ -128,7 +128,9 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     The four macros are **Cutoff, Reso, Env, Decay** (Bass's own settings).
   - **Sound**: `BassSound compact` (Saw | Square one over the other, Sub, the screen, and the
     six knobs) with a **Mix** group in its knob card (its `mix` slot): the meter
-    (`LevelMeter.vue`, Bass's `machineLevel()`), **Level** and **Pedals** (Bass's lane's).
+    (`LevelMeter.vue`, Bass's `machineLevel()`), **Level** and **Pedals** (Bass's lane's). In the
+    Simple view Level is its card's stairs, Pedals is on the FX page, and Saw | Square and Sub are on its
+    Pads page too (`simple/BassWaves.vue`): item 97, docs/play-view.md, "The Simple view, tidied".
   - **Key**: the Melody Maker edits Bass's pads, as on the desktop. **Mod** is greyed out
     (item 24; Rhythm's LFO and Noise until then), **FX** is everyone's.
   Nothing scrolls at 568 × 320 or 844 × 390 (a browser test checks). The hit behind the Envelope

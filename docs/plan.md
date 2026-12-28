@@ -511,7 +511,7 @@ your notes after PR 217", private to the maintainer, 27 December 2026, eight cho
 and Guitar 2 and Guitar 3. Drums picture: Keep today's. Bass picture: Lowrider. Order: Song last. Pattern Tools: B. Drums on
 Pads: A. Mod page: A. Keep the name for now. Build item 95", "It's ok to add more before launch" and "Do the guitar
 helper. Make it as a "secret" option that has to be turned on in settings"). **Item 95 was PR 218; three items before 58**:
-96 (the Full view, tidied: PR 219), 97 (the Simple view, tidied), 98 (the guitar helper), each in CLAUDE.md, "Planned work". Note
+96 (the Full view, tidied: PR 219), 97 (the Simple view, tidied: PR 220), 98 (the guitar helper), each in CLAUDE.md, "Planned work". Note
 by note (the mockups: `scripts/mockups-217/`):
 - **Note 1, other pictures for Drums and Bass**: Bass gets the **Lowrider**, a car up on its hydraulics with the bass coming
   out of the back (a speaker-filled trunk and a dancing speaker were the others). Drums keeps today's shouting drummer (an
@@ -539,8 +539,8 @@ by note (the mockups: `scripts/mockups-217/`):
   knobs go to the FX page, each beside its instrument. Drums on Pads: **A, four drum keys**, the knobs below taking the
   drum's colour, so it's plain that one is picked first; B, all four at once, had knobs too small for a finger (item 97).
 - **Note 6, a new name**: it **stays Ephemeral Wave for now**. One of Claude's ideas pleased the maintainer, but its web
-  address costs too much; others with one at a fair price are being looked for. Before a name is settled: the
-  trademark register and the address.
+  address costs too much; none of the others with one at a fair price did, and the maintainer will come back to it. Before a
+  name is settled: the trademark register and the address.
 - **Note 7, a guitar helper or a vocal builder**: **the guitar helper before the launch** (item 98), off until it's turned on in
   the settings, the maintainer's "secret option". The vocal builder stays v3's headline.
 - **The guitars** (item 95): all three kept by ear (docs/guitar.md).

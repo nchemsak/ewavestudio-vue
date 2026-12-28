@@ -105,16 +105,23 @@ function roll() {
 
 /* A short tile (the Play view's, a container named rw; item 59): the die and the mix side by
    side, so a roll never pushes the die out of the top (the mix stacked 46 px of bars under it);
-   under 64 px tall (the tiles in one row, upright), the bars smaller and no word under them */
+   under 72 px tall, the die and the bars smaller; under 52 px, no word under them */
 @container rw (max-height: 130px) {
     .rw-tile { gap: 4px; }
     .rw-top { flex-direction: row; gap: 6px; }
     .rw-again { display: none; }
 }
-@container rw (max-height: 64px) {
+@container rw (max-height: 72px) {
+    .rw-tile { gap: 3px; }
     .rw-top { gap: 4px; }
-    .rw-label { display: none; }
+    .rw-top :deep(.dice) { --d: 28px !important; }
     .rw-mix { gap: 1px 2px; grid-template-columns: repeat(2, 6px); }
     .rw-mix i { height: 3px; }
+}
+@container rw (max-width: 50px) {
+    .rw-mix { display: none; }
+}
+@container rw (max-height: 52px) {
+    .rw-label { display: none; }
 }
 </style>

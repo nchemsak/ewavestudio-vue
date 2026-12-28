@@ -34,6 +34,8 @@
                         </div>
                     </div>
                 </div>
+                <!-- The Simple view's: how loud it is, stairs under its name (item 97), as on its Pads page -->
+                <Stairs v-if="play" class="dsl-stairs" :level="sl.level" :label="`${names[k]} level`" @level="(v) => { sl.level = v; }" />
                 <div class="dsl-scr">
                     <button type="button" class="dsl-screen" :aria-label="`Hear slot ${k + 1}: ${names[k]}`"
                         :title="playing ? `${names[k]}: ${lengths[k]}` : `Click to hear ${names[k]}`" @click="emit('preview', k)">
@@ -61,7 +63,7 @@
                         <Knob v-else midi-id="drums.4.decay" v-bind="DECAY" v-model="sl.decay" :label="`${names[k]} decay`" :value-text="pct(sl.decay)" />
                         <i>Decay</i><b>{{ pct(sl.decay) }}</b>
                     </span>
-                    <span class="dsl-k">
+                    <span v-if="!play" class="dsl-k">
                         <Knob v-if="k === 0" midi-id="drums.1.level" v-bind="LEVEL" v-model="sl.level" :label="`${names[k]} level`" :value-text="pct(sl.level)" />
                         <Knob v-else-if="k === 1" midi-id="drums.2.level" v-bind="LEVEL" v-model="sl.level" :label="`${names[k]} level`" :value-text="pct(sl.level)" />
                         <Knob v-else-if="k === 2" midi-id="drums.3.level" v-bind="LEVEL" v-model="sl.level" :label="`${names[k]} level`" :value-text="pct(sl.level)" />
@@ -108,10 +110,12 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Knob from './Knob.vue';
 import PillSwitch from './PillSwitch.vue';
+import Stairs from './Stairs.vue';
 import { count } from '../lib/analytics';
 import { useLayer } from '../composables/useLayer';
 import { drumHitShape, DRUM_RANGES, KIT_ROWS, type KitId } from '../audio/drums';
-import { decodeSample, type SampleData } from '../audio/sample';
+import type { SampleData } from '../audio/sample';
+import { drumPicture, hitSeconds } from '../lib/drumPicture';
 import { deleteKept, KEPT_MAX, kitRef, projectSounds, slotData, slotSound, soundName, stepSound, type Drums } from '../lib/machines/drums';
 import { soundHue } from '../lib/machines/drumColours';
 
@@ -121,6 +125,7 @@ const props = defineProps<{
     picked: number;
     playing: boolean;
     compact?: boolean;
+    play?: boolean; // the Simple view's: each drum's level is its stairs
 }>();
 const emit = defineEmits<{
     (e: 'preview', slot: number): void;
@@ -141,7 +146,7 @@ const datas = computed(() => props.drums.slots.map((_, k) => slotData(props.drum
 const lengths = computed(() => datas.value.map((d, k) => {
     if (!d) return '…';
     const s = props.drums.slots[k];
-    return `${Math.round(drumHitShape(seconds(d), s.tune, s.decay).seconds * 1000)} MS`;
+    return `${Math.round(drumHitShape(hitSeconds(d), s.tune, s.decay).seconds * 1000)} MS`;
 }));
 
 function setSound(k: number, sound: string) {
@@ -196,39 +201,8 @@ onBeforeUnmount(() => document.removeEventListener('click', closeList));
 // The keyboard: to the slot's own sound, ↑ ↓ through the list, Escape back to the name (useLayer.ts)
 useLayer(() => (openList.value == null ? 0 : openList.value + 1), () => listEl.value, closeList, { list: true });
 
-// The pictures START
-const seconds = (d: SampleData) => decodedOf(d).length / d.sampleRate;
-const decoded = new Map<string, Float32Array>();
-function decodedOf(d: SampleData) {
-    const key = `${d.sampleRate}:${d.data.length}:${d.data.slice(0, 40)}`;
-    let x = decoded.get(key);
-    if (!x) { x = decodeSample(d.data); decoded.set(key, x); }
-    return x;
-}
-// A hit as a filled shape, its peaks over the part a slot plays (Tune, Decay), the fade drawn in
-function picture(d: SampleData | null, tune = 0, decay = 1, cols = 100) {
-    if (!d) return 'M0 30 L200 30';
-    const x = decodedOf(d);
-    const { rate, seconds: secs, fade } = drumHitShape(x.length / d.sampleRate, tune, decay);
-    const n = Math.max(1, Math.round(secs * rate * d.sampleRate));
-    let peak = 0;
-    for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(x[i] ?? 0));
-    const h: number[] = [];
-    for (let c = 0; c < cols; c++) {
-        let m = 0;
-        const a = Math.floor((c / cols) * n), b = Math.max(a + 1, Math.floor(((c + 1) / cols) * n));
-        for (let i = a; i < b; i++) m = Math.max(m, Math.abs(x[i] ?? 0));
-        const t = (c / cols) * secs;
-        const g = t > secs - fade ? Math.max(0, (secs - t) / fade) : 1;
-        h.push((m / (peak || 1)) * g);
-    }
-    const w = 200 / cols;
-    let top = 'M0 30', bottom = '';
-    h.forEach((v, c) => { top += ` L${(c * w).toFixed(1)} ${(30 - v * 27).toFixed(1)}`; });
-    for (let c = cols - 1; c >= 0; c--) bottom += ` L${(c * w).toFixed(1)} ${(30 + h[c] * 27).toFixed(1)}`;
-    return `${top} L200 30${bottom} Z`;
-}
-const pictures = computed(() => props.drums.slots.map((s, k) => picture(datas.value[k], s.tune, s.decay)));
+// The pictures START (their drawing: src/lib/drumPicture.ts)
+const pictures = computed(() => props.drums.slots.map((s, k) => drumPicture(datas.value[k], s.tune, s.decay)));
 // The pictures END
 
 const used = computed(() => new Set(refs.value));
@@ -236,10 +210,10 @@ const KIT_COLS = Math.max(...KIT_ROWS.map((r) => r.ids.length));
 const KIT_WIDE = Math.max(...KIT_ROWS.map((r, i) => (i % 2 ? 0 : r.ids.length + (KIT_ROWS[i + 1]?.ids.length ?? 0))));
 const kitChips = computed(() => KIT_ROWS.flatMap((r, row) => r.ids.map((id, i) => {
     const ref = kitRef(id);
-    return { ref, name: soundName(ref, []), hue: soundHue(ref), used: used.value.has(ref), rowStart: i === 0, pairStart: i === 0 && row % 2 === 0, picture: picture(props.kit?.[id] ?? null, 0, 1, 60) };
+    return { ref, name: soundName(ref, []), hue: soundHue(ref), used: used.value.has(ref), rowStart: i === 0, pairStart: i === 0 && row % 2 === 0, picture: drumPicture(props.kit?.[id] ?? null, 0, 1, 60) };
 })));
 const keptChips = computed(() => props.drums.kept.map((k) => ({
-    ref: k.id, name: k.name, hue: soundHue(k.id), used: used.value.has(k.id), picture: picture(k, 0, 1, 60),
+    ref: k.id, name: k.name, hue: soundHue(k.id), used: used.value.has(k.id), picture: drumPicture(k, 0, 1, 60),
 })));
 </script>
 

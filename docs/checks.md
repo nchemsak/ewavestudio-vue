@@ -198,7 +198,7 @@ the first time a pattern has one) and the Simple view's strip (`AmbienceStrip.vu
 Item 83 passed it (813 kB) and split off **Drift's Sound cards** (`DriftSound.vue`, 16 kB and 7 kB of
 CSS: fetched as the Full view shows), **phone mode's pads for Drift** (`DriftPhonePads.vue`, 6 kB and
 7.5 kB of CSS: fetched as phone mode or the Simple view shows) and **what the LFO moves**
-(`LfoMoves.vue`, 3 kB, the Simple view's Mod page): 789.5 kB. **The Full view's backs**
+(3 kB, the Simple view's Mod page; since item 97 in `components/simple/`'s chunk): 789.5 kB. **The Full view's backs**
 (`CableBacks.vue` with `cables.ts`, 20 kB and 9 kB of CSS) were a chunk of their own from the start,
 fetched as the Full view shows from 1200 px (docs/cables.md).
 Item 84 reached 798.8 kB (its safety copy, names and questions about 9 kB) and split off **Drums'
@@ -210,6 +210,8 @@ export's own chunks, and the songs-as-files page (`public/rescue.html`, 8 kB) st
 Item 87 passed it (about 807 kB) and split off **Bass's Sound cards** (`BassSound.vue`, 7 kB) and **Pattern
 Tools** (`PatternTools.vue`, 4.5 kB), fetched at start beside the app, as Drift's and Drums' cards are:
 795 kB. Its sixteen kinds of song are in the recipes' chunk (92 kB now, 23 gzipped).
+Item 97's parts are in a chunk of their own from the start (`components/simple/`, 8 kB, fetched as the Simple
+view shows), and with the classic LFO card removed it made 796.3 kB from 799.2.
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works

@@ -213,12 +213,18 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
     font-size: var(--fs-1);
 }
 
-// ── The Pads page's waves (the Synth's; PhoneLayout.vue places them under Edit): the eight
-//    tiles (the desktop's, with their pictures) four by two, Random beside them, the Sample strip ──
+// ── The Pads page's waves (the Synth's; PhoneLayout.vue places them under Edit): the eight tiles
+//    four by two, each its picture over its name, a third row of the guitar's three and Random, the
+//    same size (item 97, the maintainer's note 5a: "bigger wave keys"; 44 px tall without names
+//    until then), then the Sample strip. The guitar's three and the eight have grids of their own,
+//    in as many columns and rows as they span here, so all twelve line up ──
 .pv-waves {
+    --wgap: 6px;
     height: 100%;
     display: grid;
-    gap: var(--sp-2);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr)) 52px;
+    gap: var(--wgap);
     padding: var(--sp-2);
     border-radius: var(--r-2);
     background: var(--c-well);
@@ -226,40 +232,67 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
     min-width: 0;
 }
 .pv-wtiles {
+    grid-column: 1 / -1;
+    grid-row: 1 / span 2;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.2fr);
-    grid-template-rows: repeat(2, var(--touch));
-    gap: var(--sp-1);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: inherit;
     min-height: 0;
     min-width: 0;
+}
+.pv-wguitar {
+    grid-column: 1 / span 3;
+    border-radius: 10px;
+    gap: inherit;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
 }
 .pv-wtile {
     display: flex;
     min-width: 0;
     min-height: 0;
 }
-.pv-wtile .wave-btn {
+.pv-wtile .wave-btn,
+.pv-wguitar .gs-key {
     --w: 100%;
     height: 100%;
-    min-height: var(--touch);
+    min-height: 0;
     justify-content: center;
-    padding: 2px;
-    border-radius: var(--r-1);
+    gap: 3px;
+    padding: 4px 2px;
+    border-radius: 10px;
 }
-.pv-wtile .wave-svg {
+.pv-wtile .wave-svg,
+.pv-wguitar .gs-pic {
     width: auto;
     height: auto;
-    flex: 1 1 0;
+    flex: 0 1 38px;
     min-height: 0;
-    max-width: min(36px, 80%);
+    max-width: 80%;
     aspect-ratio: 1;
 }
-.pv-wtile .wave-label {
-    display: none;
+.pv-waves :is(.wave-label, .gs-key) {
+    font-size: var(--fs-2);
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: 0;
+    text-transform: uppercase;
+    opacity: 1;
+}
+// (the lights in the tiles' corner: the names have the width)
+.pv-wtile .wave-btn {
+    position: relative;
+}
+.pv-wtile .wave-label::before {
+    position: absolute;
+    top: 7px;
+    left: 7px;
+    margin: 0;
 }
 .pv-rtile {
-    grid-column: 5;
-    grid-row: 1 / span 2;
     /* RandomWaveTile.vue lays itself out by this cell's size (item 59: a roll's mix pushed the
        die out of the top of a short tile) */
     container: rw / size;
@@ -267,21 +300,13 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
 .pv-rtile > * {
     flex: 1;
 }
-.pv-rtile .wave-label {
-    display: block;
-    font-size: var(--fs-1);
-}
 .pv-waves .st-strip.pv-wsample {
-    height: var(--row);
+    grid-column: 1 / -1;
     margin: 0;
     min-width: 0;
+    height: auto;
 }
-.pv-waves .gs-strip.pv-wguitar {
-    height: var(--touch);
-    margin: 0;
-    min-width: 0;
-}
-.pv-waves :is(.rw-label, .st-label, .gs-name, .gs-key) {
+.pv-waves :is(.rw-label, .st-label) {
     font-size: var(--fs-1);
 }
 // REC: a finger's reach around the dot, the button as it looks
@@ -291,46 +316,71 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
     inset: -11px;
     border-radius: 50%;
 }
-// A small tablet sideways (under 700 px tall): the Sample strip a finger's height, so the box
-// fits under Edit (the four knobs give it their place: PhoneLayout.vue)
-@media (max-height: 700px) and (orientation: landscape) {
-    .pv-waves .st-strip.pv-wsample {
-        height: var(--touch);
+// Under 760 px tall sideways: the Sample strip a finger's height, the names a size down
+@media (max-height: 759.98px) and (orientation: landscape) {
+    .pv-waves {
+        grid-template-rows: repeat(3, minmax(0, 1fr)) var(--touch);
+    }
+    .pv-waves :is(.wave-label, .gs-key) {
+        font-size: var(--fs-1);
+    }
+    .pv-wtile .wave-btn,
+    .pv-wguitar .gs-key {
+        gap: 1px;
+        padding: 3px 2px;
     }
 }
-// Upright: a row across under the pads, the eight and Random, then the Sample strip
+// Upright: the twelve in a row across under the pads, the Sample strip under them
 @media (orientation: portrait) {
     .pv-waves {
-        grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-        align-items: center;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        grid-template-rows: 68px var(--touch);
     }
     .pv-wtiles {
-        grid-template-columns: repeat(8, minmax(0, 1fr)) minmax(0, 1.3fr);
-        grid-template-rows: var(--row);
-    }
-    .pv-rtile {
-        grid-column: auto;
+        grid-column: span 8;
         grid-row: auto;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        grid-template-rows: minmax(0, 1fr);
+    }
+    .pv-wguitar {
+        grid-column: span 3;
+    }
+    .pv-waves :is(.wave-label, .gs-key) {
+        font-size: var(--fs-1);
     }
 }
-// Upright and under 1100 px tall (the four knobs give the waves their place: PhoneLayout.vue):
-// the tiles and the Sample strip a finger's height, so the pads stay one too; Random its die
-// (its name stays its aria-label)
+// Upright and under 1100 px tall (the waves have the four knobs' place: PhoneLayout.vue): lower;
+// the names in small letters, to fit
 @media (orientation: portrait) and (max-height: 1099.98px) {
-    .pv-wtiles {
-        grid-template-rows: var(--touch);
+    .pv-waves {
+        grid-template-rows: 56px var(--touch);
     }
-    .pv-waves .rw-label {
-        display: none;
+    .pv-waves .gs-key {
+        text-transform: none;
     }
-    .pv-waves .st-strip.pv-wsample {
-        height: var(--touch);
-        grid-column: 1 / -1;
+    .pv-waves .wave-label {
+        display: block;
+        text-transform: lowercase;
+    }
+    .pv-waves .wave-label::first-letter {
+        text-transform: uppercase;
+    }
+    .pv-wtile .wave-btn,
+    .pv-wguitar .gs-key {
+        gap: 1px;
+        padding: 3px 0;
+    }
+}
+@media (orientation: portrait) and (max-width: 699.98px) {
+    .pv-waves {
+        --wgap: 4px;
+        padding: var(--sp-1);
     }
 }
 
-// ── The Synth's Mod page: the LFO, then Noise as tall as what's in it; the ribbons as the
-//    Sound page's names ──
+// ── The Synth's Mod page (item 97, look A of two): the LFO, its knobs and keys beside its screen, and
+//    under them the five things it can move, a tile each (simple/LfoTiles.vue); then Noise as tall as
+//    what's in it. The ribbons narrow, their names up them, for the tiles to have the width ──
 .pv-page.pv-mod {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
@@ -340,7 +390,7 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
     min-height: 0;
 }
 .pv-page.pv-mod .pt-btn,
-.pv-page.pv-mod .lv button:not(.lv-ribbon),
+.pv-page.pv-mod .lv button:not(.lv-ribbon, .lt-tile),
 .pv-page.pv-mod .noise-group button {
     min-height: var(--touch);
     font-size: var(--fs-2);
@@ -353,72 +403,104 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
     font-size: var(--fs-2) !important;
 }
 .pv-page.pv-mod :is(.lv-ribbon, .noise-ribbon) {
-    width: 104px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: var(--sp-2);
-    padding: 0 var(--sp-3);
-}
-.pv-page.pv-mod :is(.lv-ribbon-led, .noise-ribbon-led) {
-    position: static;
-    margin: 0;
+    width: var(--touch);
 }
 .pv-page.pv-mod :is(.lv-ribbon-label, .noise-ribbon-label) {
-    writing-mode: horizontal-tb;
-    transform: none;
-    font-size: var(--fs-2);
-    letter-spacing: .1em;
+    font-size: var(--fs-3);
 }
-// The LFO's knobs bigger, its keys under them, in the middle of their column
+html.theme-sunrise & .pv-page.pv-mod .lv-ribbon.is-on {
+    background: #e08a00;
+}
+.pv-page.pv-mod .lv-main {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-areas: "controls screen" "tiles tiles";
+    gap: var(--sp-3);
+    padding: var(--sp-3);
+}
+.pv-page.pv-mod .lv-screen {
+    grid-area: screen;
+    border-radius: var(--r-1);
+}
+.pv-page.pv-mod .lt {
+    grid-area: tiles;
+}
 .pv-page.pv-mod .lv-controls {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+    grid-area: controls;
+    display: grid;
+    align-content: center;
+}
+.pv-page.pv-mod .lfo-row {
+    display: grid;
     gap: var(--sp-3);
 }
-// What the LFO moves (LfoMoves.vue, item 72): its box under the knobs and keys
-.pv-page.pv-mod .lfo-moves {
-    align-self: center;
+.pv-page.pv-mod .lfo-knobs {
+    gap: var(--sp-4);
 }
-// Where the card is short (upright, or under 720 px tall: 960 × 600 left the knobs about 50 px
-// for it), the box's knob beside its words, 48 px: "Moves", the target, the value (wrapping)
-@media (orientation: portrait), (max-height: 719px) {
-    .pv-page.pv-mod .lv-controls {
+.pv-page.pv-mod .lfo-knobs .knob-wrapper {
+    width: 88px !important;
+}
+.pv-page.pv-mod .lv-kval {
+    font-size: var(--fs-3);
+    white-space: nowrap;
+}
+.pv-page.pv-mod .lfo-knobs > div {
+    display: grid;
+    justify-items: center;
+    min-width: 88px;
+}
+.pv-page.pv-mod .lv-side {
+    display: grid;
+    gap: var(--sp-2);
+}
+.pv-page.pv-mod .lk-keys {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-2);
+}
+.pv-page.pv-mod .lk-key {
+    width: auto;
+}
+.pv-page.pv-mod .lv-side .pill-switch-wrap,
+.pv-page.pv-mod .lv-side .pill-switch {
+    width: 100%;
+    justify-content: center;
+}
+// A card that isn't tall: the wave keys and Retrig beside the knobs, a size down
+@media (max-height: 800px), (orientation: portrait) and (max-height: 1099.98px) {
+    .pv-page.pv-mod .lv-main {
+        gap: var(--sp-2) var(--sp-3);
+        padding: var(--sp-2) var(--sp-3);
+    }
+    .pv-page.pv-mod .lfo-row {
+        display: flex;
+        flex-flow: row nowrap;
+        align-items: center;
+    }
+    .pv-page.pv-mod .lfo-knobs {
         gap: var(--sp-2);
     }
-    .pv-page.pv-mod .lfo-moves {
-        grid-template-columns: auto minmax(0, auto);
-        justify-items: start;
-        align-items: center;
-        column-gap: var(--sp-2);
-        row-gap: 0;
-        padding: 6px 10px;
+    .pv-page.pv-mod .lfo-knobs .knob-wrapper {
+        width: 72px !important;
     }
-    .pv-page.pv-mod .lfo-moves .lm-knob {
-        grid-column: 1;
-        grid-row: 1 / 4;
+    .pv-page.pv-mod .lfo-knobs > div {
+        min-width: 72px;
+    }
+    .pv-page.pv-mod .lk-key {
         width: 48px;
-        height: 48px;
-    }
-    .pv-page.pv-mod .lfo-moves :is(.lm-cap, .lm-name, .lm-val) {
-        grid-column: 2;
-    }
-    .pv-page.pv-mod .lfo-moves .lm-name {
-        font-size: 16px;
-    }
-    .pv-page.pv-mod .lfo-moves .lm-val {
-        white-space: normal;
     }
 }
-@media (orientation: landscape) and (max-height: 640px) {
+@media (orientation: landscape) and (max-height: 640px), (max-width: 699.98px) {
     .pv-page.pv-mod .lfo-knobs .knob-wrapper {
         width: 56px !important;
     }
-}
-.pv-page.pv-mod .lfo-knobs .knob-wrapper {
-    width: 64px !important;
+    .pv-page.pv-mod .lfo-knobs > div {
+        min-width: 60px;
+    }
+    .pv-page.pv-mod .lv-kval {
+        font-size: var(--fs-2);
+    }
 }
 .pv-page.pv-mod .noise .pt-collapse-body {
     padding: var(--sp-2) 0;
@@ -433,11 +515,14 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
 .pv-page.pv-mod .mask-col {
     max-width: 560px;
 }
-// The screen's readouts and the jacks' names at the scale's smallest, 10 px
-.pv-page.pv-mod :is(.lv-read, .lv-read-more, .lv-lab) {
-    font-size: var(--fs-1);
+// The screen's readouts at the scale's smallest but one
+.pv-page.pv-mod :is(.lv-read, .lv-read-more) {
+    font-size: var(--fs-2);
 }
-.pv-page.pv-mod :is(.lv-lab, .pt-btn) {
+.pv-page.pv-mod .lv-read {
+    top: var(--sp-2);
+}
+.pv-page.pv-mod .pt-btn {
     line-height: 1;
 }
 
@@ -448,6 +533,26 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
 //    the middle of the page, as large as it fits with at least 12 px round it, the pedals at most 240 px wide (not stretched: the knobs
 //    stay 60 px); the same in a tablet held upright. The pedals' width comes from the page's size
 //    (a size container: cqw, cqh) ──
+// How much of each instrument goes into the pedals (item 97, simple/PedalSends.vue): down the page's
+// left edge, a knob beside each instrument's card; upright in a row under them
+.pl-page.pl-fxframe:has(> .pv-page) {
+    grid-template-columns: 112px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    place-content: stretch;
+    gap: var(--sp-2);
+}
+@media (orientation: landscape) and (max-width: 1099.98px) {
+    .pl-page.pl-fxframe:has(> .pv-page) {
+        grid-template-columns: 76px minmax(0, 1fr);
+        gap: 2px;
+    }
+}
+@media (orientation: portrait) {
+    .pl-page.pl-fxframe:has(> .pv-page) {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+}
 .pv-page.pv-fx {
     --pv-knob: 60px;
     --pv-gap: 14px;
@@ -470,8 +575,8 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
     gap: var(--pv-gap) !important;
 }
 // Under the deck, as wide as it (item 82): the ambient sounds' strip (AmbienceStrip.vue), and the
-// Just A key (item 73: a pattern's own pedals and mix). On a short or narrow page they are side by
-// side and lower, with less round the group and between, so the pedals keep the height their knobs
+// Just A key (item 73: a pattern's own pedals and mix). On a short or narrow page, and on most tablets
+// upright (the pedals' knobs of item 97 are over them there), they are side by side and lower, with less round the group and between, so the pedals keep the height their knobs
 // need
 .pv-page.pv-fx .fx-foot {
     height: var(--pv-foot-h);
@@ -483,7 +588,7 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
 .pv-page.pv-fx .fx-foot > .ambs {
     width: 100%;
 }
-@media (max-height: 700px), (max-width: 640px) {
+@media (max-height: 760px), (max-width: 640px), (orientation: portrait) and (max-height: 1159.98px) {
     .pv-page.pv-fx {
         --pv-edge: 6px;
         --pv-gap: 10px;
@@ -663,7 +768,7 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
     bottom: -11px;
 }
 // (on a lower deck, beside the Just A key: a lower treadle, so the name fits under it)
-@media (max-height: 700px), (max-width: 640px) {
+@media (max-height: 760px), (max-width: 640px), (orientation: portrait) and (max-height: 1159.98px) {
     .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .panel-bottom {
         gap: var(--sp-2);
         padding-block: var(--sp-2);
@@ -874,8 +979,9 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
     }
 }
 
-// ── Bass: the wave keys and the screen, then Filter, Note and Mix as three groups side by side,
-//    each as big as what's in it (its caption over its knobs) ──
+// ── Bass: the wave keys and the screen, then Filter and Note as two groups side by side,
+//    each as big as what's in it (its caption over its knobs). Mix went in item 97: its level is the
+//    stairs on its card, and how much of it goes into the pedals is on the FX page ──
 .pv-page.pv-bass {
     --pv-knob: 60px;
     grid-template-columns: minmax(96px, .35fr) minmax(0, 1fr) !important;
@@ -893,13 +999,16 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
 }
 // Its wave keys a key's height, the Sub knob under them, the three in the middle of their column
 .pv-page.pv-bass .bs-tiles {
-    grid-template-rows: var(--row) var(--row) auto !important;
+    grid-template-rows: repeat(2, minmax(var(--row), 112px)) auto !important;
     align-content: center;
 }
 .pv-page.pv-bass .bs-subtile {
     padding: var(--sp-2) 0;
 }
-// The three groups in a row in the middle (wrapping on a narrow tablet upright); BassSound's own
+@media (min-height: 760px) {
+    .pv-page.pv-bass { --pv-knob: 72px; }
+}
+// The groups in a row in the middle (wrapping on a narrow tablet upright); BassSound's own
 // compact rule stacks them
 .pv-page.pv-bass .bass-sound.compact .bs-knobcard {
     display: flex !important;
@@ -909,7 +1018,7 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
     gap: var(--sp-3) !important;
     padding: var(--sp-2) !important;
 }
-.pv-page.pv-bass :is(.bs-kgroup, .pl-mix) {
+.pv-page.pv-bass .bs-kgroup {
     flex: none;
     display: grid;
     grid-template-rows: auto auto;
@@ -932,16 +1041,13 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
     grid-template-columns: repeat(3, auto);
     gap: var(--sp-4);
 }
-.pv-page.pv-bass .pl-mix .pl-mix-knobs {
-    gap: var(--sp-4);
-}
-// A small tablet sideways (under 700 px tall): the knobs 52 px and closer, so the three groups
+// A small tablet sideways (under 700 px tall): the knobs 52 px and closer, so the groups
 // stay in one row and the wave keys keep their room
 @media (max-height: 700px) and (orientation: landscape) {
     .pv-page.pv-bass {
         --pv-knob: 52px;
     }
-    .pv-page.pv-bass :is(.bs-kgrid, .pl-mix .pl-mix-knobs) {
+    .pv-page.pv-bass .bs-kgrid {
         gap: var(--sp-3);
     }
     .pv-page.pv-bass .bs-tiles {
@@ -949,7 +1055,8 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
     }
 }
 
-// ── Drums: a row a slot, its name, its hit, its knobs; the Mix row under them ──
+// ── Drums: a row a slot, its name with how loud it is under it (stairs, item 97), its hit, its knobs.
+//    No Mix: as Bass's ──
 .pv-page.pv-drums {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "slots";
@@ -959,17 +1066,43 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
     min-height: 0;
     align-items: stretch;
     grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: repeat(4, minmax(0, 1fr)) auto;
+    grid-template-rows: repeat(4, minmax(0, 1fr));
 }
 .pv-page.pv-drums .dsl {
     display: grid !important;
     grid-template-columns: 220px minmax(0, 1fr) auto;
-    grid-template-rows: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
     align-items: center;
-    gap: var(--sp-3);
+    gap: 0 var(--sp-3);
+}
+.pv-page.pv-drums .dsl > :not(.dsl-head, .dsl-stairs) {
+    grid-row: 1 / 3;
+}
+.pv-page.pv-drums .dsl-head {
+    align-self: end;
+}
+.pv-page.pv-drums .dsl-stairs {
+    --stair-on: hsl(var(--h) 80% 58%);
+    --stair-off: hsl(var(--h) 40% 60% / .24);
+    grid-area: 2 / 1;
+    align-self: center;
+    height: min(var(--touch), 100%);
+    margin: 0 var(--sp-2);
 }
 .pv-page.pv-drums .dsl-screen {
     height: 100%;
+}
+.pv-page.pv-drums .dsl-knobs {
+    grid-template-columns: repeat(2, auto);
+    gap: var(--sp-3);
+    padding-right: var(--sp-2);
+}
+@media (min-height: 760px) and (min-width: 760px) {
+    .pv-page.pv-drums .dsl-knobs .knob-wrapper { width: 64px; }
+}
+@media (max-width: 699.98px) {
+    .pv-page.pv-drums .dsl { grid-template-columns: 176px minmax(0, 1fr) auto; }
+    .pv-page.pv-drums .dsl-knobs { gap: var(--sp-1); }
 }
 // SNAP (item 68) beside the screen, not on it: a finger's cap would cover a third of its height
 .pv-page.pv-drums .dsl-scr {
@@ -980,13 +1113,6 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
 }
 .pv-page.pv-drums .dsl-scr .dsl-snap {
     position: static;
-}
-.pv-page.pv-drums .dsl-mix {
-    display: flex !important;
-}
-.pv-page.pv-drums .pl-dmix {
-    flex-direction: row;
-    gap: var(--sp-4);
 }
 .pv-page.pv-drums .dsl-head {
     min-height: var(--touch);
@@ -1020,15 +1146,15 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
 }
 
 // ── Drift (item 72, the maintainer's 6b, way B of three: fewer controls on show, the room used):
-//    the swarm's screen on the left, its groups as boxes beside it, two across: Swarm, then In bars
-//    and Mix (Reverb), then Chord. Tone (Filter, Spread) is the X/Y pad's (the Pads and Mod pages)
-//    and Level the card's on the left, so neither is here (DriftSoundPage's and DrumSequencer's
-//    `play`); the Full view has them all. Until item 72 the screen over the groups in rows ──
+//    the swarm's screen on the left, its groups as boxes down the other side: Swarm, In bars, Chord.
+//    Tone (Filter, Spread) is the X/Y pad's (the Pads and Mod pages), Level the card's on the left and
+//    its Reverb (how much goes into the pedals) on the FX page (item 97), so none of them is here
+//    (DriftSoundPage's and DrumSequencer's `play`); the Full view has them all ──
 .pv-page.pv-drift {
-    --pv-knob: 52px;
+    --pv-knob: 68px;
 }
-@media (orientation: portrait) {
-    .pv-page.pv-drift { --pv-knob: 60px; }
+@media (orientation: landscape) and (max-height: 760px), (max-width: 699.98px) {
+    .pv-page.pv-drift { --pv-knob: 52px; }
 }
 .pv-page.pv-drift :is(.df-kcap, .df-kval, .knob-label, .sp-key) {
     font-size: var(--fs-2) !important;
@@ -1043,17 +1169,11 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
 }
 .pv-page.pv-drift .df-knobcard {
     display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     align-content: center;
     gap: var(--sp-3) !important;
     padding: var(--sp-2) !important;
 }
-.pv-page.pv-drift .df-kgroup:first-child,
-.pv-page.pv-drift .df-chord {
-    grid-column: 1 / -1;
-}
-.pv-page.pv-drift .pl-dfmix { order: 1; }
-.pv-page.pv-drift .df-chord { order: 2; }
 .pv-page.pv-drift .df-kgroup {
     min-width: 0;
     display: grid;
@@ -1089,67 +1209,91 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
     min-width: 0;
     height: var(--touch);
 }
-.pv-page.pv-drift .pl-dfmix {
-    grid-template-columns: auto;
-    grid-template-rows: auto auto;
-}
-.pv-page.pv-drift .pl-dfmix .df-kcap {
-    grid-column: 1 / -1;
-}
-.pv-page.pv-drift .pl-dfmix .pl-mix-knobs {
-    gap: var(--sp-4);
-}
 
-// ── Drift's Mod: the X/Y pad square, Motion and Pulse together beside it, the two in the middle ──
+// ── Drift's Mod (item 97: the page filled, its keys with pictures): the X/Y pad on the left at the
+//    page's height, Motion over Pulse beside it; until then a square and two low cards in the middle ──
 .pv-page.pv-driftmod > * {
     height: 100%;
 }
 .pv-page.pv-driftmod .dm-page {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
     gap: var(--sp-3);
-}
-.pv-page.pv-driftmod .dm-xy {
-    height: min(100%, 460px);
-    aspect-ratio: 1;
 }
 .pv-page.pv-driftmod .dm-side {
-    align-content: center;
+    grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-content: stretch;
     gap: var(--sp-3);
-    height: auto;
+}
+.pv-page.pv-driftmod .dm-card {
+    min-height: 0;
+    gap: var(--sp-2);
+    padding: var(--sp-2) var(--sp-3) var(--sp-3);
+    background: var(--c-well);
+}
+.pv-page.pv-driftmod .dm-pics {
+    flex: 1;
+    align-items: stretch;
+    gap: var(--sp-2);
+    min-height: 0;
 }
 .pv-page.pv-driftmod .dm-key {
+    height: auto;
     min-height: var(--touch);
-    font-size: var(--fs-2);
+    border-radius: var(--r-2);
+    background: var(--c-key);
+    box-shadow: var(--e-1);
+    font-size: var(--fs-3);
 }
-.pv-page.pv-driftmod :is(.dm-cap, .dm-dval) {
+.pv-page.pv-driftmod .dm-key.on {
+    background: color-mix(in oklab, var(--hw-led) 16%, var(--c-key));
+    box-shadow: inset 0 0 0 2px var(--hw-led);
+}
+.pv-page.pv-driftmod .dm-rate .dm-key {
+    height: var(--touch);
+}
+.pv-page.pv-driftmod .dm-cap {
+    font-size: var(--fs-4);
+}
+.pv-page.pv-driftmod .dm-dval {
     font-size: var(--fs-2);
 }
 .pv-page.pv-driftmod .dm-unit {
     font-size: var(--fs-1);
 }
-.pv-page.pv-driftmod .knob-wrapper {
-    width: var(--pv-knob) !important;
-}
 .pv-page.pv-driftmod .dm-depth .knob-wrapper {
-    width: 44px !important;
+    width: 56px !important;
+    transform: none;
+    margin: 0;
 }
-// Upright: the X/Y pad over Motion and Pulse
+// (Off is one of Pulse's keys: pressing another turns it on, so they aren't dimmed)
+.pv-page.pv-driftmod .dm-card.is-off:last-child .dm-keys {
+    opacity: 1;
+}
+// A small tablet sideways: the pictures and keys a size down
+@media (orientation: landscape) and (max-height: 760px), (max-width: 699.98px) {
+    .pv-page.pv-driftmod .dm-card {
+        gap: var(--sp-1);
+        padding: var(--sp-1) var(--sp-2) var(--sp-2);
+    }
+    .pv-page.pv-driftmod .dm-pics {
+        gap: var(--sp-1);
+    }
+    .pv-page.pv-driftmod .dm-key {
+        font-size: var(--fs-2);
+    }
+    .pv-page.pv-driftmod .dm-depth .knob-wrapper {
+        width: 44px !important;
+    }
+}
+// Upright: the X/Y pad over Motion and Pulse, the two side by side
 @media (orientation: portrait) {
     .pv-page.pv-driftmod .dm-page {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: minmax(0, 1fr) auto;
-        justify-items: center;
-        align-items: stretch;
-    }
-    .pv-page.pv-driftmod .dm-xy {
-        height: 100%;
-        max-height: 460px;
-        max-width: 100%;
+        grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr);
     }
     .pv-page.pv-driftmod .dm-side {
-        width: 100%;
-        max-width: 560px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: minmax(0, 1fr);
     }
 }
 

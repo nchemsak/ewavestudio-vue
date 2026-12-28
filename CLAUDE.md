@@ -248,7 +248,9 @@ src/components/
   PhoneLayout.vue        Phone mode (docs/phone.md), and with `play` the Play view
                          (docs/play-view.md); MachinePicture.vue, its machines' pictures;
                          TempoDial.vue, the tempo's dial; SwingFeel.vue, Swing and Feel;
-                         LfoMoves.vue, what the LFO moves; Stairs.vue, its levels
+                         Stairs.vue, its levels; simple/, the Play view's own parts, a chunk of their
+                         own: Bass's waves, the drum keys, how much goes into the pedals, what the
+                         LFO can move
 src/audio/               The sound, for both engines (docs/engine.md unless named)
   liveEngine.ts          The live engine (`useLiveEngine`)
   export/                scheduleStepSequencer.ts (the export engine), exportFiles.ts (the
@@ -302,7 +304,7 @@ src/lib/                 Pure logic, unit-tested
   schema/projectSchema.ts  The project file's check and the v1 → v2 migration
   cables.ts, cord.ts     The backs' sockets, keys and cables, worked out from the front's switches; a
                          cord's curve and spring (docs/cables.md)
-  noise/, lfoVisual.ts, lfoPlot.ts, shapeViews.ts, padColour.ts, bassView.ts, driftView.ts,
+  noise/, lfoVisual.ts, lfoPlot.ts, shapeViews.ts, drumPicture.ts, padColour.ts, bassView.ts, driftView.ts,
   tapTempo.ts, tempoKeys.ts, lfoMoves.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts,
   random.ts, meter.ts, tour.ts,
   press.ts, say.ts       A plain click as a press, and a row as one Tab stop; what's spoken or told
@@ -541,15 +543,13 @@ be turned on in settings"; note by note: docs/plan.md, "Decided in the review af
 Shimmer in Drift, Sing, Howl and Clear in the Synth, Fuzz in Daydream: docs/guitar.md). Item 96 was PR 219 (the Full view, tidied: one order for the four parts, Compose,
 Sound, Pedals, Song, front and back, and one top line; room in the Song part; the words under KEY stay put; Pattern Tools'
 live screen shows what a key will do before it's pressed: docs/cables.md, docs/conventions.md, "Layout", docs/rail.md,
-docs/patterns.md, "Tap tempo and Move").
+docs/patterns.md, "Tap tempo and Move"). Item 97 was PR 220 (the Simple view, tidied: the Pads page's knobs one size in one
+place, a name on every wave, a key for each drum; loudness always the little stairs beside a name; how much goes into the
+pedals on the FX page; the Mod page in five tiles; Bass's picture a lowrider, the drummer in a T-shirt: docs/play-view.md,
+"The Play view", "The Simple view, tidied").
 
 Next, in this order:
 
-97. **The Simple view, tidied** (notes 5 and 1): bigger wave keys with names; the Pads page's knobs one size in one place
-    on the Synth, Bass and Drums; four drum keys to pick a drum by (A); loudness always the little stairs next to a name,
-    the Level knobs off Bass and Drums, the Pedals knobs on the FX page; the Mod page in five tiles (A), Drift's filled
-    too; the Bass's picture a lowrider, and today's drummer in a T-shirt, his arms short and straight up, with cymbal
-    stands (picked: `A2`, "Straight up", in `scripts/mockups-217/drummer.cjs`).
 98. **The guitar helper** (note 7): the chord now and the next one in big letters, and where the fingers go on the neck
     (a left-handed one too). Off until it's turned on in the settings: the maintainer's "secret option". Mockups first
     (docs/plan.md, "Maybe", "A guitar's neck").
