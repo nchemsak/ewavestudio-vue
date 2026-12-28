@@ -1187,7 +1187,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     Boss battle songs until Final boss strikes Drift's bars.
 - Tests: `src/lib/styles/styles.test.ts` (the names, saved values, item 85's moved and gone ones, item 87's
   kinds in their styles, item 94's two names of three versions, item 101's kinds, sounds, tuned drums and weather, what makes each of them,
-  (a browser test that needs a kind steers the die to it, `rollKind()`: sixty rolls in a row once missed Homemade) Dub's move and its chords, their rows, Chop's `most` and scales, 400 seeded mash-ups, the flavour each die uses,
+  (a browser test that needs a kind steers the die to it, `rollKind()`: sixty rolls in a row once missed Homemade; one rolls Kitchen, UK garage and Acid) Dub's move and its chords, their rows, Chop's `most` and scales, 400 seeded mash-ups, the flavour each die uses,
   forty seeded rolls of every flavour within the app's ranges, the grids, the trims; item 69's
   rows over forty rolls of each flavour: where the accents, slides, noise, ties, ghosts, chances,
   Every and Drift's motion and Pulse fall, and none where a style asks for none; Drift's Level in

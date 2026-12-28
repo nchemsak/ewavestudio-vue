@@ -7805,6 +7805,9 @@ async function rollKind(page: Page, style: string, kind: string) {
 	}, (names.indexOf(kind) + 0.5) / names.length);
 	await expect(cap).toHaveText(kind);
 }
+// Club's kinds with a beat and a shape of their own (Jersey, item 87; Dubstep and UK garage, item 101): no four on
+// the floor, not a Repetitive song
+const CLUB_ODD = ['club-jersey', 'club-dubstep', 'club-dubstep-heavy', 'club-garage-night'];
 const chainCell = (page: Page, n: number) => page.locator('.mr-chain').getByRole('button', { name: new RegExp(`^Song cell ${n}:`) });
 // A cell's ×N tab (item 53), and the cell around its two buttons (lit while it plays)
 const chainRep = (page: Page, n: number) => page.locator('.mr-chain').getByRole('button', { name: new RegExp(`^Cell ${n} plays ×`) });
@@ -8828,7 +8831,7 @@ test('item 64: a style from the ▾ joined to Roll a song: the song in one of it
 	await expect(list).toBeHidden();
 
 	// Club (item 76: House, Techno and Trance as one): Roll a song in one of its flavours (item 85:
-	// Industrial left them; item 87: Jersey came, whose kick and shape are its own, so another here)
+	// Industrial left them; items 87 and 101: some came whose kick and shape are their own, so another here)
 	await style.click();
 	await list.getByRole('option', { name: 'Club', exact: true }).click();
 	await expect(songs.locator('.tk-song-style:not(.tk-song-sizer)')).toHaveText('Club');
@@ -8838,7 +8841,7 @@ test('item 64: a style from the ▾ joined to Roll a song: the song in one of it
 	// Under KEY in the display: the flavour (item 92; it was the patterns' caption, for a few seconds)
 	const club = STYLES.find((st) => st.id === 'club')!.flavors;
 	let caption: string | null = '', a: any = null;
-	for (let i = 0; i < 20 && (!a || a.patterns.styleFlavor === 'club-jersey'); i++) {
+	for (let i = 0; i < 20 && (!a || CLUB_ODD.includes(a.patterns.styleFlavor)); i++) {
 		if (a) await page.getByRole('button', { name: 'Undo', exact: true }).click();
 		await roll.click();
 		await rolledIs(page, new RegExp(`^Rolled: Club · (${club.map((f) => f.name).join('|')}): \\S`));
@@ -8940,7 +8943,7 @@ test('item 76: Roll a song in a style: Chop at a turning point or two, or a Cut 
 
 	await pickStyle('Club');
 	let off = 0, fills = 0, cuts = 0;
-	for (let i = 0; i < 14 && !(off && (fills || cuts)); i++) {
+	for (let i = 0; i < 20 && !(off && (fills || cuts)); i++) {
 		await roll.click();
 		const d = await saved();
 		if (d.patterns.styleFlavor === 'club-jersey') continue; // (item 87: a Cut in its breakdown too)
@@ -16084,8 +16087,8 @@ test('item 79: Roll a song in Club: after each build, the drop (one long bass no
 	await page.getByRole('button', { name: /^Style: / }).click();
 	await page.getByRole('listbox', { name: 'Style' }).getByRole('option', { name: 'Club', exact: true }).click();
 	let d: any = null;
-	// (until it's one of the Repetitive kinds: Jersey, item 87, has shapes of its own)
-	for (let i = 0; i < 20 && (!d || d.patterns.styleFlavor === 'club-jersey'); i++) {
+	// (until it's one of the Repetitive kinds)
+	for (let i = 0; i < 20 && (!d || CLUB_ODD.includes(d.patterns.styleFlavor)); i++) {
 		await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
 		d = await saved();
 	}
@@ -18991,6 +18994,45 @@ test('item 94: Experimental rolls Slipstream and Undertow, and none of the three
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	await expect.poll(() => notesPlayed(page)).toBeGreaterThan(from);
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+});
+
+test('item 101: Kitchen\'s pots and glasses are in the song\'s key; UK garage\'s rain is far off, and the next song\'s knobs are back in the middle; one saved in Dungeon opens in it', async ({ page }) => {
+	await page.addInitScript(() => { let s = 101; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; });
+	await page.goto('./');
+	await importChanged(page, 'Dungeon one', (d) => { d.patterns.style = 'horror'; d.patterns.styleFlavor = 'horror-dungeon'; });
+	await expect(page.getByRole('button', { name: 'Style: Nightmare' })).toBeVisible();
+	expect((await projectData(page)).patterns).toMatchObject({ style: 'horror', styleFlavor: 'horror-dungeon' });
+	const pick = async (name: string) => {
+		await page.getByRole('button', { name: /^Style: / }).click();
+		await page.getByRole('listbox', { name: 'Style' }).getByRole('option', { name, exact: true }).click();
+	};
+
+	// Kitchen: four hits of its own, the ones with a note of the scale (its recipe's `step`) on it, in some octave
+	await pick('Experimental');
+	await rollKind(page, 'idm', 'Kitchen');
+	const k = await projectData(page), tuned = RECIPES[k.patterns.styleFlavor]!.recipe.handmade!;
+	expect(k.drums.made.map((h: any) => h.name)).toEqual(tuned.map((h) => h.name));
+	const root = 261.6256 * 2 ** (['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'].indexOf(k.melody.keyRoot) / 12);
+	const semis = (hz: number) => { const x = 12 * Math.log2(hz / root); return ((x % 12) + 12) % 12; };
+	const near = (a: number, b: number) => Math.min(Math.abs(a - b), 12 - Math.abs(a - b)) < 0.1;
+	const inKey = tuned.flatMap((h, i) => (h.step == null ? [] : [{ step: h.step, at: semis(k.drums.made[i].hz) }]));
+	expect(inKey.length).toBeGreaterThan(0);
+	for (const h of inKey) {
+		if (h.step === 0) expect(near(h.at, 0), `the root: ${h.at}`).toBe(true);
+		if (h.step === 4) expect([6, 7, 8].some((n) => near(h.at, n)), `a fifth: ${h.at}`).toBe(true);
+		if (h.step === 2) expect([3, 4].some((n) => near(h.at, n)), `a third: ${h.at}`).toBe(true);
+	}
+
+	// UK garage: rain behind a window in most of its songs; a kind that asks for nothing has both in the middle
+	await pick('Club');
+	let g: any = null;
+	for (let i = 0; i < 6 && !g?.ambience?.distance; i++) { await rollKind(page, 'club', 'UK garage'); g = await projectData(page); }
+	expect(g.patterns.styleFlavor).toBe('club-garage-night');
+	expect(g.ambience.distance).toBeGreaterThanOrEqual(0.5);
+	await rollKind(page, 'club', 'Acid');
+	const next = await projectData(page);
+	expect(next.ambience?.distance ?? 0).toBe(0);
+	expect(next.ambience?.breathe ?? 0).toBe(0);
 });
 
 test('item 85: Play with nothing to play says what to do, until there is something, or Stop', async ({ page }) => {
