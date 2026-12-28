@@ -74,6 +74,10 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
   where the page is fast and the file wasn't there yet.
   **A request or an error fails the test it happens in** (its `afterEach`). One that a test causes on
   purpose, a file it blocks, is allowed with `meantToFail(/its name/)` (item 86).
+  **Letters are a little wider on GitHub's machine.** There, and on some people's computers, each letter's
+  width is rounded up to a whole pixel (the Melody Maker's name: 132 px, 127 in a cloud session). A row
+  with 3 px to spare broke there and nowhere else (item 99). To see it, start Chromium with
+  `--font-render-hinting=medium`; and say in the CSS what gives way when a row is full.
   **A test alone runs faster than several side by side.** Two of item 84's failed on GitHub, one
   test at a time, and passed here with three parts at once, which had slowed the page down: one
   listened for 0.9 s to a pattern whose first note came later, the other found that Undo missed a

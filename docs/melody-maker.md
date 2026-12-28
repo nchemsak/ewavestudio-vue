@@ -32,6 +32,8 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     first step up. Only the group's `transform` changes with the playhead, set by hand. With
     `prefers-reduced-motion` it stands still and the note playing is ringed. Kept in the browser
     (`useMelodyView.ts`, `melody-view`), one for both views, not in the project. Counted as `melody/falling`.
+    On a phone's width the name and both switches share one line (318 px at 390); when it's full the name goes
+    onto two lines and the switches stay in the card.
   - **What's below is the history of its parts**, true still but for where each sits.
   - Tests: `item 99: the melody is over a two-octave piano…`, `item 99: falling notes…`; `roll.test.ts`, "the
     piano under the screen".

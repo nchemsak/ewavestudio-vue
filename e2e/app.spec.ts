@@ -9425,8 +9425,18 @@ test('item 99: the melody is over a two-octave piano whose keys light as its not
 		expect(Math.min(s.width, k.width), `${width}: across the card`).toBeGreaterThan(c.width * 0.85);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), `${width}: no sideways scroll`).toBe(false);
 		// Its header's two switches and its name on one line, none cut
-		const head = await card.locator('.pt-subheader').evaluate((h) => { const r = h.getBoundingClientRect(); return [...h.querySelectorAll('.pt-title, .pt-seg, .pt-seg-btn')].map((e) => { const b = e.getBoundingClientRect(); return [b.height < 40, b.left >= r.left - 1 && b.right <= r.right + 1]; }); });
-		expect(head.flat(), `${width}: the header`).toEqual(Array(14).fill(true));
+		const head = await card.locator('.pt-subheader').evaluate((h) => { const r = h.getBoundingClientRect(); return [...h.querySelectorAll('.pt-title, .pt-seg, .pt-seg-btn')].map((e) => { const b = e.getBoundingClientRect(); return [e.className, b.height, b.left - r.left, r.right - b.right] as [string, number, number, number]; }); });
+		expect(head.filter(([, h, left, right]) => h >= 40 || left < -1 || right < -1), `${width}: the header, of ${JSON.stringify(head)}`).toEqual([]);
+	}
+	// Narrower still, or with letters a little wider (they differ from one computer to the next): the name
+	// takes two lines, and the switches stay in the card
+	const out = () => card.locator('.pt-subheader').evaluate((h) => { const r = h.getBoundingClientRect(); return [...h.querySelectorAll('.pt-title, .pt-seg, .pt-seg-btn')].some((e) => { const b = e.getBoundingClientRect(); return b.left < r.left - 1 || b.right > r.right + 1; }); });
+	const wider = await page.addStyleTag({ content: '.module.melody .pt-title { letter-spacing: 1.5px !important; }' });
+	expect(await out(), 'wider letters').toBe(false);
+	await wider.evaluate((e: any) => e.remove());
+	for (const width of [360, 320]) {
+		await page.setViewportSize({ width, height: 1000 });
+		expect(await out(), `${width}: the header`).toBe(false);
 	}
 	await page.setViewportSize({ width: 1600, height: 1000 });
 	await openPart(page, 'Compose');
