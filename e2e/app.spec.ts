@@ -9865,6 +9865,14 @@ test.describe('Phone mode', () => {
 		await expect(dot).toHaveCount(0);
 	});
 
+	test('item 100: an album\'s picture in the ☰ menu, on two phones: all fourteen in sight, the album\'s name in full', async ({ page }) => {
+		await seedSaves(page, 6, Date.now());
+		for (const [width, height, least, to] of [[844, 390, 34, 'Jellyfish'], [568, 320, 28, 'Blossom']] as const) {
+			await page.setViewportSize({ width, height });
+			await pictureInMenu(page, least, to);
+		}
+	});
+
 	test('item 77: the Key page\'s Scale list shows its ten scales with no scroll bars, on every phone', async ({ page }) => {
 		// It was 96 px tall with a scroll, a pixel short of them (eight then; ten since item 87)
 		const list = page.getByRole('listbox', { name: 'Scale' });
@@ -17139,6 +17147,100 @@ test('item 84: the Simple view\'s menu has the albums, a finger\'s size, and no 
 	await expect(dot).toHaveCount(0); // (saved, as it was opened)
 });
 
+test('item 100: any album\'s picture can be changed, to one of fourteen: by its cover beside the name, from the keyboard too; kept, and in the backup', async ({ page }) => {
+	answerDialogs(page);
+	await seedSaves(page, 4, Date.now());
+	const list = savesList(page), bar = list.getByRole('group', { name: 'Albums' });
+	const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('ewave-studio2:album-covers') ?? 'null'));
+	/** The picture a place shows: its drawing, all of them in the stylesheet, so none is fetched */
+	const shows = (el: Locator) => el.locator('.al-cover').evaluate((e) => ({ is: [...e.classList].find((c) => c.startsWith('is-'))?.slice(3), drawn: getComputedStyle(e).backgroundImage.startsWith('url("data:image/svg+xml') }));
+	await openSavesList(page);
+	await list.getByRole('button', { name: 'Album of Song 02: none' }).click();
+	await list.getByRole('group', { name: 'Album for Song 02' }).getByRole('button', { name: 'Album 2' }).click();
+	await bar.getByRole('button', { name: 'Album 2, 1 song' }).click();
+	const picture = list.getByRole('button', { name: /^Picture of Album 2:/ }), pictures = list.getByRole('group', { name: 'Pictures for Album 2' });
+	await expect(picture).toHaveAccessibleName('Picture of Album 2: Sea');
+	await expect(pictures).toHaveCount(0);
+
+	// All fourteen, each its own drawing, the one it has marked
+	await picture.click();
+	await expect(pictures.getByRole('button')).toHaveCount(14);
+	const drawings = await pictures.locator('.al-cover').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundImage));
+	expect(new Set(drawings).size).toBe(14);
+	for (const d of drawings) expect(d).toMatch(/^url\("data:image\/svg\+xml/);
+	await expect(pictures.locator('[aria-pressed="true"]')).toHaveAccessibleName('Sea');
+	await expect(pictures.getByRole('button', { name: 'Sea', exact: true })).toBeFocused();
+	// Escape leaves it as it was, the menu open
+	await page.keyboard.press('Escape');
+	await expect(pictures).toHaveCount(0);
+	await expect(picture).toBeFocused();
+	await expect(list).toBeVisible();
+	expect(await kept()).toBe(null);
+
+	// One pressed: it's the album's everywhere, and the others keep theirs
+	await page.keyboard.press('Enter');
+	await pictures.getByRole('button', { name: 'City at night', exact: true }).click();
+	await expect(pictures).toHaveCount(0);
+	await expect(picture).toHaveAccessibleName('Picture of Album 2: City at night');
+	await expect(picture).toBeFocused();
+	for (const el of [picture, bar.getByRole('button', { name: 'Album 2, 1 song' }), list.locator('.pc-row').first()]) expect(await shows(el)).toEqual({ is: 'city-night', drawn: true });
+	expect(await shows(bar.getByRole('button', { name: /^Album 1,/ }))).toEqual({ is: 'sun', drawn: true });
+	expect(await kept()).toEqual(['sun', 'city-night', 'hills']);
+	expect(await page.evaluate(() => (window as any).__counted)).toContain('project/album_picture');
+	// Another album: the choices go
+	await picture.click();
+	await bar.getByRole('button', { name: /^Album 3,/ }).click();
+	await expect(list.getByRole('group', { name: /^Pictures for/ })).toHaveCount(0);
+	await expect(list.getByRole('button', { name: 'Picture of Album 3: Hills' })).toBeVisible();
+
+	// After a reload, and in the backup: a browser that has never used that album gets the picture too
+	await page.reload();
+	await openSavesList(page);
+	expect((await shows(bar.getByRole('button', { name: /^Album 2,/ }))).is).toBe('city-night');
+	const [download] = await Promise.all([page.waitForEvent('download'), list.getByRole('button', { name: 'Back up all projects' }).click()]);
+	const zip = readFileSync((await download.path())!);
+	await deleteSaves(page, ['many-1', 'many-2', 'many-3', 'many-4']);
+	await page.evaluate(() => localStorage.removeItem('ewave-studio2:album-covers'));
+	await importFiles(page, { name: 'backup.zip', mimeType: 'application/zip', buffer: zip });
+	await expect(list.getByRole('status')).toHaveText('4 saves added.');
+	expect((await shows(bar.getByRole('button', { name: /^Album 2,/ }))).is).toBe('city-night');
+});
+
+/** An album's picture changed in a small view's menu: the choices a finger's size and all in sight, and the
+	album's name in full, its pencil just after it (20 letters away until item 100) */
+async function pictureInMenu(page: Page, least: number, to: string) {
+	await page.evaluate(() => localStorage.setItem('ewave-studio2:albums', JSON.stringify(['', 'Night drives', ''])));
+	const menu = page.getByRole('dialog', { name: 'Menu' }), { width: w, height: h } = page.viewportSize()!;
+	await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	await menu.getByRole('button', { name: /^Night drives,/ }).click();
+	const name = menu.getByRole('textbox', { name: 'Album name' });
+	expect(await name.evaluate((e: HTMLInputElement) => e.scrollWidth - e.clientWidth), `${w}: the whole name`).toBeLessThanOrEqual(0);
+	const [box, pencil] = await Promise.all([name.boundingBox(), menu.locator('.al-title .al-pencil').boundingBox()]);
+	expect(box!.width, `${w}: no wider than the name`).toBeLessThan(170);
+	expect(pencil!.x - box!.x - box!.width).toBeLessThan(12);
+	const picture = menu.getByRole('button', { name: /^Picture of Night drives:/ });
+	expect((await picture.boundingBox())!.height).toBeGreaterThanOrEqual(Math.min(least, 32));
+	await picture.click();
+	const all = await menu.getByRole('group', { name: 'Pictures for Night drives' }).getByRole('button').evaluateAll((els) => els.map((e) => { const b = e.getBoundingClientRect(); return { w: b.width, h: b.height, right: b.right, bottom: b.bottom }; }));
+	expect(all).toHaveLength(14);
+	for (const b of all) {
+		expect(b.w, `${w}`).toBeGreaterThanOrEqual(least - 0.5);
+		expect(b.h, `${w}`).toBeGreaterThanOrEqual(least);
+		expect(b.right).toBeLessThanOrEqual(w);
+		expect(b.bottom).toBeLessThanOrEqual(h);
+	}
+	await menu.getByRole('button', { name: to, exact: true }).click();
+	await expect(picture).toHaveAccessibleName(`Picture of Night drives: ${to}`);
+	await menu.getByRole('button', { name: 'Close menu' }).click();
+	await expect(menu).toBeHidden();
+}
+test('item 100: an album\'s picture in the Simple view\'s menu: a finger\'s size, all fourteen in sight; the name\'s pencil beside the name', async ({ page }) => {
+	await page.setViewportSize({ width: 1024, height: 768 });
+	await seedSaves(page, 6, Date.now());
+	await toSimpleView(page);
+	await pictureInMenu(page, 44, 'Jellyfish');
+});
+
 test('item 84: Clear all saves makes a backup before it asks, and No keeps them', async ({ page }) => {
 	const { asked, answers } = answerDialogs(page);
 	await seedSaves(page, 3, Date.now());
@@ -18081,7 +18183,7 @@ test('item 82: Roll a song puts an ambient sound under some songs of a style tha
 async function backShown(page: Page) {
 	await expect(page.locator('.ds-grid')).toHaveAttribute('data-cables', 'all');
 	const back = page.locator('.cb');
-	await expect(back.locator('.cb-cords:not(.cord-lights)')).toHaveClass(/\bup\b/); // (the lights have a layer of their own)
+	await expect(back.locator('svg.cb-cords')).toHaveClass(/\bup\b/); // (the sand has a layer of its own)
 	await atRest(page);
 	return back;
 }
@@ -18111,6 +18213,28 @@ async function dragPlug(page: Page, from: { x: number; y: number }, to: { x: num
 	await page.mouse.up();
 }
 
+/** The sand in a cord, by its path in the page (item 100): how much of the cord has a grain on it, and how
+	much of it has changed `ms` later (more than half: it moves. Where another cord crosses it, the other's do) */
+const sandIn = (page: Page, cord: string, ms = 120) => page.evaluate(async ([cord, ms]) => {
+	const path = document.querySelector<SVGPathElement>(`${cord} .cord-body`)!, canvas = path.closest('div')!.querySelector('canvas')!;
+	const look = () => {
+		if (!canvas.width) return [];
+		const { data, width } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+		const sharp = canvas.width / canvas.offsetWidth, long = path.getTotalLength(), at: number[] = [];
+		for (let d = 10; d < long - 10; d += 4) {
+			const p = path.getPointAtLength(d), x = Math.round((p.x - canvas.offsetLeft) * sharp), y = Math.round((p.y - canvas.offsetTop) * sharp);
+			let sum = 0;
+			for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (x + i >= 0 && x + i < width) sum += data[((y + j) * width + x + i) * 4 + 3] ?? 0;
+			at.push(sum);
+		}
+		return at;
+	};
+	const was = look();
+	await new Promise((done) => setTimeout(done, ms as number));
+	const now = look(), share = (n: number) => n / Math.max(1, was.length);
+	return { grains: share(was.filter((v) => v > 60).length), moved: share(was.filter((v, i) => Math.abs(v - now[i]) > 60).length) };
+}, [cord, ms] as const);
+
 /** The app again as someone who wants less motion has it: a cord is where it goes at once, and never sways */
 async function lessMotion(page: Page) {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -18119,8 +18243,8 @@ async function lessMotion(page: Page) {
 }
 /** Each cable's place, by its id: a cord's path as it hangs at rest */
 const cordsAt = async (page: Page, back: Locator) => {
-	const paths = () => back.locator('.cb-cords:not(.cord-lights) .cord-body').evaluateAll((els) => els.map((e) => e.getAttribute('d')!));
-	const ids = await back.locator('.cord-lights .cord-light').evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('data-light')!))]);
+	const paths = () => back.locator('.cord .cord-body').evaluateAll((els) => els.map((e) => e.getAttribute('d')!));
+	const ids = await back.locator('.cord').evaluateAll((els) => els.map((e) => e.getAttribute('data-cord')!));
 	let was = '', still = 0;
 	await expect.poll(async () => { const now = (await paths()).join(); still = now === was ? still + 1 : 0; was = now; return still; }, { intervals: [80] }).toBeGreaterThan(2);
 	return Object.fromEntries((await paths()).map((d, i) => [ids[i], d]));
@@ -18299,7 +18423,7 @@ test('item 89: no cable moves but the one that\'s switched', async ({ page }) =>
 	expect(await cordsAt(page, back)).toEqual(was);
 });
 
-test('item 83: all cables: an instrument pulled out is silent and hangs, put past the pedals it goes straight into the mix; the space bar plays; a light runs along what plays, and only that', async ({ page }) => {
+test('item 83: all cables: an instrument pulled out is silent and hangs, put past the pedals it goes straight into the mix; the space bar plays; the sand moves in what plays, and only there (item 100)', async ({ page }) => {
 	await importChanged(page, 'Heard', (d) => {
 		d.instruments.find((i: any) => i.name === 'synth-voice').steps = Array.from({ length: 16 }, (_, i) => i % 2 === 0);
 	});
@@ -18309,13 +18433,20 @@ test('item 83: all cables: an instrument pulled out is silent and hangs, put pas
 	await expect(socket('Synth is plugged in')).toHaveAttribute('aria-pressed', 'true');
 	await expect(socket('Synth goes through the pedals')).toHaveAttribute('aria-pressed', 'true');
 
-	// Play from the keyboard, with the backs showing; a light on the Synth's cable, none on Bass's
+	// The sand lies still in every cable that carries something; none in the ones that only say what goes where
+	// (once the cables have swung to rest)
+	for (const id of ['i-rhythm', 'i-bass', 'speakers', 'wet', 'tunes']) {
+		await expect.poll(async () => (await sandIn(page, `.cb [data-cord="${id}"]`)).moved, id).toBe(0);
+		expect((await sandIn(page, `.cb [data-cord="${id}"]`)).grains, id).toBeGreaterThan(0.7);
+	}
+	expect((await sandIn(page, '.cb [data-cord="mode"]')).grains).toBe(0);
+	// Play from the keyboard, with the backs showing; it moves in the Synth's cable, not in Bass's
 	await page.keyboard.press('Space');
 	await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
-	const lit = (id: string) => back.locator(`[data-light="${id}"]`).evaluateAll((els) => els.some((e) => getComputedStyle(e).display !== 'none'));
-	await expect.poll(() => lit('i-rhythm'), { intervals: [40] }).toBe(true);
-	expect(await lit('i-bass')).toBe(false);
-	await expect.poll(() => lit('speakers'), { intervals: [40] }).toBe(true);
+	const moves = async (id: string) => (await sandIn(page, `.cb [data-cord="${id}"]`)).moved > 0.5;
+	await expect.poll(() => moves('i-rhythm')).toBe(true);
+	expect(await moves('i-bass')).toBe(false);
+	await expect.poll(() => moves('speakers')).toBe(true);
 	expect(await swing()).toBeGreaterThan(0.02);
 
 	// Pulled out by hand: silent, its plug hanging
@@ -18327,7 +18458,7 @@ test('item 83: all cables: an instrument pulled out is silent and hangs, put pas
 	await expect(back.locator('.cb-label')).toHaveText('Synth is unplugged: silent');
 	await page.waitForTimeout(1500); // (the reverb's tail)
 	expect(await swing()).toBeLessThan(0.01);
-	expect(await lit('i-rhythm')).toBe(false);
+	expect((await sandIn(page, '.cb [data-cord="i-rhythm"]')).grains, 'no sand in one that is out (but where it hangs over one that has)').toBeLessThan(0.4);
 
 	// Into the mix's own socket: heard again, past the pedals
 	await socket('Synth goes past the pedals').click();
@@ -18431,7 +18562,7 @@ test('item 83: a window under 1200 px, the Simple view and phone mode have the p
 	await expect(page.locator('.parts')).toHaveCount(0);
 });
 
-test('item 83: a back opens in sight in a low window, the page moving just enough; with reduced motion the backs change at once, and no light runs', async ({ page }) => {
+test('item 83: a back opens in sight in a low window, the page moving just enough; with reduced motion the backs change at once, and the sand lies still', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 720 });
 	const inSight = async (sel: string) => {
 		const b = (await page.locator(sel).boundingBox())!;
@@ -18446,12 +18577,9 @@ test('item 83: a back opens in sight in a low window, the page moving just enoug
 	const back = await allCables(page);
 	expect(await page.evaluate(() => document.getAnimations().filter((a) => (a as CSSTransition).transitionProperty === 'transform').length)).toBe(0);
 	await page.keyboard.press('Space');
-	const seen = await page.evaluate(() => new Promise<boolean>((done) => {
-		let any = false;
-		const id = setInterval(() => { any ||= [...document.querySelectorAll('.cb [data-light]')].some((e) => getComputedStyle(e).display !== 'none'); }, 30);
-		setTimeout(() => { clearInterval(id); done(any); }, 1500);
-	}));
-	expect(seen).toBe(false);
+	await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
+	await expect.poll(async () => (await sandIn(page, '.cb [data-cord="speakers"]')).grains).toBeGreaterThan(0.7);
+	expect((await sandIn(page, '.cb [data-cord="speakers"]', 1500)).moved).toBe(0);
 	await expect(back.locator('.cb-cords .cord').first()).toBeAttached();
 });
 
@@ -18469,7 +18597,7 @@ test('item 85: a laptop\'s window: the boxes\' names in sight under the pads, th
 		const [boxes, pads, all, jack] = await Promise.all(['.parts-boxes', '.ds-steps', '.parts-all', '.parts-jack[data-part="sound"]'].map(at));
 		expect(all.top, 'All cables').toBeGreaterThan(pads.bottom);
 		expect(all.bottom).toBeLessThan(boxes.top - 6);
-		const plugs = await page.locator('.parts > .parts-cords:not(.cord-lights) .cord > g').evaluateAll((els) => els.map((e) => { const b = e.querySelector('.cord-metal')!.getBoundingClientRect(); return { x: (b.left + b.right) / 2, top: b.top, bottom: b.bottom }; }));
+		const plugs = await page.locator('.parts > svg.parts-cords .cord > g').evaluateAll((els) => els.map((e) => { const b = e.querySelector('.cord-metal')!.getBoundingClientRect(); return { x: (b.left + b.right) / 2, top: b.top, bottom: b.bottom }; }));
 		expect(plugs).toHaveLength(2);
 		expect(Math.abs(plugs[0].top - pads.bottom), 'in the pads\' piece').toBeLessThan(4);
 		expect(Math.abs(plugs[1].x - (jack.left + jack.right) / 2), 'in Sound\'s socket').toBeLessThan(2);
@@ -18487,7 +18615,7 @@ test('item 85: a laptop\'s window: the boxes\' names in sight under the pads, th
 		await openPart(page, part);
 		await atRest(page);
 		const [keys, all] = await Promise.all(['.ds-play', '.parts-all'].map(at));
-		const cord = await page.locator('.parts > .parts-cords:not(.cord-lights) .cord-body').evaluate((e) => { const b = e.getBoundingClientRect(); return [b.left, b.right]; });
+		const cord = await page.locator('.parts > svg.parts-cords .cord-body').evaluate((e) => { const b = e.getBoundingClientRect(); return [b.left, b.right]; });
 		expect(cord[0] - 6, `${part}: Play and Pads clear of the cord`).toBeGreaterThan(keys.right);
 		expect(cord[1] + 6, `${part}: All cables clear of the cord`).toBeLessThan(all.left);
 	}

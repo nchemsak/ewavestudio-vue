@@ -70,8 +70,8 @@ src/components/
   InstrumentKeys.vue     The four instruments' keys beside the pads in the Full view, from 1200 px:
                          a picture, a name, a LED and a meter each (item 83)
   CableBacks.vue         The four parts' backs and the cables between them, all at once (a
-                         chunk of its own; docs/cables.md); CordShape.vue draws a cord in rubber,
-                         CordLights.vue the lights that run along them, a layer of their own
+                         chunk of its own; docs/cables.md); CordShape.vue draws a cord in rubber
+                         (src/lib/sand.ts the sand in them, on a canvas of its own)
   modules/*.vue          Synth and effect panels: Envelope, Filter, PitchEnv, Noise, FM,
                          Unison, LFOGroup, Delay, Drive, Reverb, Tape (UI only; mostly v-model);
                          PedalSwitch.vue, a pedal's mini toggle (CRUSH, PING PONG)
@@ -110,8 +110,8 @@ src/components/
                          see "Phone mode")
   albums/                The three albums over the Open lists (item 84: docs/projects.md, "Albums"; a
                          chunk of its own, albumParts.ts): AlbumBar.vue (All, the albums, the shown one's
-                         name), AlbumPick.vue (a save's four choices), AlbumCover.vue and its sun, sea and
-                         hills (.svg)
+                         name and picture, and the fourteen to pick from), AlbumPick.vue (a save's four choices),
+                         AlbumCover.vue and its fourteen pictures (.svg)
   ShareNotice.vue        "“Moonlight”, shared with you" and Play, once a share link's project has opened;
                          "Your song is as you left it, not saved yet" (item 84, "The safety copy"); and
                          Play with nothing to play: "Tap a pad, or roll a song" (item 85, docs/rail.md)

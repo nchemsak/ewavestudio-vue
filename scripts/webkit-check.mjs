@@ -113,7 +113,9 @@ async function click(selector) {
 			await sleep(150);
 			now = await js('const r = arguments[0].getBoundingClientRect(); return [r.x, r.y, r.width].map(Math.round).join();', [el]);
 		}
-		await js('window.__hit = false; arguments[0].addEventListener("click", () => { window.__hit = true; }, { once: true, capture: true });', [el]);
+		// (as it goes down: a lit pad turns off as it's let go, and what was under the pointer goes with its light,
+		// so WebKit sends no click; asked for that, the pad was pressed twice, off and on again)
+		await js('window.__hit = false; arguments[0].addEventListener("pointerdown", () => { window.__hit = true; }, { once: true, capture: true });', [el]);
 		try {
 			await wd('POST', `/session/${id}/element/${Object.values(el)[0]}/click`, {});
 			// (a question it opened, as Save does, is in the way of asking: then it was hit)
@@ -147,7 +149,7 @@ async function shoot(name) {
 async function backs(wrong) {
 	const look = () => js(`const b = document.querySelector('.cb'); if (!b) return null;
 		const p = [...b.querySelectorAll('.cb-plate')].filter((e) => getComputedStyle(e).visibility === 'visible' && e.getBoundingClientRect().width > 0);
-		return { plates: p.length, cords: [...b.querySelectorAll('.cb-cords:not(.cord-lights) .cord-body')].filter((e) => (e.getAttribute('d') || '').includes('C')).length, label: b.querySelector('.cb-label')?.textContent.trim() ?? '' };`);
+		return { plates: p.length, cords: [...b.querySelectorAll('.cord .cord-body')].filter((e) => (e.getAttribute('d') || '').includes('C')).length, label: b.querySelector('.cb-label')?.textContent.trim() ?? '' };`);
 	/** The backs once they've turned and their cables hang, or as they are after 6 s */
 	const turned = async (right) => {
 		let seen = null;
@@ -162,12 +164,15 @@ async function backs(wrong) {
 	await click(reverb);
 	await sleep(500);
 	if (await js('return document.querySelector(arguments[0])?.getAttribute("aria-pressed")', [reverb]) === was) wrong.push('a click on a pedal\'s key did nothing');
-	let lit = false;
-	for (let t = 0; t < 40 && !lit; t++) {
-		lit = await js('return [...document.querySelectorAll(".cb .cord-light")].some((e) => getComputedStyle(e).display !== "none")');
-		if (!lit) await sleep(40);
-	}
-	if (!lit) wrong.push('no light ran along a cable');
+	// (the sand in the cables, a canvas: how many grains' worth of it is drawn, and whether it changes)
+	const sand = () => js(`const c = document.querySelector('.cb-sand'); if (!c?.width) return null;
+		const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, sum = 0;
+		for (let i = 3; i < d.length; i += 4) if (d[i] > 60) { n++; sum = (sum * 31 + i) % 1000003; } return { n, sum };`);
+	const grains = await sand();
+	let moved = false;
+	for (let t = 0; t < 20 && !moved; t++) { await sleep(80); moved = (await sand())?.sum !== grains?.sum; }
+	if (!(grains?.n > 1000)) wrong.push(`no sand in the cables: ${JSON.stringify(grains)}`);
+	if (!moved) wrong.push('the sand in the cables lay still');
 	await click(drift);
 	const out = await turned((s) => s.label === 'Drift is unplugged: silent');
 	if (out) wrong.push(`Drift unplugged: ${out}`);
