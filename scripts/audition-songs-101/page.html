@@ -68,7 +68,7 @@ footer{padding-block:20px 30px;color:var(--dim)}
 <header class="w">
   <h1>Songs by ear</h1>
   <p>Three short lists: new kinds of song, newer sounds in kinds you already have, and a new ending for Chop.</p>
-  <p>Skip anything you like. <b>What you don't answer, I keep.</b> You don't need to play whole songs: tap anywhere on a song to jump there.</p>
+  <p>You don't have to answer them all. <b>Any kind or sound you skip stays in.</b> You don't need to play whole songs: tap anywhere on a song to jump there.</p>
   <p class="dim">I can't hear them, so your ear decides.</p>
 </header>
 <main>
@@ -79,12 +79,12 @@ footer{padding-block:20px 30px;color:var(--dim)}
 </div></section>
 <section class="b"><div class="w">
   <h2>2. Newer sounds in kinds you have</h2>
-  <p class="dim">The same bit of a song each time. Press Play, then switch between the sounds while it plays. Turn on the ones you'd like to hear in some of its songs; today's stays either way.</p>
+  <p class="dim">The same bit of a song each time. Press Play, then switch between the sounds while it plays. Then pick the ones you'd like in some of its songs. Today's sound stays either way.</p>
   <div class="decks" id="swaps"></div>
 </div></section>
 <section><div class="w">
   <h2>3. A new fill for Chop</h2>
-  <p class="dim">Chop plays each one at the end of every fourth bar. Pick one, or more. If you skip these, I'll use Echo out, my guess for the best.</p>
+  <p class="dim">Chop plays each one at the end of every fourth bar. Keep one, or more. If you skip all four, I'll use Echo out, my guess for the best.</p>
   <div class="decks" id="fills"></div>
 </div></section>
 </main>
@@ -230,7 +230,7 @@ function line() {
 function show() {
   document.querySelectorAll('.pick').forEach(b => b.setAttribute('aria-pressed', [].concat(picks[b.dataset.q] ?? []).includes(b.dataset.o)));
   const done = QS.filter(q => said(q).length).length;
-  $('sum').textContent = done ? `${done} of ${QS.length} answered. The rest I keep.` : 'Nothing picked yet';
+  $('sum').textContent = done ? `${done} of ${QS.length} answered. Skip any you like.` : 'Nothing picked yet';
 }
 document.querySelectorAll('.pick').forEach(b => b.addEventListener('click', () => {
   const { q, o } = b.dataset, many = QS.find(x => x.id === q).many, had = said({ id: q }), on = had.includes(o);

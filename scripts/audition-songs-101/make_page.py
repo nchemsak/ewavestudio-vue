@@ -36,7 +36,7 @@ KINDS = [
 ]
 SEED = json.load(open(W + '/seeds.json')) if os.path.exists(W + '/seeds.json') else {}
 SWAPS = [
-    ('garden', 'Garden, the chords', 'Drift always played Glass here (the drops you noticed).', ['Glass, today', 'Haze', 'Strings'], ['now', 'haze', 'strings']),
+    ('garden', 'Garden, the chords', 'Until now Drift always played Glass here: the same particles you noticed in every song.', ['Glass, today', 'Haze', 'Strings'], ['now', 'haze', 'strings']),
     ('dreampop', 'Dream pop, the chords', '', ['Strings, today', 'Shimmer guitar'], ['now', 'shimmer']),
     ('outrun', 'Outrun, the chords', '', ['Haze, today', 'Strum guitar'], ['now', 'strum']),
     ('sunset', 'Sunset, the chords', '', ['Strings, today', 'Haze', 'Shimmer guitar'], ['now', 'haze', 'shimmer']),
