@@ -2,15 +2,16 @@
 import { CURRENT_VERSION, validateAndMigrate } from '../schema/projectSchema';
 import { isName } from './saveList';
 import type { Album } from './db';
+import type { Cover } from './albums';
 
 export type ExportFile = {
     version: number;                     // always CURRENT_VERSION
     projectId?: string;
-    // starred, createdAt, updatedAt, album and its name: only in Back up's files, so a save brought
-    // back keeps its ☆ (item 78), its dates (item 81) and its album (item 84)
+    // starred, createdAt, updatedAt, album, its name and its picture: only in Back up's files, so a save
+    // brought back keeps its ☆ (item 78), its dates (item 81) and its album (items 84 and 100)
     meta?: {
         name?: string; exportedAt?: number; appVersion?: string; starred?: true; createdAt?: number; updatedAt?: number;
-        album?: Album; albumName?: string;
+        album?: Album; albumName?: string; albumCover?: Cover;
     };
     data: unknown;                       // the snapshot (buildSnapshot())
 };
@@ -26,6 +27,7 @@ export function buildExportFile(args: {
     updatedAt?: number;
     album?: Album;
     albumName?: string;
+    albumCover?: Cover;
 }): ExportFile {
     return {
         version: CURRENT_VERSION,
@@ -34,7 +36,7 @@ export function buildExportFile(args: {
             name: args.name, exportedAt: Date.now(), appVersion: args.appVersion,
             ...(args.starred ? { starred: true as const } : {}),
             ...(args.updatedAt ? { createdAt: args.createdAt, updatedAt: args.updatedAt } : {}),
-            ...(args.album ? { album: args.album, albumName: args.albumName } : {}),
+            ...(args.album ? { album: args.album, albumName: args.albumName, ...(args.albumCover ? { albumCover: args.albumCover } : {}) } : {}),
         },
         data: args.data,
     };

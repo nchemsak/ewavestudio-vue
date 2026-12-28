@@ -7,7 +7,7 @@
 // browsing without a visit here, unless the app is on the Home Screen), and another browser has its
 // own; a backup is a copy outside it. A chunk of its own, fetched as a menu opens (ProjectControls).
 
-import { albumFor, albumNames, isAlbum, setAlbumNames, type Album } from './albums';
+import { COVERS, albumCovers, albumFor, albumNames, isAlbum, setAlbumCovers, setAlbumNames, type Album, type Cover } from './albums';
 import { buildExportFile, importedName } from './exportImport';
 import { getDb, type ProjectSnapshot } from './db';
 import { newProjectId, setAlbum, setStarred } from './projects';
@@ -24,8 +24,11 @@ type SavedRecord = {
 	data: unknown;
 };
 
+// (only a picture that was chosen: one that wasn't is its number's, here or anywhere)
+const changed = (covers: Cover[], n: Album) => (covers[n - 1] === COVERS[n - 1] ? undefined : covers[n - 1]);
+
 /** One .json file per project, named after it (made safe for a file name, never twice the same) */
-export function backupEntries(records: SavedRecord[], albums = albumNames()): ZipEntry[] {
+export function backupEntries(records: SavedRecord[], albums = albumNames(), covers = albumCovers()): ZipEntry[] {
 	const used = new Set<string>();
 	const enc = new TextEncoder();
 	return records.map((r) => {
@@ -37,7 +40,7 @@ export function backupEntries(records: SavedRecord[], albums = albumNames()): Zi
 		const { name: title, starred, album, createdAt, updatedAt } = r.meta ?? {};
 		const file = buildExportFile({
 			projectId: r.projectId, name: title, data: r.data, starred: starred === true, createdAt, updatedAt,
-			...(isAlbum(album) ? { album, albumName: albums[album - 1] } : {}),
+			...(isAlbum(album) ? { album, albumName: albums[album - 1], albumCover: changed(covers, album) } : {}),
 		});
 		return { name, data: enc.encode(JSON.stringify(file, null, 2)) };
 	});
@@ -58,7 +61,8 @@ export function backupFileName(now: Date): string {
 // RESTORE START
 /** A save read from a file */
 export type FileSave = {
-	projectId?: string; name: string; createdAt: number; updatedAt: number; starred: boolean; album?: unknown; albumName?: unknown; data: any;
+	projectId?: string; name: string; createdAt: number; updatedAt: number; starred: boolean; data: any;
+	album?: unknown; albumName?: unknown; albumCover?: unknown;
 };
 
 /** What came of it: how many saves were added, how many were here already just the same, the names
@@ -103,7 +107,7 @@ export async function readSaves(files: { name: string; arrayBuffer(): Promise<Ar
 		read.forEach(({ file, project }, i) => {
 			if (project === 'newer') { newer++; return; }
 			if (!project) { failed.push(file); return; }
-			const { name, createdAt, updatedAt, starred, album, albumName } = project.meta ?? {};
+			const { name, createdAt, updatedAt, starred, album, albumName, albumCover } = project.meta ?? {};
 			const saved = isDate(updatedAt) ? updatedAt : made - i;
 			saves.push({
 				projectId: typeof project.projectId === 'string' && project.projectId ? project.projectId : undefined,
@@ -112,7 +116,7 @@ export async function readSaves(files: { name: string; arrayBuffer(): Promise<Ar
 				createdAt: isDate(createdAt) ? createdAt : saved,
 				updatedAt: saved,
 				starred: starred === true,
-				...(isAlbum(album) ? { album, albumName } : {}),
+				...(isAlbum(album) ? { album, albumName, albumCover } : {}),
 				data: project.data,
 			});
 		});
@@ -128,8 +132,9 @@ const usedAlbums = (records: { meta?: { album?: unknown } }[]) => new Set(record
 
 /** What to add to the saves here. One already here (the same project, or one of the same name with
     the same settings) is left as it is, whatever the file has. Of two copies of one project in the
-    files, the newest. `albums`: this browser's names, brought up to date with those that come along. */
-export function planRestore(saves: FileSave[], here: ProjectSnapshot[], newId = newProjectId, albums = albumNames()) {
+    files, the newest. `albums` and `covers`: this browser's names and pictures, brought up to date with
+    those that come along. */
+export function planRestore(saves: FileSave[], here: ProjectSnapshot[], newId = newProjectId, albums = albumNames(), covers = albumCovers()) {
 	const all = [...here];
 	const used = usedAlbums(here);
 	const add: ProjectSnapshot[] = [];
@@ -142,7 +147,7 @@ export function planRestore(saves: FileSave[], here: ProjectSnapshot[], newId = 
 		const usable = !!mine && isSaved(mine) && opens(mine);
 		if (all.some((r) => (r === mine ? usable : r.meta?.name === s.name) && hashOf(r.data) === hash)) { same++; continue; }
 		if (usable) { kept.add(mine!.meta.name); continue; }
-		const album = albumFor(s, albums, used);
+		const album = albumFor(s, albums, used, covers);
 		if (s.album && !album) noAlbum.add(String(s.albumName));
 		const record: ProjectSnapshot = {
 			version: CURRENT_VERSION,
@@ -156,16 +161,17 @@ export function planRestore(saves: FileSave[], here: ProjectSnapshot[], newId = 
 		add.push(record);
 		all.push(record);
 	}
-	return { add, same, kept: [...kept], noAlbum: [...noAlbum], albums };
+	return { add, same, kept: [...kept], noAlbum: [...noAlbum], albums, covers };
 }
 
 /** Adds the files' saves to those in this browser: all of them, or none if there's no room */
 export async function restoreSaves(files: File[]): Promise<Restored> {
 	const { saves, failed, newer } = await readSaves(files);
 	const tx = (await getDb()).transaction('projects', 'readwrite');
-	const { add, same, kept, noAlbum, albums } = planRestore(saves, await tx.store.getAll());
+	const { add, same, kept, noAlbum, albums, covers } = planRestore(saves, await tx.store.getAll());
 	await Promise.all([...add.map((r) => tx.store.put(r)), tx.done]);
 	setAlbumNames(albums);
+	setAlbumCovers(covers);
 	return { added: add.length, same, kept, failed, newer, noAlbum };
 }
 
@@ -173,11 +179,12 @@ export async function restoreSaves(files: File[]): Promise<Restored> {
 export async function restoreMarks(projectId: string, meta: any) {
 	if (meta?.starred === true) await setStarred(projectId, true);
 	if (!isAlbum(meta?.album)) return;
-	const names = albumNames();
-	const album = albumFor(meta, names, usedAlbums(await (await getDb()).getAll('projects')));
+	const names = albumNames(), covers = albumCovers();
+	const album = albumFor(meta, names, usedAlbums(await (await getDb()).getAll('projects')), covers);
 	if (!album) return;
 	await setAlbum(projectId, album);
 	setAlbumNames(names);
+	setAlbumCovers(covers);
 }
 
 /** What Open a file says about it, over the list: "12 saves added. 3 were here already." */

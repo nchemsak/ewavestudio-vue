@@ -11,7 +11,7 @@
 import type { BassWave } from '../audio/bass';
 import { PULSE_MODES, PULSE_NAMES, type PulseMode } from '../audio/driftPulse';
 import type { LfoTarget } from '../audio/lfo';
-import type { Hang } from './cord';
+import { SAND, type Hang } from './cord';
 import type { MachineId } from './machines/mix';
 
 export type PartId = 'song' | 'compose' | 'sound' | 'fx';
@@ -41,10 +41,10 @@ export type Grip = { fits: string[]; says: string; pull?: Act };
 /** Pulled out: where its plug hangs from the socket it's still in, and how it's turned (0: straight down) */
 export type Dangle = { x: number; y: number; turn: number };
 /** `to` may be 'page': out at the page's side. `link`: a short one between two keys' sides. `out`: pulled
-    out, so it hangs from one end. `by`: the instruments whose notes run along it as lights (`light`), `after`
-    ms from the note */
+    out, so it hangs from one end. `by`: the instruments whose notes push on the sand in it, `after` ms from
+    the note */
 export type Cable = {
-    id: string; colour: string; light?: string; from: string; to: string; hang: Hang; width?: number; link?: boolean;
+    id: string; colour: string; from: string; to: string; hang: Hang; width?: number; link?: boolean;
     out?: boolean; dangle?: Dangle; a?: Grip; b?: Grip; by?: MachineId[]; after?: number;
 };
 /** What the loose plugs of some cables mean, on a paper label: under them, or `beside` one that lies in its bay */
@@ -68,14 +68,17 @@ export type PatchState = {
 };
 
 // THE COLOURS START
-/** The instruments' colours (_themes.scss's --mc: a test compares them), for a socket's name and a light... */
+/** The instruments' colours (_themes.scss's --mc: a test compares them), for a socket's name... */
 export const MACHINE_COLOURS: Record<MachineId, string> = { rhythm: '#7cc8ff', bass: '#ffd257', drums: '#ff8f7a', drift: '#6fe0b4' };
 /** ...and their cords', in rubber: deeper */
 const CORDS: Record<MachineId, string> = { rhythm: '#2f7fc4', bass: '#e0a91f', drums: '#cf4a34', drift: '#2f9a6c' };
 const PEDAL_COLOURS: Record<PedalId, string> = { drive: 'var(--pedal-drive)', delay: 'var(--pedal-delay)', reverb: 'var(--pedal-reverb)', tape: 'var(--pedal-tape)' };
 const LFO = 'var(--lfo-mod, #ffc53d)', LFO_CORD = 'var(--cord-lfo)', TUNE = 'hsl(var(--pt-accent) 82% 62%)', TUNE_CORD = 'hsl(var(--pt-accent) 70% 51%)';
-/** A cable that stays, its light, and the name of a socket it's in */
-const BLACK = '#34313c', LAMP = '#ffe9c4', PLAIN = '#e4dfd6';
+/** A cable that stays, and the name of a socket it's in */
+const BLACK = '#34313c', PLAIN = '#e4dfd6';
+/** The sand in a cable that carries something (item 100), pale in a black one; none in one that's pulled out,
+    or that no note goes through */
+export const sandIn = (c: Cable) => (c.out || !c.by?.length ? undefined : c.colour === BLACK ? 'rgba(233, 220, 192, .7)' : SAND);
 // THE COLOURS END
 
 /** The pedals in the sound's order (docs/engine.md) */
@@ -145,21 +148,21 @@ export function allBacks(s: PatchState): Back {
     ];
     const cables: Cable[] = [
         // The black ones: the sound's way out
-        { id: 'speakers', colour: BLACK, light: LAMP, from: 'speakers', to: 'page', width: 9.5, hang: { sagA: 62, sagB: 10 }, by: heard.map((m) => m.id), after: 420 },
-        { id: 'wet', colour: BLACK, light: LAMP, from: 'wet', to: 'mix-wet', hang: hang(92, -.1, .12), by: heard.filter((m) => m.fx).map((m) => m.id), after: 300 },
+        { id: 'speakers', colour: BLACK, from: 'speakers', to: 'page', width: 9.5, hang: { sagA: 62, sagB: 10 }, by: heard.map((m) => m.id), after: 420 },
+        { id: 'wet', colour: BLACK, from: 'wet', to: 'mix-wet', hang: hang(92, -.1, .12), by: heard.filter((m) => m.fx).map((m) => m.id), after: 300 },
         ...PEDAL_ORDER.slice(1).map((p, i): Cable => ({ id: `link-${p.id}`, colour: BLACK, from: PEDAL_ORDER[i].id, to: p.id, width: 6, link: true, hang: hang(15, 0, 0) })),
         // Yours
         {
-            id: 'mode', colour: TUNE_CORD, light: TUNE, from: 'notes', to: s.mode === 'arp' ? 'mode-arp' : 'mode-random', hang: hang(58, .1, .12),
+            id: 'mode', colour: TUNE_CORD, from: 'notes', to: s.mode === 'arp' ? 'mode-arp' : 'mode-random', hang: hang(58, .1, .12),
             b: { fits: ['mode-random', 'mode-arp'], says: 'Generate writes one of these' },
         },
         {
-            id: 'tunes', colour: TUNE_CORD, light: TUNE, from: 'tunes', to: `tunes-${tuned(s.chosen) ? s.chosen : 'rhythm'}`, hang: hang(98, -.12, .1),
+            id: 'tunes', colour: TUNE_CORD, from: 'tunes', to: `tunes-${tuned(s.chosen) ? s.chosen : 'rhythm'}`, hang: hang(98, -.12, .1),
             out: !tuned(s.chosen), dangle: DANGLE.tunes, b: { fits: ['tunes-rhythm', 'tunes-bass'], says: 'Tunes fit here: the Synth or Bass' }, by: tuned(s.chosen) ? [s.chosen] : [],
         },
         ...(own.cable ? [own.cable] : []),
         ...s.machines.map((m): Cable => ({
-            id: `i-${m.id}`, colour: CORDS[m.id], light: MACHINE_COLOURS[m.id], from: `out-${m.id}`, to: `${m.fx ? 'in' : 'mix'}-${m.id}`, hang: INTO[m.id][m.fx ? 0 : 1],
+            id: `i-${m.id}`, colour: CORDS[m.id], from: `out-${m.id}`, to: `${m.fx ? 'in' : 'mix'}-${m.id}`, hang: INTO[m.id][m.fx ? 0 : 1],
             out: m.muted, dangle: DANGLE[m.id], by: [m.id],
             a: { fits: [`out-${m.id}`], says: `${m.name} comes out here`, pull: ['mute', m.id] },
             b: { fits: [`in-${m.id}`, `mix-${m.id}`], says: `${m.name} fits here: the pedals, or straight to the mix`, pull: ['mute', m.id] },
@@ -183,7 +186,7 @@ function voice(s: PatchState): { bay: Bay; cable?: Cable; note?: Note } {
                 { id: 'wave', name: 'Wave', colour: MACHINE_COLOURS.bass, on: true },
                 ...(['saw', 'square'] as const).map((w): Jack => ({ id: `wave-${w}`, name: w === 'saw' ? 'Saw' : 'Square', colour: MACHINE_COLOURS.bass, on: s.bassWave === w, act: ['wave', w], says: `Bass plays a ${w} wave` })),
             ] },
-            cable: { id: 'wave', colour: CORDS.bass, light: MACHINE_COLOURS.bass, from: 'wave', to: `wave-${s.bassWave}`, hang: hang(56, -.08, .13), b: { fits: ['wave-saw', 'wave-square'], says: 'Bass plays one of these' }, by: ['bass'] },
+            cable: { id: 'wave', colour: CORDS.bass, from: 'wave', to: `wave-${s.bassWave}`, hang: hang(56, -.08, .13), b: { fits: ['wave-saw', 'wave-square'], says: 'Bass plays one of these' }, by: ['bass'] },
         };
         // (a drum's name is in its pads' colour)
         case 'drums': return { bay: { title: 'The kit', jacks: s.drums.map((d, k): Jack => ({ id: `drum-${k}`, name: d.name, colour: `hsl(${d.hue} 88% 68%)`, on: !d.muted, act: ['slot', k], says: `${d.name} is on`, key: true })) } };
@@ -195,7 +198,7 @@ function voice(s: PatchState): { bay: Bay; cable?: Cable; note?: Note } {
                     ...beats.map((p): Jack => ({ id: `pulse-${p}`, name: PULSE_NAMES[p], colour: MACHINE_COLOURS.drift, on: s.pulse === p, act: ['pulse', p], says: p === 'duck' ? 'Drift ducks under the kick' : `Drift pulses in ${p}` })),
                 ] },
                 cable: {
-                    id: 'pulse', colour: CORDS.drift, light: MACHINE_COLOURS.drift, from: 'pulse', to: `pulse-${on ? s.pulse : '1/8'}`, hang: hang(60, .1, -.09), out: !on, dangle: DANGLE.short,
+                    id: 'pulse', colour: CORDS.drift, from: 'pulse', to: `pulse-${on ? s.pulse : '1/8'}`, hang: hang(60, .1, -.09), out: !on, dangle: DANGLE.short,
                     a: { fits: ['pulse'], says: 'Pulse comes out here', pull }, b: { fits: beats.map((p) => `pulse-${p}`), says: 'Pulse fits here: a beat, or the kick', pull }, by: ['drift'],
                 },
                 note: on ? undefined : { text: 'Pulse is off', of: ['pulse'], beside: true },
@@ -212,7 +215,7 @@ function voice(s: PatchState): { bay: Bay; cable?: Cable; note?: Note } {
             return {
                 bay: { title: 'The LFO moves', jacks: [{ id: 'lfo', name: 'LFO', colour: LFO, on: s.lfoOn, act: pull, says: 'The LFO is on' }, ...targets] },
                 cable: {
-                    id: 'lfo', colour: LFO_CORD, light: LFO, from: 'lfo', to: `lfo-${s.lfo}`, hang: hang(62, .12, -.1), out: !s.lfoOn, dangle: DANGLE.short,
+                    id: 'lfo', colour: LFO_CORD, from: 'lfo', to: `lfo-${s.lfo}`, hang: hang(62, .12, -.1), out: !s.lfoOn, dangle: DANGLE.short,
                     a: { fits: ['lfo'], says: 'The LFO comes out here', pull }, b: { fits: targets.map((t) => t.id), says: 'The LFO fits here: what it should move', pull }, by: ['rhythm'],
                 },
                 note: s.lfoOn ? undefined : { text: 'The LFO is off', of: ['lfo'], beside: true },

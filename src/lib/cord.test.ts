@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cordPath, createSway, lightDash, shadowPath } from './cord';
+import { cordPath, createSway, shadowPath } from './cord';
 
 const numbers = (d: string) => d.match(/-?\d+(\.\d+)?/g)!.map(Number);
 /** The height of a cubic at `t` */
@@ -51,13 +51,5 @@ describe('a patch cord (item 83)', () => {
 		s.push(300, 0);
 		for (let i = 0; i < 20; i++) s.step(5);
 		expect(Math.abs(s.at.x)).toBeLessThan(60);
-	});
-
-	it('a light starts just before a cord\'s first end and leaves by its last', () => {
-		const offset = (t: number) => Number(lightDash(t).offset);
-		const long = Number(lightDash(0).array.split(' ')[0]);
-		expect(offset(0)).toBe(long);      // all of it before the start
-		expect(offset(1)).toBe(-100);      // all of it past the end
-		expect(offset(0.5)).toBeLessThan(offset(0.4));
 	});
 });

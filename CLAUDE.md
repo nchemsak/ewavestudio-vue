@@ -200,7 +200,7 @@ src/components/
                          template (they change 30 times a second)
   AppLogo.vue            The logo in the theme's colours; its drawing is src/lib/logo.ts, its icons' script
                          scripts/render-icons.mjs (docs/conventions.md, "The logo")
-  PartBoxes.vue, InstrumentKeys.vue, CableBacks.vue, CordShape.vue, CordLights.vue  The Full view
+  PartBoxes.vue, InstrumentKeys.vue, CableBacks.vue, CordShape.vue  The Full view
                          from 1200 px: its four boxes and their cord, the instruments' keys beside the
                          pads, the backs of all four and their cables (docs/cables.md)
   modules/*.vue          The cards and pedals: Envelope, Filter, PitchEnv, Noise, FM, Unison,
@@ -303,8 +303,8 @@ src/lib/                 Pure logic, unit-tested
                          (the Open lists' stars and search, which records are saves), albums.ts,
                          draft.ts (the safety copy of what isn't saved), inflate.ts: docs/projects.md
   schema/projectSchema.ts  The project file's check and the v1 → v2 migration
-  cables.ts, cord.ts     The backs' sockets, keys and cables, worked out from the front's switches; a
-                         cord's curve and spring (docs/cables.md)
+  cables.ts, cord.ts, sand.ts  The backs' sockets, keys and cables, worked out from the front's switches; a
+                         cord's curve and spring; the sand that runs in it (docs/cables.md)
   noise/, lfoVisual.ts, lfoPlot.ts, shapeViews.ts, drumPicture.ts, padColour.ts, bassView.ts, driftView.ts,
   tapTempo.ts, tempoKeys.ts, lfoMoves.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts,
   random.ts, meter.ts, tour.ts,
@@ -557,12 +557,11 @@ see both?"; note by note: docs/plan.md, "Decided in the review after PR 220"; th
 99 was PR 221 (the views: the Melody Maker's melody over a two-octave piano that lights, across or as falling notes; a
 pad's settings stand out, the rest dark; the app in the middle of a tall window; Play the Simple view's largest key; Build
 the song without its ▶; a new project at 90 BPM: docs/melody-maker.md, docs/synth.md, "Pad settings", docs/play-view.md).
+Item 100 was PR 222 (any album's picture can be changed, to one of fourteen; sand in the cables, pushed on by each hit:
+docs/projects.md, "Albums", docs/cables.md).
 
 Next, in this order:
 
-100. **Album pictures and the cables' sand** (notes 9 and 10): any of the three albums' covers can be changed, from
-    fourteen: today's sunset, sea and hills, and the eleven picked (kept beside the albums' names, and in a backup); the
-    light along a live cable becomes hundreds of fine grains, pushed on by each hit. Drawings: `scripts/mockups-220/`.
 101. **Songs by ear** (notes 1, 11 and 12): a listening page first. The newer sounds used where they suit (a guitar, Near–Far
     and Breathe, Climb, two or three Drift sounds a kind instead of one); Uplifting named Trance; new kinds to hear in
     Ambient, Club, Experimental, Nightmare and Underwater; Bells, Phase, Marbles, Wonky and Dungeon out of the list, their

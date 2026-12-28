@@ -1,34 +1,35 @@
 // src/composables/useCords.ts
 // The cords on a page (the plan's item 83): PartBoxes' mint one, and the backs' (CableBacks.vue).
-// Each has a spring of its own (push it and it sways), and lights that run along it when something
-// passes. They take their own frames while anything moves, none at rest (docs/rail.md, "The views'
-// clock", is for what moves with the sound), and none at all with reduced motion.
-import { onBeforeUnmount, ref, shallowRef, type Ref } from 'vue';
+// Each has a spring of its own (push it and it sways), and sand in it that's pushed on when something
+// passes (item 100, sand.ts). They take their own frames while anything moves, none at rest (docs/rail.md,
+// "The views' clock", is for what moves with the sound), and none at all with reduced motion.
+import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import type { CordPlug } from '../components/CordShape.vue';
-import { cordPath, createSway, lightDash, shadowPath, type End, type Hang } from '../lib/cord';
+import { cordPath, createSway, shadowPath, type End, type Hang } from '../lib/cord';
+import type { createSand } from '../lib/sand';
 
-/** `off`: how far its shadow falls from it in its middle; `light`: its lights' colour, its own if there's none */
-export type CordSpec = { id: string; colour: string; light?: string; width: number; a: End; b: End; hang: Hang; off?: number; plugs: CordPlug[] };
+/** `off`: how far its shadow falls from it in its middle; `sand`: its grains' colour, for one that carries something */
+export type CordSpec = { id: string; colour: string; sand?: string; width: number; a: End; b: End; hang: Hang; off?: number; plugs: CordPlug[] };
 type Cord = CordSpec & { sway: ReturnType<typeof createSway>; from?: { a: End; b: End; at: number } };
 
-/** How long a light takes along a cord, and a plug from one socket to another (ms) */
-const RUN_MS = 420, MOVE_MS = 380;
+/** How long a plug takes from one socket to another (ms) */
+const MOVE_MS = 380;
 const OFF = 15;
-/** The lights each cord has (CordLights.vue): a note may start before the last one's has arrived */
-export const LIGHTS = 3;
 const ease = (t: number) => 1 - (1 - t) ** 3;
 const apart = (p: End, q: End) => Math.hypot(p.x - q.x, p.y - q.y);
 
-/** `lights`: the layer the lights are in, over the cords */
-export function useCords(lights: Ref<{ svg: SVGSVGElement | null } | null>) {
+export function useCords() {
     const cords = shallowRef<Cord[]>([]);
     // What CordShape draws: each cord's path, its shadow's, and its plugs
     const paths = shallowRef<string[]>([]);
     const shades = shallowRef<string[]>([]);
     const plugs = shallowRef<CordPlug[][]>([]);
     const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const runs = new Map<string, number[]>();
-    let raf = 0, last = 0, moved = false;
+    /** The canvas the sand is on, over the cords, and what's to pass along which cord, and when */
+    const canvas = ref<HTMLCanvasElement | null>(null);
+    let sand: ReturnType<typeof createSand> | null = null;
+    let due: { id: string; at: number }[] = [];
+    let raf = 0, last = 0, moved = false, laid = false;
 
     /** Where a cord's ends are now: on its way, a plug crosses in an arc */
     function ends(c: Cord, now: number): { a: End; b: End } {
@@ -55,26 +56,8 @@ export function useCords(lights: Ref<{ svg: SVGSVGElement | null } | null>) {
         paths.value = p;
         shades.value = r;
         plugs.value = g;
-    }
-
-    function drawLights(now: number): boolean {
-        let busy = false;
-        cords.value.forEach((c, i) => {
-            const was = runs.get(c.id)?.length, list = (runs.get(c.id) ?? []).filter((t) => now - t < RUN_MS);
-            runs.set(c.id, list);
-            if (list.length) busy = true;
-            if (!list.length && !was) return;
-            lights.value?.svg?.querySelectorAll<SVGGElement>(`[data-light="${c.id}"]`).forEach((el, k) => {
-                const from = list[list.length - 1 - k];
-                if (from === undefined || now < from) { el.style.display = 'none'; return; }
-                const dash = lightDash((now - from) / RUN_MS);
-                el.style.display = 'inline'; // (the stylesheet hides one at rest: clearing this would show none)
-                el.style.strokeDasharray = dash.array;
-                el.style.strokeDashoffset = dash.offset;
-                for (const p of el.children) p.setAttribute('d', paths.value[i]);
-            });
-        });
-        return busy;
+        sand?.lay(cords.value.map((c, i) => ({ ...c, ...ends(c, now), sway: c.sway.at, d: p[i], plugs: g[i] })));
+        laid = true;
     }
 
     function tick(now: number) {
@@ -85,18 +68,28 @@ export function useCords(lights: Ref<{ svg: SVGSVGElement | null } | null>) {
             if (c.sway.step(dt)) moving = true;
             if (c.from) { if (now - c.from.at < MOVE_MS) moving = true; else c.from = undefined; }
         }
-        // (once more as they come to rest; while only lights run, the cords aren't drawn again)
+        // (once more as they come to rest; while only the sand runs, the cords aren't drawn again)
         if (moving || moved) draw(now);
         moved = moving;
-        const busy = drawLights(now);
-        raf = busy || moving ? requestAnimationFrame(tick) : 0;
+        if (due.length) due = due.filter((h) => { if (h.at <= now) sand?.hit(h.id); return h.at > now; });
+        const running = sand?.step(dt);
+        if (running || laid) sand?.draw();
+        laid = false;
+        raf = running || moving || due.length ? requestAnimationFrame(tick) : 0;
         if (!raf) last = 0;
     }
     const wake = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    onMounted(async () => {
+        const its = await import('../lib/sand').catch(() => null); // (offline before the app is kept: cords without sand)
+        if (!its || !canvas.value) return;
+        sand = its.createSand(canvas.value);
+        draw();
+        wake();
+    });
     onBeforeUnmount(() => cancelAnimationFrame(raf));
 
     return {
-        cords, paths, shades, plugs,
+        cords, paths, shades, plugs, canvas,
         /** The cords as they should be. `move`: one whose end is somewhere else now goes there, plug in hand */
         set(list: CordSpec[], move = false) {
             const old = new Map(cords.value.map((c) => [c.id, c]));
@@ -113,10 +106,10 @@ export function useCords(lights: Ref<{ svg: SVGSVGElement | null } | null>) {
             draw(now);
             wake();
         },
-        /** A light along a cord, `after` ms from now */
+        /** Something passes along a cord, `after` ms from now: its sand is pushed on */
         run(id: string, after = 0) {
             if (still) return;
-            runs.set(id, [...(runs.get(id) ?? []), performance.now() + after]);
+            due.push({ id, at: performance.now() + after });
             wake();
         },
         push(id: string, x: number, y: number) {

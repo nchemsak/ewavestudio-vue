@@ -115,7 +115,7 @@ notes, and docs/") lists the other files.
 - **Albums** (item 84, the maintainer's note 1 after PR 206: "Be able to assign songs to 3 different
   project albums that can be named. This will also help with save file management"; the designer's
   sketch on that review's page). Three labels: a save is in one of them or in none. Over every Open
-  list, **All** and a key for each album with its cover (a sun, a sea and hills), its name and how
+  list, **All** and a key for each album with its cover (its picture: below), its name and how
   many saves are in it (`AlbumBar.vue`). A key shows that album alone, with its name under the keys, to
   change: Enter or a click elsewhere keeps it, Escape doesn't, an empty one is "Album 1" again (40
   characters at most). Stars, ★ Starred and the search box work inside it. The list always opens on
@@ -124,6 +124,14 @@ notes, and docs/") lists the other files.
     in the row's place (`AlbumPick.vue`): No album, or one of the three. Escape leaves it as it was,
     the keyboard back on the cover. A save moved out of the album showing stays in its place until the
     list opens again, as one starred does.
+  - **An album's picture can be changed** (item 100, the maintainer's note 9 after PR 220: "make it so the album
+    image can be changed for any of the saved albums"). The album shown has its cover beside its name, with a small
+    ✎: a press opens the fourteen there (Sunset, Sea, Hills, Beach, Moon, Planet, City by day, City at night, Night
+    drive, Fire, Cassette, Swirl, Jellyfish, Blossom: the first three were all there was, the eleven the maintainer
+    picked of sixteen), one press picks and closes, Escape leaves it. Two albums may have the same one. The picture is
+    this browser's, as the name is, but in a setting of its own (`album-covers`): an open page of an older version
+    writes the names alone, and would have dropped the pictures. The ids (`COVERS` in `albums.ts`) are saved: never
+    rename one, and one this version doesn't know shows the album's first.
   - **Kept with the save**, as its ☆ is: `meta.album` on its record, 1 to 3, only when it's in one
     (`setAlbum()` in `projects.ts`). A Save keeps it, its date doesn't change, Save as… makes a save in
     none, and a share link or Save to a file says nothing of it. The three names are this browser's
@@ -131,15 +139,17 @@ notes, and docs/") lists the other files.
   - **In a backup** each save's file has its album and that album's name. Open a file finds the album
     by its name (capitals aside, and the name here keeps its own), as another browser may have other
     albums; else one that nobody has used or named takes the name, its own number first
-    (`albumFor()`). With none free, the save comes in without one and the list says so. A single
+    (`albumFor()`). A picture that was changed goes along (`meta.albumCover`), into an album that has no songs here and
+    whose own picture nobody changed. With none free, the save comes in without one and the list says so. A single
     file of a backup brings its ☆ and album too (`restoreMarks()`).
   - The Simple view's keys are a finger's size (44 px), each name under its cover; a phone's are the
     covers alone with their numbers, the album's name on one line. It's a chunk of its own
-    (`src/components/albums/`, with the three covers), fetched as the File or ☰ menu opens.
+    (`src/components/albums/`, with the fourteen covers), fetched as the File or ☰ menu opens.
   - An order, playing an album through and exporting one as a set wait for v3 (docs/plan.md).
   - Counted: `project/album` (a save put in one), `project/album_filter` (one shown),
-    `project/album_name`. Browser tests: "item 84: three albums over the list…", "…the Simple view's
-    menu has the albums…", and phone mode's "item 84: the phone's ☰…".
+    `project/album_name`, `project/album_picture`. Browser tests: "item 84: three albums over the list…", "…the Simple view's
+    menu has the albums…", and phone mode's "item 84: the phone's ☰…"; for the pictures, "item 100: any album's
+    picture…", "…in the Simple view's menu…", and phone mode's "item 100: …in the ☰ menu…".
 - **New and a deleted open project start from factory defaults** (item 74, note 26: a delete
   wiped the next project opened). File → New, deleting the open project and Clear all call
   `projectStore.newProject(name, data, { reset: true })`, which builds the new project from the
@@ -401,7 +411,7 @@ notes, and docs/") lists the other files.
   pressed: no more hint, see "Melody Maker"), `scope-mode` (the rail's scope: `wave` or `xy`),
   `last-visit` (the day of the last visit, a day number, for the counter's returns; never sent:
   see "Analytics"), `backup-reminder` (the reminder to back up is settled: `made` or `no`, item
-  81), `albums` (the three albums' names, item 84), `tour` (the quick tour: `due` from the very first
+  81), `albums` (the three albums' names, item 84), `album-covers` (their pictures, item 100), `tour` (the quick tour: `due` from the very first
   visit, `seen` once it has shown; none in a browser from before item 57). In `sessionStorage`: `tab` (the tab's id, for its
   safety copy, item 84).
 - `instruments[]` holds only the synth lane (`synth-voice`) since PR 120, which removed the

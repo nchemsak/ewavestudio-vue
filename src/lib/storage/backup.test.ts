@@ -202,6 +202,22 @@ describe('A backup keeps the albums, and what nobody named (item 84)', () => {
 		expect([albums, noAlbum]).toEqual([['Night drives', 'By the sea', 'Album 3'], []]);
 	});
 
+	it("an album's picture goes along once it was changed, and only into an album nobody has used here (item 100)", async () => {
+		const records = [saved('a', 'One', 3000, project(100), { album: 1 }), saved('b', 'Two', 2000, project(101), { album: 2 })];
+		const entries = backupEntries(records, ['By the sea', 'Night drives', 'Album 3'], ['sun', 'planet', 'hills']);
+		const metas = entries.map((e) => JSON.parse(new TextDecoder().decode(e.data)).meta);
+		expect(metas.map((m) => m.albumCover)).toEqual([undefined, 'planet']);
+		expect('albumCover' in metas[0]).toBe(false);
+		const { saves } = await readSaves([asFile('b.zip', zipFiles(entries))]);
+		// (Night drives is the first album here)
+		expect(planRestore(saves, [], undefined, [...mine], ['sun', 'sea', 'hills']).covers).toEqual(['planet', 'sea', 'hills']);
+		const here = [saved('x', 'Mine', 1, project(90), { album: 2 })] as any;
+		const { covers, add } = planRestore(saves, here, undefined, ['Album 1', 'Night drives', 'Album 3'], ['sun', 'sea', 'hills']);
+		expect([covers, add.map((r) => r.meta.album)]).toEqual([['sun', 'sea', 'hills'], [1, 2]]);
+		// (a file of an older version has none)
+		expect(planRestore(saves.map(({ albumCover: _, ...s }) => s), [], undefined, [...mine], ['sun', 'sea', 'hills']).covers).toEqual(['sun', 'sea', 'hills']);
+	});
+
 	it('with every album taken here, its saves are in none, and that is said', () => {
 		const here = [saved('x', 'Mine', 1, project(90), { album: 3 })] as any;
 		const { add, albums, noAlbum } = planRestore([

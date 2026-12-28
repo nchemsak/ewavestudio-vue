@@ -549,7 +549,7 @@ Decided in the review after PR 220 (the maintainer's twelve notes, 28 December 2
 consider. Please review, make recommendations, and push back on any updates you disagree with"; each checked on the built
 app and in the code; Claude's review page "Ephemeral Wave: your notes after PR 220", private to the maintainer, six
 choices, the answers in CLAUDE.md, "Planned work"). **Three items before 98 and 58**: 99 (the views: PR 221), 100
-(album pictures and the cables' sand), 101 (songs by ear). Note by note (the mockups: `scripts/mockups-220/`):
+(album pictures and the cables' sand: PR 222), 101 (songs by ear). Note by note (the mockups: `scripts/mockups-220/`):
 - **Note 1, are the newer sounds used in Roll a song?** Counted over every kind: not enough. Never used: the ambient sounds'
   Near–Far and Breathe, Chop's Spread. In one kind only: Climb and the slow LFO (Slipstream), Skip (Jersey), all six
   guitars (Fuzz), drums made with the Synth (Homemade), Sizzle (Soundtrack). Item 101, in some songs of a kind, never all: rain far away in Lofi and
@@ -587,7 +587,7 @@ Decided in item 84 (Claude's, in building it): **"My song 1"** filled in at a fi
 enough, rather than a silent name or an empty box; **the safety copy opens by itself**, marked as not
 saved, rather than asking "Restore?"; it's no save, so no list or backup shows it; **a save is in one
 album or in none**, not in several; the album's covers are drawn (a sun, a sea, hills), not picked from
-pictures; Clear all is the Full view's only.
+pictures (since item 100, any of fourteen drawn ones); Clear all is the Full view's only.
 
 Decided in item 85 (Claude's, in building it): **one typeface in two cuts**, Recursive, which Sunrise
 had already, rather than a second family; the letters grew inside the lines they had, so **no card is a

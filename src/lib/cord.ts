@@ -2,7 +2,7 @@
 // A patch cord that hangs (the plan's item 83): two ends, each leaving its own way (out of a
 // plug's side, or straight out of a panel), gravity on what's between them, a shadow that falls further
 // off where the cord stands off the metal, and a spring, so a cord sways when it's moved and comes to
-// rest. useCords.ts draws them, CordShape.vue is their look.
+// rest. useCords.ts draws them, CordShape.vue is their look, and sand.ts what runs in them.
 
 /** An end: where the cord starts, and the way it leaves (a unit step; 0, 0 out of a socket seen from the front) */
 export type End = { x: number; y: number; dx: number; dy: number };
@@ -16,14 +16,14 @@ type Point = { x: number; y: number };
 const curve = (a: Point, c1: Point, c2: Point, b: Point) => `M${n(a.x)} ${n(a.y)} C${n(c1.x)} ${n(c1.y)}, ${n(c2.x)} ${n(c2.y)}, ${n(b.x)} ${n(b.y)}`;
 
 /** The two handles a cord's cubic bends to */
-function handles(a: End, b: End, h: Hang, sway: Sway) {
+export function handles(a: End, b: End, h: Hang, sway: Sway) {
     const reach = h.reach ?? 0, sagB = h.sagB ?? h.sagA;
     return [
         { x: a.x + a.dx * reach + h.sagA * (h.leanA ?? 0) + sway.x, y: a.y + a.dy * reach + h.sagA + sway.y },
         { x: b.x + b.dx * reach + sagB * (h.leanB ?? 0) + sway.x, y: b.y + b.dy * reach + sagB + sway.y },
     ];
 }
-const REST = { x: 0, y: 0 };
+export const REST = { x: 0, y: 0 };
 
 export function cordPath(a: End, b: End, h: Hang, sway: Sway = REST): string {
     const [c1, c2] = handles(a, b, h, sway);
@@ -58,7 +58,5 @@ export function createSway(stiffness = 95, damping = 5.2) {
     };
 }
 
-const LIGHT = 9;
-/** A light on its way along a cord whose length counts as 100: `t` from 0 (just in) to 1 (gone).
-    What the dash is set to, so a short bright piece of the cord moves from its first end to its last */
-export const lightDash = (t: number) => ({ array: `${LIGHT} 400`, offset: String((LIGHT - t * (100 + LIGHT)).toFixed(1)) });
+/** The colour of the sand in a coloured cord (sand.ts) */
+export const SAND = 'rgba(26, 15, 10, .8)';

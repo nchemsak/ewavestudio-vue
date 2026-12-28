@@ -4,22 +4,22 @@
 <template>
     <button v-if="!open" ref="sleeve" type="button" class="al-sleeve" :aria-label="`Album of ${save}: ${album ? names[album - 1] : 'none'}`"
         :title="album ? `In “${names[album - 1]}”: press to move it` : 'Put it in an album'" @click.stop="emit('open')">
-        <AlbumCover :album="album" />
+        <AlbumCover :cover="album ? covers[album - 1] : undefined" />
     </button>
     <div v-else ref="row" class="al-pick" role="group" :aria-label="`Album for ${save}`" @keydown.escape.stop.prevent="emit('close')">
         <button v-for="n in CHOICES" :key="n" type="button" class="al-choice hw-cap" :aria-pressed="n === (album ?? 0)"
             :aria-label="n ? names[n - 1] : 'No album'" :title="n ? names[n - 1] : 'No album'" @click.stop="choose(n)">
-            <AlbumCover :album="n" /><span class="al-name">{{ n ? names[n - 1] : 'None' }}</span>
+            <AlbumCover :cover="n ? covers[n - 1] : undefined" /><span class="al-name">{{ n ? names[n - 1] : 'None' }}</span>
         </button>
     </div>
 </template>
 
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue';
-import { ALBUMS, type Album } from '../../lib/storage/albums';
+import { ALBUMS, type Album, type Cover } from '../../lib/storage/albums';
 import AlbumCover from './AlbumCover.vue';
 
-const props = defineProps<{ album?: Album; names: string[]; save: string; open: boolean }>();
+const props = defineProps<{ album?: Album; names: string[]; covers: Cover[]; save: string; open: boolean }>();
 const emit = defineEmits<{ (e: 'open'): void; (e: 'close'): void; (e: 'move', album: Album | null): void }>();
 const CHOICES = [0, ...ALBUMS] as const;
 

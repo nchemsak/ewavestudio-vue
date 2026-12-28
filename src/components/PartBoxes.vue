@@ -37,14 +37,15 @@
             <CordShape v-for="(c, i) in cords" :key="`s-${c.id}`" shadow :d="shades[i] ?? ''" :width="c.width" :plugs="plugs[i]" />
             <CordShape v-for="(c, i) in cords" :key="c.id" :d="paths[i] ?? ''" :colour="c.colour" :width="c.width" :plugs="plugs[i]" />
         </svg>
-        <CordLights ref="lights" class="parts-cords" :cords="cords" :width="size.w" :height="size.h" />
+        <!-- (the sand in it, on a layer of its own) -->
+        <canvas ref="canvas" class="parts-cords parts-sand" aria-hidden="true"></canvas>
     </div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref, defineAsyncComponent } from 'vue';
-import CordLights from './CordLights.vue';
 import { useCords } from '../composables/useCords';
+import { SAND } from '../lib/cord';
 import { chainCells, SLOT_NAMES, slotColour, type Chain } from '../lib/patterns/slots';
 import { everyViewFrame, wakeViews, watchOnScreen, type OnScreen } from '../lib/viewClock';
 import type { PartId } from '../lib/cables';
@@ -65,7 +66,7 @@ const props = defineProps<{
     /** The sound's: the instrument's level now, and whether anything sounds */
     level: () => number;
     active: () => boolean;
-    /** Refs, so a step doesn't redraw the boxes: the light on the cord follows them */
+    /** Refs, so a step doesn't redraw the boxes: the sand in the cord follows them */
     clock: { step: Ref<number>; playing: Ref<boolean> };
 }>();
 const emit = defineEmits<{ (e: 'open', part: PartId): void; (e: 'all'): void }>();
@@ -125,10 +126,10 @@ function drawWave(_now: number, dt: number) {
 // From under the pads' middle to the open box, across the gap over the boxes (the root's padding)
 // (a chunk of its own, with the backs': it's only the cord's look, and the first page is near its size limit)
 const CordShape = defineAsyncComponent(() => import('./CordShape.vue'));
-const root = ref<HTMLElement | null>(null), lights = ref<InstanceType<typeof CordLights> | null>(null);
+const root = ref<HTMLElement | null>(null);
 const size = ref({ w: 0, h: 0 });
-const { cords, paths, shades, plugs, set, run, push } = useCords(lights);
-const GREEN = '#2f9a6c'; // (the LEDs' own, as rubber; its light is theirs)
+const { cords, paths, shades, plugs, canvas, set, run, push } = useCords();
+const GREEN = '#2f9a6c'; // (the LEDs' own, as rubber)
 // (a low window's gap is lower: smaller plugs on a thinner cord, which hangs less)
 const TALL = { plug: 0.82, width: 11, reach: [24, 22], sag: [14, 14] }, LOW = { plug: 0.62, width: 8.6, reach: [9, 13], sag: [5, 5] };
 function lay(move = false) {
@@ -138,7 +139,7 @@ function lay(move = false) {
     const from = { x: o.width / 2, y: 0 }, to = { x: jack.left + jack.width / 2 - o.left, y: jack.top - o.top };
     const k = to.y < 70 ? LOW : TALL, out = 30 * k.plug; // (a plug is 30 long)
     set([{
-        id: 'open', colour: GREEN, light: 'var(--hw-led)', width: k.width, off: k.width,
+        id: 'open', colour: GREEN, sand: SAND, width: k.width, off: k.width,
         a: { x: from.x, y: from.y + out, dx: 0, dy: 1 }, b: { x: to.x, y: to.y - out, dx: 0, dy: -1 },
         hang: { reach: k.reach[0] + k.reach[1] * Math.min(1, Math.abs(from.x - to.x) / 420), sagA: k.sag[0], sagB: k.sag[1] },
         plugs: [{ kind: 'side', ...from, turn: 90, size: k.plug }, { kind: 'side', ...to, turn: 270, size: k.plug }],
@@ -147,7 +148,7 @@ function lay(move = false) {
 watch(() => props.open, () => nextTick(() => lay(true)));
 // (measured flat: a box on its side has no width, and turned away it's hidden)
 watch(() => props.turned, (to) => { if (!to) setTimeout(() => lay(), 700); });
-// A light on every beat, and a push as Play starts
+// The sand pushed on at every beat, and the cord pushed as Play starts
 watch(() => (props.clock.playing.value ? props.clock.step.value : -1), (s, was) => {
     if (s < 0 || props.turned) return;
     if (was === -1) push('open', 60, 60);
@@ -311,6 +312,8 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
     transition: opacity .15s .5s;
     z-index: 5;
 }
+
+.parts-sand { will-change: transform; } /* (a layer of its own) */
 
 .away .parts-cords {
     opacity: 0;

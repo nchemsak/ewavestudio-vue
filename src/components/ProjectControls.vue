@@ -76,7 +76,7 @@
                 </div>
                 <div class="pc-pm-list">
                     <div v-if="projects.length" class="pc-albums">
-                        <AlbumBar :saves="projects" :names="albums" :album="album" @choose="showAlbum" @rename="renameAlbum" />
+                        <AlbumBar :saves="projects" :names="albums" :covers="covers" :album="album" @choose="showAlbum" @rename="renameAlbum" @picture="coverAlbum" />
                     </div>
                     <p v-if="restored" class="pc-restored" role="status">{{ restored }}</p>
                     <p v-if="projects.length === 0" class="pc-pm-empty">{{ noSaves }}</p>
@@ -85,7 +85,7 @@
                         <button class="pc-pm-star" :class="{ on: p.meta?.starred }" :aria-pressed="p.meta?.starred ? 'true' : 'false'"
                             :aria-label="`Star ${p.meta?.name || 'Untitled'}`" @click.stop="toggleStar(p)">{{ p.meta?.starred ? '★' : '☆' }}</button>
                         <span class="pc-album" :class="{ wide: moving === p.projectId }">
-                            <AlbumPick :album="p.meta?.album" :names="albums" :save="p.meta?.name || 'Untitled'" :open="moving === p.projectId"
+                            <AlbumPick :album="p.meta?.album" :names="albums" :covers="covers" :save="p.meta?.name || 'Untitled'" :open="moving === p.projectId"
                                 @open="moving = p.projectId" @close="moving = ''" @move="(to: any) => moveTo(p, to)" /></span>
                         <template v-if="moving !== p.projectId">
                             <button class="pc-pm-pname" :aria-current="p.projectId === store.projectId ? 'true' : undefined"
@@ -143,7 +143,7 @@
 
                             <!-- The three albums (item 84) -->
                             <div v-if="projects.length" class="pc-albums">
-                                <AlbumBar :saves="projects" :names="albums" :album="album" @choose="showAlbum" @rename="renameAlbum" />
+                                <AlbumBar :saves="projects" :names="albums" :covers="covers" :album="album" @choose="showAlbum" @rename="renameAlbum" @picture="coverAlbum" />
                             </div>
 
                             <!-- A search box once the list is long, and Starred once a save is (item 78) -->
@@ -162,7 +162,7 @@
                                         :title="p.meta?.starred ? 'Starred: first in the list' : 'Star it: starred saves come first'"
                                         @click.stop="toggleStar(p)">{{ p.meta?.starred ? '★' : '☆' }}</button>
                                     <span class="pc-album" :class="{ wide: moving === p.projectId }">
-                                        <AlbumPick :album="p.meta?.album" :names="albums" :save="p.meta?.name || 'Untitled'"
+                                        <AlbumPick :album="p.meta?.album" :names="albums" :covers="covers" :save="p.meta?.name || 'Untitled'"
                                             :open="moving === p.projectId" @open="moving = p.projectId" @close="moving = ''"
                                             @move="(to: any) => moveTo(p, to)" /></span>
                                     <template v-if="moving !== p.projectId">
@@ -333,7 +333,7 @@ import {
 } from '../lib/storage/projects';
 import { NoAnswerError } from '../lib/storage/db';
 import { NewerVersionError, newerMessage } from '../lib/schema/projectSchema';
-import { albumNames, setAlbumNames, type Album } from '../lib/storage/albums';
+import { albumCovers, albumNames, setAlbumCovers, setAlbumNames, type Album, type Cover } from '../lib/storage/albums';
 import { buildExportFile, downloadFile, downloadJson, importJson, importedName } from '../lib/storage/exportImport';
 import { storageKey } from '../lib/storage/namespace';
 import { shareUrl } from '../lib/storage/shareCode';
@@ -433,6 +433,7 @@ async function refreshList() {
     }
     projects.value = orderSaves(all.filter(isSaved));
     albums.value = albumNames();
+    covers.value = albumCovers();
     // The reminder's count follows, and it goes when they do (a delete, Clear all)
     if (remind.value) remind.value = projects.value.length >= REMIND_FROM ? projects.value.length : 0;
 }
@@ -486,6 +487,7 @@ const loadAlbums = () => import('./albums/albumParts');
 const AlbumBar = defineAsyncComponent(() => loadAlbums().then((m) => m.AlbumBar));
 const AlbumPick = defineAsyncComponent(() => loadAlbums().then((m) => m.AlbumPick));
 const albums = ref(albumNames());
+const covers = ref(albumCovers());
 const album = ref(0);   // the one showing; 0: every save
 const moving = ref(''); // the save whose row shows the albums to choose from
 const moved = ref(new Set<string>());
@@ -504,6 +506,10 @@ async function moveTo(p: any, to: Album | null) {
 function renameAlbum(n: number, name: string) {
     albums.value = setAlbumNames(albums.value.map((was, i) => (i === n - 1 ? name : was)));
     count('project/album_name');
+}
+function coverAlbum(n: number, cover: Cover) {
+    covers.value = setAlbumCovers(covers.value.map((was, i) => (i === n - 1 ? cover : was)));
+    count('project/album_picture');
 }
 // ALBUMS END
 

@@ -4,7 +4,7 @@ The Full view from 1200 px (the plan's item 83): the pads' piece, four boxes wit
 under them, and the backs, where the cables are. Read it before changing what sits where in the Full
 view, the boxes (`PartBoxes.vue`), the instruments' keys (`InstrumentKeys.vue`), the backs
 (`CableBacks.vue`, `src/lib/cables.ts`) or the cords (`cord.ts`, `useCords.ts`, `CordShape.vue`,
-`CordLights.vue`), and update it in the same PR. The sizes, and the layout under 1200 px, are in
+`sand.ts`), and update it in the same PR. The sizes, and the layout under 1200 px, are in
 docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the other files.
 
 ## The Full view in pieces
@@ -142,12 +142,21 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   | Pedals | A key for each pedal, in the sound's order, joined by short black cables; the four instruments in; their way out |
   | Song | Into the mix: the pedals, and each instrument that goes past them; the speakers |
 
-- **Lights** run along a cable as the notes of the instruments it carries play (`by`; `after` is how
-  long the sound takes to get there): `playsAt()` in `DrumSequencer.vue`, so a muted or soloed-out
-  instrument has none. A light takes 420 ms along any cable. On the front, one runs down the green cord
-  on every beat. None with `prefers-reduced-motion`, and then the backs change at once too.
-- **Colours**: an instrument's cable is a deeper shade of its colour, as rubber has it (`CORDS`), and its light
-  and the name over its socket the colour itself (`MACHINE_COLOURS`; a unit test compares them with
+- **Sand in the cables** (item 100, the maintainer's note 10 after PR 220: "Try one that has like sand or tons of
+  tiny black dots moving representing electrons"; picked of sand, bigger electrons, dashes, a glow, nothing and
+  the ball of light that ran along them until then). Hundreds of fine grains lie still in every cable that
+  carries notes. As a note of an instrument it carries plays (`by`; `after` is how long the sound takes to get
+  there; `playsAt()` in `DrumSequencer.vue`, so a muted or soloed-out one moves nothing), they're pushed on,
+  about 60 px, and slow down within half a second, so the beat is seen; hits close together keep them running, up to
+  a limit (`createFlow()`). Dark in a coloured cable, pale in a black one, where dark ones wouldn't show
+  (`sandIn()` in `cables.ts`). A cable that's out has none, nor has one that only says where something goes (the
+  Generate's). On the front, every beat pushes the green cord's. With `prefers-reduced-motion` they lie still,
+  and then the backs change at once too.
+  - `src/lib/sand.ts` draws them (a chunk of its own, 3 kB): `cordLine()` is where points along a cord are, and
+    each grain a fixed place in it and across it, moved on together, a little slower at the sides. Where one cord
+    lies over another, the grains of the one below are hidden.
+- **Colours**: an instrument's cable is a deeper shade of its colour, as rubber has it (`CORDS`), and the
+  name over its socket the colour itself (`MACHINE_COLOURS`; a unit test compares them with
   `_themes.scss`'s `--mc`); the LFO's amber (blue in Analog, as its card: `--cord-lfo`), Compose's tunes the
   accent (what makes something); a pedal's name in its own (`--pedal-drive`...). The name is coloured only
   while the cable's in, so the colour isn't the only sign: the plug is.
@@ -164,14 +173,16 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   side when loose or in hand, deeper colours. `cordPath()` (`src/lib/cord.ts`) is a cubic that hangs, each end
   leaning its own way; `shadowPath()` is its shadow, close beside the plugs and further off where the cord
   stands off the metal; `useCords.ts` gives each a damped spring (moved, it sways, then rests) and moves
-  plugs and lights in its own frames, none at rest; `CordShape.vue` draws one, the shadows of all of them
+  plugs and sand in its own frames, none at rest; `CordShape.vue` draws one, the shadows of all of them
   first, under every cord.
-- **No CSS filters in them, and the lights in a layer of their own** (`CordLights.vue`): a blur is drawn
-  again at every frame of anything in its `<svg>`. Playing at 1600 × 1200 (measured with software
+- **No CSS filters in them, and the sand in a layer of its own**, a canvas as large as the cables that have some: a blur
+  is drawn again at every frame of anything in its `<svg>`. Playing at 1600 × 1200 (measured with software
   drawing, the worst case; the page before item 83 took 65–72 % of a core), All cables took 220 % with
   blurred shadows and glowing lights; with a few strokes for the shadow and the lights apart, 76 % at 60
   frames a second. Rubber costs the same as the cords before it (126–129 % beside 122–130 %, every process,
-  a rolled song playing). Safari has no filters inside an `<svg>` either.
+  a rolled song playing), and so does the sand beside the ball of light (79 % beside 82 % on the backs, 85 % beside
+  77 % on the front, every process, the same rolled song at 1600 × 1000): only the canvas is drawn again as the
+  grains move, not the cords. Safari has no filters inside an `<svg>` either.
 - **For a screen reader or a keyboard**: each socket that does something is a button, named by what's true
   when it's in ("The LFO moves Pitch"), pressed when it is, as is each key ("Reverb is on"); Tab goes in the
   order the sound travels. The loose plugs, the labels and the tape are for the eye and the mouse: the
@@ -180,8 +191,8 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   on or off is a key (`key: true`), something that goes somewhere is a cable, with a hang of its own. Then a
   `Jack` with an `Act` in `cables.ts`, its case in `patch()`, its state in `cableState` and `PatchState`.
   `cables.test.ts` then checks that it's down when a cable ends in it.
-- Tests: `src/lib/cables.test.ts` and `cord.test.ts`; the "item 83: …" and "item 89: …" tests in
+- Tests: `src/lib/cables.test.ts`, `cord.test.ts` and `sand.test.ts`; the "item 83: …" and "item 89: …" tests in
   `e2e/app.spec.ts` (All cables by click, by hand and by keyboard, heard, and against the saved project; a plug
-  dropped where it doesn't fit; no cable moving but the one switched; the lights; a low window; reduced
+  dropped where it doesn't fit; no cable moving but the one switched; the sand, read off its canvas; a low window; reduced
   motion; no name over its key), and "item 85: a laptop's window…" (the boxes' names, their second click,
   ↑ Pads); `scripts/webkit-check.mjs` turns them round in Safari's engine.
