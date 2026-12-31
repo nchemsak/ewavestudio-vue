@@ -17,7 +17,7 @@
 import type { ProjectState } from '../project/snapshot';
 import { clampRatchet } from '../../audio/ratchet';
 import type { DrumEvery } from '../../audio/drums';
-import { restAsLoud } from './parts';
+import { restAsLoud } from './partKinds';
 
 // A step that plays: semitones from the key's root, velocity 0–1, 1–4 quick hits; and its rows
 // (item 49): an Accent, a Slide into the next step, noise; and which bars it plays (item 76: Roll

@@ -106,24 +106,24 @@
 
             <!-- The piano (item 99, look B of three): it picks the key, the scale's notes lit, and the note
                  playing lights in its colour. Two octaves of keys on a wide card, right under the screen, so
-                 falling notes land on them; the second is the first's again (one Tab stop, one set of
-                 choices for a screen reader) -->
+                 falling notes land on them; each key is a place of its own (item 102): F4 is an octave over
+                 F3. One Tab stop, the arrow keys along it -->
             <div class="mm-kb-wrap">
                 <div class="mm-field">
                     <div class="mm-label" id="mm-key-label"><span class="mm-key-word">Key</span><span v-if="queuedKey" class="mm-queued-note"
-                            role="status"> · {{ queuedKey }} at the next bar<span class="mm-shift-hint"> (Shift+click: now)</span></span></div>
+                            role="status"> · {{ queuedKey }}{{ wide && queuedAt != null ? octaveOf(queuedAt) : '' }} at the next bar<span class="mm-shift-hint"> (Shift+click: now)</span></span></div>
 
-                    <div class="mm-kb" role="radiogroup" :aria-labelledby="'mm-key-label'" :style="lit ? { '--hit': lit.colour } : undefined">
+                    <div ref="kbEl" class="mm-kb" role="radiogroup" :aria-labelledby="'mm-key-label'" :style="lit ? { '--hit': lit.colour } : undefined" @keydown="alongKeys">
                         <div v-for="k in pianoKeys" :key="k.at" class="kb-cell" :class="{ 'has-sharp': k.hasSharp }">
                             <!-- White key -->
-                            <button type="button" class="kb-white" :class="keyLook(k.n, k.at)" v-bind="keyRole(k.n, k.octave)"
-                                @click="chooseKey(k.n, $event, k.octave)" :title="keyTitle(k.n)">
+                            <button type="button" class="kb-white" :class="keyLook(k.n, k.at)" v-bind="keyRole(k.n, k.at)"
+                                @click="chooseKey(k.n, $event, k.at)">
                                 <span class="wlabel">{{ k.n }}<small v-if="wide && k.n === 'C'" aria-hidden="true">{{ low / 12 - 1 + k.octave }}</small></span>
                             </button>
 
                             <!-- Black key -->
-                            <button v-if="k.hasSharp && k.sharp" type="button" class="kb-black" :class="keyLook(k.sharp, k.at + 1)" v-bind="keyRole(k.sharp, k.octave)"
-                                @click="chooseKey(k.sharp, $event, k.octave)" :title="keyTitle(k.sharp)">
+                            <button v-if="k.hasSharp && k.sharp" type="button" class="kb-black" :class="keyLook(k.sharp, k.at + 1)" v-bind="keyRole(k.sharp, k.at + 1)"
+                                @click="chooseKey(k.sharp, $event, k.at + 1)">
                                 <span class="blabel">{{ k.sharp }}</span>
                             </button>
                         </div>
@@ -186,7 +186,9 @@ import DiceFace from './DiceFace.vue';
 import NoteBadge from './NoteBadge.vue';
 import { ref, computed, watch, defineExpose, onMounted, onBeforeUnmount, useId, defineAsyncComponent } from 'vue';
 import { padHue } from '../lib/padColour';
-import { rollY, rootOctavesHz, rollNotes, ghostNotes, rollSegments, soundingKey, rollWindow, midiOf, pianoLow, foldTo, type RollNote } from '../lib/melody/roll';
+import { rollY, rootOctavesHz, rollNotes, ghostNotes, rollSegments, soundingKey, rollWindow, midiOf, foldTo, type RollNote } from '../lib/melody/roll';
+import { pianoAt, reaches } from '../lib/melody/keyPlace';
+import { arrowTo } from '../lib/press';
 import RollPlayhead from './RollPlayhead.vue';
 import { fallingNotes } from '../composables/useMelodyView';
 import { watchOnScreen, type OnScreen } from '../lib/viewClock';
@@ -236,6 +238,12 @@ const props = defineProps<{
     initialMode?: 'random' | 'arp';
     // A key clicked while playing waits for the next bar (DrumSequencer's BAR QUEUE) and blinks
     queuedKey?: string | null;
+    queuedAt?: number | null; // which of the piano's keys, as a MIDI note
+    // The key's place (item 102, keyPlace.ts): the notes of every pattern, where their key is (a MIDI
+    // note), and whether it was picked on the piano, which then stays where it is
+    songHz?: readonly number[];
+    keyAt?: number;
+    keyKept?: boolean;
     // What the screen needs to draw each note as long as it sounds (PR 80): the steps' repeats
     // and their notes, the key's chord, swing (0–0.5), and a note's length in steps
     ratchets?: number[];
@@ -272,7 +280,7 @@ const emit = defineEmits<{
     (e: 'arp-skip-change', v: boolean): void;
     (e: 'mode-change', v: 'random' | 'arp'): void;
     // Someone picked a key or a scale (not a project loading): the pads follow it
-    (e: 'key-chosen', root: RootNote, now: boolean): void; // now: Shift+click, don't wait for the bar
+    (e: 'key-chosen', root: RootNote, now: boolean, at?: number): void; // now: Shift+click, don't wait for the bar; at: which one, of two octaves
     (e: 'scale-chosen', change: { from: KeyScale; to: KeyScale }): void;
 }>();
 
@@ -456,26 +464,53 @@ const stopped = computed(() => props.playView?.pos == null);
 watch(stopped, (st) => { if (st) lastHitNote.value = null; });
 const badgeNote = computed(() => (props.chord !== undefined ? props.chord : stopped.value ? null : lastHitNote.value));
 // The piano (item 99): two octaves on a wide card, one on a narrow one or beside phone mode's screen;
-// which two is where the pattern is (pianoLow), and the hit playing lights its key there
+// which two is where the song is (pianoAt), and the hit playing lights its key there
 const NARROW_CARD = 560; // px: under it, two octaves of keys would be too thin for a finger
 const stacked = computed(() => !props.compact || !!props.tall);
 const cardWidth = ref(window.innerWidth); // (until it's measured: a part that's closed has no width)
 const wide = computed(() => stacked.value && cardWidth.value >= NARROW_CARD);
 const hasSets = computed(() => !stacked.value || mode.value === 'arp' || keyScale.value === 'none');
 const falling = computed(() => stacked.value && fallingNotes.value);
-const low = computed(() => pianoLow(segments.value.map((s) => s.hz), 12 * (PRESETS.mid.minOct + (props.octaveShift ?? 0) + 1), wide.value ? 2 : 1));
+const rootSemitone = computed(() => NOTE_TO_SEMITONE[keyRoot.value] ?? 0);
+const home = computed(() => 12 * (PRESETS.mid.minOct + (props.octaveShift ?? 0) + 1));
+const songsHz = computed(() => props.songHz ?? segments.value.map((s) => s.hz));
+const keyAt = computed(() => props.keyAt ?? home.value + rootSemitone.value);
+const low = ref(0);
+watch([songsHz, keyAt, () => props.keyKept, home, wide], (_, was) => {
+    const now = was?.[3] === home.value && was[4] === wide.value ? low.value : undefined; // (another instrument, another width: afresh)
+    low.value = pianoAt(songsHz.value, keyAt.value, home.value, wide.value ? 2 : 1, !!props.keyKept, now);
+}, { immediate: true });
 const pianoKeys = computed(() => (wide.value ? [0, 1] : [0]).flatMap((octave) => NATURALS.map((k) => ({ ...k, octave, at: octave * 12 + NOTE_TO_SEMITONE[k.n] }))));
 const lit = computed(() => {
     const s = playingHit.value && segments.value.find((x) => `${x.i}:${x.k}` === playingHit.value);
     return s ? { at: foldTo(Math.round(midiOf(s.hz)), low.value, wide.value ? 24 : 12) - low.value, colour: `hsl(${padHue(s.hz)} 90% 62%)` } : null;
 });
-const keyOctave = ref(0); // the octave its key was clicked in: that one is filled, the other outlined
+// `at` in these: how far above the piano's lowest C. On two octaves a key is a place, on one a name
+const isKey = (n: RootNote, at: number) => keyRoot.value === n && (!wide.value || low.value + at === keyAt.value);
+const octaveOf = (midi: number) => Math.floor(midi / 12) - 1;
+const keyName = (n: RootNote, at: number) => (wide.value ? `${n}${octaveOf(low.value + at)}` : n);
 const keyLook = (n: RootNote, at: number) => ({
-    'is-active': keyRoot.value === n && (!wide.value || (at >= 12 ? 1 : 0) === keyOctave.value),
-    'is-also': keyRoot.value === n, 'is-queued': props.queuedKey === n, 'in-scale': inScale(n), 'is-hit': lit.value?.at === at,
+    'is-active': isKey(n, at),
+    'is-queued': props.queuedKey === n && (!wide.value || props.queuedAt == null || props.queuedAt === low.value + at),
+    'in-scale': inScale(n), 'is-hit': lit.value?.at === at, 'is-far': tooFar(at),
 });
-const keyRole = (n: RootNote, octave: number) => (octave ? { tabindex: -1, 'aria-hidden': true } : { role: 'radio', 'aria-checked': keyRoot.value === n });
-const rootSemitone = computed(() => NOTE_TO_SEMITONE[keyRoot.value] ?? 0);
+// Too high or too low for the pads: most of the song would have to play in another octave
+const far = computed(() => Array.from({ length: 24 }, (_, at) => wide.value && low.value + at !== keyAt.value
+    && !reaches(songsHz.value, low.value + at - keyAt.value, props.minFreq ?? 100, props.maxFreq ?? 2000)));
+const tooFar = (at: number) => far.value[at];
+const keyRole = (n: RootNote, at: number) => ({
+    role: 'radio', 'aria-checked': isKey(n, at), 'aria-label': keyName(n, at), title: keyTitle(n, at), disabled: tooFar(at),
+    tabindex: isKey(n, at) ? 0 : -1,
+});
+// One Tab stop (press.ts): the arrow keys go along the piano, black keys too; Enter picks
+const kbEl = ref<HTMLElement | null>(null);
+function alongKeys(e: KeyboardEvent) {
+    const keys = [...(kbEl.value?.querySelectorAll<HTMLElement>('button:not(:disabled)') ?? [])], i = keys.indexOf(e.target as HTMLElement);
+    const to = i < 0 ? null : arrowTo(e, i, 0, keys.length - 1);
+    if (to === null) return;
+    e.preventDefault();
+    keys[to].focus();
+}
 const scaleNotes = computed(() => ROOTS.map((n) => inScale(n)));
 const roll = computed(() => {
     const padLo = props.minFreq ?? 100, padHi = props.maxFreq ?? 2000;
@@ -627,10 +662,9 @@ watch(
 // the key; a project loading sets keyRoot and keyScale through the initial-* props instead.
 // The key lights once the parent has moved to it (initialKeyRoot): while playing, at the next
 // bar (it blinks until then, queuedKey), or at once with Shift+click
-function chooseKey(root: RootNote | undefined, e: MouseEvent, octave: number) {
+function chooseKey(root: RootNote | undefined, e: MouseEvent, at: number) {
     if (!root) return;
-    keyOctave.value = octave;
-    emit('key-chosen', root, e.shiftKey);
+    emit('key-chosen', root, e.shiftKey, wide.value ? low.value + at : undefined);
 }
 function chooseScale(v: string | number) {
     const to = v as KeyScale;
@@ -638,11 +672,13 @@ function chooseScale(v: string | number) {
     emit('scale-chosen', { from: keyScale.value, to });
     keyScale.value = to;
 }
-const keyTitle = (root: string) => (root === keyRoot.value
-    ? `${root}: the key now (click to hear it)`
-    : root === props.queuedKey
-        ? `Key of ${root}: the pattern moves at the next bar (Shift+click: now)`
-        : `Key of ${root}: moves the pattern to ${root} (while playing, at the next bar; Shift+click: now)`);
+function keyTitle(root: RootNote, at: number) {
+    const name = keyName(root, at);
+    if (isKey(root, at)) return `${name}: the key now (click to hear it)`;
+    if (tooFar(at)) return `${name}: too ${low.value + at < keyAt.value ? 'low' : 'high'} for this song`;
+    return keyLook(root, at)['is-queued'] ? `${name}: the song moves here at the next bar (Shift+click: now)`
+        : `${name}: moves the song here (while playing, at the next bar; Shift+click: now)`;
+}
 
 // What Generate makes, saved with the project like the arpeggio's settings
 const mode = ref<'random' | 'arp'>(props.initialMode ?? 'random');
@@ -1581,9 +1617,13 @@ defineExpose({ getUi, setUi, generate });
         0 1px 0 rgb(0 0 0 / 0.5);
 }
 
-/* The same key in the piano's other octave: outlined */
-.is-also {
-    box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--hw-led), transparent 45%), 0 2px 0 rgb(0 0 0 / 0.5);
+/* Too high or too low for the song to go there (item 102): greyed out */
+.mm-kb .is-far:not(.is-hit) {
+    filter: brightness(0.72) saturate(0.4);
+    cursor: default;
+}
+.mm-kb .is-far > span {
+    opacity: 0.45;
 }
 
 /* The note playing, in its pad's colour (item 99), over whatever else the key is */

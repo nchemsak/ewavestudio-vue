@@ -10,7 +10,7 @@ import { chordLabel, plateSpelling } from '../../audio/drift';
 import type { BassVoice } from '../../audio/bass';
 import type { DrumRow, KitId } from '../../audio/drums';
 import { SLOT_COUNT } from './slots';
-import { BASS_LINES, GROOVES, SYNTH_VARIATIONS, partKey, type BassLine, type DrumRoles, type Groove, type PartKey, type SynthVariation } from './parts';
+import { BASS_LINES, GROOVES, SYNTH_VARIATIONS, partKey, type BassLine, type DrumRoles, type Groove, type PartKey, type SynthVariation } from './partKinds';
 
 const mod = (n: number, m: number) => ((n % m) + m) % m;
 

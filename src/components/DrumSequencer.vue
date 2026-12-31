@@ -304,7 +304,7 @@
 							:initial-mode="melodyUi.mode"
 							@update:frequencies="editPitches = $event" @update:steps="editSteps = $event"
 							@octave-shift="onEditOctaveShift($event)"
-							:queued-key="queuedKey" @key-chosen="onKeyChosen" @scale-chosen="onScaleChosen"
+							:queued-key="queuedKey" :queued-at="queuedKeyAt" :song-hz="editSongHz" :key-at="editKeyAt" :key-kept="keyKept" @key-chosen="onKeyChosen" @scale-chosen="onScaleChosen"
 							@mode-change="(v) => { melodyUi.mode = v }"
 							@key-root-change="(r) => { onKeyRootChange(r); melodyUi.keyRoot = r as any; }"
 							@key-scale-change="(s) => { melodyUi.keyScale = s as any }"
@@ -783,29 +783,30 @@
 						<SectionWrap id="fx" title="Pedals" v-model="collapsibleState['fx']">
 							<!-- The master switch (the plan's item 68): the whole song, after the pedals -->
 							<template #tools>
-								<!-- A pattern's own pedals and mix (item 73, look B of three mockups): on, the pedals
-								     and the rail's mixer play in the pattern showing only -->
-								<PillSwitch class="own-pill" :style="slotColour(currentSlot)" :modelValue="justNow" @update:modelValue="setJust"
-									:label="`JUST ${showingName}`" :name="`Just pattern ${showingName}`" :tip="`Pattern ${showingName}'s own pedals and mix (off: the whole song's)`" />
+								<!-- A pattern's own pedals and mix (item 73): SONG'S | JUST B; and the patterns A-F, to
+								     go between them without leaving the pedals (item 102) -->
+								<PedalPatterns :keys="wideFull" :slots="slotView" :current="currentSlot" :queued="queuedSlot" :own="ownMarks" :kept="keptMarks" :differ="notTheSongs.map((k) => PEDAL_NAMES[k])"
+									@pick="(i, now) => { copyArmed = false; chooseSlot(i, now); }" @just="setJust" />
 								<PillSwitch v-model="masterEnabled" label="MASTER" name="Master"
 									tip="The whole song mastered: a low cut, gentle glue, a touch of air, and as loud as released music" />
 							</template>
-							<div class="fx-pair pedalboard">
-								<DelayEffect :showToggle="false" :audioCtx="audioCtx" v-model:enabled="delayEnabled"
+							<!-- (data-own: "not the song's" under a pedal) -->
+							<div class="fx-pair pedalboard" :style="slotColour(currentSlot)">
+								<DelayEffect :data-own="ownTag('delay')" :showToggle="false" :audioCtx="audioCtx" v-model:enabled="delayEnabled"
 									:tempo="tempo" v-model:division="delayDivision" v-model:delayTime="delayTime"
 									v-model:delayFeedback="delayFeedback"
 									v-model:delayMix="delayMix" v-model:toneEnabled="delayToneEnabled"
 									v-model:toneHz="delayToneHz" v-model:toneType="delayToneType" v-model:pingPong="delayPingPong" />
-								<DriveEffect :showToggle="false" v-model:enabled="driveEnabled" :driveType="'overdrive'"
+								<DriveEffect :data-own="ownTag('drive')" :showToggle="false" v-model:enabled="driveEnabled" :driveType="'overdrive'"
 									v-model:driveAmount="driveAmount" v-model:driveTone="driveTone"
 									v-model:driveMix="driveMix" v-model:crush="driveCrush" />
-								<ReverbEffect :showToggle="true" :audioCtx="audioCtx" v-model:enabled="reverbEnabled"
+								<ReverbEffect :data-own="ownTag('reverb')" :showToggle="true" :audioCtx="audioCtx" v-model:enabled="reverbEnabled"
 									v-model:mix="reverbMix" v-model:decay="reverbDecay" v-model:tone="reverbTone"
 									v-model:reverse="reverbReverse"
 									v-model:swell="reverbSwell" />
 								<!-- The tape pedal, last in the chain: a low deck under the three pedals
 								     (option C of three mockups; the phone's FX page has it as a pedal) -->
-								<TapeEffect v-model:enabled="tapeEnabled" v-model:age="tapeAge" v-model:wobble="tapeWobble"
+								<TapeEffect :data-own="ownTag('tape')" v-model:enabled="tapeEnabled" v-model:age="tapeAge" v-model:wobble="tapeWobble"
 									v-model:mode="tapeMode" v-model:phone="tapePhone" :playing="isPlaying" layout="deck" />
 							</div>
 						</SectionWrap>
@@ -852,7 +853,7 @@
 							:initial-mode="melodyUi.mode"
 							@update:frequencies="editPitches = $event" @update:steps="editSteps = $event"
 							@octave-shift="onEditOctaveShift($event)"
-							:queued-key="queuedKey" @key-chosen="onKeyChosen" @scale-chosen="onScaleChosen"
+							:queued-key="queuedKey" :queued-at="queuedKeyAt" :song-hz="editSongHz" :key-at="editKeyAt" :key-kept="keyKept" @key-chosen="onKeyChosen" @scale-chosen="onScaleChosen"
 							@mode-change="(v) => { melodyUi.mode = v }"
 							@key-root-change="(r) => { onKeyRootChange(r); melodyUi.keyRoot = r as any; }"
 							@key-scale-change="(s) => { melodyUi.keyScale = s as any }"
@@ -914,7 +915,8 @@ import { DEFAULT_DELAY_DIVISION, DEFAULT_DELAY_TIME, DEFAULT_TEMPO, followDelayS
 import { DEFAULT_SWELL } from '../audio/reverb/reverse';
 import { TEMPO_DETENTS, SWING_DETENTS, TRIPLET_SWING } from '../lib/knobDetents';
 import { feelText } from '../lib/tempoKeys';
-import { shortestInterval, transposePitches, remapScale, nearestRootHz, patternCenterHz, chordPitchClasses, type KeyScale } from '../lib/melody/theory';
+import { NOTE_TO_SEMITONE, shortestInterval, remapScale, nearestRootHz, patternCenterHz, chordPitchClasses, type KeyScale } from '../lib/melody/theory';
+import { createKeyMover, KEY_HOME, placeOfKey, songNotes, type KeyAt, type Pads } from '../lib/melody/keyPlace';
 import DriveEffect from './modules/DriveEffect.vue';
 import UnisonEffect from './modules/UnisonEffect.vue';
 import LFOGroup from './modules/LFOGroup.vue';
@@ -1013,8 +1015,8 @@ import DrumPads from './DrumPads.vue';
 import { motionLoopBars } from '../audio/driftMotion';
 import { createDrift, DRIFT_FOLLOW_LENGTH, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
 import { anySolo, createMix, dry, heard, MACHINE_IDS, type MachineId } from '../lib/machines/mix';
-import { anyOwn, noOwnSounds, type OwnSounds, type Pedals } from '../lib/machines/ownSound';
-import { clearOwnSounds, copyOwnSound, ownNow, patternSound, putOwnSound, readMix, readPedals, setOwn, swapOwnSound, type SongSound } from '../lib/project/ownSoundState';
+import { anyOwn, noOwnSounds, pedalsThatDiffer, type OwnSounds, type Pedals } from '../lib/machines/ownSound';
+import { chooseOwn, clearOwnSounds, copyOwnSound, ownNow, patternSound, putOwnSound, readMix, readPedals, songPedals, swapOwnSound, type SongSound } from '../lib/project/ownSoundState';
 import { AMBIENCE_LEVEL_DEFAULT, noAmbience, toggleAmbient, type AmbientSound, type SlotAmbience } from '../lib/machines/ambience';
 import { loadAmbient } from '../audio/ambience';
 import { chopActive, createChop } from '../lib/machines/chop';
@@ -1057,7 +1059,6 @@ import { loadSongKit, songKit } from '../lib/patterns/songKit';
 import { ANY_STYLE, flavorIdFrom, loadedRecipes, loadRecipes, styleById } from '../lib/styles/styles';
 import { rolledBefore, rolledParts, rolledText } from '../lib/styles/rolled';
 import type { Flavor, StylePart, StyleRecipe } from '../lib/styles/recipes';
-import { evolveSlot } from '../lib/patterns/parts';
 import {
 	lfoCutoffAt, lfoCutoffSwing, lfoPulseWidthAt, lfoPulseWidthRange, lfoBendAt, lfoBendRange,
 	lfoFmAmountAt, lfoFmAmountRange, lfoLevelAt, lfoLevelRange, type LfoView,
@@ -1091,6 +1092,7 @@ const LfoTiles = defineAsyncComponent(() => import('./simple/parts').then((m) =>
 const DriftSound = defineAsyncComponent(() => import('./DriftSound.vue'));
 const DrumSound = defineAsyncComponent(() => import('./DrumSound.vue'));
 const BassSound = defineAsyncComponent(() => import('./BassSound.vue'));
+const PedalPatterns = defineAsyncComponent(() => import('./PedalPatterns.vue'));
 const PatternTools = defineAsyncComponent(() => import('./PatternTools.vue'));
 // Drift's pads in the Full view (item 98), as phone mode's: fetched at start too, so they're there before
 // Drift is picked
@@ -1611,6 +1613,7 @@ const melodyUi = reactive<MelodyUi>({
 	arpTones: 'chord',
 	arpSkip: false,
 	mode: 'random',
+	keyAt: null,
 });
 
 // The key's chord (pitch classes), which a pad's Up or Down repeats step through
@@ -2273,6 +2276,7 @@ const songParts = ref<(SlotPart | null)[]>([null, null, null, null]);
 // aside while one with its own shows
 const ownSounds = ref<OwnSounds>(noOwnSounds());
 const songSound: SongSound = {};
+const ownAside = ref<OwnSounds>(noOwnSounds()); // a pattern's own while it plays the song's (item 102)
 // The ambient sounds on in each pattern (saved, item 82): the keys over the pattern keys and on the
 // Simple view's FX page switch the pattern showing's. Switched on while stopped, one is heard for two
 // seconds; each is made the first time a pattern has it (src/audio/ambience.ts), ready for Play
@@ -2288,16 +2292,19 @@ watch(slotAmbience, (lists) => { for (const sound of new Set(lists.flat())) load
 // A PATTERN'S OWN START (item 73; src/lib/project/ownSoundState.ts, docs/effects.md, "A pattern's
 // own pedals and mix"): JUST B (the Pedals card's switch, the Simple view's key under the lo-fi
 // deck, phone mode's SONG | JUST B on its FX page) gives the pattern showing pedals and a mix of
-// its own, the song's as they are to start with; off, it plays the song's again. Both engines
-// switch them at the bar line, the tails ringing on.
+// its own, the song's as they are to start with; off, it plays the song's again, its own put aside
+// for the next time (item 102). Both engines switch them at the bar line, the tails ringing on.
 const showingName = computed(() => SLOT_NAMES[currentSlot.value]);
 const justNow = computed(() => !!ownSounds.value[currentSlot.value]);
 const ownMixNow = computed(() => !!ownSounds.value[currentSlot.value]?.mix);
 const ownMarks = computed(() => ownSounds.value.map((o) => !!o));
+const keptMarks = computed(() => ownAside.value.map((o) => !!o));
+const PEDAL_NAMES = { delay: 'Delay', drive: 'Overdrive', reverb: 'Reverb', tape: 'Lo-fi' };
+const notTheSongs = computed(() => (ownSounds.value[currentSlot.value]?.pedals ? pedalsThatDiffer(readPedals(projectState), songPedals(projectState)) : []));
+const ownTag = (pedal: keyof typeof PEDAL_NAMES) => (notTheSongs.value.includes(pedal) ? '' : undefined);
 function setJust(on: boolean) {
 	if (on === justNow.value && (!on || ownMixNow.value)) return;
-	setOwn(projectState, 'pedals', on);
-	setOwn(projectState, 'mix', on);
+	chooseOwn(projectState, on);
 	if (on) count('song/own');
 }
 // A PATTERN'S OWN END
@@ -2478,31 +2485,52 @@ function onKeyRootChange(root: typeof selectedKeyRoot.value) {
 	selectedKeyRoot.value = root;
 }
 
-// Someone clicked a key on the Melody Maker's keyboard: the pattern moves to it, the shorter
-// way round (the same melody, src/lib/melody/theory.ts). Stopped, at once, and the key plays;
-// while playing, at the next bar's step 1 (the key blinks until then; Shift+click: at once),
-// without the key's note, which would clash with the old key still playing (see BAR QUEUE)
-function onKeyChosen(root: typeof selectedKeyRoot.value, now = false) {
+// Someone clicked a key on the Melody Maker's piano: the song moves to it. Stopped, at once, and the
+// key plays; while playing, at the next bar's step 1 (the key blinks until then; Shift+click: at once),
+// without the key's note, which would clash with the old key still playing (see BAR QUEUE).
+// `at`: which one, as a MIDI note, from two octaves of piano: that far, up or down (item 102,
+// src/lib/melody/keyPlace.ts). One octave has one key of each name: the shorter way round, as before
+type Key = typeof selectedKeyRoot.value;
+function onKeyChosen(root: Key, now = false, at?: number) {
 	const audition = !isPlaying.value;
-	if (root === selectedKeyRoot.value && !now) {
+	if (root === selectedKeyRoot.value && (at == null || at === editKeyAt.value) && !now) {
 		cancelQueued('key'); // back to the key it's in: nothing to wait for, and it plays
-		moveToKey(root, true);
+		moveToKey(root, true, at);
 		return;
 	}
-	atNextBar('key', root, () => moveToKey(root, audition), now);
+	atNextBar('key', at == null ? root : `${root}@${at}`, () => moveToKey(root, audition, at), now);
 }
-function moveToKey(root: typeof selectedKeyRoot.value, audition: boolean) {
-	const inst = synthInstrument.value;
-	const semitones = shortestInterval(selectedKeyRoot.value, root);
-	if (inst && semitones) inst.pitches = transposePitches(inst.pitches, semitones, MIN_PAD_HZ, MAX_PAD_HZ);
-	// The Bass machine follows the key too
-	if (semitones) bassLane.pitches = transposePitches(bassLane.pitches, semitones, BASS_MIN_HZ, BASS_MAX_HZ);
-	// The other pattern slots move with it: the key is the project's, not one pattern's
-	if (semitones) mapOtherSlots((p) => transposePitches(p, semitones, MIN_PAD_HZ, MAX_PAD_HZ),
-		(p) => transposePitches(p, semitones, BASS_MIN_HZ, BASS_MAX_HZ));
+// Every pattern's pads of the Synth or Bass, the pattern showing's as they're being edited
+const slotPads = (m: 'rhythm' | 'bass'): (Pads | null)[] => patternSlots.value.map((slot, i) => (i !== currentSlot.value
+	? (m === 'bass' ? bassOf(slot) : rhythmOf(slot)) : m === 'bass' ? bassLane : synthInstrument.value as Pads | undefined) ?? null);
+const songHz = (m: 'rhythm' | 'bass') => songNotes(slotPads(m).filter((p) => p !== null));
+const keyPlace = computed<KeyAt>(() => {
+	const pc = NOTE_TO_SEMITONE[melodyUi.keyRoot] ?? 0, place = (m: 'rhythm' | 'bass') => placeOfKey(songHz(m), pc, KEY_HOME[m], melodyUi.keyAt?.[m]);
+	return { rhythm: place('rhythm'), bass: place('bass') };
+});
+// The piano's: the instrument shown's notes in every pattern, its key's place, and whether that was picked
+const editSongHz = computed(() => songHz(bassChosen.value ? 'bass' : 'rhythm'));
+const editKeyAt = computed(() => keyPlace.value[bassChosen.value ? 'bass' : 'rhythm']);
+const keyKept = computed(() => melodyUi.keyAt?.[bassChosen.value ? 'bass' : 'rhythm'] === editKeyAt.value);
+const keyMovers = { rhythm: createKeyMover(MIN_PAD_HZ, MAX_PAD_HZ), bass: createKeyMover(BASS_MIN_HZ, BASS_MAX_HZ) };
+function moveToKey(root: Key, audition: boolean, at?: number) {
+	const inst = synthInstrument.value, shown = bassChosen.value ? 'bass' : 'rhythm', from = keyPlace.value;
+	const semitones = at == null ? shortestInterval(selectedKeyRoot.value, root) : at - from[shown];
+	if (inst && semitones) {
+		// The key is the project's: every pattern moves, and Bass with the Synth
+		const move = (m: 'rhythm' | 'bass') => {
+			const pads = slotPads(m), to = keyMovers[m](pads.map((p) => p ?? { pitches: [], steps: [] }), semitones, at != null && m === shown);
+			return { by: to.by, pitches: (i: number) => (was: number[]) => (pads[i] ? to.pitches[i] : was) };
+		};
+		const synth = move('rhythm'), low = move('bass'), now = currentSlot.value;
+		inst.pitches = synth.pitches(now)(inst.pitches);
+		bassLane.pitches = low.pitches(now)(bassLane.pitches);
+		patternSlots.value = patternSlots.value.map((slot, i) => (i === now ? slot : mapSlotPitches(slot, synth.pitches(i), low.pitches(i))));
+		melodyUi.keyAt = { rhythm: from.rhythm + synth.by, bass: from.bass + low.by };
+	}
 	selectedKeyRoot.value = root;
 	melodyUi.keyRoot = root;
-	if (inst && audition) auditionNote(nearestRootHz(root, patternCenterHz(inst.pitches, inst.steps)));
+	if (inst && audition) auditionNote(at == null ? nearestRootHz(root, patternCenterHz(inst.pitches, inst.steps)) : midiToHz(keyPlace.value.rhythm));
 }
 
 // Someone picked a scale: each pad keeps its place in the scale (or goes to the nearest note
@@ -2977,7 +3005,7 @@ const projectState: ProjectState = {
 	mixer: { rhythmPedals, mix: machineMix },
 	chop,
 	master: { enabled: masterEnabled },
-	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor, rolled: rolledSong, songParts, chainChop, chainCrash, own: ownSounds, songSound, ambience: slotAmbience },
+	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor, rolled: rolledSong, songParts, chainChop, chainCrash, own: ownSounds, songSound, ownAside, ambience: slotAmbience },
 	ambience,
 	melody: melodyUi,
 	selectedWaveform,
@@ -3839,7 +3867,9 @@ async function startFirstVisit() {
 // they change at once since, the maintainer's call: only 'key' is queued now.)
 type QueueKind = 'key' | 'slot';
 const queued = shallowRef<{ kind: QueueKind; id: string; run: () => void }[]>([]);
-const queuedKey = computed(() => queued.value.find(q => q.kind === 'key')?.id ?? null);
+const queuedKeyId = computed(() => queued.value.find(q => q.kind === 'key')?.id.split('@') ?? null);
+const queuedKey = computed(() => queuedKeyId.value?.[0] ?? null);
+const queuedKeyAt = computed(() => (queuedKeyId.value?.[1] ? Number(queuedKeyId.value[1]) : null)); // which of the piano's
 // A pattern slot waiting for the bar (PATTERN SLOTS), as its index
 const queuedSlot = computed(() => { const id = queued.value.find(q => q.kind === 'slot')?.id; return id == null ? null : Number(id); });
 
@@ -3930,8 +3960,9 @@ function chooseSlot(to: number, now = false) {
 // small changes (evolveSlot() in parts.ts: a note moved along the scale, a hit moved, added or
 // taken away, a repeat, a bass note to its octave or fifth, a hat, a kick or a ghost snare added),
 // and is loaded at once, as a copy is
-function copySlotTo(to: number) {
-	const evolving = copyEvolve.value;
+function copySlotTo(to: number, evolving = copyEvolve.value) {
+	const S = songKit();
+	if (evolving && !S) { loadSongKit().then(() => copySlotTo(to, true), () => { copyArmed.value = false; }); return; } // (pressed before it has come)
 	copyArmed.value = false;
 	const lane = synthInstrument.value;
 	if (!lane || to === currentSlot.value) return;
@@ -3948,7 +3979,7 @@ function copySlotTo(to: number) {
 	copyAmbience(from, to);
 	if (evolving) {
 		const key = evolveKey(melodyUi.keyRoot, melodyUi.keyScale as KeyScale, [MIN_PAD_HZ, MAX_PAD_HZ]);
-		slots[to] = evolveSlot(slots[from]!, stepLength.value, key, drumRoles(drumSlotKinds()), Math.random);
+		slots[to] = S!.evolveSlot(slots[from]!, stepLength.value, key, drumRoles(drumSlotKinds()), Math.random);
 		patternSlots.value = slots;
 		switchToSlot(to);
 		count('song/evolve');
@@ -4427,6 +4458,7 @@ function rollStyledSong(rc: StyleRecipe) {
 	// The style's scale (one of them); the patterns are new, so nothing moves to it (onScaleChosen)
 	const scale = R().styleScale(rc, r);
 	melodyUi.keyScale = scale;
+	melodyUi.keyAt = null; // (the key's place is where the new notes are)
 	applyPreset(projectState, R().styleSynthSound(rc.synth, r));
 	// Chop (item 76): the style's, or off, its knobs as they were (its marks come with the song,
 	// rollSongDice)
@@ -4453,6 +4485,7 @@ function rollWholeSong() {
 	inSong(() => {
 		chainOn.value = false;
 		drums.made = []; // (the last song's own hits)
+		melodyUi.keyAt = null;
 		// Every pattern the song's pedals and mix first (item 73), so the sound dice set the song's
 		clearOwnSounds(projectState);
 		const flavor = loadedRecipes()?.rollFlavor(songStyle.value);
@@ -5386,8 +5419,9 @@ useAudioRest(audioCtx, {
 		z-index: 1;
 	}
 
+	/* (20 px, from 26: the display's KEY has room for both names of what was rolled, item 102) */
 	.transport-row {
-		gap: 26px;
+		gap: 20px;
 	}
 
 	.transport-display {
@@ -7591,9 +7625,25 @@ useAudioRest(audioCtx, {
 
 /* A pattern's own pedals and mix (item 73): JUST B on the Pedals card; the Simple view's key at
    the FX page's foot, under the ambient sounds' strip (_playView.scss's .fx-foot) */
-.own-pill {
-	margin-right: 6px;
-	--hw-led: var(--slot);
+/* "not the song's", under a pedal of the pattern's own (item 102) */
+.pedalboard > [data-own] { position: relative; }
+.pedalboard > [data-own]::after {
+	content: "not the song’s";
+	position: absolute;
+	z-index: 2;
+	left: 50%;
+	bottom: -23px;
+	translate: -50% 0;
+	padding: 2px 7px 3px;
+	border-radius: 5px;
+	background: var(--slot);
+	color: var(--slot-ink);
+	font: 700 8.5px/12px var(--pt-font);
+	white-space: nowrap;
+}
+@media (max-width: 1199.98px) {
+	/* (no room under them: on their top edge) */
+	.pedalboard > [data-own]::after { top: -11px; bottom: auto; font-size: 11px; line-height: 13px; }
 }
 .own-key {
 	min-width: 140px;

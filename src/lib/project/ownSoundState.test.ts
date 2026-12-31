@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { applySnapshot, buildSnapshot, resetToFactoryDefaults } from './snapshot';
 import { asSaved, fresh } from './testState';
 import {
-	clearOwnSounds, copyOwnSound, patternSound, putOwnSound, readMix, readPedals, setOwn, showsOwn, songMix, songPedals, swapOwnSound,
+	chooseOwn, clearOwnSounds, copyOwnSound, patternSound, putOwnSound, readMix, readPedals, setOwn, showsOwn, songMix, songPedals, swapOwnSound,
 } from './ownSoundState';
-import { anyOwn, ownSoundsFrom, pedalsKey, pedalsOf } from '../machines/ownSound';
+import { anyOwn, ownSoundsFrom, pedalsKey, pedalsOf, pedalsThatDiffer } from '../machines/ownSound';
 import type { ProjectState } from './snapshot';
 
 // The pattern showing changes, as switchToSlot() does it
@@ -197,5 +197,72 @@ describe("a pattern's own pedals and mix (item 73)", () => {
 		const own = ownSoundsFrom([{ mix: { drums: { level: 9, pedals: -1, fx: 'no' } } }, {}, { pedals: 3 }], p, m, 120);
 		expect(own[0]!.mix!.drums).toEqual({ level: 1, pedals: 0, fx: m.drums.fx });
 		expect(own.slice(1)).toEqual([null, null, null, null, null]);
+	});
+});
+
+describe("the song's or just the pattern's, back and forth (item 102)", () => {
+	const showB = () => {
+		const st = fresh();
+		st.fx.reverb.enabled.value = true;
+		st.fx.reverb.mix.value = 0.3;
+		show(st, 1);
+		chooseOwn(st, true);
+		st.fx.reverb.mix.value = 0.7;
+		st.drums.level = 0.2;
+		return st;
+	};
+	it("the song's, then B's own again: it comes back as it was, the song's edits kept", () => {
+		const st = showB();
+		chooseOwn(st, false);
+		expect(readPedals(st).reverb.mix).toBe(0.3);
+		expect(readMix(st).drums.level).not.toBe(0.2);
+		expect(st.patterns.own.value[1]).toBe(null); // (what the engines go by)
+		expect(st.patterns.ownAside.value[1]?.pedals?.reverb.mix).toBe(0.7);
+		st.fx.reverb.mix.value = 0.4; // the song's, turned while B plays it
+		chooseOwn(st, true);
+		expect(readPedals(st).reverb.mix).toBe(0.7);
+		expect(readMix(st).drums.level).toBe(0.2);
+		expect(st.patterns.ownAside.value[1]).toBe(null);
+		chooseOwn(st, false);
+		expect(readPedals(st).reverb.mix).toBe(0.4);
+	});
+	it("one with pedals alone (a rolled song's) comes back with pedals alone; one as the song's isn't kept", () => {
+		const st = fresh();
+		putOwnSound(st, 0, { pedals: { ...readPedals(st), reverb: { ...readPedals(st).reverb, enabled: true } } });
+		chooseOwn(st, false);
+		chooseOwn(st, true);
+		expect(st.patterns.own.value[0]).toMatchObject({ pedals: expect.any(Object) });
+		expect(st.patterns.own.value[0]?.mix).toBeUndefined();
+		show(st, 2);
+		chooseOwn(st, true);
+		chooseOwn(st, false);
+		expect(st.patterns.ownAside.value[2]).toBe(null);
+	});
+	it('is saved with the project, copied with the pattern, and gone with a new or a rolled one', () => {
+		const st = showB();
+		chooseOwn(st, false);
+		const saved = asSaved(st);
+		expect(saved.patterns.own).toBeUndefined();
+		expect(saved.patterns.ownAside[1].pedals.reverb.mix).toBe(0.7);
+		const st2 = fresh();
+		applySnapshot(st2, saved);
+		expect(asSaved(st2)).toEqual(saved);
+		chooseOwn(st2, true);
+		expect(readPedals(st2).reverb.mix).toBe(0.7);
+		copyOwnSound(st, 1, 3);
+		show(st, 3);
+		chooseOwn(st, true);
+		expect(readPedals(st).reverb.mix).toBe(0.7);
+		putOwnSound(st, 1, null);
+		expect(st.patterns.ownAside.value[1]).toBe(null);
+		resetToFactoryDefaults(st2);
+		expect(asSaved(st2).patterns.ownAside).toBeUndefined();
+	});
+	it("names the pedals that aren't the song's: on in one only, or set otherwise while on", () => {
+		const st = showB();
+		expect(pedalsThatDiffer(readPedals(st), songPedals(st))).toEqual(['reverb']);
+		st.fx.drive.amount.value = 0.9; // (off: nothing to hear)
+		st.fx.tape.enabled.value = true;
+		expect(pedalsThatDiffer(readPedals(st), songPedals(st))).toEqual(['reverb', 'tape']);
 	});
 });

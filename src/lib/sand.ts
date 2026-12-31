@@ -91,15 +91,17 @@ export function createSand(canvas: HTMLCanvasElement) {
             x0 = Math.min(x0, line.at[i]); x1 = Math.max(x1, line.at[i]);
             y0 = Math.min(y0, line.at[i + 1]); y1 = Math.max(y1, line.at[i + 1]);
         }
-        // (never past the page's side, where the speakers' cable goes: the page would scroll sideways)
-        const side = document.documentElement.clientWidth - (canvas.offsetParent?.getBoundingClientRect().left ?? 0);
+        // (never past the page's side, where the speakers' cable goes, not by part of a pixel either: a scroll
+        // bar along the foot took its height from the window, one down the side came with it, the page was
+        // narrower and the canvas made again, many times a second: the shaking screen, item 102)
+        const side = Math.floor(document.documentElement.clientWidth - (canvas.offsetParent?.getBoundingClientRect().left ?? 0));
         x1 = Math.min(x1, side);
         const some = x1 > x0, sharp = Math.min(2, devicePixelRatio || 1);
-        const covers = some && x0 >= area.x && y0 >= area.y && x1 <= area.x + area.w && y1 <= area.y + area.h && area.x + area.w <= side + 1;
+        const covers = some && x0 >= area.x && y0 >= area.y && x1 <= area.x + area.w && y1 <= area.y + area.h && area.x + area.w <= side;
         // (kept while it does and isn't far too large: a new size empties it, and a plug in hand moves many times a second)
         if (!covers || area.w * area.h > 2 * (x1 - x0 + 2 * SPARE) * (y1 - y0 + 2 * SPARE) || canvas.width !== Math.round(area.w * sharp)) {
             const x = Math.floor(x0 - SPARE), y = Math.floor(y0 - SPARE);
-            area = some ? { x, y, w: Math.ceil(Math.min(x1 + SPARE, side) - x), h: Math.ceil(y1 + SPARE - y) } : { x: 0, y: 0, w: 0, h: 0 };
+            area = some ? { x, y, w: Math.min(Math.ceil(x1 + SPARE), side) - x, h: Math.ceil(y1 + SPARE - y) } : { x: 0, y: 0, w: 0, h: 0 };
             canvas.width = Math.round(area.w * sharp);
             canvas.height = Math.round(area.h * sharp);
             Object.assign(canvas.style, { left: `${area.x}px`, top: `${area.y}px`, width: `${area.w}px`, height: `${area.h}px` });

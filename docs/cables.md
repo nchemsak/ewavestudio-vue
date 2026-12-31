@@ -155,6 +155,17 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   - `src/lib/sand.ts` draws them (a chunk of its own, 3 kB): `cordLine()` is where points along a cord are, and
     each grain a fixed place in it and across it, moved on together, a little slower at the sides. Where one cord
     lies over another, the grains of the one below are hidden.
+- **The shaking screen** (item 102, the maintainer's note 1A after PR 224: "it sometimes makes the entire screen
+  vibrate … a lot when clicking on All cables"). Two things, each only with scroll bars that take room (Windows):
+  - The sand's canvas ends at the page's side, where the speakers' cable goes, and its width was rounded up: a pixel
+    past it. So a bar came along the foot, which made the window shorter, so one came down the side, so the page was
+    narrower, the canvas made again and both bars gone: in a window about 1145 px tall, nearly every frame. `fit()`
+    never goes past the side now, not by part of a pixel.
+  - A plate turning round is up to 51 px taller than flat (its near edge), so the page was, and a bar could flash by
+    at any size. From a turn until the fronts are back (`data-turning`), what sticks out of `#app` is clipped
+    (`overflow: clip` in `_general.scss`): it makes no bar. Clip, not hidden: nothing in it becomes a scroller.
+  - Playwright hides scroll bars, so no test had seen it: "item 102: with scroll bars that take room…" starts a
+    browser that shows them, at two such sizes, and fails if the page takes a second place in any frame.
 - **Colours**: an instrument's cable is a deeper shade of its colour, as rubber has it (`CORDS`), and the
   name over its socket the colour itself (`MACHINE_COLOURS`; a unit test compares them with
   `_themes.scss`'s `--mc`); the LFO's amber (blue in Analog, as its card: `--cord-lfo`), Compose's tunes the

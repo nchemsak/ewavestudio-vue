@@ -116,6 +116,7 @@ src/components/
                          "Your song is as you left it, not saved yet" (item 84, "The safety copy"); and
                          Play with nothing to play: "Tap a pad, or roll a song" (item 85, docs/rail.md)
   ExportDialog.vue       The Export audio dialog (see "Export audio")
+  PedalPatterns.vue      The Pedals part's header (item 102): the patterns A–F, and SONG'S | JUST B; a chunk of its own
   PresetStepper.vue      A machine's presets as a stepper (◂ name ▸, the name opening the list)
                          and its dice, in the Sound section's and the Step Sequencer's headers
                          (item 50; PresetButtons.vue's boxes in the transport card until then;
@@ -337,7 +338,10 @@ src/lib/patterns/partSounds.ts  Roll a song's intro, breakdown and build with pe
                          of their own, or not, rolled (item 73)
 src/lib/patterns/parts.ts  Parts that differ (item 63): the Synth's variations, the Bass's lines,
                          the Drums' grooves, and Evolve, Copy pressed twice (pure; see "The Song
-                         dice", "Patterns A–F")
+                         dice", "Patterns A–F"); in the songs' chunk since item 102
+src/lib/patterns/partKinds.ts  What the page needs of them at once: the parts' names and kinds, and how
+                         loud a line is, split from parts.ts (item 102: the page's own file had come to
+                         within a kilobyte of Vite's limit)
 src/lib/styles/          Roll a song's styles (item 64; see "Styles"): styles.ts (the names, the
                          saved values' checks, `loadRecipes()`), recipes.ts (each flavour's
                          recipe and trim, the flavour a die uses; a chunk of its own), roll.ts
@@ -362,6 +366,8 @@ src/lib/shapeViews.ts    What the Envelope, Pitch, Filter, FM and Unison cards' 
 src/lib/padColour.ts     The pads' colours, which the spectrogram uses too (see "Pad and
                          spectrogram colours")
 src/lib/melody/theory.ts  Keys and scales; moving a pattern to another key or scale (pure)
+src/lib/melody/keyPlace.ts  Where the song's key is on two octaves of piano, which octaves those are, how far
+                         a key clicked takes the song and which are out of reach (pure; item 102)
 src/lib/melody/roll.ts   What the Melody Maker's screen draws: the pattern (each note as long as it
                          sounds), what Generate would change, the note that's playing (pure)
 src/lib/melody/arp.ts    The arpeggio on the pads: where Rate puts notes, the cycle fitted to
@@ -455,6 +461,8 @@ scripts/audition-new-94/  Item 94's listening page (Slipstream and Undertow, thr
                          steps) and distance.py, the ambient sounds' loudness at each place of Near–Far
 scripts/audition-own-sound/  Item 73's audition page (rolled songs' intros, breakdowns and
                          builds, none, light and bold) and its mockups' photos (run.sh: the steps)
+scripts/audition-notes-224/, mockups-224/  The review page after PR 224: its sounds (guitars, cymbals,
+                         Downtempo, Drum circle, what the genres lack) and its pictures (README.md, the steps)
 .github/workflows/deploy-studio2.yml  Builds `main` and uploads it to /studio2/ (see Deploy)
 .github/workflows/checks.yml  Type check, unit tests and browser tests (every PR, every deploy)
 src/**/*.test.ts         Unit tests (Vitest; vitest.config.js)
