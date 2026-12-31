@@ -204,7 +204,10 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   - A page can't turn itself; Android's installed app could (the manifest's `orientation`, not
     set yet: it would turn tablets too).
 - The top bar's gear (themes, MIDI) isn't in phone mode: the ☰ menu has the theme buttons, and
-  MIDI isn't offered.
+  MIDI isn't offered. **The menu's last row** (item 98): the four themes, Install app… while the browser offers it,
+  the guitar helper's switch (docs/guitar.md) and About & help. Install and the guitar are pictures up to 1100 px
+  wide, About & help is in two lines up to 760 px, and each theme's key is as wide as its name: with Install in
+  words the themes' names had run out of their keys on every phone.
 - Browser tests run on an emulated iPhone (844 × 390, touch) in landscape and portrait: the
   layout, tap and hold, steppers, the knobs, swipes, the menu and its File menu, Full layout
   and back, the upright page (its words, and its Play: item 85), every word 10 px or more on every page

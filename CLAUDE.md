@@ -26,6 +26,7 @@ What it has, in short (in full: docs/architecture.md, "What the app is"):
 - Audio export: loops, stems, a MIDI file and a one-shot. Record a take records what's
   heard.
 - Web MIDI notes and MIDI learn. A first visit opens on a beat, and a quick tour lights five things to try, then four more.
+  Off until it's turned on in the settings: a guitar helper, the song's chords over a guitar's neck.
   It installs as an app (a PWA) that works offline. A phone
   held sideways gets phone mode; a tablet the Play view (a Simple view key on a computer). The
   computer's Full view is in pieces: the pads and Play, and four boxes (Compose, Sound, Pedals, Song)
@@ -70,7 +71,7 @@ They moved there word for word in PR 164; nothing was dropped.
 | docs/bass.md | The Bass machine | Bass |
 | docs/drums.md | The Drums machine; Drum variations; Snap | Drums, the kit |
 | docs/drift.md | The Drift machine | Drift |
-| docs/guitar.md | The wall (Drift's guitars); The long note (the Synth's guitars) | the shoegaze guitar: Drift's Strum, Reverse, Shimmer, the Synth's Sing, Howl, Clear |
+| docs/guitar.md | The wall (Drift's guitars); The long note (the Synth's guitars); The guitar helper | the shoegaze guitar: Drift's Strum, Reverse, Shimmer, the Synth's Sing, Howl, Clear; the guitar helper |
 | docs/patterns.md | Patterns A–F; Longer songs; The Song dice; The pattern die; Roll a song; Styles; The transport's display; Sounds and Patterns; Presets (the Sounds box); Tap tempo and Move; Changes at the bar | slots, the chain, presets, dice, Roll a song, styles, Move |
 | docs/melody-maker.md | Melody Maker | the Melody Maker |
 | docs/midi-and-keys.md | MIDI; MIDI learn; Keyboard shortcuts | MIDI, shortcuts |
@@ -215,6 +216,8 @@ src/components/
   WaveButton, WaveIcon, RandomWaveTile, SampleTile, VelSwitch, PillSwitch, LfoModKnob, Knob,
   KnobGroup, PtSelect, InfoPopover, SectionWrap (.vue)  Panel parts
   GuitarStrip.vue        Sing, Howl and Clear under the wave tiles (docs/guitar.md)
+  GuitarHelper.vue, GuitarNeck.vue, GuitarIcon.vue  The guitar helper, off until it's turned on: the chord
+                         now and the next over a guitar's neck, a chunk of its own (docs/guitar.md)
   BassPads.vue, BassSound.vue                 Bass (docs/bass.md)
   DrumPads.vue, DrumSound.vue, DrumMarks.vue  Drums (docs/drums.md)
   DriftPads.vue, DriftSound.vue, DriftSoundPage.vue, driftTips.ts, DriftXYPad.vue,
@@ -238,7 +241,7 @@ src/components/
   albums/                The three albums over the Open lists, a chunk of its own (docs/projects.md)
   ShareNotice.vue, ExportDialog.vue  A share link's notice, work left unsaved, back again, and Play
                          with nothing to play; Export audio (docs/export.md)
-  SettingsMenu.vue, ThemeToggle.vue, MidiToolbar.vue  The gear: themes, MIDI
+  SettingsMenu.vue, ThemeToggle.vue, MidiToolbar.vue  The gear: themes, MIDI, Extras
                          (docs/midi-and-keys.md)
   AboutPanel.vue         The About panel: the "?" key, the ☰ menu's About & help; its
                          feedback address and Ko-fi link in src/lib/about.ts (docs/conventions.md)
@@ -306,6 +309,7 @@ src/lib/                 Pure logic, unit-tested
   cables.ts, cord.ts, sand.ts  The backs' sockets, keys and cables, worked out from the front's switches; a
                          cord's curve and spring; the sand that runs in it (docs/cables.md)
   noise/, lfoVisual.ts, lfoPlot.ts, shapeViews.ts, drumPicture.ts, padColour.ts, bassView.ts, driftView.ts,
+  guitar.ts, guitarSong.ts  The guitar helper's shapes, capo and solo notes; each bar's chord (docs/guitar.md)
   tapTempo.ts, tempoKeys.ts, lfoMoves.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts,
   random.ts, meter.ts, tour.ts,
   press.ts, say.ts       A plain click as a press, and a row as one Tab stop; what's spoken or told
@@ -321,7 +325,7 @@ src/composables/         useProjectSync, useSafetyCopy, useUndoHistory, useMidiI
                          useNotices (the messages, one at a time: docs/conventions.md, "Messages"),
                          usePhoneMode, usePlayView, useTheme, useMelodyView, useTakeRecorder,
                          useSampleRecorder, useLfoVisual, usePlayhead, useDriftMotion,
-                         useFirstGenerate, useTour, useMediaQuery, useCords (the cables' cords, moved a frame
+                         useFirstGenerate, useGuitar, useTour, useMediaQuery, useCords (the cables' cords, moved a frame
                          at a time), useHoldRepeat (− / + held, the
                          tempo dragged), useAudioRest (the audio suspended
                          after a minute of silence: docs/engine.md, "The audio's rest")
@@ -563,11 +567,12 @@ UK garage, Kitchen, Machine room and Chase, four of them in two versions; Bells,
 the list, their songs still opening; Uplifting named Trance; newer Drift sounds, a guitar in two kinds, weather far away or in
 and out; Echo out and Half speed, two more Chop fills: docs/patterns.md, "Styles", docs/effects.md, "Chop").
 
+Item 98, put after those, was PR 224 (the guitar helper, note 7 after PR 217: the chord now and the next in big letters over
+a guitar's neck, a dot for each finger, Solo's notes, a capo where it helps, Lefty; off until it's turned on in the settings,
+the maintainer's "secret option"; look B of three mockups, `scripts/mockups-guitar-98/`: docs/guitar.md, "The guitar helper").
+
 Next, in this order:
 
-98. **The guitar helper** (note 7 after PR 217): the chord now and the next one in big letters, and where the fingers go on the neck
-    (a left-handed one too). Off until it's turned on in the settings: the maintainer's "secret option". Mockups first
-    (docs/plan.md, "Maybe", "A guitar's neck").
 58. **Notes for coming back**: how to run, deploy and check the FTP certificate, tried once from the
     beginning; Node 24 in the Checks and the deploy (Node 22's support ends in April 2027; the app's
     dependencies stay as they are, so it isn't item 26); security alerts on; a list in the page of what

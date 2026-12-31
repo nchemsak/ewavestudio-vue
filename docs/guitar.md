@@ -3,7 +3,8 @@
 The guitar (PR 218, the plan's item 95): strummed chords for Drift, one long note for the Synth, and
 Fuzz, the kind in Roll a song that plays both. Read it before changing `src/audio/guitar.ts`, Drift's
 three guitar sounds, the Synth's three guitar waves or their keys, and update it in the same PR.
-CLAUDE.md ("These notes, and docs/") lists the other files.
+CLAUDE.md ("These notes, and docs/") lists the other files. The last section is something else: the guitar helper,
+for playing along with a real one.
 
 Asked for in the maintainer's note 5 after PR 214. It isn't a fifth instrument: a shoegaze song has two
 guitar parts, the wall of chords and one note that hangs over it, and the app has a player for each, so a
@@ -92,3 +93,48 @@ levels are within about 0.2 dB of them, in nearly every band.
 twice the sample rate only where that's heard (`stringRate()`: a high string, driven hard): at twice the
 rate for all of them the wall took about 10 % in WebKit, and what folds back down at the plain rate is 55 dB
 under the string or less.
+
+## The guitar helper
+
+For someone with a real guitar on their lap (PR 224, the plan's item 98; the maintainer's note 5 after PR 206, note 3
+after PR 214 and note 7 after PR 217): the chord now and the next one in big letters, over a guitar's neck that shows
+where the fingers go. **Off until it's turned on**, the maintainer's "secret option": "Make it as a "secret" option that
+has to be turned on in settings". Nothing else in the app mentions it, the help and the tour included.
+- **Look B of three mockups**, "the neck" (`scripts/mockups-guitar-98/`, each playing along with two songs the app made;
+  A was the letters with a songbook's chord box, C the whole song as a sheet of chords). The letters come first, as
+  someone playing sits back from the screen with both hands busy.
+- **Turning it on**: the gear's **Extras** in the Full view, a guitar in the ☰ menu's last row in the Simple view and
+  phone mode (which opens it at once). From then a small **guitar key** is in the top bar, before "?" (before Undo in the
+  two small views). `useGuitar.ts` keeps it, with Lefty and the capo's switch, in this browser (`guitar`): they're the
+  person's, not the project's, so a project is saved and shared as before.
+- **The screen** (`GuitarHelper.vue`, a chunk of its own, fetched when it's first opened): the chord now, the beats left
+  of it as lamps that go out (at most its last four bars', in fours), the next chord, the neck, and along the foot Play
+  and **the song's parts by their chords**, each a jump (as the display's strip: at the next bar line, or where Play
+  starts). A part too short for its chord's name is a bar without one; its tip and its name for a screen reader have it. In
+  Loop it follows the pattern showing: its one chord, or Drift's own bars. It covers the whole screen in the small views and
+  most of the window in the Full view; upright, the letters are larger and the lamps under them. The screen doesn't go to
+  sleep while it's open (a wake lock, where the browser has one).
+- **The neck** (`GuitarNeck.vue`) lies as tablature does: the thickest string along the bottom, the neck's end at the
+  left; **Lefty** turns it round. A dot for each finger, numbered as in a songbook (1 the pointer), which slides to its
+  next place as the chord changes; a dashed ring there meanwhile, solid on the last four beats. A circle is an open
+  string, a cross one that isn't played. It shows as many frets as the song's furthest chord needs, so it keeps still.
+- **Chords | Solo**. Solo is twelve frets with every note of the key that fits: the chord's own larger and named, its
+  root in orange, the rest small dots. The orange is part of the drawing, as picked, not the LFO's amber.
+- **The capo** (`bestCapo()`) is offered only where one makes the song easier: by at least a whole barre chord, on frets 1
+  to 5. It's then on from the start ("Capo 3"), with "No capo" beside it; the letters are the shapes the hand makes, and
+  under them what's heard ("Am, sounds as Cm"). In Solo the letters are always what's heard.
+- **Which chord a bar has** (`src/lib/guitarSong.ts`, pure): the chord the Song dice or Roll a song gave the pattern, its
+  key change too; unless Drift's plates were changed since, then theirs, where they name a chord; with neither, the key's
+  triad the Synth's and Bass's notes fit best, Bass's root counting twice; an empty pattern has the key's own chord. A
+  muted instrument doesn't count.
+- **The shapes** (`src/lib/guitar.ts`, pure): open ones first, then barre shapes on the A, E or D string, the lowest on
+  the neck. A chord with a ninth or more is played as its plain seventh, and says so ("Am7, for Am9"). **Two chords the
+  fingers play alike are one**: Am11 into Am7 isn't a change, in Chords. A diminished chord is written "dim" here, as in a
+  songbook (Drift's plates write °).
+- **How many songs are easy** (24 rolled from each of the 76 recipes, an F counted as easy): in the app's first key, A, 51 %
+  as they are and 69 % with the capo; in any of the twelve keys 15 % and 56 %. The rest have a barre chord or more.
+- **Wanting a guitarist's opinion**: no one has played along with it yet. The shapes are the common ones.
+- Counted: `guitar/on`, `guitar/open`, `guitar/solo` (docs/conventions.md, "Analytics").
+- Tests: `guitar.test.ts` (every shape's notes are its chord's, and a hand can hold it; the capo; the solo's notes) and
+  `guitarSong.test.ts`; in the browser "item 98: …": off at first, turned on, kept; following a song, a jump, a loop, Solo;
+  the capo and Drift's bars; a phone's four sizes, no word under 10 px and nothing past the edge.

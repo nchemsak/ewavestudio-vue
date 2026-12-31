@@ -21,8 +21,8 @@ musicians. Claude's recommendation: A now; in v3 B if tablets and return visits 
 mode and theme of the same app; D only with evidence. The engine is the asset: wrap it, don't
 rewrite it. Its headline would be a **play-along page** (the review after PR 206): the song's chords in
 big letters, now and next, a guitar's neck with the notes that fit, and the vocal melody maker (both
-under "Maybe"), if their first tries make the maintainer want to play and sing. (The guitar's half comes sooner, as
-item 98; what it lacks is v3's.)
+under "Maybe"), if their first tries make the maintainer want to play and sing. (The guitar's half came sooner, in
+item 98: docs/guitar.md, "The guitar helper"; what it lacks is v3's.)
 
 **Waiting for v3** (the review after PR 206; its page's list, the five reviewers' and Claude's):
 - **Four chords in one pattern**, one for each of its bars: the musician's first wish. An ordinary
@@ -102,7 +102,8 @@ Maybe (the maintainer's answer in the review, or earlier; ask before starting on
   to solo with, changing as the patterns do. What helps a guitarist most is the chord now and the
   next one in big letters, changing by themselves, as they sit back from the screen with both hands
   busy; the neck comes second, with a left-handed one. It wants a page of its own and a guitarist to
-  try it. (Tried out on that review's page, on any key.) **Item 98 since the review after PR 217.**
+  try it. (Tried out on that review's page, on any key.) **Done in item 98** (PR 224: docs/guitar.md, "The guitar
+  helper"), without the singing half.
 - **A bank of CC0 sounds** (after item 44; the brainstorm after PR 154): sounds by kind (vocal
   chops, nature, textures, percussion), picked by the maintainer on an audition page, shipped with
   the app and loaded on demand, a dice per kind: the random dice of the online-library idea
@@ -511,7 +512,7 @@ your notes after PR 217", private to the maintainer, 27 December 2026, eight cho
 and Guitar 2 and Guitar 3. Drums picture: Keep today's. Bass picture: Lowrider. Order: Song last. Pattern Tools: B. Drums on
 Pads: A. Mod page: A. Keep the name for now. Build item 95", "It's ok to add more before launch" and "Do the guitar
 helper. Make it as a "secret" option that has to be turned on in settings"). **Item 95 was PR 218; three items before 58**:
-96 (the Full view, tidied: PR 219), 97 (the Simple view, tidied: PR 220), 98 (the guitar helper), each in CLAUDE.md, "Planned work". Note
+96 (the Full view, tidied: PR 219), 97 (the Simple view, tidied: PR 220), 98 (the guitar helper: PR 224), each in CLAUDE.md, "Planned work". Note
 by note (the mockups: `scripts/mockups-217/`):
 - **Note 1, other pictures for Drums and Bass**: Bass gets the **Lowrider**, a car up on its hydraulics with the bass coming
   out of the back (a speaker-filled trunk and a dancing speaker were the others). Drums keeps today's shouting drummer (an

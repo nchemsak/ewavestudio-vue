@@ -222,6 +222,9 @@ Item 97's parts are in a chunk of their own from the start (`components/simple/`
 view shows), and with the classic LFO card removed it made 796.3 kB from 799.2.
 Item 100 gave the albums their fourteen covers (5 kB, and 18 kB of CSS) and split off **the sand in the cables**
 (`src/lib/sand.ts`, 3 kB, fetched as the Full view shows): 794.5 kB.
+Item 98's guitar helper is a chunk of its own (18 kB); its keys and settings brought the main chunk to 799.7 kB, so
+**Drift's pads in the Full view** (`DriftPads.vue`, 6 kB and 8 kB of CSS) are one too, fetched at start as phone mode's
+are: 794.5 kB.
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works

@@ -411,7 +411,7 @@ notes, and docs/") lists the other files.
   pressed: no more hint, see "Melody Maker"), `scope-mode` (the rail's scope: `wave` or `xy`),
   `last-visit` (the day of the last visit, a day number, for the counter's returns; never sent:
   see "Analytics"), `backup-reminder` (the reminder to back up is settled: `made` or `no`, item
-  81), `albums` (the three albums' names, item 84), `album-covers` (their pictures, item 100), `tour` (the quick tour: `due` from the very first
+  81), `albums` (the three albums' names, item 84), `album-covers` (their pictures, item 100), `guitar` (the guitar helper: on, Lefty, the capo, item 98), `tour` (the quick tour: `due` from the very first
   visit, `seen` once it has shown; none in a browser from before item 57). In `sessionStorage`: `tab` (the tab's id, for its
   safety copy, item 84).
 - `instruments[]` holds only the synth lane (`synth-voice`) since PR 120, which removed the
