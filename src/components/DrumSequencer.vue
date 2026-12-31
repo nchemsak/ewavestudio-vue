@@ -330,7 +330,7 @@
 				<ProjectControls ref="projectControls" :exporting="isExporting" :can-undo="canUndo" :can-redo="canRedo"
 					:menu="phoneActive" :play="playActive" :menu-open="phoneCtx.menuOpen" @close="phoneCtx.menuOpen = false"
 					@desktop="phoneCtx.menuOpen = false; phoneCtx.fullLayout()" @reset="(sound: boolean) => { phoneCtx.reset(sound); phoneCtx.menuOpen = false; }"
-					@export-audio="openExportDialog" @undo="undo" @redo="redo" @about="phoneCtx.menuOpen = false; aboutOpen = true">
+					@export-audio="openExportDialog" @undo="undo" @redo="redo" @about="phoneCtx.menuOpen = false; aboutOpen = true" @guitar="phoneCtx.menuOpen = false; guitarOpen = true">
 					<!-- The logo is the link back to the main site (PR 92; it was a link under the frame).
 						 In the installed app it opens in the browser, not in the app's window. -->
 					<template #brand>
@@ -351,6 +351,9 @@
 							title="The Simple view: the pads, the instruments and the song, made for a finger"
 							@click="chooseView('simple')"><svg viewBox="0 0 24 24" aria-hidden="true"><path
 								d="M4 4h7v7H4Zm9 0h7v7h-7ZM4 13h7v7H4Zm9 0h7v7h-7Z" /></svg>Simple view</button>
+						<!-- The guitar helper's key (item 98), once it's turned on in the gear's panel -->
+						<button v-if="guitar.on" type="button" class="hw-cap about-key guitar-key" aria-label="Guitar helper"
+							title="Guitar helper: the chords of what plays, and where the fingers go" @click="guitarOpen = true"><GuitarIcon /></button>
 						<!-- The About panel's key (item 56): what the app is, help, feedback, privacy -->
 						<button type="button" class="hw-cap about-key" aria-label="About and help"
 							title="About, help and feedback" @click="aboutOpen = true">?</button>
@@ -873,6 +876,9 @@
 		<PerfReadout v-if="perf" :ctx="audioCtx" :perf="perf" :playing="isPlaying" />
 		<!-- The About panel (item 56): the top bar's "?" key, or the ☰ menu's About & help -->
 		<AboutPanel v-if="aboutUsed" :open="aboutOpen" :compact="phoneActive" :phone="phoneMode" @close="aboutOpen = false" @tour="tourAgain" />
+		<!-- The guitar helper (item 98; docs/guitar.md): the chords of what plays, on a guitar's neck -->
+		<GuitarHelper v-if="guitarUsed" :open="guitarOpen" :small="phoneActive" :playing="isPlaying" :song="projectState" :clock="guitarClock"
+			@close="guitarOpen = false" @play="onPlayClick" @jump="jumpChain" />
 		<!-- The quick tour (item 57): on a first visit, and from the help -->
 		<QuickTour v-if="tour" :view="phoneMode ? 'phone' : playActive ? 'simple' : 'full'" :first="tour === 'first'" :playing="isPlaying" :empty="nothingToPlay"
 			:machine="machine" :rolls="songRolls" :unsaved="project.unsaved" @go="tourGo" @end="tour = ''" />
@@ -940,6 +946,8 @@ import '../assets/styles/_playView.scss';
 import VelSwitch from './VelSwitch.vue';
 import LfoModKnob from './LfoModKnob.vue';
 import SettingsMenu from './SettingsMenu.vue';
+import GuitarIcon from './GuitarIcon.vue';
+import { guitar } from '../composables/useGuitar';
 import { usePwa } from '../composables/usePwa';
 import { LFO_DEPTH_MAX, LFO_DEFAULT_DEPTH, type LfoTarget } from '../audio/lfo';
 import { clampRatchet, ratchetHits, ratchetPitches, clampRepeatNotes, stepSpan, type RepeatNotes } from '../audio/ratchet';
@@ -1002,7 +1010,6 @@ import { BASS_PATTERNS, BASS_SOUNDS, bassPatternFrom, bassPatternKey, bassSoundK
 import BassPads from './BassPads.vue';
 import StepStrips from './StepStrips.vue';
 import DrumPads from './DrumPads.vue';
-import DriftPads from './DriftPads.vue';
 import { motionLoopBars } from '../audio/driftMotion';
 import { createDrift, DRIFT_FOLLOW_LENGTH, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
 import { anySolo, createMix, dry, heard, MACHINE_IDS, type MachineId } from '../lib/machines/mix';
@@ -1063,6 +1070,7 @@ const exportEngine = () => import('../audio/export/exportFiles');
 const ExportDialog = defineAsyncComponent(() => import('./ExportDialog.vue'));
 // The About panel too, fetched when first opened (item 79, the main chunk at 800 kB again)
 const AboutPanel = defineAsyncComponent(() => import('./AboutPanel.vue'));
+const GuitarHelper = defineAsyncComponent(() => import('./GuitarHelper.vue'));
 // A pad's ⋮ pop-up and the hidden ?perf readout, chunks of their own too (item 80: the main chunk
 // had reached the build's limit): the pop-ups load at start, beside the app, and open on a tap
 const PadSettingsPopover = defineAsyncComponent(() => import('./PadSettingsPopover.vue'));
@@ -1084,6 +1092,11 @@ const DriftSound = defineAsyncComponent(() => import('./DriftSound.vue'));
 const DrumSound = defineAsyncComponent(() => import('./DrumSound.vue'));
 const BassSound = defineAsyncComponent(() => import('./BassSound.vue'));
 const PatternTools = defineAsyncComponent(() => import('./PatternTools.vue'));
+// Drift's pads in the Full view (item 98), as phone mode's: fetched at start too, so they're there before
+// Drift is picked
+const loadDriftPads = () => import('./DriftPads.vue');
+const DriftPads = defineAsyncComponent(loadDriftPads);
+onMounted(() => { loadDriftPads().catch(() => { /* asked for again when Drift is picked */ }); });
 
 // IMPORTS END
 
@@ -3306,6 +3319,11 @@ const exportUsed = ref(false);
 const aboutOpen = ref(false);
 const aboutUsed = ref(false);
 watch(aboutOpen, (open) => { if (open) aboutUsed.value = true; }, { flush: 'sync' });
+// The guitar helper (item 98, GuitarHelper.vue), fetched when it's first opened as well; where the song
+// is, for it (refs, so only it redraws each step)
+const guitarOpen = ref(false);
+const guitarUsed = ref(false);
+watch(guitarOpen, (open) => { if (open) guitarUsed.value = true; }, { flush: 'sync' });
 // The quick tour's next thing: the small views' page and the Full view's part it's on; the Melody Maker
 // (`notes`) writes for the Synth or Bass
 function tourGo(page: string, part: PartId | '', notes: boolean) {
@@ -3981,6 +3999,8 @@ const chopSongNow = computed(() => (chainPlaying.value < 0 ? null
 	: chopSongBar(chain.value, chainRepeats.value, chainChop.value, { cell: chainCell.value, rep: chainRep.value })));
 const songBarNow = computed(() => (chainPlaying.value < 0 ? -1 : chainBarAt(chain.value, chainRepeats.value, { cell: chainCell.value, rep: chainRep.value })));
 
+const guitarClock = { step: currentStep, songBar: songBarNow, driftBar: driftBarNow, jump: chainJump }; // (GuitarHelper.vue)
+
 function chainBar() {
 	if (!chainOn.value) return;
 	const pos = jumpChainPos(chain.value, chainRepeats.value, { cell: chainCell.value, rep: chainRep.value }, chainJump.value);
@@ -4562,6 +4582,7 @@ const phoneCtx = reactive({
 	// The ☰ menu's way to the whole synth: the Full view, phone mode's or the Play view's
 	fullLayout: () => (phoneMode.value ? setPhoneFull(true) : chooseView('full')),
 	setView: chooseView,
+	openGuitar: () => { guitarOpen.value = true; }, // the guitar helper (item 98)
 	// ☰'s menu (the plan's item 22): PhoneLayout opens it, ProjectControls is it
 	menuOpen: false,
 	pageAsked: null as { page: string } | null, // a page asked for (the quick tour)
@@ -5071,10 +5092,18 @@ useAudioRest(audioCtx, {
 	font-size: 15px;
 }
 
+/* The guitar helper's (item 98), in the LEDs' colour: it's there because it's on */
+.guitar-key {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--hw-led);
+}
+
 /* Under 576 px the gear's panel has it instead (SettingsMenu's About and help), so the project's
    name keeps its room */
 @media (max-width: 575.98px) {
-	.about-key {
+	.about-key:not(.guitar-key) {
 		display: none;
 	}
 }

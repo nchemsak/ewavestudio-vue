@@ -1,13 +1,13 @@
 <!-- src/components/SettingsMenu.vue -->
 <!-- The top bar's gear (PR 92, option A of three mockups): it opens Theme and MIDI, which were in
-     a row above the frame. An LED on the gear shows a MIDI controller is chosen. Under 576 px,
+     a row above the frame, and since item 98 Extras (the guitar helper's switch). An LED on the gear shows a MIDI controller is chosen. Under 576 px,
      where the logo (the link back to the main site) is hidden, the panel has that link instead.
      The panel stays mounted while closed (v-show): MidiToolbar ends MIDI learn when it's
      unmounted, and learn mode closes the panel so the knobs can be clicked. -->
 <template>
     <div class="sm" ref="wrap">
         <button type="button" class="sm-btn hw-cap" :class="{ 'hw-down': open }" aria-label="Settings"
-            title="Theme and MIDI" aria-haspopup="dialog" :aria-expanded="open ? 'true' : 'false'" @click="open = !open">
+            title="Theme, MIDI and extras" aria-haspopup="dialog" :aria-expanded="open ? 'true' : 'false'" @click="open = !open">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                 <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
                 <circle cx="12" cy="12" r="3" />
@@ -24,6 +24,15 @@
                 <div class="sm-cap">MIDI Controller</div>
                 <div class="sm-note">This browser has no Web MIDI (Chrome and Edge have it).</div>
             </template>
+            <!-- Extras: off until someone wants them. The guitar helper (item 98): on, its key is in the top bar -->
+            <div class="sm-rule"></div>
+            <div class="sm-cap">Extras</div>
+            <div class="sm-extra">
+                <span id="sm-guitar">Guitar helper</span>
+                <button type="button" role="switch" class="hw-cap hw-led-left sm-on" :aria-checked="guitar.on ? 'true' : 'false'" aria-labelledby="sm-guitar"
+                    @click="setGuitar({ on: !guitar.on })">{{ guitar.on ? 'On' : 'Off' }}</button>
+            </div>
+            <div class="sm-note">{{ guitar.on ? 'The guitar in the top bar opens it.' : 'The song’s chords, and where your fingers go.' }}</div>
             <!-- Under 576 px, where the logo and the top bar's "?" key are hidden: the way back to
                  the main site, and the About panel (item 56) -->
             <div class="sm-home">
@@ -44,6 +53,7 @@ import type { MidiInput } from '../composables/useMidiInput';
 import { useMidiLearn } from '../composables/useMidiLearn';
 import { usePwa } from '../composables/usePwa';
 import { useLayer } from '../composables/useLayer';
+import { guitar, setGuitar } from '../composables/useGuitar';
 
 defineProps<{ midi?: MidiInput }>();
 const emit = defineEmits<{ about: [] }>();
@@ -163,6 +173,26 @@ onUnmounted(() => document.removeEventListener('pointerdown', onDown, true));
     height: 1px;
     margin: 12px -12px;
     background: var(--pt-hairline, #2b2f3b);
+}
+
+/* An extra's name, and its switch */
+.sm-extra {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: .85rem;
+}
+
+.sm-on {
+    gap: 6px;
+    min-width: 64px;
+    height: 32px;
+    padding: 0 10px;
+    font: 600 12px/1 var(--pt-font);
+}
+
+.sm-extra + .sm-note {
+    margin-top: 6px;
 }
 
 .sm-note {

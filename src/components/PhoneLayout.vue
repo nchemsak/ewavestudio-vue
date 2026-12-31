@@ -71,6 +71,8 @@
 			<!-- No Simple | Full here since item 71 (the maintainer, after PR 183: a child on a tablet
 				 left the view by a stray tap): the Full view is the ☰ menu's tile (ProjectControls.vue),
 				 and the Full view's Simple view key comes back in one tap -->
+			<!-- The guitar helper's key (item 98), once it's turned on in the ☰ menu -->
+			<button v-if="guitar.on" type="button" class="pl-icon pl-guitar" aria-label="Guitar helper" title="Guitar helper" @click="ctx.openGuitar()"><GuitarIcon /></button>
 			<button type="button" class="pl-icon" aria-label="Undo" title="Undo" :disabled="!ctx.canUndo" @click="ctx.undo()">↶</button>
 			<button type="button" class="pl-icon" aria-label="Redo" title="Redo" :disabled="!ctx.canRedo" @click="ctx.redo()">↷</button>
 		</header>
@@ -549,6 +551,8 @@ import DrumMarks from './DrumMarks.vue';
 import StepStrips, { type StripRow } from './StepStrips.vue';
 import MachinePicture from './MachinePicture.vue';
 import Stairs from './Stairs.vue';
+import GuitarIcon from './GuitarIcon.vue';
+import { guitar } from '../composables/useGuitar';
 import { bassPlan } from '../audio/bass';
 import { toggleBassFlag } from '../lib/machines/bass';
 import { DRIFT_FOLLOW_LENGTH } from '../lib/machines/drift';
@@ -1790,6 +1794,10 @@ function hzText(hz: number) {
 	border: 1px solid color-mix(in oklab, var(--pt-btn-border), transparent 55%);
 	font-size: 15px;
 	padding: 0;
+}
+
+.pl-guitar {
+	color: var(--hw-led);
 }
 
 .pl-icon:disabled {

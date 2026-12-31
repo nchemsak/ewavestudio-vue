@@ -20,6 +20,15 @@ export function chordOf(name: string): ChordAt | null {
 	return m ? { pc: mod12(LETTER[m[1]!]! + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0)), quality: m[3] === '°' ? 'dim' : m[3]! } : null;
 }
 
+/** Each kind of chord's notes, above its root */
+export const CHORD_NOTES: Record<string, readonly number[]> = {
+	'': [0, 4, 7], m: [0, 3, 7], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], 7: [0, 4, 7, 10], dim: [0, 3, 6], m7b5: [0, 3, 6, 10], aug: [0, 4, 8],
+	sus2: [0, 2, 7], sus4: [0, 5, 7], add9: [0, 2, 4, 7], madd9: [0, 2, 3, 7], maj9: [0, 2, 4, 7, 11], m9: [0, 2, 3, 7, 10], 9: [0, 2, 4, 7, 10],
+	5: [0, 7], m11: [0, 2, 3, 5, 7, 10], 11: [0, 2, 4, 5, 7, 10], maj11: [0, 2, 4, 5, 7, 11],
+};
+/** A chord's notes as pitch classes, its root first */
+export const chordNotes = (c: ChordAt) => CHORD_NOTES[c.quality]!.map((n) => mod12(c.pc + n));
+
 // Shapes START
 
 /** Where the fingers go: a fret a string (null: don't play it), and which finger (0: none) */
@@ -95,16 +104,34 @@ export function shapeFor(chord: ChordAt, capo = 0): GuitarShape | null {
 export const isEasy = (s: GuitarShape | null) => !!s && !s.barre && s.frets.includes(0);
 const isF = (s: GuitarShape) => s === OPEN['5'];
 
-/** The fret (0, none, to 5) a capo makes most of a song's chords easy on, the lowest when several do */
+/** The fret (0, none, to 5) a capo makes most of a song's chords easy on, the lowest when several do; only
+ * where it saves at least a barre chord (an F's small shape alone isn't worth one) */
 export function bestCapo(chords: readonly ChordAt[]): number {
 	const hard = (capo: number) => chords.reduce((n, c) => {
 		const s = shapeFor(c, capo);
 		return n + (isEasy(s) ? 0 : s && isF(s) ? 0.5 : 1);
 	}, 0);
 	let best = 0;
-	for (let capo = 1; capo <= 5; capo++) if (hard(capo) < hard(best)) best = capo;
+	for (let capo = 1; capo <= 5; capo++) if (hard(capo) <= hard(0) - 1 && hard(capo) < hard(best)) best = capo;
 	return best;
 }
+
+/** What a guitarist plays for a chord: the shape's own name (with a capo the shape's, not the sound's), its
+ * fingers, and in words what it stands for where that isn't its name */
+export type PlayedChord = { name: string; words: string; shape: GuitarShape };
+const AS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
+export function playedChord(name: string, capo = 0): PlayedChord | null {
+	const c = chordOf(name), shape = c && shapeFor(c, capo);
+	if (!c || !shape) return null;
+	const quality = SIMPLER[c.quality] ?? c.quality, simpler = quality !== c.quality;
+	if (!capo && !simpler) return { name, words: '', shape };
+	const root = capo ? AS[mod12(c.pc - capo)]! : /^[A-G][#b]?/.exec(name)![0];
+	const said = name.replace('#', '♯').replace(/b/g, '♭');
+	return { name: root + quality, words: `${capo && !simpler ? 'sounds as' : 'for'} ${said}`, shape };
+}
+
+/** A shape read out, the lowest string first: "3, 2, open, open, open, 3" */
+export const shapeWords = (s: GuitarShape) => s.frets.map((f) => (f == null ? 'not played' : f || 'open')).join(', ');
 
 // Shapes END
 
