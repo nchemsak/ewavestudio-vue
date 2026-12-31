@@ -333,6 +333,20 @@ describe('the song\'s crash (item 79)', () => {
 		expect(b.patterns.chainCrash.value).toEqual(none);
 		expect(chainCrashFrom([true, 1, 'yes'])).toEqual([true, ...Array(15).fill(false)]);
 	});
+
+	it('which crash, its Level and Tune (item 104) are saved only once changed, and load; a project from before them has the Sizzle as it was', () => {
+		const a = fresh();
+		expect(asSaved(a).patterns.crash).toBeUndefined();
+		a.patterns.crash.sound = 'backwards';
+		const saved = asSaved(a);
+		expect(saved.patterns.crash).toEqual({ sound: 'backwards', level: 1, tune: 0 });
+		const b = fresh();
+		applySnapshot(b, saved);
+		expect(b.patterns.crash).toEqual({ sound: 'backwards', level: 1, tune: 0 });
+		delete saved.patterns.crash;
+		applySnapshot(b, saved);
+		expect(b.patterns.crash).toEqual({ sound: 'sizzle', level: 1, tune: 0 });
+	});
 });
 
 describe('which slot is showing is not a change', () => {

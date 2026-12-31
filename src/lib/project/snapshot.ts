@@ -32,6 +32,7 @@ import type { KeyAt } from '../melody/keyPlace';
 import { clampTapeMode, TAPE_DEFAULTS, type TapeMode } from '../../audio/tape';
 import { clampSampleLength, sampleFrom, SAMPLE_LENGTH_DEFAULT } from '../../audio/sample';
 import { DEFAULT_SWELL, isSwell } from '../../audio/reverb/reverse';
+import { crashChanged, crashDefaults, crashFrom, type SongCrash } from '../../audio/crash';
 import { BASS_FIELDS, chainChopFrom, chainCrashFrom, chainFrom, emptyChain, emptyChainChop, emptyChainCrash, emptyRepeats, emptySlots, repeatsFrom, slotFromLane, slotIndexFrom, slotsFrom, type Chain, type Slots } from '../patterns/slots';
 import { applyBassSound, bassSoundSnapshot, BASS_LEVEL_DEFAULT, resetBassSound, type BassLane, type BassSettings } from '../machines/bass';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../../audio/bass';
@@ -139,6 +140,7 @@ export type ProjectState = {
 	patterns: { slots: Ref<Slots>; current: Ref<number>; chain: Ref<Chain>; chainOn: Ref<boolean>; repeats: Ref<number[]>;
 		rolled: Ref<string>; // what Roll a song or the Song dice made, in words (item 92; styles/rolled.ts)
 		style: Ref<string>; styleFlavor: Ref<string>; songParts: Ref<(SlotPart | null)[]>; chainChop: Ref<boolean[]>; chainCrash: Ref<boolean[]>;
+		crash: SongCrash; // which crash those cells play, its Level and Tune (item 104; src/audio/crash.ts)
 		own: Ref<OwnSounds>; songSound: SongSound;
 		ownAside: Ref<OwnSounds>; // a pattern's own while it plays the song's (item 102)
 		// The ambient sounds on in each pattern (item 82; src/lib/machines/ambience.ts)
@@ -450,6 +452,8 @@ export function buildSnapshot(st: ProjectState) {
 			...(chainChop.value.some(Boolean) ? { chainChop: [...chainChop.value] } : {}),
 			// The crash marks (item 79), where any is marked
 			...(chainCrash.value.some(Boolean) ? { chainCrash: [...chainCrash.value] } : {}),
+			// Which crash, its Level and its Tune (item 104), once it isn't the Sizzle as it was
+			...(crashChanged(st.patterns.crash) ? { crash: { ...st.patterns.crash } } : {}),
 			// The ambient sounds on in each pattern (item 82), where any is
 			...(anyAmbience(st.patterns.ambience.value) ? { ambience: st.patterns.ambience.value.map((l) => (l.length ? [...l] : null)) } : {}),
 			// The style the dice roll in (item 64), and its flavour last rolled
@@ -900,6 +904,7 @@ export function applySnapshot(st: ProjectState, s: any) {
 		chainChop.value = chainChopFrom(s.patterns.chainChop);
 		// The crash marks (item 79): a project from before them, none
 		chainCrash.value = chainCrashFrom(s.patterns.chainCrash);
+		Object.assign(st.patterns.crash, crashFrom(s.patterns.crash)); // (item 104: a project from before it, the Sizzle as it was)
 		// The style (item 64): a project from before styles, or with one no longer offered, Any
 		style.value = styleIdFrom(s.patterns.style, s.patterns.styleFlavor);
 		styleFlavor.value = flavorIdFrom(s.patterns.styleFlavor, style.value);
@@ -917,6 +922,7 @@ export function applySnapshot(st: ProjectState, s: any) {
 		chainRepeats.value = emptyRepeats();
 		chainChop.value = emptyChainChop();
 		chainCrash.value = emptyChainCrash();
+		Object.assign(st.patterns.crash, crashDefaults());
 		style.value = ANY_STYLE;
 		styleFlavor.value = '';
 		songParts.value = slotPartsFrom(null);
@@ -1042,6 +1048,7 @@ export function resetToFactoryDefaults(st: ProjectState) {
 	chainRepeats.value = emptyRepeats();
 	chainChop.value = emptyChainChop();
 	chainCrash.value = emptyChainCrash();
+	Object.assign(st.patterns.crash, crashDefaults());
 	style.value = ANY_STYLE;
 	styleFlavor.value = '';
 	songParts.value = slotPartsFrom(null);

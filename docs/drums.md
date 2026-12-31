@@ -59,7 +59,7 @@ lists the other files.
   (`'kit:sizzle'`: a bright ride, bands of noise round 6 and 9 kHz with rivets riding on it,
   tiny clicks a few milliseconds apart that thin out as it rings; 2.03 s at 44.1 kHz, 2 dB under
   the kit's peak, its recipe's `trimDb`), the song's crash (see "The song's crash" in
-  docs/patterns.md) and a sound for any slot, in the Cymbals; the MIDI file's 57 (General MIDI's
+  docs/patterns.md; played backwards too since item 104) and a sound for any slot, in the Cymbals; the MIDI file's 57 (General MIDI's
   Crash Cymbal 2). The others (B, darker; C, with more rivets) weren't picked. **The kit is two
   files since**: the Sizzle (239 kB) would have taken `drumKitData.ts` to 986 kB, past Vite's
   800 kB chunk warning, so `render-drum-kit.mjs` writes a second, `drumKitData2.ts`

@@ -9,7 +9,8 @@
 
 import { clampRatchet, ratchetPitches, stepSpan } from '../../audio/ratchet';
 import { bassBarPlan, type BassPattern } from '../../audio/bass';
-import { CRASH_LEVEL, CRASH_NOTE, drumHitsForBar, everyPlays, type DrumRow } from '../../audio/drums';
+import { CRASH_LEVEL, CRASH_NOTE } from '../../audio/crash';
+import { drumHitsForBar, everyPlays, type DrumRow } from '../../audio/drums';
 import { feltBass, feltDrums, feltSynth, kickPlays, type FeelKind } from '../../audio/feel';
 import { driftNoteRuns, type DriftVoicing } from '../../audio/drift';
 import { isGuitarWave, RING_MAX_S } from '../../audio/guitar';
@@ -48,9 +49,10 @@ export type MidiPattern = {
 	// (DRUM_NOTES: Kick 36, Snare 38, Low tom 45, Closed hi-hat 42), a 16th long; muted slots
 	// left out; with the chain, rows per bar as above
 	// `crash`: the song's crash marks (item 79), each bar's (bar b: crash[b % length]), a
-	// CRASH_NOTE on its first step at velocity 102 (the engines' CRASH_LEVEL)
+	// CRASH_NOTE on its first step (Backwards too: the beat it stops on) at velocity 102 (the
+	// engines' CRASH_LEVEL) times `crashLevel`, its Level
 	// `feel`: what each slot's sound is to Feel (feel.ts, feelKind())
-	drums?: { rows: DrumRow[]; barRows?: DrumRow[][]; muted?: boolean[]; notes?: number[]; crash?: boolean[]; feel?: FeelKind[] };
+	drums?: { rows: DrumRow[]; barRows?: DrumRow[][]; muted?: boolean[]; notes?: number[]; crash?: boolean[]; crashLevel?: number; feel?: FeelKind[] };
 	// The Drift machine (the plan's item 6), on MIDI channel 3: each plate held through a run of
 	// bars one note, from its first bar's start to its last bar's end (driftRuns), velocity 90
 	drift?: { chords: boolean[][]; length: number; plateHz: number[]; voicing?: DriftVoicing; octave?: number; strikes?: boolean[]; lifts?: boolean[] };
@@ -126,10 +128,10 @@ function drumsEvents(p: MidiPattern, bars: number, swing: number): Event[] {
 			const ticks = (rows[hit.slot]?.repeats?.[hit.step] ?? 1) > 1 ? Math.round(hit.len * STEP_TICKS) : STEP_TICKS;
 			out.push({ tick: on + Math.max(1, ticks - 1), order: 1, bytes: [0x80 | DRUMS_CHANNEL, note, 0] });
 		}
-		const crash = p.drums!.crash;
-		if (crash?.length && crash[bar % crash.length]) {
+		const crash = p.drums!.crash, loud = Math.min(127, Math.round(CRASH_LEVEL * (p.drums!.crashLevel ?? 1) * 127));
+		if (crash?.length && crash[bar % crash.length] && loud > 0) {
 			const on = bar * n * STEP_TICKS;
-			out.push({ tick: on, order: 2, bytes: [0x90 | DRUMS_CHANNEL, CRASH_NOTE, Math.round(CRASH_LEVEL * 127)] });
+			out.push({ tick: on, order: 2, bytes: [0x90 | DRUMS_CHANNEL, CRASH_NOTE, loud] });
 			out.push({ tick: on + STEP_TICKS - 1, order: 1, bytes: [0x80 | DRUMS_CHANNEL, CRASH_NOTE, 0] });
 		}
 	}

@@ -176,7 +176,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   suggestion, "yes, proceed"): **beside Chop's mark on each cell** (`.mr-link-crash` in
   `MachineRail.vue`: the third row split, Chop's three fifths, the crash's two, so the rail is as
   tall as before), a cymbal drawn, lit white on a dark band where marked (none on an empty
-  cell; faint on every other one until item 85, see above). **A marked cell starts with the Sizzle** (the kit's, `CRASH_SOUND` in `drums.ts`) on its
+  cell; faint on every other one until item 85, see above). **A marked cell starts with the Sizzle** (the kit's, `CRASH_KIT` in `src/audio/crash.ts`) on its
   first bar's beat 1, **whatever the kit**: no Drums slot is given up for it, and a kit without a
   cymbal still crashes. Each time the cell comes round, on its first bar only (a cell ×4 once).
   Through the Drums machine (its level, a pattern's own mix, its pedals and FX, its mute and
@@ -194,6 +194,32 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     cells and clears the others (see "The drop"); File → New clears them.
   - The Simple view and the phone play it but don't show it, as Chop's marks. Not
     MIDI-learnable (a toggle per cell).
+  - **Which crash, its Level and its Tune** (item 104, the maintainer's note 12 after PR 224: "Add an option to change the
+    crash sound in the SONG pattern builder. Right now, there is just 1 crash at 1 volume. Can we add a volume knob and maybe
+    a pitch knob? also add a gong type cymbal as an option and possibly one more unique type of cymbal"). **A small key beside
+    SONG**, a cymbal on it (`CrashKey.vue`; in the narrower rail, at the left of the patterns' row), opens a window
+    (`CrashWindow.vue`, a chunk of its own): **Sizzle | Backwards**, Level (0 to 200 %, a notch at 100 %, as loud as it was),
+    Tune (an octave down to an octave up) and how many cells play it. One crash for the whole song; where it plays is marked
+    on the cells as before, so the window opens clear of them and a click on them leaves it open. A sound picked, a knob let
+    go and the window's ▶ play it, while the song is stopped. Not MIDI-learnable: a window's knobs, as a pad's settings.
+  - **Backwards**, picked by ear of four (a Gong, a Water gong and a Trash cymbal turned down): the Sizzle's first 1.6 s
+    turned round. **It swells through the bar before a marked cell and stops on the cell's beat 1**, a silence where a
+    crash would ring. It never starts before that bar, so an engine only has to know what the next bar is: in a song over
+    150 BPM, or tuned low, its quiet start is left out (`backwardsTimes()`). A song's first cell has no bar before it, so
+    there it's heard only as the song comes round again, or in a seamless loop's last bar. The tempo turned while it swells:
+    it's cut at the beat, where that comes sooner.
+    - **How loud**: as on the listening page, its last 0.4 s about 5 dB over the Sizzle's first (`BACKWARDS_GAIN`; the page
+      meant the two alike, but had measured it without its very end). The Level turns it down.
+    - **Live**, the engine's `crashNext`, asked at every step while Backwards is the crash and it isn't sounding, so a mark
+      or a jump made in the bar before still counts; Stop ends it. **The export** starts it in the bar before
+      (`playBackwards()`, one function for both). **The MIDI file** has the same note on the marked beat, as loud as the
+      Level says: General MIDI has no cymbal that ends there.
+    - **Saved** as `patterns.crash` (`{ sound, level, tune }`), only once one of the three is changed. One undo step
+      each; counted `song/crash_sound`. **Roll a song** puts the Sizzle back as it was, since its kinds were heard with it;
+      the Song dice leaves the one picked; File → New puts it back.
+    - Tests: `src/audio/crash.test.ts` (what's saved, when it starts, how loud it is), the MIDI file's in
+      `export.test.ts`; in the browser "item 104: the crash's key…" (the window, saved, undone, live and exported) and
+      "…round a seamless loop".
   - Tests: `slots.test.ts` (its bars, saved and loaded, a project from before),
     `export.test.ts` (the MIDI note); a browser test (beside Chop's mark, counted, saved, one
     undo step; exported on bars 1 and 3 of A×2 B and not 2, the drums stem holding it, the MIDI
@@ -802,18 +828,19 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   the ▾ joined to its top bar key (its list scrolls where the screen is shorter than it).
 - **The styles and their flavours** (`STYLES` in `src/lib/styles/styles.ts`; ids saved, never
   renamed; since item 85, "The list tidied" below, item 87, "Sixteen new kinds", item 90, "Four more
-  Experimental kinds", item 91, "Softer witch house", item 94, "Slipstream and Undertow", item 95, "Fuzz", and item 101,
-  "Songs by ear"), eleven styles and 54 flavours in the list's order, three of them in three versions each and four in two:
+  Experimental kinds", item 91, "Softer witch house", item 94, "Slipstream and Undertow", item 95, "Fuzz", item 101,
+  "Songs by ear", and item 104, "Downtempo, Afro house, Ritual"), eleven styles and 57 flavours in the list's order, two of them in three
+  versions each and five in two:
 
   | Style | Its id | Its flavours |
   |---|---|---|
-  | Ambient | `ambient` | Float, Pulse, Garden, Cinematic, Dub |
+  | Ambient | `ambient` | Float, Pulse, Garden, Cinematic, Ritual, Dub |
   | Synthwave & synth-pop | `synthwave` | Outrun, Night drive, Sunset, Synth-pop, Hyperpop |
-  | Club | `club` | Deep, Acid, Driving, Hypnotic, Trance (`trance-uplifting`), Progressive, Jersey, Dubstep, UK garage |
+  | Club | `club` | Deep, Acid, Driving, Hypnotic, Trance (`trance-uplifting`), Progressive, Jersey, Dubstep, UK garage, Afro house |
   | Drum and bass | `dnb` | Liquid, Jungle, Halftime, Minimal |
   | Experimental | `idm` (IDM, then Glitch) | Arp storm, Slipstream, Undertow, Mash-up, Homemade, Kitchen, Machine room, Cascade |
   | Trap & witch house | `trap` | Trap, Witch house, Swoon, Slow rave, Drag, Drill, Sigil |
-  | Lofi | `lofi` (Lo-fi hip-hop & trip hop) | Lofi, Trip hop, Noir |
+  | Lofi | `lofi` (Lo-fi hip-hop & trip hop) | Lofi, Trip hop, Noir, Downtempo |
   | Daydream | `daydream` (new in item 85) | Dream, Warm, Dream pop, Gaze, Fuzz |
   | Nightmare | `horror` (Horror) | Haunted, Soundtrack, Chase |
   | Boss battle | `game` (Video game) | Boss, Chip boss, Final boss |
@@ -962,6 +989,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     three notes a bar, since each note hangs until the next, and Drift is level with the loudest rather than 3 dB under
     it: the chords are the song. Reverb always. Feel is 0, as they were heard, and Fuzz isn't one of the soft kinds
     (`SOFT`), so its songs may have a break. Their `LEVEL_DB` were measured on the listening page's songs.
+  - **Only the first since item 104**: the other two went with the guitars they were made for ("the ROLL A SONGs that use
+    them need them removed"), into Daydream's `gone`: a song saved in one opens in it, and its dice still roll it.
 - **Songs by ear** (item 101, the maintainer's note 11 after PR 220). Ten new kinds in two versions each heard on a
   listening page (`scripts/audition-songs-101/`: rolled and exported by the app); six kept, four of them in both versions:
 
@@ -986,6 +1015,21 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     didn't say so). Its id is `trance-uplifting`, as saved.
   - Their rows, Chop, intros and weather are in the recipe itself; their levels were measured on the page's songs
     (`LEVEL_DB`, `DRIFT_LEVEL`), after a balance of each recipe's own (the drums' and bass's `gain`).
+- **Downtempo, Afro house, Ritual** (item 104, the maintainer's notes 11 and 13 after PR 224), heard on a listening page
+  (`scripts/audition-notes-224/`) and in the app as they were heard there:
+
+  | Kind | Style | What makes it |
+  |---|---|---|
+  | Downtempo | Lofi | "more like Noir and Trip Hop and less like the subgenre "Lofi". like downtempo or chill music to help study". `lofi-downtempo` ("Dusty break", 86 to 94 BPM): an unhurried break, a round bass line that sings, electric keys echoing, warm chords. `lofi-downtempo-desk` ("Desk lamp", 72 to 80): a soft kick and a rim, slow keys going round and round, rain behind the window |
+  | Afro house | Club | `club-afro`, "Dance floor" on the page: four on the floor under rolling congas and calling toms, a wooden riff, the bass between the kicks, 120 to 124 BPM |
+  | Ritual | Ambient | `ambient-ritual`, "Slow ritual" on the page: huge, slow drums in a valley, a droning voice that opens and closes, sticks answering from far off, 78 to 88 BPM |
+
+  - **The last two answer "Is there a "tribal" type of ROLL A SONG?"**, with the names of what they are; a third, Fire circle,
+    was turned down. Not in Experimental, where the note put them: the maintainer thought of Club and Ambient on hearing them.
+  - **Their chords are two bars long** (`TWO_BAR_CHORDS`), so Afro house isn't one of Club's Repetitive kinds: no one chord all through.
+  - **Ritual isn't one of the soft kinds** (`SOFT`, all the other Ambients): its drums are the tune, so its songs may have a break.
+  - They have no rows added (`STYLE_ROWS`, `{}`: their accents, slides and ties are in the recipe); levels as measured on the
+    page's songs (`LEVEL_DB`, `DRIFT_LEVEL`).
 - **Newer sounds in older kinds** (item 101, note 1 after PR 220: "make sure they are being utilized in any ROLL A SONG
   sounds and songs that make sense"; note 11c, Garden "doesn't ALWAYS have the same Particle effect on Drift"). Each heard
   beside today's in the same song; **today's stays in the rest**:
@@ -1005,7 +1049,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   other Drum and bass, Ambient, Daydream and Nightmare, 30 % in Trap and Underwater, 20 % in Synthwave,
   15 % in Club, Cut-up and Deconstructed, none in Boss battle, Clockwork, Arp storm, Slipstream,
   Undertow, Swoon, Slow rave and Fuzz. Item 101's as they were heard: 30 % in Kitchen and Cinematic's keys, 25 % in UK
-  garage, none in the others.
+  garage, none in the others; item 104's too: 70 % and 60 % in Downtempo's two, 30 % in Ritual, 25 % in Afro house.
   Any style leaves it.
 - **A flavour is a recipe** (`src/lib/styles/recipes.ts`, what one holds and how it rolls in
   `roll.ts`): ranges and lists, not a song. **Roll a song in a style** picks one of its flavours
@@ -1186,7 +1230,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     until Chop is on and off (a fill at one or two changing cells, or a Cut in the builds) and
     Boss battle songs until Final boss strikes Drift's bars.
 - Tests: `src/lib/styles/styles.test.ts` (the names, saved values, item 85's moved and gone ones, item 87's
-  kinds in their styles, item 94's two names of three versions, item 101's kinds, sounds, tuned drums and weather, what makes each of them,
+  kinds in their styles, item 94's two names of three versions, item 101's kinds, sounds, tuned drums and weather, item 104's three, what makes each of them,
   (a browser test that needs a kind steers the die to it, `rollKind()`: sixty rolls in a row once missed Homemade; one rolls Kitchen, UK garage and Acid) Dub's move and its chords, their rows, Chop's `most` and scales, 400 seeded mash-ups, the flavour each die uses,
   forty seeded rolls of every flavour within the app's ranges, the grids, the trims; item 69's
   rows over forty rolls of each flavour: where the accents, slides, noise, ties, ghosts, chances,

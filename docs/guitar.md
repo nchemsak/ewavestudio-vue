@@ -2,7 +2,7 @@
 
 The guitar (PR 218, the plan's item 95): strummed chords for Drift, one long note for the Synth, and
 Fuzz, the kind in Roll a song that plays both. Read it before changing `src/audio/guitar.ts`, Drift's
-three guitar sounds, the Synth's three guitar waves or their keys, and update it in the same PR.
+three guitar sounds, the Synth's guitar waves or their keys, and update it in the same PR.
 CLAUDE.md ("These notes, and docs/") lists the other files. The last section is something else: the guitar helper,
 for playing along with a real one.
 
@@ -21,8 +21,14 @@ song, beside Drift's strings of today. The maintainer: "Guitar 1 and Guitar 2 an
 | On the page | Drift's sound | The Synth's wave | Fuzz's version |
 |---|---|---|---|
 | Guitar 1 | Strum (`strum`) | Sing (`gtr-sing`) | `daydream-fuzz` |
-| Guitar 2 | Reverse (`reverse`) | Howl (`gtr-howl`) | `daydream-fuzz-heavy` |
-| Guitar 3 | Shimmer (`shimmer`) | Clear (`gtr-clear`) | `daydream-fuzz-bright` |
+| Guitar 2 | Reverse (`reverse`) | Howl (`gtr-howl`), until item 104 | `daydream-fuzz-heavy`, until item 104 |
+| Guitar 3 | Shimmer (`shimmer`) | Clear (`gtr-clear`), until item 104 | `daydream-fuzz-bright`, until item 104 |
+
+**Howl and Clear left the Synth** (item 104, the maintainer's note 10 after PR 224: "I don't like the guitar sounds on the
+synth. Keep SING … Get rid of howl and clear and the ROLL A SONGs that use them need them removed"). Three new ones, "more
+scooped mid, smooth distortion", made with a string, a pick and a speaker (Velvet, Glide and Stack), were heard on a listening
+page and none was picked, so Sing is the Synth's one guitar. **A song saved with Howl or Clear still has them**: their sounds
+and ids stay in the code, and their keys show in that song only (below). Drift's three weren't in the note and stay.
 
 The app's render was compared with the clips the maintainer heard: the Synth's, Drift's and the mix's
 levels are within about 0.2 dB of them, in nearly every band.
@@ -64,10 +70,10 @@ levels are within about 0.2 dB of them, in nearly every band.
 
 ## The long note (the Synth's guitars)
 
-- **Three waves for the pads** (`GUITAR_WAVES`; `PAD_WAVE_IDS` in `waves.ts`): **Sing** (smooth and dark,
-  its own octave feeds back), **Howl** (two strings a fifth apart, bent up into the note, the most
-  distortion) and **Clear** (clearer at first, then the harmonic an octave and a fifth up blooms over it).
-  Settings: `RINGS`.
+- **One wave for the pads, Sing** (smooth and dark, its own octave feeds back); and, for the songs that have
+  them, **Howl** (two strings a fifth apart, bent up into the note, the most distortion) and **Clear**
+  (clearer at first, then the harmonic an octave and a fifth up blooms over it). `GUITAR_WAVES`;
+  `PAD_WAVE_IDS` in `waves.ts`; settings: `RINGS`.
 - **A note hangs until the lane's next one**, whatever wave that has: 8 s at most (`RING_MAX_S`). One at a
   time, as a hand would play it. After about half a second its own harmonic takes over from the string,
   slowly, with a vibrato that grows: that's the feedback, made rather than modelled, so it never runs away
@@ -81,12 +87,16 @@ levels are within about 0.2 dB of them, in nearly every band.
   it gets there first, so nothing jumps.
 - **In a seamless loop** the last note rings on round the end, until the loop's first note
   (`lastRingEnds()`). **In the MIDI file** it's a note held until the next one.
-- **Its keys** (`GuitarStrip.vue`): Sing, Howl and Clear under the wave tiles in the Full view, and in the Simple
-  view's wave box, where they are keys like the waves' with a small guitar on each (item 97). On the phone they join the wave keys ("GTR" over the name), since a strip of their own
-  didn't fit at 568 × 320. A pad's ⋮ pop-up has the three, each with an icon of its own (`WaveIcon.vue`).
+- **Its key** (`GuitarStrip.vue`): Sing under the wave tiles in the Full view, and in the Simple view's wave box, where it's
+  a key like the waves' with a small guitar on it (item 97), as wide as two beside Random. On the phone it joins the wave
+  keys ("GTR" over the name), since a strip of its own didn't fit at 568 × 320. A pad's ⋮ pop-up has it too, with an icon of
+  its own (`WaveIcon.vue`).
+  - **Howl's and Clear's keys show while a pad of the song plays them**, in any of its patterns (`guitarsFor()`, item 104),
+    beside Sing: so an old song shows what it plays, and can go back to it. A pad's pop-up has the one that pad plays.
+    Once no pad uses it, its key goes; Undo brings it back.
 - **Random never picks one**: each pad's note would cut the last one's short. So they have no tick box.
 
-**Fuzz**, in Daydream's list, plays both: docs/patterns.md, "Styles".
+**Fuzz**, in Daydream's list, plays both (Strum and Sing since item 104): docs/patterns.md, "Styles".
 
 **What it costs** (one core of a cloud machine, a four-note chord): the wall 2 to 3 % in Chromium and about
 4.4 % in WebKit, where Drift's six-voice swarm is 3.7 %; the long note 2 to 3 %. A string is distorted at

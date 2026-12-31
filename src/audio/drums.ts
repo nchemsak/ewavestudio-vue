@@ -67,14 +67,6 @@ export const KIT_NAMES: Record<KitId, string> = {
 	crack: 'Crack',
 	sizzle: 'Sizzle',
 };
-// The song's crash (item 79; slots.ts, crashSongBar): a chain cell marked starts with this kit
-// sound on its first beat, whatever the kit, through the Drums machine (its level, its mute and
-// solo, its pedals), at CRASH_LEVEL of a full hit. Each engine keeps one sounding: a new crash
-// cuts the last, as a slot's hits do. The MIDI file plays it as CRASH_NOTE (General MIDI's Crash
-// Cymbal 2), apart from a Crash slot's 49.
-export const CRASH_SOUND: KitId = 'sizzle';
-export const CRASH_LEVEL = 0.8;
-export const CRASH_NOTE = 57;
 
 // The kit sound each slot starts with (a fresh page, File → New, the Kit button) and falls back
 // to (a kept sound deleted, or left out of a share link)
@@ -89,7 +81,7 @@ export const DRUM_DECAY_FADE = 0.35;
 export const SNAP_GAIN = 3;
 export const SNAP_TAU_S = 0.006;
 export const SNAP_S = 0.03;
-const FULL_FADE_S = 0.005;
+export const FULL_FADE_S = 0.005;
 const CUT_S = 0.005;
 const DULL_HZ = 5000; // Feel: from here up a soft hit is duller
 
@@ -412,8 +404,12 @@ export function playDrumHit(ctx: BaseAudioContext, buffer: AudioBuffer,
 	for (const o of out) cutGain.connect(o);
 	src.start(t);
 	src.stop(t + seconds + 0.01);
+	return soundingOf(src, cutGain, t, t + seconds);
+}
+
+/** What's sounding, from `t` to `end`, so the next one can cut it (the song's crash too, crash.ts) */
+export function soundingOf(src: AudioBufferSourceNode, cutGain: GainNode, t: number, end: number): DrumSounding {
 	src.onended = () => { try { cutGain.disconnect(); } catch { /* gone */ } };
-	let end = t + seconds;
 	return {
 		get end() { return end; },
 		cut(at: number) {

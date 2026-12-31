@@ -212,7 +212,8 @@ async function guitar(wrong, name, on) {
 	for (const k of on) await click(k);
 	const lit = new Set();
 	let last = null;
-	for (let t = 0; t < 40; t++) {
+	// (Four seconds; longer while all 16 lamps are lit: a chord with over four bars left, as some rolled songs start with)
+	for (let t = 0; t < 40 || (t < 400 && lit.size < 4 && [...lit].every((l) => l.endsWith(' 16'))); t++) {
 		await sleep(100);
 		last = await js(`const s = document.querySelector('.gh-sheet'); if (!s) return null;
 			const box = (e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.right, r.bottom].map(Math.round); };

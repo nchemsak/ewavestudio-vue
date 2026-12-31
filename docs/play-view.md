@@ -138,7 +138,7 @@ files.
     filling Bass's column, and Drums' five in rows. One list says which knobs (`MACROS`, PhoneLayout.vue,
     phone mode's too), one `v-for` draws them.
   - **The Synth's box: twelve keys, each its picture over its name** (four by three; twelve in a row
-    upright): the eight waves, the guitar's three as keys like them (`GuitarStrip`'s `tiles`, a small guitar
+    upright): the eight waves, the guitar's as keys like them (three until item 104, Sing alone since) (`GuitarStrip`'s `tiles`, a small guitar
     in three colours; its "Guitar" caption went) and Random; the Sample strip under them. They were 44 px
     tall without words.
   - **Bass's box** (`BassWaves.vue`): its Saw and Square keys and Sub, the ones on its Sound page; there
@@ -275,8 +275,8 @@ files.
   - **The Synth's waves** (part 2) are under Edit (`.pl-wavecol`, DrumSequencer's `#padwaves`
     slot; the Synth only): the eight tiles (their pictures over their names since item 97; without
     words, 44 px tall, until then), Random with them (its dice, as the Full view's; the tick boxes, the tiles' and the
-    Sample strip's, stay in the Full view: `showDice` off, SampleTile's `noTick`), the guitar's three
-    keys (item 95, `GuitarStrip.vue`) and the Sample strip under them. **Random lays itself out by its cell's size** (item 59, the maintainer's
+    Sample strip's, stay in the Full view: `showDice` off, SampleTile's `noTick`), the guitar's
+    key (item 95, `GuitarStrip.vue`; Sing alone since item 104) and the Sample strip under them. **Random lays itself out by its cell's size** (item 59, the maintainer's
     2d; `.pv-rtile` is a size container, `rw`): under 130 px tall the die and the mix's bars side
     by side, under 72 px a smaller die with its word, under 52 px no word; until
     then the bars stacked 46 px under the die and pushed it out of the tile's top after a roll

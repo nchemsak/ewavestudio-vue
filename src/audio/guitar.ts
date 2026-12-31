@@ -340,6 +340,11 @@ export type Wall = ReturnType<typeof createWall>;
 
 export const GUITAR_WAVES = ['gtr-sing', 'gtr-howl', 'gtr-clear'] as const;
 export type GuitarWave = typeof GUITAR_WAVES[number];
+/** The guitars that have a key: Sing alone since item 104 ("Keep SING... Get rid of howl and clear"); Howl or
+ * Clear only while a pad plays it (`used`), as a song saved with one still does: never take an id away */
+export function guitarsFor(used: readonly unknown[]): GuitarWave[] {
+	return GUITAR_WAVES.filter((w) => w === 'gtr-sing' || used.includes(w));
+}
 export const isGuitarWave = (w: unknown): w is GuitarWave => (GUITAR_WAVES as readonly unknown[]).includes(w);
 /** Its name on its key, and in full (a pad's label, a list) */
 export const GUITAR_NAMES: Record<GuitarWave, string> = { 'gtr-sing': 'Sing', 'gtr-howl': 'Howl', 'gtr-clear': 'Clear' };

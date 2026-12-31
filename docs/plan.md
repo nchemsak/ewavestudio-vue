@@ -609,15 +609,16 @@ mockups: `scripts/mockups-224/`; how the page's sounds were made: `scripts/audit
 - **Note 10, the Synth's guitars**: **only Sing stays**. Howl and Clear go, and with them two of Fuzz's versions
   (`daydream-fuzz-heavy`, `daydream-fuzz-bright`); songs saved with them still play, so their ids and sounds stay in the
   code. Three made with a string, a pick and a speaker (Velvet, Glide, Stack) were heard and turned down, so there's no other
-  guitar for the Synth. Drift's Strum, Reverse and Shimmer weren't in the note and stay (item 104).
+  guitar for the Synth. Drift's Strum, Reverse and Shimmer weren't in the note and stay (item 104: docs/guitar.md).
 - **Note 11, a calmer Lofi**: **Downtempo**, both versions: Dusty break (86 to 94 BPM) and Desk lamp (72 to 80, with rain)
-  (item 104).
+  (item 104: docs/patterns.md, "Styles").
 - **Note 12, the song's crash**: **Backwards** beside Sizzle, one crash for the whole song, with Level and Tune, on a key beside
-  SONG. It starts before the place that's marked. Gong, Water gong and Trash were turned down (item 104).
+  SONG. It starts before the place that's marked. Gong, Water gong and Trash were turned down (item 104: docs/patterns.md,
+  "The song's crash").
 - **Note 13, "a tribal type"**: Claude's name for it was Drum circle. **Dance floor and Slow ritual** stay, Fire circle doesn't. **Not in
   Experimental** (the maintainer: "they might be better suited for other genres … what do you think?"): Dance floor goes to Club as **Afro
   house**, which is what it is (120 to 124 BPM, a steady kick under congas and toms), Slow ritual to Ambient as **Ritual**.
-  Claude's names; the maintainer may change them (item 104).
+  Claude's names; the maintainer may change them (item 104: docs/patterns.md, "Styles").
 - **Note 14, what the genres lack**: all six that were offered, after measuring the rolled songs (in Drum and bass and Dubstep the bass is almost
   only a low hum that never moves): **a bass that moves**, **Pump** (everything dips on the kick), **a real drummer** (a break
   that's never quite the same, in a room), **sweeps** into the drop, **chopped voices**, and **patterns two bars long**

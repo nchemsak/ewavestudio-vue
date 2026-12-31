@@ -133,15 +133,15 @@
 						</div>
 					</div>
 					<div class="pl-sound-row">
-						<!-- The waves (PR 106): the eight, the guitar's three (item 95), Random (as the desktop's tile, in the accent:
+						<!-- The waves (PR 106): the eight, the guitar (item 95), Random (as the desktop's tile, in the accent:
 							 it rolls the pads' waves again), and the desktop's Sample strip under them
 							 (REC, the recording, its dice and Length). A wave is lit only while every
 							 pad plays it (litWave), as on the desktop. -->
 						<section class="pt-card pl-waves" aria-label="Wave">
-							<div class="pl-wave-grid">
+							<div class="pl-wave-grid" :data-guitars="guitarKeys.length">
 								<button v-for="t in WAVE_TILES" :key="t.value" type="button" class="pt-btn"
 									:aria-pressed="litWave === t.value" :aria-label="t.label" @click="applyWaveToAll(t.value)">{{ t.value === 'triangle' ? 'TRI' : t.label }}</button>
-								<button v-for="w in GUITAR_WAVES" :key="w" type="button" class="pt-btn pl-gtr"
+								<button v-for="w in guitarKeys" :key="w" type="button" class="pt-btn pl-gtr"
 									:aria-pressed="litWave === w" :aria-label="GUITAR_LABELS[w]" @click="applyWaveToAll(w)"><small>GTR</small>{{ GUITAR_NAMES[w].toUpperCase() }}</button>
 								<button type="button" class="hw-cap pl-random" :disabled="!randomPoolArray.length" :title="randomTooltip"
 									:aria-label="wavesMixed ? 'Random waves: the pads play a mix, roll again' : 'Random waves'"
@@ -176,11 +176,11 @@
 			<!-- Mod (PR 73): the LFO and the Noise card, which didn't fit on Sound (one screen, no
 				 scrolling, from 568 × 320) -->
 			<!-- The Play view's waves (item 51, part 2), on the Synth's Pads page under Edit: the desktop's
-				 eight tiles with their pictures and names, the three guitars and Random (it rolls the pads'
-				 waves again; which waves it picks from is set in the Full view) in a third row of four
+				 eight tiles with their pictures and names, the guitar and Random (it rolls the pads'
+				 waves again; which waves it picks from is set in the Full view) in a third row
 				 (item 97), and the Sample strip under them -->
 			<template v-if="playActive" #padwaves>
-				<section class="pv-waves" aria-label="Wave">
+				<section class="pv-waves" aria-label="Wave" :data-guitars="guitarKeys.length">
 					<div class="pv-wtiles" role="radiogroup" aria-label="Waveforms">
 						<div v-for="t in WAVE_TILES" :key="t.value" class="pv-wtile">
 							<WaveButton :modelValue="litWave" :value="t.value" :label="t.label" :showDice="false"
@@ -188,7 +188,7 @@
 								@update:modelValue="() => applyWaveToAll(t.value)" />
 						</div>
 					</div>
-					<div class="pv-wguitar"><GuitarStrip tiles :lit="litWave" @pick="applyWaveToAll" /></div>
+					<div class="pv-wguitar"><GuitarStrip tiles :waves="guitarKeys" :lit="litWave" @pick="applyWaveToAll" /></div>
 					<div class="pv-wtile pv-rtile">
 						<RandomWaveTile :waves="padWaves" :palettes="WAVE_PALETTES" :mixed="wavesMixed"
 							:disabled="!randomPoolArray.length" :title="randomTooltip" @roll="applyRandomWaves()" />
@@ -393,10 +393,14 @@
 				:chain="chain" :repeats="chainRepeats" :chainOn="chainOn" :chainUsable="chainUsable" :chainPlaying="chainPlaying"
 				@chain-cell="setChainCell" @chain-repeat="setChainRepeat"
 				:chainChop="chainChop" :chopOn="chop.enabled" @chain-chop="setChainChop"
-				:chainCrash="chainCrash" @chain-crash="setChainCrash"
+				:chainCrash="chainCrash" :crashBack="songCrash.sound === 'backwards'" @chain-crash="setChainCrash"
 				:slotNote="slotNote" @song="rollSongDice"
 				:slotPlace="slotPlaceNow" @roll-slot="rollSlotDie"
 				:ownMarks="ownMarks" :ownMix="ownMixNow">
+				<!-- The song's crash (item 104): which one, its Level and Tune -->
+				<template #crash>
+					<CrashKey :crash="songCrash" :cells="crashCells" :playing="isPlaying" :up="!wideFull" @set="setSongCrash" @hear="hearCrash" />
+				</template>
 				<!-- Chop (the plan's item 65): a row of its own under the machines -->
 				<template #chop>
 					<ChopRow :chop="chop" :playing="isPlaying" :step="currentStep" :bar="playBar" :tempo="tempo" :swing="swing"
@@ -683,8 +687,8 @@
 											:disabled="!randomPoolArray.length" :title="randomTooltip" @roll="applyRandomWaves()" />
 									</div>
 								</div>
-								<!-- The guitar's three long notes (item 95), a strip over the Sample one -->
-								<div class="gs-strip"><GuitarStrip :lit="litWave" @pick="applyWaveToAll" /></div>
+								<!-- The guitar's long note (item 95), a strip over the Sample one -->
+								<div class="gs-strip"><GuitarStrip :waves="guitarKeys" :lit="litWave" @pick="applyWaveToAll" /></div>
 								<!-- Sample: a sound recorded from the microphone, a strip under the tiles (PR 95,
 									 option B of two mockups; A was a tall tile beside Random) -->
 								<div class="st-strip">
@@ -1010,6 +1014,7 @@ import { usePlayhead } from '../composables/usePlayhead';
 import PresetStepper from './PresetStepper.vue';
 import SongDisplay from './SongDisplay.vue';
 import ChopRow from './ChopRow.vue';
+import CrashKey from './CrashKey.vue';
 import AmbienceRow from './AmbienceRow.vue';
 import { BASS_PATTERNS, BASS_SOUNDS, bassPatternFrom, bassPatternKey, bassSoundKey, bassSoundOf, randomBassPattern, randomBassSound, type BassStep } from '../lib/machines/bassPresets';
 import BassPads from './BassPads.vue';
@@ -1033,12 +1038,13 @@ import { soundHue } from '../lib/machines/drumColours';
 import { DRUM_KITS, DRUM_PATTERNS, drumKitKey, followBass, drumRowsFrom, drumRowsKey, kitSlots, randomDrumKit, randomDrumPattern, type DrumHit } from '../lib/machines/drumPresets';
 import { loadDrumKit } from '../audio/drumKit';
 import { feelKind } from '../audio/feel';
-import { clampEvery, copyDrumRow, CRASH_SOUND, drumStepRepeats, fitEvery, hitPeaks, type DrumEvery, type DrumRow, type KitId } from '../audio/drums';
+import { CRASH_KIT, crashDefaults, type SongCrash } from '../audio/crash';
+import { clampEvery, copyDrumRow, drumStepRepeats, fitEvery, hitPeaks, type DrumEvery, type DrumRow, type KitId } from '../audio/drums';
 import type { DrumBrush } from './DrumPads.vue';
 import LevelMeter from './LevelMeter.vue';
 import ShareNotice from './ShareNotice.vue';
 import { DEFAULT_EXPORT_OPTIONS, endingFor, type ExportOptions } from '../audio/export/exportOptions';
-import { GUITAR_LABELS, GUITAR_NAMES, GUITAR_WAVES } from '../audio/guitar';
+import { GUITAR_LABELS, GUITAR_NAMES, guitarsFor } from '../audio/guitar';
 import { hitSeconds, formatLength, formatPeak, type HitPicture } from './hitView';
 import { peakOf } from '../lib/export/audio';
 import { drumNote, midiNoteOf, midiToHz, notesInRange } from '../lib/export/midiNotes';
@@ -1422,14 +1428,14 @@ function showKeptNote(text: string) {
 	keptNoteTimer = setTimeout(() => { keptNote.value = ''; }, 3500);
 }
 // What the export plays: each slot's recording and settings, the rows (or one set per bar)
-// With the chain, `crash`: each bar's crash mark (item 79), the kit's Sizzle on its first step
+// With the chain, `crash`: each bar's crash mark (item 79), and the song's crash (item 104)
 function drumsExport(barRows?: DrumRow[][], crash?: boolean[]) {
 	if (!isHeard('drums')) return undefined;
 	const rowsPlay = (rows: DrumRow[]) => rows.some((r, k) => !drums.slots[k]?.muted && r.steps.some(Boolean));
 	const crashes = !!crash?.some(Boolean) && !!drumKit.value;
 	if (!(barRows ?? [drums.rows]).some(rowsPlay) && !crashes) return undefined;
 	return {
-		...(crashes ? { crash: { data: drumKit.value![CRASH_SOUND] ?? null, bars: crash! } } : {}),
+		...(crashes ? { crash: { ...songCrash, data: drumKit.value![CRASH_KIT] ?? null, bars: crash! } } : {}),
 		slots: drums.slots.map((sl, k) => ({ data: slotData(drums, k, drumKit.value), tune: sl.tune, decay: sl.decay, level: sl.level, muted: sl.muted, snap: sl.snap, note: drumNote(slotSound(drums, k), k), feel: feelKind(slotSound(drums, k), k) })),
 		level: drums.level, pedals: drums.pedals,
 		rows: (barRows?.[0] ?? drums.rows).map(copyDrumRow),
@@ -2200,6 +2206,10 @@ const padWaves = computed<PadWave[]>(() => {
 	return Array.from({ length: stepLength.value }, (_, i) => (inst?.waveforms?.[i] ?? fallback) as PadWave);
 });
 
+// The guitar's keys: Sing, and Howl or Clear while a pad of any pattern plays it (item 104)
+const guitarKeys = computed(() => guitarsFor([...padWaves.value,
+	...patternSlots.value.flatMap((x, i) => (i === currentSlot.value ? [] : x?.tracks.flatMap((t) => ('waveforms' in t && t.waveforms) || []) ?? []))]));
+
 function applyRandomWaves() {
 	const inst = synthInstrument.value as any;
 	if (!inst) return;
@@ -2264,8 +2274,10 @@ const chainOn = ref(false);
 const chainRepeats = ref<number[]>(emptyRepeats());
 // Chop in the song (saved, item 75): the cells Chop plays in (none marked: every cell)
 const chainChop = ref<boolean[]>(emptyChainChop());
-// The song's crash (saved, item 79): the cells that start with the Sizzle on beat 1
+// The song's crash (saved, item 79): the cells it plays in; and which one it is, its Level and its
+// Tune (saved, item 104; src/audio/crash.ts)
 const chainCrash = ref<boolean[]>(emptyChainCrash());
+const songCrash = reactive<SongCrash>(crashDefaults());
 // The style (saved; see STYLES): Any or one of src/lib/styles/styles.ts's, and the flavour last
 // rolled in it ('' for none)
 const songStyle = ref(ANY_STYLE);
@@ -3009,7 +3021,7 @@ const projectState: ProjectState = {
 	mixer: { rhythmPedals, mix: machineMix },
 	chop,
 	master: { enabled: masterEnabled },
-	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor, rolled: rolledSong, songParts, chainChop, chainCrash, own: ownSounds, songSound, ownAside, ambience: slotAmbience },
+	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor, rolled: rolledSong, songParts, chainChop, chainCrash, crash: songCrash, own: ownSounds, songSound, ownAside, ambience: slotAmbience },
 	ambience,
 	melody: melodyUi,
 	selectedWaveform,
@@ -3037,6 +3049,7 @@ const {
 	playBassNow,
 	playDrumNow,
 	playDrumSound,
+	playCrashNow,
 	playSampleNow,
 	previewDriftBar,
 	hearAmbient,
@@ -3064,6 +3077,12 @@ const {
 	chopSong: () => chopSongNow.value,
 	// The song's crash (item 79): whether the chain's bar (after chainBar()) starts with it
 	crashSong: () => chainOn.value && crashSongBar(chain.value, chainCrash.value, { cell: chainCell.value, rep: chainRep.value }),
+	// ...and whether the bar after it will (item 104: Backwards sounds before it), as chainBar() will have it
+	crashNext: () => {
+		const next = chainOn.value ? jumpChainPos(chain.value, chainRepeats.value, { cell: chainCell.value, rep: chainRep.value }, chainJump.value) : null;
+		return !!next && crashSongBar(chain.value, chainCrash.value, next);
+	},
+	crash: songCrash,
 	// The ambient sounds (item 82): the pattern showing's, the one playing
 	ambience,
 	ambientSounds: () => ambientNow.value,
@@ -4091,13 +4110,20 @@ function setChainChop(i: number) {
 	chainChop.value = chainChop.value.map((m, k) => (k === i ? !m : m));
 	count('song/chop_mark');
 }
-// The song's crash (item 79): a cell's cymbal mark clicked. The cell starts with the Sizzle on its
-// first bar's beat 1, whatever the kit (an emptied cell's mark kept, hidden, as Chop's)
+// The song's crash (item 79): a cell's cymbal mark clicked. The crash plays on its first bar's beat 1,
+// or into it, whatever the kit (an emptied cell's mark kept, hidden, as Chop's)
 function setChainCrash(i: number) {
 	if (chain.value[i] == null) return;
 	chainCrash.value = chainCrash.value.map((m, k) => (k === i ? !m : m));
 	count('song/crash_mark');
 }
+// Which crash, its Level and Tune (item 104, CrashKey.vue): one for the whole song
+const crashCells = computed(() => chainCells(chain.value).filter((i) => chainCrash.value[i]).length);
+function setSongCrash(v: Partial<SongCrash>) {
+	Object.assign(songCrash, v);
+	count('song/crash_sound');
+}
+function hearCrash() { if (!isPlaying.value) playCrashNow(); }
 // Loop | Song (item 92, LoopSong.vue): what Play plays, the song's cells in turn or the pattern
 // showing over and over
 function playSong(on: boolean) {
@@ -4203,7 +4229,9 @@ function rollSongDice(track = true, changing = false, rolled: StyleRecipe | null
 			chainChop.value = c.marks;
 			chop.cut = c.cut;
 		} else chainChop.value = emptyChainChop();
-		// The drop's crash (item 79): the drop's cells
+		// The drop's crash (item 79): the drop's cells; a new song has the Sizzle as it is, as its kinds were
+		// heard (item 104: the Song dice leaves the one you picked)
+		if (changing) Object.assign(songCrash, crashDefaults());
 		chainCrash.value = plan.chain.map((c) => c != null && plan.parts[c]?.energy === 'drop');
 		chainOn.value = true;
 		restartChain(); // from A: on Play, or at the next bar while playing
@@ -6328,11 +6356,20 @@ useAudioRest(audioCtx, {
 	min-width: 0;
 }
 
-/* The eight waves, the guitar's three and Random, six across */
+/* The eight waves, the guitar and Random: five across; six where a song has more of the guitars
+   (item 104: guitarKeys), Random then taking the place left over */
 .pl-wave-grid {
 	display: grid;
 	grid-template-columns: repeat(6, minmax(0, 1fr));
 	gap: 5px;
+}
+
+.pl-wave-grid[data-guitars="1"] {
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.pl-wave-grid[data-guitars="2"] .pl-random {
+	grid-column: span 2;
 }
 
 .pl-wave-grid .pt-btn {
