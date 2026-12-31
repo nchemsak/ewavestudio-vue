@@ -35,7 +35,11 @@ item 98: docs/guitar.md, "The guitar helper"; what it lacks is v3's.)
 - **Drift through the overdrive**, and the chords Drift can't spell yet. Heavy gaze needed the first ("Decided in
   the review after PR 206") until item 95 gave Drift a distorted guitar of its own (docs/guitar.md).
 - **More than four drum sounds** at once.
-- **Albums with an order**, played through or exported as a set (item 84 made them three labels).
+- **An album played from start to end** (the maintainer's note 6 after PR 224; the review's page has a picture of it):
+  "Play the album" over an album's songs in the Open list; each from start to end, a save that's only a loop eight times; the
+  one playing named at the top with a key for the one before and the next; the work that isn't saved kept, and back when it
+  stops; a very short gap between songs. **The songs in an order of their own**, dragged up and down within their album:
+  the maintainer's wish; dragging one to another album isn't needed. Later, exported as a set.
 - A word when one song is open in two tabs, the app's largest file
   split up, the Simple view's menu with icons drawn like the instruments, a glow only on what's
   sounding, and the Noise card's six fill keys gone (they repeat the row under the pads).
@@ -581,6 +585,43 @@ choices, the answers in CLAUDE.md, "Planned work"). **Three items before 98 and 
 - **Note 12, a new fill for Chop**: two of four kept by ear, Echo out and Half speed (item 101: PR 223). Freeze (one moment held
   still) and Triplets were left out.
 - **A list to choose a kind yourself** (Claude's idea, for 11d's "I don't see it come up"): **no**.
+
+Decided in the review after PR 224 (the maintainer's fifteen notes, 31 December 2026, "The new stop date for work on this
+version of the app is the end of January instead of the end of December"; Claude's review page "Ephemeral Wave: your notes
+after PR 224", private to the maintainer, eleven choices, some to hear; the answers in CLAUDE.md, "Planned work"). Each
+note was checked on the built app. **Items 102 to 108 before 58**, the last week of January for faults only. Note by note (the
+mockups: `scripts/mockups-224/`; how the page's sounds were made: `scripts/audition-notes-224/`):
+- **Note 1A, the screen shakes**: scroll bars, from the sand's canvas and the turning plates (item 102: docs/cables.md, "The
+  shaking screen").
+- **Note 1, a bass (the fish) for Bass**: **Boom**, of five (Phones, Plaque, Player and Speaker the others), **without the
+  red inside its mouth** (item 103).
+- **Note 2, the Mod page in the Simple view**: **A**, of three: no false knobs, and a screen of its own for Noise. **No words
+  under the pictures** ("slides up and down", "louder, softer"); a greyed-out key keeps its reason ("No Pulse pads",
+  "FM off") (item 103).
+- **Note 3, the settings menu**: as it is, with the flat theme beside Dark: two by two (item 103).
+- **Note 4, the drum pads in the Simple view**: **A**, of three: the four drums told apart while their pads are off (item 103).
+- **Note 5, comparing patterns in Pedals**: **B** (item 102: docs/effects.md, "A pattern's own pedals and mix").
+- **Note 6, an album played from start to end**: **version 3** (above), with an order within the album.
+- **Note 7, a flat theme**: **Ink**, dark with solid colours, rather than Paper, a light one (Claude's pick) (item 103).
+- **Note 8, the names under KEY**: always both, or on a narrow display always the second (item 102).
+- **Note 9, the piano's two octaves**: each key a place (item 102: docs/melody-maker.md).
+- **Note 10, the Synth's guitars**: **only Sing stays**. Howl and Clear go, and with them two of Fuzz's versions
+  (`daydream-fuzz-heavy`, `daydream-fuzz-bright`); songs saved with them still play, so their ids and sounds stay in the
+  code. Three made with a string, a pick and a speaker (Velvet, Glide, Stack) were heard and turned down, so there's no other
+  guitar for the Synth. Drift's Strum, Reverse and Shimmer weren't in the note and stay (item 104).
+- **Note 11, a calmer Lofi**: **Downtempo**, both versions: Dusty break (86 to 94 BPM) and Desk lamp (72 to 80, with rain)
+  (item 104).
+- **Note 12, the song's crash**: **Backwards** beside Sizzle, one crash for the whole song, with Level and Tune, on a key beside
+  SONG. It starts before the place that's marked. Gong, Water gong and Trash were turned down (item 104).
+- **Note 13, "a tribal type"**: Claude's name for it was Drum circle. **Dance floor and Slow ritual** stay, Fire circle doesn't. **Not in
+  Experimental** (the maintainer: "they might be better suited for other genres … what do you think?"): Dance floor goes to Club as **Afro
+  house**, which is what it is (120 to 124 BPM, a steady kick under congas and toms), Slow ritual to Ambient as **Ritual**.
+  Claude's names; the maintainer may change them (item 104).
+- **Note 14, what the genres lack**: all six that were offered, after measuring the rolled songs (in Drum and bass and Dubstep the bass is almost
+  only a low hum that never moves): **a bass that moves**, **Pump** (everything dips on the kick), **a real drummer** (a break
+  that's never quite the same, in a room), **sweeps** into the drop, **chopped voices**, and **patterns two bars long**
+  (Claude had put that one in v3: it touches the pads, the saves, the export and every view, and it would give an ordinary
+  four-chord song its room). Each is heard first on a listening page made in the app itself (items 105 to 108).
 
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and

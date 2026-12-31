@@ -502,11 +502,11 @@ until then, as in most of these notes.
   it's given its own. The first part of the Maybe "sound moves per pattern"; **never the
   instruments' sounds** (a sound per pattern was turned down, docs/plan.md, item 45). Chop,
   MASTER, the tempo and the key stay the song's.
-- **The switch** (look B of three mockups; the maintainer: "Look Full view: B; Look Simple view:
+- **The switch, as item 73 made it** (look B of three mockups; the maintainer: "Look Full view: B; Look Simple view:
   B; Look Phone: A"): **JUST B** (the pattern showing's letter), a PillSwitch in the Effects
   card's header (the Pedals part's from 1200 px, item 83) beside MASTER, in the pattern's colour, for the pedals and the mix together.
   On, the pattern starts with the song's as they are, so nothing changes until a knob is
-  turned; off, it plays the song's again and its own are gone (one undo step each way). While
+  turned; off, it plays the song's again (one undo step each way), its own kept since item 102 (below). While
   the pattern showing has its own, a tag **B ONLY** over the rail's mixer (by STEPS) says so;
   a pattern key with its own has **a dot** of its colour at its top-left corner. The Simple
   view: a **Just B** key under the lo-fi deck on the FX page, lit in the pattern's colour.
@@ -515,12 +515,29 @@ until then, as in most of these notes.
   `song/own` when turned on. The other mockups: A, a ribbon (Song | B) on the Pedals card and
   another over the mixer, one each; C, a lamp under each pattern key. Their code is in commit
   326cd32 (no PR).
+- **The patterns in the Pedals part, and back and forth** (item 102, the maintainer's note 5 after PR 224: "There needs to
+  be a way when using the PEDALS to compare and contrast and flip back and forth between patterns without having to click
+  off of the PEDALS tab"; look B of two mockups, `scripts/mockups-224/`; A had the keys alone). In the part's header
+  (`PedalPatterns.vue`, a small chunk of its own):
+  - **PATTERN A–F**, from 1200 px (narrower, the rail with its own keys is in sight): a click shows the pattern, at the
+    next bar while playing, Shift+click at once, as the rail's do (`chooseSlot()`). A dot on each with its own.
+  - **SONG'S | JUST B**, a pair where JUST B was one switch. **What's B's own is kept while it plays the song's**
+    (`chooseOwn()`; `patterns.ownAside`, saved only when there is one), and its dot is a ring. Until then turning it off
+    threw it away, so the two could never be told apart by ear. Not kept when it's as the song's anyway. The Simple
+    view's key and the phone's SONG | JUST B do the same. The engines don't know of it: a pattern whose own is put aside
+    has none (`patterns.own`), so an older copy of the app plays such a song as it should.
+  - **"not the song's"** under each pedal that differs (`pedalsThatDiffer()`: on in one only, or on in both and set
+    otherwise; one that's off in both doesn't count, whatever its knobs say), in the pattern's colour. Under 1200 px it's
+    on the pedal's top edge. The pair's tip names them.
+  - To start again from the song's pedals: Undo, or the song's settings by hand; nothing throws an own away but Roll a
+    song, the Song dice and File → New. Copy and Evolve take what's put aside along.
+  - Tests: "item 102: the patterns A to F in the Pedals header…"; `ownSoundState.test.ts`, "back and forth".
 - **The settings are the pattern showing's**, as the lanes are: the pedal and mixer refs hold
   what the pattern showing plays, and a slot switch swaps them (`swapOwnSound()`), the song's
   kept aside (`patterns.songSound`) while a pattern with its own shows. `patterns.own` holds
   one entry a slot (null: the song's). In `src/lib/project/ownSoundState.ts` (`setOwn`,
   `swapOwnSound`, `copyOwnSound`, `putOwnSound`, `clearOwnSounds`, `patternSound`) and
-  `src/lib/machines/ownSound.ts` (the types, reading a saved one, `pedalsKey`). Copy and Evolve
+  `src/lib/machines/ownSound.ts` (the types, reading a saved one, `pedalsKey`, `pedalsThatDiffer`). Copy and Evolve
   give the pattern copied to its own too (or the song's), so it sounds the same.
 - **A sound preset or a sound die** changes the pattern showing's pedals: its own while it has
   them, else the song's (`showingPedals()`). Roll a song first gives every pattern the song's
@@ -535,6 +552,7 @@ until then, as in most of these notes.
   and the mix as the snapshot's `fx` and mixer save them; the snapshot's `fx` and mix fields are
   always the song's, whichever pattern shows (`songMixIntoSnapshot()`). A project from before
   has none: every pattern the song's. A field missing from a pattern's own plays as the song's.
+  What's put aside (item 102) is `patterns.ownAside`, the same way.
   Share links carry it.
 - **At the bar line, in both engines, the tails ringing on**: a pattern's own starts on its
   first bar's line, and what was ringing goes on as it was (the echoes, the reverb's tail), so

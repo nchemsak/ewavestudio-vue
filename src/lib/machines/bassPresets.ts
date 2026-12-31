@@ -7,7 +7,7 @@
 
 import { BASS_MAX_HZ, BASS_MIN_HZ, BASS_RANGES, type BassPattern, type BassVoice, type BassWave } from '../../audio/bass';
 import { everyUsed, type DrumEvery } from '../../audio/drums';
-import { restAsLoud } from '../patterns/parts';
+import { restAsLoud } from '../patterns/partKinds';
 import { BASS_DEFAULTS } from './bass';
 
 export type BassSoundPreset = { id: string; label: string; description: string; sound: Partial<BassVoice> };

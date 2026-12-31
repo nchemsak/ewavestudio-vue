@@ -20,7 +20,10 @@
      the next bar line; stopped, Play starts there. Until then it's ringed, "· next A" beside "of
      56"; clicked again, the jump is taken back.
      Item 92 (the maintainer's note 6 after PR 214): what Roll a song made stays under KEY, in the
-     LEDs' colour ("Daydream · Gaze"), for as long as the song does. -->
+     LEDs' colour ("Daydream · Gaze"), for as long as the song does.
+     Item 102 (note 8 after PR 224: "Deep sea" beside "Underwater · Lagoon"): both names for every kind,
+     as BAR and TIME take only the room their numbers need; on a display too narrow for the longest, the
+     second name for every kind. -->
 <template>
     <div class="sd" :class="{ aim: aimed != null }" role="group" aria-label="Where the song is"
         @pointermove="onMove" @pointerleave="hover = null" @click="onClick">
@@ -37,8 +40,8 @@
         <div class="sd-col sd-keycol">
             <span class="sd-k">Key</span>
             <b class="sd-v sd-key" :class="{ long: keyText.length > 6 }">{{ keyText }}</b>
-            <!-- What was rolled (item 92): "Daydream · Gaze"; its style gives way where there's no room -->
-            <span v-if="rolled" class="sd-sub sd-roll" :title="rolledTip"><span v-if="rolled.style">{{ rolled.style }}&nbsp;·&nbsp;</span><span
+            <!-- What was rolled (item 92): "Daydream · Gaze"; "Gaze" on a narrow display -->
+            <span v-if="rolled" class="sd-sub sd-roll" :title="rolledTip"><span v-if="rolled.style" class="sd-style">{{ rolled.style }}&nbsp;·&nbsp;</span><span
                 class="sd-kind">{{ rolled.kind }}</span></span>
             <span v-else class="sd-sub off" aria-hidden="true">&nbsp;</span>
         </div>
@@ -176,13 +179,14 @@ const clock = clockText;
 /* An LCD as the steppers' windows (amber in Analog): three columns (item 71) */
 .sd {
     position: relative;
+    container: sd / inline-size;
     display: grid;
-    /* KEY the widest, for what was rolled under it (item 92); BAR holds "128.4" */
-    grid-template-columns: minmax(84px, 1fr) minmax(70px, 1fr) minmax(0, 1.4fr);
-    gap: 14px;
+    /* KEY all that's left, for what was rolled under it (items 92 and 102); BAR holds "128.4", TIME "9:59" */
+    grid-template-columns: minmax(84px, max-content) minmax(70px, max-content) minmax(0, 1fr);
+    gap: 11px;
     width: 100%;
     max-width: 430px;
-    padding: 9px 14px 11px;
+    padding: 9px 12px 11px;
     border-radius: 8px;
     background: #0c1118;
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07), inset 0 2px 8px rgb(0 0 0 / .75);
@@ -239,23 +243,30 @@ const clock = clockText;
     opacity: .7;
 }
 
-/* What was rolled (item 92), lit. One line; where the two don't fit, the style's name goes (it wraps
-   to a line over this one, out of sight) and the kind stays */
-.sd-roll {
-    display: flex;
-    flex-wrap: wrap;
-    align-content: flex-end;
-    height: 13.5px;
-    overflow: hidden;
-    color: var(--hw-led, #5effb0);
-    opacity: 1;
+/* "· next A" comes and goes without moving TIME and KEY */
+.sd-of {
+    contain: inline-size;
+    letter-spacing: .02em;
     white-space: nowrap;
 }
 
-.sd-kind {
-    max-width: 100%;
+/* What was rolled (item 92), lit, on one line: both names, or the kind's alone where the display is too
+   narrow for the longest (167 px, "Experimental · Machine room"), whichever was rolled (item 102: it went
+   by each name's length until then, so some had both and some one) */
+.sd-roll {
     overflow: hidden;
+    color: var(--hw-led, #5effb0);
+    letter-spacing: .02em;
+    opacity: 1;
     text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* (its width inside its padding: BAR's 84, TIME's 70, two gaps and the longest) */
+@container sd (max-width: 343.98px) {
+    .sd-style {
+        display: none;
+    }
 }
 
 /* They keep their line while Chain is off (item 59), so the display is one height */
@@ -272,17 +283,24 @@ const clock = clockText;
 }
 
 @media (min-width: 720px) and (max-width: 1199.98px) {
-    .sd-v {
-        font-size: 34px;
-    }
+    /* (where there's room for them and both names under KEY) */
+    @container sd (min-width: 387px) {
+        .sd-bar {
+            width: 108px;
+        }
 
-    .sd-key {
-        font-size: 28px;
-        line-height: 34px;
-    }
+        .sd-v {
+            font-size: 34px;
+        }
 
-    .sd-key.long {
-        font-size: 20px;
+        .sd-key {
+            font-size: 28px;
+            line-height: 34px;
+        }
+
+        .sd-key.long {
+            font-size: 20px;
+        }
     }
 }
 
@@ -290,8 +308,8 @@ const clock = clockText;
    playing lit; a white mark where the song is */
 .sd-strip {
     position: absolute;
-    left: 14px;
-    right: 14px;
+    left: 12px;
+    right: 12px;
     bottom: 4px;
     height: 6px;
 }

@@ -21,9 +21,31 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   - **The keys light as the notes play**, in the pad's colour (`is-hit`, from `playingHit`, so nothing is redrawn
     between hits). **Which octaves**: a melody's own (Narrow's, C3 to B4; Bass's two lower), unless another two hold
     more of the pattern's notes (`pianoLow()`); a note outside them lights the same key in the nearest one
-    (`foldTo()`). The Cs say which they are (C3, C4). A click on either octave picks the key; the one clicked is
-    filled and the other outlined (`is-also`). The second octave is out of the Tab order and a screen reader's way:
-    there are twelve keys to choose from, and they're one radio group.
+    (`foldTo()`). The Cs say which they are (C3, C4). Until item 102 a click on either octave picked the key by
+    its name alone, the other octave's outlined.
+  - **Each key is a place** (item 102, the maintainer's note 9 after PR 224: "It should go up and down an octave if I
+    choose a note on either F3 or F4 … if I just click up to the next octave, it doesn't go up to that octave"). F3
+    and F4 did the same: the song moved to the note's name by the shorter way. Now the song goes where the click is:
+    from F3, F4 is an octave up and E4 eleven semitones, in every pattern, and only that key is filled. The key
+    itself sounds (the very note clicked). `src/lib/melody/keyPlace.ts`, pure, unit-tested:
+    - **Where the key is** (`placeOfKey()`): the one clicked, saved as `melody.keyAt` (a MIDI note for the Synth and
+      one for Bass, written only once a key has been picked there), while the song still plays around it. A project
+      from before, a rolled song, or one moved away since (Pattern Tools' Octave) has it worked out: the root in the
+      piano's lower octave, or its upper one if every note is over that.
+    - **The piano stays put** (`pianoAt()`) once a key is picked on it, for as long as it has that key on it, so the
+      way back is there too. It goes by the notes of all six patterns, not only the one showing, so it doesn't
+      slide as a song plays.
+    - **Moving** (`createKeyMover()`): the instrument shown goes exactly as far; the other one (Bass, or the
+      Synth while Bass is shown) as a whole, by the octave nearest that its range has room for. A note the pads can't play
+      (over 2000 Hz, under 100) waits in the nearest octave they can. The mover remembers what was held back, so
+      F4 and then F3 again gives the song as it was; an edit in between is kept.
+    - **Too high or too low**: a key is greyed out, and says so, when more than half of the song's notes would have to
+      play in another octave (`reaches()`). Measured on 22 rolled songs, a typical one starts at A3 and reaches C6 to
+      E6, so greying a key for a single note would have left few keys going up.
+    - All 24 are one radio group with one Tab stop: the arrow keys go along the piano, black keys too, and Enter picks.
+      A key's name has its octave ("F4").
+    - **One octave** (a narrow card, phone mode) has one key of each name, so it goes the shorter way, as before.
+    - Test: "item 102: the piano's two octaves…"; `keyPlace.test.ts`.
   - **Notes across | Falling notes** (`MelodyModeSwitch.vue`, two small keys in the header before Melody |
     Arpeggio): the pattern from left to right, or standing on end over the piano and coming down onto it, each
     note in its key's column (`FallingNotes.vue`, a chunk of its own; `pianoColumn()`), the scale's lanes lighter
@@ -170,11 +192,11 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     arpeggio's, and the screen down to Generate on the right in both modes (white keys about
     140 px tall at 390, 70 at 320). Until PR 106 the phone's card was the
     wide one at 844 px (14 px too tall) and one column at 568 px (203 px too tall).
-- Clicking a key on its keyboard moves the whole pattern to that key, every pad (on or off)
-  by the same interval, the shorter way round (`shortestInterval()`: C → D up 2, C → A down 3,
-  a tritone up), so it's the same melody in the same register (`transposePitches()`). If that
-  would take a pad outside the pads' 100–2000 Hz, the whole pattern goes the other way round
-  when that fits, else that pad moves an octave. Then the key plays: its root in the octave
+- Clicking a key on its keyboard moves the whole song to that key, every pad (on or off) by the same
+  interval: on two octaves to the very key clicked (item 102: "Each key is a place", above); on one
+  octave, a narrow card's and the phone's, the shorter way round (`shortestInterval()`: C → D up 2, C → A down 3,
+  a tritone up), so it's the same melody in the same register, or the other way round (an octave apart) where
+  that keeps more of its notes in the pads' 100–2000 Hz; a pad still outside them moves an octave. Then the key plays: the one clicked, or on one octave its root in the octave
   nearest the pattern (`nearestRootHz()` of `patternCenterHz()`), with the synth lane's sound,
   not while the lane is muted (`auditionNote()` in `DrumSequencer.vue`; the click lets audio
   start). People click the keyboard expecting a sound. While playing, the key waits for the

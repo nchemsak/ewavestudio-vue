@@ -170,6 +170,12 @@ export function showingPedals(snap: any): any {
 	return (p && Array.isArray(p.own) ? p.own[p.current]?.pedals : null) ?? snap?.fx;
 }
 
+/** The pedals that aren't as the song's (item 102): on in one and off in the other, or on in both and
+ * set otherwise (off in both, their knobs change nothing) */
+export function pedalsThatDiffer(a: Pedals, b: Pedals): (keyof Pedals)[] {
+	return (Object.keys(b) as (keyof Pedals)[]).filter((k) => (a[k].enabled || b[k].enabled) && JSON.stringify(Object.entries(a[k]).sort()) !== JSON.stringify(Object.entries(b[k]).sort()));
+}
+
 /** A key for a set of pedals, the same for the same settings (the engines build one pedalboard
  * per set the song plays) */
 export function pedalsKey(p: Pedals): string {

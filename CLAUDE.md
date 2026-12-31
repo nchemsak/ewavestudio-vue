@@ -204,6 +204,7 @@ src/components/
   PartBoxes.vue, InstrumentKeys.vue, CableBacks.vue, CordShape.vue  The Full view
                          from 1200 px: its four boxes and their cord, the instruments' keys beside the
                          pads, the backs of all four and their cables (docs/cables.md)
+  PedalPatterns.vue      The Pedals part's header: the patterns A–F, SONG'S | JUST B (docs/effects.md)
   modules/*.vue          The cards and pedals: Envelope, Filter, PitchEnv, Noise, FM, Unison,
                          LFOGroup, Delay, Drive, Reverb, Tape; PedalSwitch.vue (docs/synth.md,
                          docs/effects.md, docs/engine.md)
@@ -288,12 +289,13 @@ src/lib/                 Pure logic, unit-tested
   presets/, patterns/    The Synth's sounds and patterns and their dice; patterns/slots.ts
                          (A–F, the chain), song.ts (the Song dice), arrange.ts (how a song uses all
                          six patterns), parts.ts (its parts that
-                         differ, Copy's Evolve), changes.ts (what changes as a pattern
+                         differ, Copy's Evolve; partKinds.ts, their names), changes.ts (what changes as a pattern
                          repeats): these a chunk of their own (songKit.ts fetches songMaker.ts), what the
                          page needs at once in songParts.ts; songClock.ts (the
                          display's clock), move.ts, velocityShapes.ts, tools.ts (Pattern
                          Tools' keys, and what its screen shows they'll do)
-  melody/                theory.ts, roll.ts, arp.ts (docs/melody-maker.md)
+  melody/                theory.ts, roll.ts, arp.ts; keyPlace.ts, where the key is on two octaves of piano, and the
+                         song moved to another (docs/melody-maker.md)
   styles/                Roll a song's styles: styles.ts (names, loadRecipes), recipes.ts (a
                          chunk of its own), roll.ts, openings.ts, the first visit's beats
                          (docs/patterns.md, "Styles"); rolled.ts, what was rolled in words (under KEY in
@@ -468,8 +470,8 @@ controls (docs/history.md).
 **The December plan** (the maintainer's brainstorm after PR 161, agreed in PR 163's chat; the
 maintainer: "yes to most"). Claude's review page ("Ephemeral Wave December plan": the
 maintainer's nine points, the Simple view and Lessons answered one by one, measured on the built
-app, 7 December 2026). **The goal**: v2 finished and polished in December 2026, then a break of
-about ten months (January to October 2027), then v3. **Launch v2 free on the web before the
+app, 7 December 2026). **The goal**: v2 finished and polished in December 2026 (the end of January 2027 since
+PR 224), then a break until about October 2027, then v3. **Launch v2 free on the web before the
 break** (a soft launch: a few posts, the maintainer's), so the break's visits, return visits,
 devices and feature use decide v3 with evidence: there are no users yet. Agreed with it:
 beginner-friendly for everyone in the Play view (kids included), with a kids edition for the
@@ -489,55 +491,10 @@ PR 211 (the tour).
 all done: what each list asked for, in the maintainer's words and numbers ("note N"), Claude's
 pushback and what was picked are in docs/history.md, "How the plan came about".
 
-**After PR 206, the maintainer's notes 1 to 8, and five reviewers they asked for** (a graphic
-designer, a UX designer, security and code, a musician, and one for accessibility, what looks made by
-AI and the big picture: "to reach a stopping point for this version of the app"; Claude's review page
-"Ephemeral Wave: your notes after PR 206", private to the maintainer, 24 December 2026; the
-maintainer: "Yes, start item 84", to that plan in that order: docs/plan.md, "Decided in the review
-after PR 206", which also has **what "done" means for v2**: until it's met only faults get in, and new
-ideas go to v3). Item 84 was PR 207 (songs you can't
-lose: a first Save asks for a name, with one filled in, and the songs it hid are back in the lists; a
-safety copy of work that isn't saved, opened again by the next start; three albums over the Open lists;
-Clear all saves only in the Full view, after a backup; a dot on the ☰; plain words when a save fails, and
-a newer version's saves left alone: docs/projects.md). Item 85 was PR 208 (a clearer look: letters the
-app brings itself, none under 10 px; Roll a song's list tidied; the Simple view's menu a sheet with an
-edge; one colour for each pattern and one green for Play in every view; the first meeting; one name for
-each thing). Item 86 was PR 209 (works for everyone: the pads and rows answer every kind of press, the
-keyboard goes into what opens and comes back, what happened is spoken; zooming in keeps the Simple view;
-the app opens and says so whatever the browser or a file gives it; a song's export eight times faster,
-counting its bars, with a Cancel; a MIDI track for each instrument: docs/accessibility.md, docs/export.md).
-Item 87 was PR 210 (Roll a song's last round, by ear: sixteen new kinds in the eleven styles; Feel, a knob
-beside Swing; a first visit opens on a beat with all four instruments; Note ▾ and ▴, two scales, an LFO as slow
-as 16 bars: docs/patterns.md, "Styles", docs/engine.md, "Feel"). Item 57 was PR 211 (the quick tour: on a
-first visit the page goes dark and one thing is lit, press Play, tap a pad, try the drums, roll a song, keep
-it; look B of three mockups; "Show me" in the help: docs/conventions.md, "The quick tour"). The ten lessons
-come in v3 (a kids edition would rewrite them).
-
-**After PR 211, the maintainer's ten notes** (Claude's review page "Ephemeral Wave: your notes after PR 211",
-private to the maintainer, 25 December 2026; the maintainer: "Yes, start item 88. Cords: A. Bass: A. Drums:
-A. Drift: C. The drop's bass: B."; note by note: docs/plan.md, "Decided in the review after PR 211"). Item 88
-was PR 212 (faults and quick fixes: the drop's bass, messages one at a time, the four parts one height, the
-tour's second half, the instruments' pictures). Item 89 was PR 213 (cables and Analog: rubber cords, only All
-cables, a key turns something on and a cable says where something goes, a wrong socket swings it back; Analog
-without its leftover violet, and the first theme everywhere but the Simple view). Item 90 was PR 214 (songs, by
-ear: a rolled song uses any pattern, A to F, for whatever suits it, a chorus, a bridge, a higher key, a stop, an
-ending; four odder Experimental kinds, Homemade's drums made from the song's own Synth; the maintainer: "keep all
-11": docs/patterns.md, "The Song dice" and "Styles"). Item 91, asked for with those picks, went into PR 214
-too (softer witch house: Swoon and Slow rave, two of six by ear, beside today's, which stays as it is:
-docs/patterns.md, "Styles").
-
-**After PR 214, the maintainer's twelve notes** (Claude's review page "Ephemeral Wave: your notes after PR 214",
-private to the maintainer, 26 December 2026, with a pick marked for each choice; the maintainer: "Start item 92",
-with none changed, so Claude's picks stand until they say otherwise, and the name stays Ephemeral Wave; note by
-note: docs/plan.md, "Decided in the review after PR 214"). Item 92 was PR 215 (fixes and the Song switch: Loop |
-Song beside Play in every view, what was rolled under KEY, the Simple view's help no larger than the app, the
-Synth's painting message off its own keys). Item 93 was PR 216 (the new look: a logo in each theme's own colours,
-the sun going down into a wave, with the name beside it, and the app's icons drawn from it; the Drums' picture, a
-shouting drummer; the name stays unless the maintainer picks another, Wavicle was Claude's pick, and they check the
-trademark register and a web address first: docs/conventions.md, "The logo"). Item 94 was PR 217 (new sounds:
-Chop's fifth fill, Climb; Near–Far and Breathe, two knobs for the ambient sounds; Slipstream and Undertow in
-Experimental, three versions of each, all kept by ear, for Cut-up, Clockwork and Deconstructed, whose songs still open:
-docs/effects.md, "Chop" and "Ambient sounds", docs/patterns.md, "Styles").
+**The rounds after PRs 206, 211 and 214** (the maintainer's notes, and after 206 five reviewers they asked for) became items 84 to
+94 and 57 (PRs 207 to 217), all done: each account is in docs/history.md, "How the plan came about", each note's answer in
+docs/plan.md ("Decided in the review after PR …"), which also has **what "done" means for v2**: until it's met only faults
+get in, and new ideas go to v3. The ten lessons come in v3 (a kids edition would rewrite them).
 
 **After PR 217, the maintainer's seven notes** (Claude's review page "Ephemeral Wave: your notes after PR 217",
 private to the maintainer, 27 December 2026; the maintainer: "Guitars: Guitar 1 and Guitar 2 and Guitar 3. Drums picture:
@@ -571,8 +528,32 @@ Item 98, put after those, was PR 224 (the guitar helper, note 7 after PR 217: th
 a guitar's neck, a dot for each finger, Solo's notes, a capo where it helps, Lefty; off until it's turned on in the settings,
 the maintainer's "secret option"; look B of three mockups, `scripts/mockups-guitar-98/`: docs/guitar.md, "The guitar helper").
 
-Next, in this order:
+**After PR 224, the maintainer's fifteen notes** (Claude's review page "Ephemeral Wave: your notes after PR 224", private to the
+maintainer, 31 December 2026; **the new stop date is the end of January 2027**, so the break starts in February; the maintainer:
+"Fish: Boom. Mod page: A. Drum pads: A. Pedals: B. Flat theme: Ink. Album mode: Version 3. Guitars: None, only Sing. Cymbals:
+Backwards. Downtempo: Dusty break, Desk lamp. Drum circle: Dance floor, Slow ritual. Features: Moving bass, Pump, Sweeps, Real
+drummer, Two-bar patterns, Voices. Start item 102."; note by note: docs/plan.md, "Decided in the review after PR 224"; the
+mockups: `scripts/mockups-224/`). Item 102 was PR 225 (faults and pedals: the screen no longer shakes with All cables on; each key of
+the piano's two octaves is a place, so F4 is an octave over F3; both names under KEY for every kind; the patterns A to F in the
+Pedals part, and SONG'S | JUST B, which keeps B's own: docs/cables.md, "The Full view in pieces", docs/melody-maker.md,
+docs/patterns.md, docs/effects.md, "A pattern's own pedals and mix").
 
+Next, in this order (the last week of January is for faults only: what isn't in by then goes to v3):
+
+103. **The look**: Bass's picture a fish, **Boom**, without the red inside its mouth; the Simple view's Mod page as mockup **A**,
+     with no words under the pictures (a greyed-out key keeps its reason: "No Pulse pads", "FM off"); the drum pads in the Simple
+     view told apart while they're off, mockup **A**; a flat theme, **Ink** (dark, solid colours), beside Dark in the settings menu, two
+     by two (notes 1 to 4 and 7).
+104. **New sounds**: Howl and Clear go from the Synth, and the two versions of Fuzz that use them from Roll a song (songs saved
+     with them still play; Sing and Drift's guitars stay); **Backwards** beside Sizzle for the song's crash, with Level and Tune, on a
+     key beside SONG; **Downtempo** in Lofi, two versions (Dusty break, Desk lamp); **Afro house** in Club (heard as "Dance floor") and
+     **Ritual** in Ambient (heard as "Slow ritual") (notes 10 to 13).
+105. **A bass that moves**, and **Pump** (everything dips on the kick), with the styles that use them: a listening page first, made in
+     the app itself (note 14, as are the next three).
+106. **A real drummer** (a break that's never quite the same, in a room) and **sweeps** into the drop: a listening page first.
+107. **Chopped voices**: a listening page first; there's nothing to hear yet, and it's the hardest to make sound good.
+108. **Patterns two bars long**: the largest, as it touches the pads, the saves, the export and every view. Mockups first, and the
+     maintainer decides then whether it fits before the end of January or opens v3.
 58. **Notes for coming back**: how to run, deploy and check the FTP certificate, tried once from the
     beginning; Node 24 in the Checks and the deploy (Node 22's support ends in April 2027; the app's
     dependencies stay as they are, so it isn't item 26); security alerts on; a list in the page of what

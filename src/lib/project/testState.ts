@@ -106,12 +106,12 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 		master: { enabled: ref(false) },
 		patterns: { slots: ref<Slots>(emptySlots()), current: ref(0), chain: ref<Chain>(emptyChain()), chainOn: ref(false), repeats: ref<number[]>(emptyRepeats()),
 			style: ref('any'), styleFlavor: ref(''), rolled: ref(''), songParts: ref<(SlotPart | null)[]>(Array(SLOT_COUNT).fill(null)),
-			chainChop: ref<boolean[]>(emptyChainChop().map((_, i) => i === 0)), chainCrash: ref<boolean[]>(emptyChainChop()), own: ref<OwnSounds>(noOwnSounds()), songSound: {},
+			chainChop: ref<boolean[]>(emptyChainChop().map((_, i) => i === 0)), chainCrash: ref<boolean[]>(emptyChainChop()), own: ref<OwnSounds>(noOwnSounds()), songSound: {}, ownAside: ref<OwnSounds>(noOwnSounds()),
 			ambience: ref<SlotAmbience>(noAmbience(SLOT_COUNT).map((l, i) => (i === 1 ? ['wind'] : l))) },
 		ambience: { level: 0.9, even: true, distance: 0.5, breathe: -0.5 },
 		melody: reactive({
 			keyRoot: 'C', keyScale: 'major', rangePreset: 'wide', arpPattern: 'down', arpRate: '1/16',
-			arpOctaves: 3, arpTones: 'scale', arpSkip: false, mode: 'random',
+			arpOctaves: 3, arpTones: 'scale', arpSkip: false, mode: 'random', keyAt: { rhythm: 48, bass: 36 },
 		}),
 		selectedWaveform: ref<PadWave>('square'),
 		setStepLength: () => {
@@ -166,7 +166,7 @@ export function changeEverything(st: ProjectState) {
 	fx.tape.enabled.value = true; fx.tape.age.value = 0.7; fx.tape.wobble.value = 0.6; fx.tape.mode.value = 'vinyl'; fx.tape.phone.value = true;
 	Object.assign(st.melody, {
 		keyRoot: 'D', keyScale: 'dorian', rangePreset: 'wide', arpPattern: 'updown', arpRate: '1/8', arpOctaves: 2, arpTones: 'seventh',
-		arpSkip: true, mode: 'arp',
+		arpSkip: true, mode: 'arp', keyAt: { rhythm: 62, bass: 38 },
 	});
 	st.selectedWaveform.value = 'gtr-howl';
 	const synth = st.instruments.value.find(i => i.name === 'synth-voice')!;

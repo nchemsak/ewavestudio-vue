@@ -28,6 +28,7 @@ import { VELOCITY_DESTINATIONS, VELOCITY_SWITCHED } from '../../audio/velocity';
 import { clampRatchet, clampRepeatNotes } from '../../audio/ratchet';
 import { arpRateFrom, type ArpRate } from '../melody/arp';
 import { NOTE_TO_SEMITONE } from '../melody/theory';
+import type { KeyAt } from '../melody/keyPlace';
 import { clampTapeMode, TAPE_DEFAULTS, type TapeMode } from '../../audio/tape';
 import { clampSampleLength, sampleFrom, SAMPLE_LENGTH_DEFAULT } from '../../audio/sample';
 import { DEFAULT_SWELL, isSwell } from '../../audio/reverb/reverse';
@@ -79,6 +80,7 @@ export type MelodyUi = {
 	arpTones: 'chord' | 'seventh' | 'scale';
 	arpSkip: boolean;    // the arpeggio's Skip (every other tone), on the card since PR 68
 	mode: 'random' | 'arp'; // what Generate makes: random notes or an arpeggio
+	keyAt: KeyAt | null; // where the key is on the piano, once it's picked there (item 102, melody/keyPlace.ts)
 };
 
 // Every setting a project saves, as the component's refs, grouped like the snapshot. The live
@@ -138,6 +140,7 @@ export type ProjectState = {
 		rolled: Ref<string>; // what Roll a song or the Song dice made, in words (item 92; styles/rolled.ts)
 		style: Ref<string>; styleFlavor: Ref<string>; songParts: Ref<(SlotPart | null)[]>; chainChop: Ref<boolean[]>; chainCrash: Ref<boolean[]>;
 		own: Ref<OwnSounds>; songSound: SongSound;
+		ownAside: Ref<OwnSounds>; // a pattern's own while it plays the song's (item 102)
 		// The ambient sounds on in each pattern (item 82; src/lib/machines/ambience.ts)
 		ambience: Ref<SlotAmbience> };
 	// The Bass machine (src/lib/machines/bass.ts): its sound, and its lane (the current slot's
@@ -500,6 +503,7 @@ export function buildSnapshot(st: ProjectState) {
 			arpTones: melodyUi.arpTones,
 			arpSkip: melodyUi.arpSkip,
 			mode: melodyUi.mode,
+			...(melodyUi.keyAt ? { keyAt: { ...melodyUi.keyAt } } : {}), // (only once a key has been picked)
 		},
 
 		selectedWaveform: selectedWaveform.value,
@@ -510,7 +514,8 @@ export function buildSnapshot(st: ProjectState) {
 	if (showsOwn(st, 'pedals')) snap.fx = songPedals(st);
 	if (showsOwn(st, 'mix')) songMixIntoSnapshot(snap, songMix(st));
 	const own = ownNow(st);
-	return anyOwn(own) ? { ...snap, patterns: { ...snap.patterns, own: ownSoundsSnapshot(own) } } : snap;
+	const aside = st.patterns.ownAside.value;
+	return { ...snap, patterns: { ...snap.patterns, ...(anyOwn(own) ? { own: ownSoundsSnapshot(own) } : {}), ...(anyOwn(aside) ? { ownAside: ownSoundsSnapshot(aside) } : {}) } };
 }
 
 export type ProjectSnapshot = ReturnType<typeof buildSnapshot>;
@@ -789,6 +794,9 @@ export function applySnapshot(st: ProjectState, s: any) {
 		melodyUi.arpSkip = typeof s.melody.arpSkip === 'boolean' ? s.melody.arpSkip : false;
 		// Projects saved before PR 39 have no mode: Generate keeps what it was
 		if (s.melody.mode === 'random' || s.melody.mode === 'arp') melodyUi.mode = s.melody.mode;
+		// The key's place on the piano (item 102): the key's own note, or it's worked out from the song's
+		const k = s.melody.keyAt, pc = NOTE_TO_SEMITONE[melodyUi.keyRoot], place = (v: unknown) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < 128 && (v as number) % 12 === pc;
+		melodyUi.keyAt = place(k?.rhythm) && place(k?.bass) ? { rhythm: k.rhythm, bass: k.bass } : null;
 		// The Melody Maker panel follows these through its initial-* props
 	}
 
@@ -920,7 +928,7 @@ export function applySnapshot(st: ProjectState, s: any) {
 
 	// A pattern's own pedals and mix (item 73), each read onto the song's; the pattern showing's
 	// into the settings. A project from before, or without: none
-	if (whole) loadOwnSounds(st, s.patterns?.own);
+	if (whole) loadOwnSounds(st, s.patterns?.own, s.patterns?.ownAside);
 }
 
 // The Bass lane's default note: the key's root two octaves under the pads' (A1, 55 Hz), in its range
@@ -1011,6 +1019,7 @@ export function resetToFactoryDefaults(st: ProjectState) {
 	melodyUi.arpTones = 'chord';
 	melodyUi.arpSkip = false;
 	melodyUi.mode = 'random';
+	melodyUi.keyAt = null;
 
 	// instruments
 	instruments.value.forEach((i: any) => {

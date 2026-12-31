@@ -16,11 +16,13 @@
 // The Song dice's work on a slot's track after it is moved to its chord (song.ts); Evolve on the
 // pattern showing.
 
-import { NOTE_TO_SEMITONE, foldIntoRange, freqToMidiExact, midiToFreq, nearestInScale } from '../melody/theory';
+import { foldIntoRange, freqToMidiExact, midiToFreq, nearestInScale } from '../melody/theory';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../../audio/bass';
 import { copyDrumRow, drumRow, type DrumEvery, type DrumRow } from '../../audio/drums';
 import { bassOf, drumRowsOf, drumsTrackFrom, rhythmOf, type BassTrack, type PatternSlot, type PatternTrack, type RhythmTrack } from './slots';
 import type { Rng } from './random';
+import { asLoud, loudness, type BassLine, type DrumRoles, type Groove, type PartKey, type SynthVariation } from './partKinds';
+export * from './partKinds';
 
 const mod = (n: number, m: number) => ((n % m) + m) % m;
 const pick = <T,>(r: Rng, list: readonly T[]) => list[Math.min(list.length - 1, Math.floor(r() * list.length))];
@@ -53,20 +55,6 @@ function nearestPc(pc: number, hz: number, min: number, max: number): number {
 
 // The Synth START
 
-export const SYNTH_VARIATIONS = ['rhythm', 'line', 'over', 'backwards', 'response', 'half', 'filled', 'displaced'] as const;
-export type SynthVariation = typeof SYNTH_VARIATIONS[number];
-export const SYNTH_VARIATION_NAMES: Record<SynthVariation, string> = {
-	rhythm: 'A new rhythm', line: 'A new line', over: 'Turned over', backwards: 'Backwards',
-	response: 'Call & response', half: 'Half time', filled: 'Filled in', displaced: 'Displaced',
-};
-
-/** What a part plays in: its key (the scale's root and steps) and chord (pitch classes, its root
- * first), the pads' range */
-export type PartKey = { rootPc: number; steps: readonly number[]; chord: number[]; min: number; max: number };
-export function partKey(root: string, steps: readonly number[], chord: number[], min: number, max: number): PartKey {
-	return { rootPc: NOTE_TO_SEMITONE[root] ?? 9, steps, chord, min, max };
-}
-
 // A step's note: everything a step holds, moved together
 type Note = { vel: number; hz: number; rat: number; rep: RhythmTrack['repeatNotes'][number]; acc: boolean; sld: boolean; wave?: string; noise?: boolean; ev?: DrumEvery };
 const noteAt = (t: RhythmTrack, i: number): Note => ({
@@ -76,19 +64,6 @@ const noteAt = (t: RhythmTrack, i: number): Note => ({
 });
 const lit = (steps: readonly boolean[]) => steps.flatMap((on, i) => (on ? [i] : []));
 
-/** How loud a track is: its loudest step's velocity (nothing on: 1). A style's trim (recipes.ts, LEVEL_DB)
- * lowers every step, and so may a hand: what a part writes anew is as loud as what's there (item 87: a new
- * bass line, a drop's or a held note came in at full velocity, 8 dB over Haunted's own, 18 over Sigil's) */
-export const loudness = (t: { steps: readonly boolean[]; velocities: readonly number[] }): number =>
-	(t.steps.some(Boolean) ? Math.max(...lit(t.steps).map((i) => t.velocities[i]!)) : 1);
-/** A velocity written for a track whose loudest step is 1, in one as loud as `top` (loudness()) */
-export const asLoud = (vel: number, top: number): number => (top >= 0.995 ? vel : Math.round(vel * top * 100) / 100);
-/** A track's velocities with its off steps as loud as its loudest, so a pad turned on by hand is too (a
- * style's trim lowers only the steps it wrote; the others waited at full velocity) */
-export const restAsLoud = (t: { steps: readonly boolean[]; velocities: readonly number[] }): number[] => {
-	const top = loudness(t);
-	return t.velocities.map((v, i) => (t.steps[i] ? v : top));
-};
 /** Rounded as the tracks' velocities are: to 0.05, or finer in a quiet track, whose steps are that near */
 export const near = (vel: number, top: number): number => (top >= 0.6 ? r05(vel) : Math.round(vel * 100) / 100);
 
@@ -271,10 +246,6 @@ export function varySynth(t: RhythmTrack, v: SynthVariation, key: PartKey, r: Rn
 
 // The Bass START
 
-export const BASS_LINES = ['octaves', 'walk', 'tresillo', 'offbeat'] as const;
-export type BassLine = typeof BASS_LINES[number];
-export const BASS_LINE_NAMES: Record<BassLine, string> = { octaves: 'Octaves', walk: 'A walk', tresillo: '3-3-2', offbeat: 'Off-beats' };
-
 /** A new bass line on the chord, from its root nearest A's first note, as loud as A's */
 export function bassLine(a: BassTrack, line: BassLine, key: PartKey, range: [number, number] = [BASS_MIN_HZ, BASS_MAX_HZ]): BassTrack {
 	const n = a.steps.length;
@@ -310,13 +281,6 @@ export function bassLine(a: BassTrack, line: BassLine, key: PartKey, range: [num
 // The Bass END
 
 // The Drums START
-
-export const GROOVES = ['half', 'busy', 'break', 'four', 'toms'] as const;
-export type Groove = typeof GROOVES[number];
-export const GROOVE_NAMES: Record<Groove, string> = { half: 'Half time', busy: 'Busy hats', break: 'Breakbeat', four: 'Four on the floor', toms: 'Toms' };
-
-/** Which Drums slot is the kick, the snare... (song.ts's drumKind() of each slot's sound) */
-export type DrumRoles = { kick: number; snare: number; hat: number; open: number; perc: number | null };
 
 /** A new groove: the kick, snare and hats (and the toms, an open hat) written fresh, the other rows as A's */
 export function groove(a: DrumRow[], g: Groove, roles: DrumRoles, n: number): DrumRow[] {

@@ -9,7 +9,7 @@
 import { syncedDelaySeconds } from '../delaySync';
 import { MACHINE_IDS, type MachineId } from '../machines/mix';
 import {
-	copyMix, copyPedals, noOwnSounds, ownSoundsFrom, type OwnSound, type OwnSounds, type Pedals, type SoundMix,
+	copyMix, copyPedals, noOwnSounds, ownSoundsFrom, pedalsThatDiffer, type OwnSound, type OwnSounds, type Pedals, type SoundMix,
 } from '../machines/ownSound';
 import type { ProjectState } from './snapshot';
 
@@ -94,6 +94,10 @@ export function writeMix(st: ProjectState, m: SoundMix) {
 }
 
 const has = (o: OwnSound | null | undefined, part: OwnPart) => !!o?.[part];
+const copyOwn = (o: OwnSound): OwnSound => ({ ...(o.pedals ? { pedals: copyPedals(o.pedals) } : {}), ...(o.mix ? { mix: copyMix(o.mix) } : {}) });
+const putAside = (st: ProjectState, slot: number, o: OwnSound | null) => {
+	if (o || st.patterns.ownAside.value[slot]) st.patterns.ownAside.value = st.patterns.ownAside.value.map((x, i) => (i === slot ? o : x));
+};
 
 /** Whether the pattern showing has pedals (or a mix) of its own */
 export function showsOwn(st: ProjectState, part: OwnPart): boolean {
@@ -167,8 +171,10 @@ export function copyOwnSound(st: ProjectState, from: number, to: number) {
 	if (from === to) return;
 	const own = ownNow(st);
 	const o = own[from];
-	own[to] = o ? { ...(o.pedals ? { pedals: copyPedals(o.pedals) } : {}), ...(o.mix ? { mix: copyMix(o.mix) } : {}) } : null;
+	own[to] = o ? copyOwn(o) : null;
 	st.patterns.own.value = own;
+	const aside = st.patterns.ownAside.value[from];
+	putAside(st, to, aside ? copyOwn(aside) : null);
 }
 
 /** The pattern showing's own pedals (or mix) on: it starts as the song's, so nothing changes
@@ -193,6 +199,23 @@ export function setOwn(st: ProjectState, part: OwnPart, on: boolean) {
 	st.patterns.own.value = own;
 }
 
+/** SONG'S | JUST B (item 102), for the pattern showing. The song's: its own are put aside
+ * (`patterns.ownAside`; not when they're as the song's), for when it's Just B again. Until then
+ * they were gone, so the two couldn't be told apart by switching back and forth. */
+export function chooseOwn(st: ProjectState, on: boolean) {
+	const cur = st.patterns.current.value, aside = st.patterns.ownAside.value[cur];
+	if (on) {
+		if (aside) putOwnSound(st, cur, aside);
+		else { setOwn(st, 'pedals', true); setOwn(st, 'mix', true); }
+		return;
+	}
+	const own = ownNow(st)[cur];
+	setOwn(st, 'pedals', false);
+	setOwn(st, 'mix', false);
+	const same = !own || (!own.pedals || !pedalsThatDiffer(own.pedals, readPedals(st)).length) && (!own.mix || JSON.stringify(own.mix) === JSON.stringify(readMix(st)));
+	putAside(st, cur, same ? null : own);
+}
+
 /** Every pattern plays the song's again: the settings back to the song's, none kept */
 export function clearOwnSounds(st: ProjectState) {
 	const song = st.patterns.songSound;
@@ -201,11 +224,12 @@ export function clearOwnSounds(st: ProjectState) {
 	delete song.pedals;
 	delete song.mix;
 	st.patterns.own.value = noOwnSounds();
+	st.patterns.ownAside.value = noOwnSounds();
 }
 
 /** A project's saved `patterns.own`, once the rest is loaded (the settings the song's): each
  * pattern's own, read onto the song's, and the pattern showing's into the settings */
-export function loadOwnSounds(st: ProjectState, saved: unknown) {
+export function loadOwnSounds(st: ProjectState, saved: unknown, aside?: unknown) {
 	const pedals = readPedals(st), mix = readMix(st);
 	const own = ownSoundsFrom(saved, pedals, mix, st.transport.tempo.value);
 	const song = st.patterns.songSound;
@@ -221,12 +245,14 @@ export function loadOwnSounds(st: ProjectState, saved: unknown) {
 		writeMix(st, copyMix(o.mix));
 	}
 	st.patterns.own.value = own;
+	st.patterns.ownAside.value = ownSoundsFrom(aside, pedals, mix, st.transport.tempo.value).map((x, i) => (own[i] ? null : x));
 }
 
 /** A pattern's own, set from outside (Roll a song): `sound` null for the song's. The pattern
  * showing's goes into the settings. */
 export function putOwnSound(st: ProjectState, slot: number, sound: OwnSound | null) {
 	const cur = st.patterns.current.value;
+	putAside(st, slot, null);
 	if (slot === cur) {
 		setOwn(st, 'pedals', false);
 		setOwn(st, 'mix', false);
@@ -235,9 +261,7 @@ export function putOwnSound(st: ProjectState, slot: number, sound: OwnSound | nu
 		return;
 	}
 	const own = [...st.patterns.own.value];
-	own[slot] = sound && (sound.pedals || sound.mix)
-		? { ...(sound.pedals ? { pedals: copyPedals(sound.pedals) } : {}), ...(sound.mix ? { mix: copyMix(sound.mix) } : {}) }
-		: null;
+	own[slot] = sound && (sound.pedals || sound.mix) ? copyOwn(sound) : null;
 	st.patterns.own.value = own;
 }
 

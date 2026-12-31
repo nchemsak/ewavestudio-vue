@@ -102,7 +102,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - **Evolve** (PR 180, the plan's item 63): **Copy pressed again while down reads Evolve**
   (the caption "Evolve A to", the slots' titles "Evolve to B"); the slot clicked then gets **a
   variation of the pattern showing**, six small changes spread over the machines with something
-  on (`evolveSlot()` in `src/lib/patterns/parts.ts`: a Synth note a step or two of the scale
+  on (`evolveSlot()` in `src/lib/patterns/parts.ts`, fetched with the songs' chunk since item 102: a Synth note a step or two of the scale
   away, a hit moved a step, a softer hit added two steps after one, a hit taken away, a repeat;
   a Bass note to its octave or fifth, a note added on an off-beat; a hat on a sixteenth, a kick,
   a ghost snare; never the first hit), in the key's own scale (`evolveKey()`), and is loaded at
@@ -1273,8 +1273,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - **What was rolled** (item 92, the maintainer's note 6 after PR 214: "When a ROLL A SONG happens, put what
   was rolled in the top display (maybe right under the KEY section if it'll fit) … so it can be seen
   regardless of which option is selected"): **"Daydream · Gaze" under KEY**, the style and its kind, lit. It
-  fits because KEY had nothing under it; its column is the widest of the three now, and where the two don't
-  fit (1200 px, a phone's width) the style goes and the kind stays. Its tip has the rest ("Rolled: Daydream ·
+  fits because KEY had nothing under it. Its tip has the rest ("Rolled: Daydream ·
   Gaze: Four chords"; a Mash-up's four). In Any it's the form alone ("Four chords").
   - **It stays with the song**: saved as `patterns.rolled` (a line of words, written only when there is one),
     so it's there when the song is opened again, comes and goes with Undo, and stays when another style is
@@ -1288,6 +1287,14 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     key's name ("A pent min") is in smaller letters, whose line was 4 px shorter, so the words under it moved
     up as the key changed. Both are on one line height now, as tall as BAR's and TIME's. Browser test: "item
     96: the words under KEY…", with every root's and scale's name.
+  - **Both names, for every kind** (item 102, the maintainer's note 8 after PR 224: "Underwater: has "Deep Sea" and
+    "Underwater - Lagoon""). The style went wherever the two didn't fit, so each kind's own length decided: at 1440 px
+    17 of the 54 said only their second name, everything in Experimental among them. BAR and TIME now take only what
+    their numbers need (84 and 70 px) and KEY the rest: room for the longest, "Experimental · Machine room" (167 px),
+    from 1280 px. **On a narrower display every kind says its second name alone** (a container query: 1200 to about 1270 px, and
+    a phone's width): one rule at each width, whichever kind it is. A new style or kind with a longer name needs
+    looking at. The transport's gaps are 20 px, from 26, from 1440 px. Under 1200 px the numbers are larger only where that
+    leaves the names their room. Browser test: "item 102: under KEY every kind has both its names…".
   - `src/lib/styles/rolled.ts` (pure, unit-tested). Browser tests: "item 92: what was rolled stays under
     KEY…", "item 50: Roll a song rolls…", "item 90: Roll a song's Homemade…".
 
@@ -1512,7 +1519,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   change is one undo step.
 - While it waits, the key shows a ghost of the chosen key's colour, pulsing (`.is-queued::after`
   in `MelodyMaker.vue`; steady with `prefers-reduced-motion`), and the "Key" caption says
-  "· D at the next bar (Shift+click: now)" (`.mm-queued-note`), which is also how anyone finds
+  "· D4 at the next bar (Shift+click: now)" (`.mm-queued-note`; with its octave since item 102, on two octaves
+  of keys), which is also how anyone finds
   Shift+click. A touch screen (`pointer: coarse`: phones, tablets) has no Shift key, so there
   it says "· D at the next bar" (`.mm-shift-hint` hidden, PR 72); the key still waits. In PR 55 it was an outline ring, which never showed: the keyboard's
   `.mm-kb :where(button) { outline: none }` hid it, so the key seemed not to respond. The key

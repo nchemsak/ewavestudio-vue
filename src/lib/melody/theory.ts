@@ -2,7 +2,7 @@
 // The Melody Maker's music theory (pure, unit-tested): keys, scales, and moving a pattern to
 // another key or scale without losing its melody.
 // - A new key moves every pad by the same interval, the shorter way round (C → D up 2, C → A
-//   down 3), so the melody stays in its register (transposePitches).
+//   down 3), so the melody stays in its register; on two octaves of piano, to the key clicked (keyPlace.ts).
 // - A new scale keeps each note on its degree of the scale when both scales have as many notes
 //   (minor → major: the third, sixth and seventh go up a semitone); otherwise each note goes to
 //   the nearest note of the new scale (remapScale).
@@ -64,18 +64,6 @@ export function foldIntoRange(hz: number, minHz: number, maxHz: number): number 
 	while (f > maxHz && f / 2 >= minHz) f /= 2;
 	while (f < minHz && f * 2 <= maxHz) f *= 2;
 	return Math.min(maxHz, Math.max(minHz, f));
-}
-
-// Every pad moved by `semitones`. If that would take a pad out of range and going the other
-// way round (an octave apart) wouldn't, the whole pattern goes the other way; otherwise a pad
-// that would leave the range moves by an octave instead.
-export function transposePitches(pitches: number[], semitones: number, minHz: number, maxHz: number): number[] {
-	if (!semitones) return pitches.slice();
-	const ratio = (s: number) => Math.pow(2, s / 12);
-	const fits = (s: number) => pitches.every((hz) => hz * ratio(s) >= minHz - 1e-9 && hz * ratio(s) <= maxHz + 1e-9);
-	const other = semitones > 0 ? semitones - 12 : semitones + 12;
-	const s = fits(semitones) || !fits(other) ? semitones : other;
-	return pitches.map((hz) => foldIntoRange(hz * ratio(s), minHz, maxHz));
 }
 
 // The nearest MIDI note in the scale (root + steps), the lower one when two are as near

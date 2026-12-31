@@ -3,5 +3,6 @@
 export * from './song';
 export { letters } from './arrange';
 export { withoutChanges } from './changes';
+export { evolveSlot } from './parts';
 export { introCarries, partSounds, rollPartSounds } from './partSounds';
 export { rollAmbience, rollWeather } from './songAmbience';

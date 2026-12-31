@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-	shortestInterval, transposePitches, remapScale, nearestInScale, foldIntoRange,
+	shortestInterval, remapScale, nearestInScale, foldIntoRange,
 	midiToFreq, freqToMidiExact, SCALES,
 } from './theory';
 
@@ -18,35 +18,6 @@ describe('moving a pattern to another key', () => {
 		expect(shortestInterval('C', 'F#')).toBe(6); // a tritone goes up
 		expect(shortestInterval('Bb', 'Bb')).toBe(0);
 		expect(shortestInterval('B', 'C')).toBe(1);
-	});
-
-	it('moves every pad by the same interval: the same melody', () => {
-		const melody = [57, 60, 64, 62, 57].map(hz); // A3 C4 E4 D4 A3
-		expect(transposePitches(melody, 3, MIN, MAX).map(midi)).toEqual([60, 63, 67, 65, 60]);
-		expect(transposePitches(melody, -5, MIN, MAX).map(midi)).toEqual([52, 55, 59, 57, 52]);
-		expect(transposePitches(melody, 0, MIN, MAX)).toEqual(melody);
-	});
-
-	it("keeps each pad's fine tuning", () => {
-		const detuned = hz(60) * Math.pow(2, 25 / 1200); // C4 + 25 cents
-		expect(midi(transposePitches([detuned], 2, MIN, MAX)[0])).toBeCloseTo(62.25, 3);
-	});
-
-	it('goes the other way round when the shorter way would leave the range', () => {
-		// Pads near the top (B6 is 1976 Hz): up 3 would pass 2000 Hz, so down 9 instead
-		const high = [95, 93].map(hz);
-		expect(transposePitches(high, 3, MIN, MAX).map(midi)).toEqual([86, 84]);
-		// Near the bottom (G#2 is 104 Hz): down 3 would go under 100 Hz, so up 9
-		expect(transposePitches([hz(44)], -3, MIN, MAX).map(midi)).toEqual([53]);
-	});
-
-	it('moves a single pad an octave when neither way fits the whole pattern', () => {
-		// A wide melody: the top note can't go up 5, the bottom one can't go down 7
-		const wide = [hz(44), hz(94)];
-		const out = transposePitches(wide, 5, MIN, MAX).map(midi);
-		expect(out[0]).toBe(49); // up 5, as asked
-		expect(out[1]).toBe(87); // 94 + 5 = 99 is above 2000 Hz: an octave lower
-		for (const f of transposePitches(wide, 5, MIN, MAX)) { expect(f).toBeGreaterThanOrEqual(MIN); expect(f).toBeLessThanOrEqual(MAX); }
 	});
 
 	it('folds a frequency into the range by octaves', () => {

@@ -226,7 +226,33 @@ switches; nothing under 1200 px but the gaps, and none of it in the Simple view 
 docs/cables.md).
 
 **After PR 206**, the maintainer's notes 1 to 8 and the five reviewers they asked for: items 84 to 87 and 57,
-PRs 207 to 211 (CLAUDE.md, "Planned work"; docs/plan.md, "Decided in the review after PR 206").
+PRs 207 to 211 (docs/plan.md, "Decided in the review after PR 206").
+
+In full, as CLAUDE.md had it until PR 225:
+
+**After PR 206, the maintainer's notes 1 to 8, and five reviewers they asked for** (a graphic
+designer, a UX designer, security and code, a musician, and one for accessibility, what looks made by
+AI and the big picture: "to reach a stopping point for this version of the app"; Claude's review page
+"Ephemeral Wave: your notes after PR 206", private to the maintainer, 24 December 2026; the
+maintainer: "Yes, start item 84", to that plan in that order: docs/plan.md, "Decided in the review
+after PR 206", which also has **what "done" means for v2**: until it's met only faults get in, and new
+ideas go to v3). Item 84 was PR 207 (songs you can't
+lose: a first Save asks for a name, with one filled in, and the songs it hid are back in the lists; a
+safety copy of work that isn't saved, opened again by the next start; three albums over the Open lists;
+Clear all saves only in the Full view, after a backup; a dot on the ☰; plain words when a save fails, and
+a newer version's saves left alone: docs/projects.md). Item 85 was PR 208 (a clearer look: letters the
+app brings itself, none under 10 px; Roll a song's list tidied; the Simple view's menu a sheet with an
+edge; one colour for each pattern and one green for Play in every view; the first meeting; one name for
+each thing). Item 86 was PR 209 (works for everyone: the pads and rows answer every kind of press, the
+keyboard goes into what opens and comes back, what happened is spoken; zooming in keeps the Simple view;
+the app opens and says so whatever the browser or a file gives it; a song's export eight times faster,
+counting its bars, with a Cancel; a MIDI track for each instrument: docs/accessibility.md, docs/export.md).
+Item 87 was PR 210 (Roll a song's last round, by ear: sixteen new kinds in the eleven styles; Feel, a knob
+beside Swing; a first visit opens on a beat with all four instruments; Note ▾ and ▴, two scales, an LFO as slow
+as 16 bars: docs/patterns.md, "Styles", docs/engine.md, "Feel"). Item 57 was PR 211 (the quick tour: on a
+first visit the page goes dark and one thing is lit, press Play, tap a pad, try the drums, roll a song, keep
+it; look B of three mockups; "Show me" in the help: docs/conventions.md, "The quick tour"). The ten lessons
+come in v3 (a kids edition would rewrite them).
 
 **After PR 211, the maintainer's ten notes** ("Here's the next round of changes to consider … Any of these
 changes can be bundled and combined to make fewer pull requests"; Claude's review page "Ephemeral Wave: your
@@ -235,10 +261,40 @@ review after PR 211". Item 88 was PR 212, item 89 PR 213, item 90 PR 214.
 Picking item 90's kinds, the maintainer asked for more witch house, softer ("While we're here…"): item 91,
 which went into PR 214 too, as it wasn't merged yet.
 
+In full, as CLAUDE.md had it until PR 225:
+
+**After PR 211, the maintainer's ten notes** (Claude's review page "Ephemeral Wave: your notes after PR 211",
+private to the maintainer, 25 December 2026; the maintainer: "Yes, start item 88. Cords: A. Bass: A. Drums:
+A. Drift: C. The drop's bass: B."; note by note: docs/plan.md, "Decided in the review after PR 211"). Item 88
+was PR 212 (faults and quick fixes: the drop's bass, messages one at a time, the four parts one height, the
+tour's second half, the instruments' pictures). Item 89 was PR 213 (cables and Analog: rubber cords, only All
+cables, a key turns something on and a cable says where something goes, a wrong socket swings it back; Analog
+without its leftover violet, and the first theme everywhere but the Simple view). Item 90 was PR 214 (songs, by
+ear: a rolled song uses any pattern, A to F, for whatever suits it, a chorus, a bridge, a higher key, a stop, an
+ending; four odder Experimental kinds, Homemade's drums made from the song's own Synth; the maintainer: "keep all
+11": docs/patterns.md, "The Song dice" and "Styles"). Item 91, asked for with those picks, went into PR 214
+too (softer witch house: Swoon and Slow rave, two of six by ear, beside today's, which stays as it is:
+docs/patterns.md, "Styles").
+
 **After PR 214, the maintainer's twelve notes** ("Here's the next round of changes to consider … quick notes I
 make while playing with the app and things I've noticed"; Claude's review page "Ephemeral Wave: your notes after
 PR 214", 26 December 2026) became items 92 to 95, before 58: docs/plan.md, "Decided in the review after PR 214".
 Item 92 was PR 215, item 93 PR 216, item 94 PR 217.
+
+In full, as CLAUDE.md had it until PR 225:
+
+**After PR 214, the maintainer's twelve notes** (Claude's review page "Ephemeral Wave: your notes after PR 214",
+private to the maintainer, 26 December 2026, with a pick marked for each choice; the maintainer: "Start item 92",
+with none changed, so Claude's picks stand until they say otherwise, and the name stays Ephemeral Wave; note by
+note: docs/plan.md, "Decided in the review after PR 214"). Item 92 was PR 215 (fixes and the Song switch: Loop |
+Song beside Play in every view, what was rolled under KEY, the Simple view's help no larger than the app, the
+Synth's painting message off its own keys). Item 93 was PR 216 (the new look: a logo in each theme's own colours,
+the sun going down into a wave, with the name beside it, and the app's icons drawn from it; the Drums' picture, a
+shouting drummer; the name stays unless the maintainer picks another, Wavicle was Claude's pick, and they check the
+trademark register and a web address first: docs/conventions.md, "The logo"). Item 94 was PR 217 (new sounds:
+Chop's fifth fill, Climb; Near–Far and Breathe, two knobs for the ambient sounds; Slipstream and Undertow in
+Experimental, three versions of each, all kept by ear, for Cut-up, Clockwork and Deconstructed, whose songs still open:
+docs/effects.md, "Chop" and "Ambient sounds", docs/patterns.md, "Styles").
 
 **After PR 217, the maintainer's seven notes** (sent with "Start item 95. also consider working in the following possible
 improvements before we do 58"; Claude's review page "Ephemeral Wave: your notes after PR 217", 27 December 2026, with the
@@ -248,6 +304,10 @@ Item 95 was PR 218, item 96 PR 219, item 97 PR 220.
 **After PR 220, the maintainer's twelve notes** (Claude's review page "Ephemeral Wave: your notes after PR 220", 28
 December 2026) became items 99, 100 and 101, before 98 and 58: docs/plan.md, "Decided in the review after PR 220". Item
 99 was PR 221, item 100 PR 222, item 101 PR 223.
+
+**After PR 224, the maintainer's fifteen notes** (Claude's review page "Ephemeral Wave: your notes after PR 224", 31 December
+2026) became items 102 to 108, before 58, and moved the stop from the end of December to **the end of January 2027**:
+docs/plan.md, "Decided in the review after PR 224".
 
 ## Done
 
@@ -476,3 +536,4 @@ Done:
 | 222 | **Album pictures and the cables' sand** (the plan's item 100: the maintainer's notes 9 and 10 after PR 220). **Any album's picture can be changed**: with an album shown, its cover beside its name opens fourteen drawn ones, today's Sunset, Sea and Hills and the eleven the maintainer picked (Beach, Moon, Planet, City by day, City at night, Night drive, Fire, Cassette, Swirl, Jellyfish, Blossom); kept beside the albums' names, and in a backup. The name's ✎ sits by the name again. **Sand in the cables** in place of the ball of light: hundreds of fine grains, dark in the coloured cables and pale in the black ones, lie still until a note pushes them on, then slow down, so the beat is seen; as light on the computer as the ball was, and lying still for someone who asked for less motion. |
 | 223 | **Songs by ear** (the plan's item 101: the maintainer's notes 1, 11 and 12 after PR 220; twenty versions of ten new kinds, newer sounds in ten older ones and four fills heard on a listening page). **New kinds for Roll a song**: Cinematic in Ambient, Dubstep and UK garage in Club, Kitchen and Machine room in Experimental, whose drums are made of the song's own Synth, some of them in tune with it, and Chase in Nightmare; four of the six come in two versions. **Out of the list**, songs made with them still opening: Bells, Phase, Marbles, Wonky and Dungeon. **Uplifting is called Trance.** **Newer sounds in some songs**: Garden isn't always Glass, Outrun has a strummed guitar, Drag a backwards one, Sunset, Synth-pop and Drag other chords; rain far away in Lofi, waves in and out in Sunset. **Two new Chop fills**: Echo out (the music stops and its last beat echoes away) and Half speed (the last bar an octave lower). |
 | 224 | **The guitar helper** (the plan's item 98: the maintainer's note 7 after PR 217, first asked for after PR 206: "Show a diagram of a guitar that shows individual strings/frets for specific notes a live guitar could play along with"). **The chord now and the next in big letters over a guitar's neck**, for playing along with a real one: a dot for each finger that slides to its next place as the chord changes, rings showing where, the beats left as lamps (look B of three mockups, "the neck"). It follows the song or the loop by itself, whatever made the chord: the roll, Drift's plates, or the notes. **Solo** shows every note that fits instead, the chord's own named; **a capo** is offered where one makes the song easier, and says its fret; **Lefty** turns the neck round. Along its foot Play and the song's parts by their chords, each a jump. **Off until it's turned on**, the maintainer's "secret option": in the gear's Extras, or the ☰ menu's guitar, then a small guitar key in the top bar. The menu's last row, whose theme names ran out of their keys on a phone while Install app… was offered, fits at every size. |
+| 225 | **Faults and pedals** (the plan's item 102: the maintainer's notes 1A, 5, 8 and 9 after PR 224). **The screen no longer shakes**: with scroll bars that take room, as on Windows, the sand in the cables was a pixel wider than the page, and a turning box made it taller, so bars came and went, many times a second in some windows. **The piano's two octaves are two octaves**: F4 is an octave over F3, for every pattern and Bass; the one clicked is the one filled, the piano stays where it is, and a key too high or too low for the song is greyed out. **The patterns in the Pedals part**: A to F in its header, a dot on each with pedals of its own, and SONG'S \| JUST B, which keeps B's own so the two can be heard back and forth; "not the song's" under each pedal that differs. **The names under KEY** are always both ("Underwater · Deep sea"), or on a narrow display always the second. |
