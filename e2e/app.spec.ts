@@ -12969,8 +12969,9 @@ test('Pattern Tools: the moves round the screen, a picture on each key, nothing 
 		await expect(words('Loudness of the steps')).toHaveText(['Peaks', 'Stairs', 'Ramp', 'dNb', 'Even']);
 		await expect(tools.locator('.pt-btn svg')).toHaveCount(17);
 		// Every key in the card and wide enough for its word; the moves as wide as the screen over them
-		const box = (sel: string) => tools.locator(sel).evaluateAll((els) => els.map((e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, cut: e.scrollWidth > e.clientWidth + 1 }; }));
-		const [keys, [screen], [moves], [pitch]] = await Promise.all(['.pt-btn', '.pt-lcd', '.pt-moves', '.pt-pitch'].map(box));
+		// (all read at once: the page may still be gliding to what was clicked last, and one read after another is of two moments)
+		const [keys, [screen], [moves], [pitch]] = await tools.locator('.pt-live').evaluate((root) => ['.pt-btn', '.pt-lcd', '.pt-moves', '.pt-pitch'].map((sel) =>
+			[...root.querySelectorAll(sel)].map((e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, cut: e.scrollWidth > e.clientWidth + 1 }; })));
 		expect(keys.filter((k) => k.cut), `${width} px`).toEqual([]);
 		expect(Math.abs(screen.l - moves.l) + Math.abs(screen.r - moves.r), `${width} px`).toBeLessThan(2);
 		expect(moves.t, `${width} px`).toBeGreaterThan(screen.b);
