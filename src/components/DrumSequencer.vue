@@ -1506,6 +1506,10 @@ function setDriftMark(kind: 'strike' | 'lift', bar: number, on: boolean) {
 // Pulse (the chain's cells', the plan's item 40; else the pattern showing's, the voice's)
 // Following the patterns (item 53): each bar's chord is its slot's bar (`barSlots`: the chain's
 // bars' slots; else the pattern showing's, every bar)
+// Pump, while it's up: the kick's row, or each bar's with the chain (heard or not)
+function pumpExport(barRows?: DrumRow[][]) {
+	return machineMix.pump > 0 ? { amount: machineMix.pump, shape: machineMix.pumpShape, rows: (barRows ?? [drums.rows]).map((rows) => copyDrumRow(rows[0])) } : undefined;
+}
 function driftExport(barRows?: DrumRow[][], barPulses?: DriftPulse[], barSlots?: number[]) {
 	const follow = drift.follow ? (barSlots ?? [currentSlot.value]) : null;
 	const bars = follow ? follow.map((slotIdx) => slotIdx % Math.max(1, drift.length)) : null;
@@ -2917,6 +2921,8 @@ const exportState = computed<StepSequencerState>(() => {
 		rhythmPedals: rhythmPedals.value,
 		// The machines whose FX is off: dry, round every pedal
 		dryMachines: { ...Object.fromEntries((['rhythm', 'bass', 'drums', 'drift'] as const).map((id) => [id, dry(id, machineMix)])) },
+		// Pump, with the kick's row (item 105)
+		pump: pumpExport(),
 		// Chop, while it changes the sound
 		chop: chopActive(chop) ? { cut: chop.cut, fill: chop.fill, every: chop.every, depth: chop.depth } : undefined,
 		// The ambient sounds of the pattern showing (item 82), unless an instrument is soloed
@@ -3509,7 +3515,7 @@ async function runExport(options: ExportOptions) {
 		await renderMadeHits().catch(() => { });
 		const files = await (await exportEngine()).buildExportFiles({ ...exportState.value, barPatterns: chainNow?.patterns, chopSong: chainNow?.chopSong,
 			barSounds: chainNow?.barSounds, ambience: ambienceExport(chainNow?.ambience),
-			bass: chainNow ? bassChain : exportState.value.bass,
+			bass: chainNow ? bassChain : exportState.value.bass, pump: pumpExport(chainNow?.drumRows),
 			drums: chainNow ? drumsExport(chainNow.drumRows, chainNow.crashSong) : drumsExport(),
 			drift: chainNow ? driftExport(chainNow.drumRows, chainNow.pulses, chainNow.barSlots) : exportState.value.drift }, options, {
 			project: project.name || 'Untitled',
