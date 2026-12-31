@@ -14,7 +14,8 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 12.5 10.5 17 18 8" /></svg>
         </span>
 
-        <svg class="wave-svg" viewBox="0 0 100 100" aria-hidden="true">
+        <!-- (--one: the shape's colour in the Flat theme, _flat.scss) -->
+        <svg class="wave-svg" viewBox="0 0 100 100" aria-hidden="true" :style="{ '--one': colors[0] === '#fff' ? colors[1] : colors[0] }">
             <defs>
                 <linearGradient :id="gid" x1="0" y1="0" x2="1" y2="1">
                     <stop offset="0%" :stop-color="colors[0]" />

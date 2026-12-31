@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import { flatTheme } from './build-plugins/flatTheme.js'
 import { goatCounter } from './build-plugins/goatCounter.js'
 import { serviceWorker } from './build-plugins/serviceWorker.js'
 
@@ -21,6 +22,8 @@ export default defineConfig({
   // either grows by much (one more long cymbal in the kit, or a few more items' code).
   build: { chunkSizeWarningLimit: 800 },
   css: {
+    // The flat theme's half of every rule with a shadow, a gradient or a round corner (item 103)
+    postcss: { plugins: [flatTheme()] },
     preprocessorOptions: {
       scss: {
         // Bootstrap 5.3's Sass uses features Dart Sass now flags as deprecated (@import, global

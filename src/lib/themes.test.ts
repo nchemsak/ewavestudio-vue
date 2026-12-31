@@ -9,8 +9,8 @@ describe('themes for each view (item 66)', () => {
     });
 
     it('offers Sunrise everywhere but the Full view, which keeps the dark ones', () => {
-        expect(VIEW_THEMES.full).toEqual(['synthwave', 'analog', 'dark']);
-        expect(VIEW_THEMES.simple).toEqual(['synthwave', 'analog', 'dark', 'sunrise']);
+        expect(VIEW_THEMES.full).toEqual(['synthwave', 'analog', 'dark', 'flat']);
+        expect(VIEW_THEMES.simple).toEqual(['synthwave', 'analog', 'dark', 'flat', 'sunrise']);
         expect(VIEW_THEMES.phone).toEqual(VIEW_THEMES.simple);
         for (const v of ['full', 'simple', 'phone'] as const) {
             expect(VIEW_THEMES[v]).toContain(FIRST_THEME[v]);

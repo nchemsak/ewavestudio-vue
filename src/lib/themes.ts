@@ -1,21 +1,21 @@
 // The themes, and which view offers which (item 66). Sunrise, the light one (item 55), is the
-// Simple view's: it opens in it, a tablet's and a computer's alike. The Full view offers the three
-// dark ones only, and phone mode all four; both open in Analog since item 89 (the maintainer's call;
-// Synthwave until then). Each view remembers its own pick (useTheme.ts), so Simple | Full brings its
+// Simple view's: it opens in it, a tablet's and a computer's alike. The Full view offers the four
+// dark ones only (Flat since item 103), and phone mode all five; both open in Analog since item 89 (the
+// maintainer's call; Synthwave until then). Each view remembers its own pick (useTheme.ts), so Simple | Full brings its
 // look with it.
-export const THEMES = ['dark', 'synthwave', 'analog', 'sunrise'] as const;
+export const THEMES = ['dark', 'synthwave', 'analog', 'flat', 'sunrise'] as const;
 export type ThemeName = (typeof THEMES)[number];
 
 // The view the theme is for: the Full view (a computer's, or a tablet's or phone's that chose it),
 // the Simple view (the Play view), or phone mode (a phone, sideways or upright)
 export type ThemeView = 'full' | 'simple' | 'phone';
 
-// Each view's themes, in the buttons' order: the dark ones lightest to darkest (PR 92), then
-// Sunrise
+// Each view's themes, in the buttons' order: the dark ones lightest to darkest (PR 92), Flat beside
+// Dark (item 103: two by two in the gear), then Sunrise
 export const VIEW_THEMES: Record<ThemeView, readonly ThemeName[]> = {
-    full: ['synthwave', 'analog', 'dark'],
-    simple: ['synthwave', 'analog', 'dark', 'sunrise'],
-    phone: ['synthwave', 'analog', 'dark', 'sunrise'],
+    full: ['synthwave', 'analog', 'dark', 'flat'],
+    simple: ['synthwave', 'analog', 'dark', 'flat', 'sunrise'],
+    phone: ['synthwave', 'analog', 'dark', 'flat', 'sunrise'],
 };
 
 // The theme a view opens in, until one is picked there

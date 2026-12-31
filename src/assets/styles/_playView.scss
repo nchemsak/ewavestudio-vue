@@ -378,12 +378,15 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
     }
 }
 
-// ── The Synth's Mod page (item 97, look A of two): the LFO, its knobs and keys beside its screen, and
-//    under them the five things it can move, a tile each (simple/LfoTiles.vue); then Noise as tall as
-//    what's in it. The ribbons narrow, their names up them, for the tiles to have the width ──
+// ── The Synth's Mod page (item 103, look A of three; five tiles with dials in item 97): the LFO, its
+//    knobs, shapes and Retrig on one line beside its screen, over a key for each of the five things it
+//    can move (simple/LfoTiles.vue); then Noise, its knobs as large as the LFO's beside a screen of its
+//    own (simple/NoiseScreen.vue) and its six keys. The ribbons are a finger wide, their names up them ──
 .pv-page.pv-mod {
+    --mod-knob: 88px;
+    --mod-key: 46px;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1.42fr) minmax(0, 1fr);
     align-content: stretch;
 }
 .pv-page.pv-mod > .module {
@@ -392,14 +395,14 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
 .pv-page.pv-mod .pt-btn,
 .pv-page.pv-mod .lv button:not(.lv-ribbon, .lt-tile),
 .pv-page.pv-mod .noise-group button {
-    min-height: var(--touch);
+    min-height: var(--mod-key);
     font-size: var(--fs-2);
 }
 .pv-page.pv-mod .knob-wrapper {
-    width: var(--pv-knob) !important;
+    width: var(--mod-knob) !important;
 }
 .pv-page.pv-mod .pt-section-title,
-.pv-page.pv-mod .knob-label {
+.pv-page.pv-mod :is(.knob-label, .swatch) {
     font-size: var(--fs-2) !important;
 }
 .pv-page.pv-mod :is(.lv-ribbon, .noise-ribbon) {
@@ -414,9 +417,9 @@ html.theme-sunrise & .pv-page.pv-mod .lv-ribbon.is-on {
 .pv-page.pv-mod .lv-main {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 122px);
     grid-template-areas: "controls screen" "tiles tiles";
-    gap: var(--sp-3);
+    gap: var(--sp-3) var(--sp-4);
     padding: var(--sp-3);
 }
 .pv-page.pv-mod .lv-screen {
@@ -432,14 +435,13 @@ html.theme-sunrise & .pv-page.pv-mod .lv-ribbon.is-on {
     align-content: center;
 }
 .pv-page.pv-mod .lfo-row {
-    display: grid;
-    gap: var(--sp-3);
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: center;
+    gap: var(--sp-4);
 }
 .pv-page.pv-mod .lfo-knobs {
     gap: var(--sp-4);
-}
-.pv-page.pv-mod .lfo-knobs .knob-wrapper {
-    width: 88px !important;
 }
 .pv-page.pv-mod .lv-kval {
     font-size: var(--fs-3);
@@ -448,11 +450,12 @@ html.theme-sunrise & .pv-page.pv-mod .lv-ribbon.is-on {
 .pv-page.pv-mod .lfo-knobs > div {
     display: grid;
     justify-items: center;
-    min-width: 88px;
+    min-width: var(--mod-knob);
 }
 .pv-page.pv-mod .lv-side {
     display: grid;
     gap: var(--sp-2);
+    width: 124px;
 }
 .pv-page.pv-mod .lk-keys {
     display: grid;
@@ -465,55 +468,50 @@ html.theme-sunrise & .pv-page.pv-mod .lv-ribbon.is-on {
 .pv-page.pv-mod .lv-side .pill-switch-wrap,
 .pv-page.pv-mod .lv-side .pill-switch {
     width: 100%;
+    min-width: 0;
+    padding-inline: var(--sp-1);
     justify-content: center;
 }
-// A card that isn't tall: the wave keys and Retrig beside the knobs, a size down
-@media (max-height: 800px), (orientation: portrait) and (max-height: 1099.98px) {
-    .pv-page.pv-mod .lv-main {
-        gap: var(--sp-2) var(--sp-3);
-        padding: var(--sp-2) var(--sp-3);
-    }
-    .pv-page.pv-mod .lfo-row {
-        display: flex;
-        flex-flow: row nowrap;
-        align-items: center;
-    }
-    .pv-page.pv-mod .lfo-knobs {
-        gap: var(--sp-2);
-    }
-    .pv-page.pv-mod .lfo-knobs .knob-wrapper {
-        width: 72px !important;
-    }
-    .pv-page.pv-mod .lfo-knobs > div {
-        min-width: 72px;
-    }
-    .pv-page.pv-mod .lk-key {
-        width: 48px;
-    }
+.pv-page.pv-mod .noise :is(.noise-tv-bg, .pt-card) {
+    min-height: 0;
+    padding-block: 0;
 }
-@media (orientation: landscape) and (max-height: 640px), (max-width: 699.98px) {
-    .pv-page.pv-mod .lfo-knobs .knob-wrapper {
-        width: 56px !important;
-    }
-    .pv-page.pv-mod .lfo-knobs > div {
-        min-width: 60px;
-    }
-    .pv-page.pv-mod .lv-kval {
-        font-size: var(--fs-2);
-    }
-}
-.pv-page.pv-mod .noise .pt-collapse-body {
-    padding: var(--sp-2) 0;
+.pv-page.pv-mod .noise :is(.pt-collapse-body, .gen-panel, .noise-inline, .knob-group, .noise-group, .knob-stack) {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
 }
 .pv-page.pv-mod .noise-main {
-    justify-content: start;
+    grid-template: minmax(0, 1fr) / auto minmax(0, 1fr);
     column-gap: var(--sp-5);
+    height: 100%;
+    padding-block: var(--sp-3);
 }
-.pv-page.pv-mod .noise-main .knob-wrapper {
-    width: 60px !important;
+.pv-page.pv-mod .noise .controls-row {
+    gap: var(--sp-4);
 }
 .pv-page.pv-mod .mask-col {
-    max-width: 560px;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    gap: var(--sp-2);
+    height: 100%;
+    min-height: 0;
+}
+.pv-page.pv-mod .noise .mask-col .pt-section-title.pt-section-title {
+    display: block !important;
+    margin: 0;
+    font: 700 var(--fs-2)/1.2 var(--pt-font);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    text-align: left;
+    color: var(--c-muted);
+}
+.pv-page.pv-mod .mask-stack,
+.pv-page.pv-mod .mask-stack .pt-btn-group {
+    gap: var(--sp-2) !important;
 }
 // The screen's readouts at the scale's smallest but one
 .pv-page.pv-mod :is(.lv-read, .lv-read-more) {
@@ -522,8 +520,62 @@ html.theme-sunrise & .pv-page.pv-mod .lv-ribbon.is-on {
 .pv-page.pv-mod .lv-read {
     top: var(--sp-2);
 }
-.pv-page.pv-mod .pt-btn {
+.pv-page.pv-mod .mask-col .pt-btn.pt-btn {
     line-height: 1;
+    font-size: var(--fs-3);
+}
+// ("Those steps are off": beside "Apply to pads", not over it)
+.pv-page.pv-mod .mask-note {
+    left: auto;
+    right: 0;
+    transform: none;
+}
+// Less tall, or narrow: the knobs and the keys a size down
+@media (max-height: 800px), (max-width: 1099.98px) {
+    .pv-page.pv-mod {
+        --mod-knob: 68px;
+        --mod-key: 40px;
+    }
+    .pv-page.pv-mod .lv-main {
+        gap: var(--sp-2) var(--sp-3);
+        padding: var(--sp-2) var(--sp-3);
+    }
+    .pv-page.pv-mod .noise-main {
+        padding-block: var(--sp-2);
+    }
+    .pv-page.pv-mod .lfo-row,
+    .pv-page.pv-mod :is(.lfo-knobs, .controls-row) {
+        gap: var(--sp-3);
+    }
+}
+@media (orientation: landscape) and (max-height: 640px), (max-width: 699.98px) {
+    .pv-page.pv-mod {
+        --mod-knob: 54px;
+        --mod-key: 34px;
+        grid-template-rows: minmax(0, 1.12fr) minmax(0, 1fr);
+    }
+    .pv-page.pv-mod .lv-kval,
+    .pv-page.pv-mod .mask-col .pt-btn.pt-btn {
+        font-size: var(--fs-2);
+    }
+    .pv-page.pv-mod .lv-side {
+        width: 104px;
+    }
+}
+
+// Low: no caption over the five keys nor over Noise's, for the knobs and Noise's screen to have the room
+@media (orientation: landscape) and (max-height: 640px) {
+    .pv-page.pv-mod .lv-main {
+        grid-template-rows: minmax(0, 1fr) 80px;
+    }
+}
+@media (orientation: landscape) and (max-height: 760px) {
+    .pv-page.pv-mod .noise .mask-col .pt-section-title.pt-section-title {
+        display: none !important;
+    }
+    .pv-page.pv-mod .mask-col {
+        grid-template-rows: minmax(0, 1fr) auto;
+    }
 }
 
 // ── FX: the pedals as the Full view has them (the maintainer, after item 71: "a lot of space

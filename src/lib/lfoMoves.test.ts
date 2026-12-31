@@ -1,37 +1,24 @@
 import { describe, it, expect } from 'vitest';
-import { lfoMovesInfo } from './lfoMoves';
+import { lfoLean } from './lfoMoves';
+import type { LfoView } from './lfoVisual';
 
-describe('what the LFO moves, in the Play view (items 72, 97)', () => {
-    it('names each target and the knob it moves', () => {
-        expect([lfoMovesInfo('filter').name, lfoMovesInfo('filter').knob]).toEqual(['Filter', 'Cutoff']);
-        expect([lfoMovesInfo('pitch').name, lfoMovesInfo('pitch').knob]).toEqual(['Pitch', 'Bend']);
-        expect([lfoMovesInfo('pwm').name, lfoMovesInfo('pwm').knob]).toEqual(['Pulse', 'Width']);
-        expect([lfoMovesInfo('amp').name, lfoMovesInfo('amp').knob]).toEqual(['Level', 'Volume']);
-        expect([lfoMovesInfo('fm').name, lfoMovesInfo('fm').knob]).toEqual(['FM', 'Amount']);
-        expect(lfoMovesInfo('nonsense').name).toBe('Filter');
+const REST: LfoView = { cutoff: null, cutoffRange: null, pulseWidth: null, pulseRange: null, bend: null, bendRange: null, fmAmount: null, fmAmountRange: null, level: null, levelRange: null };
+
+describe('where the LFO is in its swing, for the Simple view\'s pictures (item 103)', () => {
+    it('goes from −1 at the bottom of the swing to 1 at its top, on each target\'s own scale', () => {
+        expect(lfoLean({ ...REST, cutoff: 500, cutoffRange: [500, 1500] }, 'filter')).toBe(-1);
+        expect(lfoLean({ ...REST, cutoff: 1000, cutoffRange: [500, 1500] }, 'filter')).toBe(0);
+        expect(lfoLean({ ...REST, bend: 0.25, bendRange: 0.25 }, 'pitch')).toBe(1);
+        expect(lfoLean({ ...REST, bend: 0, bendRange: 0.25 }, 'pitch')).toBe(0);
+        expect(lfoLean({ ...REST, pulseWidth: 20, pulseRange: [10, 50] }, 'pwm')).toBeCloseTo(-0.5);
+        expect(lfoLean({ ...REST, level: 0.75, levelRange: [0.25, 0.75] }, 'amp')).toBe(1);
+        expect(lfoLean({ ...REST, fmAmount: 90, fmAmountRange: [0, 50] }, 'fm')).toBe(1); // never past its end
     });
 
-    it('places values along the knob\'s whole turn, each on its control\'s scale', () => {
-        const f = lfoMovesInfo('filter');
-        expect(f.norm(100)).toBe(0);
-        expect(f.norm(10000)).toBe(1);
-        expect(f.norm(1000)).toBeCloseTo(0.5); // by octaves: 1 kHz is half way
-        expect(f.norm(20)).toBe(0);
-        expect(lfoMovesInfo('pitch').norm(-1)).toBe(0);
-        expect(lfoMovesInfo('pitch').norm(0)).toBe(0.5);
-        expect(lfoMovesInfo('pwm').norm(5)).toBe(0);
-        expect(lfoMovesInfo('pwm').norm(50)).toBe(1);
-        expect(lfoMovesInfo('amp').norm(0.75)).toBe(0.75);
-        expect(lfoMovesInfo('fm').norm(25)).toBe(0.5); // the Amount knob goes to 50
-        expect(lfoMovesInfo('fm').norm(80)).toBe(1);
-    });
-
-    it('writes values as the controls do', () => {
-        expect(lfoMovesInfo('filter').text(440)).toBe('440 Hz');
-        expect(lfoMovesInfo('filter').text(2500)).toBe('2.5 kHz');
-        expect(lfoMovesInfo('pitch').text(0.25)).toBe('+3 st');
-        expect(lfoMovesInfo('pitch').text(-0.5)).toBe('−6 st');
-        expect(lfoMovesInfo('pitch').text(0)).toBe('±0 st');
-        expect(lfoMovesInfo('amp').text(0.5)).toBe('50%');
+    it('is null at rest: nothing playing, no depth, or another thing moved', () => {
+        for (const t of ['filter', 'pitch', 'pwm', 'amp', 'fm']) expect(lfoLean(REST, t)).toBe(null);
+        expect(lfoLean({ ...REST, cutoffRange: [500, 1500] }, 'filter')).toBe(null);
+        expect(lfoLean({ ...REST, cutoff: 700, cutoffRange: [700, 700] }, 'filter')).toBe(null);
+        expect(lfoLean({ ...REST, cutoff: 700, cutoffRange: [500, 1500] }, 'pitch')).toBe(null);
     });
 });

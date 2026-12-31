@@ -225,6 +225,8 @@ Item 100 gave the albums their fourteen covers (5 kB, and 18 kB of CSS) and spli
 Item 98's guitar helper is a chunk of its own (18 kB); its keys and settings brought the main chunk to 799.7 kB, so
 **Drift's pads in the Full view** (`DriftPads.vue`, 6 kB and 8 kB of CSS) are one too, fetched at start as phone mode's
 are: 794.5 kB.
+Item 103's Flat theme is CSS (the app's stylesheet went from 373 to 436 kB, 69.6 to 76.4 kB gzipped, the rules
+`build-plugins/flatTheme.js` writes): the main chunk is 790.2 kB.
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works

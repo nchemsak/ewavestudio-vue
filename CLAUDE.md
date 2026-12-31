@@ -190,7 +190,8 @@ The settings are refs in `src/components/DrumSequencer.vue`, which groups the sa
 ```
 index.html               Entry HTML (http → https; the build adds the counter's script)
 build-plugins/           Vite plugins, builds only: goatCounter.js; serviceWorker.js writes
-                         dist/sw.js from serviceWorkerSource.js (docs/deploy.md)
+                         dist/sw.js from serviceWorkerSource.js (docs/deploy.md). And flatTheme.js, the Flat
+                         theme's rules (PostCSS, in `npm run dev` too: docs/conventions.md)
 src/main.ts, App.vue     createApp + Pinia + the global SCSS; the frame: <DrumSequencer/>,
                          <PwaNotice/>, and <PhoneHint/>, a phone held upright (its name, Play, "turn
                          it sideways": docs/phone.md)
@@ -255,7 +256,7 @@ src/components/
                          TempoDial.vue, the tempo's dial; SwingFeel.vue, Swing and Feel;
                          Stairs.vue, its levels; simple/, the Play view's own parts, a chunk of their
                          own: Bass's waves, the drum keys, how much goes into the pedals, what the
-                         LFO can move
+                         LFO can move, the pads with noise
 src/audio/               The sound, for both engines (docs/engine.md unless named)
   liveEngine.ts          The live engine (`useLiveEngine`)
   export/                scheduleStepSequencer.ts (the export engine), exportFiles.ts (the
@@ -333,7 +334,7 @@ src/composables/         useProjectSync, useSafetyCopy, useUndoHistory, useMidiI
                          after a minute of silence: docs/engine.md, "The audio's rest")
 src/assets/styles/       Global SCSS: _bootstrap-custom.scss, _themes.scss, _type.scss (the
                          letters), _hardware.scss (the buttons), _sunrise.scss (the light theme's
-                         own parts), _notices.scss (the messages' place), _drumSequencer.scss... (docs/conventions.md)
+                         own parts), _flat.scss (Flat's), _notices.scss (the messages' place), _drumSequencer.scss... (docs/conventions.md)
 src/assets/fonts/        Recursive in two cuts: recursive-mono.woff2 (the dark themes'),
                          recursive-casual.woff2 (Sunrise's); docs/conventions.md, "The type"
 public/                  manifest.json, icons/, images/, preview.jpg (a link's preview picture),
@@ -357,12 +358,15 @@ In full, with their reasons: docs/conventions.md.
   surrounding file.
 - Large files are split into sections with `// X START` / `// X END` banner comments. Keep them.
 - **The look**: keep the current look and feel unless a change is requested.
-  - Four themes, set by a `theme-*` class on `<html>` (`useTheme.ts`): three dark ones,
-    Analog (the first, item 89), Synthwave and Dark, and Sunrise, a light one (item 55: rounder, larger
+  - Five themes, set by a `theme-*` class on `<html>` (`useTheme.ts`): four dark ones,
+    Analog (the first, item 89), Synthwave, Dark and Flat, and Sunrise, a light one (item 55: rounder, larger
     type in Recursive's Casual letters, paper screens, each machine in its colour;
     `_sunrise.scss`).
-  - Each view offers its own (`src/lib/themes.ts`, item 66): the Full view the three dark ones,
-    phone mode all four, both opening in Analog; the Simple view all four, opening in Sunrise. Each view
+  - **Flat** (item 103: solid colours, nothing raised or glowing) is written by the build: a twin of every rule with
+    a shadow, a gradient or a round corner (`build-plugins/flatTheme.js`); the rest is in `_flat.scss`. A new card needs
+    nothing for it, but a shadow or gradient kept in a variable needs its flat value there.
+  - Each view offers its own (`src/lib/themes.ts`, item 66): the Full view the four dark ones,
+    phone mode all five, both opening in Analog; the Simple view all five, opening in Sunrise. Each view
     keeps its pick.
   - The logo is `AppLogo.vue`, in the theme's colours (`--logo-1` to `--logo-3`). A changed icon
     gets a new file name (docs/deploy.md).
@@ -536,14 +540,12 @@ drummer, Two-bar patterns, Voices. Start item 102."; note by note: docs/plan.md,
 mockups: `scripts/mockups-224/`). Item 102 was PR 225 (faults and pedals: the screen no longer shakes with All cables on; each key of
 the piano's two octaves is a place, so F4 is an octave over F3; both names under KEY for every kind; the patterns A to F in the
 Pedals part, and SONG'S | JUST B, which keeps B's own: docs/cables.md, "The Full view in pieces", docs/melody-maker.md,
-docs/patterns.md, docs/effects.md, "A pattern's own pedals and mix").
+docs/patterns.md, docs/effects.md, "A pattern's own pedals and mix"). Item 103 was PR 226 (the look: Bass's picture a fish; the
+Simple view's Mod page without false knobs, and a screen for Noise; its four drums told apart while they're off; the Flat theme,
+beside Dark in the gear: docs/play-view.md, "The Play view", "The look of item 103", docs/conventions.md, "Themes and colours").
 
 Next, in this order (the last week of January is for faults only: what isn't in by then goes to v3):
 
-103. **The look**: Bass's picture a fish, **Boom**, without the red inside its mouth; the Simple view's Mod page as mockup **A**,
-     with no words under the pictures (a greyed-out key keeps its reason: "No Pulse pads", "FM off"); the drum pads in the Simple
-     view told apart while they're off, mockup **A**; a flat theme, **Ink** (dark, solid colours), beside Dark in the settings menu, two
-     by two (notes 1 to 4 and 7).
 104. **New sounds**: Howl and Clear go from the Synth, and the two versions of Fuzz that use them from Roll a song (songs saved
      with them still play; Sing and Drift's guitars stay); **Backwards** beside Sizzle for the song's crash, with Level and Tune, on a
      key beside SONG; **Downtempo** in Lofi, two versions (Dusty break, Desk lamp); **Afro house** in Club (heard as "Dance floor") and

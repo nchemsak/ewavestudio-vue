@@ -5161,7 +5161,7 @@ async function medianLuminance(page: Page, part: ReturnType<Page['locator']>) {
 test('PR 93: one accent: lit keys, the chosen key and an instrument\'s LED in the LEDs\' colour, no wash, readable captions while off', async ({ page }) => {
 	const style = (sel: string, prop: string, pseudo?: string) => page.locator(sel).first()
 		.evaluate((el, [p, ps]) => getComputedStyle(el, ps || null).getPropertyValue(p), [prop, pseudo ?? ''] as const);
-	for (const theme of ['synthwave', 'dark', 'analog']) { // the Full view's (Sunrise is the Simple view's since item 66)
+	for (const theme of ['synthwave', 'dark', 'analog', 'flat']) { // the Full view's (Sunrise is the Simple view's since item 66)
 		await page.evaluate((t) => localStorage.setItem('ewave-studio2:ui-theme', t), theme);
 		await page.reload();
 		await expect(page.locator('html')).toHaveClass(new RegExp(`theme-${theme}`));
@@ -5206,7 +5206,7 @@ test('PR 93: one accent: lit keys, the chosen key and an instrument\'s LED in th
 });
 
 test('the Pattern Tools, Sounds, Patterns and section captions are readable in every theme', async ({ page }) => {
-	for (const theme of ['synthwave', 'dark', 'analog']) { // the Full view's (Sunrise is the Simple view's since item 66)
+	for (const theme of ['synthwave', 'dark', 'analog', 'flat']) { // the Full view's (Sunrise is the Simple view's since item 66)
 		await page.evaluate((t) => localStorage.setItem('ewave-studio2:ui-theme', t), theme);
 		await page.reload();
 		await expect(page.locator('html')).toHaveClass(new RegExp(`theme-${theme}`));
@@ -5231,7 +5231,7 @@ test('the Pattern Tools, Sounds, Patterns and section captions are readable in e
 
 test('PR 79: the pedals and the screen\'s keys follow the theme, the pedals\' names readable; Dark has a dark page', async ({ page }) => {
 	const looks: Record<string, string[]> = {};
-	for (const theme of ['synthwave', 'dark', 'analog']) { // the Full view's (Sunrise is the Simple view's since item 66)
+	for (const theme of ['synthwave', 'dark', 'analog', 'flat']) { // the Full view's (Sunrise is the Simple view's since item 66)
 		await page.evaluate((t) => localStorage.setItem('ewave-studio2:ui-theme', t), theme);
 		await page.reload();
 		await expect(page.locator('html')).toHaveClass(new RegExp(`theme-${theme}`));
@@ -5257,7 +5257,7 @@ test('PR 79: the pedals and the screen\'s keys follow the theme, the pedals\' na
 	}
 	// The delay pedal and the rail's screens differ in every theme (the pedals were the same in all);
 	// the FM and Unison keys take the caps' colours (Synthwave's and Dark's differ)
-	for (const i of [0, 1, 3]) expect(new Set(Object.values(looks).map((l) => l[i])).size, `part ${i}`).toBe(3);
+	for (const i of [0, 1, 3]) expect(new Set(Object.values(looks).map((l) => l[i])).size, `part ${i}`).toBe(4);
 	expect(looks.synthwave[2]).not.toBe(looks.dark[2]);
 	// Dark's page is dark (it was Synthwave's pink wash): its brightest stop is near black
 	const stops = [...looks.dark[3].matchAll(/rgb\((\d+), (\d+), (\d+)\)/g)].map((m) => Math.max(+m[1], +m[2], +m[3]));
@@ -5276,13 +5276,19 @@ test('item 77: the page below the app keeps its theme\'s gradient; Analog\'s dis
 		display: getComputedStyle(document.querySelector('.sd')!).backgroundColor,
 		stepper: getComputedStyle(document.querySelector('.ps-name')!).backgroundColor,
 	}));
-	for (const theme of ['synthwave', 'dark', 'analog']) {
+	for (const theme of ['synthwave', 'dark', 'analog', 'flat']) {
 		await page.evaluate((t) => localStorage.setItem('ewave-studio2:ui-theme', t), theme);
 		await page.reload();
 		await expect(page.locator('html')).toHaveClass(new RegExp(`theme-${theme}`));
 		const l = await look();
 		expect(l.html, theme).toBe('rgba(0, 0, 0, 0)');
 		expect(l.htmlImage, theme).toBe('none');
+		if (theme === 'flat') { // (one colour, page and screens: item 103)
+			expect(l.body).toBe('none');
+			expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(11, 13, 14)');
+			expect([l.display, l.stepper]).toEqual(['rgb(16, 18, 20)', 'rgb(16, 18, 20)']);
+			continue;
+		}
 		expect(l.body, theme).toContain('gradient');
 		if (theme === 'analog') {
 			expect(l.display).toBe('rgb(22, 15, 5)');
@@ -5302,9 +5308,9 @@ test('item 77: the page below the app keeps its theme\'s gradient; Analog\'s dis
 test('PR 89: the themes; a browser that had Sand, Slate or Light saved opens in the first theme, Analog', async ({ page }) => {
 	await openSettings(page);
 	const themes = page.getByRole('group', { name: 'Theme' }).getByRole('button');
-	// The dark ones lightest to darkest since PR 92 (Sunrise, item 55, is the Simple view's since
+	// The dark ones lightest to darkest since PR 92, Flat beside Dark (item 103; Sunrise, item 55, is the Simple view's since
 	// item 66)
-	await expect(themes).toHaveText(['Synthwave', 'Analog', 'Dark']);
+	await expect(themes).toHaveText(['Synthwave', 'Analog', 'Dark', 'Flat']);
 	for (const gone of ['sand', 'slate', 'light']) {
 		await page.evaluate((t) => localStorage.setItem('ewave-studio2:ui-theme', t), gone);
 		await page.reload();
@@ -5327,18 +5333,18 @@ test('item 66: the Simple view opens in Sunrise, the Full view offers the dark t
 	const html = page.locator('html');
 	const fontFetched = () => page.evaluate(() => performance.getEntriesByType('resource').some((e) => e.name.includes('recursive-casual')));
 	const stored = () => page.evaluate(() => [localStorage.getItem('ewave-studio2:ui-theme'), localStorage.getItem('ewave-studio2:ui-theme-simple')]);
-	// The Full view, a computer's first: Analog (item 89; Synthwave until then); the gear's three dark
+	// The Full view, a computer's first: Analog (item 89; Synthwave until then); the gear's four dark
 	// themes; Sunrise's font not fetched
 	await expect(html).toHaveClass(/theme-analog/);
 	await openSettings(page);
-	await expect(page.getByRole('group', { name: 'Theme' }).getByRole('button')).toHaveText(['Synthwave', 'Analog', 'Dark']);
+	await expect(page.getByRole('group', { name: 'Theme' }).getByRole('button')).toHaveText(['Synthwave', 'Analog', 'Dark', 'Flat']);
 	expect(await fontFetched(), 'the font in the Full view').toBe(false);
 	// A Sunrise saved before item 66 opens the Full view in Analog
 	await page.evaluate(() => localStorage.setItem('ewave-studio2:ui-theme', 'sunrise'));
 	await page.reload();
 	await expect(html).toHaveClass(/theme-analog/);
 
-	// The Simple view opens in Sunrise, its font fetched; the ☰ menu offers all four
+	// The Simple view opens in Sunrise, its font fetched; the ☰ menu offers all five
 	await toSimpleView(page);
 	await expect(page.locator('.phone-layout.pv')).toBeVisible();
 	await expect(html).toHaveClass(/theme-sunrise/);
@@ -5347,7 +5353,7 @@ test('item 66: the Simple view opens in Sunrise, the Full view offers the dark t
 	const menu = page.getByRole('dialog', { name: 'Menu' });
 	await page.getByRole('button', { name: 'Menu', exact: true }).click();
 	const themes = menu.getByRole('group', { name: 'Theme' });
-	await expect(themes.getByRole('button')).toHaveText(['Synthwave', 'Analog', 'Dark', 'Sunrise']);
+	await expect(themes.getByRole('button')).toHaveText(['Synthwave', 'Analog', 'Dark', 'Flat', 'Sunrise']);
 	await expect(themes.getByRole('button', { name: 'Sunrise' })).toHaveAttribute('aria-pressed', 'true');
 	// Dark picked in the Simple view is the Simple view's
 	await themes.getByRole('button', { name: 'Dark' }).click();
@@ -11612,17 +11618,27 @@ test.describe('The Play view', () => {
 		expect(soft.colourful).toBeGreaterThan(80);
 		expect(soft.face).not.toBe(off.face);
 		expect(soft.lip).not.toBe(off.lip);
-		// The Drums pads the same
+		// The Drums pads the same, each row's that are off framed in its own drum's colour (item 103), the
+		// beats' edge darker (item 72, note 19), a lit one's deeper than both
 		await page.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name: 'Drums', exact: true }).click();
-		const cell = page.locator('.pv .pl-dcell');
-		const edges = await cell.evaluateAll((els) => els.map((e) => [e.classList.contains('on'), getComputedStyle(e).borderTopColor, getComputedStyle(e).borderTopWidth, e.classList.contains('beat')]));
-		for (const [, , w] of edges) expect(w).toBe('2px');
-		expect(new Set(edges.filter(([on, , , beat]) => !on && !beat).map(([, c]) => c))).toEqual(new Set(['rgba(43, 37, 65, 0.24)']));
-		// The beats' edge darker (item 72, note 19)
-		expect(new Set(edges.filter(([on, , , beat]) => !on && beat).map(([, c]) => c))).toEqual(new Set(['rgba(43, 37, 65, 0.62)']));
-		if (!edges.some(([on]) => on)) await cell.first().click();
-		const lit = await page.locator('.pv .pl-dcell.on').first().evaluate((e) => getComputedStyle(e).borderTopColor);
-		expect(lit).not.toBe('rgba(43, 37, 65, 0.24)');
+		const rows = page.locator('.pv .pl-drow');
+		await expect(rows).toHaveCount(4);
+		const seen = new Set<string>();
+		for (const row of await rows.all()) {
+			const cell = row.locator('.pl-dcell');
+			if (!(await row.locator('.pl-dcell.on').count())) await cell.nth(1).click();
+			const edges = await cell.evaluateAll((els) => els.map((e) => {
+				const c = getComputedStyle(e), [r, g, b] = c.borderTopColor.match(/[\d.]+/g)!.map(Number);
+				return { on: e.classList.contains('on'), beat: e.classList.contains('beat'), width: c.borderTopWidth, colour: c.borderTopColor, light: 0.3 * r + 0.59 * g + 0.11 * b, colourful: Math.max(r, g, b) - Math.min(r, g, b) };
+			}));
+			for (const e of edges) { expect(e.width).toBe('2px'); expect(e.colourful).toBeGreaterThan(40); }
+			const plain = edges.filter((e) => !e.on && !e.beat), beats = edges.filter((e) => !e.on && e.beat), lit = edges.filter((e) => e.on);
+			expect(new Set(plain.map((e) => e.colour)).size).toBe(1);
+			seen.add(plain[0].colour);
+			for (const e of beats) expect(e.light).toBeLessThan(plain[0].light - 20);
+			for (const e of lit) expect(e.light).toBeLessThan(plain[0].light - 20);
+		}
+		expect(seen.size).toBe(4);
 	});
 
 	// Item 59, 4d: the pages' tabs with Mod and Key last; a page with nothing for the machine shown
@@ -11722,7 +11738,7 @@ test.describe('The Play view', () => {
 
 	test('the machines down the side: a tap shows one, its LED mutes it, Level sets its level', async ({ page }) => {
 		const machines = page.getByRole('radiogroup', { name: 'Instrument' });
-		// Item 60: each card a picture over its name (a keyboard, a lowrider, a drummer, a cloud and
+		// Item 60: each card a picture over its name (a keyboard, a fish, a drummer, a cloud and
 		// the moon), no steps; the picture only to look at, the card's name what a screen reader says
 		await expect(page.locator('.pv-mcard svg.mp')).toHaveCount(4);
 		expect(await page.locator('.pv-mcard svg.mp').evaluateAll((els) => els.map((e) => e.getAttribute('data-machine')))).toEqual(['rhythm', 'bass', 'drums', 'drift']);
@@ -17659,8 +17675,8 @@ test('item 72: Drift\'s Sound page side by side, without Tone, Level and Reverb;
 	await expect(page.getByRole('slider', { name: 'Drift level' })).toBeVisible();
 });
 
-// (five tiles since item 97: each thing the LFO can move with its own dial; one box until then)
-test('item 72: the LFO\'s page says what it moves and shows it moving', async ({ page }) => {
+// (five keys, each its name over a picture, since item 103; with a dial each from item 97, one box until then)
+test('item 72, item 103: the LFO\'s page: a key for each thing it moves, a picture on it that moves with the LFO, words only on a greyed-out one', async ({ page }) => {
 	await page.setViewportSize({ width: 1080, height: 740 });
 	await toSimpleView(page);
 	for (const i of [0, 4, 8, 12]) await page.locator('.pv .pl-pad').nth(i).click();
@@ -17668,42 +17684,52 @@ test('item 72: the LFO\'s page says what it moves and shows it moving', async ({
 	const lfo = page.locator('.pv-mod .module.mod');
 	const target = lfo.getByRole('radiogroup', { name: 'LFO Target' });
 	const tiles = target.getByRole('radio');
-	const filter = target.locator('[data-target="filter"]');
+	const key = (id: string) => target.locator(`[data-target="${id}"]`);
 	await expect(tiles.locator('b')).toHaveText(['Pitch', 'Filter', 'Pulse', 'Level', 'FM']);
 	await expect(lfo.locator('.lv-cable')).toHaveCount(0); // the patch bay is the Full view's
-	await expect(filter).toHaveAttribute('aria-checked', 'true');
-	await expect(filter).toContainText('Depth 0'); // a new project's LFO moves nothing yet
-	await expect(target.locator('.swing')).toHaveCount(0);
-	// The others say where their setting is
-	await expect(target.locator('[data-target="amp"]')).toContainText('Volume 75%');
-	await expect(target.locator('[data-target="fm"]')).toContainText('FM off');
-	// Depth up: the swing drawn round the dial, the value in Hz
+	await expect(key('filter')).toHaveAttribute('aria-checked', 'true');
+	// Nothing on them looks like a knob to turn, and there are no words under the pictures...
+	await expect(target.locator('circle, .knob-wrapper, .knob-dial')).toHaveCount(0);
+	for (const [id, name] of [['pitch', 'Pitch'], ['filter', 'Filter'], ['amp', 'Level']]) await expect(key(id)).toHaveText(name);
+	// ...but why a greyed-out one would do nothing, in its spoken name too
+	await expect(key('pwm').locator('.lt-why')).toHaveText('No Pulse pads');
+	await expect(key('fm').locator('.lt-why')).toHaveText('FM off');
+	await expect(target.getByRole('radio', { name: 'FM amount (FM off)' })).toBeVisible();
+	// They stand in one row, as wide as each other, and the LFO's card is no longer the page: Noise's is
+	// at least three quarters as tall (it was half, item 103's note 2)
+	const boxes = await tiles.evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.y), Math.round(r.width)]; }));
+	expect(new Set(boxes.map((b) => b[0])).size).toBe(1);
+	expect(Math.max(...boxes.map((b) => b[1])) - Math.min(...boxes.map((b) => b[1]))).toBeLessThanOrEqual(1);
+	const tall = async (sel: string) => (await page.locator(sel).boundingBox())!.height;
+	expect(await tall('.pv-mod .module.noise') / await tall('.pv-mod .module.mod')).toBeGreaterThan(.65);
+	// Playing with some depth, the chosen one's picture moves; the others' keep still
 	await lfo.getByRole('slider', { name: 'Depth' }).focus();
 	await page.keyboard.press('End');
-	await page.keyboard.press('PageDown');
-	await expect(target.locator('.swing')).toHaveCount(1);
-	await expect(filter.locator('.lt-val')).toContainText(/Cutoff [\d.]+ k?Hz/);
-	// Playing, the dot rides the swing
 	await page.locator('.pv-play').click();
-	const dot = filter.locator('.dot');
-	const seen = new Set<string | null>();
-	for (let t = 0; t < 1500; t += 60) {
-		seen.add(await dot.getAttribute('cx'));
-		await page.waitForTimeout(60);
-	}
-	expect(seen.size).toBeGreaterThan(3);
+	const moves = async (id: string) => {
+		const seen = new Set<string>();
+		for (let t = 0; t < 1200; t += 60) {
+			seen.add(await key(id).locator('.wv').evaluate((e: SVGElement) => e.style.transform));
+			await page.waitForTimeout(60);
+		}
+		return seen.size;
+	};
+	expect(await moves('filter')).toBeGreaterThan(3);
+	expect(await moves('pitch')).toBe(1);
 	await page.locator('.pv-play').click();
 	// A tap on another moves that one, and the screen says so
 	await lfo.getByRole('radio', { name: 'Pitch', exact: true }).click();
 	await expect(target.locator('.lt-tile.on b')).toHaveText('Pitch');
-	await expect(target.locator('[data-target="pitch"] .swing')).toHaveCount(1);
-	await expect(filter.locator('.swing')).toHaveCount(0);
 	await expect(lfo.locator('.lfo-status')).toContainText('Pitch');
-	await lfo.getByRole('radio', { name: 'FM amount' }).click();
+	await lfo.getByRole('radio', { name: 'FM amount (FM off)' }).click();
 	await expect(target.locator('.lt-tile.on')).toContainText('FM off');
-	// Switched off, it says so
+	// FM switched on: its key has nothing to say
+	await page.getByRole('tab', { name: 'Sound' }).click();
+	await page.getByRole('switch', { name: 'FM', exact: true }).click();
+	await page.getByRole('tab', { name: 'Mod' }).click();
+	await expect(key('fm').locator('.lt-why')).toHaveCount(0);
+	// Switched off, none can be picked
 	await lfo.getByRole('button', { name: 'LFO on' }).click();
-	await expect(target.locator('.lt-tile.on')).toContainText('LFO off');
 	await expect(tiles.first()).toBeDisabled();
 	// The Full view has the patch bay, with FM's plug in
 	await toFullView(page);
@@ -17711,6 +17737,143 @@ test('item 72: the LFO\'s page says what it moves and shows it moving', async ({
 	await expect(page.locator('.module.mod .lv-cable')).toHaveCount(1);
 	await expect(page.locator('.module.mod').getByRole('radio', { name: 'FM amount' })).toHaveAttribute('aria-checked', 'true');
 });
+
+// THE LOOK START (item 103)
+test('item 103: Noise\'s screen in the Simple view: the sixteen pads, those with noise lit, grain over the ones that play it', async ({ page }) => {
+	await page.setViewportSize({ width: 1180, height: 820 });
+	await toSimpleView(page);
+	for (const i of [0, 4]) await page.locator('.pv .pl-pad').nth(i).click();
+	await page.getByRole('tab', { name: 'Mod' }).click();
+	const noise = page.locator('.pv-mod .module.noise'), screen = noise.locator('.nz');
+	await expect(screen).toBeVisible();
+	await expect(screen.locator('.nz-pads i')).toHaveCount(16);
+	await expect(screen.locator('.grain')).toHaveAttribute('d', ''); // (noise is off)
+	await noise.locator('.noise-ribbon').click();
+	await noise.getByRole('button', { name: 'All', exact: true }).click();
+	await expect(screen.locator('.nz-pads i.on')).toHaveCount(16);
+	await expect(screen.locator('.nz-pads i.silent')).toHaveCount(14); // (two pads are on)
+	const lines = async () => ((await screen.locator('.grain').getAttribute('d'))!.match(/M/g) ?? []).length;
+	const both = await lines();
+	expect(both).toBeGreaterThan(20);
+	await noise.getByRole('button', { name: 'Every 2', exact: true }).click();
+	await expect(screen.locator('.nz-pads i.on')).toHaveCount(8);
+	// The Full view's card has no such screen: its rows show it
+	await toFullView(page);
+	await expect(page.locator('.nz')).toHaveCount(0);
+});
+
+test('item 103: the Simple view\'s drums told apart while they\'re off: each row in its drum\'s colour, in every theme', async ({ page }) => {
+	await page.setViewportSize({ width: 1180, height: 820 });
+	for (const theme of ['sunrise', 'analog', 'flat']) {
+		await page.evaluate((t) => { localStorage.setItem('ewave-studio2:ui-theme-simple', t); localStorage.setItem('ewave-studio2:view', 'simple'); }, theme);
+		await page.reload();
+		await page.locator('.pv-mpick', { hasText: 'Drums' }).click();
+		const rows = page.locator('.pv .pl-drow');
+		await expect(rows).toHaveCount(4);
+		// As painted: each row's panel, and its first pad that's off and off the beat
+		const painted = (l: Locator) => l.evaluate((e) => {
+			const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!, s = getComputedStyle(e);
+			c.fillStyle = s.backgroundImage.match(/(?:rgb|oklab|oklch|color)\([^)]*\)/g)?.pop() ?? s.backgroundColor;
+			if (s.backgroundColor !== 'rgba(0, 0, 0, 0)') c.fillStyle = s.backgroundColor;
+			c.fillRect(0, 0, 1, 1);
+			return [...c.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+		});
+		const panels: number[][] = [], pads: number[][] = [];
+		for (const row of await rows.all()) {
+			panels.push(await painted(row));
+			pads.push(await painted(row.locator('.pl-dcell:not(.on):not(.beat)').first()));
+		}
+		const apart = (all: number[][], a: number, b: number) => Math.hypot(...all[a].map((v, i) => v - all[b][i]));
+		for (let k = 1; k < 4; k++) {
+			expect(apart(panels, k - 1, k), `${theme}: panels ${k} and ${k + 1} (${panels[k - 1]} and ${panels[k]})`).toBeGreaterThan(14);
+			expect(apart(pads, k - 1, k), `${theme}: pads in rows ${k} and ${k + 1} (${pads[k - 1]} and ${pads[k]})`).toBeGreaterThan(8);
+		}
+	}
+});
+
+/** Waits until nothing on the page is soft (a cap's shadow takes a moment to go) */
+const flatNow = (page: Page, where: string) => expect.poll(() => soft(page), { message: where, timeout: 3000 }).toEqual([]);
+/** What isn't flat on the page: a blurred shadow, a glow, a gradient that shades (one that draws hard edges is
+ *  a picture), as "class: value" */
+const soft = (page: Page) => page.evaluate(() => {
+	const out = new Set<string>();
+	for (const el of document.querySelectorAll('body, body *')) {
+		if (!el.getBoundingClientRect().width || el.closest('.mp') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+		for (const ps of ['', '::before', '::after']) {
+			const s = getComputedStyle(el, ps || undefined);
+			if (ps && /^(none|normal)$/.test(s.content)) continue;
+			const say = (v: string) => out.add(`${el.getAttribute('class') ?? el.tagName}${ps}: ${v.slice(0, 120)}`);
+			for (const shadow of s.boxShadow.split(/,(?![^(]*\))/)) if (parseFloat(shadow.replace(/\w+\([^)]*\)/, '').match(/-?[\d.]+px/g)?.[2] ?? '0') > 0) say(shadow);
+			if (s.textShadow !== 'none') say(`text ${s.textShadow}`);
+			// (a colour at each end and no place given to any: a shade)
+			for (const g of s.backgroundImage.match(/(?:linear|radial)-gradient\((?:[^()]|\([^()]*\))*\)/g) ?? []) {
+				if (!/\d(px|%)/.test(g.replace(/^[^,]*\bat [^,]*,/, '').replace(/\([^()]*\)/g, ''))) say(g);
+			}
+		}
+	}
+	return [...out];
+});
+
+test('item 103: the Flat theme: solid colours, nothing raised or glowing, on every part, the backs and each instrument, every card its size', async ({ page }) => {
+	test.setTimeout(60_000);
+	await page.setViewportSize({ width: 1440, height: 1000 });
+	const sizes = () => page.locator('.ds-topbar, .ds-transport, .ds-steps, .ds-section, .ds-section .pt-card, .parts-box, .ds-grid .hw-cap').evaluateAll((all) => all.filter((e) => (e as HTMLElement).offsetWidth)
+		.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height].map(Math.round).join('×'); }).join(' '));
+	const before: Record<string, string> = {};
+	for (const part of ['Song', 'Compose', 'Sound', 'Pedals'] as const) { await openPart(page, part); before[part] = await sizes(); }
+	await openSettings(page);
+	await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Flat', exact: true }).click();
+	await expect(page.locator('html')).toHaveClass(/theme-flat/);
+	// Two by two in the gear (the maintainer's note 3)
+	const keys = await page.getByRole('group', { name: 'Theme' }).getByRole('button').evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.x), r.y, Math.round(r.width)]; }));
+	expect(new Set(keys.map((k) => k[0])).size).toBe(2);
+	expect(Math.abs(keys[1][1] - keys[0][1])).toBeLessThan(4); // (the lit one is down, 2 px lower)
+	expect(Math.abs(keys[3][1] - keys[2][1])).toBeLessThan(4);
+	expect(keys[2][1] - keys[0][1]).toBeGreaterThan(20);
+	expect(new Set(keys.map((k) => k[2])).size).toBe(1);
+	await flatNow(page, 'the gear');
+	await page.keyboard.press('Escape');
+	for (const part of ['Song', 'Compose', 'Sound', 'Pedals'] as const) {
+		await openPart(page, part);
+		expect(await sizes(), part).toBe(before[part]);
+	}
+	for (const machine of ['Synth', 'Bass', 'Drums', 'Drift']) {
+		await showKey(page, machine).click();
+		for (const part of ['Song', 'Compose', 'Sound', 'Pedals'] as const) {
+			await openPart(page, part);
+			await flatNow(page, `${machine}, ${part}`);
+		}
+	}
+	await allCables(page);
+	await flatNow(page, 'the backs');
+	await page.reload();
+	await expect(page.locator('html')).toHaveClass(/theme-flat/);
+});
+
+test('item 103: the Flat theme in the Simple view and its menu: solid too, the five themes three over two, the words readable', async ({ page }) => {
+	await page.setViewportSize({ width: 1180, height: 820 });
+	await toSimpleView(page);
+	await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	const themes = page.getByRole('dialog', { name: 'Menu' }).getByRole('group', { name: 'Theme' });
+	await themes.getByRole('button', { name: 'Flat' }).click();
+	const rows = await themes.getByRole('button').evaluateAll((all) => { const box = all[0].parentElement!.getBoundingClientRect(); return all.map((e) => { const r = e.getBoundingClientRect(); return [Math.floor((r.y - box.y) / 20), Math.round(box.right - r.right)]; }); });
+	expect(rows.map((r) => r[0])).toEqual([0, 0, 0, 2, 2]);
+	expect([rows[2][1], rows[4][1]]).toEqual([0, 0]); // (both rows full)
+	await flatNow(page, 'the menu');
+	await page.getByRole('button', { name: 'Close menu' }).click();
+	for (const machine of ['Synth', 'Bass', 'Drums', 'Drift']) {
+		await page.locator('.pv-mpick', { hasText: machine }).click();
+		for (const tab of await page.locator('.pl-tabs .pl-tab:not(.off)').all()) {
+			await tab.click();
+			await flatNow(page, `${machine}, ${await tab.getAttribute('aria-label')}`);
+		}
+	}
+	// The five keys' names and the reasons on the greyed ones
+	await page.locator('.pv-mpick', { hasText: 'Synth' }).click();
+	await page.getByRole('tab', { name: 'Mod' }).click();
+	for (const words of await page.locator('.pv-mod .lt-tile b').all()) expect(await textContrast(page, words), (await words.textContent())!).toBeGreaterThanOrEqual(3);
+});
+// THE LOOK END
 
 test('item 72: tempo held, dragged and the dial; swing in 5 % steps', async ({ page }) => {
 	await page.setViewportSize({ width: 1080, height: 740 });
@@ -19926,6 +20089,9 @@ test('item 93: the logo at the top bar\'s left, in the colours of the theme, wit
 		seen.add(colours.join());
 	}
 	expect(seen.size).toBe(3);
+	// Flat's is one colour, its orange (item 103)
+	await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Flat', exact: true }).click();
+	expect(new Set(await logoColours(home))).toEqual(new Set(['rgb(255, 106, 43)']));
 	await page.keyboard.press('Escape');
 	expect(await home.locator('circle').evaluate((e) => {
 		const named = (a: string) => document.getElementById(/#([^)"]+)/.exec(e.getAttribute(a)!)![1]);
@@ -19949,7 +20115,7 @@ test('item 93: the logo at the top bar\'s left, in the colours of the theme, wit
 	await expect(page.getByRole('dialog', { name: 'Ephemeral Wave Studio' }).locator('.al-mark')).toBeVisible();
 });
 
-test('item 93: the logo and its name in the Simple view\'s menu, in each of its four themes', async ({ page }) => {
+test('item 93: the logo and its name in the Simple view\'s menu, in each of its five themes', async ({ page }) => {
 	await page.setViewportSize({ width: 1180, height: 820 });
 	await toSimpleView(page);
 	await page.getByRole('button', { name: 'Menu', exact: true }).click();
@@ -19963,11 +20129,11 @@ test('item 93: the logo and its name in the Simple view\'s menu, in each of its 
 	expect(x.x + x.width).toBeLessThanOrEqual(sun.x);
 	expect(sun.x + sun.width).toBeLessThanOrEqual(name.x);
 	const seen = new Set<string>();
-	for (const theme of ['Synthwave', 'Analog', 'Dark', 'Sunrise']) {
+	for (const theme of ['Synthwave', 'Analog', 'Dark', 'Flat', 'Sunrise']) {
 		await page.locator('.pc-pm-foot').getByRole('button', { name: theme, exact: true }).click();
 		seen.add((await logoColours(logo)).join());
 	}
-	expect(seen.size).toBe(4);
+	expect(seen.size).toBe(5);
 	// Upright on a small tablet the sun alone, and the project's name keeps its room
 	await page.setViewportSize({ width: 700, height: 1000 });
 	await expect(logo.locator('.al-words')).toBeHidden();

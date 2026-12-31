@@ -36,6 +36,18 @@ $themes: (
         accent2: 46,
         accent3: 10,
         chevron: #efe6d4),
+    /* Flat (item 103; "Ink" of its two mockups): solid colours, thin lines, small corners, nothing raised.
+       build-plugins/flatTheme.js takes the shades and shadows off every rule; the rest is in _flat.scss */
+    flat: (bg: #0b0d0e,
+        panel: #181b1e,
+        text: #f2f4f5,
+        muted: #aab1b8,
+        surface1: #1f2327,
+        surface2: #1f2327,
+        accent: 18,
+        accent2: 200,
+        accent3: 18,
+        chevron: #f2f4f5),
     /* Sunrise (item 55, PR 174): the light one, cream plastic with dark ink, the page a warm
        yellow; the rest of it (its type, corners, screens and pads) is in _sunrise.scss */
     sunrise: (bg: #f6f1e8,
@@ -87,6 +99,13 @@ $themes: (
             --pt-tile-2: #1b1916;
             --pt-btn-border: hsl(var(--pt-accent) 78% 56%);
             --pt-btn-glow: hsl(var(--pt-accent) 90% 55% / 0.32);
+        }
+
+        @if $name ==flat {
+            --pt-tile-1: #2b3036;
+            --pt-tile-2: #2b3036;
+            --pt-btn-border: #ff6a2b;
+            --pt-btn-glow: transparent;
         }
 
         @if $name ==sunrise {
@@ -157,7 +176,8 @@ $base: map.get($themes, synthwave);
 :root,
 .theme-dark,
 .theme-synthwave,
-.theme-analog {
+.theme-analog,
+.theme-flat {
     color-scheme: dark;
 }
 
@@ -192,6 +212,38 @@ $base: map.get($themes, synthwave);
     --plate-hi: #4b463d;
     --plate-lo: #24211c;
     --box-screen: #14100a;
+}
+
+/* Flat: greys in steps, one flat colour each: the page, a screen, a panel, a piece, a key, a line */
+.theme-flat {
+    --pt-radius: 5px;
+    --pt-radius-sm: 3px;
+    --pt-hairline: #343a41;
+    --pt-inset: #181b1e;
+    --pt-wash: #2b3036;
+    --pt-page: #0b0d0e;
+    --pt-menu-caption: #aab1b8;
+    --pt-text-dim: #aab1b8;
+    --pt-surface-3: #2b3036;
+    --pt-focus-ring: 0 0 0 2px hsl(var(--pt-accent) 100% 62%);
+    --pt-ring: hsl(var(--pt-accent) 100% 62%);
+    --pad-hi: #2b3036;
+    --pad-mid: #2b3036;
+    --pad-lo: #2b3036;
+    --pad-beat-hi: #39404a;
+    --pad-beat-lo: #39404a;
+    --pad-lip: transparent;
+    --well-hi: #101214;
+    --well-lo: #101214;
+    --key-hi: #2b3036;
+    --key-mid: #2b3036;
+    --key-lo: #2b3036;
+    --key-lip: transparent;
+    --key-ink: #f2f4f5;
+    --key-lit: #181b1e;
+    --plate-hi: #2b3036;
+    --plate-lo: #2b3036;
+    --box-screen: #101214;
 }
 
 /* The page while the app loads, before it puts its theme's class on <html>: Analog's, the first theme */
@@ -255,7 +307,7 @@ $machines: (
 }
 
 /* The logo's three colours, from the top of the sun down (AppLogo.vue, item 93): each theme's own, a warm
-   evening in Analog, a neon one in Synthwave, moonlight in Dark, a morning in Sunrise */
+   evening in Analog, a neon one in Synthwave, moonlight in Dark, a morning in Sunrise, plain orange in Flat */
 :root {
     --logo-1: #ffd98a;
     --logo-2: #f39a3a;
@@ -272,6 +324,13 @@ $machines: (
     --logo-1: #8ff0d6;
     --logo-2: #4bb8e8;
     --logo-3: #3d63d6;
+}
+
+/* (one colour, as everything in it) */
+.theme-flat {
+    --logo-1: #ff6a2b;
+    --logo-2: #ff6a2b;
+    --logo-3: #ff6a2b;
 }
 
 .theme-sunrise {
@@ -293,6 +352,17 @@ $machines: (
     --pedal-delay: #d6894f;
     --pedal-reverb: #e8dec7;
     --pedal-tape: #b3ad72;
+}
+
+.theme-flat {
+    --piece-edge: #343a41;
+    --piece-hi: transparent;
+    --back-metal: #24292e;
+    --cord-lfo: #e0a81e;
+    --pedal-drive: #f0c23b;
+    --pedal-delay: #f2734f;
+    --pedal-reverb: #a99bf0;
+    --pedal-tape: #45bfa8;
 }
 
 /* Sunrise: light, so dark ink wherever the dark themes have white (header-fg, text-strong, the
@@ -372,6 +442,15 @@ $machines: (
     .drive-pedal { --pedal-hi: #e0bb5e; --pedal-lo: #c49b3a; }
     .reverb-pedal { --pedal-hi: #e8dec7; --pedal-lo: #c8b996; }
     .tape-pedal { --pedal-hi: #b3ad72; --pedal-lo: #8d8748; }
+}
+
+/* Flat: a solid colour each, the name in ink with no shine under it */
+.theme-flat {
+    .delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal { --pedal-name-shadow: none; }
+    .delay-pedal { --pedal-hi: #f2734f; --pedal-lo: #f2734f; }
+    .drive-pedal { --pedal-hi: #f0c23b; --pedal-lo: #f0c23b; }
+    .reverb-pedal { --pedal-hi: #a99bf0; --pedal-lo: #a99bf0; }
+    .tape-pedal { --pedal-hi: #45bfa8; --pedal-lo: #45bfa8; }
 }
 
 @supports (color: color-mix(in oklab, #000, #fff)) {

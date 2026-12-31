@@ -594,7 +594,7 @@ mockups: `scripts/mockups-224/`; how the page's sounds were made: `scripts/audit
 - **Note 1A, the screen shakes**: scroll bars, from the sand's canvas and the turning plates (item 102: docs/cables.md, "The
   shaking screen").
 - **Note 1, a bass (the fish) for Bass**: **Boom**, of five (Phones, Plaque, Player and Speaker the others), **without the
-  red inside its mouth** (item 103).
+  red inside its mouth** (item 103: docs/play-view.md, "The pictures").
 - **Note 2, the Mod page in the Simple view**: **A**, of three: no false knobs, and a screen of its own for Noise. **No words
   under the pictures** ("slides up and down", "louder, softer"); a greyed-out key keeps its reason ("No Pulse pads",
   "FM off") (item 103).
@@ -602,7 +602,8 @@ mockups: `scripts/mockups-224/`; how the page's sounds were made: `scripts/audit
 - **Note 4, the drum pads in the Simple view**: **A**, of three: the four drums told apart while their pads are off (item 103).
 - **Note 5, comparing patterns in Pedals**: **B** (item 102: docs/effects.md, "A pattern's own pedals and mix").
 - **Note 6, an album played from start to end**: **version 3** (above), with an order within the album.
-- **Note 7, a flat theme**: **Ink**, dark with solid colours, rather than Paper, a light one (Claude's pick) (item 103).
+- **Note 7, a flat theme**: **Ink**, dark with solid colours, rather than Paper, a light one (Claude's pick) (item 103:
+  docs/conventions.md, "Themes and colours"). In the menus it's called Flat, the maintainer's word.
 - **Note 8, the names under KEY**: always both, or on a narrow display always the second (item 102).
 - **Note 9, the piano's two octaves**: each key a place (item 102: docs/melody-maker.md).
 - **Note 10, the Synth's guitars**: **only Sing stays**. Howl and Clear go, and with them two of Fuzz's versions

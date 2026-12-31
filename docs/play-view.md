@@ -100,7 +100,8 @@ files.
   - **What the LFO moves** (8A, 6e; B a fader at the screen's edge, C the target's own little
     screen): a box under its knobs, "Moves" over the target's name in amber, a knob drawn for the
     control it moves with the swing an arc round it and a dot riding it, and the value under it, or
-    why nothing swings. Item 97 made it five tiles, one for each thing it can move (below).
+    why nothing swings. Item 97 made it five tiles, one for each thing it can move, and item 103 took the knobs
+    off them ("The look of item 103", below).
   - **Tempo and swing, faster** (9B, note 17; A tempo keys with styles, C a ruler), here and in
     phone mode (`useHoldRepeat.ts`, `src/lib/tempoKeys.ts`): **− / + run while held**, after
     400 ms, every 150 ms, each wait 15 % shorter, down to 30 ms (about 33 BPM a second, reached
@@ -154,7 +155,7 @@ files.
     colour beside its card, upright in a row under the cards: the rail's Pedals. It was on Bass's, Drums' and
     Drift's Sound pages, called Pedals on two and Reverb on the third, and the Synth's was nowhere. To make
     room, the FX page's short layout is used up to 760 px tall, and upright up to 1160 px.
-  - **The Mod page in five tiles** (look A; B kept the patch bay and drew the picked one large):
+  - **The Mod page in five tiles** (their dials went in item 103, below; look A; B kept the patch bay and drew the picked one large):
     **Pitch, Filter, Pulse, Level, FM** side by side, each with a dial of the setting it moves; a tap moves
     that one, ringed in amber, the swing an arc round its dial and a dot riding it (`LfoTiles.vue`,
     `src/lib/lfoMoves.ts`, through LFOGroup's `targets` slot in the patch bay's place). A tile whose target is
@@ -163,7 +164,22 @@ files.
     while it's off, as Off is one of them.
   - **The parts** are in `src/components/simple/`, a chunk of their own (`parts.ts`, 8 kB, fetched as the
     Simple view shows), so the app's own chunk got smaller.
-  - **The pictures**: Bass's a lowrider and Drums' drummer in a T-shirt ("The pictures", below).
+  - **The pictures**: Bass's a lowrider (a fish since item 103) and Drums' drummer in a T-shirt ("The pictures", below).
+- **The look of item 103** (the maintainer's notes 1, 2 and 4 after PR 224; the mockups: `scripts/mockups-224/`):
+  - **The Mod page without false knobs** ("It's confusing that it looks like knobs you can turn. I also don't like
+    how large the LFO section is compared to how small the Noise section is"; look A of three). Each of the five
+    keys is its name over a picture of what it does to a wave: bent up and down, its top cut off, its pulse as wide as it
+    is, louder and softer, metal (`LfoTiles.vue`). The one chosen is ringed in amber, and while something plays **its picture moves as
+    the LFO does** (`lfoLean()` in `src/lib/lfoMoves.ts`, −1 to 1 of its swing; still at Depth 0). **No words under them** but
+    why a greyed-out one does nothing: "No Pulse pads", "FM off", "Filter off" (the maintainer: "I don't
+    like the explanations under the images… The notes can stay on the greyed out buttons").
+  - **Noise has a screen of its own** (`NoiseScreen.vue`): the sixteen pads along its foot, those with noise lit, over each
+    that plays it the grain, as long as Burst and as tall as Amount and the pad's loudness. Only to look at. The LFO's card and Noise's
+    share the page 1.42 to 1 (1.12 to 1 in a low window), their knobs one size (`--mod-knob`: 88, 68 or 54 px), and
+    Noise's keys are as tall as a finger. Low windows lose a caption before a key.
+  - **The four drums told apart while they're off** ("it's just a bunch of pads that blend together"; look A of three): each drum's
+    row is a panel of its colour, its pads that are off a shade of it, the beats' a shade stronger; the one picked has the stronger
+    ring. In every theme; phone mode's rows are as they were.
 - **When it shows** (`usePlayView.ts`):
   - A tablet opens in it, a computer in the **Full view** (the whole synth). A tablet is a touch
     screen more than 500 px each way (`TABLET`: `pointer: coarse`, `min-width` and `min-height`
@@ -179,7 +195,7 @@ files.
     through `storageKey()`: `simple` or `full`). The counter counts each view a visit showed
     (`view/simple`, `view/full`, `view/phone`; see "Analytics").
   - **It opens in Sunrise**, the light theme (item 66), on a tablet or a computer, until
-    another is picked in the ☰ menu (all four are offered there). The pick is the Simple view's
+    another is picked in the ☰ menu (all five are offered there). The pick is the Simple view's
     own (`ui-theme-simple`), so changing view changes the look too: the Full view keeps its
     dark one (docs/conventions.md, "A theme per view").
   - Never on a phone, whichever way it's held: phone mode is its small sibling. A phone keeps
@@ -221,8 +237,9 @@ files.
     colours, the LED beside them.
   - **The pictures** (`MachinePicture.vue`, item 60): our own drawings, one SVG each (120 × 80,
     no image files): the Synth a synth with a wave on its screen, four coloured knobs and a short
-    keyboard; Bass a lowrider, its nose up on its hydraulics and the speaker in its boot booming (item 97; a
-    bass guitar until then); Drums a shouting drummer in a T-shirt, both arms straight up with the sticks, close up behind
+    keyboard; Bass a bass, the fish, its mouth open and the low notes coming out of it (item 103, "Boom", the maintainer's
+    joke: "I know they aren't pronounced the same. But I think it'd be funny and unique"; the open mouth shows the card
+    behind it, as they wanted no red in it; a lowrider from item 97, a bass guitar until then); Drums a shouting drummer in a T-shirt, both arms straight up with the sticks, close up behind
     the bass drum and two cymbals on stands (item 93; his arms and sleeves drawn again and the stands added in
     item 97: "something looks strange on his arms/shirt sleeves"); Drift a cloud before the moon and two stars
     (Drift drifts). A cherry-red bass, a blue kit and a violin over a cloud until item 88, and a snare with two crossed sticks for
@@ -432,7 +449,8 @@ files.
   Drops stay in the Full view.
 - **Mod, the Synth's**: the LFO card, then Noise as tall as what's in it; their ribbons as the
   Sound page's names; the LFO's Rate and Depth 64 px with its keys under them, its screen beside them, and
-  under both the five tiles of what it can move (item 97: see "The Simple view, tidied").
+  under both the five keys of what it can move; Noise's screen over its keys (items 97 and 103: see "The look of
+  item 103").
 - **Mod, Drift's**: the X/Y pad beside Motion and Pulse (over them upright), all three filling the
   page since item 97, a picture on each key. **Pulse without 1/32** (DriftModPage's `play` prop): a project that has it still
   plays it, with no key lit; the Full view has it.

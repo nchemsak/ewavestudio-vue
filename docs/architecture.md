@@ -50,6 +50,8 @@ index.html               Entry HTML: the http → https move (item 74, see "Depl
                          the counter's script
 build-plugins/goatCounter.js  Vite plugin: GoatCounter's script, in builds only, once its site
                          code is set (docs/conventions.md, "Analytics")
+build-plugins/flatTheme.js  PostCSS plugin: the Flat theme's twin of every rule with a shadow, a gradient or
+                         a round corner (item 103; docs/conventions.md, "Themes and colours")
 build-plugins/serviceWorker.js  Vite plugin: writes dist/sw.js (builds only), the service worker
                          (serviceWorkerSource.js) with the build's files and checksums; see
                          "Install as an app"
@@ -87,8 +89,8 @@ src/components/
   simple/                The Simple view's own parts (item 97), a chunk of their own through parts.ts:
                          BassWaves.vue (Saw, Square, Sub), DrumKeys.vue (a key for each drum) and
                          DrumHit.vue (its hit and Snap) on the Pads page, PedalSends.vue (how much goes
-                         into the pedals) on FX, LfoTiles.vue (what the LFO can move) on Mod; see "The
-                         Play view"
+                         into the pedals) on FX, LfoTiles.vue (what the LFO can move) and NoiseScreen.vue
+                         (the pads with noise) on Mod; see "The Play view"
   TempoDial.vue          The tempo's dial of common tempos: the Simple view's and phone mode's
                          tempo number tapped (item 72; a chunk of its own)
   SwingFeel.vue          The Simple view's and phone mode's swing number tapped: Swing and Feel, a
@@ -351,7 +353,7 @@ src/lib/styles/          Roll a song's styles (item 64; see "Styles"): styles.ts
 src/lib/tapTempo.ts      The TAP cap: four taps set the tempo (pure)
 src/lib/tempoKeys.ts     The Simple view's and phone mode's tempo and swing: hold to repeat, the
                          number dragged, swing's 5 % steps, the dial's tempos (pure; item 72)
-src/lib/lfoMoves.ts      Each LFO target's name, knob and scale, for simple/LfoTiles.vue (pure)
+src/lib/lfoMoves.ts      Where the LFO is in its swing, for simple/LfoTiles.vue's pictures (pure)
 src/lib/drumPicture.ts   A drum hit's picture as one shape: Drums' Sound cards and the Simple view's
                          drum keys (pure; item 97)
 src/lib/viewClock.ts     The views' clock: everything that moves with the sound draws on it, 30
@@ -426,7 +428,7 @@ src/assets/styles/       _bootstrap-custom.scss (the Bootstrap parts in use, the
                          and all global SCSS (themes are in _themes.scss, the buttons' look in
                          _hardware.scss: see "Buttons" under Conventions; the app's letters in
                          _type.scss, item 85; Sunrise's own parts and its paper screens in
-                         _sunrise.scss: see "Themes and colours"; _notices.scss: "Messages"). _sequencer.scss and
+                         _sunrise.scss, Flat's own in _flat.scss: see "Themes and colours"; _notices.scss: "Messages"). _sequencer.scss and
                          _keyboard.scss, never built, went in item 48
 src/assets/fonts/        The app's letters, Recursive in two cuts: recursive-mono.woff2, the dark
                          themes' (32 kB, item 85), and recursive-casual.woff2, Sunrise's (65 kB). A

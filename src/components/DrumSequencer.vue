@@ -220,10 +220,9 @@
 								v-model:division="lfoDivision"
 								v-model:retrigger="lfoRetrigger" v-model:bipolar="lfoBipolar" :depthMax="lfoDepthMax"
 								:steps="steps" color="#00BCD4">
-								<!-- The Play view's: what the LFO moves, five tiles, the one it moves shown moving (item 97) -->
+								<!-- The Play view's: what the LFO moves, five keys, the one it moves shown moving (items 97, 103) -->
 								<template v-if="playActive" #targets="{ targets, target, pick, enabled }">
-									<LfoTiles :targets="targets" :target="target" :lfoView="lfoView" :enabled="enabled" :depth="lfoDepth"
-										:cutoff="filterCutoff" :volume="volume" :pulseWidth="pulseWidth" :fmAmount="fmIndex" @pick="pick" />
+									<LfoTiles :targets="targets" :target="target" :lfoView="lfoView" :enabled="enabled" :filterOn="filterEnabled" @pick="pick" />
 								</template>
 							</LFOGroup>
 						</SectionWrap>
@@ -245,7 +244,11 @@
 										<NoiseModule :showToggle="false" v-model:enabled="noiseEnabled"
 											v-model:amount="noiseAmount" v-model:colorMorph="noiseColor"
 											v-model:mask="noiseMask" :steps="steps" :velocities="velocities" v-model:attackBurst="noiseAttackBurst"
-											v-model:burstMs="noiseBurstMs" :color="'#9C27B0'" />
+											v-model:burstMs="noiseBurstMs" :color="'#9C27B0'">
+											<template v-if="playActive" #screen>
+												<NoiseScreen :enabled="noiseEnabled" :mask="noiseMask" :steps="steps" :velocities="velocities" :burstMs="noiseBurstMs" :amount="noiseAmount" />
+											</template>
+										</NoiseModule>
 									</div>
 								</div>
 							</SectionWrap>
@@ -1087,6 +1090,7 @@ const DriftModPage = defineAsyncComponent(loadDriftModPage);
 // Mod page (item 83)
 const AmbienceStrip = defineAsyncComponent(() => import('./AmbienceStrip.vue'));
 const LfoTiles = defineAsyncComponent(() => import('./simple/parts').then((m) => m.LfoTiles as any));
+const NoiseScreen = defineAsyncComponent(() => import('./simple/parts').then((m) => m.NoiseScreen as any));
 // Drift's Sound cards in the Full view (item 83), Drums' (item 84) and Bass's (item 87) in every view,
 // and Pattern Tools in Compose (item 87): always mounted, so fetched at start, beside the app
 const DriftSound = defineAsyncComponent(() => import('./DriftSound.vue'));

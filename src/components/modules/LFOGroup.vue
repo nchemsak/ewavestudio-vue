@@ -2,7 +2,7 @@
 <!-- The LFO card (PR 75, options A + B of the mockups): a ribbon down its left edge is the
      switch (as Noise's); a screen draws the wave across the bar over the pattern's steps; Rate,
      Depth, the Wave switch and RETRIG; and a patch bay, where a cable runs from "LFO out" to the
-     target's socket (the Simple view puts five tiles there instead, simple/LfoTiles.vue: item 97). -->
+     target's socket (the Simple view puts five keys there instead, simple/LfoTiles.vue: item 103). -->
 <template>
     <KnobGroup v-model="localEnabled" :color="color" :showToggle="showToggle" :showHeader="false">
         <div class="lv" :class="{ 'is-off': !localEnabled }">
@@ -186,14 +186,14 @@ const currentTarget = computed<Target>(() => props.target);
 
 // The Target switch's buttons. Pulse and FM only do something while something plays Pulse /
 // while FM is on: otherwise their button is dimmed, with a title saying why
-const TARGETS: { value: Target; label: string; aria?: string; title: string; idle?: () => boolean; idleTitle?: string }[] = [
+const TARGETS: { value: Target; label: string; aria?: string; title: string; idle?: () => boolean; idleTitle?: string; why?: string }[] = [
     { value: 'pitch', label: 'Pitch', title: 'Modulate Pitch' },
     { value: 'filter', label: 'Filter', title: 'Modulate Filter' },
     { value: 'pwm', label: 'Pulse', aria: 'Pulse width', title: "Modulate the pulse wave's width",
-        idle: () => !props.pulseInUse, idleTitle: 'Only affects pads playing Pulse. None do right now.' },
+        idle: () => !props.pulseInUse, idleTitle: 'Only affects pads playing Pulse. None do right now.', why: 'No Pulse pads' },
     { value: 'amp', label: 'Level', title: 'Modulate the level: tremolo' },
     { value: 'fm', label: 'FM', aria: 'FM amount', title: "Modulate the FM card's Amount",
-        idle: () => !props.fmInUse, idleTitle: 'Only affects notes while FM is on. It is off now.' },
+        idle: () => !props.fmInUse, idleTitle: 'Only affects notes while FM is on. It is off now.', why: 'FM off' },
 ];
 
 // Set to a target that does nothing right now (PW with no Pulse, FM with FM off): the LFO

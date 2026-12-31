@@ -1,0 +1,120 @@
+/* _flat.scss: the Flat theme (item 103; look "Ink", the maintainer's pick of two). Solid colours, thin
+   lines, small corners, nothing raised, shiny or glowing. Three things make it:
+   - its colours: _themes.scss and _hardware.scss, as every theme's, the light and dark end of each shade
+     the same;
+   - build-plugins/flatTheme.js: the flat twin of every rule with a shadow, a gradient or a round corner, so
+     a new card is flat without a word here;
+   - this file: what only it changes. Its orange is the accent (what makes something, and the cord), mint
+     what's lit or chosen, a yellow the LFO's, and a knob's arc one light blue. */
+
+html.theme-flat {
+    --lfo-mod: #ffc53d;
+    --ink-on: #1b1108; /* (on the orange) */
+
+    /* ══ The pieces, the knobs ══ */
+    .in-pieces { --piece-r: 5px; --piece-body: var(--pt-surface-1); --piece-drop: 0 0 #0000; }
+
+    .drum-sequencer, .phone-layout {
+        --knob-face: #14171a;
+        --knob-pointer: #ff6a2b;
+        --knob-track: #3d444c;
+        --knob-track-disabled: #2b3036;
+        --knob-arc-start: #5cc4ff;
+        --knob-arc-end: #5cc4ff;
+        --knob-arc-disabled: #59616b;
+        --knob-marker: rgb(242 244 245 / 0.4);
+        --knob-marker-active: #f2f4f5;
+        --slider-thumb: #ff6a2b;
+        --pad-bg: #2b3036;
+        --pad-tint: #5cc4ff;
+        --lfo-mod: #ffc53d;
+    }
+
+    .dial-grip::before, .dial-grip::after { display: none; }
+
+    /* ══ The Simple view ══ its tokens, not mixed: a panel, a well, a key, a line */
+    .pv {
+        --r-1: 3px;
+        --r-2: 3px;
+        --r-3: 5px;
+        --e-1: 0 0 #0000;
+        --e-2: 0 0 #0000;
+        --e-3: 0 0 0 1px #343a41;
+        --c-panel: #1f2327;
+        --c-well: #14171a;
+        --c-key: #2b3036;
+        --c-line: #343a41;
+        --c-muted: #aab1b8;
+    }
+
+    /* ══ What makes something: solid orange, dark words ══ */
+    .pc-btn.pc-primary:not(:disabled), .mm-gen-bar, .export-go:not(:disabled) {
+        --cap-hi: #ff6a2b;
+        --cap-lo: #ff6a2b;
+        --cap-ink: var(--ink-on);
+        background: #ff6a2b;
+    }
+
+    /* ══ The pads ══ a level with an edge: solid as high as its velocity, a tint of its colour above, so a
+       quiet step still reads as on */
+    .padTEST::before {
+        background: linear-gradient(to top, hsl(var(--heat-h, 210) 84% 58%) calc(var(--vol, 0) * 1%), hsl(var(--heat-h, 210) 70% 55% / .34) 0);
+    }
+
+    .padTEST::after { background: none; }
+
+    /* (noise on a step, or in its card: its grains alone, no wash under them) */
+    .padTEST .noise-overlay.noise-overlay, .module.noise .noise-overlay.noise-overlay { background: none; }
+    /* (the card's fainter, its keys on a line: with no lip they were lost in the grain) */
+    .module.noise .noise-overlay.mode-static .grain.grain { opacity: .4; }
+    .module.noise .mask-col .pt-btn { box-shadow: inset 0 0 0 1px #4b535c; }
+
+    .dp-fill {
+        background: linear-gradient(to top, hsl(var(--h) 84% 58%) var(--v, 100%), hsl(var(--h) 70% 55% / .34) 0);
+    }
+
+    /* (Drift's plates: held, all of it in its note's colour; the Simple view's pads: their level) */
+    .dr-plate-glow, .pdr-glow { background: hsl(var(--h) 70% 50% / .5); }
+    .pdr-dots i.carry { background: hsl(var(--h) 85% 62%); }
+    .pl-pad.on .pl-fill { background: hsl(var(--h) var(--pp-sat) var(--pp-lit)); }
+    .pl-pad.on { background: color-mix(in oklab, hsl(var(--h) var(--pp-sat) var(--pp-lit)) 34%, #2b3036); }
+
+    /* (the wave printed on a lit pad: dark on its level) */
+    .padTEST[aria-pressed="true"] .wave-badge { color: #0b0d0e; }
+
+    /* The wave tiles: each shape in one of its colours */
+    .wave-svg stop { stop-color: var(--one); }
+
+    /* The step playing: a white line round it, in place of a glow */
+    .pad-glow { box-shadow: 0 0 0 2px #f2f4f5; }
+
+    /* ══ The screens ══ one near-black, their words in the text's colour */
+    .sp-pad, .keep-hit, .bs-screen, .dsl-screen, .df-screen, .df-xy { --sp-bg: #101214; --sp-ink: #e8eaec; }
+    .lv-screen { --lfo-lcd-bg: #101214; --lfo-lcd-ink: #e8eaec; }
+    .mm-card { --mm-lcd-bg: #101214; --mm-lcd-ink: #e8eaec; }
+    .ps, .sp, .chop-row, .pattern-tools { --lcd-bg: #101214; --lcd-ink: #e8eaec; }
+    .machine-rail { --mr-lcd-bg: #101214; --mr-ink: #e8eaec; }
+    .pp-screen { --sc-bg: #101214; --sc-ink: #e8eaec; }
+    .sd { background: #101214; color: #e8eaec; }
+    .pl-minipads { background: #101214; }
+    .pl-scope { background: #101214; color: #e8eaec; }
+    .nz { --nz-ink: #e8eaec; background: #101214; }
+
+    .df-xy-glow { display: none; }
+
+    /* ══ What opens over the page ══ over a black shade, no violet in it */
+    .qt { --night: 4 6 7; }
+    .ab-scrim, .gh-scrim, .pv .pl-menu { background: rgb(4 6 7 / 0.62); }
+
+    /* ══ The sockets ══ a dark hole in one ring; a plug in it, a disc in its cable's colour */
+    .cb-hole, .lv-hole { background: radial-gradient(circle closest-side, #0b0d0e 0 52%, #8d959e 53% 74%, transparent 75%); }
+    .lv-hole.plugged { background: radial-gradient(circle closest-side, var(--lfo-mod) 0 74%, transparent 75%); }
+
+    /* ══ The cords ══ one line in one colour, plugs in one grey: no shadow, no sheen, no sand */
+    .cast, .cord-edge, .cord-soft, .cord-shine, .cord-gleam, .cord-grip, .cord-spot, .cord-ring, .parts-sand, .cb-sand { display: none; }
+    .cord-body { stroke: var(--k); stroke-width: calc(var(--w) * 1px); }
+    .cord-metal, .cord-mould, .cord-face, .cord-tip { fill: #e8eaec; stroke: none; }
+    .cord-metal, .cord-tip { fill: #8d959e; }
+    .cord-hub { fill: var(--k); }
+    .parts-cords .cord { --k: #ff6a2b !important; } /* (over the element's own) */
+}

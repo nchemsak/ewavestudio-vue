@@ -24,20 +24,22 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
 
 ## Themes and colours
 
-- Styling: Bootstrap 5 + custom SCSS in `src/assets/styles/`. There are four themes, selected
+- Styling: Bootstrap 5 + custom SCSS in `src/assets/styles/`. There are five themes, selected
   by a `theme-*` class on `<html>` (`useTheme.ts`; the names in `src/lib/themes.ts`, `THEMES`):
-  **Analog** (the first, since item 89), **Synthwave** and **Dark**, all dark, and **Sunrise**
-  (item 55), the light one. Keep the current look and feel unless a change is requested.
+  **Analog** (the first, since item 89), **Synthwave**, **Dark** and **Flat** (item 103), all dark,
+  and **Sunrise** (item 55), the light one. Keep the current look and feel unless a change is requested.
   - **A theme per view** (item 66, the maintainer: "Don't show/allow the sunrise theme on
     desktop full view", and Sunrise first in the Simple view on tablets). Each view offers its
     own (`VIEW_THEMES`, `FIRST_THEME`, `themeFor()` in `src/lib/themes.ts`, unit-tested):
-    - **The Full view**: the three dark ones, in the gear (Synthwave, Analog, Dark: PR 92's
-      order); **Analog** until one is picked (item 89, the maintainer's note 7 after PR 211: "Make Analog
+    - **The Full view**: the four dark ones, two by two in the gear (Synthwave, Analog, Dark: PR 92's
+      order, and Flat beside Dark: the maintainer's note 3 after PR 224, "the Dark button on it's own line
+      looks out of place… instead add the new "flat" theme"); **Analog** until one is picked (item 89, the maintainer's note 7 after PR 211: "Make Analog
       the default/first time visit theme"; Synthwave until then). Sunrise isn't offered there: a browser
       that had it saved for the Full view (item 55 put it in the gear) opens it in Analog.
-    - **The Simple view** (the Play view, on a tablet or a computer): all four, in the ☰ menu;
+    - **The Simple view** (the Play view, on a tablet or a computer): all five, in the ☰ menu;
       **Sunrise** until one is picked, a friendlier look for the view that's for beginners.
-    - **Phone mode**: all four, in the ☰ menu, as before; Analog until one is picked, and so on the
+      There they stand three over two, both rows full (item 103; four in a row before).
+    - **Phone mode**: all five, in the ☰ menu, as before; Analog until one is picked, and so on the
       page of a phone held upright. A phone's Full view (the ☰ menu's) is the Full view's.
     - Around them, in Analog too: the page before the app has started (`html:not([class*="theme-"])` in
       `_themes.scss`, and the words of `index.html`'s `#start`), `rescue.html`, a link's picture and the
@@ -71,6 +73,35 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
       takes a warm grey round the hues to mauve: mix in `oklab`.
   - **Dark** (its own page since PR 79): a near-black page and a cool grey-violet wash; until
     then it shared Synthwave's pink-to-violet ones, so it wasn't really dark.
+  - **Flat** (item 103, the maintainer's note 7 after PR 224: "A "flat" theme"; "Ink", dark, of two mockups; the other,
+    Paper, was a light one): solid colours, thin lines, small corners, nothing raised, shiny or glowing. Three
+    things make it:
+    - **Its colours**, in `_themes.scss` and `_hardware.scss` as every theme's: near-black page (#0b0d0e), screens
+      #101214, panels #1f2327, keys and pads #2b3036, a beat's #39404a, lines #343a41; the light and the dark end of each shade the
+      same. One orange (#ff6a2b, dark words on it) for what makes something, the knobs' pointers, the open part's
+      cord and the logo; the LEDs' mint for what's lit; a knob's arc one light blue; the LFO's a yellow (its
+      amber is too near the orange).
+    - **A build step, `build-plugins/flatTheme.js`** (a PostCSS plugin in `vite.config.js`, in `npm run dev` too): after each
+      rule with a shadow, a gradient or a round corner it writes that rule's flat twin, `.x:where(.theme-flat *)`, with
+      only what changes. A shadow keeps its rings (what's chosen, picked, queued, focused) and a coloured
+      stripe along an edge; a gradient that shades becomes the colour half way, one that draws (a grid, a level, a
+      hole) stays; a corner over 3 px is 3 px, over 11 px 5 px, a circle and a pill stay. `:where` weighs
+      nothing and the twin stands right after its rule, so what won before still wins, and **a new card is flat
+      without a word about it**. The app's styles hold about 500 shadows and 250 gradients: by hand it would have been a
+      second stylesheet, out of date with the next card. It adds 62 kB of CSS (6.8 kB gzipped).
+      `/* flat: keep */` in a rule leaves it alone. A shadow or a gradient inside a variable isn't seen: such a
+      variable needs its flat value in `_flat.scss` (`--piece-drop`, `--e-1` to `--e-3`).
+    - **`_flat.scss`**, what only it changes: the pads' level with an edge, solid as high as the velocity and a tint of the colour
+      above, so a quiet step still reads as on; a white line round the step playing, in place of the glow; a wave
+      tile's shape in one colour; the screens; the cords as one orange line with grey plugs, no shadow, sheen or
+      sand, as in the mockup the maintainer picked; Noise's grain fainter while it's on and its keys on a line (with
+      no lip they were lost in it); the Simple view's tokens.
+    - Drawings stay as they are: the instruments' pictures, the pedals (their colours, screws and reels), the die,
+      the quick tour's spotlight. **Every card keeps its size**: compared with Analog's and with the build before at 1600, 1440, 1280,
+      1200, 1024, 820 and 390 px, not one moved.
+    - Tests: `src/lib/flatTheme.test.ts`; in the browser, "item 103: the Flat theme…" go through every part, page and
+      instrument, the backs and the menus and name whatever has a blur or a shade left; the readability tests go through it
+      as through the others.
   - **Sunrise** (item 55, PR 174; the December plan's friendly theme, the kids question's
     cheapest test): brighter, rounder, larger type. Its tokens are in `_themes.scss` (the
     `$themes` map and a `.theme-sunrise` block) and `_hardware.scss` (white caps, and an
@@ -259,7 +290,7 @@ its pips along a wave. Until then: a violet picture of palms and a grid, the sam
   reader (left out where words beside it say the same).
 - **Each theme's own colours**, `--logo-1` to `--logo-3` in `_themes.scss`: a warm evening in Analog (amber to
   rust), neon in Synthwave (cyan, pink, violet), moonlight in Dark (mint to blue), a morning in Sunrise (gold,
-  coral, pink). A new theme needs its three.
+  coral, pink), and one plain orange in Flat. A new theme needs its three.
 - **Where**:
   - The top bar's left end, 44 px, the link home (docs/deploy.md): with the name from 992 px, the sun alone
     under it, and neither under 576 px, where the project's name needs the room.

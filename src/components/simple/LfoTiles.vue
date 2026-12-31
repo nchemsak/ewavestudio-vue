@@ -1,25 +1,23 @@
 <!-- src/components/simple/LfoTiles.vue -->
-<!-- What the LFO moves (the plan's item 97, look A of two): the Simple view's Mod page has the five
-     things it can move side by side in the patch bay's place, each with a dial of the setting it moves.
-     A tap picks one; the one it moves is ringed in the LFO's amber, the swing an arc round its dial and
-     a dot riding it. (Item 72's "Moves" box had the one dial, under the knobs, and a cable picked it.)
-     The dials are pictures: the real knobs are on the Synth's Sound page. Reads `lfoView` (30 times a
-     second while something plays), like the Full view's indicators. -->
+<!-- What the LFO moves (the plan's item 103, look A of three): on the Simple view's Mod page, in the
+     patch bay's place, a key for each of the five things it can move, its name over a picture of what
+     that does to a wave. A tap picks one, ringed in the LFO's amber, and while something plays its
+     picture moves as the LFO does (it reads `lfoView`, 30 times a second). No knobs on them (item 97's
+     dials looked like ones to turn) and no words, but for why a greyed-out one does nothing. -->
 <template>
     <div class="lt">
-        <span class="lt-cap" aria-hidden="true">What it moves: tap one</span>
+        <span class="lt-cap" aria-hidden="true">What it moves</span>
         <div class="lt-tiles" role="radiogroup" aria-label="LFO Target">
-            <button v-for="t in tiles" :key="t.value" type="button" class="lt-tile" :class="{ on: t.on, idle: t.idle }" role="radio" :data-target="t.value"
-                :aria-checked="t.on ? 'true' : 'false'" :aria-label="t.aria" :title="t.title" :disabled="!enabled" @click="emit('pick', t.value)">
-                <b>{{ t.info.name }}</b>
-                <svg viewBox="0 0 100 92" aria-hidden="true">
-                    <path :d="arc(0, 1)" class="trk" />
-                    <path v-if="t.range" :d="arc(t.range[0], t.range[1])" class="swing" />
-                    <circle cx="50" cy="50" r="28" class="cap" />
-                    <line :x1="pt(t.at, 25).x" :y1="pt(t.at, 25).y" :x2="pt(t.at, 13).x" :y2="pt(t.at, 13).y" class="ptr" />
-                    <circle v-if="t.range" :cx="pt(t.now, 41).x" :cy="pt(t.now, 41).y" r="6.500" class="dot" />
+            <button v-for="t in tiles" :key="t.value" type="button" class="lt-tile" :class="{ on: t.value === target, idle: t.why }" role="radio" :data-target="t.value"
+                :aria-checked="t.value === target ? 'true' : 'false'" :aria-label="t.why ? `${t.aria || t.label} (${t.why})` : t.aria || t.label" :title="t.why ? t.idleTitle : t.title"
+                :disabled="!enabled" @click="emit('pick', t.value)">
+                <b>{{ t.label }}</b>
+                <svg viewBox="0 0 90 44" aria-hidden="true">
+                    <path :d="t.value === 'pwm' ? pulse(t.value === target ? lean : 0) : WAVES[t.value]" class="wv" :style="t.value === target ? moved(t.value) : undefined" />
+                    <path v-for="m in MARKS[t.value]" :key="m" :d="m" class="mk" />
+                    <path v-if="t.value === 'filter'" d="M4 14h12c8 0 9-10 15-10s7 34 26 36" class="mk dash" />
                 </svg>
-                <span class="lt-val">{{ t.words }}</span>
+                <span v-if="t.why" class="lt-why">{{ t.why }}</span>
             </button>
         </div>
     </div>
@@ -28,57 +26,38 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { LfoView } from '../../lib/lfoVisual';
-import { lfoMovesInfo } from '../../lib/lfoMoves';
+import { lfoLean } from '../../lib/lfoMoves';
 
 const props = defineProps<{
-    targets: { value: string; label: string; aria?: string; title: string; idle?: () => boolean; idleTitle?: string }[]; // LFOGroup's
+    targets: { value: string; label: string; aria?: string; title: string; idle?: () => boolean; idleTitle?: string; why?: string }[]; // LFOGroup's
     target: string;
     lfoView: LfoView;
     enabled: boolean;   // the LFO's switch
-    depth: number;      // 0: it moves nothing
-    cutoff: number;     // the Synth's Cutoff (Hz)
-    volume: number;     // 0..1
-    pulseWidth: number; // %
-    fmAmount: number;   // the FM card's Amount
+    filterOn: boolean;  // the filter's: off, the LFO moves nothing there
 }>();
 const emit = defineEmits<{ (e: 'pick', target: string): void }>();
 
-const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
-// The setting the user left; for the one it moves, where the LFO has it now, and the whole swing
-const left = computed<Record<string, number>>(() => ({ filter: props.cutoff, pitch: 0, pwm: props.pulseWidth, amp: props.volume, fm: props.fmAmount }));
-const moving = computed(() => {
-    const v = props.lfoView, t = props.target;
-    const now = { filter: v.cutoff, pitch: v.bend, pwm: v.pulseWidth, amp: v.level, fm: v.fmAmount }[t] ?? left.value[t];
-    const range = t === 'pitch' ? (v.bendRange ? [-v.bendRange, v.bendRange] : null)
-        : { filter: v.cutoffRange, pwm: v.pulseRange, amp: v.levelRange, fm: v.fmAmountRange }[t] ?? null;
-    return { now, range: range as [number, number] | null };
-});
-// Why nothing swings: the LFO off, at no depth, or its target silent (the lfoView's ranges are
-// null then: the filter off, no pulse notes, FM off)
-const still = (idle: string) => (!props.enabled ? 'LFO off' : !(props.depth > 0) ? 'Depth 0' : idle);
+const tiles = computed(() => props.targets.map((t) => (t.value === 'filter' && !props.filterOn ? { ...t, why: 'Filter off', idleTitle: 'Only affects notes while the filter is on. It is off now.' }
+    : { ...t, why: t.idle?.() ? t.why : '' })));
 
-const tiles = computed(() => props.targets.map((t) => {
-    const info = lfoMovesInfo(t.value), on = t.value === props.target, idle = !!t.idle?.();
-    const at = (v: number) => clamp01(info.norm(v));
-    const range = on && moving.value.range ? moving.value.range.map(at).sort((a, b) => a - b) : null;
-    const now = on ? moving.value.now : left.value[t.value];
-    const words = on && !range && still(info.idle) ? still(info.idle) : idle ? info.idle : `${info.knob} ${info.text(now)}`;
-    return { ...t, info, on, idle, at: at(left.value[t.value]), now: at(now), range, aria: t.aria || t.label, title: idle ? t.idleTitle : t.title,
-        words: words.charAt(0).toUpperCase() + words.slice(1) };
-}));
+// A wave as each one changes it: bent up and down, its top cut off, louder and softer, made of metal
+// (Pulse's is drawn by pulse(), as wide as it is now)
+const WAVES: Record<string, string> = {
+    pitch: 'M4 22c3-14 6-14 9 0s6 14 9 0 5-14 8 0 5 14 7 0 4-14 6 0 4 14 5.5 0 3.5-14 5 0 4 14 5.5 0 5-14 8 0 6 14 9 0 7-14 10 0',
+    filter: 'M4 14h34c10 0 11-10 17-10s7 34 31 36',
+    amp: 'M6 25v-6M14 31V13M22 37V7M30 40V4M38 37V7M46 31V13M54 25v-6M62 31V13M70 37V7M78 40V4M86 37V7',
+    fm: 'M4 22c2-12 4-12 6 0s4 16 6 0 2-20 4 0 3 8 5 0 3-20 5 0 3 22 5 0 3-8 5 0 3 20 5 0 3-22 5 0 3 8 5 0 3-18 5 0 3 16 5 0 3-10 5 0 3 14 5 0 3-8 6 0',
+};
+const MARKS: Record<string, string[]> = { pitch: ['M70 8l6-6 6 6M76 2v11M12 36l6 6 6-6M18 42V31'], filter: ['M38 34h-14m5-5-5 5 5 5'], pwm: ['M10 22h8M44 22h8'] };
+const pulse = (lean: number) => { const w = 18 + 6 * lean; return `M4 38V8h${w}V38H38V8h${w}V38H72V8h${Math.min(14, w)}`; };
 
-// A knob's turn: 270°, from the bottom left round to the bottom right
-const ang = (t: number) => ((135 + t * 270) * Math.PI) / 180;
-const pt = (t: number, r: number) => ({ x: 50 + Math.cos(ang(t)) * r, y: 50 + Math.sin(ang(t)) * r });
-function arc(a: number, b: number) {
-    const p = pt(a, 41), q = pt(Math.max(b, a + 0.004), 41);
-    return `M${p.x} ${p.y} A41 41 0 ${(b - a) * 270 > 180 ? 1 : 0} 1 ${q.x} ${q.y}`;
-}
+const lean = computed(() => lfoLean(props.lfoView, props.target) ?? 0);
+const moved = (t: string) => ({ transform: { pitch: `scaleX(${1 - lean.value * 0.14})`, filter: `translateX(${lean.value * 7}px)`, amp: `scaleY(${0.75 + lean.value * 0.25})`, fm: `scaleY(${0.8 + lean.value * 0.2})` }[t] ?? 'none' });
 </script>
 
 <style scoped>
 .lt {
-    --amb: #e08a00;
+    --amb: #e9a13a;
     container: lt / size;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
@@ -89,20 +68,21 @@ function arc(a: number, b: number) {
 }
 
 /* The Sunrise theme's amber is deeper, to read on paper */
-.theme-sunrise .lt { --amb: #b86a00; }
+.theme-sunrise .lt { --amb: #a86100; }
 
 .lt-cap { font-size: var(--fs-2); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--amb); line-height: 1.2; }
 .lt-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-2); min-height: 0; }
 
+/* The picture takes what the name leaves; on a key that says why it's off, what the words leave too */
 .lt-tile {
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) 15px;
     justify-items: center;
     align-items: center;
-    gap: var(--sp-1);
+    gap: 2px;
     min-width: 0;
     min-height: 0;
-    padding: var(--sp-2) var(--sp-1);
+    padding: var(--sp-2);
     border: 0;
     border-radius: var(--r-2);
     background: var(--c-key);
@@ -113,29 +93,28 @@ function arc(a: number, b: number) {
 .lt-tile:not(:disabled):active { transform: translateY(2px); }
 .lt-tile:disabled { cursor: default; }
 .lt-tile.on { background: color-mix(in oklab, var(--amb) 16%, var(--c-key)); box-shadow: inset 0 0 0 3px var(--amb); }
-.lt-tile:disabled > *, .lt-tile.idle:not(.on) > svg { opacity: .5; }
 .lt-tile b { font: 700 var(--fs-4) var(--pt-font); letter-spacing: .04em; }
 .lt-tile.on b { color: var(--amb); }
-.lt-tile svg { width: 100%; height: 100%; max-height: 116px; min-height: 0; }
-.lt-val { font-size: var(--fs-2); line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--c-muted); }
-.lt-tile.on .lt-val { color: var(--c-text); }
-.trk { fill: none; stroke: color-mix(in oklab, currentColor 16%, transparent); stroke-width: 6.5; stroke-linecap: round; }
-.swing { fill: none; stroke: var(--amb); stroke-width: 6.5; stroke-linecap: round; opacity: .6; }
-.cap { fill: var(--c-key); stroke: color-mix(in oklab, currentColor 24%, transparent); stroke-width: 1.5; }
-.ptr { stroke: currentColor; stroke-width: 4; stroke-linecap: round; }
-.dot { fill: var(--amb); stroke: #fff; stroke-width: 2.4; }
+.lt-tile svg { grid-row: 2 / 4; width: 100%; height: 100%; max-height: 56px; min-height: 0; overflow: visible; }
+.lt-tile.idle svg { grid-row: 2; }
+.lt-tile:disabled > *, .lt-tile.idle > :not(.lt-why) { opacity: .5; }
+.lt-why { font-size: var(--fs-2); line-height: 15px; white-space: nowrap; color: var(--c-muted); }
+.wv, .mk { fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.wv { opacity: .78; transform-origin: 45px 22px; }
+.lt-tile.on .wv { opacity: 1; }
+.mk { stroke: var(--amb); stroke-width: 2.8; }
+.mk.dash { stroke-dasharray: 1 5.5; opacity: .75; }
 .lt-tile:focus-visible { outline: 2px solid var(--pt-ring); outline-offset: 2px; }
 
-/* Narrow (a small tablet upright): the value on two lines */
-@container lt (max-width: 520px) {
-    .lt-val { white-space: normal; text-align: center; min-height: 2.4em; }
-}
-/* Low (a small tablet): no caption, the dial beside the name and the value */
-@container lt (max-height: 130px) {
+/* Low (a small tablet): no caption over the keys */
+@container lt (max-height: 100px) {
     .lt-cap { display: none; }
     .lt-tiles { grid-row: 1 / 3; }
-    .lt-tile { grid-template-columns: minmax(0, 44px) minmax(0, auto); grid-template-rows: auto auto; justify-content: center; align-content: center; column-gap: var(--sp-1); }
-    .lt-tile svg { grid-area: 1 / 1 / 3 / 2; height: 44px; }
-    .lt-val { white-space: normal; text-align: left; min-height: 0; }
+    .lt-tile { padding-block: var(--sp-1); }
+}
+/* Narrow (a small tablet upright): the names a size down */
+@container lt (max-width: 520px) {
+    .lt-tile { padding-inline: var(--sp-1); }
+    .lt-why { font-size: var(--fs-1); }
 }
 </style>

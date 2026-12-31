@@ -1284,19 +1284,25 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
 .pc-pm-foot :deep(.pt-btn-group) {
     flex: 1;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 6px;
 }
 
+/* Five themes, three over two, both rows full (item 103: four in a row left Sunrise alone under them) */
 .pc-pm-foot :deep(.pt-btn) {
+    grid-column: span 2;
     min-height: 36px;
+}
+
+.pc-pm-foot :deep(.pt-btn:nth-child(n + 4)) {
+    grid-column: span 3;
 }
 
 /* Phones: each theme's key as wide as its name ("Synthwave" ran under the next). With the guitar's key
    and an Install key in the row too (item 98), they need it up to 900 px */
 @media (max-width: 900px) {
     .pc-pm-foot :deep(.pt-btn-group) {
-        grid-template-columns: repeat(4, auto);
+        grid-template-columns: repeat(6, auto);
     }
 
     .pc-pm-foot :deep(.pt-btn) {
