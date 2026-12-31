@@ -94,7 +94,8 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
     - **`_flat.scss`**, what only it changes: the pads' level with an edge, solid as high as the velocity and a tint of the colour
       above, so a quiet step still reads as on; a white line round the step playing, in place of the glow; a wave
       tile's shape in one colour; the screens; the cords as one orange line with grey plugs, no shadow, sheen or
-      sand, as in the mockup the maintainer picked; the Simple view's tokens.
+      sand, as in the mockup the maintainer picked; Noise's grain fainter while it's on and its keys on a line (with
+      no lip they were lost in it); the Simple view's tokens.
     - Drawings stay as they are: the instruments' pictures, the pedals (their colours, screws and reels), the die,
       the quick tour's spotlight. **Every card keeps its size**: compared with Analog's and with the build before at 1600, 1440, 1280,
       1200, 1024, 820 and 390 px, not one moved.

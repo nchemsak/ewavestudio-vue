@@ -65,6 +65,9 @@ html.theme-flat {
 
     /* (noise on a step, or in its card: its grains alone, no wash under them) */
     .padTEST .noise-overlay.noise-overlay, .module.noise .noise-overlay.noise-overlay { background: none; }
+    /* (the card's fainter, its keys on a line: with no lip they were lost in the grain) */
+    .module.noise .noise-overlay.mode-static .grain.grain { opacity: .4; }
+    .module.noise .mask-col .pt-btn { box-shadow: inset 0 0 0 1px #4b535c; }
 
     .dp-fill {
         background: linear-gradient(to top, hsl(var(--h) 84% 58%) var(--v, 100%), hsl(var(--h) 70% 55% / .34) 0);

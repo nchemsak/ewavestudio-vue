@@ -11618,17 +11618,27 @@ test.describe('The Play view', () => {
 		expect(soft.colourful).toBeGreaterThan(80);
 		expect(soft.face).not.toBe(off.face);
 		expect(soft.lip).not.toBe(off.lip);
-		// The Drums pads the same
+		// The Drums pads the same, each row's that are off framed in its own drum's colour (item 103), the
+		// beats' edge darker (item 72, note 19), a lit one's deeper than both
 		await page.getByRole('radiogroup', { name: 'Instrument' }).getByRole('radio', { name: 'Drums', exact: true }).click();
-		const cell = page.locator('.pv .pl-dcell');
-		const edges = await cell.evaluateAll((els) => els.map((e) => [e.classList.contains('on'), getComputedStyle(e).borderTopColor, getComputedStyle(e).borderTopWidth, e.classList.contains('beat')]));
-		for (const [, , w] of edges) expect(w).toBe('2px');
-		expect(new Set(edges.filter(([on, , , beat]) => !on && !beat).map(([, c]) => c))).toEqual(new Set(['rgba(43, 37, 65, 0.24)']));
-		// The beats' edge darker (item 72, note 19)
-		expect(new Set(edges.filter(([on, , , beat]) => !on && beat).map(([, c]) => c))).toEqual(new Set(['rgba(43, 37, 65, 0.62)']));
-		if (!edges.some(([on]) => on)) await cell.first().click();
-		const lit = await page.locator('.pv .pl-dcell.on').first().evaluate((e) => getComputedStyle(e).borderTopColor);
-		expect(lit).not.toBe('rgba(43, 37, 65, 0.24)');
+		const rows = page.locator('.pv .pl-drow');
+		await expect(rows).toHaveCount(4);
+		const seen = new Set<string>();
+		for (const row of await rows.all()) {
+			const cell = row.locator('.pl-dcell');
+			if (!(await row.locator('.pl-dcell.on').count())) await cell.nth(1).click();
+			const edges = await cell.evaluateAll((els) => els.map((e) => {
+				const c = getComputedStyle(e), [r, g, b] = c.borderTopColor.match(/[\d.]+/g)!.map(Number);
+				return { on: e.classList.contains('on'), beat: e.classList.contains('beat'), width: c.borderTopWidth, colour: c.borderTopColor, light: 0.3 * r + 0.59 * g + 0.11 * b, colourful: Math.max(r, g, b) - Math.min(r, g, b) };
+			}));
+			for (const e of edges) { expect(e.width).toBe('2px'); expect(e.colourful).toBeGreaterThan(40); }
+			const plain = edges.filter((e) => !e.on && !e.beat), beats = edges.filter((e) => !e.on && e.beat), lit = edges.filter((e) => e.on);
+			expect(new Set(plain.map((e) => e.colour)).size).toBe(1);
+			seen.add(plain[0].colour);
+			for (const e of beats) expect(e.light).toBeLessThan(plain[0].light - 20);
+			for (const e of lit) expect(e.light).toBeLessThan(plain[0].light - 20);
+		}
+		expect(seen.size).toBe(4);
 	});
 
 	// Item 59, 4d: the pages' tabs with Mod and Key last; a page with nothing for the machine shown
