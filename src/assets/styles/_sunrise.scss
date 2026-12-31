@@ -399,6 +399,10 @@ html.theme-sunrise {
     .pv .pl-pad.beat.on { border-color: hsl(var(--h) 70% 26%); box-shadow: 0 4px 0 hsl(var(--h) 60% 22%), 0 6px 10px rgb(60 40 90 / 0.16), inset 0 1px 0 #fff; }
     .pv .pl-pad.beat:active { box-shadow: 0 0 0 #6f6488, inset 0 2px 4px rgb(60 40 90 / 0.25); }
     .pv .pl-pad.beat.on:active { box-shadow: 0 0 0 hsl(var(--h) 60% 22%), inset 0 2px 4px hsl(var(--h) 60% 30% / 0.35); }
+    /* A drum's pads that are off, a pale shade of it (item 103: PhoneLayout.vue has the dark themes') */
+    .pv .pl-dcell:not(.on) { background: linear-gradient(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0)), hsl(var(--h) 62% 91%); border-color: hsl(var(--h) 34% 68%); box-shadow: 0 3px 0 hsl(var(--h) 30% 70%); }
+    .pv .pl-dcell.beat:not(.on) { background: linear-gradient(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0)), hsl(var(--h) 52% 82%); border-color: hsl(var(--h) 36% 48%); box-shadow: 0 3px 0 hsl(var(--h) 34% 50%); }
+    .pv .pl-dcell:not(.on):active { box-shadow: 0 0 0 hsl(var(--h) 30% 60%), inset 0 2px 4px rgb(60 40 90 / 0.25); }
     .pv .pl-dcell.beat { border-color: rgb(43 37 65 / 0.62); box-shadow: 0 3px 0 #6f6488, inset 0 1px 0 #fff; }
     .pv .pl-dcell.beat.on { border-color: hsl(var(--h) 70% 26%); box-shadow: 0 3px 0 hsl(var(--h) 60% 22%), inset 0 1px 0 #fff; }
     .pv .pl-dcell.beat:active { box-shadow: 0 0 0 #6f6488, inset 0 2px 4px rgb(60 40 90 / 0.25); }

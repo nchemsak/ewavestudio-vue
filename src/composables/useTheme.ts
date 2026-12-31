@@ -6,10 +6,10 @@ import { THEMES, VIEW_THEMES, themeFor, type ThemeName, type ThemeView } from '.
 import { usePhoneMode } from './usePhoneMode';
 import { usePlayView } from './usePlayView';
 
-// Four themes: three dark ones (PR 89) and Sunrise, a light one (item 55, PR 174). 'sand'
+// Five themes: four dark ones (PR 89; Flat, item 103) and Sunrise, a light one (item 55, PR 174). 'sand'
 // (PR 85), 'slate' and 'light' (PR 89) were removed (the maintainer's call): a browser that had
 // one saved opens in its view's first theme. Since item 66 each view has its own (src/lib/themes.ts):
-// the Simple view opens in Sunrise, the Full view offers the dark ones only, phone mode all four.
+// the Simple view opens in Sunrise, the Full view offers the dark ones only, phone mode all five.
 export { THEMES };
 export type { ThemeName, ThemeView };
 

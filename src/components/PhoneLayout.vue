@@ -2686,7 +2686,7 @@ function hzText(hz: number) {
 .pl-bmark circle { fill: color-mix(in oklch, var(--c-text) 24%, transparent); }
 .pl-bmark.set path { stroke: #fff; stroke-width: 5; stroke-dasharray: none; filter: drop-shadow(0 0 1px rgb(20 16 34)) drop-shadow(0 1px 1.5px rgb(20 16 34 / .9)); }
 .pl-bmark.set circle { fill: #fff; filter: drop-shadow(0 0 1px rgb(20 16 34)); }
-.pv .pl-dname { font-size: var(--fs-3); }
+.pv .pl-dname { font-size: 18px; }
 /* How loud a drum is, under its name (item 97): the same stairs as an instrument's, in its colour */
 .pv .pl-dhead { display: grid; grid-template-columns: 24px minmax(0, 1fr); grid-template-rows: minmax(20px, 1fr) minmax(0, 44px); }
 .pv .pl-dhead .pl-dlevel { --stair-on: hsl(var(--h) 80% 58%); grid-column: 1 / -1; height: auto; margin: 0 2px 2px 5px; }
@@ -2696,6 +2696,24 @@ function hzText(hz: number) {
 .pv .pl-dcell :deep(.dm-x),
 .pv .pl-drums.narrow .pl-dnum { font-size: var(--fs-1); }
 .pv .pl-drums { gap: var(--sp-2); }
+/* Each drum on a panel of its own colour, its pads that are off a shade of it, the beats' a shade
+   stronger (item 103, the maintainer's note 4 after PR 224, look A of three: "when they're off, it's just a
+   bunch of pads that blend together"). The one picked has a stronger ring */
+.pv .pl-drow {
+	--d-panel: color-mix(in oklab, hsl(var(--h) 75% 45%) 26%, var(--c-well));
+	--d-ring: inset 0 0 0 2px hsl(var(--h) 55% 60% / .34);
+	padding: 6px 6px 8px;
+	border-radius: var(--r-2);
+	background: var(--d-panel);
+	box-shadow: var(--d-ring);
+}
+.pv .pl-drow.picked { --d-ring: inset 0 0 0 3px hsl(var(--h) 80% 64%); }
+.pv .pl-drow .pl-dhead { background: none; box-shadow: none; }
+.pv .pl-dcell { --pad-tone: hsl(var(--h) 72% 46%); background: linear-gradient(180deg, color-mix(in oklab, var(--pad-tone) 24%, var(--pad-hi, #363142)), color-mix(in oklab, var(--pad-tone) 24%, var(--pad-lo, #27232f))); }
+.pv .pl-dcell.beat { background: linear-gradient(180deg, color-mix(in oklab, var(--pad-tone) 46%, var(--pad-beat-hi, #423c50)), color-mix(in oklab, var(--pad-tone) 46%, var(--pad-beat-lo, #2f2a3a))); }
+.theme-sunrise .pv .pl-drow { --d-panel: hsl(var(--h) 70% 86%); --d-ring: inset 0 0 0 2px hsl(var(--h) 45% 66%); }
+.theme-sunrise .pv .pl-drow.picked { --d-ring: inset 0 0 0 3px hsl(var(--h) 72% 40%); }
+.theme-sunrise .pv .pl-drow .pl-dname { color: hsl(var(--h) 80% 24%); }
 /* Sideways, each drum in two lines of eight, 1–8 over 9–16, its name down the left of both, each
    step numbered (item 72, the maintainer's 6f and note 10, way A of three: 16 across, the steps
    were slivers about 24 × 150 px on an iPad). Upright the 16 across are already a good shape */

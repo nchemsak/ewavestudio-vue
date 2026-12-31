@@ -3,8 +3,9 @@
      own drawings, plain SVG, in each instrument's own colours, outlined in dark ink (the
      maintainer's picks from three rounds of mockups): the Synth a synth with a wave on its
      screen, four coloured knobs and a short keyboard; Drift (item 88) a cloud, the moon and stars.
-     Bass is a lowrider since item 97 (bass you feel from a car: a bass guitar until then), and Drums a
-     shouting drummer (item 93), in a T-shirt with both arms thrown up, the cymbals on stands (item 97).
+     Bass is a bass, the fish, since item 103 (the maintainer's joke; a lowrider from item 97, a bass
+     guitar until then), and Drums a shouting drummer (item 93), in a T-shirt with both arms thrown up,
+     the cymbals on stands (item 97).
      Only to look at: the card it's on says what it is to a screen reader. -->
 <template>
     <svg class="mp" :data-machine="machine" viewBox="0 0 120 80" aria-hidden="true">
@@ -25,26 +26,21 @@
             <rect class="k" x="56.7" y="50" width="6.6" height="10" rx="1" /><rect class="k" x="68.2" y="50" width="6.6" height="10" rx="1" />
             <rect class="k" x="79.7" y="50" width="6.6" height="10" rx="1" />
         </g>
-        <!-- Bass: a lowrider, its nose up on its hydraulics, the boot's speaker booming -->
+        <!-- Bass: a bass, the fish, its mouth wide open, booming (item 103) -->
         <g v-else-if="machine === 'bass'">
-            <ellipse class="shadow" cx="66" cy="77" rx="48" ry="2.6" />
-            <g transform="translate(8.4 4.6) scale(.93)">
-                <g transform="rotate(-16 38 66)">
-                    <path class="k" d="M88 58 L90 70 H98 V58 Z" /><path class="pole" d="M94 56 V70" />
-                    <path class="teal" d="M16 58 L14.5 47.5 C14.5 43 18 41.6 23 41.4 L46 40.5 C51 32 56 29.5 63 29.5 H74 C81 29.5 85 33.5 89 40 L111 42 C117 42.8 120 46 120 51 L119.5 58 Z" />
-                    <path class="cream" d="M46 40.5 C51 32 56 29.5 63 29.5 H74 C81 29.5 85 33.5 89 40 H84.5 C81.5 35.5 78.5 33.3 73.5 33.3 H64 C58.5 33.3 55 35.3 51.5 40.3 Z" />
-                    <path class="glass" d="M53 40 C56 35.8 59 34.2 64 34.2 H67 V40 Z M70 40 V34.2 H73.5 C78 34.2 80.7 36.2 83 40 Z" />
-                    <path class="mint" d="M18 46 C19 44.2 21 43.7 24 43.5 L109 44 C113 44.4 115.5 45.4 116.5 47 Z" /><path class="stripe" d="M17 50.5 H118.5" />
-                    <rect class="red" x="13.8" y="46.5" width="4.4" height="6" rx="1.2" /><circle class="moon" cx="116.6" cy="49" r="2.8" />
-                    <path class="pole" d="M13 57.5 H26 M108 57.5 H121.5" /><path class="k" d="M25.5 58 A12.5 12.5 0 0 1 50.5 58 Z M81.5 58 A12.5 12.5 0 0 1 106.5 58 Z" />
-                </g>
-                <g v-for="at in ['rotate(-16 38 66) translate(94 67)', 'translate(38 66)']" :key="at" :transform="at">
-                    <circle class="k" r="10" /><circle class="tyre" r="7.2" /><circle class="yel thin" r="5.2" />
-                    <path class="thin l" d="M-5 0 H5 M0 -5 V5 M-3.6 -3.6 L3.6 3.6 M3.6 -3.6 L-3.6 3.6" />
-                </g>
+            <path class="boom" d="M14.6 37.8 A5.5 5.5 0 0 0 14.6 47.2 M12.2 33 A10.9 10.9 0 0 0 12.2 52 M9.9 28.2 A16.4 16.4 0 0 0 9.9 56.8" />
+            <g transform="translate(10 4) scale(.92)">
+                <path class="fin" d="M97 36 C104 32 109 26 114 22 C112 32 110.5 37 110.5 40 C110.5 45 112 50 115 58 C109 54 104 48 97 44 Z" />
+                <path class="fin" d="M42 20 L45 7.5 L50 13 L54 5.5 L58.5 12 L63 6.5 L66.5 13.5 L71 10 L72.5 20 Z" />
+                <path class="fin" d="M75 21 C78 13 85 12 88 15 C87 20 88.5 25 91 31 Z M70 57 C73 64 80 67 85 64 C84.5 59 86.5 55 89 50 Z" />
+                <path class="l thin" d="M103 36 L109 31 M103 40 H109 M103 44 L109 49 M47 18 L49.5 12.5 M55.5 17 L57.5 11.5 M64 17.5 L66 13.5" />
+                <path class="scales none" :d="FISH" />
+                <path class="cream none" d="M19 53.4 C27 60 42 62 58 61 C76 59.5 84 50 94 44.5 C80 47 72 50 58 50 C44 50 38 47 32 43 C30 46 23 51 19 53.4 Z" />
+                <path class="band2" d="M45 38 C50 35.5 53 40 58 37.5 C64 35 66 40.5 72 38 C78 36 80 40 86 38.5 C91 37.5 95 38.5 98.5 39 V41.5 C94 42.5 90 42 86 43 C80 44.5 78 42 72 44 C66 45.8 63 42 58 44 C53 46 50 42.5 45 44 Z" />
+                <path class="fin" d="M47 48 C54 46.5 60 49 62.5 53 C58 56.5 51 56 47.5 53.5 Z" /><path class="l thin" d="M52 50 L58 52.5" />
+                <path class="l" d="M42 25 C46.5 32 46.5 46 40 55" /><path class="l" :d="FISH" />
+                <circle class="w" cx="33" cy="30.5" r="4.2" /><circle class="k none" cx="31.7" cy="30.8" r="2.1" />
             </g>
-            <path class="l" d="M98 61 C103 60.5 107 59 110 57 M100 67.5 C106 67 111 65 115 62.5" />
-            <path class="boom" d="M14.5 40 A5.75 5.75 0 0 0 14.5 50 M12 35 A11.5 11.5 0 0 0 12 55 M9.5 30 A17.25 17.25 0 0 0 9.5 60" />
         </g>
         <!-- Drums: a drummer in full shout, both arms straight up with the sticks, behind the bass drum
              (item 93, from the pose in a photo of the maintainer's; drawn, never traced). Both sides are the
@@ -91,6 +87,8 @@
 defineProps<{ machine: string }>();
 // The drummer's two sides: as drawn, and turned over about the middle (x = 60)
 const SIDES = [undefined, 'matrix(-1 0 0 1 120 0)'];
+// The fish's body, filled once under its belly and band and drawn round once over them
+const FISH = 'M16 31 C22 27 34 18 55 17 C76 17 86 30 99 36 V44 C88 48 80 60 58 62 C42 63 28 60 18 53 C22 50 29 46 32 42 C28 39 22 33.5 16 31 Z';
 </script>
 
 <style scoped>
@@ -122,11 +120,9 @@ const SIDES = [undefined, 'matrix(-1 0 0 1 120 0)'];
 .mp .brass { fill: #f0c04a; }
 .mp .brass2 { fill: #ffe08a; stroke-width: 1.1px; }
 .mp .stick { fill: #efcb91; }
-.mp .teal { fill: #22b3ad; }
-.mp .mint { fill: #8fe3da; stroke: none; }
-.mp .glass { fill: #bfe6f5; }
-.mp .tyre { fill: #fff; stroke: none; }
-.mp .shadow { fill: var(--ink); stroke: none; opacity: .18; }
+.mp .fin { fill: #f0a53a; }
+.mp .scales { fill: #4f9a4a; }
+.mp .band2 { fill: #23563a; stroke: none; }
 .mp .cream { fill: #fbf1da; }
 .mp .chrome { fill: #cfd5e2; }
 .mp .cloudlo { fill: #dbe4f5; stroke: none; }
@@ -135,7 +131,7 @@ const SIDES = [undefined, 'matrix(-1 0 0 1 120 0)'];
 .mp .star { fill: #fff; stroke-width: 1.2px; }
 
 /* Lines: l an ink line, sh a shine, cl a cloud's curl, tick a knob's mark, band a sleeve's hem, gleam a
-   drum's, stripe and boom the car's; pole and arm a thick one, out the ink under it */
+   drum's, boom the fish's; pole and arm a thick one, out the ink under it */
 .mp .l { fill: none; }
 .mp .none { stroke: none; }
 .mp .thin { stroke-width: 1.1px; }
@@ -147,7 +143,6 @@ const SIDES = [undefined, 'matrix(-1 0 0 1 120 0)'];
 .mp .arm { fill: none; stroke: #ffcfa6; stroke-width: 4.8px; }
 .mp .out.arm { stroke: var(--ink); stroke-width: 8px; }
 .mp .band { fill: none; stroke: #f4c430; stroke-width: 1.5px; }
-.mp .stripe { fill: none; stroke: #f7f3e6; stroke-width: 2.2px; }
 .mp .boom { fill: none; stroke: #e2483d; stroke-width: 2.6px; }
 .mp .gleam { fill: none; stroke: #fff; stroke-width: 2.6px; }
 .mp .tick { fill: none; stroke: #fff; stroke-width: 1.3px; }

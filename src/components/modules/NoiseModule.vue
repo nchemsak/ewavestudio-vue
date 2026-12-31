@@ -37,6 +37,8 @@
             </div>
 
             <div v-if="hasMask" class="mask-col">
+                <!-- The Simple view's Mod page: a screen of its own (simple/NoiseScreen.vue) -->
+                <slot name="screen" />
                 <div class="pt-section-title">Apply to Pads</div>
 
                 <!-- Which pads get noise. A click also turns the card on (PR 74): before, the
