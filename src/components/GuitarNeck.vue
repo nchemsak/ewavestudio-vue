@@ -112,8 +112,10 @@ function fingerAt(s: GuitarShape | null, k: number): Finger | null {
 }
 // (its number left out where a finger is on it now: it peeped out from under)
 const ghosts = computed(() => [1, 2, 3, 4].flatMap((k) => {
-    const at = fingerAt(props.next, k), mid = at && at.y + at.h / 2;
-    return at ? [{ ...at, under: fingers.value.some((f) => f.on && f.x === at.x && Math.abs(f.y + f.h / 2 - mid!) < f.h / 2 + 12) }] : [];
+    const at = fingerAt(props.next, k);
+    if (!at) return [];
+    const middle = at.y + at.h / 2;
+    return [{ ...at, under: fingers.value.some((f) => f.on && f.x === at.x && Math.abs(f.y + f.h / 2 - middle) < f.h / 2 + 12) }];
 }));
 // A finger that lifts fades where it was, and comes back from there
 const were: Record<number, Finger> = {};

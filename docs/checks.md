@@ -148,7 +148,7 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
     scripts/webkit-check.mjs` in another terminal; about a minute), the Full view and the Simple
     view each open as a first visit, light the quick tour's five steps by Next (item 57), roll a song, play
     and stop, with no errors in the console; the Melody Maker's falling notes come down onto the keys that light
-    (item 99); while
+    (item 99), and the guitar helper turned on, its fingers on the neck and its lamps counting down (item 98); while
     the Full view plays, its backs are turned round too (item 83: all four with their cables, a pedal's
     key clicked, the sand in the cables seen moving, Drift unplugged and its label read, then the fronts again). Then a pad changed and a reload: the
     song nobody saved is there again (item 84's safety copy), and in the Full view once more after a Save.

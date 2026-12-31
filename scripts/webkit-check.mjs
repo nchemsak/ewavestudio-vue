@@ -15,7 +15,7 @@
 // view, picked as a computer picks it) at 1180 × 820. Each must draw (its Play button showing),
 // light the quick tour's steps, all ten cards, by Next (item 57: its ring round Play, the page dark round it),
 // roll a song, play it (the display's bar moving; the Melody Maker's falling notes landing on the
-// keys that light, item 99) and stop, with nothing in the console's errors. The Full view's backs (a chunk of their own) are turned round as it plays: all four with
+// keys that light, item 99; the guitar helper turned on, its fingers on the neck, item 98) and stop, with nothing in the console's errors. The Full view's backs (a chunk of their own) are turned round as it plays: all four with
 // their cables, a pedal's key clicked, an instrument unplugged, then the fronts again. Then a pad is changed and the page reloaded
 // soon after: the song, which isn't saved, is there again (its safety copy), and in the Full view once more
 // after a Save. A line of the app's letters must be as low as in Chromium (item 85). The page goes
@@ -206,6 +206,30 @@ async function falling(wrong, name, open, back) {
 	await shoot(`${name} falling notes`);
 	await click(back);
 }
+/** The guitar helper (item 98), turned on as the song plays: its letters big, its neck as wide as the sheet, each
+    finger drawn on it, the beats counted down */
+async function guitar(wrong, name, on) {
+	for (const k of on) await click(k);
+	const lit = new Set();
+	let last = null;
+	for (let t = 0; t < 40; t++) {
+		await sleep(100);
+		last = await js(`const s = document.querySelector('.gh-sheet'); if (!s) return null;
+			const box = (e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.right, r.bottom].map(Math.round); };
+			return { sheet: box(s), neck: box(s.querySelector('.gn-svg')), board: box(s.querySelector('.gn-board')), letters: parseFloat(getComputedStyle(s.querySelector('.gh-now .gh-name')).fontSize),
+				lit: s.querySelectorAll('.gh-lamps i.lit').length, name: s.querySelector('.gh-now').textContent.trim(),
+				fingers: [...s.querySelectorAll('.gn-finger')].filter((f) => f.style.opacity === '1').map(box) };`);
+		if (last) lit.add(`${last.name} ${last.lit}`);
+	}
+	if (!last) { wrong.push("the guitar helper didn't open"); return; }
+	const { sheet, neck, board, letters, fingers } = last, wide = (b) => b[2] - b[0];
+	if (letters < 60) wrong.push(`the guitar helper's chord is ${letters} px tall`);
+	if (wide(neck) < wide(sheet) * .9 || neck[3] - neck[1] < 150) wrong.push(`its neck is ${wide(neck)} px of ${wide(sheet)}, ${neck[3] - neck[1]} px tall`);
+	if (!fingers.length || fingers.some((f) => f[0] < board[0] || f[2] > board[2] + 1 || f[1] < board[1] - 1 || f[3] > board[3] + 1)) wrong.push(`its fingers are off the neck: ${JSON.stringify(fingers)} on ${board}`);
+	if (lit.size < 4) wrong.push(`its lamps didn't count down (${[...lit].join(', ')})`);
+	await shoot(`${name} guitar helper`);
+	await click('.gh-x');
+}
 /** The first visit's quick tour (item 57), by Next to its end: what's wrong with it goes into `wrong` */
 async function tour(wrong, play, name) {
 	const look = () => js(`const q = document.querySelector('.qt.on'); if (!q) return null;
@@ -276,8 +300,8 @@ const bar = () => js('return document.querySelector(".sd-bar-num")?.textContent.
 console.log(`WebKitGTK ${session.capabilities.browserVersion}, the build at ${APP}/studio2/`);
 
 const VIEWS = [
-	{ name: 'Full view', w: 1440, h: 900, storage: {}, song: 'button.tk-song', play: 'button.tk-play', key: '#part-compose', pads: '#part-sound', more: backs, save: true },
-	{ name: 'Simple view', w: 1180, h: 820, storage: { 'ewave-studio2:view': 'simple' }, song: 'button.pv-song', play: 'button.pv-play', key: '.pl-tabs [role="tab"]:nth-child(4)', pads: '.pl-tabs [role="tab"]' },
+	{ name: 'Full view', w: 1440, h: 900, storage: {}, song: 'button.tk-song', play: 'button.tk-play', key: '#part-compose', pads: '#part-sound', guitar: ['.sm-btn', '.sm-on', '.guitar-key'], more: backs, save: true },
+	{ name: 'Simple view', w: 1180, h: 820, storage: { 'ewave-studio2:view': 'simple' }, song: 'button.pv-song', play: 'button.pv-play', key: '.pl-tabs [role="tab"]:nth-child(4)', pads: '.pl-tabs [role="tab"]', guitar: ['.pl-menukey', '.pc-pm-guitar'] },
 ];
 let failed = false;
 for (const v of VIEWS) {
@@ -309,6 +333,7 @@ for (const v of VIEWS) {
 			await sleep(2500);
 			const playing = await bar();
 			await falling(problems, v.name, v.key, v.pads);
+			await guitar(problems, v.name, v.guitar);
 			if (v.more) await v.more(problems);
 			await click(v.play);
 			await sleep(500);
