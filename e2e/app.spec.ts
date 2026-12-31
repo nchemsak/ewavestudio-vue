@@ -20322,3 +20322,164 @@ test.describe('item 97: the Simple view, tidied', () => {
 	});
 });
 // THE SIMPLE VIEW, TIDIED END
+
+// THE GUITAR HELPER (item 98) START
+// The chord now and the next over a guitar's neck, off until it's turned on in the settings
+const helperKey = (page: Page) => page.getByRole('button', { name: 'Guitar helper', exact: true });
+const guitarSheet = (page: Page) => page.getByRole('dialog', { name: 'Guitar helper' });
+const guitarSwitch = (page: Page, name: string) => guitarSheet(page).getByRole('radio', { name, exact: true });
+// A song of four patterns, a chord each (the key's first, sixth, third and seventh), one bar a cell
+const chordSong = (page: Page, id: string, key: string, change: (d: any) => void = () => { }) => importChanged(page, id, (d) => {
+	d.melody.keyRoot = key;
+	d.melody.keyScale = 'naturalMinor';
+	d.transport.tempo = 200;
+	d.patterns.songParts = [0, 5, 2, 6, null, null].map((degree) => (degree == null ? null : { degree, energy: 'main' }));
+	d.patterns.chain = [0, 1, 2, 3, ...Array(12).fill(null)];
+	d.patterns.chainRepeats = [2, ...Array(15).fill(1)];
+	d.patterns.chainOn = true;
+	change(d);
+});
+const guitarShows = async (page: Page, now: string | RegExp, next: string | RegExp) => {
+	await expect(guitarSheet(page).locator('.gh-now')).toHaveText(now);
+	await expect(guitarSheet(page).locator('.gh-next')).toHaveText(next);
+};
+
+test('item 98: the guitar helper is off until the gear turns it on; its key opens it, Escape closes it, and it stays on', async ({ page }) => {
+	await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
+	await expect(helperKey(page)).toHaveCount(0);
+	await openSettings(page);
+	const on = page.getByRole('switch', { name: 'Guitar helper' });
+	await expect(on).toHaveAttribute('aria-checked', 'false');
+	await on.click();
+	await expect(on).toHaveAttribute('aria-checked', 'true');
+	await page.keyboard.press('Escape');
+	await helperKey(page).click();
+	await expect(guitarSheet(page)).toBeVisible();
+	await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('.gh-sheet'))).toBe(true);
+	expect(await page.evaluate(() => (window as any).__counted)).toEqual(expect.arrayContaining(['guitar/on', 'guitar/open']));
+	// Left-handed is kept too; the arrows move a switch, as everywhere
+	await guitarSwitch(page, 'Righty').focus();
+	await page.keyboard.press('ArrowRight');
+	await expect(guitarSwitch(page, 'Lefty')).toBeFocused();
+	await expect(guitarSwitch(page, 'Lefty')).toHaveAttribute('aria-checked', 'true');
+	await page.keyboard.press('Escape');
+	await expect(guitarSheet(page)).toHaveCount(0);
+	await expect(helperKey(page)).toBeFocused();
+	await page.reload();
+	await helperKey(page).click();
+	await expect(guitarSwitch(page, 'Lefty')).toHaveAttribute('aria-checked', 'true');
+	await page.keyboard.press('Escape');
+	await openSettings(page);
+	await on.click();
+	await expect(helperKey(page)).toHaveCount(0);
+});
+
+test('item 98: it follows the song: the chord now and the next, the beats left, a jump by a chord; soloing, the notes that fit', async ({ page }) => {
+	await page.evaluate(() => localStorage.setItem('ewave-studio2:guitar', '{"on":true}'));
+	await page.reload();
+	await chordSong(page, 'guitar-song', 'A');
+	await helperKey(page).click();
+	const sheet = guitarSheet(page), parts = sheet.getByRole('button', { name: /^Jump to bar / }), lamps = sheet.locator('.gh-lamps i');
+	await expect(parts).toHaveText(['Am', 'F', 'C', 'G']);
+	await guitarShows(page, 'Am', 'NextF');
+	await expect(lamps).toHaveCount(8); // two bars of it
+	await expect(sheet.locator('.gh-lamps i.lit')).toHaveCount(8);
+	await expect(sheet.getByRole('img')).toHaveAccessibleName(/^Am: the strings from the lowest, /);
+	await expect(guitarSwitch(page, 'No capo')).toHaveCount(0); // open chords already
+	// Stopped, a chord on the strip is where Play starts
+	await parts.nth(2).click();
+	await guitarShows(page, 'C', 'NextG');
+	await sheet.getByRole('button', { name: 'Play', exact: true }).click();
+	await guitarShows(page, 'C', 'NextG');
+	await guitarShows(page, 'G', 'NextAm'); // on by itself, and round again
+	await guitarShows(page, 'Am', 'NextF');
+	await expect(sheet.locator('.gh-lamps i.lit')).not.toHaveCount(8);
+	// Playing, a jump at the next bar line
+	await parts.nth(3).click();
+	await guitarShows(page, 'G', 'NextAm');
+	await sheet.getByRole('button', { name: 'Stop', exact: true }).click();
+	// The notes to solo with: the chord's own named, its root apart
+	await guitarSwitch(page, 'Solo').click();
+	await expect(sheet.getByRole('img')).toHaveAccessibleName('The notes that fit over Am');
+	expect([...new Set(await sheet.locator('.gn-num.note').allTextContents())].sort()).toEqual(['A', 'C', 'E']);
+	await expect(sheet.locator('.gn-note.root').first()).toBeVisible();
+	// The loop: the pattern showing, one chord
+	await page.keyboard.press('Escape');
+	await page.getByRole('radiogroup', { name: 'What Play plays' }).getByRole('radio', { name: /Loop/ }).click();
+	await helperKey(page).click();
+	await expect(sheet.locator('.gh-next')).toHaveText('It stays on this chord');
+});
+
+test('item 98: a capo where it makes the song easier, said in its shapes; Drift\'s own chords in a loop', async ({ page }) => {
+	await page.evaluate(() => localStorage.setItem('ewave-studio2:guitar', '{"on":true}'));
+	await page.reload();
+	await chordSong(page, 'guitar-capo', 'C'); // Cm A♭ E♭ B♭: barre chords all
+	await helperKey(page).click();
+	const parts = guitarSheet(page).getByRole('button', { name: /^Jump to bar / });
+	await expect(guitarSwitch(page, 'Capo 3')).toHaveAttribute('aria-checked', 'true');
+	await expect(parts).toHaveText(['Am', 'F', 'C', 'G']);
+	await guitarShows(page, 'Amsounds as Cm', 'NextFsounds as A♭');
+	await guitarSwitch(page, 'No capo').click();
+	await expect(parts).toHaveText(['Cm', 'A♭', 'E♭', 'B♭']);
+	await guitarShows(page, 'Cm', 'NextA♭');
+	await page.keyboard.press('Escape');
+	// Nothing rolled, and Drift's plates by hand: its bars' chords (A C E, then C E G; an empty bar holds on)
+	await importDrift(page, 'guitar-drift', [[0, 1, 2], [], [1, 2, 3], [2, 3, 4]], (d) => { d.melody.keyRoot = 'A'; d.melody.keyScale = 'naturalMinor'; d.drift.length = 4; d.patterns.chainOn = false; delete d.patterns.songParts; });
+	await helperKey(page).click();
+	await expect(guitarSheet(page).locator('.gh-part')).toHaveText(['Am', 'Am', 'C', 'Em']);
+	await guitarShows(page, 'Am', 'NextC');
+	await expect(guitarSheet(page).locator('.gh-lamps i')).toHaveCount(8);
+});
+
+test.describe('the guitar helper on a phone', () => {
+	test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+	test('item 98: the ☰ menu turns it on and opens it; a key in the top bar from then; every word 10 px or more, nothing past the edge', async ({ page }) => {
+		await expect(helperKey(page)).toHaveCount(0);
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
+		const menu = page.getByRole('dialog', { name: 'Menu' });
+		await menu.getByRole('switch', { name: 'Guitar helper' }).click();
+		await expect(guitarSheet(page)).toBeVisible();
+		await expect(menu).toBeHidden();
+		await guitarSheet(page).getByRole('button', { name: 'Close' }).click();
+		await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
+		await helperKey(page).click();
+		for (const [width, height] of [[568, 320], [683, 331], [731, 331], [844, 390]]) {
+			await page.setViewportSize({ width, height });
+			for (const what of ['Chords', 'Solo']) {
+				await guitarSwitch(page, what).click();
+				await expect.poll(() => guitarSheet(page).evaluate((s) => {
+					const room = s.getBoundingClientRect(), wrong: string[] = [];
+					for (const e of s.querySelectorAll('button, .gh-name, .gh-lamps, .gh-neck, .gh-part, text, span')) {
+						const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()), r = e.getBoundingClientRect();
+						if (!r.width || !r.height) continue;
+						const svg = e.closest('svg'), k = svg && e.tagName === 'text' ? svg.getBoundingClientRect().height / 320 : 1;
+						if (own && parseFloat(getComputedStyle(e).fontSize) * k < 9.95) wrong.push(`small: ${e.textContent}`);
+						if (r.left < room.left - 1 || r.right > room.right + 1 || r.top < room.top - 1 || r.bottom > room.bottom + 1) wrong.push(`out: ${e.className} ${e.textContent}`);
+					}
+					return wrong;
+				}), `${width} × ${height}, ${what}`).toEqual([]);
+				expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), `${width} × ${height}`).toBe(true);
+			}
+		}
+	});
+
+	test('item 98: the ☰ menu\'s last row keeps each word on its key, with an Install key too', async ({ page }) => {
+		const foot = page.locator('.pc-pm-foot');
+		const openMenu = async () => {
+			await page.evaluate(() => window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt: () => { }, userChoice: Promise.resolve({ outcome: 'dismissed' }) })));
+			await page.getByRole('button', { name: 'Menu', exact: true }).click();
+			await expect(foot.getByRole('button', { name: 'Install app' })).toBeVisible();
+		};
+		await openMenu();
+		for (const [width, height] of [[568, 320], [683, 331], [731, 331], [844, 390], [1024, 768]]) {
+			await page.setViewportSize({ width, height });
+			if (width === 1024) { await page.reload(); await openMenu(); } // (a tablet: the Simple view)
+			await expect.poll(() => foot.evaluate((f) => [...f.querySelectorAll('button')].filter((b) => {
+				const words = document.createRange();
+				words.selectNodeContents(b);
+				return words.getBoundingClientRect().width > b.getBoundingClientRect().width || b.getBoundingClientRect().right > f.getBoundingClientRect().right + 1;
+			}).map((b) => b.textContent!.trim())), `${width} × ${height}`).toEqual([]);
+		}
+	});
+});
+// THE GUITAR HELPER END
