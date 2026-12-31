@@ -2,6 +2,7 @@
 // For unit tests only (snapshot.test.ts, presets.test.ts): settings shaped like
 // DrumSequencer's ProjectState, with helpers to reset, change and read them. Not used by the app.
 
+import { crashDefaults } from '../../audio/crash';
 import { encodeSample } from '../../audio/sample';
 import { SLOT_COUNT, emptyChain, emptyChainChop, emptyRepeats, emptyRhythm, emptySlots, type Chain, type Slots } from '../patterns/slots';
 import { ref, reactive, computed } from 'vue';
@@ -106,7 +107,7 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 		master: { enabled: ref(false) },
 		patterns: { slots: ref<Slots>(emptySlots()), current: ref(0), chain: ref<Chain>(emptyChain()), chainOn: ref(false), repeats: ref<number[]>(emptyRepeats()),
 			style: ref('any'), styleFlavor: ref(''), rolled: ref(''), songParts: ref<(SlotPart | null)[]>(Array(SLOT_COUNT).fill(null)),
-			chainChop: ref<boolean[]>(emptyChainChop().map((_, i) => i === 0)), chainCrash: ref<boolean[]>(emptyChainChop()), own: ref<OwnSounds>(noOwnSounds()), songSound: {}, ownAside: ref<OwnSounds>(noOwnSounds()),
+			chainChop: ref<boolean[]>(emptyChainChop().map((_, i) => i === 0)), chainCrash: ref<boolean[]>(emptyChainChop()), crash: reactive(crashDefaults()), own: ref<OwnSounds>(noOwnSounds()), songSound: {}, ownAside: ref<OwnSounds>(noOwnSounds()),
 			ambience: ref<SlotAmbience>(noAmbience(SLOT_COUNT).map((l, i) => (i === 1 ? ['wind'] : l))) },
 		ambience: { level: 0.9, even: true, distance: 0.5, breathe: -0.5 },
 		melody: reactive({
@@ -266,6 +267,7 @@ export function changeEverything(st: ProjectState) {
 	// Chop in the song (item 75): two cells marked
 	st.patterns.chainChop.value = st.patterns.chainChop.value.map((_, i) => i === 1 || i === 9);
 	st.patterns.chainCrash.value = st.patterns.chainCrash.value.map((_, i) => i === 4 || i === 12);
+	Object.assign(st.patterns.crash, { sound: 'backwards', level: 1.4, tune: -5 });
 	// The style and its flavour last rolled (item 64)
 	st.patterns.style.value = 'club';
 	st.patterns.styleFlavor.value = 'house-acid';

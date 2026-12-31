@@ -248,6 +248,10 @@ describe('the MIDI file', () => {
 		// The song's crash (item 79): a marked bar's first step, CRASH_NOTE at 102, a 16th long
 		const mc = readMidi(patternToMidi({ ...base, active: steps([]), bars: 3, drums: { rows: [row([]), row([]), row([]), row([])], crash: [false, true, true] } }));
 		expect(mc.notes.filter((n) => n.channel === 9).map((n) => [n.on / T, n.off - n.on + 1, n.note, n.velocity])).toEqual([[16, T, 57, 102], [32, T, 57, 102]]);
+		// Its Level (item 104): softer, louder up to a note's most, and none at 0
+		const vel = (crashLevel: number) => readMidi(patternToMidi({ ...base, active: steps([]), bars: 1, drums: { rows: [row([]), row([]), row([]), row([])], crash: [true], crashLevel } }))
+			.notes.filter((n) => n.channel === 9).map((n) => n.velocity);
+		expect([vel(1), vel(0.5), vel(2), vel(0)]).toEqual([[102], [51], [127], []]);
 		// The chain: bar 2 plays the second set of rows
 		const m2 = readMidi(patternToMidi({ ...base, active: steps([]), bars: 2, drums: { rows, barRows: [[row([0]), row([]), row([]), row([])], [row([]), row([]), row([]), row([15])]] } }));
 		expect(m2.notes.filter((n) => n.channel === 9).map((n) => [n.on / T, n.note])).toEqual([[0, 36], [31, 42]]);

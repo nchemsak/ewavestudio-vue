@@ -25,7 +25,8 @@ import { playNote } from './note';
 import { rhythmVoice, type RhythmSettings } from '../lib/machines/rhythm';
 import { bassVoice, type BassLane, type BassSettings } from '../lib/machines/bass';
 import { bassBarPlan, bassNoteFromHit, playBassNote, type BassNote, type BassSounding } from './bass';
-import { CRASH_LEVEL, CRASH_SOUND, DRUM_SLOTS, drumStepHits, everyPlays, playDrumHit, type DrumSounding } from './drums';
+import { CRASH_KIT, CRASH_LEVEL, crashBuffer, backwardsSeconds, backwardsTimes, playBackwards, type SongCrash } from './crash';
+import { DRUM_SLOTS, drumStepHits, everyPlays, playDrumHit, type DrumSounding } from './drums';
 import { feelKind, feltBass, feltDrums, feltSynth, kickPlays, type Felt } from './feel';
 import { loadDrumKit, drumKitNow, soundBuffer } from './drumKit';
 import { slotData, type Drums } from '../lib/machines/drums';
@@ -120,8 +121,11 @@ export type LiveEngineSettings = {
 	ambience?: { level: number; even: boolean; distance?: number; breathe?: number };
 	ambientSounds?: () => readonly AmbientSound[];
 	// The song's crash (item 79): asked at each bar line after onBarStart, whether the chain's bar
-	// starts with it (slots.ts, crashSongBar; missing: never)
+	// starts with it (slots.ts, crashSongBar; missing: never); and at each step, whether the next bar
+	// will (item 104: Backwards sounds in the bar before); and which one it is (crash.ts)
 	crashSong?: () => boolean;
+	crashNext?: () => boolean;
+	crash?: SongCrash;
 	// The master switch (master.ts, the plan's item 68; missing: off)
 	master?: { enabled: R<boolean> };
 	delay: {
@@ -1212,17 +1216,45 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		if (s.tape.enabled.value && !isPlaying.value) holdTapeNoise(t, h.end);
 	}
 
-	// The song's crash (item 79, drums.ts): the kit's CRASH_SOUND on a marked cell's first beat,
-	// through the Drums machine (heard or not, as its hits), one sounding at a time, as the export
+	// The song's crash (items 79 and 104, crash.ts): the Sizzle on a marked cell's first beat, or
+	// Backwards into it from the bar before, through the Drums machine (heard or not, as its hits),
+	// one sounding at a time, as the export
 	let crashing: DrumSounding | null = null;
-	function playCrash(time: number) {
-		const d = s.drums;
-		if (!d || !machineHeard('drums')) return;
-		const buffer = soundBuffer(drumKitNow()?.[CRASH_SOUND] ?? null);
-		if (!buffer) return;
+	let swelling = false; // Backwards sounds, into the next bar line
+	function crashNow(play: (buffer: AudioBuffer, c: SongCrash, amp: number) => DrumSounding | null): DrumSounding | null {
+		const c = s.crash, d = s.drums, sizzle = soundBuffer(drumKitNow()?.[CRASH_KIT] ?? null);
+		if (!c || !d || !sizzle) return null;
 		noteStarted();
+		return play(crashBuffer(audioCtx, sizzle, c.sound), c, CRASH_LEVEL * c.level * d.level);
+	}
+	/** A bar starts at `time`: Backwards is over; the Sizzle, if the bar has the crash */
+	function crashBar(time: number) {
+		if (swelling) crashing?.cut(time);
+		swelling = false;
+		if (s.crash?.sound !== 'sizzle' || !s.crashSong?.() || !machineHeard('drums')) return;
 		crashing?.cut(time);
-		crashing = playDrumHit(audioCtx, buffer, { time, amp: CRASH_LEVEL * d.level, tune: 0, decay: 1 }, [drumsBus.bus]);
+		crashing = crashNow((buffer, c, amp) => playDrumHit(audioCtx, buffer, { time, amp, tune: c.tune, decay: 1 }, [drumsBus.bus]));
+	}
+	/** A step at `time`, the bar ending at `end`: Backwards starts in it, if the next bar has the crash.
+	 * Asked at each step, so a mark, a jump or a new tempo in the middle of the bar still counts */
+	function crashStep(time: number, stepS: number, end: number) {
+		if (swelling || s.crash?.sound !== 'backwards') return;
+		const at = backwardsTimes(end, time, s.crash.tune);
+		if (!at || at.start >= time + stepS - 0.0005 || !s.crashNext?.() || !machineHeard('drums')) return;
+		crashing?.cut(at.start);
+		crashing = crashNow((buffer, c, amp) => playBackwards(audioCtx, buffer, { end, from: time, amp, tune: c.tune }, [drumsBus.bus]));
+		swelling = !!crashing;
+	}
+	/** The song's crash now, whole (its key's window) */
+	async function playCrashNow() {
+		await loadDrumKit().catch(() => null);
+		await wake();
+		const t = audioCtx.currentTime + 0.003;
+		crashing?.cut(t);
+		crashing = crashNow((buffer, c, amp) => (c.sound === 'backwards'
+			? playBackwards(audioCtx, buffer, { end: t + backwardsSeconds(c.tune), from: t, amp, tune: c.tune }, [drumsBus.bus])
+			: playDrumHit(audioCtx, buffer, { time: t, amp, tune: c.tune, decay: 1 }, [drumsBus.bus])));
+		if (crashing && s.tape.enabled.value && !isPlaying.value) holdTapeNoise(t, crashing.end);
 	}
 
 	// Drums voice END
@@ -1727,6 +1759,8 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		stopDrift();
 		endRing(audioCtx.currentTime + 0.02);
 		openRevAtRest(); // REV: the gate for a note with no next hit
+		if (swelling) crashing?.cut(audioCtx.currentTime); // Backwards: it stops with the song
+		swelling = false;
 		isPlaying.value = false;
 		currentStep.value = -1;
 		stepIndex = 0;
@@ -1783,9 +1817,11 @@ export function useLiveEngine(s: LiveEngineSettings) {
 				// The pattern's ambient sounds (item 82)
 				applyAmbient(startTime);
 				// The song's crash (item 79), where the chain's bar starts with it
-				if (s.crashSong?.()) playCrash(startTime);
+				crashBar(startTime);
 				barCount++;
 			}
+			// The song's crash backwards, into the next bar (item 104)
+			crashStep(startTime, stepDuration, startTime + (stepLength.value - stepIndex) * stepDuration);
 			// Drift's guitar: this step's strum
 			wall?.step({ time: startTime, stepS: stepDuration, swing: swing.value, bar: barCount - 1, step: stepIndex, steps: stepLength.value });
 			// Drift's Motion: this step's points; its Pulse: this step's gate or dip
@@ -1947,6 +1983,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		playBassNow,
 		playDrumNow,
 		playDrumSound,
+		playCrashNow,
 		playSampleNow,
 		previewDriftBar,
 		hearAmbient,

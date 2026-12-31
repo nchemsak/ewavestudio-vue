@@ -214,10 +214,11 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
 }
 
 // ── The Pads page's waves (the Synth's; PhoneLayout.vue places them under Edit): the eight tiles
-//    four by two, each its picture over its name, a third row of the guitar's three and Random, the
-//    same size (item 97, the maintainer's note 5a: "bigger wave keys"; 44 px tall without names
-//    until then), then the Sample strip. The guitar's three and the eight have grids of their own,
-//    in as many columns and rows as they span here, so all twelve line up ──
+//    four by two, each its picture over its name, a third row of the guitar and Random (item 97, the maintainer's note 5a: "bigger wave keys"; 44 px tall without names
+//    until then), then the Sample strip. The guitar and the eight have grids of their own, in as many
+//    columns and rows as they span here, so all line up. Since item 104 the guitar is Sing alone, two
+//    tiles wide as Random is; a song with Howl or Clear on a pad has their keys too, two in the same
+//    room, three a tile each ──
 .pv-waves {
     --wgap: 6px;
     height: 100%;
@@ -241,8 +242,15 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
     min-height: 0;
     min-width: 0;
 }
+.pv-wguitar,
+.pv-rtile {
+    grid-column: span 2;
+}
+.pv-waves[data-guitars='3'] {
+    .pv-wguitar { grid-column: span 3; }
+    .pv-rtile { grid-column: span 1; }
+}
 .pv-wguitar {
-    grid-column: 1 / span 3;
     border-radius: 10px;
     gap: inherit;
     display: grid;
@@ -341,9 +349,6 @@ html:not(.theme-sunrise) & .pv-page:not(.pv-fx) .knob-wrapper:is(.knob-small, .k
         grid-row: auto;
         grid-template-columns: repeat(8, minmax(0, 1fr));
         grid-template-rows: minmax(0, 1fr);
-    }
-    .pv-wguitar {
-        grid-column: span 3;
     }
     .pv-waves :is(.wave-label, .gs-key) {
         font-size: var(--fs-1);

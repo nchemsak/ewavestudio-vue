@@ -276,7 +276,7 @@ export async function buildExportFiles(
 				pitches: state.pattern.pitches, waveforms: state.pattern.waveforms, ratchets: state.pattern.ratchets, accents: state.pattern.accents, every: state.pattern.every,
 				repeatNotes: state.pattern.repeatNotes, repeatChord: state.pattern.repeatChord, name: meta.project,
 				bass: state.bass && { pattern: state.bass.pattern, barPatterns: state.bass.barPatterns },
-				drums: state.drums && { rows: state.drums.rows, barRows: state.drums.barRows, muted: state.drums.slots.map((sl) => sl.muted), notes: state.drums.slots.map((sl) => sl.note), feel: state.drums.slots.map((sl) => sl.feel ?? 'hat'), crash: state.drums.crash?.bars },
+				drums: state.drums && { rows: state.drums.rows, barRows: state.drums.barRows, muted: state.drums.slots.map((sl) => sl.muted), notes: state.drums.slots.map((sl) => sl.note), feel: state.drums.slots.map((sl) => sl.feel ?? 'hat'), crash: state.drums.crash?.bars, crashLevel: state.drums.crash?.level },
 				drift: state.drift && { chords: state.drift.chords, length: state.drift.length, plateHz: state.drift.plateHz,
 					voicing: state.drift.voice.voicing, octave: state.drift.voice.octave, strikes: state.drift.strikes, lifts: state.drift.lifts },
 			}),

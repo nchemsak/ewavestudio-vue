@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-	armAt, clampBody, createGuitarSource, createWall, cutRing, driftFades, DRIFT_BODIES, GUITAR_LABELS, GUITAR_NAMES, GUITAR_WAVES, isGuitarWave, isWall,
+	armAt, clampBody, createGuitarSource, createWall, cutRing, driftFades, DRIFT_BODIES, GUITAR_LABELS, GUITAR_NAMES, GUITAR_WAVES, guitarsFor, isGuitarWave, isWall,
 	RING_ATTACK_S, ringEnvelope, ringOut, strumHit, strumLength, wallFades, wallTone, WALLS, type WallKind,
 } from './guitar';
 import { PAD_WAVE_IDS, padWaveLabel, RANDOM_WAVE_IDS } from './waves';
@@ -164,6 +164,13 @@ describe('The long note (the Synth on a guitar)', () => {
 			expect(GUITAR_LABELS[w]).toContain(GUITAR_NAMES[w]);
 		}
 		expect([isGuitarWave('sine'), isGuitarWave('sample'), isGuitarWave(undefined)]).toEqual([false, false, false]);
+	});
+
+	it('Sing alone has a key; Howl or Clear only where a pad plays it (item 104)', () => {
+		expect(guitarsFor([])).toEqual(['gtr-sing']);
+		expect(guitarsFor(['sine', 'gtr-sing', undefined, 'sample'])).toEqual(['gtr-sing']);
+		expect(guitarsFor(['sine', 'gtr-howl', 'gtr-howl'])).toEqual(['gtr-sing', 'gtr-howl']);
+		expect(guitarsFor(['gtr-clear', 'gtr-howl'])).toEqual(['gtr-sing', 'gtr-howl', 'gtr-clear']);
 	});
 
 	it('everything that sounds follows the note\'s pitch, so a slide, the pitch envelope and the LFO move it', () => {

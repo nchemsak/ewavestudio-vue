@@ -140,7 +140,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useLayer } from '../composables/useLayer';
 import WaveIcon from './WaveIcon.vue';
 import { WAVE_IDS, padWaveLabel, HARMONICS, harmonicCycle, type PadWave } from '../audio/waves';
-import { GUITAR_WAVES, stringSeries } from '../audio/guitar';
+import { guitarsFor, stringSeries } from '../audio/guitar';
 import { SAMPLE_WAVE } from '../audio/sample';
 import { RATCHET_COUNTS, type RepeatNotes } from '../audio/ratchet';
 import { padHue } from '../lib/padColour';
@@ -292,9 +292,9 @@ function stepOctave(d: number): void {
 const bass = computed(() => props.wave === undefined && !props.drumStep);
 const waveLocal = ref<PadWave>(props.wave ?? 'sine');
 watch(() => props.wave, (v) => { if (v) waveLocal.value = v; });
-// The eight waves, the guitar's three (item 95), and the recording when there is one (or this pad still plays it)
+// The eight waves, the guitar (item 95; Howl or Clear only on a pad that has it, item 104), and the recording when there is one (or this pad still plays it)
 const waveChoices = computed<PadWave[]>(() =>
-    [...WAVE_IDS, ...GUITAR_WAVES, ...(props.hasSample || props.wave === SAMPLE_WAVE ? [SAMPLE_WAVE] as const : [])]);
+    [...WAVE_IDS, ...guitarsFor([props.wave]), ...(props.hasSample || props.wave === SAMPLE_WAVE ? [SAMPLE_WAVE] as const : [])]);
 function setWave(w: PadWave): void { waveLocal.value = w; emit('update:wave', w); }
 const showRepeats = computed(() => typeof props.ratchet === 'number');
 const noiseHeard = computed(() => (drum.value ? props.drumStep!.chance < 100 || props.drumStep!.ghost : !bass.value && !!props.noise));

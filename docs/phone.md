@@ -110,7 +110,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     - **Sound** (the Synth's; item 25, option A): Envelope, Pitch and Filter as the desktop's
       screens, a finger dragging a grip (PR 107), their mini knobs at 34 px; under them the wave
       keys (five across, 36 px tall, a Random key two wide in the accent, lit only while every pad
-      plays that wave; six across since item 95, the guitar's three after the eight, "GTR" small over the
+      plays that wave; six across in item 95, the guitar's three after the eight; five again since item 104, Sing alone (six in a song that has Howl or Clear), "GTR" small over the
       name, and Random one wide) over the desktop's **Sample strip** (`SampleTile`, 44 px: REC, the
       recording, its dice, Length), and **FM over Unison**, the desktop's cards `compact` (the
       ribbon, the ratio or voices keys, 36 px, the mini knobs, 38 px; no screen; see "The shape

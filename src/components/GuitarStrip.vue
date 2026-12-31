@@ -1,13 +1,14 @@
 <!-- src/components/GuitarStrip.vue -->
 <!-- The Waveforms card's guitar (the plan's item 95, src/audio/guitar.ts): one long note that hangs until
-     the lane's next one and starts to feed back, in three kinds, each a wave for the pads as a tile's is.
-     A strip of three caps under the wave tiles, over the Sample strip, in every view. No tick box: Random
-     never picks one, since each pad's note would cut the last one's short. `tiles` (the Simple view's,
-     item 97): three keys as big as a wave's, each a guitar in a colour of its own. -->
+     the lane's next one and starts to feed back, a wave for the pads as a tile's is. Sing alone since
+     item 104; Howl and Clear have a key only in a song that plays them (`waves`, guitarsFor()). A strip
+     under the wave tiles, over the Sample strip, in every view. No tick box: Random never picks one,
+     since each pad's note would cut the last one's short. `tiles` (the Simple view's, item 97): keys as
+     big as a wave's, each a guitar in a colour of its own. -->
 <template>
-    <div class="gs" :class="{ tiles }" role="radiogroup" aria-label="Guitar">
+    <div class="gs" :class="{ tiles }" role="radiogroup" aria-label="Guitar" :style="{ '--n': waves.length }">
         <span v-if="!tiles" class="gs-name" aria-hidden="true">Guitar</span>
-        <button v-for="w in GUITAR_WAVES" :key="w" type="button" class="gs-key hw-cap" :class="{ 'is-active': lit === w }" role="radio"
+        <button v-for="w in waves" :key="w" type="button" class="gs-key hw-cap" :class="{ 'is-active': lit === w }" role="radio"
             :aria-checked="lit === w ? 'true' : 'false'" :aria-label="GUITAR_LABELS[w]" :title="TIPS[w]" @click="emit('pick', w)">
             <svg v-if="tiles" class="gs-pic" :data-wave="w" viewBox="0 0 100 100" aria-hidden="true">
                 <g transform="rotate(38 50 50)">
@@ -21,9 +22,9 @@
 </template>
 
 <script setup lang="ts">
-import { GUITAR_LABELS, GUITAR_NAMES, GUITAR_WAVES, type GuitarWave } from '../audio/guitar';
+import { GUITAR_LABELS, GUITAR_NAMES, type GuitarWave } from '../audio/guitar';
 
-defineProps<{ lit: string | null; tiles?: boolean }>(); // the wave every pad plays
+defineProps<{ lit: string | null; waves: readonly GuitarWave[]; tiles?: boolean }>(); // the wave every pad plays, the keys
 const emit = defineEmits<{ (e: 'pick', w: GuitarWave): void }>();
 
 const TIPS: Record<GuitarWave, string> = {
@@ -36,7 +37,7 @@ const TIPS: Record<GuitarWave, string> = {
 <style scoped>
 .gs {
     display: grid;
-    grid-template-columns: auto repeat(3, minmax(0, 1fr));
+    grid-template-columns: auto repeat(var(--n), minmax(0, 1fr));
     align-items: stretch;
     gap: 6px;
     width: 100%;
@@ -95,8 +96,8 @@ const TIPS: Record<GuitarWave, string> = {
     box-shadow: 0 0 6px var(--hw-led, #5dffb0);
 }
 
-/* The Simple view's three: a picture over the name, as a wave's tile */
-.gs.tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: inherit; }
+/* The Simple view's: a picture over the name, as a wave's tile */
+.gs.tiles { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: inherit; }
 .gs.tiles .gs-key { flex-direction: column; position: relative; }
 .gs.tiles .hw-led { position: absolute; top: 7px; left: 7px; }
 .gs-pic { flex: 1 1 0; min-height: 0; width: auto; aspect-ratio: 1; }

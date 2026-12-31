@@ -5,7 +5,7 @@
 // (scripts/audition-roll-song-3); item 85 tidied the list: four new names, one style and six
 // flavours out of it; item 87 put sixteen in, which the maintainer kept from another page
 // (scripts/audition-kinds-87); items 90 and 91 four and two more, and item 94 two for three; item 101 put five
-// names in and took five out. A style steers every die that rolls a sound, a pattern or a song: each
+// names in and took five out; item 104 put three in and took two of Fuzz's versions out. A style steers every die that rolls a sound, a pattern or a song: each
 // machine's Sound and Pattern dice, the Song dice and Roll a song, which also sets the tempo, the
 // swing and the scale. This file is their names, the saved values' checks and the loader of their
 // recipes (recipes.ts, a chunk of its own, as the drum kit's data: loaded when a style is first
@@ -25,6 +25,7 @@ export const STYLES: readonly Style[] = [
 		{ id: 'ambient-garden', name: 'Garden' },
 		{ id: 'ambient-cinematic', name: 'Cinematic' }, // two versions, as Slipstream has three (item 101)
 		{ id: 'ambient-cinematic-keys', name: 'Cinematic' },
+		{ id: 'ambient-ritual', name: 'Ritual' }, // slow, huge drums (item 104)
 		{ id: 'beach-dub', name: 'Dub' }, // from Beach (item 87)
 	// (left the list in item 101, with Phase, Marbles, Wonky and Dungeon)
 	], gone: [{ id: 'ambient-bells', name: 'Bells' }] },
@@ -48,6 +49,7 @@ export const STYLES: readonly Style[] = [
 		{ id: 'club-dubstep', name: 'Dubstep' }, // (item 101)
 		{ id: 'club-dubstep-heavy', name: 'Dubstep' },
 		{ id: 'club-garage-night', name: 'UK garage' },
+		{ id: 'club-afro', name: 'Afro house' }, // (item 104)
 	], gone: [{ id: 'techno-industrial', name: 'Industrial' }] },
 	{ id: 'dnb', name: 'Drum and bass', short: 'Drum&bass', flavors: [
 		{ id: 'dnb-liquid', name: 'Liquid' },
@@ -88,6 +90,8 @@ export const STYLES: readonly Style[] = [
 		{ id: 'lofi-lofi', name: 'Lofi' },
 		{ id: 'lofi-triphop', name: 'Trip hop' },
 		{ id: 'lofi-noir', name: 'Noir' },
+		{ id: 'lofi-downtempo', name: 'Downtempo' }, // two versions (item 104)
+		{ id: 'lofi-downtempo-desk', name: 'Downtempo' },
 	], gone: [{ id: 'lofi-chill', name: 'Chillhop' }, { id: 'idm-wonky', name: 'Wonky' }] }, // (Wonky from Glitch, item 85)
 	// Daydream and Nightmare (item 85): Horror in two, its saved id the Nightmare's; Daydream has
 	// Beach's place in the list
@@ -96,10 +100,9 @@ export const STYLES: readonly Style[] = [
 		{ id: 'idm-warm', name: 'Warm' }, // from Glitch
 		{ id: 'daydream-pop', name: 'Dream pop' },
 		{ id: 'daydream-gaze', name: 'Gaze' },
-		{ id: 'daydream-fuzz', name: 'Fuzz' }, // heavy shoegaze, on the guitar (item 95): three versions
-		{ id: 'daydream-fuzz-heavy', name: 'Fuzz' },
-		{ id: 'daydream-fuzz-bright', name: 'Fuzz' },
-	] },
+		{ id: 'daydream-fuzz', name: 'Fuzz' }, // heavy shoegaze, on the guitar (item 95)
+	// (two of its three versions, with Howl and Clear, left the list in item 104)
+	], gone: [{ id: 'daydream-fuzz-heavy', name: 'Fuzz' }, { id: 'daydream-fuzz-bright', name: 'Fuzz' }] },
 	{ id: 'horror', name: 'Nightmare', short: 'Nightmare', flavors: [
 		{ id: 'horror-haunted', name: 'Haunted' },
 		{ id: 'horror-soundtrack', name: 'Soundtrack' },

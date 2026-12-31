@@ -26,7 +26,8 @@ import { createPingPong } from "../pingPong";
 import { createTape, tapeSettings, type Tape, type TapeMode } from "../tape";
 import { sampleBuffer, type SampleData } from "../sample";
 import { bassNotesForBar, playBassNote, type BassPattern, type BassSounding, type BassVoice } from "../bass";
-import { CRASH_LEVEL, DRUM_SLOTS, drumHitsForBar, everyPlays, everyUsed, playDrumHit, type DrumRow, type DrumSounding } from "../drums";
+import { crashBuffer, CRASH_LEVEL, playBackwards, type SongCrash } from '../crash';
+import { DRUM_SLOTS, drumHitsForBar, everyPlays, everyUsed, playDrumHit, type DrumRow, type DrumSounding } from "../drums";
 import { feltBass, feltDrums, feltSynth, kickPlays, type FeelKind } from "../feel";
 import { soundBuffer } from "../drumKit";
 import { barChordKey, createDriftFilter, createParticleGate, driftNoteRuns, GRAIN_RATE, playDriftNote, type DriftVoice } from "../drift";
@@ -97,9 +98,9 @@ export type StepSequencerState = {
 		// (drums.ts, the plan's item 68; missing: off); `feel`: what its sound is to Feel (feelKind())
 		slots: { data: SampleData | null; tune: number; decay: number; level: number; muted: boolean; note?: number; snap?: boolean; feel?: FeelKind }[];
 		level: number; pedals?: number; rows: DrumRow[]; barRows?: DrumRow[][];
-		// The song's crash (item 79, drums.ts's CRASH_SOUND): its sound and each bar's mark (bar b:
-		// bars[b % length]), on the bar's first step at CRASH_LEVEL (missing: none)
-		crash?: { data: SampleData | null; bars: boolean[] };
+		// The song's crash (items 79 and 104, crash.ts): the kit's Sizzle, which crash it makes, and
+		// each bar's mark (bar b: bars[b % length]), the bar that starts with it (missing: none)
+		crash?: SongCrash & { data: SampleData | null; bars: boolean[] };
 	};
 	// The Drift machine (src/audio/drift.ts; missing: none): its voice, level, Pedals (its reverb
 	// send), and chords (a bar's plates, repeating every `length` bars, counted from the first
@@ -844,15 +845,19 @@ export function scheduleStepSequencer(
 				}, [drumsBus]);
 			}
 		});
-		// The song's crash (item 79): a marked cell's first bar starts with it, one sounding at a time, as live
-		const crash = d.crash?.bars.length ? soundBuffer(d.crash.data) : null;
+		// The song's crash: a marked cell's first bar starts with it, or (Backwards) the bar before ends in
+		// it, the last bar too where the song goes round; one sounding at a time, as live
+		const c = d.crash?.bars.length ? d.crash : undefined, sizzle = c ? soundBuffer(c.data) : null;
 		let crashing: DrumSounding | null = null;
-		if (crash) {
+		if (c && sizzle) {
+			const buffer = crashBuffer(ctx, sizzle, c.sound), barS = state.stepsCount * stepDuration;
 			players.push((bar) => {
-				if (!d.crash!.bars[bar % d.crash!.bars.length]) return;
-				const barStart = t0 + bar * state.stepsCount * stepDuration;
-				crashing?.cut(barStart);
-				crashing = playDrumHit(ctx, crash, { time: barStart, amp: CRASH_LEVEL * barMix(bar).drums.level, tune: 0, decay: 1 }, [drumsBus]);
+				const back = c.sound === 'backwards', on = !back ? bar : bar + 1 < bars ? bar + 1 : state.loop ? 0 : -1;
+				if (on < 0 || !c.bars[on % c.bars.length]) return;
+				const barStart = t0 + bar * barS, amp = CRASH_LEVEL * c.level * barMix(bar).drums.level;
+				if (!back) crashing?.cut(barStart);
+				crashing = back ? playBackwards(ctx, buffer, { end: barStart + barS, from: barStart, amp, tune: c.tune }, [drumsBus])
+					: playDrumHit(ctx, buffer, { time: barStart, amp, tune: c.tune, decay: 1 }, [drumsBus]);
 			});
 		}
 	}

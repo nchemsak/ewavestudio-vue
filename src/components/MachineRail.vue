@@ -137,6 +137,8 @@
         <div class="mr-patterns">
         <h2 v-if="song" class="mr-title mr-song">Song</h2>
         <div ref="slotsEl" class="mr-slots" role="group" aria-label="Patterns">
+            <!-- The song's crash (item 104, CrashKey.vue): beside SONG -->
+            <slot name="crash" />
             <!-- The caption: Pattern, Copy A to, or for a few seconds what the pattern die rolled (a
                  bubble over the row where the caption has no room); with the pointer on it, what it
                  rolls ("Roll B · breakdown"). What Roll a song and the Song dice made is in the
@@ -171,8 +173,8 @@
              with the song's length until then), each its pattern's letter over how many times
              it plays (×1 ×2 ×4 ×8), over Chop's mark (item 75, look B of three mockups: a click
              marks the cell, a cut edge drawn; with any cell marked, Chop plays only in those) and
-             beside it the crash's (item 79: a cymbal drawn; marked, the cell starts with the
-             Sizzle on its beat 1) -->
+             beside it the crash's (item 79: a cymbal drawn; marked, the song's crash plays there:
+             the Sizzle from its beat 1, or Backwards into it, item 104) -->
         <div class="mr-chain" role="group" aria-label="Song">
             <div class="mr-links" :class="{ off: !chainOn && chainUsable }">
                 <div v-for="(c, i) in chain" :key="i" class="mr-link" :class="{ filled: c != null, now: i === chainPlaying }" :style="slotColour(c)">
@@ -188,7 +190,7 @@
                         :title="chopTitle(i)" @click="emit('chain-chop', i)"></button>
                     <button type="button" class="mr-link-crash" :class="{ on: !!chainCrash?.[i] }" :disabled="c == null"
                         :aria-pressed="chainCrash?.[i] ? 'true' : 'false'" :aria-label="`Cell ${i + 1}: Crash`"
-                        :title="`Cell ${i + 1}: ${chainCrash?.[i] ? 'a crash on its beat 1' : 'no crash'}`" @click="emit('chain-crash', i)"></button>
+                        :title="`Cell ${i + 1}: ${!chainCrash?.[i] ? 'no crash' : crashBack ? 'a backwards crash into its beat 1' : 'a crash on its beat 1'}`" @click="emit('chain-crash', i)"></button>
                 </div>
             </div>
         </div>
@@ -250,7 +252,8 @@ const props = defineProps<{
     chainPlaying: number;       // the cell playing, −1 for none
     chainChop?: boolean[];      // Chop's marks on the cells (item 75; none marked: Chop plays in all)
     chopOn?: boolean;           // Chop is on (its row under the machines), else the marks are dim
-    chainCrash?: boolean[];     // the crash's marks on the cells (item 79): the Sizzle on a cell's beat 1
+    chainCrash?: boolean[];     // the crash's marks on the cells (item 79): it plays on a cell's beat 1
+    crashBack?: boolean;        // the song's crash is Backwards (item 104): it ends there
     slotNote?: string;          // what the pattern die rolled, for a few seconds ("B again · bridge")
     slotPlace?: string;         // the slot showing's place in the song, which the pattern die rolls (item 69): "breakdown"
     song?: boolean;             // the Full view's Song part, the page's width (item 83)
@@ -936,6 +939,12 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     white-space: normal;
     line-height: 11px;
     max-height: 22px;
+}
+
+/* Room for the caption's words beside the crash's key (item 104) */
+@container mr-patterns (max-width: 439px) {
+    .mr-slots { gap: 4px; }
+    .mr-cap { letter-spacing: 0; }
 }
 
 /* Where the caption has no room (six keys since item 70: below 420 px; the rail beside the
