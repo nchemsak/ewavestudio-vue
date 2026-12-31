@@ -148,7 +148,7 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
     scripts/webkit-check.mjs` in another terminal; about a minute), the Full view and the Simple
     view each open as a first visit, light the quick tour's five steps by Next (item 57), roll a song, play
     and stop, with no errors in the console; the Melody Maker's falling notes come down onto the keys that light
-    (item 99); while
+    (item 99), and the guitar helper turned on, its fingers on the neck and its lamps counting down (item 98); while
     the Full view plays, its backs are turned round too (item 83: all four with their cables, a pedal's
     key clicked, the sand in the cables seen moving, Drift unplugged and its label read, then the fronts again). Then a pad changed and a reload: the
     song nobody saved is there again (item 84's safety copy), and in the Full view once more after a Save.
@@ -222,6 +222,9 @@ Item 97's parts are in a chunk of their own from the start (`components/simple/`
 view shows), and with the classic LFO card removed it made 796.3 kB from 799.2.
 Item 100 gave the albums their fourteen covers (5 kB, and 18 kB of CSS) and split off **the sand in the cables**
 (`src/lib/sand.ts`, 3 kB, fetched as the Full view shows): 794.5 kB.
+Item 98's guitar helper is a chunk of its own (18 kB); its keys and settings brought the main chunk to 799.7 kB, so
+**Drift's pads in the Full view** (`DriftPads.vue`, 6 kB and 8 kB of CSS) are one too, fetched at start as phone mode's
+are: 794.5 kB.
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works

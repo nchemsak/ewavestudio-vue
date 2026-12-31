@@ -54,7 +54,8 @@ files.
     1100 px wide in the middle of the screen, Open's list a well (its ☆, search box and ★ Starred
     since item 78 a finger's size, and under it "Saved in this browser only" with Back up, item 81;
     the three albums over it, item 84, their keys 44 px or more, in sight as it scrolls:
-    docs/projects.md). Phone mode's menu is as it was. Since item 84 it has no Clear all saves…, and
+    docs/projects.md). Phone mode's menu is as it was. Since item 98 its last row has the guitar helper's switch too
+    (docs/guitar.md). Since item 84 it has no Clear all saves…, and
     the ☰ wears a dot while a song isn't saved, as phone mode's does (docs/phone.md).
     **Since item 77** (the maintainer's note 10 after PR 196) the menu is the app's frame: the
     frame's padding (its size cap from 1440 × 960 too) and a head the top bar's height (48 px,

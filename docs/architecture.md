@@ -173,6 +173,9 @@ src/components/
   RandomWaveTile.vue     The Waveforms card's Random: a tall tile that rolls the pads' waves and
                          shows their mix (see "Layout" under Conventions)
   GuitarStrip.vue        The Waveforms card's guitar: Sing, Howl and Clear (item 95, docs/guitar.md)
+  GuitarHelper.vue, GuitarNeck.vue, GuitarIcon.vue  The guitar helper (item 98, off until it's turned on): the
+                         chord now and the next over a guitar's neck, a chunk of its own; its neck; its
+                         key's picture (docs/guitar.md, "The guitar helper")
   SampleTile.vue         The Waveforms card's Sample strip: REC, the recording to pick, its tick
                          box (in Random's mix) and Length (see
                          "Sample a sound")
@@ -275,6 +278,8 @@ src/lib/export/          Export helpers (pure, unit-tested): audio.ts (loop fold
                          trimming, normalizing), midi.ts (MIDI file; in the export engine's chunk),
                          midiNotes.ts (note numbers, the app's own), zip.ts, unzip.ts (a backup's, item
                          81), names.ts
+src/lib/guitar.ts        A chord's shape on a guitar, the capo, the notes to solo with (item 98; docs/guitar.md)
+src/lib/guitarSong.ts    Each bar's chord, and where the song is among them, for the guitar helper
 src/lib/random.ts        Seeded random numbers (export stems; tests)
 src/lib/about.ts         The About panel's feedback address, Ko-fi link and version (each part
                          shows once set)
@@ -399,6 +404,7 @@ src/composables/useUndoHistory.ts  When to record an undo step, and applying und
 src/composables/useLfoVisual.ts  The LFO visualizer's clock (on the views' clock)
 src/composables/useDriftMotion.ts  Where Drift's Motion has the X/Y pad's dot, on each tick
 src/composables/useFirstGenerate.ts  Whether Generate has been pressed in this browser (the hint)
+src/composables/useGuitar.ts     The guitar helper's settings: on, Lefty, the capo (item 98)
 src/composables/useTour.ts       Whether the quick tour is on, and who is still owed it (item 57)
 src/composables/useHoldRepeat.ts  − / + keys that run while held; the tempo's number dragged (item 72)
 src/composables/usePlayhead.ts  The Melody Maker screen's playhead: where the bar is, on each tick

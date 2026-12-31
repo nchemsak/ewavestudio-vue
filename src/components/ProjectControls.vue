@@ -56,9 +56,14 @@
                 <div class="pc-pm-foot">
                     <ThemeToggle />
                     <!-- Only while the browser offers it -->
-                    <button v-if="pwa.state.canInstall" class="pc-pm-install" @click="installApp">Install app…</button>
+                    <button v-if="pwa.state.canInstall" class="pc-pm-install pc-pm-app" aria-label="Install app" title="Install app…" @click="installApp">
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 12v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h4M9 18h4M17 2v6m-3-3 3 3 3-3" /></svg><span>Install app…</span></button>
+                    <!-- The guitar helper (item 98): turned on, it opens, and its key is in the top bar from then -->
+                    <button class="pc-pm-install pc-pm-guitar" role="switch" :aria-checked="guitar.on ? 'true' : 'false'" aria-label="Guitar helper"
+                        :title="guitar.on ? 'Guitar helper: on' : 'Guitar helper: the song’s chords, and where your fingers go'"
+                        @click="setGuitar({ on: !guitar.on }); guitar.on && emit('guitar')"><GuitarIcon /></button>
                     <!-- The About panel (item 56): what the app is, help, feedback, privacy -->
-                    <button class="pc-pm-install" @click="emit('about')">About &amp; help</button>
+                    <button class="pc-pm-install pc-pm-about" @click="emit('about')">About &amp; help</button>
                 </div>
             </div>
 
@@ -347,6 +352,8 @@ import { comparableProject } from '../lib/patterns/slots';
 import { headingFor } from '../lib/menuAim';
 import AppLogo from './AppLogo.vue';
 import ThemeToggle from './ThemeToggle.vue';
+import GuitarIcon from './GuitarIcon.vue';
+import { guitar, setGuitar } from '../composables/useGuitar';
 
 const TITLE_MAX_CHARS = 28;
 const store = useProjectStore();
@@ -374,6 +381,7 @@ const startHash = ref<string>('');
 // `menu`: phone mode's ☰ menu instead of the top bar (the plan's item 22), open while `menuOpen`
 const props = defineProps<{ exporting?: boolean; canUndo?: boolean; canRedo?: boolean; menu?: boolean; menuOpen?: boolean; play?: boolean }>();
 const emit = defineEmits<{
+    (e: 'guitar'): void; // the guitar helper, just turned on (item 98)
     (e: 'export-audio'): void; (e: 'undo'): void; (e: 'redo'): void;
     (e: 'close'): void; (e: 'desktop'): void; (e: 'reset', sound: boolean): void;
     (e: 'about'): void; // the ☰ menu's About & help (item 56)
@@ -1284,8 +1292,9 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     min-height: 36px;
 }
 
-/* Phones up to 720 px wide: each theme's key as wide as its name ("Synthwave" ran under the next) */
-@media (max-width: 720px) {
+/* Phones: each theme's key as wide as its name ("Synthwave" ran under the next). With the guitar's key
+   and an Install key in the row too (item 98), they need it up to 900 px */
+@media (max-width: 900px) {
     .pc-pm-foot :deep(.pt-btn-group) {
         grid-template-columns: repeat(4, auto);
     }
@@ -1293,6 +1302,12 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     .pc-pm-foot :deep(.pt-btn) {
         min-width: 0;
         padding-inline: 0;
+    }
+}
+
+@media (max-width: 760px) {
+    .pc-pm-foot :deep(.pt-btn) {
+        font-size: 11px;
     }
 }
 
@@ -1311,6 +1326,64 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     color: var(--pt-text);
     font: inherit;
     font-size: 12px;
+}
+
+/* Install app…: in words where there's room, and a phone with an arrow into it where there isn't */
+.pc-pm-app svg {
+    display: none;
+}
+
+@media (max-width: 1100px) {
+    .pc-pm-app {
+        display: grid;
+        place-items: center;
+        padding: 0 9px;
+    }
+
+    .pc-pm-app svg {
+        display: block;
+    }
+
+    .pc-pm-app span {
+        display: none;
+    }
+}
+
+/* The guitar helper's switch: its picture, lit while it's on */
+.pc-pm-guitar {
+    display: grid;
+    place-items: center;
+    padding: 0 9px;
+    font-size: 15px;
+}
+
+.pc-pm-guitar[aria-checked='true'] {
+    color: var(--hw-led);
+    border-color: var(--hw-led);
+}
+
+/* (narrow phones: its words in two lines, for the others' room) */
+@media (max-width: 760px) {
+    .pc-pm-about {
+        padding: 0 6px;
+        font-size: 11px;
+        line-height: 1.15;
+        width: 58px;
+    }
+}
+
+@media (max-width: 600px) {
+    .pc-pm-foot {
+        gap: 4px;
+    }
+
+    .pc-pm-foot :deep(.pt-btn-group) {
+        gap: 4px;
+    }
+
+    .pc-pm-app, .pc-pm-guitar {
+        padding: 0 6px;
+    }
 }
 
 .pc-pm-side {

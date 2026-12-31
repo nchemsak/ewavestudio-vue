@@ -934,7 +934,7 @@ function inKey(a: PatternSlot, p: SongPart | null, ctx: SongContext): { a: Patte
 	};
 }
 /** The root so many semitones above another */
-const rootUp = (root: string, semis: number) => {
+export const rootUp = (root: string, semis: number) => {
 	const pc = mod((NOTE_TO_SEMITONE[root] ?? 9) + semis, 12);
 	return Object.keys(NOTE_TO_SEMITONE).find((k) => NOTE_TO_SEMITONE[k] === pc) ?? root;
 };

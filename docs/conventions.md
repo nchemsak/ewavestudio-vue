@@ -429,7 +429,8 @@ own, and on a phone Back up lay under the Phone view key.
     `--piece-from`, `--piece-to`). Phone mode and the Simple view keep their one frame.
   - **The top bar** is the first. The logo sits at its left end ("The logo"; ProjectControls' `brand` slot; the link
     home; hidden under 576 px, where the project name needs the room), the gear at its right end, after
-    Save and its dot (the `tools-right` slot).
+    Save and its dot (the `tools-right` slot). The gear's panel is Theme, MIDI and Extras: the guitar helper's switch
+    (item 98), which puts a guitar key before "?" (docs/guitar.md, "The guitar helper").
   - The Step Sequencer has no Vol knob while there's one lane (PR 92): the lane's `channelVolume` is
     still saved and played (a project's is kept, File → New's is 0.5), and comes back as each machine's
     level.
@@ -637,6 +638,7 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
   - `part/song`, `part/compose`, `part/sound`, `part/pedals`: a part opened by its box in the Full view;
     `cables/all` (the four turned round to their backs), `cables/patch` (a cable plugged in or pulled out,
     or a key there pressed): item 83 (`cables/part`, a part's own back, went with it in item 89)
+  - `guitar/on` (the guitar helper turned on), `guitar/open`, `guitar/solo` (item 98)
   - `melody/falling` (the Melody Maker's screen turned to falling notes, item 99)
   - `tool/tap_tempo`, `tool/move`, `tool/sample` (a sound recorded), `tool/keep_as_drum`,
     `tool/chop` (Chop switched on, item 65), `tool/ambience` (an ambient sound switched on, item 82), `tool/master` (the master switch on, item 68),

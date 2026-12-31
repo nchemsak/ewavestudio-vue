@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The guitar helper</title>
+<meta name="claude:search" content="Three working mockups of a guitar play-along screen for a browser music studio: the chord to play now and the next one in big letters, and where the fingers go. Press Play and all three follow a real song. Warm wood-coloured page with dark screens.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="looks.css">
+<style>
+:root{color-scheme:light;--ground:#eebd74;--ink:#2a1509;--cherry:#8e1f17;--pale:#f8dcab}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:84px}
+body{margin:0;background:var(--ground);color:var(--ink);font:16.5px/1.55 RecCasual,system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1180px;margin:auto;padding:0 max(16px,4vw)}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;margin:36px 0 10px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(26px,3.4vw,34px);line-height:1.1;margin:0 0 6px;font-weight:800;letter-spacing:-.01em}
+p{margin:0 0 12px;max-width:66ch}
+.bar{position:sticky;top:0;z-index:5;background:var(--cherry);color:#fff3dd;margin-top:22px}
+.bar .in{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding-block:10px}
+.bar button{font:700 16px/1 RecCasual,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:9px;border:2px solid #fff3dd;background:none;color:inherit;cursor:pointer}
+.bar button[aria-pressed=true],#play{background:#fff3dd;color:var(--cherry)}
+.bar button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#play{min-width:104px}#at{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600}
+.one{padding-block:44px 8px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:16px}
+.big-one{aspect-ratio:16/10}.case{border:9px solid #1b1512;border-radius:26px;overflow:hidden;background:#1b1512}.phone{width:683px;height:331px}
+.side-by small{display:block;font-size:14.5px;margin-bottom:6px;font-weight:600}
+@media(min-width:900px){.pair{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}.side-by{display:flex;flex-direction:column;justify-content:space-between}}
+.same{background:var(--pale);margin-top:52px;padding-block:44px 52px}
+.same ul{padding-left:1.1em;margin:0;max-width:62ch}.same li{margin-bottom:9px}
+.two{display:grid;gap:28px;align-items:center}@media(min-width:820px){.two{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+.two img{width:100%;border-radius:12px;display:block}
+.ask{background:var(--cherry);color:#fff3dd;padding-block:40px 48px}.ask p{font-size:19px;margin:0}
+</style></head><body>
+<div class="in"><h1>The guitar helper</h1>
+<p>Three ways it could look. Press Play, and all three follow the same song the way they would in the app. The switches on the screens work too: chords or solo notes, the capo, and left-handed.</p></div>
+<div class="bar"><div class="in"><button type="button" id="play">Play</button><button type="button" id="s-lofi1" data-song="lofi1">A slow, easy one</button><button type="button" id="s-pop1" data-song="pop1">One that wants a capo</button><span id="at"></span></div></div>
+<main id="looks"></main>
+<div class="same"><div class="in two"><div><h2>The same whichever you pick</h2><ul>
+<li>It's off until you turn it on in the settings. Then a small guitar key shows up in the top bar, and it opens this screen over the app.</li>
+<li><b>Chords</b> shows where the fingers go. The numbers are fingers: 1 is the pointer, 4 the little one. A ring is an open string, a cross is one you don't play.</li>
+<li><b>Solo</b> shows every note that fits. The big ones belong to the chord playing now, and orange is its main note.</li>
+<li><b>Capo</b> appears only when one makes the song easier, and says which fret. In the app's starting key about half of rolled songs are easy as they are; with a capo it's seven in ten.</li>
+<li><b>Lefty</b> flips the picture.</li>
+<li>Clicking a chord on the song sheet in C jumps there.</li></ul></div><img src="settings.png" alt="The settings panel with a new switch, Guitar helper, turned on, and a guitar key in the top bar"></div></div>
+<div class="ask"><div class="in"><p>Which one: A, B or C? I would pick B: the letters stay big, you see each finger move to its next place, and Solo uses the same picture. Mixing is fine too, for example “B, with the chord boxes from A”.</p></div></div>
+<audio id="audio" preload="auto"></audio>
+<script>const SONGS = /*DATA*/;</script>
+<script src="looks.js"></script>
+<script>{
+const LOOKS = [
+	['big', 'A: Big letters', 'The chord now fills the screen, with a songbook\'s chord box beside it, so you can read it from across the room. The next one waits on the right. The lights under it count down the beats until you change.'],
+	['neck', 'B: The neck', 'A real neck across the screen. The green dots are your fingers. The dashed rings show where they go next, and on the change the dots slide over to them.'],
+	['sheet', 'C: The song sheet', 'The whole song as a page of chords. The one playing lights up and fills as it goes, so you always see what\'s coming and can learn how the song runs. The chord box is at the side.'],
+];
+const $ = (i) => document.getElementById(i), audio = $('audio'), st = { song: SONGS.lofi1, id: 'lofi1', t: 0, playing: false, solo: false, capo: false, left: false }, all = [];
+for (const [id, title, line] of LOOKS) {
+	const s = document.createElement('div'); s.className = 'one in'; s.innerHTML = `<h2>${title}</h2><div class="pair"><div><section class="big-one"></section></div><div class="side-by"><p>${line}</p><div><small>On a phone</small><div class="case"><section class="phone sun"></section></div></div></div></div>`;
+	$('looks').append(s); s.querySelectorAll('section').forEach((h) => all.push(look(id, h)));
+}
+// (the phone is drawn at a phone's own size, 683 x 331, and shown as small as there's room for)
+const fit = () => document.querySelectorAll('.case').forEach((c) => { c.firstElementChild.style.zoom = c.clientWidth / 683; });
+new ResizeObserver(fit).observe($('looks')); fit();
+function draw() { for (const l of all) l.draw(st); const w = whereIs(st.song, st.t); $('at').textContent = `Bar ${Math.floor(w.b / 4) + 1} of ${st.song.bars.length}`; $('play').textContent = st.playing ? 'Stop' : 'Play'; document.querySelectorAll('[data-song]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.song === st.id)); }
+// (the whole file first, so a jump works whatever serves it)
+const files = {};
+function load(id) { (files[id] ??= fetch(`audio/${id}.mp3`).then((r) => (r.ok ? r.blob() : Promise.reject(new Error('no file')))).then((b) => URL.createObjectURL(b)).catch(() => `audio/${id}.mp3`)).then((url) => { if (st.id === id && !st.playing) audio.src = url; }); return files[id]; }
+const pick = (id) => { stop(); st.id = id; st.song = SONGS[id]; st.capo = !!st.song.capo; st.t = 0; draw(); load(id); };
+const tick = () => { if (!st.playing) return; st.t = audio.currentTime; if (st.t >= st.song.bars.length * 240 / st.song.bpm) { stop(); st.t = 0; } draw(); requestAnimationFrame(tick); };
+function stop() { st.playing = false; audio.pause(); }
+async function play() { await load(st.id); audio.currentTime = st.t; audio.play().then(() => { st.playing = true; tick(); }).catch(() => { stop(); draw(); }); }
+const act = { play: () => (st.playing ? stop() : play()), strum: () => { st.solo = false; }, solo: () => { st.solo = true; }, capo: () => { st.capo = true; }, nocapo: () => { st.capo = false; }, right: () => { st.left = false; }, left: () => { st.left = true; },
+	to: (b) => { st.t = b.dataset.bar * 240 / st.song.bpm; if (st.playing) audio.currentTime = st.t; } };
+document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'play') act.play(); else if (b.dataset.song) pick(b.dataset.song); else if (b.dataset.act) act[b.dataset.act](b); draw(); });
+window.mock = { st, draw }; pick('lofi1');
+}</script></body></html>
