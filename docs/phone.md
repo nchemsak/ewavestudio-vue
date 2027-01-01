@@ -148,7 +148,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     up again only when `to` changes), so Save, Open, Share and Import are the desktop's own code.
     `phoneCtx.menuOpen` opens it. On top the **name** (rename), **Save** with its dot (Saved
     while nothing's changed) and **✕** ("Close menu"); then, on the left, **eight tiles** with
-    line icons (New, Save as…, Share link, Export audio, Save to a file, Open a file, Full view
+    line icons (New song, Save a copy…, Share a link, Export audio, Download this song, Open a song file, Full view
     ("Desktop view" until item 85: it's the view the Simple view's own tile goes to), Reset…; at least
     44 px tall, about 76 × 103 at 568 × 320) over the **theme** buttons (four across), Install app…
     while the browser offers it, and **About & help** (the About panel, item 56: see "The About panel"); on the right **Open**: the saved projects, always
@@ -163,8 +163,8 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     Full view's only now.) **A dot on the ☰** (item 84, `.pl-unsaved`: Save's own amber, ringed)
     says a song isn't saved, as Save is behind it here; a new, empty project has none. Since item 81 the theme keys are as wide as their
     names on a phone up to 720 px ("Synthwave" ran under the next key at 568 and 683 px). An action that's done
-    with the menu closes it (New, Open, Export audio, Save to a file, Open a file, Full view, Reset);
-    Save, Save as… and Share link leave it open. **Reset…** asks first, in the tiles' place:
+    with the menu closes it (New song, Open, Export audio, Download this song, Open a song file, Full view, Reset);
+    Save, Save a copy… and Share link leave it open. **Reset…** asks first, in the tiles' place:
     **Clear pads** (the Step Sequencer's: every pad off, full velocity, on A, one hit,
     sine; "Reset pads" until item 86), **Pads and sound** (also `resetSoundToFactoryDefaults()`) or Cancel; one undo step,
     so Undo brings it back; closing the menu drops the question. Until item 22 the menu was a

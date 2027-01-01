@@ -236,6 +236,7 @@ themes, are the same as before but for the scope's line (which moves). The main 
 Item 106 reached 799.9 kB and split off **Chop's row** (`ChopRow.vue`, fetched at start, its place kept until it's here) and **the MIDI settings**
 (`MidiToolbar.vue`, in the gear's panel: fetched at start too, while the panel is closed); the drummer's card, its sound and the sweep's are chunks of their own, and its two kits
 files of 1.6 MB, fetched on first use. The main chunk is 790.8 kB.
+Item 110 (the File menu and the top bar) made it 794.2 kB.
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works
@@ -269,7 +270,7 @@ first visit):
 3. **Roll a song**: every machine plays something, the transport's display counts the bars.
 4. **A pad** turned on and off; a Synth sound preset and a Drums kit; Generate.
 5. **Undo and Redo** (the top bar's, and Ctrl/⌘ Z on a keyboard).
-6. **Save**, reload: the project reopens. File → Share link…: the link opens in another tab (or
+6. **Save**, reload: the project reopens. File → Share a link: the link opens in another tab (or
    another browser) as an unsaved copy.
 7. **Export audio**: the mix, then stems; the files download and play.
 8. **Record a take** (REC, then Play, then Stop): a WAV downloads. Greyed out where there's no

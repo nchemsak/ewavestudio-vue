@@ -46,8 +46,8 @@ export const TOUR_STEPS: TourStep[] = [
 	},
 	{
 		id: 'keep', title: 'Keep it',
-		at: { full: '.pc-toolbar .pc-primary', simple: '.pl-menukey', phone: '.pl-menukey' },
-		light: { full: '.pc-toolbar' }, // (File's in there too)
+		at: { full: '.pc-file > .pc-btn', simple: '.pl-menukey', phone: '.pl-menukey' },
+		light: { full: '.pc-toolbar' }, // (the song's name and whether it's saved are in there too)
 		sides: { full: ['below'], simple: ['below'], phone: ['below'] }, rest: 0,
 	},
 	{
@@ -106,7 +106,7 @@ export function tourWords(id: TourStepId, { view, first, empty, drift, what = ''
 		case 'pad': return drift ? 'Each one adds a note to the chord.' : 'Lit pads play, 1\u00a0to\u00a016, round and round.';
 		case 'drums': return 'Each instrument has its own pads.';
 		case 'song': return `One press makes a whole new song.${first ? '' : ' Undo brings yours back.'}`;
-		case 'keep': return view === 'full' ? 'Save keeps it in this browser. Share and export are in File.' : 'Save, share and export are in here.';
+		case 'keep': return view === 'full' ? 'Save, share and export are in File.' : 'Save, share and export are in here.';
 	}
 }
 

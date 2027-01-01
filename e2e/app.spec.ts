@@ -702,7 +702,7 @@ test('the machine rail: its screens draw while something plays, and Rhythm mutes
 	await level.focus();
 	await page.keyboard.press('Shift+ArrowUp');
 	await expect(level).toHaveAttribute('aria-valuetext', '60%');
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'));
 	expect(saved.data.instruments.find((i: any) => i.name === 'synth-voice').channelVolume).toBeCloseTo(0.6, 5);
 	await expect(level).toHaveAttribute('data-midi-id', 'synth.volume');
 });
@@ -1022,7 +1022,7 @@ test('Sample: a sound recorded from the microphone plays on every pad at its pit
 	expect(seconds).toBeLessThan(0.6);
 
 	// Saved with the project: the recording, every pad's wave and the main wave
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'));
 	expect(saved.data.synth.sample.data).toMatch(/^[A-Za-z0-9+/]+=*$/);
 	expect(saved.data.synth.sample.sampleRate).toBeGreaterThanOrEqual(44100);
 	expect(saved.data.selectedWaveform).toBe('sample');
@@ -1069,7 +1069,7 @@ test('Sample: a sound recorded from the microphone plays on every pad at its pit
 	await expect(strip).toHaveAttribute('aria-pressed', 'true');
 
 	// File → New leaves no recording; the project file brings it back
-	await chooseFromFileMenu(page, 'New');
+	await chooseFromFileMenu(page, 'New song');
 	await expect(strip).toHaveAttribute('aria-label', 'Sample: record a sound');
 	await importFiles(page, {
 		name: 'With sample.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)),
@@ -1090,7 +1090,7 @@ test('Sample: a sound recorded from the microphone plays on every pad at its pit
 	await page.waitForTimeout(100);
 	await page.keyboard.press('Control+z'); // the new recording: the imported one again
 	await expect(strip).toHaveAttribute('aria-pressed', 'true');
-	const after = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
+	const after = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'));
 	expect(after.data.synth.sample).toEqual(saved.data.synth.sample);
 });
 
@@ -1149,7 +1149,7 @@ test('Sample: Length plays the whole recording or a share of it; its dice badge 
 	const part = await oneShot();
 	expect(part).toBeLessThan(seconds * v + 0.03);
 	expect(part).toBeGreaterThan(seconds * v * 0.5);
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'));
 	expect(saved.data.synth.sampleLength).toBeCloseTo(v);
 	await page.waitForTimeout(600);
 	await page.keyboard.press('Control+z');
@@ -1170,7 +1170,7 @@ test('Sample: Length plays the whole recording or a share of it; its dice badge 
 	await page.getByRole('switch', { name: 'GLASS in Random' }).click();
 	await page.getByRole('button', { name: /^Random waves/ }).click();
 	await expect(page.getByRole('radio', { name: 'GLASS', exact: true })).toHaveAttribute('aria-checked', 'true');
-	const file = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
+	const file = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'));
 	expect(file.data.synth.randomWaves).toEqual(['glass']);
 });
 
@@ -1259,12 +1259,12 @@ test('item 109: File → New, and another song opened, empty the spectrogram, wh
 	await page.waitForTimeout(1800); // (its last note has died away: it's at rest, its picture kept)
 	expect(await most()).toBeGreaterThan(200);
 	page.on('dialog', (d) => d.accept());
-	await chooseFromFileMenu(page, 'New');
+	await chooseFromFileMenu(page, 'New song');
 	await expect.poll(most).toBeLessThan(150);
 	// While it plays: New stops it, and the notes still ringing leave nothing
 	await turnOnPads(page, [0, 2, 4, 6, 8, 10, 12, 14]);
 	await plays();
-	await chooseFromFileMenu(page, 'New');
+	await chooseFromFileMenu(page, 'New song');
 	await page.waitForTimeout(2000);
 	expect(await most()).toBeLessThan(150);
 	// Another song, with the Song part shut: empty once it's open again
@@ -1367,9 +1367,9 @@ test('the spectrum behind the Filter card\'s curve draws a played note at its fr
 
 test('PR 125: File → Open\'s list stays open for a mouse heading to it diagonally, over Save as…; it closes going straight down', async ({ page }) => {
 	await page.getByRole('button', { name: 'File ▾' }).click();
-	const open = page.locator('.pc-has-sub');
+	const open = page.locator('.pc-has-sub').first();
 	const list = page.locator('.pc-open-submenu');
-	const saveAs = page.getByRole('menuitem', { name: 'Save as…' });
+	const saveAs = page.getByRole('menuitem', { name: 'Save a copy…' });
 	const o = (await open.boundingBox())!;
 	await page.mouse.move(o.x + 30, o.y + o.height / 2);
 	await expect(list).toBeVisible();
@@ -1434,7 +1434,7 @@ test('knobs work from the keyboard', async ({ page }) => {
 	await expect(tempo).toHaveAttribute('aria-valuenow', '300');
 	await page.keyboard.press('Home');
 	await expect(tempo).toHaveAttribute('aria-valuenow', '20');
-	expect((JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'))).data.transport.tempo).toBe(20);
+	expect((JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'))).data.transport.tempo).toBe(20);
 
 	// About 1% of the range on a knob with many steps (cutoff: 100..10000 Hz in 1 Hz steps),
 	// and a value a screen reader can say
@@ -1497,9 +1497,8 @@ test("saves a project, restores it after a reload, and keeps it in /studio2/'s o
 	await page.getByRole('button', { name: 'Arp pattern' }).click();
 	await page.getByRole('option', { name: 'Down', exact: true }).click();
 	await chooseRate(page, '1/8');
-	const name = page.getByRole('textbox', { name: 'Project name' });
-	await name.fill('E2E Song');
-	await name.press('Enter');
+	const name = songName(page);
+	await nameSong(page, 'E2E Song');
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
 	await page.keyboard.press('Control+s');
 
@@ -1525,7 +1524,7 @@ test("saves a project, restores it after a reload, and keeps it in /studio2/'s o
 
 	await page.reload();
 	await expect(pads(page)).toHaveCount(16);
-	await expect(name).toHaveValue('E2E Song');
+	await expect(name).toHaveText('E2E Song');
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(3);
 	await openPart(page, 'Compose');
 	await expect(page.getByRole('button', { name: 'Arpeggio', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -1543,12 +1542,12 @@ test('File → Save as… saves a copy under a new name, leaves the original, an
 		if (a === false || a === undefined) await d.dismiss();
 		else await d.accept(typeof a === 'string' ? a : undefined);
 	});
-	const name = page.getByRole('textbox', { name: 'Project name' });
-	const saveBtn = page.locator('.pc-primary');
+	const name = songName(page);
+	const saveBtn = savedKey(page);
 	const selected = page.locator('.pad-row .padTEST.selected');
 	const openNames = async () => {
 		await page.getByRole('button', { name: 'File ▾' }).click();
-		await page.getByRole('button', { name: 'Open ▸' }).hover();
+		await page.getByRole('menuitem', { name: 'Open a song', exact: true }).hover();
 		const items = page.locator('.pc-open-submenu .pc-title');
 		await expect(items.first()).toBeVisible();
 		const list = (await items.allTextContents()).map((t) => t.trim()).sort();
@@ -1558,16 +1557,15 @@ test('File → Save as… saves a copy under a new name, leaves the original, an
 	};
 	const open = async (n: string) => {
 		await page.getByRole('button', { name: 'File ▾' }).click();
-		await page.getByRole('button', { name: 'Open ▸' }).hover();
+		await page.getByRole('menuitem', { name: 'Open a song', exact: true }).hover();
 		await page.locator('.pc-open-submenu .pc-menu-item', { hasText: n }).click();
-		await expect(name).toHaveValue(n);
+		await expect(name).toHaveText(n);
 	};
 
 	// "Song A", saved with two steps
 	await turnOnPads(page, [0, 4]);
 	await page.waitForTimeout(SETTLED); // an undo step of its own
-	await name.fill('Song A');
-	await name.press('Enter');
+	await nameSong(page, 'Song A');
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
 	await page.keyboard.press('Control+s');
 	await expect(saveBtn).toHaveText('Saved');
@@ -1575,13 +1573,13 @@ test('File → Save as… saves a copy under a new name, leaves the original, an
 	// A third step, not saved, then Save as… "Song B" (it suggests "Song A copy")
 	await turnOnPads(page, [8]);
 	await page.waitForTimeout(SETTLED);
-	await expect(saveBtn).toHaveText('Save');
+	await expect(saveBtn).toHaveText('Not saved');
 	await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
 	answers.push('Song B');
-	await chooseFromFileMenu(page, 'Save as…');
-	await expect(name).toHaveValue('Song B');
+	await chooseFromFileMenu(page, 'Save a copy…');
+	await expect(name).toHaveText('Song B');
 	await expect(saveBtn).toHaveText('Saved');
-	expect(asked[0]).toBe('Save as a new project, named: [Song A copy]');
+	expect(asked[0]).toBe('Save a copy of this song, named: [Song A copy]');
 	await expect(selected).toHaveCount(3);
 
 	// The same work under a new name: undo still steps back (to two steps)
@@ -1601,13 +1599,13 @@ test('File → Save as… saves a copy under a new name, leaves the original, an
 	answers.push(false);
 	await page.keyboard.press('Control+Shift+s');
 	await expect.poll(() => asked.length).toBe(2);
-	await expect(name).toHaveValue('Song B');
+	await expect(name).toHaveText('Song B');
 
 	// Another project's name: asked first, then that project is replaced
 	answers.push('song a', true);
-	await chooseFromFileMenu(page, 'Save as…');
-	await expect.poll(() => asked[3]).toBe('“Song A” already exists. Replace it with this project?');
-	await expect(name).toHaveValue('song a');
+	await chooseFromFileMenu(page, 'Save a copy…');
+	await expect.poll(() => asked[3]).toBe('“Song A” already exists. Replace it with this song?');
+	await expect(name).toHaveText('song a');
 	expect(await openNames()).toEqual(['Song B', 'song a']);
 	await open('Song B');
 	await open('song a');
@@ -1618,7 +1616,7 @@ test('File → Save as… saves a copy under a new name, leaves the original, an
 // waited, and the next project opened was reset and saved empty over itself
 test('deleting the open project leaves every other project as it was; a flag an older version left wipes nothing (note 26)', async ({ page }) => {
 	page.on('dialog', (d) => d.accept());
-	const name = page.getByRole('textbox', { name: 'Project name' });
+	const name = songName(page);
 	const selected = page.locator('.pad-row .padTEST.selected');
 	const steps = (projectName: string) => page.evaluate((n) => new Promise<number>((res) => {
 		const req = indexedDB.open('ewave-studio2-db');
@@ -1628,27 +1626,26 @@ test('deleting the open project leaves every other project as it was; a flag an 
 		};
 	}), projectName);
 	const save = async (n: string) => {
-		await name.fill(n);
-		await name.press('Enter');
+		await nameSong(page, n);
 		await page.locator('body').click({ position: { x: 5, y: 5 } });
 		await page.keyboard.press('Control+s');
-		await expect(page.locator('.pc-primary')).toHaveText('Saved');
+		await expect(savedKey(page)).toHaveText('Saved');
 	};
 	const openList = async () => {
 		await page.getByRole('button', { name: 'File ▾' }).click();
-		await page.getByRole('button', { name: 'Open ▸' }).hover();
+		await page.getByRole('menuitem', { name: 'Open a song', exact: true }).hover();
 		await expect(page.locator('.pc-open-submenu')).toBeVisible();
 	};
 	const open = async (n: string) => {
 		await openList();
 		await page.locator('.pc-open-submenu .pc-menu-item', { hasText: n }).click();
-		await expect(name).toHaveValue(n);
+		await expect(name).toHaveText(n);
 	};
 
 	await turnOnPads(page, [0, 4, 8, 12]);
 	await page.waitForTimeout(SETTLED);
 	await save('Keep me');
-	await chooseFromFileMenu(page, 'New');
+	await chooseFromFileMenu(page, 'New song');
 	await expect(selected).toHaveCount(0);
 	await turnOnPads(page, [2, 6]);
 	await page.waitForTimeout(SETTLED);
@@ -1658,7 +1655,7 @@ test('deleting the open project leaves every other project as it was; a flag an 
 	await openList();
 	await page.locator('.pc-open-submenu .pc-row', { hasText: 'Delete me' }).getByRole('button', { name: 'Delete Delete me' }).click();
 	await expect(selected).toHaveCount(0);
-	await expect(name).toHaveValue('');
+	await expect(name).toHaveText('Unnamed song');
 	expect(await page.evaluate(() => localStorage.getItem('ewave-studio2:reset-ui-next'))).toBeNull();
 	await page.keyboard.press('Escape');
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
@@ -1671,25 +1668,25 @@ test('deleting the open project leaves every other project as it was; a flag an 
 	// A flag an older version left in this browser is never read: the reload reopens Keep me
 	await page.evaluate(() => localStorage.setItem('ewave-studio2:reset-ui-next', '1'));
 	await page.reload();
-	await expect(name).toHaveValue('Keep me');
+	await expect(name).toHaveText('Keep me');
 	await expect(selected).toHaveCount(4);
 	expect(await steps('Keep me')).toBe(4);
 	expect(await page.evaluate(() => localStorage.getItem('ewave-studio2:reset-ui-next'))).toBeNull();
 });
 
-test('a delete has Undo; New, Open and Import ask before unsaved changes are lost; Back up all projects zips them (item 74)', async ({ page }) => {
+test('a delete has Undo; New, Open and Import ask before unsaved changes are lost; Back up every song zips them (item 74)', async ({ page }) => {
 	const asked: string[] = [];
 	const answers: boolean[] = [];
 	page.on('dialog', async (d) => {
 		asked.push(d.message());
 		if (answers.shift() === false) await d.dismiss(); else await d.accept();
 	});
-	const name = page.getByRole('textbox', { name: 'Project name' });
+	const name = songName(page);
 	const selected = page.locator('.pad-row .padTEST.selected');
 	const listed = async () => {
 		// (a question answered No leaves the File menu open)
-		if (!(await page.getByRole('button', { name: 'Open ▸' }).isVisible())) await page.getByRole('button', { name: 'File ▾' }).click();
-		await page.getByRole('button', { name: 'Open ▸' }).hover();
+		if (!(await page.getByRole('menuitem', { name: 'Open a song', exact: true }).isVisible())) await page.getByRole('button', { name: 'File ▾' }).click();
+		await page.getByRole('menuitem', { name: 'Open a song', exact: true }).hover();
 		await expect(page.locator('.pc-open-submenu')).toBeVisible();
 		const names = (await page.locator('.pc-open-submenu .pc-title').allTextContents()).map((t) => t.trim()).sort();
 		return names;
@@ -1699,24 +1696,23 @@ test('a delete has Undo; New, Open and Import ask before unsaved changes are los
 		await page.locator('body').click({ position: { x: 5, y: 5 } });
 	};
 	const save = async (n: string) => {
-		await name.fill(n);
-		await name.press('Enter');
+		await nameSong(page, n);
 		await page.locator('body').click({ position: { x: 5, y: 5 } });
 		await page.keyboard.press('Control+s');
-		await expect(page.locator('.pc-primary')).toHaveText('Saved');
+		await expect(savedKey(page)).toHaveText('Saved');
 	};
 
 	// A fresh New with nothing done to it has nothing to lose: no question (the menu closes once
 	// the new project is saved)
-	await chooseFromFileMenu(page, 'New');
-	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
-	await chooseFromFileMenu(page, 'New');
+	await chooseFromFileMenu(page, 'New song');
+	await expect(page.getByRole('menuitem', { name: 'New song' })).toBeHidden();
+	await chooseFromFileMenu(page, 'New song');
 	expect(asked).toEqual([]);
 
 	await turnOnPads(page, [0, 8]);
 	await page.waitForTimeout(SETTLED);
 	await save('Other');
-	await chooseFromFileMenu(page, 'New');
+	await chooseFromFileMenu(page, 'New song');
 	await turnOnPads(page, [4]);
 	await page.waitForTimeout(SETTLED);
 	await save('Mine');
@@ -1724,9 +1720,9 @@ test('a delete has Undo; New, Open and Import ask before unsaved changes are los
 	// A change not saved: New asks, and No keeps it
 	await turnOnPads(page, [12]);
 	answers.push(false);
-	await chooseFromFileMenu(page, 'New');
-	expect(asked.pop()).toBe('“Mine” has changes that aren\'t saved. Start a new project anyway?');
-	await expect(name).toHaveValue('Mine');
+	await chooseFromFileMenu(page, 'New song');
+	expect(asked.pop()).toBe('“Mine” has changes that aren\'t saved. Start a new song anyway?');
+	await expect(name).toHaveText('Mine');
 	await expect(selected).toHaveCount(2);
 	// Opening another asks too
 	answers.push(false);
@@ -1734,25 +1730,25 @@ test('a delete has Undo; New, Open and Import ask before unsaved changes are los
 	await page.locator('.pc-open-submenu .pc-menu-item', { hasText: 'Other' }).click();
 	expect(asked.pop()).toBe('“Mine” has changes that aren\'t saved. Open “Other” anyway?');
 	await closeMenus();
-	await expect(name).toHaveValue('Mine');
-	// And Open a file
+	await expect(name).toHaveText('Mine');
+	// And Open a song file
 	const pick = async (files: { name: string; mimeType: string; buffer: Buffer }[]) => {
-		const [chooser] = await Promise.all([page.waitForEvent('filechooser'), chooseFromFileMenu(page, 'Open a file…')]);
+		const [chooser] = await Promise.all([page.waitForEvent('filechooser'), chooseFromFileMenu(page, 'Open a song file…')]);
 		await chooser.setFiles(files);
 	};
 	answers.push(false);
 	await pick([{ name: 'Theirs.json', mimeType: 'application/json', buffer: Buffer.from('{"version":2,"data":{}}') }]);
 	expect(asked.pop()).toBe('“Mine” has changes that aren\'t saved. Open “Theirs.json” anyway?');
-	await expect(name).toHaveValue('Mine');
+	await expect(name).toHaveText('Mine');
 	await expect(selected).toHaveCount(2);
 	await closeMenus();
 	await page.keyboard.press('Control+s');
-	await expect(page.locator('.pc-primary')).toHaveText('Saved');
+	await expect(savedKey(page)).toHaveText('Saved');
 
-	// Back up all projects: one .zip, each project the file Export file makes
-	await page.getByRole('button', { name: 'File ▾' }).click();
-	const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'Back up all projects' }).click()]);
-	expect(download.suggestedFilename()).toMatch(/^Ephemeral Wave Studio projects \d{4}-\d\d-\d\d\.zip$/);
+	// Back up every song: one .zip, each song the file Download this song makes
+	await openFileMenuAt(page, 'Back up every song');
+	const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'Back up every song' }).click()]);
+	expect(download.suggestedFilename()).toMatch(/^Ephemeral Wave Studio songs \d{4}-\d\d-\d\d\.zip$/);
 	const files = unzip(readFileSync((await download.path())!));
 	expect(Object.keys(files).sort()).toEqual(['Mine.json', 'Other.json']);
 	const mine = JSON.parse(files['Mine.json'].toString('utf8'));
@@ -1773,15 +1769,15 @@ test('a delete has Undo; New, Open and Import ask before unsaved changes are los
 	await closeMenus();
 
 	// Deleting the open one, then Undo: it opens again, as it was saved
-	await expect(name).toHaveValue('Mine');
+	await expect(name).toHaveText('Mine');
 	await page.getByRole('button', { name: 'File ▾' }).click();
-	await page.getByRole('button', { name: 'Open ▸' }).hover();
+	await page.getByRole('menuitem', { name: 'Open a song', exact: true }).hover();
 	await page.locator('.pc-open-submenu .pc-row', { hasText: 'Mine' }).getByRole('button', { name: 'Delete Mine' }).click();
 	await closeMenus();
-	await expect(name).toHaveValue('');
+	await expect(name).toHaveText('Unnamed song');
 	await expect(selected).toHaveCount(0);
 	await page.getByRole('status').filter({ hasText: 'Deleted “Mine”' }).getByRole('button', { name: 'Undo' }).click();
-	await expect(name).toHaveValue('Mine');
+	await expect(name).toHaveText('Mine');
 	await expect(selected).toHaveCount(2);
 	expect(await listed()).toEqual(['Mine', 'Other']);
 });
@@ -1803,7 +1799,7 @@ test('a long Open list scrolls inside the window; the name box clears Redo at 82
 	const pageHeight = () => page.evaluate(() => document.documentElement.scrollHeight);
 	const before = await pageHeight();
 	await page.getByRole('button', { name: 'File ▾' }).click();
-	await page.getByRole('button', { name: 'Open ▸' }).hover(); // the submenu opens on hover
+	await page.getByRole('menuitem', { name: 'Open a song', exact: true }).hover(); // the submenu opens on hover
 	const list = page.locator('.pc-open-submenu');
 	await expect(list.locator('.pc-row')).toHaveCount(40);
 	const box = (await list.boundingBox())!;
@@ -1815,7 +1811,7 @@ test('a long Open list scrolls inside the window; the name box clears Redo at 82
 
 	await page.setViewportSize({ width: 820, height: 1000 });
 	const redo = (await page.getByRole('button', { name: 'Redo' }).boundingBox())!;
-	const name = (await page.getByRole('textbox', { name: 'Project name' }).boundingBox())!;
+	const name = (await songName(page).boundingBox())!;
 	expect(name.x).toBeGreaterThanOrEqual(redo.x + redo.width);
 
 	await page.setViewportSize({ width: 1280, height: 900 });
@@ -1843,20 +1839,19 @@ test('File → Share link… copies a link that opens the project as an unsaved 
 			value: { writeText: async (t: string) => { (window as any).__copied = t; } },
 		});
 	});
-	const name = page.getByRole('textbox', { name: 'Project name' });
+	const name = songName(page);
 	const selected = (p: Page) => p.locator('.pad-row .padTEST.selected');
 
 	// "Beat", saved with three steps at 100 BPM; a fourth step not saved
 	await turnOnPads(page, [0, 4, 9]);
 	await setTempo(page, 100);
-	await name.fill('Beat');
-	await name.press('Enter');
+	await nameSong(page, 'Beat');
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
 	await page.keyboard.press('Control+s');
-	await expect(page.locator('.pc-primary')).toHaveText('Saved');
+	await expect(savedKey(page)).toHaveText('Saved');
 	await turnOnPads(page, [12]);
 
-	await chooseFromFileMenu(page, 'Share link…');
+	await chooseFromFileMenu(page, 'Share a link');
 	await expect(page.locator('.notice')).toContainText('Link copied');
 	const url = await page.evaluate(() => (window as any).__copied as string);
 	// Its changes from a new project (item 78): about 210 characters (a whole project, 'z', until
@@ -1873,9 +1868,9 @@ test('File → Share link… copies a link that opens the project as an unsaved 
 	await other.goto(url);
 	await expect(selected(other)).toHaveCount(4);
 	await expect(other.getByRole('slider', { name: 'Tempo', exact: true })).toHaveAttribute('aria-valuenow', '100');
-	await expect(other.getByRole('textbox', { name: 'Project name' })).toHaveValue('Beat');
-	await expect(other.locator('.pc-primary')).toHaveText('Save');
-	const notice = other.getByRole('region', { name: 'Shared project' });
+	await expect(songName(other)).toHaveText('Beat');
+	await expect(savedKey(other)).toHaveText('Not saved');
+	const notice = other.getByRole('region', { name: 'Shared song' });
 	await expect(notice).toContainText('Beat, shared with you');
 	await expect(notice).toContainText('not saved here until you Save');
 	expect(new URL(other.url()).hash).toBe('');
@@ -1893,8 +1888,8 @@ test('File → Share link… copies a link that opens the project as an unsaved 
 	// Nothing was written over the saved "Beat": a reload (no link now) reopens it, three steps
 	await other.reload();
 	await expect(selected(other)).toHaveCount(3);
-	await expect(other.locator('.pc-primary')).toHaveText('Saved');
-	await expect(other.getByRole('region', { name: 'Shared project' })).toBeHidden();
+	await expect(savedKey(other)).toHaveText('Saved');
+	await expect(other.getByRole('region', { name: 'Shared song' })).toBeHidden();
 
 	// A link pasted into an open page with unsaved changes asks first; declined, nothing changes
 	await turnOnPads(other, [15]);
@@ -1904,18 +1899,18 @@ test('File → Share link… copies a link that opens the project as an unsaved 
 	const hash = new URL(url).hash;
 	await other.evaluate((h) => { location.hash = h; }, hash);
 	await expect.poll(() => asked.length).toBe(1);
-	expect(asked[0]).toContain('Open the shared project?');
+	expect(asked[0]).toContain('Open the shared song?');
 	await expect(selected(other)).toHaveCount(4);
 	expect(new URL(other.url()).hash).toBe('');
 	accept = true;
 	await other.evaluate((h) => { location.hash = h; }, hash);
-	await expect(other.getByRole('region', { name: 'Shared project' })).toBeVisible();
+	await expect(other.getByRole('region', { name: 'Shared song' })).toBeVisible();
 	await expect(selected(other)).toHaveCount(4);
 	await expect(pads(other).nth(15)).not.toHaveClass(/selected/);
 
 	// Saving the copy makes it a project of this browser's
-	await other.locator('.pc-primary').click();
-	await expect(other.locator('.pc-primary')).toHaveText('Saved');
+	await savedKey(other).click();
+	await expect(savedKey(other)).toHaveText('Saved');
 
 	// A link cut short says so, and the last project opens instead
 	await other.goto(url.slice(0, url.length - Math.floor(hash.length / 2)));
@@ -1930,16 +1925,15 @@ test('File → Share link… copies a link that opens the project as an unsaved 
 		return location.origin + location.pathname + '#p=z' + btoa(String.fromCharCode(...z)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 	});
 	await other.goto(oldLink);
-	await expect(other.getByRole('textbox', { name: 'Project name' })).toHaveValue('Old link');
+	await expect(songName(other)).toHaveText('Old link');
 	await expect(other.getByRole('slider', { name: 'Tempo', exact: true })).toHaveAttribute('aria-valuenow', '88');
 	await other.close();
 });
 
 test('exports a WAV file with sound in it, and a project file that imports again', async ({ page }) => {
 	await turnOnPads(page, [0, 3, 6, 10]);
-	const name = page.getByRole('textbox', { name: 'Project name' });
-	await name.fill('Export Test');
-	await name.press('Enter');
+	const name = songName(page);
+	await nameSong(page, 'Export Test');
 
 	const bytes = await exportWav(page);
 	expect(bytes.subarray(0, 4).toString('latin1')).toBe('RIFF');
@@ -1949,16 +1943,14 @@ test('exports a WAV file with sound in it, and a project file that imports again
 	for (let i = 44; i + 4 <= bytes.length; i += 4) peak = Math.max(peak, Math.abs(bytes.readFloatLE(i)));
 	expect(peak).toBeGreaterThan(0.01);
 
-	if (!(await page.getByRole('menuitem', { name: 'Save to a file' }).isVisible())) {
-		await page.getByRole('button', { name: 'File ▾' }).click();
-	}
+	await openFileMenuAt(page, 'Download this song');
 	const [json] = await Promise.all([
 		page.waitForEvent('download'),
-		page.getByRole('menuitem', { name: 'Save to a file' }).click(),
+		page.getByRole('menuitem', { name: 'Download this song' }).click(),
 	]);
 	const projectFile = (await json.path())!;
 
-	await chooseFromFileMenu(page, 'New');
+	await chooseFromFileMenu(page, 'New song');
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(0);
 
 	await importFiles(page, {
@@ -1967,7 +1959,7 @@ test('exports a WAV file with sound in it, and a project file that imports again
 		buffer: readFileSync(projectFile),
 	});
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(4);
-	await expect(name).toHaveValue('Export Test');
+	await expect(name).toHaveText('Export Test');
 });
 
 // --- Second batch of fixes -----------------------------------------------------------------
@@ -1988,10 +1980,26 @@ async function toFullView(page: Page) {
 	await menu.getByRole('button', { name: 'Full view' }).click();
 }
 
+// The song's name in the top bar, and the word beside it that says whether it's saved (item 110)
+const songName = (page: Page) => page.locator('.pc-song');
+const savedKey = (page: Page) => page.locator('.pc-state');
+async function nameSong(page: Page, name: string) {
+	await songName(page).click();
+	const box = page.getByRole('textbox', { name: 'Song name' });
+	await box.fill(name);
+	await box.press('Enter');
+}
+
+// (the rarer rows are in a second list, Song files: item 110)
+const SONG_FILES = ['Download this song', 'Open a song file…', 'Back up every song'];
+async function openFileMenuAt(page: Page, item: string) {
+	if (await page.getByRole('menuitem', { name: item }).isVisible()) return;
+	const files = page.getByRole('menuitem', { name: 'Song files' });
+	if (!(await files.isVisible())) await page.getByRole('button', { name: 'File ▾' }).click();
+	if (SONG_FILES.includes(item)) await files.hover();
+}
 async function chooseFromFileMenu(page: Page, item: string) {
-	if (!(await page.getByRole('menuitem', { name: item }).isVisible())) {
-		await page.getByRole('button', { name: 'File ▾' }).click();
-	}
+	await openFileMenuAt(page, item);
 	await sayYes(page, () => page.getByRole('menuitem', { name: item }).click());
 }
 
@@ -2007,7 +2015,7 @@ async function sayYes(page: Page, act: () => Promise<unknown>) {
 // A first Save asks for a name (item 84): take the one it fills in
 const takeTheName = (page: Page) => page.once('dialog', (d) => d.accept(d.defaultValue()));
 
-// File → Open a file, with these files chosen in the browser's picker
+// File → Open a song file, with these files chosen in the browser's picker
 async function importFiles(page: Page, files: Parameters<ReturnType<Page['locator']>['setInputFiles']>[0]) {
 	await sayYes(page, () => page.locator('input[type="file"][accept*="json"]').setInputFiles(files));
 }
@@ -2411,7 +2419,7 @@ test('with the envelope off, notes are as loud as with it on, live and in WAV ex
 
 	// The Envelope switch is hidden in the interface, but saved projects can have the envelope
 	// off; import one that does
-	const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
+	const project = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'));
 	expect(project.data.synth.envelope.enabled).toBe(true);
 	project.data.synth.envelope.enabled = false;
 	await importFiles(page, {
@@ -2449,7 +2457,7 @@ test('delay, drive and reverb are in the signal path', async ({ page }) => {
 	};
 	// Delay and Drive have no on/off switch in the interface; import a project that turns them on
 	const importWith = async (name: string, fx: Record<string, any>) => {
-		const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
+		const project = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'));
 		for (const [key, on] of Object.entries(fx)) project.data.fx[key].enabled = on;
 		await importFiles(page, {
 			name: `${name}.json`,
@@ -2487,13 +2495,13 @@ test('delay, drive and reverb are in the signal path', async ({ page }) => {
 async function exportFromMenu(page: Page) {
 	await page.getByRole('button', { name: 'Menu', exact: true }).click();
 	const menu = page.getByRole('dialog', { name: 'Menu' });
-	const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Save to a file' }).click()]);
+	const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Download this song' }).click()]);
 	await expect(menu).toBeHidden();
 	return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 }
 
 async function importChanged(page: Page, id: string, change: (data: any) => void) {
-	const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
+	const project = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'));
 	project.projectId = id;
 	if (project.meta) project.meta.name = id;
 	project.data.meta = { ...project.data.meta, name: id };
@@ -2503,12 +2511,12 @@ async function importChanged(page: Page, id: string, change: (data: any) => void
 	await importFiles(page, {
 		name: `${id}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(project)),
 	});
-	await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue(id);
+	await expect(songName(page)).toHaveText(id);
 }
 
 test('the pedals’ CRUSH and PING PONG switches: greyed out while the pedal is off, saved, one undo step', async ({ page }) => {
 	const projectFx = async () =>
-		JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.fx;
+		JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.fx;
 	const pingPong = page.getByRole('switch', { name: 'Ping-pong delay' });
 	const crush = page.getByRole('switch', { name: 'Bit crusher' });
 	await openPart(page, 'Pedals');
@@ -2543,8 +2551,8 @@ test('the pedals’ CRUSH and PING PONG switches: greyed out while the pedal is 
 	// File → New turns them off
 	await pingPong.click();
 	await crush.click();
-	await chooseFromFileMenu(page, 'New');
-	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
+	await chooseFromFileMenu(page, 'New song');
+	await expect(page.getByRole('menuitem', { name: 'New song' })).toBeHidden();
 	await expect(pingPong).toHaveAttribute('aria-checked', 'false');
 	await expect(crush).toHaveAttribute('aria-checked', 'false');
 });
@@ -2842,7 +2850,7 @@ test('the bit crusher changes the driven sound, live and in the export, without 
 
 test('File → New gives the same settings as a freshly opened page', async ({ page }) => {
 	const projectData = async () =>
-		JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+		JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	// The page's starting settings are the refs' initial values in DrumSequencer.vue; File → New
 	// sets them from resetToFactoryDefaults() in src/lib/project/snapshot.ts. They must agree.
 	const fresh = await projectData();
@@ -2865,10 +2873,10 @@ test('File → New gives the same settings as a freshly opened page', async ({ p
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(1);
 	expect((await projectData()).transport.tempo).toBe(140);
 
-	await chooseFromFileMenu(page, 'New');
+	await chooseFromFileMenu(page, 'New song');
 	// The menu closes once the new project has been created; until then, the File menu can
 	// close under the next click
-	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
+	await expect(page.getByRole('menuitem', { name: 'New song' })).toBeHidden();
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(0);
 	const afterNew = await projectData();
 
@@ -2881,7 +2889,7 @@ test('File → New gives the same settings as a freshly opened page', async ({ p
 
 test("the first visit opens a beat, all four instruments in it (item 87); File → New stays empty; no drum samples are fetched", async ({ page, browser }) => {
 	const projectData = async (p: Page) =>
-		JSON.parse((await downloadFromFileMenu(p, 'Save to a file')).toString('utf8')).data;
+		JSON.parse((await downloadFromFileMenu(p, 'Download this song')).toString('utf8')).data;
 	const settings = ({ ui, ...rest }: any) => rest;
 	const synthLane = (d: any) => d.instruments.find((i: any) => i.name === 'synth-voice');
 	// A visit that isn't the first (every other test's): empty pads, the factory sound, Minor
@@ -2929,8 +2937,8 @@ test("the first visit opens a beat, all four instruments in it (item 87); File �
 	expect(synthLane(await projectData(first))).toEqual(synthLane(starter));
 
 	// File → New stays empty: the same settings as a page that isn't the first visit
-	await chooseFromFileMenu(first, 'New');
-	await expect(first.getByRole('menuitem', { name: 'New' })).toBeHidden();
+	await chooseFromFileMenu(first, 'New song');
+	await expect(first.getByRole('menuitem', { name: 'New song' })).toBeHidden();
 	await expect(first.locator('.pad-row .padTEST.selected')).toHaveCount(0);
 	expect(settings(await projectData(first))).toEqual(settings(factory));
 
@@ -2966,7 +2974,7 @@ test('PR 88: TAP sets the tempo from four taps; Move rotates and reverses the wh
 	expect(bpm).toBeLessThanOrEqual(101);
 
 	// A pattern whose every per-step list differs from step to step
-	const projectData = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const projectData = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	const base = await projectData();
 	const lane = base.instruments.find((i: any) => i.name === 'synth-voice');
 	const n = lane.steps.length;
@@ -2981,7 +2989,7 @@ test('PR 88: TAP sets the tempo from four taps; Move rotates and reverses the wh
 		name: 'Move.json', mimeType: 'application/json',
 		buffer: Buffer.from(JSON.stringify({ version: 2, projectId: 'move', meta: { name: 'Move' }, data: base })),
 	});
-	await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('Move');
+	await expect(songName(page)).toHaveText('Move');
 	// A project's first moments are its starting point for undo
 	await page.waitForTimeout(SETTLED);
 	const loaded = await projectData();
@@ -3018,7 +3026,7 @@ test('PR 88: TAP sets the tempo from four taps; Move rotates and reverses the wh
 
 test('the synced delay time follows the TIME knob, the tempo and a loaded project', async ({ page }) => {
 	const projectData = async () =>
-		JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
+		JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'));
 	const time = page.getByRole('slider', { name: 'TIME', exact: true });
 	const tempo = page.getByRole('slider', { name: 'Tempo', exact: true });
 	await openPart(page, 'Pedals');
@@ -3068,7 +3076,7 @@ test('the synced delay time follows the TIME knob, the tempo and a loaded projec
 
 test('a burst of changes is copied into the project once, and Save or Export right after includes it', async ({ page }) => {
 	const projectData = async () =>
-		JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+		JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	const tempo = page.getByRole('slider', { name: 'Tempo', exact: true });
 	await page.waitForTimeout(1000); // let the page's start-up settle
 	await expect(tempo).toHaveAttribute('aria-valuenow', '90');
@@ -3095,9 +3103,8 @@ test('a burst of changes is copied into the project once, and Save or Export rig
 	expect((await projectData()).transport.tempo).toBe(121);
 
 	// So does Save
-	const name = page.getByRole('textbox', { name: 'Project name' });
-	await name.fill('Burst');
-	await name.press('Enter');
+	const name = songName(page);
+	await nameSong(page, 'Burst');
 	await page.waitForTimeout(300);
 	await tempo.focus();
 	await page.keyboard.press('ArrowUp');
@@ -3161,7 +3168,7 @@ test('the pitch envelope sweeps each note down from Amount, and short decays are
 	// Left of centre starts below and rises (saved as mode 'down'); Scatter (Random until item 50) is mode 'random', and
 	// turning it off goes back to the knob's side
 	const pitchEnv = async () =>
-		JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.synth.pitchEnv;
+		JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.synth.pitchEnv;
 	expect(await pitchEnv()).toMatchObject({ semitones: 24, mode: 'up' });
 	await amount.focus();
 	for (let i = 0; i < 36; i++) await page.keyboard.press('ArrowDown');
@@ -3492,7 +3499,7 @@ test('the filter envelope sweeps each note\'s cutoff, and is saved', async ({ pa
 	expect(sweep.slice(0, 2)).toEqual(['target', 0]); // back to the cutoff
 	expect(sweep[3]).toBeCloseTo(ms / 1000 / 4, 6); // time constant: Decay / 4
 
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.synth.filter;
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.synth.filter;
 	expect(saved).toMatchObject({ envAmount: 2, envDecayMs: ms });
 });
 
@@ -3513,7 +3520,7 @@ test('every wave sounds, at a similar level, and the pulse follows its Width', a
 		expect(rms / sine, label).toBeGreaterThan(0.5);
 		expect(rms / sine, label).toBeLessThan(2);
 	}
-	expect(JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.selectedWaveform).toBe('glass');
+	expect(JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.selectedWaveform).toBe('glass');
 
 	// Pulse: high for Width % of each cycle, and centred on 0 (its DC is cancelled)
 	await tile('PULSE').click();
@@ -3533,12 +3540,12 @@ test('every wave sounds, at a similar level, and the pulse follows its Width', a
 	// also has a small offset from the drive stage whatever the wave (planned to be fixed with
 	// the master limiter), so compare with the sine's and allow a little
 	expect(Math.abs(s.mean - sineStats.mean)).toBeLessThan(s.rms * 0.15);
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(saved.synth.pulse).toEqual({ width: 25 });
 
 	// The LFO can move the width
 	await page.locator('button[title="Modulate the pulse wave\'s width"]').click();
-	expect(JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.synth.lfo.target).toBe('pwm');
+	expect(JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.synth.lfo.target).toBe('pwm');
 });
 
 test('Pulse Width sits on the Pulse tile, and the LFO says when PW has no pulse to move', async ({ page }) => {
@@ -3620,7 +3627,7 @@ test('LFO Retrigger: every hit gets the same movement, live and in the export; R
 	await expect(sw).toHaveAttribute('aria-checked', 'true');
 	const retrig = lfoShares(await exportWav(page), plain);
 	expect(spread(retrig)).toBeLessThan(0.03); // against more than 0.3 free-running
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.synth.lfo;
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.synth.lfo;
 	expect(saved.retrigger).toBe(true);
 	expect(saved.target).toBe('amp');
 
@@ -3674,7 +3681,7 @@ test('LFO targets Level and FM: on their own line, in the export, and FM says wh
 });
 
 test("the LFO card: a ribbon switch, a screen that draws the wave over the bar, and a patch bay with one cable", async ({ page }) => {
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.synth.lfo;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.synth.lfo;
 	const lfo = page.locator('.module.mod');
 	const ribbon = lfo.getByRole('button', { name: 'LFO on' });
 	const wave = () => lfo.locator('.lv-wave').getAttribute('d');
@@ -3898,7 +3905,7 @@ test('each LFO target remembers its depth: a new one starts at a little, an old 
 	await expect(depth).toHaveAttribute('aria-valuetext', pitchText);
 
 	// Saved with the project: exported (every target's depth) and imported with Level's changed
-	const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
+	const project = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'));
 	expect(project.data.synth.lfo.depths).toEqual({ pitch: pitchDepth, filter: filterDepth, pwm: 15, amp: 40, fm: 40 });
 	project.data.synth.lfo.depths.amp = 70;
 	project.projectId = 'lfo-depths';
@@ -4078,9 +4085,8 @@ test('the tape pedal: AGE dulls and squeezes the sound and adds hiss, WOBBLE swa
 
 test('the tape pedal: its noise is a stem of its own and the stems still add up; a one-shot ends under the hiss', async ({ page }) => {
 	await setTempo(page, 80);
-	const name = page.getByRole('textbox', { name: 'Project name' });
-	await name.fill('Tape');
-	await name.press('Enter');
+	const name = songName(page);
+	await nameSong(page, 'Tape');
 	await turnOnPads(page, [0, 4, 8, 12]);
 	// Reverb (Pizz; the Snare preset until PR 136), noise and the delay: every stem has sound.
 	// Not the overdrive: its curve turns silence into a small steady offset, which Chrome
@@ -4199,7 +4205,7 @@ test("the lo-fi pedal's PHONE switch: 300 Hz–3.4 kHz in mono, in the export, i
 	await page.waitForTimeout(SETTLED);
 	await phone.click();
 	await expect(phone).toHaveAttribute('aria-checked', 'true');
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(saved.fx.tape.phone).toBe(true);
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
 	await page.waitForTimeout(SETTLED);
@@ -4294,7 +4300,7 @@ test("the reverb pedal: three knobs and REV in PRE's corner; a project saved wit
 	const old = await exportWith('Pre-eighth', '1/8');
 	expect(Math.abs(old.dry - none.dry)).toBeLessThan(1);
 	expect(Math.abs(old.reverb - none.reverb)).toBeLessThan(5);
-	const reverb = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.fx.reverb;
+	const reverb = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.fx.reverb;
 	expect('preDivision' in reverb || 'preDelay' in reverb).toBe(false);
 });
 
@@ -4302,7 +4308,7 @@ test("REV on the reverb: its switch, SWELL's lengths, saved, one undo step; each
 	const pedal = page.locator('.ds-grid .reverb-pedal');
 	const rev = pedal.getByRole('switch', { name: 'Reverse reverb' });
 	const knob = pedal.getByRole('slider', { name: /^(DECAY|SWELL)$/ });
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.fx.reverb;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.fx.reverb;
 	await openPart(page, 'Pedals');
 	await expect(rev).toBeDisabled();
 	await expect(rev).toHaveAttribute('aria-checked', 'false');
@@ -4406,7 +4412,7 @@ test('the tape pedal: on the panel, saved, one undo step a change, reset by File
 	const age = page.getByRole('slider', { name: 'AGE' });
 	const wobble = page.getByRole('slider', { name: 'WOBBLE' });
 	const mode = (name: string) => page.getByRole('radiogroup', { name: 'Tape or vinyl' }).getByRole('radio', { name, exact: true });
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.fx.tape;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.fx.tape;
 
 	// It's the last pedal the sound goes through (Pump's deck is under it, item 105), off, with its knobs and switch greyed out
 	await expect(page.locator('.ds-grid .fx-pair > *').nth(3).locator('.tape-pedal')).toHaveCount(1);
@@ -4461,8 +4467,8 @@ test('the tape pedal: on the panel, saved, one undo step a change, reset by File
 	await openPart(page, 'Pedals');
 	await footswitch.click();
 	await mode('Vinyl').click();
-	await chooseFromFileMenu(page, 'New');
-	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
+	await chooseFromFileMenu(page, 'New song');
+	await expect(page.getByRole('menuitem', { name: 'New song' })).toBeHidden();
 	await expect(footswitch).toHaveAttribute('aria-pressed', 'false');
 	await expect(mode('Tape')).toHaveAttribute('aria-checked', 'true');
 	await expect(age).toHaveAttribute('aria-valuetext', '40%');
@@ -4522,7 +4528,7 @@ test('the tape pedal is last in the live path: its hiss plays while the pattern 
 });
 
 async function importOneStep(page: Page, vel: number, velocity?: Record<string, number>, change?: (data: any) => void) {
-	const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
+	const project = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'));
 	const lane = project.data.instruments.find((i: any) => i.name === 'synth-voice');
 	lane.steps = lane.steps.map((_: boolean, i: number) => i === 0);
 	lane.velocities = lane.velocities.map(() => vel);
@@ -4575,7 +4581,7 @@ test('VEL switch: only Filter has one; it makes a soft step darker, and is saved
 
 	const routed = wavBrightness(await exportWav(page), 0.01, 0.15);
 	expect(routed).toBeLessThan(plain * 0.85);
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.synth.velocity;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.synth.velocity;
 	expect(await saved()).toEqual({ decay: 0, cutoff: 75, pitchEnv: 0, noise: 0 });
 
 	// Off again, and Undo brings it back
@@ -4594,7 +4600,7 @@ test('VEL switch: amounts with no switch any more load as 0; at full velocity a 
 	const plain = wavSoundMs(await exportWav(page));
 	await importOneStep(page, 0.25, { decay: 75, cutoff: 0, pitchEnv: 40, noise: 75 });
 	expect(wavSoundMs(await exportWav(page))).toBeCloseTo(plain, -1);
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.synth.velocity;
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.synth.velocity;
 	expect(saved).toEqual({ decay: 0, cutoff: 0, pitchEnv: 0, noise: 0 });
 
 	// A saved cutoff amount lights the switch; a click turns it off
@@ -4613,7 +4619,7 @@ test('VEL switch: amounts with no switch any more load as 0; at full velocity a 
 });
 
 test("Pattern Tools' octave arrows move every pad; no Active Pads Only toggle (PR 98)", async ({ page }) => {
-	const pitches = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'))
+	const pitches = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'))
 		.data.instruments.find((i: any) => i.name === 'synth-voice').pitches as number[];
 	await expect(page.locator('.pattern-tools').getByRole('button', { name: 'Active Pads Only' })).toHaveCount(0);
 	await turnOnPads(page, [0]);
@@ -4632,7 +4638,7 @@ test("Pattern Tools' octave arrows move every pad; no Active Pads Only toggle (P
 });
 
 test("the Noise card's Accents puts noise on the pattern's loudest hits; Halftime and Breaks are patterns", async ({ page }) => {
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	const marked = (mask: boolean[]) => mask.map((m, i) => (m ? i : -1)).filter((i) => i >= 0);
 	const noise = page.getByRole('button', { name: 'Toggle noise' });
 	await noise.click();
@@ -4658,7 +4664,7 @@ test("the Noise card's Accents puts noise on the pattern's loudest hits; Halftim
 });
 
 test("a Noise pad button turns the card on; Backbeat and Offbeats, with a note when their steps are off", async ({ page }) => {
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	const marked = (mask: boolean[]) => mask.map((m, i) => (m ? i : -1)).filter((i) => i >= 0);
 	const ribbon = page.getByRole('button', { name: 'Toggle noise' });
 	const card = page.locator('.module.noise');
@@ -4713,9 +4719,9 @@ test('starting new projects does not leave old keyboard listeners behind', async
 	const listeners = () => page.evaluate(() => (window as any).__keydown.length as number);
 	const start = await listeners();
 	for (let i = 0; i < 3; i++) {
-		await chooseFromFileMenu(page, 'New');
+		await chooseFromFileMenu(page, 'New song');
 		// The menu closes once the new project has been created
-		await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
+		await expect(page.getByRole('menuitem', { name: 'New song' })).toBeHidden();
 		await openPart(page, 'Compose');
 		await expect(page.getByRole('button', { name: /^Generate (melody|arpeggio)$/ })).toBeVisible();
 	}
@@ -4741,22 +4747,22 @@ test('a project imported right after File → New keeps its name and counts as s
 			return orig.call(this, type, fn, ...rest);
 		};
 	});
-	const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
-	await chooseFromFileMenu(page, 'New');
+	const project = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'));
+	await chooseFromFileMenu(page, 'New song');
 	await importFiles(page, {
 		name: 'Imported Name.json',
 		mimeType: 'application/json',
 		buffer: Buffer.from(JSON.stringify({ ...project, meta: { ...project.meta, name: 'Imported Name' } })),
 	});
 	await page.waitForTimeout(1000); // until New's delayed save has finished
-	await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('Imported Name');
+	await expect(songName(page)).toHaveText('Imported Name');
 	await expect(page.locator('.pc-dot')).not.toHaveClass(/\bunsaved\b/);
 });
 
 test('refuses a broken project file with a message, and keeps the current pattern', async ({ page }) => {
 	await turnOnPads(page, [0, 4]);
-	const name = page.getByRole('textbox', { name: 'Project name' });
-	const nameBefore = await name.inputValue();
+	const name = songName(page);
+	await expect(name).toHaveText('Unnamed song');
 	const alerts: string[] = [];
 	page.on('dialog', (d) => { alerts.push(d.message()); void d.accept(); });
 	const consoleErrors: string[] = [];
@@ -4773,10 +4779,10 @@ test('refuses a broken project file with a message, and keeps the current patter
 		buffer: Buffer.from(JSON.stringify({ version: 2, data: { instruments: [lane] } })),
 	});
 	// (the two pads aren't saved, so it asks first; yes)
-	await expect.poll(() => alerts).toEqual(['“Untitled” has changes that aren\'t saved. Open “Broken.json” anyway?', 'Import failed: invalid or unsupported file.']);
+	await expect.poll(() => alerts).toEqual(['This song has changes that aren\'t saved. Open “Broken.json” anyway?', 'Import failed: invalid or unsupported file.']);
 	expect(consoleErrors.join('\n')).toContain('instruments[0].muted');
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(2);
-	await expect(name).toHaveValue(nameBefore);
+	await expect(name).toHaveText('Unnamed song');
 });
 
 test('a saved project that fails the check is not opened, with a message, and Save still works', async ({ page }) => {
@@ -4818,16 +4824,15 @@ test('a saved project that fails the check is not opened, with a message, and Sa
 	await page.reload();
 	await expect(pads(page)).toHaveCount(16);
 	await expect.poll(() => alerts).toEqual([
-		"\"Broken Song\" couldn't be opened: it is damaged, or this version of the app can't read it. A new project was started instead.",
+		"\"Broken Song\" couldn't be opened: it is damaged, or this version of the app can't read it. A new one was started instead.",
 	]);
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(0); // none of it was loaded
 	const lastId = () => page.evaluate(() => localStorage.getItem('ewave-studio2:lastProjectId'));
 	expect(await lastId()).not.toBe('broken-1');
 
 	// Save works in the new project
-	const name = page.getByRole('textbox', { name: 'Project name' });
-	await name.fill('Rescued');
-	await name.press('Enter');
+	const name = songName(page);
+	await nameSong(page, 'Rescued');
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
 	await page.keyboard.press('Control+s');
 	const newId = (await lastId())!;
@@ -4836,14 +4841,148 @@ test('a saved project that fails the check is not opened, with a message, and Sa
 
 	// Choosing it from File → Open gives the same message and keeps the current project
 	await page.getByRole('button', { name: 'File ▾' }).click();
-	await page.getByRole('button', { name: 'Open ▸' }).hover(); // the submenu opens on hover
+	await page.getByRole('menuitem', { name: 'Open a song', exact: true }).hover(); // the submenu opens on hover
 	await page.getByRole('menuitem', { name: /Broken Song/ }).click();
 	await expect.poll(() => alerts.length).toBe(2);
 	expect(alerts[1]).toBe(
-		"\"Broken Song\" couldn't be opened: it is damaged, or this version of the app can't read it. Your current project is unchanged.",
+		"\"Broken Song\" couldn't be opened: it is damaged, or this version of the app can't read it. The one you have open is unchanged.",
 	);
-	await expect(name).toHaveValue('Rescued');
+	await expect(name).toHaveText('Rescued');
 	expect(await lastId()).toBe(newId);
+});
+
+// Item 110 (the maintainer's notes 13 to 15 and 17 after PR 229)
+test('item 110: the song\'s name is plain words with room for fifty letters, a click renames it; the word beside it says whether it\'s saved, and saves', async ({ page }) => {
+	const { asked } = answerDialogs(page);
+	const name = songName(page), box = page.getByRole('textbox', { name: 'Song name' });
+	// A first visit's has no name, in italics, and nobody has saved it
+	await expect(name).toHaveText('Unnamed song');
+	await expect(name).toHaveCSS('font-style', 'italic');
+	await expect(box).toHaveCount(0);
+	await expect(savedKey(page)).toHaveText('Not saved');
+	await expect(page.locator('.pc-toolbar').getByRole('button', { name: /^Sav/ })).toHaveCount(0); // (Save is in the File menu)
+
+	// Renamed: Escape leaves it, an empty box too, Enter and a click elsewhere keep it
+	await name.click();
+	await expect(box).toBeFocused();
+	await expect(box).toHaveValue('');
+	await box.fill('Nope');
+	await box.press('Escape');
+	await expect(name).toHaveText('Unnamed song');
+	await expect(name).toBeFocused();
+	const fifty = 'Midnight on the coast road, the slow version, 2027';
+	expect(fifty).toHaveLength(50);
+	await nameSong(page, fifty);
+	await expect(name).toHaveText(fifty);
+	await expect(name).toHaveCSS('font-style', 'normal');
+	for (const width of [1440, 1280]) {
+		await page.setViewportSize({ width, height: 900 });
+		expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth), `${width}: all of it`).toBe(true);
+	}
+	await name.click();
+	await box.fill('');
+	await page.locator('body').click({ position: { x: 5, y: 5 } });
+	await expect(name).toHaveText(fifty);
+
+	// The word saves it
+	await savedKey(page).click();
+	await expect(savedKey(page)).toHaveText('Saved');
+	expect(asked).toEqual([]); // (it has a name)
+	await turnOnPads(page, [3]);
+	await expect(savedKey(page)).toHaveText('Not saved');
+
+	// With no name yet, it asks for one
+	await chooseFromFileMenu(page, 'New song');
+	await expect(name).toHaveText('Unnamed song');
+	await expect(savedKey(page)).toHaveText('Not saved');
+	await savedKey(page).click();
+	await expect(name).toHaveText('My song 1');
+	await expect(savedKey(page)).toHaveText('Saved');
+	expect(asked.pop()).toBe('Name your song: [My song 1]');
+});
+
+test('item 110: the File menu over a dark page: Save with its keys, the files in a list of their own, and a click on the dark only closes it', async ({ page }) => {
+	const key = page.getByRole('button', { name: 'File ▾' }), menu = page.getByRole('menu', { name: 'File', exact: true }), files = page.getByRole('menu', { name: 'Song files' });
+	const rows = (m: Locator) => m.locator(':scope > .pc-menu-row, :scope > .pc-has-sub > .pc-menu-row').evaluateAll((els) => els.map((e) => [...e.childNodes].filter((n) => !(n as Element).classList?.contains('pc-hint')).map((n) => n.textContent).join('').trim()));
+	await key.click();
+	expect(await rows(menu)).toEqual(['New song', 'Open a song', 'Save', 'Save a copy…', 'Share a link', 'Export audio or MIDI…', 'Song files']);
+	await expect(menu.getByRole('menuitem', { name: 'Save', exact: true })).toContainText('Ctrl S');
+
+	// Every corner of the page is under the dark; the key that opened it isn't
+	const top = (x: number, y: number) => page.evaluate(([x, y]) => document.elementFromPoint(x, y)!.className, [x, y]);
+	const size = page.viewportSize()!;
+	for (const [x, y] of [[2, 2], [size.width - 2, 2], [2, size.height - 2], [size.width - 2, size.height - 2]]) expect(await top(x, y)).toBe('pc-dim');
+	const pad = (await pads(page).nth(12).boundingBox())!, k = (await key.boundingBox())!;
+	expect(await top(pad.x + pad.width / 2, pad.y + pad.height / 2)).toBe('pc-dim');
+	expect(await top(k.x + 8, k.y + 8)).toContain('pc-btn');
+	await page.mouse.click(pad.x + pad.width / 2, pad.y + pad.height / 2);
+	await expect(menu).toBeHidden();
+	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(0);
+
+	// The keyboard: → opens a row's list, ← shuts it, back on its row
+	await key.click();
+	const row = menu.getByRole('menuitem', { name: 'Song files' });
+	await row.focus();
+	await page.keyboard.press('ArrowRight');
+	expect(await rows(files)).toEqual(['Download this song', 'Open a song file…', 'Back up every song']);
+	await page.keyboard.press('ArrowDown');
+	await expect(files.getByRole('menuitem', { name: 'Download this song' })).toBeFocused();
+	await page.keyboard.press('ArrowLeft');
+	await expect(files).toBeHidden();
+	await expect(row).toBeFocused();
+
+	// Save in it: asks for a name, then has nothing to save
+	takeTheName(page);
+	await menu.getByRole('menuitem', { name: 'Save', exact: true }).click();
+	await expect(savedKey(page)).toHaveText('Saved');
+	await expect(menu).toBeHidden();
+	await key.click();
+	await expect(menu.getByRole('menuitem', { name: 'Save', exact: true })).toBeDisabled();
+
+	// On a phone's width the files' rows come under their own, all in the window
+	await page.keyboard.press('Escape');
+	await page.setViewportSize({ width: 390, height: 844 });
+	await key.click();
+	await row.click();
+	const m = (await menu.boundingBox())!, f = (await files.boundingBox())!, r = (await row.boundingBox())!;
+	expect(f.y).toBeGreaterThanOrEqual(r.y + r.height);
+	expect(f.x + f.width).toBeLessThanOrEqual(m.x + m.width);
+	expect(m.x + m.width).toBeLessThanOrEqual(390);
+});
+
+test('item 110: a mouse on its way to the saved songs crosses Song files without opening it; resting there opens it', async ({ page }) => {
+	await page.evaluate(async () => { // (a list long enough to reach past the menu's foot)
+		const req = indexedDB.open('ewave-studio2-db');
+		await new Promise((res) => { req.onsuccess = res; });
+		const tx = req.result.transaction('projects', 'readwrite'), at = new Date().toISOString();
+		for (let i = 0; i < 20; i++) tx.objectStore('projects').put({ projectId: `s${i}`, version: 2, meta: { name: `Song ${i}`, createdAt: at, updatedAt: at }, data: {} });
+		await new Promise((res) => { tx.oncomplete = res; });
+		req.result.close();
+	});
+	await page.getByRole('button', { name: 'File ▾' }).click();
+	const open = (await page.getByRole('menuitem', { name: 'Open a song', exact: true }).boundingBox())!;
+	const files = (await page.getByRole('menuitem', { name: 'Song files' }).boundingBox())!;
+	const list = page.locator('.pc-open-submenu'), filesList = page.getByRole('menu', { name: 'Song files' });
+	await page.mouse.move(open.x + 30, open.y + open.height / 2);
+	await expect(list.locator('.pc-row')).toHaveCount(20);
+	const l = (await list.boundingBox())!;
+	// Steeply down to the list's last rows, over the row of Song files
+	const from = { x: open.x + 30, y: open.y + open.height / 2 }, to = { x: l.x + 20, y: files.y + files.height + 30 };
+	expect(to.y).toBeLessThan(l.y + l.height);
+	let crossed = false;
+	for (let i = 1; i <= 16; i++) {
+		const x = from.x + ((to.x - from.x) * i) / 16, y = from.y + ((to.y - from.y) * i) / 16;
+		crossed ||= x < files.x + files.width && y > files.y && y < files.y + files.height;
+		await page.mouse.move(x, y);
+		await expect(list).toBeVisible();
+	}
+	expect(crossed).toBe(true);
+	await expect(filesList).toBeHidden();
+	// Stopped on the way, on Song files: its list, once the other has had its chance
+	await page.mouse.move(from.x, from.y);
+	await page.mouse.move(files.x + files.width - 12, files.y + files.height / 2, { steps: 6 });
+	await expect(filesList).toBeVisible();
+	await expect(list).toBeHidden();
 });
 
 // A change counts as one undo step once the settings have stayed the same this long
@@ -4918,8 +5057,8 @@ test('undo and redo step through changes; a knob drag is one step', async ({ pag
 test('after an undo, its follow-up changes (the synced delay time) keep redo available', async ({ page }) => {
 	// Undoing a tempo change also moves the synced delay time (followDelaySync). That
 	// follow-up is part of the undo, so redo must stay available.
-	await chooseFromFileMenu(page, 'New');
-	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
+	await chooseFromFileMenu(page, 'New song');
+	await expect(page.getByRole('menuitem', { name: 'New song' })).toBeHidden();
 	await page.waitForTimeout(SETTLED);
 	const tempo = page.getByRole('slider', { name: 'Tempo', exact: true });
 	await tempo.focus();
@@ -4936,11 +5075,11 @@ test('after an undo, its follow-up changes (the synced delay time) keep redo ava
 	await expect(tempo).toHaveAttribute('aria-valuenow', '91');
 });
 
-test('Ctrl+Z in the project name box undoes typing, not the pattern', async ({ page }) => {
+test('Ctrl+Z in the song name box undoes typing, not the pattern', async ({ page }) => {
 	await page.waitForTimeout(SETTLED);
 	await turnOnPads(page, [0]);
 	await page.waitForTimeout(SETTLED);
-	const name = page.getByRole('textbox', { name: 'Project name' });
+	const name = songName(page);
 	await name.click();
 	await page.keyboard.type('abc');
 	await page.keyboard.press('Control+z');
@@ -4950,7 +5089,7 @@ test('Ctrl+Z in the project name box undoes typing, not the pattern', async ({ p
 test('opening another project starts a fresh undo history', async ({ page }) => {
 	const undoBtn = page.getByRole('button', { name: 'Undo', exact: true });
 	await page.waitForTimeout(SETTLED);
-	const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
+	const project = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'));
 	await turnOnPads(page, [0, 1]);
 	await page.waitForTimeout(SETTLED);
 	await expect(undoBtn).toBeEnabled();
@@ -4980,7 +5119,7 @@ const valueAt = (o: any, path: string) => path.split('.').reduce((v, k) => v?.[k
 
 test('presets set the sound but not the pattern, light up, and are one undo step each', async ({ page }) => {
 	const projectData = async () =>
-		JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+		JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	const lit = shown(soundsBox(page));
 	// The list, opened from the stepper's name: the six, in order
 	await soundsBox(page).getByRole('button', { name: /^Sound: / }).click();
@@ -5495,7 +5634,7 @@ test('PR 92: Theme and MIDI in the top bar\'s gear; the logo links home; one vol
 
 	// The gear, at the bar's right end, opens Theme and MIDI; a click outside or Esc closes it
 	const gear = page.getByRole('button', { name: 'Settings', exact: true });
-	const save = (await page.locator('.pc-primary').boundingBox())!;
+	const save = (await savedKey(page).boundingBox())!;
 	expect((await gear.boundingBox())!.x).toBeGreaterThan(save.x);
 	const panel = page.getByRole('dialog', { name: 'Settings' });
 	await expect(panel).toBeHidden();
@@ -5676,7 +5815,7 @@ test('hardware buttons: a push button sinks and springs back; a chosen option an
 
 test('the dice rolls a new sound, keeps the pattern, names it Rolled, and undo goes back', async ({ page }) => {
 	const projectData = async () =>
-		JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+		JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	const dice = page.getByRole('button', { name: 'Random Synth sound', exact: true });
 	const lit = shown(soundsBox(page));
 	const sound = (d: any) => JSON.stringify({ synth: { ...d.synth, tuning: 0, noise: { ...d.synth.noise, mask: 0 } }, fx: d.fx, wave: d.selectedWaveform });
@@ -5717,7 +5856,7 @@ test('the dice rolls a new sound, keeps the pattern, names it Rolled, and undo g
 
 test('patterns set the pattern from the key and its rows, never the sound, light up, are one undo step; the dice rolls new ones', async ({ page }) => {
 	const projectData = async () =>
-		JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+		JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	const lane = (d: any) => d.instruments.find((l: any) => l.name === 'synth-voice');
 	// The sound: everything but the noise steps, which are a pattern's (item 49)
 	const synthSound = (d: any) => ({ ...d.synth, noise: { ...d.synth.noise, mask: null } });
@@ -5872,7 +6011,7 @@ test("a step's Repeats play quick hits within the step, live and in WAV exports"
 
 	// Saved with the project, and Reset Pads puts every step back to one hit
 	await setRepeats(4, '×4');
-	expect(JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data
+	expect(JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data
 		.instruments.find((l: any) => l.name === 'synth-voice').ratchets[4]).toBe(4);
 	await page.getByRole('button', { name: 'Clear pads (Synth)' }).click();
 	await expect(page.locator('.ratchet-badge')).toHaveCount(0);
@@ -5968,7 +6107,7 @@ test('PR 134: the wave icon and the repeats badge are on the pad, above its lip,
 
 // The pads (PR 127, the plan's item 9): a drag up or down for velocity, sideways to paint
 test('the pads: a lit pad dragged up or down sets its velocity, a sideways drag paints, arrows too; no sliders, no ⋯ menu, Clear pads in the header', async ({ page }) => {
-	const lane = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data
+	const lane = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data
 		.instruments.find((l: any) => l.name === 'synth-voice');
 	const centre = async (i: number) => { const b = (await pads(page).nth(i).boundingBox())!; return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
 	await expect(page.locator('.step-card .pt-info-icon')).toHaveCount(0);
@@ -6048,9 +6187,9 @@ test('the pads: a lit pad dragged up or down sets its velocity, a sideways drag 
 });
 
 test('the Repeats brush gives every pad it crosses that many hits, and takes them off again', async ({ page }) => {
-	const ratchets = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data
+	const ratchets = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data
 		.instruments.find((l: any) => l.name === 'synth-voice').ratchets as number[];
-	const onSteps = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data
+	const onSteps = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data
 		.instruments.find((l: any) => l.name === 'synth-voice').steps as boolean[];
 	const badge = (i: number) => pads(page).nth(i).locator('..').locator('.ratchet-badge:not(.is-preview)');
 	await page.waitForTimeout(SETTLED); // the opened project becomes the starting point
@@ -6157,7 +6296,7 @@ test("item 33: a pad's settings open under it, a screen showing its note; the ke
 	const popover = page.locator('.pad-popover');
 	const screen = popover.getByRole('button', { name: /^Hear / });
 	const hz = popover.locator('.pp-hz');
-	const projectData = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const projectData = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	const synthLane = (d: any) => d.instruments.find((i: any) => i.name === 'synth-voice');
 	await turnOnPads(page, [2]);
 	await page.locator('.pad-settings-dot').nth(2).click();
@@ -6213,7 +6352,7 @@ test("item 33: a pad's settings open under it, a screen showing its note; the ke
 		name: 'Detuned.json', mimeType: 'application/json',
 		buffer: Buffer.from(JSON.stringify({ version: 2, projectId: 'detuned', meta: { name: 'Detuned' }, data: base })),
 	});
-	await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('Detuned');
+	await expect(songName(page)).toHaveText('Detuned');
 	await page.locator('.pad-settings-dot').nth(0).click();
 	await expect(hz).toHaveText('223.00 Hz · +23¢');
 	await expect(screen).toHaveAccessibleName('Hear A3');
@@ -6307,12 +6446,12 @@ test('PR 85: the waves Random picks from are saved with the project; File → Ne
 	await expect(page.getByRole('button', { name: /^Random waves/ })).toHaveAttribute('title', /Random from: Sine, Triangle, Saw, Square, Pulse, Hollow$/);
 
 	// Saved with the project, and back when it's opened
-	const exported = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
+	const exported = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'));
 	expect(exported.data.synth.randomWaves).toEqual(['sine', 'triangle', 'sawtooth', 'square', 'pulse', 'hollow', 'sample']);
 
 	// File → New: every wave again (it carried over before)
-	await chooseFromFileMenu(page, 'New');
-	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
+	await chooseFromFileMenu(page, 'New song');
+	await expect(page.getByRole('menuitem', { name: 'New song' })).toBeHidden();
 	await expect.poll(included).toBe(8);
 
 	// Opening the project brings its own back
@@ -6322,7 +6461,7 @@ test('PR 85: the waves Random picks from are saved with the project; File → Ne
 	await importFiles(page, {
 		name: 'pool-test.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(exported)),
 	});
-	await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('pool-test');
+	await expect(songName(page)).toHaveText('pool-test');
 	await expect.poll(included).toBe(6);
 
 	// A sound preset sets the whole sound: every wave again
@@ -6345,7 +6484,7 @@ test("the LFO's wave is two keys with the wave drawn on them, the chosen one lit
 	await expect(square).toHaveAttribute('aria-checked', 'true');
 	await expect(sine).toHaveAttribute('aria-checked', 'false');
 	expect(await bg(square)).toBe(before.sine);
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.synth.lfo;
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.synth.lfo;
 	expect(saved.waveform).toBe('square');
 });
 
@@ -6398,7 +6537,7 @@ test("the Synth's rows: Accent and Slide strips, a drag one undo step, saved per
 	const acc = (i: number) => page.getByRole('button', { name: `Accent on step ${i}`, exact: true });
 	const slide = (i: number) => page.getByRole('button', { name: `Slide on step ${i}`, exact: true });
 	const undo = page.getByRole('button', { name: 'Undo', exact: true });
-	const lane = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data
+	const lane = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data
 		.instruments.find((i: any) => i.name === 'synth-voice');
 	const lit = (row: string) => page.locator(`.synth-strips .rs-strip[data-row="${row}"] .rs-key.lit`);
 	await turnOnPads(page, [0, 1, 2, 3, 4]);
@@ -6440,7 +6579,7 @@ test("the Synth's rows: Accent and Slide strips, a drag one undo step, saved per
 	await expect(acc(5)).toHaveAttribute('aria-pressed', 'true');
 	await expect(acc(9)).toHaveAttribute('aria-pressed', 'false');
 	await expect(lit('slides')).toHaveCount(4);
-	const file = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const file = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	const trackB = file.patterns.slots[1].tracks.find((t: any) => t.machine === 'rhythm');
 	expect(trackB.accents.indexOf(true)).toBe(8);
 	expect(trackB.slides.some(Boolean)).toBe(false);
@@ -6476,7 +6615,7 @@ test("the Synth's rows: Accent and Slide strips, a drag one undo step, saved per
 
 test("item 49: patterns and dice use the rows: a Synth pattern sets Accent, Slide and where noise goes (heard there once the Noise card is on, which it leaves as it is); Drums' patterns and dice roll, ghost and fill, and crash on a cymbal", async ({ page }) => {
 	await setTempo(page, 120);
-	const data = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const data = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	const lane = (d: any) => d.instruments.find((i: any) => i.name === 'synth-voice');
 	const marked = (xs: boolean[]) => xs.map((x, i) => (x ? i + 1 : 0)).filter(Boolean);
 	const ribbon = page.getByRole('button', { name: 'Toggle noise' });
@@ -6747,7 +6886,7 @@ test("a pad's repeats can step up or down the key's chord, live, saved and in th
 	expect(exported).toEqual([57, 60, 64, 69]);
 
 	// Saved with the project
-	const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const project = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(project.instruments.find((i: any) => i.name === 'synth-voice').repeatNotes[0]).toBe('up');
 
 	// The MIDI file has the four notes
@@ -6772,9 +6911,8 @@ test("a pad's repeats can step up or down the key's chord, live, saved and in th
 
 test('Export audio: a loop is exactly N bars, with the echoes from its end folded onto its start', async ({ page }) => {
 	await setTempo(page, 80); // the timings below are at 80 BPM
-	const name = page.getByRole('textbox', { name: 'Project name' });
-	await name.fill('Loop Test');
-	await name.press('Enter');
+	const name = songName(page);
+	await nameSong(page, 'Loop Test');
 	// One note, late in the bar (step 13, 2.25 s in at 80 BPM): its second echo, 1.125 s later,
 	// crosses the loop's end
 	await turnOnPads(page, [12]);
@@ -6812,7 +6950,7 @@ test('Export audio: a loop is exactly N bars, with the echoes from its end folde
 // the stems still add up to the mix
 test('the output limiter keeps a loud sound under −1 dBFS, live and exported, and the stems still add up', async ({ page }) => {
 	await turnOnPads(page, [0, 4, 8, 12]);
-	const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
+	const project = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'));
 	const d = project.data;
 	d.transport.volume = 1;
 	// White noise: every hit starts its noise buffer at the beginning, and each export (and the
@@ -6855,9 +6993,8 @@ test('the output limiter keeps a loud sound under −1 dBFS, live and exported, 
 
 test('Export audio: effects stems add up to the mix; a MIDI file and a one-shot come in the same zip', async ({ page }) => {
 	await setTempo(page, 80); // the names and the MIDI file's timing below are at 80 BPM
-	const name = page.getByRole('textbox', { name: 'Project name' });
-	await name.fill('Stems');
-	await name.press('Enter');
+	const name = songName(page);
+	await nameSong(page, 'Stems');
 	await turnOnPads(page, [0, 4, 8, 12]);
 	// Reverb (Pizz; the Snare preset until PR 136), noise, the delay, and random pitch sweeps:
 	// every stem has sound, and each is rendered with the same random numbers as the mix
@@ -6934,17 +7071,17 @@ test("Export audio: the dialog keeps the last export's choices, until File → N
 	expect(await choices()).toEqual(used);
 
 	// Opening another project keeps them
-	const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
+	const project = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'));
 	await importFiles(page, {
 		name: 'Other.json', mimeType: 'application/json',
 		buffer: Buffer.from(JSON.stringify({ ...project, projectId: 'other', meta: { name: 'Other' } })),
 	});
-	await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('Other');
+	await expect(songName(page)).toHaveText('Other');
 	expect(await choices()).toEqual(used);
 
 	// A new project starts from the defaults, like everything else
-	await chooseFromFileMenu(page, 'New');
-	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
+	await chooseFromFileMenu(page, 'New song');
+	await expect(page.getByRole('menuitem', { name: 'New song' })).toBeHidden();
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(0);
 	expect(await choices()).toEqual(defaults);
 });
@@ -7393,10 +7530,10 @@ test("Melody Maker: no ⋯ menu and no Active Pads Only; Skip (Arpeggio) is a to
 	await skip.click();
 	await card.getByRole('button', { name: 'Melody', exact: true }).click();
 	expect((await card.boundingBox())!.height).toBe(height);
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.melody;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.melody;
 	expect(await saved()).toMatchObject({ arpSkip: true });
-	await chooseFromFileMenu(page, 'New');
-	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
+	await chooseFromFileMenu(page, 'New song');
+	await expect(page.getByRole('menuitem', { name: 'New song' })).toBeHidden();
 	expect(await saved()).toMatchObject({ arpSkip: false });
 	expect(await saved()).not.toHaveProperty('activeOnly');
 });
@@ -7404,7 +7541,7 @@ test("Melody Maker: no ⋯ menu and no Active Pads Only; Skip (Arpeggio) is a to
 test('Melody Maker: Generate gives new notes to the pads that are on; with none on, all 16, turned on (PR 98)', async ({ page }) => {
 	const card = page.locator('.module.melody');
 	const generate = card.getByRole('button', { name: 'Generate melody' });
-	const lane = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'))
+	const lane = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'))
 		.data.instruments.find((i: any) => i.name === 'synth-voice') as { steps: boolean[]; pitches: number[] };
 
 	// None on: every pad gets a note and is turned on, one undo step
@@ -7453,7 +7590,7 @@ test('Melody Maker: clicking a key moves the pattern there, plays it, and is one
 	await keyButton(page, 'G3').click();
 	expect(await padNotes(page, on)).toEqual(['G3', 'G3', 'G3', 'G3']); // C4 → G3: down 5
 	// Pads that are off moved with the rest (G3 is 196 Hz)
-	const pitches = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'))
+	const pitches = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'))
 		.data.instruments.find((i: any) => i.name === 'synth-voice').pitches as number[];
 	for (const hz of pitches) expect(hz).toBeCloseTo(196, 1);
 
@@ -7569,7 +7706,7 @@ test('while playing, a key waits for the next bar (a ghost and a caption), a pat
 test('item 102: the piano\'s two octaves: F4 is an octave over F3, in every pattern and Bass too; saved, undone, by the keyboard; out of the pads\' reach a note waits an octave nearer', async ({ page }) => {
 	const on = [0, 4];
 	const lit = page.locator('.mm-kb [aria-checked="true"]');
-	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data; };
+	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data; };
 	const midi = (hz: number) => +(69 + 12 * Math.log2(hz / 440)).toFixed(2);
 	await turnOnPads(page, on);
 	await openPart(page, 'Song');
@@ -7682,7 +7819,7 @@ test('Patterns A–F: each slot keeps its own pattern; Copy; a key moves every s
 	expect(await onPads(page)).toEqual([0]);
 
 	// Saved in the project file: the current slot is the lane, the others their own
-	const file = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
+	const file = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'));
 	const slots = file.data.patterns.slots;
 	expect(file.data.patterns.current).toBe(2);
 	expect(slots.map((s: any) => s?.tracks[0].steps.flatMap((on: boolean, i: number) => (on ? [i] : [])) ?? null))
@@ -7710,7 +7847,7 @@ test('Patterns A–F: each slot keeps its own pattern; Copy; a key moves every s
 
 	// File → New: six empty slots, A (E and F since item 70)
 	await slotButton(page, 'F').click();
-	await chooseFromFileMenu(page, 'New');
+	await chooseFromFileMenu(page, 'New song');
 	await expect(slotButton(page, 'A')).toHaveAttribute('aria-pressed', 'true');
 	for (const n of ['A', 'B', 'C', 'D', 'E', 'F']) await expect(slotButton(page, n)).toHaveClass(/empty/);
 });
@@ -7762,7 +7899,7 @@ test('Copy pressed twice: Evolve, the slot clicked a variation of the pattern sh
 	await expect(slotButton(page, 'C')).toHaveAttribute('aria-pressed', 'true');
 	await expect(slotButton(page, 'C')).not.toHaveClass(/empty/);
 	await page.waitForTimeout(SETTLED);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	const a = data.patterns.slots[0].tracks[0], c = data.patterns.slots[2].tracks[0];
 	expect(data.patterns.current).toBe(2);
 	expect(a.steps.flatMap((on: boolean, i: number) => (on ? [i] : []))).toEqual([0, 4, 8, 12]);
@@ -7782,7 +7919,7 @@ test("item 13: each pattern slot keeps its pads' waves and noise; a sound preset
 	const tile = (name: string) => page.getByRole('radio', { name, exact: true });
 	const lit = page.locator('.ds-grid .wave-row [role="radio"][aria-checked="true"]');
 	const noiseCard = page.locator('.module.noise');
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	const offbeats = Array.from({ length: 16 }, (_, i) => i % 4 === 2);
 
 	// A: pad 1 on Square, noise on the offbeats only (pad 1 has none)
@@ -7970,7 +8107,7 @@ test('the chain: cells step through the slots; playing follows them a bar each, 
 	await page.keyboard.press('Control+s');
 	await expect(page.locator('.pc-dot')).toHaveClass(/saved/);
 	await expect(page.locator('.pc-dot')).not.toHaveClass(/unsaved/);
-	const file = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
+	const file = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'));
 	expect(file.data.patterns.chain).toEqual([0, 1, ...Array(14).fill(null)]);
 	expect(file.data.patterns.chainRepeats).toEqual(Array(16).fill(1));
 	expect(file.data.patterns.chainOn).toBe(true);
@@ -8010,7 +8147,7 @@ test('the chain: cells step through the slots; playing follows them a bar each, 
 	await expect(chainCell(page, 5)).toHaveAccessibleName('Song cell 5: empty');
 
 	// File → New: an empty chain, off
-	await chooseFromFileMenu(page, 'New');
+	await chooseFromFileMenu(page, 'New song');
 	for (let n = 1; n <= 16; n++) await expect(chainCell(page, n)).toHaveAccessibleName(`Song cell ${n}: empty`);
 	await expect(chainSwitch).toHaveAttribute('aria-checked', 'false');
 	await expect(chainSwitch).toBeDisabled();
@@ -8138,7 +8275,7 @@ test('item 53: sixteen cells, each ×1, ×2, ×4 or ×8 (its tab; Shift+click ba
 
 	// Saved
 	await page.waitForTimeout(SETTLED);
-	const file = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
+	const file = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'));
 	expect(file.data.patterns.chain).toEqual([0, 1, ...Array(14).fill(null)]);
 	expect(file.data.patterns.chainRepeats).toEqual([2, ...Array(15).fill(1)]);
 
@@ -8219,7 +8356,7 @@ test('item 53: Drift\'s A–F follows the patterns, a bar each: the slot playing
 	await expect(bars.nth(1)).toHaveAccessibleName('Bar B: G');
 	await expect(bars.locator('.dr-bar-n')).toHaveText(['A', 'B', 'C', 'D', 'E', 'F']);
 	await page.waitForTimeout(SETTLED);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(data.drift.follow).toBe(true);
 	expect(data.drift.length).toBe(6);
 
@@ -8337,7 +8474,7 @@ test("the Song dice: B, C, D and the chain from the pattern showing (rolled firs
 	await expect(chainSwitch).toContainText('44 bars');
 	await expect(railRow(page, 'Drift').locator('.mr-bar')).toHaveText(['Am', 'A·C', 'C', 'G', '·', '·']);
 	await page.waitForTimeout(SETTLED);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	const track = (slot: number, machine: string) => data.patterns.slots[slot].tracks.find((t: any) => t.machine === machine);
 	const midi = (hz: number) => Math.round(69 + 12 * Math.log2(hz / 440));
 	// The Synth and Bass moved by steps of A minor: F (two down), C (two up), G (one down)
@@ -8404,7 +8541,7 @@ test("the Song dice: B, C, D and the chain from the pattern showing (rolled firs
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 	// The same song again, made from A: B is still F's
 	await page.waitForTimeout(SETTLED);
-	const again = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const again = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect([0, 1, 2, 3].map((s) => midi(again.patterns.slots[s].tracks.find((t: any) => t.machine === 'rhythm').pitches[0]))).toEqual([57, 53, 60, 55]);
 });
 
@@ -8432,7 +8569,7 @@ test('the Song dice gives each pattern its own Pulse while Drift holds a chord (
 	await expect(pulse.getByRole('radio', { name: /^Pulse: Duck/ })).toHaveAttribute('aria-checked', 'true');
 	await expect(page.getByRole('slider', { name: 'Pulse depth' })).toHaveAttribute('aria-valuetext', '70%');
 	await page.waitForTimeout(SETTLED);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	// By what each pattern is (item 90: any of the six): a breakdown none, a build the gate, an intro A's
 	// own (none), the others Duck, the drop too (item 79)
 	const parts: any[] = data.patterns.songParts;
@@ -8475,7 +8612,7 @@ test('item 69: the Song dice builds around the pattern showing, its slot kept; t
 	const status = page.locator('[data-said]');
 	const zero = () => page.evaluate(() => { const w = window as any; w.__realRandom ??= Math.random; Math.random = () => 0; });
 	const unseed = () => page.evaluate(() => { const w = window as any; if (w.__realRandom) Math.random = w.__realRandom; });
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	const midi = (hz: number) => Math.round(69 + 12 * Math.log2(hz / 440));
 	const first = (d: any, s: number) => midi(d.patterns.slots[s].tracks.find((t: any) => t.machine === 'rhythm').pitches[0]);
 	const steps = (...k: number[]) => Array.from({ length: 16 }, (_, i) => k.includes(i));
@@ -8587,7 +8724,7 @@ test('item 69: the Song dice builds around the pattern showing, its slot kept; t
 test('item 82: Roll a song changes a pattern as it repeats, on the pads as Every; the pattern die keeps a changing song changing; the Song dice adds none; undo', async ({ page }) => {
 	await page.addInitScript(() => { let s = 22; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; });
 	await page.goto('./');
-	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data; };
+	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data; };
 	const roll = page.getByRole('button', { name: 'Roll a song', exact: true });
 	const changing = (d: any): boolean => (d.patterns.songParts ?? []).some((p: any) => p?.changes?.length);
 	// each lit step's Every, but every bar's
@@ -8652,7 +8789,7 @@ test('item 82: Roll a song changes a pattern as it repeats, on the pads as Every
 test('item 70: six patterns, a colour each; a rolled song can open with an intro; an older project opens with E and F empty', async ({ page }) => {
 	const dice = page.locator('.mr-slots').getByRole('button', { name: 'Song dice' });
 	const status = page.locator('[data-said]').filter({ hasText: 'Song:' });
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	const slotVar = (key: Locator) => key.evaluate((el) => getComputedStyle(el.parentElement!).getPropertyValue('--slot').trim());
 	// Six keys, A to F, E and F empty; each its own colour, the same in every theme
 	const names = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -8766,7 +8903,7 @@ test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song
 	await expect(display).toContainText('A min');
 	expect(await on('Synth') + await on('Bass') + await on('Drums')).toBe(0);
 	await page.waitForTimeout(SETTLED);
-	const before = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const before = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 
 	await openPart(page, 'Song'); // (what it makes is there: item 83)
 	await roll.click();
@@ -8800,7 +8937,7 @@ test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song
 	await showKey(page, 'Synth').click();
 	// Saved: every machine's sound and pattern changed; the key, tempo and mixer didn't
 	await page.waitForTimeout(SETTLED);
-	const after = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const after = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(after.synth).not.toEqual(before.synth);
 	expect(after.bass).not.toEqual(before.bass);
 	expect(after.drums).not.toEqual(before.drums);
@@ -8839,7 +8976,7 @@ test('item 50: Roll a song rolls every machine\'s sound and pattern, then a song
 	expect(await on('Drums')).toBe(0);
 	await expect(shown(patternsBox(page))).not.toHaveText('Rolled');
 	await page.waitForTimeout(SETTLED);
-	const undone = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const undone = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	for (const k of ['synth', 'bass', 'drums', 'drift', 'patterns']) expect(undone[k]).toEqual(before[k]);
 });
 
@@ -8859,7 +8996,7 @@ test('a song\'s sounds stay named on each of its patterns, whatever waves and Pu
 			await slotButton(page, 'A').click();
 			await page.getByRole('button', { name: dice, exact: true }).click();
 			await page.waitForTimeout(300); // (the names follow a change within 100 ms)
-			const slots = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.patterns.slots.filter((slot: any) => track(slot, 'rhythm'));
+			const slots = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.patterns.slots.filter((slot: any) => track(slot, 'rhythm'));
 			const kinds = (of: (slot: any) => unknown) => new Set(slots.map((slot: any) => JSON.stringify(of(slot)))).size;
 			differ = kinds((slot) => track(slot, 'rhythm').waveforms) > 1 && kinds((slot) => track(slot, 'drift')?.pulseMode) > 1;
 		}
@@ -8909,7 +9046,7 @@ test('item 64: a style from the ▾ joined to Roll a song: the song in one of it
 	const recipes: string[] = [];
 	page.on('request', (r) => { if (/\/recipes-[\w-]+\.js$/.test(r.url())) recipes.push(r.url()); });
 	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
-	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data; };
+	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data; };
 	const keys = page.locator('.ds-transport');
 	const roll = keys.getByRole('button', { name: 'Roll a song', exact: true });
 	const style = keys.getByRole('button', { name: /^Style: / });
@@ -9057,7 +9194,7 @@ test('item 64: a style from the ▾ joined to Roll a song: the song in one of it
 test('item 76: Roll a song in a style: Chop at a turning point or two, or a Cut in the build; Strike on the song\'s bars', async ({ page }) => {
 	await page.addInitScript(() => { let s = 7676; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; });
 	await page.goto('./');
-	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data; };
+	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data; };
 	const keys = page.locator('.ds-transport');
 	const roll = keys.getByRole('button', { name: 'Roll a song', exact: true });
 	const pickStyle = async (name: string) => {
@@ -9225,19 +9362,19 @@ test('Melody Maker: a new scale keeps each note on its degree; a project opening
 
 	// A project opening brings its own notes and key: they aren't moved again
 	await chooseOption(page, 'Scale', 'Minor');
-	const project = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8'));
+	const project = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8'));
 	await keyButton(page, 'E5').click();
 	await importFiles(page, {
 		name: 'Minor.json', mimeType: 'application/json',
 		buffer: Buffer.from(JSON.stringify({ ...project, projectId: 'minor', meta: { name: 'Minor' } })),
 	});
-	await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('Minor');
+	await expect(songName(page)).toHaveText('Minor');
 	await expect(keyButton(page, 'C5')).toHaveAttribute('aria-checked', 'true'); // (the arpeggio starts an octave up)
 	expect((await padNotes(page, on)).map(noteMidi)).toEqual(minor);
 });
 
 test('Melody Maker: no dropdowns; steppers with lists, Narrow | Wide, and a screen that previews what Generate would do', async ({ page }) => {
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.melody;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.melody;
 	const card = page.locator('.module.melody');
 	const scale = card.getByRole('group', { name: 'Scale' });
 	const scaleName = scale.getByRole('button', { name: /^Scale:/ });
@@ -9759,9 +9896,9 @@ test('Melody Maker: one Generate button, Melody or Arpeggio, the card keeps its 
 	expect(skipped.map((m) => m - skipped[0])).toEqual([0, 7, 4, 11]);
 
 	// Saved with the project; File → New goes back to Random
-	expect(JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.melody.mode).toBe('arp');
-	await chooseFromFileMenu(page, 'New');
-	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
+	expect(JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.melody.mode).toBe('arp');
+	await chooseFromFileMenu(page, 'New song');
+	await expect(page.getByRole('menuitem', { name: 'New song' })).toBeHidden();
 	await expect(random).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -9892,14 +10029,14 @@ test.describe('Phone mode', () => {
 		await expect(menu.getByRole('button', { name: 'Undo' })).toHaveCount(0);
 		const [box, name, save, close] = await Promise.all([
 			menu.boundingBox(),
-			menu.getByRole('textbox', { name: 'Project name' }).boundingBox(),
+			menu.getByRole('textbox', { name: 'Song name' }).boundingBox(),
 			menu.locator('.pc-primary').boundingBox(),
 			menu.getByRole('button', { name: 'Close menu' }).boundingBox(),
 		]);
 		expect(box!.width).toBe(844);
 		expect(name!.x + name!.width).toBeLessThanOrEqual(save!.x);
 		expect(save!.x + save!.width).toBeLessThanOrEqual(close!.x);
-		for (const t of ['New', 'Save as…', 'Share link…', 'Export audio…', 'Save to a file', 'Open a file', 'Full view', 'Reset…']) {
+		for (const t of ['New song', 'Save a copy…', 'Share a link', 'Export audio…', 'Download this song', 'Open a song file', 'Full view', 'Reset…']) {
 			const b = (await menu.getByRole('button', { name: t, exact: true }).boundingBox())!;
 			expect(b.height, t).toBeGreaterThanOrEqual(44);
 		}
@@ -9960,8 +10097,8 @@ test.describe('Phone mode', () => {
 		};
 		await expect(keep).toHaveText(/Saved in this browser only\s*Back up/);
 		await fits();
-		await menu.getByRole('textbox', { name: 'Project name' }).fill('Mine');
-		await menu.getByRole('textbox', { name: 'Project name' }).press('Enter');
+		await menu.getByRole('textbox', { name: 'Song name' }).fill('Mine');
+		await menu.getByRole('textbox', { name: 'Song name' }).press('Enter');
 		await menu.locator('.pc-pm-save').click();
 		await expect(keep.getByRole('status')).toContainText('Your 13 saves are in this browser only');
 		await fits();
@@ -10002,7 +10139,7 @@ test.describe('Phone mode', () => {
 		expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
 		// Saved from here, under the name it offers: the dot goes
 		await menu.locator('.pc-pm-save').click();
-		await expect(menu.getByRole('textbox', { name: 'Project name' })).toHaveValue('My song 1');
+		await expect(menu.getByRole('textbox', { name: 'Song name' })).toHaveValue('My song 1');
 		await menu.getByRole('button', { name: 'Close menu' }).click();
 		await expect(dot).toHaveCount(0);
 	});
@@ -10036,7 +10173,7 @@ test.describe('Phone mode', () => {
 		const saved = async () => {
 			await page.getByRole('button', { name: 'Menu', exact: true }).click();
 			const menu = page.getByRole('dialog', { name: 'Menu' });
-			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Save to a file' }).click()]);
+			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Download this song' }).click()]);
 			if (await menu.isVisible()) await menu.getByRole('button', { name: 'Close menu' }).click();
 			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		};
@@ -10072,7 +10209,7 @@ test.describe('Phone mode', () => {
 		const saved = async () => {
 			await page.getByRole('button', { name: 'Menu', exact: true }).click();
 			const menu = page.getByRole('dialog', { name: 'Menu' });
-			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Save to a file' }).click()]);
+			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Download this song' }).click()]);
 			if (await menu.isVisible()) await menu.getByRole('button', { name: 'Close menu' }).click();
 			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		};
@@ -10228,7 +10365,7 @@ test.describe('Phone mode', () => {
 		const saved = async () => {
 			await page.getByRole('button', { name: 'Menu', exact: true }).click();
 			const menu = page.getByRole('dialog', { name: 'Menu' });
-			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Save to a file' }).click()]);
+			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Download this song' }).click()]);
 			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		};
 		const strip = (n: string) => page.getByRole('group', { name: `${n} channel` });
@@ -10322,7 +10459,7 @@ test.describe('Phone mode', () => {
 		await page.waitForTimeout(600);
 		await page.getByRole('button', { name: 'Menu', exact: true }).click();
 		const menu = page.getByRole('dialog', { name: 'Menu' });
-		const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Save to a file' }).click()]);
+		const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Download this song' }).click()]);
 		const d = JSON.parse(readFileSync((await download.path())!).toString('utf8')).data.drift.sound;
 		expect([d.motionShape, d.motionDepth, d.pulseMode]).toEqual(['sweep', 1, '1/8']);
 		// Nothing scrolls on Drift's Mod page, nor on Key, at the first iPhone SE's size
@@ -10426,7 +10563,7 @@ test.describe('Phone mode', () => {
 		const saved = async () => {
 			await page.getByRole('button', { name: 'Menu', exact: true }).click();
 			const menu = page.getByRole('dialog', { name: 'Menu' });
-			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Save to a file' }).click()]);
+			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Download this song' }).click()]);
 			if (await menu.isVisible()) await menu.getByRole('button', { name: 'Close menu' }).click();
 			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		};
@@ -10612,7 +10749,7 @@ test.describe('Phone mode', () => {
 		const saved = async () => {
 			await page.getByRole('button', { name: 'Menu', exact: true }).click();
 			const menu = page.getByRole('dialog', { name: 'Menu' });
-			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Save to a file' }).click()]);
+			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Download this song' }).click()]);
 			if (await menu.isVisible()) await menu.getByRole('button', { name: 'Close menu' }).click();
 			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		};
@@ -10746,7 +10883,7 @@ test.describe('Phone mode', () => {
 		const saved = async () => {
 			await page.getByRole('button', { name: 'Menu', exact: true }).click();
 			const menu = page.getByRole('dialog', { name: 'Menu' });
-			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Save to a file' }).click()]);
+			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Download this song' }).click()]);
 			if (await menu.isVisible()) await menu.getByRole('button', { name: 'Close menu' }).click();
 			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		};
@@ -10873,7 +11010,7 @@ test.describe('Phone mode', () => {
 		const saved = async () => {
 			await page.getByRole('button', { name: 'Menu', exact: true }).click();
 			const menu = page.getByRole('dialog', { name: 'Menu' });
-			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Save to a file' }).click()]);
+			const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Download this song' }).click()]);
 			if (await menu.isVisible()) await menu.getByRole('button', { name: 'Close menu' }).click();
 			return JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		};
@@ -11236,23 +11373,23 @@ test.describe('Phone mode', () => {
 		const menu = page.getByRole('dialog', { name: 'Menu' });
 		await expect(menu.getByRole('button', { name: 'Analog', exact: true })).toBeVisible();
 		const open = menu.getByRole('group', { name: 'Open' });
-		await expect(open).toContainText('No saved projects yet');
+		await expect(open).toContainText('No saved songs yet');
 		// Named and saved: it's listed, marked as the open one
-		await menu.getByRole('textbox', { name: 'Project name' }).fill('First');
-		await menu.getByRole('textbox', { name: 'Project name' }).press('Enter');
+		await menu.getByRole('textbox', { name: 'Song name' }).fill('First');
+		await menu.getByRole('textbox', { name: 'Song name' }).press('Enter');
 		await menu.locator('.pc-primary').click();
 		await expect(menu.locator('.pc-primary')).toHaveText(/Saved/);
 		await expect(open.getByRole('button', { name: /^Open First, saved Today/ })).toHaveAttribute('aria-current', 'true');
 		// Save as… a copy, which becomes the open one; the menu stays open
 		page.once('dialog', (d) => d.accept('Second'));
-		await menu.getByRole('button', { name: 'Save as…' }).click();
+		await menu.getByRole('button', { name: 'Save a copy…' }).click();
 		await expect(open.getByRole('button', { name: /^Open Second/ })).toHaveAttribute('aria-current', 'true');
 		await expect(open.getByRole('button', { name: /^Open / })).toHaveCount(2);
 		// A tap opens another, and closes the menu
 		await open.getByRole('button', { name: /^Open First/ }).click();
 		await expect(menu).toBeHidden();
 		await page.getByRole('button', { name: 'Menu', exact: true }).click();
-		await expect(menu.getByRole('textbox', { name: 'Project name' })).toHaveValue('First');
+		await expect(menu.getByRole('textbox', { name: 'Song name' })).toHaveValue('First');
 		// 🗑 deletes, after asking
 		page.once('dialog', (d) => d.accept());
 		await open.getByRole('button', { name: 'Delete Second' }).click();
@@ -11941,7 +12078,7 @@ test.describe('The Play view', () => {
 		await page.waitForTimeout(700);
 		await page.getByRole('button', { name: 'Menu', exact: true }).click();
 		const menu = page.getByRole('dialog', { name: 'Menu' });
-		const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Save to a file' }).click()]);
+		const [download] = await Promise.all([page.waitForEvent('download'), menu.getByRole('button', { name: 'Download this song' }).click()]);
 		const data = JSON.parse(readFileSync((await download.path())!).toString('utf8')).data;
 		const synth = data.instruments.find((l: any) => l.name === 'synth-voice');
 		expect(synth.steps.slice(0, 4)).toEqual([true, true, false, false]);
@@ -12276,8 +12413,8 @@ test.describe('The Play view', () => {
 		await page.mouse.click(box.x + box.width / 2, box.y + box.height - 5);
 		await expect(menu).toBeVisible();
 		// Nor does Save, whose words change under the finger
-		await menu.getByRole('textbox', { name: 'Project name' }).fill('Mine');
-		await menu.getByRole('textbox', { name: 'Project name' }).press('Enter');
+		await menu.getByRole('textbox', { name: 'Song name' }).fill('Mine');
+		await menu.getByRole('textbox', { name: 'Song name' }).press('Enter');
 		await menu.locator('.pc-pm-save').click();
 		await expect(menu.locator('.pc-pm-save')).toHaveText('Saved');
 		await expect(menu).toBeVisible();
@@ -12290,7 +12427,7 @@ test.describe('The Play view', () => {
 
 	test('item 85: File → Open: a click doesn\'t shut the list the mouse has just opened; a finger\'s taps and Enter open and shut it', async ({ page }) => {
 		await toFullView(page);
-		const open = page.getByRole('button', { name: 'Open ▸' }), list = page.locator('.pc-open-submenu');
+		const open = page.getByRole('menuitem', { name: 'Open a song', exact: true }), list = page.locator('.pc-open-submenu');
 		await page.getByRole('button', { name: 'File ▾' }).click();
 		await open.hover();
 		await expect(list).toBeVisible();
@@ -12299,7 +12436,7 @@ test.describe('The Play view', () => {
 			await page.waitForTimeout(100);
 			await expect(list).toBeVisible();
 		}
-		await page.getByRole('menuitem', { name: 'New' }).hover();
+		await page.getByRole('menuitem', { name: 'New song' }).hover();
 		await expect(list).toBeHidden();
 		for (const shown of [true, false, true, false]) {
 			await open.tap();
@@ -12405,7 +12542,7 @@ test.describe('The Play view', () => {
 		await expect(page.getByRole('button', { name: /^Slot 4 sound:/ })).toHaveAttribute('aria-label', 'Slot 4 sound: Crash');
 
 		await page.getByRole('button', { name: 'Menu', exact: true }).click();
-		expect(await page.getByRole('textbox', { name: 'Project name' }).evaluate((el) => getComputedStyle(el).fontSize)).toBe('16px');
+		expect(await page.getByRole('textbox', { name: 'Song name' }).evaluate((el) => getComputedStyle(el).fontSize)).toBe('16px');
 	});
 
 	// Item 62 (the brush, B of three mockups): the Song box's Song key goes back to the song once
@@ -12579,7 +12716,7 @@ const tourCounted = (p: Page): Promise<string[]> => p.evaluate(() => (window as 
 // What each step's ring goes round, in each view, and what else is lit with it
 const ANY_PAD = '.padTEST, .pl-pad';
 const TOUR: Record<TourView, [title: string, control: string, area?: string][]> = {
-	full: [['Press Play', '.ds-transport .tk-play'], ['Tap a pad', ANY_PAD], ['Try the drums', '.ik-key[data-machine="drums"], .mr-row[data-machine="drums"]'], ['Roll a song', '.ds-transport .tk-songs'], ['Keep it', '.pc-toolbar .pc-primary', '.pc-toolbar'], ['Four more?', '.about-key, .sm-btn', '.pc-toolbar'],
+	full: [['Press Play', '.ds-transport .tk-play'], ['Tap a pad', ANY_PAD], ['Try the drums', '.ik-key[data-machine="drums"], .mr-row[data-machine="drums"]'], ['Roll a song', '.ds-transport .tk-songs'], ['Keep it', '.pc-file > .pc-btn', '.pc-toolbar'], ['Four more?', '.about-key, .sm-btn', '.pc-toolbar'],
 		['Change the sound', '.ds-sound-head .head-presets'], ['Step on a pedal', '.module.fx .footswitch'], ['Write a tune', '.ds-compose .mm-gen-bar'], ['Try pattern B', '.mr-slots .mr-slot']],
 	simple: [['Press Play', '.pv-play'], ['Tap a pad', ANY_PAD], ['Try the drums', '.pv-mcard[data-machine="drums"]'], ['Roll a song', '.pv-songs'], ['Keep it', '.pl-menukey'], ['Four more?', '.pl-menukey'],
 		['Change the sound', '.pl-p-sound'], ['Step on a pedal', '.pl-fx .footswitch'], ['Write a tune', '.pl-melody .mm-gen-bar'], ['Try pattern B', '.pv-slots .pv-slot']],
@@ -12656,10 +12793,10 @@ test('item 57: the quick tour, done for real: Play, a pad, the drums, a song, Sa
 	await tourLit(p, 'Keep it', 14_000);
 	expect(Date.now() - at).toBeGreaterThan(7000); // (a new song is worth hearing)
 	takeTheName(p);
-	await saveKey(p).click();
+	await savedKey(p).click();
 	// It asks whether to go on (item 88); something else pressed says no
 	await tourLit(p, 'Four more?');
-	await expect(saveKey(p)).toHaveText('Saved');
+	await expect(savedKey(p)).toHaveText('Saved');
 	await showKey(p, 'Bass').click();
 	await tourOver(p);
 	expect(await tourCounted(p)).toEqual(['tour/shown', 'tour/play', 'tour/pad', 'tour/drums', 'tour/song', 'tour/keep', 'tour/done']);
@@ -12726,14 +12863,14 @@ test('item 57: Next goes on without the step, a step done early is passed over, 
 
 test('item 57: no quick tour over a friend\'s song, whose listener gets the beat and the tour at their first visit without a link; none for someone who had the app before it, nor in a browser that keeps nothing', async ({ page, browser }) => {
 	await turnOnPads(page, [0, 4]);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	const link = await page.evaluate(async (data) => {
 		const json = new TextEncoder().encode(JSON.stringify({ version: 2, meta: { name: 'Moonlight' }, data }));
 		const z = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
 		return location.origin + location.pathname + '#p=z' + btoa(String.fromCharCode(...z)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 	}, data);
 	const friend = await newcomer(browser, 'full', [1440, 900], { url: link });
-	await expect(friend.getByRole('region', { name: 'Shared project' })).toBeVisible();
+	await expect(friend.getByRole('region', { name: 'Shared song' })).toBeVisible();
 	await noTour(friend);
 	await friend.goto('./');
 	await tourLit(friend, 'Press Play');
@@ -12767,7 +12904,7 @@ test('item 57: the quick tour waits while a menu is open and while a phone is up
 	await expect(tourBox(p)).toBeHidden();
 	// Escape is the menu's
 	await p.keyboard.press('Escape');
-	await expect(p.getByRole('menuitem', { name: 'New' })).toBeHidden();
+	await expect(p.getByRole('menuitem', { name: 'New song' })).toBeHidden();
 	await tourLit(p, 'Press Play');
 	await p.context().close();
 
@@ -12933,7 +13070,7 @@ for (const [name, view, [width, height], kept] of [
 	// A menu open: out of its way, but what's just been done is said over it
 	await p.getByRole('button', { name: simple ? 'Menu' : 'File ▾', exact: true }).click();
 	await expect(p.locator('.notice').filter({ visible: true })).toHaveCount(0);
-	await (simple ? p.locator('[data-tile="share"]') : p.getByRole('menuitem', { name: 'Share link…' })).click();
+	await (simple ? p.locator('[data-tile="share"]') : p.getByRole('menuitem', { name: 'Share a link' })).click();
 	await only('Link copied');
 	if (simple) await p.keyboard.press('Escape');
 	await only('A new version of the app is ready');
@@ -13165,7 +13302,7 @@ test('the Bass machine: its rail row shows it on the pads and in Sound, with Acc
 	await page.getByRole('radio', { name: 'Square', exact: true }).click();
 	await page.waitForTimeout(SETTLED);
 
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(saved.bass.lane.steps.slice(0, 5)).toEqual([true, true, false, false, true]);
 	expect(saved.bass.lane.accents[0]).toBe(true);
 	expect(saved.bass.lane.ties[0]).toBe(true);
@@ -13299,7 +13436,7 @@ test('the rail mixer: each machine has a meter that lights while it plays, and P
 	await page.keyboard.press('Home');
 	await pedals.blur();
 	await page.waitForTimeout(SETTLED);
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(saved.bass.pedals).toBe(0);
 	expect(saved.mixer.rhythm.pedals).toBe(1);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
@@ -13357,7 +13494,7 @@ test('FX and Solo: caps on each rail row; saved, one undo step each, File → Ne
 	await expect(railRow(page, 'Synth')).toHaveClass(/is-soloed-out/);
 	await expect(railRow(page, 'Drums')).not.toHaveClass(/is-soloed-out/);
 	await page.waitForTimeout(SETTLED);
-	const saved = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const saved = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(saved.mixer.fx).toEqual({ rhythm: true, bass: false, drums: true, drift: true });
 	expect(saved.mixer.solo).toEqual({ rhythm: false, bass: false, drums: true, drift: false });
 	// One undo step each
@@ -13369,8 +13506,8 @@ test('FX and Solo: caps on each rail row; saved, one undo step each, File → Ne
 	// File → New: FX on, nothing soloed
 	await fx('Synth').click();
 	await solo('Bass').click();
-	await chooseFromFileMenu(page, 'New');
-	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
+	await chooseFromFileMenu(page, 'New song');
+	await expect(page.getByRole('menuitem', { name: 'New song' })).toBeHidden();
 	await expect(fx('Synth')).toHaveAttribute('aria-checked', 'true');
 	await expect(solo('Bass')).toHaveAttribute('aria-checked', 'false');
 	await expect(railRow(page, 'Synth')).not.toHaveClass(/is-soloed-out/);
@@ -13479,7 +13616,7 @@ test('Pattern Tools and Generate edit the machine shown: Bass\'s steps, its note
 	await showKey(page, 'Bass').click();
 	await pick(page.getByRole('group', { name: 'Pattern presets · Bass', exact: true }), 'Walk');
 	await page.waitForTimeout(SETTLED);
-	const bass = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const bass = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	const before = (await bass()).bass.lane;
 
 	// Shift later: Bass's lists move a step, its slide too; Rhythm's don't
@@ -13586,7 +13723,7 @@ test('the Drums machine: four rows on the pads; steps, velocity by dragging, mut
 	await page.keyboard.press('ArrowUp');
 	await page.waitForTimeout(SETTLED);
 
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(data.drums.muted).toBe(true);
 	expect(data.drums.slots[3]).toMatchObject({ sound: 'kit:closed', muted: true, tune: 2 });
 	expect(data.drums.lane.rows[0].steps.map((s: boolean, i: number) => (s ? i : -1)).filter((i: number) => i >= 0)).toEqual([0, 8]);
@@ -13602,7 +13739,7 @@ test('the Drums machine: four rows on the pads; steps, velocity by dragging, mut
 	await expect(step('Kick', 1)).toHaveAttribute('aria-pressed', 'true');
 
 	// File → New: the kit again, empty rows
-	await chooseFromFileMenu(page, 'New');
+	await chooseFromFileMenu(page, 'New song');
 	await showKey(page, 'Drums').click();
 	await expect(step('Kick', 1)).toHaveAttribute('aria-pressed', 'false');
 	await expect(page.getByRole('group', { name: 'Hat steps' }).getByRole('switch', { name: 'Hat on' })).toHaveAttribute('aria-checked', 'true');
@@ -13722,7 +13859,7 @@ test("item 34: a Drums step's variations: the brushes along a row, its pop-up (�
 	await page.waitForTimeout(SETTLED);
 
 	// Saved with the rows, and in the pattern slot; a list that nothing uses isn't saved
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	const rows = data.drums.lane.rows;
 	expect(rows[3].repeats.slice(4, 7)).toEqual([3, 3, 1]);
 	expect(rows[1].ghosts[8]).toBe(true);
@@ -13864,7 +14001,7 @@ test('PR 135: the new kit sounds, Tom and Hat in a fresh kit, the Sub and Dub ki
 	const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
 	const ons = (note: number) => midiNoteOns(midi, 0x99).filter(([n]) => n === note).length;
 	expect([ons(56), ons(42)]).toEqual([1, 1]);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(data.drums.slots.slice(2).map((sl: any) => sl.sound)).toEqual(['kit:metal', 'kit:hat']);
 
 	// The plan's item 29: Metal and Tin hat are no longer offered (not on the shelf, not in a slot's
@@ -13940,7 +14077,7 @@ test('item 68: the Crack beside the Snare, heard, in a slot\'s list and the MIDI
 	await expect(snap).toHaveAttribute('aria-checked', 'true');
 	expect(await page.evaluate(() => (window as any).__counted)).toContain('tool/snap');
 	await page.waitForTimeout(SETTLED);
-	const slots = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.drums.slots;
+	const slots = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.drums.slots;
 	expect((await slots()).map((sl: any) => [sl.sound, sl.snap])).toEqual([['kit:kick', false], ['kit:crack', true], ['kit:tom', false], ['kit:closed', false]]);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(snap).toHaveAttribute('aria-checked', 'false');
@@ -13998,7 +14135,7 @@ test('Keep as drum: a hit of Rhythm\'s sound on the shelf and in a slot, one und
 	await expect(page.getByRole('button', { name: 'Hear slot 4: Kept 1' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Pick Kept 1' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Hear Kept 1' })).toBeVisible();
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(data.drums.kept).toHaveLength(1);
 	expect(data.drums.kept[0]).toMatchObject({ id: 'kept:1', name: 'Kept 1' });
 	expect(data.drums.kept[0].data.length).toBeGreaterThan(1000);
@@ -14046,7 +14183,7 @@ test('item 90: Roll a song pressed before what makes a song has arrived: the son
 test('item 90: Roll a song\'s Homemade: four drums made of the Synth, named and heard, not on the shelf; saved, in a link and the export; gone with another song', async ({ page }) => {
 	await page.addInitScript(() => { let s = 90; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; });
 	await page.goto('./');
-	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data; };
+	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data; };
 	const roll = page.getByRole('button', { name: 'Roll a song', exact: true });
 	const cap = page.locator('.sd .sd-kind');
 	const pickStyle = async (name: string) => {
@@ -14086,7 +14223,7 @@ test('item 90: Roll a song\'s Homemade: four drums made of the Synth, named and 
 	await page.evaluate(() => {
 		Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => { (window as any).__copied = t; } } });
 	});
-	await chooseFromFileMenu(page, 'Share link…');
+	await chooseFromFileMenu(page, 'Share a link');
 	await expect.poll(() => page.evaluate(() => (window as any).__copied ?? '')).toMatch(/#p=d/);
 	const other = await page.context().newPage();
 	await other.addInitScript(instrument);
@@ -14134,7 +14271,7 @@ test('Keep as drum: the chip draws and plays the hit Keep would save', async ({ 
 	await page.getByRole('button', { name: 'Keep as drum in slot 2' }).click();
 	await expect(page.getByRole('group', { name: 'Keep as drum' })).toContainText('Kept as Kept 1');
 	await page.waitForTimeout(SETTLED);
-	const kept = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.drums.kept[0];
+	const kept = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.drums.kept[0];
 	const samples = (kept.data.length * 3) / 4 / 2;
 	expect(Math.abs((samples / kept.sampleRate) * 1000 - ms)).toBeLessThanOrEqual(2);
 	// A new sound: a new picture
@@ -14163,7 +14300,7 @@ test('the Drums machine: a project from before it opens with the kit and empty r
 	await expect(page.getByRole('button', { name: 'Hear slot 4: Hat' })).toBeVisible();
 	await expect(page.getByRole('group', { name: 'Kick steps' }).locator('.dp-cell[aria-pressed="true"]')).toHaveCount(0);
 	// Nothing changed by opening it: no unsaved dot
-	await expect(page.locator('.pc-primary')).toHaveText('Saved');
+	await expect(savedKey(page)).toHaveText('Saved');
 });
 
 test('Drum kits and Drum patterns: the headers\' steppers while Drums is shown; named, the dice, one undo step each', async ({ page }) => {
@@ -14284,7 +14421,7 @@ test('the old hidden drum lanes: a project from before the Drums machine gets th
 	await expect(on('Snare')).toHaveCount(0);
 	// Saved, there are no lanes but the synth's
 	await page.waitForTimeout(SETTLED);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(data.instruments.map((i: any) => i.name)).toEqual(['synth-voice']);
 	expect(data.drums.lane.rows[0].steps.slice(0, 9)).toEqual([true, false, false, false, false, false, false, false, true]);
 });
@@ -14354,7 +14491,7 @@ test('the Drift machine: six plates in the key, a chord a bar (4 or 8), named on
 	await expect(bars.nth(0)).toHaveAccessibleName('Bar 1: Am');
 	await page.getByRole('button', { name: 'Pattern A' }).click();
 
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(data.drift.length).toBe(8);
 	expect(data.drift.chords[0]).toEqual([true, true, true, false, false, false]);
 	expect(data.drift.chords[1]).toEqual([false, true, true, true, false, false]);
@@ -14368,7 +14505,7 @@ test('the Drift machine: six plates in the key, a chord a bar (4 or 8), named on
 	await expect(bars.nth(0)).toHaveAccessibleName('Bar 1: Cm');
 
 	// File → New: nothing held, 4 bars
-	await chooseFromFileMenu(page, 'New');
+	await chooseFromFileMenu(page, 'New song');
 	await showKey(page, 'Drift').click();
 	await expect(bars).toHaveCount(4);
 	await expect(bars.nth(0)).toHaveAccessibleName('Bar 1: nothing held');
@@ -14581,7 +14718,7 @@ test('Drift sounds and Progressions: the headers\' steppers while Drift is shown
 
 	// Saved with the project
 	await page.waitForTimeout(SETTLED);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(data.drift.chords[0]).toEqual([true, true, true, false, false, false]);
 	expect(data.drift.sound.voices).toBe(voices);
 });
@@ -14655,7 +14792,7 @@ test('item 41: Drift\'s first six sounds use its newer features (Motion, Pulse, 
 	await checked(pulse(/a gate every step,/));
 	await checked(radio('Drift voicing', 'Open'));
 	await page.waitForTimeout(SETTLED);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(data.drift.sound).toMatchObject({ pulseMode: '1/16', pulseDepth: 0.8, voicing: 'open', motionShape: 'sweep', motionRate: 4, motionDepth: 0.5, cutoff: 1600 });
 	expect(data.patterns.slots[1].tracks.find((t: any) => t.machine === 'drift')).toMatchObject({ pulseMode: '1/16', pulseDepth: 0.8 });
 });
@@ -14773,7 +14910,7 @@ test('Drift\'s Motion: its keys and Depth under the X/Y pad, saved, one undo ste
 	await expect(page.getByRole('slider', { name: 'Motion depth' })).toHaveAttribute('aria-valuetext', '40%');
 	await expect(page.locator('.ds-sound .df-xy-path')).toHaveCount(1);
 	await expect(page.locator('.ds-sound .df-xy-lab.m')).toHaveText('SWEEP · 2 BARS');
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(data.drift.sound).toMatchObject({ motionShape: 'sweep', motionRate: 2, motionDepth: 0.4 });
 	// The Depth turn is one undo step
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
@@ -14856,7 +14993,7 @@ test('Drift\'s Pulse: its keys and Depth under its screen in Movement, saved, on
 	await page.getByRole('slider', { name: 'Pulse depth' }).focus();
 	for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowUp');
 	await page.waitForTimeout(SETTLED);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(data.drift.sound).toMatchObject({ pulseMode: '1/8', pulseDepth: 0.8 });
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(page.getByRole('slider', { name: 'Pulse depth' })).toHaveAttribute('aria-valuetext', '70%');
@@ -14998,7 +15135,7 @@ test('Pulse per pattern (item 40): the keys and Depth edit the pattern showing, 
 	await page.waitForTimeout(SETTLED);
 	// Saved, each slot its own (C showing: Drift's own is C's)
 	const pulses = async () => {
-		const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+		const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 		return {
 			sound: [data.drift.sound.pulseMode, data.drift.sound.pulseDepth],
 			slots: data.patterns.slots.map((slot: any) => {
@@ -15107,7 +15244,7 @@ test('Drift\'s Octave and Voicing: keys under the Chord keyboard, saved, one und
 	await page.waitForTimeout(SETTLED);
 	await chord.getByRole('radio', { name: 'Low root' }).click();
 	await page.waitForTimeout(SETTLED);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(data.drift.sound).toMatchObject({ octave: 1, voicing: 'lowroot' });
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(chord.getByRole('radio', { name: 'Close' })).toHaveAttribute('aria-checked', 'true');
@@ -15193,7 +15330,7 @@ test('item 43: Drift\'s rows: a click on a bar line strikes the bar (its notes s
 	await page.waitForTimeout(SETTLED);
 
 	// Saved with the bars
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(data.drift.strikes.slice(0, 4)).toEqual([false, true, true, false]);
 	expect(data.drift.lifts.slice(0, 4)).toEqual([false, false, false, true]);
 	expect(await page.locator('.ds-steps').boundingBox()).toEqual(card);
@@ -15293,7 +15430,7 @@ test('Drift\'s Wave ↔ particle: a mini knob and Fine | Drops under the swarm\'
 	await page.waitForTimeout(SETTLED);
 	await drops.getByRole('radio', { name: 'A run at each new chord' }).click();
 	await page.waitForTimeout(SETTLED);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(data.drift.sound).toMatchObject({ particle: 0.5, grain: 'drops', spinShape: 'bounce', spinLength: 'chord' });
 	expect(await page.locator('.df-swarm').boundingBox()).toEqual(card);
 	expect(await page.locator('.df-swarm .df-big').boundingBox()).toEqual(screen);
@@ -15348,7 +15485,7 @@ test('item 52: Drift\'s fades dragged on the swarm\'s screen (9 bars spaced by t
 	await expect(release).toHaveAttribute('aria-valuetext', '3 bars');
 	await expect(screen.locator('.sp-title small')).toContainText('in 2 bars · out 3 bars');
 	expect(((await at(1)).x - box.x) / box.width).toBeCloseTo(Math.sqrt(6 / 9), 2);
-	const data = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(data.drift.sound).toMatchObject({ attack: 2, release: 3 });
 	// One undo step a drag
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
@@ -15485,7 +15622,7 @@ test('Drift\'s Wave ↔ particle in the export: 0 a steady chord, Fine a steady 
 // Chop START (the plan's item 65)
 
 test('Chop (item 65): a row in Song, picking no instrument; its toggle (counted), Cut and Fill lists, Every and Depth; saved, one undo step each; File → New turns it off', async ({ page }) => {
-	const projectChop = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.chop;
+	const projectChop = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.chop;
 	const row = page.getByRole('group', { name: 'Chop' });
 	const toggle = row.getByRole('switch', { name: 'Chop' });
 	// In a narrower window under Drift's row, over the patterns, its screen where the machines' steps
@@ -15617,8 +15754,8 @@ test('Chop (item 65): a row in Song, picking no instrument; its toggle (counted)
 	await expect(row.getByRole('button', { name: 'Cut: Scatter' })).toBeVisible();
 	await expect(row.getByRole('button', { name: 'Fill: Spin' })).toBeVisible();
 	await expect(row.getByRole('button', { name: 'Fill every 2 bars' })).toBeVisible();
-	await chooseFromFileMenu(page, 'New');
-	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
+	await chooseFromFileMenu(page, 'New song');
+	await expect(page.getByRole('menuitem', { name: 'New song' })).toBeHidden();
 	await expect(toggle).toHaveAttribute('aria-checked', 'false');
 	expect(await projectChop()).toEqual({ enabled: false, cut: '1/16', fill: 'roll', every: 4, depth: 1 });
 });
@@ -15780,7 +15917,7 @@ test('item 68: MASTER in the Pedals card\'s header (counted), off to begin with:
 	await openPart(page, 'Pedals');
 	await expect(page.locator('#effects-panel .pt-subheader').getByRole('switch', { name: 'Master', exact: true })).toBeVisible();
 	await expect(sw).toHaveAttribute('aria-checked', 'false');
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.master;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.master;
 	expect(await saved()).toEqual({ enabled: false });
 	await page.waitForTimeout(SETTLED);
 	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
@@ -15800,8 +15937,8 @@ test('item 68: MASTER in the Pedals card\'s header (counted), off to begin with:
 	await openPart(page, 'Pedals');
 	await expect(sw).toHaveAttribute('aria-checked', 'true');
 	// File → New: off
-	await chooseFromFileMenu(page, 'New');
-	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
+	await chooseFromFileMenu(page, 'New song');
+	await expect(page.getByRole('menuitem', { name: 'New song' })).toBeHidden();
 	await expect(sw).toHaveAttribute('aria-checked', 'false');
 	// A project saved with it on keeps it; a whole project saved before it has it off
 	await importChanged(page, 'Mastered', (d) => { d.master = { enabled: true }; });
@@ -15885,7 +16022,7 @@ test('item 68: MASTER makes a quiet song about twice as loud, exported and live,
 // Every on the pads, and Chop in the song START (item 75)
 
 test("item 75: Every on a Synth and a Bass pad: its ⋮ menu's row (the screen names the bar), squares on the pad's foot, kept by its pattern, saved, one undo step; a project from before plays every bar", async ({ page }) => {
-	const project = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const project = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
 	await turnOnPads(page, [0, 8]);
 	await page.waitForTimeout(SETTLED);
@@ -16000,7 +16137,7 @@ test('item 75: Every in the export, live and in the MIDI file: a Synth step on t
 });
 
 test('item 75: Chop in the song: a third row on each chain cell marks it (counted), hidden on an empty cell, dim while Chop is off; Every\'s fifth step At change; saved, one undo step each; a new song and File → New clear the marks', async ({ page }) => {
-	const project = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const project = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
 	const mark = (n: number) => chainLink(page, n).getByRole('button', { name: `Cell ${n}: Chop`, exact: true });
 	await importChanged(page, 'Chop marks', (d) => {
@@ -16070,8 +16207,8 @@ test('item 75: Chop in the song: a third row on each chain cell marks it (counte
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(mark(3)).toHaveAttribute('aria-pressed', 'true');
 	// File → New: none
-	await chooseFromFileMenu(page, 'New');
-	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
+	await chooseFromFileMenu(page, 'New song');
+	await expect(page.getByRole('menuitem', { name: 'New song' })).toBeHidden();
 	expect((await project()).patterns.chainChop).toBeUndefined();
 });
 
@@ -16151,7 +16288,7 @@ test('item 75: Chop in the song, exported and live: At change stops the last bar
 // Item 79: the song's crash, a cymbal mark on each chain cell beside Chop's (the maintainer's
 // pick: the drop's cymbal lives on the song's cells, whatever the kit)
 test('item 79: the crash marks beside Chop\'s on the chain\'s cells: counted, saved, one undo step; a marked cell starts with the Sizzle, its first bar only, exported (the MIDI file\'s note 57) and live; Drums muted, none', async ({ page }) => {
-	const project = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data; };
+	const project = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data; };
 	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
 	const crash = (n: number) => chainLink(page, n).getByRole('button', { name: `Cell ${n}: Crash`, exact: true });
 	const chop = (n: number) => chainLink(page, n).getByRole('button', { name: `Cell ${n}: Chop`, exact: true });
@@ -16230,7 +16367,7 @@ test('item 79: the crash marks beside Chop\'s on the chain\'s cells: counted, sa
 // Item 104: which crash it is (note 12 after PR 224: "an option to change the crash sound in the SONG pattern
 // builder... a volume knob and maybe a pitch knob"; Backwards picked by ear)
 test('item 104: the crash\'s key beside SONG: Sizzle or Backwards, a Level and a Tune, one undo step each, saved; Backwards swells through the bar before a marked cell and stops on its beat, live and exported', async ({ page }) => {
-	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data; };
+	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data; };
 	await setTempo(page, 120); // a bar 2 s
 	await importDrums(page, 'Which crash', [[], [], [], []], (d) => {
 		for (const p of ['delay', 'reverb', 'drive', 'tape']) d.fx[p].enabled = false;
@@ -16378,11 +16515,11 @@ test('item 104: the crash round a seamless loop: Backwards before the song\'s fi
 	await page.getByRole('button', { name: 'Roll a song', exact: true }).first().click();
 	await expect(page.locator('.sd .sd-kind')).not.toHaveText('');
 	await page.waitForTimeout(SETTLED);
-	expect(JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.patterns.crash).toBeUndefined();
+	expect(JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.patterns.crash).toBeUndefined();
 });
 
 test('item 104: Downtempo in Lofi, Afro house in Club, Ritual in Ambient: each rolls under its name at its tempo, and plays', async ({ page }) => {
-	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data; };
+	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data; };
 	const ids = new Set<string>();
 	for (const [style, name, kind] of [['lofi', 'Lofi', 'Downtempo'], ['club', 'Club', 'Afro house'], ['ambient', 'Ambient', 'Ritual']]) {
 		await page.getByRole('button', { name: /^Style: / }).first().click();
@@ -16404,7 +16541,7 @@ test('item 104: Downtempo in Lofi, Afro house in Club, Ritual in Ambient: each r
 
 // Item 106: a drummer plays Drums' pattern (look A of two mockups; its kits and styles picked by ear)
 test('item 106: Machine | Drummer in Drums\' Sound: the drummer plays the kick, the snare and the hats and adds to them, slot 3 stays the machine\'s; its card, its styles, one undo step, saved; exported as it\'s played', async ({ page }) => {
-	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data; };
+	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data; };
 	await setTempo(page, 120); // a bar 2 s
 	await importDrums(page, 'A drummer', [[0, 10], [4, 12], [3], [0, 2, 4, 6, 8, 10, 12, 14]], (d) => {
 		for (const p of ['delay', 'reverb', 'drive', 'tape']) d.fx[p].enabled = false;
@@ -16545,7 +16682,7 @@ test('item 106: the drummer in phone mode and the Simple view: Machine | Drummer
 
 // Item 106: the song's sweep, its key beside the crash's (look A of two mockups; Boom and Wind picked by ear)
 test('item 106: the sweep\'s key beside the crash\'s, and its wedge on the song\'s cells: Boom, Wind or Both, a Level and a Length, saved, one undo step; the wind rises over the bars before a marked cell, the boom lands on it, live and exported', async ({ page }) => {
-	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data; };
+	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data; };
 	await setTempo(page, 120); // a bar 2 s
 	await importDrums(page, 'Swept', [[], [], [], []], (d) => {
 		for (const p of ['delay', 'reverb', 'drive', 'tape']) d.fx[p].enabled = false;
@@ -16647,7 +16784,7 @@ test('item 106: the sweep\'s key beside the crash\'s, and its wedge on the song\
 });
 
 test('item 106: Roll a song has a drummer in the kinds it was picked for, and a sweep into the drop in its four; every other kind has the machine and none', async ({ page }) => {
-	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data; };
+	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data; };
 	const roll = async (style: string, name: string, kind: string) => {
 		await page.getByRole('button', { name: /^Style: / }).first().click();
 		await page.getByRole('option', { name, exact: true }).click();
@@ -16676,7 +16813,7 @@ test('item 106: Roll a song has a drummer in the kinds it was picked for, and a 
 test('item 79: Roll a song in Club: after each build, the drop (one long bass note, the beat half time), its cell marked with the crash; the build before it without its bass', async ({ page }) => {
 	await page.addInitScript(() => { let s = 7979; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; });
 	await page.goto('./');
-	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data; };
+	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data; };
 	await page.getByRole('button', { name: /^Style: / }).click();
 	await page.getByRole('listbox', { name: 'Style' }).getByRole('option', { name: 'Club', exact: true }).click();
 	let d: any = null;
@@ -16898,7 +17035,7 @@ test('item 72: the ☰ menu a home screen of coloured icons, its ✕ where the �
 	await page.getByRole('button', { name: 'Menu', exact: true }).click();
 	const menu = page.getByRole('dialog', { name: 'Menu' });
 	const x = (await menu.getByRole('button', { name: 'Close menu' }).boundingBox())!;
-	const name = (await menu.getByRole('textbox', { name: 'Project name' }).boundingBox())!;
+	const name = (await menu.getByRole('textbox', { name: 'Song name' }).boundingBox())!;
 	// The ✕ first, where the ☰ was; the name box and Save 44 px tall
 	expect(x.x).toBeLessThan(name.x);
 	expect(Math.abs(x.x + x.width / 2 - (burger.x + burger.width / 2))).toBeLessThan(24);
@@ -16913,7 +17050,7 @@ test('item 72: the ☰ menu a home screen of coloured icons, its ✕ where the �
 	}));
 	expect(new Set(looks.map((l) => l.bg)).size).toBe(8);
 	expect(looks.every((l) => l.round && l.w >= 60)).toBe(true);
-	const tile = (await menu.getByRole('button', { name: 'New', exact: true }).boundingBox())!;
+	const tile = (await menu.getByRole('button', { name: 'New song', exact: true }).boundingBox())!;
 	const icon = (await icons.first().boundingBox())!;
 	expect(icon.y).toBeLessThan(tile.y + tile.height / 2);
 	// Wider than that, the icons and the saves at most 1100 px wide, in the middle (since item 77
@@ -17034,7 +17171,7 @@ test('item 78: a ☆ on each save in File → Open, starred ones first, a Starre
 	const openList = async () => {
 		await page.locator('body').click({ position: { x: 5, y: 5 } }); // any menu closed
 		await page.getByRole('button', { name: 'File ▾' }).click();
-		await page.getByRole('button', { name: 'Open ▸' }).hover();
+		await page.getByRole('menuitem', { name: 'Open a song', exact: true }).hover();
 		await expect(list).toBeVisible();
 	};
 	// The list is read again from storage each time it opens (refreshList()), so its names are
@@ -17081,7 +17218,7 @@ test('item 78: a ☆ on each save in File → Open, starred ones first, a Starre
 	// Enter opens the first save found
 	await find.fill('12');
 	await find.press('Enter');
-	await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('Song 12');
+	await expect(songName(page)).toHaveText('Song 12');
 	await expect(list).toBeHidden();
 
 	// The list opens again with nothing typed and no filter; a save starred keeps its star when
@@ -17093,7 +17230,7 @@ test('item 78: a ☆ on each save in File → Open, starred ones first, a Starre
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
 	await setTempo(page, 101);
 	await page.keyboard.press('Control+s');
-	await expect(page.locator('.pc-primary')).toHaveText('Saved');
+	await expect(savedKey(page)).toHaveText('Saved');
 	await openList();
 	await expect.poll(async () => (await names()).slice(0, 3)).toEqual(songs(12, 7, 10));
 	expect((await savedMeta(page, 'many-12')).starred).toBe(true);
@@ -17155,11 +17292,11 @@ test('item 78: the Simple view\'s ☰ menu stars, filters and finds its saves, e
 	await menu.getByRole('button', { name: /^Open Song 05,/ }).click();
 	await expect(menu).toBeHidden();
 	await page.getByRole('button', { name: 'Menu', exact: true }).click();
-	await expect(menu.getByRole('textbox', { name: 'Project name' })).toHaveValue('Song 05');
+	await expect(menu.getByRole('textbox', { name: 'Song name' })).toHaveValue('Song 05');
 });
 
 // Item 81 (the maintainer's note 5: are the saves gone if I clear the browser, or change it?): the
-// whole backup .zip, or several files, given to File → Open a file
+// whole backup .zip, or several files, given to File → Open a song file
 const saveRecords = (page: Page) => page.evaluate(() => new Promise<any[]>((resolve) => {
 	const req = indexedDB.open('ewave-studio2-db');
 	req.onsuccess = () => {
@@ -17179,11 +17316,11 @@ const savesList = (page: Page) => page.locator('.pc-open-submenu');
 async function openSavesList(page: Page) {
 	await page.locator('body').click({ position: { x: 5, y: 5 } }); // any menu closed
 	await page.getByRole('button', { name: 'File ▾' }).click();
-	await page.getByRole('button', { name: 'Open ▸' }).hover();
+	await page.getByRole('menuitem', { name: 'Open a song', exact: true }).hover();
 	await expect(savesList(page)).toBeVisible();
 }
 
-test('item 81: Open a file brings a whole backup back: saves gone return with their dates and stars, those here stay as they are, the open project stays open', async ({ page }) => {
+test('item 81: Open a song file brings a whole backup back: saves gone return with their dates and stars, those here stay as they are, the open project stays open', async ({ page }) => {
 	const asked: string[] = [];
 	page.on('dialog', (d) => { asked.push(d.message()); return d.accept(); });
 	const t0 = Date.now();
@@ -17194,7 +17331,7 @@ test('item 81: Open a file brings a whole backup back: saves gone return with th
 	await openSavesList(page);
 	const keep = savesList(page).locator('.pc-keep');
 	await expect(keep).toContainText('Saved in this browser only');
-	const [download] = await Promise.all([page.waitForEvent('download'), keep.getByRole('button', { name: 'Back up all projects' }).click()]);
+	const [download] = await Promise.all([page.waitForEvent('download'), keep.getByRole('button', { name: 'Back up every song' }).click()]);
 	const zip = readFileSync((await download.path())!);
 	expect(Object.keys(unzip(zip))).toHaveLength(5);
 
@@ -17241,24 +17378,23 @@ test('item 81: Open a file brings a whole backup back: saves gone return with th
 	// A .zip with no projects in it says so, and changes nothing
 	expect(asked).toEqual([]);
 	await importFiles(page, { name: 'song.zip', mimeType: 'application/zip', buffer: Buffer.from('504b0506' + '00'.repeat(18), 'hex') });
-	await expect.poll(() => asked).toEqual(['Import failed: there are no saved projects in that file.']);
+	await expect.poll(() => asked).toEqual(['Import failed: there are no saved songs in that file.']);
 	expect(await saveRecords(page)).toHaveLength(5);
 
 	// One of the backup's files alone opens, as a save of its own, with its star
 	await importFiles(page, files.find((f) => f.name === 'Song 02.json')!);
 	expect(asked.pop()).toContain('Open “Song 02.json” anyway?');
-	await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('Song 02');
+	await expect(songName(page)).toHaveText('Song 02');
 	await expect.poll(async () => (await saveRecords(page)).filter((r) => r.meta.name === 'Song 02' && r.meta.starred).length).toBe(2);
 });
 
 test('item 81: one reminder to back up, at ten saves with none made; No thanks, or a backup, and it never comes again', async ({ page }) => {
-	const name = page.getByRole('textbox', { name: 'Project name' });
+	const name = songName(page);
 	const save = async (n: string) => {
-		await name.fill(n);
-		await name.press('Enter');
+		await nameSong(page, n);
 		await page.locator('body').click({ position: { x: 5, y: 5 } });
 		await page.keyboard.press('Control+s');
-		await expect(page.locator('.pc-primary')).toHaveText('Saved');
+		await expect(savedKey(page)).toHaveText('Saved');
 	};
 	const reminder = page.getByRole('status').filter({ hasText: 'in this browser only' });
 	const kept = () => page.evaluate(() => localStorage.getItem('ewave-studio2:backup-reminder'));
@@ -17325,12 +17461,12 @@ test('item 81: the Simple view\'s ☰ menu says where its saves are; the reminde
 	};
 	await inSight();
 
-	await menu.getByRole('textbox', { name: 'Project name' }).fill('Mine');
-	await menu.getByRole('textbox', { name: 'Project name' }).press('Enter');
+	await menu.getByRole('textbox', { name: 'Song name' }).fill('Mine');
+	await menu.getByRole('textbox', { name: 'Song name' }).press('Enter');
 	await menu.locator('.pc-pm-save').click();
 	await expect(keep).toContainText('Your 13 saves are in this browser only: clearing its data deletes them.');
 	await inSight();
-	const [download] = await Promise.all([page.waitForEvent('download'), keep.getByRole('button', { name: 'Back up all projects' }).click()]);
+	const [download] = await Promise.all([page.waitForEvent('download'), keep.getByRole('button', { name: 'Back up every song' }).click()]);
 	const zip = readFileSync((await download.path())!);
 	await expect(menu).toBeHidden();
 
@@ -17362,8 +17498,6 @@ async function saveByKeys(page: Page) {
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
 	await page.keyboard.press('Control+s');
 }
-const saveKey = (page: Page) => page.locator('.pc-primary');
-const projectName = (page: Page) => page.getByRole('textbox', { name: 'Project name' });
 const listedSaves = async (page: Page) => (await savesList(page).locator('.pc-title').allInnerTexts()).map((t) => t.trim());
 const putSaves = (page: Page, rows: any[]) => page.evaluate((rows) => new Promise<void>((resolve, reject) => {
 	const req = indexedDB.open('ewave-studio2-db');
@@ -17392,27 +17526,27 @@ test('item 84: a first Save asks for a name, with one filled in; a song saved be
 	// Cancelled: nothing saved, nothing renamed
 	answers.push(false);
 	await saveByKeys(page);
-	await expect.poll(() => asked).toEqual(['Name your project: [My song 1]']);
-	await expect(saveKey(page)).toHaveText('Save');
-	await expect(projectName(page)).toHaveValue('Untitled');
+	await expect.poll(() => asked).toEqual(['Name your song: [My song 1]']);
+	await expect(savedKey(page)).toHaveText('Not saved');
+	await expect(songName(page)).toHaveText('Unnamed song');
 	expect(await saveRecords(page)).toHaveLength(0);
 	// OK is enough; from then on it just saves
 	await saveByKeys(page);
-	await expect(saveKey(page)).toHaveText('Saved');
-	await expect(projectName(page)).toHaveValue('My song 1');
+	await expect(savedKey(page)).toHaveText('Saved');
+	await expect(songName(page)).toHaveText('My song 1');
 	await turnOnPads(page, [8]);
 	await saveByKeys(page);
-	await expect(saveKey(page)).toHaveText('Saved');
+	await expect(savedKey(page)).toHaveText('Saved');
 	expect(asked).toHaveLength(2);
 	expect((await saveRecords(page)).map((r) => [r.meta.name, r.data.instruments[0].steps.filter(Boolean).length])).toEqual([['My song 1', 3]]);
 	// A new project: the next number, or the name typed (one with only a name in the box isn't asked)
-	await chooseFromFileMenu(page, 'New');
-	await expect(projectName(page)).toHaveValue('');
+	await chooseFromFileMenu(page, 'New song');
+	await expect(songName(page)).toHaveText('Unnamed song');
 	await turnOnPads(page, [2]);
 	answers.push('Night bus');
 	await saveByKeys(page);
-	await expect(projectName(page)).toHaveValue('Night bus');
-	expect(asked.pop()).toBe('Name your project: [My song 2]');
+	await expect(songName(page)).toHaveText('Night bus');
+	expect(asked.pop()).toBe('Name your song: [My song 2]');
 
 	// Until item 84 a first visit's project was saved as "Untitled", with no question, and no list
 	// showed it. New projects nobody saved (their dates the same; or no name at all) still aren't there
@@ -17423,7 +17557,7 @@ test('item 84: a first Save asks for a name, with one filled in; a song saved be
 	]);
 	await openSavesList(page);
 	await expect.poll(() => listedSaves(page)).toEqual(['Night bus', 'My song 1', 'Untitled']);
-	const [download] = await Promise.all([page.waitForEvent('download'), savesList(page).getByRole('button', { name: 'Back up all projects' }).click()]);
+	const [download] = await Promise.all([page.waitForEvent('download'), savesList(page).getByRole('button', { name: 'Back up every song' }).click()]);
 	expect(Object.keys(unzip(readFileSync((await download.path())!))).sort()).toEqual(['My song 1.json', 'Night bus.json', 'Untitled.json']);
 	// It opens as it was, and Save goes on saving it
 	await openSavesList(page);
@@ -17432,7 +17566,7 @@ test('item 84: a first Save asks for a name, with one filled in; a song saved be
 	await turnOnPads(page, [1]);
 	const before = asked.length;
 	await saveByKeys(page);
-	await expect(saveKey(page)).toHaveText('Saved');
+	await expect(savedKey(page)).toHaveText('Saved');
 	expect(asked).toHaveLength(before);
 	expect((await savedMeta(page, 'hidden')).updatedAt).toBeGreaterThan(900_000);
 });
@@ -17441,8 +17575,8 @@ test('item 84: a browser that shows no questions still saves, under the name Sav
 	await page.evaluate(() => { window.prompt = () => null; });
 	await turnOnPads(page, [0, 4]);
 	await saveByKeys(page);
-	await expect(saveKey(page)).toHaveText('Saved');
-	await expect(projectName(page)).toHaveValue('My song 1');
+	await expect(savedKey(page)).toHaveText('Saved');
+	await expect(songName(page)).toHaveText('My song 1');
 	expect((await saveRecords(page)).map((r) => r.meta.name)).toEqual(['My song 1']);
 });
 
@@ -17455,7 +17589,7 @@ test('item 84: work that isn\'t saved comes back after a reload, marked as not s
 	await page.reload();
 	await expect(selected).toHaveCount(3);
 	await expect(leftOpen(page)).toContainText('Your song is as you left it, not saved yet');
-	await expect(saveKey(page)).toHaveText('Save');
+	await expect(savedKey(page)).toHaveText('Not saved');
 	await expect(page.locator('.pc-dot')).toHaveClass(/\bunsaved\b/);
 	await expect.poll(() => page.evaluate(() => (window as any).__counted)).toContain('project/unsaved_back');
 	expect(await saveRecords(page)).toHaveLength(0); // it's no save: no list or backup has it
@@ -17464,15 +17598,15 @@ test('item 84: work that isn\'t saved comes back after a reload, marked as not s
 	await expect(selected).toHaveCount(3);
 	// Save, in the note: it asks for a name, and the copy goes
 	await leftOpen(page).getByRole('button', { name: 'Save' }).click();
-	await expect(saveKey(page)).toHaveText('Saved');
-	expect(asked).toEqual(['Name your project: [My song 1]']);
+	await expect(savedKey(page)).toHaveText('Saved');
+	expect(asked).toEqual(['Name your song: [My song 1]']);
 	await expect(leftOpen(page)).toHaveCount(0);
 	await expect.poll(() => safetyCopies(page)).toEqual([]);
 	await page.reload();
-	await expect(projectName(page)).toHaveValue('My song 1');
+	await expect(songName(page)).toHaveText('My song 1');
 	await expect(selected).toHaveCount(3);
 	await expect(leftOpen(page)).toHaveCount(0);
-	await expect(saveKey(page)).toHaveText('Saved');
+	await expect(savedKey(page)).toHaveText('Saved');
 
 	// A saved song changed: kept at once as the page is hidden (a phone's app switched), and named
 	await turnOnPads(page, [12]);
@@ -17498,7 +17632,7 @@ test('item 84: work that isn\'t saved comes back after a reload, marked as not s
 	// Given up with File → New: gone; and an empty new project leaves no copy
 	await turnOnPads(page, [13]);
 	await expect.poll(async () => (await safetyCopies(page)).length).toBe(1);
-	await chooseFromFileMenu(page, 'New');
+	await chooseFromFileMenu(page, 'New song');
 	await expect(selected).toHaveCount(0);
 	await expect.poll(() => safetyCopies(page)).toEqual([]);
 	// The note goes once playing starts
@@ -17566,7 +17700,7 @@ test('item 84: a change made just before a reload is kept too; a start that keep
 test('item 84: a rolled song that\'s saved stays saved while its patterns play, and once a change is undone; one Undo still takes the roll back', async ({ page }) => {
 	// (Each pattern shown is written back with its fields in another order: 23 rolled songs in 24
 	// lit the dot by playing, and playing was an undo step)
-	await expect(projectName(page)).toBeEnabled(); // (the project is there)
+	await expect(songName(page)).toBeEnabled(); // (the project is there)
 	await openPart(page, 'Song');
 	await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
 	await expect(slotButton(page, 'B')).not.toHaveClass(/empty/);
@@ -17602,7 +17736,7 @@ test('item 84: a song rolled the moment a project opens can be undone: at the st
 	await page.addInitScript(() => {
 		(window as any).__rollAtOnce = () => new Promise<void>((done) => {
 			const id = setInterval(() => {
-				if (document.querySelector<HTMLInputElement>('.pc-name')?.disabled !== false) return; // no project yet
+				if (document.querySelector<HTMLButtonElement>('.pc-song')?.disabled !== false) return; // no project yet
 				clearInterval(id);
 				document.querySelector<HTMLElement>('.tk-song')!.click();
 				done();
@@ -17623,7 +17757,7 @@ test('item 84: a song rolled the moment a project opens can be undone: at the st
 	await openPart(page, 'Song');
 	await undone('at the start');
 	await page.getByRole('button', { name: 'File ▾' }).click();
-	await page.getByRole('menuitem', { name: 'New' }).evaluate((el: HTMLElement) => { el.click(); return (window as any).__rollAtOnce(); });
+	await page.getByRole('menuitem', { name: 'New song' }).evaluate((el: HTMLElement) => { el.click(); return (window as any).__rollAtOnce(); });
 	await undone('after New');
 });
 
@@ -17739,17 +17873,17 @@ test('item 84: three albums over the list: a save\'s cover moves it, a key shows
 
 	// A Save keeps the album, and so does a reload
 	await list.locator('.pc-menu-item', { hasText: 'Song 02' }).click();
-	await expect(projectName(page)).toHaveValue('Song 02');
+	await expect(songName(page)).toHaveText('Song 02');
 	await turnOnPads(page, [0]);
 	await saveByKeys(page);
-	await expect(saveKey(page)).toHaveText('Saved');
+	await expect(savedKey(page)).toHaveText('Saved');
 	expect((await savedMeta(page, 'many-2')).album).toBe(1);
 	await page.reload();
 	await openSavesList(page);
 	await expect(cover('Song 02')).toHaveAccessibleName('Album of Song 02: Night drives');
 
 	// The backup has it, by name: another browser (its albums called otherwise) finds it, or a free one
-	const [download] = await Promise.all([page.waitForEvent('download'), list.getByRole('button', { name: 'Back up all projects' }).click()]);
+	const [download] = await Promise.all([page.waitForEvent('download'), list.getByRole('button', { name: 'Back up every song' }).click()]);
 	const zip = readFileSync((await download.path())!);
 	await deleteSaves(page, ['many-1', 'many-2', 'many-3', 'many-4', 'many-5', 'many-6']);
 	await page.evaluate(() => localStorage.setItem('ewave-studio2:albums', JSON.stringify(['', '', 'night drives'])));
@@ -17774,7 +17908,7 @@ test('item 84: the Simple view\'s menu has the albums, a finger\'s size, and no 
 	await expect(dot).toHaveCount(0);
 	await page.locator('.pl-pad').nth(0).click();
 	await expect(dot).toBeVisible();
-	await expect(key).toHaveAccessibleDescription('This project isn’t saved yet');
+	await expect(key).toHaveAccessibleDescription('This song isn’t saved yet');
 	await key.click();
 	await expect(menu.getByText('Clear all saves')).toHaveCount(0);
 	const bar = menu.getByRole('group', { name: 'Albums' });
@@ -17845,7 +17979,7 @@ test('item 100: any album\'s picture can be changed, to one of fourteen: by its 
 	await page.reload();
 	await openSavesList(page);
 	expect((await shows(bar.getByRole('button', { name: /^Album 2,/ }))).is).toBe('city-night');
-	const [download] = await Promise.all([page.waitForEvent('download'), list.getByRole('button', { name: 'Back up all projects' }).click()]);
+	const [download] = await Promise.all([page.waitForEvent('download'), list.getByRole('button', { name: 'Back up every song' }).click()]);
 	const zip = readFileSync((await download.path())!);
 	await deleteSaves(page, ['many-1', 'many-2', 'many-3', 'many-4']);
 	await page.evaluate(() => localStorage.removeItem('ewave-studio2:album-covers'));
@@ -17904,7 +18038,7 @@ test('item 84: Clear all saves makes a backup before it asks, and No keeps them'
 	await clear();
 	await expect.poll(async () => (await saveRecords(page)).length).toBe(0);
 	await openSavesList(page);
-	await expect(savesList(page).locator('.pc-empty')).toHaveText('No saved projects yet. Save keeps this one here.');
+	await expect(savesList(page).locator('.pc-empty')).toHaveText('No saved songs yet. Save keeps this one here.');
 });
 
 test('item 84: a save the browser can\'t keep says so in plain words and offers the song as a file; the next Save works', async ({ page }) => {
@@ -17921,22 +18055,22 @@ test('item 84: a save the browser can\'t keep says so in plain words and offers 
 	await turnOnPads(page, [0, 4]);
 	answers.push('Night bus', true);
 	const [download] = await Promise.all([page.waitForEvent('download'), saveByKeys(page)]);
-	expect(asked).toEqual(['Name your project: [My song 1]',
-		'This browser couldn’t save your project. Its storage may be full, or set to keep nothing for this site. Your music is still here. Download it as a file?']);
+	expect(asked).toEqual(['Name your song: [My song 1]',
+		'This browser couldn’t save your song. Its storage may be full, or set to keep nothing for this site. Your music is still here. Download it as a file?']);
 	const file = JSON.parse(readFileSync((await download.path())!, 'utf8'));
 	expect([download.suggestedFilename(), file.meta.name, file.data.instruments[0].steps.filter(Boolean).length]).toEqual(['Night bus.json', 'Night bus', 2]);
-	await expect(saveKey(page)).toHaveText('Save');
-	await expect(projectName(page)).toHaveValue('Night bus'); // (the name isn't lost)
+	await expect(savedKey(page)).toHaveText('Not saved');
+	await expect(songName(page)).toHaveText('Night bus'); // (the name isn't lost)
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(2);
 	// Save as… too: the open project stays the one it was
 	answers.push('Another', true);
-	const [another] = await Promise.all([page.waitForEvent('download'), chooseFromFileMenu(page, 'Save as…')]);
+	const [another] = await Promise.all([page.waitForEvent('download'), chooseFromFileMenu(page, 'Save a copy…')]);
 	expect(another.suggestedFilename()).toBe('Another.json');
-	await expect(projectName(page)).toHaveValue('Night bus');
+	await expect(songName(page)).toHaveText('Night bus');
 	// Room again: Save just saves
 	await page.evaluate(() => { (window as any).__full = false; });
 	await saveByKeys(page);
-	await expect(saveKey(page)).toHaveText('Saved');
+	await expect(savedKey(page)).toHaveText('Saved');
 	expect(asked).toHaveLength(4);
 	expect((await saveRecords(page)).map((r) => r.meta.name)).toEqual(['Night bus']);
 });
@@ -17947,7 +18081,7 @@ test('item 84: a browser whose storage never answers: the start, the list and Sa
 	await turnOnPads(page, [0]);
 	answers.push('Night bus');
 	await saveByKeys(page);
-	await expect(saveKey(page)).toHaveText('Saved');
+	await expect(savedKey(page)).toHaveText('Saved');
 	// (as Safari's engine does until it's closed, once a first visit was left as its database was made)
 	await page.addInitScript(() => {
 		if (!sessionStorage.getItem('silent')) return;
@@ -17961,31 +18095,30 @@ test('item 84: a browser whose storage never answers: the start, the list and Sa
 	await page.evaluate(() => sessionStorage.setItem('silent', '1'));
 	asked.length = 0;
 	await page.reload();
-	await expect.poll(() => asked, { timeout: 15_000 }).toEqual([expect.stringContaining('Your saved projects can’t be read just now. Close the app and open it again, or restart the browser.')]);
+	await expect.poll(() => asked, { timeout: 15_000 }).toEqual([expect.stringContaining('Your saved songs can’t be read just now. Close the app and open it again, or restart the browser.')]);
 	// It plays, and what's made can be kept
 	await turnOnPads(page, [4, 8]);
 	answers.push('Night bus 2', true);
 	const [download] = await Promise.all([page.waitForEvent('download'), saveByKeys(page)]);
-	expect(asked.slice(1)).toEqual(['Name your project: [My song 1]',
-		'This browser couldn’t save your project: its storage isn’t answering. Closing the browser and opening it again should help. Your music is still here. Download it as a file?']);
+	expect(asked.slice(1)).toEqual(['Name your song: [My song 1]',
+		'This browser couldn’t save your song: its storage isn’t answering. Closing the browser and opening it again should help. Your music is still here. Download it as a file?']);
 	expect(download.suggestedFilename()).toBe('Night bus 2.json');
-	await expect(saveKey(page)).toHaveText('Save');
+	await expect(savedKey(page)).toHaveText('Not saved');
 	await openSavesList(page);
 	await expect(savesList(page)).toContainText('This browser isn’t letting the app read your saves just now.');
 	// The browser opened again: the last save is there
 	await page.evaluate(() => sessionStorage.removeItem('silent'));
 	await page.reload();
-	await expect(projectName(page)).toHaveValue('Night bus');
+	await expect(songName(page)).toHaveText('Night bus');
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(1);
 });
 
 test('item 84: a newer version\'s saves are left alone, and the app says so and still plays', async ({ page }) => {
 	const { asked, answers } = answerDialogs(page);
-	await projectName(page).fill('Shared');
-	await projectName(page).press('Enter');
+	await nameSong(page, 'Shared');
 	await turnOnPads(page, [0]);
 	await saveByKeys(page);
-	await expect(saveKey(page)).toHaveText('Saved');
+	await expect(savedKey(page)).toHaveText('Saved');
 	const id = (await page.evaluate(() => localStorage.getItem('ewave-studio2:lastProjectId')))!;
 
 	// The same project saved since by a later version, in another tab: this one's Save doesn't write over it
@@ -18002,7 +18135,7 @@ test('item 84: a newer version\'s saves are left alone, and the app says so and 
 	await openSavesList(page);
 	await savesList(page).locator('.pc-menu-item', { hasText: 'From v3' }).click();
 	const closeAndOpen = 'was made with a newer version of the app, so this one can\'t open it. Close the app and open it again to get the newest version.';
-	await expect.poll(() => asked.slice(1)).toEqual(['“Shared” has changes that aren\'t saved. Open “From v3” anyway?', `"From v3" ${closeAndOpen} Your current project is unchanged.`]);
+	await expect.poll(() => asked.slice(1)).toEqual(['“Shared” has changes that aren\'t saved. Open “From v3” anyway?', `"From v3" ${closeAndOpen} The one you have open is unchanged.`]);
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(2);
 	// Nor a file of its
 	await importFiles(page, { name: 'v3.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ version: 3, meta: { name: 'v3' }, data: {} })) });
@@ -18016,7 +18149,7 @@ test('item 84: a newer version\'s saves are left alone, and the app says so and 
 		req.onblocked = () => reject(new Error('blocked by the open app'));
 		req.onerror = () => reject(req.error);
 	}));
-	await chooseFromFileMenu(page, 'New');
+	await chooseFromFileMenu(page, 'New song');
 	await page.reload();
 	await expect(pads(page)).toHaveCount(16);
 	await expect.poll(() => asked.at(-1)).toBe(`Your list of saves ${closeAndOpen}`);
@@ -18472,7 +18605,7 @@ test('item 73: JUST B on the Pedals card (counted): B\'s own pedals and mix, a d
 	const reverb = page.locator('.fx .reverb-pedal .footswitch');
 	const marks = page.locator('.mr-own-mark');
 	const tag = page.locator('.mr-own-tag');
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	await openPart(page, 'Pedals');
 	await expect(just('A')).toHaveAttribute('aria-checked', 'false');
 	await page.waitForTimeout(SETTLED); // the opened project becomes the starting point
@@ -18534,8 +18667,8 @@ test('item 73: JUST B on the Pedals card (counted): B\'s own pedals and mix, a d
 	await importChanged(page, 'With own again', (x) => { x.patterns.own = [{ mix: { drums: { level: 0.3 } } }]; });
 	await openPart(page, 'Pedals');
 	await expect(just('A')).toHaveAttribute('aria-checked', 'true');
-	await chooseFromFileMenu(page, 'New');
-	await expect(page.getByRole('menuitem', { name: 'New' })).toBeHidden();
+	await chooseFromFileMenu(page, 'New song');
+	await expect(page.getByRole('menuitem', { name: 'New song' })).toBeHidden();
 	await expect(marks).toHaveCount(0);
 	await expect(just('A')).toHaveAttribute('aria-checked', 'false');
 });
@@ -18757,7 +18890,7 @@ const watchLoops = (page: Page) => page.evaluate(() => {
 const loopsStarted = (page: Page) => page.evaluate(() => (window as any).__loops.length as number);
 
 test('item 82: a key for each ambient sound, on or off for the pattern showing (counted), and one Level; saved, undone, copied with the pattern; none in a project from before, nor after File → New', async ({ page }) => {
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	await openPart(page, 'Song');
 	for (const n of AMBIENT) await expect(ambientKey(page, n, 'A')).toHaveAttribute('aria-pressed', 'false');
 	// Between Chop's row and the song's cells (the pattern keys are on the part's top line since item 96)
@@ -18825,7 +18958,7 @@ test('item 82: a key for each ambient sound, on or off for the pattern showing (
 	await expect(level).toHaveAttribute('aria-valuetext', '20%');
 	await expect(near).toHaveAttribute('aria-valuetext', 'Middle');
 	expect((await saved()).ambience).toEqual({ level: 0.2 }); // (saved before item 87: it keeps the levels it had)
-	await chooseFromFileMenu(page, 'New');
+	await chooseFromFileMenu(page, 'New song');
 	await expect(page.locator('.amb-key[aria-pressed="true"]')).toHaveCount(0);
 	await expect(level).toHaveAttribute('aria-valuetext', '30%');
 });
@@ -19021,7 +19154,7 @@ test('item 82: Roll a song puts an ambient sound under some songs of a style tha
 	for (let i = 0; i < 30 && !(some && none); i++) {
 		await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
 		await page.waitForTimeout(SETTLED);
-		const d = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.patterns;
+		const d = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.patterns;
 		if (d.ambience) some ??= d; else none = true;
 	}
 	expect(some, 'a song with one').toBeTruthy();
@@ -19059,7 +19192,7 @@ async function frontShown(page: Page) {
 	await expect(page.locator('.ds-grid')).not.toHaveAttribute('data-turning', '');
 }
 const partBox = (page: Page, part: Part) => page.getByRole('tablist', { name: 'Parts' }).getByRole('tab', { name: part });
-const projectData = async (page: Page) => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+const projectData = async (page: Page) => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 /** The hole of a socket, or of a plug, by its id in src/lib/cables.ts */
 const hole = async (back: Locator, id: string) => {
 	const b = (await back.locator(`[data-jack="${id}"]`).boundingBox())!;
@@ -19817,18 +19950,18 @@ test('item 85: a save in Glitch\'s Warm opens in Daydream with nothing to save; 
 	const open = async (name: string) => {
 		await openSavesList(page);
 		await sayYes(page, () => savesList(page).locator('.pc-title', { hasText: name }).click());
-		await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue(name);
+		await expect(songName(page)).toHaveText(name);
 	};
 	await open('Warm one');
 	await expect(style).toHaveAccessibleName('Style: Daydream');
 	await page.waitForTimeout(SETTLED);
-	await expect(page.locator('.pc-primary')).toHaveText('Saved');
+	await expect(savedKey(page)).toHaveText('Saved');
 	expect((await projectData(page)).patterns).toMatchObject({ style: 'daydream', styleFlavor: 'idm-warm' });
 
 	// Beach isn't in the list (nothing in it is lit), yet its song still rolls in it
 	await open('Beach one');
 	await expect(style).toHaveAccessibleName('Style: Beach');
-	await expect(page.locator('.pc-primary')).toHaveText('Saved');
+	await expect(savedKey(page)).toHaveText('Saved');
 	await style.click();
 	const list = page.getByRole('listbox', { name: 'Style' });
 	await expect(list.getByRole('option')).toHaveCount(12);
@@ -20056,10 +20189,11 @@ test('item 86: a song rolled, changed, saved and exported with the keyboard alon
 		await expect.poll(value).not.toBe(was);
 		const menu = view === 'Full' ? /^File/ : /^Menu/;
 		const openMenu = async () => { await goTo(menu); await press('Enter'); };
-		if (view === 'Simple') await openMenu(); // (Save is in it there)
-		await goTo(/^Save$/);
+		await openMenu(); // (Save is in it: in the Full view too since item 110, with its keys beside it)
+		await goTo(view === 'Full' ? /^Save ?Ctrl S$/ : /^Save$/, view === 'Full' ? 'ArrowDown' : 'Tab');
 		await press('Enter');
 		await expect(spoken(page)).toHaveText(/^Saved “.+”$/);
+		if (view === 'Full') await expect.poll(at).toMatch(menu);
 		// The menu, the dialog, the file; and the keyboard is back on the menu's key
 		if (view === 'Full') await openMenu();
 		await goTo(/^Export audio/, view === 'Full' ? 'ArrowDown' : 'Tab');
@@ -20088,7 +20222,7 @@ test('item 86: what happened is spoken: a song rolled, a sound, a pattern, undo 
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(spoken(page)).toHaveText('Undone');
 	takeTheName(page);
-	await page.locator('.pc-primary').click();
+	await savedKey(page).click();
 	await expect(spoken(page)).toHaveText(/^Saved “.+”$/);
 	// It's there for a screen reader in the Simple view too, where the Full view is hidden
 	await toSimpleView(page);
@@ -20214,8 +20348,8 @@ test('item 86: an app that can\'t start says so after a while; its page hands ov
 	answerDialogs(page);
 	await turnOnPads(page, [0, 4]);
 	await saveByKeys(page);
-	await expect(saveKey(page)).toHaveText('Saved');
-	const name = await projectName(page).inputValue();
+	await expect(savedKey(page)).toHaveText('Saved');
+	const name = (await songName(page).textContent())!;
 	await turnOnPads(page, [8]); // not saved
 	await expect.poll(async () => (await safetyCopies(page)).length).toBe(1);
 
@@ -20549,7 +20683,7 @@ test('item 92: what was rolled stays under KEY: the style and its kind, saved wi
 	await importChanged(page, 'item92-older', (d) => { delete d.patterns.rolled; Object.assign(d.patterns, { style: 'lofi', styleFlavor: STYLES.find((s) => s.id === 'lofi')!.flavors.find((f) => f.name === kind)!.id }); });
 	await rolledIs(page, `Rolled: Lofi · ${kind}`);
 	// New: none; a song rolled and undone: none
-	await chooseFromFileMenu(page, 'New');
+	await chooseFromFileMenu(page, 'New song');
 	await expect(line).toHaveCount(0);
 	await page.waitForTimeout(SETTLED);
 	await keys.getByRole('button', { name: 'Roll a song', exact: true }).click();
@@ -20637,7 +20771,7 @@ test('item 93: the logo at the top bar\'s left, in the colours of the theme, wit
 		await expect(home, `${width}`).toBeVisible({ visible: sun });
 		if (!sun) continue;
 		const logo = (await home.boundingBox())!, file = (await page.getByRole('button', { name: 'File ▾' }).boundingBox())!;
-		const title = (await page.getByRole('textbox', { name: 'Project name' }).boundingBox())!, redo = (await page.getByRole('button', { name: 'Redo', exact: true }).boundingBox())!;
+		const title = (await songName(page).boundingBox())!, redo = (await page.getByRole('button', { name: 'Redo', exact: true }).boundingBox())!;
 		expect(logo.x + logo.width, `${width}`).toBeLessThanOrEqual(file.x);
 		expect(redo.x + redo.width, `${width}`).toBeLessThanOrEqual(title.x);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}`).toBe(true);
@@ -20658,7 +20792,7 @@ test('item 93: the logo and its name in the Simple view\'s menu, in each of its 
 	await expect(logo.locator('.al-words')).toBeVisible();
 	// Between the ✕ and the project's name
 	const at = async (l: Locator) => (await l.boundingBox())!;
-	const x = await at(head.getByRole('button', { name: 'Close menu' })), sun = await at(logo), name = await at(head.getByRole('textbox', { name: 'Project name' }));
+	const x = await at(head.getByRole('button', { name: 'Close menu' })), sun = await at(logo), name = await at(head.getByRole('textbox', { name: 'Song name' }));
 	expect(x.x + x.width).toBeLessThanOrEqual(sun.x);
 	expect(sun.x + sun.width).toBeLessThanOrEqual(name.x);
 	const seen = new Set<string>();
@@ -20670,7 +20804,7 @@ test('item 93: the logo and its name in the Simple view\'s menu, in each of its 
 	// Upright on a small tablet the sun alone, and the project's name keeps its room
 	await page.setViewportSize({ width: 700, height: 1000 });
 	await expect(logo.locator('.al-words')).toBeHidden();
-	expect((await at(head.getByRole('textbox', { name: 'Project name' }))).width).toBeGreaterThan(300);
+	expect((await at(head.getByRole('textbox', { name: 'Song name' }))).width).toBeGreaterThan(300);
 });
 // THE LOGO END
 
@@ -20686,7 +20820,7 @@ test('item 95: Drift\'s three guitar sounds: named on its screen, its Voices res
 	await showKey(page, 'Drift').click();
 	await openPart(page, 'Sound');
 	const sounds = page.getByRole('group', { name: 'Sound presets · Drift' }), screen = page.locator('.df-swarm');
-	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data.drift.sound;
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.drift.sound;
 	await page.waitForTimeout(SETTLED);
 	expect('body' in await saved()).toBe(false);
 	for (const [name, body] of [['Strum', 'strum'], ['Reverse', 'reverse'], ['Shimmer', 'shimmer']]) {
@@ -20794,7 +20928,7 @@ test('items 95 and 104: the Synth\'s guitar, Sing: a key under the waves, lit wh
 	await expect(guitarKey(strip, 'Sing')).toHaveAttribute('aria-checked', 'true');
 	await expect(strip.getByRole('radio', { checked: true })).toHaveCount(1);
 	await page.waitForTimeout(SETTLED);
-	const kept = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const kept = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect([kept.selectedWaveform, new Set(kept.instruments[0].waveforms)]).toEqual(['gtr-sing', new Set(['gtr-sing'])]);
 	// Opened again as it was saved
 	await importChanged(page, 'Guitar kept', () => {});
@@ -20812,7 +20946,7 @@ test('items 95 and 104: the Synth\'s guitar, Sing: a key under the waves, lit wh
 	await expect(guitars.and(page.getByRole('radio', { checked: true }))).toHaveCount(0);
 	await strip.getByRole('button', { name: /^Random waves/ }).click();
 	await page.waitForTimeout(SETTLED);
-	const d = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+	const d = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	for (const w of d.instruments[0].waveforms) expect(w).not.toMatch(/^gtr/);
 });
 
@@ -20908,7 +21042,7 @@ test('items 95 and 104: Roll a song\'s Fuzz: Drift strums, the Synth sings one l
 	for (let i = 0; i < 3; i++) {
 		await rollKind(page, 'daydream', 'Fuzz');
 		await page.waitForTimeout(SETTLED);
-		const d = JSON.parse((await downloadFromFileMenu(page, 'Save to a file')).toString('utf8')).data;
+		const d = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 		seen.add(`${d.drift.sound.body} ${d.selectedWaveform}`);
 		expect(d.styleFlavor ?? d.patterns?.styleFlavor ?? d.ui?.styleFlavor ?? 'daydream-fuzz').toMatch(/^daydream-fuzz/);
 	}
@@ -21475,7 +21609,7 @@ test('item 105: Pump, the fifth pedal: its switch, Amount, a pattern\'s own, one
 	await expect(foot).toHaveAttribute('aria-pressed', 'false');
 	// File → New: off, at its start
 	await foot.click();
-	await sayYes(page, () => chooseFromFileMenu(page, 'New'));
+	await sayYes(page, () => chooseFromFileMenu(page, 'New song'));
 	await openPart(page, 'Pedals');
 	await expect(foot).toHaveAttribute('aria-pressed', 'false');
 });

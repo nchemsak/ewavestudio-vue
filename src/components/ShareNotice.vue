@@ -25,7 +25,7 @@
         <button type="button" class="pt-btn pt-btn-sm" @click="emit('save')">Save</button>
         <button type="button" class="pt-btn pt-btn-sm" aria-label="Close" @click="leftSeen = true">✕</button>
     </div>
-    <div v-else-if="show.shared.value" class="notice" role="region" aria-label="Shared project">
+    <div v-else-if="show.shared.value" class="notice" role="region" aria-label="Shared song">
         <span aria-live="polite">
             <template v-if="isName(name)"><b>{{ name }}</b>, shared with you</template><template v-else>A song, shared with you</template>
             <span class="share-notice-sub">(not saved here until you Save)</span>

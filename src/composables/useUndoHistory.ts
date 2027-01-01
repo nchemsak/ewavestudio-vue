@@ -7,7 +7,7 @@
 // - A change is recorded once the settings have stayed the same for SETTLE_MS and no pointer
 //   is held down, so a knob drag, a slider drag or a burst of arrow keys is one undo step.
 // - Opening, importing or creating a project (a new projectId) starts a fresh history (not
-//   File → Save as…, the same work under a new name: store.isContinued), so
+//   File → Save a copy…, the same work under a new name: store.isContinued), so
 //   File → New and Open can't be undone; their own project is the starting point. It's noted as
 //   the project opens, so what's done in its first moments is a step like any other (item 84;
 //   until then it was noted once the settings had been still for SETTLE_MS, and a song rolled
@@ -97,7 +97,7 @@ export function useUndoHistory(opts: {
 		if (!applying) scheduleRecord();
 	});
 	watch(() => project.projectId, () => {
-		// File → Save as… gives the same work a new id: its history carries on
+		// File → Save a copy… gives the same work a new id: its history carries on
 		if (project.isContinued) return;
 		// (its settings are in place: the store puts them in with its id)
 		startFresh = false;

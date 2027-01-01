@@ -81,7 +81,7 @@ For something new, in short:
   and bars after its name (`aria-description`). The Sound part is called Pedals while the Pedals tab
   shows. The page has a main part and a heading, neither seen.
 - **The words on the screen** that changed with it: "Reset" over the pads is **Clear pads** (it sounded
-  like the whole app), File's "Export file" and "Import file" are **Save to a file** and **Open a file…**
+  like the whole app), File's "Export file" and "Import file" became Save to a file and Open a file… (**Download this song** and **Open a song file…** since item 110)
   ("Export" was in the menu twice), "Export audio…" is **Export audio or MIDI…**, and in its dialog
   "Effects stems" are **Pedal stems**, "Loop" is **To loop** and "With tail" **As a song**. The
   instruments' switches say "Turn Bass off" where they said "Mute Bass" (they turn it on again, too).

@@ -10,8 +10,8 @@ import { makeState } from '../project/testState';
 
 const dec = new TextDecoder();
 
-describe('Back up all projects (item 74)', () => {
-	it('makes one file per project, as Save to a file does, each readable by Open a file', () => {
+describe('Back up every song (item 74)', () => {
+	it('makes one file per project, as Download this song does, each readable by Open a song file', () => {
 		const data = buildSnapshot(makeState());
 		const files = backupEntries([
 			{ projectId: 'a', meta: { name: 'Night drive' }, data },
@@ -21,11 +21,11 @@ describe('Back up all projects (item 74)', () => {
 		const file = JSON.parse(dec.decode(files[0].data));
 		expect(file.meta.name).toBe('Night drive');
 		expect(file.projectId).toBe('a');
-		// What File → Open a file does with it
+		// What File → Open a song file does with it
 		expect(validateAndMigrate(file).data).toEqual(data);
 	});
 
-	it("keeps a save's star (item 78), which Save to a file leaves out", () => {
+	it("keeps a save's star (item 78), which Download this song leaves out", () => {
 		const files = backupEntries([
 			{ projectId: 'a', meta: { name: 'Starred', starred: true }, data: {} },
 			{ projectId: 'b', meta: { name: 'Plain' }, data: {} },
@@ -33,7 +33,7 @@ describe('Back up all projects (item 74)', () => {
 		expect(JSON.parse(dec.decode(files[0].data)).meta.starred).toBe(true);
 		expect('starred' in JSON.parse(dec.decode(files[1].data)).meta).toBe(false);
 		expect('starred' in buildExportFile({ name: 'Starred', data: {} }).meta!).toBe(false);
-		// Open a file reads it (validateAndMigrate keeps the file's meta)
+		// Open a song file reads it (validateAndMigrate keeps the file's meta)
 		expect(validateAndMigrate(JSON.parse(dec.decode(files[0].data))).meta.starred).toBe(true);
 	});
 
@@ -47,11 +47,11 @@ describe('Back up all projects (item 74)', () => {
 	});
 
 	it('names the zip after the day', () => {
-		expect(backupFileName(new Date(2026, 11, 7, 23, 59))).toBe('Ephemeral Wave Studio projects 2026-12-07.zip');
+		expect(backupFileName(new Date(2026, 11, 7, 23, 59))).toBe('Ephemeral Wave Studio songs 2026-12-07.zip');
 	});
 });
 
-// Item 81: a backup brought back with File → Open a file
+// Item 81: a backup brought back with File → Open a song file
 const enc = new TextEncoder();
 const asFile = (name: string, data: Uint8Array | string) => {
 	const bytes = typeof data === 'string' ? enc.encode(data) : data;
@@ -228,7 +228,7 @@ describe('A backup keeps the albums, and what nobody named (item 84)', () => {
 		expect([albums, noAlbum]).toEqual([['Night drives', 'By the sea', 'Album 3'], ['Demos']]);
 	});
 
-	it('Save to a file says nothing of the album', () => {
+	it('Download this song says nothing of the album', () => {
 		const { meta } = buildExportFile({ name: 'Song', data: {} });
 		expect(['album' in meta!, 'albumName' in meta!]).toEqual([false, false]);
 	});

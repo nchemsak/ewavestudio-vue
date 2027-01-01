@@ -11,7 +11,7 @@
 			<!-- ☰ at the left end (the plan's item 22): its menu comes in from the left -->
 			<!-- Its dot (item 84): there's work that isn't saved, and Save is in there. A title as well, which
 				 a screen reader reads after the name -->
-			<button type="button" class="pl-icon pl-menukey" aria-label="Menu" :title="project.unsaved ? 'This project isn’t saved yet' : 'Menu'"
+			<button type="button" class="pl-icon pl-menukey" aria-label="Menu" :title="project.unsaved ? 'This song isn’t saved yet' : 'Menu'"
 				:aria-expanded="ctx.menuOpen ? 'true' : 'false'" @click="ctx.menuOpen = !ctx.menuOpen">☰<span
 				v-if="project.unsaved" class="pl-unsaved" aria-hidden="true"></span></button>
 			<!-- One of two small screens (item 22, the maintainer's idea, so the tabs have room for

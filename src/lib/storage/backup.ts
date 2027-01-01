@@ -1,7 +1,8 @@
 // src/lib/storage/backup.ts
-// File → Back up all projects (item 74, from the maintainer's note 26): every saved project as
-// its own .json file, the same file File → Save to a file makes (buildExportFile), in one .zip
-// (src/lib/export/zip.ts). And bringing them back (item 81): File → Open a file given that .zip,
+// File → Song files → Back up every song (item 74, from the maintainer's note 26; "Back up all projects"
+// until item 110): every saved project as its own .json file, the same file Download this song makes
+// (buildExportFile), in one .zip
+// (src/lib/export/zip.ts). And bringing them back (item 81): Open a song file given that .zip,
 // or several files at once. The projects live only in this browser's IndexedDB, which the browser
 // can clear (with its history and site data, if asked to; Safari does by itself after seven days of
 // browsing without a visit here, unless the app is on the Home Screen), and another browser has its
@@ -36,7 +37,7 @@ export function backupEntries(records: SavedRecord[], albums = albumNames(), cov
 		let name = `${base}.json`;
 		for (let n = 2; used.has(name.toLowerCase()); n++) name = `${base} (${n}).json`;
 		used.add(name.toLowerCase());
-		// Its ☆ (item 78), dates (item 81) and album (item 84) too: Open a file brings them back
+		// Its ☆ (item 78), dates (item 81) and album (item 84) too: Open a song file brings them back
 		const { name: title, starred, album, createdAt, updatedAt } = r.meta ?? {};
 		const file = buildExportFile({
 			projectId: r.projectId, name: title, data: r.data, starred: starred === true, createdAt, updatedAt,
@@ -52,10 +53,10 @@ export function backupZip(records: SavedRecord[]): Uint8Array | null {
 	return entries.length ? zipFiles(entries) : null;
 }
 
-/** "Ephemeral Wave Studio projects 2026-12-17.zip", the day in local time */
+/** "Ephemeral Wave Studio songs 2026-12-17.zip", the day in local time */
 export function backupFileName(now: Date): string {
 	const p = (n: number) => String(n).padStart(2, '0');
-	return `Ephemeral Wave Studio projects ${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.zip`;
+	return `Ephemeral Wave Studio songs ${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.zip`;
 }
 
 // RESTORE START
@@ -187,7 +188,7 @@ export async function restoreMarks(projectId: string, meta: any) {
 	setAlbumCovers(covers);
 }
 
-/** What Open a file says about it, over the list: "12 saves added. 3 were here already." */
+/** What Open a song file says about it, over the list: "12 saves added. 3 were here already." */
 export function restoreMessage(r: Restored): string {
 	const say: string[] = [];
 	if (r.added) say.push(`${r.added} ${r.added === 1 ? 'save' : 'saves'} added.`);

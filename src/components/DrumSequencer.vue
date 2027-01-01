@@ -355,7 +355,7 @@
 						<button v-if="viewOffered" type="button" class="hw-cap simple-key"
 							title="The Simple view: the pads, the instruments and the song, made for a finger"
 							@click="chooseView('simple')"><svg viewBox="0 0 24 24" aria-hidden="true"><path
-								d="M4 4h7v7H4Zm9 0h7v7h-7ZM4 13h7v7H4Zm9 0h7v7h-7Z" /></svg>Simple view</button>
+								d="M4 4h7v7H4Zm9 0h7v7h-7ZM4 13h7v7H4Zm9 0h7v7h-7Z" /></svg><span>Simple view</span></button>
 						<!-- The guitar helper's key (item 98), once it's turned on in the gear's panel -->
 						<button v-if="guitar.on" type="button" class="hw-cap about-key guitar-key" aria-label="Guitar helper"
 							title="Guitar helper: the chords of what plays, and where the fingers go" @click="guitarOpen = true"><GuitarIcon /></button>
@@ -3671,7 +3671,7 @@ const { canUndo, canRedo } = history;
 function undo() { cancelQueued(); if (canUndo.value) say('Undone'); history.undo(); }
 function redo() { cancelQueued(); if (canRedo.value) say('Redone'); history.redo(); }
 // Opening or importing a project: nothing from the last one waits for its bar
-// Counts the projects opened (the rail's spectrogram starts again with each). Save as… keeps both
+// Counts the projects opened (the rail's spectrogram starts again with each). Save a copy… keeps both
 const projectShown = ref(0);
 watch(() => project.projectId, () => { if (!project.isContinued) { cancelQueued(); projectShown.value++; } });
 
@@ -7826,6 +7826,18 @@ useAudioRest(audioCtx, {
 	fill: currentColor;
 }
 
+/* (its picture alone in a narrow window, for the song's name: item 110) */
+@media (max-width: 767.98px) {
+	.simple-key { padding: 0 8px; }
+
+	.simple-key span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
 
 /* A pattern's own pedals and mix (item 73): JUST B on the Pedals card; the Simple view's key at
    the FX page's foot, under the ambient sounds' strip (_playView.scss's .fx-foot) */
