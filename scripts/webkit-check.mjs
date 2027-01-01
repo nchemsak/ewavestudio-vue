@@ -121,6 +121,7 @@ async function click(selector) {
 			// (a question it opened, as Save does, is in the way of asking: then it was hit)
 			if (await js('return window.__hit;').catch(() => true)) return;
 		} catch (e) {
+			if (/alert open/.test(e.message)) return; // (the question came before the click was done: hit)
 			why = e.message;
 		}
 		if (t === 5) throw new Error(`${selector}: ${why}`);
