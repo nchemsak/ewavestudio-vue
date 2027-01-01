@@ -503,7 +503,7 @@ describe('Round 3 (item 76): what items 68–75 made, in the rolls', () => {
 			if (m) expect([v.wave, m.speeds.includes(v.moveSpeed!), within(v.moveDepth!, m.depth)], f.id).toEqual(['saw', true, true]);
 		});
 		const amounts = Object.fromEntries(FLAVORS.filter((f) => f.recipe.pump).map((f) => [f.id, f.recipe.pump]));
-		expect(amounts).toEqual({ 'house-deep': [0.8, 0.9], 'techno-driving': [0.4, 0.5], 'trap-slowrave': [0.8, 0.9] });
+		expect(amounts).toEqual({ 'house-deep': [0.8, 0.9], 'techno-driving': [0.4, 0.5], 'trance-uplifting': [0.6, 0.7], 'trap-slowrave': [0.8, 0.9] });
 		for (const f of FLAVORS) {
 			const p = stylePump(f.recipe, seeded(3));
 			expect(p.enabled, f.id).toBe(!!f.recipe.pump);

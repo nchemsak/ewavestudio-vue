@@ -628,7 +628,8 @@ mockups: `scripts/mockups-224/`; how the page's sounds were made: `scripts/audit
 Decided on item 105's listening page (the maintainer, 1 January 2027; `scripts/audition-bass-105/`):
 - **A bass that moves**: Churn, Growl and Wobble; **Talk** (a bass that says a vowel) turned down. Liquid, Minimal and UK garage get
   Churn, Jungle Wobble, Dubstep Growl; **Halftime and Trap stay as they are**.
-- **Pump**: **Steady**; Late and Snappy turned down. A lot in Deep and Slow rave, a little in Driving, none in Dream pop.
+- **Pump**: **Steady**; Late and Snappy turned down. A lot in Deep and Slow rave, a little in Driving, none in Dream pop; Trance too, asked after
+  ("Pump in Trance"), between the two.
 - **Where**: a tile for each on Bass's page (rather than a switch beside Saw | Square), and a fifth pedal (rather than a switch on
   the rail's mixer).
 - **The loudness**: "a lot of the new ones in the examples provided were too loud compared to the rest of the music": set lower,

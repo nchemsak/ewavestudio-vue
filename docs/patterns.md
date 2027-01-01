@@ -1042,6 +1042,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   | Dubstep, both versions | **Growl**: on each beat, now and then in triplets; the loud version another speed each half bar (Mixed) |
   | UK garage | **Churn**, once a bar, or in two |
   | Deep, Slow rave | **Pump**, a lot (80 to 90 %) |
+  | Trance | **Pump**, between the two (60 to 70 %), so its fast arpeggio is still heard after each kick. Not on the page: Claude asked, "Pump in Trance" |
   | Driving | **Pump**, a little (40 to 50 %) |
 
   - **As today**, heard beside the others: Halftime's and Trap's bass; no Pump in Dream pop, nor in the loud Dubstep.

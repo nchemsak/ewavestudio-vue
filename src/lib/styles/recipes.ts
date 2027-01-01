@@ -222,8 +222,9 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 		} },
 
 	// Trance
-	'trance-uplifting': { description: 'Uplifting trance: a wide supersaw arpeggio in sixteenths, a rolling bass between the kicks, a chopped pad, a long build.',
+	'trance-uplifting': { description: 'Uplifting trance: a wide supersaw arpeggio in sixteenths, a rolling bass between the kicks, a chopped pad, all of it pumping with the kick, a long build.',
 		recipe: {
+			pump: [0.6, 0.7], // (the maintainer's yes, PR 228: between a lot and a little, so its fast arpeggio is still heard)
 			tempo: [136, 140], swing: [0, 0], scale: 'naturalMinor', forms: ['repeat'],
 			synth: { waves: ['sawtooth'], decay: [120, 240], cutoff: [2500, 6000], res: [0.8, 2],
 				unison: { chance: 1, voices: [3], detune: [14, 25], spread: [60, 85] },

@@ -21157,11 +21157,16 @@ test('item 105: Pump live: a held chord goes down and up with each kick, and sta
 	await openPart(page, 'Pedals');
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
 	await page.waitForTimeout(1500);
-	const swing = async () => { const l = await loudness(page, 100, 20); return Math.min(...l) / Math.max(...l); };
-	expect(await swing()).toBeLessThan(0.35);
+	// How loud it is a quarter of the time, beside its loudest, over two beats: a held chord wavers a little by itself, so its
+	// one quietest moment says little (and a slow computer reads it less often)
+	const low = async () => {
+		const l = (await page.evaluate(() => (window as any).__channelPeaksOver(2000) as Promise<number[][]>)).map((lr) => Math.max(...lr)).sort((a, b) => a - b);
+		return l[Math.floor(l.length * 0.25)] / l[Math.floor(l.length * 0.95)];
+	};
+	expect(await low()).toBeLessThan(0.3);
 	await page.locator('#effects-panel').getByRole('button', { name: 'Pump pedal' }).click();
 	await page.waitForTimeout(1200);
-	expect(await swing()).toBeGreaterThan(0.5);
+	expect(await low()).toBeGreaterThan(0.45);
 	expect(await page.evaluate(() => (window as any).__peakOver(300))).toBeGreaterThan(0.01);
 });
 
@@ -21247,7 +21252,7 @@ test('item 105: a moving bass exported: it opens and shuts as often as Speed say
 	expect(await page.evaluate(() => (window as any).__peakOver(800))).toBeGreaterThan(0.03);
 });
 
-test('item 105: Roll a song: Deep pumps, and Drift\'s own Duck rests; Dubstep\'s bass growls; any other roll puts both away', async ({ page }) => {
+test('item 105: Roll a song: Deep and Trance pump, and Drift\'s own Duck rests; Dubstep\'s bass growls; any other roll puts both away', async ({ page }) => {
 	await page.goto('./');
 	await importChanged(page, 'To roll', (d) => { d.patterns.style = 'club'; });
 	await rollKind(page, 'club', 'Deep');
@@ -21256,6 +21261,9 @@ test('item 105: Roll a song: Deep pumps, and Drift\'s own Duck rests; Dubstep\'s
 	expect(d.fx.pump.enabled).toBe(true);
 	expect(d.fx.pump.amount).toBeGreaterThanOrEqual(0.8);
 	expect(JSON.stringify(d.patterns)).not.toContain('"duck"');
+	await rollKind(page, 'club', 'Trance');
+	await expect.poll(async () => { const p = (await projectData(page)).fx.pump; return p?.enabled && p.amount >= 0.6 && p.amount <= 0.7; }).toBe(true);
+	expect(JSON.stringify((await projectData(page)).patterns)).not.toContain('"duck"');
 	await importChanged(page, 'To roll too', (x) => { x.patterns.style = 'club'; });
 	await rollKind(page, 'club', 'Dubstep');
 	await page.waitForTimeout(SETTLED);
