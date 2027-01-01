@@ -202,9 +202,9 @@ src/components/
                          template (they change 30 times a second)
   AppLogo.vue            The logo in the theme's colours; its drawing is src/lib/logo.ts, its icons' script
                          scripts/render-icons.mjs (docs/conventions.md, "The logo")
-  PartBoxes.vue, InstrumentKeys.vue, CableBacks.vue, CordShape.vue  The Full view
-                         from 1200 px: its four boxes and their cord, the instruments' keys beside the
-                         pads, the backs of all four and their cables (docs/cables.md)
+  PartBoxes.vue, TopCord.vue, InstrumentKeys.vue, CableBacks.vue, CordShape.vue  The Full view
+                         from 1200 px: its four boxes and their cord, the top bar's, the instruments' keys
+                         beside the pads, the backs of all four and their cables (docs/cables.md)
   PedalPatterns.vue      The Pedals part's header: the patterns A–F, SONG | JUST B (docs/effects.md)
   modules/*.vue          The cards and pedals: Envelope, Filter, PitchEnv, Noise, FM, Unison,
                          LFOGroup, Delay, Drive, Reverb, Tape, Pump (the pedals a chunk, pedals.ts); PedalSwitch.vue (docs/synth.md,
@@ -212,12 +212,12 @@ src/components/
   ShapePad.vue           A card's screen you drag, and the shape cards' styles (docs/synth.md)
   cardViews.ts, spectrumView.ts, hitView.ts  The spectrum behind Filter, the hit behind
                          Envelope (docs/rail.md, "The views")
-  SynthStepGrid.vue, StepStrips.vue, PadSettingsPopover.vue, LfoBendMark.vue  The pads, the
-                         rows under them, a pad's ⋮ pop-up (docs/synth.md)
+  SynthStepGrid.vue, StepStrips.vue, NoiseSteps.vue, PadSettingsPopover.vue, LfoBendMark.vue  The pads,
+                         the rows under them, Noise's list, a pad's ⋮ pop-up (docs/synth.md)
   LoopSong.vue           Loop | Song beside Play, in all three views: what Play plays (docs/patterns.md)
   WaveButton, WaveIcon, RandomWaveTile, SampleTile, VelSwitch, PillSwitch, LfoModKnob, Knob,
   KnobGroup, PtSelect, InfoPopover, SectionWrap (.vue)  Panel parts
-  GuitarStrip.vue        Sing under the wave tiles, Howl and Clear in a song that has them (docs/guitar.md)
+  GuitarStrip.vue        Sing among the wave tiles, Howl and Clear in a song that has them (docs/guitar.md)
   GuitarHelper.vue, GuitarNeck.vue, GuitarIcon.vue  The guitar helper, off until it's turned on: the chord
                          now and the next over a guitar's neck, a small window to drag in the Full view
                          (src/lib/floatingWindow.ts), a chunk of its own (docs/guitar.md)
@@ -531,16 +531,20 @@ ways, ask.
 
 **After PR 233, nine notes** (Claude's review page "Ephemeral Wave: your notes after PR 233", 1 January 2027; the picks and each note: docs/plan.md,
 "Decided in the review after PR 233"; `scripts/mockups-233/`, `scripts/audition-ambience-233/`) became items 116 to 118. Item 116 was PR 234 (the guitar helper's window, Reverse once a bar, the drummer's words, the settings' dim, falling
-notes' next pattern, lo-fi and pump: docs/guitar.md, docs/drums.md, docs/melody-maker.md, docs/effects.md); the other two are below.
+notes' next pattern, lo-fi and pump: docs/guitar.md, docs/drums.md, docs/melody-maker.md, docs/effects.md). Item 117 was PR 235 (the Synth's Sound,
+Pattern Tools, the Noise row's key, the top bar's cord, the lo-fi pedal's telephone: docs/synth.md, docs/patterns.md, docs/cables.md, docs/effects.md).
+
+**After PR 234, six notes** (Claude's review page "Ephemeral Wave: your notes after PR 234", 1 January 2027; the picks and each note: docs/plan.md, "Decided in
+the review after PR 234"; `scripts/mockups-234/`) joined the items below; the maintainer: "Plan: Your order."
 
 Next, in this order (the last week of January is for faults only: what isn't in by then goes to v3):
 
-117. **The Synth's Sound (A) and Pattern Tools (D), tidied**: Quick draw, Loudness and Octave in one view, the other moves behind a More key beside
-     the screen; the Noise card's six keys behind a small key at the Noise row's name.
-118. **Four ambient sounds** (coyotes, a stream, morning birds, train tracks; thunder out of the row) **and your own file in a Drums slot**.
-112. **The phone** (notes 3, 6, 10): Sound and Pattern sharing a row, no arrows; the LFO over Noise (B); a small Song sheet.
-113. **Roll a song, caught up** (note 9): the drummer, Pump, sweeps, moving basses and Drift's rarer presets in more kinds. A before-and-after
-     listening page first (the candidates are in docs/plan.md).
+118. **Four ambient sounds** (coyotes, a stream, morning birds, train tracks; thunder out of the row), **your own file in a Drums slot, and easier guitar
+     chords**: small shapes where the usual chord is hard, a string that isn't played dimmed beside its ×, fret numbers under the neck.
+112. **The small screens** (notes 3, 6, 10): the phone's Sound and Pattern sharing a row, no arrows; the LFO over Noise (B); a small Song sheet. The Full view's
+     small window in a better order, the instruments always at its foot (B); the tablet's top left, larger (A).
+113. **Roll a song, caught up** (note 9): the drummer, Pump, sweeps, moving basses and Drift's rarer presets in more kinds, and a drum solo in one song of
+     three (A and C). A before-and-after listening page first (the candidates are in docs/plan.md).
 114. **Help and the Quest** (note 8): help you can search, each answer with a Show me; eight levels in the Simple view that build a
      real song by hand, earning each dice; the two secret levels, Underwater level and Boss battle, last. Nothing locked
      outside the Quest.

@@ -1,7 +1,7 @@
 <template>
     <!-- The tape pedal, last in the chain (src/audio/tape.ts): AGE (saturation, a duller top,
          hiss), WOBBLE (wow and flutter), a TAPE | VINYL switch (what the noise is and how
-         the pitch sways) and PHONE (the plan's item 14: 300 Hz–3.4 kHz in mono). Two reels, or records, turn beside its name while it plays (the deck
+         the pitch sways) and PHONE, a telephone to press (the plan's item 14: 300 Hz–3.4 kHz in mono). Two reels, or records, turn beside its name while it plays (the deck
          has a window for them). -->
     <KnobGroup v-model="localEnabled" title="Lo-fi" :color="color" :showToggle="false" :showHeader="false">
         <div class="deck-pedal tape-pedal" :class="[`is-${layout}`, `mode-${localMode}`, { turning: playing && localEnabled }]">
@@ -28,15 +28,27 @@
                     <span class="ms-slot" aria-hidden="true" @click="flipMode"><span class="ms-lever"></span></span>
                 </div>
 
-                <!-- PHONE: the same slide switch as TAPE | VINYL (the plan's item 28; the pedals' small
-                     toggle until then, smaller and higher), PHONE over the lever over OFF: up is on -->
-                <button type="button" role="switch" class="mode-switch phone-switch" :class="{ disabled: !localEnabled, on: localPhone }"
+                <!-- PHONE (B of the three telephones after PR 234): an old rotary telephone to press. Its handset
+                     is off the hook, with sound coming out of it, while it's on -->
+                <button type="button" role="switch" class="tel" :class="{ disabled: !localEnabled, on: localPhone }"
                     :aria-checked="localPhone ? 'true' : 'false'" aria-label="Phone line"
                     title="Phone: only the band a telephone carries, 300 Hz–3.4 kHz, in mono"
                     :disabled="!localEnabled" @click="localPhone = !localPhone">
-                    <span class="ms-word ms-on" :class="{ lit: localPhone }" aria-hidden="true">PHONE</span>
-                    <span class="ms-slot" aria-hidden="true"><span class="ms-lever"></span></span>
-                    <span class="ms-word ms-off" :class="{ lit: !localPhone }" aria-hidden="true">OFF</span>
+                    <svg viewBox="0 0 66 56" class="tel-pic" aria-hidden="true">
+                        <path class="t-body" d="M14 50C14 40 17 31 23 27H41C47 31 50 40 50 50C50 52.5 48.5 54 46 54H18C15.5 54 14 52.5 14 50Z" />
+                        <path class="t-body" d="M22 27V22.5c0-1 .6-1.5 1.5-1.5H26v3h12v-3h2.5c.9 0 1.5.5 1.5 1.5V27Z" />
+                        <circle class="t-dial" cx="32" cy="40" r="10.5" />
+                        <circle class="t-holes" cx="32" cy="40" r="7.3" pathLength="110" />
+                        <circle class="t-hub" cx="32" cy="40" r="3.3" />
+                        <path class="t-shine" d="M17 50.5H47" />
+                        <path class="t-cord" :d="localPhone ? 'M10 19C2 26 4 32 7 36C10 40 6 44 9 48C11 51 13 50 15 50' : 'M11 22C7 28 8 34 9 38C10 43 7 45 10 49C12 51 13 50 15 50'" />
+                        <g class="t-hand">
+                            <path class="t-body" d="M9 20.5C7 14.5 11 11 18 10.2C27 9 37 9 46 10.2C53 11 57 14.5 55 20.5C54.4 22.5 45.5 22.5 44.5 20.5C44 18.8 43.5 17.5 42 17.2C36 16.3 28 16.3 22 17.2C20.5 17.5 20 18.8 19.5 20.5C18.5 22.5 9.6 22.5 9 20.5Z" />
+                            <path class="t-shine" d="M15 12.7C25 11 39 11 49 12.7" />
+                        </g>
+                        <path class="t-waves" d="M53 22c2.6 1.3 2.6 4.7 0 6M56.5 19.3c5 2.5 5 9 0 11.5" />
+                    </svg>
+                    <span class="tel-word" aria-hidden="true"><i class="tel-led"></i>PHONE</span>
                 </button>
             </div>
 
@@ -212,7 +224,7 @@ watch(() => props.phone, (v) => { localPhone.value = !!v; });
     transition: left 0.08s ease-out;
 }
 
-.mode-vinyl .mode-switch:not(.phone-switch) .ms-lever {
+.mode-vinyl .ms-lever {
     left: 13px;
 }
 
@@ -236,49 +248,104 @@ watch(() => props.phone, (v) => { localPhone.value = !!v; });
     border-radius: 4px;
 }
 
-/* PHONE (the plan's item 28): the same slide switch as TAPE | VINYL, in the cell beside it, at
-   the same height. Its words: PHONE where TAPE is, OFF where VINYL is; the lever up while on */
-.phone-switch {
+/* PHONE: a red telephone by itself, no cap round it. What says it can be pressed: the handset lifts a
+   touch under the pointer, and the whole of it sinks as it's pressed */
+.tel {
+    --tel-w: 58px;
     grid-area: sw;
+    align-self: center;
+    justify-self: center;
+    display: grid;
+    justify-items: center;
+    gap: 1px;
+    margin: 0;
+    padding: 0 2px 2px;
     border: 0;
+    border-radius: 8px;
     background: none;
-    color: inherit;
+    color: var(--pedal-ink, black);
     cursor: pointer;
 }
 
-.phone-switch .ms-on {
-    grid-column: 1;
-    grid-row: 1;
-    justify-self: end;
+.tel:focus-visible {
+    outline: 2px solid var(--pt-ring);
+    outline-offset: 1px;
 }
 
-.phone-switch .ms-off {
-    grid-column: 3;
-    grid-row: 1;
-    justify-self: start;
+.tel:active:not(.disabled) .tel-pic {
+    translate: 0 1px;
 }
 
-.phone-switch .ms-word {
-    pointer-events: none;
-}
-
-.phone-switch .ms-word.lit {
-    opacity: 1;
-}
-
-/* Off: the lever on OFF's side (right on the deck, down on the stomp box) */
-.phone-switch:not(.on) .ms-lever {
-    left: 13px;
-}
-
-.phone-switch.disabled {
+.tel.disabled {
+    color: var(--pedal-ink-off, #666);
     cursor: default;
 }
 
-.phone-switch:focus-visible {
-    outline: 2px solid var(--pt-ring);
-    outline-offset: 1px;
-    border-radius: 4px;
+.tel-pic {
+    width: var(--tel-w);
+    aspect-ratio: 66 / 56;
+    overflow: visible;
+    filter: drop-shadow(0 2px 2px rgb(0 0 0 / .4));
+}
+
+.tel.on .tel-pic {
+    filter: drop-shadow(0 0 7px rgb(255 190 120 / .8));
+}
+
+.tel.disabled .tel-pic {
+    opacity: .5;
+    filter: none;
+}
+
+.tel-word {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font: 700 10px/10px var(--pt-font);
+}
+
+.tel-led {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #4a2320;
+    box-shadow: inset 0 1px 1px rgb(0 0 0 / .6);
+}
+
+.tel.on:not(.disabled) .tel-led {
+    background: #ff4b33;
+    box-shadow: 0 0 7px #ff4b33;
+}
+
+.t-body { fill: #b8321f; stroke: #4d100a; }
+.t-dial { fill: #e9dfc9; stroke: #4d100a; }
+.t-hub { fill: #e9dfc9; stroke: #4d100a; stroke-width: .6; }
+/* (ten finger holes of eleven places: round dots of a dashed line, from the top right round) */
+.t-holes { fill: none; stroke: #4d100a; stroke-width: 3.3; stroke-linecap: round; stroke-dasharray: 0 10; }
+.t-shine { fill: none; stroke: rgb(255 255 255 / .28); stroke-width: 1.3; stroke-linecap: round; }
+.t-cord { fill: none; stroke: #140d0b; stroke-width: 1.8; stroke-linecap: round; }
+.t-waves { fill: none; stroke: #075c38; stroke-width: 2.3; stroke-linecap: round; opacity: 0; }
+
+.t-hand {
+    transform-box: fill-box;
+    transform-origin: 10% 90%;
+}
+
+.tel:hover:not(.on, .disabled) .t-hand {
+    transform: translateY(-2.5px);
+}
+
+.tel.on .t-hand {
+    transform: translate(-1px, -2px) rotate(-14deg);
+}
+
+.tel.on .t-waves {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .t-hand { transition: transform .32s cubic-bezier(.3, 1.5, .5, 1); }
+    .t-waves { transition: opacity .2s .12s; }
 }
 
 /* On the stomp box TAPE | VINYL shares its row with PHONE, so it stands upright: TAPE over
@@ -297,25 +364,17 @@ watch(() => props.phone, (v) => { localPhone.value = !!v; });
     justify-self: center;
 }
 
-.is-pedal .phone-switch {
-    grid-template-columns: auto;
-    justify-items: center;
-    row-gap: 3px;
-    width: auto;
-    padding: 6px 0 0;
+/* (as wide as its half of the pedal, which is narrow on a small phone; the pedal's own light says it's on) */
+.is-pedal .tel {
+    --tel-w: 100%;
+    width: 100%;
+    max-width: 50px;
+    padding-inline: 0;
 }
 
-.is-pedal .phone-switch .ms-on,
-.is-pedal .phone-switch .ms-off {
-    grid-column: 1;
-    justify-self: center;
+.is-pedal .tel-led {
+    display: none;
 }
-
-.is-pedal .phone-switch .ms-on { grid-row: 1; }
-
-.is-pedal .phone-switch .ms-slot { grid-column: 1; grid-row: 2; transform: rotate(90deg); margin: 4px 0; }
-
-.is-pedal .phone-switch .ms-off { grid-row: 3; }
 
 .is-pedal .ms-tape { grid-row: 1; }
 
@@ -433,8 +492,10 @@ watch(() => props.phone, (v) => { localPhone.value = !!v; });
     padding: 0;
 }
 
-.is-deck .phone-switch {
-    justify-self: start;
-    width: auto;
+/* (clear of Vinyl's key) */
+.is-deck .tel {
+    justify-self: end;
+    margin-right: -2px;
+    padding-inline: 0;
 }
 </style>

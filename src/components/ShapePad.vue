@@ -641,4 +641,75 @@ export function nearestHandle(handles: PadHandle[], p: PadPoint): string {
     font-size: 10px;
     letter-spacing: 0;
 }
+
+/* Plain (the Full view since item 117, A of three mockups): no screen, the knobs over the keys, or over
+   Pitch's Scatter under its name */
+.sp-plain .sp-face {
+    flex-direction: column-reverse; /* the knobs over the keys; Tab goes that way too where the browser can */
+    reading-flow: flex-visual;
+    justify-content: space-evenly;
+    gap: 8px;
+    padding: 9px 10px;
+}
+
+.sp-plain .sp-screencol {
+    flex: none;
+}
+
+.sp-plain .sp-minis {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-evenly;
+    gap: 8px 4px;
+}
+
+.sp-plain .sp-mini {
+    zoom: 1.2;
+}
+
+.sp-plain .sp-keys {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.sp-plain .sp-key {
+    height: 21px;
+}
+
+/* Voices: named once, over three short keys */
+.uni-unit.sp-plain .sp-keys {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.uni-unit.sp-plain .sp-keys::before {
+    content: "Voices";
+    flex: 0 0 100%;
+    margin-bottom: -2px;
+    font-size: 11px;
+    line-height: 14px;
+    text-align: center;
+}
+
+.uni-unit.sp-plain .sp-key-unit {
+    display: none;
+}
+
+.sp-cap {
+    flex: none;
+    font: 700 11px/12px var(--pt-font);
+    letter-spacing: .1em;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.sp-card.sp-plain .sp-minis {
+    flex: 1;
+    align-content: space-evenly;
+}
+
+.sp-card.sp-plain .sp-pill {
+    align-self: center;
+}
 </style>

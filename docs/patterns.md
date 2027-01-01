@@ -1548,25 +1548,32 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   - **Point at a key and it shows what the key will do**, before it's pressed: the key's name and "click to
     keep it" in the LEDs' green, what stays lit, what comes half lit, what goes red. For a loudness that's the
     part of the bar that comes or goes; a move shows the pattern moved; Octave and Note add each note's octave
-    under it. "As it is now" where the key would change nothing; the dice say "a new roll each time".
+    under it. "As it is now" where the key would change nothing.
   - **The keyboard gets the same** as Tab reaches a key ("press Enter to keep it"). **A finger doesn't**: by the
     time it's there it has pressed, and the screen shows what it did.
-  - **Every key kept, as large as it's used** (item 111, A of two mockups; the maintainer's note 16 after PR 229: Earlier,
+  - **The pads, the loudness and Octave in one view, the rest behind More** (item 117; D, drawn to the maintainer's words: "show
+    all pads, loudness, and octave up and octave down in 1 view and then the More to contain the other move tools"). Beside
+    the screen: Octave up, Octave down and **More ⌄**. Under it the two rows of pictures, five keys each. More opens one row
+    between: **Earlier, Later, Reverse, Note up, Note down**, an arrow and a word each, and reads Less ⌃; the screen gets shorter
+    for it, so nothing under it moves and the part keeps its height (on a phone held upright the rows go down instead).
+    It isn't saved: the card opens with it closed. **The two dice went** (Random steps, Random loudness): no one uses them on
+    their own, and Roll a song never did. The small views' Edit sheets keep theirs (`velocityShapes.ts` still has `random`).
+  - **Every key kept, as large as it's used**, until item 117 (item 111, A of two mockups; the maintainer's note 16 after PR 229: Earlier,
     Reverse, Later and the two Notes "aren't used often", and the two rows of pictures "look all the same"; B had the two
     rows side by side, in boxes of their own). **Octave up and down large** beside the screen. Under it **one low row of the
     five used least**: earlier, reverse, later, a note down, a note up, arrows alone, as the screen and a tip name one before
     it's pressed; on a touch screen, which can't ask that way, with their words. Until then the moves went round the screen,
     all seven one size (Earlier, Reverse, Later under it, Octave and Note up and down beside it).
   - **The two kinds of picture are told apart**: which pads are on as **little pads**, eight of them, lit in the LEDs' green
-    (All, Every 2, Every 4, Invert, the die, Clear), under the caption "Quick draw"; loudness as **bars**, on caps a
-    shade warmer (Peaks, Stairs, Ramp, dNb, the die, Even), under "Loudness" (item 116: "Which pads are on" and "How loud they
+    (All, Every 2, Every 4, Invert, Clear), under the caption "Quick draw"; loudness as **bars**, on caps a
+    shade warmer (Peaks, Stairs, Ramp, dNb, Even), under "Loudness" (item 116: "Which pads are on" and "How loud they
     are" until then; the maintainer wanted labels "rather than sentences"). The captions name the two groups for a
     screen reader too. Until then both were bars on one kind of cap.
   - **Even** was Reset, here and in the small views (every step as loud as the others; "Reset" sounded like
     more than that). Its id in `velocityShapes.ts` stays `reset`.
   - What each key does is in `src/lib/patterns/tools.ts` and `move.ts`, for the deed and the preview alike, so
     the screen can't promise something else. Unit-tested; browser tests: "item 96: Pattern Tools' screen…" and
-    "Pattern Tools: Octave large beside the screen…" (1600, 1200, 1024 and 390 px).
+    "Pattern Tools: Octave and More beside the screen…" (1600, 1200, 1024 and 390 px).
 - **Move**, as it was until item 96 (Pattern Tools' third section, "Octave" until PR 88): seven labelled caps since item 87, **↓ Oct |
   Oct ↑**, **▾ Note | Note ▴**, then **◂ Shift | ⇄ Reverse | Shift ▸**: two rows (four and three), or three
   level with Step Fills' where the sections stand side by side. **▾ Note and Note ▴** (the musician of the

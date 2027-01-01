@@ -7,6 +7,11 @@ another file was changed). Read it before changing the Synth's cards or pads, an
 the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
 
 ## The shape cards
+- **In the Full view since item 117 only Envelope and Filter have a screen** (A, "all on one page", of three mockups after PR 233;
+  the maintainer wanted the waves and the LFO larger and fewer things to read at once). Pitch, FM and Unison have all
+  their knobs and keys without one (`plain`, `.sp-plain` in `ShapePad.vue`): the knobs a little larger (`zoom: 1.2`) over
+  two-by-two keys, a value popping up as a knob is turned. Nothing they could do went: a screen's drag was its knobs'. Their
+  screens are on the Simple view's Sound page, and the phone keeps Pitch's. Where everything sits: docs/conventions.md, "Layout".
 - PR 77 (option C of three mockups, "touch the shape", with the third of three ideas for FM's
   and Unison's middle): Envelope, Pitch, Filter, FM and Unison are each a **screen that draws
   what the card does and can be dragged** (`ShapePad.vue`), with a **mini knob** (26 px, its
@@ -80,7 +85,7 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   elsewhere, and a click anywhere else is the card's (`miss`); see "The Drift machine".
   Turning the screens off for touch was the fallback, not needed.
 - A browser test drags each screen and checks the knobs' values, one undo step for a filter
-  drag, the keys, and the cards' heights.
+  drag, and the keys: Envelope's and Filter's in the Full view, Pitch's, FM's and Unison's in the Simple view.
 
 ## The pads (PR 127, the plan's item 9)
 - **A press decides by its first move** (`onPointerDown()` in `SynthStepGrid.vue`, Rhythm's and
@@ -189,6 +194,10 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   (PR 64; it went from the pop-up with item 42); while the card is off the row reads "Noise · off"
   and its tip says "The Noise card is off: a click here turns it on" (written out beside the row's
   name until item 85).
+  - **Its name is a key** (item 117; "On the Noise row", the maintainer's pick of two places): "NOISE ⌄" opens a small list
+    of the six ways to lay noise over the steps (`NoiseSteps.vue`; "The Noise card's pad buttons", below), right over the row
+    it fills. It stays open, so they can be tried one after another, until a press elsewhere or Escape. A row's name is a slot
+    in `StepStrips.vue`. On a narrow view, where the rows are named twice, the key is at the first.
 - **Saved** as the synth lane's `accents` and `slides` (lists of booleans, `LANE_FIELDS`) and in
   each pattern slot's Rhythm track (`SLOT_FIELDS`); a project or a track saved before has none (all
   off). File → New and the header's Clear pads clear them; a **pattern preset** (or the Patterns dice)
@@ -326,6 +335,10 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   the stems adding up).
 
 ## The Noise card's pad buttons
+- **In the Full view they're in a list at the Noise row's name since item 117** (`NoiseSteps.vue`; "The Synth's rows",
+  above), and the card there has its three knobs, Color and VEL alone (`just-knobs`): the six filled half of it, and say
+  nothing of the sound. The Mod pages of the small views, which have no such row in sight, keep them on the card. One list for
+  both, `NOISE_LAYOUTS` in `src/lib/noise/masks.ts`, with `gapWords()`, what's said when a layout can't be heard.
 - Every 2, **Backbeat**, **Offbeats**, **Accents**, Invert, All (`NoiseModule.vue`) set which
   pads get noise (the noise mask). **A click also turns the card on** (PR 74; one undo step):
   before, the buttons worked while the card was off, with nothing to hear. The card still
@@ -399,7 +412,11 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   too big for a link), so their pads on `'sample'` play a sine. `sampleBuffer()` makes the
   AudioBuffer once per recording; an AudioBuffer plays in any context, so the export's offline
   renders and the hit behind the Envelope card use the same one.
-- **Where it sits** (option B of two mockups; A was a tall tile beside Random, which made the
+- **In the Full view it's a key among the waves since item 117** (`SampleTile`'s `tile`), as wide as two, in the row of Sing and
+  Random under them: the recording's picture (or the microphone) over SAMPLE, REC in its top corner, Length in its lower one,
+  its tick at the top left. It does all it did as a strip; its words while recording are one size smaller there, and "the
+  microphone" is "the mic". The Simple view and the phone keep the strip, below.
+- **Where it sat** (option B of two mockups; A was a tall tile beside Random, which made the
   wave tiles narrower): a strip under the wave tiles and Random, as wide as them
   (`SampleTile.vue`, `.st-strip`, 40 px): REC (a round cap with a red dot, blinking while busy,
   a level meter under it) at its start, then "SAMPLE" with an LED and a picture of the recording

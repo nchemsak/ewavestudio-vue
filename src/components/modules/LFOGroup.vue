@@ -5,7 +5,7 @@
      target's socket (the Simple view puts five keys there instead, simple/LfoTiles.vue: item 103). -->
 <template>
     <KnobGroup v-model="localEnabled" :color="color" :showToggle="showToggle" :showHeader="false">
-        <div class="lv" :class="{ 'is-off': !localEnabled }">
+        <div class="lv" :class="{ 'is-off': !localEnabled, 'has-column': column }">
             <button type="button" class="lv-ribbon" :class="{ 'is-on': localEnabled }" :aria-pressed="localEnabled"
                 aria-label="LFO on" :title="idleTitle || 'Toggle LFO'" @click="localEnabled = !localEnabled">
                 <span class="lv-ribbon-led" aria-hidden="true"></span>
@@ -78,7 +78,7 @@
                         <path :d="cablePath" class="lv-cable" />
                     </svg>
                     <div class="lv-jack lv-out" aria-hidden="true">
-                        <span class="lv-lab">LFO out</span>
+                        <span class="lv-lab"><span class="lv-of">LFO&nbsp;</span>out</span>
                         <span class="lv-hole plugged"></span>
                     </div>
                     <button v-for="t in TARGETS" :key="t.value" type="button" class="lv-jack"
@@ -119,6 +119,7 @@ const props = withDefaults(
         waves?: Wave[];
         divisions?: string[];
         showToggle?: boolean;
+        column?: boolean; // its knobs in a column at the right (the Full view's, item 117)
         retrigger?: boolean;
         bipolar?: boolean;
         // Does any pad (or the main wave) play Pulse? PW only affects those
@@ -641,6 +642,11 @@ svg {
     cursor: default;
 }
 
+/* (a narrow bay's names would run into each other: the ribbon says LFO) */
+@container lfobay (max-width: 262px) {
+    .lv-of { display: none; }
+}
+
 .lv-out {
     cursor: default;
     border-radius: 8px 0 0 8px;
@@ -768,6 +774,52 @@ button.lv-jack:not(:disabled):hover .lv-hole:not(.plugged) {
 
     .lv-bay {
         grid-column: 1 / -1;
+    }
+}
+
+/* The Full view's (item 117): its knobs and keys in a column at the right, as tall as the card, beside the
+   screen over the patch bay */
+.has-column .lv-main {
+    display: grid;
+    grid-template: "screen side" minmax(48px, 1fr) "bay side" 48px / minmax(0, 1fr) 112px;
+    gap: 8px 12px;
+    padding: 10px;
+}
+
+.has-column .lv-screen { grid-area: screen; min-height: 0; }
+.has-column .lv-bay { grid-area: bay; container: lfobay / inline-size; }
+
+.has-column .lv-controls {
+    grid-area: side;
+    display: flex;
+}
+
+.has-column .lfo-row {
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0;
+}
+
+.has-column .lfo-knobs {
+    align-self: stretch;
+    justify-content: space-evenly;
+}
+
+.has-column .lv-side {
+    flex-direction: column;
+    gap: 6px;
+}
+
+.has-column .lk-key {
+    width: 52px;
+    height: 32px;
+}
+
+/* One column: the patch bay under both */
+@media (max-width: 719.98px) {
+    .has-column .lv-main {
+        grid-template: "screen side" 110px "bay bay" 48px / minmax(0, 1fr) 112px;
     }
 }
 /* THE CARD END */

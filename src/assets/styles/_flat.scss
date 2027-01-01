@@ -111,7 +111,8 @@ html.theme-flat {
     .lv-hole.plugged { background: radial-gradient(circle closest-side, var(--lfo-mod) 0 74%, transparent 75%); }
 
     /* ══ The cords ══ one line in one colour, plugs in one grey: no shadow, no sheen, no light in it as notes pass */
-    .cast, .cord-edge, .cord-soft, .cord-shine, .cord-gleam, .cord-grip, .cord-spot, .cord-ring, .parts-light, .cb-light { display: none; }
+    .cast, .cord-edge, .cord-soft, .cord-shine, .cord-gleam, .cord-grip, .cord-spot, .cord-ring, .parts-light, .cb-light, .tc-light { display: none; }
+    .tc-socket { background: #8d959e; }
     .cord-body { stroke: var(--k); stroke-width: calc(var(--w) * 1px); }
     .cord-metal, .cord-mould, .cord-face, .cord-tip { fill: #e8eaec; stroke: none; }
     .cord-metal, .cord-tip { fill: #8d959e; }

@@ -746,6 +746,31 @@ More (C had the two along the foot). **The Noise card's six keys** (item 117), w
 under the pads. With it, a rename: "something more like "quick-draw" and "loudness" … rather than sentences": **Quick draw** and **Loudness** over Pattern
 Tools' two rows (done in item 116).
 
+Decided in the review after PR 234 (the maintainer's six notes, 1 January 2027; Claude's review page "Ephemeral Wave: your notes after PR 234",
+private to the maintainer, seven choices: "for the easier guitar chords step, i like the small shapes most. I like when there are the "x" on the left
+side indicating don't play those strings. Can you also indicate visually by dimming the strings that shouldn't be played? Top cord: E. Drum solo:
+A, C. Small window: B. Tablet: A. Telephone: B. Guitar chords: Small shapes. Plan: Your order."; the mockups, drawn in the app itself, and the solos:
+`scripts/mockups-234/`). **No new item: each note joined one already on the list.** Note by note:
+- **Note 1, a cord from the top bar to the middle**: **E, the middle's own cord**, from a socket on the bar's face into the pads' top edge. Turned
+  down: A, a flat lead lying in the gap; B, a ribbon cable, a strand for each instrument; C, a curly cord; D, hinges (item 117; docs/cables.md).
+- **Note 2, how the drummer works**: answered (docs/drums.md, "The drummer"). **2b, a drum solo**: **A, the groove opens up, the bass staying, and C, round
+  the kit, the other instruments stopping**; B, question and answer, turned down. Four bars, in about one song in three, in the kinds with
+  the recorded drummer only, written by hand as the fills are, a crash as the song comes back (item 113).
+- **Note 3, the order in a small window**: **B, the four instruments always at the foot** (A had them over the pads). The top bar, the transport, the pads,
+  then the tabs; the rail is a fourth tab, Song, so the page is 15 % shorter; Play joins the instruments once the big one is out of sight (item 112).
+- **Note 4, the tablet's top left**: **A, two even rows of keys**, Play the widest, under a larger display with the song's parts lettered along its foot and
+  the knobs two by two, 1.42 times as large, each with its name and number beside it. B had the keys down the right, C four in a row (item 112).
+- **Note 5, the lo-fi pedal's telephone**: **B, the red telephone by itself** (A, Claude's pick, had it on a key's cap; C was a candlestick one). It has to
+  look like something to press: docs/effects.md, "The tape pedal" (item 117).
+- **Note 6, bar chords are hard**: **small shapes** (three or four strings) wherever the usual chord is a hard one, the easy ones as they are; the capo stays
+  behind ⋯. Of 1,920 rolled songs none has a hard chord left that way; 47 % with a capo, 11 % as it is. **With the maintainer's own addition: the × at the left of a string
+  that isn't played stays, and that string is dimmed along the neck.** **6b: fret numbers** under the neck, in Chords and in Play along, the neck's
+  real ones behind a capo too, those with a dot on a guitar brighter (item 118).
+
+Decided in item 117 (Claude's, in building it): **the Sound layout is the same one at every width of the Full view**, not only on a computer's; **More closes again**
+on the next visit, as the five moves are the ones used least; **Noise's list stays open** until it's pressed away from, so two layouts can be
+compared; the cord is **at one fixed place**, and a song's name ends before it.
+
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and
 the Simple view; no words too small or too faint to read; the tour runs in all three views and can be

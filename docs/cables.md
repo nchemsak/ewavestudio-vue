@@ -27,6 +27,14 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
     well." So it's both.
 - **From 1200 px** (`wideFull` in `DrumSequencer.vue`; `// PARTS AND CABLES START`), top to bottom:
   - The top bar.
+  - **A cord from the top bar into the pads' piece** (`TopCord.vue`, item 117; E of five ways, the maintainer's note 1 after PR 234:
+    "a connector cord between the top section and the middle section so it doesn't look too disconnected"). The middle's own
+    cord in the theme's colour, out of a round socket on the bar's face, over its edge and into the pads' top edge; it gets slightly
+    lighter on each beat and sways as Play starts, as the middle's does (`useCords.ts`). Turned down: A, a short lead lying in
+    the gap; B, a ribbon cable with a strand for each instrument; C, a telephone's curly cord; D, two steel hinges. It's a picture:
+    it takes no press, a screen reader doesn't hear of it, and it stays as the four parts turn round. At one place at every width
+    (the bar is never over 1302 px): its socket is 672 px along, so a song's name has 268 px, about 26 letters, before it (the
+    whole name is in its tip). In a low window the gap is 14 px (`--top-gap`) and the cord thinner.
   - **The pads' piece**: Volume, Tempo and Swing, the display, and REC, Roll a song and Play in one
     row; under it the four instruments' keys down the left, and the pads of the one picked.
   - A gap of 92 px (56 in a low window: below), where a cord in the theme's own colour (`--cord-front`, below) hangs from the pads' piece to the open

@@ -91,8 +91,8 @@ levels are within about 0.2 dB of them, in nearly every band.
   it gets there first, so nothing jumps.
 - **In a seamless loop** the last note rings on round the end, until the loop's first note
   (`lastRingEnds()`). **In the MIDI file** it's a note held until the next one.
-- **Its key** (`GuitarStrip.vue`): Sing under the wave tiles in the Full view, and in the Simple view's wave box, where it's
-  a key like the waves' with a small guitar on it (item 97), as wide as two beside Random. On the phone it joins the wave
+- **Its key** (`GuitarStrip.vue`): a key like the waves' with a small guitar on it, in the row under them in the Full view (a
+  strip until item 117) and in the Simple view's wave box (item 97), as wide as two beside Random there. On the phone it joins the wave
   keys ("GTR" over the name), since a strip of its own didn't fit at 568 × 320. A pad's ⋮ pop-up has it too, with an icon of
   its own (`WaveIcon.vue`).
   - **Howl's and Clear's keys show while a pad of the song plays them**, in any of its patterns (`guitarsFor()`, item 104),

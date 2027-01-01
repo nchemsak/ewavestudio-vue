@@ -183,16 +183,18 @@ src/components/
   StylePicker.vue        The style's ▾ joined to Roll a song, and its list (item 64; see "Styles")
   NoteBadge.vue          The note playing (or Drift's chord) in the Melody Maker screen's corner
   WaveButton.vue, WaveIcon.vue  A wave's big tile (Waveforms panel) and small line icon (pads)
-  RandomWaveTile.vue     The Waveforms card's Random: a tall tile that rolls the pads' waves and
+  RandomWaveTile.vue     The Waveforms card's Random: a tile that rolls the pads' waves and
                          shows their mix (see "Layout" under Conventions)
   GuitarStrip.vue        The Waveforms card's guitar: Sing; Howl and Clear in a song that has them (docs/guitar.md)
   GuitarHelper.vue, GuitarNeck.vue, GuitarIcon.vue  The guitar helper (item 98, off until it's turned on): the
                          chord now and the next over a guitar's neck, a chunk of its own, a small window to
                          drag in the Full view, the whole screen in the small ones; its neck; its
                          key's picture (docs/guitar.md, "The guitar helper")
-  SampleTile.vue         The Waveforms card's Sample strip: REC, the recording to pick, its tick
+  TopCord.vue            The Full view's cord from the top bar into the pads' piece (docs/cables.md)
+  SampleTile.vue         The Waveforms card's Sample, a key among the waves (`tile`) or a strip: REC, the recording to pick, its tick
                          box (in Random's mix) and Length (see
                          "Sample a sound")
+  NoiseSteps.vue         The Noise row's name as a key: the six ways to lay noise (docs/synth.md)
   VelSwitch.vue          The Filter card's VEL switch: velocity routing (the only one since PR 67)
   PillSwitch.vue         The small on/off pill with an LED in a card's header (VEL, RETRIG)
   ShapePad.vue           A card's screen that you drag (Envelope, Pitch, Filter, FM, Unison), and

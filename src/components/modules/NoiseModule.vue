@@ -1,6 +1,6 @@
 <template>
     <KnobGroup class="noise-group" v-model="enabledLocal" title="Noise" :color="accent" :showToggle="showToggle">
-        <div class="noise-main">
+        <div class="noise-main" :class="{ 'just-knobs': !hasMask }">
             <div class="controls-row">
                 <!-- Burst -->
                 <div class="control-block knob-wrap">
@@ -44,15 +44,8 @@
                 <!-- Which pads get noise. A click also turns the card on (PR 74): before, the
                      buttons worked while it was off, with nothing to hear. -->
                 <div class="mask-stack">
-                    <div class="pt-btn-group" role="group" aria-label="Noise mask group 1">
-                        <button class="pt-btn" title="Noise on every other pad: 1, 3, 5…" @click="maskEvery2">Every 2</button>
-                        <button class="pt-btn" title="Noise on beats 2 and 4 (pads 5 and 13), where a snare sits" @click="maskBackbeat">Backbeat</button>
-                        <button class="pt-btn" title="Noise between the beats (pads 3, 7, 11 and 15), where an open hi-hat sits" @click="maskOffbeats">Offbeats</button>
-                    </div>
-                    <div class="pt-btn-group" role="group" aria-label="Noise mask group 2">
-                        <button class="pt-btn" title="Noise on the pattern's loudest hits" @click="maskAccents">Accents</button>
-                        <button class="pt-btn" title="Swap the pads that have noise and those that don't" @click="maskInvert">Invert</button>
-                        <button class="pt-btn" title="Noise on every pad" @click="maskAll">All</button>
+                    <div v-for="n in 2" :key="n" class="pt-btn-group" role="group" :aria-label="`Noise mask group ${n}`">
+                        <button v-for="k in NOISE_LAYOUTS.slice(n * 3 - 3, n * 3)" :key="k.id" class="pt-btn" :title="k.tip" @click="lay(k.make)">{{ k.label }}</button>
                     </div>
                     <!-- Noise is only heard on steps that are on: say so when a button's pads
                          are all off, over the buttons, so the card doesn't change size -->
@@ -67,8 +60,7 @@
 import { ref, watch, computed, onBeforeUnmount } from 'vue';
 import Knob from '../Knob.vue';
 import KnobGroup from '../KnobGroup.vue';
-import { accentMask } from '../../lib/noise/accents';
-import { backbeatMask, offbeatMask, noiseGap } from '../../lib/noise/masks';
+import { NOISE_LAYOUTS, gapWords } from '../../lib/noise/masks';
 
 const props = withDefaults(
     defineProps<{
@@ -225,7 +217,8 @@ const swatchHex = computed(() => {
     return mixHex(a.hex, b.hex, w);
 });
 
-// Per-Pad Noise mask
+// Which pads get noise: the phone's and the Simple view's Mod pages. The Full view's are at the Noise row's
+// name since item 117 (NoiseSteps.vue), so its card has no mask and is its three knobs
 const hasMask = computed(() => Array.isArray(props.mask) && props.mask.length > 0);
 
 // A pad button sets the mask and turns the card on, in one go (one undo step). Noise is only
@@ -235,49 +228,13 @@ let gapTimer: ReturnType<typeof setTimeout> | undefined;
 const GAP_NOTE_MS = 3500;
 onBeforeUnmount(() => clearTimeout(gapTimer));
 
-const emitMask = (out: boolean[]) => {
+function lay(make: (typeof NOISE_LAYOUTS)[number]['make']) {
+    const out = make(props.mask ?? [], props.steps ?? [], props.velocities ?? []);
     emit('update:mask', out);
     enabledLocal.value = true;
-
-    const gap = noiseGap(out, props.steps ?? []);
     clearTimeout(gapTimer);
-    gapNote.value = gap === 'none' ? 'No pad has noise now'
-        : gap === 'silent' ? 'Those steps are off' : '';
+    gapNote.value = gapWords(out, props.steps ?? []);
     if (gapNote.value) gapTimer = setTimeout(() => { gapNote.value = ''; }, GAP_NOTE_MS);
-};
-
-function updateMask(make: (i: number, len: number) => boolean): void {
-    const len = props.mask?.length ?? 0;
-    if (len <= 0) return;
-    const out = Array.from({ length: len }, (_, i) => !!make(i, len));
-    emitMask(out);
-}
-
-function maskAll(): void {
-    updateMask(() => true);
-}
-function maskEvery2(): void {
-    updateMask((i) => i % 2 === 0);
-}
-// Beats 2 and 4, and the steps between the beats (src/lib/noise/masks.ts). They replaced
-// Every 4 and Random in PR 74. Backbeat was here before PR 69, when it seemed to do nothing
-// for a pattern with no hit on its steps; now the note says why.
-function maskBackbeat(): void {
-    emitMask(backbeatMask(props.mask?.length ?? 0));
-}
-function maskOffbeats(): void {
-    emitMask(offbeatMask(props.mask?.length ?? 0));
-}
-function maskInvert(): void {
-    if (!props.mask) return;
-    emitMask(props.mask.map((v) => !v));
-}
-// The pattern's loudest hits (src/lib/noise/accents.ts)
-function maskAccents(): void {
-    const len = props.mask?.length ?? 0;
-    if (len <= 0) return;
-    const m = accentMask(props.steps ?? [], props.velocities ?? []);
-    updateMask((i) => !!m[i]);
 }
 </script>
 
@@ -305,6 +262,18 @@ function maskAccents(): void {
     align-items: center;
     gap: 12px;
     min-width: 0;
+}
+
+/* The Full view's: three knobs, as many in a row as there's room for */
+.just-knobs {
+    display: block;
+}
+
+.just-knobs .controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-evenly;
+    gap: 10px 4px;
 }
 
 .control-block {

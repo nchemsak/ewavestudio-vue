@@ -310,8 +310,7 @@ button:where(.hw-cap) {
 
         /* the dice (item 50): the die as it is, in a button a finger can hit */
         .ps-dice,
-        .mr-dice,
-        .pt-die {
+        .mr-dice {
             min-width: 32px;
             min-height: 32px;
             align-items: center;
