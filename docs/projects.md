@@ -151,7 +151,7 @@ notes, and docs/") lists the other files.
   characters at most). Stars, ★ Starred and the search box work inside it.
   - **The list opens where it was left** (item 115, the maintainer's note 5 after PR 232): on the album, or All, last shown, in every view
     and on the next visit too (`album-shown` in this browser's storage, `albumShown()`; it always opened on All before). The search and
-    ★ Starred still start empty. A backup brought back shows All, where what came in is.
+    ★ Starred still start empty. So the lit album's key does nothing when pressed (it went back to All): All has its own. A backup brought back shows All, where what came in is.
   - **All has a heading too** (item 115, note 4: "I'd like it to be consistent across the ALL list and the 3 album list of songs"): the
     albums' three covers fanned out, "All songs" and how many, as tall as an album's in each view, so the search box and the first song are at one
     height in all four lists.

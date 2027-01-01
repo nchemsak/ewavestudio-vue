@@ -55,7 +55,8 @@ const count = (n: number) => songsIn(props.saves, n as Album);
 const songs = (n: number) => { const c = count(n); return c ? `${c} song${c === 1 ? '' : 's'}` : 'no songs yet'; };
 // "3 of 10 songs", "10 of 10 songs: full"; one that had more before there was a limit: "14 songs: full"
 const room = (n: number) => { const c = count(n); return !c ? songs(n) : c > ALBUM_MAX ? `${c} songs: full` : `${c} of ${ALBUM_MAX} songs${c === ALBUM_MAX ? ': full' : ''}`; };
-const choose = (n: number) => emit('choose', n === props.album ? 0 : n);
+// (the lit one stays lit: a list may open on it, item 115, and a press went to All until then)
+const choose = (n: number) => { if (n !== props.album) emit('choose', n); };
 
 // The name as it's typed; null: not being typed, so the box has the album's. Enter or a click
 // elsewhere keeps it (trimmed; nothing typed is "Album 1" again), Escape doesn't

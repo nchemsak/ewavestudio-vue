@@ -17987,6 +17987,8 @@ test('item 115: every list of songs starts at one height, All\'s heading as tall
 	await page.keyboard.press('Escape');
 	await openSavesList(page);
 	await left(list);
+	await bar(list).nth(2).click(); // (pressed again, it stays)
+	await left(list);
 	expect((await listedSaves(page)).sort()).toEqual(['Song 01', 'Song 02', 'Song 03']);
 	await page.reload();
 	await openSavesList(page);
