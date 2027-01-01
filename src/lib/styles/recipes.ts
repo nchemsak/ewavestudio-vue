@@ -493,7 +493,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 		} },
 
 	// Glitch (item 76: IDM's new flavours, so its rolls don't all sound alike; Hyperpop, above, joins it)
-	'idm-cutup': { description: 'Cut-up: a warm broken groove of round FM keys, cut up by Chop at its changes: repeats, spins and stops.',
+	'idm-cutup': { description: 'Cut-up: a warm broken groove of round FM keys, cut and scattered in time by Chop, spinning at each change.',
 		recipe: {
 			tempo: [102, 118], swing: [0, 0.08], scale: 'dorian', forms: ['four', 'call', 'canon', 'two'],
 			synth: { waves: ['hollow', 'organ', 'glass'], decay: [150, 350], cutoff: [1500, 4500], res: [0.5, 1.5],
@@ -978,7 +978,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 					{ k: 'x...x...x..x..x.', s: '....x.......x..g', p: '..l.2.....l.3...', h: '..h...h...h...h.' }] },
 			drift: { chance: 1, sounds: ['pump', 'trance'], cutoff: [1000, 2600], progression: 'random', strike: 0.5 },
 			intro: { chance: 0.7, kinds: ['beat', 'building'] },
-			chop: { chance: 0.5, cut: ['off'], fill: ['stop', 'roll'], every: ['change'], depth: [0.8, 1] },
+			chop: { chance: 0.5, cut: ['off', 'skip'], fill: ['stop', 'roll'], every: ['change'], depth: [0.8, 1], in: ['build', 'breakdown'] },
 		} },
 	'idm-arpstorm': { description: 'Arp storm: notes so fast they become a texture, climbing and falling over three octaves, one still chord to hold on to.',
 		recipe: {
@@ -1034,6 +1034,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 					{ k: 'x.....?.........', s: '....!.....?..?..', p: '..?....?....!...', h: 'l..l..l..l..l.l.' }] },
 			drift: { chance: 1, sounds: ['glass', 'haze', 'strings'], own: { haze: { cutoff: 1300, level: 0.193 }, strings: { cutoff: 1500, level: 0.152 } }, progression: 'random' },
 			intro: { chance: 0.6, kinds: ['tune', 'beat'] },
+			chop: { chance: 0.4, cut: ['scatter'], fill: ['off'], every: ['change'], depth: [0.25, 0.4], in: ['breakdown', 'build'] },
 			ambient: { chance: 0.9, through: 0.8, sounds: [['rain'], ['crickets']] },
 		} },
 	// Item 90: four stranger ways to use the app
@@ -1427,7 +1428,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 				grooves: [{ k: FOUR, s: '......x.......x.', p: 'l2l.l2l.l2l.l2l.', h: '..h...h...h...h.' }, { k: FOUR, s: '...x..x....x..x.', p: '..l.l.l...l.l.l3', h: '....h.......h...' }, { k: 'x...x...x...x.?.', s: '..x.......x..x..', p: 'l.l.l.l.l.l.l.l.', h: '..h...h...h..hh.' }] },
 			drift: { chance: 0.8, sounds: ['tide', 'haze'], cutoff: [400, 1000], progression: 'hold' },
 			intro: { chance: 0.9, kinds: ['beat', 'building'] },
-			chop: { chance: 0.5, cut: ['off', '1/16'], fill: ['stop', 'climb'], every: ['change'], depth: [0.6, 0.9], in: ['build', 'breakdown'] },
+			chop: { chance: 0.5, cut: ['off', 'skip'], fill: ['stop', 'climb'], every: ['change'], depth: [0.6, 0.9], in: ['build', 'breakdown'] },
 		} },
 	// Chase, in Nightmare where Dungeon was: hiding, holding your breath. (The running one was left out)
 	'horror-chase-hide': { description: 'Chase: holding your breath: a clock, little plucked footsteps, long gaps, and then something bangs.',
@@ -1746,12 +1747,12 @@ export const MORE: Readonly<Record<string, More>> = {
 	'dnb-jungle': { rhythms: ['x.....x...x...x.'], grooves: [{ k: 'x.........x...x.', s: '....x..x.x..x..g', p: '..l.....l.......', h: 'h2h.h.h2h.h.h.h.' }],
 		turn: 0.3, bassTurn: 0.4, snap: 0.5, chop: FILLS_AT_CHANGE(0.4, ['stop', 'roll']) },
 	'idm-warm': { rhythms: ['x.x..x..x.x..x..', 'x..x..x...x..x..'], grooves: [{ k: 'x.....x..x......', s: '....l.......l...', p: 'l..l..l..l..l...', h: 'l.l.l.l.l.l.l.l.' }] },
-	// Cut-up is Chop's flavour: a fill at four of its changes (Scatter all through until item 105)
-	'idm-cutup': { chop: { chance: 1, cut: ['off'], fill: ['roll', 'climb', 'spin', 'stop'], every: ['change'], depth: [0.8, 1], most: 4 } },
+	// Cut-up is Chop's flavour: its scatter all through, a spin every 8 bars in half its songs
+	'idm-cutup': { chop: { chance: 1, cut: ['scatter'], fill: ['off', 'spin'], every: [8], depth: [0.6, 0.9] } },
 	'idm-wonky': { turn: 0.4 },
 	'idm-clockwork': { turn: 0.7, bassTurn: 0.5 },
 	'pop-hyperpop': { rhythms: ['xxx.xxx.xxx.xx.x'], bassRhythms: ['x--x--x-..s-x---'],
-		chop: { chance: 0.4, cut: ['off'], fill: ['roll', 'spin', 'climb'], every: ['change'], depth: [0.6, 0.9] } },
+		chop: { chance: 0.4, cut: ['off', 'off', 'scatter', 'spread'], fill: ['roll', 'spin', 'climb'], every: ['change'], depth: [0.6, 0.9], in: ['build', 'breakdown'] } },
 	'trap-trap': { rhythms: ['x.....x.x...x...', 'x..x......x..x..'], bassRhythms: ['x-------x--s-x--'], bassTurn: 0.5, chop: FILLS_AT_CHANGE(0.3, ['stop']) },
 	'trap-witch': { rhythms: ['x...........x...'], bassTurn: 0.3, chop: FILLS_AT_CHANGE(0.25, ['stop']) },
 	'trap-dark': { rhythms: ['x.x.x...x.x.x...', 'x..x.x..x..x.x..'], bassTurn: 0.5, chop: FILLS_AT_CHANGE(0.3, ['stop']) },

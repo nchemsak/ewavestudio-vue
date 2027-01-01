@@ -79,7 +79,7 @@
 				<div v-else-if="drumsChosen" class="pl-drum-sound" :class="{ 'pv-page pv-drums': playActive }">
 					<DrumSound compact :play="playActive" :drums="drums" :kit="drumKit" :picked="drumPick" :playing="isPlaying" :names="drumNames" :drummer="drummerNow"
 						@played-by="setDrummerOn"
-						@preview="previewDrum" @preview-sound="previewDrumSound">
+						@preview="previewDrum" @chosen="hearDrum">
 						<template v-if="!playActive" #mix>
 							<div class="pl-dmix" role="group" aria-label="Drums mix">
 								<span class="bs-kcap">Mix</span>
@@ -638,7 +638,7 @@
 					<div v-if="machine === 'rhythm'" class="keep-drum" role="group" aria-label="Keep as drum">
 						<span class="keep-drum__cap" aria-hidden="true">{{ keptNote || 'Keep as drum' }}</span>
 						<!-- The hit Keep would save (the plan's item 11, option A of three mockups): a chip like
-						     the Drums shelf's, which plays it while stopped, and an arrow to the slots -->
+						     the Drums' screens, which plays it while stopped, and an arrow to the slots -->
 						<button type="button" class="keep-hit" :style="{ '--h': keepHitHue }" :aria-label="keepHitLabel"
 							:title="keepHitTitle" @click="auditionKeepHit()">
 							<svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path :d="keepHit?.path ?? 'M0 30 L200 30'" /></svg>
@@ -651,15 +651,15 @@
 						<span class="visually-hidden" role="status">{{ keptNote }}</span>
 					</div>
 				</div>
-				<!-- The Drums machine's: a card per slot, and the Sounds shelf beside the pedals. Kept
-					 mounted (v-show) so MIDI learn sees its knobs -->
 				<!-- The Drift machine's (item 52): Swarm, Chord, Movement. Kept mounted (v-show) so MIDI learn
 					 sees its knobs -->
 				<DriftSound v-show="driftChosen" :drift="drift" :notes="driftNotes" :bar="driftPick" :chord="driftLabels[driftPick] ?? ''"
 					:motionView="driftMotionView" :slotName="SLOT_NAMES[currentSlot]" :kickRow="drums.rows[0]" :tempo="tempo" :swing="swing"
 					:steps="stepLength" @preview="previewDrift()" />
+				<!-- The Drums machine's: a card per slot, the drummer's under them while it plays. Kept mounted
+					 (v-show) so MIDI learn sees its knobs -->
 				<DrumSound v-show="drumsChosen" :drums="drums" :kit="drumKit" :picked="drumPick" :playing="isPlaying" :names="drumNames" :drummer="drummerNow"
-					@preview="previewDrum" @preview-sound="previewDrumSound" />
+					@preview="previewDrum" @chosen="hearDrum" />
 				<!-- The Bass machine's: wave tiles and Sub, its screen, its knobs; the pedals stay (the Pedals card) -->
 				<BassSound v-show="bassChosen" :sound="bass" :noteHz="bassScreenHz" :noteName="nearestNote(bassScreenHz)" @preview="auditionBass(bassScreenHz)" />
 
@@ -1359,14 +1359,11 @@ function toggleDrumSlotMute(k: number) {
 // A click on a slot's picture: its hit (only while stopped: playing, the pattern plays it)
 function previewDrum(k: number) {
 	drumPick.value = k;
-	if (isPlaying.value) return;
-	playDrumNow(k);
+	hearDrum(k);
 }
-// A click on one of the shelf's sounds: it, as a slot plays it
-function previewDrumSound(ref: string) {
-	if (isPlaying.value) return;
-	if (ref.startsWith('kit:')) playDrumSound(drumKit.value?.[ref.slice(4) as KitId] ?? null);
-	else playDrumSound(drums.kept.find((k) => k.id === ref) ?? null);
+// ...or another sound just put in the slot (item 115)
+function hearDrum(k: number) {
+	if (!isPlaying.value) playDrumNow(k);
 }
 // The ⋯ menu's Reset Pads, for Drums: every row's steps off, full velocity
 function resetDrumPads() {
@@ -1374,7 +1371,7 @@ function resetDrumPads() {
 	drums.rows = drumRowsOf(null, stepLength.value);
 }
 // Keep as drum (Rhythm's Sound): one hit of Rhythm's sound as it is now (the hit behind the
-// Envelope card: renderHit, but dry), kept on the shelf and put in slot `k`. One undo step.
+// Envelope card: renderHit, but dry), kept with the song's (KEPT_MAX) and put in slot `k`. One undo step.
 const keepingDrum = ref<number | null>(null);
 const keptNote = ref('');
 let keptNoteTimer: ReturnType<typeof setTimeout> | null = null;
@@ -6201,8 +6198,8 @@ useAudioRest(audioCtx, {
 @media (max-width: 719.98px) {
 	.ds-sound[data-bass] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "title" "osc" "big" "knobs"; }
 }
-/* The Drums machine's Sound (the plan's item 5): the four slot cards across, then the Sounds
-   shelf */
+/* The Drums machine's Sound (the plan's item 5): the four slot cards across, and under them the
+   drummer's while it plays (the shelf: the Sounds' place until item 115) */
 .ds-sound[data-drums] {
 	display: grid;
 	gap: 12px;
@@ -6305,7 +6302,7 @@ useAudioRest(audioCtx, {
 	animation: keep-pulse .6s ease-in-out infinite alternate;
 }
 @keyframes keep-pulse { to { opacity: .45; } }
-/* The hit Keep would save (the plan's item 11): a chip like the Drums shelf's, in the screens'
+/* The hit Keep would save (the plan's item 11): a chip, in the screens'
    colours, its hit in its pad's colour; 18 px tall, as the caps, so the head keeps its height */
 .keep-hit {
 	--sp-bg: #0c1118;

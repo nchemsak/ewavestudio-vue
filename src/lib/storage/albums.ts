@@ -24,6 +24,13 @@ export type Cover = (typeof COVERS)[number];
 const isCover = (v: unknown): v is Cover => COVERS.includes(v as Cover);
 // (a setting of its own: a page of an older version still open writes the names back without them)
 const COVER_KEY = storageKey('album-covers');
+/** The most songs an album takes (item 115, the maintainer's note 6 after PR 232: "force a user to only save 10
+    per album"). Nothing is ever taken out of one: an album that had more keeps them all, and takes a song again
+    once it has fewer. Saving is never in the way, as a new save is in no album */
+export const ALBUM_MAX = 10;
+type Marked = { meta?: { album?: unknown } };
+export const songsIn = (saves: Marked[], n: Album): number => saves.filter((p) => p.meta?.album === n).length;
+export const isFull = (saves: Marked[], n: Album): boolean => songsIn(saves, n) >= ALBUM_MAX;
 /** As long as fits over a list */
 export const ALBUM_NAME_MAX = 40;
 const unnamed = (n: Album) => `Album ${n}`;
@@ -61,6 +68,16 @@ export function albumCovers(): Cover[] {
 export function setAlbumCovers(covers: Cover[]): Cover[] {
     try { localStorage.setItem(COVER_KEY, JSON.stringify(covers)); } catch { /* private mode: not kept */ }
     return albumCovers();
+}
+
+// The list an Open menu was left on, which it opens on the next time (item 115): an album, or 0, every save.
+// This browser's, whichever view it was chosen in
+const SHOWN_KEY = storageKey('album-shown');
+export function albumShown(): 0 | Album {
+    try { const n = Number(localStorage.getItem(SHOWN_KEY)); return isAlbum(n) ? n : 0; } catch { return 0; }
+}
+export function setAlbumShown(n: number): void {
+    try { localStorage.setItem(SHOWN_KEY, String(n)); } catch { /* private mode: it opens on All */ }
 }
 
 /** Where a save from a backup goes: the album here with its album's name, else one nobody has used

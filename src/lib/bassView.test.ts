@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ampAt, envOctAt, noteSamples, viewSeconds } from './bassView';
+import { ampAt, envOctAt, moveView, noteSamples, viewSeconds } from './bassView';
 import { BASS_DEFAULTS } from './machines/bass';
 
 describe("the Bass screen's picture", () => {
@@ -19,5 +19,17 @@ describe("the Bass screen's picture", () => {
 
 	it('a longer Decay shows a longer stretch', () => {
 		expect(viewSeconds({ ...BASS_DEFAULTS, decayMs: 1000 })).toBeGreaterThan(viewSeconds(BASS_DEFAULTS));
+	});
+
+	it('one that moves has its Sub beside it: as tall as the knob, and the same height all along (item 115)', () => {
+		for (const move of ['churn', 'growl', 'wobble'] as const) {
+			const view = (sub: number) => moveView({ ...BASS_DEFAULTS, move, sub }, 400);
+			expect(view(0).sub).toEqual([]);
+			const most = (s: number[]) => Math.max(...s.map(Math.abs));
+			for (const sub of [0.3, 1]) expect(most(view(sub).sub)).toBeCloseTo(sub, 1);
+			const s = view(1).sub, n = s.length;
+			for (let k = 1; k < 8; k++) expect(most(s.slice((n * k) / 8, (n * (k + 1)) / 8))).toBeGreaterThan(0.97);
+			expect(view(1).wave).toEqual(view(0).wave); // (the wave's own picture stays)
+		}
 	});
 });

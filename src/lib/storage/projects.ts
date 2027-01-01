@@ -1,5 +1,6 @@
 // src/lib/storage/projects.ts
 import { getDb, type Album } from './db';
+import { isFull } from './albums';
 import { CURRENT_VERSION, NewerVersionError, newerMessage, validateAndMigrate } from '../schema/projectSchema';
 
 /** An id for a new project */
@@ -103,21 +104,26 @@ export async function restoreProject(record: any) {
     await db.put('projects', record);
 }
 
-// What's said of a save in the Open lists: its ☆ (item 78, the maintainer's note 6: quick songs pile
+// What a record says of its save, changed on it alone: what's said of it in the Open lists, its ☆ (item 78, the maintainer's note 6: quick songs pile
 // up) and its album (item 84, their note 1 after PR 206: albums.ts). Kept on its record beside its
 // name and dates, never in the project's settings, so a share link or Download this song doesn't carry
-// them (Back up does: backup.ts). Its date stays: neither is a change to the song.
-async function mark(projectId: string, field: 'starred' | 'album', value: true | Album | null) {
+// them (Back up does: backup.ts). And its name (item 115, File → Rename). Its date stays: none of them is a
+// change to the song.
+async function mark(projectId: string, field: 'starred' | 'album' | 'name', value: true | Album | string | null) {
     const tx = (await getDb()).transaction('projects', 'readwrite');
     const row = await tx.store.get(projectId);
     if (!row) return false;
+    // An album takes ten (item 115), counted here, as another tab may have put one in it since
+    if (field === 'album' && value && isFull((await tx.store.getAll()).filter((p) => p.projectId !== projectId), value as Album)) return false;
     const meta: Record<string, unknown> = { ...row.meta };
     if (value) meta[field] = value; else delete meta[field];
     await Promise.all([tx.store.put({ ...row, meta: meta as typeof row.meta }), tx.done]);
     return true;
 }
 export const setStarred = (projectId: string, starred: boolean) => mark(projectId, 'starred', starred || null);
+/** false: it couldn't be, as the album is full */
 export const setAlbum = (projectId: string, album: Album | null) => mark(projectId, 'album', album);
+export const renameProject = (projectId: string, name: string) => mark(projectId, 'name', name);
 
 export async function deleteProject(projectId: string) {
     const db = await getDb();

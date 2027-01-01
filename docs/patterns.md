@@ -1067,8 +1067,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     range: `stylePump()`). **Every roll sets Pump**, on or off, as it sets the tempo; so does a roll in Any style.
   - **Where a song pumps, Drift's own Duck doesn't** (`songPulse()`'s `pumping`, and the recipe's), or Drift would dip twice.
   - **How loud**: docs/bass.md, "Three sounds that move". The kinds' own trims (`LEVEL_DB`) didn't need to change.
-  - No roll uses Chop's Skip, Spread or Scatter any more (docs/effects.md, "Chop"): Garden has no chop, Jersey and
-    Hyperpop only fills, and Cut-up a fill at up to four of its turning points (`most: 4`).
+  - Chop's Skip, Spread and Scatter were out of the rolls from here to item 115, which brought them back (docs/effects.md, "Chop"):
+    Garden's, Jersey's, Hyperpop's and Cut-up's chops are as they were before this item.
 - **Newer sounds in older kinds** (item 101, note 1 after PR 220: "make sure they are being utilized in any ROLL A SONG
   sounds and songs that make sense"; note 11c, Garden "doesn't ALWAYS have the same Particle effect on Drift"). Each heard
   beside today's in the same song; **today's stays in the rest**:
@@ -1264,9 +1264,9 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     song's turning points at most** — a build's end (the drop) first, then the bar into a
     breakdown, the intro's end, a phrase of 2 bars or more ending in a drum fill, the song's end;
     never a cell the same pattern follows. Or a **Cut in the build alone** (Club's trance gate,
-    Hyperpop's scatter until item 105; `in`), its fill at the build's end; a song without a build gets the
+    Hyperpop's scatter; `in`), its fill at the build's end; a song without a build gets the
     fills. **Cut-up** is Chop's own flavour: the scatter all through, in every song, a spin every
-    8 bars in half of them, until item 105; a fill at up to four of its turning points since.
+    8 bars in half of them (not from item 105 to item 115).
   - **D's fill on its last bar** ("D's fill: B"; see "The Song dice").
   - Counted as before (`style/<id>`: `club`, `horror`, `beach`, `underwater` new). Tests: below,
     and `song.test.ts` (the fill's bar, the intro's chance); a browser test rolls Club songs

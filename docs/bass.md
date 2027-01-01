@@ -26,7 +26,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   peak until its last step, while every other one starts to die away at once: four steps tied were 5.5 to 11.5 dB over
   the same four pads played (the loudest 0.4 s, as the ear weighs it, each of the seven sounds). It settles to half its
   peak now (`HELD` in `bass.ts`), as quickly as it dies away. Tied over four steps it's within 1.3 dB of the four pads
-  played, and two tied within 3; a note that isn't tied or slid is as it was. The moving sounds have the same level
+  played, and two tied within 3 (the maintainer, after trying it: "I think the bass sounds fine"); a note that isn't tied or slid is as it was. The moving sounds have the same level
   under them. Songs saved with ties are a little softer there.
   - **Roll a song keeps its balance**: half its kinds hold their bass, and their trims, and the maintainer's picks by
     ear, were made with it at its peak. They'd have lost 2 to 4 dB. So a rolled line with held notes plays harder, as
@@ -119,7 +119,10 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     Sub the sixth, and **a group Move** after Note (`BassMove.vue`): Speed a stepper, ◂ and ▸, whose window opens a list of the ten,
     and Depth a knob (`bass.moveDepth`, MIDI-learnable). Move is dim on Saw and Square, as it does nothing there. The screen draws
     a bar of it (two bars for "2 bars"), its wave and, in pink, how open it is (`moveView()`, a picture, not its
-    sound). The Simple view's Pads page has the five as keys, its Sound page the tiles and Move; on a phone Move is under
+    sound). **Its Sub is a line of its own** there (item 115, the maintainer's note 2 after PR 232: "I don't see a visual difference in the
+    bass sound screen when turning the Sub knob when Churn, growl and wobble are selected"; B of two): behind the wave, in the blue of
+    the picture beside its knob, as tall as Sub is up, and the same all along, as that low note never moves. "+ SUB" over it is that blue
+    too. On Saw and Square the wave is still drawn with its Sub in it. The Simple view's Pads page has the five as keys, its Sound page the tiles and Move; on a phone Move is under
     the screen. The backs' cable "Bass plays a" has a socket for each (docs/cables.md).
   - **Saved** in the sound as `move`, `moveSpeed` and `moveDepth`, only while it moves, so a project without is as it was; a value
     that isn't one (`talk`, say) is off. An older copy of the app plays a saw.

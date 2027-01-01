@@ -121,6 +121,7 @@ async function click(selector) {
 			// (a question it opened, as Save does, is in the way of asking: then it was hit)
 			if (await js('return window.__hit;').catch(() => true)) return;
 		} catch (e) {
+			if (/alert open/.test(e.message)) return; // (the question came before the click was done: hit)
 			why = e.message;
 		}
 		if (t === 5) throw new Error(`${selector}: ${why}`);
@@ -189,8 +190,8 @@ async function drummer(wrong) {
 	const look = () => js(`const c = document.querySelector('.dm'); return { note: c?.querySelector('.dm-note')?.textContent.trim() ?? '',
 		reads: [...document.querySelectorAll('.ds-sound .dsl-read')].map((e) => e.textContent.trim()), hits: c?.querySelectorAll('.dm-screen rect[rx]').length ?? 0 };`);
 	let seen = {};
-	for (let t = 0; t < 60 && !(seen.note === 'Plays your pads, and adds to them' && seen.reads?.[0] === 'DRUMMER · 8 KICKS'); t++) { await sleep(150); seen = await look(); }
-	if (seen.reads?.[0] !== 'DRUMMER · 8 KICKS' || !seen.hits) wrong.push(`the drummer: ${JSON.stringify(seen)}`);
+	for (let t = 0; t < 60 && !(seen.note === 'Plays your pads, and adds to them' && seen.hits && !seen.reads.length); t++) { await sleep(150); seen = await look(); }
+	if (seen.note !== 'Plays your pads, and adds to them' || seen.reads.length || !seen.hits) wrong.push(`the drummer: ${JSON.stringify(seen)}`);
 	await shoot('Full view drummer');
 	await click('.ik-pick[aria-label="Show Synth"]');
 }
@@ -303,7 +304,8 @@ async function kept(wrong, play, save) {
 	if (back.song !== was) wrong.push(`the song that wasn't saved came back as "${back.song}", not "${was}"`);
 	else if (!back.left) wrong.push("no word that it isn't saved");
 	if (!save) return;
-	await click('.pc-state'); // ("Not saved", beside the song's name, saves: item 110)
+	await click('.pc-file > .pc-btn');
+	await click('.pc-menu-row[aria-keyshortcuts$="+S"]'); // (Save)
 	let asked = null;
 	for (let t = 0; t < 30 && asked === null; t++) {
 		await sleep(100);
@@ -312,8 +314,8 @@ async function kept(wrong, play, save) {
 	if (asked === null) { wrong.push("Save didn't ask for a name"); return; }
 	await wd('POST', `/session/${id}/alert/accept`, {});
 	await sleep(800);
-	const key = await js('return document.querySelector(".pc-state").textContent.trim()');
-	if (key !== 'Saved') wrong.push(`Save asked "${asked}", and then the word was "${key}"`);
+	const dot = await js('return document.querySelector(".pc-center .pc-dot").getAttribute("aria-label")');
+	if (dot !== 'Saved') wrong.push(`Save asked "${asked}", and then the dot said "${dot}"`);
 	const saved = await reload((s) => s.song === was);
 	if (saved.song !== was) wrong.push(`the saved song came back as "${saved.song}", not "${was}"`);
 	else if (saved.left) wrong.push('it still says the saved song is not saved');

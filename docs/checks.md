@@ -98,6 +98,10 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
   wants Chromium 159, and Claude's cloud sessions have only the browser 1.63 looks for and
   can't download another, so they couldn't run the browser tests. The Checks install whatever
   the lockfile's version wants. Move it with the major upgrades (the plan's item 26).
+- **Two things' places are read at once**, in one `evaluate()`, when a test compares them after a resize or
+  a click: two `boundingBox()` calls are two moments. Playwright scrolls what a click missed to the middle and
+  tries again, and the page scrolls smoothly (Bootstrap's `scroll-behavior`), so a window read 8 px apart from
+  its own key in PR 233's Checks, with nothing wrong in the app.
 - **Measuring how hard the page works** (item 54; not one of the Checks):
   `scripts/measure-performance.mjs`, against a build served at :4173 (`npm run build`, `npm run
   preview`, then `node scripts/measure-performance.mjs` in another terminal; about 5 minutes).

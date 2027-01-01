@@ -2,7 +2,8 @@
 // What the Bass machine's screen draws (BassSound.vue): one note of the sound as it plays (the
 // wave through the filter, worked out here at a low rate, enough for a picture), the level's
 // envelope, and where the cutoff goes as the filter's envelope falls back; a sound that moves
-// (item 105), over a bar or two: its wave, brighter as it opens, and how open it is. Pure, unit-tested.
+// (item 105), over a bar or two: its wave, brighter as it opens, how open it is, and its Sub, the clean low
+// note under it, which never moves (item 115). Pure, unit-tested.
 
 import { bassNoteShape, bassQ, type BassVoice } from '../audio/bass';
 import { moveAt } from '../audio/bassMove';
@@ -55,8 +56,9 @@ export function noteSamples(v: BassVoice, n: number, hz: number): number[] {
 export const moveViewSteps = (v: BassVoice) => (v.moveSpeed === '2/1' ? 32 : 16);
 
 /** A held note of a sound that moves, from the bar's start: `n` points of its wave (±1; a picture, not
- * its sound: few enough turns to see) and 200 of how open it is, 0..1 */
-export function moveView(v: BassVoice, n: number): { wave: number[]; open: number[] } {
+ * its sound: few enough turns to see), 200 of how open it is, 0..1, and its Sub's, a sine at the note's own
+ * pitch as tall as the knob is up (bassMove.ts), none at 0 */
+export function moveView(v: BassVoice, n: number): { wave: number[]; open: number[]; sub: number[] } {
 	const steps = moveViewSteps(v), grid = { at: 0, stepS: 1 }, m = { speed: v.moveSpeed ?? '1/4', depth: v.moveDepth ?? 1 };
 	const openAt = (x: number) => moveAt(m, x * steps, steps, grid);
 	const wave = Array.from({ length: n }, (_, i) => {
@@ -70,5 +72,6 @@ export function moveView(v: BassVoice, n: number): { wave: number[]; open: numbe
 		}
 		return Math.tanh(1.5 * y) * Math.min(1, x * 60);
 	});
-	return { wave, open: Array.from({ length: 200 }, (_, i) => openAt(i / 199)) };
+	const sub = v.sub > 0 ? Array.from({ length: 340 }, (_, i) => v.sub * Math.sin(2 * Math.PI * 17 * (i / 339)) * Math.min(1, (i / 339) * 60)) : [];
+	return { wave, open: Array.from({ length: 200 }, (_, i) => openAt(i / 199)), sub };
 }

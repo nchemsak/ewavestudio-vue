@@ -70,18 +70,23 @@ notes, and docs/") lists the other files.
     never takes the place of the one the next visit should open.
 - **The top bar and the File menu** (item 110, the maintainer's notes 13, 14, 15 and 17 after PR 229; menu A
   of three mockups, `scripts/mockups-229/`; the `FILE MENU` and `NAME` sections of `ProjectControls.vue`).
-  - **The song's name is plain words** (`.pc-song`), not a box: in the middle, with room for about 50
-    letters at 1280 px (many were cut before); a click makes it a box (`.pc-name`) to type in. Enter or
-    a click elsewhere keeps it, Escape or an empty box leaves the old one. A song with no name is
-    "Unnamed song" in italics (`songName`: one called "Untitled" nobody saved is such a one), which also mends a fault:
-    after New the box was simply blank. The type is 16 px under 680 px of room, and under 480 px the word
-    below goes under the name.
-  - **Saved or Not saved**, in words, with the dot, beside the name (`.pc-state`). The maintainer asked for the dot alone
-    in the Save key's place; the word is there as green and yellow look alike to some. "Not saved" is a button that
-    saves. It goes by `unsaved`, which a song nobody has saved is too, so a first visit's beat can be saved
-    as it is (until then it read Saved, and Save was grey). The question before work is lost, the ☰'s dot and
+  - **The top bar only says** (item 115, the maintainer's note 3 after PR 232: "I only want the yellow dot/green dot … I don't want a
+    'Saved' message next to it … that you can click to save … I don't want it to be an editable field"; look A of three): **a dot**
+    (`.pc-dot`), green when the song is saved and yellow when it isn't, right after Undo and Redo, so **it's always in the same
+    place**, then **the song's name** in plain words from its left edge (`.pc-song`, about 50 letters at 1280 px). Neither is pressed.
+    Save and Rename… are in the File menu. The dot's name for a screen reader, and its tooltip, is "Saved" or "Not saved". Item 110 had the
+    name in the middle, a click making it a box, and the dot after it with a word that saved: the dot moved with the name's
+    length, and the word was Claude's, against the note. Don't put a word beside it again.
+  - A song with no name is "Unnamed song" in italics (`songName`: one called "Untitled" nobody saved is such a one), which also mended a
+    fault: after New the box was simply blank.
+  - **What counts as saved** is `unsaved`: a song nobody has saved isn't, so a first visit's beat can be saved as it is (until item 110
+    it read Saved, and Save was grey). The question before work is lost, the ☰'s dot and
     `beforeunload` still go by changes alone (`dirty`): a song nothing was done to is no loss.
-  - **The File menu**: New song, Open a song ▸; Save (with its keys, Ctrl S or ⌘ S), Save a copy…; Share a link,
+  - **File → Rename…** (item 115, under Save a copy…; the ☰ menus' name box does the same, `rename()`): asks "Rename this song:" with its
+    name in the box. A saved song's new name is **its name at once**, in the lists too (`renameProject()` writes the
+    record's name alone, its date as it was), whatever else isn't saved yet, so the dot stays as it is; until then a rename was a change waiting
+    for Save. A song nobody has saved takes it as the name its first Save uses, without asking.
+  - **The File menu**: New song, Open a song ▸; Save (with its keys, Ctrl S or ⌘ S), Save a copy…, Rename…; Share a link,
     Export audio or MIDI…; and **Song files ▸**, a second list for the rarer ones: **Download this song** ("Save to a
     file" until now, which left what file and where unsaid), Open a song file… and Back up every song. Then Phone view and
     Install app… where they apply. Nothing was taken out. The words say song, not project, everywhere
@@ -89,11 +94,11 @@ notes, and docs/") lists the other files.
   - **Its look** is Roll a song's list, a size larger (38 px rows, 14 px capitals, on a screen in the theme's
     ink, a ring in the accent), and **the page goes dark behind it** (`.pc-dim`, as a pad's ⋮ does); a click on
     the dark only closes it. Under 768 px the Song files rows open under their own row.
-  - Browser tests: "item 110: …" (three), and PR 125's and item 85's for the lists.
+  - Browser tests: "item 110: …" and "item 115: …" (the top bar, Rename…), and PR 125's and item 85's for the lists.
 - **File → Save a copy…** (PR 60; "Save as…" until item 110; Ctrl/Cmd+Shift+S; `SAVE AS` section of `ProjectControls.vue`,
   `saveAs()` in the project store): asks for a name (suggesting "Name copy"), saves the
   settings as they are now, unsaved changes included, as a new project, and makes it the open
-  one; the project open before stays as it was last saved. Renaming (a click on the name) stays a
+  one; the project open before stays as it was last saved. Renaming (Rename…, the row under it) stays a
   rename: a typo fixed shouldn't leave copies. The plan's "maybe ask, on Save after a rename,
   rename or save as new" wasn't built: a question on every such Save would interrupt, and
   Save a copy… is there. A name another saved project has asks "already exists. Replace it?" and
@@ -143,8 +148,18 @@ notes, and docs/") lists the other files.
   list, **All** and a key for each album with its cover (its picture: below), its name and how
   many saves are in it (`AlbumBar.vue`). A key shows that album alone, with its name under the keys, to
   change: Enter or a click elsewhere keeps it, Escape doesn't, an empty one is "Album 1" again (40
-  characters at most). Stars, ★ Starred and the search box work inside it. The list always opens on
-  All.
+  characters at most). Stars, ★ Starred and the search box work inside it.
+  - **The list opens where it was left** (item 115, the maintainer's note 5 after PR 232): on the album, or All, last shown, in every view
+    and on the next visit too (`album-shown` in this browser's storage, `albumShown()`; it always opened on All before). The search and
+    ★ Starred still start empty. So the lit album's key does nothing when pressed (it went back to All): All has its own. A backup brought back shows All, where what came in is.
+  - **All has a heading too** (item 115, note 4: "I'd like it to be consistent across the ALL list and the 3 album list of songs"): the
+    albums' three covers fanned out, "All songs" and how many, as tall as an album's in each view, so the search box and the first song are at one
+    height in all four lists.
+  - **An album takes ten songs** (item 115, note 6: "in order to force a user to only save 10 per album"; `ALBUM_MAX`, `isFull()`).
+    Its heading says "3 of 10 songs", or "10 of 10 songs: full"; a full one's key among a save's choices is grey and says Full, and
+    pressed only says so. `setAlbum()` counts again as it writes, for two tabs. **Nothing is ever taken out or refused**: a new save is in no
+    album, so Save is never in the way; an album with more than ten from before keeps them all and takes another once it has fewer.
+    From a backup, an album gets its ten newest and the rest come under All, and the message says so.
   - **A save's cover**, the square its row starts with (dashed while it's in none), opens the choices
     in the row's place (`AlbumPick.vue`): No album, or one of the three. Escape leaves it as it was,
     the keyboard back on the cover. A save moved out of the album showing stays in its place until the

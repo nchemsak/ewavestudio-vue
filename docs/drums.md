@@ -67,7 +67,7 @@ lists the other files.
   (`fileOf`), the first file as it was (746 kB). `loadDrumKit()` fetches both together and
   merges them. A recipe may say how many `seconds` to render (2 before; the Sizzle 3.5, cut
   where it fades). **Metal and Tin hat aren't offered** any more (the
-  maintainer's call): not in a slot's ◂ ▸ or list, not on the shelf; they stay in `KIT_IDS` and the
+  maintainer's call): not in a slot's ◂ ▸ or list; they stay in `KIT_IDS` and the
   data, so a project that uses them plays as saved and its slot names them. **The sounds by kind**
   (`KIT_ROWS` in `drums.ts`; `OFFERED_KIT`, which `soundsOffered()` steps through): Kicks (Kick,
   Sub, Sub click, Round), Snares (Snare, Crack, Clap, Rim, Pang), Percussion (Tom, Conga, Wood, Shaker),
@@ -78,12 +78,12 @@ lists the other files.
   **1 2 3 4** at the right of Rhythm's Sound title (`.keep-drum`, each underlined in its slot's
   colour): a click renders one hit of Rhythm's sound as it is now (`renderHit()`, the hit behind
   the Envelope card, but dry: delay, reverb and lo-fi off), `hitToSound()` makes it mono at
-  −1 dBFS, cut where it fades (1.5 s at most), and `keepSound()` puts it on the shelf as
-  "Kept N" and in that slot; the caption says "Kept as Kept 2, in Drums slot 3" for 3.5 s. One
+  −1 dBFS, cut where it fades (1.5 s at most), and `keepSound()` keeps it with the song's as
+  "Kept N" (up to 8, `KEPT_MAX`; a ninth drops the oldest that no slot plays) and puts it in that slot; the caption says "Kept as Kept 2, in Drums slot 3" for 3.5 s. One
   undo step. Counted as `tool/keep_as_drum` (see "Analytics").
   **The hit Keep would save** (PR 129, the plan's item 11; option A of three mockups: B was a
   small screen with the note and length, C a cap with ▶ and them): a chip between the caption and
-  the caps (`.keep-hit`, 58 × 18 px like the Drums shelf's, an arrow → to the caps), the hit in
+  the caps (`.keep-hit`, 58 × 18 px, an arrow → to the caps), the hit in
   its pad's colour on the screens' colours. It's rendered with the hit behind the Envelope card
   (`renderKeepHit()` beside `keepAsDrum()` in `DrumSequencer.vue`: dry, through
   `hitToSound()`, so exactly what Keep saves), only while Rhythm is shown (back on Rhythm a
@@ -106,20 +106,22 @@ lists the other files.
   kept ones, **a picture of its hit, which plays it when clicked while stopped** (the
   maintainer's ask), Tune, Decay and Level, each MIDI-learnable: `drums.1.tune`…); **a click on
   the sound's name opens the list** (item 29; as Scale's stepper does): the kit by kind under small
-  captions, then the kept sounds, two columns over the card (the right-hand slots' open leftwards,
+  captions, then the ones **Kept from Synth**, two columns over the card (the right-hand slots' open leftwards,
   and a list opens upwards, no taller than the room, where below it would be cut off by the
   window or a card or page that clips: item 74, note 13, the 4th slot's list on an iPad ran 39 px
-  past the Simple view's frame), Esc or a click elsewhere closes it. Then the
-  **Sounds shelf** under them (beside the pedals until item 83 gave those a part of their own):
-  the kit's seventeen, a row per kind (item 29; the snares'
-  row ends on the Pang), as many columns as the longest row (`KIT_COLS`: five since item 68's
-  Crack, so the snares' five stay on one line; 4 × 4 from PR 135, four sounds until then; **from 1200
-  px two kinds a row**, `KIT_WIDE`, a flat strip with the kept sounds beside it, so the Sound part is
-  as tall as the Synth's: item 83), and the
-  kept sounds (up to 8, `KEPT_MAX`, which still fit; a ninth drops the oldest that no slot plays), a click to hear one, ✕ to delete a kept one (a
-  slot playing it goes back to its own kit sound). A lit sound is in a slot. What a click does is each
-  sound's tip since item 85 ("Hear Kick (it's in a slot)"; a line of small print beside the shelf's title
-  until then).
+  past the Simple view's frame), Esc or a click elsewhere closes it. 
+  - **A sound picked is heard, while stopped** (item 115): from the list or with ◂ ▸ (`hearDrum()`), as the slot plays it.
+  - **Each kept sound has a ✕** at the end of its row (item 115), which deletes it; the list stays open, and the keyboard goes to the next
+    one's. A slot playing it goes back to its own kit sound.
+  - **The Sounds shelf is gone** (item 115, the maintainer's note 7 after PR 232: "a little bit excess information on the screen that
+    doesn't add anything other than clutter"; "Drums: Bigger drums"). It showed the kit's sounds under the cards again, lit if a slot had
+    them, to be heard with a click, and the kept ones with their ✕: the two things it alone did are in the list now. **The four
+    cards have its room** (`.tall`): a taller picture, larger knobs and names. With the drummer on they're as low as
+    before, its card under them.
+  - **No readings on the screens** (item 115, note 8: "It's just extra clutter that I don't think anyone really cares about how many
+    milliseconds a sound is"): "KIT · 568 MS" and the drummer's "8 KICKS" (how many recordings of it there were; not a thing to pick)
+    are gone in every view. A word is there only while the drummer's kit is on its way ("DRUMMER…") or if it couldn't come ("NO
+    DRUMMER").
 - **Pattern Tools** (the maintainer's call): Step Fills and Loudness (Humanize until item 87) work on the **picked row**
   (Kick at first), named in the card's title and on its screen ("Pattern Tools · Snare", "Pattern A · Snare");
   Earlier, Later and Reverse move **every row** (the screen shows the picked one's); Octave and Note are
@@ -183,15 +185,15 @@ lists the other files.
   synth"). A Homemade song (docs/patterns.md, "Styles") has **four sounds of its own**, `drums.made`, ids
   `made:1` to `made:4`, one a slot: Thud, Tonk, Tick and Hiss. **What's saved is how each is made** (a wave, a
   note and the Synth's settings that differ from its factory sound: `hitSynth()`, each in its range), about
-  150 characters a hit, not a recording: so a file and **a share link keep them**, and **none lands on the
-  shelf of eight**. They're rendered as the song gets them (`renderMadeHit()` in `exportFiles.ts`, dry, by the
+  150 characters a hit, not a recording: so a file and **a share link keep them**, and **none takes one
+  of the eight kept sounds' places**. They're rendered as the song gets them (`renderMadeHit()` in `exportFiles.ts`, dry, by the
   Synth's own voice, as Keep as drum does it, always at 48 kHz; `renderMadeHits()` in `DrumSequencer.vue`), a
   moment's silence as the kit's loading is; a visit keeps each render, so undo makes none again; an export
   waits for them. In a slot's list they're "From Synth", after the kit; their colours by their slot, low to high.
   A new song empties them; a kit preset leaves them in the list. An app from before opens the song with the
   kit's sounds in their places (a slot whose sound is missing). Tests: `madeHits.test.ts` (the voice is what the
-  Synth would play with that sound; saved, checked, offered); a browser test (rolled, named, heard, not on
-  the shelf, the file, a link opened in another tab, the export's drums, gone with another song, undo).
+  Synth would play with that sound; saved, checked, offered); a browser test (rolled, named, heard, none of them kept,
+  the file, a link opened in another tab, the export's drums, gone with another song, undo).
 - **Saved** as the snapshot's `drums` { slots: [{ sound, tune, decay, level, muted }], kept:
   [{ id: 'kept:N', name, data, sampleRate }], muted, level, pedals, lane: { rows } } (a slot's
   `sound` is 'kit:kick'…, a kept id or a made one; one that's gone plays its own kit sound; `made` only in a
@@ -233,18 +235,18 @@ lists the other files.
     under its name: item 97, docs/play-view.md, "The Simple view, tidied"). The
     tiny pads in the top bar show each step's first unmuted row that's on, in its colour.
   - **Sound**: `DrumSound compact` (the four slot cards across, their pictures playing their
-    hits while stopped, no Sounds shelf), with a **Mix** card (the meter, Level, Pedals). Under 700 px
+    hits while stopped), with a **Mix** card (the meter, Level, Pedals). Under 700 px
     a slot's name takes the list's ▾'s place (item 85: its letters are 10 px now); a tap on it opens
     the list all the same.
   - **Key** and **Mod** are greyed out (item 24; until then Key had the Melody Maker dimmed with
     its note and Mod Rhythm's LFO and Noise), **FX** is everyone's.
   Nothing scrolls at 568 × 320 or 844 × 390 (a browser test checks).
 - Unit tests: `drums.test.ts` (the hit's timing, a bar's hits), `machines/drums.test.ts` (the
-  kit in the slots, stepping, keeping, the shelf full, deleting, saving, `hitToSound`),
+  kit in the slots, stepping, keeping, eight kept, deleting, saving, `hitToSound`),
   `slots.test.ts` (the Drums track), `export.test.ts` (channel 10). Browser tests: the pads,
   velocity by dragging, mutes, the picked row and Pattern Tools, saved, undo, slots, File → New;
   the export (the kit at its steps, the stem, MIDI), live, muted, the pictures playing; Keep as
-  drum (shelf, slot, undo, delete); a project from before.
+  drum (its slot, the list, undo, delete); a project from before; item 115's part (its height, a sound heard as it's picked, the ✕).
 
 ## Drum variations
 - PR 151 (the plan's item 34, the brainstorm's "Superposition" scaled back to the drums; option A of
@@ -339,8 +341,8 @@ sharpens the start of whatever the slot plays, a kit sound or a kept one.
   K-weighted energy, a deeper one for a shorter Decay), `src/lib/machines/drums.test.ts` (saved,
   an older project), `drumPresets.test.ts` (a kit sets it off); a browser test (the switch, saved,
   undone, counted; an export of the Snare with it louder in its first milliseconds, its body
-  quieter and its energy within 1 dB; a kit and an older project leaving it off; the Crack on
-  the shelf, in a slot's list and the MIDI file).
+  quieter and its energy within 1 dB; a kit and an older project leaving it off; the Crack heard,
+  in a slot's list and the MIDI file).
 
 ## The drummer
 - **Who plays Drums' pattern: the machine or a drummer** (item 106, the maintainer's note 14 after PR 224: "it sounds like a
@@ -380,7 +382,7 @@ sharpens the start of whatever the slot plays, a kit sound or a kept one.
   plays (`knobsOf()`), so changing over and back leaves the machine's as they were. Its cards have no sound list and no Snap. The slots'
   mutes are its mutes.
 - **Where** (look A of two): **Played by, Machine | Drummer** in Drums' Sound header (`PlayedBy.vue`); its card (`DrummerCard.vue`, a
-  chunk of its own) takes the Sounds shelf's place, no taller: the bar as it's played, the pattern's hits filled and its own outlined,
+  chunk of its own) is under the four slots' cards, which are lower while it's there, so the part is no taller: the bar as it's played, the pattern's hits filled and its own outlined,
   the kit, the four knobs. Up to 700 px wide the knobs are under the screen. In the Simple view and the phone it's a row on the Sound
   page (`small`). The drums' pictures are one of its takes of each (`useDrumPictures()`, for the slots' cards and the Simple view's keys).
 - **How loud**: each style is as loud as the drums it was heard instead of (K-weighted; its `gain`), within a decibel for most of the

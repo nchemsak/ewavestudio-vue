@@ -50,7 +50,7 @@ describe("a song's own drum hits, made of the Synth (item 90)", () => {
 		const e = createDrums(16);
 		applyDrums(e, saved, 16);
 		expect(slotSound(e, 0)).toBe('made:1');
-		expect(e.kept).toEqual([]); // not on the shelf of eight
+		expect(e.kept).toEqual([]); // (not one of the eight)
 		expect(drumsSnapshot(e)).toEqual(drumsSnapshot(d));
 		// a project without: gone, and its slot on its kit sound
 		applyDrums(e, { ...saved, made: undefined }, 16);

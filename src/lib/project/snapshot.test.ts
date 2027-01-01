@@ -153,7 +153,7 @@ describe('saving and loading a project', () => {
 		const old = asSaved(st);
 		delete (old as any).chop;
 		applySnapshot(st, old);
-		expect({ ...st.chop }).toEqual({ enabled: false, cut: '1/16', fill: 'roll', every: 4, depth: 1 });
+		expect({ ...st.chop }).toEqual({ enabled: false, cut: 'scatter', fill: 'roll', every: 4, depth: 1 });
 		// Its own values come back; an unknown one is its default
 		applySnapshot(st, { chop: { enabled: true, cut: 'scatter', fill: 'reverse', every: 2, depth: 0.5 } });
 		expect({ ...st.chop }).toEqual({ enabled: true, cut: 'scatter', fill: 'roll', every: 2, depth: 0.5 });

@@ -3,7 +3,7 @@
 // Synth and use the KEEP AS DRUM"). A song's own four, one a slot ('made:1' to 'made:4'), beside the
 // kit and the sounds you keep. What's saved is how each is made, the Synth's settings that differ
 // from its factory sound, a note and a wave (some 100 characters), not the recording: so a share
-// link keeps them, and none lands on the shelf of eight. They're rendered when a song has them
+// link keeps them, and none takes one of the eight kept sounds' places. They're rendered when a song has them
 // (renderMadeHit() in exportFiles.ts, by the Synth's own voice; DrumSequencer.vue asks for it),
 // and a render is kept here, so undo doesn't make them again. Pure (no Vue), unit-tested.
 import { RHYTHM_DEFAULTS } from './rhythm';

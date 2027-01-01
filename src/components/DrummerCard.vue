@@ -1,6 +1,6 @@
 <!-- src/components/DrummerCard.vue -->
-<!-- The drummer's card (item 106, look A of two mockups; docs/drums.md, "The drummer"), in the Sounds
-     shelf's place while it plays: a picture of the bar it's playing (the pattern's hits filled, its own
+<!-- The drummer's card (item 106, look A of two mockups; docs/drums.md, "The drummer"), under the
+     slots' cards while it plays: a picture of the bar it's playing (the pattern's hits filled, its own
      outlined), its kit (Recorded, Made), and Busy, Room, Grit and Behind. Its style is the header's
      stepper. `small` (the Simple view's and the phone's Sound page): a row, with the switch between the
      machine and the drummer in front, and no picture. -->
@@ -83,7 +83,7 @@ const rows = computed(() => ROWS.map((r) => ({
     name: r.name, y: r.y, hue: props.hues[r.slot] ?? 0,
     hits: hits.value.filter((h) => r.drums.includes(h.drum)).map((h) => {
         const half = h.step % 1 > 0, w = (half ? 8 : h.added ? 20 : 30), tall = 6 + 12 * Math.sqrt(h.vel);
-        return { added: h.added, w, h: tall, x: h.step * 40 + 20 - w / 2 };
+        return { added: h.added, w, h: tall, x: Math.min(638 - w, h.step * 40 + 20 - w / 2) }; // (one after the last step, whole)
     }),
 })));
 const added = computed(() => hits.value.filter((h) => h.added).length);

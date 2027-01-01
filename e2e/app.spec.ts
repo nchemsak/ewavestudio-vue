@@ -1543,7 +1543,7 @@ test('File → Save as… saves a copy under a new name, leaves the original, an
 		else await d.accept(typeof a === 'string' ? a : undefined);
 	});
 	const name = songName(page);
-	const saveBtn = savedKey(page);
+	const saveBtn = savedDot(page);
 	const selected = page.locator('.pad-row .padTEST.selected');
 	const openNames = async () => {
 		await page.getByRole('button', { name: 'File ▾' }).click();
@@ -1568,17 +1568,17 @@ test('File → Save as… saves a copy under a new name, leaves the original, an
 	await nameSong(page, 'Song A');
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
 	await page.keyboard.press('Control+s');
-	await expect(saveBtn).toHaveText('Saved');
+	await expect(saveBtn).toHaveAccessibleName('Saved');
 
 	// A third step, not saved, then Save as… "Song B" (it suggests "Song A copy")
 	await turnOnPads(page, [8]);
 	await page.waitForTimeout(SETTLED);
-	await expect(saveBtn).toHaveText('Not saved');
+	await expect(saveBtn).toHaveAccessibleName('Not saved');
 	await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
 	answers.push('Song B');
 	await chooseFromFileMenu(page, 'Save a copy…');
 	await expect(name).toHaveText('Song B');
-	await expect(saveBtn).toHaveText('Saved');
+	await expect(saveBtn).toHaveAccessibleName('Saved');
 	expect(asked[0]).toBe('Save a copy of this song, named: [Song A copy]');
 	await expect(selected).toHaveCount(3);
 
@@ -1629,7 +1629,7 @@ test('deleting the open project leaves every other project as it was; a flag an 
 		await nameSong(page, n);
 		await page.locator('body').click({ position: { x: 5, y: 5 } });
 		await page.keyboard.press('Control+s');
-		await expect(savedKey(page)).toHaveText('Saved');
+		await expect(savedDot(page)).toHaveAccessibleName('Saved');
 	};
 	const openList = async () => {
 		await page.getByRole('button', { name: 'File ▾' }).click();
@@ -1699,7 +1699,7 @@ test('a delete has Undo; New, Open and Import ask before unsaved changes are los
 		await nameSong(page, n);
 		await page.locator('body').click({ position: { x: 5, y: 5 } });
 		await page.keyboard.press('Control+s');
-		await expect(savedKey(page)).toHaveText('Saved');
+		await expect(savedDot(page)).toHaveAccessibleName('Saved');
 	};
 
 	// A fresh New with nothing done to it has nothing to lose: no question (the menu closes once
@@ -1743,7 +1743,7 @@ test('a delete has Undo; New, Open and Import ask before unsaved changes are los
 	await expect(selected).toHaveCount(2);
 	await closeMenus();
 	await page.keyboard.press('Control+s');
-	await expect(savedKey(page)).toHaveText('Saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Saved');
 
 	// Back up every song: one .zip, each song the file Download this song makes
 	await openFileMenuAt(page, 'Back up every song');
@@ -1848,7 +1848,7 @@ test('File → Share link… copies a link that opens the project as an unsaved 
 	await nameSong(page, 'Beat');
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
 	await page.keyboard.press('Control+s');
-	await expect(savedKey(page)).toHaveText('Saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Saved');
 	await turnOnPads(page, [12]);
 
 	await chooseFromFileMenu(page, 'Share a link');
@@ -1869,7 +1869,7 @@ test('File → Share link… copies a link that opens the project as an unsaved 
 	await expect(selected(other)).toHaveCount(4);
 	await expect(other.getByRole('slider', { name: 'Tempo', exact: true })).toHaveAttribute('aria-valuenow', '100');
 	await expect(songName(other)).toHaveText('Beat');
-	await expect(savedKey(other)).toHaveText('Not saved');
+	await expect(savedDot(other)).toHaveAccessibleName('Not saved');
 	const notice = other.getByRole('region', { name: 'Shared song' });
 	await expect(notice).toContainText('Beat, shared with you');
 	await expect(notice).toContainText('not saved here until you Save');
@@ -1888,7 +1888,7 @@ test('File → Share link… copies a link that opens the project as an unsaved 
 	// Nothing was written over the saved "Beat": a reload (no link now) reopens it, three steps
 	await other.reload();
 	await expect(selected(other)).toHaveCount(3);
-	await expect(savedKey(other)).toHaveText('Saved');
+	await expect(savedDot(other)).toHaveAccessibleName('Saved');
 	await expect(other.getByRole('region', { name: 'Shared song' })).toBeHidden();
 
 	// A link pasted into an open page with unsaved changes asks first; declined, nothing changes
@@ -1909,8 +1909,8 @@ test('File → Share link… copies a link that opens the project as an unsaved 
 	await expect(pads(other).nth(15)).not.toHaveClass(/selected/);
 
 	// Saving the copy makes it a project of this browser's
-	await savedKey(other).click();
-	await expect(savedKey(other)).toHaveText('Saved');
+	await saveByKeys(other);
+	await expect(savedDot(other)).toHaveAccessibleName('Saved');
 
 	// A link cut short says so, and the last project opens instead
 	await other.goto(url.slice(0, url.length - Math.floor(hash.length / 2)));
@@ -1980,14 +1980,14 @@ async function toFullView(page: Page) {
 	await menu.getByRole('button', { name: 'Full view' }).click();
 }
 
-// The song's name in the top bar, and the word beside it that says whether it's saved (item 110)
+// The song's name in the top bar, and the dot before it that says whether it's saved (item 115)
 const songName = (page: Page) => page.locator('.pc-song');
-const savedKey = (page: Page) => page.locator('.pc-state');
+const savedDot = (page: Page) => page.locator('.pc-center .pc-dot');
+// File → Rename…, the page answering its question itself (a test may be counting the dialogs)
 async function nameSong(page: Page, name: string) {
-	await songName(page).click();
-	const box = page.getByRole('textbox', { name: 'Song name' });
-	await box.fill(name);
-	await box.press('Enter');
+	await page.evaluate((name) => { const ask = window.prompt; window.prompt = () => { window.prompt = ask; return name; }; }, name);
+	await chooseFromFileMenu(page, 'Rename…');
+	await expect(songName(page)).toHaveText(name);
 }
 
 // (the rarer rows are in a second list, Song files: item 110)
@@ -3207,7 +3207,7 @@ test('steady: switching instruments moves nothing', async ({ page }) => {
 	const pedals = () => page.evaluate(() => {
 		const seen = (sel: string) => [...document.querySelectorAll(`.ds-sound ${sel}`)].filter((e) => (e as HTMLElement).offsetParent !== null).length;
 		const at = (sel: string) => { const b = document.querySelector(`.ds-sound ${sel}`)!.getBoundingClientRect(); return [b.top + window.scrollY, b.left + window.scrollX, b.width, b.height].map(Math.round).join(); };
-		return { at: ['#effects-panel', '.delay-pedal', '.drive-pedal', '.reverb-pedal', '.tape-pedal'].map(at), others: seen('.bs-card, .ds-slots, .ds-shelf, .df-card, .keep-drum, .module.generators') };
+		return { at: ['#effects-panel', '.delay-pedal', '.drive-pedal', '.reverb-pedal', '.tape-pedal'].map(at), others: seen('.bs-card, .ds-slots, .df-card, .keep-drum, .module.generators') };
 	});
 	const show = async (name: string) => {
 		await showKey(page, name).click();
@@ -4851,61 +4851,104 @@ test('a saved project that fails the check is not opened, with a message, and Sa
 	expect(await lastId()).toBe(newId);
 });
 
-// Item 110 (the maintainer's notes 13 to 15 and 17 after PR 229)
-test('item 110: the song\'s name is plain words with room for fifty letters, a click renames it; the word beside it says whether it\'s saved, and saves', async ({ page }) => {
+// Item 115 (the maintainer's note 3 after PR 232): item 110 had a word beside the dot that saved, and the name was a box
+test('item 115: the top bar only says: a dot that never moves, green once it\'s saved, then the song\'s name; nothing there is pressed', async ({ page }) => {
 	const { asked } = answerDialogs(page);
-	const name = songName(page), box = page.getByRole('textbox', { name: 'Song name' });
+	const name = songName(page), dot = savedDot(page), bar = page.locator('.pc-center');
 	// A first visit's has no name, in italics, and nobody has saved it
 	await expect(name).toHaveText('Unnamed song');
 	await expect(name).toHaveCSS('font-style', 'italic');
-	await expect(box).toHaveCount(0);
-	await expect(savedKey(page)).toHaveText('Not saved');
-	await expect(page.locator('.pc-toolbar').getByRole('button', { name: /^Sav/ })).toHaveCount(0); // (Save is in the File menu)
-
-	// Renamed: Escape leaves it, an empty box too, Enter and a click elsewhere keep it
+	await expect(dot).toHaveAccessibleName('Not saved');
+	await expect(bar).toHaveText('Unnamed song'); // (no word says whether it's saved)
+	await expect(bar.locator('button, input, a, [tabindex]')).toHaveCount(0);
 	await name.click();
-	await expect(box).toBeFocused();
-	await expect(box).toHaveValue('');
-	await box.fill('Nope');
-	await box.press('Escape');
-	await expect(name).toHaveText('Unnamed song');
-	await expect(name).toBeFocused();
+	await dot.click();
+	await expect(page.getByRole('textbox', { name: 'Song name' })).toHaveCount(0);
+	expect(asked).toEqual([]);
+	await expect(dot).toHaveAccessibleName('Not saved');
+
+	const at = async () => { const b = (await dot.boundingBox())!; return [b.x, b.y, b.width].map((v) => Math.round(v * 10) / 10); };
 	const fifty = 'Midnight on the coast road, the slow version, 2027';
 	expect(fifty).toHaveLength(50);
-	await nameSong(page, fifty);
-	await expect(name).toHaveText(fifty);
-	await expect(name).toHaveCSS('font-style', 'normal');
-	for (const width of [1440, 1280]) {
+	for (const width of [1440, 1280, 1024, 820]) {
 		await page.setViewportSize({ width, height: 900 });
-		expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth), `${width}: all of it`).toBe(true);
+		const was = await at();
+		for (const n of ['Hi', fifty]) {
+			await nameSong(page, n);
+			expect(await at(), `${width}: ${n}`).toEqual(was);
+			if (width > 1200) expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth), `${width}: all of it`).toBe(true);
+			const edge = (await name.boundingBox())!;
+			expect(edge.x - (was[0] + was[2]), `${width}: beside it`).toBeLessThan(14);
+		}
 	}
-	await name.click();
-	await box.fill('');
-	await page.locator('body').click({ position: { x: 5, y: 5 } });
-	await expect(name).toHaveText(fifty);
-
-	// The word saves it
-	await savedKey(page).click();
-	await expect(savedKey(page)).toHaveText('Saved');
-	expect(asked).toEqual([]); // (it has a name)
+	await expect(name).toHaveCSS('font-style', 'normal');
+	// Saved, changed, saved: a colour each, in the same place
+	const colour = () => dot.evaluate((el) => getComputedStyle(el).backgroundColor), was = await at(), yellow = await colour();
+	await saveByKeys(page);
+	await expect(dot).toHaveAccessibleName('Saved');
+	const green = await colour();
+	expect(green).not.toBe(yellow);
 	await turnOnPads(page, [3]);
-	await expect(savedKey(page)).toHaveText('Not saved');
+	await expect(dot).toHaveAccessibleName('Not saved');
+	expect(await colour()).toBe(yellow);
+	expect(await at()).toEqual(was);
+	expect(asked).toEqual([]); // (it has a name)
+});
 
-	// With no name yet, it asks for one
-	await chooseFromFileMenu(page, 'New song');
+test('item 115: File → Rename…: a saved song\'s at once, in the lists too, what else isn\'t saved still isn\'t; a new one\'s is the name its first Save takes', async ({ page }) => {
+	const { asked, answers } = answerDialogs(page);
+	const name = songName(page), dot = savedDot(page);
+	const records = async () => (await saveRecords(page)).map((r) => r.meta.name);
+	// Cancelled, or an empty box: as it was
+	answers.push(false, '  ');
+	await chooseFromFileMenu(page, 'Rename…');
+	await chooseFromFileMenu(page, 'Rename…');
+	await expect.poll(() => asked).toEqual(['Rename this song: []', 'Rename this song: []']);
 	await expect(name).toHaveText('Unnamed song');
-	await expect(savedKey(page)).toHaveText('Not saved');
-	await savedKey(page).click();
-	await expect(name).toHaveText('My song 1');
-	await expect(savedKey(page)).toHaveText('Saved');
-	expect(asked.pop()).toBe('Name your song: [My song 1]');
+	// Named before it's saved: Save doesn't ask
+	answers.push('First light');
+	await chooseFromFileMenu(page, 'Rename…');
+	await expect(name).toHaveText('First light');
+	await expect(dot).toHaveAccessibleName('Not saved');
+	await turnOnPads(page, [0]);
+	await saveByKeys(page);
+	await expect(dot).toHaveAccessibleName('Saved');
+	expect(asked).toHaveLength(3);
+	expect(await records()).toEqual(['First light']);
+	// Saved: the new name is kept at once, and the song still counts as saved, after a reload too
+	answers.push('Second light');
+	await chooseFromFileMenu(page, 'Rename…');
+	expect(asked.at(-1)).toBe('Rename this song: [First light]');
+	await expect(name).toHaveText('Second light');
+	await expect.poll(records).toEqual(['Second light']);
+	await expect(dot).toHaveAccessibleName('Saved');
+	await openSavesList(page);
+	expect(await listedSaves(page)).toEqual(['Second light']);
+	await page.reload();
+	await expect(name).toHaveText('Second light');
+	await expect(dot).toHaveAccessibleName('Saved');
+	// With a pad that isn't saved: only the name is written
+	await turnOnPads(page, [4, 8]);
+	await expect(dot).toHaveAccessibleName('Not saved');
+	await page.waitForTimeout(SETTLED);
+	const steps = async () => (await saveRecords(page))[0].data.instruments[0].steps.filter(Boolean).length;
+	expect(await steps()).toBe(1);
+	answers.push('Third light');
+	await chooseFromFileMenu(page, 'Rename…');
+	await expect.poll(records).toEqual(['Third light']);
+	await expect(dot).toHaveAccessibleName('Not saved');
+	expect(await steps()).toBe(1);
+	await saveByKeys(page);
+	await expect(dot).toHaveAccessibleName('Saved');
+	expect(await steps()).toBe(3);
+	expect(await records()).toEqual(['Third light']);
 });
 
 test('item 110: the File menu over a dark page: Save with its keys, the files in a list of their own, and a click on the dark only closes it', async ({ page }) => {
 	const key = page.getByRole('button', { name: 'File ▾' }), menu = page.getByRole('menu', { name: 'File', exact: true }), files = page.getByRole('menu', { name: 'Song files' });
 	const rows = (m: Locator) => m.locator(':scope > .pc-menu-row, :scope > .pc-has-sub > .pc-menu-row').evaluateAll((els) => els.map((e) => [...e.childNodes].filter((n) => !(n as Element).classList?.contains('pc-hint')).map((n) => n.textContent).join('').trim()));
 	await key.click();
-	expect(await rows(menu)).toEqual(['New song', 'Open a song', 'Save', 'Save a copy…', 'Share a link', 'Export audio or MIDI…', 'Song files']);
+	expect(await rows(menu)).toEqual(['New song', 'Open a song', 'Save', 'Save a copy…', 'Rename…', 'Share a link', 'Export audio or MIDI…', 'Song files']);
 	await expect(menu.getByRole('menuitem', { name: 'Save', exact: true })).toContainText('Ctrl S');
 
 	// Every corner of the page is under the dark; the key that opened it isn't
@@ -4934,7 +4977,7 @@ test('item 110: the File menu over a dark page: Save with its keys, the files in
 	// Save in it: asks for a name, then has nothing to save
 	takeTheName(page);
 	await menu.getByRole('menuitem', { name: 'Save', exact: true }).click();
-	await expect(savedKey(page)).toHaveText('Saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Saved');
 	await expect(menu).toBeHidden();
 	await key.click();
 	await expect(menu.getByRole('menuitem', { name: 'Save', exact: true })).toBeDisabled();
@@ -5079,10 +5122,17 @@ test('Ctrl+Z in the song name box undoes typing, not the pattern', async ({ page
 	await page.waitForTimeout(SETTLED);
 	await turnOnPads(page, [0]);
 	await page.waitForTimeout(SETTLED);
-	const name = songName(page);
-	await name.click();
+	// (the Simple view's ☰ has the box; the top bar's name is only read since item 115)
+	await toSimpleView(page);
+	await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	const box = page.getByRole('dialog', { name: 'Menu' }).getByRole('textbox', { name: 'Song name' });
+	await box.click();
 	await page.keyboard.type('abc');
+	await expect(box).toHaveValue('abc');
 	await page.keyboard.press('Control+z');
+	await expect(box).not.toHaveValue('abc');
+	await box.fill('');
+	await toFullView(page);
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(1);
 });
 
@@ -5634,7 +5684,7 @@ test('PR 92: Theme and MIDI in the top bar\'s gear; the logo links home; one vol
 
 	// The gear, at the bar's right end, opens Theme and MIDI; a click outside or Esc closes it
 	const gear = page.getByRole('button', { name: 'Settings', exact: true });
-	const save = (await savedKey(page).boundingBox())!;
+	const save = (await savedDot(page).boundingBox())!;
 	expect((await gear.boundingBox())!.x).toBeGreaterThan(save.x);
 	const panel = page.getByRole('dialog', { name: 'Settings' });
 	await expect(panel).toBeHidden();
@@ -10957,7 +11007,6 @@ test.describe('Phone mode', () => {
 		await page.getByRole('tab', { name: 'Sound' }).click();
 		const sound = page.locator('section[aria-label="Sound"]');
 		await expect(sound.getByRole('group', { name: 'Drum slot 4' })).toBeVisible();
-		await expect(sound.getByRole('group', { name: 'Drum sounds' })).toHaveCount(0);
 		const mix = sound.getByRole('group', { name: 'Drums mix' });
 		const level = mix.getByRole('slider', { name: 'Level', exact: true });
 		await level.focus();
@@ -12793,10 +12842,10 @@ test('item 57: the quick tour, done for real: Play, a pad, the drums, a song, Sa
 	await tourLit(p, 'Keep it', 14_000);
 	expect(Date.now() - at).toBeGreaterThan(7000); // (a new song is worth hearing)
 	takeTheName(p);
-	await savedKey(p).click();
+	await p.keyboard.press('Control+s');
 	// It asks whether to go on (item 88); something else pressed says no
 	await tourLit(p, 'Four more?');
-	await expect(savedKey(p)).toHaveText('Saved');
+	await expect(savedDot(p)).toHaveAccessibleName('Saved');
 	await showKey(p, 'Bass').click();
 	await tourOver(p);
 	expect(await tourCounted(p)).toEqual(['tour/shown', 'tour/play', 'tour/pad', 'tour/drums', 'tour/song', 'tour/keep', 'tour/done']);
@@ -13658,6 +13707,12 @@ test('Pattern Tools and Generate edit the machine shown: Bass\'s steps, its note
 // The Drums machine START
 
 // A project with the Drums machine's rows set: `on[k]` the steps that are on in row k
+/** Picks a sound in a Drums slot's list, which plays it while stopped: how loud it was */
+async function heardInSlot(page: Page, slot: number, name: string) {
+	await page.getByRole('button', { name: new RegExp(`^Slot ${slot} sound:`) }).click();
+	await page.getByRole('listbox', { name: `Slot ${slot} sound` }).getByRole('option', { name, exact: true }).click();
+	return page.evaluate(() => (window as any).__peakOver(300) as Promise<number>);
+}
 async function importDrums(page: Page, id: string, on: number[][], change: (d: any) => void = () => { }) {
 	await importChanged(page, id, (d) => {
 		d.drums.lane.rows = on.map((steps) => ({
@@ -13789,14 +13844,13 @@ test('the Drums machine plays: the kit at its steps in the export, its stem and 
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
 	await railRow(page, 'Drums').getByRole('switch', { name: 'Drums on' }).click();
 
-	// Stopped, a click on a slot's picture plays its hit, and one of the shelf's sounds too
+	// Stopped, a click on a slot's picture plays its hit, and a sound picked for it is heard too (item 115)
 	await page.waitForTimeout(500);
 	await openPart(page, 'Sound');
 	await page.getByRole('button', { name: 'Hear slot 1: Kick' }).click();
 	expect(await page.evaluate(() => (window as any).__peakOver(300) as Promise<number>)).toBeGreaterThan(0.05);
 	await page.waitForTimeout(500);
-	await page.getByRole('button', { name: 'Hear Hat', exact: true }).click();
-	expect(await page.evaluate(() => (window as any).__peakOver(200) as Promise<number>)).toBeGreaterThan(0.02);
+	expect(await heardInSlot(page, 1, 'Hat')).toBeGreaterThan(0.02);
 });
 
 // --- Drum variations (the plan's item 34) ------------------------------------------------------
@@ -13985,11 +14039,11 @@ test('PR 135: the new kit sounds, Tom and Hat in a fresh kit, the Sub and Dub ki
 	for (const [k, n] of [[1, 'Sub'], [2, 'Clap'], [3, 'Open hat'], [4, 'Hat']]) await expect(page.getByRole('button', { name: `Hear slot ${k}: ${n}` })).toBeVisible();
 	await pick(kits, 'Dub');
 	for (const [k, n] of [[1, 'Round'], [2, 'Rim'], [3, 'Tom'], [4, 'Shaker']]) await expect(page.getByRole('button', { name: `Hear slot ${k}: ${n}` })).toBeVisible();
-	// Every new sound on the shelf is heard
+	// Every new sound is heard as it's picked
+	await openPart(page, 'Sound');
 	for (const n of ['Sub', 'Sub click', 'Round', 'Clap', 'Rim', 'Tom', 'Conga', 'Wood', 'Shaker', 'Hat', 'Open hat']) {
-		await page.waitForTimeout(250);
-		await page.getByRole('button', { name: `Hear ${n}`, exact: true }).click();
-		expect(await page.evaluate(() => (window as any).__peakOver(200) as Promise<number>), n).toBeGreaterThan(0.02);
+		await page.waitForTimeout(600);
+		expect(await heardInSlot(page, 3, n), n).toBeGreaterThan(0.02);
 	}
 
 	// A project saved with the first kit: its slots name 'kit:metal' and 'kit:hat', which stay
@@ -14013,43 +14067,25 @@ test('PR 135: the new kit sounds, Tom and Hat in a fresh kit, the Sub and Dub ki
 	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(data.drums.slots.slice(2).map((sl: any) => sl.sound)).toEqual(['kit:metal', 'kit:hat']);
 
-	// The plan's item 29: Metal and Tin hat are no longer offered (not on the shelf, not in a slot's
-	// list), the shelf is a row per kind, and a click on a slot's name opens the list
-	await expect(page.getByRole('button', { name: 'Hear Metal', exact: true })).toHaveCount(0);
-	await expect(page.getByRole('button', { name: 'Hear Tin hat', exact: true })).toHaveCount(0);
-	const chipX = async (n: string) => (await page.getByRole('button', { name: `Hear ${n}`, exact: true }).boundingBox())!;
-	const start = async (n: string) => { const b = await chipX(n); return [Math.round(b.x), Math.round(b.y)]; };
-	const [kick, snare, tom, hat] = [await start('Kick'), await start('Snare'), await start('Tom'), await start('Hat')];
-	// From 1200 px two kinds a row (item 83: the page's width): kicks and snares, toms and cymbals
-	expect([snare[1], hat[1], tom[0], hat[0]]).toEqual([kick[1], tom[1], kick[0], snare[0]]);
-	expect(tom[1]).toBeGreaterThan(kick[1] + 10);
-	// The new sounds: the Pang ends the snares' (five since item 68's Crack: the shelf has a
-	// column for each, so it doesn't wrap), Crash and China the cymbals'; each plays
-	expect((await start('Pang'))[1]).toBe(snare[1]);
-	expect((await chipX('Pang')).x).toBeGreaterThan((await chipX('Rim')).x + 10);
-	for (const n of ['Open hat', 'Crash', 'China']) expect((await start(n))[1], n).toBe(hat[1]);
-	// Narrower, a row per kind, their first sounds in one column
-	await page.setViewportSize({ width: 1024, height: 1200 });
-	await openPart(page, 'Sound');
-	for (const first of ['Snare', 'Tom', 'Hat']) expect((await start(first))[0], first).toBe((await start('Kick'))[0]);
-	expect((await chipX('Snare')).y).toBeGreaterThan((await chipX('Round')).y + 10);
-	expect((await start('Pang'))[1]).toBe((await start('Snare'))[1]);
-	await page.setViewportSize({ width: 1600, height: 1200 });
-	for (const n of ['Crash', 'China', 'Pang']) {
-		await page.waitForTimeout(250);
-		await page.getByRole('button', { name: `Hear ${n}`, exact: true }).click();
-		expect(await page.evaluate(() => (window as any).__peakOver(300) as Promise<number>), n).toBeGreaterThan(0.02);
-	}
-	// The Sound part keeps its height with the shelf's sounds
+	// The plan's item 29: Metal and Tin hat are no longer offered in a slot's list, which a click on its name
+	// opens, a group per kind: the Pang ends the snares', Crash and China are in the cymbals'
 	expect(Math.round((await page.locator('.ds-sound').boundingBox())!.height)).toBe(379);
 	const name3 = page.getByRole('button', { name: 'Slot 3 sound: Metal' });
 	await name3.click();
 	const list = page.getByRole('listbox', { name: 'Slot 3 sound' });
 	await expect(list).toBeVisible();
 	await expect(list.getByRole('option', { name: 'Metal', exact: true })).toHaveCount(0);
+	await expect(list.getByRole('option', { name: 'Tin hat', exact: true })).toHaveCount(0);
+	expect((await list.getByRole('option').allInnerTexts()).map((n) => n.trim())).toEqual(['Kick', 'Sub', 'Sub click', 'Round', 'Snare', 'Crack', 'Clap', 'Rim', 'Pang',
+		'Tom', 'Conga', 'Wood', 'Shaker', 'Hat', 'Open hat', 'Crash', 'China', 'Sizzle']);
 	await expect(list.getByRole('option', { name: 'Conga', exact: true })).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(list).toHaveCount(0);
+	for (const n of ['Crash', 'China', 'Pang']) {
+		await page.waitForTimeout(900);
+		expect(await heardInSlot(page, 4, n), n).toBeGreaterThan(0.02);
+	}
+	await page.waitForTimeout(SETTLED);
 	await name3.click();
 	await list.getByRole('option', { name: 'Conga', exact: true }).click();
 	await expect(list).toHaveCount(0);
@@ -14061,19 +14097,13 @@ test('PR 135: the new kit sounds, Tom and Hat in a fresh kit, the Sub and Dub ki
 
 test('item 68: the Crack beside the Snare, heard, in a slot\'s list and the MIDI file; Snap on a slot (counted) sharpens each hit\'s start in the export, saved, one undo step; a kit or an older project leaves it off', async ({ page }) => {
 	await showKey(page, 'Drums').click();
-	const chip = async (n: string) => (await page.getByRole('button', { name: `Hear ${n}`, exact: true }).boundingBox())!;
-	expect(Math.abs((await chip('Crack')).y - (await chip('Snare')).y)).toBeLessThan(1);
-	expect((await chip('Crack')).x).toBeGreaterThan((await chip('Snare')).x + 10);
-	expect((await chip('Clap')).x).toBeGreaterThan((await chip('Crack')).x + 10);
-	await page.waitForTimeout(250);
-	await page.getByRole('button', { name: 'Hear Crack', exact: true }).click();
-	expect(await page.evaluate(() => (window as any).__peakOver(300) as Promise<number>)).toBeGreaterThan(0.02);
 	// In slot 2's list, after the Snare
 	await page.getByRole('button', { name: 'Slot 2 sound: Snare' }).click();
 	const list = page.getByRole('listbox', { name: 'Slot 2 sound' });
 	const names = await list.getByRole('option').allTextContents();
 	expect(names.map((n) => n.trim()).indexOf('Crack')).toBe(names.map((n) => n.trim()).indexOf('Snare') + 1);
-	await list.getByRole('option', { name: 'Crack', exact: true }).click();
+	await page.keyboard.press('Escape');
+	expect(await heardInSlot(page, 2, 'Crack')).toBeGreaterThan(0.02);
 	await expect(page.getByRole('button', { name: 'Hear slot 2: Crack' })).toBeVisible();
 	await page.waitForTimeout(SETTLED);
 
@@ -14135,15 +14165,13 @@ test('item 68: the Crack beside the Snare, heard, in a slot\'s list and the MIDI
 	expect(midiNoteOns(midi, 0x99).filter(([n]) => n === 40)).toHaveLength(1);
 });
 
-test('Keep as drum: a hit of Rhythm\'s sound on the shelf and in a slot, one undo step; deleted; saved. Bass\'s screen plays its note', async ({ page }) => {
+test('Keep as drum: a hit of Rhythm\'s sound in a slot and in every slot\'s list, one undo step; deleted there; saved. Bass\'s screen plays its note', async ({ page }) => {
 	await page.waitForTimeout(SETTLED);
 	await page.getByRole('button', { name: 'Keep as drum in slot 4' }).click();
 	await expect(page.getByRole('group', { name: 'Keep as drum' })).toContainText('Kept as Kept 1, in Drums slot 4');
 	await page.waitForTimeout(SETTLED);
 	await showKey(page, 'Drums').click();
 	await expect(page.getByRole('button', { name: 'Hear slot 4: Kept 1' })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Pick Kept 1' })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Hear Kept 1' })).toBeVisible();
 	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(data.drums.kept).toHaveLength(1);
 	expect(data.drums.kept[0]).toMatchObject({ id: 'kept:1', name: 'Kept 1' });
@@ -14157,9 +14185,18 @@ test('Keep as drum: a hit of Rhythm\'s sound on the shelf and in a slot, one und
 	await expect(page.getByRole('button', { name: 'Hear slot 4: Hat' })).toBeVisible();
 	await page.getByRole('button', { name: 'Redo', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Hear slot 4: Kept 1' })).toBeVisible();
-	await page.getByRole('button', { name: 'Delete Kept 1' }).click();
+	await openPart(page, 'Sound');
+	const list = page.getByRole('listbox', { name: 'Slot 4 sound' });
+	await page.getByRole('button', { name: 'Slot 4 sound: Kept 1' }).click();
+	await expect(list).toContainText('Kept from Synth');
+	await expect(list.getByRole('option', { name: 'Kept 1' })).toHaveAttribute('aria-selected', 'true');
+	await list.getByRole('button', { name: 'Delete Kept 1' }).click();
 	await expect(page.getByRole('button', { name: 'Hear slot 4: Hat' })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Hear Kept 1' })).toHaveCount(0);
+	await expect(list).toBeVisible(); // (for the next one)
+	await expect(list.getByRole('option', { name: 'Kept 1' })).toHaveCount(0);
+	await expect(list).not.toContainText('Kept from Synth');
+	await page.keyboard.press('Escape');
+	await expect(list).toBeHidden();
 	// A slot's ◂ ▸ steps through the sounds: after the Kick the other kicks (PR 135)
 	await page.getByRole('button', { name: 'Slot 1: next sound' }).click();
 	await expect(page.getByRole('button', { name: 'Hear slot 1: Sub' })).toBeVisible();
@@ -14188,8 +14225,8 @@ test('item 90: Roll a song pressed before what makes a song has arrived: the son
 });
 
 // Item 90: a Homemade song's drums are its own, four hits of the Synth's: how each is made is saved,
-// not a recording, so a file and a share link keep them, and none lands on the shelf of kept sounds
-test('item 90: Roll a song\'s Homemade: four drums made of the Synth, named and heard, not on the shelf; saved, in a link and the export; gone with another song', async ({ page }) => {
+// not a recording, so a file and a share link keep them, and none joins the sounds kept
+test('item 90: Roll a song\'s Homemade: four drums made of the Synth, named and heard, none of them kept; saved, in a link and the export; gone with another song', async ({ page }) => {
 	await page.addInitScript(() => { let s = 90; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; });
 	await page.goto('./');
 	const saved = async () => { await page.waitForTimeout(SETTLED); return JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data; };
@@ -14206,7 +14243,6 @@ test('item 90: Roll a song\'s Homemade: four drums made of the Synth, named and 
 	const hear = (k: number, name: string) => page.getByRole('button', { name: `Hear slot ${k}: ${name}` });
 	const hits = ['Thud', 'Tonk', 'Tick', 'Hiss'];
 	for (const [k, name] of hits.entries()) await expect(hear(k + 1, name)).toBeVisible();
-	await expect(page.getByRole('group', { name: 'Drum sounds' })).not.toContainText('Thud'); // not on the shelf
 	const song = await saved();
 	expect(song.drums.kept).toEqual([]);
 	expect(song.drums.made.map((h: any) => [h.id, h.name])).toEqual(hits.map((n, i) => [`made:${i + 1}`, n]));
@@ -14309,7 +14345,7 @@ test('the Drums machine: a project from before it opens with the kit and empty r
 	await expect(page.getByRole('button', { name: 'Hear slot 4: Hat' })).toBeVisible();
 	await expect(page.getByRole('group', { name: 'Kick steps' }).locator('.dp-cell[aria-pressed="true"]')).toHaveCount(0);
 	// Nothing changed by opening it: no unsaved dot
-	await expect(savedKey(page)).toHaveText('Saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Saved');
 });
 
 test('Drum kits and Drum patterns: the headers\' steppers while Drums is shown; named, the dice, one undo step each', async ({ page }) => {
@@ -15671,7 +15707,7 @@ test('Chop (item 65): a row in Song, picking no instrument; its toggle (counted)
 	await row.locator('.cr-screen').click();
 	await expect(page.locator('.mr-row.is-chosen')).toHaveAttribute('data-machine', 'rhythm');
 	await expect(toggle).toHaveAttribute('aria-checked', 'false');
-	expect(await projectChop()).toEqual({ enabled: false, cut: '1/16', fill: 'roll', every: 4, depth: 1 });
+	expect(await projectChop()).toEqual({ enabled: false, cut: 'scatter', fill: 'roll', every: 4, depth: 1 });
 	await page.waitForTimeout(SETTLED);
 
 	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
@@ -15680,26 +15716,26 @@ test('Chop (item 65): a row in Song, picking no instrument; its toggle (counted)
 	await expect(toggle).toHaveAttribute('aria-checked', 'true');
 	expect(await counted()).toContain('tool/chop');
 	await page.waitForTimeout(SETTLED);
-	// Cut: its window opens a list of seven (Skip and Spread since item 79, gentler than Scatter,
+	// Cut: its window opens a list of five (Skip and Spread since item 79, gentler than Scatter,
 	// before it), each with its words; a pick closes it
-	await row.getByRole('button', { name: 'Cut: 1/16' }).click();
+	await row.getByRole('button', { name: 'Cut: Scatter' }).click();
 	const cuts = page.getByRole('listbox', { name: 'Cut' });
-	await expect(cuts.getByRole('option')).toHaveCount(4); // (Skip, Spread and Scatter left it: item 105)
+	await expect(cuts.getByRole('option')).toHaveCount(5); // (1/16 and 1/8 left it: item 115)
 	// It opens down, or up when a low window ends too soon under it (item 83: Song is under the pads)
-	const listAt = async () => { const b = (await cuts.boundingBox())!, k = (await row.getByRole('button', { name: 'Cut: 1/16' }).boundingBox())!; return { b, below: b.y > k.y }; };
+	const listAt = async () => { const b = (await cuts.boundingBox())!, k = (await row.getByRole('button', { name: 'Cut: Scatter' }).boundingBox())!; return { b, below: b.y > k.y }; };
 	expect((await listAt()).below).toBe(true);
-	await row.getByRole('button', { name: 'Cut: 1/16' }).click();
+	await row.getByRole('button', { name: 'Cut: Scatter' }).click();
 	await page.setViewportSize({ width: 1600, height: 760 });
 	await row.evaluate((el) => el.scrollIntoView({ block: 'end', behavior: 'instant' })); // (at the window's foot: Song has room under it since item 88)
-	await row.getByRole('button', { name: 'Cut: 1/16' }).click();
+	await row.getByRole('button', { name: 'Cut: Scatter' }).click();
 	const up = await listAt();
 	expect(up.below).toBe(false);
 	expect(up.b.y).toBeGreaterThanOrEqual(0);
 	expect(up.b.y + up.b.height).toBeLessThanOrEqual(760);
-	await row.getByRole('button', { name: 'Cut: 1/16' }).click();
+	await row.getByRole('button', { name: 'Cut: Scatter' }).click();
 	await page.setViewportSize({ width: 1600, height: 1200 });
-	await row.getByRole('button', { name: 'Cut: 1/16' }).click();
-	await expect(cuts.getByRole('option', { selected: true })).toContainText('1/16');
+	await row.getByRole('button', { name: 'Cut: Scatter' }).click();
+	await expect(cuts.getByRole('option', { selected: true })).toContainText('Scatter');
 	await expect(cuts.getByRole('option', { name: /^Trance/ })).toContainText('A trance gate');
 	await cuts.getByRole('option', { name: /^Trance/ }).click();
 	await expect(cuts).toBeHidden();
@@ -15747,7 +15783,7 @@ test('Chop (item 65): a row in Song, picking no instrument; its toggle (counted)
 	await undo.click();
 	await expect(row.getByRole('button', { name: 'Fill: Roll' })).toBeVisible();
 	await undo.click();
-	await expect(row.getByRole('button', { name: 'Cut: 1/16' })).toBeVisible();
+	await expect(row.getByRole('button', { name: 'Cut: Scatter' })).toBeVisible();
 	await undo.click();
 	await expect(toggle).toHaveAttribute('aria-checked', 'false');
 
@@ -15772,7 +15808,7 @@ test('Chop (item 65): a row in Song, picking no instrument; its toggle (counted)
 	await chooseFromFileMenu(page, 'New song');
 	await expect(page.getByRole('menuitem', { name: 'New song' })).toBeHidden();
 	await expect(toggle).toHaveAttribute('aria-checked', 'false');
-	expect(await projectChop()).toEqual({ enabled: false, cut: '1/16', fill: 'roll', every: 4, depth: 1 });
+	expect(await projectChop()).toEqual({ enabled: false, cut: 'scatter', fill: 'roll', every: 4, depth: 1 });
 });
 
 test('Chop in the export (item 65): 1/16 halves every 16th, Depth mixes it back, Stop slows each bar\'s last beat to nothing; a machine at Pedals 0 or with its FX off is uncut; the stems add up', async ({ page }) => {
@@ -16574,13 +16610,12 @@ test('item 106: Machine | Drummer in Drums\' Sound: the drummer plays the kick, 
 	const tall = (await page.locator('.ds-sound').boundingBox())!.height, were = (await names()).map((n) => n.replace(/[◀▶▾\s]+/g, ' ').trim());
 	await drummer.click();
 	await expect(drummer).toHaveAttribute('aria-checked', 'true');
-	await expect(sound.locator('.dsl-read').first()).toHaveText('DRUMMER · 8 KICKS');
-	expect(await fetched()).toEqual(['recorded']);
+	await expect.poll(fetched).toEqual(['recorded']);
+	await expect(sound.locator('.dsl-read')).toHaveCount(0); // (DRUMMER… while it was on its way: item 115)
 	expect((await names()).map((n) => n.replace(/[◀▶▾\s]+/g, ' ').trim())).toEqual(['Kick', 'Snare', were[2], 'Hats']);
 	expect((await page.locator('.ds-sound').boundingBox())!.height).toBe(tall); // nothing moves
 	const card = sound.getByRole('group', { name: 'Drummer', exact: true });
 	await expect(card).toBeVisible();
-	await expect(sound.locator('.ds-shelf')).toBeHidden();
 	expect(await page.evaluate(() => (window as any).__counted)).toContain('tool/drummer');
 	// The bar on its screen: the pattern's filled, its own outlined
 	await expect.poll(() => card.locator('.dm-screen rect[rx]').count()).toBeGreaterThanOrEqual(12);
@@ -16640,10 +16675,10 @@ test('item 106: Machine | Drummer in Drums\' Sound: the drummer plays the kick, 
 	// The other kit; and back to the machine: its slots as they were
 	await card.getByRole('radio', { name: 'Made' }).click();
 	await expect.poll(fetched).toEqual(['recorded', 'made']);
-	await expect(sound.locator('.dsl-read').first()).toHaveText('DRUMMER · 8 KICKS');
+	await expect(sound.locator('.dsl-read')).toHaveCount(0);
 	await machine.click();
 	expect((await names()).map((n) => n.replace(/[◀▶▾\s]+/g, ' ').trim())).toEqual(were);
-	await expect(sound.locator('.ds-shelf')).toBeVisible();
+	await expect(card).toBeHidden();
 	expect((await saved()).drums.drummer).toMatchObject({ on: false, kit: 'made', style: 'breaks' });
 });
 
@@ -16681,7 +16716,7 @@ test('item 106: the drummer in phone mode and the Simple view: Machine | Drummer
 		const row = page.locator('.dm-row');
 		for (const k of ['Busy', 'Room', 'Grit', 'Behind']) await expect(row.getByRole('slider', { name: k })).toBeVisible();
 		await expect(row.getByRole('radio', { name: 'Recorded' })).toHaveAttribute('aria-checked', 'true');
-		await expect(page.locator('.compact .dsl-read').first()).toHaveText('8 KICKS');
+		await expect(page.locator('.compact .dsl-read')).toHaveCount(0); // (its kit is there, and the screens say nothing: item 115)
 		// All on the page, none over another
 		const boxes = [];
 		for (const el of [...await page.locator('.compact .dsl').all(), row]) boxes.push((await el.boundingBox())!);
@@ -16789,10 +16824,16 @@ test('item 106: the sweep\'s key beside the crash\'s, and its wedge on the song\
 	for (const width of [1024, 820, 768]) {
 		await page.setViewportSize({ width, height: 1000 });
 		await key.click();
-		const [b, at] = [(await win.boundingBox())!, (await key.boundingBox())!];
-		expect(b.y + b.height, `${width}`).toBeLessThan(at.y);
-		expect(b.x, `${width}`).toBeGreaterThanOrEqual(0);
-		expect(b.x + b.width, `${width}`).toBeLessThanOrEqual(width);
+		await expect(win).toBeVisible();
+		// Both read at once: a click the new layout moved away from is tried again with the key scrolled to
+		// the middle, smoothly, and two readings of a page still moving were 8 px apart
+		const at = await key.evaluate((k) => {
+			const r = (e: Element) => { const b = e.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
+			return { key: r(k), win: r(k.parentElement!.querySelector('[role="dialog"]')!) };
+		});
+		expect(at.win.bottom, `${width}`).toBeLessThan(at.key.top);
+		expect(at.win.left, `${width}`).toBeGreaterThanOrEqual(0);
+		expect(at.win.right, `${width}`).toBeLessThanOrEqual(width);
 		await key.click();
 		await expect(win).toBeHidden();
 	}
@@ -17245,7 +17286,7 @@ test('item 78: a ☆ on each save in File → Open, starred ones first, a Starre
 	await page.locator('body').click({ position: { x: 5, y: 5 } });
 	await setTempo(page, 101);
 	await page.keyboard.press('Control+s');
-	await expect(savedKey(page)).toHaveText('Saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Saved');
 	await openList();
 	await expect.poll(async () => (await names()).slice(0, 3)).toEqual(songs(12, 7, 10));
 	expect((await savedMeta(page, 'many-12')).starred).toBe(true);
@@ -17405,11 +17446,13 @@ test('item 81: Open a song file brings a whole backup back: saves gone return wi
 
 test('item 81: one reminder to back up, at ten saves with none made; No thanks, or a backup, and it never comes again', async ({ page }) => {
 	const name = songName(page);
+	let pad = 0;
 	const save = async (n: string) => {
 		await nameSong(page, n);
+		await turnOnPads(page, [pad++]); // (a saved song's new name alone leaves nothing to save: item 115)
 		await page.locator('body').click({ position: { x: 5, y: 5 } });
 		await page.keyboard.press('Control+s');
-		await expect(savedKey(page)).toHaveText('Saved');
+		await expect(savedDot(page)).toHaveAccessibleName('Saved');
 	};
 	const reminder = page.getByRole('status').filter({ hasText: 'in this browser only' });
 	const kept = () => page.evaluate(() => localStorage.getItem('ewave-studio2:backup-reminder'));
@@ -17542,16 +17585,16 @@ test('item 84: a first Save asks for a name, with one filled in; a song saved be
 	answers.push(false);
 	await saveByKeys(page);
 	await expect.poll(() => asked).toEqual(['Name your song: [My song 1]']);
-	await expect(savedKey(page)).toHaveText('Not saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Not saved');
 	await expect(songName(page)).toHaveText('Unnamed song');
 	expect(await saveRecords(page)).toHaveLength(0);
 	// OK is enough; from then on it just saves
 	await saveByKeys(page);
-	await expect(savedKey(page)).toHaveText('Saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Saved');
 	await expect(songName(page)).toHaveText('My song 1');
 	await turnOnPads(page, [8]);
 	await saveByKeys(page);
-	await expect(savedKey(page)).toHaveText('Saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Saved');
 	expect(asked).toHaveLength(2);
 	expect((await saveRecords(page)).map((r) => [r.meta.name, r.data.instruments[0].steps.filter(Boolean).length])).toEqual([['My song 1', 3]]);
 	// A new project: the next number, or the name typed (one with only a name in the box isn't asked)
@@ -17581,7 +17624,7 @@ test('item 84: a first Save asks for a name, with one filled in; a song saved be
 	await turnOnPads(page, [1]);
 	const before = asked.length;
 	await saveByKeys(page);
-	await expect(savedKey(page)).toHaveText('Saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Saved');
 	expect(asked).toHaveLength(before);
 	expect((await savedMeta(page, 'hidden')).updatedAt).toBeGreaterThan(900_000);
 });
@@ -17590,7 +17633,7 @@ test('item 84: a browser that shows no questions still saves, under the name Sav
 	await page.evaluate(() => { window.prompt = () => null; });
 	await turnOnPads(page, [0, 4]);
 	await saveByKeys(page);
-	await expect(savedKey(page)).toHaveText('Saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Saved');
 	await expect(songName(page)).toHaveText('My song 1');
 	expect((await saveRecords(page)).map((r) => r.meta.name)).toEqual(['My song 1']);
 });
@@ -17604,7 +17647,7 @@ test('item 84: work that isn\'t saved comes back after a reload, marked as not s
 	await page.reload();
 	await expect(selected).toHaveCount(3);
 	await expect(leftOpen(page)).toContainText('Your song is as you left it, not saved yet');
-	await expect(savedKey(page)).toHaveText('Not saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Not saved');
 	await expect(page.locator('.pc-dot')).toHaveClass(/\bunsaved\b/);
 	await expect.poll(() => page.evaluate(() => (window as any).__counted)).toContain('project/unsaved_back');
 	expect(await saveRecords(page)).toHaveLength(0); // it's no save: no list or backup has it
@@ -17613,7 +17656,7 @@ test('item 84: work that isn\'t saved comes back after a reload, marked as not s
 	await expect(selected).toHaveCount(3);
 	// Save, in the note: it asks for a name, and the copy goes
 	await leftOpen(page).getByRole('button', { name: 'Save' }).click();
-	await expect(savedKey(page)).toHaveText('Saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Saved');
 	expect(asked).toEqual(['Name your song: [My song 1]']);
 	await expect(leftOpen(page)).toHaveCount(0);
 	await expect.poll(() => safetyCopies(page)).toEqual([]);
@@ -17621,7 +17664,7 @@ test('item 84: work that isn\'t saved comes back after a reload, marked as not s
 	await expect(songName(page)).toHaveText('My song 1');
 	await expect(selected).toHaveCount(3);
 	await expect(leftOpen(page)).toHaveCount(0);
-	await expect(savedKey(page)).toHaveText('Saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Saved');
 
 	// A saved song changed: kept at once as the page is hidden (a phone's app switched), and named
 	await turnOnPads(page, [12]);
@@ -17706,7 +17749,11 @@ test('item 84: a change made just before a reload is kept too; a start that keep
 	await failed();
 	answers.push(false);
 	await page.reload();
-	await expect(page.locator('.pc-dot')).toHaveClass(/\bsaved\b/);
+	// A new song, which nobody has saved (the dot is out of sight, and says saved, until there's a project:
+	// this looked for that moment until item 115, and missed it now and then)
+	await expect(songName(page)).toBeVisible();
+	await expect(songName(page)).toHaveText('Unnamed song');
+	await expect(savedDot(page)).toHaveAccessibleName('Not saved');
 	await expect(selected).toHaveCount(0);
 	expect(asked).toEqual([ASK, ASK]);
 	await expect.poll(() => safetyCopies(page)).toEqual([]);
@@ -17715,7 +17762,7 @@ test('item 84: a change made just before a reload is kept too; a start that keep
 test('item 84: a rolled song that\'s saved stays saved while its patterns play, and once a change is undone; one Undo still takes the roll back', async ({ page }) => {
 	// (Each pattern shown is written back with its fields in another order: 23 rolled songs in 24
 	// lit the dot by playing, and playing was an undo step)
-	await expect(songName(page)).toBeEnabled(); // (the project is there)
+	await expect(page.locator('.pc-center')).toBeVisible(); // (the project is there)
 	await openPart(page, 'Song');
 	await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
 	await expect(slotButton(page, 'B')).not.toHaveClass(/empty/);
@@ -17751,7 +17798,7 @@ test('item 84: a song rolled the moment a project opens can be undone: at the st
 	await page.addInitScript(() => {
 		(window as any).__rollAtOnce = () => new Promise<void>((done) => {
 			const id = setInterval(() => {
-				if (document.querySelector<HTMLButtonElement>('.pc-song')?.disabled !== false) return; // no project yet
+				if (document.querySelector('.pc-center')?.classList.contains('waiting') !== false) return; // no project yet
 				clearInterval(id);
 				document.querySelector<HTMLElement>('.tk-song')!.click();
 				done();
@@ -17883,15 +17930,16 @@ test('item 84: three albums over the list: a save\'s cover moves it, a key shows
 	await expect(bar.getByRole('button', { name: 'Night drives, 1 song' })).toBeVisible();
 	await bar.getByRole('button', { name: 'Album 3, no songs yet' }).click();
 	await expect(list.locator('.pc-list .pc-empty')).toHaveText('No songs in “Album 3” yet. Under All, press the square beside a save to put it here.');
-	await openSavesList(page); // (always on All)
-	await expect(bar.getByRole('button', { name: 'All 6' })).toHaveAttribute('aria-pressed', 'true');
+	await openSavesList(page); // (on the album it was left on: item 115)
+	await expect(bar.getByRole('button', { name: 'Album 3, no songs yet' })).toHaveAttribute('aria-pressed', 'true');
+	await bar.getByRole('button', { name: 'All 6' }).click();
 
 	// A Save keeps the album, and so does a reload
 	await list.locator('.pc-menu-item', { hasText: 'Song 02' }).click();
 	await expect(songName(page)).toHaveText('Song 02');
 	await turnOnPads(page, [0]);
 	await saveByKeys(page);
-	await expect(savedKey(page)).toHaveText('Saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Saved');
 	expect((await savedMeta(page, 'many-2')).album).toBe(1);
 	await page.reload();
 	await openSavesList(page);
@@ -17910,6 +17958,213 @@ test('item 84: three albums over the list: a save\'s cover moves it, a key shows
 	const counted: string[] = await page.evaluate(() => (window as any).__counted);
 	expect(counted).toContain('project/restore');
 	for (const p of counted) expect(p).toMatch(/^(page |[a-z]+(\/[a-z_]+)?$)/); // (no names)
+});
+
+// Item 115 (the maintainer's notes 4 to 6 after PR 232)
+const putIn = (page: Page, album: number, from: number, to: number) => page.evaluate(([album, from, to]) => new Promise<void>((resolve) => {
+	const req = indexedDB.open('ewave-studio2-db');
+	req.onsuccess = () => {
+		const tx = req.result.transaction('projects', 'readwrite'), store = tx.objectStore('projects');
+		for (let i = from; i <= to; i++) {
+			const get = store.get(`many-${i}`);
+			get.onsuccess = () => store.put({ ...get.result, meta: { ...get.result.meta, album } });
+		}
+		tx.oncomplete = () => { req.result.close(); resolve(); };
+	};
+}), [album, from, to] as const);
+
+test('item 115: every list of songs starts at one height, All\'s heading as tall as an album\'s, in each view; the menu opens on the list it was left on, in every view and after a reload', async ({ page }) => {
+	answerDialogs(page);
+	await seedSaves(page, 6, Date.now(), [3]);
+	await putIn(page, 2, 1, 3);
+	const list = savesList(page), menu = page.getByRole('dialog', { name: 'Menu' });
+	const bar = (at: Locator) => at.getByRole('group', { name: 'Albums' }).getByRole('button');
+	/** Where the heading and the first song are, in each of the four lists */
+	const heights = async (at: Locator, row: string) => {
+		const seen: string[] = [];
+		for (const k of [0, 1, 2, 3]) {
+			await bar(at).nth(k).click();
+			await expect(bar(at).nth(k)).toHaveAttribute('aria-pressed', 'true');
+			seen.push(await at.evaluate((el, row) => [el.querySelector('.al-head')!, el.querySelector(row)!].map((e) => e.getBoundingClientRect()).map((r, i) => (i ? [r.top] : [r.top, r.height]).map((v) => v.toFixed(1))).join(' '), row));
+		}
+		return [...new Set(seen)];
+	};
+	await openSavesList(page);
+	await expect(list.locator('.al-head')).toContainText('All songs');
+	await expect(list.locator('.al-head')).toContainText('6 songs');
+	await expect(list.locator('.al-head .al-cover')).toHaveCount(3);
+	expect(await heights(list, '.pc-list > *')).toHaveLength(1);
+
+	// Left on Album 2: the next time too, and after a reload
+	const left = async (at: Locator) => {
+		await expect(bar(at).nth(2)).toHaveAttribute('aria-pressed', 'true');
+		await expect(at.locator('.al-head')).toContainText('3 of 10 songs');
+	};
+	await bar(list).nth(2).click();
+	await page.keyboard.press('Escape');
+	await openSavesList(page);
+	await left(list);
+	await bar(list).nth(2).click(); // (pressed again, it stays)
+	await left(list);
+	expect((await listedSaves(page)).sort()).toEqual(['Song 01', 'Song 02', 'Song 03']);
+	await page.reload();
+	await openSavesList(page);
+	await left(list);
+	await page.keyboard.press('Escape');
+	// The Simple view's menu, and the phone's, open on it too; All chosen there is All in the Full view
+	await toSimpleView(page);
+	await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	await left(menu);
+	expect(await heights(menu, '.pc-pm-list > :not(.al-bar)')).toHaveLength(1);
+	await bar(menu).nth(0).click();
+	await menu.getByRole('button', { name: 'Close menu' }).click();
+	await toFullView(page);
+	await openSavesList(page);
+	await expect(bar(list).nth(0)).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('item 115: an album takes ten songs: then its key is grey and says Full, and a song leaves room for another; one that had more keeps them; saving is never in the way', async ({ page }) => {
+	const { asked } = answerDialogs(page);
+	await seedSaves(page, 16, Date.now());
+	await putIn(page, 1, 1, 9);
+	await putIn(page, 2, 12, 12);
+	const list = savesList(page), head = list.locator('.al-head'), bar = list.getByRole('group', { name: 'Albums' });
+	const into = async (save: string, album: string) => {
+		await list.getByRole('button', { name: new RegExp(`^Album of ${save}:`) }).click();
+		await list.getByRole('group', { name: `Album for ${save}` }).getByRole('button', { name: album, exact: true }).click();
+	};
+	await openSavesList(page);
+	await into('Song 10', 'Album 1'); // the tenth
+	await bar.getByRole('button', { name: 'Album 1, 10 songs' }).click();
+	await expect(head).toContainText('10 of 10 songs: full');
+	await bar.getByRole('button', { name: 'All 16' }).click();
+
+	// An eleventh: its key is grey, and pressed it only says so
+	await list.getByRole('button', { name: 'Album of Song 11: none' }).click();
+	const choices = list.getByRole('group', { name: 'Album for Song 11' });
+	const full = choices.getByRole('button', { name: 'Album 1, full' });
+	await expect(full).toHaveAttribute('aria-disabled', 'true');
+	await expect(full).toContainText('Full');
+	expect(Number(await full.evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(0.7);
+	await full.click({ force: true }); // (Playwright waits for an aria-disabled one)
+	await expect(spoken(page)).toHaveText('“Album 1” is full');
+	await expect(choices).toBeVisible();
+	expect((await savedMeta(page, 'many-11')).album).toBeUndefined();
+	// One already in it says nothing of it
+	await page.keyboard.press('Escape');
+	await list.getByRole('button', { name: 'Album of Song 02: Album 1' }).click();
+	await expect(list.getByRole('group', { name: 'Album for Song 02' }).getByRole('button', { name: 'Album 1', exact: true })).not.toHaveAttribute('aria-disabled');
+	// Moved out: there's room
+	await list.getByRole('group', { name: 'Album for Song 02' }).getByRole('button', { name: 'Album 2' }).click();
+	await into('Song 11', 'Album 1');
+	expect((await savedMeta(page, 'many-11')).album).toBe(1);
+
+	// Thirteen from before the limit: all there, no more taken, and one of them still saves
+	await putIn(page, 1, 1, 13);
+	await openSavesList(page);
+	await bar.getByRole('button', { name: 'Album 1, 13 songs' }).click();
+	await expect(head).toContainText('13 songs');
+	await expect(head).toContainText('full');
+	await expect(list.locator('.pc-row')).toHaveCount(13);
+	await bar.getByRole('button', { name: 'All 16' }).click();
+	await list.getByRole('button', { name: 'Album of Song 14: none' }).click();
+	await expect(list.getByRole('group', { name: 'Album for Song 14' }).getByRole('button', { name: 'Album 1, full' })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await list.locator('.pc-menu-item', { hasText: 'Song 05' }).click();
+	await expect(songName(page)).toHaveText('Song 05');
+	asked.length = 0;
+	await turnOnPads(page, [0]);
+	await saveByKeys(page);
+	await expect(savedDot(page)).toHaveAccessibleName('Saved');
+	expect(asked).toEqual([]);
+	expect((await savedMeta(page, 'many-5')).album).toBe(1);
+});
+
+// (the maintainer's note 7 after PR 232)
+test('item 115: the Drums\' Sound part is its four drums, as tall as the part, and the drummer\'s card under them; a sound picked is heard while stopped; a kept one is deleted in the list', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 1000 });
+	for (const k of [3, 4]) { // (two kept sounds)
+		await page.waitForTimeout(SETTLED);
+		await page.getByRole('button', { name: `Keep as drum in slot ${k}` }).click();
+		await expect(page.getByRole('group', { name: 'Keep as drum' })).toContainText(`in Drums slot ${k}`);
+	}
+	await showKey(page, 'Drums').click();
+	await openPart(page, 'Sound');
+	const part = page.locator('.ds-sound'), slots = part.locator('.dsl');
+	const at = async (l: Locator) => (await l.boundingBox())!;
+	const whole = await at(part);
+	for (const s of await slots.all()) {
+		const b = await at(s);
+		expect(b.height).toBeGreaterThan(290);
+		expect(whole.y + whole.height - (b.y + b.height)).toBeLessThan(24);
+	}
+	await expect(part.getByRole('button', { name: /^(Hear|Pick|Delete) Kept/ })).toHaveCount(0);
+	expect(await part.innerText()).not.toMatch(/\bMS\b|KICKS|KIT ·/);
+
+	// A pick is heard while stopped, and so is a step; while it plays, only the song is
+	const heard = () => page.evaluate(() => (window as any).__peakOver(300) as Promise<number>);
+	const list = page.getByRole('listbox', { name: 'Slot 1 sound' }), opens = slots.nth(0).getByRole('button', { name: /^Slot 1 sound:/ });
+	await opens.click();
+	await list.getByRole('option', { name: 'Round' }).click();
+	expect(await heard()).toBeGreaterThan(0.02);
+	await expect(list).toBeHidden();
+	await expect(slots.nth(0).getByRole('button', { name: 'Hear slot 1: Round' })).toBeVisible();
+	await page.waitForTimeout(900);
+	expect(await heard()).toBeLessThan(0.005);
+	await page.getByRole('button', { name: 'Slot 1: previous sound' }).click();
+	expect(await heard()).toBeGreaterThan(0.02);
+
+	// The kept ones, last in the list, each with a ✕ the keyboard reaches; nothing else has one
+	await opens.click();
+	await expect(list.getByRole('option', { name: /^Kept/ })).toHaveText(['Kept 1', 'Kept 2']);
+	await expect(list.getByRole('button')).toHaveCount(2);
+	expect(await list.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+	await list.getByRole('option', { name: 'Kept 2' }).focus();
+	await page.keyboard.press('ArrowDown');
+	await expect(list.getByRole('button', { name: 'Delete Kept 2' })).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(list.getByRole('button', { name: 'Delete Kept 1' })).toBeFocused();
+	await expect(spoken(page)).toHaveText('Deleted Kept 2');
+	await expect(list.getByRole('option', { name: /^Kept/ })).toHaveText(['Kept 1']);
+	await expect(part.getByRole('button', { name: 'Hear slot 4: Hat' })).toBeVisible(); // (the kit's again)
+	await expect(part.getByRole('button', { name: 'Hear slot 3: Kept 1' })).toBeVisible();
+	await page.keyboard.press('Escape');
+
+	// The drummer: its card under them, the part as tall as it was
+	await part.getByRole('radio', { name: 'Drummer' }).click();
+	const card = part.getByRole('group', { name: 'Drummer', exact: true });
+	await expect(card).toBeVisible();
+	expect((await at(slots.nth(0))).height).toBeLessThan(180);
+	expect((await at(card)).y).toBeGreaterThan((await at(slots.nth(0))).y + (await at(slots.nth(0))).height);
+	expect((await at(part)).height).toBe(whole.height);
+	// Its bar's last hit is whole on its screen, one half a step after the last step too
+	await importDrums(page, 'Broken up', [[0, 10], [4, 12], [], [0, 2, 4, 6, 8, 10, 12, 14]], (d) => { d.drums.drummer = { on: true, kit: 'recorded', style: 'breaks', busy: 1, room: 0.5, grit: 0.2, behind: 0 }; });
+	const hits = card.locator('.dm-screen rect[rx]');
+	await expect.poll(() => hits.count()).toBeGreaterThan(12);
+	const ends = await hits.evaluateAll((els) => els.map((e) => Number(e.getAttribute('x')) + Number(e.getAttribute('width'))));
+	expect(Math.max(...ends)).toBeLessThanOrEqual(639);
+});
+
+// (the maintainer's note 2 after PR 232)
+test('item 115: Bass\'s screen shows its Sub under a sound that moves, in the blue of its knob\'s picture, taller as it\'s turned up; none at 0', async ({ page }) => {
+	await showKey(page, 'Bass').click();
+	await openPart(page, 'Sound');
+	const line = page.locator('.bs-screen .bs-sub'), sub = page.getByRole('slider', { name: 'Sub', exact: true });
+	await expect(line).toHaveCount(0); // (Saw: its wave is drawn with it)
+	const tall = () => line.evaluate((el) => (el as SVGGraphicsElement).getBBox().height);
+	for (const move of ['Churn', 'Growl', 'Wobble']) {
+		await page.getByRole('radio', { name: move, exact: true }).click();
+		await sub.focus();
+		await page.keyboard.press('Home');
+		await expect(line).toHaveCount(0);
+		for (let i = 0; i < 3; i++) await page.keyboard.press('PageUp');
+		const some = await tall();
+		expect(some).toBeGreaterThan(0);
+		await page.keyboard.press('End');
+		expect(await tall()).toBeGreaterThan(some * 1.5);
+		await expect(page.locator('.bs-read').first()).toContainText('+ SUB');
+	}
+	expect(await line.evaluate((el) => getComputedStyle(el).stroke)).toBe(await page.locator('.bs-subtile svg path, .bs-sub-wave').first().evaluate((el) => getComputedStyle(el).stroke));
 });
 
 test('item 84: the Simple view\'s menu has the albums, a finger\'s size, and no Clear all saves; a dot on the ☰ while a song isn\'t saved', async ({ page }) => {
@@ -18074,7 +18329,7 @@ test('item 84: a save the browser can\'t keep says so in plain words and offers 
 		'This browser couldn’t save your song. Its storage may be full, or set to keep nothing for this site. Your music is still here. Download it as a file?']);
 	const file = JSON.parse(readFileSync((await download.path())!, 'utf8'));
 	expect([download.suggestedFilename(), file.meta.name, file.data.instruments[0].steps.filter(Boolean).length]).toEqual(['Night bus.json', 'Night bus', 2]);
-	await expect(savedKey(page)).toHaveText('Not saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Not saved');
 	await expect(songName(page)).toHaveText('Night bus'); // (the name isn't lost)
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(2);
 	// Save as… too: the open project stays the one it was
@@ -18085,7 +18340,7 @@ test('item 84: a save the browser can\'t keep says so in plain words and offers 
 	// Room again: Save just saves
 	await page.evaluate(() => { (window as any).__full = false; });
 	await saveByKeys(page);
-	await expect(savedKey(page)).toHaveText('Saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Saved');
 	expect(asked).toHaveLength(4);
 	expect((await saveRecords(page)).map((r) => r.meta.name)).toEqual(['Night bus']);
 });
@@ -18096,7 +18351,7 @@ test('item 84: a browser whose storage never answers: the start, the list and Sa
 	await turnOnPads(page, [0]);
 	answers.push('Night bus');
 	await saveByKeys(page);
-	await expect(savedKey(page)).toHaveText('Saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Saved');
 	// (as Safari's engine does until it's closed, once a first visit was left as its database was made)
 	await page.addInitScript(() => {
 		if (!sessionStorage.getItem('silent')) return;
@@ -18118,7 +18373,7 @@ test('item 84: a browser whose storage never answers: the start, the list and Sa
 	expect(asked.slice(1)).toEqual(['Name your song: [My song 1]',
 		'This browser couldn’t save your song: its storage isn’t answering. Closing the browser and opening it again should help. Your music is still here. Download it as a file?']);
 	expect(download.suggestedFilename()).toBe('Night bus 2.json');
-	await expect(savedKey(page)).toHaveText('Not saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Not saved');
 	await openSavesList(page);
 	await expect(savesList(page)).toContainText('This browser isn’t letting the app read your saves just now.');
 	// The browser opened again: the last save is there
@@ -18133,7 +18388,7 @@ test('item 84: a newer version\'s saves are left alone, and the app says so and 
 	await nameSong(page, 'Shared');
 	await turnOnPads(page, [0]);
 	await saveByKeys(page);
-	await expect(savedKey(page)).toHaveText('Saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Saved');
 	const id = (await page.evaluate(() => localStorage.getItem('ewave-studio2:lastProjectId')))!;
 
 	// The same project saved since by a later version, in another tab: this one's Save doesn't write over it
@@ -19747,7 +20002,7 @@ test('item 83: no name runs over its key and no control out of its card, in any 
 				if (r.width && (r.right > box.right + 0.6 || r.left < box.left - 0.6)) out.push(`"${words.textContent!.trim()}" over its key by ${Math.max(r.right - box.right, box.left - r.left).toFixed(1)} px`);
 			}
 		}
-		for (const card of document.querySelectorAll('.ds-section .module, .bs-card, .df-card, .ds-slots, .ds-shelf, .machine-rail')) {
+		for (const card of document.querySelectorAll('.ds-section .module, .bs-card, .df-card, .ds-slots, .machine-rail')) {
 			if (!seen(card)) continue;
 			const box = card.getBoundingClientRect();
 			for (const e of card.querySelectorAll('button, .knob-wrapper, .sp-title, .sp-hint')) {
@@ -19970,13 +20225,13 @@ test('item 85: a save in Glitch\'s Warm opens in Daydream with nothing to save; 
 	await open('Warm one');
 	await expect(style).toHaveAccessibleName('Style: Daydream');
 	await page.waitForTimeout(SETTLED);
-	await expect(savedKey(page)).toHaveText('Saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Saved');
 	expect((await projectData(page)).patterns).toMatchObject({ style: 'daydream', styleFlavor: 'idm-warm' });
 
 	// Beach isn't in the list (nothing in it is lit), yet its song still rolls in it
 	await open('Beach one');
 	await expect(style).toHaveAccessibleName('Style: Beach');
-	await expect(savedKey(page)).toHaveText('Saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Saved');
 	await style.click();
 	const list = page.getByRole('listbox', { name: 'Style' });
 	await expect(list.getByRole('option')).toHaveCount(12);
@@ -20237,7 +20492,7 @@ test('item 86: what happened is spoken: a song rolled, a sound, a pattern, undo 
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(spoken(page)).toHaveText('Undone');
 	takeTheName(page);
-	await savedKey(page).click();
+	await page.keyboard.press('Control+s');
 	await expect(spoken(page)).toHaveText(/^Saved “.+”$/);
 	// It's there for a screen reader in the Simple view too, where the Full view is hidden
 	await toSimpleView(page);
@@ -20363,7 +20618,7 @@ test('item 86: an app that can\'t start says so after a while; its page hands ov
 	answerDialogs(page);
 	await turnOnPads(page, [0, 4]);
 	await saveByKeys(page);
-	await expect(savedKey(page)).toHaveText('Saved');
+	await expect(savedDot(page)).toHaveAccessibleName('Saved');
 	const name = (await songName(page).textContent())!;
 	await turnOnPads(page, [8]); // not saved
 	await expect.poll(async () => (await safetyCopies(page)).length).toBe(1);
@@ -21883,20 +22138,21 @@ test('item 105: Roll a song: Deep and Trance pump, and Drift\'s own Duck rests; 
 	await expect.poll(async () => (await projectData(page)).bass.sound.move ?? 'off').toBe('off');
 });
 
-test('item 105: Chop\'s Cut list leaves out Skip, Spread and Scatter; a song saved with one still has it there', async ({ page }) => {
+// Item 115 (the maintainer's note 1 after PR 232): item 105 had taken the wrong ones out
+test('item 115: Chop\'s Cut list has Skip, Spread, Scatter and Trance; a song saved with 1/16 or 1/8 still has it there', async ({ page }) => {
 	const row = page.locator('.chop-row'), cuts = page.getByRole('listbox', { name: 'Cut' });
+	const words = async () => (await cuts.getByRole('option').allInnerTexts()).map((w) => w.split('\n')[0].trim().toLowerCase());
 	await openPart(page, 'Song');
-	await importChanged(page, 'Plain chop', (d) => { d.chop = { enabled: true, cut: '1/8', fill: 'roll', every: 4, depth: 1 }; });
-	await row.getByRole('button', { name: 'Cut: 1/8' }).click();
-	await expect(cuts.getByRole('option')).toHaveCount(4);
-	await expect(cuts).not.toContainText(/Skip|Spread|Scatter/);
+	await importChanged(page, 'Skipping', (d) => { d.chop = { enabled: true, cut: 'skip', fill: 'roll', every: 4, depth: 1 }; });
+	await row.getByRole('button', { name: 'Cut: Skip' }).click();
+	expect(await words()).toEqual(['off', 'skip', 'spread', 'scatter', 'trance']);
 	await page.keyboard.press('Escape');
-	await importChanged(page, 'Scattered', (d) => { d.chop = { enabled: true, cut: 'scatter', fill: 'roll', every: 4, depth: 1 }; });
-	await row.getByRole('button', { name: 'Cut: Scatter' }).click();
-	await expect(cuts.getByRole('option')).toHaveCount(5);
-	await cuts.getByRole('option', { name: /^1\/16/ }).click();
-	await row.getByRole('button', { name: 'Cut: 1/16' }).click();
-	await expect(cuts.getByRole('option')).toHaveCount(4);
+	await importChanged(page, 'An old song', (d) => { d.chop = { enabled: true, cut: '1/8', fill: 'roll', every: 4, depth: 1 }; });
+	await row.getByRole('button', { name: 'Cut: 1/8' }).click();
+	expect(await words()).toEqual(['off', 'skip', 'spread', 'scatter', 'trance', '1/8']);
+	await cuts.getByRole('option', { name: /^Spread/ }).click();
+	await row.getByRole('button', { name: 'Cut: Spread' }).click();
+	expect(await words()).toEqual(['off', 'skip', 'spread', 'scatter', 'trance']);
 });
 
 test.describe('item 105 on a phone and a tablet', () => {

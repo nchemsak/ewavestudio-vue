@@ -242,7 +242,7 @@ src/components/
                          steppers; the transport's display (docs/patterns.md)
   DiceFace.vue           The die every dice shows (docs/conventions.md, "The die");
                          diceRolls.ts, Roll a song's count, which its dice tumble with
-  ProjectControls.vue    The top bar: logo, File menu, Undo/Redo, the song's name, Saved | Not saved; the phone's ☰
+  ProjectControls.vue    The top bar: logo, File menu, Undo/Redo, the saved dot and the song's name; the phone's ☰
                          menu (docs/projects.md, docs/phone.md)
   albums/                The three albums over the Open lists, a chunk of its own (docs/projects.md)
   ShareNotice.vue, ExportDialog.vue  A share link's notice, work left unsaved, back again, and Play
@@ -523,6 +523,11 @@ theme's colour; the kind out of the style's list but on a phone; SONG | JUST B, 
 a narrow screen: docs/bass.md, docs/rail.md, docs/cables.md, docs/patterns.md, docs/effects.md, docs/synth.md). Item 110 was PR 231
 (the File menu and the top bar: docs/projects.md). Item 111 was PR 232 (Pattern Tools, Drift's picture from edge to edge, and the
 guitar helper, a strip along the Full view's foot with Play along: docs/patterns.md, docs/drift.md, docs/guitar.md).
+
+**After PR 232, eight notes** (Claude's review page "Ephemeral Wave: your notes after PR 232", 1 January 2027; the maintainer: "Cut
+list: Trance only. Dot: A. Rename: In the File menu. Drums: Bigger drums. Sub: B. Start item 115."; note by note: docs/plan.md, "Decided in
+the review after PR 232"; `scripts/mockups-232/`) were one item, 115, PR 233. Two were Claude's misreadings: when a note can be read two
+ways, ask.
 
 Next, in this order (the last week of January is for faults only: what isn't in by then goes to v3):
 

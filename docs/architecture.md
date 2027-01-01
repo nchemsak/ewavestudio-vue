@@ -109,9 +109,9 @@ src/components/
                          own since item 87, as BassSound.vue is. What each key does, and its preview:
                          src/lib/patterns/tools.ts (pure)
   ProjectControls.vue    The top bar: the logo (its `brand` slot), File menu (New song, Open a song,
-                         Save, Save a copy…, Share a link, Export audio or MIDI…, and Song files: Download this
-                         song, Open a song file…, Back up every song), Undo/Redo, the song's name (a click renames
-                         it) and Saved | Not saved, which saves (item 110: docs/projects.md); in phone mode the ☰ menu (`menu`,
+                         Save, Save a copy…, Rename…, Share a link, Export audio or MIDI…, and Song files: Download this
+                         song, Open a song file…, Back up every song), Undo/Redo, the saved dot and the
+                         song's name, neither of them pressed (items 110 and 115: docs/projects.md); in phone mode the ☰ menu (`menu`,
                          see "Phone mode")
   albums/                The three albums over the Open lists (item 84: docs/projects.md, "Albums"; a
                          chunk of its own, albumParts.ts): AlbumBar.vue (All, the albums, the shown one's
@@ -156,7 +156,7 @@ src/components/
                          and DriftSoundPage chunks of their own since item 82)
   everyChoices.ts        Every's seven choices, their names and squares, for each view's pads
   DrumPads.vue, DrumSound.vue  The Drums machine's pads (a row per slot) and Sound section
-                         (the slot cards and the Sounds shelf; see "The Drums machine")
+                         (the slot cards, each with its list of sounds; see "The Drums machine")
   DrumMarks.vue          A Drums step's variations drawn on its cell (×3, specks, squares,
                          a ghost's outline), the desktop's and the phone's (see "Drum variations")
   BassPads.vue, BassSound.vue  The Bass machine's pads (Accent, Slide and Tie strips) and Sound
@@ -492,6 +492,7 @@ scripts/audition-bass-105/  Item 105's listening page (a bass that moves, Pump),
                          basses are against their songs (README.md, the steps)
 scripts/audition-notes-224/, mockups-224/  The review page after PR 224: its sounds (guitars, cymbals,
                          Downtempo, Drum circle, what the genres lack) and its pictures (README.md, the steps)
+scripts/mockups-229/, mockups-232/  The pictures on the review pages after PRs 229 and 232 (README.md, the steps)
 .github/workflows/deploy-studio2.yml  Builds `main` and uploads it to /studio2/ (see Deploy)
 .github/workflows/checks.yml  Type check, unit tests and browser tests (every PR, every deploy)
 src/**/*.test.ts         Unit tests (Vitest; vitest.config.js)

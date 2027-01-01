@@ -38,7 +38,7 @@ describe('the Drums machine', () => {
 		expect(stepSound('kit:kick', d.kept, -1)).toBe('kept:1');
 	});
 
-	it('Keep as drum: a new kept sound, numbered on, in the slot; with the shelf full, the oldest one no slot plays makes room', () => {
+	it('Keep as drum: a new kept sound, numbered on, in the slot; with eight kept, the oldest one no slot plays makes room', () => {
 		const d = createDrums(16);
 		const a = keepSound(d, 1, sound());
 		expect(a).toMatchObject({ id: 'kept:1', name: 'Kept 1' });
