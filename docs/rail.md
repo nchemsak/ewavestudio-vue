@@ -25,6 +25,11 @@ lists the other files.
   squeezed the low notes into its bottom rows), each frequency in its pad's colour (see "Pad and spectrogram colours").
   They draw only while something sounds (playing, or a note in the last 1.5 s:
   `viewSource.active`); at rest the scope is a flat line and the spectrogram keeps its picture.
+- **Another song empties the spectrogram** (item 109, the maintainer's note 2 after PR 229: "File > New should clear the
+  image/colors in the Spectrogram"): File → New, a song opened, a file or a share link (`projectShown` in
+  `DrumSequencer.vue` counts them; `clear()` in `startSpectrogram()`). What still rings of the song before isn't drawn
+  into the empty screen; a song that goes on playing is. Save as… keeps the picture, as it's the same song. Browser
+  test: "item 109: File → New, and another song opened…".
 - **Their resting pictures** (item 48): until then both were empty strips until something
   played, and at a first visit the rail's top looked broken. Each now has a faint graticule
   (`GRID_ALPHA`, 0.16 of the ink, as faint as the XY view's guides), dotted: the scope's seven

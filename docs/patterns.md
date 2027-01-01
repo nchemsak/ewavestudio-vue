@@ -1369,7 +1369,9 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     what the song was rolled as.
   - **The Simple view**, which has no display, says the kind under Roll a song's words ("Gaze"), while its
     style is still the one picked, else the style picked (`rolledUnder()`). **The phone** has no room for it on
-    its key; there and in every view the style's list shows it, small, at the end of its style's row.
+    its key, so its style list shows it, small, at the end of its style's row. The other two views' lists did too until item 109
+    (the maintainer's note 11 after PR 229: "It already is being displayed in the main display under KEY, so I don't think we
+    need it in the dropdown also").
   - **It stays on "of 44"'s line whatever the key** (item 96, the maintainer's note 3 after PR 217): a long
     key's name ("A pent min") is in smaller letters, whose line was 4 px shorter, so the words under it moved
     up as the key changed. Both are on one line height now, as tall as BAR's and TIME's. Browser test: "item

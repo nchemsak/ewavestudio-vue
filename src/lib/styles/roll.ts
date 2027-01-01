@@ -26,9 +26,9 @@ import type { SynthPreset, PresetFx, PresetSynth } from '../presets/presets';
 import type { StepPattern, PatternStep } from '../patterns/patterns';
 import type { PadWave, Wave } from '../../audio/waves';
 import type { BassVoice, BassWave } from '../../audio/bass';
-import { BASS_RANGES } from '../../audio/bass';
+import { BASS_RANGES, bassBarPower } from '../../audio/bass';
 import type { BassMove, MoveSpeed } from '../../audio/bassMove';
-import type { BassStep } from '../machines/bassPresets';
+import { bassPatternFrom, type BassStep } from '../machines/bassPresets';
 import type { DrumHit, DrumKitSlot } from '../machines/drumPresets';
 import { hitSynth, type MadeHit } from '../machines/madeHits';
 import { PUMP_DEFAULTS } from '../../audio/pump';
@@ -398,6 +398,16 @@ export function styleBassPattern(rc: BassRecipe, scale: KeyScale, r: Rng): BassS
 	// A slide or tie on the bar's last step would join the next bar's first: dropped
 	if (steps[15]) { delete steps[15]!.slide; delete steps[15]!.tie; }
 	return steps;
+}
+
+/** A rolled line as loud as its flavour was balanced with (item 109): a held note settles to half its level
+ * since (bass.ts's HELD), and the flavours' trims, and the maintainer's picks, were made with it held at its
+ * peak. So a line with held notes plays a little harder, as loud over the bar as it was; full velocity at most */
+export function evenHeld(steps: BassStep[], v: BassVoice, tempo: number): BassStep[] {
+	const p = bassPatternFrom(steps, 55), loud = Math.max(0, ...steps.map((s) => s?.vel ?? 0)), power = (settles?: number) => bassBarPower(v, p, 16, 15 / tempo, settles);
+	if (!loud || !steps.some((s) => s?.tie || s?.slide)) return steps;
+	const by = Math.min(1 / loud, Math.sqrt(power(1) / power()));
+	return steps.map((s) => s && { ...s, vel: Math.round(s.vel * by * 100) / 100 });
 }
 
 // Bass END

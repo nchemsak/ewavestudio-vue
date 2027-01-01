@@ -9,7 +9,7 @@
 <template>
     <div class="bass-pads">
         <!-- On a narrow Full view (item 71, the maintainer's note 24): pads 1–8 with their rows under
-             them (the grid's `split`), then 9–16 with theirs, the rows named once -->
+             them (the grid's `split`), then 9–16 with theirs -->
         <SynthStepGrid name="bass" :current-step="currentStep" :min-hz="BASS_MIN_HZ * HUE" :max-hz="BASS_MAX_HZ * HUE"
             :steps="lane.steps" @update:steps="(v: boolean[]) => (lane.steps = v)"
             :velocities="lane.velocities" @update:velocities="(v: number[]) => (lane.velocities = v)"
@@ -25,8 +25,7 @@
             </template>
         </SynthStepGrid>
         <StepStrips class="bp-strips" :rows="STRIPS" :values="{ accents: lane.accents, slides: lane.slides, ties: lane.ties }"
-            :steps="lane.steps" :pitches="lane.pitches" :carried="carried" :cols="narrow ? 8 : 16" :from="narrow ? 8 : 0"
-            :unnamed="narrow" @set="setFlag" />
+            :steps="lane.steps" :pitches="lane.pitches" :carried="carried" :cols="narrow ? 8 : 16" :from="narrow ? 8 : 0" @set="setFlag" />
     </div>
 </template>
 

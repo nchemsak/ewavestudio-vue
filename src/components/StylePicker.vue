@@ -5,8 +5,9 @@
      view's in PhoneLayout.vue); this is the ▾ and its list. The list opens downwards, or upwards
      where there's no room below. A click elsewhere or Esc closes it; ↑ ↓ move through it (useLayer.ts).
      `list` says it's open, so what it sits in is lifted over the pads by a class (`list-open`), not by
-     `:has()`, which Safari before 15.4 and Firefox before 121 don't know (item 88). The style the song
-     was rolled in says which kind, small at its row's end (item 92). -->
+     `:has()`, which Safari before 15.4 and Firefox before 121 don't know (item 88). In phone mode the style the
+     song was rolled in says which kind, small at its row's end (`rolled`, item 92): the other two views say it
+     beside the list, under KEY and on the key, so theirs doesn't (item 109, the maintainer's note 11 after PR 229). -->
 <template>
     <div ref="root" class="sp" :class="{ up, big, start }">
         <button type="button" class="sp-btn" :aria-label="`Style: ${current.name}`" aria-haspopup="listbox"
@@ -30,7 +31,7 @@ import { useLayer } from '../composables/useLayer';
 const props = defineProps<{
     modelValue: string; // a style's id, or 'any'
     big?: boolean;      // the Simple view's larger type
-    rolled?: Rolled | null; // what the song was rolled as (item 92)
+    rolled?: Rolled | null; // what the song was rolled as, for phone mode's list
 }>();
 const emit = defineEmits<{ 'update:modelValue': [id: string]; list: [open: boolean] }>();
 

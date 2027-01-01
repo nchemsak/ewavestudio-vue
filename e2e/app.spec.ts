@@ -1238,6 +1238,48 @@ test('Sample: a blocked microphone says so and changes nothing', async ({ page }
 	await expect(page.locator('.st-pick')).toHaveAttribute('aria-label', 'Sample: record a sound');
 });
 
+// Item 109 (the maintainer's note 2 after PR 229: "File > New should clear the image/colors in the Spectrogram")
+test('item 109: File → New, and another song opened, empty the spectrogram, what still rings of the one before too; the song playing stays in it', async ({ page }) => {
+	const spec = rail(page).locator('.mr-screen canvas').nth(1);
+	// The brightest anything is over the screen's background (its faint lines: under 150)
+	const most = () => spec.evaluate((c: HTMLCanvasElement) => {
+		const { data } = c.getContext('2d')!.getImageData(0, 0, c.width, c.height);
+		let most = 0;
+		for (let i = 0; i < data.length; i += 4) most = Math.max(most, Math.abs(data[i] - data[0]) + Math.abs(data[i + 1] - data[1]) + Math.abs(data[i + 2] - data[2]));
+		return most;
+	});
+	const plays = async () => {
+		await page.getByRole('button', { name: 'Play', exact: true }).click();
+		await expect.poll(most).toBeGreaterThan(200);
+	};
+	await openPart(page, 'Song');
+	await turnOnPads(page, [0, 2, 4, 6, 8, 10, 12, 14]);
+	await plays();
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	await page.waitForTimeout(1800); // (its last note has died away: it's at rest, its picture kept)
+	expect(await most()).toBeGreaterThan(200);
+	page.on('dialog', (d) => d.accept());
+	await chooseFromFileMenu(page, 'New');
+	await expect.poll(most).toBeLessThan(150);
+	// While it plays: New stops it, and the notes still ringing leave nothing
+	await turnOnPads(page, [0, 2, 4, 6, 8, 10, 12, 14]);
+	await plays();
+	await chooseFromFileMenu(page, 'New');
+	await page.waitForTimeout(2000);
+	expect(await most()).toBeLessThan(150);
+	// Another song, with the Song part shut: empty once it's open again
+	await turnOnPads(page, [0, 4, 8, 12]);
+	await plays();
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	await page.waitForTimeout(1800);
+	await openPart(page, 'Sound');
+	await importChanged(page, 'Another', () => {});
+	await openPart(page, 'Song');
+	await expect.poll(most).toBeLessThan(150);
+	expect(await most(), 'its faint lines are there').toBeGreaterThan(10);
+	await plays(); // and it draws again
+});
+
 test('the spectrogram draws a note in its pad\'s colour', async ({ page }) => {
 	await openPart(page, 'Song');
 	// Every pad on A3 (220 Hz, a blue pad), the default sine
@@ -9744,6 +9786,23 @@ test.describe('Phone mode', () => {
 		await page.mouse.up();
 	}
 
+	// The kind a song was rolled as: in the list here, the only place phone mode has for it (item 109: the
+	// other two views say it on their screens, so not in theirs)
+	test('item 109: phone mode\'s style list says which kind the song was rolled as', async ({ page }) => {
+		const style = page.getByRole('button', { name: /^Style: / });
+		const rows = page.getByRole('listbox', { name: 'Style' }).getByRole('option');
+		await style.click();
+		await rows.filter({ hasText: /^Lofi$/ }).click();
+		await page.waitForTimeout(SETTLED);
+		await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
+		await expect(async () => {
+			if (!await rows.first().isVisible()) await style.click();
+			const kinds = STYLES.find((s) => s.id === 'lofi')!.flavors.map((f) => f.name);
+			expect(kinds).toContain(await rows.locator('.sp-kind').textContent({ timeout: 500 }));
+		}).toPass();
+		await expect(rows.filter({ has: page.locator('.sp-kind') })).toHaveAccessibleName('Lofi');
+	});
+
 	test('a phone held sideways gets the phone layout: pads, Play, steppers and four knobs', async ({ page }) => {
 		await expect(page.locator('.phone-layout')).toBeVisible();
 		// Phone mode, not the Play view (item 51), even with Simple remembered
@@ -16709,7 +16768,7 @@ test('item 71: Play lit; the instrument named in its colour over the pads and So
 });
 
 // 7A: a pad's ⋮ out of sight until the pad is pointed at (a computer) or focused; 10B: on a narrow
-// view the Accent, Slide and Noise rows under pads 1–8 and again under 9–16, named once
+// view the Accent, Slide and Noise rows under pads 1–8 and again under 9–16, named in both (item 109), each key under its pad
 test('item 71: a pad\'s ⋮ shows on hover or focus; narrow, the rows under each eight pads', async ({ page }) => {
 	const dot = page.locator('.ds-steps .pad-settings-dot').nth(2);
 	await expect.poll(() => dot.evaluate((e) => getComputedStyle(e).opacity)).toBe('0');
@@ -16741,7 +16800,11 @@ test('item 71: a pad\'s ⋮ shows on hover or focus; narrow, the rows under each
 				pad8: box(cols[7]).bottom, pad9: box(cols[8]).top, pad16: box(cols[15]).bottom,
 				first: [box(first).top, box(first).bottom], second: box(second).top,
 				keys: [first.querySelectorAll('.rs-row')[0].querySelectorAll('.rs-key').length, second.querySelectorAll('.rs-row')[0].querySelectorAll('.rs-key').length],
-				names: [first.querySelectorAll('.rs-cap').length, second.querySelectorAll('.rs-cap').length],
+				names: [first, second].map((s) => [...s.querySelectorAll('.rs-cap')].map((c) => c.firstChild!.textContent!.trim())),
+				off: [first, second].flatMap((s, half) => [...s.querySelectorAll('.rs-row')[0].querySelectorAll('.rs-key')].map((k, i) => {
+					const key = box(k), pad = box(cols[half * 8 + i].querySelector('.pad') ?? cols[half * 8 + i]);
+					return Math.abs(key.left + key.width / 2 - pad.left - pad.width / 2);
+				})),
 				scrolls: document.documentElement.scrollWidth > innerWidth,
 			};
 		}, sel);
@@ -16749,8 +16812,9 @@ test('item 71: a pad\'s ⋮ shows on hover or focus; narrow, the rows under each
 		expect(r.first[1], machine).toBeLessThan(r.pad9 + 1);
 		expect(r.second, machine).toBeGreaterThan(r.pad16 - 1);
 		expect(r.keys, machine).toEqual([8, 8]);
-		expect(r.names[0], machine).toBeGreaterThan(0);
-		expect(r.names[1], machine).toBe(0);
+		// (the maintainer's note 7 after PR 229: named under the first eight alone, it looked like a mistake)
+		expect(r.names, machine).toEqual(Array(2).fill(['Accent', 'Slide', machine === 'Bass' ? 'Tie' : 'Noise']));
+		expect(Math.max(...r.off), `${machine}: a key out from under its pad`).toBeLessThan(4);
 		expect(r.scrolls, machine).toBe(false);
 		// Step 9's Accent is under pad 9, step 1's under pad 1
 		await expect(strips.nth(1).getByRole('button', { name: 'Accent on step 9', exact: true })).toBeVisible();
@@ -18404,7 +18468,7 @@ test('item 72: tempo held, dragged and the dial; swing in 5 % steps', async ({ p
 
 test('item 73: JUST B on the Pedals card (counted): B\'s own pedals and mix, a dot on its key, B ONLY over the mixer; A keeps the song\'s; saved, one undo step; File → New and a project from before have none', async ({ page }) => {
 	const just = (n: string) => page.locator('#effects-panel .pt-subheader').getByRole('radio', { name: `Just ${n}`, exact: true });
-	const songs = page.locator('#effects-panel').getByRole('radio', { name: 'Song’s', exact: true });
+	const songs = page.locator('#effects-panel').getByRole('radio', { name: 'Song', exact: true });
 	const reverb = page.locator('.fx .reverb-pedal .footswitch');
 	const marks = page.locator('.mr-own-mark');
 	const tag = page.locator('.mr-own-tag');
@@ -18477,8 +18541,8 @@ test('item 73: JUST B on the Pedals card (counted): B\'s own pedals and mix, a d
 });
 
 // Item 102 (the maintainer's note 5 after PR 224; look B of two mockups): the patterns in the Pedals part,
-// and SONG'S | JUST B, so a pattern's own can be told from the song's by ear, back and forth
-test('item 102: the patterns A to F in the Pedals header, at the next bar while playing; SONG\'S | JUST B back and forth keeps B\'s own, named under each pedal that isn\'t the song\'s', async ({ page }) => {
+// and SONG | JUST B, so a pattern's own can be told from the song's by ear, back and forth
+test('item 102: the patterns A to F in the Pedals header, at the next bar while playing; SONG | JUST B back and forth keeps B\'s own, named under each pedal that isn\'t the song\'s', async ({ page }) => {
 	const part = page.locator('#effects-panel');
 	const key = (n: string) => part.getByRole('group', { name: 'Patterns, from the pedals' }).getByRole('button', { name: `Pattern ${n}`, exact: true });
 	const side = (n: string) => part.getByRole('radiogroup', { name: 'These pedals play in' }).getByRole('radio', { name: n, exact: true });
@@ -18499,7 +18563,7 @@ test('item 102: the patterns A to F in the Pedals header, at the next bar while 
 	await expect(side('Just B')).toHaveAttribute('title', /Not as the song’s: Reverb$/);
 	// Back and forth: the song's, then B's own as it was; and the pattern beside it
 	for (let i = 0; i < 2; i++) {
-		await side('Song’s').click();
+		await side('Song').click();
 		await expect(reverb).toHaveAttribute('aria-pressed', 'false');
 		expect(await tags()).toEqual([0, 0, 0, 0, 0]);
 		await expect(part.locator('.pp-mark.kept')).toHaveCount(1);
@@ -18509,13 +18573,13 @@ test('item 102: the patterns A to F in the Pedals header, at the next bar while 
 	}
 	await key('A').click();
 	await expect(reverb).toHaveAttribute('aria-pressed', 'false');
-	await expect(side('Song’s')).toHaveAttribute('aria-checked', 'true');
+	await expect(side('Song')).toHaveAttribute('aria-checked', 'true');
 	await expect(part.locator('.pp-mark:not(.kept)')).toHaveCount(1); // B's dot
 	// By the arrow keys too
 	await key('B').click();
 	await side('Just B').focus();
 	await page.keyboard.press('ArrowLeft');
-	await expect(side('Song’s')).toBeFocused();
+	await expect(side('Song')).toBeFocused();
 	await expect(reverb).toHaveAttribute('aria-pressed', 'false');
 	await page.keyboard.press('ArrowRight');
 	await expect(reverb).toHaveAttribute('aria-pressed', 'true');
@@ -18980,7 +19044,7 @@ test('item 82: Roll a song puts an ambient sound under some songs of a style tha
 async function backShown(page: Page) {
 	await expect(page.locator('.ds-grid')).toHaveAttribute('data-cables', 'all');
 	const back = page.locator('.cb');
-	await expect(back.locator('svg.cb-cords')).toHaveClass(/\bup\b/); // (the sand has a layer of its own)
+	await expect(back.locator('svg.cb-cords')).toHaveClass(/\bup\b/); // (their light has a layer of its own)
 	await atRest(page);
 	return back;
 }
@@ -19010,26 +19074,27 @@ async function dragPlug(page: Page, from: { x: number; y: number }, to: { x: num
 	await page.mouse.up();
 }
 
-/** The sand in a cord, by its path in the page (item 100): how much of the cord has a grain on it, and how
-	much of it has changed `ms` later (more than half: it moves. Where another cord crosses it, the other's do) */
-const sandIn = (page: Page, cord: string, ms = 120) => page.evaluate(async ([cord, ms]) => {
+/** The light in a cord (item 109), by its path in the page: the most of the cord that was lit at once, looked at
+	for `ms` (where another cord lies over it, or its light does, is little of it) */
+const lightIn = (page: Page, cord: string, ms = 400) => page.evaluate(async ([cord, ms]) => {
 	const path = document.querySelector<SVGPathElement>(`${cord} .cord-body`)!, canvas = path.closest('div')!.querySelector('canvas')!;
 	const look = () => {
-		if (!canvas.width) return [];
+		if (!canvas.width || !canvas.offsetWidth) return 0;
 		const { data, width } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
-		const sharp = canvas.width / canvas.offsetWidth, long = path.getTotalLength(), at: number[] = [];
-		for (let d = 10; d < long - 10; d += 4) {
+		const sharp = canvas.width / canvas.offsetWidth, long = path.getTotalLength();
+		let lit = 0, all = 0;
+		for (let d = 10; d < long - 10; d += 4, all++) {
 			const p = path.getPointAtLength(d), x = Math.round((p.x - canvas.offsetLeft) * sharp), y = Math.round((p.y - canvas.offsetTop) * sharp);
-			let sum = 0;
-			for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (x + i >= 0 && x + i < width) sum += data[((y + j) * width + x + i) * 4 + 3] ?? 0;
-			at.push(sum);
+			if (x >= 0 && x < width && (data[(y * width + x) * 4 + 3] ?? 0) > 4) lit++;
 		}
-		return at;
+		return lit / Math.max(1, all);
 	};
-	const was = look();
-	await new Promise((done) => setTimeout(done, ms as number));
-	const now = look(), share = (n: number) => n / Math.max(1, was.length);
-	return { grains: share(was.filter((v) => v > 60).length), moved: share(was.filter((v, i) => Math.abs(v - now[i]) > 60).length) };
+	let most = look();
+	for (const end = performance.now() + (ms as number); performance.now() < end;) {
+		await new Promise(requestAnimationFrame);
+		most = Math.max(most, look());
+	}
+	return most;
 }, [cord, ms] as const);
 
 /** The app again as someone who wants less motion has it: a cord is where it goes at once, and never sways */
@@ -19220,7 +19285,7 @@ test('item 89: no cable moves but the one that\'s switched', async ({ page }) =>
 	expect(await cordsAt(page, back)).toEqual(was);
 });
 
-test('item 83: all cables: an instrument pulled out is silent and hangs, put past the pedals it goes straight into the mix; the space bar plays; the sand moves in what plays, and only there (item 100)', async ({ page }) => {
+test('item 83: all cables: an instrument pulled out is silent and hangs, put past the pedals it goes straight into the mix; the space bar plays; a cable gets lighter as what plays goes through it, and only then (item 109)', async ({ page }) => {
 	await importChanged(page, 'Heard', (d) => {
 		d.instruments.find((i: any) => i.name === 'synth-voice').steps = Array.from({ length: 16 }, (_, i) => i % 2 === 0);
 	});
@@ -19230,20 +19295,14 @@ test('item 83: all cables: an instrument pulled out is silent and hangs, put pas
 	await expect(socket('Synth is plugged in')).toHaveAttribute('aria-pressed', 'true');
 	await expect(socket('Synth goes through the pedals')).toHaveAttribute('aria-pressed', 'true');
 
-	// The sand lies still in every cable that carries something; none in the ones that only say what goes where
-	// (once the cables have swung to rest)
-	for (const id of ['i-rhythm', 'i-bass', 'speakers', 'wet', 'tunes']) {
-		await expect.poll(async () => (await sandIn(page, `.cb [data-cord="${id}"]`)).moved, id).toBe(0);
-		expect((await sandIn(page, `.cb [data-cord="${id}"]`)).grains, id).toBeGreaterThan(0.7);
-	}
-	expect((await sandIn(page, '.cb [data-cord="mode"]')).grains).toBe(0);
-	// Play from the keyboard, with the backs showing; it moves in the Synth's cable, not in Bass's
+	// Every cable its own colour while nothing plays: no light in any, and no sand (until item 109)
+	for (const id of ['i-rhythm', 'i-bass', 'speakers', 'wet', 'tunes', 'mode']) expect(await lightIn(page, `.cb [data-cord="${id}"]`, 60), id).toBe(0);
+	// Play from the keyboard, with the backs showing: the Synth's cable, not Bass's, and the way out
 	await page.keyboard.press('Space');
 	await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
-	const moves = async (id: string) => (await sandIn(page, `.cb [data-cord="${id}"]`)).moved > 0.5;
-	await expect.poll(() => moves('i-rhythm')).toBe(true);
-	expect(await moves('i-bass')).toBe(false);
-	await expect.poll(() => moves('speakers')).toBe(true);
+	await expect.poll(() => lightIn(page, '.cb [data-cord="i-rhythm"]')).toBeGreaterThan(0.6);
+	expect(await lightIn(page, '.cb [data-cord="i-bass"]')).toBeLessThan(0.3);
+	await expect.poll(() => lightIn(page, '.cb [data-cord="speakers"]')).toBeGreaterThan(0.6);
 	expect(await swing()).toBeGreaterThan(0.02);
 
 	// Pulled out by hand: silent, its plug hanging
@@ -19255,7 +19314,7 @@ test('item 83: all cables: an instrument pulled out is silent and hangs, put pas
 	await expect(back.locator('.cb-label')).toHaveText('Synth is unplugged: silent');
 	await page.waitForTimeout(1500); // (the reverb's tail)
 	expect(await swing()).toBeLessThan(0.01);
-	expect((await sandIn(page, '.cb [data-cord="i-rhythm"]')).grains, 'no sand in one that is out (but where it hangs over one that has)').toBeLessThan(0.4);
+	expect(await lightIn(page, '.cb [data-cord="i-rhythm"]'), 'no light in one that is out (but where another lies there)').toBeLessThan(0.4);
 
 	// Into the mix's own socket: heard again, past the pedals
 	await socket('Synth goes past the pedals').click();
@@ -19359,7 +19418,7 @@ test('item 83: a window under 1200 px, the Simple view and phone mode have the p
 	await expect(page.locator('.parts')).toHaveCount(0);
 });
 
-test('item 83: a back opens in sight in a low window, the page moving just enough; with reduced motion the backs change at once, and the sand lies still', async ({ page }) => {
+test('item 83: a back opens in sight in a low window, the page moving just enough; with reduced motion the backs change at once, and no cable gets lighter', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 720 });
 	const inSight = async (sel: string) => {
 		const b = (await page.locator(sel).boundingBox())!;
@@ -19375,13 +19434,12 @@ test('item 83: a back opens in sight in a low window, the page moving just enoug
 	expect(await page.evaluate(() => document.getAnimations().filter((a) => (a as CSSTransition).transitionProperty === 'transform').length)).toBe(0);
 	await page.keyboard.press('Space');
 	await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
-	await expect.poll(async () => (await sandIn(page, '.cb [data-cord="speakers"]')).grains).toBeGreaterThan(0.7);
-	expect((await sandIn(page, '.cb [data-cord="speakers"]', 1500)).moved).toBe(0);
+	expect(await lightIn(page, '.cb [data-cord="speakers"]', 1500)).toBe(0);
 	await expect(back.locator('.cb-cords .cord').first()).toBeAttached();
 });
 
 // Item 102 (the maintainer's note 1A after PR 224: "sometimes makes the entire screen vibrate"): with scroll bars
-// that take room, as on Windows, the sand's canvas was a pixel wider than the page, and a piece turning
+// that take room, as on Windows, the canvas over the cords was a pixel wider than the page, and a piece turning
 // round made the page taller: bars came and went, and everything moved with them
 test('item 102: with scroll bars that take room, All cables and a song rolled with them on move nothing', async ({ playwright, baseURL }) => {
 	const browser = await playwright.chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'], ignoreDefaultArgs: ['--hide-scrollbars'] });
@@ -19405,7 +19463,7 @@ test('item 102: with scroll bars that take room, All cables and a song rolled wi
 				look();
 			});
 			await page.getByRole('button', { name: 'All cables', exact: true }).click();
-			await expect(page.locator('.cb-sand')).toBeVisible();
+			await expect(page.locator('.cb-light')).toBeVisible();
 			await page.waitForTimeout(1500);
 			await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
 			await page.waitForTimeout(700);
@@ -19413,6 +19471,30 @@ test('item 102: with scroll bars that take room, All cables and a song rolled wi
 			await context.close();
 		}
 	} finally { await browser.close(); }
+});
+
+// Item 109 (the maintainer's notes 4, 5 and 12 after PR 229, and their picks)
+test('item 109: the front\'s cable in each theme\'s own colour, a touch lighter on the beat and its own again when it stops; MASTER the size of SONG beside it', async ({ page }) => {
+	const cord = page.locator('.parts > svg.parts-cords .cord');
+	await openPart(page, 'Pedals');
+	await expect(cord).toHaveCount(1);
+	const colours: Record<string, string> = {};
+	for (const theme of ['analog', 'synthwave', 'dark', 'flat']) {
+		await page.evaluate((t) => { const c = document.documentElement.classList; c.remove(...[...c].filter((x) => x.startsWith('theme-'))); c.add(`theme-${t}`); }, theme);
+		colours[theme] = await cord.evaluate((e) => getComputedStyle(e).getPropertyValue('--k').trim());
+		const [song, master] = await Promise.all([page.locator('#effects-panel .pp-side').first(), page.getByRole('switch', { name: 'Master', exact: true })]
+			.map((l) => l.evaluate((e) => { const c = getComputedStyle(e); return [e.getBoundingClientRect().height, c.fontSize, c.fontWeight, c.borderRadius, c.paddingLeft, c.paddingRight]; })));
+		expect(master, theme).toEqual(song);
+	}
+	expect(colours).toEqual({ analog: '#d9832b', synthwave: '#7d5cf0', dark: '#4b86c9', flat: '#ff6a2b' });
+	await expect(page.locator('.parts-light')).toBeHidden(); // (Flat's stays plain)
+	await page.evaluate(() => document.documentElement.classList.replace('theme-flat', 'theme-analog'));
+	expect(await lightIn(page, '.parts', 300)).toBe(0);
+	await page.getByRole('button', { name: 'Play', exact: true }).first().click();
+	await expect.poll(() => lightIn(page, '.parts', 700)).toBeGreaterThan(0.9);
+	await page.getByRole('button', { name: 'Stop', exact: true }).first().click();
+	await page.waitForTimeout(1000);
+	expect(await lightIn(page, '.parts', 300)).toBe(0);
 });
 
 test('item 85: a laptop\'s window: the boxes\' names in sight under the pads, the cord and All cables in a lower gap; the open box clicked brings its part up, the Pads key goes back', async ({ page }) => {
@@ -20449,11 +20531,10 @@ test('item 92: what was rolled stays under KEY: the style and its kind, saved wi
 		await expect(line).toBeInViewport();
 	}
 	await expect(page.locator('.mr-cap')).toHaveText('Pattern');
-	// In the list, the kind at the end of its style's row
+	// Not in the style's list as well (until item 109, the maintainer's note 11 after PR 229)
 	await style.click();
-	const rows = page.getByRole('listbox', { name: 'Style' }).getByRole('option');
-	await expect(rows.locator('.sp-kind')).toHaveText([kind]);
-	await expect(rows.filter({ has: page.locator('.sp-kind') })).toHaveAccessibleName('Lofi');
+	await expect(page.getByRole('listbox', { name: 'Style' }).getByRole('option', { name: 'Lofi', exact: true })).toHaveText('Lofi');
+	await expect(page.locator('.sp-kind')).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	// Another style, for the next roll: the song is still what it was
 	await pick('Club');
@@ -21375,7 +21456,7 @@ test('item 105: Pump, the fifth pedal: its switch, Amount, a pattern\'s own, one
 	await expect(foot).toHaveAttribute('aria-pressed', 'true');
 	await key('B').click();
 	await expect(foot).toHaveAttribute('aria-pressed', 'false');
-	await side('Song’s').click();
+	await side('Song').click();
 	await key('A').click();
 	await page.waitForTimeout(SETTLED);
 	// Undone from the start: Amount, then the switch

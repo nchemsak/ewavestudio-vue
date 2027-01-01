@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_STYLES, ANY_STYLE, STYLES, flavorIdFrom, flavorsOf, loadRecipes, loadedRecipes, styleById, styleIdFrom } from './styles';
 import { AMBIENT, DRIFT_LEVEL, LEVEL_DB, MASH_UP, RECIPES, STYLE_ROWS, flavorById, flavorFor, mashUp, rollFlavor, styleFeel, trimmedRecipe, withMore, withRows } from './recipes';
-import { degreeSemis, styleBassPattern, styleBassSound, styleChop, styleChopSong, styleDrift, styleDriftProgression, styleDriftSound, styleDrumKit, styleDrumPattern, styleMadeHits, styleSynthPattern, stylePump, styleSynthSound, type ChopRecipe } from './roll';
+import { degreeSemis, evenHeld, styleBassPattern, styleBassSound, styleChop, styleChopSong, styleDrift, styleDriftProgression, styleDriftSound, styleDrumKit, styleDrumPattern, styleMadeHits, styleSynthPattern, stylePump, styleSynthSound, type ChopRecipe } from './roll';
 import { CHAIN_LENGTH } from '../patterns/slots';
 import { CHOP_EVERY, CHOP_FILLS, cutsOffered } from '../machines/chop';
 import { WAVE_IDS } from '../../audio/waves';
 import { LFO_DIVISIONS } from '../../audio/lfo';
 import { DELAY_DIVISIONS } from '../delaySync';
-import { BASS_RANGES } from '../../audio/bass';
+import { BASS_RANGES, bassBarPower } from '../../audio/bass';
+import { bassPatternFrom } from '../machines/bassPresets';
 import { DRUM_RANGES, KIT_IDS } from '../../audio/drums';
 import { DRIFT_RANGES } from '../../audio/drift';
 import { GUITAR_WAVES } from '../../audio/guitar';
@@ -280,6 +281,25 @@ describe('Styles for Roll a song (item 64)', () => {
 				x.forEach((s, i) => expect(Math.abs(y[i]!.level - s.level * gain), f.id).toBeLessThanOrEqual(slack(raw.drums!)));
 			}
 		}
+	});
+
+	// Item 109: a held note settles to half its level since, and the trims were made with it at its peak
+	it('a rolled bass line with held notes is as loud as it was balanced, and never over full velocity', () => {
+		const db = (x: number) => 10 * Math.log10(x);
+		let held = 0;
+		for (const f of ALL_STYLES.flatMap(flavorsOf).map((x) => flavorById(x.id)!).filter((x) => x?.recipe.bass && !x.recipe.bass.twin)) for (let n = 0; n < 8; n++) {
+			const r = seeded(900 + n), rc = f.recipe.bass!, v = styleBassSound(rc, r), line = styleBassPattern(rc, f.recipe.scale, r), tempo = f.recipe.tempo[0];
+			const even = evenHeld(line, v, tempo), power = (steps: typeof line, settles?: number) => bassBarPower(v, bassPatternFrom(steps, 55), 16, 15 / tempo, settles);
+			if (!line.some((s) => s?.tie || s?.slide)) { expect(even).toBe(line); continue; }
+			held++;
+			const off = db(power(even) / power(line, 1)), full = Math.max(...even.map((s) => s?.vel ?? 0));
+			expect(full, f.id).toBeLessThanOrEqual(1);
+			expect(off, f.id).toBeLessThan(0.3);
+			// (as loud, unless a note can't be played harder)
+			if (full < 1) expect(off, f.id).toBeGreaterThan(-0.3);
+			expect(even.map((s) => s && { ...s, vel: 0 })).toEqual(line.map((s) => s && { ...s, vel: 0 }));
+		}
+		expect(held).toBeGreaterThan(100);
 	});
 
 	it('sets Drift\'s Level in the flavours where it was over the others (item 69), never above the default', () => {

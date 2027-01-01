@@ -202,7 +202,7 @@ export function setOwn(st: ProjectState, part: OwnPart, on: boolean) {
 	st.patterns.own.value = own;
 }
 
-/** SONG'S | JUST B (item 102), for the pattern showing. The song's: its own are put aside
+/** SONG | JUST B (item 102), for the pattern showing. The song's: its own are put aside
  * (`patterns.ownAside`; not when they're as the song's), for when it's Just B again. Until then
  * they were gone, so the two couldn't be told apart by switching back and forth. */
 export function chooseOwn(st: ProjectState, on: boolean) {

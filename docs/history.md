@@ -299,15 +299,64 @@ docs/effects.md, "Chop" and "Ambient sounds", docs/patterns.md, "Styles").
 **After PR 217, the maintainer's seven notes** (sent with "Start item 95. also consider working in the following possible
 improvements before we do 58"; Claude's review page "Ephemeral Wave: your notes after PR 217", 27 December 2026, with the
 three guitars to listen to) became items 96, 97 and 98, before 58: docs/plan.md, "Decided in the review after PR 217".
-Item 95 was PR 218, item 96 PR 219, item 97 PR 220.
+Item 95 was PR 218, item 96 PR 219, item 97 PR 220. CLAUDE.md's account, until item 109:
+(Claude's review page "Ephemeral Wave: your notes after PR 217",
+private to the maintainer, 27 December 2026; the maintainer: "Guitars: Guitar 1 and Guitar 2 and Guitar 3. Drums picture:
+Keep today's. Bass picture: Lowrider. Order: Song last. Pattern Tools: B. Drums on Pads: A. Mod page: A. Keep the name for
+now. Build item 95", "It's ok to add more before launch" and "Do the guitar helper. Make it as a "secret" option that has to
+be turned on in settings"; note by note: docs/plan.md, "Decided in the review after PR 217"; the mockups:
+`scripts/mockups-217/`). Item 95 was PR 218 (the shoegaze guitar, three of them, all kept by ear: Strum, Reverse and
+Shimmer in Drift, Sing, Howl and Clear in the Synth, Fuzz in Daydream: docs/guitar.md). Item 96 was PR 219 (the Full view, tidied: one order for the four parts, Compose,
+Sound, Pedals, Song, front and back, and one top line; room in the Song part; the words under KEY stay put; Pattern Tools'
+live screen shows what a key will do before it's pressed: docs/cables.md, docs/conventions.md, "Layout", docs/rail.md,
+docs/patterns.md, "Tap tempo and Move"). Item 97 was PR 220 (the Simple view, tidied: the Pads page's knobs one size in one
+place, a name on every wave, a key for each drum; loudness always the little stairs beside a name; how much goes into the
+pedals on the FX page; the Mod page in five tiles; Bass's picture a lowrider, the drummer in a T-shirt: docs/play-view.md,
+"The Play view", "The Simple view, tidied").
+Item 98, put after those, was PR 224 (the guitar helper, note 7 after PR 217: the chord now and the next in big letters over
+a guitar's neck, a dot for each finger, Solo's notes, a capo where it helps, Lefty; off until it's turned on in the settings,
+the maintainer's "secret option"; look B of three mockups, `scripts/mockups-guitar-98/`: docs/guitar.md, "The guitar helper").
 
 **After PR 220, the maintainer's twelve notes** (Claude's review page "Ephemeral Wave: your notes after PR 220", 28
 December 2026) became items 99, 100 and 101, before 98 and 58: docs/plan.md, "Decided in the review after PR 220". Item
-99 was PR 221, item 100 PR 222, item 101 PR 223.
+99 was PR 221, item 100 PR 222, item 101 PR 223. CLAUDE.md's account, until item 109:
+(Claude's review page "Ephemeral Wave: your notes after PR 220",
+private to the maintainer, 28 December 2026; the maintainer: "Pad settings: C. Melody Maker: B. Play key: B. Album
+pictures: Swirl, Night drive, City by day, Beach, Fire, Planet, Cassette, Jellyfish, Moon, City at night, Blossom. Cables:
+Sand. Choose a kind: No. Start item 99", and "can we add a switch or option to change the view to Falling notes so we can
+see both?"; note by note: docs/plan.md, "Decided in the review after PR 220"; the mockups: `scripts/mockups-220/`). Item
+99 was PR 221 (the views: the Melody Maker's melody over a two-octave piano that lights, across or as falling notes; a
+pad's settings stand out, the rest dark; the app in the middle of a tall window; Play the Simple view's largest key; Build
+the song without its ▶; a new project at 90 BPM: docs/melody-maker.md, docs/synth.md, "Pad settings", docs/play-view.md).
+Item 100 was PR 222 (any album's picture can be changed, to one of fourteen; sand in the cables, pushed on by each hit:
+docs/projects.md, "Albums", docs/cables.md). Item 101 was PR 223 (songs by ear, from a listening page: Cinematic, Dubstep,
+UK garage, Kitchen, Machine room and Chase, four of them in two versions; Bells, Phase, Marbles, Wonky and Dungeon out of
+the list, their songs still opening; Uplifting named Trance; newer Drift sounds, a guitar in two kinds, weather far away or in
+and out; Echo out and Half speed, two more Chop fills: docs/patterns.md, "Styles", docs/effects.md, "Chop").
 
 **After PR 224, the maintainer's fifteen notes** (Claude's review page "Ephemeral Wave: your notes after PR 224", 31 December
 2026) became items 102 to 108, before 58, and moved the stop from the end of December to **the end of January 2027**:
-docs/plan.md, "Decided in the review after PR 224".
+docs/plan.md, "Decided in the review after PR 224". CLAUDE.md's account, until item 109:
+(Claude's review page "Ephemeral Wave: your notes after PR 224", private to the
+maintainer, 31 December 2026; **the new stop date is the end of January 2027**, so the break starts in February; the maintainer:
+"Fish: Boom. Mod page: A. Drum pads: A. Pedals: B. Flat theme: Ink. Album mode: Version 3. Guitars: None, only Sing. Cymbals:
+Backwards. Downtempo: Dusty break, Desk lamp. Drum circle: Dance floor, Slow ritual. Features: Moving bass, Pump, Sweeps, Real
+drummer, Two-bar patterns, Voices. Start item 102."; note by note: docs/plan.md, "Decided in the review after PR 224"; the
+mockups: `scripts/mockups-224/`). Item 102 was PR 225 (faults and pedals: the screen no longer shakes with All cables on; each key of
+the piano's two octaves is a place, so F4 is an octave over F3; both names under KEY for every kind; the patterns A to F in the
+Pedals part, and SONG'S | JUST B, which keeps B's own: docs/cables.md, "The Full view in pieces", docs/melody-maker.md,
+docs/patterns.md, docs/effects.md, "A pattern's own pedals and mix"). Item 103 was PR 226 (the look: Bass's picture a fish; the
+Simple view's Mod page without false knobs, and a screen for Noise; its four drums told apart while they're off; the Flat theme,
+beside Dark in the gear: docs/play-view.md, "The Play view", "The look of item 103", docs/conventions.md, "Themes and colours"). Item 104
+was PR 227 (new sounds: Sing the Synth's one guitar; the song's crash, Sizzle or Backwards, with Level and Tune; Downtempo, Afro house
+and Ritual in Roll a song: docs/guitar.md, docs/patterns.md, "Patterns A–F", "Styles"). Item 105 was PR 228 (a bass that moves: Churn, Growl, Wobble;
+Pump, the fifth pedal; the songs that use them; Chop without Skip, Spread and Scatter: docs/bass.md, docs/effects.md, "Pump"). Item 106
+was PR 229 (a real drummer, on recorded or made drums, who plays the song's beat and adds to it; a sweep into a marked part, Boom, Wind
+or both; the songs that use them: docs/drums.md, "The drummer", docs/patterns.md, "Patterns A–F").
+
+**After PR 229, the maintainer's nineteen notes** (Claude's review page "Ephemeral Wave: your notes after PR 229", 1 January
+2027; `scripts/mockups-229/`) became items 109 to 114, before 107, 108 and 58: docs/plan.md, "Decided in the review after
+PR 229". Item 109 was PR 230.
 
 ## Done
 
@@ -541,3 +590,4 @@ Done:
 | 227 | **New sounds** (the plan's item 104: the maintainer's notes 10 to 13 after PR 224, each picked by ear). **Sing is the Synth's one guitar**: Howl and Clear left the panel, and Roll a song's Fuzz the two versions that used them; a song saved with either still has it, its key showing in that song. **The song's crash has a key beside SONG**: Sizzle as before, or **Backwards**, which swells through the bar before a marked cell and stops on its beat, with a Level and a Tune, in the live sound, the exports and the MIDI file. **Three new kinds for Roll a song**: Downtempo in Lofi, in two versions (a dusty break; a desk lamp at night, with rain), Afro house in Club and Ritual in Ambient. |
 | 228 | **A bass that moves, and Pump** (the plan's item 105: the first two of the maintainer's note 14 after PR 224, each picked by ear on a listening page made in the app). **Three new sounds for Bass**, a tile each beside Saw and Square: **Churn** (wide saws that pull apart and back together, as in drum and bass), **Growl** (rough, through a mouth that opens and shuts, as in dubstep) and **Wobble** (its filter swings open and shut), with a Speed, from two bars to a sixteenth, a new one each half bar, or once a note, and a Depth; under each a clean low note that never moves. **Pump, a fifth pedal**: everything but the drums dips on each kick and comes back before the next, live and in every export, each pattern its own if it has some. **Roll a song uses them**: Churn in Liquid, Minimal and UK garage, Wobble in Jungle, Growl in Dubstep; Pump in Deep, Slow rave, Trance and, a little, Driving. The basses' loudness was measured against each song, the page's having been too loud. **Chop's Skip, Spread and Scatter left its list** and Roll a song; a song saved with one keeps it. Bass's preset Growl is called Snarl now. The pedals are a chunk of their own (main chunk 788 kB). |
 | 229 | **A real drummer, and sweeps** (the plan's item 106: the third and fourth of the maintainer's note 14 after PR 224, each picked by ear on a listening page made in the app). **Drums can be played by a drummer**: Machine \| Drummer in its Sound header. The drummer plays the song's own kick, snare and hats, each hit another recording as hard as the hit, and adds to them: soft snares between, a kick moved now and then, a fill where a part of the song ends. Each bar differs, but a song plays the same each time, in the exports, the stems and the MIDI file. Two kits, **Recorded** (a real drummer's, free for any use) and **Made** (worked out in code), 1.6 MB each, fetched only once one is used; six styles; Busy, Room, Grit and Behind. The third drum stays the machine's. **A sweep into a part**: a third mark on each of the song's cells, and a key beside the crash's: **Boom**, **Wind** or both, with a Level and a Length. **Roll a song uses them**: a drummer in Jungle, Liquid, Trip hop, Downtempo, Dream pop and Fuzz; a sweep into the drop in Trance, Heavy dubstep, Halftime and Driving. Chop's row and the MIDI settings are chunks of their own (main chunk 791 kB). |
+| 230 | **Faults and cables** (the plan's item 109: the maintainer's notes 2, 4, 5, 7, 11, 12 and 18 after PR 229). **A tied bass note is no louder than the pads played**: it stayed at its peak until the tie ended, 5.5 to 11.5 dB over the same notes untied; it eases to half now. Roll a song's basslines are evened out, so its songs keep their balance; a saved song with ties is a little softer there. **File → New empties the spectrogram**, and so does another song opened. **No sand in the cables**: a cable is slightly lighter for a moment as a note goes through it, and nothing moves. **The front's cable is in each theme's colour**: amber in Analog, violet in Synthwave, blue in Dark, orange in Flat as it was. **The kind a song was rolled as left the style's list** in the Full and Simple views, which say it beside the list; phone mode's list keeps it. **SONG \| JUST B** in the Pedals part (it was SONG'S), and MASTER their size. **The Full view on an upright phone** names Accent, Slide and Noise (or Tie) under both rows of pads, each mark under its pad. |

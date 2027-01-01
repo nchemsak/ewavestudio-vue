@@ -242,6 +242,7 @@ const props = defineProps<{
     chosen: string;         // the machine the pads and Sound show
     currentStep: number;
     playing: boolean;
+    project?: unknown;      // the project open: another one empties the spectrogram
     meter?: (id: string) => number; // a machine's level now (the engine's machineLevel)
     slots: { name: string; filled: boolean }[]; // patterns A–F
     currentSlot: number;
@@ -422,10 +423,15 @@ function toggleScope() {
 const scopeEl = ref<HTMLCanvasElement | null>(null);
 const specEl = ref<HTMLCanvasElement | null>(null);
 const stops: (() => void)[] = [];
+let spectrogram: ReturnType<typeof startSpectrogram> | null = null;
 onMounted(() => {
     if (scopeEl.value) stops.push(startScope(scopeEl.value, props.analyser, props.active, () => scopeMode.value, props.stereo));
-    if (specEl.value) stops.push(startSpectrogram(specEl.value, props.analyser, props.sampleRate, props.active));
+    if (!specEl.value) return;
+    spectrogram = startSpectrogram(specEl.value, props.analyser, props.sampleRate, props.active, () => props.playing);
+    stops.push(spectrogram.stop);
 });
+// File → New, or another song opened: the spectrogram starts again (item 109, the maintainer's note 2 after PR 229)
+watch(() => props.project, () => spectrogram?.clear());
 onBeforeUnmount(() => stops.forEach((s) => s()));
 </script>
 

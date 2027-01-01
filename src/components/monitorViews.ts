@@ -8,7 +8,7 @@
 // first visit the rail's top looked broken. The pure helpers are tested in monitorViews.test.ts.
 
 import { spectrumColour } from '../lib/padColour';
-import { everyViewFrame, themeVersion, watchOnScreen } from '../lib/viewClock';
+import { everyViewFrame, themeVersion, wakeViews, watchOnScreen } from '../lib/viewClock';
 
 // Helpers START
 
@@ -213,10 +213,12 @@ export function startScope(canvas: HTMLCanvasElement, analyser: AnalyserNode, ac
 // pad's colour. It scrolls SPEC_PX_PER_S while something sounds; it stops (keeping its picture)
 // at rest.
 export function startSpectrogram(canvas: HTMLCanvasElement, analyser: AnalyserNode, sampleRate: number,
-	active: () => boolean): () => void {
+	active: () => boolean, playing: () => boolean): { stop: () => void; clear: () => void } {
 	const ctx = canvas.getContext('2d');
-	if (!ctx) return () => { };
+	if (!ctx) return { stop: () => { }, clear: () => { } };
 	const screen = watchOnScreen(canvas);
+	// Another song (item 109, `clear`): an empty screen, and what still rings of the one before isn't drawn
+	let empty = false, ringing = false;
 	let bins: Uint8Array<ArrayBuffer> | null = null;
 	let bg = '';
 	let ink = '';
@@ -249,7 +251,7 @@ export function startSpectrogram(canvas: HTMLCanvasElement, analyser: AnalyserNo
 			nowBg = cssVar(canvas, '--mr-lcd-bg', '#0f141b');
 		}
 		const themeChanged = nowBg !== bg;
-		if (!active() && !themeChanged && canvas.width) { scrolling = false; return false; }
+		if (!active() && !themeChanged && !empty && canvas.width) { scrolling = ringing = false; return false; }
 		const before = canvas.width;
 		if (!fit(canvas, ctx!, true)) return false;
 		const dpr = window.devicePixelRatio || 1;
@@ -259,11 +261,17 @@ export function startSpectrogram(canvas: HTMLCanvasElement, analyser: AnalyserNo
 			light = cssVar(canvas, '--mr-light', '0') === '1'; // a light screen's colours (Sunrise)
 			colours.clear();
 			blank(0, W, H);
-			if (!active()) return false;
 		} else if (canvas.width > before) {
 			// Wider: the picture kept at the right, the room on its left blank (with the graticule)
 			blank(0, Math.ceil((canvas.width - before) / dpr), H);
 		}
+		if (empty) {
+			empty = false;
+			blank(0, W, H);
+		}
+		if (!active()) return scrolling = ringing = false;
+		if (ringing && !playing()) { scrolling = false; return; }
+		ringing = false;
 		// Scroll to the left by the time since the last tick (one column as it starts), the new
 		// columns at the right
 		owed = scrolling ? owed + (dt * SPEC_PX_PER_S) / 1000 : 1;
@@ -294,5 +302,5 @@ export function startSpectrogram(canvas: HTMLCanvasElement, analyser: AnalyserNo
 		}
 	}
 	const stop = everyViewFrame(draw);
-	return () => { stop(); screen.stop(); };
+	return { stop: () => { stop(); screen.stop(); }, clear: () => { empty = ringing = true; wakeViews(); } };
 }

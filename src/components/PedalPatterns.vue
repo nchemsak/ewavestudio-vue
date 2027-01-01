@@ -3,7 +3,7 @@
      need to be able to flip back and forth to see the difference in the ones where there is a
      difference"). The patterns A–F, from 1200 px, where the rail with its own is another part (Song): a
      key shows its pattern and plays it, as the rail's does, with a dot while it has pedals of its own.
-     Then SONG'S | JUST B: whose pedals and mix the pattern showing plays. What's B's own is kept while it
+     Then SONG | JUST B (SONG'S until item 109): whose pedals and mix the pattern showing plays. What's B's own is kept while it
      plays the song's (a small ring on its key), so the two can be told apart by ear, back and forth. -->
 <template>
     <div v-if="keys" class="pp-keys" role="group" aria-label="Patterns, from the pedals">
@@ -18,7 +18,7 @@
     <div ref="root" class="pp-whose" role="radiogroup" aria-label="These pedals play in" :style="slotColour(current)" @keydown="onKey">
         <button v-for="(just, i) in [false, true]" :key="i" type="button" role="radio" class="hw-cap hw-cap-sm hw-led-left pp-side" :class="{ 'hw-down': just === !!own[current], just }"
             :aria-checked="just === !!own[current] ? 'true' : 'false'" :tabindex="just === !!own[current] ? 0 : -1" :title="just ? justTip : songTip"
-            @click="emit('just', just)">{{ just ? `Just ${name}` : 'Song’s' }}</button>
+            @click="emit('just', just)">{{ just ? `Just ${name}` : 'Song' }}</button>
     </div>
 </template>
 

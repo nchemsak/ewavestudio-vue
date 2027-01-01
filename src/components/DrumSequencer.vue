@@ -386,7 +386,7 @@
 			<Teleport defer :to="wideFull ? '#song-place' : 'body'" :disabled="!wideFull">
 			<MachineRail v-if="synthInstrument" class="ds-rail" :song="wideFull" :inert="turned || undefined" :analyser="analyser" :stereo="stereoScope" :sampleRate="audioCtx.sampleRate"
 				:active="viewSource.active" :machines="railMachines" :chosen="machine"
-				:currentStep="currentStep" :playing="isPlaying" @toggle-mute="onRailMute" @update:level="onRailLevel"
+				:currentStep="currentStep" :playing="isPlaying" :project="projectShown" @toggle-mute="onRailMute" @update:level="onRailLevel"
 				@update:pedals="onRailPedals" :meter="machineLevel"
 				@toggle-fx="(id: MachineId) => { machineMix.fx[id] = !machineMix.fx[id]; }" @toggle-solo="(id: MachineId) => { machineMix.solo[id] = !machineMix.solo[id]; }"
 				@choose="(id: string) => { machine = id as any; }"
@@ -486,7 +486,7 @@
 					<div class="transport-right">
 						<TransportKeys wide-label song :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
 							:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" @song="rollWholeSong"
-							:song-style="songStyle" :rolled="rolledLine" @style="chooseStyle" @list="(on: boolean) => styleList = on">
+							:song-style="songStyle" @style="chooseStyle" @list="(on: boolean) => styleList = on">
 							<!-- What Play plays (item 92; look A of two): the pattern showing over and over, or the song -->
 							<template #plays><LoopSong :on="chainOn" :pattern="SLOT_NAMES[currentSlot]" :bars="songBars" :order="chainText(chain, chainRepeats)" @pick="playSong" /></template>
 						</TransportKeys>
@@ -574,7 +574,7 @@
 						@open-pad-settings="({ index, anchorRect }) => openBassPad(index, anchorRect)" />
 					<template v-else>
 					<!-- On a narrow Full view (item 71, the maintainer's note 24): pads 1–8 with their rows
-						 under them (the grid's `split`), then 9–16 with theirs, the rows named once -->
+						 under them (the grid's `split`), then 9–16 with theirs -->
 					<SynthStepGrid :name="synthInstrument.name" :current-step="currentStep" :min-hz="MIN_PAD_HZ"
 						:max-hz="MAX_PAD_HZ" v-model:steps="synthInstrument.steps"
 						v-model:velocities="synthInstrument.velocities" v-model:pitches="synthInstrument.pitches"
@@ -594,7 +594,7 @@
 					<!-- The Synth's rows (the plan's item 42): Accent, Slide and Noise, strips under the pads -->
 					<StepStrips :rows="SYNTH_STRIPS" :values="synthStripValues" :steps="synthInstrument.steps" :pitches="synthInstrument.pitches"
 						:noiseOn="noiseEnabled" :noiseTint="noiseHexFromMorph(noiseColor)" :cols="narrowPads ? 8 : 16" :from="narrowPads ? 8 : 0"
-						:unnamed="narrowPads" class="synth-strips" @set="setSynthStrip" />
+						class="synth-strips" @set="setSynthStrip" />
 					</template>
 
 				</div>
@@ -796,11 +796,11 @@
 						<SectionWrap id="fx" title="Pedals" v-model="collapsibleState['fx']">
 							<!-- The master switch (the plan's item 68): the whole song, after the pedals -->
 							<template #tools>
-								<!-- A pattern's own pedals and mix (item 73): SONG'S | JUST B; and the patterns A-F, to
+								<!-- A pattern's own pedals and mix (item 73): SONG | JUST B; and the patterns A-F, to
 								     go between them without leaving the pedals (item 102) -->
 								<PedalPatterns :keys="wideFull" :slots="slotView" :current="currentSlot" :queued="queuedSlot" :own="ownMarks" :kept="keptMarks" :differ="notTheSongs.map((k) => PEDAL_NAMES[k])"
 									@pick="(i, now) => { copyArmed = false; chooseSlot(i, now); }" @just="setJust" />
-								<PillSwitch v-model="masterEnabled" label="MASTER" name="Master"
+								<PillSwitch v-model="masterEnabled" class="fx-master" label="MASTER" name="Master"
 									tip="The whole song mastered: a low cut, gentle glue, a touch of air, and as loud as released music" />
 							</template>
 							<!-- (data-own: "not the song's" under a pedal) -->
@@ -1075,7 +1075,7 @@ import { drumKind, drumRoles, evolveKey, placeName, SOON_UNDER_BPM, type Energy,
 import { loadSongKit, songKit } from '../lib/patterns/songKit';
 import { ANY_STYLE, flavorIdFrom, loadedRecipes, loadRecipes, styleById } from '../lib/styles/styles';
 import { rolledBefore, rolledParts, rolledText } from '../lib/styles/rolled';
-import type { Flavor, StylePart, StyleRecipe } from '../lib/styles/recipes';
+import type { BassRecipe, Flavor, StylePart, StyleRecipe } from '../lib/styles/recipes';
 import {
 	lfoCutoffAt, lfoCutoffSwing, lfoPulseWidthAt, lfoPulseWidthRange, lfoBendAt, lfoBendRange,
 	lfoFmAmountAt, lfoFmAmountRange, lfoLevelAt, lfoLevelRange, type LfoView,
@@ -3671,7 +3671,9 @@ const { canUndo, canRedo } = history;
 function undo() { cancelQueued(); if (canUndo.value) say('Undone'); history.undo(); }
 function redo() { cancelQueued(); if (canRedo.value) say('Redone'); history.redo(); }
 // Opening or importing a project: nothing from the last one waits for its bar
-watch(() => project.projectId, () => { if (!project.isContinued) cancelQueued(); }); // Save as… keeps it
+// Counts the projects opened (the rail's spectrogram starts again with each). Save as… keeps both
+const projectShown = ref(0);
+watch(() => project.projectId, () => { if (!project.isContinued) { cancelQueued(); projectShown.value++; } });
 
 // SAVING END
 
@@ -3793,6 +3795,8 @@ function rollBassSound(track = true) {
 		if (track) count('dice/bass_sound');
 	});
 }
+// A line in a style, as loud as its flavour's (roll.ts's evenHeld)
+const rolledBass = (rc: BassRecipe, scale: KeyScale, r = Math.random) => R().evenHeld(R().styleBassPattern(rc, scale, r), bassVoice(bass), tempo.value);
 function applyBassSteps(steps: BassStep[], trimmed = false) {
 	Object.assign(bassLane, bassPatternFrom(steps, bassHz(), stepLength.value, trimmed));
 }
@@ -3805,7 +3809,7 @@ function chooseBassPattern(id: string) {
 function rollBassPattern(track = true) {
 	inStyle(() => {
 		const rc = styleRecipe('bass');
-		applyBassSteps(rc?.bass ? another(() => R().styleBassPattern(rc.bass!, melodyUi.keyScale as KeyScale, Math.random),
+		applyBassSteps(rc?.bass ? another(() => rolledBass(rc.bass!, melodyUi.keyScale as KeyScale),
 			(x) => bassPatternKey(bassPatternFrom(x, bassHz(), stepLength.value, true)), bassPatternKey(bassLane)) : randomBassPattern(), !!rc?.bass);
 		if (track) count('dice/bass_pattern');
 	});
@@ -4603,7 +4607,7 @@ function rollStyledSong(rc: StyleRecipe) {
 	const pat = R().styleSynthPattern(rc.synthPattern, scale, r, tempo.value);
 	applyPattern(projectState, pat, { min: MIN_PAD_HZ, max: MAX_PAD_HZ });
 	// Bass and the Drums rest in a flavour without them (their sounds stay)
-	if (rc.bass) { applyBassVoice(R().styleBassSound(rc.bass, r)); applyBassSteps(rc.bass.twin ? R().twinBass(pat, rc.bass) : R().styleBassPattern(rc.bass, scale, r), true); }
+	if (rc.bass) { applyBassVoice(R().styleBassSound(rc.bass, r)); applyBassSteps(rc.bass.twin ? R().twinBass(pat, rc.bass) : rolledBass(rc.bass, scale, r), true); }
 	else applyBassSteps(Array(16).fill(null));
 	if (rc.drums) {
 		setStyleKit(rc);
@@ -5396,6 +5400,14 @@ useAudioRest(audioCtx, {
 /* Where the Song part comes from 1200 px, a grid item itself */
 #song-place {
 	display: contents;
+}
+
+/* MASTER, in the Pedals' top line: the size of SONG and JUST B beside it (PedalPatterns.vue; item 109) */
+.fx-master :deep(.pill-switch) {
+	height: 22px;
+	padding: 0 8px 0 6px;
+	border-radius: 6px;
+	font: 600 11px var(--pt-font);
 }
 
 .ds-tabs {

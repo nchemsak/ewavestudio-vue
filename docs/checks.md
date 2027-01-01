@@ -150,7 +150,7 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
     and stop, with no errors in the console; the Melody Maker's falling notes come down onto the keys that light
     (item 99), and the guitar helper turned on, its fingers on the neck and its lamps counting down (item 98); while
     the Full view plays, its backs are turned round too (item 83: all four with their cables, a pedal's
-    key clicked, the sand in the cables seen moving, Drift unplugged and its label read, then the fronts again), and the drummer is put on (item 106: its drums an MP3, which each
+    key clicked, a cable seen getting lighter as a note goes through it, Drift unplugged and its label read, then the fronts again), and the drummer is put on (item 106: its drums an MP3, which each
     browser decodes its own way). Then a pad changed and a reload: the
     song nobody saved is there again (item 84's safety copy), and in the Full view once more after a Save.
     A line of the app's letters must be 11 px tall at 10 px, as in Chromium (item 85: docs/conventions.md,
@@ -224,7 +224,7 @@ Tools** (`PatternTools.vue`, 4.5 kB), fetched at start beside the app, as Drift'
 Item 97's parts are in a chunk of their own from the start (`components/simple/`, 8 kB, fetched as the Simple
 view shows), and with the classic LFO card removed it made 796.3 kB from 799.2.
 Item 100 gave the albums their fourteen covers (5 kB, and 18 kB of CSS) and split off **the sand in the cables**
-(`src/lib/sand.ts`, 3 kB, fetched as the Full view shows): 794.5 kB.
+(`src/lib/sand.ts`, 3 kB, fetched as the Full view shows; `cordLight.ts` in its place since item 109): 794.5 kB.
 Item 98's guitar helper is a chunk of its own (18 kB); its keys and settings brought the main chunk to 799.7 kB, so
 **Drift's pads in the Full view** (`DriftPads.vue`, 6 kB and 8 kB of CSS) are one too, fetched at start as phone mode's
 are: 794.5 kB.

@@ -554,7 +554,8 @@ until then, as in most of these notes.
   (`PedalPatterns.vue`, a small chunk of its own):
   - **PATTERN A–F**, from 1200 px (narrower, the rail with its own keys is in sight): a click shows the pattern, at the
     next bar while playing, Shift+click at once, as the rail's do (`chooseSlot()`). A dot on each with its own.
-  - **SONG'S | JUST B**, a pair where JUST B was one switch. **What's B's own is kept while it plays the song's**
+  - **SONG | JUST B** (SONG'S until item 109, the maintainer's note 12 after PR 229; as the phone's has always been), a pair where JUST B
+    was one switch. MASTER beside it is the same size since then (`.fx-master`). **What's B's own is kept while it plays the song's**
     (`chooseOwn()`; `patterns.ownAside`, saved only when there is one), and its dot is a ring. Until then turning it off
     threw it away, so the two could never be told apart by ear. Not kept when it's as the song's anyway. The Simple
     view's key and the phone's SONG | JUST B do the same. The engines don't know of it: a pattern whose own is put aside
