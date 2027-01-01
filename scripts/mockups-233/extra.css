@@ -1,0 +1,6 @@
+.snd{display:flex;flex-direction:column;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--edge)}
+.snd h3{margin:0 0 2px}.snd p{font-size:16px;margin:0 0 10px}.snd .vs{margin:auto 0 0}.snd .o{height:auto;margin-top:12px;justify-content:center;text-align:center}
+.snd .o strong{justify-content:center}
+.pick.bare{padding:0;border:0;background:none}
+.v{flex:1 1 104px}
+table{border-collapse:collapse;width:100%;font-size:16px}td,th{padding:7px 10px 7px 0;border-bottom:1px solid var(--edge);text-align:left;vertical-align:top}th{font-weight:800}td:nth-child(2){white-space:nowrap;font-weight:700}
