@@ -31,6 +31,25 @@ window.ptools = (k, v) => {
 	for (const e of $$('.pt-mk, .pt-mk *', root)) for (const a of at) e.setAttribute(a, '');
 };
 
+// Note 9b again (the maintainer: pads, loudness and Octave in one view, the other moves behind More). 'C' = Octave and More
+// along the foot, 'D' = beside the screen. Open, the five moves take their row from the screen: no other key moves
+window.ptools2 = (k, open) => {
+	const root = $('.pattern-tools'), live = $('.pt-live', root), at = scopes($('.pt-tile', live));
+	for (const e of $$('.pt-die', root)) e.style.display = 'none';
+	for (const q of ['.pt-pitch', '.pt-moves']) $(q, root).style.display = 'none';
+	const P = { left: 'M15 5l-8 7 8 7z', right: 'M9 5l8 7-8 7z', flip: 'M4 8h13l-4-4M20 16H7l4 4', up: 'M5 16l7-9 7 9z', down: 'M5 8l7 9 7-9z', upp: 'M5 4h14M12 21V9M6 14l6-6 6 6', downn: 'M5 20h14M12 3v12M6 10l6 6 6-6', open: 'M5 9l7 7 7-7', shut: 'M5 15l7-7 7 7' };
+	const svg = (n) => `<svg class="${/left|right|^up$|^down$/.test(n) ? 'solid' : ''}" viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`, key = (t, pic, c = '', after) => `<button class="pt-btn pt-mk ${c}">${after ? t + svg(pic) : svg(pic) + t}</button>`;
+	const more = key(open ? 'Less' : 'More', open ? 'shut' : 'open', `m-more ${open ? 'hw-down' : ''}`, 1), up = key('Octave up', 'upp'), down = key('Octave down', 'downn');
+	live.insertAdjacentHTML('beforeend', `<div class="m-foot">${k === 'C' ? up + down + more : key('Octave', 'upp') + key('Octave', 'downn') + more}</div>${open ? `<div class="m-moves">${key('Earlier', 'left')}${key('Later', 'right', '', 1)}${key('Reverse', 'flip')}${key('Note', 'up')}${key('Note', 'down')}</div>` : ''}`);
+	style(`.pt-row { grid-template: 11px minmax(0, 1fr) / repeat(5, minmax(0, 1fr)) !important; }
+	.pt-mk { display: flex !important; flex-direction: row !important; align-items: center; justify-content: center; gap: 6px; height: auto !important; min-height: 0 !important; min-width: 0; padding: 0 4px !important; font: 700 11.5px/1 var(--pt-font) !important; white-space: nowrap; }
+	.pt-mk svg { width: 12px !important; height: 12px !important; flex: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } .pt-mk svg.solid { width: 10px !important; fill: currentColor; stroke: none; }
+	.m-more.hw-down { color: var(--hw-led) !important; } .m-moves { grid-area: moves; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; } .m-moves .pt-mk { font-size: 11px !important; }
+	.m-foot { grid-area: foot; display: grid; gap: 7px; grid-template: ${k === 'C' ? '1fr / repeat(3, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr)) / 1fr'}; }
+	.pattern-tools .pt-live { gap: 9px 8px !important; grid-template: ${k === 'C' ? `"screen" minmax(0, 1fr) ${open ? '"moves" 28px ' : ''}"fills" 68px "loud" 68px "foot" 30px / minmax(0, 1fr)` : `"screen foot" minmax(0, 1fr) ${open ? '"moves moves" 28px ' : ''}"fills fills" 71px "loud loud" 71px / minmax(0, 1fr) 92px`} !important; }`);
+	for (const e of $$('.m-foot, .m-moves, .m-foot *, .m-moves *', root)) for (const a of at) e.setAttribute(a, '');
+};
+
 // Notes 1 and 2: the guitar helper as a window to drag. 'A' = small, 'B' = wide and low, 'big' = A pulled larger
 window.guitarWin = (k) => {
 	document.documentElement.classList.remove('gh-docked');
@@ -67,7 +86,23 @@ window.slotFile = () => {
 };
 
 // Note 9d: lo-fi and pump as tall together as the three beside them, with the same gap between
-window.pedals = () => style('.fx-pair { grid-template-rows: 82.3px 82.3px !important; row-gap: 18px !important; } .fx-pair > * { margin-block: 0 !important; } .fx-pair .is-deck { height: 82.3px !important; } .fx-pair .is-deck .deck-window { height: 50px !important; }');
+window.pedals = (amount = 0.4) => {
+	style(`.fx-pair { grid-template-rows: 82.3px 82.3px !important; row-gap: 18px !important; } .fx-pair > * { margin-block: 0 !important; } .fx-pair .is-deck { height: 82.3px !important; } .fx-pair .is-deck .deck-window { height: 54px !important; }
+	.fx-pair .is-deck .panel-bottom { justify-content: flex-end !important; gap: 0 !important; padding-block: 9px 0 !important; } .fx-pair .is-deck .effect-label { flex: 1; display: flex; align-items: center; justify-content: center; margin-top: 10px; padding: 0 0 1px !important; }
+	.pump-pedal .deck-window svg { inset: 0 !important; width: 100% !important; height: 100% !important; }`);
+	// Pump's picture to the foot of its window: what's let through is filled, and a small Amount dips far enough to see
+	const d = Math.cbrt(amount), rise = (x) => x * x * (3 - 2 * x), y = (v) => (5 + 35 * (1 - v)).toFixed(1); let p = '';
+	for (let k = 0; k < 4; k++) { p += `${k ? 'L' : 'M'}${k * 30} ${y(1)}`; for (let i = 0; i <= 12; i++) p += ` L${(k * 30 + 0.6 + (27 * i) / 12).toFixed(1)} ${y(1 - d * (1 - rise(i / 12)))}`; p += ` L${k * 30 + 30} ${y(1)} `; }
+	const svg = $('.pump-pedal .deck-window svg'), path = svg.querySelector('path:not(.mk-under)'); svg.setAttribute('viewBox', '0 0 120 44'); path.setAttribute('d', p); svg.querySelector('.mk-under')?.remove();
+	const u = path.cloneNode(); u.classList.add('mk-under'); u.setAttribute('d', `${p} L120 44 L0 44 Z`); u.style.cssText = 'fill: rgb(255 207 138 / .3); stroke: none'; path.before(u);
+};
+
+// Note 9a: the Noise card's six pad keys, in a small list at the Noise row's own name
+window.noiseList = (open) => {
+	const caps = $$('.rs-cap'), cap = caps[caps.length - 1], row = cap.closest('.rs-row'); cap.innerHTML = '<button class="mk-nz hw-cap">Noise <svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>'; row.style.position = 'relative';
+	if (open) cap.insertAdjacentHTML('beforeend', `<div class="mk-nl">${['Every 2', 'Backbeat', 'Offbeats', 'Accents', 'Invert', 'All'].map((n) => `<button class="hw-cap">${n}</button>`).join('')}</div>`);
+	style('.mk-nz { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 5px; font: 700 10px/10px var(--pt-font); letter-spacing: .08em; text-transform: uppercase; color: var(--cap-ink); margin: -3px 0 1px -4px; } .mk-nz svg { width: 9px; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; } .mk-nl { position: absolute; z-index: 9; left: 0; bottom: calc(100% + 5px); display: grid; grid-template-columns: repeat(3, 92px); gap: 6px; padding: 9px; border-radius: 10px; background: var(--pt-panel, #26241f); border: 1px solid color-mix(in oklab, var(--pt-text) 28%, transparent); box-shadow: 0 10px 30px rgb(0 0 0 / .6); } .mk-nl button { height: 28px; border-radius: 7px; font: 700 12px/1 var(--pt-font); letter-spacing: 0; text-transform: none; color: var(--cap-ink); }');
+};
 
 // Note 4: eight keys in the ambient row
 window.ambKeys = () => {

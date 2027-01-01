@@ -9,6 +9,8 @@ the built app, photographed after `sound.js` or `redraw.js` has redrawn a part o
 - `shots.cjs NAME...`: the pictures: `sound` (the Synth's Sound part, three layouts), and from `more.cjs` `tools`
   (Pattern Tools), `guitar` (the guitar helper in a window), `gear` (the settings, the page dimmed), `drummer`, `file`
   (your own file in a drum's list), `pedals` (lo-fi and pump taller) and `amb` (eight ambient keys).
+- `again.html`, `again-foot.html`, together `again-page.html`: the follow-up page, "Ephemeral Wave: three things, drawn again": Pattern Tools
+  once more (`tools2`), the noise keys' new place (`noise`) and the two pedals' names and picture.
 - `sound.js`, `redraw.js`: what each one redraws. `lib.cjs`: opens the app, rolls a song.
 
 To make them again: `npm run build`, `npm run preview`, then in this folder

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ephemeral Wave: three things, drawn again</title>
+<meta name="claude:search" content="A short follow-up page for a browser music app: a card of pattern tools drawn two ways with a More key, a new place for six noise presets, and two guitar pedals with their names and a picture put right. Two choices, copied as one line of text. Cream page, peach header, dark plum letters, green for what is chosen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL,CRSV,MONO@-15..0,300..1000,0..1,0..1,0..1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fffaf0;--band:#e3f3ee;--card:#fff;--ink:#2b2541;--dim:#5d5576;--edge:#e3d3da;--led:#0a6b47;--soft:#e2f4ea;--pink:#b81d74}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding:12px 0 96px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 Recursive,system-ui,sans-serif;font-variation-settings:"MONO" 0,"CASL" .4;overflow-x:clip;padding-bottom:84px}
+.w{max-width:1160px;margin:0 auto;padding-inline:max(4vw,16px)}
+h1{font-size:clamp(34px,5vw,52px);font-weight:900;font-variation-settings:"MONO" 0,"CASL" 1;line-height:1.05;letter-spacing:-.02em;margin:0 0 14px}
+h2{font-size:clamp(25px,3vw,32px);font-weight:850;font-variation-settings:"MONO" 0,"CASL" 1;line-height:1.15;margin:0 0 8px}
+h3{font-size:20px;font-weight:800;line-height:1.25;margin:0 0 4px}
+p{margin:0 0 12px;max-width:66ch}
+header{background:#ffc9b0;padding-block:clamp(26px,4vw,48px)}
+header .w{display:grid;gap:20px 40px;align-items:center}
+@media(min-width:820px){header .w{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+header img{width:100%;max-width:400px;margin-inline:auto;border-radius:0}
+section{padding-block:clamp(28px,4vw,52px)}
+section:nth-of-type(even){background:var(--band)}
+img{display:block;max-width:100%;height:auto;border-radius:10px}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--m,320px)),1fr));margin-top:16px}
+.cards>div{padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--edge)}
+.cards p:last-child{margin:0}
+.pick{margin-top:20px;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--edge)}
+.pick>b{display:block;margin-bottom:10px;font-size:18px}
+.opts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--m,230px)),1fr))}
+button{font:inherit;color:var(--ink);cursor:pointer;text-align:left}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.o{display:flex;flex-direction:column;gap:8px;min-height:48px;padding:10px 12px;border:2px solid var(--edge);border-radius:12px;background:#fffdfa;font-size:16px;line-height:1.35;height:100%}
+.o strong{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;font-weight:800}
+.o small{font-size:14.5px;color:var(--dim)}
+.o img{width:100%}
+.o em{font-style:normal;font-weight:700;font-size:13px;color:#fff;background:var(--pink);border-radius:99px;padding:1px 9px}
+.o[aria-pressed=true]{border-color:var(--led);background:var(--soft);box-shadow:inset 0 0 0 1px var(--led)}
+.o[aria-pressed=true] strong::after{content:"chosen";font-size:13px;font-weight:700;color:#fff;background:var(--led);border-radius:99px;padding:1px 9px}
+figure{margin:16px 0 0}figcaption{font-size:15px;color:var(--dim);margin-top:6px}
+.side{display:grid;gap:16px 32px;align-items:start}
+@media(min-width:820px){.side{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
+.side figure{margin:0}
+.deck{padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--edge);margin-top:16px}
+.vs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.v{flex:1 1 118px;min-height:46px;padding:6px 10px;border-radius:10px;border:2px solid var(--edge);background:#fffdfa;font-weight:700;font-size:15.5px;line-height:1.25;text-align:center}
+.v[aria-pressed=true]{border-color:var(--led);background:var(--led);color:#fff}
+.pl{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;margin-top:12px}
+.pb{width:56px;height:56px;border-radius:50%;border:0;background:var(--led);color:#fff;display:grid;place-items:center}
+.pb svg{width:24px;height:24px}
+.pl input{width:100%;height:44px;margin:0;accent-color:var(--led);cursor:pointer}
+.say{margin:8px 0 0;font-size:15.5px;min-height:3em;max-width:none}
+ol.pr{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.pr li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:start;padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--edge)}
+.pr b{font-size:26px;font-weight:900;line-height:1.1;font-variation-settings:"CASL" 1;color:var(--pink)}
+.pr p{margin:0}
+.bar{position:fixed;inset:auto 0 0 0;z-index:2;background:var(--ink);color:#fff;padding-block:10px}
+.bar .w{display:flex;gap:14px;align-items:center;justify-content:space-between}
+.cp{flex:none;min-height:48px;padding:8px 20px;border:0;border-radius:10px;background:#b8f0cf;color:#062b1b;font-weight:800;font-size:16px}
+#sum{font-size:15px;line-height:1.3}
+#out{position:fixed;inset:auto 16px 84px;max-width:680px;margin:0 auto;z-index:3;background:#fff;border:2px solid var(--led);border-radius:14px;padding:14px}
+#out textarea{width:100%;height:140px;font:inherit;font-size:16px;padding:10px;border-radius:9px;border:1px solid var(--edge);color:var(--ink);background:#fff}
+@media(max-width:560px){.o{padding:10px}.pick,.deck{padding:12px}.pr li{grid-template-columns:minmax(0,1fr);gap:4px}.fish{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.c{display:grid;grid-template-rows:1fr auto;gap:4px}
+.z{justify-self:start;min-height:44px;padding:4px 12px;border:0;background:none;color:var(--pink);font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+dialog{width:min(1440px,96vw);max-width:none;max-height:92vh;padding:12px;border:0;border-radius:14px;background:var(--ink);overflow:auto}
+dialog::backdrop{background:rgb(20 14 40 / .75)}
+dialog img{width:100%;min-width:900px}
+dialog button{position:sticky;left:0;top:0;display:block;min-height:44px;margin-bottom:8px;padding:4px 18px;border:0;border-radius:10px;background:#b8f0cf;color:#062b1b;font-weight:800}
+.num{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:10px 14px;align-items:center;margin-top:16px;font-size:16px}
+.num i{display:block;height:22px;border-radius:6px;background:#f2e6d2;overflow:hidden}.num i::before{content:"";display:block;height:100%;width:var(--v);background:var(--pink)}
+.two{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));margin-top:16px}.two figure{margin:0}
+ul{margin:0;padding-left:20px}li{margin-bottom:6px}
+.snd{display:flex;flex-direction:column;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--edge)}
+.snd h3{margin:0 0 2px}.snd p{font-size:16px;margin:0 0 10px}.snd .vs{margin:auto 0 0}.snd .o{height:auto;margin-top:12px;justify-content:center;text-align:center}
+.snd .o strong{justify-content:center}
+.pick.bare{padding:0;border:0;background:none}
+.v{flex:1 1 104px}
+table{border-collapse:collapse;width:100%;font-size:16px}td,th{padding:7px 10px 7px 0;border-bottom:1px solid var(--edge);text-align:left;vertical-align:top}th{font-weight:800}td:nth-child(2){white-space:nowrap;font-weight:700}
+</style></head><body>
+
+<header><div class="w" style="display:block">
+<h1>Three things, drawn again</h1>
+<p>Your other picks are settled and written down. These are the three you asked about, with <b>two choices left</b>.</p>
+</div></header>
+
+<main>
+<section><div class="w">
+<h2>Pattern Tools, your way (9b)</h2>
+<p>Pads, loudness and Octave are always there, and the dice are gone. <b>More</b> holds only the other five: Earlier, Later, Reverse, and a note up or down. The row it opens takes its room from the screen, so the pads and loudness keys never move.</p>
+<div class="pick" data-q="Pattern Tools"><b>Which one?</b><div class="opts" id="ptl" style="--m:100%"></div></div>
+</div></section>
+
+<section><div class="w">
+<h2>The noise presets (9a)</h2>
+<p><b>In layout A I had taken them out.</b> They hadn't moved anywhere. They only choose which pads get noise, which you can also do by tapping the Noise row under the pads, and Roll a song doesn't use them.</p>
+<p>If you use them, I'd move them rather than lose them: one small key on the Noise row's own name opens all six. You'd see the change right where it happens, and the Noise card stays as clean as in layout A.</p>
+<div class="pick" data-q="Noise presets"><b>Keep them?</b><div class="opts" id="nz" style="--m:380px"></div></div>
+</div></section>
+
+<section><div class="w">
+<h2>Lo-fi and pump (9d)</h2>
+<p>The names now sit halfway between ON/OFF and the bottom edge.</p>
+<figure><img src="img/pedals-A.jpg" width="1400" height="301" alt="The five pedals, with the names lo-fi and pump lower on their pedals, and pump's picture filling its display"></figure>
+<p style="margin-top:18px">Pump's picture was short on purpose: the wave shows how deep the sound dips, so a low Amount only used the top of the display. Now the wave dips further, and the part below it is filled in, so the display is full at any setting. Here it is at 10, 40 and 100%:</p>
+<figure style="max-width:598px"><img src="img/pump.jpg" width="1196" height="238" loading="lazy" alt="Pump's display three times, its wave deeper each time and the part under it filled to the bottom"></figure>
+<p style="margin-top:14px">There's nothing to choose here unless it still looks wrong to you.</p>
+</div></section>
+</main>
+
+<div class="bar"><div class="w"><span id="sum" role="status"></span><button class="cp" type="button">Copy my choices</button></div></div>
+<div id="out" hidden><label for="txt">Copy this into the chat:</label><textarea id="txt"></textarea></div>
+<dialog id="big" aria-label="A larger picture"><button type="button">Close</button><img alt=""></dialog>
+<script>
+{
+const $ = i => document.getElementById(i);
+// The choices: [answer, title, line, picture, my pick]
+const cards = (host, list, w, h) => { $(host).innerHTML = list.map(([o, title, line, img, mine]) => `<div class="c"><button class="o" type="button" data-o="${o}"><strong>${title}${mine ? ' <em>my pick</em>' : ''}</strong>${img ? `<img src="img/${img[0]}.jpg" width="${img[1]}" height="${img[2]}" loading="lazy" alt="">` : ''}<small>${line}</small></button>${img && img[1] > 1000 ? `<button class="z" type="button" data-z="${img[0]}" aria-label="Look closer: ${title}">Look closer</button>` : ''}</div>`).join(''); };
+cards('ptl', [
+  ['C', 'C. Along the bottom', 'Octave up, Octave down and More under the rest. The screen gets low while More is open.', ['tools-C', 1330, 534]],
+  ['D', 'D. Beside the screen', 'Octave stays where it is today, with More under it. What More opens is right below it, and the screen stays taller.', ['tools-D', 1330, 534], 1],
+]);
+cards('nz', [
+  ['On the Noise row', 'Yes, on the Noise row', 'Six keys behind one small one.', ['noise', 1096, 262], 1],
+  ['Take them out', 'No, take them out', 'You tap the Noise row yourself.'],
+]);
+
+const big = $('big');
+document.querySelectorAll('.z').forEach(b => b.addEventListener('click', () => { const i = big.querySelector('img'); i.src = `img/${b.dataset.z}.jpg`; i.alt = b.getAttribute('aria-label') || 'The picture, larger'; big.showModal(); big.scrollTo(0, 0); }));
+big.querySelector('button').addEventListener('click', () => big.close());
+big.addEventListener('click', e => { if (e.target === big) big.close(); });
+
+// The choices: kept in this browser, copied as one line
+const KEY = 'r233b-picks'; let P = {};
+try { P = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { /* none kept */ }
+const QS = [...document.querySelectorAll('.pick')], has = k => (P[k] || []).length > 0;
+function show() {
+  for (const q of QS) for (const b of q.querySelectorAll('.o')) b.setAttribute('aria-pressed', (P[q.dataset.q] || []).includes(b.dataset.o));
+  const n = QS.filter(q => has(q.dataset.q)).length;
+  $('sum').textContent = (n ? `${n} of ${QS.length} chosen.` : 'Nothing chosen yet.');
+}
+for (const q of QS) for (const b of q.querySelectorAll('.o')) b.addEventListener('click', () => {
+  const k = q.dataset.q, o = b.dataset.o, had = P[k] || [];
+  P[k] = had.includes(o) ? had.filter(x => x !== o) : q.dataset.many ? [...had, o] : [o];
+  try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (err) { /* not kept */ }
+  show();
+});
+document.querySelector('.cp').addEventListener('click', async e => {
+  const b = e.currentTarget, got = QS.filter(q => has(q.dataset.q)).map(q => `${q.dataset.q}: ${P[q.dataset.q].join(', ')}`), left = QS.filter(q => !has(q.dataset.q)), mine = left.some(q => q.querySelector('em')), ear = left.filter(q => !q.querySelector('em')).map(q => q.dataset.q);
+  const text = `${got.length ? got.join('. ') + '. ' : ''}${mine ? (got.length ? 'Your picks for the rest. ' : 'Your picks. ') : ''}${ear.length ? `Not decided yet: ${ear.join(', ')}. ` : ''}Start item 116.`;
+  try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; $('out').hidden = true; }
+  catch (err) { const t = document.querySelector('#out textarea'); $('out').hidden = false; t.value = text; t.focus(); t.select(); b.textContent = 'Copy it from here'; }
+  setTimeout(() => { b.textContent = 'Copy my choices'; }, 2500);
+});
+show();
+}
+</script>
+</body></html>

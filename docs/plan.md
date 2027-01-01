@@ -29,7 +29,7 @@ item 98: docs/guitar.md, "The guitar helper"; what it lacks is v3's.)
   four-chord song fills all 16 cells of the chain after 16 bars today.
 - The play-along page, above.
 - **The ten lessons** ("Lessons", under "Put off").
-- **A sound from a file** (item 44): still the first of what was put off.
+- **Patterns two bars long** (item 108, moved here after PR 233): it touches the pads, the saves, the export and every view.
 - **A song that remembers a knob's moves**, such as a filter opening over 16 bars.
 - **Notes played in** from a MIDI keyboard onto the pads.
 - **Drift through the overdrive**, and the chords Drift can't spell yet. Heavy gaze needed the first ("Decided in
@@ -42,14 +42,14 @@ item 98: docs/guitar.md, "The guitar helper"; what it lacks is v3's.)
   the maintainer's wish; dragging one to another album isn't needed. Later, exported as a set.
 - A word when one song is open in two tabs, the app's largest file
   split up, the Simple view's menu with icons drawn like the instruments, a glow only on what's
-  sounding, and the Noise card's six fill keys gone (they repeat the row under the pads).
+  sounding.
 
 ## Put off
 
 Put off after PR 161 (the maintainer's call: not sure yet that 44 and 45 are worth it, and
 the upgrades later too; ask before starting one):
 
-44. **Load a sound from a file**: a file dropped (or picked) on the Sample strip or a Drums slot,
+44. **Load a sound from a file** (the Drums slots' half is item 118 since the review after PR 233; the Sample strip's is still here): a file dropped (or picked) on the Sample strip or a Drums slot,
     trimmed and kept as a recording is (a few seconds at most: it's saved in the project); offline,
     any library. Instead of a dice that fetches random sounds from an online library (the
     maintainer's idea): Freesound needs an API key, which would sit in the page, a limit (reported
@@ -706,6 +706,43 @@ one PR, item 115, before 112.** Note by note:
   empty); a sound picked is heard, the kept ones have a ✕ in the list (docs/drums.md, "The Drums machine").
 - **Note 8, "8 kicks" and the milliseconds**: how many recordings the drummer picks from, by how hard a hit is, so nothing to choose: out, with
   the lengths.
+
+Decided in the review after PR 233 (the maintainer's nine notes, 1 January 2027: "push back on any updates you disagree with"; Claude's review
+page "Ephemeral Wave: your notes after PR 233", private to the maintainer, nine choices: "Guitar window: A. Capo: Off at first. New ambient
+sounds: Coyotes, Stream, Morning birds, Train tracks. Thunder: Take it out. Your files: Drums. Reverse: Once a bar. Synth sound: A. Two-bar
+patterns: Version 3. Your picks for the rest."; the mockups: `scripts/mockups-233/`; the sounds: `scripts/audition-ambience-233/`). **Items 116,
+117 and 118, before 112.** Note by note:
+- **Note 1, the guitar helper moves the page**: it was a strip along the foot by their own pick after PR 229. **A, a small window** (B was wide
+  and low) that's dragged by its top edge and pulled larger by its corner, and opens where it was left; nothing behind it moves, and all of it
+  still works. The small views keep the whole screen (item 116).
+- **Note 2, its words**: no note needs a capo; "G sounds as A" was a G shape with one on, "Am7, for Am9" a plainer chord that fits. All such words
+  go, with "Your hand" and "counted from the neck's end"; "Frets 4 to 7" stays. **The capo off until it's turned on** (rather than gone).
+- **Note 3, the drummer's words**: "Your beat, plus fills", and a small ring on the kit's key while its drums are fetched, the first time only
+  (a kit already fetched said "Fetching its drums…" too).
+- **Note 4, more ambient sounds**: nine made in code, since Claude couldn't fetch free recordings in that session. **Picked: Coyotes, Stream, Morning
+  birds and Train tracks** (in time with the song), as they're heard on the page; turned down: a café's crowd, a city street, wolves, a campfire and a
+  steadier storm. **Thunder out** of the row (its two claps in 24 s follow nothing); a song saved with it still plays it. Eight keys fill the row (item 118).
+- **Note 5, a sound of one's own** (item 44, back from "Put off"): in **any of the four Drums slots**, "Your own file" at the top of a slot's list, or a
+  file dropped on the slot; what the browser can play, up to 10 MB, the first 5 s kept in the song; it never leaves the computer; a share link
+  leaves it out. Not the Synth's Sample key now (item 118).
+- **Note 6, Drift's presets in Roll a song**: counted over 4,400 rolled songs. Haze 27 %, Strings 25 %, Tide 20 %, Glass 6 %, Pump 3 %, Strum 2 %, Trance
+  2 %, Reverse 0.5 % (one of Drag's three), Shimmer never. Shimmer, Reverse, Strum and Trance get more in item 113.
+- **Note 7, Reverse**: it worked as it was made, two swells a bar. **Once a bar**, rising into the next; a saved song keeps its two.
+- **Note 8, the settings dim the page**, as the File menu does: as asked.
+- **Note 9a, the Synth's Sound**: **A, all on one page**: the waves, Sing, Sample and Random one set of larger keys, twelve even places; then two
+  straight rows; Pitch, FM and Unison without their screens, with all their knobs. (B had the waves along the top; C two pages.) The Noise card's six
+  keys: see the follow-up below.
+- **Note 9b, Pattern Tools**: the two dice out (Roll a song never used them). Both mockups turned down (A, everything but the pads behind a
+  More key; B, Claude's pick, three tabs): "show all pads, loudness, and octave up and octave down in 1 view and then the More to contain the other
+  move tools". Drawn again so, C and D.
+- **Note 9c, Falling notes** show the next pattern's own notes in Song mode: as asked.
+- **Note 9d, lo-fi and pump** as tall together as the other three, the same gap between. Then, on the mockup: their names halfway between ON/OFF and
+  the foot, and Pump's picture filling its display (its depth is Amount, so a low one left the lower half empty: now it dips further, filled under it).
+- **Two-bar patterns (108) to v3**, as these are three more PRs in January.
+
+The follow-up ("Ephemeral Wave: three things, drawn again", 1 January 2027, two choices, **not answered yet**): **Pattern Tools** C (Octave and More
+along the foot) or D (beside the screen, Claude's pick); **the Noise card's six keys**, which layout A had taken out ("Are those just removed or moved
+elsewhere?"): behind a small key at the Noise row's name under the pads (Claude's pick), or out.
 
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and

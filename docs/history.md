@@ -364,6 +364,10 @@ notes I make while playing with the app"; Claude's review page "Ephemeral Wave: 
 January 2027; `scripts/mockups-232/`), two of them "another miscommunication" (Chop's cuts, and the word beside the dot), became one
 item, 115, before 112: docs/plan.md, "Decided in the review after PR 232". It was PR 233.
 
+**After PR 233, the maintainer's nine notes** ("Any of these changes can be bundled and combined to make fewer pull requests"; Claude's review page
+"Ephemeral Wave: your notes after PR 233", private to the maintainer, 1 January 2027; `scripts/mockups-233/`, `scripts/audition-ambience-233/`) became
+items 116, 117 and 118, before 112, and moved two-bar patterns (108) to v3: docs/plan.md, "Decided in the review after PR 233".
+
 ## Done
 
 Done:
