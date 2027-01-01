@@ -5122,10 +5122,17 @@ test('Ctrl+Z in the song name box undoes typing, not the pattern', async ({ page
 	await page.waitForTimeout(SETTLED);
 	await turnOnPads(page, [0]);
 	await page.waitForTimeout(SETTLED);
-	const name = songName(page);
-	await name.click();
+	// (the Simple view's ☰ has the box; the top bar's name is only read since item 115)
+	await toSimpleView(page);
+	await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	const box = page.getByRole('dialog', { name: 'Menu' }).getByRole('textbox', { name: 'Song name' });
+	await box.click();
 	await page.keyboard.type('abc');
+	await expect(box).toHaveValue('abc');
 	await page.keyboard.press('Control+z');
+	await expect(box).not.toHaveValue('abc');
+	await box.fill('');
+	await toFullView(page);
 	await expect(page.locator('.pad-row .padTEST.selected')).toHaveCount(1);
 });
 
