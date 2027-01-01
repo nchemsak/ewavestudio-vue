@@ -155,7 +155,9 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
     A line of the app's letters must be 11 px tall at 10 px, as in Chromium (item 85: docs/conventions.md,
     "The type"). A press counts once it goes down: WebKit sends no click for one on a lit pad, whose light, under
     the pointer, goes as it's let go; asked for the click, the check pressed it twice, off and on again (item 100).
-    `--shots=<folder>` keeps a screenshot of each. Run it alone: two at once on one computer are too slow for its waits. It has no touch screen, so phone mode isn't
+    `--shots=<folder>` keeps a screenshot of each. Run it alone: two at once on one computer are too slow for its waits (and one stopped half way
+    leaves its browser going for a while). Even alone it misses a step now and then, as it does on a build that passed before ("the backs didn't turn to their fronts", in PR 228):
+    run it again, and look into what fails twice. It has no touch screen, so phone mode isn't
     seen. Run it after a change to a template's markup or to what runs as the app starts, and
     for anything an iPhone or iPad does differently. Its output names the error, which a real
     device hides. On a device, Chrome's `chrome://inspect` (Start logging, then open the app in
