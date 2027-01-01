@@ -498,4 +498,15 @@ watch(() => props.phone, (v) => { localPhone.value = !!v; });
     margin-right: -2px;
     padding-inline: 0;
 }
+
+/* A narrow deck (a phone held upright) has no room for both: the telephone's a key, the reels a picture */
+@container (max-width: 360px) {
+    .is-deck .deck-window {
+        display: none;
+    }
+
+    .is-deck .tel {
+        justify-self: center;
+    }
+}
 </style>

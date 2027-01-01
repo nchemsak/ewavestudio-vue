@@ -4188,12 +4188,13 @@ test("item 117: PHONE is a telephone whose handset lifts, inside the pedal at ev
 	await expect(phone).toHaveAttribute('aria-checked', 'true');
 	await expect.poll(async () => (await hand())[1]).toBe(-14);
 	await expect(phone.locator('.t-waves')).toHaveCSS('opacity', '1');
-	await page.setViewportSize({ width: 1024, height: 900 });
-	await page.getByRole('tab', { name: 'Pedals' }).click();
-	const box = (await deck.boundingBox())!;
-	const sw = (await phone.boundingBox())!;
-	expect(sw.x + sw.width).toBeLessThanOrEqual(box.x + box.width);
-	expect([sw.y >= box.y, sw.y + sw.height <= box.y + box.height], 'the telephone on the deck').toEqual([true, true]);
+	for (const width of [1600, 1024, 390, 360]) {
+		await page.setViewportSize({ width, height: 900 });
+		if (width < 1200) await page.getByRole('tab', { name: 'Pedals' }).click();
+		const [box, sw, vinyl] = (await Promise.all([deck, phone, deck.getByRole('radio', { name: 'Vinyl' })].map((l) => l.boundingBox()))) as { x: number; y: number; width: number; height: number }[];
+		expect([sw.y >= box.y, sw.y + sw.height <= box.y + box.height, sw.x + sw.width <= box.x + box.width], `${width}: the telephone on the deck`).toEqual([true, true, true]);
+		expect(sw.x - (vinyl.x + vinyl.width), `${width}: clear of VINYL`).toBeGreaterThan(0);
+	}
 	await page.setViewportSize({ width: 1600, height: 1000 });
 
 	// The rail: short titles
@@ -17135,7 +17136,7 @@ test('item 71: a pad\'s ⋮ shows on hover or focus; narrow, the rows under each
 				pad8: box(cols[7]).bottom, pad9: box(cols[8]).top, pad16: box(cols[15]).bottom,
 				first: [box(first).top, box(first).bottom], second: box(second).top,
 				keys: [first.querySelectorAll('.rs-row')[0].querySelectorAll('.rs-key').length, second.querySelectorAll('.rs-row')[0].querySelectorAll('.rs-key').length],
-				names: [first, second].map((s) => [...s.querySelectorAll('.rs-cap')].map((c) => c.firstChild!.textContent!.trim())),
+				names: [first, second].map((s) => [...s.querySelectorAll('.rs-cap')].map((c) => c.textContent!.replace(/·.*/, '').trim())),
 				off: [first, second].flatMap((s, half) => [...s.querySelectorAll('.rs-row')[0].querySelectorAll('.rs-key')].map((k, i) => {
 					const key = box(k), pad = box(cols[half * 8 + i].querySelector('.pad') ?? cols[half * 8 + i]);
 					return Math.abs(key.left + key.width / 2 - pad.left - pad.width / 2);
@@ -20046,6 +20047,9 @@ test('item 109: the front\'s cable in each theme\'s own colour, a touch lighter 
 test('item 117: the cord from the top bar into the pads\' piece: its socket on the bar, its plug on the piece\'s edge, in the theme\'s colour and lighter on the beat as the middle\'s; a long song name ends before it, a menu opens over it; only from 1200 px', async ({ page }) => {
 	const box = (sel: string) => page.locator(sel).first().evaluate((e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; });
 	const key = (sel: string) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).getPropertyValue('--k').trim());
+	// In the bar's middle; a name too long for that pushes it on
+	const middle = async () => { const s = await box('.tc-socket'), b = await box('.ds-topbar'); return Math.round((s.l + s.r) / 2 - b.l); };
+	await expect.poll(middle).toBe(672);
 	page.once('dialog', (d) => d.accept('A very long name for a song, longer than most of them will ever be'));
 	await chooseFromFileMenu(page, 'Rename…');
 	await expect(page.locator('.pc-song')).toContainText('A very long name');
@@ -20054,8 +20058,9 @@ test('item 117: the cord from the top bar into the pads\' piece: its socket on t
 		const at = `${width} × ${height}`;
 		await expect(page.locator('.tc .cord-body')).toHaveCount(1);
 		await expect.poll(async () => Math.abs((await box('.tc .cord-metal')).b - (await box('.ds-transport')).t), at).toBeLessThanOrEqual(3); // (the plug in the pads' edge)
+		await expect.poll(async () => (await box('.tc-socket')).l - (await box('.pc-song')).r, at).toBeGreaterThan(8);
 		const [bar, socket, name, keys, cord] = await Promise.all(['.ds-topbar', '.tc-socket', '.pc-song', '.simple-key', '.tc .cord-body'].map(box));
-		expect([socket.t > bar.t, socket.b < bar.b, socket.l - name.r > 8, keys.l - cord.r > 20], at).toEqual([true, true, true, true]);
+		expect([socket.t > bar.t, socket.b < bar.b, name.r - name.l > 400, keys.l - cord.r > 4], at).toEqual([true, true, true, true]);
 	}
 	// A picture: it takes no press; File's menu is over it
 	expect(await page.locator('.tc').evaluate((e) => [e.getAttribute('aria-hidden'), getComputedStyle(e).pointerEvents])).toEqual(['true', 'none']);
@@ -20997,6 +21002,7 @@ test('item 87: Note ▾ and ▴ move an instrument\'s notes one step along the s
 		d.melody.keyScale = 'harmonicMinor';
 	});
 	await openPart(page, 'Compose');
+	await showMoves(page);
 	const move = page.getByRole('group', { name: 'Move', exact: true });
 	const up = move.getByRole('button', { name: 'Note up' }), down = move.getByRole('button', { name: 'Note down' });
 	// The Synth in A harmonic minor (A B C D E F G♯)
@@ -21018,6 +21024,7 @@ test('item 87: Note ▾ and ▴ move an instrument\'s notes one step along the s
 	await showKey(page, 'Synth').click();
 	await importChanged(page, 'item87-no-scale', (d) => { d.melody.keyScale = 'none'; });
 	await openPart(page, 'Compose');
+	await showMoves(page);
 	await up.click();
 	expect(await synthNotes()).toEqual([58, 61, 65]);
 	// A drum hit has no note

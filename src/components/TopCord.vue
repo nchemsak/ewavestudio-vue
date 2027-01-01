@@ -31,20 +31,25 @@ const root = ref<HTMLElement | null>(null);
 const size = ref({ w: 0, h: 0 }), from = ref({ x: 0, y: 0 }), to = ref({ x: 0, y: 0 });
 const { cords, paths, shades, plugs, canvas, set, run, push } = useCords();
 // The box is the gap between the two (28 px; 14 in a low window, where the cord is thinner and hangs less, as
-// the middle's is), and the cord's socket is above it, on the top bar's face
+// the middle's is), and the cord's socket is above it, on the top bar's face, in its middle. A long song's name
+// comes first: the cord starts after it, and gets shorter where the keys at the bar's right end are near
+const MIDDLE = 672, LEAST = 88;
 const TALL = { up: 24, wide: 178, plug: .82, width: 10, sag: 126, reach: 108 }, LOW = { up: 25, wide: 150, plug: .62, width: 8.6, sag: 88, reach: 76 };
 function lay() {
     const o = root.value?.getBoundingClientRect();
     if (!o?.width) return set([]);
     size.value = { w: Math.round(o.width), h: Math.round(o.height) };
-    const k = o.height < 20 ? LOW : TALL, x = 672; // (the bar's middle; the song's name ends before it: ProjectControls.vue)
+    const k = o.height < 20 ? LOW : TALL;
+    const x = Math.round(Math.max(MIDDLE, (name ? name.getBoundingClientRect().right - o.left : 0) + 26));
+    const wide = Math.max(LEAST, Math.min(k.wide, (keys ? keys.getBoundingClientRect().left - o.left : Infinity) - x - 12));
+    const part = wide / k.wide;
     from.value = { x, y: -k.up };
-    to.value = { x: x + k.wide, y: Math.round(o.height) };
+    to.value = { x: x + wide, y: Math.round(o.height) };
     const plug = 30 * k.plug;
     set([{
         id: 'top', colour: 'var(--cord-front)', light: LIGHT, width: k.width, off: k.width,
         a: { ...from.value, dx: 0, dy: 0 }, b: { x: to.value.x, y: to.value.y - plug, dx: 0, dy: -1 },
-        hang: { reach: k.reach, sagA: k.sag, sagB: 0, leanA: .16 },
+        hang: { reach: k.reach * part, sagA: k.sag, sagB: 0, leanA: .16 },
         plugs: [{ kind: 'front', ...from.value, size: k.plug }, { kind: 'side', ...to.value, turn: 270, size: k.plug }],
     }]);
 }
@@ -54,12 +59,14 @@ watch(() => (props.clock.playing.value ? props.clock.step.value : -1), (s, was) 
     if (s % 4 === 0) run('top');
 });
 
-let ro: ResizeObserver | null = null;
+let ro: ResizeObserver | null = null, name: Element | null = null, keys: Element | null = null;
 onMounted(() => {
+    name = document.querySelector('.ds-topbar .pc-song');
+    keys = document.querySelector('.ds-topbar .pc-right');
     lay();
     if (!root.value) return;
     ro = new ResizeObserver(() => lay());
-    ro.observe(root.value);
+    for (const e of [root.value, name, keys]) if (e) ro.observe(e);
 });
 onBeforeUnmount(() => ro?.disconnect());
 </script>

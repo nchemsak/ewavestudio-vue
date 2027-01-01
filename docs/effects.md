@@ -158,7 +158,8 @@ until then, as in most of these notes.
     handset lifting a touch under the mouse, and the whole of it sinking as it's pressed. On, the handset is off its
     hook with sound coming out of it and its light is lit. An inline drawing in `TapeEffect.vue` (`.tel`), 58 px on the deck,
     84 in the Simple view, as wide as its half of the stomp box on a phone (where the pedal's own light is enough, so it
-    has none). The same red in every theme. Still one `role="switch"`, "Phone line". With reduced motion it's just up or down.
+    has none). The same red in every theme. On a narrow deck (a phone held upright, in the
+    Full view) the reels' window goes, as there's no room for both. Still one `role="switch"`, "Phone line". With reduced motion it's just up or down.
   - **The switch** it was (the plan's
   item 28; the pedals' small toggle, `PedalSwitch`, until then, smaller and higher than TAPE |
   VINYL): the same slide switch as TAPE | VINYL (`.mode-switch.phone-switch`, one `role="switch"`
@@ -168,7 +169,7 @@ until then, as in most of these notes.
   (`'age wobble mode sw'`), both upright at every width (TAPE | VINYL lay flat on a deck over
   400 px until item 28, where PHONE, as wide, ran off the deck), the deck's window and gaps
   narrower under 360 px (a phone held upright) so it fits. Browser tests: the telephone (its handset at rest, under the mouse and
-  on; inside the deck at 1600 and 1024 px), and the switch (greyed out while off, beside VINYL,
+  on; inside the deck and clear of VINYL from 1600 to 360 px), and the switch (greyed out while off, beside VINYL,
   saved, undone) and an export: 110 Hz all but gone, 880 Hz kept, left and right the same, the
   stems adding up.
 - **Live** (`liveEngine.ts`, the `Tape` section): the switch crossfades between round the

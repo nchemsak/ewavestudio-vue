@@ -769,7 +769,7 @@ A, C. Small window: B. Tablet: A. Telephone: B. Guitar chords: Small shapes. Pla
 
 Decided in item 117 (Claude's, in building it): **the Sound layout is the same one at every width of the Full view**, not only on a computer's; **More closes again**
 on the next visit, as the five moves are the ones used least; **Noise's list stays open** until it's pressed away from, so two layouts can be
-compared; the cord is **at one fixed place**, and a song's name ends before it.
+compared; the cord **makes way for a long song's name**, which keeps its 50 letters.
 
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and
