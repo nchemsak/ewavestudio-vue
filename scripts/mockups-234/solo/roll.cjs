@@ -1,0 +1,5 @@
+const L = require('../../mockups-233/lib.cjs'), fs = require('fs'), D = process.env.OUT ?? '.';
+(async () => { const X = await L.start(); await Promise.all([11, 12, 13].map(async (seed) => { const p = await X.open(1440, 900, { port: 4181, seed }); await p.waitForTimeout(1500);
+	for (let i = 0; i < 30; i++) { await X.roll(p, /Lo-fi|Lofi/); const t = await p.locator('.sd-roll').innerText(); if (/Downtempo/.test(t)) { console.log(seed, i, t); break; } }
+	await p.getByRole('button', { name: 'File ▾' }).click(); await p.waitForTimeout(300); console.log(seed, (await p.locator('[role=menuitem]').allInnerTexts()).join('|')); await p.screenshot({ path: D + '/m' + seed + '.png' }); if (seed === 11) console.log((await p.getByRole('menuitem').allInnerTexts()).join('|'));
+	await p.getByRole('menuitem', { name: /Song files/i }).first().click(); await p.waitForTimeout(300); const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('menuitem', { name: 'Download this song' }).click()]); fs.copyFileSync(await dl.path(), `${D}/song${seed}.json`); })); await X.b.close(); })();

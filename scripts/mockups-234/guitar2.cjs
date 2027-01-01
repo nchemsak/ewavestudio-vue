@@ -1,0 +1,5 @@
+const L = require('../mockups-233/lib.cjs'), S = process.env.OUT ?? '.';
+(async () => { const X = await L.start(); await Promise.all(['-', 'gn', 'g1_gn', 'gn_capo'].map(async (m) => { const p = await X.open(1440, 900, { port: 4181, seed: 2, q: `?m=${m.replace(/_/g, ',')}`, dsf: 2, theme: { guitar: JSON.stringify({ on: true, left: false, withCapo: m.includes('capo') }) } }); await p.waitForTimeout(1500); await X.roll(p, 'Daydream');
+	await p.getByRole('button', { name: 'Guitar helper' }).first().click(); await p.getByRole('radio', { name: /^Loop/ }).first().click(); await p.getByRole('tab', { name: /^Song/ }).first().click(); await p.waitForTimeout(300);
+	for (const k of m === 'gn' ? ['C'] : ['C']) { await p.getByRole('button', { name: `Pattern ${k}`, exact: true }).first().click(); await p.waitForTimeout(700); await p.locator('.gh-sheet').screenshot({ path: `${S}/fsm-${m}.png` }); }
+	if (m === 'gn') { await p.getByRole('radio', { name: 'Play along' }).or(p.getByRole('button', { name: 'Play along' })).first().click(); await p.waitForTimeout(500); await p.locator('.gh-sheet').screenshot({ path: `${S}/fsm-along.png` }); } })); await X.b.close(); })();

@@ -1,0 +1,5 @@
+const L = require('../mockups-233/lib.cjs'), S = process.env.OUT ?? '.';
+(async () => { const X = await L.start(); await Promise.all(['-', 'f1', 'f2'].map(async (m) => { const p = await X.open(844, 390, { port: 4181, q: `?m=${m}`, dsf: 3, touch: true }); await p.waitForTimeout(1500);
+	try { await p.locator('.pl-tabs button, [role=tab]').filter({ hasText: /^(FX|Pedals)$/ }).first().click(); } catch (e) { console.log(await p.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.offsetWidth).map((b) => b.innerText || b.ariaLabel).join('|').slice(0, 900))); return; }
+	await p.waitForTimeout(600); const led = p.locator('.tape-pedal .footswitch:visible').first(); if (await led.getAttribute('aria-pressed') === 'false') await led.click();
+	const sw = p.locator('[aria-label="Phone line"]:visible').first(); if (await sw.getAttribute('aria-checked') === 'false') await sw.click(); await p.waitForTimeout(600); await p.screenshot({ path: `${S}/telp-${m}.png` }); })); await X.b.close(); })();
