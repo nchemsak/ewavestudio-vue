@@ -3,20 +3,20 @@
     <!-- PHONE MENU START
          Phone mode's ☰ menu (the plan's item 22, option C of three mockups): the whole screen.
          At the top the name (rename), Save with its dot, and ✕; on the left the actions as big
-         tiles over the theme; on the right the saved projects, always shown (Open needs no page of
+         tiles over the theme; on the right the saved songs, always shown (Open needs no page of
          its own), each with its date and a delete. The same component as the desktop's top bar,
          so both use the same Save, Open, Share and Import (PhoneLayout opens it; `menu`). The
          Simple view lays it out its own way (item 72: _playView.scss, "The ☰ menu"); `data-tile`
          gives each action its colour there. -->
-    <div v-if="props.menu" class="pc-pm" role="region" aria-label="Project controls">
+    <div v-if="props.menu" class="pc-pm" role="region" aria-label="Song controls">
         <div class="pc-pm-head">
             <!-- The logo (item 93): its name too where there's room (the Simple view) -->
             <AppLogo class="pc-pm-logo" :words="props.play" label="Ephemeral Wave Studio" />
             <input v-model="nameDraft" class="pc-name" :disabled="!store.loaded" @change="rename"
-                @keydown.enter.prevent="rename" aria-label="Project name" placeholder="Name this project" />
-            <button class="pc-pm-save pc-primary" :disabled="!store.loaded || !dirty || status === 'saving'" @click="saveNow">
+                @keydown.enter.prevent="rename" aria-label="Song name" placeholder="Name this song" />
+            <button class="pc-pm-save pc-primary" :disabled="!unsaved || status === 'saving'" @click="saveNow">
                 <span v-if="status === 'saving'">Saving…</span>
-                <span v-else-if="dirty">Save</span>
+                <span v-else-if="unsaved">Save</span>
                 <span v-else>Saved</span>
                 <span class="pc-dot" :class="dotClass" aria-hidden="true"></span>
             </button>
@@ -28,24 +28,24 @@
                 <!-- The actions; Reset… asks first, in their place (two taps, and Undo brings it back) -->
                 <div v-if="!resetAsk" class="pc-pm-tiles">
                     <button class="pc-pm-tile" data-tile="new" @click="newProject()">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M12 10v7M8.5 13.5h7" /></svg>New</button>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M12 10v7M8.5 13.5h7" /></svg><span>New song</span></button>
                     <button class="pc-pm-tile" data-tile="saveas" :disabled="!store.loaded" @click="saveAs">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h8l3 3v11H8z" /><path d="M5 17V4h8" /></svg>Save as…</button>
-                    <button class="pc-pm-tile" data-tile="share" :disabled="!store.loaded" aria-label="Share link…" @click="shareLink">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="17" cy="5.5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="17" cy="18.5" r="2.5" /><path d="m8.2 10.8 6.6-4M8.2 13.2l6.6 4" /></svg>Share link</button>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h8l3 3v11H8z" /><path d="M5 17V4h8" /></svg><span>Save a copy…</span></button>
+                    <button class="pc-pm-tile" data-tile="share" :disabled="!store.loaded" aria-label="Share a link" @click="shareLink">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="17" cy="5.5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="17" cy="18.5" r="2.5" /><path d="m8.2 10.8 6.6-4M8.2 13.2l6.6 4" /></svg><span>Share a link</span></button>
                     <button class="pc-pm-tile" data-tile="audio" :disabled="!store.loaded || props.exporting" aria-label="Export audio…" @click="exportAudioFromMenu">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2" /></svg>{{ props.exporting ? 'Exporting…' : 'Export audio' }}</button>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2" /></svg><span>{{ props.exporting ? 'Exporting…' : 'Export audio' }}</span></button>
                     <button class="pc-pm-tile" data-tile="export" :disabled="!store.loaded" @click="exportJson">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5" /><path d="M4 16v4h16v-4" /></svg>Save to a file</button>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5" /><path d="M4 16v4h16v-4" /></svg><span>Download this song</span></button>
                     <button class="pc-pm-tile" data-tile="import" @click="triggerImport">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5" /><path d="M4 16v4h16v-4" /></svg>Open a file</button>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5" /><path d="M4 16v4h16v-4" /></svg><span>Open a song file</span></button>
                     <!-- The whole synth: the Full view (item 51; phone mode's was "Desktop view" until
                          item 85: it's the one the Simple view goes to) -->
                     <button class="pc-pm-tile" data-tile="full"
                         :title="props.play ? 'The whole synth' : 'The whole synth, as on a computer'" @click="emit('desktop')">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5" /><path d="M9 20h6M12 16v4" /></svg>Full view</button>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5" /><path d="M9 20h6M12 16v4" /></svg><span>Full view</span></button>
                     <button class="pc-pm-tile pc-pm-danger" data-tile="reset" title="Start over with blank pads (Undo brings them back)" @click="resetAsk = true">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" /><path d="M4 4v4.5h4.5" /></svg>Reset…</button>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" /><path d="M4 4v4.5h4.5" /></svg><span>Reset…</span></button>
                 </div>
                 <div v-else class="pc-pm-reset">
                     <p>Start again with empty pads? Undo brings them back.</p>
@@ -104,7 +104,7 @@
                 <!-- Where they live, and a copy of them (item 81); in its place, once, the reminder -->
                 <div v-if="projects.length" class="pc-pm-keep" :class="{ ask: remind }">
                     <span :role="remind ? 'status' : undefined">{{ remind ? reminder : KEPT_HERE }}</span>
-                    <button type="button" aria-label="Back up all projects" @click="backupAll">Back up</button>
+                    <button type="button" aria-label="Back up every song" @click="backupAll">Back up</button>
                     <button v-if="remind" type="button" @click="settleReminder('no')">No thanks</button>
                 </div>
             </div>
@@ -117,32 +117,36 @@
     </div>
     <!-- PHONE MENU END -->
 
-    <div v-else class="pc-toolbar" role="region" aria-label="Project controls">
+    <div v-else class="pc-toolbar" role="region" aria-label="Song controls">
         <div class="pc-left">
             <!-- The logo (DrumSequencer passes it), at the top bar's left end -->
             <slot name="brand" />
-            <div class="pc-file" ref="fileWrap">
+            <!-- FILE MENU START
+                 Item 110 (the maintainer's notes 14, 15 and 17 after PR 229; look A of three): an LCD list as
+                 Roll a song's, larger, the page dark behind it. Save is in it; the rarer rows, with a file
+                 in them, are in a second list, Song files. -->
+            <div class="pc-file" :class="{ open: showFile }" ref="fileWrap">
+                <div v-if="showFile" class="pc-dim" aria-hidden="true" @click="closeAllMenus"></div>
                 <button class="pc-btn hw-cap" @click="toggleFileMenu" :aria-expanded="showFile ? 'true' : 'false'"
                     aria-haspopup="menu">
                     File ▾
                 </button>
 
-                <div v-if="showFile" ref="fileMenu" class="pc-menu pc-file-menu" role="menu" tabindex="-1">
-                    <button class="pc-menu-row" role="menuitem" title="Shift-click to duplicate current"
+                <div v-if="showFile" ref="fileMenu" class="pc-menu pc-file-menu" role="menu" aria-label="File" tabindex="-1">
+                    <button class="pc-menu-row" role="menuitem" title="Shift-click to start from a copy of this one"
                         @click="newProject($event)">
-                        New
+                        New song
                     </button>
 
-                    <div class="pc-menu-row pc-has-sub" role="menuitem" aria-haspopup="menu"
-                        :aria-expanded="showOpen ? 'true' : 'false'" @pointerenter="onSubPointerEnter"
-                        @pointerleave="onSubPointerLeave">
-                        <button ref="openKey" class="pc-sub-btn" @pointerdown="openPressedBy = $event.pointerType" @click.stop="toggleOpenMenu"
-                            @keydown.right.prevent="openSub(true)">
-                            Open ▸
+                    <div class="pc-has-sub" role="none" @pointerenter="onSubEnter($event, 'open')" @pointerleave="onSubLeave($event, 'open')">
+                        <button ref="openKey" class="pc-menu-row" :class="{ on: showOpen }" role="menuitem" aria-haspopup="menu"
+                            :aria-expanded="showOpen ? 'true' : 'false'" @pointerdown="subPressedBy = $event.pointerType"
+                            @click.stop="toggleSub($event, 'open')" @keydown.right.prevent="openSub('open')">
+                            Open a song<span class="pc-hint" aria-hidden="true">▸</span>
                         </button>
 
                         <div v-if="showOpen" ref="openMenu" class="pc-menu pc-open-submenu" role="menu" tabindex="-1"
-                            @keydown.escape.stop.prevent="showOpen = false; openKey?.focus({ preventScroll: true })">
+                            @keydown.escape.stop.prevent="openSub(''); openKey?.focus({ preventScroll: true })">
                             <p v-if="restored" class="pc-restored" role="status">{{ restored }}</p>
                             <div v-if="projects.length === 0" class="pc-empty">{{ noSaves }}</div>
 
@@ -174,10 +178,10 @@
                                         <button class="pc-menu-item" role="menuitem" @click="openProject(p.projectId, p.meta?.name)"
                                             :title="(p.meta?.name || 'Untitled') + ' • ' + formatDate(p.meta?.updatedAt)">
                                             <span class="pc-title">
-                                                {{ truncateTitle(p.meta?.name || 'Untitled') }}
+                                                {{ p.meta?.name?.trim() || 'Untitled' }}
                                             </span>
                                             <span class="pc-meta">
-                                                {{ formatDate(p.meta?.updatedAt) }}
+                                                {{ shortDate(p.meta?.updatedAt) }}
                                             </span>
                                         </button>
 
@@ -197,51 +201,73 @@
                             </div>
 
                             <!-- Where they live, and a copy of them (item 81) -->
-                            <div v-if="projects.length" class="pc-keep" title="Clearing this browser's data deletes them, and another browser has its own. Open a file brings a backup back.">
+                            <div v-if="projects.length" class="pc-keep" title="Clearing this browser's data deletes them, and another browser has its own. Open a song file brings a backup back.">
                                 <span>{{ KEPT_HERE }}</span>
-                                <button type="button" class="pc-find-starred" aria-label="Back up all projects" @click.stop="backupAll">Back up</button>
+                                <button type="button" class="pc-find-starred" aria-label="Back up every song" @click.stop="backupAll">Back up</button>
                             </div>
                         </div>
                     </div>
 
-                    <!-- A copy under a new name, which becomes the open project; the original stays as
-                         it was last saved. (Renaming in the name box renames this project.) -->
+                    <div class="pc-menu-divider"></div>
+
+                    <button class="pc-menu-row" role="menuitem" @click="saveFromMenu" :disabled="!unsaved || status === 'saving'"
+                        :aria-keyshortcuts="MAC ? 'Meta+S' : 'Control+S'">
+                        Save<span class="pc-hint pc-keys" aria-hidden="true">{{ MAC ? '⌘ S' : 'Ctrl S' }}</span>
+                    </button>
+
+                    <!-- A copy under a new name, which becomes the open song; the original stays as it was
+                         last saved. (A click on the name in the top bar renames this one.) -->
                     <button class="pc-menu-row" role="menuitem" @click="saveAs" :disabled="!store.loaded"
                         :title="saveAsTitle">
-                        Save as…
+                        Save a copy…
                     </button>
 
-                    <!-- (Export file and Import file until item 86: "Export" twice in one menu, and this one
-                         is no use to other music software) -->
-                    <button class="pc-menu-row" role="menuitem" @click="exportJson" :disabled="!store.loaded"
-                        title="This project as a .json file, to keep or to open somewhere else">
-                        Save to a file
-                    </button>
+                    <div class="pc-menu-divider"></div>
 
-                    <!-- One project's .json file opens; a backup's .zip, or several files, go into the list -->
-                    <button class="pc-menu-row" role="menuitem" @click="triggerImport"
-                        title="A project's .json file, or a whole backup (.zip): the saves you have stay as they are">
-                        Open a file…
-                    </button>
-
-                    <!-- Every saved project, each as its own .json file, in one .zip -->
-                    <button class="pc-menu-row" role="menuitem" @click="backupAll"
-                        title="Every saved project as a file, in one .zip, which Open a file brings back">
-                        Back up all projects
-                    </button>
-
-                    <!-- The project packed into a link (src/lib/storage/share.ts): the share sheet
+                    <!-- The song packed into a link (src/lib/storage/share.ts): the share sheet
                          on a phone, else copied -->
                     <button class="pc-menu-row" role="menuitem" @click="shareLink" :disabled="!store.loaded"
-                        title="A link that opens this project, for someone else or another device">
-                        Share link…
+                        title="A link that opens this song, for someone else or another device">
+                        Share a link
                     </button>
 
                     <button class="pc-menu-row" role="menuitem" @click="exportAudioFromMenu"
                         :disabled="!store.loaded || props.exporting" :aria-busy="props.exporting ? 'true' : 'false'">
-                        <span v-if="props.exporting">Exporting…</span>
-                        <span v-else>Export audio or MIDI…</span>
+                        <template v-if="props.exporting">Exporting…</template>
+                        <template v-else>Export audio or MIDI…</template>
                     </button>
+
+                    <div class="pc-menu-divider"></div>
+
+                    <div class="pc-has-sub" role="none" @pointerenter="onSubEnter($event, 'files')" @pointerleave="onSubLeave($event, 'files')">
+                        <button ref="filesKey" class="pc-menu-row" :class="{ on: showFiles }" role="menuitem" aria-haspopup="menu"
+                            :aria-expanded="showFiles ? 'true' : 'false'" @pointerdown="subPressedBy = $event.pointerType"
+                            @click.stop="toggleSub($event, 'files')" @keydown.right.prevent="openSub('files')">
+                            Song files<span class="pc-hint" aria-hidden="true">▸</span>
+                        </button>
+
+                        <div v-if="showFiles" ref="filesMenu" class="pc-menu pc-files-submenu" role="menu" aria-label="Song files"
+                            @keydown.escape.stop.prevent="closeFiles" @keydown.left.prevent="closeFiles">
+                            <!-- (Export file until item 86, then Save to a file: "A user may even be confused as
+                                 to what "Save to a file" means") -->
+                            <button class="pc-menu-row" role="menuitem" @click="exportJson" :disabled="!store.loaded"
+                                title="This song as a file (.json), to keep or to open somewhere else">
+                                Download this song
+                            </button>
+
+                            <!-- One song's .json file opens; a backup's .zip, or several files, go into the list -->
+                            <button class="pc-menu-row" role="menuitem" @click="triggerImport"
+                                title="A song's file (.json), or a whole backup (.zip): your saved songs stay as they are">
+                                Open a song file…
+                            </button>
+
+                            <!-- Every saved song, each as its own .json file, in one .zip -->
+                            <button class="pc-menu-row" role="menuitem" @click="backupAll"
+                                title="Every saved song as a file, in one .zip, which Open a song file brings back">
+                                Back up every song
+                            </button>
+                        </div>
+                    </div>
 
                     <!-- On a phone where someone chose the full layout: back to phone mode -->
                     <template v-if="phone.onPhone.value && phone.full.value">
@@ -261,6 +287,7 @@
                     </template>
                 </div>
             </div>
+            <!-- FILE MENU END -->
 
             <!-- data-keeps-brush: Undo and Redo don't put the Repeats brush down (DrumSequencer) -->
             <div class="pc-history" data-keeps-brush>
@@ -294,23 +321,24 @@
                 <button type="button" class="pt-btn pt-btn-sm" @click="settleReminder('no')">No thanks</button></div>
         </div>
 
-        <div class="pc-center">
-            <input v-model="nameDraft" class="pc-name" :disabled="!store.loaded" @change="rename"
-                @keydown.enter.prevent="rename" aria-label="Project name" />
+        <!-- The song's name, in plain words (item 110, the maintainer's note 13 after PR 229): a click makes it a
+             box to rename it in. Beside it whether it's saved, a dot and a word, which a click saves
+             (note 14: Save was a key at the right until then) -->
+        <div class="pc-center" :class="{ waiting: !store.loaded }">
+            <div class="pc-song-line">
+                <input v-if="naming" ref="nameBox" v-model="nameDraft" class="pc-name" :style="{ width: nameWidth }" aria-label="Song name"
+                    placeholder="Unnamed song" spellcheck="false" @blur="endNaming(true)" @keydown.enter.prevent="endNaming(true, true)"
+                    @keydown.escape.stop.prevent="endNaming(false, true)" />
+                <button v-else ref="nameKey" type="button" class="pc-song" :class="{ none: !songName }" :disabled="!store.loaded"
+                    :aria-label="`Song name: ${songName || 'Unnamed song'}. Rename`" :title="songName ? `${songName} (click to rename)` : 'Click to name it'"
+                    @click="startNaming">{{ songName || 'Unnamed song' }}</button>
+                <button type="button" class="pc-state" :aria-disabled="!unsaved || status === 'saving' ? 'true' : undefined" :title="stateTitle"
+                    :aria-label="unsaved && status !== 'saving' ? 'Not saved. Save it' : undefined" @click="saveNow">
+                    <span class="pc-dot" :class="dotClass" aria-hidden="true"></span>{{ status === 'saving' ? 'Saving…' : unsaved ? 'Not saved' : 'Saved' }}</button>
+            </div>
         </div>
 
         <div class="pc-right">
-            <div class="pc-actions">
-                <button class="pc-btn pc-primary hw-cap" :disabled="!store.loaded || !dirty || status === 'saving'"
-                    @click="saveNow" :title="hotkeyTitle">
-                    <span v-if="status === 'saving'">Saving…</span>
-                    <span v-else-if="dirty">Save</span>
-                    <span v-else>Saved</span>
-                </button>
-                <span class="pc-status" aria-hidden="true">
-                    <span class="pc-dot" :class="dotClass"></span>
-                </span>
-            </div>
             <!-- The gear (SettingsMenu.vue: Theme and MIDI), from DrumSequencer -->
             <slot name="tools-right" />
         </div>
@@ -355,21 +383,60 @@ import ThemeToggle from './ThemeToggle.vue';
 import GuitarIcon from './GuitarIcon.vue';
 import { guitar, setGuitar } from '../composables/useGuitar';
 
-const TITLE_MAX_CHARS = 28;
 const store = useProjectStore();
 
-const nameDraft = ref<string>(store.name);
-watch(() => store.name, (v) => (nameDraft.value = v || ''));
+const MAC = /Mac|iPod|iPhone|iPad/.test(navigator.platform);
+
+// NAME START
+// The song's name: '' while it has none (a first visit's is called "Untitled" in its record, which isn't
+// one: saveList.ts). The ☰ menus have it in a box; the top bar in plain words, a box while it's renamed
+// (item 110): Enter or a click elsewhere keeps it, Escape doesn't, and an empty one leaves the name as it was
+const songName = computed(() => { const n = (store.name || '').trim(); return isName(n) || store.hasSave ? n : ''; });
+const nameDraft = ref<string>(songName.value);
+watch(songName, (v) => (nameDraft.value = v));
+const naming = ref(false);
+const nameBox = ref<HTMLInputElement | null>(null);
+const nameKey = ref<HTMLElement | null>(null);
+// (as wide as what's typed, in letters of the font, which is as good as monospaced)
+const nameWidth = computed(() => `${Math.min(60, Math.max(18, nameDraft.value.length + 3))}ch`);
+async function startNaming() {
+    nameDraft.value = songName.value;
+    naming.value = true;
+    await nextTick();
+    nameBox.value?.focus();
+    nameBox.value?.select();
+}
+async function endNaming(keep: boolean, byKey = false) {
+    if (!naming.value) return;
+    naming.value = false;
+    if (keep) rename();
+    nameDraft.value = songName.value;
+    if (!byKey) return;
+    await nextTick();
+    nameKey.value?.focus({ preventScroll: true });
+}
+function rename() {
+    const name = nameDraft.value.trim();
+    if (name && name !== songName.value) store.name = name;
+    else nameDraft.value = songName.value;
+}
+// NAME END
 
 const projects = ref<any[]>([]);
 const showFile = ref(false);
-const showOpen = ref(false);
+// The list open beside a row of the File menu: the saved songs, or what's done with files (item 110)
+type Sub = '' | 'open' | 'files';
+const sub = ref<Sub>('');
+const showOpen = computed({ get: () => sub.value === 'open', set: (on) => { sub.value = on ? 'open' : ''; } });
+const showFiles = computed(() => sub.value === 'files');
 
 const fileInput = ref<HTMLInputElement | null>(null);
 const fileWrap = ref<HTMLElement | null>(null);
 const fileMenu = ref<HTMLElement | null>(null);
 const openMenu = ref<HTMLElement | null>(null);
 const openKey = ref<HTMLElement | null>(null);
+const filesMenu = ref<HTMLElement | null>(null);
+const filesKey = ref<HTMLElement | null>(null);
 
 const isNewUnsaved = ref<boolean>(false);
 const lastSavedHash = ref<string>('');
@@ -393,7 +460,7 @@ watch(() => props.menuOpen, (open) => { resetAsk.value = false; if (open) refres
 // Closes the File menu, and the phone's menu with it (after an action that's done with it)
 function done() { closeAllMenus(); if (props.menu) emit('close'); }
 
-// A saved project's date in the phone's list: "Today 14:02", "Yesterday", "Nov 24"
+// A saved project's date in the lists: "Today 14:02", "Yesterday", "Nov 24"
 function shortDate(ms?: number) {
     if (!ms || Number.isNaN(ms)) return '';
     const d = new Date(ms), now = new Date();
@@ -428,7 +495,7 @@ function formatDate(ms?: number) {
 // The saves can't be read (item 84): the browser won't let the app at them, or a newer version of the
 // app keeps them now
 const listProblem = ref('');
-const noSaves = computed(() => listProblem.value || 'No saved projects yet. Save keeps this one here.');
+const noSaves = computed(() => listProblem.value || 'No saved songs yet. Save keeps this one here.');
 const NOT_READ = 'This browser isn’t letting the app read your saves just now.';
 async function refreshList() {
     let all: any[] = [];
@@ -523,11 +590,11 @@ function coverAlbum(n: number, cover: Cover) {
 
 function toggleFileMenu() {
     showFile.value = !showFile.value;
-    if (!showFile.value) showOpen.value = false;
+    if (!showFile.value) sub.value = '';
     if (showFile.value) refreshList();
 }
-function closeAllMenus() { showOpen.value = false; showFile.value = false; }
-// The keyboard goes into the menu: ↑ ↓ or Tab through its rows, → for Open's list, Escape back out
+function closeAllMenus() { sub.value = ''; showFile.value = false; }
+// The keyboard goes into the menu: ↑ ↓ or Tab through its rows, → for a row's own list, Escape back out
 // (useLayer.ts, item 86)
 useLayer(showFile, () => fileMenu.value, closeAllMenus, { list: true });
 // A computer's Open list stops at the window's bottom with its own scroll bar (item 74, note 3:
@@ -536,65 +603,71 @@ useLayer(showFile, () => fileMenu.value, closeAllMenus, { list: true });
 watch([showOpen, projects], () => nextTick(() => {
     const el = openMenu.value;
     if (!el) return;
-    el.style.setProperty('--open-max', `${Math.max(160, Math.floor(innerHeight - el.getBoundingClientRect().top - 12))}px`);
+    const at = el.getBoundingClientRect();
+    el.style.setProperty('--open-max', `${Math.max(160, Math.floor(innerHeight - at.top - 12))}px`);
+    el.style.setProperty('--open-w', `${Math.max(260, Math.floor(innerWidth - at.left - 12))}px`);
 }));
 
-// A mouse opens the list by coming over the row, so its click leaves it open (item 85: it shut it);
+// A mouse opens a row's list by coming over the row, so its click leaves it open (item 85: it shut it);
 // a finger's tap, a pen's and Enter open and shut it
-let openPressedBy = '';
-function toggleOpenMenu(e: MouseEvent) {
-    openSub(!showOpen.value || (e.detail > 0 && openPressedBy === 'mouse'));
+let subPressedBy = '';
+function toggleSub(e: MouseEvent, which: Sub) {
+    openSub(sub.value !== which || (e.detail > 0 && subPressedBy === 'mouse') ? which : '');
 }
-function openSub(visible: boolean) {
-    showOpen.value = visible;
-    if (visible) refreshList();
+function openSub(which: Sub) {
+    sub.value = which;
+    if (which === 'open') refreshList();
 }
+function closeFiles() { openSub(''); filesKey.value?.focus({ preventScroll: true }); }
 
-function onSubPointerEnter(e: PointerEvent) {
-    // Only auto-open on mouse hover, not touch/pen.
-    if (e.pointerType === 'touch' || e.pointerType === 'pen') return;
-    stopAim();
-    openSub(true);
-}
-
-// Leaving "Open ▸" on the way to its list ("menu aim"): a mouse moved diagonally down and right
-// crosses the rows under it (Save as…) before it reaches the list, so the list stays open while
-// the pointer is still heading for it: inside the triangle between where it left the row and the
-// list's left edge, for up to AIM_MS. Anywhere else, or once that time is up, it closes.
+// Leaving "Open a song ▸" on the way to its list ("menu aim"): a mouse moved diagonally down and right
+// crosses the rows under it (Save…, and Song files, which has a list too) before it reaches the list, so
+// the list stays open while the pointer is still heading for it: inside the triangle between where it
+// left the row and the list's left edge, for up to AIM_MS. Anywhere else, or once that time is up, it
+// closes, for the list of the row it's on by then, if that has one.
 const AIM_MS = 600;
 let aimFrom: { x: number; y: number } | null = null;
 let aimTimer: ReturnType<typeof setTimeout> | null = null;
+let over: Sub = ''; // the row with a list the mouse is on
+const subMenu = () => (showOpen.value ? openMenu.value : filesMenu.value);
 function stopAim() {
     if (aimTimer) clearTimeout(aimTimer);
     aimTimer = null;
     aimFrom = null;
     document.removeEventListener('pointermove', onAimMove);
 }
+function endAim() { stopAim(); openSub(over); }
 function headingForList(x: number, y: number) {
-    const r = openMenu.value?.getBoundingClientRect();
+    const r = subMenu()?.getBoundingClientRect();
     if (!r || !aimFrom) return false;
     return headingFor(x, y, aimFrom, r);
 }
 function onAimMove(e: PointerEvent) {
-    if (!headingForList(e.clientX, e.clientY)) {
-        stopAim();
-        openSub(false);
-    }
+    if (!headingForList(e.clientX, e.clientY)) endAim();
 }
 
-function onSubPointerLeave(e: PointerEvent) {
-    // Only auto-close on mouse hover, not touch/pen.
+// (only a mouse's: a finger or a pen taps)
+function onSubEnter(e: PointerEvent, which: Sub) {
     if (e.pointerType === 'touch' || e.pointerType === 'pen') return;
+    over = which;
+    if (sub.value !== which && headingForList(e.clientX, e.clientY)) return; // (only crossed)
+    stopAim();
+    openSub(which);
+}
+function onSubLeave(e: PointerEvent, which: Sub) {
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') return;
+    over = '';
+    if (sub.value !== which) return;
     // Left into the list itself (it sits inside the row's element): nothing to do
-    const to = e.relatedTarget as Node | null;
-    if (to && openMenu.value?.contains(to)) return;
+    const to = e.relatedTarget as Node | null, list = subMenu();
+    if (to && list?.contains(to)) return;
     // Typing in its search box (item 78): it stays open until a click elsewhere or Escape
-    if (document.activeElement instanceof HTMLInputElement && openMenu.value?.contains(document.activeElement)) return;
+    if (document.activeElement instanceof HTMLInputElement && list?.contains(document.activeElement)) return;
     stopAim();
     aimFrom = { x: e.clientX, y: e.clientY };
-    if (!showOpen.value || !headingForList(e.clientX + 1, e.clientY)) { aimFrom = null; openSub(false); return; }
+    if (!headingForList(e.clientX + 1, e.clientY)) { aimFrom = null; openSub(''); return; }
     document.addEventListener('pointermove', onAimMove);
-    aimTimer = setTimeout(() => { stopAim(); openSub(false); }, AIM_MS);
+    aimTimer = setTimeout(endAim, AIM_MS);
 }
 onUnmounted(stopAim);
 
@@ -608,7 +681,7 @@ async function openProject(id: string, name?: string) {
         if (!(err instanceof BrokenProjectError)) throw err;
         console.error(err, (err as any).cause);
         closeAllMenus();
-        alert(brokenProjectMessage(err, 'This project', 'Your current project is unchanged.'));
+        alert(brokenProjectMessage(err, 'This song', 'The one you have open is unchanged.'));
         return;
     }
     isNewUnsaved.value = false;
@@ -620,18 +693,11 @@ async function openProject(id: string, name?: string) {
     });
 }
 
-function truncateTitle(name: string) {
-    const n = name.trim();
-    return n.length > TITLE_MAX_CHARS ? n.slice(0, TITLE_MAX_CHARS - 1) + '…' : n;
-}
-
 function onDocPointerDown(e: Event) {
-    if (!showFile.value && !showOpen.value) return;
+    if (!showFile.value) return;
     const t = e.target as Node;
     const inFile = fileWrap.value && fileWrap.value.contains(t);
-    const inOpen = openMenu.value && openMenu.value.contains(t);
-    const inFileMenu = fileMenu.value && fileMenu.value.contains(t);
-    if (!inFile && !inOpen && !inFileMenu) closeAllMenus();
+    if (!inFile) closeAllMenus(); // (the dark page behind it is in there too, and closes it by a click)
 }
 onMounted(() => { document.addEventListener('pointerdown', onDocPointerDown, true); });
 onUnmounted(() => { document.removeEventListener('pointerdown', onDocPointerDown, true); });
@@ -686,8 +752,8 @@ const undoOn = useNotice('undo', () => !!deleted.value);
 // DELETE UNDO END
 
 // BACKUP START
-// File → Back up all projects: every saved (named) project as its own .json file, the same as
-// File → Save to a file makes, in one .zip; File → Open a file brings it back, whole (item 81) or one
+// File → Song files → Back up every song: every saved (named) one as its own .json file, the same as
+// Download this song makes, in one .zip; Open a song file brings it back, whole (item 81) or one
 // file of it. src/lib/storage/backup.ts, a chunk of its own, fetched as a menu opens
 const loadBackup = () => import('../lib/storage/backup');
 // The .zip, downloaded; false with no save to put in it
@@ -700,7 +766,7 @@ async function downloadBackup(): Promise<boolean> {
     return true;
 }
 async function backupAll() {
-    let none = 'There are no saved projects to back up yet.';
+    let none = 'There are no saved songs to back up yet.';
     const made = await downloadBackup().catch((err) => { console.error('Backup failed:', err); none = NOT_READ; return false; });
     done();
     if (made) count('project/backup');
@@ -763,7 +829,7 @@ async function clearAll() {
 
 async function newProject(evt?: MouseEvent) {
     const duplicate = !!evt?.shiftKey;
-    if (!keepWork(duplicate ? 'Copy it into a new project' : 'Start a new project')) return;
+    if (!keepWork(duplicate ? 'Copy it into a new song' : 'Start a new song')) return;
 
     let initialData: any = {};
     if (duplicate) {
@@ -793,21 +859,12 @@ async function newProject(evt?: MouseEvent) {
     done();
 }
 
-async function rename() {
-    store.name = (nameDraft.value || '').trim();
-}
-
 type Status = 'saving' | 'saved';
 const status = ref<Status>('saved');
 
-const hotkeyTitle = computed(() => {
-    const isMac = /Mac|iPod|iPhone|iPad/.test(navigator.platform);
-    return isMac ? 'Save (⌘S)' : 'Save (Ctrl+S)';
-});
-const saveAsTitle = computed(() => (/Mac|iPod|iPhone|iPad/.test(navigator.platform)
-    ? 'A copy under a new name (⇧⌘S)' : 'A copy under a new name (Ctrl+Shift+S)'));
-const undoTitle = computed(() => (/Mac|iPod|iPhone|iPad/.test(navigator.platform) ? 'Undo (⌘Z)' : 'Undo (Ctrl+Z)'));
-const redoTitle = computed(() => (/Mac|iPod|iPhone|iPad/.test(navigator.platform) ? 'Redo (⇧⌘Z)' : 'Redo (Ctrl+Y)'));
+const saveAsTitle = `This song under a new name, which you go on with (${MAC ? '⇧⌘S' : 'Ctrl+Shift+S'})`;
+const undoTitle = MAC ? 'Undo (⌘Z)' : 'Undo (Ctrl+Z)';
+const redoTitle = MAC ? 'Redo (⇧⌘Z)' : 'Redo (Ctrl+Y)';
 // Which pattern slot is showing (or the chain playing through them) isn't an unsaved change
 // (comparableProject() in src/lib/patterns/slots.ts)
 function hashOf(obj: unknown): string { try { return JSON.stringify(comparableProject(obj)); } catch { return ''; } }
@@ -816,7 +873,11 @@ const nameDirty = computed(() => (store.name || '') !== (lastSavedName.value || 
 const dirty = computed(() =>
     store.loaded && (isNewUnsaved.value || currentHash.value !== lastSavedHash.value || nameDirty.value)
 );
-const dotClass = computed(() => (dirty.value ? 'unsaved' : 'saved'));
+// What the word beside the name says, and whether there's something to save: a song nobody has saved isn't,
+// though nothing in it may have changed since it opened (a first visit's beat; it said "Saved" until item 110)
+const unsaved = computed(() => store.loaded && (dirty.value || !store.hasSave));
+const dotClass = computed(() => (unsaved.value ? 'unsaved' : 'saved'));
+const stateTitle = computed(() => (unsaved.value ? `Click to save it (${MAC ? '⌘S' : 'Ctrl+S'})` : 'Saved in this browser'));
 
 // Changes a New, Open or Import would throw away: since the last save, or since a project that
 // was never saved was made (a File → New with nothing done to it has nothing to lose; the dot
@@ -832,8 +893,7 @@ watch(() => dirty.value && (workAtRisk.value || store.fromLink), (v) => { store.
 function keepWork(what: string): boolean {
     store.flushPending(); // a change made just now counts
     if (!workAtRisk.value) return true;
-    const name = (store.name || '').trim();
-    return confirm(`${name ? `“${name}”` : 'This project'} has changes that aren't saved. ${what} anyway?`);
+    return confirm(`${songName.value ? `“${songName.value}”` : 'This song'} has changes that aren't saved. ${what} anyway?`);
 }
 
 // While the dot shows unsaved changes, ask before the page is closed or reloaded
@@ -859,7 +919,7 @@ async function nameToSave(): Promise<string> {
     if (store.hasSave ? name : isName(name)) return name;
     const proposed = isName(lastSavedName.value) ? lastSavedName.value : freshName(await savesHere());
     const at = performance.now();
-    const entered = prompt('Name your project:', proposed);
+    const entered = prompt('Name your song:', proposed);
     if (entered === null && performance.now() - at > BY_ITSELF_MS) return '';
     return entered?.trim() || proposed;
 }
@@ -871,15 +931,15 @@ function saveFailed(err: unknown, name: string) {
     const why = err instanceof NewerVersionError
         ? 'A newer version of the app keeps your saves now, so this one leaves them alone.'
         : err instanceof NoAnswerError
-            ? 'This browser couldn’t save your project: its storage isn’t answering. Closing the browser and opening it again should help.'
-            : 'This browser couldn’t save your project. Its storage may be full, or set to keep nothing for this site.';
+            ? 'This browser couldn’t save your song: its storage isn’t answering. Closing the browser and opening it again should help.'
+            : 'This browser couldn’t save your song. Its storage may be full, or set to keep nothing for this site.';
     if (confirm(`${why} Your music is still here. Download it as a file?`)) exportAs(name);
 }
 
 async function saveNow() {
     if (!store.loaded || status.value === 'saving') return;
     store.flushPending(); // include a change that hasn't reached the store yet
-    if (!dirty.value) return;
+    if (!unsaved.value) return;
 
     status.value = 'saving';
     try {
@@ -902,10 +962,12 @@ async function saveNow() {
         status.value = 'saved';
     }
 }
+// (the File menu goes first: a first Save asks for a name over the page)
+function saveFromMenu() { closeAllMenus(); saveNow(); }
 defineExpose({ saveNow }); // (the notice of work left unsaved: ShareNotice.vue)
 
 // SAVE AS START
-// File → Save as… (Ctrl/Cmd+Shift+S): the settings as they are now, unsaved changes included,
+// File → Save a copy… (Ctrl/Cmd+Shift+S; "Save as…" until item 110): the settings as they are now, unsaved changes included,
 // saved as a new project under a new name, which becomes the open one (store.saveAs()). The
 // project open before stays as it was last saved. A name another saved project has replaces
 // that one, once confirmed; this project's own name is a plain Save.
@@ -919,7 +981,7 @@ async function saveAs() {
     const current = (store.name || '').trim();
     const saves = await savesHere();
     const proposed = isName(current) ? `${current} copy` : freshName(saves);
-    const entered = prompt('Save as a new project, named:', proposed);
+    const entered = prompt('Save a copy of this song, named:', proposed);
     if (entered === null) return;
     const name = entered.trim() || proposed;
 
@@ -929,7 +991,7 @@ async function saveAs() {
         return;
     }
     const clash = saves.find((p: any) => p.projectId !== store.projectId && sameName(p.meta?.name, name));
-    if (clash && !confirm(`“${clash.meta.name}” already exists. Replace it with this project?`)) return;
+    if (clash && !confirm(`“${clash.meta.name}” already exists. Replace it with this song?`)) return;
 
     status.value = 'saving';
     try {
@@ -970,20 +1032,20 @@ onMounted(() => {
 function exportAs(name: string) {
     store.flushPending();
     const file = buildExportFile({ projectId: store.projectId, name, data: store.data });
-    downloadJson(file, `${name || 'project'}.json`);
+    downloadJson(file, `${name || 'song'}.json`);
     done(); // as every other File item does: the menu doesn't stay open over the page
 }
 function exportJson() { exportAs(store.name); }
 function triggerImport() { fileInput.value?.click(); }
 
 // SHARE LINK START
-// File → Share link…: the project as it is now (unsaved changes included), packed into the
+// File → Share a link: the song as it is now (unsaved changes included), packed into the
 // link's fragment (src/lib/storage/share.ts). A touch device gets its share sheet
 // (navigator.share); a computer gets the link copied (Windows' and macOS' share sheets suit a
 // link less than the clipboard does), and if that's refused, a box to copy it from.
 // Opening a link: useProjectSync.
 const shareToast = ref('');
-// The code's packing is a chunk of its own (item 78), fetched as a menu opens, before Share link…
+// The code's packing is a chunk of its own (item 78), fetched as a menu opens, before Share a link
 const loadShare = () => import('../lib/storage/share');
 function preloadShare() { loadShare().then((m) => m.preloadShare()).catch(() => {}); }
 // (and the backup's, item 81, and the albums', item 84)
@@ -1018,7 +1080,7 @@ async function shareLink() {
     }
     try {
         await navigator.clipboard.writeText(url);
-        showShareToast('Link copied: it opens this project as it is now');
+        showShareToast('Link copied: it opens this song as it is now');
         count('share/made');
     } catch {
         window.prompt('Copy this link:', url);
@@ -1028,7 +1090,7 @@ async function shareLink() {
 // SHARE LINK END
 
 // IMPORT START
-// File → Open a file: one project's .json file opens, as a new save. A backup's .zip, or several
+// File → Song files → Open a song file…: one project's .json file opens, as a new save. A backup's .zip, or several
 // files at once (Safari unpacks a downloaded .zip by itself), go into the list instead (item 81):
 // a save already there stays as it is, stars and albums come back, the open project stays open, and
 // the list says what came of it.
@@ -1049,7 +1111,7 @@ async function openFile(file: File) {
         const importing = store.newProject(importedName(normalized, file.name), normalized.data);
         const id = store.projectId;
         await importing;
-        // A file from Back up all projects keeps its save's ☆ (item 78) and album (item 84)
+        // A file from Back up every song keeps its save's ☆ (item 78) and album (item 84)
         const { starred, album: was } = normalized?.meta ?? {};
         if (store.hasSave && (starred || was)) await (await loadBackup()).restoreMarks(id, normalized.meta);
         if (store.projectId === id) {
@@ -1071,7 +1133,7 @@ async function bringBack(files: File[]) {
         const r = await restoreSaves(files);
         if (!r.added && !r.same && !r.kept.length) {
             alert(r.newer ? newerMessage('That file') : r.failed.length ? 'Import failed: invalid or unsupported file.'
-                : 'Import failed: there are no saved projects in that file.');
+                : 'Import failed: there are no saved songs in that file.');
             return;
         }
         // The list, with what was added in it (the ☰ menu's is always there)
@@ -1090,8 +1152,7 @@ async function bringBack(files: File[]) {
 // IMPORT END
 
 function onKeydown(e: KeyboardEvent) {
-    const isMac = /Mac|iPod|iPhone|iPad/.test(navigator.platform);
-    const isSave = (isMac && e.metaKey && e.key.toLowerCase() === 's') || (!isMac && e.ctrlKey && e.key.toLowerCase() === 's');
+    const isSave = (MAC ? e.metaKey : e.ctrlKey) && e.key.toLowerCase() === 's';
     if (isSave) { e.preventDefault(); e.shiftKey ? saveAs() : saveNow(); }
 }
 onMounted(() => { window.addEventListener('keydown', onKeydown); });
@@ -1224,6 +1285,11 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     font-size: 12px;
     line-height: 1.15;
     text-align: center;
+}
+
+/* (a name on one line leaves room for two, so the icons stand in a row: item 110) */
+.pc-pm-tile span {
+    min-height: 2lh;
 }
 
 .pc-pm-tile:active:not(:disabled) {
@@ -1600,7 +1666,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     }
 }
 
-/* What Open a file added, over the list */
+/* What Open a song file added, over the list */
 .pc-restored {
     margin: 0;
     padding: 8px 10px;
@@ -1620,10 +1686,6 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     --pc-border: var(--pt-hairline, #2b2f3b);
     --pc-surface-1: var(--pt-surface-1, #232733);
     --pc-surface-2: var(--pt-surface-2, #1c202b);
-    --pc-accent-h: var(--pt-accent, 230);
-    --pc-accent-1: hsl(var(--pc-accent-h) 86% 62%);
-    --pc-accent-2: hsl(var(--pc-accent-h) 82% 52%);
-    --status-reserved: 2rem;
 
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1643,25 +1705,131 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     gap: .5rem;
 }
 
+/* The song's name and whether it's saved, in the middle of the room between Redo and the keys at the
+   right (item 110). Where that's narrow, the one under the other */
 .pc-center {
-    justify-self: center;
-    text-align: center;
     min-width: 0;
-    max-width: 100%;
+    container-type: inline-size;
 }
 
-/* No wider than the room between Undo/Redo and Save (item 74: at 820 px it ran over Redo) */
+.pc-center.waiting {
+    visibility: hidden;
+}
+
+.pc-song-line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.pc-song,
 .pc-name {
-    width: 22ch;
-    max-width: min(48vw, 100%);
-    padding: .35rem .5rem;
+    min-width: 0;
+    height: 34px;
+    padding: 0 10px;
+    border: 0;
     border-radius: .5rem;
-    border: 1px solid var(--pc-surface-1);
-    background: var(--pc-surface-2);
+    font: 700 18px var(--pt-font);
     color: var(--pc-text);
 }
 
-/* File, Undo, Redo and Save are caps (_hardware.scss) */
+.pc-song {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    background: none;
+    cursor: text;
+}
+
+.pc-song.none {
+    font-weight: 500;
+    font-style: italic;
+    color: var(--pt-text-dim, var(--pt-muted));
+}
+
+/* The box it turns into, in the same letters in the same place */
+.pc-toolbar .pc-name {
+    flex: 0 1 auto;
+    text-align: center;
+    background: var(--pc-surface-2);
+    box-shadow: inset 0 0 0 1px var(--pc-surface-1);
+}
+
+.pc-state {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: .5rem;
+    background: none;
+    font: 500 13px var(--pt-font);
+    color: var(--pt-text-dim, var(--pt-muted));
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.pc-state[aria-disabled] {
+    cursor: default;
+}
+
+.pc-song:hover:not(:disabled),
+.pc-state:hover:not([aria-disabled]) {
+    background: rgb(255 255 255 / .07);
+}
+
+.pc-state:hover:not([aria-disabled]) {
+    color: var(--pc-text);
+}
+
+.pc-song:focus-visible,
+.pc-state:focus-visible,
+.pc-toolbar .pc-name:focus-visible {
+    outline: 2px solid var(--pt-ring);
+    outline-offset: -2px;
+}
+
+/* (about 50 letters, on a laptop too) */
+@container (max-width: 680px) {
+    .pc-song,
+    .pc-name {
+        font-size: 16px;
+    }
+}
+
+@container (max-width: 480px) {
+    .pc-song-line {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .pc-song,
+    .pc-name {
+        max-width: 100%;
+        height: 21px;
+        padding: 0 6px;
+        font-size: 15px;
+        line-height: 21px;
+    }
+
+    .pc-state {
+        height: 17px;
+        padding: 0 6px;
+        gap: 5px;
+        font-size: 11px;
+    }
+
+    .pc-state .pc-dot {
+        width: 7px;
+        height: 7px;
+    }
+}
+
+/* File, Undo and Redo are caps (_hardware.scss) */
 .pc-btn {
     padding: .35rem .65rem;
     border-radius: .5rem;
@@ -1671,35 +1839,6 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
 
 .pc-btn:disabled {
     opacity: .6;
-}
-
-/* Save: a cap in the accent's colour while there's something to save */
-.pc-btn.pc-primary {
-    --cap-hi: var(--pc-accent-1);
-    --cap-lo: var(--pc-accent-2);
-    --cap-edge: color-mix(in oklab, var(--pc-accent-2), black 60%);
-    --cap-ink: #fff;
-}
-
-/* Its word at 4.5 : 1 or more (item 85), as Generate's (MelodyMaker.vue): white on a deeper pink
-   or blue, dark on Analog's orange */
-.theme-synthwave .pc-btn.pc-primary:not(:disabled) {
-    --cap-hi: hsl(var(--pt-accent) 78% 46%);
-    --cap-lo: hsl(var(--pt-accent) 82% 38%);
-}
-
-.theme-dark .pc-btn.pc-primary:not(:disabled) {
-    --cap-hi: hsl(var(--pt-accent) 80% 58%);
-    --cap-lo: hsl(var(--pt-accent) 82% 48%);
-}
-
-.theme-analog .pc-btn.pc-primary:not(:disabled) {
-    --cap-ink: #1d1206;
-}
-
-.pc-btn.pc-primary:disabled {
-    --cap-hi: color-mix(in oklch, var(--pc-accent-2), black 20%);
-    --cap-lo: color-mix(in oklch, var(--pc-accent-2), black 20%);
 }
 
 .pc-file {
@@ -1727,66 +1866,128 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     stroke-linejoin: round;
 }
 
+/* FILE MENU: an LCD list, as Roll a song's (StylePicker.vue), larger (item 110, look A of three) */
 .pc-menu {
+    --lcd-bg: #0c1118;
+    --lcd-ink: #cfe0ff;
+    /* what's in Open's list takes the same */
+    --pc-panel: var(--lcd-bg);
+    --pc-text: var(--lcd-ink);
+    --pc-border: color-mix(in oklab, var(--lcd-ink), transparent 72%);
+    --pc-surface-1: color-mix(in oklab, var(--lcd-ink), transparent 72%);
+    --pc-surface-2: color-mix(in oklab, var(--lcd-bg), var(--lcd-ink) 9%);
     position: absolute;
-    top: calc(100% + 6px);
+    top: calc(100% + 8px);
     left: 0;
-    inline-size: clamp(260px, 36vw, 420px);
-    background: var(--pc-panel);
-    color: var(--pc-text);
-    border: 1px solid var(--pc-border);
-    border-radius: .5rem;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
-    padding: .25rem;
-    z-index: 1001;
+    z-index: 1002;
+    padding: 8px;
+    border-radius: 10px;
+    background: var(--lcd-bg);
+    box-shadow: 0 0 0 1px hsl(var(--pt-accent) 80% 65% / .6), 0 22px 60px rgb(0 0 0 / .65);
+    color: var(--lcd-ink);
+}
+
+.theme-analog .pc-menu {
+    --lcd-bg: #160f05;
+    --lcd-ink: #ffcf8a;
+}
+
+.theme-flat .pc-menu {
+    --lcd-bg: #101214;
+    --lcd-ink: #e8eaec;
 }
 
 .pc-file-menu {
-    inline-size: 240px;
+    width: 290px;
+}
+
+/* The page behind it, dark, under the key that opened it; a click on it closes the menu */
+.pc-dim {
+    position: fixed;
+    inset: 0;
+    z-index: 1001;
+    background: rgb(5 4 6 / .62);
+}
+
+.pc-file.open > .pc-btn {
+    position: relative;
+    z-index: 1002;
 }
 
 .pc-menu-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
     width: 100%;
-    text-align: left;
-    padding: .55rem .6rem;
-    border-radius: .35rem;
+    height: 38px;
+    padding: 0 14px;
     border: none;
+    border-radius: 7px;
     background: transparent;
-    color: var(--pc-text);
+    color: var(--lcd-ink);
+    font: 700 14px var(--pt-font);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    text-align: left;
+    white-space: nowrap;
     cursor: pointer;
 }
 
-.pc-menu-row:hover {
-    background: color-mix(in oklch, var(--pc-surface-2), white 4%);
+.pc-menu-row:hover:not(:disabled) {
+    background: rgb(255 255 255 / .08);
+}
+
+.pc-menu-row:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+/* The row whose list is open beside it */
+.pc-menu-row.on {
+    background: color-mix(in oklab, var(--hw-led, #5dffb0), transparent 88%);
+    color: var(--hw-led, #5dffb0);
+}
+
+.pc-menu-row:focus-visible {
+    outline: 2px solid var(--pt-ring);
+    outline-offset: -2px;
+}
+
+/* A shortcut, or the ▸ of a row with a list, at its end */
+.pc-hint {
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    opacity: .7;
+}
+
+@media (pointer: coarse) {
+    .pc-keys {
+        display: none;
+    }
 }
 
 .pc-has-sub {
     position: relative;
-    padding: 0;
-}
-
-.pc-sub-btn {
-    width: 100%;
-    text-align: left;
-    padding: .55rem .6rem;
-    border-radius: .35rem;
-    border: none;
-    background: transparent;
-    color: var(--pc-text);
-    cursor: pointer;
-}
-
-.pc-sub-btn:hover {
-    background: color-mix(in oklch, var(--pc-surface-2), white 4%);
 }
 
 .pc-open-submenu {
-    top: -.25rem;
-    left: 100%;
-    inline-size: clamp(420px, 42vw, 560px);
+    top: -8px;
+    left: calc(100% + 16px);
+    width: min(clamp(420px, 42vw, 560px), var(--open-w, 100vw));
     max-height: var(--open-max, 70vh);
     overflow-y: auto;
     overscroll-behavior: contain;
+}
+
+/* (from its row up: the row is the menu's last, as a rule) */
+.pc-files-submenu {
+    top: auto;
+    bottom: -8px;
+    left: calc(100% + 16px);
+    width: max-content;
 }
 
 .pc-empty {
@@ -1893,8 +2094,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
 
 .pc-menu-item {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 18ch;
-    column-gap: .75rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 1.25rem;
     align-items: center;
     width: 100%;
     text-align: left;
@@ -1940,9 +2141,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
 
 .pc-menu-divider {
     height: 1px;
-    margin: .25rem .25rem;
-    background: color-mix(in oklch, var(--pc-surface-1), white 6%);
-    border-radius: 1px;
+    margin: 6px 0;
+    background: color-mix(in oklab, var(--lcd-ink), transparent 80%);
 }
 
 .pc-menu-danger {
@@ -1960,42 +2160,11 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     filter: brightness(1.05);
 }
 
-.pc-right {
-    position: relative;
-}
-
-.pc-actions {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: .5rem;
-    padding-right: var(--status-reserved);
-}
-
-.pc-status {
-    position: absolute;
-    right: .5rem;
-    top: 50%;
-    transform: translateY(-50%);
-    display: inline-flex;
-    align-items: center;
-    gap: .4rem;
-    white-space: nowrap;
-    inline-size: var(--status-reserved);
-    justify-content: flex-end;
-    text-align: right;
-    font-size: .9em;
-    opacity: .9;
-}
-
 .pc-dot {
-    width: .6rem;
-    height: .6rem;
+    flex: none;
+    width: 9px;
+    height: 9px;
     border-radius: 999px;
-    background: #41d17d;
-}
-
-.pc-dot.saved {
     background: #41d17d;
 }
 
@@ -2013,28 +2182,6 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
         font-size: 11px;
     }
 
-    .pc-status {
-        display: none;
-    }
-
-    .pc-actions {
-        padding-right: 0px;
-    }
-
-    .pc-name {
-        font-size: 11px;
-        /* fit between the Undo/Redo buttons and Save */
-        width: 100%;
-        max-width: 22ch;
-        min-width: 0;
-    }
-
-    .pc-center {
-        justify-self: stretch;
-        display: flex;
-        justify-content: center;
-    }
-
     .pc-btn.pc-icon-btn {
         padding: .3rem .35rem;
     }
@@ -2044,10 +2191,21 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
         top: 12vh;
         left: 50%;
         transform: translateX(-50%);
-        inline-size: min(92vw, 360px);
+        width: min(92vw, 360px);
         max-height: 70vh;
         overflow-y: auto;
         z-index: 1100;
+    }
+
+    /* No room beside the menu: the files' rows come under their own (item 110) */
+    .pc-files-submenu {
+        position: static;
+        width: auto;
+        margin: 2px 0 0 12px;
+        padding: 0 0 0 6px;
+        border-radius: 0;
+        background: none;
+        box-shadow: inset 1px 0 0 color-mix(in oklab, var(--lcd-ink), transparent 72%);
     }
 
     .pc-menu-item {
@@ -2060,7 +2218,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     }
 }
 
-/* Phone-width windows: tighter, so the name box keeps room beside the gear (PR 92) */
+/* Phone-width windows: tighter, so the name keeps room beside the gear (PR 92) */
 @media (max-width: 575.98px) {
     .pc-toolbar {
         gap: .4rem;

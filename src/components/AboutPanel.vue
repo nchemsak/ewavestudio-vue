@@ -102,7 +102,7 @@ const steps = computed((): Partial<Record<TourStepId, string>> => ({
     pad: 'Lit pads play, 1 to 16. Tap one again to turn it off.',
     drums: 'Each instrument has its own pads, sounds and knobs.',
     song: 'One press makes a whole new song. Undo takes it back.',
-    keep: props.compact ? 'Save, share and export are in the ☰ menu.' : 'Save keeps it in this browser. Share and export are in File.',
+    keep: props.compact ? 'Save, share and export are in the ☰ menu.' : 'Save, share and export are in File.',
 }));
 
 // ⌘ on a Mac, an iPad or an iPhone; Ctrl elsewhere
@@ -121,10 +121,10 @@ const keys = [
 ];
 
 const PRIVACY = [
-    'Your projects, settings and recordings stay in this browser, and so does the safety copy of a song you haven’t saved yet.',
+    'Your songs, settings and recordings stay in this browser, and so does the safety copy of a song you haven’t saved yet.',
     // (Safari's rule: docs/projects.md, "Saved in this browser only")
-    'Clearing the browser’s data deletes them, and another browser has its own. Safari, and every browser on an iPhone or iPad, also deletes them after seven days of use without a visit here, unless you opened the app from the Home Screen, where it keeps its own. Back up all projects makes a copy, and Open a file brings it back, here or in any other browser.',
-    'A share link carries the project in the link itself, after the #, which a browser never sends to a server.',
+    'Clearing the browser’s data deletes them, and another browser has its own. Safari, and every browser on an iPhone or iPad, also deletes them after seven days of use without a visit here, unless you opened the app from the Home Screen, where it keeps its own. Back up every song, under Song files in the File menu, makes a copy, and Open a song file brings it back, here or in any other browser.',
+    'A share link carries the song in the link itself, after the #, which a browser never sends to a server.',
     'A cookieless counter, GoatCounter, counts visits and which features get used, such as “pressed Play” or “exported stems”: the page, the site you came from, the browser, the screen size and the country. It stores no IP address and never sees what you make.',
     'To count a return visit, this browser keeps the day of your last visit and sends only “back within a week” or “within a month”.',
     'The microphone is used only while you record a sound, and the recording stays in this browser. The website’s host keeps the usual server logs.',

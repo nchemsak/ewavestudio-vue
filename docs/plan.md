@@ -679,7 +679,8 @@ mockups, drawn in the app itself: `scripts/mockups-229/`):
   dark; fewer rows, the rarer ones in a second list ("Save to a file" becomes "Download this song"). The name is plain text with
   room for about 50 letters, a click renames it, and a new song says "Unnamed song" in italics (its box was empty after New, a
   fault Claude found). Save goes into the menu with its Ctrl S. **Pushed back, and agreed**: the dot gets a word, Saved or Not
-  saved, as green and yellow look alike to some, and a click on it saves (item 110).
+  saved, as green and yellow look alike to some, and a click on it saves (item 110: docs/projects.md, "The top bar and the
+  File menu"). Claude's, in building it: a song nobody has saved says Not saved, a first visit's beat too (it read Saved).
 - **Note 16, Pattern Tools**: **A**, of two: the five rare keys small, Octave large; the keys that turn pads on show little pads, the ones
   for loudness bars (item 111).
 - **Note 18, Tie**: a fault (item 109: docs/bass.md, "How loud a tied note is").

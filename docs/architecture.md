@@ -108,9 +108,10 @@ src/components/
                          the scale, earlier, later and reverse (see "Tap tempo and Move"); fetched on its
                          own since item 87, as BassSound.vue is. What each key does, and its preview:
                          src/lib/patterns/tools.ts (pure)
-  ProjectControls.vue    The top bar: the logo (its `brand` slot), File menu (new, open, Save as…,
-                         delete, Save to a file, Open a file, Share link…, Export audio or MIDI…), the name box
-                         (rename), Save, Undo/Redo buttons; in phone mode the ☰ menu (`menu`,
+  ProjectControls.vue    The top bar: the logo (its `brand` slot), File menu (New song, Open a song,
+                         Save, Save a copy…, Share a link, Export audio or MIDI…, and Song files: Download this
+                         song, Open a song file…, Back up every song), Undo/Redo, the song's name (a click renames
+                         it) and Saved | Not saved, which saves (item 110: docs/projects.md); in phone mode the ☰ menu (`menu`,
                          see "Phone mode")
   albums/                The three albums over the Open lists (item 84: docs/projects.md, "Albums"; a
                          chunk of its own, albumParts.ts): AlbumBar.vue (All, the albums, the shown one's
@@ -413,7 +414,7 @@ src/lib/storage/         IndexedDB via `idb` (db.ts, projects.ts), JSON import/e
                          links, see "Share links": a chunk of its own since item 78, with
                          shareDiff.ts and shareBaseD.json, the frozen new project a `d` link is
                          read against; shareCode.ts, where a code sits in a link), backup.ts (File →
-                         Back up all projects: a zip of every save, and Open a file
+                         Back up every song: a zip of every save, and Open a song file
                          bringing one back, item 81: see "Saving / projects"; a chunk of its
                          own), saveList.ts (the Open lists' stars and search, item 78; which records are
                          saves, and a first Save's name, item 84), albums.ts (the three albums' names, and

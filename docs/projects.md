@@ -1,7 +1,7 @@
 # Saving, projects, undo and share links
 
 How the settings are saved (projectState, snapshots, the project store), storage names, the first
-Save's name, Save as…, File → Open, albums, the safety copy, share links, the first visit, the
+Save's name, Save a copy…, File → Open, albums, the safety copy, share links, the first visit, the
 project file's format, what a newer version's saves need, adding a parameter, and undo/redo. Moved here from CLAUDE.md word for word (PR 164, the plan's item 47; only a
 note's pointer to text now in another file was changed). Read it before changing saving,
 loading, a saved setting, share links or undo, and update it in the same PR. CLAUDE.md ("These
@@ -39,7 +39,7 @@ notes, and docs/") lists the other files.
   still for 100 ms (`SYNC_MS`). A burst of 30 knob steps used to turn the snapshot into JSON
   about 150 times; now it's about 3 (a browser test counts). `projectStore.flushPending()`
   copies a pending change at once: `store.save()` calls it, and `ProjectControls` before
-  Save to a file and the unsaved-changes check, so a change made just before them is included.
+  Download this song and the unsaved-changes check, so a change made just before them is included.
   Read `projectStore.data` for anything the user asked for only after `flushPending()`.
   `buildSnapshot()` must read only `projectState`, or its changes would go unnoticed. A
   project put into the store (opened, imported, new) is applied back to the settings; the
@@ -68,27 +68,52 @@ notes, and docs/") lists the other files.
   - The store's `hasSave` says that the open project is a save, `stored` that it has a record at all;
     `lastProjectId` is only set to one that's stored, so a project the browser couldn't write
     never takes the place of the one the next visit should open.
-- **File → Save as…** (PR 60; Ctrl/Cmd+Shift+S; `SAVE AS` section of `ProjectControls.vue`,
+- **The top bar and the File menu** (item 110, the maintainer's notes 13, 14, 15 and 17 after PR 229; menu A
+  of three mockups, `scripts/mockups-229/`; the `FILE MENU` and `NAME` sections of `ProjectControls.vue`).
+  - **The song's name is plain words** (`.pc-song`), not a box: in the middle, with room for about 50
+    letters at 1280 px (many were cut before); a click makes it a box (`.pc-name`) to type in. Enter or
+    a click elsewhere keeps it, Escape or an empty box leaves the old one. A song with no name is
+    "Unnamed song" in italics (`songName`: one called "Untitled" nobody saved is such a one), which also mends a fault:
+    after New the box was simply blank. The type is 16 px under 680 px of room, and under 480 px the word
+    below goes under the name.
+  - **Saved or Not saved**, in words, with the dot, beside the name (`.pc-state`). The maintainer asked for the dot alone
+    in the Save key's place; the word is there as green and yellow look alike to some. "Not saved" is a button that
+    saves. It goes by `unsaved`, which a song nobody has saved is too, so a first visit's beat can be saved
+    as it is (until then it read Saved, and Save was grey). The question before work is lost, the ☰'s dot and
+    `beforeunload` still go by changes alone (`dirty`): a song nothing was done to is no loss.
+  - **The File menu**: New song, Open a song ▸; Save (with its keys, Ctrl S or ⌘ S), Save a copy…; Share a link,
+    Export audio or MIDI…; and **Song files ▸**, a second list for the rarer ones: **Download this song** ("Save to a
+    file" until now, which left what file and where unsaid), Open a song file… and Back up every song. Then Phone view and
+    Install app… where they apply. Nothing was taken out. The words say song, not project, everywhere
+    they're seen; the code and the saved files keep "project".
+  - **Its look** is Roll a song's list, a size larger (38 px rows, 14 px capitals, on a screen in the theme's
+    ink, a ring in the accent), and **the page goes dark behind it** (`.pc-dim`, as a pad's ⋮ does); a click on
+    the dark only closes it. Under 768 px the Song files rows open under their own row.
+  - Browser tests: "item 110: …" (three), and PR 125's and item 85's for the lists.
+- **File → Save a copy…** (PR 60; "Save as…" until item 110; Ctrl/Cmd+Shift+S; `SAVE AS` section of `ProjectControls.vue`,
   `saveAs()` in the project store): asks for a name (suggesting "Name copy"), saves the
   settings as they are now, unsaved changes included, as a new project, and makes it the open
-  one; the project open before stays as it was last saved. Renaming (the name box) stays a
+  one; the project open before stays as it was last saved. Renaming (a click on the name) stays a
   rename: a typo fixed shouldn't leave copies. The plan's "maybe ask, on Save after a rename,
   rename or save as new" wasn't built: a question on every such Save would interrupt, and
-  Save as… is there. A name another saved project has asks "already exists. Replace it?" and
+  Save a copy… is there. A name another saved project has asks "already exists. Replace it?" and
   saves over that one (its id); the project's own name is a plain Save. It's the same work
   under a new name, so the undo history carries on (the store's `continuedId` /
   `isContinued`, which `useUndoHistory` and the bar queue check; opening or creating a
   project clears it), and a key waiting for the bar still comes. File → New with Shift held
   (an older, hidden way to copy) still makes an unnamed copy.
-- **File → Open's list** (PR 125; `src/lib/menuAim.ts`, unit-tested): it opens beside its row
+- **File → Open a song's list** (PR 125; `src/lib/menuAim.ts`, unit-tested; Song files' is the same since item 110, and a mouse on
+  its way to one list may cross the other's row): it opens beside its row
   on a mouse hover and closes when the mouse leaves, except while the mouse is heading for it:
   inside the triangle between where it left the row and the list's left edge, for up to
   600 ms (a "menu aim", as Amazon's menus do). Until then a mouse moved down and right from
-  Open crossed Save as… on the way and closed the list. A move anywhere else closes it at
+  Open crossed Save a copy… on the way and closed the list. A move anywhere else closes it at
   once. A browser test moves diagonally (open all the way) and straight down (closed).
   On a computer the list stops at the window's bottom, with its own scroll bar (item 74, note
   3: a long list ran past it, and the page's scroll bar came and went, shifting the app; its
-  height is set as it opens, `--open-max`). The phone's list has its own, 70% of the screen.
+  height is set as it opens, `--open-max`, and its width, `--open-w`). The phone's list has its own, 70% of the screen.
+  Its dates are the ☰ menus' short ones since item 110 ("Today 14:02", "Nov 24"; the whole one in the tooltip), as
+  long ones cut the names.
 - **Stars, the Starred filter and a search box** (item 78, the maintainer's note 6 after PR 196:
   rolled songs are quick to make, so saves pile up; the note's other idea, albums, came with item
   84, below). Every Open list (File → Open, the Simple view's and the phone's ☰ menus) has a
@@ -105,9 +130,9 @@ notes, and docs/") lists the other files.
   view's are a finger's size (44 px), the phone's beside "Open". **The star is kept with the
   save**, on its IndexedDB record (`meta.starred`, only when on; `setStarred()` in
   `projects.ts`), not in the song: a Save keeps it (`saveProject()` reads the record's), its date
-  doesn't change (a star isn't a change), Save as… makes a save without one (over another save
-  of that name, that one's stays), a share link and File → Save to a file don't carry it, and
-  **Back up all projects** does (its files' `meta.starred`, which File → Open a file brings back).
+  doesn't change (a star isn't a change), Save a copy… makes a save without one (over another save
+  of that name, that one's stays), a share link and File → Download this song don't carry it, and
+  **Back up every song** does (its files' `meta.starred`, which File → Open a song file brings back).
   Undo after a delete puts it back with the record. Counted: `project/star`,
   `project/starred_filter`, `project/find`. Browser tests: "item 78: a ☆ on each save in File →
   Open…", "…the Simple view's ☰ menu stars, filters and finds its saves…", and phone mode's "item
@@ -133,10 +158,10 @@ notes, and docs/") lists the other files.
     writes the names alone, and would have dropped the pictures. The ids (`COVERS` in `albums.ts`) are saved: never
     rename one, and one this version doesn't know shows the album's first.
   - **Kept with the save**, as its ☆ is: `meta.album` on its record, 1 to 3, only when it's in one
-    (`setAlbum()` in `projects.ts`). A Save keeps it, its date doesn't change, Save as… makes a save in
-    none, and a share link or Save to a file says nothing of it. The three names are this browser's
+    (`setAlbum()` in `projects.ts`). A Save keeps it, its date doesn't change, Save a copy… makes a save in
+    none, and a share link or Download this song says nothing of it. The three names are this browser's
     (`localStorage` `albums`; `src/lib/storage/albums.ts`, unit-tested).
-  - **In a backup** each save's file has its album and that album's name. Open a file finds the album
+  - **In a backup** each save's file has its album and that album's name. Open a song file finds the album
     by its name (capitals aside, and the name here keeps its own), as another browser may have other
     albums; else one that nobody has used or named takes the name, its own number first
     (`albumFor()`). A picture that was changed goes along (`meta.albumCover`), into an album that has no songs here and
@@ -160,10 +185,10 @@ notes, and docs/") lists the other files.
   (Open, or the next visit) was reset to factory and saved, empty, over itself. The flag is no
   longer set, and one an older version left is removed at start, unread; a browser test plants
   one and opens a saved project through it. Shift+New (a copy) keeps the settings, as before.
-- **Asking before work is lost** (item 74): with unsaved changes (the dot), File → New, Open (of
-  another project, or of the open one, "Go back to “Name” as it was last saved") and Open a file
+- **Asking before work is lost** (item 74): with changes not saved, File → New, Open (of
+  another project, or of the open one, "Go back to “Name” as it was last saved") and Open a song file
   ask first ("“Name” has changes that aren't saved. Open “Other” anyway?"; `keepWork()` in
-  `ProjectControls.vue`), as a share link pasted into an open page does. Open a file asks once a
+  `ProjectControls.vue`), as a share link pasted into an open page does. Open a song file asks once a
   file is chosen, by its name, and only when it opens one project (item 81; it asked before the
   picker): a backup, or several files, replaces nothing. A new project that
   nothing has been done to asks nothing. The browser tests' `chooseFromFileMenu` says yes to
@@ -176,16 +201,16 @@ notes, and docs/") lists the other files.
   backup with your 12 saves was just downloaded. Delete them all from this browser? There is no
   undo." (if no backup could be made, it says that instead). It's the Full view's alone, at the foot
   of File → Open's list: in the ☰ menus it sat a finger's width under the last save's 🗑.
-- **File → Back up all projects** (item 74): one zip of
-  every save (`isSaved()`), one `.json` each, as File → Save to a file makes it (so each one opens
+- **File → Back up every song** (item 74): one zip of
+  every save (`isSaved()`), one `.json` each, as File → Download this song makes it (so each one opens
   back on its own; with its ☆ since item 78, its dates since item 81 and its album since item 84,
-  which Open a file brings back), named after the project (two of one name get " (2)"); the zip is
-  "Ephemeral Wave Studio projects YYYY-MM-DD.zip" (`src/lib/storage/backup.ts`, unit-tested, and
+  which Open a song file brings back), named after the project (two of one name get " (2)"); the zip is
+  "Ephemeral Wave Studio songs YYYY-MM-DD.zip" (`src/lib/storage/backup.ts`, unit-tested, and
   `zipFiles()` from the export's zip). Nothing saved: it says so. Counted: `project/backup`.
 - **Bringing a backup back** (item 81, the maintainer's note 5 after PR 200: "what will happen to
   my saves if I clear cache or browser history? … what if I want to use a different browser?"; a
-  backup could be made, but only opened one file at a time). **File → Open a file…** (and the ☰
-  menus'; "Import file" until item 86, and "Export file" was what is **Save to a file** now) takes one project's `.json`, which opens as it always has, a new save of its own; or a
+  backup could be made, but only opened one file at a time). **File → Open a song file…** (and the ☰
+  menus'; "Import file" until item 86, "Open a file…" until 110) takes one project's `.json`, which opens as it always has, a new save of its own; or a
   backup's **.zip**, or **several files** at once, whose saves go into the list
   (`restoreSaves()` in `backup.ts`; `bringBack()` in `ProjectControls.vue`). Several files, since
   Safari unpacks a .zip as it downloads it.
@@ -208,9 +233,9 @@ notes, and docs/") lists the other files.
     Windows (its files deflated, in a folder, with macOS' `__MACOSX` files, which are skipped). It
     checks each file's CRC. No library: the reader is 1 kB. `backup.ts` with it is a chunk of its
     own (4 kB), fetched as the File or ☰ menu opens, as the share link's packing is.
-  - Counted: `project/restore`. Browser test: "item 81: Open a file brings a whole backup back…".
+  - Counted: `project/restore`. Browser test: "item 81: Open a song file brings a whole backup back…".
 - **"Saved in this browser only"** (item 81, note 5): a plain line at the foot of every Open list,
-  in sight as the list scrolls, with **Back up** beside it (Back up all projects, which the ☰
+  in sight as the list scrolls, with **Back up** beside it (Back up every song, which the ☰
   menus had at their list's end). Once there are saves, not on an empty list. The About panel's
   Privacy page says it in full: clearing the browser's data deletes them, another browser has its
   own, a backup is a copy.
@@ -233,11 +258,11 @@ notes, and docs/") lists the other files.
   or `no`). A browser that can't keep a No isn't asked. Counted: `project/backup_reminder`.
   Browser tests: "item 81: one reminder to back up…", "…the Simple view's ☰ menu says where its
   saves are…", and phone mode's "item 81: the ☰ menu says where its saves are…".
-- The project name box is at most as wide as the room between Undo/Redo and Save (at 820 px it
-  ran over Redo), and its text is 16 px on a touch screen, where iOS zooms the page in when a
+- The song's name is at most as wide as the room between Undo/Redo and the keys at the right (at 820 px it
+  ran over Redo), and its box's text is 16 px on a touch screen, where iOS zooms the page in when a
   box with smaller text takes focus and stays zoomed (item 74, note 12; the Export dialog's note
   list too).
-- **Share links** (PR 84; `src/lib/storage/share.ts`, unit-tested): File → **Share link…**
+- **Share links** (PR 84; `src/lib/storage/share.ts`, unit-tested): File → **Share a link**
   packs the project as it is now (unsaved changes included) into the link's fragment,
   `/studio2/#p=<code>`, which is never sent to the server, so it works on static hosting. The
   code is the project file's shape (`{ version, meta: { name }, data }`, without the project id
@@ -332,9 +357,9 @@ notes, and docs/") lists the other files.
     `scripts/webkit-check.mjs` reloads a song nobody saved, soon after a change. It's back about a
     second later there; opening a saved one takes 0.7 s, as before.
 - **A save that fails** (item 84) says why in plain words and offers the song as a file: "This browser
-  couldn't save your project. Its storage may be full, or set to keep nothing for this site. Your music
+  couldn't save your song. Its storage may be full, or set to keep nothing for this site. Your music
   is still here. Download it as a file?" (`saveFailed()`; it said "See console for details"). The name typed is kept, for the file and
-  for the next Save, which tries again; the dot stays; and after a Save as… the open project is the
+  for the next Save, which tries again; the dot stays; and after a Save a copy… the open project is the
   one it was (`saveAs()` writes first). A new project opens even where its record can't be written; until
   then the app was left half open, its Save grey.
   - **A storage that never answers** is such a failure too: Safari's engine leaves every page of the site
@@ -375,15 +400,15 @@ notes, and docs/") lists the other files.
 - **A browser that keeps nothing for a site** (item 86; its settings can block a site's storage, and then
   the very mention of it is an error, which left the page empty). The app opens and plays: what it
   remembers goes through `remembered()` and `remember()` (`namespace.ts`), never `localStorage` itself.
-  A notice says "Saving is off: this browser won’t let the app keep anything. Save to a file, in the
-  menu, keeps your song." (`SAVING_OFF_MESSAGE`, `tell()`), and Save offers the file. Browser test: "item 86:
+  A notice says "Saving is off: this browser won’t let the app keep anything. Download this song, in the
+  menu, keeps it." (`SAVING_OFF_MESSAGE`, `tell()`), and Save offers the file. Browser test: "item 86:
   where the browser keeps nothing, the app opens and plays…".
 - A saved project that fails the project check (damaged, or unreadable by this version) is
   never opened: `loadProject()` throws a `BrokenProjectError` (with the project's name). At
   startup, `useProjectSync.ts` then starts a new project and says so in an alert; from
   File → Open, `ProjectControls` says so and keeps the current project. The broken record is
   left in IndexedDB untouched (it still shows in the Open list).
-- While the dot shows unsaved changes, `ProjectControls` asks before the page is closed or
+- While there are changes not saved, `ProjectControls` asks before the page is closed or
   reloaded (`beforeunload`). A project made with File → New counts as unsaved until it's saved.
 - **The first visit plays something** (PR 87): the very first visit in a browser (no share
   link, no `lastProjectId`, and no `visited` flag, which every visit sets) opens a beat
@@ -478,7 +503,7 @@ notes, and docs/") lists the other files.
   pool, and each entry holds a short reference to it (`history.ts`, PR 119; `POOLED_LENGTH`), so
   100 undo steps don't hold 100 copies of every recording.
 - Opening, importing or creating a project (a new `projectId`) starts a fresh history; File →
-  New and Open can't be undone. File → Save as… doesn't: it's the same work under a new name.
+  New and Open can't be undone. File → Save a copy… doesn't: it's the same work under a new name.
 - While an undo/redo is applied, or a project opens (two ticks), changes that follow by themselves (a panel
   reacting to its props, or the synced delay time following the tempo) are folded into that
   entry, so they don't count as a new change that throws away the redo side. A browser test

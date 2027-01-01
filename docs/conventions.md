@@ -196,7 +196,8 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
       every instrument at two widths, and the backs, as drawn (zoom and scale counted); "item 85: no word
       under 10 px on the smallest phone…", every page. The Simple view's is in "The Play view" tests.
   - **One accent, one job** (PR 93, option A of two mockups; B removed only the gradients):
-    the theme's accent is for what you press to make something: Generate, Save and the Random
+    the theme's accent is for what you press to make something: Generate, Save (in the ☰ menus; the Full view's
+    is a row of its File menu since item 110) and the Random
     wave tile; the pink-to-cyan gradient was on Play only (until PR 149 made Play a rubber key,
     see "Play and REC, Record a take"). What's lit or chosen is in the LEDs'
     colour (`--hw-led`, mint; also the knobs' notches): FM's, Unison's and the LFO's keys, the
@@ -459,8 +460,8 @@ own, and on a phone Back up lay under the Phone view key.
     shadow; its edge's and body's colours are in `_themes.scss` (`--piece-edge`, `--piece-hi`,
     `--piece-from`, `--piece-to`). Phone mode and the Simple view keep their one frame.
   - **The top bar** is the first. The logo sits at its left end ("The logo"; ProjectControls' `brand` slot; the link
-    home; hidden under 576 px, where the project name needs the room), the gear at its right end, after
-    Save and its dot (the `tools-right` slot). The gear's panel is Theme, MIDI and Extras: the guitar helper's switch
+    home; hidden under 576 px, where the song's name needs the room), the name and Saved | Not saved in the middle (item 110: docs/projects.md, "The top
+    bar and the File menu"), the gear at its right end (the `tools-right` slot). The gear's panel is Theme, MIDI and Extras: the guitar helper's switch
     (item 98), which puts a guitar key before "?" (docs/guitar.md, "The guitar helper").
   - The Step Sequencer has no Vol knob while there's one lane (PR 92): the lane's `channelVolume` is
     still saved and played (a project's is kept, File → New's is 0.5), and comes back as each machine's
@@ -678,8 +679,8 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
     `tool/chop` (Chop switched on, item 65), `tool/ambience` (an ambient sound switched on, item 82), `tool/master` (the master switch on, item 68),
     `tool/snap` (a Drums slot's Snap on, item 68), `tool/drummer` (the drummer put on, item 106), `tool/drummer_kit` (its other kit picked), `tool/pad_every` (a Synth or Bass pad's Every
     set, item 75), `tool/tempo_dial` (the tempo's dial opened, item 72), `project/save_as`, `project/backup` (File →
-    Back up all projects, item 74), `project/restore` (a backup, or several files, brought back
-    with Open a file, item 81), `project/backup_reminder` (the one reminder shown), `project/star` (a save starred, item 78), `project/starred_filter`
+    Back up every song, item 74), `project/restore` (a backup, or several files, brought back
+    with Open a song file, item 81), `project/backup_reminder` (the one reminder shown), `project/star` (a save starred, item 78), `project/starred_filter`
     (★ Starred turned on), `project/find` (something typed in an Open list's search box),
     `project/album` (a save put in an album), `project/album_filter` (an album shown),
     `project/album_name` (one named; never the name), `project/album_picture` (one given another picture), `project/unsaved_back` (work an earlier page left
@@ -704,7 +705,7 @@ everything on one page, C a back plate with screws, a spec strip and a privacy l
 - **Where**: the top bar's **?** key, between the Simple view key (Simple | Full until item 71)
   and the gear (a cap as tall as the
   gear, `.about-key`). Under 576 px, where the logo is hidden too, the key goes and the gear's
-  panel has **About and help** above Return to Ephemeral Wave, so the project's name keeps its
+  panel has **About and help** above Return to Ephemeral Wave, so the song's name keeps its
   room (the top bar measured the same as main's at 1600, 1280, 1024, 820 and 390 px). In the
   Play view and phone mode, the ☰ menu's foot has **About & help** beside the theme buttons.
 - **The panel**: a dialog 720 × 470 (`role="dialog"`, `aria-modal`; Escape, ✕ or a click
@@ -767,7 +768,7 @@ maintainer's note 8 after PR 211: "Expand the tutorial by at least 2-4 more feat
 | 2 | **Tap a pad.** Lit pads play, 1 to 16, round and round. | the instrument's pads, a ring round one that's off | 2.6 s |
 | 3 | **Try the drums.** Each instrument has its own pads. | the Drums key | 2.2 s |
 | 4 | **Roll a song.** One press makes a whole new song. | Roll a song and its styles | 8 s |
-| 5 | **Keep it.** Save, share and export are in here. | the top bar, a ring round Save ("Save keeps it in this browser. Share and export are in File."); the ☰ | at once |
+| 5 | **Keep it.** Save, share and export are in here. | the top bar, a ring round File ("Save, share and export are in File."; round Save until item 110); the ☰ | at once |
 | | **Four more?** A new sound, a pedal, a tune, another pattern. Or later: the tour is in here. | the "?" key (the gear under 576 px); the ☰ | |
 | 6 | **Change the sound.** The arrows go through the presets. The die makes a new one. | the Sound part, its presets; the Sound row | 3.5 s |
 | 7 | **Step on a pedal.** Reverb puts it in a big room. | the Pedals part, FX: a pedal that's off, Reverb first, then Delay ("brings it back as echoes"), Lo-fi ("makes it old and worn"), Overdrive ("makes it rough") | 4.5 s |

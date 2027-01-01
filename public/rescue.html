@@ -3,8 +3,8 @@
 <!-- The songs saved in this browser, as files, for a day the app won't start (item 86: index.html's words
 	 link to it). It needs nothing of the app's code, so it opens when that can't, and offline too (the
 	 service worker keeps it). It only reads: the app's two databases (src/lib/storage/db.ts, draft.ts),
-	 and it never makes one that isn't there. Each file is the one File → Save to a file makes, and all of
-	 them the .zip Back up makes (backup.ts), which File → Open a file brings back; a test does both. -->
+	 and it never makes one that isn't there. Each file is the one Download this song makes, and all of
+	 them the .zip Back up makes (backup.ts), which Open a song file brings back; a test does both. -->
 
 <head>
 	<meta charset="UTF-8" />
@@ -32,7 +32,7 @@
 		<h1>Your songs</h1>
 		<p>These are the songs saved in this browser. Download them, and you have them whatever happens here. This page only
 			reads them: it changes nothing.</p>
-		<p>To bring them back: in the studio's menu, choose <b>Open a file</b>. It takes the .zip as it is, in any browser.</p>
+		<p>To bring them back: in the studio's menu, choose <b>Open a song file</b>. It takes the .zip as it is, in any browser.</p>
 		<p><button id="all" type="button" disabled>Download all of them (.zip)</button></p>
 		<p id="says" role="status">Looking for them…</p>
 		<ul id="list"></ul>

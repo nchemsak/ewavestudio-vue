@@ -97,8 +97,8 @@ Notes:
   projects, MIDI links and theme with the `/studio2/` tab, and MIDI and audio work the same
   (installing doesn't make MIDI faster). Android installs it full screen; an iPhone can add
   it to the home screen, but has no Web MIDI. **On an iPhone or iPad the Home Screen's app has
-  saves of its own**, apart from Safari's (a backup brings them over: File → Back up all projects,
-  then Open a file), and Safari's rule that a site's data goes after seven days of browsing without a
+  saves of its own**, apart from Safari's (a backup brings them over: File → Back up every song,
+  then Open a song file), and Safari's rule that a site's data goes after seven days of browsing without a
   visit doesn't apply to it (docs/projects.md, "Saved in this browser only").
 - `public/manifest.json`: name and short name "Ephemeral Wave Studio" (the page title; "Ephemeral Wave
   Synth 2" until item 85, one name everywhere: Chrome may ask an installed copy to take the new one),
@@ -140,7 +140,7 @@ Notes:
   `keepProjects()` asks for persistent storage (`navigator.storage.persist()`), so the browser
   doesn't clear saved projects when the disk runs low: when the installed app opens, and after
   the first Save of a visit (Chrome decides without asking; Firefox asks once). It's still
-  no backup: File → Save to a file is.
+  no backup: File → Download this song is.
 - No dependency: `vite-plugin-pwa` (→ `workbox-build` → `glob` → `minimatch` 10) would bring
   the advisory that keeps ESLint out (see "No linter yet").
 - The counter (see "Analytics"): `app/installed` or `app/install_declined` (File → Install
@@ -155,7 +155,7 @@ Item 86: until then an app that couldn't start left an empty page, and the songs
 - **Your songs as files**: `public/rescue.html` (https://www.ephemeralwave.com/studio2/rescue.html), a page
   that stands alone, none of the app's code in it. It lists what this browser has saved, and work that
   wasn't saved ("X (not saved yet)"), newest first, each with **Download**, and **Download all of them
-  (.zip)**: the files File → Save to a file and Back up make, which Open a file brings back in any
+  (.zip)**: the files File → Download this song and Back up make, which Open a song file brings back in any
   browser. It only reads, and makes no database that isn't there. The service worker keeps it, so it
   opens offline too. **It knows the names of the two databases and their stores by heart** (`db.ts`,
   `draft.ts`, `namespace.ts`): a version that changes them changes it too. Its browser test ("item 86: an
@@ -198,8 +198,8 @@ To test the exact build that would be uploaded: `npm run build`, then `npm run p
 http://localhost:4173/studio2/. Afterwards, `git checkout main`. (Use `git checkout`, not
 `git switch`: the maintainer's Git predates `switch`.) Saved projects are stored per website
 and folder, so the live `/studio/`, the live `/studio2/`, `localhost:5173` and
-`localhost:4173` each have their own. To test with a real project, use File → Save to a file
-where it lives and File → Open a file where you're testing. The build (`npm run preview`) installs the
+`localhost:4173` each have their own. To test with a real project, use File → Download this song
+where it lives and File → Open a song file where you're testing. The build (`npm run preview`) installs the
 service worker on `localhost:4173` too, so after building another branch the page first opens
 the copy it saved: click Reload when "A new version of the app is ready" shows (or press
 Ctrl+F5). `npm run dev` never uses it.

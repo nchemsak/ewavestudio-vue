@@ -30,7 +30,7 @@ describe('the steps', () => {
 		expect(of('pad', { drift: true })).toContain('chord');
 		expect(of('song')).toBe('One press makes a whole new song.');
 		expect(of('song', { first: false })).toContain('Undo brings yours back');
-		expect(of('keep')).toBe('Save keeps it in this browser. Share and export are in File.');
+		expect(of('keep')).toBe('Save, share and export are in File.');
 		for (const view of ['simple', 'phone']) expect(of('keep', { view })).toBe('Save, share and export are in here.');
 	});
 	it('name the pedal and the pattern lit', () => {

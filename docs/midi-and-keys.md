@@ -69,7 +69,7 @@ Read it before changing MIDI, MIDI learn or a shortcut, and update it in the sam
   and on a phone it opens a pad's own sheet, as a hold does (item 86).
 - Shift+click on a Melody Maker key: at once, without waiting for the bar while playing (see
   "Changes at the bar"; the caption says so while a key waits).
-- Ctrl/Cmd+S: save; Ctrl/Cmd+Shift+S: Save as… (`ProjectControls.vue`). Escape closes the menu, list or sheet on top (`useLayer.ts`), and ends MIDI
+- Ctrl/Cmd+S: save; Ctrl/Cmd+Shift+S: Save a copy… (`ProjectControls.vue`). Escape closes the menu, list or sheet on top (`useLayer.ts`), and ends MIDI
   learn mode (where Enter arms the focused knob and Delete unlinks it).
 - Ctrl/Cmd+Z: undo; Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y: redo (same handler as Space). Ignored in
   a text box, which keeps its own undo (the project name).

@@ -40,7 +40,7 @@ export const useProjectStore = defineStore('project', {
         // carries on while projectId === continuedId (isContinued). Not project data.
         continuedId: '' as string,
         // The open project came from a share link (openShared()) and hasn't been saved in this
-        // browser: it has no record in IndexedDB until Save. Cleared by save, Save as…, opening
+        // browser: it has no record in IndexedDB until Save. Cleared by save, Save a copy…, opening
         // and creating a project.
         fromLink: false as boolean,
         // The open project is a save someone made, so it's in the Open lists (isSaved() in
@@ -56,7 +56,7 @@ export const useProjectStore = defineStore('project', {
         unsaved: false as boolean,
     }),
     getters: {
-        // The open project is the work that was open before, saved under a new name (Save as…)
+        // The open project is the work that was open before, saved under a new name (Save a copy…)
         isContinued: (state) => !!state.projectId && state.projectId === state.continuedId,
     },
     actions: {
@@ -108,7 +108,7 @@ export const useProjectStore = defineStore('project', {
             const snap = (await loadProject(projectId)) as ProjectSnapshot | null;
             if (!snap) return false;
 
-            this.continuedId = ''; // opened, even if it's the one Save as… just wrote
+            this.continuedId = ''; // opened, even if it's the one Save a copy… just wrote
             this.fromLink = false;
             this.leftOpen = null;
             this.hasSave = isSaved(snap);
@@ -201,7 +201,7 @@ export const useProjectStore = defineStore('project', {
             this.stored = true;
         },
 
-        // File → Save as…: the settings as they are now (unsaved changes included) become a
+        // File → Save a copy…: the settings as they are now (unsaved changes included) become a
         // project of their own, named `name`, and the one open now stays as it was last saved.
         // With `replaceId`, they're saved over that project instead (another saved project
         // with the same name, which the user agreed to replace). The new one is now the open one,

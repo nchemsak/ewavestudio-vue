@@ -39,10 +39,10 @@ export const BROKEN_SHARE_MESSAGE =
 // The last project couldn't even be looked for (item 84): the browser won't let the app at its
 // storage, or a newer version of the app has changed it
 const unreadMessage = (err: unknown) => err instanceof NewerVersionError ? newerMessage('Your list of saves') :
-	'Your saved projects can’t be read just now. Close the app and open it again, or restart the browser. ' +
-	'Until then, Save to a file in the menu keeps what you make.';
+	'Your saved songs can’t be read just now. Close the app and open it again, or restart the browser. ' +
+	'Until then, Download this song in the menu keeps what you make.';
 
-export const SAVING_OFF_MESSAGE = 'Saving is off: this browser won’t let the app keep anything. Save to a file, in the menu, keeps your song.';
+export const SAVING_OFF_MESSAGE = 'Saving is off: this browser won’t let the app keep anything. Download this song, in the menu, keeps it.';
 
 // How long the settings must be still before a change is copied into the store
 export const SYNC_MS = 100;
@@ -173,7 +173,7 @@ export function useProjectSync(opts: {
 	async function onHashChange() {
 		if (!shareCodeFrom(window.location.hash)) return;
 		if (project.hasUnsavedChanges() &&
-			!window.confirm('Open the shared project? Unsaved changes to this one will be lost.')) {
+			!window.confirm('Open the shared song? Unsaved changes to this one will be lost.')) {
 			takeShareCode();
 			return;
 		}
@@ -215,7 +215,7 @@ export function useProjectSync(opts: {
 			} catch (err) {
 				console.error(err, (err as any).cause);
 				if (err instanceof BrokenProjectError) {
-					trouble = brokenProjectMessage(err, 'Your last project', 'A new project was started instead.');
+					trouble = brokenProjectMessage(err, 'Your last song', 'A new one was started instead.');
 				} else {
 					unread = true;
 					trouble = unreadMessage(err);

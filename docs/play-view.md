@@ -47,8 +47,8 @@ files.
   "1C 2A 3A 4A 5B 6B 7B 8A 9B".
   - **The ☰ menu** (1C, a home screen; the logo in its head since item 93: docs/conventions.md, "The logo"; A was bigger line icons on keys, B a list): each action a
     round icon in a colour of its own over its name (`data-tile` on ProjectControls' tiles, the
-    colours in `_playView.scss`, "The ☰ menu": New green, Save as… blue, Share link pink, Export
-    audio orange, Save to a file violet, Open a file teal, Full view slate, Reset… red, its name in
+    colours in `_playView.scss`, "The ☰ menu": New song green, Save a copy… blue, Share a link pink, Export
+    audio orange, Download this song violet, Open a song file teal (the words since item 110), Full view slate, Reset… red, its name in
     red too), 150 px rows (120 under 700 px tall, the icons 60 px then). In all three: its ✕
     where the ☰ was (top left), the name box and Save 44 px tall, the icons and the saves at most
     1100 px wide in the middle of the screen, Open's list a well (its ☆, search box and ★ Starred
@@ -188,7 +188,7 @@ files.
     the view under the hand.
   - **Simple | Full, one way easy** (item 71, the maintainer's 9, way C of three mockups): the
     Full view's top bar has a **Simple view** key beside the ? key (`.simple-key`, a cap with a
-    four-squares icon; on a computer it's the only way to find the Simple view, so it stays in
+    four-squares icon, which is all of it under 768 px since item 110, for the song's name; on a computer it's the only way to find the Simple view, so it stays in
     sight), and the Simple view's only way back is its ☰ menu's **Full view** tile (phone mode's
     too since item 85, "Desktop view" there until then), so a child on a tablet can't leave it by a
     stray tap; back to Simple is always one tap. Until item 71 both top bars had a Simple | Full switch

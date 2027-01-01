@@ -3,7 +3,7 @@
 // after the store has a change (0.1 s after it's made), and at once as the page is hidden or left. A
 // copy takes 0.5 ms, 2.4 on a device six times slower. Safari drops what a page writes as it's left, so
 // the wait is short, and the copy is made before the browser's question on leaving too.
-// It goes as soon as there's nothing to lose: a Save, a Save as…, or another project opened or made in
+// It goes as soon as there's nothing to lose: a Save, a Save a copy…, or another project opened or made in
 // its place (which asks first).
 // ProjectControls calls it, as it knows when work would be lost; useProjectSync opens a copy left by
 // an earlier page.

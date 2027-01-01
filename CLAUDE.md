@@ -241,7 +241,7 @@ src/components/
                          steppers; the transport's display (docs/patterns.md)
   DiceFace.vue           The die every dice shows (docs/conventions.md, "The die");
                          diceRolls.ts, Roll a song's count, which its dice tumble with
-  ProjectControls.vue    The top bar: logo, File menu, name, Save, Undo/Redo; the phone's ☰
+  ProjectControls.vue    The top bar: logo, File menu, Undo/Redo, the song's name, Saved | Not saved; the phone's ☰
                          menu (docs/projects.md, docs/phone.md)
   albums/                The three albums over the Open lists, a chunk of its own (docs/projects.md)
   ShareNotice.vue, ExportDialog.vue  A share link's notice, work left unsaved, back again, and Play
@@ -312,7 +312,7 @@ src/lib/                 Pure logic, unit-tested
   storage/               IndexedDB (idb), JSON files, namespace.ts (storage names), share.ts
                          (a chunk of its own, with shareDiff.ts and shareBaseD.json, the frozen
                          new project a link is read against: NEVER change it), shareCode.ts,
-                         backup.ts (File → Back up all projects, and bringing one back), saveList.ts
+                         backup.ts (File → Back up every song, and bringing one back), saveList.ts
                          (the Open lists' stars and search, which records are saves), albums.ts,
                          draft.ts (the safety copy of what isn't saved), inflate.ts: docs/projects.md
   schema/projectSchema.ts  The project file's check and the v1 → v2 migration
@@ -519,13 +519,11 @@ sheet: Yes. Start item 109."; note by note, with what each pick means: docs/plan
 mockups, drawn in the app itself: `scripts/mockups-229/`). Item 109 was PR 230 (faults and cables: a tied bass note no louder than
 the pads played; New empties the spectrogram; no sand in the cables, slightly lighter on a note instead, and the front's in each
 theme's colour; the kind out of the style's list but on a phone; SONG | JUST B, and MASTER their size; both rows of pads named on
-a narrow screen: docs/bass.md, docs/rail.md, docs/cables.md, docs/patterns.md, docs/effects.md, docs/synth.md).
+a narrow screen: docs/bass.md, docs/rail.md, docs/cables.md, docs/patterns.md, docs/effects.md, docs/synth.md). Item 110 was PR 231
+(the File menu and the top bar: docs/projects.md).
 
 Next, in this order (the last week of January is for faults only: what isn't in by then goes to v3):
 
-110. **File menu and top bar** (notes 13, 14, 15, 17): menu A, as Roll a song's list but larger, the page dark behind it; the song's
-     name as plain text (about 50 letters, a click renames it, "Unnamed song" in italics); Save in the File menu, and a dot
-     with the word Saved or Not saved, which saves when clicked; "Download this song" and the rarer ones in a second list.
 111. **Pattern Tools, Drift's picture and the guitar helper** (notes 16, 19, 1): A (the rare keys small, Octave large, pictures on
      the two kinds of key); A (in, held, out, always edge to edge); a strip along the bottom, and Play along for Solo.
 112. **The phone** (notes 3, 6, 10): Sound and Pattern sharing a row, no arrows; the LFO over Noise (B); a small Song sheet.
