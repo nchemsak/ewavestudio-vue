@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ALBUM_NAME_MAX, COVERS, albumCovers, albumFor, albumNames, isAlbum, setAlbumCovers, setAlbumNames, type Album, type Cover } from './albums';
+import { ALBUM_MAX, ALBUM_NAME_MAX, COVERS, albumCovers, albumFor, albumNames, albumShown, isAlbum, isFull, setAlbumCovers, setAlbumNames, setAlbumShown, songsIn, type Album, type Cover } from './albums';
 
 const storage = () => {
     const kept = new Map<string, string>();
@@ -53,6 +53,25 @@ describe('the three albums (item 84)', () => {
         expect(albumFor({ album: 1 }, names, used)).toBe(1);
         expect(albumFor({ album: 2, albumName: 'Album 2' }, names, used)).toBe(3);
         expect(names).toEqual(['Album 1', 'By the sea', 'Album 2']);
+    });
+});
+
+describe('ten songs an album, and the list the menu opens on (item 115)', () => {
+    it('is full at ten, and past it', () => {
+        const saves = (n: number) => [...Array.from({ length: n }, () => ({ meta: { album: 2 } })), { meta: { album: 1 } }, { meta: {} }, {}];
+        expect(ALBUM_MAX).toBe(10);
+        expect([songsIn(saves(9), 2), songsIn(saves(9), 1), songsIn(saves(9), 3)]).toEqual([9, 1, 0]);
+        expect([9, 10, 13].map((n) => isFull(saves(n), 2))).toEqual([false, true, true]);
+    });
+
+    it('is the one it was left on; All with none, a damaged setting or no storage', () => {
+        expect(albumShown()).toBe(0);
+        setAlbumShown(2);
+        expect(albumShown()).toBe(0); // (Node has no localStorage)
+        const kept = storage();
+        expect(albumShown()).toBe(0);
+        for (const n of [2, 3, 0]) { setAlbumShown(n); expect(albumShown()).toBe(n); }
+        for (const bad of ['', 'x', '7', 'null']) { kept.set('ewave-studio2:album-shown', bad); expect(albumShown()).toBe(0); }
     });
 });
 

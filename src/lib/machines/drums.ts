@@ -121,7 +121,7 @@ export function nextKept(kept: KeptSound[]) {
 }
 
 /**
- * Keeps `sound` and puts it in `slot`. With the shelf full (KEPT_MAX), the oldest kept sound no
+ * Keeps `sound` and puts it in `slot`. With KEPT_MAX of them, the oldest kept sound no
  * slot plays makes room. Returns the kept sound.
  */
 export function keepSound(d: Drums, slot: number, sound: SampleData): KeptSound {

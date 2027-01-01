@@ -499,15 +499,15 @@ describe('Round 3 (item 76): what items 68–75 made, in the rolls', () => {
 			if (i) expect(within(i.chance, [0, 1]), f.id).toBe(true);
 			const c = f.recipe.chop;
 			if (!c) continue;
-			for (const x of c.cut) expect(cutsOffered('off'), f.id).toContain(x); // never Skip, Spread or Scatter (item 105)
+			for (const x of c.cut) expect(cutsOffered('off'), f.id).toContain(x); // never the two plain gates (item 115)
 			for (const x of c.fill) expect(CHOP_FILLS, f.id).toContain(x);
 			for (const x of c.every) expect(CHOP_EVERY, f.id).toContain(x);
 			expect(within(c.chance, [0, 1]), f.id).toBe(true);
 			// an emphasis (the maintainer, after the audition): in some songs, not all, but Cut-up's; in
-			// most of Drag's, Sigil's, Arp storm's and Deconstructed's (Cut-up's since item 105), a fill at two to four
+			// most of Drag's, Sigil's, Arp storm's and Deconstructed's, a fill at two to four
 			// changes (item 87, kept as the maintainer heard them), and the loud Dubstep's and Chase's (item 101, likewise)
 			if (!['idm-cutup', 'trap-drag', 'trap-sigil', 'idm-arpstorm', 'idm-deconstructed', 'club-dubstep-heavy', 'horror-chase-hide'].includes(f.id)) expect(c.chance, f.id).toBeLessThanOrEqual(0.5);
-			else expect([c.cut, within(c.most ?? 2, [2, 4])], f.id).toEqual([['off'], true]);
+			else if (f.id !== 'idm-cutup') expect([c.cut, within(c.most ?? 2, [2, 4])], f.id).toEqual([['off'], true]);
 		}
 	});
 
@@ -558,7 +558,7 @@ describe('Round 3 (item 76): what items 68–75 made, in the rolls', () => {
 		expect(on).toBeGreaterThan(15);
 		expect(on).toBeLessThan(45);
 		expect(styleChop(undefined, seeded(1))).toBeNull(); // off, its knobs left as they are
-		expect(styleChop(flavorById('idm-cutup')!.recipe.chop, seeded(1))).toMatchObject({ enabled: true, cut: 'off', every: 'change' });
+		expect(styleChop(flavorById('idm-cutup')!.recipe.chop, seeded(1))).toMatchObject({ enabled: true, cut: 'scatter', every: 8 });
 	});
 
 	it('Chop as an emphasis: a fill at two of the song\'s turning points at most, a Cut in its build alone', () => {

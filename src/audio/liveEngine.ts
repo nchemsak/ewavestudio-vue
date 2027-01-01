@@ -1224,7 +1224,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		for (const h of hits) playDrum(slot, now + h.at, h.vel);
 	}
 
-	/** Any recording now, as a slot would play it (the shelf's sounds): full velocity, at the machine's level */
+	/** Any recording now, as a slot would play it (the hit Keep as drum would save): full velocity, at the machine's level */
 	async function playDrumSound(data: { data: string; sampleRate: number } | null) {
 		if (data && data.data === '') return;
 		await wake();

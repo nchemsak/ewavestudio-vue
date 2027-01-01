@@ -1,7 +1,7 @@
 # Mockups for the maintainer's 8 notes after PR 232
 
-What the review page "Ephemeral Wave: your notes after PR 232" shows. None of it is in the app: each
-picture is the built app, photographed after `redraw.js` has redrawn a part of it.
+What the review page "Ephemeral Wave: your notes after PR 232" shows. None of it was in the app then (item
+115 built what was picked): each picture is the built app, photographed after `redraw.js` has redrawn a part of it.
 
 - `page.html`: the review page, its pictures in `img/` beside it (made by `pictures.py`, not kept here).
 - `shots.cjs NAME...`: the pictures: `bar` (the song's name and its dot), `open` (Open a song: All's heading, a full

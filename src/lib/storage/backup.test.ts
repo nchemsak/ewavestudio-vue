@@ -169,8 +169,21 @@ describe('Bringing saves back (item 81)', () => {
 		expect([read['huge.json'], read['fine.json']]).toEqual([false, true]);
 	});
 
+	it('an album takes ten: the newest of them, and the rest come under All (item 115)', () => {
+		const files = Array.from({ length: 12 }, (_, i) => fileSave({ projectId: `f${i}`, name: `Song ${i}`, updatedAt: 100 + i, album: 1, albumName: 'Night drives', data: project(60 + i) }));
+		const fresh = planRestore(files, []);
+		expect(fresh.add).toHaveLength(12);
+		expect(fresh.add.filter((r) => r.meta.album).map((r) => r.meta.name)).toEqual([11, 10, 9, 8, 7, 6, 5, 4, 3, 2].map((i) => `Song ${i}`));
+		expect([fresh.full, fresh.noAlbum]).toEqual([['Night drives'], []]);
+		// With some in it already: as many as there's room for
+		const here = Array.from({ length: 9 }, (_, i) => saved(`h${i}`, `Mine ${i}`, 1, project(200 + i), { album: 1 })) as any;
+		const some = planRestore(files.slice(0, 3).map((f) => ({ ...f, albumName: 'Album 1' })), here);
+		expect(some.add.map((r) => r.meta.album)).toEqual([1, undefined, undefined]);
+		expect(some.full).toEqual(['Album 1']);
+	});
+
 	it('says what came of it in plain words', () => {
-		const say = (o: object) => restoreMessage({ added: 0, same: 0, kept: [], failed: [], newer: 0, noAlbum: [], ...o });
+		const say = (o: object) => restoreMessage({ added: 0, same: 0, kept: [], failed: [], newer: 0, noAlbum: [], full: [], ...o });
 		expect(say({ added: 12, same: 3 })).toBe('12 saves added. 3 were here already.');
 		expect(say({ added: 1, same: 1 })).toBe('1 save added. 1 was here already.');
 		expect(say({ same: 4 })).toBe('4 saves were here already.');
@@ -182,6 +195,7 @@ describe('Bringing saves back (item 81)', () => {
 		expect(say({ added: 3, noAlbum: ['Demos'] })).toBe('3 saves added. There was no free album for “Demos”: its songs are under All.');
 		expect(say({ added: 3, noAlbum: ['Demos', 'Old'] }))
 			.toBe('3 saves added. There was no free album for “Demos” and “Old”: their songs are under All.');
+		expect(say({ added: 12, full: ['Night drives'] })).toBe('12 saves added. “Night drives” is full: the other songs are under All.');
 	});
 });
 

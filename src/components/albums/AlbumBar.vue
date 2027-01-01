@@ -2,8 +2,9 @@
 <!-- The three albums over an Open list (item 84, the maintainer's note 1 after PR 206): All, and a key
      for each with its cover, name and how many saves are in it; the one chosen has its picture and its
      name under them, to change (the picture since item 100: pressed, the fourteen there are to pick
-     from). The list always opens on All. ProjectControls holds the choice, the names and the pictures
-     (src/lib/storage/albums.ts), and moves a save with AlbumPick. -->
+     from). All has a heading of the same height (item 115), so the songs start in the same place in all
+     four, and an album's says how many of its ten it has. ProjectControls holds the choice, the names and
+     the pictures (src/lib/storage/albums.ts), and moves a save with AlbumPick. -->
 <template>
     <div class="al-bar">
         <div class="al-keys" role="group" aria-label="Albums">
@@ -27,25 +28,33 @@
                     @keydown.escape.stop.prevent="typed = null; field($event).blur()" />
                 <span class="al-pencil" aria-hidden="true">✎</span>
             </label>
-            <small class="al-count">{{ songs(album) }}</small>
+            <small class="al-count">{{ room(album) }}</small>
             <div v-if="picking" ref="pictures" class="al-pictures" role="group" :aria-label="`Pictures for ${names[album - 1]}`" @keydown.escape.stop.prevent="pick(false)">
                 <button v-for="c in COVERS" :key="c" type="button" :aria-pressed="c === covers[album - 1]" :aria-label="COVER_NAMES[c]" :title="COVER_NAMES[c]"
                     @click.stop="choosePicture(c)"><AlbumCover :cover="c" /></button>
             </div>
+        </div>
+        <!-- All's: nothing in it to press -->
+        <div v-else class="al-head al-everything">
+            <span class="al-fan" aria-hidden="true"><AlbumCover v-for="n in ALBUMS" :key="n" :cover="covers[n - 1]" /></span>
+            <b class="al-title">All songs</b>
+            <small class="al-count">{{ saves.length }} song{{ saves.length === 1 ? '' : 's' }}</small>
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue';
-import { ALBUMS, ALBUM_NAME_MAX, COVERS, type Cover } from '../../lib/storage/albums';
+import { ALBUMS, ALBUM_MAX, ALBUM_NAME_MAX, COVERS, songsIn, type Album, type Cover } from '../../lib/storage/albums';
 import AlbumCover from './AlbumCover.vue';
 
 const props = defineProps<{ saves: { meta?: { album?: number } }[]; names: string[]; covers: Cover[]; album: number }>();
 const emit = defineEmits<{ (e: 'choose', album: number): void; (e: 'rename', album: number, name: string): void; (e: 'picture', album: number, cover: Cover): void }>();
 
-const count = (n: number) => props.saves.filter((p) => p.meta?.album === n).length;
+const count = (n: number) => songsIn(props.saves, n as Album);
 const songs = (n: number) => { const c = count(n); return c ? `${c} song${c === 1 ? '' : 's'}` : 'no songs yet'; };
+// "3 of 10 songs", "10 of 10 songs: full"; one that had more before there was a limit: "14 songs: full"
+const room = (n: number) => { const c = count(n); return !c ? songs(n) : c > ALBUM_MAX ? `${c} songs: full` : `${c} of ${ALBUM_MAX} songs${c === ALBUM_MAX ? ': full' : ''}`; };
 const choose = (n: number) => emit('choose', n === props.album ? 0 : n);
 
 // The name as it's typed; null: not being typed, so the box has the album's. Enter or a click
@@ -146,9 +155,53 @@ function choosePicture(c: Cover) {
     cursor: pointer;
 }
 
-.al-picture .al-cover {
+.al-picture .al-cover,
+.al-fan .al-cover {
     border-width: 2px;
     border-radius: 5px;
+}
+
+/* All's: its words where an album's are, the three covers fanned out, no taller than one */
+.al-everything {
+    cursor: default;
+}
+
+.al-everything .al-title {
+    padding: 1px 0;
+    line-height: 1.3;
+    cursor: default;
+}
+
+.al-fan {
+    --al-fan: calc(var(--al-big, 44px) * .8);
+    --al-cover: var(--al-fan);
+    grid-row: span 2;
+    position: relative;
+    width: calc(var(--al-fan) * 1.9);
+    height: var(--al-big, 44px);
+}
+
+.al-fan .al-cover {
+    position: absolute;
+    left: 4%;
+    top: 12%;
+    z-index: 2;
+    box-shadow: 0 1px 4px rgb(0 0 0 / .45);
+    transform: rotate(-8deg);
+}
+
+.al-fan .al-cover + .al-cover {
+    left: 24%;
+    top: 8%;
+    z-index: 1;
+    transform: none;
+}
+
+.al-fan .al-cover + .al-cover + .al-cover {
+    left: 44%;
+    top: 12%;
+    z-index: 0;
+    transform: rotate(8deg);
 }
 
 .al-picture:hover .al-cover,
@@ -318,6 +371,12 @@ function choosePicture(c: Cover) {
         --al-cover: 26px;
         grid-row: auto;
         padding: 3px 5px 3px 2px;
+    }
+
+    .al-fan {
+        --al-fan: 23px;
+        grid-row: auto;
+        height: 32px;
     }
 
     .al-picture .al-pencil {

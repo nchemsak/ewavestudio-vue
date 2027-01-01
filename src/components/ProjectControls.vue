@@ -90,7 +90,7 @@
                         <button class="pc-pm-star" :class="{ on: p.meta?.starred }" :aria-pressed="p.meta?.starred ? 'true' : 'false'"
                             :aria-label="`Star ${p.meta?.name || 'Untitled'}`" @click.stop="toggleStar(p)">{{ p.meta?.starred ? '★' : '☆' }}</button>
                         <span class="pc-album" :class="{ wide: moving === p.projectId }">
-                            <AlbumPick :album="p.meta?.album" :names="albums" :covers="covers" :save="p.meta?.name || 'Untitled'" :open="moving === p.projectId"
+                            <AlbumPick :album="p.meta?.album" :names="albums" :covers="covers" :full="fullAlbums" :save="p.meta?.name || 'Untitled'" :open="moving === p.projectId"
                                 @open="moving = p.projectId" @close="moving = ''" @move="(to: any) => moveTo(p, to)" /></span>
                         <template v-if="moving !== p.projectId">
                             <button class="pc-pm-pname" :aria-current="p.projectId === store.projectId ? 'true' : undefined"
@@ -171,7 +171,7 @@
                                         :title="p.meta?.starred ? 'Starred: first in the list' : 'Star it: starred saves come first'"
                                         @click.stop="toggleStar(p)">{{ p.meta?.starred ? '★' : '☆' }}</button>
                                     <span class="pc-album" :class="{ wide: moving === p.projectId }">
-                                        <AlbumPick :album="p.meta?.album" :names="albums" :covers="covers" :save="p.meta?.name || 'Untitled'"
+                                        <AlbumPick :album="p.meta?.album" :names="albums" :covers="covers" :full="fullAlbums" :save="p.meta?.name || 'Untitled'"
                                             :open="moving === p.projectId" @open="moving = p.projectId" @close="moving = ''"
                                             @move="(to: any) => moveTo(p, to)" /></span>
                                     <template v-if="moving !== p.projectId">
@@ -216,10 +216,15 @@
                     </button>
 
                     <!-- A copy under a new name, which becomes the open song; the original stays as it was
-                         last saved. (A click on the name in the top bar renames this one.) -->
+                         last saved -->
                     <button class="pc-menu-row" role="menuitem" @click="saveAs" :disabled="!store.loaded"
                         :title="saveAsTitle">
                         Save a copy…
+                    </button>
+
+                    <!-- This one under another name (item 115: a click on the name in the top bar did it before) -->
+                    <button class="pc-menu-row" role="menuitem" @click="renameFromMenu" :disabled="!store.loaded">
+                        Rename…
                     </button>
 
                     <div class="pc-menu-divider"></div>
@@ -321,21 +326,13 @@
                 <button type="button" class="pt-btn pt-btn-sm" @click="settleReminder('no')">No thanks</button></div>
         </div>
 
-        <!-- The song's name, in plain words (item 110, the maintainer's note 13 after PR 229): a click makes it a
-             box to rename it in. Beside it whether it's saved, a dot and a word, which a click saves
-             (note 14: Save was a key at the right until then) -->
+        <!-- Whether the song is saved, and its name (item 115, the maintainer's note 3 after PR 232): a dot, green or
+             yellow, beside Redo, where it stays whatever the name is, and the name in plain words. Neither is
+             pressed: Save and Rename are in the File menu. (Item 110 had a word beside the dot, which a click saved,
+             and the name a box to rename it in) -->
         <div class="pc-center" :class="{ waiting: !store.loaded }">
-            <div class="pc-song-line">
-                <input v-if="naming" ref="nameBox" v-model="nameDraft" class="pc-name" :style="{ width: nameWidth }" aria-label="Song name"
-                    placeholder="Unnamed song" spellcheck="false" @blur="endNaming(true)" @keydown.enter.prevent="endNaming(true, true)"
-                    @keydown.escape.stop.prevent="endNaming(false, true)" />
-                <button v-else ref="nameKey" type="button" class="pc-song" :class="{ none: !songName }" :disabled="!store.loaded"
-                    :aria-label="`Song name: ${songName || 'Unnamed song'}. Rename`" :title="songName ? `${songName} (click to rename)` : 'Click to name it'"
-                    @click="startNaming">{{ songName || 'Unnamed song' }}</button>
-                <button type="button" class="pc-state" :aria-disabled="!unsaved || status === 'saving' ? 'true' : undefined" :title="stateTitle"
-                    :aria-label="unsaved && status !== 'saving' ? 'Not saved. Save it' : undefined" @click="saveNow">
-                    <span class="pc-dot" :class="dotClass" aria-hidden="true"></span>{{ status === 'saving' ? 'Saving…' : unsaved ? 'Not saved' : 'Saved' }}</button>
-            </div>
+            <span class="pc-dot" :class="dotClass" role="img" :aria-label="dotWords" :title="dotWords"></span>
+            <span class="pc-song" :class="{ none: !songName }" :title="songName || undefined">{{ songName || 'Unnamed song' }}</span>
         </div>
 
         <div class="pc-right">
@@ -361,12 +358,13 @@ import {
     restoreProject,
     setStarred,
     setAlbum,
+    renameProject,
     BrokenProjectError,
     brokenProjectMessage
 } from '../lib/storage/projects';
 import { NoAnswerError } from '../lib/storage/db';
 import { NewerVersionError, newerMessage } from '../lib/schema/projectSchema';
-import { albumCovers, albumNames, setAlbumCovers, setAlbumNames, type Album, type Cover } from '../lib/storage/albums';
+import { ALBUMS, albumCovers, albumNames, albumShown, isFull, setAlbumCovers, setAlbumNames, setAlbumShown, type Album, type Cover } from '../lib/storage/albums';
 import { buildExportFile, downloadFile, downloadJson, importJson, importedName } from '../lib/storage/exportImport';
 import { storageKey } from '../lib/storage/namespace';
 import { shareUrl } from '../lib/storage/shareCode';
@@ -389,36 +387,34 @@ const MAC = /Mac|iPod|iPhone|iPad/.test(navigator.platform);
 
 // NAME START
 // The song's name: '' while it has none (a first visit's is called "Untitled" in its record, which isn't
-// one: saveList.ts). The ☰ menus have it in a box; the top bar in plain words, a box while it's renamed
-// (item 110): Enter or a click elsewhere keeps it, Escape doesn't, and an empty one leaves the name as it was
+// one: saveList.ts). The ☰ menus have it in a box; the top bar in plain words, to read only, and File →
+// Rename… asks for another (item 115). An empty one leaves the name as it was.
+// A save's new name is its name at once, in the lists too, whatever else isn't saved yet; a song nobody
+// has saved gets its first Save under it, without a question
 const songName = computed(() => { const n = (store.name || '').trim(); return isName(n) || store.hasSave ? n : ''; });
 const nameDraft = ref<string>(songName.value);
 watch(songName, (v) => (nameDraft.value = v));
-const naming = ref(false);
-const nameBox = ref<HTMLInputElement | null>(null);
-const nameKey = ref<HTMLElement | null>(null);
-// (as wide as what's typed, in letters of the font, which is as good as monospaced)
-const nameWidth = computed(() => `${Math.min(60, Math.max(18, nameDraft.value.length + 3))}ch`);
-async function startNaming() {
-    nameDraft.value = songName.value;
-    naming.value = true;
-    await nextTick();
-    nameBox.value?.focus();
-    nameBox.value?.select();
+async function rename() {
+    const name = nameDraft.value.trim(), id = store.projectId;
+    if (!name || name === songName.value) { nameDraft.value = songName.value; return; }
+    store.name = name;
+    if (!store.hasSave) return;
+    try {
+        if (!(await renameProject(id, name)) || store.projectId !== id) return; // (its save is gone, or another song is open by now)
+    } catch (err) {
+        console.error('Not renamed:', err); // (the next Save writes it)
+        return;
+    }
+    lastSavedName.value = name;
+    if (showOpen.value || props.menuOpen) await refreshList();
 }
-async function endNaming(keep: boolean, byKey = false) {
-    if (!naming.value) return;
-    naming.value = false;
-    if (keep) rename();
-    nameDraft.value = songName.value;
-    if (!byKey) return;
-    await nextTick();
-    nameKey.value?.focus({ preventScroll: true });
-}
-function rename() {
-    const name = nameDraft.value.trim();
-    if (name && name !== songName.value) store.name = name;
-    else nameDraft.value = songName.value;
+async function renameFromMenu() {
+    closeAllMenus();
+    const entered = prompt('Rename this song:', songName.value);
+    if (entered === null) return;
+    nameDraft.value = entered;
+    await rename();
+    if (entered.trim()) say(`Renamed “${songName.value}”`);
 }
 // NAME END
 
@@ -517,7 +513,7 @@ async function refreshList() {
 // The Open lists' stars, Starred filter and search box (item 78, the maintainer's note 6; the order
 // and search in src/lib/storage/saveList.ts). A row starred stays where it is until the list opens
 // again (refreshList() orders it), so it doesn't jump from under the pointer. The filter and the
-// search start empty each time the list opens.
+// search start empty each time the list opens; the album it was left on stays (item 115).
 const findQuery = ref('');
 const starredOnly = ref(false);
 const showFind = computed(() => projects.value.length >= SEARCH_FROM);
@@ -531,8 +527,8 @@ const noneFound = computed(() => {
     if (starredOnly.value) return `No starred saves${where} yet: ☆ stars one.`;
     return `No songs${where} yet. Under All, press the square beside a save to put it here.`;
 });
-function resetFind() { findQuery.value = ''; starredOnly.value = false; showAlbum(0); }
-watch(showOpen, (open) => { if (!open) { resetFind(); restored.value = ''; } });
+function resetFind() { findQuery.value = ''; starredOnly.value = false; lookIn(albumShown()); }
+watch(showOpen, (open) => { resetFind(); if (!open) restored.value = ''; });
 watch(() => props.menuOpen, (open) => { if (open) { resetFind(); restored.value = ''; } });
 let counted = false;
 watch(findQuery, (q) => { if (q.trim() && !counted) { counted = true; count('project/find'); } });
@@ -555,7 +551,8 @@ function openFirstFound() {
 
 // ALBUMS START
 // The three albums over the lists, and each save's cover, which moves it (item 84, the maintainer's
-// note 1 after PR 206; what they are: src/lib/storage/albums.ts). A list always opens on All. A save
+// note 1 after PR 206; what they are: src/lib/storage/albums.ts). A list opens where the last one was left,
+// on an album or on All (item 115, note 5 after PR 232). An album takes ten songs (note 6). A save
 // moved out of the album showing stays in its place until the list opens again, or another album is
 // chosen, as a starred one does. What's on the screen is a chunk of its own, fetched as a menu opens.
 const loadAlbums = () => import('./albums/albumParts');
@@ -563,17 +560,22 @@ const AlbumBar = defineAsyncComponent(() => loadAlbums().then((m) => m.AlbumBar)
 const AlbumPick = defineAsyncComponent(() => loadAlbums().then((m) => m.AlbumPick));
 const albums = ref(albumNames());
 const covers = ref(albumCovers());
-const album = ref(0);   // the one showing; 0: every save
+const album = ref<number>(albumShown()); // the one showing; 0: every save
 const moving = ref(''); // the save whose row shows the albums to choose from
 const moved = ref(new Set<string>());
-function showAlbum(n: number) {
+const fullAlbums = computed(() => ALBUMS.filter((n) => isFull(projects.value, n)));
+function lookIn(n: number) {
     album.value = n;
     moving.value = '';
     moved.value.clear();
+}
+function showAlbum(n: number) {
+    lookIn(n);
+    setAlbumShown(n);
     if (n) count('project/album_filter');
 }
 async function moveTo(p: any, to: Album | null) {
-    if (!(await setAlbum(p.projectId, to))) return;
+    if (!(await setAlbum(p.projectId, to))) { await refreshList(); return; } // (gone, or another tab has filled it)
     p.meta = { ...p.meta, album: to ?? undefined };
     moved.value.add(p.projectId);
     if (to) count('project/album');
@@ -873,11 +875,11 @@ const nameDirty = computed(() => (store.name || '') !== (lastSavedName.value || 
 const dirty = computed(() =>
     store.loaded && (isNewUnsaved.value || currentHash.value !== lastSavedHash.value || nameDirty.value)
 );
-// What the word beside the name says, and whether there's something to save: a song nobody has saved isn't,
+// What the dot says, and whether there's something to save: a song nobody has saved isn't,
 // though nothing in it may have changed since it opened (a first visit's beat; it said "Saved" until item 110)
 const unsaved = computed(() => store.loaded && (dirty.value || !store.hasSave));
 const dotClass = computed(() => (unsaved.value ? 'unsaved' : 'saved'));
-const stateTitle = computed(() => (unsaved.value ? `Click to save it (${MAC ? '⌘S' : 'Ctrl+S'})` : 'Saved in this browser'));
+const dotWords = computed(() => (unsaved.value ? 'Not saved' : 'Saved'));
 
 // Changes a New, Open or Import would throw away: since the last save, or since a project that
 // was never saved was made (a File → New with nothing done to it has nothing to lose; the dot
@@ -1136,9 +1138,10 @@ async function bringBack(files: File[]) {
                 : 'Import failed: there are no saved songs in that file.');
             return;
         }
-        // The list, with what was added in it (the ☰ menu's is always there)
+        // The list, with what was added in it (the ☰ menu's is always there), so on All
         if (!props.menu) showFile.value = showOpen.value = true;
         await refreshList();
+        lookIn(0);
         restored.value = restoreMessage(r);
         if (!r.added) return;
         settleReminder('made'); // these files are a copy
@@ -1705,128 +1708,37 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     gap: .5rem;
 }
 
-/* The song's name and whether it's saved, in the middle of the room between Redo and the keys at the
-   right (item 110). Where that's narrow, the one under the other */
+/* Whether the song is saved, and its name, from Redo on (item 115): the dot first, so it stays where it is */
 .pc-center {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     min-width: 0;
-    container-type: inline-size;
+    padding-left: 8px;
 }
 
 .pc-center.waiting {
     visibility: hidden;
 }
 
-.pc-song-line {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-width: 0;
-}
-
-.pc-song,
-.pc-name {
-    min-width: 0;
-    height: 34px;
-    padding: 0 10px;
-    border: 0;
-    border-radius: .5rem;
-    font: 700 18px var(--pt-font);
-    color: var(--pc-text);
+.pc-center .pc-dot {
+    width: 11px;
+    height: 11px;
 }
 
 .pc-song {
+    min-width: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    background: none;
-    cursor: text;
+    font: 700 17px/1.4 var(--pt-font);
+    color: var(--pc-text);
 }
 
 .pc-song.none {
     font-weight: 500;
     font-style: italic;
     color: var(--pt-text-dim, var(--pt-muted));
-}
-
-/* The box it turns into, in the same letters in the same place */
-.pc-toolbar .pc-name {
-    flex: 0 1 auto;
-    text-align: center;
-    background: var(--pc-surface-2);
-    box-shadow: inset 0 0 0 1px var(--pc-surface-1);
-}
-
-.pc-state {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    height: 34px;
-    padding: 0 10px;
-    border: 0;
-    border-radius: .5rem;
-    background: none;
-    font: 500 13px var(--pt-font);
-    color: var(--pt-text-dim, var(--pt-muted));
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.pc-state[aria-disabled] {
-    cursor: default;
-}
-
-.pc-song:hover:not(:disabled),
-.pc-state:hover:not([aria-disabled]) {
-    background: rgb(255 255 255 / .07);
-}
-
-.pc-state:hover:not([aria-disabled]) {
-    color: var(--pc-text);
-}
-
-.pc-song:focus-visible,
-.pc-state:focus-visible,
-.pc-toolbar .pc-name:focus-visible {
-    outline: 2px solid var(--pt-ring);
-    outline-offset: -2px;
-}
-
-/* (about 50 letters, on a laptop too) */
-@container (max-width: 680px) {
-    .pc-song,
-    .pc-name {
-        font-size: 16px;
-    }
-}
-
-@container (max-width: 480px) {
-    .pc-song-line {
-        flex-direction: column;
-        gap: 0;
-    }
-
-    .pc-song,
-    .pc-name {
-        max-width: 100%;
-        height: 21px;
-        padding: 0 6px;
-        font-size: 15px;
-        line-height: 21px;
-    }
-
-    .pc-state {
-        height: 17px;
-        padding: 0 6px;
-        gap: 5px;
-        font-size: 11px;
-    }
-
-    .pc-state .pc-dot {
-        width: 7px;
-        height: 7px;
-    }
 }
 
 /* File, Undo and Redo are caps (_hardware.scss) */

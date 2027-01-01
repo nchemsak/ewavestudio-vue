@@ -271,7 +271,8 @@ until then, as in most of these notes.
 - **Pump and Chop** (the maintainer: "Does pump also overlap some of the usage that the CHOP CUT patterns … Or will they work well
   together?"). They don't do the same: Chop cuts on a grid, every 16th or 8th or a trance pattern, hard on and off, the whole
   mix with its drums; Pump follows the kick, once for each, smoothly, and leaves the drums alone. They work
-  together (Chop comes first, then the pedals), so 1/16, 1/8 and Trance stay.
+  together (Chop comes first, then the pedals). 1/16 and 1/8 left Chop's list all the same in item 115 (the maintainer's pick),
+  and Trance stays.
 - **Roll a song** sets it in every song: on in three kinds (docs/patterns.md, "Styles"), off in the others.
 - Tests: `pump.test.ts` (the dip and its way back, kicks close together, swing, Every, no kick), `ownSoundState.test.ts`; in the
   browser "item 105: Pump…" (the deck, a pattern's own, undone; the export's dips, its drums and stems; live).
@@ -295,7 +296,7 @@ until then, as in most of these notes.
   machine (a click on it picks none; it isn't a fifth row of the mixer). From the left: the **Chop** toggle (a cap
   with its LED, as Song's, where the machines' LED and name are), **Cut** and **Fill** (windows
   in the LCD colours of the headers' preset steppers, each opening a list of its own (Fill's
-  eight since item 101, Cut's four since item 105) with a word or two on each; ← → on a window steps it, ↑ ↓ move in the list, Esc or a click elsewhere
+  eight since item 101, Cut's five since item 115) with a word or two on each; ← → on a window steps it, ↑ ↓ move in the list, Esc or a click elsewhere
   closes it; it opens upwards where the window ends too soon under it, item 83; with Chop off the windows fade, but a list opens solid and on top: item 74, note
   6b, as it faded with its window it was see-through and under the things nearby; faded to 0.7 since item 85, as a window
   still says what it's set to, 0.45 until then), **Every** (a cap: 1, 2, 4, 8 bars and At change, item 75; Shift+click back) and **Depth** (a mini knob,
@@ -311,11 +312,13 @@ until then, as in most of these notes.
   longest word at 10 px (Cut's window 46 px for SCATTER, Fill's 34 for BRAKE, EVERY and DEPTH 29; 48, 48,
   20 and 22 until then), so the screen still starts where the machines' steps do. In the Song part, from
   1200 px, the row is 58 px tall and its words 11 px since item 96 (docs/rail.md, "The machine rail").
-- **Skip, Spread and Scatter left the Cut list** (item 105; the maintainer: "I know some definitely do not like SKIP SPREAD
-  and SCATTER"), and Roll a song with them: the list is Off, 1/16, 1/8 and Trance (`cutsOffered()`). A song saved with one
-  still opens, plays and exports with it, and has it in its list, last, until another is picked. Garden lost its chop, Jersey and
-  Hyperpop their Cut, and **Cut-up**, whose character Scatter was, now gets a repeat, a climb, a spin or a stop at up to four of its
-  turning points (it's out of Roll a song's list since item 94; its songs still roll).
+- **The Cut list is Off, Skip, Spread, Scatter and Trance** (item 115, the maintainer's note 1 after PR 232: "The CHOP CUT section is now
+  missing all the glitchy stuff I liked and kept all the stuff I was questioning"; "Cut list: Trance only"). Item 105 had taken the wrong
+  ones out: "I know some definitely do not like SKIP SPREAD and SCATTER" was read as a dislike, and meant that these don't do what
+  Pump does. They're back, first in the list and in Roll a song (Jersey's Skip, Garden's and Hyperpop's Scatter and Spread; Cut-up's
+  Scatter all through, out of the list since item 94), and **1/16 and 1/8 are off it** (`LEFT_OUT`, `cutsOffered()` in
+  `machines/chop.ts`). A song saved with one of those two still opens, plays and exports with it, and has it in its list, last, until
+  another is picked; no song was ever changed, as what's saved is the cut's name. A new song's Cut is **Scatter**, to be switched on.
 - **Cut**, through every bar (`gateWindows()`): **Off**; **1/16**, open for the first half of
   each 16th (2 ms edges); **1/8**, open for 60 % of each 8th (12 ms edges, softer); **Trance**,
   runs of open 16ths (`TRANCE`, 1 0 1 1 0 1 0 1 1 0 1 1 0 1 1 0; 3 ms edges, shut 4 ms before
@@ -333,7 +336,7 @@ until then, as in most of these notes.
   (`scripts/audition-sounds-79/`, the app's own renders of three songs with each): **Skip**
   (A), **Drop-out** (B, a 16th or an 8th gone silent now and then: dropped) and **Spread** (C);
   the maintainer kept A and C. In the list between the gates and Scatter, from gentlest to
-  most. In Roll a song, Jersey had Skip (item 87) and Hyperpop's build Spread, beside Scatter (item 101), until item 105.
+  most. In Roll a song, Jersey has Skip (item 87) and Hyperpop's build Spread, beside Scatter (item 101).
 - **Fill**, at the end of every 1, 2, 4 or 8 bars (`barMove()`, `moveStart()`): **Roll**, the
   last half bar from beat 3: its first 8th twice, its first 16th twice, then its first 32nd to
   the bar line (with Every 2 or more, a **short roll** halfway: the last 8th repeats its first
@@ -425,7 +428,7 @@ until then, as in most of these notes.
   three choppers and every stem; only while Chop changes the sound (on, Depth above 0, a Cut or
   a Fill: `chopActive()`). **Not in a one-shot** (one note, no bars).
 - **Saved** as the snapshot's `chop` group: `{ enabled, cut, fill, every, depth }`, default
-  off, 1/16, Roll, 4, 100 % (switched on, it chops at once). A project from before has it off;
+  off, Scatter (1/16 until item 115, when that left the list), Roll, 4, 100 % (switched on, it chops at once). A project from before has it off;
   File → New too. It's the project's, not a sound's or a pattern's: presets, the dice, Roll a
   song and styles leave it, and a pattern switch doesn't change it. Each change is one undo
   step. A value that isn't one of the lists' is its default; Depth is clamped to 0..1.
@@ -440,7 +443,7 @@ until then, as in most of these notes.
   `src/lib/machines/chop.test.ts`, with At change and `chopMoves()`; `slots.test.ts`, the song's
   marks and changes; `snapshot.test.ts`, a project from before), browser (the row
   under Drift's and over the patterns, its screen under the Steps, picking no machine, the
-  lists (Cut's four since item 105, a saved Scatter a fifth), Every, Depth, saved, one undo step each, File → New; the export: 1/16 halving each
+  lists (Cut's five since item 115, a saved 1/16 or 1/8 a sixth), Every, Depth, saved, one undo step each, File → New; the export: 1/16 halving each
   16th, Depth 50 % mixing it back, Stop's pitch falling and fading by the bar line, Echo out's two echoes at their
   levels, Half speed an octave down, Drift with
   its FX off and Bass at Pedals 0 uncut, the machine stems adding up with Trance and a roll; live:

@@ -634,9 +634,9 @@ Decided on item 105's listening page (the maintainer, 1 January 2027; `scripts/a
   the rail's mixer).
 - **The loudness**: "a lot of the new ones in the examples provided were too loud compared to the rest of the music": set lower,
   and measured against each song (docs/bass.md, "Three sounds that move").
-- **Chop's Skip, Spread and Scatter** ("I know some definitely do not like SKIP SPREAD and SCATTER") are out of the Cut list and
-  out of Roll a song; a song saved with one keeps it. **Chop's 1/16, 1/8 and Trance stay beside Pump**: they don't overlap
-  (docs/effects.md, "Pump", "Pump and Chop").
+- **Chop's Skip, Spread and Scatter** ("I know some definitely do not like SKIP SPREAD and SCATTER") went out of the Cut list and
+  out of Roll a song, and 1/16, 1/8 and Trance stayed beside Pump. **The wrong way round**: Claude had misread it; item 115 brought the
+  three back and took 1/16 and 1/8 off the list (docs/effects.md, "Chop").
 
 Decided on item 106's listening page (the maintainer, 1 January 2027; `scripts/audition-drummer-106/`; asked before it "where are the drum
 sounds come from?", then "Both, side by side"):
@@ -688,6 +688,24 @@ mockups, drawn in the app itself: `scripts/mockups-229/`):
 - **Note 19, Drift's picture**: **A**, of two: in, held, out, from edge to edge whatever they are, its two rings still dragged (item 111: docs/drift.md).
 - **The order**: patterns two bars long last but one, and the one to leave for v3 if January gets short: help and the Quest matter more to
   a first visitor.
+
+Decided in the review after PR 232 (the maintainer's eight notes, 1 January 2027: "push back on any updates you disagree with"; Claude's
+review page "Ephemeral Wave: your notes after PR 232", private to the maintainer, five choices: "Cut list: Trance only. Dot: A. Rename: In
+the File menu. Drums: Bigger drums. Sub: B. Start item 115."; the mockups, drawn in the app itself: `scripts/mockups-232/`). **All eight in
+one PR, item 115, before 112.** Note by note:
+- **Note 1, Chop's Cut list**: Skip, Spread and Scatter back, first in the list, and **of the other three only Trance stays** (not all
+  six, nor none of the three: 1/16 and 1/8 are near what Pump and Trance do). Songs saved with any of them were never touched (docs/effects.md, "Chop").
+- **Note 2, Sub under Churn, Growl and Wobble**: it was heard and not drawn. **B**, a blue line of its own (A was the wave getting thicker) (docs/bass.md).
+- **Note 3, the dot**: **A**, the dot then the name, at the left after Redo (B had them in the middle, C the dot at the name's far side): an
+  indicator, not a word, not a key; the name isn't a box. Claude's word beside it in item 110 was against their note. **Rename in the File
+  menu**, rather than only by Save a copy…, as a typo shouldn't need a copy (docs/projects.md, "The top bar and the File menu").
+- **Note 4, All's heading** and **note 5, the list opens where it was left**: as asked (docs/projects.md, "Albums").
+- **Note 6, ten songs an album**: as asked. **Pushed back, and agreed**: it never gets in the way of Save, and an album that has more keeps them.
+- **Note 7, the Sounds shelf**: asked for a reason to keep it. There were two, hearing a sound without putting it in a slot and deleting a
+  kept one; neither worth half the card. **Out, and the four drums larger** in its place (rather than as they were with the room left
+  empty); a sound picked is heard, the kept ones have a ✕ in the list (docs/drums.md, "The Drums machine").
+- **Note 8, "8 kicks" and the milliseconds**: how many recordings the drummer picks from, by how hard a hit is, so nothing to choose: out, with
+  the lengths.
 
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and

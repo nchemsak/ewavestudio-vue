@@ -3,7 +3,7 @@
      its sounds as tiles (Saw, Square, and item 105's Churn, Growl and Wobble, which move) and the Sub
      knob under them, one big screen drawing a note of the sound (the wave, its level's envelope
      dashed, the cutoff falling back in pink; one that moves: how open it is instead, over a bar or
-     two: bassView.ts), and the knobs on a card of their own, Filter (Cutoff, Reso, Env), Note
+     two, and its Sub, in the Sub knob's blue: bassView.ts), and the knobs on a card of their own, Filter (Cutoff, Reso, Env), Note
      (Decay, Accent, Slide) and Move (BassMove.vue: Speed, Depth), each with its value under it. The effects pedals beside them are the Rhythm
      machine's (DrumSequencer's Pedals). Grid areas: osc, big, knobs. -->
 <template>
@@ -31,11 +31,12 @@
             <!-- A click plays the note it draws (only while stopped: DrumSequencer's auditionBass) -->
             <button type="button" class="bs-screen" :aria-label="`Hear ${noteName}`" :title="`Click to hear ${noteName}`" @click="emit('preview')">
                 <svg viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true">
+                    <path v-if="paths.sub" :d="paths.sub" class="bs-sub" />
                     <path :d="paths.env" class="bs-env" />
                     <path :d="paths.wave" class="bs-wave" />
                     <path :d="paths.cut" class="bs-cutline" />
                 </svg>
-                <span class="bs-read">{{ waveName }}{{ sound.sub.value > 0 ? ' + SUB' : '' }} · {{ noteName }}</span>
+                <span class="bs-read">{{ waveName }}<span v-if="sound.sub.value > 0" :class="{ 'bs-blue': moving }"> + SUB</span> · {{ noteName }}</span>
                 <span v-if="moving" class="bs-read r"><b class="cut">— HOW OPEN, {{ sound.moveSpeed.value === 'mix' ? 'MIXED SPEEDS' : `SPEED ${SPEED_NAMES[sound.moveSpeed.value].toUpperCase()}` }}</b></span>
                 <span v-else class="bs-read r"><b class="cut">— CUTOFF {{ hzText(sound.cutoff.value) }}, ENV +{{ sound.envAmount.value.toFixed(1) }} OCT</b> · <b>- - LEVEL, DECAY {{ Math.round(sound.decayMs.value) }} MS</b></span>
             </button>
@@ -128,7 +129,8 @@ const paths = computed(() => {
     // One that moves: its wave, and how open it is, from the foot (shut) to the top
     if (moving.value) {
         const m = moveView(v, 1200), line = (ys: number[]) => ys.map((y, i) => `${i ? 'L' : 'M'}${((i / (ys.length - 1)) * W).toFixed(1)} ${y.toFixed(1)}`).join(' ');
-        return { wave: line(m.wave.map((x) => H / 2 - x * H * 0.36)), env: '', cut: line(m.open.map((x) => H * 0.9 - x * H * 0.76)) };
+        const sub = m.sub.length ? line(m.sub.map((x) => H / 2 - x * H * 0.42)) : '';
+        return { wave: line(m.wave.map((x) => H / 2 - x * H * 0.36)), env: '', cut: line(m.open.map((x) => H * 0.9 - x * H * 0.76)), sub };
     }
     const secs = viewSeconds(v);
     const S = noteSamples(v, N, props.noteHz);
@@ -143,7 +145,7 @@ const paths = computed(() => {
         const oct = Math.log2(v.cutoff / 40) + envOctAt(v, t);
         cut.push(`${i ? 'L' : 'M'}${x} ${(H * 0.92 - (oct / (Math.log2(4000 / 40) + maxOct)) * H * 0.84).toFixed(1)}`);
     }
-    return { wave, env: `${top.join(' ')} ${bot.join(' ')}`, cut: cut.join(' ') };
+    return { wave, env: `${top.join(' ')} ${bot.join(' ')}`, cut: cut.join(' '), sub: '' };
 });
 </script>
 
@@ -291,6 +293,18 @@ const paths = computed(() => {
     stroke-width: 1.2;
     opacity: .9;
     vector-effect: non-scaling-stroke;
+}
+
+/* Sub under a sound that moves (item 115): behind it, in the colour of the picture beside its knob */
+.bs-sub {
+    fill: color-mix(in oklab, var(--bs-sub, #79d9ff), transparent 82%);
+    stroke: var(--bs-sub, #79d9ff);
+    stroke-width: 1.4;
+    vector-effect: non-scaling-stroke;
+}
+
+.bs-blue {
+    color: var(--bs-sub, #79d9ff);
 }
 
 .bs-env {

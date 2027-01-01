@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { applyChop, chopActive, chopMoves, chopSnapshot, CHOP_DEFAULTS, createChop, resetChop, stepIn, CHOP_EVERY, CHOP_CUTS, cutsOffered } from './chop';
 
 describe('Chop\'s settings', () => {
-	it('start off; switched on, 1/16 and a roll every 4 bars at full depth', () => {
+	it('start off; switched on, Scatter and a roll every 4 bars at full depth', () => {
 		const c = createChop();
-		expect(chopSnapshot(c)).toEqual({ enabled: false, cut: '1/16', fill: 'roll', every: 4, depth: 1 });
+		expect(chopSnapshot(c)).toEqual({ enabled: false, cut: 'scatter', fill: 'roll', every: 4, depth: 1 });
 		expect(chopActive(c)).toBe(false);
 		c.enabled = true;
 		expect(chopActive(c)).toBe(true);
@@ -21,9 +21,9 @@ describe('Chop\'s settings', () => {
 		expect(chopActive(c)).toBe(true);
 	});
 
-	it('the Cut list leaves out the three the maintainer didn\'t like (item 105), but shows a project\'s own', () => {
-		expect(cutsOffered('1/16')).toEqual(['off', '1/16', '1/8', 'trance']);
-		for (const cut of ['skip', 'spread', 'scatter'] as const) {
+	it('the Cut list has what repeats, then Trance; not the two plain gates (item 115), but it shows a project\'s own', () => {
+		expect(cutsOffered('off')).toEqual(['off', 'skip', 'spread', 'scatter', 'trance']);
+		for (const cut of ['1/16', '1/8'] as const) {
 			expect(cutsOffered(cut).filter((c) => !cutsOffered('off').includes(c))).toEqual([cut]);
 			const c = createChop();
 			applyChop(c, { enabled: true, cut }); // a project saved with one still has it
@@ -48,7 +48,7 @@ describe('Chop\'s settings', () => {
 		expect(stepIn(CHOP_EVERY, 8, 1)).toBe('change');
 		expect(stepIn(CHOP_EVERY, 'change', 1)).toBe(1);
 		expect(stepIn(CHOP_EVERY, 1, -1)).toBe('change');
-		expect(stepIn(CHOP_CUTS, '1/16', 1)).toBe('1/8');
+		expect(stepIn(cutsOffered('off'), 'scatter', 1)).toBe('trance');
 	});
 
 	it('save and load At change as its word (item 75)', () => {

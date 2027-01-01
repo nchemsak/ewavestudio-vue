@@ -1,15 +1,15 @@
 <!-- src/components/DrumSound.vue -->
-<!-- The Drums machine's Sound section (the plan's item 5; the mockups' slot cards and shelf): a
-     card per slot (its colour along the top, its LED, ◂ name ▸ stepping through the sounds it
-     can play, a picture of its hit, which plays it when clicked while stopped, and Tune, Decay
-     and Level), then the Sounds shelf beside the pedals: the kit's four, and the sounds kept
-     from Rhythm (Keep as drum, on Rhythm's Sound), each to hear with a click, a kept one with ✕
-     to delete it. A lit sound is in a slot. `compact` (phone mode's Sound page, PR 121): the four
-     cards and the `mix` slot (the machine's meter, Level and Pedals), no shelf. Each card's
-     screen has the slot's SNAP in its corner (the plan's item 68). -->
+<!-- The Drums machine's Sound section (the plan's item 5): a card per slot (its colour along the
+     top, its LED, ◂ name ▸ stepping through the sounds it can play, a picture of its hit, which
+     plays it when clicked while stopped, with the slot's SNAP in its corner (item 68), and Tune,
+     Decay and Level). The name opens the list of every sound, by kind, the ones kept from the Synth
+     at its end, each with ✕ to delete it; a sound picked is heard, while stopped. Until item 115 a
+     shelf under the cards had them all again, to hear and delete: without it the cards are `tall`,
+     unless the drummer's card is under them. `compact` (the phone's and the Simple view's Sound
+     page, PR 121): the four cards and the `mix` slot (the machine's meter, Level and Pedals). -->
 <template>
-    <div class="drum-sound" :class="{ compact }">
-        <div class="ds-slots" style="grid-area: slots">
+    <div class="drum-sound" :class="{ compact, tall }">
+        <div class="ds-slots" :style="{ gridArea: tall ? 'slots / slots / shelf / slots' : 'slots' }">
             <div v-for="(sl, k) in drums.slots" :key="k" class="pt-card dsl" :class="{ picked: k === picked }"
                 :style="{ '--h': hues[k] }" role="group" :aria-label="`Drum slot ${k + 1}`">
                 <div class="dsl-head">
@@ -29,9 +29,13 @@
                             role="listbox" :aria-label="`Slot ${k + 1} sound`" @click.stop>
                             <template v-for="g in listGroups" :key="g.kind">
                                 <span class="dsl-kind" aria-hidden="true">{{ g.kind }}</span>
-                                <button v-for="c in g.items" :key="c.ref" type="button" role="option" class="dsl-opt"
-                                    :class="{ on: c.ref === refs[k] }" :aria-selected="c.ref === refs[k] ? 'true' : 'false'"
-                                    :style="{ '--h': c.hue }" @click="choose(k, c.ref)">{{ c.name }}</button>
+                                <span v-for="c in g.items" :key="c.ref" role="none" class="dsl-one" :class="{ kept: g.kept }" :style="{ '--h': c.hue }">
+                                    <button type="button" role="option" class="dsl-opt" :class="{ on: c.ref === refs[k] }"
+                                        :aria-selected="c.ref === refs[k] ? 'true' : 'false'" @click="choose(k, c.ref)">{{ c.name }}</button>
+                                    <button v-if="g.kept" type="button" class="dsl-x" :aria-label="`Delete ${c.name}`"
+                                        :title="refs.includes(c.ref) ? `Delete ${c.name} (its slot goes back to the kit's sound)` : `Delete ${c.name}`"
+                                        @click="remove(c.ref, c.name)">✕</button>
+                                </span>
                             </template>
                         </div>
                     </div>
@@ -40,9 +44,9 @@
                 <Stairs v-if="play" class="dsl-stairs" :level="knobs[k].level" :label="`${names[k]} level`" @level="(v) => { knobs[k].level = v; }" />
                 <div class="dsl-scr">
                     <button type="button" class="dsl-screen" :aria-label="`Hear slot ${k + 1}: ${names[k]}`"
-                        :title="playing ? `${names[k]}: ${readings[k].toLowerCase()}` : `Click to hear ${names[k]}`" @click="emit('preview', k)">
+                        :title="playing ? names[k] : `Click to hear ${names[k]}`" @click="emit('preview', k)">
                         <svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path :d="pictures[k]" /></svg>
-                        <span class="dsl-read">{{ readings[k] }}</span>
+                        <span v-if="waits[k]" class="dsl-read">{{ waits[k] }}</span>
                     </button>
                     <!-- Snap (the plan's item 68): the start of the slot's hits sharpened -->
                     <PillSwitch v-if="hands[k] == null" class="dsl-snap" :model-value="sl.snap" label="SNAP" :name="`Slot ${k + 1} snap`"
@@ -52,24 +56,24 @@
                 <!-- Written out per slot: MIDI learn's ids must each be on one knob in the source -->
                 <div class="dsl-knobs">
                     <span class="dsl-k">
-                        <Knob v-if="k === 0" midi-id="drums.1.tune" v-bind="tuneOf[k]" v-model="knobs[k].tune" :label="`${names[k]} tune`" :value-text="tuneText(knobs[k].tune)" />
-                        <Knob v-else-if="k === 1" midi-id="drums.2.tune" v-bind="tuneOf[k]" v-model="knobs[k].tune" :label="`${names[k]} tune`" :value-text="tuneText(knobs[k].tune)" />
-                        <Knob v-else-if="k === 2" midi-id="drums.3.tune" v-bind="tuneOf[k]" v-model="knobs[k].tune" :label="`${names[k]} tune`" :value-text="tuneText(knobs[k].tune)" />
-                        <Knob v-else midi-id="drums.4.tune" v-bind="tuneOf[k]" v-model="knobs[k].tune" :label="`${names[k]} tune`" :value-text="tuneText(knobs[k].tune)" />
+                        <Knob v-if="k === 0" midi-id="drums.1.tune" v-bind="tuneOf[k]" :size="size" v-model="knobs[k].tune" :label="`${names[k]} tune`" :value-text="tuneText(knobs[k].tune)" />
+                        <Knob v-else-if="k === 1" midi-id="drums.2.tune" v-bind="tuneOf[k]" :size="size" v-model="knobs[k].tune" :label="`${names[k]} tune`" :value-text="tuneText(knobs[k].tune)" />
+                        <Knob v-else-if="k === 2" midi-id="drums.3.tune" v-bind="tuneOf[k]" :size="size" v-model="knobs[k].tune" :label="`${names[k]} tune`" :value-text="tuneText(knobs[k].tune)" />
+                        <Knob v-else midi-id="drums.4.tune" v-bind="tuneOf[k]" :size="size" v-model="knobs[k].tune" :label="`${names[k]} tune`" :value-text="tuneText(knobs[k].tune)" />
                         <i>Tune</i><b>{{ tuneText(knobs[k].tune) }}</b>
                     </span>
                     <span class="dsl-k">
-                        <Knob v-if="k === 0" midi-id="drums.1.decay" v-bind="DECAY" v-model="knobs[k].decay" :label="`${names[k]} decay`" :value-text="pct(knobs[k].decay)" />
-                        <Knob v-else-if="k === 1" midi-id="drums.2.decay" v-bind="DECAY" v-model="knobs[k].decay" :label="`${names[k]} decay`" :value-text="pct(knobs[k].decay)" />
-                        <Knob v-else-if="k === 2" midi-id="drums.3.decay" v-bind="DECAY" v-model="knobs[k].decay" :label="`${names[k]} decay`" :value-text="pct(knobs[k].decay)" />
-                        <Knob v-else midi-id="drums.4.decay" v-bind="DECAY" v-model="knobs[k].decay" :label="`${names[k]} decay`" :value-text="pct(knobs[k].decay)" />
+                        <Knob v-if="k === 0" midi-id="drums.1.decay" v-bind="DECAY" :size="size" v-model="knobs[k].decay" :label="`${names[k]} decay`" :value-text="pct(knobs[k].decay)" />
+                        <Knob v-else-if="k === 1" midi-id="drums.2.decay" v-bind="DECAY" :size="size" v-model="knobs[k].decay" :label="`${names[k]} decay`" :value-text="pct(knobs[k].decay)" />
+                        <Knob v-else-if="k === 2" midi-id="drums.3.decay" v-bind="DECAY" :size="size" v-model="knobs[k].decay" :label="`${names[k]} decay`" :value-text="pct(knobs[k].decay)" />
+                        <Knob v-else midi-id="drums.4.decay" v-bind="DECAY" :size="size" v-model="knobs[k].decay" :label="`${names[k]} decay`" :value-text="pct(knobs[k].decay)" />
                         <i>Decay</i><b>{{ pct(knobs[k].decay) }}</b>
                     </span>
                     <span v-if="!play" class="dsl-k">
-                        <Knob v-if="k === 0" midi-id="drums.1.level" v-bind="LEVEL" v-model="knobs[k].level" :label="`${names[k]} level`" :value-text="pct(knobs[k].level)" />
-                        <Knob v-else-if="k === 1" midi-id="drums.2.level" v-bind="LEVEL" v-model="knobs[k].level" :label="`${names[k]} level`" :value-text="pct(knobs[k].level)" />
-                        <Knob v-else-if="k === 2" midi-id="drums.3.level" v-bind="LEVEL" v-model="knobs[k].level" :label="`${names[k]} level`" :value-text="pct(knobs[k].level)" />
-                        <Knob v-else midi-id="drums.4.level" v-bind="LEVEL" v-model="knobs[k].level" :label="`${names[k]} level`" :value-text="pct(knobs[k].level)" />
+                        <Knob v-if="k === 0" midi-id="drums.1.level" v-bind="LEVEL" :size="size" v-model="knobs[k].level" :label="`${names[k]} level`" :value-text="pct(knobs[k].level)" />
+                        <Knob v-else-if="k === 1" midi-id="drums.2.level" v-bind="LEVEL" :size="size" v-model="knobs[k].level" :label="`${names[k]} level`" :value-text="pct(knobs[k].level)" />
+                        <Knob v-else-if="k === 2" midi-id="drums.3.level" v-bind="LEVEL" :size="size" v-model="knobs[k].level" :label="`${names[k]} level`" :value-text="pct(knobs[k].level)" />
+                        <Knob v-else midi-id="drums.4.level" v-bind="LEVEL" :size="size" v-model="knobs[k].level" :label="`${names[k]} level`" :value-text="pct(knobs[k].level)" />
                         <i>Level</i><b>{{ pct(knobs[k].level) }}</b>
                     </span>
                 </div>
@@ -78,36 +82,8 @@
             <DrummerCard v-if="compact && drummer" small :drums="drums" :now="drummer" :hues="hues" @played-by="(on) => emit('played-by', on)" />
         </div>
 
-        <!-- The drummer's card (item 106), in the shelf's place while it plays -->
+        <!-- The drummer's card (item 106), under them while it plays -->
         <DrummerCard v-if="!compact && drummer" v-show="drums.drummer.on" :drums="drums" :now="drummer" :hues="hues" style="grid-area: shelf" />
-        <div v-if="!compact" v-show="!drums.drummer.on" class="pt-card ds-shelf" style="grid-area: shelf" role="group" aria-label="Drum sounds">
-            <div class="ds-shelf-head" title="Click a sound to hear it. A slot's ◂ ▸ step through them"><h3 class="pt-title">Sounds</h3></div>
-            <div class="ds-group">
-                <span class="ds-cap">Kit</span>
-                <!-- A row per kind (KIT_ROWS): kicks, snares, percussion, cymbals; as many columns as
-                     the longest row (five since item 68's Crack), so each kind stays on one line.
-                     From 1200 px two kinds a row, so the shelf is a flat strip (item 83) -->
-                <div class="ds-chips ds-kit" :style="{ '--kit-cols': KIT_COLS, '--kit-wide': KIT_WIDE }">
-                    <button v-for="c in kitChips" :key="c.ref" type="button" class="ds-chip" :class="{ used: c.used, 'row-start': c.rowStart, 'pair-start': c.pairStart }" :style="{ '--h': c.hue }"
-                        :aria-label="`Hear ${c.name}`" :title="c.used ? `Hear ${c.name} (it's in a slot)` : `Hear ${c.name}`" @click="emit('preview-sound', c.ref)">
-                        <svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path :d="c.picture" /></svg>{{ c.name }}</button>
-                </div>
-            </div>
-            <div class="ds-group">
-                <span class="ds-cap">Kept from Synth <small>{{ drums.kept.length }} of {{ KEPT_MAX }}</small></span>
-                <div class="ds-chips">
-                    <span v-for="c in keptChips" :key="c.ref" class="ds-chipwrap">
-                        <button type="button" class="ds-chip" :class="{ used: c.used }" :style="{ '--h': c.hue }"
-                            :aria-label="`Hear ${c.name}`" :title="c.used ? `Hear ${c.name} (it's in a slot)` : `Hear ${c.name}`" @click="emit('preview-sound', c.ref)">
-                            <svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path :d="c.picture" /></svg>{{ c.name }}</button>
-                        <button type="button" class="ds-x" :aria-label="`Delete ${c.name}`"
-                            :title="c.used ? `Delete ${c.name} (its slot goes back to the kit's sound)` : `Delete ${c.name}`"
-                            @click="deleteKept(drums, c.ref)">✕</button>
-                    </span>
-                    <p v-if="!drums.kept.length" class="ds-empty">None yet. On Synth's Sound, <b>Keep as drum</b> puts a hit of Synth's sound here and in a slot.</p>
-                </div>
-            </div>
-        </div>
     </div>
 </template>
 
@@ -118,14 +94,14 @@ import PillSwitch from './PillSwitch.vue';
 import Stairs from './Stairs.vue';
 import type { DrummerNow } from './drummerNow';
 import { count } from '../lib/analytics';
+import { say } from '../lib/say';
 import { useLayer } from '../composables/useLayer';
-import { drumHitShape, DRUM_RANGES, KIT_ROWS, type KitId } from '../audio/drums';
+import { DRUM_RANGES, KIT_ROWS, type KitId } from '../audio/drums';
 import type { SampleData } from '../audio/sample';
-import { drumPicture, hitSeconds } from '../lib/drumPicture';
-import { deleteKept, KEPT_MAX, kitRef, projectSounds, slotData, slotSound, soundName, stepSound, type Drums } from '../lib/machines/drums';
+import { deleteKept, kitRef, projectSounds, slotSound, soundName, stepSound, type Drums } from '../lib/machines/drums';
 import { soundHue } from '../lib/machines/drumColours';
 import { drummerPart, knobsOf } from '../lib/machines/drummer';
-import { PART_TAKES, useDrumPictures } from '../composables/useDrumPictures';
+import { useDrumPictures } from '../composables/useDrumPictures';
 
 // (a chunk of its own, with its switches: item 106)
 const DrummerCard = defineAsyncComponent(() => import('./DrummerCard.vue'));
@@ -141,13 +117,16 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
     (e: 'preview', slot: number): void;
-    (e: 'preview-sound', ref: string): void;
+    (e: 'chosen', slot: number): void; // another sound in it, to be heard
     (e: 'played-by', drummer: boolean): void;
 }>();
 
-const TUNE = { hideLabel: true, size: 'mini', min: DRUM_RANGES.tune[0], max: DRUM_RANGES.tune[1], step: 1, bipolar: true, useThemeArc: true } as const;
-const DECAY = { hideLabel: true, size: 'mini', min: DRUM_RANGES.decay[0], max: DRUM_RANGES.decay[1], step: 0.01, useThemeArc: true } as const;
-const LEVEL = { hideLabel: true, size: 'mini', min: DRUM_RANGES.level[0], max: DRUM_RANGES.level[1], step: 0.01, useThemeArc: true } as const;
+// The Full view's, with the room to itself: taller cards, larger knobs
+const tall = computed(() => !props.compact && !props.drums.drummer.on);
+const size = computed(() => (tall.value ? 'small' : 'mini'));
+const TUNE = { hideLabel: true, min: DRUM_RANGES.tune[0], max: DRUM_RANGES.tune[1], step: 1, bipolar: true, useThemeArc: true } as const;
+const DECAY = { hideLabel: true, min: DRUM_RANGES.decay[0], max: DRUM_RANGES.decay[1], step: 0.01, useThemeArc: true } as const;
+const LEVEL = { hideLabel: true, min: DRUM_RANGES.level[0], max: DRUM_RANGES.level[1], step: 0.01, useThemeArc: true } as const;
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const tuneText = (t: number) => `${t > 0 ? '+' : ''}${t} st`;
 
@@ -157,42 +136,45 @@ const hands = computed(() => props.drums.slots.map((_, k) => (props.drums.drumme
 const knobs = computed(() => props.drums.slots.map((_, k) => knobsOf(props.drums, k)));
 const tuneOf = computed(() => hands.value.map((h) => (h == null ? TUNE : { ...TUNE, step: 0.5 })));
 const { takes: kitNow, pictures } = useDrumPictures(() => props.drums, () => props.kit, () => props.drummer?.state);
-const WORDS = ['KICKS', 'SNARES', 'HATS'];
-const readings = computed(() => hands.value.map((h, k) => (h == null ? `${sources.value[k].toUpperCase()} · ${lengths.value[k]}`
-    : kitNow.value ? `${props.compact ? '' : 'DRUMMER · '}${PART_TAKES[h].reduce((n, d) => n + (kitNow.value!.drums[d]?.length ?? 0), 0)} ${WORDS[h]}`
-        : props.drummer?.state === 'failed' ? `NO DRUMMER: ${sources.value[k].toUpperCase()}` : 'DRUMMER…')));
-const sources = computed(() => refs.value.map((r) => (r.startsWith('kit:') ? 'Kit' : r.startsWith('made:') ? 'Synth' : 'Kept')));
+// Words on a screen only while the drummer's drum can't be shown: it's being fetched, or it couldn't be
+const waits = computed(() => hands.value.map((h) => (h == null || kitNow.value ? '' : props.drummer?.state === 'failed' ? 'NO DRUMMER' : 'DRUMMER…')));
 const hues = computed(() => refs.value.map((r) => soundHue(r)));
-const datas = computed(() => props.drums.slots.map((_, k) => slotData(props.drums, k, props.kit)));
-const lengths = computed(() => datas.value.map((d, k) => {
-    if (!d) return '…';
-    const s = props.drums.slots[k];
-    return `${Math.round(drumHitShape(hitSeconds(d), s.tune, s.decay).seconds * 1000)} MS`;
-}));
-
 function setSound(k: number, sound: string) {
     const d = props.drums;
     d.slots = d.slots.map((s, j) => (j === k ? { ...s, sound } : s));
 }
 function step(k: number, by: 1 | -1) {
     setSound(k, stepSound(refs.value[k], projectSounds(props.drums), by));
+    emit('chosen', k);
 }
 
-// The list a slot's name opens (the plan's item 29): the kit by kind, a Homemade song's hits (item 90), then the kept sounds; Esc or
-// a click elsewhere closes it
+// The list a slot's name opens (the plan's item 29): the kit by kind, a Homemade song's hits (item 90), then the kept sounds,
+// which are deleted there (item 115); Esc or a click elsewhere closes it
 const openList = ref<number | null>(null);
-const listGroups = computed(() => [
+const listGroups = computed((): { kind: string; kept?: boolean; items: { ref: string; name: string; hue: number }[] }[] => [
     ...KIT_ROWS.map((r) => ({ kind: r.kind, items: r.ids.map((id) => ({ ref: kitRef(id), name: soundName(kitRef(id), []), hue: soundHue(kitRef(id)) })) })),
     ...(props.drums.made.length ? [{ kind: 'From Synth', items: props.drums.made.map((k) => ({ ref: k.id, name: k.name, hue: soundHue(k.id) })) }] : []),
-    ...(props.drums.kept.length ? [{ kind: 'Kept', items: props.drums.kept.map((k) => ({ ref: k.id, name: k.name, hue: soundHue(k.id) })) }] : []),
+    ...(props.drums.kept.length ? [{ kind: 'Kept from Synth', kept: true, items: props.drums.kept.map((k) => ({ ref: k.id, name: k.name, hue: soundHue(k.id) })) }] : []),
 ]);
 function choose(k: number, sound: string) {
     setSound(k, sound);
     openList.value = null;
+    emit('chosen', k);
+}
+function remove(ref: string, name: string) {
+    const at = props.drums.kept.findIndex((k) => k.id === ref);
+    deleteKept(props.drums, ref);
+    say(`Deleted ${name}`);
+    // The keyboard goes to the next one's ✕, or to the sound the slot has
+    nextTick(() => {
+        const xs = listEl.value?.querySelectorAll<HTMLElement>('.dsl-x') ?? [];
+        (xs[Math.min(at, xs.length - 1)] ?? listEl.value?.querySelector<HTMLElement>('.dsl-opt.on'))?.focus({ preventScroll: true });
+    });
 }
 // Upwards where below it would be cut off, by the window or a card or page that clips, and no
 // taller than the room on its side (item 74, note 13: the 4th slot's list on an iPad ran 39 px
 // past the frame's bottom)
+const LIST_MAX = 330; // (.dsl-list's)
 const listEl = ref<HTMLElement | null>(null);
 const listUp = ref(false);
 const listMax = ref(0);
@@ -213,7 +195,7 @@ watch(openList, (k) => {
         const a = anchor.getBoundingClientRect(), below = bottom - a.bottom - 8, above = a.top - top - 8;
         if (el.getBoundingClientRect().bottom <= bottom - 4) return;
         listUp.value = above > below;
-        listMax.value = Math.max(120, Math.floor(Math.min(260, listUp.value ? above : below)));
+        listMax.value = Math.max(120, Math.floor(Math.min(LIST_MAX, listUp.value ? above : below)));
     });
 });
 const closeList = () => { openList.value = null; };
@@ -221,20 +203,6 @@ onMounted(() => document.addEventListener('click', closeList));
 onBeforeUnmount(() => document.removeEventListener('click', closeList));
 // The keyboard: to the slot's own sound, ↑ ↓ through the list, Escape back to the name (useLayer.ts)
 useLayer(() => (openList.value == null ? 0 : openList.value + 1), () => listEl.value, closeList, { list: true });
-
-// The pictures START (their drawing: src/lib/drumPicture.ts)
-// The pictures END
-
-const used = computed(() => new Set(refs.value));
-const KIT_COLS = Math.max(...KIT_ROWS.map((r) => r.ids.length));
-const KIT_WIDE = Math.max(...KIT_ROWS.map((r, i) => (i % 2 ? 0 : r.ids.length + (KIT_ROWS[i + 1]?.ids.length ?? 0))));
-const kitChips = computed(() => KIT_ROWS.flatMap((r, row) => r.ids.map((id, i) => {
-    const ref = kitRef(id);
-    return { ref, name: soundName(ref, []), hue: soundHue(ref), used: used.value.has(ref), rowStart: i === 0, pairStart: i === 0 && row % 2 === 0, picture: drumPicture(props.kit?.[id] ?? null, 0, 1, 60) };
-})));
-const keptChips = computed(() => props.drums.kept.map((k) => ({
-    ref: k.id, name: k.name, hue: soundHue(k.id), used: used.value.has(k.id), picture: drumPicture(k, 0, 1, 60),
-})));
 </script>
 
 <style scoped>
@@ -352,7 +320,7 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
     grid-template-columns: 1fr 1fr;
     gap: 3px;
     padding: 6px;
-    max-height: 260px;
+    max-height: 330px;
     overflow-y: auto;
     border-radius: 8px;
     background: var(--pt-surface-2, #1c1530);
@@ -380,7 +348,36 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
     color: var(--pt-text-dim, #b9a8d8);
 }
 
+.dsl-one {
+    display: flex;
+    min-width: 0;
+}
+
+/* A kept one the list's whole width, its ✕ at the end */
+.dsl-one.kept {
+    grid-column: 1 / -1;
+    gap: 3px;
+}
+
+.dsl-x {
+    flex: none;
+    width: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: var(--pt-inset, rgba(0, 0, 0, .3));
+    color: var(--pt-text-dim, #b9a8d8);
+    font: 700 11px var(--pt-font);
+    cursor: pointer;
+}
+
+.dsl-x:hover {
+    color: #ff7a8a;
+}
+
 .dsl-opt {
+    flex: 1;
+    min-width: 0;
     padding: 4px 6px;
     border: 0;
     border-radius: 5px;
@@ -445,9 +442,9 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
 
 .dsl-screen svg {
     position: absolute;
-    inset: 14px 0 2px;
+    inset: 7px 0;
     width: 100%;
-    height: calc(100% - 16px);
+    height: calc(100% - 14px);
 }
 
 .dsl-screen path {
@@ -494,163 +491,57 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
     color: var(--pt-text, #fff);
 }
 
-/* The shelf */
-.ds-shelf {
-    display: flex;
-    flex-direction: column;
+/* With the room to themselves (item 115): larger names, screens and knobs */
+.tall .dsl {
     gap: 10px;
-    padding: 12px 14px;
-    min-width: 0;
+    padding: 11px 14px 13px;
 }
 
-.ds-shelf-head {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 4px 10px;
+.tall .dsl-head {
+    gap: 8px;
 }
 
-.ds-empty {
-    grid-column: 1 / -1;
-    margin: 0;
-    font: 10px/13.5px var(--pt-font);
-    color: var(--pt-text-dim, #b9a8d8);
+.tall .dsl-led {
+    width: 11px;
+    height: 11px;
 }
 
-.ds-cap {
-    display: block;
-    margin-bottom: 4px;
-    font: 700 10px/10px var(--pt-font);
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    color: var(--pt-text-dim, #b9a8d8);
+.tall .dsl-n {
+    font-size: 12px;
 }
 
-.ds-cap small {
-    font-size: 10px;
-    font-weight: 400;
-    letter-spacing: 0;
-    text-transform: none;
+.tall .dsl-val {
+    font-size: 13px;
 }
 
-.ds-chips {
-    display: grid;
-    grid-template-columns: repeat(var(--kit-cols, 4), minmax(0, 1fr));
-    gap: 6px;
+.tall :is(.dsl-arr, .dsl-hand) {
+    min-height: 28px;
 }
 
-/* Each kind starts a row of the shelf (KIT_ROWS), so a kind with three leaves a gap */
-.ds-chip.row-start {
-    grid-column-start: 1;
+.tall .dsl-arr {
+    width: 28px;
 }
 
-.ds-chipwrap {
-    position: relative;
-    display: flex;
-    min-width: 0;
+.tall .dsl-screen {
+    min-height: 110px;
 }
 
-.ds-chip {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
+.tall .dsl-snap {
+    top: 5px;
+    right: 6px;
+}
+
+.tall .dsl-k {
     gap: 2px;
-    padding: 4px 6px;
-    border: 0;
-    border-radius: 6px;
-    background: var(--pt-inset, rgba(0, 0, 0, .3));
-    font: 700 10px var(--pt-font);
-    color: var(--pt-text-dim, #b9a8d8);
-    cursor: pointer;
-    white-space: nowrap;
-    overflow: hidden;
 }
 
-.ds-chip.used {
-    color: hsl(var(--h) 85% 72%);
-    box-shadow: inset 0 0 0 1px hsl(var(--h) 80% 60% / .6);
-}
-
-.ds-chip svg {
-    width: 100%;
-    height: 22px;
-}
-
-.ds-chip path {
-    fill: hsl(var(--h) 85% 62% / .45);
-    stroke: hsl(var(--h) 85% 70%);
-    stroke-width: 1;
-    vector-effect: non-scaling-stroke;
-}
-
-.ds-x {
-    position: absolute;
-    right: 2px;
-    bottom: 1px;
-    width: 18px;
-    height: 18px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--pt-text-dim, #b9a8d8);
-    font-size: 10px;
-    cursor: pointer;
-}
-
-.ds-x:hover {
-    color: #ff7a8a;
+.tall :is(.dsl-k i, .dsl-k b) {
+    font: 700 11.5px/13px var(--pt-font);
 }
 
 @media (max-width: 719.98px) {
     .ds-slots {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-/* From 1200 px (item 83, the page's width): a flat strip under the slots, two kinds of the kit a row,
-   the kept sounds beside them, their headings in one line */
-@media (min-width: 1200px) {
-    .ds-shelf {
-        display: grid;
-        grid-template-columns: minmax(0, 9fr) minmax(0, 4fr);
-        gap: 6px 22px;
-        padding: 9px 14px 12px;
-    }
-
-    .ds-shelf-head {
-        grid-area: 1 / 1;
-    }
-
-    .ds-shelf > .ds-group {
-        display: contents;
-    }
-
-    .ds-shelf > .ds-group > .ds-cap {
-        grid-area: 1 / 2;
-        align-self: end;
-        margin: 0;
-    }
-
-    .ds-shelf-head + .ds-group > .ds-cap {
-        display: none; /* (the kit is what's under Sounds) */
-    }
-
-    .ds-shelf > .ds-group > .ds-chips {
-        align-content: start;
-    }
-
-    .ds-shelf .ds-kit {
-        grid-template-columns: repeat(var(--kit-wide), minmax(0, 1fr));
-    }
-
-    .ds-chip.row-start {
-        grid-column-start: auto;
-    }
-
-    .ds-chip.pair-start {
-        grid-column-start: 1;
     }
 }
 
@@ -672,7 +563,7 @@ const keptChips = computed(() => props.drums.kept.map((k) => ({
     min-height: 40px;
 }
 
-/* A narrow card: SNAP in the screen's bottom corner, under the reading, where a hit has faded */
+/* A narrow card: SNAP in the screen's bottom corner, where a hit has faded */
 .compact .dsl-snap {
     top: auto;
     bottom: 2px;
