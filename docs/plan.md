@@ -638,6 +638,15 @@ Decided on item 105's listening page (the maintainer, 1 January 2027; `scripts/a
   out of Roll a song; a song saved with one keeps it. **Chop's 1/16, 1/8 and Trance stay beside Pump**: they don't overlap
   (docs/effects.md, "Pump", "Pump and Chop").
 
+Decided on item 106's listening page (the maintainer, 1 January 2027; `scripts/audition-drummer-106/`; asked before it "where are the drum
+sounds come from?", then "Both, side by side"):
+- **The drummer**: **Recorded** in Jungle, Liquid, Trip hop, Downtempo and Fuzz, **Made** in Dream pop, so both kits are in the app
+  (docs/drums.md, "The drummer"). Only the kinds that were heard have one in Roll a song; any song can be given one.
+- **The sweeps**: **Boom** in Trance, Halftime and Driving, **Wind and boom** in Heavy dubstep. **Climb** (a note of the key sliding up two
+  octaves) and **Thin** (no new sound: the song loses its lows, then its middle, and it's all back on the drop) picked nowhere, so they aren't in the app (docs/patterns.md, "The song's sweep").
+- **Where**: the drummer as **Machine | Drummer** in Drums' Sound header, with a card of its own; the sweep as **a third mark on each
+  cell** and a key beside the crash's.
+
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and
 the Simple view; no words too small or too faint to read; the tour runs in all three views and can be

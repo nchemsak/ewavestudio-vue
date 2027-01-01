@@ -14,16 +14,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
 import type { KitId } from '../../audio/drums';
 import type { SampleData } from '../../audio/sample';
-import { slotData, type Drums } from '../../lib/machines/drums';
-import { drumPicture } from '../../lib/drumPicture';
+import type { Drums } from '../../lib/machines/drums';
+import { useDrumPictures } from '../../composables/useDrumPictures';
 import { paleHue } from '../../lib/padColour';
 
-const props = defineProps<{ drums: Drums; kit: Record<KitId, SampleData> | null; names: string[]; hues: number[]; picked: number }>();
+const props = defineProps<{ drums: Drums; kit: Record<KitId, SampleData> | null; names: string[]; hues: number[]; picked: number; drummer?: string /* whether the drummer's kit is here */ }>();
 const emit = defineEmits<{ (e: 'pick', k: number): void }>();
-const pictures = computed(() => props.drums.slots.map((s, k) => drumPicture(slotData(props.drums, k, props.kit), s.tune, s.decay, 40)));
+const { pictures } = useDrumPictures(() => props.drums, () => props.kit, () => props.drummer, 40);
 </script>
 
 <style scoped>

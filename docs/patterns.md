@@ -197,7 +197,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   - **Which crash, its Level and its Tune** (item 104, the maintainer's note 12 after PR 224: "Add an option to change the
     crash sound in the SONG pattern builder. Right now, there is just 1 crash at 1 volume. Can we add a volume knob and maybe
     a pitch knob? also add a gong type cymbal as an option and possibly one more unique type of cymbal"). **A small key beside
-    SONG**, a cymbal on it (`CrashKey.vue`; in the narrower rail, at the left of the patterns' row), opens a window
+    SONG**, a cymbal on it (`SongKeys.vue`, with the sweep's beside it since item 106; in the narrower rail, at the left of the patterns' row), opens a window
     (`CrashWindow.vue`, a chunk of its own): **Sizzle | Backwards**, Level (0 to 200 %, a notch at 100 %, as loud as it was),
     Tune (an octave down to an octave up) and how many cells play it. One crash for the whole song; where it plays is marked
     on the cells as before, so the window opens clear of them and a click on them leaves it open. A sound picked, a knob let
@@ -224,6 +224,23 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     `export.test.ts` (the MIDI note); a browser test (beside Chop's mark, counted, saved, one
     undo step; exported on bars 1 and 3 of A×2 B and not 2, the drums stem holding it, the MIDI
     file's 57; live on the same bars; Drums muted, none).
+- **The song's sweep** (item 106, the maintainer's note 14 after PR 224; picked by ear of five on a listening page, `scripts/audition-drummer-106/`:
+  "Sweep in Trance: Boom. Sweep in Heavy dubstep: Wind and boom. Sweep in Halftime: Boom. Sweep in Driving: Boom … Sweep place: A"):
+  what carries a song into a part. **A third mark on each cell**, a wedge beside the crash's (`.mr-link-sweep`), and **a key beside
+  SONG** whose window (`SweepWindow.vue`, in the window the crash's shares, `SongSoundWindow.vue`) has **Boom | Wind | Both**, a Level (0 to
+  200 %) and a Length (1, 2, 4 or 8 bars: the Wind's; greyed out for a Boom). One window is open at a time.
+  - **Boom**: a low note falling away, and air with it, on a marked cell's first beat. **Wind**: a rush of air that rises and narrows over the
+    bars before it, fluttering quicker and quicker, a sixteenth of nothing before the beat. Climb and Thin were turned down.
+  - `src/audio/sweep.ts`, one function for both engines (`sweepBar()`), **laid a bar at a time**: an engine asks only how many bars off
+    the next marked cell is (`barsToMark()`), so a jump, a new tempo or a mark made in the middle still counts. Round every pedal and Chop,
+    straight to the Volume; heard as the Drums machine is (its Level, mute, solo), and in its stem. Not in the MIDI file.
+  - **How loud**: its loudest moment about 5 dB (Boom) and 6 dB (Wind) under the drop it leads to (`SWEEP_GAINS`).
+  - **Saved** as `patterns.chainSweep` (16 booleans, once one is marked) and `patterns.sweep` (`{ sound, level, bars }`, once changed). One undo
+    step each; counted `song/sweep_mark`, `song/sweep_sound`. **Roll a song** marks its drop's cells in four kinds (`sweepCells()` in `song.ts`:
+    the drop; with none, where a main part comes back after a break or a build; with neither, the first part after the intro) and clears
+    them in the others; the Song dice clears them too. File → New puts all of it back. The Simple view and the phone play it but don't show it, as the
+    crash's.
+  - Tests: `src/audio/sweep.test.ts`; in the browser "item 106: the sweep's key beside the crash's…".
 - **The chain in Export audio** (PR 111, part 3): see "Export audio" (Play: Pattern | Song).
 - **On the phone since item 62** (PR 195; the maintainer's call after PR 109 was "later, once
   the chain and its export are done"): the patterns A–F and a Song key (Loop | Song since item 92) on
@@ -1224,6 +1241,10 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     only the 4th bar of 4 has it (`styleSynthPattern`, `styleBassPattern`; a pattern's step
     carries `every`, `applyPattern()` and `bassPatternFrom()` set it). Nothing slides or ties
     into one.
+  - **A drummer, and a sweep into the drop** (item 106, each picked by ear in a song of its kind; a recipe's `drummer` and `sweep`): a
+    recorded drummer in Jungle (Breaks), Liquid (Rolling), Trip hop (Dusty), Downtempo's Dusty break (Lazy) and Fuzz (Heavy; Steady in its
+    bright version), a made one in Dream pop (Steady); a Boom in Trance, Halftime and Driving, both in Heavy dubstep. Every other kind has the
+    machine and none (Downtempo's Desk lamp too: its soft kick and rim are its sound). See "The drummer" in docs/drums.md, "The song's sweep" above.
   - **Snap** (item 68) on the snare's slot in some songs of Drum and bass, Driving,
     Industrial, Synth-pop, Boss and Final boss (`snap`, a chance on the slot's recipe).
   - **Drift's Strike** (item 43; "Strike: use"): Final boss (9 songs in 10) and Trance (Uplifting then; 3 in
@@ -1252,7 +1273,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     until Chop is on and off (a fill at one or two changing cells, or a Cut in the builds) and
     Boss battle songs until Final boss strikes Drift's bars.
 - Tests: `src/lib/styles/styles.test.ts` (the names, saved values, item 85's moved and gone ones, item 87's
-  kinds in their styles, item 94's two names of three versions, item 101's kinds, sounds, tuned drums and weather, item 104's three, what makes each of them, item 105's basses and Pump,
+  kinds in their styles, item 94's two names of three versions, item 101's kinds, sounds, tuned drums and weather, item 104's three, what makes each of them, item 105's basses and Pump, item 106's drummers and sweeps,
   (a browser test that needs a kind steers the die to it, `rollKind()`: sixty rolls in a row once missed Homemade; one rolls Kitchen, UK garage and Acid) Dub's move and its chords, their rows, Chop's `most` and scales, 400 seeded mash-ups, the flavour each die uses,
   forty seeded rolls of every flavour within the app's ranges, the grids, the trims; item 69's
   rows over forty rolls of each flavour: where the accents, slides, noise, ties, ghosts, chances,

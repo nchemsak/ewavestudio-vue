@@ -253,6 +253,12 @@ describe('the MIDI file', () => {
 			.notes.filter((n) => n.channel === 9).map((n) => n.velocity);
 		expect([vel(1), vel(0.5), vel(2), vel(0)]).toEqual([[102], [51], [127], []]);
 		// The chain: bar 2 plays the second set of rows
+		// A drummer (item 106): its notes are what it plays, its own between the pattern's; slot 3's are still the slot's
+		const hand = { style: 'breaks' as const, busy: 1, room: 0, grit: 0, behind: 0, parts: [] };
+		const md = (muted?: boolean[]) => readMidi(patternToMidi({ ...base, active: steps([]), bars: 4, drums: { rows: [row([0, 10]), row([4, 12]), row([3]), row([0, 2, 4, 6, 8, 10, 12, 14])], muted, drummer: hand } })).notes.filter((n) => n.channel === 9).map((n) => n.note);
+		expect(md().filter((n) => n === 45)).toHaveLength(4);
+		expect(md().filter((n) => n === 38 || n === 40).length).toBeGreaterThan(8);
+		expect(md([false, true, false, false]).filter((n) => n === 38 || n === 40)).toEqual([]);
 		const m2 = readMidi(patternToMidi({ ...base, active: steps([]), bars: 2, drums: { rows, barRows: [[row([0]), row([]), row([]), row([])], [row([]), row([]), row([]), row([15])]] } }));
 		expect(m2.notes.filter((n) => n.channel === 9).map((n) => [n.on / T, n.note])).toEqual([[0, 36], [31, 42]]);
 		// Item 34: a step's repeats, each its share of the step; bar 2 of 2; a ghost at 30 %

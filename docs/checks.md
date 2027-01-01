@@ -232,6 +232,9 @@ Item 103's Flat theme is CSS (the app's stylesheet went from 373 to 436 kB, 69.6
 Item 105 passed it (806.6 kB) and split off **the pedals** (`components/modules/pedals.ts`, the five of them, 21 kB and
 33 kB of CSS): always mounted, so fetched at start, beside the app, in one request. 24 pictures of them, eight sizes in three
 themes, are the same as before but for the scope's line (which moves). The main chunk is 787.6 kB.
+Item 106 reached 799.9 kB and split off **Chop's row** (`ChopRow.vue`, fetched at start, its place kept until it's here) and **the MIDI settings**
+(`MidiToolbar.vue`, in the gear's panel: fetched at start too, while the panel is closed); the drummer's card, its sound and the sweep's are chunks of their own, and its two kits
+files of 1.6 MB, fetched on first use. The main chunk is 790.8 kB.
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works

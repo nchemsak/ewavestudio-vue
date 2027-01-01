@@ -87,7 +87,7 @@ files.
   (`bars`, `barAt(b)`, `playBar(b)`, `cancel()`), and `render()` in `exportFiles.ts` stops the
   context at each bar line (`OfflineAudioContext.suspend()`), builds the notes of a bar further on
   (`BARS_AHEAD`, 2) and lets it go on.
-  - What's built bar by bar: every machine's notes, the song's crash, Chop's plan, each bar's
+  - What's built bar by bar: every machine's notes, the drummer's (item 106: each bar's place in its eight is `drums.drummer.phrases`), the song's crash and sweep, Chop's plan, each bar's
     pedals and mix (`followBars`), REV's Next hit. What needs the whole of it at once stays up front:
     Drift's Motion, Pulse and Drops, the ambient sounds, the LFO.
   - **What's idle rests**: a gain with nothing still to come, at a true 0, is silence, so the pedals

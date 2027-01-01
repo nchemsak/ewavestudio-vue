@@ -1,6 +1,6 @@
 # versions.py ROLLED OUT [levels.json]: the songs with each way of drumming, and with each sweep, as projects in OUT, and OUT/clips.json
 import json, sys, os
-R, OUT = sys.argv[1:3]; LV = json.load(open(sys.argv[3])) if len(sys.argv) > 3 else {}; os.makedirs(OUT, exist_ok=True); clips = []
+R, OUT = sys.argv[1:3]; LV = json.load(open(sys.argv[3])) if len(sys.argv) > 3 else {}; clips = []
 st = lambda busy, late, loose, tune, room, crunch, top, fills, **k: dict(busy=busy, late=late, loose=loose, tune=tune, room=room, crunch=crunch, top=top, fills=fills, **k)
 DRUM = { # kind: song, bars, how it's played
     'liquid': ('dnb-liquid@1', 16, st(.75, 0, 2.5, 2, .3, .25, 17000, 'quick', ride=True, breaks=True)),
@@ -26,11 +26,13 @@ def drop(d, n): # the song cut to the bars before its biggest drop, and after it
         while k and left: t = max(z for z in (1, 2, 4, 8) if z <= min(k, left)); after.append((s, t, x or not after)); left -= t; k -= t # (a cell plays x1, x2, x4 or x8)
     cells = before + after; pad = 16 - len(cells); p['chain'] = [s for s, _, _ in cells] + [None] * pad; p['chainRepeats'] = [k for _, k, _ in cells] + [1] * pad; p['chainCrash'] = [x for _, _, x in cells] + [False] * pad; p['chainOn'] = True
     print([(E[s], k) for s, k, _ in cells]); return n
-for k, (song, bars, style) in DRUM.items():
-    put(f'd-{k}-now', twice(load(song), bars), play='chain')
-    for kit in ('code', 'real'): put(f'd-{k}-{kit}', twice(load(song), bars), play='chain', aud=dict(kit=kit, style=dict(style, gain=LV.get(f'd-{k}-{kit}', 1))))
-for k, (song, n) in SWEEP.items():
-    d = load(song); b = drop(d, n); key = d['data']['melody']['keyRoot']; hz = 55 * 2 ** (((['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'].index(key)) - 9) % 12 / 12)
-    for v, s in {'now': None, 'rush': dict(kind='rush'), 'climb': dict(kind='climb'), 'thin': dict(kind='thin'), 'land': dict(land=True), 'rushland': dict(kind='rush', land=True)}.items():
-        put(f's-{k}-{v}', d, play='chain', aud=s and dict(sweep=dict(s, fromBar=0, dropBar=b, hz=hz, gain=LV.get(f's-{k}-{v}', LV.get(f's-{k}-rush', .25) if v == 'rushland' else .25), landGain=LV.get(f's-{k}-land', .25))))
-json.dump(clips, open(f'{OUT}/clips.json', 'w')); print(len(clips))
+if __name__ == '__main__':
+    os.makedirs(OUT, exist_ok=True)
+    for k, (song, bars, style) in DRUM.items():
+        put(f'd-{k}-now', twice(load(song), bars), play='chain')
+        for kit in ('code', 'real'): put(f'd-{k}-{kit}', twice(load(song), bars), play='chain', aud=dict(kit=kit, style=dict(style, gain=LV.get(f'd-{k}-{kit}', 1))))
+    for k, (song, n) in SWEEP.items():
+        d = load(song); b = drop(d, n); key = d['data']['melody']['keyRoot']; hz = 55 * 2 ** (((['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'].index(key)) - 9) % 12 / 12)
+        for v, s in {'now': None, 'rush': dict(kind='rush'), 'climb': dict(kind='climb'), 'thin': dict(kind='thin'), 'land': dict(land=True), 'rushland': dict(kind='rush', land=True)}.items():
+            put(f's-{k}-{v}', d, play='chain', aud=s and dict(sweep=dict(s, fromBar=0, dropBar=b, hz=hz, gain=LV.get(f's-{k}-{v}', LV.get(f's-{k}-rush', .25) if v == 'rushland' else .25), landGain=LV.get(f's-{k}-land', .25))))
+    json.dump(clips, open(f'{OUT}/clips.json', 'w')); print(len(clips))

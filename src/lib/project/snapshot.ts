@@ -33,8 +33,9 @@ import { clampTapeMode, TAPE_DEFAULTS, type TapeMode } from '../../audio/tape';
 import { PUMP_DEFAULTS, type Pump } from '../../audio/pump';
 import { clampSampleLength, sampleFrom, SAMPLE_LENGTH_DEFAULT } from '../../audio/sample';
 import { DEFAULT_SWELL, isSwell } from '../../audio/reverb/reverse';
+import { sweepChanged, sweepDefaults, sweepFrom, type SongSweep } from '../machines/sweep';
 import { crashChanged, crashDefaults, crashFrom, type SongCrash } from '../../audio/crash';
-import { BASS_FIELDS, chainChopFrom, chainCrashFrom, chainFrom, emptyChain, emptyChainChop, emptyChainCrash, emptyRepeats, emptySlots, repeatsFrom, slotFromLane, slotIndexFrom, slotsFrom, type Chain, type Slots } from '../patterns/slots';
+import { BASS_FIELDS, chainChopFrom, chainCrashFrom, chainSweepFrom, chainFrom, emptyChain, emptyChainChop, emptyChainCrash, emptyChainSweep, emptyRepeats, emptySlots, repeatsFrom, slotFromLane, slotIndexFrom, slotsFrom, type Chain, type Slots } from '../patterns/slots';
 import { applyBassSound, bassSoundSnapshot, BASS_LEVEL_DEFAULT, resetBassSound, type BassLane, type BassSettings } from '../machines/bass';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../../audio/bass';
 import { applyDrums, drumsSnapshot, resetDrums, type Drums } from '../machines/drums';
@@ -143,6 +144,7 @@ export type ProjectState = {
 	patterns: { slots: Ref<Slots>; current: Ref<number>; chain: Ref<Chain>; chainOn: Ref<boolean>; repeats: Ref<number[]>;
 		rolled: Ref<string>; // what Roll a song or the Song dice made, in words (item 92; styles/rolled.ts)
 		style: Ref<string>; styleFlavor: Ref<string>; songParts: Ref<(SlotPart | null)[]>; chainChop: Ref<boolean[]>; chainCrash: Ref<boolean[]>;
+		chainSweep: Ref<boolean[]>; sweep: SongSweep; // the sweep's marks, and which one (item 106; src/lib/machines/sweep.ts)
 		crash: SongCrash; // which crash those cells play, its Level and Tune (item 104; src/audio/crash.ts)
 		own: Ref<OwnSounds>; songSound: SongSound;
 		ownAside: Ref<OwnSounds>; // a pattern's own while it plays the song's (item 102)
@@ -461,6 +463,9 @@ export function buildSnapshot(st: ProjectState) {
 			...(chainChop.value.some(Boolean) ? { chainChop: [...chainChop.value] } : {}),
 			// The crash marks (item 79), where any is marked
 			...(chainCrash.value.some(Boolean) ? { chainCrash: [...chainCrash.value] } : {}),
+			// The sweep's marks (item 106), and which one, once it isn't the Boom as it's meant
+			...(st.patterns.chainSweep.value.some(Boolean) ? { chainSweep: [...st.patterns.chainSweep.value] } : {}),
+			...(sweepChanged(st.patterns.sweep) ? { sweep: { ...st.patterns.sweep } } : {}),
 			// Which crash, its Level and its Tune (item 104), once it isn't the Sizzle as it was
 			...(crashChanged(st.patterns.crash) ? { crash: { ...st.patterns.crash } } : {}),
 			// The ambient sounds on in each pattern (item 82), where any is
@@ -918,6 +923,8 @@ export function applySnapshot(st: ProjectState, s: any) {
 		chainChop.value = chainChopFrom(s.patterns.chainChop);
 		// The crash marks (item 79): a project from before them, none
 		chainCrash.value = chainCrashFrom(s.patterns.chainCrash);
+		st.patterns.chainSweep.value = chainSweepFrom(s.patterns.chainSweep); // (item 106: a project from before it, none)
+		Object.assign(st.patterns.sweep, sweepFrom(s.patterns.sweep));
 		Object.assign(st.patterns.crash, crashFrom(s.patterns.crash)); // (item 104: a project from before it, the Sizzle as it was)
 		// The style (item 64): a project from before styles, or with one no longer offered, Any
 		style.value = styleIdFrom(s.patterns.style, s.patterns.styleFlavor);
@@ -935,6 +942,8 @@ export function applySnapshot(st: ProjectState, s: any) {
 		chainOn.value = false;
 		chainRepeats.value = emptyRepeats();
 		chainChop.value = emptyChainChop();
+		st.patterns.chainSweep.value = emptyChainSweep();
+		Object.assign(st.patterns.sweep, sweepDefaults());
 		chainCrash.value = emptyChainCrash();
 		Object.assign(st.patterns.crash, crashDefaults());
 		style.value = ANY_STYLE;
@@ -1064,6 +1073,8 @@ export function resetToFactoryDefaults(st: ProjectState) {
 	chainOn.value = false;
 	chainRepeats.value = emptyRepeats();
 	chainChop.value = emptyChainChop();
+	st.patterns.chainSweep.value = emptyChainSweep();
+	Object.assign(st.patterns.sweep, sweepDefaults());
 	chainCrash.value = emptyChainCrash();
 	Object.assign(st.patterns.crash, crashDefaults());
 	style.value = ANY_STYLE;

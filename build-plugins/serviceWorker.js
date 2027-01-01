@@ -16,6 +16,9 @@ export const SW_FILE = 'sw.js';
 // Built files the page never loads: the link preview's picture, which only the sites that show
 // a link to the app fetch (index.html's og:image). Until item 48, two GIFs nothing used (1.8 MB).
 export const SKIP = ['preview.jpg'];
+// The drummer's two kits (item 106), 1.6 MB each: kept the first time they're used, not with the rest, so an
+// install stays as small as it was for those who never have a drummer
+export const LATER = /^assets\/(recorded|made)-[\w-]+\.mp3$/;
 
 async function sha256Hex(data) {
   const digest = await crypto.subtle.digest('SHA-256', data);
@@ -29,16 +32,17 @@ async function sha256Hex(data) {
  * @param {{ path: string, data: Uint8Array }[]} files  paths relative to dist/, with '/'
  * @param {string} [workerCode]
  * @param {string[]} [skip]
+ * @param {RegExp} [later]  the files kept only once they're used: `later`, apart
  */
-export async function precacheList(files, workerCode = '', skip = SKIP) {
+export async function precacheList(files, workerCode = '', skip = SKIP, later = LATER) {
   const kept = files
     .filter(({ path }) => path !== SW_FILE && !path.split('/').some((p) => p.startsWith('.'))
       && !path.endsWith('.map') && !skip.includes(path))
     .sort((a, b) => (a.path < b.path ? -1 : 1));
-  const list = [];
-  for (const { path, data } of kept) list.push({ url: path, hash: await sha256Hex(data) });
-  const version = (await sha256Hex(new TextEncoder().encode(JSON.stringify(list) + workerCode))).slice(0, 12);
-  return { version, files: list };
+  const list = [], use = [];
+  for (const { path, data } of kept) (later.test(path) ? use : list).push({ url: path, hash: await sha256Hex(data) });
+  const version = (await sha256Hex(new TextEncoder().encode(JSON.stringify([list, use]) + workerCode))).slice(0, 12);
+  return { version, files: list, later: use };
 }
 
 /** @returns {import('vite').Plugin} */

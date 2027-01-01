@@ -25,11 +25,15 @@ import { playNote } from './note';
 import { rhythmVoice, type RhythmSettings } from '../lib/machines/rhythm';
 import { bassVoice, type BassLane, type BassSettings } from '../lib/machines/bass';
 import { bassBarPlan, bassNoteFromHit, playBassNote, type BassNote, type BassSounding } from './bass';
+import type { DrummerPlayer } from './drummer';
+import type { SweepSounding } from './sweep';
+import type { SongSweep } from '../lib/machines/sweep';
+import { drummerPart } from '../lib/machines/drummer';
 import { CRASH_KIT, CRASH_LEVEL, crashBuffer, backwardsSeconds, backwardsTimes, playBackwards, type SongCrash } from './crash';
 import { DRUM_SLOTS, drumStepHits, everyPlays, playDrumHit, type DrumSounding } from './drums';
 import { feelKind, feltBass, feltDrums, feltSynth, kickPlays, type Felt } from './feel';
 import { loadDrumKit, drumKitNow, soundBuffer } from './drumKit';
-import { slotData, type Drums } from '../lib/machines/drums';
+import { DRUMS_LEVEL_DEFAULT, slotData, type Drums } from '../lib/machines/drums';
 import { barChordKey, barPitches, clampCutoff, createDriftFilter, createParticleGate, driftHasNotes, FILTER_GLIDE_S, GRAIN_RATE, playDriftNote, struckBar, type DriftSounding } from './drift';
 import { createWall, driftFades, isGuitarWave, isWall, RING_ALONE_S, type Wall } from './guitar';
 import { spinBarEnvelopes, spinRun, spinStarts } from './driftSpin';
@@ -127,6 +131,12 @@ export type LiveEngineSettings = {
 	crashSong?: () => boolean;
 	crashNext?: () => boolean;
 	crash?: SongCrash;
+	// The song's sweep (item 106, sweep.ts): at each bar line, how many bars the next cell marked for it is
+	// away (0: none near) and whether this bar is one's first; and which one it is
+	sweepSong?: () => { ahead: number; lands: boolean } | null;
+	sweep?: SongSweep;
+	// Which bar of its part this is (item 106: the drummer's fill leads out of it); null in a loop
+	phrase?: () => number | null;
 	// The master switch (master.ts, the plan's item 68; missing: off)
 	master?: { enabled: R<boolean> };
 	delay: {
@@ -1209,6 +1219,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	async function playDrumNow(slot: number, hits: { at: number; vel: number }[] = [{ at: 0, vel: 1 }]) {
 		await loadDrumKit().catch(() => null);
 		await wake();
+		if (hits.length === 1 && hearDrummer(slot)) return;
 		const now = audioCtx.currentTime + 0.003;
 		for (const h of hits) playDrum(slot, now + h.at, h.vel);
 	}
@@ -1223,6 +1234,58 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		const t = audioCtx.currentTime + 0.003;
 		const h = playDrumHit(audioCtx, buffer, { time: t, amp: (s.drums?.level ?? 0.6), tune: 0, decay: 1 }, [drumsBus.bus]);
 		if (s.tape.enabled.value && !isPlaying.value) holdTapeNoise(t, h.end);
+	}
+
+	// The drummer (item 106, drummer.ts and its kit: chunks of their own, fetched once one is on): it
+	// plays the kick's, the snare's and the hats' rows in the slots' place. Until its kit is here, or
+	// without it (offline before its first time), the slots play them.
+	let drummer: (DrummerPlayer & { takes: unknown }) | null = null;
+	let drummerCode: typeof import('./drummer') | null = null, drummerHas = '';
+	const drummerState = ref<'off' | 'loading' | 'ready' | 'failed'>('off');
+	async function loadDrummer() {
+		const d = s.drums?.drummer;
+		if (!d?.on) { drummerState.value = 'off'; return; }
+		const kit = d.kit;
+		if (drummer && drummerHas === kit) { drummerState.value = 'ready'; return; }
+		drummerState.value = 'loading';
+		try {
+			const [code, takes] = await Promise.all([import('./drummer'), import('./drummerKit').then((m) => m.loadDrummerKit(kit, audioCtx.sampleRate))]);
+			if (!s.drums?.drummer.on || s.drums.drummer.kit !== kit) return; // (another asked for since)
+			drummerCode = code;
+			drummer ??= code.createDrummer(audioCtx, drumsBus.bus);
+			drummer.takes = takes;
+			drummer.reset();
+			drummerHas = kit;
+			drummerState.value = 'ready';
+		} catch (err) {
+			console.warn('The drummer could not be loaded:', err);
+			if (s.drums?.drummer.kit === kit) drummerState.value = 'failed';
+		}
+	}
+	watch(() => [s.drums?.drummer.on, s.drums?.drummer.kit], () => { loadDrummer(); }, { immediate: true });
+	/** The drummer, if it's who plays */
+	const drummerNow = () => (s.drums?.drummer.on && drummer && drummerCode && drummerState.value === 'ready' ? { player: drummer, code: drummerCode } : null);
+	const drummerLevel = () => (s.drums?.level ?? DRUMS_LEVEL_DEFAULT) / DRUMS_LEVEL_DEFAULT;
+	/** A step's hits, as the bar it's in goes */
+	function drummerStep(bar: number, step: number, stepTime: number, stepS: number): boolean {
+		const d = s.drums, now = drummerNow();
+		if (!d || !now) return false;
+		now.player.set(d.drummer, drummerLevel(), stepTime);
+		const hits = now.code.drummerBar(d.rows, d.slots.map((sl) => sl.muted), stepLength.value, stepTime - step * stepS, stepS, swing.value, bar, d.drummer, s.phrase?.() ?? null);
+		for (const h of hits) if (Math.floor(h.step) === step) { noteStarted(); now.player.hit(h, bar, d.drummer); }
+		return true;
+	}
+	/** One of the drummer's three now, at full velocity (a click on its picture) */
+	let heardHits = 0;
+	function hearDrummer(slot: number): boolean {
+		const d = s.drums?.drummer, now = drummerNow();
+		if (!d || !now || drummerPart(slot) == null) return false;
+		const t = audioCtx.currentTime + 0.003;
+		noteStarted();
+		now.player.set(d, drummerLevel(), t);
+		const end = now.player.hit({ drum: now.code.heardDrum(slot, d.style), step: 0, time: t, vel: 0.95 }, heardHits++, d);
+		if (s.tape.enabled.value && !isPlaying.value) holdTapeNoise(t, end);
+		return true;
 	}
 
 	// The song's crash (items 79 and 104, crash.ts): the Sizzle on a marked cell's first beat, or
@@ -1264,6 +1327,33 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			? playBackwards(audioCtx, buffer, { end: t + backwardsSeconds(c.tune), from: t, amp, tune: c.tune }, [drumsBus.bus])
 			: playDrumHit(audioCtx, buffer, { time: t, amp, tune: c.tune, decay: 1 }, [drumsBus.bus])));
 		if (crashing && s.tape.enabled.value && !isPlaying.value) holdTapeNoise(t, crashing.end);
+	}
+
+	// The song's sweep (item 106, sweep.ts, a chunk of its own, fetched with the page as the kit is): a
+	// bar of the Wind, the Boom on a marked cell's first beat, heard or not as the drums are, straight
+	// to the Volume round the pedals and Chop
+	let sweeps: typeof import('./sweep') | null = null;
+	const sweepCode = import('./sweep').then((m) => (sweeps = m)).catch((err) => { console.warn('The sweep could not be loaded:', err); return null; });
+	let blowing: SweepSounding[] = [];
+	function sweepBarNow(time: number, barS: number) {
+		const at = s.sweepSong?.();
+		if (!at || !sweeps || !s.sweep || !machineHeard('drums') || (!at.ahead && !at.lands)) return;
+		const { wind, boom } = sweeps.sweepBar(audioCtx, s.sweep, { start: time, seconds: barS, ...at, level: drummerLevel() }, masterGain);
+		blowing = [...blowing.filter((b) => b.end > audioCtx.currentTime), ...[wind, boom].filter((b) => !!b)];
+		if (wind || boom) noteStarted();
+	}
+	const stopSweep = (at: number) => { for (const b of blowing) b.cut(at); blowing = []; };
+	/** The song's sweep now, whole: its Wind's last bar at the song's tempo, then the Boom (its key's window) */
+	async function playSweepNow(barS: number) {
+		if (!(await sweepCode) || !sweeps || !s.sweep) return;
+		await wake();
+		stopSweep(audioCtx.currentTime);
+		const t = audioCtx.currentTime + 0.01, { sound } = s.sweep, bars = sound === 'boom' ? 0 : Math.min(2, s.sweep.bars);
+		for (let k = 0; k <= bars; k++) {
+			const { wind, boom } = sweeps.sweepBar(audioCtx, { ...s.sweep, bars: bars || 1 }, { start: t + k * barS, seconds: barS, ahead: bars - k, lands: k === bars, level: drummerLevel() }, masterGain);
+			blowing.push(...[wind, boom].filter((b) => !!b));
+		}
+		noteStarted();
 	}
 
 	// Drums voice END
@@ -1786,6 +1876,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		endRing(audioCtx.currentTime + 0.02);
 		openRevAtRest(); // REV: the gate for a note with no next hit
 		if (swelling) crashing?.cut(audioCtx.currentTime); // Backwards: it stops with the song
+		stopSweep(audioCtx.currentTime);
 		swelling = false;
 		isPlaying.value = false;
 		currentStep.value = -1;
@@ -1844,6 +1935,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 				applyAmbient(startTime);
 				// The song's crash (item 79), where the chain's bar starts with it
 				crashBar(startTime);
+				sweepBarNow(startTime, stepLength.value * stepDuration);
 				barCount++;
 			}
 			// The song's crash backwards, into the next bar (item 104)
@@ -1921,8 +2013,9 @@ export function useLiveEngine(s: LiveEngineSettings) {
 				const t = startTime + (stepIndex % 2 === 1 ? stepDuration * swing.value : 0);
 				const span = stepSpan(stepIndex, stepLength.value, stepDuration, swing.value);
 				const kinds = dr.slots.map((sl, k) => feelKind(sl.sound, k));
+				const played = drummerStep(barCount - 1, stepIndex, startTime, stepDuration);
 				dr.rows.forEach((row, slot) => {
-					if (dr.slots[slot]?.muted) return;
+					if (dr.slots[slot]?.muted || (played && drummerPart(slot) != null)) return;
 					const hits = drumStepHits(row, stepIndex, slot, barCount - 1, t, span).map((h) => ({ ...h, slot, step: stepIndex }));
 					for (const h of feltDrums(hits, dr.rows, { amount: feel, kinds }, { bar: barCount - 1, n: stepLength.value, stepS: stepDuration })) playDrum(slot, h.time, h.vel, h);
 				});
@@ -1954,6 +2047,8 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			barCount = 0;
 			slideInto = null;
 			driftFollowed.clear();
+			drummer?.reset();
+			if (drummerState.value === 'failed') loadDrummer(); // (asked for again)
 			isPlaying.value = true;
 			applyChop(); // Chop: from bar 1
 			endTaste(0.15);
@@ -2011,6 +2106,8 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		playDrumNow,
 		playDrumSound,
 		playCrashNow,
+		playSweepNow,
+		drummerState,
 		playSampleNow,
 		previewDriftBar,
 		hearAmbient,

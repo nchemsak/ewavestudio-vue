@@ -1,7 +1,7 @@
 # Item 106's listening page: a real drummer, and sweeps
 
-The page's parts (1 January 2027; private to the maintainer). Every clip was rolled and exported by a copy of the app; nothing here is in
-the app. Needs Python with numpy and scipy, ffmpeg, and about 700 MB for the recordings.
+The page's parts (1 January 2027; private to the maintainer). Every clip was rolled and exported by a copy of the app. What was picked is in
+the app since PR 229: `src/audio/drummer.ts`, `drummerKit.ts`, `sweep.ts` (docs/drums.md, "The drummer"). Needs Python with numpy and scipy, ffmpeg, and about 700 MB for the recordings.
 
 **The two drummers** play the same thing (`drummer.ts`): the song's own kick, snare and hat rows, each hit a take as hard as the
 hit, with soft snares between, a kick moved or doubled, a turn in the fourth bar and a fill in the eighth, all worked out from the
@@ -21,3 +21,7 @@ How:
 4. `solve.py OUT LEVELS.json set` makes each drummer as loud as the drums it plays instead of (K-weighted), and each sweep's loudest
    moment 5 to 8 dB under the drop; then `versions.py` and `render.sh` again. `show.cjs COPY OUT` writes out what the drummer plays.
 5. `cut.py OUT PAGE` the clips; `mockups/` the pictures (`ctl.cjs`, over the running copy); `make_page.py` the page.
+
+**After the picks**, for the app itself: `app_kit.py AUD REPO` writes its two kits (`src/assets/drummer/*.mp3`) and `src/audio/drummerTakes.ts`
+from `pack.py`'s takes; `app_versions.py ROLLED OUT` writes the same songs for the app's own drummer and sweeps, which `render.cjs` and
+`solve.py` then measure.

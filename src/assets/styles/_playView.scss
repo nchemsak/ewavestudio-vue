@@ -1170,7 +1170,7 @@ html.theme-sunrise & .pv-page.pv-mod .lv-ribbon.is-on {
     min-height: 0;
     align-items: stretch;
     grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(0, 1fr)) auto;
 }
 .pv-page.pv-drums .dsl {
     display: grid !important;
@@ -1230,6 +1230,18 @@ html.theme-sunrise & .pv-page.pv-mod .lv-ribbon.is-on {
 }
 .pv-page.pv-drums .dsl-read {
     line-height: normal;
+}
+// Who plays them (item 106): a row under the four, its keys a finger tall
+.pv-page.pv-drums .dm-row {
+    min-height: calc(var(--touch) + 6px);
+}
+.pv-page.pv-drums .dm-row button {
+    min-height: var(--touch);
+    padding: 0 var(--sp-3);
+    font-size: var(--fs-2);
+}
+.pv-page.pv-drums .dm-k i {
+    font-size: var(--fs-1);
 }
 // The slot's arrows a finger wide; its LED a little bigger, a finger's reach around it
 .pv-page.pv-drums .dsl-arr {

@@ -447,6 +447,8 @@ notes, and docs/") lists the other files.
   that a sound preset mustn't touch goes in a group of its own, not in `fx`, which a Synth sound
   preset sets whole: `chop` (item 65) and `master` (item 68), each off when a whole project saved
   before it opens (it has `instruments`) and left as it is by a part of one.
+- **What item 106 saves**, each only once it isn't as every project starts: `drums.drummer` (who plays, the kit, the style, the knobs, its three
+  drums' Tune, Decay and Level), `patterns.chainSweep` and `patterns.sweep`. A project from before has the machine and no sweep.
 - **What item 90 saves**, each only in a song that has it: `drums.made` (how a Homemade song's four hits are
   made, not a recording: docs/drums.md, "A song's own hits") and, in `patterns.songParts`, what a pattern is
   in its song: `role` (a chorus, a bridge...), `key` (semitones up), `how` (a break's or an ending's way),

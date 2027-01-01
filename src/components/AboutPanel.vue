@@ -31,6 +31,8 @@
                                 patterns into a song of up to 128 bars, and export it as audio, stems or MIDI.</p>
                             <p>It’s free and needs no account. Your projects stay in this browser, and once it has loaded
                                 it works offline too.</p>
+                            <p>The drummer’s recorded drums are <b>Virtuosity Drums</b>, played by Austin McMahon and given to
+                                everyone (CC0).</p>
                         </template>
                         <template v-else-if="page === 'start'">
                             <div class="ab-tour">

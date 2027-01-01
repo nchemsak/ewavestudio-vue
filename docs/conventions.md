@@ -648,7 +648,8 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
     showing's key, item 69), and each machine's sound and pattern dice:
     `dice/synth_sound`, `dice/synth_pattern`, `dice/bass_sound`, `dice/bass_pattern`,
     `dice/drums_kit`, `dice/drums_pattern`, `dice/drift_sound`, `dice/drift_chords`
-  - `preset/…`: the same eight names, for a preset picked from a list or stepped to
+    and `dice/drummer` (its styles' dice, while it plays: item 106)
+  - `preset/…`: the same nine names, for a preset picked from a list or stepped to
   - `style/…`: a style picked for Roll a song (item 64): `style/ambient`, `style/synthwave`,
     `style/club`, `style/dnb`, `style/idm` (Experimental), `style/trap`, `style/lofi`,
     `style/daydream`, `style/horror` (Nightmare), `style/game` (Boss battle), `style/underwater` (not
@@ -657,7 +658,8 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
   - `song/slot` (a pattern switched), `song/copy`, `song/evolve` (Copy pressed twice, PR 180),
     `song/chain`, `song/chop_mark` (a chain cell marked for Chop, item 75), `song/crash_mark`
     (a chain cell marked for the crash, item 79), `song/crash_sound` (which crash, its Level or Tune
-    changed, item 104), `song/jump` (a jump asked for, from the
+    changed, item 104), `song/sweep_mark` (a chain cell marked for the sweep, item 106), `song/sweep_sound` (which sweep, its Level or
+    Length changed), `song/jump` (a jump asked for, from the
     display's strip, item 80), `song/own` (a
     pattern's own pedals and mix turned on, JUST B, item 73), `song/sheet` (the
     Simple view's Song sheet opened, item 62)
@@ -674,7 +676,7 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
   - `melody/falling` (the Melody Maker's screen turned to falling notes, item 99)
   - `tool/tap_tempo`, `tool/move`, `tool/sample` (a sound recorded), `tool/keep_as_drum`,
     `tool/chop` (Chop switched on, item 65), `tool/ambience` (an ambient sound switched on, item 82), `tool/master` (the master switch on, item 68),
-    `tool/snap` (a Drums slot's Snap on, item 68), `tool/pad_every` (a Synth or Bass pad's Every
+    `tool/snap` (a Drums slot's Snap on, item 68), `tool/drummer` (the drummer put on, item 106), `tool/drummer_kit` (its other kit picked), `tool/pad_every` (a Synth or Bass pad's Every
     set, item 75), `tool/tempo_dial` (the tempo's dial opened, item 72), `project/save_as`, `project/backup` (File →
     Back up all projects, item 74), `project/restore` (a backup, or several files, brought back
     with Open a file, item 81), `project/backup_reminder` (the one reminder shown), `project/star` (a save starred, item 78), `project/starred_filter`
@@ -715,7 +717,7 @@ everything on one page, C a back plate with screws, a spec strip and a privacy l
   - **About**: one line of what it is, a paragraph (four instruments, one 16-step pattern, short
     envelopes on pitch, filter and level, songs of up to 128 bars, audio, stems or MIDI), and
     a plain sentence: free, no account, projects stay in this browser, works offline (three badges
-    until item 85).
+    until item 85), and whose drums the drummer's recorded ones are (Virtuosity Drums, CC0: item 106).
   - **Start here**: a **Show me** key, which starts the quick tour again (below), then the tour's five
     steps by their titles (`TOUR_STEPS`, so the two can't differ) with a line each, short enough that the
     Full view's sheet doesn't scroll. Until item 57 it was three steps of its own, Press Play, Roll a song

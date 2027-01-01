@@ -455,6 +455,52 @@ export function crashSongBars(chain: Chain, repeats: readonly number[], marks: r
 	return chainCells(chain).flatMap((cell) => Array.from({ length: repeats[cell] ?? 1 }, (_, rep) => crashSongBar(chain, marks, { cell, rep })));
 }
 
+/** The sweep's marks (item 106): a marked cell is swept into, and landed on (src/audio/sweep.ts). Saved as
+ * `patterns.chainSweep` (16 booleans) where any is marked. */
+export const emptyChainSweep = emptyChainChop;
+export const chainSweepFrom = chainChopFrom;
+/** How many bars after the one at `pos` the next marked cell starts (1: with the next bar), looking `most` bars
+ * ahead and round the end; 0 with none that near. `jump`: a cell asked for at the next bar (jumpChainPos). */
+export function barsToMark(chain: Chain, repeats: readonly number[], marks: readonly boolean[], pos: ChainPos, most: number, jump: number | null = null): number {
+	let at: ChainPos | null = pos;
+	for (let k = 1; k <= most; k++) {
+		at = jumpChainPos(chain, repeats, at, k === 1 ? jump : null);
+		if (!at) return 0;
+		if (at.rep === 0 && marks[at.cell]) return k;
+	}
+	return 0;
+}
+/** For each bar of the song, in order (the export's): how many bars to the next marked cell (0: none within `most`),
+ * going round the end only where the song does, and whether it's a marked cell's first */
+export function sweepSongBars(chain: Chain, repeats: readonly number[], marks: readonly boolean[], most: number, loop: boolean): { ahead: number; lands: boolean }[] {
+	const total = chainLength(chain, repeats);
+	return chainCells(chain).flatMap((cell) => Array.from({ length: repeats[cell] ?? 1 }, (_, rep) => {
+		const ahead = barsToMark(chain, repeats, marks, { cell, rep }, most);
+		return { ahead: ahead && (loop || chainBarAt(chain, repeats, { cell, rep }) + ahead < total) ? ahead : 0, lands: crashSongBar(chain, marks, { cell, rep }) };
+	}));
+}
+
+/** Where each bar of the song, in order, is in a drummer's eight, 0 to 7 (item 106, src/audio/drummer.ts): the eighth
+ * has the fill. It leads out of a part (the cells in a row that play one pattern), or comes every eighth bar of a
+ * longer one, and never within eight bars of the last; the song's last bar has one after four, for it goes round. */
+export function songPhrases(chain: Chain, repeats: readonly number[]): number[] {
+	const parts: number[] = [];
+	let was: number | null = null;
+	for (const c of chainCells(chain)) {
+		const bars = repeats[c] ?? 1;
+		if (chain[c] === was) parts[parts.length - 1]! += bars;
+		else parts.push(bars);
+		was = chain[c]!;
+	}
+	let since = 0;
+	return parts.flatMap((of, p) => Array.from({ length: of }, (_, at) => {
+		const last = at === of - 1, fill = (last || at % 8 === 7) && since >= (last && p === parts.length - 1 ? 3 : 7);
+		const phrase = fill ? 7 : since % 8 === 7 ? 3 : since % 8;
+		since = fill ? 0 : since + 1;
+		return phrase;
+	}));
+}
+
 /** A cell clicked: — → A → B → … → F → — (back: the other way) */
 export function cycleCell(value: number | null, back = false): number | null {
 	const order = [null, ...SLOT_NAMES.map((_, i) => i)];

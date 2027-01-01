@@ -4,12 +4,14 @@
      while nothing plays. -->
 <template>
     <div class="dh">
-        <div class="dh-step" role="group" :aria-label="`Drum ${picked + 1}'s hit`">
+        <!-- (the drummer's drum: its name alone: item 106) -->
+        <div v-if="hand != null" class="dh-step dh-hand"><span class="dh-name">{{ PART_NAMES[hand] }}</span></div>
+        <div v-else class="dh-step" role="group" :aria-label="`Drum ${picked + 1}'s hit`">
             <button type="button" class="dh-arr" aria-label="Previous hit" @click="step(-1)">◂</button>
             <span class="dh-name">{{ name }}</span>
             <button type="button" class="dh-arr" aria-label="Next hit" @click="step(1)">▸</button>
         </div>
-        <button type="button" class="dh-snap hw-cap hw-led-left" :class="{ 'hw-down': slot.snap }" role="switch" :aria-checked="slot.snap ? 'true' : 'false'"
+        <button v-if="hand == null" type="button" class="dh-snap hw-cap hw-led-left" :class="{ 'hw-down': slot.snap }" role="switch" :aria-checked="slot.snap ? 'true' : 'false'"
             :aria-label="`${name} snap`" title="Snap: a sharper start to each hit" @click="snap">Snap</button>
     </div>
 </template>
@@ -19,9 +21,11 @@ import { computed } from 'vue';
 import { count } from '../../lib/analytics';
 import { say } from '../../lib/say';
 import { projectSounds, slotSound, soundName, stepSound, type Drums } from '../../lib/machines/drums';
+import { drummerPart, PART_NAMES } from '../../lib/machines/drummer';
 
 const props = defineProps<{ drums: Drums; picked: number }>();
 const emit = defineEmits<{ (e: 'hear'): void }>();
+const hand = computed(() => (props.drums.drummer.on ? drummerPart(props.picked) : null));
 const slot = computed(() => props.drums.slots[props.picked]);
 const sound = computed(() => slotSound(props.drums, props.picked));
 const name = computed(() => soundName(sound.value, projectSounds(props.drums)));
@@ -41,6 +45,7 @@ function snap() {
 <style scoped>
 .dh { display: grid; gap: var(--sp-2); width: 100%; min-width: 0; }
 .dh-step { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: stretch; height: var(--touch); border-radius: var(--r-2); background: var(--c-key); box-shadow: var(--e-1); }
+.dh-hand { grid-template-columns: minmax(0, 1fr); text-align: center; }
 .dh-arr { border: 0; padding: 0; background: none; color: hsl(var(--h) 85% 72%); font-size: var(--fs-4); }
 .dh-arr:active { transform: translateY(2px); }
 .dh-name { align-self: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font: 700 var(--fs-3) var(--pt-font); color: hsl(var(--h) 85% 72%); }
