@@ -6,8 +6,8 @@
 	 is red. Every key has a small picture of what it does. Since item 111 (A of two mockups, the
 	 maintainer's note 16 after PR 229) the keys are as large as they're used: Octave up and down beside the
 	 screen, and under it a low row of the five used least (earlier, reverse, later, a note down, a note up);
-	 and the two rows of pictures are told apart: little pads and "Which pads are on", bars on a warmer cap
-	 and "How loud they are". What each key does: src/lib/patterns/tools.ts -->
+	 and the two rows of pictures are told apart: little pads and "Quick draw", bars on a warmer cap
+	 and "Loudness". What each key does: src/lib/patterns/tools.ts -->
 <template>
 	<div ref="root" class="pattern-tools" @pointerover="onOver" @pointerleave="pointed = null" @focusin="onFocus" @focusout="focused = null">
 		<div class="pt-live">
@@ -34,7 +34,7 @@
 			</div>
 
 			<div class="pt-row pt-fills" role="group" :aria-labelledby="`${id}-on`">
-				<span :id="`${id}-on`" class="pt-cap">Which pads are on</span>
+				<span :id="`${id}-on`" class="pt-cap">Quick draw</span>
 				<template v-for="k in FILLS" :key="k.id">
 					<!-- Random steps are rolled, so a die (item 50: a button called Random until then) -->
 					<button v-if="k.id === 'random'" type="button" class="pt-die" data-tool="random" aria-label="Random steps"
@@ -47,7 +47,7 @@
 				 every step is at full velocity, so these keys glow for a moment: they make the softer steps
 				 VEL needs -->
 			<div class="pt-row pt-loud" :class="{ 'pt-nudged': nudged }" role="group" :aria-labelledby="`${id}-loud`">
-				<span :id="`${id}-loud`" class="pt-cap">How loud they are</span>
+				<span :id="`${id}-loud`" class="pt-cap">Loudness</span>
 				<template v-for="k in SHAPES" :key="k.id">
 					<button v-if="k.id === 'random'" type="button" class="pt-die" data-tool="v-random" aria-label="Random loudness"
 						title="Random loudness: roll each step's (Ctrl+Z goes back)" @click="shapeRolls++; shape('random')"><DiceFace :size="26" :rolls="shapeRolls" :start="2" /></button>

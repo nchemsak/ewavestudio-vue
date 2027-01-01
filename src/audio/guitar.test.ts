@@ -82,6 +82,8 @@ describe('The wall (Drift on a guitar)', () => {
 	it('a strum lasts to the next one, or the bar\'s end', () => {
 		expect([0, 1, 2, 3].map((i) => strumLength('strum', i, 16))).toEqual([2, 0, 1, 1]);
 		expect([strumLength('reverse', 0, 16), strumLength('reverse', 8, 16), strumLength('reverse', 8, 12), strumLength('reverse', 3, 16)]).toEqual([8, 8, 4, 0]);
+		// Reverse since item 116: once a bar, however long the bar is
+		expect([strumLength('backwards', 0, 16), strumLength('backwards', 8, 16), strumLength('backwards', 0, 12)]).toEqual([16, 0, 12]);
 		for (const kind of KINDS) {
 			const all = Array.from({ length: 16 }, (_, i) => strumLength(kind, i, 16)).reduce((a, b) => a + b);
 			expect(all, kind).toBe(16);

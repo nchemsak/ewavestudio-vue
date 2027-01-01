@@ -3,7 +3,8 @@
      bar stood on its end over the piano, each note in its key's column, and while playing it comes
      down so that a note reaches its key as it sounds. A chunk of its own. Only the group's transform
      changes with the playhead, set by hand, so nothing is drawn again by Vue 30 times a second. With
-     prefers-reduced-motion it stands still (`view.line`), and the note playing glows. -->
+     prefers-reduced-motion it stands still (`view.line`), and the note playing glows. Over the bar's end
+     is the next one: the same again, or in a song the next pattern's (`next`, item 116). -->
 <template>
     <svg class="mm-fall" :viewBox="`0 0 ${width} ${H}`" preserveAspectRatio="none" aria-hidden="true">
         <rect v-for="l in lanes" :key="l.x" :x="l.x" y="0" :width="l.w" :height="H" class="fall-lane" :class="l.kind" />
@@ -23,7 +24,8 @@ import { padHue } from '../lib/padColour';
 import { foldTo, midiOf, pianoColumn, type RollNote, type RollSeg } from '../lib/melody/roll';
 
 const props = defineProps<{
-    segs: readonly RollSeg[];     // the pattern's hits (roll.ts)
+    segs: readonly RollSeg[];     // the hits of the bar at the keys (roll.ts, useBarShown.ts)
+    next?: readonly RollSeg[] | null; // the bar after this one, where it's another pattern
     ghost: readonly RollNote[];   // what an arpeggio would write
     low: number;                  // the piano's lowest C (MIDI)
     octaves: number;
@@ -47,9 +49,15 @@ const lanes = computed(() => Array.from({ length: props.octaves * 12 }, (_, i) =
 // A note from `start` to `end` (steps from the bar's start), in the bar standing over the piano and in the
 // next one, which follows it down; one that rings past the bar's end is still sounding as it starts again
 const box = (hz: number, start: number, end: number) => { const c = column(hz); return { x: c.x * 100 + 8, w: c.w * 100 - 16, y: H - end * U + 0.6, h: Math.max(2, (end - start) * U - 1.2) }; };
-const notes = computed(() => props.segs.flatMap((s) => (s.end > 16 ? [-16, 0, 16] : [0, 16]).map((by) => ({
-    key: `${s.i}:${s.k}:${by}`, hit: by === 16 ? '' : `${s.i}:${s.k}`, colour: `hsl(${padHue(s.hz)} 90% 62%)`, ...box(s.hz, s.start + by, s.end + by),
-}))));
+const drawn = (s: RollSeg, by: number, upTo = Infinity) => ({
+    key: `${s.i}:${s.k}:${by}`, hit: by === 16 ? '' : `${s.i}:${s.k}`, colour: `hsl(${padHue(s.hz)} 90% 62%)`, ...box(s.hz, s.start + by, Math.min(s.end + by, upTo)),
+});
+const notes = computed(() => {
+    const now = props.segs, next = props.next;
+    if (!next) return now.flatMap((s) => (s.end > 16 ? [-16, 0, 16] : [0, 16]).map((by) => drawn(s, by)));
+    const cut = 16 + Math.min(16, ...next.map((s) => s.start)); // (the next pattern's first hit cuts this one's last)
+    return [...now.flatMap((s) => (s.end > 16 ? [-16, 0] : [0]).map((by) => drawn(s, by, cut))), ...next.map((s) => drawn(s, 16))];
+});
 const ghosts = computed(() => props.ghost.flatMap((g) => [0, 16].map((by) => {
     const at = g.i + (g.i % 2 ? props.swing ?? 0 : 0) + by;
     return { key: `g${g.i}:${by}`, ...box(g.hz, at, at + 1) };

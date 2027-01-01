@@ -50,14 +50,16 @@ export const DRIFT_SOUNDS: readonly DriftSoundPreset[] = [
 	// distorted guitar instead of the swarm. Picked by ear, all three (scripts/audition-guitar-95/)
 	{ id: 'strum', label: 'Strum', description: 'Strum: a heavily distorted guitar, strummed, the tremolo arm in the hand the whole time: every strum sags and comes back.',
 		sound: s(3, 0.7, 0.5, 1, 6000, 0.25, 0.25, NONE, { voicing: 'lowroot', body: 'strum' }) },
-	{ id: 'reverse', label: 'Reverse', description: 'Reverse: the same guitar turned round, each chord swelling out of nothing twice a bar, like a tape run backwards.',
-		sound: s(3, 0.23, 0.5, 1, 6000, 0.25, 0.25, NONE, { voicing: 'lowroot', body: 'reverse' }) },
+	{ id: 'reverse', label: 'Reverse', description: 'Reverse: the same guitar turned round, each bar\'s chord rising out of nothing into the next bar, like a tape run backwards.',
+		sound: s(3, 0.23, 0.5, 1, 6000, 0.25, 0.25, NONE, { voicing: 'lowroot', body: 'backwards' }) },
 	{ id: 'shimmer', label: 'Shimmer', description: 'Shimmer: a brighter guitar, sixteenths brushed so fast that they blur into one chord.',
 		sound: s(3, 0.13, 0.5, 1, 6000, 0.25, 0.25, NONE, { voicing: 'open', body: 'shimmer' }) },
 ];
 
 /** The guitar the sound plays its chords on (the plan's item 95), or undefined: the swarm */
-export const driftGuitar = (v: Pick<DriftVoice, 'body'>) => (isWall(v.body) ? DRIFT_SOUNDS.find((s) => s.sound.body === v.body) : undefined);
+export const driftGuitar = (v: Pick<DriftVoice, 'body'>) => (isWall(v.body) ? DRIFT_SOUNDS.find((s) => s.sound.body === named(v.body)) : undefined);
+// (an older song's Reverse, twice a bar, goes by the same name: item 116)
+const named = (body: DriftVoice['body']) => (body === 'reverse' ? 'backwards' : body);
 
 /** A key to compare a sound by (rounded as the knobs step). With Depth 0 Motion's shape and
  * Rate change nothing, so they don't count. */
@@ -75,7 +77,7 @@ export function driftSoundKey(v: DriftVoice): string {
 	// Drops' runs (the plan's item 39): only while Drops is heard
 	const spin = particle > 0 && v.grain === 'drops' ? [v.spinShape ?? 'spin', v.spinLength ?? 2] : [];
 	// A guitar (the plan's item 95), which has no voices to count
-	const body = isWall(v.body) ? ['guitar', v.body] : [];
+	const body = isWall(v.body) ? ['guitar', named(v.body)] : [];
 	return JSON.stringify([body.length ? 0 : Math.round(v.voices), Math.round(v.drift * 100), Math.round(v.wave * 100), Math.round(v.spread * 100),
 		Math.round(v.cutoff), Math.round(v.attack * 4), Math.round(v.release * 4), ...motion, ...pulse, ...voiced, ...grains, ...spin, ...body]);
 }

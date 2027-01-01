@@ -462,7 +462,8 @@ own, and on a phone Back up lay under the Phone view key.
   - **The top bar** is the first. The logo sits at its left end ("The logo"; ProjectControls' `brand` slot; the link
     home; hidden under 576 px, where the song's name needs the room), the name and Saved | Not saved in the middle (item 110: docs/projects.md, "The top
     bar and the File menu"), the gear at its right end (the `tools-right` slot). The gear's panel is Theme, MIDI and Extras: the guitar helper's switch
-    (item 98), which puts a guitar key before "?" (docs/guitar.md, "The guitar helper").
+    (item 98), which puts a guitar key before "?" (docs/guitar.md, "The guitar helper"). Open, it dims the page behind it as the File
+    menu does (item 116; the maintainer's note 8 after PR 233), the gear lit over the dark; a click there closes it. Not during MIDI learn, when the knobs behind it are what's clicked.
   - The Step Sequencer has no Vol knob while there's one lane (PR 92): the lane's `channelVolume` is
     still saved and played (a project's is kept, File → New's is 0.5), and comes back as each machine's
     level.

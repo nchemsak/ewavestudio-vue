@@ -116,18 +116,16 @@ export function bestCapo(chords: readonly ChordAt[]): number {
 	return best;
 }
 
-/** What a guitarist plays for a chord: the shape's own name (with a capo the shape's, not the sound's), its
- * fingers, and in words what it stands for where that isn't its name */
-export type PlayedChord = { name: string; words: string; shape: GuitarShape };
+/** What a guitarist plays for a chord: the shape's own name (with a capo the shape's, not the sound's; Am7 for Am9)
+ * and its fingers. (Until item 116 in words as well what it stood for, "sounds as A", "for Am9": they confused) */
+export type PlayedChord = { name: string; shape: GuitarShape };
 const AS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'];
 export function playedChord(name: string, capo = 0): PlayedChord | null {
 	const c = chordOf(name), shape = c && shapeFor(c, capo);
 	if (!c || !shape) return null;
-	const quality = SIMPLER[c.quality] ?? c.quality, simpler = quality !== c.quality;
-	if (!capo && !simpler) return { name, words: '', shape };
-	const root = capo ? AS[mod12(c.pc - capo)]! : /^[A-G][#b]?/.exec(name)![0];
-	const said = name.replace('#', '♯').replace(/b/g, '♭');
-	return { name: root + quality, words: `${capo && !simpler ? 'sounds as' : 'for'} ${said}`, shape };
+	const quality = SIMPLER[c.quality] ?? c.quality;
+	if (!capo && quality === c.quality) return { name, shape };
+	return { name: (capo ? AS[mod12(c.pc - capo)]! : /^[A-G][#b]?/.exec(name)![0]) + quality, shape };
 }
 
 /** A shape read out, the lowest string first: "3, 2, open, open, open, 3" */

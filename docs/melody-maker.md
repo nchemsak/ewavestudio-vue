@@ -50,14 +50,19 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     Arpeggio): the pattern from left to right, or standing on end over the piano and coming down onto it, each
     note in its key's column (`FallingNotes.vue`, a chunk of its own; `pianoColumn()`), the scale's lanes lighter
     and the root's in the LEDs' colour. A note reaches its key as it sounds and its pad lights: both run on
-    `playView`. The next bar follows this one down, so the end of the bar is never a jump. While stopped the bar stands from its
+    `playView`. The next bar follows this one down, so the end of the bar is never a jump. **In Song mode that's the next
+    pattern's own notes** (item 116; the maintainer's note 9c after PR 233; this pattern's again until then, which then jumped), at the
+    place in the scale they'll have; in Loop, a pattern waiting its turn, or the same again. As the patterns change, the bar shown
+    is kept until both the pattern and the playhead have, as they change a moment apart (`useBarShown.ts`); the key that lights and the
+    note badge go by it too. While stopped the bar stands from its
     first step up. Only the group's `transform` changes with the playhead, set by hand. With
     `prefers-reduced-motion` it stands still and the note playing is ringed. Kept in the browser
     (`useMelodyView.ts`, `melody-view`), one for both views, not in the project. Counted as `melody/falling`.
     On a phone's width the name and both switches share one line (318 px at 390); when it's full the name goes
     onto two lines and the switches stay in the card.
   - **What's below is the history of its parts**, true still but for where each sits.
-  - Tests: `item 99: the melody is over a two-octave piano…`, `item 99: falling notes…`; `roll.test.ts`, "the
+  - Tests: `item 99: the melody is over a two-octave piano…`, `item 99: falling notes…`, `item 116: falling notes
+    in a song…` (every frame of two bars); `roll.test.ts`, "the
     piano under the screen".
 - **The card** (PR 76; option E2 after four rounds of mockups, the same size as before and as
   tall in both modes; **no dropdowns**: the maintainer found a card of switches for every

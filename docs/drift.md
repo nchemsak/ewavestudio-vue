@@ -501,7 +501,7 @@ docs/") lists the other files.
   every pattern, and Strings, Haze, Glass and Tide turn it off in every one. A project saved with
   Choir's or Dust's sound keeps it (a preset only sets settings); nothing lights for it.
   **Three more since item 95, on a guitar**: Strum, Reverse and Shimmer, the chords strummed on a heavily
-  distorted guitar instead of the swarm (docs/guitar.md, "The wall"). A sound of the six puts the swarm back.
+  distorted guitar instead of the swarm (docs/guitar.md, "The wall"; Reverse once a bar since item 116, `body: 'backwards'`). A sound of the six puts the swarm back.
   The dice rolls the swarm only; a random progression goes with either.
 - **On the phone** (PR 124, part 3, which finishes item 6; option C of three mockups: A was the
   desktop's six plates across, B a grid of a row per plate and a column per bar). **DRIFT** is a

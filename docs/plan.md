@@ -740,9 +740,11 @@ patterns: Version 3. Your picks for the rest."; the mockups: `scripts/mockups-23
   the foot, and Pump's picture filling its display (its depth is Amount, so a low one left the lower half empty: now it dips further, filled under it).
 - **Two-bar patterns (108) to v3**, as these are three more PRs in January.
 
-The follow-up ("Ephemeral Wave: three things, drawn again", 1 January 2027, two choices, **not answered yet**): **Pattern Tools** C (Octave and More
-along the foot) or D (beside the screen, Claude's pick); **the Noise card's six keys**, which layout A had taken out ("Are those just removed or moved
-elsewhere?"): behind a small key at the Noise row's name under the pads (Claude's pick), or out.
+The follow-up ("Ephemeral Wave: three things, drawn again", 1 January 2027, two choices): "Pattern Tools: D. Noise presets: On the Noise
+row." **Pattern Tools D** (item 117): the pads, the loudness and Octave in one view, Octave and More beside the screen, the other five moves behind
+More (C had the two along the foot). **The Noise card's six keys** (item 117), which layout A had taken out, go behind a small key at the Noise row's name
+under the pads. With it, a rename: "something more like "quick-draw" and "loudness" … rather than sentences": **Quick draw** and **Loudness** over Pattern
+Tools' two rows (done in item 116).
 
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and

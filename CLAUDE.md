@@ -219,8 +219,8 @@ src/components/
   KnobGroup, PtSelect, InfoPopover, SectionWrap (.vue)  Panel parts
   GuitarStrip.vue        Sing under the wave tiles, Howl and Clear in a song that has them (docs/guitar.md)
   GuitarHelper.vue, GuitarNeck.vue, GuitarIcon.vue  The guitar helper, off until it's turned on: the chord
-                         now and the next over a guitar's neck, a strip along the Full view's foot (`--dock`),
-                         a chunk of its own (docs/guitar.md)
+                         now and the next over a guitar's neck, a small window to drag in the Full view
+                         (src/lib/floatingWindow.ts), a chunk of its own (docs/guitar.md)
   BassPads.vue, BassSound.vue, BassMove.vue   Bass (docs/bass.md)
   DrumPads.vue, DrumSound.vue, DrumMarks.vue  Drums (docs/drums.md); PlayedBy.vue, DrummerCard.vue,
                          DrummerKitSwitch.vue, drummerNow.ts, the drummer's
@@ -333,7 +333,7 @@ src/lib/                 Pure logic, unit-tested
 src/stores/projectStore.ts  Pinia store: the open project's id, name and snapshot
 src/composables/         useProjectSync, useSafetyCopy, useUndoHistory, useMidiInput, useMidiLearn, usePwa,
                          useLayer (what opens takes the keyboard: docs/accessibility.md),
-                         useNotices (the messages, one at a time: docs/conventions.md, "Messages"),
+                         useNotices (the messages, one at a time: docs/conventions.md, "Messages"), useBarShown (falling notes' bar),
                          useDrumPictures, usePhoneMode, usePlayView, useTheme, useMelodyView, useTakeRecorder,
                          useSampleRecorder, useLfoVisual, usePlayhead, useDriftMotion,
                          useFirstGenerate, useGuitar, useTour, useMediaQuery, useCords (the cables' cords, moved a frame
@@ -530,14 +530,13 @@ the review after PR 232"; `scripts/mockups-232/`) were one item, 115, PR 233. Tw
 ways, ask.
 
 **After PR 233, nine notes** (Claude's review page "Ephemeral Wave: your notes after PR 233", 1 January 2027; the picks and each note: docs/plan.md,
-"Decided in the review after PR 233"; `scripts/mockups-233/`, `scripts/audition-ambience-233/`) became items 116 to 118 below.
+"Decided in the review after PR 233"; `scripts/mockups-233/`, `scripts/audition-ambience-233/`) became items 116 to 118. Item 116 was PR 234 (the guitar helper's window, Reverse once a bar, the drummer's words, the settings' dim, falling
+notes' next pattern, lo-fi and pump: docs/guitar.md, docs/drums.md, docs/melody-maker.md, docs/effects.md); the other two are below.
 
 Next, in this order (the last week of January is for faults only: what isn't in by then goes to v3):
 
-116. **The guitar window, Reverse and the small ones**: the guitar helper a small window to drag (A), fewer words, the capo off at first; Drift's
-     Reverse once a bar (a saved song keeps two); the drummer's words; the settings dim the page; Falling notes show the next pattern; lo-fi and pump
-     as tall as the others, their names lower, Pump's picture filling its display.
-117. **The Synth's Sound (A) and Pattern Tools, tidied**: Pattern Tools' pads, loudness and Octave in one view, the other moves behind More.
+117. **The Synth's Sound (A) and Pattern Tools (D), tidied**: Quick draw, Loudness and Octave in one view, the other moves behind a More key beside
+     the screen; the Noise card's six keys behind a small key at the Noise row's name.
 118. **Four ambient sounds** (coyotes, a stream, morning birds, train tracks; thunder out of the row) **and your own file in a Drums slot**.
 112. **The phone** (notes 3, 6, 10): Sound and Pattern sharing a row, no arrows; the LFO over Noise (B); a small Song sheet.
 113. **Roll a song, caught up** (note 9): the drummer, Pump, sweeps, moving basses and Drift's rarer presets in more kinds. A before-and-after

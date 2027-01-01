@@ -8,7 +8,7 @@
     <div v-if="small" class="dm-row" role="group" aria-label="Who plays">
         <PlayedBy small :on="d.on" @set="(on) => emit('played-by', on)" />
         <template v-if="d.on">
-            <DrummerKitSwitch :kit="d.kit" @pick="pickKit" />
+            <DrummerKitSwitch :kit="d.kit" :fetching="now.state === 'loading'" @pick="pickKit" />
             <div class="dm-knobs">
                 <span v-for="k in KNOBS" :key="k.key" class="dm-k"><Knob v-model="d[k.key]" v-bind="k.turn" hide-label size="mini" :label="k.name" :value-text="k.text(d[k.key])" /><i>{{ k.name }}</i></span>
             </div>
@@ -19,8 +19,8 @@
         <div class="dm-main">
             <div class="dm-head">
                 <h3 class="pt-title">Drummer</h3>
-                <span class="dm-note" role="status">{{ note }}</span>
-                <DrummerKitSwitch :kit="d.kit" @pick="pickKit" />
+                <span class="dm-note" role="status">{{ note }}<span v-if="now.state === 'loading'" class="visually-hidden">. Fetching its drums</span></span>
+                <DrummerKitSwitch :kit="d.kit" :fetching="now.state === 'loading'" @pick="pickKit" />
             </div>
             <div class="dm-screen" role="img" :aria-label="`What the drummer plays: ${added} of its own hits in this bar`" title="This bar as it's played: your pads filled, the drummer's own hits outlined">
                 <svg viewBox="0 0 640 72" preserveAspectRatio="none" aria-hidden="true">
@@ -70,8 +70,7 @@ function pickKit(kit: DrummerKit) {
     d.value.kit = kit;
     count('tool/drummer_kit');
 }
-const note = computed(() => ({ failed: 'Its drums can\'t be fetched, so the machine plays for now. Try again when you\'re online', loading: 'Fetching its drums…' } as Record<string, string>)[props.now.state]
-    ?? 'Plays your pads, and adds to them');
+const note = computed(() => (props.now.state === 'failed' ? 'No drums without internet: the machine plays for now' : 'Your beat, plus fills'));
 
 // The bar as it's played START
 const code = shallowRef<typeof import('../audio/drummer') | null>(null);

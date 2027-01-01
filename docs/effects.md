@@ -195,7 +195,10 @@ until then, as in most of these notes.
   since PR 106 its reels or record turn in a window over its treadle, beside its name until
   then). **Since item 83**, from 1200 px, the Effects card is a part of its own, **Pedals**, the page's
   width: the three pedals and the deck in one row, the deck level with their middle, all 1.32 times as
-  large (docs/cables.md).
+  large (docs/cables.md). **Since item 116** the two decks, lo-fi over pump, are together exactly as tall as the three pedals beside
+  them, with the gap that's between those (the maintainer's note 9d after PR 233; they were 64 px of 183, and floated in the middle), and
+  **their names are halfway from ON/OFF to the deck's foot**, a size larger, at every width ("can the label be lower"). "Not the
+  song's" under lo-fi fits that gap.
 - **The pedals' look** (PR 99, option D1 after four rounds of mockups: A tidied the old
   layout, B three knobs in a row, C the name on a ribbon that was the switch; then C with a
   chrome stomp, hardware, or both (C3); then C3 with a rubber treadle (D1), a rocker, the app's
@@ -262,7 +265,8 @@ until then, as in most of these notes.
 - **One moving source feeds every gain it dips** (`createPump()`), so the parts move together and an export's stems still add up
   to the mix. It starts the first time it's needed, so a song without Pump has none of it.
 - **Where** (look A of two mockups; B was a switch on the rail's mixer): a low deck under the lo-fi's in the Pedals part, blue
-  (`--pedal-pump`), as wide, with a picture of a bar of it and what it does in words. In the Simple view it's the fourth pedal
+  (`--pedal-pump`), as wide, with a picture of a bar of it and what it does in words. **The picture fills its window** since item 116 (a low AMOUNT
+  had left the lower half empty): it dips further on the screen than in the sound (the cube root of how deep), filled under it to the foot. In the Simple view it's the fourth pedal
   across, narrower, lo-fi's deck still under them; on a phone the fourth of five. The two decks share `deckPedal.css`.
 - **Saved** as `fx.pump` { enabled, amount }, only once it's been used, so a project from before has it off at 60 %. **A pattern
   can have its own** (below). It's the song's, not a sound's: picking a Synth sound, or the sound die, leaves it.
@@ -275,7 +279,8 @@ until then, as in most of these notes.
   and Trance stays.
 - **Roll a song** sets it in every song: on in three kinds (docs/patterns.md, "Styles"), off in the others.
 - Tests: `pump.test.ts` (the dip and its way back, kicks close together, swing, Every, no kick), `ownSoundState.test.ts`; in the
-  browser "item 105: Pump…" (the deck, a pattern's own, undone; the export's dips, its drums and stems; live).
+  browser "item 105: Pump…" (the deck, a pattern's own, undone; the export's dips, its drums and stems; live) and "item 116: lo-fi and
+  pump…" (how tall, their names, the picture).
 
 ## Chop
 - **Chop** (the plan's item 65, the maintainer's 6 after PR 175): a pedal that cuts the

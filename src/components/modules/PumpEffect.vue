@@ -16,7 +16,7 @@
                 <p class="pump-says">{{ kick ? 'All but the drums dip on the kick' : 'No kick here: Drums’ first row' }}</p>
             </div>
             <div class="panel-seam" aria-hidden="true">
-                <div class="deck-window"><svg viewBox="0 0 120 44" preserveAspectRatio="none"><path :d="curve" /></svg></div>
+                <div class="deck-window"><svg viewBox="0 0 120 44" preserveAspectRatio="none"><path class="under" :d="`${curve} V44 H0 Z`" /><path :d="curve" /></svg></div>
             </div>
             <div class="panel-bottom">
                 <div class="effect-label"><span>pump</span></div>
@@ -39,11 +39,12 @@ const level = defineModel<number>('amount', { required: true });
 const turning = ref(false);
 const pct = computed(() => `${Math.round(level.value * 100)}%`);
 
-// A bar as it plays: down on each beat by AMOUNT, and back
+// A bar as it plays: down on each beat by AMOUNT, and back, what's let through filled to the window's foot. Drawn
+// deeper than it is at a low AMOUNT (its cube root), which left the lower half empty (item 116)
 const curve = computed(() => {
-    const y = (v: number) => (4 + 36 * (1 - v)).toFixed(1);
+    const y = (v: number) => (5 + 35 * (1 - v)).toFixed(1), deep = Math.cbrt(level.value);
     return [0, 1, 2, 3].map((k) => `${k ? 'L' : 'M'}${k * 30} ${y(1)}` + Array.from({ length: 13 }, (_, i) =>
-        ` L${(k * 30 + 1 + (26 * i) / 12).toFixed(1)} ${y(1 - level.value * (1 - pumpRise(i / 12)))}`).join('') + ` L${k * 30 + 30} ${y(1)}`).join(' ');
+        ` L${(k * 30 + 0.6 + (27 * i) / 12).toFixed(1)} ${y(1 - deep * (1 - pumpRise(i / 12)))}`).join('') + ` L${k * 30 + 30} ${y(1)}`).join(' ');
 });
 </script>
 
@@ -54,9 +55,9 @@ const curve = computed(() => {
 
 .deck-window svg {
     position: absolute;
-    inset: 3px 6px;
-    width: calc(100% - 12px);
-    height: calc(100% - 6px);
+    inset: 0;
+    width: 100%;
+    height: 100%;
 }
 
 .deck-window path {
@@ -64,6 +65,11 @@ const curve = computed(() => {
     stroke: #ffcf8a;
     stroke-width: 1.6;
     vector-effect: non-scaling-stroke;
+}
+
+.deck-window .under {
+    fill: rgb(255 207 138 / .3);
+    stroke: none;
 }
 
 /* What it does, or why it does nothing here, on the deck's empty side */

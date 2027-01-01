@@ -190,8 +190,8 @@ async function drummer(wrong) {
 	const look = () => js(`const c = document.querySelector('.dm'); return { note: c?.querySelector('.dm-note')?.textContent.trim() ?? '',
 		reads: [...document.querySelectorAll('.ds-sound .dsl-read')].map((e) => e.textContent.trim()), hits: c?.querySelectorAll('.dm-screen rect[rx]').length ?? 0 };`);
 	let seen = {};
-	for (let t = 0; t < 60 && !(seen.note === 'Plays your pads, and adds to them' && seen.hits && !seen.reads.length); t++) { await sleep(150); seen = await look(); }
-	if (seen.note !== 'Plays your pads, and adds to them' || seen.reads.length || !seen.hits) wrong.push(`the drummer: ${JSON.stringify(seen)}`);
+	for (let t = 0; t < 60 && !(seen.note === 'Your beat, plus fills' && seen.hits && !seen.reads.length); t++) { await sleep(150); seen = await look(); }
+	if (seen.note !== 'Your beat, plus fills' || seen.reads.length || !seen.hits) wrong.push(`the drummer: ${JSON.stringify(seen)}`);
 	await shoot('Full view drummer');
 	await click('.ik-pick[aria-label="Show Synth"]');
 }
@@ -220,7 +220,7 @@ async function falling(wrong, name, open, back) {
 	await click(back);
 }
 /** The guitar helper (item 98), turned on as the song plays: its letters big, its neck along the sheet, each finger drawn
-    on it; in the small views the beats counted down, in the Full view a strip at the window's foot (item 111). Then Play
+    on it; in the small views the beats counted down, in the Full view a small window, which the arrow keys move and make larger (item 116). Then Play
     along, its dots on the neck */
 async function guitar(wrong, name, on) {
 	for (const k of on) await click(k);
@@ -229,22 +229,29 @@ async function guitar(wrong, name, on) {
 	// (Four seconds from the first lamp out: all 16 stay lit while a chord has over four bars left, as some rolled songs start with)
 	for (let t = 0; t < 400 && t < from + 40; t++) {
 		await sleep(100);
-		if (last?.strip) break; // (no lamps there)
+		if (last?.win) break; // (no lamps there)
 		last = await js(`const s = document.querySelector('.gh-sheet'); if (!s) return null;
 			const box = (e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.right, r.bottom].map(Math.round); };
-			return { strip: !!s.closest('.gh-dock'), foot: innerHeight, sheet: box(s), neck: box(s.querySelector('.gn-svg')), board: box(s.querySelector('.gn-board')), letters: parseFloat(getComputedStyle(s.querySelector('.gh-now .gh-name')).fontSize),
+			return { win: !!s.closest('.gh-win'), room: [innerWidth, innerHeight], sheet: box(s), neck: box(s.querySelector('.gn-svg')), board: box(s.querySelector('.gn-board')), letters: parseFloat(getComputedStyle(s.querySelector('.gh-now .gh-name')).fontSize),
 				lit: s.querySelectorAll('.gh-lamps i.lit').length, name: s.querySelector('.gh-now').textContent.trim(),
 				fingers: [...s.querySelectorAll('.gn-finger')].filter((f) => f.style.opacity === '1').map(box) };`);
 		if (last) lit.add(`${last.name} ${last.lit}`);
 		if (lit.size === 1) from = t;
 	}
 	if (!last) { wrong.push("the guitar helper didn't open"); return; }
-	const { strip, foot, sheet, neck, board, letters, fingers } = last, wide = (b) => b[2] - b[0];
-	if (letters < 60) wrong.push(`the guitar helper's chord is ${letters} px tall`);
-	if (wide(neck) < wide(sheet) * (strip ? .75 : .9) || neck[3] - neck[1] < 130) wrong.push(`its neck is ${wide(neck)} px of ${wide(sheet)}, ${neck[3] - neck[1]} px tall`);
+	const { win, room, sheet, neck, board, letters, fingers } = last, wide = (b) => b[2] - b[0];
+	if (letters < (win ? 34 : 60)) wrong.push(`the guitar helper's chord is ${letters} px tall`);
+	if (wide(neck) < wide(sheet) * .9 || neck[3] - neck[1] < 130) wrong.push(`its neck is ${wide(neck)} px of ${wide(sheet)}, ${neck[3] - neck[1]} px tall`);
 	if (!fingers.length || fingers.some((f) => f[0] < board[0] || f[2] > board[2] + 1 || f[1] < board[1] - 1 || f[3] > board[3] + 1)) wrong.push(`its fingers are off the neck: ${JSON.stringify(fingers)} on ${board}`);
-	if (strip && (Math.abs(sheet[3] - foot) > 1 || sheet[3] - sheet[1] > foot * .34)) wrong.push(`the guitar helper's strip is at ${sheet}, the window ${foot} px tall`);
-	if (!strip && lit.size < 4) wrong.push(`its lamps didn't count down (${[...lit].join(', ')})`);
+	if (win) {
+		const at = () => js(`const r = document.querySelector('.gh-win').getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round);`), was = await at();
+		if (was[0] < 7 || was[1] < 7 || was[0] + was[2] > room[0] - 7 || was[1] + was[3] > room[1] - 7 || was[2] > 460) wrong.push(`the guitar helper's window is at ${was}, in ${room}`);
+		await js(`for (const [k, key] of [['.gh-grip', 'ArrowLeft'], ['.gh-size', 'ArrowDown']]) document.querySelector(k).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));`);
+		await sleep(200);
+		const is = await at();
+		if (is[0] >= was[0] || is[3] <= was[3]) wrong.push(`the guitar helper's window stays at ${is}`);
+	}
+	if (!win && lit.size < 4) wrong.push(`its lamps didn't count down (${[...lit].join(', ')})`);
 	await shoot(`${name} guitar helper`);
 	await click('.gh-head .gh-sw .gh-key:last-child');
 	await sleep(300);
@@ -324,7 +331,7 @@ const bar = () => js('return document.querySelector(".sd-bar-num")?.textContent.
 console.log(`WebKitGTK ${session.capabilities.browserVersion}, the build at ${APP}/studio2/`);
 
 const VIEWS = [
-	{ name: 'Full view', w: 1440, h: 900, storage: {}, song: 'button.tk-song', play: 'button.tk-play', key: '#part-compose', pads: '#part-sound', guitar: ['.sm-btn', '.sm-on', '.guitar-key'], more: async (wrong) => { await backs(wrong); await drummer(wrong); }, save: true },
+	{ name: 'Full view', w: 1440, h: 900, storage: {}, song: 'button.tk-song', play: 'button.tk-play', key: '#part-compose', pads: '#part-sound', guitar: ['.sm-btn', '.sm-on', '.sm-btn', '.guitar-key'], more: async (wrong) => { await backs(wrong); await drummer(wrong); }, save: true },
 	{ name: 'Simple view', w: 1180, h: 820, storage: { 'ewave-studio2:view': 'simple' }, song: 'button.pv-song', play: 'button.pv-play', key: '.pl-tabs [role="tab"]:nth-child(4)', pads: '.pl-tabs [role="tab"]', guitar: ['.pl-menukey', '.pc-pm-guitar'] },
 ];
 let failed = false;

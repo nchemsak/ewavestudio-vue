@@ -1558,8 +1558,9 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     it's pressed; on a touch screen, which can't ask that way, with their words. Until then the moves went round the screen,
     all seven one size (Earlier, Reverse, Later under it, Octave and Note up and down beside it).
   - **The two kinds of picture are told apart**: which pads are on as **little pads**, eight of them, lit in the LEDs' green
-    (All, Every 2, Every 4, Invert, the die, Clear), under the caption "Which pads are on"; loudness as **bars**, on caps a
-    shade warmer (Peaks, Stairs, Ramp, dNb, the die, Even), under "How loud they are". The captions name the two groups for a
+    (All, Every 2, Every 4, Invert, the die, Clear), under the caption "Quick draw"; loudness as **bars**, on caps a
+    shade warmer (Peaks, Stairs, Ramp, dNb, the die, Even), under "Loudness" (item 116: "Which pads are on" and "How loud they
+    are" until then; the maintainer wanted labels "rather than sentences"). The captions name the two groups for a
     screen reader too. Until then both were bars on one kind of cap.
   - **Even** was Reset, here and in the small views (every step as loud as the others; "Reset" sounded like
     more than that). Its id in `velocityShapes.ts` stays `reset`.

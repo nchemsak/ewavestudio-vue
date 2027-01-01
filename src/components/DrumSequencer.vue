@@ -301,7 +301,7 @@
 						<MelodyMaker compact :tall="playActive" :key="`pl-melody-${resetNonce}`" :frequencies="editPitches"
 							:steps="editSteps" :min-freq="editMinHz" :max-freq="editMaxHz" :octave-shift="bassChosen ? -2 : 0" :currentTheme="currentTheme"
 							:ratchets="bassChosen ? undefined : synthInstrument?.ratchets" :repeat-notes="bassChosen ? undefined : synthInstrument?.repeatNotes" :repeat-chord="repeatChord"
-							:swing="swing" :note-steps="bassChosen ? bassNoteSteps : noteSteps" :playView="playView" :chord="driftChosen ? (isPlaying && driftLabels[driftBarNow] || null) : undefined"
+							:swing="swing" :note-steps="bassChosen ? bassNoteSteps : noteSteps" :playView="playView" :pattern-at="currentSlot" :next-lane="nextLane" :chord="driftChosen ? (isPlaying && driftLabels[driftBarNow] || null) : undefined"
 							:initial-key-root="melodyUi.keyRoot" :initial-key-scale="melodyUi.keyScale"
 							:initial-range-preset="melodyUi.rangePreset" :initial-arp-pattern="melodyUi.arpPattern"
 							:initial-arp-rate="melodyUi.arpRate" :initial-arp-octaves="melodyUi.arpOctaves"
@@ -860,7 +860,7 @@
 						<MelodyMaker :key="`melody-${resetNonce}`" ref="melodyRef" :frequencies="editPitches"
 							:steps="editSteps" :min-freq="editMinHz" :max-freq="editMaxHz" :octave-shift="bassChosen ? -2 : 0" :currentTheme="currentTheme"
 							:ratchets="bassChosen ? undefined : synthInstrument?.ratchets" :repeat-notes="bassChosen ? undefined : synthInstrument?.repeatNotes" :repeat-chord="repeatChord"
-							:swing="swing" :note-steps="bassChosen ? bassNoteSteps : noteSteps" :playView="playView" :chord="driftChosen ? (isPlaying && driftLabels[driftBarNow] || null) : undefined"
+							:swing="swing" :note-steps="bassChosen ? bassNoteSteps : noteSteps" :playView="playView" :pattern-at="currentSlot" :next-lane="nextLane" :chord="driftChosen ? (isPlaying && driftLabels[driftBarNow] || null) : undefined"
 							:initial-key-root="melodyUi.keyRoot" :initial-key-scale="melodyUi.keyScale"
 							:initial-range-preset="melodyUi.rangePreset" :initial-arp-pattern="melodyUi.arpPattern"
 							:initial-arp-rate="melodyUi.arpRate" :initial-arp-octaves="melodyUi.arpOctaves"
@@ -3447,7 +3447,7 @@ function tourGo(page: string, part: PartId | '', notes: boolean) {
 async function tourAgain() {
 	aboutOpen.value = false;
 	tour.value = ''; // (from its start, if it was on)
-	guitarOpen.value = false; // (its strip over what the tour shows)
+	guitarOpen.value = false; // (its window over what the tour shows)
 	if (cables.value) frontsAtOnce();
 	phoneCtx.pageAsked = { page: 'play' };
 	count('tour/again');
@@ -3909,6 +3909,17 @@ const editMinHz = computed(() => (bassChosen.value ? BASS_MIN_HZ : MIN_PAD_HZ));
 const editMaxHz = computed(() => (bassChosen.value ? BASS_MAX_HZ : MAX_PAD_HZ));
 // How long a Bass note sounds, in steps, for the Melody Maker's screen
 const bassNoteSteps = computed(() => (bass.decayMs.value * 1.6 / 1000) / (60 / tempo.value / 4));
+
+// The pattern after the bar playing, where it's another one: the song's next, or the one waiting in a loop (Falling
+// notes shows its notes coming down after this bar's: item 116)
+const nextLane = computed(() => {
+	if (!isPlaying.value || drumsChosen.value) return null;
+	const pos = chainOn.value ? jumpChainPos(chain.value, chainRepeats.value, { cell: chainCell.value, rep: chainRep.value }, chainJump.value) : null;
+	const at = pos ? chain.value[pos.cell] : queuedSlot.value;
+	if (at == null || at === currentSlot.value) return null;
+	const slot = patternSlots.value[at], lane = bassChosen.value ? bassOf(slot) : rhythmOf(slot);
+	return lane ? { frequencies: lane.pitches, steps: lane.steps, ...(lane.machine === 'rhythm' ? { ratchets: lane.ratchets, repeatNotes: lane.repeatNotes } : {}) } : { frequencies: [], steps: [] };
+});
 
 function onEditOctaveShift(delta: number) {
 	if (drumsChosen.value) return; // a drum hit has no note (the arrows are greyed out)
@@ -4900,8 +4911,7 @@ async function showThePart() {
 		: { part: openPart.value === 'song' ? '.ds-rail' : openPart.value === 'compose' ? '.ds-compose' : '.ds-sound', key: '.parts-boxes' };
 	const shown = grid.querySelector(part)?.getBoundingClientRect(), top = grid.querySelector(key)?.getBoundingClientRect();
 	if (!shown || !top) return;
-	const foot = document.querySelector<HTMLElement>('.gh-dock')?.offsetHeight ?? 0; // (the guitar helper's strip)
-	const by = Math.min(shown.bottom + 16 + foot - innerHeight, top.top - 12);
+	const by = Math.min(shown.bottom + 16 - innerHeight, top.top - 12);
 	if (by > 0) window.scrollBy({ top: by, behavior: glide() });
 }
 const glide = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' as const : 'smooth' as const);
@@ -5808,16 +5818,19 @@ useAudioRest(audioCtx, {
 	.module.fx .fx-pair {
 		zoom: 1.32;
 		grid-template-columns: repeat(3, 128px) minmax(0, 372px);
+		grid-template-rows: 82.5px 82.5px;
 		justify-content: center;
 		align-items: center;
-		gap: 0 18px;
+		gap: 18px;
 	}
 
-	/* (the two decks one over the other beside them, as tall as they are; the one under it lower than
-	   its half's middle, so "not the song's" fits between) */
+	/* (the two decks one over the other beside them, together as tall as they are and as far apart: item 116) */
 	.module.fx .fx-pair > :nth-child(-n + 3) { grid-row: 1 / span 2; }
-	.module.fx .fx-pair > :nth-child(4) { align-self: start; margin-top: 7px; }
-	.module.fx .fx-pair > :nth-child(5) { align-self: end; margin-bottom: 7px; }
+	.module.fx .fx-pair :deep(.deck-pedal.is-deck) { height: 82.5px; }
+	.module.fx .fx-pair :deep(.is-deck .panel-bottom) { padding-top: 9px; }
+	.module.fx .fx-pair :deep(.is-deck .deck-window) { height: 54px; }
+	/* ("not the song's" under the upper one, in the gap) */
+	.module.fx .fx-pair > :nth-child(4)[data-own]::after { bottom: -16.5px; padding-block: 1px 2px; }
 
 	/* ...their words with them, so these are the smaller sizes: 10 px or more once enlarged */
 	.module.fx .fx-pair :deep(.ps-label) { font-size: 7.68px; line-height: 7.68px; min-height: 15.36px; }
