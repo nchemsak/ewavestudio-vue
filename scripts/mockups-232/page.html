@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ephemeral Wave: your notes after PR 232</title>
+<meta name="claude:search" content="A review page for a browser music app: eight notes answered in plain words, with pictures to choose from. Glitchy cuts brought back, a saved light that stays still beside a song's name, a list of songs with three albums of ten, a simpler drum sound page, and a bass screen that shows its sub. The choices copy as one line of text. Cream page, peach header, dark plum letters, green for what is chosen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL,CRSV,MONO@-15..0,300..1000,0..1,0..1,0..1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fffaf0;--band:#e3f3ee;--card:#fff;--ink:#2b2541;--dim:#5d5576;--edge:#e3d3da;--led:#0a6b47;--soft:#e2f4ea;--pink:#b81d74}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding:12px 0 96px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 Recursive,system-ui,sans-serif;font-variation-settings:"MONO" 0,"CASL" .4;overflow-x:clip;padding-bottom:84px}
+.w{max-width:1160px;margin:0 auto;padding-inline:max(4vw,16px)}
+h1{font-size:clamp(34px,5vw,52px);font-weight:900;font-variation-settings:"MONO" 0,"CASL" 1;line-height:1.05;letter-spacing:-.02em;margin:0 0 14px}
+h2{font-size:clamp(25px,3vw,32px);font-weight:850;font-variation-settings:"MONO" 0,"CASL" 1;line-height:1.15;margin:0 0 8px}
+h3{font-size:20px;font-weight:800;line-height:1.25;margin:0 0 4px}
+p{margin:0 0 12px;max-width:66ch}
+header{background:#ffc9b0;padding-block:clamp(26px,4vw,48px)}
+header .w{display:grid;gap:20px 40px;align-items:center}
+@media(min-width:820px){header .w{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+header img{width:100%;max-width:400px;margin-inline:auto;border-radius:0}
+section{padding-block:clamp(28px,4vw,52px)}
+section:nth-of-type(even){background:var(--band)}
+img{display:block;max-width:100%;height:auto;border-radius:10px}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--m,320px)),1fr));margin-top:16px}
+.cards>div{padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--edge)}
+.cards p:last-child{margin:0}
+.pick{margin-top:20px;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--edge)}
+.pick>b{display:block;margin-bottom:10px;font-size:18px}
+.opts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--m,230px)),1fr))}
+button{font:inherit;color:var(--ink);cursor:pointer;text-align:left}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.o{display:flex;flex-direction:column;gap:8px;min-height:48px;padding:10px 12px;border:2px solid var(--edge);border-radius:12px;background:#fffdfa;font-size:16px;line-height:1.35;height:100%}
+.o strong{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;font-weight:800}
+.o small{font-size:14.5px;color:var(--dim)}
+.o img{width:100%}
+.o em{font-style:normal;font-weight:700;font-size:13px;color:#fff;background:var(--pink);border-radius:99px;padding:1px 9px}
+.o[aria-pressed=true]{border-color:var(--led);background:var(--soft);box-shadow:inset 0 0 0 1px var(--led)}
+.o[aria-pressed=true] strong::after{content:"chosen";font-size:13px;font-weight:700;color:#fff;background:var(--led);border-radius:99px;padding:1px 9px}
+figure{margin:16px 0 0}figcaption{font-size:15px;color:var(--dim);margin-top:6px}
+.side{display:grid;gap:16px 32px;align-items:start}
+@media(min-width:820px){.side{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
+.side figure{margin:0}
+.deck{padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--edge);margin-top:16px}
+.vs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.v{flex:1 1 118px;min-height:46px;padding:6px 10px;border-radius:10px;border:2px solid var(--edge);background:#fffdfa;font-weight:700;font-size:15.5px;line-height:1.25;text-align:center}
+.v[aria-pressed=true]{border-color:var(--led);background:var(--led);color:#fff}
+.pl{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;margin-top:12px}
+.pb{width:56px;height:56px;border-radius:50%;border:0;background:var(--led);color:#fff;display:grid;place-items:center}
+.pb svg{width:24px;height:24px}
+.pl input{width:100%;height:44px;margin:0;accent-color:var(--led);cursor:pointer}
+.say{margin:8px 0 0;font-size:15.5px;min-height:3em;max-width:none}
+ol.pr{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.pr li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:start;padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--edge)}
+.pr b{font-size:26px;font-weight:900;line-height:1.1;font-variation-settings:"CASL" 1;color:var(--pink)}
+.pr p{margin:0}
+.bar{position:fixed;inset:auto 0 0 0;z-index:2;background:var(--ink);color:#fff;padding-block:10px}
+.bar .w{display:flex;gap:14px;align-items:center;justify-content:space-between}
+.cp{flex:none;min-height:48px;padding:8px 20px;border:0;border-radius:10px;background:#b8f0cf;color:#062b1b;font-weight:800;font-size:16px}
+#sum{font-size:15px;line-height:1.3}
+#out{position:fixed;inset:auto 16px 84px;max-width:680px;margin:0 auto;z-index:3;background:#fff;border:2px solid var(--led);border-radius:14px;padding:14px}
+#out textarea{width:100%;height:140px;font:inherit;font-size:16px;padding:10px;border-radius:9px;border:1px solid var(--edge);color:var(--ink);background:#fff}
+@media(max-width:560px){.o{padding:10px}.pick,.deck{padding:12px}.pr li{grid-template-columns:minmax(0,1fr);gap:4px}.fish{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.c{display:grid;grid-template-rows:1fr auto;gap:4px}
+.z{justify-self:start;min-height:44px;padding:4px 12px;border:0;background:none;color:var(--pink);font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+dialog{width:min(1440px,96vw);max-width:none;max-height:92vh;padding:12px;border:0;border-radius:14px;background:var(--ink);overflow:auto}
+dialog::backdrop{background:rgb(20 14 40 / .75)}
+dialog img{width:100%;min-width:900px}
+dialog button{position:sticky;left:0;top:0;display:block;min-height:44px;margin-bottom:8px;padding:4px 18px;border:0;border-radius:10px;background:#b8f0cf;color:#062b1b;font-weight:800}
+.num{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:10px 14px;align-items:center;margin-top:16px;font-size:16px}
+.num i{display:block;height:22px;border-radius:6px;background:#f2e6d2;overflow:hidden}.num i::before{content:"";display:block;height:100%;width:var(--v);background:var(--pink)}
+.two{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));margin-top:16px}.two figure{margin:0}
+ul{margin:0;padding-left:20px}li{margin-bottom:6px}
+</style></head><body>
+
+<header><div class="w"><div>
+<h1>Your 8 notes</h1>
+<p>I checked each one in the app. Two come from <b>things I got wrong</b>, and both are easy to put right. I agree with the rest.</p>
+<p>All eight fit in <b>one pull request</b>, before the phone. There are 5 choices, and <b>if you skip one, I'll go with my pick</b>.</p>
+<p>Nothing in the app has changed yet.</p>
+</div><img src="img/drums-list.jpg" width="560" height="568" alt="A drum's list of sounds, by kind, with two kept from the Synth at its end, each with a cross"></div></header>
+
+<main>
+<section><div class="w">
+<h2>Chop's glitchy cuts come back (1)</h2>
+<div class="side"><div>
+<p>You wrote "I know some definitely do not like SKIP SPREAD and SCATTER". You meant that those don't overlap with Pump. I read it as you not liking them, so I took out the wrong half. Sorry about that.</p>
+<p><b>Nothing is lost.</b> Songs saved with one still have it and still play it. Roll a song gets them back too, in the kinds that had them: Jersey, Garden and Hyperpop.</p>
+</div><div>
+<p><b>The three you were asking about:</b></p>
+<ul><li><b>1/16 and 1/8</b> are plain on and off, all the way through. They don't do the same as Pump, because they cut the drums too, but they're the least interesting cuts.</li>
+<li><b>Trance</b> has a rhythm of its own that nothing else in the app makes, and Club songs use it in their builds.</li></ul>
+</div></div>
+<div class="pick" data-q="Cut list"><b>What goes in the Cut list with Skip, Spread and Scatter?</b><div class="opts" id="cut" style="--m:260px"></div>
+<p style="margin:12px 0 0">A cut that leaves the list still plays in any song saved with it.</p></div>
+</div></section>
+
+<section><div class="w">
+<h2>Only a dot, and it stays still (3)</h2>
+<p>The words Saved and Not saved go, and so does the click to save. The dot is green or yellow, and that's all it does. The name is plain text that can't be clicked. In each picture the dot is in the same place for a short name, a long name and no name.</p>
+<div class="pick" data-q="Dot"><b>Where should the dot sit?</b><div class="opts" id="dot" style="--m:460px"></div></div>
+<div class="pick" data-q="Rename"><b>Where can a song be renamed?</b>
+<p>This is my one worry. Without the name at the top, the only way to fix a typo is to save a copy and delete the old one.</p><div class="opts" id="ren" style="--m:300px"></div></div>
+</div></section>
+
+<section><div class="w">
+<h2>Open a song (4, 5, 6)</h2>
+<p>Yes to all three. There's nothing to choose here unless you see something you don't like.</p>
+<div class="two">
+<figure><img src="img/open-all.jpg" width="900" height="630" loading="lazy" alt="The All list with three covers fanned out, the words All songs and 18 songs over the search box"><figcaption><b>All gets a heading too (4).</b> It's as tall as an album's, so the songs start at the same height in all four lists.</figcaption></figure>
+<figure><img src="img/open-album.jpg" width="900" height="630" loading="lazy" alt="An album's list, its heading saying 10 of 10 songs: full"><figcaption><b>Ten songs an album (6).</b> The heading counts them and says when it's full.</figcaption></figure>
+</div>
+<div class="cards">
+<div><h3>It opens where you left it (5)</h3><p>An album or All, even after you close the app. It's the same in the Simple view and on a phone.</p></div>
+<div><h3>A full album (6)</h3><p>Its key goes gray when you move a song, and says Full. Saving is never blocked, because a new song starts outside the albums.</p></div>
+<div><h3>Albums that have more than ten now</h3><p>I wouldn't take any songs out of them. They keep what they have, and take a new song once they're under ten.</p></div>
+</div>
+</div></section>
+
+<section><div class="w">
+<h2>The drums, with less on the screen (7, 8)</h2>
+<div class="side"><div>
+<p><b>Why the sounds are at the bottom:</b> it's a place to listen to a sound without putting it on a pad row, and the only place to delete one you kept from the Synth. All the sounds are already in the list under each drum's name.</p>
+<p><b>I'd take it out.</b> Picking a sound in that list would play it while the song is stopped, and the ones you kept would be at the end of the list, each with a ✕ to delete it.</p>
+</div><div>
+<p><b>What "8 kicks" means:</b> the drummer has 8 recordings of a kick, 21 of a snare and 28 of hats. For each hit it picks one by itself, by how hard the hit is, and never the same one twice in a row. That's what keeps it from sounding like a machine. You can't choose between them, so the note goes.</p>
+<p>The milliseconds go too. Words would only show there while the drummer is loading, or if it can't be fetched, so you know why it's quiet.</p>
+</div></div>
+<div class="pick" data-q="Drums"><b>What takes the room?</b><div class="opts" id="drm" style="--m:460px"></div>
+<p style="margin:12px 0 0">With Drummer on, its picture and four knobs stay under the drums as they are now.</p></div>
+</div></section>
+
+<section><div class="w">
+<h2>Sub in the moving basses (2)</h2>
+<p>You do hear a difference. Under Churn, Growl and Wobble, Sub is a clean low note that never moves. I left it out of their picture, so turning the knob showed nothing. Both pictures show Sub at 0, 50 and 100%.</p>
+<div class="pick" data-q="Sub"><b>How should it show?</b><div class="opts" id="sub" style="--m:460px"></div></div>
+</div></section>
+
+<section><div class="w">
+<h2>The order</h2>
+<ol class="pr">
+<li><b>115</b><p><strong>These eight notes</strong>, as one pull request</p></li>
+<li><b>112</b><p><strong>The phone:</strong> Sound and Pattern in one row, the LFO over Noise, and the small Song sheet</p></li>
+<li><b>113</b><p><strong>Roll a song, caught up</strong>, with a listening page first</p></li>
+<li><b>114</b><p><strong>Help and the Quest</strong></p></li>
+<li><b>107</b><p><strong>Chopped voices</strong>, with a listening page first</p></li>
+<li><b>108</b><p><strong>Two-bar patterns.</strong> Still the one to leave for version 3 if January gets short</p></li>
+<li><b>58</b><p><strong>Notes for coming back</strong>, in the last week, which is for faults only</p></li>
+</ol></div></section>
+</main>
+
+<div class="bar"><div class="w"><span id="sum" role="status"></span><button class="cp" type="button">Copy my choices</button></div></div>
+<div id="out" hidden><label for="txt">Copy this into the chat:</label><textarea id="txt"></textarea></div>
+<dialog id="big" aria-label="A larger picture"><button type="button">Close</button><img alt=""></dialog>
+<script>
+{
+const $ = i => document.getElementById(i);
+// The choices: [answer, title, line, picture, my pick]
+const cards = (host, list, w, h) => { $(host).innerHTML = list.map(([o, title, line, img, mine]) => `<div class="c"><button class="o" type="button" data-o="${o}"><strong>${title}${mine ? ' <em>my pick</em>' : ''}</strong>${img ? `<img src="img/${img}.jpg" width="${w}" height="${h}" alt="">` : ''}<small>${line}</small></button>${img && w > 1000 ? `<button class="z" type="button" data-z="${img}" aria-label="Look closer: ${title}">Look closer</button>` : ''}</div>`).join(''); };
+cards('cut', [
+  ['Trance only', 'Trance', '1/16 and 1/8 leave the list.', 'chop-0', 1],
+  ['All three', 'All three', 'The glitchy ones first, then 1/16, 1/8 and Trance.', 'chop-1'],
+  ['None', 'None of them', 'Only the glitchy ones. Club songs would lose their Trance builds.', 'chop-2'],
+], 630, 533);
+cards('dot', [
+  ['A', 'A. The dot, then the name', 'They stay together, and the name starts in the same place every time.', 'bar-A', 1],
+  ['B', 'B. A small display', 'The name stays in the middle. It might look like a box you can type in.', 'bar-B'],
+  ['C', 'C. The dot by Undo', 'The name stays in the middle, but the dot is far from it.', 'bar-C'],
+], 1340, 325);
+cards('ren', [
+  ['In the File menu', 'In the File menu', 'A row called Rename, under Save a copy. The Simple view and the phone already have it in their menu.', '', 1],
+  ['Nowhere', 'Nowhere', 'You name a song when you first save it, and that\'s its name.'],
+]);
+cards('drm', [
+  ['Bigger drums', 'Bigger drums', 'The four drums fill the space, with pictures you can read and larger knobs.', 'drums-A', 1],
+  ['Keep the sounds', 'Keep the sounds', 'As it is now, without the milliseconds.', 'drums-now'],
+], 1400, 421);
+cards('sub', [
+  ['A', 'A. Mixed into the wave', 'As Saw and Square do it. The change is small.', 'bass-A'],
+  ['B', 'B. A blue line of its own', 'The same blue as the picture beside the knob. It grows as you turn it, and you can see that it never moves.', 'bass-B', 1],
+], 1400, 214);
+
+const big = $('big');
+document.querySelectorAll('.z').forEach(b => b.addEventListener('click', () => { const i = big.querySelector('img'); i.src = `img/${b.dataset.z}.jpg`; i.alt = b.getAttribute('aria-label') || 'The picture, larger'; big.showModal(); big.scrollTo(0, 0); }));
+big.querySelector('button').addEventListener('click', () => big.close());
+big.addEventListener('click', e => { if (e.target === big) big.close(); });
+
+// The choices: kept in this browser, copied as one line
+const KEY = 'r232-picks'; let P = {};
+try { P = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { /* none kept */ }
+const QS = [...document.querySelectorAll('.pick')], has = k => (P[k] || []).length > 0;
+function show() {
+  for (const q of QS) for (const b of q.querySelectorAll('.o')) b.setAttribute('aria-pressed', (P[q.dataset.q] || []).includes(b.dataset.o));
+  const n = QS.filter(q => has(q.dataset.q)).length;
+  $('sum').textContent = n ? `${n} of ${QS.length} chosen.` : 'Nothing chosen yet.';
+}
+const ALONE = () => true;
+for (const q of QS) for (const b of q.querySelectorAll('.o')) b.addEventListener('click', () => {
+  const k = q.dataset.q, o = b.dataset.o, had = P[k] || [];
+  P[k] = had.includes(o) ? had.filter(x => x !== o) : q.dataset.many && !ALONE(o) ? [...had.filter(x => !ALONE(x)), o] : [o];
+  try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (err) { /* not kept */ }
+  show();
+});
+document.querySelector('.cp').addEventListener('click', async e => {
+  const b = e.currentTarget, got = QS.filter(q => has(q.dataset.q)).map(q => `${q.dataset.q}: ${P[q.dataset.q].join(', ')}`), left = QS.filter(q => !has(q.dataset.q)), mine = left.some(q => q.querySelector('em')), ear = left.filter(q => !q.querySelector('em')).map(q => q.dataset.q);
+  const text = `${got.length ? got.join('. ') + '. ' : ''}${mine ? (got.length ? 'Your picks for the rest. ' : 'Your picks. ') : ''}${ear.length ? `Not decided yet: ${ear.join(', ')}. ` : ''}Start item 115.`;
+  try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; $('out').hidden = true; }
+  catch (err) { const t = document.querySelector('#out textarea'); $('out').hidden = false; t.value = text; t.focus(); t.select(); b.textContent = 'Copy it from here'; }
+  setTimeout(() => { b.textContent = 'Copy my choices'; }, 2500);
+});
+show();
+}
+</script>
+</body></html>
