@@ -77,7 +77,8 @@
 					</DriftSoundPage>
 				</div>
 				<div v-else-if="drumsChosen" class="pl-drum-sound" :class="{ 'pv-page pv-drums': playActive }">
-					<DrumSound compact :play="playActive" :drums="drums" :kit="drumKit" :picked="drumPick" :playing="isPlaying"
+					<DrumSound compact :play="playActive" :drums="drums" :kit="drumKit" :picked="drumPick" :playing="isPlaying" :names="drumNames" :drummer="drummerNow"
+						@played-by="setDrummerOn"
 						@preview="previewDrum" @preview-sound="previewDrumSound">
 						<template v-if="!playActive" #mix>
 							<div class="pl-dmix" role="group" aria-label="Drums mix">
@@ -395,12 +396,14 @@
 				@chain-cell="setChainCell" @chain-repeat="setChainRepeat"
 				:chainChop="chainChop" :chopOn="chop.enabled" @chain-chop="setChainChop"
 				:chainCrash="chainCrash" :crashBack="songCrash.sound === 'backwards'" @chain-crash="setChainCrash"
+				:chainSweep="chainSweep" :sweepSound="songSweep.sound" @chain-sweep="setChainSweep"
 				:slotNote="slotNote" @song="rollSongDice"
 				:slotPlace="slotPlaceNow" @roll-slot="rollSlotDie"
 				:ownMarks="ownMarks" :ownMix="ownMixNow">
-				<!-- The song's crash (item 104): which one, its Level and Tune -->
+				<!-- The song's crash (item 104): which one, its Level and Tune; and its sweep (item 106) -->
 				<template #crash>
-					<CrashKey :crash="songCrash" :cells="crashCells" :playing="isPlaying" :up="!wideFull" @set="setSongCrash" @hear="hearCrash" />
+					<SongKeys :crash="songCrash" :cells="crashCells" :sweep="songSweep" :sweepCells="sweepCells" :playing="isPlaying" :up="!wideFull"
+						@set="setSongCrash" @hear="hearCrash" @set-sweep="setSongSweep" @hear-sweep="hearSweep" />
 				</template>
 				<!-- Chop (the plan's item 65): a row of its own under the machines -->
 				<template #chop>
@@ -629,6 +632,8 @@
 					<PresetStepper :key="`sound-${machine}`" class="head-presets" kind="sound" :machine="machineName"
 						:presets="soundPresets.presets" :active="soundPresets.active" :rolled="isRolled(`sound:${machine}`)"
 						@choose="soundPresets.choose" @random="soundPresets.roll" />
+					<!-- Who plays Drums' pattern (item 106) -->
+					<PlayedBy v-if="drumsChosen" :on="drums.drummer.on" @set="setDrummerOn" />
 					<!-- Keep as drum (the plan's item 5): one hit of Rhythm's sound into a Drums slot -->
 					<div v-if="machine === 'rhythm'" class="keep-drum" role="group" aria-label="Keep as drum">
 						<span class="keep-drum__cap" aria-hidden="true">{{ keptNote || 'Keep as drum' }}</span>
@@ -653,7 +658,7 @@
 				<DriftSound v-show="driftChosen" :drift="drift" :notes="driftNotes" :bar="driftPick" :chord="driftLabels[driftPick] ?? ''"
 					:motionView="driftMotionView" :slotName="SLOT_NAMES[currentSlot]" :kickRow="drums.rows[0]" :tempo="tempo" :swing="swing"
 					:steps="stepLength" @preview="previewDrift()" />
-				<DrumSound v-show="drumsChosen" :drums="drums" :kit="drumKit" :picked="drumPick" :playing="isPlaying"
+				<DrumSound v-show="drumsChosen" :drums="drums" :kit="drumKit" :picked="drumPick" :playing="isPlaying" :names="drumNames" :drummer="drummerNow"
 					@preview="previewDrum" @preview-sound="previewDrumSound" />
 				<!-- The Bass machine's: wave tiles and Sub, its screen, its knobs; the pedals stay (the Pedals card) -->
 				<BassSound v-show="bassChosen" :sound="bass" :noteHz="bassScreenHz" :noteName="nearestNote(bassScreenHz)" @preview="auditionBass(bassScreenHz)" />
@@ -916,7 +921,7 @@
 
 <script setup lang="ts">
 // IMPORTS START
-import { ref, reactive, watch, onMounted, onBeforeUnmount, nextTick, computed, markRaw, shallowRef, provide, defineAsyncComponent } from 'vue';
+import { ref, reactive, watch, onMounted, onBeforeUnmount, nextTick, computed, markRaw, shallowRef, provide, defineAsyncComponent, h } from 'vue';
 import { SONG_ROLLS } from './diceRolls';
 import Knob from './Knob.vue';
 import PillSwitch from './PillSwitch.vue';
@@ -1014,8 +1019,8 @@ import { useDriftMotion } from '../composables/useDriftMotion';
 import { usePlayhead } from '../composables/usePlayhead';
 import PresetStepper from './PresetStepper.vue';
 import SongDisplay from './SongDisplay.vue';
-import ChopRow from './ChopRow.vue';
-import CrashKey from './CrashKey.vue';
+import SongKeys from './SongKeys.vue';
+import PlayedBy from './PlayedBy.vue';
 import AmbienceRow from './AmbienceRow.vue';
 import { BASS_PATTERNS, BASS_SOUNDS, bassPatternFrom, bassPatternKey, bassSoundKey, bassSoundOf, randomBassPattern, randomBassSound, type BassStep } from '../lib/machines/bassPresets';
 import BassPads from './BassPads.vue';
@@ -1039,6 +1044,8 @@ import { soundHue } from '../lib/machines/drumColours';
 import { DRUM_KITS, DRUM_PATTERNS, drumKitKey, followBass, drumRowsFrom, drumRowsKey, kitSlots, randomDrumKit, randomDrumPattern, type DrumHit } from '../lib/machines/drumPresets';
 import { loadDrumKit } from '../audio/drumKit';
 import { feelKind } from '../audio/feel';
+import { sweepDefaults, type SongSweep } from '../lib/machines/sweep';
+import { DRUMMER_STYLES, STYLE_KNOBS, drummerPart, drummerSaved, knobsOf, PART_NAMES, rolledDrummer, setDrummerStyle, type DrummerStyle } from '../lib/machines/drummer';
 import { CRASH_KIT, crashDefaults, type SongCrash } from '../audio/crash';
 import { clampEvery, copyDrumRow, drumStepRepeats, fitEvery, hitPeaks, type DrumEvery, type DrumRow, type KitId } from '../audio/drums';
 import type { DrumBrush } from './DrumPads.vue';
@@ -1060,7 +1067,7 @@ import { moveList, moveLinks, MOVED_LANE_FIELDS, LINKED_LANE_FIELDS, type MoveKi
 import { bassOf, drumRowsOf, drumsOf, emptyBass, loadBassIntoLane } from '../lib/patterns/slots';
 import { bassDefaultHz } from '../lib/project/snapshot';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../audio/bass';
-import { chainBarAt, chainBarSlots, chainCells, chainLength, chainText, chopSongBar, chopSongBars, crashSongBar, crashSongBars, cycleCell, cycleRepeat, driftPulseOf, emptyChain, emptyChainChop, emptyChainCrash, emptyRepeats, emptyRhythm, emptySlots, jumpChainPos, loadIntoLane, mapSlotPitches, nextChainPos, rhythmOf, setSlotPulse, slotFromLane, slotColour, slotHasSteps, SLOT_NAMES, type Chain, type DriftPulse, type PatternSlot, type Slots } from '../lib/patterns/slots';
+import { barsToMark, chainBarAt, chainBarSlots, chainCells, chainLength, chainText, chopSongBar, chopSongBars, crashSongBar, crashSongBars, cycleCell, cycleRepeat, driftPulseOf, emptyChain, emptyChainChop, emptyChainCrash, emptyChainSweep, emptyRepeats, emptyRhythm, emptySlots, jumpChainPos, loadIntoLane, mapSlotPitches, nextChainPos, rhythmOf, setSlotPulse, slotFromLane, slotColour, slotHasSteps, SLOT_NAMES, type Chain, type DriftPulse, type PatternSlot, type Slots, songPhrases, sweepSongBars } from '../lib/patterns/slots';
 import { addTap, tapBpm } from '../lib/tapTempo';
 import { padHue, spectrumColour, spectrumHue } from '../lib/padColour';
 import { randomPattern } from '../lib/patterns/random';
@@ -1104,6 +1111,8 @@ const DriftSound = defineAsyncComponent(() => import('./DriftSound.vue'));
 const DrumSound = defineAsyncComponent(() => import('./DrumSound.vue'));
 const BassSound = defineAsyncComponent(() => import('./BassSound.vue'));
 const PedalPatterns = defineAsyncComponent(() => import('./PedalPatterns.vue'));
+// (item 106, for room in the main chunk; its place is kept until it's here)
+const ChopRow = defineAsyncComponent({ loader: () => import('./ChopRow.vue'), delay: 0, loadingComponent: () => h('div', { class: 'chop-wait', 'aria-hidden': 'true' }, [h('i')]) });
 const PatternTools = defineAsyncComponent(() => import('./PatternTools.vue'));
 // The pedals (item 105), likewise
 const pedal = (name: 'DelayEffect' | 'DriveEffect' | 'ReverbEffect' | 'TapeEffect' | 'PumpEffect') => defineAsyncComponent(() => import('./modules/pedals').then((m) => m[name] as any));
@@ -1313,8 +1322,9 @@ const drumPick = ref(0);
 const drumKit = shallowRef<Record<KitId, any> | null>(null);
 loadDrumKit().then((k) => { drumKit.value = k; }).catch(() => { });
 const drumHues = computed(() => drums.slots.map((_, k) => soundHue(slotSound(drums, k))));
-const drumNames = computed(() => drums.slots.map((_, k) => soundName(slotSound(drums, k), projectSounds(drums))));
-const drumSources = computed(() => drums.slots.map((_, k) => { const ref = slotSound(drums, k); return ref.startsWith('kit:') ? 'Kit' : ref.startsWith('made:') ? 'Synth' : 'Kept'; }));
+// (the drummer's three are its own: item 106)
+const drumNames = computed(() => drums.slots.map((_, k) => (drums.drummer.on && drummerPart(k) != null ? PART_NAMES[drummerPart(k)!]! : soundName(slotSound(drums, k), projectSounds(drums)))));
+const drumSources = computed(() => drums.slots.map((_, k) => { if (drums.drummer.on && drummerPart(k) != null) return 'Drummer'; const ref = slotSound(drums, k); return ref.startsWith('kit:') ? 'Kit' : ref.startsWith('made:') ? 'Synth' : 'Kept'; }));
 // A Homemade song's own hits (item 90, madeHits.ts): rendered as the song gets them, silent until then (a
 // moment, as the kit's are); a render that fails is asked for again by the next export or song
 async function renderMadeHits() {
@@ -1433,13 +1443,17 @@ function showKeptNote(text: string) {
 }
 // What the export plays: each slot's recording and settings, the rows (or one set per bar)
 // With the chain, `crash`: each bar's crash mark (item 79), and the song's crash (item 104)
-function drumsExport(barRows?: DrumRow[][], crash?: boolean[]) {
+function drumsExport(barRows?: DrumRow[][], crash?: boolean[], sweep?: { ahead: number; lands: boolean }[], phrases?: number[]) {
 	if (!isHeard('drums')) return undefined;
 	const rowsPlay = (rows: DrumRow[]) => rows.some((r, k) => !drums.slots[k]?.muted && r.steps.some(Boolean));
 	const crashes = !!crash?.some(Boolean) && !!drumKit.value;
-	if (!(barRows ?? [drums.rows]).some(rowsPlay) && !crashes) return undefined;
+	const sweeps = !!sweep?.some((b) => b.lands);
+	if (!(barRows ?? [drums.rows]).some(rowsPlay) && !crashes && !sweeps) return undefined;
 	return {
 		...(crashes ? { crash: { ...songCrash, data: drumKit.value![CRASH_KIT] ?? null, bars: crash! } } : {}),
+		...(sweeps ? { sweep: { ...songSweep, song: sweep! } } : {}),
+		// (`takes`: its kit, which runExport() waits for)
+		...(drums.drummer.on ? { drummer: { ...drummerSaved(drums.drummer), phrases } } : {}),
 		slots: drums.slots.map((sl, k) => ({ data: slotData(drums, k, drumKit.value), tune: sl.tune, decay: sl.decay, level: sl.level, muted: sl.muted, snap: sl.snap, note: drumNote(slotSound(drums, k), k), feel: feelKind(slotSound(drums, k), k) })),
 		level: drums.level, pedals: drums.pedals,
 		rows: (barRows?.[0] ?? drums.rows).map(copyDrumRow),
@@ -2284,6 +2298,9 @@ const chainChop = ref<boolean[]>(emptyChainChop());
 // Tune (saved, item 104; src/audio/crash.ts)
 const chainCrash = ref<boolean[]>(emptyChainCrash());
 const songCrash = reactive<SongCrash>(crashDefaults());
+// The song's sweep (saved, item 106): the cells it leads into, and which one (src/lib/machines/sweep.ts)
+const chainSweep = ref<boolean[]>(emptyChainSweep());
+const songSweep = reactive<SongSweep>(sweepDefaults());
 // The style (saved; see STYLES): Any or one of src/lib/styles/styles.ts's, and the flavour last
 // rolled in it ('' for none)
 const songStyle = ref(ANY_STYLE);
@@ -3039,7 +3056,7 @@ const projectState: ProjectState = {
 	mixer: { rhythmPedals, mix: machineMix },
 	chop,
 	master: { enabled: masterEnabled },
-	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor, rolled: rolledSong, songParts, chainChop, chainCrash, crash: songCrash, own: ownSounds, songSound, ownAside, ambience: slotAmbience },
+	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor, rolled: rolledSong, songParts, chainChop, chainCrash, crash: songCrash, chainSweep, sweep: songSweep, own: ownSounds, songSound, ownAside, ambience: slotAmbience },
 	ambience,
 	melody: melodyUi,
 	selectedWaveform,
@@ -3068,6 +3085,8 @@ const {
 	playDrumNow,
 	playDrumSound,
 	playCrashNow,
+	playSweepNow,
+	drummerState,
 	playSampleNow,
 	previewDriftBar,
 	hearAmbient,
@@ -3101,6 +3120,15 @@ const {
 		return !!next && crashSongBar(chain.value, chainCrash.value, next);
 	},
 	crash: songCrash,
+	// The song's sweep (item 106): how many bars the next cell marked for it is from the chain's bar, and whether this is one's first
+	sweepSong: () => {
+		if (!chainOn.value || !chainSweep.value.some(Boolean)) return null;
+		const at = { cell: chainCell.value, rep: chainRep.value };
+		return { ahead: barsToMark(chain.value, chainRepeats.value, chainSweep.value, at, songSweep.bars, chainJump.value), lands: crashSongBar(chain.value, chainSweep.value, at) };
+	},
+	sweep: songSweep,
+	// The drummer's fills lead out of a part of the song (item 106)
+	phrase: () => drummerPhrase(),
 	// The ambient sounds (item 82): the pattern showing's, the one playing
 	ambience,
 	ambientSounds: () => ambientNow.value,
@@ -3133,6 +3161,20 @@ const viewSource: ViewSource = markRaw({
 	analyser: fineAnalyser,
 	sampleRate: audioCtx.sampleRate,
 	active: () => isPlaying.value || soundingRecently(1500),
+});
+
+// Where the song's bar is in the drummer's eight (item 106; null: a loop's, counted from Play)
+const songPhraseList = computed(() => songPhrases(chain.value, chainRepeats.value));
+function drummerPhrase(): number | null {
+	return chainOn.value ? songPhraseList.value[chainBarAt(chain.value, chainRepeats.value, { cell: chainCell.value, rep: chainRep.value })] ?? null : null;
+}
+// What the drummer's card shows (item 106, DrummerCard.vue): the bar playing, or the first
+const drummerNow = reactive({
+	state: drummerState,
+	bar: computed(() => Math.max(0, playBar.value)),
+	phrase: computed(() => (isPlaying.value && playBar.value >= 0 ? drummerPhrase() : null)),
+	step: currentStep,
+	swing, tempo,
 });
 
 // Live sound engine END
@@ -3495,6 +3537,9 @@ const exportChain = computed(() => {
 		chopSong: chopSongBars(chain.value, chainRepeats.value, chainChop.value),
 		// The song's crash (item 79): each bar, whether it starts with it
 		crashSong: crashSongBars(chain.value, chainRepeats.value, chainCrash.value),
+		// The song's sweep (item 106): each bar, how far the next marked cell is, round the end in a loop; and the drummer's eights
+		sweepSong: sweepSongBars(chain.value, chainRepeats.value, chainSweep.value, songSweep.bars, exportOptions.ending === 'loop'),
+		phrases: songPhrases(chain.value, chainRepeats.value),
 	};
 });
 
@@ -3526,10 +3571,13 @@ async function runExport(options: ExportOptions) {
 			: undefined;
 		await loadDrumKit().then((k) => { drumKit.value = k; }).catch(() => { });
 		await renderMadeHits().catch(() => { });
+		// (without its kit, offline before its first time, the slots play, as live)
+		const takes = drums.drummer.on ? await import('../audio/drummerKit').then((m) => m.loadDrummerKit(drums.drummer.kit, audioCtx.sampleRate)).catch(() => null) : null;
+		const drumsNow = chainNow ? drumsExport(chainNow.drumRows, chainNow.crashSong, chainNow.sweepSong, chainNow.phrases) : drumsExport();
 		const files = await (await exportEngine()).buildExportFiles({ ...exportState.value, barPatterns: chainNow?.patterns, chopSong: chainNow?.chopSong,
 			barSounds: chainNow?.barSounds, ambience: ambienceExport(chainNow?.ambience),
 			bass: chainNow ? bassChain : exportState.value.bass, kicks: pumpKicks(chainNow?.drumRows),
-			drums: chainNow ? drumsExport(chainNow.drumRows, chainNow.crashSong) : drumsExport(),
+			drums: drumsNow?.drummer ? { ...drumsNow, drummer: { ...drumsNow.drummer, takes } } : drumsNow,
 			drift: chainNow ? driftExport(chainNow.drumRows, chainNow.pulses, chainNow.barSlots) : exportState.value.drift }, options, {
 			project: project.name || 'Untitled',
 			key: keyLabel(melodyUi.keyRoot, melodyUi.keyScale),
@@ -3784,6 +3832,24 @@ function chooseDrumKit(id: string) {
 	if (!p) return;
 	drums.slots = kitSlots(p, drums.slots);
 	count('preset/drums_kit');
+}
+// While the drummer plays (item 106) they're its styles: each sets its knobs and its tuning
+const DRUMMER_PRESETS = DRUMMER_STYLES.map((id) => ({ id, label: STYLE_KNOBS[id].name, description: STYLE_KNOBS[id].description }));
+function chooseDrummerStyle(id: string) {
+	setDrummerStyle(drums.drummer, id as DrummerStyle);
+	count('preset/drummer');
+}
+function rollDrummer() {
+	const others = DRUMMER_STYLES.filter((x) => x !== drums.drummer.style), near = (v: number) => Math.round(20 * Math.min(1, Math.max(0, v + (Math.random() - 0.5) * 0.4))) / 20;
+	setDrummerStyle(drums.drummer, others[Math.floor(Math.random() * others.length)]!);
+	Object.assign(drums.drummer, { busy: near(drums.drummer.busy), room: near(drums.drummer.room), grit: near(drums.drummer.grit) });
+	count('dice/drummer');
+}
+function setDrummerOn(on: boolean) {
+	if (on === drums.drummer.on) return;
+	drums.drummer.on = on;
+	if (on) count('tool/drummer');
+	say(on ? 'The drummer plays your pattern' : 'The machine plays your pattern');
 }
 function rollDrumKit(track = true) {
 	inStyle(() => {
@@ -4136,7 +4202,19 @@ function setChainCrash(i: number) {
 	chainCrash.value = chainCrash.value.map((m, k) => (k === i ? !m : m));
 	count('song/crash_mark');
 }
-// Which crash, its Level and Tune (item 104, CrashKey.vue): one for the whole song
+// The song's sweep (item 106): a cell's mark clicked; it's swept into, and landed on
+function setChainSweep(i: number) {
+	if (chain.value[i] == null) return;
+	chainSweep.value = chainSweep.value.map((m, k) => (k === i ? !m : m));
+	count('song/sweep_mark');
+}
+const sweepCells = computed(() => chainCells(chain.value).filter((i) => chainSweep.value[i]).length);
+function setSongSweep(v: Partial<SongSweep>) {
+	Object.assign(songSweep, v);
+	count('song/sweep_sound');
+}
+function hearSweep() { if (!isPlaying.value) playSweepNow((60 / tempo.value / 4) * stepLength.value); }
+// Which crash, its Level and Tune (item 104, CrashWindow.vue): one for the whole song
 const crashCells = computed(() => chainCells(chain.value).filter((i) => chainCrash.value[i]).length);
 function setSongCrash(v: Partial<SongCrash>) {
 	Object.assign(songCrash, v);
@@ -4252,6 +4330,9 @@ function rollSongDice(track = true, changing = false, rolled: StyleRecipe | null
 		// heard (item 104: the Song dice leaves the one you picked)
 		if (changing) Object.assign(songCrash, crashDefaults());
 		chainCrash.value = plan.chain.map((c) => c != null && plan.parts[c]?.energy === 'drop');
+		// The sweep into it (item 106), in the kinds it was picked for; the Song dice leaves which one you picked, and marks none
+		if (changing) Object.assign(songSweep, sweepDefaults(), rc?.sweep && { sound: rc.sweep });
+		chainSweep.value = rc?.sweep ? S.sweepCells(plan.chain, plan.parts) : emptyChainSweep();
 		chainOn.value = true;
 		restartChain(); // from A: on Play, or at the next bar while playing
 		if (drifting) {
@@ -4434,7 +4515,8 @@ function presetsOf(kind: 'sound' | 'pattern', m: string, presets: readonly Prese
 const soundPresets = computed(() => driftChosen.value
 	? presetsOf('sound', 'drift', DRIFT_SOUNDS, activeDriftSoundId.value, chooseDriftSound, rollDriftSound)
 	: drumsChosen.value
-		? presetsOf('sound', 'drums', DRUM_KITS, activeDrumKitId.value, chooseDrumKit, rollDrumKit)
+		? drums.drummer.on ? presetsOf('sound', 'drums', DRUMMER_PRESETS, drums.drummer.style, chooseDrummerStyle, rollDrummer)
+			: presetsOf('sound', 'drums', DRUM_KITS, activeDrumKitId.value, chooseDrumKit, rollDrumKit)
 		: bassChosen.value
 			? presetsOf('sound', 'bass', BASS_SOUNDS, activeBassSoundId.value, chooseBassSound, rollBassSound)
 			: presetsOf('sound', 'rhythm', PRESETS, activePresetId.value, choosePreset, rollRandomSound));
@@ -4526,6 +4608,7 @@ function rollStyledSong(rc: StyleRecipe) {
 	if (rc.drums) {
 		setStyleKit(rc);
 		drums.rows = drumRowsFrom(R().styleDrumPattern(rc.drums, r), n);
+		drums.drummer = rolledDrummer(rc.drummer); // (item 106: a drummer in the kinds it was picked for)
 	} else drums.rows = drumRowsFrom([[], [], [], []], n);
 	const drifting = R().styleDrift(rc.drift, r);
 	if (pumping.enabled && drifting.sound.pulseMode === 'duck') drifting.sound.pulseMode = 'off'; // (not dipped twice)
@@ -4550,6 +4633,7 @@ function rollWholeSong() {
 			rollStyledSong(flavor.recipe);
 		} else {
 			pumpEnabled.value = false;
+			drums.drummer = rolledDrummer(null);
 			rollRandomSound(false); rollRandomPattern(false);
 			rollBassSound(false); rollBassPattern(false);
 			rollDrumKit(false); rollDrumPattern(false);
@@ -4608,9 +4692,10 @@ const phoneCtx = reactive({
 	// Drums (PR 121): its rows, its slots, the picked row and its slot's Tune, Decay and Level
 	drumRows: computed(() => drums.rows),
 	drumSlots: computed(() => drums.slots),
-	drumNames, drumHues,
+	drumNames, drumHues, drummerState,
 	drumPick,
-	drumSlot: computed(() => drums.slots[drumPick.value]),
+	drumSlot: computed(() => knobsOf(drums, drumPick.value)), // (the drummer's drum, while it plays: item 106)
+	drumKnobs: computed(() => drums.slots.map((_, k) => knobsOf(drums, k))),
 	setDrumStep: (k: number, i: number, on: boolean) => setDrumCell(k, i, { on }),
 	// A held step's velocity turns it on too (as a held pad's note does)
 	setDrumVelocity: (k: number, i: number, v: number) => setDrumCell(k, i, { on: true, vel: v }),
@@ -4626,9 +4711,9 @@ const phoneCtx = reactive({
 	toggleDriftPlate, pickDriftBar, copyDriftBar, setDriftMark,
 	currentStep, isPlaying, tempo, swing, feel, canUndo, canRedo,
 	// The Sounds and Patterns steppers: the machine's own (Bass's while Bass is shown, Drums' kits and patterns)
-	presets: computed(() => (driftChosen.value ? DRIFT_SOUNDS : drumsChosen.value ? DRUM_KITS : bassChosen.value ? BASS_SOUNDS : PRESETS)),
+	presets: computed(() => (driftChosen.value ? DRIFT_SOUNDS : drumsChosen.value ? (drums.drummer.on ? DRUMMER_PRESETS : DRUM_KITS) : bassChosen.value ? BASS_SOUNDS : PRESETS)),
 	patterns: computed(() => (driftChosen.value ? DRIFT_PROGRESSIONS : drumsChosen.value ? DRUM_PATTERNS : bassChosen.value ? BASS_PATTERNS : PATTERNS)),
-	activePresetId: computed(() => (driftChosen.value ? activeDriftSoundId.value : drumsChosen.value ? activeDrumKitId.value : bassChosen.value ? activeBassSoundId.value : activePresetId.value)),
+	activePresetId: computed(() => (driftChosen.value ? activeDriftSoundId.value : drumsChosen.value ? (drums.drummer.on ? drums.drummer.style : activeDrumKitId.value) : bassChosen.value ? activeBassSoundId.value : activePresetId.value)),
 	activePatternId: computed(() => (driftChosen.value ? activeDriftProgressionId.value : drumsChosen.value ? activeDrumPatternId.value : bassChosen.value ? activeBassPatternId.value : activePatternId.value)),
 	keyRoot: computed(() => melodyUi.keyRoot),
 	keyScale: computed(() => melodyUi.keyScale),

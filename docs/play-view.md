@@ -146,7 +146,8 @@ files.
     names as the way to pick and gave the space to the picked drum's picture), each in its drum's colour with
     its hit's picture, the picked one lit, its hit heard while nothing plays. The knobs under them are that
     drum's, ringed in its colour: Tune and Decay, and beside them **◂ its hit ▸** and **Snap**
-    (`DrumHit.vue`), which were the Sound page's only. A tap on a row's name still picks it.
+    (`DrumHit.vue`), which were the Sound page's only. While the drummer plays (item 106) the keys show its takes, and its
+    three have no ◂ ▸ and no Snap; **Machine | Drummer**, its kit and its four knobs are a row on the Sound page (docs/drums.md, "The drummer"). A tap on a row's name still picks it.
   - **How loud something is is always the stairs beside its name**, in this view: the instruments' on their
     cards (item 80), now **each drum's under its name**, on the Pads page's rows and the Sound page's. The
     Level knobs of Bass's and Drums' pages went, so a knob is only ever for the sound. (Phone mode keeps its

@@ -16,7 +16,7 @@
 // light the quick tour's steps, all ten cards, by Next (item 57: its ring round Play, the page dark round it),
 // roll a song, play it (the display's bar moving; the Melody Maker's falling notes landing on the
 // keys that light, item 99; the guitar helper turned on, its fingers on the neck, item 98) and stop, with nothing in the console's errors. The Full view's backs (a chunk of their own) are turned round as it plays: all four with
-// their cables, a pedal's key clicked, an instrument unplugged, then the fronts again. Then a pad is changed and the page reloaded
+// their cables, a pedal's key clicked, an instrument unplugged, then the fronts again, and the drummer put on (item 106: its drums an MP3, decoded by the browser). Then a pad is changed and the page reloaded
 // soon after: the song, which isn't saved, is there again (its safety copy), and in the Full view once more
 // after a Save. A line of the app's letters must be as low as in Chromium (item 85). The page goes
 // through a small proxy that puts an error catcher at the top of index.html (WebDriver has no way to
@@ -182,6 +182,20 @@ async function backs(wrong) {
 	await click('.parts-all');
 	if (await turned((s) => s.plates === 0)) wrong.push("the backs didn't turn to their fronts");
 }
+/** The drummer (item 106) put on while it plays: its recorded drums fetched, decoded (an MP3, by the browser's own decoder:
+    each leaves another silence in front) and drawn on the slots' cards */
+async function drummer(wrong) {
+	await click('.ik-pick[aria-label="Show Drums"]');
+	await click('#part-sound');
+	await click('.ds-sound-head .pb-side:last-of-type');
+	const look = () => js(`const c = document.querySelector('.dm'); return { note: c?.querySelector('.dm-note')?.textContent.trim() ?? '',
+		reads: [...document.querySelectorAll('.ds-sound .dsl-read')].map((e) => e.textContent.trim()), hits: c?.querySelectorAll('.dm-screen rect[rx]').length ?? 0 };`);
+	let seen = {};
+	for (let t = 0; t < 60 && !(seen.note === 'Plays your pads, and adds to them' && seen.reads?.[0] === 'DRUMMER · 8 KICKS'); t++) { await sleep(150); seen = await look(); }
+	if (seen.reads?.[0] !== 'DRUMMER · 8 KICKS' || !seen.hits) wrong.push(`the drummer: ${JSON.stringify(seen)}`);
+	await shoot('Full view drummer');
+	await click('.ik-pick[aria-label="Show Synth"]');
+}
 /** The Melody Maker's falling notes (item 99) while it plays: they come down, and land on the key that lights */
 async function falling(wrong, name, open, back) {
 	await click(open);
@@ -302,7 +316,7 @@ const bar = () => js('return document.querySelector(".sd-bar-num")?.textContent.
 console.log(`WebKitGTK ${session.capabilities.browserVersion}, the build at ${APP}/studio2/`);
 
 const VIEWS = [
-	{ name: 'Full view', w: 1440, h: 900, storage: {}, song: 'button.tk-song', play: 'button.tk-play', key: '#part-compose', pads: '#part-sound', guitar: ['.sm-btn', '.sm-on', '.guitar-key'], more: backs, save: true },
+	{ name: 'Full view', w: 1440, h: 900, storage: {}, song: 'button.tk-song', play: 'button.tk-play', key: '#part-compose', pads: '#part-sound', guitar: ['.sm-btn', '.sm-on', '.guitar-key'], more: async (wrong) => { await backs(wrong); await drummer(wrong); }, save: true },
 	{ name: 'Simple view', w: 1180, h: 820, storage: { 'ewave-studio2:view': 'simple' }, song: 'button.pv-song', play: 'button.pv-play', key: '.pl-tabs [role="tab"]:nth-child(4)', pads: '.pl-tabs [role="tab"]', guitar: ['.pl-menukey', '.pc-pm-guitar'] },
 ];
 let failed = false;

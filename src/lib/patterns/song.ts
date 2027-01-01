@@ -998,6 +998,15 @@ export function inMetres(plan: SongPlan) {
 
 // The places START
 
+/** The cells a song's sweep leads into (item 106): the first of its drop, each time it comes; with no drop, each
+ * time a main part comes back after a break or a build; with none of those either, the first after the intro */
+export function sweepCells(chain: readonly (number | null)[], parts: readonly ({ energy: Energy } | null | undefined)[]): boolean[] {
+	const energy = chain.map((c) => (c == null ? null : parts[c]?.energy ?? null));
+	const into = (to: readonly string[], from: readonly string[] | null) => energy.map((e, i) => i > 0 && !!e && to.includes(e) && (from ? from.includes(energy[i - 1] ?? '') : energy[i - 1] !== e));
+	const MAIN = ['main', 'lift', 'answer'];
+	return [into(['drop'], null), into(MAIN, ['breakdown', 'build', 'bridge']), into(MAIN, ['intro', 'groove'])].find((m) => m.some(Boolean)) ?? energy.map(() => false);
+}
+
 /** A plan's parts as each slot's place, its main one marked */
 export function slotParts(plan: SongPlan): (SlotPart | null)[] {
 	return plan.parts.map((p, s) => (!p ? null : s === (plan.main ?? 0) ? { ...p, main: true } : { ...p }));

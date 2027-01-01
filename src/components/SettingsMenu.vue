@@ -46,15 +46,16 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue';
 import ThemeToggle from './ThemeToggle.vue';
-import MidiToolbar from './MidiToolbar.vue';
 import type { MidiInput } from '../composables/useMidiInput';
 import { useMidiLearn } from '../composables/useMidiLearn';
 import { usePwa } from '../composables/usePwa';
 import { useLayer } from '../composables/useLayer';
 import { guitar, setGuitar } from '../composables/useGuitar';
 
+// (a chunk of its own, fetched at start: the panel is closed then)
+const MidiToolbar = defineAsyncComponent(() => import('./MidiToolbar.vue'));
 defineProps<{ midi?: MidiInput }>();
 const emit = defineEmits<{ about: [] }>();
 

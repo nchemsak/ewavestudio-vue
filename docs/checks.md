@@ -150,13 +150,14 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
     and stop, with no errors in the console; the Melody Maker's falling notes come down onto the keys that light
     (item 99), and the guitar helper turned on, its fingers on the neck and its lamps counting down (item 98); while
     the Full view plays, its backs are turned round too (item 83: all four with their cables, a pedal's
-    key clicked, the sand in the cables seen moving, Drift unplugged and its label read, then the fronts again). Then a pad changed and a reload: the
+    key clicked, the sand in the cables seen moving, Drift unplugged and its label read, then the fronts again), and the drummer is put on (item 106: its drums an MP3, which each
+    browser decodes its own way). Then a pad changed and a reload: the
     song nobody saved is there again (item 84's safety copy), and in the Full view once more after a Save.
     A line of the app's letters must be 11 px tall at 10 px, as in Chromium (item 85: docs/conventions.md,
     "The type"). A press counts once it goes down: WebKit sends no click for one on a lit pad, whose light, under
     the pointer, goes as it's let go; asked for the click, the check pressed it twice, off and on again (item 100).
     `--shots=<folder>` keeps a screenshot of each. Run it alone: two at once on one computer are too slow for its waits (and one stopped half way
-    leaves its browser going for a while). Even alone it misses a step now and then, as it does on a build that passed before ("the backs didn't turn to their fronts", in PR 228):
+    leaves its browser going for a while). Even alone it misses a step now and then, as it does on a build that passed before ("the backs didn't turn to their fronts", in PR 228, and on `main` too, one turn in four, in PR 229):
     run it again, and look into what fails twice. It has no touch screen, so phone mode isn't
     seen. Run it after a change to a template's markup or to what runs as the app starts, and
     for anything an iPhone or iPad does differently. Its output names the error, which a real
@@ -232,6 +233,9 @@ Item 103's Flat theme is CSS (the app's stylesheet went from 373 to 436 kB, 69.6
 Item 105 passed it (806.6 kB) and split off **the pedals** (`components/modules/pedals.ts`, the five of them, 21 kB and
 33 kB of CSS): always mounted, so fetched at start, beside the app, in one request. 24 pictures of them, eight sizes in three
 themes, are the same as before but for the scope's line (which moves). The main chunk is 787.6 kB.
+Item 106 reached 799.9 kB and split off **Chop's row** (`ChopRow.vue`, fetched at start, its place kept until it's here) and **the MIDI settings**
+(`MidiToolbar.vue`, in the gear's panel: fetched at start too, while the panel is closed); the drummer's card, its sound and the sweep's are chunks of their own, and its two kits
+files of 1.6 MB, fetched on first use. The main chunk is 790.8 kB.
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works

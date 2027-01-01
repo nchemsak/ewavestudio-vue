@@ -491,6 +491,15 @@ describe('Round 3 (item 76): what items 68–75 made, in the rolls', () => {
 		}
 	});
 
+	it('a drummer plays the kinds it was picked for by ear, and a sweep leads into the drop in four (item 106)', () => {
+		const of = (k: 'drummer' | 'sweep') => Object.fromEntries(FLAVORS.filter((f) => f.recipe[k]).map((f) => [f.id, f.recipe[k]]));
+		const real = (style: string) => ({ style, kit: 'recorded' });
+		expect(of('drummer')).toEqual({ 'dnb-jungle': real('breaks'), 'dnb-liquid': real('rolling'), 'lofi-triphop': real('dusty'), 'lofi-downtempo': real('lazy'),
+			'daydream-pop': { style: 'steady', kit: 'made' }, 'daydream-fuzz': real('heavy'), 'daydream-fuzz-heavy': real('heavy'), 'daydream-fuzz-bright': real('steady') });
+		expect(of('sweep')).toEqual({ 'trance-uplifting': 'boom', 'club-dubstep-heavy': 'both', 'dnb-halftime': 'boom', 'techno-driving': 'boom' });
+		// (a drummer needs its three drums to play)
+		for (const f of FLAVORS.filter((x) => x.recipe.drummer)) expect(f.recipe.drums, f.id).toBeTruthy();
+	});
 	it('a bass that moves, and Pump, in the kinds the maintainer picked by ear (item 105)', () => {
 		const moves = Object.fromEntries(FLAVORS.filter((f) => f.recipe.bass?.move).map((f) => [f.id, f.recipe.bass!.move!.sounds.join()]));
 		expect(moves).toEqual({

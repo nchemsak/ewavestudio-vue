@@ -137,7 +137,7 @@
         <div class="mr-patterns">
         <h2 v-if="song" class="mr-title mr-song">Song</h2>
         <div ref="slotsEl" class="mr-slots" role="group" aria-label="Patterns">
-            <!-- The song's crash (item 104, CrashKey.vue): beside SONG -->
+            <!-- The song's crash and its sweep (items 104 and 106, SongKeys.vue): beside SONG -->
             <slot name="crash" />
             <!-- The caption: Pattern, Copy A to, or for a few seconds what the pattern die rolled (a
                  bubble over the row where the caption has no room); with the pointer on it, what it
@@ -174,7 +174,8 @@
              it plays (×1 ×2 ×4 ×8), over Chop's mark (item 75, look B of three mockups: a click
              marks the cell, a cut edge drawn; with any cell marked, Chop plays only in those) and
              beside it the crash's (item 79: a cymbal drawn; marked, the song's crash plays there:
-             the Sizzle from its beat 1, or Backwards into it, item 104) -->
+             the Sizzle from its beat 1, or Backwards into it, item 104), and between them the sweep's (item
+             106: a wedge drawn; marked, the song is swept into it, and lands on it) -->
         <div class="mr-chain" role="group" aria-label="Song">
             <div class="mr-links" :class="{ off: !chainOn && chainUsable }">
                 <div v-for="(c, i) in chain" :key="i" class="mr-link" :class="{ filled: c != null, now: i === chainPlaying }" :style="slotColour(c)">
@@ -188,6 +189,9 @@
                     <button type="button" class="mr-link-chop" :class="{ on: !!chainChop?.[i], idle: !chopOn }" :disabled="c == null"
                         :aria-pressed="chainChop?.[i] ? 'true' : 'false'" :aria-label="`Cell ${i + 1}: Chop`"
                         :title="chopTitle(i)" @click="emit('chain-chop', i)"></button>
+                    <button type="button" class="mr-link-sweep" :class="{ on: !!chainSweep?.[i] }" :disabled="c == null"
+                        :aria-pressed="chainSweep?.[i] ? 'true' : 'false'" :aria-label="`Cell ${i + 1}: Sweep`"
+                        :title="`Cell ${i + 1}: ${!chainSweep?.[i] ? 'no sweep' : SWEEP_TIPS[sweepSound ?? 'boom']}`" @click="emit('chain-sweep', i)"></button>
                     <button type="button" class="mr-link-crash" :class="{ on: !!chainCrash?.[i] }" :disabled="c == null"
                         :aria-pressed="chainCrash?.[i] ? 'true' : 'false'" :aria-label="`Cell ${i + 1}: Crash`"
                         :title="`Cell ${i + 1}: ${!chainCrash?.[i] ? 'no crash' : crashBack ? 'a backwards crash into its beat 1' : 'a crash on its beat 1'}`" @click="emit('chain-crash', i)"></button>
@@ -200,6 +204,7 @@
 </template>
 
 <script setup lang="ts">
+import type { SweepSound } from '../lib/machines/sweep';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Knob from './Knob.vue';
 import DiceFace from './DiceFace.vue';
@@ -253,6 +258,8 @@ const props = defineProps<{
     chainChop?: boolean[];      // Chop's marks on the cells (item 75; none marked: Chop plays in all)
     chopOn?: boolean;           // Chop is on (its row under the machines), else the marks are dim
     chainCrash?: boolean[];     // the crash's marks on the cells (item 79): it plays on a cell's beat 1
+    chainSweep?: boolean[];     // the sweep's marks (item 106): it leads into a cell, and lands on it
+    sweepSound?: SweepSound;
     crashBack?: boolean;        // the song's crash is Backwards (item 104): it ends there
     slotNote?: string;          // what the pattern die rolled, for a few seconds ("B again · bridge")
     slotPlace?: string;         // the slot showing's place in the song, which the pattern die rolls (item 69): "breakdown"
@@ -270,6 +277,7 @@ const emit = defineEmits<{
     (e: 'chain-repeat', index: number, back: boolean): void;
     (e: 'chain-chop', index: number): void;
     (e: 'chain-crash', index: number): void;
+    (e: 'chain-sweep', index: number): void;
     (e: 'toggle-fx', id: string): void;
     (e: 'toggle-solo', id: string): void;
     (e: 'song'): void;
@@ -277,6 +285,8 @@ const emit = defineEmits<{
 }>();
 
 // The song's length in bars (each filled cell's ×N), under Chain
+const SWEEP_TIPS: Record<SweepSound, string> = { boom: 'a boom on its beat 1', wind: 'a wind rising into its beat 1', both: 'a wind rising into its beat 1, and a boom on it' };
+
 // A cell's Chop mark, in words (item 75)
 function chopTitle(i: number): string {
     const marked = !!props.chainChop?.[i];
@@ -941,15 +951,17 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     max-height: 22px;
 }
 
-/* Room for the caption's words beside the crash's key (item 104) */
+/* Where the caption has no room (six keys since item 70, the crash's since item 104 and the sweep's since item
+   106: below 440 px; the rail beside the transport, and a phone held upright), no word Pattern, and what was
+   rolled is a bubble over the row, as a knob's value pops up. The two keys at the left and Copy are narrower,
+   so the patterns keep their width */
 @container mr-patterns (max-width: 439px) {
     .mr-slots { gap: 4px; }
-    .mr-cap { letter-spacing: 0; }
-}
+    .mr-cap:not(.is-song) { display: none; }
+    .mr-slots > :deep(.ck) { gap: 3px; margin-right: auto; }
+    .mr-slots :deep(.ck-key) { width: 24px; }
+    .mr-copy { min-width: 50px; padding: 0 4px; margin-left: 0; }
 
-/* Where the caption has no room (six keys since item 70: below 420 px; the rail beside the
-   transport, and a phone held upright), it's a bubble over the row, as a knob's value pops up */
-@container mr-patterns (max-width: 419px) {
     .mr-cap.is-song {
         position: absolute;
         left: 50%;
@@ -972,17 +984,9 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     }
 }
 
-/* Below 350 px (six keys since item 70; 260 px with four): no caption, the slots share what's
-   left (the row ran over by 7 px before the dice) */
-@container mr-patterns (max-width: 349px) {
-    .mr-slots {
-        gap: 4px;
-    }
-
-    .mr-cap:not(.is-song) {
-        display: none;
-    }
-
+/* Below 380 px (350 until item 106's key; 260 px with four patterns): the slots share what's left, the
+   die's key as wide as its letter and its die */
+@container mr-patterns (max-width: 379px) {
     .mr-slot-key {
         flex: 1 1 0;
         min-width: 0;
@@ -994,16 +998,23 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     }
 
     .mr-slot-key:has(.has-die) {
-        flex-grow: 2;
+        flex: 0 0 40px;
     }
 
     .mr-slot.has-die {
         min-width: 0;
-        padding: 0 19px 0 4px;
+        padding: 0 18px 0 4px;
     }
+
+    .mr-slot-die { right: 3px; } /* (clear of the key's middle) */
 }
 
-/* A narrow rail (720–1023 px): the keys closer, the die's key its own width, Copy narrower */
+/* A narrow rail (720–860 px): the two keys and Copy narrower still */
+@container mr-patterns (max-width: 329px) {
+    .mr-slots :deep(.ck-key) { width: 22px; }
+    .mr-copy { min-width: 44px; padding: 0 3px; }
+}
+
 @container mr-patterns (max-width: 259px) {
     .mr-slots {
         gap: 3px;
@@ -1012,12 +1023,6 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 
     .mr-slot-key:has(.has-die) {
         flex: 0 0 32px;
-    }
-
-    .mr-copy {
-        min-width: 44px;
-        padding: 0 3px;
-        margin-left: 0;
     }
 }
 
@@ -1093,9 +1098,9 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 }
 
 .mr-link {
-    /* Three rows: the letter, ×N, and Chop's mark beside the crash's (item 79) */
+    /* Three rows: the letter, ×N, and Chop's mark beside the sweep's (item 106) and the crash's (item 79) */
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.75fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 0.8fr);
     min-width: 0;
     border: 1px dashed rgba(255, 255, 255, 0.22);
     border-radius: 4px;
@@ -1215,20 +1220,44 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     border-color: rgb(0 0 0 / 0.2) !important;
 }
 
-.mr-link-crash:disabled {
+.mr-link-crash:disabled,
+.mr-link-sweep:disabled {
     visibility: hidden;
+}
+
+/* The sweep's mark (item 106): a wedge that grows into the cell */
+.mr-link-sweep {
+    height: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-left: 1px solid rgba(255, 255, 255, 0.08) !important;
+    background: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0.5 5.3 L9.5 5.3 L9.5 0.7 Z' fill='%23fff' fill-opacity='.22'/%3E%3C/svg%3E") no-repeat center / 10px 6px !important;
+}
+
+.mr-link-sweep:hover {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.mr-link-sweep.on {
+    background: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0.5 5.3 L9.5 5.3 L9.5 0.7 Z' fill='%23fff'/%3E%3C/svg%3E") no-repeat center / 10px 6px, rgba(0, 0, 0, 0.25) !important;
+}
+
+.mr-link.now .mr-link-sweep {
+    border-color: rgb(0 0 0 / 0.2) !important;
 }
 
 /* Both show only where they're on (item 85): the others wait for the mouse over their cell, or the
    keyboard, faint on a touch screen. Until then a faint saw-tooth and hat on every cell */
 .mr-link-chop:not(.on),
+.mr-link-sweep:not(.on),
 .mr-link-crash:not(.on) {
     opacity: 0;
     transition: opacity 0.12s;
 }
 
 .mr-link:hover .mr-link-chop:not(.on),
+.mr-link:hover .mr-link-sweep:not(.on),
 .mr-link:hover .mr-link-crash:not(.on),
+.mr-link-sweep:not(.on):focus-visible,
 .mr-link-chop:not(.on):focus-visible,
 .mr-link-crash:not(.on):focus-visible {
     opacity: 1;
@@ -1236,6 +1265,7 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 
 @media (hover: none) {
     .mr-link-chop:not(.on),
+    .mr-link-sweep:not(.on),
     .mr-link-crash:not(.on) { opacity: 0.4; }
 }
 

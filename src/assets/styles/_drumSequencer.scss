@@ -511,3 +511,14 @@
 		0 0 0 3px hsl(var(--pt-accent) 90% 60% / 0.18),
 		0 0 12px var(--pt-btn-glow);
 }
+// Chop's row's place in the rail until it's here (ChopRow.vue, a chunk of its own since item 106): as tall as it will be
+.chop-wait {
+	container-type: inline-size;
+	min-width: 0;
+
+	> i { display: block; height: 43px; }
+
+	@container (max-width: 340px) {
+		> i { height: 67px; }
+	}
+}

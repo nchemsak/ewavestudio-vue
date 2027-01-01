@@ -55,13 +55,14 @@ describe('share links', () => {
         // about 1.2 and 1.3 kB when written, the busy one 2.6 kB by item 34 (every Drums step's
         // variations set), 2.9 kB by item 68, 3.1 kB with each slot's place in a rolled song
         // (item 69), 3.4 kB with three patterns' own pedals or mix (item 73), 3.5 kB with a hit made of
-        // the Synth and a part of item 90's, 3.6 kB with the key's place and pedals put aside (item 102)
+        // the Synth and a part of item 90's, 3.6 kB with the key's place and pedals put aside (item 102),
+        // 3.8 kB with a drummer and a sweep (item 106)
         const code = await encodeShare(buildSharePayload('Untitled', buildSnapshot(fresh())));
         const busy = fresh();
         changeEverything(busy);
         const busyCode = await encodeShare(buildSharePayload('Busy', buildSnapshot(busy)));
         expect(code.length).toBeLessThan(400);
-        expect(busyCode.length).toBeLessThan(3700);
+        expect(busyCode.length).toBeLessThan(3900);
         expect(busyCode.length).toBeLessThan((await oldCode(buildSharePayload('Busy', buildSnapshot(busy)))).length);
     });
 

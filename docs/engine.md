@@ -54,6 +54,9 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   microphone records a sample it's `'play-and-record'`, then `'playback'` again
   (`useSampleRecorder.ts`). A browser test checks the order with a stand-in API (Chromium has
   none); on a real iPhone, check by ear with the switch on.
+- **The drummer and the song's sweep** (item 106; `drummer.ts`, `drummerKit.ts`, `sweep.ts`, each fetched when first needed): the drummer plays into
+  the Drums machine's bus in three of its slots' place (docs/drums.md, "The drummer"); the sweep goes straight to the Volume, round the
+  pedals and Chop, as loud as the Drums machine is (docs/patterns.md, "The song's sweep").
 - Graph: per-note synth voices → drive (dry + shaper → tone → [bit crusher] → `driveSum`).
   From `driveSum` two paths run in parallel: delay (dry + wet, with a feedback loop and tone
   filters; the plain delay or the ping-pong one, each with its own send) and a reverb send

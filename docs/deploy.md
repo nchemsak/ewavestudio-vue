@@ -123,6 +123,9 @@ Notes:
     the browser tries again later. Not saved: source maps, dot files, and the link preview's
     picture (`SKIP`: `preview.jpg`, which the page never loads; until item 48 removed them, two
     unused GIFs, 1.8 MB).
+  - **The drummer's two kits** (item 106, 1.6 MB each) **are kept the first time they're used**, not at install (`LATER`, `PRECACHE.later`), so an
+    install is no larger for those who never have a drummer; a new version copies one the last had, if it's the same file. Offline before the
+    first time, the machine plays (docs/drums.md, "The drummer").
   - It serves the app's files from the cache, falling back to the network (also when the browser
     refuses it its cache, since item 86); opening the app
     gets the cached `index.html`. On the very first visit it takes the page over at once

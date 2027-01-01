@@ -6,7 +6,7 @@
 // 'kept:3'), so a kept sound stays to be picked again when its slot changes. A Homemade song (the plan's
 // item 90) has four more of its own, made of the Synth ('made:1'; madeHits.ts).
 //
-// Saved as the snapshot's `drums` group: { slots, kept, muted, level, pedals, lane: { rows } }, a
+// Saved as the snapshot's `drums` group: { slots, kept, muted, level, pedals, drummer, lane: { rows } }, a
 // slot { sound, tune, decay, level, muted, snap } (Snap since item 68)
 // (snapshot.ts); the pattern slots A–F keep a Drums track beside Rhythm's and Bass's
 // (src/lib/patterns/slots.ts). `rows` is the current pattern slot's Drums track as it's being
@@ -16,6 +16,7 @@ import { reactive } from 'vue';
 import { DRUM_RANGES, DRUM_SLOTS, FACTORY_KIT, KIT_IDS, KIT_NAMES, OFFERED_KIT, drumRow, fitDrumRow, savedDrumRow, type DrumRow, type KitId } from '../../audio/drums';
 import { encodeSample, sampleFrom, type SampleData } from '../../audio/sample';
 import { madeFrom, madeSaved, type MadeSound } from './madeHits';
+import { drummerChanged, drummerDefaults, drummerFrom, drummerSaved, type Drummer } from './drummer';
 
 // `snap`: the slot's Snap (src/audio/drums.ts, the plan's item 68): the start of its hits sharpened
 export type DrumSlot = { sound: string; tune: number; decay: number; level: number; muted: boolean; snap: boolean };
@@ -28,6 +29,7 @@ export type Drums = {
 	level: number;
 	pedals: number;
 	rows: DrumRow[]; // the current pattern slot's Drums track, as it's being edited
+	drummer: Drummer; // who plays: the machine, or a drummer (item 106, drummer.ts)
 };
 
 export const KEPT_MAX = 8;
@@ -59,6 +61,7 @@ export function createDrums(n: number): Drums {
 		level: DRUMS_LEVEL_DEFAULT,
 		pedals: 1,
 		rows: emptyRows(n),
+		drummer: drummerDefaults(),
 	}) as Drums;
 }
 
@@ -71,6 +74,7 @@ export function resetDrums(d: Drums, n: number) {
 	d.level = DRUMS_LEVEL_DEFAULT;
 	d.pedals = 1;
 	d.rows = emptyRows(n);
+	d.drummer = drummerDefaults();
 }
 
 // The sounds START
@@ -200,6 +204,7 @@ export function drumsSnapshot(d: Drums) {
 		muted: d.muted,
 		level: d.level,
 		pedals: d.pedals,
+		...(drummerChanged(d.drummer) ? { drummer: drummerSaved(d.drummer) } : {}), // (once it isn't as every project starts)
 		lane: { rows: d.rows.map(savedDrumRow) },
 	};
 }
@@ -232,6 +237,7 @@ export function applyDrums(d: Drums, s: any, n: number) {
 	d.level = num(s?.level, [0, 1], DRUMS_LEVEL_DEFAULT);
 	d.pedals = num(s?.pedals, [0, 1], 1);
 	d.rows = rowsFrom(s?.lane?.rows, n);
+	d.drummer = drummerFrom(s?.drummer);
 }
 
 // Saving END

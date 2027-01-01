@@ -17,11 +17,13 @@ function decodedOf(d: SampleData) {
 /** How long the sound is, whole (seconds) */
 export const hitSeconds = (d: SampleData) => decodedOf(d).length / d.sampleRate;
 
-export function drumPicture(d: SampleData | null, tune = 0, decay = 1, cols = 100): string {
-	if (!d) return 'M0 30 L200 30';
-	const x = decodedOf(d);
-	const { rate, seconds, fade } = drumHitShape(x.length / d.sampleRate, tune, decay);
-	const n = Math.max(1, Math.round(seconds * rate * d.sampleRate));
+export const drumPicture = (d: SampleData | null, tune = 0, decay = 1, cols = 100): string =>
+	(d ? samplesPicture(decodedOf(d), d.sampleRate, tune, decay, cols) : 'M0 30 L200 30');
+
+/** The same of any sound's samples (the drummer's takes: item 106) */
+export function samplesPicture(x: ArrayLike<number>, sampleRate: number, tune = 0, decay = 1, cols = 100): string {
+	const { rate, seconds, fade } = drumHitShape(x.length / sampleRate, tune, decay);
+	const n = Math.max(1, Math.round(seconds * rate * sampleRate));
 	let peak = 0;
 	for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(x[i] ?? 0));
 	const h: number[] = [];

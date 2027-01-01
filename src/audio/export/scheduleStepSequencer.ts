@@ -26,6 +26,12 @@ import { createPingPong } from "../pingPong";
 import { createTape, tapeSettings, type Tape, type TapeMode } from "../tape";
 import { sampleBuffer, type SampleData } from "../sample";
 import { bassNotesForBar, playBassNote, type BassPattern, type BassSounding, type BassVoice } from "../bass";
+import { createDrummer, drummerBar, type DrummerPlay } from '../drummer';
+import type { DrummerTakes } from '../drummerKit';
+import { sweepBar } from '../sweep';
+import type { SongSweep } from '../../lib/machines/sweep';
+import { drummerPart } from '../../lib/machines/drummer';
+import { DRUMS_LEVEL_DEFAULT } from '../../lib/machines/drums';
 import { crashBuffer, CRASH_LEVEL, playBackwards, type SongCrash } from '../crash';
 import { DRUM_SLOTS, drumHitsForBar, everyPlays, everyUsed, playDrumHit, type DrumRow, type DrumSounding } from "../drums";
 import { feltBass, feltDrums, feltSynth, kickPlays, type FeelKind } from "../feel";
@@ -102,6 +108,12 @@ export type StepSequencerState = {
 		// The song's crash (items 79 and 104, crash.ts): the kit's Sizzle, which crash it makes, and
 		// each bar's mark (bar b: bars[b % length]), the bar that starts with it (missing: none)
 		crash?: SongCrash & { data: SampleData | null; bars: boolean[] };
+		// The drummer (item 106, drummer.ts), where it plays three of the rows in the slots' place: how, its
+		// kit, and with the chain which bar of its part each bar is (missing: a loop)
+		drummer?: DrummerPlay & { takes?: DrummerTakes | null; phrases?: number[] };
+		// The song's sweep (item 106, sweep.ts), with the chain: each bar, how many bars off the next marked
+		// cell is (0: none near) and whether it's one's first
+		sweep?: SongSweep & { song: { ahead: number; lands: boolean }[] };
 	};
 	// The Drift machine (src/audio/drift.ts; missing: none): its voice, level, Pedals (its reverb
 	// send), and chords (a bar's plates, repeating every `length` bars, counted from the first
@@ -856,13 +868,20 @@ export function scheduleStepSequencer(
 		const buffers = d.slots.map((sl) => soundBuffer(sl.data));
 		const muted = d.slots.map((sl) => sl.muted);
 		const sounding: (DrumSounding | null)[] = Array(DRUM_SLOTS).fill(null);
+		const hand = d.drummer, drummer = hand?.takes ? createDrummer(ctx, drumsBus) : null;
+		if (drummer) drummer.takes = hand!.takes!;
 		players.push((bar) => {
 			const rows = d.barRows?.length ? d.barRows[bar % d.barRows.length] : d.rows;
 			const barStart = t0 + bar * state.stepsCount * stepDuration;
+			if (drummer && hand) {
+				drummer.set(hand, barMix(bar).drums.level / DRUMS_LEVEL_DEFAULT, barStart);
+				const place = hand.phrases?.length ? hand.phrases[bar % hand.phrases.length] : null;
+				for (const h of drummerBar(rows, muted, state.stepsCount, barStart, stepDuration, clamp01(state.swing), bar, hand, place)) drummer.hit(h, bar, hand);
+			}
 			for (const hit of feltDrums(drumHitsForBar(rows, muted, state.stepsCount, barStart, stepDuration, clamp01(state.swing), bar), rows,
 				{ amount: state.feel ?? 0, kinds: d.slots.map((x) => x.feel ?? 'hat') }, { bar, n: state.stepsCount, stepS: stepDuration })) {
 				const sl = d.slots[hit.slot], buffer = buffers[hit.slot];
-				if (!sl || !buffer) continue;
+				if (!sl || !buffer || (drummer && drummerPart(hit.slot) != null)) continue;
 				sounding[hit.slot]?.cut(hit.time);
 				sounding[hit.slot] = playDrumHit(ctx, buffer, {
 					time: hit.time, amp: hit.vel * clamp01(sl.level) * barMix(bar).drums.level, tune: sl.tune, decay: sl.decay, snap: sl.snap === true,
@@ -870,6 +889,12 @@ export function scheduleStepSequencer(
 				}, [drumsBus]);
 			}
 		});
+		// The song's sweep: a bar of its Wind, its Boom on a marked cell's first beat, straight to the
+		// master round the pedals, as live
+		const sweep = d.sweep?.song.length ? d.sweep : undefined;
+		if (sweep) {
+			players.push((bar) => sweepBar(ctx, sweep, { start: barAt(bar), seconds: barS, ...sweep.song[bar % sweep.song.length]!, level: barMix(bar).drums.level / DRUMS_LEVEL_DEFAULT }, dryAround));
+		}
 		// The song's crash: a marked cell's first bar starts with it, or (Backwards) the bar before ends in
 		// it, the last bar too where the song goes round; one sounding at a time, as live
 		const c = d.crash?.bars.length ? d.crash : undefined, sizzle = c ? soundBuffer(c.data) : null;

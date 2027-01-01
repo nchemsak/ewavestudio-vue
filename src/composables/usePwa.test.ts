@@ -154,6 +154,13 @@ describe("the service worker's file list (build-plugins/serviceWorker.js)", () =
 		expect(list.version).toMatch(/^[0-9a-f]{12}$/);
 	});
 
+	it("lists the drummer's kits apart: kept once they're used (item 106)", async () => {
+		const list = await precacheList([file('index.html', 'abc'), file('assets/recorded-a1_B-2.mp3', 'x'), file('assets/made-zz.mp3', 'y')]);
+		expect(list.files.map((f) => f.url)).toEqual(['index.html']);
+		expect(list.later.map((f) => f.url)).toEqual(['assets/made-zz.mp3', 'assets/recorded-a1_B-2.mp3']);
+		expect((await precacheList([file('index.html', 'abc'), file('assets/made-zz.mp3', 'z')])).version).not.toBe((await precacheList([file('index.html', 'abc'), file('assets/made-zz.mp3', 'y')])).version);
+	});
+
 	it('gets a new version when any file changes, and only then', async () => {
 		const files = [file('index.html', 'abc'), file('assets/a.js', 'one')];
 		const first = await precacheList(files);
@@ -170,7 +177,7 @@ describe('the service worker', () => {
 	const answer = (open: () => Promise<unknown>) => {
 		const on: Record<string, (e: any) => void> = {};
 		const self = { registration: { scope: 'https://site/studio2/' }, addEventListener: (type: string, f: (e: any) => void) => { on[type] = f; } };
-		new Function('self', 'caches', 'fetch', 'PRECACHE', workerSource)(self, { open }, async () => 'the site’s', { version: '1', files: [] });
+		new Function('self', 'caches', 'fetch', 'PRECACHE', workerSource)(self, { open }, async () => 'the site’s', { version: '1', files: [], later: [] });
 		return new Promise((done) => on.fetch({ request: { method: 'GET', url: 'https://site/studio2/a.js', mode: 'no-cors' }, respondWith: done }));
 	};
 
@@ -178,5 +185,22 @@ describe('the service worker', () => {
 		expect(await answer(async () => ({ match: async () => 'its copy' }))).toBe('its copy');
 		expect(await answer(async () => ({ match: async () => undefined }))).toBe('the site’s');
 		expect(await answer(async () => { throw new Error('refused'); })).toBe('the site’s');
+	});
+
+	it("keeps a drummer's kit the first time it's fetched, whole (item 106)", async () => {
+		const put: string[] = [], on: Record<string, (e: any) => void> = {};
+		const self = { registration: { scope: 'https://site/studio2/' }, addEventListener: (type: string, f: (e: any) => void) => { on[type] = f; } };
+		const open = async () => ({ match: async () => undefined, put: async (key: string) => { put.push(key); } });
+		let status = 200;
+		new Function('self', 'caches', 'fetch', 'PRECACHE', workerSource)(self, { open }, async () => ({ status, clone: () => 'a copy' }),
+			{ version: '1', files: [], later: [{ url: 'assets/made-zz.mp3', hash: 'x' }] });
+		const ask = (url: string) => new Promise((done) => on.fetch({ request: { method: 'GET', url: `https://site/studio2/${url}`, mode: 'cors' }, respondWith: done }));
+		await ask('assets/other.js');
+		status = 503;
+		await ask('assets/made-zz.mp3');
+		expect(put).toEqual([]);
+		status = 200;
+		await ask('assets/made-zz.mp3');
+		expect(put).toEqual(['https://site/studio2/assets/made-zz.mp3']);
 	});
 });

@@ -118,8 +118,8 @@
 							<button type="button" class="pl-dname" :aria-pressed="k === ctx.drumPick ? 'true' : 'false'"
 								:aria-label="`Pick ${ctx.drumNames[k]}`" @click="ctx.drumPick = k">{{ ctx.drumNames[k] }}</button>
 							<!-- The Simple view's: how loud a drum is, under its name (item 97), as an instrument's is under its -->
-							<Stairs v-if="play" class="pl-dlevel" :level="ctx.drumSlots[k].level" :label="`${ctx.drumNames[k]} level`"
-								@level="(v: number) => { ctx.drumSlots[k].level = v; }" />
+							<Stairs v-if="play" class="pl-dlevel" :level="ctx.drumKnobs[k].level" :label="`${ctx.drumNames[k]} level`"
+								@level="(v: number) => { ctx.drumKnobs[k].level = v; }" />
 						</div>
 						<button v-for="i in shownSteps" :key="i" type="button" class="pl-dcell"
 							:class="{ on: row.steps[i], beat: i % 4 === 0, now: ctx.isPlaying && i === ctx.currentStep, dim: ctx.drumSlots[k].muted, chancy: row.steps[i] && (row.ghosts[i] || row.chances[i] < 100), full: row.steps[i] && !row.ghosts[i] && row.chances[i] >= 100 && (row.velocities[i] ?? 1) > .85 }"
@@ -262,7 +262,7 @@
 						 each drum -->
 					<div v-if="waves" class="pl-wavecol"><slot name="padwaves" /></div>
 					<BassWaves v-else-if="play && bass" class="pl-wavecol" data-machine="bass" :sound="ctx.bass" />
-					<DrumKeys v-else-if="play && drums" class="pl-wavecol" :drums="ctx.drums" :kit="ctx.drumKit" :names="ctx.drumNames" :hues="ctx.drumHues"
+					<DrumKeys v-else-if="play && drums" class="pl-wavecol" :drums="ctx.drums" :kit="ctx.drumKit" :drummer="ctx.drummerState" :names="ctx.drumNames" :hues="ctx.drumHues"
 						:picked="ctx.drumPick" @pick="ctx.hearDrum" />
 					<!-- Drift: the X/Y pad in the knobs' place (the filter across, the spread up), as the
 						 Solar 42F's joystick; Attack and Release are on the Sound page -->

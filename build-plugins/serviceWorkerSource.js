@@ -1,6 +1,6 @@
 // build-plugins/serviceWorkerSource.js
 // The service worker that lets the app be installed and run offline (served as /studio2/sw.js).
-// The build (build-plugins/serviceWorker.js) puts `const PRECACHE = { version, files }` in
+// The build (build-plugins/serviceWorker.js) puts `const PRECACHE = { version, files, later }` in
 // front of this file: every file of the build with its SHA-256, so each deploy makes a new
 // sw.js, which the browser notices and installs in the background.
 //
@@ -9,6 +9,8 @@
 //   downloaded again. Each file must match the build's checksum, so a deploy that is still
 //   uploading (a new sw.js next to an old index.html) fails the install, and the browser tries
 //   again on a later visit; until then the previous version keeps working.
+//   `later` are files kept only once the page has asked for them (the drummer's kits, item 106):
+//   an install copies one the previous version had, and downloads none.
 // - The new version then waits: the page shows "New version available" (src/composables/
 //   usePwa.ts), and its Reload button tells this worker to take over ('skip-waiting').
 // - activate: deletes the older versions' caches. On the very first install it takes the open
@@ -61,6 +63,10 @@ async function install() {
       const copy = (await previousCopy(url, hash, older)) || (await download(url, hash));
       await cache.put(url, copy);
     }));
+    for (const { url: path, hash } of PRECACHE.later) {
+      const copy = await previousCopy(urlOf(path), hash, older);
+      if (copy) await cache.put(urlOf(path), copy);
+    }
   } catch (err) {
     if (!existed) await caches.delete(CACHE); // never the cache a running version uses
     throw err;
@@ -88,7 +94,14 @@ self.addEventListener('message', (event) => {
 async function fromCache(key, request) {
   let hit;
   try { hit = await (await caches.open(CACHE)).match(key, { ignoreSearch: true }); } catch { /* the network's */ }
-  return hit || fetch(request);
+  if (hit) return hit;
+  const late = PRECACHE.later.find((f) => urlOf(f.url) === key);
+  if (!late) return fetch(request);
+  const res = await fetch(request);
+  if (res.status === 200) {
+    try { await (await caches.open(CACHE)).put(key, res.clone()); } catch { /* fetched again next time */ }
+  }
+  return res;
 }
 
 self.addEventListener('fetch', (event) => {

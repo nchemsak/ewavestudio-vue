@@ -3,6 +3,7 @@
 // DrumSequencer's ProjectState, with helpers to reset, change and read them. Not used by the app.
 
 import { crashDefaults } from '../../audio/crash';
+import { sweepDefaults } from '../machines/sweep';
 import { encodeSample } from '../../audio/sample';
 import { SLOT_COUNT, emptyChain, emptyChainChop, emptyRepeats, emptyRhythm, emptySlots, type Chain, type Slots } from '../patterns/slots';
 import { ref, reactive, computed } from 'vue';
@@ -108,7 +109,7 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 		master: { enabled: ref(false) },
 		patterns: { slots: ref<Slots>(emptySlots()), current: ref(0), chain: ref<Chain>(emptyChain()), chainOn: ref(false), repeats: ref<number[]>(emptyRepeats()),
 			style: ref('any'), styleFlavor: ref(''), rolled: ref(''), songParts: ref<(SlotPart | null)[]>(Array(SLOT_COUNT).fill(null)),
-			chainChop: ref<boolean[]>(emptyChainChop().map((_, i) => i === 0)), chainCrash: ref<boolean[]>(emptyChainChop()), crash: reactive(crashDefaults()), own: ref<OwnSounds>(noOwnSounds()), songSound: {}, ownAside: ref<OwnSounds>(noOwnSounds()),
+			chainChop: ref<boolean[]>(emptyChainChop().map((_, i) => i === 0)), chainCrash: ref<boolean[]>(emptyChainChop()), crash: reactive(crashDefaults()), chainSweep: ref<boolean[]>(emptyChainChop()), sweep: reactive(sweepDefaults()), own: ref<OwnSounds>(noOwnSounds()), songSound: {}, ownAside: ref<OwnSounds>(noOwnSounds()),
 			ambience: ref<SlotAmbience>(noAmbience(SLOT_COUNT).map((l, i) => (i === 1 ? ['wind'] : l))) },
 		ambience: { level: 0.9, even: true, distance: 0.5, breathe: -0.5 },
 		melody: reactive({
@@ -213,6 +214,8 @@ export function changeEverything(st: ProjectState) {
 	bl.every = bl.every.map((_, i) => EVERY_ALL[(i + 3) % 7]);
 	// The Drums machine: every slot changed, two kept sounds (one in slot 4), every row
 	const dr = st.drums;
+	// The drummer (item 106)
+	dr.drummer = { on: true, kit: 'made', style: 'dusty', busy: 0.35, room: 0.45, grit: 0.55, behind: -4, parts: [{ tune: 2.5, decay: 0.6, level: 0.5 }, { tune: -3, decay: 0.7, level: 0.4 }, { tune: 1, decay: 0.8, level: 0.3 }] };
 	dr.kept = [{ id: 'kept:2', name: 'Kept 2', data: 'AAAAAAEAAgADAA==', sampleRate: 22050 }, { id: 'kept:5', name: 'Boom', data: 'AQACAAMA', sampleRate: 48000 }];
 	// and a hit made of the Synth, in slot 2 (item 90)
 	dr.made = [{ id: 'made:2', name: 'Tonk', hz: 210, wave: 'pulse', synth: { envelope: { attackMs: 2, decayMs: 120 }, filter: { cutoff: 900, resonance: 2, envAmount: 2, envDecayMs: 90 },
@@ -271,6 +274,8 @@ export function changeEverything(st: ProjectState) {
 	st.patterns.chainChop.value = st.patterns.chainChop.value.map((_, i) => i === 1 || i === 9);
 	st.patterns.chainCrash.value = st.patterns.chainCrash.value.map((_, i) => i === 4 || i === 12);
 	Object.assign(st.patterns.crash, { sound: 'backwards', level: 1.4, tune: -5 });
+	st.patterns.chainSweep.value = st.patterns.chainSweep.value.map((_, i) => i === 3);
+	Object.assign(st.patterns.sweep, { sound: 'both', level: 0.8, bars: 2 });
 	// The style and its flavour last rolled (item 64)
 	st.patterns.style.value = 'club';
 	st.patterns.styleFlavor.value = 'house-acid';

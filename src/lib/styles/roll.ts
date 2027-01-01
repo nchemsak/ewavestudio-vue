@@ -32,6 +32,8 @@ import type { BassStep } from '../machines/bassPresets';
 import type { DrumHit, DrumKitSlot } from '../machines/drumPresets';
 import { hitSynth, type MadeHit } from '../machines/madeHits';
 import { PUMP_DEFAULTS } from '../../audio/pump';
+import type { DrummerKit, DrummerStyle } from '../machines/drummer';
+import type { SweepSound } from '../machines/sweep';
 import { DRUM_RANGES, type KitId } from '../../audio/drums';
 import type { DriftVoice } from '../../audio/drift';
 import type { MotionShape } from '../../audio/driftMotion';
@@ -556,6 +558,8 @@ export type StyleRecipe = {
 	// the intro sounds (item 87; else as any song's: partSounds.ts), the bold one only where it can
 	intro?: { chance: number; kinds?: readonly IntroKind[]; sounds?: readonly PartSoundRoll['intro'][] };
 	pump?: Range;             // Pump's Amount (item 105; else it's off): on the kick, in place of Drift's own Duck
+	drummer?: { style: DrummerStyle; kit: DrummerKit }; // a drummer plays its drums (item 106; else the machine)
+	sweep?: SweepSound;       // the song's sweep into its drop (item 106; else none)
 	chop?: ChopRecipe;
 	soft?: boolean;           // nothing in its songs stops dead (item 90: no breaks)
 	handmade?: readonly HitRecipe[]; // item 90: its four drums, made of the Synth
