@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ephemeral Wave: your notes after PR 229</title>
+<meta name="claude:search" content="A review page for a browser music app: nineteen notes answered in plain words, with pictures to choose from. A tutorial made like a video game, a help page with a search box, a tidier File menu, cable colors for three themes, a smaller guitar helper, new screens for pattern tools and a chord synth, and phone layouts. The choices copy as one line of text. Cream page, dark plum letters, green for what is chosen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL,CRSV,MONO@-15..0,300..1000,0..1,0..1,0..1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fffaf0;--band:#e3f3ee;--card:#fff;--ink:#2b2541;--dim:#5d5576;--edge:#e3d3da;--led:#0a6b47;--soft:#e2f4ea;--pink:#b81d74}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding:12px 0 96px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 Recursive,system-ui,sans-serif;font-variation-settings:"MONO" 0,"CASL" .4;overflow-x:clip;padding-bottom:84px}
+.w{max-width:1160px;margin:0 auto;padding-inline:max(4vw,16px)}
+h1{font-size:clamp(34px,5vw,52px);font-weight:900;font-variation-settings:"MONO" 0,"CASL" 1;line-height:1.05;letter-spacing:-.02em;margin:0 0 14px}
+h2{font-size:clamp(25px,3vw,32px);font-weight:850;font-variation-settings:"MONO" 0,"CASL" 1;line-height:1.15;margin:0 0 8px}
+h3{font-size:20px;font-weight:800;line-height:1.25;margin:0 0 4px}
+p{margin:0 0 12px;max-width:66ch}
+header{background:#ffd36e;padding-block:clamp(26px,4vw,48px)}
+header .w{display:grid;gap:20px 40px;align-items:center}
+@media(min-width:820px){header .w{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+header img{width:100%;max-width:400px;margin-inline:auto;border-radius:0}
+section{padding-block:clamp(28px,4vw,52px)}
+section:nth-of-type(even){background:var(--band)}
+img{display:block;max-width:100%;height:auto;border-radius:10px}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--m,320px)),1fr));margin-top:16px}
+.cards>div{padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--edge)}
+.cards p:last-child{margin:0}
+.pick{margin-top:20px;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--edge)}
+.pick>b{display:block;margin-bottom:10px;font-size:18px}
+.opts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--m,230px)),1fr))}
+button{font:inherit;color:var(--ink);cursor:pointer;text-align:left}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.o{display:flex;flex-direction:column;gap:8px;min-height:48px;padding:10px 12px;border:2px solid var(--edge);border-radius:12px;background:#fffdfa;font-size:16px;line-height:1.35;height:100%}
+.o strong{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;font-weight:800}
+.o small{font-size:14.5px;color:var(--dim)}
+.o img{width:100%}
+.o em{font-style:normal;font-weight:700;font-size:13px;color:#fff;background:var(--pink);border-radius:99px;padding:1px 9px}
+.o[aria-pressed=true]{border-color:var(--led);background:var(--soft);box-shadow:inset 0 0 0 1px var(--led)}
+.o[aria-pressed=true] strong::after{content:"chosen";font-size:13px;font-weight:700;color:#fff;background:var(--led);border-radius:99px;padding:1px 9px}
+figure{margin:16px 0 0}figcaption{font-size:15px;color:var(--dim);margin-top:6px}
+.side{display:grid;gap:16px 32px;align-items:start}
+@media(min-width:820px){.side{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
+.side figure{margin:0}
+.deck{padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--edge);margin-top:16px}
+.vs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.v{flex:1 1 118px;min-height:46px;padding:6px 10px;border-radius:10px;border:2px solid var(--edge);background:#fffdfa;font-weight:700;font-size:15.5px;line-height:1.25;text-align:center}
+.v[aria-pressed=true]{border-color:var(--led);background:var(--led);color:#fff}
+.pl{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;margin-top:12px}
+.pb{width:56px;height:56px;border-radius:50%;border:0;background:var(--led);color:#fff;display:grid;place-items:center}
+.pb svg{width:24px;height:24px}
+.pl input{width:100%;height:44px;margin:0;accent-color:var(--led);cursor:pointer}
+.say{margin:8px 0 0;font-size:15.5px;min-height:3em;max-width:none}
+ol.pr{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.pr li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:start;padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--edge)}
+.pr b{font-size:26px;font-weight:900;line-height:1.1;font-variation-settings:"CASL" 1;color:var(--pink)}
+.pr p{margin:0}
+.bar{position:fixed;inset:auto 0 0 0;z-index:2;background:var(--ink);color:#fff;padding-block:10px}
+.bar .w{display:flex;gap:14px;align-items:center;justify-content:space-between}
+.cp{flex:none;min-height:48px;padding:8px 20px;border:0;border-radius:10px;background:#b8f0cf;color:#062b1b;font-weight:800;font-size:16px}
+#sum{font-size:15px;line-height:1.3}
+#out{position:fixed;inset:auto 16px 84px;max-width:680px;margin:0 auto;z-index:3;background:#fff;border:2px solid var(--led);border-radius:14px;padding:14px}
+#out textarea{width:100%;height:140px;font:inherit;font-size:16px;padding:10px;border-radius:9px;border:1px solid var(--edge);color:var(--ink);background:#fff}
+@media(max-width:560px){.o{padding:10px}.pick,.deck{padding:12px}.pr li{grid-template-columns:minmax(0,1fr);gap:4px}.fish{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.c{display:grid;grid-template-rows:1fr auto;gap:4px}
+.z{justify-self:start;min-height:44px;padding:4px 12px;border:0;background:none;color:var(--pink);font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+dialog{width:min(1440px,96vw);max-width:none;max-height:92vh;padding:12px;border:0;border-radius:14px;background:var(--ink);overflow:auto}
+dialog::backdrop{background:rgb(20 14 40 / .75)}
+dialog img{width:100%;min-width:900px}
+dialog button{position:sticky;left:0;top:0;display:block;min-height:44px;margin-bottom:8px;padding:4px 18px;border:0;border-radius:10px;background:#b8f0cf;color:#062b1b;font-weight:800}
+.num{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:10px 14px;align-items:center;margin-top:16px;font-size:16px}
+.num i{display:block;height:22px;border-radius:6px;background:#f2e6d2;overflow:hidden}.num i::before{content:"";display:block;height:100%;width:var(--v);background:var(--pink)}
+.two{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));margin-top:16px}.two figure{margin:0}
+ul{margin:0;padding-left:20px}li{margin-bottom:6px}
+</style></head><body>
+
+<header><div class="w"><div>
+<h1>Your 19 notes</h1>
+<p>I checked each one in the app. Two are faults I can fix, and I found two more on the way. The rest fit in <b>six pull requests</b>.</p>
+<p>There are 11 choices. My picks are marked, and <b>if you skip one, I'll go with my pick</b>.</p>
+<p>Nothing in the app has changed yet.</p>
+</div><img src="img/quest-map.jpg" width="1400" height="973" alt="A map of eight levels on a winding path, with locks on the ones not reached yet"></div></header>
+
+<main>
+<section><div class="w">
+<h2>The faults</h2>
+<div class="cards">
+<div><h3>Tied bass notes are too loud (18)</h3><p>It isn't meant to work like that. A normal bass note starts to fade right away, but a tied one stays at full volume until the tie ends. Held for a beat, it measured <b>5.5 to 11.5 dB louder</b> than the same notes without the tie.</p><p>In my trial fix, a held note eases down to half its level. It then came out about as loud as playing every pad. Old songs with ties will sound a little softer there.</p></div>
+<div><h3>New keeps the old spectrogram (2)</h3><p>Right. The picture only changes while something plays, so the last song's colors stay. New will clear it, and so will opening another song.</p></div>
+<div><h3>Two more I found</h3><p>After New, the name box is empty instead of saying Untitled. Note 13 covers that.</p><p>In the Full view on an upright phone, the Accent, Slide and Noise rows are narrower than the pads, so the marks drift to the left of their pads.</p></div>
+</div></div></section>
+
+<section><div class="w">
+<h2>Where I'd do it differently</h2>
+<div class="cards" style="--m:440px">
+<div><h3>Don't lock the dice for everyone (8)</h3><p>I love the game idea. But Roll a song is the best first minute the app has, and a new visitor would find it locked. So I'd lock things <b>only inside the game</b>.</p></div>
+<div><h3>Save needs more than a dot (14)</h3><p>The button can go. But green and yellow look alike to some people, so the dot gets a word: Saved or Not saved. Clicking it saves too.</p></div>
+<div><h3>The genre list on a phone (11)</h3><p>I'll take the subgenre out of the list on a computer. In phone mode the list is the only place that shows it, so I'd keep it there.</p></div>
+<div><h3>Two-bar patterns go last</h3><p>They're the biggest and riskiest item left. Help and the game matter more to your first visitors, so if January gets short, two-bar patterns are what I'd leave for version 3.</p></div>
+</div></div></section>
+
+<section><div class="w">
+<h2>Learning the app (8)</h2>
+<div class="side"><div><h3>Help you can search</h3><p>It goes behind the ? key: about 50 short answers, found by everyday words. Each has a Show me key that lights up the real control, as the quick tour does. It works offline.</p></div>
+<figure><img src="img/help.jpg" width="1260" height="960" alt="A help window with the words too loud typed in and four answers, each with a Show me key"></figure></div>
+<div class="two" style="margin-top:28px"><figure><img src="img/quest-level.jpg" width="1400" height="973" alt="The Simple view with a level card: three of four tasks listed, and padlocks on the dice"><figcaption>A level. The card checks what's on the pads, and the dice you haven't earned have padlocks.</figcaption></figure>
+<div><h3>Quest: the tutorial as a game</h3><p>Eight short levels in the Simple view. You build one real song by hand, and it's yours to keep. You can leave at any time.</p><ul><li><b>Heartbeat, Backbeat:</b> a beat, which earns the drum dice</li><li><b>Low end:</b> a bass line</li><li><b>Your own sound:</b> change the wave, turn on Noise and the filter, and the Sound dice is yours</li><li><b>A tune:</b> earns Generate melody</li><li><b>A to B:</b> copy a pattern and change it, which earns the Song dice</li><li><b>Space:</b> reverb and Drift's chords</li><li><b>A whole song:</b> earns Roll a song</li></ul></div></div>
+<div class="pick" data-q="Quest"><b>What should I build in January?</b><div class="opts" style="--m:280px" id="quest"></div></div>
+<h3 style="margin-top:28px">The secret levels</h3>
+<p>Roll a song already has styles called Underwater level and Boss battle, so their music is there.</p>
+<div class="cards" style="--m:330px"><div><h3>Underwater level</h3><p>The song starts muffled, deep under water. Each thing you get right opens the filter a little, until you reach the surface.</p></div><div><h3>Boss battle</h3><p>The boss plays a riff on the bass and you answer on the drums. Each pad in the right place takes some of its health.</p></div></div>
+<div class="pick" data-q="Secret levels"><b>Which secret levels?</b><div class="opts" id="secret"></div></div>
+</div></section>
+
+<section><div class="w">
+<h2>File menu and top bar (13, 14, 15, 17)</h2>
+<div class="side"><div><p>Yes, plain text is better than a box. There's room for <b>about 50 letters instead of 20</b>. Click the name to change it. A new song says <i>Unnamed song</i> in italics, and Save asks for a name.</p>
+<p>Save moves into the File menu with its Ctrl S. The menu has fewer rows, and the app goes dark behind it. "Save to a file" becomes <b>Download this song</b>, which makes sense on a computer and a phone.</p></div>
+<figure><img src="img/bar-now.jpg" width="1400" height="133" alt="Today's top bar, with the name in a small box and an orange Save button"><figcaption>Today</figcaption><img src="img/bar-long.jpg" width="1400" height="133" alt="A long song name in full, with a yellow dot and the words Not saved" style="margin-top:12px"><img src="img/bar-none.jpg" width="1400" height="133" alt="Unnamed song in italics" style="margin-top:6px"><figcaption>New: a long name, and a song without one</figcaption></figure></div>
+<div class="pick" data-q="File menu"><b>Which menu?</b><div class="opts" style="--m:420px" id="file"></div></div>
+</div></section>
+
+<section><div class="w">
+<h2>The cables (4, 5)</h2>
+<p>The sand goes, from every cable. While a song plays, the cable gets very slightly lighter on each beat, and that's all. Flat keeps its orange.</p>
+<div class="pick" data-q="Analog cable"><b>Analog</b><div class="opts" style="--m:300px" id="ca"></div></div>
+<div class="pick" data-q="Synthwave cable"><b>Synthwave</b><div class="opts" style="--m:300px" id="cs"></div></div>
+<div class="pick" data-q="Dark cable"><b>Dark</b><div class="opts" style="--m:300px" id="cd"></div></div>
+</div></section>
+
+<section><div class="w">
+<h2>The guitar helper (1)</h2>
+<div class="side"><div><h3>What Solo shows today</h3><p>Every note of the song's key, on all twelve frets. The large ones are in the chord that's playing, and the orange ones are its main note. That's about 47 dots, so I agree it's too much.</p>
+<h3>What I'd do</h3><p><b>One place for your hand, and five notes that always fit.</b> You can play them in any order. Green ones fit best at that moment, and a little house marks the note that sounds like home. I'd call it Play along.</p></div>
+<figure><img src="img/guitar-solo.jpg" width="1400" height="875" alt="The app with a low strip along the bottom: a guitar neck with about a dozen dots"><figcaption>The new Play along. (The cable here is still today's.)</figcaption></figure></div>
+<div class="pick" data-q="Guitar helper"><b>Where should it go?</b><div class="opts" style="--m:420px" id="guitar"></div></div>
+</div></section>
+
+<section><div class="w">
+<h2>Pattern Tools (16)</h2>
+<p>In both versions the five keys you rarely use are small, and Octave is large. The keys that turn pads on show little pads, and the keys for loudness show bars.</p>
+<div class="pick" data-q="Pattern Tools"><b>Which one?</b><div class="opts" style="--m:300px" id="tools"></div></div>
+</div></section>
+
+<section><div class="w">
+<h2>Drift's picture (19)</h2>
+<p>The screen keeps room for the longest fades, so most sounds leave half of it empty. Both new versions always fill it, and you still drag the two rings.</p>
+<div class="pick" data-q="Drift"><b>Which one?</b><div class="opts" style="--m:300px" id="drift"></div></div>
+</div></section>
+
+<section><div class="w">
+<h2>The phone (3, 6, 7, 10)</h2>
+<div class="two"><figure><img src="img/pat.jpg" width="1260" height="582" alt="Phone mode with Sound and Pattern side by side, each with its dice"><figcaption><b>Pattern presets (3).</b> They moved into Edit when A to F came. There's room if Sound and Pattern share a row, even on a small phone. Tap a name for the list. The little arrows go.</figcaption></figure>
+<figure><img src="img/labels.jpg" width="780" height="790" alt="Two rows of pads on an upright phone, each with Accent, Slide and Noise written over its rows" style="max-height:520px;width:auto;margin-inline:auto"><figcaption><b>Labels (7).</b> Both rows get them, in Synth and Bass, and the rows line up with the pads.</figcaption></figure></div>
+<div class="pick" data-q="Phone Mod page"><b>The LFO and Noise page (6)</b><div class="opts" style="--m:420px" id="mod"></div></div>
+<h3 style="margin-top:28px">What's new that the phone should get (10)</h3>
+<p>The drummer, the moving basses, Pump and a pattern's own pedals are there already. What's missing is a way to <b>build a song by hand</b>. I'd add a smaller version of the Simple view's Song sheet, and leave out Chop, the crash and the sweeps. Those still play on a phone.</p>
+<div class="side"><div><p>Tap SONG to open it. Add patterns in order, tap one to change how often it plays, copy a pattern to another letter, and turn on rain or waves.</p></div><figure><img src="img/song.jpg" width="1260" height="582" alt="A sheet with sixteen places for patterns in two rows, keys to copy a pattern, and weather keys"></figure></div>
+<div class="pick" data-q="Phone song sheet"><b>Add the Song sheet?</b><div class="opts" id="song"></div></div>
+</div></section>
+
+<section><div class="w">
+<h2>Roll a song, caught up (9)</h2>
+<div class="side"><div><p>Roll a song has 66 kinds of song. The newest features are only in the ones you picked for them by ear.</p>
+<div class="num"><span>Moving bass</span><i style="--v:9.1%"></i><b>6 of 66</b><span>Drummer</span><i style="--v:9.1%"></i><b>6 of 66</b><span>Sweeps</span><i style="--v:6.1%"></i><b>4 of 66</b><span>Pump</span><i style="--v:6.1%"></i><b>4 of 66</b></div></div>
+<div><h3>What I'd try</h3><ul><li><b>Drummer:</b> Noir, Gaze, Chase</li><li><b>Pump:</b> Progressive, Night drive, Sunset, Synth-pop, Hyperpop, Afro house</li><li><b>Sweeps:</b> Progressive, Outrun, Jersey, Final boss, Jungle</li><li><b>Moving bass:</b> Boss, Final boss, Hyperpop</li></ul><p>You'd hear each one before and after on a listening page first, as with the drummer. I can't hear them, so they're guesses from how the styles usually sound.</p></div></div>
+</div></section>
+
+<section><div class="w">
+<h2>Small ones I'll just do</h2>
+<div class="cards">
+<div><h3>Pedals (12)</h3><p>SONG'S becomes SONG, as it already says on the phone. MASTER gets the same size as its neighbors.</p></div>
+<div><h3>Genre list (11)</h3><p>The subgenre goes from the list in the Full view and the Simple view. The Simple view already shows it on the Roll a song key.</p></div>
+<div><h3>File menu (17)</h3><p>The dark background comes with any of the three menus, in every theme.</p></div>
+</div></div></section>
+
+<section><div class="w">
+<h2>The order</h2>
+<ol class="pr">
+<li><b>109</b><p><strong>Faults and cables.</strong> The tie, the spectrogram, cable colors, no sand, the genre list, the pedals' keys, the phone's labels (notes 2, 4, 5, 7, 11, 12, 18)</p></li>
+<li><b>110</b><p><strong>File menu and top bar</strong> (notes 13, 14, 15, 17)</p></li>
+<li><b>111</b><p><strong>Pattern Tools, Drift's picture and the guitar helper</strong> (notes 1, 16, 19)</p></li>
+<li><b>112</b><p><strong>The phone</strong> (notes 3, 6, 10)</p></li>
+<li><b>113</b><p><strong>Roll a song, caught up</strong>, with a listening page first (note 9)</p></li>
+<li><b>114</b><p><strong>Help and the Quest</strong> (note 8). After the others, so it teaches the app as it will be</p></li>
+<li><b>107</b><p><strong>Chopped voices</strong>, with a listening page first. From last time</p></li>
+<li><b>108</b><p><strong>Two-bar patterns.</strong> From last time, and the one to leave for version 3 if January gets short</p></li>
+<li><b>58</b><p><strong>Notes for coming back</strong>, in the last week, which is for faults only</p></li>
+</ol></div></section>
+</main>
+
+<div class="bar"><div class="w"><span id="sum" role="status"></span><button class="cp" type="button">Copy my choices</button></div></div>
+<div id="out" hidden><label for="txt">Copy this into the chat:</label><textarea id="txt"></textarea></div>
+<dialog id="big" aria-label="A larger picture"><button type="button">Close</button><img alt=""></dialog>
+<script>
+{
+const $ = i => document.getElementById(i);
+// The choices: [answer, title, line, picture, my pick]
+const cards = (host, list, w, h) => { $(host).innerHTML = list.map(([o, title, line, img, mine]) => `<div class="c"><button class="o" type="button" data-o="${o}"><strong>${title}${mine ? ' <em>my pick</em>' : ''}</strong>${img ? `<img src="img/${img}.jpg" width="${w}" height="${h}" alt="${title}">` : ''}<small>${line}</small></button>${img && w > 1000 ? `<button class="z" type="button" data-z="${img}" aria-label="Look closer: ${title}">Look closer</button>` : ''}</div>`).join(''); };
+cards('quest', [
+  ['Quest', 'The Quest', 'As pictured. Everything outside it stays unlocked.', '', 1],
+  ['Plain tutorial', 'A plain tutorial', 'The same eight steps with nothing locked. Less work, but less fun.'],
+  ['Version 3', 'Neither yet', 'Only the help you can search. The tutorial waits for version 3.'],
+]);
+cards('secret', [
+  ['Both', 'Both', 'I\'d build them last, so the eight levels don\'t wait for them.', '', 1],
+  ['Underwater', 'Underwater', 'The simpler one.'], ['Boss battle', 'Boss battle', 'The bigger one.'], ['None', 'None', 'Maybe in version 3.'],
+]);
+cards('file', [
+  ['A', 'A. Like the Roll a song list', 'The same look as the app\'s other lists, but larger.', 'file-A'],
+  ['B', 'B. A lighter card with icons', 'Stands out the most and reads the fastest. File downloads and backups are one step in.', 'file-B', 1],
+  ['C', 'C. Your songs beside it', 'Opening a song is one click less. It\'s the largest, and nothing is tucked away.', 'file-C'],
+], 1400, 740);
+const cab = (host, t, l) => cards(host, l.map(([a, line, mine]) => [a, a, line, `cable-${t}-${a.toLowerCase()}`, mine]), 900, 340);
+cab('ca', 'analog', [['Amber', 'The same orange as the knobs.', 1], ['Oxblood', 'Darker, and it blends in more.'], ['Cream', 'Like an old cloth cable.']]);
+cab('cs', 'synthwave', [['Pink', 'Close to the background.'], ['Violet', 'Matches the panels.', 1], ['Cyan', 'Stands out the most.']]);
+cab('cd', 'dark', [['Blue', 'Matches the Synth\'s blue.', 1], ['Silver', 'The quietest.'], ['Violet', 'A bit of color.']]);
+cards('guitar', [
+  ['Along the bottom', 'Along the bottom', 'The pads and Play stay in sight, and it lies like a real neck.', 'guitar-dock', 1],
+  ['Small window', 'A small window', 'You can drag it anywhere, but the neck is smaller and harder to read from a chair.', 'guitar-float'],
+], 1400, 875);
+cards('tools', [
+  ['A', 'A. Two rows with names', 'Closest to today, with the largest keys.', 'tools-A', 1],
+  ['B', 'B. Two boxes', 'The clearest split, but the keys are narrower.', 'tools-B'],
+  ['Keep today\'s', 'Today', 'For comparison.', 'tools-now'],
+], 900, 805);
+cards('drift', [
+  ['A', 'A. In, held, out', 'The fade in starts at the left edge and the fade out ends at the right edge.', 'drift-A', 1],
+  ['B', 'B. Into the next chord', 'Also shows how one chord melts into the next, but there\'s more to read.', 'drift-B'],
+  ['Keep today\'s', 'Today', 'For comparison, with the same sound.', 'drift-now'],
+], 900, 600);
+cards('mod', [
+  ['A', 'A. Side by side', 'Both use the full height.', 'mod-A'],
+  ['B', 'B. One over the other', 'The LFO gets a wide screen, as on smaller phones now.', 'mod-B', 1],
+], 1260, 582);
+cards('song', [['Yes', 'Yes', 'One sheet, and no new page or tab.', '', 1], ['No', 'No', 'The phone stays as it is, and Roll a song makes the songs.']]);
+
+const big = $('big');
+document.querySelectorAll('.z').forEach(b => b.addEventListener('click', () => { const i = big.querySelector('img'); i.src = `img/${b.dataset.z}.jpg`; i.alt = b.getAttribute('aria-label') || 'The picture, larger'; big.showModal(); big.scrollTo(0, 0); }));
+big.querySelector('button').addEventListener('click', () => big.close());
+big.addEventListener('click', e => { if (e.target === big) big.close(); });
+
+// The choices: kept in this browser, copied as one line
+const KEY = 'r229-picks'; let P = {};
+try { P = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { /* none kept */ }
+const QS = [...document.querySelectorAll('.pick')], has = k => (P[k] || []).length > 0;
+function show() {
+  for (const q of QS) for (const b of q.querySelectorAll('.o')) b.setAttribute('aria-pressed', (P[q.dataset.q] || []).includes(b.dataset.o));
+  const n = QS.filter(q => has(q.dataset.q)).length;
+  $('sum').textContent = n ? `${n} of ${QS.length} chosen.` : 'Nothing chosen yet.';
+}
+const ALONE = o => /^(None|No guitars)/.test(o);
+for (const q of QS) for (const b of q.querySelectorAll('.o')) b.addEventListener('click', () => {
+  const k = q.dataset.q, o = b.dataset.o, had = P[k] || [];
+  P[k] = had.includes(o) ? had.filter(x => x !== o) : q.dataset.many && !ALONE(o) ? [...had.filter(x => !ALONE(x)), o] : [o];
+  try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (err) { /* not kept */ }
+  show();
+});
+document.querySelector('.cp').addEventListener('click', async e => {
+  const b = e.currentTarget, got = QS.filter(q => has(q.dataset.q)).map(q => `${q.dataset.q}: ${P[q.dataset.q].join(', ')}`), left = QS.filter(q => !has(q.dataset.q)), mine = left.some(q => q.querySelector('em')), ear = left.filter(q => !q.querySelector('em')).map(q => q.dataset.q);
+  const text = `${got.length ? got.join('. ') + '. ' : ''}${mine ? (got.length ? 'Your picks for the rest. ' : 'Your picks. ') : ''}${ear.length ? `Not decided yet: ${ear.join(', ')}. ` : ''}Start item 109.`;
+  try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; $('out').hidden = true; }
+  catch (err) { const t = document.querySelector('#out textarea'); $('out').hidden = false; t.value = text; t.focus(); t.select(); b.textContent = 'Copy it from here'; }
+  setTimeout(() => { b.textContent = 'Copy my choices'; }, 2500);
+});
+show();
+}
+</script>
+</body></html>
