@@ -17743,7 +17743,11 @@ test('item 84: a change made just before a reload is kept too; a start that keep
 	await failed();
 	answers.push(false);
 	await page.reload();
-	await expect(page.locator('.pc-dot')).toHaveClass(/\bsaved\b/);
+	// A new song, which nobody has saved (the dot is out of sight, and says saved, until there's a project:
+	// this looked for that moment until item 115, and missed it now and then)
+	await expect(songName(page)).toBeVisible();
+	await expect(songName(page)).toHaveText('Unnamed song');
+	await expect(savedDot(page)).toHaveAccessibleName('Not saved');
 	await expect(selected).toHaveCount(0);
 	expect(asked).toEqual([ASK, ASK]);
 	await expect.poll(() => safetyCopies(page)).toEqual([]);
